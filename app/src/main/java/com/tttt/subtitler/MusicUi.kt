@@ -232,6 +232,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     // (v306) الكلمات بترقص على إيقاع الأغنية: السطر الشغّال بيكبّر ويهتز مع ضربة الباص (من Visualizer، ولو مفيش إذن حركة هادية)
     private fun danceOn() = Cfg.str("lyr_dance", "1") != "0"
+    private fun lyrSyncMode() = Cfg.str("lyr_mode", "sync") != "static"   // (v1404) نمط عرض الكلمات من الإعدادات (موكاب المرحلة C): «ثابت» = الكلمات المتزامنة بتتعرض من غير تحديد السطر ولا تمرير تلقائي ولا سيك بالدوس
     private var danceViews: List<View?> = emptyList()
     private fun danceReset() { for (v in danceViews) v?.apply { scaleX = 1f; scaleY = 1f; rotation = 0f; translationY = 0f; (this as? TextView)?.setShadowLayer(0f, 0f, 0f, 0) }; danceViews = emptyList() }
     private fun danceFrame(bass: Float, pulse: Float) {
@@ -881,7 +882,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             lyrBox.addView(ui.text("🎵 " + listOf(r.title, r.artist).filter { it.isNotBlank() }.joinToString(" — ") + (if (r.source.isNotBlank()) "  ·  " + LyricsEngine.srcLabel(r.source) else ""), 12f, C_DIM).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(14)) })
         if (!r.synced) lyrBox.addView(ui.text("📄 كلمات من غير توقيت (مش متزامنة مع الصوت)", 11f, C_DIM).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(10)) })
         r.lines.forEachIndexed { i, l ->
-            val seek = View.OnClickListener { if (r.synced) MusicEngine.seekTo(((l.start - lyrOffMs / 1000.0) * 1000).toInt().coerceAtLeast(0)) }
+            val seek = View.OnClickListener { if (r.synced && lyrSyncMode()) MusicEngine.seekTo(((l.start - lyrOffMs / 1000.0) * 1000).toInt().coerceAtLeast(0)) }   // (v1404) نمط «ثابت»: الدوس على السطر مش بيعمل سيك
             val tx = tr?.getOrNull(i).orEmpty()
             val tv = ui.text(l.text, lsz(), C_DIM, true).apply {
                 typeface = lyrTf(); gravity = Gravity.CENTER; setPadding(0, ui.dp(9), 0, if (tx.isNotBlank()) ui.dp(1) else ui.dp(9)); alpha = 0.6f
@@ -908,7 +909,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val tid = MusicEngine.current?.id ?: -1L
         if (tid != lyrOffId) { lyrOffId = tid; lyrOffMs = Cfg.int("lyoff_$tid", 0) }   // (v223) إزاحة التوقيت لكل أغنية (+ = الكلمات أبكر)
         val sec = MusicEngine.posMs / 1000.0 + lyrOffMs / 1000.0
-        val i = if (r.synced) LyricsEngine.indexAt(r.lines, sec) else -1   // (v243) كلمات من غير توقيت: من غير تحديد سطر
+        val i = if (r.synced && lyrSyncMode()) LyricsEngine.indexAt(r.lines, sec) else -1   // (v243) كلمات من غير توقيت: من غير تحديد سطر · (v1404) نمط «ثابت»: من غير تحديد برضه
         topLineTick(r, i)
         if (!lyrOn) return
         if (i != lyrIdx) {

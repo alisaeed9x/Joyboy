@@ -750,13 +750,20 @@ class MainActivity : Activity() {
 
             // ===== 🎵 الموسيقى =====
             
+            // (v1404) موكاب المرحلة C المعتمد: 🎵 الكلمات · 🎨 شكل الكلمات (شرطي) · 🔍 التعرف على الأغاني · 🎵 المكتبة
             TabDef("music", SettingsTabs.label("music"), { listOfNotNull<View>(
-                ui.section("📝 الكلمات", true,
+                ui.section("🎵 الكلمات", true,
                                         ui.noHint(),
-                    ui.switchRow("جيب الكلمات تلقائيًا لما أفتح المشغّل", Cfg.str("music_auto_lyr", "1") != "0") { Cfg.put("music_auto_lyr", if (it) "1" else "0"); recreate() }),
-                if (Cfg.str("music_auto_lyr", "1") != "0") ui.section("🔤 شكل الكلمات", false,   // (v1390) شكل الكلمات بيظهر بس لو الكلمات التلقائية شغالة (أب ← ابن، القيمة محفوظة)
+                    ui.switchRow("الكلمات التلقائية (lyrics) — تفريغ وترجمة كلمات الأغاني", Cfg.str("music_auto_lyr", "1") != "0") { Cfg.put("music_auto_lyr", if (it) "1" else "0"); recreate() }),
+                if (Cfg.str("music_auto_lyr", "1") != "0") ui.section("🎨 شكل الكلمات", false,   // (v1390) شكل الكلمات بيظهر بس لو الكلمات التلقائية شغالة (أب ← ابن، القيمة محفوظة) · (v1404) + نمط العرض بموكاب المرحلة C
                     ui.text("الخط:", 12f, th.muted), lyrFontChips,
-                    ui.text("الحجم:", 12f, th.muted), lyrSizeChips) else null,
+                    ui.text("الحجم:", 12f, th.muted), lyrSizeChips,
+                    ui.text("نمط العرض:", 12f, th.muted),
+                    ui.chips(listOf("⏱ متزامن", "📄 ثابت"), { if (Cfg.str("lyr_mode", "sync") == "static") "📄 ثابت" else "⏱ متزامن" }) { n -> Cfg.put("lyr_mode", if (n == "📄 ثابت") "static" else "sync") },
+                    ui.noHint()) else null,
+                ui.section("🔍 التعرف على الأغاني", false,   // (v1404) موكاب المرحلة C — song_auto_id اتنقل هنا من ذيل «إعدادات إضافية» (نفس المفتاح والقيمة)
+                    ui.switchRow("🎵 التعرف التلقائي على اسم الأغنية", Cfg.str("song_auto_id", "1") != "0") { Cfg.put("song_auto_id", if (it) "1" else "0") },
+                    ui.noHint()),
                 ui.section("🎵 المكتبة", false,
                     ui.text("لو أغاني جديدة ماظهرتش في صفحة الموسيقى، أعد الفحص:", 12f, th.muted),
                     ui.button("🔄 إعادة فحص الأغاني") { try { musicUi?.reload(true) } catch (_: Throwable) {}; Notice.show(this, "🔄 بفحص الأغاني…", 1600L) })) }, false, SettingsTabs.sub("music"), group = SettingsTabs.group("music")),

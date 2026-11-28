@@ -499,7 +499,7 @@ object AdvRows {
     private class R(val tab: String, val key: String, val label: String, val kind: String, val d: Int = 1, val lo: Int = 0, val hi: Int = 0, val unit: String = "", val scale: Int = 1, val parent: String = "", val parentHideVal: String = "", val sdef: String = "", val inline: Boolean = false)   // (v1391) parent/parentHideVal: صف شرطي — يتخبّى لما مفتاح الأب يساوي القيمة دي (قيمته المحفوظة مش بتتمسح) · (v1398) sdef: الافتراضي النصي لنوع txt · (v1401) inline: الصف اترسم جوه قسم معنوي في التبويب — مش بيظهر في ذيل «إعدادات إضافية» بس التثبيت 📌 في الشريط (labelOf/isOnKey/toggleKey) يفضل شغّال
     private val rows = listOf(
         R("general", "stt_vad", "🎧 تخطّي الصمت أثناء التفريغ على الجهاز (VAD)", "b", 1),   // (v1393) منقول من تبويب التفريغ الملغى
-        R("music", "song_auto_id", "🎵 التعرف التلقائي على اسم الأغنية", "s01", 1),   // (v1393) منقول من التفريغ للموسيقى
+        R("music", "song_auto_id", "🎵 التعرف التلقائي على اسم الأغنية", "s01", 1, inline = true),   // (v1393) منقول من التفريغ للموسيقى · (v1404) بيترسم inline في قسم «التعرف على الأغاني»
         R("general", "auto_requal", "🔁 إعادة الباتش تلقائيًا لو جودته ضعيفة", "b", 1),   // (v1393) منقول من تبويب الأداء الملغى
         R("general", "ctx_batches", "🧠 عدد الباتشات السابقة اللي بتتبعت كسياق", "int", 3, 1, 8, ""),   // (v1393) منقول من الأداء
         R("general", "ramp_all", "⚡ تسريع بداية الترجمة (باتشات صغيرة الأول)", "b", 1),   // (v1393) منقول من الأداء
