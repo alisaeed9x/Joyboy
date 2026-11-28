@@ -78,7 +78,7 @@ object TrSlider {
             Cfg.put(KEY, q.toString())
             if (z != was) when (z) {
                 SPEED -> { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("fastmode", "1") }
-                BAL -> { Cfg.put("tr_bal", "1"); Cfg.put("tr_one", "0") }
+                BAL -> { Cfg.put("tr_bal", "1"); Cfg.put("tr_one", "0"); Cfg.put("fastmode", "0") }   // (v1411) مسح بقايا «سريع» — كانت بتفضل محفوظة (fastmode=1 + tr_bal=1 معًا) وتخلّي المحرك القديم يشتغل سريع لو المتوازن فشل يبدأ
                 else -> { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("fastmode", "0"); Cfg.put("dual_listen", "2") }
             }
         } catch (_: Throwable) {}
