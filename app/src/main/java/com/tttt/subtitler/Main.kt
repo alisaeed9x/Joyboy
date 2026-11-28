@@ -837,23 +837,21 @@ class MainActivity : Activity() {
                         if (c == "auto") { Cfg.put("app_lang", "auto"); Cfg.put("lang_chosen", "1") } else I18n.setAppLang(c)
                         recreate() },
                     LangPicker.settingRow(this, ui, "🗣 لغة الترجمة (مستقلة عن لغة التطبيق)", { Cfg.str("tr_lang", "auto") }) { c -> I18n.setTranslationLang(c) }),
-                ui.section("▶ التشغيل", true,
+                ui.section("⬇ الخلفية والتشغيل", true,   // (v1410) موكاب المرحلة C: «التشغيل» و«البطارية» اتدمجوا في قسم واحد
                     ui.switchRow("كمّل الطابور تلقائيًا بعد إعادة تشغيل الجهاز", Cfg.bool("bg_autostart", true)) { Cfg.put("bg_autostart", if (it) "1" else "0") },
+                    ui.button("🔋 استثناء من توفير البطارية (عشان الترجمة متقفلش في الخلفية)") { requestBatteryExemption() },
+                    ui.button("⚙ السماح بالتشغيل التلقائي / الخلفية للتطبيق") { openAutoStartSettings() },
                     ui.noHint(),
                     ui.button("📋 افتح مجلد الترجمة في الخلفية") { settingsDlg0?.dialog?.dismiss(); qui0?.show() }),
-                ui.section("🔋 عشان الجهاز ما يقتلش الخدمة", true,
-                    ui.noHint(),
-                    ui.button("1) استثناء من توفير البطارية") { requestBatteryExemption() },
-                    ui.button("2) السماح بالتشغيل التلقائي / الخلفية للتطبيق") { openAutoStartSettings() },
-                    ui.noHint()),
                 ui.section("🔄 التحديثات", false,
                     ui.switchRow("🔄 تحديث تلقائي (ينزّل لوحده ويسأل تثبّت؟)", Upd.autoOn()) { v -> Cfg.put("upd_auto", if (v) "1" else "0") },
                     ui.switchRow("🔔 راقب فشل الورك فلوهات", Cfg.bool("gh_watch", true)) { v -> Cfg.put("gh_watch", if (v) "1" else "0"); GhCi.schedule(this); recreate() },   // (v1394) الأب الشرطي — منقول من مركز التحديث، recreate عشان الأبناء يظهروا/يتخبّوا فورًا
+                    *(if (Cfg.bool("gh_watch", true)) arrayOf<View>(   // (v1410) موكاب المرحلة C — أبناء المراقبة جوه نفس القسم بدل قسم منفصل (قيمهم محفوظة لما الأب يتقفل)
+                        ui.switchRow("🔔 إشعار لما بيلد يفشل", Cfg.bool("gh_notify", true)) { Cfg.put("gh_notify", if (it) "1" else "0") },
+                        ui.switchRow("📥 نزّل لوج الفشل مقدمًا", Cfg.bool("gh_prelog", true)) { Cfg.put("gh_prelog", if (it) "1" else "0") },
+                        ui.slider("⏱ فترة فحص بيلدات GitHub (بالدقائق)", Cfg.int("gh_every", 30).coerceIn(15, 720), 15, 720, "د") { Cfg.put("gh_every", it.toString()) },   // (v1410) اتنقل من ذيل «إعدادات إضافية»
+                        *(if (!DeviceUi.isTv(this)) arrayOf<View>(ui.switchRow("📺 ابعت التحديث للتلفزيون أول ما يتصل", Cfg.bool("gh_tv_auto", true)) { Cfg.put("gh_tv_auto", if (it) "1" else "0") }) else arrayOf())) else arrayOf()),
                     ui.button("🔄 افتح مركز التحديث (تحديث البرنامج · لوج الفشل · تحديث التلفزيون)", true) { try { if (Design.isNew()) UpdateSheet.show(this) else GhCiUi.show(this) } catch (e: Throwable) { LogStore.err("Main:upd", e) } }),   // (v1393) نفس مدخل «مركز التحديث» الموجود في الشريط
-                if (Cfg.bool("gh_watch", true)) ui.section("🔔 خيارات مراقبة البيلدات", false,   // (v1394) أبناء gh_watch الشرطيين — منقولين من مركز التحديث (قيمهم محفوظة لما الأب يتقفل)
-                    ui.switchRow("🔔 إشعار لما بيلد يفشل", Cfg.bool("gh_notify", true)) { Cfg.put("gh_notify", if (it) "1" else "0") },
-                    ui.switchRow("📥 نزّل لوج الفشل مقدمًا", Cfg.bool("gh_prelog", true)) { Cfg.put("gh_prelog", if (it) "1" else "0") },
-                    *(if (!DeviceUi.isTv(this)) arrayOf(ui.switchRow("📺 ابعت التحديث للتلفزيون أول ما يتصل", Cfg.bool("gh_tv_auto", true)) { Cfg.put("gh_tv_auto", if (it) "1" else "0") }) else arrayOf())) else null,
                 ui.section("🔒 الأمان", false, lockStatus,
                     ui.noHint(),
                     ui.button("🔑 تعيين / تغيير النمط") { lk.change { refreshLock() } }, bioBtn,
