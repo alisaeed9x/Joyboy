@@ -6524,7 +6524,7 @@ open class PlayerActivity : Activity(), Host {
             }
             .setNegativeButton("إلغاء", null).show()
     }
-    /** (v1332) موديل الويشبر مش متنزّل: تحميل بصفحة بروجرس أو في الخلفية (دايرة صغيرة فوق الشمال)، وأول ما يتنصّب التفريغ يبدأ فورًا */
+    /** (v1332) موديل الويشبر مش متنزّل: تحميل بصفحة بروجرس أو في الخلفية (دايرة صغيرة فوق شريط التشغيل)، وأول ما يتنصّب التفريغ يبدأ فورًا · (v1413 — بطلب علي) الدايرة اتنقلت لفوق شريط التشغيل بدل فوق الشمال */
     private fun whisperModelAsk(m: Offline.Model, onReady: () -> Unit) {
         GAlert(this).setTitle("🎙 موديل الويشبر")
             .setMessage("الموديل («" + m.label + "» ~" + m.approxMb + " ميجا) مش متنزّل على الجهاز. تحب تنزّله دلوقتي؟")
@@ -6547,7 +6547,7 @@ open class PlayerActivity : Activity(), Host {
         val tv = ui.text("", 11f, Color.WHITE)
         val pill = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(4), ui.dp(10), ui.dp(4)); background = GradientDrawable().apply { setColor(0xCC1A1A1A.toInt()); cornerRadius = ui.dp(16).toFloat() }; addView(pb, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22))); addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) }) }
         whDlView = pill
-        try { videoBoxRef.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { marginStart = ui.dp(10); topMargin = ui.dp(64) }) } catch (_: Throwable) {}
+        try { videoBoxRef.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { marginStart = ui.dp(10); bottomMargin = ui.dp(118) }) } catch (_: Throwable) {}   // (v1413 — بطلب علي) دايرة التقدم فوق شريط التشغيل مباشرة وثابتة لحد 100% (الشريط نفسه بيختفي فمينفعش تبقى جواه)
         say("📥 الموديل بينزّل في الخلفية…")
         Offline.download(m, { a, t -> runOnUiThread { if (t > 0) { pb.progress = (a * 100 / t).toInt(); tv.text = (a * 100 / t).toInt().toString() + "٪" } } },
             { err -> runOnUiThread { try { videoBoxRef.removeView(pill) } catch (_: Throwable) {}; whDlView = null; if (err == null) { say("✅ موديل الويشبر اتنزّل — التفريغ بيبدأ"); h.post { onReady() } } else say("❌ " + err) } })
