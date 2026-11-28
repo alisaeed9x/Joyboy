@@ -62,12 +62,11 @@ object TgClient {
     private fun onUpdate(ctx: Context, u: TdApi.Object) {
         if (u is TdApi.UpdateAuthorizationState) when (val st = u.authorizationState) {
             is TdApi.AuthorizationStateWaitTdlibParameters -> {
-                val p = TdApi.TdlibParameters(
-                    false, File(ctx.filesDir, "tdlib").absolutePath, File(ctx.filesDir, "tdlib").absolutePath,
-                    ByteArray(0), true, true, true, false,
+                val dir = File(ctx.filesDir, "tdlib").absolutePath
+                try { client?.send(TdApi.SetTdlibParameters(
+                    false, dir, dir, ByteArray(0), true, true, true, false,
                     Cfg.str("tg_api_id", "").trim().toIntOrNull() ?: 0, Cfg.str("tg_api_hash", "").trim(),
-                    "ar", Build.MODEL ?: "Android", Build.VERSION.RELEASE ?: "", "Joyboy", true, false)
-                try { client?.send(TdApi.SetTdlibParameters(p)) {} } catch (_: Throwable) {}
+                    "ar", Build.MODEL ?: "Android", Build.VERSION.RELEASE ?: "", "Joyboy")) {} } catch (_: Throwable) {}
             }
             is TdApi.AuthorizationStateWaitPhoneNumber -> setState(ST_WAIT_PHONE, "")
             is TdApi.AuthorizationStateWaitCode -> setState(ST_WAIT_CODE, "")
@@ -125,8 +124,19 @@ object TgClient {
     /** إرسال باتش صوت (ملف على القرص) مع الترويسة ككابشن — بيرجع رقم الرسالة */
     @Throws(IOException::class)
     fun sendBatch(filePath: String, caption: String): Long {
-        val content = TdApi.InputMessageDocument(TdApi.InputFileLocal(filePath), null, false, TdApi.FormattedText(caption, emptyArray<TdApi.TextEntity>()))
-        val msg = req(TdApi.SendMessage(botChatId(), 0L, null, null, content), 30000L)
+        val doc = TdApi.InputDocument()
+        doc.document = TdApi.InputFileLocal(filePath)
+        doc.disableContentTypeDetection = false
+        val content = TdApi.InputMessageDocument(doc, TdApi.FormattedText(caption, emptyArray<TdApi.TextEntity>()))
+        val msg = req(TdApi.SendMessage(botChatId(), null, null, null, null, content), 30000L)
+        return msg.id
+    }
+
+    /** رسالة نصية لشات البوت (أوامر الماسورة: الوضع / اللهجة / وقف / خلصت الحلقة) — بيرجع رقم الرسالة */
+    @Throws(IOException::class)
+    fun sendText(text: String): Long {
+        val content = TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray<TdApi.TextEntity>()), null, false)
+        val msg = req(TdApi.SendMessage(botChatId(), null, null, null, null, content), 20000L)
         return msg.id
     }
 
