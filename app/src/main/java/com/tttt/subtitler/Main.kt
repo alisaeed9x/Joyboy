@@ -601,8 +601,8 @@ class MainActivity : Activity() {
             // ===== 🗣 الترجمة (v1393 — بطلب علي، المرحلة C): الخطة + اللهجة والأسلوب + اللغة الأساسية + البرومبتات + المسرد + محرك الترجمة والتفريغ (منقول من «التفريغ والصوت») + الموديل والأداء (منقول من «الموديل والأداء») =====
             tab("general", { listOfNotNull<View>(
                 ui.noHint(),
-                savedPlanTxt, planBtn,
-                ui.section("🗣 اللهجة والأسلوب والشدة", true,
+                ui.section("⭐ خطة الترجمة", true, savedPlanTxt, planBtn, ui.noHint()),   // (v1402) موكاب المرحلة C المعتمد — الخطة بقت قسم قابل للطي بدل سطور حرة
+                ui.section("🗣 اللهجة واللغة", true,   // (v1402) الاسم الجديد بموكاب المرحلة C (كانت «اللهجة والأسلوب والشدة»)
                     ui.text("لهجة الترجمة (فصحى = من غير تحويل):", 12f, th.muted),
                     ui.chips(langs, { lang }) { lang = it; save(); val dv = if (it == "فصحى") "" else it; Cfg.put("conv_dialect", dv); TrWizard.syncSaved("conv_dialect", dv) },
                     ui.text("أسلوب الترجمة:", 12f, th.muted),
@@ -612,24 +612,15 @@ class MainActivity : Activity() {
                 ui.section("🏠 اللغة الأساسية", false,
                     ui.noHint(),
                     ui.chips(baseLangs.map { it.second }, { baseLangName() }) { n -> Cfg.put("base_lang", baseLangs.firstOrNull { it.second == n }?.first ?: "ar") }),
-                ui.button("📝 البرومبتات (شوف · انسخ · عدّل · استبدل)") { PromptsUi.show(this, ui) },
-                ui.section("📖 مسرد المصطلحات الثابت", false,
-                    ui.noHint(), gloss),
-                ui.section("🔀 محرك الترجمة والتفريغ", true,   // (v1393) القسم ده منقول كما هو من تبويب «التفريغ والصوت» الملغى
+                ui.section("📖 مسرد المصطلحات", false,   // (v1402) موكاب المرحلة C — زرار البرومبتات جوه قسم المسرد بدل سطر حر
+                    ui.noHint(), gloss,
+                    ui.button("📝 البرومبتات (شوف · انسخ · عدّل · استبدل)") { PromptsUi.show(this, ui) }),
+                ui.section("🔊 التفريغ (من الصوت لنص)", true,   // (v1402) موكاب المرحلة C — القسم بقى للتفريغ بس بعد ما شيبس الترجمة اتفصلت في قسم «محرك الترجمة والتفريغ» تحت · (v1393) منقول من تبويب «التفريغ والصوت» الملغى
                     ui.text("التفريغ بيحوّل صوت الفيديو لنص قبل الترجمة — جيميناي: سحابي دقيق · جروك: سحابي أسرع (مفتاح مجاني) · ويشبر: على الجهاز أوفلاين من غير نت:", 12f, th.muted),   // (v1394) وصف الفرق بين المحركات (بند تحسين أوصاف التفريغ)
                     ui.chips(listOf("☁ جيميناي", "⚡ جروك", "🎙 ويشبر (على الجهاز)"), { if (Cfg.bool("stt_offline", false)) "🎙 ويشبر (على الجهاز)" else if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك" else "☁ جيميناي" }) { n ->
                         if (n.startsWith("⚡")) { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); if (Cfg.str("groq_key", "").isBlank()) Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من تبويب المفاتيح", 3200L) }   // (v1385 — بطلب علي) جروك اختيار ظاهر في محرك التفريغ زي ويشبر
                         else if (n.startsWith("🎙")) { Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); Cfg.put("tr_engine", "off"); if (!Offline.downloaded()) Notice.show(this, "🎙 موديل الويشبر مش متنزّل — نزّله من خيارات الويشبر تحت", 3200L) }   // (v1375 — بطلب علي) مزامنة tr_engine — التحويل الصامت لجيميناي
                         else { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem") }
-                        recreate()
-                    },
-                    ui.text("الترجمة (نص ← عربي):", 12f, th.muted),
-                    ui.chips(listOf("☁ جيميناي", "🌐 جوجل ترانسليت", "🚫 بدون ترجمة"), { if (TrProfile.uiMode() == TrProfile.TX) "🚫 بدون ترجمة" else if (TrWizard.method() == "google") "🌐 جوجل ترانسليت" else "☁ جيميناي" }) { n ->
-                        when {
-                            n.startsWith("🚫") -> TrProfile.setMode(TrProfile.TX)
-                            n.startsWith("🌐") -> { Cfg.put("tr_method", "google"); Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA); Notice.show(this, "🌐 جوجل ترانسليت بيترجم تفريغ الويشبر — التفريغ اتحوّل لوشبر تلقائيًا", 3200L) }
-                            else -> { Cfg.put("tr_method", "gemini"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA) }
-                        }
                         recreate()
                     },
                     ui.noHint()),
@@ -648,14 +639,26 @@ class MainActivity : Activity() {
                     groqChunk,
                     ui.text("فيديو أقصر من الطول ده = باتش واحد كامل. ليميت Groq الرسمي: ساعتين صوت كل ساعة و8 ساعات في اليوم.", 11f, th.muted)) else null,
                 ModelsUi.section(this, ui, th),   // (v1393) موديلات التفريغ على الجهاز — منقولة من «التفريغ والصوت»
-                ui.section("🤖 الموديل والسرعة", true, modelChips, fetchModelsBtn, model, modelDesc,   // (v1393) منقول من تبويب «الموديل والأداء» الملغى
-                    ui.noHint(), speedBtn, speedOut, speedUseBtn),
+                // (v1402) موكاب المرحلة C — مجموعة «الموديل والأداء»: التقطيع والتنقيح ← موديل الترجمة ← محرك الوضع البصري
                 ui.section("⏱ التقطيع والتنقيح", false, chunk, ahead, hlsAhead,   // (v1393) منقول من «الموديل والأداء»
                     ui.noHint(), offPartChips,
                     ui.switchRow("كمّل ترجمة باقي الفيديو بعد ما توصل لمكان التشغيل (بيرجع للأول لو فيه جزء ناقص)", Cfg.bool("keepgoing", true)) { Cfg.put("keepgoing", if (it) "1" else "0") },
                     *fl("fastmode", "prefine")),
+                ui.section("🤖 الموديل والسرعة", true, modelChips, fetchModelsBtn, model, modelDesc,   // (v1393) منقول من تبويب «الموديل والأداء» الملغى
+                    ui.noHint(), speedBtn, speedOut, speedUseBtn),
                 ui.section("👁 محرك الوضع البصري", false, visAutoChips,   // (v1393) منقول من «الموديل والأداء»
                     ui.slider("المسافة اللي الوضع البصري بيفحصها قدّام مكان التشغيل", Cfg.int("vis_ahead", 180).coerceIn(30, 900), 30, 900, "ث") { Cfg.put("vis_ahead", it.toString()) },
+                    ui.noHint()),
+                ui.section("⚙ محرك الترجمة والتفريغ", true,   // (v1402) موكاب المرحلة C — شيبس الترجمة (نص ← عربي) اتفصلت من قسم التفريغ لمكانها في آخر التبويب
+                    ui.text("الترجمة (نص ← عربي):", 12f, th.muted),
+                    ui.chips(listOf("☁ جيميناي", "🌐 جوجل ترانسليت", "🚫 بدون ترجمة"), { if (TrProfile.uiMode() == TrProfile.TX) "🚫 بدون ترجمة" else if (TrWizard.method() == "google") "🌐 جوجل ترانسليت" else "☁ جيميناي" }) { n ->
+                        when {
+                            n.startsWith("🚫") -> TrProfile.setMode(TrProfile.TX)
+                            n.startsWith("🌐") -> { Cfg.put("tr_method", "google"); Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA); Notice.show(this, "🌐 جوجل ترانسليت بيترجم تفريغ الويشبر — التفريغ اتحوّل لوشبر تلقائيًا", 3200L) }
+                            else -> { Cfg.put("tr_method", "gemini"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA) }
+                        }
+                        recreate()
+                    },
                     ui.noHint())) }),
 
             // ===== 🔑 المفاتيح: جيميناي · الوضع البصري · محركات خارجية =====
