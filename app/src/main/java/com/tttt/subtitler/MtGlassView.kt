@@ -181,7 +181,7 @@ object MtFloat {
             fl.addView(lens, FrameLayout.LayoutParams(ui.dp(1), ui.dp(1), Gravity.TOP or Gravity.START))
             nav.lensHook = { from, to, settled ->
                 val fx = com.tttt.subtitler.mtui.NavLens.centreInBar(from, bar); val tx = com.tttt.subtitler.mtui.NavLens.centreInBar(to, bar)
-                if (Cfg.bool("glass_jiggle", false)) com.tttt.subtitler.mtui.NavLens.jiggle(bar, if (tx > fx) 1 else -1)
+                if (Cfg.bool("glass_jiggle", false) && !Cfg.bool("reduce_motion", false)) com.tttt.subtitler.mtui.NavLens.jiggle(bar, if (tx > fx) 1 else -1)   // (v1409) تقليل الحركة بيقفل الاهتزاز
                 if (com.tttt.subtitler.mtui.NavLens.supported(act)) { lens.play(bar, from, to, Runnable { settled() }); true } else false
             }
         } else {
