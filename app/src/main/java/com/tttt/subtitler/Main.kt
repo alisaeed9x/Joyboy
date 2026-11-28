@@ -703,6 +703,66 @@ class MainActivity : Activity() {
                         }.start()
                     },
                     groqModelBtn),
+                // (v1424) ماسورة إنستينكت: تفريغ/ترجمة عبر بوت @instinct_telegram_bot من جلسة تليجرام بتاعتك — المعرف والهاش من my.telegram.org وبيتحفظوا على الموبايل بس
+                ui.section("📩 إنستينكت (عبر تليجرام)", false,
+                    ui.text("ماسورة إنستينكت بتشتغل عن طريق تليجرام: البرنامج يبعت باتشات الصوت لبوت إنستينكت ويستلم ملفات الترجمة .srt. هات api_id وapi_hash من my.telegram.org وسجّل دخولك برقم موبايلك.", 13f, th.text),
+                    run {
+                        val idInp = ui.input("api_id من my.telegram.org", Cfg.str("tg_api_id", ""))
+                        idInp.addTextChangedListener(object : android.text.TextWatcher {
+                            override fun afterTextChanged(s: android.text.Editable?) { val v = s?.toString()?.trim() ?: ""; if (v != Cfg.str("tg_api_id", "")) Cfg.put("tg_api_id", v) }
+                            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                        })
+                        val hashInp = ui.input("api_hash من my.telegram.org", Cfg.str("tg_api_hash", ""))
+                        hashInp.addTextChangedListener(object : android.text.TextWatcher {
+                            override fun afterTextChanged(s: android.text.Editable?) { val v = s?.toString()?.trim() ?: ""; if (v != Cfg.str("tg_api_hash", "")) Cfg.put("tg_api_hash", v) }
+                            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                        })
+                        val phoneInp = ui.input("رقم الموبايل بالكود الدولي (+2…)", Cfg.str("tg_phone", ""))
+                        phoneInp.addTextChangedListener(object : android.text.TextWatcher {
+                            override fun afterTextChanged(s: android.text.Editable?) { val v = s?.toString()?.trim() ?: ""; if (v != Cfg.str("tg_phone", "")) Cfg.put("tg_phone", v) }
+                            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                        })
+                        val stepInp = ui.input("الكود اللي وصلك في تليجرام", "")
+                        val tgState = ui.text("", 12f, th.muted)
+                        var loginBtn: IconButton? = null
+                        var logoutBtn: IconButton? = null
+                        fun tgRefresh() {
+                            when (TgClient.authState) {
+                                TgClient.ST_READY -> { tgState.text = "✅ متصل بإنستينكت عبر تليجرام"; stepInp.visibility = View.GONE; loginBtn?.visibility = View.GONE; logoutBtn?.visibility = View.VISIBLE }
+                                TgClient.ST_WAIT_PHONE -> { tgState.text = "🚀 جاهز — اضغط «تسجيل الدخول» بعد ما تملأ المعرف والهاش ورقم الموبايل"; stepInp.visibility = View.GONE; loginBtn?.visibility = View.VISIBLE; loginBtn?.text = "🚀 تسجيل الدخول"; logoutBtn?.visibility = View.GONE }
+                                TgClient.ST_WAIT_CODE -> { tgState.text = "📨 تليجرام بعتلك كود — اكتبه تحت واضغط إرسال"; stepInp.hint = "كود التفعيل"; stepInp.visibility = View.VISIBLE; loginBtn?.visibility = View.VISIBLE; loginBtn?.text = "✉ إرسال الكود"; logoutBtn?.visibility = View.GONE }
+                                TgClient.ST_WAIT_PASSWORD -> { tgState.text = "🔐 حسابك عليه تحقق بخطوتين — اكتب الباسورد واضغط إرسال"; stepInp.hint = "باسورد التحقق بخطوتين"; stepInp.visibility = View.VISIBLE; loginBtn?.visibility = View.VISIBLE; loginBtn?.text = "🔐 إرسال الباسورد"; logoutBtn?.visibility = View.GONE }
+                                TgClient.ST_ERROR -> { tgState.text = "⚠ " + TgClient.authDetail; stepInp.visibility = View.GONE; loginBtn?.visibility = View.VISIBLE; loginBtn?.text = "🚀 تسجيل الدخول"; logoutBtn?.visibility = View.GONE }
+                                else -> { tgState.text = if (TgClient.configured()) "البيانات محفوظة — اضغط «تسجيل الدخول»" else "لسه مفيش بيانات محفوظة"; stepInp.visibility = View.GONE; loginBtn?.visibility = View.VISIBLE; loginBtn?.text = "🚀 تسجيل الدخول"; logoutBtn?.visibility = View.GONE }
+                            }
+                        }
+                        loginBtn = ui.button("🚀 تسجيل الدخول") {
+                            if (!TgClient.configured()) { Notice.show(this, "املأ api_id وapi_hash الأول", 2600L); return@button }
+                            Notice.show(this, "⏳ بتواصل مع تليجرام…", 1800L)
+                            val step = stepInp.text.toString().trim()
+                            Thread {
+                                try {
+                                    if (!TgClient.ensure(this)) { runOnUiThread { Notice.show(this, "⚠ عميل تليجرام مش متاح", 2800L) }; return@Thread }
+                                    when (TgClient.authState) {
+                                        TgClient.ST_WAIT_CODE -> TgClient.submitCode(step)
+                                        TgClient.ST_WAIT_PASSWORD -> TgClient.submitPassword(step)
+                                        TgClient.ST_READY -> {}
+                                        else -> TgClient.submitPhone(Cfg.str("tg_phone", ""))
+                                    }
+                                } catch (e: Throwable) { val m = e.message ?: "فشل الاتصال"; runOnUiThread { Notice.show(this, "⚠ $m", 4000L) } }
+                                runOnUiThread { stepInp.setText(""); tgRefresh() }
+                            }.start()
+                        }
+                        logoutBtn = ui.button("🚪 تسجيل الخروج من تليجرام") {
+                            Thread { try { TgClient.logOut() } catch (_: Throwable) {}; runOnUiThread { tgRefresh() } }.start()
+                        }
+                        TgClient.authListener = { runOnUiThread { if (!isFinishing && !isDestroyed) tgRefresh() } }
+                        tgRefresh()
+                        ui.card().apply { listOf<View>(idInp, hashInp, phoneInp, stepInp, tgState, loginBtn, logoutBtn).forEach { addView(it) } }
+                    }),
                 ui.section("✨ جيميناي", false,
                 ui.button("❓ إزاي أجيب مفتاح Gemini؟ (وألصقه)", true) {
                     showKeyGuide { k ->

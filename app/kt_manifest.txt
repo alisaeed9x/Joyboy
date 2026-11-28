@@ -242,6 +242,7 @@ com/tttt/subtitler/TermNotes.kt
 com/tttt/subtitler/Theme.kt
 com/tttt/subtitler/TrLib.kt
 com/tttt/subtitler/TrLibUi.kt
+com/tttt/subtitler/TgClient.kt
 com/tttt/subtitler/TrNorm.kt
 com/tttt/subtitler/TrProfile.kt
 com/tttt/subtitler/TrWizard.kt
