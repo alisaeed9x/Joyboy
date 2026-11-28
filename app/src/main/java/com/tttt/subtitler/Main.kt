@@ -743,6 +743,7 @@ class MainActivity : Activity() {
                 ui.section("✨ الأنيميشن", false, *sp.anim.toTypedArray()),
                 ui.section("🔘 كبسولات العدّادات (صوتي · بصري · نت)", false,
                     ui.noHint(),
+                    ui.switchRow("🔢 كبسولة عداد الجمل (الصوتي والبصري فوق الفيديو)", Cfg.bool("badge_sent", true)) { Cfg.put("badge_sent", if (it) "1" else "0") },   // (v1403) موكاب المرحلة C — قفلها بيخبّي الكبسولة الموحّدة وكبسولة النت بتفضل
                     ui.slider("الظهور (100 = معتمة، أقل = أشفّ)", Cfg.int("badge_alpha", 55).coerceIn(15, 100), 15, 100, "%") { Cfg.put("badge_alpha", it.toString()) }),
                 *sp.look.toTypedArray(),
                 ui.section("⚙ مزامنة التوقيت", false, *fl("hitiming"))) }, true),   // (v1393) hitiming منقول من قسم الصوت — بيأثر على الترجمة المعروضة مش الصوت,
@@ -1291,26 +1292,28 @@ class MainActivity : Activity() {
         val anims = SubStyle.entrances
         val fonts = SubStyle.fonts
         val fontsV = listOf<View>(
+            slider("حجم النص", "sub_scale", 100, 60, 200, "%"),   // (v1403) موكاب المرحلة C: حجم الخط الأول وبعده اختيار الخط
             ui.text("خط الترجمة (كل الـ 22 خط متضمنين)", 13f, th.muted),
             ui.chips(fonts.map { it.label }, { fonts.firstOrNull { f -> f.id == st().font }?.label ?: "" }) { n -> put("sub_font", fonts.first { it.label == n }.id) },
             ui.text("نمط الخط", 13f, th.muted),
-            ui.chips(SubStyle.fontStyles.map { it.second }, { SubStyle.fontStyles.first { f -> f.first == st().fontStyle }.second }) { n -> put("sub_fontstyle", SubStyle.fontStyles.first { it.second == n }.first) },
-            slider("حجم النص", "sub_scale", 100, 60, 200, "%")
+            ui.chips(SubStyle.fontStyles.map { it.second }, { SubStyle.fontStyles.first { f -> f.first == st().fontStyle }.second }) { n -> put("sub_fontstyle", SubStyle.fontStyles.first { it.second == n }.first) }
         )
         val animV = listOf<View>(
             ui.text("أنيميشن ظهور الترجمة", 13f, th.muted), ui.chips(anims.map { it.label }, { anims.first { a -> a.id == st().anim }.label }) { n -> put("sub_anim", anims.first { it.label == n }.id) },
             slider("سرعة الأنيميشن", "sub_aspeed", 250, 50, 600, "ms")
         )
+        // (v1403) موكاب المرحلة C: الأقسام الأربعة بقت مجموعة واحدة «العرض والألوان» بعناوين داخلية (نفس المفاتيح والصفوف)
         val lookV = listOf<View>(
-            ui.section("🎬 وضع العرض", true,
+            ui.section("🎨 العرض والألوان", true,
+                ui.text("وضع العرض:", 12f, th.muted),
                 ui.chips(dualNames, { dualNames[st().dual] }) { put("sub_dual", dualNames.indexOf(it).toString()) },
-                sw("نص أبيض عادي بحجم ثابت (بدون تلوين الأسماء وكلمة التأكيد والتكبير التلقائي)", "sub_plain", false)),
-            ui.section("🎨 اللون", false,
+                sw("نص أبيض عادي بحجم ثابت (بدون تلوين الأسماء وكلمة التأكيد والتكبير التلقائي)", "sub_plain", false),
+                ui.text("اللون:", 12f, th.muted),
                 sw("لون نص موحّد", "sub_uni_on", false),
-                ui.chips(SubStyle.unifiedPalette, { st().uniColor }) { put("sub_uni_color", it) }),
-            ui.section("✂️ تقسيم الجمل", false,
-            sw("الجملة الطويلة على سطرين فوق بعض (عند الفاصلة/النقطة، أو بالنص لو عدّت 70% من عرض الفيديو)", "sub_two_lines", true)),
-            ui.section("🌫 الخلفية", false,
+                ui.chips(SubStyle.unifiedPalette, { st().uniColor }) { put("sub_uni_color", it) },
+                ui.text("تقسيم الجمل:", 12f, th.muted),
+                sw("الجملة الطويلة على سطرين فوق بعض (عند الفاصلة/النقطة، أو بالنص لو عدّت 70% من عرض الفيديو)", "sub_two_lines", true),
+                ui.text("الخلفية:", 12f, th.muted),
                 sw("إخفاء الخلفية", "sub_nobg", false),
                 slider("غمقان الخلفية (0 = شفافة)", "sub_bgopa", 45, 0, 100, "%"),
                 slider("نعومة حواف الخلفية (blur) — 0 = بدون", "sub_blur", 0, 0, 20, ""))

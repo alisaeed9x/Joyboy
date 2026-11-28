@@ -2366,6 +2366,8 @@ open class PlayerActivity : Activity(), Host {
         if (badgeRowV.alpha != a) badgeRowV.alpha = a
         val v = if (a <= 0.01f) View.INVISIBLE else View.VISIBLE   // INVISIBLE = مايستقبلش لمس
         if (badgeRowV.visibility != v) badgeRowV.visibility = v
+        val sc = if (Cfg.bool("badge_sent", true)) View.VISIBLE else View.GONE   // (v1403) سويتش «كبسولة عداد الجمل» في إعدادات شكل الترجمة — قفله بيخبّي الكبسولة الموحّدة (صوتي · بصري) وكبسولة النت بتفضل
+        if (sentCap.visibility != sc) sentCap.visibility = sc
     }
     lateinit var fsBtnV: TextView
     lateinit var fsBarFs: TextView
