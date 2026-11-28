@@ -950,6 +950,11 @@ open class PlayerActivity : Activity(), Host {
             if (allSentSegs().isEmpty()) return   // مفيش باتشات متبعتة: مفيش حاجة مستنية رد
             stallNotedAt = now; stallActive = true
             val sec = (now - progAt) / 1000
+            if (try { engine.prepActive() } catch (_: Throwable) { false }) {   // (v1420) الباتشات لسه بتتفك على الجهاز — مش وقفة نت: الرسالة القديمة كانت بتتلخبط وتقول «النت بطيء» والفك هو اللي بياخد وقت
+                LogStore.add("⏳ فك صوت الباتشات لسه شغّال على الجهاز (بقالها " + sec + "ث) — مش مشكلة نت: أول ما الفك يخلص الطلب بيتبعت لوحده")
+                Notice.show(this, "⏳ لسه بنفك صوت الباتش على الجهاز — مش النت\nالفك بياخد وقت مع ملف كبير أو شغل في الخلفية، وأول ما يخلص الإرسال بيبدأ لوحده", 5000L)
+                return
+            }
             if (Overload.active()) {
                 LogStore.add("🔥 جيميناي عليه ضغط (503) — مفيش رد بقالها " + sec + "ث · المفاتيح:" + dotsNow())
                 Notice.show(this, "🔥 جيميناي عليه ضغط دلوقتي (مش النت بتاعك)\nالترجمة بتعيد لوحدها وهتكمّل أول ما يهدى", 5000L)
