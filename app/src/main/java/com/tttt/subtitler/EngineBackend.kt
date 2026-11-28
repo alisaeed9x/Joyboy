@@ -34,6 +34,8 @@ interface EngineBackend {
     fun inflightSegs(): List<DoubleArray> = emptyList()
     // (v1115) نقاط حالة المفاتيح جنب عدّاد الجمل — الافتراضي فاضي (الجلسات البعيدة مفيهاش نقط)
     fun keyDots(): String = ""
+    /** (v1420) فك صوت أي باتش لسه شغّال على الجهاز؟ (الواجهة بتفرّق بيها بين «النت واقف» و«الفك لسه بيخلص») — الافتراضي false للمحركات اللي مابتفكش صوت محلي */
+    fun prepActive(): Boolean = false
     fun batches(): List<Engine.BatchInfo>
     fun batchRows(): List<Pair<String, Boolean>>
     fun problems(): List<Engine.BatchInfo>
