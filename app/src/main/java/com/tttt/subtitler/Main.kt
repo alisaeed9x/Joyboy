@@ -776,6 +776,10 @@ class MainActivity : Activity() {
                     ui.button("🖼 اسمح بالعرض فوق التطبيقات (الأساسي)") { try { startActivityForResult(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), 14) } catch (_: Throwable) {} },
                     ui.switchRow("لقط صفحات الفيديو في المتصفحات", !Cfg.bool("lw_web_off", false)) { Cfg.put("lw_web_off", if (it) "0" else "1"); recreate() },   // (v1391) recreate عشان صفوفه الشرطية تظهر/تتخبّى فورًا
                     ui.button("⚙ إمكانية الوصول (اختياري — للمتصفحات)") { LinkWatch.openSettings(this) },
+                    *(if (!Cfg.bool("lw_web_off", false)) arrayOf<View>(   // (v1405) موكاب المرحلة C — الصفوف الشرطية اتنقلت هنا من ذيل «إعدادات إضافية»: بتظهر بس واللقط شغّال وقيمها محفوظة لما يتقفل
+                        ui.switchRow("🔕 إخفاء إشعارات الترجمة الحية", Cfg.bool("lw_toast_off", false)) { Cfg.put("lw_toast_off", if (it) "1" else "0") },
+                        ui.switchRow("🗑 عدم حفظ سجل الروابط المنسوخة", Cfg.bool("lw_hist_off", false)) { Cfg.put("lw_hist_off", if (it) "1" else "0") },
+                        ui.switchRow("⏸ قفل لقط الروابط المنسوخة (السجل يفضل شغّال لوحده)", Cfg.bool("lw_clip_off", false)) { Cfg.put("lw_clip_off", if (it) "1" else "0") }) else arrayOf()),
                     ui.noHint()),
                 watchViews[1]) }),
             tab("tvset", { listOf<View>(

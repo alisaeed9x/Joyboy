@@ -516,9 +516,9 @@ object AdvRows {
         R("player", "yt_next_delay", "⏭ ثواني عد «الفيديو الجاي» في يوتيوب", "int", 20, 3, 120, "ث"),
         R("youtube", "yt_prewarm", "🔥 تسخين يوتيوب في الخلفية", "b", 1),
         R("browser", "prewarm_tabs", "🔥 تسخين التبويبات عند فتح التطبيق", "b", 1),   // (v1393) منقول للمتصفح — تسخين تبويبات = سلوك متصفح
-        R("capture", "lw_toast_off", "🔕 إخفاء إشعارات الترجمة الحية", "b", 0, parent = "lw_web_off", parentHideVal = "1"),
-        R("capture", "lw_hist_off", "🗑 عدم حفظ سجل الروابط المنسوخة", "b", 0, parent = "lw_web_off", parentHideVal = "1"),
-        R("capture", "lw_clip_off", "⏸ قفل لقط الروابط المنسوخة (السجل يفضل شغّال لوحده)", "b", 0, parent = "lw_web_off", parentHideVal = "1"),   // (v1398) المفتاح كان شغّال بلا زرار (قرارات علي 28/11)
+        R("capture", "lw_toast_off", "🔕 إخفاء إشعارات الترجمة الحية", "b", 0, parent = "lw_web_off", parentHideVal = "1", inline = true),   // (v1405) بيترسم inline جوه قسم المراقب
+        R("capture", "lw_hist_off", "🗑 عدم حفظ سجل الروابط المنسوخة", "b", 0, parent = "lw_web_off", parentHideVal = "1", inline = true),   // (v1405) بيترسم inline جوه قسم المراقب
+        R("capture", "lw_clip_off", "⏸ قفل لقط الروابط المنسوخة (السجل يفضل شغّال لوحده)", "b", 0, parent = "lw_web_off", parentHideVal = "1", inline = true),   // (v1398) المفتاح كان شغّال بلا زرار (قرارات علي 28/11) · (v1405) بيترسم inline جوه قسم المراقب
         R("player", "gh_audio_enhance", "🎼 استخراج الصوت الكامل بجودة Opus الأعلى", "b", 0),   // (v1398) المفتاح كان شغّال بلا زرار
         R("more", "gh_every", "⏱ فترة فحص بيلدات GitHub", "int", 30, 15, 720, "د"),   // (v1398) المفتاح كان شغّال بلا واجهة — القيمة الجديدة بتتطبّق عند إعادة الجدولة التلقائية
         R("player", "subnet_langs", "🌍 لغات البحث عن ترجمة أونلاين", "txt", sdef = "ar,en"),   // (v1398) المفتاح كان شغّال بلا واجهة
