@@ -101,8 +101,8 @@ object TrWizard {
         val d = pl.dialect.trim().let { if (it == "فصحى") "" else it }
         if (pl.method == "google") {
             if (d.isEmpty()) out.add("🌍 الترجمة بجوجل (فصحى، من غير API)")
-            else if (pl.conv.isNotBlank()) out.add("🗣 لهجة «$d» بتتحوّل بـ " + convLabel(pl.conv) + " بعد الترجمة")
-            else if (!hasGeminiKey()) out.add("⚠ لهجة «$d» محتاجة مفتاح جيميناي يحوّل ترجمة جوجل — من غير مفتاح هتفضل فصحى")
+            else if (hasGeminiKey()) out.add("🗣 لهجة «$d» — جيميناي بيترجمها مباشرة من التفريغ (جوجل مابيدعمش اللهجات)")   // (v1412 — بطلب علي) اللهجة مباشرة دايمًا — ممنوع فصحى وسيطة
+            else out.add("⚠ لهجة «$d» محتاجة مفتاح جيميناي — جوجل بيترجم فصحى بس، فمن غير مفتاح الترجمة هتفضل فصحى")
             if (!online()) out.add(NO_NET_MSG)
         } else if (!online()) out.add(NO_NET_GEMINI)
         return out
@@ -218,7 +218,7 @@ object TrWizard {
     fun describe(pl: Plan): String = SourceMode.prefix() + describeCore(pl)
     private fun describeCore(pl: Plan): String =
         if (pl.only) "✍ تفريغ بس (من غير ترجمة)\nالتفريغ: " + (if (pl.offline) (if (pl.engine == "sherpa") "SenseVoice" else "Whisper " + pl.model) + " على الجهاز · " + langLabel(pl.lang) else "جيميناي") + "\nالنص بيظهر بلغته الأصلية"
-        else if (pl.offline) "📴 أوفلاين" + (if (pl.live) " ⚡ لحظي" else "") + " · " + langLabel(pl.lang) + "\nالتفريغ: " + (if (pl.engine == "sherpa") "SenseVoice (sherpa-onnx)" else "Whisper " + pl.model) + " على الجهاز\nالترجمة: " + (if (pl.free == "mlkit") "ML Kit (أوفلاين · من غير نت)" else if (pl.method == "google") "جوجل (من غير API)" else "جيميناي بالسياق") + "\nاللهجة: " + pl.dialect.ifBlank { "فصحى" } + (if (pl.method == "google" && pl.dialect.isNotBlank() && pl.dialect != "فصحى") (if (pl.free == "free") " (FreeLLM بيترجمها مباشرة)" else " (" + convLabel(pl.conv) + " بيحوّل الترجمة)") else "") + (if (pl.free.isNotBlank() && pl.method == "google") "\nالمترجم: " + (if (pl.free.startsWith("llm_")) "🤖 " + (ExtLlm.byId(pl.free.removePrefix("llm_"))?.label ?: pl.free) + " الأول (بمفتاحك)" else "🌐 " + (ExtTranslate.all().firstOrNull { it.id == pl.free }?.label ?: pl.free) + " الأول (مجاني من الريبو)") else "")
+        else if (pl.offline) "📴 أوفلاين" + (if (pl.live) " ⚡ لحظي" else "") + " · " + langLabel(pl.lang) + "\nالتفريغ: " + (if (pl.engine == "sherpa") "SenseVoice (sherpa-onnx)" else "Whisper " + pl.model) + " على الجهاز\nالترجمة: " + (if (pl.free == "mlkit") "ML Kit (أوفلاين · من غير نت)" else if (pl.method == "google") "جوجل (من غير API)" else "جيميناي بالسياق") + "\nاللهجة: " + pl.dialect.ifBlank { "فصحى" } + (if (pl.method == "google" && pl.dialect.isNotBlank() && pl.dialect != "فصحى") (if (pl.free == "free") " (FreeLLM بيترجمها مباشرة)" else if (hasGeminiKey()) " (جيميناي بيترجمها مباشرة)" else " (هتفضل فصحى — اللهجة محتاجة مفتاح جيميناي)") else "") + (if (pl.free.isNotBlank() && pl.method == "google") "\nالمترجم: " + (if (pl.free.startsWith("llm_")) "🤖 " + (ExtLlm.byId(pl.free.removePrefix("llm_"))?.label ?: pl.free) + " الأول (بمفتاحك)" else "🌐 " + (ExtTranslate.all().firstOrNull { it.id == pl.free }?.label ?: pl.free) + " الأول (مجاني من الريبو)") else "")
         else "☁ أونلاين (جيميناي)\n" + (TrPresets.byId(pl.onlineId)?.let { it.icon + " " + it.name } ?: "⚙ الإعدادات الحالية") + (pl.dia?.let { "\nاللهجة: " + it.ifBlank { "فصحى" } } ?: "")
 
     /** (v274) لو التفريغ السحابي كان شغّال بسبب خطة «أونلاين بمحرك خارجي» بنقفله لما نرجع لخطة تانية (إلا لو إنت شغّلته من الإعدادات) */
@@ -846,7 +846,7 @@ object TrWizard {
             QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ على جهازك — من غير كوتا خالص.") { useLocal("base", false); tr = "none"; true }
         ) else listOf(
             QP("free", "💰 مجاني بالكامل", "تفريغ على الجهاز + ترجمة جوجل من غير مفتاح ولا كوتة. فصحى.") { useLocal("base", false); tr = "google"; dia = ""; diaSet = true; true },
-            QP("freeDia", "🗣 مجاني + لهجة", "نفس المجاني، وبعدها اللهجة بتتحوّل بجيميناي (نص بس، كوتا قليلة جدًا).") { useLocal("base", false); tr = "google"; dia = TrWizard.dialectWanted().ifBlank { "مصري" }; diaSet = true; convId = ""; true },
+            QP("freeDia", "🗣 مجاني + لهجة", "نفس المجاني، واللهجة بتتترجم بجيميناي مباشرة من التفريغ (جوجل مابيدعمش اللهجات).") { useLocal("base", false); tr = "google"; dia = TrWizard.dialectWanted().ifBlank { "مصري" }; diaSet = true; convId = ""; true },
             QP("live", "⚡ لحظي", "باتشات قصيرة، وكل باتش يتفرّغ ويتترجم فورًا بجوجل. من غير كوتا.") { useLocal("base", true); tr = "google"; live = true; dia = ""; diaSet = true; true },
             QP("repo", "🌐 مترجم الريبو", "تفريغ على الجهاز + Microsoft Edge Translate (من غير مفتاح ولا حد يومي معلن).") { useLocal("base", false); tr = "free"; trId = "msedge"; dia = ""; diaSet = true; true },
             QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ على جهازك — من غير كوتا.") { useLocal("base", false); tr = "none"; true }
@@ -989,7 +989,7 @@ object TrWizard {
                 (when (src) { "gemini" -> (if (tr == "none") "💸 كوتا جيميناي (تفريغ بس — أقل من الترجمة)" else "💸💸 كوتا جيميناي عالية (الصوت كله بيتبعت له)"); "cloud" -> "🔑 كوتا مفتاحك الخارجي · الصوت بيتبعت لخدمة خارجية"; else -> "🆓 على جهازك من غير كوتا · " + localStatus() + " · لغة: " + TrWizard.langLabel(lang) }), "", "1") { go { stepCardStt() } }
             miniCard("②", "ترجمة", trName(), if (tr == "none") "النص الأصلي بيظهر من غير ترجمة" else if (src == "gemini") "مدمج مع ① — جيميناي بيسمع ويترجم في طلب واحد" else (when (tr) { "gemini" -> "💸 كوتا جيميناي (نص بس)"; "llm" -> "🔑 كوتا مفتاحك"; else -> "🆓 مجاني" }), "", "2") { go { stepCardTr() } }
             miniCard("③", "لهجة", diaName(),
-                if (tr == "none") "مفيش ترجمة فمفيش لهجة" else if (src == "gemini") "جيميناي بيترجم باللهجة دي على طول" else if (dia.isBlank()) "من غير تحويل — الترجمة فصحى" else if (tr == "gemini") "جيميناي بيترجم باللهجة دي على طول" else "التحويل بـ " + TrWizard.convLabel(convId) + " (نص بس)" + (if (convId.isBlank() && !TrWizard.hasGeminiKey()) " · ⚠ محتاج مفتاح جيميناي" else ""), if (tr == "none") "من غير ترجمة" else "", "3") { if (tr == "none") Notice.show(act, "③ مفيش لهجة من غير ترجمة — اختار مترجم في ②", 2800L) else go { stepCardDia() } }
+                if (tr == "none") "مفيش ترجمة فمفيش لهجة" else if (src == "gemini") "جيميناي بيترجم باللهجة دي على طول" else if (dia.isBlank()) "الترجمة فصحى" else if (tr == "gemini") "جيميناي بيترجم باللهجة دي على طول" else "جيميناي بيترجمها مباشرة من التفريغ (نص بس)" + (if (!TrWizard.hasGeminiKey()) " · ⚠ محتاج مفتاح جيميناي" else ""), if (tr == "none") "من غير ترجمة" else "", "3") { if (tr == "none") Notice.show(act, "③ مفيش لهجة من غير ترجمة — اختار مترجم في ②", 2800L) else go { stepCardDia() } }
             body.addView(cardsRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(2), 0, ui.dp(4)) })
             fallbackLine().takeIf { it.isNotEmpty() }?.let { body.addView(ui.text(it, 11.5f, th.muted).apply { setLineSpacing(0f, 1.15f); setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(4)) }) }
             opt("🧪 جرّب الخط كله", "بيجرّب كل كارت بطلب صغير حقيقي ويعرض الزمن أو سبب الفشل — جيميناي بياخد طلب واحد بس. أو دوس 🧪 على كارت لوحده.", false) { runProbe("1"); runProbe("2"); runProbe("3") }

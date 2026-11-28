@@ -1073,20 +1073,6 @@ object LangGuard {
     fun foreignOf(subs: List<Sub>): List<Sub> = subs.filter { foreign(it) }
 }
 
-/** (v150) كشف محلي للجمل اللي لسه فصحى (كلمات المصريين مابيقولوهاش) — بيتستخدم عشان تحويل اللهجة يتعاد عليها */
-object Msa {
-    private val MARK = setOf("لقد","سوف","لماذا","ماذا","هذا","هذه","هؤلاء","هناك","الآن","أريد","أريدك","كيف","أين","متى","الذي","التي","الذين","حيث","يجب","أستطيع","يمكنك","يمكنني","لست","لستِ","إنه","إنها","إنني","أنني","لكن","لكنني","لكنك","إذا","أيضا","أيضاً","بالفعل","هل","أتريد","أتريدين","أنتِ","أليس","كان بإمكانك")
-    private val STRIP = Regex("[\\u064B-\\u0652\\u0640.,!?؟،:;«»\"'()\\-–—…]")
-    fun fusha(t: String): Boolean {
-        if (t.isBlank()) return false
-        val w = STRIP.replace(t, " ").split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (w.size < 2) return false
-        val first = w[0]
-        return w.any { it in MARK && !(it == "هل" && it != first) } || (first == "هل")
-    }
-    fun fusha(s: Sub): Boolean = !s.isSound && !s.isSong && fusha(s.translated)
-}
-
 // ===== تحليل الرد (نفس منطق الإنقاذ الجزئي في الأصل) =====
 object Parse {
     fun json(text: String): JSONObject? {

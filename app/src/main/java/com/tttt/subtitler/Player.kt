@@ -471,7 +471,7 @@ open class PlayerActivity : Activity(), Host {
                     engine.applyConf(nc)
                     engine.toneStyle = Cfg.str("tone_style", ""); engine.toneStrength = Cfg.str("tone_strength", "متوسطة")
                     val cd = Cfg.str("conv_dialect", "")
-                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setConvDialect(cd, false)
+                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setConvDialect(cd)
                 }
             }
             else -> res.put("unknown", true)
@@ -522,7 +522,7 @@ open class PlayerActivity : Activity(), Host {
             "engine.removeDuplicates" -> res.put("n", e.removeDuplicates())
             "engine.saveVersion" -> e.saveVersion(a.optString("name", "نسخة"), a.optString("dialect", ""))
             "engine.applyVersion" -> res.put("n", e.applyVersion(a.optInt("i")))
-            "engine.setConvDialect" -> e.setConvDialect(a.optString("d"), a.optBoolean("existing", true))
+            "engine.setConvDialect" -> e.setConvDialect(a.optString("d"))   // (v1412) مفيش تحويل رجعي — التبديل بيأثر على الترجمة الجديدة بس
             "engine.adoptDialect" -> e.adoptDialect(a.optString("d"))
             "engine.langChanged" -> e.langChanged(a.optString("lang"), a.optDouble("pos", 0.0))
             "engine.saveNow" -> e.saveNow()
@@ -1087,7 +1087,7 @@ open class PlayerActivity : Activity(), Host {
         try { TvFocus.attachDialog(this, d, th.primary) } catch (_: Throwable) {}
         d.show()
     }
-    /** (v639) تحويل لهجة بدوسة واحدة (مشترك بين 🌐 الموبايل وتبويب ✨ على التلفزيون) */
+    /** (v639) اختيار لهجة الترجمة بدوسة واحدة (مشترك بين 🌐 الموبايل وتبويب ✨ على التلفزيون) · (v1412) تبديل للترجمة الجديدة بس — مفيش تحويل رجعي */
     private fun dialectBtn(formal: Boolean) {
         if (!::engine.isInitialized) { say("استنى لحظة — الفيديو لسه بيتحمّل"); return }
         if (!caps().dialect) { say("🗣 اللهجة مش شغّالة في «" + modeName() + "» — اختار وضع فيه لهجات"); return }
@@ -1097,9 +1097,9 @@ open class PlayerActivity : Activity(), Host {
         val v = if (l == "فصحى") "" else l
         Cfg.p.edit().putString("conv_dialect", v).apply()
         TrWizard.syncSaved("conv_dialect", v)
-        engine.setConvDialect(v, true)
-        if (v.isNotEmpty() && v == conf.lang) { say("لهجة الترجمة في الإعدادات أصلًا $v — مفيش تحويل مطلوب"); touchSubs(); return }
-        say(if (l == "فصحى") "الترجمة بالفصحى الحرفية" else "هحوّل للهجة $l من الباتش اللي إنت فيه وللقدّام، وبعدين اللي قبله — والباتشات الجديدة هتيجي باللهجة دي (النسخة القديمة اتحفظت في 🗂)")
+        engine.setConvDialect(v)
+        if (v.isNotEmpty() && v == conf.lang) { say("لهجة الترجمة في الإعدادات أصلًا $v"); touchSubs(); return }
+        say(if (l == "فصحى") "الترجمة الجاية بالفصحى الحرفية" else "الترجمة الجاية هتتترجم باللهجة $l مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو")   // (v1412 — بطلب علي) مفيش تحويل رجعي: ممنوع فصحى وسيطة
         touchSubs()
     }
     private fun toneInstrOf(st: String, dg: String): String =   // (v1199) حرفي · عائلي بس
@@ -2871,7 +2871,7 @@ open class PlayerActivity : Activity(), Host {
     private fun balancedWanted(): Boolean = Cfg.bool("tr_bal", false)
     /** المتوازن على ترجمة جيميناي الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب · FreeLLM) على المحرك القديم زي ما هي */
     private fun balancedPath(): Boolean = try {
-        !remote && balancedWanted() && Cfg.str("tr_engine", "gem") != "off" && !Offline.on() && !Cfg.groqTx() &&   // (v1408) جروك مختار = مفيش ⚖ متوازن (FastTr جيميناي)
+        !remote && balancedWanted() && Cfg.str("tr_engine", "gem") != "off" && !Offline.on() && !Cfg.groqTx() && TrWizard.method() != "google" &&   // (v1408) جروك مختار = مفيش ⚖ متوازن (FastTr جيميناي) · (v1412) وجوجل مختار برضه — المتوازن جيميناي-بس وكان بيستبدل جوجل في صمت
            
             (Strict.id() == "g_wav" || Strict.id() == "g_aac") && SourceMode.get() == SourceMode.AUDIO && conf.keys.isNotEmpty()
     } catch (_: Throwable) { false }
@@ -3826,13 +3826,10 @@ open class PlayerActivity : Activity(), Host {
             fun armMark() { eng?.markRetro = true; h.postDelayed({ eng?.markRetro = false }, 5000L) }
             when {
                 to == TrProfile.DIA && (from != TrProfile.DIA || "dia" in kinds) -> {
-                    if (try { Strict.noGemKeys() } catch (_: Throwable) { false }) { say("🗣 تحويل اللهجة محتاج جيميناي — الترجمة فضلت فصحى"); return }
+                    if (try { Strict.noGemKeys() } catch (_: Throwable) { false }) { say("🗣 اللهجة محتاجة جيميناي — الترجمة فضلت فصحى"); return }
                     val d = TrProfile.dialect()
-                    // engSync غيّرت لهجة المحرك قبل كده فـ setConvDialect مش هتحفظ النسخة القديمة لوحدها — بنحفظها هنا باللهجة اللي كانت فعلًا
-                    val lb = fromDia.ifBlank { "فصحى" }
-                    if (engine.subs.isNotEmpty() && lb != d) engine.saveVersion("ترجمة $lb", lb)
-                    armMark(); engine.setConvDialect(d, true)
-                    say("🗣 بحوّل اللي اتترجم للهجة $d — الجمل المتغيّرة بتظهر بين أقواس ( ) وبيبدأ من مكانك")
+                    engine.setConvDialect(d)   // (v1412 — بطلب علي) مفيش تحويل رجعي: اللي اتترجم بيفضل زي ما هو والجديد بيتترجم باللهجة مباشرة
+                    say("🗣 الترجمة الجاية باللهجة $d مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو")
                 }
                 to == TrProfile.MSA && from == TrProfile.DIA -> {
                     val lb = fromDia.ifBlank { "فصحى" }
@@ -9051,7 +9048,7 @@ open class PlayerActivity : Activity(), Host {
                     engine.toneStyle = Cfg.str("tone_style", ""); engine.toneStrength = Cfg.str("tone_strength", "متوسطة")
                     // (v212) تحويل اللهجة من الإعدادات: للباتشات الجاية (القديم من زرار اللغة 🌐)
                     val cd = Cfg.str("conv_dialect", "")
-                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setConvDialect(cd, false)
+                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setConvDialect(cd)
                 }
             } catch (e: Throwable) { LogStore.err("Player:applyConf", e) }
         }
