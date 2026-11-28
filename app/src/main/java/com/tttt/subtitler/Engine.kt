@@ -22,7 +22,7 @@ interface Host {
     fun notice(s: String) {}
 }
 
-private class BadReply(msg: String) : Exception(msg)
+class BadReply(msg: String) : Exception(msg)   // (v1415) ظاهر للحزمة: ماسورة جيميناي بترميه
 /** (v151) مفتاح الباتش فشل ومفيش مفتاح فاضي دلوقتي: الباتش بيرجع للطابور ويستنى أقرب مفتاح يخلص باتشه (مش بيتحط فوق باتش شغال) */
 private class RehomeEx(val avoid: String?) : Exception("rehome")
 
@@ -114,15 +114,12 @@ class Engine(
     /** (v1067) تسريع الصوت قبل الإرسال لأول خطوتين (1.0 = مطفي). الأوقات بترجع للأصل بالضرب */
     private val FAST_SPEED = 1.25
     /** (v1067) الخطوة الأولى = 30ث بتتقسم لطلبين بالتوازي على مفتاحين: 10ث + 20ث */
-    private val FAST_FIRST_SECS = 10.0
-    private val FAST_SPLIT_SECS = 30.0
-    private class NoSplit : Exception()
     /** (v1141) تصاعد أول باتش (10←20←30←45←60ث) في الوضع الدقيق كمان (مش بس السريع). بيتثبّت وقت بداية الترجمة. في ٧٥/٢٥ (٣) خطوات أول باتش بتتفرّغ وتتترجم في نفس الطلب (زي fullChunks) عشان تظهر على طول؛ مش بيشتغل في الوضع ٤ (ترجمة سياقية بعد التفريغ كله) ولا المتوازن (محرك تاني) */
     @Volatile private var rampAllLatched = false
     private fun rampAllWanted(): Boolean = try { !Cfg.bool("fastmode", false) && !Cfg.bool("tr_bal", false) && Cfg.bool("ramp_all", true) } catch (_: Throwable) { false }
     private val rampOn: Boolean get() = (fastLatched || (rampAllLatched && activeMode < KeyMode.TRANSCRIBE_ALL)) && !groqTxOn()   // (v1379 — بطلب علي) مفيش ramp صغير في مود جروك: الباتش ٣٠ د من أول ضغطة
     private val RAMP_ALL = doubleArrayOf(10.0, 20.0, 30.0, 45.0, 60.0)
-    private fun rampSizes(): DoubleArray = if (!fastLatched) RAMP_ALL else if (!Offline.on() && !groqTxOn() && pool.usableCount() >= 2) doubleArrayOf(FAST_SPLIT_SECS) else RAMP_SECS
+    private fun rampSizes(): DoubleArray = if (!fastLatched) RAMP_ALL else if (!Offline.on() && !groqTxOn() && pool.usableCount() >= 2) doubleArrayOf(GeminiPipe.FAST_SPLIT_SECS) else RAMP_SECS   // (v1415) ثابت سريع جيميناي بقى جوه ماسورته
     private fun scaleTimes(j: JSONObject, k: Double) {
         val a = j.optJSONArray("subtitles") ?: return
         for (x in 0 until a.length()) {
@@ -166,6 +163,8 @@ class Engine(
         private set
     @Volatile private var source: AudioSource? = null
     private val rr = AtomicInteger(0)
+    /** (v1415) ماسورة جيميناي: تنفيذ طلبات جيميناي (السريع/التقسيم/السباق) جوه عقد المواسير */
+    private val geminiPipe = GeminiPipe(host, { running }, { pool }, rr, ::noteQuota) { i, p, sc, acc, scale, shift -> streamPreview(i, p, sc, acc, scale, shift) }
     private val bounds = ConcurrentHashMap<Int, Double>()      // بداية المقطع بعد تعديلها لأقرب صمت
     private val prepared = ConcurrentHashMap.newKeySet<Int>()
     private val trimLock = Any()
@@ -1309,7 +1308,7 @@ class Engine(
     // ===== ترجمة مقطع =====
     @Synchronized private fun src(): AudioSource = source ?: openSource().also { it.setPreRoll(if (conf.hiTiming || TrSlider.on("hitiming")) 3.0 else 0.0); source = it }
 
-    private class Prep(val w: WavChunk, val rawStart: Double, val rawEnd: Double)
+    class Prep(val w: WavChunk, val rawStart: Double, val rawEnd: Double)   // (v1415) ظاهر للمواسير: ماسورة جيميناي بتستلم الباتش فيه
 
     private fun translateChunk(i: Int): Boolean {
         val pr = prepare(i, caller = "ثغرة") ?: return !prepBusy.contains(i)   // (v1376) فكّ مشغول في خيط تاني ≠ اتفرّغ ولا فشل — ميتحسبش نجاح
@@ -1437,108 +1436,7 @@ class Engine(
      * (v1066) ⚡ سباق مفتاحين لأول خطوتين من الباتش الأول: الأصلي بالـ stream (بيعرض الجمل وهي بتوصل) والتاني نسخة عادية على مفتاح تاني.
      * أول رد ناجح يكسب، والتاني بيتجاهل. لو الاتنين فشلوا بيترمي خطأ الأصلي (عشان تحويل المفتاح/الكوتة يشتغل زي الأول).
      */
-    private fun fastRace(i: Int, p: Prep, mdl: String, key: String, k2: String, prompt: String, bytes: ByteArray, durSec: Double, tmp: Double, scale: Double): Api.Result {
-        val decided = java.util.concurrent.atomic.AtomicBoolean(false)
-        val q = java.util.concurrent.LinkedBlockingQueue<Triple<Int, Api.Result?, Throwable?>>()
-        val mt = Api.outTokens(durSec)
-        host.log("⚡ باتش ${i + 1}: أول خطوات الوضع السريع على مفتاحين مع بعض — الأسرع يكسب")
-        Thread {
-            try {
-                val sc = StreamSubs()
-                q.add(Triple(1, Api.generateStream(mdl, key, prompt, bytes, mt, tmp) { acc -> if (!decided.get()) streamPreview(i, p, sc, acc, scale) }, null))
-            } catch (e: Throwable) { q.add(Triple(1, null, e)) }
-        }.apply { isDaemon = true; name = "fast-race-a" }.start()
-        Thread {
-            val t0 = System.currentTimeMillis()
-            pool.begin(k2)
-            try {
-                val r = Api.generate(mdl, k2, prompt, bytes, maxTokens = mt, temp = tmp)
-                pool.end(k2, System.currentTimeMillis() - t0, true)
-                q.add(Triple(2, r, null))
-            } catch (e: Throwable) {
-                pool.end(k2, 0, false)
-                if (e is ApiErr && e.code == 429) { noteQuota(); pool.block(k2, 60_000) }
-                q.add(Triple(2, null, e))
-            }
-        }.apply { isDaemon = true; name = "fast-race-b" }.start()
-        var errA: Throwable? = null; var errB: Throwable? = null
-        var got = 0
-        while (got < 2 && running) {
-            val t = q.poll(500, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
-            got++
-            val res = t.second
-            if (res != null) {
-                decided.set(true)
-                if (t.first == 2) host.log("⚡ باتش ${i + 1}: المفتاح التاني رجع الأول")
-                return res
-            }
-            if (t.first == 1) errA = t.third else errB = t.third
-        }
-        decided.set(true)
-        throw (errA ?: errB ?: Exception("الوضع السريع: الطلب اتلغى"))
-    }
 
-    /**
-     * (v1067) ⚡ الخطوة الأولى (30ث) بتتقسم لطلبين بالتوازي على مفتاحين: أول 10ث + الباقي (مع تداخل 0.5ث عند الحد).
-     * كل طلب بالـ stream وبيعرض جمله فورًا في نافذته؛ الرد النهائي بيتدمج (أوقات نسبة لأول الباتش بعد إرجاع التسريع) وبيتطبّق مرة واحدة.
-     * NoSplit = مش ينفع نقسّم (مفتاح تاني/طول) فنكمل بطلب واحد.
-     */
-    private fun fastSplit(i: Int, p: Prep, mdl: String, key: String, promptFor: (Double) -> String, w: WavChunk, tmp: Double, spd: Double): Api.Result {
-        val k2 = pool.pickFree(key, rr.getAndIncrement())?.takeIf { it != key } ?: throw NoSplit()
-        val total = w.durSec
-        val spAbs = maxOf(p.rawStart, w.startSec) + FAST_FIRST_SECS
-        val sp = spAbs - w.startSec
-        val ov = 0.5
-        if (sp < 3.0 || sp > total - 4.0) throw NoSplit()
-        val parts = listOf(
-            doubleArrayOf(0.0, minOf(total, sp + ov)),
-            doubleArrayOf(sp - ov, total))
-        val pws = listOf(Prep(w, p.rawStart, spAbs), Prep(w, spAbs, p.rawEnd))
-        val res = arrayOfNulls<Api.Result>(2); val err = arrayOfNulls<Throwable>(2)
-        val latch = java.util.concurrent.CountDownLatch(2)
-        host.log("⚡ باتش ${i + 1}: الخطوة الأولى طلبين بالتوازي (${"%.0f".format(sp)}ث + ${"%.0f".format(total - sp)}ث) على مفتاحين")
-        for (ix in 0..1) {
-            val k = if (ix == 0) key else k2
-            Thread {
-                val t0 = System.currentTimeMillis()
-                if (ix == 1) pool.begin(k)
-                try {
-                    val a = parts[ix]; val dur = a[1] - a[0]
-                    var bs = AudioTools.cut(w.bytes, a[0], a[1])
-                    if (spd > 1.0) bs = try { AudioTools.speedUp(bs, spd) } catch (_: Throwable) { bs }
-                    val sc = StreamSubs()
-                    res[ix] = Api.generateStream(mdl, k, promptFor(dur / spd), bs, Api.outTokens(dur), tmp) { acc -> streamPreview(i, pws[ix], sc, acc, spd, a[0]) }
-                    if (ix == 1) pool.end(k, System.currentTimeMillis() - t0, true)
-                } catch (e: Throwable) {
-                    if (ix == 1) { pool.end(k, 0, false); if (e is ApiErr && e.code == 429) { noteQuota(); pool.block(k, 60_000) } }
-                    err[ix] = e
-                } finally { latch.countDown() }
-            }.apply { isDaemon = true; name = "fast-split-$ix" }.start()
-        }
-        while (running && !latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS)) { }
-        if (!running) throw Exception("الوضع السريع: اتلغى")
-        (err[0] ?: err[1])?.let { e -> throw (err.firstOrNull { it is ApiErr } ?: e) }
-        val out = JSONArray(); var lang = ""; var trunc = false
-        for (ix in 0..1) {
-            val r = res[ix] ?: throw NoSplit()
-            if (r.finish == "MAX_TOKENS") trunc = true
-            if (r.text.isBlank()) continue
-            val j = Parse.json(r.text) ?: throw BadReply("رد Gemini مش JSON صالح")
-            if (lang.isEmpty()) lang = j.optString("detected_source_language")
-            val arr = j.optJSONArray("subtitles") ?: continue
-            for (x in 0 until arr.length()) {
-                val o = arr.optJSONObject(x) ?: continue
-                val s0 = Parse.sec(o, "start", 0.0) * spd + parts[ix][0]
-                val e0 = if (o.has("end")) Parse.sec(o, "end", 0.0) * spd + parts[ix][0] else s0 + 1.0
-                if (ix == 0 && s0 >= sp) continue
-                if (ix == 1 && s0 < sp) continue
-                out.put(JSONObject(o.toString()).put("start", s0).put("end", e0))
-            }
-        }
-        val merged = JSONObject().put("subtitles", out)
-        if (lang.isNotEmpty()) merged.put("detected_source_language", lang)
-        return Api.Result(merged.toString(), if (trunc) "MAX_TOKENS" else "STOP")
-    }
 
     private fun send(i: Int, p: Prep, backupFirst: Boolean = false, avoidKey: String? = null, hedge: Boolean = false, firstKey: String? = null) {
         val w = p.w; val rawStart = p.rawStart; val rawEnd = p.rawEnd
@@ -1587,7 +1485,7 @@ class Engine(
                                 var done: Api.Result? = null
                                 if (canSplit) {
                                     try {
-                                        done = fastSplit(i, p, mdl, key, { d -> buildPrompt(d, w.startSec, langBad > 0, i, tx = tx) }, w, tmp, spdEff)
+                                        done = geminiPipe.fastSplit(i, p, mdl, key, { d -> buildPrompt(d, w.startSec, langBad > 0, i, tx = tx) }, w, tmp, spdEff)
                                         resScale = 1.0
                                     } catch (e: ApiErr) { throw e } catch (e: NoSplit) { } catch (e: BadReply) { throw e } catch (e: Exception) { host.log("⚠ الطلبين بالتوازي فشلوا (${(e.message ?: "").take(60)}) — طلب واحد") }
                                 }
@@ -1597,7 +1495,7 @@ class Engine(
                                     resScale = spdEff
                                     // (v1114) الكوتة واقعة (429): مفيش سباق مفتاحين — الباتش بيتبعت على مفتاح واحد بس لحد ما الكوتة ترجع
                                     val k2 = if (i == rampChunk && rampStep < 2 && !Overload.busy() && !Offline.on() && pool.usableCount() >= 2 && !quotaCooling() && TrSlider.on("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2: TrSlider
-                                    if (k2 != null && k2 != key) fastRace(i, p, mdl, key, k2, prompt, sendBytes, w.durSec, tmp, spdEff)   // (v1066) أول خطوتين: نفس الطلب على مفتاحين والأسرع يكسب
+                                    if (k2 != null && k2 != key) geminiPipe.fastRace(i, p, mdl, key, k2, prompt, sendBytes, w.durSec, tmp, spdEff)   // (v1066) أول خطوتين: نفس الطلب على مفتاحين والأسرع يكسب
                                     else {
                                         val sc = StreamSubs()
                                         Api.generateStream(mdl, key, prompt, sendBytes, Api.outTokens(w.durSec), tmp) { acc -> streamPreview(i, p, sc, acc, spdEff) }

@@ -72,6 +72,7 @@ com/tttt/subtitler/FtUi.kt
 com/tttt/subtitler/FtViews.kt
 com/tttt/subtitler/FtWeb.kt
 com/tttt/subtitler/FtXfer.kt
+com/tttt/subtitler/GeminiPipe.kt
 com/tttt/subtitler/GhCi.kt
 com/tttt/subtitler/GhCiUi.kt
 com/tttt/subtitler/Glass.kt
