@@ -2,7 +2,7 @@ package com.tttt.subtitler
 
 /**
  * (v1098) T3 — متكيّف على v1095: tr_kind/tr_engine مفاتيح تفضيل (لو فاضية بتتحسب من الخطة المحفوظة في TrWizard)،
- * والمحفوظ بيشمل كمان tr_bal/fastmode/dual_listen لأن وضع الترجمة في 1095 هو اللي بيحدّد موضع السلايدر (TrSlider).
+ * والمحفوظ بيشمل كمان tr_bal/fastmode/dual_listen لأن وضع الترجمة في 1095 هو اللي بيحدّد موضع السلايدر (السرعة).
  *
  * (v1076) سلايدر «النوع» التلاتي + اللهجة والشدة + حفظ الإعدادات للفيديوهات الجاية.
  *
@@ -27,7 +27,7 @@ object TrProfile {
 
     private const val SAVED = "trp_saved"
     /** الإعدادات اللي بتتحفظ مع بعض */
-    private val keys = listOf("tr_kind", "tr_engine", "lang", "conv_dialect", "tone_strength", "tr_slider", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen")   // (v1098) الثلاثة الأخيرة = أوضاع 1095
+    private val keys = listOf("tr_kind", "tr_engine", "lang", "conv_dialect", "tone_strength", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen")   // (v1098) الثلاثة الأخيرة = أوضاع 1095
 
     /** نقي (متختبر): النوع من القيم الخام */
     fun modeOf(kind: String, convDialect: String, lang: String): Int {
@@ -105,7 +105,6 @@ object TrProfile {
         "tr_bal", "tr_one" -> if (Cfg.bool(k, false)) "1" else "0"
         "fastmode" -> if (Cfg.bool(k, false)) "1" else "0"
         "dual_listen" -> Cfg.int(k, 1).toString()
-        "tr_slider" -> TrSlider.pos().toString()
         "tone_strength" -> degree()
         "lang" -> Cfg.str(k, "فصحى").ifBlank { "فصحى" }
         "tr_dia_last" -> dialect()

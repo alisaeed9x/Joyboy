@@ -1790,6 +1790,7 @@ class MainActivity : Activity() {
             putExtra("ytid", v.id)
             putExtra("title", v.title)
             putExtra("ref", "https://www.youtube.com/")
+            if (try { YtHandoff.peek() != null } catch (_: Throwable) { false }) putExtra("handoff", true)   // (v1422) رجوع من الـPiP: نفس المشغّل الشغّال يتسلّم للصفحة من غير إعادة تحميل
             putExtra("nosub", true)
             putExtra("autotr", false)
             putExtra("ret", ret)
@@ -2068,7 +2069,11 @@ class MainActivity : Activity() {
         ytPipF?.let { return it }
         val fr = rootFrame ?: return null
         val u = uiRef ?: return null
-        val pip = YtDock(this, u) { id, t, pos, pk -> playYt(id, t, false, false, pos, pk) }
+        // (v1422 — بطلب علي) زرار تكبير الـPiP الجوّانية بيرجّع لصفحة الفيديو (الفيديو فوق + الاقتراحات والكومنتات تحت) مش المشغّل الكامل؛ الـPiP السيستم بره البرنامج زي ما هو
+        val pip = YtDock(this, u) { id, t, pos, pk ->
+            val pi = try { YtHandoff.pageItem } catch (_: Throwable) { null }
+            if (pi != null && pi.id == id) ytStartPage(pi, pos) else playYt(id, t, false, false, pos, pk)
+        }
         fr.addView(pip, FrameLayout.LayoutParams(u.dp(150), u.dp(114), Gravity.BOTTOM or Gravity.END).apply { marginEnd = u.dp(10) })
         ytPipF = pip
         navUi?.view?.post { try { pip.bottomClear = (navUi?.view?.height ?: 0) + u.dp(10); pip.reinset() } catch (_: Throwable) {} }

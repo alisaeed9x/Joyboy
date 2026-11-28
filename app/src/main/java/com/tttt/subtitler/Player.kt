@@ -3477,8 +3477,7 @@ open class PlayerActivity : Activity(), Host {
         col.addView(shSection("🔤 نظام الترجمة"))
         // (v1136) 4 محطات في سلايدر واحد (أسرع · سريع · متوازن · دقيق) بدل أربع صفوف — وصف الحالي في العنوان
         val gemNow = mk == "gem"
-        trSliderSection(col)
-        col.addView(shRow("☁ ترجم بجيميناي", if (gemNow) "✓ الحالي" else TrSlider.title(TrSlider.pos())) { closeSheet(); h.post { geminiStart() } })
+        col.addView(shRow("☁ ترجم بجيميناي", if (gemNow) "✓ الحالي" else when (try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { geminiStart() } })
         col.addView(shNote("لهجات + أسلوب + بصري · محتاج نت"))
         col.addView(shRow("📴 ٢ · وشبر + ترجمة أوفلاين (HY-MT1.5)", if (mk == "off") "✓ الحالي" else setVal) { closeSheet(); whisperStart() })
         col.addView(shRow("✍ تفريغ بس", if (mk == "txg" || mk == "txw") "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { if (TrProfile.engine() == "off") askVideoLang { offlineQuick(true) } else startGeminiTranscribe() } })
@@ -3619,173 +3618,171 @@ open class PlayerActivity : Activity(), Host {
         }
     }
 
+    /** (v1422 — بطلب علي) صفحة «المحرك والترجمة» الجديدة على الموكاب المعتمد: ٣ محركات بعلامة اختيار، الضغطة بتركّب المحرك وتنزّل لوحته، والباقي بيتصغّر — وكل لوحة فيها السرعة (٣ محطات) + النوع + «تفريغ زائد ترجمة» (+ «المترجم» في لوحة ويشبر). صفحة السلايدر القديمة اتحذفت نهائيًا. */
     private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) {
         trAnchor = anchor   // (v1099) T4: بيستخدمه الرجوع من تفريغ لترجمة
         val d = shDialog(340) { col, close ->
             fun build() {
                 col.removeAllViews()   // (v1374 — بطلب علي) إعادة بناء المحتوى في نفس الشيت من غير وميض قفل/فتح
-                val off = TrProfile.engine() == "off"
-                fun again() { build() }   // (v1374 — بطلب علي) التحديث بيحصل في مكانه — الشيت مابيقفلش ويفتح تاني مع كل اختيار
+                fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
-                col.addView(shHead("⚙ إعدادات الترجمة", "زرار «ترجم» بيشتغل على طول بالإعدادات دي"))
-                // (v1371 — بطلب علي) نظام البلوكات: سلايدر السرعة فوق (بيظهر مع جيميناي بس) ← سلايدر النوع (ظاهر دايمًا) ← 3 أعمدة جنب بعض: 🎙 تفريغ · 🌐 فصحى · 🗣 لهجة — الأعمدة اللي تحت موضع السلايدر رمادية بس قابلة للدوس (طريقة الخروج من «تفريغ»)
-                fun pickStt(kind: String) {
+                fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
+                val sttSel = if (Cfg.bool("stt_offline", false)) "whisper" else if (Cfg.str("mt_tr_mode", "") == "groq") "groq" else "gemini"
+                var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
+                col.addView(shHead("🎛 المحرك والترجمة", "اختار المحرك — إعداداته بتنزل تحته"))
+
+                fun speedNow(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
+                fun setSpeedSt(st: Int) {
+                    when (st) {
+                        0 -> { Cfg.put("fastmode", "1"); Cfg.put("tr_bal", "0") }
+                        1 -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "0") }
+                        else -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "1") }
+                    }
+                    try { updateTr() } catch (_: Throwable) {}; paintSave()
+                }
+
+                fun setModeChip(mm: Int) {
+                    val prevM = TrProfile.uiMode(); if (mm == prevM) return
+                    // لهجة + مترجم جوجل مابينفعوش مع بعض: جوجل بيترجم فصحى بس — بنحوّل المترجم لجيميناي تلقائيًا
+                    if (mm == TrProfile.DIA && sttSel == "whisper" && Cfg.str("tr_method", "") == "google") {
+                        if (try { Strict.noGemKeys() } catch (_: Throwable) { true }) { say("🗣 اللهجة محتاجة جيميناي أو جروك — ضيف مفتاح جيميناي أو اختار المترجم جروك"); return }
+                        Cfg.put("tr_method", "gemini"); say("🗣 اللهجة محتاجة جيميناي — المترجم اتحوّل من جوجل لجيميناي")
+                    }
+                    val pd = curEngDia(); TrProfile.setMode(mm); engSync(); updateTr(); trLiveApply("mode", prevM, pd); paintSave(); again()
+                }
+
+                fun selectEngine(kind: String) {
                     when (kind) {
                         "whisper" -> {
-                            Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); Cfg.put("tr_engine", "off")   // (v1375 — بطلب علي) مزامنة tr_engine مع البلوك — كانت بتفضل gem فيتفرّغ بجيميناي غلط
+                            Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); Cfg.put("tr_engine", "off")   // نفس مفاتيح الاختيار القديمة بالظبط
                             val rdy = try { Offline.engine().ready() || Offload.wanted() } catch (_: Throwable) { false }
-                            if (!rdy) { close(); h.post { whisperModelPick { h.post { beginTranslate() } } }; return } else say("🎙 وشبر — التفريغ على الجهاز")   // (v1341) الدايلوج بيفتح بعد قفل الشيت — كان بيطلع وراها (بطلب علي)
+                            if (!rdy) { close(); h.post { whisperModelPick { h.post { beginTranslate() } } }; return } else say("🎙 وشبر — التفريغ على الجهاز")
                         }
                         "groq" -> {
-                            Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); say("⚡ جروك — تفريغ Whisper سحابي سريع")   // (v1375) جروك بيشتغل في الحارة الجيميناوية
+                            Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); say("⚡ جروك — تفريغ Whisper سحابي سريع")
                             if (Cfg.str("groq_key", "").isBlank()) Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L)
                         }
                         else -> { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); say("☁ جيميناي بيفرّغ الصوت") }
                     }
-                    again()
+                    paintSave(); again()
                 }
-                fun pickMt(kind: String) {
-                    when (kind) {
-                        "none" -> TrProfile.setMode(TrProfile.TX)
-                        "gemini" -> { Cfg.put("tr_method", "gemini"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA) }
-                        else -> {
-                            Cfg.put("tr_method", "google")
-                            if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA)
-                            if (Cfg.str("mt_tr_mode", "") == "groq") { say("🌐 جوجل ترانسليت بيترجم تفريغ جروك"); again(); return }   // (v1369) جوجل مابيحوّلش التفريغ لوشبر لو جروك مختار
-                            Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper")
-                            say("🌐 جوجل ترانسليت بيترجم تفريغ الويشبر — التفريغ اتحوّل لوشبر تلقائيًا")
-                            val rdy = try { Offline.engine().ready() || Offload.wanted() } catch (_: Throwable) { false }
-                            if (!rdy) { close(); h.post { whisperModelPick { } }; return }   // (v1341) نفس ترتيب الفتح فوق الشيت
-                        }
+
+                fun speedSection(panel: LinearLayout) {
+                    panel.addView(shSection("⚖ السرعة"))
+                    val stTitle = ui.text("", 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
+                    fun stPaint() {
+                        stTitle.text = when (speedNow()) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }
                     }
-                    again()
+                    panel.addView(stTitle, LinearLayout.LayoutParams(-1, -2))
+                    val sb = SeekBar(this).apply {
+                        layoutDirection = View.LAYOUT_DIRECTION_LTR; max = 2
+                        progress = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
+                        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                            override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { if (u) { setSpeedSt(p); stPaint() } }
+                            override fun onStartTrackingTouch(s: SeekBar?) {}
+                            override fun onStopTrackingTouch(s: SeekBar?) { if (engineStarted) say("⚖ تغيير السرعة (سريع/متوازن/دقيق) بيبدأ من أول ترجمة جديدة") }
+                        })
+                    }
+                    panel.addView(sb, LinearLayout.LayoutParams(-1, -2))
+                    val ends = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
+                    ends.addView(ui.text("⚡ سريع", 11.5f, 0xFF9AA0A6.toInt()), LinearLayout.LayoutParams(0, -2, 1f))
+                    ends.addView(ui.text("⚖ متوازن", 11.5f, 0xFF9AA0A6.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
+                    ends.addView(ui.text("🎯 دقيق", 11.5f, 0xFF9AA0A6.toInt()).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, -2, 1f))
+                    panel.addView(ends, LinearLayout.LayoutParams(-1, -2))
+                    stPaint()
                 }
-                val sttSel = if (Cfg.bool("stt_offline", false)) "whisper" else if (Cfg.str("mt_tr_mode", "") == "groq") "groq" else "gemini"
-                val mtSel = if (TrProfile.uiMode() == TrProfile.TX) "none" else if (TrWizard.method() == "google") "google" else "gemini"
-                val diaSel = if (TrProfile.uiMode() == TrProfile.DIA) "gemini" else "none"
-                val modeTitle = ui.text("", 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
-                val diaBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                val qBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                val msaViews = ArrayList<View>()
-                val diaViews = ArrayList<View>()
-                fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي: أي تغيير بيتحفظ لكل الفيديوهات على طول (مفيش زرار حفظ)
-                fun paintDia() {
-                    diaBox.removeAllViews()
-                    val cd = TrProfile.dialect()
-                    val dTitle = ui.text("🗣 اللهجة: " + cd, 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
-                    diaBox.addView(dTitle, LinearLayout.LayoutParams(-1, -2))
-                    diaBox.addView(shNote("اللهجة بتتبع لغة الكيبورد/النظام أوتوماتيك — عربي مصري = «مصري»، أي لغة تانية = فصحى"))   // (v1341) سلايدر اللهجة اتشال: كان بلا وظيفة (لهجة واحدة بس) — بطلب علي
-                    diaBox.addView(shNote("الشدة"))
-                    val rs = shFlow(); val cg = TrProfile.degree()
-                    for (g in TrProfile.degrees) rs.addView(shChip(g, g == cg) { TrProfile.setDegree(g); try { if (::engine.isInitialized) engine.toneStrength = g } catch (_: Throwable) {}; paintDia(); paintSave(); if (g != cg) trLiveApply("deg", TrProfile.DIA) }, shChipLp())
-                    diaBox.addView(rs, LinearLayout.LayoutParams(-1, -2))
-                    if (TrProfile.styleIsLiteral()) diaBox.addView(shNote("الأسلوب حرفي — الشدة مش هتأثر (غيّره من 🌐 اللهجة والأسلوب)", true))
-                }
-                fun refresh() {
+
+                fun modeSection(panel: LinearLayout) {
+                    panel.addView(shSection("النوع"))
                     val m = TrProfile.uiMode()
-                    val none = m == TrProfile.TX   // (v1332) «بدون ترجمة»: كل ما يخص الترجمة بيختفي
-                    modeTitle.text = when (m) { TrProfile.TX -> "✍ تفريغ بس (من غير ترجمة)"; TrProfile.MSA -> "🔤 ترجمة فصحى"; else -> "🗣 ترجمة بلهجة" }
-                    modeTitle.visibility = if (none) View.GONE else View.VISIBLE
-                    diaBox.visibility = if (m == TrProfile.DIA && !off && !none) View.VISIBLE else View.GONE
-                    val gem = sttSel == "gemini" || (m >= TrProfile.MSA && TrWizard.method() == "gemini")   // (v1371 — بطلب علي) السلايدر بيظهر بس لو جيميناي فعلًا في المسار (تفريغ ولا ترجمة)
-                    qBox.visibility = if (gem && !off) View.VISIBLE else View.GONE   // (v1371) بيختفي بالكامل من غير بقايا نص
-                    for (v in msaViews) { v.alpha = if (m >= TrProfile.MSA) 1f else 0.35f }   // (v1369) رمادي لحد ما السلايدر يوصله (بطلب علي) · (v1371) رمادي بس بيفضل شغّال — دي طريقة الخروج من «تفريغ»
-                    for (v in diaViews) { v.alpha = if (m >= TrProfile.DIA) 1f else 0.35f }   // (v1371) نفس الفكرة
-                }
-                fun setModeChip(mm: Int) {   // (v1369) لازم تتعريف بعد paintSave/paintDia/refresh — الكوتلن مابيسمحش باستخدام فانكشن محلية قبل تعريفها
-                    val prevM = TrProfile.uiMode(); if (mm == prevM) return
-                    val pd = curEngDia(); TrProfile.setMode(mm); engSync(); updateTr(); paintDia(); refresh(); trLiveApply("mode", prevM, pd); paintSave()
-                }
-                // ⚡ سلايدر السرعة فوق — بيظهر مع جيميناي بس
-                trSliderSection(qBox) { paintSave() }
-                col.addView(qBox, LinearLayout.LayoutParams(-1, -2))
-                col.addView(shSection("النوع"))
-                col.addView(modeTitle, LinearLayout.LayoutParams(-1, -2))
-                val mModes = if (off) listOf(TrProfile.TX, TrProfile.MSA) else listOf(TrProfile.TX, TrProfile.MSA, TrProfile.DIA)   // (v1358) موضع الدبلجة اتشال من السلايدر
-                var lastM = TrProfile.uiMode().let { if (off && it == TrProfile.DIA) TrProfile.MSA else it }
-                val msb = SeekBar(this).apply {
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR; max = mModes.size - 1; progress = mModes.indexOf(lastM).coerceAtLeast(0)
-                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) {
-                            if (!u) return
-                            val mm = mModes.getOrNull(p) ?: return
-                            if (mm == lastM) return
-                            val prevM = lastM; val pd = curEngDia(); lastM = mm; TrProfile.setMode(mm); engSync(); updateTr(); paintDia(); refresh(); trLiveApply("mode", prevM, pd); paintSave()   // (v1099) T4
-                        }
-                        override fun onStartTrackingTouch(s: SeekBar?) {}
-                        override fun onStopTrackingTouch(s: SeekBar?) {}
-                    })
-                }
-                col.addView(msb, LinearLayout.LayoutParams(-1, -2))
-                val mends = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
-                mends.addView(ui.text("✍ تفريغ", 11.5f, 0xFF9AA0A6.toInt()), LinearLayout.LayoutParams(0, -2, 1f))
-                mends.addView(ui.text("🔤 فصحى", 11.5f, 0xFF9AA0A6.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
-                if (!off) mends.addView(ui.text("🗣 لهجة", 11.5f, 0xFF9AA0A6.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
-                col.addView(mends, LinearLayout.LayoutParams(-1, -2))
-                // (v1371 — بطلب علي) البلوكات 3 أعمدة جنب بعض مهما كان حجم الشاشة: 🎙 تفريغ (جيميناي/جروك/ويشبر) · 🌐 فصحى (جيميناي/جوجل ترانسليت/بدون) · 🗣 لهجة (جيميناي/بدون)
-                fun colChip(label: String, on: Boolean, f: () -> Unit): View = ui.text(label, 11.5f, Color.WHITE, on).apply {
-                    gravity = Gravity.CENTER; isFocusable = true; setPadding(ui.dp(3), 0, ui.dp(3), 0)
-                    maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                    background = ui.box(if (on) 0xFF8B6B50.toInt() else 0x1AFFFFFF, if (on) 0x55FFFFFF else 0x22FFFFFF, 10); setOnClickListener { f() }
-                    tvRing(this)
-                }
-                fun blkChip(cc: LinearLayout, label: String, on: Boolean, f: () -> Unit) { cc.addView(colChip(label, on, f), LinearLayout.LayoutParams(-1, ui.dp(38)).apply { setMargins(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2)) }) }
-                fun blkCol(title: String, chips: (LinearLayout) -> Unit): LinearLayout {
-                    val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                    c.addView(ui.text(title, 12.5f, 0xFF9AA0A6.toInt(), true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(6), 0, ui.dp(2)) }, LinearLayout.LayoutParams(-1, -2))
-                    chips(c)
-                    return c
-                }
-                val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                val sttCol = blkCol("🎙 تفريغ") { cc ->
-                    blkChip(cc, "☁ جيميناي", sttSel == "gemini") { pickStt("gemini") }
-                    blkChip(cc, "⚡ جروك", sttSel == "groq") { pickStt("groq") }
-                    blkChip(cc, "🎙 ويشبر", sttSel == "whisper") { pickStt("whisper") }
-                }
-                cols.addView(sttCol, LinearLayout.LayoutParams(0, -2, 1f))
-                val msaCol = blkCol("🌐 فصحى") { cc ->
-                    blkChip(cc, "☁ جيميناي", mtSel == "gemini") { pickMt("gemini") }
-                    blkChip(cc, "🌐 جوجل ترانسليت", mtSel == "google") { pickMt("google") }
-                    blkChip(cc, "🚫 بدون", mtSel == "none") { pickMt("none") }
-                }
-                msaViews.add(msaCol)
-                cols.addView(msaCol, LinearLayout.LayoutParams(0, -2, 1f))
-                if (!off) {
-                    val diaCol = blkCol("🗣 لهجة") { cc ->
-                        blkChip(cc, "☁ جيميناي", diaSel == "gemini") { setModeChip(TrProfile.DIA); again() }
-                        blkChip(cc, "🚫 بدون", diaSel == "none") { setModeChip(TrProfile.MSA); again() }
+                    val row = shFlow()
+                    row.addView(shChip("🎙 تفريغ بس", m == TrProfile.TX) { setModeChip(TrProfile.TX) }, shChipLp())
+                    row.addView(shChip("🔤 ترجمة فصحى", m == TrProfile.MSA) { setModeChip(TrProfile.MSA) }, shChipLp())
+                    row.addView(shChip("🗣 ترجمة لهجة", m == TrProfile.DIA) { setModeChip(TrProfile.DIA) }, shChipLp())
+                    panel.addView(row, LinearLayout.LayoutParams(-1, -2))
+                    if (m != TrProfile.TX) {
+                        val two = Cfg.bool("tx_then_tr", false)
+                        panel.addView(shRow((if (two) "☑" else "☐") + " تفريغ زائد ترجمة", "طلبين منفصلين لكل باتش: يتفرّغ الأول وبعدين يتترجم — أدق بس أبطأ") { Cfg.put("tx_then_tr", if (two) "0" else "1"); paintSave(); again() })
                     }
-                    diaViews.add(diaCol)
-                    cols.addView(diaCol, LinearLayout.LayoutParams(0, -2, 1f))
+                    if (m == TrProfile.DIA) {
+                        val cd = TrProfile.dialect()
+                        panel.addView(ui.text("🗣 اللهجة: " + cd, 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }, LinearLayout.LayoutParams(-1, -2))
+                        panel.addView(shNote("اللهجة بتتبع لغة الكيبورد/النظام أوتوماتيك — عربي مصري = «مصري»، أي لغة تانية = فصحى"))
+                        panel.addView(shNote("الشدة"))
+                        val rs = shFlow(); val cg = TrProfile.degree()
+                        for (g in TrProfile.degrees) rs.addView(shChip(g, g == cg) { TrProfile.setDegree(g); try { if (::engine.isInitialized) engine.toneStrength = g } catch (_: Throwable) {}; trLiveApply("deg", TrProfile.DIA); paintSave(); again() }, shChipLp())
+                        panel.addView(rs, LinearLayout.LayoutParams(-1, -2))
+                        if (TrProfile.styleIsLiteral()) panel.addView(shNote("الأسلوب حرفي — الشدة مش هتأثر (غيّره من 🌐 اللهجة والأسلوب)", true))
+                    }
                 }
-                col.addView(cols, LinearLayout.LayoutParams(-1, -2))
-                if (sttSel == "whisper") {
-                    val wm = Offline.model(); val wdl = try { Offline.downloaded() } catch (_: Throwable) { false }
-                    col.addView(shNote("الموديل: " + wm.label + " (~" + wm.approxMb + "MB) — " + (if (wdl) "✅ متنزّل" else "❌ مش متنزّل"), !wdl))
-                    col.addView(shRow(if (wdl) "🎙 تغيير موديل الويشبر" else "⬇ تحميل موديل الويشبر", "اختار الموديل الأول (tiny/base/small/medium/turbo)، بعدين نزّله بروجرس أو في الخلفية") { close(); h.post { whisperModelPick { h.post { if (!wdl) beginTranslate() } } } })   // (v1341) اختيار الموديل قبل التحميل + الدايلوج فوق الشيت (بطلب علي)
-                    col.addView(shRow("🗣 لغة الكلام", try { TrWizard.langLabel(Offline.lang()) } catch (_: Throwable) { "تلقائي" }) { close(); h.post { pickWhisperLang { h.post { trSettings(anchor) } } } })   // (v1376 — بطلب علي) خيارات الويشبر تظهر تحت شيبها مباشرة: اللغة جنب الموديل
-                } else if (sttSel == "groq") {
-                    val gk = Cfg.str("groq_key", "").isNotBlank()
-                    col.addView(shNote("الموديل: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" } + " — المفتاح: " + (if (gk) "✅ محفوظ" else "❌ ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح"), !gk))
-                } else {
-                    col.addView(shRow("🔄 جلب الموديلات واختيار واحد", "بيتطبّق على كل المفاتيح") { close(); h.post { modelsPick() } })
+
+                fun whisperMtSection(panel: LinearLayout) {
+                    if (TrProfile.uiMode() == TrProfile.TX) return
+                    panel.addView(shSection("المترجم"))
+                    val mt = TrWizard.method()
+                    val row = shFlow()
+                    row.addView(shChip("🌐 جوجل", mt == "google") {
+                        Cfg.put("tr_method", "google")
+                        if (TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); say("🌐 جوجل بيترجم فصحى بس — النوع رجع «ترجمة فصحى»") }
+                        paintSave(); again()
+                    }, shChipLp())
+                    row.addView(shChip("☁ جيميناي", mt == "gemini") { Cfg.put("tr_method", "gemini"); paintSave(); again() }, shChipLp())
+                    row.addView(shChip("⚡ جروك", mt == "groq") {
+                        if (Cfg.str("groq_key", "").isBlank()) { Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L); return@shChip }
+                        Cfg.put("tr_method", "groq"); paintSave(); again()
+                    }, shChipLp())
+                    panel.addView(row, LinearLayout.LayoutParams(-1, -2))
+                    when (mt) {
+                        "google" -> panel.addView(shNote("جوجل ترانسليت بيترجم النص المفرّغ بس — فصحى، من غير لهجة."))
+                        "groq" -> panel.addView(shNote("جروك بيترجم النص المفرّغ بموديل Llama — لهجة وشدة زي جيميناي."))
+                    }
                 }
-                if (mtSel == "google") col.addView(shNote("جوجل ترانسليت بيترجم النص المفرّغ بس — التفريغ بيتم بالويشبر على الجهاز أو بجروك."))
-                col.addView(diaBox, LinearLayout.LayoutParams(-1, -2))
-                if (off) col.addView(shNote("الأوفلاين بيترجم فصحى بس — اللهجة والشدة محتاجين جيميناي"))
-                paintDia()
+
+                fun enginePanel(kind: String): LinearLayout {
+                    val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
+                    speedSection(panel)
+                    modeSection(panel)
+                    when (kind) {
+                        "whisper" -> {
+                            whisperMtSection(panel)
+                            val wm = Offline.model(); val wdl = try { Offline.downloaded() } catch (_: Throwable) { false }
+                            panel.addView(shNote("الموديل: " + wm.label + " (~" + wm.approxMb + "MB) — " + (if (wdl) "✅ متنزّل" else "❌ مش متنزّل"), !wdl))
+                            panel.addView(shRow(if (wdl) "🎙 تغيير موديل الويشبر" else "⬇ تحميل موديل الويشبر", "اختار الموديل الأول (tiny/base/small/medium/turbo)، بعدين نزّله بروجرس أو في الخلفية") { close(); h.post { whisperModelPick { h.post { if (!wdl) beginTranslate() } } } })
+                            panel.addView(shRow("🗣 لغة الكلام", try { TrWizard.langLabel(Offline.lang()) } catch (_: Throwable) { "تلقائي" }) { close(); h.post { pickWhisperLang { h.post { trSettings(anchor) } } } })
+                        }
+                        "groq" -> {
+                            val gk = Cfg.str("groq_key", "").isNotBlank()
+                            panel.addView(shNote("الموديل: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" } + " — المفتاح: " + (if (gk) "✅ محفوظ" else "❌ ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح"), !gk))
+                            panel.addView(shNote("جروك بيفرّغ الصوت سحابيًا، والترجمة بتكمّل بجيميناي تلقائيًا."))
+                        }
+                        else -> panel.addView(shRow("🔄 جلب الموديلات واختيار واحد", "بيتطبّق على كل المفاتيح") { close(); h.post { modelsPick() } })
+                    }
+                    return panel
+                }
+
+                fun engineRow(kind: String, label: String) {
+                    val on = sttSel == kind
+                    val status = when (kind) {
+                        "whisper" -> if (try { Offline.downloaded() } catch (_: Throwable) { false }) "على الجهاز · الموديل متنزّل" else "على الجهاز · الموديل مش متنزّل"
+                        "groq" -> "سحابي سريع · المفتاح " + (if (Cfg.str("groq_key", "").isNotBlank()) "محفوظ" else "ناقص")
+                        else -> "سحابي · بمفاتيح جيميناي"
+                    }
+                    col.addView(shRow((if (on) "☑ " else "☐ ") + label, status) { if (!on) selectEngine(kind) else { expanded = if (expanded == kind) "" else kind; again() } })
+                    if (expanded == kind) col.addView(enginePanel(kind), LinearLayout.LayoutParams(-1, -2))
+                }
+
+                engineRow("gemini", "☁ جيميناي")
+                engineRow("groq", "⚡ جروك")
+                engineRow("whisper", "🎙 ويشبر")
                 trSongSection(col)   // (v1171) 🎵 وضع الأغاني
                 if (::realEngine.isInitialized && !remote && realEngine.applied.isNotEmpty())
                     col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", realEngine.applied.size.toString() + " جملة") { realEngine.clearMarks(); touchSubs(); again() })   // (v1099) T4
-                // (v1098) حفظ: الإعدادات دي بتتطبّق تلقائي على أي فيديو تاني تفتحه بعد كده
                 col.addView(shRow("إغلاق") { close() })
-                refresh()
             }
             build()
         }
         if (onClosed != null) d.setOnDismissListener { onClosed.invoke() }   // (v1379) الشيت الجديد بيسنّد على قفل الإعدادات عشان يقارن قبل/بعد («🚀 يلا ابدا»)
     }
-
     // ===================== (v1099) T4: تطبيق فوري وبأثر رجعي من ⚙ الترجمة + الأقواس =====================
     private var trAnchor: View? = null
     private val liveKinds = HashSet<String>()
@@ -3897,38 +3894,7 @@ open class PlayerActivity : Activity(), Host {
         paint()
     }
 
-    private fun trSliderSection(col: LinearLayout, onChanged: () -> Unit = {}) {
-        col.addView(shSection("⚖ سريع ↔ دقيق"))
-        val title = ui.text("", 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
-        // (v1127) قايمة البلوكات (☑/☐) اتشالت — البلوكات بتتحدد لوحدها من موضع السلايدر (TrSlider.onAt) من غير عرض
-        val balNote = shNote("⚖ المتوازن: المحرك البسيط — كل مفتاح ياخد باتش ويفرّغه (يظهر على طول) وبعدين يترجمه. من غير بلوكات سرعة/دقة. حرّك يمين للدقيق أو شمال للسريع.")
-        val dualNote = shNote("⚡ ٧٥/٢٥ (سماع واحد) مختار من «🔧 إعدادات متقدمة» — تحريك السلايدر جوه الدقيق مش بيغيّره")
-        fun paint(p: Int) {
-            title.text = TrSlider.title(p)
-            val bal = TrSlider.zone(p) == TrSlider.BAL
-            balNote.visibility = if (bal) View.VISIBLE else View.GONE
-            dualNote.visibility = if (TrSlider.zone(p) == TrSlider.ACC && Cfg.int("dual_listen", 1) == 0) View.VISIBLE else View.GONE
-        }
-        col.addView(title, LinearLayout.LayoutParams(-1, -2))
-        val sb = SeekBar(this).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_LTR; max = TrSlider.STATIONS - 1; progress = TrSlider.station(TrSlider.pos())   // (v1199) 3 محطات
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { if (u) { val ip = TrSlider.posOf(p); TrSlider.setPos(ip); try { updateTr() } catch (_: Throwable) {}; paint(ip); onChanged() } }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) { if (engineStarted) say("⚖ تغيير الوضع (سريع/متوازن/دقيق) بيبدأ من أول ترجمة جديدة — البلوكات لايف") }
-            })
-        }
-        col.addView(sb, LinearLayout.LayoutParams(-1, -2))
-        val ends = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
-        ends.addView(ui.text("⚡ سريع", 11.5f, 0xFF9AA0A6.toInt()), LinearLayout.LayoutParams(0, -2, 1f))
-        ends.addView(ui.text("⚖ متوازن", 11.5f, 0xFF9AA0A6.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
-        ends.addView(ui.text("🎯 دقيق", 11.5f, 0xFF9AA0A6.toInt()).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, -2, 1f))
-        col.addView(ends, LinearLayout.LayoutParams(-1, -2))
-        col.addView(balNote); col.addView(dualNote)
-        paint(TrSlider.pos())
-    }
-
-    private fun geminiAsk() {   // (v1136) مفيش قايمة اختيار: السلايدر (⚙ إعدادات الترجمة) هو اللي بيحدد الوضع، والزرار بيبدأ بيه على طول
+    private fun geminiAsk() {   // (v1136) مفيش قايمة اختيار: صفحة «المحرك والترجمة» (⚙ إعدادات الترجمة) هي اللي بتحدد الوضع، والزرار بيبدأ بيه على طول
         geminiStart()
     }
 

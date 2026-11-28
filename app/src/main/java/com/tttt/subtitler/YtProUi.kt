@@ -690,7 +690,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     // (v621) كان refresh() بيعمل notifyDataSetChanged + يمسح كاش الـrecents (قراءة ملف على الـUI thread) في نفس لحظة بداية الأنيميشن ← تهنيج. دلوقتي بعد ما الانزلاق يخلص
     private val softRefresh = Runnable { recMemoAt = 0L; try { adapter.notifyDataSetChanged() } catch (_: Throwable) {} }
     /** (v1246) فيه فيديوهات جديدة (العدّاد الأحمر) ← الاشتراكات · مفيش ← الرئيسية */
-    private fun landTab(): Int = try { if (YtNotify.badgeCount() > 0) 1 else 0 } catch (_: Throwable) { 0 }
+    private fun landTab(): Int = 1   // (v1422 — بطلب علي) يوتيوب يفتح على الاشتراكات دايمًا (كان الرئيسية إلا لو في عدّاد جديد)
     private var leftYt = false   // (v1107)
     fun refresh() {
         ytRail?.visibility = View.VISIBLE   // (v1365) تاب يوتيوب ظاهر = الريل يظهر
@@ -2192,7 +2192,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val d = fmtDur(vi.dur)
                 dur.text = d; dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 title.text = vi.title
-                meta.text = listOf(vi.channel + if (vi.chanVerified) " ✔" else "", vi.age).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
+                meta.text = listOf(vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", vi.age).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().into(thumb) else Glide.with(act).clear(thumb) } catch (_: Throwable) {}
                 cell.setOnClickListener { open(vi, cell) }
                 cell.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
@@ -2217,7 +2217,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val vi = items[idx]
                 c.title.text = vi.title
                 c.title.alpha = if (vi.kind == 0 && recs().containsKey("yt:" + vi.id)) 0.6f else 1f
-                c.meta.text = listOf(vi.channel, vi.age).filter { x -> x.isNotBlank() }.joinToString(" · ")
+                c.meta.text = listOf(vi.channel, if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", vi.age).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
                 val d = if (vi.kind == 0) fmtDur(vi.dur) else if (vi.kind == 2) "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة
                 c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().override(ui.dp(300), ui.dp(170)).into(c.thumb) else Glide.with(act).clear(c.thumb) } catch (_: Throwable) {}

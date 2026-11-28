@@ -73,6 +73,10 @@ class Engine(
     private fun mountedPipe(): Pipe.Id = if (groqTxOn()) Pipe.Id.GROQ else if (Offline.on()) Pipe.Id.WHISPER else Pipe.Id.GEMINI
     /** (v1419) محطة السرعة الحالية من نفس مفاتيح الوضع */
     private fun curSpeed(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.ACCURATE }
+    /** (v1422) «تفريغ زائد ترجمة» من صفحة المحرك: طلبين منفصلين لكل باتش (تفريغ وبعدين ترجمة) بدل الطلب المدمج — بيقفل المسار السريع المدمج */
+    private fun txThenTr(): Boolean = try { Cfg.bool("tx_then_tr", false) } catch (_: Throwable) { false }
+    /** (v1422) المترجم = جروك (صفحة المحرك، ماسورة الويشبر): النص المفرّغ بيتترجم بموديل Llama على Groq بمفتاح groq_key */
+    private fun groqTrOn(): Boolean = try { Cfg.str("tr_method", "") == "groq" && Cfg.bool("stt_offline", false) } catch (_: Throwable) { false }
     /** (v1419) هل البلوك شغّال؟ من بلوكات الماسورة المركّبة بس — ممنوع خلط بلوكات محرك بمحرك */
     private fun blk(id: String): Boolean = (when (mountedPipe()) {
         Pipe.Id.GEMINI -> geminiPipe.blocks
@@ -115,7 +119,7 @@ class Engine(
     private fun flushModeMsg() { val m = modeMsg ?: return; modeMsg = null; host.log(m) }
     // ===== (v1065) وضع الترجمة السريعة ⚡ =====
     /** مفعّل من الإعدادات (ترجمة سريعة). بيتثبّت وقت إنشاء المحرك: التغيير بيشتغل من أول ترجمة جديدة */
-    @Volatile private var fastLatched: Boolean = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) } catch (_: Throwable) { false }   // (v1407) جروك مختار = مفيش وضع سريع جيميناي (كان بيخلي جيميناي يفرّغ ويترجم) · (v1411) الحارس بقى على stt_offline نفسه مش configured(): موديل الويشبر لو مش جاهز/اتمسح مايرجعناش للسريع بصمت
+    @Volatile private var fastLatched: Boolean = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }   // (v1407) جروك مختار = مفيش وضع سريع جيميناي (كان بيخلي جيميناي يفرّغ ويترجم) · (v1411) الحارس بقى على stt_offline نفسه مش configured(): موديل الويشبر لو مش جاهز/اتمسح مايرجعناش للسريع بصمت
     /** الباتش اللي بيتقسّم لخطوات بتكبر عشان أول ترجمة تظهر بدري؛ -1 = لسه مفيش */
     @Volatile private var rampChunk = -1
     @Volatile private var rampStep = 0
@@ -945,7 +949,7 @@ class Engine(
 
     fun run() {
         if (conf.keys.isEmpty() && conf.backup.isEmpty()) { host.status("⚠ ادخل مفتاح Gemini في الإعدادات"); host.log("⚠ مفيش مفاتيح Gemini"); host.notice("⚠ مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); return }
-        fastLatched = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول · (v1411) حارس stt_offline
+        fastLatched = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول · (v1411) حارس stt_offline
         if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { host.status("⚠ جروك مختار من غير مفتاح — التفريغ هيتم بجيميناي"); host.log("⚠ mt_tr_mode=groq بس groq_key فاضي — راجعين لحارة جيميناي (التفريغ والترجمة بجيميناي)"); host.notice("⚠ جروك مختار من غير مفتاح — التفريغ بجيميناي. ضيف المفتاح من الإعدادات ← المفاتيح") }   // (v1411) السقوط لجيميناي بقى معلن بدل الصامت
         Api.onSlow = { m -> try { host.status(m) } catch (_: Throwable) {} }   // (v468) مؤشر «باتش بيحاول» في شريط الحالة
         NetWait.reset()
@@ -1055,12 +1059,12 @@ class Engine(
                 if (gapTick(headless || keepGoing)) continue
                 if (txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && finalRefineTick()) { nap(300); continue }   // (v140) تنقيح نهائي قبل ما نقول «خلصت»
                 // (v158) كل المقاطع خلصت: تنقيح كامل واحد بالفيديو كله (بعد التنقيح الجزئي مقطع مقطع)
-                if (!transOnly && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && conf.partialRefine && blk("refine") && d > 0 && cStart(firstUndone(d)) >= d && !fullRefineStarted && subs.size >= 12 && toolBusy == null) {   // (v1097) T2: TrSlider
+                if (!transOnly && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && conf.partialRefine && blk("refine") && d > 0 && cStart(firstUndone(d)) >= d && !fullRefineStarted && subs.size >= 12 && toolBusy == null) {   // (v1097) T2
                     fullRefineStarted = true; host.log("✍ تنقيح كامل نهائي (الفيديو كله في طلب واحد)…")
                     refineWholeNow({ host.status(it) }, { fullRefineDone = true }); nap(300); continue
                 }
                 if (fullRefineStarted && !fullRefineDone && toolBusy != null) { nap(300); continue }
-                if (headless && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && (gapScanClean || !conf.gapFill || !blk("holes")) && !hasRepairable() && d > 0 && cStart(firstUndone(d)) >= d) {   // (v1097) T2: TrSlider
+                if (headless && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && (gapScanClean || !conf.gapFill || !blk("holes")) && !hasRepairable() && d > 0 && cStart(firstUndone(d)) >= d) {   // (v1097) T2
                     finished = true; host.status("✅ خلصت الترجمة"); break
                 }
                 idleStatus(d)
@@ -1477,10 +1481,10 @@ class Engine(
         var srv = 0   // (v459) مفيش موديل بديل: أخطاء السيرفر بتتعاد على نفس الموديل الواحد (كان في v227 بيبدّل لموديل تاني)
         val fastStep = fastLatched && !hedge && !backupFirst && i == rampChunk && rampStep < 2
         val spd = if (fastStep && FAST_SPEED > 1.0 && w.durSec >= 4.0 && !easternSrc() && !SongHint.on()) FAST_SPEED else 1.0   // (v1171) أغنية: من غير تسريع صوت   // (v1147) من غير تسريع صوت للغات الشرقية   // (v1067) تسريع الصوت
-        val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && !Offline.on() && !groqTxOn() && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2: TrSlider
+        val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && !Offline.on() && !groqTxOn() && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
-        val tx = transOnly || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
+        val tx = transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
         while (running && tries++ < maxTries) {
             if (claimed.contains(i)) return   // نسخة تانية من الباتش ده خلصت وطُبّقت قبلنا
             if (!hedge) { keyOf[i] = key; offOf[i] = (tx && Offline.on()); groqOf[i] = (tx && groqTxOn()) }
@@ -1510,7 +1514,7 @@ class Engine(
                                 else {
                                     resScale = spdEff
                                     // (v1114) الكوتة واقعة (429): مفيش سباق مفتاحين — الباتش بيتبعت على مفتاح واحد بس لحد ما الكوتة ترجع
-                                    val k2 = if (i == rampChunk && rampStep < 2 && !Overload.busy() && !Offline.on() && pool.usableCount() >= 2 && !quotaCooling() && blk("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2: TrSlider
+                                    val k2 = if (i == rampChunk && rampStep < 2 && !Overload.busy() && !Offline.on() && pool.usableCount() >= 2 && !quotaCooling() && blk("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2
                                     if (k2 != null && k2 != key) geminiPipe.fastRace(i, p, mdl, key, k2, prompt, sendBytes, w.durSec, tmp, spdEff)   // (v1066) أول خطوتين: نفس الطلب على مفتاحين والأسرع يكسب
                                     else {
                                         val sc = StreamSubs()
@@ -2002,7 +2006,7 @@ class Engine(
         val none: Pair<List<Sub>, Set<Double>> = fresh to emptySet()
         val mode = try { Cfg.int("dual_listen", 1) } catch (_: Throwable) { 1 }
         if (mode == 0 || !blk("cross") || Offline.on() || groqTxOn() || !running || isClosed || w.silent || fresh.isEmpty()) return none   // (v1100) T2b: السلايدر
-        if (mode == 1 && !nonEnglishSrc() && !blk("crossall")) return none   // (v1097) T2: TrSlider
+        if (mode == 1 && !nonEnglishSrc() && !blk("crossall")) return none   // (v1097) T2
         if (pool.usableCount() < 2) return none
         val keyB = pool.pickFree(key0, rr.getAndIncrement()) ?: return none
         if (keyB == key0) return none
@@ -2276,7 +2280,7 @@ class Engine(
             try {
                 var list = t.fresh.mapIndexed { q, s -> s.copy(translated = tr[a + q]!!.trim(), pivot = pv[a + q].orEmpty()) }
                 if (LangGuard.foreignOf(list).isNotEmpty()) list = fixForeign(list)
-                if (blk("refine2")) list = refinePass2(t.i, list)   // (v1100) T2b: السلايدر · (v1397) refine2pass القديم اتحذف — الترحيل في TrSlider.pos() · (v469) A6: تحسين على مرحلتين (مطفي افتراضيًا)
+                if (blk("refine2")) list = refinePass2(t.i, list)   // (v1100) T2b: السلايدر · (v1397) refine2pass القديم اتحذف · (v469) A6: تحسين على مرحلتين (مطفي افتراضيًا)
                 list = fidelityFix(t.i, list)   // (v469) A5: أمانة الأرقام والأسماء قبل التطبيق
                 if (dl.isEmpty()) dialOf.remove(t.i) else dialOf[t.i] = dl
                 applyChunk(t.i, t.p.rawStart, t.p.rawEnd, t.p.w, t.j, list, t.prior)
@@ -2667,6 +2671,19 @@ class Engine(
                     round++
                     val tagMaps = HashMap<Int, Map<String, String>>()
                     val items = missing.map { o -> val (pt, pm2) = protectTags(normAsr(flat[o].original)); if (pm2.isNotEmpty()) tagMaps[o] = pm2; flat[o].copy(original = pt) }   // (v469) A8 + A10 في نسخة الإرسال بس
+                    if (groqTrOn()) {   // (v1422) المترجم جروك: نفس شكل لفة جوجل — الناقص بيتعاد في اللفة الجاية، ولو كل المحاولات فشلت بتتسلّم لجيميناي
+                        val g = try { groqPipe.translate(missing.map { normAsr(flat[it].original) }, dl) } catch (e: Throwable) { host.log("⚠ ترجمة جروك فشلت: " + (e.message ?: e.javaClass.simpleName).take(100)); null }
+                        var okN = 0
+                        if (g != null) for ((q, o) in missing.withIndex()) g.getOrNull(q)?.takeIf { it.isNotBlank() }?.let { tr[o] = it; pv[o] = ""; okN++ }
+                        if (okN == 0) {
+                            host.log("⚠ ترجمة جروك: مفيش جملة اترجمت — الباتشات هتتسلّم لجيميناي")
+                            val now = System.currentTimeMillis()
+                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; host.notice("🔄 ترجمة جروك فشلت (المفتاح أو النت) — تم التحويل لجيميناي") }
+                            break
+                        }
+                        host.log("⚡ ترجمة جروك (Llama): ترجم $okN/${missing.size} جملة")
+                        continue
+                    }
                     if (TrWizard.googleOn() && !diaDirect()) {   // (v254) الترجمة بجوجل (من غير API): 25 جملة في الطلب؛ اللي فشل بيتعاد في اللفة الجاية، ولو الكل فشل الباتشات بتتسلّم لجيميناي · (v1412 — بطلب علي) لهجة مختارة + مفاتيح جيميناي = ترجمة مباشرة للهجة بجيميناي (ممنوع فصحى وسيطة)
                         val gf = flat.first().start
                         val gctx = synchronized(lock) { subs.filter { it.start < gf && it.original.isNotBlank() && !it.isSound }.takeLast(GT_CTX_LINES).map { it.original } }   // (v399) الباتشات اللي قبل كسياق

@@ -240,6 +240,24 @@ object MtYt {
         return "منذ $word"
     }
 
+    /** (v1422 — بطلب علي) عدد المشاهدات من السطر التاني (قناة • مشاهدات • عمر) — كان -1 دايمًا فمكانتش بتظهر في كروت الرئيسية/الاشتراكات */
+    private fun viewsSeg(parts: List<String>): Long {
+        for (p in parts) {
+            val s0 = p.trim().lowercase()
+            if (!s0.contains("مشاهد") && !s0.contains("view")) continue
+            val num = Regex("[0-9]+(?:[.,٫][0-9]+)?").find(s0)?.value?.replace('٫', '.') ?: continue
+            val base = num.toDoubleOrNull() ?: continue
+            val mult = when {
+                s0.contains("مليار") || Regex("[0-9]\\s*b").containsMatchIn(s0) -> 1_000_000_000.0
+                s0.contains("مليون") || Regex("[0-9]\\s*m").containsMatchIn(s0) -> 1_000_000.0
+                s0.contains("ألف") || s0.contains("الف") || Regex("[0-9]\\s*k").containsMatchIn(s0) -> 1_000.0
+                else -> 1.0
+            }
+            return (base * mult).toLong()
+        }
+        return -1L
+    }
+
     private fun ageSeg(parts: List<String>): String {
         for (p in parts.asReversed()) {
             val a = relToArabic(p)
@@ -255,7 +273,7 @@ object MtYt {
         val parts = sub.split(" • ", "·", "•").map { it.trim() }.filter { it.isNotEmpty() }
         val thumb = m.cardImageUrl?.takeIf { it.isNotBlank() } ?: "https://i.ytimg.com/vi/$vid/mqdefault.jpg"
         val age = m.productionDate?.takeIf { it.isNotBlank() } ?: ageSeg(parts).takeIf { it.isNotBlank() } ?: YtAge.ageOf(m.publishedDate.coerceAtLeast(0L))
-        return NpItem(vid, m.title ?: "", parts.firstOrNull() ?: "", "", thumb, (m.durationMs / 1000L).coerceAtLeast(0L), -1L,
+        return NpItem(vid, m.title ?: "", parts.firstOrNull() ?: "", "", thumb, (m.durationMs / 1000L).coerceAtLeast(0L), viewsSeg(parts),
             age, 0, watchUrl(vid), m.publishedDate.coerceAtLeast(0L), channelId = m.channelId ?: "")
     }
 

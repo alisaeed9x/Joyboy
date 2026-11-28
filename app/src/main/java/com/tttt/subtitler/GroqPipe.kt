@@ -49,4 +49,17 @@ class GroqPipe(
         }
         return Api.Result(JSONObject().put("subtitles", out).apply { if (dl.isNotEmpty()) put("detected_source_language", dl) }.toString(), "STOP")
     }
+
+    /** (v1422) جروك كمترجم (ماسورة الويشبر، شيب «المترجم: جروك»): النص المفرّغ بيتترجم بموديل Llama على Groq — نفس عقد ExtTranslate.llmCall بتاع المترجمات النصية، واللهجة/الشدة/الأسلوب بيوصلوا لوحدهم من llmTarget */
+    fun translate(texts: List<String>, sl: String): List<String?> {
+        val key = Cfg.str("groq_key", "").trim()
+        if (key.isEmpty()) throw java.io.IOException("مفتاح Groq ناقص")
+        val model = Cfg.str("groq_chat_model", "").trim().ifEmpty { CHAT_MODEL }
+        return ExtTranslate.llmCall(CHAT_URL, key, model, texts, sl)
+    }
+
+    companion object {
+        private const val CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+        private const val CHAT_MODEL = "llama-3.3-70b-versatile"
+    }
 }
