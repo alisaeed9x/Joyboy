@@ -108,7 +108,7 @@ class RemoteEngine : EngineBackend {
     override fun redoFrom(i: Int, keep: Boolean) = put("engine.redoFrom", "i" to i, "keep" to keep)
     override fun redoOnly(i: Int, keep: Boolean) = put("engine.redoOnly", "i" to i, "keep" to keep)
     override fun langChanged(newLang: String, posSec: Double) = put("engine.langChanged", "lang" to newLang, "pos" to posSec)
-    override fun setConvDialect(d: String) = put("engine.setConvDialect", "d" to d)
+    override fun setDialect(d: String) = put("engine.setDialect", "d" to d)
     override fun adoptDialect(d: String) = put("engine.adoptDialect", "d" to d)
 
     /** الإعدادات بتتبعت قبلها بـLinkSession.setCfg؛ ده بس بيخلّي التلفزيون يعيد قراءتها */

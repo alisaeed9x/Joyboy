@@ -471,7 +471,7 @@ open class PlayerActivity : Activity(), Host {
                     engine.applyConf(nc)
                     engine.toneStyle = Cfg.str("tone_style", ""); engine.toneStrength = Cfg.str("tone_strength", "متوسطة")
                     val cd = Cfg.str("conv_dialect", "")
-                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setConvDialect(cd)
+                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setDialect(cd)
                 }
             }
             else -> res.put("unknown", true)
@@ -522,7 +522,7 @@ open class PlayerActivity : Activity(), Host {
             "engine.removeDuplicates" -> res.put("n", e.removeDuplicates())
             "engine.saveVersion" -> e.saveVersion(a.optString("name", "نسخة"), a.optString("dialect", ""))
             "engine.applyVersion" -> res.put("n", e.applyVersion(a.optInt("i")))
-            "engine.setConvDialect" -> e.setConvDialect(a.optString("d"))   // (v1412) مفيش تحويل رجعي — التبديل بيأثر على الترجمة الجديدة بس
+            "engine.setDialect" -> e.setDialect(a.optString("d"))   // (v1412) مفيش تحويل رجعي — التبديل بيأثر على الترجمة الجديدة بس
             "engine.adoptDialect" -> e.adoptDialect(a.optString("d"))
             "engine.langChanged" -> e.langChanged(a.optString("lang"), a.optDouble("pos", 0.0))
             "engine.saveNow" -> e.saveNow()
@@ -1097,7 +1097,7 @@ open class PlayerActivity : Activity(), Host {
         val v = if (l == "فصحى") "" else l
         Cfg.p.edit().putString("conv_dialect", v).apply()
         TrWizard.syncSaved("conv_dialect", v)
-        engine.setConvDialect(v)
+        engine.setDialect(v)
         if (v.isNotEmpty() && v == conf.lang) { say("لهجة الترجمة في الإعدادات أصلًا $v"); touchSubs(); return }
         say(if (l == "فصحى") "الترجمة الجاية بالفصحى الحرفية" else "الترجمة الجاية هتتترجم باللهجة $l مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو")   // (v1412 — بطلب علي) مفيش تحويل رجعي: ممنوع فصحى وسيطة
         touchSubs()
@@ -3828,7 +3828,7 @@ open class PlayerActivity : Activity(), Host {
                 to == TrProfile.DIA && (from != TrProfile.DIA || "dia" in kinds) -> {
                     if (try { Strict.noGemKeys() } catch (_: Throwable) { false }) { say("🗣 اللهجة محتاجة جيميناي — الترجمة فضلت فصحى"); return }
                     val d = TrProfile.dialect()
-                    engine.setConvDialect(d)   // (v1412 — بطلب علي) مفيش تحويل رجعي: اللي اتترجم بيفضل زي ما هو والجديد بيتترجم باللهجة مباشرة
+                    engine.setDialect(d)   // (v1412 — بطلب علي) مفيش تحويل رجعي: اللي اتترجم بيفضل زي ما هو والجديد بيتترجم باللهجة مباشرة
                     say("🗣 الترجمة الجاية باللهجة $d مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو")
                 }
                 to == TrProfile.MSA && from == TrProfile.DIA -> {
@@ -9048,7 +9048,7 @@ open class PlayerActivity : Activity(), Host {
                     engine.toneStyle = Cfg.str("tone_style", ""); engine.toneStrength = Cfg.str("tone_strength", "متوسطة")
                     // (v212) تحويل اللهجة من الإعدادات: للباتشات الجاية (القديم من زرار اللغة 🌐)
                     val cd = Cfg.str("conv_dialect", "")
-                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setConvDialect(cd)
+                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setDialect(cd)
                 }
             } catch (e: Throwable) { LogStore.err("Player:applyConf", e) }
         }

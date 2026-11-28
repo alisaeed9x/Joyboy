@@ -9,19 +9,3 @@
 7. [تحسين] إشعارات الخطة والمعالج وشاشة اللهجة بقت بتقول الحقيقة: «اللهجة بتتترجم مباشرة بجيميناي» — ومن غير مفتاح جيميناي: «الترجمة هتفضل فصحى» (معلنة مش صامتة).
 8. [تحسين] رسالة تبديل اللهجة (موبايل + ريموت التلفزيون): «الترجمة الجاية باللهجة X مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو» بدل وعد التحويل الرجعي.
 9. [تحسين] سلايدر السرعة (بطلب علي): بيفضل ظاهر وشغال في كل الأوضاع بما فيها «تفريغ بس»، وتأثير كل بلوك في مجال وضعه بس — اتقفل التنقيح صراحة في «تفريغ بس» (كان بيحجز خيط خلفي بلا أي تأثير)، والمراجعة أكدت إن بلوكات الترجمة (أمانة/تنقيح/شخصيات/ضمائر) متقفلة أصلًا في التفريغ وبلوكات السماع شغالة في كل الأوضاع.
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v1412.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Core.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Engine.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineBackend.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Prompts.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteEngine.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrWizard.kt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v1411-run220` (للرجوع: Actions ← Rollback)

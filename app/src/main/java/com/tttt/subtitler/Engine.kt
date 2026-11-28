@@ -234,7 +234,7 @@ class Engine(
     private var charsBusy = false
     private var pronUpTo = 0
     private var pronBusy = false
-    /** لهجة التحويل التلقائي: الترجمة بتتعمل بالفصحى الحرفية وكل ~3 باتشات بتتحوّل للهجة دي. "" = من غير تحويل */
+    /** (v1412) لهجة الترجمة المختارة: الجمل الجديدة بتتترجم بيها مباشرة من الأصل (مفيش فصحى وسيطة ولا تحويل رجعي). "" أو «فصحى» = فصحى */
     @Volatile var convDialect: String = ""
     /** (v280) «تفريغ بس»: النص بيتفرّغ ويتعرض بلغته الأصلية من غير ترجمة ولا تحويل لهجة ولا تنقيح ولا سدّ ثغرات.
      *  لما يتقفل بعد ما كان شغّال، الجمل الأجنبية بتتعالج بإصلاح اللغة الأجنبية التلقائي (جيميناي) زي ما بيحصل بعد الريستارت */
@@ -743,8 +743,8 @@ class Engine(
     fun isApplied(s: Sub): Boolean = pk(s) in applied
     fun markAllApplied() { synchronized(lock) { for (x in subs) applied.add(pk(x)) } }
     fun clearMarks() { applied.clear() }
-    /** (v1412 — بطلب علي) اختيار لهجة الترجمة: الجمل الجديدة بتتترجم باللهجة دي مباشرة من الأصل، واللي اتترجم قبل كده بيفضل زي ما هو — ممنوع فصحى وسيطة ومفيش تحويل رجعي */
-    fun setConvDialect(d: String) {
+    /** (v1412 — بطلب علي) اختيار لهجة الترجمة: الجمل الجديدة بتتترجم باللهجة دي مباشرة من الأصل، واللي اتترجم قبل كده بيفضل زي ما هو — ممنوع فصحى وسيطة ومفيش تحويل رجعي. (اسمها setDialect مش setConvDialect عشان setter بتاع خاصية convDialect) */
+    fun setDialect(d: String) {
         if (Strict.noGemKeys()) { convDialect = ""; return }   // (v410) فصحى بس في نص-أونلاين والأوفلاين
         convDialect = d
     }

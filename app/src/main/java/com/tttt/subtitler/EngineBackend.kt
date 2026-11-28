@@ -52,7 +52,7 @@ interface EngineBackend {
     fun redoFrom(i: Int, keep: Boolean = true)
     fun redoOnly(i: Int, keep: Boolean = true)
     fun langChanged(newLang: String, posSec: Double)
-    fun setConvDialect(d: String)
+    fun setDialect(d: String)
     fun adoptDialect(d: String)
     fun applyConf(c: Conf)
     fun saveNow()
@@ -143,7 +143,7 @@ class LocalEngine(val e: Engine) : EngineBackend {
     override fun redoFrom(i: Int, keep: Boolean) { e.redoFrom(i, keep) }
     override fun redoOnly(i: Int, keep: Boolean) { e.redoOnly(i, keep) }
     override fun langChanged(newLang: String, posSec: Double) { e.langChanged(newLang, posSec) }
-    override fun setConvDialect(d: String) { e.setConvDialect(d) }
+    override fun setDialect(d: String) { e.setDialect(d) }
     override fun adoptDialect(d: String) { e.adoptDialect(d) }
     override fun applyConf(c: Conf) { e.applyConf(c) }
     override fun saveNow() { e.saveNow() }

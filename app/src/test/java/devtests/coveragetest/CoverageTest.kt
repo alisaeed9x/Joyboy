@@ -103,11 +103,10 @@ fun main() {
     eng.importSubs(listOf(sub(0.0, 3.0, "a1 a1", "x"), sub(4.0, 7.0, "b2 b2", "y"), sub(60.0, 63.0, "c3 c3", "z")))
     check("pending: من غير تغيير = فاضي", eng.pendingCount() == 0 && eng.pendingSegs().isEmpty())
     check("coverageSegs: جملتين قريبين + بعيدة = مجالين", eng.coverageSegs().size == 2)
-    eng.setConvDialect("خليجي", true)
-    check("pending: بعد اختيار لهجة كل الجمل مستنية", eng.pendingCount() == 3)
-    check("pending: مجالين (جملتين قريبين + واحدة بعيدة)", eng.pendingSegs().size == 2)
-    eng.setConvDialect("فصحى", false)
-    check("pending: بيختفي لما اللهجة ترجع فصحى", eng.pendingCount() == 0 && eng.pendingSegs().isEmpty())
+    eng.setDialect("خليجي")   // (v1412) مفيش تحويل رجعي: اختيار اللهجة ما بيعلّمش الجمل القديمة — الجديدة بس بتتترجم بيها
+    check("pending: اختيار اللهجة ما بيملّيش المستني (اتشال التحويل الرجعي)", eng.pendingCount() == 0 && eng.pendingSegs().isEmpty())
+    eng.setDialect("فصحى")
+    check("pending: فاضي برضه بعد الرجوع للفصحى", eng.pendingCount() == 0 && eng.pendingSegs().isEmpty())
     eng.stop()
 
     println("الاختبارات: نجح $pass، فشل $fail")
