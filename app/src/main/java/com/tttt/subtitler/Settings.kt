@@ -496,7 +496,7 @@ object SettingsFuzzy {
  * هنا كل واحدة ليها صف في القسم المناسب من الإعدادات الموجودة (نفس القيم الافتراضية بالظبط، فمفيش حاجة بتتغيّر لحد ما تغيّرها).
  */
 object AdvRows {
-    private class R(val tab: String, val key: String, val label: String, val kind: String, val d: Int = 1, val lo: Int = 0, val hi: Int = 0, val unit: String = "", val scale: Int = 1, val parent: String = "", val parentHideVal: String = "", val sdef: String = "")   // (v1391) parent/parentHideVal: صف شرطي — يتخبّى لما مفتاح الأب يساوي القيمة دي (قيمته المحفوظة مش بتتمسح) · (v1398) sdef: الافتراضي النصي لنوع txt
+    private class R(val tab: String, val key: String, val label: String, val kind: String, val d: Int = 1, val lo: Int = 0, val hi: Int = 0, val unit: String = "", val scale: Int = 1, val parent: String = "", val parentHideVal: String = "", val sdef: String = "", val inline: Boolean = false)   // (v1391) parent/parentHideVal: صف شرطي — يتخبّى لما مفتاح الأب يساوي القيمة دي (قيمته المحفوظة مش بتتمسح) · (v1398) sdef: الافتراضي النصي لنوع txt · (v1401) inline: الصف اترسم جوه قسم معنوي في التبويب — مش بيظهر في ذيل «إعدادات إضافية» بس التثبيت 📌 في الشريط (labelOf/isOnKey/toggleKey) يفضل شغّال
     private val rows = listOf(
         R("general", "stt_vad", "🎧 تخطّي الصمت أثناء التفريغ على الجهاز (VAD)", "b", 1),   // (v1393) منقول من تبويب التفريغ الملغى
         R("music", "song_auto_id", "🎵 التعرف التلقائي على اسم الأغنية", "s01", 1),   // (v1393) منقول من التفريغ للموسيقى
@@ -507,9 +507,9 @@ object AdvRows {
         R("general", "side_in_google", "🌐 استخدام محرك جوجل الجانبي كبديل", "b", 0),   // (v1393) منقول من الأداء
         R("general", "ext_strict", "🛡 وضع صارم للمحرك الخارجي", "ext", 0),   // (v1393) منقول من الأداء
         R("general", "auto_hard", "🤖 اقتراح الترجمة الصعبة تلقائيًا لو مفيش ترجمة", "s01", 1),
-        R("player", "auto_sub", "💬 فتح ملف ترجمة جنب الفيديو تلقائيًا", "s01", 1),   // (v1393) منقول للمشغّل (ترجمة الملفات الجانبية)
+        R("player", "auto_sub", "💬 فتح ملف ترجمة جنب الفيديو تلقائيًا", "s01", 1, inline = true),   // (v1393) منقول للمشغّل · (v1401) بيترسم inline في قسم «ترجمة الملفات الجانبية»
         R("general", "vis_auto", "👁 الوضع البصري التلقائي", "s01", 1),
-        R("player", "subnet_autosync", "⏱ ضبط توقيت ملف الترجمة من النت تلقائيًا", "b", 1),   // (v1393) منقول للمشغّل (ترجمة الملفات الجانبية)
+        R("player", "subnet_autosync", "⏱ ضبط توقيت ملف الترجمة من النت تلقائيًا", "b", 1, inline = true),   // (v1393) منقول للمشغّل · (v1401) بيترسم inline في قسم «ترجمة الملفات الجانبية»
         R("player", "player_rot_anim", "🔄 أنيميشن تدوير الشاشة في مشغّل يوتيوب", "s01", 1),
         R("player", "yt_fs_inplace", "⛶ التكبير جوه نفس المشغّل (يوتيوب)", "s01", 1),
         R("player", "yt_page_in_player", "▶ صفحة الفيديو جوه المشغّل (يوتيوب)", "s01", 1),
@@ -584,7 +584,7 @@ object AdvRows {
     fun tabOf(key: String): String = rows.firstOrNull { it.key == key }?.tab ?: "general"
 
     fun forTab(ui: Ui, tab: String): List<View> {
-        val rs = rows.filter { it.tab == tab && (it.parent.isEmpty() || Cfg.str(it.parent, "") != it.parentHideVal) }   // (v1391) الصفوف الشرطية بتتخبّى لما الأب مقفول
+        val rs = rows.filter { it.tab == tab && !it.inline && (it.parent.isEmpty() || Cfg.str(it.parent, "") != it.parentHideVal) }   // (v1391) الصفوف الشرطية بتتخبّى لما الأب مقفول · (v1401) inline بتتخطى لأنها اترسمت في قسمها
         if (rs.isEmpty()) return emptyList()
         val out = ArrayList<View>()
         out.add(ui.text("🧩 إعدادات إضافية", 13f, ui.th.muted, true))

@@ -716,17 +716,22 @@ class MainActivity : Activity() {
                     ui.noHint(), visKeysUi)) } }),   // (v1014) مفتاح الوضع البصري مع باقي المفاتيح,
             tab("youtube", ytSettingsViews),
 
-            // (v1012) 🎬 المشغّل: كل إعدادات المشغّل في قسم واحد — المظهر · الجودة · السلاسة · الخروج
+            // (v1012) 🎬 المشغّل: كل إعدادات المشغّل في قسم واحد — المظهر · الجودة · السلاسة · الخروج · (v1401) ترتيب موكاب المرحلة C المعتمد: الجودة · السلاسة · الخروج · ترجمة الملفات الجانبية · الصوت
             tab("player", { listOfNotNull<View>(
-                ui.section("🎞 الجودة الافتراضية", true,
+                ui.section("🎬 الجودة الافتراضية", true,
+                    ui.text("جودة التشغيل", 12f, th.muted),
                     ui.chips(ytQ, { ytQ[ytQv.indexOf(Cfg.int("yt_maxh", 0)).coerceAtLeast(0)] }) { n -> val qh = ytQv[ytQ.indexOf(n).coerceAtLeast(0)]; Cfg.put("yt_maxh", qh.toString()); TvQ.askPin(this, qh) },   // (v1163)
                     ui.noHint()),
-                ui.section("⚡ السلاسة والفريمات", false,
+                ui.section("✨ السلاسة والفريمات", false,
                     ui.chips(MtSmooth.hzChoices(this), { MtSmooth.hzLabel(this) }) { n -> MtSmooth.setHz(this, n) },
                     ui.switchRow("مطابقة معدل الشاشة مع فريمات الفيديو (24/30 ← ×5/×4 من غير رعشة)", MtSmooth.matchOn()) { Cfg.put(MtSmooth.K_MATCH, if (it) "1" else "0") },
                     ui.switchRow("تنبيه لو الفيديو التقيل اتفك بالمعالج (سوفتوير)", MtSmooth.hwWarnOn()) { Cfg.put(MtSmooth.K_HW_WARN, if (it) "1" else "0") },
                     ui.noHint()),
                 watchViews[0],   // الخروج من المشغّل
+                ui.section("📝 ترجمة الملفات الجانبية", false,   // (v1401) قسم جديد بموكاب المرحلة C المعتمد — auto_sub وsubnet_autosync اتنقلوا هنا من ذيل «إعدادات إضافية» (نفس المفاتيح، القيم محفوظة)
+                    ui.switchRow("💬 تنزيل الترجمة تلقائيًا (فتح ملف ترجمة جنب الفيديو لو مفيش ترجمة)", Cfg.str("auto_sub", "1") != "0") { Cfg.put("auto_sub", if (it) "1" else "0") },
+                    ui.switchRow("⏱ ضبط توقيت ملف الترجمة من النت تلقائيًا", Cfg.bool("subnet_autosync", true)) { Cfg.put("subnet_autosync", if (it) "1" else "0") },
+                    ui.noHint()),
                 ui.section("🔊 الصوت", false, atrack, audioPresetTitle, audioPresetChips, audioPresetDesc, *fl("soundtags"))) }),   // (v1393) قسم الصوت منقول من تبويب «التفريغ والصوت» الملغى,
 
             // ===== 🔤 شكل الترجمة (v1393: ترتيب التصميم المعتمد — العدّادات قبل العرض والألوان، ومزامنة التوقيت اتنقلت هنا من قسم الصوت) =====
