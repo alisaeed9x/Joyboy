@@ -84,6 +84,7 @@ interface EngineBackend {
  * التنفيذ المحلي: تفويض كامل لـ Engine من غير أي منطق إضافي (السلوك مطابق للقديم 100%).
  */
 class LocalEngine(val e: Engine) : EngineBackend {
+    override fun prepActive(): Boolean = e.prepActive()   // (v1423) تفويض لمهندس التشغيل الحقيقي — من غيرها كانت بترجع false دايمًا
     override val subs: List<Sub> get() = e.subs
     override var paused: Boolean
         get() = e.paused

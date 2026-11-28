@@ -27,6 +27,8 @@ class GroqPipe(
     companion object {
         /** (v1379) كل إعادة في جروك بتحرق ثواني صوت من حصة ASH/ASD (باتش ٣٠د = ١٨٠٠ث) — ٤ محاولات كفاية */
         const val MAX_TRIES = 4
+        private const val CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"   // (v1422) ترجمة النص بجروك
+        private const val CHAT_MODEL = "llama-3.3-70b-versatile"
     }
 
     fun transcribe(bytes: ByteArray, durSec: Double): Api.Result {
@@ -58,8 +60,4 @@ class GroqPipe(
         return ExtTranslate.llmCall(CHAT_URL, key, model, texts, sl)
     }
 
-    companion object {
-        private const val CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-        private const val CHAT_MODEL = "llama-3.3-70b-versatile"
-    }
 }

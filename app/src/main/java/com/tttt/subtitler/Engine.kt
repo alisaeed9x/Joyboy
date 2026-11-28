@@ -1392,7 +1392,7 @@ class Engine(
     private val prepJobs = ConcurrentHashMap.newKeySet<Int>()
     private val prepBusy = ConcurrentHashMap.newKeySet<Int>()   // (v1376) null بسبب «خيط تاني بيفك» ≠ null بسبب «مفيش صوت» — الاتنين كانوا بيرجعوا null فالنداءات كانت بتفسرهم غلط
     /** (v1420) فك صوت أي باتش لسه شغّال على الجهاز؟ — ساعة الاستول في الواجهة بتفرّق بيها بين «النت واقف» و«الفك لسه بيخلص» */
-    override fun prepActive(): Boolean = try { prepBusy.isNotEmpty() } catch (_: Throwable) { false }
+    fun prepActive(): Boolean = try { prepBusy.isNotEmpty() } catch (_: Throwable) { false }   // (v1423) Engine نفسه مش بيطبّق EngineBackend (الغلاف LocalEngine هو اللي) — override هنا بيكسر البيلد
     private val skipLogAt = ConcurrentHashMap<Int, Long>()   // (v1377) خنق سبام «اتخطّى الفكّ المزدوج»: نفس الباتش كان بيتسجّل ~١٠ مرات في الثانية
     private val extractNull = ConcurrentHashMap.newKeySet<Int>()   // (v1377) باتشات آخر فشل ليها كان «الفك رجّع فاضي» — ماتتختمش «اتأكد إنه فاضي» في الإعادة التلقائية
     private fun prepare(i: Int, force: Boolean = false, caller: String = "?"): Prep? {
