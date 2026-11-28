@@ -22,6 +22,14 @@ class GeminiPipe(
     private val noteQuota: () -> Unit,
     private val streamPrev: (Int, Engine.Prep, StreamSubs, String, Double, Double) -> Unit
 ) {
+
+    /** (v1419) بلوكات السرعة الثابتة بتاعت ماسورة جيميناي — نسخة خاصة بالماسورة دي بس، مابتتخلطش مع بلوكات محرك تاني */
+    val blocks: Map<Pipe.Speed, Set<String>> = mapOf(
+        Pipe.Speed.FAST to setOf("light", "race", "tone", "holes", "listen", "ctx"),
+        Pipe.Speed.BALANCED to setOf("light", "race", "tone", "holes", "listen", "ctx", "fewshot", "topic", "fidelity", "refine"),
+        Pipe.Speed.ACCURATE to setOf("light", "race", "hedge", "cache", "tone", "holes", "listen", "ctx", "fewshot", "topic", "fidelity", "refine", "chars", "pron", "relisten", "cross")
+    )
+
     companion object {
         /** (v1067) سريع جيميناي: طول خطوة التقسيم */
         const val FAST_SPLIT_SECS = 30.0

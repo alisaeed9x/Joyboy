@@ -20,6 +20,13 @@ object Pipe {
      */
     enum class Mode { TX, TR_DIRECT, TX_THEN_TR }
 
+    /** محطة السرعة الثابتة المتركبة على الماسورة — ٣ محطات بس: سريع / متوازن / دقيق */
+    enum class Speed { FAST, BALANCED, ACCURATE }
+
+    /** المحطة الحالية من مفاتيح الوضع (fastmode / tr_bal) — نفس مناطق السلايدر القديم */
+    fun speedOf(fastmode: Boolean, trBal: Boolean): Speed =
+        if (trBal) Speed.BALANCED else if (fastmode) Speed.FAST else Speed.ACCURATE
+
     /** مترجم نص التفريغ لما الماسورة ويشبر: التفريغ على الجهاز والترجمة عند اللي المستخدم اختاره */
     enum class Translator { GOOGLE, GEMINI, GROQ }
 

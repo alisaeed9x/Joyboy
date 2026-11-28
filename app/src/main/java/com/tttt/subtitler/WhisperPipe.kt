@@ -9,6 +9,13 @@ package com.tttt.subtitler
  */
 class WhisperPipe(private val host: Host) {
 
+    /** (v1419) بلوكات السرعة الثابتة بتاعت ماسورة ويشبر — نسخة خاصة بالماسورة دي بس، مابتتخلطش مع بلوكات محرك تاني */
+    val blocks: Map<Pipe.Speed, Set<String>> = mapOf(
+        Pipe.Speed.FAST to setOf("light", "race", "tone", "holes", "listen", "ctx"),
+        Pipe.Speed.BALANCED to setOf("light", "race", "tone", "holes", "listen", "ctx", "fewshot", "topic", "fidelity", "refine"),
+        Pipe.Speed.ACCURATE to setOf("light", "race", "hedge", "cache", "tone", "holes", "listen", "ctx", "fewshot", "topic", "fidelity", "refine", "chars", "pron", "relisten", "cross")
+    )
+
     /** تفريغ باتش صوتي على الجهاز — نفس عقد Offline.transcribe بالظبط */
     fun transcribe(wav: ByteArray, durSec: Double, terms: String, fallback: () -> Api.Result, sess: Offline.Session? = null): Api.Result =
         Offline.transcribe(wav, durSec, terms, { host.log(it) }, fallback, { host.notice(it) }, sess)

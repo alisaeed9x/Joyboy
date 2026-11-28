@@ -69,6 +69,16 @@ class Engine(
     private val offSession = Offline.Session()   // (v267) قفل لغة الأوفلاين للفيديو ده
     /** (v1418) ماسورة ويشبر: التفريغ على الجهاز جوه عقد المواسير */
     private val whisperPipe = WhisperPipe(host)
+    /** (v1419) الماسورة المركّبة دلوقتي: المختارة بس هي اللي شغّالة (عزل تام) */
+    private fun mountedPipe(): Pipe.Id = if (groqTxOn()) Pipe.Id.GROQ else if (Offline.on()) Pipe.Id.WHISPER else Pipe.Id.GEMINI
+    /** (v1419) محطة السرعة الحالية من نفس مفاتيح الوضع */
+    private fun curSpeed(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.ACCURATE }
+    /** (v1419) هل البلوك شغّال؟ من بلوكات الماسورة المركّبة بس — ممنوع خلط بلوكات محرك بمحرك */
+    private fun blk(id: String): Boolean = (when (mountedPipe()) {
+        Pipe.Id.GEMINI -> geminiPipe.blocks
+        Pipe.Id.GROQ -> groqPipe.blocks
+        Pipe.Id.WHISPER -> whisperPipe.blocks
+    }[curSpeed()]?.contains(id)) ?: true
     private val groqRan = ThreadLocal<Boolean?>()   // (v1369) الباتش ده اتفرّغ بـ Groq
     private val groqLang = ThreadLocal<String?>()   // (v1369) لغة التفريغ اللي Groq اكتشفها
     private val chunkLang = ConcurrentHashMap<Int, String>()   // (v413) اللغة اللي اتفرّغ بيها كل باتش أوفلاين
@@ -132,7 +142,7 @@ class Engine(
     }
     private val fastLight = ConcurrentHashMap.newKeySet<Int>()
     /** (v1152) السريع (موضع ≤ 2): كل الباتشات خفيفة (رد أقصر = أسرع). موضع 3 فوق بيرجع للأول باتشين بس */
-    private fun lightAll(): Boolean = try { TrSlider.pos() <= 2 } catch (_: Throwable) { false }
+    private fun lightAll(): Boolean = try { curSpeed() == Pipe.Speed.FAST } catch (_: Throwable) { false }   // (v1419) السريع = كل الباتشات خفيف
     @Volatile private var lightAllLogged = false
     private fun lightOn(chunk: Int, hole: Boolean, tx: Boolean): Boolean = fastLatched && !hole && !tx && chunk >= 0 && !easternSrc() && !SongHint.on() &&   // (v1171) أغنية: مفيش برومبت خفيف   // (v1147) اللغات الشرقية: مفيش برومبت خفيف (السماع بيضعف)
         (chunk == rampChunk || chunk in fastLight || chunk in lightRetry)
@@ -346,7 +356,7 @@ class Engine(
 
     /** (v469) إضافات البرومبت في مكان واحد: سياق (A1) + ذاكرة موضوع (A3) + أمثلة (A2) + قاموس مقفول (A4) */
     private fun promptExtras(prevLine: String = "", nextLine: String = "", withCtx: Boolean = true): String =
-        (if (withCtx && TrSlider.on("ctx")) ctxLinesBlock(prevLine, nextLine) else "") + (if (TrSlider.on("topic")) topicBlock() else "") + (if (TrSlider.on("fewshot")) fewShotBlock() else "") + glossaryBlock()   // (v1100) T2b: السلايدر
+        (if (withCtx && blk("ctx")) ctxLinesBlock(prevLine, nextLine) else "") + (if (blk("topic")) topicBlock() else "") + (if (blk("fewshot")) fewShotBlock() else "") + glossaryBlock()   // (v1100) T2b: السلايدر
 
     /** (v469) A1: أقرب جملة معروفة قبل بداية الباتش (أصلها + ترجمتها لو موجودة) وأقرب جملة بعد نهايته — لبرومبتات الصوت */
     private fun chunkPrevLine(start: Double): String = try { synchronized(lock) { subs.lastOrNull { it.start < start - 0.01 } }?.let { s -> s.original.trim() + (if (s.translated.isNotBlank() && s.translated != s.original) " ← " + s.translated.trim() else "") } ?: "" } catch (_: Throwable) { "" }
@@ -447,7 +457,7 @@ class Engine(
     }
     /** (v469) A7: تعبئة ترجمات جاهزة من الكاش في مصفوفة مجموعة قبل أي إرسال — بيرجع عدد الجمل اللي اتوفرت (مفاتيح API ما بتتصرفش عليها) */
     private fun cachePrefill(flat: List<Sub>, tr: Array<String?>): Int {
-        if (!TrSlider.on("cache")) return 0   // (v1100) T2b: السلايدر
+        if (!blk("cache")) return 0   // (v1100) T2b: السلايدر
         var n = 0
         val gl = glossaryPairs()   // (v1177) سطر فيه مصطلح قاموس ما بيتسحبش من الكاش (القاموس ممكن يكون اتغيّر بعد ما اتخزّن)
         for (i2 in flat.indices) {
@@ -489,7 +499,7 @@ class Engine(
     }
     /** (v469) A5: فحص أمانة بعد تطبيق مجموعة — سطر ناقصه رقم بيترجم من جديد مرة واحدة بس لكل باتش */
     private fun fidelityFix(chunk: Int, list: List<Sub>): List<Sub> {
-        if (transOnly || keyless || list.isEmpty() || !TrSlider.on("fidelity")) return list   // (v1097) T2 السلايدر
+        if (transOnly || keyless || list.isEmpty() || !blk("fidelity")) return list   // (v1097) T2 السلايدر
         val bad = list.indices.filter { !list[it].isSound && list[it].translated.isNotBlank() && missingNums(list[it]).isNotEmpty() }
         if (bad.isEmpty()) return list
         if (!fidDone.add(chunk)) return list
@@ -1045,12 +1055,12 @@ class Engine(
                 if (gapTick(headless || keepGoing)) continue
                 if (txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && finalRefineTick()) { nap(300); continue }   // (v140) تنقيح نهائي قبل ما نقول «خلصت»
                 // (v158) كل المقاطع خلصت: تنقيح كامل واحد بالفيديو كله (بعد التنقيح الجزئي مقطع مقطع)
-                if (!transOnly && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && conf.partialRefine && TrSlider.on("refine") && d > 0 && cStart(firstUndone(d)) >= d && !fullRefineStarted && subs.size >= 12 && toolBusy == null) {   // (v1097) T2: TrSlider
+                if (!transOnly && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && conf.partialRefine && blk("refine") && d > 0 && cStart(firstUndone(d)) >= d && !fullRefineStarted && subs.size >= 12 && toolBusy == null) {   // (v1097) T2: TrSlider
                     fullRefineStarted = true; host.log("✍ تنقيح كامل نهائي (الفيديو كله في طلب واحد)…")
                     refineWholeNow({ host.status(it) }, { fullRefineDone = true }); nap(300); continue
                 }
                 if (fullRefineStarted && !fullRefineDone && toolBusy != null) { nap(300); continue }
-                if (headless && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && (gapScanClean || !conf.gapFill || !TrSlider.on("holes")) && !hasRepairable() && d > 0 && cStart(firstUndone(d)) >= d) {   // (v1097) T2: TrSlider
+                if (headless && txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && (gapScanClean || !conf.gapFill || !blk("holes")) && !hasRepairable() && d > 0 && cStart(firstUndone(d)) >= d) {   // (v1097) T2: TrSlider
                     finished = true; host.status("✅ خلصت الترجمة"); break
                 }
                 idleStatus(d)
@@ -1233,7 +1243,7 @@ class Engine(
     private fun dispatch(i: Int, ex: java.util.concurrent.ExecutorService, force: Boolean = false, firstKey: String? = null, prep0: Prep? = null) {
         if (!inflight.add(i)) return
         if (rampOn && rampChunk < 0 && !force) { rampChunk = i; rampStep = 0; rampNext = -1.0 }   // (v1065) أول باتش بيتبعت = اللي بيتقسّم لخطوات بتكبر
-        if (fastLatched && !force && !SongHint.on() && TrSlider.on("light") && (fastLight.size < FAST_LIGHT_N || lightAll())) { fastLight.add(i); if (lightAll() && !lightAllLogged) { lightAllLogged = true; host.log("⚡ (v1152) السريع: كل الباتشات بالبرومبت الخفيف والرد المختصر (أسرع) — اللغات الشرقية بتفضل بالكامل") } }   // (v1097) T2 برومبت خفيف لأول باتشين · (v1152) ولكل الباتشات في «أسرع/سريع» (موضع ≤ 2)
+        if (fastLatched && !force && !SongHint.on() && blk("light") && (fastLight.size < FAST_LIGHT_N || lightAll())) { fastLight.add(i); if (lightAll() && !lightAllLogged) { lightAllLogged = true; host.log("⚡ (v1152) السريع: كل الباتشات بالبرومبت الخفيف والرد المختصر (أسرع) — اللغات الشرقية بتفضل بالكامل") } }   // (v1097) T2 برومبت خفيف لأول باتشين · (v1152) ولكل الباتشات في «أسرع/سريع» (موضع ≤ 2)
         startedAt[i] = System.currentTimeMillis(); hedged.remove(i)
         // (v151) المفتاح بيتحجز للباتش من لحظة الإرسال (قبل فك الصوت) عشان باتشين ما يتحطوش على نفس المفتاح
         val fk = firstKey ?: pool.pickIdle(i, null, perKey)
@@ -1271,7 +1281,7 @@ class Engine(
      */
     private fun hedgeTick() {
         if (quotaCooling() || Overload.busy()) return   // (v1094) 429 / (v1237) ضغط جيميناي: ماتبعتش نسخ تانية من الباتشات
-        if (!TrSlider.on("hedge") || inflight.isEmpty() || hedgeBusy.get() >= 1 || pool.usableCount() < 2 || Offline.on() || groqTxOn()) return   // (v1100) T2b: السلايدر · (v253) الأوفلاين: نسخة احتياطية بتستنى نفس المعالج
+        if (!blk("hedge") || inflight.isEmpty() || hedgeBusy.get() >= 1 || pool.usableCount() < 2 || Offline.on() || groqTxOn()) return   // (v1100) T2b: السلايدر · (v253) الأوفلاين: نسخة احتياطية بتستنى نفس المعالج
         val now = System.currentTimeMillis()
         val ms = recentMs.toList().sorted()
         val med = if (ms.isEmpty()) 0L else ms[ms.size / 2]
@@ -1310,7 +1320,7 @@ class Engine(
     }
 
     // ===== ترجمة مقطع =====
-    @Synchronized private fun src(): AudioSource = source ?: openSource().also { it.setPreRoll(if (conf.hiTiming || TrSlider.on("hitiming")) 3.0 else 0.0); source = it }
+    @Synchronized private fun src(): AudioSource = source ?: openSource().also { it.setPreRoll(if (conf.hiTiming || blk("hitiming")) 3.0 else 0.0); source = it }
 
     class Prep(val w: WavChunk, val rawStart: Double, val rawEnd: Double)   // (v1415) ظاهر للمواسير: ماسورة جيميناي بتستلم الباتش فيه
 
@@ -1465,7 +1475,7 @@ class Engine(
         var srv = 0   // (v459) مفيش موديل بديل: أخطاء السيرفر بتتعاد على نفس الموديل الواحد (كان في v227 بيبدّل لموديل تاني)
         val fastStep = fastLatched && !hedge && !backupFirst && i == rampChunk && rampStep < 2
         val spd = if (fastStep && FAST_SPEED > 1.0 && w.durSec >= 4.0 && !easternSrc() && !SongHint.on()) FAST_SPEED else 1.0   // (v1171) أغنية: من غير تسريع صوت   // (v1147) من غير تسريع صوت للغات الشرقية   // (v1067) تسريع الصوت
-        val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && !Offline.on() && !groqTxOn() && pool.usableCount() >= 2 && TrSlider.on("race")   // (v1067) طلبين بالتوازي   // (v1097) T2: TrSlider
+        val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && !Offline.on() && !groqTxOn() && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2: TrSlider
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
         val tx = transOnly || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
@@ -1498,7 +1508,7 @@ class Engine(
                                 else {
                                     resScale = spdEff
                                     // (v1114) الكوتة واقعة (429): مفيش سباق مفتاحين — الباتش بيتبعت على مفتاح واحد بس لحد ما الكوتة ترجع
-                                    val k2 = if (i == rampChunk && rampStep < 2 && !Overload.busy() && !Offline.on() && pool.usableCount() >= 2 && !quotaCooling() && TrSlider.on("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2: TrSlider
+                                    val k2 = if (i == rampChunk && rampStep < 2 && !Overload.busy() && !Offline.on() && pool.usableCount() >= 2 && !quotaCooling() && blk("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2: TrSlider
                                     if (k2 != null && k2 != key) geminiPipe.fastRace(i, p, mdl, key, k2, prompt, sendBytes, w.durSec, tmp, spdEff)   // (v1066) أول خطوتين: نفس الطلب على مفتاحين والأسرع يكسب
                                     else {
                                         val sc = StreamSubs()
@@ -1554,7 +1564,7 @@ class Engine(
                 if (!offRan && fresh.isEmpty() && !w.silent && !hedge && !backupFirst && (!fastLatched || empties >= 1) && queueBackup(i, p, "رجع من غير جمل")) return   // (v216) صفر جمل: على المفتاح الاحتياطي بالترتيب في كل الأوضاع
                 if (!offRan && fresh.isEmpty() && empties < (if (w.silent) 1 else 3)) {
                     empties++
-                    if (fastLatched && !tx && !w.silent && !SongHint.on() && TrSlider.on("light") && lightRetry.add(i)) host.log("⚡ باتش ${i + 1}: رجع فاضي — إعادة ببرومبت خفيف على مفتاح تاني (قبل الطابور الاحتياطي)")   // (v1139)
+                    if (fastLatched && !tx && !w.silent && !SongHint.on() && blk("light") && lightRetry.add(i)) host.log("⚡ باتش ${i + 1}: رجع فاضي — إعادة ببرومبت خفيف على مفتاح تاني (قبل الطابور الاحتياطي)")   // (v1139)
                     pool.markBad(key)
                     if (!w.silent) host.log("⚠ المقطع ${i + 1} رجع من غير جمل رغم وجود صوت — إعادة محاولة ($empties/3)")
                     switchKey(key)?.let { key = it }
@@ -1722,7 +1732,7 @@ class Engine(
     private val dialConf = ConcurrentHashMap<String, Conf>()
     /** (v742) كل طلب صوت لجيميناي بياخد بلوك «دقة السماع» في الآخر (لغات غير الإنجليزي بتتسمع غلط كتير بالصوت المضغوط) */
     private fun buildPrompt(durSec: Double, start: Double, strict: Boolean = false, chunk: Int = -1, hole: Boolean = false, holeNear: Boolean = false, tx: Boolean = false): String =
-        buildPromptCore(durSec, start, strict, chunk, hole, holeNear, tx) + (if (lightOn(chunk, hole, tx) || !TrSlider.on("listen")) "" else listenBlock()) + (if (easternSrc() && !hole) easternBlock() else "") + songBlockLogged(tx)   // (v1097) T2 الخفيف من غير بلوك دقة السماع الطويل
+        buildPromptCore(durSec, start, strict, chunk, hole, holeNear, tx) + (if (lightOn(chunk, hole, tx) || !blk("listen")) "" else listenBlock()) + (if (easternSrc() && !hole) easternBlock() else "") + songBlockLogged(tx)   // (v1097) T2 الخفيف من غير بلوك دقة السماع الطويل
 
     /** (v1171) 🎵 وضع الأغاني: بلوك آخر البرومبت (غنا = كلام حتى فوق الموسيقى + كلمات مرجعية من LRCLIB) — واللوج بيقول مرة واحدة ليه اشتغل */
     @Volatile private var songLogged = ""
@@ -1989,8 +1999,8 @@ class Engine(
     private fun crossCheck(i: Int, w: WavChunk, fresh: List<Sub>, key0: String): Pair<List<Sub>, Set<Double>> {
         val none: Pair<List<Sub>, Set<Double>> = fresh to emptySet()
         val mode = try { Cfg.int("dual_listen", 1) } catch (_: Throwable) { 1 }
-        if (mode == 0 || !TrSlider.on("cross") || Offline.on() || groqTxOn() || !running || isClosed || w.silent || fresh.isEmpty()) return none   // (v1100) T2b: السلايدر
-        if (mode == 1 && !nonEnglishSrc() && !TrSlider.on("crossall")) return none   // (v1097) T2: TrSlider
+        if (mode == 0 || !blk("cross") || Offline.on() || groqTxOn() || !running || isClosed || w.silent || fresh.isEmpty()) return none   // (v1100) T2b: السلايدر
+        if (mode == 1 && !nonEnglishSrc() && !blk("crossall")) return none   // (v1097) T2: TrSlider
         if (pool.usableCount() < 2) return none
         val keyB = pool.pickFree(key0, rr.getAndIncrement()) ?: return none
         if (keyB == key0) return none
@@ -2070,7 +2080,7 @@ class Engine(
      * بنستبدل النص بس لو الرد منطقي (مش فاضي ولا أطول بكتير)؛ التوقيت والباقي زي ما هو. أقصى 4 جمل للباتش. مش بيشتغل مع التفريغ الأوفلاين.
      */
     private fun relistenLow(i: Int, fresh: List<Sub>, key0: String, skip: Set<Double> = emptySet()): List<Sub> {
-        if (!TrSlider.on("relisten") || Offline.on() || groqTxOn() || !running || isClosed) return fresh
+        if (!blk("relisten") || Offline.on() || groqTxOn() || !running || isClosed) return fresh
         val idx = fresh.indices.filter { fresh[it].lowConf && !fresh[it].isSound && !fresh[it].isSong && fresh[it].original.isNotBlank() && fresh[it].start !in skip }.take(if (nonEnglishSrc()) 8 else 4)   // (v742) 8 للغات غير الإنجليزي · اللي اتحكم فيه بالتسميع المزدوج بيتخطّى
         if (idx.isEmpty()) return fresh
         val out = fresh.toMutableList()
@@ -2264,7 +2274,7 @@ class Engine(
             try {
                 var list = t.fresh.mapIndexed { q, s -> s.copy(translated = tr[a + q]!!.trim(), pivot = pv[a + q].orEmpty()) }
                 if (LangGuard.foreignOf(list).isNotEmpty()) list = fixForeign(list)
-                if (TrSlider.on("refine2")) list = refinePass2(t.i, list)   // (v1100) T2b: السلايدر · (v1397) refine2pass القديم اتحذف — الترحيل في TrSlider.pos() · (v469) A6: تحسين على مرحلتين (مطفي افتراضيًا)
+                if (blk("refine2")) list = refinePass2(t.i, list)   // (v1100) T2b: السلايدر · (v1397) refine2pass القديم اتحذف — الترحيل في TrSlider.pos() · (v469) A6: تحسين على مرحلتين (مطفي افتراضيًا)
                 list = fidelityFix(t.i, list)   // (v469) A5: أمانة الأرقام والأسماء قبل التطبيق
                 if (dl.isEmpty()) dialOf.remove(t.i) else dialOf[t.i] = dl
                 applyChunk(t.i, t.p.rawStart, t.p.rawEnd, t.p.w, t.j, list, t.prior)
@@ -2863,7 +2873,7 @@ class Engine(
     // --- تحليل الشخصيات تلقائيًا (_maybeAutoAnalyzeCharacters / analyzeCharacters) ---
     private fun maybeAnalyze() {
         if (sideOff()) return
-        if (!conf.autoChars || conf.manualChars.isNotEmpty() || !TrSlider.on("chars")) return   // (v1097) T2
+        if (!conf.autoChars || conf.manualChars.isNotEmpty() || !blk("chars")) return   // (v1097) T2
         maybeLookup()
         maybeIdentify()
         synchronized(lock) {
@@ -3012,7 +3022,7 @@ class Engine(
 
     // --- تصحيح الضمائر تلقائيًا (_maybeAutoCorrectPronouns) ---
     private fun maybePronouns() {
-        if (sideOff() || !conf.autoPronouns || !TrSlider.on("pron")) return   // (v1097) T2
+        if (sideOff() || !conf.autoPronouns || !blk("pron")) return   // (v1097) T2
         if (effectiveChars().isEmpty()) return
         synchronized(lock) {
             if (pronBusy || subs.size < PRON_MIN_LINES || pronUpTo >= subs.size) return
@@ -3115,7 +3125,7 @@ class Engine(
 
     private fun maybeRefine() {
         if (keyless || transOnly) return   // (v1412 — بطلب علي) التنقيح مجاله الترجمة بس — في «تفريغ بس» مفيش ترجمة تتنقّح
-        if (!conf.partialRefine || !TrSlider.on("refine")) return   // (v1097) T2
+        if (!conf.partialRefine || !blk("refine")) return   // (v1097) T2
         val keysOk = partialKeys().isNotEmpty()
         if (!keysOk) {
             if (!partialWarned && chunksDone >= 2) { partialWarned = true; host.log("✍ التنقيح الجزئي واقف: محتاج 3 مفاتيح على الأقل عشان البرنامج يخصّص مفتاح للتنقيح — هيتنقّح في الآخر بالمفاتيح العادية") }
@@ -3131,7 +3141,7 @@ class Engine(
     private var finalAt = -1   // (v154) آخر chunksDone اتعمل عنده تنقيح نهائي (مرة واحدة لكل قيمة — مايتعادش لو فشل)
     /** من حلقة run() وقت الهدوء (مفيش باتش في الجو): لو في مقاطع خلصت بعد آخر تنقيح، نقّح الباقي. بيرجّع true لو التنقيح شغال — الحلقة تستنى */
     private fun finalRefineTick(): Boolean {
-        if (isClosed || transOnly || !TrSlider.on("refine")) return false   // (v1097) T2
+        if (isClosed || transOnly || !blk("refine")) return false   // (v1097) T2
         synchronized(lock) {
             if (refineBusy) return true
             if (subs.size < 8 || finalAt == chunksDone) return false
@@ -3642,7 +3652,7 @@ class Engine(
     /** مناطق اتترجمت بس مفيهاش جمل لمدة طويلة، قريبة من مكان التشغيل: بتتبعت بمفاتيح المراقبين/الاحتياطي وبتتعلّم بـ «» */
     private fun gapTick(all: Boolean = false): Boolean {
         if (!fillOk()) return false
-        if (!conf.gapFill || !running || !TrSlider.on("holes")) return false   // (v1097) T2
+        if (!conf.gapFill || !running || !blk("holes")) return false   // (v1097) T2
         if (playheadHot() || quotaCooling()) return false   // (v1094) المشاهد أولًا + راحة للمفاتيح بعد 429
         val off = offFill()
         if (!off && Overload.busy()) return false   // (v1304) ضغط على الموديل: الفجوات تستنى
@@ -3681,7 +3691,7 @@ class Engine(
     private val holeEx = Executors.newSingleThreadExecutor { r -> Thread(r).also { it.isDaemon = true; it.name = "holefill" } }
     /** سدّ الثغرات كان شغال جوه خانة الباتش (inflight) فكل باتش بيستنى طلبات الثغرات قبل ما الباتش اللي بعده يتبعت = تأخير. دلوقتي على خيط لوحده */
     private fun scheduleHoleFill(i: Int, rawStart: Double, rawEnd: Double, w: WavChunk, key: String) {
-        if (!fillOk() || !TrSlider.on("holes")) return   // (v283) من غير أوفلاين ومن غير جيميناي مفيش حاجة تسدّ الثغرة · (v1097) T2 السلايدر
+        if (!fillOk() || !blk("holes")) return   // (v283) من غير أوفلاين ومن غير جيميناي مفيش حاجة تسدّ الثغرة · (v1097) T2 السلايدر
         if (holeTried.contains(i)) return
         if (playheadHot() || quotaCooling() || Overload.busy()) {   // (v1094) المشاهد أولًا: سدّ الثغرات يتأجّل لحد ما الجزء اللي قدام المشاهد يتترجم ومفيش 429
             if (holeDefer.none { it.i == i }) { holeDefer.add(HoleJob(i, rawStart, rawEnd, w, key)); while (holeDefer.size > 4) holeDefer.poll() }

@@ -16,6 +16,14 @@ class GroqPipe(
     private val groqLang: ThreadLocal<String?>,
     private val groqDot: AtomicInteger
 ) {
+
+    /** (v1419) بلوكات السرعة الثابتة بتاعت ماسورة جروك — نسخة خاصة بالماسورة دي بس، مابتتخلطش مع بلوكات محرك تاني */
+    val blocks: Map<Pipe.Speed, Set<String>> = mapOf(
+        Pipe.Speed.FAST to setOf("light", "race", "tone", "holes", "listen", "ctx"),
+        Pipe.Speed.BALANCED to setOf("light", "race", "tone", "holes", "listen", "ctx", "fewshot", "topic", "fidelity", "refine"),
+        Pipe.Speed.ACCURATE to setOf("light", "race", "hedge", "cache", "tone", "holes", "listen", "ctx", "fewshot", "topic", "fidelity", "refine", "chars", "pron", "relisten", "cross")
+    )
+
     companion object {
         /** (v1379) كل إعادة في جروك بتحرق ثواني صوت من حصة ASH/ASD (باتش ٣٠د = ١٨٠٠ث) — ٤ محاولات كفاية */
         const val MAX_TRIES = 4
