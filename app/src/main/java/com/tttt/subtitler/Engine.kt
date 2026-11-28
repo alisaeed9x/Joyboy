@@ -67,6 +67,8 @@ class Engine(
     @Volatile private var srcLang = ""
     @Volatile private var detDone = false
     private val offSession = Offline.Session()   // (v267) قفل لغة الأوفلاين للفيديو ده
+    /** (v1418) ماسورة ويشبر: التفريغ على الجهاز جوه عقد المواسير */
+    private val whisperPipe = WhisperPipe(host)
     private val groqRan = ThreadLocal<Boolean?>()   // (v1369) الباتش ده اتفرّغ بـ Groq
     private val groqLang = ThreadLocal<String?>()   // (v1369) لغة التفريغ اللي Groq اكتشفها
     private val chunkLang = ConcurrentHashMap<Int, String>()   // (v413) اللغة اللي اتفرّغ بيها كل باتش أوفلاين
@@ -187,7 +189,7 @@ class Engine(
     private class Rehome(val avoid: String?, val at: Long, val prep: Prep?)
     private val rehomeQ = ConcurrentHashMap<Int, Rehome>()
     /** (v420) الأوفلاين: الباتشات المتوازية = خانات الوشبر (Offline.par) حتى لو المفاتيح أقل */
-    private val ppk: Int get() = if (Offline.on()) maxOf(conf.parallelPerKey, Offline.par()) else conf.parallelPerKey
+    private val ppk: Int get() = if (Offline.on()) maxOf(conf.parallelPerKey, whisperPipe.par()) else conf.parallelPerKey
     private val perKey get() = ppk.coerceIn(1, 4)
     private val hedgeBusy = AtomicInteger(0)
     private val recentMs = java.util.concurrent.ConcurrentLinkedDeque<Long>()   // أزمنة آخر باتشات خلصت
@@ -1506,7 +1508,7 @@ class Engine(
                             } else Api.generate(mdl, key, prompt, w.bytes, maxTokens = Api.outTokens(w.durSec), temp = tmp)
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
                         // (v253) ترانسكريبشن أوفلاين (Whisper على الجهاز) — لو فشل جيميناي (gem) بيكمّل الباتش
-                        (if (tx && Offline.on()) { Offline.batchTag.set(i); Offline.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { host.log(it) }, gem, { host.notice(it) }, offSession) }
+                        (if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, gem, offSession) }
                             else if (tx && groqTxOn()) { if (tries <= 1) host.log("⚡ باتش " + (i + 1) + ": التفريغ بـ Groq (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"); groqPipe.transcribe(w.bytes, w.durSec) }   // (v1369 — بطلب علي) بلوك التفريغ ⚡ جروك · (v1371) سطر واضح بالمزوّد في اللوج
                             else { if (tx) Offline.whyOff()?.let { m -> host.log(m); Offline.softNotice(m) { host.notice(it) } }; if (tx && Cfg.str("mt_tr_mode", "") == "groq") host.log("⚠ بلوك التفريغ ⚡ جروك مختار بس مفيش مفتاح محفوظ — باتش " + (i + 1) + " اتفرّغ بجيميناي"); gem() }).also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
@@ -2538,7 +2540,7 @@ class Engine(
             val idx = src.indices.filter { src[it].isNotBlank() }
             if (idx.isNotEmpty() && running && !isClosed) {
                 try {
-                    Offline.releaseWhisper()
+                    whisperPipe.releaseModel()
                     host.status("📴 بترجم أوفلاين (${idx.size} جملة)…")
                     val r = if (Offload.wanted()) Offload.translate(idx.map { src[it] }, Offline.lang(), { host.log(it) }) { d, n -> host.status("📱 ترجمة على الموبايل $d/$n") }   // (v698) م7
                     else LocalMt.translateAll(idx.map { src[it] }, Offline.lang(), { host.log(it) }) { d, n -> if (d % 10 == 0 || d == n) host.status("📴 ترجمة أوفلاين $d/$n") }
@@ -3750,7 +3752,7 @@ class Engine(
      */
     private fun txFillOffline(w: WavChunk, near: Boolean, key: String): List<Sub> {
         val none = Api.Result("{\"subtitles\":[]}", "STOP")
-        val r = if (groqTxOn()) try { groqPipe.transcribe(w.bytes, w.durSec) } catch (e: Throwable) { host.log("⚠ Groq سدّ الثغرات فشل: " + (e.message ?: e.javaClass.simpleName).take(80)); none } else Offline.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { host.log(it) }, { none }, { host.notice(it) }, offSession)   // (v1369) Groq بيسد ثغراته بنفسه
+        val r = if (groqTxOn()) try { groqPipe.transcribe(w.bytes, w.durSec) } catch (e: Throwable) { host.log("⚠ Groq سدّ الثغرات فشل: " + (e.message ?: e.javaClass.simpleName).take(80)); none } else whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { none }, offSession)   // (v1369) Groq بيسد ثغراته بنفسه
         val j = if (r.text.isBlank()) null else Parse.json(r.text)
         if (j == null) return emptyList()
         val seen = HashMap<String, Int>()
