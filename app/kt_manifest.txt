@@ -162,6 +162,7 @@ com/tttt/subtitler/PageScan.kt
 com/tttt/subtitler/PageSettings.kt
 com/tttt/subtitler/PermAsk.kt
 com/tttt/subtitler/PipSubBar.kt
+com/tttt/subtitler/Pipe.kt
 com/tttt/subtitler/PlayQueue.kt
 com/tttt/subtitler/PlayQueueUi.kt
 com/tttt/subtitler/PlayTarget.kt

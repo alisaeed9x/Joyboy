@@ -1832,14 +1832,7 @@ class Engine(
         return b
     }
 
-    private fun listenBlock(): String {
-        val lang = if (detDone && srcLang.isNotBlank()) " The spoken language is $srcLang (the language name is written in Arabic)." else ""
-        return "\n\n═══ LISTENING ACCURACY (applies to every \"original\") ═══\n" +
-            "- 🔴 The audio is compressed speech: weak consonants, word endings and short function words are easy to lose. Listen to each phrase as a whole and use the grammar of the spoken language and the neighbouring sentences to choose between similar-sounding words.$lang\n" +
-            "- 🔴 Write words that really exist in the spoken language and match the sounds. Never replace an unfamiliar word with a more common or English-sounding one, and never write English for non-English speech.\n" +
-            "- 🔴 Names: use the spelling from the names list above when it is given; otherwise one consistent spelling for the whole segment.\n" +
-            "- If a word is truly unclear, write your best phonetic reading and set low_confidence=true on that sentence. Never leave a gap and never invent words that were not said.\n"
-    }
+    private fun listenBlock(): String = Pipe.listenBlockPure(detDone, srcLang)   // (v1414) نفس النص حرفيًا، من عقد المواسير المشترك
 
     /** (v742) المصدر مش إنجليزي (بعد ما اللغة اتحددت — الاسم بالعربي) */
     /** (v1147) لغة الكلام شرقية (يابانية/كورية/صينية/هندية/تايلاندية/فيتنامية…) — بعد ما اللغة اتحددت من أول باتش */
@@ -1861,7 +1854,7 @@ class Engine(
     private fun buildPromptCore(durSec: Double, start: Double, strict: Boolean = false, chunk: Int = -1, hole: Boolean = false, holeNear: Boolean = false, tx: Boolean = false): String {
         val dl = convDialect.let { if (it.isBlank() || it == "فصحى") "" else it }
         if (chunk >= 0) { if (dl.isEmpty()) dialOf.remove(chunk) else dialOf[chunk] = dl }
-        val c = if (dl.isEmpty() || dl == conf.lang) conf else dialConf.getOrPut(dl) { conf.withLang(dl) }
+        val c = Pipe.confFor(conf, dl, dialConf)   // (v1414) نفس المنطق بالظبط، من عقد المواسير المشترك
         if (lightOn(chunk, hole, tx)) return ModePrompts.fast(pb, c, durSec, effectiveGloss(), if (detDone) srcLang else "", strict) + glossaryBlock()   // (v1066) ⚡ برومبت خفيف للباتشات الأولى · (v1390) + قاموس المستخدم المقفول (كان بينقص هنا)
         // (v209) الوضع 2+ (وكمان 3 و4 في طلبات الصوت): برومبت إنجليزي بدل القالب العربي — نفس شكل الرد فـ Parse.subs بيقراه عادي
         if (activeMode >= KeyMode.ALL_PARALLEL || tx) {   // (v239) tx يشتغل في كل الأوضاع (سدّ الثغرات بأسلوب الوضع 4)
@@ -2297,7 +2290,7 @@ class Engine(
 
     private fun translateGroup(group: List<TItem>) {
         val dl = convDialect.let { if (it.isBlank() || it == "فصحى") "" else it }
-        val c = if (dl.isEmpty() || dl == conf.lang) conf else dialConf.getOrPut(dl) { conf.withLang(dl) }
+        val c = Pipe.confFor(conf, dl, dialConf)   // (v1414) نفس المنطق بالظبط، من عقد المواسير المشترك
         val flat = ArrayList<Sub>(); val off = IntArray(group.size)
         group.forEachIndexed { g, t -> off[g] = flat.size; flat.addAll(t.fresh) }
         val tr = arrayOfNulls<String>(flat.size); val pv = arrayOfNulls<String>(flat.size)
@@ -2746,7 +2739,7 @@ class Engine(
      */
     private fun translateContextual(group0: List<TItem>) {
         val dl = convDialect.let { if (it.isBlank() || it == "فصحى") "" else it }
-        val c = if (dl.isEmpty() || dl == conf.lang) conf else dialConf.getOrPut(dl) { conf.withLang(dl) }
+        val c = Pipe.confFor(conf, dl, dialConf)   // (v1414) نفس المنطق بالظبط، من عقد المواسير المشترك
         val group = group0.sortedBy { it.i }
         val flatAll = group.flatMap { it.fresh }
         val parts = ArrayList<List<TItem>>(); var cur = ArrayList<TItem>(); var n = 0
@@ -3887,7 +3880,7 @@ class Engine(
         if (transOnly) return raw.map { Subs.capPace(it.copy(translated = it.original, pivot = "", src = if (groqTxOn()) "groq" else "whisper")) }   // (v1373) جمل سدّ الفجوات بتتلوّن بلون مصدرها برضه (كانت بتطلع بيضا)
         if (diaDirect()) {   // (v1412 — بطلب علي) اللهجة مباشرة في سد الثغرات: التفريغ يفضل من المصدر المختار (ويشبر/جروك) والترجمة النصية بجيميناي للهجة من غير فصحى وسيطة
             val dl = convDialect
-            val c = dialConf.getOrPut(dl) { conf.withLang(dl) }
+            val c = Pipe.confFor(conf, dl, dialConf)   // (v1414) diaDirect ضامن dl لهجة حقيقية، فده نفس المنطق
             val out2 = arrayOfNulls<Pair<String, String>>(raw.size)
             val before = synchronized(lock) { subs.filter { it.start < raw.first().start && it.translated.isNotBlank() }.takeLast(12) }
             val after = synchronized(lock) { subs.filter { it.start > raw.last().end && it.original.isNotBlank() }.take(6) }
@@ -3917,7 +3910,7 @@ class Engine(
         val raw = Subs.splitAll(TParse.transcript(j, w.startSec, w.durSec)).filter { !it.isSound && it.original.isNotBlank() && (near || (!it.faint && !it.lowConf)) }
         if (raw.isEmpty()) return emptyList()
         val dl = convDialect.let { if (it.isBlank() || it == "فصحى") "" else it }
-        val c = if (dl.isEmpty() || dl == conf.lang) conf else dialConf.getOrPut(dl) { conf.withLang(dl) }
+        val c = Pipe.confFor(conf, dl, dialConf)   // (v1414) نفس المنطق بالظبط، من عقد المواسير المشترك
         val first = raw.first().start; val last = raw.last().end
         val before = synchronized(lock) { subs.filter { it.start < first && it.translated.isNotBlank() }.takeLast(12) }
         val after = synchronized(lock) { subs.filter { it.start > last && it.original.isNotBlank() }.take(6) }
