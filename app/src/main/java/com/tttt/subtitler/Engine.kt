@@ -70,7 +70,7 @@ class Engine(
     /** (v1418) ماسورة ويشبر: التفريغ على الجهاز جوه عقد المواسير */
     private val whisperPipe = WhisperPipe(host)
     /** (v1419) الماسورة المركّبة دلوقتي: المختارة بس هي اللي شغّالة (عزل تام) */
-    private fun mountedPipe(): Pipe.Id = if (groqTxOn()) Pipe.Id.GROQ else if (Offline.on()) Pipe.Id.WHISPER else Pipe.Id.GEMINI
+    private fun mountedPipe(): Pipe.Id = if (Cfg.instinctTx()) Pipe.Id.INSTINCT else if (groqTxOn()) Pipe.Id.GROQ else if (Offline.on()) Pipe.Id.WHISPER else Pipe.Id.GEMINI
     /** (v1419) محطة السرعة الحالية من نفس مفاتيح الوضع */
     private fun curSpeed(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.ACCURATE }
     /** (v1422) «تفريغ زائد ترجمة» من صفحة المحرك: طلبين منفصلين لكل باتش (تفريغ وبعدين ترجمة) بدل الطلب المدمج — بيقفل المسار السريع المدمج */
@@ -81,6 +81,7 @@ class Engine(
     private fun blk(id: String): Boolean = (when (mountedPipe()) {
         Pipe.Id.GEMINI -> geminiPipe.blocks
         Pipe.Id.GROQ -> groqPipe.blocks
+        Pipe.Id.INSTINCT -> instinctPipe.blocks
         Pipe.Id.WHISPER -> whisperPipe.blocks
     }[curSpeed()]?.contains(id)) ?: true
     private val groqRan = ThreadLocal<Boolean?>()   // (v1369) الباتش ده اتفرّغ بـ Groq
@@ -119,7 +120,7 @@ class Engine(
     private fun flushModeMsg() { val m = modeMsg ?: return; modeMsg = null; host.log(m) }
     // ===== (v1065) وضع الترجمة السريعة ⚡ =====
     /** مفعّل من الإعدادات (ترجمة سريعة). بيتثبّت وقت إنشاء المحرك: التغيير بيشتغل من أول ترجمة جديدة */
-    @Volatile private var fastLatched: Boolean = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }   // (v1407) جروك مختار = مفيش وضع سريع جيميناي (كان بيخلي جيميناي يفرّغ ويترجم) · (v1411) الحارس بقى على stt_offline نفسه مش configured(): موديل الويشبر لو مش جاهز/اتمسح مايرجعناش للسريع بصمت
+    @Volatile private var fastLatched: Boolean = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.instinctTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }   // (v1407) جروك مختار = مفيش وضع سريع جيميناي (كان بيخلي جيميناي يفرّغ ويترجم) · (v1411) الحارس بقى على stt_offline نفسه مش configured(): موديل الويشبر لو مش جاهز/اتمسح مايرجعناش للسريع بصمت
     /** الباتش اللي بيتقسّم لخطوات بتكبر عشان أول ترجمة تظهر بدري؛ -1 = لسه مفيش */
     @Volatile private var rampChunk = -1
     @Volatile private var rampStep = 0
@@ -217,6 +218,9 @@ class Engine(
     private val groqDot = AtomicInteger(0)
     /** (v1417) ماسورة جروك: تفريغ Groq جوه عقد المواسير */
     private val groqPipe = GroqPipe(host, groqRan, groqLang, groqDot)
+    /** (v1426) ماسورة إنستينكت: التفريغ/الترجمة عبر بوت تليجرام — معزولة تمامًا */
+    private val instinctDot = AtomicInteger(0)
+    private val instinctPipe = InstinctPipe({ TrWizard.appCtx }, host, instinctDot, { isClosed }, { titleHint })
     fun keyDots(): String {
         val dots = arrayOf("🔵", "🟢", "🔴", "🟠", "🟡")
         // (v1373 — بطلب علي) في التفريغ: حالة المزوّد الحقيقي بدل نقط مسبح جيميناي (بتتحرك وهو مش شغال فتبان كأن مفاتيح بتفشل وبتتبدّل)
@@ -949,7 +953,7 @@ class Engine(
 
     fun run() {
         if (conf.keys.isEmpty() && conf.backup.isEmpty()) { host.status("⚠ ادخل مفتاح Gemini في الإعدادات"); host.log("⚠ مفيش مفاتيح Gemini"); host.notice("⚠ مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); return }
-        fastLatched = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول · (v1411) حارس stt_offline
+        fastLatched = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.instinctTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول · (v1411) حارس stt_offline
         if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { host.status("⚠ جروك مختار من غير مفتاح — التفريغ هيتم بجيميناي"); host.log("⚠ mt_tr_mode=groq بس groq_key فاضي — راجعين لحارة جيميناي (التفريغ والترجمة بجيميناي)"); host.notice("⚠ جروك مختار من غير مفتاح — التفريغ بجيميناي. ضيف المفتاح من الإعدادات ← المفاتيح") }   // (v1411) السقوط لجيميناي بقى معلن بدل الصامت
         Api.onSlow = { m -> try { host.status(m) } catch (_: Throwable) {} }   // (v468) مؤشر «باتش بيحاول» في شريط الحالة
         NetWait.reset()
@@ -1484,7 +1488,7 @@ class Engine(
         val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && !Offline.on() && !groqTxOn() && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
-        val tx = transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
+        val tx = if (Cfg.instinctTx()) transOnly else transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
         while (running && tries++ < maxTries) {
             if (claimed.contains(i)) return   // نسخة تانية من الباتش ده خلصت وطُبّقت قبلنا
             if (!hedge) { keyOf[i] = key; offOf[i] = (tx && Offline.on()); groqOf[i] = (tx && groqTxOn()) }
@@ -1524,7 +1528,8 @@ class Engine(
                             } else Api.generate(mdl, key, prompt, w.bytes, maxTokens = Api.outTokens(w.durSec), temp = tmp)
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
                         // (v253) ترانسكريبشن أوفلاين (Whisper على الجهاز) — لو فشل جيميناي (gem) بيكمّل الباتش
-                        (if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, gem, offSession) }
+                        (if (Cfg.instinctTx()) { instinctPipe.runBatch(i, chunkCount(), w.bytes, w.durSec, tx) }   // (v1426) إنستينكت: الباتش كله عند البوت، مفيش نداء لأي محرك تاني
+                            else if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, gem, offSession) }
                             else if (tx && groqTxOn()) { if (tries <= 1) host.log("⚡ باتش " + (i + 1) + ": التفريغ بـ Groq (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"); groqPipe.transcribe(w.bytes, w.durSec) }   // (v1369 — بطلب علي) بلوك التفريغ ⚡ جروك · (v1371) سطر واضح بالمزوّد في اللوج
                             else { if (tx) Offline.whyOff()?.let { m -> host.log(m); Offline.softNotice(m) { host.notice(it) } }; if (tx && Cfg.str("mt_tr_mode", "") == "groq") host.log("⚠ بلوك التفريغ ⚡ جروك مختار بس مفيش مفتاح محفوظ — باتش " + (i + 1) + " اتفرّغ بجيميناي"); gem() }).also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
@@ -1903,7 +1908,7 @@ class Engine(
     private fun offFill(): Boolean = (Offline.configured() || groqTxOn()) && (transOnly || keyless || TrWizard.googleOn())   // (v1369) Groq زي الويشبر
 
     /** (v1369 — بطلب علي) تفريغ Groq سحابي شغّال؟ (بلوك التفريغ = ⚡ جروك + المفتاح موجود) */
-    private fun groqTxOn(): Boolean = try { Cfg.groqTx() } catch (_: Throwable) { false }
+    private fun groqTxOn(): Boolean = try { Cfg.groqTx() || Cfg.instinctTx() } catch (_: Throwable) { false }
 
     /** (v1412 — بطلب علي) لهجة مختارة فعلًا (مش فصحى)؟ */
     private fun diaSelected(): Boolean = convDialect.let { it.isNotBlank() && it != "فصحى" && it != conf.lang }
@@ -1913,6 +1918,7 @@ class Engine(
     /** (v1371 — بطلب علي) سطر «مين شغّال»: في التفريغ بيذكر المفرّغ الحقيقي (جروك/وشبر/جيميناي) بعدّاد مفاتيحه بدل «جيميناي — 6 مفتاح» على طول */
     private fun whoLine(): String {
         if (!transOnly) return if (diaDirect()) "المترجم: 🔑 جيميناي (اللهجة مباشرة — جوجل مابيدعمش اللهجات)" else ExtTranslate.setupLine()   // (v1412 — بطلب علي) اللهجة مباشرة بجيميناي دايمًا
+        if (Cfg.instinctTx()) return "المفرّغ: 🤖 إنستينكت (بوت تليجرام)"
         if (groqTxOn()) return "المفرّغ: ⚡ جروك — مفتاح واحد (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"
         return if (Offline.on()) "المفرّغ: 🎙 وشبر على الجهاز" else "المفرّغ: 🔑 جيميناي — " + (Cfg.keys("keys").size + Cfg.keys("extra").size) + " مفتاح"
     }
@@ -3780,6 +3786,7 @@ class Engine(
      * Whisper على مقاطع قصيرة بيهلوس أكتر: فلتر الأوفلاين (noSpeech/logProb) + هنا بنشيل التكرار الحرفي والنصوص القصيرة جدًا.
      */
     private fun txFillOffline(w: WavChunk, near: Boolean, key: String): List<Sub> {
+        if (Cfg.instinctTx()) return emptyList()   // (v1426) إنستينكت: سد الثغرات مش بيطلب باتشات زيادة من البوت ولا بينده محرك تاني
         val none = Api.Result("{\"subtitles\":[]}", "STOP")
         val r = if (groqTxOn()) try { groqPipe.transcribe(w.bytes, w.durSec) } catch (e: Throwable) { host.log("⚠ Groq سدّ الثغرات فشل: " + (e.message ?: e.javaClass.simpleName).take(80)); none } else whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { none }, offSession)   // (v1369) Groq بيسد ثغراته بنفسه
         val j = if (r.text.isBlank()) null else Parse.json(r.text)

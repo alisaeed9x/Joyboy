@@ -2756,6 +2756,7 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         val asked = trAsked; trAsked = false
         if (!auto && softGate()) return
+        if (Cfg.str("mt_tr_mode", "") == "instinct" && (!TgClient.configured() || !TgClient.ready())) { Notice.show(this, "🤖 إنستينكت محتاج تليجرام متسجّل — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L); return }   // (v1426)
         if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { Notice.show(this, "⚡ مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3600L); return }   // (v1369) بلوك التفريغ ⚡ جروك محتاج مفتاحه
         if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false
         if (Cfg.str("hard_mode", "0") == "1" && !SourceMode.keepHard()) {   // (v291) الهجين بهارد سب محتاج hard_mode=1 والصوت شغّال
@@ -3627,7 +3628,7 @@ open class PlayerActivity : Activity(), Host {
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
                 fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
-                val sttSel = if (Cfg.bool("stt_offline", false)) "whisper" else if (Cfg.str("mt_tr_mode", "") == "groq") "groq" else "gemini"
+                val sttSel = if (Cfg.bool("stt_offline", false)) "whisper" else if (Cfg.str("mt_tr_mode", "") == "groq") "groq" else if (Cfg.str("mt_tr_mode", "") == "instinct") "instinct" else "gemini"
                 var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
                 col.addView(shHead("🎛 المحرك والترجمة", "اختار المحرك — إعداداته بتنزل تحته"))
 
@@ -3661,6 +3662,11 @@ open class PlayerActivity : Activity(), Host {
                         "groq" -> {
                             Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); say("⚡ جروك — تفريغ Whisper سحابي سريع")
                             if (Cfg.str("groq_key", "").isBlank()) Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L)
+                        }
+                        "instinct" -> {
+                            Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "instinct"); Cfg.put("tr_engine", "gem"); say("🤖 إنستينكت — الباتشات بتروح لبوت تليجرام")   // (v1426) الخيار الرابع
+                            if (!TgClient.configured()) Notice.show(this, "🔑 إنستينكت محتاج api_id وapi_hash — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
+                            else if (!TgClient.ready()) Notice.show(this, "📲 سجّل دخولك لتليجرام الأول — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
                         }
                         else -> { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); say("☁ جيميناي بيفرّغ الصوت") }
                     }
@@ -3755,6 +3761,10 @@ open class PlayerActivity : Activity(), Host {
                             panel.addView(shNote("الموديل: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" } + " — المفتاح: " + (if (gk) "✅ محفوظ" else "❌ ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح"), !gk))
                             panel.addView(shNote("جروك بيفرّغ الصوت سحابيًا، والترجمة بتكمّل بجيميناي تلقائيًا."))
                         }
+                        "instinct" -> {
+                            panel.addView(shNote("تليجرام: " + (if (!TgClient.configured()) "❌ api_id/api_hash ناقصين" else if (TgClient.ready()) "✅ متصل" else "❌ مش مسجّل دخول") + " — البوت @instinct_telegram_bot بيتولّى التفريغ والترجمة كلها (فصحى/لهجة) باتشات ٥ دقايق، من غير أي محرك تاني."))
+                            panel.addView(shNote("السرعة واللهجة بتتبعت للبوت كأوامر: الوضع / اللهجة."))
+                        }
                         else -> panel.addView(shRow("🔄 جلب الموديلات واختيار واحد", "بيتطبّق على كل المفاتيح") { close(); h.post { modelsPick() } })
                     }
                     return panel
@@ -3765,6 +3775,7 @@ open class PlayerActivity : Activity(), Host {
                     val status = when (kind) {
                         "whisper" -> if (try { Offline.downloaded() } catch (_: Throwable) { false }) "على الجهاز · الموديل متنزّل" else "على الجهاز · الموديل مش متنزّل"
                         "groq" -> "سحابي سريع · المفتاح " + (if (Cfg.str("groq_key", "").isNotBlank()) "محفوظ" else "ناقص")
+                        "instinct" -> "بوت تليجرام · " + (if (!TgClient.configured()) "الإعداد ناقص" else if (TgClient.ready()) "متصل" else "مش مسجّل دخول")
                         else -> "سحابي · بمفاتيح جيميناي"
                     }
                     col.addView(shRow((if (on) "☑ " else "☐ ") + label, status) { if (!on) selectEngine(kind) else { expanded = if (expanded == kind) "" else kind; again() } })
@@ -3774,6 +3785,7 @@ open class PlayerActivity : Activity(), Host {
                 engineRow("gemini", "☁ جيميناي")
                 engineRow("groq", "⚡ جروك")
                 engineRow("whisper", "🎙 ويشبر")
+                engineRow("instinct", "🤖 إنستينكت")
                 trSongSection(col)   // (v1171) 🎵 وضع الأغاني
                 if (::realEngine.isInitialized && !remote && realEngine.applied.isNotEmpty())
                     col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", realEngine.applied.size.toString() + " جملة") { realEngine.clearMarks(); touchSubs(); again() })   // (v1099) T4

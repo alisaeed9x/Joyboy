@@ -274,6 +274,8 @@ object Cfg {
 
     /** (v1369 — بطلب علي) تفريغ Groq سحابي مختار وشغّال؟ (المفتاح لازم يكون موجود) */
     fun groqTx(): Boolean = str("mt_tr_mode", "") == "groq" && str("groq_key", "").isNotBlank()
+    /** (v1426) ماسورة إنستينكت (بوت تليجرام) مختارة وجاهزة الإعداد */
+    fun instinctTx(): Boolean = str("mt_tr_mode", "") == "instinct" && TgClient.configured()
 
     fun snapshot(): Conf {
         val (main0, rf0, bk0) = roles()
@@ -291,7 +293,7 @@ object Cfg {
         return Conf(
             main, bk, str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT },
             str("lang", "فصحى"), str("style", "تلقائي"),
-            (if (groqTx()) int("groq_chunk2", 300).coerceIn(60, 3600) else int("chunk", 45).coerceIn(10, 600)), int("ahead", 3).coerceIn(0, 50), int("atrack", 1).coerceAtLeast(1),   // (v1379 — بطلب علي) باتش جروك = ٣٠ دقيقة (فيديو أقصر من ٣٠ د = باتش واحد كامل)
+            (if (instinctTx()) 300 else if (groqTx()) int("groq_chunk2", 300).coerceIn(60, 3600) else int("chunk", 45).coerceIn(10, 600)), int("ahead", 3).coerceIn(0, 50), int("atrack", 1).coerceAtLeast(1),   // (v1379 — بطلب علي) باتش جروك = ٣٠ دقيقة (فيديو أقصر من ٣٠ د = باتش واحد كامل)
             emptyList() /* جدول الشخصيات اليدوي اتشال — الشخصيات بتتحلل تلقائيًا */, str("gloss"),
             true, true, true,   // (v229) تحليل الشخصيات · تصحيح الضمائر · ترجمة القالب: أوتوماتيك دايمًا (اتشال مفتاحهم من الإعدادات)
             1 /* (v141) طلب واحد لكل مفتاح */, bool("hitiming", false), true /* (v229) سد الفجوات أوتوماتيك دايمًا */,
