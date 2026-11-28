@@ -1,0 +1,44 @@
+package com.tttt.subtitler
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * (v1417) ماسورة جروك: تفريغ Groq جوه عقد المواسير.
+ * بتملك إعداداتها الخاصة: الموديل والمفتاح من Cfg، برومبت أسلوب التفريغ العربي،
+ * وسياستها الخاصة في الإعادة (٤ محاولات بس عشان حصة الصوت) — مفيش مشاركة مع ماسورة تانية.
+ * المرحلة د: نقل حرفي من Engine من غير أي تغيير في السلوك؛ المحرك بينادي الماسورة.
+ */
+class GroqPipe(
+    private val host: Host,
+    private val groqRan: ThreadLocal<Boolean?>,
+    private val groqLang: ThreadLocal<String?>,
+    private val groqDot: AtomicInteger
+) {
+    companion object {
+        /** (v1379) كل إعادة في جروك بتحرق ثواني صوت من حصة ASH/ASD (باتش ٣٠د = ١٨٠٠ث) — ٤ محاولات كفاية */
+        const val MAX_TRIES = 4
+    }
+
+    fun transcribe(bytes: ByteArray, durSec: Double): Api.Result {
+        groqDot.set(4)   // (v1373) 🟡 طلب Groq شغّال دلوقتي
+        val key = Cfg.str("groq_key", "").trim()
+        val model = Cfg.str("groq_model", "whisper-large-v3-turbo").trim().ifEmpty { "whisper-large-v3-turbo" }
+        val lang = try { Offline.lang() } catch (_: Throwable) { "" }   // لغة الكلام اليدوية (لو متحددة) بتتبعت لـ Groq، غير كده بيكتشف لوحده
+        val wav = bytes.size > 4 && bytes[0] == 'R'.toByte() && bytes[1] == 'I'.toByte() && bytes[2] == 'F'.toByte() && bytes[3] == 'F'.toByte()   // RIFF
+        val stylePrompt = "Transcribe the audio exactly as spoken, in its own language. لو الكلام عربي، فرّغه بالعامية الطبيعية زي ما بيتقال بالظبط — من غير تحويله لفصحى رسمية ولا ألفاظ قديمة."   // (v1375 — بطلب علي: «التفريخ في الجروك عربي سيء جدا وطالع باشا»)
+        val (dl, segs) = try { GhAudio.groqTranscribeAudio(key, model, lang, if (wav) "chunk.wav" else "chunk.m4a", if (wav) "audio/wav" else "audio/mp4", bytes, stylePrompt) { host.log(it) } } catch (e: Throwable) { groqDot.set(2); throw e }   // (v1373) 🔴 عند فشل الطلب
+        groqRan.set(true); groqLang.set(dl); groqDot.set(1); host.log("⚡ Groq (" + model + "): رجّع " + segs.size + " مقطع" + (if (dl.isNotEmpty()) " · اللغة: " + dl else ""))   // (v1371) إثبات واضح إن Groq هو اللي فرّغ
+        val out = JSONArray()
+        for (g in segs) {
+            val t = g.third.trim()
+            if (t.isEmpty() || t.startsWith("[") && t.endsWith("]") || t.startsWith("(") && t.endsWith(")")) continue   // [موسيقى] (تصفيق) — مش كلام
+            out.put(JSONObject().put("start", g.first).put("end", g.second).put("original", t)
+                .put("gender", "unknown").put("addressee", "unknown").put("topic_gender", "none")
+                .put("people", JSONArray()).put("places", JSONArray()).put("is_song", false).put("emotion", "neutral")
+                .put("low_confidence", false).put("overlap", false).put("speaker_tag", "").put("is_continuation", false).put("faint", false))
+        }
+        return Api.Result(JSONObject().put("subtitles", out).apply { if (dl.isNotEmpty()) put("detected_source_language", dl) }.toString(), "STOP")
+    }
+}
