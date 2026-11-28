@@ -2871,7 +2871,8 @@ open class PlayerActivity : Activity(), Host {
     private fun balancedWanted(): Boolean = Cfg.bool("tr_bal", false)
     /** المتوازن على ترجمة جيميناي الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب · FreeLLM) على المحرك القديم زي ما هي */
     private fun balancedPath(): Boolean = try {
-        !remote && balancedWanted() && Cfg.str("tr_engine", "gem") != "off" && !Offline.on() &&
+        !remote && balancedWanted() && Cfg.str("tr_engine", "gem") != "off" && !Offline.on() && !Cfg.groqTx() &&   // (v1408) جروك مختار = مفيش ⚖ متوازن (FastTr جيميناي)
+           
             (Strict.id() == "g_wav" || Strict.id() == "g_aac") && SourceMode.get() == SourceMode.AUDIO && conf.keys.isNotEmpty()
     } catch (_: Throwable) { false }
     private fun startBalanced(): Boolean {
