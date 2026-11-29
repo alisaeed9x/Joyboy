@@ -101,8 +101,8 @@ object Offline {
     fun status(): String = when {
         !WhisperLib.loaded -> "⛔ الأوفلاين مش مدعوم على جهازك (محتاج معالج 64-bit)."
         !downloaded() -> "⬇ الموديل لسه منزّلش (~${model().approxMb} ميجا، مرة واحدة بس)."
-        !Cfg.bool("stt_offline", false) -> "الموديل نازل ✅ — الأوفلاين مقفول، جيميناي هو اللي بينسخ."
-        else -> "✅ الأوفلاين شغّال: Whisper ${model().id} بينسخ على الجهاز، وجيميناي بيترجم ويكمّل لو الأوفلاين فشل."
+        !Cfg.bool("stt_offline", false) -> "الموديل نازل ✅ — ويشبر مقفول."
+        else -> "✅ ويشبر شغّال: Whisper ${model().id} بينسخ على الجهاز."
     }
     /** طول جزء الترجمة السياقية بالدقايق: 5/10/20، أو 0 لو الأوفلاين مقفول (السلوك القديم) */
     fun partMin(): Int = if (!configured()) 0 else Cfg.int("ctx_min", 3).let { if (it == 1 || it == 3 || it == 5 || it == 10 || it == 20) it else 3 }
@@ -243,7 +243,7 @@ object Offline {
             if (waited > 5000) log("⏳ الأوفلاين: الباتش استنى دوره ${waited / 1000}ث (خانات التفريغ ${par()})")
             eng.prepare(log)
             val myIdx = batchTag.get() ?: -1; runIdx = myIdx; runStart = System.currentTimeMillis()   // (v415)
-            val pcm = toFloats(wav) ?: run { log("⚠ الأوفلاين: صيغة الصوت مش مدعومة — جيميناي هو اللي نسخ الباتش"); switchNote("صيغة الصوت مش مدعومة", warn); return fallback() }
+            val pcm = toFloats(wav) ?: run { log("⚠ ويشبر فشل: صيغة الصوت مش مدعومة"); throw java.io.IOException("ويشبر فشل: صيغة الصوت مش مدعومة") }
             val t0 = System.currentTimeMillis()
             val act = slotLock.let { it.lock(); try { busyCount() } finally { it.unlock() } }
             val thr = threads(act)
@@ -288,18 +288,33 @@ object Offline {
             ranOffline.set(true)
             return Api.Result(toJson(res, outLang), "STOP")
         } catch (e: SttInitFail) {
-            log("⚠ الأوفلاين: ${e.message} — جيميناي هو اللي بينسخ")
-            switchNote((e.message ?: "مش شغّال").take(70), warn)
-            cool()
-            return fallback()
+            log("⚠ ويشبر فشل: ${e.message}")
+            failPopup(warn)
+            throw java.io.IOException("ويشبر فشل: " + (e.message ?: "مش شغّال").take(80))   // (v1439) مفيش رجوع لأي محرك
+        } catch (e: java.io.IOException) {
+            throw e
         } catch (e: Throwable) {
-            log("⚠ الأوفلاين فشل: ${(e.message ?: e.javaClass.simpleName).take(100)} — جيميناي هو اللي بينسخ الباتش ده")
-            if (++fails >= 3) { cool(); fails = 0; log("🛟 الأوفلاين فشل 3 مرات ورا بعض — جيميناي بينسخ 5 دقايق"); switchNote("فشل 3 مرات ورا بعض — جيميناي بينسخ 5 دقايق", warn) }
-            else switchNote("فشل في باتش", warn)
-            return fallback()
+            log("⚠ ويشبر فشل: ${(e.message ?: e.javaClass.simpleName).take(100)}")
+            failPopup(warn)
+            throw java.io.IOException("ويشبر فشل: " + (e.message ?: e.javaClass.simpleName).take(80))   // (v1439) مفيش رجوع لأي محرك
         } finally { if (runIdx == (batchTag.get() ?: -1)) runIdx = -1; rw.readLock().unlock(); releaseSlot(slot) }   // (v420) مايمسحش عرض باتش تاني لسه شغّال
     }
 
+    /** (v1439) نداء الواجهة لعرض اقتراح موديل ويشبر أخف بعد فشل متكرر (اقتراح بس) */
+    @Volatile var failHook: ((String, String) -> Unit)? = null
+    @Volatile private var failPopupAt = 0L
+    private fun lighterModel(): Model? {
+        val cur = models.indexOfFirst { it.id == model().id }
+        return listOf("small", "base", "tiny").mapNotNull { id -> models.firstOrNull { it.id == id } }.firstOrNull { m -> models.indexOf(m) < cur }
+    }
+    private fun failPopup(warn: (String) -> Unit) {
+        warn("⚠ ويشبر فشل — مفيش تحويل لمحرك تاني")
+        if (++fails < 2) return
+        val n = System.currentTimeMillis(); if (n - failPopupAt < 10 * 60_000L) return
+        val m = lighterModel() ?: return
+        failPopupAt = n; fails = 0
+        try { failHook?.invoke(m.id, m.label) } catch (_: Throwable) {}
+    }
     /** (v259) جيميناي مش موجود يكمّل بدل الأوفلاين لو فشل (مفيش مفتاح حقيقي) */
     private fun noFallback(): Boolean = !TrWizard.hasGeminiKey()
     private fun engName(): String = when (engine().id) { "remote" -> "التفريغ السحابي"; "sherpa" -> "SenseVoice"; else -> "Whisper" }
@@ -321,9 +336,9 @@ object Offline {
     /** (v257) الأوفلاين مفعّل بس مش شغّال دلوقتي؟ بيرجّع السبب (للإشعار)، أو null لو شغّال أو مقفول أصلًا */
     fun whyOff(): String? = when {
         !Cfg.bool("stt_offline", false) -> null
-        System.currentTimeMillis() < coolUntil -> "📴 الأوفلاين مرتاح لحد ما تعدّي 5 دقايق بعد الأعطال — جيميناي هو اللي بينسخ دلوقتي"
+        System.currentTimeMillis() < coolUntil -> "📴 ويشبر واقف مؤقتًا بعد أعطال"
         Offload.wanted() -> null
-        !engine().ready() -> "📴 الأوفلاين مفعّل بس موديل التفريغ مش نازل — جيميناي هو اللي بينسخ. نزّله من الإعدادات ← 🎙 التفريغ والصوت"
+        !engine().ready() -> "📴 ويشبر مفعّل بس موديل التفريغ مش نازل — نزّله من الإعدادات ← 🎙 التفريغ والصوت"
         else -> null
     }
 

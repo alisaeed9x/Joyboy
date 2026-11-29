@@ -955,7 +955,7 @@ class Engine(
     fun run() {
         if (conf.keys.isEmpty() && conf.backup.isEmpty()) { host.status("⚠ ادخل مفتاح Gemini في الإعدادات"); host.log("⚠ مفيش مفاتيح Gemini"); host.notice("⚠ مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); return }
         fastLatched = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.instinctTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول · (v1411) حارس stt_offline
-        if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { host.status("⚠ جروك مختار من غير مفتاح — التفريغ هيتم بجيميناي"); host.log("⚠ mt_tr_mode=groq بس groq_key فاضي — راجعين لحارة جيميناي (التفريغ والترجمة بجيميناي)"); host.notice("⚠ جروك مختار من غير مفتاح — التفريغ بجيميناي. ضيف المفتاح من الإعدادات ← المفاتيح") }   // (v1411) السقوط لجيميناي بقى معلن بدل الصامت
+        if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { host.status("⚠ جروك مختار من غير مفتاح — ضيف المفتاح الأول"); host.log("⚠ mt_tr_mode=groq بس groq_key فاضي — الباتشات هتفشل برسالة واضحة (مفيش تحويل لمحرك تاني)"); host.notice("⚠ مفتاح جروك ناقص — الإعدادات ← المفاتيح") }   // (v1411) السقوط لجيميناي بقى معلن بدل الصامت
         Api.onSlow = { m -> try { host.status(m) } catch (_: Throwable) {} }   // (v468) مؤشر «باتش بيحاول» في شريط الحالة
         NetWait.reset()
         engineStartMs = System.currentTimeMillis()   // (v1354) قياس زمن أول باتش من ضغطة الزرار
@@ -1530,9 +1530,9 @@ class Engine(
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
                         // (v253) ترانسكريبشن أوفلاين (Whisper على الجهاز) — لو فشل جيميناي (gem) بيكمّل الباتش
                         (if (Cfg.instinctTx()) { instinctPipe.runBatch(i, chunkCount(), w.bytes, w.durSec, tx) }   // (v1426) إنستينكت: الباتش كله عند البوت، مفيش نداء لأي محرك تاني
-                            else if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, gem, offSession) }
+                            else if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { throw java.io.IOException("ويشبر فشل — مفيش تحويل لمحرك تاني") }, offSession) }
                             else if (tx && groqTxOn()) { if (tries <= 1) host.log("⚡ باتش " + (i + 1) + ": التفريغ بـ Groq (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"); groqPipe.transcribe(w.bytes, w.durSec) }   // (v1369 — بطلب علي) بلوك التفريغ ⚡ جروك · (v1371) سطر واضح بالمزوّد في اللوج
-                            else { if (tx) Offline.whyOff()?.let { m -> host.log(m); Offline.softNotice(m) { host.notice(it) } }; if (tx && Cfg.str("mt_tr_mode", "") == "groq") host.log("⚠ بلوك التفريغ ⚡ جروك مختار بس مفيش مفتاح محفوظ — باتش " + (i + 1) + " اتفرّغ بجيميناي"); gem() }).also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
+                            else { if (Cfg.str("mt_tr_mode", "") == "groq") throw java.io.IOException("مفتاح جروك ناقص — الإعدادات ← المفاتيح"); if (Cfg.bool("stt_offline", false)) { val why = Offline.whyOff() ?: "ويشبر مش جاهز"; host.log("⚠ " + why); Offline.softNotice(why) { host.notice(it) }; throw java.io.IOException(why) }; gem() }).also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
                 }
                 val took = System.currentTimeMillis() - t0
@@ -2683,9 +2683,9 @@ class Engine(
                         var okN = 0
                         if (g != null) for ((q, o) in missing.withIndex()) g.getOrNull(q)?.takeIf { it.isNotBlank() }?.let { tr[o] = it; pv[o] = ""; okN++ }
                         if (okN == 0) {
-                            host.log("⚠ ترجمة جروك: مفيش جملة اترجمت" + (if (Cfg.str("mt_tr_mode", "") == "groq") " — هتتعاد بجروك (من غير تسليم لمحرك تاني)" else " — الباتشات هتتسلّم لجيميناي"))
+                            host.log("⚠ ترجمة جروك: مفيش جملة اترجمت" + (if (Cfg.str("mt_tr_mode", "") == "groq") " — هتتعاد بجروك (من غير تسليم لمحرك تاني)" else " — هتتعاد بجروك (مفيش تسليم لجيميناي)"))
                             val now = System.currentTimeMillis()
-                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; host.notice(if (Cfg.str("mt_tr_mode", "") == "groq") "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد" else "🔄 ترجمة جروك فشلت (المفتاح أو النت) — تم التحويل لجيميناي") }
+                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; host.notice(if (Cfg.str("mt_tr_mode", "") == "groq") "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد" else "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد بجروك") }
                             break
                         }
                         host.log("⚡ ترجمة جروك (Llama): ترجم $okN/${missing.size} جملة")
