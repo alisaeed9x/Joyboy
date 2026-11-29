@@ -1493,6 +1493,7 @@ class Engine(
         while (running && tries++ < maxTries) {
             if (claimed.contains(i)) return   // نسخة تانية من الباتش ده خلصت وطُبّقت قبلنا
             if (!hedge) { keyOf[i] = key; offOf[i] = (tx && Offline.on()); groqOf[i] = (tx && (groqOn() || instinctOn())) }   // (v1443) صريح: جروك أو إنستينكت
+            if (!hedge && tries <= 1) host.log("المسار: " + (when (mountedPipe()) { Pipe.Id.GROQ -> "جروك"; Pipe.Id.INSTINCT -> "إنستينكت"; Pipe.Id.WHISPER -> "ويشبر"; else -> "جيميناي" }) + " — باتش " + (i + 1))   // (v1445) مرحلة 5: المسار أول سطر لكل باتش
             val prompt = buildPrompt(w.durSec / spdEff, w.startSec, langBad > 0 || (tx && empties > 0), i, tx = tx)
             try {
                 val t0 = System.currentTimeMillis()
@@ -2884,6 +2885,7 @@ class Engine(
     }
 
     private fun bgGemini(prompt: String, maxTokens: Int, temp: Double, json: Boolean = true, i: Int = 0, search: Boolean = false): Api.Result {
+        if (mountedPipe() != Pipe.Id.GEMINI) host.log("⚠ نداء جيميناي برا مساره")   // (v1445) تحذير بس
         var key = helperKey(i) ?: throw Exception("مفيش مفتاح")
         var tries = 0
         while (true) {
@@ -3130,6 +3132,7 @@ class Engine(
 
     /** طلب تنقيح جزئي على المفاتيح المخصوصة بس (429 → يعطّل المفتاح ويجرّب اللي بعده، 5xx → يعيد) */
     private fun partialCall(prompt: String, maxTokens: Int, temp: Double, i: Int): Api.Result {
+        if (mountedPipe() != Pipe.Id.GEMINI) host.log("⚠ نداء جيميناي برا مساره")   // (v1445) تحذير بس
         var last: Exception? = null
         for (tries in 0 until 3) {
             val ks = partialKeys()
