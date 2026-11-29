@@ -76,7 +76,7 @@ class Engine(
     /** (v1422) «تفريغ زائد ترجمة» من صفحة المحرك: طلبين منفصلين لكل باتش (تفريغ وبعدين ترجمة) بدل الطلب المدمج — بيقفل المسار السريع المدمج */
     private fun txThenTr(): Boolean = try { Cfg.bool("tx_then_tr", false) } catch (_: Throwable) { false }
     /** (v1422) المترجم = جروك (صفحة المحرك، ماسورة الويشبر): النص المفرّغ بيتترجم بموديل Llama على Groq بمفتاح groq_key */
-    private fun groqTrOn(): Boolean = try { Cfg.str("tr_method", "") == "groq" && Cfg.bool("stt_offline", false) } catch (_: Throwable) { false }
+    private fun groqTrOn(): Boolean = try { (Cfg.str("tr_method", "") == "groq" && Cfg.bool("stt_offline", false)) || Cfg.str("mt_tr_mode", "") == "groq" } catch (_: Throwable) { false }
     /** (v1419) هل البلوك شغّال؟ من بلوكات الماسورة المركّبة بس — ممنوع خلط بلوكات محرك بمحرك */
     private fun blk(id: String): Boolean = (when (mountedPipe()) {
         Pipe.Id.GEMINI -> geminiPipe.blocks
@@ -225,10 +225,10 @@ class Engine(
         val dots = arrayOf("🔵", "🟢", "🔴", "🟠", "🟡")
         // (v1373 — بطلب علي) في التفريغ: حالة المزوّد الحقيقي بدل نقط مسبح جيميناي (بتتحرك وهو مش شغال فتبان كأن مفاتيح بتفشل وبتتبدّل)
         if (Cfg.str("mt_tr_mode", "") == "instinct") return "🤖 إنستينكت"   // (v1430) مفاتيح جيميناي مش بتتستعمل
-        if (transOnly && groqTxOn()) return "⚡" + dots[groqDot.get()] + "1"
+        if (groqTxOn()) return "⚡" + dots[groqDot.get()] + "1"
         if (transOnly && Offline.on()) return "🎙 ويسبر"
         val parts = pool.all().mapIndexed { idx, k -> dots[pool.dotState(k)] + (idx + 1) }
-        return if (groqTxOn()) "⚡" + dots[groqDot.get()] + " تفريغ · ☁ " + parts.joinToString(" ") + " ترجمة" else parts.joinToString(" ")   // (v1430) كل مجموعة مفاتيح بعنوان دورها
+        return parts.joinToString(" ")   // (v1431) كل محرك لوحة مفاتيحه بس
     }
     private fun shortModel(m: String) = m.removePrefix("gemini-")
     private fun fmtSec(ms: Long) = String.format(java.util.Locale.US, "%.1f", ms / 1000.0) + "ث"
@@ -2683,9 +2683,9 @@ class Engine(
                         var okN = 0
                         if (g != null) for ((q, o) in missing.withIndex()) g.getOrNull(q)?.takeIf { it.isNotBlank() }?.let { tr[o] = it; pv[o] = ""; okN++ }
                         if (okN == 0) {
-                            host.log("⚠ ترجمة جروك: مفيش جملة اترجمت — الباتشات هتتسلّم لجيميناي")
+                            host.log("⚠ ترجمة جروك: مفيش جملة اترجمت" + (if (Cfg.str("mt_tr_mode", "") == "groq") " — هتتعاد بجروك (من غير تسليم لمحرك تاني)" else " — الباتشات هتتسلّم لجيميناي"))
                             val now = System.currentTimeMillis()
-                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; host.notice("🔄 ترجمة جروك فشلت (المفتاح أو النت) — تم التحويل لجيميناي") }
+                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; host.notice(if (Cfg.str("mt_tr_mode", "") == "groq") "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد" else "🔄 ترجمة جروك فشلت (المفتاح أو النت) — تم التحويل لجيميناي") }
                             break
                         }
                         host.log("⚡ ترجمة جروك (Llama): ترجم $okN/${missing.size} جملة")
