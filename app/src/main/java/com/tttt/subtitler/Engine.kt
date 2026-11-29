@@ -2333,7 +2333,7 @@ class Engine(
         if (released > 0 && TrWizard.googleOn()) {   // (v274) المحركات الخارجية وجوجل ماكمّلوش: الباتشات دي بترجع كطلب كامل (احتياطي ثم صوت ← ترجمة) بمفاتيح جيميناي
             // (v389) إشعار واحد «فشل ← اتحوّل» وبس؛ لو مفيش تحويل (مفيش مفتاح جيميناي) مفيش إشعار (اللوج بس)
             if (keyless) { host.log("⚠ محركات الترجمة وقفت ومفيش مفتاح جيميناي — $released باتش هيتعاد لما تشتغل"); swapNotice("⚠ محركات الترجمة وقفت ومفيش مفتاح جيميناي يكمّل — $released باتش مستنيين (ضيف مفتاح أو شغّل محرك تاني)") }   // (v741) كان في اللوج بس
-            else if (!Strict.noGemKeys()) swapNotice("🔄 فشلت محركات الترجمة (${ExtTranslate.chainLabel().substringBeforeLast(" ← ")}) — تم التحويل لجيميناي ($released باتش)")
+            else if (!Strict.noGemKeys() && mountedPipe() != Pipe.Id.GROQ && mountedPipe() != Pipe.Id.INSTINCT) swapNotice("🔄 فشلت محركات الترجمة (${ExtTranslate.chainLabel().substringBeforeLast(" ← ")}) — تم التحويل لجيميناي ($released باتش)")
         }
     }
 
@@ -2374,10 +2374,11 @@ class Engine(
     private val skipNoted = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()   // (v274) مزوّدين اتقال إنهم موقوفين (بيتشالوا لما يرجعوا)
     /** (v274) إشعار تبديل محرك الترجمة + سطر في اللوج */
     /** (v286) بديل تلقائي: جيميناي وقف في الترجمة النصية (كوتة / مفاتيح / رد غلط) ← الجمل الناقصة بتتترجم بسلسلة المترجمين (المحرك الخارجي/LLM ← جوجل) بدل ما تستنى. بيتقفل من «⋯ أكتر». مش بيشتغل في مسار جوجل (هو أصلًا بالسلسلة) */
-    private fun autoSwapOn(): Boolean = Cfg.str("tr_autoswap", "on") != "off" && !transOnly && !TrWizard.googleOn() && TrWizard.online() && !diaSelected()   // (v1412 — بطلب علي) مع لهجة مختارة مفيش تحويل لجوجل — فصحى وسيطة ممنوعة
+    private fun autoSwapOn(): Boolean = mountedPipe() == Pipe.Id.GEMINI && Cfg.str("tr_autoswap", "on") != "off" && !transOnly && !TrWizard.googleOn() && TrWizard.online() && !diaSelected()   // (v1412 — بطلب علي) مع لهجة مختارة مفيش تحويل لجوجل — فصحى وسيطة ممنوعة
     private fun swapTranslate(items: List<Sub>, missing: List<Int>, tr: Array<String?>, pv: Array<String?>): Int {
         if (missing.isEmpty() || !running || isClosed) return 0
         if (!autoSwapOn()) {
+            if (mountedPipe() != Pipe.Id.GEMINI) { host.log("⛔ البديل التلقائي (جوجل/Microsoft/FreeLLM) مقفول خارج مسار جيميناي — " + missing.size + " جملة هتتعاد بنفس المحرك"); return 0 }   // (v1457) عزل المحركات
             // (v741) البديل مقفول بإيدك: بلّغ بدل ما الجمل تفضل من غير ترجمة بصمت
             if (Cfg.str("tr_autoswap", "on") == "off" && !transOnly && !TrWizard.googleOn() && TrWizard.online() && !diaSelected())
                 swapNotice("⚠ جيميناي فشل في " + missing.size + " جملة — البديل التلقائي مقفول (⚙ إعدادات الترجمة ← 🔄 بديل تلقائي)")
