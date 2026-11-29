@@ -961,10 +961,11 @@ open class PlayerActivity : Activity(), Host {
                 Notice.show(this, "🔥 جيميناي عليه ضغط دلوقتي (مش النت بتاعك)\nالترجمة بتعيد لوحدها وهتكمّل أول ما يهدى", 5000L)
                 return
             }
-            LogStore.add("🐌 الرد متأخر — باتشات متبعتة ومفيش رد بقالها " + sec + "ث (الرفع أو رد جيميناي، مش بالضرورة النت) · المفاتيح:" + dotsNow())
-            Notice.show(this, "🐌 الرد متأخر — الباتشات اتبعتت ومفيش رد بقالها " + sec + " ث\nممكن النت أو جيميناي بطيء — الترجمة هتكمّل لوحدها", 5000L)
+            LogStore.add("🐌 الرد متأخر — باتشات متبعتة ومفيش رد بقالها " + sec + "ث (الرفع أو رد " + stallWho() + "، مش بالضرورة النت) · المفاتيح:" + dotsNow())
+            Notice.show(this, "🐌 الرد متأخر — الباتشات اتبعتت ومفيش رد بقالها " + sec + " ث\nممكن النت أو " + stallWho() + " بطيء — الترجمة هتكمّل لوحدها", 5000L)
         } catch (_: Throwable) {}
     }
+    private fun stallWho(): String = when (Cfg.str("mt_tr_mode", "")) { "instinct" -> "البوت (إنستينكت)"; "groq" -> "جروك"; else -> "جيميناي" }   // (v1438)
     private fun tvTrLabel(): String = try {
         if (!engineStarted && sfBusy.isNotEmpty()) tvSfShort()
         else if (!engineStarted && sfLive.isNotEmpty()) "💬 لحظية"
