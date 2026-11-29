@@ -27,6 +27,7 @@ object CastServer {
     private val items = HashMap<String, Item>()
     @Volatile private var srv: ServerSocket? = null
     private var appCtx: Context? = null
+    private val wdog = java.util.concurrent.Executors.newScheduledThreadPool(1) { r -> Thread(r).also { it.isDaemon = true } }   // (v1459) حارس الكتابة الواقفة
     private val pool = Executors.newCachedThreadPool { r -> Thread(r).also { it.isDaemon = true } }
     /** إجمالي اللي اتبعت للتلفزيون (للعرض/التشخيص) */
     @Volatile var sentBytes = 0L
@@ -41,7 +42,7 @@ object CastServer {
             synchronized(this) {
                 if (on) {
                     if (wake == null) wake = (c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:cast").apply { setReferenceCounted(false) }
-                    if (wifi == null) wifi = (c.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "joyboy:cast").apply { setReferenceCounted(false) }
+                    if (wifi == null) wifi = (c.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).createWifiLock((if (android.os.Build.VERSION.SDK_INT >= 29) android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY else android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF), "joyboy:cast").apply { setReferenceCounted(false) }
                     wake?.acquire(4 * 3600 * 1000L)   // بيتجدّد مع كل طلب من التلفزيون
                     if (wifi?.isHeld == false) wifi?.acquire()
                 } else {
@@ -104,10 +105,11 @@ object CastServer {
         Thread { try { item.srt = SubSidecar.prepareSrt(app, u) } catch (e: Throwable) { LogStore.err("CastServer:sub", e) } finally { item.subDone.countDown() } }.also { it.isDaemon = true }.start()   // (v676)
         sentBytes = 0L
         locks(true)   // (v767)
+        CastFg.start(app)   // (v1459) خدمة أمامية على الموبايل عشان العملية ما تتجمّدش في الخلفية
         return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1"
     }
 
-    fun clear() { synchronized(items) { items.clear() }; locks(false) }   // (v767) مفيش فيديو منشور ← نفك القفلين
+    fun clear() { synchronized(items) { items.clear() }; locks(false); appCtx?.let { CastFg.stop(it) } }   // (v767) مفيش فيديو منشور ← نفك القفلين
 
     /** يفتح الملف ويفضّل الـ ParcelFileDescriptor حيّ طول القراءة (لو اتقفل/اتجمّع الـfd بيتقفل معاه) */
     private fun <T> withFile(it: Item, body: (FileInputStream) -> T): T? {
@@ -121,6 +123,7 @@ object CastServer {
         try {
             sock.use { s ->
                 s.soTimeout = 20000
+                try { s.sendBufferSize = 512 * 1024 } catch (_: Throwable) {}   // (v1459) بافر إرسال أكبر: يستحمل تقطّع الواي فاي القصير
                 s.tcpNoDelay = true
                 s.keepAlive = true   // (v767) لو التلفزيون اختفى من غير ما يقفل الاتصال، السوكت يموت بدل ما يفضل معلّق
                 val ins = s.getInputStream()
@@ -167,12 +170,23 @@ object CastServer {
                     ch.position(start)
                     val buf = java.nio.ByteBuffer.allocate(131072)
                     var left = len
-                    while (left > 0) {
-                        buf.clear(); if (left < buf.capacity()) buf.limit(left.toInt())
-                        val n = ch.read(buf); if (n <= 0) break
-                        out.write(buf.array(), 0, n); left -= n; sentBytes += n
-                    }
-                    out.flush()
+                    val t0 = System.currentTimeMillis(); var slowW = 0; var maxW = 0L; val wAt = java.util.concurrent.atomic.AtomicLong(0L); val wd0 = wdog.scheduleWithFixedDelay({ val a = wAt.get(); if (a > 0L && System.currentTimeMillis() - a > 15000L) { LogStore.add("⛔ كاست: كتابة واقفة أكتر من 15ث — قفل الاتصال"); try { s.close() } catch (_: Throwable) {} } }, 3, 3, java.util.concurrent.TimeUnit.SECONDS)   // (v1459) تشخيص بث التلفزيون: وقت الكتابة البطيئة وسبب القطع
+                    try {
+                        while (left > 0) {
+                            buf.clear(); if (left < buf.capacity()) buf.limit(left.toInt())
+                            val n = ch.read(buf); if (n <= 0) break
+                            val w0 = System.currentTimeMillis(); wAt.set(w0)
+                            out.write(buf.array(), 0, n); left -= n; sentBytes += n
+                            wAt.set(0L); val wd = System.currentTimeMillis() - w0
+                            if (wd > maxW) maxW = wd
+                            if (wd > 1500L) { slowW++; if (slowW <= 3) LogStore.add("⏳ كاست: كتابة بطيئة " + wd + "ms عند " + (start + (len - left)) / 1024 + "KB") }
+                        }
+                        out.flush()
+                        LogStore.add("📡 كاست: " + (if (partial) "bytes=$start-$end" else "كامل") + " · اتبعت " + (len - left) / 1024 + "KB في " + (System.currentTimeMillis() - t0) + "ms · أبطأ كتابة " + maxW + "ms")
+                    } catch (e: Exception) {
+                        LogStore.add("📡 كاست: الطلب اتقطع (bytes=$start-$end) بعد " + (len - left) / 1024 + "KB و" + (System.currentTimeMillis() - t0) + "ms — " + (e.message ?: e.javaClass.simpleName).take(60))
+                        throw e
+                    } finally { wd0.cancel(false) }
                 }
             }
         } catch (_: Exception) { /* التلفزيون قطع الطلب (لفّ في الفيديو) — طبيعي */ }
