@@ -2202,7 +2202,7 @@ class Engine(
      * TR_MAX_WAIT_MS أو المشاهد واصل له تقريبًا أو الوضع اتبدّل لـ 1/2. بيرجع true لو بعت مجموعة.
      */
     private fun translateTick(flush: Boolean): Boolean {
-        if ((activeMode >= KeyMode.TRANSCRIBE_ALL || Strict.mt()) && !switching) return contextTick()   // (v696) أوفلاين كامل: الترجمة بعد ما كل الباتشات تتفرّغ (رام)   // (v219) الوضع 4: ترجمة سياقية واحدة بعد ما كل الباتشات تتنسخ
+        if ((activeMode >= KeyMode.TRANSCRIBE_ALL || Strict.mt() || groqTrOn()) && !switching) return contextTick()   // (v1456) وضع جروك = الترجمة بجروك دايمًا (مفيش translateGroup/جيميناي) · (v696) أوفلاين كامل   // (v696) أوفلاين كامل: الترجمة بعد ما كل الباتشات تتفرّغ (رام)   // (v219) الوضع 4: ترجمة سياقية واحدة بعد ما كل الباتشات تتنسخ
         if (tHold.isEmpty() || !running || isClosed) return false
         if (trBusy.get() >= maxOf(1, trPool.capacity(1))) return false
         val avail = tHold.keys.filter { it !in tTaken }.sorted()
@@ -2719,7 +2719,7 @@ class Engine(
                         if (okN == 0) {
                             host.log("⚠ ترجمة جروك: مفيش جملة اترجمت" + (if (Cfg.str("mt_tr_mode", "") == "groq") " — هتتعاد بجروك (من غير تسليم لمحرك تاني)" else " — هتتعاد بجروك (مفيش تسليم لجيميناي)"))
                             val now = System.currentTimeMillis()
-                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; host.notice(if (Cfg.str("mt_tr_mode", "") == "groq") "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد" else "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد بجروك") }
+                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; host.notice(if (Cfg.str("groq_key", "").isBlank()) "⚠ مفتاح جروك ناقص أو اتشال — حطه من الإعدادات أو اختار محرك تاني (مفيش تحويل لجيميناي)" else if (Cfg.str("mt_tr_mode", "") == "groq") "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد" else "⚠ ترجمة جروك فشلت (المفتاح أو النت) — هتتعاد بجروك") }
                             break
                         }
                         host.log("⚡ ترجمة جروك (Llama): ترجم $okN/${missing.size} جملة")
