@@ -18,8 +18,8 @@ object FreeLlm {
 
     val DEFAULTS: List<M> = listOf(
         M("gemini", "gemini-3.1-flash-lite", 250000, 15, 500),
-        M("groq", "llama-3.1-8b-instant", 6000, 30, 14400),
-        M("groq", "llama-3.3-70b-versatile", 12000, 30, 1000),
+        M("groq", "openai/gpt-oss-20b", 6000, 30, 14400),   // (v1450) llama-3.1-8b-instant اتشال من Groq
+        M("groq", "openai/gpt-oss-120b", 12000, 30, 1000),   // (v1450) llama-3.3-70b-versatile اتشال من Groq
         M("gemini", "gemini-2.5-flash-lite", 250000, 10, 20),
         M("gemini", "gemini-2.5-flash", 250000, 5, 20),
         M("gemini", "gemini-3.5-flash", 250000, 5, 20)

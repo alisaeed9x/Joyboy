@@ -1421,6 +1421,7 @@ class Engine(
         }
         try { return prepareInner(i, force).also { prepBusy.remove(i) } } finally { prepJobs.remove(i) }
     }
+    @Volatile private var lastNetMsg = ""; @Volatile private var lastNetMsgAt = 0L
     private val decGate = Object(); private val decWait = java.util.TreeSet<Int>(); private var decActive = 0
     /** (v1447) سقف 2 فك صوت متوازي (الفك CPU-bound: التوازي الزيادة بيأخّر باتش 1)، والأقل رقم باتش بياخد الدور أولًا. false = اتقفلت الترجمة وانت مستني */
     private fun decEnter(i: Int): Boolean {
@@ -1561,7 +1562,7 @@ class Engine(
                         (if (Cfg.instinctTx()) { instinctPipe.runBatch(i, chunkCount(), w.bytes, w.durSec, tx) }   // (v1426) إنستينكت: الباتش كله عند البوت، مفيش نداء لأي محرك تاني
                             else if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { throw java.io.IOException("ويشبر فشل — مفيش تحويل لمحرك تاني") }, offSession) }
                             else if (tx && (groqOn() || instinctOn())) { if (tries <= 1) host.log("⚡ باتش " + (i + 1) + ": التفريغ بـ Groq (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"); groqPipe.transcribe(w.bytes, w.durSec) }   // (v1369 — بطلب علي) بلوك التفريغ ⚡ جروك · (v1371) سطر واضح بالمزوّد في اللوج
-                            else { if (Cfg.str("mt_tr_mode", "") == "groq") throw java.io.IOException("مفتاح جروك ناقص — الإعدادات ← المفاتيح"); if (Cfg.bool("stt_offline", false)) { val why = Offline.whyOff() ?: "ويشبر مش جاهز"; host.log("⚠ " + why); Offline.softNotice(why) { host.notice(it) }; throw java.io.IOException(why) }; gem() }).also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
+                            else { if (Cfg.str("mt_tr_mode", "") == "groq") throw java.io.IOException(if (Cfg.str("groq_key", "").isBlank()) "مفتاح جروك ناقص — الإعدادات ← المفاتيح" else "ترجمة جروك لسه ماكملتش — إعادة"); if (Cfg.bool("stt_offline", false)) { val why = Offline.whyOff() ?: "ويشبر مش جاهز"; host.log("⚠ " + why); Offline.softNotice(why) { host.notice(it) }; throw java.io.IOException(why) }; gem() }).also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
                 }
                 val took = System.currentTimeMillis() - t0
@@ -1700,7 +1701,7 @@ class Engine(
             } catch (e: IOException) {
                 if (netHold(e, "باتش ${i + 1}")) { tries--; continue }   // (v1101) النت واقع فعلًا: استنى في مكانك (مش فشل ولا احتياطي) وكمّل أول ما يرجع
                 if (++net > 4) throw e
-                host.log("📶 مشكلة اتصال: ${(e.message ?: "").take(80)} — إعادة المحاولة"); nap(2000L * net)
+                run { val nm = (e.message ?: "").take(80); val nw = System.currentTimeMillis(); if (nm != lastNetMsg || nw - lastNetMsgAt > 30_000L) { lastNetMsg = nm; lastNetMsgAt = nw; host.log("📶 مشكلة اتصال: $nm — إعادة المحاولة") } }; nap(2000L * net)   // (v1450) نفس الرسالة مرة كل 30ث
             }
         }
         if (running) throw Exception("استنفدت المحاولات")

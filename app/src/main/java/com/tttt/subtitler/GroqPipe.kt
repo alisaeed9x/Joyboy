@@ -28,7 +28,9 @@ class GroqPipe(
         /** (v1379) كل إعادة في جروك بتحرق ثواني صوت من حصة ASH/ASD (باتش ٣٠د = ١٨٠٠ث) — ٤ محاولات كفاية */
         const val MAX_TRIES = 4
         private const val CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"   // (v1422) ترجمة النص بجروك
-        private const val CHAT_MODEL = "llama-3.3-70b-versatile"
+        private const val CHAT_MODEL = "openai/gpt-oss-120b"   // (v1450) llama-3.3-70b اتشال من Groq (404). البديل الرسمي حسب console.groq.com/docs/deprecations
+        private val CHAT_FALLBACKS = listOf("openai/gpt-oss-20b")   // لو الموديل الأساسي اتشال (404) نجرّب التالي. قابل للتغيير: الإعداد groq_chat_model بيغلب الافتراضي
+        private val DEAD = setOf("llama-3.3-70b-versatile", "llama-3.1-8b-instant")   // أسماء اتشالت: لو كانت متخزنة في الإعدادات بنتجاهلها
     }
 
     fun transcribe(bytes: ByteArray, durSec: Double): Api.Result {
@@ -59,8 +61,19 @@ class GroqPipe(
     fun translate(texts: List<String>, sl: String): List<String?> {
         val key = Cfg.str("groq_key", "").trim()
         if (key.isEmpty()) throw java.io.IOException("مفتاح Groq ناقص")
-        val model = Cfg.str("groq_chat_model", "").trim().ifEmpty { CHAT_MODEL }
-        return ExtTranslate.llmCall(CHAT_URL, key, model, texts, sl)
+        val cfgM = Cfg.str("groq_chat_model", "").trim().let { if (it in DEAD) "" else it }
+        val cands = (listOf(cfgM.ifEmpty { CHAT_MODEL }) + CHAT_FALLBACKS).distinct()
+        var last: Exception? = null
+        for ((k, m) in cands.withIndex()) {
+            try { return ExtTranslate.llmCall(CHAT_URL, key, m, texts, sl) }
+            catch (e: java.io.IOException) {
+                last = e
+                val gone = (e.message ?: "").let { it.contains("404") || it.contains("does not exist") }
+                if (!gone || k == cands.lastIndex) throw e
+                host.log("⚠ موديل جروك " + m + " مش موجود — بجرّب " + cands[k + 1])
+            }
+        }
+        throw last ?: java.io.IOException("ترجمة جروك فشلت")
     }
 
 }

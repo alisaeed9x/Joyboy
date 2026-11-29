@@ -205,6 +205,7 @@ object ExtTranslate {
         val user = (if (sl0.isNotEmpty() && sl0 != "auto") "Source language: $sl0\n" else "") + arrIn.toString()
         val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", sys)).put(JSONObject().put("role", "user").put("content", user))
         val body = JSONObject().put("model", model).put("messages", msgs).put("temperature", 0.2).put("stream", false)
+        if (model.startsWith("openai/gpt-oss") && url.contains("groq.com")) body.put("reasoning_effort", "low")   // (v1450) موديل تفكير: تفكير خفيف عشان الترجمة تيجي بسرعة
         val raw = ExtLlm.post(url, mapOf("Authorization" to "Bearer $key"), body.toString(), 120000)
         val content = JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: ""
         val a = content.indexOf('['); val b = content.lastIndexOf(']')
