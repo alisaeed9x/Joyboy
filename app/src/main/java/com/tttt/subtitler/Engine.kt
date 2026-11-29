@@ -2284,6 +2284,7 @@ class Engine(
                 // (v1196) رد جيميناي رجع JSON سليم لكن من غير ولا ترجمة (غالبًا خطأ 503/ضغط جوه الرد) — كان بيعيد نفس الطلب 4 مرات ورا بعض (حوالي دقيقة وربع ضايعة) قبل ما يروح للمفتاح الاحتياطي
                 if (got.isEmpty() && items.isNotEmpty()) {
                     emptyRounds++
+                    host.log("🔎 رد جيميناي الفاضي (تشخيص): " + rep.toString().take(150))   // (v1453)
                     val errTxt = try { rep.optJSONObject("error")?.optString("message", "").orEmpty().take(60) ?: "" } catch (_: Throwable) { "" }
                     host.log("⚠ ترجمة مجمّعة: الرد رجع فاضي" + (if (errTxt.isNotBlank()) " ($errTxt)" else "") + " — تحويل لمفتاح تاني")
                     key?.let { tp.block(it, 20_000) }; key = null

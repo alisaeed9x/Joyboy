@@ -33,20 +33,21 @@ object AudioEnc {
 
     private val cache: MutableMap<ByteArray, Packed> = Collections.synchronizedMap(WeakHashMap<ByteArray, Packed>())
     @Volatile private var fails = 0
+    @Volatile private var lastFailAt = 0L
     private val encGate = java.util.concurrent.Semaphore(1)   // (v1452) ضغطتين AAC مع فك الصوت على نفس الأنوية كانوا بيعدّوا مهلة الـ30ث ← WAV 9.5MB
 
     fun pack(wav: ByteArray): Packed {
         if (preset() == NORMAL || lossless.get() == true) return Packed(wav, "audio/wav", wav.size)   // نورمال: WAV خام
         cache[wav]?.let { return it }
         var p: Packed? = null
-        if (fails < 3 && isWav(wav)) {
+        if ((fails < 3 || System.currentTimeMillis() - lastFailAt > 60_000L) && isWav(wav)) {   // (v1453) بعد 3 فشل بنوقف دقيقة بس وبعدين نجرّب تاني
             val tries = if (preset() == LOW) intArrayOf(32000) else if (goodBr > 0) intArrayOf(goodBr) else LADDER   // (v1165)
             var threw = 0
             for (br in tries) {
-                try { encGate.acquire(); try { p = aac(wav, br) } finally { encGate.release() }; p = p?.takeIf { it.bytes.size < wav.size * 0.8 }; if (p != null) { fails = 0; if (preset() != LOW) goodBr = br; break } }   // (v1452) ضغط واحد في الوقت + العداد بيتصفّر بالنجاح
+                try { p = try { aac(wav, br, false) } catch (_: Throwable) { aac(wav, br, true) }; p = p?.takeIf { it.bytes.size < wav.size * 0.8 }; if (p != null) { fails = 0; if (preset() != LOW) goodBr = br; break } }   // (v1452) ضغط واحد في الوقت + العداد بيتصفّر بالنجاح
                 catch (_: Throwable) { threw++ }
             }
-            if (p == null && threw == tries.size) fails++
+            if (p == null && threw == tries.size) { fails++; lastFailAt = System.currentTimeMillis() }
         }
         val r = p ?: Packed(wav, "audio/wav", wav.size)
         if (p != null) cache[wav] = r   // (v1452) فشل الضغط مبيتخزّنش: المحاولة الجاية تجرّب تاني
@@ -73,7 +74,9 @@ object AudioEnc {
         out.write(h)
     }
 
-    private fun aac(wav: ByteArray, bitrate: Int): Packed? {
+    private fun softEncName(): String? = try { android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { ci -> ci.isEncoder && ci.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_AUDIO_AAC, true) } && (ci.name.startsWith("c2.android.") || ci.name.startsWith("OMX.google.")) }?.name } catch (_: Throwable) { null }
+    /** (v1453) soft=true: مشفّر AAC برمجي (c2.android) بدل مشفّر هاردوير الـMediaTek اللي بيعلّق على باتشات معيّنة */
+    private fun aac(wav: ByteArray, bitrate: Int, soft: Boolean): Packed? {
         val rate = (wav[24].toInt() and 255) or ((wav[25].toInt() and 255) shl 8) or ((wav[26].toInt() and 255) shl 16) or ((wav[27].toInt() and 255) shl 24)
         val fi = freqIdx(rate); if (fi < 0) return null
         val total = wav.size - 44
@@ -82,14 +85,14 @@ object AudioEnc {
         fmt.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
         fmt.setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
         fmt.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
-        val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        val codec = if (soft) MediaCodec.createByCodecName(softEncName() ?: throw IllegalStateException("no soft aac")) else MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         val out = java.io.ByteArrayOutputStream(total / 6 + 1024)
         try {
             codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
             val info = MediaCodec.BufferInfo()
             var pos = 0; var fed = 0L; var eosSent = false; var done = false
-            val deadline = System.currentTimeMillis() + 90_000L   // (v1452) كانت 30ث: على المعالج المزحوم بتفشل وبتتحوّل لـ WAV
+            val deadline = System.currentTimeMillis() + (if (soft) 60_000L else 20_000L)   // (v1452) كانت 30ث: على المعالج المزحوم بتفشل وبتتحوّل لـ WAV
             while (!done) {
                 if (System.currentTimeMillis() > deadline) throw IllegalStateException("aac timeout")
                 if (!eosSent) {

@@ -46,6 +46,8 @@ class GroqPipe(
         val n = t.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), " ").trim()
         if (n.isEmpty()) return false
         if (n.contains("ترجمة نانسي قنقر") || n.contains("نانسي قنقر")) return true
+        if (n.contains("do not translate") || n == "لا تترجم" || n.contains("transcribe the audio exactly")) return true   // (v1453) تسريب البرومبت
+        if (n.replace("ـ", "") == "ال" || (n.none { it.isLetter() } && n.length <= 6)) return true   // (v1453) بقايا تافهة: «الـ» لوحدها أو أرقام من غير كلام
         if (n.length < 45 && ((n.contains("اشترك") && n.contains("القنا")) || (n.contains("subscribe") && n.contains("channel")))) return true
         return n == "thanks for watching" || n == "thank you for watching" || n == "please subscribe" || n == "شكرا للمشاهدة" || n == "شكرا على المشاهدة"
     }
@@ -70,7 +72,7 @@ class GroqPipe(
         val lang = manualLang.ifEmpty { lockedLang }   // (v1451) اليدوي أولًا وبعده لغة الجلسة المثبّتة // لغة الكلام اليدوية (لو متحددة) بتتبعت لـ Groq، غير كده بيكتشف لوحده
         val wav = bytes.size > 4 && bytes[0] == 'R'.toByte() && bytes[1] == 'I'.toByte() && bytes[2] == 'F'.toByte() && bytes[3] == 'F'.toByte()   // RIFF
         val arPrompt = "Transcribe the audio exactly as spoken, in its own language. لو الكلام عربي، فرّغه بالعامية الطبيعية زي ما بيتقال بالظبط — من غير تحويله لفصحى رسمية ولا ألفاظ قديمة."   // (v1375 — بطلب علي: «التفريخ في الجروك عربي سيء جدا وطالع باشا»)
-        val stylePrompt = if (lang == "ar") arPrompt else "Transcribe the audio exactly as spoken, in its own language. Do not translate."   // (v1451) البرومبت العربي بيشدّ الضوضاء لعربي: بنستخدمه بس لما اللغة عربي
+        val stylePrompt = if (lang == "ar") arPrompt else ""   // (v1451) البرومبت العربي بيشدّ الضوضاء لعربي: بنستخدمه بس لما اللغة عربي
         val tG = System.currentTimeMillis(); val gDone = java.util.concurrent.atomic.AtomicBoolean(false)
         Thread { try { Thread.sleep(60_000L); if (!gDone.get()) host.log("⏳ Groq: لسه مستني الرد بقاله 60ث · الملف " + (bytes.size / 1024) + "KB") } catch (_: Throwable) {} }.apply { isDaemon = true; start() }   // (v1447) تشخيص رد جروك المتأخر
         val (dl, segs) = try { callGroq(key, model, lang, wav, bytes, stylePrompt) } catch (e: Throwable) { gDone.set(true); groqDot.set(2); throw e }   // (v1373) 🔴 عند فشل الطلب
