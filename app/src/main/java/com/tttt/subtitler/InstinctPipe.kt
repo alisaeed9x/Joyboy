@@ -94,6 +94,7 @@ class InstinctPipe(
         val ctx = ctxOf() ?: throw IOException("التطبيق مش جاهز")
         if (!TgClient.configured()) throw IOException("ماسورة إنستينكت محتاجة api_id وapi_hash — من الإعدادات ← المفاتيح")
         if (!TgClient.ensure(ctx)) throw IOException("عميل تليجرام مش متاح على الجهاز")
+        TgClient.awaitState(15000L)   // (v1429) بعد فتح التطبيق العميل بيحتاج ثواني يرجّع الجلسة المحفوظة
         if (!TgClient.ready()) throw IOException("سجّل دخولك لتليجرام الأول — الإعدادات ← المفاتيح ← إنستينكت")
         dot.set(2)   // 🔵 طلب إنستينكت شغّال
         try {

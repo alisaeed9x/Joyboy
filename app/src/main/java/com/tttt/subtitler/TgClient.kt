@@ -42,6 +42,21 @@ object TgClient {
     /** إعدادات تليجرام مكتملة (المعرف والهاش)؟ */
     fun configured(): Boolean = Cfg.str("tg_api_id", "").trim().toIntOrNull() != null && Cfg.str("tg_api_hash", "").trim().isNotEmpty()
 
+    /** (v1429) نص حالة تليجرام للواجهة: العميل بيتنشأ بعد فتح التطبيق فالحالة الفعلية بتتأخر ثواني — لو اتسجّل دخول قبل كده بنقول «بيتصل» مش «مش مسجّل» */
+    fun statusLabel(): String = when {
+        !configured() -> "الإعداد ناقص"
+        ready() -> "متصل"
+        authState == ST_CONNECTING || (client == null && Cfg.bool("tg_logged", false)) -> "بيتصل…"
+        else -> "مش مسجّل دخول"
+    }
+
+    /** (v1429) لو اتسجّل دخول قبل كده: ابدأ الاتصال في الخلفية (آمن يتنده كتير) */
+    fun warmUp(ctx: Context) {
+        if (client != null || !configured() || !Cfg.bool("tg_logged", false)) return
+        val app = ctx.applicationContext
+        Thread { try { ensure(app) } catch (_: Throwable) {} }.start()
+    }
+
     /** مسجّل دخول وجاهز؟ */
     fun ready(): Boolean = authState == ST_READY && client != null
 
@@ -101,6 +116,7 @@ object TgClient {
 
     private fun setState(s: String, d: String) {
         authState = s; authDetail = d
+        if (s == ST_READY) try { Cfg.put("tg_logged", "1") } catch (_: Throwable) {}   // (v1429) علامة «اتسجّل دخول قبل كده» — عشان الواجهة متقولش «مش مسجّل» قبل ما العميل يتصل بعد فتح التطبيق
         try { authListener?.invoke(s) } catch (_: Throwable) {}
     }
 
@@ -131,7 +147,7 @@ object TgClient {
     fun submitPassword(pw: String) { req(TdApi.CheckAuthenticationPassword(pw), 30000L) }
 
     @Throws(IOException::class)
-    fun logOut() { try { req(TdApi.LogOut(), 15000L) } finally { botChat = 0L } }
+    fun logOut() { try { req(TdApi.LogOut(), 15000L) } finally { botChat = 0L; try { Cfg.put("tg_logged", "0") } catch (_: Throwable) {} } }
 
     // ───────── شات البوت ─────────
     /** معرّف شات البوت (بيتجاب مرة ويتحفظ) */
