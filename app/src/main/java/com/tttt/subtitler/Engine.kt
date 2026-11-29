@@ -3287,6 +3287,7 @@ class Engine(
 
     /** 🔧 تصحيح الضمائر لكل الجمل (من جدول الشخصيات + جنس الصوت) */
     fun correctPronounsNow(report: (String) -> Unit, done: (Int) -> Unit) {
+        if (mountedPipe() != Pipe.Id.GEMINI) { report("الأداة دي متاحة في مسار جيميناي بس"); return }   // (v1444) مرحلة 4: أداة يدوية بتنادي جيميناي، مقفولة على باقي المسارات
         if (toolBusy != null) { report("في عملية شغالة: " + toolBusy); return }
         val cs = effectiveChars()
         if (cs.isEmpty()) { report("مفيش شخصيات متحللة لسه — شغّل الترجمة لحد ما تتحلل الأول"); done(0); return }
@@ -3314,6 +3315,7 @@ class Engine(
 
     /** إعادة صياغة الترجمة الحالية بتعليمة (لهجة أقوى / عائلي / صريح / لهجة لايف) من نقطة معينة لآخر الفيديو */
     fun rewriteAll(label: String, instruction: String, fromSec: Double, report: (String) -> Unit, done: (Int) -> Unit) {
+        if (mountedPipe() != Pipe.Id.GEMINI) { report("الأداة دي متاحة في مسار جيميناي بس"); return }   // (v1444) مرحلة 4: أداة يدوية بتنادي جيميناي، مقفولة على باقي المسارات
         if (toolBusy != null) { report("في عملية شغالة: " + toolBusy); return }
         toolBusy = label
         val mk = markRetro; markRetro = false   // (v1099) T4
@@ -3368,6 +3370,7 @@ class Engine(
      * بيتغيّر مع المشهد) وبيرجّع الجمل اللي اتغيّرت بس، وإحنا بنطبّقها مكانها. فيه نسخة محفوظة قبل التنقيح للرجوع.
      */
     fun refineWholeNow(report: (String) -> Unit, done: (Int) -> Unit) {
+        if (mountedPipe() != Pipe.Id.GEMINI) { report("الأداة دي متاحة في مسار جيميناي بس"); return }   // (v1444) مرحلة 4: أداة يدوية بتنادي جيميناي، مقفولة على باقي المسارات
         if (toolBusy != null) { report("في عملية شغالة: " + toolBusy); return }
         toolBusy = "تنقيح بالسياق"
         Thread {
@@ -3539,6 +3542,7 @@ class Engine(
 
     /** 📜 ذكّرني: ملخص لكل الأحداث من أول الفيديو لحد المكان الحالي */
     fun recap(upToSec: Double, report: (String) -> Unit, done: (String) -> Unit) {
+        if (mountedPipe() != Pipe.Id.GEMINI) { report("الأداة دي متاحة في مسار جيميناي بس"); return }   // (v1444) مرحلة 4: أداة يدوية بتنادي جيميناي، مقفولة على باقي المسارات
         Thread {
             try {
                 val snap = subs.filter { it.start <= upToSec }
