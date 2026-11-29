@@ -162,9 +162,9 @@ object TrWizard {
     /** (v281) اسم محوّل اللهجة: فاضي = جيميناي */
     fun convLabel(id: String): String = if (id.isBlank()) "جيميناي" else (ExtLlm.byId(id)?.label ?: id)
     /** «google» = بعد التفريغ الأوفلاين النص بيتترجم بجوجل (من غير API)، غير كده جيميناي بالسياق */
-    fun method(): String = if (Cfg.bool("stt_offline", false)) "google" else Cfg.str("tr_method", "gemini").let { if (it == "google" || it == "groq") it else "gemini" }   // (v1422) «groq» = مترجم جروك لماسورة الويشبر (صفحة المحرك)
+    fun method(): String = "gemini"   // (v1458) جيميناي هو المترجم الوحيد
     /** المحرك بيسأل: الترجمة بجوجل دلوقتي؟ (لازم تفريغ محلي/سحابي منفصل شغّال فعلًا — ويشبر أو Groq — لأن جوجل بيترجم النص المفرّغ بس) */
-    fun googleOn(): Boolean = method() == "google" && (Offline.configured() || Cfg.groqTx())   // (v1369) Groq زي الويشبر (بطلب علي)
+    fun googleOn(): Boolean = false   // (v1458) جيميناي هو المترجم الوحيد
     /** كود لغة المصدر لجوجل من لغة الأوفلاين */
     fun googleLang(): String = when (val l = Offline.lang()) { "" -> "auto"; "zh" -> "zh-CN"; else -> l }
 

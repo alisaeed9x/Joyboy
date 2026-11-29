@@ -263,10 +263,7 @@ open class PlayerActivity : Activity(), Host {
     private var mirror: MirrorPreview? = null   // (v570) فيديو من الموبايل نفسه على التلفزيون: الموبايل بيشغّل نفس الملف بكتم بدل لقطات JPEG
 
     /** الوضع البصري على الموبايل متعطّل في وضع المتحكم (بيشتغل على التلفزيون) */
-    /** (v1458) الوضع البصري بيشتغل بمفاتيح جيميناي: مقفول خارج مسار جيميناي (جروك / إنستينكت / ويشبر) */
-    private fun visNonGemini(): Boolean = try { Cfg.groqTx() || Cfg.instinctTx() || Offline.on() } catch (_: Throwable) { false }
     private fun visualStart() {
-        if (visNonGemini()) { Notice.show(this, "👁 الوضع البصري بيشتغل بجيميناي بس — المحرك الحالي مش جيميناي", 2800L); return }
         if (remote) { Notice.show(this, "📺 الوضع البصري شغّال على التلفزيون", 2200L); return }
         visual.start()
     }
@@ -3671,7 +3668,7 @@ open class PlayerActivity : Activity(), Host {
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
                 fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
-                val sttSel = if (Cfg.bool("stt_offline", false)) "whisper" else if (Cfg.str("mt_tr_mode", "") == "groq") "groq" else if (Cfg.str("mt_tr_mode", "") == "instinct") "instinct" else "gemini"
+                val sttSel = "gemini"   // (v1458) جيميناي هو المحرك الوحيد
                 var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
                 col.addView(shHead("🎛 المحرك والترجمة", "اختار المحرك — إعداداته بتنزل تحته"))
 
@@ -3770,16 +3767,7 @@ open class PlayerActivity : Activity(), Host {
                     panel.addView(shSection("المترجم"))
                     val mt = TrWizard.method()
                     val row = shFlow()
-                    row.addView(shChip("🌐 جوجل", mt == "google") {
-                        Cfg.put("tr_method", "google")
-                        if (TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); say("🌐 جوجل بيترجم فصحى بس — النوع رجع «ترجمة فصحى»") }
-                        paintSave(); again()
-                    }, shChipLp())
                     row.addView(shChip("☁ جيميناي", mt == "gemini") { Cfg.put("tr_method", "gemini"); paintSave(); again() }, shChipLp())
-                    row.addView(shChip("⚡ جروك", mt == "groq") {
-                        if (Cfg.str("groq_key", "").isBlank()) { Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L); return@shChip }
-                        Cfg.put("tr_method", "groq"); paintSave(); again()
-                    }, shChipLp())
                     panel.addView(row, LinearLayout.LayoutParams(-1, -2))
                     when (mt) {
                         "google" -> panel.addView(shNote("جوجل ترانسليت بيترجم النص المفرّغ بس — فصحى، من غير لهجة."))
@@ -3827,9 +3815,6 @@ open class PlayerActivity : Activity(), Host {
                 }
 
                 engineRow("gemini", "☁ جيميناي")
-                engineRow("groq", "⚡ جروك")
-                engineRow("whisper", "🎙 ويشبر")
-                engineRow("instinct", "🤖 إنستينكت")
                 if (::realEngine.isInitialized && !remote && realEngine.applied.isNotEmpty())
                     col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", realEngine.applied.size.toString() + " جملة") { realEngine.clearMarks(); touchSubs(); again() })   // (v1099) T4
                 col.addView(shRow("🆕 الشكل الجديد (تجريبي)") { Cfg.put("tr_sheet_v2", "1"); close(); h.post { trSettings(anchor, onClosed) } })
@@ -3849,7 +3834,7 @@ open class PlayerActivity : Activity(), Host {
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
                 fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
-                val sttSel = if (Cfg.bool("stt_offline", false)) "whisper" else if (Cfg.str("mt_tr_mode", "") == "groq") "groq" else if (Cfg.str("mt_tr_mode", "") == "instinct") "instinct" else "gemini"
+                val sttSel = "gemini"   // (v1458) جيميناي هو المحرك الوحيد
                 var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
                 if (!land) col.addView(shHead("المحرك والترجمة", ""))
 
@@ -4014,7 +3999,7 @@ open class PlayerActivity : Activity(), Host {
                     background = ui.box(0x0FFFFFFF, engColor(kind), 16); addView(enginePanel(kind), LinearLayout.LayoutParams(-1, -2))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6)) }
                 }
-                val kinds = listOf("gemini" to "جيميناي", "groq" to "جروك", "whisper" to "ويشبر", "instinct" to "إنستينكت")
+                val kinds = listOf("gemini" to "جيميناي")
                 run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -7179,7 +7164,7 @@ open class PlayerActivity : Activity(), Host {
         // (v185) النتايج بتتحفظ مع الفيديو وبترجع لما تفتحه تاني (المتخفي: من غير حفظ)
         if (!incognito) try { visual.bind(File(File(filesDir, "visual"), Store.keyFor(vid) + ".json")) } catch (e: Throwable) { LogStore.err("Player:visualBind", e) }   // (v287) لو فشل نتايج البصري مش هتتحفظ
         // (v181) الوضع البصري تلقائي: بيشتغل لوحده مع فتح الفيديو لو فيه مفتاح للوضع البصري (ضغطة 👁 بتقفله/تشغّله، ومن الإعدادات تقدر تقفل التلقائي)
-        if (VisualMode.auto() && conf.visKeys.any { it.length > 10 } && !incognito && !visNonGemini()) {
+        if (VisualMode.auto() && conf.visKeys.any { it.length > 10 } && !incognito) {
             visAutoRun = true
             h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visual.mode = "scene"; visualStart() } }, 1200)
         }

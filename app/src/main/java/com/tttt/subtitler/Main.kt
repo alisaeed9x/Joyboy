@@ -617,14 +617,7 @@ class MainActivity : Activity() {
                     ui.noHint(), gloss,
                     ui.button("📝 البرومبتات (شوف · انسخ · عدّل · استبدل)") { PromptsUi.show(this, ui) }),
                 ui.section("🔊 التفريغ (من الصوت لنص)", true,   // (v1402) موكاب المرحلة C — القسم بقى للتفريغ بس بعد ما شيبس الترجمة اتفصلت في قسم «محرك الترجمة والتفريغ» تحت · (v1393) منقول من تبويب «التفريغ والصوت» الملغى
-                    ui.text("التفريغ بيحوّل صوت الفيديو لنص قبل الترجمة — جيميناي: سحابي دقيق · جروك: سحابي أسرع (مفتاح مجاني) · ويشبر: على الجهاز أوفلاين من غير نت:", 12f, th.muted),   // (v1394) وصف الفرق بين المحركات (بند تحسين أوصاف التفريغ)
-                    ui.chips(listOf("☁ جيميناي", "⚡ جروك", "🎙 ويشبر (على الجهاز)", "🤖 إنستينكت"), { if (Cfg.bool("stt_offline", false)) "🎙 ويشبر (على الجهاز)" else if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك" else if (Cfg.str("mt_tr_mode", "") == "instinct") "🤖 إنستينكت" else "☁ جيميناي" }) { n ->
-                        if (n.startsWith("🤖")) { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "instinct"); Cfg.put("tr_engine", "gem"); if (!TgClient.configured()) Notice.show(this, "🔑 إنستينكت محتاج api_id وapi_hash — ضيفهم في قسم تليجرام تحت", 3200L) }   // (v1426)
-                        else if (n.startsWith("⚡")) { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); if (Cfg.str("groq_key", "").isBlank()) Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من تبويب المفاتيح", 3200L) }   // (v1385 — بطلب علي) جروك اختيار ظاهر في محرك التفريغ زي ويشبر
-                        else if (n.startsWith("🎙")) { Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); Cfg.put("tr_engine", "off"); if (!Offline.downloaded()) Notice.show(this, "🎙 موديل الويشبر مش متنزّل — نزّله من خيارات الويشبر تحت", 3200L) }   // (v1375 — بطلب علي) مزامنة tr_engine — التحويل الصامت لجيميناي
-                        else { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); if (TrWizard.method() == "google") { Cfg.put("tr_method", "gemini"); Notice.show(this, "🌐 جوجل بيترجم تفريغ منفصل بس (ويشبر/جروك) — الترجمة رجعت لجيميناي", 3200L) } }   // (v1412) قفل الاستبدال الصامت: تفريغ جيميناي + ترجمة جوجل حالة غير مدعومة (googleOn بتتجاهلها في صمت)
-                        recreate()
-                    },
+                    ui.text("التفريغ بيحوّل صوت الفيديو لنص قبل الترجمة — المحرك: جيميناي ☁ (سحابي دقيق).", 12f, th.muted),
                     ui.noHint()),
                 // (v1385 — بطلب علي: «اعدادات الويشبر وارصة تحت بعضها ومضروبة») الويشبر اتقسّم 3 أقسام واضحة بدل سطور ملزوقة تحت بعضها، وكلها بتظهر بس لو الويشبر مختار
                 if (Cfg.bool("stt_offline", false)) ui.section("📴 موديل الويشبر وتنزيله (تفريغ على الجهاز — من غير مفتاح)", true,
@@ -640,7 +633,6 @@ class MainActivity : Activity() {
                     ui.button("🔑 المفتاح والفحص وجلب الموديلات ← تبويب المفاتيح") { try { settingsShow?.invoke("keys") } catch (e: Throwable) { LogStore.err("Main:groqKeys", e) } },
                     groqChunk,
                     ui.text("فيديو أقصر من الطول ده = باتش واحد كامل. ليميت Groq الرسمي: ساعتين صوت كل ساعة و8 ساعات في اليوم.", 11f, th.muted)) else null,
-                ModelsUi.section(this, ui, th),   // (v1393) موديلات التفريغ على الجهاز — منقولة من «التفريغ والصوت»
                 // (v1402) موكاب المرحلة C — مجموعة «الموديل والأداء»: التقطيع والتنقيح ← موديل الترجمة ← محرك الوضع البصري
                 ui.section("⏱ التقطيع والتنقيح", false, chunk, ahead, hlsAhead,   // (v1393) منقول من «الموديل والأداء»
                     ui.noHint(), offPartChips,
@@ -653,10 +645,9 @@ class MainActivity : Activity() {
                     ui.noHint()),
                 ui.section("⚙ محرك الترجمة والتفريغ", true,   // (v1402) موكاب المرحلة C — شيبس الترجمة (نص ← عربي) اتفصلت من قسم التفريغ لمكانها في آخر التبويب
                     ui.text("الترجمة (نص ← عربي):", 12f, th.muted),
-                    ui.chips(listOf("☁ جيميناي", "🌐 جوجل ترانسليت", "🚫 بدون ترجمة"), { if (TrProfile.uiMode() == TrProfile.TX) "🚫 بدون ترجمة" else if (TrWizard.method() == "google") "🌐 جوجل ترانسليت" else "☁ جيميناي" }) { n ->
+                    ui.chips(listOf("☁ جيميناي", "🚫 بدون ترجمة"), { if (TrProfile.uiMode() == TrProfile.TX) "🚫 بدون ترجمة" else "☁ جيميناي" }) { n ->
                         when {
                             n.startsWith("🚫") -> TrProfile.setMode(TrProfile.TX)
-                            n.startsWith("🌐") -> { Cfg.put("tr_method", "google"); Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA); Notice.show(this, "🌐 جوجل ترانسليت بيترجم تفريغ الويشبر — التفريغ اتحوّل لوشبر تلقائيًا", 3200L) }
                             else -> { Cfg.put("tr_method", "gemini"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA) }
                         }
                         recreate()
@@ -1245,6 +1236,7 @@ class MainActivity : Activity() {
         // (v823) كبسولة ⚙️ الصفحة: عايمة بس فوق الصفحة (مش صف) — لازقة فوق الشريط السفلي
         if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
         // (v1400 — بطلب علي: «مش عايز جروك، عايز اشتغل بجيميناي على طول») ترحيل لمرة واحدة: اختيار ⚡ جروك المحفوظ بيرجع لجيميناي — جروك يفضل اختيار ظاهر في الشيبات، ولو اتختار منها تاني مش بيتقلب (علامة mig_groq_gem)
+        try { if (!Cfg.bool("mig_gem_only", false)) { Cfg.put("mig_gem_only", "1"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("stt_offline", "0"); Cfg.put("tr_engine", "gem"); Cfg.put("tr_method", "gemini"); if (Cfg.str("tr_mode_id", "") !in setOf("g_wav", "g_aac")) Cfg.put("tr_mode_id", "g_wav"); LogStore.add("🔄 v1458: جيميناي بقى المحرك الوحيد") } } catch (_: Throwable) {}
         try { if (!Cfg.bool("mig_groq_gem", false)) { Cfg.put("mig_groq_gem", "1"); if (Cfg.str("mt_tr_mode", "") == "groq") { Cfg.put("mt_tr_mode", "gemini"); LogStore.add("🔄 ترحيل v1400: محرك التفريغ رجع ☁ جيميناي (كان ⚡ جروك)") } } } catch (_: Throwable) {}
         if (fromPlayer) {
             setContentView(FrameLayout(this))
