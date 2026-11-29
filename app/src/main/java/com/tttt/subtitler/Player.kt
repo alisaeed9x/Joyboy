@@ -932,10 +932,10 @@ open class PlayerActivity : Activity(), Host {
     // (v1119) عدّاد الجمل المترجمة/المفرّغة — نفس قيمة «جمل_المحرك» في سطر التشخيص
     private fun subCountNow(): Int = try { if (::engine.isInitialized) engine.subs.size else 0 } catch (_: Throwable) { 0 }
     // (v1126) نقط حالة المفاتيح (🔵🟢🔴🟠) بره اللوج: جنب عدّاد الجمل في زرار/شارة الترجمة
-    private fun dotsNow(): String = try { val d = if (trIsTx() && Cfg.groqTx() && ::engine.isInitialized) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots(); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) في تفريغ جروك: نقطة جروك الحقيقية — fastTr الباقي من جلسة متوازنة قديمة كان بيسرّب نقط مسبح جيميناي
+    private fun dotsNow(): String = try { if (Cfg.str("mt_tr_mode", "") == "instinct") return " 🤖"; val d = if (trIsTx() && Cfg.groqTx() && ::engine.isInitialized) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots(); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) في تفريغ جروك: نقطة جروك الحقيقية — fastTr الباقي من جلسة متوازنة قديمة كان بيسرّب نقط مسبح جيميناي
     private var lastDotsShown = ""
     // (v1126) كشف النت البطيء: باتشات متبعتة ومفيش ولا جملة/نسبة اتحرّكت بقالها 35ث ← إشعار (مرة/90ث) وسطر في اللوج، وإشعار تاني لما يرجع يتحرّك
-    private var progKey = ""; private var progAt = 0L; private var stallNotedAt = 0L; private var stallActive = false
+    private var progKey = ""; private var progAt = 0L; private var langAskedUri = ""; private var stallNotedAt = 0L; private var stallActive = false
     private fun netStallWatch() {
         try {
             if (!engineStarted || !::engine.isInitialized || engine.userPaused || remote) { progAt = 0L; return }
@@ -948,6 +948,7 @@ open class PlayerActivity : Activity(), Host {
             }
             if (now - progAt < 35_000L || now - stallNotedAt < 90_000L) return
             if (allSentSegs().isEmpty()) return   // مفيش باتشات متبعتة: مفيش حاجة مستنية رد
+            if (Cfg.bool("stt_offline", false)) return   // (v1430) ويشبر أوفلاين: مفيش نت يتأخر
             stallNotedAt = now; stallActive = true
             val sec = (now - progAt) / 1000
             if (try { engine.prepActive() } catch (_: Throwable) { false }) {   // (v1420) الباتشات لسه بتتفك على الجهاز — مش وقفة نت: الرسالة القديمة كانت بتتلخبط وتقول «النت بطيء» والفك هو اللي بياخد وقت
@@ -2756,7 +2757,9 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         val asked = trAsked; trAsked = false
         if (!auto && softGate()) return
-        if (Cfg.str("mt_tr_mode", "") == "instinct" && (!TgClient.configured() || (!TgClient.ready() && !Cfg.bool("tg_logged", false)))) { Notice.show(this, "🤖 إنستينكت محتاج تليجرام متسجّل — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L); return }   // (v1426)
+        if (Cfg.str("mt_tr_mode", "") == "instinct" && !TgClient.configured()) { Notice.show(this, "🤖 إنستينكت محتاج api_id وapi_hash — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L); return }   // (v1430)
+        if (Cfg.str("mt_tr_mode", "") == "instinct" && !TgClient.ready() && !Cfg.bool("tg_logged", false)) { trAsked = asked; tgLoginDialog { beginTranslate(auto) }; return }   // (v1430) تسجيل الدخول من المشغّل نفسه
+        if (!auto && (Cfg.bool("stt_offline", false) || Cfg.str("mt_tr_mode", "") == "groq") && ::engine.isInitialized && !engineStarted && engine.subs.isEmpty() && langAskedUri != (uri?.toString() ?: "")) { langAskedUri = uri?.toString() ?: ""; trAsked = asked; pickWhisperLang { beginTranslate(auto) }; return }   // (v1430) اختيار لغة الفيديو قبل البدء (تلقائي أو لغة)
         if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { Notice.show(this, "⚡ مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3600L); return }   // (v1369) بلوك التفريغ ⚡ جروك محتاج مفتاحه
         if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false
         if (Cfg.str("hard_mode", "0") == "1" && !SourceMode.keepHard()) {   // (v291) الهجين بهارد سب محتاج hard_mode=1 والصوت شغّال
@@ -3607,6 +3610,44 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1376 — بطلب علي) اختيار لغة الكلام للويشبر من جوه شيت إعدادات الترجمة (كانت في تبويب الصوت في الإعدادات العامة بس) */
+    /** (v1430 — بطلب علي) تسجيل دخول تليجرام من المشغّل نفسه: رقم ← كود ← (باسورد) — وبعد الدخول بيكمّل اللي كان بيعمله */
+    private fun tgLoginDialog(onReady: () -> Unit) {
+        if (!TgClient.configured()) { Notice.show(this, "🤖 املأ api_id وapi_hash من الإعدادات ← 🔑 المفاتيح ← تليجرام الأول", 3600L); return }
+        var dlgRef: android.app.Dialog? = null
+        dlgRef = shDialog(320) { col, close ->
+            fun build() {
+                col.removeAllViews()
+                col.addView(shHead("🤖 تسجيل الدخول لتليجرام", "عشان إنستينكت يشتغل"))
+                val st = TgClient.authState
+                if (st == TgClient.ST_READY) { close(); onReady(); return }
+                val fld = shField(if (st == TgClient.ST_WAIT_CODE) "كود التفعيل" else if (st == TgClient.ST_WAIT_PASSWORD) "باسورد التحقق بخطوتين" else "رقم الموبايل (+2…)", if (st == TgClient.ST_WAIT_CODE || st == TgClient.ST_WAIT_PASSWORD) "" else Cfg.str("tg_phone", ""))
+                col.addView(shNote(when (st) { TgClient.ST_WAIT_CODE -> "📨 تليجرام بعتلك كود — اكتبه"; TgClient.ST_WAIT_PASSWORD -> "🔐 حسابك عليه خطوتين — اكتب الباسورد"; TgClient.ST_ERROR -> "⚠ " + TgClient.authDetail; else -> "بياناتك محفوظة — دوس تسجيل الدخول" }))
+                col.addView(fld)
+                col.addView(shBtn(if (st == TgClient.ST_WAIT_CODE || st == TgClient.ST_WAIT_PASSWORD) "إرسال" else "🚀 تسجيل الدخول", 0xFF2E7D32.toInt()) {
+                    val v = fld.text.toString().trim()
+                    if (st != TgClient.ST_WAIT_CODE && st != TgClient.ST_WAIT_PASSWORD && v.isNotEmpty()) Cfg.put("tg_phone", v)
+                    Notice.show(this, "⏳ بتواصل مع تليجرام…", 1800L)
+                    Thread {
+                        try {
+                            if (!TgClient.ensure(this)) { h.post { Notice.show(this, "⚠ عميل تليجرام مش متاح", 2800L) }; return@Thread }
+                            TgClient.awaitState(8000L)
+                            when (TgClient.authState) {
+                                TgClient.ST_WAIT_CODE -> TgClient.submitCode(v)
+                                TgClient.ST_WAIT_PASSWORD -> TgClient.submitPassword(v)
+                                TgClient.ST_READY -> {}
+                                else -> TgClient.submitPhone(Cfg.str("tg_phone", ""))
+                            }
+                            TgClient.awaitState(8000L)
+                        } catch (e: Throwable) { val m = e.message ?: "فشل الاتصال"; h.post { Notice.show(this, "⚠ $m", 4000L) } }
+                        h.post { try { if (dlgRef?.isShowing == true) build() } catch (_: Throwable) {} }
+                    }.start()
+                })
+                col.addView(shRow("إغلاق") { close() })
+            }
+            build()
+        }
+    }
+
     private fun pickWhisperLang(onDone: () -> Unit) {
         shDialog(320) { col, close ->
             col.addView(shHead("🗣 لغة الكلام", "لو عارفها بتقلّل أخطاء الاكتشاف التلقائي"))
@@ -3765,6 +3806,7 @@ open class PlayerActivity : Activity(), Host {
                         "instinct" -> {
                             panel.addView(shNote("تليجرام: " + (if (!TgClient.configured()) "❌ api_id/api_hash ناقصين" else if (TgClient.ready()) "✅ متصل" else if (TgClient.statusLabel() == "بيتصل…") "⏳ بيتصل…" else "❌ مش مسجّل دخول") + " — البوت @instinct_telegram_bot بيتولّى التفريغ والترجمة كلها (فصحى/لهجة) باتشات ٥ دقايق، من غير أي محرك تاني."))
                             panel.addView(shNote("السرعة واللهجة بتتبعت للبوت كأوامر: الوضع / اللهجة."))
+                            if (TgClient.configured() && !TgClient.ready() && TgClient.statusLabel() == "مش مسجّل دخول") panel.addView(shRow("🔑 تسجيل الدخول لتليجرام", "", true) { tgLoginDialog { again() } })   // (v1430)
                         }
                         else -> panel.addView(shRow("🔄 جلب الموديلات واختيار واحد", "بيتطبّق على كل المفاتيح") { close(); h.post { modelsPick() } })
                     }
@@ -4054,7 +4096,9 @@ open class PlayerActivity : Activity(), Host {
         "txg" -> (if (Cfg.str("mt_tr_mode", "") == "instinct") "✍ تفريغ 🤖" else if (Cfg.str("mt_tr_mode", "") == "groq") "✍ تفريغ ⚡" else "✍ تفريغ ☁"); "txw" -> "✍ تفريغ وشبر"; else -> "تلقائي"   // (v1371) جروك باسمه
     }
     private fun curModeKey(): String {
-        if (Cfg.str("mt_tr_mode", "") == "instinct") return if (TrProfile.uiMode() == TrProfile.TX) "txg" else "gem"   // (v1429) إنستينكت: النوع من اختيار «تفريغ/فصحى/لهجة» مش من خطة قديمة محفوظة
+        if (Cfg.str("mt_tr_mode", "") == "instinct" || Cfg.str("mt_tr_mode", "") == "groq") return if (TrProfile.uiMode() == TrProfile.TX) "txg" else "gem"   // (v1429) + (v1430) جروك كمان
+        if (Cfg.bool("stt_offline", false)) return if (TrProfile.uiMode() == TrProfile.TX) "txw" else "off"   // (v1430) ويشبر: من اختيار الشيت مش الخطة القديمة
+        // (v1429) إنستينكت: النوع من اختيار «تفريغ/فصحى/لهجة» مش من خطة قديمة محفوظة
         val id = Strict.id()
         if (id == "g_wav" || id == "g_aac") return "gem"   // (v741) جيميناي لوحده رجع نظام مستقل (v444 كان دمجه مع FreeLLM)
         if (id == Strict.SEMI || id == Strict.MT) return "off"

@@ -224,10 +224,11 @@ class Engine(
     fun keyDots(): String {
         val dots = arrayOf("🔵", "🟢", "🔴", "🟠", "🟡")
         // (v1373 — بطلب علي) في التفريغ: حالة المزوّد الحقيقي بدل نقط مسبح جيميناي (بتتحرك وهو مش شغال فتبان كأن مفاتيح بتفشل وبتتبدّل)
+        if (Cfg.str("mt_tr_mode", "") == "instinct") return "🤖 إنستينكت"   // (v1430) مفاتيح جيميناي مش بتتستعمل
         if (transOnly && groqTxOn()) return "⚡" + dots[groqDot.get()] + "1"
         if (transOnly && Offline.on()) return "🎙 ويسبر"
         val parts = pool.all().mapIndexed { idx, k -> dots[pool.dotState(k)] + (idx + 1) }
-        return parts.joinToString(" ")
+        return if (groqTxOn()) "⚡" + dots[groqDot.get()] + " تفريغ · ☁ " + parts.joinToString(" ") + " ترجمة" else parts.joinToString(" ")   // (v1430) كل مجموعة مفاتيح بعنوان دورها
     }
     private fun shortModel(m: String) = m.removePrefix("gemini-")
     private fun fmtSec(ms: Long) = String.format(java.util.Locale.US, "%.1f", ms / 1000.0) + "ث"
@@ -1452,7 +1453,7 @@ class Engine(
         }
         host.log("🎧 صوت المقطع ${i + 1}: ${w.bytes.size / 1024}KB في ${System.currentTimeMillis() - t0}ms")
         // (v166) نضغط الصوت هنا (نفس خيط التجهيز) عشان الرفع يبدأ بحجم أصغر ونشوف النسبة في اللوج
-        try { val pk = AudioEnc.pack(w.bytes); host.log("📦 المقطع ${i + 1}: ${pk.srcSize / 1024}KB ← ${pk.bytes.size / 1024}KB (${pk.mime.removePrefix("audio/")})") } catch (_: Throwable) {}
+        if (!Offline.on()) try { val pk = AudioEnc.pack(w.bytes); host.log("📦 المقطع ${i + 1}: ${pk.srcSize / 1024}KB ← ${pk.bytes.size / 1024}KB (${pk.mime.removePrefix("audio/")})") } catch (_: Throwable) {}
         return Prep(w, rawStart, rawEnd)
     }
 
