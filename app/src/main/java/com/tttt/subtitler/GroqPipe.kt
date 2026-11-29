@@ -67,7 +67,20 @@ class GroqPipe(
             return GhAudio.groqTranscribeAudio(key, model, lang, "chunk.wav", "audio/wav", bytes, style) { host.log(it) }
         }
     }
+    private val firstGate = java.util.concurrent.locks.ReentrantLock()
+    private val gatedRuns = java.util.concurrent.atomic.AtomicInteger(0)
+    /** (v1455) لغة الجلسة لسه مش مثبّتة: أول باتشات بتتفرّغ واحد ورا واحد (لحد 3) عشان رد الأول يثبّت اللغة قبل ما الباقي يتبعت من غير قفل (كان بيهلّس إنجليزي) */
     fun transcribe(bytes: ByteArray, durSec: Double): Api.Result {
+        val manual = try { Offline.lang() } catch (_: Throwable) { "" }
+        val gated = lockedLang.isEmpty() && manual.isEmpty() && gatedRuns.get() < 3
+        if (!gated) return transcribeInner(bytes, durSec)
+        firstGate.lock()
+        try {
+            if (lockedLang.isNotEmpty()) return transcribeInner(bytes, durSec)
+            try { return transcribeInner(bytes, durSec) } finally { gatedRuns.incrementAndGet() }
+        } finally { firstGate.unlock() }
+    }
+    private fun transcribeInner(bytes: ByteArray, durSec: Double): Api.Result {
         groqDot.set(4)   // (v1373) 🟡 طلب Groq شغّال دلوقتي
         val key = Cfg.str("groq_key", "").trim()
         val model = Cfg.str("groq_model", "whisper-large-v3-turbo").trim().ifEmpty { "whisper-large-v3-turbo" }

@@ -1830,6 +1830,7 @@ class Engine(
     private fun fixForeign(list: List<Sub>): List<Sub> {
         val bad = list.indices.filter { LangGuard.foreign(list[it]) }
         if (bad.isEmpty()) return list
+        if (mountedPipe() != Pipe.Id.GEMINI) { host.log("⛔ إصلاح اللغة بجيميناي اتقفل — المحرك الحالي مش جيميناي"); return list }   // (v1455) عزل المحركات
         return try {
             val arr = JSONArray()
             for (k in bad) arr.put(JSONObject().put("idx", k).put("original", list[k].original).put("english", list[k].pivot).put("speaker_gender", list[k].gender).put("addressee_gender", list[k].addressee))
