@@ -148,6 +148,4 @@ class RemoteEngine : EngineBackend {
     override fun correctPronounsNow(report: (String) -> Unit, done: (Int) -> Unit) =
         longOp("engine.correctPronounsNow", JSONObject(), report) { done(it.toIntOrNull() ?: 0) }
 
-    override fun googleTranslateAll(report: (String) -> Unit, done: (Int) -> Unit) =
-        longOp("engine.googleTranslateAll", JSONObject(), report) { done(it.toIntOrNull() ?: 0) }
 }

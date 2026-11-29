@@ -453,7 +453,6 @@ object PlayerPad {
                 opt(body, "📂 اختار ملف ترجمة من الموبايل (SRT / ASS / VTT)") { close(); pickSubFromPhone() }
                 if (mob.isNotBlank()) opt(body, "📄 ترجم الملف المستورد «$mob»") { close(); openSfSettings("mobile", "📄 الملف المستورد: «$mob»") }
             }
-            var wtSel = ""
             var msLang: String? = null; var msModel: String? = null; var msWav: Boolean? = null; var msDual: Int? = null; var msSwap: Boolean? = null; var msTerm: Boolean? = null   // (v762) قيم مؤقتة لحد ما حالة التلفزيون ترجع
             fun confirmCancelTr() {   // (v759) تأكيد على الموبايل بعدين الأمر للتلفزيون
                 GAlert(act).setTitle("⏹ إلغاء الترجمة؟")
@@ -461,7 +460,6 @@ object PlayerPad {
                     .setPositiveButton("إلغاء الترجمة") { _, _ -> go("tr_cancel") }.setNegativeButton("لأ، كمّل", null).show()
             }
             fun sheetTr() = sheet("🔤 الترجمة") { body, redo, close ->
-                if (wtSel.isEmpty()) wtSel = st.optString("wtr", "free")
                 body.addView(label(st.optString("tr", "▶ ترجم") + "   ·   " + st.optString("mode", ""), 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(6) })
                 opt(body, "📄 ترجمة ملف ترجمة (المرفق مع الفيديو أو من الموبايل)") { close(); sheetSubFile() }
                 if (!started && st.optBoolean("tpart", false)) {
@@ -548,12 +546,6 @@ object PlayerPad {
             }
             fun sheetVerTr(i: Int) = sheet("ترجمة النسخة دي") { body, _, close ->
                 infoCard(body, "هتتطبّق النسخة الأول وبعدين الترجمة بتشتغل عليها بالمحرك اللي تختاره (على التلفزيون).")
-                opt(body, "🌐 ترجم بجوجل") {
-                    close(); applyVer(i)
-                    LinkSession.onOp("engine.googleTranslateAll", { r -> act.runOnUiThread { if (!closed) note(r) } }, { n -> act.runOnUiThread { if (!closed) note("✅ ترجمة جوجل خلصت — " + (n.toIntOrNull() ?: 0) + " جملة اتغيّرت") } })
-                    LinkSession.send("engine.googleTranslateAll", org.json.JSONObject())
-                    note("🌐 بترجم بجوجل…")
-                }
                 opt(body, "✨ ترجم بجيميناي") { close(); applyVer(i); try { LinkSession.send("engine.redoAll", org.json.JSONObject().put("keep", true)) } catch (_: Throwable) {}; note("✨ بترجم بجيميناي…") }
                 opt(body, "👁 اعرضها من غير ترجمة") { close(); applyVer(i); note("👁 اتعرضت النسخة") }
             }
@@ -1230,7 +1222,6 @@ object PlayerPad {
                 for (v0 in dimExtra) v0.alpha = al
                 speedB.text = "⏩ " + s.optString("speed", "1x")
                 speedBot.text = "⏩\n" + s.optString("speed", "1x")
-                if (!busy) wtSel = s.optString("wtr", wtSel.ifEmpty { "free" })
                 trB.text = s.optString("tr", "▶ ترجم") + " ▾"
                 trB.background = bg(s.optInt("trcolor", 0xFFE53935.toInt()), 0x66FFFFFF, 18f)
                 fontTv.text = "🔠 الخط: " + s.optString("font", "—")

@@ -111,7 +111,7 @@ class GroqPipe(
         return Api.Result(JSONObject().put("subtitles", out).apply { if (dl.isNotEmpty()) put("detected_source_language", dl) }.toString(), "STOP")
     }
 
-    /** (v1422) جروك كمترجم (ماسورة الويشبر، شيب «المترجم: جروك»): النص المفرّغ بيتترجم بموديل Llama على Groq — نفس عقد ExtTranslate.llmCall بتاع المترجمات النصية، واللهجة/الشدة/الأسلوب بيوصلوا لوحدهم من llmTarget */
+    /** (v1422) جروك كمترجم (ماسورة الويشبر، شيب «المترجم: جروك»): النص المفرّغ بيتترجم بموديل Llama على Groq — واللهجة/الشدة/الأسلوب بيوصلوا لوحدهم من llmTarget */
     fun translate(texts: List<String>, sl: String): List<String?> {
         val key = Cfg.str("groq_key", "").trim()
         if (key.isEmpty()) throw java.io.IOException("مفتاح Groq ناقص")
@@ -119,7 +119,7 @@ class GroqPipe(
         val cands = (listOf(cfgM.ifEmpty { CHAT_MODEL }) + CHAT_FALLBACKS).distinct()
         var last: Exception? = null
         for ((k, m) in cands.withIndex()) {
-            try { return ExtTranslate.llmCall(CHAT_URL, key, m, texts, sl) }
+            try { return llmCall(CHAT_URL, key, m, texts, sl) }
             catch (e: java.io.IOException) {
                 last = e
                 val gone = (e.message ?: "").let { it.contains("404") || it.contains("does not exist") }
@@ -130,4 +130,62 @@ class GroqPipe(
         throw last ?: java.io.IOException("ترجمة جروك فشلت")
     }
 
+
+    private fun llmTarget(): String {
+        val d = try { TrWizard.dialectWanted() } catch (_: Throwable) { "" }
+        val style = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
+        val deg = Cfg.str("tone_strength", "متوسطة")
+        val sb = StringBuilder()
+        if (d.isBlank()) sb.append("Translate into Modern Standard Arabic (fusha). ")
+        else {
+            sb.append("Translate into the Arabic dialect: ").append(d).append(" — real colloquial speech as native speakers talk, NOT Modern Standard Arabic. ")
+            if (d == "مصري") sb.append("Use pure Egyptian Arabic: ده/دي/دول, إيه, ليه, إزاي, فين, إمتى, مين, اللي, مش, مفيش, عايز, دلوقتي, كده, عشان, أوي; present tense with ب (بيقول), future with ه (هعمل), negation ما…ش; never use لقد/سوف/لماذا/ماذا/هذا/الآن/أريد/كيف/أين. ")
+        }
+        if (TrNorm.style(style) == TrNorm.FAMILY) sb.append("Style: family-friendly — soften profanity, insults and sexual innuendo into mild, polite wording suitable for all ages while keeping the meaning (e.g. the polite word for body parts, light insults like 'son of a dog'). ")
+        else sb.append("Style: literal — translate exactly what was said with the same words and the same strength of swearing, no softening and no polishing. ")
+        sb.append("Translate only what was actually said — do not add words or meanings that are not in the original, and do not remove what is there. ")
+        return sb.toString()
+    }
+
+    private fun llmCall(url: String, key: String, model: String, texts: List<String>, sl0: String): List<String?> {
+        val sys = "You are a professional subtitle translator. " + llmTarget() +
+            "Keep the meaning, tone, names and numbers; never merge or split items; do not explain. " +
+            "The input is a JSON array of objects {\"i\": index, \"t\": text}. Reply with ONLY a JSON array of objects {\"i\": index, \"t\": translation} using the same i values."
+        val arrIn = org.json.JSONArray()
+        for ((i, t) in texts.withIndex()) arrIn.put(org.json.JSONObject().put("i", i).put("t", t))
+        val user = (if (sl0.isNotEmpty() && sl0 != "auto") "Source language: $sl0\n" else "") + arrIn.toString()
+        val msgs = org.json.JSONArray().put(org.json.JSONObject().put("role", "system").put("content", sys)).put(org.json.JSONObject().put("role", "user").put("content", user))
+        val body = org.json.JSONObject().put("model", model).put("messages", msgs).put("temperature", 0.2).put("stream", false)
+        if (model.startsWith("openai/gpt-oss") && url.contains("groq.com")) body.put("reasoning_effort", "low")   // (v1450) موديل تفكير: تفكير خفيف عشان الترجمة تيجي بسرعة
+        val raw = groqPost(url, key, body.toString(), 120000)
+        val content = org.json.JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: ""
+        val a = content.indexOf('['); val b = content.lastIndexOf(']')
+        if (a < 0 || b <= a) throw java.io.IOException("رد " + model + " مش JSON array")
+        val arr = org.json.JSONArray(content.substring(a, b + 1))
+        val out = arrayOfNulls<String>(texts.size)
+        for (k in 0 until arr.length()) {
+            val o = arr.opt(k)
+            if (o is org.json.JSONObject) {
+                val i = o.optInt("i", -1); val t = o.optString("t", "").trim()
+                if (i in out.indices && t.isNotEmpty()) out[i] = t
+            } else if (o is String && arr.length() == texts.size) {
+                val t = o.trim(); if (t.isNotEmpty()) out[k] = t
+            }
+        }
+        if (out.all { it == null }) throw java.io.IOException("رد " + model + " مفيهوش ترجمة")
+        return out.toList()
+    }
+
+    private fun groqPost(url: String, key: String, body: String, readMs: Int): String {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        try {
+            c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = readMs; c.doOutput = true
+            c.setRequestProperty("Authorization", "Bearer $key"); c.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = c.responseCode
+            val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.use { String(it.readBytes(), Charsets.UTF_8) } ?: ""
+            if (code !in 200..299) throw java.io.IOException("HTTP " + code + " — " + txt.take(120))
+            return txt
+        } finally { try { c.disconnect() } catch (_: Throwable) {} }
+    }
 }

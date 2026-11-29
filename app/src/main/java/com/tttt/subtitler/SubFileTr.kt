@@ -185,34 +185,7 @@ object SubFileTr {
     // ===== الترجمة =====
     private fun oneLine(t: String) = t.replace(Regex("\\s*\n\\s*"), " ").trim()
 
-    private fun gtCall(texts: List<String>, tl: String = "ar"): List<String>? {
-        val body = "client=gtx&sl=auto&tl=" + tl + "&dt=t&q=" + java.net.URLEncoder.encode(texts.joinToString("\n"), "UTF-8")
-        var last: Exception? = null
-        for (t in 1..4) {
-            try {
-                val c = java.net.URL("https://translate.googleapis.com/translate_a/single").openConnection() as java.net.HttpURLConnection
-                c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 25000
-                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = c.responseCode
-                if (code == 429 || code >= 500) { c.disconnect(); Thread.sleep(3000L * t); continue }
-                if (code != 200) { c.disconnect(); throw java.io.IOException("HTTP $code") }
-                val txt = c.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }; c.disconnect()
-                try { NetUse.api(body.length.toLong() + 200, txt) } catch (_: Throwable) {}
-                val segs = JSONArray(txt).optJSONArray(0) ?: return null
-                val sb = StringBuilder()
-                for (k in 0 until segs.length()) sb.append(segs.optJSONArray(k)?.optString(0, "") ?: "")
-                val parts = sb.toString().split("\n")
-                return if (parts.size == texts.size) parts.map { it.trim() } else null
-            } catch (e: Exception) { last = e; try { Thread.sleep(1500L * t) } catch (_: InterruptedException) {} }
-        }
-        if (last != null) throw last
-        return null
-    }
 
-    /** جملة واحدة بجوجل (للترجمة اللحظية) */
-    fun googleOne(t: String): String? = gtCall(listOf(oneLine(t)))?.firstOrNull()
 
     /** (v684) اللهجة الفعلية: اللي اتختارت من الموبايل/المشغّل (conv_dialect) وإلا لغة الإعدادات */
     fun effLang(): String = if (Strict.hideTrOpts()) "فصحى" else Cfg.str("conv_dialect", "").ifBlank { Cfg.str("lang", "فصحى") }.ifBlank { "فصحى" }
@@ -246,7 +219,7 @@ object SubFileTr {
 
     /** (v1011) مفاتيح جيميناي الحقيقية بس (من غير LocalKey / FreeLLM) — لازمة لما الموديل يتثبّت */
     fun realGemKeys(): List<String> = try {
-        gemKeys().filter { it != LocalKey.ID && !FreeLlm.isWrapped(it) && !FreeLlm.isKey(it) }
+        gemKeys().filter { it != LocalKey.ID }
     } catch (_: Throwable) { emptyList() }
 
     private fun gemPrompt(lang: String, style: String, ctx: String, srcLang: String? = null, ctxAfter: String = ""): String =
@@ -305,10 +278,9 @@ object SubFileTr {
         val n = cues.size
         val res = arrayOfNulls<String>(n)
         var failed = 0
-        if (eng == "gemini") {
             // (v1011) موديل متثبّت ← مفاتيح جيميناي حقيقية بس (FreeLLM بيلف على موديلات تانية)
             val keys = if (modelOv.isNullOrBlank()) gemKeys() else realGemKeys()
-            if (keys.isEmpty()) return Out(List(n) { "" }, n, "مفيش مفتاح جيميناي — ضيفه من الإعدادات أو اختار جوجل")
+            if (keys.isEmpty()) return Out(List(n) { "" }, n, "مفيش مفتاح جيميناي — ضيفه من الإعدادات")
             val lang = langOv ?: effLang(); val style = styleOv ?: effStyle()   // (v688) الموبايل بيبعت لهجته/أسلوبه
             if (keys.size >= 2 && n > 0) return translateMulti(cues, keys, lang, style, report, cancel, srcLang, modelOv)   // (v638) الملف كامل لمفتاحين + تنقيح بالباقي
             val size = SINGLE_KEY_BATCH   // (v1179) وضع المفتاح الواحد: دفعات أكبر (60) ← طلبات أقل ← أسرع (المسار ده ما بيوصلوش غير مفتاح واحد)
@@ -362,25 +334,6 @@ object SubFileTr {
             } catch (_: Throwable) {}
             failed = res.count { it.isNullOrBlank() }
             return Out(res.map { it ?: "" }, failed, if (failed == n) (firstErr[0] ?: "فشل") else "")
-        }
-        // جوجل: 30 جملة في الطلب (جملة بسطر واحد)
-        val batches = (0 until n).chunked(30)
-        var errMsg = ""; var failedB = 0
-        for ((bi, b) in batches.withIndex()) {
-            if (cancel()) break
-            if (bi % 3 == 0) report("🌐 جوجل " + (bi + 1) + "/" + batches.size)
-            val src = b.map { oneLine(cues[it].text) }
-            try {
-                val r = gtCall(src)
-                if (r != null) { for ((q, gi) in b.withIndex()) res[gi] = r[q] }
-                else for ((q, gi) in b.withIndex()) { try { gtCall(listOf(src[q]))?.firstOrNull()?.let { res[gi] = it } } catch (_: Exception) {} }   // عدد الأسطر اختلف: جملة جملة
-            } catch (e: Exception) {
-                failedB++; errMsg = (e.message ?: e.javaClass.simpleName).take(80)
-                if (failedB >= 4) break
-            }
-        }
-        failed = res.count { it.isNullOrBlank() }
-        return Out(res.map { it ?: "" }, failed, if (failed == n) (if (errMsg.isEmpty()) "جوجل وقف أو النت فاصل" else errMsg) else "")
     }
 
     // ===================== (v638) خط الترجمة المتعدد: ترجمة كاملة بمفتاحين ← تنقيح بالباقي =====================

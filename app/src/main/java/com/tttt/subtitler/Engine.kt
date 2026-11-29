@@ -70,7 +70,7 @@ class Engine(
     /** (v1418) ماسورة ويشبر: التفريغ على الجهاز جوه عقد المواسير */
     private val whisperPipe = WhisperPipe(host)
     /** (v1419) الماسورة المركّبة دلوقتي: المختارة بس هي اللي شغّالة (عزل تام) */
-    private fun mountedPipe(): Pipe.Id = if (Cfg.instinctTx()) Pipe.Id.INSTINCT else if ((groqOn() || instinctOn())) Pipe.Id.GROQ else if (Offline.on()) Pipe.Id.WHISPER else Pipe.Id.GEMINI   // (v1443) صريح: جروك أو إنستينكت
+    private fun mountedPipe(): Pipe.Id = if (groqOn()) Pipe.Id.GROQ else if (Offline.on()) Pipe.Id.WHISPER else Pipe.Id.GEMINI
     /** (v1419) محطة السرعة الحالية من نفس مفاتيح الوضع */
     private fun curSpeed(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.ACCURATE }
     /** (v1422) «تفريغ زائد ترجمة» من صفحة المحرك: طلبين منفصلين لكل باتش (تفريغ وبعدين ترجمة) بدل الطلب المدمج — بيقفل المسار السريع المدمج */
@@ -81,7 +81,6 @@ class Engine(
     private fun blk(id: String): Boolean = (when (mountedPipe()) {
         Pipe.Id.GEMINI -> geminiPipe.blocks
         Pipe.Id.GROQ -> groqPipe.blocks
-        Pipe.Id.INSTINCT -> instinctPipe.blocks
         Pipe.Id.WHISPER -> whisperPipe.blocks
     }[curSpeed()]?.contains(id)) ?: true
     private val groqRan = ThreadLocal<Boolean?>()   // (v1369) الباتش ده اتفرّغ بـ Groq
@@ -120,7 +119,7 @@ class Engine(
     private fun flushModeMsg() { val m = modeMsg ?: return; modeMsg = null; host.log(m) }
     // ===== (v1065) وضع الترجمة السريعة ⚡ =====
     /** مفعّل من الإعدادات (ترجمة سريعة). بيتثبّت وقت إنشاء المحرك: التغيير بيشتغل من أول ترجمة جديدة */
-    @Volatile private var fastLatched: Boolean = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.instinctTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }   // (v1407) جروك مختار = مفيش وضع سريع جيميناي (كان بيخلي جيميناي يفرّغ ويترجم) · (v1411) الحارس بقى على stt_offline نفسه مش configured(): موديل الويشبر لو مش جاهز/اتمسح مايرجعناش للسريع بصمت
+    @Volatile private var fastLatched: Boolean = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }   // (v1407) جروك مختار = مفيش وضع سريع جيميناي (كان بيخلي جيميناي يفرّغ ويترجم) · (v1411) الحارس بقى على stt_offline نفسه مش configured(): موديل الويشبر لو مش جاهز/اتمسح مايرجعناش للسريع بصمت
     /** الباتش اللي بيتقسّم لخطوات بتكبر عشان أول ترجمة تظهر بدري؛ -1 = لسه مفيش */
     @Volatile private var rampChunk = -1
     @Volatile private var rampStep = 0
@@ -134,9 +133,9 @@ class Engine(
     /** (v1141) تصاعد أول باتش (10←20←30←45←60ث) في الوضع الدقيق كمان (مش بس السريع). بيتثبّت وقت بداية الترجمة. في ٧٥/٢٥ (٣) خطوات أول باتش بتتفرّغ وتتترجم في نفس الطلب (زي fullChunks) عشان تظهر على طول؛ مش بيشتغل في الوضع ٤ (ترجمة سياقية بعد التفريغ كله) ولا المتوازن (محرك تاني) */
     @Volatile private var rampAllLatched = false
     private fun rampAllWanted(): Boolean = try { !Cfg.bool("fastmode", false) && !Cfg.bool("tr_bal", false) && Cfg.bool("ramp_all", true) } catch (_: Throwable) { false }
-    private val rampOn: Boolean get() = (fastLatched || (rampAllLatched && activeMode < KeyMode.TRANSCRIBE_ALL)) && !(groqOn() || instinctOn())   // (v1379 — بطلب علي) مفيش ramp صغير في مود جروك: الباتش ٣٠ د من أول ضغطة
+    private val rampOn: Boolean get() = (fastLatched || (rampAllLatched && activeMode < KeyMode.TRANSCRIBE_ALL)) && !groqOn()   // (v1379 — بطلب علي) مفيش ramp صغير في مود جروك: الباتش ٣٠ د من أول ضغطة
     private val RAMP_ALL = doubleArrayOf(10.0, 20.0, 30.0, 45.0, 60.0)
-    private fun rampSizes(): DoubleArray = if (!fastLatched) RAMP_ALL else if (!Offline.on() && !(groqOn() || instinctOn()) && pool.usableCount() >= 2) doubleArrayOf(GeminiPipe.FAST_SPLIT_SECS) else RAMP_SECS   // (v1415) ثابت سريع جيميناي بقى جوه ماسورته
+    private fun rampSizes(): DoubleArray = if (!fastLatched) RAMP_ALL else if (!Offline.on() && !groqOn() && pool.usableCount() >= 2) doubleArrayOf(GeminiPipe.FAST_SPLIT_SECS) else RAMP_SECS   // (v1415) ثابت سريع جيميناي بقى جوه ماسورته
     private fun scaleTimes(j: JSONObject, k: Double) {
         val a = j.optJSONArray("subtitles") ?: return
         for (x in 0 until a.length()) {
@@ -218,14 +217,10 @@ class Engine(
     private val groqDot = AtomicInteger(0)
     /** (v1417) ماسورة جروك: تفريغ Groq جوه عقد المواسير */
     private val groqPipe = GroqPipe(host, groqRan, groqLang, groqDot)
-    /** (v1426) ماسورة إنستينكت: التفريغ/الترجمة عبر بوت تليجرام — معزولة تمامًا */
-    private val instinctDot = AtomicInteger(0)
-    private val instinctPipe = InstinctPipe({ TrWizard.appCtx }, host, instinctDot, { isClosed }, { titleHint })
     fun keyDots(): String {
         val dots = arrayOf("🔵", "🟢", "🔴", "🟠", "🟡")
         // (v1373 — بطلب علي) في التفريغ: حالة المزوّد الحقيقي بدل نقط مسبح جيميناي (بتتحرك وهو مش شغال فتبان كأن مفاتيح بتفشل وبتتبدّل)
-        if (Cfg.str("mt_tr_mode", "") == "instinct") return "🤖 إنستينكت"   // (v1430) مفاتيح جيميناي مش بتتستعمل
-        if ((groqOn() || instinctOn())) return "⚡" + dots[groqDot.get()] + "1"   // (v1443) صريح: جروك أو إنستينكت
+        if (groqOn()) return "⚡" + dots[groqDot.get()] + "1"
         if (transOnly && Offline.on()) return "🎙 ويشبر"
         val parts = pool.all().mapIndexed { idx, k -> dots[pool.dotState(k)] + (idx + 1) }
         return parts.joinToString(" ")   // (v1431) كل محرك لوحة مفاتيحه بس
@@ -574,7 +569,7 @@ class Engine(
     private val bg = Executors.newFixedThreadPool(2) { r -> Thread(r).also { it.isDaemon = true } }
     private val ch get() = conf.chunkSec.toDouble()
     /** عدد المقاطع قدّام = الأكبر بين الإعداد وعدد الطلبات المتوازية، عشان كل المفاتيح تشتغل مع بعض */
-    private val window get() = if ((groqOn() || instinctOn())) 1 else if (Offline.on()) whisperPipe.par() + 1 else maxOf(conf.ahead.coerceAtLeast(1), pool.capacity(ppk))   // (v1448) ويشبر: نافذة صغيرة بدل ١٢ باتش صوت في الذاكرة. (v1379) جروك باتش-باتش (بطلب علي): باتش ٣٠د واحد بيرفع لوحده والتجهيز المسبق بيجهّز اللي بعده — رفع متوازي بيأخر أول جملة
+    private val window get() = if (groqOn()) 1 else if (Offline.on()) whisperPipe.par() + 1 else maxOf(conf.ahead.coerceAtLeast(1), pool.capacity(ppk))   // (v1448) ويشبر: نافذة صغيرة بدل ١٢ باتش صوت في الذاكرة. (v1379) جروك باتش-باتش (بطلب علي): باتش ٣٠د واحد بيرفع لوحده والتجهيز المسبق بيجهّز اللي بعده — رفع متوازي بيأخر أول جملة
 
     // ===== واجهة للـ UI =====
     fun failedCount() = failed.count { it.value >= MAX_FAILS }
@@ -776,8 +771,6 @@ class Engine(
         convDialect = d
         synchronized(lock) { subs = subs.map { it.copy(conv = true) } }; pend.clear()
     }
-    /** (v281) محرك LLM مختار للمهام الجانبية (Cfg conv_via)، لو جاهز ومش موقوف. null = جيميناي */
-    private fun convLlm(): ExtLlm.Preset? = null   // (v395) المحركات الخارجية اتشالت — جيميناي بس
     fun chunkOfSec(sec: Double): Int { var i = 0; while (cStart(i + 1) <= sec) i++; return i }
     fun chunkStartSec(i: Int) = cStart(i)
 
@@ -964,7 +957,7 @@ class Engine(
 
     fun run() {
         if (conf.keys.isEmpty() && conf.backup.isEmpty()) { host.status("⚠ ادخل مفتاح Gemini في الإعدادات"); host.log("⚠ مفيش مفاتيح Gemini"); host.notice("⚠ مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); return }
-        fastLatched = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.instinctTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول · (v1411) حارس stt_offline
+        fastLatched = try { Cfg.bool("fastmode", false) && !Cfg.groqTx() && !Cfg.bool("stt_offline", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول · (v1411) حارس stt_offline
         if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { host.status("⚠ جروك مختار من غير مفتاح — ضيف المفتاح الأول"); host.log("⚠ mt_tr_mode=groq بس groq_key فاضي — الباتشات هتفشل برسالة واضحة (مفيش تحويل لمحرك تاني)"); host.notice("⚠ مفتاح جروك ناقص — الإعدادات ← المفاتيح") }   // (v1411) السقوط لجيميناي بقى معلن بدل الصامت
         Api.onSlow = { m -> try { host.status(m) } catch (_: Throwable) {} }   // (v468) مؤشر «باتش بيحاول» في شريط الحالة
         NetWait.reset()
@@ -977,7 +970,7 @@ class Engine(
         val capMax = basePool.capacity(ppk)
         val ex = Executors.newFixedThreadPool(maxOf(capMax, Offline.MAX_PAR) + 2) { r -> Thread(r).also { it.isDaemon = true } }   // +2: باتش اتنسخ واتحسب من نسخته الاحتياطية ممكن يفضل خيطه الأصلي شغال شوية من غير ما يحجز مكان باتش جديد
         exec = ex
-        val capShown = if (groqOn() || instinctOn()) 1 else if (Offline.on()) whisperPipe.par() else capMax   // (v1448) الرقم بيمثّل المسار الشغّال مش مفاتيح جيميناي
+        val capShown = if groqOn() 1 else if (Offline.on()) whisperPipe.par() else capMax   // (v1448) الرقم بيمثّل المسار الشغّال مش مفاتيح جيميناي
         if (capShown > 1) host.log("⚡ ترجمة متوازية: لحد $capShown طلب في نفس الوقت")
         try { sideNotice() } catch (_: Throwable) {}
         try {
@@ -1007,7 +1000,7 @@ class Engine(
                 hedgeTick()
                 autoRetryTick()
                 holeDeferTick()
-                if ((groqOn() || instinctOn()) && !userPaused && !paused) prePrepTick(d)   // (v1370 — بطلب علي: «عايزه يبعت باتش باتش») فك صوت الباتش الجاي أثناء إرسال الحالي
+                if (groqOn() && !userPaused && !paused) prePrepTick(d)   // (v1370 — بطلب علي: «عايزه يبعت باتش باتش») فك صوت الباتش الجاي أثناء إرسال الحالي
                 // (v151) باتش فشل: يتبعت الأول لأقرب مفتاح خلّص باتشه (مفيش باتشين على مفتاح واحد) وبعدين الترجمة تكمّل باقي الباتشات عادي
                 val riPick = rehomeQ.keys.filter { !(hotNow && it < pcNow) }.minOrNull()   // (v1094) إعادة باتش ورا المشاهد تستنى لحد ما اللي قدامه يتترجم
                 if (rehomeQ.isNotEmpty() && riPick != null) {
@@ -1205,7 +1198,7 @@ class Engine(
         } catch (e: RehomeEx) {
             if (!running) return false
             rehomeQ[i] = Rehome(e.avoid, System.currentTimeMillis(), preps[i])
-            host.log("↪ باتش ${i + 1}: مفتاح ${pool.tail(e.avoid ?: "")} فشل ومفيش مفتاح فاضي — الباتش مستني أقرب مفتاح يخلص باتشه" + (if (transOnly && (groqOn() || instinctOn())) " (مفتاح جيميناي محجوز — التفريغ نفسه بـ Groq ⚡)" else ""))   // (v1443) صريح: جروك أو إنستينكت
+            host.log("↪ باتش ${i + 1}: مفتاح ${pool.tail(e.avoid ?: "")} فشل ومفيش مفتاح فاضي — الباتش مستني أقرب مفتاح يخلص باتشه" + (if (transOnly && groqOn()) " (مفتاح جيميناي محجوز — التفريغ نفسه بـ Groq ⚡)" else ""))
         } catch (e: Exception) {
             if (!running) return false
             // (v1101) خطأ نت والنت واقع فعلًا: الباتش مش بيتحسب فاشل ولا بيروح لمفتاح تاني — بيرجع للطابور والحلقة الرئيسية مستنية النت
@@ -1253,7 +1246,7 @@ class Engine(
         Thread {
             try {
                 val p = prepare(ki, caller = "تجهيز مسبق")
-                if (p != null && running && !isClosed && (groqOn() || instinctOn()) && !isDone(ki, d)) { if (ki in inflight) handoff[ki] = p else prePrepped[ki] = p }   // (v1443) صريح: جروك أو إنستينكت
+                if (p != null && running && !isClosed && groqOn() && !isDone(ki, d)) { if (ki in inflight) handoff[ki] = p else prePrepped[ki] = p }
             } catch (e: Throwable) { try { LogStore.err("Engine:preprep", e) } catch (_: Throwable) {} }
             finally { prePrepping.remove(ki); try { host.changed() } catch (_: Throwable) {} }
         }.apply { isDaemon = true }.start()
@@ -1301,7 +1294,7 @@ class Engine(
      */
     private fun hedgeTick() {
         if (quotaCooling() || Overload.busy()) return   // (v1094) 429 / (v1237) ضغط جيميناي: ماتبعتش نسخ تانية من الباتشات
-        if (!blk("hedge") || inflight.isEmpty() || hedgeBusy.get() >= 1 || pool.usableCount() < 2 || Offline.on() || (groqOn() || instinctOn())) return   // (v1100) T2b: السلايدر · (v253) الأوفلاين: نسخة احتياطية بتستنى نفس المعالج
+        if (!blk("hedge") || inflight.isEmpty() || hedgeBusy.get() >= 1 || pool.usableCount() < 2 || Offline.on() || groqOn()) return   // (v1100) T2b: السلايدر · (v253) الأوفلاين: نسخة احتياطية بتستنى نفس المعالج
         val now = System.currentTimeMillis()
         val ms = recentMs.toList().sorted()
         val med = if (ms.isEmpty()) 0L else ms[ms.size / 2]
@@ -1452,7 +1445,7 @@ class Engine(
         if (i == 0 && engineStartMs > 0) host.log("⏱ باتش 1 بدأ تجهيز صوته بعد ${System.currentTimeMillis() - engineStartMs}ms من ضغطة الزرار")   // (v1354)
         val t0 = System.currentTimeMillis()
         val s0 = src()
-        val gated = mountedPipe() != Pipe.Id.GEMINI   // (v1447) جروك/إنستينكت/ويشبر: سقف 2 فك صوت، الأقل رقم أولًا
+        val gated = mountedPipe() != Pipe.Id.GEMINI   // (v1447) جروك/ويشبر: سقف 2 فك صوت، الأقل رقم أولًا
         if (gated && !decEnter(i)) return null
         var w = try { s0.wav(start, rawEnd) } catch (e: Throwable) { if (gated) decExit(); throw e }
         // فك الصوت ساعات بيرجع null مؤقتًا (المصدر لسه بيفتح / شبكة) — نعيد قبل ما نعتبر المقطع من غير صوت
@@ -1507,7 +1500,7 @@ class Engine(
         var key = firstKey?.takeIf { pool.ok(it) } ?: (pool.pickIdle(i, avoidKey, perKey) ?: nextKey(avoidKey)) ?: throw Exception("كل المفاتيح معطلة مؤقتًا — راجع المفاتيح")   // (v459) أول اختيار = مفتاح فاضي فعلًا (الاحتياطي داخل لما الأساسيين مشغولين): كل مفتاح ليه باتش بالتوازي
         var partial = false
         var trunc = 0; var empties = 0; var bad = 0; var net = 0; var tries = 0; var langBad = 0
-        val maxTries = if ((groqOn() || instinctOn())) GroqPipe.MAX_TRIES else MAX_TRIES   // (v1379) كل إعادة في جروك بتحرق ثواني صوت من حصة ASH/ASD (باتش ٣٠د = ١٨٠٠ث) — ٤ محاولات كفاية
+        val maxTries = if (groqOn()) GroqPipe.MAX_TRIES else MAX_TRIES   // (v1379) كل إعادة في جروك بتحرق ثواني صوت من حصة ASH/ASD (باتش ٣٠د = ١٨٠٠ث) — ٤ محاولات كفاية
         // (v1114) الرد الفاسد (BadReply) بيعيد الطلب من غير stream — الـ stream هو اللي بيرجّع JSON مكسور
         var badStream = false
         var langRetry = 0; var langSwitchRetry = 0
@@ -1515,14 +1508,14 @@ class Engine(
         var srv = 0   // (v459) مفيش موديل بديل: أخطاء السيرفر بتتعاد على نفس الموديل الواحد (كان في v227 بيبدّل لموديل تاني)
         val fastStep = fastLatched && !hedge && !backupFirst && i == rampChunk && rampStep < 2
         val spd = if (fastStep && FAST_SPEED > 1.0 && w.durSec >= 4.0 && !easternSrc() && !SongHint.on()) FAST_SPEED else 1.0   // (v1171) أغنية: من غير تسريع صوت   // (v1147) من غير تسريع صوت للغات الشرقية   // (v1067) تسريع الصوت
-        val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && !Offline.on() && !(groqOn() || instinctOn()) && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
+        val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && !Offline.on() && !groqOn() && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
-        val tx = if (Cfg.instinctTx()) transOnly else transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
+        val tx = transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
         while (running && tries++ < maxTries) {
             if (claimed.contains(i)) return   // نسخة تانية من الباتش ده خلصت وطُبّقت قبلنا
-            if (!hedge) { keyOf[i] = key; offOf[i] = (tx && Offline.on()); groqOf[i] = (tx && (groqOn() || instinctOn())) }   // (v1443) صريح: جروك أو إنستينكت
-            if (!hedge && tries <= 1) host.log("المسار: " + (when (mountedPipe()) { Pipe.Id.GROQ -> "جروك"; Pipe.Id.INSTINCT -> "إنستينكت"; Pipe.Id.WHISPER -> "ويشبر"; else -> "جيميناي" }) + " — باتش " + (i + 1))   // (v1445) مرحلة 5: المسار أول سطر لكل باتش
+            if (!hedge) { keyOf[i] = key; offOf[i] = (tx && Offline.on()); groqOf[i] = (tx && groqOn()) }
+            if (!hedge && tries <= 1) host.log("المسار: " + (when (mountedPipe()) { Pipe.Id.GROQ -> "جروك"; Pipe.Id.WHISPER -> "ويشبر"; else -> "جيميناي" }) + " — باتش " + (i + 1))   // (v1445) مرحلة 5: المسار أول سطر لكل باتش
             val prompt = buildPrompt(w.durSec / spdEff, w.startSec, langBad > 0 || (tx && empties > 0), i, tx = tx)
             try {
                 val t0 = System.currentTimeMillis()
@@ -1559,14 +1552,13 @@ class Engine(
                             } else Api.generate(mdl, key, prompt, w.bytes, maxTokens = Api.outTokens(w.durSec), temp = tmp)
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
                         // (v253) ترانسكريبشن أوفلاين (Whisper على الجهاز) — لو فشل جيميناي (gem) بيكمّل الباتش
-                        (if (Cfg.instinctTx()) { instinctPipe.runBatch(i, chunkCount(), w.bytes, w.durSec, tx) }   // (v1426) إنستينكت: الباتش كله عند البوت، مفيش نداء لأي محرك تاني
-                            else if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { throw java.io.IOException("ويشبر فشل — مفيش تحويل لمحرك تاني") }, offSession) }
-                            else if (tx && (groqOn() || instinctOn())) { if (tries <= 1) host.log("⚡ باتش " + (i + 1) + ": التفريغ بـ Groq (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"); groqPipe.transcribe(w.bytes, w.durSec) }   // (v1369 — بطلب علي) بلوك التفريغ ⚡ جروك · (v1371) سطر واضح بالمزوّد في اللوج
+                        (if (tx && Offline.on()) { Offline.batchTag.set(i); whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { throw java.io.IOException("ويشبر فشل — مفيش تحويل لمحرك تاني") }, offSession) }
+                            else if (tx && groqOn()) { if (tries <= 1) host.log("⚡ باتش " + (i + 1) + ": التفريغ بـ Groq (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"); groqPipe.transcribe(w.bytes, w.durSec) }   // (v1369 — بطلب علي) بلوك التفريغ ⚡ جروك · (v1371) سطر واضح بالمزوّد في اللوج
                             else { if (Cfg.str("mt_tr_mode", "") == "groq") throw java.io.IOException(if (Cfg.str("groq_key", "").isBlank()) "مفتاح جروك ناقص — الإعدادات ← المفاتيح" else "ترجمة جروك لسه ماكملتش — إعادة"); if (Cfg.bool("stt_offline", false)) { val why = Offline.whyOff() ?: "ويشبر مش جاهز"; host.log("⚠ " + why); Offline.softNotice(why) { host.notice(it) }; throw java.io.IOException(why) }; gem() }).also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
                 }
                 val took = System.currentTimeMillis() - t0
-                LogStore.add("⏱ [مشغّل-توقيت] باتش ${i + 1}: طلب الموديل " + took + "ms (" + (if (tx && groqRan.get() == true) "groq:" + Cfg.str("groq_model", "whisper-large-v3-turbo") else if (Cfg.instinctTx()) "بوت إنستينكت (تليجرام)" else mdl) + (if (tx) ", تفريغ" else ", تفريغ+ترجمة") + (if (hedge) ", نسخة احتياطية" else "") + ", محاولة " + tries + ", من أول إرسال " + (startedAt[i]?.let { System.currentTimeMillis() - it } ?: -1L) + "ms)")   // (v1031 — م0)
+                LogStore.add("⏱ [مشغّل-توقيت] باتش ${i + 1}: طلب الموديل " + took + "ms (" + (if (tx && groqRan.get() == true) "groq:" + Cfg.str("groq_model", "whisper-large-v3-turbo") else mdl) + (if (tx) ", تفريغ" else ", تفريغ+ترجمة") + (if (hedge) ", نسخة احتياطية" else "") + ", محاولة " + tries + ", من أول إرسال " + (startedAt[i]?.let { System.currentTimeMillis() - it } ?: -1L) + "ms)")   // (v1031 — م0)
                 if (isClosed) return
                 if (gemCalled) { Overload.ok(); pressureClear() }
                 if (gemCalled) { flushModeMsg(); noteWho("🔑 جيميناي شغّال", " — باتش ${i + 1} بمفتاح " + pool.tail(key) + " (" + conf.keys.size + " أساسي)") }   // (v278)   // الإنجن اتقفل أثناء الطلب (خرجت من الفيديو): ارمي الرد
@@ -1911,15 +1903,11 @@ class Engine(
         quotaCapUntil = now + 5 * 60_000L
     }
     /** الاستعلامات الجانبية (بحث اسم العمل · الشخصيات) بتشتغل بس لو فيه مفتاح شغّال ومفيش 429 جديد — عشان ماتاخدش كوتة من الترجمة نفسها */
-    /** (v283→v285) المهام الجانبية النصية (ضمائر · شخصيات): تشتغل بجيميناي، أو بمحرك LLM اللي اخترته في كارت ③ («يحوّل اللهجة بـ») لو مفيش جيميناي أو في مسار جوجل المجاني. محرك LLM مختار = موافقة منك على استهلاك مفتاحه */
     private fun sideOff(): Boolean {
         if (transOnly) return true
-        val optIn = convLlm() != null
-        if (keyless) return convLlm() == null
-        if (TrWizard.googleOn()) return !optIn
-        return false
+        return keyless
     }
-    private fun sideOk(): Boolean = !sideOff() && System.currentTimeMillis() >= quotaCapUntil && !playheadHot() && (basePool.all().any { basePool.ok(it) } || convLlm() != null)
+    private fun sideOk(): Boolean = !sideOff() && System.currentTimeMillis() >= quotaCapUntil && !playheadHot() && basePool.all().any { basePool.ok(it) }
     @Volatile private var sideNoted = false
     /** (v285) إشعار واحد لكل تشغيل: إيه اللي اتقفل ولسه ليه وإزاي يتفتح — بدل ما يتقفل بصمت */
     private fun sideNotice() {
@@ -1930,18 +1918,17 @@ class Engine(
         if (keyless) closed.add("التنقيح")
         if (!fillOk()) closed.add("سدّ الفجوات والثغرات")
         if (closed.isEmpty()) return
-        val why = if (keyless) "مفيش مفتاح جيميناي" else if (groqOn()) "مسار جروك" else if (instinctOn()) "مسار إنستينكت" else if (Offline.on()) "مسار ويشبر + جوجل" else "مسار جوجل المجاني"   // (v1447) الاسم الصح للمسار
+        val why = if (keyless) "مفيش مفتاح جيميناي" else if (groqOn()) "مسار جروك" else if (Offline.on()) "مسار ويشبر + جوجل" else "مسار جوجل المجاني"   // (v1447) الاسم الصح للمسار
         val hint = ""
         val msg = "ℹ واقف ($why): " + closed.joinToString(" · ") + hint
         host.log(msg); try { host.notice(msg) } catch (_: Throwable) {}
     }
     /** (v283) سدّ الثغرات/الفجوات بالأوفلاين نفسه (Whisper / SenseVoice / السحابي) بدل صوت جيميناي: في «تفريغ بس» وفي مسار جوجل/الخارجي وبدون مفتاح جيميناي. جيميناي مترجم = الطريقة القديمة (جيميناي) */
-    private fun offFill(): Boolean = (Offline.configured() || (groqOn() || instinctOn())) && (transOnly || keyless || TrWizard.googleOn())   // (v1369) Groq زي الويشبر
+    private fun offFill(): Boolean = (Offline.configured() || groqOn()) && (transOnly || keyless)   // (v1369) Groq زي الويشبر
 
     /** (v1369 — بطلب علي) تفريغ Groq سحابي شغّال؟ (بلوك التفريغ = ⚡ جروك + المفتاح موجود) */
-    /** (v1443) مرحلة 3: المفرّغ السحابي الخارجي بقى صريح: جروك لوحده أو إنستينكت لوحده، ومفيش دالة مدموجة. السلوك زي ما هو */
+    /** (v1443) مرحلة 3: المفرّغ السحابي الخارجي بقى صريح: جروك لوحده، ومفيش دالة مدموجة. السلوك زي ما هو */
     private fun groqOn(): Boolean = try { Cfg.groqTx() } catch (_: Throwable) { false }   // مسار جروك
-    private fun instinctOn(): Boolean = try { Cfg.instinctTx() } catch (_: Throwable) { false }   // مسار إنستينكت
 
     /** (v1412 — بطلب علي) لهجة مختارة فعلًا (مش فصحى)؟ */
     private fun diaSelected(): Boolean = convDialect.let { it.isNotBlank() && it != "فصحى" && it != conf.lang }
@@ -1950,9 +1937,8 @@ class Engine(
 
     /** (v1371 — بطلب علي) سطر «مين شغّال»: في التفريغ بيذكر المفرّغ الحقيقي (جروك/وشبر/جيميناي) بعدّاد مفاتيحه بدل «جيميناي — 6 مفتاح» على طول */
     private fun whoLine(): String {
-        if (!transOnly) return if (diaDirect()) "المترجم: 🔑 جيميناي (اللهجة مباشرة — جوجل مابيدعمش اللهجات)" else ExtTranslate.setupLine()   // (v1412 — بطلب علي) اللهجة مباشرة بجيميناي دايمًا
-        if (Cfg.instinctTx()) return "المفرّغ: 🤖 إنستينكت (بوت تليجرام)"
-        if ((groqOn() || instinctOn())) return "المفرّغ: ⚡ جروك — مفتاح واحد (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"   // (v1443) صريح: جروك أو إنستينكت
+        if (!transOnly) return "المترجم: 🔑 جيميناي"
+        if (groqOn()) return "المفرّغ: ⚡ جروك — مفتاح واحد (" + Cfg.str("groq_model", "whisper-large-v3-turbo") + ")"
         return if (Offline.on()) "المفرّغ: 🎙 وشبر على الجهاز" else "المفرّغ: 🔑 جيميناي — " + (Cfg.keys("keys").size + Cfg.keys("extra").size) + " مفتاح"
     }
 
@@ -2044,7 +2030,7 @@ class Engine(
     private fun crossCheck(i: Int, w: WavChunk, fresh: List<Sub>, key0: String): Pair<List<Sub>, Set<Double>> {
         val none: Pair<List<Sub>, Set<Double>> = fresh to emptySet()
         val mode = try { Cfg.int("dual_listen", 1) } catch (_: Throwable) { 1 }
-        if (mode == 0 || !blk("cross") || Offline.on() || (groqOn() || instinctOn()) || !running || isClosed || w.silent || fresh.isEmpty()) return none   // (v1100) T2b: السلايدر
+        if (mode == 0 || !blk("cross") || Offline.on() || groqOn() || !running || isClosed || w.silent || fresh.isEmpty()) return none   // (v1100) T2b: السلايدر
         if (mode == 1 && !nonEnglishSrc() && !blk("crossall")) return none   // (v1097) T2
         if (pool.usableCount() < 2) return none
         val keyB = pool.pickFree(key0, rr.getAndIncrement()) ?: return none
@@ -2125,7 +2111,7 @@ class Engine(
      * بنستبدل النص بس لو الرد منطقي (مش فاضي ولا أطول بكتير)؛ التوقيت والباقي زي ما هو. أقصى 4 جمل للباتش. مش بيشتغل مع التفريغ الأوفلاين.
      */
     private fun relistenLow(i: Int, fresh: List<Sub>, key0: String, skip: Set<Double> = emptySet()): List<Sub> {
-        if (!blk("relisten") || Offline.on() || (groqOn() || instinctOn()) || !running || isClosed) return fresh   // (v1443) صريح: جروك أو إنستينكت
+        if (!blk("relisten") || Offline.on() || groqOn() || !running || isClosed) return fresh
         val idx = fresh.indices.filter { fresh[it].lowConf && !fresh[it].isSound && !fresh[it].isSong && fresh[it].original.isNotBlank() && fresh[it].start !in skip }.take(if (nonEnglishSrc()) 8 else 4)   // (v742) 8 للغات غير الإنجليزي · اللي اتحكم فيه بالتسميع المزدوج بيتخطّى
         if (idx.isEmpty()) return fresh
         val out = fresh.toMutableList()
@@ -2237,7 +2223,7 @@ class Engine(
         val cachedN = cachePrefill(flat, tr)   // (v469) A7: جمل جاهزة من كاش الأسطر ما بتتبعتش ولا بتكلّف مفاتيح
         if (cachedN > 0) host.log("💾 كاش الأسطر: $cachedN جملة من الكاش")
         var key: String? = null
-        var round = 0; var langBad = 0; var swapped = false; var emptyRounds = 0   // (v1196)
+        var round = 0; var langBad = 0; var emptyRounds = 0   // (v1196)
         try {
             while (running && !isClosed && round < TR_ROUNDS) {
                 val missing = flat.indices.filter { tr[it].isNullOrBlank() }
@@ -2278,7 +2264,7 @@ class Engine(
                     }
                 }
                 val rep0 = reply
-                if (rep0 == null) { if (swapTranslate(items, missing, tr, pv) > 0) { swapped = true; continue } else break }   // (v286) بديل تلقائي
+                if (rep0 == null) break
                 val rep = rep0
                 val got = TParse.translations(rep, items.size)
                 // (v1196) رد جيميناي رجع JSON سليم لكن من غير ولا ترجمة (غالبًا خطأ 503/ضغط جوه الرد) — كان بيعيد نفس الطلب 4 مرات ورا بعض (حوالي دقيقة وربع ضايعة) قبل ما يروح للمفتاح الاحتياطي
@@ -2306,7 +2292,7 @@ class Engine(
             host.log("⚠ ترجمة مجمّعة: " + (e.message ?: e.javaClass.simpleName).take(120))
         }
         if (!running || isClosed) return
-        applyGroupTranslated(group, off, tr, pv, if (swapped) "" else dl)
+        applyGroupTranslated(group, off, tr, pv, dl)
     }
 
     /** كل باتش بيتطبّق بجمله كلها بتوقيتها الأصلي بالترتيب (idx)، أو يرجع كطلب كامل (v219: اتفصلت عشان الترجمة السياقية تستخدمها كمان) */
@@ -2329,11 +2315,6 @@ class Engine(
                 scheduleHoleFill(t.i, t.p.rawStart, t.p.rawEnd, t.p.w, t.key)
             } catch (e: Exception) { releaseToFull(t, "فشل تطبيق الترجمة: " + (e.message ?: "").take(80)) }
         }
-        if (released > 0 && TrWizard.googleOn()) {   // (v274) المحركات الخارجية وجوجل ماكمّلوش: الباتشات دي بترجع كطلب كامل (احتياطي ثم صوت ← ترجمة) بمفاتيح جيميناي
-            // (v389) إشعار واحد «فشل ← اتحوّل» وبس؛ لو مفيش تحويل (مفيش مفتاح جيميناي) مفيش إشعار (اللوج بس)
-            if (keyless) { host.log("⚠ محركات الترجمة وقفت ومفيش مفتاح جيميناي — $released باتش هيتعاد لما تشتغل"); swapNotice("⚠ محركات الترجمة وقفت ومفيش مفتاح جيميناي يكمّل — $released باتش مستنيين (ضيف مفتاح أو شغّل محرك تاني)") }   // (v741) كان في اللوج بس
-            else if (!Strict.noGemKeys() && mountedPipe() != Pipe.Id.GROQ && mountedPipe() != Pipe.Id.INSTINCT) swapNotice("🔄 فشلت محركات الترجمة (${ExtTranslate.chainLabel().substringBeforeLast(" ← ")}) — تم التحويل لجيميناي ($released باتش)")
-        }
     }
 
     // ===== (v219) الوضع 4: ترانسكريبشن بكل المفاتيح، وبعدها ترجمة سياقية لكل النص (مرة واحدة أو أجزاء) =====
@@ -2341,8 +2322,6 @@ class Engine(
     private val CTX_FULL_MAX = 1500    // لحد العدد ده بنبعت النص الكامل كسياق مع كل جزء، وفوقه بنبعت نافذة حوالين الجزء
     private val CTX_WINDOW = 300
     /** (v400) وضع «وشبر + جيميناي بالسياق»: عدد الباتشات في كل طلب ترجمة (2 أو 3)، 0 = الوضع مش شغّال */
-    private val GT_CTX_LINES = 30      // (v399) أقصى عدد سطور سياق (من الباتشات اللي قبل) مع كل طلب جوجل
-    private val GT_CTX_CHARS = 2500    // (v399) وأقصى عدد حروف — الطلب ما بيكبرش مع طول الفيديو
     private val trRetryAt = ConcurrentHashMap<Int, Long>()   // (v399) باتش جوجل فشل في ترجمته: ميعاد المحاولة الجاية
     private val trRetryN = ConcurrentHashMap<Int, Int>()
     @Volatile private var ctxMsg = ""
@@ -2368,38 +2347,6 @@ class Engine(
         try { host.notice(kind + detail) } catch (_: Throwable) {}
     }
     private val quietFailKeys = setOf("conv", "refine")   // (v741) ctx/part شالناهم: فشل الترجمة السياقية لازم يظهر (مرة/دقيقة بالكتير) مش في اللوج بس
-    @Volatile private var swapNoticeAt = 0L   // (v274) آخر إشعار «محرك وقف ← التاني كمّل» (مرة كل 20 ث بالكتير)
-    private val skipNoted = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()   // (v274) مزوّدين اتقال إنهم موقوفين (بيتشالوا لما يرجعوا)
-    /** (v274) إشعار تبديل محرك الترجمة + سطر في اللوج */
-    /** (v286) بديل تلقائي: جيميناي وقف في الترجمة النصية (كوتة / مفاتيح / رد غلط) ← الجمل الناقصة بتتترجم بسلسلة المترجمين (المحرك الخارجي/LLM ← جوجل) بدل ما تستنى. بيتقفل من «⋯ أكتر». مش بيشتغل في مسار جوجل (هو أصلًا بالسلسلة) */
-    private fun autoSwapOn(): Boolean = mountedPipe() == Pipe.Id.GEMINI && Cfg.str("tr_autoswap", "on") != "off" && !transOnly && !TrWizard.googleOn() && TrWizard.online() && !diaSelected()   // (v1412 — بطلب علي) مع لهجة مختارة مفيش تحويل لجوجل — فصحى وسيطة ممنوعة
-    private fun swapTranslate(items: List<Sub>, missing: List<Int>, tr: Array<String?>, pv: Array<String?>): Int {
-        if (missing.isEmpty() || !running || isClosed) return 0
-        if (!autoSwapOn()) {
-            if (mountedPipe() != Pipe.Id.GEMINI) { host.log("⛔ البديل التلقائي (جوجل/Microsoft/FreeLLM) مقفول خارج مسار جيميناي — " + missing.size + " جملة هتتعاد بنفس المحرك"); return 0 }   // (v1457) عزل المحركات
-            // (v741) البديل مقفول بإيدك: بلّغ بدل ما الجمل تفضل من غير ترجمة بصمت
-            if (Cfg.str("tr_autoswap", "on") == "off" && !transOnly && !TrWizard.googleOn() && TrWizard.online() && !diaSelected())
-                swapNotice("⚠ جيميناي فشل في " + missing.size + " جملة — البديل التلقائي مقفول (⚙ إعدادات الترجمة ← 🔄 بديل تلقائي)")
-            return 0
-        }
-        val g = try { googleItems(items.map { it.original }) } catch (e: Throwable) { host.log("⚠ البديل التلقائي رمى خطأ: " + (e.message ?: e.javaClass.simpleName).take(100)); emptyList<String?>() }
-        var n = 0
-        for ((q, o) in missing.withIndex()) g.getOrNull(q)?.takeIf { it.isNotBlank() }?.let { tr[o] = it.trim(); pv[o] = ""; n++ }
-        val chain = ExtTranslate.chainLabel().substringBeforeLast(" ← ")
-        // (v741) الفول باك كان بيفشل بصمت لو البديل ماترجمش حاجة (مفيش إشعار) — دلوقتي بيقول إيه اللي حصل
-        if (n >= missing.size) swapNotice("🔄 فشل جيميناي في الترجمة — تم التحويل لـ " + chain + " ($n جملة)")
-        else if (n > 0) swapNotice("⚠ فشل جيميناي — البديل (" + chain + ") ترجم " + n + " من " + missing.size + " جملة، والباقي من غير ترجمة لحد ما يتعاد")
-        else swapNotice("⚠ فشل جيميناي والبديل (" + chain + ") فشل كمان — " + missing.size + " جملة من غير ترجمة، هتتعاد تلقائي")
-        return n
-    }
-
-    private fun swapNotice(msg: String) {
-        host.log(msg)
-        val n = System.currentTimeMillis()
-        if (n - swapNoticeAt < 20_000L) return
-        swapNoticeAt = n
-        try { host.notice(msg) } catch (_: Throwable) {}
-    }
     @Volatile private var gtNoticeAt = 0L   // (v255) آخر إشعار «جوجل فشل» (مرة كل 30 ث بالكتير)
 
     // (v265) حالة الأوفلاين للعرض (الكبسولة + اللوج الصغير): بيفرّغ إيه، اتفرّغ كام، مستني إيه، بيترجم إيه
@@ -2411,13 +2358,13 @@ class Engine(
         if (now - offAt < 800L) return
         offAt = now
         val d = currentDur(); val tot = if (d > 0) Math.ceil(d / ch).toInt() else 0
-        val k0 = if (Offline.live() || (TrWizard.googleOn() && Cfg.str("ctx_min", "").isEmpty())) 1 else maxOf(1, (Offline.partMin() * 60.0 / ch).toInt())
+        val k0 = if (Offline.live()) 1 else maxOf(1, (Offline.partMin() * 60.0 / ch).toInt())
         val k = if (partsSent.get() == 0) 1 else k0   // (v748) أول جزء باتش واحد (الترجمة تظهر بدري)
         val doneN = if (tot > 0) (0 until tot).count { isDone(it, d) } else 0
         val held = tHold.size
         val txN = minOf(tot, doneN + held)
         val cur = inflight.minOrNull(); val trN = trBusy.get()
-        val who = if (Strict.mt()) "HY-MT1.5 (أوفلاين)" else if (TrWizard.googleOn() && !diaDirect()) (if (ExtTranslate.semiLibre()) "LibreTranslate" else "جوجل") else "جيميناي"   // (v1412) لهجة مختارة = جيميناي مباشرة
+        val who = if (Strict.mt()) "HY-MT1.5 (أوفلاين)" else "جيميناي"   // (v1412) لهجة مختارة = جيميناي مباشرة
         offB = "📴 $txN/$tot" + (if (trN > 0) " 🌍" else if (cur != null) " ⏳" else "")
         val sb = StringBuilder("📴 أوفلاين: اتفرّغ $txN من $tot باتش (الباتش ${ch.toInt()}ث)")
         val live = Offline.liveLine()
@@ -2453,7 +2400,7 @@ class Engine(
         val nowT = System.currentTimeMillis()
         val avail = tHold.keys.filter { it !in tTaken && (trRetryAt[it] ?: 0L) <= nowT }.sorted()   // (v399) باتش جوجل فشل: بيستنى شوية قبل المحاولة الجاية
         if (avail.isEmpty()) return false
-        if (!ctxReady() && (Offline.configured() || (groqOn() || instinctOn())) && !Strict.mt() && partTick(avail)) return true   // (v253) جزء كامل اتنسخ ← يتترجم فورًا
+        if (!ctxReady() && (Offline.configured() || groqOn()) && !Strict.mt() && partTick(avail)) return true   // (v253) جزء كامل اتنسخ ← يتترجم فورًا
         if (!ctxReady()) {
             val m = if (Offline.configured()) { offRefresh(); offD.replace("\n", " · ") } else "📝 ترانسكريبشن: ${avail.size} باتش جاهز — الترجمة السياقية بتبدأ لما كل الباتشات تتنسخ"
             if (m != ctxMsg) { ctxMsg = m; host.status(m) }
@@ -2477,7 +2424,7 @@ class Engine(
      * بيتبعتوا لجيميناي يترجمهم. الباقي (اللي أقل من جزء) بيتترجم لما كل الباتشات تخلص زي الوضع 4 العادي.
      */
     private fun partTick(avail0: List<Int>): Boolean {
-        val k0 = if ((groqOn() || instinctOn()) && (!TrWizard.googleOn() || diaDirect())) 3 else if (Offline.live() || (TrWizard.googleOn() && !diaDirect() && Cfg.str("ctx_min", "").isEmpty())) 1 else maxOf(1, (Offline.partMin() * 60.0 / ch).toInt())   // (v399) جوجل: باتش بباتش · (v400) وضع السياق: 2–3 باتشات · (v1369) Groq: كل 3 باتشات (بطلب علي) · (v1412) اللهجة المباشرة بجيميناي بتتعامل كمسار جيميناي
+        val k0 = if (groqOn()) 3 else if (Offline.live()) 1 else maxOf(1, (Offline.partMin() * 60.0 / ch).toInt())   // (v399) جوجل: باتش بباتش · (v400) وضع السياق: 2–3 باتشات · (v1369) Groq: كل 3 باتشات (بطلب علي) · (v1412) اللهجة المباشرة بجيميناي بتتعامل كمسار جيميناي
         val k = if (partsSent.get() == 0) 1 else k0   // (v748) أول جزء باتش واحد (الترجمة تظهر بدري)
         // (v739) الترجمة بتبدأ من مكان المشاهد ومن بعده (مش من أقدم باتش في الفيديو): قبل كده الجزء كان بيتاخد من الأقدم، فلو التفريغ ماشي عند مكانك والجزء ده مستني جاره
         // كان المحرك يترجم جزء قديم/بعيد الأول وبعدين يرجع لمكانك. ولو الباتش اللي المشاهد واصله جاهز بيتترجم على طول من غير ما يستنى يكمّل الجزء.
@@ -2501,142 +2448,10 @@ class Engine(
                 finally { tTaken.removeAll(head.toSet()); trBusy.decrementAndGet(); host.changed() }
             }
         } catch (_: RejectedExecutionException) { tTaken.removeAll(head.toSet()); trBusy.decrementAndGet(); return false }
-        host.log("📴 جزء جاهز (${head.size} باتش" + (if (k > 1) " ≈ " + (if (Offline.configured()) Offline.partMin().toString() else maxOf(1, (head.size * ch / 60.0).toInt()).toString()) + " دقيقة" else "") + ") — اتبعت " + (if (TrWizard.googleOn() && !diaDirect()) (if (ExtTranslate.semiLibre()) "لـ LibreTranslate" else "لجوجل") else "لجيميناي") + " يترجمه")
+        host.log("📴 جزء جاهز (${head.size} باتش" + (if (k > 1) " ≈ " + (if (Offline.configured()) Offline.partMin().toString() else maxOf(1, (head.size * ch / 60.0).toInt()).toString()) + " دقيقة" else "") + ") — اتبعت " + "لجيميناي" + " يترجمه")
         return true
     }
 
-    /** (v254) ترجمة جوجل غير الرسمية لقايمة نصوص (لغة المصدر من إعداد الأوفلاين). بترجّع نفس الطول، والفاشل null */
-    /** (v411) لغة المصدر لجوجل/ML Kit: اللي اخترتها بإيدك، وإلا (في مسار Whisper) لغة Whisper متراجعة بحروف النص، وإلا "auto" */
-    private fun resolveSl(src: List<String>): String {
-        val manual = Offline.lang()
-        if (manual.isNotEmpty()) return if (manual == "zh") "zh-CN" else manual
-        if (!OffLang.mergeOn()) return TrWizard.googleLang()
-        langVote.add(src)
-        val d = langVote.decide(srcLang.ifEmpty { offSession.hint })
-        if (d != langVote.lastAnnounced) {
-            langVote.lastAnnounced = d
-            if (d.isNotEmpty()) {
-                val c = langVote.conflict(srcLang.ifEmpty { offSession.hint })
-                host.log("🌐 لغة الترجمة: ${OffLang.nameOf(d)}" + (c?.let { " ($it — اخترت بالحروف)" } ?: ""))
-                if (c != null) try { host.notice("🌐 اللغة: ${OffLang.nameOf(d)} — $c") } catch (_: Throwable) {}
-            }
-        }
-        return when { d.isEmpty() -> "auto"; d == "zh" -> "zh-CN"; else -> d }
-    }
-
-    /**
-     * (v411) دمج الجمل المقطّعة: Whisper بيقطّع الجملة نصين، وML Kit/جوجل بيترجموا كل سطر لوحده فبيطلع مكسّر.
-     * بنضم الأسطر المتتالية اللي مش واقفة بعلامة نهاية في جملة واحدة، نترجمها، وبعدين نقسم الترجمة على نفس الأسطر (والتوقيتات بتفضل زي ما هي لأن بنرجّع نص كل سطر بس).
-     */
-    private fun googleItems(src0: List<String>, ctx: List<String> = emptyList()): List<String?> {
-        if (!OffLang.mergeOn() || src0.size < 2) return googleItemsRaw(src0, ctx)
-        val clean = src0.map { normAsr(it.replace(Regex("\\s*\n\\s*"), " ")) }   // (v469) A8: تطبيع ترقيم ASR قبل الترجمة
-        val groups = OffLang.group(clean)
-        if (groups.all { it.size == 1 }) return googleItemsRaw(src0, ctx)
-        val merged = groups.map { g -> OffLang.join(g.map { clean[it] }) }
-        val tr = googleItemsRaw(merged, ctx)
-        val out = arrayOfNulls<String>(src0.size)
-        val redo = ArrayList<Int>()   // مجموعات الترجمة بتاعتها أقصر من عدد أسطرها — بتتترجم سطر سطر
-        for ((gi, g) in groups.withIndex()) {
-            val t = tr.getOrNull(gi)?.takeIf { it.isNotBlank() } ?: continue
-            if (g.size == 1) { out[g[0]] = t; continue }
-            val parts = OffLang.split(t, g.map { clean[it].length.coerceAtLeast(1) })
-            if (parts == null) { redo.addAll(g); continue }
-            for ((q, k) in g.withIndex()) out[k] = parts[q]
-        }
-        if (redo.isNotEmpty() && running && !isClosed) {
-            val r = googleItemsRaw(redo.map { src0[it] }, ctx)
-            for ((q, k) in redo.withIndex()) r.getOrNull(q)?.takeIf { it.isNotBlank() }?.let { out[k] = it }
-        }
-        val n = groups.count { it.size > 1 }
-        if (n > 0) host.log("🔗 دمج الجمل: $n جملة مقطّعة اتترجمت كاملة وانقسمت على أسطرها")
-        return out.toList()
-    }
-
-    private fun googleItemsRaw(src0: List<String>, ctx: List<String> = emptyList()): List<String?> {
-        val src = src0.map { normAsr(it.replace(Regex("\\s*\n\\s*"), " ")) }   // (v469) A8: تطبيع ترقيم ASR قبل الترجمة
-        val out = arrayOfNulls<String>(src.size)
-        val sl = resolveSl(src)
-        /** جوجل الداخلي (gtCall): 25 جملة في الطلب */
-        // (v399) سياق جوجل: سطور الباتشات اللي قبل (ctx) + الجمل اللي قبلها في نفس الباتش بتتبعت قدام الطلب عشان جوجل يترجم بالسياق،
-        // وبعدين بنشيل رد سطور السياق ونرجّع رد الجمل المطلوبة بس بنفس ترتيبها (يعني بنفس توقيتاتها). لو عدد الأسطر اختلف: نرجع للطلب من غير سياق
-        val ctxL = ctx.map { it.replace(Regex("\\s*\n\\s*"), " ").trim() }.filter { it.isNotBlank() }
-        fun lead(firstIdx: Int): List<String> {
-            val pre = ArrayList<String>(ctxL)
-            for (q in 0 until firstIdx) if (src[q].isNotBlank()) pre.add(src[q])
-            val keep = ArrayList<String>(); var chars = 0
-            for (s in pre.asReversed()) { if (keep.size >= GT_CTX_LINES || chars + s.length > GT_CTX_CHARS) break; keep.add(s); chars += s.length }
-            return keep.asReversed()
-        }
-        fun viaGoogle(idx: List<Int>) {
-            var failedB = 0
-            for (b in idx.chunked(25)) {
-                if (!running || isClosed) break
-                try {
-                    val ld = lead(b.first())
-                    var r: List<String>? = null
-                    if (ld.isNotEmpty()) r = gtCall(ld + b.map { src[it] }, "ar", sl)?.drop(ld.size)
-                    if (r == null || r.size != b.size) r = gtCall(b.map { src[it] }, "ar", sl)
-                    if (r != null) { for ((q, k) in b.withIndex()) out[k] = r[q] }
-                    else for (k in b) { gtCall(listOf(src[k]), "ar", sl)?.firstOrNull()?.let { out[k] = it } }   // عدد الأسطر اختلف: جملة جملة
-                } catch (e: Exception) { failedB++; host.log("⚠ ترجمة جوجل: " + (e.message ?: e.toString()).take(80)); if (failedB >= 3) break }
-            }
-        }
-        /** (v272) مزوّد خارجي (MyMemory / Lingva / LibreTranslate / LLM…) للجمل اللي لسه ماترجمتش */
-        fun viaExt(p: ExtTranslate.Prov, idx: List<Int>) {
-            val r = ExtTranslate.run(p, idx.map { src[it] }, sl) { running && !isClosed }
-            var n = 0
-            for ((q, k) in idx.withIndex()) r.getOrNull(q)?.let { out[k] = it; n++ }
-            host.log("🔀 ${p.label}: ترجم $n/${idx.size} جملة")
-            if (n < idx.size && ExtTranslate.lastError.isNotEmpty()) host.log("⚠ ${p.label}: ${ExtTranslate.lastError}")
-            ExtTranslate.lastNote.takeIf { it.isNotEmpty() }?.let { ExtTranslate.lastNote = ""; host.log(it); try { host.notice(it) } catch (_: Throwable) {} }   // (v274) مثلًا: الموديل اتغيّر لوحده
-        }
-        // (v696) 📴 أوفلاين كامل: Hy-MT2 على الجهاز بدل السلسلة كلها. Whisper يتحرر الأول، وجملة تفشل تفضل بأصلها (بتفضل null هنا فالباقي بيتعامل معاها)
-        if (Strict.mt()) {
-            val idx = src.indices.filter { src[it].isNotBlank() }
-            if (idx.isNotEmpty() && running && !isClosed) {
-                try {
-                    whisperPipe.releaseModel()
-                    host.status("📴 بترجم أوفلاين (${idx.size} جملة)…")
-                    val r = if (Offload.wanted()) Offload.translate(idx.map { src[it] }, Offline.lang(), { host.log(it) }) { d, n -> host.status("📱 ترجمة على الموبايل $d/$n") }   // (v698) م7
-                    else LocalMt.translateAll(idx.map { src[it] }, Offline.lang(), { host.log(it) }) { d, n -> if (d % 10 == 0 || d == n) host.status("📴 ترجمة أوفلاين $d/$n") }
-                    var n = 0
-                    for ((q, k) in idx.withIndex()) { val t = r.getOrNull(q); if (!t.isNullOrBlank() && t != src[k]) { out[k] = t; n++ } }
-                    host.log("📴 HY-MT1.5: ترجم $n/${idx.size} جملة")
-                } catch (e: Throwable) {
-                    host.log("⚠ ترجمة أوفلاين فشلت: " + (e.message ?: e.javaClass.simpleName).take(100))
-                    try { LogStore.add("LocalMt: " + (e.message ?: e.javaClass.simpleName).take(120)) } catch (_: Throwable) {}
-                    try { host.notice("⚠ موديل الترجمة الأوفلاين مش جاهز — " + (e.message ?: "").take(60)) } catch (_: Throwable) {}
-                }
-            }
-            return out.toList()
-        }
-        // (v274) السلسلة: [المحرك الأساسي لو متحدد] ← باقي الخارجيين ← جوجل (حسب سويتش الترتيب) ← (لو كله فشل) الباتش بيتحوّل لجيميناي بمفاتيحك
-        val steps = ExtTranslate.chain()   // null = جوجل الداخلي
-        val who = LinkedHashMap<String, Int>()   // (v278) مين ترجم كام جملة في اللفة دي
-        fun nm(st: ExtTranslate.Prov?): String = st?.label ?: "جوجل"
-        for ((si, st) in steps.withIndex()) {
-            if (!running || isClosed) break
-            val need = src.indices.filter { out[it].isNullOrBlank() && src[it].isNotBlank() }
-            if (need.isEmpty()) break
-            val nextName = if (si + 1 < steps.size) nm(steps[si + 1]) else "جيميناي (مفاتيحك)"
-            if (st != null) {   // مزوّد واقف (مفتاح مرفوض / كوتة / رصيد): بنعدّيه من غير ما نبعتله حاجة، وبنقول مرة واحدة بس
-                val bw = ExtTranslate.blockedWhy(st.id, st.keyHash())
-                if (bw != null) { if (skipNoted.add(st.id)) swapNotice("🔄 فشل ${st.label} ($bw) — تم التحويل لـ $nextName"); continue }
-                skipNoted.remove(st.id)
-            }
-            if (st == null) viaGoogle(need) else viaExt(st, need)
-            need.count { !out[it].isNullOrBlank() }.let { g -> if (g > 0) who[ExtTranslate.whoLabel(st)] = g }
-            val left = src.indices.count { out[it].isNullOrBlank() && src[it].isNotBlank() }
-            if (left > 0) {
-                val why = if (st == null) "ما ردّش" else ExtTranslate.lastError.ifEmpty { "ما كمّلش" }
-                if (st != null) skipNoted.add(st.id)
-                swapNotice("🔄 فشل ${nm(st)} ($why) — تم التحويل لـ $nextName ($left جملة)")
-            }
-        }
-        if (who.isNotEmpty()) noteWho("✅ بيترجم بـ " + who.keys.joinToString(" + "), " — " + who.entries.joinToString(" · ") { it.value.toString() + " جملة" })
-        return out.toList()
-    }
 
     /** طلب Gemini نصي واحد (من غير صوت) بإعادة المحاولة وتحويل المفتاح عند الكوتة/الخطأ. null = فشل */
     private fun askJson(prompt: String, maxTok: Int, tp: Pool, tag: String): JSONObject? {
@@ -2691,7 +2506,7 @@ class Engine(
         host.status("🧠 بترجم بالسياق الكامل (${flatAll.size} جملة)…")
         val tp = trPool
         val doneTr = ArrayList<Sub>()
-        if ((Offline.configured() || (groqOn() || instinctOn())) && flatAll.isNotEmpty()) {   // (v253) الأجزاء بتتترجم أول بأول: آخر جمل اتترجمت قبل الجزء ده بتتبعت كسياق · (v1369) Groq زي الويشبر
+        if ((Offline.configured() || groqOn()) && flatAll.isNotEmpty()) {   // (v253) الأجزاء بتتترجم أول بأول: آخر جمل اتترجمت قبل الجزء ده بتتبعت كسياق · (v1369) Groq زي الويشبر
             val f0 = flatAll.first().start
             doneTr.addAll(synchronized(lock) { subs.filter { it.start < f0 && it.translated.isNotBlank() && it.translated != it.original }.takeLast(12) })
         }
@@ -2703,7 +2518,7 @@ class Engine(
             val tr = arrayOfNulls<String>(flat.size); val pv = arrayOfNulls<String>(flat.size)
             val cachedN = cachePrefill(flat, tr)   // (v469) A7
             if (cachedN > 0) host.log("💾 كاش الأسطر: $cachedN جملة من الكاش (ترجمة سياقية)")
-            var round = 0; var langBad = 0; var swapped = false
+            var round = 0; var langBad = 0
             try {
                 while (running && !isClosed && round < TR_ROUNDS) {
                     val missing = flat.indices.filter { tr[it].isNullOrBlank() }
@@ -2724,26 +2539,12 @@ class Engine(
                         host.log("⚡ ترجمة جروك (Llama): ترجم $okN/${missing.size} جملة")
                         continue
                     }
-                    if (TrWizard.googleOn() && !diaDirect()) {   // (v254) الترجمة بجوجل (من غير API): 25 جملة في الطلب؛ اللي فشل بيتعاد في اللفة الجاية، ولو الكل فشل الباتشات بتتسلّم لجيميناي · (v1412 — بطلب علي) لهجة مختارة + مفاتيح جيميناي = ترجمة مباشرة للهجة بجيميناي (ممنوع فصحى وسيطة)
-                        val gf = flat.first().start
-                        val gctx = synchronized(lock) { subs.filter { it.start < gf && it.original.isNotBlank() && !it.isSound }.takeLast(GT_CTX_LINES).map { it.original } }   // (v399) الباتشات اللي قبل كسياق
-                        val g = googleItems(missing.map { normAsr(flat[it].original) }, gctx)   // (v469) جوجل بياخد الأصل المُطبّع من غير حجز الوسوم (شبكة الأمان في applyChunk بترجّعها)
-                        var okN = 0
-                        for ((q, o) in missing.withIndex()) g.getOrNull(q)?.takeIf { it.isNotBlank() }?.let { tr[o] = it; pv[o] = ""; okN++ }
-                        if (okN == 0) {
-                            host.log("⚠ ترجمة جوجل: مفيش جملة اترجمت (النت أو جوجل واقف) — الباتشات هتتسلّم لجيميناي")
-                            val now = System.currentTimeMillis()
-                            if (now - gtNoticeAt > 30_000L) { gtNoticeAt = now; (if (!TrWizard.online()) TrWizard.NO_NET_MSG else if (keyless) null else "🔄 فشلت محركات الترجمة (${ExtTranslate.chainLabel().substringBeforeLast(" ← ")}) — تم التحويل لجيميناي")?.let { m -> host.notice(m) } }   // (v255)
-                            break
-                        }
-                        continue
-                    }
                     val full = flatAll.size <= CTX_FULL_MAX
                     val lo = if (full) 0 else (base - CTX_WINDOW).coerceAtLeast(0)
                     val hi = if (full) flatAll.size else (base + flat.size + CTX_WINDOW).coerceAtMost(flatAll.size)
                     val prompt = toneB() + ModePrompts.contextual(pb, c, flatAll.subList(lo, hi), lo, missing.map { base + it }, items, doneTr, effectiveChars(), effectiveGloss(), pn + 1, parts.size, langBad > 0, beforeMax = 20) + promptExtras(withCtx = false)   // (v469) A2/A3/A4 (السياق الكامل موجود أصلًا في الوضع ده)
                     val rep0 = askJson(prompt, (items.size * 90).coerceIn(4096, 32768), tp, "ترجمة سياقية")
-                    if (rep0 == null) { if (swapTranslate(items, missing, tr, pv) > 0) { swapped = true; continue } else break }   // (v286) بديل تلقائي
+                    if (rep0 == null) break
                     val rep = rep0
                     val got = TParse.translations(rep, items.size)
                     val okMap = LinkedHashMap<Int, Pair<String, String>>()
@@ -2761,7 +2562,7 @@ class Engine(
                 warnUser("ctx", "⚠ الترجمة السياقية (جزء ${pn + 1}) فشلت — الجمل دي هتتعاد"); host.log("⚠ ترجمة سياقية (جزء ${pn + 1}): " + (e.message ?: e.javaClass.simpleName).take(120))
             }
             if (!running || isClosed) return
-            applyGroupTranslated(part, off, tr, pv, if (swapped) "" else dl)
+            applyGroupTranslated(part, off, tr, pv, dl)
             for (k in flat.indices) tr[k]?.takeIf { it.isNotBlank() }?.let { doneTr.add(flat[k].copy(translated = it)) }
             base += flat.size
             host.log("🧠 ترجمة سياقية: خلص جزء ${pn + 1}/${parts.size}")
@@ -2893,26 +2694,10 @@ class Engine(
         return pool.helper()
     }
 
-    /** (v285) محرك النص الاحتياطي للمهام الجانبية: محرك LLM المختار في كارت ③ بس (مش أي محرك مضبوط) — null لو مفيش أو الطلب أكبر من حدّ المحركات */
-    private fun textViaLlm(prompt: String, maxTokens: Int, json: Boolean): Api.Result? {
-        val p = convLlm() ?: return null
-        if (maxTokens > 8192) return null
-        return try { Api.Result(ExtLlm.chat(p, if (json) "Reply with one valid JSON object only: no markdown, no explanation." else "", prompt, maxTokens), "STOP") }
-        catch (e: Exception) {
-            if (e is ExtLlm.LlmErr) ExtTranslate.noteFail("llm_" + p.id, ExtLlm.key(p).hashCode(), e)
-            host.log("⚠ ${p.label} (مهمة جانبية) فشل: " + (e.message ?: e.javaClass.simpleName).take(100)); null
-        }
-    }
 
-    /** (v285) طلب نص للمهام الجانبية: جيميناي الأول، ولو مفيش مفتاح أو فشل ← محرك LLM المختار. البحث بجوجل (search) جيميناي بس */
-    private fun bgCall(prompt: String, maxTokens: Int, temp: Double, json: Boolean = true, i: Int = 0, search: Boolean = false): Api.Result {
-        if (!search && helperKey(i) == null) textViaLlm(prompt, maxTokens, json)?.let { return it }
-        try { return bgGemini(prompt, maxTokens, temp, json, i, search) }
-        catch (e: Exception) {
-            if (!search && !keyless) textViaLlm(prompt, maxTokens, json)?.let { host.log("↪ جيميناي وقف في مهمة جانبية — اتكمّلت بـ ${convLlm()?.label}"); return it }
-            throw e
-        }
-    }
+
+    /** (v285) طلب نص للمهام الجانبية بجيميناي */
+    private fun bgCall(prompt: String, maxTokens: Int, temp: Double, json: Boolean = true, i: Int = 0, search: Boolean = false): Api.Result = bgGemini(prompt, maxTokens, temp, json, i, search)
 
     private fun bgGemini(prompt: String, maxTokens: Int, temp: Double, json: Boolean = true, i: Int = 0, search: Boolean = false): Api.Result {
         if (mountedPipe() != Pipe.Id.GEMINI) host.log("⚠ نداء جيميناي برا مساره")   // (v1445) تحذير بس
@@ -3471,80 +3256,7 @@ class Engine(
         }.apply { isDaemon = true }.start()
     }
 
-    /**
-     * (v153) 🌍 ترجمة جوجل (الرابط غير الرسمي translate.googleapis.com — من غير مفتاح ولا API): بتترجم النص الأصلي لكل الجمل
-     * (25 جملة في الطلب) وتحطه مكان الترجمة الحالية، فيتعرض على الفيديو عادي. جوجل بيترجم لـ«العربية» بس (مش لهجة).
-     * بيتحفظ نسخة «قبل ترجمة جوجل» للرجوع.
-     */
-    private fun gtCall(texts: List<String>, tl: String, sl: String = "auto"): List<String>? {
-        val body = "client=gtx&sl=" + sl + "&tl=" + tl + "&dt=t&q=" + java.net.URLEncoder.encode(texts.joinToString("\n"), "UTF-8")
-        var last: Exception? = null
-        for (t in 1..4) {
-            try {
-                val c = java.net.URL("https://translate.googleapis.com/translate_a/single").openConnection() as java.net.HttpURLConnection
-                c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 25000
-                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = c.responseCode
-                if (code == 429 || code >= 500) { c.disconnect(); nap(3000L * t); continue }
-                if (code != 200) { c.disconnect(); throw IOException("HTTP $code") }
-                val txt = c.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }; c.disconnect()
-                NetUse.api(body.length.toLong() + 200, txt)
-                val segs = JSONArray(txt).optJSONArray(0) ?: return null
-                val sb = StringBuilder()
-                for (k in 0 until segs.length()) sb.append(segs.optJSONArray(k)?.optString(0, "") ?: "")
-                val parts = sb.toString().split("\n")
-                return if (parts.size == texts.size) parts.map { it.trim() } else null
-            } catch (e: Exception) { last = e; nap(1500L * t) }
-        }
-        if (last != null) throw last
-        return null
-    }
 
-    fun googleTranslateAll(report: (String) -> Unit, done: (Int) -> Unit) {
-        if (toolBusy != null) { report("في عملية شغالة: " + toolBusy); return }
-        toolBusy = "ترجمة جوجل"
-        Thread {
-            var changed = 0
-            try {
-                val snap = subs.sortedBy { it.start }
-                val idx = snap.indices.filter { !snap[it].isSound && snap[it].original.isNotBlank() }
-                if (idx.isEmpty()) report("مفيش نص أصلي لسه للترجمة")
-                else {
-                    saveVersion("قبل ترجمة جوجل")
-                    val out = HashMap<Int, String>()
-                    val batches = idx.chunked(25)
-                    var failedB = 0
-                    for ((bi, b) in batches.withIndex()) {
-                        if (!running || isClosed) break   // (v1377) كان &&: إلغاء المحرك (running=false) لوحده مابيوقفش اللوب — باقي المواضع كلها ||
-                        if (bi % 8 == 0) report("🌍 جوجل ${bi + 1}/${batches.size}")
-                        val src = b.map { snap[it].original.replace(Regex("\\s*\n\\s*"), " ").trim() }
-                        try {
-                            val r = gtCall(src, "ar")
-                            if (r != null) { for ((q, k) in b.withIndex()) out[k] = r[q] }
-                            else for ((q, k) in b.withIndex()) { gtCall(listOf(src[q]), "ar")?.firstOrNull()?.let { out[k] = it } }   // عدد الأسطر اختلف: جملة جملة
-                        } catch (e: Exception) { failedB++; host.log("⚠ ترجمة جوجل: " + (e.message ?: e.toString()).take(80)); if (failedB >= 5) { report("جوجل واقف أو النت فاصل — وقفت"); break } }
-                    }
-                    synchronized(lock) {
-                        val cur = subs.toMutableList()
-                        for ((k, tr) in out) {
-                            if (tr.isBlank()) continue
-                            val t = snap[k]
-                            val at = cur.indexOfFirst { Math.abs(it.start - t.start) < 0.05 && it.original == t.original }
-                            if (at >= 0 && cur[at].translated != tr) { cur[at] = cur[at].copy(translated = tr); changed++ }
-                        }
-                        if (changed > 0) subs = cur
-                    }
-                    if (changed > 0) { host.changed(); persist() }
-                    host.log("🌍 ترجمة جوجل: ${idx.size} جملة — اتغيّرت $changed")
-                }
-            } catch (e: Exception) {
-                host.log("⚠ ترجمة جوجل فشلت: " + (e.message ?: e.toString()).take(120)); report("ترجمة جوجل فشلت: " + (e.message ?: "").take(80))
-            } finally { toolBusy = null }
-            done(changed)
-        }.apply { isDaemon = true }.start()
-    }
 
     /** 🧠 دمج الجمل المكررة المتداخلة زمنيًا (محلي بدون Gemini): جملتين متداخلتين ومتشابهتين جدًا = واحدة بأطول وقت */
     fun removeDuplicates(): Int {
@@ -3624,29 +3336,17 @@ class Engine(
     private val fixTries = ConcurrentHashMap<String, Int>()
     @Volatile private var lastFix = 0L
     private fun fixKey(s: Sub) = "${s.start}|${s.original}"
-    /** (v399) إصلاح جمل نصها لسه بلغتها الأصلية بجوجل (من غير مفتاح)، والتوقيت بيفضل زي ما هو لأن بنغيّر النص بس */
-    private fun fixViaGoogle(list: List<Sub>): List<Sub> {
-        if (list.isEmpty()) return list
-        val first = list.minOf { it.start }
-        val ctx = synchronized(lock) { subs.filter { it.start < first && it.original.isNotBlank() && !it.isSound }.takeLast(GT_CTX_LINES).map { it.original } }
-        val g = googleItems(list.map { it.original }, ctx)
-        return list.mapIndexed { k, s ->
-            val t = g.getOrNull(k)?.takeIf { it.isNotBlank() }
-            if (t == null) s else s.copy(translated = t).takeIf { !LangGuard.foreign(it) } ?: s
-        }
-    }
     private fun hasRepairable(): Boolean = !transOnly && synchronized(lock) { subs.any { it.chunk !in previewChunks && LangGuard.foreign(it) && (fixTries[fixKey(it)] ?: 0) < 3 } }
     private fun repairForeignTick(): Boolean {
-        if (!running || transOnly) return false
+        if (!running || transOnly || keyless) return false
         val now = System.currentTimeMillis()
         if (now - lastFix < 12_000) return false
-        val viaG = TrWizard.googleOn() || keyless   // (v399) من غير مفتاح جيميناي (أو مسار جوجل): الإصلاح بجوجل بالسياق بدل جيميناي
-        val bad = synchronized(lock) { subs.filter { it.chunk !in previewChunks && LangGuard.foreign(it) && (fixTries[fixKey(it)] ?: 0) < 3 } }.take(if (viaG) 100 else 30)
+        val bad = synchronized(lock) { subs.filter { it.chunk !in previewChunks && LangGuard.foreign(it) && (fixTries[fixKey(it)] ?: 0) < 3 } }.take(30)
         if (bad.isEmpty()) return false
         lastFix = now
         bad.forEach { fixTries.merge(fixKey(it), 1, Int::plus) }
-        host.log("🌐 بصلّح ${bad.size} جملة لسه مش بـ${conf.lang}" + (if (viaG) " (بجوجل)" else "") + "…")
-        val fixed = if (viaG) fixViaGoogle(bad) else fixForeign(bad)
+        host.log("🌐 بصلّح ${bad.size} جملة لسه مش بـ${conf.lang}" + "…")
+        val fixed = fixForeign(bad)
         val map = HashMap<String, Sub>()
         bad.indices.forEach {
             if (fixed[it].translated != bad[it].translated) {
@@ -3668,7 +3368,7 @@ class Engine(
     private val noteShown = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val noteScanned = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private fun noteTick(): Boolean {
-        if (transOnly || !(TrWizard.googleOn() || keyless) || !TermNotes.enabled() || !running || isClosed) return false
+        if (transOnly || !keyless || !TermNotes.enabled() || !running || isClosed) return false
         val now = System.currentTimeMillis()
         if (now - noteAt < 2500L) return false
         noteAt = now
@@ -3685,24 +3385,10 @@ class Engine(
         val snap = synchronized(lock) { subs.filter { !it.isSound && it.original.isNotBlank() && it.translated.isNotBlank() && it.chunk !in previewChunks && fixKey(it) !in noteScanned } }.take(60)
         if (snap.isEmpty()) return
         val add = ArrayList<Sub>()
-        var wikiLeft = 2
         for (s in snap) {
             noteScanned.add(fixKey(s))
             val lines = ArrayList<Pair<String, String>>()   // (مفتاح المصطلح، سطر العرض)
             for (en in TermNotes.match(s.original + "\n" + s.translated).take(2)) if (noteShown.add(en.ar)) lines.add(en.ar to ("📖 " + en.ar + ": " + en.note))
-            if (lines.isEmpty() && wikiLeft > 0 && TrWizard.online()) {
-                for (w in TermNotes.candidates(s.original)) {
-                    if (wikiLeft <= 0) break
-                    if (!noteShown.add("w:" + w.lowercase())) continue
-                    wikiLeft--
-                    val wk = TermNotes.wiki(w) ?: continue
-                    val tr = (try { gtCall(listOf(wk.first, wk.second), "ar", "en") } catch (_: Exception) { null }) ?: continue
-                    if (tr.size < 2 || tr[0].isBlank() || tr[1].isBlank()) continue
-                    if (!noteShown.add(wk.first)) continue
-                    lines.add(wk.first to ("📖 " + tr[0] + " (" + wk.first + "): " + tr[1]))
-                    break
-                }
-            }
             if (lines.isEmpty()) continue
             add.add(Sub(s.start, maxOf(s.end, s.start + 3.5), "📖 " + lines.joinToString(" · ") { it.first }, lines.joinToString("\n") { it.second },
                 "unknown", "unknown", "none", emptyList(), emptyList(), false, false, s.chunk, isSound = true))
@@ -3826,17 +3512,15 @@ class Engine(
      * Whisper على مقاطع قصيرة بيهلوس أكتر: فلتر الأوفلاين (noSpeech/logProb) + هنا بنشيل التكرار الحرفي والنصوص القصيرة جدًا.
      */
     private fun txFillOffline(w: WavChunk, near: Boolean, key: String): List<Sub> {
-        if (Cfg.instinctTx()) return emptyList()   // (v1426) إنستينكت: سد الثغرات مش بيطلب باتشات زيادة من البوت ولا بينده محرك تاني
         val none = Api.Result("{\"subtitles\":[]}", "STOP")
-        val r = if ((groqOn() || instinctOn())) try { groqPipe.transcribe(w.bytes, w.durSec) } catch (e: Throwable) { host.log("⚠ Groq سدّ الثغرات فشل: " + (e.message ?: e.javaClass.simpleName).take(80)); none } else whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { none }, offSession)   // (v1369) Groq بيسد ثغراته بنفسه
+        val r = if (groqOn()) try { groqPipe.transcribe(w.bytes, w.durSec) } catch (e: Throwable) { host.log("⚠ Groq سدّ الثغرات فشل: " + (e.message ?: e.javaClass.simpleName).take(80)); none } else whisperPipe.transcribe(w.bytes, w.durSec, effectiveGloss().joinToString(", ") { it.term }, { none }, offSession)   // (v1369) Groq بيسد ثغراته بنفسه
         val j = if (r.text.isBlank()) null else Parse.json(r.text)
         if (j == null) return emptyList()
         val seen = HashMap<String, Int>()
         val raw = Subs.splitAll(TParse.transcript(j, w.startSec, w.durSec)).filter { !it.isSound && it.original.isNotBlank() && (near || (!it.faint && !it.lowConf)) }
             .filter { s -> val k = s.original.lowercase().filter { it.isLetterOrDigit() }; k.length >= 2 && (seen.merge(k, 1, Int::plus) ?: 1) <= 1 }
         if (raw.isEmpty()) return emptyList()
-        if (transOnly) return raw.map { Subs.capPace(it.copy(translated = it.original, pivot = "", src = if ((groqOn() || instinctOn())) "groq" else "whisper")) }   // (v1373) جمل سدّ الفجوات بتتلوّن بلون مصدرها برضه (كانت بتطلع بيضا)
-        if (diaDirect()) {   // (v1412 — بطلب علي) اللهجة مباشرة في سد الثغرات: التفريغ يفضل من المصدر المختار (ويشبر/جروك) والترجمة النصية بجيميناي للهجة من غير فصحى وسيطة
+        if (transOnly) return raw.map { Subs.capPace(it.copy(translated = it.original, pivot = "", src = if (groqOn()) "groq" else "whisper")) }   // (v1373) جمل سدّ الفجوات بتتلوّن بلون مصدرها برضه (كانت بتطلع بيضا)
             val dl = convDialect
             val c = Pipe.confFor(conf, dl, dialConf)   // (v1414) diaDirect ضامن dl لهجة حقيقية، فده نفس المنطق
             val out2 = arrayOfNulls<Pair<String, String>>(raw.size)
@@ -3851,9 +3535,6 @@ class Engine(
                 if (jj != null) for ((ix, pr) in TParse.translations(jj, missing.size)) out2[missing[ix]] = pr
             }
             return raw.mapIndexed { q, s -> Subs.capPace(s.copy(translated = out2[q]?.first?.trim().orEmpty().ifBlank { s.original }, pivot = out2[q]?.second.orEmpty(), conv = true)) }
-        }
-        val tr = googleItems(raw.map { it.original })
-        return raw.mapIndexed { q, s -> Subs.capPace(s.copy(translated = tr.getOrNull(q)?.trim().orEmpty().ifBlank { s.original }, pivot = "")) }
     }
 
     /**

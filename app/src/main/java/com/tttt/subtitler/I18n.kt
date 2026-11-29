@@ -17,7 +17,7 @@ import org.json.JSONObject
 /**
  * لغة التطبيق (v1261): تلقائي من لغة السيستم، وتختار يدوي من كل اللغات.
  * لغة الترجمة منفصلة وبتتبع لغة التطبيق افتراضيًا.
- * طبقة النصوص: النص العربي في الكود بيتبدّل بترجمته من قاموس محلي، والناقص بيتترجم كسولًا بـ FreeLlm ويتخزن على القرص.
+ * طبقة النصوص: النص العربي في الكود بيتبدّل بترجمته من قاموس محلي.
  */
 object I18n {
     val LANGS = listOf(
@@ -33,11 +33,9 @@ object I18n {
     private val RTL = setOf("ar", "fa", "ur", "he")
     private val main = Handler(Looper.getMainLooper())
     private val mem = HashMap<String, String>()
-    private val pending = LinkedHashSet<String>()
     private val views = WeakHashMap<TextView, CharSequence>()
     private var loadedFor = ""
     private var dir: File? = null
-    @Volatile private var busy = false
     @Volatile private var inHook = false
 
     fun systemCode(): String {
@@ -59,7 +57,7 @@ object I18n {
     fun setAppLang(c: String) {
         Cfg.put("app_lang", c)
         Cfg.put("lang_chosen", "1")
-        synchronized(this) { loadedFor = ""; mem.clear(); pending.clear() }
+        synchronized(this) { loadedFor = ""; mem.clear() }
         refreshAll()
     }
     fun setTranslationLang(c: String) { Cfg.put("tr_lang", c) }
@@ -169,9 +167,7 @@ object I18n {
         synchronized(this) {
             val v = mem[s]
             if (v != null) return v
-            if (pending.size < 400) pending.add(s)
         }
-        schedule()
         return s
     }
 
@@ -186,42 +182,7 @@ object I18n {
         return t
     }
 
-    private fun schedule() {
-        if (busy) return
-        busy = true
-        main.postDelayed({ Thread { try { flush() } finally { busy = false } }.start() }, 900L)
-    }
 
-    private fun flush() {
-        val l = code()
-        if (l == "ar") return
-        try { if (!FreeLlm.ready()) return } catch (_: Throwable) { return }
-        var rounds = 0
-        while (rounds++ < 6) {
-            val batch: List<String> = synchronized(this) { pending.take(40) }
-            if (batch.isEmpty()) break
-            val ja = JSONArray(); for (b in batch) ja.put(b)
-            val prompt = "Translate these Arabic app UI strings to " + nameOf(l) + " (" + l + "). Keep emojis, numbers and symbols exactly. Keep it short like a button label. Return ONLY a JSON array of strings, same length and order.\n" + ja.toString()
-            var out: List<String>? = null
-            try {
-                val r = FreeLlm.generate(prompt, null, 4000, 0.2, true)
-                var tx = r.text.trim()
-                val a = tx.indexOf('['); val b = tx.lastIndexOf(']')
-                if (a >= 0 && b > a) tx = tx.substring(a, b + 1)
-                val arr = JSONArray(tx)
-                if (arr.length() == batch.size) out = (0 until arr.length()).map { arr.getString(it) }
-            } catch (_: Throwable) {}
-            synchronized(this) {
-                if (loadedFor == l) {
-                    if (out != null) for (i in batch.indices) mem[batch[i]] = out[i]
-                }
-                pending.removeAll(batch.toSet())
-            }
-            if (out == null) break
-        }
-        save(l)
-        main.post { refreshAll() }
-    }
 
     fun refreshAll() {
         val snap = synchronized(views) { views.entries.map { it.key to it.value } }

@@ -771,7 +771,6 @@ object TvLink {
             }
         }
         if (n == 0) return err(403, "empty")
-        try { ExtTranslate.builtin.forEach { ExtTranslate.clearBlock(it.id) } } catch (_: Throwable) {}   // (v522) فك أي إيقاف قديم بسبب مفتاح مرفوض
         try { KeyVault.save(app) } catch (_: Throwable) {}
         h.post { try { KeysSync.reload?.invoke() } catch (_: Throwable) {} }   // (v529) لو شاشة الإعدادات مفتوحة على التلفزيون: تتحدّث بالقيم الجديدة بدل ما تكتب القديم فوقها
         notice("🔑 وصلت مفاتيح Gemini من «" + rm.name + "»")

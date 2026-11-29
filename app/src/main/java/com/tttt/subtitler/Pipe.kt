@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 object Pipe {
 
     /** المحركات التلاتة — المختار بس هو اللي بيشتغل، ومفيش ماسورة بتكمّل على ماسورة */
-    enum class Id { GEMINI, GROQ, WHISPER, INSTINCT }
+    enum class Id { GEMINI, GROQ, WHISPER }
 
     /**
      * الأوضاع التلاتة جوه أي ماسورة (اختيارات متوازية بتنهي المسار، مش خطوات ورا بعض):

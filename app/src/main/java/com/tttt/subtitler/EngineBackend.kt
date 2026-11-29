@@ -77,7 +77,6 @@ interface EngineBackend {
     fun rewriteAll(label: String, instruction: String, fromSec: Double, report: (String) -> Unit, done: (Int) -> Unit)
     fun refineWholeNow(report: (String) -> Unit, done: (Int) -> Unit)
     fun correctPronounsNow(report: (String) -> Unit, done: (Int) -> Unit)
-    fun googleTranslateAll(report: (String) -> Unit, done: (Int) -> Unit)
 }
 
 /**
@@ -168,5 +167,4 @@ class LocalEngine(val e: Engine) : EngineBackend {
     override fun rewriteAll(label: String, instruction: String, fromSec: Double, report: (String) -> Unit, done: (Int) -> Unit) { e.rewriteAll(label, instruction, fromSec, report, done) }
     override fun refineWholeNow(report: (String) -> Unit, done: (Int) -> Unit) { e.refineWholeNow(report, done) }
     override fun correctPronounsNow(report: (String) -> Unit, done: (Int) -> Unit) { e.correctPronounsNow(report, done) }
-    override fun googleTranslateAll(report: (String) -> Unit, done: (Int) -> Unit) { e.googleTranslateAll(report, done) }
 }

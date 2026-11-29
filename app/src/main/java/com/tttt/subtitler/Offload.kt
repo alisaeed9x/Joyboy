@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
  * التلفزيون (سيرفر) بيقطّع الصوت باتشات زي ما هو، ولما «مصدر المعالجة = الموبايل» والوضع «📴 أوفلاين كامل»
  * بيحط كل باتش (تفريغ) وكل شريحة جمل (ترجمة) في طابور. الموبايل (عميل) بيسحب بـ long-poll من /oj/next،
  * بيفرّغ/بيترجم بالموديلات اللي عنده واحد ورا التاني (Whisper ثم release ثم Hy-MT2) وبيرجّع النتيجة على /oj/done.
- * Engine نفسه ما اتغيّرش: Offline.transcribe بتحوّل هنا، وفي Engine.googleItemsRaw الترجمة بتعدّي على translate().
+ * Engine نفسه ما اتغيّرش: Offline.transcribe بتحوّل هنا.
  */
 object Offload {
     const val KEY = "proc_src"   // "phone" = الموبايل يعالج · غير كده = الجهاز ده

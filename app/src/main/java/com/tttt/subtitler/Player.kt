@@ -133,7 +133,6 @@ open class PlayerActivity : Activity(), Host {
         j.put("dur", durMs)
         j.put("playing", try { player.isPlaying } catch (_: Throwable) { false })
         j.put("speed", PlayerLogic.speedLabel(speed))
-        j.put("wtr", try { wTr() } catch (_: Throwable) { "free" })   // (v712) مترجم وضع وشبر الحالي
         j.put("fit", fitNameOf(curFit()))
         j.put("cc", ccOn)
         j.put("scale", Cfg.int("sub_scale", 100))
@@ -182,7 +181,7 @@ open class PlayerActivity : Activity(), Host {
         try {
             j.put("ms_mk", curModeKey()); j.put("ms_lang", Offline.lang()); j.put("ms_model", Offline.model().id)
             j.put("ms_wav", AudioEnc.preset() == AudioEnc.NORMAL); j.put("ms_dual", Cfg.int("dual_listen", 1))
-            j.put("ms_swap", Cfg.str("tr_autoswap", "on") != "off"); j.put("ms_term", TermNotes.enabled())
+            j.put("ms_term", TermNotes.enabled())
             j.put("ms_keys", Cfg.keys("keys").size + Cfg.keys("extra").size + Cfg.keys("backup").size)
         } catch (_: Throwable) {}
         j.put("hsub", try { hasSubsNow() } catch (_: Throwable) { false })
@@ -537,7 +536,6 @@ open class PlayerActivity : Activity(), Host {
             "engine.rewriteAll" -> e.rewriteAll(a.optString("label"), a.optString("instruction"), a.optDouble("fromSec", 0.0), rep) { n -> BrainBus.post("opdone", op + "|" + n) }
             "engine.refineWholeNow" -> e.refineWholeNow(rep) { n -> BrainBus.post("opdone", op + "|" + n) }
             "engine.correctPronounsNow" -> e.correctPronounsNow(rep) { n -> BrainBus.post("opdone", op + "|" + n) }
-            "engine.googleTranslateAll" -> e.googleTranslateAll(rep) { n -> BrainBus.post("opdone", op + "|" + n) }
             else -> res.put("unknown", true)
         }
         return res
@@ -706,7 +704,7 @@ open class PlayerActivity : Activity(), Host {
             "pip" -> runOnUiThread { try { enterPip() } catch (e: Throwable) { LogStore.err("Player:rpip", e) } }   // (v712) نافذة صغيرة من الريموت
             "voice" -> runOnUiThread { try { voiceMenu() } catch (e: Throwable) { LogStore.err("Player:rvoice", e) } }   // (v712) فصل صوت الكلام
             "nextlist" -> runOnUiThread { try { openNextSheet() } catch (e: Throwable) { LogStore.err("Player:rnext", e) } }   // (v712) 📃 التالي (يوتيوب)
-            "tr_free", "tr_gem" -> remoteTrGuarded { geminiAsk() }   // (v743) FreeLLM اتشال — الزرارين القدام بيفتحوا اختيار جيميناي
+            "tr_free", "tr_gem" -> remoteTrGuarded { geminiAsk() }
             "tr_gem_acc" -> remoteTrGuarded { trAsked = true; h.post { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("dual_listen", "2"); Cfg.put("fastmode", "0"); geminiStart() } }   // (v1043) الاختيار اتعمل على الموبايل — من غير نافذة على التلفزيون
             "tr_gem_fast" -> remoteTrGuarded { trAsked = true; h.post { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("dual_listen", "0"); Cfg.put("fastmode", "0"); geminiStart() } }
             "tr_gem_quick" -> remoteTrGuarded { trAsked = true; h.post { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("fastmode", "1"); geminiStart() } }
@@ -751,7 +749,6 @@ open class PlayerActivity : Activity(), Host {
                 else if (a.startsWith("subnet:")) subNet(a.substring(7))   // (v746)
                 else if (a.startsWith("subhunt:")) subHunt(a.substring(8).toIntOrNull() ?: 0)
                 else if (a == "subalign") subAlignRun(false)
-                else if (a.startsWith("wtr:")) runOnUiThread { try { setWhisperTr(a.substring(4)) } catch (e: Throwable) { LogStore.err("Player:rwtr", e) } }   // (v712) اختيار مترجم وضع وشبر من الريموت (free / google)
                 else if (a.startsWith("subfile:")) sfRemote(a)
                 else if (a.startsWith("sfgo:")) sfGo(a)
                 else if (a.startsWith("dialect:") || a.startsWith("tone:") || a.startsWith("ai:")) {
@@ -897,7 +894,7 @@ open class PlayerActivity : Activity(), Host {
     private fun sfChip(): String = (if (sfBusy.startsWith("🧹")) "🧹 تنقيح " else "⏳ ترجمة السوفت ") + sfPct() + "%"
     private fun tvSfShort(): String = (if (sfBusy.startsWith("🧹")) "🧹 " else "⏳ سوفت ") + sfPct() + "%"
     @Volatile private var sfDoneUri = ""
-    /** (v703) وصف اللي اترجم بيه ملف الترجمة فعلًا (مترجم · لهجة · أسلوب) — بيتعرض مكان «وشبر + LibreTranslate» (ده وضع محرك الصوت المحفوظ مش ملف الترجمة) */
+    /** (v703) وصف اللي اترجم بيه ملف الترجمة فعلًا (مترجم · لهجة · أسلوب) — بيتعرض مكان «وشبر + ترجمة أوفلاينTranslate» (ده وضع محرك الصوت المحفوظ مش ملف الترجمة) */
     @Volatile private var sfDoneLabel = ""
     @Volatile private var sfShown = false
     private var sfOffKey = ""
@@ -932,7 +929,7 @@ open class PlayerActivity : Activity(), Host {
     // (v1119) عدّاد الجمل المترجمة/المفرّغة — نفس قيمة «جمل_المحرك» في سطر التشخيص
     private fun subCountNow(): Int = try { if (::engine.isInitialized) engine.subs.size else 0 } catch (_: Throwable) { 0 }
     // (v1126) نقط حالة المفاتيح (🔵🟢🔴🟠) بره اللوج: جنب عدّاد الجمل في زرار/شارة الترجمة
-    private fun dotsNow(): String = try { val d = if (Cfg.str("mt_tr_mode", "") == "instinct") "🤖" else if (Cfg.groqTx() && ::engine.isInitialized) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots(); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) في تفريغ جروك: نقطة جروك الحقيقية — fastTr الباقي من جلسة متوازنة قديمة كان بيسرّب نقط مسبح جيميناي
+    private fun dotsNow(): String = try { val d = if (Cfg.groqTx() && ::engine.isInitialized) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots(); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) في تفريغ جروك: نقطة جروك الحقيقية — fastTr الباقي من جلسة متوازنة قديمة كان بيسرّب نقط مسبح جيميناي
     private var lastDotsShown = ""
     // (v1126) كشف النت البطيء: باتشات متبعتة ومفيش ولا جملة/نسبة اتحرّكت بقالها 35ث ← إشعار (مرة/90ث) وسطر في اللوج، وإشعار تاني لما يرجع يتحرّك
     private var progKey = ""; private var progAt = 0L; private var langAskedUri = ""; private var stallNotedAt = 0L; private var stallActive = false
@@ -965,7 +962,7 @@ open class PlayerActivity : Activity(), Host {
             Notice.show(this, "🐌 الرد متأخر — الباتشات اتبعتت ومفيش رد بقالها " + sec + " ث\nممكن النت أو " + stallWho() + " بطيء — الترجمة هتكمّل لوحدها", 5000L)
         } catch (_: Throwable) {}
     }
-    private fun stallWho(): String = when (Cfg.str("mt_tr_mode", "")) { "instinct" -> "البوت (إنستينكت)"; "groq" -> "جروك"; else -> "جيميناي" }   // (v1438)
+    private fun stallWho(): String = when (Cfg.str("mt_tr_mode", "")) { "groq" -> "جروك"; else -> "جيميناي" }   // (v1438)
     private fun tvTrLabel(): String = try {
         if (!engineStarted && sfBusy.isNotEmpty()) tvSfShort()
         else if (!engineStarted && sfLive.isNotEmpty()) "💬 لحظية"
@@ -1190,7 +1187,7 @@ open class PlayerActivity : Activity(), Host {
             val ctx = synchronized(sfLiveCtx) { val c = sfLiveCtx.joinToString("\n"); sfLiveCtx.addLast(t.replace("\n", " ")); while (sfLiveCtx.size > 3) sfLiveCtx.removeFirst(); c }
             Thread {
                 try {
-                    val r = if (eng == "gemini") SubFileTr.geminiOne(t, ctx) else SubFileTr.googleOne(t)
+                    val r = SubFileTr.geminiOne(t, ctx)
                     if (!r.isNullOrBlank() && sfLive == eng) { if (sfLiveCache.size > 3000) sfLiveCache.clear(); sfLiveCache[t] = r; sfLiveGen++ }
                 } catch (e: Throwable) { LogStore.err("Player:sfLive", e) }
                 finally { sfLiveAsk.remove(t) }
@@ -2759,8 +2756,6 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         val asked = trAsked; trAsked = false
         if (!auto && softGate()) return
-        if (Cfg.str("mt_tr_mode", "") == "instinct" && !TgClient.configured()) { Notice.show(this, "🤖 إنستينكت محتاج api_id وapi_hash — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L); return }   // (v1430)
-        if (Cfg.str("mt_tr_mode", "") == "instinct" && !TgClient.ready() && !Cfg.bool("tg_logged", false)) { trAsked = asked; tgLoginDialog { beginTranslate(auto) }; return }   // (v1430) تسجيل الدخول من المشغّل نفسه
         if (!auto && (Cfg.bool("stt_offline", false) || Cfg.str("mt_tr_mode", "") == "groq") && ::engine.isInitialized && !engineStarted && engine.subs.isEmpty() && langAskedUri != (uri?.toString() ?: "")) { langAskedUri = uri?.toString() ?: ""; trAsked = asked; pickWhisperLang { beginTranslate(auto) }; return }   // (v1430) اختيار لغة الفيديو قبل البدء (تلقائي أو لغة)
         if (Cfg.str("mt_tr_mode", "") == "groq" && Cfg.str("groq_key", "").isBlank()) { Notice.show(this, "⚡ مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3600L); return }   // (v1369) بلوك التفريغ ⚡ جروك محتاج مفتاحه
         if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false
@@ -2846,8 +2841,6 @@ open class PlayerActivity : Activity(), Host {
     private var trChipV: View? = null
     private var trChipDismissed = false
     private fun updateTrChip() { trChipV?.visibility = if (engineStarted || trChipDismissed || pipNow()) View.GONE else View.VISIBLE }
-    /** (v438) اسم موديل FreeLLM الشغّال على شريحة الترجمة */
-    private fun modeChipTag(): String = if (Strict.freeText() || Strict.freeGem()) "🆓 " + FreeLlm.liveName().take(20) + " · " else ""
     fun pauseTranslate() { if (engineStarted) { engine.userPaused = true; try { fastTr?.paused = true } catch (_: Throwable) {}; updateTr() } }   // (دمج v1090)
 
     // ===== (دمج v1090) ⚖ متوازن = المحرك البسيط FastTr: كل مفتاح باتش، يفرّغه فيظهر على طول ثم يترجمه =====
@@ -2880,7 +2873,7 @@ open class PlayerActivity : Activity(), Host {
         return if (b.isEmpty()) a else if (a.isEmpty()) b else a + b
     }
     private fun balancedWanted(): Boolean = Cfg.bool("tr_bal", false)
-    /** المتوازن على ترجمة جيميناي الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب · FreeLLM) على المحرك القديم زي ما هي */
+    /** المتوازن على ترجمة جيميناي الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب) على المحرك القديم زي ما هي */
     private fun balancedPath(): Boolean = try {
         !remote && balancedWanted() && Cfg.str("tr_engine", "gem") != "off" && !Offline.on() && !Cfg.groqTx() && TrWizard.method() != "google" &&   // (v1408) جروك مختار = مفيش ⚖ متوازن (FastTr جيميناي) · (v1412) وجوجل مختار برضه — المتوازن جيميناي-بس وكان بيستبدل جوجل في صمت
            
@@ -3012,7 +3005,7 @@ open class PlayerActivity : Activity(), Host {
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 else {
-                    LoadUi.set(chipB, (Offline.liveShort()?.let { "$it · " } ?: modeChipTag()) + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")
+                    LoadUi.set(chipB, (Offline.liveShort()?.let { "$it · " } ?: "") + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")
                     chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
@@ -3033,7 +3026,7 @@ open class PlayerActivity : Activity(), Host {
                 tr.visibility = View.VISIBLE; gearB.visibility = View.VISIBLE   // (v1097)
                 val tx = trIsTx()
                 val soft = hasSoftSubNow()
-                LoadUi.set(tr, if (!engineStarted) (if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (Offline.liveShort()?.let { "$it · " } ?: modeChipTag()) + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) نفس إصلاح تكرار «تفريغ · تفريغ»
+                LoadUi.set(tr, if (!engineStarted) (if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (Offline.liveShort()?.let { "$it · " } ?: "") + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) نفس إصلاح تكرار «تفريغ · تفريغ»
                 val aur2 = Design.isNew() && !engineStarted && !soft && !tx
                 tr.background = if (aur2) auroraPill(10) else ui.box(if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else 0xFFE53935.toInt()) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
@@ -3488,7 +3481,7 @@ open class PlayerActivity : Activity(), Host {
         col.addView(shRow("📴 ٢ · وشبر + ترجمة أوفلاين (HY-MT1.5)", if (mk == "off") "✓ الحالي" else setVal) { closeSheet(); whisperStart() })
         col.addView(shRow("✍ تفريغ بس", if (mk == "txg" || mk == "txw") "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { if (TrProfile.engine() == "off") askVideoLang { offlineQuick(true) } else startGeminiTranscribe() } })
         col.addView(shSection("🎛 المحرك"))   // (v1433) اختيار المحرك من شاشة «المحرك والترجمة» بس — مفيش تبديل محرك جوه القايمة
-        col.addView(shRow("🎛 المحرك والترجمة", when { Cfg.bool("stt_offline", false) -> "ويشبر"; Cfg.str("mt_tr_mode", "") == "groq" -> "جروك"; Cfg.str("mt_tr_mode", "") == "instinct" -> "إنستينكت"; else -> "جيميناي" }, true) { closeSheet(); h.post { trSettings(trAnchor ?: findViewById<View>(android.R.id.content)) } })
+        col.addView(shRow("🎛 المحرك والترجمة", when { Cfg.bool("stt_offline", false) -> "ويشبر"; Cfg.str("mt_tr_mode", "") == "groq" -> "جروك"; else -> "جيميناي" }, true) { closeSheet(); h.post { trSettings(trAnchor ?: findViewById<View>(android.R.id.content)) } })
     }
 
     fun translateMenu(anchor: View) {
@@ -3505,7 +3498,7 @@ open class PlayerActivity : Activity(), Host {
             // (v667) السوفت صب والهارد صب بيتترجموا أوتوماتيك أول ما الفيديو يفتح — مفيش زراير ليهم هنا
             trEngineRows(col, { close() }) { translateMenu(anchor) }   // (v1326) نفس قسم اختيار النظام الموحّد
         } else {
-            col.addView(shHead(Offline.liveLine() ?: ("الترجمة: " + trPct + "% · " + subCountNow() + " جملة" + (if (paused) " (واقفة)" else "")), "الوضع: " + modeName() + (if (Strict.freeText() || Strict.freeGem()) " · 🆓 " + FreeLlm.liveName() else "")))
+            col.addView(shHead(Offline.liveLine() ?: ("الترجمة: " + trPct + "% · " + subCountNow() + " جملة" + (if (paused) " (واقفة)" else "")), "الوضع: " + modeName()))
             col.addView(shDuo(
                 shBtn(if (paused) "▶ كمّل" else "⏸ إيقاف مؤقت", if (paused) SH_BLUE else SH_GRAY) { close(); if (paused) beginTranslate() else pauseTranslate() },
                 shBtn("⏹ إلغاء الترجمة", SH_RED) { close(); h.post { cancelDialog() } }))
@@ -3538,8 +3531,7 @@ open class PlayerActivity : Activity(), Host {
         uri?.let { vu -> if (SubSel.needsChoice(this, vu, subCands(true))) { subSelectSheet(anchor); return } }   // (v1137) أكتر من ملف ترجمة ومفيش اختيار: نسأل
         if (hasSoftSubNow() && softAskedFor != key) { sfChoiceDialog(anchor); return }
         val tx = trIsTx(); val off = TrProfile.engine() == "off"
-        if (!off && Cfg.str("mt_tr_mode", "") == "instinct" && !TgClient.configured()) Notice.show(this, "🔑 إنستينكت محتاج api_id وapi_hash وتسجيل دخول تليجرام — الإعدادات ← المفاتيح ← إنستينكت (مفيش تحويل لجيميناي)", 6000L)
-        LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · " + (if (off) "وشبر أوفلاين" else if (Cfg.str("mt_tr_mode", "") == "groq") "جروك ⚡" else if (Cfg.str("mt_tr_mode", "") == "instinct") "إنستينكت 🤖" else "جيميناي"))   // (v1126) تشخيص: أنهي فرع اشتغل · (v1371) جروك باسمه
+        LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · " + (if (off) "وشبر أوفلاين" else if (Cfg.str("mt_tr_mode", "") == "groq") "جروك ⚡" else "جيميناي"))   // (v1126) تشخيص: أنهي فرع اشتغل · (v1371) جروك باسمه
         val goTr = { here: Boolean ->
             if (here) trHere = true
             when {
@@ -3605,44 +3597,6 @@ open class PlayerActivity : Activity(), Host {
         run()
     }
 
-    /** (v1376 — بطلب علي) اختيار لغة الكلام للويشبر من جوه شيت إعدادات الترجمة (كانت في تبويب الصوت في الإعدادات العامة بس) */
-    /** (v1430 — بطلب علي) تسجيل دخول تليجرام من المشغّل نفسه: رقم ← كود ← (باسورد) — وبعد الدخول بيكمّل اللي كان بيعمله */
-    private fun tgLoginDialog(onReady: () -> Unit) {
-        if (!TgClient.configured()) { Notice.show(this, "🤖 املأ api_id وapi_hash من الإعدادات ← 🔑 المفاتيح ← تليجرام الأول", 3600L); return }
-        var dlgRef: android.app.Dialog? = null
-        dlgRef = shDialog(320) { col, close ->
-            fun build() {
-                col.removeAllViews()
-                col.addView(shHead("🤖 تسجيل الدخول لتليجرام", "عشان إنستينكت يشتغل"))
-                val st = TgClient.authState
-                if (st == TgClient.ST_READY) { close(); onReady(); return }
-                val fld = shField(if (st == TgClient.ST_WAIT_CODE) "كود التفعيل" else if (st == TgClient.ST_WAIT_PASSWORD) "باسورد التحقق بخطوتين" else "رقم الموبايل (+2…)", if (st == TgClient.ST_WAIT_CODE || st == TgClient.ST_WAIT_PASSWORD) "" else Cfg.str("tg_phone", ""))
-                col.addView(shNote(when (st) { TgClient.ST_WAIT_CODE -> "📨 تليجرام بعتلك كود — اكتبه"; TgClient.ST_WAIT_PASSWORD -> "🔐 حسابك عليه خطوتين — اكتب الباسورد"; TgClient.ST_ERROR -> "⚠ " + TgClient.authDetail; else -> "بياناتك محفوظة — دوس تسجيل الدخول" }))
-                col.addView(fld)
-                col.addView(shBtn(if (st == TgClient.ST_WAIT_CODE || st == TgClient.ST_WAIT_PASSWORD) "إرسال" else "🚀 تسجيل الدخول", 0xFF2E7D32.toInt()) {
-                    val v = fld.text.toString().trim()
-                    if (st != TgClient.ST_WAIT_CODE && st != TgClient.ST_WAIT_PASSWORD && v.isNotEmpty()) Cfg.put("tg_phone", v)
-                    Notice.show(this, "⏳ بتواصل مع تليجرام…", 1800L)
-                    Thread {
-                        try {
-                            if (!TgClient.ensure(this)) { h.post { Notice.show(this, "⚠ عميل تليجرام مش متاح", 2800L) }; return@Thread }
-                            TgClient.awaitState(8000L)
-                            when (TgClient.authState) {
-                                TgClient.ST_WAIT_CODE -> TgClient.submitCode(v)
-                                TgClient.ST_WAIT_PASSWORD -> TgClient.submitPassword(v)
-                                TgClient.ST_READY -> {}
-                                else -> TgClient.submitPhone(Cfg.str("tg_phone", ""))
-                            }
-                            TgClient.awaitState(8000L)
-                        } catch (e: Throwable) { val m = e.message ?: "فشل الاتصال"; h.post { Notice.show(this, "⚠ $m", 4000L) } }
-                        h.post { try { if (dlgRef?.isShowing == true) build() } catch (_: Throwable) {} }
-                    }.start()
-                })
-                col.addView(shRow("إغلاق") { close() })
-            }
-            build()
-        }
-    }
 
     private fun pickWhisperLang(onDone: () -> Unit) {
         shDialog(320) { col, close ->
@@ -3663,7 +3617,6 @@ open class PlayerActivity : Activity(), Host {
         trAnchor = anchor   // (v1099) T4: بيستخدمه الرجوع من تفريغ لترجمة
         val d = shDialog(340) { col, close ->
             fun build() {
-                try { TgClient.warmUp(this) } catch (_: Throwable) {}   // (v1429) لو اتسجّل دخول قبل كده: الاتصال يبدأ والحالة تتحدّث
                 col.removeAllViews()   // (v1374 — بطلب علي) إعادة بناء المحتوى في نفس الشيت من غير وميض قفل/فتح
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
@@ -3702,11 +3655,6 @@ open class PlayerActivity : Activity(), Host {
                         "groq" -> {
                             Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); say("⚡ جروك — تفريغ Whisper سحابي سريع")
                             if (Cfg.str("groq_key", "").isBlank()) Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L)
-                        }
-                        "instinct" -> {
-                            Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "instinct"); Cfg.put("tr_engine", "gem"); say("🤖 إنستينكت — الباتشات بتروح لبوت تليجرام")   // (v1426) الخيار الرابع
-                            if (!TgClient.configured()) Notice.show(this, "🔑 إنستينكت محتاج api_id وapi_hash — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
-                            else if (!TgClient.ready() && !Cfg.bool("tg_logged", false)) Notice.show(this, "📲 سجّل دخولك لتليجرام الأول — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
                         }
                         else -> { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); say("☁ جيميناي بيفرّغ الصوت") }
                     }
@@ -3792,11 +3740,6 @@ open class PlayerActivity : Activity(), Host {
                             panel.addView(shNote("الموديل: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" } + " — المفتاح: " + (if (gk) "✅ محفوظ" else "❌ ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح"), !gk))
                             panel.addView(shNote("جروك بيفرّغ ويترجم لوحده بمفاتيح جروك — من غير أي محرك تاني."))
                         }
-                        "instinct" -> {
-                            panel.addView(shNote("تليجرام: " + (if (!TgClient.configured()) "❌ api_id/api_hash ناقصين" else if (TgClient.ready()) "✅ متصل" else if (TgClient.statusLabel() == "بيتصل…") "⏳ بيتصل…" else "❌ مش مسجّل دخول") + " — البوت @instinct_telegram_bot بيتولّى التفريغ والترجمة كلها (فصحى/لهجة) باتشات ٥ دقايق، من غير أي محرك تاني."))
-                            panel.addView(shNote("السرعة واللهجة بتتبعت للبوت كأوامر: الوضع / اللهجة."))
-                            if (TgClient.configured() && !TgClient.ready() && TgClient.statusLabel() == "مش مسجّل دخول") panel.addView(shRow("🔑 تسجيل الدخول لتليجرام", "", true) { tgLoginDialog { again() } })   // (v1430)
-                        }
                         else -> panel.addView(shRow("🔄 جلب الموديلات واختيار واحد", "بيتطبّق على كل المفاتيح") { close(); h.post { modelsPick() } })
                     }
                     return panel
@@ -3807,7 +3750,6 @@ open class PlayerActivity : Activity(), Host {
                     val status = when (kind) {
                         "whisper" -> if (try { Offline.downloaded() } catch (_: Throwable) { false }) "على الجهاز · الموديل متنزّل" else "على الجهاز · الموديل مش متنزّل"
                         "groq" -> "سحابي سريع · المفتاح " + (if (Cfg.str("groq_key", "").isNotBlank()) "محفوظ" else "ناقص")
-                        "instinct" -> "بوت تليجرام · " + TgClient.statusLabel()
                         else -> "سحابي · بمفاتيح جيميناي"
                     }
                     col.addView(shRow((if (on) "☑ " else "☐ ") + label, status) { if (!on) selectEngine(kind) else { expanded = if (expanded == kind) "" else kind; again() } })
@@ -3829,7 +3771,6 @@ open class PlayerActivity : Activity(), Host {
         val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val d = shDialog(if (land) 760 else 360) { col, close ->
             fun build() {
-                try { TgClient.warmUp(this) } catch (_: Throwable) {}   // (v1429) لو اتسجّل دخول قبل كده: الاتصال يبدأ والحالة تتحدّث
                 col.removeAllViews()   // (v1374 — بطلب علي) إعادة بناء المحتوى في نفس الشيت من غير وميض قفل/فتح
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
@@ -3876,11 +3817,6 @@ open class PlayerActivity : Activity(), Host {
                         "groq" -> {
                             Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); say("⚡ جروك — تفريغ Whisper سحابي سريع")
                             if (Cfg.str("groq_key", "").isBlank()) Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L)
-                        }
-                        "instinct" -> {
-                            Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "instinct"); Cfg.put("tr_engine", "gem"); say("🤖 إنستينكت — الباتشات بتروح لبوت تليجرام")   // (v1426) الخيار الرابع
-                            if (!TgClient.configured()) Notice.show(this, "🔑 إنستينكت محتاج api_id وapi_hash — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
-                            else if (!TgClient.ready() && !Cfg.bool("tg_logged", false)) Notice.show(this, "📲 سجّل دخولك لتليجرام الأول — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
                         }
                         else -> { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); say("☁ جيميناي بيفرّغ الصوت") }
                     }
@@ -3933,7 +3869,6 @@ open class PlayerActivity : Activity(), Host {
                     opt("جيميناي", "بمفاتيح جيميناي", !tx && mt == "gemini") { pickMt("gemini") }
                     opt("جروك", "بمفاتيح جروك", !tx && mt == "groq") { if (Cfg.str("groq_key", "").isBlank()) { Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L) } else pickMt("groq") }
                     opt("ويشبر", "إنجليزي بس · لسه مش متوصّل", false) { say("ترجمة ويشبر بتطلّع إنجليزي بس، ولسه مش متوصّلة بالتطبيق") }
-                    opt("إنستينكت", "لسه مش متوصّل", false) { say("ترجمة النص بإنستينكت لسه مش متوصّلة بالتطبيق") }
                     opt("لا، تفريغ بس", "", tx) { setModeChip(TrProfile.TX) }
                 }
 
@@ -3949,7 +3884,6 @@ open class PlayerActivity : Activity(), Host {
                     panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> Cfg.put(engKey(kind, "spd"), st.toString()); setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() })
                     val tx = TrProfile.uiMode() == TrProfile.TX
                     if (kind != "whisper") {
-                        // (v1440) اللهجة: لهذا المحرك بس (إنستينكت بتتبعت للبوت كأمر «اللهجة»)
                         panel.addView(csec("اللهجة"))
                         val ds = listOf("فصحى") + TrProfile.dialects()
                         val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"
@@ -3969,10 +3903,6 @@ open class PlayerActivity : Activity(), Host {
                             val gk = Cfg.str("groq_key", "").isNotBlank()
                             panel.addView(shNote("المفتاح: " + (if (gk) "✅ محفوظ" else "❌ ناقص"), !gk))
                             panel.addView(crow("اختيار اللغة", try { TrWizard.langLabel(Offline.lang()) } catch (_: Throwable) { "تلقائي" }, true) { close(); h.post { pickWhisperLang { h.post { trSettings(anchor) } } } })
-                        }
-                        "instinct" -> {
-                            panel.addView(shNote("تليجرام: " + (if (!TgClient.configured()) "❌ api_id/api_hash ناقصين" else if (TgClient.ready()) "✅ متصل" else TgClient.statusLabel())))
-                            if (TgClient.configured() && !TgClient.ready() && TgClient.statusLabel() == "مش مسجّل دخول") panel.addView(crow("🔑 تسجيل الدخول", "", true) { tgLoginDialog { again() } })
                         }
                         else -> {
                             panel.addView(shNote("المفاتيح: " + (if (try { Strict.noGemKeys() } catch (_: Throwable) { false }) "❌ ناقصة" else "✅ موجودة"), try { Strict.noGemKeys() } catch (_: Throwable) { false }))
@@ -4119,7 +4049,7 @@ open class PlayerActivity : Activity(), Host {
         geminiStart()
     }
 
-    /** (v741) ☁ ترجمة جيميناي لوحده: الصوت بيتبعت باتشات لجيميناي بإعداداته (WAV/AAC + مفاتيحك) — من غير FreeLLM ولا وشبر */
+    /** (v741) ☁ ترجمة جيميناي لوحده: الصوت بيتبعت باتشات لجيميناي بإعداداته (WAV/AAC + مفاتيحك) — من غير وشبر */
     private fun geminiStart() {
         if (logArcPlay != null) { say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم"); return }   // (v1167)
         if (needGeminiKey { geminiStart() }) return   // (v1101)
@@ -4141,57 +4071,8 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:geminiStart", e); say("تعذّر بدء ترجمة جيميناي") }
     }
 
-    /** (v440) 🆓 ترجمة FreeLLM الصوتية: زي جيميناي فلاش لايت — الصوت بيتبعت باتشات للموديلات المجانية وبترجع الترجمة جاهزة (من غير وشبر) */
-    private fun freeGemStart() {
-        if (logArcPlay != null) { say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم"); return }   // (v1167)
-        if (!FreeLlm.audioReady()) { if (!needGeminiKey { freeGemStart() }) say("🆓 ضيف مفتاح جيميناي من الإعدادات ← 🔑 المفاتيح (أو رابط سيرفر FreeLLM)"); return }   // (v1101)
-        try {
-            val dia = TrWizard.dialectWanted().ifBlank { "فصحى" }
-            val pl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", "gemini", dia = dia)
-            Cfg.put("tr_mode_id", Strict.FREE_GEM); SourceMode.set(SourceMode.AUDIO)
-            // (v1119) نفس إصلاح geminiStart: الحفظ بيحتفظ باختيار التفريغ المحفوظ
-            val prevOnly = try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }
-            val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", "gemini", dia = dia, only = prevOnly)
-            try { TrWizard.save(savePl) } catch (e: Throwable) { LogStore.err("Player:freeGemSave", e) }
-            runPlan(pl)
-            try { applyChromeFn() } catch (_: Throwable) {}
-            say("🆓 ترجمة FreeLLM — بيلف على كل مفاتيح جيميناي وكل موديلاتها، ولو موديل/مفتاح وقف بيكمّل بالتاني")
-        } catch (e: Throwable) { LogStore.err("Player:freeGemStart", e); say("تعذّر بدء ترجمة FreeLLM") }
-    }
 
 
-    private fun freeDialog() {
-        shDialog(340) { col, close ->
-            col.addView(shHead("🆓 FreeLLM", "مفاتيح مجانية · سيرفر اختياري"))
-            val eg = shField("مفتاح Gemini المجاني — لو فاضي بياخد أول مفتاح عندك", Cfg.str("fl_gem_key"))
-            val er = shField("مفتاح Groq المجاني (console.groq.com/keys)", Cfg.str("fl_groq_key"))
-            val eu = shField("اختياري: رابط سيرفر FreeLLM (http://192.168.1.5:3000/v1)", Cfg.str("fl_url"))
-            val ek = shField("اختياري: مفتاح السيرفر (LITELLM_MASTER_KEY)", Cfg.str("fl_srv_key"))
-            val em = shField("اختياري: جروب/موديل السيرفر (large أو flash)", Cfg.str("fl_srv_model"))
-            for (e in listOf(eg, er, eu, ek, em)) col.addView(e)
-            val res = ui.text(FreeLlm.statusText(), 11.5f, 0xFF9AA0A6.toInt()).apply { setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(6)) }
-            col.addView(res)
-            fun saveAll() {
-                Cfg.put("fl_gem_key", eg.text.toString().trim()); Cfg.put("fl_groq_key", er.text.toString().trim())
-                Cfg.put("fl_url", eu.text.toString().trim().trimEnd('/')); Cfg.put("fl_srv_key", ek.text.toString().trim()); Cfg.put("fl_srv_model", em.text.toString().trim())
-                FreeLlm.resetAll()
-            }
-            col.addView(shDuo(
-                shBtn("🧪 جرّب", SH_GRAY) {
-                    saveAll(); LoadUi.set(res, "⏳ بيجرّب…")
-                    Thread {
-                        val r = FreeLlm.test()
-                        runOnUiThread { res.text = (if (r.first) "✅ " else "❌ ") + r.second + "ms — " + r.third + "\n" + FreeLlm.statusText() }
-                    }.start()
-                },
-                shBtn("حفظ", SH_BLUE) {
-                    saveAll(); close()
-                    say("🆓 FreeLLM اتحفظ" + (if (FreeLlm.ready()) "" else " — ناقص مفتاح أو رابط سيرفر، مش هيشتغل لحد ما تكتبه") + " — بيتطبّق على الباتشات الجاية")
-                    try { applyChromeFn() } catch (_: Throwable) {}
-                }))
-            col.addView(shBtn("إلغاء", SH_GRAY) { close() }, LinearLayout.LayoutParams(-1, ui.dp(42)).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) })
-        }
-    }
 
     /** (v427) ✍ تفريغ بجيميناي: النص بلغته الأصلية من غير ترجمة */
     private fun startGeminiTranscribe() {
@@ -4206,19 +4087,17 @@ open class PlayerActivity : Activity(), Host {
     // ===================== (v427) ⚙ إعدادات الوضع الحالي (بتتطبّق لايف) =====================
     private var setPop: android.widget.PopupWindow? = null
 
-    /** الوضع الحالي: gem = ترجمة جيميناي · off = وشبر + Libre · txg = تفريغ جيميناي · txw = تفريغ وشبر */
+    /** الوضع الحالي: gem = ترجمة جيميناي · off = وشبر + ترجمة أوفلاين · txg = تفريغ جيميناي · txw = تفريغ وشبر */
     // ===================== (v444) إمكانيات كل وضع: الزراير والإعدادات اللي مش شغّالة في الوضع الحالي بتختفي =====================
     /** dialect = لهجة/لغة الترجمة · tone = أسلوب وعائلي/صريح/ضمائر/تنقيح (🗣) · visual = الوضع البصري 👁 · translates = بيترجم أصلًا */
     private class Caps(val dialect: Boolean, val tone: Boolean, val visual: Boolean, val translates: Boolean)
     private fun caps(mk: String = curModeKey()): Caps = when (mk) {
         "gem" -> Caps(dialect = true, tone = true, visual = true, translates = true)      // (v741) جيميناي لوحده: كل حاجة شغّالة
-        "fgem" -> Caps(dialect = true, tone = true, visual = true, translates = true)     // صوت ← جيميناي (FreeLLM): كل حاجة شغّالة
-        "free" -> Caps(true, true, false, true)                                   // وشبر + مترجم LLM: لهجات وأسلوب
-        "off" -> Caps(false, false, false, true)                                          // وشبر + LibreTranslate: فصحى حرفية بس
+        "off" -> Caps(false, false, false, true)                                          // وشبر + ترجمة أوفلاينTranslate: فصحى حرفية بس
         else -> Caps(false, false, false, false)                                          // تفريغ بس: مفيش ترجمة
     }
-    private fun modeName(mk: String = curModeKey()): String = if (mk == curModeKey() && Cfg.str("mt_tr_mode", "") == "instinct") "🤖 إنستينكت · " + (when (TrProfile.uiMode()) { TrProfile.TX -> "تفريغ بس"; TrProfile.DIA -> "ترجمة لهجة"; else -> "ترجمة فصحى" }) else when (mk) {
-        "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك لوحده (" else "☁ جيميناي لوحده (") + (if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC") + ")"; "fgem" -> "⭐ FreeLLM · صوت ← جيميناي"; "free" -> "🌗 وشبر + FreeLLM"   // (v1371) تفريغ جروك باسمه
+    private fun modeName(mk: String = curModeKey()): String = when (mk) {
+        "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك لوحده (" else "☁ جيميناي لوحده (") + (if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC") + ")"   // (v1371) تفريغ جروك باسمه
         "off" -> "📴 وشبر + ترجمة أوفلاين (فصحى)"; "txg" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "✍ تفريغ بـ Groq ⚡" else "✍ تفريغ بجيميناي"); else -> "✍ تفريغ بوشبر"   // (v1371) جروك باسمه
     }
     private var trAiB: TextView? = null
@@ -4233,24 +4112,7 @@ open class PlayerActivity : Activity(), Host {
             if (sig != lastCapsSig) { lastCapsSig = sig; try { applyChromeFn() } catch (_: Throwable) {} }
         } catch (_: Throwable) {}
     }
-    /** المترجم المختار لوضع «وشبر»: free (لهجات) · google (LibreTranslate فصحى). الافتراضي أحسن واحد جاهز */
-    private fun wTr(): String {
-        val c = Cfg.str("wtr").trim()
-        if (c == "free" && FreeLlm.ready()) return "free"
-        if (c == "google") return "google"
-        return if (FreeLlm.ready()) "free" else "google"
-    }
-    private fun wTrLabel(id: String = wTr()): String = when (id) { "free" -> "FreeLLM · لهجات"; else -> "LibreTranslate · فصحى" }
     private fun whisperStart() { askVideoLang { offlineQuick() } }
-    /** تبديل مترجم وضع وشبر والمحرك شغّال: بيتطبّق على الباتشات الجاية بنفس لغة الفيديو وموديل وشبر */
-    private fun setWhisperTr(kind: String) {
-        if (kind == "free" && !FreeLlm.ready()) { say("🆓 FreeLLM محتاج مفتاح جيميناي (أو Groq) — ضيفه من الإعدادات ← 🔑 المفاتيح"); return }
-        Cfg.put("wtr", kind)
-        Cfg.put("tr_mode_id", when (kind) { "free" -> Strict.FREE_TXT; else -> Strict.SEMI })
-        liveOffline(null, null)
-        say("🌗 المترجم بقى " + wTrLabel(kind) + " — من الباتش الجاي")
-        updateTr()
-    }
 
     /** (v445) خلفية القوايم المنسدلة: زجاج غامق بتدرّج + حد فاتح ورفيع بدل المستطيل المسطّح */
     private fun glassPanelBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (MtGlass.on()) intArrayOf(0xE62C2C2C.toInt(), 0xEB0C0C0C.toInt()) else intArrayOf(0xF2141414.toInt(), 0xF5101017.toInt())).apply {   // (v894) موبايل: زجاج MeeTube — استدارة 24 + حافة مضيئة
@@ -4258,16 +4120,15 @@ open class PlayerActivity : Activity(), Host {
     }
     /** (v450) اسم الوضع الحالي مختصر على زرار «ترجم» عشان تعرف الوضع من غير ما تفتح القايمة */
     private fun modeShort(): String = when (curModeKey()) {
-        "off" -> "🌗 وشبر"; "free" -> "🆓 وشبر+Free"; "gem" -> (if (Cfg.str("mt_tr_mode", "") == "instinct") "🤖 إنستينكت" else if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك" else "☁ جيميناي"); "fgem" -> "🆓 FreeLLM"   // (v1371) جروك باسمه
-        "txg" -> (if (Cfg.str("mt_tr_mode", "") == "instinct") "✍ تفريغ 🤖" else if (Cfg.str("mt_tr_mode", "") == "groq") "✍ تفريغ ⚡" else "✍ تفريغ ☁"); "txw" -> "✍ تفريغ وشبر"; else -> "تلقائي"   // (v1371) جروك باسمه
+        "off" -> "🌗 وشبر"; "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك" else "☁ جيميناي")   // (v1371) جروك باسمه
+        "txg" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "✍ تفريغ ⚡" else "✍ تفريغ ☁"); "txw" -> "✍ تفريغ وشبر"; else -> "تلقائي"   // (v1371) جروك باسمه
     }
     private fun curModeKey(): String {
-        if (Cfg.str("mt_tr_mode", "") == "instinct" || Cfg.str("mt_tr_mode", "") == "groq") return if (TrProfile.uiMode() == TrProfile.TX) "txg" else "gem"   // (v1429) + (v1430) جروك كمان
+        if (Cfg.str("mt_tr_mode", "") == "groq") return if (TrProfile.uiMode() == TrProfile.TX) "txg" else "gem"   // (v1429) + (v1430) جروك كمان
         if (Cfg.bool("stt_offline", false)) return if (TrProfile.uiMode() == TrProfile.TX) "txw" else "off"   // (v1430) ويشبر: من اختيار الشيت مش الخطة القديمة
-        // (v1429) إنستينكت: النوع من اختيار «تفريغ/فصحى/لهجة» مش من خطة قديمة محفوظة
         val id = Strict.id()
-        if (id == "g_wav" || id == "g_aac") return "gem"   // (v741) جيميناي لوحده رجع نظام مستقل (v444 كان دمجه مع FreeLLM)
-        if (id == Strict.SEMI || id == Strict.MT) return "off"
+        if (id == "g_wav" || id == "g_aac") return "gem"
+        if (id == Strict.MT) return "off"
         if (id == "ai_only") return "txg"
         if (id == "w_only") return "txw"
         val sp = TrWizard.savedPlan()
@@ -4286,8 +4147,7 @@ open class PlayerActivity : Activity(), Host {
         val lang = newLang ?: oldLang
         val mdl = newModel ?: Offline.model().id
         val only = curModeKey() == "txw"
-        val freeMode = curModeKey() == "free"   // (v440) وضع وشبر + FreeLLM: نفس الكلام
-        val pl = TrWizard.Plan("offline", "", lang, mdl, "google", "whisper", if (only) "" else if (freeMode) TrWizard.dialectWanted().ifBlank { "فصحى" } else "فصحى", false, free = if (only) "" else if (freeMode) "free" else "", only = only)
+        val pl = TrWizard.Plan("offline", "", lang, mdl, "google", "whisper", if (only) "" else "فصحى", false, free = "", only = only)
         try { TrWizard.save(pl) } catch (e: Throwable) { LogStore.err("Player:liveOffSave", e) }
         try { runPlanCore(pl, false) } catch (e: Throwable) { LogStore.err("Player:liveOff", e) }
         if (lang != oldLang) {
@@ -4328,7 +4188,6 @@ open class PlayerActivity : Activity(), Host {
                 say("🎧 جودة الصوت: " + (if (wav) "WAV" else "AAC (داتا أقل)") + " — الباتشات الجاية")
             }
             "dual" -> { val n = (v.toIntOrNull() ?: 1).coerceIn(0, 2); Cfg.put("dual_listen", n.toString()); say("🎯 التسميع المزدوج: " + kotlin.collections.listOf("مقفول", "ذكي (غير الإنجليزي)", "دايمًا")[n]) }
-            "swap" -> { val on = Cfg.str("tr_autoswap", "on") != "off"; Cfg.put("tr_autoswap", if (on) "off" else "on"); say("🔄 البديل التلقائي: " + (if (on) "اتقفل" else "اتفتح")) }
             "term" -> { val on = TermNotes.enabled(); Cfg.put("term_notes", if (on) "off" else "on"); say("📖 نبذة المصطلحات: " + (if (on) "اتقفلت" else "اتفتحت")) }
         }
     }
@@ -4366,7 +4225,7 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shNote("بيستهلك طلبات جيميناي أكتر (باتش واحد = طلبين + سماعات قصيرة للخلافات). محتاج مفتاحين على الأقل."))
         }
         fun keysSection() {
-            col.addView(shHead("🔑 مفاتيح جيميناي", "$keysN مفتاح" + (if (mk == "fgem") " · كل مفتاح بيلف على كل الموديلات · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق" else if (mk == "gem") " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق" else "")))
+            col.addView(shHead("🔑 مفاتيح جيميناي", "$keysN مفتاح" + (if (mk == "gem") " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق" else "")))
             col.addView(shRow("➕ ضيف مفتاح جيميناي") {
                 setPop?.dismiss()
                 showKeyGuide { k ->
@@ -4399,20 +4258,6 @@ open class PlayerActivity : Activity(), Host {
             col.addView(rm, LinearLayout.LayoutParams(-1, -2))
             col.addView(shNote(curM.note))
         }
-        fun translatorSection() {
-            col.addView(shHead("🔤 المترجم (بعد تفريغ وشبر)", "FreeLLM بيدّي لهجات · Libre فصحى حرفية"))
-            val r = shFlow()
-            for ((id, lb) in listOf("free" to "🆓 FreeLLM · لهجات", "google" to "🌐 LibreTranslate · فصحى")) {
-                val on = (mk == "free" && id == "free") || (mk == "off" && id == "google")
-                r.addView(shChip(lb, on) { setPop?.dismiss(); if (!on) setWhisperTr(id) }, cLp())
-            }
-            col.addView(r, LinearLayout.LayoutParams(-1, -2))
-        }
-        fun freeSection() {
-            col.addView(shHead("🆓 FreeLLM", "الشغّال دلوقتي: " + FreeLlm.liveName()))
-            col.addView(shNote(if (curModeKey() == "fgem" && FreeLlm.serverUrl().isEmpty()) FreeLlm.rotationText() else FreeLlm.statusText()))
-            col.addView(shRow("🆓 إعدادات FreeLLM (مفاتيح · سيرفر · تجربة)", "", true) { setPop?.dismiss(); freeDialog() })
-        }
         fun termRow() {
             val tnOn = TermNotes.enabled()
             col.addView(shRow("📖 نبذة المصطلحات الطبية", if (tnOn) "✅ شغّال" else "⏸ مقفول") {
@@ -4422,32 +4267,22 @@ open class PlayerActivity : Activity(), Host {
 
         if (page == null) {
             // ---- الصفحة الرئيسية: صف لكل قسم بقيمته ----
-            val head = when (mk) { "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك لوحده" else "☁ جيميناي لوحده"); "off" -> "🌗 وشبر + LibreTranslate"; "free" -> "🆓 وشبر + FreeLLM"; "fgem" -> "⭐ FreeLLM · صوت ← جيميناي"; "txg" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ تفريغ Groq" else "☁ تفريغ جيميناي"); else -> "📴 تفريغ وشبر" }   // (v1371) جروك باسمه
+            val head = when (mk) { "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك لوحده" else "☁ جيميناي لوحده"); "off" -> "🌗 وشبر + ترجمة أوفلاين"; "txg" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ تفريغ Groq" else "☁ تفريغ جيميناي"); else -> "📴 تفريغ وشبر" }   // (v1371) جروك باسمه
             col.addView(shHead("🔧 متقدم", head + " · بتتطبّق فورًا وانت شغّال"))
             col.addView(shRow("→ رجوع لإعدادات الترجمة") { setPop?.dismiss(); h.post { trSettings(anchor) } })
             val warnLang = try { whisperAdvice(Offline.lang()) != null } catch (_: Throwable) { false }
             if (caps(mk).dialect) col.addView(shRow("🌐 اللهجة والأسلوب", Cfg.str("conv_dialect", "").ifBlank { "فصحى" }, true) { setPop?.dismiss(); langPopup(anchor) })
-            else col.addView(shNote(if (caps(mk).translates) "الوضع ده بيترجم فصحى حرفية بس — للهجات اختار مترجم FreeLLM" else "مفيش ترجمة في الوضع ده (تفريغ بس)"))
+            else col.addView(shNote(if (caps(mk).translates) "الوضع ده بيترجم فصحى حرفية بس" else "مفيش ترجمة في الوضع ده (تفريغ بس)"))
             fun hLang() = col.addView(shRow("🌍 لغة الفيديو", TrWizard.langLabel(Offline.lang()) + (if (warnLang) " ⚠" else ""), true, warnLang) { go("lang") })
             fun hModel() = col.addView(shRow("🎧 موديل وشبر", Offline.model().label + (if (warnLang) " ⚠" else ""), true, warnLang) { go("model") })
-            fun hTr() = col.addView(shRow("🔤 المترجم", wTrLabel(if (mk == "free") "free" else "google"), true) { go("tr") })
             fun hAudio() = col.addView(shRow("🎧 جودة الصوت", if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC", true) { go("audio") })
             fun hKeys() = col.addView(shRow("🔑 مفاتيح جيميناي", "$keysN", true) { go("keys") })
-            fun hFree() = col.addView(shRow("🆓 FreeLLM", FreeLlm.liveName().take(20), true) { go("free") })
-            fun swapRow() {
-                val swapOn = Cfg.str("tr_autoswap", "on") != "off"
-                col.addView(shRow("🔄 بديل تلقائي لو جيميناي وقف", if (swapOn) "✅ شغّال" else "⏸ مقفول") {
-                    setPop?.dismiss(); Cfg.put("tr_autoswap", if (swapOn) "off" else "on"); say("🔄 البديل التلقائي: " + (if (swapOn) "اتقفل" else "اتفتح"))
-                })
-            }
             when (mk) {
                 "gem" -> {
-                    hAudio(); hKeys(); swapRow()
+                    hAudio(); hKeys()
                     col.addView(shNote("🧠 الموديل: " + Cfg.str("model", Models.DEFAULT).ifBlank { Models.DEFAULT } + " (ثابت)"))
                     termRow()
                 }
-                "fgem" -> { hAudio(); hKeys(); hFree(); swapRow() }
-                "free" -> { hTr(); hLang(); hModel(); hFree(); termRow() }
                 "off" -> {
                     hLang(); hModel()
                     col.addView(shSection("📴 موديل الترجمة الأوفلاين (للعربي بس)"))
@@ -4463,10 +4298,8 @@ open class PlayerActivity : Activity(), Host {
             when (page) {
                 "lang" -> langSection()
                 "model" -> modelSection()
-                "tr" -> translatorSection()
                 "audio" -> audioSection()
                 "keys" -> keysSection()
-                "free" -> freeSection()
             }
         }
         setPop = showSheet(anchor, col, 340, "modeSettings") { pw -> if (setPop === pw) setPop = null }
@@ -4791,7 +4624,7 @@ open class PlayerActivity : Activity(), Host {
         diagAt = now; diagN++
         val txtOff = try { player.exo()?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) == true } catch (_: Throwable) { false }
         // (v1116) FIX 1: النقط من المحرك الشغّال فعلًا — المتوازن (FastTr) ليه حوض مفاتيح خاص بيه، والمحرك القديم حوضه في Engine
-        val dots = try { if (Cfg.str("mt_tr_mode", "") == "instinct") "🤖" else if (Cfg.groqTx()) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقطة جروك في التشخيص
+        val dots = try { if (Cfg.groqTx()) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقطة جروك في التشخيص
         diagLog("🔬 عرض @" + fmtMs(cur) + " · حلقة_وقعت=" + bad + "(" + errN + ") · cc=" + ccOn + " · أصلية=" + nativeCue.length + "ح · مسارات_نص=" + sfNativeCountNow() + " · نص_مقفول=" + txtOff +
             " · hide=" + sfHideNative + " · ترجمة_شغالة=" + engineStarted + " · جمل_المحرك=" + engine.subs.size + " · نوع=" + (if (trIsTx()) "تفريغ" else "ترجمة") + "/علم=" + engine.transOnly + " · " + SongHint.state() + " · مفاتيح=" + dots + " · ظاهر=" + (sub.visibility == View.VISIBLE) + "/" + sub.height + " · curIdx=" + curIdx)
     }
@@ -6587,7 +6420,7 @@ open class PlayerActivity : Activity(), Host {
                 }
                 if (now - lastBeat > 20000) { lastBeat = now; LogStore.add("💓 ${LogStore.heapLine()} · ${if (player.isPlaying) "بيشتغل" else "واقف"} @${fmtMs(cur)} · مترجم ${(engine.coveredSec() / 60).toInt()}د · ${engine.subs.size} جملة") }
                 run { val pc = covPct(); val wp = Offline.livePct() * 1000 + Offline.runIdx; if (pc != trPct || wp != lastWp) { trPct = pc; lastWp = wp; updateTr() }; val dn = dotsNow(); if (dn != lastDotsShown) { lastDotsShown = dn; updateTr() }; netStallWatch() }
-                if (fullMode) { fsBadge.set("🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ((try { engine.offlineBrief() } catch (_: Throwable) { null }) ?: "")); fsBadge.setOn(engineStarted && !engine.userPaused, ((Strict.freeText() || Strict.freeGem()) && FreeLlm.waiting)); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = الوضع الصوتي شغّال
+                if (fullMode) { fsBadge.set("🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ((try { engine.offlineBrief() } catch (_: Throwable) { null }) ?: "")); fsBadge.setOn(engineStarted && !engine.userPaused, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = الوضع الصوتي شغّال
                 if (fullMode && ::visual.isInitialized) {   // (v431) الجزء البصري (👁 + الفاصل) بيظهر بس لما الوضع البصري شغّال؛ غير كده الكبسولة صوتي بس
                     val vOn = visual.running; val vv = if (vOn) View.VISIBLE else View.GONE
                     if (visBadge.visibility != vv) visBadge.visibility = vv
@@ -6732,21 +6565,6 @@ open class PlayerActivity : Activity(), Host {
         say("⬇ التنزيل بدأ — بيكمّل حتى لو خرجت من الفيديو (تابعه من مركز التحميل)")
     }
 
-    private fun altPathCheck() {
-        Notice.show(this, "⏳ بفحص المسار البديل…", 1800L)
-        Thread {
-            val wOk = try { Offline.engine().ready() || Offload.wanted() } catch (_: Throwable) { false }
-            val g = try { TrWizard.probeGoogle() } catch (t: Throwable) { Pair(false, (t.message ?: t.javaClass.simpleName).take(80)) }
-            runOnUiThread {
-                try {
-                    GAlert(this).setTitle("🩺 حالة المسار البديل")
-                        .setMessage("🎙 وشبر (التفريغ على الجهاز): " + (if (wOk) "✅ جاهز" else "❌ موديل الوشبر مش متنزّل — نزّله من إعدادات الترجمة") + "\n🌐 جوجل ترانسليت: " + (if (g.first) "✅ شغال (" + g.second + ")" else "❌ مش بيرد: " + g.second) + "\n\nالمحرك الحالي: " + (if (TrWizard.method() == "google") "🎙 المسار البديل مفعّل" else "☁ جيميناي"))
-                        .setPositiveButton("تمام", null)
-                        .show()
-                } catch (t: Throwable) { LogStore.err("Player:altChk", t) }
-            }
-        }.apply { isDaemon = true }.start()
-    }
 
     /** (v1320) جلب موديلات المفتاح من جوجل واختيار واحد بيتطبّق على كل المفاتيح — نفس زرار الإعدادات (تغيير يدوي بس، مفيش fallback) */
     private fun modelsPick() {
@@ -8453,9 +8271,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v151) بينفّذ كل الخيارات المحددة في قايمة ✨ بالترتيب بدوسة واحدة، وكل خطوة بتستنى اللي قبلها */
     fun applyAiOptions(sel: Collection<String> = aiSel) {
         if (sel.isEmpty()) { say("اختار خيار واحد على الأقل من القايمة"); return }
-        // (v360) من غير مفتاح جيميناي، المهام الجانبية بتكمّل بمحرك LLM المختار (conv_via) — نفس شرط Engine.bgCall
-        val llmOk = ExtLlm.byId(Cfg.str("conv_via", "").trim())?.let { ExtLlm.configured(it) && ExtLlm.enabled(it) && ExtLlm.blockedWhy(it) == null } == true
-        if (Cfg.allMainKeys().isEmpty() && conf.keys.isEmpty() && !llmOk) { say("ضيف مفتاح API (أو اختار محرك LLM للمهام الجانبية) الأول"); return }
+        if (Cfg.allMainKeys().isEmpty() && conf.keys.isEmpty()) { say("ضيف مفتاح API الأول"); return }
         val order = listOf("refine", "dial", "family", "pron", "dedup").filter { it in sel }
         val results = ArrayList<String>()
         var stopped = false
@@ -8718,19 +8534,9 @@ open class PlayerActivity : Activity(), Host {
             for ((v, f) in kmLabels) v.text = f(KeyMode.clamp(Cfg.int("kmode", 3)))
             if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "")   // (v257) اللهجة اللي اخترتها في الشاشة
             LogStore.add("🎛 طريقة الترجمة: أوفلاين — لغة=" + pl.lang.ifEmpty { "تلقائي" } + " · محرك=" + pl.engine + " · موديل=" + pl.model + " · ترجمة=" + pl.method + " · لهجة=" + pl.dialect.ifBlank { "فصحى" })
-            if (startNow) say(if (pl.only) "✍ أوفلاين · " + TrWizard.langLabel(pl.lang) + " · تفريغ بس (من غير ترجمة)" else "📴 أوفلاين · " + TrWizard.langLabel(pl.lang) + " · " + (if (pl.method == "google") "ترجمة جوجل" else "ترجمة جيميناي") + "\n" + ExtTranslate.setupLine())
+            if (startNow) say(if (pl.only) "✍ أوفلاين · " + TrWizard.langLabel(pl.lang) + " · تفريغ بس (من غير ترجمة)" else "📴 أوفلاين · " + TrWizard.langLabel(pl.lang) + " · " + "ترجمة جيميناي")
             if (startNow) beginTranslate() else engineKick()
             if (startNow) TrWizard.startNotices(pl).forEachIndexed { i, m -> h.postDelayed({ try { Notice.show(this, m, 4500L) } catch (e: Throwable) { LogStore.err("Player:startNotices", e) } }, 600L + i * 3200L) }   // (v255)
-        } else if (pl.cloud) {
-            // (v274) أونلاين بمحرك خارجي: نفس مسار «نسخ ثم ترجمة سياقية» (التفريغ سحابي) والترجمة بالسلسلة: المحرك المختار ← الباقي ← جوجل ← جيميناي بمفاتيحك
-            TrPresets.byId("transcript")?.let { TrPresets.apply(it) }
-            try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc) } catch (e: Throwable) { LogStore.err("Player:runPlan", e) }
-            for ((v, f) in kmLabels) v.text = f(KeyMode.clamp(Cfg.int("kmode", 3)))
-            if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "")
-            LogStore.add("🎛 طريقة الترجمة: أونلاين بمحرك خارجي — ترجمة=" + pl.ext + " · تفريغ=" + (TrWizard.sttCandidate(pl.ext)?.id ?: "؟") + " · السلسلة: " + ExtTranslate.chainLabel())
-            if (startNow) say(if (pl.only) "✍ تفريغ سحابي بس (من غير ترجمة)" else "☁ " + (ExtLlm.byId(pl.ext)?.label ?: pl.ext) + " · تفريغ سحابي\n" + ExtTranslate.setupLine())
-            if (startNow) beginTranslate() else engineKick()
-            if (startNow) TrWizard.startNotices(pl).forEachIndexed { i, m -> h.postDelayed({ try { Notice.show(this, m, 4500L) } catch (e: Throwable) { LogStore.err("Player:startNotices", e) } }, 600L + i * 3200L) }
         } else {
             val pr = TrPresets.byId(pl.onlineId)
             if (pr != null) applyPreset(pr, pl.only, false, startNow)
@@ -8782,7 +8588,7 @@ open class PlayerActivity : Activity(), Host {
     fun langPopup(anchor: View) {
         langPop?.let { if (it.isShowing) { it.dismiss(); langPop = null; return } }
         if (!::engine.isInitialized) { say("استنى لحظة — الفيديو لسه بيتحمّل"); return }   // (v262) engine lateinit: الضغط قبل التحميل كان بيكرّش
-        if (!caps().dialect) { say("🗣 اللهجة والأسلوب مش شغّالين في «" + modeName() + "» — اختار وضع من اللي فيها لهجات (FreeLLM / وشبر + مترجم LLM)"); return }   // (v444)
+        if (!caps().dialect) { say("🗣 اللهجة والأسلوب مش شغّالين في «" + modeName() + "»"); return }   // (v444)
         val langs = listOf("فصحى", "مصري")
         val curL = Cfg.str("conv_dialect", "").ifBlank { "فصحى" }
         if (RcCapture.active) {   // (v1051) اختيار اللهجة على الموبايل (الأسلوب والشدة سلايدرات: لسه على التلفزيون)

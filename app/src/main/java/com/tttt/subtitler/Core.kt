@@ -274,26 +274,19 @@ object Cfg {
 
     /** (v1369 — بطلب علي) تفريغ Groq سحابي مختار وشغّال؟ (المفتاح لازم يكون موجود) */
     fun groqTx(): Boolean = false   // (v1458) جيميناي هو المحرك الوحيد
-    /** (v1426) ماسورة إنستينكت (بوت تليجرام) مختارة وجاهزة الإعداد */
-    fun instinctTx(): Boolean = false   // (v1458) جيميناي هو المحرك الوحيد //   // (v1435) إنستينكت مختار = بيشتغل إنستينكت بس؛ لو الإعداد ناقص الباتش يفشل برسالة واضحة بدل ما يتحوّل لجيميناي بصمت
 
     fun snapshot(): Conf {
         val (main0, rf0, bk0) = roles()
         // (v369) وضع أومني روت: مفاتيح جيميناي مابتتلمسش خالص (المحرك يشتغل بمفتاح محلي وهمي، والطلبات كلها بأومني روت)
         val omni = false   // (v395) وضع أومني روت اتشال
         val strict = Strict.noGemKeys()   // (v436) + وشبر/FreeLLM · (v410) نص-أونلاين / أوفلاين: جيميناي ممنوع (مفتاح محلي وهمي بس)
-        val srv = Strict.freeGem() && FreeLlm.serverUrl().isNotEmpty()   // (v443) سيرفر FreeLLM بتاعك لو مكتوب = هو اللي يوزّع (زي الأول)
-        val srvOnly = srv   // سيرفر FreeLLM: مفيش احتياطي/تنقيح جيميناي
-        val rot = !srv && !srvOnly && !strict && FreeLlm.rotating()   // (v443) جيميناي بقى FreeLLM: كل مفتاح بيلف على كل موديلات جيميناي
-        fun w(l: List<String>): List<String> = if (rot) l.map { FreeLlm.wrap(it) } else l
-        val rf = if (omni || strict || srvOnly) emptyList() else w(rf0)
-        val bk = if (omni || strict || srvOnly) emptyList() else w(bk0)
-        // (v259) من غير أي مفتاح + أوفلاين + ترجمة جوجل: مفتاح محلي وهمي يخلّي المحرك يشتغل (الطلبات لجيميناي بتترفض محليًا)
-        val main = if (srv) listOf(FreeLlm.KEY) else if (omni || strict || (main0.isEmpty() && rf.isEmpty() && bk.isEmpty() && TrWizard.googleOn())) listOf(LocalKey.ID) else if (Strict.freeGem() && main0.isEmpty()) listOf(FreeLlm.KEY) else w(main0)
+        val rf = if (omni || strict) emptyList() else rf0
+        val bk = if (omni || strict) emptyList() else bk0
+        val main = if (omni || strict) listOf(LocalKey.ID) else main0
         return Conf(
             main, bk, str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT },
             str("lang", "فصحى"), str("style", "تلقائي"),
-            (if (instinctTx()) 300 else if (groqTx()) int("groq_chunk2", 300).coerceIn(60, 3600) else int("chunk", 45).coerceIn(10, 600)), int("ahead", 3).coerceIn(0, 50), int("atrack", 1).coerceAtLeast(1),   // (v1379 — بطلب علي) باتش جروك = ٣٠ دقيقة (فيديو أقصر من ٣٠ د = باتش واحد كامل)
+            (if (groqTx()) int("groq_chunk2", 300).coerceIn(60, 3600) else int("chunk", 45).coerceIn(10, 600)), int("ahead", 3).coerceIn(0, 50), int("atrack", 1).coerceAtLeast(1),   // (v1379 — بطلب علي) باتش جروك = ٣٠ دقيقة (فيديو أقصر من ٣٠ د = باتش واحد كامل)
             emptyList() /* جدول الشخصيات اليدوي اتشال — الشخصيات بتتحلل تلقائيًا */, str("gloss"),
             true, true, true,   // (v229) تحليل الشخصيات · تصحيح الضمائر · ترجمة القالب: أوتوماتيك دايمًا (اتشال مفتاحهم من الإعدادات)
             1 /* (v141) طلب واحد لكل مفتاح */, bool("hitiming", false), true /* (v229) سد الفجوات أوتوماتيك دايمًا */,
@@ -807,8 +800,6 @@ object Api {
     fun generate(model: String, key: String, prompt: String, wav: ByteArray? = null,
                  maxTokens: Int = 8192, temp: Double = 0.1, json: Boolean = true, search: Boolean = false): Result {
         if (key == LocalKey.ID) throw NoKey()   // (v259)
-        if (FreeLlm.isWrapped(key)) return FreeLlm.generateKey(key, prompt, wav, maxTokens, temp, json, search)   // (v443) جيميناي = FreeLLM: المفتاح بيلف على كل موديلاته
-        if (FreeLlm.isKey(key)) return FreeLlm.generate(prompt, wav, maxTokens, temp, json)   // (v440) FreeLLM الصوتي
         val n = gemSeq.incrementAndGet()
         val kind = if (wav != null) "صوت" else "نص"
         val tail = "…" + key.takeLast(4)
@@ -860,7 +851,7 @@ object Api {
      */
     fun generateStream(model: String, key: String, prompt: String, wav: ByteArray?,
                        maxTokens: Int, temp: Double, onText: (String) -> Unit): Result {
-        if (key == LocalKey.ID || FreeLlm.isWrapped(key) || FreeLlm.isKey(key)) return generate(model, key, prompt, wav, maxTokens, temp, true, false)
+        if (key == LocalKey.ID) return generate(model, key, prompt, wav, maxTokens, temp, true, false)
         val n = gemSeq.incrementAndGet()
         val t0 = System.currentTimeMillis()
         LogStore.add("🌐 [جيميناي #$n] طلب ⚡stream ← ${model.removePrefix("gemini-")} · مفتاح …${key.takeLast(4)} · " + (if (wav != null) "صوت ${wav.size / 1024}KB" else "نص ${prompt.length}حرف"))
