@@ -227,8 +227,9 @@ object SubSidecar {
             // (v667) مفيش تطابق بالاسم: فولدر فيه «1.mp4» و«ترجمة رقم 1.srt» (أو فولدر فرعي اسمه ترجمة/subs) ← نطابق بالرقم الأخير في الاسم
             if (c.isEmpty()) {
                 fun digits(x: String): String = buildString { for (ch in x) append(if (ch in '\u0660'..'\u0669') ('0' + (ch - '\u0660')) else if (ch in '\u06F0'..'\u06F9') ('0' + (ch - '\u06F0')) else ch) }
-                fun lastNum(x: String): Long? = Regex("\\d+").findAll(digits(x)).lastOrNull()?.value?.toLongOrNull()
+                fun lastNum(x: String): Long? = Regex("\\d+").findAll(digits(x).replace(Regex("(?i)\\b\\d{3,4}p\\b|\\b\\d{3,4}x\\d{3,4}\\b|\\b[xh]\\.?26[45]\\b"), " ")).lastOrNull()?.value?.toLongOrNull()   // (v1447) رموز الجودة (720p…) مش رقم حلقة
                 val vn = lastNum(f.nameWithoutExtension)
+                val evTok = SubSel.epToken(f.nameWithoutExtension)   // (v1447) فيه توكن حلقة (S07E04) ← المطابقة بيه بس
                 if (vn != null) {
                     val pool = ArrayList<java.io.File>(files)
                     try {
@@ -237,7 +238,7 @@ object SubSidecar {
                     } catch (_: Throwable) {}
                     // (v703) الرقم لوحده مش كفاية: الفيديو اسمه رقم بس، أو حروف الاتنين متشابهة (غير كده كان بياخد ملف فيلم تاني)
                     val vl = norm(f.nameWithoutExtension.filter { !it.isDigit() })
-                    c = pool.filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase() in exts && lastNum(it.nameWithoutExtension) == vn &&
+                    c = pool.filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase() in exts && (if (evTok != null) SubSel.epToken(it.nameWithoutExtension) == evTok else lastNum(it.nameWithoutExtension) == vn) &&
                         (vl.isEmpty() || norm(it.nameWithoutExtension.filter { ch -> !ch.isDigit() }).let { sl -> sl.isNotEmpty() && (sl.contains(vl) || vl.contains(sl)) }) }
                     if (c.isNotEmpty()) LogStore.add("💬 سوفت صب: تطابق بالرقم ($vn) ← «" + c.first().name + "»")
                 }

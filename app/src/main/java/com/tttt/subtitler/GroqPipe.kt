@@ -38,7 +38,10 @@ class GroqPipe(
         val lang = try { Offline.lang() } catch (_: Throwable) { "" }   // لغة الكلام اليدوية (لو متحددة) بتتبعت لـ Groq، غير كده بيكتشف لوحده
         val wav = bytes.size > 4 && bytes[0] == 'R'.toByte() && bytes[1] == 'I'.toByte() && bytes[2] == 'F'.toByte() && bytes[3] == 'F'.toByte()   // RIFF
         val stylePrompt = "Transcribe the audio exactly as spoken, in its own language. لو الكلام عربي، فرّغه بالعامية الطبيعية زي ما بيتقال بالظبط — من غير تحويله لفصحى رسمية ولا ألفاظ قديمة."   // (v1375 — بطلب علي: «التفريخ في الجروك عربي سيء جدا وطالع باشا»)
-        val (dl, segs) = try { GhAudio.groqTranscribeAudio(key, model, lang, if (wav) "chunk.wav" else "chunk.m4a", if (wav) "audio/wav" else "audio/mp4", bytes, stylePrompt) { host.log(it) } } catch (e: Throwable) { groqDot.set(2); throw e }   // (v1373) 🔴 عند فشل الطلب
+        val tG = System.currentTimeMillis(); val gDone = java.util.concurrent.atomic.AtomicBoolean(false)
+        Thread { try { Thread.sleep(60_000L); if (!gDone.get()) host.log("⏳ Groq: لسه مستني الرد بقاله 60ث · الملف " + (bytes.size / 1024) + "KB") } catch (_: Throwable) {} }.apply { isDaemon = true; start() }   // (v1447) تشخيص رد جروك المتأخر
+        val (dl, segs) = try { GhAudio.groqTranscribeAudio(key, model, lang, if (wav) "chunk.wav" else "chunk.m4a", if (wav) "audio/wav" else "audio/mp4", bytes, stylePrompt) { host.log(it) } } catch (e: Throwable) { gDone.set(true); groqDot.set(2); throw e }   // (v1373) 🔴 عند فشل الطلب
+        gDone.set(true); if (System.currentTimeMillis() - tG > 60_000L) host.log("⏱ Groq: الرد جه بعد " + (System.currentTimeMillis() - tG) / 1000 + "ث")
         groqRan.set(true); groqLang.set(dl); groqDot.set(1); host.log("⚡ Groq (" + model + "): رجّع " + segs.size + " مقطع" + (if (dl.isNotEmpty()) " · اللغة: " + dl else ""))   // (v1371) إثبات واضح إن Groq هو اللي فرّغ
         val out = JSONArray()
         for (g in segs) {

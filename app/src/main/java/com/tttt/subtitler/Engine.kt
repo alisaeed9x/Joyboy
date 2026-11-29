@@ -702,6 +702,7 @@ class Engine(
                 continue
             }
             if (now < (autoAt[i] ?: 0L)) continue
+            if (mountedPipe() != Pipe.Id.GEMINI && (0 until i).any { it !in inflight && !isDone(it, d) }) continue   // (v1447) مسارات الباتش-باتش: مفيش إعادة لباتش بعيد قبل ما اللي قبله يخلص
             autoTries[i] = n + 1; autoAt[i] = now + 12_000L * (n + 1)
             if (announced.add(i)) host.notice(if (zero) "⚠ باتش ${i + 1} رجع من غير جمل — بعيده للتأكد" else if (b.mark == "❌") "❌ باتش ${i + 1} فشل — بعيده تلقائي" else "⚠ باتش ${i + 1} رجع ناقص — بعيده تلقائي")
             host.log("🔁 إعادة تلقائية لباتش ${i + 1} (${n + 1}/$limit)")
@@ -928,7 +929,7 @@ class Engine(
             subs = Subs.unifyOverlaps(Subs.dedup((if (s.chunkSec == conf.chunkSec) s.subs else s.subs.map { it.copy(chunk = -1) }).map { Subs.collapseSelfRepeat(it) }))
             if (s.subs.isNotEmpty()) { for (r in s.done) done.add(r[0], r[1]) }
             else if (s.done.isNotEmpty()) host.log("♻ التقدم المحفوظ فيه دقايق «مخلّصة» من غير ولا جملة — هتتعاد الترجمة من الأول (v263)")
-            for (r in s.failed) failed[Math.round(r[0] / ch).toInt()] = MAX_FAILS
+            if (s.subs.isNotEmpty()) for (r in s.failed) failed[Math.round(r[0] / ch).toInt()] = MAX_FAILS   // (v1447) مفيش جمل محفوظة ← الفشل القديم مبيترجعش
             // (v999 ملاحظة 4) تحميل تاني لنفس الملف (بعد اختيار ترجمة الاستوديو) مبيكررش القوايم
             chars.clear()
             gloss.clear()
@@ -1410,6 +1411,20 @@ class Engine(
         }
         try { return prepareInner(i, force).also { prepBusy.remove(i) } } finally { prepJobs.remove(i) }
     }
+    private val decGate = Object(); private val decWait = java.util.TreeSet<Int>(); private var decActive = 0
+    /** (v1447) سقف 2 فك صوت متوازي (الفك CPU-bound: التوازي الزيادة بيأخّر باتش 1)، والأقل رقم باتش بياخد الدور أولًا. false = اتقفلت الترجمة وانت مستني */
+    private fun decEnter(i: Int): Boolean {
+        synchronized(decGate) {
+            decWait.add(i)
+            while (!(decActive < 2 && decWait.first() == i)) {
+                if (!running || isClosed) { decWait.remove(i); decGate.notifyAll(); return false }
+                try { decGate.wait(400) } catch (_: InterruptedException) { decWait.remove(i); decGate.notifyAll(); return false }
+            }
+            decWait.remove(i); decActive++
+            return true
+        }
+    }
+    private fun decExit() { synchronized(decGate) { if (decActive > 0) decActive--; decGate.notifyAll() } }
     private fun prepareInner(i: Int, force: Boolean = false): Prep? {
         claimed.remove(i)   // محاولة جديدة للباتش ده من الأول
         val d = currentDur()
@@ -1426,7 +1441,9 @@ class Engine(
         if (i == 0 && engineStartMs > 0) host.log("⏱ باتش 1 بدأ تجهيز صوته بعد ${System.currentTimeMillis() - engineStartMs}ms من ضغطة الزرار")   // (v1354)
         val t0 = System.currentTimeMillis()
         val s0 = src()
-        var w = s0.wav(start, rawEnd)
+        val gated = mountedPipe() != Pipe.Id.GEMINI   // (v1447) جروك/إنستينكت/ويشبر: سقف 2 فك صوت، الأقل رقم أولًا
+        if (gated && !decEnter(i)) return null
+        var w = try { s0.wav(start, rawEnd) } catch (e: Throwable) { if (gated) decExit(); throw e }
         // فك الصوت ساعات بيرجع null مؤقتًا (المصدر لسه بيفتح / شبكة) — نعيد قبل ما نعتبر المقطع من غير صوت
         // (v1374 — بطلب علي: «أول باتش مبيتفرغش») الفك ساعات بيبقى مش جاهز في أول ~١٥ ثانية بعد ضغطة الزرار (ويسبر وجروك) — نعيد محاولات أكتر وبرده أطول في فترة البداية قبل ما نحكم إن المقطع فاضي
         // (v1377) باتش 1 ميزانيته ٦٠ث من ضغطة الزرار مش ١٥: تجهيزه ممكن يتأخر بالتزاحم (جهاز علي بدأ بعد 20.6ث) فياخد ٣ محاولات بس ويتحكم عليه فاضي وهو فيه كلام
@@ -1435,6 +1452,7 @@ class Engine(
         val waitMs = if (startup) 1400L else 700L
         var retry = 0
         while (w == null && running && retry++ < maxTry) { host.log("… المقطع ${i + 1}: الصوت لسه ما طلعش — محاولة ${retry + 1}/${maxTry + 1}"); nap(waitMs); w = s0.wav(start, rawEnd) }
+        if (gated) decExit()
         if (w == null) {
             if (isClosed || !running) return null   // (v1376 — بطلب علي: «جروك أول باتش مجاش كامل») الإلغاء أثناء محاولات فك الصوت كان بيدخل فرع «مفيش صوت» ويعلّم المجال done ويحفظه نهائي — أول خطوات الباتش كانت بتضيع
             host.log("… المقطع ${i + 1} مفيهوش صوت")
@@ -1901,7 +1919,7 @@ class Engine(
         if (keyless) closed.add("التنقيح")
         if (!fillOk()) closed.add("سدّ الفجوات والثغرات")
         if (closed.isEmpty()) return
-        val why = if (keyless) "مفيش مفتاح جيميناي" else "مسار جوجل المجاني"
+        val why = if (keyless) "مفيش مفتاح جيميناي" else if (groqOn()) "مسار جروك" else if (instinctOn()) "مسار إنستينكت" else if (Offline.on()) "مسار ويشبر + جوجل" else "مسار جوجل المجاني"   // (v1447) الاسم الصح للمسار
         val hint = ""
         val msg = "ℹ واقف ($why): " + closed.joinToString(" · ") + hint
         host.log(msg); try { host.notice(msg) } catch (_: Throwable) {}

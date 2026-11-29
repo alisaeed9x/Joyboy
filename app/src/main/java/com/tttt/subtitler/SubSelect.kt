@@ -73,7 +73,7 @@ object SubSel {
         val ev = epToken(videoBase)
         if (ev != null) return epToken(subBase) == ev   // (v1353) فولدر مسلسلات: الحلقة بتتطابق بتوكنها — «720» في آخر الاسم كانت بتخلي كل الحلقات تلقط ترجمات بعض (بطلب علي)
         fun digits(x: String): String = buildString { for (ch in x) append(if (ch in '\u0660'..'\u0669') ('0' + (ch - '\u0660')) else if (ch in '\u06F0'..'\u06F9') ('0' + (ch - '\u06F0')) else ch) }
-        fun lastNum(x: String): Long? = Regex("\\d+").findAll(digits(x)).lastOrNull()?.value?.toLongOrNull()
+        fun lastNum(x: String): Long? = Regex("\\d+").findAll(digits(x).replace(Regex("(?i)\\b\\d{3,4}p\\b|\\b\\d{3,4}x\\d{3,4}\\b|\\b[xh]\\.?26[45]\\b"), " ")).lastOrNull()?.value?.toLongOrNull()   // (v1447) رموز الجودة مش رقم حلقة
         val vn = lastNum(videoBase) ?: return false
         if (lastNum(subBase) != vn) return false
         val vl = normTok(videoBase.filter { !it.isDigit() })
