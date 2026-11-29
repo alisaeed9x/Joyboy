@@ -275,7 +275,7 @@ object Cfg {
     /** (v1369 — بطلب علي) تفريغ Groq سحابي مختار وشغّال؟ (المفتاح لازم يكون موجود) */
     fun groqTx(): Boolean = str("mt_tr_mode", "") == "groq" && str("groq_key", "").isNotBlank()
     /** (v1426) ماسورة إنستينكت (بوت تليجرام) مختارة وجاهزة الإعداد */
-    fun instinctTx(): Boolean = str("mt_tr_mode", "") == "instinct" && TgClient.configured()
+    fun instinctTx(): Boolean = str("mt_tr_mode", "") == "instinct"   // (v1435) إنستينكت مختار = بيشتغل إنستينكت بس؛ لو الإعداد ناقص الباتش يفشل برسالة واضحة بدل ما يتحوّل لجيميناي بصمت
 
     fun snapshot(): Conf {
         val (main0, rf0, bk0) = roles()

@@ -3536,7 +3536,8 @@ open class PlayerActivity : Activity(), Host {
         uri?.let { vu -> if (SubSel.needsChoice(this, vu, subCands(true))) { subSelectSheet(anchor); return } }   // (v1137) أكتر من ملف ترجمة ومفيش اختيار: نسأل
         if (hasSoftSubNow() && softAskedFor != key) { sfChoiceDialog(anchor); return }
         val tx = trIsTx(); val off = TrProfile.engine() == "off"
-        LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · " + (if (off) "وشبر أوفلاين" else if (Cfg.str("mt_tr_mode", "") == "groq") "جروك ⚡" else "جيميناي"))   // (v1126) تشخيص: أنهي فرع اشتغل · (v1371) جروك باسمه
+        if (!off && Cfg.str("mt_tr_mode", "") == "instinct" && !TgClient.configured()) Notice.show(this, "🔑 إنستينكت محتاج api_id وapi_hash وتسجيل دخول تليجرام — الإعدادات ← المفاتيح ← إنستينكت (مفيش تحويل لجيميناي)", 6000L)
+        LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · " + (if (off) "وشبر أوفلاين" else if (Cfg.str("mt_tr_mode", "") == "groq") "جروك ⚡" else if (Cfg.str("mt_tr_mode", "") == "instinct") "إنستينكت 🤖" else "جيميناي"))   // (v1126) تشخيص: أنهي فرع اشتغل · (v1371) جروك باسمه
         val goTr = { here: Boolean ->
             if (here) trHere = true
             when {
