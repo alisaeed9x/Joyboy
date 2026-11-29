@@ -76,7 +76,7 @@ class Engine(
     /** (v1422) «تفريغ زائد ترجمة» من صفحة المحرك: طلبين منفصلين لكل باتش (تفريغ وبعدين ترجمة) بدل الطلب المدمج — بيقفل المسار السريع المدمج */
     private fun txThenTr(): Boolean = try { Cfg.bool("tx_then_tr", false) } catch (_: Throwable) { false }
     /** (v1422) المترجم = جروك (صفحة المحرك، ماسورة الويشبر): النص المفرّغ بيتترجم بموديل Llama على Groq بمفتاح groq_key */
-    private fun groqTrOn(): Boolean = try { (Cfg.str("tr_method", "") == "groq" && Cfg.bool("stt_offline", false)) || Cfg.str("mt_tr_mode", "") == "groq" } catch (_: Throwable) { false }
+    private fun groqTrOn(): Boolean = try { Cfg.str("mt_tr_mode", "") == "groq" } catch (_: Throwable) { false }
     /** (v1419) هل البلوك شغّال؟ من بلوكات الماسورة المركّبة بس — ممنوع خلط بلوكات محرك بمحرك */
     private fun blk(id: String): Boolean = (when (mountedPipe()) {
         Pipe.Id.GEMINI -> geminiPipe.blocks
