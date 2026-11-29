@@ -747,6 +747,7 @@ class MainActivity : Activity() {
                             Thread {
                                 try {
                                     if (!TgClient.ensure(this)) { runOnUiThread { Notice.show(this, "⚠ عميل تليجرام مش متاح", 2800L) }; return@Thread }
+                                    TgClient.awaitState(10000L)   // (v1428) استنى الحالة الحقيقية من TDLib قبل ما نختار الخطوة
                                     when (TgClient.authState) {
                                         TgClient.ST_WAIT_CODE -> TgClient.submitCode(step)
                                         TgClient.ST_WAIT_PASSWORD -> TgClient.submitPassword(step)

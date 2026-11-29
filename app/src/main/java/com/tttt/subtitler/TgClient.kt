@@ -23,7 +23,7 @@ object TgClient {
 
     /** حالات الدخول اللي الواجهة بتعرضها */
     const val ST_IDLE = "idle"; const val ST_WAIT_PHONE = "wait_phone"; const val ST_WAIT_CODE = "wait_code"
-    const val ST_WAIT_PASSWORD = "wait_password"; const val ST_READY = "ready"; const val ST_CLOSED = "closed"; const val ST_ERROR = "error"
+    const val ST_CONNECTING = "connecting"; const val ST_WAIT_PASSWORD = "wait_password"; const val ST_READY = "ready"; const val ST_CLOSED = "closed"; const val ST_ERROR = "error"
 
     private const val BOT_USERNAME = "instinct_telegram_bot"
     private const val POLL_MS = 2000L
@@ -55,12 +55,14 @@ object TgClient {
         val dir = File(ctx.filesDir, "tdlib"); dir.mkdirs()
         val c = try { Client.create({ u -> onUpdate(ctx, u) }, null, null) } catch (e: Throwable) { LogStore.err("Tg:create", e); return false }
         client = c
-        authState = ST_WAIT_PHONE   // أول UpdateAuthorizationState هيظبط الحالة الحقيقية
+        authState = ST_CONNECTING   // (v1428) كانت WAIT_PHONE فبيتبعت الرقم قبل ما TDLib يوصل لحالته الحقيقية (400 unexpected) — أول UpdateAuthorizationState هيظبط الحالة
         sendParams(ctx)   // (v1427) أول تحديث ممكن يوصل قبل ما client يتعيّن فيتجاهل — نبعت المعاملات هنا برضه
         return true
     }
 
     private fun onUpdate(ctx: Context, u: TdApi.Object) {
+        if (u is TdApi.UpdateMessageSendSucceeded) { sendResults[u.oldMessageId] = u.message.id; return }
+        if (u is TdApi.UpdateMessageSendFailed) { sendResults[u.oldMessageId] = (u.error?.message ?: "فشل الرفع"); return }
         if (u is TdApi.UpdateAuthorizationState) when (val st = u.authorizationState) {
             is TdApi.AuthorizationStateWaitTdlibParameters -> sendParams(ctx)
             is TdApi.AuthorizationStateWaitPhoneNumber -> setState(ST_WAIT_PHONE, "")
@@ -86,6 +88,16 @@ object TgClient {
             Cfg.str("tg_api_id", "").trim().toIntOrNull() ?: 0, Cfg.str("tg_api_hash", "").trim(),
             "ar", Build.MODEL ?: "Android", Build.VERSION.RELEASE ?: "", "Joyboy")) { r -> if (r is TdApi.Error) { paramsSent = false; LogStore.add("⚠ تليجرام setTdlibParameters: " + r.message) } } } catch (_: Throwable) { paramsSent = false }
     }
+
+    /** (v1428) استنى لحد ما الحالة الحقيقية توصل من TDLib (مش «connecting»/«idle») — بيرجع الحالة */
+    fun awaitState(ms: Long): String {
+        val end = System.currentTimeMillis() + ms
+        while (authState == ST_CONNECTING && System.currentTimeMillis() < end) { try { Thread.sleep(150) } catch (_: InterruptedException) { break } }
+        return authState
+    }
+
+    /** (v1428) نتايج رفع الرسايل: المفتاح = رقم الرسالة المؤقت، القيمة = الرقم الحقيقي بعد الرفع (Long) أو نص الخطأ (String) */
+    private val sendResults = java.util.concurrent.ConcurrentHashMap<Long, Any>()
 
     private fun setState(s: String, d: String) {
         authState = s; authDetail = d
@@ -139,7 +151,16 @@ object TgClient {
         doc.disableContentTypeDetection = false
         val content = TdApi.InputMessageDocument(doc, TdApi.FormattedText(caption, emptyArray<TdApi.TextEntity>()))
         val msg = req(TdApi.SendMessage(botChatId(), null, null, null, null, content), 30000L)
-        return msg.id
+        // (v1428) SendMessage بيرجع فورًا والرفع بيتم بعدين من الملف — لازم نستنى نجاح الرفع قبل ما الملف المؤقت يتمسح، ونرجع الرقم الحقيقي
+        val end = System.currentTimeMillis() + 180000L
+        while (System.currentTimeMillis() < end) {
+            when (val r = sendResults.remove(msg.id)) {
+                is Long -> return r
+                is String -> throw IOException("رفع الباتش لتليجرام فشل: " + r)
+            }
+            try { Thread.sleep(200) } catch (_: InterruptedException) { throw IOException("اتلغى") }
+        }
+        throw IOException("رفع الباتش لتليجرام اتأخر أكتر من ٣ دقايق")
     }
 
     /** رسالة نصية لشات البوت (أوامر الماسورة: الوضع / اللهجة / وقف / خلصت الحلقة) — بيرجع رقم الرسالة */

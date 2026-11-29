@@ -79,6 +79,18 @@ class InstinctPipe(
      */
     @Throws(IOException::class)
     fun runBatch(idx: Int, count: Int, bytes: ByteArray, durSec: Double, tx: Boolean): Api.Result {
+        host.log("🤖 باتش " + (idx + 1) + ": دخل ماسورة إنستينكت")
+        // (v1428) باتش واحد في الوقت: ملف الرد بيتسحب بالترتيب والأوامر ما تتكررش — والانتظار بيتفحص عليه الإلغاء
+        while (!lock.tryLock(1, java.util.concurrent.TimeUnit.SECONDS)) { if (isClosed()) throw IOException("اتلغى") }
+        try { return runBatchLocked(idx, count, bytes, durSec, tx) }
+        catch (e: Throwable) { host.log("⚠ باتش " + (idx + 1) + ": إنستينكت فشل — " + (e.message ?: e.javaClass.simpleName).take(160)); throw e }
+        finally { lock.unlock() }
+    }
+
+    private val lock = java.util.concurrent.locks.ReentrantLock()
+
+    @Throws(IOException::class)
+    private fun runBatchLocked(idx: Int, count: Int, bytes: ByteArray, durSec: Double, tx: Boolean): Api.Result {
         val ctx = ctxOf() ?: throw IOException("التطبيق مش جاهز")
         if (!TgClient.configured()) throw IOException("ماسورة إنستينكت محتاجة api_id وapi_hash — من الإعدادات ← المفاتيح")
         if (!TgClient.ensure(ctx)) throw IOException("عميل تليجرام مش متاح على الجهاز")
