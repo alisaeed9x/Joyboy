@@ -56,25 +56,35 @@ object TgClient {
         val c = try { Client.create({ u -> onUpdate(ctx, u) }, null, null) } catch (e: Throwable) { LogStore.err("Tg:create", e); return false }
         client = c
         authState = ST_WAIT_PHONE   // أول UpdateAuthorizationState هيظبط الحالة الحقيقية
+        sendParams(ctx)   // (v1427) أول تحديث ممكن يوصل قبل ما client يتعيّن فيتجاهل — نبعت المعاملات هنا برضه
         return true
     }
 
     private fun onUpdate(ctx: Context, u: TdApi.Object) {
         if (u is TdApi.UpdateAuthorizationState) when (val st = u.authorizationState) {
-            is TdApi.AuthorizationStateWaitTdlibParameters -> {
-                val dir = File(ctx.filesDir, "tdlib").absolutePath
-                try { client?.send(TdApi.SetTdlibParameters(
-                    false, dir, dir, ByteArray(0), true, true, true, false,
-                    Cfg.str("tg_api_id", "").trim().toIntOrNull() ?: 0, Cfg.str("tg_api_hash", "").trim(),
-                    "ar", Build.MODEL ?: "Android", Build.VERSION.RELEASE ?: "", "Joyboy")) {} } catch (_: Throwable) {}
-            }
+            is TdApi.AuthorizationStateWaitTdlibParameters -> sendParams(ctx)
             is TdApi.AuthorizationStateWaitPhoneNumber -> setState(ST_WAIT_PHONE, "")
             is TdApi.AuthorizationStateWaitCode -> setState(ST_WAIT_CODE, "")
             is TdApi.AuthorizationStateWaitPassword -> setState(ST_WAIT_PASSWORD, "")
             is TdApi.AuthorizationStateReady -> setState(ST_READY, "")
-            is TdApi.AuthorizationStateClosed -> { setState(ST_CLOSED, ""); client = null; botChat = 0L }
+            is TdApi.AuthorizationStateClosed -> { setState(ST_CLOSED, ""); client = null; botChat = 0L; paramsSent = false }
             else -> {}
         }
+    }
+
+    @Volatile private var paramsSent = false
+
+    /** (v1427) setTdlibParameters مرة واحدة لكل عميل — من الـhandler أو من ensure، أيهما الأول (السباق كان بيسيب العميل من غير معاملات) */
+    @Synchronized
+    private fun sendParams(ctx: Context) {
+        if (paramsSent) return
+        val c = client ?: return
+        val dir = File(ctx.filesDir, "tdlib").absolutePath
+        paramsSent = true
+        try { c.send(TdApi.SetTdlibParameters(
+            false, dir, dir, ByteArray(0), true, true, true, false,
+            Cfg.str("tg_api_id", "").trim().toIntOrNull() ?: 0, Cfg.str("tg_api_hash", "").trim(),
+            "ar", Build.MODEL ?: "Android", Build.VERSION.RELEASE ?: "", "Joyboy")) { r -> if (r is TdApi.Error) { paramsSent = false; LogStore.add("⚠ تليجرام setTdlibParameters: " + r.message) } } } catch (_: Throwable) { paramsSent = false }
     }
 
     private fun setState(s: String, d: String) {
