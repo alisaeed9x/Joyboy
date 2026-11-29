@@ -322,6 +322,7 @@ class FastTr(
     // ===== باتش واحد =====
     /** (v1141) أول باتش: خطوات 10←20←30←45←60ث (كل خطوة تفريغ+ترجمة وتظهر على طول) بدل الباتش كله مرة واحدة */
     private val RAMP = doubleArrayOf(10.0, 20.0, 30.0, 45.0, 60.0)
+    private val MAX_WIN = 75.0   // (v1434) أقصى طول نافذة صوت في طلب واحد
     private fun processRamp(i: Int, s: AudioSource, dur: Double) {
         val cs = eng.chunkStartSec(i); val ce = minOf(eng.chunkStartSec(i + 1), dur)
         val pos = try { host.position() } catch (_: Throwable) { cs }
@@ -330,7 +331,7 @@ class FastTr(
         var a = lead; var step = 0
         host.log("⚡ [محرك ٢] باتش ${i + 1}: خطوات تصاعدية من ${a.toInt()}ث")
         while (a < ce - 0.05 && !stopped) {
-            val size = RAMP.getOrNull(step) ?: Double.MAX_VALUE
+            val size = RAMP.getOrNull(step) ?: MAX_WIN
             var b = minOf(ce, a + size); if (ce - b < 8.0) b = ce
             val isLast = b >= ce - 0.05 && lead <= cs + 0.05
             process(i, s, dur, a, b, isLast)
@@ -345,6 +346,17 @@ class FastTr(
         val bs = if (wbs.isNaN()) eng.chunkStartSec(i) else wbs
         val be = if (wbe.isNaN()) minOf(eng.chunkStartSec(i + 1), dur) else wbe
         if (be - bs < 0.3) { if (last) doneSet.add(i); return }
+        if (wbs.isNaN() && wbe.isNaN() && be - bs > MAX_WIN * 1.3) {   // (v1434) سقف حجم الطلب: باتش كبير بيتقسّم لنوافذ ~٧٥ث ورا بعض (كل نافذة تفريغ+ترجمة وتظهر) بدل طلب واحد ٩ ميجا بيتأخر دقيقتين ويرجّع رد مش JSON
+            var a = bs
+            host.log("✂ [محرك ٢] باتش ${i + 1}: ${(be - bs).toInt()}ث اتقسم لنوافذ ${MAX_WIN.toInt()}ث (سقف حجم الطلب)")
+            while (a < be - 0.05 && !stopped) {
+                var b = minOf(be, a + MAX_WIN); if (be - b < 20.0) b = be
+                process(i, s, dur, a, b, b >= be - 0.05)
+                if (failedSet.contains(i)) return
+                a = b; waitIfPaused()
+            }
+            return
+        }
         val a0 = maxOf(0.0, bs - PAD); val a1 = minOf(dur, be + PAD)
         var w: WavChunk? = s.wav(a0, a1)
         var r = 0
