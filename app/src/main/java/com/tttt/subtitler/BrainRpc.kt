@@ -182,7 +182,7 @@ object BrainRpc {
     // (v569) بقت قايمة استثناءات بدل القايمة البيضاء: كل إعدادات الموبايل بتتطبّق على التلفزيون (ترجمة، تفريغ، لغة، خط/خلفية الترجمة، محرك، نغمة…)
     // ما عدا: المظهر والثيم وإعدادات شكل التلفزيون نفسه (tv_*)، والحاجات الخاصة بكل جهاز، والمفاتيح الحساسة (الـ API keys بتتنقل عبر /keys بس).
     private val denyExact = setOf(
-        "theme", "ui_mode", "big_text", "anim_tabs", "badge_alpha", "warm", "haptics", "side_in_google", "reduce_motion",   // مظهر (v1409) تقليل الحركة خاص بكل جهاز
+        "theme", "ui_mode", "big_text", "anim_tabs", "badge_alpha", "warm", "haptics", "reduce_motion",   // مظهر (v1409) تقليل الحركة خاص بكل جهاز
         "seen_ver", "tip_day", "daily_tip", "exit_seen_ts", "lib_last", "remote_mode", "eq_asked",             // حالة واجهة خاصة بالجهاز
         "quota", "stats", "cfgv", "vol_boost", "bg_autostart", "papi_at",                                      // عدّادات/صوت/خدمة خاصة بالجهاز
         "yt_acc_sync", "yt_dock", "yt_mini_auto", "yt_np_auth", "yt_pin", "yt_client_ver", "yt_prewarm",       // يوتيوب: حساب/واجهة

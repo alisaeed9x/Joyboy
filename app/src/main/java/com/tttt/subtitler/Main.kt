@@ -90,7 +90,7 @@ class MainActivity : Activity() {
     private var warmView: View? = null   // (v469) D2 طبقة الفلتر الدافئ
     /** (v469) D2 فلتر راحة العين الدافئ: طبقة عنبرية شفافة فوق الشاشة الرئيسية (٠ = مقفول، ١٠٠ = أقصى دفء ≈ ٪٣٣ عتمة) */
     private fun refreshWarm() { val v = try { Cfg.int("warm", 0) } catch (_: Throwable) { 0 }.coerceIn(0, 100); warmView?.let { it.setBackgroundColor(android.graphics.Color.argb((v * 0.85f).toInt(), 255, 138, 42)); it.visibility = if (v > 0) View.VISIBLE else View.GONE } }
-    // (v1303) تبويب شات الذكاء (17) اتشال: الشات بالموديلات المجانية بطيء وضعيف — جيميناي للترجمة والدبلجة بس
+    // (v1303) تبويب شات الذكاء (17) اتشال: الشات بالموديلات المجانية بطيء وضعيف — جيميناي للترجمة بس
     private var ytUi: YtProUi? = null                // (v1105 Y5) يوتيوب Joyboy القديم (تبويب 4) = يوتيوب البرنامج الوحيد (ميتيوب اتشال)
     private var ytPipF: YtDock? = null               // (v1350) PiP يوتيوب العايمة المشتركة (Main بتمتلكها عشان تفضل فوق كل التبويبات)
     private var rootFrame: FrameLayout? = null       // (v1350) جذر المحتوى: الـPiP بتتحط عليه
@@ -567,7 +567,6 @@ class MainActivity : Activity() {
             if (!Offline.downloading() && Offline.downloaded()) { Offline.delete(); offProg.text = ""; offRefresh(); true } else false
         }
         offRefresh()
-        // (v569) SenseVoice (sherpa-onnx) اتشال من التطبيق — التفريغ على الجهاز Whisper بس
         val savedPlanTxt = ui.text("", 12f, th.muted)
         fun planRefresh() { savedPlanTxt.text = TrWizard.savedPlan()?.let { "المحفوظ لزرار «▶ ترجمة»: " + TrWizard.describe(it).replace("\n", " · ") } ?: "مفيش إعداد محفوظ لزرار «▶ ترجمة» — بيسألك كل مرة." }
         val planBtn = ui.button("⚙ طريقة الترجمة (نفس زرار ⚙ في المشغّل)") {

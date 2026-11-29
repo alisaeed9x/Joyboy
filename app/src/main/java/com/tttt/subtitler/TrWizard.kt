@@ -183,7 +183,7 @@ object TrWizard {
     /** (v413) سطر «كشف اللغة بـ Whisper» تحت اسم الفيديو: اللغة المكتشفة، أو اللي اخترتها بإيدك */
     fun langLine(): String = try {
         val pl = savedPlan()
-        if (pl == null || !pl.offline || pl.engine == "sherpa" || SourceMode.get() == SourceMode.VISUAL) "" else {
+        if (pl == null || !pl.offline || SourceMode.get() == SourceMode.VISUAL) "" else {
             val man = Offline.lang(); val det = Offline.detectedLang
             "🔎 " + if (man.isNotEmpty()) "اللغة: " + langLabel(man) + " (إنت حددتها)" else if (det.isNotEmpty()) "كشف وشبر اللغة: " + OffLang.nameOf(det) + " — غلط؟ غيّرها من ⚙" else "كشف وشبر اللغة: لسه بيكتشف…"
         }
@@ -199,7 +199,7 @@ object TrWizard {
                 val base = when (id) {
                     "g_wav" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · WAV"); "g_aac" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · AAC")
                     "loc_google" -> (if (pl.only) "✍ تفريغ Whisper" else "🌗 وشبر + 🌐 LibreTranslate"); "loc_mt" -> (if (pl.only) "✍ تفريغ Whisper" else "📴 أوفلاين كامل · وشبر + HY-MT1.5"); "loc_free" -> "🌗 وشبر + 🆓 FreeLLM · " + flName; "f_gem" -> "🆓 FreeLLM · " + flName
-                    "ai_only" -> "✍ تفريغ ذكاء صناعي"; "w_only" -> "✍ تفريغ Whisper"; "s_only" -> "✍ تفريغ SenseVoice"
+                    "ai_only" -> "✍ تفريغ ذكاء صناعي"; "w_only" -> "✍ تفريغ Whisper"
                     else -> if (pl.only) "✍ تفريغ بس" else if (pl.offline) "📴 أوفلاين" else if (pl.cloud) "☁ محرك خارجي" else "☁ أونلاين"
                 }
                 val parts = ArrayList<String>(); parts.add(base)
@@ -217,8 +217,8 @@ object TrWizard {
 
     fun describe(pl: Plan): String = SourceMode.prefix() + describeCore(pl)
     private fun describeCore(pl: Plan): String =
-        if (pl.only) "✍ تفريغ بس (من غير ترجمة)\nالتفريغ: " + (if (pl.offline) (if (pl.engine == "sherpa") "SenseVoice" else "Whisper " + pl.model) + " على الجهاز · " + langLabel(pl.lang) else "جيميناي") + "\nالنص بيظهر بلغته الأصلية"
-        else if (pl.offline) "📴 أوفلاين" + (if (pl.live) " ⚡ لحظي" else "") + " · " + langLabel(pl.lang) + "\nالتفريغ: " + (if (pl.engine == "sherpa") "SenseVoice (sherpa-onnx)" else "Whisper " + pl.model) + " على الجهاز\nالترجمة: " + (if (pl.free == "mlkit") "ML Kit (أوفلاين · من غير نت)" else if (pl.method == "google") "جوجل (من غير API)" else "جيميناي بالسياق") + "\nاللهجة: " + pl.dialect.ifBlank { "فصحى" } + (if (pl.method == "google" && pl.dialect.isNotBlank() && pl.dialect != "فصحى") (if (pl.free == "free") " (FreeLLM بيترجمها مباشرة)" else if (hasGeminiKey()) " (جيميناي بيترجمها مباشرة)" else " (هتفضل فصحى — اللهجة محتاجة مفتاح جيميناي)") else "") + (if (pl.free.isNotBlank() && pl.method == "google") "\nالمترجم: " + (if (pl.free.startsWith("llm_")) "🤖 " + (ExtLlm.byId(pl.free.removePrefix("llm_"))?.label ?: pl.free) + " الأول (بمفتاحك)" else "🌐 " + (ExtTranslate.all().firstOrNull { it.id == pl.free }?.label ?: pl.free) + " الأول (مجاني من الريبو)") else "")
+        if (pl.only) "✍ تفريغ بس (من غير ترجمة)\nالتفريغ: " + (if (pl.offline) "Whisper " + pl.model + " على الجهاز · " + langLabel(pl.lang) else "جيميناي") + "\nالنص بيظهر بلغته الأصلية"
+        else if (pl.offline) "📴 أوفلاين" + (if (pl.live) " ⚡ لحظي" else "") + " · " + langLabel(pl.lang) + "\nالتفريغ: " + "Whisper " + pl.model + " على الجهاز\nالترجمة: " + (if (pl.free == "mlkit") "ML Kit (أوفلاين · من غير نت)" else if (pl.method == "google") "جوجل (من غير API)" else "جيميناي بالسياق") + "\nاللهجة: " + pl.dialect.ifBlank { "فصحى" } + (if (pl.method == "google" && pl.dialect.isNotBlank() && pl.dialect != "فصحى") (if (pl.free == "free") " (FreeLLM بيترجمها مباشرة)" else if (hasGeminiKey()) " (جيميناي بيترجمها مباشرة)" else " (هتفضل فصحى — اللهجة محتاجة مفتاح جيميناي)") else "") + (if (pl.free.isNotBlank() && pl.method == "google") "\nالمترجم: " + (if (pl.free.startsWith("llm_")) "🤖 " + (ExtLlm.byId(pl.free.removePrefix("llm_"))?.label ?: pl.free) + " الأول (بمفتاحك)" else "🌐 " + (ExtTranslate.all().firstOrNull { it.id == pl.free }?.label ?: pl.free) + " الأول (مجاني من الريبو)") else "")
         else "☁ أونلاين (جيميناي)\n" + (TrPresets.byId(pl.onlineId)?.let { it.icon + " " + it.name } ?: "⚙ الإعدادات الحالية") + (pl.dia?.let { "\nاللهجة: " + it.ifBlank { "فصحى" } } ?: "")
 
     /** (v274) لو التفريغ السحابي كان شغّال بسبب خطة «أونلاين بمحرك خارجي» بنقفله لما نرجع لخطة تانية (إلا لو إنت شغّلته من الإعدادات) */
@@ -293,7 +293,7 @@ object TrWizard {
         var lang = sp?.takeIf { it.offline }?.lang ?: Offline.lang()
         var model = Offline.model().id
         var method = TrWizard.method()
-        var engine = "whisper"   // (T1) sherpa اتشال — أي خطة محفوظة بمحرك قديم بتروح Whisper
+        var engine = "whisper"
 
         var dialect = sp?.takeIf { it.offline }?.dialect ?: TrWizard.dialectWanted()
         var live = false
@@ -306,7 +306,7 @@ object TrWizard {
         var ftesting = false
 
         // ===== (v279) حالة كروت «خط الترجمة»: ① تفريغ ← ② ترجمة ← ③ لهجة =====
-        var src = ""          // gemini | whisper | sherpa | cloud
+        var src = ""          // gemini | whisper | cloud
         var tr = ""           // gemini | google | free | llm
         var trId = ""         // free: id مزوّد الريبو · llm: id بريست LLM
         var gp = CURRENT      // نوع ترجمة جيميناي (id بريست أو current) لما src=gemini
@@ -787,7 +787,6 @@ object TrWizard {
         fun srcName(): String = when (src) {
             "gemini" -> "✨ جيميناي"
             "whisper" -> "📴 Whisper " + (Offline.models.firstOrNull { it.id == model }?.label ?: model)
-            "sherpa" -> "📴 SenseVoice"
             "cloud" -> "☁ " + (TrWizard.sttCandidate(trId)?.label ?: "Whisper سحابي")
             else -> "؟"
         }

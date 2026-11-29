@@ -87,9 +87,9 @@ object Offline {
     val langOv = ThreadLocal<String?>()
     fun txReady(): Boolean = engine().ready()
     fun lang(): String { langOv.get()?.let { return if (it in langIds) it else "" }; return Cfg.str("stt_lang", "").trim().let { if (it in langIds) it else "" } }
-    /** (v255) المحركات المتاحة: Whisper (لكل اللغات) و sherpa-onnx SenseVoice (إنجليزي/ياباني/كوري/صيني) */
+    /** (v255) المحركات المتاحة: Whisper */
     val engines: List<SttEngine> = listOf(WhisperStt)
-    /** المحرك المختار (مفتاح stt_engine: whisper | sherpa، الافتراضي whisper). لو المختار مش مدعوم على الجهاز أو مش بيفهم اللغة ← whisper */
+    /** المحرك المختار (مفتاح stt_engine، الافتراضي whisper). لو المختار مش مدعوم على الجهاز أو مش بيفهم اللغة ← whisper */
     fun engine(): SttEngine = engines.firstOrNull { it.id == Cfg.str("stt_engine", "whisper") && it.supported() && it.handles(lang()) } ?: WhisperStt
     /** (v395) التفريغ السحابي الخارجي اتشال — دايمًا false */
     fun remoteOn(): Boolean = false
@@ -319,7 +319,7 @@ object Offline {
     }
     /** (v259) جيميناي مش موجود يكمّل بدل الأوفلاين لو فشل (مفيش مفتاح حقيقي) */
     private fun noFallback(): Boolean = !TrWizard.hasGeminiKey()
-    private fun engName(): String = when (engine().id) { "remote" -> "التفريغ السحابي"; "sherpa" -> "SenseVoice"; else -> "Whisper" }
+    private fun engName(): String = when (engine().id) { "remote" -> "التفريغ السحابي"; else -> "Whisper" }
     /** (v389) إشعار واحد «فشل ← تم التحويل لجيميناي»؛ لو مفيش مفتاح جيميناي (مفيش تحويل) مفيش إشعار (اللوج بس) */
     private fun switchNote(reason: String, warn: (String) -> Unit) { if (!noFallback()) softNotice("🔄 فشل " + engName() + " ($reason) — تم التحويل لجيميناي", warn) }
     private fun who(): String = if (noFallback()) "مفيش مفتاح جيميناي يكمّل بدله — الباتش هيتعاد" else "جيميناي بينسخ"

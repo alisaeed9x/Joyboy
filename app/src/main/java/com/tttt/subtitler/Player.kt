@@ -1642,7 +1642,7 @@ open class PlayerActivity : Activity(), Host {
             val on = Cfg.str("autoplay_next", "1") != "1"; Cfg.put("autoplay_next", if (on) "1" else "0"); Notice.show(this, "⏭ التالي تلقائي: " + (if (on) "شغّال" else "مقفول"), 1300L)
         }
         if (intent.getStringExtra("ytid") != null) add("📃 الفيديوهات الجاية") { openNextSheet() }
-        // (v676) أدوات الترجمة (باتشات · إعدادات · خلفية · لوج · ذكّرني · دبلجة) اتنقلت لصفحة «🔤 الترجمة» على الشريط
+        // (v676) أدوات الترجمة (باتشات · إعدادات · خلفية · لوج · ذكّرني) اتنقلت لصفحة «🔤 الترجمة» على الشريط
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎙 فصل صوت الكلام") { voiceMenu() }
         add("☰ القائمة الكاملة") { tvMenuFn?.invoke(anchor) }
         add("⋯ مركز التحميل والليستة") { tvToolsFn?.invoke(anchor) }
@@ -3562,7 +3562,7 @@ open class PlayerActivity : Activity(), Host {
         } else goTr(false)
     }
 
-    /** (v1236) التصميم الجديد: دوسة على زرار ترجم/دبلج بتفتح خيارات في نص الشاشة: ترجم · كمّل · من الأول · إعادة الترجمة */
+    /** (v1236) التصميم الجديد: دوسة على زرار ترجم بتفتح خيارات في نص الشاشة: ترجم · كمّل · من الأول · إعادة الترجمة */
     /** (v1379 — بطلب علي في الفويس نوت) شيت «ترجم» الجديد: ٤ زراير بس (كمّل باسم المود · إعادة من الأول · إلغاء · الإعدادات) + سطر «الوضع الحالي» فوقهم، و«🚀 يلا ابدا» بيظهر بعد ما الإعدادات تتغيّر. مفيش أي حاجة تانية */
     private var trStartArmed = false
     private fun trStartSheet(anchor: View, armed: Boolean = false) {
@@ -5730,7 +5730,6 @@ open class PlayerActivity : Activity(), Host {
         }
         if (!Design.isNew()) gTool.addView(pk("🗂 ترجمات الفيديو ›") { fillVer(); dismissPop(); togglePop(menuB, gVer, false) })
         // (v1326) «إعادة ترجمة» المكررة في التصميم القديم اتشالت — مكانها دايلوج «ترجم» وشيت النظام
-        // (v1326) الدبلجة اتشالت من ⋮: زرار 🎙 مستقل جنب «ترجم» + الصوت في ⚙ إعدادات الترجمة
         gTool.addView(pd("👁 الوضع البصري") { visualDialog() })
         gTool.addView(pd("🌙 ترجمة بالخلفية") { translateInBackground() })
         if (!Design.isNew()) gTool.addView(pd("📶 استهلاك النت") { netDialog() })
@@ -8350,7 +8349,6 @@ open class PlayerActivity : Activity(), Host {
 
     private fun say(m: String) = runOnUiThread { Notice.show(this, (m).toString(), 2300L) }
 
-    // (v1358) الدبلجة اتشالت بالكامل من التطبيق (بطلب علي) — المحرك Dub.kt متساب من غير أي استدعاء
 
     private fun morphText(v: TextView, t: String) {
         if (v.text.toString() == t) return
@@ -8715,11 +8713,11 @@ open class PlayerActivity : Activity(), Host {
         if (pl.offline) {
             // الأوفلاين = وضع «نسخ ثم ترجمة سياقية» (Cfg.snapshot بيجبره لما Offline.on()): نفس إعدادات بريست الترانسكريبشن (مقاطع 60ث، من غير تنقيح ولا بصري)
             TrPresets.byId("transcript")?.let { TrPresets.apply(it) }
-            if (pl.live) { Cfg.put("chunk", if (pl.engine == "sherpa") "20" else "30"); Cfg.put("trstart", "0") }   // (v266) لحظي: باتشات قصيرة تبدأ من مكان التشغيل
+            if (pl.live) { Cfg.put("chunk", "30"); Cfg.put("trstart", "0") }   // (v266) لحظي: باتشات قصيرة تبدأ من مكان التشغيل
             try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc) } catch (e: Throwable) { LogStore.err("Player:runPlan", e) }
             for ((v, f) in kmLabels) v.text = f(KeyMode.clamp(Cfg.int("kmode", 3)))
             if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "")   // (v257) اللهجة اللي اخترتها في الشاشة
-            LogStore.add("🎛 طريقة الترجمة: أوفلاين — لغة=" + pl.lang.ifEmpty { "تلقائي" } + " · محرك=" + pl.engine + " · موديل=" + (if (pl.engine == "sherpa") "SenseVoice" else pl.model) + " · ترجمة=" + pl.method + " · لهجة=" + pl.dialect.ifBlank { "فصحى" })
+            LogStore.add("🎛 طريقة الترجمة: أوفلاين — لغة=" + pl.lang.ifEmpty { "تلقائي" } + " · محرك=" + pl.engine + " · موديل=" + pl.model + " · ترجمة=" + pl.method + " · لهجة=" + pl.dialect.ifBlank { "فصحى" })
             if (startNow) say(if (pl.only) "✍ أوفلاين · " + TrWizard.langLabel(pl.lang) + " · تفريغ بس (من غير ترجمة)" else "📴 أوفلاين · " + TrWizard.langLabel(pl.lang) + " · " + (if (pl.method == "google") "ترجمة جوجل" else "ترجمة جيميناي") + "\n" + ExtTranslate.setupLine())
             if (startNow) beginTranslate() else engineKick()
             if (startNow) TrWizard.startNotices(pl).forEachIndexed { i, m -> h.postDelayed({ try { Notice.show(this, m, 4500L) } catch (e: Throwable) { LogStore.err("Player:startNotices", e) } }, 600L + i * 3200L) }   // (v255)

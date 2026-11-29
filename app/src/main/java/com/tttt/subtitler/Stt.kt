@@ -3,7 +3,7 @@ package com.tttt.subtitler
 import java.io.IOException
 
 /**
- * (v255) واجهة محرك التفريغ. Offline.transcribe بينده على المحرك المختار (مفتاح stt_engine: whisper | sherpa، الافتراضي whisper)
+ * (v255) واجهة محرك التفريغ. Offline.transcribe بينده على المحرك المختار (مفتاح stt_engine، الافتراضي whisper)
  * والباقي (فلتر الهلوسة، toJson، فولباك جيميناي، الراحة بعد 3 فشلات) مشترك بين كل المحركات.
  */
 
