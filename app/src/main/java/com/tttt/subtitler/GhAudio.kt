@@ -89,6 +89,7 @@ object GhAudio {
                 w("--$B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\nContent-Type: " + mime + "\r\n\r\n")
                 o.write(bytes); w("\r\n--$B--\r\n")
                 val body = o.toByteArray()
+                log("📤 جروك: رفع " + body.size / 1024 + "KB (محاولة " + attempt + ")")   // (v1452) حجم المرفوع دايمًا في اللوج
                 val c = java.net.URL(GROQ_URL).openConnection() as java.net.HttpURLConnection
                 try {
                     c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = 180000

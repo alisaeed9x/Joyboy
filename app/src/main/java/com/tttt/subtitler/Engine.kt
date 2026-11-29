@@ -1482,7 +1482,7 @@ class Engine(
         }
         host.log("🎧 صوت المقطع ${i + 1}: ${w.bytes.size / 1024}KB في ${System.currentTimeMillis() - t0}ms")
         // (v166) نضغط الصوت هنا (نفس خيط التجهيز) عشان الرفع يبدأ بحجم أصغر ونشوف النسبة في اللوج
-        if (!Offline.on()) try { val pk = AudioEnc.pack(w.bytes); host.log("📦 المقطع ${i + 1}: ${pk.srcSize / 1024}KB ← ${pk.bytes.size / 1024}KB (${pk.mime.removePrefix("audio/")})") } catch (_: Throwable) {}
+        if (!Offline.on()) try { var pk = AudioEnc.pack(w.bytes); if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) { Thread.sleep(1500); pk = AudioEnc.pack(w.bytes) }; host.log("📦 المقطع ${i + 1}: ${pk.srcSize / 1024}KB ← ${pk.bytes.size / 1024}KB (${pk.mime.removePrefix("audio/")})" + (if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) " ⚠ الضغط فشل — هيترفع WAV كبير" else "")) } catch (_: Throwable) {}
         return Prep(w, rawStart, rawEnd)
     }
 

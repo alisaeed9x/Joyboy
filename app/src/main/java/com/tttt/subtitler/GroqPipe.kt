@@ -49,6 +49,19 @@ class GroqPipe(
         if (n.length < 45 && ((n.contains("اشترك") && n.contains("القنا")) || (n.contains("subscribe") && n.contains("channel")))) return true
         return n == "thanks for watching" || n == "thank you for watching" || n == "please subscribe" || n == "شكرا للمشاهدة" || n == "شكرا على المشاهدة"
     }
+    @Volatile private var aacBad = false
+    /** (v1452) الرفع بالـAAC المضغوط (نفس cache الضغط اللي في تجهيز الباتش) بدل WAV الخام 9.5MB. لو جروك رفض الصيغة (400) بنرجع WAV ونفتكر ده للجلسة */
+    private fun callGroq(key: String, model: String, lang: String, wav: Boolean, bytes: ByteArray, style: String): Pair<String, List<Triple<Double, Double, String>>> {
+        val pk = if (wav && !aacBad) try { AudioEnc.pack(bytes).takeIf { !it.mime.endsWith("wav") } } catch (_: Throwable) { null } else null
+        if (pk == null) return GhAudio.groqTranscribeAudio(key, model, lang, if (wav) "chunk.wav" else "chunk.m4a", if (wav) "audio/wav" else "audio/mp4", bytes, style) { host.log(it) }
+        try { return GhAudio.groqTranscribeAudio(key, model, lang, "chunk.m4a", "audio/mp4", pk.bytes, style) { host.log(it) } }
+        catch (e: java.io.IOException) {
+            val m = e.message ?: ""
+            if (!(m.contains("400") || m.contains("format", true) || m.contains("invalid", true) || m.contains("file", true))) throw e
+            aacBad = true; host.log("⚠ جروك رفض صيغة AAC (" + m.take(60) + ") — رجعت لـ WAV للجلسة دي")
+            return GhAudio.groqTranscribeAudio(key, model, lang, "chunk.wav", "audio/wav", bytes, style) { host.log(it) }
+        }
+    }
     fun transcribe(bytes: ByteArray, durSec: Double): Api.Result {
         groqDot.set(4)   // (v1373) 🟡 طلب Groq شغّال دلوقتي
         val key = Cfg.str("groq_key", "").trim()
@@ -60,7 +73,7 @@ class GroqPipe(
         val stylePrompt = if (lang == "ar") arPrompt else "Transcribe the audio exactly as spoken, in its own language. Do not translate."   // (v1451) البرومبت العربي بيشدّ الضوضاء لعربي: بنستخدمه بس لما اللغة عربي
         val tG = System.currentTimeMillis(); val gDone = java.util.concurrent.atomic.AtomicBoolean(false)
         Thread { try { Thread.sleep(60_000L); if (!gDone.get()) host.log("⏳ Groq: لسه مستني الرد بقاله 60ث · الملف " + (bytes.size / 1024) + "KB") } catch (_: Throwable) {} }.apply { isDaemon = true; start() }   // (v1447) تشخيص رد جروك المتأخر
-        val (dl, segs) = try { GhAudio.groqTranscribeAudio(key, model, lang, if (wav) "chunk.wav" else "chunk.m4a", if (wav) "audio/wav" else "audio/mp4", bytes, stylePrompt) { host.log(it) } } catch (e: Throwable) { gDone.set(true); groqDot.set(2); throw e }   // (v1373) 🔴 عند فشل الطلب
+        val (dl, segs) = try { callGroq(key, model, lang, wav, bytes, stylePrompt) } catch (e: Throwable) { gDone.set(true); groqDot.set(2); throw e }   // (v1373) 🔴 عند فشل الطلب
         gDone.set(true); if (System.currentTimeMillis() - tG > 60_000L) host.log("⏱ Groq: الرد جه بعد " + (System.currentTimeMillis() - tG) / 1000 + "ث")
         groqRan.set(true); groqLang.set(dl); groqDot.set(1); host.log("⚡ Groq (" + model + "): رجّع " + segs.size + " مقطع" + (if (dl.isNotEmpty()) " · اللغة: " + dl else ""))   // (v1371) إثبات واضح إن Groq هو اللي فرّغ
         if (lockedLang.isEmpty() && manualLang.isEmpty() && segs.count { it.third.isNotBlank() } >= 5) { val iso = isoOf(dl); if (iso.isNotEmpty()) { lockedLang = iso; host.log("🔒 لغة جروك اتثبّتت للجلسة: " + iso) } }

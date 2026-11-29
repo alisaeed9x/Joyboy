@@ -33,6 +33,7 @@ object AudioEnc {
 
     private val cache: MutableMap<ByteArray, Packed> = Collections.synchronizedMap(WeakHashMap<ByteArray, Packed>())
     @Volatile private var fails = 0
+    private val encGate = java.util.concurrent.Semaphore(1)   // (v1452) ضغطتين AAC مع فك الصوت على نفس الأنوية كانوا بيعدّوا مهلة الـ30ث ← WAV 9.5MB
 
     fun pack(wav: ByteArray): Packed {
         if (preset() == NORMAL || lossless.get() == true) return Packed(wav, "audio/wav", wav.size)   // نورمال: WAV خام
@@ -42,13 +43,13 @@ object AudioEnc {
             val tries = if (preset() == LOW) intArrayOf(32000) else if (goodBr > 0) intArrayOf(goodBr) else LADDER   // (v1165)
             var threw = 0
             for (br in tries) {
-                try { p = aac(wav, br)?.takeIf { it.bytes.size < wav.size * 0.8 }; if (p != null) { if (preset() != LOW) goodBr = br; break } }
+                try { encGate.acquire(); try { p = aac(wav, br) } finally { encGate.release() }; p = p?.takeIf { it.bytes.size < wav.size * 0.8 }; if (p != null) { fails = 0; if (preset() != LOW) goodBr = br; break } }   // (v1452) ضغط واحد في الوقت + العداد بيتصفّر بالنجاح
                 catch (_: Throwable) { threw++ }
             }
             if (p == null && threw == tries.size) fails++
         }
         val r = p ?: Packed(wav, "audio/wav", wav.size)
-        cache[wav] = r
+        if (p != null) cache[wav] = r   // (v1452) فشل الضغط مبيتخزّنش: المحاولة الجاية تجرّب تاني
         return r
     }
 
@@ -88,7 +89,7 @@ object AudioEnc {
             codec.start()
             val info = MediaCodec.BufferInfo()
             var pos = 0; var fed = 0L; var eosSent = false; var done = false
-            val deadline = System.currentTimeMillis() + 30_000L
+            val deadline = System.currentTimeMillis() + 90_000L   // (v1452) كانت 30ث: على المعالج المزحوم بتفشل وبتتحوّل لـ WAV
             while (!done) {
                 if (System.currentTimeMillis() > deadline) throw IllegalStateException("aac timeout")
                 if (!eosSent) {
