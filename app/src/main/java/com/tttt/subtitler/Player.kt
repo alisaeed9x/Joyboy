@@ -6716,7 +6716,6 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1320) فحص سريع لحالة المسار البديل: موديل الوشبر متنزّل؟ وجوجل ترانسليت بيرد؟ */
-    private var whDlView: LinearLayout? = null
     /** (v1341) اختيار موديل الويشبر قبل التحميل (بطلب علي 11/26): قايمة بكل الموديلات الخمسة وحجمها وحالة التنزيل، والاختيار بيتحفظ في off_model */
     private fun whisperModelPick(onReady: () -> Unit) {
         val ms = Offline.models
@@ -6734,30 +6733,15 @@ open class PlayerActivity : Activity(), Host {
     /** (v1332) موديل الويشبر مش متنزّل: تحميل بصفحة بروجرس أو في الخلفية (دايرة صغيرة فوق شريط التشغيل)، وأول ما يتنصّب التفريغ يبدأ فورًا · (v1413 — بطلب علي) الدايرة اتنقلت لفوق شريط التشغيل بدل فوق الشمال */
     private fun whisperModelAsk(m: Offline.Model, onReady: () -> Unit) {
         GAlert(this).setTitle("🎙 موديل الويشبر")
-            .setMessage("الموديل («" + m.label + "» ~" + m.approxMb + " ميجا) مش متنزّل على الجهاز. تحب تنزّله دلوقتي؟")
-            .setPositiveButton("⬇ تحميل") { _, _ -> whisperDownloadDialog(m, onReady) }
-            .setNeutralButton("📥 في الخلفية") { _, _ -> whisperDownloadBg(m, onReady) }
+            .setMessage("الموديل («" + m.label + "» ~" + m.approxMb + " ميجا) مش متنزّل على الجهاز. تحب تنزّله دلوقتي؟ التنزيل بيكمّل حتى لو خرجت من الفيديو.")
+            .setPositiveButton("⬇ تحميل") { _, _ -> whisperDownloadTask(m, onReady) }
             .setNegativeButton("إلغاء", null).show()
     }
-    private fun whisperDownloadDialog(m: Offline.Model, onReady: () -> Unit) {
-        val tv = ui.text("⏳ بيبدأ التنزيل…", 14f, Color.WHITE)
-        val pb = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        val c2 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8)); addView(tv); addView(pb, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) }) }
-        val d = GAlert(this).setTitle("⬇ تحميل موديل الويشبر").setView(c2).setNegativeButton("إلغاء التحميل") { _, _ -> try { Offline.cancelDownload() } catch (_: Throwable) {} }.create()
-        d.setCancelable(false); d.show()
-        Offline.download(m, { a, t -> runOnUiThread { if (t > 0) { pb.progress = (a * 100 / t).toInt(); tv.text = "⬇ " + (a / 1048576) + " / " + (t / 1048576) + " ميجا" } } },
-            { err -> runOnUiThread { try { d.dismiss() } catch (_: Throwable) {}; if (err == null) { say("✅ موديل الويشبر اتنزّل"); h.post { onReady() } } else say("❌ " + err) } })
-    }
-    private fun whisperDownloadBg(m: Offline.Model, onReady: () -> Unit) {
-        if (whDlView != null) return
-        val pb = ProgressBar(this).apply { isIndeterminate = false; max = 100 }
-        val tv = ui.text("", 11f, Color.WHITE)
-        val pill = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(4), ui.dp(10), ui.dp(4)); background = GradientDrawable().apply { setColor(0xCC1A1A1A.toInt()); cornerRadius = ui.dp(16).toFloat() }; addView(pb, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22))); addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) }) }
-        whDlView = pill
-        try { videoBoxRef.addView(pill, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { marginStart = ui.dp(10); bottomMargin = ui.dp(118) }) } catch (_: Throwable) {}   // (v1413 — بطلب علي) دايرة التقدم فوق شريط التشغيل مباشرة وثابتة لحد 100% (الشريط نفسه بيختفي فمينفعش تبقى جواه)
-        say("📥 الموديل بينزّل في الخلفية…")
-        Offline.download(m, { a, t -> runOnUiThread { if (t > 0) { pb.progress = (a * 100 / t).toInt(); tv.text = (a * 100 / t).toInt().toString() + "٪" } } },
-            { err -> runOnUiThread { try { videoBoxRef.removeView(pill) } catch (_: Throwable) {}; whDlView = null; if (err == null) { say("✅ موديل الويشبر اتنزّل — التفريغ بيبدأ"); h.post { onReady() } } else say("❌ " + err) } })
+    /** (v1446) تنزيل الموديل بقى مهمة في مركز التحميل (خدمة بتخلّي العملية شغّالة) — مبقاش مربوط بالمشغّل */
+    private fun whisperDownloadTask(m: Offline.Model, onReady: () -> Unit) {
+        if (Offline.downloading()) { say("⏳ فيه تنزيل شغّال — تابعه من مركز التحميل"); return }
+        Offline.downloadTask(applicationContext, m) { err -> runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread; if (err == null) { say("✅ موديل الويشبر اتنزّل"); h.post { onReady() } } else say("❌ " + err) } }
+        say("⬇ التنزيل بدأ — بيكمّل حتى لو خرجت من الفيديو (تابعه من مركز التحميل)")
     }
 
     private fun altPathCheck() {

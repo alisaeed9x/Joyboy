@@ -430,6 +430,34 @@ object Offline {
         }
     }
 
+    /** (v1446) مرحلة 7: تنزيل موديل ويشبر كمهمة في «مركز التحميل» (خدمة المهام بتخلّي العملية شغّالة): بيكمّل لو خرجت من الفيديو، وفيه إيقاف مؤقت/استكمال/إلغاء. [onDone] null = نجح */
+    fun downloadTask(app: android.content.Context, m: Model, onDone: (String?) -> Unit) {
+        val dst = file(m) ?: run { onDone("مفيش مساحة تخزين"); return }
+        TaskCenter.add(app, "download", "🎙 موديل ويشبر: " + m.label) { t ->
+            t.partFiles.add(dst.path + ".part")
+            t.onPause = { _ -> }; t.onCancel = { cancelDownload() }
+            var last: String? = null
+            try {
+                while (true) {
+                    if (t.cancelled) throw TaskCancelled()
+                    val gate = java.util.concurrent.CountDownLatch(1)
+                    var res: String? = null
+                    if (downloading()) throw IOException("فيه تنزيل شغّال لموديل تاني")
+                    download(m, { a, tot -> t.dlDone = a; t.dlTotal = tot; if (tot > 0) t.pct = (a * 100 / tot).toInt().coerceIn(0, 99); TaskCenter.changed() }, { e -> res = e; gate.countDown() })
+                    while (!gate.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) { if (t.cancelled || t.paused) cancelDownload() }
+                    if (res == null) break
+                    if (t.cancelled) throw TaskCancelled()
+                    if (t.paused) { while (t.paused && !t.cancelled) Thread.sleep(300); continue }   // استكمال من ملف .part
+                    last = res; throw IOException(res)
+                }
+                onDone(null)
+            } catch (e: Throwable) {
+                if (e !is TaskCancelled) onDone(last ?: (e.message ?: e.javaClass.simpleName).take(120))
+                throw e
+            }
+        }
+    }
+
     /** (v696) تنزيل أي موديل (whisper/... أو mt/...) بالاستكمال من التطبيق. [rel] زي مفاتيح ModelStore. بيفحص المساحة الفاضية الأول */
     fun fetchModel(rel: String, url: String, approxMb: Int, progress: (Long, Long) -> Unit, done: (String?) -> Unit) {
         if (downloading()) return
