@@ -263,7 +263,10 @@ open class PlayerActivity : Activity(), Host {
     private var mirror: MirrorPreview? = null   // (v570) فيديو من الموبايل نفسه على التلفزيون: الموبايل بيشغّل نفس الملف بكتم بدل لقطات JPEG
 
     /** الوضع البصري على الموبايل متعطّل في وضع المتحكم (بيشتغل على التلفزيون) */
+    /** (v1458) الوضع البصري بيشتغل بمفاتيح جيميناي: مقفول خارج مسار جيميناي (جروك / إنستينكت / ويشبر) */
+    private fun visNonGemini(): Boolean = try { Cfg.groqTx() || Cfg.instinctTx() || Offline.on() } catch (_: Throwable) { false }
     private fun visualStart() {
+        if (visNonGemini()) { Notice.show(this, "👁 الوضع البصري بيشتغل بجيميناي بس — المحرك الحالي مش جيميناي", 2800L); return }
         if (remote) { Notice.show(this, "📺 الوضع البصري شغّال على التلفزيون", 2200L); return }
         visual.start()
     }
@@ -7176,7 +7179,7 @@ open class PlayerActivity : Activity(), Host {
         // (v185) النتايج بتتحفظ مع الفيديو وبترجع لما تفتحه تاني (المتخفي: من غير حفظ)
         if (!incognito) try { visual.bind(File(File(filesDir, "visual"), Store.keyFor(vid) + ".json")) } catch (e: Throwable) { LogStore.err("Player:visualBind", e) }   // (v287) لو فشل نتايج البصري مش هتتحفظ
         // (v181) الوضع البصري تلقائي: بيشتغل لوحده مع فتح الفيديو لو فيه مفتاح للوضع البصري (ضغطة 👁 بتقفله/تشغّله، ومن الإعدادات تقدر تقفل التلقائي)
-        if (VisualMode.auto() && conf.visKeys.any { it.length > 10 } && !incognito) {
+        if (VisualMode.auto() && conf.visKeys.any { it.length > 10 } && !incognito && !visNonGemini()) {
             visAutoRun = true
             h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visual.mode = "scene"; visualStart() } }, 1200)
         }
