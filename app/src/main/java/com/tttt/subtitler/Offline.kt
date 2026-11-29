@@ -248,7 +248,21 @@ object Offline {
             log("📴 بدأ التفريغ (${eng.id}): ${"%.0f".format(durSec)}ث صوت · $thr خيوط" + (if (par() > 1) " · خانة ${slot + 1}/${par()} (شغّال $act)" else ""))   // (v263)
             val manual = lang()
             val locked = if (manual.isEmpty() && eng.id == "whisper") sess?.lang.orEmpty() else ""
-            val useLang = manual.ifEmpty { locked }
+            var useLang = manual.ifEmpty { locked }
+            if (useLang.isEmpty() && eng.id == "whisper" && sess != null && durSec >= 45.0 && pcm.size >= 16000 * 45) {   // (v1433) اكتشاف اللغة بالتصويت على ٣ نوافذ (٢٠٪ · ٥٠٪ · ٨٠٪) بدل أول ٣٠ث بس — مقدمة/موسيقى كانت بتبوّظ الاكتشاف
+                try {
+                    val win = 16000 * 14; val votes = ArrayList<String>()
+                    for (p in doubleArrayOf(0.2, 0.5, 0.8)) {
+                        val s0 = ((pcm.size - win) * p).toInt().coerceIn(0, pcm.size - win)
+                        val r = eng.transcribe(pcm.copyOfRange(s0, s0 + win), "", "", thr)
+                        val gt = r.segs.filter { it.text.isNotBlank() && it.logProb > -1.2 && it.noSpeech < 0.6 }.joinToString(" ") { it.text }
+                        votes.add(if (r.lang.isNotEmpty() && gt.length >= 8 && scriptFits(r.lang, gt)) r.lang else "?")
+                    }
+                    val top = votes.filter { it != "?" }.groupingBy { it }.eachCount().maxByOrNull { it.value }
+                    log("🔎 اكتشاف اللغة (٣ نوافذ): " + votes.joinToString(" · ") + (if (top != null && top.value >= 2) " ← " + top.key else " ← مفيش أغلبية (تلقائي)"))
+                    if (top != null && top.value >= 2) useLang = top.key
+                } catch (e: Throwable) { log("⚠ اكتشاف اللغة بالتصويت فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
+            }
             usedLang.set(useLang)
             val res = eng.transcribe(pcm, useLang, terms.trim().take(200), thr)
             if (sess != null && eng.id == "whisper") noteLang(sess, res, locked, log)

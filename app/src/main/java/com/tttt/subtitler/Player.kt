@@ -3485,15 +3485,8 @@ open class PlayerActivity : Activity(), Host {
         col.addView(shNote("لهجات + أسلوب + بصري · محتاج نت"))
         col.addView(shRow("📴 ٢ · وشبر + ترجمة أوفلاين (HY-MT1.5)", if (mk == "off") "✓ الحالي" else setVal) { closeSheet(); whisperStart() })
         col.addView(shRow("✍ تفريغ بس", if (mk == "txg" || mk == "txw") "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { if (TrProfile.engine() == "off") askVideoLang { offlineQuick(true) } else startGeminiTranscribe() } })
-        col.addView(shSection("✍ التفريغ بـ:"))
-        val engRow = shFlow()
-        fun paintEngRow() {   // (v1374 — بطلب علي) التبديل بيحصل في مكانه من غير ما الشيت يقفل ويفتح
-            engRow.removeAllViews()
-            engRow.addView(shChip("☁ جيميناي", TrProfile.engine() != "off") { Cfg.put("tr_engine", "gem"); updateTr(); paintEngRow() }, shChipLp())
-            engRow.addView(shChip("📴 وشبر", TrProfile.engine() == "off") { Cfg.put("tr_engine", "off"); updateTr(); paintEngRow() }, shChipLp())
-        }
-        paintEngRow()
-        col.addView(engRow, LinearLayout.LayoutParams(-1, -2))
+        col.addView(shSection("🎛 المحرك"))   // (v1433) اختيار المحرك من شاشة «المحرك والترجمة» بس — مفيش تبديل محرك جوه القايمة
+        col.addView(shRow("🎛 المحرك والترجمة", when { Cfg.bool("stt_offline", false) -> "ويشبر"; Cfg.str("mt_tr_mode", "") == "groq" -> "جروك"; Cfg.str("mt_tr_mode", "") == "instinct" -> "إنستينكت"; else -> "جيميناي" }, true) { closeSheet(); h.post { trSettings(trAnchor ?: findViewById<View>(android.R.id.content)) } })
     }
 
     fun translateMenu(anchor: View) {
@@ -4235,7 +4228,7 @@ open class PlayerActivity : Activity(), Host {
         else -> Caps(false, false, false, false)                                          // تفريغ بس: مفيش ترجمة
     }
     private fun modeName(mk: String = curModeKey()): String = if (mk == curModeKey() && Cfg.str("mt_tr_mode", "") == "instinct") "🤖 إنستينكت · " + (when (TrProfile.uiMode()) { TrProfile.TX -> "تفريغ بس"; TrProfile.DIA -> "ترجمة لهجة"; else -> "ترجمة فصحى" }) else when (mk) {
-        "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك + جيميناي (" else "☁ جيميناي لوحده (") + (if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC") + ")"; "fgem" -> "⭐ FreeLLM · صوت ← جيميناي"; "free" -> "🌗 وشبر + FreeLLM"   // (v1371) تفريغ جروك باسمه
+        "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك لوحده (" else "☁ جيميناي لوحده (") + (if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC") + ")"; "fgem" -> "⭐ FreeLLM · صوت ← جيميناي"; "free" -> "🌗 وشبر + FreeLLM"   // (v1371) تفريغ جروك باسمه
         "off" -> "📴 وشبر + ترجمة أوفلاين (فصحى)"; "txg" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "✍ تفريغ بـ Groq ⚡" else "✍ تفريغ بجيميناي"); else -> "✍ تفريغ بوشبر"   // (v1371) جروك باسمه
     }
     private var trAiB: TextView? = null
@@ -4275,7 +4268,7 @@ open class PlayerActivity : Activity(), Host {
     }
     /** (v450) اسم الوضع الحالي مختصر على زرار «ترجم» عشان تعرف الوضع من غير ما تفتح القايمة */
     private fun modeShort(): String = when (curModeKey()) {
-        "off" -> "🌗 وشبر"; "free" -> "🆓 وشبر+Free"; "gem" -> (if (Cfg.str("mt_tr_mode", "") == "instinct") "🤖 إنستينكت" else if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك+☁" else "☁ جيميناي"); "fgem" -> "🆓 FreeLLM"   // (v1371) جروك باسمه
+        "off" -> "🌗 وشبر"; "free" -> "🆓 وشبر+Free"; "gem" -> (if (Cfg.str("mt_tr_mode", "") == "instinct") "🤖 إنستينكت" else if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك" else "☁ جيميناي"); "fgem" -> "🆓 FreeLLM"   // (v1371) جروك باسمه
         "txg" -> (if (Cfg.str("mt_tr_mode", "") == "instinct") "✍ تفريغ 🤖" else if (Cfg.str("mt_tr_mode", "") == "groq") "✍ تفريغ ⚡" else "✍ تفريغ ☁"); "txw" -> "✍ تفريغ وشبر"; else -> "تلقائي"   // (v1371) جروك باسمه
     }
     private fun curModeKey(): String {
@@ -4439,7 +4432,7 @@ open class PlayerActivity : Activity(), Host {
 
         if (page == null) {
             // ---- الصفحة الرئيسية: صف لكل قسم بقيمته ----
-            val head = when (mk) { "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك + جيميناي" else "☁ جيميناي لوحده"); "off" -> "🌗 وشبر + LibreTranslate"; "free" -> "🆓 وشبر + FreeLLM"; "fgem" -> "⭐ FreeLLM · صوت ← جيميناي"; "txg" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ تفريغ Groq" else "☁ تفريغ جيميناي"); else -> "📴 تفريغ وشبر" }   // (v1371) جروك باسمه
+            val head = when (mk) { "gem" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ جروك لوحده" else "☁ جيميناي لوحده"); "off" -> "🌗 وشبر + LibreTranslate"; "free" -> "🆓 وشبر + FreeLLM"; "fgem" -> "⭐ FreeLLM · صوت ← جيميناي"; "txg" -> (if (Cfg.str("mt_tr_mode", "") == "groq") "⚡ تفريغ Groq" else "☁ تفريغ جيميناي"); else -> "📴 تفريغ وشبر" }   // (v1371) جروك باسمه
             col.addView(shHead("🔧 متقدم", head + " · بتتطبّق فورًا وانت شغّال"))
             col.addView(shRow("→ رجوع لإعدادات الترجمة") { setPop?.dismiss(); h.post { trSettings(anchor) } })
             val warnLang = try { whisperAdvice(Offline.lang()) != null } catch (_: Throwable) { false }
@@ -4808,7 +4801,7 @@ open class PlayerActivity : Activity(), Host {
         diagAt = now; diagN++
         val txtOff = try { player.exo()?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) == true } catch (_: Throwable) { false }
         // (v1116) FIX 1: النقط من المحرك الشغّال فعلًا — المتوازن (FastTr) ليه حوض مفاتيح خاص بيه، والمحرك القديم حوضه في Engine
-        val dots = try { if (trIsTx() && Cfg.groqTx()) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقطة جروك في التشخيص
+        val dots = try { if (Cfg.str("mt_tr_mode", "") == "instinct") "🤖" else if (Cfg.groqTx()) engine.keyDots() else fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقطة جروك في التشخيص
         diagLog("🔬 عرض @" + fmtMs(cur) + " · حلقة_وقعت=" + bad + "(" + errN + ") · cc=" + ccOn + " · أصلية=" + nativeCue.length + "ح · مسارات_نص=" + sfNativeCountNow() + " · نص_مقفول=" + txtOff +
             " · hide=" + sfHideNative + " · ترجمة_شغالة=" + engineStarted + " · جمل_المحرك=" + engine.subs.size + " · نوع=" + (if (trIsTx()) "تفريغ" else "ترجمة") + "/علم=" + engine.transOnly + " · " + SongHint.state() + " · مفاتيح=" + dots + " · ظاهر=" + (sub.visibility == View.VISIBLE) + "/" + sub.height + " · curIdx=" + curIdx)
     }

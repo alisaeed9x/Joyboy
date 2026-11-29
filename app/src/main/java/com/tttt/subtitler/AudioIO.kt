@@ -34,7 +34,7 @@ object Tracks {
         for (t in order) {
             val f = e.getTrackFormat(t)
             if (canDecode(f)) {
-                if (audio.size > 1) log("🎚 مسار الصوت: ${audio.indexOf(t) + 1} من ${audio.size} (${f.getString(MediaFormat.KEY_MIME)})")
+                log("🎚 مسار الصوت: ${audio.indexOf(t) + 1} من ${audio.size} (${f.getString(MediaFormat.KEY_MIME)}" + (try { if (f.containsKey(MediaFormat.KEY_LANGUAGE)) " · لغة المسار=" + f.getString(MediaFormat.KEY_LANGUAGE) else "" } catch (_: Throwable) { "" }) + (try { " · " + f.getInteger(MediaFormat.KEY_CHANNEL_COUNT) + "ch/" + f.getInteger(MediaFormat.KEY_SAMPLE_RATE) + "Hz" } catch (_: Throwable) { "" }) + ")")   // (v1433) تشخيص دايمًا (مش لو أكتر من مسار بس)
                 return t
             }
             log("⚠ مسار الصوت ${audio.indexOf(t) + 1} (${f.getString(MediaFormat.KEY_MIME)}) مفيش له decoder على الجهاز")
