@@ -2702,7 +2702,7 @@ open class PlayerActivity : Activity(), Host {
     private fun trChoiceDialog() {
         val n = try { engine.subs.size } catch (_: Throwable) { 0 }
         shDialog(320) { col, close ->   // (v1326) نفس شيت قايمة «ترجم» بدل الدايلوج القديم (GAlert) — آخر مسار كان بيفتح الشكل القديم
-            val pctS = try { val dd = engine.durationSec(); if (dd > 0) (engine.coveredSec() * 100 / dd).toInt().coerceIn(0, 100).toString() + "٪ من الفيديو · " else "" } catch (_: Throwable) { "" }   // (v1448) نسبة التغطية
+            val pctS = try { val dd = player.duration / 1000.0; if (dd > 0) (engine.coveredSec() * 100 / dd).toInt().coerceIn(0, 100).toString() + "٪ من الفيديو · " else "" } catch (_: Throwable) { "" }   // (v1448) نسبة التغطية
             col.addView(shHead("فيه ترجمة محفوظة للفيديو ده ($pctS$n جملة)", "اختار تكمّل إزاي"))
             col.addView(shRow("▶ كمّل الباقي (بيتخطّى المترجم)", "") { close(); trAsked = true; beginTranslate() })
             col.addView(shRow("📍 كمّل من مكان التشغيل الحالي", "") { close(); trAsked = true; trHere = true; beginTranslate() })
