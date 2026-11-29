@@ -3661,7 +3661,9 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1422 — بطلب علي) صفحة «المحرك والترجمة» الجديدة على الموكاب المعتمد: ٣ محركات بعلامة اختيار، الضغطة بتركّب المحرك وتنزّل لوحته، والباقي بيتصغّر — وكل لوحة فيها السرعة (٣ محطات) + النوع + «تفريغ زائد ترجمة» (+ «المترجم» في لوحة ويشبر). صفحة السلايدر القديمة اتحذفت نهائيًا. */
-    private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) {
+    /** (v1432) شاشة «المحرك والترجمة»: الشكل القديم الافتراضي، والجديد (كروت المحركات + لوحة تنزل + لاندسكيب) بمفتاح tr_sheet_v2 */
+    private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) { if (Cfg.bool("tr_sheet_v2", false)) trSettingsV2(anchor, onClosed) else trSettingsOld(anchor, onClosed) }
+    private fun trSettingsOld(anchor: View, onClosed: (() -> Unit)? = null) {
         trAnchor = anchor   // (v1099) T4: بيستخدمه الرجوع من تفريغ لترجمة
         val d = shDialog(340) { col, close ->
             fun build() {
@@ -3801,7 +3803,7 @@ open class PlayerActivity : Activity(), Host {
                         "groq" -> {
                             val gk = Cfg.str("groq_key", "").isNotBlank()
                             panel.addView(shNote("الموديل: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" } + " — المفتاح: " + (if (gk) "✅ محفوظ" else "❌ ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح"), !gk))
-                            panel.addView(shNote("جروك بيفرّغ الصوت سحابيًا، والترجمة بتكمّل بجيميناي تلقائيًا."))
+                            panel.addView(shNote("جروك بيفرّغ ويترجم لوحده بمفاتيح جروك — من غير أي محرك تاني."))
                         }
                         "instinct" -> {
                             panel.addView(shNote("تليجرام: " + (if (!TgClient.configured()) "❌ api_id/api_hash ناقصين" else if (TgClient.ready()) "✅ متصل" else if (TgClient.statusLabel() == "بيتصل…") "⏳ بيتصل…" else "❌ مش مسجّل دخول") + " — البوت @instinct_telegram_bot بيتولّى التفريغ والترجمة كلها (فصحى/لهجة) باتشات ٥ دقايق، من غير أي محرك تاني."))
@@ -3832,6 +3834,187 @@ open class PlayerActivity : Activity(), Host {
                 trSongSection(col)   // (v1171) 🎵 وضع الأغاني
                 if (::realEngine.isInitialized && !remote && realEngine.applied.isNotEmpty())
                     col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", realEngine.applied.size.toString() + " جملة") { realEngine.clearMarks(); touchSubs(); again() })   // (v1099) T4
+                col.addView(shRow("🆕 الشكل الجديد (تجريبي)") { Cfg.put("tr_sheet_v2", "1"); close(); h.post { trSettings(anchor, onClosed) } })
+                col.addView(shRow("إغلاق") { close() })
+            }
+            build()
+        }
+        if (onClosed != null) d.setOnDismissListener { onClosed.invoke() }   // (v1379) الشيت الجديد بيسنّد على قفل الإعدادات عشان يقارن قبل/بعد («🚀 يلا ابدا»)
+    }
+    private fun trSettingsV2(anchor: View, onClosed: (() -> Unit)? = null) {
+        trAnchor = anchor   // (v1099) T4: بيستخدمه الرجوع من تفريغ لترجمة
+        val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val d = shDialog(if (land) 760 else 360) { col, close ->
+            fun build() {
+                try { TgClient.warmUp(this) } catch (_: Throwable) {}   // (v1429) لو اتسجّل دخول قبل كده: الاتصال يبدأ والحالة تتحدّث
+                col.removeAllViews()   // (v1374 — بطلب علي) إعادة بناء المحتوى في نفس الشيت من غير وميض قفل/فتح
+                fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
+                fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
+                fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
+                val sttSel = if (Cfg.bool("stt_offline", false)) "whisper" else if (Cfg.str("mt_tr_mode", "") == "groq") "groq" else if (Cfg.str("mt_tr_mode", "") == "instinct") "instinct" else "gemini"
+                var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
+                col.addView(shHead("المحرك والترجمة", ""))
+
+                fun speedNow(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
+                fun setSpeedSt(st: Int) {
+                    when (st) {
+                        0 -> { Cfg.put("fastmode", "1"); Cfg.put("tr_bal", "0") }
+                        1 -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "0") }
+                        else -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "1") }
+                    }
+                    try { updateTr() } catch (_: Throwable) {}; paintSave()
+                }
+
+                fun setModeChip(mm: Int) {
+                    val prevM = TrProfile.uiMode(); if (mm == prevM) return
+                    // لهجة + مترجم جوجل مابينفعوش مع بعض: جوجل بيترجم فصحى بس — بنحوّل المترجم لجيميناي تلقائيًا
+                    if (mm == TrProfile.DIA && sttSel == "whisper" && Cfg.str("tr_method", "") == "google") {
+                        if (try { Strict.noGemKeys() } catch (_: Throwable) { true }) { say("🗣 اللهجة محتاجة جيميناي أو جروك — ضيف مفتاح جيميناي أو اختار المترجم جروك"); return }
+                        Cfg.put("tr_method", "gemini"); say("🗣 اللهجة محتاجة جيميناي — المترجم اتحوّل من جوجل لجيميناي")
+                    }
+                    val pd = curEngDia(); TrProfile.setMode(mm); engSync(); updateTr(); trLiveApply("mode", prevM, pd); paintSave(); again()
+                }
+
+                fun selectEngine(kind: String) {
+                    when (kind) {
+                        "whisper" -> {
+                            Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); Cfg.put("tr_engine", "off")   // نفس مفاتيح الاختيار القديمة بالظبط
+                            val rdy = try { Offline.engine().ready() || Offload.wanted() } catch (_: Throwable) { false }
+                            if (!rdy) { close(); h.post { whisperModelPick { h.post { beginTranslate() } } }; return } else say("🎙 وشبر — التفريغ على الجهاز")
+                        }
+                        "groq" -> {
+                            Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "groq"); Cfg.put("tr_engine", "gem"); say("⚡ جروك — تفريغ Whisper سحابي سريع")
+                            if (Cfg.str("groq_key", "").isBlank()) Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L)
+                        }
+                        "instinct" -> {
+                            Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "instinct"); Cfg.put("tr_engine", "gem"); say("🤖 إنستينكت — الباتشات بتروح لبوت تليجرام")   // (v1426) الخيار الرابع
+                            if (!TgClient.configured()) Notice.show(this, "🔑 إنستينكت محتاج api_id وapi_hash — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
+                            else if (!TgClient.ready() && !Cfg.bool("tg_logged", false)) Notice.show(this, "📲 سجّل دخولك لتليجرام الأول — الإعدادات ← 🔑 المفاتيح ← تليجرام", 3600L)
+                        }
+                        else -> { Cfg.put("stt_offline", "0"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); say("☁ جيميناي بيفرّغ الصوت") }
+                    }
+                    paintSave(); again()
+                }
+
+                fun segRow(labels: List<String>, sel: Int, pick: (Int) -> Unit): View = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    labels.forEachIndexed { i, l -> addView(shChip(l, i == sel) { pick(i) }, LinearLayout.LayoutParams(0, ui.dp(40), 1f).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) }) }
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                }
+                fun speedSection(panel: LinearLayout) {
+                    panel.addView(shSection("السرعة والدقة"))
+                    val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
+                    panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }, LinearLayout.LayoutParams(-1, -2))
+                }
+
+                fun modeSection(panel: LinearLayout) {
+                    panel.addView(shSection("النوع"))
+                    val m = TrProfile.uiMode()
+                    panel.addView(segRow(listOf("تفريغ بس", "ترجمة فصحى", "ترجمة لهجة"), when (m) { TrProfile.TX -> 0; TrProfile.MSA -> 1; else -> 2 }) { i -> setModeChip(when (i) { 0 -> TrProfile.TX; 1 -> TrProfile.MSA; else -> TrProfile.DIA }) }, LinearLayout.LayoutParams(-1, -2))
+                    if (m != TrProfile.TX) {
+                        val two = Cfg.bool("tx_then_tr", false)
+                        panel.addView(shRow((if (two) "☑" else "☐") + " تفريغ زائد ترجمة", "طلبين منفصلين لكل باتش: يتفرّغ الأول وبعدين يتترجم — أدق بس أبطأ") { Cfg.put("tx_then_tr", if (two) "0" else "1"); paintSave(); again() })
+                    }
+                    if (m == TrProfile.DIA) {
+                        val cd = TrProfile.dialect()
+                        panel.addView(ui.text("🗣 اللهجة: " + cd, 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }, LinearLayout.LayoutParams(-1, -2))
+                        panel.addView(shNote("اللهجة بتتبع لغة الكيبورد/النظام أوتوماتيك — عربي مصري = «مصري»، أي لغة تانية = فصحى"))
+                        panel.addView(shNote("الشدة"))
+                        val rs = shFlow(); val cg = TrProfile.degree()
+                        for (g in TrProfile.degrees) rs.addView(shChip(g, g == cg) { TrProfile.setDegree(g); try { if (::engine.isInitialized) engine.toneStrength = g } catch (_: Throwable) {}; trLiveApply("deg", TrProfile.DIA); paintSave(); again() }, shChipLp())
+                        panel.addView(rs, LinearLayout.LayoutParams(-1, -2))
+                        if (TrProfile.styleIsLiteral()) panel.addView(shNote("الأسلوب حرفي — الشدة مش هتأثر (غيّره من 🌐 اللهجة والأسلوب)", true))
+                    }
+                }
+
+                fun whisperMtSection(panel: LinearLayout) {
+                    panel.addView(shSection("هتترجم بإيه؟ بعد ما ويشبر يفرّغ"))
+                    val tx = TrProfile.uiMode() == TrProfile.TX; val mt = TrWizard.method()
+                    fun opt(label: String, sub: String, on: Boolean, f: () -> Unit) = panel.addView(shRow((if (on) "◉ " else "○ ") + label, sub, false, false, f))
+                    fun pickMt(m: String) {
+                        Cfg.put("tr_method", m)
+                        if (m == "google" && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); say("🌐 جوجل بيترجم فصحى بس — النوع رجع «ترجمة فصحى»") }
+                        if (tx) { setModeChip(TrProfile.MSA); return }
+                        paintSave(); again()
+                    }
+                    opt("جوجل ترانسليت", "مجاني · فصحى بس", !tx && mt == "google") { pickMt("google") }
+                    opt("جيميناي", "بمفاتيح جيميناي", !tx && mt == "gemini") { pickMt("gemini") }
+                    opt("جروك", "بمفاتيح جروك", !tx && mt == "groq") { if (Cfg.str("groq_key", "").isBlank()) { Notice.show(this, "🔑 مفتاح Groq ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح", 3400L) } else pickMt("groq") }
+                    opt("ويشبر", "إنجليزي بس · لسه مش متوصّل", false) { say("ترجمة ويشبر بتطلّع إنجليزي بس، ولسه مش متوصّلة بالتطبيق") }
+                    opt("إنستينكت", "لسه مش متوصّل", false) { say("ترجمة النص بإنستينكت لسه مش متوصّلة بالتطبيق") }
+                    opt("لا، تفريغ بس", "", tx) { setModeChip(TrProfile.TX) }
+                }
+
+                fun enginePanel(kind: String): LinearLayout {
+                    val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
+                    speedSection(panel)
+                    modeSection(panel)
+                    when (kind) {
+                        "whisper" -> {
+                            whisperMtSection(panel)
+                            val wm = Offline.model(); val wdl = try { Offline.downloaded() } catch (_: Throwable) { false }
+                            panel.addView(shNote("الموديل: " + wm.label + " (~" + wm.approxMb + "MB) — " + (if (wdl) "✅ متنزّل" else "❌ مش متنزّل"), !wdl))
+                            panel.addView(shRow(if (wdl) "🎙 تغيير موديل الويشبر" else "⬇ تحميل موديل الويشبر", "اختار الموديل الأول (tiny/base/small/medium/turbo)، بعدين نزّله بروجرس أو في الخلفية") { close(); h.post { whisperModelPick { h.post { if (!wdl) beginTranslate() } } } })
+                            panel.addView(shRow("اختيار اللغة", try { TrWizard.langLabel(Offline.lang()) } catch (_: Throwable) { "تلقائي" }, true) { close(); h.post { pickWhisperLang { h.post { trSettings(anchor) } } } })
+                        }
+                        "groq" -> {
+                            val gk = Cfg.str("groq_key", "").isNotBlank()
+                            panel.addView(shNote("الموديل: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" } + " — المفتاح: " + (if (gk) "✅ محفوظ" else "❌ ناقص — ضيفه من الإعدادات ← 🔑 المفاتيح"), !gk))
+                            panel.addView(shNote("جروك بيفرّغ ويترجم لوحده بمفاتيح جروك — من غير أي محرك تاني."))
+                            panel.addView(shRow("اختيار اللغة", try { TrWizard.langLabel(Offline.lang()) } catch (_: Throwable) { "تلقائي" }, true) { close(); h.post { pickWhisperLang { h.post { trSettings(anchor) } } } })
+                        }
+                        "instinct" -> {
+                            panel.addView(shNote("تليجرام: " + (if (!TgClient.configured()) "❌ api_id/api_hash ناقصين" else if (TgClient.ready()) "✅ متصل" else if (TgClient.statusLabel() == "بيتصل…") "⏳ بيتصل…" else "❌ مش مسجّل دخول") + " — البوت @instinct_telegram_bot بيتولّى التفريغ والترجمة كلها (فصحى/لهجة) باتشات ٥ دقايق، من غير أي محرك تاني."))
+                            panel.addView(shNote("السرعة واللهجة بتتبعت للبوت كأوامر: الوضع / اللهجة."))
+                            if (TgClient.configured() && !TgClient.ready() && TgClient.statusLabel() == "مش مسجّل دخول") panel.addView(shRow("🔑 تسجيل الدخول لتليجرام", "", true) { tgLoginDialog { again() } })   // (v1430)
+                        }
+                        else -> panel.addView(shRow("🔄 جلب الموديلات واختيار واحد", "بيتطبّق على كل المفاتيح") { close(); h.post { modelsPick() } })
+                    }
+                    return panel
+                }
+
+                fun engColor(kind: String): Int = when (kind) { "gemini" -> 0xFF4C8BFF.toInt(); "groq" -> 0xFFFF9632.toInt(); "whisper" -> 0xFF34C76E.toInt(); else -> 0xFF9678FF.toInt() }
+                fun engineCard(kind: String, label: String): View {
+                    val on = sttSel == kind; val colr = engColor(kind)
+                    val status = when (kind) {
+                        "whisper" -> if (try { Offline.downloaded() } catch (_: Throwable) { false }) "على الجهاز، الموديل متنزّل" else "على الجهاز، الموديل مش متنزّل"
+                        "groq" -> "سحابي سريع · المفتاح " + (if (Cfg.str("groq_key", "").isNotBlank()) "محفوظ" else "ناقص")
+                        "instinct" -> "بوت تليجرام · " + TgClient.statusLabel()
+                        else -> "سحابي، بمفاتيحك"
+                    }
+                    return LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                        setPadding(ui.dp(14), 0, ui.dp(14), 0); background = ui.box(0x14FFFFFF, if (on) colr else 0x22FFFFFF, 16)
+                        val tcol = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                        tcol.addView(ui.text(label, 16f, Color.WHITE, true)); tcol.addView(ui.text(status, 11.5f, 0xFF9AA0A6.toInt()))
+                        addView(tcol, LinearLayout.LayoutParams(0, -2, 1f))
+                        addView(ui.text(if (on) "✓" else "", 15f, Color.WHITE, true).apply { gravity = Gravity.CENTER; background = ui.box(if (on) colr else 0, colr, 7) }, LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)))
+                        isFocusable = true; setOnClickListener { if (!on) selectEngine(kind) else { expanded = if (expanded == kind) "" else kind; again() } }
+                        layoutParams = LinearLayout.LayoutParams(-1, ui.dp(64)).apply { setMargins(ui.dp(4), ui.dp(3), ui.dp(4), ui.dp(3)) }
+                        tvRing(this)
+                    }
+                }
+                fun boxedPanel(kind: String): View = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(6), 0, ui.dp(8))
+                    background = ui.box(0x0FFFFFFF, engColor(kind), 16); addView(enginePanel(kind), LinearLayout.LayoutParams(-1, -2))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6)) }
+                }
+                val kinds = listOf("gemini" to "جيميناي", "groq" to "جروك", "whisper" to "ويشبر", "instinct" to "إنستينكت")
+                if (land) {
+                    val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                    val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                    for ((k, n) in kinds) cards.addView(engineCard(k, n))
+                    wrap.addView(cards, LinearLayout.LayoutParams(ui.dp(230), -2))
+                    wrap.addView(boxedPanel(sttSel), LinearLayout.LayoutParams(0, -2, 1f))
+                    col.addView(wrap, LinearLayout.LayoutParams(-1, -2))
+                } else {
+                    for ((k, n) in kinds) { col.addView(engineCard(k, n)); if (expanded == k) col.addView(boxedPanel(k)) }
+                }
+                trSongSection(col)   // (v1171) 🎵 وضع الأغاني
+                if (::realEngine.isInitialized && !remote && realEngine.applied.isNotEmpty())
+                    col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", realEngine.applied.size.toString() + " جملة") { realEngine.clearMarks(); touchSubs(); again() })   // (v1099) T4
+                col.addView(shBtn("ابدأ الترجمة", engColor(sttSel)) { langAskedUri = uri?.toString() ?: ""; close(); h.post { beginTranslate() } }, LinearLayout.LayoutParams(-1, ui.dp(54)).apply { setMargins(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(4)) })
+                col.addView(shRow("↩ الشكل القديم") { Cfg.put("tr_sheet_v2", "0"); close(); h.post { trSettings(anchor, onClosed) } })
                 col.addView(shRow("إغلاق") { close() })
             }
             build()
