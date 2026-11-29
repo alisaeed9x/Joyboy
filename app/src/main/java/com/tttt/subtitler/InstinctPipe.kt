@@ -81,13 +81,32 @@ class InstinctPipe(
     fun runBatch(idx: Int, count: Int, bytes: ByteArray, durSec: Double, tx: Boolean): Api.Result {
         host.log("🤖 باتش " + (idx + 1) + ": دخل ماسورة إنستينكت")
         // (v1428) باتش واحد في الوقت: ملف الرد بيتسحب بالترتيب والأوامر ما تتكررش — والانتظار بيتفحص عليه الإلغاء
-        while (!lock.tryLock(1, java.util.concurrent.TimeUnit.SECONDS)) { if (isClosed()) throw IOException("اتلغى") }
+        gateEnter(idx)   // (v1437) الدور بالأقل رقم باتش — باتش ٢ ما يسبقش باتش ١ ويسيبه مستني ٨ دقايق
         try { return runBatchLocked(idx, count, bytes, durSec, tx) }
         catch (e: Throwable) { host.log("⚠ باتش " + (idx + 1) + ": إنستينكت فشل — " + (e.message ?: e.javaClass.simpleName).take(160)); throw e }
-        finally { lock.unlock() }
+        finally { gateExit() }
     }
 
-    private val lock = java.util.concurrent.locks.ReentrantLock()
+    private val gate = Object()
+    private var gateBusy = false
+    private val gateWaiting = ArrayList<Int>()
+    private val gateSeen = HashSet<Int>()
+    @Throws(IOException::class)
+    private fun gateEnter(idx: Int) {
+        synchronized(gate) {
+            gateWaiting.add(idx)
+            val t0 = System.currentTimeMillis()
+            try {
+                // (v1437) باتش N بيستنى لحد ٤٠ث باتش N-1 لو لسه ما وصلش (فك صوته أبطأ) — عشان الباتشات تتبعت بالترتيب
+                while (gateBusy || (gateWaiting.minOrNull() ?: idx) != idx || (idx > 0 && !gateSeen.contains(idx - 1) && System.currentTimeMillis() - t0 < 40_000L)) {
+                    if (isClosed()) throw IOException("اتلغى")
+                    try { gate.wait(1000L) } catch (_: InterruptedException) { throw IOException("اتلغى") }
+                }
+                gateBusy = true; gateSeen.add(idx)
+            } finally { gateWaiting.remove(Integer.valueOf(idx)); gate.notifyAll() }
+        }
+    }
+    private fun gateExit() { synchronized(gate) { gateBusy = false; gate.notifyAll() } }
 
     @Throws(IOException::class)
     private fun runBatchLocked(idx: Int, count: Int, bytes: ByteArray, durSec: Double, tx: Boolean): Api.Result {
