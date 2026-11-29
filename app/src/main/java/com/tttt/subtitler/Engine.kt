@@ -970,7 +970,7 @@ class Engine(
         val capMax = basePool.capacity(ppk)
         val ex = Executors.newFixedThreadPool(maxOf(capMax, Offline.MAX_PAR) + 2) { r -> Thread(r).also { it.isDaemon = true } }   // +2: باتش اتنسخ واتحسب من نسخته الاحتياطية ممكن يفضل خيطه الأصلي شغال شوية من غير ما يحجز مكان باتش جديد
         exec = ex
-        val capShown = if groqOn() 1 else if (Offline.on()) whisperPipe.par() else capMax   // (v1448) الرقم بيمثّل المسار الشغّال مش مفاتيح جيميناي
+        val capShown = if (groqOn()) 1 else if (Offline.on()) whisperPipe.par() else capMax   // (v1448) الرقم بيمثّل المسار الشغّال مش مفاتيح جيميناي
         if (capShown > 1) host.log("⚡ ترجمة متوازية: لحد $capShown طلب في نفس الوقت")
         try { sideNotice() } catch (_: Throwable) {}
         try {

@@ -1,3 +1,4 @@
+v1463 (إصلاح كومبايل لـ v1462: srvOnly وif في Engine وwhen في TrWizard)
 v1462 (حذف كامل: إنستينكت + سلسلة جوجل/FreeLLM/LibreTranslate + بقايا مرحلة 1 — غير مجرَّب)
 v1461 (حذف كامل مرحلة 1: بقايا الدبلجة · SenseVoice · ctx_batches · side_in_google · Strict.REMOVED)
 v1458 (جيميناي هو المحرك الوحيد — مرحلة 1: قفل من المصدر وشيل اختيارات جروك/ويشبر/إنستينكت/جوجل)

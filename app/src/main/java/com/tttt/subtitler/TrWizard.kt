@@ -587,6 +587,7 @@ object TrWizard {
                             t == "none" -> true to "مفيش لهجة من غير ترجمة"
                             s == "gemini" || t == "gemini" -> true to "جيميناي بيترجم باللهجة على طول — مفيش محوّل"
                             d.isBlank() -> true to "فصحى — مفيش تحويل"
+                            else -> TrWizard.probeGemini()
                         }
                     }
                 } catch (e: Throwable) { false to (e.message ?: e.javaClass.simpleName).take(90) }

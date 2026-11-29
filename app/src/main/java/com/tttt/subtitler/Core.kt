@@ -290,7 +290,7 @@ object Cfg {
             emptyList() /* جدول الشخصيات اليدوي اتشال — الشخصيات بتتحلل تلقائيًا */, str("gloss"),
             true, true, true,   // (v229) تحليل الشخصيات · تصحيح الضمائر · ترجمة القالب: أوتوماتيك دايمًا (اتشال مفتاحهم من الإعدادات)
             1 /* (v141) طلب واحد لكل مفتاح */, bool("hitiming", false), true /* (v229) سد الفجوات أوتوماتيك دايمًا */,
-            bool("soundtags", true), if (strict || srvOnly) emptyList() else keys("viskeys"), bool("prefine", true), rf, if (Offline.configured() || groqTx()) KeyMode.TRANSCRIBE_ALL else KeyMode.SPLIT_A   // جيميناي = ٧٥٪ نسخ + ٢٥٪ ترجمة سياقية (بطلب صاحب التطبيق) · (v253) أوفلاين = وضع 4 · (v1369) Groq = وضع 4 زي الويشبر
+            bool("soundtags", true), if (strict) emptyList() else keys("viskeys"), bool("prefine", true), rf, if (Offline.configured() || groqTx()) KeyMode.TRANSCRIBE_ALL else KeyMode.SPLIT_A   // جيميناي = ٧٥٪ نسخ + ٢٥٪ ترجمة سياقية (بطلب صاحب التطبيق) · (v253) أوفلاين = وضع 4 · (v1369) Groq = وضع 4 زي الويشبر
         )
     }
 }
