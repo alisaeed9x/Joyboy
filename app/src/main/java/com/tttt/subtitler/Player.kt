@@ -2702,7 +2702,8 @@ open class PlayerActivity : Activity(), Host {
     private fun trChoiceDialog() {
         val n = try { engine.subs.size } catch (_: Throwable) { 0 }
         shDialog(320) { col, close ->   // (v1326) نفس شيت قايمة «ترجم» بدل الدايلوج القديم (GAlert) — آخر مسار كان بيفتح الشكل القديم
-            col.addView(shHead("فيه ترجمة محفوظة للفيديو ده ($n جملة)", "اختار تكمّل إزاي"))
+            val pctS = try { val dd = engine.durationSec(); if (dd > 0) (engine.coveredSec() * 100 / dd).toInt().coerceIn(0, 100).toString() + "٪ من الفيديو · " else "" } catch (_: Throwable) { "" }   // (v1448) نسبة التغطية
+            col.addView(shHead("فيه ترجمة محفوظة للفيديو ده ($pctS$n جملة)", "اختار تكمّل إزاي"))
             col.addView(shRow("▶ كمّل الباقي (بيتخطّى المترجم)", "") { close(); trAsked = true; beginTranslate() })
             col.addView(shRow("📍 كمّل من مكان التشغيل الحالي", "") { close(); trAsked = true; trHere = true; beginTranslate() })
             col.addView(shRow("🔁 ترجم من الأول وجديد", "القديمة تتحفظ في 🗂") { close(); trFresh() })
@@ -7184,7 +7185,23 @@ open class PlayerActivity : Activity(), Host {
         Thread {
             // (كانت بتتعمل على الـ UI وبتجمّد الشاشة): إيقاف ترجمة الخلفية + قراءة وتحليل ملف الترجمة المحفوظة
             if (wasBg) try { BgJobs.stopAndWait(vidNow, 2500) } catch (e: Throwable) { LogStore.err("Player:stopBg", e) }
-            val savedPos0 = try { eng.load() } catch (e: Throwable) { LogStore.err("Player:load", e); 0.0 }
+            // (v1448 — بطلب علي) كل جلسة تبدأ نظيفة: الترجمة المحفوظة مبتتحمّلش غير بعد ما المستخدم يوافق (والنسبة بتتعرض في السؤال)
+            var useSaved = true
+            val pk = if (logArcPlay == null && !freshOnce && !incognito) try { eng.peekSaved() } catch (_: Throwable) { null } else null
+            if (pk != null) {
+                val latch = java.util.concurrent.CountDownLatch(1)
+                runOnUiThread {
+                    val dur = maxOf(try { eng.durationSec() } catch (_: Throwable) { 0.0 }, (try { player.duration } catch (_: Throwable) { 0L }).let { if (it > 0) it / 1000.0 else 0.0 }, pk.lastEnd)
+                    val pct = if (dur > 0) (pk.coveredSec * 100 / dur).toInt().coerceIn(1, 100) else 0
+                    if (isFinishing || isDestroyed) { latch.countDown(); return@runOnUiThread }
+                    shConfirm("في ترجمة محفوظة بتغطي " + pct + "٪ من الفيديو", "تستعملها؟ (" + pk.subs + " جملة)", listOf(
+                        ShBtn("أيوه، كمّل من مكانها", SH_BLUE) { useSaved = true; latch.countDown() },
+                        ShBtn("لا، ابدأ من الصفر", SH_RED) { useSaved = false; latch.countDown() }), onCancel = { useSaved = true; latch.countDown() })
+                }
+                try { latch.await(15, java.util.concurrent.TimeUnit.MINUTES) } catch (_: InterruptedException) {}
+                log(if (useSaved) "♻ المستخدم وافق على الترجمة المحفوظة" else "🆕 المستخدم رفض الترجمة المحفوظة — بدأت من الصفر")
+            }
+            val savedPos0 = if (!useSaved) 0.0 else try { eng.load() } catch (e: Throwable) { LogStore.err("Player:load", e); 0.0 }
             val viewLog = logArcPlay
             if (viewLog != null) try { LogArchive.readSubs(applicationContext, viewLog)?.let { eng.loadSnapshot(it); log("🗂 اتحمّلت ${it.size} جملة من اللوج المحفوظ (${LogArchive.translatedCount(it)} مترجمة)") } } catch (e: Throwable) { LogStore.err("Player:logarcLoad", e) }
             // (v125) آخر مكان وقوف فعلي (بيتحفظ كل 3 ث، حتى وإنت في PiP) أحدث من اللي في ملف الترجمة

@@ -27,6 +27,7 @@ object Tracks {
     }
 
     /** يختار مسار الصوت: اللي المستخدم طلبه (رقمه من 1) لو بيتفك على الجهاز، وإلا أول مسار بيتفك. */
+    @Volatile private var lastPickAt = 0L
     fun pick(e: MediaExtractor, pref: Int, log: (String) -> Unit): Int {
         val audio = (0 until e.trackCount).filter { e.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
         if (audio.isEmpty()) throw Unsupported("الفيديو ملوش مسار صوت")
@@ -34,7 +35,7 @@ object Tracks {
         for (t in order) {
             val f = e.getTrackFormat(t)
             if (canDecode(f)) {
-                log("🎚 مسار الصوت: ${audio.indexOf(t) + 1} من ${audio.size} (${f.getString(MediaFormat.KEY_MIME)}" + (try { if (f.containsKey(MediaFormat.KEY_LANGUAGE)) " · لغة المسار=" + f.getString(MediaFormat.KEY_LANGUAGE) else "" } catch (_: Throwable) { "" }) + (try { " · " + f.getInteger(MediaFormat.KEY_CHANNEL_COUNT) + "ch/" + f.getInteger(MediaFormat.KEY_SAMPLE_RATE) + "Hz" } catch (_: Throwable) { "" }) + ")")   // (v1433) تشخيص دايمًا (مش لو أكتر من مسار بس)
+                (if (System.currentTimeMillis() - lastPickAt < 3000L) { _: String -> } else { lastPickAt = System.currentTimeMillis(); log })("🎚 مسار الصوت: ${audio.indexOf(t) + 1} من ${audio.size} (${f.getString(MediaFormat.KEY_MIME)}" + (try { if (f.containsKey(MediaFormat.KEY_LANGUAGE)) " · لغة المسار=" + f.getString(MediaFormat.KEY_LANGUAGE) else "" } catch (_: Throwable) { "" }) + (try { " · " + f.getInteger(MediaFormat.KEY_CHANNEL_COUNT) + "ch/" + f.getInteger(MediaFormat.KEY_SAMPLE_RATE) + "Hz" } catch (_: Throwable) { "" }) + ")")   // (v1433) تشخيص دايمًا (مش لو أكتر من مسار بس)
                 return t
             }
             log("⚠ مسار الصوت ${audio.indexOf(t) + 1} (${f.getString(MediaFormat.KEY_MIME)}) مفيش له decoder على الجهاز")

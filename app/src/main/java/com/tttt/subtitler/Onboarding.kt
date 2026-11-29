@@ -11,8 +11,8 @@ import android.widget.TextView
 
 /**
  * (v1377 — بطلب علي) شاشة أول تشغيل: حقل مفتاح Groq + حقل مفتاح Gemini. لو الاتنين اتسابوا فاضيين
- * بيظهر خيار تنزيل تفريغ الجهاز (ويسبر) باختيار tiny / small / large مع تقدّم التنزيل.
- * بتظهر مرة واحدة بس، ومش بتظهر أصلًا لو المستخدم عنده مفاتيح محفوظة أو موديل ويسبر متنزّل.
+ * بيظهر خيار تنزيل تفريغ الجهاز (ويشبر) باختيار tiny / small / large مع تقدّم التنزيل.
+ * بتظهر مرة واحدة بس، ومش بتظهر أصلًا لو المستخدم عنده مفاتيح محفوظة أو موديل ويشبر متنزّل.
  */
 object Onboarding {
     private const val FLAG = "onboarded_v1"
@@ -47,20 +47,20 @@ object Onboarding {
         }
         val views = listOf<View>(
             ui.text("👋 أهلاً بيك في Joyboy", 18f, th.text, true),
-            ui.text("عشان الترجمة والتفريغ يشتغلوا محتاج مفتاح واحد على الأقل، أو نزّل تفريغ الجهاز (ويسبر) واشتغل من غير مفاتيح خالص.", 13.5f, th.text),
+            ui.text("عشان الترجمة والتفريغ يشتغلوا محتاج مفتاح واحد على الأقل، أو نزّل تفريغ الجهاز (ويشبر) واشتغل من غير مفاتيح خالص.", 13.5f, th.text),
             groq, gem,
             ui.button("💾 حفظ وابدأ", true) {
                 if (!save()) { whisperPick(act, ui, th); return@button }
                 Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ المفاتيح اتجهزت — ابدأ الترجمة", 3000L)
             },
-            ui.button("🎙 من غير مفاتيح: تفريغ على الجهاز (ويسبر)") { whisperPick(act, ui, th) },
+            ui.button("🎙 من غير مفاتيح: تفريغ على الجهاز (ويشبر)") { whisperPick(act, ui, th) },
             ui.text("المفاتيح بتتحفظ على الموبايل بس ومبتتبعتش لأي حد غير جوجل/Groq.", 12f, th.muted)
         )
         d = ui.sheet(act, "الإعداد الأول", views, false); dlg = d; d.show()
     }
 
     private fun whisperPick(act: Activity, ui: Ui, th: Theme) {
-        close()   // اقفل شيت البوابة قبل ما شيت الويسبر يظهر مكانها
+        close()   // اقفل شيت البوابة قبل ما شيت الويشبر يظهر مكانها
         val picks = listOf("tiny", "small", "turbo")
         val prog = ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
         val pct = ui.text("", 13f, th.text)
@@ -80,8 +80,8 @@ object Onboarding {
                     h.post { try {
                         if (err != null) { state.text = "⚠ التنزيل فشل: $err — جرّب تاني" }
                         else {
-                            Cfg.put("off_model", m.id); Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); Cfg.put("tr_engine", "off")   // نفس مزامنة اختيار ويسبر اليدوي (v1375)
-                            Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ ويسبر اتجهز — التفريغ بيشتغل على الجهاز من غير مفاتيح", 3600L)
+                            Cfg.put("off_model", m.id); Cfg.put("stt_offline", "1"); Cfg.put("mt_tr_mode", "whisper"); Cfg.put("tr_engine", "off")   // نفس مزامنة اختيار ويشبر اليدوي (v1375)
+                            Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ ويشبر اتجهز — التفريغ بيشتغل على الجهاز من غير مفاتيح", 3600L)
                         }
                     } catch (_: Throwable) {} }
                 })
@@ -92,7 +92,7 @@ object Onboarding {
         box.addView(pct)
         box.visibility = View.GONE
         views.add(box)
-        val d = ui.sheet(act, "🎙 تفريغ الجهاز (ويسبر)", views, false); dlg = d
+        val d = ui.sheet(act, "🎙 تفريغ الجهاز (ويشبر)", views, false); dlg = d
         prog.visibility = View.VISIBLE
         d.show()
     }

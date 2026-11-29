@@ -268,7 +268,9 @@ object Offline {
                 } catch (e: Throwable) { log("⚠ اكتشاف اللغة بالتصويت فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
             }
             usedLang.set(useLang)
-            val res = eng.transcribe(pcm, useLang, terms.trim().take(200), thr)
+            val hbDone = java.util.concurrent.atomic.AtomicBoolean(false); val hbT0 = System.currentTimeMillis()   // (v1448) نبض التفريغ: لوج كل 20ث عشان نعرف لو لسه شغّال ولا واقف
+            Thread { try { while (!hbDone.get()) { Thread.sleep(20_000L); if (hbDone.get()) break; val rt = Runtime.getRuntime(); log("📴 ويشبر لسه بيفرّغ باتش " + (myIdx + 1) + " · مضى " + (System.currentTimeMillis() - hbT0) / 1000 + "ث من " + "%.0f".format(durSec) + "ث صوت · خانة " + (slot + 1) + " · heap " + (rt.totalMemory() - rt.freeMemory()) / 1048576 + "MB") } } catch (_: Throwable) {} }.apply { isDaemon = true; start() }
+            val res = try { eng.transcribe(pcm, useLang, terms.trim().take(200), thr) } finally { hbDone.set(true) }
             if (sess != null && eng.id == "whisper") noteLang(sess, res, locked, log)
             if (sess != null && sess.lang.isEmpty() && res.lang.isNotEmpty()) {   // (v411) اكتشاف Whisper قبل القفل: بيتستخدم كتلميح لموديل الترجمة بس لو الحروف مطابقة
                 val gt = res.segs.filter { it.text.isNotBlank() && it.logProb > -1.0 && it.noSpeech < 0.5 }.joinToString(" ") { it.text }

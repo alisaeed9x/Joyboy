@@ -226,7 +226,7 @@ class Engine(
         // (v1373 — بطلب علي) في التفريغ: حالة المزوّد الحقيقي بدل نقط مسبح جيميناي (بتتحرك وهو مش شغال فتبان كأن مفاتيح بتفشل وبتتبدّل)
         if (Cfg.str("mt_tr_mode", "") == "instinct") return "🤖 إنستينكت"   // (v1430) مفاتيح جيميناي مش بتتستعمل
         if ((groqOn() || instinctOn())) return "⚡" + dots[groqDot.get()] + "1"   // (v1443) صريح: جروك أو إنستينكت
-        if (transOnly && Offline.on()) return "🎙 ويسبر"
+        if (transOnly && Offline.on()) return "🎙 ويشبر"
         val parts = pool.all().mapIndexed { idx, k -> dots[pool.dotState(k)] + (idx + 1) }
         return parts.joinToString(" ")   // (v1431) كل محرك لوحة مفاتيحه بس
     }
@@ -574,7 +574,7 @@ class Engine(
     private val bg = Executors.newFixedThreadPool(2) { r -> Thread(r).also { it.isDaemon = true } }
     private val ch get() = conf.chunkSec.toDouble()
     /** عدد المقاطع قدّام = الأكبر بين الإعداد وعدد الطلبات المتوازية، عشان كل المفاتيح تشتغل مع بعض */
-    private val window get() = if ((groqOn() || instinctOn())) 1 else maxOf(conf.ahead.coerceAtLeast(1), pool.capacity(ppk))   // (v1379) جروك باتش-باتش (بطلب علي): باتش ٣٠د واحد بيرفع لوحده والتجهيز المسبق بيجهّز اللي بعده — رفع متوازي بيأخر أول جملة
+    private val window get() = if ((groqOn() || instinctOn())) 1 else if (Offline.on()) whisperPipe.par() + 1 else maxOf(conf.ahead.coerceAtLeast(1), pool.capacity(ppk))   // (v1448) ويشبر: نافذة صغيرة بدل ١٢ باتش صوت في الذاكرة. (v1379) جروك باتش-باتش (بطلب علي): باتش ٣٠د واحد بيرفع لوحده والتجهيز المسبق بيجهّز اللي بعده — رفع متوازي بيأخر أول جملة
 
     // ===== واجهة للـ UI =====
     fun failedCount() = failed.count { it.value >= MAX_FAILS }
@@ -922,6 +922,15 @@ class Engine(
         }.apply { isDaemon = true }.start()
     }
 
+    class SavedPeek(val subs: Int, val coveredSec: Double, val lastEnd: Double)
+    /** (v1448) نظرة على الترجمة المحفوظة من غير ما تتحمّل: null لو مفيش جمل محفوظة */
+    fun peekSaved(): SavedPeek? {
+        val s = store?.load() ?: return null
+        if (s.subs.isEmpty()) return null
+        var cov = s.done.sumOf { (it[1] - it[0]).coerceAtLeast(0.0) }
+        if (cov <= 0.0) cov = s.subs.sumOf { (it.end - it.start).coerceAtLeast(0.0) }
+        return SavedPeek(s.subs.size, cov, s.subs.maxOf { it.end })
+    }
     /** يسترجع التقدم المحفوظ. يرجع آخر مكان تشغيل (بالثواني) أو 0. */
     fun load(): Double {
         val s = store?.load() ?: return 0.0
@@ -968,7 +977,8 @@ class Engine(
         val capMax = basePool.capacity(ppk)
         val ex = Executors.newFixedThreadPool(maxOf(capMax, Offline.MAX_PAR) + 2) { r -> Thread(r).also { it.isDaemon = true } }   // +2: باتش اتنسخ واتحسب من نسخته الاحتياطية ممكن يفضل خيطه الأصلي شغال شوية من غير ما يحجز مكان باتش جديد
         exec = ex
-        if (capMax > 1) host.log("⚡ ترجمة متوازية: لحد $capMax طلب في نفس الوقت")
+        val capShown = if (groqOn() || instinctOn()) 1 else if (Offline.on()) whisperPipe.par() else capMax   // (v1448) الرقم بيمثّل المسار الشغّال مش مفاتيح جيميناي
+        if (capShown > 1) host.log("⚡ ترجمة متوازية: لحد $capShown طلب في نفس الوقت")
         try { sideNotice() } catch (_: Throwable) {}
         try {
             if (headless) try { src() } catch (e: Exception) { host.log("⚠ معرفتش أفتح الفيديو: " + (e.message ?: e.toString()).take(120)) }
