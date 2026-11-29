@@ -117,8 +117,11 @@ object GhAudio {
                     lastErr = "Groq رفض (كود " + code + "): " + txt.take(160)
                     if (code == 401 || code == 403) throw Unsupported("مفتاح Groq غلط أو مرفوض — صحّحه من الإعدادات ← 🔑 المفاتيح")
                     if (code == 429 || code >= 500) { log("⏳ Groq ضغط/كوتا (كود " + code + ") — إعادة بعد سواني"); Thread.sleep(15000L * attempt); continue }
+                    if (code == 400 || code == 413 || code == 415 || code == 422) throw GroqBadRequest("Groq رفض الطلب (كود " + code + "): " + txt.take(400))   // (v1454) خطأ مش قابل للإعادة
                     throw IOException(lastErr)
                 } finally { c.disconnect() }
+            } catch (e: GroqBadRequest) {
+                throw e
             } catch (e: IOException) {
                 lastErr = e.message ?: lastErr
             } catch (e: Throwable) {
@@ -573,3 +576,6 @@ object FullAudio {
         a.startActivity(android.content.Intent.createChooser(i, "ابعت الصوت"))
     }
 }
+
+/** (v1454) 400/413/415/422 من جروك: الطلب نفسه مرفوض — إعادة نفس الملف مالهاش لازمة */
+class GroqBadRequest(m: String) : java.io.IOException(m)

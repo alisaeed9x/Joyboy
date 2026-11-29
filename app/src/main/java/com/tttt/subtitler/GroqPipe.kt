@@ -54,13 +54,16 @@ class GroqPipe(
     @Volatile private var aacBad = false
     /** (v1452) الرفع بالـAAC المضغوط (نفس cache الضغط اللي في تجهيز الباتش) بدل WAV الخام 9.5MB. لو جروك رفض الصيغة (400) بنرجع WAV ونفتكر ده للجلسة */
     private fun callGroq(key: String, model: String, lang: String, wav: Boolean, bytes: ByteArray, style: String): Pair<String, List<Triple<Double, Double, String>>> {
-        val pk = if (wav && !aacBad) try { AudioEnc.pack(bytes).takeIf { !it.mime.endsWith("wav") } } catch (_: Throwable) { null } else null
+        val pk0 = if (wav && !aacBad) try { AudioEnc.pack(bytes).takeIf { !it.mime.endsWith("wav") } } catch (_: Throwable) { null } else null
+        val m4 = pk0?.let { AudioEnc.toM4a(it.bytes) }   // (v1454) m4a حقيقي بدل ADTS خام
+        val pk = if (m4 != null) AudioEnc.Packed(m4, "audio/mp4", pk0!!.srcSize) else null
+        if (pk0 != null && m4 == null) host.log("⚠ تغليف m4a فشل — رفع WAV")
         if (pk == null) return GhAudio.groqTranscribeAudio(key, model, lang, if (wav) "chunk.wav" else "chunk.m4a", if (wav) "audio/wav" else "audio/mp4", bytes, style) { host.log(it) }
         try { return GhAudio.groqTranscribeAudio(key, model, lang, "chunk.m4a", "audio/mp4", pk.bytes, style) { host.log(it) } }
         catch (e: java.io.IOException) {
             val m = e.message ?: ""
-            if (!(m.contains("400") || m.contains("format", true) || m.contains("invalid", true) || m.contains("file", true))) throw e
-            aacBad = true; host.log("⚠ جروك رفض صيغة AAC (" + m.take(60) + ") — رجعت لـ WAV للجلسة دي")
+            if (e !is GroqBadRequest) throw e   // (v1454) أول 400 = AAC متقفل للجلسة فورًا من غير إعادات
+            aacBad = true; host.log("⚠ جروك رفض صيغة m4a (" + m.take(300) + ") — رجعت لـ WAV للجلسة دي")
             return GhAudio.groqTranscribeAudio(key, model, lang, "chunk.wav", "audio/wav", bytes, style) { host.log(it) }
         }
     }

@@ -62,6 +62,35 @@ object AudioEnc {
         22050 -> 7; 16000 -> 8; 12000 -> 9; 11025 -> 10; 8000 -> 11; else -> -1
     }
 
+    /** (v1454) تغليف AAC ADTS الخام في حاوية m4a (من غير إعادة ترميز) — جروك بيرفض ADTS الخام بـ400 */
+    fun toM4a(adtsBytes: ByteArray): ByteArray? {
+        val ctx = TrWizard.appCtx ?: return null
+        val f = java.io.File(ctx.cacheDir, "gq_" + System.nanoTime() + ".m4a")
+        var mx: android.media.MediaMuxer? = null
+        try {
+            val rates = intArrayOf(96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000)
+            val fi = (adtsBytes[2].toInt() shr 2) and 15
+            val rate = rates.getOrNull(fi) ?: return null
+            val fmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1)
+            val cfg = (2 shl 11) or (fi shl 7) or (1 shl 3)
+            fmt.setByteBuffer("csd-0", java.nio.ByteBuffer.wrap(byteArrayOf((cfg shr 8).toByte(), (cfg and 255).toByte())))
+            mx = android.media.MediaMuxer(f.absolutePath, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val tr = mx.addTrack(fmt); mx.start()
+            var p = 0; var n = 0L
+            val bi = MediaCodec.BufferInfo()
+            while (p + 7 <= adtsBytes.size) {
+                val fl = ((adtsBytes[p + 3].toInt() and 3) shl 11) or ((adtsBytes[p + 4].toInt() and 255) shl 3) or ((adtsBytes[p + 5].toInt() and 255) shr 5)
+                if (fl < 8 || p + fl > adtsBytes.size) break
+                bi.set(0, fl - 7, n * 1024L * 1_000_000L / rate, 0)
+                mx.writeSampleData(tr, java.nio.ByteBuffer.wrap(adtsBytes, p + 7, fl - 7), bi)
+                p += fl; n++
+            }
+            mx.stop(); mx.release(); mx = null
+            return if (n > 0) f.readBytes() else null
+        } catch (_: Throwable) { return null }
+        finally { try { mx?.release() } catch (_: Throwable) {}; try { f.delete() } catch (_: Throwable) {} }
+    }
+
     private fun adts(out: java.io.ByteArrayOutputStream, size: Int, fi: Int) {
         val fl = size + 7
         val h = ByteArray(7)
