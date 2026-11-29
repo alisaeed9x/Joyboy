@@ -49,7 +49,7 @@ object Offline {
     fun model(): Model {
         val chosen = models.firstOrNull { it.id == Cfg.str("off_model", "") }
         if (chosen != null && downloaded(chosen)) return chosen
-        val newest = models.lastOrNull { downloaded(it) }
+        val newest = models.lastOrNull { downloaded(it) && it.id != "turbo" && it.id != "medium" }   // (v1436) الافتراضي التلقائي ما يتصعّدش لموديل ثقيل (turbo/medium) — الثقيل بس باختيار صريح
         if (newest != null) return newest
         return chosen ?: models.first { it.id == "base" }
     }
@@ -198,24 +198,26 @@ object Offline {
     }
     private fun busyCount(): Int = slotBusy.count { it }
     private fun advanceServe() { tkServe++; while (tkSkip.remove(tkServe)) tkServe++ }
+    @Volatile private var voteSkipLogged = false
+    @Volatile private var slowAdvised = false
+    private val waitQ = ArrayList<LongArray>()   // (v1436) [تذكرة, أولوية = رقم الباتش] — الأقل رقم باتش يتخدم الأول (مش ترتيب خلاص فك الصوت)
     private fun acquireSlot(): Int {
         slotLock.lock()
+        val me = longArrayOf(tkNext++, (batchTag.get() ?: Int.MAX_VALUE).toLong())
+        waitQ.add(me)
         try {
-            val my = tkNext++
-            try {
-                while (true) {
-                    if (my == tkServe) {
-                        val p = par()
-                        val f = (0 until p).firstOrNull { !slotBusy[it] }
-                        if (f != null) { slotBusy[f] = true; advanceServe(); slotCv.signalAll(); return f }
-                    }
-                    slotCv.await(500, java.util.concurrent.TimeUnit.MILLISECONDS)
+            while (true) {
+                val best = waitQ.minWithOrNull(compareBy<LongArray>({ it[1] }, { it[0] }))
+                if (best === me) {
+                    val p = par()
+                    val f = (0 until p).firstOrNull { !slotBusy[it] }
+                    if (f != null) { slotBusy[f] = true; waitQ.remove(me); slotCv.signalAll(); return f }
                 }
-            } catch (t: Throwable) {
-                if (my == tkServe) advanceServe() else tkSkip.add(my)
-                slotCv.signalAll()
-                throw t
+                slotCv.await(500, java.util.concurrent.TimeUnit.MILLISECONDS)
             }
+        } catch (t: Throwable) {
+            waitQ.remove(me); slotCv.signalAll()
+            throw t
         } finally { slotLock.unlock() }
     }
     private fun releaseSlot(i: Int) { slotLock.lock(); try { slotBusy[i] = false; slotCv.signalAll() } finally { slotLock.unlock() } }
@@ -249,9 +251,11 @@ object Offline {
             val manual = lang()
             val locked = if (manual.isEmpty() && eng.id == "whisper") sess?.lang.orEmpty() else ""
             var useLang = manual.ifEmpty { locked }
-            if (useLang.isEmpty() && eng.id == "whisper" && sess != null && durSec >= 45.0 && pcm.size >= 16000 * 45) {   // (v1433) اكتشاف اللغة بالتصويت على ٣ نوافذ (٢٠٪ · ٥٠٪ · ٨٠٪) بدل أول ٣٠ث بس — مقدمة/موسيقى كانت بتبوّظ الاكتشاف
+            val heavyM = model().id == "turbo" || model().id == "medium"
+            if (useLang.isEmpty() && eng.id == "whisper" && sess != null && heavyM && !voteSkipLogged) { voteSkipLogged = true; log("⏭ اكتشاف اللغة بالتصويت اتخطّى (موديل ثقيل ${model().id} — التصويت هيبطّأ): لو اللغة اتحددت غلط اختارها يدوي قبل البدء") }
+            if (useLang.isEmpty() && eng.id == "whisper" && sess != null && !heavyM && durSec >= 25.0 && pcm.size >= 16000 * 25) {   // (v1433) اكتشاف اللغة بالتصويت على ٣ نوافذ (٢٠٪ · ٥٠٪ · ٨٠٪) بدل أول ٣٠ث بس — مقدمة/موسيقى كانت بتبوّظ الاكتشاف
                 try {
-                    val win = 16000 * 14; val votes = ArrayList<String>()
+                    val win = 16000 * 8; val votes = ArrayList<String>()
                     for (p in doubleArrayOf(0.2, 0.5, 0.8)) {
                         val s0 = ((pcm.size - win) * p).toInt().coerceIn(0, pcm.size - win)
                         val r = eng.transcribe(pcm.copyOfRange(s0, s0 + win), "", "", thr)
@@ -275,6 +279,11 @@ object Offline {
             val outLang = manual.ifEmpty { if (eng.id == "whisper") sess?.lang.orEmpty() else res.lang }   // (v267) لغة غير مضمونة ما بتتبلّغش للمحرك (كانت بتبوّظ srcLang بـ «ru» لفيديو إنجليزي)
             val took = System.currentTimeMillis() - t0
             log("📴 أوفلاين (${eng.id}): ${"%.0f".format(durSec)}ث صوت ← ${took / 1000}ث (${"%.1f".format(durSec * 1000.0 / took.coerceAtLeast(1))}× سرعة)")
+            if (eng.id == "whisper" && heavyM && !slowAdvised && durSec >= 20.0 && durSec * 1000.0 / took.coerceAtLeast(1) < 0.6) {   // (v1436) توصية موديل أخف للجهاز البطيء — من غير حذف أي موديل
+                slowAdvised = true
+                log("🐢 موديل ${model().id} تقيل على الجهاز ده (أقل من ٠٫٦× سرعة) — الأنسب هنا small أو base (من اختيار موديل الويشبر)")
+                warn("🐢 موديل ${model().id} تقيل على جهازك — جرّب small أو base لسرعة أحسن")
+            }
             fails = 0
             ranOffline.set(true)
             return Api.Result(toJson(res, outLang), "STOP")
