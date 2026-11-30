@@ -355,23 +355,17 @@ object TvModeFab {
     }
 
     /** (v764) كبسولة ملزوقة في الحافة اليمين: الشمال مدوّر واليمين مسطّح */
-    /** (v1481) كبسولة يوتيوب السفلية بتعرض 📺 والريموت جواها: الزراير العايمة بتختفي طول ما هي ظاهرة */
-    @Volatile var railAct: java.lang.ref.WeakReference<Activity>? = null
-    @Volatile var railVisible: (() -> Boolean)? = null
-    private fun railHides(a: Activity): Boolean = try { railAct?.get() === a && railVisible?.invoke() == true } catch (_: Throwable) { false }
+    /** (v1482) الشاشات اللي فيها الشريط السفلي الرئيسي: 📺 والريموت جواه، فالزراير العايمة القديمة بتختفي منها */
+    val navHosts: MutableSet<Activity> = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>()))
+    private fun railHides(a: Activity): Boolean = navHosts.contains(a)
     /** بيظهر زرار 📺: لقى تلفزيون / متصل / بيعرض اتصال */
     fun tvShown(): Boolean = PlayTarget.enabled() || tvs.isNotEmpty() || always() || tvConnected()
     /** متصل بالتلفزيون (وضع التلفزيون شغّال أو الاتصال قايم) */
     fun tvConnected(): Boolean = PlayTarget.enabled() || RemoteClient.state == RemoteClient.St.CONNECTED
     /** اسم التلفزيون المتصل (فاضي لو مش متصل) */
     fun tvName(): String = if (!tvConnected()) "" else (RemoteClient.current?.name ?: (try { RemoteClient.lastTv()?.name } catch (_: Throwable) { null }) ?: "")
-    /** زرار التحكم في ميديا التلفزيون (صوت/seek): متصل وفيه فيديو شغّال على التلفزيون */
-    fun mediaShown(): Boolean = RemoteClient.state == RemoteClient.St.CONNECTED && PlayTarget.nowTitle != null
-    /** الريموت بيظهر وهو متصل بس */
-    fun remoteShown(): Boolean = tvConnected()
     fun railTap(a: Activity) { if (PlayTarget.enabled()) askExit(a) else onTap(a) }
     fun railLong(a: Activity) { if (PlayTarget.enabled()) exit(a) }
-    fun openRemote(a: Activity) { try { ControllerPad.show(a) } catch (e: Throwable) { LogStore.err("TvModeFab:rail", e) } }
     private fun glassOn(): Boolean = try { MtGlass.on() } catch (_: Throwable) { false }
     private fun capBg(c: Context, color: Int): android.graphics.drawable.Drawable {
         val r = dp(c, 24).toFloat()
@@ -445,7 +439,7 @@ object TvModeFab {
         l.btn.visibility = if (on || prompting || list.isNotEmpty()) View.VISIBLE else View.GONE   // (v614) بيظهر بس لما يلاقي تلفزيون (أو وهو متصل)   // (v590) وهو متصل الزرار بيفضل ظاهر (أخضر) عشان دوسته تفتح الكنترولر؛ الخروج من الخط الأحمر أو دوسة طويلة   // (v565) متصل ← العلامة تتشال (الخروج من الخط الأحمر تحت)
         l.btn.text = "📺"
         l.ctl?.let { c -> c.visibility = if (on) View.VISIBLE else View.GONE; c.background = if (glassOn()) android.graphics.drawable.LayerDrawable(arrayOf(tabBg(a, 0xF0E53935.toInt()), RemoteDrawable(Glass.theme().text))) else tabBg(a, 0xF0E53935.toInt()) }   // (v614) الكنترولر ظاهر دايمًا وهو متصل · (v1481) أيقونة ريموت تلفزيون بدل الجيم باد
-        if (railHides(a)) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE }   // (v1481) صفحة يوتيوب ظاهرة: 📺 والريموت جوه كبسولتها السفلية
+        if (railHides(a)) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE; l.capTab?.visibility = View.GONE; l.cap?.visibility = View.GONE }   // (v1482) الشريط الرئيسي فيه 📺 والريموت: العايم القديم (بما فيه ▶ المشغّل المصغّر) بيختفي
         if (on) { l.btn.background = tabBg(a, 0xF02E9E5B.toInt()); l.btn.contentDescription = "وضع التلفزيون شغّال — دوس للخروج" }   // أخضر = متصل
         else {
             l.btn.contentDescription = when {

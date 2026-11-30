@@ -24,6 +24,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         const val IR = 15
         /** (v829) زرار «العناية»: واخد مكان «ريموت IR» في الشريط الأساسي (IR راح لـ«المزيد») — بيفتح CareUi مباشرة */
         const val CARE = 16
+        /** (v1482) زرار 📺 التلفزيون في الشريط الرئيسي (بيظهر لما يلاقي تلفزيون قريب؛ أخضر باسمه لو متصل، أحمر لو لأ). الريموت REMOTE بيظهر جنبه وهو متصل بس */
+        const val TVB = 19
         /** (v472) «الذكاء» تبويب اتمسح قديمًا — الرقم 6 محجوز عشان ترقيم البوابات ما يتغيّرش، لكن مش بيظهر في أي حته */
         const val DEAD_AI = 6
         /** (v467) ترتيب الشريط بطلب صاحب التطبيق: الفيديوهات ← يوتيوب ← الموسيقى ← المتصفح ← المزيد.
@@ -37,12 +39,22 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val YT_ORDER = listOf(0, YT_HOME, YT_SUBS, YT_ME, 2, NET, MORE)  // نسخة كاملة وانت في يوتيوب: الموسيقى والمتصفح بيروحوا لـ«المزيد» · (v829) زرار النت بعد «أنا» (كان قبلها)
         val LITE_ORDER = listOf(YT_HOME, YT_SUBS, 0, YT_ME)           // نسخة اللايت: الرئيسية · الاشتراكات · محلي · أنا
         val DEFS = listOf("🎞" to "الفيديوهات", "🎵" to "الموسيقى", "🌐" to "المتصفح", "🗂" to "المخزن", "▶" to "يوتيوب", "⬇" to "مركز التحميل", "" to "", "⚙️" to "الإعدادات", "⋯" to "المزيد",
-            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام")
+            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون")
     }
     /** البوابات اللي ورا ⋯ المزيد: أي بوابة مش في الشريط (حاليًا: الملفات 3 · المهام 5 · الذكاء 6 · الإعدادات 7) — الزرار بيتلوّن لما واحدة منهم تبقى هي النشطة */
     private val lite = act.packageName.endsWith(".lite")
     private val tvDev = try { DeviceUi.isTv(act) } catch (_: Throwable) { false }   // (v521) على التلفزيون زرار الريموت مخفي
-    private fun normalOrder(): List<Int> { val cu = if (tvDev || lite) null else try { NavCustom.barIds() } catch (_: Throwable) { null }; return cu ?: normalOrder0() }   // (v1273) تخصيص الشريط
+    private fun normalOrder(): List<Int> { val cu = if (tvDev || lite) null else try { NavCustom.barIds() } catch (_: Throwable) { null }; return withTv(cu ?: normalOrder0()) }
+    /** (v1482) 📺 (والريموت وهو متصل) أول الشريط على اليمين؛ عدّاد النت بيختفي وهو متصل عشان المكان. من غير تلفزيون قريب: مفيش 📺 ولا ريموت */
+    private fun withTv(b: List<Int>): List<Int> {
+        if (tvDev || lite || rail) return b.filter { it != TVB }
+        val show = try { TvModeFab.tvShown() } catch (_: Throwable) { false }
+        val base = b.filter { it != TVB && it != REMOTE }
+        if (!show) return base
+        val conn = try { TvModeFab.tvConnected() } catch (_: Throwable) { false }
+        return listOf(TVB) + (if (conn) listOf(REMOTE) else emptyList()) + base.filter { !(conn && it == NET) }
+    }
+    private var ytMode = false   // (v1273) تخصيص الشريط
     private fun normalOrder0(): List<Int> = NORMAL_ORDER.filter { it != REMOTE && !(it == IR && tvDev) }.map { if (it == NET && tvDev) 3 else it }   // (v815) على التلفزيون «المخزن» يفضل مكانه
     private fun ytOrder(): List<Int> = YT_ORDER.filter { it != NET || !tvDev }   // (v823) على التلفزيون زرار النت مش في الشريط
     private var order: List<Int> = if (lite) LITE_ORDER else normalOrder()   // (v554) زرار الريموت اتشال: وضع التلفزيون بزرار عايم
@@ -279,6 +291,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                 addView(box, if (idx == NET) LinearLayout.LayoutParams(ui.dp(54), ui.dp(30)) else LinearLayout.LayoutParams(ui.dp(38), ui.dp(20)))
                 addView(lab, LinearLayout.LayoutParams(-2, -2))
                 Glass.pressable(this)
+                if (idx == TVB) setOnLongClickListener { try { TvModeFab.railLong(act); true } catch (_: Throwable) { false } }
                 setOnClickListener { if (idx >= DEFS.size) {   // (v1305) أزرار مخصّصة: قسم إعدادات (s:) أو إعداد مثبّت (p:) بيقلب قيمته
                     val ci = idx - DEFS.size
                     val cts = try { NavCustom.customTabs() } catch (_: Throwable) { emptyList<String>() }
@@ -291,7 +304,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                             else { try { labels[idx].text = NavCustom.pinLabel(pk) } catch (_: Throwable) {} }; try { Notice.show(act, (if (n == true) "✅ شغّال: " else "⛔ مقفول: ") + AdvRows.labelOf(pk), 1800L) } catch (_: Throwable) {}
                         }
                     }
-                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == REMOTE) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
+                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
                     if (leaves && !rail && cellOf(idx) != cellOf(active) && !navPending) {   // (v911) الشاشات التانية Activity لوحدها: كانت بتتفتح/تتقفل لحظة الدوسة فمفيش عدسة ولا انزلاق ولا ضغطة، والفتح الثقيل كان بيتزامن مع الأنيميشن فيقطّع. دلوقتي الأنيميشن بيخلّص الأول وبعدها الانتقال
                         val prev = active; val inMain = act is MainActivity
                         navPending = true; set(idx)
@@ -310,13 +323,21 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             icons.add(icon); labels.add(lab); cells.add(cell)
         }
         fillRow()
+        // (v1482) حالة التلفزيون (قريب/متصل/فصل) بتغيّر خلايا الشريط: 📺 · الريموت · اختفاء عدّاد النت وهو متصل
+        if (!rail && !tvDev && !lite) {
+            val tvl: () -> Unit = { act.runOnUiThread { try { mode(ytMode); paintTv() } catch (e: Throwable) { LogStore.err("Nav:tvl", e) } } }
+            view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { TvModeFab.listeners.add(tvl); TvModeFab.navHosts.add(act); TvModeFab.refresh() }
+                override fun onViewDetachedFromWindow(v: View) { TvModeFab.listeners.remove(tvl); TvModeFab.navHosts.remove(act); TvModeFab.refresh() }
+            })
+        }
         val slop = android.view.ViewConfiguration.get(act).scaledTouchSlop
         val wrap = object : FrameLayout(act) {
             private var dx0 = 0f; private var dy0 = 0f; private var drag = false
-            private fun nearest(x: Float): Int { var bi = -1; var bd = Float.MAX_VALUE; cells.forEachIndexed { i, c -> if (c.width > 0 && c.visibility == View.VISIBLE) { val d = Math.abs(c.left + c.width / 2f - x); if (d < bd) { bd = d; bi = i } } }; return bi }
+            private fun nearest(x: Float): Int { var bi = -1; var bd = Float.MAX_VALUE; cells.forEachIndexed { i, c -> if (c.width > 0 && c.parent != null && c.visibility == View.VISIBLE) { val d = Math.abs(c.left + c.width / 2f - x); if (d < bd) { bd = d; bi = i } } }; return bi }
             private fun follow(x: Float) {
                 val iw = indicator.width.toFloat().coerceAtLeast(1f)
-                val first = cells.filter { it.width > 0 && it.visibility == View.VISIBLE }; if (first.isEmpty()) return
+                val first = cells.filter { it.width > 0 && it.parent != null && it.visibility == View.VISIBLE }; if (first.isEmpty()) return
                 val lo = first.minOf { it.left + it.width / 2f } - iw / 2f; val hi = first.maxOf { it.left + it.width / 2f } - iw / 2f
                 Motion.cancelSprings(indicator); indicator.animate().cancel()
                 indicator.translationX = (x - iw / 2f).coerceIn(lo, hi)
@@ -440,6 +461,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     }
     /** (v475) وانت في يوتيوب (نسخة كاملة) الشريط بيعرض الرئيسية/الاشتراكات/أنا بدل «يوتيوب»؛ اللايت ترتيبه ثابت */
     fun mode(inYoutube: Boolean) {
+        ytMode = inYoutube
         // (v1323) موبايل/تابلت: الشريط مبقاش بيتحوّل لخلايا يوتيوب جوه يوتيوب (التبديل كان بيعمل ناتش/تداخل في كبسولة الفوكس وقت التنقل) — التبويبات بقت في ريل جانبي شمال جوه صفحة يوتيوب نفسها. التلفزيون واللايت زي ما هما
         val o = if (lite) LITE_ORDER else if (inYoutube && !tvDev) normalOrder() else if (inYoutube) ytOrder() else normalOrder()
         if (o == order) return
@@ -538,6 +560,19 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         lineV?.setBackgroundColor(if (c != null) 0x22FFFFFF else if (MtGlass.on()) MtGlass.rim(th) else th.border)
         paint()
     }
+    /** (v1482) 📺 والريموت: أخضر لو متصل وأحمر لو لأ، واسم التلفزيون تحت 📺، والريموت أيقونة مرسومة بدل 📱 — ما اتجرّبش على جهاز */
+    private fun paintTv() {
+        try {
+            if (rail || TVB !in icons.indices) return
+            val conn = TvModeFab.tvConnected()
+            val col = if (conn) th.success else th.danger
+            icons[TVB].setTextColor(col); labels[TVB].setTextColor(col)
+            val nm = if (conn) TvModeFab.tvName().ifBlank { "متصل" } else "تلفزيون"
+            if (labels[TVB].text.toString() != nm) labels[TVB].text = nm
+            labels[TVB].ellipsize = android.text.TextUtils.TruncateAt.END; labels[TVB].maxWidth = ui.dp(54)
+            icons[REMOTE].text = ""; icons[REMOTE].background = RemoteDrawable(col); labels[REMOTE].setTextColor(col)
+        } catch (e: Throwable) { LogStore.err("Nav:paintTv", e) }
+    }
     private fun paint() {
         for (i in icons.indices) {
             val on = i == cellOf(active)
@@ -546,6 +581,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             icons[i].setTextColor(if (on) onC else off)
             labels[i].setTextColor(if (on) onC else off)
         }
+        paintTv()
         (indicator.background as? GradientDrawable)?.setColor(if (glassNav) (if (tinted) 0x33FFFFFF else MtGlass.selected(th)) else if (tinted) 0xFFFFFFFF.toInt() else th.primary)
         if (glassNav && !tinted && Design.isNew()) {   // (v1250) كبسولة زجاج شفاف فوق زجاج الشريط (طبقتين): لمعة بيضا من فوق وحد مضيء، من غير لون صلب
             (indicator.background as? GradientDrawable)?.apply {

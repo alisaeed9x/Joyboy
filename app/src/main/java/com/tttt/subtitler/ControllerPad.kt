@@ -493,7 +493,7 @@ object ControllerPad {
 
                 // (v1327) شريط البرنامج في الريموت نزل تحت الصفحة وبقى كبسولة جلاسي زي الشريط الأساسي بالظبط (بطلب علي): دوسة تقفل الريموت وتفتح القسم
                 val appBar: View? = if (onNav != null) {
-                    val ids = (try { NavCustom.barIds() } catch (_: Throwable) { null } ?: BottomNav.BAR_ORDER).filter { it != BottomNav.REMOTE && it != BottomNav.MORE && it >= 0 && it < BottomNav.DEFS.size && BottomNav.DEFS[it].first.isNotEmpty() }
+                    val ids = (try { NavCustom.barIds() } catch (_: Throwable) { null } ?: BottomNav.BAR_ORDER).filter { it != BottomNav.REMOTE && it != BottomNav.TVB && it != BottomNav.MORE && it >= 0 && it < BottomNav.DEFS.size && BottomNav.DEFS[it].first.isNotEmpty() }
                     val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER }
                     ids.forEach { id ->
                         val (em, lab) = BottomNav.DEFS[id]

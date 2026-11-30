@@ -151,13 +151,6 @@ class YtIcon(ctx: Context, private val kind: String) : View(ctx) {
                 val d = Path(); d.moveTo(9.8f, 19.2f); d.cubicTo(10.3f, 20.8f, 13.7f, 20.8f, 14.2f, 19.2f)
                 c.drawPath(d, p)
             }
-            "remote" -> { RemoteGlyph.draw24(c, p, color) }
-            "mediactl" -> {
-                p.style = Paint.Style.STROKE; p.strokeWidth = 1.9f
-                c.drawLine(3.5f, 7f, 20.5f, 7f, p); c.drawLine(3.5f, 17f, 20.5f, 17f, p)
-                p.style = Paint.Style.FILL
-                c.drawCircle(15f, 7f, 2.5f, p); c.drawCircle(8.5f, 17f, 2.5f, p)
-            }
             "back" -> {
                 p.style = Paint.Style.STROKE; p.strokeWidth = 2f
                 val a = Path(); a.moveTo(20f, 12f); a.lineTo(4.6f, 12f); a.moveTo(11f, 5.6f); a.lineTo(4.6f, 12f); a.lineTo(11f, 18.4f)
