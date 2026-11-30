@@ -250,6 +250,25 @@ object YtAccount {
 
     private fun sameChan(a: String, b: String): Boolean { val x = YtRss.chanId(a); val y = YtRss.chanId(b); return if (x != null && y != null) x == y else a == b }
 
+    /** (v1479) قنوات من فيد الاشتراكات الرسمي (لحد ٨ صفحات): بديل لما getSubscribedChannels يرجع فاضي. ما اتجرّبش على جهاز */
+    private fun feedChannels(): List<NpItem> {
+        val out = ArrayList<NpItem>(); val seen = HashSet<String>()
+        try {
+            var g: MediaGroup? = cs().getSubscriptions(); var pages = 0
+            while (g != null && pages++ < 8) {
+                for (m in g.mediaItems ?: emptyList()) {
+                    val cid = m.channelId
+                    if (cid.isNullOrEmpty() || !cid.startsWith("UC") || !seen.add(cid)) continue
+                    val u = "https://www.youtube.com/channel/$cid"
+                    val nm = (m.author ?: "").ifBlank { (m.secondTitle?.toString() ?: "").split(" • ", "·", "•").firstOrNull()?.trim() ?: "" }.ifBlank { "قناة" }
+                    out.add(NpItem("", nm, "", u, "", -1L, -1L, "", 1, u))
+                }
+                g = if (g.nextPageKey != null) cs().continueGroup(g) else null
+            }
+        } catch (e: Throwable) { LogStore.add("⚠ قنوات من الفيد فشلت: " + (e.message ?: e.javaClass.simpleName).take(100)) }
+        return out
+    }
+
     /** بيجيب كل قنوات حسابك ويضيف الجديد منها على اشتراكاتك المحلية (مابيمسحش أي حاجة). بيرجّع عدد القنوات الجديدة */
     fun syncSubs(): Int {
         if (!loggedIn()) throw RuntimeException("مش مسجّل الدخول — سجّل بالكود الأول (🔐)")
@@ -258,6 +277,11 @@ object YtAccount {
         chans.addAll(r.items.filter { it.kind == 1 })
         var nx = r.next; var pages = 0
         while (nx != null && pages++ < 40) { r = listMore(nx); chans.addAll(r.items.filter { it.kind == 1 }); nx = r.next }
+        LogStore.add("🔎 قنوات الحساب: عناصر=" + r.items.size + " قنوات=" + chans.size)   // (v1479) تشخيص: رد القنوات فاضي ولا الفلتر شالهم
+        if (chans.isEmpty()) {   // (v1479) رد القنوات فاضي والفيد شغال: نجمّع القنوات من فيد الاشتراكات (ناقصة: اللي ليها فيديوهات في الصفحات الأولى بس)
+            chans.addAll(feedChannels())
+            if (chans.isNotEmpty()) LogStore.add("🩹 قايمة القنوات فاضية — اتجمّع " + chans.size + " قناة من فيد الاشتراكات (مش كاملة)")
+        }
         if (chans.isEmpty()) {
             val have = YtStore.read(YtStore.SUBS)   // (v1478) رد القنوات فاضي لكن عندك اشتراكات محلية: مش خطأ، بنحتفظ بيها بدل بانر كاذب
             if (have.isNotEmpty()) { LogStore.add("⚠ قنوات الحساب رجعت فاضية — محتفظ بالاشتراكات المحلية (" + have.size + ")"); return 0 }
