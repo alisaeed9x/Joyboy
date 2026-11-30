@@ -131,7 +131,9 @@ class LibraryUi(
 
     val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
     /** (v658) شريط أزرار سريعة تحت وقت التحديد: تلفزيون · إرسال · تسمية · نقل · حذف */
-    private val selBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)); setBackgroundColor(th.surface); visibility = View.GONE }
+    private val selBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)); setBackgroundColor(th.surface); visibility = View.GONE
+        tag = MtFloat.LIFT_TAG   // (v1473) شريط أكشنات التحديد يتزحزح فوق الشريط الزجاجي العايم بدل ما يستخبّى تحته — والليستة مبطّنة أصلًا بنفس الارتفاع فآخر صف بيفضل فوقه
+    }
     private var all: List<VideoItem> = emptyList()
     private var curFolder: String? = null
     private var mode = "scan"            // scan | perm | ready
@@ -1390,8 +1392,9 @@ class LibraryUi(
         if (on) {
             val fs = selFolders(); val vs = selVideos()
             titleTv.text = "☑ " + sel.size + (if (fs.isNotEmpty()) " فولدر محدد" else " $noun محدد")
-            subTv.text = "▣ تحديد الكل · ⋮ الخيارات · ✕ إلغاء"
+            subTv.text = ""   // (v1473) سطر التلميح النصي كان بيزحم الهيدر ويكرر الأزرار اللي فوقه بالظبط
         }
+        PageGear.selectionMode(act, on)   // (v1473) ⚙️ العايمة تتخبّى وقت التحديد عشان متغطّيش شريط الأكشنات
         applySelBar()
     }
     private fun selBtn(icon: String, label: String, color: Int, f: () -> Unit): View = LinearLayout(act).apply {

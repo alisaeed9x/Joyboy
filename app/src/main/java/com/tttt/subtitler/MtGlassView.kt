@@ -191,7 +191,7 @@ object MtFloat {
         fun pad() {
             scheduled = false
             if (wrap.height <= 0) return
-            val b = wrap.height + gap + ui.dp(4)
+            val b = wrap.height + gap + ui.dp(4) + PageGear.floatPad(act)   // (v1473) + كبسولة ⚙️ العايمة: آخر صف يستقر فوقها
             // (v910) reserve (المتصفح): ما بنحطّش حشو أسفل الصفحة (كان بيعمل شريط أبيض ورا الشريط الزجاجي فالبلور مابيبانش) — الصفحة بتكمّل تحت الشريط والزجاج بيبلّرها، والمتصفح بيرفع أزراره بنفسه عن طريق onReserve
             if (reserve) onReserve?.invoke(b)
             else padScrollers(paneWrap, b)

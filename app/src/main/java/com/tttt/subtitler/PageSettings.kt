@@ -30,7 +30,16 @@ object PageSettings {
 
 /** (v823) كبسولة ⚙️ عايمة بس (مش صف): بتتحط فوق الصفحة، لازقة فوق الشريط السفلي، من غير ما تاخد صف ولا تقصّر الصفحة. host = الفريم اللي فيه كل الشاشة، anchor = الشريط السفلي (بيحدد ارتفاعها) */
 class PageGear(private val act: Activity, host: FrameLayout, private val anchor: View, private val rail: Boolean, private val ui: Ui, th: Theme, private val lift: View?, private val onTap: (String) -> Unit) {   // (v829) lift = شريط فيديوهات/موسيقى اللي تحت الصفحة؛ الكبسولة بتقعد فوقه مش عليه
+    companion object {
+        private val inst = java.util.WeakHashMap<Activity, PageGear>()
+        /** (v1473) المكتبة في وضع التحديد: الكبسولة تتخبّى عشان متغطّيش شريط أكشنات التحديد اللي بيظهر فوق الشريط السفلي */
+        fun selectionMode(act: Activity, on: Boolean) { inst[act]?.let { if (it.selMode != on) { it.selMode = on; it.apply() } } }
+        /** (v1473) حشوة إضافية تحت السكرول بقد الكبسولة الظاهرة — آخر عنصر في الليستة يفضل فوقها خالص مش تحتها */
+        fun floatPad(act: Activity): Int { val g = inst[act] ?: return 0; return if (g.view.visibility == View.VISIBLE) g.view.height + g.padGap else 0 }
+    }
     private var page: String? = null
+    private var selMode = false
+    private val padGap = ui.dp(12)
     /** بيتخبّى وقت مشغّل الموسيقى الكامل */
     var hidden = false
         set(v) { field = v; apply() }
@@ -43,6 +52,7 @@ class PageGear(private val act: Activity, host: FrameLayout, private val anchor:
         elevation = ui.dp(14).toFloat()   // (v1049) فوق ألسنة التلفزيون (elevation 10-12) مش وراها
         contentDescription = "إعدادات الصفحة"
         visibility = View.GONE
+        inst[act] = this
         Glass.pressable(this)
         setOnClickListener { page?.let { onTap(it) } }
     }
@@ -78,5 +88,5 @@ class PageGear(private val act: Activity, host: FrameLayout, private val anchor:
 
     /** بيتنده كل ما التبويب يتغيّر */
     fun sync(tab: Int) { page = PageSettings.pageOfTab(tab); apply() }
-    private fun apply() { view.visibility = if (page != null && !hidden && !moreOpen) View.VISIBLE else View.GONE }
+    private fun apply() { view.visibility = if (page != null && !hidden && !moreOpen && !selMode) View.VISIBLE else View.GONE }
 }
