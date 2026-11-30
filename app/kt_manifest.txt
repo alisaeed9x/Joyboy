@@ -73,7 +73,6 @@ com/tttt/subtitler/GeminiPipe.kt
 com/tttt/subtitler/GhCi.kt
 com/tttt/subtitler/GhCiUi.kt
 com/tttt/subtitler/Glass.kt
-com/tttt/subtitler/GroqPipe.kt
 com/tttt/subtitler/Haptic.kt
 com/tttt/subtitler/HideBox.kt
 com/tttt/subtitler/HtmlUi.kt
@@ -111,7 +110,6 @@ com/tttt/subtitler/LinkWatch.kt
 com/tttt/subtitler/Links.kt
 com/tttt/subtitler/LiveCaption.kt
 com/tttt/subtitler/LiveLogic.kt
-com/tttt/subtitler/LocalMt.kt
 com/tttt/subtitler/Lock.kt
 com/tttt/subtitler/LockCore.kt
 com/tttt/subtitler/LogArchive.kt
@@ -126,9 +124,7 @@ com/tttt/subtitler/MediaSwitch.kt
 com/tttt/subtitler/MiniDock.kt
 com/tttt/subtitler/MobileDataGuard.kt
 com/tttt/subtitler/ModePrompts.kt
-com/tttt/subtitler/ModelStore.kt
 com/tttt/subtitler/Models.kt
-com/tttt/subtitler/ModelsUi.kt
 com/tttt/subtitler/Motion.kt
 com/tttt/subtitler/MtEnhance.kt
 com/tttt/subtitler/MtFeed.kt
@@ -152,9 +148,6 @@ com/tttt/subtitler/NetStatsUi.kt
 com/tttt/subtitler/NetUse.kt
 com/tttt/subtitler/NextPanel.kt
 com/tttt/subtitler/Notice.kt
-com/tttt/subtitler/OffLang.kt
-com/tttt/subtitler/Offline.kt
-com/tttt/subtitler/Offload.kt
 com/tttt/subtitler/Onboarding.kt
 com/tttt/subtitler/OrbPlayer.kt
 com/tttt/subtitler/PageScan.kt
@@ -215,7 +208,6 @@ com/tttt/subtitler/StemCore.kt
 com/tttt/subtitler/Store.kt
 com/tttt/subtitler/StreamHunt.kt
 com/tttt/subtitler/Strict.kt
-com/tttt/subtitler/Stt.kt
 com/tttt/subtitler/SubAlign.kt
 com/tttt/subtitler/SubDual.kt
 com/tttt/subtitler/SubFileTr.kt
@@ -294,7 +286,6 @@ com/tttt/subtitler/WallSources.kt
 com/tttt/subtitler/WebIdent.kt
 com/tttt/subtitler/WebMute.kt
 com/tttt/subtitler/WebVideos.kt
-com/tttt/subtitler/WhisperPipe.kt
 com/tttt/subtitler/Widgets.kt
 com/tttt/subtitler/Xfer.kt
 com/tttt/subtitler/YtAudio.kt

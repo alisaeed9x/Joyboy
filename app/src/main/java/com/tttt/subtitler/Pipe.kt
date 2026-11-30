@@ -10,8 +10,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object Pipe {
 
-    /** المحركات التلاتة — المختار بس هو اللي بيشتغل، ومفيش ماسورة بتكمّل على ماسورة */
-    enum class Id { GEMINI, GROQ, WHISPER }
+    /** (v1465) جيميناي هو المحرك الوحيد */
+    enum class Id { GEMINI }
 
     /**
      * الأوضاع التلاتة جوه أي ماسورة (اختيارات متوازية بتنهي المسار، مش خطوات ورا بعض):
@@ -27,11 +27,9 @@ object Pipe {
     fun speedOf(fastmode: Boolean, trBal: Boolean): Speed =
         if (trBal) Speed.BALANCED else if (fastmode) Speed.FAST else Speed.ACCURATE
 
-    /** مترجم نص التفريغ لما الماسورة ويشبر: التفريغ على الجهاز والترجمة عند اللي المستخدم اختاره */
-    enum class Translator { GOOGLE, GEMINI, GROQ }
 
-    /** اختيار ماسورة واحدة كامل: المحرك + الوضع + اللهجة + (لو ويشبر) المترجم */
-    data class Sel(val id: Id, val mode: Mode, val dialect: String, val whisperTr: Translator = Translator.GEMINI)
+    /** اختيار ماسورة واحدة كامل: المحرك + الوضع + اللهجة */
+    data class Sel(val id: Id, val mode: Mode, val dialect: String)
 
     /** قطعة تفريغ: صوت يدخل الماسورة، جمل أصلية بتطلع */
     data class TxPiece(val bytes: ByteArray, val durSec: Double, val startSec: Double)
