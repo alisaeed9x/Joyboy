@@ -20,7 +20,7 @@ object UpdateSheet {
     private const val API = "https://api.github.com/repos/alisaeed9x/Joyboy/releases?per_page=15"
 
     /** (v1302) اختيار APK معمارية الجهاز من أصول الريليز: بعد الـABI split بقى فيه arm64-v8a / armeabi-v7a / universal في كل ريليز */
-    fun pickApkAsset(assets: org.json.JSONArray?): Pair<String, Long> {
+    fun pickApkAsset(assets: org.json.JSONArray?, tv: Boolean = false): Pair<String, Long> {
         if (assets == null) return "" to 0L
         val names = ArrayList<String>(); val urls = ArrayList<String>(); val sizes = ArrayList<Long>()
         for (i in 0 until assets.length()) {
@@ -29,6 +29,7 @@ object UpdateSheet {
             if (n.endsWith(".apk")) { names.add(n); urls.add(o.optString("browser_download_url")); sizes.add(o.optLong("size")) }
         }
         if (names.isEmpty()) return "" to 0L
+        if (tv) { val k7 = names.indexOfFirst { it.contains("armeabi-v7a") }; if (k7 >= 0) return urls[k7] to sizes[k7] }
         val abis = try { android.os.Build.SUPPORTED_ABIS.toList() } catch (_: Throwable) { emptyList<String>() }
         for (abi in abis) { val k = names.indexOfFirst { it.contains(abi) }; if (k >= 0) return urls[k] to sizes[k] }
         val u = names.indexOfFirst { it.contains("universal") }

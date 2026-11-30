@@ -81,7 +81,7 @@ object Upd {
             c.setRequestProperty("Accept", "application/vnd.github+json"); c.setRequestProperty("User-Agent", "Joyboy")
             val j = Changelog.pickLatest(c.inputStream.bufferedReader().readText())
             val name = j.optString("name"); val tag = j.optString("tag_name")
-            val pick = UpdateSheet.pickApkAsset(j.optJSONArray("assets"))   // (v1302) نسخة معمارية الجهاز بعد الـABI split
+            val pick = UpdateSheet.pickApkAsset(j.optJSONArray("assets"), DeviceUi.isTv(a))   // (v1302) · (v1477) التلفزيون: armeabi-v7a نسخة معمارية الجهاز بعد الـABI split
             val apk = pick.first; val size = pick.second
             val ver = verName(a)
             val remote = UpdateSheet.verParts(name)
@@ -102,7 +102,6 @@ object Upd {
 
     /** بيتنادى من Main.onResume: فحص عند كل فتح (مع فاصل 5 دقايق) وبعدها يقرر يسأل/ينزّل */
     fun onOpen(a: Activity, force: Boolean = false) {
-        if (DeviceUi.isTv(a)) return
         actRef = java.lang.ref.WeakReference(a)
         MobileDataGuard.onTrip = { main().post { try { guardKind = openKind; curDlg?.dismiss() } catch (_: Throwable) {} } }   // (v1339) التحذير يفضل في الوش لوحده
         MobileDataGuard.onAllow = { main().post { try { val k = guardKind; guardKind = ""; val x = actRef?.get(); if (x != null && !x.isFinishing && !x.isDestroyed) { promptedTag = ""; if (k == "download") startApp(x) else decide(x) } } catch (_: Throwable) {} } }   // (v1339) البوب أب يكمّل عادي
@@ -122,10 +121,23 @@ object Upd {
         if (MobileDataGuard.blocking(a)) return   // (v1339) تحذير الداتا في الوش: البوب أب يستنى «إكمال بالداتا»
         if (a.isFinishing || a.isDestroyed || promptedTag == ap.tag) return
         val f = appFile(a, ap)
+        if (DeviceUi.isTv(a)) { promptedTag = ap.tag; tvAsk(a, ap); return }   // (v1477) التلفزيون بيسأل بنفسه: نعم / لاحقًا، وبيختفي بعد ٧ ثواني
         if (appReady(a, f)) { promptedTag = ap.tag; installPrompt(a, ap, f); return }
         if (Cfg.str("upd_skip") == ap.tag) return
         promptedTag = ap.tag
         if (autoOn()) startApp(a) else offerPrompt(a, ap)   // (v1357) إعداد «واي فاي بس» اتحذف مع المسار القديم — التنزيل التلقائي اختيارك من المفتاح الجديد (بطلب علي)
+    }
+
+    /** (v1477) سؤال التحديث على التلفزيون: «نعم» ينزّل ويثبّت لوحده، «لاحقًا» أو مرور ٧ ثواني من غير اختيار يقفل النافذة. ما اتجرّبش على جهاز */
+    private fun tvAsk(a: Activity, ap: AppInfo) {
+        try {
+            val d = GAlert(a).setTitle("⬆ تحديث").setMessage("في تحديث على السيرفر، هل تريد التحديث؟")
+                .setNegativeButton("لاحقًا", null)
+                .setPositiveButton("نعم") { _, _ -> startApp(a) }.show()
+            curDlg = d; openKind = "offer"
+            try { d.setOnDismissListener { if (curDlg === d) { curDlg = null; openKind = "" } } } catch (_: Throwable) {}
+            main().postDelayed({ try { if (!a.isFinishing && !a.isDestroyed) d.dismiss() } catch (_: Throwable) {} }, 7000L)
+        } catch (e: Throwable) { LogStore.err("Upd:tvAsk", e) }
     }
 
     private fun offerPrompt(a: Activity, ap: AppInfo) {
@@ -189,7 +201,7 @@ object Upd {
         val ap = app ?: return
         val f = appFile(a, ap)
         if (appReady(a, f)) { TvUpdate.install(a, f); return }
-        downloadUi(a, "app-" + ap.tag, ap.url, f, ap.size, "⬇ تحديث Joyboy", "v" + verName(a), shortVer(ap.name), { appVerify(a, it) }) { file -> installPrompt(a, ap, file) }
+        downloadUi(a, "app-" + ap.tag, ap.url, f, ap.size, "⬇ تحديث Joyboy", "v" + verName(a), shortVer(ap.name), { appVerify(a, it) }) { file -> if (DeviceUi.isTv(a)) TvUpdate.install(a, file) else installPrompt(a, ap, file) }   // (v1477) التلفزيون: تثبيت مباشر بعد «نعم»
     }
 
 
