@@ -258,7 +258,11 @@ object YtAccount {
         chans.addAll(r.items.filter { it.kind == 1 })
         var nx = r.next; var pages = 0
         while (nx != null && pages++ < 40) { r = listMore(nx); chans.addAll(r.items.filter { it.kind == 1 }); nx = r.next }
-        if (chans.isEmpty()) throw RuntimeException("ما لقيتش قنوات في حسابك — لو متأكد إن عندك اشتراكات: اخرج وادخل بالكود تاني")
+        if (chans.isEmpty()) {
+            val have = YtStore.read(YtStore.SUBS)   // (v1478) رد القنوات فاضي لكن عندك اشتراكات محلية: مش خطأ، بنحتفظ بيها بدل بانر كاذب
+            if (have.isNotEmpty()) { LogStore.add("⚠ قنوات الحساب رجعت فاضية — محتفظ بالاشتراكات المحلية (" + have.size + ")"); return 0 }
+            throw RuntimeException("ما لقيتش قنوات في حسابك — لو متأكد إن عندك اشتراكات: اخرج وادخل بالكود تاني")
+        }
         val subs = YtStore.read(YtStore.SUBS); var added = 0
         for (c in chans) if (subs.none { sameChan(it.channelUrl, c.channelUrl) }) { subs.add(c); added++ }
         YtStore.write(YtStore.SUBS, subs)

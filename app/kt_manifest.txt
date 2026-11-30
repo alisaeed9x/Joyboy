@@ -327,3 +327,4 @@ com/tttt/subtitler/KeyStatus.kt
 com/tttt/subtitler/CastFg.kt
 com/tttt/subtitler/TvApk.kt
 com/tttt/subtitler/YtTiming.kt
+com/tttt/subtitler/YtAgeLazy.kt
