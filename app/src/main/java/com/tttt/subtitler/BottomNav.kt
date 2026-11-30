@@ -330,7 +330,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         fillRow()
         // (v1482) حالة التلفزيون (قريب/متصل/فصل) بتغيّر خلايا الشريط: 📺 · الريموت · اختفاء عدّاد النت وهو متصل
         if (!rail && !tvDev && !lite) {
-            val tvl: () -> Unit = { act.runOnUiThread { try { mode(ytMode); paintTv() } catch (e: Throwable) { LogStore.err("Nav:tvl", e) } } }
+            var tvSig = ""
+            val tvl: () -> Unit = { act.runOnUiThread { try { val sg = try { TvModeFab.tvShown().toString() + "|" + TvModeFab.tvConnected() + "|" + TvModeFab.tvName() } catch (_: Throwable) { "" }; if (sg.isEmpty() || sg != tvSig) { tvSig = sg; mode(ytMode); paintTv() } } catch (e: Throwable) { LogStore.err("Nav:tvl", e) } } }
             view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) { TvModeFab.listeners.add(tvl); TvModeFab.navHosts.add(act); TvModeFab.refresh() }
                 override fun onViewDetachedFromWindow(v: View) { TvModeFab.listeners.remove(tvl); TvModeFab.navHosts.remove(act); TvModeFab.refresh() }

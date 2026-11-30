@@ -952,7 +952,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (v.ts > 0L) return YtRss.ageOf(v.ts)
         val t = YtAgeLazy.tsOf(v.id)
         if (t > 0L) return YtRss.ageOf(t)
-        YtAgeLazy.want(v.id, v.channelId.ifBlank { YtRss.chanId(v.channelUrl) ?: "" }) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) { lv.removeCallbacks(ageRefresh); lv.postDelayed(ageRefresh, 700L) } } } catch (_: Throwable) {} }
+        YtAgeLazy.want(v.id, v.channelId.ifBlank { YtRss.chanId(v.channelUrl) ?: "" }) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) { lv.removeCallbacks(ageRefresh); lv.postDelayed(ageRefresh, 2500L) } } } catch (_: Throwable) {} }
         return ""
     }
     private fun yrow(title: String, sub: String, key: String) = NpItem("act", title, sub, "", "", -1L, -1L, "", 2, "yta:$key")

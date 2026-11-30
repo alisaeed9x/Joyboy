@@ -532,7 +532,7 @@ object TvModeFab {
                             onFound(fs)
                         } else onFound(emptyList())
                     }
-                    val wait = if (tvs.isNotEmpty()) 15000L else 8000L   // (v614) بيدوّر دايمًا
+                    val wait = if (tvs.isNotEmpty()) 15000L else if (noTvRounds >= 3) 30000L else 8000L   // (v614) بيدوّر دايمًا
                     var t = 0L
                     while (t < wait && resumed > 0) { try { Thread.sleep(500) } catch (_: InterruptedException) {}; t += 500 }
                 }
@@ -542,11 +542,18 @@ object TvModeFab {
 
     /** نتيجة بحث: حدّث القايمة، ولو اتلقى تلفزيون جديد (أو جلسة جديدة) اعرض «توصّل؟» 5 ثواني */
     @Volatile private var emptyRuns = 0
+    @Volatile private var lastSig = ""
+    @Volatile private var noTvRounds = 0
     private fun onFound(fs: List<RemoteClient.Found>) {
         if (fs.isEmpty() && tvs.isNotEmpty() && ++emptyRuns < 2) return   // (v614) فحصة فاضية واحدة ما تخفّيش الزرار
         if (fs.isNotEmpty()) emptyRuns = 0
-        tvs = fs
         val ids = fs.map { it.id }.toSet()
+        val sigNow = ids.joinToString(",") + "|" + tvConnected()   // (v1488) ما نعيدش رسم الشريط في كل فحصة لو مفيش تغيير
+        val same = sigNow == lastSig && !(ids.isNotEmpty() && (sessionFresh || ids != seenIds))
+        lastSig = sigNow
+        noTvRounds = if (fs.isEmpty()) noTvRounds + 1 else 0
+        tvs = fs
+        if (same) return
         if (ids.isNotEmpty() && (sessionFresh || ids != seenIds)) { promptUntil = System.currentTimeMillis() + PROMPT_MS; main.postDelayed({ refreshAll() }, PROMPT_MS + 100L) }
         if (ids.isNotEmpty()) sessionFresh = false
         seenIds = ids

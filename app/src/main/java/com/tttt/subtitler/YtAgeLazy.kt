@@ -13,16 +13,21 @@ import java.util.concurrent.TimeUnit
 object YtAgeLazy {
     private val ts = ConcurrentHashMap<String, Long>()
     private val asked = ConcurrentHashMap.newKeySet<String>()
-    private val ex = ThreadPoolExecutor(3, 3, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(40)) { r -> Thread(r, "yt-age").also { it.isDaemon = true } }
+    private val ex = ThreadPoolExecutor(2, 2, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(24)) { r -> Thread(r, "yt-age").also { it.isDaemon = true } }
 
+    @Volatile private var t0 = 0L
     fun tsOf(id: String): Long = ts[id] ?: 0L
 
     /** بيطلب تاريخ الفيديو لو لسه ما اتطلبش؛ onDone بيتنادى (من خيط خلفي) لما التاريخ يوصل */
     fun want(id: String, chanId: String = "", onDone: () -> Unit) {
+        if (t0 == 0L) t0 = android.os.SystemClock.elapsedRealtime()
         if (id.length != 11 || asked.size > 600 || !asked.add(id)) return
         try {
             ex.execute {
                 try {
+                    // (v1488) نستنى ٣ ثواني من أول طلب عشان الصور والقوايم تاخد الشبكة الأول
+                    val wt = 3000L - (android.os.SystemClock.elapsedRealtime() - t0)
+                    if (wt > 0L) try { Thread.sleep(wt) } catch (_: InterruptedException) {}
                     // (v1486) الأول فيد RSS بتاع القناة (طلب خفيف بيجيب تواريخ آخر ١٥ فيديو مرة واحدة ويتكاش)، ولو الفيديو مش فيه نرجع لمعلومات الفيديو
                     var t = 0L
                     if (chanId.startsWith("UC")) {
