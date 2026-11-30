@@ -1007,7 +1007,7 @@ class MainActivity : Activity() {
                 stripUi?.hidden = (curTab == 5)   // (v345) في صفحة الموسيقى وبيظهر في الباقي
                 lib.root.visibility = if (i == 0) View.VISIBLE else View.INVISIBLE   // (v940) كل التبويبات متقاسة ورا بعض: التبديل من غير layout تقيل
                 if (i == 1) ensureMusic()
-                if (i == 4) ensureYt()   // (v1103 Y2)
+                if (i == 4) { if (prevTab != 4) YtTiming.start(); ensureYt(); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) قياس زمن الدخول
                 musicUi?.root?.visibility = if (i == 1) View.VISIBLE else View.INVISIBLE
                 ytUi?.root?.visibility = if (i == 4) View.VISIBLE else View.INVISIBLE
                 if (i == 4) { ytUi?.refresh(); ytUi?.tvFocusList() } else if (prevTab == 4) ytUi?.onHide()
@@ -1112,7 +1112,9 @@ class MainActivity : Activity() {
             val cn = intent?.component?.className ?: ""
             // (v339) لو الأكتيفيتي اتعمل لها إعادة إنشاء (النظام قتلها وإنت في المشغّل): ارجع لنفس البوابة مش للفيديوهات
             val savedTab = b?.getInt("cur_tab", -1) ?: -1
-            val t0 = intent?.getStringExtra("tab") ?: when (savedTab) { 1 -> "music"; 4 -> "youtube"; 5 -> "tasks"; else -> null }   // (v886)
+            // (v1476) فتح من اللانشر بدون تبويب صريح: صفحة البداية (وفحص النت) بتكسب على آخر تبويب محفوظ؛ إعادة إنشاء النظام (b != null) بتفضل بالمحفوظ
+            val launcherOpen = intent?.getStringExtra("tab") == null && b == null && !fromTv && intent?.getStringExtra("reopen_tab") == null && (intent?.action == null || intent?.action == Intent.ACTION_MAIN) && NavCustom.startPage().isNotEmpty() && !DeviceUi.isTv(this)
+            val t0 = intent?.getStringExtra("tab") ?: if (launcherOpen) null else when (savedTab) { 1 -> "music"; 4 -> if (netUp()) "youtube" else null; 5 -> "tasks"; else -> null }   // (v886)
             if (t0 == "music") frame.post { showTabFn(1) }
             else if (t0 == "tasks") frame.post { showTabFn(5) }
             else if (t0 == "settings") frame.post { settingsShow?.invoke(null) }

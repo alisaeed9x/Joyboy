@@ -694,6 +694,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private var leftYt = false   // (v1107)
     fun refresh() {
         ytRail?.visibility = View.VISIBLE   // (v1365) تاب يوتيوب ظاهر = الريل يظهر
+        try { ytRail?.post { railInset() } } catch (_: Throwable) {}   // (v1476) بعد layout الشريط السفلي
+        YtTiming.mark("refresh")
         bellRefresh()   // (v1304)
         if (cur == null) { recMemoAt = 0L; leftYt = false; openTab(landTab()) }   // (v1107) بيفتح على الرئيسية دايمًا (كان الاشتراكات)
         else if (leftYt && !watch.isOpen && !chan.isOpen && cur?.let { it.tab == 1 && it.vid == null && it.q == null && it.chUrl == null } == true) { leftYt = false; recMemoAt = 0L; openTab(landTab()) }   // (v1107) خرجت من يوتيوب وإنت في الاشتراكات ورجعت ← الرئيسية
@@ -828,6 +830,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                         return@load homeFirst(stH, hh, ss)
                     }
                 }
+                YtTiming.mark("الرئيسية: بعد فحص الكاش")   // (v1476)
                 if (YtMtFeed.usable()) {
                     val m = try { YtMtFeed.home(hh) } catch (e: Throwable) { LogStore.err("YtProUi:mtHome", e); null }
                     if (m != null) {
@@ -927,8 +930,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         lab.text = "الاشتراكات" + if (n > 0) " (" + (if (n > 99) "99+" else n.toString()) + ")" else ""
     }
     /** (v1327) الريل فوق الشريط العايم، وفوق الدوك لما يكون ظاهر: مفيش عنصر يغطّي التاني (بطلب علي) */
+    private var railBarHooked = false
     private fun railInset() {
         val r = ytRail ?: return
+        // (v1476) الشريط السفلي ارتفاعه بيتعرف بعد أول layout: نعيد حساب هامش الريل كل ما يتغيّر (كان barTop=0 وقت الحساب فالكبسولة تلزق فيه)
+        if (!railBarHooked) { val bv = try { MtFloat.barOf(act) } catch (_: Throwable) { null }; if (bv != null) { railBarHooked = true; bv.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> try { r.post { railInset() } } catch (_: Throwable) {} } } }
         val lp = r.layoutParams as? FrameLayout.LayoutParams ?: return
         val bt = try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }
         val b = if (bt > 0) bt + ui.dp(8) else ui.dp(12)
@@ -937,6 +943,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (::ytDock.isInitialized) { ytDock.extraBottom = if (r.visibility == View.VISIBLE) (if (r.height > 0) r.height else ui.dp(52)) + ui.dp(8) else 0; ytDock.reinset() }
     }
     // ───────── (v1291) «أنت»: زي صفحة You في يوتيوب الرسمي — كارت الحساب فوق، أرفف أفقية بالصور (السجل · أكمل · المحفوظات)، وتحتها قوايمك والتحميلات والإعدادات ─────────
+    /** (v1476) عمر الفيديو: النص الجاهز، ولو فاضي نحسبه من وقت النشر (ts) لو معروف — كروت الرئيسية/الاشتراكات كانت بتعرض المشاهدات من غير عمر */
+    private fun ageTxt(v: NpItem): String = if (v.age.isNotBlank()) v.age else if (v.ts > 0L) YtRss.ageOf(v.ts) else ""
     private fun yrow(title: String, sub: String, key: String) = NpItem("act", title, sub, "", "", -1L, -1L, "", 2, "yta:$key")
     private val youShelves = LinkedHashMap<String, List<NpItem>>()   // (v1291) بيانات الأرفف الأفقية في «أنت» — kind 6 بتقرا منها بالمفتاح اللي في url
     private fun openYou() {
@@ -1357,6 +1365,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
 
     private fun bind(st: St) {
         cur = st; statusTv.visibility = View.GONE; spin(false); hidePrompt()
+        if (st.items.isNotEmpty()) YtTiming.done("أول قايمة (تاب " + st.tab + "، " + st.items.size + " عنصر)")   // (v1476)
         st.typeF = if (st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null) typeMode else 0   // (v864)
         st.shelfOn = st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null && !DeviceUi.isTv(act)   // (v865)
         // (v469) C7: صف «شغّل الكل» على رأس أي قايمة تشغيل
@@ -2192,7 +2201,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val d = fmtDur(vi.dur)
                 dur.text = d; dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 title.text = vi.title
-                meta.text = listOf(vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", vi.age).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
+                meta.text = listOf(vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", ageTxt(vi)).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().into(thumb) else Glide.with(act).clear(thumb) } catch (_: Throwable) {}
                 cell.setOnClickListener { open(vi, cell) }
                 cell.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
@@ -2217,7 +2226,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val vi = items[idx]
                 c.title.text = vi.title
                 c.title.alpha = if (vi.kind == 0 && recs().containsKey("yt:" + vi.id)) 0.6f else 1f
-                c.meta.text = listOf(vi.channel, if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", vi.age).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
+                c.meta.text = listOf(vi.channel, if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", ageTxt(vi)).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
                 val d = if (vi.kind == 0) fmtDur(vi.dur) else if (vi.kind == 2) "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة
                 c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().override(ui.dp(300), ui.dp(170)).into(c.thumb) else Glide.with(act).clear(c.thumb) } catch (_: Throwable) {}
@@ -2273,7 +2282,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             } else { v.alpha = 1f; v.translationY = 0f }
             c.title.text = vi.title
             c.newB.visibility = if (YtNotify.isNew(vi.id)) View.VISIBLE else View.GONE   // (v1144)
-            c.meta.text = listOf(if (YtRss.isShort(vi.id)) "🩳 شورتس" else "", vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", vi.age).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
+            c.meta.text = listOf(if (YtRss.isShort(vi.id)) "🩳 شورتس" else "", vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", ageTxt(vi)).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
             val d = fmtDur(vi.dur)
             c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
             val rec = recs()["yt:" + vi.id] as? Recent
@@ -2354,7 +2363,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             hd.meta.text = when (it.kind) {
                 4 -> listOf("📝 بوست", it.channel, it.age).filter { s -> s.isNotBlank() }.joinToString(" · ")
                 3 -> listOf(it.channel, if (it.count > 0) "♥ " + fmtN(it.count) else "", it.age).filter { s -> s.isNotBlank() }.joinToString(" · ")
-                0 -> listOf(if (YtRss.isShort(it.id)) "🩳 شورتس" else "", it.channel, if (it.count >= 0) fmtN(it.count) + " مشاهدة" else "", it.age).filter { s -> s.isNotBlank() }.joinToString(" · ")
+                0 -> listOf(if (YtRss.isShort(it.id)) "🩳 شورتس" else "", it.channel, if (it.count >= 0) fmtN(it.count) + " مشاهدة" else "", ageTxt(it)).filter { s -> s.isNotBlank() }.joinToString(" · ")
                 1 -> "📺 قناة" + if (it.count >= 0) " · " + fmtN(it.count) + " مشترك" else ""
                 2 -> if (it.id == "act") it.channel else "📃 قايمة" + (if (it.channel.isNotBlank()) " · " + it.channel else "") + if (it.count >= 0) " · " + it.count + " فيديو" else ""
                 else -> "📃 قايمة" + (if (it.channel.isNotBlank()) " · " + it.channel else "") + if (it.count >= 0) " · " + it.count + " فيديو" else ""
