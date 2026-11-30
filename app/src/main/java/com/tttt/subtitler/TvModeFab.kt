@@ -248,7 +248,7 @@ object TvModeFab {
                 }
                 l = Layer(btn, banner); layers[a] = l
                 // (v614) متصل: دوسة على لسان التلفزيون = سؤال خروج (الكنترولر بقى لسان لوحده ظاهر دايمًا)؛ مش متصل: بحث/اتصال
-                btn.setOnClickListener { if (PlayTarget.enabled()) askExit(a) else onTap(a) }
+                btn.setOnClickListener { if (PlayTarget.enabled()) openRemote(a) else onTap(a) }   // (v1485) متصل: يفتح الريموت · الفصل بالضغطة الطويلة + تأكيد
                 l.ctl = TextView(a).apply {
                     setTextColor(Color.WHITE); textSize = 20f; includeFontPadding = false
                     gravity = Gravity.CENTER; text = if (glassOn()) "" else "🎮"; contentDescription = "ريموت التلفزيون"
@@ -364,8 +364,10 @@ object TvModeFab {
     fun tvConnected(): Boolean = PlayTarget.enabled() || RemoteClient.state == RemoteClient.St.CONNECTED
     /** اسم التلفزيون المتصل (فاضي لو مش متصل) */
     fun tvName(): String = if (!tvConnected()) "" else (RemoteClient.current?.name ?: (try { RemoteClient.lastTv()?.name } catch (_: Throwable) { null }) ?: "")
-    fun railTap(a: Activity) { if (PlayTarget.enabled()) askExit(a) else onTap(a) }
-    fun railLong(a: Activity) { if (PlayTarget.enabled()) exit(a) }
+    /** (v1485) 📺 وهو متصل: بيفتح الريموت (مش سؤال «تقفل؟»). الفصل = ضغطة طويلة + تأكيد صريح بس */
+    private fun openRemote(a: Activity) { try { ControllerPad.show(a) } catch (e: Throwable) { LogStore.err("TvModeFab:openRemote", e) } }
+    fun railTap(a: Activity) { if (PlayTarget.enabled()) openRemote(a) else onTap(a) }
+    fun railLong(a: Activity) { if (PlayTarget.enabled()) askExit(a) }
     private fun glassOn(): Boolean = try { MtGlass.on() } catch (_: Throwable) { false }
     private fun capBg(c: Context, color: Int): android.graphics.drawable.Drawable {
         val r = dp(c, 24).toFloat()
@@ -399,7 +401,8 @@ object TvModeFab {
         return GradientDrawable().apply { setColor(color); cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r); setStroke(dp(c, 1), 0x66FFFFFF) }
     }
     private fun askExit(a: Activity) {
-        Notice.ask(a, "📺 تقفل وضع التلفزيون؟", "اقفل", "لا", 4000L, { exit(a) }, { })
+        // (v1485) نفس دايالوج التطبيق العادي (GAlert) في النص بدل كبسولة Notice فوق الهيدر — ما اتجرّبش على جهاز
+        try { GAlert(a).setTitle("📺 وضع التلفزيون").setMessage("تقفل وضع التلفزيون؟").setPositiveButton("اقفل") { _, _ -> exit(a) }.setNegativeButton("لا", null).show() } catch (e: Throwable) { LogStore.err("TvModeFab:askExit", e) }
     }
 
     private fun disc(color: Int): GradientDrawable = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color); setStroke(2, 0x66FFFFFF) }

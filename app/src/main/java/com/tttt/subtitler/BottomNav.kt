@@ -52,7 +52,10 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val base = b.filter { it != TVB && it != REMOTE }
         if (!show) return base
         val conn = try { TvModeFab.tvConnected() } catch (_: Throwable) { false }
-        return listOf(TVB) + (if (conn) listOf(REMOTE) else emptyList()) + base.filter { !(conn && it == NET) }
+        val rest = base.filter { !(conn && it == NET) }
+        val tvCells = listOf(TVB) + (if (conn) listOf(REMOTE) else emptyList())
+        val mi = rest.indexOf(MORE)   // (v1485) 📺 والريموت جنب «المزيد» على طول (ناحية الشمال) مش أول الشريط
+        return if (mi < 0) rest + tvCells else rest.subList(0, mi) + tvCells + rest.subList(mi, rest.size)
     }
     private var ytMode = false   // (v1273) تخصيص الشريط
     private fun normalOrder0(): List<Int> = NORMAL_ORDER.filter { it != REMOTE && !(it == IR && tvDev) }.map { if (it == NET && tvDev) 3 else it }   // (v815) على التلفزيون «المخزن» يفضل مكانه
@@ -237,6 +240,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private fun navBg(): Int = if (MtGlass.on()) MtGlass.barSolid(th) else th.card   // (v893) زجاج MeeTube
     private fun navBgD(): android.graphics.drawable.Drawable =
         if (floatMode) android.graphics.drawable.ColorDrawable(0) else android.graphics.drawable.ColorDrawable(navBg())
+    /** (v1485) الشريط جوه صفحة الريموت: دوسة «الريموت» ما تفتحش صفحة تانية فوقها */
+    var inRemote = false
     private var floatMode = false   // (v895) شريط عايم: من غير خلفية صلبة — الزجاج بيجي من MtGlassView
     private val icons = ArrayList<IconTextView>()
     private val labels = ArrayList<IconTextView>()
@@ -304,7 +309,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                             else { try { labels[idx].text = NavCustom.pinLabel(pk) } catch (_: Throwable) {} }; try { Notice.show(act, (if (n == true) "✅ شغّال: " else "⛔ مقفول: ") + AdvRows.labelOf(pk), 1800L) } catch (_: Throwable) {}
                         }
                     }
-                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
+                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
                     if (leaves && !rail && cellOf(idx) != cellOf(active) && !navPending) {   // (v911) الشاشات التانية Activity لوحدها: كانت بتتفتح/تتقفل لحظة الدوسة فمفيش عدسة ولا انزلاق ولا ضغطة، والفتح الثقيل كان بيتزامن مع الأنيميشن فيقطّع. دلوقتي الأنيميشن بيخلّص الأول وبعدها الانتقال
                         val prev = active; val inMain = act is MainActivity
                         navPending = true; set(idx)

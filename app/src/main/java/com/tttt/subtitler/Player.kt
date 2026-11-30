@@ -6284,7 +6284,7 @@ open class PlayerActivity : Activity(), Host {
         player.setPlaybackSpeed(speed)
         var firstFrame = false
         ffShown = false
-        try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, isCastSrc()).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
+        try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, castSrc).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
         if (!remote) { val wdP = player.exo(); h.postDelayed({ try { if (!ffShown && !gone && !isFinishing && wdP != null && wdP === player.exo() && ::svRef.isInitialized) { wdP.clearVideoSurfaceView(svRef); wdP.setVideoSurfaceView(svRef) } } catch (_: Throwable) {} }, 2000L) }
         val plst = object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) { try { loud?.release() } catch (_: Throwable) {}; loud = null; applyBoost() }
@@ -6403,6 +6403,7 @@ open class PlayerActivity : Activity(), Host {
         if (pendingYt) return   // (v351) لسه بنجيب الرابط: المشغّل فاضي ولودينج ويندوز بيلف
         val au = aurl
         val xp0: ExoPlayer = player.exo() ?: return
+        if (uri == null && url == null) { LogStore.add("⚠ Player: اتفتح من غير ملف ولا لينك"); try { Notice.show(this, "⚠ مفيش فيديو يتفتح", 2500L) } catch (_: Throwable) {}; finish(); return }   // (v1485) كراش NPE عند Uri.parse(url!!)
         ytVideoTrackOn(); ytMerged = (uri == null && au != null)   // (v1150)
         if (uri == null && au != null) {
             val pf = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(cachedDsf(httpDsf ?: DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl)))
@@ -7390,6 +7391,7 @@ open class PlayerActivity : Activity(), Host {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (gone) return
+        if (DeviceUi.isTv(this) && !isFinishing && !audioOnlyMode) { try { player.pause() } catch (_: Throwable) {}; return }   // (v1485) تلفزيون: هوم = وقّف الفيديو والصوت (من غير PiP)
         if (!internalNav && !isFinishing && Build.VERSION.SDK_INT >= 26 && !isInPictureInPictureMode && try { player.isPlaying } catch (_: Exception) { false }) {
             if (!DeviceUi.isTv(this) && !remote && ytPage && !audioOnlyMode && (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE) || Cfg.str("yt_auto_pip", "1") == "0")) {   // (v1344) الدوك الداخلي بقى بس لو الجهاز مابيدعمش PiP أو المستخدم قافل «يكمّل في نافذة صغيرة»
                 if (!ytTryDock(true)) try { player.pause() } catch (_: Throwable) {}
@@ -8578,6 +8580,7 @@ open class PlayerActivity : Activity(), Host {
     override fun onStart() { super.onStart(); stoppedNow = false }   // (v1364)
     override fun onStop() {
         super.onStop(); stoppedNow = true; if (gone) return; saveRecent()
+        if (DeviceUi.isTv(this) && !isFinishing && !audioOnlyMode) { try { player.pause() } catch (_: Throwable) {} }   // (v1485) أمان: أي خروج من الشاشة على التلفزيون بيوقّف الصوت
         // ✕ على نافذة PiP: النظام بيوقف الأكتيفيتي وهي لسه في وضع PiP — نقفل الفيديو ونخرج (إلا لو الشاشة اتقفلت)
         val interactive = try { (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive } catch (_: Exception) { true }
         if (pipNow() && interactive && !isFinishing && !audioOnlyMode) closeAfterPip()

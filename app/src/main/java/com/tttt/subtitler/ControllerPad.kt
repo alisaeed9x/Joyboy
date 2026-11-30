@@ -492,24 +492,17 @@ object ControllerPad {
                 (P.tr as? android.view.ViewGroup)?.let { g -> if (g.childCount > 0) g.getChildAt(g.childCount - 1).layoutParams = android.widget.LinearLayout.LayoutParams(stripW, dp(46)).apply { marginStart = dp(6) } }
 
                 // (v1327) شريط البرنامج في الريموت نزل تحت الصفحة وبقى كبسولة جلاسي زي الشريط الأساسي بالظبط (بطلب علي): دوسة تقفل الريموت وتفتح القسم
+                // (v1485) الشريط الرئيسي الحقيقي (BottomNav نفسه: ميديا/يوتيوب/المتصفح/المزيد + 📺 والريموت) بدل نسخة مصغّرة مختلفة — ما اتجرّبش على جهاز
                 val appBar: View? = if (onNav != null) {
-                    val ids = (try { NavCustom.barIds() } catch (_: Throwable) { null } ?: BottomNav.BAR_ORDER).filter { it != BottomNav.REMOTE && it != BottomNav.TVB && it != BottomNav.MORE && it >= 0 && it < BottomNav.DEFS.size && BottomNav.DEFS[it].first.isNotEmpty() }
-                    val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER }
-                    ids.forEach { id ->
-                        val (em, lab) = BottomNav.DEFS[id]
-                        val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(2))
-                            addView(TextView(act).apply { text = em; textSize = 16f; gravity = Gravity.CENTER; includeFontPadding = false })
-                            addView(TextView(act).apply { text = lab; textSize = 11f; setTextColor(th.muted); gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false }) }
-                        cell.setOnClickListener { v -> Haptic.tap(v); try { d.dismiss() } catch (_: Throwable) {}; onNav.invoke(id) }
-                        row.addView(cell, LinearLayout.LayoutParams(0, -1, 1f))
-                    }
+                    val nav = BottomNav(act, Ui(act, th), th, BottomNav.REMOTE) { id -> try { d.dismiss() } catch (_: Throwable) {}; onNav.invoke(id) }
+                    nav.inRemote = true
+                    nav.floatGlass()
                     if (MtGlass.on()) {
-                        // كبسولة GlassView بتنت الشريط الأساسي نفسه (من غير setSource: دايلوج مستقل مفيهوش مصدر زجاج)
                         val g = MeeGlass.bar(act, th)
-                        g.addView(row, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+                        g.addView(nav.view, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
                         g.elevation = dpf(4f)
                         g
-                    } else row.apply {
+                    } else nav.view.apply {
                         background = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = MtGlass.pr(dpf(34f)); setColor(MtGlass.barSolid(th)); setStroke(dp(1), MtGlass.rim(th)) }
                         elevation = dpf(4f); setPadding(dp(6), dp(6), dp(6), dp(6))
                     }
