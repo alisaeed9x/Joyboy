@@ -51,6 +51,7 @@ com/tttt/subtitler/DragTrash.kt
 com/tttt/subtitler/Dub.kt
 com/tttt/subtitler/EndOverlay.kt
 com/tttt/subtitler/Engine.kt
+com/tttt/subtitler/EngineBlocks.kt
 com/tttt/subtitler/EngineBackend.kt
 com/tttt/subtitler/EqView.kt
 com/tttt/subtitler/ExtrasFlags.kt

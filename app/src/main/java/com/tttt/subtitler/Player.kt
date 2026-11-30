@@ -702,12 +702,9 @@ open class PlayerActivity : Activity(), Host {
             "pip" -> runOnUiThread { try { enterPip() } catch (e: Throwable) { LogStore.err("Player:rpip", e) } }   // (v712) نافذة صغيرة من الريموت
             "voice" -> runOnUiThread { try { voiceMenu() } catch (e: Throwable) { LogStore.err("Player:rvoice", e) } }   // (v712) فصل صوت الكلام
             "nextlist" -> runOnUiThread { try { openNextSheet() } catch (e: Throwable) { LogStore.err("Player:rnext", e) } }   // (v712) 📃 التالي (يوتيوب)
-            "tr_free", "tr_gem" -> remoteTrGuarded { geminiAsk() }
-            "tr_gem_acc" -> remoteTrGuarded { trAsked = true; h.post { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("dual_listen", "2"); Cfg.put("fastmode", "0"); geminiStart() } }   // (v1043) الاختيار اتعمل على الموبايل — من غير نافذة على التلفزيون
-            "tr_gem_fast" -> remoteTrGuarded { trAsked = true; h.post { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("dual_listen", "0"); Cfg.put("fastmode", "0"); geminiStart() } }
-            "tr_gem_quick" -> remoteTrGuarded { trAsked = true; h.post { Cfg.put("tr_bal", "0"); Cfg.put("tr_one", "0"); Cfg.put("fastmode", "1"); geminiStart() } }
-            "tr_gem_bal" -> remoteTrGuarded { trAsked = true; h.post { Cfg.put("tr_bal", "1"); Cfg.put("tr_one", "0"); Cfg.put("fastmode", "0"); geminiStart() } }   // (دمج v1090) ⚖ متوازن   // (v1068) ⚡ سريع · (v1411) مسح بقايا «سريع» زي سلايدر الموبايل
-            "tr_gtx" -> startGeminiTranscribe()
+            "tr_free", "tr_gem" -> remoteTrGuarded { engineAsk() }
+            "tr_gem_acc", "tr_gem_fast", "tr_gem_quick", "tr_gem_bal" -> remoteTrGuarded { trAsked = true; h.post { EngineBlocks.applySpeedPreset(a); engineStart() } }   // (v1468) البريستات في EngineBlocks   // (v1043) الاختيار اتعمل على الموبايل — من غير نافذة على التلفزيون
+                                                "tr_gtx" -> engineTranscribeStart()
             "tr_pause" -> pauseTranslate()
             "tr_cancel" -> runOnUiThread { try { cancelTranslate() } catch (e: Throwable) { LogStore.err("Player:rcancel", e) } }   // (v759) إلغاء الترجمة (مش مؤقت) من الريموت — التأكيد بيتعمل على الموبايل
             "tr_resume" -> { trAsked = true; beginTranslate() }
@@ -2573,7 +2570,7 @@ open class PlayerActivity : Activity(), Host {
         if (k >= 2) " · $t يترجموا الملف كامل + $r ينقّحوا" else ""
     } catch (_: Throwable) { "" }
     @Volatile private var autoSubKey = ""
-    private fun autoEng(): String = "gemini"   // (v1466) جيميناي هو المحرك الوحيد
+    private fun autoEng(): String = EngineBlocks.current().id   // (v1468)
     /** (v667) أول ما الفيديو يفتح وملوش ترجمة محفوظة: يدوّر على سوفت صب (جوه الفيديو أو ملف جنبه) ويترجمه لوحده؛ مفيش ← هارد صب (بصري بجيميناي). لغة الأصل مش فارقة حتى لو عربي. إيقاف: Cfg auto_sub=0 */
     private fun autoSub() {
         try {
@@ -2672,7 +2669,7 @@ open class PlayerActivity : Activity(), Host {
                     sfNote("ℹ مفيش سوفت صب ولا ملف ترجمة للفيديو ده" + (if (onNoneIsHard()) " — هجرّب الهارد صب" else ""), 3800L)
                     runOnUiThread { onNone() }; return@Thread
                 }
-                val eng = "gemini"   // (v1466)
+                val eng = EngineBlocks.current().id   // (v1468)
                 val what = if (side != null) "ملف الترجمة «" + side.name + "»" else if (emb.isNotEmpty()) "سوفت صب جوه الفيديو" else "ترجمة الفيديو الأصلية"
                 sfNote("💬 لقيت $what — بترجمه تلقائي دلوقتي")
                 runOnUiThread {
@@ -2869,7 +2866,7 @@ open class PlayerActivity : Activity(), Host {
     private fun balancedPath(): Boolean = try {
         !remote && balancedWanted() && Cfg.str("tr_engine", "gem") != "off" &&   // (v1466) جيميناي هو المحرك الوحيد
            
-            (Strict.id() == "g_wav" || Strict.id() == "g_aac") && SourceMode.get() == SourceMode.AUDIO && conf.keys.isNotEmpty()
+            EngineBlocks.current().isOwnMode(Strict.id()) && SourceMode.get() == SourceMode.AUDIO && conf.keys.isNotEmpty()
     } catch (_: Throwable) { false }
     private fun startBalanced(): Boolean {
         val sp = spec ?: return false
@@ -3411,9 +3408,9 @@ open class PlayerActivity : Activity(), Host {
         col.addView(shSection("🔤 نظام الترجمة"))
         // (v1136) 4 محطات في سلايدر واحد (أسرع · سريع · متوازن · دقيق) بدل أربع صفوف — وصف الحالي في العنوان
         val gemNow = mk == "gem"
-        col.addView(shRow("☁ ترجم بجيميناي", if (gemNow) "✓ الحالي" else when (try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { geminiStart() } })
+        col.addView(shRow(EngineBlocks.current().let { it.icon + " ترجم بـ" + it.nameAr }, if (gemNow) "✓ الحالي" else when (try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { engineStart() } })
         col.addView(shNote("لهجات + أسلوب + بصري · محتاج نت"))
-        col.addView(shRow("✍ تفريغ بس", if (mk == "txg") "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { startGeminiTranscribe() } })
+        col.addView(shRow("✍ تفريغ بس", if (mk == "txg") "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { engineTranscribeStart() } })
         col.addView(shSection("🎛 المحرك"))   // (v1433) اختيار المحرك من شاشة «المحرك والترجمة» بس — مفيش تبديل محرك جوه القايمة
         col.addView(shRow("🎛 المحرك والترجمة", "جيميناي", true) { closeSheet(); h.post { trSettings(trAnchor ?: findViewById<View>(android.R.id.content)) } })
     }
@@ -3466,7 +3463,7 @@ open class PlayerActivity : Activity(), Host {
         LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · جيميناي")   // (v1126) تشخيص
         val goTr = { here: Boolean ->
             if (here) trHere = true
-        if (tx) startGeminiTranscribe() else geminiStart()
+        if (tx) engineTranscribeStart() else engineStart()
         }
         // (v1364 — بطلب علي) زرار بدء الترجمة يسأل: من الأول ولا من مكان التشغيل؟ (لو واقف بعد أول 10 ثواني وفيديو جديد مترجمش قبل كده)
         val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
@@ -3537,7 +3534,7 @@ open class PlayerActivity : Activity(), Host {
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
                 fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
-                val sttSel = "gemini"   // (v1458) جيميناي هو المحرك الوحيد
+                val sttSel = EngineBlocks.current().id   // (v1468) المحرك الحالي من الريجستري
                 var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
                 col.addView(shHead("🎛 المحرك والترجمة", "اختار المحرك — إعداداته بتنزل تحته"))
 
@@ -3557,7 +3554,7 @@ open class PlayerActivity : Activity(), Host {
                 }
 
                 fun selectEngine(kind: String) {
-                    Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); say("☁ جيميناي بيفرّغ الصوت")
+                    EngineBlocks.current().let { b -> Cfg.put("mt_tr_mode", b.id); Cfg.put("tr_engine", b.cfgEngineTag); say(b.label() + " بيفرّغ الصوت") }
                     paintSave(); again()
                 }
 
@@ -3626,7 +3623,7 @@ open class PlayerActivity : Activity(), Host {
                     if (expanded == kind) col.addView(enginePanel(kind), LinearLayout.LayoutParams(-1, -2))
                 }
 
-                engineRow("gemini", "☁ جيميناي")
+                EngineBlocks.ALL.forEach { b -> engineRow(b.id, b.label()) }
                 if (::realEngine.isInitialized && !remote && realEngine.applied.isNotEmpty())
                     col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", realEngine.applied.size.toString() + " جملة") { realEngine.clearMarks(); touchSubs(); again() })   // (v1099) T4
                 col.addView(shRow("🆕 الشكل الجديد (تجريبي)") { Cfg.put("tr_sheet_v2", "1"); close(); h.post { trSettings(anchor, onClosed) } })
@@ -3645,7 +3642,7 @@ open class PlayerActivity : Activity(), Host {
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
                 fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
                 fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
-                val sttSel = "gemini"   // (v1458) جيميناي هو المحرك الوحيد
+                val sttSel = EngineBlocks.current().id   // (v1468) المحرك الحالي من الريجستري
                 var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
                 if (!land) col.addView(shHead("المحرك والترجمة", ""))
 
@@ -3672,7 +3669,7 @@ open class PlayerActivity : Activity(), Host {
                     if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
                 }
                 fun selectEngine(kind: String) {
-                    Cfg.put("mt_tr_mode", "gemini"); Cfg.put("tr_engine", "gem"); say("☁ جيميناي بيفرّغ الصوت")
+                    EngineBlocks.current().let { b -> Cfg.put("mt_tr_mode", b.id); Cfg.put("tr_engine", b.cfgEngineTag); say(b.label() + " بيفرّغ الصوت") }
                     loadEng(kind)   // (v1440) المحرك بيرجّع سرعته ولهجته المحفوظة
                     paintSave(); again()
                 }
@@ -3751,7 +3748,7 @@ open class PlayerActivity : Activity(), Host {
                     background = ui.box(0x0FFFFFFF, engColor(kind), 16); addView(enginePanel(kind), LinearLayout.LayoutParams(-1, -2))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6)) }
                 }
-                val kinds = listOf("gemini" to "جيميناي")
+                val kinds = EngineBlocks.ALL.map { it.id to it.nameAr }
                 run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -3867,41 +3864,43 @@ open class PlayerActivity : Activity(), Host {
         } catch (_: Throwable) { base }
     }
 
-    private fun geminiAsk() {   // (v1136) مفيش قايمة اختيار: صفحة «المحرك والترجمة» (⚙ إعدادات الترجمة) هي اللي بتحدد الوضع، والزرار بيبدأ بيه على طول
-        geminiStart()
+    private fun engineAsk() {   // (v1136) مفيش قايمة اختيار: صفحة «المحرك والترجمة» (⚙ إعدادات الترجمة) هي اللي بتحدد الوضع، والزرار بيبدأ بيه على طول
+        engineStart()
     }
 
-    /** (v741) ☁ ترجمة جيميناي لوحده: الصوت بيتبعت باتشات لجيميناي بإعداداته (WAV/AAC + مفاتيحك) — من غير وشبر */
-    private fun geminiStart() {
+    /** (v741) ☁ ترجمة بالمحرك الحالي: الصوت بيتبعت باتشات بإعداداته (WAV/AAC + مفاتيحك) · (v1468) محايد عبر EngineBlocks */
+    private fun engineStart() {
         if (logArcPlay != null) { say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم"); return }   // (v1167)
-        if (needGeminiKey { geminiStart() }) return   // (v1101)
+        if (needGeminiKey { engineStart() }) return   // (v1101)
         // (v1119) FIX قلب الوضع: التشغيل هنا ترجمة، بس من غير ما يكتب فوق اختيار التفريغ المحفوظ
         // tr_kind بيتكتب من اختيارك الصريح بس (الإعدادات/القايمة)، مش من كل ضغطة ترجمة
-        Cfg.put("tr_engine", "gem")
+        val blk = EngineBlocks.current()
+        Cfg.put("tr_engine", blk.cfgEngineTag)
         try {
             val dia = TrWizard.dialectWanted().ifBlank { "فصحى" }
-            val mid = if (AudioEnc.preset() == AudioEnc.NORMAL) "g_wav" else "g_aac"
-            val pl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", "gemini", dia = dia)
+            val mid = blk.modeId(AudioEnc.preset() == AudioEnc.NORMAL)
+            val pl = EngineBlocks.translatePlan(dia)
             Cfg.put("tr_mode_id", mid); SourceMode.set(SourceMode.AUDIO)
             // (v1119) الحفظ بيحتفظ باختيار التفريغ المحفوظ — التشغيل نفسه ترجمة (pl.only=false)
             val prevOnly = try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }
-            val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", "gemini", dia = dia, only = prevOnly)
+            val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", blk.id, dia = dia, only = prevOnly)
             try { TrWizard.save(savePl) } catch (e: Throwable) { LogStore.err("Player:gemSave", e) }
             runPlan(pl)
             try { applyChromeFn() } catch (_: Throwable) {}
-            say("☁ ترجمة جيميناي — الباتشات بتتبعت بإعداداته (" + (if (mid == "g_wav") "WAV" else "AAC") + ")")
-        } catch (e: Throwable) { LogStore.err("Player:geminiStart", e); say("تعذّر بدء ترجمة جيميناي") }
+            say("ترجمة " + blk.label() + " — الباتشات بتتبعت بإعداداته (" + blk.audioModeName(mid) + ")")
+        } catch (e: Throwable) { LogStore.err("Player:engineStart", e); say("تعذّر بدء الترجمة") }
     }
 
 
 
 
     /** (v427) ✍ تفريغ بجيميناي: النص بلغته الأصلية من غير ترجمة */
-    private fun startGeminiTranscribe() {
-        if (needGeminiKey { startGeminiTranscribe() }) return   // (v1101)
-        Cfg.put("tr_kind", "transcribe"); Cfg.put("tr_engine", "gem")   // (v1098) T3
-        val pl = TrWizard.Plan("online", "transcript", "", "", "gemini", only = true)
-        Cfg.put("tr_mode_id", "ai_only"); SourceMode.set(SourceMode.AUDIO)
+    private fun engineTranscribeStart() {
+        if (needGeminiKey { engineTranscribeStart() }) return   // (v1101)
+        val blk = EngineBlocks.current()
+        Cfg.put("tr_kind", "transcribe"); Cfg.put("tr_engine", blk.cfgEngineTag)   // (v1098) T3
+        val pl = EngineBlocks.transcribePlan()
+        Cfg.put("tr_mode_id", blk.modeTxOnly); SourceMode.set(SourceMode.AUDIO)
         try { TrWizard.save(pl) } catch (e: Throwable) { LogStore.err("Player:onQuickSave", e) }
         runPlan(pl)
     }
@@ -3918,8 +3917,8 @@ open class PlayerActivity : Activity(), Host {
         else -> Caps(false, false, false, false)                                          // تفريغ بس: مفيش ترجمة
     }
     private fun modeName(mk: String = curModeKey()): String = when (mk) {
-        "txg" -> "✍ تفريغ بجيميناي"
-        else -> "☁ جيميناي لوحده (" + (if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC") + ")"
+        "txg" -> "✍ تفريغ بـ" + EngineBlocks.current().nameAr
+        else -> EngineBlocks.current().let { it.label() + " لوحده (" + (if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC") + ")" }
     }
     private var trAiB: TextView? = null
     private var lastCapsSig = ""
@@ -3965,7 +3964,7 @@ open class PlayerActivity : Activity(), Host {
             "aud" -> {
                 val wav = v == "wav"
                 Cfg.put(AudioEnc.PRESET_KEY, if (wav) AudioEnc.NORMAL else AudioEnc.FAST)
-                if (wav && Strict.id() == "g_aac") Cfg.put("tr_mode_id", "g_wav") else if (!wav && Strict.id() == "g_wav") Cfg.put("tr_mode_id", "g_aac")
+                EngineBlocks.current().let { b -> if (b.isOwnMode(Strict.id())) Cfg.put("tr_mode_id", b.modeId(wav)) }
                 say("🎧 جودة الصوت: " + (if (wav) "WAV" else "AAC (داتا أقل)") + " — الباتشات الجاية")
             }
             "dual" -> { val n = (v.toIntOrNull() ?: 1).coerceIn(0, 2); Cfg.put("dual_listen", n.toString()); say("🎯 التسميع المزدوج: " + kotlin.collections.listOf("مقفول", "ذكي (غير الإنجليزي)", "دايمًا")[n]) }
@@ -3987,11 +3986,11 @@ open class PlayerActivity : Activity(), Host {
             val wavNow = AudioEnc.preset() == AudioEnc.NORMAL
             val r = shFlow()
             r.addView(shChip("🧠 عادي (WAV)", wavNow) {
-                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL); if (Strict.id() == "g_aac") Cfg.put("tr_mode_id", "g_wav")
+                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL); EngineBlocks.current().let { b -> if (Strict.id() == b.modeAac) Cfg.put("tr_mode_id", b.modeWav) }
                 say("🎧 جودة الصوت: WAV — الباتشات الجاية هتترفع بيها")
             }, cLp())
             r.addView(shChip("🧠 توفير داتا (AAC)", !wavNow) {
-                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST); if (Strict.id() == "g_wav") Cfg.put("tr_mode_id", "g_aac")
+                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST); EngineBlocks.current().let { b -> if (Strict.id() == b.modeWav) Cfg.put("tr_mode_id", b.modeAac) }
                 say("🎧 جودة الصوت: AAC (داتا أقل) — الباتشات الجاية هتترفع بيها")
             }, cLp())
             col.addView(r, LinearLayout.LayoutParams(-1, -2))
@@ -6288,7 +6287,7 @@ open class PlayerActivity : Activity(), Host {
         Thread {
             try {
                 val rows = Api.listModels(k).filter { Models.KEEP.containsMatchIn(it.id) && !Models.JUNK.containsMatchIn(it.id) && !Models.JUNK.containsMatchIn(it.display) }   // (v1354) قايمة الترجمة: فلاش/فلاش-لايت/أومني/برو بس (بطلب علي) — من غير صور/TTS/live/embed
-                val sorted = rows.sortedWith(compareBy({ !it.id.startsWith("gemini") }, { it.id }))   // (v1395) علامة 🆕 اتشالت مع ModelWatch الميت
+                val sorted = rows.sortedWith(compareBy({ !it.id.startsWith(EngineBlocks.current().id) }, { it.id }))   // (v1395) علامة 🆕 اتشالت مع ModelWatch الميت
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     if (sorted.isEmpty()) { Notice.show(this, "مفيش موديلات رجعت", 3000L); return@runOnUiThread }
@@ -8173,7 +8172,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v297) اختيار بريست والترجمة شغّالة/موجودة: يتطبّق على الباتشات الجاية بس (اللي اتترجم يفضل) ولا يعيد من الأول خالص (القديمة بتتحفظ في 🗂) */
 
     private fun applyPreset(pr: TrPresets.P, keepOnly: Boolean = false, fresh: Boolean = false, startNow: Boolean = true) {
-        if (Strict.noGemini()) { Cfg.put("tr_mode_id", "") }   // (v410) بريست أونلاين = جيميناي
+        if (Strict.noGemini()) { Cfg.put("tr_mode_id", "") }   // (v410) بريست أونلاين = المحرك الحالي
         if (!keepOnly) try { if (::engine.isInitialized) engine.transOnly = false } catch (_: Throwable) {}   // (v280)
         val kv = TrPresets.apply(pr)
         if (pr.id == TrPresets.HARD_ID) {
