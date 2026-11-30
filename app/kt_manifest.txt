@@ -330,3 +330,4 @@ com/tttt/subtitler/YtTiming.kt
 com/tttt/subtitler/YtAgeLazy.kt
 com/tttt/subtitler/DlHistory.kt
 com/tttt/subtitler/HistRails.kt
+com/tttt/subtitler/RemoteGlyph.kt

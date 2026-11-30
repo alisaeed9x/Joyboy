@@ -302,6 +302,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private val navIcons = ArrayList<YtIcon>()
     private val navLabs = ArrayList<TextView>()
     private val navBars = ArrayList<View>()   // (v472) خط التمييز تحت التبويب النشط
+    private var paintTvExtras: () -> Unit = {}   // (v1481) حالة 📺/الريموت/التحكم داخل كبسولة الريل
     private val railLabs = ArrayList<TextView>()
     private val railIcons = ArrayList<IconTextView>()   // (v1364) أيقونات الريل منفصلة زي الشريط السفلي   // (v1323) ليبلات الريل الجانبي الشمال (الرئيسية · الاشتراكات · أنا)
     private var ytRail: View? = null
@@ -654,6 +655,39 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 rr
             }
             val railNames = listOf("الرئيسية", "الاشتراكات", "أنا"); val railEmos = listOf("🏠", "📺", "👤")
+            // (v1481 — بطلب علي) 📺 والريموت جوه الكبسولة على يمين الرئيسية/الاشتراكات/أنا (بدل ما كانوا عايمين على الحافة): أخضر متصل · أحمر مش متصل. التحكم في الميديا على شمالها
+            fun railExtra(icon: View, label: String): Triple<LinearLayout, View, TextView> {
+                val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(2)); foreground = YtSkin.ripple(true); visibility = View.GONE }
+                cell.addView(icon, LinearLayout.LayoutParams(ui.dp(24), ui.dp(20)))
+                val lb = ui.text(label, 11f, YtSkin.sub, true).apply { gravity = Gravity.CENTER; setSingleLine(); includeFontPadding = false; ellipsize = TextUtils.TruncateAt.END; maxWidth = ui.dp(76) }
+                cell.addView(lb, LinearLayout.LayoutParams(-2, -2))
+                return Triple(cell, icon, lb)
+            }
+            val tvX = railExtra(IconTextView(act).apply { text = "📺"; textSize = 16f; gravity = Gravity.CENTER; includeFontPadding = false }, "تلفزيون")
+            val rmX = railExtra(YtIcon(act, "remote"), "ريموت")
+            val mdX = railExtra(YtIcon(act, "mediactl"), "تحكم")
+            tvX.first.setOnClickListener { TvModeFab.railTap(act) }
+            tvX.first.setOnLongClickListener { TvModeFab.railLong(act); true }
+            rmX.first.setOnClickListener { TvModeFab.openRemote(act) }
+            mdX.first.setOnClickListener { TvModeFab.openRemote(act) }
+            fun tintCell(x: Triple<LinearLayout, View, TextView>, color: Int) {
+                x.first.background = GradientDrawable().apply { setColor((0x33 shl 24) or (color and 0x00FFFFFF)); cornerRadius = ui.dp(22).toFloat() }
+                x.third.setTextColor(color)
+                (x.second as? YtIcon)?.color = color
+            }
+            paintTvExtras = {
+                val on = TvModeFab.tvConnected()
+                val col = if (on) th.success else th.danger
+                tvX.first.visibility = if (TvModeFab.tvShown()) View.VISIBLE else View.GONE
+                tvX.third.text = if (on) TvModeFab.tvName().ifBlank { "متصل" } else "تلفزيون"
+                tintCell(tvX, col)
+                rmX.first.visibility = if (TvModeFab.remoteShown()) View.VISIBLE else View.GONE
+                tintCell(rmX, col)
+                mdX.first.visibility = if (TvModeFab.mediaShown()) View.VISIBLE else View.GONE
+                tintCell(mdX, col)
+            }
+            rr.addView(tvX.first, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
+            rr.addView(rmX.first, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
             for (i in 0..2) {
                 // (v1364) خلية الريل = نفس تشريح خلية الشريط السفلي حرفيًا: أيقونة إيموجي 16 منفصلة (includeFontPadding=false) + ليبل 11 تحتها (بطلب علي)
                 val cell = LinearLayout(act).apply {
@@ -669,6 +703,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 railLabs.add(lb)
                 rr.addView(cell, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
             }
+            rr.addView(mdX.first, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
+            TvModeFab.railAct = java.lang.ref.WeakReference(act)
+            TvModeFab.railVisible = { ytRail?.isShown == true }
+            TvModeFab.listeners.add { act.runOnUiThread { try { paintTvExtras() } catch (_: Throwable) {} } }
+            paintTvExtras()
             val host = FrameLayout(act)   // (v1365 — بطلب علي) الريل ثابت متوسّط من غير سحب أو إزاحة يمين/شمال
             host.addView(cap, FrameLayout.LayoutParams(-2, -2))
             ytRail = host
@@ -696,7 +735,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private var leftYt = false   // (v1107)
     fun refresh() {
         ytRail?.visibility = View.VISIBLE   // (v1365) تاب يوتيوب ظاهر = الريل يظهر
-        try { ytRail?.post { railInset() } } catch (_: Throwable) {}   // (v1476) بعد layout الشريط السفلي
+        try { ytRail?.post { railInset(); paintTvExtras(); TvModeFab.refresh() } } catch (_: Throwable) {}   // (v1476) بعد layout الشريط السفلي · (v1481) 📺 والريموت
         YtTiming.mark("refresh")
         bellRefresh()   // (v1304)
         if (cur == null) { recMemoAt = 0L; leftYt = false; openTab(landTab()) }   // (v1107) بيفتح على الرئيسية دايمًا (كان الاشتراكات)
@@ -714,7 +753,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (ok) { try { YtMtFeed.markSigned(true) } catch (_: Throwable) {}; act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed && promptBox.visibility == View.VISIBLE) { if (tab == 1) openSubs(true) else openTab(0) } } }
         }.also { it.isDaemon = true; it.start() }
     }
-    fun onHide() { ytRail?.visibility = View.GONE; leftYt = true; YtNotify.clearNew(); try { markHomeViewed() } catch (_: Throwable) {}; hideKb(); sugBox.visibility = View.GONE; watch.pause(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); if (DeviceUi.isTv(act) && navSel == 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {} } }   // (v575) خرجت من الاشتراكات = العدّ من دلوقتي
+    fun onHide() { ytRail?.visibility = View.GONE; try { TvModeFab.refresh() } catch (_: Throwable) {}; leftYt = true; YtNotify.clearNew(); try { markHomeViewed() } catch (_: Throwable) {}; hideKb(); sugBox.visibility = View.GONE; watch.pause(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); if (DeviceUi.isTv(act) && navSel == 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {} } }   // (v575) خرجت من الاشتراكات = العدّ من دلوقتي
     /** (v348) Main.onStop: الشورتس تقف لما التطبيق يروح الخلفية أو يظهر المشغّل فوقه (بترجع في refresh() مع onResume) */
     fun onPause() { watch.pause(); ytDock.pause() }
     /** (v1162) صفحة المشاهدة اتصغّرت: المشغّل الشغّال بيتسلّم للدوك السفلي (instant لأن الحركة اتعملت في الصفحة) */

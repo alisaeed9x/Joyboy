@@ -263,4 +263,24 @@ object MtGlass {
 
     /** استدارة ×1.3 للكروت (بكسل) */
     fun pr(px: Float): Float = if (on()) px * 1.3f else px
+
+    /**
+     * (v1481) رقاقة زجاجية للمتصفح/الأزرار العايمة: نفس مكوّنات شريط التبويبات (لون الشريط barSolid + لمعة sheen + حد rim) لكن Drawable ثابت
+     * من غير أي بلور حي (FLAG_BLUR_BEHIND / RenderEffect) عشان مفيش رعشة فوق صفحات الويب المتحركة. tint = لون حالة (اتصال مثلًا) بيتمزج بالسطح.
+     */
+    fun chip(th: Theme, radiusPx: Float, tint: Int = 0, radii: FloatArray? = null): Drawable {
+        val d = android.content.res.Resources.getSystem().displayMetrics.density
+        val base0 = barSolid(th)
+        val fill = if (tint != 0) Glass.blend(base0, tint or 0xFF000000.toInt(), 0.40f) else base0
+        val a = (0xEC shl 24) or (fill and 0x00FFFFFF)
+        val body = GradientDrawable().apply {
+            setColor(a)
+            if (radii != null) cornerRadii = radii else cornerRadius = radiusPx
+            setStroke(max(1, d.roundToInt()), rim(th))
+        }
+        val shine = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(sheen(th), 0x00FFFFFF)).apply {
+            if (radii != null) cornerRadii = radii else cornerRadius = radiusPx
+        }
+        return LayerDrawable(arrayOf<Drawable>(body, shine))
+    }
 }

@@ -2413,6 +2413,7 @@ class BrowserActivity : Activity() {
     private fun stripBtn(t: String, sp: Float = 18f, w: Int = 40, onTap: () -> Unit): TextView = IconTextView(this).apply {
         text = t; textSize = sp; gravity = Gravity.CENTER; setTextColor(Color.WHITE); includeFontPadding = false
         background = ui.box(0xCC141414.toInt(), 0x66FFFFFF, 20)
+        if (MtGlass.on()) { background = MtGlass.chip(Glass.theme(), ui.dp(20).toFloat()); setTextColor(Glass.theme().text) }   // (v1481) نفس زجاج شريط التبويبات من غير بلور حي (مفيش رعشة)
         setOnClickListener { onTap() }
         layoutParams = LinearLayout.LayoutParams(ui.dp(w), ui.dp(38)).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) }
     }
