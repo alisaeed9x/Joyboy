@@ -52,12 +52,12 @@ class PageGear(private val act: Activity, host: FrameLayout, private val anchor:
         elevation = ui.dp(14).toFloat()   // (v1049) فوق ألسنة التلفزيون (elevation 10-12) مش وراها
         contentDescription = "إعدادات الصفحة"
         visibility = View.GONE
-        inst[act] = this
         Glass.pressable(this)
         setOnClickListener { page?.let { onTap(it) } }
     }
 
     init {
+        inst[act] = this   // (v1474) كان جوه apply بتاع الـView فـthis = الـView مش PageGear
         host.addView(view, FrameLayout.LayoutParams(ui.dp(56), ui.dp(28), Gravity.RIGHT or Gravity.BOTTOM))
         reposition()
         // الشريط السفلي بيتغيّر ارتفاعه (صف «المزيد»، الدوران): الكبسولة تفضل لازقة فوقه
