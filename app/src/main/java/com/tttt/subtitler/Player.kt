@@ -3629,8 +3629,8 @@ open class PlayerActivity : Activity(), Host {
                 fun setSpeedSt(st: Int) {
                     when (st) {
                         0 -> { Cfg.put("fastmode", "1"); Cfg.put("tr_bal", "0") }
-                        1 -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "0") }
-                        else -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "1") }
+                        1 -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "1") }
+                        else -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "0") }
                     }
                     try { updateTr() } catch (_: Throwable) {}; paintSave()
                 }
@@ -3783,8 +3783,8 @@ open class PlayerActivity : Activity(), Host {
                 fun setSpeedSt(st: Int) {
                     when (st) {
                         0 -> { Cfg.put("fastmode", "1"); Cfg.put("tr_bal", "0") }
-                        1 -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "0") }
-                        else -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "1") }
+                        1 -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "1") }
+                        else -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "0") }
                     }
                     try { updateTr() } catch (_: Throwable) {}; paintSave()
                 }
