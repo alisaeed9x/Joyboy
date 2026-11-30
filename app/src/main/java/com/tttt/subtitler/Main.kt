@@ -979,7 +979,11 @@ class MainActivity : Activity() {
                     kind == "v" -> openLink(ref)
                     kind == "a" && src == "youtube" -> playYtAudio(ref, title, "", "")
                     else -> {}
-                } } }, onPlayAt = { id, name, tr, ms, pk -> playYt(id, name, tr, tr, ms, pk) }, onOpenPage = { v, ms, r, td -> ytStartPage(v, ms, r, td) }, extDock = ensureYtPip())   // (v1350) الـPiP العايمة المشتركة
+                } } }, onPlayAt = { id, name, tr, ms, pk -> playYt(id, name, tr, tr, ms, pk) }, onOpenPage = { v, ms, r, td -> ytStartPage(v, ms, r, td) }, extDock = ensureYtPip(), onHistRails = { HistRails.show(this, ui, th) { kind, src, ref, title -> when {
+                    src == "youtube" -> playYt(ref, title, false)
+                    src == "local" -> play("", android.net.Uri.parse(ref), true)
+                    else -> openLink(ref)
+                } } })   // (v1350) الـPiP العايمة المشتركة
             ytUi = yt; yt.root.visibility = View.INVISIBLE; yt.onTab = { syncNav() }
             pane.addView(yt.root, 1, FrameLayout.LayoutParams(-1, -1))
             pane.addView(yt.busyView, FrameLayout.LayoutParams(-1, -1))

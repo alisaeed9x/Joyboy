@@ -53,7 +53,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
               private val onPubHistory: () -> Unit = {},
               private val onPlayAt: ((String, String, Boolean, Long, YtPick?) -> Unit)? = null,
               private val onOpenPage: ((NpItem, Long, android.graphics.Rect?, android.graphics.drawable.Drawable?) -> Unit)? = null,
-              private val extDock: YtDock? = null) {   // (v402) تشغيل من ثانية معيّنة (زرار التكبير في المشغّل المصغّر)   // (v349) السجل العام   // (v337) ⬇ تحميل (true = صوت بس)   // (v1350) extDock: الـPiP العايمة بتاعة Main (موبايل) — فاضية على التلفزيون
+              private val extDock: YtDock? = null,
+              private val onHistRails: () -> Unit = {}) {   // (v402) تشغيل من ثانية معيّنة (زرار التكبير في المشغّل المصغّر)   // (v349) السجل العام   // (v337) ⬇ تحميل (true = صوت بس)   // (v1350) extDock: الـPiP العايمة بتاعة Main (موبايل) — فاضية على التلفزيون
 
     private class St(val title: String, val tab: Int, val items: ArrayList<NpItem>, var next: Page?, val more: ((Page) -> YtRes)?,
                       val chUrl: String?, val chName: String?, val q: String?, val filter: String,
@@ -400,6 +401,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (DeviceUi.isRemote(act)) appBar.addView(micBtn(), LinearLayout.LayoutParams(ui.dp(48), ui.dp(44)))
         appBar.addView(iconBtn("search", "بحث") { enterSearch(true) }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
         appBar.addView(TextView(act).apply { text = "🧭"; textSize = 19f; gravity = Gravity.CENTER; foreground = YtSkin.ripple(true); contentDescription = "استكشاف"; setOnClickListener { showExplore() } }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))   // (v1304) استكشاف
+        appBar.addView(TextView(act).apply { text = "🕘"; textSize = 19f; gravity = Gravity.CENTER; foreground = YtSkin.ripple(true); contentDescription = "السجل"; setOnClickListener { onHistRails() } }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
         bellBadge = TextView(act).apply { textSize = 10.5f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = YtSkin.medium; background = GradientDrawable().apply { setColor(0xFFFF3B30.toInt()); cornerRadius = ui.dp(8).toFloat() }; visibility = View.GONE; setPadding(ui.dp(4), 0, ui.dp(4), 0); minWidth = ui.dp(16) }
         val bellCell = FrameLayout(act).apply { foreground = YtSkin.ripple(true); contentDescription = "الإشعارات"; setOnClickListener { showInbox() } }   // (v1304) صندوق الإشعارات
         bellCell.addView(YtIcon(act, "bell"), FrameLayout.LayoutParams(-1, -1))

@@ -165,7 +165,7 @@ object TaskCenter {
                 LogStore.err("Tasks:" + t.kind, e)
             }
         }
-        t.work = null; t.onCancel = null; t.onPause = null; t.paused = false; afterEnd(t); changed()
+        t.work = null; t.onCancel = null; t.onPause = null; t.paused = false; DlHistory.record(app, t); afterEnd(t); changed()
     }
 
     /** (v819) ✕ إلغاء: بيوقف المهمة وبيمسح الملفات الجزئية، وبتفضل في القايمة «اتلغت» عشان تقدر تعيدها بـ 🔁 (ولو دوست ✕ على مهمة منتهية/واقفة بتتشال) */
