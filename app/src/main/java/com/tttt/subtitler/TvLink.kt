@@ -226,7 +226,7 @@ object TvLink {
         touch(rm, r)
         return when (r.path) {
             "/ping" -> ok(JSONObject().put("ytlogin", YtFeedStore.loginRequested()).put("ytrefresh", YtFeedStore.refreshRequested()).put("ver", LinkVer.code(app)).put("vname", LinkVer.name(app)).put("name", tvName()).put("tv", tvId())
-                .put("mfr", try { android.os.Build.MANUFACTURER ?: "" } catch (_: Throwable) { "" }).put("model", try { android.os.Build.MODEL ?: "" } catch (_: Throwable) { "" })   // (v809) لريموت IR
+                .put("abi", try { android.os.Build.SUPPORTED_ABIS.joinToString(",") } catch (_: Throwable) { "" }).put("mfr", try { android.os.Build.MANUFACTURER ?: "" } catch (_: Throwable) { "" }).put("model", try { android.os.Build.MODEL ?: "" } catch (_: Throwable) { "" })   // (v809) لريموت IR
                 .put("ctx", TvInput.context()).put("acc", TvAccess.connected).put("vol", sysVolPct())
                 .put("bri", try { TvBright.get(app) } catch (_: Throwable) { -1 }).put("brim", TvBright.mode).put("brisoft", TvBright.softOn()))   // (v817) سطوع التلفزيون
             "/cmd" -> cmd(r)

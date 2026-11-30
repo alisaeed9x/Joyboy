@@ -39,6 +39,7 @@ object RemoteClient {
     @Volatile var tvVer = 0L
         private set
     @Volatile var tvVName = ""
+    @Volatile var tvAbis = ""   // (v1475) معماريات التلفزيون (من /ping) — بتحدد نسخة الـAPK اللي تتبعتله
         private set
     @Volatile var lastError = ""
         private set
@@ -302,6 +303,7 @@ object RemoteClient {
                 try {
                     val j = JSONObject(t)
                     tvVer = j.optLong("ver"); tvVName = j.optString("vname")
+                    tvAbis = j.optString("abi")   // (v1475)
                     val nm = j.optString("name")
                     if (nm.isNotBlank() && nm != tv.name) { tv.name = nm; saveTv(tv) }
                     parseCtx(j)
@@ -313,7 +315,7 @@ object RemoteClient {
                     state = St.CONNECTED; lastError = ""; fire()
                     Thread { try { TvSync.pushAllNow() } catch (_: Throwable) {} }.also { it.isDaemon = true }.start()   // (v569) أول ما يتصل: كل إعدادات الموبايل (والمفاتيح) تتطبّق على التلفزيون
                     try { MtFeed.maybePush(true) } catch (_: Throwable) {}   // (v929) فيديوهات MeeTube (اشتراكات + رئيسية) لصف يوتيوب على التلفزيون
-                    if (Cfg.bool("gh_tv_auto", true) && !autoOffered && LinkVer.code(app()) > tvVer) { autoOffered = true; offerUpdate(true) }   // (v864) «ابعت التحديث للتلفزيون أول ما يتصل» من إعدادات مركز التحديث
+                    if (Cfg.bool("gh_tv_auto", true) && !autoOffered && LinkVer.code(app()) > tvVer) { autoOffered = true; Thread { try { val r0 = offerUpdate(true); if (r0 != "ok" && r0 != "declined") LogStore.add("📺 التحديث التلقائي للتلفزيون: " + r0) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() }   // (v1475) خيط لوحده: تنزيل نسخة التلفزيون ما يوقّفش حلقة الاتصال   // (v864) «ابعت التحديث للتلفزيون أول ما يتصل» من إعدادات مركز التحديث
                 }
             } else if (c == 401) {
                 persist(pairedList().filter { it.id != tv.id })
@@ -575,7 +577,7 @@ object RemoteClient {
             return
         }
         val wasOn = state == St.CONNECTED
-        Notice.show(act, if (wasOn) "📺 ببعت التحديث…" else "📺 التلفزيون مش متصل — بحاول أوصله وأبعت التحديث…", 6000L)
+        Notice.show(act, if (wasOn) "📺 ببعت التحديث (أول مرة بيتنزّل ملف التلفزيون من النت، ممكن ياخد وقت)…" else "📺 التلفزيون مش متصل — بحاول أوصله وأبعت التحديث…", 6000L)
         Thread {
             var msg: String
             try {
@@ -607,9 +609,16 @@ object RemoteClient {
         ApkServe.custom = null
         val tv = current ?: return "مش متصل بتلفزيون"
         val ai = app().applicationInfo
-        val f = File(ai.sourceDir)
+        var f = File(ai.sourceDir)
         if (!f.isFile) return "ما لقيتش ملف التطبيق على الموبايل"
         if (ai.splitSourceDirs != null && ai.splitSourceDirs!!.isNotEmpty()) return "التطبيق متثبّت على الموبايل كـ split APK — مش هينفع يتوزّع"
+        // (v1475) التلفزيون ياخد نسخة معماريته (v7a لو قديم/ما قالش) من ريليز GitHub بنفس إصدار الموبايل — مش ملف الموبايل (arm64) اللي كان بيطلع «مش متوافق»
+        val abi = TvApk.pickAbi(tvAbis)
+        val phoneAbi = try { Build.SUPPORTED_ABIS.firstOrNull() ?: "" } catch (_: Throwable) { "" }
+        val got = TvApk.ensure(app(), LinkVer.name(app()), LinkVer.code(app()), abi) { m -> LogStore.add("📺 " + m) }
+        val tvFile = got.first
+        if (tvFile != null) { f = tvFile; ApkServe.custom = tvFile }
+        else if (phoneAbi != abi) return "ما قدرتش أجيب نسخة التلفزيون (" + abi + "): " + got.second
         val ip = ipTowards(tv.ip)
         if (ip.isEmpty()) return "مش عارف عنوان الموبايل على الواي فاي"
         if (!ApkServe.start()) return "ما قدرتش أشغّل سيرفر التحديث (كل البورتات من 18772 لـ 18781 مشغولة) — اقفل التطبيق خالص وافتحه تاني"
