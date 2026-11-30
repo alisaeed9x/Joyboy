@@ -186,7 +186,7 @@ class FileSource(
                 try { e.release() } catch (e: Exception) { LogStore.err("AudioIO:156", e) }
                 log("⚠ فتح الرابط المباشر فشل (" + (t.message ?: t.javaClass.simpleName).take(70) + ") — بجرّب القراءة بالـ HTTP بتاعي")
                 e = MediaExtractor()
-                e.setDataSource(HttpRangeSource(url!!, hdr))
+                e.setDataSource(HttpRangeSource(ctx, url!!, hdr))
             }
             val t = if (track >= 0) track else Tracks.pick(e, pref, log)
             e.selectTrack(t)
@@ -206,7 +206,7 @@ class FileSource(
         if (rsChecked) return rsShared
         synchronized(rsLock) {
             if (!rsChecked) {
-                try { val rs = HttpRangeSource(url!!, hdr); if (rs.rangeSupported()) rsShared = rs } catch (_: Throwable) {}
+                try { val rs = HttpRangeSource(ctx, url!!, hdr); if (rs.rangeSupported()) rsShared = rs } catch (_: Throwable) {}
                 rsChecked = true
             }
         }
@@ -301,13 +301,13 @@ class FileSource(
 }
 
 /** قراءة عشوائية من رابط http بطلبات Range وبنفس الهيدرز (كوكيز/Referer/UA) — احتياطي لما MediaExtractor يفشل يفتح الرابط بنفسه */
-class HttpRangeSource(private val url: String, private val hdr: Map<String, String>) : MediaDataSource() {
+class HttpRangeSource(private val ctx: Context, private val url: String, private val hdr: Map<String, String>) : MediaDataSource() {
     @Volatile private var total = -2L
     @Volatile private var finalUrl = url
     @Volatile private var rangeOk = false
     // (v123) كتل 1MB بدل طلب HTTP جديد لكل قراءة صغيرة (ده كان سبب بطء الفيديوهات من الإنترنت) + تحميل الكتلة اللي بعدها مقدّمًا في الخلفية
     private val BLOCK = 1 shl 20
-    private val cache = object : LinkedHashMap<Long, ByteArray>(16, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<Long, ByteArray>?) = size > 14 }
+    private val cache = object : LinkedHashMap<Long, ByteArray>(16, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<Long, ByteArray>?) = size > 32 }   // (v1469) اتضاعف: الـ4 extractors المتوازية كانت بتطرد كتل بعض وتعيد تنزيلها
     private val inflight = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
     @Volatile private var lastBlk = -10L
     private companion object {
@@ -353,6 +353,20 @@ class HttpRangeSource(private val url: String, private val hdr: Map<String, Stri
         val t = if (total == -2L) getSize() else total
         val want = if (t >= 0) minOf(BLOCK.toLong(), t - start).toInt() else BLOCK
         if (want <= 0) return ByteArray(0)
+        // (v1469) المسار الأول: كاش التشغيل المشترك (net_cache) — اللي اتشاف قبل كده بيتقري من الديسك، والناقص بيتجاب من النت ويتخزّن للتشغيل بعد كده
+        try {
+            val already = NetCache.cachedBytes(ctx, url, start, want.toLong())
+            val ds = NetCache.single(ctx, hdr)
+            try {
+                ds.open(androidx.media3.datasource.DataSpec.Builder().setUri(url).setPosition(start).setLength(want.toLong()).build())
+                val out = ByteArray(want); var got = 0
+                while (got < want) { val n = ds.read(out, got, want - got); if (n < 0) break; got += n }
+                if (got == want || (got > 0 && t >= 0 && start + got >= t)) {
+                    NetUse.mediaV((got.toLong() - already).coerceAtLeast(0L))   // بس اللي جه من النت فعلًا
+                    return if (got == want) out else out.copyOf(got)
+                }
+            } finally { try { ds.close() } catch (_: Throwable) {} }
+        } catch (_: Throwable) { /* رجوع للمسار المباشر القديم */ }
         var attempt = 0
         while (true) {
             try {
@@ -397,7 +411,7 @@ class HttpRangeSource(private val url: String, private val hdr: Map<String, Stri
             val n = minOf(size - done, b.size - inOff)
             System.arraycopy(b, inOff, buffer, offset + done, n)
             done += n; pos += n
-            if (idx != lastBlk) { if (idx == lastBlk + 1) { prefetch(idx + 1); prefetch(idx + 2) }; lastBlk = idx }
+            if (idx != lastBlk) { if (idx == lastBlk + 1) prefetch(idx + 1); lastBlk = idx }   // (v1469) prefetch واحدة بس: التحميل المسبق المزدوج كان بيضيّع داتا مع تعدد الـextractors
         }
         return if (done == 0) -1 else done
     }

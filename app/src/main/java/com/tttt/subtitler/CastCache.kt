@@ -3,6 +3,7 @@ package com.tttt.subtitler
 import android.content.Context
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -62,6 +63,21 @@ object NetCache {
             SimpleCache(d, LeastRecentlyUsedCacheEvictor(MAX_BYTES), StandaloneDatabaseProvider(ctx.applicationContext)).also { cache = it }
         }
         return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(upstream).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
+
+    /** (v1469) كام بايت متخزّن في الكاش لرابط معيّن من نقطة معيّنة (0 لو مفيش) — الترجمة بتسأل عشان ماتحسبش اللي اتقرا من الديسك على إنه نت */
+    @Synchronized fun cachedBytes(ctx: Context, key: String, pos: Long, len: Long): Long = try {
+        val c = cache ?: run {
+            val d = File(ctx.cacheDir, DIR); d.mkdirs()
+            SimpleCache(d, LeastRecentlyUsedCacheEvictor(MAX_BYTES), StandaloneDatabaseProvider(ctx.applicationContext)).also { cache = it }
+        }
+        c.getCachedBytes(key, pos, len)
+    } catch (_: Throwable) { 0L }
+
+    /** (v1469) نسخة قراءة لكل نداء (الـDataSource مش آمن على الخيوط): بتقرا من الكاش المشترك أولًا، والناقص بتجيبه من النت وبتخزّنه — فالترجمة بتعبّي كاش التشغيل والعكس */
+    fun single(ctx: Context, hdr: Map<String, String>): CacheDataSource {
+        val up = DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true)
+        return factory(ctx, up).createDataSource() as CacheDataSource
     }
 
     /** تحميل أعمق + باك-بفر 60ث: الرجوع في الأجزاء المتحملة (الخط الأزرق) بييجي من القرص فورًا من غير نت */
