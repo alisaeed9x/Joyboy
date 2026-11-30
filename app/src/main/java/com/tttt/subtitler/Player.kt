@@ -2531,6 +2531,12 @@ open class PlayerActivity : Activity(), Host {
     private var resumePending = false
     private var handedOff = false
     @Volatile private var ffShown = false
+    private var stallWatch: VideoStallWatch? = null   // (v1483) مراقب الصورة الواقفة والصوت شغّال
+    /** (v1483) استئناف من موضع محفوظ: seek لأقرب keyframe بدل EXACT (الـEXACT بيفك تشفير فريمات كتير على ديكودر التلفزيون الضعيف والصورة بتسود والصوت ماشي)، وبعد 4 ثواني يرجع EXACT */
+    private fun resumeSeek(ms: Long) {
+        try { player.exo()?.let { x -> x.setSeekParameters(SeekParameters.CLOSEST_SYNC); h.postDelayed({ try { if (!isFinishing && !isDestroyed) x.setSeekParameters(SeekParameters.EXACT) } catch (_: Throwable) {} }, 4000L) } } catch (_: Throwable) {}
+        player.seekTo(ms)
+    }
     fun applyCard() { if (::resumeCard.isInitialized) resumeCard.visibility = if (resumePending && !pipNow()) View.VISIBLE else View.GONE }
     private fun placeCard() {
         if (!::resumeCard.isInitialized) return
@@ -6278,6 +6284,7 @@ open class PlayerActivity : Activity(), Host {
         player.setPlaybackSpeed(speed)
         var firstFrame = false
         ffShown = false
+        try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, castSrc).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
         if (!remote) { val wdP = player.exo(); h.postDelayed({ try { if (!ffShown && !gone && !isFinishing && wdP != null && wdP === player.exo() && ::svRef.isInitialized) { wdP.clearVideoSurfaceView(svRef); wdP.setVideoSurfaceView(svRef) } } catch (_: Throwable) {} }, 2000L) }
         val plst = object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) { try { loud?.release() } catch (_: Throwable) {}; loud = null; applyBoost() }
@@ -6626,12 +6633,12 @@ open class PlayerActivity : Activity(), Host {
                 val startMs = intent.getLongExtra("startms", 0L)   // (v343) جاي من تحويل صوت→فيديو: كمّل من نفس مكان الصوت
                 if (startMs > 0L) intent.removeExtra("startms")   // (v351) بيتستهلك مرة واحدة
                 val noRes = noResPending; noResPending = false   // (v1056)
-                if (startMs > 0L) { player.seekTo(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
+                if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
                 else if (noRes) { clearSavedPos(); player.seekTo(0L); cur = 0L; log("⏮ بدأت من جديد") }   // (v1056) الموبايل اختار «ابدأ من جديد»
-                else if (savedPos > 5.0 && !freshOnce) { player.seekTo((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }
+                else if (savedPos > 5.0 && !freshOnce) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }
                 else if (uri == null && !freshOnce && rp > 5.0) {
                     // رابط من الإنترنت: لو مفيش مكان وقوف في الترجمة، كمّل من آخر مكان اتفرجت عليه (من السجل)
-                    player.seekTo((rp * 1000).toLong()); cur = (rp * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur
+                    resumeSeek((rp * 1000).toLong()); cur = (rp * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur
                 }
                 resumeSeekDone = true; maybeEndCheck()   // (v1056)
                 refreshList()
@@ -8588,6 +8595,7 @@ open class PlayerActivity : Activity(), Host {
     }
 
     override fun onDestroy() {
+        try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
         if (gone) { super.onDestroy(); return }
         try { TvModeFab.listeners.remove(tvNearCb) } catch (_: Throwable) {}
         try { volWatch?.stop(); volWatch = null } catch (_: Throwable) {}

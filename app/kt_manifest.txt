@@ -281,6 +281,7 @@ com/tttt/subtitler/VidPick.kt
 com/tttt/subtitler/VideoLib.kt
 com/tttt/subtitler/VideoPicker.kt
 com/tttt/subtitler/VideoScan.kt
+com/tttt/subtitler/VideoStallWatch.kt
 com/tttt/subtitler/VisualMode.kt
 com/tttt/subtitler/VoiceClean.kt
 com/tttt/subtitler/WallSources.kt
