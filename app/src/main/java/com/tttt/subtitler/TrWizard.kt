@@ -157,7 +157,7 @@ object TrWizard {
         Cfg.put("tr_mode", pl.mode)
         Cfg.put("tr_s_only", if (pl.only) "1" else "0")   // (v280)
         Cfg.put("tr_s_conv", pl.conv)   // (v281)
-        else { Cfg.put("tr_online", pl.onlineId); Cfg.put("tr_online_ext", pl.ext); Cfg.put("tr_online_dia", pl.dia ?: "-") }
+        Cfg.put("tr_online", pl.onlineId); Cfg.put("tr_online_ext", pl.ext); Cfg.put("tr_online_dia", pl.dia ?: "-")
         Cfg.put("tr_saved", "1")
     }
 
