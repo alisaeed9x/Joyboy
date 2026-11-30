@@ -6284,7 +6284,7 @@ open class PlayerActivity : Activity(), Host {
         player.setPlaybackSpeed(speed)
         var firstFrame = false
         ffShown = false
-        try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, castSrc).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
+        try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, isCastSrc()).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
         if (!remote) { val wdP = player.exo(); h.postDelayed({ try { if (!ffShown && !gone && !isFinishing && wdP != null && wdP === player.exo() && ::svRef.isInitialized) { wdP.clearVideoSurfaceView(svRef); wdP.setVideoSurfaceView(svRef) } } catch (_: Throwable) {} }, 2000L) }
         val plst = object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) { try { loud?.release() } catch (_: Throwable) {}; loud = null; applyBoost() }
