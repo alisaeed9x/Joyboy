@@ -172,7 +172,6 @@ com/tttt/subtitler/PrivacyFilter.kt
 com/tttt/subtitler/Prompts.kt
 com/tttt/subtitler/PromptsUi.kt
 com/tttt/subtitler/PubHistory.kt
-com/tttt/subtitler/PubHistoryUi.kt
 com/tttt/subtitler/QrCode.kt
 com/tttt/subtitler/QueueUi.kt
 com/tttt/subtitler/RecentSongs.kt

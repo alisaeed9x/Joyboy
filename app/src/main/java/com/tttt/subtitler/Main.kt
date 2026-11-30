@@ -973,13 +973,7 @@ class MainActivity : Activity() {
                 { startActivityForResult(filePicker("*/*", "اختار ملف الاشتراكات", false), 47) },
                 { n -> playYtAudio(n.id, n.title, n.channel, n.thumb) },
                 { n, a -> ytDownload(n, a) },
-                { PubHistoryUi.show(this, ui, th) { kind, src, ref, title -> when {
-                    kind == "v" && src == "youtube" -> playYt(ref, title, false)
-                    kind == "v" && src == "local" -> play("", android.net.Uri.parse(ref), true)
-                    kind == "v" -> openLink(ref)
-                    kind == "a" && src == "youtube" -> playYtAudio(ref, title, "", "")
-                    else -> {}
-                } } }, onPlayAt = { id, name, tr, ms, pk -> playYt(id, name, tr, tr, ms, pk) }, onOpenPage = { v, ms, r, td -> ytStartPage(v, ms, r, td) }, extDock = ensureYtPip(), onHistRails = { HistRails.show(this, ui, th) { kind, src, ref, title -> when {
+                onPlayAt = { id, name, tr, ms, pk -> playYt(id, name, tr, tr, ms, pk) }, onOpenPage = { v, ms, r, td -> ytStartPage(v, ms, r, td) }, extDock = ensureYtPip(), onHistRails = { HistRails.show(this, ui, th) { kind, src, ref, title -> when {
                     src == "youtube" -> playYt(ref, title, false)
                     src == "local" -> play("", android.net.Uri.parse(ref), true)
                     else -> openLink(ref)

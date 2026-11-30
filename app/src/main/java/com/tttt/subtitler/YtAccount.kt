@@ -75,7 +75,6 @@ object YtAccount {
     fun syncingNow(): Boolean = syncing
     /** (v1354) عدد القنوات الجديدة في آخر مزامنة خلصت (-1 = مفيش مزامنة مسجّلة) */
     fun lastSyncAdded(): Int = sp?.getInt("sync_added", -1) ?: -1
-    fun chanCount(): Int = sp?.getInt("chan_n", 0) ?: 0
 
     // ───────── تسجيل الدخول / الخروج (بالكود) ─────────
     fun login(act: Activity, ui: Ui, th: Theme, onDone: (Boolean) -> Unit) {
@@ -212,8 +211,6 @@ object YtAccount {
     fun listFirst(browseId: String): YtRes {
         if (!loggedIn()) throw RuntimeException("مش مسجّل الدخول — سجّل بالكود الأول (🔐)")
         val g: MediaGroup? = when {
-            browseId == "FEchannels" -> cs().getSubscribedChannels()
-            browseId == "FEhistory" -> cs().getHistory()
             browseId == "FEsubscriptions" -> cs().getSubscriptions()
             browseId == "FEwhat_to_watch" -> return YtMtFeed.home(emptyList()) ?: YtRes(emptyList(), null)
             browseId == "FEplaylist_aggregation" -> {
@@ -234,8 +231,6 @@ object YtAccount {
 
     private fun row(title: String, sub: String, key: String) = NpItem("act", title, sub, "", "", -1L, -1L, "", 2, "yta:$key")
     fun menuItems(): List<NpItem> = listOf(
-        row("📺 قنواتي", "كل القنوات اللي مشترك فيها (${chanCount()})", "FEchannels"),
-        row("🕘 سجل مشاهدتي في يوتيوب", "اللي شفته على حسابك", "FEhistory"),
         row("👍 فيديوهات الإعجاب", "اللي عملتلها لايك", "VLLL"),
         row("⏰ شاهد لاحقًا", "قايمة شاهد لاحقًا بتاعتك", "VLWL"),
         row("📃 قوايم التشغيل بتاعتي", "القوايم اللي عملتها أو حفظتها", "FEplaylist_aggregation"),

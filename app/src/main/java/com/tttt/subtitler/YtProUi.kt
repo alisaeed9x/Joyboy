@@ -50,7 +50,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
               private val onImport: () -> Unit,
               private val onAudio: (NpItem) -> Unit = {},                      // (v337) 🎧 صوت بس في مشغّل الموسيقى
               private val onDownload: (NpItem, Boolean) -> Unit = { _, _ -> },
-              private val onPubHistory: () -> Unit = {},
               private val onPlayAt: ((String, String, Boolean, Long, YtPick?) -> Unit)? = null,
               private val onOpenPage: ((NpItem, Long, android.graphics.Rect?, android.graphics.drawable.Drawable?) -> Unit)? = null,
               private val extDock: YtDock? = null,
@@ -981,7 +980,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (YtStore.read(YtStore.SUBS).isEmpty()) rows.add(yrow("🔄 زامن اشتراكاتك دلوقتي", "لسه مفيش قنوات متزامنة من حسابك", "!sync"))
         }
         rows.add(yrow("📥 التحميلات", "الفيديوهات والصوتيات اللي نزّلتها من يوتيوب", "!dl"))
-        rows.add(yrow("🕘 السجل العام", "فيديوهات وصوتيات من كل المصادر — بالمسح", "!pub"))
         rows.add(yrow("⚙ إعدادات يوتيوب", "الجودة · حفظ السجل · المسح", "!set"))
         if (lite) rows.add(yrow("⚙ إعدادات المشغّل والتطبيق", "الترجمة · شكل الترجمة · المظهر · الخلفية · الأمان", "!setall"))   // (v475) اللايت: «أنا» و«الإعدادات» مدموجين
         bind(St("👤 أنت", 4, rows, null, null, null, null, null, ""))
@@ -1151,7 +1149,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             "!sync" -> syncNow()
             "!hist" -> showLocal(2, true)
             "!cont" -> showContinue()
-            "!pub" -> onPubHistory()
             "!saved" -> showLocal(3, true)
             "!dl" -> openDownloads()
             "!login" -> startLogin()
