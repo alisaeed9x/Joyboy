@@ -75,15 +75,9 @@ object TrLib {
 
     fun meta(c: Context, id: String): Meta? = synchronized(lock) { load(c)[id] }
 
-    /** اسم المحرك زي ما بيظهر في الكارت: «جيميناي flash-lite · دقيقة · ٧٥٪ / ٢٥٪» أو «تفريغ محلي (whisper) · ترجمة جوجل» */
+    /** اسم المحرك زي ما بيظهر في الكارت: «جيميناي flash-lite · دقيقة · ٧٥٪ / ٢٥٪» */
     fun engineLabel(conf: Conf): String {
         val m = conf.model.removePrefix("gemini-").removeSuffix("-latest")
-        val off = try { Offline.configured() } catch (_: Throwable) { false }
-        if (off) {
-            val eng = Cfg.str("stt_engine", "whisper").ifBlank { "whisper" }
-            val tr = if (TrWizard.method() == "google") "ترجمة جوجل" else "ترجمة جيميناي $m"
-            return "تفريغ محلي ($eng) · $tr"
-        }
         val pr = try { TrPresets.byId(Cfg.str("preset_last", ""))?.name } catch (_: Throwable) { null }
         return "جيميناي $m" + (if (pr != null) " · $pr" else "") + " · " + KeyMode.short(conf.keyMode)
     }

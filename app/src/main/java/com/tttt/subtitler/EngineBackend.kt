@@ -43,8 +43,6 @@ interface EngineBackend {
     fun fullyDone(): Boolean
     fun chunkOfSec(sec: Double): Int
     fun chunkStartSec(i: Int): Double
-    fun offlineBrief(): String?
-    fun offlineDetail(): String?
     fun charactersNow(): List<Chr>
     fun analyzeCharsNow(report: (String) -> Unit, done: (List<Chr>) -> Unit)
 
@@ -53,7 +51,6 @@ interface EngineBackend {
     fun redoAll(keep: Boolean = true)
     fun redoFrom(i: Int, keep: Boolean = true)
     fun redoOnly(i: Int, keep: Boolean = true)
-    fun langChanged(newLang: String, posSec: Double)
     fun setDialect(d: String)
     fun adoptDialect(d: String)
     fun applyConf(c: Conf)
@@ -134,8 +131,6 @@ class LocalEngine(val e: Engine) : EngineBackend {
     override fun fullyDone(): Boolean = e.fullyDone()
     override fun chunkOfSec(sec: Double): Int = e.chunkOfSec(sec)
     override fun chunkStartSec(i: Int): Double = e.chunkStartSec(i)
-    override fun offlineBrief(): String? = e.offlineBrief()
-    override fun offlineDetail(): String? = e.offlineDetail()
     override fun charactersNow(): List<Chr> = e.charactersNow()
     override fun analyzeCharsNow(report: (String) -> Unit, done: (List<Chr>) -> Unit) { e.analyzeCharsNow(report, done) }
 
@@ -144,7 +139,6 @@ class LocalEngine(val e: Engine) : EngineBackend {
     override fun redoAll(keep: Boolean) { e.redoAll(keep) }
     override fun redoFrom(i: Int, keep: Boolean) { e.redoFrom(i, keep) }
     override fun redoOnly(i: Int, keep: Boolean) { e.redoOnly(i, keep) }
-    override fun langChanged(newLang: String, posSec: Double) { e.langChanged(newLang, posSec) }
     override fun setDialect(d: String) { e.setDialect(d) }
     override fun adoptDialect(d: String) { e.adoptDialect(d) }
     override fun applyConf(c: Conf) { e.applyConf(c) }

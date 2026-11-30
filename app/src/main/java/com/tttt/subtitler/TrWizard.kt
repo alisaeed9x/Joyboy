@@ -10,10 +10,10 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 
 /**
- * (v254) شاشة «طريقة الترجمة»: زرار ▶ ترجمة قبل البداية بيسأل خطوة خطوة (أونلاين / أوفلاين ← لغة الفيديو ← طريقة التفريغ ← طريقة الترجمة ← «تحفظ الإعداد؟»).
+ * (v254) شاشة «طريقة الترجمة»: زرار ▶ ترجمة قبل البداية بيسأل خطوة خطوة (جودة الصوت ← «تحفظ الإعداد؟»).
  * لو اتحفظ، الضغطة الجاية على ▶ ترجمة بتبدأ بيه على طول، وزرار ⚙ الصغير جنب ▶ ترجمة بيفتح نفس الشاشة لتغييره.
- * المفاتيح: tr_saved / tr_mode (online|offline) / tr_online (id بريست أو current) / tr_s_lang / tr_s_model / tr_s_method (المحفوظ)،
- * و stt_offline / stt_lang / off_model / tr_method (اللي المحرك بيقراه فعلًا — بتتكتب وقت التشغيل).
+ * المفاتيح: tr_saved / tr_mode (online) / tr_online (id بريست أو current) / tr_method.
+ * (v1466) جيميناي هو المحرك الوحيد — مسارات الأوفلاين/الوشبر/جروك اتحذفت بالكامل.
  */
 object TrWizard {
     /** (v291) ⓪ المصدر: القيم المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص (أو فورًا في «بصري بس») */
@@ -21,10 +21,9 @@ object TrWizard {
     var pKind: String? = null
     var sourceHook: (Boolean) -> Unit = {}   // (edit) — Player بيسجّله: «بصري بس» مالوش خطة صوت
     fun commitSource() { pSrc?.let { Cfg.put("tr_src", it) }; pKind?.let { Cfg.put("tr_vkind", it) }; pSrc = null; pKind = null }
-    class Plan(val mode: String, val onlineId: String, val lang: String, val model: String, val method: String, val engine: String = "whisper", val dialect: String = "", val live: Boolean = false, val ext: String = "", val free: String = "", val dia: String? = null, val only: Boolean = false, val conv: String = "") {
+    class Plan(val mode: String, val onlineId: String, val lang: String, val model: String, val method: String, val engine: String = "gemini", val dialect: String = "", val live: Boolean = false, val ext: String = "", val free: String = "", val dia: String? = null, val only: Boolean = false, val conv: String = "") {
         // (v281) conv: id محرك LLM بيحوّل اللهجة بدل جيميناي ("" = جيميناي)
         // (v280) only: «تفريغ بس» — النص الأصلي من غير ترجمة (Engine.transOnly)
-        // (v279) dia: لهجة اتحدّدت من كروت «خط الترجمة» للمسارات الأونلاين (null = ماتلمسش الإعدادات). أونلاين جيميناي ← Cfg lang · أونلاين بمحرك خارجي ← conv_dialect. الأوفلاين بيستخدم dialect زي الأول
         val offline: Boolean get() = mode == "offline"
     }
 
@@ -36,7 +35,7 @@ object TrWizard {
         "en" to "إنجليزي", "ja" to "ياباني", "zh" to "صيني",
         "ko" to "كوري", "fr" to "فرنساوي", "ar" to "عربي", "es" to "إسباني", "tr" to "تركي", "ru" to "روسي",
         "de" to "ألماني", "it" to "إيطالي", "hi" to "هندي", "fa" to "فارسي", "ur" to "أوردو", "" to "تلقائي (يكتشف اللغة)"
-    )   // (v262) كل لغات Whisper (Offline.langIds) — كانت 6 بس والباقي من الإعدادات والخطة كانت بتكتب فوقه
+    )   // (v1466) اللغات دي كانت بتتعرض لاختيار لغة وشبر — محفوظة للعرض في الخطوات القديمة
 
     /** (v255) لازم يتظبط من Cfg.init — لفحص النت */
     @Volatile var appCtx: android.content.Context? = null
@@ -79,14 +78,10 @@ object TrWizard {
             val o = ArrayList<String>()
             o.add("✍ تفريغ بس — النص هيظهر بلغته الأصلية من غير ترجمة. لو عايز تترجمه بعدين اختار خطة ترجمة والجمل الأجنبية هتتصلّح بجيميناي")
 
-            if (!pl.offline && !online()) o.add(NO_NET_GEMINI)
+            if (!online()) o.add(NO_NET_GEMINI)
             return o
         }
-        if (pl.offline && pl.free == "mlkit") return listOf("📴 أوفلاين كامل: Whisper + ML Kit على جهازك — فصحى، من غير نت ولا جيميناي (موديل لغة الترجمة بيتحمّل مرة واحدة لو مش نازل)")   // (v410)
-        if (!pl.offline) return emptyList()
-        val out = ArrayList<String>()
-        if (!online()) out.add(NO_NET_GEMINI)
-        return out
+        return emptyList()
     }
 
     // ===== (v282) تجربة لحظية: طلب صغير حقيقي لكل كارت =====
@@ -112,21 +107,11 @@ object TrWizard {
     fun savedPlan(): Plan? {
         if (!saved()) return null
         return when (Cfg.str("tr_mode", "")) {
-            "offline" -> Plan("offline", "", Cfg.str("tr_s_lang", ""), Cfg.str("tr_s_model", "base").ifBlank { "base" }, if (Cfg.str("tr_s_method", "gemini") == "google") "google" else "gemini", if (Cfg.str("tr_s_engine", "whisper") == "sherpa") "sherpa" else "whisper", Cfg.str("tr_s_dialect", ""), Cfg.bool("tr_s_live", false), free = Cfg.str("tr_s_free", ""), only = Cfg.bool("tr_s_only", false), conv = Cfg.str("tr_s_conv", ""))
             "online" -> Plan("online", Cfg.str("tr_online", CURRENT).ifBlank { CURRENT }, "", "", "gemini", ext = Cfg.str("tr_online_ext", ""), dia = Cfg.str("tr_online_dia", "-").let { if (it == "-") null else it }, only = Cfg.bool("tr_s_only", false), conv = Cfg.str("tr_s_conv", ""))
             else -> null
         }
     }
 
-    /** (v360) ملخص قصير للإعداد المحفوظ — بيظهر تحت اسم الفيديو في المشغّل */
-    /** (v413) سطر «كشف اللغة بـ Whisper» تحت اسم الفيديو: اللغة المكتشفة، أو اللي اخترتها بإيدك */
-    fun langLine(): String = try {
-        val pl = savedPlan()
-        if (pl == null || !pl.offline || SourceMode.get() == SourceMode.VISUAL) "" else {
-            val man = Offline.lang(); val det = Offline.detectedLang
-            "🔎 " + if (man.isNotEmpty()) "اللغة: " + langLabel(man) + " (إنت حددتها)" else if (det.isNotEmpty()) "كشف وشبر اللغة: " + OffLang.nameOf(det) + " — غلط؟ غيّرها من ⚙" else "كشف وشبر اللغة: لسه بيكتشف…"
-        }
-    } catch (_: Throwable) { "" }
 
     fun summaryLine(): String = try {
         if (SourceMode.get() == SourceMode.VISUAL) "👁 بصري بس · " + SourceMode.kindLabel()
@@ -136,13 +121,12 @@ object TrWizard {
                 val id = Cfg.str("tr_mode_id", "")
                 val base = when (id) {
                     "g_wav" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · WAV"); "g_aac" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · AAC")
-                    "loc_mt" -> (if (pl.only) "✍ تفريغ Whisper" else "📴 أوفلاين كامل · وشبر + HY-MT1.5")
-                    "ai_only" -> "✍ تفريغ ذكاء صناعي"; "w_only" -> "✍ تفريغ Whisper"
-                    else -> if (pl.only) "✍ تفريغ بس" else if (pl.offline) "📴 أوفلاين" else "☁ أونلاين"
+                    "ai_only" -> "✍ تفريغ ذكاء صناعي"
+                    else -> if (pl.only) "✍ تفريغ بس" else "☁ أونلاين"
                 }
                 val parts = ArrayList<String>(); parts.add(base)
                 if (!pl.only) {
-                    val d = (if (pl.offline) pl.dialect else (pl.dia ?: "")).ifBlank { "فصحى" }
+                    val d = (pl.dia ?: "").ifBlank { "فصحى" }
                     parts.add("🗣 $d")
                     val st = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
                     if (st != "تلقائي" && id in setOf("g_wav", "g_aac")) parts.add("🎚 $st/" + Cfg.str("tone_strength", "متوسطة"))
@@ -155,8 +139,7 @@ object TrWizard {
 
     fun describe(pl: Plan): String = SourceMode.prefix() + describeCore(pl)
     private fun describeCore(pl: Plan): String =
-        if (pl.only) "✍ تفريغ بس (من غير ترجمة)\nالتفريغ: " + (if (pl.offline) "Whisper " + pl.model + " على الجهاز · " + langLabel(pl.lang) else "جيميناي") + "\nالنص بيظهر بلغته الأصلية"
-        else if (pl.offline) "📴 أوفلاين" + (if (pl.live) " ⚡ لحظي" else "") + " · " + langLabel(pl.lang) + "\nالتفريغ: " + "Whisper " + pl.model + " على الجهاز\nالترجمة: " + (if (pl.free == "mlkit") "ML Kit (أوفلاين · من غير نت)" else "جيميناي بالسياق") + "\nاللهجة: " + pl.dialect.ifBlank { "فصحى" }
+        if (pl.only) "✍ تفريغ بس (من غير ترجمة)\nالتفريغ: جيميناي\nالنص بيظهر بلغته الأصلية"
         else "☁ أونلاين (جيميناي)\n" + (TrPresets.byId(pl.onlineId)?.let { it.icon + " " + it.name } ?: "⚙ الإعدادات الحالية") + (pl.dia?.let { "\nاللهجة: " + it.ifBlank { "فصحى" } } ?: "")
 
     /** (v274) لو التفريغ السحابي كان شغّال بسبب خطة «أونلاين بمحرك خارجي» بنقفله لما نرجع لخطة تانية (إلا لو إنت شغّلته من الإعدادات) */
@@ -167,19 +150,13 @@ object TrWizard {
 
     /** بيكتب الإعدادات اللي المحرك بيقراها (من غير ما يحفظ الخطة) */
     fun apply(pl: Plan) {
-        Cfg.put("stt_offline", if (pl.offline) "1" else "0")
-        if (pl.offline) { Cfg.put("stt_lang", pl.lang); Cfg.put("off_model", pl.model); Cfg.put("tr_method", pl.method); Cfg.put("stt_engine", pl.engine); Cfg.put("conv_dialect", if (pl.dialect == "فصحى") "" else pl.dialect)
-            if (pl.live) Cfg.put("ctx_min", "1") else if (Cfg.int("ctx_min", 3) == 1) Cfg.put("ctx_min", "3")   // (v266)
-            leaveCloud()
-            if (pl.free.isNotBlank()) { Cfg.put("ext_primary", pl.free); Cfg.put("ext_on_" + pl.free, "on") } }   // (v275) مترجم مجاني من الريبو يتجرّب الأول
-        else { Cfg.put("tr_method", "gemini"); leaveCloud(); pl.dia?.let { val d = it.ifBlank { "فصحى" }; Cfg.put("lang", d); Cfg.put("conv_dialect", if (d == "فصحى") "" else d) } }   // (v279) لهجة ترجمة جيميناي من كارت ③ · (v297) conv_dialect بنفس القيمة عشان قيمة قديمة ماتغلبش
+        Cfg.put("tr_method", "gemini"); leaveCloud(); pl.dia?.let { val d = it.ifBlank { "فصحى" }; Cfg.put("lang", d); Cfg.put("conv_dialect", if (d == "فصحى") "" else d) }   // (v279) لهجة ترجمة جيميناي من كارت ③ · (v297) conv_dialect بنفس القيمة عشان قيمة قديمة ماتغلبش
     }
 
     fun save(pl: Plan) {
         Cfg.put("tr_mode", pl.mode)
         Cfg.put("tr_s_only", if (pl.only) "1" else "0")   // (v280)
         Cfg.put("tr_s_conv", pl.conv)   // (v281)
-        if (pl.offline) { Cfg.put("tr_s_lang", pl.lang); Cfg.put("tr_s_model", pl.model); Cfg.put("tr_s_method", pl.method); Cfg.put("tr_s_engine", pl.engine); Cfg.put("tr_s_dialect", pl.dialect); Cfg.put("tr_s_live", if (pl.live) "1" else "0"); Cfg.put("tr_s_free", pl.free) }
         else { Cfg.put("tr_online", pl.onlineId); Cfg.put("tr_online_ext", pl.ext); Cfg.put("tr_online_dia", pl.dia ?: "-") }
         Cfg.put("tr_saved", "1")
     }
@@ -197,15 +174,8 @@ object TrWizard {
         // (v297) اللهجة اتغيّرت من أي مكان (إعدادات / زرار اللغة في المشغّل): تتكتب في الخطة المحفوظة كمان، وإلا «▶ ترجمة» كان بيرجّع القديمة (فصحى)
         if (key == "conv_dialect" || key == "lang") {
             val d = v.ifBlank { "فصحى" }
-            when (Cfg.str("tr_mode", "")) { "offline" -> Cfg.put("tr_s_dialect", d); "online" -> Cfg.put("tr_online_dia", d) }
+            if (Cfg.str("tr_mode", "") == "online") Cfg.put("tr_online_dia", d)
             return
-        }
-        if (Cfg.str("tr_mode", "") != "offline") return
-        when (key) {
-            "stt_lang" -> { Cfg.put("tr_s_lang", v); Cfg.put("tr_s_engine", "whisper") }
-            "off_model" -> Cfg.put("tr_s_model", v)
-            "stt_engine" -> Cfg.put("tr_s_engine", v)
-            "tr_method" -> Cfg.put("tr_s_method", v)
         }
     }
 
@@ -225,25 +195,25 @@ object TrWizard {
 
         // المسودة: بتبدأ من اللي شغّال دلوقتي (أو المحفوظ لو فيه)
         val sp = TrWizard.savedPlan()
-        var mode = sp?.mode ?: if (Cfg.bool("stt_offline", false)) "offline" else "online"
+        var mode = sp?.mode ?: "online"
         var onlineId = Cfg.str("tr_online", CURRENT).ifBlank { CURRENT }
-        var lang = sp?.takeIf { it.offline }?.lang ?: Offline.lang()
-        var model = Offline.model().id
+        var lang = ""
+        var model = ""
         var method = TrWizard.method()
-        var engine = "whisper"
+        var engine = "gemini"
 
-        var dialect = sp?.takeIf { it.offline }?.dialect ?: TrWizard.dialectWanted()
+        var dialect = TrWizard.dialectWanted()
         var live = false
         var presetFlow = false
-        var free = sp?.takeIf { it.offline }?.free ?: ""   // (v275) id مترجم مجاني (من الريبو) أو فاضي
-        var ext = sp?.takeIf { !it.offline }?.ext ?: ""   // (v274) محرك أونلاين خارجي (id مزوّد) أو فاضي = جيميناي
+        var free = ""   // (v275) id مترجم مجاني (من الريبو) أو فاضي
+        var ext = sp?.ext ?: ""   // (v274) محرك أونلاين خارجي (id مزوّد) أو فاضي = جيميناي
         val tested = HashMap<String, Triple<Boolean, Long, String>>()
         var testing = false
         val ftested = HashMap<String, Triple<Boolean, Long, String>>()
         var ftesting = false
 
         // ===== (v279) حالة كروت «خط الترجمة»: ① تفريغ ← ② ترجمة ← ③ لهجة =====
-        var src = ""          // gemini | whisper | cloud
+        var src = ""          // gemini
         var tr = ""           // gemini | google | free | llm
         var trId = ""         // free: id مزوّد الريبو · llm: id بريست LLM
         var gp = CURRENT      // نوع ترجمة جيميناي (id بريست أو current) لما src=gemini
@@ -258,26 +228,16 @@ object TrWizard {
         init {
             val s0 = sp
             if (s0 != null) {
-                if (s0.offline) {
-                    src = "whisper"
-                    when {
-                        s0.only -> tr = "none"
-                        else -> tr = if (s0.method == "google") "google" else "gemini"
-                    }
-                    live = s0.live; dia = s0.dialect; diaSet = true; convId = s0.conv
-                } else {
-                    src = "gemini"; tr = if (s0.only) "none" else "gemini"; gp = if (s0.only) CURRENT else s0.onlineId
-                    s0.dia?.let { dia = it; diaSet = true }
-                }
+                src = "gemini"; tr = if (s0.only) "none" else "gemini"; gp = if (s0.only) CURRENT else s0.onlineId
+                s0.dia?.let { dia = it; diaSet = true }
             } else {
-                if (mode == "offline") { src = "whisper"; tr = if (method == "google") "google" else "gemini" }
-                else { src = "gemini"; tr = "gemini" }
+                src = "gemini"; tr = "gemini"
                 dia = TrWizard.dialectWanted()
             }
             if (dia == "فصحى") dia = ""
         }
 
-        fun plan() = Plan(mode, onlineId, lang, model, method, engine, dialect, live, if (mode == "online") ext else "", if (mode == "offline") free else "", if (mode == "online" && diaSet && tr != "none") dia else null, hubActive && tr == "none", if (hubActive && src != "gemini" && tr != "none" && tr != "gemini" && dia.isNotBlank()) convId else "")
+        fun plan() = Plan(mode, onlineId, lang, model, method, engine, dialect, live, "", "", if (diaSet && tr != "none") dia else null, hubActive && tr == "none", "")
 
         fun go(step: () -> Unit) { hist.add(step); step() }
         fun back() { if (hist.size > 1) { hist.removeAt(hist.size - 1); hist[hist.size - 1]() } else dlg.dismiss() }
@@ -319,7 +279,7 @@ object TrWizard {
         // شاشة واحدة بكل الأوضاع ← (للتلاتة الأولانية: لهجة ← أسلوب ← شدة) ← «بصري معاه؟» ← يطبّق ويحفظ ويقفل.
         val hubL: () -> Unit = { stepHub() }
         var mId = Cfg.str("tr_mode_id", "")
-        var onlySw = false   // (v427) «تفريغ بس» بقى وضع لوحده (ai_only / w_only) مش سويتش
+        var onlySw = false   // (v427) «تفريغ بس» وضع لوحده (ai_only)ش
         var mStyle = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
         var mDeg = Cfg.str("tone_strength", "متوسطة").ifBlank { "متوسطة" }
         var afterDl: (() -> Unit)? = null
@@ -327,7 +287,6 @@ object TrWizard {
 
         fun sec(t: String) { body.addView(ui.text(t, 13f, th.primary, true).apply { setPadding(ui.dp(2), ui.dp(10), 0, ui.dp(2)) }) }
 
-        fun localReadyNow(): Boolean = Offline.remoteOn() || (WhisperLib.loaded && Offline.downloaded(Offline.models.firstOrNull { it.id == model } ?: Offline.model()))
 
         fun finishModes(s: String, k: String?) {
             TrWizard.pSrc = s; if (k != null) TrWizard.pKind = k
@@ -342,8 +301,8 @@ object TrWizard {
 
 
         fun afterModePick() {
-            // (v410) تفريغ بس: مفيش لهجة ولا أسلوب · نص-أونلاين وأوفلاين: فصحى + صوتي بس (مفيش لهجة ولا بصري)
-            if (onlySw || mId == Strict.MT || mId == "ai_only" || mId == "w_only") { finishModes("audio", null); return }
+            // (v410) تفريغ بس: مفيش لهجة ولا أسلوب
+            if (onlySw || mId == "ai_only") { finishModes("audio", null); return }
             // (v435) جيميناي: اللهجة والأسلوب والشدة من الإعدادات زي ما هي — مفيش أسئلة تاني (تتغيّر من ⚙ ← 🌐 اللهجة والأسلوب)
             dia = TrWizard.dialectWanted(); diaSet = true
             finishModes("audio", null)
@@ -354,19 +313,11 @@ object TrWizard {
             mId = id; afterDl = null; hubActive = true; hubFlow = false; presetFlow = false; live = false; repoToHub = false
             when (id) {
                 "g_wav", "g_aac" -> { src = "gemini"; tr = "gemini"; gp = CURRENT }
-                                Strict.MT -> { src = "whisper"; tr = "google"; trId = ""; dia = ""; diaSet = true; convId = ""; lang = "" }   // (v696) 📴 أوفلاين كامل: فصحى + لغة تلقائية
                 "ai_only" -> { src = "gemini"; tr = "none"; trId = "" }
-                "w_only" -> { src = "whisper"; tr = "none"; trId = "" }
             }
-            if (onlySw && id in setOf("g_wav", "g_aac", Strict.MT)) tr = "none"   // (v410)
-            if (src == "whisper") engine = "whisper"
-            if (src == "whisper" && !WhisperLib.loaded) { Notice.show(act, "الأوفلاين مش مدعوم على جهازك", 2500L); return }
-            if (id == Strict.MT && !onlySw && !Offload.wanted() && !LocalMt.ready()) Notice.show(act, LocalMt.status(), 4000L)   // (v696) الموديل ناقص: التنبيه بس — الاختيار والتنزيل من الإعدادات
+            if (onlySw && id in setOf("g_wav", "g_aac")) tr = "none"   // (v410)
             normalize(); sync()
-            if (isLocal()) {   // (v700) اختيار موديل وشبر بيظهر كل مرة (قبل كده كان بيتخطّى لو في موديل نازل)
-                afterDl = { afterDl = null; if (id == Strict.MT && !onlySw) go { stepMt() } else afterModePick() }
-                go { stepStt() }
-            } else afterModePick()
+            afterModePick()
         }
 
         fun stepOnlineQ() {
@@ -377,16 +328,14 @@ object TrWizard {
             addBack()
         }
 
-        /** (v427) الأوضاع التلاتة بس: ☁ ترجمة بجيميناي · ✍ تفريغ بس (جيميناي أو وشبر) */
+        /** (v1466) الأوضاع: ☁ ترجمة بجيميناي · ✍ تفريغ بس بجيميناي */
         fun stepModes() {
             reset(if (edit) "⚙ طريقة الترجمة" else "▶ هتترجم إزاي؟")
             val cur = TrWizard.summaryLine()
-            note(if (cur.isBlank()) "اختار وضع من التلاتة." else "الحالي: $cur")
+            note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
             opt("☁ ترجمة بجيميناي", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == "g_wav" || mId == "g_aac") { go { stepOnlineQ() } }
-            opt("📴 أوفلاين كامل  🔒 من غير نت ولا مفاتيح", "التفريغ بوشبر turbo والترجمة بـ HY-MT1.5 على جهازك · فصحى بس · مفيش لهجات ولا أسلوب · محتاج الموديلات متنزّلة مرة واحدة (~1.7 جيجا) · الأول تفريغ وبعدين ترجمة", mId == Strict.MT) { pickMode(Strict.MT) }
             sec("✍ تفريغ بس (من غير ترجمة)")
             opt("☁ تفريغ بجيميناي", "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == "ai_only") { pickMode("ai_only") }
-            opt("📴 تفريغ أوفلاين بوشبر", "النص بيظهر بلغته الأصلية · من غير مفتاح ولا نت (النت بس لتنزيل الموديل مرة واحدة)", mId == "w_only") { pickMode("w_only") }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }
 
@@ -403,19 +352,6 @@ object TrWizard {
         }
 
 
-        /** (v266) بريستات الأوفلاين: لغة تلقائية، من غير أسئلة كتير. «✏ مخصص» بيفتح الخطوات التفصيلية */
-        fun stepOffPreset() {
-            reset("📴 نوع الأوفلاين")
-            note("اختار بريست جاهز (اللغة تلقائية). لو الموديل مش نازل هتنزّله مرة واحدة.")
-            fun pick(eng: String, mdl: String, meth: String, lv: Boolean, dia: String) {
-                presetFlow = true; lang = ""; engine = eng; model = mdl; method = meth; live = lv; dialect = dia
-                val ready = Offline.remoteOn() || (WhisperLib.loaded && Offline.downloaded(Offline.models.firstOrNull { it.id == mdl } ?: Offline.model()))
-                if (ready) go { stepSave() } else go { stepStt() }
-            }
-            if (free.isBlank()) opt("🎯 دقيق", "Whisper base + ترجمة جيميناي بالسياق (ضمائر وأجناس أدق).", false) { pick("whisper", "base", "gemini", false, TrWizard.dialectWanted()) }
-            opt("✏ مخصص", "اختار اللغة والمحرك والموديل والترجمة واللهجة بنفسك.", false) { presetFlow = false; live = false; go { stepLang() } }
-            addBack()
-        }
 
 
 
@@ -436,104 +372,8 @@ object TrWizard {
         }
 
 
-        fun stepLang() {
-            reset("🌍 لغة الفيديو")
-            note("اختار لغة الكلام في الفيديو — بيخلّي التفريغ أدق. لو الفيديو بيخلط لغات اختار «تلقائي»، بس التفريغ بيبقى أدق لما المقطع كله بلغة واحدة.")
-            for ((id, label) in TrWizard.sttLangs) opt(label, "", lang == id) {
-                lang = id
-                engine = "whisper"; go { stepStt() }
-            }
-            addBack()
-        }
 
-        fun stepStt() {
-            reset("📴 التفريغ على الجهاز")
-            note("اختار حجم موديل Whisper (tiny · base · small · medium · large-v3-turbo). بيشتغل على موبايلك، والنت بس لتنزيل الموديل مرة واحدة.")
-            val st = ui.text("", 13f, th.text).apply { setLineSpacing(0f, 1.15f); setPadding(0, ui.dp(8), 0, ui.dp(2)) }
-            val pr = ui.text("", 12f, th.muted)
-            val dl = ui.button("", false) { }
-            fun cur() = Offline.models.firstOrNull { it.id == model } ?: Offline.model()
-            fun refresh() {
-                val m = cur(); val have = Offline.downloaded(m)
-                LoadUi.set(st, when {
-                    !WhisperLib.loaded -> "⛔ جهازك مش بيدعم الأوفلاين (محتاج معالج 64-bit)"
-                    have -> "✅ الموديل نازل وجاهز — " + m.note
-                    Offline.downloading() -> "⏳ بينزّل…"
-                    else -> "⬇ لازم تنزّل الموديل مرة واحدة (~" + m.approxMb + " ميجا) — " + m.note
-                })
-                dl.text = if (Offline.downloading()) "⏹ إلغاء التنزيل" else if (have) "✓ الموديل نازل" else "⬇ تنزيل (~" + m.approxMb + " ميجا)"
-                dl.isEnabled = WhisperLib.loaded && (Offline.downloading() || !have)
-            }
-            dl.setOnClickListener {
-                val m = cur()
-                if (Offline.downloading()) Offline.cancelDownload()
-                else if (!Offline.downloaded(m)) {
-                    LoadUi.set(pr, "⏳ بيبدأ التنزيل…")
-                    Offline.download(m,
-                        { a, t -> act.runOnUiThread { pr.text = "⬇ " + (a / 1048576) + " / " + (t / 1048576) + " ميجا" } },
-                        { err -> act.runOnUiThread { pr.text = if (err == null) "✅ الموديل نزل" else "❌ $err"; refresh() } })
-                    refresh()
-                }
-            }
-            body.addView(ui.chips(Offline.models.map { it.label }, { cur().label }) { l ->
-                Offline.models.firstOrNull { m -> m.label == l }?.let { m -> model = m.id }   // (v261) ماتكتبش off_model هنا: الاختيار بيتطبّق في TrWizard.apply بس. قبل كده القفل من غير حفظ كان بيغيّر الموديل الشغّال وسط الترجمة
-                pr.text = ""; refresh()
-            })
-            body.addView(st); body.addView(dl); body.addView(pr)
-            refresh()
-            footBtn("التالي ←", true) {
-                if (!WhisperLib.loaded) Notice.show(act, "جهازك مش بيدعم الأوفلاين", 2500L)
-                else if (!Offline.downloaded(cur())) Notice.show(act, "نزّل الموديل الأول", 2500L)
-                else { val a = afterDl; if (a != null) { afterDl = null; a() } else go { if (hubFlow) toHub() else if (presetFlow) stepSave() else { method = "gemini"; stepDialect() } } }
-            }
-            addBack()
-        }
 
-        /** (v700) اختيار موديل الترجمة Hy-MT2 (Q4 / Q6) + حالته وتنزيله — بيظهر بعد اختيار موديل وشبر في «أوفلاين كامل» */
-        fun stepMt() {
-            reset("🌍 موديل الترجمة (HY-MT1.5)")
-            note("الترجمة بتتم على جهازك بالموديل ده. اختار النسخة، ونزّلها مرة واحدة لو مش موجودة (أو اختار الملف من الإعدادات ← 📦 الموديلات الأوفلاين).")
-            val st = ui.text("", 13f, th.text).apply { setLineSpacing(0f, 1.15f); setPadding(0, ui.dp(8), 0, ui.dp(2)) }
-            val pr = ui.text("", 12f, th.muted)
-            val dl = ui.button("", false) { }
-            fun cur() = LocalMt.model()
-            fun refresh() {
-                val m = cur(); val have = LocalMt.downloaded(m)
-                LoadUi.set(st, when {
-                    !LocalMt.supported() -> "⛔ مكتبة الترجمة على الجهاز مش متاحة"
-                    !LocalMt.usable(m) -> "⛔ النسخة الصغيرة (1.25-bit) محتاجة بيلد خاص (JOY_STQ=1) — النسخة دي من غيره. اختار 1.8B العادية."
-                    have -> "✅ الموديل موجود وجاهز — " + m.note
-                    Offline.downloading() -> "⏳ بينزّل…"
-                    else -> "⬇ مش موجود (~" + m.approxMb + " ميجا) — " + m.note
-                })
-                dl.text = if (Offline.downloading()) "⏹ إلغاء التنزيل" else if (have) "✓ الموديل موجود" else "⬇ تنزيل (~" + m.approxMb + " ميجا)"
-                dl.isEnabled = LocalMt.usable(m) && (Offline.downloading() || !have)
-            }
-            dl.setOnClickListener {
-                val m = cur()
-                if (Offline.downloading()) Offline.cancelDownload()
-                else if (!LocalMt.downloaded(m)) {
-                    LoadUi.set(pr, "⏳ بيبدأ التنزيل…")
-                    Offline.fetchModel("mt/" + m.file, LocalMt.url(m), m.approxMb,
-                        { a, t -> act.runOnUiThread { pr.text = "⬇ " + (a / 1048576) + " / " + (if (t > a) (t / 1048576).toString() else "~" + m.approxMb) + " ميجا" } },
-                        { err -> act.runOnUiThread { pr.text = if (err == null) "✅ الموديل نزل" else "❌ $err"; refresh() } })
-                    refresh()
-                }
-            }
-            body.addView(ui.chips(LocalMt.models.map { it.label }, { cur().label }) { l ->
-                LocalMt.models.firstOrNull { m -> m.label == l }?.let { m -> Cfg.put("mt_model", m.id); LocalMt.release() }
-                pr.text = ""; refresh()
-            })
-            body.addView(st); body.addView(dl); body.addView(pr)
-            refresh()
-            footBtn("التالي ←", true) {
-                if (!LocalMt.supported()) Notice.show(act, "مكتبة الترجمة مش متاحة على جهازك", 2500L)
-                else if (!LocalMt.usable(cur())) Notice.show(act, "النسخة الصغيرة محتاجة بيلد خاص — اختار 1.8B", 3000L)
-                else if (!LocalMt.downloaded(cur()) && !Offload.wanted()) Notice.show(act, "نزّل موديل الترجمة الأول", 2500L)
-                else afterModePick()
-            }
-            addBack()
-        }
 
 
         fun stepDialect() {
@@ -570,14 +410,11 @@ object TrWizard {
         fun runProbe(k: String) {
             if (!probing.add(k)) return
             probe.remove(k); sync()
-            val s = src; val t = tr; val tid = trId; val d = dia; val cv = convId; val mdl = model
+            val s = src; val t = tr; val d = dia
             Thread {
                 val r: Pair<Boolean, String> = try {
                     when (k) {
-                        "1" -> when (s) {
-                            "whisper" -> if (!WhisperLib.loaded) false to "جهازك مش بيدعم Whisper" else if (!Offline.downloaded(Offline.models.firstOrNull { it.id == mdl } ?: Offline.model())) false to "الموديل مش نازل — دوس على الكارت وانزّله" else true to "الموديل نازل وجاهز (التفريغ بيشتغل على الجهاز)"
-                            else -> TrWizard.probeGemini()
-                        }
+                        "1" -> TrWizard.probeGemini()
                         "2" -> when {
                             t == "none" -> true to "مفيش ترجمة"
                             s == "gemini" -> true to "مدمجة مع ① (اتجرّبت هناك)"
@@ -603,79 +440,43 @@ object TrWizard {
         fun quotaHigh(): Boolean = when (Cfg.str("tr_quota", "auto")) { "high" -> true; "low" -> false; else -> Cfg.allMainKeys().size >= 3 }
 
         fun normalize() {
-            when (src) {
-                "gemini" -> if (tr != "none") tr = "gemini"
-                else -> if (tr == "") tr = "google"
-            }
+            src = "gemini"
+            if (tr != "none") tr = "gemini"
         }
 
         /** بيترجم حالة الكروت للمتغيرات اللي plan() بيقراها (نفس الخطط القديمة — من غير تغيير في المحرك) */
         fun sync() {
-            when (src) {
-                "gemini" -> { mode = "online"; ext = ""; free = ""; onlineId = if (tr == "none") "transcript" else gp; method = "gemini"; live = false }
-                else -> {
-                    mode = "offline"; ext = ""; engine = src; method = if (tr == "gemini") "gemini" else "google"
-                    free = ""
-                    dialect = if (tr == "none") "" else dia
-                }
-            }
+            mode = "online"; ext = ""; free = ""; onlineId = if (tr == "none") "transcript" else gp; method = "gemini"; live = false
         }
 
         fun toHub() { probe.clear(); val i = hist.indexOf(hubL); if (i >= 0) { while (hist.size > i + 1) hist.removeAt(hist.size - 1); hubL() } else { while (hist.size > 1) hist.removeAt(hist.size - 1); hist[0]() } }   // (v360) كانت بترجع لأول خطوة في السلسلة مش للكروت
 
-        fun srcName(): String = when (src) {
-            "gemini" -> "✨ جيميناي"
-            "whisper" -> "📴 Whisper " + (Offline.models.firstOrNull { it.id == model }?.label ?: model)
-            else -> "؟"
-        }
+        fun srcName(): String = "✨ جيميناي"
         fun trName(): String = when (tr) {
-            "gemini" -> if (src == "gemini") "✨ جيميناي (مدمج)" else "✨ جيميناي بالسياق"
-            "google" -> "📴 ترجمة أوفلاين"
+            "gemini" -> "✨ جيميناي (مدمج)"
             "none" -> "✍ بدون ترجمة (تفريغ بس)"
             else -> "؟"
         }
         fun diaName(): String = if (tr == "none") "—" else if (dia.isBlank()) "فصحى" else dia
-        fun isLocal() = src == "whisper"
 
-        fun localStatus(): String =
-            (if (Offline.downloaded(Offline.models.firstOrNull { it.id == model } ?: Offline.model())) "✅ الموديل نازل" else "⬇ لازم تنزّل الموديل")
 
-        /** null = تمام. forStart: بيفحص كمان إن موديل الأوفلاين نازل */
-        fun blocker(forStart: Boolean): String? {
-            sync()
-            when (src) {
-                "whisper" -> {
-                    if (!WhisperLib.loaded) return "الأوفلاين مش مدعوم على جهازك"
-                    if (forStart && !Offline.remoteOn() && !Offline.downloaded(Offline.models.firstOrNull { it.id == model } ?: Offline.model())) return "① نزّل موديل Whisper الأول — دوس على كارت ①"
-                }
-            }
-            return null
-        }
 
-        fun useLocal(mdl: String, @Suppress("UNUSED_PARAMETER") sherpaOk: Boolean) {
-            live = false; lang = ""; model = mdl
-            src = "whisper"
-        }
 
         fun qpresets(hi: Boolean): List<QP> = if (hi) listOf(
             QP("acc", "🎯 دقيق", "جيميناي يسمع ويترجم: مقاطع 30ث + تنقيح + أصوات الخلفية. أدق نتيجة وبياكل كوتا عالية.") { src = "gemini"; gp = "accurate"; true },
             QP("fast", "⚡ سريع", "جيميناي بكل المفاتيح بالتوازي، مقاطع 90ث من غير تنقيح. بياكل كوتا عالية.") { src = "gemini"; gp = "fast"; true },
             QP("full", "👁 شاملة", "صوت بدقة + تنقيح + الوضع البصري للنص اللي في الصورة (بمفتاح الوضع البصري).") { src = "gemini"; gp = "full"; true },
-            QP("ctx", "📝 محلي + سياق", "Whisper base على جهازك يفرّغ، وجيميناي يترجم بالسياق (ضمائر وأجناس أدق). كوتا نص بس — أقل بكتير من الصوت.") { useLocal("base", false); tr = "gemini"; true },
-            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ على جهازك — من غير كوتا خالص.") { useLocal("base", false); tr = "none"; true }
+            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ بجيميناي — كوتا أقل من الترجمة.") { src = "gemini"; tr = "none"; true }
         ) else listOf(
-            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ على جهازك — من غير كوتا.") { useLocal("base", false); tr = "none"; true }
+            QP("fast", "⚡ سريع", "جيميناي بكل المفاتيح بالتوازي، مقاطع 90ث من غير تنقيح. كوتا أقل.") { src = "gemini"; gp = "fast"; true },
+            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ بجيميناي — أقل كوتا ممكنة.") { src = "gemini"; tr = "none"; true }
         )
 
         /** (v287) ترتيب البريستات بالنتيجة: الجاهز على جهازك الأول (موديل نازل / مفتاح موجود)، والناقص آخر الصف بسبب مكتوب. الترتيب الأصلي بيكسر التعادل */
         fun qScore(id: String): Pair<Int, String> {
-            val localOk = try { WhisperLib.loaded && Offline.downloaded(Offline.models.firstOrNull { it.id == "base" } ?: Offline.model()) } catch (_: Throwable) { false }
-            val baseOk = try { WhisperLib.loaded && Offline.downloaded(Offline.models.firstOrNull { it.id == "base" } ?: Offline.model()) } catch (_: Throwable) { false }
             val gem = TrWizard.hasGeminiKey()
             return when (id) {
-                "acc", "fast", "full" -> if (gem) 100 to "" else 20 to "محتاج مفتاح جيميناي"
-                "ctx" -> if (!gem) 20 to "محتاج مفتاح جيميناي" else if (!localOk) 60 to "هتنزّل Whisper base" else 100 to ""
-                "only" -> if (localOk) 90 to "" else 60 to "هتنزّل Whisper base"
+                "acc", "fast", "full", "only" -> if (gem) 100 to "" else 20 to "محتاج مفتاح جيميناي"
                 else -> 50 to ""
             }
         }
@@ -694,12 +495,6 @@ object TrWizard {
         fun applyQp(q: QP) {
             if (!q.go()) return
             lastQp = q.id; probe.clear(); normalize(); sync()
-            val b = blocker(true)
-            if (b != null && isLocal()) {
-                Notice.show(act, "⬇ $b", 3200L); hubFlow = true
-                go { stepStt() }
-                return
-            }
             stepHub()
         }
 
@@ -797,61 +592,32 @@ object TrWizard {
             // الكروت
             cardsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             miniCard("①", "تفريغ", srcName(),
-                (when (src) { "gemini" -> (if (tr == "none") "💸 كوتا جيميناي (تفريغ بس — أقل من الترجمة)" else "💸💸 كوتا جيميناي عالية (الصوت كله بيتبعت له)"); else -> "🆓 على جهازك من غير كوتا · " + localStatus() + " · لغة: " + TrWizard.langLabel(lang) }), "", "1") { go { stepCardStt() } }
-            miniCard("②", "ترجمة", trName(), if (tr == "none") "النص الأصلي بيظهر من غير ترجمة" else if (src == "gemini") "مدمج مع ① — جيميناي بيسمع ويترجم في طلب واحد" else (when (tr) { "gemini" -> "💸 كوتا جيميناي (نص بس)"; else -> "🆓 مجاني" }), "", "2") { go { stepCardTr() } }
+                (if (tr == "none") "💸 كوتا جيميناي (تفريغ بس — أقل من الترجمة)" else "💸💸 كوتا جيميناي عالية (الصوت كله بيتبعت له)"), "", "1") { go { stepCardStt() } }
+            miniCard("②", "ترجمة", trName(), if (tr == "none") "النص الأصلي بيظهر من غير ترجمة" else "مدمج مع ① — جيميناي بيسمع ويترجم في طلب واحد", "", "2") { go { stepCardTr() } }
             miniCard("③", "لهجة", diaName(),
-                if (tr == "none") "مفيش ترجمة فمفيش لهجة" else if (src == "gemini") "جيميناي بيترجم باللهجة دي على طول" else if (dia.isBlank()) "الترجمة فصحى" else if (tr == "gemini") "جيميناي بيترجم باللهجة دي على طول" else "جيميناي بيترجمها مباشرة من التفريغ (نص بس)" + (if (!TrWizard.hasGeminiKey()) " · ⚠ محتاج مفتاح جيميناي" else ""), if (tr == "none") "من غير ترجمة" else "", "3") { if (tr == "none") Notice.show(act, "③ مفيش لهجة من غير ترجمة — اختار مترجم في ②", 2800L) else go { stepCardDia() } }
+                if (tr == "none") "مفيش ترجمة فمفيش لهجة" else "جيميناي بيترجم باللهجة دي على طول", if (tr == "none") "من غير ترجمة" else "", "3") { if (tr == "none") Notice.show(act, "③ مفيش لهجة من غير ترجمة — اختار مترجم في ②", 2800L) else go { stepCardDia() } }
             body.addView(cardsRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(2), 0, ui.dp(4)) })
             opt("🧪 جرّب الخط كله", "بيجرّب كل كارت بطلب صغير حقيقي ويعرض الزمن أو سبب الفشل — جيميناي بياخد طلب واحد بس. أو دوس 🧪 على كارت لوحده.", false) { runProbe("1"); runProbe("2"); runProbe("3") }
             opt("⋯ أكتر", "ترتيب الترجمة · الإعداد المحفوظ · الخطوات القديمة (خطوة خطوة)", false) { go { stepSummary() } }
             // الأزرار
             footSm("إغلاق", false) { dlg.dismiss() }
-            if (edit) footSm("💾 احفظ", true) {
-                val b = blocker(false)
-                if (b != null) Notice.show(act, "⚠ $b", 3200L) else { done(plan(), true, false); dlg.dismiss() }
-            } else {
-                footSm("▶ المرة دي", false) {
-                    val b = blocker(true)
-                    if (b != null) Notice.show(act, "⚠ $b", 3200L) else { done(plan(), false, true); dlg.dismiss() }
-                }
-                footSm("💾 احفظ وابدأ", true) {
-                    val b = blocker(true)
-                    if (b != null) Notice.show(act, "⚠ $b", 3200L) else { done(plan(), true, true); dlg.dismiss() }
-                }
+            if (edit) footSm("💾 احفظ", true) { done(plan(), true, false); dlg.dismiss() } else {
+                footSm("▶ المرة دي", false) { done(plan(), false, true); dlg.dismiss() }
+                footSm("💾 احفظ وابدأ", true) { done(plan(), true, true); dlg.dismiss() }
             }
         }
 
-        /** ① التفريغ: الاختيارات بتترتّب حسب الكوتا (هاي: جيميناي الأول · لو: اللي على الجهاز الأول) */
+        /** ① التفريغ: جيميناي هو المحرك الوحيد */
         fun stepCardStt() {
             reset("① التفريغ — مين يسمع الكلام؟")
-            val hi = quotaHigh()
-            note("اختيارك هنا بيحدد اختيارات ② الترجمة. 🆓 من غير كوتا · 💸 بياكل كوتا جيميناي · 🔑 كوتا مفتاحك. الترتيب حسب " + (if (hi) "هاي كوتا" else "لو كوتا") + ".")
-            fun gemOpt() = opt("✨ جيميناي (يسمع ويترجم في طلب واحد)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات · ② و③ بيتدمجوا فيه", src == "gemini") {
+            note("جيميناي بيسمع ويترجم في طلب واحد. 💸 بياكل كوتا جيميناي · 🔑 محتاج مفتاح")
+            opt("✨ جيميناي (يسمع ويترجم في طلب واحد)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات · ② و③ بيتدمجوا فيه", src == "gemini") {
                 src = "gemini"; live = false; normalize(); sync(); go { stepCardGem() }
             }
-            fun whisperOpt() = opt("📴 Whisper على الجهاز", "🆓 " + (if (WhisperLib.loaded) "بتختار الحجم وبتنزّله مرة واحدة · كل اللغات" else "⛔ جهازك مش بيدعمه"), src == "whisper") {
-                if (!WhisperLib.loaded) Notice.show(act, "الأوفلاين مش مدعوم على جهازك", 2500L)
-                else { src = "whisper"; engine = "whisper"; live = false; normalize(); sync(); hubFlow = true; go { stepStt() } }
-            }
-            if (hi) { gemOpt(); whisperOpt() }
-            else { whisperOpt(); note("⬇ اختيارات بتاكل كوتا:"); gemOpt() }
-            if (isLocal()) opt("🌍 لغة الفيديو: " + TrWizard.langLabel(lang), "بيخلّي التفريغ أدق", false) { go { stepCardLang() } }
             footBtn("تمام ✓", true) { toHub() }
             addBack()
         }
 
-        fun stepCardLang() {
-            reset("🌍 لغة الفيديو")
-            note("«تلقائي» بيكتشف اللغة، بس التفريغ أدق لما المقطع كله بلغة واحدة.\nلو غيّرت اللغة والفيديو شغّال: بيكمّل من مكانك وبيعيد الباتشات اللي اتفرّغت بلغة غلط.")
-            TrWizard.langLine().takeIf { it.isNotBlank() }?.let { note(it) }
-            for ((id, label) in TrWizard.sttLangs) {
-                opt(label, "", lang == id) {
-                    lang = id
-                    back()
-                }
-            }
-            addBack()
-        }
 
         fun stepCardGem() {
             reset("✨ نوع ترجمة جيميناي")
@@ -862,32 +628,19 @@ object TrWizard {
             addBack()
         }
 
-        /** ② الترجمة: الاختيارات بتتحدد بنوع التفريغ ①، وبتترتّب حسب الكوتا */
+        /** ② الترجمة: مدمجة في جيميناي أو من غير ترجمة */
         fun stepCardTr() {
             reset("② الترجمة — مين يترجم؟")
-            val hi = quotaHigh()
-            fun noneOpt() = opt("✍ بدون ترجمة (تفريغ بس)", "النص الأصلي يظهر بلغته من غير أي ترجمة · " + (if (src == "gemini") "💸 كوتا جيميناي أقل من الترجمة" else "🆓 من غير كوتا") + "\nلو عايز تترجمه بعدين اختار خطة ترجمة — الجمل الأجنبية بتتصلّح بجيميناي", tr == "none") { tr = "none"; trId = ""; sync(); toHub() }
-            if (src == "gemini") {
-                note("جيميناي بيسمع ويترجم في طلب واحد. لو عايز مترجم تاني غيّر ① لتفريغ على الجهاز أو سحابي.")
-                opt("✨ مدمج في جيميناي (يسمع ويترجم)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات", tr == "gemini") { tr = "gemini"; sync(); toHub() }
-                noneOpt()
-                opt("↩ غيّر ① التفريغ", "", false) { toHub(); go { stepCardStt() } }
-                addBack(); return
-            }
-            note("الاختيارات الـ🆓 من غير كوتا. الترتيب حسب " + (if (hi) "هاي كوتا" else "لو كوتا") + ".")
-            fun gemOpt() = opt("✨ جيميناي بالسياق", "💸 كوتا جيميناي (نص بس) · أدق في الضمائر والأسماء والجنس", tr == "gemini") { tr = "gemini"; trId = ""; sync(); toHub() }
-            gemOpt()
-            noneOpt()
+            note("جيميناي بيسمع ويترجم في طلب واحد.")
+            opt("✨ مدمج في جيميناي (يسمع ويترجم)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات", tr == "gemini") { tr = "gemini"; sync(); toHub() }
+            opt("✍ بدون ترجمة (تفريغ بس)", "النص الأصلي يظهر بلغته من غير أي ترجمة · 💸 كوتا جيميناي أقل من الترجمة\nلو عايز تترجمه بعدين اختار خطة ترجمة — الجمل الأجنبية بتتصلّح بجيميناي", tr == "none") { tr = "none"; trId = ""; sync(); toHub() }
+            opt("↩ غيّر ① التفريغ", "", false) { toHub(); go { stepCardStt() } }
             addBack()
         }
 
         fun stepCardDia() {
             reset("③ لهجة الترجمة")
-            note(when {
-                src == "gemini" -> "جيميناي بيترجم باللهجة اللي تختارها على طول."
-                tr == "gemini" -> "جيميناي بيترجم باللهجة اللي تختارها على طول."
-                else -> "المترجم ده بيطلّع فصحى. لو اخترت لهجة بيحوّل جيميناي النص ليها بعد الترجمة (نص بس — كوتا قليلة). فصحى = من غير تحويل."
-            } + (if (convId.isBlank() && src != "gemini" && tr != "gemini" && !TrWizard.hasGeminiKey()) "\n⚠ مفيش مفتاح جيميناي — ضيف مفتاح." else ""))
+            note("جيميناي بيترجم باللهجة اللي تختارها على طول.")
             for (d in TrWizard.dialects) {
                 val v = if (d == "فصحى") "" else d
                 opt(d, "", dia == v) { dia = v; diaSet = true; sync(); toHub() }

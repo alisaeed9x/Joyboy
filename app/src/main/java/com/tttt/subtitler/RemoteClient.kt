@@ -519,7 +519,7 @@ object RemoteClient {
     /** (v522) كل إعدادات الترجمة اللي بتتنقل: مفاتيح Gemini + المزوّدين الخارجيين + الموديلات */
     /** (v529) «أماكن» المفاتيح: أساسي/احتياطي/إضافي/بصري + عدد الأساسي والاحتياطي. بتتنقل زي ما هي حتى لو فاضية (عشان القديم على التلفزيون يتمسح ومفتاح ما يفضلش في مكان غلط) */
     val PLACE_FIELDS = listOf("keys", "backup", "extra", "keymodes", "viskeys", "nmain", "nback")
-    val KEY_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback", "viskeys", "prefine", "vis_auto", "model", "audd_token", "tx_order", "ext_primary", "ext_strict", "tr_s_model", "vc_model", "off_model")
+    val KEY_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback", "viskeys", "prefine", "vis_auto", "model", "audd_token", "tx_order", "ext_primary", "ext_strict", "tr_s_model", "vc_model")
 
     fun sendKeys(): String? {
         if (!hasKeys()) return "مفيش مفاتيح Gemini على الموبايل"

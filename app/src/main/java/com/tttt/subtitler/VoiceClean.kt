@@ -44,7 +44,7 @@ object VoiceClean {
     fun model(): Mdl = models.firstOrNull { it.file == Cfg.str("vc_model", models[0].file) } ?: models[0]
     fun setModel(file: String) { try { Cfg.put("vc_model", file) } catch (_: Throwable) {} }
 
-    fun modelFile(ctx: Context, m: Mdl): File = Offline.pick("voice/" + m.file, MIN_BYTES) ?: File(File(ctx.filesDir, "models"), "voice/" + m.file)
+    fun modelFile(ctx: Context, m: Mdl): File = File(File(ctx.filesDir, "models"), "voice/" + m.file)
     fun has(ctx: Context, m: Mdl): Boolean = modelFile(ctx, m).let { it.isFile && it.length() > MIN_BYTES }
 
     // ===== التنزيل (بيكمّل من حيث وقف) =====

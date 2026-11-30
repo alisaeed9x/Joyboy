@@ -210,14 +210,14 @@ object SubFileTr {
 
     /**
      * (v1011) استدعاء نص واحد بجيميناي. modelOv فاضي = المسار القديم بالظبط (موديل الإعدادات عبر Api.generate).
-     * modelOv متحدد = الموديل ده بالتحديد وبس عبر Api.generateModel — مفيش FreeLLM اللي بيلف على موديلات تانية،
+     * modelOv متحدد = الموديل ده بالتحديد وبس عبر Api.generateModel،
      * ومفيش بديل صامت: لو فشل بيرمي الاستثناء والمحاولات بتتعاد على نفس الموديل بس.
      */
     private fun gemCall(modelOv: String?, key: String, prompt: String, temp: Double): Api.Result =
         if (modelOv.isNullOrBlank()) Api.generate(gemModel(), key, prompt, null, 8192, temp, true, false)
         else Api.generateModel(modelOv, key, prompt, null, 8192, temp, true, false)
 
-    /** (v1011) مفاتيح جيميناي الحقيقية بس (من غير LocalKey / FreeLLM) — لازمة لما الموديل يتثبّت */
+    /** (v1011) مفاتيح جيميناي الحقيقية بس (من غير LocalKey) — لازمة لما الموديل يتثبّت */
     fun realGemKeys(): List<String> = try {
         gemKeys().filter { it != LocalKey.ID }
     } catch (_: Throwable) { emptyList() }
@@ -278,7 +278,7 @@ object SubFileTr {
         val n = cues.size
         val res = arrayOfNulls<String>(n)
         var failed = 0
-            // (v1011) موديل متثبّت ← مفاتيح جيميناي حقيقية بس (FreeLLM بيلف على موديلات تانية)
+            // (v1011) موديل متثبّت ← مفاتيح جيميناي حقيقية بس
             val keys = if (modelOv.isNullOrBlank()) gemKeys() else realGemKeys()
             if (keys.isEmpty()) return Out(List(n) { "" }, n, "مفيش مفتاح جيميناي — ضيفه من الإعدادات")
             val lang = langOv ?: effLang(); val style = styleOv ?: effStyle()   // (v688) الموبايل بيبعت لهجته/أسلوبه

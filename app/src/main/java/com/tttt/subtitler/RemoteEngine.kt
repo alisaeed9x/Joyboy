@@ -91,8 +91,6 @@ class RemoteEngine : EngineBackend {
 
     override fun chunkStartSec(i: Int): Double = snap.batches.firstOrNull { it.idx == i }?.start ?: 0.0
 
-    override fun offlineBrief(): String? = snap.offBrief
-    override fun offlineDetail(): String? = snap.offDetail
     override fun charactersNow(): List<Chr> = snap.chars
 
     override fun analyzeCharsNow(report: (String) -> Unit, done: (List<Chr>) -> Unit) {
@@ -107,7 +105,6 @@ class RemoteEngine : EngineBackend {
     override fun redoAll(keep: Boolean) = put("engine.redoAll", "keep" to keep)
     override fun redoFrom(i: Int, keep: Boolean) = put("engine.redoFrom", "i" to i, "keep" to keep)
     override fun redoOnly(i: Int, keep: Boolean) = put("engine.redoOnly", "i" to i, "keep" to keep)
-    override fun langChanged(newLang: String, posSec: Double) = put("engine.langChanged", "lang" to newLang, "pos" to posSec)
     override fun setDialect(d: String) = put("engine.setDialect", "d" to d)
     override fun adoptDialect(d: String) = put("engine.adoptDialect", "d" to d)
 

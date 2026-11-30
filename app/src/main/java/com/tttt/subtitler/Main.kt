@@ -284,14 +284,8 @@ class MainActivity : Activity() {
         fun chunkLbl(v: Int) = "$v ثانية"
         val chunk = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(ui.text("طول المقطع (جيميناي / ويشبر)", 14f, th.text, true))   // (v1385) جروك ليه طول لوحده في قسمه
+            addView(ui.text("طول المقطع", 14f, th.text, true))
             addView(ui.chips(chunkOpts.map { chunkLbl(it) }, { chunkLbl(chunkOpts.minByOrNull { Math.abs(it - chunkSec) }!!) }) { pick -> chunkSec = chunkOpts.first { chunkLbl(it) == pick } })
-        }
-        // (v1379 — بطلب علي) طول باتش جروك بيتعدّل من الإعدادات اللي بره: فيديو أقصر من الطول ده = باتش واحد كامل
-        var groqChunkSec = Cfg.int("groq_chunk2", 300).coerceIn(60, 3600)   // (v1382) مفتاح جديد groq_chunk2 عشان القيمة القديمة (٣٠ د) ماتفضلش — الافتراضي ٥ دقايق
-        val groqChunk = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(ui.slider("⚡ طول باتش جروك", groqChunkSec / 60, 1, 60, " دقيقة") { m -> groqChunkSec = m * 60 })
         }
         val ahead = ui.input("عدد المقاطع اللي بتترجم قدّام مكان التشغيل", Cfg.str("ahead", "3"))
         val hlsAhead = ui.input("روابط m3u8: عدد الباتشات اللي بتتحمّل مقدّمًا قدّام الترجمة (الباقي مابيتحمّلش لحد ما توصله)", Cfg.str("hls_ahead", "3"))
@@ -385,7 +379,7 @@ class MainActivity : Activity() {
         fun save() {
             if (noSaveCfg) return
             val e = Cfg.p.edit().putString("keys", keys.text.toString()).putString("backup", backup.text.toString())
-                .putString("model", model.text.toString().trim()).putInt("chunk", chunkSec).putInt("groq_chunk2", groqChunkSec).putString("extra", extra.text.toString())
+                .putString("model", model.text.toString().trim()).putInt("chunk", chunkSec).putString("extra", extra.text.toString())
                 .putString("gloss", gloss.text.toString())   // (v458) كان بيكتب "" دايمًا فالمسرد بيتمسح مع كل حفظ رغم إن المحرك بيقراه
                 .putString("lang", lang).putString("style", style).putString("theme", themeId)
                 .putString("viskeys", vkeys.text.toString())
@@ -538,44 +532,12 @@ class MainActivity : Activity() {
             Cfg.put(AudioEnc.PRESET_KEY, when (it) { apNormal -> AudioEnc.NORMAL; apLow -> AudioEnc.LOW; else -> AudioEnc.FAST }); apDesc()
         }
         apDesc()
-        // (v253) الترانسكريبشن الأوفلاين: Whisper على الجهاز من غير مفتاح. جيميناي بيترجم وهو الاحتياطي لو الأوفلاين فشل
-        val offStatus = ui.text("", 12f, th.muted)
-        val offProg = ui.text("", 12f, th.muted)
-        lateinit var offDlBtn: android.widget.Button
-        fun offRefresh() {
-            offStatus.text = Offline.status() + "\n" + Offline.model().note
-            offDlBtn.text = if (Offline.downloading()) "⏹ إلغاء التنزيل" else if (Offline.downloaded()) "🗑 مسح الموديل (دوسة طويلة)" else "⬇ تنزيل الموديل (~" + Offline.model().approxMb + " ميجا)"
-        }
-        val offModelChips = ui.chips(Offline.models.map { it.label }, { Offline.model().label }) { l ->
-            Offline.models.firstOrNull { m -> m.label == l }?.let { m -> Cfg.put("off_model", m.id); TrWizard.syncSaved("off_model", m.id) }; offProg.text = ""; offRefresh()
-        }
-        // (v420) عدد خانات التفريغ المتوازي (باتشات Whisper في نفس الوقت)
-        val parOpts = listOf("خانة 1", "خانتين")
-        val parNote = ui.noHint()
-        val parChips = ui.chips(parOpts, { parOpts[(Offline.par()).coerceIn(1, 2) - 1] }) { l -> Cfg.put("stt_par", (parOpts.indexOf(l) + 1).toString()); parNote.text = if (Offline.model().id == "medium" && parOpts.indexOf(l) > 0) "⚠ موديل medium بيشتغل بخانة واحدة بغض النظر عن الاختيار (الرام)." else "الخانات أكتر = تفريغ أسرع لكن رام وحرارة أكتر. الافتراضي خانتين." }
-        offDlBtn = ui.button("") {
-            if (Offline.downloading()) { Offline.cancelDownload() }
-            else if (Offline.downloaded()) { Notice.show(this, "دوس دوسة طويلة على الزرار عشان تمسح الموديل", 2300L) }
-            else {
-                LoadUi.set(offProg, "⏳ بيبدأ التنزيل…")
-                Offline.download(Offline.model(), { a, t -> runOnUiThread { offProg.text = "⬇ " + (a / 1048576) + " / " + (t / 1048576) + " ميجا" } },
-                    { err -> runOnUiThread { offProg.text = if (err == null) "✅ الموديل نزل" else "❌ $err"; offDlBtn.postDelayed({ offRefresh() }, 500) } })
-                offRefresh()
-            }
-        }
-        offDlBtn.setOnLongClickListener {
-            if (!Offline.downloading() && Offline.downloaded()) { Offline.delete(); offProg.text = ""; offRefresh(); true } else false
-        }
-        offRefresh()
         val savedPlanTxt = ui.text("", 12f, th.muted)
         fun planRefresh() { savedPlanTxt.text = TrWizard.savedPlan()?.let { "المحفوظ لزرار «▶ ترجمة»: " + TrWizard.describe(it).replace("\n", " · ") } ?: "مفيش إعداد محفوظ لزرار «▶ ترجمة» — بيسألك كل مرة." }
         val planBtn = ui.button("⚙ طريقة الترجمة (نفس زرار ⚙ في المشغّل)") {
-            Notice.show(this, "اختار النظام (جيميناي / وشبر + ترجمة أوفلاين) من زرار «▶ ترجم» جوه المشغّل", 3200L)   // (v743) المعالج القديم اتشال
+            Notice.show(this, "اختار طريقة الترجمة من زرار «▶ ترجم» جوه المشغّل", 3200L)   // (v743) المعالج القديم اتشال
         }
         planRefresh()
-        val offLangChips = ui.chips(Offline.langLabels, { Offline.langLabels[Offline.langIds.indexOf(Offline.lang()).coerceAtLeast(0)] }) { val lid = Offline.langIds[Offline.langLabels.indexOf(it).coerceAtLeast(0)]; Cfg.put("stt_lang", lid); TrWizard.syncSaved("stt_lang", lid) ; if (lid == "ar" && Cfg.str("stt_engine", "whisper") == "sherpa") Notice.show(this, "⚠ (v468) SenseVoice (Sherpa) لا يدعم العربية — التفريغ العربي هيتعمل بـ Whisper تلقائيًا", 3200L) }
-        val offPartLabels = listOf("⚡ لحظي (كل باتش)", "٣ دقايق", "٥ دقايق", "١٠ دقايق", "٢٠ دقيقة"); val offPartVals = listOf(1, 3, 5, 10, 20)
-        val offPartChips = ui.chips(offPartLabels, { offPartLabels[offPartVals.indexOf(Cfg.int("ctx_min", 3)).let { if (it < 0) 1 else it }] }) { Cfg.put("ctx_min", offPartVals[offPartLabels.indexOf(it).coerceAtLeast(0)].toString()) }   // (v451) كان coerceAtLeast(1) فزرار «لحظي» (قيمة 1) كان بيتعرض «٣ دقايق» ومابيتعلّمش
         val vaOn = "⚡ تلقائي مع كل فيديو"; val vaOff = "✋ يدوي (بريسيتس / زرار 👁)"
         val visAutoChips = ui.chips(listOf(vaOn, vaOff), { if (VisualMode.auto()) vaOn else vaOff }) { Cfg.put("vis_open_auto", if (it == vaOn) "1" else "0") }   // (v249) مفتاح مستقل: الافتراضي يدوي
         // (v198) إعدادات مشغّل الموسيقى
@@ -618,23 +580,9 @@ class MainActivity : Activity() {
                 ui.section("🔊 التفريغ (من الصوت لنص)", true,   // (v1402) موكاب المرحلة C — القسم بقى للتفريغ بس بعد ما شيبس الترجمة اتفصلت في قسم «محرك الترجمة والتفريغ» تحت · (v1393) منقول من تبويب «التفريغ والصوت» الملغى
                     ui.text("التفريغ بيحوّل صوت الفيديو لنص قبل الترجمة — المحرك: جيميناي ☁ (سحابي دقيق).", 12f, th.muted),
                     ui.noHint()),
-                // (v1385 — بطلب علي: «اعدادات الويشبر وارصة تحت بعضها ومضروبة») الويشبر اتقسّم 3 أقسام واضحة بدل سطور ملزوقة تحت بعضها، وكلها بتظهر بس لو الويشبر مختار
-                if (Cfg.bool("stt_offline", false)) ui.section("📴 موديل الويشبر وتنزيله (تفريغ على الجهاز — من غير مفتاح)", true,
-                    offModelChips, offStatus, offDlBtn, offProg) else null,
-                if (Cfg.bool("stt_offline", false)) ui.section("⚡ أداء الويشبر (خانات التفريغ المتوازي)", false,
-                    parChips, parNote) else null,
-                if (Cfg.bool("stt_offline", false)) ui.section("🗣 لغة الكلام", false,
-                    ui.text("لو عارفها بتقلّل أخطاء الاكتشاف التلقائي", 12f, th.muted), offLangChips) else null,
-                // (v1385 — بطلب علي: «اعدادات الجروك مش موجودة في الاعدادات اصلا») قسم جروك لوحده في تبويب التفريغ: الموديل الحالي + حالة المفتاح + طول الباتش — بيظهر بس لو جروك مختار
-                if (!Cfg.bool("stt_offline", false) && Cfg.str("mt_tr_mode", "") == "groq") ui.section("⚡ خيارات جروك — التفريغ السحابي السريع", true,
-                    ui.text("الموديل: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" }, 12f, th.muted),
-                    ui.text("المفتاح: " + (if (Cfg.str("groq_key_state", "") == "ok") "✅ شغّال (اتفحص)" else if (Cfg.str("groq_key", "").isBlank()) "❌ ناقص — ضيفه من تبويب المفاتيح" else "محفوظ — الفحص من تبويب المفاتيح"), 12f, th.muted),
-                    ui.button("🔑 المفتاح والفحص وجلب الموديلات ← تبويب المفاتيح") { try { settingsShow?.invoke("keys") } catch (e: Throwable) { LogStore.err("Main:groqKeys", e) } },
-                    groqChunk,
-                    ui.text("فيديو أقصر من الطول ده = باتش واحد كامل. ليميت Groq الرسمي: ساعتين صوت كل ساعة و8 ساعات في اليوم.", 11f, th.muted)) else null,
                 // (v1402) موكاب المرحلة C — مجموعة «الموديل والأداء»: التقطيع والتنقيح ← موديل الترجمة ← محرك الوضع البصري
                 ui.section("⏱ التقطيع والتنقيح", false, chunk, ahead, hlsAhead,   // (v1393) منقول من «الموديل والأداء»
-                    ui.noHint(), offPartChips,
+                    ui.noHint(),
                     ui.switchRow("كمّل ترجمة باقي الفيديو بعد ما توصل لمكان التشغيل (بيرجع للأول لو فيه جزء ناقص)", Cfg.bool("keepgoing", true)) { Cfg.put("keepgoing", if (it) "1" else "0") },
                     *fl("fastmode", "prefine")),
                 ui.section("🤖 الموديل والسرعة", true, modelChips, fetchModelsBtn, model, modelDesc,   // (v1393) منقول من تبويب «الموديل والأداء» الملغى
@@ -655,45 +603,7 @@ class MainActivity : Activity() {
 
             // ===== 🔑 المفاتيح: جيميناي · الوضع البصري · محركات خارجية =====
             tab("keys", { run {
-                // (v1369 — بطلب علي) قسم Groq تحت «من غير مفتاح؟ تمام»: مفتاح + فحص + اختيار موديل التفريغ من Groq نفسها
-                val groqKeyInp = ui.input("gsk_… الصق مفتاح Groq هنا", Cfg.str("groq_key", ""))
-                groqKeyInp.addTextChangedListener(object : android.text.TextWatcher {
-                    override fun afterTextChanged(s: android.text.Editable?) { val v = s?.toString()?.trim() ?: ""; if (v != Cfg.str("groq_key", "")) { Cfg.put("groq_key", v); Cfg.put("groq_key_state", "") } }
-                    override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                    override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                })
-                val groqState = ui.text(when (Cfg.str("groq_key_state", "")) { "ok" -> "✅ المفتاح شغال (اتفحص)"; "bad" -> "❌ آخر فحص رفض المفتاح"; else -> if (Cfg.str("groq_key", "").isBlank()) "لسه مفيش مفتاح محفوظ" else "المفتاح محفوظ — اضغط «فحص المفتاح» للتأكد" }, 12f, th.muted)
-                var groqModelBtn: IconButton? = null   // (v1369) var nullable عشان الكولباك جوه نفس الزرار يقدر يحدّث نصه
-                groqModelBtn = ui.button("🧠 موديل التفريغ: " + Cfg.str("groq_model", "whisper-large-v3-turbo").ifBlank { "whisper-large-v3-turbo" }) {
-                    val k = Cfg.str("groq_key", "").trim()
-                    if (k.isBlank()) { Notice.show(this, "🔑 الصق مفتاح Groq الأول", 2600L); return@button }
-                    Notice.show(this, "⏳ بجيب الموديلات من Groq…", 1800L)
-                    Thread {
-                        val ms = GhAudio.groqModels(k)
-                        runOnUiThread {
-                            if (ms.isNullOrEmpty()) { Notice.show(this, "⚠ فشل جلب الموديلات — اتأكد من المفتاح والنت", 3000L); return@runOnUiThread }
-                            GAlert(this).setTitle("🧠 موديل التفريغ من Groq").setItems(ms.toTypedArray()) { _, w2 -> Cfg.put("groq_model", ms[w2]); groqModelBtn?.text = "🧠 موديل التفريغ: " + ms[w2] }.setNegativeButton("إلغاء", null).show()
-                        }
-                    }.start()
-                }
                 listOf<View>(
-                ui.section("🆓 من غير مفتاح؟ تمام", true,
-                    ui.text("المفتاح اختياري. من غيره البرنامج بيشتغل بتفريغ على الجهاز (أوفلاين) + ترجمة جوجل المجانية. ومعاه الترجمة بتبقى أدق وأسرع (جيميناي بيفهم السياق).", 13f, th.text),
-                    ui.button("🎙 جهّز التفريغ على الجهاز (من غير مفتاح)") { settingsShow?.invoke("general") }),   // (v1393) التفريغ اتنقل جوه تبويب الترجمة
-                ui.section("⚡ جروك (تفريغ Whisper سحابي سريع)", true,
-                    ui.text("تفريغ الصوت بـWhisper على سيرفرات Groq — أسرع بكتير من تفريغ الجهاز. المفتاح مجاني من console.groq.com وبيتحفظ على الموبايل بس ومش بيتبعت لأي حد غير Groq.", 13f, th.text),
-                    groqKeyInp,
-                    groqState,
-                    ui.button("🔍 فحص المفتاح") {
-                        val k = groqKeyInp.text.toString().trim()
-                        groqState.text = "⏳ بفحص المفتاح…"
-                        Thread {
-                            val res = GhAudio.groqCheckKey(k)
-                            Cfg.put("groq_key_state", if (res.first) "ok" else "bad")
-                            runOnUiThread { groqState.text = res.second }
-                        }.start()
-                    },
-                    groqModelBtn),
                 ui.section("✨ جيميناي", false,
                 ui.button("❓ إزاي أجيب مفتاح Gemini؟ (وألصقه)", true) {
                     showKeyGuide { k ->
@@ -1173,10 +1083,11 @@ class MainActivity : Activity() {
         }
         // (v823) كبسولة ⚙️ الصفحة: عايمة بس فوق الصفحة (مش صف) — لازقة فوق الشريط السفلي
         if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
-        // (v1400 — بطلب علي: «مش عايز جروك، عايز اشتغل بجيميناي على طول») ترحيل لمرة واحدة: اختيار ⚡ جروك المحفوظ بيرجع لجيميناي — جروك يفضل اختيار ظاهر في الشيبات، ولو اتختار منها تاني مش بيتقلب (علامة mig_groq_gem)
+        // (v1400) ترحيلات لمرة واحدة: تنضيف مفاتيح وإعدادات محركات قديمة والرجوع لجيميناي
         try { if (!Cfg.bool("mig_del_inst_chain", false)) { Cfg.put("mig_del_inst_chain", "1"); for (k in listOf("tg_api_id", "tg_api_hash", "tg_phone", "tg_logged", "fl_gem_key", "fl_groq_key", "fl_srv_key", "fl_srv_model", "fl_url", "libre_url", "libre_key", "tx_order", "ext_primary", "ext_strict", "tr_autoswap", "wtr", "conv_via")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") == "instinct") Cfg.put("mt_tr_mode", "gemini"); try { java.io.File(filesDir, "tdlib").deleteRecursively() } catch (_: Throwable) {} } } catch (_: Throwable) {}
         try { if (!Cfg.bool("mig_gem_only", false)) { Cfg.put("mig_gem_only", "1"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("stt_offline", "0"); Cfg.put("tr_engine", "gem"); Cfg.put("tr_method", "gemini"); if (Cfg.str("tr_mode_id", "") !in setOf("g_wav", "g_aac")) Cfg.put("tr_mode_id", "g_wav"); LogStore.add("🔄 v1458: جيميناي بقى المحرك الوحيد") } } catch (_: Throwable) {}
         try { if (!Cfg.bool("mig_groq_gem", false)) { Cfg.put("mig_groq_gem", "1"); if (Cfg.str("mt_tr_mode", "") == "groq") { Cfg.put("mt_tr_mode", "gemini"); LogStore.add("🔄 ترحيل v1400: محرك التفريغ رجع ☁ جيميناي (كان ⚡ جروك)") } } } catch (_: Throwable) {}
+        try { if (!Cfg.bool("mig_groq_offline_wipe", false)) { Cfg.put("mig_groq_offline_wipe", "1"); for (k in listOf("groq_key", "groq_key_state", "groq_model", "groq_chunk2", "off_model", "stt_offline", "stt_par", "stt_lang", "stt_engine")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") in setOf("groq", "whisper")) Cfg.put("mt_tr_mode", "gemini"); try { java.io.File(filesDir, "models").listFiles()?.forEach { f -> if (f.name != "voice") f.deleteRecursively() } } catch (_: Throwable) {}; try { externalMediaDirs?.forEach { d -> d?.let { java.io.File(it, "models").deleteRecursively() } } } catch (_: Throwable) {}; LogStore.add("🧹 v1466: اتمسحت بقايا جروك/ويشبر/أوفلاين (مفاتيح وإعدادات وموديلات قديمة)") } } catch (_: Throwable) {}
         if (fromPlayer) {
             setContentView(FrameLayout(this))
             settingsDlg.show(intent?.getStringExtra("tab"))   // من غير قسم محدد = قايمة الإعدادات كاملة
@@ -1225,7 +1136,7 @@ class MainActivity : Activity() {
         try { TvSync.install(this) } catch (_: Throwable) {}
         // (v727) «وضع الواجهة» القديم اتشال من الموبايل: نرجّعه للأصلي من غير مزامنة   // (v568) مزامنة الإعدادات للتلفزيون من أي شاشة
         frame.post { handleLinkIntent(intent) }; frame.post { handleExternal(intent) }; frame.post { handleClipBubbleIntent(intent) }
-        frame.postDelayed({ try { Onboarding.maybeShow(this) } catch (t: Throwable) { LogStore.err("Main:onboarding", t) } }, 900)   // (v1377 — بطلب علي) شاشة أول تشغيل (مفاتيح Groq/Gemini أو تنزيل ويسبر) — بعد ما الواجهة تترسم
+        frame.postDelayed({ try { Onboarding.maybeShow(this) } catch (t: Throwable) { LogStore.err("Main:onboarding", t) } }, 900)   // (v1377) شاشة أول تشغيل (مفتاح جيميناي) — بعد ما الواجهة تترسم
     }
     /** (v1354) هل فيه اتصال إنترنت فعّال دلوقتي (شك = نعتبره شغّال زي الأول) */
     private fun netUp(): Boolean = try {
@@ -1591,7 +1502,6 @@ class MainActivity : Activity() {
     }
     override fun onActivityResult(r: Int, c: Int, d: Intent?) {
         super.onActivityResult(r, c, d)
-        if (r == ModelsUi.REQ) { ModelsUi.onResult(this, c, d); return }
         if (r == 78) { if (c == RESULT_OK) d?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { ytUi?.voiceResult(it) }; return }   // (v1103 Y2) بحث صوتي يوتيوب
         if (r == 47) { if (c == RESULT_OK) d?.data?.let { ytUi?.importUri(it) }; return }   // (v1103 Y2) ملف اشتراكات يوتيوب   // (v696) اختيار ملف موديل
         if (r == 61) {

@@ -36,102 +36,9 @@ object GhAudio {
         } catch (e: Throwable) { LogStore.err("GhAudio:pick", e); Notice.show(act, "⚠ ما قدرتش أفتح اختيار الفيديو", 2400L) }
     }
 
-    // ===== (v1369 — بطلب علي) Groq Whisper: مساعدات الـAPI المشتركة — المحرك بيفرّغ بيها باتش-باتش (بلوك التفريغ ⚡ جروك) =====
-    private const val GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
-    private const val GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 
-    /** فحص مفتاح Groq: بيطلب قائمة الموديلات كتجربة — (شغال؟، رسالة حالة للمستخدم) */
-    fun groqCheckKey(key: String): Pair<Boolean, String> {
-        if (key.isBlank()) return false to "المفتاح فاضي"
-        val c = java.net.URL(GROQ_MODELS_URL).openConnection() as java.net.HttpURLConnection
-        return try {
-            c.requestMethod = "GET"; c.connectTimeout = 15000; c.readTimeout = 20000
-            c.setRequestProperty("Authorization", "Bearer " + key)
-            val code = c.responseCode
-            val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-            if (code in 200..299) true to "✅ المفتاح شغال"
-            else if (code == 401 || code == 403) false to "❌ المفتاح مرفوض (كود " + code + ")"
-            else false to "⚠ رد غير متوقع (كود " + code + "): " + txt.take(80)
-        } catch (e: Throwable) { false to "⚠ فشل الاتصال: " + (e.message ?: e.javaClass.simpleName).take(80) } finally { c.disconnect() }
-    }
 
-    /** موديلات التفريغ المتاحة للمفتاح (اللي id بتاعها فيه whisper)، مرتبة. null = فشل الجلب */
-    fun groqModels(key: String): List<String>? {
-        if (key.isBlank()) return null
-        val c = java.net.URL(GROQ_MODELS_URL).openConnection() as java.net.HttpURLConnection
-        return try {
-            c.requestMethod = "GET"; c.connectTimeout = 15000; c.readTimeout = 25000
-            c.setRequestProperty("Authorization", "Bearer " + key)
-            val code = c.responseCode
-            val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-            if (code !in 200..299) return null
-            val arr = org.json.JSONObject(txt).optJSONArray("data") ?: return null
-            val out = ArrayList<String>()
-            for (i in 0 until arr.length()) arr.optJSONObject(i)?.optString("id")?.takeIf { it.contains("whisper") }?.let { out.add(it) }
-            out.sort()
-            out
-        } catch (_: Throwable) { null } finally { c.disconnect() }
-    }
 
-    /** تفريغ بايتات صوت بـ Groq Whisper: بيرجّع (اللغة المكتشفة، الجمل [بداية، نهاية، نص] بالثواني من أول المقطع). 3 محاولات مع backoff على 429/5xx. Unsupported = المفتاح مرفوض (مفيش إعادة). */
-    fun groqTranscribeAudio(key: String, model: String, lang: String, fileName: String, mime: String, bytes: ByteArray, prompt: String = "", log: (String) -> Unit): Pair<String, List<Triple<Double, Double, String>>> {
-        var lastErr = "Groq فشل"
-        for (attempt in 1..3) {
-            try {
-                val B = "----JoyboyGroqBoundary91"
-                val o = java.io.ByteArrayOutputStream()
-                fun w(x: String) = o.write(x.toByteArray(Charsets.UTF_8))
-                w("--$B\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n" + model + "\r\n")
-                w("--$B\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n")
-                w("--$B\r\nContent-Disposition: form-data; name=\"timestamp_granularities[]\"\r\n\r\nsegment\r\n")
-                if (lang.isNotBlank() && lang != "auto") w("--$B\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n" + lang + "\r\n")
-                if (prompt.isNotBlank()) w("--$B\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n" + prompt + "\r\n")   // (v1375 — بطلب علي) توجيه أسلوب التفريغ (العربي كان بيطلع رسمي/قديم)
-                w("--$B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\nContent-Type: " + mime + "\r\n\r\n")
-                o.write(bytes); w("\r\n--$B--\r\n")
-                val body = o.toByteArray()
-                log("📤 جروك: رفع " + body.size / 1024 + "KB (محاولة " + attempt + ")")   // (v1452) حجم المرفوع دايمًا في اللوج
-                val c = java.net.URL(GROQ_URL).openConnection() as java.net.HttpURLConnection
-                try {
-                    c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = 180000
-                    c.setRequestProperty("Authorization", "Bearer " + key)
-                    c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$B")
-                    c.outputStream.use { it.write(body) }
-                    val code = c.responseCode
-                    val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-                    if (code in 200..299) {
-                        val j = org.json.JSONObject(txt)
-                        val dl = j.optString("language").trim()
-                        val arr = j.optJSONArray("segments")
-                        val out = ArrayList<Triple<Double, Double, String>>()
-                        if (arr != null) for (i in 0 until arr.length()) {
-                            val g = arr.optJSONObject(i) ?: continue
-                            val t = g.optString("text").trim()
-                            if (t.isNotEmpty()) out.add(Triple(g.optDouble("start"), g.optDouble("end"), t))
-                        }
-                        if (out.isEmpty()) {
-                            val t = j.optString("text").trim()
-                            if (t.isNotEmpty()) out.add(Triple(0.0, 0.0, t))
-                        }
-                        return dl to out
-                    }
-                    lastErr = "Groq رفض (كود " + code + "): " + txt.take(160)
-                    if (code == 401 || code == 403) throw Unsupported("مفتاح Groq غلط أو مرفوض — صحّحه من الإعدادات ← 🔑 المفاتيح")
-                    if (code == 429 || code >= 500) { log("⏳ Groq ضغط/كوتا (كود " + code + ") — إعادة بعد سواني"); Thread.sleep(15000L * attempt); continue }
-                    if (code == 400 || code == 413 || code == 415 || code == 422) throw GroqBadRequest("Groq رفض الطلب (كود " + code + "): " + txt.take(400))   // (v1454) خطأ مش قابل للإعادة
-                    throw IOException(lastErr)
-                } finally { c.disconnect() }
-            } catch (e: GroqBadRequest) {
-                throw e
-            } catch (e: IOException) {
-                lastErr = e.message ?: lastErr
-            } catch (e: Throwable) {
-                if (e is Unsupported) throw e
-                lastErr = "فشل الاتصال: " + (e.message ?: e.javaClass.simpleName)
-            }
-            if (attempt < 3) Thread.sleep(8000L)
-        }
-        throw IOException(lastErr)
-    }
 
     /** يبدأ مهمة فصل الصوت في مركز التحميل (شريط تقدّم + الوقت الفاضل) */
     fun start(act: Activity, uri: Uri?, url: String?, hdr: Map<String, String>, title: String, durMs: Long) {
@@ -274,7 +181,7 @@ object FullAudio {
         } catch (_: Throwable) { 0.0 } finally { try { ex.release() } catch (_: Throwable) {} }
     }
 
-    /** (v1366) فصل مجال زمني بس [fromSec, toSec] في ملف m4a سريع (باتشات Groq التجريبية) */
+    /** (v1366) فصل مجال زمني بس [fromSec, toSec] في ملف m4a سريع */
     fun extractRange(ctx: Context, uri: Uri?, url: String?, hdr: Map<String, String>, title: String, fromSec: Double, toSec: Double, onPct: (Int) -> Unit = {}): File {
         val dir = File(ctx.cacheDir, "share_audio").also { it.mkdirs() }
         val safe = title.replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_').take(30).ifBlank { "audio" }
@@ -577,5 +484,3 @@ object FullAudio {
     }
 }
 
-/** (v1454) 400/413/415/422 من جروك: الطلب نفسه مرفوض — إعادة نفس الملف مالهاش لازمة */
-class GroqBadRequest(m: String) : java.io.IOException(m)

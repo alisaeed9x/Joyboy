@@ -327,7 +327,6 @@ object BrainEngineJson {
         val coverage: List<DoubleArray>, val pending: List<DoubleArray>, val refining: List<DoubleArray>,
         val batches: List<Engine.BatchInfo>, val problems: List<Engine.BatchInfo>,
         val rows: List<Pair<String, Boolean>>, val failed: Int, val fullyDone: Boolean,
-        val offBrief: String?, val offDetail: String?,
         val covered: Double = 0.0, val pendingCount: Int = 0,
         val userPaused: Boolean = false, val paused: Boolean = false, val transOnly: Boolean = false, val keepGoing: Boolean = false,
         val convDialect: String = "", val toneStyle: String = "", val toneStrength: String = "", val titleHint: String = "",
@@ -380,8 +379,6 @@ object BrainEngineJson {
             .put("cd", s.convDialect).put("ts", s.toneStyle).put("tn", s.toneStrength).put("th", s.titleHint)
             .put("sb", s.skipIfBaseLang).put("bs", s.baseSkipped).put("bl", s.baseLangCode)
             .put("vers", vs).put("chars", BrainChars.encode(s.chars))
-        if (s.offBrief != null) o.put("offBrief", s.offBrief)
-        if (s.offDetail != null) o.put("offDetail", s.offDetail)
         return o.toString()
     }
 
@@ -403,8 +400,6 @@ object BrainEngineJson {
             segsOf(o.optJSONArray("cov")), segsOf(o.optJSONArray("pend")), segsOf(o.optJSONArray("ref")),
             bisOf(o.optJSONArray("batches")), bisOf(o.optJSONArray("problems")), rows,
             o.optInt("failed"), o.optBoolean("done"),
-            if (o.has("offBrief")) o.optString("offBrief") else null,
-            if (o.has("offDetail")) o.optString("offDetail") else null,
             o.optDouble("covered", 0.0), o.optInt("pc"),
             o.optBoolean("up"), o.optBoolean("pz"), o.optBoolean("to"), o.optBoolean("kg"),
             o.optString("cd"), o.optString("ts"), o.optString("tn"), o.optString("th"),

@@ -471,10 +471,8 @@ object PlayerPad {
                 if (!started) {
                     grp(body, "🔤 ترجمة")
                     opt(body, "☁ ترجم بجيميناي (الوضع من ⚙ إعدادات الترجمة)") { go("tr_gem"); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
-                    opt(body, "📴 وشبر + ترجمة أوفلاين (HY-MT1.5 · فصحى)") { go("pm_whisper"); close() }   // (v1051) اختيار اللغة على الموبايل
                     grp(body, "✍ تفريغ بس (من غير ترجمة)")
                     opt(body, "☁ بجيميناي (من الصوت)") { go("tr_gtx"); close() }
-                    opt(body, "📴 على الجهاز بوشبر") { go("tr_wtx"); close() }
                 } else {
                     opt(body, if (paused) "▶ كمّل الترجمة" else "⏸ إيقاف مؤقت") { go(if (paused) "tr_resume" else "tr_pause"); close() }
                     opt(body, "⏹ إلغاء الترجمة (مش مؤقت)") { close(); confirmCancelTr() }
@@ -587,8 +585,6 @@ object PlayerPad {
             // ───── (v762) ⚙ إعدادات الترجمة على الموبايل (كانت بتفتح على شاشة التلفزيون) — كل ضغطة بتتبعت للتلفزيون وبتتطبّق فورًا ─────
             fun sheetSet() = sheet("⚙ إعدادات الترجمة") { body, redo, close ->
                 val mk = st.optString("ms_mk", "")
-                var lang = msLang ?: st.optString("ms_lang", "")
-                var model = msModel ?: st.optString("ms_model", "")
                 val wav = msWav ?: st.optBoolean("ms_wav", true)
                 val dualL = msDual ?: st.optInt("ms_dual", 1)
                 val swapOn = msSwap ?: st.optBoolean("ms_swap", true)
@@ -596,19 +592,6 @@ object PlayerPad {
                 fun mset(c: String) { go("mset:$c") }
                 body.addView(label(st.optString("mode", "") + "   ·   بتتطبّق على التلفزيون فورًا", 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(6) })
                 if (st.optBoolean("cdial", false)) opt(body, "🌐 اللهجة والأسلوب وأدوات الذكاء  ›") { close(); sheetAi() }
-                fun langSec() {
-                    grp(body, "🌍 لغة كلام الفيديو (بتتفرّغ بيها)")
-                    val ids = Offline.langIds; val lbs = Offline.langLabels
-                    chipRows(body, lbs, 3, { l -> ids.getOrNull(lbs.indexOf(l)) == lang }) { l ->
-                        val id = ids.getOrNull(lbs.indexOf(l)) ?: ""; lang = id; msLang = id; mset("lang:$id"); redo()
-                    }
-                }
-                fun modelSec() {
-                    grp(body, "🎧 موديل وشبر (الأكبر أدق وأبطأ · ⬇ = مش نازل على التلفزيون)")
-                    chipRows(body, Offline.models.map { it.label }, 2, { l -> Offline.models.firstOrNull { it.label == l }?.id == model }) { l ->
-                        Offline.models.firstOrNull { it.label == l }?.let { m -> model = m.id; msModel = m.id; mset("model:" + m.id); redo() }
-                    }
-                }
                 fun audioSec() {
                     grp(body, "🎧 جودة الصوت المرفوع لجيميناي")
                     chipRows(body, kotlin.collections.listOf("🧠 عادي (WAV)", "💾 توفير داتا (AAC)"), 2, { l -> (l.contains("WAV")) == wav }) { l ->
@@ -626,9 +609,9 @@ object PlayerPad {
                 when (mk) {
                     "gem" -> { audioSec(); dualSec(); keysNote(); swapRow(); termRow() }
                     "fgem" -> { audioSec(); keysNote(); swapRow() }
-                    "free" -> { langSec(); modelSec(); termRow() }
+                    "free" -> { termRow() }
                     "txg" -> { audioSec(); keysNote() }
-                    else -> { langSec(); modelSec() }
+                    else -> { }
                 }
                 opt(body, "🖥 باقي الإعدادات (بتفتح على التلفزيون)") { go("modeset"); close() }
             }

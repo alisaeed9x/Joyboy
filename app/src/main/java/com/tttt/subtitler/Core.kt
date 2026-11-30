@@ -25,7 +25,7 @@ data class Sub(
     val voice: String = "",
     /** (v179) اسم المتكلم (هاوس، ستيف…) من الحوار/الجدول؛ فاضي لو مش معروف */
     val speakerName: String = "",
-    val src: String = ""   // (v1372) مصدر التفريغ: groq/gemini/whisper — للتلوين حسب المحرك؛ فاضي = ترجمة أو مش معروف
+    val src: String = ""   // (v1372) مصدر التفريغ: gemini — للتلوين حسب المحرك؛ فاضي = ترجمة أو مش معروف
 ) {
     /** النص اللي بيتعرض/بيتصدّر: «الاسم: الجملة» لو الميزة شغالة والاسم معروف */
     fun withSpeaker(t: String): String = if (Extras.spkNames && !isSound && speakerName.isNotBlank() && Extras.isMain(speakerName) && t.isNotBlank() && !t.trimStart().startsWith("«") && !t.trimStart().startsWith("[")) "$speakerName: $t" else t
@@ -172,13 +172,6 @@ object Cfg {
         snap = p.all
         DeviceUi.realTvCached = DeviceUi.isRealTv(c)   // (v891) قبل أي قراءة لـ Skins/Themes
         try { p.registerOnSharedPreferenceChangeListener(snapListener) } catch (_: Throwable) {}
-        run {   // (v271) الموديلات في Android/media/<الحزمة>/models (بتعدّي مسح التطبيق)؛ filesDir هو القديم وبينتقل لوحده
-            val app = c.applicationContext
-            val persistent = try { app.externalMediaDirs?.firstOrNull { it != null }?.let { File(it, "models").also { d -> d.mkdirs() }.takeIf { d -> d.isDirectory && d.canWrite() } } } catch (_: Throwable) { null }
-            if (persistent != null) { Offline.dir = persistent; Offline.legacy = app.filesDir; Offline.migrateLegacy() }
-            else { Offline.dir = app.filesDir; Offline.legacy = null }
-        }
-        try { ModelStore.restore(c.applicationContext) } catch (_: Throwable) {}   // (v696) الموديلات اللي اتختارت من الموبايل (SAF) ترجع تتفتح
         TrWizard.appCtx = c.applicationContext   // (v255) فحص النت لإشعار ترجمة جوجل
         try { PromptStore.init(c.applicationContext) } catch (e: Throwable) { LogStore.err("Cfg:prompts", e) }   // (v288) البرومبتات المعدّلة
         Quota.load = { p.getString("quota", "") ?: "" }
@@ -272,25 +265,22 @@ object Cfg {
         return Triple(all.take(nt), all.drop(nt).take(nr), all.drop(nt + nr))
     }
 
-    /** (v1369 — بطلب علي) تفريغ Groq سحابي مختار وشغّال؟ (المفتاح لازم يكون موجود) */
-    fun groqTx(): Boolean = false   // (v1458) جيميناي هو المحرك الوحيد
-
     fun snapshot(): Conf {
         val (main0, rf0, bk0) = roles()
         // (v369) وضع أومني روت: مفاتيح جيميناي مابتتلمسش خالص (المحرك يشتغل بمفتاح محلي وهمي، والطلبات كلها بأومني روت)
         val omni = false   // (v395) وضع أومني روت اتشال
-        val strict = Strict.noGemKeys()   // (v436) + وشبر/FreeLLM · (v410) نص-أونلاين / أوفلاين: جيميناي ممنوع (مفتاح محلي وهمي بس)
+        val strict = Strict.noGemKeys()   // (v436) وضع من غير جيميناي: المفاتيح بتتصفّر (مفتاح محلي وهمي بس)
         val rf = if (omni || strict) emptyList() else rf0
         val bk = if (omni || strict) emptyList() else bk0
         val main = if (omni || strict) listOf(LocalKey.ID) else main0
         return Conf(
             main, bk, str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT },
             str("lang", "فصحى"), str("style", "تلقائي"),
-            (if (groqTx()) int("groq_chunk2", 300).coerceIn(60, 3600) else int("chunk", 45).coerceIn(10, 600)), int("ahead", 3).coerceIn(0, 50), int("atrack", 1).coerceAtLeast(1),   // (v1379 — بطلب علي) باتش جروك = ٣٠ دقيقة (فيديو أقصر من ٣٠ د = باتش واحد كامل)
+            int("chunk", 45).coerceIn(10, 600), int("ahead", 3).coerceIn(0, 50), int("atrack", 1).coerceAtLeast(1),
             emptyList() /* جدول الشخصيات اليدوي اتشال — الشخصيات بتتحلل تلقائيًا */, str("gloss"),
             true, true, true,   // (v229) تحليل الشخصيات · تصحيح الضمائر · ترجمة القالب: أوتوماتيك دايمًا (اتشال مفتاحهم من الإعدادات)
             1 /* (v141) طلب واحد لكل مفتاح */, bool("hitiming", false), true /* (v229) سد الفجوات أوتوماتيك دايمًا */,
-            bool("soundtags", true), if (strict) emptyList() else keys("viskeys"), bool("prefine", true), rf, if (Offline.configured() || groqTx()) KeyMode.TRANSCRIBE_ALL else KeyMode.SPLIT_A   // جيميناي = ٧٥٪ نسخ + ٢٥٪ ترجمة سياقية (بطلب صاحب التطبيق) · (v253) أوفلاين = وضع 4 · (v1369) Groq = وضع 4 زي الويشبر
+            bool("soundtags", true), if (strict) emptyList() else keys("viskeys"), bool("prefine", true), rf, KeyMode.SPLIT_A   // جيميناي = ٧٥٪ نسخ + ٢٥٪ ترجمة سياقية
         )
     }
 }
