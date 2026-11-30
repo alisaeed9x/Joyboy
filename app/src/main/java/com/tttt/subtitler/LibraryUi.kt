@@ -1024,7 +1024,7 @@ class LibraryUi(
         }
         c.dots.setOnClickListener { x -> videoMenu(x, vi, false) }
         c.root.setOnLongClickListener { cc -> cc.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); if (sel.isNotEmpty()) toggleSel(vi.videoId) else videoMenu(c.dots, vi, true); true }
-        c.root.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { markPlayed(vi); onPlay(vi) } }
+        c.root.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); onPlay(vi) } } }   // (v1486)
     }
 
     private fun bindGridWeb(c: GC, w: WebVid) {
@@ -1205,6 +1205,11 @@ class LibraryUi(
         if (withSel) { items += "☑ تحديد" to { toggleSel(vi.videoId) }; items += "☑ تحديد الكل" to { selectAll() } }
         if (!audio) items += (if (running) "⏹ إيقاف الترجمة في الخلفية" else if (bj?.state == "stopped") "▶ استئناف الترجمة في الخلفية (من مكان ما وقفت)" else "🌙 نقل لمجلد الترجمة في الخلفية") to { if (running) onBgStop(vi) else onBg(vi) }
         items += "▶ تشغيل" to { markPlayed(vi); onPlay(vi) }
+        if (TvDl.ready() && vi.uri.startsWith(LibraryCore.SCHEME, true)) items += "⬇ تحميل على الموبايل" to { TvDl.pullFromTv(act, vi.title.ifBlank { vi.name }, vi.uri) }   // (v1486)
+        if (TvDl.ready() && !vi.uri.startsWith(LibraryCore.SCHEME, true)) {   // (v1484) متصل بالتلفزيون: تشغيل عليه · أو إرساله ليفضل هناك
+            items += "📺 تشغيل على التلفزيون" to { if (!PlayTarget.force(act, MediaSpec(uri = vi.uri, title = vi.title))) Notice.show(act, "📺 ما اتبعتش للتلفزيون", 3000L) }
+            items += "⬇📺 إرسال للتلفزيون (يفضل هناك)" to { TvDl.local(act, vi.uri, vi.name) }
+        }
         items += "➕ إضافة للليستة" to { PlayQueueUi.add(act, vi.uri, vi.title) }   // (v694)
         items += (if (vi.videoId in favs) "⭐ شيل من المفضلة" else "⭐ ضيف للمفضلة") to { if (vi.videoId in favs) favs.remove(vi.videoId) else favs.add(vi.videoId); saveFavs(); render() }
         items += "🌟 قيّم: ★★★★★" to { rates[vi.videoId] = 5; saveRates(); render() }
@@ -1259,7 +1264,7 @@ class LibraryUi(
             if (c != null) h.iv.setImageBitmap(c)
             else backend.thumb(act, vi, audio) { b -> if (b != null && h.iv.tag == vi.uri) h.iv.setImageBitmap(b) }
         }
-        h.card.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { markPlayed(vi); onPlay(vi) } }
+        h.card.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); onPlay(vi) } } }   // (v1486)
     }
 
     // ===== صف فيديو مصطاد (بإطار لافندر) =====

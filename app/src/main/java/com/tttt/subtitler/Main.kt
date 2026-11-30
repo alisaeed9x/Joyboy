@@ -1836,7 +1836,7 @@ class MainActivity : Activity() {
     /** (v337) ⬇ تحميل فيديو يوتيوب (صوت بس أو فيديو بالجودة الافتراضية) — مهمة في تبويب المهام، والملف في التنزيلات/Subtitler، ومعلوماته بتتسجّل (إعدادات يوتيوب ← التحميلات المسجّلة) */
     /** (v716) فيديو (مش صوت) من غير جودة محدّدة ← بيسأل عن الجودة الأول (قايمة الجودات الحقيقية للفيديو). maxH >= 0 = الجودة اتحدّدت (0 = الأعلى) */
     fun ytDownload(n: NpItem, audioOnly: Boolean, maxH: Int = -1) {
-        if (!audioOnly && maxH < 0) { ytDownloadAsk(n); return }
+        if (!audioOnly && maxH < 0) { TvDl.where(this, { ytDownloadAsk(n) }, { TvDl.yt(this, n.id, n.title) }); return }   // (v1485) متصل بالتلفزيون: يسأل الأول «تلفزيون ولا موبايل؟» قبل منتقي الجودة
         val app = applicationContext
         val nm = n.title.ifBlank { n.id } + (if (!audioOnly && maxH > 0) " [${maxH}p]" else "")
         TaskCenter.add(app, "download", (if (audioOnly) "🎧 " else "⬇ ") + nm) { t ->

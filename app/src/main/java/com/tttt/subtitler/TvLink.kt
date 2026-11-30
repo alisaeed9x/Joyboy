@@ -257,6 +257,8 @@ object TvLink {
             "/lib/thumb" -> BrainRpc.libThumb(app, r)
             "/file/lib" -> TvXfer.fileLib(app, r)     // (v596) تحميل فيديو من مكتبة التلفزيون على الموبايل (Range)
             "/file/cur" -> TvXfer.fileCur(app, r)     // (v596) السماعة الخاصة: ملف المشغّل المحلي
+            "/dl" -> TvDlRx.handle(app, r)
+            "/lib/file" -> TvDlRx.file(app, r)            // (v1484) تحميل لينك/يوتيوب على التلفزيون نفسه (مساحة + مهمة تحميل)
             "/pull" -> TvXfer.pull(app, r)            // (v596) الموبايل يبعت ملف: التلفزيون يسحبه
             "/priv" -> TvXfer.priv(app, r)            // (v596) كتم التلفزيون وقت السماعة الخاصة
             "/xfer/list" -> TvCatalogApi.list(app, r)   // (v607) مركز النقل: كتالوج التلفزيون (فيديوهات · صوتيات · صور · APK · تطبيقات · عروض)

@@ -2618,13 +2618,13 @@ class BrowserActivity : Activity() {
         val q = g.qs.getOrNull(qIdx(g)) ?: return
         when (act) {
             "tv" -> sendToTv(g, q)
-            "dl" -> askQuality(g)
+            "dl" -> TvDl.where(this, { askQuality(g) }, { askQuality(g, null, true) })   // (v1485) متصل بالتلفزيون: يسأل الأول «تلفزيون ولا موبايل؟»
             "tr" -> openPlayer(q.f, false, q.audio)
             "watch" -> openPlayer(q.f, true, q.audio)
         }
     }
     /** (v716) اختيار جودة التحميل: كل جودات الاصطياد (+ جودات HLS من الماستر) + «🎧 صوت بس». جودة واحدة بس = تحميل على طول */
-    private fun askQuality(g: Grp, only: Qv? = null) {
+    private fun askQuality(g: Grp, only: Qv? = null, toTv: Boolean = false) {
         val src = if (only != null) listOf(only) else g.qs
         Notice.show(this, "⏳ بجيب الجودات وأحجامها…", 2500L)
         Thread {
@@ -2660,14 +2660,15 @@ class BrowserActivity : Activity() {
             }
             runOnUiThread {
                 if (dead || opts.isEmpty()) return@runOnUiThread
-                if (opts.size == 1) dlOpt(g, opts[0])
-                else DlQuality.show(this, "⬇ اختار جودة التحميل", opts, { dlAudio(g) }) { o -> dlOpt(g, o) }
+                if (opts.size == 1) dlOpt(g, opts[0], toTv)
+                else DlQuality.show(this, if (toTv) "⬇📺 تحميل على التلفزيون" else "⬇ اختار جودة التحميل", opts, if (toTv) null else { { dlAudio(g) } }) { o -> dlOpt(g, o, toTv) }
             }
         }.apply { isDaemon = true }.start()
     }
-    private fun dlOpt(g: Grp, o: DlQuality.Opt) {
+    private fun dlOpt(g: Grp, o: DlQuality.Opt, toTv: Boolean = false) {
         val q = o.tag as? Qv ?: return
-        queueDl(Downloader.Job(g.title + (if (o.h > 0) " [${o.h}p]" else qTag(q)), o.url, o.audio, o.hls, o.h, dlHeaders(q.f)))
+        val job = Downloader.Job(g.title + (if (o.h > 0) " [${o.h}p]" else qTag(q)), o.url, o.audio, o.hls, o.h, dlHeaders(q.f))
+        if (toTv) TvDl.send(this, job) else queueDl(job)
     }
 
     // (v716) بعد أي دوسة في الصفحة: الدايرة تظهر بتدوّر (🔍) 5 ثواني لحد ما يتلقط فيديو

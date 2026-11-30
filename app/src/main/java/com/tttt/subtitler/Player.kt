@@ -2209,9 +2209,16 @@ open class PlayerActivity : Activity(), Host {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2))
         }
+        var toTv = false   // (v1484) «تحميل على التلفزيون»: بيظهر وهو متصل بتلفزيون (والمشغّل مش ريموت)
+        if (!remote && TvDl.ready()) {
+            val tb = ui.button("📱 التحميل على: الموبايل") { }
+            tb.setOnClickListener { toTv = !toTv; tb.text = if (toTv) "📺 التحميل على: التلفزيون" else "📱 التحميل على: الموبايل" }
+            col.addView(tb, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(6)) })
+        }
+        fun dlGo(job: Downloader.Job) { dlDlg?.dismiss(); if (toTv) TvDl.send(this, job) else startDownload(job) }
         col.addView(ui.text("🎬 الفيديو — الجودة والحجم", 13f, th.muted, true).apply { setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
         fun addItem(label: String, job: Downloader.Job, sizeFn: (() -> Long)?) {
-            val b = ui.button(label) { dlDlg?.dismiss(); startDownload(job) }
+            val b = ui.button(label) { dlGo(job) }
             col.addView(b, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
             if (sizeFn != null) Thread {
                 val n = try { sizeFn() } catch (_: Throwable) { -1L }
@@ -2250,7 +2257,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1121) الصوت لوحده تحت الفيديوهات: الجودة (kbps) والحجم جنب الصف
         run {
             val lab0 = "🎧 تحميل كصوت (M4A)"
-            val b = ui.button(lab0) { dlDlg?.dismiss(); startDownload(aJob) }
+            val b = ui.button(lab0) { dlGo(aJob) }
             col.addView(b, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
             if (aSrc != null) Thread {
                 val n = try { Downloader.sizeOf(aSrc, hs) } catch (_: Throwable) { -1L }
@@ -6284,7 +6291,7 @@ open class PlayerActivity : Activity(), Host {
         player.setPlaybackSpeed(speed)
         var firstFrame = false
         ffShown = false
-        try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, castSrc).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
+        try { stallWatch?.stop(); stallWatch = if (remote) null else VideoStallWatch(this, h, { player.exo() }, { if (::svRef.isInitialized) svRef else null }, isCastSrc()).also { it.start() } } catch (e: Throwable) { LogStore.err("Player:stallWatch", e) }   // (v1483)
         if (!remote) { val wdP = player.exo(); h.postDelayed({ try { if (!ffShown && !gone && !isFinishing && wdP != null && wdP === player.exo() && ::svRef.isInitialized) { wdP.clearVideoSurfaceView(svRef); wdP.setVideoSurfaceView(svRef) } } catch (_: Throwable) {} }, 2000L) }
         val plst = object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) { try { loud?.release() } catch (_: Throwable) {}; loud = null; applyBoost() }
