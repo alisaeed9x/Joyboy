@@ -188,7 +188,7 @@ object SubFileTr {
 
 
     /** (v684) اللهجة الفعلية: اللي اتختارت من الموبايل/المشغّل (conv_dialect) وإلا لغة الإعدادات */
-    fun effLang(): String = if (Strict.hideTrOpts()) "فصحى" else Cfg.str("conv_dialect", "").ifBlank { Cfg.str("lang", "فصحى") }.ifBlank { "فصحى" }
+    fun effLang(): String = Cfg.str("conv_dialect", "").ifBlank { Cfg.str("lang", "فصحى") }.ifBlank { "فصحى" }
 
     /** (v684) الأسلوب + الشدة اللي اتختاروا (تلقائي / شعبي / جرئ + خفيفة/متوسطة/شديدة)، وإلا أسلوب الإعدادات */
     fun effStyle(): String = styleOf(Cfg.str("tone_style", ""), Cfg.str("tone_strength", "متوسطة"), Cfg.str("style", "تلقائي").ifBlank { "تلقائي" })
@@ -217,9 +217,9 @@ object SubFileTr {
         if (modelOv.isNullOrBlank()) Api.generate(gemModel(), key, prompt, null, 8192, temp, true, false)
         else Api.generateModel(modelOv, key, prompt, null, 8192, temp, true, false)
 
-    /** (v1011) مفاتيح جيميناي الحقيقية بس (من غير LocalKey) — لازمة لما الموديل يتثبّت */
+    /** (v1011) مفاتيح جيميناي — لازمة لما الموديل يتثبّت */
     fun realGemKeys(): List<String> = try {
-        gemKeys().filter { it != LocalKey.ID }
+        gemKeys()
     } catch (_: Throwable) { emptyList() }
 
     private fun gemPrompt(lang: String, style: String, ctx: String, srcLang: String? = null, ctxAfter: String = ""): String =

@@ -62,7 +62,7 @@ object AudioEnc {
         22050 -> 7; 16000 -> 8; 12000 -> 9; 11025 -> 10; 8000 -> 11; else -> -1
     }
 
-    /** (v1454) تغليف AAC ADTS الخام في حاوية m4a (من غير إعادة ترميز) — جروك بيرفض ADTS الخام بـ400 */
+    /** (v1454) تغليف AAC ADTS الخام في حاوية m4a (من غير إعادة ترميز) */
     fun toM4a(adtsBytes: ByteArray): ByteArray? {
         val ctx = TrWizard.appCtx ?: return null
         val f = java.io.File(ctx.cacheDir, "gq_" + System.nanoTime() + ".m4a")

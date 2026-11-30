@@ -462,7 +462,7 @@ class Engine(
     }
     /** (v469) A5+A13: إعادة ترجمة سطر واحد بسياق جيرانه (متزامن — بيتنادى من خيوط خلفية بس). null = فشل/مش متاح */
     private fun retranslateLineSync(s: Sub, prev: Sub?, next: Sub?): String? {
-        if (transOnly || keyless) return null
+        if (transOnly) return null
         val sb = StringBuilder()
         sb.append("ترجم الجملة المستهدفة بس من لغة الفيديو الأصلية إلى ").append(convDialect.ifBlank { conf.lang }).append(" (أسلوب: ").append(conf.style).append(")، وحافظ على كل الأرقام والأسماء زي ما هي بالظبط من غير أي تغيير.\n")
         if (prev != null) sb.append("سياق قبل: «").append(prev.original.trim().take(160)).append("» ← ترجمته: «").append(prev.translated.trim().take(160)).append("»\n")
@@ -477,7 +477,7 @@ class Engine(
     }
     /** (v469) A5: فحص أمانة بعد تطبيق مجموعة — سطر ناقصه رقم بيترجم من جديد مرة واحدة بس لكل باتش */
     private fun fidelityFix(chunk: Int, list: List<Sub>): List<Sub> {
-        if (transOnly || keyless || list.isEmpty() || !blk("fidelity")) return list   // (v1097) T2 السلايدر
+        if (transOnly || list.isEmpty() || !blk("fidelity")) return list   // (v1097) T2 السلايدر
         val bad = list.indices.filter { !list[it].isSound && list[it].translated.isNotBlank() && missingNums(list[it]).isNotEmpty() }
         if (bad.isEmpty()) return list
         if (!fidDone.add(chunk)) return list
@@ -492,7 +492,7 @@ class Engine(
 
     /** (v469) A6: وضع التحسين على مرحلتين (إعداد Cfg ‏refine2pass، افتراضي مطفي) — المسودة بترجع لنفس الموديل لمراجعة سلاسة بس، المعنى والأرقام والأسماء ثابتة */
     private fun refinePass2(chunk: Int, list: List<Sub>): List<Sub> {
-        if (list.size < 2 || transOnly || keyless) return list
+        if (list.size < 2 || transOnly) return list
         val idx = list.indices.filter { !list[it].isSound && !list[it].isSong && list[it].translated.isNotBlank() }
         if (idx.size < 2) return list
         val arr = JSONArray()
@@ -734,7 +734,6 @@ class Engine(
     fun clearMarks() { applied.clear() }
     /** (v1412 — بطلب علي) اختيار لهجة الترجمة: الجمل الجديدة بتتترجم باللهجة دي مباشرة من الأصل، واللي اتترجم قبل كده بيفضل زي ما هو — ممنوع فصحى وسيطة ومفيش تحويل رجعي. (اسمها setDialect مش setConvDialect عشان setter بتاع خاصية convDialect) */
     fun setDialect(d: String) {
-        if (Strict.noGemKeys()) { convDialect = ""; return }   // (v410) فصحى بس في نص-أونلاين والأوفلاين
         convDialect = d
     }
     /** تبديل اللهجة مع استرجاع نسخة محفوظة: الجمل المعروضة باللهجة دي فعلًا، والجديدة هتتترجم بيها مباشرة */
@@ -833,11 +832,10 @@ class Engine(
         val keysChanged = c.keys != conf.keys || c.backup != conf.backup || c.refine != conf.refine
         val lookChanged = c.lang != conf.lang || c.style != conf.style || c.model != conf.model   // (v468) لهجة/أسلوب/مترجم اتغيّروا
         conf = c; dialConf.clear()
-        if (keysChanged) basePool = Pool(c)   // (v259) المفاتيح اتغيّرت (مثلًا مفتاح محلي للأوفلاين+جوجل): الحوض لازم يتبني من جديد
+        if (keysChanged) basePool = Pool(c)   // (v259) المفاتيح اتغيّرت: الحوض لازم يتبني من جديد
         if (lookChanged && exec != null && !isClosed) try { host.notice("ℹ️ الإعدادات الجديدة هتتطبق على اللي جاي بس — اللي اتترجم خلاص مش هيتغيّر") } catch (_: Throwable) {}   // (v468) تنبيه واحد والمحرك شغّال
     }
     /** (v259) مفيش ولا مفتاح جيميناي حقيقي — بس المفتاح المحلي الوهمي (أوفلاين + جوجل). المهام اللي محتاجة جيميناي بتتخطّى */
-    private val keyless: Boolean get() = conf.keys.isNotEmpty() && conf.keys.all { it == LocalKey.ID } && conf.backup.isEmpty() && conf.refine.isEmpty()
     fun saveNow() = doPersist(true)
     /** (v1379 — بطلب علي) الجمل الحالية مستوردة من ملف ترجمة (SRT) مش من تفريغ المحرك — عند ضغطة ترجم/تفريغ بتتفصل (نسخة في 🗂) ومابتدمجش مع الجديد */
     @Volatile var imported = false
@@ -1018,7 +1016,6 @@ class Engine(
                 }
                 if (inflight.isEmpty() && retryGaps()) continue
                 if (inflight.isEmpty() && repairForeignTick()) continue
-                if (inflight.isEmpty() && noteTick()) continue   // (v408) 📖 نبذة عن المصطلحات
                 if (gapTick(headless || keepGoing)) continue
                 if (txIdle() && gapBusy.get() == 0 && holeBusy.get() == 0 && finalRefineTick()) { nap(300); continue }   // (v140) تنقيح نهائي قبل ما نقول «خلصت»
                 // (v158) كل المقاطع خلصت: تنقيح كامل واحد بالفيديو كله (بعد التنقيح الجزئي مقطع مقطع)
@@ -1216,7 +1213,7 @@ class Engine(
      */
     private fun hedgeTick() {
         if (quotaCooling() || Overload.busy()) return   // (v1094) 429 / (v1237) ضغط جيميناي: ماتبعتش نسخ تانية من الباتشات
-        if (!blk("hedge") || inflight.isEmpty() || hedgeBusy.get() >= 1 || pool.usableCount() < 2) return   // (v1100) T2b: السلايدر · (v253) الأوفلاين: نسخة احتياطية بتستنى نفس المعالج
+        if (!blk("hedge") || inflight.isEmpty() || hedgeBusy.get() >= 1 || pool.usableCount() < 2) return   // (v1100) T2b: السلايدر
         val now = System.currentTimeMillis()
         val ms = recentMs.toList().sorted()
         val med = if (ms.isEmpty()) 0L else ms[ms.size / 2]
@@ -1368,7 +1365,7 @@ class Engine(
         val s0 = src()
         var w = try { s0.wav(start, rawEnd) } catch (e: Throwable) { throw e }
         // فك الصوت ساعات بيرجع null مؤقتًا (المصدر لسه بيفتح / شبكة) — نعيد قبل ما نعتبر المقطع من غير صوت
-        // (v1374 — بطلب علي: «أول باتش مبيتفرغش») الفك ساعات بيبقى مش جاهز في أول ~١٥ ثانية بعد ضغطة الزرار (ويسبر وجروك) — نعيد محاولات أكتر وبرده أطول في فترة البداية قبل ما نحكم إن المقطع فاضي
+        // (v1374) الفك ساعات بيبقى مش جاهز في أول ~١٥ ثانية بعد ضغطة الزرار — نعيد محاولات أكتر وبرده أطول في فترة البداية قبل ما نحكم إن المقطع فاضي
         // (v1377) باتش 1 ميزانيته ٦٠ث من ضغطة الزرار مش ١٥: تجهيزه ممكن يتأخر بالتزاحم (جهاز علي بدأ بعد 20.6ث) فياخد ٣ محاولات بس ويتحكم عليه فاضي وهو فيه كلام
         val startup = engineStartMs > 0 && System.currentTimeMillis() - engineStartMs < (if (i == 0) 60_000 else 15_000)
         val maxTry = if (startup) 9 else 2
@@ -1376,7 +1373,7 @@ class Engine(
         var retry = 0
         while (w == null && running && retry++ < maxTry) { host.log("… المقطع ${i + 1}: الصوت لسه ما طلعش — محاولة ${retry + 1}/${maxTry + 1}"); nap(waitMs); w = s0.wav(start, rawEnd) }
         if (w == null) {
-            if (isClosed || !running) return null   // (v1376 — بطلب علي: «جروك أول باتش مجاش كامل») الإلغاء أثناء محاولات فك الصوت كان بيدخل فرع «مفيش صوت» ويعلّم المجال done ويحفظه نهائي — أول خطوات الباتش كانت بتضيع
+            if (isClosed || !running) return null   // (v1376) الإلغاء أثناء محاولات فك الصوت كان بيدخل فرع «مفيش صوت» ويعلّم المجال done ويحفظه نهائي — أول خطوات الباتش كانت بتضيع
             host.log("… المقطع ${i + 1} مفيهوش صوت")
             // لو ده مش آخر ذيل الفيديو يبقى غالبًا فشل فك مش صمت حقيقي: نعلّمه ⚠ عشان يتعاد بدل ما يبان ✅ فاضي
             if (d <= 0 || (rawEnd - rawStart > 5.0 && rawStart < d - 3.0)) { incomplete.add(i); extractNull.add(i); host.log("⚠ باتش ${i + 1}: مقدرتش أفك صوته — أعده من علامة التحذير") }
@@ -1418,7 +1415,7 @@ class Engine(
         var key = firstKey?.takeIf { pool.ok(it) } ?: (pool.pickIdle(i, avoidKey, perKey) ?: nextKey(avoidKey)) ?: throw Exception("كل المفاتيح معطلة مؤقتًا — راجع المفاتيح")   // (v459) أول اختيار = مفتاح فاضي فعلًا (الاحتياطي داخل لما الأساسيين مشغولين): كل مفتاح ليه باتش بالتوازي
         var partial = false
         var trunc = 0; var empties = 0; var bad = 0; var net = 0; var tries = 0; var langBad = 0
-        val maxTries = MAX_TRIES   // (v1379) كل إعادة في جروك بتحرق ثواني صوت من حصة ASH/ASD (باتش ٣٠د = ١٨٠٠ث) — ٤ محاولات كفاية
+        val maxTries = MAX_TRIES   // (v1379) ٤ محاولات كفاية
         // (v1114) الرد الفاسد (BadReply) بيعيد الطلب من غير stream — الـ stream هو اللي بيرجّع JSON مكسور
         var badStream = false
         var langRetry = 0; var langSwitchRetry = 0
@@ -1468,7 +1465,7 @@ class Engine(
                                 }
                             } else Api.generate(mdl, key, prompt, w.bytes, maxTokens = Api.outTokens(w.durSec), temp = tmp)
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
-                        gem().also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) لو جروك مختار والمفتاح ناقص اللوج يوضّح ليه جيميناي اشتغل
+                        gem().also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) التفريغ نجح — بنسجّل مدة الطلب في الحوض
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
                 }
                 val took = System.currentTimeMillis() - t0
@@ -1804,10 +1801,7 @@ class Engine(
         quotaCapUntil = now + 5 * 60_000L
     }
     /** الاستعلامات الجانبية (بحث اسم العمل · الشخصيات) بتشتغل بس لو فيه مفتاح شغّال ومفيش 429 جديد — عشان ماتاخدش كوتة من الترجمة نفسها */
-    private fun sideOff(): Boolean {
-        if (transOnly) return true
-        return keyless
-    }
+    private fun sideOff(): Boolean = transOnly
     private fun sideOk(): Boolean = !sideOff() && System.currentTimeMillis() >= quotaCapUntil && !playheadHot() && basePool.all().any { basePool.ok(it) }
     @Volatile private var sideNoted = false
     /** (v285) إشعار واحد لكل تشغيل: إيه اللي اتقفل ولسه ليه وإزاي يتفتح — بدل ما يتقفل بصمت */
@@ -1816,10 +1810,9 @@ class Engine(
         sideNoted = true
         val closed = ArrayList<String>()
         if (sideOff()) { closed.add("تصحيح الضمائر"); closed.add("تحليل الشخصيات") }
-        if (keyless) closed.add("التنقيح")
         if (!fillOk()) closed.add("سدّ الفجوات والثغرات")
         if (closed.isEmpty()) return
-        val why = if (keyless) "مفيش مفتاح جيميناي" else "مسار جوجل المجاني"   // (v1447) الاسم الصح للمسار
+        val why = if (transOnly) "تفريغ بس" else "مفيش مفتاح جيميناي"
         val hint = ""
         val msg = "ℹ واقف ($why): " + closed.joinToString(" · ") + hint
         host.log(msg); try { host.notice(msg) } catch (_: Throwable) {}
@@ -1828,10 +1821,10 @@ class Engine(
 
     /** (v1412 — بطلب علي) لهجة مختارة فعلًا (مش فصحى)؟ */
     private fun diaSelected(): Boolean = convDialect.let { it.isNotBlank() && it != "فصحى" && it != conf.lang }
-    /** (v1412 — بطلب علي) اللهجة بتتترجم مباشرة بجيميناي دايمًا — ممنوع فصحى وسيطة: جوجل/السلسلة مابيدعموش لهجات، فبيتخطّوا طالما فيه مفاتيح جيميناي */
-    private fun diaDirect(): Boolean = diaSelected() && !keyless && !Strict.noGemKeys()
+    /** (v1412) اللهجة بتتترجم مباشرة بجيميناي دايمًا — ممنوع فصحى وسيطة */
+    private fun diaDirect(): Boolean = diaSelected()
 
-    /** (v1371 — بطلب علي) سطر «مين شغّال»: في التفريغ بيذكر المفرّغ الحقيقي (جروك/وشبر/جيميناي) بعدّاد مفاتيحه بدل «جيميناي — 6 مفتاح» على طول */
+    /** (v1371) سطر «مين شغّال»: المترجم الحقيقي بعدّاد مفاتيحه */
     private fun whoLine(): String {
         if (!transOnly) return "المترجم: 🔑 جيميناي"
         return "المفرّغ: 🔑 جيميناي — " + (Cfg.keys("keys").size + Cfg.keys("extra").size) + " مفتاح"
@@ -2051,7 +2044,7 @@ class Engine(
             showTranscriptPreview(i, p, fresh, txSrc)
             host.log("✍ باتش ${i + 1}: ${fresh.size} جملة اتفرّغت — تفريغ بس (من غير ترجمة)")
             host.changed()
-            scheduleHoleFill(i, p.rawStart, p.rawEnd, p.w, key)   // (v283) الثغرات بتتسدّ بالتفريغ الأوفلاين نفسه (مفيش ترجمة)
+            scheduleHoleFill(i, p.rawStart, p.rawEnd, p.w, key)   // (v283) الثغرات بتتسدّ بالتفريغ نفسه (مفيش ترجمة)
             return
         }
         tHold[i] = TItem(i, p, j, fresh, prior, key, partial, System.currentTimeMillis())
@@ -2061,15 +2054,6 @@ class Engine(
     }
 
     private fun releaseToFull(t: TItem, why: String) {
-        if (keyless) {   // (v399) من غير مفتاح جيميناي: «طلب كامل» مستحيل (NoKey) — الباتش يفضل في المجمّع ويتعاد ترجمته بجوجل بعد شوية، وبعد 4 محاولات يفضل بنصه الأصلي والإصلاح التلقائي بيكمّله
-            val n = trRetryN.merge(t.i, 1, Int::plus) ?: 1
-            if (n < 4) {
-                trRetryAt[t.i] = System.currentTimeMillis() + 8_000L * n
-                host.log("🔁 باتش ${t.i + 1}: $why — هعيد الترجمة بجوجل ($n/3)"); host.changed(); return
-            }
-            trRetryN.remove(t.i); trRetryAt.remove(t.i); tHold.remove(t.i)
-            host.log("⚠ باتش ${t.i + 1}: جوجل ماترجمش بعد 3 محاولات — فضل بنصه الأصلي ومحاولة الإصلاح التلقائي هتكمّله"); host.changed(); return
-        }
         fullChunks.add(t.i); claimed.remove(t.i); tHold.remove(t.i)
         if (queueBackup(t.i, t.p, why)) { host.changed(); return }   // (v216) على المفتاح الاحتياطي بالترتيب
         host.log("↩ باتش ${t.i + 1}: $why — هيتبعت تاني كطلب كامل (صوت ← ترجمة) عشان ما يتخطّاش")
@@ -2081,7 +2065,7 @@ class Engine(
      * TR_MAX_WAIT_MS أو المشاهد واصل له تقريبًا أو الوضع اتبدّل لـ 1/2. بيرجع true لو بعت مجموعة.
      */
     private fun translateTick(flush: Boolean): Boolean {
-        if ((activeMode >= KeyMode.TRANSCRIBE_ALL || Strict.mt()) && !switching) return contextTick()   // (v1456) وضع جروك = الترجمة بجروك دايمًا (مفيش translateGroup/جيميناي) · (v696) أوفلاين كامل   // (v696) أوفلاين كامل: الترجمة بعد ما كل الباتشات تتفرّغ (رام)   // (v219) الوضع 4: ترجمة سياقية واحدة بعد ما كل الباتشات تتنسخ
+        if (activeMode >= KeyMode.TRANSCRIBE_ALL && !switching) return contextTick()   // (v219) الوضع 4: ترجمة سياقية واحدة بعد ما كل الباتشات تتنسخ
         if (tHold.isEmpty() || !running || isClosed) return false
         if (trBusy.get() >= maxOf(1, trPool.capacity(1))) return false
         val avail = tHold.keys.filter { it !in tTaken }.sorted()
@@ -2224,7 +2208,6 @@ class Engine(
     private fun warnUser(key: String, msg: String) {
         // (v389) إشعارات «فشل من غير تحويل» مابتظهرش (اللوج بس) — الإشعار الوحيد هو «فشل ← تم التحويل»
         if (key in quietFailKeys) { host.log(msg); return }
-        if (keyless) return   // (v259) من غير مفتاح: خطوات جيميناي الجانبية بتتخطّى بهدوء (الإشعار الأساسي بيتعرض مرة واحدة)
         val n = System.currentTimeMillis()
         val last = warnAtMap[key] ?: 0L
         if (n - last < 60_000L) return
@@ -2496,7 +2479,6 @@ class Engine(
     }
 
     private fun helperKey(i: Int = 0): String? {
-        if (keyless) return null
         val pref = (conf.refine + conf.backup).distinct().ifEmpty { conf.keys }
         val ok = pref.filter { pool.ok(it) }
         if (ok.isNotEmpty()) {
@@ -2783,7 +2765,7 @@ class Engine(
     }
 
     private fun maybeRefine() {
-        if (keyless || transOnly) return   // (v1412 — بطلب علي) التنقيح مجاله الترجمة بس — في «تفريغ بس» مفيش ترجمة تتنقّح
+        if (transOnly) return   // (v1412 — بطلب علي) التنقيح مجاله الترجمة بس — في «تفريغ بس» مفيش ترجمة تتنقّح
         if (!conf.partialRefine || !blk("refine")) return   // (v1097) T2
         val keysOk = partialKeys().isNotEmpty()
         if (!keysOk) {
@@ -3147,7 +3129,7 @@ class Engine(
     private fun fixKey(s: Sub) = "${s.start}|${s.original}"
     private fun hasRepairable(): Boolean = !transOnly && synchronized(lock) { subs.any { it.chunk !in previewChunks && LangGuard.foreign(it) && (fixTries[fixKey(it)] ?: 0) < 3 } }
     private fun repairForeignTick(): Boolean {
-        if (!running || transOnly || keyless) return false
+        if (!running || transOnly) return false
         val now = System.currentTimeMillis()
         if (now - lastFix < 12_000) return false
         val bad = synchronized(lock) { subs.filter { it.chunk !in previewChunks && LangGuard.foreign(it) && (fixTries[fixKey(it)] ?: 0) < 3 } }.take(30)
@@ -3170,43 +3152,6 @@ class Engine(
         return true
     }
 
-    // ===== (v408) 📖 نبذة عن المصطلحات الطبية/الصعبة: سطر شرح فوق الترجمة (بيتعرض زي أوصاف الأصوات isSound) =====
-    // بيشتغل في مسار الترجمة من غير جيميناي (جوجل/ML Kit/خارجي) — جيميناي بيعمل الشرح ده بنفسه من البرومبت. القاموس أوفلاين، وويكيبيديا للمصطلح المجهول (بالنت).
-    @Volatile private var noteAt = 0L
-    private var noteSeeded = false
-    private val noteShown = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private val noteScanned = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private fun noteTick(): Boolean {
-        if (transOnly || !keyless || !TermNotes.enabled() || !running || isClosed) return false
-        val now = System.currentTimeMillis()
-        if (now - noteAt < 2500L) return false
-        noteAt = now
-        if (!noteBusy.compareAndSet(false, true)) return false
-        Thread { try { noteWork() } catch (e: Exception) { host.log("⚠ النبذة: " + (e.message ?: e.javaClass.simpleName).take(80)) } finally { noteBusy.set(false) } }.apply { isDaemon = true }.start()
-        return false   // في خيط لوحده (ويكيبيديا/جوجل ممكن يبطّأوا) — عشان لفة المحرك ماتستناش
-    }
-    private val noteBusy = java.util.concurrent.atomic.AtomicBoolean(false)
-    private fun noteWork() {
-        if (!noteSeeded) {
-            noteSeeded = true
-            synchronized(lock) { subs.filter { it.isSound && it.original.startsWith("📖 ") }.forEach { s -> s.original.removePrefix("📖 ").split(" · ").forEach { k -> noteShown.add(k.trim()) } } }
-        }
-        val snap = synchronized(lock) { subs.filter { !it.isSound && it.original.isNotBlank() && it.translated.isNotBlank() && it.chunk !in previewChunks && fixKey(it) !in noteScanned } }.take(60)
-        if (snap.isEmpty()) return
-        val add = ArrayList<Sub>()
-        for (s in snap) {
-            noteScanned.add(fixKey(s))
-            val lines = ArrayList<Pair<String, String>>()   // (مفتاح المصطلح، سطر العرض)
-            for (en in TermNotes.match(s.original + "\n" + s.translated).take(2)) if (noteShown.add(en.ar)) lines.add(en.ar to ("📖 " + en.ar + ": " + en.note))
-            if (lines.isEmpty()) continue
-            add.add(Sub(s.start, maxOf(s.end, s.start + 3.5), "📖 " + lines.joinToString(" · ") { it.first }, lines.joinToString("\n") { it.second },
-                "unknown", "unknown", "none", emptyList(), emptyList(), false, false, s.chunk, isSound = true))
-        }
-        if (add.isEmpty()) return
-        synchronized(lock) { subs = (subs + add).sortedBy { it.start } }
-        host.log("📖 نبذة: اتضاف شرح لـ ${add.size} جملة فيها مصطلحات")
-        host.changed(); persist()
-    }
 
     // ===== سدّ الفجوات تلقائيًا أثناء المشاهدة (autoGapFill) =====
     /** مناطق اتترجمت بس مفيهاش جمل لمدة طويلة، قريبة من مكان التشغيل: بتتبعت بمفاتيح المراقبين/الاحتياطي وبتتعلّم بـ «» */

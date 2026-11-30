@@ -704,7 +704,7 @@ open class PlayerActivity : Activity(), Host {
             "nextlist" -> runOnUiThread { try { openNextSheet() } catch (e: Throwable) { LogStore.err("Player:rnext", e) } }   // (v712) 📃 التالي (يوتيوب)
             "tr_free", "tr_gem" -> remoteTrGuarded { engineAsk() }
             "tr_gem_acc", "tr_gem_fast", "tr_gem_quick", "tr_gem_bal" -> remoteTrGuarded { trAsked = true; h.post { EngineBlocks.applySpeedPreset(a); engineStart() } }   // (v1468) البريستات في EngineBlocks   // (v1043) الاختيار اتعمل على الموبايل — من غير نافذة على التلفزيون
-                                                "tr_gtx" -> engineTranscribeStart()
+                                                "tr_gem_audio" -> engineTranscribeStart()
             "tr_pause" -> pauseTranslate()
             "tr_cancel" -> runOnUiThread { try { cancelTranslate() } catch (e: Throwable) { LogStore.err("Player:rcancel", e) } }   // (v759) إلغاء الترجمة (مش مؤقت) من الريموت — التأكيد بيتعمل على الموبايل
             "tr_resume" -> { trAsked = true; beginTranslate() }
@@ -922,7 +922,7 @@ open class PlayerActivity : Activity(), Host {
     // (v1119) عدّاد الجمل المترجمة/المفرّغة — نفس قيمة «جمل_المحرك» في سطر التشخيص
     private fun subCountNow(): Int = try { if (::engine.isInitialized) engine.subs.size else 0 } catch (_: Throwable) { 0 }
     // (v1126) نقط حالة المفاتيح (🔵🟢🔴🟠) بره اللوج: جنب عدّاد الجمل في زرار/شارة الترجمة
-    private fun dotsNow(): String = try { val d = fastTr?.keyDots() ?: engine.keyDots(); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) في تفريغ جروك: نقطة جروك الحقيقية — fastTr الباقي من جلسة متوازنة قديمة كان بيسرّب نقط مسبح جيميناي
+    private fun dotsNow(): String = try { val d = fastTr?.keyDots() ?: engine.keyDots(); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) نقط الحالة: بنفضّل نقط fastTr لو موجودة، وإلا نقط المحرك
     private var lastDotsShown = ""
     // (v1126) كشف النت البطيء: باتشات متبعتة ومفيش ولا جملة/نسبة اتحرّكت بقالها 35ث ← إشعار (مرة/90ث) وسطر في اللوج، وإشعار تاني لما يرجع يتحرّك
     private var progKey = ""; private var progAt = 0L; private var langAskedUri = ""; private var stallNotedAt = 0L; private var stallActive = false
@@ -1070,7 +1070,7 @@ open class PlayerActivity : Activity(), Host {
             bodyHolder.addView(if (i == 0) buildLook() else buildAi())
             bodyHolder.layoutParams?.let { it.height = if (i == 0) -2 else ui.dp(330); bodyHolder.layoutParams = it }
         }
-        for ((i, t) in listOf("🔤 الشكل", "✨ الذكاء").let { if (Strict.hideTrOpts()) it.take(1) else it }.withIndex()) {   // (v699) أوفلاين كامل: تبويب اللهجة/الأسلوب/الأدوات يختفي
+        for ((i, t) in listOf("🔤 الشكل", "✨ الذكاء").withIndex()) {
             val tv = btn(t, 20f, i == 0 || aiWhy.isEmpty()) { _ -> show(i) }
             tv.setOnFocusChangeListener { _, f -> if (f) show(i) }   // يمين/شمال بيبدّل
             tabViews.add(tv); tabRow.addView(tv, lp(6))
@@ -1136,7 +1136,7 @@ open class PlayerActivity : Activity(), Host {
             }
         } catch (e: Throwable) { LogStore.err("Tv:versions", e) }
         add("📝 ترجمات الفيديو (قديم + جديد)") { sfTranslationsDialog(anchor) }
-        if (!Strict.hideTrOpts()) add("🌐 لغة / لهجة ترجمة البرنامج") { preferNative = false; tvSubDialog(1) }   // (v696) أوفلاين كامل: فصحى بس
+        add("🌐 لغة / لهجة ترجمة البرنامج") { preferNative = false; tvSubDialog(1) }
         // (v552) «ترجمة ملف الترجمة» اتشالت — السؤال بقى جوه ▶ ترجم لما الفيديو يبقى فيه سوفت صب
         add("⚙ إعدادات الترجمة") { trSettings(anchor) }
         if (groups.isEmpty() && !prog) add("ℹ مفيش ترجمة أصلية في الفيديو ده (السوفت صب والهارد صب بيتترجموا أوتوماتيك)") { }
@@ -1593,7 +1593,7 @@ open class PlayerActivity : Activity(), Host {
         val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
         fun add(l: String, a: () -> Unit) { labels.add(l); acts.add(a) }
         val tr = tvProgTr(); val hasSubs = tvHasSentences()
-        add(if (Strict.hideTrOpts()) "🌐 مصادر الترجمة (مسارات · نسخ محفوظة)" else "🌐 مصادر الترجمة (مسارات · نسخ محفوظة · لغة/لهجة)") { tvSubTracksDialog(anchor) }
+        add("🌐 مصادر الترجمة (مسارات · نسخ محفوظة · لغة/لهجة)") { tvSubTracksDialog(anchor) }
         netEntries { l, a -> add(l, a) }   // (v746) جلب ترجمة أونلاين + متصفح + ضبط توقيت
         add("🔤⏱ شكل وتوقيت الترجمة") { tvSubDialog() }
         if (hasSubs) add("📝 الجمل المترجمة") { try { if (::sentDlg.isInitialized) sentDlg.show() } catch (_: Throwable) {} }
@@ -3523,7 +3523,6 @@ open class PlayerActivity : Activity(), Host {
 
 
 
-    /** (v1422 — بطلب علي) صفحة «المحرك والترجمة» الجديدة على الموكاب المعتمد: ٣ محركات بعلامة اختيار، الضغطة بتركّب المحرك وتنزّل لوحته، والباقي بيتصغّر — وكل لوحة فيها السرعة (٣ محطات) + النوع + «تفريغ زائد ترجمة» (+ «المترجم» في لوحة ويشبر). صفحة السلايدر القديمة اتحذفت نهائيًا. */
     /** (v1432) شاشة «المحرك والترجمة»: كروت المحركات + لوحة تنزل + لاندسكيب · (v1470) الشكل القديم اتحذف بالكامل */
     private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) = trSettingsV2(anchor, onClosed)
     private fun trSettingsV2(anchor: View, onClosed: (() -> Unit)? = null) {
@@ -3619,7 +3618,7 @@ open class PlayerActivity : Activity(), Host {
                         panel.addView(fl, LinearLayout.LayoutParams(-1, -2))
                     }
                     panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })
-                    panel.addView(shNote("المفاتيح: " + (if (try { Strict.noGemKeys() } catch (_: Throwable) { false }) "❌ ناقصة" else "✅ موجودة"), try { Strict.noGemKeys() } catch (_: Throwable) { false }))
+                    panel.addView(shNote("المفاتيح: ✅ موجودة", false))
                     panel.addView(crow("🔄 دوّر على موديل", "", true) { close(); h.post { modelsPick() } })
                     return panel
                 }
@@ -3709,7 +3708,6 @@ open class PlayerActivity : Activity(), Host {
             fun armMark() { eng?.markRetro = true; h.postDelayed({ eng?.markRetro = false }, 5000L) }
             when {
                 to == TrProfile.DIA && (from != TrProfile.DIA || "dia" in kinds) -> {
-                    if (try { Strict.noGemKeys() } catch (_: Throwable) { false }) { say("🗣 اللهجة محتاجة جيميناي — الترجمة فضلت فصحى"); return }
                     val d = TrProfile.dialect()
                     engine.setDialect(d)   // (v1412 — بطلب علي) مفيش تحويل رجعي: اللي اتترجم بيفضل زي ما هو والجديد بيتترجم باللهجة مباشرة
                     say("🗣 الترجمة الجاية باللهجة $d مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو")
@@ -4258,7 +4256,7 @@ open class PlayerActivity : Activity(), Host {
         diagAt = now; diagN++
         val txtOff = try { player.exo()?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) == true } catch (_: Throwable) { false }
         // (v1116) FIX 1: النقط من المحرك الشغّال فعلًا — المتوازن (FastTr) ليه حوض مفاتيح خاص بيه، والمحرك القديم حوضه في Engine
-        val dots = try { fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقطة جروك في التشخيص
+        val dots = try { fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقط fastTr في التشخيص
         diagLog("🔬 عرض @" + fmtMs(cur) + " · حلقة_وقعت=" + bad + "(" + errN + ") · cc=" + ccOn + " · أصلية=" + nativeCue.length + "ح · مسارات_نص=" + sfNativeCountNow() + " · نص_مقفول=" + txtOff +
             " · hide=" + sfHideNative + " · ترجمة_شغالة=" + engineStarted + " · جمل_المحرك=" + engine.subs.size + " · نوع=" + (if (trIsTx()) "تفريغ" else "ترجمة") + "/علم=" + engine.transOnly + " · " + SongHint.state() + " · مفاتيح=" + dots + " · ظاهر=" + (sub.visibility == View.VISIBLE) + "/" + sub.height + " · curIdx=" + curIdx)
     }
@@ -5204,8 +5202,6 @@ open class PlayerActivity : Activity(), Host {
         if (!Design.isNew()) gTool.addView(pd("📸 لقطة إطار") { snapFrame() })   // (v469) B12
         if (!Design.isNew()) gTool.addView(pd("📑 فصول الفيديو") { chaptersSheet() })   // (v469) B9
         if (!Design.isNew()) gTool.addView(pd("⏭ التالي تلقائي: " + if (Cfg.str("autoplay_next", "1") == "1") "شغّال" else "مقفول") { v -> val on = Cfg.str("autoplay_next", "1") != "1"; Cfg.put("autoplay_next", if (on) "1" else "0"); v.text = "⏭ التالي تلقائي: " + (if (on) "شغّال" else "مقفول") })   // (v469) B13
-        // (v356) اتشالت من القايمة: ترجمة جوجل بقت اختيار جوه خط الترجمة (الإعدادات ▸ 🚀). الدالة googleTranslateNow() لسه موجودة.
-        // gTool.addView(pd("🌍 ترجمة جوجل (من غير API)") { googleTranslateNow() })
         // (v87) الإعدادات: قايمة صغيرة منسدلة بالأقسام — دوسة على قسم تفتحه دايركت (من غير شاشة القايمة الكبيرة)
         val gSet = gCol()
         gSet.addView(pk("‹ رجوع") { dismissPop(); togglePop(menuB, gTool, false) })
@@ -6173,7 +6169,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v1320) جلب موديلات المفتاح من جوجل واختيار واحد بيتطبّق على كل المفاتيح — نفس زرار الإعدادات (تغيير يدوي بس، مفيش fallback) */
     private fun modelsPick() {
-        val k = try { Cfg.allMainKeys().filter { it != LocalKey.ID && it.isNotBlank() }.firstOrNull() } catch (_: Throwable) { null }
+        val k = try { Cfg.allMainKeys().filter { it.isNotBlank() }.firstOrNull() } catch (_: Throwable) { null }
         if (k == null) { Notice.show(this, "ضيف مفتاح API الأول", 2300L); return }
         Notice.show(this, "⏳ بجيب الموديلات…", 2300L)
         Thread {
@@ -8011,7 +8007,7 @@ open class PlayerActivity : Activity(), Host {
                 Cfg.put("hard_mode", "0")
                 if (::visual.isInitialized && visual.running) { visual.stop(); visOv.showBoxes(emptyList()); visAutoRun = false; visLog("🎙 صوتي بس — الوضع البصري اتقفل") }
             } catch (e: Throwable) { LogStore.err("Player:srcAudio", e) }
-            SourceMode.HYBRID -> if (!Strict.noGemKeys()) {   // (v410) البصري جيميناي = أونلاين بس
+            SourceMode.HYBRID -> {
                 Cfg.put("hard_mode", if (SourceMode.kind() == "hard") "1" else "0")
                 startVisualNow("🎙+👁 هجين · " + SourceMode.kindLabel())
             }
@@ -8029,7 +8025,6 @@ open class PlayerActivity : Activity(), Host {
     private fun startVisualNow(tag: String): Boolean {
         try {
             if (!::visual.isInitialized) return false
-            if (Strict.noGemKeys()) { say(Strict.NO_VISUAL_MSG); return false }   // (v410)
             if (!conf.visKeys.any { it.length > 10 }) { say("👁 ضيف مفتاح للوضع البصري الأول (الإعدادات ← 🔑 المفاتيح ← مفتاح الوضع البصري)"); return false }
             visAutoRun = false; visual.mode = "scene"
             if (!visual.running) visualStart()
@@ -8044,9 +8039,9 @@ open class PlayerActivity : Activity(), Host {
         // (v297) اللهجة الفعلية بتتحط على المحرك في كل المسارات (كانت في الأوفلاين والسحابي بس) وبتظهر في إشعار واللوج
         try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
         try {
-            val eff = if (Strict.hideTrOpts()) "فصحى" else Cfg.str("conv_dialect", "").ifBlank { Cfg.str("lang", "فصحى") }.ifBlank { "فصحى" }   // (v696) أي لهجة محفوظة = فصحى في الأوفلاين الكامل (من غير مسح إعداداتك)
+            val eff = Cfg.str("conv_dialect", "").ifBlank { Cfg.str("lang", "فصحى") }.ifBlank { "فصحى" }
             LogStore.add("🗣 لهجة الترجمة الفعلية: " + eff + " (conv_dialect='" + Cfg.str("conv_dialect", "") + "' · lang='" + Cfg.str("lang", "") + "')")
-            if (!pl.only && !Strict.hideTrOpts()) h.postDelayed({ try { Notice.show(this, "🗣 لهجة الترجمة: " + eff, 2600L) } catch (_: Throwable) {} }, 500L)
+            if (!pl.only) h.postDelayed({ try { Notice.show(this, "🗣 لهجة الترجمة: " + eff, 2600L) } catch (_: Throwable) {} }, 500L)
         } catch (_: Throwable) {}
         try { if (::engine.isInitialized) engine.transOnly = pl.only } catch (e: Throwable) { LogStore.err("Player:transOnly", e) }   // (v280) تفريغ بس
         run {
@@ -8064,7 +8059,6 @@ open class PlayerActivity : Activity(), Host {
     /** (v297) اختيار بريست والترجمة شغّالة/موجودة: يتطبّق على الباتشات الجاية بس (اللي اتترجم يفضل) ولا يعيد من الأول خالص (القديمة بتتحفظ في 🗂) */
 
     private fun applyPreset(pr: TrPresets.P, keepOnly: Boolean = false, fresh: Boolean = false, startNow: Boolean = true) {
-        if (Strict.noGemini()) { Cfg.put("tr_mode_id", "") }   // (v410) بريست أونلاين = المحرك الحالي
         if (!keepOnly) try { if (::engine.isInitialized) engine.transOnly = false } catch (_: Throwable) {}   // (v280)
         val kv = TrPresets.apply(pr)
         if (pr.id == TrPresets.HARD_ID) {

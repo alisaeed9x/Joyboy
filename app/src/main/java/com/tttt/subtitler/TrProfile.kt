@@ -50,7 +50,7 @@ object TrProfile {
     fun mode(): Int = try { modeOf(kind(), Cfg.str("conv_dialect", ""), Cfg.str("lang", "فصحى")) } catch (_: Throwable) { MSA }
 
     /** (v1100) T2b: هل المستخدم اختار لهجة صريحة؟ — الشدة وقتها لازم تشتغل حتى لو السلايدر سريع (Engine.toneB) */
-    fun forcesTone(): Boolean = try { mode() == DIA && !Strict.hideTrOpts() } catch (_: Throwable) { false }
+    fun forcesTone(): Boolean = try { mode() == DIA } catch (_: Throwable) { false }
 
     fun dialects(): List<String> = TrWizard.dialects.filter { it != "فصحى" }
 

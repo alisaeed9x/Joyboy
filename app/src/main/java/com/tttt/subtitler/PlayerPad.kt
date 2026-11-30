@@ -189,7 +189,7 @@ object PlayerPad {
             }
             fun go(a: String, v: Long = 0L) {
                 // (v1102) أوامر ترجمة جيميناي: لو مفيش مفتاح على الموبايل شاشة المفاتيح تفتح هنا على الموبايل (مش على التلفزيون) وبعد الحفظ الأمر يكمّل؛ ولو فيه مفاتيح بتتبعت للتلفزيون قبل الأمر
-                val gemCmd = a == "tr_gem" || a == "tr_free" || a == "tr_gtx" || a.startsWith("tr_gem_")
+                val gemCmd = a == "tr_gem" || a == "tr_free" || a == "tr_gem_audio" || a.startsWith("tr_gem_")
                 if (gemCmd && !RemoteClient.hasKeys() && act.needGeminiKey { go(a, v) }) return
                 Thread {
                     try {
@@ -472,7 +472,7 @@ object PlayerPad {
                     grp(body, "🔤 ترجمة")
                     opt(body, "☁ ترجم بجيميناي (الوضع من ⚙ إعدادات الترجمة)") { go("tr_gem"); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
                     grp(body, "✍ تفريغ بس (من غير ترجمة)")
-                    opt(body, "☁ بجيميناي (من الصوت)") { go("tr_gtx"); close() }
+                    opt(body, "☁ بجيميناي (من الصوت)") { go("tr_gem_audio"); close() }
                 } else {
                     opt(body, if (paused) "▶ كمّل الترجمة" else "⏸ إيقاف مؤقت") { go(if (paused) "tr_resume" else "tr_pause"); close() }
                     opt(body, "⏹ إلغاء الترجمة (مش مؤقت)") { close(); confirmCancelTr() }

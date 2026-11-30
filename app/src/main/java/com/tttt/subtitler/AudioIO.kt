@@ -63,7 +63,7 @@ object Decoder {
             var rate = if (fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE) else 44100
             var ch = if (fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
             var enc = 2
-            // (v1381 — بطلب علي: «أول باتش مبيتفرغش») الـdeadline كان ثابت 90ث: باتش جروك ٣٠ دقيقة بيتفك على جهاز علي في ~94ث فكان بيفشل بالتايم-آوت ويتعاد من الأول. دلوقتي السقف على قد المدة المطلوبة + حارس «واقف من غير خرج» ٣٠ث
+            // (v1381) الـdeadline كان ثابت 90ث: باتش ٣٠ دقيقة كان بيتفك في ~94ث فكان بيفشل بالتايم-آوت ويتعاد من الأول. دلوقتي السقف على قد المدة المطلوبة + حارس «واقف من غير خرج» ٣٠ث
             val spanSec = ((endUs - startUs) / 1_000_000.0).coerceAtLeast(1.0)
             val deadline = System.currentTimeMillis() + 90_000L + (spanSec * 300.0).toLong()
             var lastProgress = System.currentTimeMillis()
@@ -260,7 +260,7 @@ class FileSource(
             var retried = false
             var lateW: WavChunk? = null   // (v1381) نتيجة المحاولة الأولى لو بدأت متأخر — ماتضيعش لو المحاولة الطازجة رجّعت فاضي
             while (true) {
-                // (v1377 — بطلب علي: «جروك أول باتش مجاش كامل») نتيجة فاضية من extractor متداول ممكن يكون في حالة بايظة: بنرميه ونجرب مرة أخيرة بواحد طازج، مع عدادات تشخيص في اللوج قبل الحكم إن المقطع من غير صوت
+                // (v1377) نتيجة فاضية من extractor متداول ممكن يكون في حالة بايظة: بنرميه ونجرب مرة أخيرة بواحد طازج، مع عدادات تشخيص في اللوج قبل الحكم إن المقطع من غير صوت
                 val e = if (retried) openNew() else acquire(); val f = fmt ?: e.getTrackFormat(track.coerceAtLeast(0))
                 val startUs = (startSec * 1_000_000).toLong(); val endUs = (endSec * 1_000_000).toLong()
                 try {

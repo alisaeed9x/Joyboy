@@ -570,7 +570,7 @@ class MainActivity : Activity() {
                     ui.text("أسلوب الترجمة:", 12f, th.muted),
                     ui.chips(styles, { Cfg.str("tone_style", "").ifBlank { "تلقائي" } }) { style = it; save(); Cfg.put("tone_style", if (it == "تلقائي") "" else it) },
                     ui.text("الشدة (بتشتغل مع شعبي / جرئ / تلقائي بس):", 12f, th.muted), toneDegChips,
-                    ui.noHint()).apply { if (Strict.hideTrOpts()) visibility = View.GONE },
+                    ui.noHint()),
                 ui.section("🏠 اللغة الأساسية", false,
                     ui.noHint(),
                     ui.chips(baseLangs.map { it.second }, { baseLangName() }) { n -> Cfg.put("base_lang", baseLangs.firstOrNull { it.second == n }?.first ?: "ar") }),

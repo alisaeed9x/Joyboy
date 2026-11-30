@@ -266,13 +266,9 @@ object Cfg {
     }
 
     fun snapshot(): Conf {
-        val (main0, rf0, bk0) = roles()
-        // (v369) وضع أومني روت: مفاتيح جيميناي مابتتلمسش خالص (المحرك يشتغل بمفتاح محلي وهمي، والطلبات كلها بأومني روت)
-        val omni = false   // (v395) وضع أومني روت اتشال
-        val strict = Strict.noGemKeys()   // (v436) وضع من غير جيميناي: المفاتيح بتتصفّر (مفتاح محلي وهمي بس)
-        val rf = if (omni || strict) emptyList() else rf0
-        val bk = if (omni || strict) emptyList() else bk0
-        val main = if (omni || strict) listOf(LocalKey.ID) else main0
+        val (main, rf0, bk0) = roles()
+        val rf = rf0
+        val bk = bk0
         return Conf(
             main, bk, str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT },
             str("lang", "فصحى"), str("style", "تلقائي"),
@@ -638,9 +634,7 @@ object Quota {
     @Synchronized fun used(model: String, now: Long = System.currentTimeMillis()): Int = read(now).getJSONObject("m").optInt(model, 0)
 }
 
-/** (v259) «مفتاح محلي» وهمي: بيتحط مكان مفاتيح جيميناي لما الأوفلاين + ترجمة جوجل شغّالين ومفيش ولا مفتاح — عشان المحرك يبدأ. عمره ما بيتبعت لجيميناي (Api.generate بيرمي NoKey) */
-object LocalKey { const val ID = "local-offline-no-key" }
-class NoKey : Exception("مفيش مفتاح جيميناي — الأوفلاين وجوجل شغّالين من غير مفتاح، بس الخطوة دي محتاجة جيميناي")
+class NoKey : Exception("مفيش مفتاح جيميناي — ضيف مفتاح من الإعدادات")
 class ApiErr(val code: Int, val raw: String) : Exception("[$code] $raw")
 class Unsupported(msg: String) : Exception(msg)
 
@@ -684,7 +678,6 @@ object Api {
 
     /** (v1286) شات متعدد الأدوار مع systemInstruction ومرفق اختياري (صورة/PDF/صوت) — بيرمي ApiErr بكود HTTP عشان الشات يبدّل المفتاح */
     fun generateChat(model: String, key: String, system: String, turns: List<Pair<String, String>>, mime: String?, data: ByteArray?, maxTokens: Int = 2048, temp: Double = 0.7): Result {
-        if (key == LocalKey.ID) throw NoKey()
         Quota.hit(model); Stats.req(model, key)
         val contents = org.json.JSONArray()
         for ((i, t) in turns.withIndex()) {
@@ -789,7 +782,6 @@ object Api {
 
     fun generate(model: String, key: String, prompt: String, wav: ByteArray? = null,
                  maxTokens: Int = 8192, temp: Double = 0.1, json: Boolean = true, search: Boolean = false): Result {
-        if (key == LocalKey.ID) throw NoKey()   // (v259)
         val n = gemSeq.incrementAndGet()
         val kind = if (wav != null) "صوت" else "نص"
         val tail = "…" + key.takeLast(4)
@@ -809,7 +801,7 @@ object Api {
         }
     }
 
-    /** (v443) طلب على موديل بعينه بمفتاح حقيقي (بيستعمله FreeLLM وهو بيلف على الموديلات) */
+    /** (v443) طلب على موديل بعينه بمفتاح حقيقي */
     fun generateModel(model: String, key: String, prompt: String, wav: ByteArray?, maxTokens: Int, temp: Double, json: Boolean, search: Boolean): Result =
         generateInner(model, key, prompt, wav, maxTokens, temp, json, search)
     private fun generateInner(model: String, key: String, prompt: String, wav: ByteArray?,
@@ -837,11 +829,10 @@ object Api {
     /**
      * (v1065 — وضع الترجمة السريعة ⚡) نفس generate بس بـ streamGenerateContent?alt=sse:
      * onText بيتنده بالنص المتجمّع كل ما يوصل جزء من الرد، فالجمل المترجمة تظهر قبل ما الباتش كله يخلص.
-     * أي حالة خاصة (مفتاح محلي/FreeLLM، أو 400 بسبب التفكير/سقف التوكنز) بتروح لـ generate العادي.
+     * الحالات الخاصة (زي 400 بسبب التفكير/سقف التوكنز) بتروح لـ generate العادي.
      */
     fun generateStream(model: String, key: String, prompt: String, wav: ByteArray?,
                        maxTokens: Int, temp: Double, onText: (String) -> Unit): Result {
-        if (key == LocalKey.ID) return generate(model, key, prompt, wav, maxTokens, temp, true, false)
         val n = gemSeq.incrementAndGet()
         val t0 = System.currentTimeMillis()
         LogStore.add("🌐 [جيميناي #$n] طلب ⚡stream ← ${model.removePrefix("gemini-")} · مفتاح …${key.takeLast(4)} · " + (if (wav != null) "صوت ${wav.size / 1024}KB" else "نص ${prompt.length}حرف"))

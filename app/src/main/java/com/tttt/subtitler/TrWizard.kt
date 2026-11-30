@@ -13,7 +13,7 @@ import android.widget.LinearLayout
  * (v254) شاشة «طريقة الترجمة»: زرار ▶ ترجمة قبل البداية بيسأل خطوة خطوة (جودة الصوت ← «تحفظ الإعداد؟»).
  * لو اتحفظ، الضغطة الجاية على ▶ ترجمة بتبدأ بيه على طول، وزرار ⚙ الصغير جنب ▶ ترجمة بيفتح نفس الشاشة لتغييره.
  * المفاتيح: tr_saved / tr_mode (online) / tr_online (id بريست أو current) / tr_method.
- * (v1466) جيميناي هو المحرك الوحيد — مسارات الأوفلاين/الوشبر/جروك اتحذفت بالكامل.
+ * (v1466) جيميناي هو المحرك الوحيد.
  */
 object TrWizard {
     /** (v291) ⓪ المصدر: القيم المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص (أو فورًا في «بصري بس») */
@@ -52,7 +52,6 @@ object TrWizard {
 
     /** اللهجة المطلوبة (غير الفصحى) من الإعدادات: «لهجة التحويل» لو متحددة، وإلا لغة الترجمة. "" = فصحى */
     fun dialectWanted(): String {
-        if (Strict.hideTrOpts()) return ""   // (v696) أوفلاين كامل = فصحى دايمًا (الإعداد المحفوظ للأونلاين ما بيتمسحش)
         val d = Cfg.str("conv_dialect", "").ifBlank { Cfg.str("lang", "فصحى") }.trim()
         return if (d.isEmpty() || d == "فصحى") "" else d
     }
@@ -61,7 +60,7 @@ object TrWizard {
     val dialects = listOf("فصحى", "مصري")
 
     /** فيه مفتاح جيميناي واحد على الأقل (أساسي أو احتياطي)؟ لو مش عارف يفحص يرجّع true */
-    fun hasGeminiKey(): Boolean = try { Cfg.snapshot().let { c -> (c.keys + c.backup + c.refine).any { it != LocalKey.ID && it.length > 10 } } } catch (_: Throwable) { true }
+    fun hasGeminiKey(): Boolean = try { Cfg.snapshot().let { c -> (c.keys + c.backup + c.refine).any { it.length > 10 } } } catch (_: Throwable) { true }
 
     const val NO_NET_CLOUD = "📵 مفيش نت — التفريغ والترجمة السحابيين محتاجين اتصال بالنت، اتصل بالنت"
 
