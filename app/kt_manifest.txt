@@ -50,9 +50,11 @@ com/tttt/subtitler/Downloader.kt
 com/tttt/subtitler/DragTrash.kt
 com/tttt/subtitler/Dub.kt
 com/tttt/subtitler/EndOverlay.kt
+com/tttt/subtitler/EngGemPlug.kt
 com/tttt/subtitler/Engine.kt
-com/tttt/subtitler/EngineBlocks.kt
 com/tttt/subtitler/EngineBackend.kt
+com/tttt/subtitler/EngineApi.kt
+com/tttt/subtitler/EngineRegistry.kt
 com/tttt/subtitler/EqView.kt
 com/tttt/subtitler/ExtrasFlags.kt
 com/tttt/subtitler/FastId.kt
