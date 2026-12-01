@@ -148,6 +148,8 @@ class Engine(
     var onFinished: ((Boolean) -> Unit)? = null
     @Volatile var fatal: String? = null
         private set
+    /** (v1512) كتابة fatal من الغلاف المحلي (LocalEngine) */
+    fun setFatal(v: String?) { fatal = v }
     @Volatile private var source: AudioSource? = null
     private val rr = AtomicInteger(0)
     /** (v1415) ماسورة جيميناي: تنفيذ طلبات جيميناي (السريع/التقسيم/السباق) جوه عقد المواسير */

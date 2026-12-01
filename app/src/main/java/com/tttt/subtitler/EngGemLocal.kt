@@ -113,7 +113,7 @@ class LocalEngine(val e: Engine) : EngineBackend {
         set(v) { e.onFinished = v }
     override var fatal: String?
         get() = e.fatal
-        set(v) { e.fatal = v }
+        set(v) { e.setFatal(v) }
     override fun loadSnapshot(list: List<Sub>) { e.loadSnapshot(list) }
     override fun appliedCount(): Int = e.applied.size
     override fun clearMarks() { e.clearMarks() }
