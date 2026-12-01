@@ -133,6 +133,7 @@ object Cfg {
         try { p.registerOnSharedPreferenceChangeListener(snapListener) } catch (_: Throwable) {}
         TrWizard.appCtx = c.applicationContext   // (v255) فحص النت لإشعار ترجمة جوجل
         try { PromptStore.init(c.applicationContext) } catch (e: Throwable) { LogStore.err("Cfg:prompts", e) }   // (v288) البرومبتات المعدّلة
+        try { ModelDl.init(c.applicationContext.filesDir, listOfNotNull(c.applicationContext.externalMediaDirs.firstOrNull()?.let { File(it, "models") })) } catch (e: Throwable) { LogStore.err("Cfg:modeldl", e) }   // (v1532) مركز الموديلات قبل ما المحركات تسجّل موديلاتها
         EngineRegistry.attach()   // (v1497) كل محرك بيربط حالته (كوتة · هجرات الموديل) من عنده
         Stats.load = { p.getString("stats", "") ?: "" }
         Stats.save = { p.edit().putString("stats", it).apply() }

@@ -346,3 +346,12 @@ com/tttt/subtitler/HistRails.kt
 com/tttt/subtitler/RemoteGlyph.kt
 com/tttt/subtitler/EngGemPrompts.kt
 com/tttt/subtitler/EngineList.kt
+com/tttt/subtitler/PlugKit.kt
+com/tttt/subtitler/SimpleEngine.kt
+com/tttt/subtitler/ModelDl.kt
+com/tttt/subtitler/ModelCenterUi.kt
+com/tttt/subtitler/GFreeTr.kt
+com/tttt/subtitler/EngGroqApi.kt
+com/tttt/subtitler/EngGroqPlug.kt
+com/tttt/subtitler/EngWhisper.kt
+com/tttt/subtitler/EngMoon.kt

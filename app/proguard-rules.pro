@@ -80,3 +80,9 @@
 -keep class org.apache.commons.compress.** { *; }
 -dontwarn org.apache.commons.**
 -dontwarn com.fasterxml.jackson.**
+
+# v1532: JNI (whisper.cpp) + Moonshine AAR — لازم الأسماء تفضل زي ما هي
+-keep class com.tttt.subtitler.WhisperLib { *; }
+-keepclasseswithmembernames class * { native <methods>; }
+-keep class ai.moonshine.** { *; }
+-dontwarn ai.moonshine.**

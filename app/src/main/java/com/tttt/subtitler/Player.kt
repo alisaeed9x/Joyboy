@@ -2765,6 +2765,7 @@ open class PlayerActivity : Activity(), Host {
         if (remote) { remoteBegin(auto); return }
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         val asked = trAsked; trAsked = false
+        syncSessionToEngine()   // (v1532) المحرك المختار = المحرك اللي هيشتغل (من غير تخمين)
         if (!auto && softGate()) return
         if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false
         val srcPlan = SourceMode.startPlan()   // (v1530) قرار زرار «ترجم» الواحد من نقطة واحدة: الوضع المختار بيحدد مين يشتغل بالظبط (صوتي/بصري/هجين)
@@ -2928,10 +2929,10 @@ open class PlayerActivity : Activity(), Host {
         val dlB = b("⬇", 0xFF363636.toInt()) { dlRef?.let { downloadPopup(it) } }
         dlRef = dlB
         if (MtGlass.on() && MtLook.hideDl()) dlB.visibility = View.GONE   // (v899) إعداد MeeTube: إخفاء الزرار
-        var trRef: TextView? = null
-        val tr = b("▶ ترجم ▾", 0xFFE53935.toInt()) { trRef?.let { trMainClick(it) } }   // (v254) قبل البداية: الإعداد المحفوظ أو شاشة «طريقة الترجمة»
-        trRef = tr
-        tr.setOnLongClickListener { v -> translateMenu(v); true }   // (v1326) ضغطة مطوّلة على «ترجم»: شيت اختيار النظام
+        val trSet = EngineRegistry.ALL.map { pl -> pl to b("▶ ترجم ▾", pl.color) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
+        for ((_, tv) in trSet) { tv.setOnClickListener { trMainClick(tv) }; tv.setOnLongClickListener { v -> translateMenu(v); true } }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
+
+
         var gearRef: TextView? = null
         val gearB = b("⚙", 0xFF363636.toInt()) { gearRef?.let { trSettings(it) } }   // (v1097) T2: إعدادات الترجمة + سلايدر سريع↔دقيق
         gearRef = gearB
@@ -2977,18 +2978,18 @@ open class PlayerActivity : Activity(), Host {
         }
         if (compact) {
             // الشريط السفلي: شريحة صغيرة بنسبة الترجمة (⏳ 19%) — دوس عليها تتفرد: إيقاف/استئناف + اللغة، وبتتلم لوحدها بعد 5 ثواني
-            var chipRef: TextView? = null
-            val chipB = b("▶ ترجم ▾", 0xFFE53935.toInt()) { chipRef?.let { trMainClick(it) } }   // (v415) زرار واحد بقايمة منسدلة
-            chipRef = chipB
-            chipB.setOnLongClickListener { v -> translateMenu(v); true }   // (v1326) ضغطة مطوّلة على «ترجم»: شيت اختيار النظام
+            val chipSet = EngineRegistry.ALL.map { pl -> pl to b("▶ ترجم ▾", pl.color) { } }   // (v1532) زرار لكل محرك
+            for ((_, tv) in chipSet) { tv.setOnClickListener { trMainClick(tv) }; tv.setOnLongClickListener { v -> translateMenu(v); true } }
+
+
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية
             val pz = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 8); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
                 setOnClickListener { if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) إيقاف مؤقت / كمّل ظاهر جنب «ترجم» (كان جوه القايمة بس)
             val cx = stopBtn(8)   // (v741) مربع أبيض مرسوم باليد جوه الأحمر (كان بيختفي)
-            tidy(chipB); dlB.setPadding(0, 0, 0, 0)
+            for ((_, tv) in chipSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
             // (v1097) T2: «ترجم/النسبة» و⚙ جوه حاوية واحدة — الصف بيلفّ (FlowRow) فمنع ⚙ إنه ينزل سطر لوحده لما نص الشريحة يطول وهي شغّالة
             val chipGear = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            chipGear.addView(chipB, lp(-2))   // (v415) زرار «ترجم» الواحد
+            for ((_, tv) in chipSet) chipGear.addView(tv, lp(-2))   // (v415) (v1532) زرار «ترجم» لكل محرك — واحد بس ظاهر
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 17f; chipGear.addView(gearB, sq())
             chipGear.addView(ccV, sq()); chipGear.addView(plusB, sq()); chipGear.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(chipGear, LinearLayout.LayoutParams(-2, -2))
@@ -3005,12 +3006,14 @@ open class PlayerActivity : Activity(), Host {
                 paintSub()   // (v1137)
                 gearB.visibility = View.VISIBLE   // (v1097) ⚙ ظاهر دايمًا جنب «ترجم» حتى والترجمة شغّالة
                 lgB.visibility = if (caps().dialect) View.VISIBLE else View.GONE   // (v444) بس في الأوضاع اللي فيها لهجات
+                for ((pl, chipB) in chipSet) {
+                chipB.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
                 if (!started) {
                     val tx = trIsTx()
                     val soft = hasSoftSubNow()
-                    chipB.text = if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) modeShort في التفريغ بيبدأ بـ«✍ تفريغ» أصلًا — كانت بتطلع «تفريغ · تفريغ»
+                    chipB.text = if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) modeShort في التفريغ بيبدأ بـ«✍ تفريغ» أصلًا — كانت بتطلع «تفريغ · تفريغ»
                     val aur = Design.isNew() && !soft && !tx
-                    chipB.background = if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else 0xFFE53935.toInt(), 0x33FFFFFF, 12)
+                    chipB.background = if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color, 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 else {
@@ -3018,13 +3021,14 @@ open class PlayerActivity : Activity(), Host {
                     chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
+                }
             }
         } else {
             val pz2 = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 10); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
                 setOnClickListener { if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) (v1137) مرسوم باليد
             val cx2 = stopBtn(10)   // (v741)
-            tidy(tr); dlB.setPadding(0, 0, 0, 0)
-            row.addView(tr, lp(0).apply { width = 0; weight = 3.6f })   // (v415) زرار «ترجم» الواحد
+            for ((_, tv) in trSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
+            for ((_, tv) in trSet) row.addView(tv, lp(0).apply { width = 0; weight = 3.6f })   // (v415) (v1532) زرار لكل محرك
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 19f; row.addView(gearB, sq())   // (v1097) T2
             row.addView(ccV, sq()); row.addView(plusB, sq()); row.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(pz2, sq())
@@ -3032,13 +3036,16 @@ open class PlayerActivity : Activity(), Host {
             if (webVid) { row.addView(qBtn(), lp(0).apply { width = 0; weight = 1.2f }); row.addView(aBtn(), lp(0).apply { width = 0; weight = 0.9f }); row.addView(dlB, sq()) }
             trUpdaters.add {
                 val paused = ::engine.isInitialized && engine.userPaused
-                tr.visibility = View.VISIBLE; gearB.visibility = View.VISIBLE   // (v1097)
+                gearB.visibility = View.VISIBLE   // (v1097)
                 val tx = trIsTx()
                 val soft = hasSoftSubNow()
-                LoadUi.set(tr, if (!engineStarted) (if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) نفس إصلاح تكرار «تفريغ · تفريغ»
+                for ((pl, tr) in trSet) {
+                tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
+                LoadUi.set(tr, if (!engineStarted) (if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) نفس إصلاح تكرار «تفريغ · تفريغ»
                 val aur2 = Design.isNew() && !engineStarted && !soft && !tx
-                tr.background = if (aur2) auroraPill(10) else ui.box(if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else 0xFFE53935.toInt()) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
+                tr.background = if (aur2) auroraPill(10) else ui.box(if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
+                }
                 pz2.visibility = if (engineStarted) View.VISIBLE else View.GONE
                 cx2.visibility = if (engineStarted) View.VISIBLE else View.GONE
                 pz2.playing = !paused
@@ -3578,11 +3585,14 @@ open class PlayerActivity : Activity(), Host {
                 fun loadEng(k: String) {
                     val sp = Cfg.str(engKey(k, "spd"), ""); if (sp.isNotBlank()) setSpeedSt(sp.toIntOrNull() ?: 1)
                     val dl = Cfg.str(engKey(k, "dia"), "")
-                    if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
+                    if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && EngineRegistry.byId(k)?.caps?.dialect == true) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
                 }
                 fun selectEngine(kind: String) {
                     EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); say(b.label() + " بيفرّغ الصوت") }   // (v1491) الاختيار بيتكتب في engine_id
                     loadEng(kind)   // (v1440) المحرك بيرجّع سرعته ولهجته المحفوظة
+                    if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }   // (v1532) محرك من غير لهجة: رجوع لفصحى بدل وضع لهجة ميت
+                    try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1532) جلسة المحرك الجديد
+                    try { updateTr() } catch (_: Throwable) {}   // (v1532) زرار «ترجم» بتاع المحرك الجديد يظهر فورًا
                     paintSave(); again()
                 }
 
@@ -3626,14 +3636,14 @@ open class PlayerActivity : Activity(), Host {
                     val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), 0, ui.dp(6), 0) }
                     val plug = try { EngineRegistry.byId(kind) ?: EngineRegistry.current() } catch (_: Throwable) { EngineRegistry.current() }   // (v1518) إعدادات المحرك المعلنة (R2)
                     val audioOff = SourceMode.get() == SourceMode.VISUAL   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف
-                    // (v1440) السرعة: لهذا المحرك بس
-                    if (!audioOff) {
+                    // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
+                    if (!audioOff && plug.speedPresets.isNotEmpty()) {
                         panel.addView(csec("السرعة"))
                         val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
                         panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> Cfg.put(engKey(kind, "spd"), st.toString()); setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() })
                     }
                     val tx = TrProfile.uiMode() == TrProfile.TX
-                    {
+                    if (plug.caps.dialect) {   // (v1532) كان «{» لوحده من وقت فصل المحركات — قسم اللهجة ماكانش بيترسم خالص؛ دلوقتي بيظهر للمحرك اللي بيدعم لهجة بس
                         panel.addView(csec("اللهجة"))
                         val ds = listOf("فصحى") + TrProfile.dialects()
                         val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"
@@ -3660,8 +3670,8 @@ open class PlayerActivity : Activity(), Host {
                         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
                         dv.setContentView(bx); dv.show()
                     })
-                    panel.addView(shNote("المفاتيح: ✅ موجودة", false))
-                    panel.addView(crow("🔄 دوّر على موديل", "", true) { close(); h.post { modelsPick() } })
+                    panel.addView(shNote(if (plug.keysReady()) "المفاتيح: ✅ " + plug.keys.summary() else "⚠ مفيش مفتاح للمحرك ده — ضيفه من 🔑 المفاتيح", !plug.keysReady()))   // (v1532) كانت «✅ موجودة» دايمًا حتى من غير مفتاح
+                    if (plug.hasModelChoice) panel.addView(crow("🔄 دوّر على موديل", "", true) { close(); h.post { modelsPick() } })   // (v1532) بس للمحرك اللي عنده اختيار موديل من قايمة
                     return panel
                 }
 
@@ -3947,6 +3957,7 @@ open class PlayerActivity : Activity(), Host {
             }
         }
         fun keysSection() {
+            if (!EngineRegistry.current().needsKey) return   // (v1532) محرك على الجهاز: مفيش مفاتيح
             col.addView(shHead("🔑 " + EngineRegistry.current().keysTitle, "$keysN مفتاح" + (if (mk == EngineRegistry.MK_TR) EngineRegistry.current().keysHintTr else "")))
             col.addView(shRow("➕ ضيف مفتاح " + EngineRegistry.current().nameAr) {
                 setPop?.dismiss()
@@ -6578,6 +6589,18 @@ open class PlayerActivity : Activity(), Host {
     /** (v117) الدخول الفوري: تحميل الترجمة المحفوظة بيتم في خيط خلفي — الشاشة بتفتح على طول واللودنج بيلف لحد ما تتحمّل البيانات */
     @Volatile private var engineReady = false
     private var pendingBegin = false
+    /** (v1532) المحرك اللي الجلسة الحالية اتبنت له */
+    @Volatile private var sessPlugId = ""
+    /** (v1532) لو المحرك المختار اتغيّر بعد ما الجلسة اتبنت: بنقفل القديمة وبنبني جلسة للمحرك الجديد — من غير ده «ترجم» كان بيشغّل المحرك القديم. نقطة واحدة بتتنده من اختيار المحرك ومن بدء الترجمة */
+    private fun syncSessionToEngine() {
+        if (remote || !::engine.isInitialized || sessPlugId.isEmpty()) return
+        val id = EngineRegistry.current().id
+        if (sessPlugId == id) return
+        LogStore.add("🔁 المحرك اتغيّر (" + sessPlugId + " ← " + id + ") — بنبني جلسة جديدة للمحرك المختار")
+        try { engineStarted = false; fastTr = null; trPct = 0 } catch (_: Throwable) {}
+        initEngine()
+        try { updateTr() } catch (_: Throwable) {}
+    }
     private fun initEngine() {
         if (remote) { initRemoteEngine(); return }
         try { if (TrProfile.restore()) conf = Cfg.snapshot() } catch (_: Throwable) {}   // (v1098) T3: فيديو جديد ← الإعدادات المحفوظة (نوع/لهجة/شدة/وضع)
@@ -6602,6 +6625,7 @@ open class PlayerActivity : Activity(), Host {
         val gh = GuardedHost(this); guard = gh
         val eng = EngineRegistry.session(EngineSessionArgs(conf, { makeSource(sp) }, store, gh, { p -> assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() } }))   // (v1495) S5: المحرك الحالي بيبني الجلسة
         eng.persistBlocked = true
+        sessPlugId = EngineRegistry.current().id   // (v1532) المحرك اللي الجلسة دي اتبنت له — لو اتغيّر بعدها بتتبني جلسة جديدة (syncSessionToEngine)
         // (v1167) سجل اللوجات: تشغيلة جديدة لكل فتحة فيديو (إلا المتخفي · الريموت · عرض لوج محفوظ)
         val lap0 = intent.getStringExtra("logarc")?.takeIf { it.isNotBlank() } ?: LogArchive.takePending(vid)
         if (lap0 != null) { logArcPlay = lap0; logArcPlayVid = vid } else if (logArcPlayVid != vid) logArcPlay = null   // إعادة initEngine لنفس الفيديو (رابط متأخر) بتفضل في وضع العرض

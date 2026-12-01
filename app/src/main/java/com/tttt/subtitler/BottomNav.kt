@@ -126,6 +126,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             GAlert(act).setTitle("📺 التلفزيون").setItems(labels) { _, _ -> TvModeFab.toggleAlways(act) }.setNegativeButton("إغلاق", null).show()
         }) { TvModeFab.toggle(act) })
         val sys = ArrayList<MoreItem>()
+        sys.add(MoreItem("📦", "مركز الموديلات", false) { try { collapseMore(); ModelCenterUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:models", e) } })   // (v1532) كل موديلات التفريغ على الجهاز: تنزيل + شريط تقدّم + سرعة + متبقي
         sys.add(MoreItem("📊", "النت والداتا", false) { try { collapseMore(); NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } })
         if (!tvDev) sys.add(MoreItem("🔄", "مركز التحديث", false) { try { if (Design.isNew()) UpdateSheet.show(act) else GhCiUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:gh", e) } }.also { it.badge = Upd.count })   // (v861) تحديث البرنامج + تحديث التلفزيون + لوج الفشل
         if (!tvDev) sys.add(MoreItem("📤", "إرسال التحديث للتلفزيون", false) { try { RemoteClient.forcePushFlow(act) } catch (e: Throwable) { LogStore.err("Nav:pushUpd", e) } })   // (v1048) من صفحة «المزيد» مباشرة

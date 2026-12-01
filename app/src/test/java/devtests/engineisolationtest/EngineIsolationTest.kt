@@ -56,10 +56,13 @@ fun runAll(): Int {
     chk("هجرة: تكرارها آمن", p.m["e.gemini.dual_listen"] == 2 && p.m["engine_id"] == "gemini")
 
     // --- إيكو مخفي بدون dev_engines
-    chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini") && EngineRegistry.byId("echo") == null)
+    chk("v1532: كل محرك ليه مفاتيحه الخاصة بمساحة اسمه (e.<id>.keys) ومفيش تقاطع", listOf("gemini", "groq", "moon").map { "e.$it.keys" }.toSet().size == 3)
+    chk("v1532: ويسبر مخفي لو المكتبة الأصلية مش محمّلة (JVM)", EngineRegistry.byId("whisper") == null)
+    chk("v1532: جروق مش محتاج جيميناي والمحركات اللي من غير مفاتيح معلّمة", GroqPlug.needsKey && !MoonPlug.needsKey)
+    chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "moon") && EngineRegistry.byId("echo") == null)
     chk("اختيار إيكو وهو مخفي مابيغيّرش المحرك", EngineRegistry.select("echo").id == "gemini")
     Cfg.put("dev_engines", "1")
-    chk("إيكو ظاهر مع dev_engines", EngineRegistry.ALL.map { it.id } == listOf("gemini", "echo"))
+    chk("إيكو ظاهر مع dev_engines", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "moon", "echo"))
 
     // --- عزل الإعدادات
     val gemBefore = p.m.filterKeys { it.startsWith("e.gemini.") }.toMap()

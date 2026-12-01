@@ -172,6 +172,10 @@ interface EnginePlug {
     val id: String               // المعرّف الداخلي
     val nameAr: String           // الاسم المعروض
     val icon: String             // الأيقونة
+    /** (v1532) المحرك محتاج مفتاح؟ (false = شغّال على الجهاز من غير مفاتيح) */
+    val needsKey: Boolean get() = true
+    /** (v1532) لون زرار «ترجم» الخاص بالمحرك */
+    val color: Int get() = 0xFFE53935.toInt()
     val modeWav: String          // معرّف وضع WAV
     val modeAac: String          // معرّف وضع AAC
     val modeTxOnly: String       // معرّف وضع «تفريغ بس»

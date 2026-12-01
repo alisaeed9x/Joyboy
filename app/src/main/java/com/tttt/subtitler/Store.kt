@@ -21,8 +21,10 @@ class Saved(
     val imp: Boolean = false
 )
 
-class Store(private val dir: File, key: String) {
+class Store(private val dir: File, private val key: String) {
     private val f = File(dir, "$key.json")
+    /** (v1532) نسخة تخزين مستقلة لمحرك بعينه (مجلد خاص لكل مساحة أسماء) — محركين مايشاركوش ملف التقدم */
+    fun forNs(ns: String): Store = Store(File(dir.parentFile ?: dir, dir.name + "-" + ns), key)
     private val saveLock = Any()
 
     companion object {

@@ -1,0 +1,119 @@
+package com.tttt.subtitler
+
+/**
+ * (v1532) ⚡ محرك Groq: تفريغ Whisper السحابي + ترجمة gpt-oss. مستقل بالكامل: مفاتيحه e.groq.keys وموديلاته e.groq.model / e.groq.chat_model
+ * وطول مقطعه e.groq.batch وملف تقدمه الخاص. مفيش رجوع صامت لأي محرك تاني: أي فشل بيظهر في اللوج بوسم [groq]. ما اتجرّبش على جهاز.
+ */
+object GroqPlug : EnginePlug {
+    override val id = "groq"
+    override val nameAr = "جروك"
+    override val icon = "⚡"
+    override val color: Int get() = 0xFFF57C00.toInt()
+    override val modeWav = "q_wav"
+    override val modeAac = "q_aac"
+    override val modeTxOnly = "q_only"
+    override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, json = true)
+    override val speedPresets = emptyList<SpeedPreset>()
+    val cfg: EngineCfg = EngineCfg("groq")
+    val kit = KitKeys(cfg)
+    override val keys: EngineKeys = kit
+    override val keyHint: String get() = "gsk_… مفتاح Groq (مجاني من console.groq.com)"
+    override val netHost: String get() = "api.groq.com"
+    override val hasModelChoice: Boolean get() = false
+    override fun modelName(): String = cfg.str("model", GroqApi.ASR_MODEL).trim().ifEmpty { GroqApi.ASR_MODEL }
+    override val modelDefault: String get() = GroqApi.ASR_MODEL
+    override fun modelNote(): String = "🧠 تفريغ: " + modelName() + " · ترجمة: " + cfg.str("chat_model", GroqApi.CHAT_MODEL).ifBlank { GroqApi.CHAT_MODEL }
+    override fun keysReady(): Boolean = kit.count() > 0
+    override fun engineLabel(c: Conf): String = "جروك " + modelName().removePrefix("whisper-").take(18)
+    override val syncKeyFields = mapOf("groq_keys" to "e.groq.keys", "groq_model" to "e.groq.model", "groq_chat_model" to "e.groq.chat_model")
+    override val choices = listOf(
+        EngineChoice("batch", "⏱ طول المقطع", "كل مقطع بيتبعت لجروك مرة واحدة", "المقطع الأطول = طلبات أقل لكن ترجمة بتبان أبطأ", 1,
+            listOf("٣٠ ثانية", "٦٠ ثانية", "١٢٠ ثانية"), listOf("٣٠ث", "٦٠ث", "١٢٠ث"),
+            listOf("⏱ مقطع جروك: ٣٠ ثانية", "⏱ مقطع جروك: ٦٠ ثانية", "⏱ مقطع جروك: ١٢٠ ثانية")))
+    override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi? =
+        KitSettings(act, ui, th, cfg, "⚡ جروك", listOf(
+            KitField("keys", "مفاتيح Groq (مفتاح في كل سطر)", 3),
+            KitField("model", "موديل التفريغ", 1, GroqApi.ASR_MODEL),
+            KitField("chat_model", "موديل الترجمة", 1, GroqApi.CHAT_MODEL)),
+            "تفريغ سحابي بـ Whisper + ترجمة بـ gpt-oss على Groq. محتاج مفتاح (مجاني). بيشتغل لوحده من غير أي محرك تاني.")
+    override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean {
+        if (keysReady()) return false
+        KitKeyAsk.ask(act, this, kit, "محرك جروك محتاج مفتاح Groq (مجاني من console.groq.com ← API Keys).", onSaved); return true
+    }
+    override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) { if (!needKey(act, onDone)) onDone() }
+    override fun keyGuide(act: android.app.Activity, onKey: (String) -> Unit) { KitKeyAsk.ask(act, this, kit, "الصق مفتاح Groq (gsk_…).") { onKey(kit.list().lastOrNull() ?: "") } }
+    override val llm: EngineLlm = object : EngineLlm {
+        override fun keys(wide: Boolean): List<String> = kit.list()
+        override fun call(key: String, r: LlmReq): LlmRes {
+            if (r.audio != null || r.image != null) throw LlmErr(0, "جروك مابيقبلش صوت/صورة هنا")
+            try { return LlmRes(GroqApi.chat(key, cfg.str("chat_model", GroqApi.CHAT_MODEL).ifBlank { GroqApi.CHAT_MODEL }, r.prompt, r.system, r.maxTokens, r.temp, r.json)) }
+            catch (e: FatalEngineErr) { throw LlmErr(401, e.message ?: "") }
+            catch (e: java.io.IOException) { throw LlmErr(0, e.message ?: "") }
+        }
+    }
+    /** هجرة مرة واحدة (idempotent): مفاتيح جروك القديمة العامة ← مساحة المحرك e.groq.*. المفتاح القديم بيفضل زي ما هو (مابنمسحش حاجة) */
+    override fun attach() {
+        try {
+            val p = Cfg.p
+            fun mv(old: String, nw: String) { val v = p.getString(old, "") ?: ""; if (v.isNotBlank() && (p.getString(nw, "") ?: "").isBlank()) p.edit().putString(nw, v.trim()).apply() }
+            mv("groq_key", "e.groq.keys"); mv("groq_model", "e.groq.model"); mv("groq_chat_model", "e.groq.chat_model")
+        } catch (t: Throwable) { LogStore.err("Groq:attach", t) }
+    }
+    override fun createSession(a: EngineSessionArgs): EngineBackend = GroqEngine(a.conf, a.openSource, a.store, a.host)
+}
+
+class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host) : SimpleEngine(conf, openSource, store, host, "groq") {
+    private val cfg = GroqPlug.cfg
+    private val kit = GroqPlug.kit
+    @Volatile private var aacBad = false
+    override fun chunkSec(): Int = when (cfg.int("batch", 1)) { 0 -> 30; 2 -> 120; else -> 60 }
+    override fun notReady(): String? = if (kit.count() == 0) "محرك جروك: مفيش مفتاح — حطّه من إعدادات المحرك" else null
+
+    private fun <T> withKeys(op: (String) -> T): T {
+        val n = kit.count().coerceAtLeast(1)
+        var last: Exception? = null
+        for (k in 0 until n) {
+            val key = kit.next() ?: throw FatalEngineErr("محرك جروك: مفيش مفتاح")
+            try { return op(key) }
+            catch (e: GroqBadRequest) { throw e }
+            catch (e: FatalEngineErr) { last = e; host.log("⚠ مفتاح جروك مرفوض — بجرّب اللي بعده") }
+            catch (e: java.io.IOException) { last = e; host.log("⚠ جروك فشل بمفتاح (" + (e.message ?: "").take(60) + ") — بجرّب اللي بعده") }
+        }
+        throw last ?: java.io.IOException("جروك فشل")
+    }
+
+    override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
+        val model = GroqPlug.modelName()
+        val isWav = wav.size > 4 && wav[0] == 'R'.code.toByte() && wav[1] == 'I'.code.toByte() && wav[2] == 'F'.code.toByte() && wav[3] == 'F'.code.toByte()
+        val pk0 = if (isWav && !aacBad) try { AudioEnc.pack(wav).takeIf { !it.mime.endsWith("wav") } } catch (_: Throwable) { null } else null
+        val m4 = pk0?.let { AudioEnc.toM4a(it.bytes) }
+        val prompt = if (lang == "ar") GroqApi.AR_PROMPT else ""
+        val (dl, raw) = withKeys { key ->
+            if (m4 != null) {
+                try { GroqApi.transcribe(key, model, lang, "chunk.m4a", "audio/mp4", m4, prompt, log) }
+                catch (e: GroqBadRequest) { aacBad = true; log("⚠ جروك رفض m4a (" + (e.message ?: "").take(200) + ") — رجعت لـ WAV للجلسة دي"); GroqApi.transcribe(key, model, lang, "chunk.wav", "audio/wav", wav, prompt, log) }
+            } else GroqApi.transcribe(key, model, lang, if (isWav) "chunk.wav" else "chunk.m4a", if (isWav) "audio/wav" else "audio/mp4", wav, prompt, log)
+        }
+        log("⚡ جروك (" + model + "): " + raw.size + " مقطع" + (if (dl.isNotEmpty()) " · اللغة: " + dl else ""))
+        var lastKept = ""
+        val out = ArrayList<Seg>()
+        for (g in raw) {
+            val t = g.third.trim()
+            if (AsrClean.isHallucination(t)) { log("🧹 هلوسة اتشالت: " + t.take(40)); continue }
+            val tn = t.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), " ").trim()
+            if (tn.isNotEmpty() && tn == lastKept) continue
+            if (tn.isNotEmpty()) lastKept = tn
+            if (t.isEmpty() || (t.startsWith("[") && t.endsWith("]")) || (t.startsWith("(") && t.endsWith(")"))) continue
+            out.add(Seg(g.first, g.second, t))
+        }
+        return GroqApi.isoOf(dl) to out
+    }
+
+    override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
+        val d = dialect.ifBlank { try { TrWizard.dialectWanted() } catch (_: Throwable) { "" } }
+        val cm = cfg.str("chat_model", GroqApi.CHAT_MODEL).trim()
+        val out = ArrayList<String?>()
+        for (part in texts.chunked(40)) out.addAll(withKeys { key -> GroqApi.translate(key, cm, part, srcLang, d, log) })
+        return out
+    }
+}

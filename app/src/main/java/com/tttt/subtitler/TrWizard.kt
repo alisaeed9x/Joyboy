@@ -59,7 +59,7 @@ object TrWizard {
     val dialects = listOf("فصحى", "مصري")
 
     /** فيه مفتاح المحرك واحد على الأقل (أساسي أو احتياطي)؟ لو مش عارف يفحص يرجّع true */
-    fun hasKeys(): Boolean = try { Cfg.snapshot().let { c -> (c.keys + c.backup + c.refine).any { it.length > 10 } } } catch (_: Throwable) { true }
+    fun hasKeys(): Boolean = try { if (!EngineRegistry.current().needsKey) return true; Cfg.snapshot().let { c -> (c.keys + c.backup + c.refine).any { it.length > 10 } } } catch (_: Throwable) { true }
 
     const val NO_NET_CLOUD = "📵 مفيش نت — التفريغ والترجمة السحابيين محتاجين اتصال بالنت، اتصل بالنت"
 
@@ -334,13 +334,18 @@ object TrWizard {
             reset(if (edit) "⚙ طريقة الترجمة" else "▶ هتترجم إزاي؟")
             val cur = TrWizard.summaryLine()
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
-            opt("☁ ترجمة ب${EngineRegistry.nm}", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
+            sec("🔌 المحرك")
+            for (pl in EngineRegistry.ALL) opt(pl.icon + " " + pl.nameAr, if (pl.needsKey) "محتاج مفتاح ونت" else "من غير مفاتيح", pl.id == EngineRegistry.current().id) {
+                if (pl.id != EngineRegistry.current().id) { Cfg.put(EngineRegistry.KEY, pl.id); mId = pl.modeWav; mSrc = SourceMode.AUDIO }
+                stepModes()
+            }
+            opt("☁ ترجمة ب${EngineRegistry.nm}", EngineRegistry.current().keysHintTr.ifBlank { "ترجمة بالمحرك المختار" }, mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
             sec("✍ تفريغ بس (من غير ترجمة)")
             EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
             sec("🎯 المصدر")   // (v1530) الأوضاع التلاتة: الاختيار بيتحفظ وبيشتغل من زرار «ترجم» بالظبط
             opt("🎙 صوتي بس", "ترجمة الصوت بس — كل المفاتيح للصوت", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
-            opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة · كل المفاتيح للبصري", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
-            opt("🎙+👁 هجين", "الصوت والبصري مع بعض — المفاتيح بتتقسم ٧٥٪ للصوت و٢٥٪ للبصري", mSrc == SourceMode.HYBRID) { mSrc = SourceMode.HYBRID; stepModes() }
+            if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة · كل المفاتيح للبصري", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
+            if (EngineRegistry.current().caps.imageIn) opt("🎙+👁 هجين", "الصوت والبصري مع بعض — المفاتيح بتتقسم ٧٥٪ للصوت و٢٥٪ للبصري", mSrc == SourceMode.HYBRID) { mSrc = SourceMode.HYBRID; stepModes() }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }
 
