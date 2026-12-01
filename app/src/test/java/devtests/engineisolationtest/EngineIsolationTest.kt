@@ -89,6 +89,8 @@ fun runAll(): Int {
     chk("إيكو: مفيش وضع متوازن ولا اختيار موديل", !EchoPlug.caps.balanced && !EchoPlug.hasModelChoice && EchoPlug.modelIds().isEmpty() && EchoPlug.keyModeIndex() == 0)
     val vz = EngineRegistry.vision()
     chk("بصري: إيكو مابيقراش صور ← جيميناي مع رسالة ظاهرة", vz != null && vz.fallback && vz.llm === GemPlug.llm && !vz.note.isNullOrBlank() && vz.note!!.contains(EchoPlug.nameAr))
+    // Cfg بيحدّث snap من مستمع تغيير الإعدادات؛ FakePrefs مفيهاش مستمع فبنعمل نفس التحديث بإيدنا قبل ما نقرا مفاتيح جيميناي المضافة فوق
+    run { val sf = Cfg::class.java.getDeclaredField("snap"); sf.isAccessible = true; sf.set(Cfg, p.all) }
     var told = ""
     class BadLlm : EngineLlm { override fun keys(wide: Boolean) = listOf("k"); override fun call(key: String, r: LlmReq): LlmRes = throw LlmErr(503, "down") }
     try { EngineRegistry.visionCall(EngineRegistry.Vision(BadLlm(), null, false), "k", LlmReq("x", image = ByteArray(1)), { told = it }) } catch (_: Throwable) {}
