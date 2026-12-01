@@ -11,7 +11,7 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
     set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
     set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
-    set(GGML_CPU_ARM_ARCH "armv8.2-a+dotprod+fp16" CACHE STRING "" FORCE)
+    # (v1536) armv8-a الافتراضي بس: أأمن لكل معالجات arm64 — dotprod كان بيموّت التطبيق على أجهزة من غيره
     set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)

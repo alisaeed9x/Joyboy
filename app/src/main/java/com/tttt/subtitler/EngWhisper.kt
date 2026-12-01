@@ -5,7 +5,9 @@ import java.io.File
 /** جسر JNI لـ whisper.cpp (المكتبة subwhisper بتتبني على arm64 بس). الاسم مرتبط بأسماء دوال C++، ماينفعش يتغيّر */
 object WhisperLib {
     @Volatile var loaded = false; private set
-    init { try { System.loadLibrary("subwhisper"); loaded = true } catch (_: Throwable) {} }
+    @Volatile private var tried = false
+    /** (v1536) التحميل كسول ومأجّل: ممنوع يحصل وقت فتح التطبيق (مكتبة أصلية غلط = موتة فورية مابتتصطادش) */
+    @Synchronized fun ensure(): Boolean { if (!tried) { tried = true; try { System.loadLibrary("subwhisper"); loaded = true } catch (_: Throwable) {} }; return loaded }
     @JvmStatic external fun nInit(path: String): Long
     @JvmStatic external fun nFree(h: Long)
     @JvmStatic external fun nVad(path: String)
@@ -36,7 +38,7 @@ object WhisperPlug : EnginePlug {
     override val needsKey: Boolean get() = false
     override fun keysReady(): Boolean = true
     /** المحرك متاح بس لو المكتبة الأصلية اتحمّلت */
-    fun available(): Boolean = WhisperLib.loaded
+    fun available(): Boolean = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
 
     class M(val id: String, val label: String, val file: String, val mb: Int, val note: String)
     val models = listOf(
@@ -80,7 +82,7 @@ class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
     @Volatile private var hPath = ""
     override fun chunkSec(): Int = 30
     override fun notReady(): String? {
-        if (!WhisperLib.loaded) return "ويشبر مش مدعوم على جهازك (محتاج معالج 64-bit)"
+        if (!available()) return "ويشبر مش مدعوم على جهازك (محتاج معالج 64-bit)"
         val m = WhisperPlug.model()
         if (WhisperPlug.modelFile(m) == null) return "موديل ويشبر " + m.label + " لسه منزّلش — نزّله من «المزيد ← مركز الموديلات»"
         return null
@@ -100,6 +102,7 @@ class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
     private fun ctx(path: String): Long {
         if (h != 0L && hPath == path) return h
         if (h != 0L) { try { WhisperLib.nFree(h) } catch (_: Throwable) {}; h = 0L }
+        if (!WhisperLib.ensure()) throw FatalEngineErr("ويشبر: المكتبة الأصلية مش متاحة على جهازك")
         h = WhisperLib.nInit(path); hPath = path
         if (h == 0L) throw java.io.IOException("فشل تحميل موديل ويشبر (رام ناقصة أو ملف تالف) — جرّب موديل أصغر أو نزّله تاني")
         return h
