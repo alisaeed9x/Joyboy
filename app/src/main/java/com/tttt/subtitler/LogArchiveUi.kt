@@ -63,13 +63,25 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         }.apply { isDaemon = true }.start()
     }
 
+    private var renderGen = 0   // (v1528) جيل الرسم: دفعات قديمة بتقف عند أي render جديد
+
     private fun render() {
+        val gen = ++renderGen   // (v1528)
         listCol.removeAllViews()
         val q = query
         val shown = if (q.length >= 1) all.filter { it.title.contains(q, true) } else all
         summary.text = if (all.isEmpty()) "لسه مفيش لوجات — أول ما تفتح فيديو وتترجمه هتتسجّل هنا لوحدها."
         else "${all.size} لوج محفوظ" + (if (shown.size != all.size) " · ظاهر ${shown.size}" else "") + " — كل لوج نسخة مستقلة بترجماته"
-        for (m in shown) listCol.addView(card(m), lp(-1, -2, 8))
+        // (v1528) الكروت بتتبني على دفعات 10 — بناء كل اللوجات (لحد 300) مرة واحدة على خيط الواجهة كان بيهنّج فتح الشاشة وكل حرف بحث
+        var next = 0
+        val step = object : Runnable { override fun run() {
+            val d = dlg
+            if (gen != renderGen || d == null || !d.isShowing) return
+            var n = 0
+            while (next < shown.size && n < 10) { try { listCol.addView(card(shown[next]), lp(-1, -2, 8)) } catch (_: Throwable) {}; next++; n++ }
+            if (next < shown.size) main.postDelayed(this, 16L)
+        } }
+        main.post(step)
     }
 
     private fun card(m: LogArchive.Meta): View {

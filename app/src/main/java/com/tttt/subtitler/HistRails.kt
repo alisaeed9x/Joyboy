@@ -25,7 +25,7 @@ import java.io.File
 object HistRails {
     private const val CAP = 60
 
-    fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit) {
+    fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null) {
         val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
         val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
@@ -109,14 +109,26 @@ object HistRails {
             return cell
         }
 
-        fun rail(label: String, cards: List<View>, empty: String): View {
+        var renderGen = 0   // (v1528) جيل الرسم: دفعات قديمة بتقف لو اتعمل render جديد
+        val mainH = android.os.Handler(android.os.Looper.getMainLooper())
+
+        /** (v1528) الكروت بتتبني على دفعات 8 بعد ما الشاشة تظهر — بناء مئات الكروت (4 رفوف × 60) مرة واحدة على خيط الواجهة كان بيهنّج فتح الشاشة */
+        fun rail(label: String, total: Int, empty: String, make: (Int) -> View): View {
             val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(8), 0, ui.dp(8)) }
-            box.addView(ui.text(label + (if (cards.isNotEmpty()) "  (" + cards.size + ")" else ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2))
-            if (cards.isEmpty()) { box.addView(ui.text(empty, 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }); return box }
+            box.addView(ui.text(label + (if (total > 0) "  ($total)" else ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2))
+            if (total <= 0) { box.addView(ui.text(empty, 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }); return box }
             val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            for (c in cards) row.addView(c, LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) })
             val sc = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(row, FrameLayout.LayoutParams(-2, -2)) }
             box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
+            val gen = renderGen
+            var next = 0
+            val step = object : Runnable { override fun run() {
+                if (gen != renderGen || !dlg.isShowing) return
+                var n = 0
+                while (next < total && n < 8) { try { row.addView(make(next), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) }) } catch (_: Throwable) {}; next++; n++ }
+                if (next < total) mainH.postDelayed(this, 16L)
+            } }
+            mainH.post(step)
             return box
         }
 
@@ -157,10 +169,11 @@ object HistRails {
             val media = all.filter { it.uri.isNotEmpty() }
             val yt = all.filter { it.uri.isEmpty() && Recents.ytIdOf(it) != null }
             val web = all.filter { it.uri.isEmpty() && Recents.ytIdOf(it) == null && it.url.isNotEmpty() }
-            body.addView(rail("🕘 الكل", all.take(CAP).map { recentCard(it) }, "لسه مفيش حاجة اتشافت"), LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("📂 ميديا", media.take(CAP).map { recentCard(it) }, "مفيش ميديا اتشغّلت"), LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("▶ يوتيوب", yt.take(CAP).map { recentCard(it) }, "مفيش يوتيوب اتشاف"), LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("🌐 المتصفح", web.take(CAP).map { recentCard(it) }, "مفيش فيديوهات من المتصفح"), LinearLayout.LayoutParams(-1, -2))
+            val allC = all.take(CAP); val mediaC = media.take(CAP); val ytC = yt.take(CAP); val webC = web.take(CAP)   // (v1528)
+            body.addView(rail("🕘 الكل", allC.size, "لسه مفيش حاجة اتشافت") { i -> recentCard(allC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            body.addView(rail("📂 ميديا", mediaC.size, "مفيش ميديا اتشغّلت") { i -> recentCard(mediaC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            body.addView(rail("▶ يوتيوب", ytC.size, "مفيش يوتيوب اتشاف") { i -> recentCard(ytC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            body.addView(rail("🌐 المتصفح", webC.size, "مفيش فيديوهات من المتصفح") { i -> recentCard(webC[i]) }, LinearLayout.LayoutParams(-1, -2))
             body.addView(ui.text("فيديوهات المتصفح المخفي مش بتتسجّل هنا. الفيديو اللي خلصت مشاهدته بيظهر «من الأول».", 11f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
             val connected = try { RemoteClient.state == RemoteClient.St.CONNECTED } catch (_: Throwable) { false }
             if (connected) {
@@ -200,7 +213,7 @@ object HistRails {
                                 else Notice.show(act, "شغّله من التلفزيون نفسه", 2200L)
                             }, {})
                         }
-                        slot.addView(rail("📺 التلفزيون", cs, "مفيش فيديوهات على التلفزيون"), LinearLayout.LayoutParams(-1, -2))
+                        slot.addView(rail("📺 التلفزيون", cs.size, "مفيش فيديوهات على التلفزيون") { i -> cs[i] }, LinearLayout.LayoutParams(-1, -2))   // (v1528)
                     }
                 }.also { it.isDaemon = true }.start()
             }
@@ -276,16 +289,18 @@ object HistRails {
         fun renderDl() {
             val all = DlHistory.list(act)
             val ok = all.filter { it.ok }
-            body.addView(rail("⬇ الكل", all.take(CAP).map { dlCard(it) }, "لسه مفيش تحميلات اتسجّلت"), LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("🎬 فيديو", ok.filter { isVideo(it) }.take(CAP).map { dlCard(it) }, "مفيش فيديوهات متحمّلة"), LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("🎧 صوت", ok.filter { isAudio(it) && !isVideo(it) }.take(CAP).map { dlCard(it) }, "مفيش صوتيات متحمّلة"), LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("📦 ملفات", ok.filter { !isVideo(it) && !isAudio(it) }.take(CAP).map { dlCard(it) }, "مفيش ملفات تانية"), LinearLayout.LayoutParams(-1, -2))
-            val bad = all.filter { !it.ok }
-            if (bad.isNotEmpty()) body.addView(rail("⚠ فشلت", bad.take(CAP).map { dlCard(it) }, ""), LinearLayout.LayoutParams(-1, -2))
+            val allC = all.take(CAP); val vidC = ok.filter { isVideo(it) }.take(CAP); val audC = ok.filter { isAudio(it) && !isVideo(it) }.take(CAP); val fileC = ok.filter { !isVideo(it) && !isAudio(it) }.take(CAP)   // (v1528)
+            body.addView(rail("⬇ الكل", allC.size, "لسه مفيش تحميلات اتسجّلت") { i -> dlCard(allC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            body.addView(rail("🎬 فيديو", vidC.size, "مفيش فيديوهات متحمّلة") { i -> dlCard(vidC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            body.addView(rail("🎧 صوت", audC.size, "مفيش صوتيات متحمّلة") { i -> dlCard(audC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            body.addView(rail("📦 ملفات", fileC.size, "مفيش ملفات تانية") { i -> dlCard(fileC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            val bad = all.filter { !it.ok }.take(CAP)
+            if (bad.isNotEmpty()) body.addView(rail("⚠ فشلت", bad.size, "") { i -> dlCard(bad[i]) }, LinearLayout.LayoutParams(-1, -2))
             body.addView(ui.text("السجل بيبدأ من إصدار v1480: التحميلات القديمة مش فيه. ضغطة طويلة على أي كارت = خيارات.", 11f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
         }
 
         render = {
+            renderGen++   // (v1528) وقّف دفعات الرسم القديمة
             body.removeAllViews()
             tabs.forEachIndexed { i, t -> chip(t, i == page) }
             if (page == 0) renderWatch() else renderDl()
@@ -312,6 +327,15 @@ object HistRails {
         }
         root.addView(tabRow, LinearLayout.LayoutParams(-1, -2))
         root.addView(ScrollView(act).apply { addView(body, ViewGroup.LayoutParams(-1, -2)) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        dlg.setOnDismissListener { renderGen++; mainH.removeCallbacksAndMessages(null) }
+        if (onNav != null) {
+            // (v1528) الشريط السفلي جوه شاشة السجل: الدايلوج ملء الشاشة كان بيغطّي شريط Main — دوسة أي زرار بتقفل السجل وبتنفّذ نفس التنقّل
+            try {
+                val navBar = BottomNav(act, ui, th, BottomNav.HIST, false) { i -> try { dlg.dismiss() } catch (_: Throwable) {}; onNav(i) }
+                navBar.onHist = { try { dlg.dismiss() } catch (_: Throwable) {} }
+                root.addView(navBar.view, LinearLayout.LayoutParams(-1, -2))
+            } catch (e: Throwable) { LogStore.err("Hist:bar", e) }
+        }
         dlg.setContentView(root)
         render()
         root.alpha = 0f
