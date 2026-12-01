@@ -455,6 +455,7 @@ class LibraryUi(
             defs.forEachIndexed { i, n ->
                 val chip = ui.text(n, 13f, th.text, false).apply {
                     gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(7), ui.dp(16), ui.dp(7)); isClickable = true
+                    run { val tv = android.util.TypedValue(); if (act.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true) && tv.resourceId != 0) foreground = act.getDrawable(tv.resourceId) }
                     setOnClickListener {
                         when (i) {
                             2 -> onNavTab?.invoke(1)
