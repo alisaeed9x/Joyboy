@@ -51,6 +51,14 @@ jobs:
           set -o pipefail
           gradle :app:assembleDebug --stacktrace --console=plain 2>&1 | tee build.log
           ls -la app/build/outputs/apk/debug/
+      - name: "Engine isolation tests (v1501)"
+        if: steps.chg.outputs.app == 'true'
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --tests 'devtests.engineisolationtest.EngineIsolationJUnit' --console=plain 2>&1 | tee test.log
+          R=app/build/test-results/testDebugUnitTest/TEST-devtests.engineisolationtest.EngineIsolationJUnit.xml
+          grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*"' "$R"
+          grep -q 'tests="1" skipped="0" failures="0"' "$R"
       - name: Report build errors (annotation)
         if: failure()
         run: |
