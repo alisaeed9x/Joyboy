@@ -56,13 +56,10 @@ fun runAll(): Int {
     chk("هجرة: تكرارها آمن", p.m["e.gemini.dual_listen"] == 2 && p.m["engine_id"] == "gemini")
 
     // --- إيكو مخفي بدون dev_engines
-    chk("v1532: كل محرك ليه مفاتيحه الخاصة بمساحة اسمه (e.<id>.keys) ومفيش تقاطع", listOf("gemini", "groq", "moon").map { "e.$it.keys" }.toSet().size == 3)
-    chk("v1532: ويسبر مخفي لو المكتبة الأصلية مش محمّلة (JVM)", EngineRegistry.byId("whisper") == null)
-    chk("v1532: جروق مش محتاج جيميناي والمحركات اللي من غير مفاتيح معلّمة", GroqPlug.needsKey && !MoonPlug.needsKey)
-    chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "moon") && EngineRegistry.byId("echo") == null)
+    chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq") && EngineRegistry.byId("echo") == null)
     chk("اختيار إيكو وهو مخفي مابيغيّرش المحرك", EngineRegistry.select("echo").id == "gemini")
     Cfg.put("dev_engines", "1")
-    chk("إيكو ظاهر مع dev_engines", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "moon", "echo"))
+    chk("إيكو ظاهر مع dev_engines", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "echo"))
 
     // --- عزل الإعدادات
     val gemBefore = p.m.filterKeys { it.startsWith("e.gemini.") }.toMap()
@@ -117,9 +114,9 @@ fun runAll(): Int {
     chk("أسماء البروتوكول القديمة: غير معروف يفضل زي ما هو", EngineRegistry.normMk("zzz") == "zzz")
     chk("W5: التسجيل كله في EngineList", EngineRegistry.ALL == EngineList.ALL && EngineList.BASE.contains(GemPlug))
     chk("W1: مخطط إيكو بيوجّه keys لمساحته", EchoPlug.syncKeyFields["keys"] == "e.echo.keys")
-    chk("W1: أسماء السلك المشتركة تفضل للمالك القديم", EngineRegistry.syncFieldMap()["keys"] == "e.gemini.keys" && EngineRegistry.syncFieldMap()["hard_mode"] == "e.gemini.hardsub")
-    chk("v1530: أسلاك vis_auto/viskeys اتلغت من المزامنة", !EngineRegistry.syncFieldMap().containsKey("vis_auto") && !EngineRegistry.syncFieldMap().containsKey("viskeys"))
-    chk("v1530: خانة الهاردسب من عقد المحرك (افتراضي ON)", GemPlug.toggles.any { it.key == "hardsub" } && GemPlug.toggleOn("hardsub"))
+    chk("جروك: مسجّل ومفاتيحه ومودل التفريغ في مساحته", EngineRegistry.byId("groq") === GroqPlug && GroqPlug.syncKeyFields["keys"] == "e.groq.keys" && GroqPlug.caps.transcribeOnly && GroqPlug.caps.translates)
+    chk("W1: أسماء السلك المشتركة تفضل للمالك القديم", EngineRegistry.syncFieldMap()["keys"] == "e.gemini.keys" && EngineRegistry.syncFieldMap()["vis_auto"] == "e.gemini.visual_on")
+    chk("W3: عقد الهاردسب من المحرك بس", GemPlug.hardsub != null && EchoPlug.hardsub == null)
     chk("W2: كتالوج البرومبتات من عقد المحرك", GemPlug.promptLangs().isNotEmpty() && GemPlug.promptGroups { "" }.isNotEmpty() && EchoPlug.promptGroups { "" }.isEmpty())
 
     // --- رجوع لجيميناي: إعداداته زي ما كانت
@@ -144,15 +141,15 @@ fun runAll(): Int {
     run {
         val snapF = Cfg::class.java.getDeclaredField("snap"); snapF.isAccessible = true
         p.m.clear()
-        p.m["keys"] = "KEYMAIN000001\nKEYMAIN000002"; p.m["extra"] = "KEYEXTRA00001"; p.m["backup"] = "KEYBACKUP0001"
+        p.m["keys"] = "KEYMAIN000001\nKEYMAIN000002"; p.m["extra"] = "KEYEXTRA00001"; p.m["backup"] = "KEYBACKUP0001"; p.m["viskeys"] = "KEYVISUAL0001"
         p.m["keymodes"] = "[\"backup\"]"; p.m["nmain"] = 3; p.m["nback"] = 1
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
         chk("مفاتيح R4: الهجرة نقلت أماكن المفاتيح لمساحة جيميناي", p.m["e.gemini.keys"] == "KEYMAIN000001\nKEYMAIN000002" && p.m["e.gemini.extra"] == "KEYEXTRA00001" && p.m["e.gemini.backup"] == "KEYBACKUP0001")
-        chk("مفاتيح R4: الهجرة نقلت keymodes/nmain/nback بنوعهم", p.m["e.gemini.keymodes"] == "[\"backup\"]" && p.m["e.gemini.nmain"] == 3 && p.m["e.gemini.nback"] == 1)   // (v1530) viskeys بقى بيتطوّى في القايمة الموحدة — مختبر في بلوك v1530
-        chk("مفاتيح R4: الحقول العامة اتمسحت بعد الهجرة", listOf("keys", "extra", "backup", "keymodes", "nmain", "nback").none { p.m.containsKey(it) })
+        chk("مفاتيح R4: الهجرة نقلت viskeys/keymodes/nmain/nback بنوعهم", p.m["e.gemini.viskeys"] == "KEYVISUAL0001" && p.m["e.gemini.keymodes"] == "[\"backup\"]" && p.m["e.gemini.nmain"] == 3 && p.m["e.gemini.nback"] == 1)
+        chk("مفاتيح R4: الحقول العامة اتمسحت بعد الهجرة", listOf("keys", "extra", "backup", "viskeys", "keymodes", "nmain", "nback").none { p.m.containsKey(it) })
         chk("مفاتيح R4: GemKeys.all بتقري من مساحة جيميناي بالترتيب", GemKeys.all() == listOf("KEYMAIN000001", "KEYMAIN000002", "KEYEXTRA00001", "KEYBACKUP0001"))
         chk("مفاتيح R4: توزيع الأدوار بيحترم nmain/nback المهاجرين", GemKeys.roles().let { it.first == listOf("KEYMAIN000001", "KEYMAIN000002", "KEYEXTRA00001") && it.third == listOf("KEYBACKUP0001") })
-        chk("مفاتيح R4: syncKeyFields بتوصّل أسماء السلك بمساحة جيميناي (٩ حقول — vis_auto/viskeys اتلغوا في v1530)", GemPlug.syncKeyFields.size == 9 && GemPlug.syncKeyFields["hard_mode"] == "e.gemini.hardsub" && GemPlug.syncKeyFields["keys"] == "e.gemini.keys" && GemPlug.syncKeyFields["nback"] == "e.gemini.nback" && GemPlug.syncKeyFields["model"] == "e.gemini.model" && GemPlug.syncKeyFields["kmode"] == "e.gemini.kmode" && !GemPlug.syncKeyFields.containsKey("vis_auto") && !GemPlug.syncKeyFields.containsKey("viskeys"))
+        chk("مفاتيح R4: syncKeyFields بتوصّل أسماء السلك بمساحة جيميناي (٩ + سلكي الوضعين)", GemPlug.syncKeyFields.size == 11 && GemPlug.syncKeyFields["vis_auto"] == "e.gemini.visual_on" && GemPlug.syncKeyFields["hard_mode"] == "e.gemini.hardsub" && GemPlug.syncKeyFields["keys"] == "e.gemini.keys" && GemPlug.syncKeyFields["viskeys"] == "e.gemini.viskeys" && GemPlug.syncKeyFields["nback"] == "e.gemini.nback" && GemPlug.syncKeyFields["model"] == "e.gemini.model" && GemPlug.syncKeyFields["kmode"] == "e.gemini.kmode")
         chk("مفاتيح R4: syncFieldMap من الريجستري بتجمع المحركات", EngineRegistry.syncFieldMap()["backup"] == "e.gemini.backup")
         chk("مفاتيح R4: keys.add بتكتب في مساحة المحرك مش العام", EngineRegistry.current().keys.add("KEYNEW0000001") && p.m["e.gemini.keys"] == "KEYMAIN000001\nKEYMAIN000002\nKEYNEW0000001" && !p.m.containsKey("keys"))
         snapF.set(Cfg, p.all)
@@ -209,33 +206,31 @@ fun runAll(): Int {
             oB.cancel(); chk("v1518: إلغاء المالك التاني بيقطع طلبه", cB.disc)
         }
     }
-    // (v1530) توحيد المصدر والمفاتيح: الهجرة الدلالية الجديدة + خانة الهاردسب + idempotency الكاش
+    // (v1518) الوضعان البصريان: الهجرة الدلالية + التعارض + رفض الأرقام غير الصالحة + idempotency الكاش
     run {
         val snapF = Cfg::class.java.getDeclaredField("snap"); snapF.isAccessible = true
         p.m.clear()
         p.m["tr_vkind"] = "hard"; p.m["tr_src"] = "hybrid"; p.m["vis_auto"] = "0"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: tr_vkind=hard ← بصري بس + خانة الهاردسب مفعّلة", p.m["tr_src"] == "visual" && p.m["e.gemini.hardsub"] == "1" && !p.m.containsKey("tr_vkind") && !p.m.containsKey("vis_auto"))
+        chk("v1518 هجرة: tr_vkind=hard ← e.gemini.hardsub=1", p.m["e.gemini.hardsub"] == "1")
+        chk("v1518 هجرة: الهاردسب لوحده — visual_on مابتتفتحش من المصدر ولا vis_auto مع hard", (p.m["e.gemini.visual_on"] ?: "0") == "0")
+        chk("v1518 هجرة: المفاتيح الأربعة القديمة اتمسحت", !p.m.containsKey("tr_vkind") && !p.m.containsKey("tr_src") && !p.m.containsKey("hard_mode") && !p.m.containsKey("vis_auto"))
         val before = LinkedHashMap(p.m); EngineCfg.migrate(p)
-        chk("v1530 هجرة: idempotent — التشغيل التاني مابيغيّرش حاجة", p.m == before)
-        p.m.clear(); p.m["e.gemini.hardsub"] = "1"
+        chk("v1518 هجرة: idempotent — التشغيل التاني مابيغيّرش حاجة", p.m == before)
+        p.m.clear(); p.m["tr_src"] = "visual"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: خانة الهاردسب لوحدها القديمة ← بصري بس", p.m["tr_src"] == "visual")
-        p.m.clear(); p.m["e.gemini.visual_on"] = "1"
+        chk("v1518 هجرة: tr_src=visual ← visual_on=1 من غير هاردسب", p.m["e.gemini.visual_on"] == "1" && !p.m.containsKey("e.gemini.hardsub"))
+        p.m.clear(); p.m["e.gemini.hardsub"] = "1"; p.m["e.gemini.visual_on"] = "1"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: البصري التلقائي القديم ← هجين والمفتاح القديم اتمسح", p.m["tr_src"] == "hybrid" && !p.m.containsKey("e.gemini.visual_on"))
-        p.m.clear(); p.m["vis_auto"] = "1"
-        EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: vis_auto=1 ← هجين", p.m["tr_src"] == "hybrid" && !p.m.containsKey("vis_auto"))
-        p.m.clear(); p.m["e.gemini.keys"] = "KEYMAIN000001"; p.m["e.gemini.viskeys"] = "KEYVISUAL0001"
-        EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: مفاتيح البصري المنفصلة اتطوّت في القايمة الموحدة واتمسحت", p.m["e.gemini.keys"] == "KEYMAIN000001\nKEYVISUAL0001" && !p.m.containsKey("e.gemini.viskeys"))
-        val beforeFold = LinkedHashMap(p.m); EngineCfg.migrate(p)
-        chk("v1530 هجرة: طيّ المفاتيح idempotent", p.m == beforeFold)
+        chk("v1518 هجرة: الحارس بيطفّي visual_on لو الاتنين موجودين (الهاردسب بيتغلب)", p.m["e.gemini.visual_on"] == "0" && p.m["e.gemini.hardsub"] == "1")
         p.m.clear(); snapF.set(Cfg, p.all)
-        chk("v1530 خانة الهاردسب: الافتراضي ON", GemPlug.toggleOn("hardsub"))
-        GemPlug.setToggle("hardsub", false); snapF.set(Cfg, p.all)
-        chk("v1530 خانة الهاردسب: بتتقفل وتتفتح من غير ما تمسح حاجة تانية", !GemPlug.toggleOn("hardsub") && run { GemPlug.setToggle("hardsub", true); snapF.set(Cfg, p.all); GemPlug.toggleOn("hardsub") })
+        GemPlug.setToggle("visual_on", true); GemPlug.setToggle("hardsub", true)
+        chk("v1518 تعارض: تشغيل الهاردسب بيطفّي البصري العادي", GemPlug.toggleOn("hardsub") && !GemPlug.toggleOn("visual_on") && GemPlug.audioBlocked())
+        GemPlug.setToggle("visual_on", true)
+        chk("v1518 تعارض: تشغيل البصري العادي بيطفّي الهاردسب", GemPlug.toggleOn("visual_on") && !GemPlug.audioBlocked())
+        GemPlug.setToggle("visual_on", false)
+        chk("v1518 أرقام فريمات: الصحيح في المدى بيتقبل", GemHardsub.validFrame(1.0, 60) == 1 && GemHardsub.validFrame(60.0, 60) == 60 && GemHardsub.validFrame(2.0, 2) == 2)
+        chk("v1518 أرقام فريمات: NaN/كسر/صفر/سالب/خارج المدى = رفض (-1) من غير clamp", listOf(Double.NaN, 2.5, 0.0, -3.0, 61.0).all { GemHardsub.validFrame(it, 60) == -1 })
         val hm = HMap(); val noise = ArrayList<String>()
         val bx = HBox(0.5f, 0.92f, 0.85f, 0.08f, 0f, "Hello", "أهلا", "en", "", "", 0, false)
         val fr = listOf(HFrame(8, 40, 1920, 1080), HFrame(12, 40, 1920, 1080))
@@ -243,33 +238,6 @@ fun runAll(): Int {
         hm.apply(fr, pl, noise); val n1 = hm.boxCount(); val s1 = hm.copySegs().size
         hm.apply(fr, pl, noise)
         chk("v1518 كاش: إعادة نفس الدفعة بالترتيب والتوقيتات مابتكررش النتايج", hm.boxCount() == n1 && hm.copySegs().size == s1)
-        p.m.clear(); snapF.set(Cfg, p.all)
-    }
-    // (v1530) الأولوية القصوى (من طلب علي المسجّل): رابط زرار «ترجم» بالمحرك — قرار البدء لكل وضع بيوصّل لمحرك الوضع بالظبط ولا غيره
-    run {
-        val snapF = Cfg::class.java.getDeclaredField("snap"); snapF.isAccessible = true
-        p.m.clear(); snapF.set(Cfg, p.all)
-        chk("v1530 زرار ترجم: الافتراضي صوتي بس (صوت بس، من غير بصري)", SourceMode.get() == SourceMode.AUDIO && SourceMode.startPlan().let { it.audio && !it.visual })
-        Cfg.put("tr_src", "visual"); snapF.set(Cfg, p.all)
-        chk("v1530 زرار ترجم: بصري بس ← البصري بس (الصوت مابيشتغلش معاه)", SourceMode.get() == SourceMode.VISUAL && SourceMode.startPlan().let { !it.audio && it.visual })
-        Cfg.put("tr_src", "hybrid"); snapF.set(Cfg, p.all)
-        chk("v1530 زرار ترجم: هجين ← الاتنين مع بعض", SourceMode.get() == SourceMode.HYBRID && SourceMode.startPlan().let { it.audio && it.visual })
-        Cfg.put("tr_src", "zzz"); snapF.set(Cfg, p.all)
-        chk("v1530 زرار ترجم: قيمة غلط ← صوتي بس (آمن)", SourceMode.get() == SourceMode.AUDIO)
-        // المفاتيح الموحدة: صوتي/بصري = الكل · هجين = ٧٥٪ صوت / ٢٥٪ بصري (البصري آخر القايمة) · مفتاح واحد بيخدم الاتنين
-        p.m["e.gemini.keys"] = (1..8).joinToString("\n") { "KEYTEST%09d".format(it) }
-        Cfg.put("tr_src", "audio"); snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: صوتي بس = كل المفاتيح للصوت والبصري", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
-        Cfg.put("tr_src", "visual"); snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: بصري بس = كل المفاتيح", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
-        Cfg.put("tr_src", "hybrid"); snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: هجين = ٧٥٪ صوت (٦ من ٨) و٢٥٪ بصري (٢ من ٨)", GemKeys.audioShare().size == 6 && GemKeys.visualShare().size == 2)
-        chk("v1530 مفاتيح: البصري بياخد آخر القايمة والصوت الباقي", GemKeys.visualShare() == listOf("KEYTEST000000007", "KEYTEST000000008") && GemKeys.audioShare().last() == "KEYTEST000000006")
-        chk("v1530 مفاتيح: مفيش مفتاح مشترك بين النصيبين في الهجين", GemKeys.audioShare().toSet().intersect(GemKeys.visualShare().toSet()).isEmpty())
-        p.m["e.gemini.keys"] = "KEYTEST000000001"; snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: مفتاح واحد في الهجين بيخدم الصوت والبصري", GemKeys.audioShare().size == 1 && GemKeys.visualShare().size == 1)
-        p.m["e.gemini.keys"] = (1..3).joinToString("\n") { "KEYTEST%09d".format(it) }; snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: التقريب مع ٣ مفاتيح — البصري بياخد ١ على الأقل", GemKeys.visualShare().size == 1 && GemKeys.audioShare().size == 2)
         p.m.clear(); snapF.set(Cfg, p.all)
     }
     println("PASS=$okN FAIL=$bad")
