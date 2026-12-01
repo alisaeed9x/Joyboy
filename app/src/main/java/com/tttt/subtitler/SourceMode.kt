@@ -15,8 +15,7 @@ object SourceMode {
     fun label(s: String = get()): String = when (s) { VISUAL -> "👁 بصري بس"; HYBRID -> "🎙+👁 هجين"; HARDSUB -> "🔥 هاردسب بس"; HARDHYBRID -> "🎙+🔥 صوت + هاردسب"; else -> "🎙 صوتي بس" }
     /** سطر الوصف: «🎯 🎙+👁 هجين» */
     fun line(): String = "🎯 " + label()
-    fun prefix(): String = line() + "
-"
+    fun prefix(): String = line() + "\n"
     fun set(src: String) { Cfg.put("tr_src", src) }
 
     /** (v1530) قرار زرار «ترجم» الواحد: مين يشتغل في كل وضع — المشغّل بينفّذه حرفيًا ومختبر في CI · (v1550) hardsubOnly = الجزء البصري مقصور على الهاردسب */

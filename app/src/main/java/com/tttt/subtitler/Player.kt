@@ -6177,7 +6177,7 @@ open class PlayerActivity : Activity(), Host {
         })
         engineStarted = false; updateTr()
         // «🌐 ترجمة وفرجة» من المتصفح: الترجمة تبدأ لوحدها من غير ما تدوس ▶ ترجمة
-        if (autoTr && !noSub && !askSaved && SourceMode.startPlan().audio) videoBoxRef.post   // (v1550) الشرط من خطة الوضع (صوتي/هجين/صوت+هاردسب) { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني
+        if (autoTr && !noSub && !askSaved && SourceMode.startPlan().audio) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني · (v1550) الشرط من خطة الوضع
     }
 
     /** (v118) تبديل جودة يوتيوب في نفس المكان من غير ما التشغيل يتقطع كتير. الجودة بتتحفظ للفيديوهات الجاية (داتا أقل) */
