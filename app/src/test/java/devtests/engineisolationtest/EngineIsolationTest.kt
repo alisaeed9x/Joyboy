@@ -148,7 +148,7 @@ fun runAll(): Int {
         chk("مفاتيح R4: الحقول العامة اتمسحت بعد الهجرة", listOf("keys", "extra", "backup", "viskeys", "keymodes", "nmain", "nback").none { p.m.containsKey(it) })
         chk("مفاتيح R4: GemKeys.all بتقري من مساحة جيميناي بالترتيب", GemKeys.all() == listOf("KEYMAIN000001", "KEYMAIN000002", "KEYEXTRA00001", "KEYBACKUP0001"))
         chk("مفاتيح R4: توزيع الأدوار بيحترم nmain/nback المهاجرين", GemKeys.roles().let { it.first == listOf("KEYMAIN000001", "KEYMAIN000002", "KEYEXTRA00001") && it.third == listOf("KEYBACKUP0001") })
-        chk("مفاتيح R4: syncKeyFields بتوصّل أسماء السلك التسعة بمساحة جيميناي", GemPlug.syncKeyFields.size == 9 && GemPlug.syncKeyFields["keys"] == "e.gemini.keys" && GemPlug.syncKeyFields["viskeys"] == "e.gemini.viskeys" && GemPlug.syncKeyFields["nback"] == "e.gemini.nback" && GemPlug.syncKeyFields["model"] == "e.gemini.model" && GemPlug.syncKeyFields["kmode"] == "e.gemini.kmode")
+        chk("مفاتيح R4: syncKeyFields بتوصّل أسماء السلك بمساحة جيميناي (٩ + سلكي الوضعين)", GemPlug.syncKeyFields.size == 11 && GemPlug.syncKeyFields["vis_auto"] == "e.gemini.visual_on" && GemPlug.syncKeyFields["hard_mode"] == "e.gemini.hardsub" && GemPlug.syncKeyFields["keys"] == "e.gemini.keys" && GemPlug.syncKeyFields["viskeys"] == "e.gemini.viskeys" && GemPlug.syncKeyFields["nback"] == "e.gemini.nback" && GemPlug.syncKeyFields["model"] == "e.gemini.model" && GemPlug.syncKeyFields["kmode"] == "e.gemini.kmode")
         chk("مفاتيح R4: syncFieldMap من الريجستري بتجمع المحركات", EngineRegistry.syncFieldMap()["backup"] == "e.gemini.backup")
         chk("مفاتيح R4: keys.add بتكتب في مساحة المحرك مش العام", EngineRegistry.current().keys.add("KEYNEW0000001") && p.m["e.gemini.keys"] == "KEYMAIN000001\nKEYMAIN000002\nKEYNEW0000001" && !p.m.containsKey("keys"))
         snapF.set(Cfg, p.all)
@@ -166,7 +166,7 @@ fun runAll(): Int {
         chk("موديل R4: GemPlug بتقري الموديل من مساحته", GemPlug.modelName() == "gemini-2.5-pro" && GemPlug.currentModel() == "gemini-2.5-pro")
         chk("موديل R4: keyModeIndex بتقري kmode من مساحته", GemPlug.keyModeIndex() == KeyMode.clamp(1))
         chk("موديل R4: setModel/applyKeyMode بيكتبوا في المساحة مش العام", run { GemPlug.setModel("gemini-9"); GemPlug.applyKeyMode(0); p.m["e.gemini.model"] == "gemini-9" && p.m.containsKey("e.gemini.kmode") && !p.m.containsKey("model") && !p.m.containsKey("kmode") })
-        chk("موديل R4: putOwned بيوجّه المملوك ويسيب العام (chunk يفضل عام)", run { EngineRegistry.putOwned("model", "gemini-8"); EngineRegistry.putOwned("nmain", "4"); EngineRegistry.putOwned("chunk", "90"); p.m["e.gemini.model"] == "gemini-8" && p.m["e.gemini.nmain"] == "4" && p.m["chunk"] == "90" })
+        chk("موديل R4: putOwned بيوجّه المملوك ويسيب العام (chunk يفضل عام)", run { EngineRegistry.putOwned("model", "gemini-8"); EngineRegistry.putOwned("nmain", "4"); EngineRegistry.putOwned("chunk", "90"); p.m["e.gemini.model"] == "gemini-8" && p.m["e.gemini.nmain"] == 4 && p.m["chunk"] == "90" })
         snapF.set(Cfg, p.all)
     }
     // (v1517) R1: ملكية البرومبتات — إيكو مابيقراش أي حاجة من assets ولا بيستلم قالب جيميناي، وباني برومبتات جيميناي شغّال على القوالب الحقيقية

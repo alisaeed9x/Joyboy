@@ -25,3 +25,5 @@
 
 ## 🔧 إصلاح بيلد
 - Main.openHistRails: بيبني Ui/Theme محليًا بدل مراجع `ui`/`th` اللي كانت متاحة بس جوه onCreate (خطأ كومبايل ظهر في CI)
+- EngineCfg.migrate: البصري العادي مابيتفتحش من tr_src لو الهاردسب شغّال (الهاردسب بيتغلب دايمًا) — كان بيتفتح من src=visual/hybrid وبيستنى الحارس في التشغيلة التالية، وده كسر idempotency
+- اختبار العزل: تصحيح توقعين — syncKeyFields بقت 11 سلك (٩ + سلكي الوضعين vis_auto/hard_mode اللي بيستخدموهم Presets/TvLink)، وputOwned بيكتب nmain كـ Int زي الهجرة بالظبط
