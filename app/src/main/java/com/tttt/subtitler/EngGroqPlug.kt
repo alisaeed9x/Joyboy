@@ -101,6 +101,9 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
             val t = g.third.trim()
             if (AsrClean.isHallucination(t)) { log("🧹 هلوسة اتشالت: " + t.take(40)); continue }
             val tn = t.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), " ").trim()
+            // (v1547) انهيار الموديل على الموسيقى/الصمت: مقطع طويل (10+ث) بـ 3 كلمات أو أقل = هلوسة شبه مؤكدة — بيتشال بدل ما يطلع سطر وحيد لكل دقيقة
+            val span = g.second - g.first
+            if (span >= 10.0 && tn.isNotEmpty() && tn.split(' ').filter { it.isNotEmpty() }.size <= 3) { log("🧹 مقطع مشتبه اتشال (" + span.toInt() + "ث · كلمات قليلة): " + t.take(40)); continue }
             if (tn.isNotEmpty() && tn == lastKept) continue
             if (tn.isNotEmpty()) lastKept = tn
             if (t.isEmpty() || (t.startsWith("[") && t.endsWith("]")) || (t.startsWith("(") && t.endsWith(")"))) continue

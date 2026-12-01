@@ -11,6 +11,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 object UiWatchdog {
     private val started = AtomicBoolean(false)
     @Volatile private var beat = System.currentTimeMillis()
+    /** (v1547) التقارير بتتسلّح بعد ما شاشة البداية تخلص بناءها — قبل كده وقت بناء الواجهة نفسها على موبايل ضعيف كان بيتسجّل «⛔ الواجهة واقفة» مع كل تشغيلة وهو مش هنج حقيقي */
+    @Volatile private var armed = false
+    fun arm() { beat = System.currentTimeMillis(); armed = true }
 
     fun start() {
         if (!started.compareAndSet(false, true)) return
@@ -25,6 +28,7 @@ object UiWatchdog {
                 // (v150) لو اللفة نفسها اتأخرت كتير = العملية كلها اتجمّدت (أندرويد جمّد التطبيق في الخلفية): مش هنج حقيقي
                 if (now - lastLoop > 3000) { lastLoop = now; beat = now; continue }
                 lastLoop = now
+                if (!armed) { beat = now; continue }   // (v1547) لسه في بناء شاشة البداية — مفيش تقارير
                 val stall = now - beat
                 if (stall > 2000 && now - reported > 4000) {
                     reported = now

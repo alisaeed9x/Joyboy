@@ -6009,6 +6009,7 @@ open class PlayerActivity : Activity(), Host {
         // المحرك + استرجاع التقدم المحفوظ
         freshOnce = intent.getBooleanExtra("fresh", false)
         initEngine()
+        UiWatchdog.arm()   // (v1547) بناء المشغّل خلص — مراقب التجميد يبدأ يبلّغ من هنا
         if (!remote && !pendingYt && !handedOff) try { setBuffering(true) } catch (_: Throwable) {}
         if (pendingYt) startYtPend()   // (v351)
         if (Build.VERSION.SDK_INT >= 33) { try { requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7) } catch (e: Exception) { LogStore.err("Main:1892", e) } }
@@ -6627,6 +6628,8 @@ open class PlayerActivity : Activity(), Host {
     private var pendingBegin = false
     /** (v1532) المحرك اللي الجلسة الحالية اتبنت له */
     @Volatile private var sessPlugId = ""
+    /** (v1547) initEngine شغالة بسبب تبديل المحرك مش فتح فيديو: مابترجّعش بروفايل الحفظ (كان بيلغي التبديل)، بتكمّل الترجمة المحفوظة في صمت (المستخدم جاوب لما فتح)، ومكان التشغيل بيفضل مكانه */
+    @Volatile private var engineSwitchRebuild = false
     /** (v1532) لو المحرك المختار اتغيّر بعد ما الجلسة اتبنت: بنقفل القديمة وبنبني جلسة للمحرك الجديد — من غير ده «ترجم» كان بيشغّل المحرك القديم. نقطة واحدة بتتنده من اختيار المحرك ومن بدء الترجمة */
     private fun syncSessionToEngine() {
         if (remote || !::engine.isInitialized || sessPlugId.isEmpty()) return
@@ -6634,12 +6637,14 @@ open class PlayerActivity : Activity(), Host {
         if (sessPlugId == id) return
         LogStore.add("🔁 المحرك اتغيّر (" + sessPlugId + " ← " + id + ") — بنبني جلسة جديدة للمحرك المختار")
         try { engineStarted = false; fastTr = null; trPct = 0 } catch (_: Throwable) {}
+        engineSwitchRebuild = true   // (v1547)
         initEngine()
         try { updateTr() } catch (_: Throwable) {}
     }
     private fun initEngine() {
         if (remote) { initRemoteEngine(); return }
-        try { if (TrProfile.restore()) conf = Cfg.snapshot() } catch (_: Throwable) {}   // (v1098) T3: فيديو جديد ← الإعدادات المحفوظة (نوع/لهجة/شدة/وضع)
+        // (v1547) تبديل محرك = إعادة بناء مش فيديو جديد: restore مابتشتغلش — كانت بترجّع المحرك المحفوظ فتلغي اختيار المستخدم وتدخله في لوب (🔁 ← ♻ ← 🎬)
+        if (!engineSwitchRebuild) try { if (TrProfile.restore()) conf = Cfg.snapshot() } catch (_: Throwable) {}   // (v1098) T3: فيديو جديد ← الإعدادات المحفوظة (نوع/لهجة/شدة/وضع)
         endCheckDone = false; resumeSeekDone = false; askResumeMs = 0L; finishedMark = false   // (v1056)
         if (StartFresh.consume()) noResPending = true   // (v1056) «ابدأ من جديد» جاية من الموبايل
         vid = videoId()
@@ -6706,9 +6711,11 @@ open class PlayerActivity : Activity(), Host {
             // (كانت بتتعمل على الـ UI وبتجمّد الشاشة): إيقاف ترجمة الخلفية + قراءة وتحليل ملف الترجمة المحفوظة
             if (wasBg) try { BgJobs.stopAndWait(vidNow, 2500) } catch (e: Throwable) { LogStore.err("Player:stopBg", e) }
             // (v1448 — بطلب علي) كل جلسة تبدأ نظيفة: الترجمة المحفوظة مبتتحمّلش غير بعد ما المستخدم يوافق (والنسبة بتتعرض في السؤال)
+            val switchRebuild = engineSwitchRebuild; engineSwitchRebuild = false   // (v1547) تبديل محرك: المستخدم جاوب على سؤال الترجمة المحفوظة لما فتح الفيديو — مفيش سؤال تاني
             var useSaved = true
             val pk = if (logArcPlay == null && !freshOnce && !incognito) try { eng.peekSaved() } catch (_: Throwable) { null } else null
-            if (pk != null) {
+            if (pk != null && switchRebuild) log("♻ كمّلنا الترجمة المحفوظة (" + pk.subs + " جملة) من غير سؤال — تبديل محرك")
+            if (pk != null && !switchRebuild) {
                 val latch = java.util.concurrent.CountDownLatch(1)
                 runOnUiThread {
                     val dur = maxOf(try { eng.durationSec() } catch (_: Throwable) { 0.0 }, (try { player.duration } catch (_: Throwable) { 0L }).let { if (it > 0) it / 1000.0 else 0.0 }, pk.lastEnd)
@@ -6740,7 +6747,8 @@ open class PlayerActivity : Activity(), Host {
                 val startMs = intent.getLongExtra("startms", 0L)   // (v343) جاي من تحويل صوت→فيديو: كمّل من نفس مكان الصوت
                 if (startMs > 0L) intent.removeExtra("startms")   // (v351) بيتستهلك مرة واحدة
                 val noRes = noResPending; noResPending = false   // (v1056)
-                if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
+                if (switchRebuild) { log("⏯ مكان التشغيل فضل مكانه بعد تبديل المحرك") }   // (v1547) الرجوع لآخر مكان متسجّل كان بيخلّي الفيديو ينط لورا مع كل تبديل
+                else if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
                 else if (noRes) { clearSavedPos(); player.seekTo(0L); cur = 0L; log("⏮ بدأت من جديد") }   // (v1056) الموبايل اختار «ابدأ من جديد»
                 else if (savedPos > 5.0 && !freshOnce) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }
                 else if (uri == null && !freshOnce && rp > 5.0) {
