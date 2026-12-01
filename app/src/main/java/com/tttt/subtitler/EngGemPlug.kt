@@ -55,7 +55,8 @@ object GemPlug : EnginePlug {
     override val keysHintTr = " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق"
     /** (v1517) R4: حقول مزامنة/خزنة المفاتيح مملوكة لجيميناي: اسم السلك (ثابت للتوافق مع النسخ القديمة والتلفزيون) ← مفتاح الإعداد */
     override val syncKeyFields = mapOf("keys" to "e.gemini.keys", "extra" to "e.gemini.extra", "backup" to "e.gemini.backup",
-        "viskeys" to "e.gemini.viskeys", "keymodes" to "e.gemini.keymodes", "nmain" to "e.gemini.nmain", "nback" to "e.gemini.nback", "model" to "e.gemini.model", "kmode" to "e.gemini.kmode")    override val keys = object : EngineKeys {
+        "viskeys" to "e.gemini.viskeys", "keymodes" to "e.gemini.keymodes", "nmain" to "e.gemini.nmain", "nback" to "e.gemini.nback", "model" to "e.gemini.model", "kmode" to "e.gemini.kmode")
+    override val keys = object : EngineKeys {
         override fun all(): List<String> = GemKeys.all()
         override fun roles() = GemKeys.roles()
         override fun add(k: String): Boolean {
