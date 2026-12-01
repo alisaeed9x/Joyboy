@@ -21,7 +21,17 @@ class EngineCaps(
 /** بريست سرعة: اسم الأكشن (جزء من بروتوكول الموبايل/التلفزيون) ← قيم الإعدادات اللي بيضبطها */
 class SpeedPreset(val action: String, val values: Map<String, String>)
 
+/** (v1493) مفاتيح المحرك: التخزين جوه المحرك، والمشغّل بيسأل بس (R4/R5) */
+interface EngineKeys {
+    fun all(): List<String>                // كل المفاتيح بالترتيب
+    fun count(): Int = all().size
+    fun has(k: String): Boolean = k in all()
+    fun add(k: String): Boolean            // false لو موجود قبل كده
+    fun summary(): String                  // سطر وصف توزيع المفاتيح للمعالج
+}
+
 interface EnginePlug {
+    val keys: EngineKeys
     val id: String               // المعرّف الداخلي
     val nameAr: String           // الاسم المعروض
     val icon: String             // الأيقونة

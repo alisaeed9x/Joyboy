@@ -361,9 +361,8 @@ object PlayerPad {
                                 .setMessage("الترجمة ما بدأتش.")
                                 .setPositiveButton("🔑 إضافة مفاتيح") { _, _ ->
                                     act.showKeyGuide { k ->
-                                        val cur = Cfg.keys("keys")
-                                        if (k in cur || k in Cfg.keys("extra") || k in Cfg.keys("backup")) note("⚠ المفتاح ده موجود قبل كده")
-                                        else { Cfg.p.edit().putString("keys", (cur + k).joinToString("\n")).apply(); note("✓ اتحفظ المفتاح — دوس «ترجم» تاني") }
+                                        if (!EngineRegistry.current().keys.add(k)) note("⚠ المفتاح ده موجود قبل كده")
+                                        else note("✓ اتحفظ المفتاح — دوس «ترجم» تاني")
                                     }
                                 }
                                 .setNeutralButton("🔀 اختيار وضع آخر") { _, _ -> sfEng = "google"; lastSfEng = sfEng; redo() }

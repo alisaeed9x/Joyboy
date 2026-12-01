@@ -356,13 +356,12 @@ object TrWizard {
 
         /** (v275) مفاتيح جيميناي + أوضاعها (كانت زرار 🔑 لوحده في المشغّل) */
         fun stepGemKeys() {
-            reset("🔑 مفاتيح جيميناي ووضعها")
-            note("أساسي: " + Cfg.keys("keys").size + " · إضافي: " + Cfg.keys("extra").size + " · احتياطي: " + Cfg.keys("backup").size + "\nتعديل/حذف المفاتيح بالتفصيل من الإعدادات ← 🔑 المفاتيح.")
-            opt("➕ ضيف مفتاح جيميناي", "إزاي تجيبه + لصقه من الكليبورد", false) {
+            reset("🔑 " + EngineRegistry.current().keysTitle + " ووضعها")
+            note(EngineRegistry.current().keys.summary() + "\nتعديل/حذف المفاتيح بالتفصيل من الإعدادات ← 🔑 المفاتيح.")
+            opt("➕ ضيف مفتاح " + EngineRegistry.current().nameAr, "إزاي تجيبه + لصقه من الكليبورد", false) {
                 act.showKeyGuide { k ->
-                    val cur = Cfg.keys("keys")
-                    if (k in cur || k in Cfg.keys("extra") || k in Cfg.keys("backup")) Notice.show(act, "⚠ المفتاح ده موجود قبل كده", 2600L)
-                    else { Cfg.p.edit().putString("keys", (cur + k).joinToString("\n")).apply(); Notice.show(act, "✓ اتحفظ المفتاح", 2200L) }
+                    if (!EngineRegistry.current().keys.add(k)) Notice.show(act, "⚠ المفتاح ده موجود قبل كده", 2600L)
+                    else Notice.show(act, "✓ اتحفظ المفتاح", 2200L)
                     stepGemKeys()
                 }
             }
@@ -621,7 +620,7 @@ object TrWizard {
         fun stepCardGem() {
             reset("✨ نوع ترجمة جيميناي")
             note("جيميناي بيسمع ويترجم. اختار النمط — بيظبط المقاطع والتنقيح وتوزيع المفاتيح.")
-            opt("🔑 مفاتيح جيميناي ووضعها", Cfg.keys("keys").size.toString() + " مفتاح", false) { go { stepGemKeys() } }
+            opt("🔑 " + EngineRegistry.current().keysTitle + " ووضعها", EngineRegistry.current().keys.count().toString() + " مفتاح", false) { go { stepGemKeys() } }
             for (pr in TrPresets.all) opt(pr.icon + " " + pr.name, pr.desc, gp == pr.id) { gp = pr.id; src = "gemini"; normalize(); sync(); toHub() }
             opt("⚙ الإعدادات الحالية", "من غير ما أغيّر أي إعداد", gp == CURRENT) { gp = CURRENT; src = "gemini"; normalize(); sync(); toHub() }
             addBack()

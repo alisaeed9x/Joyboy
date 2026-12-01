@@ -183,7 +183,7 @@ open class PlayerActivity : Activity(), Host {
             j.put("ms_wav", AudioEnc.preset() == AudioEnc.NORMAL); j.put("ms_dual", Cfg.int("dual_listen", 1))
             j.put("ms_term", TermNotes.enabled())
             j.put("ms_eng", EngineRegistry.current().nameAr); j.put("ms_keys_t", EngineRegistry.current().keysTitle)
-            j.put("ms_keys", Cfg.keys("keys").size + Cfg.keys("extra").size + Cfg.keys("backup").size)
+            j.put("ms_keys", EngineRegistry.current().keys.count())
         } catch (_: Throwable) {}
         j.put("hsub", try { hasSubsNow() } catch (_: Throwable) { false })
         j.put("cdial", try { caps().dialect } catch (_: Throwable) { false })
@@ -3883,7 +3883,7 @@ open class PlayerActivity : Activity(), Host {
         val col = LinearLayout(this)
         fun go(p: String?) { setPop?.dismiss(); h.post { modeSettings(anchor, p) } }
         fun cLp() = shChipLp()
-        val keysN = try { Cfg.keys("keys").size + Cfg.keys("extra").size + Cfg.keys("backup").size } catch (_: Throwable) { 0 }
+        val keysN = try { EngineRegistry.current().keys.count() } catch (_: Throwable) { 0 }
 
         fun audioSection() {
             col.addView(shHead("🎧 جودة الصوت المرفوع لجيميناي", "AAC بيوفّر داتا · WAV أدق"))
@@ -3913,9 +3913,8 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shRow("➕ ضيف مفتاح " + EngineRegistry.current().nameAr) {
                 setPop?.dismiss()
                 showKeyGuide { k ->
-                    val cur = Cfg.keys("keys")
-                    if (k in cur || k in Cfg.keys("extra") || k in Cfg.keys("backup")) Notice.show(this, "⚠ المفتاح ده موجود قبل كده", 2600L)
-                    else { Cfg.p.edit().putString("keys", (cur + k).joinToString("\n")).apply(); Notice.show(this, "✓ اتحفظ المفتاح وبقى شغّال", 2200L); liveConf() }
+                    if (!EngineRegistry.current().keys.add(k)) Notice.show(this, "⚠ المفتاح ده موجود قبل كده", 2600L)
+                    else { Notice.show(this, "✓ اتحفظ المفتاح وبقى شغّال", 2200L); liveConf() }
                 }
             })
         }
