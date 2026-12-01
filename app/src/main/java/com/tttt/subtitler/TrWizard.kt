@@ -567,7 +567,7 @@ object TrWizard {
             reset(if (edit) "⚙ خط الترجمة" else "▶ خط الترجمة")
             val hi = quotaHigh()
             val auto = Cfg.str("tr_quota", "auto") == "auto"
-            note("اختار بريست جاهز على حسب كوتا ${EngineRegistry.nm} عندك، أو اظبط الكروت بنفسك. عندك " + GemKeys.all().size + " مفتاح ${EngineRegistry.nm}.")
+            note("اختار بريست جاهز على حسب كوتا ${EngineRegistry.nm} عندك، أو اظبط الكروت بنفسك. عندك " + EngineRegistry.current().keys.count() + " مفتاح ${EngineRegistry.nm}.")
             // تقسيمة الكوتا
             val seg = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             seg.addView(pill("🔥 هاي كوتا", hi && !auto) { Cfg.put("tr_quota", "high"); lastQp = ""; stepHub() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
