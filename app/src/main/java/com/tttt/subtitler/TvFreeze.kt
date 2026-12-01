@@ -1,5 +1,6 @@
 package com.tttt.subtitler
 
+import androidx.media3.common.Player
 import java.util.concurrent.ConcurrentHashMap
 
 /**
