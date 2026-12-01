@@ -1192,14 +1192,20 @@ open class PlayerActivity : Activity(), Host {
         sfLive = eng; sfLiveCache.clear(); sfLiveAsk.clear(); synchronized(sfLiveCtx) { sfLiveCtx.clear() }
         try { player.exo()?.let { xp -> xp.trackSelectionParameters = xp.trackSelectionParameters.buildUpon().setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, false).build() } } catch (_: Throwable) {}
         sfHideNative = false; preferNative = true; ccOn = true; curIdx = -2   // (v762)
-        sfNote("💬 بترجم ترجمة الفيديو الأصلية لحظيًا بـ " + (if (eng == "gemini") "جيميناي" else "جوجل") + " — ممكن تتأخر ثانية عن الصوت", 5000L)
+        sfNote("💬 بترجم ترجمة الفيديو الأصلية لحظيًا بـ " + sfEngName(eng) + " — ممكن تتأخر ثانية عن الصوت", 5000L)
     }
     private fun sfStopLive() { sfLive = ""; preferNative = false; curIdx = -2 }
 
+    /** (v1498) معرّف مترجم الملف: محرك مركّب بيعلن fileTranslate أو "google" */
+    private fun sfEngId(x: String?): String = EngineRegistry.ALL.firstOrNull { it.id == x && it.caps.fileTranslate }?.id ?: "google"
+    private fun sfEngName(id: String): String = EngineRegistry.byId(id)?.nameAr ?: "جوجل"
     private fun sfEngineChoice(what: String, then: (String) -> Unit) {
         val lang = Cfg.str("lang", "فصحى").ifBlank { "فصحى" }
-        val labels = arrayOf("🌐 جوجل ترجمة — من غير مفتاح، سريع (فصحى)", "✨ جيميناي — بمفاتيحك، أدق بالسياق (لهجة $lang)")
-        GAlert(this).setTitle("ترجم $what بإيه؟").setItems(labels) { _, w -> then(if (w == 0) "google" else "gemini") }.show()
+        // (v1498) S7: المترجمين = جوجل (من غير مفتاح) + كل محرك مركّب بيعلن fileTranslate
+        val ids = ArrayList<String>(); val labels = ArrayList<String>()
+        ids.add("google"); labels.add("🌐 جوجل ترجمة — من غير مفتاح، سريع (فصحى)")
+        for (p in EngineRegistry.ALL) if (p.caps.fileTranslate) { ids.add(p.id); labels.add("✨ " + p.nameAr + " — بمفاتيحك، أدق بالسياق (لهجة $lang)") }
+        GAlert(this).setTitle("ترجم $what بإيه؟").setItems(labels.toTypedArray()) { _, w -> if (w in ids.indices) then(ids[w]) }.show()
     }
 
     private fun subFileDialog(anchor: View? = null) {
@@ -1387,8 +1393,8 @@ open class PlayerActivity : Activity(), Host {
     private fun sfGo(a: String) {
         val p = a.split(":")
         val src = if (p.getOrNull(1) == "mobile") "mobile" else "side"
-        val eng = if (p.getOrNull(2) == "gemini") "gemini" else "google"
-        if (eng == "gemini") {
+        val eng = sfEngId(p.getOrNull(2))
+        if (eng != "google") {
             val dia = (p.getOrNull(3) ?: "").let { if (it == "فصحى") "" else it }
             val sty = (p.getOrNull(4) ?: "").let { if (it == "تلقائي") "" else it }
             val str = (p.getOrNull(5) ?: "").ifBlank { "متوسطة" }
@@ -1404,7 +1410,7 @@ open class PlayerActivity : Activity(), Host {
 
     private fun sfRemote(a: String) {
         val p = a.split(":")
-        val eng = if (p.getOrNull(2) == "gemini") "gemini" else "google"
+        val eng = sfEngId(p.getOrNull(2))
         when (p.getOrNull(1)) {
             "soft" -> sfRun("soft", eng)
             "pick" -> sfPickFile(eng)
@@ -1433,12 +1439,12 @@ open class PlayerActivity : Activity(), Host {
         if (kind == "hard") { sfHard(); return }
         // (v661) جيميناي من غير مفتاح كان بيفشل بتنبيه سريع ويختفي (باين إن مفيش ترجمة) ← بنحوّل لجوجل ونقولك
         var eng = engIn
-        if (eng == "gemini" && !SubFileTr.hasGemKeys()) { sfNote("⚠ مفيش مفتاح جيميناي على التلفزيون — ضيفه من الإعدادات أو اختار جوجل (ما حوّلتش لجوجل لوحدي عشان اللهجة)", 8000L); return }   // (v703) كان بيحوّل لجوجل بصمت فتطلع فصحى
+        if (eng != "google" && (EngineRegistry.byId(eng)?.keys?.count() ?: 0) == 0) { sfNote("⚠ مفيش مفتاح " + sfEngName(eng) + " على التلفزيون — ضيفه من الإعدادات أو اختار جوجل (ما حوّلتش لجوجل لوحدي عشان اللهجة)", 8000L); return }   // (v703) كان بيحوّل لجوجل بصمت فتطلع فصحى
         if (sfBusy.isNotEmpty()) { say("⏳ بترجم دلوقتي: $sfBusy"); return }
         val myJid = jid.ifBlank { java.util.UUID.randomUUID().toString() }; SfJob.begin(myJid)   // (v688) شغلانة جديدة — الموبايل (لو شغّال) بيتعرّف عليها بنفس الـjid
         LogStore.add("💬 سوفت صب: بدأ sfRun kind=$kind eng=$eng track=$track"); sfBusy = "بقرا الترجمة…"; runOnUiThread { updateTr(); try { tvBar?.refresh() } catch (_: Throwable) {} }
-        say("⏳ بدأت ترجمة السوفت صب — " + (if (eng == "gemini") "جيميناي" else "جوجل") + " (الشريط هيعرض التقدم)")
-        val engName = if (eng == "gemini") "جيميناي" else "جوجل"
+        say("⏳ بدأت ترجمة السوفت صب — " + sfEngName(eng) + " (الشريط هيعرض التقدم)")
+        val engName = sfEngName(eng)
         val vu = uri
         Thread {
             try {
@@ -1472,7 +1478,7 @@ open class PlayerActivity : Activity(), Host {
                 if (!auto && SubFileTr.mostlyArabic(cues)) { say("💬 الترجمة دي عربي أصلًا"); return@Thread }
                 SfJob.cues = cues   // (v688) الموبايل يقدر يسحبها ويترجمها بالتوازي
                 sfBusy = "بترجم 0/" + cues.size; runOnUiThread { updateTr(); try { tvBar?.refresh() } catch (_: Throwable) {} }
-                say("📄 بترجم " + cues.size + " جملة من «" + label + "» بـ " + engName + (if (eng == "gemini") sfPlanNote() else "") + "…")
+                say("📄 بترجم " + cues.size + " جملة من «" + label + "» بـ " + engName + (if (eng != "google") sfPlanNote() else "") + "…")
                 var lastP = 0L
                 val out = SubFileTr.translate(cues, eng, { pr -> sfBusy = pr; runOnUiThread { updateTr(); try { tvBar?.refresh() } catch (_: Throwable) {} }; val n = System.currentTimeMillis(); if (n - lastP > 1500L) { lastP = n; say(pr) } }, { isFinishing || isDestroyed || SfJob.winner == "phone" })
                 if (isFinishing || isDestroyed) return@Thread
@@ -1554,7 +1560,7 @@ open class PlayerActivity : Activity(), Host {
         try {
             var w = 0
             while ((!::engine.isInitialized || !engineReady) && w++ < 40) { try { Thread.sleep(250L) } catch (_: InterruptedException) {} }
-            sfApply(cs, SubFileTr.Out(texts, failed, ""), "الموبايل (" + (if (eng == "gemini") "جيميناي" else "جوجل") + ")")
+            sfApply(cs, SubFileTr.Out(texts, failed, ""), "الموبايل (" + sfEngName(eng) + ")")
         } catch (e: Throwable) { LogStore.err("Player:subFromPhone", e); return 2 }
         return 0
     }

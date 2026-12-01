@@ -105,7 +105,7 @@ private class DlPick(val label: String, val url: String, val audio: String?, val
 
 object PlayerPad {
     /** (v684) آخر مترجم اتختار لترجمة ملف الترجمة (google / gemini) */
-    @Volatile private var lastSfEng = "gemini"
+    @Volatile private var lastSfEng = ""
 
     fun show(act: Activity, onLeave: (() -> Unit)? = null, embedInto: ((PadParts) -> Unit)? = null): (() -> Unit)? {
         var outDispose: (() -> Unit)? = null
@@ -335,17 +335,19 @@ object PlayerPad {
                 }
             }
             // ── (v684) ترجمة ملف ترجمة: المرفق مع الفيديو، أو ملف من الموبايل ← إعدادات (مترجم/لهجة/أسلوب/شدة) ← زرار «▶ ترجم» ──
-            var sfEng = lastSfEng; var sfDia = "فصحى"; var sfSty = "تلقائي"; var sfStr = "متوسطة"
+            var sfEng = lastSfEng.ifEmpty { EngineRegistry.current().id }; var sfDia = "فصحى"; var sfSty = "تلقائي"; var sfStr = "متوسطة"
             var dualSel = 0            // (v695) وضع العرض الحالي (من حالة التلفزيون)
             var appliedVer = -1        // (v695) آخر نسخة طبّقتها من «النسخ» (للتمييز في القايمة)
             var sfMobText: String? = null   // (v688) نص الملف اللي اخترته من الموبايل — الموبايل بيترجمه بالتوازي مع التلفزيون
             fun sheetSfSettings(src: String, what: String) = sheet("📄 إعدادات ترجمة الملف") { body, redo, close ->
                 body.addView(label(what, 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(6) })
                 grp(body, "المترجم")
-                chipRows(body, kotlin.collections.listOf("🌐 جوجل", "✨ جيميناي"), 2, { l -> l.startsWith("✨") == (sfEng == "gemini") }) { l ->
-                    sfEng = if (l.startsWith("✨")) "gemini" else "google"; lastSfEng = sfEng; redo()
+                // (v1498) S7: مترجمي الملف = جوجل + كل محرك مركّب بيعلن fileTranslate
+                val sfOpts = EngineRegistry.ALL.filter { it.caps.fileTranslate }
+                chipRows(body, kotlin.collections.listOf("🌐 جوجل") + sfOpts.map { "✨ " + it.nameAr }, 2, { l -> if (l.startsWith("✨")) sfOpts.any { "✨ " + it.nameAr == l && it.id == sfEng } else sfEng == "google" }) { l ->
+                    sfEng = sfOpts.firstOrNull { "✨ " + it.nameAr == l }?.id ?: "google"; lastSfEng = sfEng; redo()
                 }
-                if (sfEng == "gemini") {
+                if (sfEng != "google") {
                     grp(body, "لهجة الترجمة")
                     chipRows(body, kotlin.collections.listOf("فصحى", "مصري"), 4, { l -> l == TrNorm.dialect(sfDia).ifBlank { "فصحى" } }) { l -> sfDia = l; redo() }
                     grp(body, "الأسلوب")
@@ -355,9 +357,9 @@ object PlayerPad {
                 }
                 infoCard(body, "🔀 الترجمة هتشتغل على التلفزيون والموبايل مع بعض — أول واحد يخلّص بيتطبّق والتاني بيقف. لو التلفزيون مفيهوش نت الموبايل بيكمّل لوحده.")
                 body.addView(btn("▶ ترجم", 18f, 0xFF4F5BD5.toInt(), 0xFF7C8CF8.toInt()) {
-                    if (sfEng == "gemini" && !SubFileTr.hasGemKeys()) {   // (v705) مفيش مفتاح جيميناي: وقّف وقول على الموبايل — من غير ما يبدّل لمترجم تاني
+                    if (sfEng != "google" && (EngineRegistry.byId(sfEng)?.keys?.count() ?: 0) == 0) {   // (v705) مفيش مفتاح للمحرك: وقّف وقول على الموبايل — من غير ما يبدّل لمترجم تاني
                         try {
-                            GAlert(act).setTitle("⚠ جيميناي لا يحتوي على مفاتيح")
+                            GAlert(act).setTitle("⚠ " + (EngineRegistry.byId(sfEng)?.nameAr ?: "") + " لا يحتوي على مفاتيح")
                                 .setMessage("الترجمة ما بدأتش.")
                                 .setPositiveButton("🔑 إضافة مفاتيح") { _, _ ->
                                     act.showKeyGuide { k ->
