@@ -111,6 +111,19 @@ fun runAll(): Int {
     chk("جيميناي: llm() موجود والبصري من غير fallback", EngineRegistry.llm() != null && EngineRegistry.vision()?.let { !it.fallback && it.note == null } == true)
     chk("جيميناي: اختيار موديل ووضع متوازن عبر المحرك نفسه", GemPlug.hasModelChoice && GemPlug.modelIds().isNotEmpty() && GemPlug.applyKeyMode(1).isNotEmpty() && GemPlug.keyModeIndex() in 1..4)
     chk("رجوع لجيميناي: إعداداته كما هي", EngineRegistry.cfg().int("dual_listen", 1) == 2 && EngineRegistry.cfg().str("tr_mode_id", "") == "g_aac")
+    // (v1515) R5: سياق المحاولة لكل جلسة — تعلّم جلسة (سقف توكنز/تفكير/تعطيل موديل) مايأثرش في جلسة تانية
+    run {
+        val s1 = GemTuning(); val s2 = GemTuning()
+        s1.tokenCap["m1"] = 8192; s1.thinkVar["m1"] = 2
+        Models.markDead(s1.deadModels, "gemini-flash-latest")
+        chk("R5: تعلّم سقف التوكنز في جلسة مايظهرش في جلسة تانية", s1.tokenCap["m1"] == 8192 && s2.tokenCap.isEmpty())
+        chk("R5: تعلّم التفكير في جلسة مايظهرش في جلسة تانية", s1.thinkVar["m1"] == 2 && s2.thinkVar.isEmpty())
+        chk("R5: تعطيل موديل في جلسة مايظهرش في جلسة تانية", s1.deadModels.contains("gemini-flash-latest") && s2.deadModels.isEmpty())
+        chk("R5: تعطيل موديل بيغيّر البديل جوه نفس الجلسة بس", Models.alt("m0", "", s1.deadModels) == "gemini-2.5-flash" && Models.alt("m0", "", s2.deadModels) == "gemini-flash-latest")
+        chk("R5: Api مفيهوش سياق محاولة عام (thinkVar/tokenCap/gemSeq)", Api::class.java.declaredFields.none { it.name == "thinkVar" || it.name == "tokenCap" || it.name == "gemSeq" })
+        chk("R5: Models مفيهاش قايمة تعطيل عامة", Models::class.java.declaredFields.none { it.name == "dead" })
+        chk("R5: الضغط وترقيم الطلبات سياق محرك مملوك لجيميناي", GemPlug::class.java.declaredFields.any { it.name == "overload" } && GemPlug::class.java.declaredFields.any { it.name == "reqSeq" })
+    }
     println("PASS=$okN FAIL=$bad")
     return bad
 }

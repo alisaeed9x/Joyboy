@@ -189,11 +189,11 @@ object PlayerPad {
             }
             fun go(a: String, v: Long = 0L) {
                 // (v1102) أوامر ترجمة المحرك: لو مفيش مفتاح على الموبايل شاشة المفاتيح تفتح هنا على الموبايل (مش على التلفزيون) وبعد الحفظ الأمر يكمّل؛ ولو فيه مفاتيح بتتبعت للتلفزيون قبل الأمر
-                val gemCmd = a == "tr_gem" || a == "tr_free" || a == "tr_gem_audio" || a.startsWith("tr_gem_")
-                if (gemCmd && !RemoteClient.hasKeys() && act.needKey { go(a, v) }) return
+                val trCmd = EngineRegistry.isRemoteTrCmd(a)   // (v1515) التوكنز معرّفة في الريجستري (R8)
+                if (trCmd && !RemoteClient.hasKeys() && act.needKey { go(a, v) }) return
                 Thread {
                     try {
-                        if (gemCmd && RemoteClient.hasKeys()) try { RemoteClient.sendKeys() } catch (e: Throwable) { LogStore.err("PlayerPad:keys", e) }
+                        if (trCmd && RemoteClient.hasKeys()) try { RemoteClient.sendKeys() } catch (e: Throwable) { LogStore.err("PlayerPad:keys", e) }
                         val r = RemoteClient.player(a, v)
                         r?.optJSONObject("pm")?.let { showPm(it) }
                         val n = r?.optString("note", "") ?: ""   // (v799) رسالة الزرار بتظهر على الموبايل بس (مش على التلفزيون)
@@ -471,9 +471,9 @@ object PlayerPad {
                 }
                 if (!started) {
                     grp(body, "🔤 ترجمة")
-                    opt(body, "☁ ترجم ب${EngineRegistry.nm} (الوضع من ⚙ إعدادات الترجمة)") { go("tr_gem"); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
+                    opt(body, "☁ ترجم ب${EngineRegistry.nm} (الوضع من ⚙ إعدادات الترجمة)") { go(EngineRegistry.REMOTE_TR); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
                     grp(body, "✍ تفريغ بس (من غير ترجمة)")
-                    opt(body, "☁ ب${EngineRegistry.nm} (من الصوت)") { go("tr_gem_audio"); close() }
+                    opt(body, "☁ ب${EngineRegistry.nm} (من الصوت)") { go(EngineRegistry.REMOTE_TR_AUDIO); close() }
                 } else {
                     opt(body, if (paused) "▶ كمّل الترجمة" else "⏸ إيقاف مؤقت") { go(if (paused) "tr_resume" else "tr_pause"); close() }
                     opt(body, "⏹ إلغاء الترجمة (مش مؤقت)") { close(); confirmCancelTr() }

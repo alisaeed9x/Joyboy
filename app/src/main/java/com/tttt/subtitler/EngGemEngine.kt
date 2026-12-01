@@ -64,6 +64,8 @@ class Engine(
     private val gapPass = ConcurrentHashMap<Int, Int>()
     @Volatile private var lastGapTry = 0L
     @Volatile private var basePool = Pool(conf)
+    /** (v1515) R5: سياق محاولة الجلسة دي — تعلّمها مابيتشاركش مع أي جلسة تانية */
+    private val tuning = GemTuning()
     // (v210) الوضعين 3 و4: حوضين منفصلين — مفاتيح الترانسكريبشن (pool) ومفاتيح الترجمة (trPool). الاحتياطي مشترك. بيتبنوا من جديد بس لو المفاتيح/الوضع اتغيروا
     // (v220) تبديل وضع المفاتيح أثناء الترجمة: conf.keyMode = اللي اليوزر اختاره، activeMode = اللي الشغل الجاري ماشي بيه. لو اختلفوا: الباتشات الشغالة
     // (والمنسوخة المستنية ترجمة) بتخلص بالوضع القديم، مفيش باتشات جديدة بتتبعت، وبعدها activeMode بيتبدّل والباتشات الجديدة تمشي بالوضع الجديد.
@@ -153,7 +155,7 @@ class Engine(
     @Volatile private var source: AudioSource? = null
     private val rr = AtomicInteger(0)
     /** (v1415) ماسورة جيميناي: تنفيذ طلبات جيميناي (السريع/التقسيم/السباق) جوه عقد المواسير */
-    private val geminiPipe = GemPipe(host, { running }, { pool }, rr, ::noteQuota) { i, p, sc, acc, scale, shift -> streamPreview(i, p, sc, acc, scale, shift) }
+    private val geminiPipe = GemPipe(host, { running }, { pool }, rr, ::noteQuota, tuning) { i, p, sc, acc, scale, shift -> streamPreview(i, p, sc, acc, scale, shift) }
     private val bounds = ConcurrentHashMap<Int, Double>()      // بداية المقطع بعد تعديلها لأقرب صمت
     private val prepared = ConcurrentHashMap.newKeySet<Int>()
     private val trimLock = Any()
@@ -1199,7 +1201,7 @@ class Engine(
      * بنبعت نسخة منه على مفتاح تاني — أول نسخة تخلص هي اللي بتتطبّق والتانية بتتجاهل. نسخة واحدة بس في نفس الوقت.
      */
     private fun hedgeTick() {
-        if (quotaCooling() || Overload.busy()) return   // (v1094) 429 / (v1237) ضغط جيميناي: ماتبعتش نسخ تانية من الباتشات
+        if (quotaCooling() || GemPlug.overload.busy()) return   // (v1094) 429 / (v1237) ضغط جيميناي: ماتبعتش نسخ تانية من الباتشات
         if (!blk("hedge") || inflight.isEmpty() || hedgeBusy.get() >= 1 || pool.usableCount() < 2) return   // (v1100) T2b: السلايدر
         val now = System.currentTimeMillis()
         val ms = recentMs.toList().sorted()
@@ -1410,7 +1412,7 @@ class Engine(
         var srv = 0   // (v459) مفيش موديل بديل: أخطاء السيرفر بتتعاد على نفس الموديل الواحد (كان في v227 بيبدّل لموديل تاني)
         val fastStep = fastLatched && !hedge && !backupFirst && i == rampChunk && rampStep < 2
         val spd = if (fastStep && FAST_SPEED > 1.0 && w.durSec >= 4.0 && !easternSrc() && !SongHint.on()) FAST_SPEED else 1.0   // (v1171) أغنية: من غير تسريع صوت   // (v1147) من غير تسريع صوت للغات الشرقية   // (v1067) تسريع الصوت
-        val canSplit = fastStep && !Overload.busy() && rampStep == 0 && w.durSec >= 16.0 && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
+        val canSplit = fastStep && !GemPlug.overload.busy() && rampStep == 0 && w.durSec >= 16.0 && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
         val tx = transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
@@ -1443,14 +1445,14 @@ class Engine(
                                 else {
                                     resScale = spdEff
                                     // (v1114) الكوتة واقعة (429): مفيش سباق مفتاحين — الباتش بيتبعت على مفتاح واحد بس لحد ما الكوتة ترجع
-                                    val k2 = if (i == rampChunk && rampStep < 2 && !Overload.busy() && pool.usableCount() >= 2 && !quotaCooling() && blk("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2
+                                    val k2 = if (i == rampChunk && rampStep < 2 && !GemPlug.overload.busy() && pool.usableCount() >= 2 && !quotaCooling() && blk("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2
                                     if (k2 != null && k2 != key) geminiPipe.fastRace(i, p, mdl, key, k2, prompt, sendBytes, w.durSec, tmp, spdEff)   // (v1066) أول خطوتين: نفس الطلب على مفتاحين والأسرع يكسب
                                     else {
                                         val sc = StreamSubs()
-                                        Api.generateStream(mdl, key, prompt, sendBytes, Api.outTokens(w.durSec), tmp) { acc -> streamPreview(i, p, sc, acc, spdEff) }
+                                        Api.generateStream(mdl, key, prompt, sendBytes, Api.outTokens(w.durSec), tmp, tuning = tuning) { acc -> streamPreview(i, p, sc, acc, spdEff) }
                                     }
                                 }
-                            } else Api.generate(mdl, key, prompt, w.bytes, maxTokens = Api.outTokens(w.durSec), temp = tmp)
+                            } else Api.generate(mdl, key, prompt, w.bytes, maxTokens = Api.outTokens(w.durSec), temp = tmp, tuning = tuning)
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
                         gem().also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) التفريغ نجح — بنسجّل مدة الطلب في الحوض
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
@@ -1458,7 +1460,7 @@ class Engine(
                 val took = System.currentTimeMillis() - t0
                 LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] باتش ${i + 1}: طلب الموديل " + took + "ms (" + mdl + (if (tx) ", تفريغ" else ", تفريغ+ترجمة") + (if (hedge) ", نسخة احتياطية" else "") + ", محاولة " + tries + ", من أول إرسال " + (startedAt[i]?.let { System.currentTimeMillis() - it } ?: -1L) + "ms)")   // (v1031 — م0)
                 if (isClosed) return
-                if (gemCalled) { Overload.ok(); pressureClear() }
+                if (gemCalled) { GemPlug.overload.ok(); pressureClear() }
                 if (gemCalled) { flushModeMsg(); noteWho("🔑 جيميناي شغّال", " — باتش ${i + 1} بمفتاح " + pool.tail(key) + " (" + conf.keys.size + " أساسي)") }   // (v278)   // الإنجن اتقفل أثناء الطلب (خرجت من الفيديو): ارمي الرد
                 if (r.finish == "MAX_TOKENS" && trunc >= 2) partial = true
                 if (r.finish == "MAX_TOKENS" && trunc < 2) { trunc++; host.log("⚠ الرد اتقطع — إعادة المحاولة"); nap(600); continue }
@@ -1537,8 +1539,8 @@ class Engine(
             } catch (e: ApiErr) {
                 val invalid = e.code == 401 || e.code == 403 || (e.code == 400 && (e.message ?: "").contains("API key", true))
                 if (e.code == 404 && fbModel != null && fbModel != curModel()) {   // (v1241) الموديل الاحتياطي مش متاح: بنعلّمه ميت ونختار غيره
-                    val dm = fbModel!!; Models.markDead(dm)
-                    val nx = Models.alt(curModel(), key)
+                    val dm = fbModel!!; Models.markDead(tuning.deadModels, dm)
+                    val nx = Models.alt(curModel(), key, tuning.deadModels)
                     host.log("⚠ الموديل $dm مش متاح لمفتاحك (404) — " + (if (nx == curModel()) "هكمّل على الأساسي" else "بجرّب $nx"))
                     fbModel = if (nx == curModel()) null else nx
                     srv = 0; continue
@@ -1560,10 +1562,10 @@ class Engine(
                 }
                 if (e.code >= 500) {
                     srv++
-                    Overload.hit(); pool.markOver(key)
-                    if (Models.FALLBACK && srv >= 2 && fbModel == null) { fbModel = Models.alt(curModel(), key).let { if (it == curModel()) null else it } ?: curModel(); host.log("⚠ جيميناي عليه ضغط (${e.code}) على كل المفاتيح — بجرّب موديل ${fbModel}") }
-                    if ((srv >= 2 || (gateOn && gateThread === Thread.currentThread())) && Overload.active()) { pressureGate(key); srv = 0 }   // (v1244) ضغط جيميناي: استراحة دقيقة + طلب خفيف قبل ما نكمّل
-                    else if (srv >= 2 || Overload.pressured()) nap(minOf(8000L, 1000L * (1L shl minOf(srv, 3))) + (Math.random() * 900).toLong())   // (v1304) ضغط ممتد: انتظار متصاعد بدل إعادة فورية تضرب نفس الموديل
+                    GemPlug.overload.hit(); pool.markOver(key)
+                    if (Models.FALLBACK && srv >= 2 && fbModel == null) { fbModel = Models.alt(curModel(), key, tuning.deadModels).let { if (it == curModel()) null else it } ?: curModel(); host.log("⚠ جيميناي عليه ضغط (${e.code}) على كل المفاتيح — بجرّب موديل ${fbModel}") }
+                    if ((srv >= 2 || (gateOn && gateThread === Thread.currentThread())) && GemPlug.overload.active()) { pressureGate(key); srv = 0 }   // (v1244) ضغط جيميناي: استراحة دقيقة + طلب خفيف قبل ما نكمّل
+                    else if (srv >= 2 || GemPlug.overload.pressured()) nap(minOf(8000L, 1000L * (1L shl minOf(srv, 3))) + (Math.random() * 900).toLong())   // (v1304) ضغط ممتد: انتظار متصاعد بدل إعادة فورية تضرب نفس الموديل
                     // (v1114) 503 — تصحيح: إعادة فورية من غير أي انتظار — الأولوية لمفتاح تاني فاضي، ولو مفيش مفتاح فاضي الإعادة فورًا على نفس المفتاح
                     val alt = try { switchKey(key) } catch (_: RehomeEx) { null }
                     if (alt != null) {
@@ -1776,7 +1778,7 @@ class Engine(
         if (holeDefer.none { it.i == i }) { holeDefer.add(HoleJob(i, rs, re, w, key)); while (holeDefer.size > 4) holeDefer.poll() }
     }
     private fun holeDeferTick() {
-        if (holeDefer.isEmpty() || playheadHot() || quotaCooling() || Overload.busy()) return
+        if (holeDefer.isEmpty() || playheadHot() || quotaCooling() || GemPlug.overload.busy()) return
         val h = holeDefer.poll() ?: return
         scheduleHoleFill(h.i, h.rawStart, h.rawEnd, h.w, h.key)
     }
@@ -1912,7 +1914,7 @@ class Engine(
         val t0 = System.currentTimeMillis()
         val rB = try {
             pool.begin(keyB)
-            try { Api.generate(curModel(), keyB, buildPrompt(w.durSec, w.startSec, false, i, tx = true), w.bytes, maxTokens = Api.outTokens(w.durSec), temp = 0.3).also { pool.end(keyB, System.currentTimeMillis() - t0, true) } }
+            try { Api.generate(curModel(), keyB, buildPrompt(w.durSec, w.startSec, false, i, tx = true), w.bytes, maxTokens = Api.outTokens(w.durSec), temp = 0.3, tuning = tuning).also { pool.end(keyB, System.currentTimeMillis() - t0, true) } }
             catch (e: Throwable) { pool.end(keyB, 0, false); throw e }
         } catch (e: ApiErr) {
             if (e.code == 429) pool.block(keyB, 60_000)
@@ -1958,7 +1960,7 @@ class Engine(
                     "If it stays unclear, give your best reading and set low_confidence=true. If you hear no speech at all, return an empty original. " +
                     "Return JSON only: {\"original\":\"\",\"low_confidence\":false}"
                 AudioEnc.lossless.set(true)
-                val r = try { Api.generate(curModel(), keyJ, pr, wv.bytes, 512, 0.0) } finally { AudioEnc.lossless.set(false) }
+                val r = try { Api.generate(curModel(), keyJ, pr, wv.bytes, 512, 0.0, tuning = tuning) } finally { AudioEnc.lossless.set(false) }
                 val j2 = if (r.text.isBlank()) null else Parse.json(r.text)
                 val nt = j2?.optString("original", "")?.trim().orEmpty()
                 val low = j2?.optBoolean("low_confidence", false) ?: false
@@ -2007,7 +2009,7 @@ class Engine(
                     "If it stays unclear, give your best reading and set low_confidence=true. If you hear no speech at all, return an empty original. " +
                     "Return JSON only: {\"original\":\"\",\"low_confidence\":false}"
                 AudioEnc.lossless.set(true)   // (v742) المقطع قصير: WAV خام بدل AAC
-                val r = try { Api.generate(curModel(), key, pr, wv.bytes, 512, 0.0) } finally { AudioEnc.lossless.set(false) }
+                val r = try { Api.generate(curModel(), key, pr, wv.bytes, 512, 0.0, tuning = tuning) } finally { AudioEnc.lossless.set(false) }
                 val j = if (r.text.isBlank()) null else Parse.json(r.text)
                 val nt = j?.optString("original", "")?.trim().orEmpty()
                 if (nt.isEmpty() || nt.length > s.original.length * 2 + 20) continue
@@ -2109,7 +2111,7 @@ class Engine(
                     val t0 = System.currentTimeMillis()
                     try {
                         tp.begin(k)
-                        val r = try { Api.generate(curModel(), k, prompt, null, maxTokens = (items.size * 150).coerceIn(4096, 16384), temp = 0.2).also { tp.end(k, System.currentTimeMillis() - t0, true) } }
+                        val r = try { Api.generate(curModel(), k, prompt, null, maxTokens = (items.size * 150).coerceIn(4096, 16384), temp = 0.2, tuning = tuning).also { tp.end(k, System.currentTimeMillis() - t0, true) } }
                                 catch (e: Throwable) { tp.end(k, 0, false); throw e }
                         if (isClosed) return
                         val jj = if (r.text.isBlank()) null else Parse.json(r.text)
@@ -2266,7 +2268,7 @@ class Engine(
             val t0 = System.currentTimeMillis()
             try {
                 tp.begin(k)
-                val r = try { Api.generate(curModel(), k, prompt, null, maxTokens = maxTok, temp = 0.2).also { tp.end(k, System.currentTimeMillis() - t0, true) } }
+                val r = try { Api.generate(curModel(), k, prompt, null, maxTokens = maxTok, temp = 0.2, tuning = tuning).also { tp.end(k, System.currentTimeMillis() - t0, true) } }
                         catch (e: Throwable) { tp.end(k, 0, false); throw e }
                 if (isClosed) return null
                 val jj = if (r.text.isBlank()) null else Parse.json(r.text)
@@ -2487,7 +2489,7 @@ class Engine(
         var key = helperKey(i) ?: throw Exception("مفيش مفتاح")
         var tries = 0
         while (true) {
-            try { return Api.generate(curModel(), key, prompt, null, maxTokens, temp, json, search) }
+            try { return Api.generate(curModel(), key, prompt, null, maxTokens, temp, json, search, tuning = tuning) }
             catch (e: ApiErr) {
                 if (e.code >= 500) { if (++tries > 2) throw e; nap(2000L * tries); helperKey(i + tries)?.let { key = it }; continue }   // (v150) 503 مؤقت: جرّب تاني على مفتاح تاني
                 if (e.code == 429) { noteQuota(); pool.block(key, 60_000) } else if (e.code == 403) pool.block(key, 3_600_000) else throw e
@@ -2739,7 +2741,7 @@ class Engine(
                 partialKeyTail = pool.tail(key)
                 pool.refineBegin(key)   // (v160) المفتاح يتحجز: مفيش باتش ترجمة جديد يتبعت عليه، والباتش الشغّال يخلص الأول
                 var w = 0; while (pool.loadOf(key) > 0 && w < 90_000 && running) { nap(300); w += 300 }
-                return Api.generate(curModel(), key, prompt, null, maxTokens, temp, true, false) }
+                return Api.generate(curModel(), key, prompt, null, maxTokens, temp, true, false, tuning = tuning) }
             catch (e: ApiErr) {
                 last = e
                 if (e.code >= 500) nap(2000L * (tries + 1))
@@ -2995,7 +2997,7 @@ class Engine(
                         pool.unreserve(-1000)
                         var r: Api.Result? = null; var tries = 0
                         while (r == null) {
-                            try { r = Api.generate(curModel(), key, prompt, null, 30000, 0.1, true, false) }
+                            try { r = Api.generate(curModel(), key, prompt, null, 30000, 0.1, true, false, tuning = tuning) }
                             catch (e: Exception) {
                                 val code = (e as? ApiErr)?.code ?: 0
                                 if (++tries > 3 || code == 400 || e is Unsupported) throw e
@@ -3145,7 +3147,7 @@ class Engine(
         if (!fillOk()) return false
         if (!conf.gapFill || !running || !blk("holes")) return false   // (v1097) T2
         if (playheadHot() || quotaCooling()) return false   // (v1094) المشاهد أولًا + راحة للمفاتيح بعد 429
-        if (Overload.busy()) return false   // (v1304) ضغط على الموديل: الفجوات تستنى
+        if (GemPlug.overload.busy()) return false   // (v1304) ضغط على الموديل: الفجوات تستنى
         val maxPar = Gaps.MAX_PARALLEL   // (v283) الأوفلاين بينسخ واحد في المرة
         val now = System.currentTimeMillis()
         if (now - lastGapScan < Gaps.COOLDOWN_MS) return false
@@ -3183,7 +3185,7 @@ class Engine(
     private fun scheduleHoleFill(i: Int, rawStart: Double, rawEnd: Double, w: WavChunk, key: String) {
         if (!fillOk() || !blk("holes")) return   // (v283) من غير أوفلاين ومن غير جيميناي مفيش حاجة تسدّ الثغرة · (v1097) T2 السلايدر
         if (holeTried.contains(i)) return
-        if (playheadHot() || quotaCooling() || Overload.busy()) {   // (v1094) المشاهد أولًا: سدّ الثغرات يتأجّل لحد ما الجزء اللي قدام المشاهد يتترجم ومفيش 429
+        if (playheadHot() || quotaCooling() || GemPlug.overload.busy()) {   // (v1094) المشاهد أولًا: سدّ الثغرات يتأجّل لحد ما الجزء اللي قدام المشاهد يتترجم ومفيش 429
             if (holeDefer.none { it.i == i }) { holeDefer.add(HoleJob(i, rawStart, rawEnd, w, key)); while (holeDefer.size > 4) holeDefer.poll() }
             return
         }
@@ -3222,7 +3224,7 @@ class Engine(
                         // (v239) أسلوب الوضع 4 في كل الأوضاع: ترانسكريبشن بس من الصوت (بيسمع أكتر لأنه مش مشغول بالترجمة) ثم ترجمة نصية منفصلة. لو فشلت الترجمة: الطلب المباشر القديم
                         // (v143) الثغرة غالبًا موسيقى/مؤثرات: الرد الفاضي إجابة صحيحة، وماينفعش نعيد الطلب لحد ما الموديل "يلاقي" كلام
                         var base: List<Sub> = txFillSubs(w2, near, key) ?: run {
-                            val r = Api.generate(curModel(), key, buildPrompt(w2.durSec, w2.startSec, hole = true, holeNear = near), w2.bytes)
+                            val r = Api.generate(curModel(), key, buildPrompt(w2.durSec, w2.startSec, hole = true, holeNear = near), w2.bytes, tuning = tuning)
                             val j = if (r.text.isBlank()) null else Parse.json(r.text)
                             if (j == null) emptyList() else Subs.splitAll(Parse.subs(j, w2.startSec, w2.durSec)).filter { !it.isSound && (near || (!it.faint && !it.lowConf)) }.map { Subs.capPace(it) }
                         }
@@ -3251,7 +3253,7 @@ class Engine(
      * بيرمي ApiErr/IOException زي أي طلب عادي (الكولر بيتصرف في 429 وغيره).
      */
     private fun txFillSubs(w: WavChunk, near: Boolean, key: String): List<Sub>? {
-        val r = Api.generate(curModel(), key, buildPrompt(w.durSec, w.startSec, hole = true, holeNear = near, tx = true), w.bytes)
+        val r = Api.generate(curModel(), key, buildPrompt(w.durSec, w.startSec, hole = true, holeNear = near, tx = true), w.bytes, tuning = tuning)
         val j = if (r.text.isBlank()) null else Parse.json(r.text)
         if (j == null) return emptyList()
         val raw = Subs.splitAll(TParse.transcript(j, w.startSec, w.durSec)).filter { !it.isSound && it.original.isNotBlank() && (near || (!it.faint && !it.lowConf)) }
@@ -3266,7 +3268,7 @@ class Engine(
             val missing = raw.indices.filter { out[it] == null }
             if (missing.isEmpty()) break
             val prompt = toneB() + ModePrompts.translate(pb, c, missing.map { raw[it] }, before, after, effectiveChars(), effectiveGloss(), round > 0)
-            val rr2 = Api.generate(curModel(), key, prompt, null, maxTokens = (missing.size * 150).coerceIn(2048, 8192), temp = 0.2)
+            val rr2 = Api.generate(curModel(), key, prompt, null, maxTokens = (missing.size * 150).coerceIn(2048, 8192), temp = 0.2, tuning = tuning)
             val jj = if (rr2.text.isBlank()) null else Parse.json(rr2.text)
             if (jj != null) for ((ix, pr) in TParse.translations(jj, missing.size)) out[missing[ix]] = pr
         }
@@ -3288,7 +3290,7 @@ class Engine(
         while (running && tries++ < 3) {
             try {
                 var base: List<Sub> = txFillSubs(w, near, key) ?: run {   // (v239) ترانسكريبشن ثم ترجمة منفصلة (أسلوب الوضع 4)، والقديم احتياطي
-                    val r = Api.generate(gapFb ?: curModel(), key, buildPrompt(w.durSec, w.startSec, hole = true, holeNear = near), w.bytes)
+                    val r = Api.generate(gapFb ?: curModel(), key, buildPrompt(w.durSec, w.startSec, hole = true, holeNear = near), w.bytes, tuning = tuning)
                     val j = if (r.text.isBlank()) null else Parse.json(r.text)
                     if (j == null) emptyList() else Subs.splitAll(Parse.subs(j, w.startSec, w.durSec)).filter { !it.isSound && (near || (!it.faint && !it.lowConf)) }.map { Subs.capPace(it) }
                 }
@@ -3302,7 +3304,7 @@ class Engine(
                 host.log("✅ فجوة ${a.toInt()}ث: اتسدّ ${marked.size} جملة")
                 return
             } catch (e: ApiErr) {
-                if (e.code == 429) { noteQuota(); pool.block(key, 60_000) } else if (e.code == 403) pool.block(key, 3_600_000) else if (e.code == 404 && gapFb != null) { Models.markDead(gapFb!!); val nx = Models.alt(curModel(), key); gapFb = if (nx == curModel()) null else nx; host.log("⚠ موديل احتياطي مش متاح (404) — " + (gapFb ?: "الأساسي")) } else if (e.code >= 500 && !Models.FALLBACK) { if ((gapRetry.merge(a.toInt(), 1, Int::plus) ?: 1) <= 3) gapTried.remove(a, b) } else if (e.code >= 500 && gapFb == null) { gapFb = Models.alt(curModel(), key).let { if (it == curModel()) null else it }; host.log("⚠ جيميناي عليه ضغط — سدّ الفجوة بموديل " + gapFb) } else throw e
+                if (e.code == 429) { noteQuota(); pool.block(key, 60_000) } else if (e.code == 403) pool.block(key, 3_600_000) else if (e.code == 404 && gapFb != null) { Models.markDead(tuning.deadModels, gapFb!!); val nx = Models.alt(curModel(), key, tuning.deadModels); gapFb = if (nx == curModel()) null else nx; host.log("⚠ موديل احتياطي مش متاح (404) — " + (gapFb ?: "الأساسي")) } else if (e.code >= 500 && !Models.FALLBACK) { if ((gapRetry.merge(a.toInt(), 1, Int::plus) ?: 1) <= 3) gapTried.remove(a, b) } else if (e.code >= 500 && gapFb == null) { gapFb = Models.alt(curModel(), key, tuning.deadModels).let { if (it == curModel()) null else it }; host.log("⚠ جيميناي عليه ضغط — سدّ الفجوة بموديل " + gapFb) } else throw e
                 key = pool.gapKey(gapKeys - key, rr.getAndIncrement()) ?: return
             }
         }

@@ -15,8 +15,8 @@ object GemLlm : EngineLlm {
             if (to != null) Api.readTimeoutOverride.set(to)
             val img = r.image
             if (img != null) return LlmRes(Api.generateImage(r.model ?: model(false), key, r.prompt, img, r.maxTokens, r.temp, r.system).text)
-            r.model?.let { return LlmRes(Api.generateModel(it, key, r.prompt, r.audio, r.maxTokens, r.temp, r.json, r.search).text) }
-            return LlmRes(Api.generate(model(r.light), key, r.prompt, r.audio, r.maxTokens, r.temp, r.json, r.search).text)
+            r.model?.let { return LlmRes(Api.generateModel(it, key, r.prompt, r.audio, r.maxTokens, r.temp, r.json, r.search, GemPlug.llmTuning).text) }
+            return LlmRes(Api.generate(model(r.light), key, r.prompt, r.audio, r.maxTokens, r.temp, r.json, r.search, GemPlug.llmTuning).text)
         } catch (e: ApiErr) { throw LlmErr(e.code, e.message ?: "")
         } catch (e: NoKey) { throw LlmErr(401, e.message ?: "")
         } finally { if (to != null) try { Api.readTimeoutOverride.remove() } catch (_: Throwable) {} }

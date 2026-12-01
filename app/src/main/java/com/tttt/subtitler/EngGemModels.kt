@@ -14,10 +14,9 @@ object Models {
     /** (v227) موديل بديل لما الأساسي يرجّع 503 ورا بعض */
     /** (v1242) بطلب صاحب التطبيق (واتساب): موديل واحد flash-lite-latest لكل المفاتيح، والاحتياطي في المفاتيح مش في تغيير الموديل. false = مفيش تبديل موديل */
     const val FALLBACK = false
-    private val dead = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     @Volatile private var avail: List<String>? = null
     /** (v1241) موديل اتأكد إنه مش متاح (404): مابنجرّبوش تاني في الجلسة دي */
-    fun markDead(id: String) { dead.add(id) }
+    fun markDead(dead: MutableSet<String>, id: String) { dead.add(id) }
     private fun discover(key: String) {
         if (avail != null || key.isBlank() || key == "off") return
         try { avail = Api.listModels(key).map { it.id } } catch (_: Throwable) {}
@@ -27,7 +26,7 @@ object Models {
     /** (v1354) قايمة اختيار موديل الترجمة: عائلات الترجمة بس (بطلب علي: فلاش وفلاش-لايت وأومني وبرو «سيبهم» — موديلات الصور والـTTS اتشالت من القايمة) */
     val KEEP = Regex("flash|omni|pro")
     /** (v1241) الموديل الاحتياطي لما الأساسي 503: بيتختار من الموديلات الموجودة فعلًا لمفتاحك (GET /models) ومش من الميتة */
-    fun alt(cur: String, key: String = ""): String {
+    fun alt(cur: String, key: String = "", dead: Set<String>): String {
         discover(key)
         val av = avail
         val pref = listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite")
@@ -41,7 +40,7 @@ object Models {
 
 
 /** (v1237) تتبّع ضغط جيميناي (503/500): بعد خطأين ورا بعض الضغط بيعتبر «شغّال» ٤٥ ثانية — مفيش نسخ احتياطية ولا سباق مفتاحين، ومهلة الطلب ٣٠ ثانية */
-object Overload {
+class Overload {
     @Volatile private var lastAt = 0L
     @Volatile private var streak = 0
     private val hits = java.util.concurrent.ConcurrentLinkedQueue<Long>()

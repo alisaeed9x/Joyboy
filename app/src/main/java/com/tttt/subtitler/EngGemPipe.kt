@@ -20,6 +20,7 @@ class GemPipe(
     private val pool: () -> Pool,
     private val rr: AtomicInteger,
     private val noteQuota: () -> Unit,
+    private val tuning: GemTuning,
     private val streamPrev: (Int, Engine.Prep, StreamSubs, String, Double, Double) -> Unit
 ) {
 
@@ -45,14 +46,14 @@ class GemPipe(
         Thread {
             try {
                 val sc = StreamSubs()
-                q.add(Triple(1, Api.generateStream(mdl, key, prompt, bytes, mt, tmp) { acc -> if (!decided.get()) streamPrev(i, p, sc, acc, scale, 0.0) }, null))
+                q.add(Triple(1, Api.generateStream(mdl, key, prompt, bytes, mt, tmp, tuning) { acc -> if (!decided.get()) streamPrev(i, p, sc, acc, scale, 0.0) }, null))
             } catch (e: Throwable) { q.add(Triple(1, null, e)) }
         }.apply { isDaemon = true; name = "fast-race-a" }.start()
         Thread {
             val t0 = System.currentTimeMillis()
             pool().begin(k2)
             try {
-                val r = Api.generate(mdl, k2, prompt, bytes, maxTokens = mt, temp = tmp)
+                val r = Api.generate(mdl, k2, prompt, bytes, maxTokens = mt, temp = tmp, tuning = tuning)
                 pool().end(k2, System.currentTimeMillis() - t0, true)
                 q.add(Triple(2, r, null))
             } catch (e: Throwable) {
@@ -107,7 +108,7 @@ class GemPipe(
                     var bs = AudioTools.cut(w.bytes, a[0], a[1])
                     if (spd > 1.0) bs = try { AudioTools.speedUp(bs, spd) } catch (_: Throwable) { bs }
                     val sc = StreamSubs()
-                    res[ix] = Api.generateStream(mdl, k, promptFor(dur / spd), bs, Api.outTokens(dur), tmp) { acc -> streamPrev(i, pws[ix], sc, acc, spd, a[0]) }
+                    res[ix] = Api.generateStream(mdl, k, promptFor(dur / spd), bs, Api.outTokens(dur), tmp, tuning) { acc -> streamPrev(i, pws[ix], sc, acc, spd, a[0]) }
                     if (ix == 1) pool().end(k, System.currentTimeMillis() - t0, true)
                 } catch (e: Throwable) {
                     if (ix == 1) { pool().end(k, 0, false); if (e is ApiErr && e.code == 429) { noteQuota(); pool().block(k, 60_000) } }

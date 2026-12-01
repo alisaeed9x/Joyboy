@@ -80,6 +80,15 @@ object EngineRegistry {
     /** هل المعرّف ده وضع «تفريغ بس» عند أي محرك مركّب */
     fun isTxOnlyId(id: String): Boolean = ALL.any { it.modeTxOnly == id }
 
+    /** (v1515) R8: توكنز بروتوكول الريموت القديمة (tr_*) — تعريفها وفكها وإنشاؤها هنا بس؛ المشغّل والباد بيستخدموا الثوابت والدوال دي ومابيعرفوش نصها */
+    const val REMOTE_TR = "tr_gem"
+    const val REMOTE_TR_FREE = "tr_free"
+    const val REMOTE_TR_AUDIO = "tr_gem_audio"
+    /** هل الأمر بريست سرعة عند أي محرك مركّب (أسماء الأكشن مملوكة للبلوكات) */
+    fun isRemotePreset(a: String): Boolean = ALL.any { e -> e.speedPresets.any { it.action == a } }
+    /** هل الأمر من أوامر الترجمة القديمة (tr_gem*) */
+    fun isRemoteTrCmd(a: String): Boolean = a == REMOTE_TR || a == REMOTE_TR_FREE || a == REMOTE_TR_AUDIO || a.startsWith("tr_gem_")
+
     /** خطة ترجمة بالمحرك الحالي */
     fun translatePlan(dia: String): TrWizard.Plan = TrWizard.Plan("online", TrWizard.CURRENT, "", "", current().id, dia = dia)
 

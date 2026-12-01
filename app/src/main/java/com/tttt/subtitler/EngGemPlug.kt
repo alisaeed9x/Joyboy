@@ -10,6 +10,12 @@ object GemPlug : EnginePlug {
     override val modeTxOnly = "ai_only"
     override val caps = EngineCaps(dialect = true, tone = true, visual = true, translates = true, transcribeOnly = true, balanced = true, fileTranslate = true, audioIn = true, imageIn = true, search = true, json = true)
     override val llm: EngineLlm = GemLlm
+    /** (v1515) R5: سياق المحرك — ترقيم طلبات اللوج وحالة الضغط وتعلّم الميزات الجانبية مملوكة لجيميناي نفسه، مش عامة على العملية */
+    private val reqSeq = java.util.concurrent.atomic.AtomicInteger(0)
+    fun nextReq(): Int = reqSeq.incrementAndGet()
+    val overload = Overload()
+    /** سياق محاولة الميزات الجانبية (LLM/بصري) — مستوى المحرك */
+    val llmTuning = GemTuning()
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GemSettings(act, ui, th)
     override fun balancedRun(conf: Conf, openSource: () -> AudioSource, eng: EngineBackend, host: Host, dialect: String): BalancedRun? = GemFastTr(conf, openSource, eng, host, dialect)
     override val keyHint: String get() = "AIza… مفتاح Gemini (مجاني من aistudio.google.com)"
@@ -27,7 +33,7 @@ object GemPlug : EnginePlug {
     override fun ensureKeysSoft(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeysSoft(onDone)
     override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeys(onDone)
     override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = act.gemNeedKey(onSaved)
-    override fun overloaded(): Boolean = Overload.active()
+    override fun overloaded(): Boolean = overload.active()
     override fun keysReady(): Boolean = TrWizard.hasKeys()
     override fun modelName(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
     override val modelDefault: String get() = Models.DEFAULT

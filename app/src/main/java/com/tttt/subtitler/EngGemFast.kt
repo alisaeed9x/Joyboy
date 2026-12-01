@@ -34,6 +34,8 @@ class GemFastTr(
             "Names: when you decided the gender of a person who is called by name in the lines, put it in n as name=m or name=f (original spelling, comma separated); leave n out otherwise. "
     }
 
+    /** (v1515) R5: سياق محاولة الجولة دي — مابيتشاركش مع جولة تانية */
+    private val tuning = GemTuning()
     @Volatile override var running = false; private set
     @Volatile override var paused = false
     // (v1119) تفريغ بس: الجمل المفرّغة هي الناتج — من غير خطوة ترجمة
@@ -367,7 +369,7 @@ class GemFastTr(
 
         // 1) تفريغ
         val rawP = withKey(i, "تفريغ") { k, _ ->
-            val rep = Api.generate(model(), k, transcribePrompt(), wav.bytes, Api.outTokens(wav.durSec), 0.0, true)
+            val rep = Api.generate(model(), k, transcribePrompt(), wav.bytes, Api.outTokens(wav.durSec), 0.0, true, tuning = tuning)
             val a = arr(rep.text) ?: throw BadReply("رد التفريغ مش JSON")
             val out = ArrayList<Sub>()
             val hs = ArrayList<String>()
@@ -406,7 +408,7 @@ class GemFastTr(
         // 2) ترجمة نفس الباتش
         val lines = raw.map { it.original }
         val tr = withKey(i, "ترجمة") { k, attempt ->
-            val rep = Api.generate(model(), k, translatePrompt(lines, hints), null, 8192, 0.2, true)
+            val rep = Api.generate(model(), k, translatePrompt(lines, hints), null, 8192, 0.2, true, tuning = tuning)
             val a = arr(rep.text) ?: throw BadReply("رد الترجمة مش JSON")
             if (a.length() != lines.size && attempt < TRIES - 1) throw BadReply("عدد الجمل ${a.length()} بدل ${lines.size}")
             val out = ArrayList<String>()
@@ -604,7 +606,7 @@ class GemFastTr(
         var ok = false
         pool.begin(k)
         try {
-            val rep = Api.generate(model(), k, confirmPrompt(lines), null, 8192, 0.2, true)
+            val rep = Api.generate(model(), k, confirmPrompt(lines), null, 8192, 0.2, true, tuning = tuning)
             val a = arr(rep.text) ?: throw BadReply("رد التأكيد مش JSON")
             if (a.length() != lines.size) throw BadReply("عدد جمل التأكيد ${a.length()} بدل ${lines.size}")
             val map = HashMap<String, String>()

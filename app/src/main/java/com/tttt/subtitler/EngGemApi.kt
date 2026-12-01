@@ -12,6 +12,13 @@ import java.net.URL
 class NoKey : Exception("مفيش مفتاح جيميناي — ضيف مفتاح من الإعدادات")
 class ApiErr(val code: Int, val raw: String) : Exception("[$code] $raw")
 
+/** (v1515) R5: سياق المحاولة لجلسة واحدة — تعلّم سقف التوكنز ومستوى التفكير والموديلات المتعطّلة. كل جلسة بتبني نسختها ومفيش مشاركة بين جلستين */
+class GemTuning {
+    val thinkVar = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    val tokenCap = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    val deadModels: java.util.concurrent.ConcurrentHashMap.KeySetView<String, Boolean> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+}
+
 object Api {
     var base = "https://generativelanguage.googleapis.com/v1beta"
     class Result(val text: String, val finish: String)
@@ -122,7 +129,6 @@ object Api {
      * الترجمة مش محتاجاه، فبنقفله (أو بنخليه في الحد الأدنى). لو الموديل رفض الصيغة (400 فيها thinking) بنجرّب الصيغة التانية وبعدين من غيرها،
      * وبنفتكر اللي نفع لكل موديل.
      */
-    private val thinkVar = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private fun thinkCfg(model: String, v: Int): String {
         val m = model.lowercase()
         val three = m.contains("gemini-3") || m.contains("latest")
@@ -135,12 +141,10 @@ object Api {
     /** (v177) حد طول رد الباتش: 8192 توكن كان بيتقطع فيه الرد في المقاطع الطويلة/الكتيرة الكلام (كل جملة معاها حقول كتير) فيرجع ناقص من الآخر.
      *  بيزيد مع طول المقطع (حتى 24576). لو الموديل رفض الرقم الكبير (400) بنرجع لـ 8192 ونفتكر ده للموديل. */
     fun outTokens(durSec: Double): Int = (durSec * 190).toInt().coerceIn(8192, 24576)   // (v1164) 150→190: الرد بقى فيه transcript قبل subtitles
-    private val tokenCap = java.util.concurrent.ConcurrentHashMap<String, Int>()
     /** (v180) مهلة قراءة أقصر للخيط الحالي (الترجمة الحية: طلب أبطأ من ~12ث ملوش لازمة). null = الافتراضي 90ث */
     val readTimeoutOverride = ThreadLocal<Int?>()
 
     /** (v413) إثبات إن جيميناي اتنده فعلًا: كل طلب حقيقي بيتسجّل (قبل + بعد). لو مفيش سطور 🌐 في اللوج يبقى جيميناي ماتندهش خالص. */
-    private val gemSeq = java.util.concurrent.atomic.AtomicInteger(0)
     /** (v468) خطاف «طلب بطيء»: بيتنادى مرة واحدة لو طلب عدى 20 ثانية وهو طاير (المحرك بيوصله بشريط الحالة) */
     @Volatile var onSlow: ((String) -> Unit)? = null
     /** (v1004) رد HTML بدل JSON (صفحة خطأ/بروكسي/VPN/DNS بيحجب Gemini) — رسالة مفهومة بدل «<!DOCTYPE html…» */
@@ -155,8 +159,8 @@ object Api {
     }
 
     fun generate(model: String, key: String, prompt: String, wav: ByteArray? = null,
-                 maxTokens: Int = 8192, temp: Double = 0.1, json: Boolean = true, search: Boolean = false): Result {
-        val n = gemSeq.incrementAndGet()
+                 maxTokens: Int = 8192, temp: Double = 0.1, json: Boolean = true, search: Boolean = false, tuning: GemTuning): Result {
+        val n = GemPlug.nextReq()
         val kind = if (wav != null) "صوت" else "نص"
         val tail = "…" + key.takeLast(4)
         val t0 = System.currentTimeMillis()
@@ -164,7 +168,7 @@ object Api {
         val slowDone = java.util.concurrent.atomic.AtomicBoolean(false)   // (v468) مؤشر «باتش بيحاول»: مرة واحدة لكل طلب
         try { Thread { try { Thread.sleep(20_000L); if (!slowDone.get()) { val m = "⏳ #$n الباتش لسه بيحاول من أكتر من 20 ثانية…"; LogStore.eng(GemPlug.id, m); try { onSlow?.invoke(m) } catch (_: Throwable) {} } } catch (_: Throwable) {} }.apply { isDaemon = true }.start() } catch (_: Throwable) {}
         try {
-            val r = generateInner(model, key, prompt, wav, maxTokens, temp, json, search).also { slowDone.set(true) }
+            val r = generateInner(model, key, prompt, wav, maxTokens, temp, json, search, tuning).also { slowDone.set(true) }
             LogStore.eng(GemPlug.id, "🌐 #$n ✅ رد ${r.text.length}حرف في ${System.currentTimeMillis() - t0}ms" + (if (r.finish.isNotEmpty() && r.finish != "STOP") " (${r.finish})" else ""))
             return r
         } catch (e: Throwable) {
@@ -176,14 +180,14 @@ object Api {
     }
 
     /** (v443) طلب على موديل بعينه بمفتاح حقيقي */
-    fun generateModel(model: String, key: String, prompt: String, wav: ByteArray?, maxTokens: Int, temp: Double, json: Boolean, search: Boolean): Result =
-        generateInner(model, key, prompt, wav, maxTokens, temp, json, search)
+    fun generateModel(model: String, key: String, prompt: String, wav: ByteArray?, maxTokens: Int, temp: Double, json: Boolean, search: Boolean, tuning: GemTuning): Result =
+        generateInner(model, key, prompt, wav, maxTokens, temp, json, search, tuning)
     private fun generateInner(model: String, key: String, prompt: String, wav: ByteArray?,
-                 maxTokens: Int, temp: Double, json: Boolean, search: Boolean): Result {
+                 maxTokens: Int, temp: Double, json: Boolean, search: Boolean, tuning: GemTuning): Result {
         Quota.hit(model); Stats.req(model, key)
-        val mt0 = minOf(maxTokens, tokenCap[model] ?: Int.MAX_VALUE)
+        val mt0 = minOf(maxTokens, tuning.tokenCap[model] ?: Int.MAX_VALUE)
         if (search) return generateOnce(model, key, prompt, wav, mt0, temp, json, search, "")
-        var v = thinkVar[model] ?: 0
+        var v = tuning.thinkVar[model] ?: 0
         var mt = mt0
         while (true) {
             try {
@@ -192,10 +196,10 @@ object Api {
             catch (e: ApiErr) {
                 val r = e.raw
                 if (e.code == 400 && mt > 8192 && (r.contains("max_output_tokens", true) || r.contains("maxOutputTokens", true) || r.contains("output token", true))) {
-                    mt = 8192; tokenCap[model] = 8192; continue
+                    mt = 8192; tuning.tokenCap[model] = 8192; continue
                 }
                 if (e.code != 400 || v >= 2 || !r.contains("think", ignoreCase = true)) throw e
-                v++; thinkVar[model] = v
+                v++; tuning.thinkVar[model] = v
             }
         }
     }
@@ -206,16 +210,16 @@ object Api {
      * الحالات الخاصة (زي 400 بسبب التفكير/سقف التوكنز) بتروح لـ generate العادي.
      */
     fun generateStream(model: String, key: String, prompt: String, wav: ByteArray?,
-                       maxTokens: Int, temp: Double, onText: (String) -> Unit): Result {
-        val n = gemSeq.incrementAndGet()
+                       maxTokens: Int, temp: Double, tuning: GemTuning, onText: (String) -> Unit): Result {
+        val n = GemPlug.nextReq()
         val t0 = System.currentTimeMillis()
         LogStore.eng(GemPlug.id, "🌐 #$n طلب ⚡stream ← ${model.removePrefix("gemini-")} · مفتاح …${key.takeLast(4)} · " + (if (wav != null) "صوت ${wav.size / 1024}KB" else "نص ${prompt.length}حرف"))
         val first = LongArray(1) { -1L }
         try {
             Quota.hit(model); Stats.req(model, key)
-            val mt = minOf(maxTokens, tokenCap[model] ?: Int.MAX_VALUE)
-            val r = try { streamOnce(model, key, prompt, wav, mt, temp, thinkCfg(model, thinkVar[model] ?: 0), onText, t0, first) }
-            catch (e: ApiErr) { if (e.code == 400) return generate(model, key, prompt, wav, maxTokens, temp, true, false) else throw e }
+            val mt = minOf(maxTokens, tuning.tokenCap[model] ?: Int.MAX_VALUE)
+            val r = try { streamOnce(model, key, prompt, wav, mt, temp, thinkCfg(model, tuning.thinkVar[model] ?: 0), onText, t0, first) }
+            catch (e: ApiErr) { if (e.code == 400) return generate(model, key, prompt, wav, maxTokens, temp, true, false, tuning) else throw e }
             LogStore.eng(GemPlug.id, "🌐 #$n ✅ ⚡ أول جزء بعد ${first[0]}ms · الرد كامل ${r.text.length}حرف في ${System.currentTimeMillis() - t0}ms" + (if (r.finish.isNotEmpty() && r.finish != "STOP") " (${r.finish})" else ""))
             return r
         } catch (e: Throwable) {
@@ -240,7 +244,7 @@ object Api {
         val total = hb.size + b64Len + mb.size
         val c = URL("$base/models/$model:streamGenerateContent?alt=sse").openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = (readTimeoutOverride.get() ?: (if (Overload.active()) 30000 else 90000))
+            c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = (readTimeoutOverride.get() ?: (if (GemPlug.overload.active()) 30000 else 90000))
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", key)
             c.setFixedLengthStreamingMode(total)
             c.outputStream.use { os ->
@@ -320,7 +324,7 @@ object Api {
 
         val c = URL("$base/models/$model:generateContent").openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = (readTimeoutOverride.get() ?: (if (Overload.active()) 30000 else 90000))
+            c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = (readTimeoutOverride.get() ?: (if (GemPlug.overload.active()) 30000 else 90000))
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", key)
             c.setFixedLengthStreamingMode(total)
             c.outputStream.use { os ->

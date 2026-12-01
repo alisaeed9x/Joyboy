@@ -638,7 +638,8 @@ open class PlayerActivity : Activity(), Host {
         if (a.startsWith("pm_")) { rcPmOpen(a.removePrefix("pm_"), anchor); return true }
         if (a == "pick") { rcPmPick(v.toInt()); return true }
         if (a.startsWith("tr_")) { trAsked = true; h.postDelayed({ trAsked = false }, 1500L) }   // (v685) الأوامر من الموبايل ما تفتحش سؤال على شاشة التلفزيون
-        when (a) {
+        if (EngineRegistry.isRemotePreset(a)) { remoteTrGuarded { trAsked = true; h.post { EngineRegistry.applySpeedPreset(a); engineStart() } } }   // (v1468) البريستات في EngineRegistry · (v1043) الاختيار بيتعمل على الموبايل · (v1515) التوكنز معرّفة في الريجستري (R8)
+        else when (a) {
             "tr_cont" -> { trAsked = true; beginTranslate() }
             "tr_here" -> { trAsked = true; trHere = true; beginTranslate() }
             "tr_fresh" -> trFresh()
@@ -703,9 +704,8 @@ open class PlayerActivity : Activity(), Host {
             "pip" -> runOnUiThread { try { enterPip() } catch (e: Throwable) { LogStore.err("Player:rpip", e) } }   // (v712) نافذة صغيرة من الريموت
             "voice" -> runOnUiThread { try { voiceMenu() } catch (e: Throwable) { LogStore.err("Player:rvoice", e) } }   // (v712) فصل صوت الكلام
             "nextlist" -> runOnUiThread { try { openNextSheet() } catch (e: Throwable) { LogStore.err("Player:rnext", e) } }   // (v712) 📃 التالي (يوتيوب)
-            "tr_free", "tr_gem" -> remoteTrGuarded { engineAsk() }
-            "tr_gem_acc", "tr_gem_fast", "tr_gem_quick", "tr_gem_bal" -> remoteTrGuarded { trAsked = true; h.post { EngineRegistry.applySpeedPreset(a); engineStart() } }   // (v1468) البريستات في EngineRegistry   // (v1043) الاختيار اتعمل على الموبايل — من غير نافذة على التلفزيون
-                                                "tr_gem_audio" -> engineTranscribeStart()
+            EngineRegistry.REMOTE_TR_FREE, EngineRegistry.REMOTE_TR -> remoteTrGuarded { engineAsk() }
+            EngineRegistry.REMOTE_TR_AUDIO -> engineTranscribeStart()
             "tr_pause" -> pauseTranslate()
             "tr_cancel" -> runOnUiThread { try { cancelTranslate() } catch (e: Throwable) { LogStore.err("Player:rcancel", e) } }   // (v759) إلغاء الترجمة (مش مؤقت) من الريموت — التأكيد بيتعمل على الموبايل
             "tr_resume" -> { trAsked = true; beginTranslate() }
