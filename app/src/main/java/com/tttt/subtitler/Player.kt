@@ -3426,8 +3426,8 @@ open class PlayerActivity : Activity(), Host {
         sfSidecar()?.let { sc -> col.addView(shRow("📄 ترجمة ملف الترجمة", sc.name) { closeSheet(); h.post { sfEngineChoice("ملف الترجمة") { e -> sfRun("soft", e) } } }) }
         col.addView(shSection("🔤 نظام الترجمة"))
         // (v1136) 4 محطات في سلايدر واحد (أسرع · سريع · متوازن · دقيق) بدل أربع صفوف — وصف الحالي في العنوان
-        val gemNow = mk == EngineRegistry.MK_TR
-        col.addView(shRow(EngineRegistry.current().let { it.icon + " ترجم بـ" + it.nameAr }, if (gemNow) "✓ الحالي" else when (try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { engineStart() } })
+        val trNow = mk == EngineRegistry.MK_TR
+        col.addView(shRow(EngineRegistry.current().let { it.icon + " ترجم بـ" + it.nameAr }, if (trNow) "✓ الحالي" else when (try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { engineStart() } })
         col.addView(shNote("لهجات + أسلوب + بصري · محتاج نت"))
         col.addView(shRow("✍ تفريغ بس", if (mk == EngineRegistry.MK_TX) "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { engineTranscribeStart() } })
         col.addView(shSection("🎛 المحرك"))   // (v1433) اختيار المحرك من شاشة «المحرك والترجمة» بس — مفيش تبديل محرك جوه القايمة
