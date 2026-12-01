@@ -93,7 +93,7 @@ fun Activity.gemEnsureKeys(onDone: () -> Unit) {
     val app = applicationContext
     Thread {
         try { KeyVault.restore(app, "kv_full"); KeyVault.save(app) } catch (_: Throwable) {}
-        runOnUiThread { if (!isFinishing && !isDestroyed) ensureKeysUi(false, onDone) }
+        runOnUiThread { if (!isFinishing && !isDestroyed) Onboarding.ask(this, false) { onDone() } }   // (v1545) واجهة واحدة
     }.apply { isDaemon = true }.start()
 }
 /**
@@ -110,66 +110,7 @@ fun Activity.gemNeedKey(onSaved: () -> Unit): Boolean {
     }
     runOnUiThread {
         if (isFinishing || isDestroyed) return@runOnUiThread
-        ensureKeysUi(true) { if (TrWizard.hasKeys()) onSaved() }
+        Onboarding.ask(this, true) { if (TrWizard.hasKeys()) onSaved() }   // (v1545) نفس الشيت بدل الديالوج القديم
     }
     return true
-}
-
-private fun Activity.ensureKeysUi(force: Boolean, onDone: () -> Unit) {
-    if (!force && (hasAnyKeyNow() || Cfg.str("key_later", "0") == "1")) { onDone(); return }
-    val th = Themes.current(); val ui = Ui(this, th)
-    val d = GDialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-    var finished = false
-    fun done() { if (!finished) { finished = true; onDone() } }
-    val fields = mutableListOf<EditText>()
-    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-    fun addField() {
-        val e = EditText(this).apply {
-            hint = "مفتاح Gemini API"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 13f
-            setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(th.surface, th.border, 10)
-        }
-        fields.add(e)
-        col.addView(e, LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(0, ui.dp(5), 0, ui.dp(5)) })
-        e.requestFocus()
-    }
-    fun pill(t: String, bg: Int, fg: Int, f: () -> Unit) = IconTextView(this).apply {
-        text = t; textSize = 14f; setTextColor(fg); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
-        background = ui.box(bg, th.border, 12); setOnClickListener { f() }
-    }
-    val box = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-        setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16)); background = ui.box(th.card, th.border, 18)
-    }
-    box.addView(ui.text(if (force) "🔑 الترجمة بجيميناي محتاجة مفتاح" else "🔑 ضيف مفتاح Gemini", 17f, th.primary, true))
-    if (force) box.addView(ui.text("ضيف مفتاح Gemini وبعدين دوس حفظ — الترجمة هتبدأ لوحدها.", 12f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(6)) })
-    box.addView(ui.noHint().apply { setPadding(0, ui.dp(4), 0, ui.dp(8)) })
-    if (!force) box.addView(pill("🆓 كمّل من غير مفتاح", th.surface, th.primary) {
-        Cfg.p.edit().putString("key_later", "1").putString("tr_method", "google").apply(); d.dismiss()
-        try { (this as? MainActivity)?.openSettingsTab("audio") } catch (_: Throwable) {}
-    }, LinearLayout.LayoutParams(-1, ui.dp(42)).apply { bottomMargin = ui.dp(6) })
-    box.addView(pill("❓ معييش مفتاح — إزاي أجيبه؟", th.surface, th.primary) {
-        gemKeyGuide { k ->
-            val all = (fields.map { it.text.toString().trim() }.filter { it.length > 10 } + k).distinct()
-            Cfg.p.edit().putString("e.gemini.keys", all.joinToString("\n")).apply(); d.dismiss()
-        }
-    }, LinearLayout.LayoutParams(-1, ui.dp(42)).apply { bottomMargin = ui.dp(4) })
-    addField()
-    box.addView(col)
-    box.addView(pill("＋  مفتاح تاني", th.surface, th.text) { addField() }, LinearLayout.LayoutParams(-1, ui.dp(40)).apply { topMargin = ui.dp(4) })
-    val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-    btns.addView(pill("حفظ ✓", th.primary, Color.BLACK) {
-        val ks = fields.map { it.text.toString().trim() }.filter { it.length > 10 }.distinct()
-        if (ks.isEmpty()) Notice.show(this, ("اكتب مفتاح صالح").toString(), 2300L)
-        else { Cfg.p.edit().putString("e.gemini.keys", ks.joinToString("\n")).apply(); d.dismiss() }
-    }, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { setMargins(0, 0, ui.dp(4), 0) })
-    btns.addView(pill(if (force) "إلغاء" else "بعدين", th.surface, th.muted) { if (!force) Cfg.p.edit().putString("key_later", "1").apply(); d.dismiss() }, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { setMargins(ui.dp(4), 0, 0, 0) })
-    box.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
-    d.setContentView(ScrollView(this).apply { addView(box) })
-    d.setOnDismissListener { done() }
-    d.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-    d.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-    d.show()
-    d.window?.setLayout((resources.displayMetrics.widthPixels * 0.92f).toInt(), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
 }

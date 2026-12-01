@@ -1975,6 +1975,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v95) زرار الروتيشن العايم (فوق 👁) + دالة بتحسب مكان الاتنين من ارتفاع الشريط السفلي عشان ما يدخلوش على شريحة الترجمة */
     lateinit var rotBtn: View
     var placeFloatFn: () -> Unit = {}
+    var tbOrientFn: () -> Unit = {}   // (v1545)
     var logOn = false   // اللوج مخفي افتراضيًا — اللسان ▸ بيفرده
     lateinit var logTv: TextView
     lateinit var logSv: ScrollView
@@ -5055,6 +5056,10 @@ open class PlayerActivity : Activity(), Host {
             isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; layoutDirection = View.LAYOUT_DIRECTION_LTR
             addView(tbRow, FrameLayout.LayoutParams(-2, -2))
         }
+        val tbV = ScrollView(this).apply {   // (v1545) بورتريه: نفس الأزرار في عمود رأسي قابل للسحب
+            isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; layoutDirection = View.LAYOUT_DIRECTION_LTR
+            visibility = View.GONE
+        }
         var tbScrolled = false
         tb.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (!tbScrolled && tbRow.width > 0) { tbScrolled = true; tb.post { tb.scrollTo(tbRow.width, 0) } } }
         var textAtBottom = false
@@ -5455,8 +5460,34 @@ open class PlayerActivity : Activity(), Host {
             tb.visibility = View.VISIBLE
             toolRow.visibility = View.GONE
         }
+        // (v1545 — بطلب علي) في البورتريه: شريط الأزرار العلوي يبقى عمود رأسي على اليمين، و👁 يتحط في أوله متوسّط مع باقي الأزرار بدل ما يقف لوحده على الحرف
+        var tbPortrait = false
+        fun applyTbOrient() {
+            try {
+                val port = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT && !DeviceUi.isTv(this)
+                if (port == tbPortrait) return; tbPortrait = port
+                if (port) {
+                    (floatBar.parent as? ViewGroup)?.removeView(floatBar)
+                    (tbRow.parent as? ViewGroup)?.removeView(tbRow)
+                    tbRow.orientation = LinearLayout.VERTICAL; tbRow.gravity = Gravity.CENTER_HORIZONTAL
+                    tbRow.addView(floatBar, 0, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+                    tbV.addView(tbRow, FrameLayout.LayoutParams(-2, -2))
+                    tb.visibility = View.GONE; tbV.visibility = View.VISIBLE
+                } else {
+                    (floatBar.parent as? ViewGroup)?.removeView(floatBar)
+                    (tbRow.parent as? ViewGroup)?.removeView(tbRow)
+                    tbRow.orientation = LinearLayout.HORIZONTAL
+                    videoBox.addView(floatBar, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(120), ui.dp(8), 0) })
+                    tb.addView(tbRow, FrameLayout.LayoutParams(-2, -2))
+                    tbV.visibility = View.GONE; tb.visibility = View.VISIBLE
+                    placeFloatFn()
+                }
+            } catch (e: Throwable) { LogStore.err("Player:tbOrient", e) }
+        }
         // (v101) الزراير اللي على جنبين ⏮ ⏭ كتير: لو مكانها ضيّق بنصغّرها (حجم + مسافات + خط) بدل ما آخر زرار يتاكل
         placeTools(true)
+        tbOrientFn = { applyTbOrient() }
+        applyTbOrient()
         val sideOrig = HashMap<View, FloatArray>()
         var fitW = -1
         fun scaleSide(g: LinearLayout, avail: Int) {
@@ -5508,6 +5539,7 @@ open class PlayerActivity : Activity(), Host {
             FrameLayout.LayoutParams(-1, ui.dp(120), Gravity.TOP))   // (v445) ظل علوي ناعم يطلّع الأزرار والعنوان
         chromeFrame.addView(topTitle, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply { setMargins(ui.dp(12), ui.dp(10), ui.dp(190), 0) })
         chromeFrame.addView(tb, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.RIGHT).apply { setMargins(ui.dp(8), ui.dp(50), ui.dp(8), 0) }); tbView = tb
+        chromeFrame.addView(tbV, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.RIGHT).apply { setMargins(ui.dp(8), ui.dp(50), ui.dp(8), 0) })   // (v1545)
         fixTopRowFn = fn@{
             val bw = if (::badgeRowV.isInitialized && badgeRowV.visibility == View.VISIBLE) badgeRowV.width else 0
             val bh = if (::badgeRowV.isInitialized && badgeRowV.visibility == View.VISIBLE) badgeRowV.height else 0
@@ -5517,6 +5549,7 @@ open class PlayerActivity : Activity(), Host {
             val tp = (ui.dp(8) + bh + ui.dp(6)).coerceAtLeast(ui.dp(46))
             val tbl = tb.layoutParams as FrameLayout.LayoutParams
             if (tbl.topMargin != tp) { tbl.topMargin = tp; tb.layoutParams = tbl; placeFloatFn() }
+            (tbV.layoutParams as? FrameLayout.LayoutParams)?.let { vl -> if (vl.topMargin != tbl.topMargin) { vl.topMargin = tbl.topMargin; tbV.layoutParams = vl } }   // (v1545)
         }
         if (::badgeRowV.isInitialized) badgeRowV.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, orr, ob -> if (r - l != orr - ol || b - t != ob - ot) fixTopRowFn() }   // (v265) في ملء الشاشة الهامش بيكبر عشان الشريط مايغطّيش الكبسولات   // (v90) يمين، جنب عداد الجمل
         if (Design.isNew()) {
@@ -5573,10 +5606,12 @@ open class PlayerActivity : Activity(), Host {
             val stackH = if (showRot) both else eyeH
             val top = (if (chromeOn) zTop + (room - stackH) / 2 else zTop).coerceAtMost(zBot - stackH).coerceAtLeast(ui.dp(2))
             val rotLp = rotBtn.layoutParams as FrameLayout.LayoutParams
-            val eyeLp = floatBar.layoutParams as FrameLayout.LayoutParams
             val eyeTop = if (showRot) top + rotH + gap else top
             if (rotLp.topMargin != top) { rotLp.topMargin = top; rotBtn.layoutParams = rotLp }
-            if (eyeLp.topMargin != eyeTop) { eyeLp.topMargin = eyeTop; floatBar.layoutParams = eyeLp }
+            if (floatBar.parent === videoBox) {   // (v1545) في البورتريه 👁 جوّه العمود الرأسي — مكانه بيتحكم فيه العمود مش هنا
+                val eyeLp = floatBar.layoutParams as FrameLayout.LayoutParams
+                if (eyeLp.topMargin != eyeTop) { eyeLp.topMargin = eyeTop; floatBar.layoutParams = eyeLp }
+            }
             if (::audBtn.isInitialized) { val al = audBtn.layoutParams as FrameLayout.LayoutParams; val at = eyeTop + ui.dp(52); if (al.topMargin != at) { al.topMargin = at; audBtn.layoutParams = al } }
             if (::tvBtn.isInitialized) { val tl = tvBtn.layoutParams as FrameLayout.LayoutParams; val tt = eyeTop + ui.dp(52) + (if (::audBtn.isInitialized && audBtn.visibility == View.VISIBLE) ui.dp(52) else 0); if (tl.topMargin != tt) { tl.topMargin = tt; tvBtn.layoutParams = tl } }
             if (::modePill.isInitialized) {   // (v467) الكبسولة انتقلت لصف الكبسولات جنب 👁 (طلب صاحب التطبيق: جنب زرار الوضع البصري مش تحته) — فلا حساب مواضع ولا تغطية من زرار الترجمة بعد كده
@@ -7474,7 +7509,8 @@ open class PlayerActivity : Activity(), Host {
     fun doExport() { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "application/x-subrip"; putExtra(Intent.EXTRA_TITLE, "subtitles.srt") }, 7) }
     fun doImport() { startActivityForResult(filePicker("*/*", "اختار ملف SRT", false), 9) }
     fun doOpen() { startActivityForResult(filePicker("video/*", "اختار فيديو", true), 8) }
-    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); if (gone) return; if (!pipNow()) applyFull(wantFull()); if (remote) { rmFrameForce = true; try { h.postDelayed({ redrawLastRemoteFrame() }, 250L) } catch (_: Throwable) {} } }
+    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); if (gone) return; try { tbOrientFn() } catch (_: Throwable) {}   // (v1545) عمود/صف حسب الاتجاه
+        if (!pipNow()) applyFull(wantFull()); if (remote) { rmFrameForce = true; try { h.postDelayed({ redrawLastRemoteFrame() }, 250L) } catch (_: Throwable) {} } }
     override fun onPictureInPictureModeChanged(inPipNow: Boolean, c: Configuration) {
         super.onPictureInPictureModeChanged(inPipNow, c)
         if (gone) return

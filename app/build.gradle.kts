@@ -62,7 +62,9 @@ android {
 dependencies {
     implementation(project(":sharedutils"))   // (v885) أنواع أب MainUIData (DataChangeBase…)
     implementation(project(":mediaserviceinterfaces"))   // (v885)
-    implementation("ai.moonshine:moonshine-voice:0.1.6")   // (v1532) Moonshine: تفريغ على الجهاز (MIT للكود والموديلات الإنجليزي)
+    implementation("ai.moonshine:moonshine-voice:0.1.6") {   // (v1532) Moonshine: تفريغ على الجهاز (MIT للكود والموديلات الإنجليزي)
+        exclude(group = "androidx.work")   // (v1546) عطل الفتح: WorkManager (جاي مع Moonshine) بيتهيّأ في ContentProvider قبل Application.onCreate — بايسكت C أكد إنه السبب. مكتبة Moonshine مش بتلمسه إلا في MoonshineDownloadWorker (تحميل موديل في الخلفية مش موصول لسه)
+    }
     implementation("androidx.webkit:webkit:1.16.0")   // (v977) VidHook: addDocumentStartJavaScript + addWebMessageListener (نفس webkitVersion في meetube/constants.gradle)
     implementation("androidx.media3:media3-exoplayer:1.10.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.10.1")

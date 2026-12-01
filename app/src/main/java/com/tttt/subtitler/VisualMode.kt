@@ -872,11 +872,11 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         if (a >= 0.999) {
             val key = v.sq.toString() + ":" + v.ver
             if (key != cacheKey) { cacheKey = key; cacheList = v.boxes.map { toVis(it, 1f) } }
-            return if (base.isEmpty()) cacheList else base + cacheList
+            return cacheList.ifEmpty { base }   // (v1544) ممنوع دمج المسارين: كان بيرسم النص مرتين فوق بعض
         }
         val al = (0.1 + 0.9 * a).toFloat()
         val out = ArrayList<VisBox>(v.boxes.size + base.size)
-        out.addAll(base)
+        if (v.boxes.isEmpty()) out.addAll(base)   // (v1544) قاعدة اللقطات اليدوية احتياطي بس مش إضافة فوق المحرك
         for (b in v.boxes) out.add(toVis(b, al))
         return out
     }
@@ -895,17 +895,18 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         if (boxes.isEmpty()) return
         val r = area(); val d = resources.displayMetrics.density
         if (r.width() < 20f || r.height() < 20f) return
-        for (b in boxes) drawBox(c, r, d, b)
+        val occupied = ArrayList<RectF>(boxes.size)   // (v1544) منع تكدس الصناديق فوق بعض
+        for (b in boxes) drawBox(c, r, d, b, occupied)
     }
 
     /** بيرسم النص جوه حدود الفيديو دايمًا: الخط بيصغر والمربع بيتزحزح لحد ما المستطيل (بعد الميل) يبقى كله جوه الفيديو */
-    private fun drawBox(c: Canvas, r: RectF, d: Float, b: VisBox) {
+    private fun drawBox(c: Canvas, r: RectF, d: Float, b: VisBox, occupied: MutableList<RectF>) {
         val rad = Math.toRadians(b.angle.toDouble())
         val ca = Math.abs(Math.cos(rad)).toFloat(); val sa = Math.abs(Math.sin(rad)).toFloat()
         val margin = 4f * d; val pad = 4f * d
         val maxW = r.width() - 2 * margin; val maxH = r.height() - 2 * margin
-        var bw = minOf(maxOf(b.w * r.width() * 1.1f, 70f * d), maxW * 0.95f)
-        val bhT = maxOf(b.h * r.height(), 14f * d)
+        var bw = minOf(maxOf(b.w * r.width() * 1.25f, 70f * d), maxW * 0.95f)   // (v1544) تغطية أوسع: امتدادات الحروف الكوفية كانت بتطلع بره الصندوق
+        val bhT = maxOf(b.h * r.height() * 1.15f, 14f * d)
         var ts = minOf(bhT * 0.8f, r.height() * 0.12f).coerceAtLeast(9f * d)
         tp.color = b.fg
         var lay: StaticLayout
@@ -924,11 +925,21 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         val sc = minOf(1f, maxW / bbW, maxH / bbH)
         val sW = bbW * sc; val sH = bbH * sc
         val cx = (r.left + b.x * r.width()).coerceIn(r.left + margin + sW / 2, r.right - margin - sW / 2)
-        val cy = (r.top + b.y * r.height()).coerceIn(r.top + margin + sH / 2, r.bottom - margin - sH / 2)
+        var cy = (r.top + b.y * r.height()).coerceIn(r.top + margin + sH / 2, r.bottom - margin - sH / 2)
+        run {   // (v1544) لو الصندوق بيصطدم بصندوق اترسمله قبل كده: تحته شوية، ولو مفيش مكان فوقه
+            var me = RectF(cx - sW / 2, cy - sH / 2, cx + sW / 2, cy + sH / 2)
+            var guard = 0
+            while (guard++ < 24 && occupied.any { RectF.intersects(it, me) }) {
+                val down = cy + 4f * d; val up = cy - 4f * d
+                if (down + sH / 2 <= r.bottom - margin) cy = down else if (up - sH / 2 >= r.top + margin) cy = up else break
+                me = RectF(cx - sW / 2, cy - sH / 2, cx + sW / 2, cy + sH / 2)
+            }
+            occupied.add(me)
+        }
         // ألوان: خلفية تغطي الأصلي + تباين كافي للنص
         val hasFill = b.opacity > 0
         val bg = if (hasFill) b.bg else Color.BLACK
-        val alpha = if (hasFill) maxOf(b.opacity * 255 / 100, 225) else 175
+        val alpha = if (hasFill) maxOf(b.opacity * 255 / 100, 240) else 255   // (v1544) عتم كامل: الأصلي كان بيسرب من تحت الصندوق (175/255)
         var fg = b.fg
         if (Math.abs(lum(fg) - lum(bg)) < 0.4f) fg = if (lum(bg) > 0.5f) Color.BLACK else Color.WHITE
         tp.color = fg; bgP.color = bg; bgP.alpha = (alpha * b.alpha).toInt().coerceIn(0, 255); tp.alpha = (255 * b.alpha).toInt().coerceIn(0, 255)
