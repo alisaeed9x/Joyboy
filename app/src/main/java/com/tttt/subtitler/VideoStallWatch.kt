@@ -29,6 +29,7 @@ class VideoStallWatch(
     private var grace = 0
     private var bufSince = 0L
     private var bufNoted = false
+    private var bufKicks = 0   // (v1527) محاولات الـseek التلقائي في نوبة التوقف الحالية
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
@@ -48,12 +49,20 @@ class VideoStallWatch(
             if (p.playbackState == Player.STATE_BUFFERING && p.playWhenReady) {
                 val now = android.os.SystemClock.elapsedRealtime()
                 if (bufSince == 0L) bufSince = now
+                // (v1527) الحل اللي علي بيعمله بإيده (seek صغير ← التلفزيون يفتح طلب جديد للموبايل فيرجع يحمّل قدّام) بقى تلقائي:
+                // seek للخلف 1.5ث بعد 10/20/30 ثانية توقف — بيكسر الطلب المعلّق ويفتح اتصال Range جديد. حد أقصى 3 للنوبة، وبيترصفّر لما التشغيل يرجع.
+                if (bufKicks < 3 && now - bufSince > 10_000L * (bufKicks + 1)) {
+                    bufKicks++
+                    val back = maxOf(0L, p.currentPosition - 1500L)
+                    LogStore.add("📱 البث واقف في التحميل — seek تلقائي صغير لإعادة فتح الطلب ($bufKicks/3)")
+                    try { p.seekTo(back) } catch (_: Throwable) {}
+                }
                 if (!bufNoted && now - bufSince > 20_000L) {
                     bufNoted = true
                     LogStore.add("📱 البث واقف في التحميل بقاله 20 ثانية — الموبايل فصل أو الشبكة وقعت")
                     try { Notice.show(act, "📱 الموبايل فصل أو الشبكة وقعت — لسه بحاول أكمّل", 5000L) } catch (_: Throwable) {}
                 }
-            } else { bufSince = 0L; bufNoted = false }
+            } else { bufSince = 0L; bufNoted = false; if (p.playbackState == Player.STATE_READY) bufKicks = 0 }
         }
         if (!p.isPlaying || p.videoFormat == null) { stuck = 0; lastRendered = -1L; return }
         val dc = p.videoDecoderCounters ?: return

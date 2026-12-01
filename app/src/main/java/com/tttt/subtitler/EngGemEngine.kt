@@ -201,6 +201,7 @@ class Engine(
     @Volatile private var anyApplied = false
     private val gapTried = Ranges()      // بتتحفظ بين الجلسات
     private val gapSession = Ranges()    // لجلسة التشغيل دي بس (للحد الأقصى)
+    private val gapFailed = Ranges()     // (v1527) فجوات فشل سدّها الجلسة دي: ما بتتحفظش في gapTried — فبتتعاد لوحدها في جلسة جاية بدل ما تفضل متخطّية للأبد (سبب «بيفوت أجزاء كتير»)
     private val gapBusy = AtomicInteger(0)
     private val gapRetry = ConcurrentHashMap<Int, Int>()   // (v1304) فجوة فشلت بـ5xx بتتعاد 3 مرات بالكتير
     private val gapKeys = ConcurrentHashMap.newKeySet<String>()
@@ -797,7 +798,7 @@ class Engine(
         val a = cStart(from); val b = if (to < 0) Double.MAX_VALUE else cEnd(to, d)
         if (keep && subs.isNotEmpty()) saveVersion("قبل إعادة الترجمة من باتش ${from + 1}")
         synchronized(lock) { subs = subs.filter { !(it.chunk in from..hi) && !(it.start >= a && it.start < b) } }
-        done.remove(a, b); gapTried.remove(a, b)
+        done.remove(a, b); gapTried.remove(a, b); gapFailed.remove(a, b)   // (v1527)
         val last = if (to < 0) (if (d > 0) chunkCount() else from + 1000) else to
         for (i in from..last) { failed.remove(i); gapPass.remove(i); holeTried.remove(i); claimed.remove(i); rehomeQ.remove(i); tHold.remove(i); fullChunks.remove(i) }
         pool.clear(); lastGapTry = 0L; gapScanClean = false
@@ -837,7 +838,7 @@ class Engine(
     /** (v685) ترجمة جاهزة اتحطت من ملف ترجمة: الفيديو كله يتعلّم «مخلّص» — عشان تتحفظ كاملة وتتحمّل أوفلاين، و«ترجم»/البدء التلقائي ما يعيدوهاش */
     fun markAllDone(lastEnd: Double) { val d = currentDur(); done.add(0.0, if (d > 0) maxOf(d, lastEnd) else lastEnd + 1.0) }
     fun retryFailed() {
-        pool.clear(); gapPass.clear(); gapTried.clear(); lastGapTry = 0L
+        pool.clear(); gapPass.clear(); gapTried.clear(); gapFailed.clear(); lastGapTry = 0L   // (v1527)
         for (k in failed.keys) failed[k] = MAX_FAILS
         host.log("🔁 هعيد محاولة المقاطع الفاشلة (${failedCount()})")
     }
@@ -3170,9 +3171,13 @@ class Engine(
             host.log("🔁 سدّ فجوة تلقائي: ${"%.0f".format(java.util.Locale.US, g[0])}ث → ${"%.0f".format(java.util.Locale.US, g[1])}ث")
             try {
                 gapEx.submit {
-                    try { for (pt in Gaps.parts(g[0], g[1], minOf(ch, Coverage.PIECE_SEC))) { if (!running) break; fillGap(pt[0], pt[1], key) } }
-                    catch (e: Exception) { host.log("⚠ سدّ الفجوة فشل: " + (e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName).take(100)) }
-                    finally { gapKeys.remove(key); gapBusy.decrementAndGet() }
+                    var ok = true   // (v1527)
+                    try { for (pt in Gaps.parts(g[0], g[1], minOf(ch, Coverage.PIECE_SEC))) { if (!running) break; if (!fillGap(pt[0], pt[1], key)) ok = false } }
+                    catch (e: Exception) { ok = false; host.log("⚠ سدّ الفجوة فشل: " + (e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName).take(100)) }
+                    finally {
+                        gapKeys.remove(key); gapBusy.decrementAndGet()
+                        if (!ok) { gapFailed.add(g[0], g[1]); host.log("🕳 فجوة ${"%.0f".format(java.util.Locale.US, g[0])}ث متسدّتش الجلسة دي — هتتعاد لوحدها في جلسة جاية (مش هتتسكّت للأبد)") }   // (v1527)
+                    }
                 }
                 started = true
             } catch (_: RejectedExecutionException) { gapKeys.remove(key); gapBusy.decrementAndGet() }
@@ -3284,9 +3289,9 @@ class Engine(
     /** (v177) في جملة مترجمة (مش وصف صوت) بتنتهي قبل بداية المجال أو بتبدأ بعد نهايته بـ ≤1.5ث؟ */
     private fun nearSpeech(a: Double, b: Double): Boolean = synchronized(lock) { subs.any { !it.isSound && (Math.abs(it.end - a) <= 1.5 || Math.abs(it.start - b) <= 1.5) } }
 
-    private fun fillGap(a: Double, b: Double, key0: String) {
-        val w = src().wav(a, b) ?: return
-        if (w.silent) { host.log("🔇 الفجوة ${a.toInt()}ث صامتة — اتخطّيت"); return }
+    private fun fillGap(a: Double, b: Double, key0: String): Boolean {   // (v1527) true = اتسدّت أو اتأكد إنها فاضية؛ false = فشل مؤقت يتعاد بعدين
+        val w = src().wav(a, b) ?: return false   // (v1527) فك الصوت فشل مؤقتًا — يتعاد في جلسة جاية
+        if (w.silent) { host.log("🔇 الفجوة ${a.toInt()}ث صامتة — اتخطّيت"); return true }
         var key = key0; var tries = 0
         val near = nearSpeech(a, b)
         var gapFb: String? = null
@@ -3301,16 +3306,17 @@ class Engine(
                 val sp = Speech.activeSpans(w.bytes, w.gain)?.let { Speech.absolute(it, w.startSec) }
                 if (sp != null) base = base.mapNotNull { Speech.fit(it, sp) }
                 val marked = base.map { it.copy(translated = "«" + it.translated + "»", chunk = -2) }
-                if (marked.isEmpty()) { host.log("… فجوة ${a.toInt()}ث: مفيهاش كلام — اتساب زي ما هي"); return }
+                if (marked.isEmpty()) { host.log("… فجوة ${a.toInt()}ث: مفيهاش كلام — اتساب زي ما هي"); return true }
                 synchronized(lock) { subs = Subs.merge(Subs.dedup(subs + marked)).sortedBy { it.start } }
                 pool.good(key); host.changed(); persist()
                 host.log("✅ فجوة ${a.toInt()}ث: اتسدّ ${marked.size} جملة")
-                return
+                return true
             } catch (e: ApiErr) {
                 if (e.code == 429) { noteQuota(); pool.block(key, 60_000) } else if (e.code == 403) pool.block(key, 3_600_000) else if (e.code == 404 && gapFb != null) { Models.markDead(tuning.deadModels, gapFb!!); val nx = Models.alt(curModel(), key, tuning.deadModels); gapFb = if (nx == curModel()) null else nx; host.log("⚠ موديل احتياطي مش متاح (404) — " + (gapFb ?: "الأساسي")) } else if (e.code >= 500 && !Models.FALLBACK) { if ((gapRetry.merge(a.toInt(), 1, Int::plus) ?: 1) <= 3) gapTried.remove(a, b) } else if (e.code >= 500 && gapFb == null) { gapFb = Models.alt(curModel(), key, tuning.deadModels).let { if (it == curModel()) null else it }; host.log("⚠ جيميناي عليه ضغط — سدّ الفجوة بموديل " + gapFb) } else throw e
-                key = pool.gapKey(gapKeys - key, rr.getAndIncrement()) ?: return
+                key = pool.gapKey(gapKeys - key, rr.getAndIncrement()) ?: return false
             }
         }
+        return false   // (v1527) كل المحاولات فشلت — الفجوة تتعاد في جلسة جاية
     }
 
     // ===== الحفظ =====
@@ -3329,7 +3335,7 @@ class Engine(
         if (isClosed && !force) return   // خيط متأخر من إنجن اتقفل: ممنوع يكتب
         val saved = synchronized(lock) {
             val fr = failed.filter { it.value >= MAX_FAILS }.keys.sorted().map { doubleArrayOf(cStart(it), cStart(it + 1)) }
-            Saved(conf.chunkSec, srcLang, detDone, Subs.readabilityAll(subs), done.list(), fr, chars.toList(), gloss.toList(), synchronized(tplCache) { HashMap(tplCache) }, host.position(), autoCharsAttempts, HashMap(bounds), gapTried.list(), imported)   // (v469) A9: محسّن قراءة (≤42 حرف/سطر) على نسخة الحفظ بس — حالة الذاكرة ما بتتغيّرش
+            Saved(conf.chunkSec, srcLang, detDone, Subs.readabilityAll(subs), done.list(), fr, chars.toList(), gloss.toList(), synchronized(tplCache) { HashMap(tplCache) }, host.position(), autoCharsAttempts, HashMap(bounds), gapTried.list().filter { !gapFailed.covers(it[0], it[1]) }, imported)   // (v1527) الفاشل ما يتحفظش كـ«اتجرّب»   // (v469) A9: محسّن قراءة (≤42 حرف/سطر) على نسخة الحفظ بس — حالة الذاكرة ما بتتغيّرش
         }
         try { st.save(saved) } catch (e: Exception) { warnUser("save", "⚠ مقدرتش أحفظ تقدّم الترجمة — راجع مساحة التخزين، ممكن تضيع لو التطبيق اتقفل"); host.log("⚠ تعذر حفظ التقدم: " + (e.message ?: "").take(80)) }
     }
