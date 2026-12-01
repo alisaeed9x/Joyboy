@@ -38,7 +38,7 @@ object WhisperPlug : EnginePlug {
     override val needsKey: Boolean get() = false
     override fun keysReady(): Boolean = true
     /** المحرك متاح بس لو المكتبة الأصلية اتحمّلت */
-    fun available(): Boolean = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+    fun available(): Boolean = try { android.os.Build.SUPPORTED_64_BIT_ABIS?.isNotEmpty() == true } catch (_: Throwable) { false }
 
     class M(val id: String, val label: String, val file: String, val mb: Int, val note: String)
     val models = listOf(
