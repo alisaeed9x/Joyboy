@@ -23,7 +23,7 @@ object TrWizard {
     fun commitSource() { pSrc?.let { Cfg.put("tr_src", it) }; pKind?.let { Cfg.put("tr_vkind", it) }; pSrc = null; pKind = null }
     class Plan(val mode: String, val onlineId: String, val lang: String, val model: String, val method: String, val engine: String = EngineRegistry.current().id, val dialect: String = "", val live: Boolean = false, val ext: String = "", val free: String = "", val dia: String? = null, val only: Boolean = false, val conv: String = "") {
         // (v281) conv: id محرك LLM بيحوّل اللهجة بدل المحرك ("" = المحرك)
-        // (v280) only: «تفريغ بس» — النص الأصلي من غير ترجمة (Engine.transOnly)
+        // (v280) only: «تفريغ بس» — النص الأصلي من غير ترجمة (المحرك.transOnly)
         val offline: Boolean get() = mode == "offline"
     }
 

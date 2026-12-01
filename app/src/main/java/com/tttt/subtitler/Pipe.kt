@@ -44,7 +44,7 @@ object Pipe {
         if (dl.isEmpty() || dl == base.lang) base else cache.getOrPut(dl) { base.withLang(dl) }
 
     /**
-     * بلوك دقة السماع: نفس نص Engine.listenBlock حرفيًا، بس دالة نقية بتاخد الحالة
+     * بلوك دقة السماع: نفس نص المحرك.listenBlock حرفيًا، بس دالة نقية بتاخد الحالة
      * (detDone / srcLang) وسائط بدل ما تقراها من المحرك، عشان أي ماسورة تركّبه كبرومبت.
      */
     fun listenBlockPure(detDone: Boolean, srcLang: String): String {

@@ -146,7 +146,7 @@ object Api {
     /** (v1004) رد HTML بدل JSON (صفحة خطأ/بروكسي/VPN/DNS بيحجب Gemini) — رسالة مفهومة بدل «<!DOCTYPE html…» */
     fun looksHtml(t: String): Boolean { val x = t.trimStart().take(40).lowercase(); return x.startsWith("<!doctype") || x.startsWith("<html") || x.startsWith("<?xml") }
     fun htmlMsg(code: Int, txt: String): String {
-        try { LogStore.add("⚠ [Api] رد HTML بدل JSON (HTTP " + code + "): " + txt.replace(Regex("\\s+"), " ").take(300)) } catch (_: Throwable) {}
+        try { LogStore.eng(GemPlug.id, "⚠ [Api] رد HTML بدل JSON (HTTP " + code + "): " + txt.replace(Regex("\\s+"), " ").take(300)) } catch (_: Throwable) {}
         return "جوجل رجّع صفحة HTML بدل رد JSON (HTTP " + code + ") — غالبًا النت/VPN/DNS بيحجب Gemini أو المفتاح غلط. جرّب بدّل الشبكة أو المفتاح."
     }
     fun errMsg(code: Int, txt: String): String {
@@ -160,17 +160,17 @@ object Api {
         val kind = if (wav != null) "صوت" else "نص"
         val tail = "…" + key.takeLast(4)
         val t0 = System.currentTimeMillis()
-        LogStore.add("🌐 [جيميناي #$n] طلب فعلي ← ${model.removePrefix("gemini-")} · مفتاح $tail · $kind" + (if (wav != null) " ${wav.size / 1024}KB" else " ${prompt.length}حرف"))
+        LogStore.eng(GemPlug.id, "🌐 #$n طلب فعلي ← ${model.removePrefix("gemini-")} · مفتاح $tail · $kind" + (if (wav != null) " ${wav.size / 1024}KB" else " ${prompt.length}حرف"))
         val slowDone = java.util.concurrent.atomic.AtomicBoolean(false)   // (v468) مؤشر «باتش بيحاول»: مرة واحدة لكل طلب
-        try { Thread { try { Thread.sleep(20_000L); if (!slowDone.get()) { val m = "⏳ [جيميناي #$n] الباتش لسه بيحاول من أكتر من 20 ثانية…"; LogStore.add(m); try { onSlow?.invoke(m) } catch (_: Throwable) {} } } catch (_: Throwable) {} }.apply { isDaemon = true }.start() } catch (_: Throwable) {}
+        try { Thread { try { Thread.sleep(20_000L); if (!slowDone.get()) { val m = "⏳ #$n الباتش لسه بيحاول من أكتر من 20 ثانية…"; LogStore.eng(GemPlug.id, m); try { onSlow?.invoke(m) } catch (_: Throwable) {} } } catch (_: Throwable) {} }.apply { isDaemon = true }.start() } catch (_: Throwable) {}
         try {
             val r = generateInner(model, key, prompt, wav, maxTokens, temp, json, search).also { slowDone.set(true) }
-            LogStore.add("🌐 [جيميناي #$n] ✅ رد ${r.text.length}حرف في ${System.currentTimeMillis() - t0}ms" + (if (r.finish.isNotEmpty() && r.finish != "STOP") " (${r.finish})" else ""))
+            LogStore.eng(GemPlug.id, "🌐 #$n ✅ رد ${r.text.length}حرف في ${System.currentTimeMillis() - t0}ms" + (if (r.finish.isNotEmpty() && r.finish != "STOP") " (${r.finish})" else ""))
             return r
         } catch (e: Throwable) {
             slowDone.set(true)
             val m = if (e is ApiErr) "HTTP ${e.code}: " + (e.message ?: "").take(90) else (e.javaClass.simpleName + ": " + (e.message ?: "").take(90))
-            LogStore.add("🌐 [جيميناي #$n] ❌ فشل في ${System.currentTimeMillis() - t0}ms — $m")
+            LogStore.eng(GemPlug.id, "🌐 #$n ❌ فشل في ${System.currentTimeMillis() - t0}ms — $m")
             throw e
         }
     }
@@ -209,18 +209,18 @@ object Api {
                        maxTokens: Int, temp: Double, onText: (String) -> Unit): Result {
         val n = gemSeq.incrementAndGet()
         val t0 = System.currentTimeMillis()
-        LogStore.add("🌐 [جيميناي #$n] طلب ⚡stream ← ${model.removePrefix("gemini-")} · مفتاح …${key.takeLast(4)} · " + (if (wav != null) "صوت ${wav.size / 1024}KB" else "نص ${prompt.length}حرف"))
+        LogStore.eng(GemPlug.id, "🌐 #$n طلب ⚡stream ← ${model.removePrefix("gemini-")} · مفتاح …${key.takeLast(4)} · " + (if (wav != null) "صوت ${wav.size / 1024}KB" else "نص ${prompt.length}حرف"))
         val first = LongArray(1) { -1L }
         try {
             Quota.hit(model); Stats.req(model, key)
             val mt = minOf(maxTokens, tokenCap[model] ?: Int.MAX_VALUE)
             val r = try { streamOnce(model, key, prompt, wav, mt, temp, thinkCfg(model, thinkVar[model] ?: 0), onText, t0, first) }
             catch (e: ApiErr) { if (e.code == 400) return generate(model, key, prompt, wav, maxTokens, temp, true, false) else throw e }
-            LogStore.add("🌐 [جيميناي #$n] ✅ ⚡ أول جزء بعد ${first[0]}ms · الرد كامل ${r.text.length}حرف في ${System.currentTimeMillis() - t0}ms" + (if (r.finish.isNotEmpty() && r.finish != "STOP") " (${r.finish})" else ""))
+            LogStore.eng(GemPlug.id, "🌐 #$n ✅ ⚡ أول جزء بعد ${first[0]}ms · الرد كامل ${r.text.length}حرف في ${System.currentTimeMillis() - t0}ms" + (if (r.finish.isNotEmpty() && r.finish != "STOP") " (${r.finish})" else ""))
             return r
         } catch (e: Throwable) {
             val m = if (e is ApiErr) "HTTP ${e.code}: " + (e.message ?: "").take(90) else (e.javaClass.simpleName + ": " + (e.message ?: "").take(90))
-            LogStore.add("🌐 [جيميناي #$n] ❌ ⚡ فشل في ${System.currentTimeMillis() - t0}ms — $m")
+            LogStore.eng(GemPlug.id, "🌐 #$n ❌ ⚡ فشل في ${System.currentTimeMillis() - t0}ms — $m")
             throw e
         }
     }

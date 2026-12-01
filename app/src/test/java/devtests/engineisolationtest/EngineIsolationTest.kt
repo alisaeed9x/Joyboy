@@ -91,6 +91,13 @@ fun runAll(): Int {
     chk("بصري: إيكو مابيقراش صور ← جيميناي مع رسالة ظاهرة", vz != null && vz.fallback && vz.llm === GemPlug.llm && !vz.note.isNullOrBlank() && vz.note!!.contains(EchoPlug.nameAr))
     // Cfg بيحدّث snap من مستمع تغيير الإعدادات؛ FakePrefs مفيهاش مستمع فبنعمل نفس التحديث بإيدنا قبل ما نقرا مفاتيح جيميناي المضافة فوق
     run { val sf = Cfg::class.java.getDeclaredField("snap"); sf.isAccessible = true; sf.set(Cfg, p.all) }
+    // R7: وسم [id] على لوج المحرك، من غير تكرار
+    val got = ArrayList<String>()
+    val th = EngineRegistry.tag(object : Host { override fun log(s: String) { got.add(s) }; override fun status(s: String) {}; override fun changed() {}; override fun position() = 0.0; override fun playerDuration() = 0.0 })
+    th.log("x"); th.log("[echo] y"); TaggedHost(th, "gemini").log("z")
+    chk("R7: لوج المحرك بيبدأ بـ [id] من غير تكرار", got[0] == "[echo] x" && got[1] == "[echo] y" && got[2] == "[echo] [gemini] z")
+    chk("R7: الوسم حسب المحرك المختار (جيميناي)", run { val g2 = ArrayList<String>(); TaggedHost(object : Host { override fun log(s: String) { g2.add(s) }; override fun status(s: String) {}; override fun changed() {}; override fun position() = 0.0; override fun playerDuration() = 0.0 }, GemPlug.id).log("a"); g2[0] == "[gemini] a" })
+    chk("إيكو: مفيش حالة ضغط مشتركة من جيميناي", !EchoPlug.overloaded())
     var told = ""
     class BadLlm : EngineLlm { override fun keys(wide: Boolean) = listOf("k"); override fun call(key: String, r: LlmReq): LlmRes = throw LlmErr(503, "down") }
     try { EngineRegistry.visionCall(EngineRegistry.Vision(BadLlm(), null, false), "k", LlmReq("x", image = ByteArray(1)), { told = it }) } catch (_: Throwable) {}

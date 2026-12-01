@@ -71,16 +71,16 @@ class RemoteEngine : EngineBackend {
     private val dummy = Sub(0.0, 0.0, "", "", "unknown", "unknown", "none", emptyList(), emptyList(), false, false)
 
     /** الجمل نفسها فاضية (التلفزيون هو اللي معاه النسخ)؛ الحجم بس صح عشان العرض */
-    override val versions: List<Engine.Version>
-        get() = snap.versions.map { Engine.Version(it.name, java.util.Collections.nCopies(it.count, dummy), it.dialect) }
+    override val versions: List<TrVersion>
+        get() = snap.versions.map { TrVersion(it.name, java.util.Collections.nCopies(it.count, dummy), it.dialect) }
 
     override fun coveredSec(): Double = snap.covered
     override fun pendingCount(): Int = snap.pendingCount
     override fun coverageSegs(): List<DoubleArray> = snap.coverage
     override fun pendingSegs(): List<DoubleArray> = snap.pending
-    override fun batches(): List<Engine.BatchInfo> = snap.batches
+    override fun batches(): List<BatchInfo> = snap.batches
     override fun batchRows(): List<Pair<String, Boolean>> = snap.rows
-    override fun problems(): List<Engine.BatchInfo> = snap.problems
+    override fun problems(): List<BatchInfo> = snap.problems
     override fun failedCount(): Int = snap.failed
     override fun fullyDone(): Boolean = snap.fullyDone
 

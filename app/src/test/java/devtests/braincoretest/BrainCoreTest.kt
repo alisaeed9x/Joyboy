@@ -90,11 +90,11 @@ fun main() {
     check("setTasks بنفس القيمة = مفيش ver", !BrainBus.setTasks(BrainTasksJson.encode(rows)) && BrainBus.ver == vt2)
 
     // 5) (v544 م5) لقطة المحرك
-    fun bi(l: List<Engine.BatchInfo>) = l.map { listOf(it.idx.toString(), it.start.toString(), it.end.toString(), it.mark, it.count.toString()) }
+    fun bi(l: List<BatchInfo>) = l.map { listOf(it.idx.toString(), it.start.toString(), it.end.toString(), it.mark, it.count.toString()) }
     val snap = BrainEngineJson.Snap(
         listOf(doubleArrayOf(0.0, 60.5)), listOf(doubleArrayOf(61.0, 70.0)), emptyList(),
-        listOf(Engine.BatchInfo(0, 0.0, 60.0, "✅", 12), Engine.BatchInfo(1, 60.0, 120.0, "⏳")),
-        listOf(Engine.BatchInfo(2, 120.0, 180.0, "❌", 0)),
+        listOf(BatchInfo(0, 0.0, 60.0, "✅", 12), BatchInfo(1, 60.0, 120.0, "⏳")),
+        listOf(BatchInfo(2, 120.0, 180.0, "❌", 0)),
         listOf("📝 باتش" to true, "تاني" to false), 1, false, "ملخص", null
     )
     val sb = BrainEngineJson.decode(BrainEngineJson.encode(snap))

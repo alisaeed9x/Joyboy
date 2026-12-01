@@ -46,7 +46,7 @@ object BatchExport {
     }
 
     /** جمل كل باتش (حسب توقيت بدايتها) بحالة الباتش: الأصل ثم الترجمة الناتجة */
-    internal fun byBatchText(title: String, info: List<Engine.BatchInfo>, subs: List<Sub>): String {
+    internal fun byBatchText(title: String, info: List<BatchInfo>, subs: List<Sub>): String {
         val sb = StringBuilder("الفيديو: ").append(title).append("\nجمل كل باتش — الأصل (اللي اتفرّغ) ثم الترجمة الناتجة\n\n")
         val sorted = subs.sortedBy { it.start }
         val stray = ArrayList<Sub>()
@@ -159,7 +159,7 @@ object LogZip {
             try {
                 val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(java.util.Date())
                 val zname = "Log_" + BatchExport.safe(title) + "_" + stamp + ".zip"
-                val info = try { engine?.batches() ?: emptyList() } catch (_: Throwable) { emptyList<Engine.BatchInfo>() }
+                val info = try { engine?.batches() ?: emptyList() } catch (_: Throwable) { emptyList<BatchInfo>() }
                 val sorted = subs.sortedBy { it.start }
                 val orig = sorted.filter { !it.isSound && it.original.isNotBlank() }
                 val tr = sorted.filter { it.translated.isNotBlank() }

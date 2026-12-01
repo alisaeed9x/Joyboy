@@ -17,6 +17,10 @@ object EngineRegistry {
     /** المحرك الحالي: من engine_id، ولو فاضي أو غير معروف أول محرك مركّب */
     fun current(): EnginePlug = byId(Cfg.str(KEY, "")) ?: ALL[0]
 
+    /** (R7) جلسة جديدة للمحرك الحالي بمضيف موسوم [id] */
+    fun session(a: EngineSessionArgs): EngineBackend { val p = current(); return p.createSession(EngineSessionArgs(a.conf, a.openSource, a.store, TaggedHost(a.host, p.id), a.pb)) }
+    fun tag(h: Host): Host = TaggedHost(h, current().id)
+
     /** اسم المحرك المختار للنصوص العامة (آمن قبل تهيئة الإعدادات) */
     val nm: String get() = try { current().nameAr } catch (_: Throwable) { "المحرك" }
 

@@ -9,19 +9,6 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-interface Host {
-    fun log(s: String)
-    fun status(s: String)
-    /** القائمة اتغيرت (الواجهة تحدّث الترجمة المعروضة) */
-    fun changed()
-    /** مكان التشغيل الحالي بالثواني */
-    fun position(): Double
-    /** مدة الفيديو من المشغّل (0 لو لسه مش معروفة) */
-    fun playerDuration(): Double
-    /** إشعار صغير للمستخدم (فشل/نجاح باتش) — الافتراضي مفيش */
-    fun notice(s: String) {}
-}
-
 class BadReply(msg: String) : Exception(msg)   // (v1415) ظاهر للحزمة: ماسورة جيميناي بترميه
 /** (v151) مفتاح الباتش فشل ومفيش مفتاح فاضي دلوقتي: الباتش بيرجع للطابور ويستنى أقرب مفتاح يخلص باتشه (مش بيتحط فوق باتش شغال) */
 private class RehomeEx(val avoid: String?) : Exception("rehome")
@@ -144,7 +131,7 @@ class Engine(
     /** لما الباتشات حوالين مكان التشغيل تخلص: كمّل ترجمة باقي الفيديو (قدّام ثم من الأول) بدل ما تقف */
     @Volatile var keepGoing = true
     /** ترجمة في الخلفية من غير مشغّل: بيمشي من أول مقطع ناقص وبيخلص لوحده */
-    @Volatile var headless = false
+    @Volatile override var headless = false
     /** ترجمة باتشات محددة بس (0-based) — بعد ما تخلص المحرك بيستنى ومابيكمّلش لقدّام */
     @Volatile var onlyChunks: IntRange? = null
     /** لو اتحدد: المحرك يبدأ من المقطع ده بدل مكان التشغيل لحد ما المشاهدة توصله */
@@ -158,8 +145,8 @@ class Engine(
     @Volatile private var gapScanClean = false
     @Volatile var stoppedFlag = false
         private set
-    var onFinished: ((Boolean) -> Unit)? = null
-    @Volatile var fatal: String? = null
+    override var onFinished: ((Boolean) -> Unit)? = null
+    @Volatile override var fatal: String? = null
         private set
     @Volatile private var source: AudioSource? = null
     private val rr = AtomicInteger(0)
@@ -405,7 +392,7 @@ class Engine(
                 val ks = j.keys()
                 while (ks.hasNext()) { val k = ks.next(); val v = j.optString(k, ""); if (v.isNotBlank()) lineCache[k] = v }
                 if (lineCache.isNotEmpty()) host.log("💾 كاش الأسطر: اتحمّل ${lineCache.size} سطر من ترجمات قبل كده")
-            } catch (e: Exception) { LogStore.err("Engine:lineCacheLoad", e) }
+            } catch (e: Exception) { LogStore.errE(GemPlug.id, "Engine:lineCacheLoad", e) }
         }
     }
     private fun lineCacheSaveNow() {
@@ -417,7 +404,7 @@ class Engine(
             val tmp = java.io.File(f.parentFile, f.name + ".tmp")
             tmp.writeText(j.toString(), Charsets.UTF_8)
             if (!tmp.renameTo(f)) { try { f.writeText(j.toString(), Charsets.UTF_8); tmp.delete() } catch (_: Throwable) {} }
-        } catch (e: Exception) { LogStore.err("Engine:lineCacheSave", e) }
+        } catch (e: Exception) { LogStore.errE(GemPlug.id, "Engine:lineCacheSave", e) }
     }
     private fun lineCacheSaveSoon() {
         if (!lineCacheSavePending.compareAndSet(false, true)) return
@@ -610,7 +597,6 @@ class Engine(
     fun chunkCount(): Int { val d = currentDur(); if (d <= 0) return 0; var i = 0; while (cStart(i) < d) i++; return i }
     fun awaitStopped(ms: Long) { val t0 = System.currentTimeMillis(); while (!stoppedFlag && System.currentTimeMillis() - t0 < ms) try { Thread.sleep(50) } catch (_: InterruptedException) { return } }
 
-    class BatchInfo(val idx: Int, val start: Double, val end: Double, val mark: String, val count: Int = 0)
     /** كل الباتشات بحالتها (✅ خلص · ⏳ بيترجم · ❌ فشل · 🔁 بيعيد · ▫ لسه) — لقايمة إعادة الترجمة */
     fun batches(): List<BatchInfo> {
         val d = currentDur(); if (d <= 0) return emptyList()
@@ -869,7 +855,6 @@ class Engine(
         }.apply { isDaemon = true }.start()
     }
 
-    class SavedPeek(val subs: Int, val coveredSec: Double, val lastEnd: Double)
     /** (v1448) نظرة على الترجمة المحفوظة من غير ما تتحمّل: null لو مفيش جمل محفوظة */
     fun peekSaved(): SavedPeek? {
         val s = store?.load() ?: return null
@@ -1185,7 +1170,7 @@ class Engine(
                     var p: Prep? = prep0
                     val tPrep0 = System.currentTimeMillis()   // (v1031 — م0) توقيت فك/تجهيز الصوت لكل باتش
                     val ok = if (prep0 != null) { preps[i] = prep0; true } else guard(i) { val got = prepare(i, force, "توزيع"); p = got; if (got != null) preps[i] = got }
-                    if (prep0 == null) LogStore.add("⏱ [مشغّل-توقيت] باتش ${i + 1}: فك+تجهيز الصوت " + (System.currentTimeMillis() - tPrep0) + "ms")
+                    if (prep0 == null) LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] باتش ${i + 1}: فك+تجهيز الصوت " + (System.currentTimeMillis() - tPrep0) + "ms")
                     if (prep0 == null && p == null && prepBusy.contains(i)) {
                         nap(800)
                         // (v1384) استنى الصوت الجاهز من خيط التجهيز المسبق بدل ما تفك تاني من الأول
@@ -1225,7 +1210,7 @@ class Engine(
         host.log("⚡ باتش ${i + 1} اتأخر عن اللي بعده — بعتّه على مفتاح تاني (أول نسخة تخلص هي اللي تتحسب)")
         try {
             hedgeEx.submit {
-                try { send(i, p, avoidKey = keyOf[i], hedge = true) } catch (e: Exception) { LogStore.err("Engine:hedgeSend", e) } finally { hedgeBusy.decrementAndGet() }   // (v468)
+                try { send(i, p, avoidKey = keyOf[i], hedge = true) } catch (e: Exception) { LogStore.errE(GemPlug.id, "Engine:hedgeSend", e) } finally { hedgeBusy.decrementAndGet() }   // (v468)
             }
         } catch (_: RejectedExecutionException) { hedgeBusy.decrementAndGet() }
     }
@@ -1311,7 +1296,7 @@ class Engine(
                         break
                     }
                 }
-            } catch (e: Throwable) { try { LogStore.err("Engine:headRecover", e) } catch (_: Throwable) {} }
+            } catch (e: Throwable) { try { LogStore.errE(GemPlug.id, "Engine:headRecover", e) } catch (_: Throwable) {} }
         }.apply { isDaemon = true; name = "head-recover" }.start()
     }
     // (v1384 — بطلب علي: «الباتش كله مبقاش يتفرغ») صوت جاهز من التجهيز المسبق لباتش التوزيع حاجزه ومستني — كان بيترمي فالتوزيع يفك من الأول وبيلف للأبد
@@ -1469,7 +1454,7 @@ class Engine(
                     } catch (e: Throwable) { pool.end(key, 0, false); throw e }
                 }
                 val took = System.currentTimeMillis() - t0
-                LogStore.add("⏱ [مشغّل-توقيت] باتش ${i + 1}: طلب الموديل " + took + "ms (" + mdl + (if (tx) ", تفريغ" else ", تفريغ+ترجمة") + (if (hedge) ", نسخة احتياطية" else "") + ", محاولة " + tries + ", من أول إرسال " + (startedAt[i]?.let { System.currentTimeMillis() - it } ?: -1L) + "ms)")   // (v1031 — م0)
+                LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] باتش ${i + 1}: طلب الموديل " + took + "ms (" + mdl + (if (tx) ", تفريغ" else ", تفريغ+ترجمة") + (if (hedge) ", نسخة احتياطية" else "") + ", محاولة " + tries + ", من أول إرسال " + (startedAt[i]?.let { System.currentTimeMillis() - it } ?: -1L) + "ms)")   // (v1031 — م0)
                 if (isClosed) return
                 if (gemCalled) { Overload.ok(); pressureClear() }
                 if (gemCalled) { flushModeMsg(); noteWho("🔑 جيميناي شغّال", " — باتش ${i + 1} بمفتاح " + pool.tail(key) + " (" + conf.keys.size + " أساسي)") }   // (v278)   // الإنجن اتقفل أثناء الطلب (خرجت من الفيديو): ارمي الرد
@@ -1930,7 +1915,7 @@ class Engine(
         } catch (e: ApiErr) {
             if (e.code == 429) pool.block(keyB, 60_000)
             host.log("🎯 باتش ${i + 1}: التسميع المزدوج اتخطّى (${e.code})"); return none
-        } catch (e: Throwable) { LogStore.err("Engine:dual", e); return none }
+        } catch (e: Throwable) { LogStore.errE(GemPlug.id, "Engine:dual", e); return none }
         if (isClosed || !running) return none
         if (rB.finish.isNotEmpty() && rB.finish != "STOP") return none   // رد ناقص: المقارنة هتبقى كدابة
         val jB = if (rB.text.isBlank()) null else Parse.json(rB.text)
@@ -1987,7 +1972,7 @@ class Engine(
                 }
             } catch (e: ApiErr) {
                 if (e.code == 429) { pool.block(keyJ, 60_000); keyJ = pool.pickFree(keyJ, rr.getAndIncrement()) ?: break } else break
-            } catch (e: Throwable) { LogStore.err("Engine:dualJudge", e) }
+            } catch (e: Throwable) { LogStore.errE(GemPlug.id, "Engine:dualJudge", e) }
         }
         host.log("🎯 باتش ${i + 1}: تسميع مزدوج بمفتاحين — اتفقوا في $agreeN جملة · اختلفوا في ${cands.size} · اتصحّح $fixed · اتضاف $added")
         return (if (added > 0) out.sortedBy { it.start } else out) to adj
@@ -2028,7 +2013,7 @@ class Engine(
                 if (nt != s.original) fixed++
             } catch (e: ApiErr) {
                 if (e.code == 429) { pool.block(key, 60_000); key = pool.pick(key, rr.getAndIncrement()) ?: break } else break
-            } catch (e: Throwable) { LogStore.err("Engine:relisten", e) }   // (v468)
+            } catch (e: Throwable) { LogStore.errE(GemPlug.id, "Engine:relisten", e) }   // (v468)
         }
         if (fixed > 0) host.log("🎧 باتش ${i + 1}: سماع تاني لـ ${idx.size} جملة واطية الثقة — اتصحّحت $fixed")
         return out
@@ -2528,7 +2513,7 @@ class Engine(
         }
         try {
             bg.submit {
-                try { val tAc = System.currentTimeMillis(); analyzeChars(); LogStore.add("⏱ [مشغّل-توقيت] تحليل الشخصيات " + (System.currentTimeMillis() - tAc) + "ms") } catch (e: Exception) { host.log("⚠ تحليل الشخصيات فشل: " + (e.message ?: "").take(100)) }
+                try { val tAc = System.currentTimeMillis(); analyzeChars(); LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] تحليل الشخصيات " + (System.currentTimeMillis() - tAc) + "ms") } catch (e: Exception) { host.log("⚠ تحليل الشخصيات فشل: " + (e.message ?: "").take(100)) }
                 finally { synchronized(lock) { charsBusy = false; autoCharsAttempts++ }; persist() }
             }
         } catch (_: Exception) { synchronized(lock) { charsBusy = false } }
@@ -2594,7 +2579,7 @@ class Engine(
         }
         try {
             bg.submit { try { identifyFromDialogue() } catch (e: Exception) { host.log("⚠ التعرف على العمل من الحوار فشل: " + (e.message ?: "").take(100)) } }
-        } catch (e: Exception) { LogStore.err("Engine:identifySubmit", e) }   // (v468)
+        } catch (e: Exception) { LogStore.errE(GemPlug.id, "Engine:identifySubmit", e) }   // (v468)
     }
 
     private fun identifyFromDialogue() {
@@ -2798,10 +2783,10 @@ class Engine(
     private fun runRefine(isFinal: Boolean) {
         try {
             bg.submit {
-                try { val tRf = System.currentTimeMillis(); refinePass(isFinal); LogStore.add("⏱ [مشغّل-توقيت] تنقيح بالسياق (نهائي=" + isFinal + ") " + (System.currentTimeMillis() - tRf) + "ms") } catch (e: Exception) { warnUser("refine", "⚠ تنقيح الترجمة فشل — الترجمة سليمة بس من غير تنقيح"); host.log("⚠ تنقيح الترجمة فشل: " + (e.message ?: "").take(100)) }
+                try { val tRf = System.currentTimeMillis(); refinePass(isFinal); LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] تنقيح بالسياق (نهائي=" + isFinal + ") " + (System.currentTimeMillis() - tRf) + "ms") } catch (e: Exception) { warnUser("refine", "⚠ تنقيح الترجمة فشل — الترجمة سليمة بس من غير تنقيح"); host.log("⚠ تنقيح الترجمة فشل: " + (e.message ?: "").take(100)) }
                 finally { refineBusy = false }
             }
-        } catch (e: Exception) { LogStore.err("Engine:refineSubmit", e); refineBusy = false }   // (v468)
+        } catch (e: Exception) { LogStore.errE(GemPlug.id, "Engine:refineSubmit", e); refineBusy = false }   // (v468)
     }
 
     private fun refinePass(isFinal: Boolean) {
@@ -2865,7 +2850,6 @@ class Engine(
 
     // --- ترجمة قالب الـ prompt للغات اللي ملهاش قالب جاهز (_translatePromptTemplate) ---
     // ===== أدوات يدوية من المشغّل (أزرار الشاشة الكاملة في نسخة الـ HTML) =====
-    class Version(val name: String, val subs: List<Sub>, val dialect: String = "")
     val versions = java.util.concurrent.CopyOnWriteArrayList<Version>()
 
     fun saveVersion(name: String, dialect: String = convDialect.ifBlank { "فصحى" }) { versions.add(Version(name, subs, dialect)); while (versions.size > 12) versions.removeAt(0) }
@@ -3204,7 +3188,7 @@ class Engine(
         holeBusy.incrementAndGet()
         try {
             holeEx.submit {
-                try { val tHf = System.currentTimeMillis(); holeFill(i, rawStart, rawEnd, w, key); val dHf = System.currentTimeMillis() - tHf; if (dHf > 300) LogStore.add("⏱ [مشغّل-توقيت] سدّ ثغرات المقطع ${i + 1}: " + dHf + "ms") }
+                try { val tHf = System.currentTimeMillis(); holeFill(i, rawStart, rawEnd, w, key); val dHf = System.currentTimeMillis() - tHf; if (dHf > 300) LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] سدّ ثغرات المقطع ${i + 1}: " + dHf + "ms") }
                 catch (e: Exception) { host.log("⚠ سدّ الثغرات في المقطع ${i + 1} فشل: " + (e.message ?: "").take(80)) }
                 finally { holeBusy.decrementAndGet() }
             }
@@ -3329,7 +3313,7 @@ class Engine(
     private fun persist() {
         if (store == null || isClosed) return
         if (!persistPending.compareAndSet(false, true)) return
-        try { persistEx.schedule({ persistPending.set(false); try { doPersist() } catch (e: Exception) { LogStore.err("Engine:persist", e) } }, 3, java.util.concurrent.TimeUnit.SECONDS) }   // (v468)
+        try { persistEx.schedule({ persistPending.set(false); try { doPersist() } catch (e: Exception) { LogStore.errE(GemPlug.id, "Engine:persist", e) } }, 3, java.util.concurrent.TimeUnit.SECONDS) }   // (v468)
         catch (_: RejectedExecutionException) { persistPending.set(false); doPersist() }
     }
     private fun doPersist(force: Boolean = false) {

@@ -53,6 +53,7 @@ com/tttt/subtitler/EndOverlay.kt
 com/tttt/subtitler/EngGemPlug.kt
 com/tttt/subtitler/EngGemEngine.kt
 com/tttt/subtitler/EngineBackend.kt
+com/tttt/subtitler/EngGemLocal.kt
 com/tttt/subtitler/EngineApi.kt
 com/tttt/subtitler/EngineRegistry.kt
 com/tttt/subtitler/EngineCfg.kt
@@ -125,6 +126,7 @@ com/tttt/subtitler/Lyrics.kt
 com/tttt/subtitler/LyricsApi.kt
 com/tttt/subtitler/LyricsNorm.kt
 com/tttt/subtitler/Main.kt
+com/tttt/subtitler/LegacyMigrations.kt
 com/tttt/subtitler/MediaOps.kt
 com/tttt/subtitler/MediaSwitch.kt
 com/tttt/subtitler/MiniDock.kt

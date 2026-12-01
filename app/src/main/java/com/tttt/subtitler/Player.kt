@@ -946,7 +946,7 @@ open class PlayerActivity : Activity(), Host {
                 Notice.show(this, "⏳ لسه بنفك صوت الباتش على الجهاز — مش النت\nالفك بياخد وقت مع ملف كبير أو شغل في الخلفية، وأول ما يخلص الإرسال بيبدأ لوحده", 5000L)
                 return
             }
-            if (Overload.active()) {
+            if (EngineRegistry.current().overloaded()) {
                 LogStore.add("🔥 ${EngineRegistry.nm} عليه ضغط (503) — مفيش رد بقالها " + sec + "ث · المفاتيح:" + dotsNow())
                 Notice.show(this, "🔥 ${EngineRegistry.nm} عليه ضغط دلوقتي (مش النت بتاعك)\nالترجمة بتعيد لوحدها وهتكمّل أول ما يهدى", 5000L)
                 return
@@ -2890,7 +2890,7 @@ open class PlayerActivity : Activity(), Host {
     private fun startBalanced(): Boolean {
         val sp = spec ?: return false
         val hst: Host = guard ?: this
-        val ft = EngineRegistry.current().balancedRun(conf, { makeSource(sp) }, engine, hst, Cfg.str("conv_dialect", "")) ?: return false
+        val ft = EngineRegistry.current().balancedRun(conf, { makeSource(sp) }, engine, EngineRegistry.tag(hst), Cfg.str("conv_dialect", "")) ?: return false
         // (v1119) تفريغ بس: المحرك البسيط بياخد العلم من الخطة اللي شغّلتها runPlanCore
         try { ft.transOnly = engine.transOnly } catch (_: Throwable) {}
         ft.oneKey = false   // (v1199) وضع «مفتاح واحد» اتشال من الواجهة — أي قيمة tr_one قديمة بتتجاهل
@@ -6565,7 +6565,7 @@ open class PlayerActivity : Activity(), Host {
         retireEngine()
         val sp = SrcSpec(uri, aurl ?: url, HashMap(hdr)); spec = sp
         val gh = GuardedHost(this); guard = gh
-        val eng = EngineRegistry.current().createSession(EngineSessionArgs(conf, { makeSource(sp) }, store, gh, pb))   // (v1495) S5: المحرك الحالي بيبني الجلسة
+        val eng = EngineRegistry.session(EngineSessionArgs(conf, { makeSource(sp) }, store, gh, pb))   // (v1495) S5: المحرك الحالي بيبني الجلسة
         eng.persistBlocked = true
         // (v1167) سجل اللوجات: تشغيلة جديدة لكل فتحة فيديو (إلا المتخفي · الريموت · عرض لوج محفوظ)
         val lap0 = intent.getStringExtra("logarc")?.takeIf { it.isNotBlank() } ?: LogArchive.takePending(vid)

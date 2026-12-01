@@ -41,14 +41,14 @@ class EchoSession : EngineBackend {
     override var baseSkipped = false
     override var baseLangCode = ""
     override val refiningSegs: List<DoubleArray> = emptyList()
-    override val versions: List<Engine.Version> = emptyList()
+    override val versions: List<TrVersion> = emptyList()
     override fun coveredSec(): Double = 0.0
     override fun pendingCount(): Int = 0
     override fun coverageSegs(): List<DoubleArray> = emptyList()
     override fun pendingSegs(): List<DoubleArray> = emptyList()
-    override fun batches(): List<Engine.BatchInfo> = emptyList()
+    override fun batches(): List<BatchInfo> = emptyList()
     override fun batchRows(): List<Pair<String, Boolean>> = emptyList()
-    override fun problems(): List<Engine.BatchInfo> = emptyList()
+    override fun problems(): List<BatchInfo> = emptyList()
     override fun failedCount(): Int = 0
     override fun fullyDone(): Boolean = true
     override fun chunkOfSec(sec: Double): Int = 0

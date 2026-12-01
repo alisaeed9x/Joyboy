@@ -325,7 +325,7 @@ data class VerRow(val name: String, val dialect: String, val count: Int)
 object BrainEngineJson {
     class Snap(
         val coverage: List<DoubleArray>, val pending: List<DoubleArray>, val refining: List<DoubleArray>,
-        val batches: List<Engine.BatchInfo>, val problems: List<Engine.BatchInfo>,
+        val batches: List<BatchInfo>, val problems: List<BatchInfo>,
         val rows: List<Pair<String, Boolean>>, val failed: Int, val fullyDone: Boolean,
         val covered: Double = 0.0, val pendingCount: Int = 0,
         val userPaused: Boolean = false, val paused: Boolean = false, val transOnly: Boolean = false, val keepGoing: Boolean = false,
@@ -350,18 +350,18 @@ object BrainEngineJson {
         return out
     }
 
-    private fun bis(l: List<Engine.BatchInfo>): JSONArray {
+    private fun bis(l: List<BatchInfo>): JSONArray {
         val a = JSONArray()
         for (b in l) a.put(JSONObject().put("i", b.idx).put("s", b.start).put("e", b.end).put("m", b.mark).put("c", b.count))
         return a
     }
 
-    private fun bisOf(a: JSONArray?): List<Engine.BatchInfo> {
+    private fun bisOf(a: JSONArray?): List<BatchInfo> {
         if (a == null) return emptyList()
-        val out = ArrayList<Engine.BatchInfo>(a.length())
+        val out = ArrayList<BatchInfo>(a.length())
         for (i in 0 until a.length()) {
             val o = a.optJSONObject(i) ?: continue
-            out.add(Engine.BatchInfo(o.optInt("i"), o.optDouble("s", 0.0), o.optDouble("e", 0.0), o.optString("m"), o.optInt("c")))
+            out.add(BatchInfo(o.optInt("i"), o.optDouble("s", 0.0), o.optDouble("e", 0.0), o.optString("m"), o.optInt("c")))
         }
         return out
     }

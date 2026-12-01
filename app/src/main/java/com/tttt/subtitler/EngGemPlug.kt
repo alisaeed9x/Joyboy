@@ -27,6 +27,7 @@ object GemPlug : EnginePlug {
     override fun ensureKeysSoft(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeysSoft(onDone)
     override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeys(onDone)
     override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = act.gemNeedKey(onSaved)
+    override fun overloaded(): Boolean = Overload.active()
     override fun keysReady(): Boolean = TrWizard.hasKeys()
     override fun modelName(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
     override val modelDefault: String get() = Models.DEFAULT

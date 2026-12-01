@@ -110,6 +110,8 @@ interface EnginePlug {
     fun ensureKeysSoft(act: Activity, onDone: () -> Unit) { onDone() }
     fun ensureKeys(act: Activity, onDone: () -> Unit) { onDone() }
     fun needKey(act: Activity, onSaved: () -> Unit): Boolean = false
+    /** المحرك تحت ضغط/تحميل زيادة دلوقتي (المشغّل بيعرض تنبيه توقف) */
+    fun overloaded(): Boolean = false
     fun keysReady(): Boolean = keys.count() > 0
     /** (v1505) قسم المفاتيح والموديل في إعدادات الموبايل (null = المحرك مالوش قسم) */
     fun settingsSection(act: Activity, ui: Ui, th: Theme): EngineSettingsUi? = null
@@ -152,4 +154,33 @@ interface EnginePlug {
     fun isOwnMode(id: String): Boolean = id == modeWav || id == modeAac
     fun audioModeName(id: String): String = if (id == modeWav) "WAV" else "AAC"
     fun label(): String = icon + " " + nameAr
+}
+
+/** (R7) مضيف الجلسة بيوسم كل سطر لوج بـ [id] المحرك المختار (من غير تكرار لو الوسم موجود) */
+class TaggedHost(private val inner: Host, private val id: String) : Host {
+    override fun log(s: String) { inner.log(if (s.startsWith("[$id]")) s else "[$id] $s") }
+    override fun status(s: String) = inner.status(s)
+    override fun changed() = inner.changed()
+    override fun position(): Double = inner.position()
+    override fun playerDuration(): Double = inner.playerDuration()
+    override fun notice(s: String) = inner.notice(s)
+}
+
+/** (R2) أنواع عقد الجلسة: عامة، مش جزء من كلاس محرك بعينه */
+class BatchInfo(val idx: Int, val start: Double, val end: Double, val mark: String, val count: Int = 0)
+class TrVersion(val name: String, val subs: List<Sub>, val dialect: String = "")
+class SavedPeek(val subs: Int, val coveredSec: Double, val lastEnd: Double)
+
+/** مضيف الجلسة: المحرك بيبلّغ المشغّل بالسجل والحالة والتغيير */
+interface Host {
+    fun log(s: String)
+    fun status(s: String)
+    /** القائمة اتغيرت (الواجهة تحدّث الترجمة المعروضة) */
+    fun changed()
+    /** مكان التشغيل الحالي بالثواني */
+    fun position(): Double
+    /** مدة الفيديو من المشغّل (0 لو لسه مش معروفة) */
+    fun playerDuration(): Double
+    /** إشعار صغير للمستخدم (فشل/نجاح باتش) — الافتراضي مفيش */
+    fun notice(s: String) {}
 }

@@ -45,6 +45,9 @@ object LogStore {
 
     private val errCount = HashMap<String, Int>()
     /** خطأ اتبلع في catch: بيتسجّل في اللوج (أول 3 مرات لكل مكان ونوع بس، عشان اللوج ما يتملاش) */
+    /** (R7) سطر لوج بتاع محرك: بيبدأ دايمًا بـ [id] */
+    fun eng(id: String, s: String) { add(if (s.startsWith("[$id]")) s else "[$id] $s") }
+    fun errE(id: String, tag: String, t: Throwable) { err("[$id] $tag", t) }
     fun err(tag: String, t: Throwable) {
         val k = tag + "|" + t.javaClass.simpleName
         val n = synchronized(errCount) { val c = (errCount[k] ?: 0) + 1; errCount[k] = c; c }

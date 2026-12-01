@@ -32,7 +32,7 @@ class BgJob(val vid: String, val title: String, val uri: String?, val url: Strin
     /** وقف مؤقت عشان فيديو تاني يبدأ الأول: الفيديو ده يرجع للطابور بعده بدل ما يتحسب «اتوقف» */
     @Volatile var requeue = false
     @Volatile var paused = false
-    @Volatile var engine: Engine? = null
+    @Volatile var engine: EngineBackend? = null
     val active: Boolean get() = state == "queued" || state == "running"
 }
 
@@ -319,10 +319,10 @@ class BgService : Service() {
         val lg: (String) -> Unit = {}
         val uri = job.uri?.let { Uri.parse(it) }
         NetLedger.setVideo("bg:" + job.vid, job.title, job.uri ?: job.url); NetUse.init(); NetUse.online = (job.uri == null)
-        val engine = Engine(conf, {
+        val engine = EngineRegistry.session(EngineSessionArgs(conf, {
             val u = job.url
             AudioSources.make(app, uri, u, job.hdr, conf.audioTrack, lg)
-        }, store, host, pb)
+        }, store, host, pb))
         engine.headless = true
         engine.skipIfBaseLang = true; engine.baseLangCode = Cfg.str("base_lang", "ar")   // (v467) المهام الخلفية تشغيل تلقائي: بتحترم اللغة الأساسية (الفيديو اللي بنفس اللغة بيتفرّغ بس)
         engine.titleHint = run {
