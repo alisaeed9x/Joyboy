@@ -610,14 +610,14 @@ object TrWizard {
             reset("① التفريغ — مين يسمع الكلام؟")
             note("${EngineRegistry.nm} بيسمع ويترجم في طلب واحد. 💸 بياكل كوتا ${EngineRegistry.nm} · 🔑 محتاج مفتاح")
             opt("✨ ${EngineRegistry.nm} (يسمع ويترجم في طلب واحد)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات · ② و③ بيتدمجوا فيه", src == EngineRegistry.current().id) {
-                src = EngineRegistry.current().id; live = false; normalize(); sync(); go { stepCardGem() }
+                src = EngineRegistry.current().id; live = false; normalize(); sync(); go { stepCardTrKind() }
             }
             footBtn("تمام ✓", true) { toHub() }
             addBack()
         }
 
 
-        fun stepCardGem() {
+        fun stepCardTrKind() {
             reset("✨ نوع ترجمة ${EngineRegistry.nm}")
             note("${EngineRegistry.nm} بيسمع ويترجم. اختار النمط — بيظبط المقاطع والتنقيح وتوزيع المفاتيح.")
             opt("🔑 " + EngineRegistry.current().keysTitle + " ووضعها", EngineRegistry.current().keys.count().toString() + " مفتاح", false) { go { stepKeys() } }

@@ -1,6 +1,6 @@
 package com.tttt.subtitler
 
-/** (v238) بريسيتس الترجمة: 4 بس. كل بريست بيظبط **كل** إعدادات الترجمة وتوزيع المفاتيح بحيث مفيش مفتاح يفضل من غير شغل. كلهم على Models.DEFAULT (flash-lite-latest) */
+/** (v238) بريسيتس الترجمة: 4 بس. كل بريست بيظبط **كل** إعدادات الترجمة وتوزيع المفاتيح بحيث مفيش مفتاح يفضل من غير شغل. كلهم على الموديل الافتراضي بتاع المحرك */
 object TrPresets {
     class P(val id: String, val icon: String, val name: String, val desc: String, val build: (Int) -> Map<String, String>)
 

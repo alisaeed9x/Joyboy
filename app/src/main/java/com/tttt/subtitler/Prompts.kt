@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap
  * (v288) البرومبتات المعدّلة من المستخدم. كل برومبت ليه مفتاح (key): لو فيه نسخة معدّلة محفوظة بتتستخدم بدل الأصلي فورًا
  * (من غير ريستارت)، ولو مفيش بيتستخدم الأصلي زي ما كان بالظبط. الملفات في Android/media/<الحزمة>/prompts (بتعدّي مسح التطبيق)
  * وبترجع لـ filesDir/prompts_custom لو المسار ده مش متاح.
- * المفاتيح: "prompts/xxx.txt" = ملف من assets · "blk:NAME" = بلوك في PromptBuilder · "mp:NAME" = برومبت وضع 2–4 (ModePrompts) · "eng:NAME" = برومبت جوه Engine.
+ * المفاتيح: "prompts/xxx.txt" = ملف من assets · "blk:NAME" = بلوك في PromptBuilder · "mp:NAME" = برومبت وضع 2–4 (ModePrompts) · "eng:NAME" = برومبت جوه المحرك.
  */
 object PromptStore {
     @Volatile private var dir: File? = null
@@ -69,7 +69,7 @@ object PromptStore {
         for (k in map.keys.toList()) reset(k)
     }
 
-    /** استبدال {{NAME}} بقيمها (للبرومبتات اللي جوه Engine) */
+    /** استبدال {{NAME}} بقيمها (للبرومبتات اللي جوه المحرك) */
     fun fill(t: String, vararg kv: Pair<String, String>): String {
         var o = t
         for ((k, v) in kv) o = o.replace("{{$k}}", v)
@@ -81,7 +81,7 @@ object PromptStore {
     fun fromEditor(t: String) = t.replace("{{CTX}}", "\u0001")
 }
 
-/** برومبتات كانت مكتوبة جوه Engine (التنقيح) — بقت قوالب فيها {{مكان}} عشان تتعدّل */
+/** برومبتات كانت مكتوبة جوه المحرك (التنقيح) — بقت قوالب فيها {{مكان}} عشان تتعدّل */
 object EnginePrompts {
     const val REFINE = """أنت مراجع ترجمة محترف. دي جمل فيلم/مسلسل/فيديو بالترتيب. الترجمة الحالية (translated) اتعملت على مقاطع صوتية منفصلة، كل مقطع حوالي دقيقة اتترجم لوحده من غير ما يشوف اللي قبله واللي بعده كويس — يعني غالبًا فيها جمل اتترجمت حرفيًا أو بمعنى الكلمة لوحدها، ولما الجملة تتقرا وسط اللي حواليها معناها الحقيقي بيبقى مختلف.
 لكل جملة: i = رقمها، original = الأصل، en = نقل إنجليزي حرفي (لو موجود)، translated = الترجمة الحالية، speaker = جنس المتكلم، to = المخاطَب، gap = ثواني الصمت قبلها (فجوة كبيرة غالبًا = مشهد أو موضوع جديد).

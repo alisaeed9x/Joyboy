@@ -3,11 +3,11 @@ package com.tttt.subtitler
 /**
  * (v541) م0-أ — الواجهة اللي المشغّل (PlayerActivity) بيكلّم بيها «المحرك».
  *
- * النهارده المنفّذ الوحيد هو LocalEngine (بيفوّض كل شيء لـ Engine الحقيقي من غير أي منطق).
+ * النهارده المنفّذ الوحيد هو LocalEngine (بيفوّض كل شيء للمحرك الحقيقي من غير أي منطق).
  * في مرحلة تانية هيتضاف منفّذ بعيد (RemoteEngine) بيقرا من نسخة محلية ويبعت الأوامر للتلفزيون.
  *
  * القائمة اتبنت من الاستخدام الفعلي لـ engine. في Player.kt (grep)، مش من التخمين.
- * (v1495) كل ما المشغّل بيحتاجه من الجلسة (تشغيل · علامات التغيير · عرض الأصل · تنزيل الباتشات) بقى هنا؛ مفيش وصول لـ Engine من برّه.
+ * (v1495) كل ما المشغّل بيحتاجه من الجلسة (تشغيل · علامات التغيير · عرض الأصل · تنزيل الباتشات) بقى هنا؛ مفيش وصول للمحرك الحقيقي من برّه.
  */
 interface EngineBackend {
     val subs: List<Sub>
@@ -74,7 +74,7 @@ interface EngineBackend {
     fun refineWholeNow(report: (String) -> Unit, done: (Int) -> Unit)
     fun correctPronounsNow(report: (String) -> Unit, done: (Int) -> Unit)
 
-    // (v1495) S5: كل اللي المشغّل كان بيطلبه من الـ Engine الحقيقي بقى هنا — افتراضيات للجلسات البعيدة
+    // (v1495) S5: كل اللي المشغّل كان بيطلبه من المحرك الحقيقي بقى هنا — افتراضيات للجلسات البعيدة
     var persistBlocked: Boolean get() = false; set(_) {}
     var onFreshRun: (() -> Unit)? get() = null; set(_) {}
     var origView: Boolean get() = false; set(_) {}

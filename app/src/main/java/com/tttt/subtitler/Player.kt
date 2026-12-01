@@ -2777,7 +2777,7 @@ open class PlayerActivity : Activity(), Host {
         if (::engine.isInitialized) { engine.baseLangCode = Cfg.str("base_lang", "ar"); if (auto) engine.skipIfBaseLang = true else { engine.skipIfBaseLang = false; if (engine.baseSkipped) { engine.baseSkipped = false; engine.transOnly = false } } }
         if (::engine.isInitialized && !engineReady) { pendingBegin = true; LogStore.add("⏳ بدء الترجمة/التفريغ مؤجّل — بيانات الفيديو المحفوظة لسه بتتحمّل (هيبدأ لوحده)"); return }   // البيانات المحفوظة لسه بتتحمّل: هتبدأ لوحدها أول ما تخلص
         // (v1379 — بطلب علي: «عند ضغطة ترجم/تفريغ القديم يتفصل ومتظهرش متداخل مع الجديد») ترجمة مستوردة من ملف SRT جنب الفيديو مابتدمجش مع التفريغ/الترجمة الجديدة: نسخة تتحفظ في 🗂 والقايمة ترجع فاضية للجديد
-        if (!auto && ::engine.isInitialized && !remote && !engineStarted && engine.imported && engine.subs.isNotEmpty()) {   // (v1379) imported على Engine الحقيقي مش على واجهة EngineBackend
+        if (!auto && ::engine.isInitialized && !remote && !engineStarted && engine.imported && engine.subs.isNotEmpty()) {   // (v1379) imported على المحرك الحقيقي مش على واجهة EngineBackend
             try {
                 LogStore.add("🔀 ترجمة مستوردة من ملف — انفصلت قبل البدء (محفوظة في 🗂)")
                 engine.saveVersion("قبل ترجمة جديدة — فصل الترجمة المستوردة من الملف")
@@ -4273,7 +4273,7 @@ open class PlayerActivity : Activity(), Host {
         if (now - diagAt < 4000L || diagN >= 120 || !::sub.isInitialized || !::engine.isInitialized || !player.isPlaying) return
         diagAt = now; diagN++
         val txtOff = try { player.exo()?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_TEXT) == true } catch (_: Throwable) { false }
-        // (v1116) FIX 1: النقط من المحرك الشغّال فعلًا — المتوازن (المتوازن) ليه حوض مفاتيح خاص بيه، والمحرك القديم حوضه في Engine
+        // (v1116) FIX 1: النقط من المحرك الشغّال فعلًا — المتوازن (المتوازن) ليه حوض مفاتيح خاص بيه، وحوض المحرك القديم في كلاس المحرك بتاعه
         val dots = try { fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقط fastTr في التشخيص
         diagLog("🔬 عرض @" + fmtMs(cur) + " · حلقة_وقعت=" + bad + "(" + errN + ") · cc=" + ccOn + " · أصلية=" + nativeCue.length + "ح · مسارات_نص=" + sfNativeCountNow() + " · نص_مقفول=" + txtOff +
             " · hide=" + sfHideNative + " · ترجمة_شغالة=" + engineStarted + " · جمل_المحرك=" + engine.subs.size + " · نوع=" + (if (trIsTx()) "تفريغ" else "ترجمة") + "/علم=" + engine.transOnly + " · " + SongHint.state() + " · مفاتيح=" + dots + " · ظاهر=" + (sub.visibility == View.VISIBLE) + "/" + sub.height + " · curIdx=" + curIdx)

@@ -273,7 +273,7 @@ class FileSource(
                         if (retried) return lateW
                         retried = true; continue
                     }
-                    // (v1381) الفك بدأ متأخر عن المطلوب (بداية الصوت اتبلعت): بنرمي الـextractor ونجرب بواحد طازج مرة، ولو لسه متأخر بنكمّل والـEngine بيسد رأس الباتش
+                    // (v1381) الفك بدأ متأخر عن المطلوب (بداية الصوت اتبلعت): بنرمي الـextractor ونجرب بواحد طازج مرة، ولو لسه متأخر بنكمّل والمحرك بيسد رأس الباتش
                     val leadSec = (sink.firstPtsUs - startUs) / 1_000_000.0
                     if (leadSec > 2.5 && !retried) {
                         lateW = sink.finish(sink.firstPtsUs / 1_000_000.0)
