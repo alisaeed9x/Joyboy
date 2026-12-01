@@ -4,193 +4,175 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 
-/** (v1529) محرك جروك (Groq): طبقة الاتصال + المفاتيح + الإعدادات. كل اللي بيخص جروك في ملفات EngGroq*.kt بس. */
-
-/** خطأ طلب مش قابل للإعادة (400/413/415/422) */
-class GroqBadRequest(msg: String) : IOException(msg)
-
-/** مفتاح مرفوض (401/403) */
-class GroqAuthError(msg: String) : IOException(msg)
-
-/** ضغط/كوتا (429) — waitSec = الانتظار المطلوب بالثواني (0 = مش معروف) */
-class GroqRateLimit(msg: String, val waitSec: Int) : IOException(msg)
-
-/** إعدادات جروك — كلها في مساحة e.groq.* */
-object GroqCfg {
-    const val ID = "groq"
-    const val STT_DEFAULT = "whisper-large-v3-turbo"
-    const val CHAT_DEFAULT = "openai/gpt-oss-120b"
-    val cfg: EngineCfg get() = EngineCfg(ID)
-
-    fun sttModel(): String = cfg.str("model", STT_DEFAULT).trim().ifEmpty { STT_DEFAULT }
-
-    fun chatModel(): String = cfg.str("chat_model", "").trim().ifEmpty { CHAT_DEFAULT }
-
-    /** طول الباتش بالثواني: 60 / 180 / 300 (الـWAV الخام 300ث = 9.6MB تحت حد 25MB) */
-    fun chunkSec(): Double = when (cfg.int("chunk_i", 1)) {
-        0 -> 60.0
-        2 -> 300.0
-        else -> 180.0
-    }
-}
-
-/** مفاتيح جروك: سطر لكل مفتاح في e.groq.keys */
-object GroqKeys : EngineKeys {
-    const val KEY = "e.groq.keys"
-    override fun all(): List<String> = Cfg.keys(KEY)
-    override fun add(k: String): Boolean {
-        val t = k.trim()
-        if (t.length < 10 || t in all()) return false
-        Cfg.put(KEY, (all() + t).joinToString("\n"))
-        return true
-    }
-    override fun summary(): String = all().size.toString() + " مفتاح جروك — بيتبدّلوا تلقائي لو واحد خلّص الكوتا"
-}
-
-/** أدوات نصية للتفريغ: لغة ISO + فلتر هلوسات Whisper */
-object GroqText {
-    fun isoOf(name: String): String = when (name.trim().lowercase()) {
-        "english", "en" -> "en"
-        "arabic", "ar" -> "ar"
-        "french", "fr" -> "fr"
-        "spanish", "es" -> "es"
-        "german", "de" -> "de"
-        "turkish", "tr" -> "tr"
-        "russian", "ru" -> "ru"
-        "japanese", "ja" -> "ja"
-        "korean", "ko" -> "ko"
-        "chinese", "zh" -> "zh"
-        "italian", "it" -> "it"
-        "portuguese", "pt" -> "pt"
-        "hindi", "hi" -> "hi"
-        "persian", "fa" -> "fa"
-        "urdu", "ur" -> "ur"
-        "czech", "cs" -> "cs"
-        "dutch", "nl" -> "nl"
-        "polish", "pl" -> "pl"
-        else -> ""
-    }
-
-    fun norm(t: String): String = t.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), " ").trim()
-
-    /** عبارات هلوسة معروفة بتطلع من Whisper على الصمت/الموسيقى */
-    fun isHallucination(t: String): Boolean {
-        val n = norm(t)
-        if (n.isEmpty()) return false
-        if (n.contains("ترجمة نانسي قنقر") || n.contains("نانسي قنقر")) return true
-        if (n.contains("do not translate") || n == "لا تترجم" || n.contains("transcribe the audio exactly")) return true
-        if (n.replace("ـ", "") == "ال" || (n.none { it.isLetter() } && n.length <= 6)) return true
-        if (n.length < 45 && ((n.contains("اشترك") && n.contains("القنا")) || (n.contains("subscribe") && n.contains("channel")))) return true
-        return n == "thanks for watching" || n == "thank you for watching" || n == "please subscribe" || n == "شكرا للمشاهدة" || n == "شكرا على المشاهدة"
-    }
-}
+/** (v1532) طلبات Groq: تفريغ صوت (Whisper السحابي) وترجمة نص (gpt-oss). مفاتيح وبرومبتات خاصة بالمحرك ده بس. ما اتجرّبش على جهاز. */
+class GroqBadRequest(m: String) : IOException(m)
 
 object GroqApi {
-    const val BASE = "https://api.groq.com/openai/v1"
+    const val ASR_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
+    const val CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+    const val ASR_MODEL = "whisper-large-v3-turbo"
+    const val CHAT_MODEL = "openai/gpt-oss-120b"
+    /** (v1549) قوائم معروفة لشيبس المنتقي — النص الحر متاح لأي موديل جديد */
+    val ASR_MODELS = listOf(ASR_MODEL, "whisper-large-v3", "distil-whisper-large-v3-en")
+    val CHAT_MODELS = listOf(CHAT_MODEL, "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant")
+    val CHAT_FALLBACKS = listOf("openai/gpt-oss-20b")
+    /** برومبت أسلوب التفريغ العربي (بيتبعت بس لما اللغة عربي) */
+    const val AR_PROMPT = "Transcribe the audio exactly as spoken, in its own language. لو الكلام عربي، فرّغه بالعامية الطبيعية زي ما بيتقال بالظبط — من غير تحويله لفصحى رسمية ولا ألفاظ قديمة."
 
-    class Seg(val start: Double, val end: Double, val text: String, val avgLogprob: Double, val noSpeech: Double)
-    class Stt(val lang: String, val segs: List<Seg>)
-    private class Resp(val code: Int, val body: String, val retryAfter: Int)
-
-    private fun send(url: String, method: String, key: String, contentType: String?, body: ByteArray?, readMs: Int, owner: CallOwner?): Resp {
-        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-        owner?.track(c)
+    /** (v1549) قايمة موديلات الحساب (GET /models) — بتغذّي منتقي الموديل في المشغّل */
+    fun listModels(key: String): List<String> {
+        val c = java.net.URL("https://api.groq.com/openai/v1/models").openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 15000; c.readTimeout = 20000
+        c.setRequestProperty("Authorization", "Bearer " + key)
         try {
-            c.requestMethod = method
-            c.connectTimeout = 20000
-            c.readTimeout = readMs
-            c.setRequestProperty("Authorization", "Bearer $key")
-            if (body != null) {
-                c.doOutput = true
-                c.setRequestProperty("Content-Type", contentType ?: "application/json")
-                c.outputStream.use { it.write(body) }
-            }
+            val code = c.responseCode
+            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.readBytes()?.toString(Charsets.UTF_8) ?: ""
+            if (code !in 200..299) throw java.io.IOException("HTTP " + code + " — " + body.take(80))
+            return Regex("\"id\"\s*:\s*\"([^\"]+)\"").findAll(body).map { it.groupValues[1] }.toList()
+        } finally { c.disconnect() }
+    }
+    fun isoOf(name: String): String = when (name.trim().lowercase()) {
+        "english", "en" -> "en"; "arabic", "ar" -> "ar"; "french", "fr" -> "fr"; "spanish", "es" -> "es"; "german", "de" -> "de"; "turkish", "tr" -> "tr"
+        "russian", "ru" -> "ru"; "japanese", "ja" -> "ja"; "korean", "ko" -> "ko"; "chinese", "zh" -> "zh"; "italian", "it" -> "it"; "portuguese", "pt" -> "pt"
+        "hindi", "hi" -> "hi"; "persian", "fa" -> "fa"; "urdu", "ur" -> "ur"; "czech", "cs" -> "cs"; "dutch", "nl" -> "nl"; "polish", "pl" -> "pl"; else -> ""
+    }
+
+
+    /** يرفع ملف صوت ويرجّع (اللغة المكتشفة، مقاطع بداية/نهاية/نص). 429/5xx بإعادة، 401/403 = FatalEngineErr، 400 = GroqBadRequest */
+    fun transcribe(key: String, model: String, lang: String, fileName: String, mime: String, bytes: ByteArray, prompt: String, log: (String) -> Unit): Pair<String, List<Triple<Double, Double, String>>> {
+        var lastErr = "Groq فشل"
+        for (attempt in 1..3) {
+            try {
+                val b = "----JoyboyGroqBoundary91"
+                val o = java.io.ByteArrayOutputStream()
+                fun w(x: String) = o.write(x.toByteArray(Charsets.UTF_8))
+                w("--$b\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n" + model + "\r\n")
+                w("--$b\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n")
+                w("--$b\r\nContent-Disposition: form-data; name=\"timestamp_granularities[]\"\r\n\r\nsegment\r\n")
+                if (lang.isNotBlank() && lang != "auto") w("--$b\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n" + lang + "\r\n")
+                if (prompt.isNotBlank()) w("--$b\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n" + prompt + "\r\n")
+                w("--$b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\nContent-Type: " + mime + "\r\n\r\n")
+                o.write(bytes); w("\r\n--$b--\r\n")
+                val body = o.toByteArray()
+                log("📤 رفع " + body.size / 1024 + "KB (محاولة " + attempt + ")")
+                val c = java.net.URL(ASR_URL).openConnection() as java.net.HttpURLConnection
+                try {
+                    c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = 180000
+                    c.setRequestProperty("Authorization", "Bearer " + key)
+                    c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$b")
+                    c.outputStream.use { it.write(body) }
+                    val code = c.responseCode
+                    val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+                    if (code in 200..299) {
+                        try { NetUse.api(body.size.toLong(), txt) } catch (_: Throwable) {}
+                        val j = JSONObject(txt)
+                        val dl = j.optString("language").trim()
+                        val arr = j.optJSONArray("segments")
+                        val out = ArrayList<Triple<Double, Double, String>>()
+                        if (arr != null) for (i in 0 until arr.length()) {
+                            val g = arr.optJSONObject(i) ?: continue
+                            val t = g.optString("text").trim()
+                            if (t.isNotEmpty()) out.add(Triple(g.optDouble("start"), g.optDouble("end"), t))
+                        }
+                        if (out.isEmpty()) { val t = j.optString("text").trim(); if (t.isNotEmpty()) out.add(Triple(0.0, 0.0, t)) }
+                        return dl to out
+                    }
+                    lastErr = "Groq رفض (كود " + code + "): " + txt.take(160)
+                    if (code == 401 || code == 403) throw FatalEngineErr("مفتاح Groq غلط أو مرفوض — صحّحه من إعدادات المحرك")
+                    if (code == 429 || code >= 500) { log("⏳ Groq ضغط/كوتا (كود " + code + ") — إعادة بعد ثواني"); Thread.sleep(15000L * attempt); continue }
+                    if (code == 400 || code == 413 || code == 415 || code == 422) throw GroqBadRequest("Groq رفض الطلب (كود " + code + "): " + txt.take(400))
+                    throw IOException(lastErr)
+                } finally { c.disconnect() }
+            } catch (e: GroqBadRequest) { throw e
+            } catch (e: FatalEngineErr) { throw e
+            } catch (e: IOException) { lastErr = e.message ?: lastErr
+            } catch (e: Throwable) { lastErr = "فشل الاتصال: " + (e.message ?: e.javaClass.simpleName) }
+            if (attempt < 3) Thread.sleep(8000L)
+        }
+        throw IOException(lastErr)
+    }
+
+    private fun post(url: String, key: String, body: String, readMs: Int): String {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        try {
+            c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = readMs; c.doOutput = true
+            c.setRequestProperty("Authorization", "Bearer $key"); c.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
             val txt = (if (code in 200..299) c.inputStream else c.errorStream)?.use { String(it.readBytes(), Charsets.UTF_8) } ?: ""
-            val ra = c.getHeaderField("retry-after")?.trim()?.toDoubleOrNull()?.toInt() ?: 0
-            return Resp(code, txt, ra)
-        } finally {
-            owner?.untrack(c)
-            try { c.disconnect() } catch (_: Throwable) {}
+            if (code == 401 || code == 403) throw FatalEngineErr("مفتاح Groq غلط أو مرفوض — صحّحه من إعدادات المحرك")
+            if (code !in 200..299) throw IOException("HTTP " + code + " — " + txt.take(120))
+            try { NetUse.api(body.length.toLong(), txt) } catch (_: Throwable) {}
+            return txt
+        } finally { try { c.disconnect() } catch (_: Throwable) {} }
+    }
+
+    /** وصف الهدف: لهجة/أسلوب. dialect فاضي = فصحى */
+    fun target(dialect: String): String {
+        val style = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
+        val sb = StringBuilder()
+        if (dialect.isBlank()) sb.append("Translate into Modern Standard Arabic (fusha). ")
+        else {
+            sb.append("Translate into the Arabic dialect: ").append(dialect).append(" — real colloquial speech as native speakers talk, NOT Modern Standard Arabic. ")
+            if (dialect == "مصري") sb.append("Use pure Egyptian Arabic: ده/دي/دول, إيه, ليه, إزاي, فين, إمتى, مين, اللي, مش, مفيش, عايز, دلوقتي, كده, عشان, أوي; present tense with ب (بيقول), future with ه (هعمل), negation ما…ش; never use لقد/سوف/لماذا/ماذا/هذا/الآن/أريد/كيف/أين. ")
         }
+        if (TrNorm.style(style) == TrNorm.FAMILY) sb.append("Style: family-friendly — soften profanity, insults and sexual innuendo into mild, polite wording suitable for all ages while keeping the meaning. ")
+        else sb.append("Style: literal — translate exactly what was said with the same words and the same strength of swearing, no softening and no polishing. ")
+        sb.append("Translate only what was actually said — do not add words or meanings that are not in the original, and do not remove what is there. ")
+        return sb.toString()
     }
 
-    private fun waitFor(r: Resp): Int {
-        if (r.retryAfter > 0) return r.retryAfter
-        val m = Regex("""try again in (?:(\d+)m)?\s*(?:([\d.]+)s)?""").find(r.body) ?: return 0
-        val mins = m.groupValues[1].toIntOrNull() ?: 0
-        val sec = m.groupValues[2].toDoubleOrNull() ?: 0.0
-        return mins * 60 + Math.ceil(sec).toInt()
-    }
-
-    private fun check(r: Resp, what: String) {
-        if (r.code in 200..299) return
-        val m = what + " (" + r.code + "): " + r.body.take(300)
-        when {
-            r.code == 401 || r.code == 403 -> throw GroqAuthError("مفتاح Groq غلط أو مرفوض — صحّحه من الإعدادات ← 🔑 المفاتيح")
-            r.code == 429 -> throw GroqRateLimit("Groq ضغط/كوتا: " + r.body.take(200), waitFor(r))
-            r.code == 400 || r.code == 413 || r.code == 415 || r.code == 422 -> throw GroqBadRequest(m)
-            else -> throw IOException(m)
-        }
-    }
-
-    /** تفريغ بايتات صوت بـ Whisper على جروك. محاولة واحدة — الإعادة وتبديل المفاتيح في الجلسة. */
-    fun transcribe(key: String, model: String, lang: String, fileName: String, mime: String, bytes: ByteArray, prompt: String, owner: CallOwner?): Stt {
-        val b = "----JoyboyGroqBoundary91"
-        val o = java.io.ByteArrayOutputStream()
-        fun w(x: String) = o.write(x.toByteArray(Charsets.UTF_8))
-        fun field(n: String, v: String) = w("--" + b + "\r\nContent-Disposition: form-data; name=\"" + n + "\"\r\n\r\n" + v + "\r\n")
-        field("model", model)
-        field("response_format", "verbose_json")
-        field("timestamp_granularities[]", "segment")
-        field("temperature", "0")
-        if (lang.isNotBlank() && lang != "auto") field("language", lang)
-        if (prompt.isNotBlank()) field("prompt", prompt)
-        w("--" + b + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\nContent-Type: " + mime + "\r\n\r\n")
-        o.write(bytes)
-        w("\r\n--" + b + "--\r\n")
-        val r = send(BASE + "/audio/transcriptions", "POST", key, "multipart/form-data; boundary=" + b, o.toByteArray(), 180000, owner)
-        check(r, "Groq رفض التفريغ")
-        val j = JSONObject(r.body)
-        val dl = j.optString("language").trim()
-        val arr = j.optJSONArray("segments")
-        val out = ArrayList<Seg>()
-        if (arr != null) {
-            for (i in 0 until arr.length()) {
-                val g = arr.optJSONObject(i) ?: continue
-                val t = g.optString("text").trim()
-                if (t.isNotEmpty()) out.add(Seg(g.optDouble("start", 0.0), g.optDouble("end", 0.0), t, g.optDouble("avg_logprob", 0.0), g.optDouble("no_speech_prob", 0.0)))
+    /** ترجمة نصوص بموديل المحادثة؛ لو الموديل اتشال (404) بيجرّب البديل المعلن */
+    fun translate(key: String, chatModel: String, texts: List<String>, sl: String, dialect: String, log: (String) -> Unit): List<String?> {
+        val cands = (listOf(chatModel.ifBlank { CHAT_MODEL }) + CHAT_FALLBACKS).distinct()
+        var last: Exception? = null
+        for ((k, m) in cands.withIndex()) {
+            try { return call(key, m, texts, sl, dialect) }
+            catch (e: FatalEngineErr) { throw e }
+            catch (e: IOException) {
+                last = e
+                val gone = (e.message ?: "").let { it.contains("404") || it.contains("does not exist") }
+                if (!gone || k == cands.lastIndex) throw e
+                log("⚠ موديل " + m + " مش موجود — بجرّب " + cands[k + 1])
             }
         }
-        if (out.isEmpty()) {
-            val t = j.optString("text").trim()
-            if (t.isNotEmpty()) out.add(Seg(0.0, 0.0, t, 0.0, 0.0))
-        }
-        return Stt(dl, out)
+        throw last ?: IOException("ترجمة Groq فشلت")
     }
 
-    /** ترجمة نص بموديل شات على جروك (gpt-oss). بيرجّع محتوى رد الموديل الخام. */
-    fun chat(key: String, model: String, system: String, user: String, owner: CallOwner?): String {
-        val msgs = JSONArray()
-            .put(JSONObject().put("role", "system").put("content", system))
-            .put(JSONObject().put("role", "user").put("content", user))
+    private fun call(key: String, model: String, texts: List<String>, sl0: String, dialect: String): List<String?> {
+        val sys = "You are a professional subtitle translator. " + target(dialect) +
+            "Keep the meaning, tone, names and numbers; never merge or split items; do not explain. " +
+            "The input is a JSON array of objects {\"i\": index, \"t\": text}. Reply with ONLY a JSON array of objects {\"i\": index, \"t\": translation} using the same i values."
+        val arrIn = JSONArray()
+        for ((i, t) in texts.withIndex()) arrIn.put(JSONObject().put("i", i).put("t", t))
+        val user = (if (sl0.isNotEmpty() && sl0 != "auto") "Source language: $sl0\n" else "") + arrIn.toString()
+        val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", sys)).put(JSONObject().put("role", "user").put("content", user))
         val body = JSONObject().put("model", model).put("messages", msgs).put("temperature", 0.2).put("stream", false)
         if (model.startsWith("openai/gpt-oss")) body.put("reasoning_effort", "low")
-        val r = send(BASE + "/chat/completions", "POST", key, "application/json; charset=UTF-8", body.toString().toByteArray(Charsets.UTF_8), 120000, owner)
-        check(r, "Groq رفض الترجمة")
-        return JSONObject(r.body).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: ""
+        val raw = post(CHAT_URL, key, body.toString(), 120000)
+        val content = JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: ""
+        val a = content.indexOf('['); val b = content.lastIndexOf(']')
+        if (a < 0 || b <= a) throw IOException("رد " + model + " مش JSON array")
+        val arr = JSONArray(content.substring(a, b + 1))
+        val out = arrayOfNulls<String>(texts.size)
+        for (k in 0 until arr.length()) {
+            val o = arr.opt(k)
+            if (o is JSONObject) { val i = o.optInt("i", -1); val t = o.optString("t", "").trim(); if (i in out.indices && t.isNotEmpty()) out[i] = t }
+            else if (o is String && arr.length() == texts.size) { val t = o.trim(); if (t.isNotEmpty()) out[k] = t }
+        }
+        if (out.all { it == null }) throw IOException("رد " + model + " مفيهوش ترجمة")
+        return out.toList()
     }
 
-    /** موديلات التفريغ (whisper) المتاحة على المفتاح ده */
-    fun listModels(key: String): List<ModelRow> {
-        val r = send(BASE + "/models", "GET", key, null, null, 20000, null)
-        check(r, "Groq رفض قايمة الموديلات")
-        val a = JSONObject(r.body).optJSONArray("data") ?: return emptyList()
-        val out = ArrayList<ModelRow>()
-        for (i in 0 until a.length()) {
-            val id = a.optJSONObject(i)?.optString("id", "") ?: ""
-            if (id.contains("whisper")) out.add(ModelRow(id, id))
-        }
-        return out
+    /** نص عام (للميزات الجانبية): رد واحد من موديل المحادثة */
+    fun chat(key: String, model: String, prompt: String, system: String?, maxTokens: Int, temp: Double, json: Boolean): String {
+        val msgs = JSONArray()
+        if (!system.isNullOrBlank()) msgs.put(JSONObject().put("role", "system").put("content", system))
+        msgs.put(JSONObject().put("role", "user").put("content", prompt))
+        val body = JSONObject().put("model", model).put("messages", msgs).put("temperature", temp).put("max_tokens", maxTokens).put("stream", false)
+        if (model.startsWith("openai/gpt-oss")) body.put("reasoning_effort", "low")
+        if (json) body.put("response_format", JSONObject().put("type", "json_object"))
+        val raw = post(CHAT_URL, key, body.toString(), 90000)
+        return JSONObject(raw).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: ""
     }
 }

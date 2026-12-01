@@ -41,6 +41,7 @@ com/tttt/subtitler/CoSurf.kt
 com/tttt/subtitler/ControllerPad.kt
 com/tttt/subtitler/Core.kt
 com/tttt/subtitler/Coverage.kt
+com/tttt/subtitler/CrashAct.kt
 com/tttt/subtitler/CrashLog.kt
 com/tttt/subtitler/DataCapsule.kt
 com/tttt/subtitler/DeskPush.kt
@@ -134,10 +135,6 @@ com/tttt/subtitler/MobileDataGuard.kt
 com/tttt/subtitler/EngGemModels.kt
 com/tttt/subtitler/EngGemLlm.kt
 com/tttt/subtitler/EngGemSettings.kt
-com/tttt/subtitler/EngGroqApi.kt
-com/tttt/subtitler/EngGroqPlug.kt
-com/tttt/subtitler/EngGroqSession.kt
-com/tttt/subtitler/EngGroqSettings.kt
 com/tttt/subtitler/EngGemKeys.kt
 com/tttt/subtitler/EngGemKeyModes.kt
 com/tttt/subtitler/EngGemPool.kt
@@ -349,5 +346,14 @@ com/tttt/subtitler/DlHistory.kt
 com/tttt/subtitler/HistRails.kt
 com/tttt/subtitler/RemoteGlyph.kt
 com/tttt/subtitler/EngGemPrompts.kt
-com/tttt/subtitler/EngGemHardsub.kt
 com/tttt/subtitler/EngineList.kt
+com/tttt/subtitler/PlugKit.kt
+com/tttt/subtitler/SimpleEngine.kt
+com/tttt/subtitler/ModelDl.kt
+com/tttt/subtitler/ModelCenterUi.kt
+com/tttt/subtitler/GFreeTr.kt
+com/tttt/subtitler/EngGroqApi.kt
+com/tttt/subtitler/EngGroqPlug.kt
+com/tttt/subtitler/EngWhisper.kt
+com/tttt/subtitler/EngMoon.kt
+com/tttt/subtitler/TvFreeze.kt
