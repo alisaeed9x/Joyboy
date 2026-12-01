@@ -30,7 +30,12 @@ interface EngineKeys {
     fun summary(): String                  // سطر وصف توزيع المفاتيح للمعالج
 }
 
+/** مدخلات جلسة ترجمة لفيديو واحد (المشغّل بيبنيها والمحرك بيحوّلها لجلسته) */
+class EngineSessionArgs(val conf: Conf, val openSource: () -> AudioSource, val store: Store?, val host: Host, val pb: PromptBuilder)
+
 interface EnginePlug {
+    /** جلسة ترجمة جديدة لفيديو (S5): المحرك بيملك تنفيذها بالكامل */
+    fun createSession(a: EngineSessionArgs): EngineBackend
     val keys: EngineKeys
     val id: String               // المعرّف الداخلي
     val nameAr: String           // الاسم المعروض

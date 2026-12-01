@@ -187,7 +187,7 @@ open class PlayerActivity : Activity(), Host {
         } catch (_: Throwable) {}
         j.put("hsub", try { hasSubsNow() } catch (_: Throwable) { false })
         j.put("cdial", try { caps().dialect } catch (_: Throwable) { false })
-        try { val ts = if (::engine.isInitialized) (engine as? LocalEngine)?.e?.toolState() ?: Pair("", 0f) else Pair("", 0f); j.put("tool", ts.first); j.put("toolp", (ts.second * 100f).toInt().coerceIn(0, 100)) } catch (_: Throwable) {}   // (v709) تأثير «الكوباية» على أزرار الريموت
+        try { val ts = if (::engine.isInitialized) engine.toolState() else Pair("", 0f); j.put("tool", ts.first); j.put("toolp", (ts.second * 100f).toInt().coerceIn(0, 100)) } catch (_: Throwable) {}   // (v709) تأثير «الكوباية» على أزرار الريموت
         // (v532) قوايم الجودة ولغة الصوت كنصوص + الحالي: الريموت بيعرضها على الموبايل ويختار منها من غير ما يفتح قايمة على شاشة التلفزيون
         try { val (ql, qc) = rQuals(); j.put("ql", org.json.JSONArray(ql)); j.put("qc", qc) } catch (_: Throwable) {}
         try {
@@ -1972,9 +1972,8 @@ open class PlayerActivity : Activity(), Host {
     var logOn = false   // اللوج مخفي افتراضيًا — اللسان ▸ بيفرده
     lateinit var logTv: TextView
     lateinit var logSv: ScrollView
-    // (v541) م0-أ: المشغّل بيكلّم واجهة EngineBackend؛ الـ Engine الحقيقي محفوظ في realEngine ويُستخدم جوه initEngine/startEngine/retireEngine/Live بس
+    // (v541) م0-أ: المشغّل بيكلّم واجهة EngineBackend بس؛ الجلسة بيبنيها المحرك الحالي (EnginePlug.createSession)
     lateinit var engine: EngineBackend
-    private lateinit var realEngine: Engine
     lateinit var th: Theme
     lateinit var ui: Ui
     val logBuf = StringBuilder()
@@ -1984,13 +1983,13 @@ open class PlayerActivity : Activity(), Host {
     private var logArcPlayVid = ""
     private fun archiveNow() {
         val r = arcRun ?: return
-        try { LogArchive.save(applicationContext, r, if (::realEngine.isInitialized) realEngine.subs else emptyList()) } catch (e: Throwable) { LogStore.err("Player:archive", e) }
+        try { LogArchive.save(applicationContext, r, if (::engine.isInitialized && !remote) engine.subs else emptyList()) } catch (e: Throwable) { LogStore.err("Player:archive", e) }
     }
     /** «ترجم من الأول» على فيديو ليه ترجمة: التشغيلة الحالية بترجماتها بتتحفظ كنسخة، وبيبدأ لوج جديد للترجمة الجديدة */
     private fun archiveRotate() {
         val r = arcRun ?: return
         try {
-            val cur0 = if (::realEngine.isInitialized) realEngine.subs else emptyList()
+            val cur0 = if (::engine.isInitialized && !remote) engine.subs else emptyList()
             if (LogArchive.translatedCount(cur0) <= 0) { LogArchive.append(r, fmtMs(cur) + "  🔁 ترجمة من الأول"); return }
             LogArchive.save(applicationContext, r, cur0)
             val n = LogArchive.start(applicationContext, r.vid, r.title, r.uri, r.url)
@@ -2721,7 +2720,7 @@ open class PlayerActivity : Activity(), Host {
             if (want != had && !keepSkip) {
                 engine.transOnly = want
                 try { fastTr?.transOnly = want } catch (_: Throwable) {}
-                if (!want) try { if (::realEngine.isInitialized && !remote) realEngine.origView = false } catch (_: Throwable) {}
+                if (!want) try { if (::engine.isInitialized && !remote) engine.origView = false } catch (_: Throwable) {}
             }
             log("🧭 " + why + ": النوع المحفوظ=" + (if (want) "تفريغ" else "ترجمة") + " · علم التفريغ كان=" + had + (if (want != had && !keepSkip) " ← اتظبط" else "") + " · " + SongHint.state())
         } catch (e: Throwable) { LogStore.err("Player:syncTx", e) }
@@ -2772,11 +2771,11 @@ open class PlayerActivity : Activity(), Host {
         if (::engine.isInitialized) { engine.baseLangCode = Cfg.str("base_lang", "ar"); if (auto) engine.skipIfBaseLang = true else { engine.skipIfBaseLang = false; if (engine.baseSkipped) { engine.baseSkipped = false; engine.transOnly = false } } }
         if (::engine.isInitialized && !engineReady) { pendingBegin = true; LogStore.add("⏳ بدء الترجمة/التفريغ مؤجّل — بيانات الفيديو المحفوظة لسه بتتحمّل (هيبدأ لوحده)"); return }   // البيانات المحفوظة لسه بتتحمّل: هتبدأ لوحدها أول ما تخلص
         // (v1379 — بطلب علي: «عند ضغطة ترجم/تفريغ القديم يتفصل ومتظهرش متداخل مع الجديد») ترجمة مستوردة من ملف SRT جنب الفيديو مابتدمجش مع التفريغ/الترجمة الجديدة: نسخة تتحفظ في 🗂 والقايمة ترجع فاضية للجديد
-        if (!auto && ::realEngine.isInitialized && !engineStarted && realEngine.imported && realEngine.subs.isNotEmpty()) {   // (v1379) imported على Engine الحقيقي مش على واجهة EngineBackend
+        if (!auto && ::engine.isInitialized && !remote && !engineStarted && engine.imported && engine.subs.isNotEmpty()) {   // (v1379) imported على Engine الحقيقي مش على واجهة EngineBackend
             try {
                 LogStore.add("🔀 ترجمة مستوردة من ملف — انفصلت قبل البدء (محفوظة في 🗂)")
-                realEngine.saveVersion("قبل ترجمة جديدة — فصل الترجمة المستوردة من الملف")
-                realEngine.redoAll(keep = false); realEngine.imported = false
+                engine.saveVersion("قبل ترجمة جديدة — فصل الترجمة المستوردة من الملف")
+                engine.redoAll(keep = false); engine.imported = false
                 Notice.show(this, "🔀 الترجمة القديمة بتاعة الملف اتفصلت واتحفظت في 🗂 — الجديد هيشتغل لوحده", 3000L)
             } catch (e: Throwable) { LogStore.err("Player:detachImp", e) }
         }
@@ -2786,7 +2785,7 @@ open class PlayerActivity : Activity(), Host {
             if (noSub) { noSub = false; if (!ccOn) ccToggleFn() }
             // (v1126) تفريغ على فيديو متفرّغ/مترجم بالكامل: كان بيطلع «مترجم 100%» ويقف من غير ما يبان إنه بدأ — دلوقتي بيعرض النص الأصلي ويقول السبب صراحة
             if (engine.transOnly) {
-                try { if (::realEngine.isInitialized && !remote) realEngine.origView = true } catch (_: Throwable) {}
+                try { if (::engine.isInitialized && !remote) engine.origView = true } catch (_: Throwable) {}
                 touchSubs()
                 LogStore.add("✍ تفريغ: الفيديو متفرّغ بالكامل — اتعرض النص الأصلي واتفتح شيت الإعادة")
                 Notice.show(this, "✍ الفيديو ده متفرّغ بالفعل 100% — عرضت النص الأصلي، اختار تعيد من فين", 4200L)
@@ -3167,7 +3166,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v739) ⏹ إلغاء الترجمة خالص (مش إيقاف مؤقت): بيقفل المحرك واللي اتترجم قبل كده بيفضل محفوظ ومعروض، والشريحة ترجع «▶ ترجم» */
     fun cancelTranslate(onDone: (() -> Unit)? = null) {
         if (remote || !::engine.isInitialized || !engineStarted) return
-        val eng = realEngine
+        val eng = engine
         val ftWait = fastTr   // (دمج v1090)
         engineStarted = false; updateTr()
         say("⏹ بلغي الترجمة…")
@@ -3663,8 +3662,8 @@ open class PlayerActivity : Activity(), Host {
                     wrap.addView(cards, LinearLayout.LayoutParams(ui.dp(if (land) 150 else 96), -2))
                     col.addView(wrap, LinearLayout.LayoutParams(-1, -2))
                 }
-                if (::realEngine.isInitialized && !remote && realEngine.applied.isNotEmpty())
-                    col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", realEngine.applied.size.toString() + " جملة") { realEngine.clearMarks(); touchSubs(); again() })   // (v1099) T4
+                if (::engine.isInitialized && !remote && engine.appliedCount() > 0)
+                    col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", engine.appliedCount().toString() + " جملة") { engine.clearMarks(); touchSubs(); again() })   // (v1099) T4
                 // (v1441) صف واحد صغير: ابدأ الترجمة · إغلاق · رجوع للشكل القديم
                 col.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -3698,7 +3697,7 @@ open class PlayerActivity : Activity(), Host {
         liveKinds.clear(); liveFrom = -1; liveFromDia = ""
         if (kinds.isEmpty() || !::engine.isInitialized) return
         val to = TrProfile.mode()
-        val eng: Engine? = if (::realEngine.isInitialized && !remote) realEngine else null
+        val eng: EngineBackend? = if (::engine.isInitialized && !remote) engine else null
         try {
             if (to == TrProfile.TX) {
                 if (from == TrProfile.TX) return
@@ -3749,8 +3748,8 @@ open class PlayerActivity : Activity(), Host {
     }
     /** الجملة المعروضة بين أقواس لو اتغيّرت بأثر رجعي (أو التفريغ بأثر رجعي بيعرض الأصل) — عرض بس */
     private fun trMarkParens(s: Sub?, gs: List<Sub>): Sub? {
-        if (s == null || gs.isEmpty() || s.isSound || !::realEngine.isInitialized || remote) return s
-        val e = realEngine
+        if (s == null || gs.isEmpty() || s.isSound || !::engine.isInitialized || remote) return s
+        val e = engine
         return try {
             val dual3 = sub.style.dual >= 3
             if (e.origView) { val o = s.original.ifBlank { s.translated }; if (o.isBlank()) s else s.copy(translated = "($o)", original = if (dual3) "($o)" else s.original) }
@@ -3762,9 +3761,9 @@ open class PlayerActivity : Activity(), Host {
     private fun dispTr(q: Sub): String {
         val base = if (q.translated.isEmpty()) q.original else q.withSpeaker(q.translated)
         return try {
-            if (!::realEngine.isInitialized || remote) base
-            else if (realEngine.origView) { val o = q.original.ifBlank { base }; if (o.isBlank()) base else "($o)" }
-            else if (q.translated.isNotEmpty() && realEngine.isApplied(q)) "($base)" else base
+            if (!::engine.isInitialized || remote) base
+            else if (engine.origView) { val o = q.original.ifBlank { base }; if (o.isBlank()) base else "($o)" }
+            else if (q.translated.isNotEmpty() && engine.isApplied(q)) "($base)" else base
         } catch (_: Throwable) { base }
     }
 
@@ -6526,7 +6525,7 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) return   // (v1167) عرض لوج محفوظ
         val fresh = freshOnce; freshOnce = false
         if (fresh) { try { player.seekTo(0) } catch (e: Exception) { LogStore.err("Main:2041", e) }; cur = 0L }
-        val eng = realEngine   // (v139) المحرك اللي اتطلب له التشغيل بالذات — مش اللي يبقى في الحقل وقت ما الخيط يشتغل
+        val eng = engine   // (v139) المحرك اللي اتطلب له التشغيل بالذات — مش اللي يبقى في الحقل وقت ما الخيط يشتغل
         Thread {
             if (fresh) try { eng.redoAll() } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) } }
             eng.run()
@@ -6559,7 +6558,7 @@ open class PlayerActivity : Activity(), Host {
         retireEngine()
         val sp = SrcSpec(uri, aurl ?: url, HashMap(hdr)); spec = sp
         val gh = GuardedHost(this); guard = gh
-        val eng = Engine(conf, { makeSource(sp) }, store, gh, pb)
+        val eng = EngineRegistry.current().createSession(EngineSessionArgs(conf, { makeSource(sp) }, store, gh, pb))   // (v1495) S5: المحرك الحالي بيبني الجلسة
         eng.persistBlocked = true
         // (v1167) سجل اللوجات: تشغيلة جديدة لكل فتحة فيديو (إلا المتخفي · الريموت · عرض لوج محفوظ)
         val lap0 = intent.getStringExtra("logarc")?.takeIf { it.isNotBlank() } ?: LogArchive.takePending(vid)
@@ -6568,8 +6567,7 @@ open class PlayerActivity : Activity(), Host {
         else if (arcRun?.vid != vid) arcRun = LogArchive.start(applicationContext, vid, intent.getStringExtra("title")?.takeIf { it.isNotBlank() } ?: "", uri?.toString() ?: "", intent.getStringExtra("page")?.takeIf { it.isNotBlank() } ?: (url ?: ""))
         eng.onFreshRun = { archiveRotate() }
         if (logArcPlay != null) log("🗂 بتشغّل الفيديو بترجمات لوج محفوظ — عرض بس (مفيش ترجمة ولا حفظ على ترجمة الفيديو الأصلية)")
-        realEngine = eng
-        engine = LocalEngine(eng)
+        engine = eng
         brainSubsRef = null
         BrainBus.reset()   // (v542) فيديو/محرك جديد: ترجمة الفيديو القديم ما تتبعتش للريموت
         engine.convDialect = Cfg.str("conv_dialect", "")
@@ -6587,7 +6585,6 @@ open class PlayerActivity : Activity(), Host {
             }
             listOf(clean(t), clean(folder)).filter { it.isNotBlank() }.distinct().joinToString(" | ")
         }
-        Live.engine = realEngine
         visual = VisualMode({ visConfNow() }, { cur / 1000.0 }, { makeRetriever() }, { m ->   // (v182) cur = نسخة volatile من مكان التشغيل — ExoPlayer بيرمي استثناء لو اتنادى من خيط تاني
             visLog(m)   // (v182) كل رسائل الوضع البصري بتتسجّل في اللوج
             // (v213) الوضع البصري بيشتغل في صمت: حالته بتظهر في شريطه (visBar) تحت شريط الباتش الفاشل، ومفيش إشعارات على الشاشة غير الأخطاء اللي لازم تتصلّح (مفتاح ناقص / مصدر مش مدعوم)
@@ -6635,7 +6632,7 @@ open class PlayerActivity : Activity(), Host {
             } else 0.0
             eng.persistBlocked = (viewLog != null)   // (v1167) عرض لوج محفوظ: ممنوع الحفظ على ترجمة الفيديو
             runOnUiThread {
-                if (isFinishing || isDestroyed || realEngine !== eng) return@runOnUiThread
+                if (isFinishing || isDestroyed || engine !== eng) return@runOnUiThread
                 engineReady = true
                 if (pendingYt) return@runOnUiThread   // (v351) لسه مفيش رابط: الاستكمال/السؤال بيحصلوا بعد ما initEngine تتعاد على الرابط الحقيقي
                 val startMs = intent.getLongExtra("startms", 0L)   // (v343) جاي من تحويل صوت→فيديو: كمّل من نفس مكان الصوت
@@ -7800,7 +7797,7 @@ open class PlayerActivity : Activity(), Host {
         if (ui.th.isLight && !Design.isMaterial()) return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xCCEF5350.toInt(), 0xCCC62828.toInt())).apply { cornerRadius = ui.dp(rDp).toFloat(); setStroke(maxOf(1, ui.dp(1)), 0x66FFFFFF) }   // (v1247) الفاتح: زجاجي بالأحمر القديم بدل النعناعي
         return GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Design.mint(0xFF), Design.violet(0xFF))).apply { cornerRadius = ui.dp(rDp).toFloat() }
     }
-    private fun trComplete(): Boolean = try { trPct >= 100 || (::realEngine.isInitialized && realEngine.fullyDone()) } catch (_: Throwable) { false }
+    private fun trComplete(): Boolean = try { trPct >= 100 || (::engine.isInitialized && !remote && engine.fullyDone()) } catch (_: Throwable) { false }
 
     private fun touchSubs() = runOnUiThread { curIdx = -2; dirty = true }
 
@@ -7819,7 +7816,7 @@ open class PlayerActivity : Activity(), Host {
     fun exportBatches() {
         if (!::engine.isInitialized) { say("المحرك لسه ما اشتغلش — شغّل الترجمة أو افتح الفيديو الأول"); return }
         val t = try { Recents.titleOf(vid).substringBeforeLast('.', Recents.titleOf(vid)) } catch (_: Throwable) { "video" }
-        val le = (engine as? LocalEngine)?.e
+        val le = if (engine.canExportAudio) engine else null
         if (le == null) { say("تنزيل الباتشات متاح لما الترجمة تشتغل على الجهاز ده نفسه"); return }
         BatchExport.run(this, le, t)
     }
@@ -7838,7 +7835,7 @@ open class PlayerActivity : Activity(), Host {
         val t = try { Recents.titleOf(vid).substringBeforeLast('.', Recents.titleOf(vid)) } catch (_: Throwable) { "video" }
         val snap: List<Sub> = try { ArrayList(engine.subs) } catch (_: Throwable) { ArrayList() }
         val runLog = try { arcRun?.let { r -> synchronized(r.log) { r.log.toString() } } ?: "" } catch (_: Throwable) { "" }
-        LogZip.run(this, t, snap, offsetMs, (engine as? LocalEngine)?.e, runLog)
+        LogZip.run(this, t, snap, offsetMs, engine.takeIf { it.canExportAudio }, runLog)
     }
 
     /** (v1238) صوت الفيديو كله ملف واحد ← نافذة المشاركة */
@@ -8621,7 +8618,6 @@ open class PlayerActivity : Activity(), Host {
         try { visual.stop() } catch (e: Exception) { LogStore.err("Main:2590", e) }
         rmFrames = false; try { rmLsn?.let { LinkSession.removeListener(it) } } catch (_: Throwable) {}; rmLsn = null
         try { mirror?.release() } catch (_: Throwable) {}; mirror = null   // (v570)
-        if (::realEngine.isInitialized && Live.engine === realEngine) Live.engine = null
         retireEngine()
         if (!handedOff && !remote) try { engine.saveNow() } catch (e: Exception) { LogStore.err("Main:2593", e) }
         if (incognito && isFinishing) try { File(File(filesDir, "progress"), Store.keyFor(vid) + ".json").delete() } catch (_: Throwable) {}   // (v124) المتخفي: الترجمة المحفوظة بتتمسح أول ما تقفل

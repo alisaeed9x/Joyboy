@@ -7,8 +7,7 @@ package com.tttt.subtitler
  * في مرحلة تانية هيتضاف منفّذ بعيد (RemoteEngine) بيقرا من نسخة محلية ويبعت الأوامر للتلفزيون.
  *
  * القائمة اتبنت من الاستخدام الفعلي لـ engine. في Player.kt (grep)، مش من التخمين.
- * دوال التشغيل الداخلية (run / load / persistBlocked) مش هنا: دي بتتنادى على Engine الحقيقي
- * (realEngine) جوه initEngine / startEngine / retireEngine بس.
+ * (v1495) كل ما المشغّل بيحتاجه من الجلسة (تشغيل · علامات التغيير · عرض الأصل · تنزيل الباتشات) بقى هنا؛ مفيش وصول لـ Engine من برّه.
  */
 interface EngineBackend {
     val subs: List<Sub>
@@ -74,6 +73,22 @@ interface EngineBackend {
     fun rewriteAll(label: String, instruction: String, fromSec: Double, report: (String) -> Unit, done: (Int) -> Unit)
     fun refineWholeNow(report: (String) -> Unit, done: (Int) -> Unit)
     fun correctPronounsNow(report: (String) -> Unit, done: (Int) -> Unit)
+
+    // (v1495) S5: كل اللي المشغّل كان بيطلبه من الـ Engine الحقيقي بقى هنا — افتراضيات للجلسات البعيدة
+    var persistBlocked: Boolean get() = false; set(_) {}
+    var onFreshRun: (() -> Unit)? get() = null; set(_) {}
+    var origView: Boolean get() = false; set(_) {}
+    var imported: Boolean get() = false; set(_) {}
+    fun appliedCount(): Int = 0
+    fun clearMarks() {}
+    fun isApplied(s: Sub): Boolean = false
+    fun run() {}
+    fun restoreBackup(): Int = 0
+    fun toolState(): Pair<String, Float> = Pair("", 0f)
+    /** تنزيل صوت الباتشات متاح (جلسة محلية بس) */
+    val canExportAudio: Boolean get() = false
+    val batchOverlapSec: Double get() = 0.0
+    fun exportBatchAudio(onFail: (Int, String) -> Unit, onEach: (Int, Int, Double, Double, ByteArray, String) -> Unit): Int = 0
 }
 
 /**
@@ -161,4 +176,26 @@ class LocalEngine(val e: Engine) : EngineBackend {
     override fun rewriteAll(label: String, instruction: String, fromSec: Double, report: (String) -> Unit, done: (Int) -> Unit) { e.rewriteAll(label, instruction, fromSec, report, done) }
     override fun refineWholeNow(report: (String) -> Unit, done: (Int) -> Unit) { e.refineWholeNow(report, done) }
     override fun correctPronounsNow(report: (String) -> Unit, done: (Int) -> Unit) { e.correctPronounsNow(report, done) }
+
+    override var persistBlocked: Boolean
+        get() = e.persistBlocked
+        set(v) { e.persistBlocked = v }
+    override var onFreshRun: (() -> Unit)?
+        get() = e.onFreshRun
+        set(v) { e.onFreshRun = v }
+    override var origView: Boolean
+        get() = e.origView
+        set(v) { e.origView = v }
+    override var imported: Boolean
+        get() = e.imported
+        set(v) { e.imported = v }
+    override fun appliedCount(): Int = e.applied.size
+    override fun clearMarks() { e.clearMarks() }
+    override fun isApplied(s: Sub): Boolean = e.isApplied(s)
+    override fun run() { e.run() }
+    override fun restoreBackup(): Int = e.restoreBackup()
+    override fun toolState(): Pair<String, Float> = e.toolState()
+    override val canExportAudio: Boolean get() = true
+    override val batchOverlapSec: Double get() = Engine.OVERLAP
+    override fun exportBatchAudio(onFail: (Int, String) -> Unit, onEach: (Int, Int, Double, Double, ByteArray, String) -> Unit): Int = e.exportBatchAudio(onFail, onEach)
 }

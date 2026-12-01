@@ -73,7 +73,7 @@ object BatchExport {
         return sb.toString()
     }
 
-    fun run(act: Activity, engine: Engine, title: String) {
+    fun run(act: Activity, engine: EngineBackend, title: String) {
         if (busy) { Notice.show(act, "⏳ التنزيل شغّال لسه…", 1800L); return }
         busy = true
         LogStore.add("🎧 تنزيل الباتشات: بدأ — $title")
@@ -84,14 +84,14 @@ object BatchExport {
         }
     }
 
-    private fun work(act: Activity, engine: Engine, title: String, task: TaskItem) {
+    private fun work(act: Activity, engine: EngineBackend, title: String, task: TaskItem) {
         var target: OutTarget? = null
         try {
             val info = try { engine.batches() } catch (_: Throwable) { emptyList() }
             val subsNow = try { ArrayList(engine.subs) } catch (_: Throwable) { ArrayList<Sub>() }
             val zname = "Batches_" + safe(title) + ".zip"
             val t = openOut(act, "Joyboy_Batches", zname, "application/zip"); target = t
-            val index = StringBuilder("الفيديو: ").append(title).append("\nكل ملف صوت بيبدأ قبل الباتش بـ ").append(Engine.OVERLAP.toInt()).append(" ثواني (نفس اللي بيتبعت لجيميناي)، والاسم بيدل على حدود الباتش نفسه.\n\n")
+            val index = StringBuilder("الفيديو: ").append(title).append("\nكل ملف صوت بيبدأ قبل الباتش بـ ").append(engine.batchOverlapSec.toInt()).append(" ثواني (نفس اللي بيتبعت لجيميناي)، والاسم بيدل على حدود الباتش نفسه.\n\n")
             val fails = ArrayList<String>()
             var n = 0
             java.util.zip.ZipOutputStream(t.stream).use { zo ->
@@ -149,7 +149,7 @@ object BatchExport {
 object LogZip {
     @Volatile private var busy = false
 
-    fun run(act: Activity, title: String, subs: List<Sub>, offsetMs: Long, engine: Engine?, videoRunLog: String) {
+    fun run(act: Activity, title: String, subs: List<Sub>, offsetMs: Long, engine: EngineBackend?, videoRunLog: String) {
         if (busy) { Notice.show(act, "⏳ التنزيل شغّال لسه…", 1800L); return }
         busy = true
         Notice.show(act, "📦 بجهّز ZIP اللوج والترجمة…", 1800L)

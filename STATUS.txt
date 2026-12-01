@@ -1,3 +1,4 @@
+v1495 (S5 فصل المحرك: createSession من الـplug + شيل realEngine وLive.engine — ما اتجرّبش على جهاز)
 v1494 (S4 فصل المحرك: EngineCfg e.<id>.<key> + هجرة tr_bal/fastmode/tr_one/dual_listen/tr_mode_id/tr_engine→engine_id — ما اتجرّبش على جهاز)
 v1493 (S3 فصل المحرك: مفاتيح المحرك plug.keys، نفس التخزين — ما اتجرّبش على جهاز)
 v1492 (S2 فصل المحرك: مفاتيح أوضاع عامة tr/tx + caps ونصوص من الـplug، alias للقديم — ما اتجرّبش على جهاز)
