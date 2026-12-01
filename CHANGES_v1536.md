@@ -8,14 +8,3 @@
 3. حماية إضافية: فشل تسجيل أي محرك وقت الفتح بيتسجّل ومابيوقفش التطبيق.
 
 ⚠ ما اتجرّبش على جهاز — اللي اتأكد: فحص الكود + بوابة الفصل + بناء CI.
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v1536.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/src/main/cpp/CMakeLists.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Core.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngWhisper.kt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v1535-run344` (للرجوع: Actions ← Rollback)

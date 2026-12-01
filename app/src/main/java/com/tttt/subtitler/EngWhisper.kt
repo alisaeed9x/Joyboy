@@ -82,7 +82,7 @@ class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
     @Volatile private var hPath = ""
     override fun chunkSec(): Int = 30
     override fun notReady(): String? {
-        if (!available()) return "ويشبر مش مدعوم على جهازك (محتاج معالج 64-bit)"
+        if (!WhisperPlug.available()) return "ويشبر مش مدعوم على جهازك (محتاج معالج 64-bit)"
         val m = WhisperPlug.model()
         if (WhisperPlug.modelFile(m) == null) return "موديل ويشبر " + m.label + " لسه منزّلش — نزّله من «المزيد ← مركز الموديلات»"
         return null
