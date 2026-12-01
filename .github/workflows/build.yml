@@ -51,6 +51,21 @@ jobs:
           set -o pipefail
           gradle :app:assembleDebug --stacktrace --console=plain 2>&1 | tee build.log
           ls -la app/build/outputs/apk/debug/
+      - name: "Engine boundaries gate (v1519)"
+        # بوابة فصل المحركات: دلوقتي بتعرض القايمة الحمرا كتحذير بس ومابتكسرش البيلد.
+        # لما القايمة تبقى صفر: غيّر GATE_BLOCKING لـ 'true' عشان أي تداخل جديد يوقّف البيلد.
+        env:
+          GATE_BLOCKING: 'false'
+        run: |
+          rc=0
+          bash dev-tests/check_engine_boundaries.sh > gate.txt 2>&1 || rc=$?
+          bash dev-tests/no_gemini_build.sh >> gate.txt 2>&1 || rc=$?
+          cat gate.txt
+          if [ "$rc" -ne 0 ]; then
+            N=$(grep -c '^A ' gate.txt || true)
+            echo "::warning title=ENGINE_BOUNDARIES::$N مخالفة لحدود المحركات (انظر لوج الخطوة)"
+            if [ "$GATE_BLOCKING" = "true" ]; then exit "$rc"; fi
+          fi
       - name: "Engine isolation tests (v1501)"
         if: steps.chg.outputs.app == 'true'
         run: |
