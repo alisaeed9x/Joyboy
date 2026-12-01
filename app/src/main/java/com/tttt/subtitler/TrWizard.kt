@@ -84,13 +84,13 @@ object TrWizard {
     }
 
     // ===== (v282) تجربة لحظية: طلب صغير حقيقي لكل كارت =====
-    /** طلب واحد صغير لجيميناي بأول مفتاح (بياخد طلب واحد من الكوتا). (نجح؟، سطر نتيجة) */
-    fun probeGemini(): Pair<Boolean, String> {
-        val k = try { GemKeys.all().firstOrNull() } catch (_: Throwable) { null } ?: return false to "مفيش مفتاح جيميناي"
+    /** طلب واحد صغير للمحرك المختار بأول مفتاح (بياخد طلب واحد من الكوتا). (نجح؟، سطر نتيجة) */
+    fun probeEngine(): Pair<Boolean, String> {
+        val llm = EngineRegistry.llm() ?: return false to EngineRegistry.noLlmMsg()
+        val k = try { EngineRegistry.current().keys.all().firstOrNull() } catch (_: Throwable) { null } ?: return false to "مفيش مفتاح للمحرك الحالي"
         val t0 = System.currentTimeMillis()
         return try {
-            val mdl = Cfg.str("model", Models.DEFAULT).ifBlank { Models.DEFAULT }
-            val r = Api.generate(mdl, k, "Reply with one word: OK", null, 64, 0.0, false, false)
+            val r = llm.call(k, LlmReq("Reply with one word: OK", null, 64, 0.0))
             true to ((System.currentTimeMillis() - t0).toString() + "ms · المفتاح شغّال" + (if (r.text.isBlank()) "" else " «" + r.text.trim().take(20) + "»"))
         } catch (e: Throwable) { false to (e.message ?: e.javaClass.simpleName).take(90) }
     }
@@ -412,17 +412,17 @@ object TrWizard {
             Thread {
                 val r: Pair<Boolean, String> = try {
                     when (k) {
-                        "1" -> TrWizard.probeGemini()
+                        "1" -> TrWizard.probeEngine()
                         "2" -> when {
                             t == "none" -> true to "مفيش ترجمة"
                             s == "gemini" -> true to "مدمجة مع ① (اتجرّبت هناك)"
-                            else -> TrWizard.probeGemini()
+                            else -> TrWizard.probeEngine()
                         }
                         else -> when {
                             t == "none" -> true to "مفيش لهجة من غير ترجمة"
                             s == "gemini" || t == "gemini" -> true to "جيميناي بيترجم باللهجة على طول — مفيش محوّل"
                             d.isBlank() -> true to "فصحى — مفيش تحويل"
-                            else -> TrWizard.probeGemini()
+                            else -> TrWizard.probeEngine()
                         }
                     }
                 } catch (e: Throwable) { false to (e.message ?: e.javaClass.simpleName).take(90) }

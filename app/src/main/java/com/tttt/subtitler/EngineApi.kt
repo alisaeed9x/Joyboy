@@ -31,6 +31,8 @@ interface EngineKeys {
     fun has(k: String): Boolean = k in all()
     fun add(k: String): Boolean            // false لو موجود قبل كده
     fun summary(): String                  // سطر وصف توزيع المفاتيح للمعالج
+    /** (v1504) توزيع الأدوار (ترجمة، تنقيح، احتياطي) بنفس ترتيب المفاتيح. الافتراضي: كلها ترجمة */
+    fun roles(): Triple<List<String>, List<String>, List<String>> = Triple(all(), emptyList(), emptyList())
 }
 
 /** مدخلات جلسة ترجمة لفيديو واحد (المشغّل بيبنيها والمحرك بيحوّلها لجلسته) */
@@ -54,7 +56,21 @@ interface EngineLlm {
     fun call(key: String, r: LlmReq): LlmRes
 }
 
+/** (v1504) سطر كوتة لموديل: المستخدم · الحد لكل مفتاح */
+class QuotaRow(val model: String, val used: Int, val perKey: Int)
+
 interface EnginePlug {
+    /** (v1504) اسم الموديل الشغّال (فاضي = المحرك مالوش موديل) والموديل الافتراضي للبريستس */
+    fun modelName(): String = ""
+    val modelDefault: String get() = ""
+    /** صفوف الكوتة للإحصائيات (extra = موديلات اتستخدمت في الإحصائيات). فاضي = المحرك مالوش كوتة */
+    fun quotaRows(extra: Collection<String>): List<QuotaRow> = emptyList()
+    /** عنوان السيرفر لفحص الاتصال (فاضي = المحرك مالوش نت) */
+    val netHost: String get() = ""
+    /** اسم المحرك زي ما بيظهر في كارت الفيديو */
+    fun engineLabel(c: Conf): String = nameAr
+    /** وضع توزيع المفاتيح الافتراضي في Conf */
+    val defaultKeyMode: Int get() = 0
     /** مكالمات الميزات الجانبية (null = المحرك مالوش دعم نصي → الميزة بتقول كده بدل ما تروح لمحرك تاني، R6) */
     val llm: EngineLlm? get() = null
     /** جلسة ترجمة جديدة لفيديو (S5): المحرك بيملك تنفيذها بالكامل */

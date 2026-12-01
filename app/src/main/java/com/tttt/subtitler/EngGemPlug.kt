@@ -10,9 +10,21 @@ object GemPlug : EnginePlug {
     override val modeTxOnly = "ai_only"
     override val caps = EngineCaps(dialect = true, tone = true, visual = true, translates = true, transcribeOnly = true, balanced = true, fileTranslate = true, audioIn = true, imageIn = true, search = true, json = true)
     override val llm: EngineLlm = GemLlm
+    override fun modelName(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+    override val modelDefault: String get() = Models.DEFAULT
+    override fun quotaRows(extra: Collection<String>): List<QuotaRow> =
+        (listOf(modelName()) + extra).distinct().map { QuotaRow(it, Quota.used(it), Models.quotaOf(it)) }
+    override val netHost: String get() = Api.base
+    override fun engineLabel(c: Conf): String {
+        val m = c.model.removePrefix("gemini-").removeSuffix("-latest")
+        val pr = try { TrPresets.byId(Cfg.str("preset_last", ""))?.name } catch (_: Throwable) { null }
+        return "جيميناي $m" + (if (pr != null) " · $pr" else "") + " · " + KeyMode.short(c.keyMode)
+    }
+    override val defaultKeyMode: Int get() = KeyMode.SPLIT_A
     override val keysHintTr = " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق"
     override val keys = object : EngineKeys {
         override fun all(): List<String> = GemKeys.all()
+        override fun roles() = GemKeys.roles()
         override fun add(k: String): Boolean {
             if (has(k)) return false
             Cfg.p.edit().putString("keys", (Cfg.keys("keys") + k).joinToString("\n")).apply(); return true
@@ -29,6 +41,13 @@ object GemPlug : EnginePlug {
         Quota.load = { p.getString("quota", "") ?: "" }
         Quota.save = { p.edit().putString("quota", it).apply() }
         try { if (Cfg.int("kmode", 0) != KeyMode.SPLIT_A) Cfg.put("kmode", KeyMode.SPLIT_A.toString()) } catch (_: Throwable) {}   // (v425) وضع المفاتيح ثابت ٧٥/٢٥ — (v459) اتأكد بطلب صريح من صاحب التطبيق إنه يفضل كده
+        // (v158) مرة واحدة: كل المفاتيح (أساسي/إضافي/احتياطي) تتجمّع في قايمة واحدة والبرنامج بيوزّعها لوحده
+        if (!p.getBoolean("keys_unified_v158", false)) {
+            val all = GemKeys.all()
+            val e = p.edit().putBoolean("keys_unified_v158", true)
+            if (all.isNotEmpty()) e.putString("keys", all.joinToString("\n")).putString("extra", "").putString("backup", "").putString("keymodes", "[]")
+            e.apply()
+        }
         // (v141) مرة واحدة: الاسم المتحرك gemini-flash-lite-latest بقى موديل ثابت (3.1)
         if (!p.getBoolean("model_pin_v141", false)) {
             val e = p.edit().putBoolean("model_pin_v141", true)

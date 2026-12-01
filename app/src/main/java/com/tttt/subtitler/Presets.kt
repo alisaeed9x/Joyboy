@@ -25,7 +25,7 @@ object TrPresets {
         return linkedMapOf(
             "kmode" to kmode.toString(), "chunk" to chunk.toString(), "ahead" to ahead.toString(), "hls_ahead" to hls.toString(),   // (v459) كان بيفرض SPLIT_A ويتجاهل باراميتر kmode بتاع كل بريست
             "prefine" to b(prefine), "hitiming" to b(hitiming), "soundtags" to b(soundtags), "vis_auto" to b(vis),
-            "model" to Models.DEFAULT, "trstart" to "1", "keepgoing" to "1",
+            "model" to EngineRegistry.current().modelDefault, "trstart" to "1", "keepgoing" to "1",
             "nmain" to nm.toString(), "nback" to nb.toString(), "hard_mode" to "0")
     }
 

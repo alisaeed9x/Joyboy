@@ -72,8 +72,8 @@ object NetWait {
     }
 
     private fun hostRoot(): String = try {
-        val u = URL(Api.base); u.protocol + "://" + u.host + "/"
-    } catch (_: Throwable) { "https://generativelanguage.googleapis.com/" }
+        val u = URL(EngineRegistry.current().netHost); u.protocol + "://" + u.host + "/"
+    } catch (_: Throwable) { "https://www.google.com/" }
 
     /** أي رد HTTP (حتى 404/403) = السيرفر وصلناله = النت شغّال فعلًا */
     private fun head(url: String): Boolean {

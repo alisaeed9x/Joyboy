@@ -77,9 +77,7 @@ object TrLib {
 
     /** اسم المحرك زي ما بيظهر في الكارت: «جيميناي flash-lite · دقيقة · ٧٥٪ / ٢٥٪» */
     fun engineLabel(conf: Conf): String {
-        val m = conf.model.removePrefix("gemini-").removeSuffix("-latest")
-        val pr = try { TrPresets.byId(Cfg.str("preset_last", ""))?.name } catch (_: Throwable) { null }
-        return "جيميناي $m" + (if (pr != null) " · $pr" else "") + " · " + KeyMode.short(conf.keyMode)
+        return EngineRegistry.current().engineLabel(conf)
     }
 
     /** بيسجّل القيم اللي الترجمة اشتغلت بيها فعلًا (من غير ما يلمس الإعدادات المتقدمة). */

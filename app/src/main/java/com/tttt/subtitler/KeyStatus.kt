@@ -19,8 +19,8 @@ object KeyStatus {
     private val h = Handler(Looper.getMainLooper())
     private var dlg: Dialog? = null
 
-    private fun keys(): List<String> = try { GemKeys.all().filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
-    private fun model(): String = try { Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT } } catch (_: Throwable) { Models.DEFAULT }
+    private fun keys(): List<String> = try { EngineRegistry.current().keys.all().filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
+    private fun model(): String = try { EngineRegistry.current().modelName() } catch (_: Throwable) { "" }
 
     /** النقطة + سطر الحالة المختصر */
     fun summary(): Pair<String, String> {
@@ -50,11 +50,12 @@ object KeyStatus {
 
     /** اختبار المفاتيح في الخلفية. onTick بتتنده على خيط الواجهة بعد كل مفتاح وفي الآخر. */
     fun test(act: Activity, ui: Ui, th: Theme, reopen: Boolean = false, onTick: (() -> Unit)? = null) {
-        val ks = keys(); val mdl = model()
+        val ks = keys()
+        val llm = EngineRegistry.llm()
         Thread {
             for (i in ks.indices) {
                 val k = ks[i]
-                val code = try { Api.generate(mdl, k, "رد بكلمة ok فقط", null, 16, 0.0, false, false); 200 } catch (e: ApiErr) { e.code } catch (_: NoKey) { 401 } catch (_: Throwable) { 0 }
+                val code = try { if (llm == null) 0 else { llm.call(k, LlmReq("رد بكلمة ok فقط", null, 16, 0.0)); 200 } } catch (e: LlmErr) { e.code } catch (_: Throwable) { 0 }
                 kcode[i.coerceAtMost(31)] = code
                 h.post { onTick?.invoke() }
             }

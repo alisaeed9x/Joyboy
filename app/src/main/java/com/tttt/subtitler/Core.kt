@@ -142,13 +142,6 @@ object Cfg {
         try { IconPacks.attach(c.applicationContext) } catch (e: Throwable) { LogStore.err("Cfg:iconpacks", e) }   // (v598 م3) باك الأيقونات المحفوظ
         
         try { Extras.load() } catch (_: Throwable) {}
-        // (v158) مرة واحدة: كل المفاتيح (أساسي/إضافي/احتياطي) تتجمّع في قايمة واحدة والبرنامج بيوزّعها لوحده
-        if (!p.getBoolean("keys_unified_v158", false)) {
-            val all = GemKeys.all()
-            val e = p.edit().putBoolean("keys_unified_v158", true)
-            if (all.isNotEmpty()) e.putString("keys", all.joinToString("\n")).putString("extra", "").putString("backup", "").putString("keymodes", "[]")
-            e.apply()
-        }
         // (v1243) مرة واحدة: مدة باتش الصوت 45 ثانية بطلب صاحب التطبيق (القيمة القديمة 60 بتتبدّل؛ الاختيار اليدوي بعد كده بيفضل)
         if (!p.getBoolean("chunk45_v1243", false)) { p.edit().putBoolean("chunk45_v1243", true).putInt("chunk", 45).apply() }
     }
@@ -186,17 +179,18 @@ object Cfg {
 
 
     fun snapshot(): Conf {
-        val (main, rf0, bk0) = GemKeys.roles()
+        val plug = EngineRegistry.current()
+        val (main, rf0, bk0) = plug.keys.roles()
         val rf = rf0
         val bk = bk0
         return Conf(
-            main, bk, str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT },
+            main, bk, plug.modelName(),
             str("lang", "فصحى"), str("style", "تلقائي"),
             int("chunk", 45).coerceIn(10, 600), int("ahead", 3).coerceIn(0, 50), int("atrack", 1).coerceAtLeast(1),
             emptyList() /* جدول الشخصيات اليدوي اتشال — الشخصيات بتتحلل تلقائيًا */, str("gloss"),
             true, true, true,   // (v229) تحليل الشخصيات · تصحيح الضمائر · ترجمة القالب: أوتوماتيك دايمًا (اتشال مفتاحهم من الإعدادات)
             1 /* (v141) طلب واحد لكل مفتاح */, bool("hitiming", false), true /* (v229) سد الفجوات أوتوماتيك دايمًا */,
-            bool("soundtags", true), keys("viskeys"), bool("prefine", true), rf, KeyMode.SPLIT_A   // جيميناي = ٧٥٪ نسخ + ٢٥٪ ترجمة سياقية
+            bool("soundtags", true), plug.llm?.visionKeys() ?: emptyList(), bool("prefine", true), rf, plug.defaultKeyMode
         )
     }
 }

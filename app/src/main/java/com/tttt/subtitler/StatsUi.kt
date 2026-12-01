@@ -38,7 +38,7 @@ class StatsUi(private val act: Activity, private val ui: Ui, private val th: The
 
         // كل مفتاح
         col.addView(head("🔑 الطلبات لكل مفتاح (النهارده · آخر 7 أيام)"))
-        val (rTr, rRf, rRs) = GemKeys.roles()
+        val (rTr, rRf, rRs) = EngineRegistry.current().keys.roles()
         val all = (rTr.map { it to "ترجمة" } + rRf.map { it to "تنقيح" } + rRs.map { it to "احتياطي" })
         if (all.isEmpty()) col.addView(line("مفيش مفاتيح متسجلة."))
         all.forEach { (k, role) -> col.addView(line("…${k.takeLast(4)}  ($role):  ${d1.keys[k.takeLast(4)] ?: 0}  ·  ${d7.keys[k.takeLast(4)] ?: 0}")) }
@@ -46,10 +46,9 @@ class StatsUi(private val act: Activity, private val ui: Ui, private val th: The
         // الكوتة
         col.addView(head("📊 الكوتة اليومية (تقريبي، بتتصفّر 00:00 بتوقيت المحيط الهادي)"))
         val nKeys = maxOf(1, all.size)
-        val models = (listOf(Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }) + d1.models.keys).distinct()
-        models.forEach { m ->
-            val used = Quota.used(m); val perKey = Models.quotaOf(m); val total = perKey * nKeys
-            col.addView(line("$m:  اتستخدم $used من $total  ·  فاضل حوالي ${maxOf(0, total - used)}"))
+        EngineRegistry.current().quotaRows(d1.models.keys).forEach { q ->
+            val used = q.used; val total = q.perKey * nKeys
+            col.addView(line("${q.model}:  اتستخدم $used من $total  ·  فاضل حوالي ${maxOf(0, total - used)}"))
         }
         col.addView(ui.noHint().apply { setPadding(0, ui.dp(6), 0, 0) })
         col.addView(ui.button("🗑 تصفير الإحصائيات") { Stats.reset(); Notice.show(act, ("اتصفّرت").toString(), 2300L) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })

@@ -526,7 +526,7 @@ object RemoteClient {
         val j = JSONObject()
         for (f in KEY_FIELDS) {
             var v = when (f) {
-                "model" -> Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }   // (v529) الموديل الفعلي المستخدم (حتى لو الموبايل ماسجّلوش صراحةً)
+                "model" -> EngineRegistry.current().modelName()   // (v529) الموديل الفعلي المستخدم (حتى لو الموبايل ماسجّلوش صراحةً)
                 "prefine" -> Cfg.str("prefine", "1")
                 "vis_auto" -> Cfg.str("vis_auto", "1")
                 else -> Cfg.str(f)
