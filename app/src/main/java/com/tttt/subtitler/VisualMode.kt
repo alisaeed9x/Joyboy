@@ -560,6 +560,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     /** (v1518) إرسال دفعة هاردسب: شبكات فرعية ≤ SUBBATCH_SIZE بالترتيب؛ 429 ← بادج «⏸ 429 — انتظار 30ث» وإعادة نفس الشبكة الفاشلة بعد 30 ثانية (زي الـ HTML: إعادة نفس الطلب الفاشل من غير إعادة الشبكات الناجحة). يرجّع (لغة مكتشفة جديدة، نجحت ولا لأ) */
     private fun hardBatch(batch: List<QF>, userLang: String, detected: String, g: Int, stillValid: () -> Boolean): Pair<String, Boolean> {
+        val hs = hsPlug ?: return Pair("", false)
         status = "🧠 يحلل دفعة " + fx(batch.first().t, 0) + "-" + fx(batch.last().t + hs.intervalSec, 0) + "s (" + batch.size + " فريم)…"
         lg("🧠 📝 تحليل دفعة هاردسب @" + fx(batch.first().t, 0) + "s ← " + batch.size + " فريم")
         val subs = ArrayList<List<QF>>(); var i = 0
@@ -573,7 +574,6 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             val grid = buildGrid(sb)
             val fl = StringBuilder()
             for ((k, f) in sb.withIndex()) { if (k > 0) fl.append("، "); fl.append(k + 1).append(") ").append(fx(f.t, 2)).append("s") }
-            val hs = hsPlug ?: return Pair("", false)
             val prompt = hs.prompt(sb.size, fl.toString(), userLang, detected, conf.lang, conf.style)
             val vis = visSel ?: EngineRegistry.vision() ?: return Pair("", false)
             val key = pool.acquire { alive(g) } ?: break
@@ -611,7 +611,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         for (m in noise) lg(m)
         for (f in sb) markDone(f.t, f.t + f.span)
         if (lines.isEmpty()) lg("📝 لا هاردسب — شبكة " + sb.size + " فريم")
-        else { lg("📝 " + lines.size + " سطر هاردسب — شبكة " + sb.size + " فريم"); for (l in lines) lg("  [ف" + l.frame + "@" + fx(sb[l.frame - 1].t, 2) + "s] ← "" + l.original + "" → "" + l.translated + """) }
+        else { lg("📝 " + lines.size + " سطر هاردسب — شبكة " + sb.size + " فريم"); for (l in lines) lg("  [ف" + l.frame + "@" + fx(sb[l.frame - 1].t, 2) + "s] ← «" + l.original + "» → «" + l.translated + "»") }
         changed()
     }
 

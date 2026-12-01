@@ -31,27 +31,6 @@
 - إعداد جديد `visual_engine_id`: تقدر تختار صراحة المحرك البصري من ⚙ الترجمة ← 👁 المحرك البصري (بيظهر لما يكون في أكتر من محرك بيقرا الصور).
 - مفيش رجوع صامت لجيميناي خالص: اختيار صريح غير معروف أو محذوف أو مابيدعمش الصور بيطلع رسالة خطأ واضحة بتوضح السبب، والافتراضي (المحرك الحالي) بيتطبق بس لما مفيش اختيار صريح.
 
-## 🔧 إصلاح بيلد
+## 🔧 إصلاحات بيلد
 - CoverageTest: بيمرّر قارئ assets مباشرة `{ "" }` لـ Engine بدل `PromptBuilder { "" }` بعد ما PromptBuilder بقى كلاس (خطأ كومبايل اختبارات ظهر في CI بعد v1518)
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v1519.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/kt_manifest.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemApi.kt
-➕ أضاف:  app/src/main/java/com/tttt/subtitler/EngGemHardsub.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemLlm.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemPlug.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineApi.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineCfg.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineRegistry.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Settings.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/SourceMode.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/VisualMode.kt
-✏️ عدّل:   app/src/test/java/devtests/coveragetest/CoverageTest.kt
-✏️ عدّل:   app/src/test/java/devtests/engineisolationtest/EngineIsolationTest.kt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v1518-run328` (للرجوع: Actions ← Rollback)
+- VisualMode: تعريف `hs` اتنقل لأول hardBatch (كان مستخدم قبل تعريفه) + علامات الاقتباس في سطر لوج الهاردسب رجعت «» بعد ما اتكسر تنسيقها
