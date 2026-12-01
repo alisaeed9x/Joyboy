@@ -1459,7 +1459,7 @@ class Engine(
                             } else Api.generate(mdl, key, prompt, w.bytes, maxTokens = Api.outTokens(w.durSec), temp = tmp, tuning = tuning)
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
                         gem().also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) التفريغ نجح — بنسجّل مدة الطلب في الحوض
-                    } catch (e: Throwable) { pool.end(key, 0, false); throw e }
+                    } catch (e: Throwable) { if (NetWait.looksNet(e)) pool.endQuiet(key) else pool.end(key, 0, false); throw e }
                 }
                 val took = System.currentTimeMillis() - t0
                 LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] باتش ${i + 1}: طلب الموديل " + took + "ms (" + mdl + (if (tx) ", تفريغ" else ", تفريغ+ترجمة") + (if (hedge) ", نسخة احتياطية" else "") + ", محاولة " + tries + ", من أول إرسال " + (startedAt[i]?.let { System.currentTimeMillis() - it } ?: -1L) + "ms)")   // (v1031 — م0)
@@ -1919,7 +1919,7 @@ class Engine(
         val rB = try {
             pool.begin(keyB)
             try { Api.generate(curModel(), keyB, buildPrompt(w.durSec, w.startSec, false, i, tx = true), w.bytes, maxTokens = Api.outTokens(w.durSec), temp = 0.3, tuning = tuning).also { pool.end(keyB, System.currentTimeMillis() - t0, true) } }
-            catch (e: Throwable) { pool.end(keyB, 0, false); throw e }
+            catch (e: Throwable) { if (NetWait.looksNet(e)) pool.endQuiet(keyB) else pool.end(keyB, 0, false); throw e }
         } catch (e: ApiErr) {
             if (e.code == 429) pool.block(keyB, 60_000)
             host.log("🎯 باتش ${i + 1}: التسميع المزدوج اتخطّى (${e.code})"); return none
@@ -2116,7 +2116,7 @@ class Engine(
                     try {
                         tp.begin(k)
                         val r = try { Api.generate(curModel(), k, prompt, null, maxTokens = (items.size * 150).coerceIn(4096, 16384), temp = 0.2, tuning = tuning).also { tp.end(k, System.currentTimeMillis() - t0, true) } }
-                                catch (e: Throwable) { tp.end(k, 0, false); throw e }
+                                catch (e: Throwable) { if (NetWait.looksNet(e)) tp.endQuiet(k) else tp.end(k, 0, false); throw e }
                         if (isClosed) return
                         val jj = if (r.text.isBlank()) null else Parse.json(r.text)
                         if (jj == null) { if (++bad > 2) break; host.log("⚠ ترجمة مجمّعة: رد مش JSON صالح — إعادة"); nap(600); continue }
@@ -2273,7 +2273,7 @@ class Engine(
             try {
                 tp.begin(k)
                 val r = try { Api.generate(curModel(), k, prompt, null, maxTokens = maxTok, temp = 0.2, tuning = tuning).also { tp.end(k, System.currentTimeMillis() - t0, true) } }
-                        catch (e: Throwable) { tp.end(k, 0, false); throw e }
+                        catch (e: Throwable) { if (NetWait.looksNet(e)) tp.endQuiet(k) else tp.end(k, 0, false); throw e }
                 if (isClosed) return null
                 val jj = if (r.text.isBlank()) null else Parse.json(r.text)
                 if (jj == null) { if (++bad > 2) return null; host.log("⚠ $tag: رد مش JSON صالح — إعادة"); nap(600); continue }

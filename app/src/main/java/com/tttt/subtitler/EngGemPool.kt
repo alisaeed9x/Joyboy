@@ -77,6 +77,8 @@ class Pool(private val c: Conf) {
         val v = if (okReply) ms.toDouble() else 45_000.0   // الفشل/الانتهاء بتايم أوت بيأخّر المفتاح في الترتيب
         lat[k] = lat[k]?.let { it * 0.6 + v * 0.4 } ?: v
     }
+    /** (v1529) انهاء طلب وقف بسبب فصل نت: بننزّل الحمل بس من غير ما نسجّل فشل ولا عقوبة زمن — النقطة متتحولش حمرا والمفتاح ميتظلمش بعطل مش فيه */
+    @Synchronized fun endQuiet(k: String) { load[k] = maxOf(0, (load[k] ?: 1) - 1) }
     /** (v1114) FIX 5: رد فاسد/فاضي بعد ما الـ end سجّل نجاح HTTP — بيصحّح آخر نتيجة للفشل */
     @Synchronized fun markBad(k: String) {
         lastOk[k] = false
