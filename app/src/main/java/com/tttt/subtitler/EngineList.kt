@@ -5,12 +5,11 @@ package com.tttt.subtitler
  * إضافة/إزالة/إخفاء محرك = تعديل الملف ده بس؛ EngineRegistry مابيذكرش اسم أي محرك.
  */
 object EngineList {
-    /** كل المحركات المركّبة */
-    val BASE: List<EnginePlug> by lazy {   // (v1543) كل محرك بيتهيأ لوحده جوه صيد: محرك ميت مايوقفش الباقي ولا فتح البرنامج (ويشبر مخفي لو مش arm64 زي v1532)
+    /** (bisect-C) نسخة اختبار bisect */
+    val BASE: List<EnginePlug> by lazy {
         val l = ArrayList<EnginePlug>(4)
         try { l.add(GemPlug) } catch (_: Throwable) {}
         try { l.add(GroqPlug) } catch (_: Throwable) {}
-        try { l.add(MoonPlug) } catch (_: Throwable) {}
         try { if (WhisperPlug.available()) l.add(WhisperPlug) } catch (_: Throwable) {}
         l
     }
