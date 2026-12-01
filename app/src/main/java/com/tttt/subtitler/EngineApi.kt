@@ -36,6 +36,8 @@ class EngineSessionArgs(val conf: Conf, val openSource: () -> AudioSource, val s
 interface EnginePlug {
     /** جلسة ترجمة جديدة لفيديو (S5): المحرك بيملك تنفيذها بالكامل */
     fun createSession(a: EngineSessionArgs): EngineBackend
+    /** بيتنادى مرة مع بدء الإعدادات (Cfg.p جاهز): ربط حالة المحرك وهجراته الخاصة */
+    fun attach() {}
     val keys: EngineKeys
     val id: String               // المعرّف الداخلي
     val nameAr: String           // الاسم المعروض

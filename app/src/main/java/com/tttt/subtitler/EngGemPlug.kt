@@ -18,6 +18,25 @@ object GemPlug : EnginePlug {
         }
         override fun summary(): String = "أساسي: " + Cfg.keys("keys").size + " · إضافي: " + Cfg.keys("extra").size + " · احتياطي: " + Cfg.keys("backup").size
     }
+    override fun attach() {
+        val p = Cfg.p
+        Quota.load = { p.getString("quota", "") ?: "" }
+        Quota.save = { p.edit().putString("quota", it).apply() }
+        try { if (Cfg.int("kmode", 0) != KeyMode.SPLIT_A) Cfg.put("kmode", KeyMode.SPLIT_A.toString()) } catch (_: Throwable) {}   // (v425) وضع المفاتيح ثابت ٧٥/٢٥ — (v459) اتأكد بطلب صريح من صاحب التطبيق إنه يفضل كده
+        // (v141) مرة واحدة: الاسم المتحرك gemini-flash-lite-latest بقى موديل ثابت (3.1)
+        if (!p.getBoolean("model_pin_v141", false)) {
+            val e = p.edit().putBoolean("model_pin_v141", true)
+            if ((p.getString("model", "") ?: "").trim() == Models.OLD_ALIAS) e.putString("model", Models.DEFAULT)
+            e.apply()
+        }
+        // (v224) مرة واحدة: الموديل الأساسي بقى الاسم المتحرك (لو كان فاضي أو الافتراضي القديم 3.1)
+        if (!p.getBoolean("model_alias_v224", false)) {
+            val e = p.edit().putBoolean("model_alias_v224", true)
+            val cur = (p.getString("model", "") ?: "").trim()
+            if (cur.isEmpty() || cur == "gemini-3.1-flash-lite") e.putString("model", Models.DEFAULT)
+            e.apply()
+        }
+    }
     override fun createSession(a: EngineSessionArgs): EngineBackend = LocalEngine(Engine(a.conf, a.openSource, a.store, a.host, a.pb))
     override val speedPresets = listOf(
         SpeedPreset("tr_gem_acc", mapOf("tr_bal" to "0", "tr_one" to "0", "dual_listen" to "2", "fastmode" to "0")),   // 🎯 دقيق
