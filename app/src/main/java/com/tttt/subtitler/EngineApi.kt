@@ -24,6 +24,11 @@ class EngineCaps(
 /** (v1498) إعداد اختيار من قايمة (شرائح) بيعلنه المحرك والشاشات بتبنيه تلقائي. القيمة = رقم الخيار في e.<id>.<key> */
 class EngineChoice(val key: String, val title: String, val hint: String, val note: String, val default: Int, val labels: List<String>, val shortLabels: List<String>, val said: List<String>)
 
+/** (v1518) إعداد مفتاح/قفل (☑/☐) بيعلنه المحرك وبيترسم في شيت الترجمة جنب «تفريغ بس» من غير ما المشغّل يعرف دلالته (R2) */
+class EngineToggle(val key: String, val title: String, val hint: String)
+/** (v1518) إعداد نصي بيعلنه المحرك (زي لغة الهاردسب) — المشغّل بيعرض القيمة ويفتح خانة إدخال بس */
+class EngineText(val key: String, val title: String, val hint: String, val placeholder: String)
+
 /** بريست سرعة: اسم الأكشن (جزء من بروتوكول الموبايل/التلفزيون) ← قيم الإعدادات اللي بيضبطها */
 class SpeedPreset(val action: String, val values: Map<String, String>)
 
@@ -61,10 +66,22 @@ interface BalancedRun {
 class EngineSessionArgs(val conf: Conf, val openSource: () -> AudioSource, val store: Store?, val host: Host, val readAsset: (String) -> String)   // (v1517) R1: قارئ assets بس — كل محرك بيبني برومبتاته بنفسه
 
 /** (v1503) طلب نص/صوت واحد للميزات الجانبية (تعرّف أغاني، كلمات، محاذاة، كابشن حي…). light = موديل خفيف للمهام القصيرة · timeoutMs = مهلة القراءة */
+/** (v1518 — طلب علي/مراجعة الرئيسي) مقبض إلغاء مملوك لمالك طلبات/جلسة واحدة: cancel() بيقطع اتصالات المالك ده بس —
+ *  مش طلبات جلسة تانية ولا خط الصوت. بيتلقط عند بدء الجلسة (مش سؤال current وقت الـstop) وبيتمرر في LlmReq.owner */
+class CallOwner {
+    private val live = java.util.concurrent.ConcurrentHashMap.newKeySet<java.net.HttpURLConnection>()
+    @Volatile private var dead = false
+    fun track(c: java.net.HttpURLConnection) { if (dead) try { c.disconnect() } catch (_: Throwable) {} else live.add(c) }   // اتتتبّع بعد الإلغاء = بيتقطع فورًا
+    fun untrack(c: java.net.HttpURLConnection) { live.remove(c) }
+    fun cancel() { dead = true; for (c in live) try { c.disconnect() } catch (_: Throwable) {}; live.clear() }
+}
+
 class LlmReq(val prompt: String, val audio: ByteArray? = null, val maxTokens: Int = 1024, val temp: Double = 0.0,
              val json: Boolean = false, val search: Boolean = false, val light: Boolean = false, val timeoutMs: Int? = null,
              /** طلب صورة (الوضع البصري): jpeg + تعليمات نظام + موديل بعينه (null = موديل المحرك) */
-             val image: ByteArray? = null, val system: String? = null, val model: String? = null)
+             val image: ByteArray? = null, val system: String? = null, val model: String? = null,
+             /** مالك الطلب: إلغاؤه بيقطع اتصال الطلب ده فورًا (null = من غير إلغاء) */
+             val owner: CallOwner? = null)
 class LlmRes(val text: String)
 /** خطأ طلب عام (code = كود HTTP لو فيه، 401 = مفيش مفتاح، 0 = غير معروف) */
 class LlmErr(val code: Int, msg: String) : Exception(msg)
@@ -90,7 +107,39 @@ interface EngineSettingsUi {
 /** (v1504) سطر كوتة لموديل: المستخدم · الحد لكل مفتاح */
 class QuotaRow(val model: String, val used: Int, val perKey: Int)
 
+/** (v1519) خطة الفصل W3: عقد «الهارد سب» (ترجمة الترجمة المحروقة) — ملك المحرك اللي بيدعمه. المشغّل بيلتقط الفريمات ويبني الشبكات بس؛ البرومبت وقراءة الرد والبوكس وسياسة 429 كلها من المحرك. محرك مابيدعمهاش: hardsub = null والمشغّل بيبلّغ المستخدم */
+interface HardsubPlug {
+    /** اسم الوضع زي ما يظهر للمستخدم (المحرك بيسمّيه) */
+    val modeNameAr: String
+    val intervalSec: Double        // فريم كل كام ثانية
+    val batchSize: Int             // عدد فريمات الدفعة
+    val wait429Ms: Long            // الانتظار عند 429 قبل إعادة نفس الدفعة
+    val maxTokens: Int
+    /** سطر هاردسب واحد من رد المحرك: رقم الفريم (1-based زي ما هو في الشبكة) + النص الأصلي + الترجمة */
+    class HLine(val frame: Int, val original: String, val translated: String)
+    /** نتيجة قراءة الرد: الأسطر + اللغة المكتشفة + عدد الأسطر المرفوضة */
+    class ParseRes(val lines: List<HLine>, val detected: String, val rejected: Int)
+    /** البوكس الثابت لسطر الهاردسب المعروض */
+    fun box(original: String, translated: String): HBox
+    /** برومبت دفعة: n = عدد الفريمات، frameList = «1) 0.00s، 2) 3.00s…» */
+    fun prompt(n: Int, frameList: String, userLang: String, detectedLang: String, dialect: String, style: String): String
+    /** قراءة الرد — أرقام الفريمات غير الصالحة بترفض السطر وتتحسب في rejected */
+    fun parse(text: String, n: Int): ParseRes
+    /** هل الخطأ 429 (من الكود أو النص) — عشان إعادة نفس الدفعة بعد الانتظار */
+    fun is429(code: Int, message: String?): Boolean
+}
+
 interface EnginePlug {
+    /** (v1518) إعدادات ☑/☐ المعلنة من المحرك (بتترسم جنب «تفريغ بس» في شيت الترجمة) */
+    val toggles: List<EngineToggle> get() = emptyList()
+    /** (v1518) إعدادات نصية معلنة من المحرك */
+    val textSettings: List<EngineText> get() = emptyList()
+    fun toggleOn(key: String): Boolean = false
+    fun setToggle(key: String, on: Boolean) {}
+    fun textVal(key: String): String = ""
+    fun setText(key: String, v: String) {}
+    /** (v1518) الترجمة الصوتية متوقفة بالكامل للمحرك الحالي (وضع الهاردسب): مفيش باتشات ولا تفريغ ولا بريستات سرعة */
+    fun audioBlocked(): Boolean = false
     /** (v1506) اختيار موديل من قايمة المحرك: listModels بتتنده على خيط خلفي وبترمي خطأ لو فشلت. محرك من غير اختيار موديل: hasModelChoice=false والشاشات تخبّي المجموعة */
     val hasModelChoice: Boolean get() = false
     /** أسماء الموديلات المعروفة للمحرك (شرائح التخصيص) */
@@ -128,6 +177,8 @@ interface EnginePlug {
     val defaultKeyMode: Int get() = 0
     /** مكالمات الميزات الجانبية (null = المحرك مالوش دعم نصي → الميزة بتقول كده بدل ما تروح لمحرك تاني، R6) */
     val llm: EngineLlm? get() = null
+    /** (v1519) W3: عقد الهاردسب بتاع المحرك (null = المحرك مابيدعمش ترجمة الترجمة المحروقة) */
+    val hardsub: HardsubPlug? get() = null
     /** (v1519) W2: كتالوج برومبتات المحرك لشاشة البرومبتات (فاضي = المحرك مالوش برومبتات قابلة للتعديل) */
     fun promptLangs(): List<String> = emptyList()
     fun promptStyles(): List<String> = emptyList()

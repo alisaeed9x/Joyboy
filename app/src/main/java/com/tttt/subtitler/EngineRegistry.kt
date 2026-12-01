@@ -56,25 +56,30 @@ object EngineRegistry {
         if ((audio && !c.audioIn) || (search && !c.search)) return null
         return p.llm
     }
-    /** (v1503) الوضع البصري: المحرك المختار لو بياخد صورة، وإلا جيميناي (الاستثناء الوحيد من R6) مع note = رسالة ظاهرة للمستخدم */
-    class Vision(val llm: EngineLlm, val note: String?, val fallback: Boolean)
+    /** (v1519) خطة الفصل W3: الوضع البصري = المحرك المختار صراحة في visual_engine_id لو مسجّل وبيدعم الصور، وإلا المحرك الحالي لو بيدعمها (الافتراضي بس لما مفيش اختيار صريح). مفيش رجوع صامت لأي محرك تاني */
+    class Vision(val plug: EnginePlug, val llm: EngineLlm)
+    /** المحرك البصري الفعلي دلوقتي، أو null لو مفيش متاح (السبب في visionErr) */
     fun vision(): Vision? {
-        val p = current()
-        val own = if (p.caps.imageIn) p.llm else null
-        if (own != null) return Vision(own, null, false)
-        val fb = GemPlug.llm
-        return Vision(fb, "👁 المحرك الحالي (" + p.nameAr + ") مش بيقرا الصور — الوضع البصري بيستخدم " + GemPlug.nameAr, p.id != GemPlug.id)
-    }
-    /** طلب صورة: لو المحرك المختار فشل (وهو مش جيميناي) نجرّب جيميناي مرة بنفس الطلب ونبلّغ بـ notify */
-    fun visionCall(v: Vision, key: String, r: LlmReq, notify: (String) -> Unit): LlmRes {
-        try { return v.llm.call(key, r) } catch (e: LlmErr) {
-            val fb = GemPlug.llm
-            if (v.llm === fb) throw e
-            val k = (fb.visionKeys() + fb.keys()).firstOrNull() ?: throw e
-            notify("👁 فشل طلب " + current().nameAr + " (" + e.code + ") — بجرّب " + GemPlug.nameAr + " للقطة دي")
-            return fb.call(k, r)
+        val x = Cfg.str("visual_engine_id", "")
+        if (x.isNotEmpty()) {
+            val p = byId(x)
+            if (p != null && p.caps.imageIn) { val l = p.llm; if (l != null) return Vision(p, l) }
+            return null   // اختيار صريح غير معروف/محذوف/غير داعم = خطأ واضح، ممنوع السقوط للمحرك الحالي
         }
+        val p = current(); val l = if (p.caps.imageIn) p.llm else null
+        return if (l != null) Vision(p, l) else null
     }
+    /** رسالة الخطأ الواضحة لما مفيش محرك بصري متاح — بتوضح لو الاختيار الصريح غير معروف أو غير داعم */
+    fun visionErr(): String {
+        val x = Cfg.str("visual_engine_id", "")
+        if (x.isNotEmpty()) {
+            val p = byId(x) ?: return "👁 المحرك البصري المختار (" + x + ") مش موجود أو اتحذف — اختار غيره من ⚙ الترجمة ← 👁 المحرك البصري"
+            return "👁 المحرك البصري المختار (" + p.nameAr + ") مابيدعمش قراءة الصور — اختار غيره من ⚙ الترجمة ← 👁 المحرك البصري"
+        }
+        return "👁 الوضع البصري محتاج محرك بيقرا الصور — المحرك الحالي (" + current().nameAr + ") مابيدعمهاش. اختار محرك بصري من ⚙ الترجمة ← 👁 المحرك البصري"
+    }
+    /** (v1519) طلب صورة: على المحرك البصري المختار بس — أي فشل بيطلع زي ما هو (ممنوع تجربة محرك تاني) */
+    fun visionCall(v: Vision, key: String, r: LlmReq): LlmRes = v.llm.call(key, r)
     /** رسالة موحّدة لما المحرك المختار مايقدرش يعمل الميزة */
     fun noLlmMsg(): String = "المحرك الحالي (" + current().nameAr + ") مش بيدعم الميزة دي"
 

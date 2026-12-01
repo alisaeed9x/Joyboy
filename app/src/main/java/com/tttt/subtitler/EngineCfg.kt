@@ -33,6 +33,19 @@ class EngineCfg(val id: String) {
                 }
                 e.remove(k); any = true
             }
+            // (v1518) هجرة دلالية: مفاتيح الوضع البصري/الهاردسب القديمة ← e.gemini.visual_on / e.gemini.hardsub (الهاردسب بيتغلب) — idempotent وبتشتغل كل بدء
+            run {
+                val src = all["tr_src"] as? String
+                val hard = (all["tr_vkind"] as? String) == "hard" || CfgCodec.str(all["hard_mode"], "0") == "1"
+                if (hard && !all.containsKey("e.gemini.hardsub")) { e.putString("e.gemini.hardsub", "1"); any = true }
+                if (!all.containsKey("e.gemini.visual_on")) {
+                    val va = all["vis_auto"]
+                    if (src == "visual" || src == "hybrid") { e.putString("e.gemini.visual_on", "1"); any = true }   // الهاردسب لوحده مابيفتحش البصري العادي — ممنوع الاتنين مع بعض
+                    else if (va != null && !hard) { e.putString("e.gemini.visual_on", CfgCodec.str(va, "1")); any = true }
+                }
+                if (CfgCodec.str(all["e.gemini.hardsub"], "0") == "1" && CfgCodec.str(all["e.gemini.visual_on"], "0") == "1") { e.putString("e.gemini.visual_on", "0"); any = true }   // حارس: الهاردسب بيتغلب دايمًا
+                for (k in listOf("tr_src", "tr_vkind", "hard_mode", "vis_auto")) if (all.containsKey(k)) { e.remove(k); any = true }
+            }
             if (all.containsKey("tr_engine")) {
                 if ((all["tr_engine"] as? String) == "gem" && (all[EngineRegistry.KEY] as? String).isNullOrBlank()) e.putString(EngineRegistry.KEY, LEGACY_OWNER)
                 e.remove("tr_engine"); any = true

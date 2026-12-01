@@ -87,8 +87,15 @@ fun runAll(): Int {
     chk("إيكو: رسالة noLlmMsg بتسمّي المحرك", EngineRegistry.noLlmMsg().contains(EchoPlug.nameAr))
     chk("إيكو: الاسم العام nm = اسم المحرك المختار", EngineRegistry.nm == EchoPlug.nameAr)
     chk("إيكو: مفيش وضع متوازن ولا اختيار موديل", !EchoPlug.caps.balanced && !EchoPlug.hasModelChoice && EchoPlug.modelIds().isEmpty() && EchoPlug.keyModeIndex() == 0)
-    val vz = EngineRegistry.vision()
-    chk("بصري: إيكو مابيقراش صور ← جيميناي مع رسالة ظاهرة", vz != null && vz.fallback && vz.llm === GemPlug.llm && !vz.note.isNullOrBlank() && vz.note!!.contains(EchoPlug.nameAr))
+    chk("بصري (W3): إيكو مابيقراش صور ← مفيش محرك بصري خالص (ممنوع الرجوع الصامت)", EngineRegistry.vision() == null)
+    Cfg.put("visual_engine_id", "gemini")
+    chk("بصري (W3): اختيار صريح visual_engine_id=gemini بيشتغل حتى والحالي إيكو", EngineRegistry.vision()?.plug == GemPlug)
+    Cfg.put("visual_engine_id", "echo")
+    chk("بصري (W3): اختيار صريح لمحرك مابيدعمش الصور ← مفيش بصري وخطأ بيسمّي المحرك المختار", EngineRegistry.vision() == null && EngineRegistry.visionErr().contains(EchoPlug.nameAr))
+    Cfg.put("visual_engine_id", "ghost")
+    chk("بصري (W3): اختيار صريح لمحرك محذوف/غير معروف ← مفيش بصري وخطأ بيسمّي الاختيار من غير سقوط للحالي", EngineRegistry.vision() == null && EngineRegistry.visionErr().contains("ghost"))
+    Cfg.put("visual_engine_id", "")
+    chk("بصري (W3): من غير اختيار صريح مفيش سقوط لمحرك تاني — إيكو الحالي ومابيدعمش ← مفيش بصري", EngineRegistry.vision() == null)
     // Cfg بيحدّث snap من مستمع تغيير الإعدادات؛ FakePrefs مفيهاش مستمع فبنعمل نفس التحديث بإيدنا قبل ما نقرا مفاتيح جيميناي المضافة فوق
     run { val sf = Cfg::class.java.getDeclaredField("snap"); sf.isAccessible = true; sf.set(Cfg, p.all) }
     // R7: وسم [id] على لوج المحرك، من غير تكرار
@@ -100,18 +107,19 @@ fun runAll(): Int {
     chk("إيكو: مفيش حالة ضغط مشتركة من جيميناي", !EchoPlug.overloaded())
     var told = ""
     class BadLlm : EngineLlm { override fun keys(wide: Boolean) = listOf("k"); override fun call(key: String, r: LlmReq): LlmRes = throw LlmErr(503, "down") }
-    try { EngineRegistry.visionCall(EngineRegistry.Vision(BadLlm(), null, false), "k", LlmReq("x", image = ByteArray(1)), { told = it }) } catch (_: Throwable) {}
-    chk("بصري: فشل المحرك المختار بيبلّغ برسالة قبل تجربة جيميناي", told.contains("503") && told.contains(GemPlug.nameAr))
+    try { EngineRegistry.visionCall(EngineRegistry.Vision(EchoPlug, BadLlm()), "k", LlmReq("x", image = ByteArray(1))) } catch (e: LlmErr) { told = e.code.toString() }
+    chk("بصري (W3): فشل المحرك المختار بيطلع زي ما هو (مفيش تجربة محرك تاني)", told == "503")
     chk("أسماء البروتوكول القديمة: tr", listOf("gem", "fgem", "free", "tr").all { EngineRegistry.normMk(it) == "tr" })
     chk("أسماء البروتوكول القديمة: tx", listOf("txg", "tx").all { EngineRegistry.normMk(it) == "tx" })
     chk("أسماء البروتوكول القديمة: غير معروف يفضل زي ما هو", EngineRegistry.normMk("zzz") == "zzz")
     chk("W1: مخطط إيكو بيوجّه keys لمساحته", EchoPlug.syncKeyFields["keys"] == "e.echo.keys")
     chk("W1: أسماء السلك المشتركة تفضل للمالك القديم", EngineRegistry.syncFieldMap()["keys"] == "e.gemini.keys" && EngineRegistry.syncFieldMap()["vis_auto"] == "e.gemini.visual_on")
+    chk("W3: عقد الهاردسب من المحرك بس", GemPlug.hardsub != null && EchoPlug.hardsub == null)
     chk("W2: كتالوج البرومبتات من عقد المحرك", GemPlug.promptLangs().isNotEmpty() && GemPlug.promptGroups { "" }.isNotEmpty() && EchoPlug.promptGroups { "" }.isEmpty())
 
     // --- رجوع لجيميناي: إعداداته زي ما كانت
     EngineRegistry.select("gemini")
-    chk("جيميناي: llm() موجود والبصري من غير fallback", EngineRegistry.llm() != null && EngineRegistry.vision()?.let { !it.fallback && it.note == null } == true)
+    chk("جيميناي: llm() موجود والبصري من المحرك نفسه", EngineRegistry.llm() != null && EngineRegistry.vision()?.plug == GemPlug)
     chk("جيميناي: اختيار موديل ووضع متوازن عبر المحرك نفسه", GemPlug.hasModelChoice && GemPlug.modelIds().isNotEmpty() && GemPlug.applyKeyMode(1).isNotEmpty() && GemPlug.keyModeIndex() in 1..4)
     chk("رجوع لجيميناي: إعداداته كما هي", EngineRegistry.cfg().int("dual_listen", 1) == 2 && EngineRegistry.cfg().str("tr_mode_id", "") == "g_aac")
     // (v1515) R5: سياق المحاولة لكل جلسة — تعلّم جلسة (سقف توكنز/تفكير/تعطيل موديل) مايأثرش في جلسة تانية
@@ -180,6 +188,55 @@ fun runAll(): Int {
             val tpls = PromptCatalog.templates({ q -> java.io.File(assetsRoot, GemPlug.ASSETS + q).readText(Charsets.UTF_8) }, "مصري", "حرفي")
             chk("R1: مفاتيح المحرر فضلت منطقية (prompts/…) فتعديلات المستخدم المحفوظة شغالة", tpls.size == 4 && tpls.all { it.key.matches(Regex("prompts/[0-9a-f]{10}\\.txt")) } && tpls.all { it.default().isNotEmpty() })
         }
+    }
+    // (v1518) سياسة تصنيف قفزات التشغيل (قفز المستخدم فقط يبطّل الهاردسب) + عقد إلغاء الطلب الجاري
+    run {
+        chk("v1518: قفز المستخدم (DISCONTINUITY_REASON_SEEK=1) بيبطّل الهاردسب", VisualMode.seekInvalidates(1))
+        chk("v1518: تعديل القفز (SEEK_ADJUSTMENT=2) بيبطّل", VisualMode.seekInvalidates(2))
+        chk("v1518: الانتقال التلقائي/التخطي/الإزالة/الداخلي (0،3،4،5) = تشغيل طبيعي مابيبطّلش", listOf(0, 3, 4, 5).none { VisualMode.seekInvalidates(it) })
+        run {
+            class FakeConn : java.net.HttpURLConnection(java.net.URL("http://localhost/")) { var disc = false; override fun disconnect() { disc = true }; override fun usingProxy() = false; override fun connect() {} }
+            val oA = CallOwner(); val oB = CallOwner(); val cA = FakeConn(); val cB = FakeConn(); val cC = FakeConn()
+            oA.track(cA); oB.track(cB); oA.cancel()
+            chk("v1518: إلغاء مالك بيقطع طلباته هو بس — مالك تاني مش بيتأثر", cA.disc && !cB.disc)
+            oA.track(cC)   // تتبّع بعد الإلغاء = قطع فوري
+            chk("v1518: طلب جديد على مالك ملغي بيتقطع فورًا", cC.disc)
+            oB.cancel(); chk("v1518: إلغاء المالك التاني بيقطع طلبه", cB.disc)
+        }
+    }
+    // (v1518) الوضعان البصريان: الهجرة الدلالية + التعارض + رفض الأرقام غير الصالحة + idempotency الكاش
+    run {
+        val snapF = Cfg::class.java.getDeclaredField("snap"); snapF.isAccessible = true
+        p.m.clear()
+        p.m["tr_vkind"] = "hard"; p.m["tr_src"] = "hybrid"; p.m["vis_auto"] = "0"
+        EngineCfg.migrate(p); snapF.set(Cfg, p.all)
+        chk("v1518 هجرة: tr_vkind=hard ← e.gemini.hardsub=1", p.m["e.gemini.hardsub"] == "1")
+        chk("v1518 هجرة: الهاردسب لوحده — visual_on مابتتفتحش من المصدر ولا vis_auto مع hard", (p.m["e.gemini.visual_on"] ?: "0") == "0")
+        chk("v1518 هجرة: المفاتيح الأربعة القديمة اتمسحت", !p.m.containsKey("tr_vkind") && !p.m.containsKey("tr_src") && !p.m.containsKey("hard_mode") && !p.m.containsKey("vis_auto"))
+        val before = LinkedHashMap(p.m); EngineCfg.migrate(p)
+        chk("v1518 هجرة: idempotent — التشغيل التاني مابيغيّرش حاجة", p.m == before)
+        p.m.clear(); p.m["tr_src"] = "visual"
+        EngineCfg.migrate(p); snapF.set(Cfg, p.all)
+        chk("v1518 هجرة: tr_src=visual ← visual_on=1 من غير هاردسب", p.m["e.gemini.visual_on"] == "1" && !p.m.containsKey("e.gemini.hardsub"))
+        p.m.clear(); p.m["e.gemini.hardsub"] = "1"; p.m["e.gemini.visual_on"] = "1"
+        EngineCfg.migrate(p); snapF.set(Cfg, p.all)
+        chk("v1518 هجرة: الحارس بيطفّي visual_on لو الاتنين موجودين (الهاردسب بيتغلب)", p.m["e.gemini.visual_on"] == "0" && p.m["e.gemini.hardsub"] == "1")
+        p.m.clear(); snapF.set(Cfg, p.all)
+        GemPlug.setToggle("visual_on", true); GemPlug.setToggle("hardsub", true)
+        chk("v1518 تعارض: تشغيل الهاردسب بيطفّي البصري العادي", GemPlug.toggleOn("hardsub") && !GemPlug.toggleOn("visual_on") && GemPlug.audioBlocked())
+        GemPlug.setToggle("visual_on", true)
+        chk("v1518 تعارض: تشغيل البصري العادي بيطفّي الهاردسب", GemPlug.toggleOn("visual_on") && !GemPlug.audioBlocked())
+        GemPlug.setToggle("visual_on", false)
+        chk("v1518 أرقام فريمات: الصحيح في المدى بيتقبل", GemHardsub.validFrame(1.0, 60) == 1 && GemHardsub.validFrame(60.0, 60) == 60 && GemHardsub.validFrame(2.0, 2) == 2)
+        chk("v1518 أرقام فريمات: NaN/كسر/صفر/سالب/خارج المدى = رفض (-1) من غير clamp", listOf(Double.NaN, 2.5, 0.0, -3.0, 61.0).all { GemHardsub.validFrame(it, 60) == -1 })
+        val hm = HMap(); val noise = ArrayList<String>()
+        val bx = HBox(0.5f, 0.92f, 0.85f, 0.08f, 0f, "Hello", "أهلا", "en", "", "", 0, false)
+        val fr = listOf(HFrame(8, 40, 1920, 1080), HFrame(12, 40, 1920, 1080))
+        val pl = listOf(HPlace(8, bx), HPlace(12, bx))
+        hm.apply(fr, pl, noise); val n1 = hm.boxCount(); val s1 = hm.copySegs().size
+        hm.apply(fr, pl, noise)
+        chk("v1518 كاش: إعادة نفس الدفعة بالترتيب والتوقيتات مابتكررش النتايج", hm.boxCount() == n1 && hm.copySegs().size == s1)
+        p.m.clear(); snapF.set(Cfg, p.all)
     }
     println("PASS=$okN FAIL=$bad")
     return bad

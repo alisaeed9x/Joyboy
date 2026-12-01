@@ -345,3 +345,4 @@ com/tttt/subtitler/DlHistory.kt
 com/tttt/subtitler/HistRails.kt
 com/tttt/subtitler/RemoteGlyph.kt
 com/tttt/subtitler/EngGemPrompts.kt
+com/tttt/subtitler/EngGemHardsub.kt

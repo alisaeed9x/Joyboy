@@ -99,7 +99,7 @@ fun main() {
         override fun position() = 0.0
         override fun playerDuration() = 0.0
     }
-    val eng = Engine(conf, { throw Exception("no source") }, null, host, PromptBuilder { "" })
+    val eng = Engine(conf, { throw Exception("no source") }, null, host, { "" })
     eng.importSubs(listOf(sub(0.0, 3.0, "a1 a1", "x"), sub(4.0, 7.0, "b2 b2", "y"), sub(60.0, 63.0, "c3 c3", "z")))
     check("pending: من غير تغيير = فاضي", eng.pendingCount() == 0 && eng.pendingSegs().isEmpty())
     check("coverageSegs: جملتين قريبين + بعيدة = مجالين", eng.coverageSegs().size == 2)

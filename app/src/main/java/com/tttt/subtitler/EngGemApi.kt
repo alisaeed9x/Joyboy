@@ -31,7 +31,7 @@ object Api {
      * طلب generateContent. الصوت (wav) بيتبعت stream على دفعات (من غير ما نبني نص base64 كبير في الرام).
      */
     /** طلب generateContent بصورة JPEG + نص (للوضع البصري) */
-    fun generateImage(model: String, key: String, prompt: String, jpeg: ByteArray, maxTokens: Int = 6000, temp: Double = 0.0, system: String? = null): Result {
+    fun generateImage(model: String, key: String, prompt: String, jpeg: ByteArray, maxTokens: Int = 6000, temp: Double = 0.0, system: String? = null, owner: CallOwner? = null): Result {
         Quota.hit(model); Stats.req(model, key)
         val b64 = java.util.Base64.getEncoder().encodeToString(jpeg)
         val sys = if (system.isNullOrBlank()) "" else "\"systemInstruction\":{\"parts\":[{\"text\":" + JSONObject.quote(system) + "}]},"
@@ -39,6 +39,7 @@ object Api {
             "\"generationConfig\":{\"maxOutputTokens\":$maxTokens,\"temperature\":$temp,\"responseMimeType\":\"application/json\"},\"safetySettings\":[$SAFETY]}"
         val bytes = body.toByteArray(Charsets.UTF_8)
         val c = URL("$base/models/$model:generateContent").openConnection() as HttpURLConnection
+        owner?.track(c)   // (v1518) إلغاء المالك بيقطع الاتصال ده فورًا — اتصالات مالكين تانيين والصوت مش متتبعة هنا
         try {
             c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = 60000
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", key); c.setFixedLengthStreamingMode(bytes.size)
@@ -52,7 +53,7 @@ object Api {
             val sb = StringBuilder()
             if (parts != null) for (i in 0 until parts.length()) sb.append(parts.optJSONObject(i)?.optString("text", "") ?: "")
             return Result(sb.toString(), cand.optString("finishReason", ""))
-        } finally { c.disconnect() }
+        } finally { owner?.untrack(c); c.disconnect() }
     }
 
 
