@@ -215,7 +215,7 @@ fun runAll(): Int {
         p.m.clear()
         p.m["tr_vkind"] = "hard"; p.m["tr_src"] = "hybrid"; p.m["vis_auto"] = "0"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: tr_vkind=hard ← بصري بس + خانة الهاردسب مفعّلة", p.m["tr_src"] == "visual" && p.m["e.gemini.hardsub"] == "1" && !p.m.containsKey("tr_vkind") && !p.m.containsKey("vis_auto"))
+        chk("v1550 هجرة: tr_vkind=hard ← وضع هاردسب بس الجديد + الخانة مفعّلة", p.m["tr_src"] == "hardsub" && p.m["e.gemini.hardsub"] == "1" && !p.m.containsKey("tr_vkind") && !p.m.containsKey("vis_auto"))
         val before = LinkedHashMap(p.m); EngineCfg.migrate(p)
         chk("v1530 هجرة: idempotent — التشغيل التاني مابيغيّرش حاجة", p.m == before)
         p.m.clear(); p.m["e.gemini.hardsub"] = "1"
