@@ -167,6 +167,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     @Volatile private var restMs = REST_MIN
     @Volatile private var lastAddAt = 0L
     private var pool = KeyPool(emptyList())
+    @Volatile private var visSel: EngineRegistry.Vision? = null
 
     /** مفاتيح الوضع البصري: كل طلب بياخد مفتاح فاضي مش في راحة (429) — التوازي = عدد المفاتيح */
     private class KeyPool(val keys: List<String>) {
@@ -311,9 +312,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     // ───────────────────────── لقطة واحدة (يدوي / هاردسب) ─────────────────────────
 
-    private fun keyList(): List<String> = conf.visKeys.filter { it.length > 10 }.distinct()
+    private fun keyList(): List<String> = (EngineRegistry.vision()?.llm?.visionKeys() ?: emptyList()).filter { it.length > 10 }.distinct()
     /** (v676) اللقطة اليدوية (زرار 👁 في الريموت): من غير مفتاح مخصوص — أي مفتاح جيميناي موجود (مفاتيح البصري الأول وبعدها الأساسي/الاحتياطي/الإضافي) */
-    private fun snapKeyList(): List<String> = (conf.visKeys + conf.backup + Cfg.allMainKeys()).filter { it.length > 10 }.distinct()
+    private fun snapKeyList(): List<String> { val l = EngineRegistry.vision()?.llm ?: return emptyList(); return (l.visionKeys() + l.keys()).filter { it.length > 10 }.distinct() }
 
     /** لقطة واحدة: بتتبعت لـ Gemini والنصوص المترجمة بتتعرض على الفيديو في مكانها */
     fun snap(bmp: Bitmap, nowSec: () -> Double, onDone: () -> Unit = {}) {
@@ -323,8 +324,10 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         }.also { it.isDaemon = true; it.start() }
     }
     private fun snapWork(bmp: Bitmap, nowSec: () -> Double) {
+        val vis = EngineRegistry.vision()
         val keys = snapKeyList()
-        if (keys.isEmpty()) { say("ضيف أي مفتاح جيميناي (الإعدادات ← 🔑 المفاتيح)"); return }
+        if (vis == null || keys.isEmpty()) { say("ضيف أي مفتاح للمحرك (الإعدادات ← 🔑 المفاتيح)"); return }
+        vis.note?.let { say(it) }
         val jpeg = toJpeg(bmp); bmp.recycle()
         val prompt = if (mode == "hardsub") PROMPT_HARDSUB.replace("§DIALECT§", "بلهجة ${conf.lang} وأسلوب ${conf.style}")
             .replace("§LANG§", if (hardLang.isBlank()) "لغة الهاردسب: اكتشفها تلقائيًا من السطر المحروق." else "لغة الهاردسب في هذا الفيديو هي: \"$hardLang\" — اقرأ فقط الأسطر المكتوبة بيها.") else PROMPT_SCENE
@@ -333,9 +336,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         loop@ for (round in 0 until 3) for (key in keys) {
             if (attempts++ >= 6) break@loop
             try {
-                val res = Api.generateImage(conf.model, key, prompt, jpeg)
+                val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, 6000, 0.0, image = jpeg, model = conf.model)) { say(it) }
                 val boxes = parseOrNull(res.text)
-                if (boxes == null) { last = "رد Gemini مش مفهوم"; say("👁 الرد مش واضح — بحاول تاني"); Thread.sleep(400); continue }
+                if (boxes == null) { last = "رد المحرك مش مفهوم"; say("👁 الرد مش واضح — بحاول تاني"); Thread.sleep(400); continue }
                 // رد فاضي مرة واحدة ممكن يكون عشوائية من الموديل — نعيد مرة قبل ما نقول «مفيش نصوص»
                 if (boxes.isEmpty() && emptyTries++ < 1) { say("👁 مفيش نصوص — محاولة تانية للتأكد"); Thread.sleep(300); continue }
                 val t = nowSec()   // الفيديو واقف: النتيجة بتتعرض من لحظة اللقطة
@@ -343,7 +346,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 frames.add(VisFrame(t, boxes, SNAP_DUR)); sent++; save()
                 say(if (boxes.isEmpty()) "👁 مفيش نصوص واضحة في اللقطة" else "👁 اتترجم ${boxes.size} نص — اتعرض على الفيديو")
                 changed(); return
-            } catch (e: ApiErr) { last = e.message ?: ""; say("👁 خطأ ${e.code} على …${key.takeLast(4)}"); if (e.code == 429) Thread.sleep(1500) }
+            } catch (e: LlmErr) { last = e.message ?: ""; say("👁 خطأ ${e.code} على …${key.takeLast(4)}"); if (e.code == 429) Thread.sleep(1500) }
             catch (e: java.io.IOException) { last = e.message ?: "مشكلة اتصال"; say("👁 مشكلة اتصال — بحاول تاني"); Thread.sleep(800) }
         }
         say("👁 فشل: " + last.take(110))
@@ -388,6 +391,8 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val keys = keyList()
         if (keys.isEmpty()) { status = "ضيف مفتاح للوضع البصري"; lg("⚠ مفيش مفتاح للوضع البصري في الإعدادات — الحلقة وقفت"); say("ضيف مفتاح للوضع البصري (الإعدادات ← 🔑 المفاتيح ← مفتاح الوضع البصري فقط)"); try { r?.release() } catch (_: Exception) {}; return }
         pool = KeyPool(keys)
+        visSel = EngineRegistry.vision()
+        visSel?.note?.let { lg(it); say(it) }
         val durSec = if (r == null) 0.0 else try { (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000.0 } catch (_: Exception) { 0.0 }
         lastSig = null; lastQ = null; grabFails = 0
         lg("الوضع البصري بدأ (probe + skip + batch) — " + (if (live) "التقاط حي من الشاشة (m3u8) كل نص ثانية" else "مسح فريم كل ثانية من الفيديو"))
@@ -636,6 +641,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val grid = buildGrid(sb)
         val prompt = buildPrompt(sb, grid.cols, grid.rows)
         val system = HYBRID_SYSTEM.replace("§N§", n.toString()) + (if (hardMode()) HARD_EXTRA else NO_HARD_EXTRA)
+        val vis = visSel ?: EngineRegistry.vision() ?: return
         var last = ""
         var attempt = 0
         while (attempt < 4 && alive(g)) {
@@ -643,11 +649,11 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             var coolMs = restMs
             var ok = false
             try {
-                val res = Api.generateImage(conf.model, key, prompt, grid.jpeg, 3000, 0.0, system)
+                val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, 3000, 0.0, image = grid.jpeg, system = system, model = conf.model)) { lg(it) }
                 val parsed = parseHybrid(res.text, sb)
-                if (parsed == null) { last = "رد Gemini مش مفهوم"; lg("⚠ الرد مش واضح — بحاول تاني") }
+                if (parsed == null) { last = "رد المحرك مش مفهوم"; lg("⚠ الرد مش واضح — بحاول تاني") }
                 else { applyResult(sb, parsed); ok = true; restMs = Math.max(REST_MIN, restMs * 8 / 10); coolMs = restMs }
-            } catch (e: ApiErr) {
+            } catch (e: LlmErr) {
                 last = e.message ?: ""
                 if (e.code == 429) {
                     val sec = Regex("(\\d+(?:\\.\\d+)?)\\s*s").find(e.message ?: "")?.groupValues?.get(1)?.toDoubleOrNull()

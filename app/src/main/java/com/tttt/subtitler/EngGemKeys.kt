@@ -1,0 +1,28 @@
+package com.tttt.subtitler
+
+/** (v1503) مفاتيح جيميناي وتوزيع أدوارها (نقلت من Core): الأساسي + الإضافي + الاحتياطي، وتوزيع ترجمة/تنقيح/احتياطي */
+object GemKeys {
+    /** كل مفاتيح الأساسي + الإضافية بترتيبها (أوضاع المفاتيح بتقابل الترتيب ده) */
+    fun all() = (Cfg.keys("keys") + Cfg.keys("extra") + Cfg.keys("backup")).distinct()
+
+    /** (v158) توزيع المفاتيح تلقائيًا: (ترجمة، تنقيح، احتياطي). المنقّح بيشتغل كمان كاحتياطي لو مفاتيح الترجمة اتعطّلت */
+    fun roleCounts(n: Int): Triple<Int, Int, Int> {
+        if (n <= 5) return Triple(n, 0, 0)   // (v459) لحد 5 مفاتيح: الكل أساسي بيترجم بالتوازي (مفيش مفتاح مركون تنقيح/احتياطي) — التنقيح بياخد أي مفتاح فاضي
+        val ref = when { n >= 12 -> 3; n >= 7 -> 2; else -> 1 }
+        val res = when { n >= 10 -> 2; n >= 6 -> 1; else -> 0 }
+        return Triple(n - ref - res, ref, res)
+    }
+    /** (ترجمة، تنقيح، احتياطي) بنفس ترتيب المفاتيح في الإعدادات */
+    fun roles(): Triple<List<String>, List<String>, List<String>> {
+        val ks = all()
+        // (v208) السلايدرات «عدد المفاتيح الأساسية / الاحتياطية» لو متظبطة (> 0) بتغلب التوزيع التلقائي. الباقي بينقّح.
+        val nm = Cfg.int("nmain", 0); val nb = Cfg.int("nback", 0); val n = ks.size
+        if ((nm > 0 || nb > 0) && n > 0) {
+            val m = (if (nm > 0) nm else n - nb).coerceIn(1, n)
+            val b = (if (nb > 0) nb else 0).coerceIn(0, n - m)
+            return Triple(ks.take(m), ks.drop(m).take(n - m - b), ks.drop(n - b))
+        }
+        val (nt, nr, _) = roleCounts(n)
+        return Triple(ks.take(nt), ks.drop(nt).take(nr), ks.drop(nt + nr))
+    }
+}

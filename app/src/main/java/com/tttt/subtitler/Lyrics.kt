@@ -250,9 +250,9 @@ object LyricsEngine {
      * الاسم الأصلي، الكتابة بالحروف اللاتينية/العربية، تهجئات الفنان… مفيش مفاتيح = قايمة فاضية.
      */
     fun altNames(name: String, by: String, skip: Collection<String>): List<Pair<String, String>> {
-        val keys = Cfg.allMainKeys()
+        val llm = EngineRegistry.llm() ?: return emptyList()
+        val keys = llm.keys()
         if (keys.isEmpty()) return emptyList()
-        val model = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
         val pr = buildString {
             append("You help find song lyrics in lyrics databases (LRCLIB, Musixmatch). Song title: \"$name\"")
             if (by.isNotBlank()) append(", artist: \"$by\"")
@@ -265,7 +265,7 @@ object LyricsEngine {
         val seen = HashSet<String>(); skip.forEach { seen.add(ArNorm.fold(it)) }
         for (k in 0 until keys.size.coerceAtMost(3)) {
             try {
-                val r = Api.generate(model, keys[k % keys.size], pr, null, 1024, 0.3, true, false)
+                val r = llm.call(keys[k % keys.size], LlmReq(pr, null, 1024, 0.3, json = true))
                 val a = JSONObject(cleanJson(r.text)).optJSONArray("alts") ?: continue
                 val out = ArrayList<Pair<String, String>>()
                 for (i in 0 until a.length()) {
@@ -330,6 +330,7 @@ object LyricsEngine {
      */
     private fun aiTextSync(name: String, by: String, raw: List<String>, src: String, tot: Double): LyricsResult? {
         if (tot < 30.0 || raw.size < 4 || raw.size > 220) return null
+        val llm = EngineRegistry.llm() ?: return null
         val keys = SongId.textKeys(); if (keys.isEmpty()) return null
         val p = buildString {
             append("You are a lyrics timing expert. Estimate when each line of this song's lyrics starts, WITHOUT hearing the audio: use your knowledge of the real recording ")
@@ -346,9 +347,9 @@ object LyricsEngine {
         loop@ for (k in keys.take(3)) {
             for (useSearch in booleanArrayOf(true, false)) {
                 try {
-                    val r = Api.generate(Models.DEFAULT, k, p, null, 4000, 0.1, true, useSearch)
+                    val r = llm.call(k, LlmReq(p, null, 4000, 0.1, json = true, search = useSearch, light = true))
                     st = parseStarts(r.text, raw.size, tot); if (st != null) break@loop
-                } catch (e: ApiErr) { if (e.code == 429) continue@loop } catch (_: Throwable) {}
+                } catch (e: LlmErr) { if (e.code == 429) continue@loop } catch (_: Throwable) {}
             }
         }
         val s = st ?: return null
@@ -469,7 +470,7 @@ object LyricsEngine {
 
     private fun fetch(app: Context, t: Track, hint: Pair<String, String>?, retry: Boolean, fresh: Boolean, onStage: (String) -> Unit, onDone: (LyricsResult?, String) -> Unit, allowAi: Boolean = true, gem: Boolean = false) {
         val k = key(t, M_FULL)
-        val hasKeys = Cfg.allMainKeys().isNotEmpty()
+        val hasKeys = EngineRegistry.llm()?.keys()?.isNotEmpty() == true
         // (v342) جيميناي بالطلب بس: السؤال بيتسأل مرة لكل خطوة، والرفض/عدم الرد = نكمّل من غير جيميناي
         var askedWrite: Boolean? = null
         fun mayWrite(): Boolean {
@@ -720,9 +721,10 @@ object LyricsEngine {
     }
 
     private fun doTranslate(app: Context, t: Track, r: LyricsResult, onStage: (String) -> Unit, onDone: (Boolean, String) -> Unit) {
-        val keys = Cfg.allMainKeys()
-        if (keys.isEmpty()) { onDone(false, "الترجمة محتاجة مفتاح Gemini"); return }
-        val model = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+        val llm = EngineRegistry.llm()
+        if (llm == null) { onDone(false, EngineRegistry.noLlmMsg()); return }
+        val keys = llm.keys()
+        if (keys.isEmpty()) { onDone(false, "الترجمة محتاجة مفتاح للمحرك الحالي"); return }
         val idx = r.lines.indices.filter { isForeign(r.lines[it].text) }
         val out = Array(r.lines.size) { "" }
         val batches = idx.chunked(40)
@@ -742,7 +744,7 @@ object LyricsEngine {
             var ok = false
             for (a in 0 until keys.size.coerceAtMost(4)) {
                 try {
-                    val res = Api.generate(model, keys[(rot + a) % keys.size], pr, null, 8192, 0.2, true, false)
+                    val res = llm.call(keys[(rot + a) % keys.size], LlmReq(pr, null, 8192, 0.2, json = true))
                     val m = JSONObject(cleanJson(res.text)).optJSONObject("t") ?: throw java.io.IOException("رد غير مفهوم")
                     var got = 0
                     for (i in b) { val v = m.optString(i.toString(), "").trim(); if (v.isNotEmpty()) { out[i] = v; got++ } }

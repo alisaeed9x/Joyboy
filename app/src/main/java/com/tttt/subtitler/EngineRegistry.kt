@@ -31,6 +31,34 @@ object EngineRegistry {
     /** إعدادات المحرك الحالي (مساحة e.<id>.) */
     fun cfg(): EngineCfg = EngineCfg(current().id)
 
+    /** (v1503) LLM المحرك المختار للميزات الجانبية لو قدراته تكفي، وإلا null (من غير رجوع لمحرك تاني، R6) */
+    fun llm(audio: Boolean = false, search: Boolean = false): EngineLlm? {
+        val p = current(); val c = p.caps
+        if ((audio && !c.audioIn) || (search && !c.search)) return null
+        return p.llm
+    }
+    /** (v1503) الوضع البصري: المحرك المختار لو بياخد صورة، وإلا جيميناي (الاستثناء الوحيد من R6) مع note = رسالة ظاهرة للمستخدم */
+    class Vision(val llm: EngineLlm, val note: String?, val fallback: Boolean)
+    fun vision(): Vision? {
+        val p = current()
+        val own = if (p.caps.imageIn) p.llm else null
+        if (own != null) return Vision(own, null, false)
+        val fb = GemPlug.llm
+        return Vision(fb, "👁 المحرك الحالي (" + p.nameAr + ") مش بيقرا الصور — الوضع البصري بيستخدم " + GemPlug.nameAr, p.id != GemPlug.id)
+    }
+    /** طلب صورة: لو المحرك المختار فشل (وهو مش جيميناي) نجرّب جيميناي مرة بنفس الطلب ونبلّغ بـ notify */
+    fun visionCall(v: Vision, key: String, r: LlmReq, notify: (String) -> Unit): LlmRes {
+        try { return v.llm.call(key, r) } catch (e: LlmErr) {
+            val fb = GemPlug.llm
+            if (v.llm === fb) throw e
+            val k = (fb.visionKeys() + fb.keys()).firstOrNull() ?: throw e
+            notify("👁 فشل طلب " + current().nameAr + " (" + e.code + ") — بجرّب " + GemPlug.nameAr + " للقطة دي")
+            return fb.call(k, r)
+        }
+    }
+    /** رسالة موحّدة لما المحرك المختار مايقدرش يعمل الميزة */
+    fun noLlmMsg(): String = "المحرك الحالي (" + current().nameAr + ") مش بيدعم الميزة دي"
+
     /** اختيار محرك: بيكتب engine_id لو المحرك مركّب، ويرجّع الاختيار الفعلي */
     fun select(id: String): EnginePlug {
         val p = byId(id) ?: return current()

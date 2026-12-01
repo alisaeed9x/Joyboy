@@ -130,6 +130,8 @@ com/tttt/subtitler/MiniDock.kt
 com/tttt/subtitler/MobileDataGuard.kt
 com/tttt/subtitler/ModePrompts.kt
 com/tttt/subtitler/EngGemModels.kt
+com/tttt/subtitler/EngGemLlm.kt
+com/tttt/subtitler/EngGemKeys.kt
 com/tttt/subtitler/EngGemKeyModes.kt
 com/tttt/subtitler/EngGemPool.kt
 com/tttt/subtitler/EngGemQuota.kt

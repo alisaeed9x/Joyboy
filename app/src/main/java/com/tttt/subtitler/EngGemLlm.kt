@@ -1,0 +1,23 @@
+package com.tttt.subtitler
+
+/** (v1503) مكالمات جيميناي للميزات الجانبية (ما اتجرّبش على جهاز). الموديل: خفيف = Models.DEFAULT، غيره = موديل الإعدادات */
+object GemLlm : EngineLlm {
+    override fun keys(wide: Boolean): List<String> =
+        if (wide) (Cfg.keys("viskeys") + GemKeys.all()).distinct() else GemKeys.all()
+    override fun visionKeys(): List<String> = Cfg.keys("viskeys").filter { it.length > 10 }.distinct()
+
+    private fun model(light: Boolean): String =
+        if (light) Models.DEFAULT else Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+
+    override fun call(key: String, r: LlmReq): LlmRes {
+        val to = r.timeoutMs
+        try {
+            if (to != null) Api.readTimeoutOverride.set(to)
+            val img = r.image
+            if (img != null) return LlmRes(Api.generateImage(r.model ?: model(false), key, r.prompt, img, r.maxTokens, r.temp, r.system).text)
+            return LlmRes(Api.generate(model(r.light), key, r.prompt, r.audio, r.maxTokens, r.temp, r.json, r.search).text)
+        } catch (e: ApiErr) { throw LlmErr(e.code, e.message ?: "")
+        } catch (e: NoKey) { throw LlmErr(401, e.message ?: "")
+        } finally { if (to != null) try { Api.readTimeoutOverride.remove() } catch (_: Throwable) {} }
+    }
+}

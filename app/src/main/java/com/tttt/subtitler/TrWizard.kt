@@ -86,7 +86,7 @@ object TrWizard {
     // ===== (v282) تجربة لحظية: طلب صغير حقيقي لكل كارت =====
     /** طلب واحد صغير لجيميناي بأول مفتاح (بياخد طلب واحد من الكوتا). (نجح؟، سطر نتيجة) */
     fun probeGemini(): Pair<Boolean, String> {
-        val k = try { Cfg.allMainKeys().firstOrNull() } catch (_: Throwable) { null } ?: return false to "مفيش مفتاح جيميناي"
+        val k = try { GemKeys.all().firstOrNull() } catch (_: Throwable) { null } ?: return false to "مفيش مفتاح جيميناي"
         val t0 = System.currentTimeMillis()
         return try {
             val mdl = Cfg.str("model", Models.DEFAULT).ifBlank { Models.DEFAULT }
@@ -435,7 +435,7 @@ object TrWizard {
         class QP(val id: String, val label: String, val desc: String, val go: () -> Boolean)
 
         /** هاي كوتا = مفاتيح جيميناي كتير (الدقة أهم) · لو كوتا = مفاتيح قليلة (وفّر). تلقائي: 3 مفاتيح فأكتر = هاي */
-        fun quotaHigh(): Boolean = when (Cfg.str("tr_quota", "auto")) { "high" -> true; "low" -> false; else -> Cfg.allMainKeys().size >= 3 }
+        fun quotaHigh(): Boolean = when (Cfg.str("tr_quota", "auto")) { "high" -> true; "low" -> false; else -> GemKeys.all().size >= 3 }
 
         fun normalize() {
             src = "gemini"
@@ -567,7 +567,7 @@ object TrWizard {
             reset(if (edit) "⚙ خط الترجمة" else "▶ خط الترجمة")
             val hi = quotaHigh()
             val auto = Cfg.str("tr_quota", "auto") == "auto"
-            note("اختار بريست جاهز على حسب كوتا جيميناي عندك، أو اظبط الكروت بنفسك. عندك " + Cfg.allMainKeys().size + " مفتاح جيميناي.")
+            note("اختار بريست جاهز على حسب كوتا جيميناي عندك، أو اظبط الكروت بنفسك. عندك " + GemKeys.all().size + " مفتاح جيميناي.")
             // تقسيمة الكوتا
             val seg = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             seg.addView(pill("🔥 هاي كوتا", hi && !auto) { Cfg.put("tr_quota", "high"); lastQp = ""; stepHub() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })

@@ -49,7 +49,9 @@ class LiveRequestActivity : Activity() {
             try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
             finish(); return
         }
-        if (Cfg.allMainKeys().isEmpty()) { toast("ضيف مفتاح Gemini الأول"); finish(); return }
+        val llm0 = EngineRegistry.llm(audio = true)
+        if (llm0 == null) { toast(EngineRegistry.noLlmMsg()); finish(); return }
+        if (llm0.keys().isEmpty()) { toast("ضيف مفتاح للمحرك الحالي الأول"); finish(); return }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 71)
             return
@@ -228,21 +230,20 @@ class LiveCaptionService : Service() {
     }
 
     private fun translate(wav: ByteArray, ki: Int, durSec: Double) {
-        val keys = Cfg.allMainKeys()
-        if (keys.isEmpty()) { deliver(order.skip(ki, System.currentTimeMillis())); return }
-        val model = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+        val llm = EngineRegistry.llm(audio = true)
+        val keys = llm?.keys() ?: emptyList()
+        if (llm == null || keys.isEmpty()) { deliver(order.skip(ki, System.currentTimeMillis())); return }
         val lang = Cfg.str("lang", "فصحى"); val style = Cfg.str("style", "تلقائي")
         val ctx = synchronized(recent) { recent.toList() }
         val prompt = "ده مقطع صوت حوالي ${durSec.toInt()} ثواني مسجّل من فيديو شغّال على الجهاز، وممكن يبدأ أو ينتهي في نص جملة. اكتب ترجمة عربية بلهجة $lang (الأسلوب: $style) لأي كلام مسموع فيه، " +
             "كجمل قصيرة مناسبة لعرضها كترجمة فورية (حد أقصى حوالي 12 كلمة للسطر). ترجم كل كلام بشري مسموع حتى لو واطي، وتجاهل الموسيقى والمؤثرات، وماتألفش حاجة مش مسموعة.\n" +
             (if (ctx.isNotEmpty()) "آخر جمل اتعرضت (للسياق بس — ماتكررهاش لو الصوت مفيهوش حاجة جديدة): " + ctx.joinToString(" | ") + "\n" else "") +
             "لو مفيش كلام: {\"lines\":[]}\nJSON فقط: {\"lines\":[{\"text\":\"...\"}]}"
-        Api.readTimeoutOverride.set(14_000)
         try {
             for (n in 0 until minOf(keys.size, 3)) {
                 val key = keys[(ki + n) % keys.size]
                 try {
-                    val res = Api.generate(model, key, prompt, wav, 1500, 0.1)
+                    val res = llm.call(key, LlmReq(prompt, wav, 1500, 0.1, json = true, timeoutMs = 14_000))
                     val j = Parse.json(res.text) ?: continue
                     val arr = j.optJSONArray("lines") ?: break
                     val out = ArrayList<String>()
@@ -252,11 +253,11 @@ class LiveCaptionService : Service() {
                     }
                     deliver(order.submit(ki, out, System.currentTimeMillis()))
                     return
-                } catch (e: ApiErr) {
+                } catch (e: LlmErr) {
                     if (e.code == 429) continue else break
                 } catch (_: java.io.IOException) { continue }
             }
-        } finally { Api.readTimeoutOverride.remove() }
+        } finally { }
         deliver(order.skip(ki, System.currentTimeMillis()))
     }
 

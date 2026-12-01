@@ -205,7 +205,7 @@ object SubFileTr {
     private fun dialectRule(lang: String): String =
         if (lang.isBlank() || lang == "فصحى") "" else "- 🔴 اكتب بالعامية «$lang» الحقيقية (مفردات وتراكيب وأفعال اللهجة نفسها) — ممنوع الفصحى أو الرسمي إلا لو السطر نص رسمي بطبيعته.\n"
 
-    private fun gemKeys(): List<String> = (Cfg.allMainKeys() + Cfg.keys("viskeys")).distinct().filter { it.length > 10 }
+    private fun gemKeys(): List<String> = (GemKeys.all() + Cfg.keys("viskeys")).distinct().filter { it.length > 10 }
     private fun gemModel(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
 
     /**

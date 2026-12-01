@@ -63,6 +63,7 @@ object PrivacyFilter {
         if (!aiOn()) return
         val h = host(url); if (h.isEmpty() || h.contains("localhost") || TRUSTED.any { h.contains(it) }) return
         when (cacheGet(h)) { 1 -> { onAdult(); return }; 0 -> return }
+        val llm = EngineRegistry.llm() ?: return
         val keys = try { SongId.textKeys() } catch (_: Throwable) { emptyList() }
         if (keys.isEmpty()) return
         bg.execute {
@@ -73,10 +74,10 @@ object PrivacyFilter {
             var verdict: Boolean? = null
             for (k in keys.take(2)) {
                 try {
-                    val r = Api.generate(Models.DEFAULT, k, p, null, 64, 0.0, true, false)
+                    val r = llm.call(k, LlmReq(p, null, 64, 0.0, json = true, light = true))
                     val o = Parse.json(r.text)
                     if (o != null && o.has("adult")) { verdict = o.optBoolean("adult", false); break }
-                } catch (e: ApiErr) { if (e.code == 429 || e.code == 503) continue } catch (_: Throwable) {}
+                } catch (e: LlmErr) { if (e.code == 429 || e.code == 503) continue } catch (_: Throwable) {}
             }
             val v = verdict ?: return@execute
             cachePut(h, if (v) 1 else 0)

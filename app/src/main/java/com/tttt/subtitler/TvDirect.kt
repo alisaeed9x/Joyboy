@@ -58,11 +58,11 @@ object TvDirect {
             val yid = Links.ytId(u)
             val tr = how == Links.VIDEO_TR
             if (yid != null) {
-                if (tr && Cfg.allMainKeys().isEmpty()) return false   // الترجمة محتاجة مفتاح: المسار القديم بيسأل عليه
+                if (tr && EngineRegistry.current().keys.all().isEmpty()) return false   // الترجمة محتاجة مفتاح: المسار القديم بيسأل عليه
                 closeOldPlayer(ctx); playYt(ctx, yid, title, startMs, tr); return true
             }
             if (Links.kind(u) == Links.Kind.VIDEO || ref.isNotEmpty() || ua.isNotEmpty() || ck.isNotEmpty()) {
-                if (tr && Cfg.allMainKeys().isEmpty()) return false   // (v717) الترجمة محتاجة مفتاح: المسار القديم بيسأل عليه
+                if (tr && EngineRegistry.current().keys.all().isEmpty()) return false   // (v717) الترجمة محتاجة مفتاح: المسار القديم بيسأل عليه
                 closeOldPlayer(ctx); playLink(ctx, u, title, ref, ua, ck, startMs, tr, page); return true
             }
         } catch (e: Throwable) { LogStore.err("TvDirect:open", e) }

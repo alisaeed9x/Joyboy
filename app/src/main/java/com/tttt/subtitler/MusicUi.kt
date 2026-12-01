@@ -806,7 +806,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (autoBusy.contains(t.id)) return true
         if (!SongId.autoOn() || SongId.searched(t.id) || SongId.override(t.id) != null || SongId.verified(t.id)) return false
         if (SongId.tagsLookGood(t.title, t.artist)) return false
-        return Cfg.allMainKeys().isNotEmpty()
+        return EngineRegistry.current().keys.all().isNotEmpty()
     }
     private var lyrPendingKey = ""
     private var lyrRunnable: Runnable? = null
@@ -1393,7 +1393,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (SongId.tagsLookGood(t.title, t.artist)) return                          // اسم الملف/التاج كويس (عنوان + فنان): مفيش حاجة تتبعت لجيميناي
         FastId.resume(t.id)
         SongId.markTried(t.id)                                                       // نسجّل المحاولة من البداية: مفيش تكرار لو خرجت أو الطلب فشل
-        if (Cfg.allMainKeys().isEmpty()) { if (fullOn) noKeysDialog(t) else pendingNoKeys = t.id; return }
+        if (EngineRegistry.current().keys.all().isEmpty()) { if (fullOn) noKeysDialog(t) else pendingNoKeys = t.id; return }
         autoBusy.add(t.id); paintIdState()
         val start = maxOf(10.0, t.durMs / 2000.0)
         // (v314) الأول التعرّف السريع (مغني ← اسم ← ألبوم)؛ لو فشل نكمّل بالطريقة القديمة الموزّعة على المفاتيح
@@ -1419,7 +1419,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     /** اسم جديد اتأكد: احفظه، صفّر الغلاف القديم وهات الجديد، وعيد الكلمات */
     private fun applyIdentified(t: Track, m: SongMatch, skipRepair: Boolean = false) {
         val old = nameOf(t); val oldAlbum = SongId.albumOf(t.id)
-        val keys = Cfg.allMainKeys().isNotEmpty()
+        val keys = EngineRegistry.current().keys.all().isNotEmpty()
         val needLat = m.tLat.isBlank() && m.aLat.isBlank() && SongId.hasArabic(m.title + m.artist) && keys
         if (skipRepair || !needLat) { applyNow(t, m, old, oldAlbum); return }   // (v314) skipRepair: التعرّف السريع جاب الألبوم والصيغة الإنجليزي بالفعل · (v1337) الألبوم الفاضي بيتملّى من LRCLIB مع الكلمات بدل طلب جيميناي
         // (v305) الاسم عربي من غير صيغة إنجليزي: الاسم يظهر على طول، وجيميناي يكمّل الصيغة الإنجليزي (والألبوم/السنة لو لقاهم) في طلب نصي واحد قبل ما نجيب الغلاف والكلمات

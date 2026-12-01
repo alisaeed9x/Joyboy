@@ -157,7 +157,7 @@ class MainActivity : Activity() {
         applyBars(th)
         TvFocus.attach(this, th.primary)   // (v477) حلقة تركيز الريموت (تلفزيون بس)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(32), 0, ui.dp(110)); layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
-        val keys = ui.input("مفاتيح Gemini (مفتاح في كل سطر)", Cfg.allMainKeys().joinToString("\n"), 3)
+        val keys = ui.input("مفاتيح Gemini (مفتاح في كل سطر)", GemKeys.all().joinToString("\n"), 3)
         val backup = ui.input("مفاتيح احتياطية (مفتاح في كل سطر)", "", 2)
         val extra = ui.input("مفاتيح إضافية (بتتضاف للأساسية — مفتاح في كل سطر)", "", 2)
         val vkeys = ui.input("مفاتيح الوضع البصري فقط (مفتاح في كل سطر)", Cfg.str("viskeys"), 2)
@@ -500,7 +500,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 try {
                     val was = noSaveCfg; noSaveCfg = true
-                    keys.setText(Cfg.allMainKeys().joinToString("\n")); backup.setText(""); extra.setText(""); vkeys.setText(Cfg.str("viskeys"))
+                    keys.setText(GemKeys.all().joinToString("\n")); backup.setText(""); extra.setText(""); vkeys.setText(Cfg.str("viskeys"))
                     val m = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
                     model.setText(m); modelSel = m; modelDesc.text = descOf(m)
                     keyLoadersRef.forEach { it() }
@@ -1134,7 +1134,7 @@ class MainActivity : Activity() {
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
         // لو مفيش مفتاح Gemini: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
-        frame.post { permFlow { ensureKeysSoft { keys.setText(Cfg.allMainKeys().joinToString("\n")); keyLoadersRef.forEach { it() }; refreshChip(); doScan() } } }
+        frame.post { permFlow { ensureKeysSoft { keys.setText(GemKeys.all().joinToString("\n")); keyLoadersRef.forEach { it() }; refreshChip(); doScan() } } }
         try { TvSync.install(this) } catch (_: Throwable) {}
         // (v727) «وضع الواجهة» القديم اتشال من الموبايل: نرجّعه للأصلي من غير مزامنة   // (v568) مزامنة الإعدادات للتلفزيون من أي شاشة
         frame.post { handleLinkIntent(intent) }; frame.post { handleExternal(intent) }; frame.post { handleClipBubbleIntent(intent) }

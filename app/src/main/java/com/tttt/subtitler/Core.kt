@@ -144,7 +144,7 @@ object Cfg {
         try { Extras.load() } catch (_: Throwable) {}
         // (v158) مرة واحدة: كل المفاتيح (أساسي/إضافي/احتياطي) تتجمّع في قايمة واحدة والبرنامج بيوزّعها لوحده
         if (!p.getBoolean("keys_unified_v158", false)) {
-            val all = allMainKeys()
+            val all = GemKeys.all()
             val e = p.edit().putBoolean("keys_unified_v158", true)
             if (all.isNotEmpty()) e.putString("keys", all.joinToString("\n")).putString("extra", "").putString("backup", "").putString("keymodes", "[]")
             e.apply()
@@ -185,32 +185,8 @@ object Cfg {
     }
 
 
-    /** كل مفاتيح الأساسي + الإضافية بترتيبها (أوضاع المفاتيح بتقابل الترتيب ده) */
-    fun allMainKeys() = (keys("keys") + keys("extra") + keys("backup")).distinct()
-
-    /** (v158) توزيع المفاتيح تلقائيًا: (ترجمة، تنقيح، احتياطي). المنقّح بيشتغل كمان كاحتياطي لو مفاتيح الترجمة اتعطّلت */
-    fun roleCounts(n: Int): Triple<Int, Int, Int> {
-        if (n <= 5) return Triple(n, 0, 0)   // (v459) لحد 5 مفاتيح: الكل أساسي بيترجم بالتوازي (مفيش مفتاح مركون تنقيح/احتياطي) — التنقيح بياخد أي مفتاح فاضي
-        val ref = when { n >= 12 -> 3; n >= 7 -> 2; else -> 1 }
-        val res = when { n >= 10 -> 2; n >= 6 -> 1; else -> 0 }
-        return Triple(n - ref - res, ref, res)
-    }
-    /** (ترجمة، تنقيح، احتياطي) بنفس ترتيب المفاتيح في الإعدادات */
-    fun roles(): Triple<List<String>, List<String>, List<String>> {
-        val all = allMainKeys()
-        // (v208) السلايدرات «عدد المفاتيح الأساسية / الاحتياطية» لو متظبطة (> 0) بتغلب التوزيع التلقائي. الباقي بينقّح.
-        val nm = int("nmain", 0); val nb = int("nback", 0); val n = all.size
-        if ((nm > 0 || nb > 0) && n > 0) {
-            val m = (if (nm > 0) nm else n - nb).coerceIn(1, n)
-            val b = (if (nb > 0) nb else 0).coerceIn(0, n - m)
-            return Triple(all.take(m), all.drop(m).take(n - m - b), all.drop(n - b))
-        }
-        val (nt, nr, _) = roleCounts(n)
-        return Triple(all.take(nt), all.drop(nt).take(nr), all.drop(nt + nr))
-    }
-
     fun snapshot(): Conf {
-        val (main, rf0, bk0) = roles()
+        val (main, rf0, bk0) = GemKeys.roles()
         val rf = rf0
         val bk = bk0
         return Conf(

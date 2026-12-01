@@ -37,7 +37,7 @@ object SongId {
     /** (v300) الصيغة الإنجليزية بس (من غير ما نلمس الاسم) — لو اتجابت بعد حفظ الاسم */
     fun saveAlt(id: Long, t: String, a: String) { Cfg.put("mlat_$id", if (t.isBlank() && a.isBlank()) "" else t.trim() + "\u0001" + a.trim()) }
     /** (v306) مفاتيح الطلبات النصية الصغيرة (ألبوم/تصحيح/صيغة إنجليزي): مفتاح الصور/الوضع البصري الأول (لوحده)، وبعده الأساسية — فمفاتيح السماع الأساسية بتفضل فاضية للمقاطع */
-    fun textKeys(): List<String> = (Cfg.keys("viskeys") + Cfg.allMainKeys()).distinct()
+    fun textKeys(): List<String> = EngineRegistry.llm()?.keys(true) ?: emptyList()
     fun hasArabic(s: String) = Regex("[\\u0600-\\u06FF]").containsMatchIn(s)
 
     /**
@@ -48,13 +48,14 @@ object SongId {
         Thread {
             var lt = ""; var la = ""
             try {
-                val keys = textKeys()
+                val llm = EngineRegistry.llm()
+                val keys = if (llm == null) emptyList() else textKeys()
                 val p = "The song title and the singer name below are written in Arabic. Write the SAME song and the SAME singer in English letters exactly the way they are officially written on Spotify / Apple Music / YouTube Music if you know that spelling; otherwise use a standard transliteration (do NOT translate the meaning, and do NOT change who the singer is). " +
                     "If a field is empty or already in English letters, return it as it is.\nTitle: \"$title\"\nSinger: \"$artist\"\n" +
                     "Output one JSON object only, no markdown: {\"title_latin\":\"\",\"artist_latin\":\"\"}"
                 for (k in keys.take(3)) {
                     try {
-                        val r = Api.generate(Models.DEFAULT, k, p, null, 600, 0.0, true, false)
+                        val r = llm!!.call(k, LlmReq(p, null, 600, 0.0, json = true, light = true))
                         val j = parseJson(r.text)
                         if (j != null) {
                             lt = j.optString("title_latin").trim(); la = j.optString("artist_latin").trim()
@@ -76,8 +77,10 @@ object SongId {
         Thread {
             var out: SongMatch? = null; var msg = ""
             try {
+                val llm = EngineRegistry.llm()
+                if (llm == null) { onDone(null, EngineRegistry.noLlmMsg()); return@Thread }
                 val keys = textKeys()
-                if (keys.isEmpty()) { onDone(null, "مفيش مفتاح جيميناي"); return@Thread }
+                if (keys.isEmpty()) { onDone(null, "مفيش مفتاح للمحرك الحالي"); return@Thread }
                 fun fld(label: String, v: String, wrong: Boolean) =
                     if (v.isBlank()) "$label: (unknown — find it)\n" else if (wrong) "$label: \"$v\"  ← WRONG, reported by the user; never return this (or a trivial spelling variant) again\n" else "$label: \"$v\"  ← CORRECT (verified by the user — treat as ground truth)\n"
                 val p = buildString {
@@ -96,13 +99,13 @@ object SongId {
                 loop@ for (k in keys.take(3)) {
                     for (useSearch in booleanArrayOf(true, false)) {
                         try {
-                            val r = Api.generate(Models.DEFAULT, k, p, null, 1500, 0.0, true, useSearch)
+                            val r = llm.call(k, LlmReq(p, null, 1500, 0.0, json = true, search = useSearch, light = true))
                             j = parseJson(r.text); if (j != null) break@loop
-                        } catch (e: ApiErr) { msg = e.message ?: ""; if (e.code == 429) continue@loop }
+                        } catch (e: LlmErr) { msg = e.message ?: ""; if (e.code == 429) continue@loop }
                         catch (e: Throwable) { msg = e.message ?: "" }
                     }
                 }
-                if (j == null) { onDone(null, "جيميناي ما ردّش" + (if (msg.isNotBlank()) ": $msg" else "")); return@Thread }
+                if (j == null) { onDone(null, "المحرك ما ردّش" + (if (msg.isNotBlank()) ": $msg" else "")); return@Thread }
                 val jj: JSONObject = j
                 fun g(k: String) = jj.optString(k).trim()
                 var title = if (wrongTitle) g("title") else m.title
@@ -182,8 +185,8 @@ object SongId {
         val app = ctx.applicationContext
         Thread {
             try {
-                val keys = Cfg.allMainKeys()
-                if (keys.isEmpty()) { onDone(null, "مفيش توكن AudD ولا مفتاح Gemini — ضيف واحد منهم"); return@Thread }
+                val keys = EngineRegistry.llm(audio = true)?.keys() ?: emptyList()
+                if (keys.isEmpty()) { onDone(null, "مفيش توكن AudD ولا مفتاح للمحرك الحالي — ضيف واحد منهم"); return@Thread }
                 val w = loadWindow(app, t, startSec)
                 if (w == null) { onDone(null, "المقطع ده صامت — شغّل الأغنية لحد جزء فيه صوت وجرّب تاني"); return@Thread }
                 ask(keys, w.bytes, w.durSec, t.title, t.artist, avoid, false, 4, onDone)
@@ -231,27 +234,26 @@ object SongId {
 
     /** يسأل جيميناي (بحث جوجل الأول، وبدونه لو الموديل/المفتاح رفض) على كذا مفتاح. على خيط خلفية. بيرجّع (المرشحين بترتيب الأرجحية، رسالة الخطأ) */
     private fun askList(keys: List<String>, wav: ByteArray, durSec: Double, hintTitle: String, hintArtist: String, avoid: List<String>, captured: Boolean, maxKeys: Int, multi: Boolean): Pair<List<SongMatch>, String> {
-        val model = Models.DEFAULT   // (v295) دايمًا gemini-flash-lite-latest للتعرّف
-        Api.readTimeoutOverride.set(180000)
+        val llm = EngineRegistry.llm(audio = true) ?: return emptyList<SongMatch>() to EngineRegistry.noLlmMsg()   // (v295) التعرّف دايمًا بالموديل الخفيف
         var res: JSONObject? = null; var err = ""
         try {
             for (k in 0 until keys.size.coerceAtMost(maxKeys)) {
                 val key = keys[k % keys.size]
                 for (useSearch in booleanArrayOf(false)) {   // (v295) من غير بحث جوجل: هو سبب الـ429
                     try {
-                        val r = Api.generate(model, key, prompt(durSec, hintTitle, hintArtist, avoid, captured, useSearch, multi), wav, 4096, 0.1, true, useSearch)
+                        val r = llm.call(key, LlmReq(prompt(durSec, hintTitle, hintArtist, avoid, captured, useSearch, multi), wav, 4096, 0.1, json = true, search = useSearch, light = true, timeoutMs = 180000))
                         val j = parseJson(r.text)
                         if (j != null) { res = j; break }
                         err = "رد غير مفهوم"
-                    } catch (e: ApiErr) {
+                    } catch (e: LlmErr) {
                         err = e.message ?: ""
                         if (e.code == 429) break   // الكوتة على المفتاح ده: نجرّب المفتاح اللي بعده مباشرة
                     } catch (e: Throwable) { err = e.message ?: "" }
                 }
                 if (res != null) break
             }
-        } finally { Api.readTimeoutOverride.remove() }
-        val j = res ?: return emptyList<SongMatch>() to "جيميناي ما ردّش: $err"
+        } finally { }
+        val j = res ?: return emptyList<SongMatch>() to "المحرك ما ردّش: $err"
         val out = ArrayList<SongMatch>()
         fun add(o: JSONObject) {
             val title = o.optString("title").trim(); var artist = o.optString("artist").trim()
@@ -341,8 +343,8 @@ object SongId {
     fun geminiClip(wav: ByteArray, avoid: List<String>, onDone: (SongMatch?, String) -> Unit) {
         Thread {
             try {
-                val keys = Cfg.allMainKeys()
-                if (keys.isEmpty()) { onDone(null, "مفيش توكن AudD ولا مفتاح Gemini"); return@Thread }
+                val keys = EngineRegistry.llm(audio = true)?.keys() ?: emptyList()
+                if (keys.isEmpty()) { onDone(null, "مفيش توكن AudD ولا مفتاح للمحرك الحالي"); return@Thread }
                 val dur = ((wav.size - 44).coerceAtLeast(0) / 2) / 16000.0   // WAV 16kHz mono PCM16
                 ask(keys, wav, dur, "", "", avoid, true, 3, onDone)
             } catch (e: Throwable) { LogStore.err("songid-geminiclip", e); onDone(null, "فشل: " + (e.message ?: "")) }

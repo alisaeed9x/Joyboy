@@ -2584,7 +2584,7 @@ open class PlayerActivity : Activity(), Host {
     // (v552) سوفت صب: لما تدوس «ترجم» (جيميناي/ويسبر/أي محرك) والفيديو فيه ترجمة جاهزة، بنسألك تترجمها بدل الصوت وتختار المسار — بدل زرار «ترجمة السوفت صب» القديم
     /** (v638) سطر بيشرح خطة الترجمة بجيميناي حسب عدد المفاتيح اللي عندك */
     private fun sfPlanNote(): String = try {
-        val k = (Cfg.allMainKeys() + Cfg.keys("viskeys")).distinct().filter { it.length > 10 }.size
+        val k = (EngineRegistry.llm()?.keys(true) ?: emptyList()).filter { it.length > 10 }.size
         val (t, r) = SubFileTr.multiPlan(k)
         if (k >= 2) " · $t يترجموا الملف كامل + $r ينقّحوا" else ""
     } catch (_: Throwable) { "" }
@@ -3962,7 +3962,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** يوقف المشغّل خالص، يسلّم الترجمة لخدمة الخلفية (إشعار بالتقدم والوقت المتبقي) ويطلع بره التطبيق من غير ما يقفله */
     fun translateInBackground(goHome: Boolean = true, src: String = "المشغّل (زرار 🌙)") {
-        if (Cfg.allMainKeys().isEmpty() && conf.keys.isEmpty() && conf.backup.isEmpty()) { say("ضيف مفتاح API الأول"); return }
+        if (EngineRegistry.current().keys.all().isEmpty() && conf.keys.isEmpty() && conf.backup.isEmpty()) { say("ضيف مفتاح API الأول"); return }
         if (incognito) { say("🕶 الترجمة بالخلفية مش متاحة في التخفي"); return }
         if (remote) { say("🌙 الترجمة بالخلفية مش متاحة وانت متحكم في التلفزيون — الترجمة شغّالة على التلفزيون نفسه"); return }   // (v568)(v1196) كان بيرجع بصمت
         if (handedOff) { say("🌙 الترجمة بالفعل شغّالة في الخلفية"); return }   // (v1196)
@@ -6187,7 +6187,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v1320) جلب موديلات المفتاح من جوجل واختيار واحد بيتطبّق على كل المفاتيح — نفس زرار الإعدادات (تغيير يدوي بس، مفيش fallback) */
     private fun modelsPick() {
-        val k = try { Cfg.allMainKeys().filter { it.isNotBlank() }.firstOrNull() } catch (_: Throwable) { null }
+        val k = try { EngineRegistry.current().keys.all().filter { it.isNotBlank() }.firstOrNull() } catch (_: Throwable) { null }
         if (k == null) { Notice.show(this, "ضيف مفتاح API الأول", 2300L); return }
         Notice.show(this, "⏳ بجيب الموديلات…", 2300L)
         Thread {
@@ -7610,7 +7610,7 @@ open class PlayerActivity : Activity(), Host {
         // (v110) علامة ✔ فوق: لو الترجمة لسه ما خلصتش، كمّلها في الخلفية أول ما أخرج
         // (v232) مفيش ترجمة في الخلفية من غير موافقتك: لو الترجمة لسه ما خلصتش بنسألك، و«لا» = بتتقفل خالص ومفيش أي استهلاك نت
         val unfinished = !incognito && !handedOff && engineStarted && durMs > 0 && PlayerLogic.percent(engine.coveredSec(), durMs / 1000.0) < 99
-        val hasKey = Cfg.allMainKeys().isNotEmpty() || conf.keys.isNotEmpty() || conf.backup.isNotEmpty()
+        val hasKey = EngineRegistry.current().keys.all().isNotEmpty() || conf.keys.isNotEmpty() || conf.backup.isNotEmpty()
         if (unfinished && hasKey && Cfg.bool("ask_bg_exit", true)) { askBgOnExit(); return }
         if (ytPage && ytTryDock()) return   // (v1356) Back من صفحة المشاهدة = تصغير للدوك العايم زي يوتيوب مش قفل الفيديو (بطلب علي) — لو الدوك مش متاح يكمّل للقفل العادي
         closeNoBg()
@@ -7808,7 +7808,7 @@ open class PlayerActivity : Activity(), Host {
     private fun touchSubs() = runOnUiThread { curIdx = -2; dirty = true }
 
     fun runTool(label: String, instruction: String, all: Boolean) {
-        if (Cfg.allMainKeys().isEmpty() && conf.keys.isEmpty()) { say("ضيف مفتاح API الأول"); return }
+        if (EngineRegistry.current().keys.all().isEmpty() && conf.keys.isEmpty()) { say("ضيف مفتاح API الأول"); return }
         say("بدأ: $label…")
         engine.rewriteAll(label, instruction, if (all) 0.0 else player.currentPosition / 1000.0, { _ -> }) { n ->
             say(if (n > 0) "✅ $label: اتغيّرت $n جملة (تقدر ترجع من 🗂 ترجمات الفيديو)" else "$label: مفيش جمل اتغيّرت"); touchSubs()
@@ -7891,7 +7891,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v151) بينفّذ كل الخيارات المحددة في قايمة ✨ بالترتيب بدوسة واحدة، وكل خطوة بتستنى اللي قبلها */
     fun applyAiOptions(sel: Collection<String> = aiSel) {
         if (sel.isEmpty()) { say("اختار خيار واحد على الأقل من القايمة"); return }
-        if (Cfg.allMainKeys().isEmpty() && conf.keys.isEmpty()) { say("ضيف مفتاح API الأول"); return }
+        if (EngineRegistry.current().keys.all().isEmpty() && conf.keys.isEmpty()) { say("ضيف مفتاح API الأول"); return }
         val order = listOf("refine", "dial", "family", "pron", "dedup").filter { it in sel }
         val results = ArrayList<String>()
         var stopped = false

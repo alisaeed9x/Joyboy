@@ -89,9 +89,9 @@ object SubAlign {
         return fr.map { Math.min(hi, Math.max(20.0, dur * it - w / 2)) }
     }
 
-    // ===== جيميناي =====
-    private fun keys(): List<String> = (Cfg.allMainKeys() + Cfg.keys("viskeys")).distinct().filter { it.length > 10 }
-    private fun model(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+    // ===== المحرك المختار (مكالمة صوت) =====
+    private fun llm(): EngineLlm? = EngineRegistry.llm(audio = true)
+    private fun keys(): List<String> = (llm()?.keys(true) ?: emptyList()).filter { it.length > 10 }
 
     private fun prompt(win: Int, lines: String): String =
         "You align a subtitle file to a video's audio. The audio is a short excerpt (about $win seconds) taken from the video.\n" +
@@ -106,16 +106,17 @@ object SubAlign {
 
     private fun ask(prompt: String, wav: ByteArray, ks: List<String>, first: Int): String {
         var last: Exception? = null
+        val llm = llm() ?: throw Exception(EngineRegistry.noLlmMsg())
         for (attempt in 0 until Math.min(4, Math.max(ks.size, 2))) {
             val key = ks[(first + attempt) % ks.size]
-            try { return Api.generate(model(), key, prompt, wav, 8192, 0.1, true, false).text }
+            try { return llm.call(key, LlmReq(prompt, wav, 8192, 0.1, json = true)).text }
             catch (e: Exception) {
                 last = e
-                val code = (e as? ApiErr)?.code ?: 0
+                val code = (e as? LlmErr)?.code ?: 0
                 try { Thread.sleep(if (code == 429) 4000L * (attempt + 1) else 1500L * (attempt + 1)) } catch (_: InterruptedException) {}
             }
         }
-        throw last ?: Exception("فشل جيميناي")
+        throw last ?: Exception("فشل طلب المحرك")
     }
 
     /** نص الترجمة ← «id|text» لأسطر الكلام بس (من غير [music] و♪). لو أكتر من ١٦٠٠ سطر بنختار بالتساوي */
@@ -163,7 +164,8 @@ object SubAlign {
      */
     fun run(audio: AudioSource, durSec: Double, cues: List<SubFileTr.Cue>, report: (String) -> Unit, cancel: () -> Boolean): Outcome {
         val ks = keys()
-        if (ks.isEmpty()) return Outcome(null, "مفيش مفتاح جيميناي — ضيفه من الإعدادات (ضبط التوقيت بيسمع الصوت بجيميناي)", 0, "")
+        if (llm() == null) return Outcome(null, EngineRegistry.noLlmMsg(), 0, "")
+        if (ks.isEmpty()) return Outcome(null, "مفيش مفتاح للمحرك الحالي — ضيفه من الإعدادات (ضبط التوقيت بيسمع الصوت بالمحرك)", 0, "")
         val (lines, valid) = linesFor(cues)
         if (valid.size < 8) return Outcome(null, "الترجمة قصيرة أو أغلبها وصف أصوات — مفيش كلام كفاية للمطابقة", 0, "")
         val all = ArrayList<P>()
@@ -180,7 +182,7 @@ object SubAlign {
             val reply = try { ask(prompt(len.toInt(), lines), chunk.bytes, ks, first + wi) }
             catch (e: Throwable) {
                 LogStore.err("SubAlign:ask", e)
-                if (all.isEmpty() && wi == pos.size - 1) return Outcome(null, "جيميناي ما ردّش: " + (e.message ?: "").take(70), used, lang)
+                if (all.isEmpty() && wi == pos.size - 1) return Outcome(null, "المحرك ما ردّش: " + (e.message ?: "").take(70), used, lang)
                 continue
             }
             val (ps, lg) = pairsOf(reply, chunk.startSec, chunk.durSec.takeIf { it > 1.0 } ?: len, cues, valid)

@@ -88,6 +88,7 @@ object FastId {
      */
     private fun race(keys: List<String>, clips: List<WavChunk>, prompt: String, maxTok: Int, timeoutMs: Int, stop: () -> Boolean, accept: (JSONObject) -> Boolean): Pair<JSONObject?, String> {
         if (keys.isEmpty() || clips.isEmpty()) return null to "مفيش مفتاح أو مقطع"
+        val llm = EngineRegistry.llm(audio = true) ?: return null to EngineRegistry.noLlmMsg()
         val n = minOf(2, keys.size, clips.size).coerceAtLeast(1)
         val win = AtomicReference<JSONObject?>(null)
         val err = AtomicReference("")
@@ -97,20 +98,19 @@ object FastId {
         for (i in 0 until n) {
             Thread {
                 try {
-                    Api.readTimeoutOverride.set(timeoutMs)
                     val rot = keys.drop(i % keys.size) + keys.take(i % keys.size)   // كل مقطع يبدأ بمفتاح مختلف
                     for (k in rot.take(3)) {
                         if (done.get() || stop()) break
                         try {
-                            val r = Api.generate(Models.DEFAULT, k, prompt, clips[i % clips.size].bytes, maxTok, 0.0, true, false)
+                            val r = llm.call(k, LlmReq(prompt, clips[i % clips.size].bytes, maxTok, 0.0, json = true, light = true, timeoutMs = timeoutMs))
                             val j = parseJson(r.text)
                             if (j != null && accept(j)) { if (win.compareAndSet(null, j)) { done.set(true); latch.countDown() }; break }
                             if (j == null) err.set("رد غير مفهوم")
-                        } catch (e: ApiErr) { err.set(e.message ?: ""); if (e.code != 429 && e.code != 503 && e.code != 500) break }
+                        } catch (e: LlmErr) { err.set(e.message ?: ""); if (e.code != 429 && e.code != 503 && e.code != 500) break }
                         catch (e: Throwable) { err.set(e.message ?: ""); break }
                     }
                 } catch (e: Throwable) { LogStore.err("fastid-race", e) }
-                finally { try { Api.readTimeoutOverride.remove() } catch (_: Throwable) {}; if (left.decrementAndGet() == 0) latch.countDown() }
+                finally { if (left.decrementAndGet() == 0) latch.countDown() }
             }.apply { isDaemon = true }.start()
         }
         latch.await(timeoutMs.toLong() + 5000L, TimeUnit.MILLISECONDS)
@@ -147,8 +147,10 @@ object FastId {
         val app = ctx.applicationContext
         Thread {
             try {
-                val keys = Cfg.allMainKeys()
-                if (keys.isEmpty()) { onDone(null, "مفيش مفتاح Gemini"); return@Thread }
+                val llm = EngineRegistry.llm(audio = true)
+                if (llm == null) { onDone(null, EngineRegistry.noLlmMsg()); return@Thread }
+                val keys = llm.keys()
+                if (keys.isEmpty()) { onDone(null, "مفيش مفتاح للمحرك الحالي"); return@Thread }
                 val hint = SongId.cleanHint(t.title)
                 var artist: String; var artistLat: String; var artistConf: Int
                 val saved = loadPart(t.id)
@@ -192,15 +194,14 @@ object FastId {
                 // ===== 3) الألبوم (نصي من غير صوت، مهلة قصيرة — لو فشل نكمّل من غيره) =====
                 var album = ""; var albumLat = ""
                 try {
-                    Api.readTimeoutOverride.set(10000)
                     for (k in SongId.textKeys().take(2)) {
                         try {
-                            val r = Api.generate(Models.DEFAULT, k, albumPrompt(title, artist), null, 200, 0.0, true, false)
+                            val r = llm.call(k, LlmReq(albumPrompt(title, artist), null, 200, 0.0, json = true, light = true, timeoutMs = 10000))
                             val j = parseJson(r.text)
                             if (j != null) { album = j.optString("album").trim(); albumLat = j.optString("album_latin").trim(); break }
-                        } catch (e: ApiErr) { if (e.code != 429) break } catch (_: Throwable) { break }
+                        } catch (e: LlmErr) { if (e.code != 429) break } catch (_: Throwable) { break }
                     }
-                } finally { try { Api.readTimeoutOverride.remove() } catch (_: Throwable) {} }
+                } catch (_: Throwable) {}
 
                 forgetPart(t.id)
                 onDone(SongMatch(title, artist, album, minOf(artistConf, titleConf), titleLat, artistLat, 1, albumLat), "")

@@ -9,9 +9,10 @@ object GemPlug : EnginePlug {
     override val modeAac = "g_aac"
     override val modeTxOnly = "ai_only"
     override val caps = EngineCaps(dialect = true, tone = true, visual = true, translates = true, transcribeOnly = true, balanced = true, fileTranslate = true, audioIn = true, imageIn = true, search = true, json = true)
+    override val llm: EngineLlm = GemLlm
     override val keysHintTr = " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق"
     override val keys = object : EngineKeys {
-        override fun all(): List<String> = Cfg.allMainKeys()
+        override fun all(): List<String> = GemKeys.all()
         override fun add(k: String): Boolean {
             if (has(k)) return false
             Cfg.p.edit().putString("keys", (Cfg.keys("keys") + k).joinToString("\n")).apply(); return true

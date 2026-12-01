@@ -18,7 +18,7 @@ object Onboarding {
             if (act.isFinishing || act.isDestroyed) return
             if (Cfg.str(FLAG, "") == "1") return
             // مستخدم قديم عنده مفاتيح: نعلّم من غير ما نزعجه
-            if (Cfg.allMainKeys().isNotEmpty()) { Cfg.put(FLAG, "1"); return }
+            if (EngineRegistry.current().keys.all().isNotEmpty()) { Cfg.put(FLAG, "1"); return }
             val th = Themes.current()
             val ui = Ui(act, th)
             gate(act, ui, th)

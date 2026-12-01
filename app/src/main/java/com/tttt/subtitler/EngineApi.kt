@@ -36,7 +36,27 @@ interface EngineKeys {
 /** مدخلات جلسة ترجمة لفيديو واحد (المشغّل بيبنيها والمحرك بيحوّلها لجلسته) */
 class EngineSessionArgs(val conf: Conf, val openSource: () -> AudioSource, val store: Store?, val host: Host, val pb: PromptBuilder)
 
+/** (v1503) طلب نص/صوت واحد للميزات الجانبية (تعرّف أغاني، كلمات، محاذاة، كابشن حي…). light = موديل خفيف للمهام القصيرة · timeoutMs = مهلة القراءة */
+class LlmReq(val prompt: String, val audio: ByteArray? = null, val maxTokens: Int = 1024, val temp: Double = 0.0,
+             val json: Boolean = false, val search: Boolean = false, val light: Boolean = false, val timeoutMs: Int? = null,
+             /** طلب صورة (الوضع البصري): jpeg + تعليمات نظام + موديل بعينه (null = موديل المحرك) */
+             val image: ByteArray? = null, val system: String? = null, val model: String? = null)
+class LlmRes(val text: String)
+/** خطأ طلب عام (code = كود HTTP لو فيه، 401 = مفيش مفتاح، 0 = غير معروف) */
+class LlmErr(val code: Int, msg: String) : Exception(msg)
+
+/** (v1503) مكالمة LLM للميزات الجانبية: كل محرك بيطبّقها بمفاتيحه وموديلاته (R1/R4)، وبترمي LlmErr بس */
+interface EngineLlm {
+    /** مفاتيح المحرك لمكالمات الميزات الجانبية. wide = مع مفاتيح الصور/الإضافية لو المحرك عنده */
+    fun keys(wide: Boolean = false): List<String>
+    /** مفاتيح مخصوصة لطلبات الصور (الوضع البصري المستمر بيستخدمها لوحدها عشان ما يزاحمش الترجمة) */
+    fun visionKeys(): List<String> = emptyList()
+    fun call(key: String, r: LlmReq): LlmRes
+}
+
 interface EnginePlug {
+    /** مكالمات الميزات الجانبية (null = المحرك مالوش دعم نصي → الميزة بتقول كده بدل ما تروح لمحرك تاني، R6) */
+    val llm: EngineLlm? get() = null
     /** جلسة ترجمة جديدة لفيديو (S5): المحرك بيملك تنفيذها بالكامل */
     fun createSession(a: EngineSessionArgs): EngineBackend
     /** بيتنادى مرة مع بدء الإعدادات (Cfg.p جاهز): ربط حالة المحرك وهجراته الخاصة */

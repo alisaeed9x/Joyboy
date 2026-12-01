@@ -19,7 +19,7 @@ object KeyStatus {
     private val h = Handler(Looper.getMainLooper())
     private var dlg: Dialog? = null
 
-    private fun keys(): List<String> = try { Cfg.allMainKeys().filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
+    private fun keys(): List<String> = try { GemKeys.all().filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
     private fun model(): String = try { Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT } } catch (_: Throwable) { Models.DEFAULT }
 
     /** النقطة + سطر الحالة المختصر */
