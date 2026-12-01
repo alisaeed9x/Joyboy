@@ -584,7 +584,9 @@ object PlayerPad {
 
             // ───── (v762) ⚙ إعدادات الترجمة على الموبايل (كانت بتفتح على شاشة التلفزيون) — كل ضغطة بتتبعت للتلفزيون وبتتطبّق فورًا ─────
             fun sheetSet() = sheet("⚙ إعدادات الترجمة") { body, redo, close ->
-                val mk = st.optString("ms_mk", "")
+                val mk = EngineRegistry.normMk(st.optString("ms_mk", ""))
+                val msEng = st.optString("ms_eng", "")
+                val msKeysT = st.optString("ms_keys_t", "مفاتيح")
                 val wav = msWav ?: st.optBoolean("ms_wav", true)
                 val dualL = msDual ?: st.optInt("ms_dual", 1)
                 val swapOn = msSwap ?: st.optBoolean("ms_swap", true)
@@ -603,14 +605,12 @@ object PlayerPad {
                     val names = kotlin.collections.listOf("⛔ مقفول", "🌍 ذكي", "🔁 دايمًا")
                     chipRows(body, names, 3, { l -> names.indexOf(l) == dualL }) { l -> val n = names.indexOf(l); msDual = n; mset("dual:$n"); redo() }
                 }
-                fun swapRow() = opt(body, "🔄 بديل تلقائي لو جيميناي وقف:  " + (if (swapOn) "✅ شغّال" else "⏸ مقفول")) { msSwap = !swapOn; mset("swap"); redo() }
+                fun swapRow() = opt(body, "🔄 بديل تلقائي لو " + msEng + " وقف:  " + (if (swapOn) "✅ شغّال" else "⏸ مقفول")) { msSwap = !swapOn; mset("swap"); redo() }
                 fun termRow() = opt(body, "📖 نبذة المصطلحات الطبية:  " + (if (termOn) "✅ شغّال" else "⏸ مقفول")) { msTerm = !termOn; mset("term"); redo() }
-                fun keysNote() = body.addView(label("🔑 مفاتيح جيميناي على التلفزيون: " + st.optInt("ms_keys", 0), 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(10) })
+                fun keysNote() = body.addView(label("🔑 " + msKeysT + " على التلفزيون: " + st.optInt("ms_keys", 0), 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(10) })
                 when (mk) {
-                    "gem" -> { audioSec(); dualSec(); keysNote(); swapRow(); termRow() }
-                    "fgem" -> { audioSec(); keysNote(); swapRow() }
-                    "free" -> { termRow() }
-                    "txg" -> { audioSec(); keysNote() }
+                    EngineRegistry.MK_TR -> { audioSec(); dualSec(); keysNote(); swapRow(); termRow() }
+                    EngineRegistry.MK_TX -> { audioSec(); keysNote() }
                     else -> { }
                 }
                 opt(body, "🖥 باقي الإعدادات (بتفتح على التلفزيون)") { go("modeset"); close() }

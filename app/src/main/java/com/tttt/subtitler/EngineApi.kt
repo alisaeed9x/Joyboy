@@ -31,6 +31,8 @@ interface EnginePlug {
     val modeTxOnly: String       // معرّف وضع «تفريغ بس»
     val caps: EngineCaps
     val speedPresets: List<SpeedPreset>
+    val keysTitle: String get() = "مفاتيح " + nameAr          // عنوان قسم المفاتيح في الإعدادات
+    val keysHintTr: String get() = ""                          // شرح توزيع المفاتيح في وضع الترجمة (اختياري)
 
     fun modeId(wav: Boolean): String = if (wav) modeWav else modeAac
     fun isOwnMode(id: String): Boolean = id == modeWav || id == modeAac

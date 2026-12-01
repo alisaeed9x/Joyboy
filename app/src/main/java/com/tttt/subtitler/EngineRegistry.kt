@@ -22,6 +22,13 @@ object EngineRegistry {
         return p
     }
 
+    /** مفاتيح وضع الإعدادات (بروتوكول موبايل/تلفزيون): tr = ترجمة · tx = تفريغ بس. القيم القديمة alias دايم */
+    const val MK_TR = "tr"
+    const val MK_TX = "tx"
+    fun normMk(mk: String): String = when (mk) { "gem", "fgem", "free", MK_TR -> MK_TR; "txg", MK_TX -> MK_TX; else -> mk }
+    /** هل المعرّف ده وضع «تفريغ بس» عند أي محرك مركّب */
+    fun isTxOnlyId(id: String): Boolean = ALL.any { it.modeTxOnly == id }
+
     /** خطة ترجمة بالمحرك الحالي */
     fun translatePlan(dia: String): TrWizard.Plan = TrWizard.Plan("online", TrWizard.CURRENT, "", "", current().id, dia = dia)
 

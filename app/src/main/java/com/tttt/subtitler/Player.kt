@@ -182,6 +182,7 @@ open class PlayerActivity : Activity(), Host {
             j.put("ms_mk", curModeKey())
             j.put("ms_wav", AudioEnc.preset() == AudioEnc.NORMAL); j.put("ms_dual", Cfg.int("dual_listen", 1))
             j.put("ms_term", TermNotes.enabled())
+            j.put("ms_eng", EngineRegistry.current().nameAr); j.put("ms_keys_t", EngineRegistry.current().keysTitle)
             j.put("ms_keys", Cfg.keys("keys").size + Cfg.keys("extra").size + Cfg.keys("backup").size)
         } catch (_: Throwable) {}
         j.put("hsub", try { hasSubsNow() } catch (_: Throwable) { false })
@@ -2877,7 +2878,7 @@ open class PlayerActivity : Activity(), Host {
     private fun balancedWanted(): Boolean = Cfg.bool("tr_bal", false)
     /** المتوازن على ترجمة جيميناي الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب) على المحرك القديم زي ما هي */
     private fun balancedPath(): Boolean = try {
-        !remote && balancedWanted() && Cfg.str("tr_engine", "gem") != "off" &&   // (v1466) جيميناي هو المحرك الوحيد
+        !remote && balancedWanted() && Cfg.str("tr_engine", EngineRegistry.current().cfgEngineTag) != "off" &&   // (v1466) جيميناي هو المحرك الوحيد
            
             EngineRegistry.current().isOwnMode(Strict.id()) && SourceMode.get() == SourceMode.AUDIO && conf.keys.isNotEmpty()
     } catch (_: Throwable) { false }
@@ -3420,12 +3421,12 @@ open class PlayerActivity : Activity(), Host {
         sfSidecar()?.let { sc -> col.addView(shRow("📄 ترجمة ملف الترجمة", sc.name) { closeSheet(); h.post { sfEngineChoice("ملف الترجمة") { e -> sfRun("soft", e) } } }) }
         col.addView(shSection("🔤 نظام الترجمة"))
         // (v1136) 4 محطات في سلايدر واحد (أسرع · سريع · متوازن · دقيق) بدل أربع صفوف — وصف الحالي في العنوان
-        val gemNow = mk == "gem"
+        val gemNow = mk == EngineRegistry.MK_TR
         col.addView(shRow(EngineRegistry.current().let { it.icon + " ترجم بـ" + it.nameAr }, if (gemNow) "✓ الحالي" else when (try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { engineStart() } })
         col.addView(shNote("لهجات + أسلوب + بصري · محتاج نت"))
-        col.addView(shRow("✍ تفريغ بس", if (mk == "txg") "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { engineTranscribeStart() } })
+        col.addView(shRow("✍ تفريغ بس", if (mk == EngineRegistry.MK_TX) "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { engineTranscribeStart() } })
         col.addView(shSection("🎛 المحرك"))   // (v1433) اختيار المحرك من شاشة «المحرك والترجمة» بس — مفيش تبديل محرك جوه القايمة
-        col.addView(shRow("🎛 المحرك والترجمة", "جيميناي", true) { closeSheet(); h.post { trSettings(trAnchor ?: findViewById<View>(android.R.id.content)) } })
+        col.addView(shRow("🎛 المحرك والترجمة", EngineRegistry.current().nameAr, true) { closeSheet(); h.post { trSettings(trAnchor ?: findViewById<View>(android.R.id.content)) } })
     }
 
     fun translateMenu(anchor: View) {
@@ -3816,11 +3817,11 @@ open class PlayerActivity : Activity(), Host {
     /** dialect = لهجة/لغة الترجمة · tone = أسلوب وعائلي/صريح/ضمائر/تنقيح (🗣) · visual = الوضع البصري 👁 · translates = بيترجم أصلًا */
     private class Caps(val dialect: Boolean, val tone: Boolean, val visual: Boolean, val translates: Boolean)
     private fun caps(mk: String = curModeKey()): Caps = when (mk) {
-        "gem" -> Caps(dialect = true, tone = true, visual = true, translates = true)      // (v741) جيميناي لوحده: كل حاجة شغّالة
+        EngineRegistry.MK_TR -> EngineRegistry.current().caps.let { Caps(dialect = it.dialect, tone = it.tone, visual = it.visual, translates = it.translates) }   // (v1492) من إمكانيات المحرك الحالي
         else -> Caps(false, false, false, false)                                          // تفريغ بس: مفيش ترجمة
     }
     private fun modeName(mk: String = curModeKey()): String = when (mk) {
-        "txg" -> "✍ تفريغ بـ" + EngineRegistry.current().nameAr
+        EngineRegistry.MK_TX -> "✍ تفريغ بـ" + EngineRegistry.current().nameAr
         else -> EngineRegistry.current().let { it.label() + " لوحده (" + (if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC") + ")" }
     }
     private var trAiB: TextView? = null
@@ -3842,14 +3843,14 @@ open class PlayerActivity : Activity(), Host {
     }
     /** (v450) اسم الوضع الحالي مختصر على زرار «ترجم» عشان تعرف الوضع من غير ما تفتح القايمة */
     private fun modeShort(): String = when (curModeKey()) {
-        "txg" -> "✍ تفريغ ☁"; else -> "☁ جيميناي"
+        EngineRegistry.MK_TX -> "✍ تفريغ ☁"; else -> EngineRegistry.current().let { it.icon + " " + it.nameAr }
     }
     private fun curModeKey(): String {
         val id = Strict.id()
-        if (id == "ai_only") return "txg"
+        if (EngineRegistry.isTxOnlyId(id)) return EngineRegistry.MK_TX
         val sp = TrWizard.savedPlan()
-        if (sp != null && sp.only) return "txg"
-        return "gem"
+        if (sp != null && sp.only) return EngineRegistry.MK_TX
+        return EngineRegistry.MK_TR
     }
 
     /** يطبّق الإعدادات الحالية على المحرك الشغّال من غير ما يبدأ ولا يعيد حاجة */
@@ -3908,8 +3909,8 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shNote("بيستهلك طلبات جيميناي أكتر (باتش واحد = طلبين + سماعات قصيرة للخلافات). محتاج مفتاحين على الأقل."))
         }
         fun keysSection() {
-            col.addView(shHead("🔑 مفاتيح جيميناي", "$keysN مفتاح" + (if (mk == "gem") " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق" else "")))
-            col.addView(shRow("➕ ضيف مفتاح جيميناي") {
+            col.addView(shHead("🔑 " + EngineRegistry.current().keysTitle, "$keysN مفتاح" + (if (mk == EngineRegistry.MK_TR) EngineRegistry.current().keysHintTr else "")))
+            col.addView(shRow("➕ ضيف مفتاح " + EngineRegistry.current().nameAr) {
                 setPop?.dismiss()
                 showKeyGuide { k ->
                     val cur = Cfg.keys("keys")
@@ -3927,14 +3928,14 @@ open class PlayerActivity : Activity(), Host {
 
         if (page == null) {
             // ---- الصفحة الرئيسية: صف لكل قسم بقيمته ----
-            val head = if (mk == "txg") "☁ تفريغ جيميناي" else "☁ جيميناي لوحده"
+            val head = EngineRegistry.current().let { if (mk == EngineRegistry.MK_TX) it.icon + " تفريغ " + it.nameAr else it.icon + " " + it.nameAr + " لوحده" }
             col.addView(shHead("🔧 متقدم", head + " · بتتطبّق فورًا وانت شغّال"))
             col.addView(shRow("→ رجوع لإعدادات الترجمة") { setPop?.dismiss(); h.post { trSettings(anchor) } })
             if (caps(mk).dialect) col.addView(shRow("🌐 اللهجة والأسلوب", Cfg.str("conv_dialect", "").ifBlank { "فصحى" }, true) { setPop?.dismiss(); langPopup(anchor) })
             else col.addView(shNote(if (caps(mk).translates) "الوضع ده بيترجم فصحى حرفية بس" else "مفيش ترجمة في الوضع ده (تفريغ بس)"))
             fun hAudio() = col.addView(shRow("🎧 جودة الصوت", if (AudioEnc.preset() == AudioEnc.NORMAL) "WAV" else "AAC", true) { go("audio") })
-            fun hKeys() = col.addView(shRow("🔑 مفاتيح جيميناي", "$keysN", true) { go("keys") })
-            if (mk == "txg") { hAudio(); hKeys() } else {
+            fun hKeys() = col.addView(shRow("🔑 " + EngineRegistry.current().keysTitle, "$keysN", true) { go("keys") })
+            if (mk == EngineRegistry.MK_TX) { hAudio(); hKeys() } else {
                 hAudio(); hKeys()
                 col.addView(shNote("🧠 الموديل: " + Cfg.str("model", Models.DEFAULT).ifBlank { Models.DEFAULT } + " (ثابت)"))
                 termRow()

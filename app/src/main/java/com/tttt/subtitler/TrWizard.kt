@@ -120,7 +120,7 @@ object TrWizard {
                 val id = Cfg.str("tr_mode_id", "")
                 val base = when (id) {
                     "g_wav" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · WAV"); "g_aac" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · AAC")
-                    "ai_only" -> "✍ تفريغ ذكاء صناعي"
+                    EngineRegistry.current().modeTxOnly -> "✍ تفريغ ذكاء صناعي"
                     else -> if (pl.only) "✍ تفريغ بس" else "☁ أونلاين"
                 }
                 val parts = ArrayList<String>(); parts.add(base)
@@ -301,7 +301,7 @@ object TrWizard {
 
         fun afterModePick() {
             // (v410) تفريغ بس: مفيش لهجة ولا أسلوب
-            if (onlySw || mId == "ai_only") { finishModes("audio", null); return }
+            if (onlySw || mId == EngineRegistry.current().modeTxOnly) { finishModes("audio", null); return }
             // (v435) جيميناي: اللهجة والأسلوب والشدة من الإعدادات زي ما هي — مفيش أسئلة تاني (تتغيّر من ⚙ ← 🌐 اللهجة والأسلوب)
             dia = TrWizard.dialectWanted(); diaSet = true
             finishModes("audio", null)
@@ -312,7 +312,7 @@ object TrWizard {
             mId = id; afterDl = null; hubActive = true; hubFlow = false; presetFlow = false; live = false; repoToHub = false
             when (id) {
                 "g_wav", "g_aac" -> { src = "gemini"; tr = "gemini"; gp = CURRENT }
-                "ai_only" -> { src = "gemini"; tr = "none"; trId = "" }
+                EngineRegistry.current().modeTxOnly -> { src = "gemini"; tr = "none"; trId = "" }
             }
             if (onlySw && id in setOf("g_wav", "g_aac")) tr = "none"   // (v410)
             normalize(); sync()
@@ -334,7 +334,7 @@ object TrWizard {
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
             opt("☁ ترجمة بجيميناي", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == "g_wav" || mId == "g_aac") { go { stepOnlineQ() } }
             sec("✍ تفريغ بس (من غير ترجمة)")
-            opt("☁ تفريغ بجيميناي", "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == "ai_only") { pickMode("ai_only") }
+            EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }
 
@@ -663,7 +663,7 @@ object TrWizard {
                 setGravity(Gravity.CENTER)
             }
             dlg.onBack = { if (hist.size > 1) { back(); true } else false }
-            go { if (entry == "gem") stepOnlineQ() else stepModes() }   // (v427) (v360) الأوضاع المبسّطة؛ الخط الكامل (v291/v279) من «⋯ متقدّم»  ·  (v291) ⓪ المصدر ← (v279) شاشة الكروت (الخطوات القديمة من «⋯ أكتر»)
+            go { if (entry == "direct") stepOnlineQ() else stepModes() }   // (v427) (v360) الأوضاع المبسّطة؛ الخط الكامل (v291/v279) من «⋯ متقدّم»  ·  (v291) ⓪ المصدر ← (v279) شاشة الكروت (الخطوات القديمة من «⋯ أكتر»)
             dlg.show()
         }
     }
