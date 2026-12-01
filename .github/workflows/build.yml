@@ -76,6 +76,13 @@ jobs:
           R=app/build/test-results/testDebugUnitTest/TEST-devtests.engineisolationtest.EngineIsolationJUnit.xml
           grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*"' "$R"
           grep -q 'tests="1" skipped="0" failures="0"' "$R"
+      - name: "Isolation test failures (annotation)"
+        if: failure()
+        run: |
+          R=app/build/test-results/testDebugUnitTest/TEST-devtests.engineisolationtest.EngineIsolationJUnit.xml
+          [ -f "$R" ] || exit 0
+          MSG=$(grep -E 'FAIL |AssertionError|Exception|expected' "$R" | head -30 | python3 -c "import sys; s=sys.stdin.read()[:4000]; print(s.replace('%','%25').replace('\r','%0D').replace('\n','%0A'))")
+          echo "::error title=ISOLATION_FAILED::$MSG"
       - name: Report build errors (annotation)
         if: failure()
         run: |
