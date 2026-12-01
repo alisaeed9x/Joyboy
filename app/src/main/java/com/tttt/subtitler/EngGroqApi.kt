@@ -28,7 +28,7 @@ object GroqApi {
             val code = c.responseCode
             val body = (if (code in 200..299) c.inputStream else c.errorStream)?.readBytes()?.toString(Charsets.UTF_8) ?: ""
             if (code !in 200..299) throw java.io.IOException("HTTP " + code + " — " + body.take(80))
-            return Regex("\"id\"\s*:\s*\"([^\"]+)\"").findAll(body).map { it.groupValues[1] }.toList()
+            return Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").findAll(body).map { it.groupValues[1] }.toList()
         } finally { c.disconnect() }
     }
     fun isoOf(name: String): String = when (name.trim().lowercase()) {

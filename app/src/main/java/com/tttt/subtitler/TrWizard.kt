@@ -112,7 +112,7 @@ object TrWizard {
 
 
     fun summaryLine(): String = try {
-        if (SourceMode.get() == SourceMode.VISUAL) "👁 بصري بس"
+        if (!SourceMode.startPlan().audio) SourceMode.label()   // (v1550) بصري بس / هاردسب بس: مفيش تفاصيل صوت
         else {
             val pl = savedPlan()
             if (pl == null) "" else {
@@ -129,7 +129,7 @@ object TrWizard {
                     val st = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
                     if (st != "تلقائي" && id in setOf(EngineRegistry.current().modeWav, EngineRegistry.current().modeAac)) parts.add("🎚 $st/" + Cfg.str("tone_strength", "متوسطة"))
                 }
-                if (SourceMode.get() == SourceMode.HYBRID) parts.add("👁 بصري كمان")
+                if (SourceMode.get() == SourceMode.HYBRID) parts.add("👁 بصري كمان") else if (SourceMode.get() == SourceMode.HARDHYBRID) parts.add("🔥 هاردسب كمان")
                 parts.joinToString(" · ")
             }
         }
@@ -189,7 +189,9 @@ object TrWizard {
         val foot = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
         val hist = ArrayList<() -> Unit>()
         var viaModes = false   // (v360) الإعداد جه من الأوضاع المبسّطة (وإلا tr_mode_id بيتفضّى عشان الملخص ما يكدبش)
-        fun done(pl: Plan, save: Boolean, start: Boolean) { if (!viaModes) EngineRegistry.cfg().put("tr_mode_id", ""); onDone(pl, save, start) }
+        val engineAtOpen = EngineRegistry.current().id   // (v1550) إصلاح ربط: تغيير المحرك جوه الشاشة مابيتحفظش غير بإتمام الاختيار
+        var committed = false
+        fun done(pl: Plan, save: Boolean, start: Boolean) { committed = true; if (!viaModes) EngineRegistry.cfg().put("tr_mode_id", ""); onDone(pl, save, start) }
 
         // المسودة: بتبدأ من اللي شغّال دلوقتي (أو المحفوظ لو فيه)
         val sp = TrWizard.savedPlan()
@@ -289,7 +291,7 @@ object TrWizard {
 
         fun finishModes(s: String) {
             TrWizard.pSrc = s
-            if (s != SourceMode.VISUAL) {   // (v1530) بصري بس: مفيش إعدادات صوت بتتكتب
+            if (SourceMode.startPlan(s).audio) {   // (v1530) بصري بس/هاردسب بس: مفيش إعدادات صوت بتتكتب · (v1550) الشرط من خطة الوضع نفسها
                 if (mId in dialectModes) { Cfg.put("tone_style", if (mStyle == "تلقائي") "" else mStyle); Cfg.put("tone_strength", mDeg) }
                 if (mId == EngineRegistry.current().modeWav) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL)
                 if (mId == EngineRegistry.current().modeAac) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST)
@@ -336,7 +338,7 @@ object TrWizard {
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
             sec("🔌 المحرك")
             for (pl in EngineRegistry.ALL) opt(pl.icon + " " + pl.nameAr, if (pl.needsKey) "محتاج مفتاح ونت" else "من غير مفاتيح", pl.id == EngineRegistry.current().id) {
-                if (pl.id != EngineRegistry.current().id) { Cfg.put(EngineRegistry.KEY, pl.id); mId = pl.modeWav; mSrc = SourceMode.AUDIO }
+                if (pl.id != EngineRegistry.current().id) { Cfg.put(EngineRegistry.KEY, pl.id); mId = pl.modeWav; if (!pl.caps.imageIn) mSrc = SourceMode.AUDIO }   // (v1550) المصدر مابيرجعش صوتي إلا لو المحرك الجديد مابيدعمش البصري
                 stepModes()
             }
             opt("☁ ترجمة ب${EngineRegistry.nm}", EngineRegistry.current().keysHintTr.ifBlank { "ترجمة بالمحرك المختار" }, mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
@@ -346,6 +348,8 @@ object TrWizard {
             opt("🎙 صوتي بس", "ترجمة الصوت بس — كل المفاتيح للصوت", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
             if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة · كل المفاتيح للبصري", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
             if (EngineRegistry.current().caps.imageIn) opt("🎙+👁 هجين", "الصوت والبصري مع بعض — المفاتيح بتتقسم ٧٥٪ للصوت و٢٥٪ للبصري", mSrc == SourceMode.HYBRID) { mSrc = SourceMode.HYBRID; stepModes() }
+            if (EngineRegistry.current().caps.imageIn) opt("🔥 هاردسب بس", "ترجمة الترجمة المحروقة على الصورة بس — من غير صوت ومن غير باقي النصوص", mSrc == SourceMode.HARDSUB) { mSrc = SourceMode.HARDSUB; stepModes() }
+            if (EngineRegistry.current().caps.imageIn) opt("🎙+🔥 صوت + هاردسب", "ترجمة الصوت والترجمة المحروقة مع بعض — للألعاب والفيديوهات اللي فيها نص محروق وكلام مسموع", mSrc == SourceMode.HARDHYBRID) { mSrc = SourceMode.HARDHYBRID; stepModes() }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }
 
@@ -673,6 +677,7 @@ object TrWizard {
                 setGravity(Gravity.CENTER)
             }
             dlg.onBack = { if (hist.size > 1) { back(); true } else false }
+            dlg.setOnDismissListener { if (!committed && EngineRegistry.current().id != engineAtOpen) try { EngineRegistry.select(engineAtOpen); LogStore.add("🔌 شاشة الأوضاع اتقفلت من غير حفظ — المحرك رجع زي ما كان") } catch (_: Throwable) {} }   // (v1550) إصلاح ربط: الخروج بإلغاء بيرجّع المحرك زي ما كان
             go { if (entry == "direct") stepOnlineQ() else stepModes() }   // (v427) (v360) الأوضاع المبسّطة؛ الخط الكامل (v291/v279) من «⋯ متقدّم»  ·  (v291) ⓪ المصدر ← (v279) شاشة الكروت (الخطوات القديمة من «⋯ أكتر»)
             dlg.show()
         }

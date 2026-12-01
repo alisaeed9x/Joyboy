@@ -191,7 +191,7 @@ object Cfg {
             emptyList() /* جدول الشخصيات اليدوي اتشال — الشخصيات بتتحلل تلقائيًا */, str("gloss"),
             true, true, true,   // (v229) تحليل الشخصيات · تصحيح الضمائر · ترجمة القالب: أوتوماتيك دايمًا (اتشال مفتاحهم من الإعدادات)
             1 /* (v141) طلب واحد لكل مفتاح */, bool("hitiming", false), true /* (v229) سد الفجوات أوتوماتيك دايمًا */,
-            bool("soundtags", true), plug.llm?.visionKeys() ?: emptyList(), bool("prefine", true), rf, plug.defaultKeyMode
+            bool("soundtags", true), (try { EngineRegistry.vision()?.llm?.visionKeys() } catch (_: Throwable) { null }) ?: emptyList(), bool("prefine", true), rf, plug.defaultKeyMode   // (v1550) إصلاح ربط: نصيب البصري من المحرك البصري مش الحالي
         )
     }
 }

@@ -62,10 +62,11 @@ class KitLocalSettings(act: Activity, ui: Ui, th: Theme, plug: EnginePlug, title
     init {
         val kids = ArrayList<android.view.View>()
         kids.add(ui.text(noteText, 12f, th.muted, false))
+        val pc = EngineCfg(plug.id)   // (v1550) إصلاح ربط: الاختيارات بتتقري وتتكتب في مساحة المحرك صاحب القسم مش المحرك الحالي
         for (ch in plug.choices) {
             kids.add(ui.text(ch.title, 13f, th.text, true))
-            kids.add(ui.chips(ch.labels, { ch.labels[EngineRegistry.choiceValue(ch)] }) { n ->
-                val i = ch.labels.indexOf(n); if (i >= 0) EngineRegistry.setChoice(ch.key, i)?.let { Notice.show(act, it, 2200L) }
+            kids.add(ui.chips(ch.labels, { ch.labels[pc.int(ch.key, ch.default).coerceIn(0, ch.labels.size - 1)] }) { n ->
+                val i = ch.labels.indexOf(n); if (i >= 0) { pc.put(ch.key, i.toString()); Notice.show(act, ch.said[i], 2200L) }
             })
             if (ch.note.isNotBlank()) kids.add(ui.text(ch.note, 12f, th.muted, false))
         }

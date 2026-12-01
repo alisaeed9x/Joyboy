@@ -2740,7 +2740,7 @@ open class PlayerActivity : Activity(), Host {
         Thread {
             try { syncTxFlag("من الأول وجديد"); engine.redoAll(true) } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
             dirty = true; curIdx = -2
-            runOnUiThread { try { player.seekTo(0) } catch (_: Throwable) {}; try { if (SourceMode.get() == SourceMode.HYBRID && ::visual.isInitialized) { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}; trAsked = true; beginTranslate() }   // (v1530) «من الأول وجديد» في الهجين بيمسح المحفوظ البصري كمان
+            runOnUiThread { try { player.seekTo(0) } catch (_: Throwable) {}; try { if ((SourceMode.get() == SourceMode.HYBRID || SourceMode.get() == SourceMode.HARDHYBRID) && ::visual.isInitialized) { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}; trAsked = true; beginTranslate() }   // (v1530) «من الأول وجديد» في الهجين بيمسح المحفوظ البصري كمان · (v1550) + صوت مع هاردسب
         }.apply { isDaemon = true }.start()
     }
     private fun sfClearForBatch() {
@@ -2844,7 +2844,7 @@ open class PlayerActivity : Activity(), Host {
             engine.userPaused = false
             engineKick()
         }
-        try { if (srcPlan.visual) startVisualNow("🎙+👁 هجين") } catch (e: Throwable) { LogStore.err("Player:hybridVis", e) }   // (v1530) هجين: البصري بيشتغل مع الصوت من نفس نقطة البدء
+        try { if (srcPlan.visual) startVisualNow(SourceMode.label()) } catch (e: Throwable) { LogStore.err("Player:hybridVis", e) }   // (v1530) هجين: البصري بيشتغل مع الصوت من نفس نقطة البدء · (v1550) التسمية من الوضع نفسه (هجين / صوت + هاردسب)
         updateTr()
     }
     @Volatile private var appliedSig = ""
@@ -3642,7 +3642,7 @@ open class PlayerActivity : Activity(), Host {
                 fun enginePanel(kind: String): LinearLayout {
                     val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), 0, ui.dp(6), 0) }
                     val plug = try { EngineRegistry.byId(kind) ?: EngineRegistry.current() } catch (_: Throwable) { EngineRegistry.current() }   // (v1518) إعدادات المحرك المعلنة (R2)
-                    val audioOff = SourceMode.get() == SourceMode.VISUAL   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف
+                    val audioOff = !SourceMode.startPlan().audio   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف · (v1550) + هاردسب بس
                     // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
                     if (!audioOff && plug.speedPresets.isNotEmpty()) {
                         panel.addView(csec("السرعة"))
@@ -6177,7 +6177,7 @@ open class PlayerActivity : Activity(), Host {
         })
         engineStarted = false; updateTr()
         // «🌐 ترجمة وفرجة» من المتصفح: الترجمة تبدأ لوحدها من غير ما تدوس ▶ ترجمة
-        if (autoTr && !noSub && !askSaved && SourceMode.get() != SourceMode.VISUAL) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني
+        if (autoTr && !noSub && !askSaved && SourceMode.startPlan().audio) videoBoxRef.post   // (v1550) الشرط من خطة الوضع (صوتي/هجين/صوت+هاردسب) { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني
     }
 
     /** (v118) تبديل جودة يوتيوب في نفس المكان من غير ما التشغيل يتقطع كتير. الجودة بتتحفظ للفيديوهات الجاية (داتا أقل) */
@@ -6611,7 +6611,7 @@ open class PlayerActivity : Activity(), Host {
                 try { player.release() } catch (_: Throwable) {}
                 buildPlayer(); initEngine()
                 try { refreshList(); updateTr() } catch (_: Throwable) {}
-                val autoOk = autoTr && !noSub && !askSaved && SourceMode.get() != SourceMode.VISUAL
+                val autoOk = autoTr && !noSub && !askSaved && SourceMode.startPlan().audio   // (v1550) الشرط من خطة الوضع
                 if (autoOk) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed) beginTranslate(auto = true) }
             }
         }.apply { isDaemon = true }.start()
@@ -8128,7 +8128,7 @@ open class PlayerActivity : Activity(), Host {
     /** بيطبّق الخطة على الإعدادات اللي المحرك بيقراها وبيبدأ الترجمة */
     /** (v1530) منطق الوضع في نقطة واحدة: بصري بس = مفيش خطة صوت خالص · صوتي = البصري يقفل · هجين = البصري بيشتغل من beginTranslate لما الصوت يبدأ فعلًا */
     private fun runPlan(pl: TrWizard.Plan, startNow: Boolean = true) {
-        if (SourceMode.get() == SourceMode.VISUAL) { if (startNow) runVisualOnly(); return }
+        if (!SourceMode.startPlan().audio) { if (startNow) runVisualOnly(); return }   // (v1550) بصري بس وهاردسب بس: بصري بس من غير صوت
         runPlanCore(pl, startNow)
         if (!startNow) return   // (v399) تطبيق على المحرك بس: ماتلمسش الوضع البصري ولا تبدأ حاجة
         if (SourceMode.get() == SourceMode.AUDIO) try {
@@ -8145,12 +8145,12 @@ open class PlayerActivity : Activity(), Host {
             visAskedVid = vid
             shDialog(320) { col, close ->
                 col.addView(shHead("فيه نتايج بصرية محفوظة للفيديو ده", "الوضع البصري يبدأ من فين؟"))
-                col.addView(shRow("📍 من مكان التشغيل الحالي", "بيتخطّى الأجزاء المفحوصة") { close(); if (startVisualNow("👁 بصري بس")) say("👁 بصري بس — الترجمة الصوتية واقفة") })
-                col.addView(shRow("🔁 من الأول وجديد", "بيمسح المحفوظ البصري") { close(); try { visual.clear(); visOv.showBoxes(emptyList()); player.seekTo(0) } catch (_: Throwable) {}; if (startVisualNow("👁 بصري بس من الأول")) say("👁 بصري بس من الأول — الترجمة الصوتية واقفة") })
+                col.addView(shRow("📍 من مكان التشغيل الحالي", "بيتخطّى الأجزاء المفحوصة") { close(); if (startVisualNow(SourceMode.label())) say(SourceMode.label() + " — الترجمة الصوتية واقفة") })
+                col.addView(shRow("🔁 من الأول وجديد", "بيمسح المحفوظ البصري") { close(); try { visual.clear(); visOv.showBoxes(emptyList()); player.seekTo(0) } catch (_: Throwable) {}; if (startVisualNow(SourceMode.label() + " من الأول")) say(SourceMode.label() + " من الأول — الترجمة الصوتية واقفة") })
             }
             return
         }
-        if (startVisualNow("👁 بصري بس")) say("👁 بصري بس — الترجمة الصوتية واقفة")
+        if (startVisualNow(SourceMode.label())) say(SourceMode.label() + " — الترجمة الصوتية واقفة")
     }
 
     private fun startVisualNow(tag: String): Boolean {

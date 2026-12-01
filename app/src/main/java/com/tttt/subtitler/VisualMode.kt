@@ -58,9 +58,15 @@ class VisualMode(
         /** (v249) تشغيل تلقائي مع فتح أي فيديو — الافتراضي **مقفول**: الوضع البصري ما بيشتغلش لوحده إلا من البريسيتس (أو زرار 👁 / الإعدادات). مفتاح مستقل `vis_open_auto` عشان بريست بيكتب `tr_src=hybrid` ما يفتحش التشغيل التلقائي عند فتح الفيديو */
         fun auto(): Boolean = try { Cfg.bool("vis_open_auto", false) } catch (_: Throwable) { false }
         /** (v1530) خانة «📝 ترجمة الهاردسب كمان» من عقد المحرك الحالي (افتراضيها ON): ON = الوضع البصري بيترجم الهاردسب المحروق كمان · OFF = بيترجم كل نص على الشاشة عدا الهاردسب */
-        fun hardOn(): Boolean = try { EngineRegistry.current().toggleOn("hardsub") } catch (_: Throwable) { true }
+        fun hardOn(): Boolean = try {
+            val vp = EngineRegistry.vision()?.plug
+            if (vp == null || vp.toggles.none { it.key == "hardsub" }) true else vp.toggleOn("hardsub")
+        } catch (_: Throwable) { true }   // (v1550) إصلاح ربط: الخانة بتتقري من المحرك البصري الشغّال مش من المحرك الحالي — لو مالهاش الخانة: الافتراضي مفعّلة
         const val NO_HARD_EXTRA = "\n\n🚫🚫🚫 تعليمات نهائية تغلب أي شيء قبلها: الترجمة المحروقة (hardsub) بأي لغة (إنجليزي/ياباني/كوري/صيني/عربي/غيره) — يعني سطر أو سطرين الحوار المكتوبين أسفل أو أعلى الفيديو — ممنوع تسجّلها أو تترجمها نهائيًا، تجاهلها تمامًا. سجّل بس النصوص التانية (لافتات، عناوين، كروت، كتابات في المشهد…)."
         const val HARD_EXTRA = "\n\n✅✅✅ وضع ترجمة الهارد سب (يغلب أي شيء قبله): الترجمة المحروقة (hardsub) المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية هي المطلوب الأساسي — سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. سجّل كمان أي نصوص تانية مكتوبة في الصورة (لافتات، عناوين، كروت، كتابات). الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
+        const val HARD_ONLY_EXTRA = "\n\n🔥🔥🔥 وضع الهاردسب فقط (يغلب أي شيء قبله): المطلوب الوحيد هو الترجمة المحروقة (hardsub) — سطور الحوار المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية. سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. ممنوع منعًا باتًا تسجيل أي نص تاني في الصورة (لافتات، عناوين، كروت، كتابات، أسماء) — تجاهلها كلها تمامًا. الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
+        /** (v1550) التعليمة الزيادة على برومبت البصري من نقطة واحدة: وضع هاردسب بس ← الهاردسب فقط · الخانة مفعّلة ← هاردسب + باقي النصوص · مقفولة ← من غير الهاردسب */
+        fun hardExtra(): String = when { SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA; hardOn() -> HARD_EXTRA; else -> NO_HARD_EXTRA }
         /** أقصى مسافة مسح قدّام مكان التشغيل (ثواني) — بتوفّر الكوتة لو الفيديو طويل */
         fun ahead(): Double = try { Cfg.int("vis_ahead", 180).coerceIn(30, 3600).toDouble() } catch (_: Throwable) { 180.0 }
 
@@ -321,7 +327,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val keys = snapKeyList()
         if (keys.isEmpty()) { say("ضيف أي مفتاح للمحرك (الإعدادات ← 🔑 المفاتيح)"); return }
         val jpeg = toJpeg(bmp); bmp.recycle()
-        val prompt = PROMPT_SCENE + (if (hardOn()) HARD_EXTRA else NO_HARD_EXTRA)   // (v1530) خانة الهاردسب بتحدد التعليمة الزيادة على برومبت المشهد
+        val prompt = PROMPT_SCENE + hardExtra()   // (v1530) خانة الهاردسب بتحدد التعليمة الزيادة على برومبت المشهد
         var last = ""
         var attempts = 0; var emptyTries = 0
         loop@ for (round in 0 until 3) for (key in keys) {
@@ -638,7 +644,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val n = sb.size
         val grid = buildGrid(sb)
         val prompt = buildPrompt(sb, grid.cols, grid.rows)
-        val system = HYBRID_SYSTEM.replace("§N§", n.toString()) + (if (hardOn()) HARD_EXTRA else NO_HARD_EXTRA)
+        val system = HYBRID_SYSTEM.replace("§N§", n.toString()) + hardExtra()
         val vis = visSel ?: EngineRegistry.vision() ?: run { lg("⚠ مفيش محرك بصري متاح — الشبكة اتخطت"); return }
         var last = ""
         var attempt = 0
@@ -711,7 +717,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             if (i > 0) list.append('\n')
             list.append("فريم #").append(i + 1).append(" عند ").append(fx(f.t, 3)).append("s — موضعه في الصورة: العمود ").append((i % cols) + 1).append(" الصف ").append((i / cols) + 1)
         }
-        return HYBRID_PROMPT.replace("§N§", sb.size.toString()).replace("§ROWS§", rows.toString()).replace("§COLS§", cols.toString()).replace("§LIST§", list.toString()) + (if (hardOn()) HARD_EXTRA else NO_HARD_EXTRA)
+        return HYBRID_PROMPT.replace("§N§", sb.size.toString()).replace("§ROWS§", rows.toString()).replace("§COLS§", cols.toString()).replace("§LIST§", list.toString()) + hardExtra()
     }
 
     /** شبكة صورة واحدة من الفريمات: إطار أبيض + علامات مواضع كل 10% (سماوي عند 50%) + شريط سفلي «#رقم  وقت بالمللي» */

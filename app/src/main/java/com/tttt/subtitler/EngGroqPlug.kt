@@ -19,7 +19,6 @@ object GroqPlug : EnginePlug {
     override val keys: EngineKeys = kit
     override val keyHint: String get() = "gsk_… مفتاح Groq (مجاني من console.groq.com)"
     override val netHost: String get() = "api.groq.com"
-    override val hasModelChoice: Boolean get() = false
     override fun modelName(): String = cfg.str("model", GroqApi.ASR_MODEL).trim().ifEmpty { GroqApi.ASR_MODEL }
     override val modelDefault: String get() = GroqApi.ASR_MODEL
     override fun modelNote(): String = "🧠 تفريغ: " + modelName() + " · ترجمة: " + cfg.str("chat_model", GroqApi.CHAT_MODEL).ifBlank { GroqApi.CHAT_MODEL }

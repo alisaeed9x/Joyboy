@@ -112,8 +112,10 @@ object EngineRegistry {
 
     /** تطبيق بريست سرعة بالاسم (أسماء الأكشن القديمة tr_gem_* alias دايم هنا) — false لو الاسم مش بريست عند أي محرك مركّب */
     fun applySpeedPreset(action: String): Boolean {
-        val p = ALL.firstNotNullOfOrNull { e -> e.speedPresets.firstOrNull { it.action == action } } ?: return false
-        for ((k, v) in p.values) cfg().put(k, v)
+        val owner = ALL.firstOrNull { e -> e.speedPresets.any { it.action == action } } ?: return false
+        val p = owner.speedPresets.first { it.action == action }
+        val oc = EngineCfg(owner.id)   // (v1550) إصلاح ربط: القيم بتتكتب في مساحة المحرك صاحب البريست مش المحرك الحالي
+        for ((k, v) in p.values) oc.put(k, v)
         return true
     }
 }

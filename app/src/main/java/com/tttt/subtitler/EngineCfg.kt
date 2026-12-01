@@ -42,9 +42,9 @@ class EngineCfg(val id: String) {
                 val vaOn = CfgCodec.str(all["vis_auto"], "0") == "1"
                 val hardWire = (all["tr_vkind"] as? String) == "hard" || CfgCodec.str(all["hard_mode"], "0") == "1"
                 if (!srcSet) {
-                    if (hardWire || (hardOn && !visOn && !vaOn)) { e.putString("tr_src", "visual"); any = true }   // الهاردسب لوحده القديم ← بصري بس (والخانة بتفضل مفعّلة)
+                    if (hardWire || (hardOn && !visOn && !vaOn)) { e.putString("tr_src", if (hardWire) "hardsub" else "visual"); any = true }   // (v1550) وضع الهاردسب لوحده القديم ← هاردسب بس (والخانة بتفضل مفعّلة)
                     else if (visOn || vaOn) { e.putString("tr_src", "hybrid"); any = true }   // البصري التلقائي القديم ← هجين
-                } else if (hardWire && src != "visual") { e.putString("tr_src", "visual"); any = true }
+                } else if (hardWire && src != "hardsub") { e.putString("tr_src", "hardsub"); any = true }
                 if (hardWire && !all.containsKey("e.gemini.hardsub")) { e.putString("e.gemini.hardsub", "1"); any = true }
                 val vk = ((all["e.gemini.viskeys"] as? String ?: "") + "\n" + (all["viskeys"] as? String ?: "")).split('\n').filter { it.isNotBlank() }   // طيّ مفاتيح البصري المنفصلة (القديمة والمهاجرة) في الموحدة
                 if (all.containsKey("e.gemini.viskeys") || all.containsKey("viskeys")) {
