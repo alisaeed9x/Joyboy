@@ -102,7 +102,7 @@ fun Activity.gemEnsureKeys(onDone: () -> Unit) {
  */
 fun Activity.gemNeedKey(onSaved: () -> Unit): Boolean {
     Cfg.init(this)
-    if (TrWizard.hasGeminiKey()) return false
+    if (TrWizard.hasKeys()) return false
     // (v1102) تلفزيون متوصّل بيه ريموت موبايل: الكتابة بالريموت صعبة — مفيش شاشة على التلفزيون؛ المفتاح بيتحط من الموبايل وبيتبعت
     if (try { DeviceUi.isTv(this) && TvLink.remoteList().any { it.alive() } } catch (_: Throwable) { false }) {
         runOnUiThread { Notice.show(this, "☁ جيميناي محتاج مفتاح — ضيفه من الموبايل وهيتبعت للتلفزيون", 4000L) }
@@ -110,7 +110,7 @@ fun Activity.gemNeedKey(onSaved: () -> Unit): Boolean {
     }
     runOnUiThread {
         if (isFinishing || isDestroyed) return@runOnUiThread
-        ensureKeysUi(true) { if (TrWizard.hasGeminiKey()) onSaved() }
+        ensureKeysUi(true) { if (TrWizard.hasKeys()) onSaved() }
     }
     return true
 }

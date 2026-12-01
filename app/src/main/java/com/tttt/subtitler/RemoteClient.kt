@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
 /**
  * (v518) جانب الموبايل من «ريموت التلفزيون»:
  *  اكتشاف تلقائي (عنوان محفوظ ← بحث UDP ← مسح الشبكة) · اقتران (بكود 5 أرقام يظهر على التلفزيون) ·
- *  اتصال بنبضة كل 4 ثواني وإعادة اتصال تلقائية · أوامر (صوت/تشغيل) · إرسال لينك/نص/مفاتيح Gemini · عرض تحديث (الموبايل بيوزّع الـAPK بتاعه).
+ *  اتصال بنبضة كل 4 ثواني وإعادة اتصال تلقائية · أوامر (صوت/تشغيل) · إرسال لينك/نص/مفاتيح المحرك · عرض تحديث (الموبايل بيوزّع الـAPK بتاعه).
  */
 object RemoteClient {
     class Tv(val id: String, var name: String, var ip: String, var port: Int, var token: String)
@@ -516,13 +516,13 @@ object RemoteClient {
 
     fun hasKeys(): Boolean = Cfg.keys("keys").isNotEmpty() || Cfg.keys("backup").isNotEmpty() || Cfg.keys("extra").isNotEmpty()
 
-    /** (v522) كل إعدادات الترجمة اللي بتتنقل: مفاتيح Gemini + المزوّدين الخارجيين + الموديلات */
+    /** (v522) كل إعدادات الترجمة اللي بتتنقل: مفاتيح المحرك + المزوّدين الخارجيين + الموديلات */
     /** (v529) «أماكن» المفاتيح: أساسي/احتياطي/إضافي/بصري + عدد الأساسي والاحتياطي. بتتنقل زي ما هي حتى لو فاضية (عشان القديم على التلفزيون يتمسح ومفتاح ما يفضلش في مكان غلط) */
     val PLACE_FIELDS = listOf("keys", "backup", "extra", "keymodes", "viskeys", "nmain", "nback")
     val KEY_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback", "viskeys", "prefine", "vis_auto", "model", "audd_token", "tx_order", "ext_primary", "ext_strict", "tr_s_model", "vc_model")
 
     fun sendKeys(): String? {
-        if (!hasKeys()) return "مفيش مفاتيح Gemini على الموبايل"
+        if (!hasKeys()) return "مفيش مفاتيح ${EngineRegistry.nm} على الموبايل"
         val j = JSONObject()
         for (f in KEY_FIELDS) {
             var v = when (f) {

@@ -91,7 +91,7 @@ object BatchExport {
             val subsNow = try { ArrayList(engine.subs) } catch (_: Throwable) { ArrayList<Sub>() }
             val zname = "Batches_" + safe(title) + ".zip"
             val t = openOut(act, "Joyboy_Batches", zname, "application/zip"); target = t
-            val index = StringBuilder("الفيديو: ").append(title).append("\nكل ملف صوت بيبدأ قبل الباتش بـ ").append(engine.batchOverlapSec.toInt()).append(" ثواني (نفس اللي بيتبعت لجيميناي)، والاسم بيدل على حدود الباتش نفسه.\n\n")
+            val index = StringBuilder("الفيديو: ").append(title).append("\nكل ملف صوت بيبدأ قبل الباتش بـ ").append(engine.batchOverlapSec.toInt()).append(" ثواني (نفس اللي بيتبعت ل${EngineRegistry.nm})، والاسم بيدل على حدود الباتش نفسه.\n\n")
             val fails = ArrayList<String>()
             var n = 0
             java.util.zip.ZipOutputStream(t.stream).use { zo ->

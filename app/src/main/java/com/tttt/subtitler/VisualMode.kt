@@ -24,7 +24,7 @@ class VisFrame(val t: Double, val boxes: List<VisBox>, val dur: Double = VisualM
 /**
  * الوضع البصري (v206): خوارزمية «الهجين» منقولة من نسخة الـ HTML.
  * فريم كل ثانية (أو نص ثانية في الالتقاط الحي) ← تخطّي لو مفيش تغيير بصري ← تخطّي لو مفيش نص ← طابور 30 فريم ←
- * مجموعات 6 فريمات في صورة شبكة واحدة (أرقام + مسطرة مواضع) ← Gemini بالتوازي ← خريطة زمنية بمفتاح ربع ثانية
+ * مجموعات 6 فريمات في صورة شبكة واحدة (أرقام + مسطرة مواضع) ← المحرك بالتوازي ← خريطة زمنية بمفتاح ربع ثانية
  * (دمج + حد أدنى للعرض + فلتر شعارات + إزالة تكرار الحدود) ← لوج وأحداث ظهور/اختفاء. المنطق الصرف في HybridVis.kt.
  */
 class VisualMode(
@@ -313,10 +313,10 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     // ───────────────────────── لقطة واحدة (يدوي / هاردسب) ─────────────────────────
 
     private fun keyList(): List<String> = (EngineRegistry.vision()?.llm?.visionKeys() ?: emptyList()).filter { it.length > 10 }.distinct()
-    /** (v676) اللقطة اليدوية (زرار 👁 في الريموت): من غير مفتاح مخصوص — أي مفتاح جيميناي موجود (مفاتيح البصري الأول وبعدها الأساسي/الاحتياطي/الإضافي) */
+    /** (v676) اللقطة اليدوية (زرار 👁 في الريموت): من غير مفتاح مخصوص — أي مفتاح المحرك موجود (مفاتيح البصري الأول وبعدها الأساسي/الاحتياطي/الإضافي) */
     private fun snapKeyList(): List<String> { val l = EngineRegistry.vision()?.llm ?: return emptyList(); return (l.visionKeys() + l.keys()).filter { it.length > 10 }.distinct() }
 
-    /** لقطة واحدة: بتتبعت لـ Gemini والنصوص المترجمة بتتعرض على الفيديو في مكانها */
+    /** لقطة واحدة: بتتبعت لـ المحرك والنصوص المترجمة بتتعرض على الفيديو في مكانها */
     fun snap(bmp: Bitmap, nowSec: () -> Double, onDone: () -> Unit = {}) {
         Thread {
             try { snapWork(bmp, nowSec) } catch (e: Exception) { say("⚠ " + (e.message ?: "").take(80)) }
@@ -586,7 +586,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         } catch (_: Throwable) { return null }
     }
 
-    // ───────────────────────── الإرسال (باتش ← مجموعات ← Gemini) ─────────────────────────
+    // ───────────────────────── الإرسال (باتش ← مجموعات ← المحرك) ─────────────────────────
 
     private fun flushNow() { while (queueSize() > 0) flush() }
 
@@ -635,7 +635,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         for (f in batch) if (!f.requeued) try { f.bmp.recycle() } catch (_: Throwable) {}
     }
 
-    /** مجموعة فريمات (≤6) ← شبكة واحدة ← Gemini ← الخريطة. فشل نهائي: الفريمات بترجع للطابور (3 محاولات بس) */
+    /** مجموعة فريمات (≤6) ← شبكة واحدة ← المحرك ← الخريطة. فشل نهائي: الفريمات بترجع للطابور (3 محاولات بس) */
     private fun doSub(sb: List<QF>, g: Int) {
         val n = sb.size
         val grid = buildGrid(sb)
@@ -763,7 +763,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         return Grid(o.toByteArray(), cols, rows)
     }
 
-    /** رد Gemini: كل نص معاه frames:[أرقام] — بنتجاهل أي نص من غير أرقام صالحة. null = الرد مش JSON مفهوم (يتعاد) */
+    /** رد المحرك: كل نص معاه frames:[أرقام] — بنتجاهل أي نص من غير أرقام صالحة. null = الرد مش JSON مفهوم (يتعاد) */
     private fun parseHybrid(txt: String, sb: List<QF>): List<HParsed>? {
         val j = Parse.json(txt) ?: return null
         val a = j.optJSONArray("texts") ?: return if (j.has("texts")) emptyList() else null
@@ -818,7 +818,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     private fun col(h: String?, def: Int): Int = try { Color.parseColor((h ?: "").trim()) } catch (_: Exception) { def }
 
-    /** Gemini ساعات بيرجّع الإحداثيات 0-100 أو 0-1000 بدل 0-1 — بنرجّعها لنسبة صحيحة عشان النص مايطلعش بره الفيديو */
+    /** المحرك ساعات بيرجّع الإحداثيات 0-100 أو 0-1000 بدل 0-1 — بنرجّعها لنسبة صحيحة عشان النص مايطلعش بره الفيديو */
     private fun frac(v: Double, def: Double): Float {
         if (v.isNaN()) return def.toFloat()
         val n = when { v > 1.5 && v <= 100.0 -> v / 100.0; v > 100.0 -> v / 1000.0; else -> v }
@@ -855,7 +855,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         return if (f != null && sec <= f.t + f.dur) f.boxes else emptyList()
     }
 
-    /** HBox ← VisBox: لون الخلفية = bg_hex من Gemini، وإلا المسحوب من الفريم، وإلا أسود */
+    /** HBox ← VisBox: لون الخلفية = bg_hex من المحرك، وإلا المسحوب من الفريم، وإلا أسود */
     private fun toVis(b: HBox, alpha: Float): VisBox =
         VisBox(b.x, b.y, b.w, b.h, b.angle, b.original, b.translated, col(b.bgHex, b.sampledBg ?: Color.BLACK), col(b.fgHex, Color.WHITE), b.opacity, b.hasBox, alpha)
 

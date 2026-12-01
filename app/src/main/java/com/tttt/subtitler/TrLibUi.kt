@@ -472,7 +472,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         group("🗣 اللهجة", ui.chips(listOf(glob) + TrLib.DIALECTS, { lbl(d) }) { n -> d = if (n == glob) "" else n })
         group("🎭 الأسلوب", ui.chips(listOf(glob) + TrLib.STYLES, { lbl(st) }) { n -> st = if (n == glob) "" else n })
         group("💪 الشدة", ui.chips(listOf(glob) + TrLib.STRENGTHS, { lbl(sg) }) { n -> sg = if (n == glob) "" else n })
-        group("⚙ المحرك (موديل جيميناي)", ui.chips(listOf(glob) + Models.quota.keys.toList().distinct(), { lbl(md) }) { n -> md = if (n == glob) "" else n })
+        EngineRegistry.current().modelIds().let { ids -> if (ids.isNotEmpty()) group("⚙ المحرك (موديل ${EngineRegistry.nm})", ui.chips(listOf(glob) + ids, { lbl(md) }) { n -> md = if (n == glob) "" else n }) }
         col.addView(ui.text("بتتطبق على الاستكمال والإعادة (في الخلفية) بس. اللي اترجم قبل كده مابيتغيّرش غير لو دوست «إعادة». التفريغ المحلي (ويسبر) بيتظبط من إعدادات البرنامج مش من هنا.", 11f, th.muted).apply { setPadding(0, ui.dp(12), 0, ui.dp(4)) })
         // (v999 ملاحظة 5) الأزرار التلاتة كانوا آخر عناصر السكرول فمبيظهروش على الموبايلات الصغيرة — بقوا فوتر ثابت برّه السكرول
         lateinit var sheet: Dialog

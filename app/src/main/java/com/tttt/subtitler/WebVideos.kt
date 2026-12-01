@@ -74,7 +74,7 @@ object WebVideos {
         ids.forEach { try { thumbFile(ctx, it).delete() } catch (_: Exception) {} }
     }
 
-    /** لقطة مصغّرة (عرض 320) بتتحفظ JPEG وبترجّع البايتات (اللي هتتبعت لـ Gemini) */
+    /** لقطة مصغّرة (عرض 320) بتتحفظ JPEG وبترجّع البايتات (اللي هتتبعت لـ المحرك) */
     fun saveThumb(ctx: Context, id: String, bmp: Bitmap): ByteArray? = try {
         val w = 480; val h = (bmp.height * (w.toFloat() / bmp.width)).toInt().coerceAtLeast(1)
         val sc = Bitmap.createScaledBitmap(bmp, w, h, true)

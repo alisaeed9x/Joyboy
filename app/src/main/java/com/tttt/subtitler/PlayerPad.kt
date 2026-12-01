@@ -104,7 +104,7 @@ class PadParts(
 private class DlPick(val label: String, val url: String, val audio: String?, val hls: Boolean, val h: Int, val size: Long, val approx: Boolean)
 
 object PlayerPad {
-    /** (v684) آخر مترجم اتختار لترجمة ملف الترجمة (google / gemini) */
+    /** (v684) آخر مترجم اتختار لترجمة ملف الترجمة (google / المحرك) */
     @Volatile private var lastSfEng = ""
 
     fun show(act: Activity, onLeave: (() -> Unit)? = null, embedInto: ((PadParts) -> Unit)? = null): (() -> Unit)? {
@@ -188,7 +188,7 @@ object PlayerPad {
                 } catch (_: Throwable) {} } } catch (_: Throwable) {}
             }
             fun go(a: String, v: Long = 0L) {
-                // (v1102) أوامر ترجمة جيميناي: لو مفيش مفتاح على الموبايل شاشة المفاتيح تفتح هنا على الموبايل (مش على التلفزيون) وبعد الحفظ الأمر يكمّل؛ ولو فيه مفاتيح بتتبعت للتلفزيون قبل الأمر
+                // (v1102) أوامر ترجمة المحرك: لو مفيش مفتاح على الموبايل شاشة المفاتيح تفتح هنا على الموبايل (مش على التلفزيون) وبعد الحفظ الأمر يكمّل؛ ولو فيه مفاتيح بتتبعت للتلفزيون قبل الأمر
                 val gemCmd = a == "tr_gem" || a == "tr_free" || a == "tr_gem_audio" || a.startsWith("tr_gem_")
                 if (gemCmd && !RemoteClient.hasKeys() && act.needKey { go(a, v) }) return
                 Thread {
@@ -353,7 +353,7 @@ object PlayerPad {
                     grp(body, "الأسلوب")
                     chipRows(body, kotlin.collections.listOf("حرفي", "عائلي"), 4, { l -> l == TrNorm.style(sfSty) }) { l -> sfSty = l; redo() }
                 } else {
-                    body.addView(label("ℹ جوجل بيترجم فصحى بس — اللهجة والأسلوب مع جيميناي", 12.5f, 0xFFFFB74D.toInt(), false), lp(-1, -2).apply { topMargin = dp(10) })
+                    body.addView(label("ℹ جوجل بيترجم فصحى بس — اللهجة والأسلوب مع ${EngineRegistry.nm}", 12.5f, 0xFFFFB74D.toInt(), false), lp(-1, -2).apply { topMargin = dp(10) })
                 }
                 infoCard(body, "🔀 الترجمة هتشتغل على التلفزيون والموبايل مع بعض — أول واحد يخلّص بيتطبّق والتاني بيقف. لو التلفزيون مفيهوش نت الموبايل بيكمّل لوحده.")
                 body.addView(btn("▶ ترجم", 18f, 0xFF4F5BD5.toInt(), 0xFF7C8CF8.toInt()) {
@@ -370,7 +370,7 @@ object PlayerPad {
                                 .setNeutralButton("🔀 اختيار وضع آخر") { _, _ -> sfEng = "google"; lastSfEng = sfEng; redo() }
                                 .setNegativeButton("إلغاء") { _, _ -> close() }
                                 .show()
-                        } catch (_: Throwable) { note("⚠ جيميناي لا يحتوي على مفاتيح — الترجمة ما بدأتش") }
+                        } catch (_: Throwable) { note("⚠ ${EngineRegistry.nm} لا يحتوي على مفاتيح — الترجمة ما بدأتش") }
                         return@btn
                     }
                     val jid = SubDual.newJid()
@@ -449,7 +449,7 @@ object PlayerPad {
                 if (st.optInt("net_more", 0) > 0) opt(body, "⏭ جرّب نتيجة تانية (" + st.optInt("net_more", 0) + " متبقية)") { go("subnet:next"); close() }
                 opt(body, "📱 ابحث من الموبايل (لو التلفزيون مفيهوش نت)") { close(); fetchFromPhone() }
                 opt(body, "🌐 افتح المتصفح على موقع ترجمة (بحث + sub file)") { close(); sheetSites() }
-                opt(body, "🎯 ضبط توقيت الترجمة تلقائي") { go("subalign"); note("🎯 بسمع الفيديو بجيميناي…"); close() }
+                opt(body, "🎯 ضبط توقيت الترجمة تلقائي") { go("subalign"); note("🎯 بسمع الفيديو ب${EngineRegistry.nm}…"); close() }
                 grp(body, "من الموبايل")
                 opt(body, "📂 اختار ملف ترجمة من الموبايل (SRT / ASS / VTT)") { close(); pickSubFromPhone() }
                 if (mob.isNotBlank()) opt(body, "📄 ترجم الملف المستورد «$mob»") { close(); openSfSettings("mobile", "📄 الملف المستورد: «$mob»") }
@@ -471,9 +471,9 @@ object PlayerPad {
                 }
                 if (!started) {
                     grp(body, "🔤 ترجمة")
-                    opt(body, "☁ ترجم بجيميناي (الوضع من ⚙ إعدادات الترجمة)") { go("tr_gem"); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
+                    opt(body, "☁ ترجم ب${EngineRegistry.nm} (الوضع من ⚙ إعدادات الترجمة)") { go("tr_gem"); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
                     grp(body, "✍ تفريغ بس (من غير ترجمة)")
-                    opt(body, "☁ بجيميناي (من الصوت)") { go("tr_gem_audio"); close() }
+                    opt(body, "☁ ب${EngineRegistry.nm} (من الصوت)") { go("tr_gem_audio"); close() }
                 } else {
                     opt(body, if (paused) "▶ كمّل الترجمة" else "⏸ إيقاف مؤقت") { go(if (paused) "tr_resume" else "tr_pause"); close() }
                     opt(body, "⏹ إلغاء الترجمة (مش مؤقت)") { close(); confirmCancelTr() }
@@ -545,12 +545,12 @@ object PlayerPad {
             }
             fun sheetVerTr(i: Int) = sheet("ترجمة النسخة دي") { body, _, close ->
                 infoCard(body, "هتتطبّق النسخة الأول وبعدين الترجمة بتشتغل عليها بالمحرك اللي تختاره (على التلفزيون).")
-                opt(body, "✨ ترجم بجيميناي") { close(); applyVer(i); try { LinkSession.send("engine.redoAll", org.json.JSONObject().put("keep", true)) } catch (_: Throwable) {}; note("✨ بترجم بجيميناي…") }
+                opt(body, "✨ ترجم ب${EngineRegistry.nm}") { close(); applyVer(i); try { LinkSession.send("engine.redoAll", org.json.JSONObject().put("keep", true)) } catch (_: Throwable) {}; note("✨ بترجم ب${EngineRegistry.nm}…") }
                 opt(body, "👁 اعرضها من غير ترجمة") { close(); applyVer(i); note("👁 اتعرضت النسخة") }
             }
             fun sheetVersions() = sheet("🗂 نسخ الترجمة") { body, redo, close ->
                 val vs = try { LinkSession.mirror.eng.versions } catch (_: Throwable) { emptyList<VerRow>() }
-                infoCard(body, "كل نسخة ترجمة اتحفظت (سوفت صب · جيميناي · جوجل …). «👁 اعرض» بيطبّقها على الفيديو، و«ترجم» بيطبّقها وبعدين يترجم بالمحرك اللي تختاره.")
+                infoCard(body, "كل نسخة ترجمة اتحفظت (سوفت صب · ${EngineRegistry.nm} · جوجل …). «👁 اعرض» بيطبّقها على الفيديو، و«ترجم» بيطبّقها وبعدين يترجم بالمحرك اللي تختاره.")
                 if (vs.isEmpty()) infoCard(body, "مفيش نسخ محفوظة لسه — بتتحفظ لوحدها قبل أي ترجمة أو تبديل (مثلًا «قبل ترجمة جوجل»).", 0xFFFFD9A0.toInt(), 0xFF3A2A14.toInt(), 0xFF8A6A2A.toInt())
                 for ((i, v) in vs.withIndex()) {
                     val rowBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; background = bg(cCard, if (i == appliedVer) cOnLine else cLine, 14f); setPadding(dp(10), dp(6), dp(6), dp(6)) }
@@ -596,7 +596,7 @@ object PlayerPad {
                 body.addView(label(st.optString("mode", "") + "   ·   بتتطبّق على التلفزيون فورًا", 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(6) })
                 if (st.optBoolean("cdial", false)) opt(body, "🌐 اللهجة والأسلوب وأدوات الذكاء  ›") { close(); sheetAi() }
                 fun audioSec() {
-                    grp(body, "🎧 جودة الصوت المرفوع لجيميناي")
+                    grp(body, "🎧 جودة الصوت المرفوع ل${EngineRegistry.nm}")
                     chipRows(body, kotlin.collections.listOf("🧠 عادي (WAV)", "💾 توفير داتا (AAC)"), 2, { l -> (l.contains("WAV")) == wav }) { l ->
                         val w = l.contains("WAV"); msWav = w; mset("aud:" + (if (w) "wav" else "aac")); redo()
                     }
@@ -700,7 +700,7 @@ object PlayerPad {
             val bodySync = newBody()
             val timeTv = stepRow(bodySync, { go("shift", -250L) }, { go("shift", 250L) })
             bodySync.addView(btn("⟲ تصفير فرق التوقيت", 13f) { go("shift0") }, lp(-1, dp(44)).apply { topMargin = dp(6) })
-            bodySync.addView(btn("🎯 ضبط توقيت الترجمة تلقائي", 13f, 0xFF2E7D32.toInt(), 0xFF43A047.toInt()) { go("subalign"); note("🎯 بسمع الفيديو بجيميناي…") }, lp(-1, dp(46)).apply { topMargin = dp(6) })
+            bodySync.addView(btn("🎯 ضبط توقيت الترجمة تلقائي", 13f, 0xFF2E7D32.toInt(), 0xFF43A047.toInt()) { go("subalign"); note("🎯 بسمع الفيديو ب${EngineRegistry.nm}…") }, lp(-1, dp(46)).apply { topMargin = dp(6) })
             val abTv = label("حلقة A-B: مش متحددة", 12f, cDim, false)
             bodySync.addView(abTv, lp(-1, -2).apply { topMargin = dp(10) })
             grid(bodySync, kotlin.collections.listOf(btn("🅰 نقطة أ", 12.5f) { go("ab_a") }, btn("🅱 نقطة ب", 12.5f) { go("ab_b") }, btn("✖ إلغاء", 12.5f) { go("ab_x") }), 3, 46)
@@ -1162,7 +1162,7 @@ object PlayerPad {
                 } else {
                     val sfDone = s.optBoolean("sf_done", false)
                     val hasInt = s.optInt("sf_nat", 0) > 0 || s.optString("sf_side", "").isNotBlank()
-                    if (sfDone) {   // (v765) ترجمة داخلية/ملف خلصت: «تمت» وعدد الجمل بس — من غير عدّادات جيميناي/صوتي/وشبر
+                    if (sfDone) {   // (v765) ترجمة داخلية/ملف خلصت: «تمت» وعدد الجمل بس — من غير عدّادات المحرك/صوتي/وشبر
                         cntTv.text = "✅ تمت ترجمة الترجمة الداخلية"
                         modeTv.text = s.optInt("sf_n", 0).toString() + " جملة"
                     } else if (!s.optBoolean("tstart", false) && hasInt && s.optInt("sf_n", 0) == 0) {   // فيه ترجمة داخلية لسه ماتترجمتش

@@ -89,7 +89,7 @@ class MainActivity : Activity() {
     private var warmView: View? = null   // (v469) D2 طبقة الفلتر الدافئ
     /** (v469) D2 فلتر راحة العين الدافئ: طبقة عنبرية شفافة فوق الشاشة الرئيسية (٠ = مقفول، ١٠٠ = أقصى دفء ≈ ٪٣٣ عتمة) */
     private fun refreshWarm() { val v = try { Cfg.int("warm", 0) } catch (_: Throwable) { 0 }.coerceIn(0, 100); warmView?.let { it.setBackgroundColor(android.graphics.Color.argb((v * 0.85f).toInt(), 255, 138, 42)); it.visibility = if (v > 0) View.VISIBLE else View.GONE } }
-    // (v1303) تبويب شات الذكاء (17) اتشال: الشات بالموديلات المجانية بطيء وضعيف — جيميناي للترجمة بس
+    // (v1303) تبويب شات الذكاء (17) اتشال: الشات بالموديلات المجانية بطيء وضعيف — المحرك للترجمة بس
     private var ytUi: YtProUi? = null                // (v1105 Y5) يوتيوب Joyboy القديم (تبويب 4) = يوتيوب البرنامج الوحيد (ميتيوب اتشال)
     private var ytPipF: YtDock? = null               // (v1350) PiP يوتيوب العايمة المشتركة (Main بتمتلكها عشان تفضل فوق كل التبويبات)
     private var rootFrame: FrameLayout? = null       // (v1350) جذر المحتوى: الـPiP بتتحط عليه
@@ -360,7 +360,7 @@ class MainActivity : Activity() {
                     ui.noHint(), gloss,
                     ui.button("📝 البرومبتات (شوف · انسخ · عدّل · استبدل)") { PromptsUi.show(this, ui) }),
                 ui.section("🔊 التفريغ (من الصوت لنص)", true,   // (v1402) موكاب المرحلة C — القسم بقى للتفريغ بس بعد ما شيبس الترجمة اتفصلت في قسم «محرك الترجمة والتفريغ» تحت · (v1393) منقول من تبويب «التفريغ والصوت» الملغى
-                    ui.text("التفريغ بيحوّل صوت الفيديو لنص قبل الترجمة — المحرك: جيميناي ☁ (سحابي دقيق).", 12f, th.muted),
+                    ui.text("التفريغ بيحوّل صوت الفيديو لنص قبل الترجمة — المحرك: ${EngineRegistry.nm} ☁ (سحابي دقيق).", 12f, th.muted),
                     ui.noHint()),
                 // (v1402) موكاب المرحلة C — مجموعة «الموديل والأداء»: التقطيع والتنقيح ← موديل الترجمة ← محرك الوضع البصري
                 ui.section("⏱ التقطيع والتنقيح", false, chunk, ahead, hlsAhead,   // (v1393) منقول من «الموديل والأداء»
@@ -373,16 +373,16 @@ class MainActivity : Activity() {
                     ui.noHint()),
                 ui.section("⚙ محرك الترجمة والتفريغ", true,   // (v1402) موكاب المرحلة C — شيبس الترجمة (نص ← عربي) اتفصلت من قسم التفريغ لمكانها في آخر التبويب
                     ui.text("الترجمة (نص ← عربي):", 12f, th.muted),
-                    ui.chips(listOf("☁ جيميناي", "🚫 بدون ترجمة"), { if (TrProfile.uiMode() == TrProfile.TX) "🚫 بدون ترجمة" else "☁ جيميناي" }) { n ->
+                    ui.chips(listOf("☁ ${EngineRegistry.nm}", "🚫 بدون ترجمة"), { if (TrProfile.uiMode() == TrProfile.TX) "🚫 بدون ترجمة" else "☁ ${EngineRegistry.nm}" }) { n ->
                         when {
                             n.startsWith("🚫") -> TrProfile.setMode(TrProfile.TX)
-                            else -> { Cfg.put("tr_method", "gemini"); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA) }
+                            else -> { Cfg.put("tr_method", EngineRegistry.current().id); if (TrProfile.uiMode() == TrProfile.TX) TrProfile.setMode(TrProfile.MSA) }
                         }
                         recreate()
                     },
                     ui.noHint())) }),
 
-            // ===== 🔑 المفاتيح: جيميناي · الوضع البصري · محركات خارجية =====
+            // ===== 🔑 المفاتيح: المحرك · الوضع البصري · محركات خارجية =====
             tab("keys", { run { sect?.keyTabViews ?: emptyList<View>() } }),
             tab("youtube", ytSettingsViews),
 
@@ -846,11 +846,11 @@ class MainActivity : Activity() {
         }
         // (v823) كبسولة ⚙️ الصفحة: عايمة بس فوق الصفحة (مش صف) — لازقة فوق الشريط السفلي
         if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
-        // (v1400) ترحيلات لمرة واحدة: تنضيف مفاتيح وإعدادات محركات قديمة والرجوع لجيميناي
-        try { if (!Cfg.bool("mig_del_inst_chain", false)) { Cfg.put("mig_del_inst_chain", "1"); for (k in listOf("tg_api_id", "tg_api_hash", "tg_phone", "tg_logged", "fl_gem_key", "fl_groq_key", "fl_srv_key", "fl_srv_model", "fl_url", "libre_url", "libre_key", "tx_order", "ext_primary", "ext_strict", "tr_autoswap", "wtr", "conv_via")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") == "instinct") Cfg.put("mt_tr_mode", "gemini"); try { java.io.File(filesDir, "tdlib").deleteRecursively() } catch (_: Throwable) {} } } catch (_: Throwable) {}
-        try { if (!Cfg.bool("mig_gem_only", false)) { Cfg.put("mig_gem_only", "1"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("stt_offline", "0"); EngineRegistry.select("gemini"); Cfg.put("tr_method", "gemini"); if (EngineRegistry.cfg().str("tr_mode_id", "") !in setOf("g_wav", "g_aac")) EngineRegistry.cfg().put("tr_mode_id", "g_wav"); LogStore.add("🔄 v1458: جيميناي بقى المحرك الوحيد") } } catch (_: Throwable) {}
-        try { if (!Cfg.bool("mig_groq_gem", false)) { Cfg.put("mig_groq_gem", "1"); if (Cfg.str("mt_tr_mode", "") == "groq") { Cfg.put("mt_tr_mode", "gemini"); LogStore.add("🔄 ترحيل v1400: محرك التفريغ رجع ☁ جيميناي (كان ⚡ جروك)") } } } catch (_: Throwable) {}
-        try { if (!Cfg.bool("mig_groq_offline_wipe", false)) { Cfg.put("mig_groq_offline_wipe", "1"); for (k in listOf("groq_key", "groq_key_state", "groq_model", "groq_chunk2", "off_model", "stt_offline", "stt_par", "stt_lang", "stt_engine")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") in setOf("groq", "whisper")) Cfg.put("mt_tr_mode", "gemini"); try { java.io.File(filesDir, "models").listFiles()?.forEach { f -> if (f.name != "voice") f.deleteRecursively() } } catch (_: Throwable) {}; try { externalMediaDirs?.forEach { d -> d?.let { java.io.File(it, "models").deleteRecursively() } } } catch (_: Throwable) {}; LogStore.add("🧹 v1466: اتمسحت بقايا جروك/ويشبر/أوفلاين (مفاتيح وإعدادات وموديلات قديمة)") } } catch (_: Throwable) {}
+        // (v1400) ترحيلات لمرة واحدة: تنضيف مفاتيح وإعدادات محركات قديمة والرجوع لالمحرك
+        try { if (!Cfg.bool("mig_del_inst_chain", false)) { Cfg.put("mig_del_inst_chain", "1"); for (k in listOf("tg_api_id", "tg_api_hash", "tg_phone", "tg_logged", "fl_gem_key", "fl_groq_key", "fl_srv_key", "fl_srv_model", "fl_url", "libre_url", "libre_key", "tx_order", "ext_primary", "ext_strict", "tr_autoswap", "wtr", "conv_via")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") == "instinct") Cfg.put("mt_tr_mode", EngineRegistry.current().id); try { java.io.File(filesDir, "tdlib").deleteRecursively() } catch (_: Throwable) {} } } catch (_: Throwable) {}
+        try { if (!Cfg.bool("mig_gem_only", false)) { Cfg.put("mig_gem_only", "1"); Cfg.put("mt_tr_mode", EngineRegistry.current().id); Cfg.put("stt_offline", "0"); EngineRegistry.select(EngineRegistry.current().id); Cfg.put("tr_method", EngineRegistry.current().id); if (EngineRegistry.cfg().str("tr_mode_id", "") !in setOf("g_wav", "g_aac")) EngineRegistry.cfg().put("tr_mode_id", "g_wav"); LogStore.add("🔄 v1458: ${EngineRegistry.nm} بقى المحرك الوحيد") } } catch (_: Throwable) {}
+        try { if (!Cfg.bool("mig_groq_gem", false)) { Cfg.put("mig_groq_gem", "1"); if (Cfg.str("mt_tr_mode", "") == "groq") { Cfg.put("mt_tr_mode", EngineRegistry.current().id); LogStore.add("🔄 ترحيل v1400: محرك التفريغ رجع ☁ ${EngineRegistry.nm} (كان ⚡ جروك)") } } } catch (_: Throwable) {}
+        try { if (!Cfg.bool("mig_groq_offline_wipe", false)) { Cfg.put("mig_groq_offline_wipe", "1"); for (k in listOf("groq_key", "groq_key_state", "groq_model", "groq_chunk2", "off_model", "stt_offline", "stt_par", "stt_lang", "stt_engine")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") in setOf("groq", "whisper")) Cfg.put("mt_tr_mode", EngineRegistry.current().id); try { java.io.File(filesDir, "models").listFiles()?.forEach { f -> if (f.name != "voice") f.deleteRecursively() } } catch (_: Throwable) {}; try { externalMediaDirs?.forEach { d -> d?.let { java.io.File(it, "models").deleteRecursively() } } } catch (_: Throwable) {}; LogStore.add("🧹 v1466: اتمسحت بقايا جروك/ويشبر/أوفلاين (مفاتيح وإعدادات وموديلات قديمة)") } } catch (_: Throwable) {}
         try { if (!Cfg.bool("mig_v1470_sheet", false)) { Cfg.put("mig_v1470_sheet", "1"); Cfg.put("tr_sheet_v2", "") } } catch (_: Throwable) {}   // (v1470) مفتاح الشكل القديم لشاشة المحرك والترجمة — اتشالت
         if (fromPlayer) {
             setContentView(FrameLayout(this))
@@ -897,12 +897,12 @@ class MainActivity : Activity() {
             if (intent?.getBooleanExtra("lib_tv", false) == true) { intent?.removeExtra("lib_tv"); frame.post { libSourceFn?.invoke(true) } }   // (v691) التطبيق ماكانش شغّال: افتح مكتبة التلفزيون
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
-        // لو مفيش مفتاح Gemini: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
+        // لو مفيش مفتاح المحرك: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
         frame.post { permFlow { ensureKeysSoft { sect?.reload(); doScan() } } }
         try { TvSync.install(this) } catch (_: Throwable) {}
         // (v727) «وضع الواجهة» القديم اتشال من الموبايل: نرجّعه للأصلي من غير مزامنة   // (v568) مزامنة الإعدادات للتلفزيون من أي شاشة
         frame.post { handleLinkIntent(intent) }; frame.post { handleExternal(intent) }; frame.post { handleClipBubbleIntent(intent) }
-        frame.postDelayed({ try { Onboarding.maybeShow(this) } catch (t: Throwable) { LogStore.err("Main:onboarding", t) } }, 900)   // (v1377) شاشة أول تشغيل (مفتاح جيميناي) — بعد ما الواجهة تترسم
+        frame.postDelayed({ try { Onboarding.maybeShow(this) } catch (t: Throwable) { LogStore.err("Main:onboarding", t) } }, 900)   // (v1377) شاشة أول تشغيل (مفتاح المحرك) — بعد ما الواجهة تترسم
     }
     /** (v1354) هل فيه اتصال إنترنت فعّال دلوقتي (شك = نعتبره شغّال زي الأول) */
     private fun netUp(): Boolean = try {

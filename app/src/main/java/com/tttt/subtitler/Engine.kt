@@ -119,7 +119,7 @@ class Engine(
     private fun rampAllWanted(): Boolean = try { !EngineRegistry.cfg().bool("fastmode", false) && !EngineRegistry.cfg().bool("tr_bal", false) && Cfg.bool("ramp_all", true) } catch (_: Throwable) { false }
     private val rampOn: Boolean get() = (fastLatched || (rampAllLatched && activeMode < KeyMode.TRANSCRIBE_ALL))
     private val RAMP_ALL = doubleArrayOf(10.0, 20.0, 30.0, 45.0, 60.0)
-    private fun rampSizes(): DoubleArray = if (!fastLatched) RAMP_ALL else if (pool.usableCount() >= 2) doubleArrayOf(GeminiPipe.FAST_SPLIT_SECS) else RAMP_SECS   // (v1415) ثابت سريع جيميناي بقى جوه ماسورته
+    private fun rampSizes(): DoubleArray = if (!fastLatched) RAMP_ALL else if (pool.usableCount() >= 2) doubleArrayOf(GemPipe.FAST_SPLIT_SECS) else RAMP_SECS   // (v1415) ثابت سريع جيميناي بقى جوه ماسورته
     private fun scaleTimes(j: JSONObject, k: Double) {
         val a = j.optJSONArray("subtitles") ?: return
         for (x in 0 until a.length()) {
@@ -164,7 +164,7 @@ class Engine(
     @Volatile private var source: AudioSource? = null
     private val rr = AtomicInteger(0)
     /** (v1415) ماسورة جيميناي: تنفيذ طلبات جيميناي (السريع/التقسيم/السباق) جوه عقد المواسير */
-    private val geminiPipe = GeminiPipe(host, { running }, { pool }, rr, ::noteQuota) { i, p, sc, acc, scale, shift -> streamPreview(i, p, sc, acc, scale, shift) }
+    private val geminiPipe = GemPipe(host, { running }, { pool }, rr, ::noteQuota) { i, p, sc, acc, scale, shift -> streamPreview(i, p, sc, acc, scale, shift) }
     private val bounds = ConcurrentHashMap<Int, Double>()      // بداية المقطع بعد تعديلها لأقرب صمت
     private val prepared = ConcurrentHashMap.newKeySet<Int>()
     private val trimLock = Any()

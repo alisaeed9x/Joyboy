@@ -8,8 +8,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object Pipe {
 
-    /** (v1465) جيميناي هو المحرك الوحيد */
-    enum class Id { GEMINI }
+    /** (v1465) المحرك هو المحرك الوحيد */
+    enum class Id { ENGINE }
 
     /**
      * الأوضاع التلاتة جوه أي ماسورة (اختيارات متوازية بتنهي المسار، مش خطوات ورا بعض):

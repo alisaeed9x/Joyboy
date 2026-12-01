@@ -5,14 +5,14 @@ import java.util.TreeMap
 /**
  * (v206) خوارزمية الوضع البصري «الهجين» منقولة من نسخة الـ HTML (hybridMode):
  * فريم ← بصمة 24×24 (تخطّي لو مفيش تغيير) ← درجة نص 48×48 (تخطّي لو مفيش نص) ← طابور 30 فريم ←
- * مجموعات من 6 فريمات في صورة شبكة واحدة ← Gemini ← خريطة زمنية بمفتاح ربع ثانية (دمج + حد أدنى للعرض + فلتر الشعارات + إزالة التكرار) ← لوج وأحداث ظهور/اختفاء.
+ * مجموعات من 6 فريمات في صورة شبكة واحدة ← المحرك ← خريطة زمنية بمفتاح ربع ثانية (دمج + حد أدنى للعرض + فلتر الشعارات + إزالة التكرار) ← لوج وأحداث ظهور/اختفاء.
  * الملف ده منطق صرف (من غير Android) عشان يتختبر على الـ JVM.
  */
 class HBox(
     val x: Float, val y: Float, val w: Float, val h: Float, val angle: Float,
     val original: String, val translated: String, val lang: String,
     val bgHex: String, val fgHex: String, val opacity: Int, val hasBox: Boolean,
-    /** لون خلفية مسحوب من الفريم نفسه حوالين النص (بيُستخدم لو Gemini ماذكرش لون) */
+    /** لون خلفية مسحوب من الفريم نفسه حوالين النص (بيُستخدم لو المحرك ماذكرش لون) */
     val sampledBg: Int? = null
 ) {
     fun withBg(c: Int?): HBox = HBox(x, y, w, h, angle, original, translated, lang, bgHex, fgHex, opacity, hasBox, c)
@@ -33,7 +33,7 @@ class HView(val sq: Int, val eq: Int, val ver: Int, val boxes: List<HBox>)
 /** فريم اتبعت للتحليل: مفتاحه + آخر ربع ثانية اتأكدنا إن الشاشة فيها لسه زي ما هي (holdQ) + أبعاده */
 class HFrame(val qk: Int, val holdQ: Int, val w: Int, val h: Int)
 
-/** نص رجع من Gemini متحط على فريم معين */
+/** نص رجع من المحرك متحط على فريم معين */
 class HPlace(val qk: Int, val box: HBox)
 
 class HEvent(

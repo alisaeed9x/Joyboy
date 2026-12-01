@@ -38,6 +38,25 @@ interface EngineKeys {
     fun roles(): Triple<List<String>, List<String>, List<String>> = Triple(all(), emptyList(), emptyList())
 }
 
+class ModelRow(val id: String, val display: String)
+
+/** (v1506) تشغيلة الوضع المتوازن للمحرك (كل مفتاح باتش): المشغّل بيتحكم فيها من غير ما يعرف مين نفّذها (R2) */
+interface BalancedRun {
+    val running: Boolean
+    var paused: Boolean
+    var transOnly: Boolean
+    val total: Int
+    val pct: Int
+    var onState: (() -> Unit)?
+    var oneKey: Boolean
+    fun inflightSegs(): List<DoubleArray>
+    fun batchRows(cur: Int, ahead: Int = 8): List<Pair<String, Boolean>>
+    fun keyDots(): String
+    fun start()
+    fun stop()
+    fun awaitDone(ms: Long)
+}
+
 /** مدخلات جلسة ترجمة لفيديو واحد (المشغّل بيبنيها والمحرك بيحوّلها لجلسته) */
 class EngineSessionArgs(val conf: Conf, val openSource: () -> AudioSource, val store: Store?, val host: Host, val pb: PromptBuilder)
 
@@ -72,6 +91,20 @@ interface EngineSettingsUi {
 class QuotaRow(val model: String, val used: Int, val perKey: Int)
 
 interface EnginePlug {
+    /** (v1506) اختيار موديل من قايمة المحرك: listModels بتتنده على خيط خلفي وبترمي خطأ لو فشلت. محرك من غير اختيار موديل: hasModelChoice=false والشاشات تخبّي المجموعة */
+    val hasModelChoice: Boolean get() = false
+    /** أسماء الموديلات المعروفة للمحرك (شرائح التخصيص) */
+    fun modelIds(): List<String> = emptyList()
+    fun listModels(key: String): List<ModelRow> = emptyList()
+    fun currentModel(): String = ""
+    fun setModel(id: String) {}
+    /** سطر كوتة الموديل للعدادات (فاضي = مفيش) */
+    fun quotaText(model: String): String = ""
+    /** وضع توزيع المفاتيح: يتطبّق ويرجّع اسمه للّوج · رقمه الحالي للّافتات (محرك من غير أوضاع: فاضي/0) */
+    fun applyKeyMode(n: Int): String = ""
+    fun keyModeIndex(): Int = 0
+    /** (v1506) تشغيلة المتوازن (null = المحرك ماعندوش وضع متوازن) */
+    fun balancedRun(conf: Conf, openSource: () -> AudioSource, eng: EngineBackend, host: Host, dialect: String): BalancedRun? = null
     /** (v1505) نوافذ المفاتيح: دليل جلب مفتاح · استعادة هادية أول فتح · نافذة طلب مفتاح · مفتاح كافي للتشغيل؟ */
     fun keyGuide(act: Activity, onKey: (String) -> Unit) {}
     fun ensureKeysSoft(act: Activity, onDone: () -> Unit) { onDone() }
@@ -110,6 +143,8 @@ interface EnginePlug {
     val modeTxOnly: String       // معرّف وضع «تفريغ بس»
     val caps: EngineCaps
     val speedPresets: List<SpeedPreset>
+    /** تلميح خانة إدخال المفتاح (الإعداد الأول) */
+    val keyHint: String get() = "مفتاح " + nameAr
     val keysTitle: String get() = "مفاتيح " + nameAr          // عنوان قسم المفاتيح في الإعدادات
     val keysHintTr: String get() = ""                          // شرح توزيع المفاتيح في وضع الترجمة (اختياري)
 

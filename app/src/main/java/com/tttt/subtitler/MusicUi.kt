@@ -443,17 +443,17 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
         col.addView(ui.noHint())
         col.addView(etT); col.addView(etA); col.addView(etAl)
-        // (v251) Generate: جيميناي يسمع مقطع من الأغنية ويكتب الاسم والفنان في الخانتين
+        // (v251) Generate: المحرك يسمع مقطع من الأغنية ويكتب الاسم والفنان في الخانتين
         var gen: TextView? = null
-        gen = ui.text("✨ Generate (جيميناي يسمع ويكتب الاسم)", 14f, Color.WHITE, true).apply {
+        gen = ui.text("✨ Generate (${EngineRegistry.nm} يسمع ويكتب الاسم)", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER; minHeight = ui.dp(44); background = ui.box(BLUE, BLUE, 12)
             setOnClickListener {
                 if (genBusy) return@setOnClickListener
-                genBusy = true; LoadUi.set(this, "⏳ جيميناي بيسمع…")
+                genBusy = true; LoadUi.set(this, "⏳ ${EngineRegistry.nm} بيسمع…")
                 val start = t.durMs / 1000.0 * (0.25 + 0.4 * Math.random())
-                SongId.gemini(act, t, start, emptyList()) { m, msg ->
+                SongId.aiMatch(act, t, start, emptyList()) { m, msg ->
                     act.runOnUiThread {
-                        genBusy = false; gen?.text = "✨ Generate (جيميناي يسمع ويكتب الاسم)"
+                        genBusy = false; gen?.text = "✨ Generate (${EngineRegistry.nm} يسمع ويكتب الاسم)"
                         if (act.isDestroyed || act.isFinishing) return@runOnUiThread
                         if (m == null) quiet("🔎 " + msg, 3000L) else { etT.setText(m.title); etA.setText(m.artist); if (m.album.isNotBlank()) etAl.setText(m.album) }
                     }
@@ -472,7 +472,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     // ===== (v250) نسخ بديلة للكلمات + ترجمة عربية للسطور الأجنبية =====
     private var verBusy = false
 
-    /** قايمة النسخ المحفوظة محليًا للأغنية: اختار نسخة تانية، أو دوّر على نسخ إضافية (جيميناي يقترح صيغ الاسم من غير Google Search) */
+    /** قايمة النسخ المحفوظة محليًا للأغنية: اختار نسخة تانية، أو دوّر على نسخ إضافية (المحرك يقترح صيغ الاسم من غير Google Search) */
     private fun versionsDialog() {
         val t = MusicEngine.current ?: run { quiet("شغّل أغنية الأول", 1500L); return }
         var dlg: android.app.Dialog? = null
@@ -493,7 +493,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 setOnClickListener { dlg?.dismiss(); pickVersion(t, c) }
             }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(5) })
         }
-        col.addView(ui.text("🔎 دوّر على نسخ تانية (جيميناي يقترح صيغ الاسم)", 14f, Color.WHITE, true).apply {
+        col.addView(ui.text("🔎 دوّر على نسخ تانية (${EngineRegistry.nm} يقترح صيغ الاسم)", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER; minHeight = ui.dp(48); setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
             background = ui.box(BLUE, BLUE, 12)
             setOnClickListener { dlg?.dismiss(); searchMoreVersions() }
@@ -526,7 +526,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val t = MusicEngine.current ?: run { quiet("شغّل أغنية الأول", 1500L); return }
         if (verBusy || LyricsEngine.isRunning(t, LyricsEngine.mode())) { quiet("لسه شغّال… استنى شوية", 1500L); return }
         verBusy = true
-        quiet("🤖 جيميناي بيقترح صيغ تانية للاسم…", 2500L)
+        quiet("🤖 ${EngineRegistry.nm} بيقترح صيغ تانية للاسم…", 2500L)
         LyricsEngine.moreVersions(act, t, nameHint(t), { st -> act.runOnUiThread { if (fullOn) setStatus(st) } }) { n, msg ->
             act.runOnUiThread {
                 verBusy = false
@@ -801,7 +801,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (!manual && idPending(t)) { bigMsg("🔎 بتعرّف على الأغنية الأول… وبعدها الكلمات"); setStatus("الكلمات بتستنى الاسم والمغني والألبوم"); return }
         startLyrics(t, m, false, false)
     }
-    /** (v331) لسه الأغنية متعرفتش (شغّال دلوقتي أو لسه هيبدأ) — ممنوع جيميناي يولّد الكلمات والبحث بيستنى */
+    /** (v331) لسه الأغنية متعرفتش (شغّال دلوقتي أو لسه هيبدأ) — ممنوع المحرك يولّد الكلمات والبحث بيستنى */
     private fun idPending(t: Track): Boolean {
         if (autoBusy.contains(t.id)) return true
         if (!SongId.autoOn() || SongId.searched(t.id) || SongId.override(t.id) != null || SongId.verified(t.id)) return false
@@ -1350,7 +1350,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val t = MusicEngine.current
         val s = when {
             t == null -> ""
-            autoBusy.contains(t.id) -> FastId.stage[t.id] ?: "🔎 جيميناي بيسمع الأغنية…"
+            autoBusy.contains(t.id) -> FastId.stage[t.id] ?: "🔎 ${EngineRegistry.nm} بيسمع الأغنية…"
             SongId.verified(t.id) -> "✔ الاسم مؤكد"
             SongId.known(t.id) -> "✅ اتعرفت قبل كده"
             else -> ""
@@ -1358,12 +1358,12 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (idState.text.toString() != s) idState.text = s
         idState.visibility = if (s.isEmpty()) View.GONE else View.VISIBLE
     }
-    /** (v294) مفيش مفاتيح جيميناي والاسم مش اسم أغنية: بنقول لليوزر يوصّل مفتاح أو يكتب الاسم بنفسه */
+    /** (v294) مفيش مفاتيح المحرك والاسم مش اسم أغنية: بنقول لليوزر يوصّل مفتاح أو يكتب الاسم بنفسه */
     private var pendingNoKeys = -1L
     private fun noKeysDialog(t: Track) {
         if (act.isDestroyed || act.isFinishing) return
         GAlert(act).setTitle("🔎 مش عارف اسم الأغنية دي")
-            .setMessage("اسم الملف مش باين إنه اسم أغنية، ومفيش مفتاح جيميناي متوصّل عشان يسمعها ويعرفها. وصّل مفتاح، أو اكتب الاسم والمغني بنفسك.")
+            .setMessage("اسم الملف مش باين إنه اسم أغنية، ومفيش مفتاح ${EngineRegistry.nm} متوصّل عشان يسمعها ويعرفها. وصّل مفتاح، أو اكتب الاسم والمغني بنفسك.")
             .setPositiveButton("🔑 وصّل مفتاح") { _, _ ->
                 act.showKeyGuide { k ->
                     val cur = Cfg.keys("keys")
@@ -1385,12 +1385,12 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val r = Runnable { idRunnable = null; if (!act.isDestroyed && !act.isFinishing && MusicEngine.current?.id == t.id) autoIdentify(t) }
         idRunnable = r; idHandler.postDelayed(r, 2500L)
     }
-    /** (v251) أغنية جديدة اتشغّلت ولسه ما اتعرفتش: جيميناي يسمع مقاطع منها ويغيّر الاسم تلقائي (مرة واحدة بس).
+    /** (v251) أغنية جديدة اتشغّلت ولسه ما اتعرفتش: المحرك يسمع مقاطع منها ويغيّر الاسم تلقائي (مرة واحدة بس).
      *  (v294) الاسم المش اسم أغنية (موقع/رقم/من غير مغني) بيتعامل كأنه مش موجود؛ مفيش اتفاق ← أحسن تخمين بثقة 60%+ بدل ما نسيب اسم الموقع. */
     private fun autoIdentify(t: Track) {
         if (!SongId.autoOn() || SongId.searched(t.id) || autoBusy.contains(t.id)) return
         if (SongId.override(t.id) != null || SongId.verified(t.id)) return          // اتسمّت قبل كده أو اليوزر أكّدها: ما نلمسهاش
-        if (SongId.tagsLookGood(t.title, t.artist)) return                          // اسم الملف/التاج كويس (عنوان + فنان): مفيش حاجة تتبعت لجيميناي
+        if (SongId.tagsLookGood(t.title, t.artist)) return                          // اسم الملف/التاج كويس (عنوان + فنان): مفيش حاجة تتبعت لالمحرك
         FastId.resume(t.id)
         SongId.markTried(t.id)                                                       // نسجّل المحاولة من البداية: مفيش تكرار لو خرجت أو الطلب فشل
         if (EngineRegistry.current().keys.all().isEmpty()) { if (fullOn) noKeysDialog(t) else pendingNoKeys = t.id; return }
@@ -1421,8 +1421,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val old = nameOf(t); val oldAlbum = SongId.albumOf(t.id)
         val keys = EngineRegistry.current().keys.all().isNotEmpty()
         val needLat = m.tLat.isBlank() && m.aLat.isBlank() && SongId.hasArabic(m.title + m.artist) && keys
-        if (skipRepair || !needLat) { applyNow(t, m, old, oldAlbum); return }   // (v314) skipRepair: التعرّف السريع جاب الألبوم والصيغة الإنجليزي بالفعل · (v1337) الألبوم الفاضي بيتملّى من LRCLIB مع الكلمات بدل طلب جيميناي
-        // (v305) الاسم عربي من غير صيغة إنجليزي: الاسم يظهر على طول، وجيميناي يكمّل الصيغة الإنجليزي (والألبوم/السنة لو لقاهم) في طلب نصي واحد قبل ما نجيب الغلاف والكلمات
+        if (skipRepair || !needLat) { applyNow(t, m, old, oldAlbum); return }   // (v314) skipRepair: التعرّف السريع جاب الألبوم والصيغة الإنجليزي بالفعل · (v1337) الألبوم الفاضي بيتملّى من LRCLIB مع الكلمات بدل طلب المحرك
+        // (v305) الاسم عربي من غير صيغة إنجليزي: الاسم يظهر على طول، والمحرك يكمّل الصيغة الإنجليزي (والألبوم/السنة لو لقاهم) في طلب نصي واحد قبل ما نجيب الغلاف والكلمات
         SongId.saveOverride(t.id, m); refreshNow()
         quiet("🔎 بجيب المعلومات الكاملة…", 2200L)
         SongId.repair(m, false, false, false, "", t.durMs / 1000.0) { r, _ ->
@@ -1471,8 +1471,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         body.addView(miniBar, LinearLayout.LayoutParams(-1, ui.dp(62)).apply { setMargins(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) })
         root.addView(body, FrameLayout.LayoutParams(-1, -1))
         MusicEngine.loadPrefs()
-        // (v342) بوابة جيميناي للكلمات: إشعار «أيوه/لا» فوق الشاشة، ولو ما حدش رد خلال 5 ثواني = لا
-        LyricsEngine.geminiGate = { why ->
+        // (v342) بوابة المحرك للكلمات: إشعار «أيوه/لا» فوق الشاشة، ولو ما حدش رد خلال 5 ثواني = لا
+        LyricsEngine.aiGate = { why ->
             val latch = java.util.concurrent.CountDownLatch(1); val ans = java.util.concurrent.atomic.AtomicBoolean(false)
             act.runOnUiThread {
                 try { Notice.ask(act, why, "أيوه", "لا", 5000L, { ans.set(true); latch.countDown() }, { latch.countDown() }) } catch (_: Throwable) { latch.countDown() }

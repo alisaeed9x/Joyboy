@@ -60,7 +60,7 @@ com/tttt/subtitler/EngEcho.kt
 com/tttt/subtitler/EqView.kt
 com/tttt/subtitler/ExtrasFlags.kt
 com/tttt/subtitler/FastId.kt
-com/tttt/subtitler/FastTr.kt
+com/tttt/subtitler/EngGemFast.kt
 com/tttt/subtitler/FileManager.kt
 com/tttt/subtitler/FlowRow.kt
 com/tttt/subtitler/FtCrypto.kt
@@ -74,7 +74,7 @@ com/tttt/subtitler/FtUi.kt
 com/tttt/subtitler/FtViews.kt
 com/tttt/subtitler/FtWeb.kt
 com/tttt/subtitler/FtXfer.kt
-com/tttt/subtitler/GeminiPipe.kt
+com/tttt/subtitler/EngGemPipe.kt
 com/tttt/subtitler/GhCi.kt
 com/tttt/subtitler/GhCiUi.kt
 com/tttt/subtitler/Glass.kt

@@ -13,7 +13,7 @@ import android.widget.LinearLayout
  * (v254) شاشة «طريقة الترجمة»: زرار ▶ ترجمة قبل البداية بيسأل خطوة خطوة (جودة الصوت ← «تحفظ الإعداد؟»).
  * لو اتحفظ، الضغطة الجاية على ▶ ترجمة بتبدأ بيه على طول، وزرار ⚙ الصغير جنب ▶ ترجمة بيفتح نفس الشاشة لتغييره.
  * المفاتيح: tr_saved / tr_mode (online) / tr_online (id بريست أو current) / tr_method.
- * (v1466) جيميناي هو المحرك الوحيد.
+ * (v1466) المحرك هو المحرك الوحيد.
  */
 object TrWizard {
     /** (v291) ⓪ المصدر: القيم المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص (أو فورًا في «بصري بس») */
@@ -21,8 +21,8 @@ object TrWizard {
     var pKind: String? = null
     var sourceHook: (Boolean) -> Unit = {}   // (edit) — Player بيسجّله: «بصري بس» مالوش خطة صوت
     fun commitSource() { pSrc?.let { Cfg.put("tr_src", it) }; pKind?.let { Cfg.put("tr_vkind", it) }; pSrc = null; pKind = null }
-    class Plan(val mode: String, val onlineId: String, val lang: String, val model: String, val method: String, val engine: String = "gemini", val dialect: String = "", val live: Boolean = false, val ext: String = "", val free: String = "", val dia: String? = null, val only: Boolean = false, val conv: String = "") {
-        // (v281) conv: id محرك LLM بيحوّل اللهجة بدل جيميناي ("" = جيميناي)
+    class Plan(val mode: String, val onlineId: String, val lang: String, val model: String, val method: String, val engine: String = EngineRegistry.current().id, val dialect: String = "", val live: Boolean = false, val ext: String = "", val free: String = "", val dia: String? = null, val only: Boolean = false, val conv: String = "") {
+        // (v281) conv: id محرك LLM بيحوّل اللهجة بدل المحرك ("" = المحرك)
         // (v280) only: «تفريغ بس» — النص الأصلي من غير ترجمة (Engine.transOnly)
         val offline: Boolean get() = mode == "offline"
     }
@@ -59,25 +59,25 @@ object TrWizard {
     /** اللهجات اللي ممكن تختارها للترجمة ("فصحى" = من غير تحويل) */
     val dialects = listOf("فصحى", "مصري")
 
-    /** فيه مفتاح جيميناي واحد على الأقل (أساسي أو احتياطي)؟ لو مش عارف يفحص يرجّع true */
-    fun hasGeminiKey(): Boolean = try { Cfg.snapshot().let { c -> (c.keys + c.backup + c.refine).any { it.length > 10 } } } catch (_: Throwable) { true }
+    /** فيه مفتاح المحرك واحد على الأقل (أساسي أو احتياطي)؟ لو مش عارف يفحص يرجّع true */
+    fun hasKeys(): Boolean = try { Cfg.snapshot().let { c -> (c.keys + c.backup + c.refine).any { it.length > 10 } } } catch (_: Throwable) { true }
 
     const val NO_NET_CLOUD = "📵 مفيش نت — التفريغ والترجمة السحابيين محتاجين اتصال بالنت، اتصل بالنت"
 
 
-    const val NO_NET_GEMINI = "📵 مفيش نت — جيميناي محتاج اتصال بالنت عشان يترجم، اتصل بالنت"
+    val NO_NET = "📵 مفيش نت — ${EngineRegistry.nm} محتاج اتصال بالنت عشان يترجم، اتصل بالنت"
 
     /**
      * إشعارات قبل بدء الترجمة بالخطة دي (قايمة فاضية = مفيش حاجة تتنبّه عليها).
-     * جوجل + فصحى: إشعار إنها ترجمة جوجل. جوجل + لهجة (مصري…): مفيش إشعار — جيميناي بيحوّل ترجمة جوجل تلقائي؛ إلا لو مفيش مفتاح (هتفضل فصحى).
-     * مفيش نت: بيقولك تتصل (جوجل وجيميناي الاتنين محتاجين نت للترجمة).
+     * جوجل + فصحى: إشعار إنها ترجمة جوجل. جوجل + لهجة (مصري…): مفيش إشعار — المحرك بيحوّل ترجمة جوجل تلقائي؛ إلا لو مفيش مفتاح (هتفضل فصحى).
+     * مفيش نت: بيقولك تتصل (جوجل والمحرك الاتنين محتاجين نت للترجمة).
      */
     fun startNotices(pl: Plan): List<String> {
         if (pl.only) {   // (v280)
             val o = ArrayList<String>()
-            o.add("✍ تفريغ بس — النص هيظهر بلغته الأصلية من غير ترجمة. لو عايز تترجمه بعدين اختار خطة ترجمة والجمل الأجنبية هتتصلّح بجيميناي")
+            o.add("✍ تفريغ بس — النص هيظهر بلغته الأصلية من غير ترجمة. لو عايز تترجمه بعدين اختار خطة ترجمة والجمل الأجنبية هتتصلّح ب${EngineRegistry.nm}")
 
-            if (!online()) o.add(NO_NET_GEMINI)
+            if (!online()) o.add(NO_NET)
             return o
         }
         return emptyList()
@@ -99,14 +99,14 @@ object TrWizard {
 
 
     fun saved(): Boolean = Cfg.bool("tr_saved", false)
-    fun method(): String = "gemini"   // (v1458) جيميناي هو المترجم الوحيد
+    fun method(): String = EngineRegistry.current().id   // (v1458) المحرك هو المترجم الوحيد
 
     fun langLabel(id: String): String = sttLangs.firstOrNull { it.first == id }?.second ?: "تلقائي"
 
     fun savedPlan(): Plan? {
         if (!saved()) return null
         return when (Cfg.str("tr_mode", "")) {
-            "online" -> Plan("online", Cfg.str("tr_online", CURRENT).ifBlank { CURRENT }, "", "", "gemini", ext = Cfg.str("tr_online_ext", ""), dia = Cfg.str("tr_online_dia", "-").let { if (it == "-") null else it }, only = Cfg.bool("tr_s_only", false), conv = Cfg.str("tr_s_conv", ""))
+            "online" -> Plan("online", Cfg.str("tr_online", CURRENT).ifBlank { CURRENT }, "", "", EngineRegistry.current().id, ext = Cfg.str("tr_online_ext", ""), dia = Cfg.str("tr_online_dia", "-").let { if (it == "-") null else it }, only = Cfg.bool("tr_s_only", false), conv = Cfg.str("tr_s_conv", ""))
             else -> null
         }
     }
@@ -138,8 +138,8 @@ object TrWizard {
 
     fun describe(pl: Plan): String = SourceMode.prefix() + describeCore(pl)
     private fun describeCore(pl: Plan): String =
-        if (pl.only) "✍ تفريغ بس (من غير ترجمة)\nالتفريغ: جيميناي\nالنص بيظهر بلغته الأصلية"
-        else "☁ أونلاين (جيميناي)\n" + (TrPresets.byId(pl.onlineId)?.let { it.icon + " " + it.name } ?: "⚙ الإعدادات الحالية") + (pl.dia?.let { "\nاللهجة: " + it.ifBlank { "فصحى" } } ?: "")
+        if (pl.only) "✍ تفريغ بس (من غير ترجمة)\nالتفريغ: ${EngineRegistry.nm}\nالنص بيظهر بلغته الأصلية"
+        else "☁ أونلاين (${EngineRegistry.nm})\n" + (TrPresets.byId(pl.onlineId)?.let { it.icon + " " + it.name } ?: "⚙ الإعدادات الحالية") + (pl.dia?.let { "\nاللهجة: " + it.ifBlank { "فصحى" } } ?: "")
 
     /** (v274) لو التفريغ السحابي كان شغّال بسبب خطة «أونلاين بمحرك خارجي» بنقفله لما نرجع لخطة تانية (إلا لو إنت شغّلته من الإعدادات) */
     private fun leaveCloud() {
@@ -149,7 +149,7 @@ object TrWizard {
 
     /** بيكتب الإعدادات اللي المحرك بيقراها (من غير ما يحفظ الخطة) */
     fun apply(pl: Plan) {
-        Cfg.put("tr_method", "gemini"); leaveCloud(); pl.dia?.let { val d = it.ifBlank { "فصحى" }; Cfg.put("lang", d); Cfg.put("conv_dialect", if (d == "فصحى") "" else d) }   // (v279) لهجة ترجمة جيميناي من كارت ③ · (v297) conv_dialect بنفس القيمة عشان قيمة قديمة ماتغلبش
+        Cfg.put("tr_method", EngineRegistry.current().id); leaveCloud(); pl.dia?.let { val d = it.ifBlank { "فصحى" }; Cfg.put("lang", d); Cfg.put("conv_dialect", if (d == "فصحى") "" else d) }   // (v279) لهجة ترجمة المحرك من كارت ③ · (v297) conv_dialect بنفس القيمة عشان قيمة قديمة ماتغلبش
     }
 
     fun save(pl: Plan) {
@@ -179,7 +179,7 @@ object TrWizard {
     }
 
     /** [onDone] (الخطة، احفظ؟، ابدأ ترجمة؟) — بتتنده مرة واحدة لما تخلّص الخطوات */
-    fun show(act: Activity, edit: Boolean, entry: String = "", onDone: (Plan, Boolean, Boolean) -> Unit) { pSrc = null; pKind = null; Wiz(act, edit, entry) { pl, save, start -> commitSource(); onDone(pl, save, start) }.start() }   // (v427) entry="gem" = يفتح خيارات جيميناي على طول
+    fun show(act: Activity, edit: Boolean, entry: String = "", onDone: (Plan, Boolean, Boolean) -> Unit) { pSrc = null; pKind = null; Wiz(act, edit, entry) { pl, save, start -> commitSource(); onDone(pl, save, start) }.start() }   // (v427) entry="gem" = يفتح خيارات المحرك على طول
 
     private class Wiz(val act: Activity, val edit: Boolean, val entry: String, val onDone: (Plan, Boolean, Boolean) -> Unit) {
         val th = Glass.theme()
@@ -199,27 +199,27 @@ object TrWizard {
         var lang = ""
         var model = ""
         var method = TrWizard.method()
-        var engine = "gemini"
+        var engine = EngineRegistry.current().id
 
         var dialect = TrWizard.dialectWanted()
         var live = false
         var presetFlow = false
         var free = ""   // (v275) id مترجم مجاني (من الريبو) أو فاضي
-        var ext = sp?.ext ?: ""   // (v274) محرك أونلاين خارجي (id مزوّد) أو فاضي = جيميناي
+        var ext = sp?.ext ?: ""   // (v274) محرك أونلاين خارجي (id مزوّد) أو فاضي = المحرك
         val tested = HashMap<String, Triple<Boolean, Long, String>>()
         var testing = false
         val ftested = HashMap<String, Triple<Boolean, Long, String>>()
         var ftesting = false
 
         // ===== (v279) حالة كروت «خط الترجمة»: ① تفريغ ← ② ترجمة ← ③ لهجة =====
-        var src = ""          // gemini
-        var tr = ""           // gemini | google | free | llm
+        var src = ""          // المحرك
+        var tr = ""           // المحرك | google | free | llm
         var trId = ""         // free: id مزوّد الريبو · llm: id بريست LLM
-        var gp = CURRENT      // نوع ترجمة جيميناي (id بريست أو current) لما src=gemini
+        var gp = CURRENT      // نوع ترجمة المحرك (id بريست أو current) لما src=المحرك
         var dia = ""          // "" = فصحى
         var diaSet = false    // اللهجة اتحدّدت صراحةً (وإلا الأونلاين مابيلمسش Cfg lang)
         var hubFlow = false   // شاشات التنزيل بترجع للكروت
-        var convId = ""       // (v281) محوّل اللهجة: id محرك LLM أو فاضي = جيميناي
+        var convId = ""       // (v281) محوّل اللهجة: id محرك LLM أو فاضي = المحرك
         var hubActive = false // (v280) plan() بيقرا tr=="none" بس لما الكروت هي اللي شغّالة (الويزارد القديم ماله دعوة)
         var repoToHub = false // فحص الريبو بيرجع للكروت
         var lastQp = ""
@@ -227,10 +227,10 @@ object TrWizard {
         init {
             val s0 = sp
             if (s0 != null) {
-                src = "gemini"; tr = if (s0.only) "none" else "gemini"; gp = if (s0.only) CURRENT else s0.onlineId
+                src = EngineRegistry.current().id; tr = if (s0.only) "none" else EngineRegistry.current().id; gp = if (s0.only) CURRENT else s0.onlineId
                 s0.dia?.let { dia = it; diaSet = true }
             } else {
-                src = "gemini"; tr = "gemini"
+                src = EngineRegistry.current().id; tr = EngineRegistry.current().id
                 dia = TrWizard.dialectWanted()
             }
             if (dia == "فصحى") dia = ""
@@ -302,7 +302,7 @@ object TrWizard {
         fun afterModePick() {
             // (v410) تفريغ بس: مفيش لهجة ولا أسلوب
             if (onlySw || mId == EngineRegistry.current().modeTxOnly) { finishModes("audio", null); return }
-            // (v435) جيميناي: اللهجة والأسلوب والشدة من الإعدادات زي ما هي — مفيش أسئلة تاني (تتغيّر من ⚙ ← 🌐 اللهجة والأسلوب)
+            // (v435) المحرك: اللهجة والأسلوب والشدة من الإعدادات زي ما هي — مفيش أسئلة تاني (تتغيّر من ⚙ ← 🌐 اللهجة والأسلوب)
             dia = TrWizard.dialectWanted(); diaSet = true
             finishModes("audio", null)
         }
@@ -311,8 +311,8 @@ object TrWizard {
         fun pickMode(id: String) {
             mId = id; afterDl = null; hubActive = true; hubFlow = false; presetFlow = false; live = false; repoToHub = false
             when (id) {
-                "g_wav", "g_aac" -> { src = "gemini"; tr = "gemini"; gp = CURRENT }
-                EngineRegistry.current().modeTxOnly -> { src = "gemini"; tr = "none"; trId = "" }
+                "g_wav", "g_aac" -> { src = EngineRegistry.current().id; tr = EngineRegistry.current().id; gp = CURRENT }
+                EngineRegistry.current().modeTxOnly -> { src = EngineRegistry.current().id; tr = "none"; trId = "" }
             }
             if (onlySw && id in setOf("g_wav", "g_aac")) tr = "none"   // (v410)
             normalize(); sync()
@@ -321,18 +321,18 @@ object TrWizard {
 
         fun stepOnlineQ() {
             reset("☁ أونلاين — جودة الصوت")
-            note("جيميناي بيسمع ويترجم بمفاتيحك. اللهجات والأسلوب والشدة والضمائر والشخصيات متاحة هنا بس.")
+            note("${EngineRegistry.nm} بيسمع ويترجم بمفاتيحك. اللهجات والأسلوب والشدة والضمائر والشخصيات متاحة هنا بس.")
             opt("🧠 عادي (WAV)", "صوت خام أعلى جودة · رفع أبطأ وداتا أكتر", mId == "g_wav") { pickMode("g_wav") }
             opt("🧠 توفير بيانات (AAC)", "نفس الشيء بصوت مضغوط (أصغر ~8 مرات)", mId == "g_aac") { pickMode("g_aac") }
             addBack()
         }
 
-        /** (v1466) الأوضاع: ☁ ترجمة بجيميناي · ✍ تفريغ بس بجيميناي */
+        /** (v1466) الأوضاع: ☁ ترجمة بالمحرك · ✍ تفريغ بس بالمحرك */
         fun stepModes() {
             reset(if (edit) "⚙ طريقة الترجمة" else "▶ هتترجم إزاي؟")
             val cur = TrWizard.summaryLine()
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
-            opt("☁ ترجمة بجيميناي", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == "g_wav" || mId == "g_aac") { go { stepOnlineQ() } }
+            opt("☁ ترجمة ب${EngineRegistry.nm}", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == "g_wav" || mId == "g_aac") { go { stepOnlineQ() } }
             sec("✍ تفريغ بس (من غير ترجمة)")
             EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
@@ -354,15 +354,15 @@ object TrWizard {
 
 
 
-        /** (v275) مفاتيح جيميناي + أوضاعها (كانت زرار 🔑 لوحده في المشغّل) */
-        fun stepGemKeys() {
+        /** (v275) مفاتيح المحرك + أوضاعها (كانت زرار 🔑 لوحده في المشغّل) */
+        fun stepKeys() {
             reset("🔑 " + EngineRegistry.current().keysTitle + " ووضعها")
             note(EngineRegistry.current().keys.summary() + "\nتعديل/حذف المفاتيح بالتفصيل من الإعدادات ← 🔑 المفاتيح.")
             opt("➕ ضيف مفتاح " + EngineRegistry.current().nameAr, "إزاي تجيبه + لصقه من الكليبورد", false) {
                 act.showKeyGuide { k ->
                     if (!EngineRegistry.current().keys.add(k)) Notice.show(act, "⚠ المفتاح ده موجود قبل كده", 2600L)
                     else Notice.show(act, "✓ اتحفظ المفتاح", 2200L)
-                    stepGemKeys()
+                    stepKeys()
                 }
             }
             note("وضع المفاتيح ثابت: ٧٥٪ من المفاتيح بتنسخ الكلام و٢٥٪ بتترجم بالسياق (لو معاك مفتاح واحد بيعمل الاتنين).")
@@ -376,7 +376,7 @@ object TrWizard {
 
         fun stepDialect() {
             reset("🗣 لهجة الترجمة")
-            note("جيميناي بيترجم باللهجة اللي تختارها على طول.")
+            note("${EngineRegistry.nm} بيترجم باللهجة اللي تختارها على طول.")
             for (d in TrWizard.dialects) {
                 val v = if (d == "فصحى") "" else d
                 opt(d, "", dialect == v || (v.isEmpty() && dialect == "فصحى")) { dialect = v; go { stepSave() } }
@@ -415,12 +415,12 @@ object TrWizard {
                         "1" -> TrWizard.probeEngine()
                         "2" -> when {
                             t == "none" -> true to "مفيش ترجمة"
-                            s == "gemini" -> true to "مدمجة مع ① (اتجرّبت هناك)"
+                            s == EngineRegistry.current().id -> true to "مدمجة مع ① (اتجرّبت هناك)"
                             else -> TrWizard.probeEngine()
                         }
                         else -> when {
                             t == "none" -> true to "مفيش لهجة من غير ترجمة"
-                            s == "gemini" || t == "gemini" -> true to "جيميناي بيترجم باللهجة على طول — مفيش محوّل"
+                            s == EngineRegistry.current().id || t == EngineRegistry.current().id -> true to "${EngineRegistry.nm} بيترجم باللهجة على طول — مفيش محوّل"
                             d.isBlank() -> true to "فصحى — مفيش تحويل"
                             else -> TrWizard.probeEngine()
                         }
@@ -434,24 +434,24 @@ object TrWizard {
 
         class QP(val id: String, val label: String, val desc: String, val go: () -> Boolean)
 
-        /** هاي كوتا = مفاتيح جيميناي كتير (الدقة أهم) · لو كوتا = مفاتيح قليلة (وفّر). تلقائي: 3 مفاتيح فأكتر = هاي */
-        fun quotaHigh(): Boolean = when (Cfg.str("tr_quota", "auto")) { "high" -> true; "low" -> false; else -> GemKeys.all().size >= 3 }
+        /** هاي كوتا = مفاتيح المحرك كتير (الدقة أهم) · لو كوتا = مفاتيح قليلة (وفّر). تلقائي: 3 مفاتيح فأكتر = هاي */
+        fun quotaHigh(): Boolean = when (Cfg.str("tr_quota", "auto")) { "high" -> true; "low" -> false; else -> EngineRegistry.current().keys.count() >= 3 }
 
         fun normalize() {
-            src = "gemini"
-            if (tr != "none") tr = "gemini"
+            src = EngineRegistry.current().id
+            if (tr != "none") tr = EngineRegistry.current().id
         }
 
         /** بيترجم حالة الكروت للمتغيرات اللي plan() بيقراها (نفس الخطط القديمة — من غير تغيير في المحرك) */
         fun sync() {
-            mode = "online"; ext = ""; free = ""; onlineId = if (tr == "none") "transcript" else gp; method = "gemini"; live = false
+            mode = "online"; ext = ""; free = ""; onlineId = if (tr == "none") "transcript" else gp; method = EngineRegistry.current().id; live = false
         }
 
         fun toHub() { probe.clear(); val i = hist.indexOf(hubL); if (i >= 0) { while (hist.size > i + 1) hist.removeAt(hist.size - 1); hubL() } else { while (hist.size > 1) hist.removeAt(hist.size - 1); hist[0]() } }   // (v360) كانت بترجع لأول خطوة في السلسلة مش للكروت
 
-        fun srcName(): String = "✨ جيميناي"
+        fun srcName(): String = "✨ ${EngineRegistry.nm}"
         fun trName(): String = when (tr) {
-            "gemini" -> "✨ جيميناي (مدمج)"
+            EngineRegistry.current().id -> "✨ ${EngineRegistry.nm} (مدمج)"
             "none" -> "✍ بدون ترجمة (تفريغ بس)"
             else -> "؟"
         }
@@ -461,20 +461,20 @@ object TrWizard {
 
 
         fun qpresets(hi: Boolean): List<QP> = if (hi) listOf(
-            QP("acc", "🎯 دقيق", "جيميناي يسمع ويترجم: مقاطع 30ث + تنقيح + أصوات الخلفية. أدق نتيجة وبياكل كوتا عالية.") { src = "gemini"; gp = "accurate"; true },
-            QP("fast", "⚡ سريع", "جيميناي بكل المفاتيح بالتوازي، مقاطع 90ث من غير تنقيح. بياكل كوتا عالية.") { src = "gemini"; gp = "fast"; true },
-            QP("full", "👁 شاملة", "صوت بدقة + تنقيح + الوضع البصري للنص اللي في الصورة (بمفتاح الوضع البصري).") { src = "gemini"; gp = "full"; true },
-            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ بجيميناي — كوتا أقل من الترجمة.") { src = "gemini"; tr = "none"; true }
+            QP("acc", "🎯 دقيق", "${EngineRegistry.nm} يسمع ويترجم: مقاطع 30ث + تنقيح + أصوات الخلفية. أدق نتيجة وبياكل كوتا عالية.") { src = EngineRegistry.current().id; gp = "accurate"; true },
+            QP("fast", "⚡ سريع", "${EngineRegistry.nm} بكل المفاتيح بالتوازي، مقاطع 90ث من غير تنقيح. بياكل كوتا عالية.") { src = EngineRegistry.current().id; gp = "fast"; true },
+            QP("full", "👁 شاملة", "صوت بدقة + تنقيح + الوضع البصري للنص اللي في الصورة (بمفتاح الوضع البصري).") { src = EngineRegistry.current().id; gp = "full"; true },
+            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ ب${EngineRegistry.nm} — كوتا أقل من الترجمة.") { src = EngineRegistry.current().id; tr = "none"; true }
         ) else listOf(
-            QP("fast", "⚡ سريع", "جيميناي بكل المفاتيح بالتوازي، مقاطع 90ث من غير تنقيح. كوتا أقل.") { src = "gemini"; gp = "fast"; true },
-            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ بجيميناي — أقل كوتا ممكنة.") { src = "gemini"; tr = "none"; true }
+            QP("fast", "⚡ سريع", "${EngineRegistry.nm} بكل المفاتيح بالتوازي، مقاطع 90ث من غير تنقيح. كوتا أقل.") { src = EngineRegistry.current().id; gp = "fast"; true },
+            QP("only", "✍ تفريغ بس", "النص الأصلي يظهر على طول من غير أي ترجمة. تفريغ ب${EngineRegistry.nm} — أقل كوتا ممكنة.") { src = EngineRegistry.current().id; tr = "none"; true }
         )
 
         /** (v287) ترتيب البريستات بالنتيجة: الجاهز على جهازك الأول (موديل نازل / مفتاح موجود)، والناقص آخر الصف بسبب مكتوب. الترتيب الأصلي بيكسر التعادل */
         fun qScore(id: String): Pair<Int, String> {
-            val gem = TrWizard.hasGeminiKey()
+            val gem = TrWizard.hasKeys()
             return when (id) {
-                "acc", "fast", "full", "only" -> if (gem) 100 to "" else 20 to "محتاج مفتاح جيميناي"
+                "acc", "fast", "full", "only" -> if (gem) 100 to "" else 20 to "محتاج مفتاح ${EngineRegistry.nm}"
                 else -> 50 to ""
             }
         }
@@ -567,7 +567,7 @@ object TrWizard {
             reset(if (edit) "⚙ خط الترجمة" else "▶ خط الترجمة")
             val hi = quotaHigh()
             val auto = Cfg.str("tr_quota", "auto") == "auto"
-            note("اختار بريست جاهز على حسب كوتا جيميناي عندك، أو اظبط الكروت بنفسك. عندك " + GemKeys.all().size + " مفتاح جيميناي.")
+            note("اختار بريست جاهز على حسب كوتا ${EngineRegistry.nm} عندك، أو اظبط الكروت بنفسك. عندك " + GemKeys.all().size + " مفتاح ${EngineRegistry.nm}.")
             // تقسيمة الكوتا
             val seg = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             seg.addView(pill("🔥 هاي كوتا", hi && !auto) { Cfg.put("tr_quota", "high"); lastQp = ""; stepHub() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
@@ -590,12 +590,12 @@ object TrWizard {
             // الكروت
             cardsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             miniCard("①", "تفريغ", srcName(),
-                (if (tr == "none") "💸 كوتا جيميناي (تفريغ بس — أقل من الترجمة)" else "💸💸 كوتا جيميناي عالية (الصوت كله بيتبعت له)"), "", "1") { go { stepCardStt() } }
-            miniCard("②", "ترجمة", trName(), if (tr == "none") "النص الأصلي بيظهر من غير ترجمة" else "مدمج مع ① — جيميناي بيسمع ويترجم في طلب واحد", "", "2") { go { stepCardTr() } }
+                (if (tr == "none") "💸 كوتا ${EngineRegistry.nm} (تفريغ بس — أقل من الترجمة)" else "💸💸 كوتا ${EngineRegistry.nm} عالية (الصوت كله بيتبعت له)"), "", "1") { go { stepCardStt() } }
+            miniCard("②", "ترجمة", trName(), if (tr == "none") "النص الأصلي بيظهر من غير ترجمة" else "مدمج مع ① — ${EngineRegistry.nm} بيسمع ويترجم في طلب واحد", "", "2") { go { stepCardTr() } }
             miniCard("③", "لهجة", diaName(),
-                if (tr == "none") "مفيش ترجمة فمفيش لهجة" else "جيميناي بيترجم باللهجة دي على طول", if (tr == "none") "من غير ترجمة" else "", "3") { if (tr == "none") Notice.show(act, "③ مفيش لهجة من غير ترجمة — اختار مترجم في ②", 2800L) else go { stepCardDia() } }
+                if (tr == "none") "مفيش ترجمة فمفيش لهجة" else "${EngineRegistry.nm} بيترجم باللهجة دي على طول", if (tr == "none") "من غير ترجمة" else "", "3") { if (tr == "none") Notice.show(act, "③ مفيش لهجة من غير ترجمة — اختار مترجم في ②", 2800L) else go { stepCardDia() } }
             body.addView(cardsRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(2), 0, ui.dp(4)) })
-            opt("🧪 جرّب الخط كله", "بيجرّب كل كارت بطلب صغير حقيقي ويعرض الزمن أو سبب الفشل — جيميناي بياخد طلب واحد بس. أو دوس 🧪 على كارت لوحده.", false) { runProbe("1"); runProbe("2"); runProbe("3") }
+            opt("🧪 جرّب الخط كله", "بيجرّب كل كارت بطلب صغير حقيقي ويعرض الزمن أو سبب الفشل — ${EngineRegistry.nm} بياخد طلب واحد بس. أو دوس 🧪 على كارت لوحده.", false) { runProbe("1"); runProbe("2"); runProbe("3") }
             opt("⋯ أكتر", "ترتيب الترجمة · الإعداد المحفوظ · الخطوات القديمة (خطوة خطوة)", false) { go { stepSummary() } }
             // الأزرار
             footSm("إغلاق", false) { dlg.dismiss() }
@@ -605,12 +605,12 @@ object TrWizard {
             }
         }
 
-        /** ① التفريغ: جيميناي هو المحرك الوحيد */
+        /** ① التفريغ: المحرك هو المحرك الوحيد */
         fun stepCardStt() {
             reset("① التفريغ — مين يسمع الكلام؟")
-            note("جيميناي بيسمع ويترجم في طلب واحد. 💸 بياكل كوتا جيميناي · 🔑 محتاج مفتاح")
-            opt("✨ جيميناي (يسمع ويترجم في طلب واحد)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات · ② و③ بيتدمجوا فيه", src == "gemini") {
-                src = "gemini"; live = false; normalize(); sync(); go { stepCardGem() }
+            note("${EngineRegistry.nm} بيسمع ويترجم في طلب واحد. 💸 بياكل كوتا ${EngineRegistry.nm} · 🔑 محتاج مفتاح")
+            opt("✨ ${EngineRegistry.nm} (يسمع ويترجم في طلب واحد)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات · ② و③ بيتدمجوا فيه", src == EngineRegistry.current().id) {
+                src = EngineRegistry.current().id; live = false; normalize(); sync(); go { stepCardGem() }
             }
             footBtn("تمام ✓", true) { toHub() }
             addBack()
@@ -618,27 +618,27 @@ object TrWizard {
 
 
         fun stepCardGem() {
-            reset("✨ نوع ترجمة جيميناي")
-            note("جيميناي بيسمع ويترجم. اختار النمط — بيظبط المقاطع والتنقيح وتوزيع المفاتيح.")
-            opt("🔑 " + EngineRegistry.current().keysTitle + " ووضعها", EngineRegistry.current().keys.count().toString() + " مفتاح", false) { go { stepGemKeys() } }
-            for (pr in TrPresets.all) opt(pr.icon + " " + pr.name, pr.desc, gp == pr.id) { gp = pr.id; src = "gemini"; normalize(); sync(); toHub() }
-            opt("⚙ الإعدادات الحالية", "من غير ما أغيّر أي إعداد", gp == CURRENT) { gp = CURRENT; src = "gemini"; normalize(); sync(); toHub() }
+            reset("✨ نوع ترجمة ${EngineRegistry.nm}")
+            note("${EngineRegistry.nm} بيسمع ويترجم. اختار النمط — بيظبط المقاطع والتنقيح وتوزيع المفاتيح.")
+            opt("🔑 " + EngineRegistry.current().keysTitle + " ووضعها", EngineRegistry.current().keys.count().toString() + " مفتاح", false) { go { stepKeys() } }
+            for (pr in TrPresets.all) opt(pr.icon + " " + pr.name, pr.desc, gp == pr.id) { gp = pr.id; src = EngineRegistry.current().id; normalize(); sync(); toHub() }
+            opt("⚙ الإعدادات الحالية", "من غير ما أغيّر أي إعداد", gp == CURRENT) { gp = CURRENT; src = EngineRegistry.current().id; normalize(); sync(); toHub() }
             addBack()
         }
 
-        /** ② الترجمة: مدمجة في جيميناي أو من غير ترجمة */
+        /** ② الترجمة: مدمجة في المحرك أو من غير ترجمة */
         fun stepCardTr() {
             reset("② الترجمة — مين يترجم؟")
-            note("جيميناي بيسمع ويترجم في طلب واحد.")
-            opt("✨ مدمج في جيميناي (يسمع ويترجم)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات", tr == "gemini") { tr = "gemini"; sync(); toHub() }
-            opt("✍ بدون ترجمة (تفريغ بس)", "النص الأصلي يظهر بلغته من غير أي ترجمة · 💸 كوتا جيميناي أقل من الترجمة\nلو عايز تترجمه بعدين اختار خطة ترجمة — الجمل الأجنبية بتتصلّح بجيميناي", tr == "none") { tr = "none"; trId = ""; sync(); toHub() }
+            note("${EngineRegistry.nm} بيسمع ويترجم في طلب واحد.")
+            opt("✨ مدمج في ${EngineRegistry.nm} (يسمع ويترجم)", "💸💸 كوتا عالية · أدق في الضمائر والأصوات", tr == EngineRegistry.current().id) { tr = EngineRegistry.current().id; sync(); toHub() }
+            opt("✍ بدون ترجمة (تفريغ بس)", "النص الأصلي يظهر بلغته من غير أي ترجمة · 💸 كوتا ${EngineRegistry.nm} أقل من الترجمة\nلو عايز تترجمه بعدين اختار خطة ترجمة — الجمل الأجنبية بتتصلّح ب${EngineRegistry.nm}", tr == "none") { tr = "none"; trId = ""; sync(); toHub() }
             opt("↩ غيّر ① التفريغ", "", false) { toHub(); go { stepCardStt() } }
             addBack()
         }
 
         fun stepCardDia() {
             reset("③ لهجة الترجمة")
-            note("جيميناي بيترجم باللهجة اللي تختارها على طول.")
+            note("${EngineRegistry.nm} بيترجم باللهجة اللي تختارها على طول.")
             for (d in TrWizard.dialects) {
                 val v = if (d == "فصحى") "" else d
                 opt(d, "", dia == v) { dia = v; diaSet = true; sync(); toHub() }

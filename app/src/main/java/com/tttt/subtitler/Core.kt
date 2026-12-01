@@ -21,11 +21,11 @@ data class Sub(
     val conv: Boolean = false,
     /** صوت غير كلامي (همهمة، موسيقى بدون كلمات، ضحك، ضوضاء…): بيتعرض كوصف فوق الفيديو منفصل عن الحوار */
     val isSound: Boolean = false,
-    /** (v170) كود بصمة الصوت (V1, V2…) من بنك الأصوات؛ أول ما الرد يوصل بيبقى الكود اللي جيميناي كتبه (V# أو new#) */
+    /** (v170) كود بصمة الصوت (V1, V2…) من بنك الأصوات؛ أول ما الرد يوصل بيبقى الكود اللي المحرك كتبه (V# أو new#) */
     val voice: String = "",
     /** (v179) اسم المتكلم (هاوس، ستيف…) من الحوار/الجدول؛ فاضي لو مش معروف */
     val speakerName: String = "",
-    val src: String = ""   // (v1372) مصدر التفريغ: gemini — للتلوين حسب المحرك؛ فاضي = ترجمة أو مش معروف
+    val src: String = ""   // (v1372) مصدر التفريغ: المحرك — للتلوين حسب المحرك؛ فاضي = ترجمة أو مش معروف
 ) {
     /** النص اللي بيتعرض/بيتصدّر: «الاسم: الجملة» لو الميزة شغالة والاسم معروف */
     fun withSpeaker(t: String): String = if (Extras.spkNames && !isSound && speakerName.isNotBlank() && Extras.isMain(speakerName) && t.isNotBlank() && !t.trimStart().startsWith("«") && !t.trimStart().startsWith("[")) "$speakerName: $t" else t
@@ -62,7 +62,7 @@ class Conf(
     /** نسخة من الإعدادات بلهجة تانية (الباتشات الجديدة بتتبعت باللهجة المختارة مباشرة بدل فصحى ثم تحويل) */
     fun withLang(l: String): Conf = Conf(keys, backup, model, l, style, chunkSec, ahead, audioTrack, manualChars, manualGloss, autoChars,
         autoPronouns, autoTemplate, parallelPerKey, hiTiming, gapFill, soundTags, visKeys, partialRefine, refine, keyMode)
-    /** (v990) نسخة بموديل جيميناي تاني (إعدادات متقدمة لكل ترجمة في مكتبة الترجمات) */
+    /** (v990) نسخة بموديل المحرك تاني (إعدادات متقدمة لكل ترجمة في مكتبة الترجمات) */
     fun withModel(m: String): Conf = Conf(keys, backup, m, lang, style, chunkSec, ahead, audioTrack, manualChars, manualGloss, autoChars,
         autoPronouns, autoTemplate, parallelPerKey, hiTiming, gapFill, soundTags, visKeys, partialRefine, refine, keyMode)
     /** (v210) نسخة بمفاتيح أساسية تانية (الوضعين 3 و4: حوض الترانسكريبشن وحوض الترجمة) */
@@ -244,7 +244,7 @@ class PromptBuilder(rawRead: (String) -> String) {
         fun holeBlock(): String = blk("HOLE_BLOCK", HOLE_BLOCK)
         fun holeNearBlock(): String = blk("HOLE_NEAR_BLOCK", HOLE_NEAR_BLOCK)
         const val TAIL_MARK = "\n\n\n⏱ مدة هذا المقطع الصوتي"
-        /** تعليمات إضافية بتتحط على كل القوالب: التقسيم عند الوقفات الفعلية + المتحدثين المتداخلين (جيميناي هو اللي بيقسّم، مش التطبيق) */
+        /** تعليمات إضافية بتتحط على كل القوالب: التقسيم عند الوقفات الفعلية + المتحدثين المتداخلين (المحرك هو اللي بيقسّم، مش التطبيق) */
         /** الأصوات غير الكلامية والخلفية: بتتسجل كعناصر مستقلة (is_sound) وبتتعرض فوق الفيديو */
         const val SOUND_BLOCK = "\n═══ العناصر اللي بتظهر فوق الفيديو (is_sound=true) ═══\n" +
             "- 🔴🔴 ممنوع تسجّل أي صوت غير كلامي نهائيًا، لا كعنصر ولا كوصف بين أقواس: موسيقى، صراخ، ضحك، بكاء، تنهيدة، سعال، تصفيق، همهمة، أنين، طرق، باب، تليفون بيرن، مطر، سيارات، طلقات، ضوضاء. الأصوات دي تتجاهل تمامًا ومتتكتبش في أي مكان.\n" +

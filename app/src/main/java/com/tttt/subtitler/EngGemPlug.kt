@@ -11,11 +11,23 @@ object GemPlug : EnginePlug {
     override val caps = EngineCaps(dialect = true, tone = true, visual = true, translates = true, transcribeOnly = true, balanced = true, fileTranslate = true, audioIn = true, imageIn = true, search = true, json = true)
     override val llm: EngineLlm = GemLlm
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GemSettings(act, ui, th)
+    override fun balancedRun(conf: Conf, openSource: () -> AudioSource, eng: EngineBackend, host: Host, dialect: String): BalancedRun? = GemFastTr(conf, openSource, eng, host, dialect)
+    override val keyHint: String get() = "AIza… مفتاح Gemini (مجاني من aistudio.google.com)"
+    override val hasModelChoice: Boolean get() = true
+    override fun listModels(key: String): List<ModelRow> =
+        Api.listModels(key).filter { Models.KEEP.containsMatchIn(it.id) && !Models.JUNK.containsMatchIn(it.id) && !Models.JUNK.containsMatchIn(it.display) }
+            .sortedWith(compareBy({ !it.id.startsWith(id) }, { it.id })).map { ModelRow(it.id, it.display) }
+    override fun modelIds(): List<String> = Models.quota.keys.toList().distinct()
+    override fun currentModel(): String = Cfg.str("model", Models.DEFAULT)
+    override fun setModel(id: String) { Cfg.put("model", id) }
+    override fun quotaText(model: String): String = "كوتة ${Quota.used(model)}/${Models.quotaOf(model)}"
+    override fun applyKeyMode(n: Int): String { val m = KeyMode.SPLIT_A; Cfg.put("kmode", m.toString()); return KeyMode.name(m) }
+    override fun keyModeIndex(): Int = KeyMode.clamp(Cfg.int("kmode", 3))
     override fun keyGuide(act: android.app.Activity, onKey: (String) -> Unit) = act.gemKeyGuide(onKey)
     override fun ensureKeysSoft(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeysSoft(onDone)
     override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeys(onDone)
     override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = act.gemNeedKey(onSaved)
-    override fun keysReady(): Boolean = TrWizard.hasGeminiKey()
+    override fun keysReady(): Boolean = TrWizard.hasKeys()
     override fun modelName(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
     override val modelDefault: String get() = Models.DEFAULT
     override fun quotaRows(extra: Collection<String>): List<QuotaRow> =

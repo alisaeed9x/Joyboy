@@ -42,7 +42,7 @@ object SongId {
 
     /**
      * (v300) اسم الأغنية والمغني بحروف إنجليزية (الكتابة الرسمية في Spotify/YouTube Music لو معروفة، وإلا نقل حروف) —
-     * عشان LRCLIB والبوستر يلاقوها. طلب نصي صغير لجيميناي (من غير صوت). على خيط خلفية؛ بيرجّع ("","") لو فشل.
+     * عشان LRCLIB والبوستر يلاقوها. طلب نصي صغير لالمحرك (من غير صوت). على خيط خلفية؛ بيرجّع ("","") لو فشل.
      */
     fun latinize(title: String, artist: String, onDone: (String, String) -> Unit) {
         Thread {
@@ -69,7 +69,7 @@ object SongId {
     }
 
     /**
-     * (v305) تصحيح/إكمال المعلومات بطلب نصي لجيميناي: الحقول اللي اليوزر قال إنها صح (مش معلّمة غلط) هي الحقيقة المرجعية،
+     * (v305) تصحيح/إكمال المعلومات بطلب نصي لالمحرك: الحقول اللي اليوزر قال إنها صح (مش معلّمة غلط) هي الحقيقة المرجعية،
      * والحقول المعلّمة غلط (أو الألبوم الفاضي) بتتدوّر من جديد على أساسها. بيرجّع الاسم والمغني والألبوم + سنة + الصيغة الإنجليزي.
      * onDone(null, سبب) لو فشل أو ما اتأكدش.
      */
@@ -112,8 +112,8 @@ object SongId {
                 var artist = if (wrongArtist) g("artist") else m.artist
                 var album = if (wrongAlbum || m.album.isBlank()) g("album").ifBlank { if (wrongAlbum) "" else m.album } else m.album
                 val conf = jj.optInt("confidence", 100)
-                if ((wrongTitle && title.isEmpty()) || (wrongArtist && artist.isEmpty())) { onDone(null, "جيميناي مش متأكد من القيمة الصح"); return@Thread }
-                if (conf in 1..49 && (wrongTitle || wrongArtist)) { onDone(null, "جيميناي مش متأكد (ثقته $conf%)"); return@Thread }
+                if ((wrongTitle && title.isEmpty()) || (wrongArtist && artist.isEmpty())) { onDone(null, "${EngineRegistry.nm} مش متأكد من القيمة الصح"); return@Thread }
+                if (conf in 1..49 && (wrongTitle || wrongArtist)) { onDone(null, "${EngineRegistry.nm} مش متأكد (ثقته $conf%)"); return@Thread }
                 if (title.isEmpty()) title = m.title
                 out = SongMatch(title, artist, album, if (conf <= 0) 100 else conf, g("title_latin").ifBlank { m.tLat }, g("artist_latin").ifBlank { m.aLat }, 1, g("album_latin").ifBlank { m.albLat })
             } catch (e: Throwable) { LogStore.err("songid-repair", e); msg = e.message ?: "" }
@@ -133,7 +133,7 @@ object SongId {
     fun saveAlbum(id: Long, album: String) { if (album.isNotBlank()) Cfg.put("malbum_$id", album.trim()) }
 
     // ===== (v251) حالة التعرّف على الأغنية: اتعرفت قبل كده؟ / اليوزر أكّد الاسم؟ =====
-    /** "1" = اتعرفت (تلقائي أو يدوي) · "t" = جيميناي سمعها ومش متأكد (ما نعيدش تلقائي) · "" = لسه ما اتدوّرش عليها */
+    /** "1" = اتعرفت (تلقائي أو يدوي) · "t" = المحرك سمعها ومش متأكد (ما نعيدش تلقائي) · "" = لسه ما اتدوّرش عليها */
     fun known(id: Long) = Cfg.str("mknown_$id", "") == "1"
     fun searched(id: Long) = Cfg.str("mknown_$id", "").isNotEmpty()
     fun markKnown(id: Long) = Cfg.put("mknown_$id", "1")
@@ -144,7 +144,7 @@ object SongId {
     /** إعادة تعرّف / ✗ : انسى إنها اتعرفت واتأكدت */
     fun resetKnown(id: Long) { Cfg.put("mknown_$id", ""); Cfg.put("mverd_$id", ""); FastId.forgetPart(id) }
     fun autoOn() = Cfg.str("song_auto_id", "1") != "0"
-    const val UNSURE = "جيميناي مش متأكد"
+    val UNSURE = "${EngineRegistry.nm} مش متأكد"
     /** (v270) اسم الملف/التاج مفيد؟ لو العنوان عام (Track 01 / AUD-2024 / أرقام بس) أو مفيش فنان نعتبره مش مفيد */
     /** (v294) الاسم/المغني باين إنه موقع أو لينك (www · .com · موقع …) مش اسم أغنية ولا مغني */
     fun looksLikeSite(s: String): Boolean {
@@ -170,7 +170,7 @@ object SongId {
         return !Regex("^(track|audio|aud|vid|video|record(ing)?|new recording|voice|whatsapp|untitled|unknown|مقطع|تسجيل)[ \\-]*\\d*").containsMatchIn(t)
     }
 
-    /** (v267) جيميناي بيسمع جزء كبير (~3 دقايق) من المسار بدل 25 ثانية — كلمات أكتر = اسم وفنان أدق */
+    /** (v267) المحرك بيسمع جزء كبير (~3 دقايق) من المسار بدل 25 ثانية — كلمات أكتر = اسم وفنان أدق */
     private const val BIG_SEC = 30.0   // (v295) أي مقطع يتبعت لمفتاح ما يزيدش عن 30 ثانية
     private const val MIN_CONF = 55
 
@@ -181,7 +181,7 @@ object SongId {
         return a to minOf(a + len, total.coerceAtLeast(a + 1))
     }
 
-    fun gemini(ctx: Context, t: Track, startSec: Double, avoid: List<String>, onDone: (SongMatch?, String) -> Unit) {
+    fun aiMatch(ctx: Context, t: Track, startSec: Double, avoid: List<String>, onDone: (SongMatch?, String) -> Unit) {
         val app = ctx.applicationContext
         Thread {
             try {
@@ -190,7 +190,7 @@ object SongId {
                 val w = loadWindow(app, t, startSec)
                 if (w == null) { onDone(null, "المقطع ده صامت — شغّل الأغنية لحد جزء فيه صوت وجرّب تاني"); return@Thread }
                 ask(keys, w.bytes, w.durSec, t.title, t.artist, avoid, false, 4, onDone)
-            } catch (e: Throwable) { LogStore.err("songid-gemini", e); onDone(null, "فشل: " + (e.message ?: "")) }
+            } catch (e: Throwable) { LogStore.err("songid-ai", e); onDone(null, "فشل: " + (e.message ?: "")) }
         }.apply { isDaemon = true }.start()
     }
 
@@ -232,7 +232,7 @@ object SongId {
         return try { JSONObject(txt.substring(a, b + 1)) } catch (_: Throwable) { null }
     }
 
-    /** يسأل جيميناي (بحث جوجل الأول، وبدونه لو الموديل/المفتاح رفض) على كذا مفتاح. على خيط خلفية. بيرجّع (المرشحين بترتيب الأرجحية، رسالة الخطأ) */
+    /** يسأل المحرك (بحث جوجل الأول، وبدونه لو الموديل/المفتاح رفض) على كذا مفتاح. على خيط خلفية. بيرجّع (المرشحين بترتيب الأرجحية، رسالة الخطأ) */
     private fun askList(keys: List<String>, wav: ByteArray, durSec: Double, hintTitle: String, hintArtist: String, avoid: List<String>, captured: Boolean, maxKeys: Int, multi: Boolean): Pair<List<SongMatch>, String> {
         val llm = EngineRegistry.llm(audio = true) ?: return emptyList<SongMatch>() to EngineRegistry.noLlmMsg()   // (v295) التعرّف دايمًا بالموديل الخفيف
         var res: JSONObject? = null; var err = ""
@@ -315,8 +315,8 @@ object SongId {
 
     // ===== (v197) التعرف من مقطع WAV جاهز (صوت الجهاز الملتقط من تطبيق تاني) =====
     fun autoClip(wav: ByteArray, avoid: List<String>, onDone: (SongMatch?, String) -> Unit) {
-        if (token().isEmpty() || avoid.isNotEmpty()) { geminiClip(wav, avoid, onDone); return }
-        recognizeClip(wav) { m, msg -> if (m != null) onDone(m, "") else geminiClip(wav, avoid) { m2, msg2 -> onDone(m2, if (m2 == null) msg2.ifBlank { msg } else "") } }
+        if (token().isEmpty() || avoid.isNotEmpty()) { aiClip(wav, avoid, onDone); return }
+        recognizeClip(wav) { m, msg -> if (m != null) onDone(m, "") else aiClip(wav, avoid) { m2, msg2 -> onDone(m2, if (m2 == null) msg2.ifBlank { msg } else "") } }
     }
 
     fun recognizeClip(wav: ByteArray, onDone: (SongMatch?, String) -> Unit) {
@@ -340,14 +340,14 @@ object SongId {
         }.apply { isDaemon = true }.start()
     }
 
-    fun geminiClip(wav: ByteArray, avoid: List<String>, onDone: (SongMatch?, String) -> Unit) {
+    fun aiClip(wav: ByteArray, avoid: List<String>, onDone: (SongMatch?, String) -> Unit) {
         Thread {
             try {
                 val keys = EngineRegistry.llm(audio = true)?.keys() ?: emptyList()
                 if (keys.isEmpty()) { onDone(null, "مفيش توكن AudD ولا مفتاح للمحرك الحالي"); return@Thread }
                 val dur = ((wav.size - 44).coerceAtLeast(0) / 2) / 16000.0   // WAV 16kHz mono PCM16
                 ask(keys, wav, dur, "", "", avoid, true, 3, onDone)
-            } catch (e: Throwable) { LogStore.err("songid-geminiclip", e); onDone(null, "فشل: " + (e.message ?: "")) }
+            } catch (e: Throwable) { LogStore.err("songid-aiclip", e); onDone(null, "فشل: " + (e.message ?: "")) }
         }.apply { isDaemon = true }.start()
     }
 }

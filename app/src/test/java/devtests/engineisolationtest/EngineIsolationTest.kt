@@ -82,8 +82,25 @@ fun runAll(): Int {
     s.run(); s.stop()
     chk("جلسة إيكو ماقرتش حاجة من جيميناي (الكوتة)", (try { Quota.used("gemini-flash-lite-latest") } catch (_: Throwable) { -1 }) == q0)
 
+    // --- (v1506) توجيه الميزات الجانبية والوضع البصري وأسماء البروتوكول القديمة (إيكو مختار)
+    chk("إيكو: llm() فاضي (R6: مفيش رجوع صامت لمحرك تاني)", EngineRegistry.llm() == null && EngineRegistry.llm(audio = true) == null && EngineRegistry.llm(search = true) == null)
+    chk("إيكو: رسالة noLlmMsg بتسمّي المحرك", EngineRegistry.noLlmMsg().contains(EchoPlug.nameAr))
+    chk("إيكو: الاسم العام nm = اسم المحرك المختار", EngineRegistry.nm == EchoPlug.nameAr)
+    chk("إيكو: مفيش وضع متوازن ولا اختيار موديل", !EchoPlug.caps.balanced && !EchoPlug.hasModelChoice && EchoPlug.modelIds().isEmpty() && EchoPlug.keyModeIndex() == 0)
+    val vz = EngineRegistry.vision()
+    chk("بصري: إيكو مابيقراش صور ← جيميناي مع رسالة ظاهرة", vz != null && vz.fallback && vz.llm === GemPlug.llm && !vz.note.isNullOrBlank() && vz.note!!.contains(EchoPlug.nameAr))
+    var told = ""
+    class BadLlm : EngineLlm { override fun keys(wide: Boolean) = listOf("k"); override fun call(key: String, r: LlmReq): LlmRes = throw LlmErr(503, "down") }
+    try { EngineRegistry.visionCall(EngineRegistry.Vision(BadLlm(), null, false), "k", LlmReq("x", image = ByteArray(1)), { told = it }) } catch (_: Throwable) {}
+    chk("بصري: فشل المحرك المختار بيبلّغ برسالة قبل تجربة جيميناي", told.contains("503") && told.contains(GemPlug.nameAr))
+    chk("أسماء البروتوكول القديمة: tr", listOf("gem", "fgem", "free", "tr").all { EngineRegistry.normMk(it) == "tr" })
+    chk("أسماء البروتوكول القديمة: tx", listOf("txg", "tx").all { EngineRegistry.normMk(it) == "tx" })
+    chk("أسماء البروتوكول القديمة: غير معروف يفضل زي ما هو", EngineRegistry.normMk("zzz") == "zzz")
+
     // --- رجوع لجيميناي: إعداداته زي ما كانت
     EngineRegistry.select("gemini")
+    chk("جيميناي: llm() موجود والبصري من غير fallback", EngineRegistry.llm() != null && EngineRegistry.vision()?.let { !it.fallback && it.note == null } == true)
+    chk("جيميناي: اختيار موديل ووضع متوازن عبر المحرك نفسه", GemPlug.hasModelChoice && GemPlug.modelIds().isNotEmpty() && GemPlug.applyKeyMode(1).isNotEmpty() && GemPlug.keyModeIndex() in 1..4)
     chk("رجوع لجيميناي: إعداداته كما هي", EngineRegistry.cfg().int("dual_listen", 1) == 2 && EngineRegistry.cfg().str("tr_mode_id", "") == "g_aac")
     println("PASS=$okN FAIL=$bad")
     return bad

@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** مش ينفع نقسّم الباتش (مفيش مفتاح تاني/الطول مش مناسب) فنكمل بطلب واحد — اتنقلت من Engine للماسورة */
 class NoSplit : Exception()
 
-class GeminiPipe(
+class GemPipe(
     private val host: Host,
     private val running: () -> Boolean,
     private val pool: () -> Pool,

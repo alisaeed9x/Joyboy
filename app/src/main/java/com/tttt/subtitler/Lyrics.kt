@@ -30,13 +30,13 @@ class LyrCand(val src: String, val id: String, val title: String, val artist: St
 }
 
 /**
- * (v242 · مرحلة 1) محرك الكلمات اتفضّى من الطريقتين القديمتين (ترانسكريبت الصوت · جلب جيميناي بالاسم).
+ * (v242 · مرحلة 1) محرك الكلمات اتفضّى من الطريقتين القديمتين (ترانسكريبت الصوت · جلب المحرك بالاسم).
  * (v243) المصدر الأساسي: LRCLIB (من غير مفاتيح) بعد تطبيع الاسم العربي (LyricsNorm.kt) — LRC متزامن أو كلمات من غير توقيت.
  * (v250) إضافات:
  *   • مصادر جديدة من أداة lyrics-api (LyricsApi.kt): Musixmatch (متزامن) ← YouTube Music (عادي) قبل Lyrics.ovh
- *   • جيميناي (من غير Google Search) بيقترح صيغ بديلة للاسم، وبنبحث بيها عن نسخ إضافية (تلقائي لو مفيش نتيجة، ويدوي من «🎼 نسخ بديلة»)
+ *   • المحرك (من غير Google Search) بيقترح صيغ بديلة للاسم، وبنبحث بيها عن نسخ إضافية (تلقائي لو مفيش نتيجة، ويدوي من «🎼 نسخ بديلة»)
  *   • كل النسخ اللي اتلقت بتتحفظ محليًا والمستخدم يختار منها
- *   • ترجمة عربية للسطور الأجنبية بجيميناي (بتتحفظ محليًا، والكلمات الأصلية والسطور العربي بتفضل زي ما هي)
+ *   • ترجمة عربية للسطور الأجنبية بالمحرك (بتتحفظ محليًا، والكلمات الأصلية والسطور العربي بتفضل زي ما هي)
  */
 object LyricsEngine {
     const val M_FULL = "full"
@@ -44,11 +44,11 @@ object LyricsEngine {
     fun mode(): String = M_FULL
 
     /**
-     * (v342) بوابة جيميناي: أي استخدام لجيميناي في الكلمات (اقتراح أسماء · كتابة الكلمات · ضبط التوقيت) بيسأل الأول —
+     * (v342) بوابة المحرك: أي استخدام لالمحرك في الكلمات (اقتراح أسماء · كتابة الكلمات · ضبط التوقيت) بيسأل الأول —
      * الواجهة بتعرض إشعار «أيوه/لا» وبتعتبر عدم الرد خلال 5 ثواني = لا. بتتنادى من خيط خلفي وبترجّع true لو اتوافق عليها.
-     * زرار «🤖 جيميناي» الصريح بيعدّي من غير سؤال (gemini = true).
+     * زرار «🤖 المحرك» الصريح بيعدّي من غير سؤال (المحرك = true).
      */
-    @Volatile var geminiGate: ((String) -> Boolean)? = null
+    @Volatile var aiGate: ((String) -> Boolean)? = null
 
     private fun dir(ctx: Context) = File(ctx.filesDir, "lyrics").apply { mkdirs() }
     private fun key(t: Track, m: String) = "t${t.id}_${t.durMs}" + (if (m == M_FULL) "_full" else "") + ".json"
@@ -96,7 +96,7 @@ object LyricsEngine {
 
     // ===================== النسخ المرشّحة (محفوظة محليًا) =====================
     fun srcLabel(src: String): String = if (src.endsWith("+ai")) srcLabel(src.removeSuffix("+ai")) + " + توقيت ذكاء اصطناعي" else if (src.endsWith("+local")) srcLabel(src.removeSuffix("+local")) + " + توقيت محلي" else when (src) {
-        "lrclib" -> "LRCLIB"; "musixmatch" -> "Musixmatch"; "youtube" -> "YouTube Music"; "lyrics.ovh" -> "Lyrics.ovh"; "gemini" -> "Gemini"; "gemini-audio" -> "Gemini (من الصوت)"; else -> src
+        "lrclib" -> "LRCLIB"; "musixmatch" -> "Musixmatch"; "youtube" -> "YouTube Music"; "lyrics.ovh" -> "Lyrics.ovh"; else -> if (src == EngineRegistry.current().id) EngineRegistry.nm else if (src == EngineRegistry.current().id + "-audio") EngineRegistry.nm + " (من الصوت)" else src
     }
 
     fun candidates(ctx: Context, t: Track): List<LyrCand> = try {
@@ -242,11 +242,11 @@ object LyricsEngine {
         } catch (e: Throwable) { x.lastErr = e.message ?: e.javaClass.simpleName }
     }
 
-    // ===================== جيميناي: صيغ بديلة للاسم (من غير Google Search) =====================
+    // ===================== المحرك: صيغ بديلة للاسم (من غير Google Search) =====================
     private fun cleanJson(s: String) = s.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
 
     /**
-     * (v250) بيسأل جيميناي من معرفته هو بس (من غير أداة البحث/Grounding) عن صيغ تانية للاسم والفنان بتتسجّل بيها الأغنية في قواعد الكلمات:
+     * (v250) بيسأل المحرك من معرفته هو بس (من غير أداة البحث/Grounding) عن صيغ تانية للاسم والفنان بتتسجّل بيها الأغنية في قواعد الكلمات:
      * الاسم الأصلي، الكتابة بالحروف اللاتينية/العربية، تهجئات الفنان… مفيش مفاتيح = قايمة فاضية.
      */
     fun altNames(name: String, by: String, skip: Collection<String>): List<Pair<String, String>> {
@@ -308,11 +308,11 @@ object LyricsEngine {
     }
 
     /**
-     * (v342) توقيت محلي من غير شبكة ولا جيميناي: بنحلّل طاقة الصوت (Karaoke.envelope)، نحدد مساحة الغنا (أول/آخر صوت متواصل)،
+     * (v342) توقيت محلي من غير شبكة ولا المحرك: بنحلّل طاقة الصوت (Karaoke.envelope)، نحدد مساحة الغنا (أول/آخر صوت متواصل)،
      * ونوزّع السطور عليها بنسبة طول كل سطر بس على الفريمات «النشطة» (يعني الصمت/الفواصل ما بتاخدش وقت)، وبعدين نشدّ كل بداية لأقرب بداية صوت.
      * النتيجة تقريبية (مش بتسمع الكلام) — ومتعلّمة كده في الملاحظة. null لو الصوت ما اتحلّلش.
      */
-    /** (v357) بيقرا مصفوفة أوقات البداية من رد جيميناي: لازم العدد يطابق عدد السطور، ومن 0 لأقل من مدة الأغنية؛ المتساوي بيتزاح شوية عشان الترتيب يفضل تصاعدي */
+    /** (v357) بيقرا مصفوفة أوقات البداية من رد المحرك: لازم العدد يطابق عدد السطور، ومن 0 لأقل من مدة الأغنية؛ المتساوي بيتزاح شوية عشان الترتيب يفضل تصاعدي */
     private fun parseStarts(txt: String, n: Int, tot: Double): DoubleArray? {
         val a = txt.indexOf('['); val b = txt.lastIndexOf(']'); if (a < 0 || b <= a) return null
         val js = try { JSONArray(txt.substring(a, b + 1)) } catch (_: Throwable) { return null }
@@ -324,7 +324,7 @@ object LyricsEngine {
         return st
     }
     /**
-     * (v357) توقيت بالذكاء الاصطناعي من غير ما الأغنية تتبعت: جيميناي بياخد النص واسم الأغنية والمغني والمدة بس (نص من غير أي صوت)،
+     * (v357) توقيت بالذكاء الاصطناعي من غير ما الأغنية تتبعت: المحرك بياخد النص واسم الأغنية والمغني والمدة بس (نص من غير أي صوت)،
      * ويقدّر وقت بداية كل سطر من معرفته بالتسجيل الحقيقي (طول المقدمة، المذهب المتكرر، الفواصل الموسيقية). النتيجة تقريبية وممكن تتزحلق.
      * null لو مفيش مفتاح أو الرد مش صالح — وساعتها بنكمّل بالتوقيت المحلي/الموزّع زي الأول.
      */
@@ -429,15 +429,15 @@ object LyricsEngine {
 
     /**
      * جلب الكلمات. الترتيب: LRCLIB (صيغ الاسم المطبّعة بالترتيب) ← Musixmatch (لو مفيش نسخة متزامنة) ← YouTube Music ← Lyrics.ovh
-     * ← وأخيرًا جيميناي يقترح صيغ بديلة للاسم ونعيد البحث بيها. كل النسخ اللي اتلقت بتتحفظ محليًا، وأحسن واحدة هي المعروضة.
+     * ← وأخيرًا المحرك يقترح صيغ بديلة للاسم ونعيد البحث بيها. كل النسخ اللي اتلقت بتتحفظ محليًا، وأحسن واحدة هي المعروضة.
      * بيرفض أي نتيجة مدتها بعيدة أو اسمها مش قريب. فشل الشبكة ما بيتحفظش كـ«مفيش كلمات»؛ «مفيش نتيجة» بتتحفظ 12 ساعة.
      */
-    fun start(ctx: Context, t: Track, mode: String, hint: Pair<String, String>?, retry: Boolean, fresh: Boolean, allowAi: Boolean, onStage: (String) -> Unit, onDone: (LyricsResult?, String) -> Unit, gemini: Boolean = false) {
+    fun start(ctx: Context, t: Track, mode: String, hint: Pair<String, String>?, retry: Boolean, fresh: Boolean, allowAi: Boolean, onStage: (String) -> Unit, onDone: (LyricsResult?, String) -> Unit, ai: Boolean = false) {
         val app = ctx.applicationContext
         val k = key(t, M_FULL)
         if (running.putIfAbsent(k, true) != null) { onDone(null, "بتتجاب دلوقتي"); return }
         Thread {
-            try { fetch(app, t, hint, retry, fresh, onStage, onDone, allowAi, gemini) }
+            try { fetch(app, t, hint, retry, fresh, onStage, onDone, allowAi, ai) }
             catch (e: Throwable) { LogStore.err("lyrics-fetch", e); onDone(null, "فشل: " + (e.message ?: e.javaClass.simpleName).replace('\n', ' ').take(110)) }
             finally { running.remove(k) }
         }.apply { isDaemon = true }.start()
@@ -471,13 +471,13 @@ object LyricsEngine {
     private fun fetch(app: Context, t: Track, hint: Pair<String, String>?, retry: Boolean, fresh: Boolean, onStage: (String) -> Unit, onDone: (LyricsResult?, String) -> Unit, allowAi: Boolean = true, gem: Boolean = false) {
         val k = key(t, M_FULL)
         val hasKeys = EngineRegistry.llm()?.keys()?.isNotEmpty() == true
-        // (v342) جيميناي بالطلب بس: السؤال بيتسأل مرة لكل خطوة، والرفض/عدم الرد = نكمّل من غير جيميناي
+        // (v342) المحرك بالطلب بس: السؤال بيتسأل مرة لكل خطوة، والرفض/عدم الرد = نكمّل من غير المحرك
         var askedWrite: Boolean? = null
         fun mayWrite(): Boolean {
             if (!hasKeys) return false
             if (gem) return true
             askedWrite?.let { return it }
-            val a = try { geminiGate?.invoke("🤖 مالقيتش الكلمات في المصادر — جيميناي يكتبها ويوقّتها؟ (بيسحب كوتا)") ?: false } catch (_: Throwable) { false }
+            val a = try { aiGate?.invoke("🤖 مالقيتش الكلمات في المصادر — ${EngineRegistry.nm} يكتبها ويوقّتها؟ (بيسحب كوتا)") ?: false } catch (_: Throwable) { false }
             askedWrite = a; return a
         }
         if (!fresh && !retry) {
@@ -563,13 +563,13 @@ object LyricsEngine {
                 listOf(SongId.albumOf(t.id), SongId.albumLat(t.id)), onStage) { best() != null }
         }
 
-        if (best() == null && !allowAi) {   // (v331) لسه بيتعرّف على الأغنية: ما نحفظش «مفيش كلمات» ولا نشغّل جيميناي — الكلمات هتتجاب تاني أول ما الاسم يتحدّد
+        if (best() == null && !allowAi) {   // (v331) لسه بيتعرّف على الأغنية: ما نحفظش «مفيش كلمات» ولا نشغّل المحرك — الكلمات هتتجاب تاني أول ما الاسم يتحدّد
             onDone(null, "بستنى التعرّف على الأغنية (الاسم/المغني/الألبوم) قبل ما أكمّل الكلمات"); return
         }
 
-        // 5) جيميناي يقترح صيغ بديلة للاسم (من غير Google Search) ونعيد البحث بيها
+        // 5) المحرك يقترح صيغ بديلة للاسم (من غير Google Search) ونعيد البحث بيها
         if (best() == null && x.answered && mayWrite()) {
-            onStage("🤖 جيميناي بيقترح صيغ تانية للاسم…")
+            onStage("🤖 ${EngineRegistry.nm} بيقترح صيغ تانية للاسم…")
             val alts = altNames(name, by, vars.map { it.first + " " + it.second })
             var n5 = 0
             for ((tt, aa) in alts) {
@@ -582,7 +582,7 @@ object LyricsEngine {
             }
         }
 
-        // (v345) اتشال: تفريغ/كتابة الكلمات بجيميناي من سماع الصوت — الكلمات من المصادر بس، ولو من غير توقيت بتتوقّت محليًا
+        // (v345) اتشال: تفريغ/كتابة الكلمات بالمحرك من سماع الصوت — الكلمات من المصادر بس، ولو من غير توقيت بتتوقّت محليًا
         var aiMsg = ""
 
         var b = best()
@@ -607,22 +607,22 @@ object LyricsEngine {
         if (b == null) {
             if (!x.answered) { onDone(null, "مفيش اتصال بالمصدر (" + x.lastErr.take(60) + ") — جرّب تاني"); return }
             save(app, t, M_FULL, LyricsResult(name, by, emptyList(), true, 1, 1, emptySet(), "", emptyList(), true, "lrclib"))
-            val tail = if (aiMsg.isNotBlank()) " · جيميناي: $aiMsg" else ""
+            val tail = if (aiMsg.isNotBlank()) " · ${EngineRegistry.nm}: $aiMsg" else ""
             onDone(null, (if (retry) "ما لقيتش نتيجة تانية — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي" else "ما لقيتش الأغنية دي (LRCLIB + Musixmatch + YouTube Music + مصدر احتياطي) — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي") + tail)
             return
         }
         val bf: LyrCand = b
         var res = build(t, name, by, bf)
         if (res == null) { onDone(null, "النتيجة فاضية"); return }
-        // (v294) النسخة اللي اتلقت من غير توقيت: جيميناي يسمع الأغنية ويوقّت كل سطر (لو التطابق مع الصوت كويس؛ غير كده بنسيب النص زي ما هو)
+        // (v294) النسخة اللي اتلقت من غير توقيت: المحرك يسمع الأغنية ويوقّت كل سطر (لو التطابق مع الصوت كويس؛ غير كده بنسيب النص زي ما هو)
         if (!res.synced && res.raw.size >= 4 && !retry) {
-            // (v357) كلمات YouTube Music من غير توقيت: توقيت بالذكاء الاصطناعي من النص بس (من غير ما الصوت يتبعت لجيميناي)، ولو فشل بنكمّل بالطريقة المحلية
+            // (v357) كلمات YouTube Music من غير توقيت: توقيت بالذكاء الاصطناعي من النص بس (من غير ما الصوت يتبعت لالمحرك)، ولو فشل بنكمّل بالطريقة المحلية
             if (bf.src == "youtube") {
                 onStage("🤖 بوقّت الكلمات بالذكاء الاصطناعي (من غير رفع الصوت)…")
                 val ai = try { aiTextSync(name, by, res.raw, bf.src, t.durMs / 1000.0) } catch (e: Throwable) { LogStore.err("lyrics-aisync", e); null }
                 if (ai != null) { res = ai; save(app, t, M_FULL, ai) }
             }
-            // (v342) توقيت محلي مجاني الأول (من طاقة الصوت على الجهاز — من غير جيميناي ولا مقاطع صوت)، وتظهر الكلمات بيه فورًا
+            // (v342) توقيت محلي مجاني الأول (من طاقة الصوت على الجهاز — من غير المحرك ولا مقاطع صوت)، وتظهر الكلمات بيه فورًا
             if (!res.synced) {
                 onStage("⏱ بضبط التوقيت من الصوت على الجهاز…")
                 val loc = try { localSync(app, t, name, by, res.raw, bf.src) } catch (e: Throwable) { LogStore.err("lyrics-localsync", e); null }
@@ -639,7 +639,7 @@ object LyricsEngine {
     }
 
     /**
-     * (v250) «🔎 دوّر على نسخ تانية»: جيميناي يقترح صيغ بديلة للاسم (من غير Google Search) وندوّر بيها كلها في LRCLIB وMusixmatch
+     * (v250) «🔎 دوّر على نسخ تانية»: المحرك يقترح صيغ بديلة للاسم (من غير Google Search) وندوّر بيها كلها في LRCLIB وMusixmatch
      * (بفرق مدة أوسع لحد 45ث عشان نلقط النسخ المختلفة: راديو/لايف/ريمكس). النسخ الجديدة بتتضاف للقايمة المحفوظة.
      * onDone(عدد النسخ الجديدة، رسالة).
      */
@@ -652,7 +652,7 @@ object LyricsEngine {
                 val name = (hint?.first ?: "").ifBlank { t.title }
                 val by = (hint?.second ?: "").ifBlank { t.artist }
                 val vars = ArNorm.variants(name, by)
-                onStage("🤖 جيميناي بيقترح صيغ تانية للاسم…")
+                onStage("🤖 ${EngineRegistry.nm} بيقترح صيغ تانية للاسم…")
                 val alts = altNames(name, by, vars.map { it.first + " " + it.second })
                 val qs = LinkedHashMap<String, Pair<String, String>>()
                 for (p in vars + alts) qs.putIfAbsent(ArNorm.fold(p.first + " " + p.second), p)
@@ -708,7 +708,7 @@ object LyricsEngine {
     } catch (_: Throwable) { null }
 
 
-    /** بيترجم السطور الأجنبية بس (دفعات 40 سطر) بجيميناي من غير Google Search. onDone(نجح؟، رسالة). بيتحفظ كله أو ولا حاجة */
+    /** بيترجم السطور الأجنبية بس (دفعات 40 سطر) بالمحرك من غير Google Search. onDone(نجح؟، رسالة). بيتحفظ كله أو ولا حاجة */
     fun translate(ctx: Context, t: Track, r: LyricsResult, onStage: (String) -> Unit, onDone: (Boolean, String) -> Unit) {
         val app = ctx.applicationContext
         val k = "tr${t.id}_${t.durMs}"

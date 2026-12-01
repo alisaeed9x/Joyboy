@@ -304,7 +304,7 @@ class BgService : Service() {
             }
             c0
         }
-        if (conf.keys.isEmpty() && conf.backup.isEmpty()) { job.state = "failed"; job.err = "مفيش مفاتيح Gemini"; BgJobs.notifyChange(); done(job); return }
+        if (conf.keys.isEmpty() && conf.backup.isEmpty()) { job.state = "failed"; job.err = "مفيش مفاتيح ${EngineRegistry.nm}"; BgJobs.notifyChange(); done(job); return }
         postForeground(job)
         val store = Store(File(filesDir, "progress"), Store.keyFor(job.vid))
         val pb = PromptBuilder { p -> assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() } }

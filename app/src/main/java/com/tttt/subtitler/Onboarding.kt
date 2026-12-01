@@ -5,7 +5,7 @@ import android.app.Dialog
 import android.view.View
 
 /**
- * شاشة أول تشغيل: حقل مفتاح Gemini. بتظهر مرة واحدة بس،
+ * شاشة أول تشغيل: حقل مفتاح المحرك. بتظهر مرة واحدة بس،
  * ومش بتظهر أصلًا لو المستخدم عنده مفاتيح محفوظة.
  */
 object Onboarding {
@@ -28,20 +28,19 @@ object Onboarding {
     private fun close() { try { dlg?.dismiss() } catch (_: Throwable) {} ; dlg = null }
 
     private fun gate(act: Activity, ui: Ui, th: Theme) {
-        val gem = ui.input("AIza… مفتاح Gemini (مجاني من aistudio.google.com)", "")
+        val gem = ui.input(EngineRegistry.current().keyHint, "")
         lateinit var d: Dialog
         fun save(): Boolean {
             val m = gem.text.toString().trim()
             if (m.isEmpty()) return false
-            Cfg.p.edit().putString("keys", m).apply()
-            return true
+            return EngineRegistry.current().keys.add(m) || EngineRegistry.current().keys.has(m)
         }
         val views = listOf<View>(
             ui.text("👋 أهلاً بيك في Joyboy", 18f, th.text, true),
-            ui.text("عشان الترجمة تشتغل محتاج مفتاح Gemini واحد على الأقل.", 13.5f, th.text),
+            ui.text("عشان الترجمة تشتغل محتاج مفتاح ${EngineRegistry.nm} واحد على الأقل.", 13.5f, th.text),
             gem,
             ui.button("💾 حفظ وابدأ", true) {
-                if (!save()) { Notice.show(act, "ضيف مفتاح Gemini الأول", 2400L); return@button }
+                if (!save()) { Notice.show(act, "ضيف مفتاح ${EngineRegistry.nm} الأول", 2400L); return@button }
                 Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ المفتاح اتجهز — ابدأ الترجمة", 3000L)
             },
             ui.text("المفاتيح بتتحفظ على الموبايل بس ومبتتبعتش لأي حد غير جوجل.", 12f, th.muted)

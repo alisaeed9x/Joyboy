@@ -3,7 +3,7 @@ package com.tttt.subtitler
 import org.json.JSONObject
 
 /**
- * (v696) ضبط توقيت الترجمة تلقائي: بنسمّع جيميناي عينات صوت قصيرة من الفيديو (٢–٥ عينات في أماكن مختلفة) ومعاها نص الترجمة
+ * (v696) ضبط توقيت الترجمة تلقائي: بنسمّع المحرك عينات صوت قصيرة من الفيديو (٢–٥ عينات في أماكن مختلفة) ومعاها نص الترجمة
  * (أي لغة — بيطابق بالمعنى)، فبيرجّع لكل جملة سمعها رقم سطر الترجمة اللي بيقولها. من الأزواج (وقت الفيديو، وقت الترجمة) بنحسب:
  *  • إزاحة ثابتة (الترجمة متأخرة/مبكرة)، أو
  *  • إزاحة + ميل (اختلاف فريمات 23.976 / 25 …)، بخوارزمية تتجاهل الجمل الغلط.
@@ -140,7 +140,7 @@ object SubAlign {
         return Pair(sb.toString(), used)
     }
 
-    /** رد جيميناي لعينة ← أزواج (وقت الفيديو، وقت الترجمة) + لغة الكلام */
+    /** رد المحرك لعينة ← أزواج (وقت الفيديو، وقت الترجمة) + لغة الكلام */
     fun pairsOf(reply: String, winOrigin: Double, winSec: Double, cues: List<SubFileTr.Cue>, valid: Set<Int>): Pair<List<P>, String> {
         val js: JSONObject = Parse.json(reply) ?: return Pair(emptyList(), "")
         val arr = js.optJSONArray("lines") ?: return Pair(emptyList(), js.optString("lang"))

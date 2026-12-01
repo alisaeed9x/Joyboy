@@ -105,11 +105,11 @@ object SubDual {
                 if (cues.isEmpty()) { status = ""; say("⚠ مقدرتش أجيب جمل الترجمة من التلفزيون"); return@Thread }
 
                 // 2) الترجمة على الموبايل (النت بتاع الموبايل)
-                val eng = if (engIn == "gemini" && SubFileTr.hasGemKeys()) "gemini" else "google"
-                if (engIn == "gemini" && eng == "google") { say("⚠ مفيش مفتاح جيميناي على الموبايل — الموبايل مش هيترجم (ما حوّلتش لجوجل عشان اللهجة) والتلفزيون بيكمّل"); status = ""; return@Thread }
+                val eng = if (engIn == EngineRegistry.current().id && SubFileTr.hasKeys()) EngineRegistry.current().id else "google"
+                if (engIn == EngineRegistry.current().id && eng == "google") { say("⚠ مفيش مفتاح ${EngineRegistry.nm} على الموبايل — الموبايل مش هيترجم (ما حوّلتش لجوجل عشان اللهجة) والتلفزيون بيكمّل"); status = ""; return@Thread }
                 val lang = dia.ifBlank { "فصحى" }
                 val style = SubFileTr.styleOf(sty, str, Cfg.str("style", "تلقائي").ifBlank { "تلقائي" })
-                val engName = if (eng == "gemini") "جيميناي" else "جوجل"
+                val engName = if (eng == EngineRegistry.current().id) "${EngineRegistry.nm}" else "جوجل"
                 say("📱 الموبايل بيترجم " + cues.size + " جملة بـ " + engName + " (التلفزيون كمان بيحاول)")
                 var lastSay = 0L
                 val out = SubFileTr.translate(cues, eng, { pr ->

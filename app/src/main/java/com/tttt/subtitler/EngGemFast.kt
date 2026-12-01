@@ -12,13 +12,13 @@ import java.util.concurrent.atomic.AtomicInteger
  *  - مفيش تنقيح ولا سد ثغرات ولا شخصيات ولا لهجات معقّدة: تفريغ + ترجمة بس.
  *  - الترجمة بتتحط في eng.subs (نفس قايمة المحرك الأساسي) فالمشغّل بيعرضها زي أي ترجمة.
  */
-class FastTr(
+class GemFastTr(
     private val conf: Conf,
     private val openSrc: () -> AudioSource,
     private val eng: EngineBackend,
     private val host: Host,
     private val dialect: String
-) {
+) : BalancedRun {
     companion object {
         const val PAD = 2.0        // ثواني زيادة من الصوت على كل طرف عشان الجملة اللي على الحافة ماتتقصش
         const val TRIES = 6        // أقصى محاولات لكل خطوة (تفريغ / ترجمة) على مفاتيح مختلفة
@@ -34,13 +34,13 @@ class FastTr(
             "Names: when you decided the gender of a person who is called by name in the lines, put it in n as name=m or name=f (original spelling, comma separated); leave n out otherwise. "
     }
 
-    @Volatile var running = false; private set
-    @Volatile var paused = false
+    @Volatile override var running = false; private set
+    @Volatile override var paused = false
     // (v1119) تفريغ بس: الجمل المفرّغة هي الناتج — من غير خطوة ترجمة
-    @Volatile var transOnly: Boolean = false
+    @Volatile override var transOnly: Boolean = false
     @Volatile private var stopped = false
-    @Volatile var total = 0; private set
-    @Volatile var onState: (() -> Unit)? = null
+    @Volatile override var total = 0; private set
+    @Volatile override var onState: (() -> Unit)? = null
     private val doneSet = ConcurrentHashMap.newKeySet<Int>()
     private val failedSet = ConcurrentHashMap.newKeySet<Int>()
     private val pool = Pool(conf)
@@ -71,7 +71,7 @@ class FastTr(
     @Volatile private var durSec = 0.0
 
     /** مجالات الباتشات اللي اتبعتت ولسه ما خلصتش — أزرق في شريط التقدم (نفس معنى Engine.inflightSegs) */
-    fun inflightSegs(): List<DoubleArray> {
+    override fun inflightSegs(): List<DoubleArray> {
         if (active.isEmpty() || durSec <= 0) return emptyList()
         val out = ArrayList<DoubleArray>()
         for (i in active.toList().sorted()) {
@@ -92,7 +92,7 @@ class FastTr(
     private fun fmtS(ms: Long): String { val t = (ms / 1000).toInt(); return if (t >= 60) "${t / 60}د${t % 60}ث" else "${t}ث" }
 
     /** نفس شكل Engine.batchRows (نص + هل هو الأسرع) — بيتعرض بدل صفوف المحرك القديم لما المتوازن شغّال */
-    fun batchRows(cur: Int, ahead: Int = 8): List<Pair<String, Boolean>> {
+    override fun batchRows(cur: Int, ahead: Int): List<Pair<String, Boolean>> {
         val d = durSec
         if (total <= 0 || d <= 0) return emptyList()
         val out = ArrayList<Pair<String, Boolean>>()
@@ -127,7 +127,7 @@ class FastTr(
     }
 
     /** (v1116) FIX 1: نقاط حالة المفاتيح من حوض المحرك البسيط نفسه — نفس معنى وألوان Engine.keyDots */
-    fun keyDots(): String {
+    override fun keyDots(): String {
         val dots = arrayOf("🔵", "🟢", "🔴", "🟠", "🟡")
         val parts = pool.all().mapIndexed { idx, k -> dots[pool.dotState(k)] + (idx + 1) }
         return parts.joinToString(" ")
@@ -236,14 +236,14 @@ class FastTr(
         }
     }
 
-    val pct: Int get() = if (total <= 0) 0 else (doneSet.size * 100 / total).coerceIn(0, 100)
+    override val pct: Int get() = if (total <= 0) 0 else (doneSet.size * 100 / total).coerceIn(0, 100)
     val finished: Boolean get() = total > 0 && doneSet.size >= total
     val failedCount: Int get() = failedSet.size
 
     private fun model(): String = conf.model.ifBlank { "gemini-flash-lite-latest" }
     private fun state() { try { onState?.invoke() } catch (_: Throwable) {} }
 
-    fun start() {
+    override fun start() {
         if (running) { paused = false; state(); return }
         stopped = false; paused = false; running = true; busy = true
         Thread {
@@ -256,9 +256,9 @@ class FastTr(
 
     /** (v1090) true طول ما فيه خيوط شغّالة (حتى بعد stop لحد ما آخر طلب يخلص) */
     @Volatile var busy = false; private set
-    fun awaitDone(ms: Long) { val end = System.currentTimeMillis() + ms; while (busy && System.currentTimeMillis() < end) nap(50) }
+    override fun awaitDone(ms: Long) { val end = System.currentTimeMillis() + ms; while (busy && System.currentTimeMillis() < end) nap(50) }
 
-    fun stop() { stopped = true; paused = false; running = false; try { eng.saveNow() } catch (_: Throwable) {}; state() }
+    override fun stop() { stopped = true; paused = false; running = false; try { eng.saveNow() } catch (_: Throwable) {}; state() }
 
     private fun nap(ms: Long) { try { Thread.sleep(ms) } catch (_: InterruptedException) {} }
     private fun waitIfPaused() { while (paused && !stopped) nap(200) }
@@ -498,7 +498,7 @@ class FastTr(
     // مفتاح «مترجم» بياخد الباتشات واحد ورا التاني (مش بالتوازي) وبيرتاح بين كل باتش عشان ما يجيش 429.
     // ومفتاح «تأكيدي» بياخد كل التفريغ الأصلي للباتشات اللي خلصت (القديم والجديد) ويبعته لجيميناي يترجمه بالسياق
     // ويبدّل بيه الترجمات القديمة. باتش وقع → مفتاح فاضي تاني، ولو مفيش بيستنى المفتاح التأكيدي يفضى.
-    @Volatile var oneKey: Boolean = false
+    @Volatile override var oneKey: Boolean = false
     @Volatile private var oneT: String? = null
     @Volatile private var oneC: String? = null
     @Volatile private var oneFinished = false

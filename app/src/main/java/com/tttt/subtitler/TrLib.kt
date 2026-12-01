@@ -75,7 +75,7 @@ object TrLib {
 
     fun meta(c: Context, id: String): Meta? = synchronized(lock) { load(c)[id] }
 
-    /** اسم المحرك زي ما بيظهر في الكارت: «جيميناي flash-lite · دقيقة · ٧٥٪ / ٢٥٪» */
+    /** اسم المحرك زي ما بيظهر في الكارت: «المحرك flash-lite · دقيقة · ٧٥٪ / ٢٥٪» */
     fun engineLabel(conf: Conf): String {
         return EngineRegistry.current().engineLabel(conf)
     }

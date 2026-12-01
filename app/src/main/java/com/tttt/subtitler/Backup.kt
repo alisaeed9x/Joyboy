@@ -43,7 +43,7 @@ object Backup {
     fun autoFile(ctx: Context): File? =
         try { ctx.externalMediaDirs?.firstOrNull { it != null }?.let { File(it, AUTO_NAME) } } catch (_: Exception) { null }
 
-    /** (v215) النسخة التلقائية مشفّرة بنفس تشفير KeyVault (فيها مفاتيح Gemini) — الملف نفسه ما ينفعش يتقري من تطبيق تاني */
+    /** (v215) النسخة التلقائية مشفّرة بنفس تشفير KeyVault (فيها مفاتيح المحرك) — الملف نفسه ما ينفعش يتقري من تطبيق تاني */
     fun readAuto(ctx: Context): String? = try {
         autoFile(ctx)?.takeIf { it.isFile }?.readText(Charsets.UTF_8)?.let { raw -> if (raw.trimStart().startsWith("{")) raw else KeyVault.dec(ctx, raw) }
     } catch (_: Exception) { null }

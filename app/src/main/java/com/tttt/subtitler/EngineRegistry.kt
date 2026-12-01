@@ -17,6 +17,9 @@ object EngineRegistry {
     /** المحرك الحالي: من engine_id، ولو فاضي أو غير معروف أول محرك مركّب */
     fun current(): EnginePlug = byId(Cfg.str(KEY, "")) ?: ALL[0]
 
+    /** اسم المحرك المختار للنصوص العامة (آمن قبل تهيئة الإعدادات) */
+    val nm: String get() = try { current().nameAr } catch (_: Throwable) { "المحرك" }
+
     /** ربط كل المحركات المركّبة بحالتها (مع Cfg.init) */
     fun attach() { for (e in ALL) try { e.attach() } catch (t: Throwable) { LogStore.err("Engine:attach:" + e.id, t) } }
 

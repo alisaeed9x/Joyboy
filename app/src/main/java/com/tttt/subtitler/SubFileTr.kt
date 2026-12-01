@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * (v529) ترجمة «ملفات الترجمة الجاهزة» (سوفت سب): ملف جنب الفيديو / ملف تختاره / مسار جوه الفيديو.
- * المحرك: جوجل (من غير مفتاح، فصحى) أو جيميناي (بمفاتيحك، باللهجة والأسلوب المختارين في الإعدادات).
+ * المحرك: جوجل (من غير مفتاح، فصحى) أو المحرك (بمفاتيحك، باللهجة والأسلوب المختارين في الإعدادات).
  * مستقل عن محرك الصوت: بياخد جمل (وقت + نص) ويرجّع نص مترجم لكل جملة.
  */
 object SubFileTr {
@@ -199,30 +199,27 @@ object SubFileTr {
         else "حرفي (زي ما اتقال بالملي من غير تخفيف ولا تنميق)"
     }
 
-    /** (v703) فحص مفاتيح جيميناي بنفس المصدر اللي الترجمة بتستخدمه فعلًا (كان فيه فحصين مختلفين فكان بيحوّل لجوجل بصمت) */
-    fun hasGemKeys(): Boolean = try { gemKeys().isNotEmpty() } catch (_: Throwable) { false }
+    /** (v703) فحص مفاتيح المحرك بنفس المصدر اللي الترجمة بتستخدمه فعلًا (كان فيه فحصين مختلفين فكان بيحوّل لجوجل بصمت) */
+    fun hasKeys(): Boolean = try { llmKeys().isNotEmpty() } catch (_: Throwable) { false }
     /** (v703) لهجة صريحة: من غير ما الموديل يرجع للفصحى */
     private fun dialectRule(lang: String): String =
         if (lang.isBlank() || lang == "فصحى") "" else "- 🔴 اكتب بالعامية «$lang» الحقيقية (مفردات وتراكيب وأفعال اللهجة نفسها) — ممنوع الفصحى أو الرسمي إلا لو السطر نص رسمي بطبيعته.\n"
 
-    private fun gemKeys(): List<String> = (GemKeys.all() + Cfg.keys("viskeys")).distinct().filter { it.length > 10 }
-    private fun gemModel(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+    private fun llmKeys(): List<String> = (EngineRegistry.llm()?.keys(true) ?: emptyList()).distinct().filter { it.length > 10 }
 
     /**
-     * (v1011) استدعاء نص واحد بجيميناي. modelOv فاضي = المسار القديم بالظبط (موديل الإعدادات عبر Api.generate).
-     * modelOv متحدد = الموديل ده بالتحديد وبس عبر Api.generateModel،
+     * (v1011) استدعاء نص واحد بالمحرك المختار (S7). modelOv فاضي = موديل المحرك؛ متحدد = الموديل ده بالتحديد وبس،
      * ومفيش بديل صامت: لو فشل بيرمي الاستثناء والمحاولات بتتعاد على نفس الموديل بس.
      */
-    private fun gemCall(modelOv: String?, key: String, prompt: String, temp: Double): Api.Result =
-        if (modelOv.isNullOrBlank()) Api.generate(gemModel(), key, prompt, null, 8192, temp, true, false)
-        else Api.generateModel(modelOv, key, prompt, null, 8192, temp, true, false)
+    private fun llmCall(modelOv: String?, key: String, prompt: String, temp: Double): LlmRes =
+        (EngineRegistry.llm() ?: throw LlmErr(0, EngineRegistry.noLlmMsg())).call(key, LlmReq(prompt, maxTokens = 8192, temp = temp, json = true, model = modelOv?.takeIf { it.isNotBlank() }))
 
-    /** (v1011) مفاتيح جيميناي — لازمة لما الموديل يتثبّت */
-    fun realGemKeys(): List<String> = try {
-        gemKeys()
+    /** (v1011) مفاتيح المحرك — لازمة لما الموديل يتثبّت */
+    fun realKeys(): List<String> = try {
+        llmKeys()
     } catch (_: Throwable) { emptyList() }
 
-    private fun gemPrompt(lang: String, style: String, ctx: String, srcLang: String? = null, ctxAfter: String = ""): String =
+    private fun trPrompt(lang: String, style: String, ctx: String, srcLang: String? = null, ctxAfter: String = ""): String =
         "أنت مترجم أفلام ومسلسلات محترف. ترجم سطور الترجمة التالية (أي لغة أصلية) إلى العربية بلهجة «$lang» وأسلوب «$style».\n" +
         (if (srcLang.isNullOrBlank()) "" else "- لغة السطور الأصلية (كود ISO): $srcLang — السطور مكتوبة بيها، فمتخمّنش لغة تانية.\n") +
         dialectRule(lang) + "- ترجم اللي اتقال بس — متضيفش ألفاظ ولا معاني مش موجودة في الأصل، ومتحذفش اللي موجود (التخفيف بيتم بس لو الأسلوب «عائلي»).\n" +
@@ -236,51 +233,52 @@ object SubFileTr {
         (if (ctxAfter.isBlank()) "" else "\nالسياق اللاحق (للفهم فقط):\n$ctxAfter") +
         "\nأخرج JSON فقط بالشكل: {\"items\":[{\"idx\":0,\"translated\":\"...\"}]}\nالسطور:\n"
 
-    private fun gemBatch(items: List<Pair<Int, String>>, ctx: String, lang: String, style: String, keys: List<String>, first: Int, srcLang: String? = null, modelOv: String? = null, genders: Map<Int, String> = emptyMap(), ctxAfter: String = "", extra: String = ""): Map<Int, String> {
+    private fun trBatch(items: List<Pair<Int, String>>, ctx: String, lang: String, style: String, keys: List<String>, first: Int, srcLang: String? = null, modelOv: String? = null, genders: Map<Int, String> = emptyMap(), ctxAfter: String = "", extra: String = ""): Map<Int, String> {
         val arr = JSONArray()
         for ((i, t) in items) { val o = JSONObject().put("idx", i).put("text", oneLine(t)); genders[i]?.let { o.put("g", it) }; arr.put(o) }
         // (v1036) جنس المتكلم (m/f) لو معروف — بيتبعت جنب السطر عشان الأفعال/الصفات/الضمائر تتصرّف صح
         val gNote = if (genders.isEmpty()) "" else "ملحوظة: حقل g في السطر = جنس المتكلم (m ذكر، f أنثى) — صرّف أفعال المتكلم وصفاته وضمائره على جنسه.\n"
-        val prompt = gemPrompt(lang, style, ctx, srcLang, ctxAfter) + gNote + extra + arr.toString()
+        val prompt = trPrompt(lang, style, ctx, srcLang, ctxAfter) + gNote + extra + arr.toString()
         var lastErr: Exception? = null
         for (attempt in 0 until 4) {
             val key = keys[(first + attempt) % keys.size]
             try {
-                val r = gemCall(modelOv, key, prompt, 0.2)
-                val js = Parse.json(r.text) ?: throw Exception("رد جيميناي مش JSON")
-                val a = js.optJSONArray("items") ?: throw Exception("رد جيميناي من غير items")
+                val r = llmCall(modelOv, key, prompt, 0.2)
+                val js = Parse.json(r.text) ?: throw Exception("رد ${EngineRegistry.nm} مش JSON")
+                val a = js.optJSONArray("items") ?: throw Exception("رد ${EngineRegistry.nm} من غير items")
                 val m = HashMap<Int, String>()
                 for (q in 0 until a.length()) { val o = a.optJSONObject(q) ?: continue; val ix = o.optInt("idx", -1); val tr = o.optString("translated").trim(); if (ix >= 0 && tr.isNotEmpty()) m[ix] = tr }
                 if (m.isNotEmpty()) return m
-                throw Exception("رد جيميناي فاضي")
+                throw Exception("رد ${EngineRegistry.nm} فاضي")
             } catch (e: Exception) {
                 lastErr = e
-                val code = (e as? ApiErr)?.code ?: 0
+                val code = (e as? LlmErr)?.code ?: 0
                 try { Thread.sleep(if (code == 429) 4000L * (attempt + 1) else 1500L * (attempt + 1)) } catch (_: InterruptedException) {}
             }
         }
-        throw lastErr ?: Exception("فشل جيميناي")
+        throw lastErr ?: Exception("فشل ${EngineRegistry.nm}")
     }
 
-    /** جملة واحدة بجيميناي (للترجمة اللحظية) */
-    fun geminiOne(t: String, ctx: String): String? {
-        val keys = gemKeys()
+    /** جملة واحدة بالمحرك (للترجمة اللحظية) */
+    fun liveLine(t: String, ctx: String): String? {
+        val keys = llmKeys()
         if (keys.isEmpty()) return null
         val lang = effLang(); val style = effStyle()
-        return gemBatch(listOf(0 to t), ctx, lang, style, keys, (System.currentTimeMillis() / 1000L % keys.size).toInt())[0]
+        return trBatch(listOf(0 to t), ctx, lang, style, keys, (System.currentTimeMillis() / 1000L % keys.size).toInt())[0]
     }
 
     /**
-     * ترجمة كل الجمل. eng = "google" | "gemini". report بيتنادى بنص التقدم. cancel() لو true بيوقف.
+     * ترجمة كل الجمل. eng = "google" | "المحرك". report بيتنادى بنص التقدم. cancel() لو true بيوقف.
      * اللي يفشل بيتسيب فاضي في النتيجة (والمشغّل بيحط مكانه النص الأصلي) وعدّاده في failed.
      */
     fun translate(cues: List<Cue>, eng: String, report: (String) -> Unit, cancel: () -> Boolean = { false }, langOv: String? = null, styleOv: String? = null, srcLang: String? = null, modelOv: String? = null): Out {
         val n = cues.size
         val res = arrayOfNulls<String>(n)
         var failed = 0
-            // (v1011) موديل متثبّت ← مفاتيح جيميناي حقيقية بس
-            val keys = if (modelOv.isNullOrBlank()) gemKeys() else realGemKeys()
-            if (keys.isEmpty()) return Out(List(n) { "" }, n, "مفيش مفتاح جيميناي — ضيفه من الإعدادات")
+            if (EngineRegistry.llm() == null) return Out(List(n) { "" }, n, EngineRegistry.noLlmMsg())
+            // (v1011) موديل متثبّت ← مفاتيح المحرك حقيقية بس
+            val keys = if (modelOv.isNullOrBlank()) llmKeys() else realKeys()
+            if (keys.isEmpty()) return Out(List(n) { "" }, n, "مفيش مفتاح ${EngineRegistry.nm} — ضيفه من الإعدادات")
             val lang = langOv ?: effLang(); val style = styleOv ?: effStyle()   // (v688) الموبايل بيبعت لهجته/أسلوبه
             if (keys.size >= 2 && n > 0) return translateMulti(cues, keys, lang, style, report, cancel, srcLang, modelOv)   // (v638) الملف كامل لمفتاحين + تنقيح بالباقي
             val size = SINGLE_KEY_BATCH   // (v1179) وضع المفتاح الواحد: دفعات أكبر (60) ← طلبات أقل ← أسرع (المسار ده ما بيوصلوش غير مفتاح واحد)
@@ -297,11 +295,11 @@ object SubFileTr {
                         val ctx = if (b[0] == 0) "" else ((maxOf(0, b[0] - 3) until b[0]).joinToString("\n") { oneLine(cues[it].text) })
                         val after = ((b.last() + 1) until minOf(n, b.last() + 4)).joinToString("\n") { oneLine(cues[it].text) }   // (v1180) سياق لاحق: 3 سطور بعد الدفعة
                         try {
-                            val m = gemBatch(b.map { (it - b[0]) to cues[it].text }, ctx, lang, style, keys, bi + w, srcLang, modelOv, b.mapNotNull { gi -> cues[gi].g.takeIf { it.isNotEmpty() }?.let { (gi - b[0]) to it } }.toMap(), ctxAfter = after)
+                            val m = trBatch(b.map { (it - b[0]) to cues[it].text }, ctx, lang, style, keys, bi + w, srcLang, modelOv, b.mapNotNull { gi -> cues[gi].g.takeIf { it.isNotEmpty() }?.let { (gi - b[0]) to it } }.toMap(), ctxAfter = after)
                             for ((k, tr) in m) { val gi = b[0] + k; if (gi in b) res[gi] = tr }
                         } catch (e: Exception) { if (firstErr[0] == null) firstErr[0] = (e.message ?: e.javaClass.simpleName).take(100); bad.addAndGet(b.size) }
                         val d = done.incrementAndGet()
-                        report("✨ جيميناي " + d + "/" + batches.size)
+                        report("✨ ${EngineRegistry.nm} " + d + "/" + batches.size)
                     }
                 }.apply { isDaemon = true }
             }
@@ -319,7 +317,7 @@ object SubFileTr {
                         report("🔁 إعادة السطور الناقصة " + (gi + 1) + "/" + groups.size)
                         val ctx = (maxOf(0, g[0] - 3) until g[0]).joinToString("\n") { oneLine(cues[it].text) }
                         try {
-                            val m = gemBatch(g.mapIndexed { q, gi2 -> q to cues[gi2].text }, ctx, lang, style, keys, gi, srcLang, modelOv,
+                            val m = trBatch(g.mapIndexed { q, gi2 -> q to cues[gi2].text }, ctx, lang, style, keys, gi, srcLang, modelOv,
                                 g.mapIndexedNotNull { q, gi2 -> cues[gi2].g.takeIf { it.isNotEmpty() }?.let { q to it } }.toMap(),
                                 ctxAfter = ((g.last() + 1) until minOf(n, g.last() + 3)).joinToString("\n") { oneLine(cues[it].text) },
                                 extra = if (g.any { it in numSet }) "ملحوظة: حافظ على كل الأرقام زي الأصل بالظبط واكتبها أرقامًا مش حروفًا.\n" else "")
@@ -403,24 +401,24 @@ object SubFileTr {
         for (attempt in 0 until 4) {
             val key = keys[(primary + attempt) % keys.size]
             try {
-                val r = gemCall(modelOv, key, prompt, temp)
-                val js = Parse.json(r.text) ?: throw Exception("رد جيميناي مش JSON")
-                val a = js.optJSONArray("items") ?: throw Exception("رد جيميناي من غير items")
+                val r = llmCall(modelOv, key, prompt, temp)
+                val js = Parse.json(r.text) ?: throw Exception("رد ${EngineRegistry.nm} مش JSON")
+                val a = js.optJSONArray("items") ?: throw Exception("رد ${EngineRegistry.nm} من غير items")
                 val m = HashMap<Int, String>()
                 for (q in 0 until a.length()) { val o = a.optJSONObject(q) ?: continue; val ix = o.optInt("idx", -1); val tr = o.optString("translated").trim(); if (ix >= 0 && tr.isNotEmpty()) m[ix] = tr }
                 if (m.isNotEmpty()) return m
-                throw Exception("رد جيميناي فاضي")
+                throw Exception("رد ${EngineRegistry.nm} فاضي")
             } catch (e: Exception) {
                 lastErr = e
-                val code = (e as? ApiErr)?.code ?: 0
+                val code = (e as? LlmErr)?.code ?: 0
                 try { Thread.sleep(if (code == 429) 4000L * (attempt + 1) else 1500L * (attempt + 1)) } catch (_: InterruptedException) {}
             }
         }
-        throw lastErr ?: Exception("فشل جيميناي")
+        throw lastErr ?: Exception("فشل ${EngineRegistry.nm}")
     }
 
     /**
-     * (v638) ترجمة ملف السوفت سب بجيميناي بعدة مفاتيح:
+     * (v638) ترجمة ملف السوفت سب بالمحرك بعدة مفاتيح:
      * ١) مفتاحين (أو واحد) كل واحد بيترجم الملف كامل لوحده بنفس لهجة/أسلوب الإعدادات (الملف كله سياق في كل طلب)،
      * ٢) باقي المفاتيح (لحد 2) بتاخد الأصل + الترجمتين وتنقّحهم (ضمائر/أجناس/ثبات مصطلحات/اختيار الأدق) والنتيجة النهائية هي المنقّحة،
      * وأي سطر التنقيح فشل فيه بيرجع للترجمة الأولى ثم التانية ثم الأصل.

@@ -33,7 +33,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val BAR_ORDER = listOf(0, REMOTE, 4, 2, NET, 8)   // (v654) 1 (الموسيقى) اتدمجت مع 0 في زرار «ميديا»   // (v1041) «العناية» اتشالت   // (v1303) «الذكاء» اتشال من الشريط
         /** (v475) خلايا يوتيوب الافتراضية (مش بوابات): الرئيسية 9 · الاشتراكات 10 · أنا 11 — بتحل محل خلية «يوتيوب» وانت جواه */
         const val YT_HOME = 9; const val YT_SUBS = 10; const val YT_ME = 11
-        /** (v1283) تبويب «الذكاء» (شات جيميناي): رقم 17 (6 القديم محجوز ومحذوف) */
+        /** (v1283) تبويب «الذكاء» (شات المحرك): رقم 17 (6 القديم محجوز ومحذوف) */
         const val AI = 17
         val NORMAL_ORDER = BAR_ORDER
         val YT_ORDER = listOf(0, YT_HOME, YT_SUBS, YT_ME, 2, NET, MORE)  // نسخة كاملة وانت في يوتيوب: الموسيقى والمتصفح بيروحوا لـ«المزيد» · (v829) زرار النت بعد «أنا» (كان قبلها)

@@ -35,7 +35,7 @@ object LinkVer {
  *  - اقتران: أول ريموت بيتقرن تلقائي من غير أي حاجة؛ أي ريموت بعده محتاج كود 5 أرقام بيظهر في شاشة «الريموتات».
  *  - أكتر من ريموت في نفس الوقت، كل واحد له اسمه وتوكن خاص. أي أمر بيتنفّذ بأسبقية الوصول.
  *  - نبضة (/ping) كل كام ثانية: لو وقفت أكتر من 12 ثانية الريموت يتعتبر منقطع وبيطلع إشعار.
- *  - أوامر: صوت/كتم/تشغيل-إيقاف · فتح لينك · نص للبحث · نقل مفاتيح Gemini · عرض تحديث من الموبايل.
+ *  - أوامر: صوت/كتم/تشغيل-إيقاف · فتح لينك · نص للبحث · نقل مفاتيح المحرك · عرض تحديث من الموبايل.
  */
 object TvLink {
     const val PORT = 18770
@@ -757,7 +757,7 @@ object TvLink {
         return res[0]
     }
 
-    // ===== نقل مفاتيح Gemini من الموبايل =====
+    // ===== نقل مفاتيح المحرك من الموبايل =====
     private fun keys(r: HttpReq, rm: Remote): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         var n = 0
@@ -773,7 +773,7 @@ object TvLink {
         if (n == 0) return err(403, "empty")
         try { KeyVault.save(app) } catch (_: Throwable) {}
         h.post { try { KeysSync.reload?.invoke() } catch (_: Throwable) {} }   // (v529) لو شاشة الإعدادات مفتوحة على التلفزيون: تتحدّث بالقيم الجديدة بدل ما تكتب القديم فوقها
-        notice("🔑 وصلت مفاتيح Gemini من «" + rm.name + "»")
+        notice("🔑 وصلت مفاتيح ${EngineRegistry.nm} من «" + rm.name + "»")
         return ok(JSONObject().put("n", n))
     }
 
