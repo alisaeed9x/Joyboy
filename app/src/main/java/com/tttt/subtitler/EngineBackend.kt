@@ -79,6 +79,12 @@ interface EngineBackend {
     var onFreshRun: (() -> Unit)? get() = null; set(_) {}
     var origView: Boolean get() = false; set(_) {}
     var imported: Boolean get() = false; set(_) {}
+    var markRetro: Boolean get() = false; set(_) {}
+    fun markAllApplied() {}
+    fun peekSaved(): Engine.SavedPeek? = null
+    fun durationSec(): Double = 0.0
+    fun load(): Double = 0.0
+    fun loadSnapshot(list: List<Sub>) {}
     fun appliedCount(): Int = 0
     fun clearMarks() {}
     fun isApplied(s: Sub): Boolean = false
@@ -189,6 +195,14 @@ class LocalEngine(val e: Engine) : EngineBackend {
     override var imported: Boolean
         get() = e.imported
         set(v) { e.imported = v }
+    override var markRetro: Boolean
+        get() = e.markRetro
+        set(v) { e.markRetro = v }
+    override fun markAllApplied() { e.markAllApplied() }
+    override fun peekSaved(): Engine.SavedPeek? = e.peekSaved()
+    override fun durationSec(): Double = e.durationSec()
+    override fun load(): Double = e.load()
+    override fun loadSnapshot(list: List<Sub>) { e.loadSnapshot(list) }
     override fun appliedCount(): Int = e.applied.size
     override fun clearMarks() { e.clearMarks() }
     override fun isApplied(s: Sub): Boolean = e.isApplied(s)
