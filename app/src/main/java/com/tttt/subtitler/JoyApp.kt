@@ -13,6 +13,7 @@ import java.util.WeakHashMap
 class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        try { CrashLog.install(this) } catch (_: Throwable) {}   // (bisect-A) صيّاد الكراش أول سطر
         try { com.tttt.subtitler.mtui.ThemeMode.init(this) } catch (_: Throwable) {}   // (v1109 Y6b) الثيم بقى في app (كان بيتعمله init جوه MobileMainApplication.boot)
         // (v920) MeeTube هو الأساس: تهيئة فورية — اللانشر هو SplashActivity بتاعته
         try {
