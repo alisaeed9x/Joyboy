@@ -41,6 +41,7 @@ com/tttt/subtitler/CoSurf.kt
 com/tttt/subtitler/ControllerPad.kt
 com/tttt/subtitler/Core.kt
 com/tttt/subtitler/Coverage.kt
+com/tttt/subtitler/CrashAct.kt
 com/tttt/subtitler/CrashLog.kt
 com/tttt/subtitler/DataCapsule.kt
 com/tttt/subtitler/DeskPush.kt

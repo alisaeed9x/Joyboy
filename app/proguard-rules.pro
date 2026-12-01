@@ -86,3 +86,7 @@
 -keepclasseswithmembernames class * { native <methods>; }
 -keep class ai.moonshine.** { *; }
 -dontwarn ai.moonshine.**
+
+# (v1543) مكتبة ai.moonshine جاية من غير قواعد حفظ — نحفظ الأسماء عشان JNI يلاقي الكلاسات
+-keep class ai.moonshine.** { *; }
+-keepclasseswithmembernames class ai.moonshine.** { *; }

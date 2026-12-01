@@ -38,10 +38,21 @@ object CrashLog {
                 val st = android.util.Log.getStackTraceString(e).take(6000)
                 LogStore.add("💥 CRASH في thread ${t.name} · شاشة: $lastAct · ${LogStore.heapLine()}\n$st")
                 f.writeText("thread: ${t.name} · screen: $lastAct\n$st\n\n— آخر سطور اللوج —\n" + LogStore.lastLines(LogStore.currentText(20000), 40))
+                try {   // (v1543) نسخة في Downloads تتقرى من مدير الملفات من غير adb (أندرويد 10+)
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        val cv = android.content.ContentValues()
+                        cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "joyboy-crash.txt")
+                        cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
+                        val uri = app.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
+                        if (uri != null) app.contentResolver.openOutputStream(uri, "wt")?.use { it.write(("thread: ${t.name} · screen: $lastAct\n$st\n").toByteArray(Charsets.UTF_8)) }
+                    }
+                } catch (_: Throwable) {}
             } catch (_: Throwable) {}
             old?.uncaughtException(t, e)
         }
     }
+    /** (v1543) فيه كراش متسجّل ولم يتعرض؟ (ملف التتبّع بس — الخروج غير الطبيعي بيتعرض من showIfAny زي ما هو) */
+    fun hasPending(c: Context): Boolean = try { file(c).exists() } catch (_: Throwable) { false }
     fun showIfAny(a: Activity) {
         var crash = ""
         val f = file(a)

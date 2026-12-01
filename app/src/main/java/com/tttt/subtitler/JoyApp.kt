@@ -13,6 +13,7 @@ import java.util.WeakHashMap
 class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        try { CrashLog.install(this) } catch (_: Throwable) {}   // (v1543) صيّاد الكراش أول سطر في البرنامج: أي موتة بعده بتتكتب في ملف وتتعرض في شاشة الكراش
         try { com.tttt.subtitler.mtui.ThemeMode.init(this) } catch (_: Throwable) {}   // (v1109 Y6b) الثيم بقى في app (كان بيتعمله init جوه MobileMainApplication.boot)
         // (v920) MeeTube هو الأساس: تهيئة فورية — اللانشر هو SplashActivity بتاعته
         try {
@@ -23,10 +24,10 @@ class JoyApp : Application() {
         }
         try { com.tttt.subtitler.mtui.PlayerTrace.sink = com.tttt.subtitler.mtui.PlayerTrace.Sink { l -> try { LogStore.add(l) } catch (_: Throwable) {} } } catch (_: Throwable) {}   // (v952)
         try { com.tttt.subtitler.mtui.PlayerTrace.install(this) } catch (_: Throwable) {}   // (v1110 Y6c) كان بيتعمل جوه MobileMainApplication.onCreate (النسخة القديمة)
-        MtYt.app = this
-        NavOrigin.install(this)   // (v1006) آخر صفحة — للرجوع من الفيديو
-        NavSnap.install(this)   // (v923) انتقال موحّد بين الشاشات (لقطة + فيد)
-        MtFeed.install(this)   // (v1105 Y5) كان جوه MtTvRoute: متابعة الشاشة الظاهرة لطلب دخول يوتيوب من التلفزيون
+        try { MtYt.app = this } catch (_: Throwable) {}   // (v1543) عزل التهيئة
+        try { NavOrigin.install(this) } catch (_: Throwable) {}   // (v1006) آخر صفحة — للرجوع من الفيديو
+        try { NavSnap.install(this) } catch (_: Throwable) {}   // (v923) انتقال موحّد بين الشاشات (لقطة + فيد)
+        try { MtFeed.install(this) } catch (_: Throwable) {}   // (v1105 Y5) كان جوه MtTvRoute: متابعة الشاشة الظاهرة لطلب دخول يوتيوب من التلفزيون
         try { MtSkin.install(this) } catch (_: Throwable) {}   // (v897) الجلاس في البرنامج كله: خلفية متحركة + مسح الخلفيات الصلبة
         try { MtSmooth.install(this) } catch (_: Throwable) {}   // (v988) فتح الفريمات لأعلى معدل تحديث
         try { MobileDataGuard.install(this) } catch (_: Throwable) {}   // (v1010) تحذير داتا الموبايل في كل الشاشات

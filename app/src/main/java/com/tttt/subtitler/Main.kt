@@ -136,6 +136,7 @@ class MainActivity : Activity() {
         ytTvMode = intent?.getBooleanExtra("tv_target", false) == true
         if (fromPlayer) setTheme(android.R.style.Theme_Translucent_NoTitleBar)
         super.onCreate(b)
+        if (intent?.getBooleanExtra("from_player", false) != true) try { if (CrashLog.hasPending(this)) { startActivity(Intent(this, CrashAct::class.java)); finish(); return } } catch (_: Throwable) {}   // (v1543) كراش متسجّل: شاشة الكراش المستقلة أولًا قبل باقي التهيئة
         // (v985) استعادة PiP من أيقونة اللانشر — منقولة من SplashActivity بتاع MeeTube
         // (هي اللي كانت بتعملها قبل ما يتشال فلتر اللانشر منها): ضغطة الأيقونة والمشغّل
         // مثبّت في PiP لازم تكبّر المشغّل بدل ما تفتح الرئيسية. قبل أي حاجة تانية.
