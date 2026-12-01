@@ -3831,7 +3831,7 @@ open class PlayerActivity : Activity(), Host {
             // (v1119) الحفظ بيحتفظ باختيار التفريغ المحفوظ — التشغيل نفسه ترجمة (pl.only=false)
             val prevOnly = try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }
             val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", blk.id, dia = dia, only = prevOnly)
-            try { TrWizard.save(savePl) } catch (e: Throwable) { LogStore.err("Player:gemSave", e) }
+            try { TrWizard.save(savePl) } catch (e: Throwable) { LogStore.err("Player:engineSave", e) }
             runPlan(pl)
             try { applyChromeFn() } catch (_: Throwable) {}
             say("ترجمة " + blk.label() + " — الباتشات بتتبعت بإعداداته (" + blk.audioModeName(mid) + ")")

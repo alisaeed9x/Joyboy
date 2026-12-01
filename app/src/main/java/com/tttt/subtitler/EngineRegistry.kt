@@ -2,15 +2,13 @@ package com.tttt.subtitler
 
 /**
  * (v1491) ريجستري المحركات: المشغّل بيسأله بس. يحل محل EngineBlocks.
- * المحرك المختار في الإعدادات (engine_id) والافتراضي أول محرك مركّب (جيميناي). التوسعة = إضافة EnginePlug في ALL. ما اتجرّبش على جهاز.
+ * المحرك المختار في الإعدادات (engine_id) والافتراضي أول محرك مركّب. التوسعة = إضافة EnginePlug في EngineList.kt (W5). ما اتجرّبش على جهاز.
  */
 object EngineRegistry {
     const val KEY = "engine_id"
 
-    /** كل المحركات المركّبة */
-    private val BASE: List<EnginePlug> = listOf(GemPlug)
-    /** المحرك التجريبي مخفي: بيظهر بس لما dev_engines = 1 */
-    val ALL: List<EnginePlug> get() = if (Cfg.bool("dev_engines", false)) BASE + EchoPlug else BASE
+    /** كل المحركات المركّبة — التسجيل في EngineList.kt بس (خطة الفصل W5) */
+    val ALL: List<EnginePlug> get() = EngineList.ALL
 
     fun byId(id: String): EnginePlug? = ALL.firstOrNull { it.id == id }
 

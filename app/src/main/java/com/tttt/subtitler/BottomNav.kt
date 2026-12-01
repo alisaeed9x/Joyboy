@@ -26,20 +26,22 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         const val CARE = 16
         /** (v1482) زرار 📺 التلفزيون في الشريط الرئيسي (بيظهر لما يلاقي تلفزيون قريب؛ أخضر باسمه لو متصل، أحمر لو لأ). الريموت REMOTE بيظهر جنبه وهو متصل بس */
         const val TVB = 19
+        /** (v1522) زرار 🕘 «السجل» في الشريط السفلي بين المتصفح وعدّاد النت (بطلب علي): بيفتح شاشة السجل الموحّدة HistRails — مش بوابة ولا بيمسح أيقونة السجل العلوية */
+        const val HIST = 20
         /** (v472) «الذكاء» تبويب اتمسح قديمًا — الرقم 6 محجوز عشان ترقيم البوابات ما يتغيّرش، لكن مش بيظهر في أي حته */
         const val DEAD_AI = 6
         /** (v467) ترتيب الشريط بطلب صاحب التطبيق: الفيديوهات ← يوتيوب ← الموسيقى ← المتصفح ← المزيد.
          *  أي بوابة مش في الشريط بتظهر تلقائيًا جوه «المزيد» — فأي إضافة جديدة هتبان من غير تعديل هنا. */
-        val BAR_ORDER = listOf(0, REMOTE, 4, 2, NET, 8)   // (v654) 1 (الموسيقى) اتدمجت مع 0 في زرار «ميديا»   // (v1041) «العناية» اتشالت   // (v1303) «الذكاء» اتشال من الشريط
+        val BAR_ORDER = listOf(0, REMOTE, 4, 2, HIST, NET, 8)   // (v1522) «السجل» بين المتصفح والنت   // (v654) 1 (الموسيقى) اتدمجت مع 0 في زرار «ميديا»   // (v1041) «العناية» اتشالت   // (v1303) «الذكاء» اتشال من الشريط
         /** (v475) خلايا يوتيوب الافتراضية (مش بوابات): الرئيسية 9 · الاشتراكات 10 · أنا 11 — بتحل محل خلية «يوتيوب» وانت جواه */
         const val YT_HOME = 9; const val YT_SUBS = 10; const val YT_ME = 11
         /** (v1283) تبويب «الذكاء» (شات المحرك): رقم 17 (6 القديم محجوز ومحذوف) */
         const val AI = 17
         val NORMAL_ORDER = BAR_ORDER
-        val YT_ORDER = listOf(0, YT_HOME, YT_SUBS, YT_ME, 2, NET, MORE)  // نسخة كاملة وانت في يوتيوب: الموسيقى والمتصفح بيروحوا لـ«المزيد» · (v829) زرار النت بعد «أنا» (كان قبلها)
+        val YT_ORDER = listOf(0, YT_HOME, YT_SUBS, YT_ME, 2, HIST, NET, MORE)   // (v1522) «السجل» بين المتصفح والنت هنا كمان  // نسخة كاملة وانت في يوتيوب: الموسيقى والمتصفح بيروحوا لـ«المزيد» · (v829) زرار النت بعد «أنا» (كان قبلها)
         val LITE_ORDER = listOf(YT_HOME, YT_SUBS, 0, YT_ME)           // نسخة اللايت: الرئيسية · الاشتراكات · محلي · أنا
         val DEFS = listOf("🎞" to "الفيديوهات", "🎵" to "الموسيقى", "🌐" to "المتصفح", "🗂" to "المخزن", "▶" to "يوتيوب", "⬇" to "مركز التحميل", "" to "", "⚙️" to "الإعدادات", "⋯" to "المزيد",
-            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون")
+            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون", "🕘" to "سجل\nالمشاهدات")
     }
     /** البوابات اللي ورا ⋯ المزيد: أي بوابة مش في الشريط (حاليًا: الملفات 3 · المهام 5 · الذكاء 6 · الإعدادات 7) — الزرار بيتلوّن لما واحدة منهم تبقى هي النشطة */
     private val lite = act.packageName.endsWith(".lite")
@@ -66,6 +68,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private var moreOpen = false
     /** (v820) بيتنده لما صف «المزيد» يتفتح/يتقفل (كبسولة إعدادات الصفحة بتختفي وهو مفتوح) */
     var onMoreToggle: ((Boolean) -> Unit)? = null
+    /** (v1522) فاتح شاشة السجل — Main بتوصّله بالكولباك الكامل (تشغيل من السجل)؛ لو فاضي بنفتح Main بتاب hist */
+    var onHist: (() -> Unit)? = null
     private var moreHost: FrameLayout? = null
     private var moreScroll: android.widget.HorizontalScrollView? = null
     private var moreAnim: android.animation.ValueAnimator? = null
@@ -279,7 +283,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         rowLL = row
         defs.forEachIndexed { idx, d ->
             val icon = IconTextView(act).apply { text = d.first; textSize = 16f; gravity = Gravity.CENTER; includeFontPadding = false }
-            val lab = ui.text(if (lite && idx == 0) "محلي" else if (!lite && idx == 0) "ميديا" else d.second, 11f, th.muted, true).apply { gravity = Gravity.CENTER; setSingleLine() }   // (v458) كانت 9f صغيرة قوي
+            val lab = ui.text(if (lite && idx == 0) "محلي" else if (!lite && idx == 0) "ميديا" else d.second, if (idx == HIST) 9.5f else 11f, th.muted, true).apply { gravity = Gravity.CENTER; if (idx == HIST) { maxLines = 2; setLineSpacing(0f, 0.95f) } else setSingleLine() }   // (v1522) لافتة السجل على سطرين بطلب علي: «سجل» فوق «المشاهدات» — بتسعه ارتفاع الخلية 56dp   // (v458) كانت 9f صغيرة قوي
             val cell = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, ui.dp(3), 0, ui.dp(2))
                 val bdg = android.widget.TextView(act).apply {
@@ -309,7 +313,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                             else { try { labels[idx].text = NavCustom.pinLabel(pk) } catch (_: Throwable) {} }; try { Notice.show(act, (if (n == true) "✅ شغّال: " else "⛔ مقفول: ") + AdvRows.labelOf(pk), 1800L) } catch (_: Throwable) {}
                         }
                     }
-                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
+                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == HIST) { collapseMore(); try { val h = onHist; if (h != null) h() else act.startActivity(TabNav.main(act, "hist")) } catch (e: Throwable) { LogStore.err("Nav:hist", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
                     if (leaves && !rail && cellOf(idx) != cellOf(active) && !navPending) {   // (v911) الشاشات التانية Activity لوحدها: كانت بتتفتح/تتقفل لحظة الدوسة فمفيش عدسة ولا انزلاق ولا ضغطة، والفتح الثقيل كان بيتزامن مع الأنيميشن فيقطّع. دلوقتي الأنيميشن بيخلّص الأول وبعدها الانتقال
                         val prev = active; val inMain = act is MainActivity
                         navPending = true; set(idx)

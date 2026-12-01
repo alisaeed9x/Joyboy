@@ -112,6 +112,7 @@ fun runAll(): Int {
     chk("أسماء البروتوكول القديمة: tr", listOf("gem", "fgem", "free", "tr").all { EngineRegistry.normMk(it) == "tr" })
     chk("أسماء البروتوكول القديمة: tx", listOf("txg", "tx").all { EngineRegistry.normMk(it) == "tx" })
     chk("أسماء البروتوكول القديمة: غير معروف يفضل زي ما هو", EngineRegistry.normMk("zzz") == "zzz")
+    chk("W5: التسجيل كله في EngineList", EngineRegistry.ALL == EngineList.ALL && EngineList.BASE.contains(GemPlug))
     chk("W1: مخطط إيكو بيوجّه keys لمساحته", EchoPlug.syncKeyFields["keys"] == "e.echo.keys")
     chk("W1: أسماء السلك المشتركة تفضل للمالك القديم", EngineRegistry.syncFieldMap()["keys"] == "e.gemini.keys" && EngineRegistry.syncFieldMap()["vis_auto"] == "e.gemini.visual_on")
     chk("W3: عقد الهاردسب من المحرك بس", GemPlug.hardsub != null && EchoPlug.hardsub == null)

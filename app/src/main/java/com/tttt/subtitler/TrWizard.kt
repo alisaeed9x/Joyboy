@@ -119,7 +119,7 @@ object TrWizard {
             if (pl == null) "" else {
                 val id = EngineRegistry.cfg().str("tr_mode_id", "")
                 val base = when (id) {
-                    "g_wav" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · WAV"); "g_aac" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · AAC")
+                    EngineRegistry.current().modeWav -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · WAV"); EngineRegistry.current().modeAac -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · AAC")
                     EngineRegistry.current().modeTxOnly -> "✍ تفريغ ذكاء صناعي"
                     else -> if (pl.only) "✍ تفريغ بس" else "☁ أونلاين"
                 }
@@ -128,7 +128,7 @@ object TrWizard {
                     val d = (pl.dia ?: "").ifBlank { "فصحى" }
                     parts.add("🗣 $d")
                     val st = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
-                    if (st != "تلقائي" && id in setOf("g_wav", "g_aac")) parts.add("🎚 $st/" + Cfg.str("tone_strength", "متوسطة"))
+                    if (st != "تلقائي" && id in setOf(EngineRegistry.current().modeWav, EngineRegistry.current().modeAac)) parts.add("🎚 $st/" + Cfg.str("tone_strength", "متوسطة"))
                 }
                 if (SourceMode.get() == SourceMode.HYBRID) parts.add("👁 " + SourceMode.kindLabel())
                 parts.joinToString(" · ")
@@ -282,7 +282,7 @@ object TrWizard {
         var mStyle = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
         var mDeg = Cfg.str("tone_strength", "متوسطة").ifBlank { "متوسطة" }
         var afterDl: (() -> Unit)? = null
-        val dialectModes = setOf("g_wav", "g_aac")
+        val dialectModes = setOf(EngineRegistry.current().modeWav, EngineRegistry.current().modeAac)   // (v1519) W4: أوضاع المحرك الحالي من العقد، مفيش ids محرك مكتوبة هنا
 
         fun sec(t: String) { body.addView(ui.text(t, 13f, th.primary, true).apply { setPadding(ui.dp(2), ui.dp(10), 0, ui.dp(2)) }) }
 
@@ -290,8 +290,8 @@ object TrWizard {
         fun finishModes(s: String, k: String?) {
             TrWizard.pSrc = s; if (k != null) TrWizard.pKind = k
             if (mId in dialectModes) { Cfg.put("tone_style", if (mStyle == "تلقائي") "" else mStyle); Cfg.put("tone_strength", mDeg) }
-            if (mId == "g_wav") Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL)
-            if (mId == "g_aac") Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST)
+            if (mId == EngineRegistry.current().modeWav) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL)
+            if (mId == EngineRegistry.current().modeAac) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST)
             EngineRegistry.cfg().put("tr_mode_id", mId); viaModes = true
             sync()
             done(plan(), true, !edit)
@@ -311,10 +311,10 @@ object TrWizard {
         fun pickMode(id: String) {
             mId = id; afterDl = null; hubActive = true; hubFlow = false; presetFlow = false; live = false; repoToHub = false
             when (id) {
-                "g_wav", "g_aac" -> { src = EngineRegistry.current().id; tr = EngineRegistry.current().id; gp = CURRENT }
+                EngineRegistry.current().modeWav, EngineRegistry.current().modeAac -> { src = EngineRegistry.current().id; tr = EngineRegistry.current().id; gp = CURRENT }
                 EngineRegistry.current().modeTxOnly -> { src = EngineRegistry.current().id; tr = "none"; trId = "" }
             }
-            if (onlySw && id in setOf("g_wav", "g_aac")) tr = "none"   // (v410)
+            if (onlySw && id in dialectModes) tr = "none"   // (v410)
             normalize(); sync()
             afterModePick()
         }
@@ -322,8 +322,8 @@ object TrWizard {
         fun stepOnlineQ() {
             reset("☁ أونلاين — جودة الصوت")
             note("${EngineRegistry.nm} بيسمع ويترجم بمفاتيحك. اللهجات والأسلوب والشدة والضمائر والشخصيات متاحة هنا بس.")
-            opt("🧠 عادي (WAV)", "صوت خام أعلى جودة · رفع أبطأ وداتا أكتر", mId == "g_wav") { pickMode("g_wav") }
-            opt("🧠 توفير بيانات (AAC)", "نفس الشيء بصوت مضغوط (أصغر ~8 مرات)", mId == "g_aac") { pickMode("g_aac") }
+            opt("🧠 عادي (WAV)", "صوت خام أعلى جودة · رفع أبطأ وداتا أكتر", mId == EngineRegistry.current().modeWav) { pickMode(EngineRegistry.current().modeWav) }
+            opt("🧠 توفير بيانات (AAC)", "نفس الشيء بصوت مضغوط (أصغر ~8 مرات)", mId == EngineRegistry.current().modeAac) { pickMode(EngineRegistry.current().modeAac) }
             addBack()
         }
 
@@ -332,7 +332,7 @@ object TrWizard {
             reset(if (edit) "⚙ طريقة الترجمة" else "▶ هتترجم إزاي؟")
             val cur = TrWizard.summaryLine()
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
-            opt("☁ ترجمة ب${EngineRegistry.nm}", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == "g_wav" || mId == "g_aac") { go { stepOnlineQ() } }
+            opt("☁ ترجمة ب${EngineRegistry.nm}", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
             sec("✍ تفريغ بس (من غير ترجمة)")
             EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
