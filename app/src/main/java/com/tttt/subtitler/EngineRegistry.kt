@@ -18,6 +18,14 @@ object EngineRegistry {
     /** ربط كل المحركات المركّبة بحالتها (مع Cfg.init) */
     fun attach() { for (e in ALL) try { e.attach() } catch (t: Throwable) { LogStore.err("Engine:attach:" + e.id, t) } }
 
+    /** قيمة إعداد اختيار المحرك الحالي */
+    fun choiceValue(c: EngineChoice): Int = cfg().int(c.key, c.default).coerceIn(0, c.labels.size - 1)
+    /** كتابة اختيار بالمفتاح؛ بيرجّع رسالة التأكيد أو null لو المفتاح مش إعداد اختيار عند المحرك الحالي */
+    fun setChoice(key: String, n: Int): String? {
+        val c = current().choices.firstOrNull { it.key == key } ?: return null
+        val i = n.coerceIn(0, c.labels.size - 1); cfg().put(c.key, i.toString()); return c.said[i]
+    }
+
     /** إعدادات المحرك الحالي (مساحة e.<id>.) */
     fun cfg(): EngineCfg = EngineCfg(current().id)
 

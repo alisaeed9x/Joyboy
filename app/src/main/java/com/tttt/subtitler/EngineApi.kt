@@ -18,6 +18,9 @@ class EngineCaps(
     val json: Boolean = false          // رد JSON
 )
 
+/** (v1498) إعداد اختيار من قايمة (شرائح) بيعلنه المحرك والشاشات بتبنيه تلقائي. القيمة = رقم الخيار في e.<id>.<key> */
+class EngineChoice(val key: String, val title: String, val hint: String, val note: String, val default: Int, val labels: List<String>, val shortLabels: List<String>, val said: List<String>)
+
 /** بريست سرعة: اسم الأكشن (جزء من بروتوكول الموبايل/التلفزيون) ← قيم الإعدادات اللي بيضبطها */
 class SpeedPreset(val action: String, val values: Map<String, String>)
 
@@ -38,6 +41,10 @@ interface EnginePlug {
     fun createSession(a: EngineSessionArgs): EngineBackend
     /** بيتنادى مرة مع بدء الإعدادات (Cfg.p جاهز): ربط حالة المحرك وهجراته الخاصة */
     fun attach() {}
+    /** إعدادات الاختيار الخاصة بالمحرك (بتظهر في ⚙ إعدادات الترجمة على المشغّل والموبايل) */
+    val choices: List<EngineChoice> get() = emptyList()
+    /** سطر وصف الموديل في الإعدادات (فاضي = مفيش) */
+    fun modelNote(): String = ""
     val keys: EngineKeys
     val id: String               // المعرّف الداخلي
     val nameAr: String           // الاسم المعروض

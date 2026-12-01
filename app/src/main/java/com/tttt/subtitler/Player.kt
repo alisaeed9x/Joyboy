@@ -180,7 +180,7 @@ open class PlayerActivity : Activity(), Host {
         // (v762) حالة ورقة ⚙ إعدادات الترجمة على الموبايل (بدل ما كانت بتفتح على التلفزيون)
         try {
             j.put("ms_mk", curModeKey())
-            j.put("ms_wav", AudioEnc.preset() == AudioEnc.NORMAL); j.put("ms_dual", EngineRegistry.cfg().int("dual_listen", 1))
+            j.put("ms_wav", AudioEnc.preset() == AudioEnc.NORMAL); j.put("ms_ch", org.json.JSONObject().also { o -> EngineRegistry.current().choices.forEach { c -> o.put(c.key, EngineRegistry.choiceValue(c)) } })
             j.put("ms_term", TermNotes.enabled())
             j.put("ms_eng", EngineRegistry.current().nameAr); j.put("ms_keys_t", EngineRegistry.current().keysTitle)
             j.put("ms_keys", EngineRegistry.current().keys.count())
@@ -3876,7 +3876,7 @@ open class PlayerActivity : Activity(), Host {
                 EngineRegistry.current().let { b -> if (b.isOwnMode(Strict.id())) EngineRegistry.cfg().put("tr_mode_id", b.modeId(wav)) }
                 say("🎧 جودة الصوت: " + (if (wav) "WAV" else "AAC (داتا أقل)") + " — الباتشات الجاية")
             }
-            "dual" -> { val n = (v.toIntOrNull() ?: 1).coerceIn(0, 2); EngineRegistry.cfg().put("dual_listen", n.toString()); say("🎯 التسميع المزدوج: " + kotlin.collections.listOf("مقفول", "ذكي (غير الإنجليزي)", "دايمًا")[n]) }
+            "set" -> { EngineRegistry.setChoice(v.substringBefore(':'), v.substringAfter(':', "").toIntOrNull() ?: 0)?.let { say(it) } }
             "term" -> { val on = TermNotes.enabled(); Cfg.put("term_notes", if (on) "off" else "on"); say("📖 نبذة المصطلحات: " + (if (on) "اتقفلت" else "اتفتحت")) }
         }
     }
@@ -3903,15 +3903,15 @@ open class PlayerActivity : Activity(), Host {
                 say("🎧 جودة الصوت: AAC (داتا أقل) — الباتشات الجاية هتترفع بيها")
             }, cLp())
             col.addView(r, LinearLayout.LayoutParams(-1, -2))
-            // (v742) تسميع مزدوج: مفتاح تاني يسمع نفس الباتش وأي اختلاف يتحسم بسماع تالت على الجملة
-            col.addView(shHead("🎯 تدقيق السماع بمفتاحين", "مفتاح تاني بيسمع نفس الباتش، والجمل اللي اختلفوا فيها بتتسمع تالت"))
-            val dl = EngineRegistry.cfg().int("dual_listen", 1)
-            val r2 = shFlow()
-            r2.addView(shChip("⛔ مقفول", dl == 0) { setPop?.dismiss(); EngineRegistry.cfg().put("dual_listen", "0"); say("🎯 التسميع المزدوج: مقفول") }, cLp())
-            r2.addView(shChip("🌍 ذكي (غير الإنجليزي)", dl == 1) { setPop?.dismiss(); EngineRegistry.cfg().put("dual_listen", "1"); say("🎯 التسميع المزدوج: شغّال للغات غير الإنجليزي") }, cLp())
-            r2.addView(shChip("🔁 دايمًا", dl == 2) { setPop?.dismiss(); EngineRegistry.cfg().put("dual_listen", "2"); say("🎯 التسميع المزدوج: شغّال لكل الباتشات") }, cLp())
-            col.addView(r2, LinearLayout.LayoutParams(-1, -2))
-            col.addView(shNote("بيستهلك طلبات جيميناي أكتر (باتش واحد = طلبين + سماعات قصيرة للخلافات). محتاج مفتاحين على الأقل."))
+            // (v1498) إعدادات الاختيار بيعلنها المحرك الحالي (EngineChoice)
+            for (ch in EngineRegistry.current().choices) {
+                col.addView(shHead(ch.title, ch.hint))
+                val cv = EngineRegistry.choiceValue(ch)
+                val r2 = shFlow()
+                ch.labels.forEachIndexed { i, lb -> r2.addView(shChip(lb, cv == i) { setPop?.dismiss(); EngineRegistry.setChoice(ch.key, i)?.let { say(it) } }, cLp()) }
+                col.addView(r2, LinearLayout.LayoutParams(-1, -2))
+                if (ch.note.isNotBlank()) col.addView(shNote(ch.note))
+            }
         }
         fun keysSection() {
             col.addView(shHead("🔑 " + EngineRegistry.current().keysTitle, "$keysN مفتاح" + (if (mk == EngineRegistry.MK_TR) EngineRegistry.current().keysHintTr else "")))
@@ -3941,7 +3941,7 @@ open class PlayerActivity : Activity(), Host {
             fun hKeys() = col.addView(shRow("🔑 " + EngineRegistry.current().keysTitle, "$keysN", true) { go("keys") })
             if (mk == EngineRegistry.MK_TX) { hAudio(); hKeys() } else {
                 hAudio(); hKeys()
-                col.addView(shNote("🧠 الموديل: " + Cfg.str("model", Models.DEFAULT).ifBlank { Models.DEFAULT } + " (ثابت)"))
+                EngineRegistry.current().modelNote().let { if (it.isNotBlank()) col.addView(shNote(it)) }
                 termRow()
             }
         } else {

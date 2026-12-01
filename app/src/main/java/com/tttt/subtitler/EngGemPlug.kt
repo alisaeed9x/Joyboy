@@ -18,6 +18,11 @@ object GemPlug : EnginePlug {
         }
         override fun summary(): String = "أساسي: " + Cfg.keys("keys").size + " · إضافي: " + Cfg.keys("extra").size + " · احتياطي: " + Cfg.keys("backup").size
     }
+    override val choices = listOf(
+        EngineChoice("dual_listen", "🎯 تدقيق السماع بمفتاحين", "مفتاح تاني بيسمع نفس الباتش، والجمل اللي اختلفوا فيها بتتسمع تالت على الجملة", "بيستهلك طلبات جيميناي أكتر (باتش واحد = طلبين + سماعات قصيرة للخلافات). محتاج مفتاحين على الأقل.", 1,
+            listOf("⛔ مقفول", "🌍 ذكي (غير الإنجليزي)", "🔁 دايمًا"), listOf("⛔ مقفول", "🌍 ذكي", "🔁 دايمًا"),
+            listOf("🎯 التسميع المزدوج: مقفول", "🎯 التسميع المزدوج: شغّال للغات غير الإنجليزي", "🎯 التسميع المزدوج: شغّال لكل الباتشات")))
+    override fun modelNote(): String = "🧠 الموديل: " + Cfg.str("model", Models.DEFAULT).ifBlank { Models.DEFAULT } + " (ثابت)"
     override fun attach() {
         val p = Cfg.p
         Quota.load = { p.getString("quota", "") ?: "" }

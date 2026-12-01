@@ -454,7 +454,7 @@ object PlayerPad {
                 opt(body, "📂 اختار ملف ترجمة من الموبايل (SRT / ASS / VTT)") { close(); pickSubFromPhone() }
                 if (mob.isNotBlank()) opt(body, "📄 ترجم الملف المستورد «$mob»") { close(); openSfSettings("mobile", "📄 الملف المستورد: «$mob»") }
             }
-            var msLang: String? = null; var msModel: String? = null; var msWav: Boolean? = null; var msDual: Int? = null; var msSwap: Boolean? = null; var msTerm: Boolean? = null   // (v762) قيم مؤقتة لحد ما حالة التلفزيون ترجع
+            var msLang: String? = null; var msModel: String? = null; var msWav: Boolean? = null; val msCh = HashMap<String, Int>(); var msSwap: Boolean? = null; var msTerm: Boolean? = null   // (v762) قيم مؤقتة لحد ما حالة التلفزيون ترجع
             fun confirmCancelTr() {   // (v759) تأكيد على الموبايل بعدين الأمر للتلفزيون
                 GAlert(act).setTitle("⏹ إلغاء الترجمة؟")
                     .setMessage("هيوقف الترجمة خالص (مش مؤقت). اللي اتترجم لحد دلوقتي هيفضل محفوظ، وتقدر تبدأ تاني بـ «▶ ترجم».")
@@ -589,7 +589,7 @@ object PlayerPad {
                 val msEng = st.optString("ms_eng", "")
                 val msKeysT = st.optString("ms_keys_t", "مفاتيح")
                 val wav = msWav ?: st.optBoolean("ms_wav", true)
-                val dualL = msDual ?: st.optInt("ms_dual", 1)
+                val chSt = st.optJSONObject("ms_ch")
                 val swapOn = msSwap ?: st.optBoolean("ms_swap", true)
                 val termOn = msTerm ?: st.optBoolean("ms_term", false)
                 fun mset(c: String) { go("mset:$c") }
@@ -602,9 +602,11 @@ object PlayerPad {
                     }
                 }
                 fun dualSec() {
-                    grp(body, "🎯 تدقيق السماع بمفتاحين (بيستهلك طلبات أكتر)")
-                    val names = kotlin.collections.listOf("⛔ مقفول", "🌍 ذكي", "🔁 دايمًا")
-                    chipRows(body, names, 3, { l -> names.indexOf(l) == dualL }) { l -> val n = names.indexOf(l); msDual = n; mset("dual:$n"); redo() }
+                    for (ch in EngineRegistry.current().choices) {
+                        grp(body, ch.title)
+                        val cur = msCh[ch.key] ?: chSt?.optInt(ch.key, ch.default) ?: ch.default
+                        chipRows(body, ch.shortLabels, 3, { l -> ch.shortLabels.indexOf(l) == cur }) { l -> val n = ch.shortLabels.indexOf(l); msCh[ch.key] = n; mset("set:" + ch.key + ":" + n); redo() }
+                    }
                 }
                 fun swapRow() = opt(body, "🔄 بديل تلقائي لو " + msEng + " وقف:  " + (if (swapOn) "✅ شغّال" else "⏸ مقفول")) { msSwap = !swapOn; mset("swap"); redo() }
                 fun termRow() = opt(body, "📖 نبذة المصطلحات الطبية:  " + (if (termOn) "✅ شغّال" else "⏸ مقفول")) { msTerm = !termOn; mset("term"); redo() }
