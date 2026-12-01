@@ -23,22 +23,5 @@
 ## 📌 ملحوظة
 - W4 إعادة تسمية وتنظيم بس — مفيش تغيير مقصود في السلوك. بوابة الفصل (CI report-only) المفروض توصل صفر مع الحزمة دي.
 
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v1522.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/kt_manifest.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
-➕ أضاف:  app/src/main/java/com/tttt/subtitler/EngineList.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineRegistry.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LegacyMigrations.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/NavCustom.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Presets.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrWizard.kt
-✏️ عدّل:   app/src/test/java/devtests/engineisolationtest/EngineIsolationTest.kt
-➕ أضاف:  docs/ENGINE_TEMPLATE.md
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v1520-run330` (للرجوع: Actions ← Rollback)
+## 🔧 إصلاح بيلد
+- Main.openHistRails: بيبني Ui/Theme محليًا بدل مراجع `ui`/`th` اللي كانت متاحة بس جوه onCreate (خطأ كومبايل ظهر في CI)

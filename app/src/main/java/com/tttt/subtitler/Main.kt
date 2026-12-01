@@ -1721,7 +1721,7 @@ class MainActivity : Activity() {
     private var saveFn: () -> Unit = {}   // (v407) save() دالة محلية في onCreate — بنمسكها هنا
     fun showYtHistory() { try { showTabFn(4); ytUi?.tapTab(BottomNav.YT_ME - BottomNav.YT_HOME, false) } catch (e: Throwable) { LogStore.err("Main:ytHist", e) } }   // (v1105 Y5) سجل يوتيوب = تبويب «أنت»
     /** (v1522) شاشة السجل الموحّدة (بطلب علي): نفس شاشة زرار السجل العلوي — ميديا/يوتيوب/متصفح بتتشغّل من مكانها */
-    fun openHistRails() { try { HistRails.show(this, ui, th) { kind, src, ref, title -> when {
+    fun openHistRails() { try { val th = Themes.current(); HistRails.show(this, Ui(this, th), th) { kind, src, ref, title -> when {
         src == "youtube" -> playYt(ref, title, false)
         src == "local" -> play("", android.net.Uri.parse(ref), true)
         else -> openLink(ref)
