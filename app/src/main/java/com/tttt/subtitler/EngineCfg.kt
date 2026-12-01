@@ -13,8 +13,10 @@ class EngineCfg(val id: String) {
 
     companion object {
         /** مفاتيح كانت عامة (قديمة) واتنقلت لمساحة المحرك (جيميناي كان الوحيد وقتها) */
-        val LEGACY = listOf("tr_bal", "tr_one", "fastmode", "dual_listen", "tr_mode_id")
+        val LEGACY = listOf("tr_bal", "tr_one", "fastmode", "dual_listen", "tr_mode_id", "keys", "extra", "backup", "viskeys", "keymodes", "nmain", "nback", "model", "kmode")   // (v1517) R4: + مفاتيح جيميناي وحقول توزيعها والموديل ووضع المفاتيح
         const val LEGACY_OWNER = "gemini"
+        /** (v1517) مفتاح قديم عام ← مكانه في مساحة المحرك (بيترجم النسخ الاحتياطية القديمة عند الاستعادة) */
+        fun legacyTarget(k: String): String? = if (k in LEGACY) "e.$LEGACY_OWNER.$k" else null
 
         /**
          * هجرة دايمة (idempotent): أي مفتاح قديم لسه موجود بيتنقل لـ e.gemini.<key> بنفس النوع وبيتمسح القديم؛ وtr_engine=gem بيتحوّل لـ engine_id.

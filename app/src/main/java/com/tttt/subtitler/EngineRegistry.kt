@@ -18,7 +18,7 @@ object EngineRegistry {
     fun current(): EnginePlug = byId(Cfg.str(KEY, "")) ?: ALL[0]
 
     /** (R7) جلسة جديدة للمحرك الحالي بمضيف موسوم [id] */
-    fun session(a: EngineSessionArgs): EngineBackend { val p = current(); return p.createSession(EngineSessionArgs(a.conf, a.openSource, a.store, TaggedHost(a.host, p.id), a.pb)) }
+    fun session(a: EngineSessionArgs): EngineBackend { val p = current(); return p.createSession(EngineSessionArgs(a.conf, a.openSource, a.store, TaggedHost(a.host, p.id), a.readAsset)) }
     fun tag(h: Host): Host = TaggedHost(h, current().id)
 
     /** اسم المحرك المختار للنصوص العامة (آمن قبل تهيئة الإعدادات) */
@@ -37,6 +37,18 @@ object EngineRegistry {
 
     /** إعدادات المحرك الحالي (مساحة e.<id>.) */
     fun cfg(): EngineCfg = EngineCfg(current().id)
+
+    /** (v1517) خريطة حقول مزامنة المفاتيح لكل المحركات المركّبة: اسم السلك ← مفتاح الإعداد الفعلي.
+     *  (v1519) W1: اسم السلك المشترك بين محركين بيروح للمالك القديم (LEGACY_OWNER) — الحمولات المحددة المحرك بتتوجّه بمخطط محركها مباشرة */
+    fun syncFieldMap(): Map<String, String> {
+        val m = LinkedHashMap<String, String>()
+        for (e in ALL) if (e.id != EngineCfg.LEGACY_OWNER) m.putAll(e.syncKeyFields)
+        byId(EngineCfg.LEGACY_OWNER)?.let { m.putAll(it.syncKeyFields) }
+        return m
+    }
+
+    /** (v1517) R4: كتابة إعداد باسم قديم/سلك بتوصّل لمساحة المحرك المالك لو متعلنة في syncKeyFields، وإلا بتفضل عامة زي ما هي */
+    fun putOwned(k: String, v: String) = Cfg.put(syncFieldMap()[k] ?: k, v)
 
     /** (v1503) LLM المحرك المختار للميزات الجانبية لو قدراته تكفي، وإلا null (من غير رجوع لمحرك تاني، R6) */
     fun llm(audio: Boolean = false, search: Boolean = false): EngineLlm? {

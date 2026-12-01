@@ -107,7 +107,7 @@ fun main() {
     val srv = startServer()
     Api.base = "http://127.0.0.1:${srv.address.port}/v1beta"
     val assets = File(System.getenv("SUBTITLER_ASSETS") ?: "app/src/main/assets")
-    val pb = PromptBuilder { File(assets, it).readText(Charsets.UTF_8) }
+    val readAssets: (String) -> String = { File(assets, it).readText(Charsets.UTF_8) }
     val tmp = File.createTempFile("prog", "").also { it.delete(); it.mkdirs() }
     val store = Store(tmp, Store.keyFor("f:test.mp4:123"))
     fun conf() = Conf(listOf("KEY_A_1234567", "KEY_B_1234567"), listOf("KEY_C_1234567"), "gemini-2.5-flash", "مصري", "حرفي",
@@ -115,7 +115,7 @@ fun main() {
 
     println("=== مرحلة 1: ترجمة من البداية + 429 + مقطع بيفشل ===")
     val host = FakeHost()
-    val e1 = Engine(conf(), { FakeSource(1000.0) }, store, host, pb)
+    val e1 = Engine(conf(), { FakeSource(1000.0) }, store, host, readAssets)
     val t1 = Thread { e1.run() }.apply { isDaemon = true; start() }
     check("المقاطع 0-1 اتترجمت", waitFor(20000) { e1.coveredSec() >= 120 - 1 }, "covered=${e1.coveredSec()}")
     check("تحويل المفتاح عند 429", host.logs.any { it.contains("429") && it.contains("تحويل") })
@@ -146,7 +146,7 @@ fun main() {
     println("=== مرحلة 3: استكمال بعد قفل التطبيق ===")
     calls.clear()
     val host2 = FakeHost()
-    val e2 = Engine(conf(), { FakeSource(1000.0) }, store, host2, pb)
+    val e2 = Engine(conf(), { FakeSource(1000.0) }, store, host2, readAssets)
     val pos = e2.load()
     check("استرجاع الجمل", e2.subs.size == subsBefore, "${e2.subs.size} vs $subsBefore")
     check("استرجاع المقاطع المتعملة", Math.abs(e2.coveredSec() - doneBefore) < 0.01, "${e2.coveredSec()} vs $doneBefore")
@@ -158,7 +158,7 @@ fun main() {
     check("بيكمل من المقطع الجديد بس", waitFor(15000) { calls.any { it.type == "translate" && it.chunkStart == 356.0 } }, calls.filter { it.type == "translate" }.map { it.chunkStart }.toString())
     check("المقاطع 6-8 اتضافت من غير تكرار (3 مقاطع قدّام المشاهد)", waitFor(10000) { e2.subs.size == subsBefore + 15 } && e2.subs.map { it.original }.toSet().size == e2.subs.size, "subs=${e2.subs.size}")
     println("=== أدوات يدوية: دمج المكرر + النسخ ===")
-    val e3 = Engine(conf(), { FakeSource(1000.0) }, null, FakeHost(), pb)
+    val e3 = Engine(conf(), { FakeSource(1000.0) }, null, FakeHost(), readAssets)
     val b0 = e2.subs[0]
     e3.importSubs(listOf(b0, b0.copy(start = b0.start + 0.1, end = b0.end + 0.5), b0.copy(start = b0.end + 5, end = b0.end + 7, translated = "جملة تانية خالص مختلفة")))
     check("دمج المكرر بيدمج المتطابقتين المتداخلتين بس", e3.removeDuplicates() == 1 && e3.subs.size == 2, "subs=${e3.subs.size}")

@@ -3,11 +3,11 @@ package com.tttt.subtitler
 /** (v1503) مكالمات جيميناي للميزات الجانبية (ما اتجرّبش على جهاز). الموديل: خفيف = Models.DEFAULT، غيره = موديل الإعدادات */
 object GemLlm : EngineLlm {
     override fun keys(wide: Boolean): List<String> =
-        if (wide) (Cfg.keys("viskeys") + GemKeys.all()).distinct() else GemKeys.all()
-    override fun visionKeys(): List<String> = Cfg.keys("viskeys").filter { it.length > 10 }.distinct()
+        if (wide) (GemKeys.list("viskeys") + GemKeys.all()).distinct() else GemKeys.all()
+    override fun visionKeys(): List<String> = GemKeys.list("viskeys").filter { it.length > 10 }.distinct()
 
     private fun model(light: Boolean): String =
-        if (light) Models.DEFAULT else Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+        if (light) Models.DEFAULT else Cfg.str("e.gemini.model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
 
     override fun call(key: String, r: LlmReq): LlmRes {
         val to = r.timeoutMs

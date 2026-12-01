@@ -18,8 +18,11 @@ class Engine(
     private val openSource: () -> AudioSource,
     private val store: Store?,
     private val host: Host,
-    private val pb: PromptBuilder
+    readAsset: (String) -> String
 ) {
+    /** (v1517) R1: برومبتات جيميناي بيبنيها المحرك بنفسه من قارئ assets الخام اللي بيمرّره المشغّل، والمحرك بيضيف جذره (engines/gemini/) — المشغّل مابيعرفش المسار */
+    private val pb = PromptBuilder { p -> readAsset(GemPlug.ASSETS + p) }
+
     companion object {
         const val OVERLAP = 4.0          // ثواني تداخل بين المقاطع (زي الأصل)
         const val MAX_TRIES = 25
@@ -1816,7 +1819,7 @@ class Engine(
     /** (v1371) سطر «مين شغّال»: المترجم الحقيقي بعدّاد مفاتيحه */
     private fun whoLine(): String {
         if (!transOnly) return "المترجم: 🔑 جيميناي"
-        return "المفرّغ: 🔑 جيميناي — " + (Cfg.keys("keys").size + Cfg.keys("extra").size) + " مفتاح"
+        return "المفرّغ: 🔑 جيميناي — " + (GemKeys.list("keys").size + GemKeys.list("extra").size) + " مفتاح"
     }
 
     private fun fillOk(): Boolean = !isClosed && !sideOff()

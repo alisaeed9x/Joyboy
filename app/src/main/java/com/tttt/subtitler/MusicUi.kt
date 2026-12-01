@@ -1366,9 +1366,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             .setMessage("اسم الملف مش باين إنه اسم أغنية، ومفيش مفتاح ${EngineRegistry.nm} متوصّل عشان يسمعها ويعرفها. وصّل مفتاح، أو اكتب الاسم والمغني بنفسك.")
             .setPositiveButton("🔑 وصّل مفتاح") { _, _ ->
                 act.showKeyGuide { k ->
-                    val cur = Cfg.keys("keys")
-                    if (k in cur || k in Cfg.keys("extra") || k in Cfg.keys("backup")) quiet("⚠ المفتاح ده موجود قبل كده", 2400L)
-                    else { Cfg.p.edit().putString("keys", (cur + k).joinToString("\n")).apply(); quiet("✓ اتحفظ المفتاح — بعرّف على الأغنية…", 2400L) }
+                    // (v1517) R4: فحص وحفظ عبر واجهة المحرك الحالي
+                    if (EngineRegistry.current().keys.has(k)) quiet("⚠ المفتاح ده موجود قبل كده", 2400L)
+                    else { EngineRegistry.current().keys.add(k); quiet("✓ اتحفظ المفتاح — بعرّف على الأغنية…", 2400L) }
                     SongId.resetKnown(t.id)
                     if (MusicEngine.current?.id == t.id) autoIdentify(t)
                 }

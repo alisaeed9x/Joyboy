@@ -58,7 +58,7 @@ interface BalancedRun {
 }
 
 /** مدخلات جلسة ترجمة لفيديو واحد (المشغّل بيبنيها والمحرك بيحوّلها لجلسته) */
-class EngineSessionArgs(val conf: Conf, val openSource: () -> AudioSource, val store: Store?, val host: Host, val pb: PromptBuilder)
+class EngineSessionArgs(val conf: Conf, val openSource: () -> AudioSource, val store: Store?, val host: Host, val readAsset: (String) -> String)   // (v1517) R1: قارئ assets بس — كل محرك بيبني برومبتاته بنفسه
 
 /** (v1503) طلب نص/صوت واحد للميزات الجانبية (تعرّف أغاني، كلمات، محاذاة، كابشن حي…). light = موديل خفيف للمهام القصيرة · timeoutMs = مهلة القراءة */
 class LlmReq(val prompt: String, val audio: ByteArray? = null, val maxTokens: Int = 1024, val temp: Double = 0.0,
@@ -128,6 +128,11 @@ interface EnginePlug {
     val defaultKeyMode: Int get() = 0
     /** مكالمات الميزات الجانبية (null = المحرك مالوش دعم نصي → الميزة بتقول كده بدل ما تروح لمحرك تاني، R6) */
     val llm: EngineLlm? get() = null
+    /** (v1519) W2: كتالوج برومبتات المحرك لشاشة البرومبتات (فاضي = المحرك مالوش برومبتات قابلة للتعديل) */
+    fun promptLangs(): List<String> = emptyList()
+    fun promptStyles(): List<String> = emptyList()
+    fun promptTemplates(readAsset: (String) -> String, lang: String, style: String): List<PEntry> = emptyList()
+    fun promptGroups(readAsset: (String) -> String): List<PGroup> = emptyList()
     /** جلسة ترجمة جديدة لفيديو (S5): المحرك بيملك تنفيذها بالكامل */
     fun createSession(a: EngineSessionArgs): EngineBackend
     /** بيتنادى مرة مع بدء الإعدادات (Cfg.p جاهز): ربط حالة المحرك وهجراته الخاصة */
@@ -137,6 +142,8 @@ interface EnginePlug {
     /** سطر وصف الموديل في الإعدادات (فاضي = مفيش) */
     fun modelNote(): String = ""
     val keys: EngineKeys
+    /** (v1517) R4: حقول مزامنة/خزنة المفاتيح المملوكة للمحرك: اسم السلك الثابت (توافق النسخ القديمة والتلفزيون) ← مفتاح الإعداد الفعلي e.<id>.* */
+    val syncKeyFields: Map<String, String> get() = emptyMap()
     val id: String               // المعرّف الداخلي
     val nameAr: String           // الاسم المعروض
     val icon: String             // الأيقونة

@@ -3520,7 +3520,7 @@ open class PlayerActivity : Activity(), Host {
                 else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
             if (started) col.addView(shRow("⏹ إلغاء", "إيقاف الترجمة الحالية خالص") { close(); h.post { cancelDialog() } })   // (v1379 — بطلب علي) ⏹ = إلغاء الترجمة الحالية
             col.addView(shRow("⚙ الإعدادات", "", true) { close(); h.post {
-                val sk = listOf("lang", "style", "model", "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"))
+                val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"))
                 fun snap() = sk.joinToString("|") { k -> try { Cfg.str(k, "�") } catch (_: Throwable) { "�" } }
                 val before = snap()
                 trSettings(anchor) {   // (v1379 — بطلب علي) الإعدادات اتغيّرت ← «🚀 يلا ابدا» يظهر في الشيت
@@ -6559,13 +6559,12 @@ open class PlayerActivity : Activity(), Host {
         lastSrtN = -1
         val wasBg = BgJobs.isActive(vid)
         val store = Store(File(filesDir, "progress"), Store.keyFor(vid))
-        val pb = PromptBuilder { p -> assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() } }
         engineReady = false; pendingBegin = false
         // (v139) أي محرك قديم لسه شغال يتقفل الأول ونقطع ندائاته، وبعدين الجديد بيتربط بمصدر صوت فيديوه هو بس
         retireEngine()
         val sp = SrcSpec(uri, aurl ?: url, HashMap(hdr)); spec = sp
         val gh = GuardedHost(this); guard = gh
-        val eng = EngineRegistry.session(EngineSessionArgs(conf, { makeSource(sp) }, store, gh, pb))   // (v1495) S5: المحرك الحالي بيبني الجلسة
+        val eng = EngineRegistry.session(EngineSessionArgs(conf, { makeSource(sp) }, store, gh, { p -> assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() } }))   // (v1495) S5: المحرك الحالي بيبني الجلسة
         eng.persistBlocked = true
         // (v1167) سجل اللوجات: تشغيلة جديدة لكل فتحة فيديو (إلا المتخفي · الريموت · عرض لوج محفوظ)
         val lap0 = intent.getStringExtra("logarc")?.takeIf { it.isNotBlank() } ?: LogArchive.takePending(vid)

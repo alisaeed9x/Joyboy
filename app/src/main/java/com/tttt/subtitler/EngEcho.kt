@@ -2,7 +2,7 @@ package com.tttt.subtitler
 
 /**
  * (v1500) S9: محرك تجريبي «إيكو». مخفي: بيظهر في قايمة المحركات بس لما الإعداد المخفي dev_engines = 1 (للمطوّر).
- * مابيلمسش أي حاجة من جيميناي (Api · Pool · Quota · مفاتيحه · e.gemini.*): مفاتيحه وإعداداته في e.echo.* بس.
+ * مابيلمسش أي حاجة من أي محرك تاني (مفاتيحه/إعداداته/كوتته/قنواته): مفاتيحه وإعداداته في e.echo.* بس.
  * الجلسة فاضية (مابتترجمش ولا بتبعت نت)، وغرضها اختبار إن الفصل شغّال. ما اتجرّبش على جهاز.
  */
 object EchoPlug : EnginePlug {
@@ -15,6 +15,7 @@ object EchoPlug : EnginePlug {
     override val caps = EngineCaps(translates = true, transcribeOnly = true)
     override val speedPresets: List<SpeedPreset> = emptyList()
     private const val KEYS = "e.echo.keys"
+    override val syncKeyFields = mapOf("keys" to KEYS)   // (v1519) W1: سلك «keys» بيوصل لمساحة إيكو لما تكون الحمولة محددة المحرك
     override val keys = object : EngineKeys {
         override fun all(): List<String> = Cfg.str(KEYS, "").lines().map { it.trim() }.filter { it.length > 10 }
         override fun add(k: String): Boolean {

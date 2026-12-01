@@ -356,9 +356,8 @@ class MainActivity : Activity() {
                 ui.section("🏠 اللغة الأساسية", false,
                     ui.noHint(),
                     ui.chips(baseLangs.map { it.second }, { baseLangName() }) { n -> Cfg.put("base_lang", baseLangs.firstOrNull { it.second == n }?.first ?: "ar") }),
-                ui.section("📖 مسرد المصطلحات", false,   // (v1402) موكاب المرحلة C — زرار البرومبتات جوه قسم المسرد بدل سطر حر
-                    ui.noHint(), gloss,
-                    ui.button("📝 البرومبتات (شوف · انسخ · عدّل · استبدل)") { PromptsUi.show(this, ui) }),
+                ui.section("📖 مسرد المصطلحات", false,   // (v1517) R1: زرار البرومبتات اتنقل لقسم إعدادات جيميناي — البرومبتات ملك المحرك
+                    ui.noHint(), gloss),
                 ui.section("🔊 التفريغ (من الصوت لنص)", true,   // (v1402) موكاب المرحلة C — القسم بقى للتفريغ بس بعد ما شيبس الترجمة اتفصلت في قسم «محرك الترجمة والتفريغ» تحت · (v1393) منقول من تبويب «التفريغ والصوت» الملغى
                     ui.text("التفريغ بيحوّل صوت الفيديو لنص قبل الترجمة — المحرك: ${EngineRegistry.nm} ☁ (سحابي دقيق).", 12f, th.muted),
                     ui.noHint()),

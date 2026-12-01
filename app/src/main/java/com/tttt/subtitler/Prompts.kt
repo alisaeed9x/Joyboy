@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap
  * (v288) البرومبتات المعدّلة من المستخدم. كل برومبت ليه مفتاح (key): لو فيه نسخة معدّلة محفوظة بتتستخدم بدل الأصلي فورًا
  * (من غير ريستارت)، ولو مفيش بيتستخدم الأصلي زي ما كان بالظبط. الملفات في Android/media/<الحزمة>/prompts (بتعدّي مسح التطبيق)
  * وبترجع لـ filesDir/prompts_custom لو المسار ده مش متاح.
- * المفاتيح: "prompts/xxx.txt" = ملف من assets · "blk:NAME" = بلوك في PromptBuilder · "mp:NAME" = برومبت وضع 2–4 (ModePrompts) · "eng:NAME" = برومبت جوه المحرك.
+ * المفاتيح: "prompts/xxx.txt" = ملف من assets · "blk:NAME" = بلوك من كتالوج المحرك · "mp:NAME" = قالب برومبت من كتالوج المحرك · "eng:NAME" = برومبت جوه المحرك.
  */
 object PromptStore {
     @Volatile private var dir: File? = null
@@ -82,92 +82,15 @@ object PromptStore {
 }
 
 /** برومبتات كانت مكتوبة جوه المحرك (التنقيح) — بقت قوالب فيها {{مكان}} عشان تتعدّل */
-object EnginePrompts {
-    const val REFINE = """أنت مراجع ترجمة محترف. دي جمل فيلم/مسلسل/فيديو بالترتيب. الترجمة الحالية (translated) اتعملت على مقاطع صوتية منفصلة، كل مقطع حوالي دقيقة اتترجم لوحده من غير ما يشوف اللي قبله واللي بعده كويس — يعني غالبًا فيها جمل اتترجمت حرفيًا أو بمعنى الكلمة لوحدها، ولما الجملة تتقرا وسط اللي حواليها معناها الحقيقي بيبقى مختلف.
-لكل جملة: i = رقمها، original = الأصل، en = نقل إنجليزي حرفي (لو موجود)، translated = الترجمة الحالية، speaker = جنس المتكلم، to = المخاطَب، gap = ثواني الصمت قبلها (فجوة كبيرة غالبًا = مشهد أو موضوع جديد).
-{{ROSTER}}
-الجمل:
-{{ARR}}
-
-طريقة الشغل: اقرا كل جملة مع 4-5 جمل قبلها وبعدها كأنك بتتفرج على المشهد، واسأل نفسك: هل الترجمة الحالية بتوصّل اللي المتكلم يقصده فعلًا هنا؟ صحّح الجملة لما تلاقي:
-1) ترجمة حرفية معناها بيتغيّر مع السياق: تعبير اصطلاحي، سخرية، تلميح، مجاز، سؤال بلاغي، شتيمة أو مجاملة بتتقال بمعنى غير معناها الحرفي، أو رد على جملة سابقة.
-2) فاعل أو مفعول أو ضمير محذوف في الأصل واتفهم غلط، أو مرجع الضمير (هو/هي/ده) مش هو اللي في المشهد.
-3) جملة مكمّلة لجملة قبلها أو بعدها (اتقطعت بين مقطعين) وترجمتها مش متصلة بيها.
-4) اسم أو مصطلح أو لقب متترجم بأشكال مختلفة، أو جنس/ضمير غلط، أو جملة مش مفهومة، أو بتتناقض مع اللي حواليها.
-5) 🔴 ترحيل: ترجمة الجملة i هي في الحقيقة ترجمة original الجملة اللي قبلها أو اللي بعدها (الترجمات اتزحلقت مكان بعض). قارن كل translated بـoriginal بتاعه هو، ورجّع كل جملة لترجمة أصلها بالظبط — حتى لو الترحيل في جملة أو اتنين بس.
-القواعد:
-- حافظ على لهجة {{LANG}} وأسلوب {{STYLE}}، وخلّي الجملة قصيرة ومناسبة للعرض كترجمة (قد الأصلية تقريبًا).
-- ماتغيّرش جملة سليمة ولا تحسّن أسلوب بس. التصحيح لازم يبقى لمعنى أدق أو أوضح من السياق.
-- ممنوع تضيف أو تحذف أو تدمج جمل، والتوقيت مش بتاعك.
-رجّع JSON فقط: {"corrections":[{"i":12,"why":"السبب في كلمتين تلاتة","translated":"النص المصحح الكامل للجملة"}]} — الجمل السليمة ماتتحطش. لو كله سليم: {"corrections":[]}"""
-}
-
 class PEntry(val key: String, val title: String, val note: String, val required: List<String>, val default: () -> String)
 class PGroup(val title: String, val note: String, val entries: List<PEntry>)
 
+/** (v1519) خطة الفصل W2: الكتالوج بيتبنى من عقد المحرك الحالي — الملف ده مفيهوش أي برومبت أو بنية برومبتات بتاعة محرك */
 object PromptCatalog {
-    val langs = listOf("مصري", "فصحى")
-    val styles = listOf("حرفي", "عائلي")
-    private val caseTitle = linkedMapOf(
-        "first" to "أول باتش (لغة الصوت لسه مش معروفة)",
-        "ja" to "لو الصوت ياباني",
-        "en" to "لو الصوت إنجليزي",
-        "other" to "لو لغة تانية (كورية · صينية · …)")
-    private const val TPL_REQ = "§ROSTER§"
-
-    /** القوالب الأربعة (حسب لغة الصوت) للهجة + أسلوب معيّنين. [read] = قارئ assets الأصلي (من غير تعديلات) */
-    fun templates(read: (String) -> String, lang: String, style: String): List<PEntry> {
-        val pb = PromptBuilder(read)
-        return caseTitle.map { (case, title) ->
-            val id = pb.idFor(lang, style, case)
-            PEntry("prompts/$id.txt", title, "قالب $lang · $style", listOf("{{DUR}}", "§ROSTER§", "{{CTX}}")) { pb.readAssetOrPack("prompts/$id.txt") }
-        }
-    }
-
-    private fun mp(name: String, title: String, note: String, req: List<String>, d: () -> String) = PEntry("mp:$name", title, note, req, d)
-    private fun blk(name: String, title: String, note: String, d: () -> String) = PEntry("blk:$name", title, note, emptyList(), d)
-    private fun asset(read: (String) -> String, file: String, title: String, note: String, req: List<String>) =
-        PEntry("prompts/$file", title, note, req) { read("prompts/$file") }
-
-    fun groups(read: (String) -> String): List<PGroup> = listOf(
-        PGroup("🧱 البلوكات اللي بتتضاف على كل قالب", "بتتحط بعد القالب الأساسي في وضع المفاتيح 1 (وبتتضاف للقوالب كلها).", listOf(
-            blk("SPLIT_BLOCK", "تقسيم الجمل عند الوقفات", "") { PromptBuilder.SPLIT_BLOCK },
-            blk("EXTRA_BLOCK", "التغطية الكاملة · الصوت الخافت · فصل المتحدثين · جودة الترجمة · المراجعة", "") { PromptBuilder.EXTRA_BLOCK },
-            blk("SPEAKER_NAME_BLOCK", "اسم المتكلم", "بيتضاف لما «اسم المتكلم» شغّال") { PromptBuilder.SPEAKER_NAME_BLOCK },
-            blk("TERM_BLOCK", "شرح المصطلحات الغريبة", "") { PromptBuilder.TERM_BLOCK },
-            blk("SOUND_BLOCK", "الأصوات الخلفية (is_sound)", "بيتضاف لما «التقاط الأصوات الخلفية» شغّال") { PromptBuilder.SOUND_BLOCK },
-            blk("NO_INVENT_BLOCK", "ممنوع الاختلاق", "") { PromptBuilder.NO_INVENT_BLOCK },
-            blk("HOLE_BLOCK", "إعادة طلب مقطع قصير (ثغرة)", "") { PromptBuilder.HOLE_BLOCK },
-            blk("HOLE_NEAR_BLOCK", "إعادة طلب مقطع قصير جنب كلام", "") { PromptBuilder.HOLE_NEAR_BLOCK })),
-        PGroup("🌐 الوضع 2 — برومبت إنجليزي كامل (صوت ← ترجمة)", "بيتبعت في وضع المفاتيح 2. بيتركّب من القطع دي بالترتيب.", listOf(
-            mp("MAIN_EN", "الأساسي (المهام)", "", listOf("{{TARGET}}", "{{STYLE}}")) { ModePrompts.MAIN_EN },
-            mp("TWO_STAGE_EN", "تفريغ ثم ترجمة بالسياق (في نفس الرد)", "بيتحط بعد شكل الرد مباشرة — الترتيب: transcript الأول وبعدين subtitles", emptyList()) { ModePrompts.TWO_STAGE_EN },
-            mp("FAST_TWO_STAGE", "الوضع السريع — تفريغ ثم ترجمة بالسياق", "سطر 0 في برومبت الوضع السريع", emptyList()) { ModePrompts.FAST_TWO_STAGE },
-            mp("TIMING_EN", "قواعد التوقيت", "", emptyList()) { ModePrompts.TIMING_EN },
-            mp("GENDER_EN", "قواعد الجنس والمخاطَب", "", emptyList()) { ModePrompts.GENDER_EN },
-            mp("RULES_EN", "التقسيم والتغطية", "", emptyList()) { ModePrompts.RULES_EN },
-            mp("QUALITY_EN", "جودة الترجمة", "", emptyList()) { ModePrompts.QUALITY_EN },
-            mp("REVIEW_EN", "المراجعة قبل الرد", "بيتستخدم كمان في برومبت التفريغ (وضع 3/4)", emptyList()) { ModePrompts.REVIEW_EN },
-            mp("NO_INVENT_EN", "ممنوع الاختلاق", "بيتستخدم كمان في برومبت التفريغ", emptyList()) { ModePrompts.NO_INVENT_EN },
-            mp("SOUND_EN", "الأصوات الخلفية", "", emptyList()) { ModePrompts.SOUND_EN },
-            mp("TERMS_EN", "شرح المصطلحات", "", emptyList()) { ModePrompts.TERMS_EN },
-            mp("SPEAKER_EN", "اسم المتكلم", "بيتستخدم كمان في برومبت التفريغ", emptyList()) { ModePrompts.SPEAKER_EN },
-            mp("CTX_EN", "سياق الحوار السابق", "", listOf("{{PREV}}")) { ModePrompts.CTX_EN },
-            mp("HOLE_EN", "إعادة طلب مقطع قصير (ثغرة)", "بيتستخدم كمان في التفريغ", emptyList()) { ModePrompts.HOLE_EN },
-            mp("HOLE_NEAR_EN", "إعادة طلب مقطع قصير جنب كلام", "بيتستخدم كمان في التفريغ", emptyList()) { ModePrompts.HOLE_NEAR_EN })),
-        PGroup("📝 الوضعين 3 و4 — تفريغ ثم ترجمة (والأوفلاين)", "التفريغ: صوت ← نص أصلي. الترجمة: نص ← عربي (دفعات في وضع 3، وبالسياق الكامل في وضع 4 والأوفلاين).", listOf(
-            mp("TRANSCRIBE_MAIN", "التفريغ — الأساسي", "", emptyList()) { ModePrompts.TRANSCRIBE_MAIN },
-            mp("TRANSCRIBE_RULES", "التفريغ — التقسيم والتغطية", "", emptyList()) { ModePrompts.TRANSCRIBE_RULES },
-            mp("TRANSLATE_MAIN", "الترجمة — الأساسي", "بيتستخدم في وضع 3 و4", listOf("{{TARGET}}", "{{STYLE}}")) { ModePrompts.TRANSLATE_MAIN },
-            mp("CONTEXT_RULES", "الترجمة السياقية (وضع 4 والأوفلاين)", "", emptyList()) { ModePrompts.CONTEXT_RULES })),
-        PGroup("🛠 المهام الجانبية", "اللي بيشتغل بعد الباتشات: التنقيح · الشخصيات · الضمائر · قالب البرومبت.", listOf(
-            PEntry("eng:refine", "التنقيح (الجزئي والنهائي)", "مراجعة الترجمة بالسياق. الأماكن: {{ARR}} الجمل · {{ROSTER}} الشخصيات · {{LANG}} · {{STYLE}}", listOf("{{ARR}}")) { EnginePrompts.REFINE },
-            asset(read, "analyze_chars.txt", "تحليل الشخصيات", "الجدول التلقائي للشخصيات والمصطلحات", listOf("§DIALOGUE§")),
-            asset(read, "pronoun_fix.txt", "تصحيح الضمائر", "", listOf("§TABLE§", "§LIST§")),
-            asset(read, "tpl_translate.txt", "ترجمة قالب البرومبت للغات التانية", "وضع 1 بس", listOf("§LANG§", "§TEXT§")),
-            asset(read, "ctx.txt", "سياق الباتش السابق (قوالب وضع 1)", "", listOf("§PREV§")),
-            asset(read, "roster_base.txt", "قاعدة المفردات المرتبطة بالجنس", "بتتحط قبل جدول الشخصيات", emptyList()),
-            asset(read, "roster_chars.txt", "جدول الشخصيات الثابت", "", listOf("{{LINES}}")),
-            asset(read, "roster_gloss.txt", "المصطلحات الثابتة", "لازم يفضل فيه السطر «- §T§: §NOTE§» زي ما هو", listOf("- §T§: §NOTE§"))))
-    )
+    private fun plug() = EngineRegistry.current()
+    val langs: List<String> get() = try { plug().promptLangs() } catch (_: Throwable) { emptyList() }
+    val styles: List<String> get() = try { plug().promptStyles() } catch (_: Throwable) { emptyList() }
+    /** قوالب المحرك (حسب لغة الصوت) للهجة + أسلوب معيّنين. [read] = قارئ assets الأصلي (من غير تعديلات) */
+    fun templates(read: (String) -> String, lang: String, style: String): List<PEntry> = try { plug().promptTemplates(read, lang, style) } catch (_: Throwable) { emptyList() }
+    fun groups(read: (String) -> String): List<PGroup> = try { plug().promptGroups(read) } catch (_: Throwable) { emptyList() }
 }

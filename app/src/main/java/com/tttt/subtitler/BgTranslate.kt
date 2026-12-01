@@ -307,7 +307,6 @@ class BgService : Service() {
         if (conf.keys.isEmpty() && conf.backup.isEmpty()) { job.state = "failed"; job.err = "مفيش مفاتيح ${EngineRegistry.nm}"; BgJobs.notifyChange(); done(job); return }
         postForeground(job)
         val store = Store(File(filesDir, "progress"), Store.keyFor(job.vid))
-        val pb = PromptBuilder { p -> assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() } }
         var savedPos = 0.0
         val host = object : Host {
             override fun log(s: String) { LogStore.add("🌙[خلفية] " + s) }
@@ -322,7 +321,7 @@ class BgService : Service() {
         val engine = EngineRegistry.session(EngineSessionArgs(conf, {
             val u = job.url
             AudioSources.make(app, uri, u, job.hdr, conf.audioTrack, lg)
-        }, store, host, pb))
+        }, store, host, { p -> assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() } }))
         engine.headless = true
         engine.skipIfBaseLang = true; engine.baseLangCode = Cfg.str("base_lang", "ar")   // (v467) المهام الخلفية تشغيل تلقائي: بتحترم اللغة الأساسية (الفيديو اللي بنفس اللغة بيتفرّغ بس)
         engine.titleHint = run {

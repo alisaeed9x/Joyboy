@@ -22,12 +22,13 @@ import javax.crypto.spec.SecretKeySpec
  * بيتحفظ لوحده عند أي تغيير في المفاتيح، وبيتسترجع لوحده لو التطبيق اتثبّت من جديد والمفاتيح فاضية.
  */
 object KeyVault {
-    private val FIELDS = listOf("keys", "backup", "extra", "keymodes")
+    /** (v1517) R4: حقول الخزنة بيحدّدها كل محرك مركّب بنفسه — اسم السلك ثابت (نفس صيغة ملف الخزنة القديمة) */
+    private fun fields(): Map<String, String> = EngineRegistry.syncFieldMap()
     private val h = Handler(Looper.getMainLooper())
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     @Volatile private var lastSaved = ""
 
-    private fun hasKeys(): Boolean = Cfg.keys("keys").isNotEmpty() || Cfg.keys("backup").isNotEmpty() || Cfg.keys("extra").isNotEmpty()
+    private fun hasKeys(): Boolean = EngineRegistry.ALL.any { it.keys.all().isNotEmpty() }   // (v1517) R4: مفاتيح أي محرك مركّب
 
     private fun secret(ctx: Context): SecretKeySpec =
         SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(("sbt-vault-v1:" + ctx.packageName).toByteArray()), "AES")
@@ -57,7 +58,7 @@ object KeyVault {
     @Synchronized fun save(ctx: Context) {
         try {
             if (!hasKeys()) return
-            val j = JSONObject(); for (f in FIELDS) j.put(f, Cfg.str(f))
+            val j = JSONObject(); for ((w, pf) in fields()) j.put(w, Cfg.str(pf))
             val s = j.toString(); if (s == lastSaved && files(ctx).all { it.exists() }) return
             val blob = enc(ctx, s)
             for (f in files(ctx)) try { f.parentFile?.mkdirs(); File(f.parentFile, ".nomedia").let { if (!it.exists()) it.createNewFile() }; f.writeText(blob) } catch (_: Exception) {}
@@ -75,7 +76,7 @@ object KeyVault {
                 if (!f.isFile) continue
                 val j = try { JSONObject(dec(ctx, f.readText())) } catch (_: Exception) { continue }
                 val e = Cfg.p.edit(); var n = 0
-                for (k in FIELDS) { val v = j.optString(k); if (v.isNotBlank()) { e.putString(k, v); n++ } }
+                for ((w, pf) in fields()) { val v = j.optString(w); if (v.isNotBlank()) { e.putString(pf, v); n++ } }
                 if (n > 0) { e.putBoolean(gate, true).apply(); lastSaved = ""; return hasKeys() }
             }
             // لو مفيش نسخة: العلامة بتتحط بس لما نكون فعلًا قدرنا نفحص كل الأماكن (صلاحية كل الملفات متاحة)
@@ -90,7 +91,7 @@ object KeyVault {
         Thread { restore(app); save(app) }.also { it.isDaemon = true }.start()
         if (listener != null) return
         val l = SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
-            if (k in FIELDS) { h.removeCallbacksAndMessages(null); h.postDelayed({ Thread { save(app) }.also { it.isDaemon = true }.start() }, 1500) }
+            if (k != null && fields().containsValue(k)) { h.removeCallbacksAndMessages(null); h.postDelayed({ Thread { save(app) }.also { it.isDaemon = true }.start() }, 1500) }
         }
         listener = l; Cfg.p.registerOnSharedPreferenceChangeListener(l)
     }

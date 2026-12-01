@@ -8,7 +8,7 @@ private var fails = 0
 private fun check(name: String, ok: Boolean) { if (ok) println("PASS $name") else { fails++; println("FAIL $name") } }
 
 fun main() {
-    val pb = PromptBuilder { File(System.getenv("SUBTITLER_ASSETS") ?: "app/src/main/assets", it).readText(Charsets.UTF_8) }
+    val pb = PromptBuilder { File(System.getenv("SUBTITLER_ASSETS") ?: "app/src/main/assets", "engines/gemini/" + it).readText(Charsets.UTF_8) }   // (v1517) R1: القوالب اتنقلت لجذر المحرك
     val langs = listOf("مصري", "شامي", "لبناني", "خليجي", "مغربي", "عراقي", "سوداني", "فصحى")
     val styles = listOf("تلقائي", "حرفي", "شعبي", "جرئ")
     val chars = listOf(Chr("منى", "female", "البطلة"), Chr("علي", "male", ""))

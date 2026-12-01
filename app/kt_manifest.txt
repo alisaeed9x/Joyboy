@@ -131,7 +131,6 @@ com/tttt/subtitler/MediaOps.kt
 com/tttt/subtitler/MediaSwitch.kt
 com/tttt/subtitler/MiniDock.kt
 com/tttt/subtitler/MobileDataGuard.kt
-com/tttt/subtitler/ModePrompts.kt
 com/tttt/subtitler/EngGemModels.kt
 com/tttt/subtitler/EngGemLlm.kt
 com/tttt/subtitler/EngGemSettings.kt
@@ -345,3 +344,4 @@ com/tttt/subtitler/YtAgeLazy.kt
 com/tttt/subtitler/DlHistory.kt
 com/tttt/subtitler/HistRails.kt
 com/tttt/subtitler/RemoteGlyph.kt
+com/tttt/subtitler/EngGemPrompts.kt

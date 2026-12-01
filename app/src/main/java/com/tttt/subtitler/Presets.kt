@@ -45,7 +45,7 @@ object TrPresets {
     /** بيكتب إعدادات البريست كلها في Cfg (الإعدادات القديمة بتتغطّى) وبيرجّع اللي اتكتب */
     fun apply(pr: P): Map<String, String> {
         val kv = pr.build(EngineRegistry.current().keys.all().size)
-        for ((k, v) in kv) Cfg.put(k, v)
+        for ((k, v) in kv) EngineRegistry.putOwned(k, v)   // (v1517) R4: model/kmode/nmain/nback بتوصّل لمساحة جيميناي، والعامة (chunk/ahead/…) بتفضل عامة
         Cfg.put("preset_last", pr.id)
         return kv
     }

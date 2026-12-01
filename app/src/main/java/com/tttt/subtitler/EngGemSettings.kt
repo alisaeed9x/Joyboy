@@ -14,7 +14,7 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
         val keys = ui.input("مفاتيح Gemini (مفتاح في كل سطر)", GemKeys.all().joinToString("\n"), 3)
         val backup = ui.input("مفاتيح احتياطية (مفتاح في كل سطر)", "", 2)
         val extra = ui.input("مفاتيح إضافية (بتتضاف للأساسية — مفتاح في كل سطر)", "", 2)
-        val vkeys = ui.input("مفاتيح الوضع البصري فقط (مفتاح في كل سطر)", Cfg.str("viskeys"), 2)
+        val vkeys = ui.input("مفاتيح الوضع البصري فقط (مفتاح في كل سطر)", Cfg.str("e.gemini.viskeys"), 2)
         // مفاتيح: كل مفتاح في خانة لوحده + زرار ＋ لإضافة أي عدد (الـ EditText الأصلي بيفضل هو مصدر الحقيقة ومش ظاهر)
         val keyLoaders = ArrayList<() -> Unit>()
         // تنبيه تكرار المفتاح: لو نفس المفتاح في أي مكان تاني (أساسي/احتياطي/إضافي) بيظهر فوقه رقم المفتاح ومكانه
@@ -96,7 +96,7 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
         val backupUi = keyRows("🛟 مفاتيح احتياطية (أي باتش يرجع صفر جمل أو يفشل بيتترجم عليها بالترتيب)", backup, "الاحتياطية")
         val extraUi = keyRows("➕ مفاتيح إضافية (بتتضاف للأساسية)", extra, "الإضافية")
         val visKeysUi = keyRows("👁 مفتاح الوضع البصري", vkeys, "البصري")
-        var modelSel = Cfg.str("model", Models.DEFAULT)
+        var modelSel = Cfg.str("e.gemini.model", Models.DEFAULT)
         val model = ui.input("الموديل (اكتب يدوي أو اختار من فوق)", modelSel)
         val modelNames = Models.builtin.map { it.id }
         val modelDesc = ui.text("", 12f, th.muted)
@@ -224,7 +224,7 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
         modelDesc.text = descOf(modelSel)
         applyModel = { id ->
             model.setText(id); modelSel = id; modelDesc.text = descOf(id)
-            Cfg.p.edit().putString("model", id).apply()   // يتحفظ فورًا
+            Cfg.p.edit().putString("e.gemini.model", id).apply()   // يتحفظ فورًا
             modelDesc.text = descOf(id)
             refreshChip()
         }
@@ -236,12 +236,13 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
             val hit = dupHits(k, "", -1)
             if (hit.isNotEmpty()) Notice.show(act, ("⚠ المفتاح ده مستخدم قبل كده: " + hit.joinToString(" ، ")).toString(), 3600L)
             else { keys.setText((cur + k).joinToString("\n")); keyLoaders.forEach { it() } }
-            Cfg.p.edit().putString("keys", keys.text.toString()).apply()
+            Cfg.p.edit().putString("e.gemini.keys", keys.text.toString()).apply()
         }
     }
 
     override val modelSection: View = ui.section("🤖 الموديل والسرعة", true, modelChips, fetchModelsBtn, model, modelDesc,
-        ui.noHint(), speedBtn, speedOut, speedUseBtn)
+        ui.noHint(), speedBtn, speedOut, speedUseBtn,
+        ui.button("📝 البرومبتات (شوف · انسخ · عدّل · استبدل)") { PromptsUi.show(act, ui, GemPlug.ASSETS) })   // (v1517) R1: محرر برومبتات جيميناي جوه قسم المحرك
 
     override val keyTabViews: List<View> = listOf(
         ui.section("✨ جيميناي", false,
@@ -253,14 +254,14 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
             ui.noHint(), visKeysUi))
 
     override fun save(e: SharedPreferences.Editor) {
-        e.putString("keys", keys.text.toString()).putString("backup", backup.text.toString())
-            .putString("model", model.text.toString().trim()).putString("extra", extra.text.toString())
-            .putString("viskeys", vkeys.text.toString())
+        e.putString("e.gemini.keys", keys.text.toString()).putString("e.gemini.backup", backup.text.toString())
+            .putString("e.gemini.model", model.text.toString().trim()).putString("e.gemini.extra", extra.text.toString())
+            .putString("e.gemini.viskeys", vkeys.text.toString())
     }
     override fun refresh() = refreshChip()
     override fun reload() {
-        keys.setText(GemKeys.all().joinToString("\n")); backup.setText(""); extra.setText(""); vkeys.setText(Cfg.str("viskeys"))
-        val m = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
+        keys.setText(GemKeys.all().joinToString("\n")); backup.setText(""); extra.setText(""); vkeys.setText(Cfg.str("e.gemini.viskeys"))
+        val m = Cfg.str("e.gemini.model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
         model.setText(m); modelSel = m; modelDesc.text = descOf(m)
         keyLoaders.forEach { it() }
         refreshChip()

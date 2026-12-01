@@ -3,7 +3,9 @@ package com.tttt.subtitler
 /** (v1503) مفاتيح جيميناي وتوزيع أدوارها (نقلت من Core): الأساسي + الإضافي + الاحتياطي، وتوزيع ترجمة/تنقيح/احتياطي */
 object GemKeys {
     /** كل مفاتيح الأساسي + الإضافية بترتيبها (أوضاع المفاتيح بتقابل الترتيب ده) */
-    fun all() = (Cfg.keys("keys") + Cfg.keys("extra") + Cfg.keys("backup")).distinct()
+    /** (v1517) R4: قراءة قايمة مفاتيح من مساحة جيميناي (e.gemini.<n>) — مفيش قراءة من المساحة العامة */
+    fun list(n: String): List<String> = Cfg.str("e.gemini.$n").lines().map { it.trim() }.filter { it.length > 10 }
+    fun all() = (list("keys") + list("extra") + list("backup")).distinct()
 
     /** (v158) توزيع المفاتيح تلقائيًا: (ترجمة، تنقيح، احتياطي). المنقّح بيشتغل كمان كاحتياطي لو مفاتيح الترجمة اتعطّلت */
     fun roleCounts(n: Int): Triple<Int, Int, Int> {
@@ -16,7 +18,7 @@ object GemKeys {
     fun roles(): Triple<List<String>, List<String>, List<String>> {
         val ks = all()
         // (v208) السلايدرات «عدد المفاتيح الأساسية / الاحتياطية» لو متظبطة (> 0) بتغلب التوزيع التلقائي. الباقي بينقّح.
-        val nm = Cfg.int("nmain", 0); val nb = Cfg.int("nback", 0); val n = ks.size
+        val nm = Cfg.int("e.gemini.nmain", 0); val nb = Cfg.int("e.gemini.nback", 0); val n = ks.size
         if ((nm > 0 || nb > 0) && n > 0) {
             val m = (if (nm > 0) nm else n - nb).coerceIn(1, n)
             val b = (if (nb > 0) nb else 0).coerceIn(0, n - m)

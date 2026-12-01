@@ -762,12 +762,26 @@ object TvLink {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         var n = 0
         val place = j.optBoolean("place")   // (v529) النسخة الجديدة من الموبايل: أماكن المفاتيح بتتبدّل بالكامل حتى لو فاضية
-        for (f in RemoteClient.KEY_FIELDS) {   // (v522) قايمة بيضاء: مفاتيح الترجمة + المزوّدين + الموديلات
+        val eng = j.optString("engine", "")
+        if (eng.isNotEmpty()) {   // (v1519) W1: حمولة محددة المحرك — محرك غير مسجّل = رفض، وكل حقل بيتكتب بمخطط المحرك المعلن بس
+            val p = EngineRegistry.byId(eng) ?: return err(403, "unknown_engine")
+            val wire = EngineRegistry.syncFieldMap()
+            for (f in RemoteClient.KEY_FIELDS) {
+                if (!j.has(f)) continue
+                val target = p.syncKeyFields[f] ?: f.takeIf { it !in wire }   // مملوك لمحرك تاني = يتجاهل خالص
+                if (target == null) continue
+                val v = j.optString(f)
+                if (v.isNotBlank()) { Cfg.put(target, v); n++ }
+                else if (place && f in RemoteClient.PLACE_FIELDS) {
+                    Cfg.put(target, when (f) { "nmain", "nback" -> "0"; "keymodes" -> "[]"; else -> "" }); n++
+                }
+            }
+        } else for (f in RemoteClient.KEY_FIELDS) {   // (v522) legacy (موبايل قديم من غير engine): القايمة البيضاء + توجيه المالك القديم
             if (!j.has(f)) continue
             val v = j.optString(f)
-            if (v.isNotBlank()) { Cfg.put(f, v); n++ }
+            if (v.isNotBlank()) { Cfg.put(EngineRegistry.syncFieldMap()[f] ?: f, v); n++ }   // (v1517) R4: حقول المفاتيح تتكتب في مساحة محركها
             else if (place && f in RemoteClient.PLACE_FIELDS) {
-                Cfg.put(f, when (f) { "nmain", "nback" -> "0"; "keymodes" -> "[]"; else -> "" }); n++
+                Cfg.put(EngineRegistry.syncFieldMap()[f] ?: f, when (f) { "nmain", "nback" -> "0"; "keymodes" -> "[]"; else -> "" }); n++
             }
         }
         if (n == 0) return err(403, "empty")

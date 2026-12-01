@@ -22,14 +22,15 @@ object Backup {
         if (items.isEmpty()) throw IllegalArgumentException("النسخة فاضية")
         val e = Cfg.p.edit(); var n = 0
         for (x in items) {
-            if (x.key in BackupCodec.SECRET_FIELDS && (x.value as? String).isNullOrBlank() && Cfg.str(x.key).isNotBlank()) continue
+            val k = EngineCfg.legacyTarget(x.key) ?: x.key   // (v1517) R4: نسخة قديمة بحقول عامة ← بتتكتب في مساحة المحرك مباشرة
+            if (k in BackupCodec.SECRET_FIELDS && (x.value as? String).isNullOrBlank() && Cfg.str(k).isNotBlank()) continue
             when (x.type) {
-                "b" -> e.putBoolean(x.key, x.value as Boolean)
-                "i" -> e.putInt(x.key, x.value as Int)
-                "l" -> e.putLong(x.key, x.value as Long)
-                "f" -> e.putFloat(x.key, x.value as Float)
-                "s" -> e.putString(x.key, x.value as String)
-                "set" -> { @Suppress("UNCHECKED_CAST") e.putStringSet(x.key, x.value as Set<String>) }
+                "b" -> e.putBoolean(k, x.value as Boolean)
+                "i" -> e.putInt(k, x.value as Int)
+                "l" -> e.putLong(k, x.value as Long)
+                "f" -> e.putFloat(k, x.value as Float)
+                "s" -> e.putString(k, x.value as String)
+                "set" -> { @Suppress("UNCHECKED_CAST") e.putStringSet(k, x.value as Set<String>) }
                 else -> continue
             }
             n++
@@ -50,7 +51,7 @@ object Backup {
 
     fun autoTime(ctx: Context): Long = readAuto(ctx)?.let { BackupCodec.timestamp(it) } ?: 0L
 
-    private fun hasKeys() = Cfg.keys("keys").isNotEmpty() || Cfg.keys("backup").isNotEmpty() || Cfg.keys("extra").isNotEmpty()
+    private fun hasKeys() = EngineRegistry.ALL.any { it.keys.all().isNotEmpty() }   // (v1517) R4: مفاتيح أي محرك مركّب
 
     /** بيحفظ نسخة تلقائية (آخر واحدة + اللي قبلها). تثبيت جديد من غير مفاتيح ما بيكتبش فوق نسخة موجودة */
     @Synchronized fun autoSave(ctx: Context) {

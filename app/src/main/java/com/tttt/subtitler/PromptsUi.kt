@@ -21,9 +21,10 @@ object PromptsUi {
     private fun rawReader(act: Activity): (String) -> String =
         { p -> act.assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() } }
 
-    fun show(act: Activity, ui: Ui) {
+    fun show(act: Activity, ui: Ui, assetRoot: String = "") {
         val th = ui.th
-        val read = rawReader(act)
+        val raw = rawReader(act)
+        val read: (String) -> String = { p -> raw(assetRoot + p) }   // (v1517) R1: جذر assets بيجي من المحرك المالك للمحرر
         var lang = Cfg.str("lang", "فصحى")
         var style = Cfg.str("style", "تلقائي")
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }

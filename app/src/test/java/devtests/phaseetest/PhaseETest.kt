@@ -72,7 +72,7 @@ fun main() {
     val srv = server(400)
     Api.base = "http://127.0.0.1:${srv.address.port}/v1beta"
     val assets = File(System.getenv("SUBTITLER_ASSETS") ?: "app/src/main/assets")
-    val pb = PromptBuilder { File(assets, it).readText(Charsets.UTF_8) }
+    val readAssets: (String) -> String = { File(assets, it).readText(Charsets.UTF_8) }
     fun conf(par: Int, keys: List<String> = listOf("KEY_A_1234567", "KEY_B_1234567"), gap: Boolean = false, hi: Boolean = false, ahead: Int = 6) =
         Conf(keys, emptyList(), "gemini-2.5-flash", "مصري", "حرفي", 60, ahead, 1, emptyList(), "", false, false, false, par, hi, gap)
 
@@ -114,7 +114,7 @@ fun main() {
     println("=== مرحلة E: parallel ===")
     var src = Src(600.0) { _, _ -> "CHUNK".toByteArray() }
     var h = H()
-    var e = Engine(conf(2), { src }, null, h, pb)
+    var e = Engine(conf(2), { src }, null, h, readAssets)
     var t = Thread { e.run() }.apply { isDaemon = true; start() }
     val t0 = System.currentTimeMillis()
     check2("المقاطع الأولى اتترجمت", waitFor2(30000) { e.coveredSec() >= 360 - 1 }, "covered=${e.coveredSec()}")
@@ -126,12 +126,12 @@ fun main() {
 
     println("=== مرحلة E: دقة التوقيت العالية ===")
     src = Src(600.0) { _, _ -> "CHUNK".toByteArray() }
-    h = H(); e = Engine(conf(1, listOf("KEY_A_1234567"), hi = true, ahead = 1), { src }, null, h, pb)
+    h = H(); e = Engine(conf(1, listOf("KEY_A_1234567"), hi = true, ahead = 1), { src }, null, h, readAssets)
     t = Thread { e.run() }.apply { isDaemon = true; start() }
     check2("hiTiming بيظبط pre-roll = 3ث على المصدر", waitFor2(10000) { src.asked.isNotEmpty() } && src.pre == 3.0)
     e.stop(); t.join(5000)
     src = Src(600.0) { _, _ -> "CHUNK".toByteArray() }
-    h = H(); e = Engine(conf(1, listOf("KEY_A_1234567"), hi = false, ahead = 1), { src }, null, h, pb)
+    h = H(); e = Engine(conf(1, listOf("KEY_A_1234567"), hi = false, ahead = 1), { src }, null, h, readAssets)
     t = Thread { e.run() }.apply { isDaemon = true; start() }
     check2("من غير hiTiming: pre-roll = 0", waitFor2(10000) { src.asked.isNotEmpty() } && src.pre == 0.0)
     e.stop(); t.join(5000)
@@ -139,7 +139,7 @@ fun main() {
     println("=== مرحلة E: سدّ الفجوات التلقائي ===")
     src = Src(600.0) { _, _ -> "CHUNK".toByteArray() }
     h = H()
-    e = Engine(conf(1, listOf("KEY_A_1234567", "KEY_B_1234567"), gap = true, ahead = 1), { src }, null, h, pb)
+    e = Engine(conf(1, listOf("KEY_A_1234567", "KEY_B_1234567"), gap = true, ahead = 1), { src }, null, h, readAssets)
     h.pos = 20.0
     t = Thread { e.run() }.apply { isDaemon = true; start() }
     check2("الفجوة اتسدّت وجملها متعلّمة بـ «»", waitFor2(20000) { e.subs.any { it.translated.startsWith("«") } }, h.logs.takeLast(6).joinToString(" | "))
@@ -147,7 +147,7 @@ fun main() {
     val fillLogs = h.logs.count { it.contains("سدّ فجوة تلقائي") }
     check2("نفس الفجوة ما بتتكررش للأبد", fillLogs in 1..3, "fills=$fillLogs")
     e.stop(); t.join(5000)
-    h = H(); e = Engine(conf(1, listOf("KEY_A_1234567", "KEY_B_1234567"), gap = false, ahead = 1), { Src(600.0) { _, _ -> "CHUNK".toByteArray() } }, null, h, pb)
+    h = H(); e = Engine(conf(1, listOf("KEY_A_1234567", "KEY_B_1234567"), gap = false, ahead = 1), { Src(600.0) { _, _ -> "CHUNK".toByteArray() } }, null, h, readAssets)
     h.pos = 20.0
     t = Thread { e.run() }.apply { isDaemon = true; start() }
     Thread.sleep(4500)

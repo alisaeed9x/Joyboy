@@ -105,6 +105,9 @@ fun runAll(): Int {
     chk("أسماء البروتوكول القديمة: tr", listOf("gem", "fgem", "free", "tr").all { EngineRegistry.normMk(it) == "tr" })
     chk("أسماء البروتوكول القديمة: tx", listOf("txg", "tx").all { EngineRegistry.normMk(it) == "tx" })
     chk("أسماء البروتوكول القديمة: غير معروف يفضل زي ما هو", EngineRegistry.normMk("zzz") == "zzz")
+    chk("W1: مخطط إيكو بيوجّه keys لمساحته", EchoPlug.syncKeyFields["keys"] == "e.echo.keys")
+    chk("W1: أسماء السلك المشتركة تفضل للمالك القديم", EngineRegistry.syncFieldMap()["keys"] == "e.gemini.keys" && EngineRegistry.syncFieldMap()["vis_auto"] == "e.gemini.visual_on")
+    chk("W2: كتالوج البرومبتات من عقد المحرك", GemPlug.promptLangs().isNotEmpty() && GemPlug.promptGroups { "" }.isNotEmpty() && EchoPlug.promptGroups { "" }.isEmpty())
 
     // --- رجوع لجيميناي: إعداداته زي ما كانت
     EngineRegistry.select("gemini")
@@ -123,6 +126,60 @@ fun runAll(): Int {
         chk("R5: Api مفيهوش سياق محاولة عام (thinkVar/tokenCap/gemSeq)", Api::class.java.declaredFields.none { it.name == "thinkVar" || it.name == "tokenCap" || it.name == "gemSeq" })
         chk("R5: Models مفيهاش قايمة تعطيل عامة", Models::class.java.declaredFields.none { it.name == "dead" })
         chk("R5: الضغط وترقيم الطلبات سياق محرك مملوك لجيميناي", GemPlug::class.java.declaredFields.any { it.name == "overload" } && GemPlug::class.java.declaredFields.any { it.name == "reqSeq" })
+    }
+    // (v1517) R4: مفاتيح جيميناي وحقول توزيعها في مساحة e.gemini.* + هجرة الحقول العامة القديمة (كود حقيقي على FakePrefs)
+    run {
+        val snapF = Cfg::class.java.getDeclaredField("snap"); snapF.isAccessible = true
+        p.m.clear()
+        p.m["keys"] = "KEYMAIN000001\nKEYMAIN000002"; p.m["extra"] = "KEYEXTRA00001"; p.m["backup"] = "KEYBACKUP0001"; p.m["viskeys"] = "KEYVISUAL0001"
+        p.m["keymodes"] = "[\"backup\"]"; p.m["nmain"] = 3; p.m["nback"] = 1
+        EngineCfg.migrate(p); snapF.set(Cfg, p.all)
+        chk("مفاتيح R4: الهجرة نقلت أماكن المفاتيح لمساحة جيميناي", p.m["e.gemini.keys"] == "KEYMAIN000001\nKEYMAIN000002" && p.m["e.gemini.extra"] == "KEYEXTRA00001" && p.m["e.gemini.backup"] == "KEYBACKUP0001")
+        chk("مفاتيح R4: الهجرة نقلت viskeys/keymodes/nmain/nback بنوعهم", p.m["e.gemini.viskeys"] == "KEYVISUAL0001" && p.m["e.gemini.keymodes"] == "[\"backup\"]" && p.m["e.gemini.nmain"] == 3 && p.m["e.gemini.nback"] == 1)
+        chk("مفاتيح R4: الحقول العامة اتمسحت بعد الهجرة", listOf("keys", "extra", "backup", "viskeys", "keymodes", "nmain", "nback").none { p.m.containsKey(it) })
+        chk("مفاتيح R4: GemKeys.all بتقري من مساحة جيميناي بالترتيب", GemKeys.all() == listOf("KEYMAIN000001", "KEYMAIN000002", "KEYEXTRA00001", "KEYBACKUP0001"))
+        chk("مفاتيح R4: توزيع الأدوار بيحترم nmain/nback المهاجرين", GemKeys.roles().let { it.first == listOf("KEYMAIN000001", "KEYMAIN000002", "KEYEXTRA00001") && it.third == listOf("KEYBACKUP0001") })
+        chk("مفاتيح R4: syncKeyFields بتوصّل أسماء السلك التسعة بمساحة جيميناي", GemPlug.syncKeyFields.size == 9 && GemPlug.syncKeyFields["keys"] == "e.gemini.keys" && GemPlug.syncKeyFields["viskeys"] == "e.gemini.viskeys" && GemPlug.syncKeyFields["nback"] == "e.gemini.nback" && GemPlug.syncKeyFields["model"] == "e.gemini.model" && GemPlug.syncKeyFields["kmode"] == "e.gemini.kmode")
+        chk("مفاتيح R4: syncFieldMap من الريجستري بتجمع المحركات", EngineRegistry.syncFieldMap()["backup"] == "e.gemini.backup")
+        chk("مفاتيح R4: keys.add بتكتب في مساحة المحرك مش العام", EngineRegistry.current().keys.add("KEYNEW0000001") && p.m["e.gemini.keys"] == "KEYMAIN000001\nKEYMAIN000002\nKEYNEW0000001" && !p.m.containsKey("keys"))
+        snapF.set(Cfg, p.all)
+        chk("مفاتيح R4: keys.add بترفض المكرر", !EngineRegistry.current().keys.add("KEYNEW0000001"))
+        chk("مفاتيح R4: legacyTarget بيترجم نسخ قديمة ويسيب غير المفاتيح", EngineCfg.legacyTarget("keys") == "e.gemini.keys" && EngineCfg.legacyTarget("tr_bal") == "e.gemini.tr_bal" && EngineCfg.legacyTarget("model") == "e.gemini.model" && EngineCfg.legacyTarget("kmode") == "e.gemini.kmode" && EngineCfg.legacyTarget("chunk") == null)
+        snapF.set(Cfg, p.all)
+    }
+    // (v1517) R4: الموديل ووضع المفاتيح مملوكين لجيميناي (e.gemini.model / e.gemini.kmode) — هجرة + قراءة/كتابة من المساحة + توجيه putOwned
+    run {
+        val snapF = Cfg::class.java.getDeclaredField("snap"); snapF.isAccessible = true
+        p.m.clear()
+        p.m["model"] = "gemini-2.5-pro"; p.m["kmode"] = 1
+        EngineCfg.migrate(p); snapF.set(Cfg, p.all)
+        chk("موديل R4: الهجرة نقلت model/kmode لمساحة جيميناي ومسحت العام", p.m["e.gemini.model"] == "gemini-2.5-pro" && p.m["e.gemini.kmode"] == 1 && !p.m.containsKey("model") && !p.m.containsKey("kmode"))
+        chk("موديل R4: GemPlug بتقري الموديل من مساحته", GemPlug.modelName() == "gemini-2.5-pro" && GemPlug.currentModel() == "gemini-2.5-pro")
+        chk("موديل R4: keyModeIndex بتقري kmode من مساحته", GemPlug.keyModeIndex() == KeyMode.clamp(1))
+        chk("موديل R4: setModel/applyKeyMode بيكتبوا في المساحة مش العام", run { GemPlug.setModel("gemini-9"); GemPlug.applyKeyMode(0); p.m["e.gemini.model"] == "gemini-9" && p.m.containsKey("e.gemini.kmode") && !p.m.containsKey("model") && !p.m.containsKey("kmode") })
+        chk("موديل R4: putOwned بيوجّه المملوك ويسيب العام (chunk يفضل عام)", run { EngineRegistry.putOwned("model", "gemini-8"); EngineRegistry.putOwned("nmain", "4"); EngineRegistry.putOwned("chunk", "90"); p.m["e.gemini.model"] == "gemini-8" && p.m["e.gemini.nmain"] == "4" && p.m["chunk"] == "90" })
+        snapF.set(Cfg, p.all)
+    }
+    // (v1517) R1: ملكية البرومبتات — إيكو مابيقراش أي حاجة من assets ولا بيستلم قالب جيميناي، وباني برومبتات جيميناي شغّال على القوالب الحقيقية
+    run {
+        var reads = 0
+        val stubHost = object : Host {
+            override fun log(s: String) {}; override fun status(s: String) {}; override fun changed() {}
+            override fun position(): Double = 0.0; override fun playerDuration(): Double = 0.0
+        }
+        val conf = Conf(listOf("k"), emptyList(), "m", "مصري", "تلقائي", 60, 3, 1, emptyList(), "", true, true, true, keyMode = 2)
+        val sess = EchoPlug.createSession(EngineSessionArgs(conf, { throw IllegalStateException("مصدر مش مسموح") }, null, stubHost, { reads++; "" }))
+        chk("R1: جلسة إيكو مابتقراش أي برومبت من assets", reads == 0 && sess is EchoSession)
+        chk("R1: إيكو مفيهوش أي مرجع لباني البرومبتات", EchoSession::class.java.declaredFields.none { it.type.name.contains("Prompt") })
+        val assetsRoot = listOfNotNull(System.getenv("SUBTITLER_ASSETS"), "app/src/main/assets", "src/main/assets").firstOrNull { java.io.File(it, GemPlug.ASSETS + "prompts").isDirectory }   // CI بيشتغل من موديول app ومحلي من جذر الريبو
+        chk("R1: قوالب جيميناي في جذر المحرك assets/engines/gemini", assetsRoot != null && GemPlug.ASSETS == "engines/gemini/")
+        if (assetsRoot != null) {
+            val pb = PromptBuilder { p -> java.io.File(assetsRoot, GemPlug.ASSETS + p).readText(Charsets.UTF_8) }
+            val pr = ModePrompts.english(pb, conf, 61.5, "", emptyList(), emptyList(), false, false, false)
+            chk("R1: باني البرومبتات بيشتغل على قوالب assets الحقيقية", pr.contains("\"translated\":\"...\"") && pr.contains("61.5") && !pr.contains("§") && !pr.contains("{{"))
+            val tpls = PromptCatalog.templates({ q -> java.io.File(assetsRoot, GemPlug.ASSETS + q).readText(Charsets.UTF_8) }, "مصري", "حرفي")
+            chk("R1: مفاتيح المحرر فضلت منطقية (prompts/…) فتعديلات المستخدم المحفوظة شغالة", tpls.size == 4 && tpls.all { it.key.matches(Regex("prompts/[0-9a-f]{10}\\.txt")) } && tpls.all { it.default().isNotEmpty() })
+        }
     }
     println("PASS=$okN FAIL=$bad")
     return bad

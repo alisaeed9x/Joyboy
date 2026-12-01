@@ -514,7 +514,7 @@ object RemoteClient {
     }
 
 
-    fun hasKeys(): Boolean = Cfg.keys("keys").isNotEmpty() || Cfg.keys("backup").isNotEmpty() || Cfg.keys("extra").isNotEmpty()
+    fun hasKeys(): Boolean = EngineRegistry.current().keys.all().isNotEmpty()   // (v1517) R4: من مساحة المحرك الحالي
 
     /** (v522) كل إعدادات الترجمة اللي بتتنقل: مفاتيح المحرك + المزوّدين الخارجيين + الموديلات */
     /** (v529) «أماكن» المفاتيح: أساسي/احتياطي/إضافي/بصري + عدد الأساسي والاحتياطي. بتتنقل زي ما هي حتى لو فاضية (عشان القديم على التلفزيون يتمسح ومفتاح ما يفضلش في مكان غلط) */
@@ -528,14 +528,14 @@ object RemoteClient {
             var v = when (f) {
                 "model" -> EngineRegistry.current().modelName()   // (v529) الموديل الفعلي المستخدم (حتى لو الموبايل ماسجّلوش صراحةً)
                 "prefine" -> Cfg.str("prefine", "1")
-                "vis_auto" -> Cfg.str("vis_auto", "1")
-                else -> Cfg.str(f)
+                else -> Cfg.str(EngineRegistry.current().syncKeyFields[f] ?: f)   // (v1519) W1: قيم الحقول من مساحة المحرك المُرسِل نفسه — أسماء السلك ثابتة (R8)
             }
             if (v.isBlank() && (f == "nmain" || f == "nback")) v = "0"
             if (v.isBlank() && f == "keymodes") v = "[]"
             if (f in PLACE_FIELDS) j.put(f, v) else if (v.isNotBlank()) j.put(f, v)
         }
         j.put("place", true)
+        j.put("engine", EngineRegistry.current().id)   // (v1519) W1: الحمولة محددة المحرك — التلفزيون بيتحقق من التسجيل ومخطط الحقول
         val (c, _) = post("/keys", j)
         return if (c == 200) null else if (c < 0) "ما قدرتش أوصل للتلفزيون" else "فشل ($c)"
     }
