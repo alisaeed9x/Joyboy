@@ -451,8 +451,9 @@ class LibraryUi(
             val defs = listOf("الكل", "فيديو", "موسيقى", "تحميلات")
             var sel = 0
             val row2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
-            val chips2 = defs.mapIndexed { i, n ->
-                ui.text(n, 13f, th.text, false).apply {
+            val chips2 = ArrayList<android.widget.TextView>()
+            defs.forEachIndexed { i, n ->
+                val chip = ui.text(n, 13f, th.text, false).apply {
                     gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(7), ui.dp(16), ui.dp(7)); isClickable = true
                     setOnClickListener {
                         when (i) {
@@ -463,6 +464,7 @@ class LibraryUi(
                         chips2.forEachIndexed { j, c -> c.background = ui.box(if (j == sel) th.primary else th.card, if (j == sel) th.primary else th.border, 18, 1); c.setTextColor(if (j == sel) th.onPrimary else th.text) }
                     }
                 }
+                chips2.add(chip)
             }
             chips2.forEach { c -> row2.addView(c, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) }) }
             chips2[0].background = ui.box(th.primary, th.primary, 18, 1); chips2[0].setTextColor(th.onPrimary)
