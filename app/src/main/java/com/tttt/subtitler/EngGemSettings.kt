@@ -186,7 +186,7 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
                 Thread {
                     val t0 = System.currentTimeMillis()
                     val r = try {
-                        val o = Api.generate(md, key, "رد بكلمة واحدة بس: تمام", null, 200, 0.0, false), tuning = GemPlug.llmTuning
+                        val o = Api.generate(md, key, "رد بكلمة واحدة بس: تمام", null, 200, 0.0, false, tuning = GemPlug.llmTuning)
                         val took = System.currentTimeMillis() - t0
                         if (o.text.isBlank()) SpRes(ki + 1, md, took, false, "رد فاضي " + o.finish) else SpRes(ki + 1, md, took, true, "")
                     } catch (e: Throwable) { SpRes(ki + 1, md, 0L, false, (e.message ?: e.toString()).take(60)) }
