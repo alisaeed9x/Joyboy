@@ -99,7 +99,8 @@ com/tttt/subtitler/JoyApp.kt
 com/tttt/subtitler/Karaoke.kt
 com/tttt/subtitler/KeepAliveService.kt
 com/tttt/subtitler/KeyBrowser.kt
-com/tttt/subtitler/KeyDialog.kt
+com/tttt/subtitler/EngGemKeyDialog.kt
+com/tttt/subtitler/EngineKeyUi.kt
 com/tttt/subtitler/KeyVault.kt
 com/tttt/subtitler/LaunchShortcuts.kt
 com/tttt/subtitler/LibraryBackend.kt

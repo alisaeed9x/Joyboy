@@ -2701,7 +2701,7 @@ open class PlayerActivity : Activity(), Host {
             } catch (e: Throwable) { LogStore.err("Player:softAuto", e); runOnUiThread { onNone() } }
         }.also { it.isDaemon = true }.start()
     }
-    private fun onNoneIsHard(): Boolean = Cfg.str("auto_hard", "1") != "0" && (try { TrWizard.hasGeminiKey() } catch (_: Throwable) { false })
+    private fun onNoneIsHard(): Boolean = Cfg.str("auto_hard", "1") != "0" && (try { EngineRegistry.current().keysReady() } catch (_: Throwable) { false })
 
     /** (v685) الأمر جه بعد اختيار «كمّل / من هنا / من الأول» (أو من الموبايل) — ما نسألش تاني */
     @Volatile private var trAsked = false
@@ -3780,7 +3780,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v741) ☁ ترجمة بالمحرك الحالي: الصوت بيتبعت باتشات بإعداداته (WAV/AAC + مفاتيحك) · (v1468) محايد عبر EngineRegistry */
     private fun engineStart() {
         if (logArcPlay != null) { say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم"); return }   // (v1167)
-        if (needGeminiKey { engineStart() }) return   // (v1101)
+        if (needKey { engineStart() }) return   // (v1101)
         // (v1119) FIX قلب الوضع: التشغيل هنا ترجمة، بس من غير ما يكتب فوق اختيار التفريغ المحفوظ
         // tr_kind بيتكتب من اختيارك الصريح بس (الإعدادات/القايمة)، مش من كل ضغطة ترجمة
         val blk = EngineRegistry.current()
@@ -3805,7 +3805,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v427) ✍ تفريغ بجيميناي: النص بلغته الأصلية من غير ترجمة */
     private fun engineTranscribeStart() {
-        if (needGeminiKey { engineTranscribeStart() }) return   // (v1101)
+        if (needKey { engineTranscribeStart() }) return   // (v1101)
         val blk = EngineRegistry.current()
         Cfg.put("tr_kind", "transcribe"); EngineRegistry.select(blk.id)   // (v1098) T3
         val pl = EngineRegistry.transcribePlan()

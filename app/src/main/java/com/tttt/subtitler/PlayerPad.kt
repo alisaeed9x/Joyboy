@@ -190,7 +190,7 @@ object PlayerPad {
             fun go(a: String, v: Long = 0L) {
                 // (v1102) أوامر ترجمة جيميناي: لو مفيش مفتاح على الموبايل شاشة المفاتيح تفتح هنا على الموبايل (مش على التلفزيون) وبعد الحفظ الأمر يكمّل؛ ولو فيه مفاتيح بتتبعت للتلفزيون قبل الأمر
                 val gemCmd = a == "tr_gem" || a == "tr_free" || a == "tr_gem_audio" || a.startsWith("tr_gem_")
-                if (gemCmd && !RemoteClient.hasKeys() && act.needGeminiKey { go(a, v) }) return
+                if (gemCmd && !RemoteClient.hasKeys() && act.needKey { go(a, v) }) return
                 Thread {
                     try {
                         if (gemCmd && RemoteClient.hasKeys()) try { RemoteClient.sendKeys() } catch (e: Throwable) { LogStore.err("PlayerPad:keys", e) }

@@ -72,6 +72,12 @@ interface EngineSettingsUi {
 class QuotaRow(val model: String, val used: Int, val perKey: Int)
 
 interface EnginePlug {
+    /** (v1505) نوافذ المفاتيح: دليل جلب مفتاح · استعادة هادية أول فتح · نافذة طلب مفتاح · مفتاح كافي للتشغيل؟ */
+    fun keyGuide(act: Activity, onKey: (String) -> Unit) {}
+    fun ensureKeysSoft(act: Activity, onDone: () -> Unit) { onDone() }
+    fun ensureKeys(act: Activity, onDone: () -> Unit) { onDone() }
+    fun needKey(act: Activity, onSaved: () -> Unit): Boolean = false
+    fun keysReady(): Boolean = keys.count() > 0
     /** (v1505) قسم المفاتيح والموديل في إعدادات الموبايل (null = المحرك مالوش قسم) */
     fun settingsSection(act: Activity, ui: Ui, th: Theme): EngineSettingsUi? = null
     /** (v1504) اسم الموديل الشغّال (فاضي = المحرك مالوش موديل) والموديل الافتراضي للبريستس */

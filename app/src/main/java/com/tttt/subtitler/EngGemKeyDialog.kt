@@ -27,7 +27,7 @@ fun Activity.clipboardKey(): String? = try {
 } catch (_: Exception) { null }
 
 /** شاشة «إزاي أجيب مفتاح Gemini؟»: خطوات + زرار يفتح Google AI Studio + زرار يلصق المفتاح من الكليبورد */
-fun Activity.showKeyGuide(onKey: (String) -> Unit) {
+fun Activity.gemKeyGuide(onKey: (String) -> Unit) {
     val th = Themes.current(); val ui = Ui(this, th)
     val d = GDialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE)
     var auto = false
@@ -76,7 +76,7 @@ fun Activity.showKeyGuide(onKey: (String) -> Unit) {
 /** لو مفيش أي مفتاح Gemini متسجّل: نافذة منبثقة تطلب المفتاح (+ لإضافة شريط مفتاح جديد). بعد الحفظ أو "بعدين" بينفّذ onDone */
 private fun hasAnyKeyNow() = Cfg.keys("keys").isNotEmpty() || Cfg.keys("backup").isNotEmpty() || Cfg.keys("extra").isNotEmpty()
 /** (v356) أول فتح: بيستعيد المفاتيح المحفوظة (لو فيه) من غير ما يطلع أي نافذة — المفتاح اختياري */
-fun Activity.ensureKeysSoft(onDone: () -> Unit) {
+fun Activity.gemEnsureKeysSoft(onDone: () -> Unit) {
     Cfg.init(this)
     if (hasAnyKeyNow()) { onDone(); return }
     val app = applicationContext
@@ -85,7 +85,7 @@ fun Activity.ensureKeysSoft(onDone: () -> Unit) {
         runOnUiThread { if (!isFinishing && !isDestroyed) onDone() }
     }.apply { isDaemon = true }.start()
 }
-fun Activity.ensureKeys(onDone: () -> Unit) {
+fun Activity.gemEnsureKeys(onDone: () -> Unit) {
     Cfg.init(this)
     if (hasAnyKeyNow()) { onDone(); return }
     if (Cfg.str("key_later", "0") == "1") { onDone(); return }   // (v356) قلت «من غير مفتاح/بعدين»: ما نزعجكش تاني
@@ -100,7 +100,7 @@ fun Activity.ensureKeys(onDone: () -> Unit) {
  * (v1101) ضغط «ترجمة بجيميناي» من غير أي مفتاح: بيفتح شاشة المفاتيح غصب (حتى لو قلت «بعدين» قبل كده) بدل ما الزرار يسكت.
  * بيرجّع true لو مفيش مفتاح (الشاشة اتفتحت ولازم المتصل يوقف)، وبعد ما تحفظ مفتاح بينفّذ onSaved (يكمّل الترجمة لوحده).
  */
-fun Activity.needGeminiKey(onSaved: () -> Unit): Boolean {
+fun Activity.gemNeedKey(onSaved: () -> Unit): Boolean {
     Cfg.init(this)
     if (TrWizard.hasGeminiKey()) return false
     // (v1102) تلفزيون متوصّل بيه ريموت موبايل: الكتابة بالريموت صعبة — مفيش شاشة على التلفزيون؛ المفتاح بيتحط من الموبايل وبيتبعت
@@ -150,7 +150,7 @@ private fun Activity.ensureKeysUi(force: Boolean, onDone: () -> Unit) {
         try { (this as? MainActivity)?.openSettingsTab("audio") } catch (_: Throwable) {}
     }, LinearLayout.LayoutParams(-1, ui.dp(42)).apply { bottomMargin = ui.dp(6) })
     box.addView(pill("❓ معييش مفتاح — إزاي أجيبه؟", th.surface, th.primary) {
-        showKeyGuide { k ->
+        gemKeyGuide { k ->
             val all = (fields.map { it.text.toString().trim() }.filter { it.length > 10 } + k).distinct()
             Cfg.p.edit().putString("keys", all.joinToString("\n")).apply(); d.dismiss()
         }

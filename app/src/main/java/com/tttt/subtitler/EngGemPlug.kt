@@ -11,6 +11,11 @@ object GemPlug : EnginePlug {
     override val caps = EngineCaps(dialect = true, tone = true, visual = true, translates = true, transcribeOnly = true, balanced = true, fileTranslate = true, audioIn = true, imageIn = true, search = true, json = true)
     override val llm: EngineLlm = GemLlm
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GemSettings(act, ui, th)
+    override fun keyGuide(act: android.app.Activity, onKey: (String) -> Unit) = act.gemKeyGuide(onKey)
+    override fun ensureKeysSoft(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeysSoft(onDone)
+    override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeys(onDone)
+    override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = act.gemNeedKey(onSaved)
+    override fun keysReady(): Boolean = TrWizard.hasGeminiKey()
     override fun modelName(): String = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
     override val modelDefault: String get() = Models.DEFAULT
     override fun quotaRows(extra: Collection<String>): List<QuotaRow> =
