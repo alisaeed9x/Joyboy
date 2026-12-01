@@ -1,5 +1,8 @@
 package com.tttt.subtitler
 
+import android.app.Activity
+import android.view.View
+
 /**
  * (v1491) عقد المحرك: كل محرك (جيميناي وأي محرك يتركّب بعده) بيطبّق EnginePlug، والمشغّل بيكلّم EngineRegistry بس ومابيعرفش اسم أي محرك.
  * القواعد: R1 كل محرك ليه ملفاته (Eng<ID>*.kt) ومفاتيحه · R2 المشغّل أعمى · R3 مفاتيح الإعدادات الخاصة بالمحرك بمساحة أسماء · R6 مفيش بديل صامت. ما اتجرّبش على جهاز.
@@ -56,10 +59,21 @@ interface EngineLlm {
     fun call(key: String, r: LlmReq): LlmRes
 }
 
+/** (v1505) قسم الإعدادات الخاص بالمحرك في شاشة إعدادات الموبايل (المفاتيح والموديل): كل محرك يبنيه من عنده */
+interface EngineSettingsUi {
+    val modelSection: View                 // قسم «الموديل والسرعة»
+    val keyTabViews: List<View>            // محتوى تبويب المفاتيح
+    fun save(e: android.content.SharedPreferences.Editor)
+    fun refresh()                          // تحديث الشيبس بعد الحفظ
+    fun reload()                           // إعادة تحميل الخانات من Cfg (مفاتيح وصلت من بره)
+}
+
 /** (v1504) سطر كوتة لموديل: المستخدم · الحد لكل مفتاح */
 class QuotaRow(val model: String, val used: Int, val perKey: Int)
 
 interface EnginePlug {
+    /** (v1505) قسم المفاتيح والموديل في إعدادات الموبايل (null = المحرك مالوش قسم) */
+    fun settingsSection(act: Activity, ui: Ui, th: Theme): EngineSettingsUi? = null
     /** (v1504) اسم الموديل الشغّال (فاضي = المحرك مالوش موديل) والموديل الافتراضي للبريستس */
     fun modelName(): String = ""
     val modelDefault: String get() = ""

@@ -76,7 +76,6 @@ class MainActivity : Activity() {
     private var queueUi: QueueUi? = null
     private var lockUi: LockUi? = null
     private var stoppedAt = 0L
-    private var keyLoadersRef: List<() -> Unit> = emptyList()
     private var permDone: (() -> Unit)? = null
     private var scanFn: () -> Unit = {}
     /** (v547 م3) مصدر مكتبة الفيديوهات الحالي (الموبايل افتراضيًا) وتبديله (true = التلفزيون) */
@@ -157,127 +156,7 @@ class MainActivity : Activity() {
         applyBars(th)
         TvFocus.attach(this, th.primary)   // (v477) حلقة تركيز الريموت (تلفزيون بس)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(32), 0, ui.dp(110)); layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
-        val keys = ui.input("مفاتيح Gemini (مفتاح في كل سطر)", GemKeys.all().joinToString("\n"), 3)
-        val backup = ui.input("مفاتيح احتياطية (مفتاح في كل سطر)", "", 2)
-        val extra = ui.input("مفاتيح إضافية (بتتضاف للأساسية — مفتاح في كل سطر)", "", 2)
-        val vkeys = ui.input("مفاتيح الوضع البصري فقط (مفتاح في كل سطر)", Cfg.str("viskeys"), 2)
-        // مفاتيح: كل مفتاح في خانة لوحده + زرار ＋ لإضافة أي عدد (الـ EditText الأصلي بيفضل هو مصدر الحقيقة ومش ظاهر)
-        val keyLoaders = ArrayList<() -> Unit>()
-        keyLoadersRef = keyLoaders
-        // تنبيه تكرار المفتاح: لو نفس المفتاح في أي مكان تاني (أساسي/احتياطي/إضافي) بيظهر فوقه رقم المفتاح ومكانه
-        val dupSources = listOf("الأساسية" to keys, "الاحتياطية" to backup, "الإضافية" to extra)
-        val dupRefs = ArrayList<() -> Unit>()
-        fun refreshDups() { dupRefs.forEach { it() } }
-        fun dupHits(k: String, selfLabel: String, selfOrd: Int): List<String> {
-            val out = ArrayList<String>()
-            for ((lbl, et) in dupSources) {
-                et.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.forEachIndexed { i, v ->
-                    if (v == k && !(lbl == selfLabel && i + 1 == selfOrd)) out.add("$lbl رقم ${i + 1}")
-                }
-            }
-            return out
-        }
-        fun keyRows(title: String, src: EditText, label: String): LinearLayout {
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            var loading = false
-            var addRowL: (String) -> Unit = {}
-            fun sync() {
-                if (loading) return
-                src.setText((0 until list.childCount).map { (((list.getChildAt(it) as LinearLayout).getChildAt(1) as LinearLayout).getChildAt(0) as EditText).text.toString().trim() }.filter { it.isNotEmpty() }.joinToString("\n"))
-            }
-            fun refresh() {
-                var ord = 0
-                for (r in 0 until list.childCount) {
-                    val w = list.getChildAt(r) as LinearLayout
-                    val warn = w.getChildAt(0) as TextView
-                    val k = ((w.getChildAt(1) as LinearLayout).getChildAt(0) as EditText).text.toString().trim()
-                    if (k.isNotEmpty()) ord++
-                    val hits = if (k.length > 10) dupHits(k, label, ord) else emptyList()
-                    if (hits.isEmpty()) warn.visibility = View.GONE
-                    else { warn.text = "⚠ المفتاح ده مستخدم قبل كده: " + hits.joinToString(" ، "); warn.visibility = View.VISIBLE }
-                }
-            }
-            dupRefs.add { refresh() }
-            fun addRow(v: String) {
-                val et = EditText(this).apply {
-                    hint = "مفتاح Gemini API"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 13f; setText(v)
-                    setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                    setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(th.surface, th.border, 10)
-                    addTextChangedListener(object : android.text.TextWatcher {
-                        override fun afterTextChanged(e: android.text.Editable?) { sync(); refreshDups() }
-                        override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
-                        override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
-                    })
-                }
-                val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                val row = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
-                val del = IconTextView(this).apply { text = "✕"; textSize = 16f; setTextColor(th.muted); gravity = Gravity.CENTER; setPadding(ui.dp(12), 0, ui.dp(4), 0)
-                    setOnClickListener { list.removeView(wrap); if (list.childCount == 0) addRowL(""); sync(); refreshDups() } }
-                row.addView(et, LinearLayout.LayoutParams(0, ui.dp(48), 1f)); row.addView(del)
-                val warn = IconTextView(this).apply { textSize = 12f; setTextColor(th.danger); visibility = View.GONE; typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(2)) }
-                wrap.addView(warn); wrap.addView(row)
-                list.addView(wrap, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
-            }
-            addRowL = { v -> addRow(v) }
-            fun load() {
-                loading = true; list.removeAllViews()
-                src.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { addRow(it) }
-                if (list.childCount == 0) addRow("")
-                loading = false
-                refreshDups()
-            }
-            keyLoaders.add { load() }
-            box.addView(ui.text(title, 13f, th.muted, true).apply { setPadding(0, ui.dp(8), 0, ui.dp(2)) })
-            box.addView(list)
-            box.addView(IconTextView(this).apply {
-                text = "＋  إضافة مفتاح"; textSize = 14f; setTextColor(th.text); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
-                background = ui.box(th.surface, th.border, 12)
-                setOnClickListener { addRow(""); ((list.getChildAt(list.childCount - 1) as LinearLayout).getChildAt(1) as LinearLayout).getChildAt(0).requestFocus() }
-            }, LinearLayout.LayoutParams(-1, ui.dp(48)).apply { topMargin = ui.dp(6) })
-            load()
-            return box
-        }
-        val keysUi = keyRows("🔑 مفاتيح Gemini الأساسية", keys, "الأساسية")
-        val backupUi = keyRows("🛟 مفاتيح احتياطية (أي باتش يرجع صفر جمل أو يفشل بيتترجم عليها بالترتيب)", backup, "الاحتياطية")
-        val extraUi = keyRows("➕ مفاتيح إضافية (بتتضاف للأساسية)", extra, "الإضافية")
-        val visKeysUi = keyRows("👁 مفتاح الوضع البصري", vkeys, "البصري")
-        var modelSel = Cfg.str("model", Models.DEFAULT)
-        val model = ui.input("الموديل (اكتب يدوي أو اختار من فوق)", modelSel)
-        val modelNames = Models.builtin.map { it.id }
-        val modelDesc = ui.text("", 12f, th.muted)
-        fun descOf(id: String) = (Models.builtin.firstOrNull { it.id == id }?.desc ?: "موديل يدوي") + " — استهلاك النهارده: " + Quota.used(id) + " / " + Models.quotaOf(id) + " (تقريبي، بيتصفّر 00:00 PT)"   // (v1395) إشعار «موديل أحدث» الميت اتحذف مع ModelWatch
-        modelDesc.text = descOf(modelSel)
-        lateinit var applyModel: (String) -> Unit
-        val modelChips = ui.chips(modelNames, { model.text.toString().trim() }) { applyModel(it) }
-        // (v1320) اللوجيك اتفصل في فانكشن عشان نفس الزرار بقى موجود في قسم المفاتيح كمان (بطلب علي)
-        fun fetchModels() {
-            val k = (keys.text.toString() + "\n" + extra.text.toString() + "\n" + backup.text.toString()).lines().map { it.trim() }.firstOrNull { it.length > 10 }
-            if (k == null) { Notice.show(this, ("ضيف مفتاح API الأول").toString(), 2300L); return }
-            Notice.show(this, ("⏳ بجيب الموديلات…").toString(), 2300L)
-            Thread {
-                try {
-                    val rows = Api.listModels(k)
-                    // الأهم فوق: gemini أولًا — (v1395) علامة 🆕 اتشالت مع ModelWatch الميت
-                    val sorted = rows.sortedWith(compareBy({ !it.id.startsWith("gemini") }, { it.id }))
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        if (sorted.isEmpty()) { Notice.show(this, ("مفيش موديلات رجعت").toString(), 3600L); return@runOnUiThread }
-                        val cur = model.text.toString().trim()
-                        val labels = sorted.map { (if (it.id == cur) "✓ " else "") + it.id + (if (it.display.isNotEmpty() && it.display != it.id) "\n" + it.display else "") }.toTypedArray()
-                        GAlert(this).setTitle("اختار الموديل (${sorted.size})")
-                            .setItems(labels) { _, which -> applyModel(sorted[which].id) }
-                            .setNegativeButton("إلغاء", null).show()
-                    }
-                } catch (e: Exception) {
-                    runOnUiThread { Notice.show(this, ("⚠ فشل جلب الموديلات: " + (e.message ?: "").take(120)).toString(), 3600L) }
-                }
-            }.start()
-        }
-        val fetchModelsBtn = ui.button("🔄 جلب كل الموديلات من جوجل واختيار واحد") { fetchModels() }
-        // (v1320) نفس الزرار في قسم «كل المفاتيح»: الاختيار بيتحفظ في Cfg model فيتطبّق على كل المفاتيح وكل الميزات (مفيش fallback تلقائي)
-        val fetchModelsBtnKeys = ui.button("🔄 جلب الموديلات المتاحة واختيار واحد") { fetchModels() }
+        val sect = EngineRegistry.current().settingsSection(this, ui, th)   // (v1505) قسم المفاتيح والموديل بتاع المحرك
         var chunkSec = Cfg.int("chunk", 45).coerceIn(10, 600)
         // (v184) طول المقطع بقى أزرار ثابتة (30 / 60 / 90 / 120) بدل السلايدر — قيمة قديمة مش في الأزرار بتظهر على أقرب زرار ومابتتغيّرش إلا لو دوست
         val chunkOpts = listOf(30, 45, 60, 90, 120)
@@ -299,91 +178,16 @@ class MainActivity : Activity() {
             "fastmode" to "⚡ الترجمة السريعة: طلب واحد (تفريغ+ترجمة) بالـ stream — الجمل بتظهر أول ما تتقفل، وأول باتش بيتقسّم 10ث ← 20ث ← 30ث من مكان التشغيل، من غير تسميع مزدوج ولا انتظار تجميع. جودة أقل شوية من الوضع العادي. بيشتغل من أول ترجمة جديدة",
             "soundtags" to "التقاط الأصوات الخلفية والهمهمات والموسيقى وعرضها كسطر وصف فوق الفيديو")
         val flagViews = flags.map { (k, d) -> ui.switchRow(flagText[k]!!, Cfg.bool(flagKey(k), d)) { } }
-        fun keyList(t: String) = t.lines().map { it.trim() }.filter { it.length > 10 }
-        // ===== (v149) اختبار سرعة رد الـ AI من الإعدادات — زي لوج الباتشات في المشغّل: كل مفتاح × كل موديل + زمن الرد والأسرع =====
-        class SpRes(val keyNo: Int, val model: String, val ms: Long, val ok: Boolean, val note: String)
-        val speedOut = ui.text("", 12f, th.text).apply {
-            typeface = android.graphics.Typeface.MONOSPACE; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, th.border, 8); visibility = View.GONE
-        }
-        var speedWinner: String? = null
-        var speedRunning = false
-        val speedUseBtn = ui.button("🏁 استخدم الموديل الأسرع") {
-            val w = speedWinner
-            if (w != null) { applyModel(w); Notice.show(this, ("🏁 الموديل اتغيّر لـ " + w.removePrefix("gemini-")).toString(), 2600L) }
-        }.apply { visibility = View.GONE }
-        val speedBtn = ui.button("🏎 اختبر سرعة رد الـ AI (كل مفتاح × كل موديل)") {
-            if (speedRunning) { Notice.show(this, ("الاختبار شغّال لسه…").toString(), 1800L); return@button }
-            val ks = (keyList(keys.text.toString()) + keyList(extra.text.toString()) + keyList(backup.text.toString())).distinct().take(6)
-            if (ks.isEmpty()) { Notice.show(this, ("ضيف مفتاح API الأول").toString(), 2300L); return@button }
-            // (v149) الموديل اللي مختاره + flash-lite-latest، وكل المفاتيح على الاتنين
-            val ms = listOf(model.text.toString().trim().ifEmpty { Models.DEFAULT }, "gemini-flash-lite-latest").distinct()
-            val total = ks.size * ms.size
-            val res = java.util.ArrayList<SpRes>()
-            val left = java.util.concurrent.atomic.AtomicInteger(total)
-            speedRunning = true; speedWinner = null
-            speedUseBtn.visibility = View.GONE; speedOut.visibility = View.VISIBLE
-            fun sec(t: Long) = String.format(java.util.Locale.US, "%.1f", t / 1000.0) + "ث"
-            fun render(done: Boolean) {
-                val rs = synchronized(res) { res.toList() }
-                val okRs = rs.filter { it.ok }.sortedBy { it.ms }
-                val sb = android.text.SpannableStringBuilder()
-                if (!done) sb.append("⏳ شغّال… ").append(rs.size.toString()).append(" / ").append(total.toString())
-                okRs.forEachIndexed { i, r ->
-                    if (sb.isNotEmpty()) sb.append('\n')
-                    val a = sb.length
-                    sb.append("🔑").append(r.keyNo.toString()).append(" · ").append(r.model.removePrefix("gemini-")).append(": ").append(sec(r.ms))
-                    if (i == 0) { sb.append(" 🏆⚡"); sb.setSpan(android.text.style.ForegroundColorSpan(0xFFF5B041.toInt()), a, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
-                }
-                for (r in rs.filter { !it.ok }.sortedWith(compareBy({ it.model }, { it.keyNo }))) {
-                    if (sb.isNotEmpty()) sb.append('\n')
-                    sb.append("🔑").append(r.keyNo.toString()).append(" · ").append(r.model.removePrefix("gemini-")).append(": ❌ ").append(r.note)
-                }
-                if (done && okRs.isNotEmpty()) {
-                    sb.append("\n\n📊 متوسط كل موديل:")
-                    okRs.groupBy { it.model }.entries.sortedBy { e -> e.value.map { it.ms }.average() }.forEach { e ->
-                        sb.append("\n  ").append(e.key.removePrefix("gemini-")).append(": ").append(sec(e.value.map { it.ms }.average().toLong())).append(" (").append(e.value.size.toString()).append(" مفتاح)")
-                    }
-                }
-                if (done && okRs.isEmpty()) sb.append("\n\nمفيش رد سليم من أي مفتاح — راجع المفاتيح أو النت")
-                speedOut.text = sb
-            }
-            render(false)
-            for (mi in ms.indices) for (ki in ks.indices) {
-                val md = ms[mi]; val key = ks[ki]
-                Thread {
-                    val t0 = System.currentTimeMillis()
-                    val r = try {
-                        val o = Api.generate(md, key, "رد بكلمة واحدة بس: تمام", null, 200, 0.0, false)
-                        val took = System.currentTimeMillis() - t0
-                        if (o.text.isBlank()) SpRes(ki + 1, md, took, false, "رد فاضي " + o.finish) else SpRes(ki + 1, md, took, true, "")
-                    } catch (e: Throwable) { SpRes(ki + 1, md, 0L, false, (e.message ?: e.toString()).take(60)) }
-                    synchronized(res) { res.add(r) }
-                    val fin = left.decrementAndGet() == 0
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        if (fin) {
-                            speedRunning = false
-                            val w = synchronized(res) { res.filter { it.ok }.minByOrNull { it.ms } }
-                            speedWinner = w?.model
-                            if (w != null) speedUseBtn.visibility = View.VISIBLE
-                        }
-                        render(fin)
-                    }
-                }.apply { isDaemon = true }.start()
-            }
-        }
         val langs = listOf("مصري", "فصحى")
         val styles = listOf("حرفي", "عائلي")
         var lang = Cfg.str("lang", "فصحى"); var style = Cfg.str("style", "تلقائي"); var themeId = th.id
         link = ui.input("رابط فيديو مباشر (mp4 / m3u8)", "")
         fun save() {
             if (noSaveCfg) return
-            val e = Cfg.p.edit().putString("keys", keys.text.toString()).putString("backup", backup.text.toString())
-                .putString("model", model.text.toString().trim()).putInt("chunk", chunkSec).putString("extra", extra.text.toString())
+            val e = Cfg.p.edit().putInt("chunk", chunkSec)
                 .putString("gloss", gloss.text.toString())   // (v458) كان بيكتب "" دايمًا فالمسرد بيتمسح مع كل حفظ رغم إن المحرك بيقراه
                 .putString("lang", lang).putString("style", style).putString("theme", themeId)
-                .putString("viskeys", vkeys.text.toString())
+            sect?.save(e)
             ahead.text.toString().trim().toIntOrNull()?.let { e.putInt("ahead", it) }
             atrack.text.toString().trim().toIntOrNull()?.let { e.putInt("atrack", it) }
             hlsAhead.text.toString().trim().toIntOrNull()?.let { e.putInt("hls_ahead", it.coerceIn(1, 8)) }
@@ -476,35 +280,12 @@ class MainActivity : Activity() {
                 recentBox.addView(row)
             }
         }
-        val keyChipTv = ui.text("", 13f, th.text, true)
-        val keyTailTv = ui.text("", 12f, th.muted)
-        val keyPctTv = ui.text("", 13f, th.primary, true)
-        val modelChipTv = ui.pillChip("") { }
-        fun refreshChip() {
-            val ks = (keyList(keys.text.toString()) + keyList(extra.text.toString())).distinct()
-            keyChipTv.text = (if (ks.isEmpty()) "✗ " else "✓ ") + "🔀 " + ks.size
-            keyTailTv.text = if (ks.isEmpty()) "مفيش مفتاح" else "AQ.A…" + ks[0].takeLast(5)
-            val mid = model.text.toString().trim()
-            val q = Models.quotaOf(mid).coerceAtLeast(1)
-            keyPctTv.text = (Quota.used(mid) * 100 / q).toString() + "%"
-            modelChipTv.text = "▾ " + mid.removePrefix("gemini-") + " ●"
-        }
-        applyModel = { id ->
-            model.setText(id); modelSel = id; modelDesc.text = descOf(id)
-            Cfg.p.edit().putString("model", id).apply()   // يتحفظ فورًا
-            modelDesc.text = descOf(id)
-            refreshChip()
-        }
         // (v529) مفاتيح وصلت من الموبايل والإعدادات مفتوحة: حدّث الخانات من Cfg (وإلا الحفظ التلقائي بيكتب القديم فوق الجديد)
-        KeysSync.reload = {
+        if (sect != null) KeysSync.reload = {
             runOnUiThread {
                 try {
                     val was = noSaveCfg; noSaveCfg = true
-                    keys.setText(GemKeys.all().joinToString("\n")); backup.setText(""); extra.setText(""); vkeys.setText(Cfg.str("viskeys"))
-                    val m = Cfg.str("model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
-                    model.setText(m); modelSel = m; modelDesc.text = descOf(m)
-                    keyLoadersRef.forEach { it() }
-                    refreshChip()
+                    sect.reload()
                     noSaveCfg = was
                 } catch (e: Throwable) { LogStore.err("Main:keysReload", e) }
             }
@@ -586,8 +367,7 @@ class MainActivity : Activity() {
                     ui.noHint(),
                     ui.switchRow("كمّل ترجمة باقي الفيديو بعد ما توصل لمكان التشغيل (بيرجع للأول لو فيه جزء ناقص)", Cfg.bool("keepgoing", true)) { Cfg.put("keepgoing", if (it) "1" else "0") },
                     *fl("fastmode", "prefine")),
-                ui.section("🤖 الموديل والسرعة", true, modelChips, fetchModelsBtn, model, modelDesc,   // (v1393) منقول من تبويب «الموديل والأداء» الملغى
-                    ui.noHint(), speedBtn, speedOut, speedUseBtn),
+                *listOfNotNull<View>(sect?.modelSection).toTypedArray(),
                 ui.section("👁 محرك الوضع البصري", false, visAutoChips,   // (v1393) منقول من «الموديل والأداء»
                     ui.slider("المسافة اللي الوضع البصري بيفحصها قدّام مكان التشغيل", Cfg.int("vis_ahead", 180).coerceIn(30, 900), 30, 900, "ث") { Cfg.put("vis_ahead", it.toString()) },
                     ui.noHint()),
@@ -603,23 +383,7 @@ class MainActivity : Activity() {
                     ui.noHint())) }),
 
             // ===== 🔑 المفاتيح: جيميناي · الوضع البصري · محركات خارجية =====
-            tab("keys", { run {
-                listOf<View>(
-                ui.section("✨ جيميناي", false,
-                ui.button("❓ إزاي أجيب مفتاح Gemini؟ (وألصقه)", true) {
-                    showKeyGuide { k ->
-                        val cur = keys.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }
-                        val hit = dupHits(k, "", -1)
-                        if (hit.isNotEmpty()) Notice.show(this, ("⚠ المفتاح ده مستخدم قبل كده: " + hit.joinToString(" ، ")).toString(), 3600L)
-                        else { keys.setText((cur + k).joinToString("\n")); keyLoaders.forEach { it() } }
-                        Cfg.p.edit().putString("keys", keys.text.toString()).apply()
-                    }
-                },
-                ui.button("📊 إحصائية الاستهلاك والكوتة") { StatsUi(this, ui, th).show() },
-                                ui.section("🔑 كل المفاتيح", true,
-                    ui.noHint(), KeyStatus.row(this, ui, th), fetchModelsBtnKeys, keysUi, backupUi, extraUi)),   // (v1303) حالة المفاتيح هنا بعد حذف تبويب الشات + (v1320) زرار جلب الموديلات
-                ui.section("🔑 مفتاح الوضع البصري فقط", true,
-                    ui.noHint(), visKeysUi)) } }),   // (v1014) مفتاح الوضع البصري مع باقي المفاتيح,
+            tab("keys", { run { sect?.keyTabViews ?: emptyList<View>() } }),
             tab("youtube", ytSettingsViews),
 
             // (v1012) 🎬 المشغّل: كل إعدادات المشغّل في قسم واحد — المظهر · الجودة · السلاسة · الخروج · (v1401) ترتيب موكاب المرحلة C المعتمد: الجودة · السلاسة · الخروج · ترجمة الملفات الجانبية · الصوت
@@ -771,7 +535,7 @@ class MainActivity : Activity() {
                     ui.noHint(),
                     ui.text("كل مرة بتفتح فيديو (أو بتترجمه من الأول وجديد) بيتحفظ لوج جديد كنسخة مستقلة، معاه الجمل المترجمة اللي طلعت وقتها — حتى لو خرجت ودخلت على نفس الفيديو أو فيديو تاني. لو ما طلعتش ترجمة بيتكتب «ما طلعش مع ترجمة».", 12f, th.muted),
                     ui.switchRow("سجّل اللوجات تلقائيًا", Cfg.bool("logarc_on", true)) { Cfg.put("logarc_on", if (it) "1" else "0") },
-                    ui.button("🗂 افتح سجل اللوجات", true) { LogArchiveUi(this, ui, th).show() })) })), sp.holder) { save(); refreshChip(); if (fromPlayer) finish() }   // (v458) الترجمة الحية
+                    ui.button("🗂 افتح سجل اللوجات", true) { LogArchiveUi(this, ui, th).show() })) })), sp.holder) { save(); sect?.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية
         // رابط مباشر + المحفوظة (نافذة سفلية): حقل الرابط بيتحط هنا
         link.hint = "الصق أي لينك: فيديو مباشر / يوتيوب / صفحة فيها فيديو"; link.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val linkPlay = ui.button("▶ شغّل / اصطد الرابط", true) {
@@ -789,7 +553,7 @@ class MainActivity : Activity() {
                 if (link.text.isNullOrBlank()) Regex("https?://\\S+").find(t)?.let { link.setText(it.value) }
             } catch (e: Exception) { LogStore.err("Main:382", e) }
         }
-        refreshChip()
+        sect?.refresh()
 
         // ===== الشاشة الرئيسية: متصفح فيديوهات الجهاز (فولدرات ← فيديوهات بصور مصغّرة) زي MX Player =====
         val lib = LibraryUi(this, ui, th, { Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).associateBy { it.id } }) { v ->
@@ -998,7 +762,7 @@ class MainActivity : Activity() {
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
                 if (i == 7 && prevTab != 7) tabBeforeSettings = prevTab
-                if (prevTab == 7 && i != 7) { try { save(); refreshChip() } catch (_: Throwable) {} }
+                if (prevTab == 7 && i != 7) { try { save(); sect?.refresh() } catch (_: Throwable) {} }
                 curTab = i
                 NavOrigin.mainTab(i)   // (v1006)
                 NetLedger.tab(when (i) { 0 -> "فيديوهات"; 1, 4 -> "يوتيوب"; 5 -> "مركز التحميل"; 7 -> "الإعدادات"; else -> "تبويب $i" })
@@ -1134,7 +898,7 @@ class MainActivity : Activity() {
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
         // لو مفيش مفتاح Gemini: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
-        frame.post { permFlow { ensureKeysSoft { keys.setText(GemKeys.all().joinToString("\n")); keyLoadersRef.forEach { it() }; refreshChip(); doScan() } } }
+        frame.post { permFlow { ensureKeysSoft { sect?.reload(); doScan() } } }
         try { TvSync.install(this) } catch (_: Throwable) {}
         // (v727) «وضع الواجهة» القديم اتشال من الموبايل: نرجّعه للأصلي من غير مزامنة   // (v568) مزامنة الإعدادات للتلفزيون من أي شاشة
         frame.post { handleLinkIntent(intent) }; frame.post { handleExternal(intent) }; frame.post { handleClipBubbleIntent(intent) }
