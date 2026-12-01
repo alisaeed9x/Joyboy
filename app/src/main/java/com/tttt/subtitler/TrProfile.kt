@@ -27,7 +27,7 @@ object TrProfile {
 
     private const val SAVED = "trp_saved"
     /** الإعدادات اللي بتتحفظ مع بعض */
-    private val keys = listOf("tr_kind", "tr_engine", "lang", "conv_dialect", "tone_strength", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen")   // (v1098) الثلاثة الأخيرة = أوضاع 1095
+    private val keys = listOf("tr_kind", "engine_id", "lang", "conv_dialect", "tone_strength", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen")   // (v1098) الثلاثة الأخيرة = أوضاع 1095
 
     /** نقي (متختبر): النوع من القيم الخام */
     fun modeOf(kind: String, convDialect: String, lang: String): Int {
@@ -40,9 +40,7 @@ object TrProfile {
     fun kind(): String = try {
         Cfg.str("tr_kind", "").ifBlank { if (TrWizard.savedPlan()?.only == true) "transcribe" else "translate" }
     } catch (_: Throwable) { "translate" }
-    fun engine(): String = try {
-        Cfg.str("tr_engine", "").ifBlank { if (TrWizard.savedPlan()?.offline == true) "off" else "gem" }
-    } catch (_: Throwable) { "gem" }
+    fun engine(): String = EngineRegistry.current().id
 
     /** (v1358) موضع السلايدر في الواجهة = الوضع نفسه بعد حذف الدبلجة */
     fun uiMode(): Int = try { mode() } catch (_: Throwable) { MSA }   // (v1358) الدبلجة اتشالت
@@ -101,10 +99,9 @@ object TrProfile {
     // ===== الحفظ =====
     private fun cur(k: String): String = when (k) {
         "tr_kind" -> kind()
-        "tr_engine" -> engine()
-        "tr_bal", "tr_one" -> if (Cfg.bool(k, false)) "1" else "0"
-        "fastmode" -> if (Cfg.bool(k, false)) "1" else "0"
-        "dual_listen" -> Cfg.int(k, 1).toString()
+        "engine_id" -> engine()
+        "tr_bal", "tr_one", "fastmode" -> if (EngineRegistry.cfg().bool(k, false)) "1" else "0"
+        "dual_listen" -> EngineRegistry.cfg().int(k, 1).toString()
         "tone_strength" -> degree()
         "lang" -> Cfg.str(k, "فصحى").ifBlank { "فصحى" }
         "tr_dia_last" -> dialect()
@@ -133,7 +130,7 @@ object TrProfile {
             val v = Cfg.str("trp_$k", "")
             if (v.isEmpty() && k != "conv_dialect") continue
             if (cur(k) == v && (k != "conv_dialect" || Cfg.str(k, "") == v)) continue
-            Cfg.put(k, v); changed = true
+            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) EngineRegistry.select(v) else Cfg.put(k, v); changed = true
         }
         if (changed) TrWizard.syncSaved("conv_dialect", Cfg.str("conv_dialect", ""))
         return changed

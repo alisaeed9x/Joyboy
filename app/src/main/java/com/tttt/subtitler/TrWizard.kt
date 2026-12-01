@@ -117,7 +117,7 @@ object TrWizard {
         else {
             val pl = savedPlan()
             if (pl == null) "" else {
-                val id = Cfg.str("tr_mode_id", "")
+                val id = EngineRegistry.cfg().str("tr_mode_id", "")
                 val base = when (id) {
                     "g_wav" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · WAV"); "g_aac" -> (if (pl.only) "✍ تفريغ ذكاء صناعي" else "☁ أونلاين · AAC")
                     EngineRegistry.current().modeTxOnly -> "✍ تفريغ ذكاء صناعي"
@@ -190,7 +190,7 @@ object TrWizard {
         val foot = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
         val hist = ArrayList<() -> Unit>()
         var viaModes = false   // (v360) الإعداد جه من الأوضاع المبسّطة (وإلا tr_mode_id بيتفضّى عشان الملخص ما يكدبش)
-        fun done(pl: Plan, save: Boolean, start: Boolean) { if (!viaModes) Cfg.put("tr_mode_id", ""); onDone(pl, save, start) }
+        fun done(pl: Plan, save: Boolean, start: Boolean) { if (!viaModes) EngineRegistry.cfg().put("tr_mode_id", ""); onDone(pl, save, start) }
 
         // المسودة: بتبدأ من اللي شغّال دلوقتي (أو المحفوظ لو فيه)
         val sp = TrWizard.savedPlan()
@@ -277,7 +277,7 @@ object TrWizard {
         // ===================== (v360) الأوضاع المبسّطة =====================
         // شاشة واحدة بكل الأوضاع ← (للتلاتة الأولانية: لهجة ← أسلوب ← شدة) ← «بصري معاه؟» ← يطبّق ويحفظ ويقفل.
         val hubL: () -> Unit = { stepHub() }
-        var mId = Cfg.str("tr_mode_id", "")
+        var mId = EngineRegistry.cfg().str("tr_mode_id", "")
         var onlySw = false   // (v427) «تفريغ بس» وضع لوحده (ai_only)ش
         var mStyle = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
         var mDeg = Cfg.str("tone_strength", "متوسطة").ifBlank { "متوسطة" }
@@ -292,7 +292,7 @@ object TrWizard {
             if (mId in dialectModes) { Cfg.put("tone_style", if (mStyle == "تلقائي") "" else mStyle); Cfg.put("tone_strength", mDeg) }
             if (mId == "g_wav") Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL)
             if (mId == "g_aac") Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST)
-            Cfg.put("tr_mode_id", mId); viaModes = true
+            EngineRegistry.cfg().put("tr_mode_id", mId); viaModes = true
             sync()
             done(plan(), true, !edit)
             dlg.dismiss()

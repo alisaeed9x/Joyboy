@@ -180,7 +180,7 @@ open class PlayerActivity : Activity(), Host {
         // (v762) حالة ورقة ⚙ إعدادات الترجمة على الموبايل (بدل ما كانت بتفتح على التلفزيون)
         try {
             j.put("ms_mk", curModeKey())
-            j.put("ms_wav", AudioEnc.preset() == AudioEnc.NORMAL); j.put("ms_dual", Cfg.int("dual_listen", 1))
+            j.put("ms_wav", AudioEnc.preset() == AudioEnc.NORMAL); j.put("ms_dual", EngineRegistry.cfg().int("dual_listen", 1))
             j.put("ms_term", TermNotes.enabled())
             j.put("ms_eng", EngineRegistry.current().nameAr); j.put("ms_keys_t", EngineRegistry.current().keysTitle)
             j.put("ms_keys", EngineRegistry.current().keys.count())
@@ -2835,7 +2835,7 @@ open class PlayerActivity : Activity(), Host {
     }
     @Volatile private var appliedSig = ""
     /** (v399) بصمة الخطة (الوضع + تفريغ بس + المحرك + الطريقة + البريست) عشان نعرف لو اتغيّرت */
-    private fun planSig(pl: TrWizard.Plan) = listOf(pl.mode, pl.only, pl.engine, pl.method, pl.onlineId, pl.lang, pl.model, pl.dialect, pl.dia ?: "-", Cfg.str("tr_mode_id", "")).joinToString("|")
+    private fun planSig(pl: TrWizard.Plan) = listOf(pl.mode, pl.only, pl.engine, pl.method, pl.onlineId, pl.lang, pl.model, pl.dialect, pl.dia ?: "-", EngineRegistry.cfg().str("tr_mode_id", "")).joinToString("|")
     /** (v399) لو المحرك كان خلّص ووقف (مثلًا «تفريغ بس» خلص) والوضع اتغيّر: يبدأ الحلقة من جديد عشان الباقي يتترجم */
     private fun engineKick() {
         if (logArcPlay != null) return   // (v1167) عرض لوج محفوظ: مفيش تشغيل للمحرك
@@ -2875,10 +2875,10 @@ open class PlayerActivity : Activity(), Host {
         val b = try { fastTr?.inflightSegs() ?: emptyList() } catch (_: Throwable) { emptyList() }
         return if (b.isEmpty()) a else if (a.isEmpty()) b else a + b
     }
-    private fun balancedWanted(): Boolean = Cfg.bool("tr_bal", false)
+    private fun balancedWanted(): Boolean = EngineRegistry.cfg().bool("tr_bal", false)
     /** المتوازن على ترجمة جيميناي الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب) على المحرك القديم زي ما هي */
     private fun balancedPath(): Boolean = try {
-        !remote && balancedWanted() && Cfg.str("tr_engine", EngineRegistry.current().cfgEngineTag) != "off" &&   // (v1466) جيميناي هو المحرك الوحيد
+        !remote && balancedWanted() &&
            
             EngineRegistry.current().isOwnMode(Strict.id()) && SourceMode.get() == SourceMode.AUDIO && conf.keys.isNotEmpty()
     } catch (_: Throwable) { false }
@@ -3422,7 +3422,7 @@ open class PlayerActivity : Activity(), Host {
         col.addView(shSection("🔤 نظام الترجمة"))
         // (v1136) 4 محطات في سلايدر واحد (أسرع · سريع · متوازن · دقيق) بدل أربع صفوف — وصف الحالي في العنوان
         val gemNow = mk == EngineRegistry.MK_TR
-        col.addView(shRow(EngineRegistry.current().let { it.icon + " ترجم بـ" + it.nameAr }, if (gemNow) "✓ الحالي" else when (try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { engineStart() } })
+        col.addView(shRow(EngineRegistry.current().let { it.icon + " ترجم بـ" + it.nameAr }, if (gemNow) "✓ الحالي" else when (try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }) { Pipe.Speed.FAST -> "⚡ سريع"; Pipe.Speed.BALANCED -> "⚖ متوازن"; else -> "🎯 دقيق" }) { closeSheet(); h.post { engineStart() } })
         col.addView(shNote("لهجات + أسلوب + بصري · محتاج نت"))
         col.addView(shRow("✍ تفريغ بس", if (mk == EngineRegistry.MK_TX) "✓ الحالي" else "من غير ترجمة") { closeSheet(); h.post { engineTranscribeStart() } })
         col.addView(shSection("🎛 المحرك"))   // (v1433) اختيار المحرك من شاشة «المحرك والترجمة» بس — مفيش تبديل محرك جوه القايمة
@@ -3515,7 +3515,7 @@ open class PlayerActivity : Activity(), Host {
                 else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
             if (started) col.addView(shRow("⏹ إلغاء", "إيقاف الترجمة الحالية خالص") { close(); h.post { cancelDialog() } })   // (v1379 — بطلب علي) ⏹ = إلغاء الترجمة الحالية
             col.addView(shRow("⚙ الإعدادات", "", true) { close(); h.post {
-                val sk = listOf("lang", "style", "model", "conv_dialect", "tone_style", "tone_strength", "tr_engine", "tr_method", "fastmode", "tr_bal")
+                val sk = listOf("lang", "style", "model", "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"))
                 fun snap() = sk.joinToString("|") { k -> try { Cfg.str(k, "�") } catch (_: Throwable) { "�" } }
                 val before = snap()
                 trSettings(anchor) {   // (v1379 — بطلب علي) الإعدادات اتغيّرت ← «🚀 يلا ابدا» يظهر في الشيت
@@ -3552,12 +3552,12 @@ open class PlayerActivity : Activity(), Host {
                 var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
                 if (!land) col.addView(shHead("المحرك والترجمة", ""))
 
-                fun speedNow(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
+                fun speedNow(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
                 fun setSpeedSt(st: Int) {
                     when (st) {
-                        0 -> { Cfg.put("fastmode", "1"); Cfg.put("tr_bal", "0") }
-                        1 -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "1") }
-                        else -> { Cfg.put("fastmode", "0"); Cfg.put("tr_bal", "0") }
+                        0 -> { EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_bal", "0") }
+                        1 -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "1") }
+                        else -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "0") }
                     }
                     try { updateTr() } catch (_: Throwable) {}; paintSave()
                 }
@@ -3575,7 +3575,7 @@ open class PlayerActivity : Activity(), Host {
                     if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
                 }
                 fun selectEngine(kind: String) {
-                    EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); Cfg.put("tr_engine", b.cfgEngineTag); say(b.label() + " بيفرّغ الصوت") }   // (v1491) الاختيار بيتكتب في engine_id
+                    EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); say(b.label() + " بيفرّغ الصوت") }   // (v1491) الاختيار بيتكتب في engine_id
                     loadEng(kind)   // (v1440) المحرك بيرجّع سرعته ولهجته المحفوظة
                     paintSave(); again()
                 }
@@ -3779,12 +3779,12 @@ open class PlayerActivity : Activity(), Host {
         // (v1119) FIX قلب الوضع: التشغيل هنا ترجمة، بس من غير ما يكتب فوق اختيار التفريغ المحفوظ
         // tr_kind بيتكتب من اختيارك الصريح بس (الإعدادات/القايمة)، مش من كل ضغطة ترجمة
         val blk = EngineRegistry.current()
-        Cfg.put("tr_engine", blk.cfgEngineTag)
+        EngineRegistry.select(blk.id)
         try {
             val dia = TrWizard.dialectWanted().ifBlank { "فصحى" }
             val mid = blk.modeId(AudioEnc.preset() == AudioEnc.NORMAL)
             val pl = EngineRegistry.translatePlan(dia)
-            Cfg.put("tr_mode_id", mid); SourceMode.set(SourceMode.AUDIO)
+            EngineRegistry.cfg().put("tr_mode_id", mid); SourceMode.set(SourceMode.AUDIO)
             // (v1119) الحفظ بيحتفظ باختيار التفريغ المحفوظ — التشغيل نفسه ترجمة (pl.only=false)
             val prevOnly = try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }
             val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", blk.id, dia = dia, only = prevOnly)
@@ -3802,9 +3802,9 @@ open class PlayerActivity : Activity(), Host {
     private fun engineTranscribeStart() {
         if (needGeminiKey { engineTranscribeStart() }) return   // (v1101)
         val blk = EngineRegistry.current()
-        Cfg.put("tr_kind", "transcribe"); Cfg.put("tr_engine", blk.cfgEngineTag)   // (v1098) T3
+        Cfg.put("tr_kind", "transcribe"); EngineRegistry.select(blk.id)   // (v1098) T3
         val pl = EngineRegistry.transcribePlan()
-        Cfg.put("tr_mode_id", blk.modeTxOnly); SourceMode.set(SourceMode.AUDIO)
+        EngineRegistry.cfg().put("tr_mode_id", blk.modeTxOnly); SourceMode.set(SourceMode.AUDIO)
         try { TrWizard.save(pl) } catch (e: Throwable) { LogStore.err("Player:onQuickSave", e) }
         runPlan(pl)
     }
@@ -3868,10 +3868,10 @@ open class PlayerActivity : Activity(), Host {
             "aud" -> {
                 val wav = v == "wav"
                 Cfg.put(AudioEnc.PRESET_KEY, if (wav) AudioEnc.NORMAL else AudioEnc.FAST)
-                EngineRegistry.current().let { b -> if (b.isOwnMode(Strict.id())) Cfg.put("tr_mode_id", b.modeId(wav)) }
+                EngineRegistry.current().let { b -> if (b.isOwnMode(Strict.id())) EngineRegistry.cfg().put("tr_mode_id", b.modeId(wav)) }
                 say("🎧 جودة الصوت: " + (if (wav) "WAV" else "AAC (داتا أقل)") + " — الباتشات الجاية")
             }
-            "dual" -> { val n = (v.toIntOrNull() ?: 1).coerceIn(0, 2); Cfg.put("dual_listen", n.toString()); say("🎯 التسميع المزدوج: " + kotlin.collections.listOf("مقفول", "ذكي (غير الإنجليزي)", "دايمًا")[n]) }
+            "dual" -> { val n = (v.toIntOrNull() ?: 1).coerceIn(0, 2); EngineRegistry.cfg().put("dual_listen", n.toString()); say("🎯 التسميع المزدوج: " + kotlin.collections.listOf("مقفول", "ذكي (غير الإنجليزي)", "دايمًا")[n]) }
             "term" -> { val on = TermNotes.enabled(); Cfg.put("term_notes", if (on) "off" else "on"); say("📖 نبذة المصطلحات: " + (if (on) "اتقفلت" else "اتفتحت")) }
         }
     }
@@ -3890,21 +3890,21 @@ open class PlayerActivity : Activity(), Host {
             val wavNow = AudioEnc.preset() == AudioEnc.NORMAL
             val r = shFlow()
             r.addView(shChip("🧠 عادي (WAV)", wavNow) {
-                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL); EngineRegistry.current().let { b -> if (Strict.id() == b.modeAac) Cfg.put("tr_mode_id", b.modeWav) }
+                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL); EngineRegistry.current().let { b -> if (Strict.id() == b.modeAac) EngineRegistry.cfg().put("tr_mode_id", b.modeWav) }
                 say("🎧 جودة الصوت: WAV — الباتشات الجاية هتترفع بيها")
             }, cLp())
             r.addView(shChip("🧠 توفير داتا (AAC)", !wavNow) {
-                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST); EngineRegistry.current().let { b -> if (Strict.id() == b.modeWav) Cfg.put("tr_mode_id", b.modeAac) }
+                setPop?.dismiss(); Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST); EngineRegistry.current().let { b -> if (Strict.id() == b.modeWav) EngineRegistry.cfg().put("tr_mode_id", b.modeAac) }
                 say("🎧 جودة الصوت: AAC (داتا أقل) — الباتشات الجاية هتترفع بيها")
             }, cLp())
             col.addView(r, LinearLayout.LayoutParams(-1, -2))
             // (v742) تسميع مزدوج: مفتاح تاني يسمع نفس الباتش وأي اختلاف يتحسم بسماع تالت على الجملة
             col.addView(shHead("🎯 تدقيق السماع بمفتاحين", "مفتاح تاني بيسمع نفس الباتش، والجمل اللي اختلفوا فيها بتتسمع تالت"))
-            val dl = Cfg.int("dual_listen", 1)
+            val dl = EngineRegistry.cfg().int("dual_listen", 1)
             val r2 = shFlow()
-            r2.addView(shChip("⛔ مقفول", dl == 0) { setPop?.dismiss(); Cfg.put("dual_listen", "0"); say("🎯 التسميع المزدوج: مقفول") }, cLp())
-            r2.addView(shChip("🌍 ذكي (غير الإنجليزي)", dl == 1) { setPop?.dismiss(); Cfg.put("dual_listen", "1"); say("🎯 التسميع المزدوج: شغّال للغات غير الإنجليزي") }, cLp())
-            r2.addView(shChip("🔁 دايمًا", dl == 2) { setPop?.dismiss(); Cfg.put("dual_listen", "2"); say("🎯 التسميع المزدوج: شغّال لكل الباتشات") }, cLp())
+            r2.addView(shChip("⛔ مقفول", dl == 0) { setPop?.dismiss(); EngineRegistry.cfg().put("dual_listen", "0"); say("🎯 التسميع المزدوج: مقفول") }, cLp())
+            r2.addView(shChip("🌍 ذكي (غير الإنجليزي)", dl == 1) { setPop?.dismiss(); EngineRegistry.cfg().put("dual_listen", "1"); say("🎯 التسميع المزدوج: شغّال للغات غير الإنجليزي") }, cLp())
+            r2.addView(shChip("🔁 دايمًا", dl == 2) { setPop?.dismiss(); EngineRegistry.cfg().put("dual_listen", "2"); say("🎯 التسميع المزدوج: شغّال لكل الباتشات") }, cLp())
             col.addView(r2, LinearLayout.LayoutParams(-1, -2))
             col.addView(shNote("بيستهلك طلبات جيميناي أكتر (باتش واحد = طلبين + سماعات قصيرة للخلافات). محتاج مفتاحين على الأقل."))
         }

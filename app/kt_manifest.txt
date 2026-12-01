@@ -55,6 +55,7 @@ com/tttt/subtitler/Engine.kt
 com/tttt/subtitler/EngineBackend.kt
 com/tttt/subtitler/EngineApi.kt
 com/tttt/subtitler/EngineRegistry.kt
+com/tttt/subtitler/EngineCfg.kt
 com/tttt/subtitler/EqView.kt
 com/tttt/subtitler/ExtrasFlags.kt
 com/tttt/subtitler/FastId.kt

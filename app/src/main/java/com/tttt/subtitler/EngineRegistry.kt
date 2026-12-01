@@ -15,6 +15,9 @@ object EngineRegistry {
     /** المحرك الحالي: من engine_id، ولو فاضي أو غير معروف أول محرك مركّب */
     fun current(): EnginePlug = byId(Cfg.str(KEY, "")) ?: ALL[0]
 
+    /** إعدادات المحرك الحالي (مساحة e.<id>.) */
+    fun cfg(): EngineCfg = EngineCfg(current().id)
+
     /** اختيار محرك: بيكتب engine_id لو المحرك مركّب، ويرجّع الاختيار الفعلي */
     fun select(id: String): EnginePlug {
         val p = byId(id) ?: return current()
@@ -38,7 +41,7 @@ object EngineRegistry {
     /** تطبيق بريست سرعة بالاسم (أسماء الأكشن القديمة tr_gem_* alias دايم هنا) — false لو الاسم مش بريست عند أي محرك مركّب */
     fun applySpeedPreset(action: String): Boolean {
         val p = ALL.firstNotNullOfOrNull { e -> e.speedPresets.firstOrNull { it.action == action } } ?: return false
-        for ((k, v) in p.values) Cfg.put(k, v)
+        for ((k, v) in p.values) cfg().put(k, v)
         return true
     }
 }

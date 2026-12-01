@@ -291,13 +291,14 @@ class MainActivity : Activity() {
         val hlsAhead = ui.input("روابط m3u8: عدد الباتشات اللي بتتحمّل مقدّمًا قدّام الترجمة (الباقي مابيتحمّلش لحد ما توصله)", Cfg.str("hls_ahead", "3"))
         val atrack = ui.input("رقم مسار الصوت (لو الفيديو فيه أكتر من لغة)", Cfg.str("atrack", "1"))
         val gloss = ui.input("مسرد مصطلحات ثابت (كل سطر: الكلمة = ترجمتها)", Cfg.str("gloss"), 3)
+        fun flagKey(k: String): String = if (k == "fastmode") EngineRegistry.cfg().key(k) else k   // (v1494) السرعة إعداد المحرك
         val flags = linkedMapOf("hitiming" to false, "soundtags" to true, "prefine" to true, "fastmode" to false)   // (v458) اتشال من الخريطة: autochars/autopron/autotpl/gapfill (المحرك بيفرضهم شغالين دايمًا من v229 فمفاتيحهم كانت ميتة) وautosrt (مفيش أي كود بيقراه)
         val flagText = mapOf(
             "prefine" to "تنقيح جزئي أثناء الترجمة: كل مقطع يخلص، الجمل الجديدة (مع 25 جملة قبلها كسياق) بتتبعت بنصها الأصلي وترجمتها للتنقيح وتتصحّح الترجمة الحرفية — على مفاتيح تنقيح مخصوصة (البرنامج بيخصّصها لوحده من قايمة المفاتيح، ومفتاح الصور احتياطي لها) من غير ما ياخد من مفاتيح الترجمة؛ وفي الآخر بيحصل تنقيح كامل واحد",
             "hitiming" to "دقة توقيت أعلى (بيفك الصوت من قبل البداية بـ 3 ثواني — أبطأ شوية)",
             "fastmode" to "⚡ الترجمة السريعة: طلب واحد (تفريغ+ترجمة) بالـ stream — الجمل بتظهر أول ما تتقفل، وأول باتش بيتقسّم 10ث ← 20ث ← 30ث من مكان التشغيل، من غير تسميع مزدوج ولا انتظار تجميع. جودة أقل شوية من الوضع العادي. بيشتغل من أول ترجمة جديدة",
             "soundtags" to "التقاط الأصوات الخلفية والهمهمات والموسيقى وعرضها كسطر وصف فوق الفيديو")
-        val flagViews = flags.map { (k, d) -> ui.switchRow(flagText[k]!!, Cfg.bool(k, d)) { } }
+        val flagViews = flags.map { (k, d) -> ui.switchRow(flagText[k]!!, Cfg.bool(flagKey(k), d)) { } }
         fun keyList(t: String) = t.lines().map { it.trim() }.filter { it.length > 10 }
         // ===== (v149) اختبار سرعة رد الـ AI من الإعدادات — زي لوج الباتشات في المشغّل: كل مفتاح × كل موديل + زمن الرد والأسرع =====
         class SpRes(val keyNo: Int, val model: String, val ms: Long, val ok: Boolean, val note: String)
@@ -386,7 +387,7 @@ class MainActivity : Activity() {
             ahead.text.toString().trim().toIntOrNull()?.let { e.putInt("ahead", it) }
             atrack.text.toString().trim().toIntOrNull()?.let { e.putInt("atrack", it) }
             hlsAhead.text.toString().trim().toIntOrNull()?.let { e.putInt("hls_ahead", it.coerceIn(1, 8)) }
-            flags.keys.forEachIndexed { i, k -> e.putBoolean(k, (flagViews[i] as SwitchRow).isChecked) }
+            flags.keys.forEachIndexed { i, k -> e.putBoolean(flagKey(k), (flagViews[i] as SwitchRow).isChecked) }
             e.apply()
         }
         saveCfgFn = { save() }
@@ -1083,7 +1084,7 @@ class MainActivity : Activity() {
         if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
         // (v1400) ترحيلات لمرة واحدة: تنضيف مفاتيح وإعدادات محركات قديمة والرجوع لجيميناي
         try { if (!Cfg.bool("mig_del_inst_chain", false)) { Cfg.put("mig_del_inst_chain", "1"); for (k in listOf("tg_api_id", "tg_api_hash", "tg_phone", "tg_logged", "fl_gem_key", "fl_groq_key", "fl_srv_key", "fl_srv_model", "fl_url", "libre_url", "libre_key", "tx_order", "ext_primary", "ext_strict", "tr_autoswap", "wtr", "conv_via")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") == "instinct") Cfg.put("mt_tr_mode", "gemini"); try { java.io.File(filesDir, "tdlib").deleteRecursively() } catch (_: Throwable) {} } } catch (_: Throwable) {}
-        try { if (!Cfg.bool("mig_gem_only", false)) { Cfg.put("mig_gem_only", "1"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("stt_offline", "0"); Cfg.put("tr_engine", "gem"); Cfg.put("tr_method", "gemini"); if (Cfg.str("tr_mode_id", "") !in setOf("g_wav", "g_aac")) Cfg.put("tr_mode_id", "g_wav"); LogStore.add("🔄 v1458: جيميناي بقى المحرك الوحيد") } } catch (_: Throwable) {}
+        try { if (!Cfg.bool("mig_gem_only", false)) { Cfg.put("mig_gem_only", "1"); Cfg.put("mt_tr_mode", "gemini"); Cfg.put("stt_offline", "0"); EngineRegistry.select("gemini"); Cfg.put("tr_method", "gemini"); if (EngineRegistry.cfg().str("tr_mode_id", "") !in setOf("g_wav", "g_aac")) EngineRegistry.cfg().put("tr_mode_id", "g_wav"); LogStore.add("🔄 v1458: جيميناي بقى المحرك الوحيد") } } catch (_: Throwable) {}
         try { if (!Cfg.bool("mig_groq_gem", false)) { Cfg.put("mig_groq_gem", "1"); if (Cfg.str("mt_tr_mode", "") == "groq") { Cfg.put("mt_tr_mode", "gemini"); LogStore.add("🔄 ترحيل v1400: محرك التفريغ رجع ☁ جيميناي (كان ⚡ جروك)") } } } catch (_: Throwable) {}
         try { if (!Cfg.bool("mig_groq_offline_wipe", false)) { Cfg.put("mig_groq_offline_wipe", "1"); for (k in listOf("groq_key", "groq_key_state", "groq_model", "groq_chunk2", "off_model", "stt_offline", "stt_par", "stt_lang", "stt_engine")) Cfg.put(k, ""); if (Cfg.str("mt_tr_mode", "") in setOf("groq", "whisper")) Cfg.put("mt_tr_mode", "gemini"); try { java.io.File(filesDir, "models").listFiles()?.forEach { f -> if (f.name != "voice") f.deleteRecursively() } } catch (_: Throwable) {}; try { externalMediaDirs?.forEach { d -> d?.let { java.io.File(it, "models").deleteRecursively() } } } catch (_: Throwable) {}; LogStore.add("🧹 v1466: اتمسحت بقايا جروك/ويشبر/أوفلاين (مفاتيح وإعدادات وموديلات قديمة)") } } catch (_: Throwable) {}
         try { if (!Cfg.bool("mig_v1470_sheet", false)) { Cfg.put("mig_v1470_sheet", "1"); Cfg.put("tr_sheet_v2", "") } } catch (_: Throwable) {}   // (v1470) مفتاح الشكل القديم لشاشة المحرك والترجمة — اتشالت

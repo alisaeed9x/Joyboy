@@ -35,7 +35,6 @@ interface EnginePlug {
     val id: String               // المعرّف الداخلي
     val nameAr: String           // الاسم المعروض
     val icon: String             // الأيقونة
-    val cfgEngineTag: String     // القيمة اللي المحرك بيكتبها في tr_engine (لحد ما تنتقل لمساحة أسماءه)
     val modeWav: String          // معرّف وضع WAV
     val modeAac: String          // معرّف وضع AAC
     val modeTxOnly: String       // معرّف وضع «تفريغ بس»

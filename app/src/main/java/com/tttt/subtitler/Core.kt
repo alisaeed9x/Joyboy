@@ -127,8 +127,8 @@ object CfgCodec {
     }
     /** قيمة نصية جاية من الواجهة → النوع الصح حسب المفتاح: بيرجع Boolean أو Int أو String */
     fun typed(k: String, v: String): Any = when {
-        k in BOOLS -> v == "1" || v.equals("true", true)
-        k in INTS -> v.trim().toIntOrNull() ?: v
+        k.substringAfterLast('.') in BOOLS -> v == "1" || v.equals("true", true)   // (v1494) مفاتيح المحرك e.<id>.<key> بنفس نوع الأصل
+        k.substringAfterLast('.') in INTS -> v.trim().toIntOrNull() ?: v
         else -> v
     }
 }
@@ -169,6 +169,7 @@ object Cfg {
 
     fun init(c: Context) {
         p = c.getSharedPreferences("p", 0)
+        try { EngineCfg.migrate(p) } catch (e: Throwable) { LogStore.err("Cfg:engcfg", e) }   // (v1494) مفاتيح المحرك → e.<id>.<key>
         snap = p.all
         DeviceUi.realTvCached = DeviceUi.isRealTv(c)   // (v891) قبل أي قراءة لـ Skins/Themes
         try { p.registerOnSharedPreferenceChangeListener(snapListener) } catch (_: Throwable) {}

@@ -5,7 +5,6 @@ object GemPlug : EnginePlug {
     override val id = "gemini"
     override val nameAr = "جيميناي"
     override val icon = "☁"
-    override val cfgEngineTag = "gem"
     override val modeWav = "g_wav"
     override val modeAac = "g_aac"
     override val modeTxOnly = "ai_only"

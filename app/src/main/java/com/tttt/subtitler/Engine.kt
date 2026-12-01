@@ -67,7 +67,7 @@ class Engine(
     @Volatile private var srcLang = ""
     @Volatile private var detDone = false
     /** (v1419) محطة السرعة الحالية من نفس مفاتيح الوضع */
-    private fun curSpeed(): Pipe.Speed = try { Pipe.speedOf(Cfg.bool("fastmode", false), Cfg.bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.ACCURATE }
+    private fun curSpeed(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.ACCURATE }
     /** (v1422) «تفريغ زائد ترجمة» من صفحة المحرك: طلبين منفصلين لكل باتش (تفريغ وبعدين ترجمة) بدل الطلب المدمج — بيقفل المسار السريع المدمج */
     private fun txThenTr(): Boolean = try { Cfg.bool("tx_then_tr", false) } catch (_: Throwable) { false }
     /** (v1419) هل البلوك شغّال؟ من بلوكات الماسورة المركّبة بس — ممنوع خلط بلوكات محرك بمحرك */
@@ -103,7 +103,7 @@ class Engine(
     private fun flushModeMsg() { val m = modeMsg ?: return; modeMsg = null; host.log(m) }
     // ===== (v1065) وضع الترجمة السريعة ⚡ =====
     /** مفعّل من الإعدادات (ترجمة سريعة). بيتثبّت وقت إنشاء المحرك: التغيير بيشتغل من أول ترجمة جديدة */
-    @Volatile private var fastLatched: Boolean = try { Cfg.bool("fastmode", false) && !txThenTr() } catch (_: Throwable) { false }   // (v1407) الوضع السريع بيتعطّل لو «تفريغ زائد ترجمة» شغّال
+    @Volatile private var fastLatched: Boolean = try { EngineRegistry.cfg().bool("fastmode", false) && !txThenTr() } catch (_: Throwable) { false }   // (v1407) الوضع السريع بيتعطّل لو «تفريغ زائد ترجمة» شغّال
     /** الباتش اللي بيتقسّم لخطوات بتكبر عشان أول ترجمة تظهر بدري؛ -1 = لسه مفيش */
     @Volatile private var rampChunk = -1
     @Volatile private var rampStep = 0
@@ -116,7 +116,7 @@ class Engine(
     /** (v1067) الخطوة الأولى = 30ث بتتقسم لطلبين بالتوازي على مفتاحين: 10ث + 20ث */
     /** (v1141) تصاعد أول باتش (10←20←30←45←60ث) في الوضع الدقيق كمان (مش بس السريع). بيتثبّت وقت بداية الترجمة. في ٧٥/٢٥ (٣) خطوات أول باتش بتتفرّغ وتتترجم في نفس الطلب (زي fullChunks) عشان تظهر على طول؛ مش بيشتغل في الوضع ٤ (ترجمة سياقية بعد التفريغ كله) ولا المتوازن (محرك تاني) */
     @Volatile private var rampAllLatched = false
-    private fun rampAllWanted(): Boolean = try { !Cfg.bool("fastmode", false) && !Cfg.bool("tr_bal", false) && Cfg.bool("ramp_all", true) } catch (_: Throwable) { false }
+    private fun rampAllWanted(): Boolean = try { !EngineRegistry.cfg().bool("fastmode", false) && !EngineRegistry.cfg().bool("tr_bal", false) && Cfg.bool("ramp_all", true) } catch (_: Throwable) { false }
     private val rampOn: Boolean get() = (fastLatched || (rampAllLatched && activeMode < KeyMode.TRANSCRIBE_ALL))
     private val RAMP_ALL = doubleArrayOf(10.0, 20.0, 30.0, 45.0, 60.0)
     private fun rampSizes(): DoubleArray = if (!fastLatched) RAMP_ALL else if (pool.usableCount() >= 2) doubleArrayOf(GeminiPipe.FAST_SPLIT_SECS) else RAMP_SECS   // (v1415) ثابت سريع جيميناي بقى جوه ماسورته
@@ -911,7 +911,7 @@ class Engine(
 
     fun run() {
         if (conf.keys.isEmpty() && conf.backup.isEmpty()) { host.status("⚠ ادخل مفتاح Gemini في الإعدادات"); host.log("⚠ مفيش مفاتيح Gemini"); host.notice("⚠ مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); return }
-        fastLatched = try { Cfg.bool("fastmode", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول
+        fastLatched = try { EngineRegistry.cfg().bool("fastmode", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول
         Api.onSlow = { m -> try { host.status(m) } catch (_: Throwable) {} }   // (v468) مؤشر «باتش بيحاول» في شريط الحالة
         NetWait.reset()
         engineStartMs = System.currentTimeMillis()   // (v1354) قياس زمن أول باتش من ضغطة الزرار
@@ -1916,7 +1916,7 @@ class Engine(
      */
     private fun crossCheck(i: Int, w: WavChunk, fresh: List<Sub>, key0: String): Pair<List<Sub>, Set<Double>> {
         val none: Pair<List<Sub>, Set<Double>> = fresh to emptySet()
-        val mode = try { Cfg.int("dual_listen", 1) } catch (_: Throwable) { 1 }
+        val mode = try { EngineRegistry.cfg().int("dual_listen", 1) } catch (_: Throwable) { 1 }
         if (mode == 0 || !blk("cross") || !running || isClosed || w.silent || fresh.isEmpty()) return none   // (v1100) T2b: السلايدر
         if (mode == 1 && !nonEnglishSrc() && !blk("crossall")) return none   // (v1097) T2
         if (pool.usableCount() < 2) return none
