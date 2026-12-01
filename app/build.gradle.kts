@@ -62,7 +62,6 @@ android {
 dependencies {
     implementation(project(":sharedutils"))   // (v885) أنواع أب MainUIData (DataChangeBase…)
     implementation(project(":mediaserviceinterfaces"))   // (v885)
-    implementation("ai.moonshine:moonshine-voice:0.1.6")   // (v1532) Moonshine: تفريغ على الجهاز (MIT للكود والموديلات الإنجليزي)
     implementation("androidx.webkit:webkit:1.16.0")   // (v977) VidHook: addDocumentStartJavaScript + addWebMessageListener (نفس webkitVersion في meetube/constants.gradle)
     implementation("androidx.media3:media3-exoplayer:1.10.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.10.1")
