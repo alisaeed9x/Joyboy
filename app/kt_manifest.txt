@@ -355,3 +355,4 @@ com/tttt/subtitler/EngGroqApi.kt
 com/tttt/subtitler/EngGroqPlug.kt
 com/tttt/subtitler/EngWhisper.kt
 com/tttt/subtitler/EngMoon.kt
+com/tttt/subtitler/TvFreeze.kt
