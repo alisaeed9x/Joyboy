@@ -57,6 +57,11 @@ object WhisperPlug : EnginePlug {
 
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
     fun modelFile(m: M = model()): File? { val d = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) } ?: return null; return File(d, m.file) }
+    /** (v1548) بدء ترجمة من غير موديل منزّل: سؤال واضح بيفتح مركز الموديلات */
+    override fun needModel(act: android.app.Activity): Boolean {
+        if (!available() || modelFile() != null) return false
+        return KitModelAsk.ask(act, "موديل ويشبر " + model().label + " لسه منزّلش.")
+    }
 
     override val choices = listOf(
         EngineChoice("model", "🧠 موديل ويشبر", "الموديل لازم يكون منزّل من «مركز الموديلات» في صفحة المزيد", "الأكبر أدق لكن أبطأ وياخد رام أكتر", 1,

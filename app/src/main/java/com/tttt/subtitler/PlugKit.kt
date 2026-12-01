@@ -42,3 +42,14 @@ object KitKeyAsk {
             .setNegativeButton("إلغاء", null).show()
     }
 }
+
+/** (v1548) سؤال «الموديل مش منزّل» الموحّد: رسالة واضحة + زرار بيفتح مركز الموديلات */
+object KitModelAsk {
+    fun ask(act: Activity, what: String): Boolean {
+        val th = Themes.current()
+        GAlert(act).setTitle("⬇ موديل ناقص").setMessage(what + "\nنزّله من مركز الموديلات، وبعد ما يخلص دوس ▶ ترجم تاني.")
+            .setPositiveButton("⬇ فتح مركز الموديلات") { _, _ -> ModelCenterUi(act, Ui(act, th), th).show() }
+            .setNegativeButton("إلغاء", null).show()
+        return true
+    }
+}

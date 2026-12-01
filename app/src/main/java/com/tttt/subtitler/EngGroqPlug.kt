@@ -109,6 +109,7 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
             if (t.isEmpty() || (t.startsWith("[") && t.endsWith("]")) || (t.startsWith("(") && t.endsWith(")"))) continue
             out.add(Seg(g.first, g.second, t))
         }
+        if (out.isEmpty()) log("🔇 مفيش كلام واضح في المقطع ده (غالبًا موسيقى أو صمت) — اتخطّى")   // (v1548) بدل الصفر الصامت
         return GroqApi.isoOf(dl) to out
     }
 

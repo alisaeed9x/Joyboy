@@ -92,28 +92,41 @@ object ModelDl {
                     val dst = File(d, p.name)
                     if (dst.isFile && dst.length() >= p.minBytes && (sizes[i] <= 0 || dst.length() == sizes[i])) { base += dst.length(); st.done = base; continue }
                     val part = File(d, p.name + ".part")
-                    var have = if (part.isFile) part.length() else 0L
-                    val c = java.net.URL(p.url).openConnection() as java.net.HttpURLConnection
-                    c.connectTimeout = 20000; c.readTimeout = 30000
-                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
-                    if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
-                    val code = c.responseCode
-                    if (code == 200 && have > 0) have = 0L
-                    else if (code != 200 && code != 206) { c.disconnect(); throw java.io.IOException("HTTP $code — " + p.name) }
-                    FileOutputStream(part, have > 0).use { o ->
-                        c.inputStream.use { ins ->
-                            val buf = ByteArray(65536); var got = have
-                            while (true) {
-                                if (st.cancel) { c.disconnect(); throw java.io.IOException("اتلغى") }
-                                val n = ins.read(buf); if (n < 0) break
-                                o.write(buf, 0, n); got += n
-                                st.done = base + got
-                                val now = System.currentTimeMillis()
-                                if (now - t0 >= 700) { st.bps = ((st.done - b0) * 1000L) / (now - t0).coerceAtLeast(1); t0 = now; b0 = st.done; fire() }
+                    // (v1548) كل جزء بيتحاول لحد 5 مرات: الشبكات الضعيفة بتقطع القراءة في النص (Software caused connection abort) — كل محاولة بتكمّل من ملف الـ .part مش من الصفر
+                    var tries = 0
+                    while (true) {
+                        tries++
+                        var have = if (part.isFile) part.length() else 0L
+                        try {
+                            val c = java.net.URL(p.url).openConnection() as java.net.HttpURLConnection
+                            c.connectTimeout = 20000; c.readTimeout = 30000
+                            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+                            if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
+                            val code = c.responseCode
+                            if (code == 200 && have > 0) have = 0L
+                            else if (code != 200 && code != 206) { c.disconnect(); throw java.io.IOException("HTTP $code — " + p.name) }
+                            FileOutputStream(part, have > 0).use { o ->
+                                c.inputStream.use { ins ->
+                                    val buf = ByteArray(65536); var got = have
+                                    while (true) {
+                                        if (st.cancel) { c.disconnect(); throw java.io.IOException("اتلغى") }
+                                        val n = ins.read(buf); if (n < 0) break
+                                        o.write(buf, 0, n); got += n
+                                        st.done = base + got
+                                        val now = System.currentTimeMillis()
+                                        if (now - t0 >= 700) { st.bps = ((st.done - b0) * 1000L) / (now - t0).coerceAtLeast(1); t0 = now; b0 = st.done; fire() }
+                                    }
+                                }
                             }
+                            c.disconnect()
+                            break
+                        } catch (t: Throwable) {
+                            if (st.cancel || tries >= 5) throw t
+                            LogStore.add("⚠ تنزيل " + p.name + " اتقطع (" + (t.message ?: t.javaClass.simpleName).take(50) + ") — محاولة " + (tries + 1) + " من 5 بتكمّل من مكانها")
+                            fire()
+                            try { Thread.sleep(1500L * tries) } catch (_: InterruptedException) { throw t }
                         }
                     }
-                    c.disconnect()
                     if (sizes[i] > 0 && part.length() != sizes[i]) throw java.io.IOException("الملف ناقص (" + p.name + ") — اضغط تنزيل تاني يكمّل")
                     if (dst.exists()) dst.delete()
                     if (!part.renameTo(dst)) throw java.io.IOException("فشل حفظ " + p.name)

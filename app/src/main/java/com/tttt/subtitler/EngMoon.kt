@@ -45,6 +45,11 @@ object MoonPlug : EnginePlug {
     fun entryId(m: M) = "moon-" + m.id
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
     fun modelDir(m: M = model()): File? = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) }
+    /** (v1548) بدء ترجمة من غير موديل منزّل: سؤال واضح بيفتح مركز الموديلات */
+    override fun needModel(act: android.app.Activity): Boolean {
+        if (modelDir() != null) return false
+        return KitModelAsk.ask(act, "موديل مونشاين " + model().label + " لسه منزّلش.")
+    }
 
     override val choices = listOf(
         EngineChoice("model", "🌙 موديل مونشاين (واللغة)", "كل موديل للغة واحدة — لازم يكون منزّل من «مركز الموديلات» في صفحة المزيد", "الأكبر أدق لكن أبطأ. ياباني/صيني/كوري/عربي رخصتهم غير تجارية", 1,

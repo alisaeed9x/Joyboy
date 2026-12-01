@@ -2774,6 +2774,12 @@ open class PlayerActivity : Activity(), Host {
             if (!auto) try { runVisualOnly() } catch (e: Throwable) { LogStore.err("Player:beginVisual", e) }
             return
         }
+        // (v1548) ضغطة «ترجم» والمحرك ناقصه مفتاح أو موديل: سؤال واضح بيفتح شاشة إدخال المفتاح / مركز الموديلات — قبل كده كان إشعار سريع بيفوت من غير ما يفتح حاجة
+        if (!auto) {
+            val pl = EngineRegistry.current()
+            if (try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
+            if (try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
+        }
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
         // (v467) اللغة الأساسية: البدء التلقائي بيحترمها، واليدوي (زرار «ترجم») بيفرض الترجمة ويلغي أي تخطي حصل في نفس الجلسة
         if (::engine.isInitialized) { engine.baseLangCode = Cfg.str("base_lang", "ar"); if (auto) engine.skipIfBaseLang = true else { engine.skipIfBaseLang = false; if (engine.baseSkipped) { engine.baseSkipped = false; engine.transOnly = false } } }
