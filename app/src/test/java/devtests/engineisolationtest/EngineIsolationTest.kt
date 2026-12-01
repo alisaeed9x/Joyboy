@@ -44,6 +44,8 @@ fun runAll(): Int {
     // --- هجرة: مفاتيح قديمة ← e.gemini.* بنفس النوع، والقديم يتمسح
     p.m["fastmode"] = true; p.m["tr_bal"] = "1"; p.m["dual_listen"] = 2; p.m["tr_mode_id"] = "g_aac"; p.m["tr_engine"] = "gem"
     EngineCfg.migrate(p)
+    // Cfg.init بياخد snap بعد الهجرة؛ FakePrefs مفيهاش مستمع تغيير فبنعمل نفس الخطوة بإيدنا (snap خاص)
+    run { val sf = Cfg::class.java.getDeclaredField("snap"); sf.isAccessible = true; sf.set(Cfg, p.all) }
     chk("هجرة: fastmode اتنقل بنوعه", p.m["e.gemini.fastmode"] == true)
     chk("هجرة: tr_bal", p.m["e.gemini.tr_bal"] == "1")
     chk("هجرة: dual_listen", p.m["e.gemini.dual_listen"] == 2)
