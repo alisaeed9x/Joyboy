@@ -38,7 +38,8 @@ class FakePrefs : SharedPreferences {
     }
 }
 
-fun main() {
+fun runAll(): Int {
+    okN = 0; bad = 0
     val p = FakePrefs(); Cfg.p = p
     // --- هجرة: مفاتيح قديمة ← e.gemini.* بنفس النوع، والقديم يتمسح
     p.m["fastmode"] = true; p.m["tr_bal"] = "1"; p.m["dual_listen"] = 2; p.m["tr_mode_id"] = "g_aac"; p.m["tr_engine"] = "gem"
@@ -82,5 +83,8 @@ fun main() {
     // --- رجوع لجيميناي: إعداداته زي ما كانت
     EngineRegistry.select("gemini")
     chk("رجوع لجيميناي: إعداداته كما هي", EngineRegistry.cfg().int("dual_listen", 1) == 2 && EngineRegistry.cfg().str("tr_mode_id", "") == "g_aac")
-    println("PASS=$okN FAIL=$bad"); if (bad > 0) System.exit(1)
+    println("PASS=$okN FAIL=$bad")
+    return bad
 }
+
+fun main() { if (runAll() > 0) System.exit(1) }
