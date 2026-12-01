@@ -33,18 +33,29 @@ class EngineCfg(val id: String) {
                 }
                 e.remove(k); any = true
             }
-            // (v1518) هجرة دلالية: مفاتيح الوضع البصري/الهاردسب القديمة ← e.gemini.visual_on / e.gemini.hardsub (الهاردسب بيتغلب) — idempotent وبتشتغل كل بدء
+            // (v1530) توحيد المصدر والمفاتيح: tr_src بقى المصدر الحقيقي (صوتي/بصري/هجين) — الهاردسب خانة جوه البصري (e.gemini.hardsub)، ومفاتيح البصري المنفصلة بتنطي في القايمة الموحدة. idempotent وبتشتغل كل بدء
             run {
+                val srcSet = all.containsKey("tr_src")
                 val src = all["tr_src"] as? String
-                val hard = (all["tr_vkind"] as? String) == "hard" || CfgCodec.str(all["hard_mode"], "0") == "1"
-                if (hard && !all.containsKey("e.gemini.hardsub")) { e.putString("e.gemini.hardsub", "1"); any = true }
-                if (!all.containsKey("e.gemini.visual_on")) {
-                    val va = all["vis_auto"]
-                    if (!hard && (src == "visual" || src == "hybrid")) { e.putString("e.gemini.visual_on", "1"); any = true }   // الهاردسب لوحده مابيفتحش البصري العادي — ممنوع الاتنين مع بعض
-                    else if (va != null && !hard) { e.putString("e.gemini.visual_on", CfgCodec.str(va, "1")); any = true }
+                val visOn = CfgCodec.str(all["e.gemini.visual_on"], "0") == "1"
+                val hardOn = CfgCodec.str(all["e.gemini.hardsub"], "0") == "1"
+                val vaOn = CfgCodec.str(all["vis_auto"], "0") == "1"
+                val hardWire = (all["tr_vkind"] as? String) == "hard" || CfgCodec.str(all["hard_mode"], "0") == "1"
+                if (!srcSet) {
+                    if (hardWire || (hardOn && !visOn && !vaOn)) { e.putString("tr_src", "visual"); any = true }   // الهاردسب لوحده القديم ← بصري بس (والخانة بتفضل مفعّلة)
+                    else if (visOn || vaOn) { e.putString("tr_src", "hybrid"); any = true }   // البصري التلقائي القديم ← هجين
+                } else if (hardWire && src != "visual") { e.putString("tr_src", "visual"); any = true }
+                if (hardWire && !all.containsKey("e.gemini.hardsub")) { e.putString("e.gemini.hardsub", "1"); any = true }
+                val vk = ((all["e.gemini.viskeys"] as? String ?: "") + "\n" + (all["viskeys"] as? String ?: "")).split('\n').filter { it.isNotBlank() }   // طيّ مفاتيح البصري المنفصلة (القديمة والمهاجرة) في الموحدة
+                if (all.containsKey("e.gemini.viskeys") || all.containsKey("viskeys")) {
+                    if (vk.isNotEmpty()) {
+                        val cur = (all["e.gemini.keys"] as? String ?: "").split('\n').filter { it.isNotBlank() }.toMutableList()
+                        vk.forEach { if (!cur.contains(it)) cur.add(it) }
+                        e.putString("e.gemini.keys", cur.joinToString("\n")); any = true
+                    }
+                    e.remove("e.gemini.viskeys"); any = true
                 }
-                if (CfgCodec.str(all["e.gemini.hardsub"], "0") == "1" && CfgCodec.str(all["e.gemini.visual_on"], "0") == "1") { e.putString("e.gemini.visual_on", "0"); any = true }   // حارس: الهاردسب بيتغلب دايمًا
-                for (k in listOf("tr_src", "tr_vkind", "hard_mode", "vis_auto")) if (all.containsKey(k)) { e.remove(k); any = true }
+                for (k in listOf("tr_vkind", "hard_mode", "vis_auto", "e.gemini.visual_on")) if (all.containsKey(k)) { e.remove(k); any = true }   // tr_src بتفضل موجودة (المصدر الحقيقي)
             }
             if (all.containsKey("tr_engine")) {
                 if ((all["tr_engine"] as? String) == "gem" && (all[EngineRegistry.KEY] as? String).isNullOrBlank()) e.putString(EngineRegistry.KEY, LEGACY_OWNER)

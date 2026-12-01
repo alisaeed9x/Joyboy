@@ -15,7 +15,7 @@ object BackupCodec {
     fun skip(k: String): Boolean = k == "kv_init" || k.startsWith("lock_") || k == "gh_token" || k == "studio_pin_hash" || k == "studio_pin_salt" || k == "studio_pin_fails" || k == "studio_pin_until"   // (v856) توكن GitHub مابيتحفظش في النسخ الاحتياطية
     /** مفاتيح المفاتيح: النسخة الفاضية ما بتمسحش مفاتيح موجودة */
     /** (v1519) W1: حقول المفاتيح السرية = الأسماء العامة القديمة + حقول كل محرك مركّب في مساحته — محسوبة من EngineList، مفيش مساحة محرك مكتوبة هنا */
-    val SECRET_FIELDS: Set<String> get() = try { setOf("keys", "backup", "extra", "viskeys") + EngineRegistry.ALL.flatMap { e -> listOf("keys", "backup", "extra", "viskeys").map { "e." + e.id + "." + it } }.toSet() } catch (_: Throwable) { setOf("keys", "backup", "extra", "viskeys") }
+    val SECRET_FIELDS: Set<String> get() = try { setOf("keys", "backup", "extra") + EngineRegistry.ALL.flatMap { e -> listOf("keys", "backup", "extra").map { "e." + e.id + "." + it } }.toSet() } catch (_: Throwable) { setOf("keys", "backup", "extra") }   // (v1530) viskeys اتلغت (مفاتيح موحدة) — القيم القديمة بتتهاجر وتنضم للموحدة
 
     fun encode(all: Map<String, Any?>, ts: Long): String {
         val prefs = JSONObject()

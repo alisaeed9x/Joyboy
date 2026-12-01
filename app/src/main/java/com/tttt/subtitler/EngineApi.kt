@@ -107,28 +107,6 @@ interface EngineSettingsUi {
 /** (v1504) سطر كوتة لموديل: المستخدم · الحد لكل مفتاح */
 class QuotaRow(val model: String, val used: Int, val perKey: Int)
 
-/** (v1519) خطة الفصل W3: عقد «الهارد سب» (ترجمة الترجمة المحروقة) — ملك المحرك اللي بيدعمه. المشغّل بيلتقط الفريمات ويبني الشبكات بس؛ البرومبت وقراءة الرد والبوكس وسياسة 429 كلها من المحرك. محرك مابيدعمهاش: hardsub = null والمشغّل بيبلّغ المستخدم */
-interface HardsubPlug {
-    /** اسم الوضع زي ما يظهر للمستخدم (المحرك بيسمّيه) */
-    val modeNameAr: String
-    val intervalSec: Double        // فريم كل كام ثانية
-    val batchSize: Int             // عدد فريمات الدفعة
-    val wait429Ms: Long            // الانتظار عند 429 قبل إعادة نفس الدفعة
-    val maxTokens: Int
-    /** سطر هاردسب واحد من رد المحرك: رقم الفريم (1-based زي ما هو في الشبكة) + النص الأصلي + الترجمة */
-    class HLine(val frame: Int, val original: String, val translated: String)
-    /** نتيجة قراءة الرد: الأسطر + اللغة المكتشفة + عدد الأسطر المرفوضة */
-    class ParseRes(val lines: List<HLine>, val detected: String, val rejected: Int)
-    /** البوكس الثابت لسطر الهاردسب المعروض */
-    fun box(original: String, translated: String): HBox
-    /** برومبت دفعة: n = عدد الفريمات، frameList = «1) 0.00s، 2) 3.00s…» */
-    fun prompt(n: Int, frameList: String, userLang: String, detectedLang: String, dialect: String, style: String): String
-    /** قراءة الرد — أرقام الفريمات غير الصالحة بترفض السطر وتتحسب في rejected */
-    fun parse(text: String, n: Int): ParseRes
-    /** هل الخطأ 429 (من الكود أو النص) — عشان إعادة نفس الدفعة بعد الانتظار */
-    fun is429(code: Int, message: String?): Boolean
-}
-
 interface EnginePlug {
     /** (v1518) إعدادات ☑/☐ المعلنة من المحرك (بتترسم جنب «تفريغ بس» في شيت الترجمة) */
     val toggles: List<EngineToggle> get() = emptyList()
@@ -138,8 +116,6 @@ interface EnginePlug {
     fun setToggle(key: String, on: Boolean) {}
     fun textVal(key: String): String = ""
     fun setText(key: String, v: String) {}
-    /** (v1518) الترجمة الصوتية متوقفة بالكامل للمحرك الحالي (وضع الهاردسب): مفيش باتشات ولا تفريغ ولا بريستات سرعة */
-    fun audioBlocked(): Boolean = false
     /** (v1506) اختيار موديل من قايمة المحرك: listModels بتتنده على خيط خلفي وبترمي خطأ لو فشلت. محرك من غير اختيار موديل: hasModelChoice=false والشاشات تخبّي المجموعة */
     val hasModelChoice: Boolean get() = false
     /** أسماء الموديلات المعروفة للمحرك (شرائح التخصيص) */
@@ -177,8 +153,6 @@ interface EnginePlug {
     val defaultKeyMode: Int get() = 0
     /** مكالمات الميزات الجانبية (null = المحرك مالوش دعم نصي → الميزة بتقول كده بدل ما تروح لمحرك تاني، R6) */
     val llm: EngineLlm? get() = null
-    /** (v1519) W3: عقد الهاردسب بتاع المحرك (null = المحرك مابيدعمش ترجمة الترجمة المحروقة) */
-    val hardsub: HardsubPlug? get() = null
     /** (v1519) W2: كتالوج برومبتات المحرك لشاشة البرومبتات (فاضي = المحرك مالوش برومبتات قابلة للتعديل) */
     fun promptLangs(): List<String> = emptyList()
     fun promptStyles(): List<String> = emptyList()

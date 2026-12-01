@@ -7,6 +7,12 @@ object GemKeys {
     fun list(n: String): List<String> = Cfg.str("e.gemini.$n").lines().map { it.trim() }.filter { it.length > 10 }
     fun all() = (list("keys") + list("extra") + list("backup")).distinct()
 
+    /** (v1530) المفاتيح موحدة (مفيش مفاتيح بصري منفصلة): صوتي بس أو بصري بس = كل المفاتيح؛ هجين = ٧٥٪ للصوت و٢٥٪ للبصري (البصري بياخد آخر القايمة، ومفتاح واحد بيخدم الاتنين) */
+    private fun hybridOn(): Boolean = try { Cfg.str("tr_src", "") == "hybrid" } catch (_: Throwable) { false }
+    private fun visN(n: Int): Int = maxOf(1, Math.round(n * 0.25f))
+    fun audioShare(): List<String> { val a = all(); return if (!hybridOn() || a.size < 2) a else a.dropLast(visN(a.size)) }
+    fun visualShare(): List<String> { val a = all(); return if (!hybridOn() || a.size < 2) a else a.takeLast(visN(a.size)) }
+
     /** (v158) توزيع المفاتيح تلقائيًا: (ترجمة، تنقيح، احتياطي). المنقّح بيشتغل كمان كاحتياطي لو مفاتيح الترجمة اتعطّلت */
     fun roleCounts(n: Int): Triple<Int, Int, Int> {
         if (n <= 5) return Triple(n, 0, 0)   // (v459) لحد 5 مفاتيح: الكل أساسي بيترجم بالتوازي (مفيش مفتاح مركون تنقيح/احتياطي) — التنقيح بياخد أي مفتاح فاضي
@@ -16,7 +22,7 @@ object GemKeys {
     }
     /** (ترجمة، تنقيح، احتياطي) بنفس ترتيب المفاتيح في الإعدادات */
     fun roles(): Triple<List<String>, List<String>, List<String>> {
-        val ks = all()
+        val ks = audioShare()   // (v1530) في الهجين الصوت بياخد ٧٥٪ من المفاتيح الموحدة بس
         // (v208) السلايدرات «عدد المفاتيح الأساسية / الاحتياطية» لو متظبطة (> 0) بتغلب التوزيع التلقائي. الباقي بينقّح.
         val nm = Cfg.int("e.gemini.nmain", 0); val nb = Cfg.int("e.gemini.nback", 0); val n = ks.size
         if ((nm > 0 || nb > 0) && n > 0) {

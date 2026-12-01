@@ -37,15 +37,13 @@ class VisualMode(
     /** (v182) لقط فريم من شاشة المشغّل نفسها (PixelCopy) — للمصادر اللي MediaMetadataRetriever مابيقراهاش (m3u8) */
     private val grab: (() -> Bitmap?)? = null,
     /** (v206) لوج تفصيلي (كل SKIP/queue/دفعة/حدث) — من غير إشعارات على الشاشة. لو null بيروح لـ say */
-    private val log: ((String) -> Unit)? = null,
-    /** (v1518) توكن القفز الحقيقي (بيتغيّر مع seek/stop بس، مش مع التشغيل الطبيعي) — بتستخدمه حلقة الهاردسب عشان تتجاهل نتايج دفعة اتقفز عنها من غير ما تلغي دفعات شغّالة طبيعي */
-    private val seekSeq: () -> Int = { 0 }
+    private val log: ((String) -> Unit)? = null
 ) {
     private val conf: Conf get() = confP()
 
     companion object {
         private val active = java.util.concurrent.atomic.AtomicInteger(0)
-        /** (v154) true لو الوضع البصري شغّال دلوقتي — التنقيح الجزئي مابيستعملش مفاتيح الصور وقتها */
+        /** (v154) true لو الوضع البصري شغّال دلوقتي */
         fun anyActive(): Boolean = active.get() > 0
         /** (v1518 — مراجعة الرئيسي ١٠:٤٠) سياسة تصنيف قفزات التشغيل: قفز المستخدم (DISCONTINUITY_REASON_SEEK=1) وتعديله (SEEK_ADJUSTMENT=2) بس اللي بيبطّلوا دفعة هاردسب جارية — الانتقال التلقائي (0) والتخطي/الإزالة/الداخلي (3،4،5) = تشغيل طبيعي مابيبطّلش */
         fun seekInvalidates(reason: Int): Boolean = reason == 1 || reason == 2
@@ -57,10 +55,10 @@ class VisualMode(
         const val FADE = 0.2            // ثواني الظهور/الاختفاء التدريجي
         const val REST_MIN = 2_500L     // أقل راحة لنفس المفتاح بين طلبين
         const val REST_MAX = 20_000L
-        /** (v249) تشغيل تلقائي مع فتح أي فيديو — الافتراضي **مقفول**: الوضع البصري ما بيشتغلش لوحده إلا من البريسيتس (أو زرار 👁 / الإعدادات). مفتاح مستقل `vis_open_auto` عشان بريست بيكتب `vis_auto` ما يفتحش التشغيل التلقائي عند فتح الفيديو */
+        /** (v249) تشغيل تلقائي مع فتح أي فيديو — الافتراضي **مقفول**: الوضع البصري ما بيشتغلش لوحده إلا من البريسيتس (أو زرار 👁 / الإعدادات). مفتاح مستقل `vis_open_auto` عشان بريست بيكتب `tr_src=hybrid` ما يفتحش التشغيل التلقائي عند فتح الفيديو */
         fun auto(): Boolean = try { Cfg.bool("vis_open_auto", false) } catch (_: Throwable) { false }
-        /** (v240) وضع ترجمة الهارد سب: الوضع البصري بيترجم الترجمة المحروقة كمان (والترجمة الصوتية واقفة). لو مقفول: الهارد سب بأي لغة بيتتجاهل خالص */
-        fun hardMode(): Boolean = try { EngineRegistry.current().audioBlocked() } catch (_: Throwable) { false }   // (v1518) الإعداد بقى مملوك للمحرك الحالي (مفتاح الهاردسب)
+        /** (v1530) خانة «📝 ترجمة الهاردسب كمان» من عقد المحرك الحالي (افتراضيها ON): ON = الوضع البصري بيترجم الهاردسب المحروق كمان · OFF = بيترجم كل نص على الشاشة عدا الهاردسب */
+        fun hardOn(): Boolean = try { EngineRegistry.current().toggleOn("hardsub") } catch (_: Throwable) { true }
         const val NO_HARD_EXTRA = "\n\n🚫🚫🚫 تعليمات نهائية تغلب أي شيء قبلها: الترجمة المحروقة (hardsub) بأي لغة (إنجليزي/ياباني/كوري/صيني/عربي/غيره) — يعني سطر أو سطرين الحوار المكتوبين أسفل أو أعلى الفيديو — ممنوع تسجّلها أو تترجمها نهائيًا، تجاهلها تمامًا. سجّل بس النصوص التانية (لافتات، عناوين، كروت، كتابات في المشهد…)."
         const val HARD_EXTRA = "\n\n✅✅✅ وضع ترجمة الهارد سب (يغلب أي شيء قبله): الترجمة المحروقة (hardsub) المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية هي المطلوب الأساسي — سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. سجّل كمان أي نصوص تانية مكتوبة في الصورة (لافتات، عناوين، كروت، كتابات). الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         /** أقصى مسافة مسح قدّام مكان التشغيل (ثواني) — بتوفّر الكوتة لو الفيديو طويل */
@@ -122,20 +120,10 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             "{\"texts\":[{\"x\":0.75,\"y\":0.35,\"w\":0.22,\"h\":0.06,\"angle\":0,\"original\":\"OPEN 24H\",\"translated\":\"مفتوح ٢٤ ساعة\",\"lang\":\"en\",\"bg_hex\":\"#CC0000\",\"text_hex\":\"#FFFFFF\",\"opacity_pct\":90,\"has_box\":true}]}\n" +
             "لو مفيش نصوص: {\"texts\":[]}. لا شرح ولا مقدمة — JSON فقط."
 
-        const val PROMPT_HARDSUB = "أنت نظام OCR متخصص في قراءة الترجمة المحروقة (hardsub) الموجودة بالفعل على فيديو. أمامك فريم واحد.\n" +
-            "اقرأ نص الترجمة الهاردسب الظاهر فعليًا (سطر أو سطرين غالبًا أسفل أو أعلى الفيديو) وترجمه: §DIALECT§\n" +
-            "🚫 ممنوع قراءة أو ترجمة أي نص تاني غير الهاردسب نفسه (لافتات، شعارات، عناوين، كتابة على الملابس…) إلا لو كان بنفس لغة الهاردسب بالظبط.\n" +
-            "🚫 لو مفيش هاردسب ظاهر في الفريم، رجّع قائمة فاضية.\n" +
-            "§LANG§\n" +
-            "أعطني كمان موضع سطر الهاردسب: y=مركز السطر رأسياً (0=أعلى→1=أسفل)، h=ارتفاع الكتلة÷ارتفاع الصورة.\n" +
-            "═ الإخراج JSON فقط ═\n{\"lines\":[{\"original\":\"النص كما ظهر\",\"translated\":\"الترجمة العربية\",\"y\":0.88,\"h\":0.09}]}\nلا شرح ولا مقدمة — JSON فقط."
-
     }
 
     @Volatile var running = false
         private set
-    @Volatile var mode = "scene"          // scene | hardsub (للقطة اليدوية)
-    @Volatile var hardLang = ""
     @Volatile var status = ""
         private set
     private val frames = java.util.concurrent.CopyOnWriteArrayList<VisFrame>()   // نتايج اللقطات اليدوية
@@ -172,7 +160,6 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     @Volatile private var lastAddAt = 0L
     private var pool = KeyPool(emptyList())
     @Volatile private var visSel: EngineRegistry.Vision? = null
-    private var hsPlug: HardsubPlug? = null   // (v1519) W3: عقد الهاردسب بتاع المحرك البصري للجلسة الحالية
 
     /** مفاتيح الوضع البصري: كل طلب بياخد مفتاح فاضي مش في راحة (429) — التوازي = عدد المفاتيح */
     private class KeyPool(val keys: List<String>) {
@@ -334,8 +321,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val keys = snapKeyList()
         if (keys.isEmpty()) { say("ضيف أي مفتاح للمحرك (الإعدادات ← 🔑 المفاتيح)"); return }
         val jpeg = toJpeg(bmp); bmp.recycle()
-        val prompt = if (mode == "hardsub") PROMPT_HARDSUB.replace("§DIALECT§", "بلهجة ${conf.lang} وأسلوب ${conf.style}")
-            .replace("§LANG§", if (hardLang.isBlank()) "لغة الهاردسب: اكتشفها تلقائيًا من السطر المحروق." else "لغة الهاردسب في هذا الفيديو هي: \"$hardLang\" — اقرأ فقط الأسطر المكتوبة بيها.") else PROMPT_SCENE
+        val prompt = PROMPT_SCENE + (if (hardOn()) HARD_EXTRA else NO_HARD_EXTRA)   // (v1530) خانة الهاردسب بتحدد التعليمة الزيادة على برومبت المشهد
         var last = ""
         var attempts = 0; var emptyTries = 0
         loop@ for (round in 0 until 3) for (key in keys) {
@@ -366,7 +352,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         flushEx = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r).also { it.isDaemon = true } }
         val t = Thread {
             active.incrementAndGet()
-            try { if (hardNow()) hardLoop(myGen) else loop(myGen); if (alive(myGen)) lg("👁 الحلقة خلصت") }
+            try { loop(myGen); if (alive(myGen)) lg("👁 الحلقة خلصت") }   // (v1530) حلقة واحدة — الهاردسب بقى خانة جوه البرومبت مش مسار لوحده
             catch (e: Throwable) { status = "⚠ " + e.javaClass.simpleName + ": " + (e.message ?: "").take(80); lg(status) }   // (v182) السبب بيتسجّل في اللوج دايمًا
             finally {
                 if (th === Thread.currentThread()) {
@@ -401,7 +387,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val live = r == null   // (v182) m3u8 / مصدر مش مقروء: بنلقط الفريمات من الشاشة وقت التشغيل
         if (live && grab == null) { status = "المصدر ده مش مدعوم للوضع البصري"; lg("⚠ " + status); say(status); return }
         val keys = keyList()
-        if (keys.isEmpty()) { status = "ضيف مفتاح للوضع البصري"; lg("⚠ مفيش مفتاح للوضع البصري في الإعدادات — الحلقة وقفت"); say("ضيف مفتاح للوضع البصري (الإعدادات ← 🔑 المفاتيح ← مفتاح الوضع البصري فقط)"); try { r?.release() } catch (_: Exception) {}; return }
+        if (keys.isEmpty()) { status = "ضيف مفتاح الأول"; lg("⚠ مفيش مفاتيح — حلقة البصري وقفت"); say("ضيف مفتاح الأول (الإعدادات ← 🔑 المفاتيح)"); try { r?.release() } catch (_: Exception) {}; return }   // (v1530) المفاتيح موحدة — مفيش مفتاح بصري منفصل
         pool = KeyPool(keys)
         visSel = EngineRegistry.vision()
         if (visSel == null) { status = EngineRegistry.visionErr(); lg("⚠ " + status); say(status); try { r?.release() } catch (_: Exception) {}; return }
@@ -473,146 +459,6 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             }
         } catch (_: InterruptedException) {
         } finally { try { r?.release() } catch (_: Exception) {} }
-    }
-
-    /** (v1518) وضع الهاردسب شغّال عند المحرك الحالي؟ (مفتاح المحرك audioBlocked — المشغّل مابيقراهش بنفسه R2) */
-    private fun hardNow(): Boolean = try { EngineRegistry.current().audioBlocked() } catch (_: Throwable) { false }
-
-    // ───────────────────────── حلقة الهاردسب (v1518) ─────────────────────────
-
-    /** (v1518) حلقة الهاردسب: دفعات 60 فريم كل 3 ثواني ← شبكات فرعية (نفس تقسيم scene) ← المحرك البصري. البرومبت/الرد/البوكس/سياسة 429 من عقد HardsubPlug بتاع المحرك (ملك المحرك R1 · v1519 W3) */
-    private fun hardLoop(g: Int) {
-        val r = retriever()
-        val live = r == null
-        if (live && grab == null) { status = "المصدر ده مش مدعوم للهاردسب"; lg("⚠ " + status); say(status); return }
-        val keys = keyList()
-        if (keys.isEmpty()) { status = "ضيف مفتاح للوضع البصري"; lg("⚠ 📝 مفيش مفتاح — حلقة الهاردسب وقفت"); say("ضيف مفتاح للوضع البصري (الإعدادات ← 🔑 المفاتيح ← مفتاح الوضع البصري فقط)"); try { r?.release() } catch (_: Exception) {}; return }
-        pool = KeyPool(keys)
-        visSel = EngineRegistry.vision()
-        if (visSel == null) { status = EngineRegistry.visionErr(); lg("⚠ " + status); say(status); try { r?.release() } catch (_: Exception) {}; return }
-        val hs = visSel?.plug?.hardsub
-        if (hs == null) { status = "المحرك البصري المختار (" + (visSel?.plug?.nameAr ?: "") + ") مابيدعمش الهارد سب"; lg("⚠ " + status); say(status); try { r?.release() } catch (_: Exception) {}; return }
-        hsPlug = hs
-        val durSec = if (r == null) 0.0 else try { (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000.0 } catch (_: Exception) { 0.0 }
-        val step = hs.intervalSec
-        val lang0 = try { visSel?.plug?.textVal("hardsub_lang") ?: "" } catch (_: Throwable) { "" }
-        var detected = ""
-        var batches = 0
-        var grabFails = 0
-        var nextSec = Math.max(0.0, Math.floor(position() / step) * step)
-        var liveLast = -1.0
-        lg("📝 وضع «" + hs.modeNameAr + "» بدأ (دفعات " + hs.batchSize + " فريم / " + fx(step, 0) + "ث)" + (if (lang0.isNotEmpty()) " — لغة محددة: " + lang0 else " — كشف تلقائي للغة من أول دفعة"))
-        status = if (lang0.isNotEmpty()) "📝 بدأ (" + lang0 + ")…" else "📝 بدأ — كشف اللغة…"
-        try {
-            while (alive(g)) {
-                val pos = position()
-                // ── تجميع دفعة (حتى 60 فريم أو نهاية الفيديو) ──
-                val batch = ArrayList<QF>()
-                var seqC = seekSeq()
-                while (alive(g) && batch.size < hs.batchSize) {
-                    val p0 = position()
-                    if (seekSeq() != seqC) {   // قفزة حقيقية أثناء التجميع: الدفعة الجزئية بتتصفّر وتبدأ من المكان الجديد
-                        for (f in batch) try { f.bmp.recycle() } catch (_: Throwable) {}; batch.clear()
-                        seqC = seekSeq()
-                        if (!live) nextSec = Math.max(0.0, Math.floor(p0 / step) * step)
-                        lg("▶ 📝 قفزت — دفعة الهاردسب اتصفّرت"); continue
-                    }
-                    if (live) {
-                        if (liveLast >= 0 && p0 < liveLast + step - 0.05) { Thread.sleep(150); continue }
-                        val bmp = try { grab?.invoke() } catch (_: Throwable) { null }
-                        if (bmp == null) { if (++grabFails >= 8) { status = "⚠ مش قادر ألقط فريمات من الشاشة"; lg("⚠ 📝 " + status); return }; Thread.sleep(300); continue }
-                        grabFails = 0
-                        val cell = makeCell(bmp)
-                        if (cell == null) { lg("SKIP @" + fx(p0, 2) + "s — فيديو مش جاهز"); continue }
-                        liveLast = p0
-                        if (isDone(p0)) { try { cell.bmp.recycle() } catch (_: Throwable) {}; continue }
-                        batch.add(QF(p0, step, Math.round(p0 * 4).toInt(), cell.bmp, cell.vw, cell.vh))
-                    } else {
-                        if (durSec > 0 && nextSec > durSec) break
-                        if (nextSec > p0 + ahead()) { Thread.sleep(400); break }
-                        val t = nextSec; nextSec += step
-                        if (isDone(t)) continue
-                        var raw: Bitmap? = null
-                        try { raw = r!!.getFrameAtTime((t * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) } catch (_: Exception) { raw = null }
-                        val cell = if (raw != null) makeCell(raw) else null
-                        if (cell == null) { lg("SKIP @" + fx(t, 2) + "s — فيديو مش جاهز"); continue }
-                        batch.add(QF(t, step, Math.round(t * 4).toInt(), cell.bmp, cell.vw, cell.vh))
-                    }
-                }
-                if (batch.isEmpty()) {
-                    if (!live && durSec > 0 && nextSec > durSec) { status = "📝 اكتمل الفيديو"; Thread.sleep(800) }
-                    else Thread.sleep(300)
-                    continue
-                }
-                val seqB = seekSeq()
-                val res = hardBatch(batch, lang0, detected, g) { seekSeq() == seqB }   // توكن القفز الحقيقي: التشغيل الطبيعي مابيلغيش، والقفز/stop بيخلي النتايج تتجاهل
-                if (res.first.isNotEmpty() && detected.isEmpty()) { detected = res.first; lg("📝 تم كشف لغة الهاردسب تلقائيًا: " + detected) }
-                if (res.second) batches++
-                for (f in batch) try { f.bmp.recycle() } catch (_: Throwable) {}
-                if (alive(g)) {
-                    map.dedupe(); map.rebuildEvents(Math.round(position() * 4).toInt()) { lg(it) }   // دمج ذري/idempotent: إعادة الدفعة بعد 429 مابتكررش النتايج
-                    status = "📝 " + (if (detected.isNotEmpty()) detected else lang0) + " | " + batches + " دفعة"; save(); changed()
-                }
-            }
-        } catch (_: InterruptedException) {
-        } finally { try { r?.release() } catch (_: Exception) {} }
-    }
-
-    /** (v1518) إرسال دفعة هاردسب: شبكات فرعية ≤ SUBBATCH_SIZE بالترتيب؛ 429 ← بادج «⏸ 429 — انتظار 30ث» وإعادة نفس الشبكة الفاشلة بعد 30 ثانية (زي الـ HTML: إعادة نفس الطلب الفاشل من غير إعادة الشبكات الناجحة). يرجّع (لغة مكتشفة جديدة، نجحت ولا لأ) */
-    private fun hardBatch(batch: List<QF>, userLang: String, detected: String, g: Int, stillValid: () -> Boolean): Pair<String, Boolean> {
-        val hs = hsPlug ?: return Pair("", false)
-        status = "🧠 يحلل دفعة " + fx(batch.first().t, 0) + "-" + fx(batch.last().t + hs.intervalSec, 0) + "s (" + batch.size + " فريم)…"
-        lg("🧠 📝 تحليل دفعة هاردسب @" + fx(batch.first().t, 0) + "s ← " + batch.size + " فريم")
-        val subs = ArrayList<List<QF>>(); var i = 0
-        while (i < batch.size) { subs.add(batch.subList(i, Math.min(i + HybridVis.SUBBATCH_SIZE, batch.size))); i += HybridVis.SUBBATCH_SIZE }
-        var newDetected = ""
-        var anyOk = false
-        var si = 0
-        while (si < subs.size && alive(g)) {
-            if (!stillValid()) { lg("▶ 📝 مكان التشغيل اتغيّر أثناء الدفعة — نتايجها اتجاهلت ومابتتكتبش في الكاش"); return Pair("", false) }
-            val sb = subs[si]
-            val grid = buildGrid(sb)
-            val fl = StringBuilder()
-            for ((k, f) in sb.withIndex()) { if (k > 0) fl.append("، "); fl.append(k + 1).append(") ").append(fx(f.t, 2)).append("s") }
-            val prompt = hs.prompt(sb.size, fl.toString(), userLang, detected, conf.lang, conf.style)
-            val vis = visSel ?: EngineRegistry.vision() ?: return Pair("", false)
-            val key = pool.acquire { alive(g) } ?: break
-            try {
-                val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, hs.maxTokens, 0.0, json = true, image = grid.jpeg, model = conf.model, owner = callOwner))
-                pool.release(key, 0L)
-                if (!alive(g) || !stillValid()) { lg("▶ 📝 استجابة متأخرة بعد وقف/قفز — اتجاهلت"); return Pair("", false) }   // ممنوع كتابة الكاش من جلسة قديمة
-                val pr = hs.parse(res.text, sb.size)
-                if (pr.rejected > 0) lg("⚠ 📝 اترفض " + pr.rejected + " سطر برقم فريم غير صالح (خارج 1.." + sb.size + " أو مش صحيح)")
-                if (pr.detected.isNotEmpty() && newDetected.isEmpty()) newDetected = pr.detected
-                applyHardResult(sb, pr.lines)
-                anyOk = true; si++
-            } catch (e: LlmErr) {
-                pool.release(key, 0L)
-                if (hs.is429(e.code, e.message)) {
-                    status = "⏸ 429 — انتظار 30ث"; lg("⚠ 📝 خطأ 429 — انتظار 30 ثانية وإعادة نفس دفعة الـ" + batch.size + " فريم بالظبط (الشبكات الناجحة مدمجة idempotent فمابتتكررش)"); changed()
-                    var w = 0L; while (alive(g) && stillValid() && w < hs.wait429Ms) { Thread.sleep(200); w += 200 }   // القفز/stop بيلغي الانتظار والإعادة
-                    si = 0   // (v1518 — بطلب علي) إعادة نفس دفعة الـ60 كلها بالترتيب والتوقيتات، والدمج idempotent
-                } else { lg("❌ 📝 خطأ " + e.code + " في شبكة هاردسب: " + (e.message ?: "").take(90)); si++ }
-            } catch (e: InterruptedException) { pool.release(key, 0L); throw e
-            } catch (e: Exception) { pool.release(key, 0L); lg("❌ 📝 " + e.javaClass.simpleName + ": " + (e.message ?: "").take(80)); si++ }
-        }
-        return Pair(newDetected, anyOk)
-    }
-
-    /** (v1518) نتيجة شبكة هاردسب ← الخريطة (نفس كاش scene): سطر لكل فريم ظهر فيه هاردسب بالبوكس الثابت (x=0.5 y=0.92 w=0.85 h=0.08 من غير خلفية) */
-    private fun applyHardResult(sb: List<QF>, lines: List<HardsubPlug.HLine>) {
-        val hs = hsPlug ?: return
-        val frs = ArrayList<HFrame>()
-        for (f in sb) frs.add(HFrame(f.qk, Math.round((f.t + f.span) * 4).toInt(), f.vw, f.vh))
-        val places = ArrayList<HPlace>()
-        for (l in lines) places.add(HPlace(sb[l.frame - 1].qk, hs.box(l.original, l.translated)))
-        val noise = ArrayList<String>()
-        map.apply(frs, places, noise)
-        for (m in noise) lg(m)
-        for (f in sb) markDone(f.t, f.t + f.span)
-        if (lines.isEmpty()) lg("📝 لا هاردسب — شبكة " + sb.size + " فريم")
-        else { lg("📝 " + lines.size + " سطر هاردسب — شبكة " + sb.size + " فريم"); for (l in lines) lg("  [ف" + l.frame + "@" + fx(sb[l.frame - 1].t, 2) + "s] ← «" + l.original + "» → «" + l.translated + "»") }
-        changed()
     }
 
     private fun queueSize(): Int { synchronized(queue) { return queue.size } }
@@ -792,7 +638,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val n = sb.size
         val grid = buildGrid(sb)
         val prompt = buildPrompt(sb, grid.cols, grid.rows)
-        val system = HYBRID_SYSTEM.replace("§N§", n.toString()) + (if (hardMode()) HARD_EXTRA else NO_HARD_EXTRA)
+        val system = HYBRID_SYSTEM.replace("§N§", n.toString()) + (if (hardOn()) HARD_EXTRA else NO_HARD_EXTRA)
         val vis = visSel ?: EngineRegistry.vision() ?: run { lg("⚠ مفيش محرك بصري متاح — الشبكة اتخطت"); return }
         var last = ""
         var attempt = 0
@@ -865,7 +711,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             if (i > 0) list.append('\n')
             list.append("فريم #").append(i + 1).append(" عند ").append(fx(f.t, 3)).append("s — موضعه في الصورة: العمود ").append((i % cols) + 1).append(" الصف ").append((i / cols) + 1)
         }
-        return HYBRID_PROMPT.replace("§N§", sb.size.toString()).replace("§ROWS§", rows.toString()).replace("§COLS§", cols.toString()).replace("§LIST§", list.toString()) + (if (hardMode()) HARD_EXTRA else NO_HARD_EXTRA)
+        return HYBRID_PROMPT.replace("§N§", sb.size.toString()).replace("§ROWS§", rows.toString()).replace("§COLS§", cols.toString()).replace("§LIST§", list.toString()) + (if (hardOn()) HARD_EXTRA else NO_HARD_EXTRA)
     }
 
     /** شبكة صورة واحدة من الفريمات: إطار أبيض + علامات مواضع كل 10% (سماوي عند 50%) + شريط سفلي «#رقم  وقت بالمللي» */

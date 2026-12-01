@@ -18,8 +18,8 @@ class Pool(private val c: Conf) {
     val mains: List<String> = c.keys.dropLast(watchN)
     val watchers: List<String> = c.keys.takeLast(watchN)
     /** أقصى عدد طلبات ترجمة متوازية */
-    /** (v158) الاحتياطي = المفاتيح الاحتياطية + المنقّحين + مفاتيح الصور لو الوضع البصري مش شغّال */
-    private fun bk(): List<String> = (c.backup + c.refine + (if (VisualMode.anyActive()) emptyList() else c.visKeys.filter { it.length > 10 })).distinct()
+    /** (v158) الاحتياطي = المفاتيح الاحتياطية + المنقّحين — (v1530) مفيش مفاتيح بصري منفصلة بعد توحيد المفاتيح */
+    private fun bk(): List<String> = (c.backup + c.refine).distinct()
     /** (v158) مفتاح التنقيح بيترجم زي الأساسي، ولما التنقيح يجي دوره بيتشال من الترجمة لحد ما يخلص وبعدين يرجع يترجم */
     private val refBusy = HashSet<String>()
     @Synchronized fun loadOf(k: String): Int = load[k] ?: 0

@@ -16,11 +16,10 @@ import android.widget.LinearLayout
  * (v1466) المحرك هو المحرك الوحيد.
  */
 object TrWizard {
-    /** (v291) ⓪ المصدر: القيم المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص (أو فورًا في «بصري بس») */
+    /** (v1530) ⓪ المصدر (صوتي/بصري/هجين): القيمة المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص */
     var pSrc: String? = null
-    var pKind: String? = null
     var sourceHook: (Boolean) -> Unit = {}   // (edit) — Player بيسجّله: «بصري بس» مالوش خطة صوت
-    fun commitSource() { pSrc?.let { Cfg.put("tr_src", it) }; pKind?.let { Cfg.put("tr_vkind", it) }; pSrc = null; pKind = null }
+    fun commitSource() { pSrc?.let { Cfg.put("tr_src", it) }; pSrc = null }
     class Plan(val mode: String, val onlineId: String, val lang: String, val model: String, val method: String, val engine: String = EngineRegistry.current().id, val dialect: String = "", val live: Boolean = false, val ext: String = "", val free: String = "", val dia: String? = null, val only: Boolean = false, val conv: String = "") {
         // (v281) conv: id محرك LLM بيحوّل اللهجة بدل المحرك ("" = المحرك)
         // (v280) only: «تفريغ بس» — النص الأصلي من غير ترجمة (المحرك.transOnly)
@@ -113,7 +112,7 @@ object TrWizard {
 
 
     fun summaryLine(): String = try {
-        if (SourceMode.get() == SourceMode.VISUAL) "👁 بصري بس · " + SourceMode.kindLabel()
+        if (SourceMode.get() == SourceMode.VISUAL) "👁 بصري بس"
         else {
             val pl = savedPlan()
             if (pl == null) "" else {
@@ -130,7 +129,7 @@ object TrWizard {
                     val st = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
                     if (st != "تلقائي" && id in setOf(EngineRegistry.current().modeWav, EngineRegistry.current().modeAac)) parts.add("🎚 $st/" + Cfg.str("tone_strength", "متوسطة"))
                 }
-                if (SourceMode.get() == SourceMode.HYBRID) parts.add("👁 " + SourceMode.kindLabel())
+                if (SourceMode.get() == SourceMode.HYBRID) parts.add("👁 بصري كمان")
                 parts.joinToString(" · ")
             }
         }
@@ -179,7 +178,7 @@ object TrWizard {
     }
 
     /** [onDone] (الخطة، احفظ؟، ابدأ ترجمة؟) — بتتنده مرة واحدة لما تخلّص الخطوات */
-    fun show(act: Activity, edit: Boolean, entry: String = "", onDone: (Plan, Boolean, Boolean) -> Unit) { pSrc = null; pKind = null; Wiz(act, edit, entry) { pl, save, start -> commitSource(); onDone(pl, save, start) }.start() }   // (v427) entry="direct" = يفتح خيارات المحرك على طول
+    fun show(act: Activity, edit: Boolean, entry: String = "", onDone: (Plan, Boolean, Boolean) -> Unit) { pSrc = null; Wiz(act, edit, entry) { pl, save, start -> commitSource(); onDone(pl, save, start) }.start() }   // (v427) entry="direct" = يفتح خيارات المحرك على طول
 
     private class Wiz(val act: Activity, val edit: Boolean, val entry: String, val onDone: (Plan, Boolean, Boolean) -> Unit) {
         val th = Glass.theme()
@@ -278,6 +277,7 @@ object TrWizard {
         // شاشة واحدة بكل الأوضاع ← (للتلاتة الأولانية: لهجة ← أسلوب ← شدة) ← «بصري معاه؟» ← يطبّق ويحفظ ويقفل.
         val hubL: () -> Unit = { stepHub() }
         var mId = EngineRegistry.cfg().str("tr_mode_id", "")
+        var mSrc = SourceMode.get()   // (v1530) ⓪ المصدر المختار في الشاشة (صوتي/بصري/هجين) — الافتراضي المحفوظ
         var onlySw = false   // (v427) «تفريغ بس» وضع لوحده (ai_only)ش
         var mStyle = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
         var mDeg = Cfg.str("tone_strength", "متوسطة").ifBlank { "متوسطة" }
@@ -287,13 +287,15 @@ object TrWizard {
         fun sec(t: String) { body.addView(ui.text(t, 13f, th.primary, true).apply { setPadding(ui.dp(2), ui.dp(10), 0, ui.dp(2)) }) }
 
 
-        fun finishModes(s: String, k: String?) {
-            TrWizard.pSrc = s; if (k != null) TrWizard.pKind = k
-            if (mId in dialectModes) { Cfg.put("tone_style", if (mStyle == "تلقائي") "" else mStyle); Cfg.put("tone_strength", mDeg) }
-            if (mId == EngineRegistry.current().modeWav) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL)
-            if (mId == EngineRegistry.current().modeAac) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST)
-            EngineRegistry.cfg().put("tr_mode_id", mId); viaModes = true
-            sync()
+        fun finishModes(s: String) {
+            TrWizard.pSrc = s
+            if (s != SourceMode.VISUAL) {   // (v1530) بصري بس: مفيش إعدادات صوت بتتكتب
+                if (mId in dialectModes) { Cfg.put("tone_style", if (mStyle == "تلقائي") "" else mStyle); Cfg.put("tone_strength", mDeg) }
+                if (mId == EngineRegistry.current().modeWav) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.NORMAL)
+                if (mId == EngineRegistry.current().modeAac) Cfg.put(AudioEnc.PRESET_KEY, AudioEnc.FAST)
+                EngineRegistry.cfg().put("tr_mode_id", mId); viaModes = true
+                sync()
+            }
             done(plan(), true, !edit)
             dlg.dismiss()
         }
@@ -301,10 +303,10 @@ object TrWizard {
 
         fun afterModePick() {
             // (v410) تفريغ بس: مفيش لهجة ولا أسلوب
-            if (onlySw || mId == EngineRegistry.current().modeTxOnly) { finishModes("audio", null); return }
+            if (onlySw || mId == EngineRegistry.current().modeTxOnly) { finishModes(mSrc); return }
             // (v435) المحرك: اللهجة والأسلوب والشدة من الإعدادات زي ما هي — مفيش أسئلة تاني (تتغيّر من ⚙ ← 🌐 اللهجة والأسلوب)
             dia = TrWizard.dialectWanted(); diaSet = true
-            finishModes("audio", null)
+            finishModes(mSrc)
         }
 
 
@@ -335,6 +337,10 @@ object TrWizard {
             opt("☁ ترجمة ب${EngineRegistry.nm}", "٧٥٪ من مفاتيحك بتنسخ الكلام (مع مصدر الصوت وشرح المصطلحات والتلميحات فوق) و٢٥٪ بتترجم بالسياق · لهجات + أسلوب + شدة + ضمائر + شخصيات · محتاج مفتاح ونت", mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
             sec("✍ تفريغ بس (من غير ترجمة)")
             EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
+            sec("🎯 المصدر")   // (v1530) الأوضاع التلاتة: الاختيار بيتحفظ وبيشتغل من زرار «ترجم» بالظبط
+            opt("🎙 صوتي بس", "ترجمة الصوت بس — كل المفاتيح للصوت", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
+            opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة · كل المفاتيح للبصري", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
+            opt("🎙+👁 هجين", "الصوت والبصري مع بعض — المفاتيح بتتقسم ٧٥٪ للصوت و٢٥٪ للبصري", mSrc == SourceMode.HYBRID) { mSrc = SourceMode.HYBRID; stepModes() }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }
 

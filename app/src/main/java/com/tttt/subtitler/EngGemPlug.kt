@@ -12,7 +12,6 @@ object GemPlug : EnginePlug {
     override val modeTxOnly = "ai_only"
     override val caps = EngineCaps(dialect = true, tone = true, visual = true, translates = true, transcribeOnly = true, balanced = true, fileTranslate = true, audioIn = true, imageIn = true, search = true, json = true)
     override val llm: EngineLlm = GemLlm
-    override val hardsub: HardsubPlug get() = GemHardsub   // (v1519) W3: عقد الهاردسب ملك المحرك
     override fun promptLangs() = EngGemCatalog.langs   // (v1519) W2: كتالوج البرومبتات من ملف المحرك
     override fun promptStyles() = EngGemCatalog.styles
     override fun promptTemplates(readAsset: (String) -> String, lang: String, style: String) = EngGemCatalog.templates(readAsset, lang, style)
@@ -56,8 +55,8 @@ object GemPlug : EnginePlug {
     override val keysHintTr = " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق"
     /** (v1517) R4: حقول مزامنة/خزنة المفاتيح مملوكة لجيميناي: اسم السلك (ثابت للتوافق مع النسخ القديمة والتلفزيون) ← مفتاح الإعداد */
     override val syncKeyFields = mapOf("keys" to "e.gemini.keys", "extra" to "e.gemini.extra", "backup" to "e.gemini.backup",
-        "viskeys" to "e.gemini.viskeys", "keymodes" to "e.gemini.keymodes", "nmain" to "e.gemini.nmain", "nback" to "e.gemini.nback", "model" to "e.gemini.model", "kmode" to "e.gemini.kmode",
-        "vis_auto" to "e.gemini.visual_on", "hard_mode" to "e.gemini.hardsub")   // (v1518) + سلك الوضع البصري/الهاردسب (أسماء السلك ثابتة R8)
+        "keymodes" to "e.gemini.keymodes", "nmain" to "e.gemini.nmain", "nback" to "e.gemini.nback", "model" to "e.gemini.model", "kmode" to "e.gemini.kmode",
+        "hard_mode" to "e.gemini.hardsub")   // (v1530) ٩ حقول: viskeys/vis_auto اتلغوا — مفاتيح موحدة والمصدر بقى tr_src (سلك الهاردسب بيفضل للخانة)
     override val keys = object : EngineKeys {
         override fun all(): List<String> = GemKeys.all()
         override fun roles() = GemKeys.roles()
@@ -99,27 +98,16 @@ object GemPlug : EnginePlug {
         }
     }
     override fun createSession(a: EngineSessionArgs): EngineBackend = LocalEngine(Engine(a.conf, a.openSource, a.store, a.host, a.readAsset))
-    /** (v1518) الوضعان البصريان كإعدادات معلنة للمشغّل (R2): التخزين e.gemini.* — والهاردسب بيتغلب على البصري العادي (ممنوع الاتنين مع بعض) */
+    /** (v1530) خانة الهاردسب جوه الوضع البصري (مابقتش وضع لوحدها): مفعّلة = البصري بيترجم الهاردسب المحروق كمان؛ مش مفعّلة = بيترجم كل نص على الشاشة عداها. التخزين e.gemini.hardsub والافتراضي ON */
     override val toggles = listOf(
-        EngineToggle("visual_on", "👁 تشغيل الوضع البصري", "بيقرا النصوص المكتوبة في الصورة (لافتات · عناوين · كروت) ويترجمها جنب الترجمة الصوتية"),
-        EngineToggle("hardsub", "📝 جيميناي هارد سب", "بيترجم الترجمة المحروقة على الفيديو بس — الترجمة الصوتية بتقف خالص (مفيش باتشات ولا تفريغ)"))
-    override val textSettings = listOf(
-        EngineText("hardsub_lang", "🌐 لغة الهاردسب", "لغة الترجمة المحروقة على الفيديو — سيبها فاضية للكشف التلقائي من أول دفعة", "كشف تلقائي"))
+        EngineToggle("hardsub", "📝 ترجمة الهاردسب كمان", "في الوضع البصري (بصري بس أو هجين): فعّلها لو عايز الترجمة المحروقة في الصورة تتترجم كمان — شيلها لو عايز باقي النصوص بس من غيرها"))
     override fun toggleOn(key: String): Boolean = when (key) {
-        "visual_on" -> try { Cfg.bool("e.gemini.visual_on", true) } catch (_: Throwable) { true }
-        "hardsub" -> try { Cfg.bool("e.gemini.hardsub", false) } catch (_: Throwable) { false }
+        "hardsub" -> try { Cfg.bool("e.gemini.hardsub", true) } catch (_: Throwable) { true }   // (v1530) الافتراضي ON
         else -> false
     }
     override fun setToggle(key: String, on: Boolean) {
-        when (key) {
-            "visual_on" -> { Cfg.put("e.gemini.visual_on", if (on) "1" else "0"); if (on) Cfg.put("e.gemini.hardsub", "0") }
-            "hardsub" -> { Cfg.put("e.gemini.hardsub", if (on) "1" else "0"); if (on) Cfg.put("e.gemini.visual_on", "0") }
-        }
+        if (key == "hardsub") Cfg.put("e.gemini.hardsub", if (on) "1" else "0")   // (v1530) كتابة عادية من غير مسح إعدادات تانية
     }
-    override fun textVal(key: String): String = if (key == "hardsub_lang") try { Cfg.str("e.gemini.hardsub_lang", "").trim() } catch (_: Throwable) { "" } else ""
-    override fun setText(key: String, v: String) { if (key == "hardsub_lang") Cfg.put("e.gemini.hardsub_lang", v.trim()) }
-    /** (v1518) الهاردسب شغّال ← الترجمة الصوتية واقفة بالكامل */
-    override fun audioBlocked(): Boolean = toggleOn("hardsub")
     override val speedPresets = listOf(
         SpeedPreset("tr_gem_acc", mapOf("tr_bal" to "0", "tr_one" to "0", "dual_listen" to "2", "fastmode" to "0")),   // 🎯 دقيق
         SpeedPreset("tr_gem_fast", mapOf("tr_bal" to "0", "tr_one" to "0", "dual_listen" to "0", "fastmode" to "0")),

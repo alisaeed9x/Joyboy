@@ -2739,7 +2739,7 @@ open class PlayerActivity : Activity(), Host {
         Thread {
             try { syncTxFlag("من الأول وجديد"); engine.redoAll(true) } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
             dirty = true; curIdx = -2
-            runOnUiThread { try { player.seekTo(0) } catch (_: Throwable) {}; trAsked = true; beginTranslate() }
+            runOnUiThread { try { player.seekTo(0) } catch (_: Throwable) {}; try { if (SourceMode.get() == SourceMode.HYBRID && ::visual.isInitialized) { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}; trAsked = true; beginTranslate() }   // (v1530) «من الأول وجديد» في الهجين بيمسح المحفوظ البصري كمان
         }.apply { isDaemon = true }.start()
     }
     private fun sfClearForBatch() {
@@ -2767,11 +2767,9 @@ open class PlayerActivity : Activity(), Host {
         val asked = trAsked; trAsked = false
         if (!auto && softGate()) return
         if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false
-        if (audioBlockedNow()) {   // (v1518 — طلب علي) الهاردسب شغّال: الصوت واقف بالكامل — زرار «ترجم» بيشغّل/بيأكّد الهاردسب بدل ما يطلّعك منه
-            if (!auto) try {
-                if (::visual.isInitialized && visual.running) say("📝 " + hardsubModeName() + " شغّال بالفعل")
-                else { visAutoRun = false; visual.mode = "scene"; visualStart(); say("📝 " + hardsubModeName() + " — الترجمة الصوتية واقفة") }
-            } catch (e: Throwable) { LogStore.err("Player:beginHard", e) }
+        val srcPlan = SourceMode.startPlan()   // (v1530) قرار زرار «ترجم» الواحد من نقطة واحدة: الوضع المختار بيحدد مين يشتغل بالظبط (صوتي/بصري/هجين)
+        if (!srcPlan.audio) {   // 👁 بصري بس: مفيش صوت خالص — البصري بيشتغل من مكان التشغيل (أو من الأول لو اخترت من سؤال البداية)
+            if (!auto) try { runVisualOnly() } catch (e: Throwable) { LogStore.err("Player:beginVisual", e) }
             return
         }
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
@@ -2838,6 +2836,7 @@ open class PlayerActivity : Activity(), Host {
             engine.userPaused = false
             engineKick()
         }
+        try { if (srcPlan.visual) startVisualNow("🎙+👁 هجين") } catch (e: Throwable) { LogStore.err("Player:hybridVis", e) }   // (v1530) هجين: البصري بيشتغل مع الصوت من نفس نقطة البدء
         updateTr()
     }
     @Volatile private var appliedSig = ""
@@ -3626,7 +3625,7 @@ open class PlayerActivity : Activity(), Host {
                 fun enginePanel(kind: String): LinearLayout {
                     val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), 0, ui.dp(6), 0) }
                     val plug = try { EngineRegistry.byId(kind) ?: EngineRegistry.current() } catch (_: Throwable) { EngineRegistry.current() }   // (v1518) إعدادات المحرك المعلنة (R2)
-                    val audioOff = try { plug.audioBlocked() } catch (_: Throwable) { false }   // (v1518) الهاردسب: مفيش سرعة ولا تفريغ — الصوت واقف
+                    val audioOff = SourceMode.get() == SourceMode.VISUAL   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف
                     // (v1440) السرعة: لهذا المحرك بس
                     if (!audioOff) {
                         panel.addView(csec("السرعة"))
@@ -3645,11 +3644,7 @@ open class PlayerActivity : Activity(), Host {
                     if (!audioOff) panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })
                     // (v1518 — طلب علي) مفاتيح وحقول المحرك المعلنة جنب «تفريغ بس» — المشغّل بيرسم بس، المحرك بيتولّى التخزين والتعارض
                     for (tg in (try { plug.toggles } catch (_: Throwable) { emptyList() })) panel.addView(crow((if (plug.toggleOn(tg.key)) "☑ " else "☐ ") + tg.title, "") {
-                        plug.setToggle(tg.key, !plug.toggleOn(tg.key))
-                        if (audioBlockedNow()) {   // الهاردسب اتشغّل: الصوت يقف فورًا والبصري يبدأ
-                            try { if (engineStarted) { pauseTranslate(); say("⏸ الترجمة الصوتية وقفت — الهاردسب شغّال") } } catch (_: Throwable) {}
-                            try { if (::visual.isInitialized && !visual.running && conf.visKeys.any { it.length > 10 } && !incognito) { visual.mode = "scene"; visualStart() } } catch (_: Throwable) {}
-                        }
+                        plug.setToggle(tg.key, !plug.toggleOn(tg.key))   // (v1530) خانة الهاردسب بتأثر في تعليمات البصري الجاية بس — مابتشغّلش ولا بتطفّي حاجة لوحدها
                         again()
                     })
                     for (ts in (try { plug.textSettings } catch (_: Throwable) { emptyList() })) panel.addView(crow(ts.title, plug.textVal(ts.key).ifEmpty { ts.placeholder }) {
@@ -6128,7 +6123,7 @@ open class PlayerActivity : Activity(), Host {
         })
         engineStarted = false; updateTr()
         // «🌐 ترجمة وفرجة» من المتصفح: الترجمة تبدأ لوحدها من غير ما تدوس ▶ ترجمة
-        if (autoTr && !noSub && !askSaved && !audioBlockedNow() && SourceMode.get() != SourceMode.VISUAL) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }
+        if (autoTr && !noSub && !askSaved && SourceMode.get() != SourceMode.VISUAL) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني
     }
 
     /** (v118) تبديل جودة يوتيوب في نفس المكان من غير ما التشغيل يتقطع كتير. الجودة بتتحفظ للفيديوهات الجاية (داتا أقل) */
@@ -6562,7 +6557,7 @@ open class PlayerActivity : Activity(), Host {
                 try { player.release() } catch (_: Throwable) {}
                 buildPlayer(); initEngine()
                 try { refreshList(); updateTr() } catch (_: Throwable) {}
-                val autoOk = autoTr && !noSub && !askSaved && !audioBlockedNow() && SourceMode.get() != SourceMode.VISUAL
+                val autoOk = autoTr && !noSub && !askSaved && SourceMode.get() != SourceMode.VISUAL
                 if (autoOk) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed) beginTranslate(auto = true) }
             }
         }.apply { isDaemon = true }.start()
@@ -6637,13 +6632,13 @@ open class PlayerActivity : Activity(), Host {
             // (v213) الوضع البصري بيشتغل في صمت: حالته بتظهر في شريطه (visBar) تحت شريط الباتش الفاشل، ومفيش إشعارات على الشاشة غير الأخطاء اللي لازم تتصلّح (مفتاح ناقص / مصدر مش مدعوم)
             val important = (m.startsWith("ضيف مفتاح") || m.contains("مش مدعوم") || m.startsWith("المفاتيح") || m.startsWith("⚠")) && !(visAutoRun && !m.startsWith("المفاتيح"))
             if (important) runOnUiThread { Notice.show(this, m, 2300L) }
-        }, { }, { grabSurface() }, log = { m -> visLog(m) }, seekSeq = { visSeekSeq })
+        }, { }, { grabSurface() }, log = { m -> visLog(m) })
         // (v185) النتايج بتتحفظ مع الفيديو وبترجع لما تفتحه تاني (المتخفي: من غير حفظ)
         if (!incognito) try { visual.bind(File(File(filesDir, "visual"), Store.keyFor(vid) + ".json")) } catch (e: Throwable) { LogStore.err("Player:visualBind", e) }   // (v287) لو فشل نتايج البصري مش هتتحفظ
         // (v181) الوضع البصري تلقائي: بيشتغل لوحده مع فتح الفيديو لو فيه مفتاح للوضع البصري (ضغطة 👁 بتقفله/تشغّله، ومن الإعدادات تقدر تقفل التلقائي)
-        if ((VisualMode.auto() || audioBlockedNow()) && conf.visKeys.any { it.length > 10 } && !incognito) {   // (v1518) الهاردسب بيشتغل لوحده مع فتح الفيديو
+        if (VisualMode.auto() && conf.visKeys.any { it.length > 10 } && !incognito) {   // (v1530) البصري التلقائي بيبدأ من مكان التشغيل الحالي — مفيش بدء صامت من الصفر
             visAutoRun = true
-            h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visual.mode = "scene"; visualStart() } }, 1200)
+            h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visualStart() } }, 1200)
         }
         status = "⏳ بحمّل بيانات الفيديو…"
         val vidNow = vid
@@ -8056,36 +8051,38 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** بيطبّق الخطة على الإعدادات اللي المحرك بيقراها وبيبدأ الترجمة */
-    /** (v291) بيشغّل الخطة وبعدها بيظبط البصري حسب المصدر (صوتي: يقفله · هجين: يشغّله بنوعه) */
+    /** (v1530) منطق الوضع في نقطة واحدة: بصري بس = مفيش خطة صوت خالص · صوتي = البصري يقفل · هجين = البصري بيشتغل من beginTranslate لما الصوت يبدأ فعلًا */
     private fun runPlan(pl: TrWizard.Plan, startNow: Boolean = true) {
+        if (SourceMode.get() == SourceMode.VISUAL) { if (startNow) runVisualOnly(); return }
         runPlanCore(pl, startNow)
         if (!startNow) return   // (v399) تطبيق على المحرك بس: ماتلمسش الوضع البصري ولا تبدأ حاجة
-        if (pl.onlineId == TrPresets.HARD_ID) return
-        when (SourceMode.get()) {
-            SourceMode.AUDIO -> try {
-                try { EngineRegistry.current().setToggle("hardsub", false) } catch (_: Throwable) {}   // (v1518) أي خطة صوتية بتطلّعك من الهاردسب
-                if (::visual.isInitialized && visual.running) { visual.stop(); visOv.showBoxes(emptyList()); visAutoRun = false; visLog("🎙 صوتي بس — الوضع البصري اتقفل") }
-            } catch (e: Throwable) { LogStore.err("Player:srcAudio", e) }
-            SourceMode.HYBRID -> {
-                try { EngineRegistry.current().setToggle("hardsub", SourceMode.kind() == "hard") } catch (_: Throwable) {}   // (v1518) النوع بقى مفتاح المحرك
-                startVisualNow("🎙+👁 هجين · " + SourceMode.kindLabel())
-            }
-        }
+        if (SourceMode.get() == SourceMode.AUDIO) try {
+            if (::visual.isInitialized && visual.running) { visual.stop(); visOv.showBoxes(emptyList()); visAutoRun = false; visLog("🎙 صوتي بس — الوضع البصري اتقفل") }
+        } catch (e: Throwable) { LogStore.err("Player:srcAudio", e) }
     }
 
-    /** (v291) 👁 بصري بس: الصوت واقف، والبصري بنوعه (نصوص الشاشة / هارد سب) */
+    /** (v1530) 👁 بصري بس: الصوت واقف، والبصري بيشتغل من مكان التشغيل — لو فيه نتايج محفوظة بيسأل «من مكان التشغيل ولا من الأول؟» (نفس فكرة سؤال الصوت، والافتراضي مكان التشغيل، مفيش بدء صامت من الصفر) */
+    @Volatile private var visAskedVid = ""
     fun runVisualOnly() {
         try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}
-        try { EngineRegistry.current().setToggle("hardsub", SourceMode.kind() == "hard") } catch (_: Throwable) {}   // (v1518)
         try { conf = Cfg.snapshot() } catch (e: Throwable) { LogStore.err("Player:visOnlySnapshot", e) }
-        if (startVisualNow("👁 بصري بس · " + SourceMode.kindLabel())) say("👁 بصري بس · " + SourceMode.kindLabel() + " — الترجمة الصوتية واقفة")
+        if (::visual.isInitialized && !visual.running && visual.count > 0 && visAskedVid != vid) {
+            visAskedVid = vid
+            shDialog(320) { col, close ->
+                col.addView(shHead("فيه نتايج بصرية محفوظة للفيديو ده", "الوضع البصري يبدأ من فين؟"))
+                col.addView(shRow("📍 من مكان التشغيل الحالي", "بيتخطّى الأجزاء المفحوصة") { close(); if (startVisualNow("👁 بصري بس")) say("👁 بصري بس — الترجمة الصوتية واقفة") })
+                col.addView(shRow("🔁 من الأول وجديد", "بيمسح المحفوظ البصري") { close(); try { visual.clear(); visOv.showBoxes(emptyList()); player.seekTo(0) } catch (_: Throwable) {}; if (startVisualNow("👁 بصري بس من الأول")) say("👁 بصري بس من الأول — الترجمة الصوتية واقفة") })
+            }
+            return
+        }
+        if (startVisualNow("👁 بصري بس")) say("👁 بصري بس — الترجمة الصوتية واقفة")
     }
 
     private fun startVisualNow(tag: String): Boolean {
         try {
             if (!::visual.isInitialized) return false
-            if (!conf.visKeys.any { it.length > 10 }) { say("👁 ضيف مفتاح للوضع البصري الأول (الإعدادات ← 🔑 المفاتيح ← مفتاح الوضع البصري)"); return false }
-            visAutoRun = false; visual.mode = "scene"
+            if (!conf.visKeys.any { it.length > 10 }) { say("👁 ضيف مفتاح الأول (الإعدادات ← 🔑 المفاتيح)"); return false }   // (v1530) المفاتيح موحدة — النصيب البصري منها
+            visAutoRun = false
             if (!visual.running) visualStart()
             visLog(tag + " اتشغّل")
             return true
@@ -8121,30 +8118,14 @@ open class PlayerActivity : Activity(), Host {
         if (!keepOnly) try { if (::engine.isInitialized) engine.transOnly = false } catch (_: Throwable) {}   // (v280)
         val kv = TrPresets.apply(pr)
         if (pr.id == TrPresets.HARD_ID) {
-            // (v240) وضع ترجمة الهارد سب: بصري بس — الترجمة الصوتية واقفة، والوضع البصري بيترجم الهارد سب
-            try { if (::engine.isInitialized && engineStarted) pauseTranslate() } catch (_: Throwable) {}
-            try { conf = Cfg.snapshot() } catch (e: Throwable) { LogStore.err("Player:hardSnapshot", e) }   // (v287)
-            try {
-                if (::visual.isInitialized) {
-                    if (!conf.visKeys.any { it.length > 10 }) { say("🔤 ضيف مفتاح للوضع البصري الأول (الإعدادات ← 🔑 المفاتيح ← مفتاح الوضع البصري)"); return }
-                    visAutoRun = false; visual.mode = "scene"
-                    if (visual.running) visual.stop()
-                    visualStart(); visLog("🔤 وضع ترجمة الهارد سب اتشغّل")
-                }
-            } catch (e: Throwable) { LogStore.err("Player:hardMode", e) }
-            say("🔤 وضع ترجمة الهارد سب شغّال — الترجمة الصوتية واقفة")
+            // (v1530) بريست «👁 بصري بس»: المصدر بصري — الترجمة الصوتية واقفة والبصري بيشتغل من مكان التشغيل (ترجمة الهاردسب من خانته في اللوحة)
+            SourceMode.set(SourceMode.VISUAL)
+            runVisualOnly()
             return
         }
         try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc) } catch (e: Throwable) { LogStore.err("Player:preset", e) }
         for ((v, f) in kmLabels) v.text = f(EngineRegistry.current().keyModeIndex())
-        // الوضع البصري: يتظبط حسب البريست (يتقفل لو البريست قافله، ويشتغل لو فاتحه وفيه مفتاح بصري)
-        try {
-            if (::visual.isInitialized) {
-                if (EngineRegistry.cfg().str("visual_on", "1") == "1") {   // (v1518) مفتاح البصري المملوك للمحرك الحالي
-                    if (!visual.running && conf.visKeys.any { it.length > 10 } && !incognito) { visAutoRun = true; visual.mode = "scene"; visualStart(); visLog("👁 اتشغّل مع بريست " + pr.name) }
-                } else if (visual.running) { visual.stop(); visOv.showBoxes(emptyList()); visAutoRun = false; visLog("👁 اتقفل مع بريست " + pr.name) }
-            }
-        } catch (e: Throwable) { LogStore.err("Player:presetVis", e) }
+        // (v1530) الوضع البصري بيتحدد من beginTranslate/runPlan في نقطة واحدة حسب المصدر — مفيش فرع بصري منفصل هنا
         LogStore.add("🎛 بريست الترجمة: " + pr.name + " — " + kv.entries.joinToString(" · ") { it.key + "=" + it.value })
         say(pr.icon + " " + pr.name + " — اتظبطت كل الإعدادات")
         if (fresh) { try { player.seekTo(0) } catch (_: Throwable) {}; redoGo("🔄 بترجم من الأول بالبريست: " + pr.name) { engine.redoAll(true) } } else if (startNow) beginTranslate() else engineKick()
@@ -8436,10 +8417,7 @@ open class PlayerActivity : Activity(), Host {
     private lateinit var visBar: TextView
     private var visBarTxt = ""
     private var visAutoRun = false
-    @Volatile private var visSeekSeq = 0   // (v1518) توكن القفز الحقيقي: بيزيد مع أي seek/stop — حلقة الهاردسب بتميّز بيه القفزة عن تقدّم التشغيل الطبيعي (تعليمة مراجعة الرئيسي ١٠:٣٨)
-    private fun audioBlockedNow(): Boolean = try { EngineRegistry.current().audioBlocked() } catch (_: Throwable) { false }   // (v1518) وضع الهاردسب شغّال = الترجمة الصوتية واقفة بالكامل
-    /** (v1519) W3: اسم وضع الهاردسب من المحرك البصري الفعلي («هارد سب» لو مفيش) */
-    private fun hardsubModeName(): String = try { EngineRegistry.vision()?.plug?.hardsub?.modeNameAr ?: "هارد سب" } catch (_: Throwable) { "هارد سب" }
+    @Volatile private var visSeekSeq = 0   // (v1518) توكن القفز الحقيقي: بيزيد مع أي seek/stop — القفز بيلغي طلبات البصري الجارية (cancelCalls)
     private var visTok = 0
 
     /**
@@ -8448,7 +8426,7 @@ open class PlayerActivity : Activity(), Host {
      */
     fun visualDialog() {
         val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        visual.mode = "scene"
+
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
         val title = ui.text("👁 الوضع البصري", 15f, th.primary, true)
@@ -8459,7 +8437,8 @@ open class PlayerActivity : Activity(), Host {
         val toggle = chip("") { }
         fun paintToggle() { toggle.text = if (visual.running) "⏹ إيقاف" else "▶ تشغيل" }
         toggle.setOnClickListener {
-            if (visual.running) { visual.stop(); visLog("👁 الوضع البصري اتقفل (اللوحة)") } else { visual.mode = "scene"; visLog("👁 الوضع البصري اتشغّل (اللوحة)"); visualStart() }
+            if (visual.running) { visual.stop(); visLog("👁 الوضع البصري اتقفل (اللوحة)") } else {
+ visLog("👁 الوضع البصري اتشغّل (اللوحة)"); visualStart() }
             paintToggle()
         }
         paintToggle()
@@ -8525,7 +8504,7 @@ open class PlayerActivity : Activity(), Host {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
         box.addView(ui.text("👁 الوضع البصري", 17f, th.primary, true))
         box.addView(ui.noHint())
-        visual.mode = "scene"
+
         val st = ui.text(if (visual.running) "الحالة: شغّال — " + visual.status else "الحالة: واقف", 13f, th.text)
         box.addView(st)
         box.addView(ui.button(if (visual.running) "⏹ إيقاف" else "▶ تشغيل", true) {
@@ -8536,12 +8515,14 @@ open class PlayerActivity : Activity(), Host {
         })
         // (v185) إعادة الوضع البصري: من الأول (يمسح كل النتايج المحفوظة) أو من مكان التشغيل وقدّام بس
         box.addView(ui.button("🔁 إعادة الوضع البصري من الأول") {
-            visual.stop(); visual.clear(); visOv.showBoxes(emptyList()); visual.mode = "scene"; visualStart()
+            visual.stop(); visual.clear(); visOv.showBoxes(emptyList());
+ visualStart()
             visLog("👁 إعادة الوضع البصري من الأول (القايمة)"); Notice.show(this, "👁 بيعيد تحليل الفيديو من الأول", 2300L); d.dismiss()
         })
         box.addView(ui.button("↪ إعادة من مكان التشغيل وقدّام") {
             val t = cur / 1000.0
-            visual.stop(); visual.clearFrom(t); visOv.showBoxes(emptyList()); visual.mode = "scene"; visualStart()
+            visual.stop(); visual.clearFrom(t); visOv.showBoxes(emptyList());
+ visualStart()
             visLog("👁 إعادة الوضع البصري من " + fmtMs(cur) + " (القايمة)"); Notice.show(this, "👁 بيعيد التحليل من مكان التشغيل", 2300L); d.dismiss()
         })
         box.addView(ui.button("📸 لقطة واحدة دلوقتي") { d.dismiss(); visualSnap() })

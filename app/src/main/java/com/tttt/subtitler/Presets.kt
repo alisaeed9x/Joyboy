@@ -24,20 +24,20 @@ object TrPresets {
         val ahead = maxOf(aheadMin, main + 1).coerceAtMost(20)
         return linkedMapOf(
             "kmode" to kmode.toString(), "chunk" to chunk.toString(), "ahead" to ahead.toString(), "hls_ahead" to hls.toString(),   // (v459) كان بيفرض SPLIT_A ويتجاهل باراميتر kmode بتاع كل بريست
-            "prefine" to b(prefine), "hitiming" to b(hitiming), "soundtags" to b(soundtags), "vis_auto" to b(vis),
+            "prefine" to b(prefine), "hitiming" to b(hitiming), "soundtags" to b(soundtags), "tr_src" to (if (vis) "hybrid" else "audio"),   // (v1530) المصدر بقى tr_src (vis_auto اتلغى)
             "model" to EngineRegistry.current().modelDefault, "trstart" to "1", "keepgoing" to "1",
-            "nmain" to nm.toString(), "nback" to nb.toString(), "hard_mode" to "0")
+            "nmain" to nm.toString(), "nback" to nb.toString())
     }
 
-    /** (v240) بريست «ترجمة الهارد سب»: الوضع البصري بس (بيترجم الترجمة المحروقة + النصوص في الصورة) والترجمة الصوتية واقفة */
+    /** (v1530) بريست «بصري بس»: الوضع البصري بس (بيترجم كل نص على الشاشة + الهاردسب لو خانته مفعّلة) والترجمة الصوتية واقفة. id ثابت للتوافق */
     const val HARD_ID = "hardsub"
 
     val all: List<P> = listOf(
         P("fast", "⚡", "ترجمة سريعة", "كل المفاتيح تترجم بالتوازي (ماعدا احتياطي واحد)، مقاطع 90ث، من غير تنقيح ولا أصوات خلفية ولا وضع بصري.") { n -> mk(n, 2, 90, 4, 5, false, false, false, false) },
         P("accurate", "🎯", "ترجمة دقيقة", "مقاطع 30ث ودقة توقيت أعلى، تنقيح جزئي بمفاتيح مخصوصة، وأصوات الخلفية شغّالة.") { n -> mk(n, 1, 30, 3, 3, true, true, true, false) },
         P("transcript", "📝", "ترانسكريبشن ثم سياق", "كل المفاتيح تنسخ الكلام، وبعدها النص كله يتترجم بالسياق الكامل (ضمائر وأجناس مظبوطة).") { n -> mk(n, 4, 60, 4, 4, false, true, false, false) },
-        P("full", "👁", "شاملة (صوت + بصري)", "الصوت بدقة + تنقيح + الوضع البصري للنص اللي على الشاشة (بمفتاح الوضع البصري).") { n -> mk(n, 1, 60, 3, 3, true, true, true, true) },
-        P(HARD_ID, "🔤", "ترجمة الهارد سب (بصري بس)", "الوضع البصري بيترجم الترجمة المحروقة في الفيديو + أي نصوص في الصورة. من غير ترجمة صوتية خالص.") { _ -> linkedMapOf("hard_mode" to "1") }   // (v1518) بيراوت لمفتاح الهاردسب المملوك للمحرك عن طريق putOwned — الهاردسب لوحده (ممنوع يتجمّع مع البصري العادي)
+        P("full", "👁", "شاملة (صوت + بصري)", "الصوت بدقة + تنقيح + الوضع البصري للنص اللي على الشاشة (مفاتيح موحدة: ٢٥٪ منها للبصري).") { n -> mk(n, 1, 60, 3, 3, true, true, true, true) },
+        P(HARD_ID, "👁", "بصري بس", "الوضع البصري بيترجم كل النصوص اللي على الشاشة (والهاردسب لو خانته مفعّلة). من غير ترجمة صوتية خالص.") { _ -> emptyMap() }   // (v1530) المشغّل بيظبط tr_src=visual ويشغّل البصري من مكان التشغيل
     )
 
     fun byId(id: String) = all.firstOrNull { it.id == id }

@@ -496,8 +496,6 @@ object SettingsFuzzy {
  */
 object AdvRows {
     private class R(val tab: String, val key: String, val label: String, val kind: String, val d: Int = 1, val lo: Int = 0, val hi: Int = 0, val unit: String = "", val scale: Int = 1, val parent: String = "", val parentHideVal: String = "", val sdef: String = "", val inline: Boolean = false)   // (v1391) parent/parentHideVal: صف شرطي — يتخبّى لما مفتاح الأب يساوي القيمة دي (قيمته المحفوظة مش بتتمسح) · (v1398) sdef: الافتراضي النصي لنوع txt · (v1401) inline: الصف اترسم جوه قسم معنوي في التبويب — مش بيظهر في ذيل «إعدادات إضافية» بس التثبيت 📌 في الشريط (labelOf/isOnKey/toggleKey) يفضل شغّال
-    /** (v1519) خطة الفصل W2: صف «الوضع البصري التلقائي» من عقد المحرك الحالي — بيظهر بس لو المحرك معلن التوجل، والمفتاح بيتكتب في مساحته (مفيش مفتاح محرك مكتوب هنا) */
-    private fun visOnRow(): R? = try { EngineRegistry.current().takeIf { p -> p.toggles.any { it.key == "visual_on" } }?.let { R("general", "e." + it.id + ".visual_on", "👁 الوضع البصري التلقائي", "s01", 1) } } catch (_: Throwable) { null }
     private val rows: List<R> get() = listOf(
         R("general", "stt_vad", "🎧 تخطّي الصمت أثناء التفريغ على الجهاز (VAD)", "b", 1),   // (v1393) منقول من تبويب التفريغ الملغى
         R("music", "song_auto_id", "🎵 التعرف التلقائي على اسم الأغنية", "s01", 1, inline = true),   // (v1393) منقول من التفريغ للموسيقى · (v1404) بيترسم inline في قسم «التعرف على الأغاني»
@@ -506,7 +504,7 @@ object AdvRows {
         R("general", "onekey_rest_ms", "⏱ راحة المفتاح الواحد بين الطلبات (ثانية)", "int", 8, 0, 60, "ث", 1000),   // (v1393) منقول من الأداء
         R("general", "auto_hard", "🤖 اقتراح الترجمة الصعبة تلقائيًا لو مفيش ترجمة", "s01", 1),
         R("player", "auto_sub", "💬 فتح ملف ترجمة جنب الفيديو تلقائيًا", "s01", 1, inline = true),   // (v1393) منقول للمشغّل · (v1401) بيترسم inline في قسم «ترجمة الملفات الجانبية»
-        ) + listOfNotNull(visOnRow()) + listOf(   // (v1519) W2: صف البصري بيتبنى من عقد المحرك — سلك التلفزيون (vis_auto) بيوصله عن طريق syncKeyFields
+        ) + listOf(   // (v1530) صف «البصري التلقائي» اتلغى مع التوجل — المصدر بقى tr_src في معالج الترجمة
         R("player", "subnet_autosync", "⏱ ضبط توقيت ملف الترجمة من النت تلقائيًا", "b", 1, inline = true),   // (v1393) منقول للمشغّل · (v1401) بيترسم inline في قسم «ترجمة الملفات الجانبية»
         R("player", "player_rot_anim", "🔄 أنيميشن تدوير الشاشة في مشغّل يوتيوب", "s01", 1),
         R("player", "yt_fs_inplace", "⛶ التكبير جوه نفس المشغّل (يوتيوب)", "s01", 1),

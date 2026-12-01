@@ -2,9 +2,8 @@ package com.tttt.subtitler
 
 /** (v1503) مكالمات جيميناي للميزات الجانبية (ما اتجرّبش على جهاز). الموديل: خفيف = Models.DEFAULT، غيره = موديل الإعدادات */
 object GemLlm : EngineLlm {
-    override fun keys(wide: Boolean): List<String> =
-        if (wide) (GemKeys.list("viskeys") + GemKeys.all()).distinct() else GemKeys.all()
-    override fun visionKeys(): List<String> = GemKeys.list("viskeys").filter { it.length > 10 }.distinct()
+    override fun keys(wide: Boolean): List<String> = GemKeys.all()
+    override fun visionKeys(): List<String> = GemKeys.visualShare().filter { it.length > 10 }.distinct()   // (v1530) المفاتيح موحدة: النصيب البصري (٢٥٪ في الهجين، الكل في بصري بس)
 
     private fun model(light: Boolean): String =
         if (light) Models.DEFAULT else Cfg.str("e.gemini.model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }

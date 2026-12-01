@@ -7,14 +7,13 @@ import android.view.View
 import android.widget.*
 
 /**
- * (v1505) قسم مفاتيح وموديل جيميناي في إعدادات الموبايل (نقل من Main.kt): خانات المفاتيح (أساسي/احتياطي/إضافي/بصري)،
+ * (v1505) قسم مفاتيح وموديل جيميناي في إعدادات الموبايل (نقل من Main.kt): خانات المفاتيح (أساسي/احتياطي/إضافي)،
  * اختيار الموديل وجلب القايمة واختبار السرعة وحالة الكوتة. ما اتجرّبش على جهاز (نقل كود بدون تغيير سلوك).
  */
 class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettingsUi {
         val keys = ui.input("مفاتيح Gemini (مفتاح في كل سطر)", GemKeys.all().joinToString("\n"), 3)
         val backup = ui.input("مفاتيح احتياطية (مفتاح في كل سطر)", "", 2)
         val extra = ui.input("مفاتيح إضافية (بتتضاف للأساسية — مفتاح في كل سطر)", "", 2)
-        val vkeys = ui.input("مفاتيح الوضع البصري فقط (مفتاح في كل سطر)", Cfg.str("e.gemini.viskeys"), 2)
         // مفاتيح: كل مفتاح في خانة لوحده + زرار ＋ لإضافة أي عدد (الـ EditText الأصلي بيفضل هو مصدر الحقيقة ومش ظاهر)
         val keyLoaders = ArrayList<() -> Unit>()
         // تنبيه تكرار المفتاح: لو نفس المفتاح في أي مكان تاني (أساسي/احتياطي/إضافي) بيظهر فوقه رقم المفتاح ومكانه
@@ -95,7 +94,6 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
         val keysUi = keyRows("🔑 مفاتيح Gemini الأساسية", keys, "الأساسية")
         val backupUi = keyRows("🛟 مفاتيح احتياطية (أي باتش يرجع صفر جمل أو يفشل بيتترجم عليها بالترتيب)", backup, "الاحتياطية")
         val extraUi = keyRows("➕ مفاتيح إضافية (بتتضاف للأساسية)", extra, "الإضافية")
-        val visKeysUi = keyRows("👁 مفتاح الوضع البصري", vkeys, "البصري")
         var modelSel = Cfg.str("e.gemini.model", Models.DEFAULT)
         val model = ui.input("الموديل (اكتب يدوي أو اختار من فوق)", modelSel)
         val modelNames = Models.builtin.map { it.id }
@@ -249,18 +247,15 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
             keyGuideBtn,
             ui.button("📊 إحصائية الاستهلاك والكوتة") { StatsUi(act, ui, th).show() },
             ui.section("🔑 كل المفاتيح", true,
-                ui.noHint(), KeyStatus.row(act, ui, th), fetchModelsBtnKeys, keysUi, backupUi, extraUi)),
-        ui.section("🔑 مفتاح الوضع البصري فقط", true,
-            ui.noHint(), visKeysUi))
+                ui.noHint(), KeyStatus.row(act, ui, th), fetchModelsBtnKeys, keysUi, backupUi, extraUi)))   // (v1530) قسم مفاتيح البصري اتلغى — المفاتيح موحدة لكل الأوضاع
 
     override fun save(e: SharedPreferences.Editor) {
         e.putString("e.gemini.keys", keys.text.toString()).putString("e.gemini.backup", backup.text.toString())
             .putString("e.gemini.model", model.text.toString().trim()).putString("e.gemini.extra", extra.text.toString())
-            .putString("e.gemini.viskeys", vkeys.text.toString())
     }
     override fun refresh() = refreshChip()
     override fun reload() {
-        keys.setText(GemKeys.all().joinToString("\n")); backup.setText(""); extra.setText(""); vkeys.setText(Cfg.str("e.gemini.viskeys"))
+        keys.setText(GemKeys.all().joinToString("\n")); backup.setText(""); extra.setText("")
         val m = Cfg.str("e.gemini.model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
         model.setText(m); modelSel = m; modelDesc.text = descOf(m)
         keyLoaders.forEach { it() }

@@ -2730,8 +2730,7 @@ class Engine(
         l.addAll(conf.refine.filter { it.length > 10 && pool.ok(it) })   // (v158) مفاتيح التنقيح المخصوصة الأول
         // (v238) الاحتياطي بقى بيساعد في التنقيح الجزئي حتى لو فيه مفاتيح تنقيح (كان بيقعد فاضي لحد ما باتش يفشل)
         l.addAll(conf.backup.filter { it.length > 10 && pool.ok(it) })
-        if (!VisualMode.anyActive()) l.addAll(conf.visKeys.filter { it.length > 10 && pool.ok(it) })
-        return l.distinct()
+        return l.distinct()   // (v1530) مفاتيح البصري بقت جزء من الموحدة — مش بتتضاف هنا
     }
 
     /** طلب تنقيح جزئي على المفاتيح المخصوصة بس (429 → يعطّل المفتاح ويجرّب اللي بعده، 5xx → يعيد) */

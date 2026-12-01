@@ -517,9 +517,9 @@ object RemoteClient {
     fun hasKeys(): Boolean = EngineRegistry.current().keys.all().isNotEmpty()   // (v1517) R4: من مساحة المحرك الحالي
 
     /** (v522) كل إعدادات الترجمة اللي بتتنقل: مفاتيح المحرك + المزوّدين الخارجيين + الموديلات */
-    /** (v529) «أماكن» المفاتيح: أساسي/احتياطي/إضافي/بصري + عدد الأساسي والاحتياطي. بتتنقل زي ما هي حتى لو فاضية (عشان القديم على التلفزيون يتمسح ومفتاح ما يفضلش في مكان غلط) */
-    val PLACE_FIELDS = listOf("keys", "backup", "extra", "keymodes", "viskeys", "nmain", "nback")
-    val KEY_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback", "viskeys", "prefine", "vis_auto", "model", "audd_token", "tx_order", "ext_primary", "ext_strict", "tr_s_model", "vc_model")
+    /** (v529) «أماكن» المفاتيح: أساسي/احتياطي/إضافي + عدد الأساسي والاحتياطي. بتتنقل زي ما هي حتى لو فاضية (عشان القديم على التلفزيون يتمسح ومفتاح ما يفضلش في مكان غلط). (v1530) viskeys/vis_auto اتلغوا: المفاتيح موحدة والمصدر بقى tr_src */
+    val PLACE_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback")
+    val KEY_FIELDS = listOf("keys", "backup", "extra", "keymodes", "nmain", "nback", "prefine", "model", "audd_token", "tx_order", "ext_primary", "ext_strict", "tr_s_model", "vc_model")
 
     fun sendKeys(): String? {
         if (!hasKeys()) return "مفيش مفاتيح ${EngineRegistry.nm} على الموبايل"
