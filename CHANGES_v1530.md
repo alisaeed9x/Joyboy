@@ -11,31 +11,3 @@
 7. **الهجرة**: «البصري التلقائي» القديم ← هجين · الهاردسب لوحده القديم ← بصري بس مع الخانة مفعّلة. مفيش إعدادات بتتضمر.
 
 ⚠ ما اتجرّبش على جهاز — اللي اتأكد: فحص الكود + اختبارات CI (الهجرة + قرار الزرار + تقسيم المفاتيح). اللي محتاج تجربة على جهازك: تشغيل كل وضع من التلاتة بزرار «ترجم»، وخانة الهاردسب، وسؤال «من هنا ولا من الأول» البصري.
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v1530.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/kt_manifest.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BackupCodec.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Core.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemEngine.kt
-🗑️ حذف:   app/src/main/java/com/tttt/subtitler/EngGemHardsub.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemKeys.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemLlm.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemPlug.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemPool.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemSettings.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineApi.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineCfg.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Presets.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteClient.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Settings.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/SourceMode.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrWizard.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/VisualMode.kt
-✏️ عدّل:   app/src/test/java/devtests/engineisolationtest/EngineIsolationTest.kt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v1529-run338` (للرجوع: Actions ← Rollback)
