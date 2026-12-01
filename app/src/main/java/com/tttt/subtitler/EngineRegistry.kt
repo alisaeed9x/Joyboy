@@ -8,7 +8,9 @@ object EngineRegistry {
     const val KEY = "engine_id"
 
     /** كل المحركات المركّبة */
-    val ALL: List<EnginePlug> = listOf(GemPlug)
+    private val BASE: List<EnginePlug> = listOf(GemPlug)
+    /** المحرك التجريبي مخفي: بيظهر بس لما dev_engines = 1 */
+    val ALL: List<EnginePlug> get() = if (Cfg.bool("dev_engines", false)) BASE + EchoPlug else BASE
 
     fun byId(id: String): EnginePlug? = ALL.firstOrNull { it.id == id }
 

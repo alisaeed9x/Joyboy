@@ -1,0 +1,86 @@
+package devtests.engineisolationtest
+
+import android.content.SharedPreferences
+import com.tttt.subtitler.*
+
+/**
+ * (v1500) S9: اختبار عزل سلوكي للمحركات (بره الـAPK، زي باقي devtests). بيشغّل الكود الحقيقي (EngineRegistry · EngineCfg · EchoPlug · GemPlug)
+ * على SharedPreferences مزيّفة ويتأكد إن: الهجرة بتنقل الإعدادات القديمة، إعدادات ومفاتيح وجلسات كل محرك معزولة عن التاني، وإيكو مخفي بدون dev_engines.
+ * ما اتشغّلش لحد دلوقتي (مفيش kotlinc في بيئة البناء الحالية) — شغّله بنفس طريقة باقي devtests.
+ */
+var okN = 0; var bad = 0
+fun chk(n: String, c: Boolean) { if (c) { okN++; println("PASS $n") } else { bad++; println("FAIL $n") } }
+
+class FakePrefs : SharedPreferences {
+    val m = LinkedHashMap<String, Any?>()
+    override fun getAll(): MutableMap<String, *> = LinkedHashMap(m)
+    override fun getString(k: String?, d: String?): String? = (m[k] as? String) ?: d
+    override fun getStringSet(k: String?, d: MutableSet<String>?): MutableSet<String>? = d
+    override fun getInt(k: String?, d: Int): Int = (m[k] as? Int) ?: d
+    override fun getLong(k: String?, d: Long): Long = (m[k] as? Long) ?: d
+    override fun getFloat(k: String?, d: Float): Float = (m[k] as? Float) ?: d
+    override fun getBoolean(k: String?, d: Boolean): Boolean = (m[k] as? Boolean) ?: d
+    override fun contains(k: String?): Boolean = m.containsKey(k)
+    override fun registerOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+    override fun unregisterOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+    override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
+        val pend = LinkedHashMap<String, Any?>(); val rem = HashSet<String>(); var clr = false
+        override fun putString(k: String?, v: String?) = apply { pend[k!!] = v }
+        override fun putStringSet(k: String?, v: MutableSet<String>?) = apply { }
+        override fun putInt(k: String?, v: Int) = apply { pend[k!!] = v }
+        override fun putLong(k: String?, v: Long) = apply { pend[k!!] = v }
+        override fun putFloat(k: String?, v: Float) = apply { pend[k!!] = v }
+        override fun putBoolean(k: String?, v: Boolean) = apply { pend[k!!] = v }
+        override fun remove(k: String?) = apply { rem.add(k!!) }
+        override fun clear() = apply { clr = true }
+        override fun commit(): Boolean { apply(); return true }
+        override fun apply() { if (clr) m.clear(); rem.forEach { m.remove(it) }; m.putAll(pend) }
+    }
+}
+
+fun main() {
+    val p = FakePrefs(); Cfg.p = p
+    // --- هجرة: مفاتيح قديمة ← e.gemini.* بنفس النوع، والقديم يتمسح
+    p.m["fastmode"] = true; p.m["tr_bal"] = "1"; p.m["dual_listen"] = 2; p.m["tr_mode_id"] = "g_aac"; p.m["tr_engine"] = "gem"
+    EngineCfg.migrate(p)
+    chk("هجرة: fastmode اتنقل بنوعه", p.m["e.gemini.fastmode"] == true)
+    chk("هجرة: tr_bal", p.m["e.gemini.tr_bal"] == "1")
+    chk("هجرة: dual_listen", p.m["e.gemini.dual_listen"] == 2)
+    chk("هجرة: tr_mode_id", p.m["e.gemini.tr_mode_id"] == "g_aac")
+    chk("هجرة: القديم اتمسح", listOf("fastmode", "tr_bal", "dual_listen", "tr_mode_id", "tr_engine").none { p.m.containsKey(it) })
+    chk("هجرة: tr_engine=gem بقى engine_id=gemini", p.m["engine_id"] == "gemini")
+    EngineCfg.migrate(p)
+    chk("هجرة: تكرارها آمن", p.m["e.gemini.dual_listen"] == 2 && p.m["engine_id"] == "gemini")
+
+    // --- إيكو مخفي بدون dev_engines
+    chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini") && EngineRegistry.byId("echo") == null)
+    chk("اختيار إيكو وهو مخفي مابيغيّرش المحرك", EngineRegistry.select("echo").id == "gemini")
+    Cfg.put("dev_engines", "1")
+    chk("إيكو ظاهر مع dev_engines", EngineRegistry.ALL.map { it.id } == listOf("gemini", "echo"))
+
+    // --- عزل الإعدادات
+    val gemBefore = p.m.filterKeys { it.startsWith("e.gemini.") }.toMap()
+    chk("اختيار إيكو", EngineRegistry.select("echo").id == "echo" && EngineRegistry.current().id == "echo")
+    EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_mode_id", "e_wav")
+    chk("إعدادات إيكو في e.echo.* بس", p.m.containsKey("e.echo.fastmode") && p.m.containsKey("e.echo.tr_mode_id"))
+    chk("إعدادات جيميناي ما اتلمستش", p.m.filterKeys { it.startsWith("e.gemini.") } == gemBefore)
+    chk("مفيش مفاتيح قديمة اتكتبت", listOf("fastmode", "tr_mode_id", "tr_bal", "dual_listen").none { p.m.containsKey(it) })
+
+    // --- عزل المفاتيح
+    val gemKeys = GemPlug.keys.count()
+    chk("إضافة مفتاح إيكو", EchoPlug.keys.add("echo-key-1234567890") && !EchoPlug.keys.add("echo-key-1234567890"))
+    chk("مفاتيح جيميناي ما اتغيرتش", GemPlug.keys.count() == gemKeys && !GemPlug.keys.has("echo-key-1234567890"))
+    chk("مفتاح إيكو متخزن في e.echo.keys بس", p.m.containsKey("e.echo.keys") && !p.m.containsKey("keys"))
+    chk("إضافة مفتاح جيميناي مابتظهرش في إيكو", GemPlug.keys.add("gem-key-abcdefghij") && !EchoPlug.keys.has("gem-key-abcdefghij"))
+
+    // --- عزل الجلسات والكوتة
+    val q0 = try { Quota.used("gemini-flash-lite-latest") } catch (_: Throwable) { -1 }
+    val s = EchoSession()   // createSession بياخد Conf/Host كاملين؛ الجلسة نفسها هي اللي بتتختبر هنا
+    s.run(); s.stop()
+    chk("جلسة إيكو ماقرتش حاجة من جيميناي (الكوتة)", (try { Quota.used("gemini-flash-lite-latest") } catch (_: Throwable) { -1 }) == q0)
+
+    // --- رجوع لجيميناي: إعداداته زي ما كانت
+    EngineRegistry.select("gemini")
+    chk("رجوع لجيميناي: إعداداته كما هي", EngineRegistry.cfg().int("dual_listen", 1) == 2 && EngineRegistry.cfg().str("tr_mode_id", "") == "g_aac")
+    println("PASS=$okN FAIL=$bad"); if (bad > 0) System.exit(1)
+}
