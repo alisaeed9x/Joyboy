@@ -12,10 +12,25 @@ object GroqApi {
     const val CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
     const val ASR_MODEL = "whisper-large-v3-turbo"
     const val CHAT_MODEL = "openai/gpt-oss-120b"
+    /** (v1549) قوائم معروفة لشيبس المنتقي — النص الحر متاح لأي موديل جديد */
+    val ASR_MODELS = listOf(ASR_MODEL, "whisper-large-v3", "distil-whisper-large-v3-en")
+    val CHAT_MODELS = listOf(CHAT_MODEL, "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant")
     val CHAT_FALLBACKS = listOf("openai/gpt-oss-20b")
     /** برومبت أسلوب التفريغ العربي (بيتبعت بس لما اللغة عربي) */
     const val AR_PROMPT = "Transcribe the audio exactly as spoken, in its own language. لو الكلام عربي، فرّغه بالعامية الطبيعية زي ما بيتقال بالظبط — من غير تحويله لفصحى رسمية ولا ألفاظ قديمة."
 
+    /** (v1549) قايمة موديلات الحساب (GET /models) — بتغذّي منتقي الموديل في المشغّل */
+    fun listModels(key: String): List<String> {
+        val c = java.net.URL("https://api.groq.com/openai/v1/models").openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 15000; c.readTimeout = 20000
+        c.setRequestProperty("Authorization", "Bearer " + key)
+        try {
+            val code = c.responseCode
+            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.readBytes()?.toString(Charsets.UTF_8) ?: ""
+            if (code !in 200..299) throw java.io.IOException("HTTP " + code + " — " + body.take(80))
+            return Regex("\"id\"\s*:\s*\"([^\"]+)\"").findAll(body).map { it.groupValues[1] }.toList()
+        } finally { c.disconnect() }
+    }
     fun isoOf(name: String): String = when (name.trim().lowercase()) {
         "english", "en" -> "en"; "arabic", "ar" -> "ar"; "french", "fr" -> "fr"; "spanish", "es" -> "es"; "german", "de" -> "de"; "turkish", "tr" -> "tr"
         "russian", "ru" -> "ru"; "japanese", "ja" -> "ja"; "korean", "ko" -> "ko"; "chinese", "zh" -> "zh"; "italian", "it" -> "it"; "portuguese", "pt" -> "pt"

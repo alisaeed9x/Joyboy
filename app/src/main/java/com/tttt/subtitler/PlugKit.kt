@@ -53,3 +53,26 @@ object KitModelAsk {
         return true
     }
 }
+
+
+/** (v1549) قسم إعدادات للمحركات المحلية (من غير مفاتيح): اختيارات المحرك المعلنة + زرار مركز الموديلات */
+class KitLocalSettings(act: Activity, ui: Ui, th: Theme, plug: EnginePlug, title: String, noteText: String) : EngineSettingsUi {
+    override val modelSection: android.view.View
+    override val keyTabViews: List<android.view.View> = emptyList()
+    init {
+        val kids = ArrayList<android.view.View>()
+        kids.add(ui.text(noteText, 12f, th.muted, false))
+        for (ch in plug.choices) {
+            kids.add(ui.text(ch.title, 13f, th.text, true))
+            kids.add(ui.chips(ch.labels, { ch.labels[EngineRegistry.choiceValue(ch)] }) { n ->
+                val i = ch.labels.indexOf(n); if (i >= 0) EngineRegistry.setChoice(ch.key, i)?.let { Notice.show(act, it, 2200L) }
+            })
+            if (ch.note.isNotBlank()) kids.add(ui.text(ch.note, 12f, th.muted, false))
+        }
+        kids.add(ui.button("⬇ مركز الموديلات") { ModelCenterUi(act, Ui(act, th), th).show() })
+        modelSection = ui.section(title, false, *kids.toTypedArray())
+    }
+    override fun save(e: android.content.SharedPreferences.Editor) {}
+    override fun refresh() {}
+    override fun reload() {}
+}

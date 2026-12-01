@@ -159,6 +159,9 @@ class MainActivity : Activity() {
         TvFocus.attach(this, th.primary)   // (v477) حلقة تركيز الريموت (تلفزيون بس)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(32), 0, ui.dp(110)); layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
         val sect = EngineRegistry.current().settingsSection(this, ui, th)   // (v1505) قسم المفاتيح والموديل بتاع المحرك
+        // (v1549) أقسام باقي المحركات اللي ليها مفاتيح — تبويب 🔑 بيعرض كل المحركات مكدّسين مش المحرك الحالي بس
+        val otherSects = EngineList.ALL.filter { it.needsKey && it.id != EngineRegistry.current().id }.mapNotNull { p -> try { p.settingsSection(this, ui, th) } catch (e: Throwable) { LogStore.err("Main:engSect", e); null } }
+        fun sectsAll(): List<EngineSettingsUi> = listOfNotNull(sect) + otherSects
         var chunkSec = Cfg.int("chunk", 45).coerceIn(10, 600)
         // (v184) طول المقطع بقى أزرار ثابتة (30 / 60 / 90 / 120) بدل السلايدر — قيمة قديمة مش في الأزرار بتظهر على أقرب زرار ومابتتغيّرش إلا لو دوست
         val chunkOpts = listOf(30, 45, 60, 90, 120)
@@ -190,6 +193,7 @@ class MainActivity : Activity() {
                 .putString("gloss", gloss.text.toString())   // (v458) كان بيكتب "" دايمًا فالمسرد بيتمسح مع كل حفظ رغم إن المحرك بيقراه
                 .putString("lang", lang).putString("style", style).putString("theme", themeId)
             sect?.save(e)
+            for (os in otherSects) try { os.save(e) } catch (e: Throwable) { LogStore.err("Main:engSave", e) }   // (v1549)
             ahead.text.toString().trim().toIntOrNull()?.let { e.putInt("ahead", it) }
             atrack.text.toString().trim().toIntOrNull()?.let { e.putInt("atrack", it) }
             hlsAhead.text.toString().trim().toIntOrNull()?.let { e.putInt("hls_ahead", it.coerceIn(1, 8)) }
@@ -288,6 +292,7 @@ class MainActivity : Activity() {
                 try {
                     val was = noSaveCfg; noSaveCfg = true
                     sect.reload()
+                    for (os in otherSects) try { os.reload() } catch (_: Throwable) {}   // (v1549)
                     noSaveCfg = was
                 } catch (e: Throwable) { LogStore.err("Main:keysReload", e) }
             }
@@ -384,7 +389,12 @@ class MainActivity : Activity() {
                     ui.noHint())) }),
 
             // ===== 🔑 المفاتيح: المحرك · الوضع البصري · محركات خارجية =====
-            tab("keys", { run { sect?.keyTabViews ?: emptyList<View>() } }),
+            tab("keys", { run {   // (v1549) كل المحركات اللي ليها مفاتيح مكدّسين — المحرك الحالي الأول
+                val out = ArrayList<View>()
+                sect?.let { out.addAll(it.keyTabViews) }
+                for (os in otherSects) out.addAll(os.keyTabViews)
+                out
+            } }),
             tab("youtube", ytSettingsViews),
 
             // (v1012) 🎬 المشغّل: كل إعدادات المشغّل في قسم واحد — المظهر · الجودة · السلاسة · الخروج · (v1401) ترتيب موكاب المرحلة C المعتمد: الجودة · السلاسة · الخروج · ترجمة الملفات الجانبية · الصوت
@@ -532,11 +542,14 @@ class MainActivity : Activity() {
                     ui.button("♻ استرجع آخر نسخة تلقائية") { restoreAuto() },
                     ui.button("💾 نسخة شاملة (إعدادات + سجل المشاهدة)") { fullToFile() },
                     ui.button("📂 استرجع نسخة شاملة") { fullFromFile() }),
+                ui.section("🌐 الشبكة", false,
+                    ui.switchRow("واي فاي بس: كل نت التطبيق (تشغيل · تحميل · API) على الواي فاي — مفيش داتا موبايل خالص", Cfg.bool("wifi_only", false)) { NetGate.set(this, it) },
+                    ui.noHint()),
                 ui.section("🗂 سجل اللوجات", false,
                     ui.noHint(),
                     ui.text("كل مرة بتفتح فيديو (أو بتترجمه من الأول وجديد) بيتحفظ لوج جديد كنسخة مستقلة، معاه الجمل المترجمة اللي طلعت وقتها — حتى لو خرجت ودخلت على نفس الفيديو أو فيديو تاني. لو ما طلعتش ترجمة بيتكتب «ما طلعش مع ترجمة».", 12f, th.muted),
                     ui.switchRow("سجّل اللوجات تلقائيًا", Cfg.bool("logarc_on", true)) { Cfg.put("logarc_on", if (it) "1" else "0") },
-                    ui.button("🗂 افتح سجل اللوجات", true) { LogArchiveUi(this, ui, th).show() })) })), sp.holder) { save(); sect?.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية
+                    ui.button("🗂 افتح سجل اللوجات", true) { LogArchiveUi(this, ui, th).show() })) })), sp.holder) { save(); for (s2 in sectsAll()) s2.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية
         // رابط مباشر + المحفوظة (نافذة سفلية): حقل الرابط بيتحط هنا
         link.hint = "الصق أي لينك: فيديو مباشر / يوتيوب / صفحة فيها فيديو"; link.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val linkPlay = ui.button("▶ شغّل / اصطد الرابط", true) {
@@ -555,6 +568,7 @@ class MainActivity : Activity() {
             } catch (e: Exception) { LogStore.err("Main:382", e) }
         }
         sect?.refresh()
+        for (os in otherSects) try { os.refresh() } catch (_: Throwable) {}   // (v1549)
 
         // ===== الشاشة الرئيسية: متصفح فيديوهات الجهاز (فولدرات ← فيديوهات بصور مصغّرة) زي MX Player =====
         val lib = LibraryUi(this, ui, th, { Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).associateBy { it.id } }) { v ->
@@ -618,7 +632,7 @@ class MainActivity : Activity() {
         lib.onRenameFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.renameFolder(f) }
         lib.onDeleteFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.deleteFolder(f) }
         lib.onDetails = { v -> if (!tvItem(v)) ops.details(v, Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).firstOrNull { it.id == v.videoId }) }
-        val qui = QueueUi(this, ui, th); queueUi = qui; qui0 = qui; settingsDlg0 = settingsDlg; settingsShow = { t -> settingsDlg.setFilter(null); if (fromPlayer) settingsDlg.show(t) else { showTabFn(7); settingsDlg.showEmbedded(t) } }
+        val qui = QueueUi(this, ui, th); queueUi = qui; qui0 = qui; settingsDlg0 = settingsDlg; settingsShow = { t -> for (s2 in sectsAll()) try { s2.reload() } catch (_: Throwable) {}; settingsDlg.setFilter(null); if (fromPlayer) settingsDlg.show(t) else { showTabFn(7); settingsDlg.showEmbedded(t) } }
         // (v820) إعدادات الصفحة: نفس صفحة الإعدادات بس مفلترة على أقسام الصفحة (PageSettings) — الشاملة بتفضل زي ما هي (settingsShow بتشيل الفلتر)
         pageSettingsShow = { pg -> if (!fromPlayer) { settingsDlg.setFilter(PageSettings.sections(pg), PageSettings.title(pg)); showTabFn(7); settingsDlg.showEmbedded(null) } }
         settingsBack = { settingsDlg.back() }
@@ -764,7 +778,7 @@ class MainActivity : Activity() {
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
                 if (i == 7 && prevTab != 7) tabBeforeSettings = prevTab
-                if (prevTab == 7 && i != 7) { try { save(); sect?.refresh() } catch (_: Throwable) {} }
+                if (prevTab == 7 && i != 7) { try { save(); for (s2 in sectsAll()) s2.refresh() } catch (_: Throwable) {} }   // (v1549)
                 curTab = i
                 NavOrigin.mainTab(i)   // (v1006)
                 NetLedger.tab(when (i) { 0 -> "فيديوهات"; 1, 4 -> "يوتيوب"; 5 -> "مركز التحميل"; 7 -> "الإعدادات"; else -> "تبويب $i" })
@@ -896,7 +910,7 @@ class MainActivity : Activity() {
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
         // لو مفيش مفتاح المحرك: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
-        frame.post { permFlow { ensureKeysSoft { sect?.reload(); doScan() } } }
+        frame.post { permFlow { ensureKeysSoft { sect?.reload(); for (os in otherSects) try { os.reload() } catch (_: Throwable) {}; doScan() } } }   // (v1549)
         try { TvSync.install(this) } catch (_: Throwable) {}
         // (v727) «وضع الواجهة» القديم اتشال من الموبايل: نرجّعه للأصلي من غير مزامنة   // (v568) مزامنة الإعدادات للتلفزيون من أي شاشة
         frame.post { handleLinkIntent(intent) }; frame.post { handleExternal(intent) }; frame.post { handleClipBubbleIntent(intent) }

@@ -14,6 +14,10 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
         val keys = ui.input("مفاتيح Gemini (مفتاح في كل سطر)", GemKeys.all().joinToString("\n"), 3)
         val backup = ui.input("مفاتيح احتياطية (مفتاح في كل سطر)", "", 2)
         val extra = ui.input("مفاتيح إضافية (بتتضاف للأساسية — مفتاح في كل سطر)", "", 2)
+        // (v1550) الحقول ما بتتحفظ في التخزين إلا لو المستخدم لمّسها فعلًا — قبل كده أي حفظ تلقائي للإعدادات كان بيكتب القيم القديمة/الفاضية فوق مفاتيح اتضافت من شاشة المشغّل أو الترحيب، فكانت المفاتيح بتختفي
+        private val dirtyF = HashSet<android.widget.EditText>()
+        private var loadingF = false
+        private fun trackF(et: android.widget.EditText) { et.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(s: android.text.Editable?) { if (!loadingF) dirtyF.add(et) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} }) }
         // مفاتيح: كل مفتاح في خانة لوحده + زرار ＋ لإضافة أي عدد (الـ EditText الأصلي بيفضل هو مصدر الحقيقة ومش ظاهر)
         val keyLoaders = ArrayList<() -> Unit>()
         // تنبيه تكرار المفتاح: لو نفس المفتاح في أي مكان تاني (أساسي/احتياطي/إضافي) بيظهر فوقه رقم المفتاح ومكانه
@@ -96,6 +100,7 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
         val extraUi = keyRows("➕ مفاتيح إضافية (بتتضاف للأساسية)", extra, "الإضافية")
         var modelSel = Cfg.str("e.gemini.model", Models.DEFAULT)
         val model = ui.input("الموديل (اكتب يدوي أو اختار من فوق)", modelSel)
+        init { trackF(keys); trackF(backup); trackF(extra); trackF(model) }
         val modelNames = Models.builtin.map { it.id }
         val modelDesc = ui.text("", 12f, th.muted)
         fun descOf(id: String) = (Models.builtin.firstOrNull { it.id == id }?.desc ?: "موديل يدوي") + " — استهلاك النهارده: " + Quota.used(id) + " / " + Models.quotaOf(id) + " (تقريبي، بيتصفّر 00:00 PT)"   // (v1395) إشعار «موديل أحدث» الميت اتحذف مع ModelWatch
@@ -250,15 +255,19 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
                 ui.noHint(), KeyStatus.row(act, ui, th), fetchModelsBtnKeys, keysUi, backupUi, extraUi)))   // (v1530) قسم مفاتيح البصري اتلغى — المفاتيح موحدة لكل الأوضاع
 
     override fun save(e: SharedPreferences.Editor) {
-        e.putString("e.gemini.keys", keys.text.toString()).putString("e.gemini.backup", backup.text.toString())
-            .putString("e.gemini.model", model.text.toString().trim()).putString("e.gemini.extra", extra.text.toString())
+        if (dirtyF.contains(keys)) e.putString("e.gemini.keys", keys.text.toString())
+        if (dirtyF.contains(backup)) e.putString("e.gemini.backup", backup.text.toString())
+        if (dirtyF.contains(extra)) e.putString("e.gemini.extra", extra.text.toString())
+        if (dirtyF.contains(model)) e.putString("e.gemini.model", model.text.toString().trim())
     }
     override fun refresh() = refreshChip()
     override fun reload() {
+        loadingF = true
         keys.setText(GemKeys.all().joinToString("\n")); backup.setText(""); extra.setText("")
         val m = Cfg.str("e.gemini.model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
         model.setText(m); modelSel = m; modelDesc.text = descOf(m)
         keyLoaders.forEach { it() }
         refreshChip()
+        loadingF = false; dirtyF.clear()
     }
 }

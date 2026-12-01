@@ -69,6 +69,8 @@ object WhisperPlug : EnginePlug {
         EngineChoice("lang", "🗣 لغة الكلام", "تلقائي بيكتشف من أول مقاطع فيها كلام ويثبّت اللغة", "لو الاكتشاف التلقائي غلط اختار اللغة يدوي", 0,
             langLabels, langLabels, langLabels.map { "🗣 لغة الكلام: $it" }))
 
+    override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi =
+        KitLocalSettings(act, ui, th, this, "🧠 ويشبر", "تفريغ على الجهاز من غير نت ولا مفاتيح — أدق لكن أثقل، ومحتاج موديل منزّل من مركز الموديلات.")   // (v1549)
     override fun attach() {
         if (!available()) return
         try {

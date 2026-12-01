@@ -30,12 +30,12 @@ object GroqPlug : EnginePlug {
         EngineChoice("batch", "⏱ طول المقطع", "كل مقطع بيتبعت لجروك مرة واحدة", "المقطع الأطول = طلبات أقل لكن ترجمة بتبان أبطأ", 1,
             listOf("٣٠ ثانية", "٦٠ ثانية", "١٢٠ ثانية"), listOf("٣٠ث", "٦٠ث", "١٢٠ث"),
             listOf("⏱ مقطع جروك: ٣٠ ثانية", "⏱ مقطع جروك: ٦٠ ثانية", "⏱ مقطع جروك: ١٢٠ ثانية")))
-    override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi? =
-        KitSettings(act, ui, th, cfg, "⚡ جروك", listOf(
-            KitField("keys", "مفاتيح Groq (مفتاح في كل سطر)", 3),
-            KitField("model", "موديل التفريغ", 1, GroqApi.ASR_MODEL),
-            KitField("chat_model", "موديل الترجمة", 1, GroqApi.CHAT_MODEL)),
-            "تفريغ سحابي بـ Whisper + ترجمة بـ gpt-oss على Groq. محتاج مفتاح (مجاني). بيشتغل لوحده من غير أي محرك تاني.")
+    override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GroqSettings(act, ui, th)   // (v1549) قسم مخصوص: منتقي موديلات بدل النص الحر
+    override val hasModelChoice: Boolean get() = true   // (v1549) منتقي موديل التفريغ من قايمة جروك (زرار 🔄 «دوّر على موديل» في شيت المشغّل)
+    override fun modelIds(): List<String> = GroqApi.ASR_MODELS
+    override fun listModels(key: String): List<ModelRow> = GroqApi.listModels(key).filter { it.contains("whis" + "per", ignoreCase = true) }.map { ModelRow(it, "") }
+    override fun currentModel(): String = cfg.str("model", GroqApi.ASR_MODEL)
+    override fun setModel(id: String) { cfg.put("model", id) }
     override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean {
         if (keysReady()) return false
         KitKeyAsk.ask(act, this, kit, "محرك جروك محتاج مفتاح Groq (مجاني من console.groq.com ← API Keys).", onSaved); return true
@@ -120,4 +120,33 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
         for (part in texts.chunked(40)) out.addAll(withKeys { key -> GroqApi.translate(key, cm, part, srcLang, d, log) })
         return out
     }
+}
+
+
+/** (v1549) قسم إعدادات جروك: مفاتيح + شيبس اختيار لموديل التفريغ والترجمة + خانة نص حر متقدمة لكل واحد */
+class GroqSettings(act: android.app.Activity, ui: Ui, th: Theme) : EngineSettingsUi {
+    private val cfg = GroqPlug.cfg
+    private val keysIn = ui.input("مفاتيح Groq (مفتاح في كل سطر)", cfg.str("keys", ""), 3)
+    private val modelIn = ui.input("اسم موديل تفريغ يدوي (متقدم)", cfg.str("model", GroqApi.ASR_MODEL), 1)
+    private val chatIn = ui.input("اسم موديل ترجمة يدوي (متقدم)", cfg.str("chat_model", GroqApi.CHAT_MODEL), 1)
+    // (v1550) ما يتحفظش إلا اللي المستخدم لمّسه فعلًا — حماية من مسح المفاتيح بحفظ تلقائي وحقول قديمة
+    private val dirtyF = HashSet<android.widget.EditText>()
+    private var loadingF = false
+    private fun trackF(et: android.widget.EditText) { et.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(s: android.text.Editable?) { if (!loadingF) dirtyF.add(et) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} }) }
+    init { trackF(keysIn); trackF(modelIn); trackF(chatIn) }
+    override val modelSection: android.view.View = ui.section("⚡ جروك — الموديلات", false,
+        ui.text("اختار من القايمة أو اكتب اسم موديل يدوي في الخانة المتقدمة. زرار «🔄 دوّر على موديل» في شيت الترجمة على المشغّل بيجيب القايمة الكاملة من حسابك.", 12f, th.muted, false),
+        ui.text("موديل التفريغ (صوت ← نص):", 13f, th.text, true),
+        ui.chips(GroqApi.ASR_MODELS, { modelIn.text.toString() }) { n -> modelIn.setText(n) }, modelIn,
+        ui.text("موديل الترجمة (نص ← نص):", 13f, th.text, true),
+        ui.chips(GroqApi.CHAT_MODELS, { chatIn.text.toString() }) { n -> chatIn.setText(n) }, chatIn)
+    override val keyTabViews: List<android.view.View> = listOf(ui.section("⚡ جروك", false,
+        ui.text("تفريغ سحابي سريع + ترجمة على Groq. محتاج مفتاح (مجاني من console.groq.com ← API Keys). بيشتغل لوحده من غير أي محرك تاني.", 12f, th.muted, false), keysIn))
+    override fun save(e: android.content.SharedPreferences.Editor) {
+        if (dirtyF.contains(keysIn)) e.putString(cfg.key("keys"), keysIn.text.toString().trim())
+        if (dirtyF.contains(modelIn)) e.putString(cfg.key("model"), modelIn.text.toString().trim().ifBlank { GroqApi.ASR_MODEL })
+        if (dirtyF.contains(chatIn)) e.putString(cfg.key("chat_model"), chatIn.text.toString().trim().ifBlank { GroqApi.CHAT_MODEL })
+    }
+    override fun refresh() {}
+    override fun reload() { loadingF = true; keysIn.setText(cfg.str("keys", "")); modelIn.setText(cfg.str("model", GroqApi.ASR_MODEL)); chatIn.setText(cfg.str("chat_model", GroqApi.CHAT_MODEL)); loadingF = false; dirtyF.clear() }
 }

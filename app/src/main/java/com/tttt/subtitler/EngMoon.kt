@@ -55,6 +55,8 @@ object MoonPlug : EnginePlug {
         EngineChoice("model", "🌙 موديل مونشاين (واللغة)", "كل موديل للغة واحدة — لازم يكون منزّل من «مركز الموديلات» في صفحة المزيد", "الأكبر أدق لكن أبطأ. ياباني/صيني/كوري/عربي رخصتهم غير تجارية", 1,
             models.map { it.label + " (~" + it.mb + "MB)" }, models.map { it.label }, models.map { "🌙 موديل مونشاين: " + it.label }))
 
+    override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi =
+        KitLocalSettings(act, ui, th, this, "🌙 مونشاين", "تفريغ على الجهاز من غير نت ولا مفاتيح — محتاج موديل منزّل من مركز الموديلات.")   // (v1549)
     override fun attach() {
         try {
             ModelDl.register(models.map { m ->
