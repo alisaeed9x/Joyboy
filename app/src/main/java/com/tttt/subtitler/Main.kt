@@ -846,7 +846,7 @@ class MainActivity : Activity() {
         }
         // (v823) كبسولة ⚙️ الصفحة: عايمة بس فوق الصفحة (مش صف) — لازقة فوق الشريط السفلي
         if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
-        LegacyMigrations.run()   // (v1510) ترحيلات التنظيف القديمة في LegacyMigrations.kt
+        LegacyMigrations.run(this)   // (v1510) ترحيلات التنظيف القديمة في LegacyMigrations.kt
         if (fromPlayer) {
             setContentView(FrameLayout(this))
             settingsDlg.show(intent?.getStringExtra("tab"))   // من غير قسم محدد = قايمة الإعدادات كاملة

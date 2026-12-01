@@ -131,7 +131,7 @@ class Engine(
     /** لما الباتشات حوالين مكان التشغيل تخلص: كمّل ترجمة باقي الفيديو (قدّام ثم من الأول) بدل ما تقف */
     @Volatile var keepGoing = true
     /** ترجمة في الخلفية من غير مشغّل: بيمشي من أول مقطع ناقص وبيخلص لوحده */
-    @Volatile override var headless = false
+    @Volatile var headless = false
     /** ترجمة باتشات محددة بس (0-based) — بعد ما تخلص المحرك بيستنى ومابيكمّلش لقدّام */
     @Volatile var onlyChunks: IntRange? = null
     /** لو اتحدد: المحرك يبدأ من المقطع ده بدل مكان التشغيل لحد ما المشاهدة توصله */
@@ -145,8 +145,8 @@ class Engine(
     @Volatile private var gapScanClean = false
     @Volatile var stoppedFlag = false
         private set
-    override var onFinished: ((Boolean) -> Unit)? = null
-    @Volatile override var fatal: String? = null
+    var onFinished: ((Boolean) -> Unit)? = null
+    @Volatile var fatal: String? = null
         private set
     @Volatile private var source: AudioSource? = null
     private val rr = AtomicInteger(0)
@@ -2820,7 +2820,7 @@ class Engine(
                 var n = 0
                 synchronized(lock) {
                     val cur = subs.toMutableList()
-                    if (!refineSaved) { refineSaved = true; versions.add(Version("قبل التنقيح", subs, convDialect.ifBlank { "فصحى" })); while (versions.size > 12) versions.removeAt(0) }
+                    if (!refineSaved) { refineSaved = true; versions.add(TrVersion("قبل التنقيح", subs, convDialect.ifBlank { "فصحى" })); while (versions.size > 12) versions.removeAt(0) }
                     for (q in 0 until ca.length()) {
                         val c = ca.optJSONObject(q) ?: continue
                         val k = c.optInt("i", -1); if (k < 0 || k >= part.size) continue
@@ -2850,9 +2850,9 @@ class Engine(
 
     // --- ترجمة قالب الـ prompt للغات اللي ملهاش قالب جاهز (_translatePromptTemplate) ---
     // ===== أدوات يدوية من المشغّل (أزرار الشاشة الكاملة في نسخة الـ HTML) =====
-    val versions = java.util.concurrent.CopyOnWriteArrayList<Version>()
+    val versions = java.util.concurrent.CopyOnWriteArrayList<TrVersion>()
 
-    fun saveVersion(name: String, dialect: String = convDialect.ifBlank { "فصحى" }) { versions.add(Version(name, subs, dialect)); while (versions.size > 12) versions.removeAt(0) }
+    fun saveVersion(name: String, dialect: String = convDialect.ifBlank { "فصحى" }) { versions.add(TrVersion(name, subs, dialect)); while (versions.size > 12) versions.removeAt(0) }
     /** يرجّع نص الترجمة (translated) بس من نسخة محفوظة على الجمل المطابقة (نفس البداية والأصل)، والجمل الجديدة بتفضل زي ما هي */
     fun applyVersion(i: Int): Int {
         val v = versions.getOrNull(i) ?: return 0
