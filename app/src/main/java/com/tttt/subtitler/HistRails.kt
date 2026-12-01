@@ -25,11 +25,11 @@ import java.io.File
 object HistRails {
     private const val CAP = 60
 
-    fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null) {
+    fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null, page0: Int = 0) {   // (v1537) page0: يفتح على تاب التحميلات مباشرة لو 1
         val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
         val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
-        var page = 0
+        var page = page0.coerceIn(0, 1)
         val tabs = ArrayList<TextView>()
         val cw = ui.dp(150)
         val chh = cw * 9 / 16

@@ -42,6 +42,8 @@ class LibraryUi(
     var onYtPick: ((NpItem) -> Unit)? = null
     var onWebSearch: ((String) -> Unit)? = null
     var onUniSearch: ((String) -> Unit)? = null   // (v345) 🔎 بحث شامل
+    var onNavTab: ((Int) -> Unit)? = null        // (v1537) شريحة «موسيقى» في المفهوم الجديد
+    var onOpenDownloads: (() -> Unit)? = null    // (v1537) شريحة «تحميلات» في المفهوم الجديد
     /** (v345) نتايج البحث المحلي (من غير المخفي) — للبحث الشامل */
     fun searchHits(q: String): List<VideoItem> = try { VideoLib.search(visible(), q) } catch (_: Throwable) { emptyList() }
     fun playItem(v: VideoItem) = onPlay(v)
@@ -444,6 +446,29 @@ class LibraryUi(
         sRow.addView(searchEt, LinearLayout.LayoutParams(0, -2, 1f))
         sRow.addView(uniBtn, LinearLayout.LayoutParams(ui.dp(46), ui.dp(44)).apply { marginStart = ui.dp(6) })
         root.addView(sRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(2)) })
+        // (v1537) مفهوم التصميم الجديد: شرائح «الكل · فيديو · موسيقى · تحميلات» تحت البحث — التصميم الجديد بس
+        if (Design.isNew() && !audio) {
+            val defs = listOf("الكل", "فيديو", "موسيقى", "تحميلات")
+            var sel = 0
+            val row2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+            val chips2 = defs.mapIndexed { i, n ->
+                ui.text(n, 13f, th.text, false).apply {
+                    gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(7), ui.dp(16), ui.dp(7)); isClickable = true
+                    setOnClickListener {
+                        when (i) {
+                            2 -> onNavTab?.invoke(1)
+                            3 -> onOpenDownloads?.invoke()
+                            else -> { sel = i; if (curFolder != null || inRecents || query.isNotEmpty()) { curFolder = null; inRecents = false; query = ""; try { searchEt.setText("") } catch (_: Throwable) {} }; render(); listV.setSelection(0) }
+                        }
+                        chips2.forEachIndexed { j, c -> c.background = ui.box(if (j == sel) th.primary else th.card, if (j == sel) th.primary else th.border, 18, 1); c.setTextColor(if (j == sel) th.onPrimary else th.text) }
+                    }
+                }
+            }
+            chips2.forEach { c -> row2.addView(c, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) }) }
+            chips2[0].background = ui.box(th.primary, th.primary, 18, 1); chips2[0].setTextColor(th.onPrimary)
+            chips2.forEachIndexed { j, c -> if (j != 0) { c.background = ui.box(th.card, th.border, 18, 1) } }
+            root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(row2) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
+        }
         // (v471) لوحة البداية (أكمل المشاهدة + آخر المضافات + البلاطات) اتشالت بطلب صاحب التطبيق — dashBox ما بقاش بيتعلّق في الواجهة
         if (Design.isNew() && !audio) root.addView(dashBox, LinearLayout.LayoutParams(-1, -2))   // (v1222) الشكل الجديد: كارت «كمّل المشاهدة» فوق القايمة
 

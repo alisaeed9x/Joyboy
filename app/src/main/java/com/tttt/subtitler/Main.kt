@@ -563,6 +563,7 @@ class MainActivity : Activity() {
         lib.onYtPick = { n -> playYt(n.id, n.title) }   // (v344) بحث الفيديوهات: اقتراح يوتيوب = فيديو
         lib.onWebSearch = { q -> webSearch(q) }
         lib.onUniSearch = { q -> globalSearch(q) }   // (v469) D4 بحث شامل موسّع (مكتبة + موسيقى + سجل يوتيوب + أقسام الإعدادات)
+        lib.onNavTab = { t -> showTabFn(t) }; lib.onOpenDownloads = { openHistRails(1) }   // (v1537) شرائح المفهوم
         lib.onDash = { a -> when (a) { "yt" -> { openYoutube() }; "music" -> showTabFn(1); "browser" -> { save(); NavAnim.set(curTab, 2); startActivity(Intent(this, BrowserActivity::class.java)) }; "tvfiles" -> startActivity(Intent(this, TvFilesActivity::class.java)); "tvvideos" -> XferUi.browseTv(this) } }   // (v469) D3 بلاطات لوحة البداية · (v607) مركز النقل
         // ===== ترجمة في الخلفية: من ⋮ على الفيديو/الفولدر =====
         fun startBg(vs: List<VideoItem>) {
@@ -1722,11 +1723,11 @@ class MainActivity : Activity() {
     private var saveFn: () -> Unit = {}   // (v407) save() دالة محلية في onCreate — بنمسكها هنا
     fun showYtHistory() { try { showTabFn(4); ytUi?.tapTab(BottomNav.YT_ME - BottomNav.YT_HOME, false) } catch (e: Throwable) { LogStore.err("Main:ytHist", e) } }   // (v1105 Y5) سجل يوتيوب = تبويب «أنت»
     /** (v1522) شاشة السجل الموحّدة (بطلب علي): نفس شاشة زرار السجل العلوي — ميديا/يوتيوب/متصفح بتتشغّل من مكانها */
-    fun openHistRails() { try { val th = Themes.current(); HistRails.show(this, Ui(this, th), th, { kind, src, ref, title -> when {
+    fun openHistRails(page0: Int = 0) { try { val th = Themes.current(); HistRails.show(this, Ui(this, th), th, { kind, src, ref, title -> when {
         src == "youtube" -> playYt(ref, title, false)
         src == "local" -> play("", android.net.Uri.parse(ref), true)
         else -> openLink(ref)
-    } }, if (DeviceUi.isTv(this)) null else navPickFn) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
+    } }, if (DeviceUi.isTv(this)) null else navPickFn, page0) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
     private fun tvToLauncher(show: String) {
         try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", show)); finish() }
         catch (_: Throwable) { showTabFn(0) }

@@ -78,6 +78,8 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
     private lateinit var aaB: TextView
     private lateinit var sleepB: TextView
     private val slim: Boolean = try { a.slim() } catch (_: Throwable) { false }
+    /** (v1537) مفهوم التصميم الجديد على الموبايل: شريط بسيط — ⏮ ▶ ⏭ بس مع شريط التقدّم؛ باقي الأدوات من صفحة الترجمة وقوائم المشغّل */
+    private val concept: Boolean = try { MtGlass.on() && !DeviceUi.isTv(act) } catch (_: Throwable) { false }
 
     private fun btn(label: String, onClick: (View) -> Unit): TextView = IconTextView(act).apply {   // (v527) IconTextView: ⏸ ▶ ⏮ ⏭ بتترسم أيقونة (خطين متوازيين) بدل رمز الخط اللي على TCL كان بيطلع شكل «i»
         text = label; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
@@ -145,6 +147,14 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         }
         val hs = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; addView(row, FrameLayout.LayoutParams(-1, -2)) }
         view.addView(hs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
+        if (concept && !slim) conceptTrim(row)   // (v1537)
+    }
+
+    /** (v1537) المفهوم: نخلي ⏮ ▶ ⏭ بس في الشريط السفلي (بقية الأزرار بتفضل موجودة في صفحة الترجمة وقوائم المشغّل) */
+    private fun conceptTrim(row: LinearLayout) {
+        try {
+            for (i in 0 until row.childCount) { val v = row.getChildAt(i); v.visibility = if (i == 0 || i == 2 || i == 4) View.VISIBLE else View.GONE }
+        } catch (_: Throwable) {}
     }
 
     fun poke() { h.removeCallbacks(hideRun); if (visible) h.postDelayed(hideRun, 5000L) }
@@ -185,6 +195,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
             } else { speedB.text = "⏩ " + a.speedLabel(); fitB.text = "⬛ " + a.fitLabel() }
             ccB.alpha = if (a.ccOn()) 1f else 0.4f
             audB.visibility = if (a.hasAudio()) View.VISIBLE else View.GONE
+            if (concept && !slim) try { val row = audB.parent as? LinearLayout; if (row != null) conceptTrim(row) } catch (_: Throwable) {}   // (v1537)
         } catch (_: Throwable) {}
     }
 
