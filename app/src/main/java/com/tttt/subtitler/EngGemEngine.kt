@@ -1491,10 +1491,18 @@ class Engine(
                 if (fresh.isEmpty() && empties < (if (w.silent) 1 else 3)) {
                     empties++
                     if (fastLatched && !tx && !w.silent && !SongHint.on() && blk("light") && lightRetry.add(i)) host.log("⚡ باتش ${i + 1}: رجع فاضي — إعادة ببرومبت خفيف على مفتاح تاني (قبل الطابور الاحتياطي)")   // (v1139)
-                    pool.markBad(key)
-                    if (!w.silent) host.log("⚠ المقطع ${i + 1} رجع من غير جمل رغم وجود صوت — إعادة محاولة ($empties/3)")
-                    switchKey(key)?.let { key = it }
-                    nap(400); continue
+                    if (w.silent) {
+                        // (v1559) مقطع صامت (موسيقى/مؤثرات من غير كلام): الرد الفاضي الصالح = تأكيد مفيش كلام، مش فشل مفتاح — المفتاح ميتحرقش 🔴،
+                        // ولو مفيش مفتاح فاضي للتأكيد بنتقبل الصمت من رد واحد بدل ما الباتش يفضل يلف بين المفاتيح للأبد (rehome بيصفّر عداد الإعادات)
+                        val alt = try { switchKey(key) } catch (_: RehomeEx) { null }
+                        if (alt != null) { key = alt; nap(400); continue }
+                        host.log("🔇 المقطع ${i + 1} صامت — اتقبل من غير جمل من أول رد صالح")
+                    } else {
+                        pool.markBad(key)
+                        host.log("⚠ المقطع ${i + 1} رجع من غير جمل رغم وجود صوت — إعادة محاولة ($empties/3)")
+                        switchKey(key)?.let { key = it }
+                        nap(400); continue
+                    }
                 }
                 // (دمج v1070) باتش فاضي مابقاش يتعلّم «خلص» — قبل كده applyChunk كان بيمسح failed وبيعلّم done فالثغرة كانت بتضيع نهائي
                 if (fresh.isEmpty() && !w.silent) {
