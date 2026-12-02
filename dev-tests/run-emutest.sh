@@ -19,3 +19,5 @@ if [ -n "$GEMINI_KEYS" ] || [ -n "$GEMINI_KEY" ] || [ -n "$GROQ_KEYS" ] || [ -n 
 fi
 python3 dev-tests/emutest.py
 adb logcat -d > emu-out/logcat.txt 2>&1 || true
+# مقارنة الترجمة بالمرجع (لو فيه ملفات تقدم اتسحبت)
+python3 dev-tests/srt_compare.py emu-out/progress || true
