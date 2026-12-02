@@ -139,6 +139,8 @@ interface EnginePlug {
     fun needModel(act: Activity): Boolean = false
     /** (v1555) فحص نقي من غير واجهة: الموديل المحلي المطلوب مش منزّل؟ (محركات الجهاز بس — السحابية false دايمًا) — لبوابة البدء الموحدة واختبارات العقود */
     fun modelMissing(): Boolean = false
+    /** (v1566) موديلات المحرك المحلي للاختيار من شيت المشغّل: (الليبل، منزّل؟) — فاضية = المحرك مالوش موديل محلي. الاختيار بيتكتب بـ setChoice("model", i) */
+    fun localModelItems(): List<Pair<String, Boolean>> = emptyList()
     /** المحرك تحت ضغط/تحميل زيادة دلوقتي (المشغّل بيعرض تنبيه توقف) */
     fun overloaded(): Boolean = false
     fun keysReady(): Boolean = keys.count() > 0

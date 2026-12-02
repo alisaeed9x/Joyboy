@@ -45,9 +45,16 @@ object MoonPlug : EnginePlug {
     fun entryId(m: M) = "moon-" + m.id
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
     fun modelDir(m: M = model()): File? = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) }
+    /** (v1566) الموديل الفعلي الشغّال: المختار لو منزّل، وإلا أول موديل منزّل (بنفس اللغة الأول) — بيمنع فحص «بيز مش متنزّل» الغلط لما تكون منزّل tiny/small من غير ما تختارهم */
+    fun activeModel(): M {
+        val sel = model()
+        if (modelDir(sel) != null) return sel
+        return models.firstOrNull { it.lang == sel.lang && modelDir(it) != null } ?: models.firstOrNull { modelDir(it) != null } ?: sel
+    }
     /** (v1548) بدء ترجمة من غير موديل منزّل: سؤال واضح بيفتح مركز الموديلات */
-    override fun modelMissing(): Boolean = modelDir() == null   // (v1555) الفحص النقي لبوابة البدء الموحدة
-    override fun modelName(): String = model().label   // (v1556) getter الموديل الموحّد — الموديل الحالي من اختيار «موديل مونشاين»
+    override fun modelMissing(): Boolean = modelDir(activeModel()) == null   // (v1566) الفحص على الموديل الفعلي بعد الرجوع لأي موديل منزّل
+    override fun modelName(): String = activeModel().label   // (v1566) الموديل الشغّال فعلًا بعد الرجوع
+    override fun localModelItems(): List<Pair<String, Boolean>> = models.map { (it.label + " (~" + it.mb + "MB)") to (modelDir(it) != null) }   // (v1566) اختيار الموديل من شيت المشغّل
     override fun needModel(act: android.app.Activity): Boolean {
         if (!modelMissing()) return false
         return KitModelAsk.ask(act, "موديل مونشاين " + model().label + " لسه منزّلش.")
@@ -76,7 +83,7 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
     @Volatile private var trPath = ""
     override fun chunkSec(): Int = 30
     override fun notReady(): String? {
-        val m = MoonPlug.model()
+        val m = MoonPlug.activeModel()
         if (MoonPlug.modelDir(m) == null) return "موديل مونشاين " + m.label + " لسه منزّلش — نزّله من «المزيد ← مركز الموديلات»"
         return null
     }
@@ -89,10 +96,11 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
         return t
     }
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
-        val m = MoonPlug.model()
+        val m = MoonPlug.activeModel()
         val dir = MoonPlug.modelDir(m) ?: throw FatalEngineErr("موديل مونشاين مش منزّل")
         val pcm = AsrClean.pcm(wav) ?: throw java.io.IOException("صيغة الصوت مش مدعومة")
         val t0 = System.currentTimeMillis()
+        if (m != MoonPlug.model()) log("🔀 الموديل المختار مش منزّل — شغّال بـ" + m.id + " المنزّل")
         log("🌙 بدأ التفريغ (" + m.id + "): " + "%.0f".format(durSec) + "ث صوت")
         val t = load(dir, m.arch)
         val r = t.transcribeWithoutStreaming(pcm, 16000)
@@ -106,9 +114,9 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
         return m.lang to out
     }
     override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
-        if (MoonPlug.model().lang == "ar") { log("ℹ موديل عربي: التفريغ بس من غير ترجمة"); return texts }
+        if (MoonPlug.activeModel().lang == "ar") { log("ℹ موديل عربي: التفريغ بس من غير ترجمة"); return texts }
         log("🌍 ترجمة جوجل المجانية (فصحى): " + texts.size + " جملة")
-        return GFreeTr.translate(texts, "ar", MoonPlug.model().lang)
+        return GFreeTr.translate(texts, "ar", MoonPlug.activeModel().lang)
     }
     override fun onClose() { tr = null; trPath = "" }
 }

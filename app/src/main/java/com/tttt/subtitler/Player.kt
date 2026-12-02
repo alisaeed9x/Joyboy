@@ -2707,16 +2707,6 @@ open class PlayerActivity : Activity(), Host {
     /** (v685) الأمر جه بعد اختيار «كمّل / من هنا / من الأول» (أو من الموبايل) — ما نسألش تاني */
     @Volatile private var trAsked = false
     @Volatile private var trHere = false
-    private fun trChoiceDialog() {
-        val n = try { engine.subs.size } catch (_: Throwable) { 0 }
-        shDialog(320) { col, close ->   // (v1326) نفس شيت قايمة «ترجم» بدل الدايلوج القديم (GAlert) — آخر مسار كان بيفتح الشكل القديم
-            val pctS = try { val dd = player.duration / 1000.0; if (dd > 0) (engine.coveredSec() * 100 / dd).toInt().coerceIn(0, 100).toString() + "٪ من الفيديو · " else "" } catch (_: Throwable) { "" }   // (v1448) نسبة التغطية
-            col.addView(shHead("فيه ترجمة محفوظة للفيديو ده ($pctS$n جملة)", "اختار تكمّل إزاي"))
-            col.addView(shRow("▶ كمّل الباقي (بيتخطّى المترجم)", "") { close(); trAsked = true; beginTranslate() })
-            col.addView(shRow("📍 كمّل من مكان التشغيل الحالي", "") { close(); trAsked = true; trHere = true; beginTranslate() })
-            col.addView(shRow("🔁 ترجم من الأول وجديد", "القديمة تتحفظ في 🗂") { close(); trFresh() })
-        }
-    }
     private fun studioAsk(vidNow: String) { studioAskOpen = false }   // (v1037) الاستوديو اتمسح — ما بقاش فيه مصدر ترجمة تاني يتسأل عليه
     /** (v1171) النوع المحفوظ (⚙ تفريغ/ترجمة) هو المرجع قبل أي «من الأول»: بيظبط علم التفريغ في المحركين لو اتلخبط (كان «من الأول وجديد» بيشغّل ترجمة والنوع تفريغ) وبيكتب النتيجة في اللوج */
     private fun syncTxFlag(why: String) {
@@ -2742,6 +2732,36 @@ open class PlayerActivity : Activity(), Host {
             dirty = true; curIdx = -2
             runOnUiThread { try { player.seekTo(0) } catch (_: Throwable) {}; try { if ((SourceMode.get() == SourceMode.HYBRID || SourceMode.get() == SourceMode.HARDHYBRID) && ::visual.isInitialized) { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}; trAsked = true; beginTranslate() }   // (v1530) «من الأول وجديد» في الهجين بيمسح المحفوظ البصري كمان · (v1550) + صوت مع هاردسب
         }.apply { isDaemon = true }.start()
+    }
+    /** (v1566 — بند ٩ من ليستة علي) ويشبر/مونشاين عند ضغطة «ترجم»: لو فيه أكتر من موديل منزّل بنسأل أنهي موديل (وفي ويشبر لغة الكلام كمان) — مفيش بدء صامت بموديل افتراضي. true = السؤال اتعرض والبدء بيكمّل من جواه */
+    private fun localModelAskIfNeeded(): Boolean {
+        val pl = try { EngineRegistry.current() } catch (_: Throwable) { return false }
+        val items = try { pl.localModelItems() } catch (_: Throwable) { emptyList() }
+        val dlIdx = items.indices.filter { items[it].second }
+        if (dlIdx.size < 2) return false
+        val mc = pl.choices.firstOrNull { it.key == "model" } ?: return false
+        val lc = pl.choices.firstOrNull { it.key == "lang" }
+        shDialog(340) { col, close ->
+            col.addView(shHead("🎙 هتفرّغ بأنهي موديل؟", "الموديلات المنزّلة عندك — اللغة بتتبع الموديل نفسه في مونشاين"))
+            val curM = EngineRegistry.choiceValue(mc)
+            for (mi in dlIdx) col.addView(shRow((if (mi == curM) "● " else "○ ") + items[mi].first, "") {
+                close(); EngineRegistry.setChoice("model", mi)?.let { say(it) }; trAsked = true; beginTranslate()
+            })
+            if (lc != null) {
+                val curL = EngineRegistry.choiceValue(lc)
+                col.addView(shRow("🗣 لغة الكلام: " + lc.labels.getOrElse(curL) { "تلقائي" }, "دوس للتغيير", true) {
+                    close()
+                    shDialog(340) { col2, close2 ->
+                        col2.addView(shHead("🗣 لغة الكلام", "تلقائي بيكتشف اللغة من أول مقاطع فيها كلام"))
+                        lc.labels.forEachIndexed { li, lb -> col2.addView(shRow((if (li == curL) "● " else "○ ") + lb, "") {
+                            close2(); EngineRegistry.setChoice("lang", li); trAsked = true; beginTranslate()
+                        }) }
+                    }
+                })
+            }
+            col.addView(shNote("الاختيار بيتحفظ — وتقدر تغيّر الموديل من ⚙ الترجمة ← الموديل"))
+        }
+        return true
     }
     private fun sfClearForBatch() {
         val u = uri?.toString() ?: ""
@@ -2781,6 +2801,8 @@ open class PlayerActivity : Activity(), Host {
             if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
             if (block == "model" && try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
         }
+        // (v1566 — بند ٩) محرك على الجهاز وفيه أكتر من موديل منزّل: اختيار الموديل/اللغة قبل البدء — مفيش بدء صامت بموديل افتراضي
+        if (!auto && !asked && try { localModelAskIfNeeded() } catch (e: Throwable) { LogStore.err("Player:modelAsk", e); false }) return
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
         // (v467) اللغة الأساسية: البدء التلقائي بيحترمها، واليدوي (زرار «ترجم») بيفرض الترجمة ويلغي أي تخطي حصل في نفس الجلسة
         if (::engine.isInitialized) { engine.baseLangCode = Cfg.str("base_lang", "ar"); if (auto) engine.skipIfBaseLang = true else { engine.skipIfBaseLang = false; if (engine.baseSkipped) { engine.baseSkipped = false; engine.transOnly = false } } }
@@ -2811,8 +2833,8 @@ open class PlayerActivity : Activity(), Host {
             if (!auto && !asked && !remote) h.post { try { trStartSheet(window.decorView) } catch (_: Throwable) {} }   // (v1379) الشيت الجديد   // (v1374 — بطلب علي) كانت بتتجاهل الدايلوج في التصميم الجديد فمابيحصلش حاجة
             return
         }
-        // (v685) فيه ترجمة محفوظة ناقصة: اسأل (كمّل الباقي / من مكان التشغيل / من الأول وجديد) بدل ما يكمّل لوحده
-        if (!auto && !asked && ::engine.isInitialized && !engineStarted && !freshOnce && engine.subs.isNotEmpty()) { LogStore.add("❔ فيه ترجمة محفوظة ناقصة — بسأل (كمّل/من مكان التشغيل/من الأول)"); trChoiceDialog(); return }
+        // (v685 → v1566 — قرار علي) سؤال «في ترجمة محفوظة» اتشال بالكامل: المحفوظ الناقص بيتكمّل دايمًا من غير سؤال (الإعادة من الصفر من 🗂 / «ترجم من الأول وجديد»)
+        if (!auto && !asked && ::engine.isInitialized && !engineStarted && !freshOnce && engine.subs.isNotEmpty()) LogStore.add("♻ فيه ترجمة محفوظة ناقصة (" + engine.subs.size + " جملة) — مكملين من غير سؤال")
         dismissStrip()
         if (noSub) { noSub = false; if (!ccOn) ccToggleFn() }   // بدأت ترجمة: رجّع إظهار الترجمة
         // (v134) الترجمة تبدأ من المكان اللي واقف فيه في الفيديو (مش من الأول): المؤشر بيتحط على باتش الوقت الحالي، واللي اتترجم قبل كده بيتخطّى
@@ -3694,6 +3716,21 @@ open class PlayerActivity : Activity(), Host {
                         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
                         dv.setContentView(bx); dv.show()
                     })
+                    // (v1566 — بند ٨ب) اختيار الموديل المحلي من جوه الشيت: المنزّل ✅ بيشتغل بدوسة، غير المنزّل ⬇ بيفتح مركز الموديلات
+                    val lmItems = try { plug.localModelItems() } catch (_: Throwable) { emptyList() }
+                    if (lmItems.isNotEmpty()) {
+                        panel.addView(csec("الموديل"))
+                        val curM = try { plug.choices.firstOrNull { it.key == "model" }?.let { EngineRegistry.choiceValue(it) } } catch (_: Throwable) { null } ?: -1
+                        val flM = shFlow()
+                        lmItems.forEachIndexed { mi, it ->
+                            val (lb, dl) = it
+                            flM.addView(shChip((if (dl) "" else "⬇ ") + lb, dl && mi == curM) {
+                                if (dl) { EngineRegistry.setChoice("model", mi)?.let { m -> say(m) }; again() }
+                                else ModelCenterUi(this, Ui(this, th), th).show()
+                            }, clp())
+                        }
+                        panel.addView(flM, LinearLayout.LayoutParams(-1, -2))
+                    }
                     panel.addView(shNote(if (plug.keysReady()) "المفاتيح: ✅ " + plug.keys.summary() else "⚠ مفيش مفتاح للمحرك ده — ضيفه من 🔑 المفاتيح", !plug.keysReady()))   // (v1532) كانت «✅ موجودة» دايمًا حتى من غير مفتاح
                     if (plug.hasModelChoice) panel.addView(crow("🔄 دوّر على موديل", "", true) { close(); h.post { modelsPick() } })   // (v1532) بس للمحرك اللي عنده اختيار موديل من قايمة
                     return panel

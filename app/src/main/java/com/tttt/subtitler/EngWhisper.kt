@@ -57,9 +57,16 @@ object WhisperPlug : EnginePlug {
 
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
     fun modelFile(m: M = model()): File? { val d = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) } ?: return null; return File(d, m.file) }
+    /** (v1566) الموديل الفعلي الشغّال: المختار لو منزّل، وإلا أول موديل منزّل — بيمنع فحص «بيز مش متنزّل» الغلط لما تكون منزّل tiny/small من غير ما تختارهم */
+    fun activeModel(): M {
+        val sel = model()
+        if (modelFile(sel) != null) return sel
+        return models.firstOrNull { modelFile(it) != null } ?: sel
+    }
     /** (v1548) بدء ترجمة من غير موديل منزّل: سؤال واضح بيفتح مركز الموديلات */
-    override fun modelMissing(): Boolean = available() && modelFile() == null   // (v1555) الفحص النقي لبوابة البدء الموحدة
-    override fun modelName(): String = model().label   // (v1556) getter الموديل الموحّد — الموديل الحالي من اختيار «موديل ويشبر»
+    override fun modelMissing(): Boolean = available() && modelFile(activeModel()) == null   // (v1566) الفحص على الموديل الفعلي بعد الرجوع لأي موديل منزّل
+    override fun modelName(): String = activeModel().label   // (v1566) الموديل الشغّال فعلًا بعد الرجوع
+    override fun localModelItems(): List<Pair<String, Boolean>> = models.map { (it.label + " (~" + it.mb + "MB)") to (modelFile(it) != null) }   // (v1566) اختيار الموديل من شيت المشغّل
     override fun needModel(act: android.app.Activity): Boolean {
         if (!modelMissing()) return false
         return KitModelAsk.ask(act, "موديل ويشبر " + model().label + " لسه منزّلش.")
@@ -92,7 +99,7 @@ class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
     override fun chunkSec(): Int = 30
     override fun notReady(): String? {
         if (!WhisperPlug.available()) return "ويشبر مش مدعوم على جهازك (محتاج معالج 64-bit)"
-        val m = WhisperPlug.model()
+        val m = WhisperPlug.activeModel()
         if (WhisperPlug.modelFile(m) == null) return "موديل ويشبر " + m.label + " لسه منزّلش — نزّله من «المزيد ← مركز الموديلات»"
         return null
     }
@@ -117,7 +124,9 @@ class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
         return h
     }
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
-        val file = WhisperPlug.modelFile() ?: throw FatalEngineErr("موديل ويشبر مش منزّل")
+        val am = WhisperPlug.activeModel()
+        if (am != WhisperPlug.model()) log("🔀 الموديل المختار مش منزّل — شغّال بـ" + am.id + " المنزّل")
+        val file = WhisperPlug.modelFile(am) ?: throw FatalEngineErr("موديل ويشبر مش منزّل")
         val pcm = toFloats(wav) ?: throw java.io.IOException("صيغة الصوت مش مدعومة")
         val vad = ModelDl.byId(WhisperPlug.VAD_ID)?.let { ModelDl.ready(it) }?.let { File(it, WhisperPlug.VAD_FILE).path } ?: ""
         if (vad.isEmpty()) ModelDl.byId(WhisperPlug.VAD_ID)?.let { if (!ModelDl.state(it.id).running) ModelDl.start(it) }
@@ -126,7 +135,7 @@ class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
         val useLang = manual.ifEmpty { lang }
         val thr = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 4)
         val t0 = System.currentTimeMillis()
-        log("📴 بدأ التفريغ (" + WhisperPlug.model().id + "): " + "%.0f".format(durSec) + "ث صوت · " + thr + " خيوط")
+        log("📴 بدأ التفريغ (" + am.id + "): " + "%.0f".format(durSec) + "ث صوت · " + thr + " خيوط")
         val c = ctx(file.path)
         val hb = java.util.concurrent.atomic.AtomicBoolean(false)
         Thread { try { while (!hb.get()) { Thread.sleep(20_000L); if (hb.get()) break; log("📴 لسه بيفرّغ · تقدم " + WhisperLib.nProgress() + "٪") } } catch (_: Throwable) {} }.apply { isDaemon = true; start() }
