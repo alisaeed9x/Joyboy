@@ -6,7 +6,7 @@ import json, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 OUT = "emu-out"
-PKG = "com.tttt.subtitler"
+PKG = "com.tttt.joyboy"
 os.makedirs(OUT, exist_ok=True)
 LOG = []
 
