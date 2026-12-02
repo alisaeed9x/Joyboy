@@ -3645,7 +3645,7 @@ open class PlayerActivity : Activity(), Host {
                     val plug = try { EngineRegistry.byId(kind) ?: EngineRegistry.current() } catch (_: Throwable) { EngineRegistry.current() }   // (v1518) إعدادات المحرك المعلنة (R2)
                     val audioOff = !SourceMode.startPlan().audio   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف · (v1550) + هاردسب بس
                     // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
-                    if (!audioOff && plug.speedPresets.isNotEmpty()) {
+                    if (plug.speedPresets.isNotEmpty()) {   // (v1560) السرعة بتظهر في كل المصادر وبتتطبّق على المصدر المختار (البصري: كثافة المسح)
                         panel.addView(csec("السرعة"))
                         val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
                         panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> Cfg.put(engKey(kind, "spd"), st.toString()); setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() })
@@ -6404,6 +6404,13 @@ open class PlayerActivity : Activity(), Host {
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {   // (v1518) قفز المستخدم فقط (مش الانتقال التلقائي/الداخلي) بيبطّل دفعات الهاردسب الجارية ويقطع طلب الشبكة
                 if (VisualMode.seekInvalidates(reason)) { visSeekSeq++; try { if (::visual.isInitialized) visual.cancelCalls() } catch (_: Throwable) {} }   // إلغاء مالك الجلسة دي بس
+                // (v1560 — طلب علي) السحب في شريط التقديم بيمسح النتايج البصرية القديمة من مكان السحب وقدّام زي الصوتية بالظبط — البصري بيعيد المسح من المكان الجديد
+                if (VisualMode.seekInvalidates(reason)) try {
+                    if (::visual.isInitialized && !remote && SourceMode.startPlan().visual) {
+                        val t0 = newPosition.positionMs / 1000.0
+                        Thread { try { visual.clearFrom(t0) } catch (_: Throwable) {}; runOnUiThread { try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {} } }.start()
+                    }
+                } catch (_: Throwable) {}
             }
             override fun onIsPlayingChanged(p: Boolean) {
                 val t = if (p) "⏸" else "▶"; if (!buffering) { ctl.play.text = t; morphText(fsPlayB, t); if (::centerPlay.isInitialized) morphText(centerPlay, t) }; centerPlay.visibility = if (pipNow() || busyShown() || (fullMode && chromeShown && !Design.isNew())) View.GONE else if (buffering || (Design.isNew() && fullMode && chromeShown)) View.VISIBLE else if (p) (if (ytPage && !fullMode && pageCpShow) View.VISIBLE else View.GONE) else View.VISIBLE
@@ -6742,19 +6749,7 @@ open class PlayerActivity : Activity(), Host {
             var useSaved = true
             val pk = if (logArcPlay == null && !freshOnce && !incognito) try { eng.peekSaved() } catch (_: Throwable) { null } else null
             if (pk != null && switchRebuild) log("♻ كمّلنا الترجمة المحفوظة (" + pk.subs + " جملة) من غير سؤال — تبديل محرك")
-            if (pk != null && !switchRebuild) {
-                val latch = java.util.concurrent.CountDownLatch(1)
-                runOnUiThread {
-                    val dur = maxOf(try { eng.durationSec() } catch (_: Throwable) { 0.0 }, (try { player.duration } catch (_: Throwable) { 0L }).let { if (it > 0) it / 1000.0 else 0.0 }, pk.lastEnd)
-                    val pct = if (dur > 0) (pk.coveredSec * 100 / dur).toInt().coerceIn(1, 100) else 0
-                    if (isFinishing || isDestroyed) { latch.countDown(); return@runOnUiThread }
-                    shConfirm("في ترجمة محفوظة بتغطي " + pct + "٪ من الفيديو", "تستعملها؟ (" + pk.subs + " جملة)", listOf(
-                        ShBtn("أيوه، كمّل من مكانها", SH_BLUE) { useSaved = true; latch.countDown() },
-                        ShBtn("لا، ابدأ من الصفر", SH_RED) { useSaved = false; latch.countDown() }), onCancel = { useSaved = true; latch.countDown() })
-                }
-                try { latch.await(15, java.util.concurrent.TimeUnit.MINUTES) } catch (_: InterruptedException) {}
-                log(if (useSaved) "♻ المستخدم وافق على الترجمة المحفوظة" else "🆕 المستخدم رفض الترجمة المحفوظة — بدأت من الصفر")
-            }
+            if (pk != null && !switchRebuild) log("♻ كمّلنا الترجمة المحفوظة (" + pk.subs + " جملة) من غير سؤال")   // (v1560 — قرار علي) سؤال «في ترجمة محفوظة» اتشال بالكامل: المحفوظ بيتكمّل دايمًا (إعادة من الصفر من 🗂/إعادة الترجمة)
             val savedPos0 = if (!useSaved) 0.0 else try { eng.load() } catch (e: Throwable) { LogStore.err("Player:load", e); 0.0 }
             val viewLog = logArcPlay
             if (viewLog != null) try { LogArchive.readSubs(applicationContext, viewLog)?.let { eng.loadSnapshot(it); log("🗂 اتحمّلت ${it.size} جملة من اللوج المحفوظ (${LogArchive.translatedCount(it)} مترجمة)") } } catch (e: Throwable) { LogStore.err("Player:logarcLoad", e) }

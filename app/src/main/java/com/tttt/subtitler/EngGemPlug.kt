@@ -107,6 +107,11 @@ object GemPlug : EnginePlug {
     override fun setToggle(key: String, on: Boolean) {
         if (key == "hardsub") Cfg.put("e.gemini.hardsub", if (on) "1" else "0")   // (v1530) كتابة عادية من غير مسح إعدادات تانية
     }
+    /** (v1560) لغة الهاردسب (زي الـHTML): فاضية = كشف تلقائي من أول سطر محروق ظاهر؛ محددة = بيقرا السطور بنفس اللغة دي بس */
+    override val textSettings = listOf(
+        EngineText("hlang", "🔤 لغة الهاردسب", "لغة الترجمة المحروقة في الفيديو (مثلًا: إنجليزي). سيبها فاضية للكشف التلقائي من أول سطر ظاهر", "تلقائي"))
+    override fun textVal(key: String): String = if (key == "hlang") try { Cfg.str("e.gemini.hlang", "") } catch (_: Throwable) { "" } else ""
+    override fun setText(key: String, v: String) { if (key == "hlang") Cfg.put("e.gemini.hlang", v.trim()) }
     override val speedPresets = listOf(
         SpeedPreset("tr_gem_acc", mapOf("tr_bal" to "0", "tr_one" to "0", "dual_listen" to "2", "fastmode" to "0")),   // 🎯 دقيق
         SpeedPreset("tr_gem_fast", mapOf("tr_bal" to "0", "tr_one" to "0", "dual_listen" to "0", "fastmode" to "0")),

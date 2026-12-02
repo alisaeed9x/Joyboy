@@ -8,11 +8,7 @@ package com.tttt.subtitler
 object SourceMode {
     const val AUDIO = "audio"; const val VISUAL = "visual"; const val HYBRID = "hybrid"
     const val HARDSUB = "hardsub"; const val HARDHYBRID = "hardhybrid"
-    /** (v1556) المحرك البصري/الهجين بيثبّت مصدره بنفسه — باقي المحركات: الاختيار المحفوظ زي الأول */
-    private fun forced(): String? = try { EngineRegistry.current().forcedSource } catch (_: Throwable) { null }
-    fun get(): String = try { forced() ?: Cfg.str("tr_src", AUDIO).let { if (it == VISUAL || it == HYBRID || it == HARDSUB || it == HARDHYBRID) it else AUDIO } } catch (_: Throwable) { AUDIO }
-    /** (v1556) مصدر الاختيار الحر للمحركات العادية: القيمة المحفوظة بعد تحويل القديم (هاردسب بس ← بصري · صوت + هاردسب ← هجين) */
-    fun savedFree(): String = try { Cfg.str("tr_src", AUDIO).let { when (it) { VISUAL, HARDSUB -> VISUAL; HYBRID, HARDHYBRID -> HYBRID; else -> AUDIO } } } catch (_: Throwable) { AUDIO }
+    fun get(): String = try { Cfg.str("tr_src", AUDIO).let { if (it == VISUAL || it == HYBRID || it == HARDSUB || it == HARDHYBRID) it else AUDIO } } catch (_: Throwable) { AUDIO }
     fun visualOn(): Boolean = get() != AUDIO
     /** الجزء البصري مقصور على الترجمة المحروقة (هاردسب بس / صوت + هاردسب) */
     fun hardsubOnly(): Boolean = get().let { it == HARDSUB || it == HARDHYBRID }

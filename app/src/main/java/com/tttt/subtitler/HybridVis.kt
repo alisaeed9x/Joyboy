@@ -50,11 +50,11 @@ object HybridVis {
     const val DIFF_GRID = 24
     const val TEXT_GRID = 48
     const val LEAD_Q = 2                 // النص يبدأ يظهر قبل توقيته بنص ثانية
-    const val LAG_Q = 2                  // ويفضل بعد نهايته بنص ثانية
+    const val LAG_Q = 1                  // ويفضل بعد نهايته بربع ثانية (v1560: كان نص ثانية — الترجمة كانت بتفضل بعد الكلام)
     const val MAX_SEGMENT_Q = 32         // أقصى مدة لنص واحد مستمر: 8 ثواني
     const val RENDER_SANITY_Q = 40       // مقطع أطول من 10ث = شاذ، مايتعرضش
     const val MERGE_SIM = 0.72           // تشابه نصين عشان يتعبروا نفس الجملة
-    const val MIN_DISPLAY_Q = 6          // أقل مدة عرض: 1.5 ثانية
+    const val MIN_DISPLAY_Q = 4          // أقل مدة عرض: ثانية (v1560: كان 1.5ث — الجمل القصيرة كانت بتطوّل عن الكلام)
     const val EVENT_LOG_MAX = 2000
 
     fun lum(argb: Int): Float =

@@ -47,12 +47,13 @@ class VisualMode(
         fun anyActive(): Boolean = active.get() > 0
         /** (v1518 — مراجعة الرئيسي ١٠:٤٠) سياسة تصنيف قفزات التشغيل: قفز المستخدم (DISCONTINUITY_REASON_SEEK=1) وتعديله (SEEK_ADJUSTMENT=2) بس اللي بيبطّلوا دفعة هاردسب جارية — الانتقال التلقائي (0) والتخطي/الإزالة/الداخلي (3،4،5) = تشغيل طبيعي مابيبطّلش */
         fun seekInvalidates(reason: Int): Boolean = reason == 1 || reason == 2
-        const val STEP = 1.0            // خطوة مسح الفريمات من الملف (زي مسح الـ HTML)
-        const val LIVE_STEP = 0.5       // خطوة الالتقاط الحي من الشاشة (m3u8)
+        const val STEP = 1.0            // خطوة مسح الفريمات من الملف (زي مسح الـ HTML) — المتوازن
+        const val LIVE_STEP = 0.5       // خطوة الالتقاط الحي من الشاشة (m3u8) — المتوازن
+        /** (v1560 — طلب علي) سرعة الترجمة (سريع/متوازن/دقيق) بتتطبّق على البصري: سريع = فريمات أقل وأرخص · دقيق = فريمات أكتر وتوقيت أدق */
+        private fun speedMul(): Double = try { when (Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false))) { Pipe.Speed.FAST -> 1.5; Pipe.Speed.BALANCED -> 1.0; else -> 0.5 } } catch (_: Throwable) { 1.0 }
         const val CELL_MAX = 480        // أكبر ضلع لخلية الفريم جوه الشبكة (480×270 للأفقي)
         const val DEADLINE = 15.0       // لو مكان التشغيل قرّب من أقدم فريم في الطابور بأقل من كده نبعت من غير ما نستنى 30
         const val SNAP_DUR = 6.0        // ثواني عرض نتيجة اللقطة
-        const val FADE = 0.2            // ثواني الظهور/الاختفاء التدريجي
         const val REST_MIN = 2_500L     // أقل راحة لنفس المفتاح بين طلبين
         const val REST_MAX = 20_000L
         /** (v249) تشغيل تلقائي مع فتح أي فيديو — الافتراضي **مقفول**: الوضع البصري ما بيشتغلش لوحده إلا من البريسيتس (أو زرار 👁 / الإعدادات). مفتاح مستقل `vis_open_auto` عشان بريست بيكتب `tr_src=hybrid` ما يفتحش التشغيل التلقائي عند فتح الفيديو */
@@ -66,12 +67,7 @@ class VisualMode(
         const val HARD_EXTRA = "\n\n✅✅✅ وضع ترجمة الهارد سب (يغلب أي شيء قبله): الترجمة المحروقة (hardsub) المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية هي المطلوب الأساسي — سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. سجّل كمان أي نصوص تانية مكتوبة في الصورة (لافتات، عناوين، كروت، كتابات). الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         const val HARD_ONLY_EXTRA = "\n\n🔥🔥🔥 وضع الهاردسب فقط (يغلب أي شيء قبله): المطلوب الوحيد هو الترجمة المحروقة (hardsub) — سطور الحوار المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية. سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. ممنوع منعًا باتًا تسجيل أي نص تاني في الصورة (لافتات، عناوين، كروت، كتابات، أسماء) — تجاهلها كلها تمامًا. الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         /** (v1550) التعليمة الزيادة على برومبت البصري من نقطة واحدة: وضع هاردسب بس ← الهاردسب فقط · الخانة مفعّلة ← هاردسب + باقي النصوص · مقفولة ← من غير الهاردسب */
-        fun hardExtra(): String = when (EngineRegistry.visionScope()) {   // (v1556) نطاق المحرك البصري/الهجين الأول — وبعده السلوك القديم
-            0 -> HARD_EXTRA + hardLangLine()
-            1 -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine()
-            2 -> NO_HARD_EXTRA
-            else -> when { SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine(); hardOn() -> HARD_EXTRA; else -> NO_HARD_EXTRA }
-        }
+        fun hardExtra(): String = when { SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine(); hardOn() -> HARD_EXTRA + hardLangLine(); else -> NO_HARD_EXTRA }   // (v1560) الخانة «ترجمة الهاردسب كمان» + لغة الهاردسب
         /** (v1556) من خط الهاردسب في الـHTML: قيد اللغة — لغة محددة من المستخدم أو كشف من أول فريم فيه نص، وبعدها نفس اللغة بس */
         private fun hardLangLine(): String { val l = EngineRegistry.visionHardLang(); return if (l.isNotBlank()) "\n📝 لغة الترجمة المحروقة في هذا الفيديو هي: «" + l + "» — اقرأ فقط السطور المكتوبة بهذه اللغة تحديدًا." else "\n📝 لغة الترجمة المحروقة لسه مش محددة: حدّدها من أول فريم فيه سطر محروق ثابت المكان (أسفل أو أعلى)، واقرأ بعد كده نفس اللغة ونفس المكان والستايل بس." }
         /** (v1556) قواعد الهاردسب بس من الـHTML: نص تاني بنفس لغة الهاردسب بالظبط يتقري، وفريم من غير هاردسب يتسيب، والجملة الثابتة على فريمات كتير = سطر واحد */
@@ -416,6 +412,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         var firstMinEnd = cursor + 60.0
         var finished = false
         var liveLast = -1.0
+        val stepSec = STEP * speedMul(); val liveStepSec = LIVE_STEP * speedMul()   // (v1560) سرعة الترجمة
         try {
             while (alive(g)) {
                 val pos = position()
@@ -423,7 +420,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 if (live) {
                     // قفز/رجوع: الفريمات القديمة مالهاش لازمة
                     if (liveLast >= 0 && (pos < liveLast - 0.5 || pos > liveLast + 5.0)) { flushNow(); lastSig = null; lastQ = null }
-                    if (liveLast >= 0 && pos < liveLast + LIVE_STEP - 0.05) { Thread.sleep(100); continue }
+                    if (liveLast >= 0 && pos < liveLast + liveStepSec - 0.05) { Thread.sleep(100); continue }
                     while (alive(g) && pendingFrames() > HybridVis.BATCH_SIZE * 3) Thread.sleep(250)
                     val bmp = try { grab?.invoke() } catch (_: Throwable) { null }
                     if (bmp == null) {
@@ -435,7 +432,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                     if (isDone(pos)) { try { bmp.recycle() } catch (_: Throwable) {}; continue }
                     val cell = makeCell(bmp)
                     if (cell == null) { lg("SKIP @" + fx(pos, 2) + "s — فيديو مش جاهز بعد"); continue }
-                    handleFrame(cell, pos, LIVE_STEP)
+                    handleFrame(cell, pos, liveStepSec)
                     continue
                 }
                 // ── مسح من الملف ──
@@ -465,12 +462,12 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                     if (durSec > firstMinEnd) lg("▶ مسح الخلفية: " + fx(firstMinEnd, 0) + "s → " + fx(durSec, 0) + "s")
                 }
                 val t = cursor
-                cursor += STEP
+                cursor += stepSec
                 var raw: Bitmap? = null
                 try { raw = r!!.getFrameAtTime((t * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) } catch (_: Exception) { raw = null }
                 val cell = if (raw != null) makeCell(raw) else null
                 if (cell == null) { lg("SKIP @" + fx(t, 2) + "s — فيديو مش جاهز بعد"); continue }
-                handleFrame(cell, t, STEP)
+                handleFrame(cell, t, stepSec)
             }
         } catch (_: InterruptedException) {
         } finally { try { r?.release() } catch (_: Exception) {} }
@@ -881,48 +878,69 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val v = map.activeAt(Math.round(media * 4).toInt()) ?: return base
         val s = v.sq / 4.0 - HybridVis.LEAD_Q / 4.0
         val e = v.eq / 4.0 + HybridVis.LAG_Q / 4.0
-        val fin = ((media - s) / FADE).coerceIn(0.0, 1.0)
-        val fout = ((e - media) / FADE).coerceIn(0.0, 1.0)
-        val a = Math.min(fin, fout)
-        if (a >= 0.999) {
-            val key = v.sq.toString() + ":" + v.ver
-            if (key != cacheKey) { cacheKey = key; cacheList = v.boxes.map { toVis(it, 1f) } }
-            return cacheList.ifEmpty { base }   // (v1544) ممنوع دمج المسارين: كان بيرسم النص مرتين فوق بعض
-        }
-        val al = (0.1 + 0.9 * a).toFloat()
-        val out = ArrayList<VisBox>(v.boxes.size + base.size)
-        if (v.boxes.isEmpty()) out.addAll(base)   // (v1544) قاعدة اللقطات اليدوية احتياطي بس مش إضافة فوق المحرك
-        for (b in v.boxes) out.add(toVis(b, al))
-        return out
+        if (media < s || media > e) return base   // (v1560) خارج نافذة الظهور: القاعدة بس — الـfade بقى جوه الـoverlay بأنيميشن حقيقي مستقل عن نبض الـtick
+        val key = v.sq.toString() + ":" + v.ver
+        if (key != cacheKey) { cacheKey = key; cacheList = v.boxes.map { toVis(it, 1f) } }
+        return cacheList.ifEmpty { base }   // (v1544) ممنوع دمج المسارين: كان بيرسم النص مرتين فوق بعض
     }
 }
 
 /** طبقة رسم فوق الفيديو: بترسم نصوص الوضع البصري في مواضعها (نسب من حدود الفيديو الفعلية) */
 class VisualOverlay(ctx: Context) : View(ctx) {
+    private companion object { const val FADE_MS = 160L }
     var boxes: List<VisBox> = emptyList()
     var area: () -> RectF = { RectF(0f, 0f, width.toFloat(), height.toFloat()) }
     private val bgP = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
-    fun showBoxes(b: List<VisBox>) { if (b !== boxes && !(b.isEmpty() && boxes.isEmpty())) { boxes = b; invalidate() } }
+    /** (v1560 — طلب علي) فيدينج نضيف وسريع: كل صندوق ليه أنيميشن ظهور/اختفاء بتوقيت الساعة (مش بنبض الـtick اللي كان بيدّي خطوة أو اتنين) — النص والخلفية بيتلاشوا مع بعض بـ ١٦٠ مللي */
+    private class Anim(var box: VisBox, var from: Float, var to: Float, var t0: Long)
+    private val anims = LinkedHashMap<String, Anim>()
+    private fun keyOf(b: VisBox) = b.original + "|" + Math.round(b.x * 50) + "," + Math.round(b.y * 50)
+    private fun curA(a: Anim, now: Long): Float { val k = ((now - a.t0).toFloat() / FADE_MS).coerceIn(0f, 1f); return a.from + (a.to - a.from) * (k * k * (3f - 2f * k)) }
+    fun showBoxes(b: List<VisBox>) {
+        if (b === boxes) return
+        if (b.isEmpty() && boxes.isEmpty() && anims.isEmpty()) return
+        boxes = b
+        val now = android.os.SystemClock.uptimeMillis()
+        val keep = HashSet<String>()
+        for (x in b) {
+            val k = keyOf(x); keep.add(k)
+            val a = anims[k]
+            if (a == null) anims[k] = Anim(x, 0f, 1f, now)
+            else { a.box = x; if (a.to < 1f) { a.from = curA(a, now); a.to = 1f; a.t0 = now } }
+        }
+        for ((k, a) in anims) if (k !in keep && a.to > 0f) { a.from = curA(a, now); a.to = 0f; a.t0 = now }
+        invalidate()
+    }
     private fun lum(c: Int) = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
 
     override fun onDraw(c: Canvas) {
-        if (boxes.isEmpty()) return
+        if (anims.isEmpty()) return
         val r = area(); val d = resources.displayMetrics.density
         if (r.width() < 20f || r.height() < 20f) return
-        val occupied = ArrayList<RectF>(boxes.size)   // (v1544) منع تكدس الصناديق فوق بعض
-        for (b in boxes) drawBox(c, r, d, b, occupied)
+        val now = android.os.SystemClock.uptimeMillis()
+        val occupied = ArrayList<RectF>(anims.size)   // (v1544) منع تكدس الصناديق فوق بعض
+        var animating = false
+        val it = anims.entries.iterator()
+        while (it.hasNext()) {
+            val a = it.next().value
+            val al = curA(a, now)
+            if (a.to <= 0f && al <= 0.01f) { it.remove(); continue }
+            if (now - a.t0 < FADE_MS) animating = true
+            drawBox(c, r, d, a.box, occupied, al)
+        }
+        if (animating) postInvalidateOnAnimation()
     }
 
     /** بيرسم النص جوه حدود الفيديو دايمًا: الخط بيصغر والمربع بيتزحزح لحد ما المستطيل (بعد الميل) يبقى كله جوه الفيديو */
-    private fun drawBox(c: Canvas, r: RectF, d: Float, b: VisBox, occupied: MutableList<RectF>) {
+    private fun drawBox(c: Canvas, r: RectF, d: Float, b: VisBox, occupied: MutableList<RectF>, fa: Float) {
         val rad = Math.toRadians(b.angle.toDouble())
         val ca = Math.abs(Math.cos(rad)).toFloat(); val sa = Math.abs(Math.sin(rad)).toFloat()
         val margin = 4f * d; val pad = 4f * d
         val maxW = r.width() - 2 * margin; val maxH = r.height() - 2 * margin
         var bw = minOf(maxOf(b.w * r.width() * 1.25f, 70f * d), maxW * 0.95f)   // (v1544) تغطية أوسع: امتدادات الحروف الكوفية كانت بتطلع بره الصندوق
         val bhT = maxOf(b.h * r.height() * 1.15f, 14f * d)
-        var ts = minOf(bhT * 0.8f, r.height() * 0.12f).coerceAtLeast(9f * d)
+        var ts = minOf(bhT * 0.8f, r.height() * 0.075f).coerceAtLeast(9f * d)   // (v1560) سقف الخط ٧٫٥٪ من ارتفاع الفيديو (كان ١٢٪ — الترجمة كانت بتكبر لما الموديل يدّي h كبير)
         tp.color = b.fg
         var lay: StaticLayout
         var boxH: Float; var bbW: Float; var bbH: Float
@@ -957,7 +975,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         val alpha = if (hasFill) maxOf(b.opacity * 255 / 100, 240) else 255   // (v1544) عتم كامل: الأصلي كان بيسرب من تحت الصندوق (175/255)
         var fg = b.fg
         if (Math.abs(lum(fg) - lum(bg)) < 0.4f) fg = if (lum(bg) > 0.5f) Color.BLACK else Color.WHITE
-        tp.color = fg; bgP.color = bg; bgP.alpha = (alpha * b.alpha).toInt().coerceIn(0, 255); tp.alpha = (255 * b.alpha).toInt().coerceIn(0, 255)
+        tp.color = fg; bgP.color = bg; bgP.alpha = (alpha * fa).toInt().coerceIn(0, 255); tp.alpha = (255 * fa).toInt().coerceIn(0, 255)
         // لازم نعيد بناء الـ layout بعد تغيير اللون مش مطلوب (اللون بيتقري وقت draw)
         c.save(); c.translate(cx, cy); c.rotate(-b.angle); c.scale(sc, sc)
         val rect = RectF(-bw / 2 - pad, -boxH / 2 - pad, bw / 2 + pad, boxH / 2 + pad)
