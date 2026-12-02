@@ -29,14 +29,21 @@ def shot(name):
     log("shot: " + name)
 
 def dump():
-    adb("shell uiautomator dump /sdcard/ui.xml")
-    r = run("adb pull /sdcard/ui.xml /tmp/ui.xml")
-    if "1 file" not in r and "pulled" not in r:
-        return None
-    try:
-        return ET.parse("/tmp/ui.xml").getroot()
-    except Exception:
-        return None
+    # uiautomator dump بيفشل أحيانًا بـ«null root node» وقت الانتقالات — إعادة محاولة + قراءة مباشرة من الجهاز
+    for _ in range(4):
+        r = run("adb shell uiautomator dump /sdcard/ui.xml 2>&1")
+        if "null root" in r:
+            time.sleep(2)
+            continue
+        x = adb("shell cat /sdcard/ui.xml", timeout=30)
+        if "<hierarchy" in x:
+            try:
+                return ET.fromstring(x.encode("utf-8"))
+            except Exception:
+                pass
+        time.sleep(2)
+    log("dump failed (null root / read error)")
+    return None
 
 def find_node(root, t):
     if root is None:
