@@ -21,11 +21,9 @@ else
   adb shell pm grant com.tttt.joyboy android.permission.READ_MEDIA_AUDIO || true
   adb shell pm grant com.tttt.joyboy android.permission.READ_MEDIA_VIDEO || true
 fi
-# حقن مفاتيح المحركات قبل أول تشغيلة خالص (لو السيكريتس موجودة) — القيم مش بتتكتب في اللوج
-if [ -n "$GEMINI_KEYS" ] || [ -n "$GEMINI_KEY" ] || [ -n "$GROQ_KEYS" ] || [ -n "$GROQ_KEY" ]; then
-  adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs || true
-  python3 dev-tests/inject_keys.py || true
-fi
+# حقن الإعدادات (لغة عربي ثابتة + المحرك) والمفاتيح قبل أول تشغيلة خالص — القيم مش بتتكتب في اللوج
+adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs || true
+python3 dev-tests/inject_keys.py || true
 python3 dev-tests/emutest.py
 adb logcat -d > emu-out/logcat.txt 2>&1 || true
 # مقارنة الترجمة بالمرجع (لو فيه ملفات تقدم اتسحبت)
