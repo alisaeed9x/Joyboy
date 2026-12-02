@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # (v15.79) حقن مفاتيح المحركات في SharedPreferences بتاع البرنامج على المحاكي (root) — من غير كتابة يدوية.
 # القيم بتيجي من env (GitHub secrets) ومش بتتطبع.
-import os, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 P = "/data/data/com.tttt.joyboy/shared_prefs/p.xml"
 # plural multiline secret preferred (one key per line); single-key secret is the fallback
@@ -26,7 +26,23 @@ if r.returncode == 0:
 if "<map" not in xml:
     xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
 
+# تثبيت لغة التطبيق عربي + تخطي شيت اللغة (I18n.kt: app_lang/lang_chosen) + تثبيت المحرك لو محدد في test-request
+FIXED = {"app_lang": "ar", "lang_chosen": "1"}
+try:
+    eng = json.load(open("dev-tests/test-request.json", encoding="utf-8")).get("engine", "")
+    if eng:
+        FIXED["engine_id"] = eng
+except Exception:
+    pass
+
 n = 0
+for pref, v in list(FIXED.items()):
+    tag = f'<string name="{pref}">{esc(v)}</string>'
+    if f'name="{pref}"' in xml:
+        xml = re.sub(r'<string name="%s">[^<]*</string>' % re.escape(pref), tag, xml)
+    else:
+        xml = xml.replace("</map>", "    " + tag + "\n</map>")
+    n += 1
 for prefix, pref in KEYS.items():
     v = collect(prefix)
     if not v:
