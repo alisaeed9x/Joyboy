@@ -58,8 +58,9 @@ object WhisperPlug : EnginePlug {
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
     fun modelFile(m: M = model()): File? { val d = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) } ?: return null; return File(d, m.file) }
     /** (v1548) بدء ترجمة من غير موديل منزّل: سؤال واضح بيفتح مركز الموديلات */
+    override fun modelMissing(): Boolean = available() && modelFile() == null   // (v1555) الفحص النقي لبوابة البدء الموحدة
     override fun needModel(act: android.app.Activity): Boolean {
-        if (!available() || modelFile() != null) return false
+        if (!modelMissing()) return false
         return KitModelAsk.ask(act, "موديل ويشبر " + model().label + " لسه منزّلش.")
     }
 

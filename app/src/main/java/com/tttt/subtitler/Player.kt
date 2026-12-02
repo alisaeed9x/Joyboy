@@ -2777,8 +2777,9 @@ open class PlayerActivity : Activity(), Host {
         // (v1548) ضغطة «ترجم» والمحرك ناقصه مفتاح أو موديل: سؤال واضح بيفتح شاشة إدخال المفتاح / مركز الموديلات — قبل كده كان إشعار سريع بيفوت من غير ما يفتح حاجة
         if (!auto) {
             val pl = EngineRegistry.current()
-            if (try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
-            if (try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
+            val block = try { EngineRegistry.startBlockReason(pl) } catch (_: Throwable) { null }   // (v1555) قرار المنع من البوابة الموحدة — الشاشات هنا بتعرضه بس
+            if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
+            if (block == "model" && try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
         }
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
         // (v467) اللغة الأساسية: البدء التلقائي بيحترمها، واليدوي (زرار «ترجم») بيفرض الترجمة ويلغي أي تخطي حصل في نفس الجلسة
@@ -2831,18 +2832,18 @@ open class PlayerActivity : Activity(), Host {
         // (v1139) ترجمة بالباتشات (من الصوت) بدأت: ملف الترجمة القديم / المسار الجاهز يتخفّى — كان بيظهر في أي لحظة الجملة الجديدة لسه ما وصلتش فيها. بيرجع لو اخترت الملف تاني من زرار الملفات
         if (!engineStarted && sfBusy.isEmpty() && !sfShown && uri != null) { sfHideNative = true; preferNative = false; sfKillNative(); curIdx = -2 }
         val bal = balancedPath()   // (دمج v1090) ⚖ المتوازن = المحرك البسيط
-        if (!engineStarted) { engineStarted = true; engine.userPaused = false; if (!(bal && startBalanced())) startEngine() }
+        if (!engineStarted) { engineStarted = true; engine.userPaused = false; if (!(bal && startBalanced())) startEngine(!auto) }
         else if (fastTr != null) {
             engine.userPaused = false
             val ft = fastTr
-            if (!bal) { try { ft?.stop() } catch (_: Throwable) {}; fastTr = null; startEngine(); say("🔄 المحرك القديم كمّل بالوضع الجديد") }
+            if (!bal) { try { ft?.stop() } catch (_: Throwable) {}; fastTr = null; startEngine(!auto); say("🔄 المحرك القديم كمّل بالوضع الجديد") }
             else if (ft != null) { ft.paused = false; if (!ft.running) ft.start() }
         }
         else {
             // (v399) استئناف: لو الوضع المحفوظ اتغيّر من ⚙/الإعدادات بعد الإيقاف بنطبّقه على المحرك قبل ما نكمّل (كان بيكمّل بالوضع القديم)
             try { TrWizard.savedPlan()?.let { sp -> if (appliedSig.isNotEmpty() && planSig(sp) != appliedSig) { LogStore.add("🔄 الوضع المحفوظ اختلف عن اللي شغّال — بطبّقه قبل الاستئناف"); runPlanCore(sp, false) } } } catch (e: Throwable) { LogStore.err("Player:resumeSync", e) }
             engine.userPaused = false
-            engineKick()
+            engineKick(!auto)
         }
         try { if (srcPlan.visual) startVisualNow(SourceMode.label()) } catch (e: Throwable) { LogStore.err("Player:hybridVis", e) }   // (v1530) هجين: البصري بيشتغل مع الصوت من نفس نقطة البدء · (v1550) التسمية من الوضع نفسه (هجين / صوت + هاردسب)
         updateTr()
@@ -2851,9 +2852,9 @@ open class PlayerActivity : Activity(), Host {
     /** (v399) بصمة الخطة (الوضع + تفريغ بس + المحرك + الطريقة + البريست) عشان نعرف لو اتغيّرت */
     private fun planSig(pl: TrWizard.Plan) = listOf(pl.mode, pl.only, pl.engine, pl.method, pl.onlineId, pl.lang, pl.model, pl.dialect, pl.dia ?: "-", EngineRegistry.cfg().str("tr_mode_id", "")).joinToString("|")
     /** (v399) لو المحرك كان خلّص ووقف (مثلًا «تفريغ بس» خلص) والوضع اتغيّر: يبدأ الحلقة من جديد عشان الباقي يتترجم */
-    private fun engineKick() {
+    private fun engineKick(fromUser: Boolean = true) {
         if (logArcPlay != null) return   // (v1167) عرض لوج محفوظ: مفيش تشغيل للمحرك
-        try { if (engineStarted && ::engine.isInitialized && engine.reopen()) { LogStore.add("♻ المحرك كان واقف — بشغّله تاني بالوضع الجديد"); startEngine() } } catch (e: Throwable) { LogStore.err("Player:engineKick", e) }
+        try { if (engineStarted && ::engine.isInitialized && engine.reopen()) { LogStore.add("♻ المحرك كان واقف — بشغّله تاني بالوضع الجديد"); startEngine(fromUser) } } catch (e: Throwable) { LogStore.err("Player:engineKick", e) }
     }
     private var trChipV: View? = null
     private var trChipDismissed = false
@@ -6617,9 +6618,29 @@ open class PlayerActivity : Activity(), Host {
         }.apply { isDaemon = true }.start()
     }
     /** يشغّل المحرك. لو الدخول كان «ابدأ من الأول وجديد»: المسح والحفظ على خيط الخلفية قبل ما الحلقة تبدأ (مش على الـ UI) */
-    private fun startEngine() {
+    private fun startEngine(fromUser: Boolean = true) {
         if (remote) return
         if (logArcPlay != null) return   // (v1167) عرض لوج محفوظ
+        // (v1555 — بطلب علي/الرئيسي) بوابة البدء الموحدة: أي بدء (يدوي · تلقائي · تبديل وضع · استئناف) بيعدّي على نفس الفحص الواحد — مفتاح + موديل + شبكة
+        try {
+            val pl = EngineRegistry.current()
+            val block = EngineRegistry.startBlockReason(pl)
+            if (block != null) {
+                engineStarted = false
+                LogStore.add("⛔ بدء المحرك اتمنع (" + block + ") — " + pl.label())
+                if (fromUser) runOnUiThread {
+                    if (block == "key") try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:gateKey", e) }
+                    else try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:gateModel", e) }
+                } else try { Notice.show(this, if (block == "key") "🔑 " + pl.nameAr + " محتاج مفتاح — الترجمة مابدأتش" else "⬇ موديل " + pl.nameAr + " مش منزّل — الترجمة مابدأتش", 3200L) } catch (_: Throwable) {}
+                return
+            }
+            if (pl.netHost.isNotEmpty() && NetGate.blocked(this)) {
+                engineStarted = false
+                LogStore.add("⛔ بدء المحرك اتمنع (net) — «واي فاي بس» حاجب ومفيش شبكة واي فاي")
+                try { Notice.show(this, "📶 «واي فاي بس» مفعّل ومفيش واي فاي — الترجمة مابدأتش", 3200L) } catch (_: Throwable) {}
+                return
+            }
+        } catch (e: Throwable) { LogStore.err("Player:startGate", e) }
         val fresh = freshOnce; freshOnce = false
         if (fresh) { try { player.seekTo(0) } catch (e: Exception) { LogStore.err("Main:2041", e) }; cur = 0L }
         val eng = engine   // (v139) المحرك اللي اتطلب له التشغيل بالذات — مش اللي يبقى في الحقل وقت ما الخيط يشتغل

@@ -28,6 +28,9 @@ object NetGate {
 
     fun enabled(ctx: Context): Boolean { Cfg.ensure(ctx); return Cfg.bool("wifi_only", false) }   // (v1010) الافتراضي مقفول: التحذير الكبير (MobileDataGuard) بيحمي من الداتا بدل الحجب الكامل
 
+    /** (v1555) هل النت محجوب دلوقتي بسبب «واي فاي بس»؟ (شغّال + مفيش شبكة واي فاي متاحة + مفيش سماح إكمال بالداتا) — لبوابة بدء المحرك الموحدة */
+    fun blocked(ctx: Context): Boolean = try { enabled(ctx) && !allowMobile && lastWifi == null } catch (_: Throwable) { false }
+
     fun set(ctx: Context, on: Boolean) {
         Cfg.ensure(ctx)
         Cfg.p.edit().putBoolean("wifi_only", on).apply()

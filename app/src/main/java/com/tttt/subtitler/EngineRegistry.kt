@@ -118,4 +118,11 @@ object EngineRegistry {
         for ((k, v) in p.values) oc.put(k, v)
         return true
     }
+
+    /** (v1555 — بطلب علي/الرئيسي) بوابة البدء الموحدة — نقطة الفحص الوحيدة: «key» = مفتاح ناقص · «model» = موديل محلي مش منزّل · null = يقدر يبدأ. startEngine وbeginTranslate واختبارات CI بيسألوا هنا كلهم بدل فحوص متناثرة */
+    fun startBlockReason(pl: EnginePlug = current()): String? = try {
+        if (pl.needsKey && pl.keys.count() == 0) "key"
+        else if (pl.modelMissing()) "model"
+        else null
+    } catch (_: Throwable) { null }
 }

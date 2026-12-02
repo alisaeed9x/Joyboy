@@ -46,8 +46,9 @@ object MoonPlug : EnginePlug {
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
     fun modelDir(m: M = model()): File? = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) }
     /** (v1548) بدء ترجمة من غير موديل منزّل: سؤال واضح بيفتح مركز الموديلات */
+    override fun modelMissing(): Boolean = modelDir() == null   // (v1555) الفحص النقي لبوابة البدء الموحدة
     override fun needModel(act: android.app.Activity): Boolean {
-        if (modelDir() != null) return false
+        if (!modelMissing()) return false
         return KitModelAsk.ask(act, "موديل مونشاين " + model().label + " لسه منزّلش.")
     }
 

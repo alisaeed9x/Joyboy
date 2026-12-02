@@ -4,6 +4,7 @@
 #   أ) رموز محرك/حالة مشتركة برّه ملفات Eng*.kt وEngineList.kt
 #   ب) ملف Eng<X> بيذكر نوع/ثابت/مفتاح e.<Y> لمحرك تاني
 #   ج) المشغّل/الخدمات بيذكروا اسم محرك مسجّل
+#   د) (v1555) ممنوع override مكرر لنفس العضو في نفس الملف — غلطة من النوع ده كسرت بناء سابق (override val مكرر دايمًا غلط؛ override fun مكرر غلط إلا دوال مراقبي النصوص)
 # الشغل من جذر الريبو. في CI: job «tests» (بعد موافقة صاحب المشروع على تعديل build.yml).
 set -u
 cd "$(dirname "$0")/.."
@@ -93,6 +94,14 @@ RED=$( { find "$SRC" -name '*.kt' | sort | while read -r f; do
   done
 } | sort -u )
 
+# (د) v1555: override مكرر لعضو من عقد المحرك في نفس الملف (زي hasModelChoice اللي كسرت بناء سابق) — مقصور على أعضاء العقد عشان الكلاسات الداخلية المتكررة الشرعية
+CONTRACT_MEMBERS='hasModelChoice|needsKey|modelDefault|defaultKeyMode|netHost|keyHint|keysTitle|keysHintTr|keys|id|nameAr|icon|color|modeWav|modeAac|modeTxOnly|caps|speedPresets|toggles|textSettings|choices|syncKeyFields|llm|needKey|needModel|modelMissing|keysReady|modelName|modelNote|currentModel|setModel|modelIds|listModels|createSession|settingsSection|engineLabel|applyKeyMode|keyModeIndex|toggleOn|setToggle|textVal|setText|quotaText|quotaRows|attach|overloaded|keyGuide|ensureKeys|ensureKeysSoft|promptLangs|promptStyles|promptTemplates|promptGroups|balancedRun|label'
+DUPD=$( for f in "$SRC"/*.kt; do
+  [ -e "$f" ] || continue
+  grep -oE "override (val|fun) ($CONTRACT_MEMBERS)\$?" "$f" 2>/dev/null | sed 's/[$]$//' | sort | uniq -d | sed "s|^|$f: |"
+done )
+RED=$(printf '%s\n' "$RED" "$DUPD" | grep -v '^$' | sort -u)
+
 if [ -n "$RED" ]; then
   say ""
   say "❌ بوابة الفصل: ملفات كاسرة للحدود:"
@@ -100,5 +109,5 @@ if [ -n "$RED" ]; then
   exit 1
 fi
 say ""
-say "✅ بوابة الفصل: صفر كسور (أ، ب، ج)"
+say "✅ بوابة الفصل: صفر كسور (أ، ب، ج، د)"
 exit 0

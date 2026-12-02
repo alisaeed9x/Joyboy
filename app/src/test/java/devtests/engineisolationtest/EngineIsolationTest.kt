@@ -272,6 +272,29 @@ fun runAll(): Int {
         chk("v1530 مفاتيح: التقريب مع ٣ مفاتيح — البصري بياخد ١ على الأقل", GemKeys.visualShare().size == 1 && GemKeys.audioShare().size == 2)
         p.m.clear(); snapF.set(Cfg, p.all)
     }
+    // (v1555) عقود بدء المحرك (خطة علي/الرئيسي بند ٣): «مفيش مفتاح = مفيش بدء» لكل محرك · إعداد بيتحفظ وبيتراجع من مساحة المحرك · الإعدادات بتعرض مفاتيح وموديل
+    run {
+        val snapF = Cfg::class.java.getDeclaredField("snap"); snapF.isAccessible = true
+        for (pl in EngineRegistry.ALL) {
+            p.m.clear(); snapF.set(Cfg, p.all)
+            val why = EngineRegistry.startBlockReason(pl)
+            chk("عقد v1555: «" + pl.id + "» من غير مفتاح " + (if (pl.needsKey) "ممنوع يبدأ" else "مابيتمنعش بسبب مفتاح (مابيحتاجوش)"), if (pl.needsKey) why == "key" else why != "key")
+        }
+        for (pl in EngineRegistry.ALL) {
+            if (!pl.needsKey) continue
+            p.m.clear(); snapF.set(Cfg, p.all)
+            try { pl.keys.add("sk-contract-1234567890123456789012345") } catch (_: Throwable) {}
+            snapF.set(Cfg, p.all)
+            chk("عقد v1555: «" + pl.id + "» بمفتاح — سبب المنع مابيبقاش «مفتاح»", EngineRegistry.startBlockReason(pl) != "key")
+        }
+        for (pl in EngineRegistry.ALL) {
+            chk("عقد v1555: «" + pl.id + "» عنوان المفاتيح وتلميح الخانة موجودين", pl.keysTitle.isNotBlank() && (!pl.needsKey || pl.keyHint.isNotBlank()))
+            chk("عقد v1555: «" + pl.id + "» حقول المزامنة كلها في مساحته", pl.syncKeyFields.values.all { it.startsWith("e." + pl.id + ".") })
+            p.m.clear(); snapF.set(Cfg, p.all)
+            EngineCfg(pl.id).put("model", "contract-model-x")
+            chk("عقد v1555: «" + pl.id + "» إعداد بيتحفظ وبيتراجع من مساحته", EngineCfg(pl.id).str("model", "") == "contract-model-x" && p.m["e." + pl.id + ".model"] == "contract-model-x")
+        }
+    }
     println("PASS=$okN FAIL=$bad")
     return bad
 }

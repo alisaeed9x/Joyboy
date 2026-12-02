@@ -137,6 +137,8 @@ interface EnginePlug {
     fun needKey(act: Activity, onSaved: () -> Unit): Boolean = false
     /** (v1548) بدء ترجمة والموديل المحلي مش منزّل: سؤال واضح بيفتح مركز الموديلات. true = الموديل ناقص والسؤال اتعرض */
     fun needModel(act: Activity): Boolean = false
+    /** (v1555) فحص نقي من غير واجهة: الموديل المحلي المطلوب مش منزّل؟ (محركات الجهاز بس — السحابية false دايمًا) — لبوابة البدء الموحدة واختبارات العقود */
+    fun modelMissing(): Boolean = false
     /** المحرك تحت ضغط/تحميل زيادة دلوقتي (المشغّل بيعرض تنبيه توقف) */
     fun overloaded(): Boolean = false
     fun keysReady(): Boolean = keys.count() > 0
