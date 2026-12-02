@@ -80,7 +80,7 @@ def click_any(cands, timeout=15):
     log("MISS: " + "/".join(cands))
     return False
 
-POPUPS = ("OK", "Allow", "ALLOW", "While using the app", "Got it", "Continue", "Next", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "متابعة", "إغلاق", "Not now", "NOT NOW")
+POPUPS = ("OK", "Wait", "Allow", "ALLOW", "While using the app", "Got it", "Continue", "Next", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "متابعة", "إغلاق", "Not now", "NOT NOW")
 
 def dismiss_popups():
     for t in POPUPS:
