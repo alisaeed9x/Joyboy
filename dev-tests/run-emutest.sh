@@ -8,6 +8,8 @@ sleep 5
 adb root || true
 sleep 3
 adb wait-for-device || true
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global anr_show_background 0 || true
 adb install -r app.apk
 # منح كل أذونات التشغيل اللي في المانيفست مقدمًا (عشان دايالوجات الأذونات متغطيش الاختبار)
 AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1)
