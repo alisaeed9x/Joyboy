@@ -24,8 +24,6 @@ interface EngineBackend {
     var baseLangCode: String
     val refiningSegs: List<DoubleArray>
     val versions: List<TrVersion>
-    /** (v1573 — بند ١) سبب توقف المحرك المفاجئ (null = مفيش خطأ) — المشغّل بيحوّله لعلامة ⚠ على زرار الترجمة بدل «⏳» الأبدية الصامتة */
-    val fatal: String? get() = null
 
     fun coveredSec(): Double
     fun pendingCount(): Int
