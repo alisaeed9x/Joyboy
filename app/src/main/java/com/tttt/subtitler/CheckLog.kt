@@ -1,19 +1,11 @@
 package com.tttt.subtitler
 
 import android.app.Activity
-import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewGroup
-import android.view.Window
-import android.widget.EditText
-import android.widget.TextView
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -44,7 +36,6 @@ object CheckLog {
     const val TOPIC_VISUAL = "بصري"
     const val TOPIC_MODELS = "تحميلات"
     const val TOPIC_NAV = "تنقّل"
-    const val TOPIC_TAPS = "نقرات"
 
     private val lock = Any()
     private var dir: File? = null
@@ -68,7 +59,7 @@ object CheckLog {
         synchronized(lock) {
             if (dir != null) return
             dir = File(c.applicationContext.filesDir, "checklog").apply { mkdirs() }
-            ver = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName } catch (_: Throwable) { "?" }
+            ver = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?" } catch (_: Throwable) { "?" }
             sid = dfmt.format(Date())
         }
         write(TOPIC_GENERAL, line(TOPIC_GENERAL, "event", "session.start", "فتح التطبيق", "نسخة $ver", "${Build.MANUFACTURER} ${Build.MODEL} · SDK ${Build.VERSION.SDK_INT}", true))
@@ -161,93 +152,6 @@ object CheckLog {
             act.startActivity(Intent.createChooser(share, "📤 صدّر التشيك لوج"))
             tap(TOPIC_GENERAL, "📤 تصدير التشيك لوج", "الملف يتشارك")
         } catch (t: Throwable) { LogStore.err("CheckLog:export", t); try { Notice.show(act, "فشل التصدير", 2000L) } catch (_: Throwable) {} }
-    }
-
-    // ===== التسجيل الآلي (v1576): كل نقرة + كل تعديل إعداد بيتسجلوا لوحدهم من غير سطور لكل زرار =====
-
-    /** بيتنادى من JoyApp.onCreate: بيلفّ Window.Callback بتاع كل شاشة بغلاف سلبي بيسجل النقرات (مش بيأثر على اللمس) */
-    fun install(app: Application) {
-        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(a: Activity, b: Bundle?) { wrap(a) }
-            override fun onActivityResumed(a: Activity) { wrap(a) }
-            override fun onActivityStarted(a: Activity) {}
-            override fun onActivityPaused(a: Activity) {}
-            override fun onActivityStopped(a: Activity) {}
-            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
-            override fun onActivityDestroyed(a: Activity) {}
-        })
-    }
-
-    private fun wrap(a: Activity) {
-        try {
-            val w = a.window ?: return
-            val cb = w.callback ?: return
-            if (cb is TouchCb) return
-            w.callback = TouchCb(cb, a)
-        } catch (_: Throwable) {}
-    }
-
-    private var lastTapLabel = ""
-    private var lastTapAt = 0L
-
-    private class TouchCb(private val orig: Window.Callback, private val act: Activity) : Window.Callback by orig {
-        private var downAt = 0L
-        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-            try {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> downAt = System.currentTimeMillis()
-                    MotionEvent.ACTION_UP -> {
-                        val long = System.currentTimeMillis() - downAt > 500L
-                        autoTap(act, event.rawX, event.rawY, long)
-                    }
-                }
-            } catch (_: Throwable) {}
-            return orig.dispatchTouchEvent(event)
-        }
-    }
-
-    /** أعمق View ظاهر تحت النقطة — وصفه (نص الزرار/contentDescription/اسم الكلاس) */
-    private fun labelAt(v: View, x: Float, y: Float): String {
-        try {
-            if (v.visibility != View.VISIBLE) return ""
-            val loc = IntArray(2); v.getLocationOnScreen(loc)
-            if (x < loc[0] || y < loc[1] || x > loc[0] + v.width || y > loc[1] + v.height) return ""
-            if (v is ViewGroup) {
-                var i = v.childCount - 1
-                while (i >= 0) { val r = labelAt(v.getChildAt(i), x, y); if (r.isNotEmpty()) return r; i-- }
-            }
-            if (v is EditText) return "حقل كتابة"   // محتوى حقول الكتابة ما بيتسجلش
-            val tv = (v as? TextView)?.text?.toString()?.trim()?.take(40)
-            if (!tv.isNullOrEmpty()) return tv
-            val cd = v.contentDescription?.toString()?.trim()?.take(40)
-            if (!cd.isNullOrEmpty()) return cd
-            return v.javaClass.simpleName
-        } catch (_: Throwable) { return "" }
-    }
-
-    private fun autoTap(act: Activity, x: Float, y: Float, longPress: Boolean) {
-        if (!on()) return
-        val label = labelAt(act.window?.decorView ?: return, x, y)
-        if (label.isEmpty()) return
-        val now = System.currentTimeMillis()
-        if (label == lastTapLabel && now - lastTapAt < 400L) return
-        lastTapLabel = label; lastTapAt = now
-        write(TOPIC_TAPS, line(TOPIC_TAPS, "tap", "", (if (longPress) "ضغطة مطوّلة: " else "دوسة: ") + label, "في " + act.javaClass.simpleName, "", true))
-    }
-
-    /** تعديل إعداد (بيتنادى آليًا من Cfg.put) — القيم الحساسة (مفاتيح/توكنات/كلمات سر) بتتسجل «•••» */
-    fun set(k: String, v: String) {
-        if (!on()) return
-        val lk = k.lowercase()
-        val sensitive = lk.contains("key") || lk.contains("token") || lk.contains("secret") || lk.contains("pass") || lk.contains("cookie")
-        val shown = if (sensitive) "•••" else v.take(60)
-        write(TOPIC_GENERAL, line(TOPIC_GENERAL, "set", "cfg", "إعداد: " + k, "", shown, true))
-    }
-
-    /** حدث عام (خطأ متبلع/تنبيه) — بيتنادى آليًا من LogStore.err */
-    fun evt(topic: String, msg: String) {
-        if (!on()) return
-        write(topic, line(topic, "event", "", "حدث", "", msg.take(200), true))
     }
 
     // ===== المراقبة الحية: بث الأسطر الجديدة لرابط مؤقت من testlog/live.json على الريبو =====
