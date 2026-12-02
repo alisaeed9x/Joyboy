@@ -12,6 +12,7 @@ object EngineList {
         try { l.add(GroqPlug) } catch (_: Throwable) {}
         try { l.add(MoonPlug) } catch (_: Throwable) {}
         try { if (WhisperPlug.available()) l.add(WhisperPlug) } catch (_: Throwable) {}
+        try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
         l
     }
     /** المحرك التجريبي مخفي: بيظهر بس لما dev_engines = 1 */

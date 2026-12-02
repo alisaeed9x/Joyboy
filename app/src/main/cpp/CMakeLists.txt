@@ -27,3 +27,9 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
     target_link_libraries(subwhisper whisper log)
     target_link_options(subwhisper PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
 endif()
+
+# (v1570) جسر SenseVoice (svbridge): صغير (كيلوبايتات) وبيتبني لكل المعماريات — مكتبات sherpa-onnx/onnxruntime
+# نفسها بتتنزّل من مركز الموديلات وتتفتح بـ dlopen وقت التشغيل، فحجم الـAPK مايزيدش (قرار علي).
+add_library(svbridge SHARED svbridge.cpp)
+target_compile_features(svbridge PRIVATE cxx_std_17)
+target_link_libraries(svbridge log dl)
