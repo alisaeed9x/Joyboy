@@ -63,12 +63,15 @@ def click_text(t, timeout=15):
         if n is not None and tap_node(n):
             log("click: " + t)
             return True
+        dismiss_popups()
         time.sleep(2)
     log("MISS: " + t)
     return False
 
+POPUPS = ("Allow", "ALLOW", "While using the app", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "إغلاق", "Not now", "NOT NOW")
+
 def dismiss_popups():
-    for t in ("تخطي", "تخطّي", "ابدأ", "حسنًا", "موافق", "سماح", "ALLOW", "Allow", "لاحقًا", "إغلاق"):
+    for t in POPUPS:
         n = find_node(dump(), t)
         if n is not None:
             tap_node(n)
@@ -94,7 +97,9 @@ def main():
     adb(f"shell am force-stop {PKG}")
     adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
     time.sleep(10)
-    dismiss_popups()
+    for _ in range(3):
+        dismiss_popups()
+        time.sleep(2)
     shot("01_home")
     for label, name in (("يوتيوب", "02_youtube"), ("المتصفح", "03_browser"), ("المزيد", "04_more")):
         dismiss_popups()
@@ -105,9 +110,11 @@ def main():
     # المزيد ← الإعدادات ← عام ← قسم تشيك لوج
     click_text("الإعدادات")
     time.sleep(4)
+    dismiss_popups()
     shot("05_settings")
     click_text("عام")
     time.sleep(3)
+    dismiss_popups()
     shot("06_general")
     if click_text("تشيك لوج", timeout=8):
         time.sleep(2)
