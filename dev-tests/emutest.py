@@ -88,7 +88,7 @@ def main():
     except Exception:
         pass
     video = req.get("video", "https://youtu.be/aqz-KE-bpKQ")
-    run_c = bool(os.environ.get("GEMINI_KEY") or os.environ.get("GROQ_KEY")) and req.get("suite", "A") != "A"
+    run_c = bool(os.environ.get("GEMINI_KEYS") or os.environ.get("GEMINI_KEY") or os.environ.get("GROQ_KEYS") or os.environ.get("GROQ_KEY")) and req.get("suite", "A") != "A"
 
     # ===== Suite A: smoke كل الصفحات =====
     adb(f"shell am force-stop {PKG}")
