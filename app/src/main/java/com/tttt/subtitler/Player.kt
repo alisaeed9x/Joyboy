@@ -3644,6 +3644,17 @@ open class PlayerActivity : Activity(), Host {
                     val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), 0, ui.dp(6), 0) }
                     val plug = try { EngineRegistry.byId(kind) ?: EngineRegistry.current() } catch (_: Throwable) { EngineRegistry.current() }   // (v1518) إعدادات المحرك المعلنة (R2)
                     val audioOff = !SourceMode.startPlan().audio   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف · (v1550) + هاردسب بس
+                    if (plug.caps.imageIn) {   // (v1565) المصدر (صوتي / بصري / هجين) رجع في الشيت ده — كان في ويزارد «ترجم» بس
+                        panel.addView(csec("🎯 المصدر"))
+                        val cs = when (SourceMode.get()) { SourceMode.VISUAL, SourceMode.HARDSUB -> 1; SourceMode.HYBRID, SourceMode.HARDHYBRID -> 2; else -> 0 }
+                        panel.addView(segRow(listOf("🎙 صوتي", "👁 بصري", "🎙+👁 هجين"), cs) { i ->
+                            if (i != cs) {
+                                SourceMode.set(when (i) { 1 -> SourceMode.VISUAL; 2 -> SourceMode.HYBRID; else -> SourceMode.AUDIO })
+                                if (engineStarted) say("🎯 المصدر الجديد بيشتغل من أول ترجمة جديدة")
+                            }
+                            again()
+                        })
+                    }
                     // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
                     if (!audioOff && plug.speedPresets.isNotEmpty()) {   // (v1561) السرعة للصوتي والهجين بس — «بصري بس» مفيش صوت فمفيش سرعة
                         panel.addView(csec("السرعة"))
