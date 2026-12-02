@@ -23,6 +23,27 @@ def log(s):
     print(s)
     LOG.append(s)
 
+def foreground_pkg():
+    out = adb("shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", timeout=20)
+    for tok in out.replace("}", " ").split():
+        if "/" in tok and "." in tok:
+            return tok.split("/")[0]
+    return ""
+
+def ensure_app(tries=2):
+    # التأكد إن التطبيق في المقدمة فعلًا قبل أي ضغطة — المحاكي البطيء ممكن يأخر ظهور النافذة أو يرمينا على اللانشر
+    for _ in range(tries):
+        for _ in range(15):
+            if foreground_pkg() == PKG:
+                return True
+            time.sleep(3)
+        adb(f"shell am force-stop {PKG}")
+        adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+        time.sleep(5)
+    ok = foreground_pkg() == PKG
+    log("ensure_app: foreground=" + foreground_pkg())
+    return ok
+
 def shot(name):
     adb(f"shell screencap -p /sdcard/{name}.png")
     adb(f"pull /sdcard/{name}.png {OUT}/{name}.png")
@@ -48,11 +69,16 @@ def dump():
 def find_node(root, t):
     if root is None:
         return None
+    exact = None
     for n in root.iter("node"):
         txt = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).strip()
-        if t in txt and n.get("bounds"):
+        if not n.get("bounds"):
+            continue
+        if txt == t or (n.get("text") or "") == t or (n.get("content-desc") or "") == t:
             return n
-    return None
+        if exact is None and t in txt:
+            exact = n
+    return exact
 
 def tap_node(n):
     m = re.findall(r"\d+", n.get("bounds"))
@@ -83,11 +109,16 @@ def click_any(cands, timeout=15):
 POPUPS = ("OK", "Wait", "Allow", "ALLOW", "While using the app", "Got it", "Continue", "Next", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "متابعة", "إغلاق", "Not now", "NOT NOW")
 
 def dismiss_popups():
+    root = dump()
+    if root is None:
+        return
     for t in POPUPS:
-        n = find_node(dump(), t)
-        if n is not None:
-            tap_node(n)
-            time.sleep(1)
+        for n in root.iter("node"):
+            txt = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).strip()
+            if t in txt and n.get("bounds") and n.get("clickable") == "true":
+                tap_node(n)
+                time.sleep(1)
+                break
 
 def pull_checklog(tag):
     run(f"mkdir -p {OUT}/checklog-{tag}")
@@ -207,19 +238,21 @@ def main():
     # ===== Suite A: smoke كل الصفحات =====
     adb(f"shell am force-stop {PKG}")
     adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
-    time.sleep(10)
+    ensure_app()
     for _ in range(3):
         dismiss_popups()
         time.sleep(2)
     shot("01_home")
     # التسميات ثنائية اللغة: لغة التطبيق Auto = لغة الجهاز (المحاكي إنجليزي فيطلع Browser/More/Settings)
     for cands, name in ((("يوتيوب", "YouTube"), "02_youtube"), (("المتصفح", "Browser"), "03_browser"), (("المزيد", "More"), "04_more")):
+        ensure_app()
         dismiss_popups()
         click_any(list(cands))
         time.sleep(5)
         dismiss_popups()
         shot(name)
     # المزيد ← الإعدادات ← عام ← قسم تشيك لوج
+    ensure_app()
     click_any(["الإعدادات", "Settings"])
     time.sleep(4)
     dismiss_popups()
