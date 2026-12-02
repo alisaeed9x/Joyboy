@@ -106,6 +106,17 @@ RED=$(printf '%s\n' "$RED" "$DUPD" | grep -v '^$' | sort -u)
 CURM=$(grep -rn 'currentModel' "$SRC" 2>/dev/null | grep -v '/Eng' || true)
 RED=$(printf '%s\n' "$RED" "$CURM" | grep -v '^$' | sort -u)
 
+# (v1562) (هـ) أي ملف برّه ملفات المحركات بيبدأ جلسة محرك (EngineRegistry.session) لازم يعدّي على البوابة الموحدة startBlockReason — كان BgTranslate بيفحص المفاتيح بطريقته ويرفض محرك من غير مفاتيح
+SESSD=$( for f in "$SRC"/*.kt; do
+  [ -e "$f" ] || continue
+  b=$(basename "$f")
+  case "$b" in Eng*|EngineRegistry.kt) continue ;; esac
+  if grep -q 'EngineRegistry\.session(' "$f" 2>/dev/null && ! grep -q 'startBlockReason' "$f" 2>/dev/null; then
+    echo "$f: بيبدأ جلسة محرك من غير startBlockReason"
+  fi
+done )
+RED=$(printf '%s\n' "$RED" "$SESSD" | grep -v '^$' | sort -u)
+
 if [ -n "$RED" ]; then
   say ""
   say "❌ بوابة الفصل: ملفات كاسرة للحدود:"
@@ -113,5 +124,5 @@ if [ -n "$RED" ]; then
   exit 1
 fi
 say ""
-say "✅ بوابة الفصل: صفر كسور (أ، ب، ج، د)"
+say "✅ بوابة الفصل: صفر كسور (أ، ب، ج، د، هـ)"
 exit 0

@@ -304,7 +304,8 @@ class BgService : Service() {
             }
             c0
         }
-        if (conf.keys.isEmpty() && conf.backup.isEmpty()) { job.state = "failed"; job.err = "مفيش مفاتيح ${EngineRegistry.nm}"; BgJobs.notifyChange(); done(job); return }
+        val blk = EngineRegistry.startBlockReason()
+        if (blk != null) { job.state = "failed"; job.err = if (blk == "key") "مفيش مفاتيح ${EngineRegistry.nm}" else "موديل ${EngineRegistry.nm} مش منزّل — نزّله من مركز الموديلات"; BgJobs.notifyChange(); done(job); return }
         postForeground(job)
         val store = Store(File(filesDir, "progress"), Store.keyFor(job.vid))
         var savedPos = 0.0

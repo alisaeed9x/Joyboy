@@ -200,23 +200,29 @@ object SubFileTr {
     }
 
     /** (v703) فحص مفاتيح المحرك بنفس المصدر اللي الترجمة بتستخدمه فعلًا (كان فيه فحصين مختلفين فكان بيحوّل لجوجل بصمت) */
-    fun hasKeys(): Boolean = try { llmKeys().isNotEmpty() } catch (_: Throwable) { false }
+    fun hasKeys(eng: String? = null): Boolean = try { llmKeys(plugFor(eng)).isNotEmpty() } catch (_: Throwable) { false }
     /** (v703) لهجة صريحة: من غير ما الموديل يرجع للفصحى */
     private fun dialectRule(lang: String): String =
         if (lang.isBlank() || lang == "فصحى") "" else "- 🔴 اكتب بالعامية «$lang» الحقيقية (مفردات وتراكيب وأفعال اللهجة نفسها) — ممنوع الفصحى أو الرسمي إلا لو السطر نص رسمي بطبيعته.\n"
 
-    private fun llmKeys(): List<String> = (EngineRegistry.llm()?.keys(true) ?: emptyList()).distinct().filter { it.length > 10 }
+    /** (v1562) المحرك اللي الترجمة هتستخدمه: اللي المستخدم اختاره (eng) لو محرك مسجّل بيعلن fileTranslate، وإلا المحرك الحالي — كان بيتجاهل eng ويستخدم الحالي دايمًا */
+    private fun plugFor(eng: String?): EnginePlug {
+        val p = if (eng.isNullOrBlank()) null else EngineRegistry.byId(eng)
+        return if (p != null && p.caps.fileTranslate) p else EngineRegistry.current()
+    }
+
+    private fun llmKeys(p: EnginePlug = EngineRegistry.current()): List<String> = (p.llm?.keys(true) ?: emptyList()).distinct().filter { it.length > 10 }
 
     /**
      * (v1011) استدعاء نص واحد بالمحرك المختار (S7). modelOv فاضي = موديل المحرك؛ متحدد = الموديل ده بالتحديد وبس،
      * ومفيش بديل صامت: لو فشل بيرمي الاستثناء والمحاولات بتتعاد على نفس الموديل بس.
      */
-    private fun llmCall(modelOv: String?, key: String, prompt: String, temp: Double): LlmRes =
-        (EngineRegistry.llm() ?: throw LlmErr(0, EngineRegistry.noLlmMsg())).call(key, LlmReq(prompt, maxTokens = 8192, temp = temp, json = true, model = modelOv?.takeIf { it.isNotBlank() }))
+    private fun llmCall(plug: EnginePlug, modelOv: String?, key: String, prompt: String, temp: Double): LlmRes =
+        (plug.llm ?: throw LlmErr(0, "المحرك الحالي (" + plug.nameAr + ") مش بيدعم الميزة دي")).call(key, LlmReq(prompt, maxTokens = 8192, temp = temp, json = true, model = modelOv?.takeIf { it.isNotBlank() }))
 
     /** (v1011) مفاتيح المحرك — لازمة لما الموديل يتثبّت */
-    fun realKeys(): List<String> = try {
-        llmKeys()
+    fun realKeys(eng: String? = null): List<String> = try {
+        llmKeys(plugFor(eng))
     } catch (_: Throwable) { emptyList() }
 
     private fun trPrompt(lang: String, style: String, ctx: String, srcLang: String? = null, ctxAfter: String = ""): String =
@@ -233,7 +239,7 @@ object SubFileTr {
         (if (ctxAfter.isBlank()) "" else "\nالسياق اللاحق (للفهم فقط):\n$ctxAfter") +
         "\nأخرج JSON فقط بالشكل: {\"items\":[{\"idx\":0,\"translated\":\"...\"}]}\nالسطور:\n"
 
-    private fun trBatch(items: List<Pair<Int, String>>, ctx: String, lang: String, style: String, keys: List<String>, first: Int, srcLang: String? = null, modelOv: String? = null, genders: Map<Int, String> = emptyMap(), ctxAfter: String = "", extra: String = ""): Map<Int, String> {
+    private fun trBatch(items: List<Pair<Int, String>>, ctx: String, lang: String, style: String, keys: List<String>, first: Int, srcLang: String? = null, modelOv: String? = null, genders: Map<Int, String> = emptyMap(), ctxAfter: String = "", extra: String = "", plug: EnginePlug = EngineRegistry.current()): Map<Int, String> {
         val arr = JSONArray()
         for ((i, t) in items) { val o = JSONObject().put("idx", i).put("text", oneLine(t)); genders[i]?.let { o.put("g", it) }; arr.put(o) }
         // (v1036) جنس المتكلم (m/f) لو معروف — بيتبعت جنب السطر عشان الأفعال/الصفات/الضمائر تتصرّف صح
@@ -243,20 +249,20 @@ object SubFileTr {
         for (attempt in 0 until 4) {
             val key = keys[(first + attempt) % keys.size]
             try {
-                val r = llmCall(modelOv, key, prompt, 0.2)
-                val js = Parse.json(r.text) ?: throw Exception("رد ${EngineRegistry.nm} مش JSON")
-                val a = js.optJSONArray("items") ?: throw Exception("رد ${EngineRegistry.nm} من غير items")
+                val r = llmCall(plug, modelOv, key, prompt, 0.2)
+                val js = Parse.json(r.text) ?: throw Exception("رد ${plug.nameAr} مش JSON")
+                val a = js.optJSONArray("items") ?: throw Exception("رد ${plug.nameAr} من غير items")
                 val m = HashMap<Int, String>()
                 for (q in 0 until a.length()) { val o = a.optJSONObject(q) ?: continue; val ix = o.optInt("idx", -1); val tr = o.optString("translated").trim(); if (ix >= 0 && tr.isNotEmpty()) m[ix] = tr }
                 if (m.isNotEmpty()) return m
-                throw Exception("رد ${EngineRegistry.nm} فاضي")
+                throw Exception("رد ${plug.nameAr} فاضي")
             } catch (e: Exception) {
                 lastErr = e
                 val code = (e as? LlmErr)?.code ?: 0
                 try { Thread.sleep(if (code == 429) 4000L * (attempt + 1) else 1500L * (attempt + 1)) } catch (_: InterruptedException) {}
             }
         }
-        throw lastErr ?: Exception("فشل ${EngineRegistry.nm}")
+        throw lastErr ?: Exception("فشل ${plug.nameAr}")
     }
 
     /** جملة واحدة بالمحرك (للترجمة اللحظية) */
@@ -275,12 +281,18 @@ object SubFileTr {
         val n = cues.size
         val res = arrayOfNulls<String>(n)
         var failed = 0
-            if (EngineRegistry.llm() == null) return Out(List(n) { "" }, n, EngineRegistry.noLlmMsg())
-            // (v1011) موديل متثبّت ← مفاتيح المحرك حقيقية بس
-            val keys = if (modelOv.isNullOrBlank()) llmKeys() else realKeys()
-            if (keys.isEmpty()) return Out(List(n) { "" }, n, "مفيش مفتاح ${EngineRegistry.nm} — ضيفه من الإعدادات")
+            if (eng == "google") {
+                report("🌐 جوجل ترجمة…")
+                val gr = try { GFreeTr.translate(cues.map { oneLine(it.text) }, "ar", srcLang?.takeIf { it.isNotBlank() } ?: "auto", cancel) } catch (e: Exception) { return Out(List(n) { "" }, n, "جوجل ترجمة: " + (e.message ?: e.javaClass.simpleName).take(100)) }
+                val gt = gr.map { it ?: "" }
+                return Out(gt, gt.count { it.isEmpty() }, "")
+            }
+            val plug = plugFor(eng)
+            if (plug.llm == null) return Out(List(n) { "" }, n, "المحرك (" + plug.nameAr + ") مش بيدعم الميزة دي")
+            val keys = llmKeys(plug)
+            if (keys.isEmpty()) return Out(List(n) { "" }, n, "مفيش مفتاح ${plug.nameAr} — ضيفه من الإعدادات")
             val lang = langOv ?: effLang(); val style = styleOv ?: effStyle()   // (v688) الموبايل بيبعت لهجته/أسلوبه
-            if (keys.size >= 2 && n > 0) return translateMulti(cues, keys, lang, style, report, cancel, srcLang, modelOv)   // (v638) الملف كامل لمفتاحين + تنقيح بالباقي
+            if (keys.size >= 2 && n > 0) return translateMulti(cues, keys, lang, style, report, cancel, srcLang, modelOv, plug)   // (v638) الملف كامل لمفتاحين + تنقيح بالباقي
             val size = SINGLE_KEY_BATCH   // (v1179) وضع المفتاح الواحد: دفعات أكبر (60) ← طلبات أقل ← أسرع (المسار ده ما بيوصلوش غير مفتاح واحد)
             val batches = (0 until n).chunked(size)
             val next = AtomicInteger(0); val done = AtomicInteger(0); val bad = AtomicInteger(0)
@@ -295,11 +307,11 @@ object SubFileTr {
                         val ctx = if (b[0] == 0) "" else ((maxOf(0, b[0] - 3) until b[0]).joinToString("\n") { oneLine(cues[it].text) })
                         val after = ((b.last() + 1) until minOf(n, b.last() + 4)).joinToString("\n") { oneLine(cues[it].text) }   // (v1180) سياق لاحق: 3 سطور بعد الدفعة
                         try {
-                            val m = trBatch(b.map { (it - b[0]) to cues[it].text }, ctx, lang, style, keys, bi + w, srcLang, modelOv, b.mapNotNull { gi -> cues[gi].g.takeIf { it.isNotEmpty() }?.let { (gi - b[0]) to it } }.toMap(), ctxAfter = after)
+                            val m = trBatch(b.map { (it - b[0]) to cues[it].text }, ctx, lang, style, keys, bi + w, srcLang, modelOv, b.mapNotNull { gi -> cues[gi].g.takeIf { it.isNotEmpty() }?.let { (gi - b[0]) to it } }.toMap(), ctxAfter = after, plug = plug)
                             for ((k, tr) in m) { val gi = b[0] + k; if (gi in b) res[gi] = tr }
                         } catch (e: Exception) { if (firstErr[0] == null) firstErr[0] = (e.message ?: e.javaClass.simpleName).take(100); bad.addAndGet(b.size) }
                         val d = done.incrementAndGet()
-                        report("✨ ${EngineRegistry.nm} " + d + "/" + batches.size)
+                        report("✨ ${plug.nameAr} " + d + "/" + batches.size)
                     }
                 }.apply { isDaemon = true }
             }
@@ -320,7 +332,7 @@ object SubFileTr {
                             val m = trBatch(g.mapIndexed { q, gi2 -> q to cues[gi2].text }, ctx, lang, style, keys, gi, srcLang, modelOv,
                                 g.mapIndexedNotNull { q, gi2 -> cues[gi2].g.takeIf { it.isNotEmpty() }?.let { q to it } }.toMap(),
                                 ctxAfter = ((g.last() + 1) until minOf(n, g.last() + 3)).joinToString("\n") { oneLine(cues[it].text) },
-                                extra = if (g.any { it in numSet }) "ملحوظة: حافظ على كل الأرقام زي الأصل بالظبط واكتبها أرقامًا مش حروفًا.\n" else "")
+                                extra = if (g.any { it in numSet }) "ملحوظة: حافظ على كل الأرقام زي الأصل بالظبط واكتبها أرقامًا مش حروفًا.\n" else "", plug = plug)
                             for ((q, tr) in m) {
                                 if (q !in g.indices) continue
                                 val ix = g[q]; val old = res[ix]
@@ -396,25 +408,25 @@ object SubFileTr {
         "\nأخرج JSON فقط وبدون أي نص خارجه: {\"items\":[{\"idx\":0,\"translated\":\"...\"}]} — " + items.length() + " عنصر بالضبط، كل واحد بالترجمة النهائية بعد التنقيح."
 
     /** طلب JSON واحد بمحاولات: بيبدأ بمفتاح primary وبيلف على باقي المفاتيح لو فشل */
-    private fun callItems(prompt: String, keys: List<String>, primary: Int, temp: Double, modelOv: String? = null): Map<Int, String> {
+    private fun callItems(prompt: String, keys: List<String>, primary: Int, temp: Double, modelOv: String? = null, plug: EnginePlug = EngineRegistry.current()): Map<Int, String> {
         var lastErr: Exception? = null
         for (attempt in 0 until 4) {
             val key = keys[(primary + attempt) % keys.size]
             try {
-                val r = llmCall(modelOv, key, prompt, temp)
-                val js = Parse.json(r.text) ?: throw Exception("رد ${EngineRegistry.nm} مش JSON")
-                val a = js.optJSONArray("items") ?: throw Exception("رد ${EngineRegistry.nm} من غير items")
+                val r = llmCall(plug, modelOv, key, prompt, temp)
+                val js = Parse.json(r.text) ?: throw Exception("رد ${plug.nameAr} مش JSON")
+                val a = js.optJSONArray("items") ?: throw Exception("رد ${plug.nameAr} من غير items")
                 val m = HashMap<Int, String>()
                 for (q in 0 until a.length()) { val o = a.optJSONObject(q) ?: continue; val ix = o.optInt("idx", -1); val tr = o.optString("translated").trim(); if (ix >= 0 && tr.isNotEmpty()) m[ix] = tr }
                 if (m.isNotEmpty()) return m
-                throw Exception("رد ${EngineRegistry.nm} فاضي")
+                throw Exception("رد ${plug.nameAr} فاضي")
             } catch (e: Exception) {
                 lastErr = e
                 val code = (e as? LlmErr)?.code ?: 0
                 try { Thread.sleep(if (code == 429) 4000L * (attempt + 1) else 1500L * (attempt + 1)) } catch (_: InterruptedException) {}
             }
         }
-        throw lastErr ?: Exception("فشل ${EngineRegistry.nm}")
+        throw lastErr ?: Exception("فشل ${plug.nameAr}")
     }
 
     /**
@@ -423,7 +435,7 @@ object SubFileTr {
      * ٢) باقي المفاتيح (لحد 2) بتاخد الأصل + الترجمتين وتنقّحهم (ضمائر/أجناس/ثبات مصطلحات/اختيار الأدق) والنتيجة النهائية هي المنقّحة،
      * وأي سطر التنقيح فشل فيه بيرجع للترجمة الأولى ثم التانية ثم الأصل.
      */
-    fun translateMulti(cues: List<Cue>, keys: List<String>, lang: String, style: String, report: (String) -> Unit, cancel: () -> Boolean = { false }, srcLang: String? = null, modelOv: String? = null): Out {
+    fun translateMulti(cues: List<Cue>, keys: List<String>, lang: String, style: String, report: (String) -> Unit, cancel: () -> Boolean = { false }, srcLang: String? = null, modelOv: String? = null, plug: EnginePlug = EngineRegistry.current()): Out {
         val n = cues.size
         val (nt, nr) = multiPlan(keys.size)
         val trKeys = keys.take(nt); val rfKeys = keys.drop(nt).take(nr)
@@ -440,7 +452,7 @@ object SubFileTr {
                     val items = JSONArray()
                     for (i in b) { val o = JSONObject().put("idx", i - b[0]).put("ref", i + 1).put("text", oneLine(cues[i].text)); if (cues[i].g.isNotEmpty()) o.put("g", cues[i].g); items.put(o) }
                     try {
-                        val m = callItems(fullTrPrompt(lang, style, ctxBlock(cues, b.first(), b.last() + 1), items, srcLang), keys, keys.indexOf(trKeys[w]).coerceAtLeast(0), 0.3, modelOv)
+                        val m = callItems(fullTrPrompt(lang, style, ctxBlock(cues, b.first(), b.last() + 1), items, srcLang), keys, keys.indexOf(trKeys[w]).coerceAtLeast(0), 0.3, modelOv, plug)
                         for ((k, tr) in m) { val gi = b[0] + k; if (gi in b) passes[w][gi] = tr }
                     } catch (e: Exception) { if (firstErr[0] == null) firstErr[0] = (e.message ?: e.javaClass.simpleName).take(100) }
                     report("✨ ترجمة كاملة " + doneA.incrementAndGet() + "/" + totalA + (if (nt > 1) " (" + nt + " مفاتيح بالتوازي)" else ""))
@@ -474,7 +486,7 @@ object SubFileTr {
                         items.put(o)
                     }
                     try {
-                        val m = callItems(refinePrompt(lang, style, ctxBlock(cues, b.first(), b.last() + 1), items, nt, srcLang), keys, keys.indexOf(rfKeys[w]).coerceAtLeast(0), 0.2, modelOv)
+                        val m = callItems(refinePrompt(lang, style, ctxBlock(cues, b.first(), b.last() + 1), items, nt, srcLang), keys, keys.indexOf(rfKeys[w]).coerceAtLeast(0), 0.2, modelOv, plug)
                         for ((k, tr) in m) { val gi = b[0] + k; if (gi in b) refined[gi] = tr }
                     } catch (e: Exception) { if (firstErr[0] == null) firstErr[0] = (e.message ?: e.javaClass.simpleName).take(100) }
                     report("🧹 تنقيح وتظبيط الضمائر " + doneB.incrementAndGet() + "/" + chunks.size + (if (rfKeys.size > 1) " (" + rfKeys.size + " مفاتيح بالتوازي)" else ""))
