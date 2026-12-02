@@ -52,6 +52,7 @@ object LogStore {
         val k = tag + "|" + t.javaClass.simpleName
         val n = synchronized(errCount) { val c = (errCount[k] ?: 0) + 1; errCount[k] = c; c }
         if (n <= 3) add("⚠ $tag · ${t.javaClass.simpleName}: ${(t.message ?: "").take(100)}" + (if (n == 3) " (مش هكرر)" else ""))
+        if (n == 1) try { CheckLog.evt(CheckLog.TOPIC_GENERAL, "⚠ " + tag + " · " + t.javaClass.simpleName + ": " + (t.message ?: "").take(80)) } catch (_: Throwable) {}   // (v1576) تشيك لوج: الأخطاء بتتسجل آليًا
     }
 
     private fun trim() {

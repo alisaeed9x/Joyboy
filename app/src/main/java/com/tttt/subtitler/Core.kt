@@ -170,6 +170,7 @@ object Cfg {
     /** (v551) مستمع الكتابة: مشغّل الموبايل في وضع المتحكّم بيستخدمه عشان يبعت الإعدادات المسموحة للتلفزيون */
     @Volatile var onPut: ((String, String) -> Unit)? = null
     fun put(k: String, v: String) {
+        try { CheckLog.set(k, v) } catch (_: Throwable) {}   // (v1576) تشيك لوج: كل تعديل إعداد بيتسجل آليًا (القيم الحساسة بتتخبّى)
         try { onPut?.invoke(k, v) } catch (_: Throwable) {}
         val ov = tvOv
         if (ov != null && BrainRpc.allowed(k)) { ov[k] = v; return }   // (v727) تعديل التلفزيون: الكتابة للتلفزيون بس (اتبعتت فوق بالمستمع)

@@ -231,6 +231,7 @@ object ModelDl {
         if (ready(e) != null) { st.error = ""; st.paused = false; st.updAvail = false; savePs(true); fire(); return }   // (v1573 — بند ٤) منزّل وسليم = مفيش حاجة تتعمل — كان بيصفر التقدم ويبدأ من جديد فيبان «رجع لـ 0%»
         st.running = true; st.cancel = false; st.error = ""; st.done = 0; st.total = 0; st.bps = 0; st.paused = false; st.updAvail = false
         savePs(true); fire()
+        try { CheckLog.tap(CheckLog.TOPIC_MODELS, "⬇ بدء تنزيل · " + e.label, "التنزيل يبدأ/يكمّل") } catch (_: Throwable) {}   // (v1576) تشيك لوج
         Thread {
             try {
                 val d = dir(e); d.mkdirs()

@@ -14,6 +14,7 @@ class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         try { CrashLog.install(this) } catch (_: Throwable) {}   // (v1543) صيّاد الكراش أول سطر في البرنامج: أي موتة بعده بتتكتب في ملف وتتعرض في شاشة الكراش
+        try { CheckLog.install(this) } catch (_: Throwable) {}   // (v1576) تشيك لوج: تسجيل آلي لكل نقرة في كل الشاشات
         try { com.tttt.subtitler.mtui.ThemeMode.init(this) } catch (_: Throwable) {}   // (v1109 Y6b) الثيم بقى في app (كان بيتعمله init جوه MobileMainApplication.boot)
         // (v920) MeeTube هو الأساس: تهيئة فورية — اللانشر هو SplashActivity بتاعته
         try {
