@@ -22,6 +22,8 @@ abstract class SimpleEngine(
     protected open fun maxFails(): Int = 3
     /** بيتنده لما الحلقة تخلص (تحرير الذاكرة/الموديل) */
     protected open fun onClose() {}
+    /** (v1568) false = مفيش تثبيت للغة الجلسة (وضع «متعدد»): كل مقطع بيكتشف لغته وبيترجم منها */
+    protected open fun langLock(): Boolean = true
 
     private val store: Store? = store0?.forNs(engId)
     private val lock = Any()
@@ -235,7 +237,7 @@ abstract class SimpleEngine(
             if (w == null || w.silent) { synchronized(lock) { doneC.add(i); failedC.remove(i) }; if (!sticky && only < 0) cursor = i + 1; persist(); host.changed(); return }
             val t0 = System.currentTimeMillis()
             val (dl, segs0) = transcribe(w.bytes, w.durSec, srcLang, { host.log(it) })
-            if (srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }
+            if (langLock() && srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }   // (v1568) langLock=false («متعدد») = كل مقطع بلغته
             val segs = segs0.filter { it.text.isNotBlank() }
             val texts = segs.map { it.text.trim() }
             val tr: List<String?> = if (texts.isEmpty()) emptyList() else if (transOnly) texts else {

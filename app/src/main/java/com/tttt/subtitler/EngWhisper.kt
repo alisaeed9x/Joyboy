@@ -52,8 +52,8 @@ object WhisperPlug : EnginePlug {
     const val VAD_URL = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/" + VAD_FILE
     fun entryId(m: M) = "whisper-" + m.id
     const val VAD_ID = "whisper-vad"
-    val langIds = listOf("", "en", "ar", "fr", "es", "tr", "ko", "ja", "zh", "ru", "de", "it", "hi", "fa", "ur")
-    private val langLabels = listOf("تلقائي", "إنجليزي", "عربي", "فرنساوي", "إسباني", "تركي", "كوري", "ياباني", "صيني", "روسي", "ألماني", "إيطالي", "هندي", "فارسي", "أوردو")
+    val langIds = listOf("", "en", "ar", "fr", "es", "tr", "ko", "ja", "zh", "ru", "de", "it", "hi", "fa", "ur", "multi")   // (v1568) multi = فيديو بلغتين أو أكتر: اكتشاف لكل مقطع
+    private val langLabels = listOf("تلقائي", "إنجليزي", "عربي", "فرنساوي", "إسباني", "تركي", "كوري", "ياباني", "صيني", "روسي", "ألماني", "إيطالي", "هندي", "فارسي", "أوردو", "متعدد (لغتين أو أكتر)")
 
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
     fun modelFile(m: M = model()): File? { val d = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) } ?: return null; return File(d, m.file) }
@@ -75,7 +75,7 @@ object WhisperPlug : EnginePlug {
     override val choices = listOf(
         EngineChoice("model", "🧠 موديل ويشبر", "الموديل لازم يكون منزّل من «مركز الموديلات» في صفحة المزيد", "الأكبر أدق لكن أبطأ وياخد رام أكتر", 1,
             models.map { it.label + " (~" + it.mb + "MB)" }, models.map { it.label }, models.map { "🧠 موديل ويشبر: " + it.label }),
-        EngineChoice("lang", "🗣 لغة الكلام", "تلقائي بيكتشف من أول مقاطع فيها كلام ويثبّت اللغة", "لو الاكتشاف التلقائي غلط اختار اللغة يدوي", 0,
+        EngineChoice("lang", "🗣 لغة الكلام", "تلقائي بيكتشف من أول مقاطع ويثبّت اللغة · متعدد بيكتشف كل مقطع لوحده", "لو الاكتشاف التلقائي غلط اختار اللغة يدوي — وللفيديو اللي فيه لغتين اختار متعدد", 0,
             langLabels, langLabels, langLabels.map { "🗣 لغة الكلام: $it" }))
 
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi =
@@ -94,6 +94,7 @@ object WhisperPlug : EnginePlug {
 
 class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host) : SimpleEngine(conf, openSource, store, host, "whisper") {
     private val cfg = WhisperPlug.cfg
+    override fun langLock(): Boolean = WhisperPlug.langIds.getOrNull(cfg.int("lang", 0)) != "multi"   // (v1568) «متعدد» = مفيش تثبيت لغة — كل مقطع بيكتشف لوحده
     @Volatile private var h = 0L
     @Volatile private var hPath = ""
     override fun chunkSec(): Int = 30
@@ -132,7 +133,7 @@ class WhisperEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
         if (vad.isEmpty()) ModelDl.byId(WhisperPlug.VAD_ID)?.let { if (!ModelDl.state(it.id).running) ModelDl.start(it) }
         try { WhisperLib.nVad(vad) } catch (_: Throwable) {}
         val manual = WhisperPlug.langIds.getOrNull(cfg.int("lang", 0)) ?: ""
-        val useLang = manual.ifEmpty { lang }
+        val useLang = if (manual == "multi") "" else manual.ifEmpty { lang }   // (v1568) متعدد: كل مقطع بيكتشف لغته لوحده
         val thr = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 4)
         val t0 = System.currentTimeMillis()
         log("📴 بدأ التفريغ (" + am.id + "): " + "%.0f".format(durSec) + "ث صوت · " + thr + " خيوط")

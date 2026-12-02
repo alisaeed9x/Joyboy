@@ -2738,27 +2738,30 @@ open class PlayerActivity : Activity(), Host {
         val pl = try { EngineRegistry.current() } catch (_: Throwable) { return false }
         val items = try { pl.localModelItems() } catch (_: Throwable) { emptyList() }
         val dlIdx = items.indices.filter { items[it].second }
-        if (dlIdx.size < 2) return false
-        val mc = pl.choices.firstOrNull { it.key == "model" } ?: return false
         val lc = pl.choices.firstOrNull { it.key == "lang" }
+        if (dlIdx.size < 2 && lc == null) return false   // (v1568) سؤال البدء بيظهر كمان مع موديل واحد منزّل لو فيه اختيار لغة — مهم للفيديوهات متعددة اللغات
+        val mc = pl.choices.firstOrNull { it.key == "model" }
         shDialog(340) { col, close ->
-            col.addView(shHead("🎙 هتفرّغ بأنهي موديل؟", "الموديلات المنزّلة عندك — اللغة بتتبع الموديل نفسه في مونشاين"))
-            val curM = EngineRegistry.choiceValue(mc)
-            for (mi in dlIdx) col.addView(shRow((if (mi == curM) "● " else "○ ") + items[mi].first, "") {
-                close(); EngineRegistry.setChoice("model", mi)?.let { say(it) }; trAsked = true; beginTranslate()
-            })
+            col.addView(shHead("🎙 قبل البدء", "اختار الموديل ولغة الكلام — فيديو فيه لغتين؟ اختار «متعدد» من اللغة لو موجودة"))
+            if (mc != null && dlIdx.size >= 2) {
+                val curM = EngineRegistry.choiceValue(mc)
+                for (mi in dlIdx) col.addView(shRow((if (mi == curM) "● " else "○ ") + items[mi].first, "") {
+                    close(); EngineRegistry.setChoice("model", mi)?.let { say(it) }; trAsked = true; beginTranslate()
+                })
+            }
             if (lc != null) {
                 val curL = EngineRegistry.choiceValue(lc)
                 col.addView(shRow("🗣 لغة الكلام: " + lc.labels.getOrElse(curL) { "تلقائي" }, "دوس للتغيير", true) {
                     close()
                     shDialog(340) { col2, close2 ->
-                        col2.addView(shHead("🗣 لغة الكلام", "تلقائي بيكتشف اللغة من أول مقاطع فيها كلام"))
+                        col2.addView(shHead("🗣 لغة الكلام", "تلقائي بيكتشف اللغة من أول مقاطع ويثبّتها · «متعدد» بيكتشف كل مقطع لوحده (فيديو بلغتين)"))
                         lc.labels.forEachIndexed { li, lb -> col2.addView(shRow((if (li == curL) "● " else "○ ") + lb, "") {
                             close2(); EngineRegistry.setChoice("lang", li); trAsked = true; beginTranslate()
                         }) }
                     }
                 })
             }
+            col.addView(shRow("▶ ابدأ بالإعدادات الحالية", "") { close(); trAsked = true; beginTranslate() })   // (v1568) مفيش طريق مسدود: قفل الدايلوج من غير اختيار ماكانش بيبدأ
             col.addView(shNote("الاختيار بيتحفظ — وتقدر تغيّر الموديل من ⚙ الترجمة ← الموديل"))
         }
         return true
@@ -3884,7 +3887,8 @@ open class PlayerActivity : Activity(), Host {
     /** (v741) ☁ ترجمة بالمحرك الحالي: الصوت بيتبعت باتشات بإعداداته (WAV/AAC + مفاتيحك) · (v1468) محايد عبر EngineRegistry */
     private fun engineStart() {
         if (logArcPlay != null) { say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم"); return }   // (v1167)
-        if (needKey { engineStart() }) return   // (v1101)
+        val audioPlan = SourceMode.startPlan().audio   // (v1568 — بند ٢) المصدر المختار بيتحترم: «بصري بس» و«هجين» مابيتحوّلوش لصوتي
+        if (audioPlan && needKey { engineStart() }) return   // (v1101) · (v1568) فحص مفتاح الصوتي للصوتي/الهجين بس — البصري محتاج مفاتيحه هو
         // (v1119) FIX قلب الوضع: التشغيل هنا ترجمة، بس من غير ما يكتب فوق اختيار التفريغ المحفوظ
         // tr_kind بيتكتب من اختيارك الصريح بس (الإعدادات/القايمة)، مش من كل ضغطة ترجمة
         val blk = EngineRegistry.current()
@@ -3893,14 +3897,14 @@ open class PlayerActivity : Activity(), Host {
             val dia = TrWizard.dialectWanted().ifBlank { "فصحى" }
             val mid = blk.modeId(AudioEnc.preset() == AudioEnc.NORMAL)
             val pl = EngineRegistry.translatePlan(dia)
-            EngineRegistry.cfg().put("tr_mode_id", mid); SourceMode.set(SourceMode.AUDIO)
+            EngineRegistry.cfg().put("tr_mode_id", mid)   // (v1568 — بند ٢) اتشال الفرض الصوتي: runPlan بيحترم المصدر المختار (بصري بس ← runVisualOnly)
             // (v1119) الحفظ بيحتفظ باختيار التفريغ المحفوظ — التشغيل نفسه ترجمة (pl.only=false)
             val prevOnly = try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }
             val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", blk.id, dia = dia, only = prevOnly)
             try { TrWizard.save(savePl) } catch (e: Throwable) { LogStore.err("Player:engineSave", e) }
             runPlan(pl)
             try { applyChromeFn() } catch (_: Throwable) {}
-            say("ترجمة " + blk.label() + " — الباتشات بتتبعت بإعداداته (" + blk.audioModeName(mid) + ")")
+            if (audioPlan) say("ترجمة " + blk.label() + " — الباتشات بتتبعت بإعداداته (" + blk.audioModeName(mid) + ")")   // (v1568) في البصري بس runVisualOnly بيقول رسالته
         } catch (e: Throwable) { LogStore.err("Player:engineStart", e); say("تعذّر بدء الترجمة") }
     }
 
@@ -3909,11 +3913,12 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v427) ✍ تفريغ بالمحرك: النص بلغته الأصلية من غير ترجمة */
     private fun engineTranscribeStart() {
-        if (needKey { engineTranscribeStart() }) return   // (v1101)
+        val audioPlan = SourceMode.startPlan().audio   // (v1568 — بند ٢)
+        if (audioPlan && needKey { engineTranscribeStart() }) return   // (v1101)
         val blk = EngineRegistry.current()
-        Cfg.put("tr_kind", "transcribe"); EngineRegistry.select(blk.id)   // (v1098) T3
+        if (audioPlan) Cfg.put("tr_kind", "transcribe"); EngineRegistry.select(blk.id)   // (v1098) T3 · (v1568) علم التفريغ للصوتي بس — البصري مفيهوش تفريغ
         val pl = EngineRegistry.transcribePlan()
-        EngineRegistry.cfg().put("tr_mode_id", blk.modeTxOnly); SourceMode.set(SourceMode.AUDIO)
+        EngineRegistry.cfg().put("tr_mode_id", blk.modeTxOnly)   // (v1568 — بند ٢) مفيش فرض صوتي — المصدر المختار بيتحترم
         try { TrWizard.save(pl) } catch (e: Throwable) { LogStore.err("Player:onQuickSave", e) }
         runPlan(pl)
     }
