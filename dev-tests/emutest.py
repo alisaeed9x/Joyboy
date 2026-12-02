@@ -84,6 +84,105 @@ def pull_checklog(tag):
     run(f"adb pull /data/data/{PKG}/files/checklog/ {OUT}/checklog-{tag}/", timeout=60)
     log("checklog pulled: " + tag)
 
+# ===== Suite D: تدقيق واجهة =====
+
+def bounds_of(n):
+    m = re.findall(r"\d+", n.get("bounds") or "")
+    return tuple(int(x) for x in m) if len(m) == 4 else None
+
+def center(b):
+    return ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+
+def clickable_nodes(root):
+    out = []
+    if root is None:
+        return out
+    for n in root.iter("node"):
+        if n.get("clickable") != "true":
+            continue
+        b = bounds_of(n)
+        if not b or b[2] - b[0] < 8 or b[3] - b[1] < 8:
+            continue
+        label = ((n.get("text") or "").strip() or (n.get("content-desc") or "").strip() or (n.get("resource-id") or "").split("/")[-1])
+        out.append((label[:40] or "?", b))
+    # dedupe بالتسمية+المكان
+    seen, res = set(), []
+    for l, b in out:
+        k = (l, b)
+        if k not in seen:
+            seen.add(k); res.append((l, b))
+    return res
+
+def overlap_flag(root, b):
+    """عنصر آخر فوق مركز الزرار وجاي بعده في الـz-order (متاخر في الـdump) = غالبًا متغطي"""
+    if root is None:
+        return ""
+    cx, cy = center(b)
+    nodes = list(root.iter("node"))
+    idx = -1
+    for i, n in enumerate(nodes):
+        if bounds_of(n) == b:
+            idx = i
+    cover = []
+    for n in nodes[idx + 1:] if idx >= 0 else []:
+        nb = bounds_of(n)
+        if nb and nb[0] <= cx <= nb[2] and nb[1] <= cy <= nb[3]:
+            cl = ((n.get("text") or "").strip() or (n.get("content-desc") or "").strip() or n.get("class") or "")
+            if cl and "joyboy" in (n.get("package") or ""):
+                cover.append(cl.split(".")[-1][:30])
+    return "متغطي بـ: " + "، ".join(cover[:2]) if cover else ""
+
+def dump_signature(root):
+    if root is None:
+        return ""
+    texts = sorted(((n.get("text") or "") for n in root.iter("node") if (n.get("text") or "").strip()))
+    focus = adb("shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2")
+    return "|".join(texts) + "#" + focus
+
+def audit_screen(sname, report):
+    root = dump()
+    nodes = clickable_nodes(root)
+    report.append(f"\n## شاشة {sname} — {len(nodes)} زرار/عنصر قابل للدوس")
+    shot(f"audit-{sname}-0-full")
+    for i, (label, b) in enumerate(nodes[:30]):
+        sig0 = dump_signature(dump())
+        cover = overlap_flag(dump(), b)
+        x, y = center(b)
+        adb(f"shell input tap {x} {y}")
+        time.sleep(2)
+        sig1 = dump_signature(dump())
+        effect = "تأثير ✅" if sig1 != sig0 else "مفيش تأثير ❌"
+        line = f"- [{i+1}] «{label}»: {effect}" + (f" — {cover}" if cover else "")
+        report.append(line)
+        log("audit " + sname + ": " + line)
+        if sig1 != sig0:
+            shot(f"audit-{sname}-{i+1:02d}-after")
+            adb("shell input keyevent 4")   # BACK للرجوع للشاشة
+            time.sleep(2)
+            dismiss_popups()
+
+
+def suite_audit():
+    report = ["# تقرير تدقيق الواجهة (UI audit)\n", "كل زرار اتداس فعلي على المحاكي واتسجل تأثيره.\n"]
+    adb(f"shell am force-stop {PKG}")
+    adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    time.sleep(10)
+    for _ in range(3):
+        dismiss_popups(); time.sleep(2)
+    for sname, nav in (("home", None), ("youtube", "يوتيوب"), ("browser", "المتصفح"), ("more", "المزيد"), ("settings", "الإعدادات")):
+        if nav:
+            if not click_text(nav, timeout=10):
+                report.append(f"\n## شاشة {sname} — مش قادر أوصلها (زرار {nav} MISS)")
+                continue
+            time.sleep(4)
+            dismiss_popups()
+        audit_screen(sname, report)
+        # رجوع للهوم قبل الشاشة اللي بعدها
+        adb("shell input keyevent 4"); time.sleep(1); adb("shell input keyevent 4"); time.sleep(2)
+        dismiss_popups()
+    open(f"{OUT}/audit-report.md", "w", encoding="utf-8").write("\n".join(report) + "\n")
+    log("audit report written")
+
 def main():
     req = {}
     try:
@@ -166,6 +265,10 @@ def main():
         pull_checklog("Cfilm")
     else:
         log("Suite C skipped: no engine keys or suite=A")
+
+    # ===== Suite D: UI audit — كل زرار بيتداس وبيتحقق إن ليه تأثير + كشف الأزرار المتغطية =====
+    if req.get("suite", "A") == "D":
+        suite_audit()
 
     # فحص كراشات
     crashes = run("adb logcat -d | grep -c FATAL")
