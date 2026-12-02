@@ -3,7 +3,7 @@ name: Build APK
 # بيحتفظ بآخر 30 ريليز بس (الأقدم بيتمسح مع التاج بتاعه).
 on:
   push:
-    paths-ignore: ['patches/**']   # رفع الـpatch ملوش بيلد؛ apply-patch هو اللي بيشغّله
+    paths-ignore: ['patches/**', 'dev-tests/**', '.github/workflows/device-test.yml']
   workflow_dispatch:
 
 concurrency:
