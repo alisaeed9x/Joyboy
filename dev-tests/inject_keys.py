@@ -3,7 +3,7 @@
 # القيم بتيجي من env (GitHub secrets) ومش بتتطبع.
 import os, re, subprocess, sys
 
-P = "/data/data/com.tttt.subtitler/shared_prefs/p.xml"
+P = "/data/data/com.tttt.joyboy/shared_prefs/p.xml"
 # plural multiline secret preferred (one key per line); single-key secret is the fallback
 KEYS = {"GEMINI": "e.gemini.keys", "GROQ": "e.groq.keys"}
 
