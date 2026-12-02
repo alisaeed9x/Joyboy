@@ -48,7 +48,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash dev-tests/run-emutest.sh
         env:
+          GEMINI_KEYS: ${{ secrets.GEMINI_KEYS }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GROQ_KEYS: ${{ secrets.GROQ_KEYS }}
           GROQ_KEY: ${{ secrets.GROQ_KEY }}
 
       - name: Upload artifacts
