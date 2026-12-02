@@ -348,8 +348,10 @@ object TrWizard {
             if (EngineRegistry.current().caps.imageIn) opt("🎙 صوتي بس", "ترجمة الصوت بس — كل المفاتيح للصوت", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
             if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة · كل المفاتيح للبصري", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
             if (EngineRegistry.current().caps.imageIn) opt("🎙+👁 هجين", "الصوت والبصري مع بعض — المفاتيح بتتقسم ٧٥٪ للصوت و٢٥٪ للبصري", mSrc == SourceMode.HYBRID) { mSrc = SourceMode.HYBRID; stepModes() }
-            if (mSrc != SourceMode.AUDIO && EngineRegistry.current().caps.imageIn) EngineRegistry.current().let { pe ->   // (v1560) خانة الهاردسب جوه البصري والهجين (ولغته من ⚙ إعدادات الترجمة)
-                for (tg in pe.toggles) { val on = pe.toggleOn(tg.key); opt((if (on) "☑ " else "☐ ") + tg.title, tg.hint, on) { pe.setToggle(tg.key, !on); stepModes() } }
+            if (mSrc != SourceMode.AUDIO && EngineRegistry.current().visualScopes.isNotEmpty()) EngineRegistry.current().let { pe ->   // (v1561) اختيارات البصري التلاتة جوه «بصري بس» و«هجين» (ولغة الهاردسب من ⚙ إعدادات الترجمة)
+                sec("👁 القراءة من الصورة")
+                val vs = pe.visualScope()
+                for ((i, lb) in pe.visualScopes.withIndex()) opt(lb, "", i == vs) { pe.setVisualScope(i); stepModes() }
             }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }

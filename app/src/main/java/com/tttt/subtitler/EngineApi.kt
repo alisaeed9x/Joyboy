@@ -178,6 +178,13 @@ interface EnginePlug {
     val icon: String             // الأيقونة
     /** (v1532) المحرك محتاج مفتاح؟ (false = شغّال على الجهاز من غير مفاتيح) */
     val needsKey: Boolean get() = true
+    /** (v1561) اختيارات القراءة من الصورة لو المحرك بيدعم البصري (عناوينها بالترتيب) — فاضي = المحرك مالوش بصري (صوتي بس دايمًا) */
+    val visualScopes: List<String> get() = emptyList()
+    /** (v1561) الاختيار الحالي (index في visualScopes) */
+    fun visualScope(): Int = 0
+    fun setVisualScope(i: Int) {}
+    /** (v1561) خانة نصية تظهر في الإعدادات حسب المصدر الشغّال؛ الافتراضي: ظاهرة دايمًا */
+    fun textVisible(key: String): Boolean = true
     /** (v1532) لون زرار «ترجم» الخاص بالمحرك */
     val color: Int get() = 0xFFE53935.toInt()
     val modeWav: String          // معرّف وضع WAV

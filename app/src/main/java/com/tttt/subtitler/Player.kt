@@ -3645,7 +3645,7 @@ open class PlayerActivity : Activity(), Host {
                     val plug = try { EngineRegistry.byId(kind) ?: EngineRegistry.current() } catch (_: Throwable) { EngineRegistry.current() }   // (v1518) إعدادات المحرك المعلنة (R2)
                     val audioOff = !SourceMode.startPlan().audio   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف · (v1550) + هاردسب بس
                     // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
-                    if (plug.speedPresets.isNotEmpty()) {   // (v1560) السرعة بتظهر في كل المصادر وبتتطبّق على المصدر المختار (البصري: كثافة المسح)
+                    if (!audioOff && plug.speedPresets.isNotEmpty()) {   // (v1561) السرعة للصوتي والهجين بس — «بصري بس» مفيش صوت فمفيش سرعة
                         panel.addView(csec("السرعة"))
                         val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
                         panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> Cfg.put(engKey(kind, "spd"), st.toString()); setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() })
@@ -3661,11 +3661,16 @@ open class PlayerActivity : Activity(), Host {
                     }
                     if (!audioOff) panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })
                     // (v1518 — طلب علي) مفاتيح وحقول المحرك المعلنة جنب «تفريغ بس» — المشغّل بيرسم بس، المحرك بيتولّى التخزين والتعارض
-                    for (tg in (try { plug.toggles } catch (_: Throwable) { emptyList() })) panel.addView(crow((if (plug.toggleOn(tg.key)) "☑ " else "☐ ") + tg.title, "") {
+                    for (tg in (try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles } catch (_: Throwable) { emptyList() })) panel.addView(crow((if (plug.toggleOn(tg.key)) "☑ " else "☐ ") + tg.title, "") {
                         plug.setToggle(tg.key, !plug.toggleOn(tg.key))   // (v1530) خانة الهاردسب بتأثر في تعليمات البصري الجاية بس — مابتشغّلش ولا بتطفّي حاجة لوحدها
                         again()
                     })
-                    for (ts in (try { plug.textSettings } catch (_: Throwable) { emptyList() })) panel.addView(crow(ts.title, plug.textVal(ts.key).ifEmpty { ts.placeholder }) {
+                    if (plug.visualScopes.isNotEmpty() && SourceMode.startPlan().visual) {   // (v1561) اختيارات البصري التلاتة (بصري بس / هجين)
+                        panel.addView(csec("👁 القراءة من الصورة"))
+                        val vs = plug.visualScope()
+                        for ((i, lb) in plug.visualScopes.withIndex()) panel.addView(crow((if (i == vs) "☑ " else "☐ ") + lb, "") { plug.setVisualScope(i); again() })
+                    }
+                    for (ts in (try { plug.textSettings.filter { plug.textVisible(it.key) } } catch (_: Throwable) { emptyList() })) panel.addView(crow(ts.title, plug.textVal(ts.key).ifEmpty { ts.placeholder }) {
                         val dv = GDialog(this); dv.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
                         val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
                         bx.addView(ui.text(ts.title, 15f, th.primary, true))

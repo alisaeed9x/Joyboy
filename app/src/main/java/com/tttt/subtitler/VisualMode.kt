@@ -49,8 +49,6 @@ class VisualMode(
         fun seekInvalidates(reason: Int): Boolean = reason == 1 || reason == 2
         const val STEP = 1.0            // خطوة مسح الفريمات من الملف (زي مسح الـ HTML) — المتوازن
         const val LIVE_STEP = 0.5       // خطوة الالتقاط الحي من الشاشة (m3u8) — المتوازن
-        /** (v1560 — طلب علي) سرعة الترجمة (سريع/متوازن/دقيق) بتتطبّق على البصري: سريع = فريمات أقل وأرخص · دقيق = فريمات أكتر وتوقيت أدق */
-        private fun speedMul(): Double = try { when (Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false))) { Pipe.Speed.FAST -> 1.5; Pipe.Speed.BALANCED -> 1.0; else -> 0.5 } } catch (_: Throwable) { 1.0 }
         const val CELL_MAX = 480        // أكبر ضلع لخلية الفريم جوه الشبكة (480×270 للأفقي)
         const val DEADLINE = 15.0       // لو مكان التشغيل قرّب من أقدم فريم في الطابور بأقل من كده نبعت من غير ما نستنى 30
         const val SNAP_DUR = 6.0        // ثواني عرض نتيجة اللقطة
@@ -67,7 +65,12 @@ class VisualMode(
         const val HARD_EXTRA = "\n\n✅✅✅ وضع ترجمة الهارد سب (يغلب أي شيء قبله): الترجمة المحروقة (hardsub) المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية هي المطلوب الأساسي — سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. سجّل كمان أي نصوص تانية مكتوبة في الصورة (لافتات، عناوين، كروت، كتابات). الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         const val HARD_ONLY_EXTRA = "\n\n🔥🔥🔥 وضع الهاردسب فقط (يغلب أي شيء قبله): المطلوب الوحيد هو الترجمة المحروقة (hardsub) — سطور الحوار المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية. سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. ممنوع منعًا باتًا تسجيل أي نص تاني في الصورة (لافتات، عناوين، كروت، كتابات، أسماء) — تجاهلها كلها تمامًا. الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         /** (v1550) التعليمة الزيادة على برومبت البصري من نقطة واحدة: وضع هاردسب بس ← الهاردسب فقط · الخانة مفعّلة ← هاردسب + باقي النصوص · مقفولة ← من غير الهاردسب */
-        fun hardExtra(): String = when { SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine(); hardOn() -> HARD_EXTRA + hardLangLine(); else -> NO_HARD_EXTRA }   // (v1560) الخانة «ترجمة الهاردسب كمان» + لغة الهاردسب
+        fun hardExtra(): String = when (EngineRegistry.visionScope()) {   // (v1561) اختيارات البصري التلاتة: 0 عادية · 1 + هاردسب · 2 هاردسب بس
+            0 -> NO_HARD_EXTRA
+            1 -> HARD_EXTRA + hardLangLine()
+            2 -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine()
+            else -> when { SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine(); hardOn() -> HARD_EXTRA + hardLangLine(); else -> NO_HARD_EXTRA }
+        }
         /** (v1556) من خط الهاردسب في الـHTML: قيد اللغة — لغة محددة من المستخدم أو كشف من أول فريم فيه نص، وبعدها نفس اللغة بس */
         private fun hardLangLine(): String { val l = EngineRegistry.visionHardLang(); return if (l.isNotBlank()) "\n📝 لغة الترجمة المحروقة في هذا الفيديو هي: «" + l + "» — اقرأ فقط السطور المكتوبة بهذه اللغة تحديدًا." else "\n📝 لغة الترجمة المحروقة لسه مش محددة: حدّدها من أول فريم فيه سطر محروق ثابت المكان (أسفل أو أعلى)، واقرأ بعد كده نفس اللغة ونفس المكان والستايل بس." }
         /** (v1556) قواعد الهاردسب بس من الـHTML: نص تاني بنفس لغة الهاردسب بالظبط يتقري، وفريم من غير هاردسب يتسيب، والجملة الثابتة على فريمات كتير = سطر واحد */
@@ -412,7 +415,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         var firstMinEnd = cursor + 60.0
         var finished = false
         var liveLast = -1.0
-        val stepSec = STEP * speedMul(); val liveStepSec = LIVE_STEP * speedMul()   // (v1560) سرعة الترجمة
+        val stepSec = STEP; val liveStepSec = LIVE_STEP   // (v1561) البصري من غير سرعة (قرار علي)
         try {
             while (alive(g)) {
                 val pos = position()

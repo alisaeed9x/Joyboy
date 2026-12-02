@@ -67,6 +67,8 @@ object EngineRegistry {
         val p = current(); val l = if (p.caps.imageIn) p.llm else null
         return if (l != null) Vision(p, l) else null
     }
+    /** (v1561) اختيار القراءة من الصورة عند المحرك البصري الشغّال: index في visualScopes، أو -1 = المحرك مالوش اختيارات (السلوك القديم) */
+    fun visionScope(): Int = try { val p = vision()?.plug; if (p == null || p.visualScopes.isEmpty()) -1 else p.visualScope().coerceIn(0, p.visualScopes.size - 1) } catch (_: Throwable) { -1 }
     /** (v1556) لغة الهاردسب المحددة من المستخدم عند المحرك البصري الشغّال (فاضي = كشف تلقائي) */
     fun visionHardLang(): String = try { vision()?.plug?.textVal("hlang")?.trim() ?: "" } catch (_: Throwable) { "" }
     /** رسالة الخطأ الواضحة لما مفيش محرك بصري متاح — بتوضح لو الاختيار الصريح غير معروف أو غير داعم */

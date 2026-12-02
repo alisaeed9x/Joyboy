@@ -72,6 +72,16 @@ object GemPlug : EnginePlug {
     override fun modelNote(): String = "🧠 الموديل: " + Cfg.str("e.gemini.model", Models.DEFAULT).ifBlank { Models.DEFAULT } + " (ثابت)"
     override fun attach() {
         val p = Cfg.p
+        // (v1561) مرة واحدة: وضع «هاردسب بس» القديم ← «بصري بس» باختيار هاردسب بس · «صوت + هاردسب» ← هجين باختيار هاردسب بس · خانة «ترجمة الهاردسب كمان» المقفولة ← ترجمة بصرية عادية
+        if (!p.getBoolean("mig_vscope_v1561", false)) {
+            val e = p.edit().putBoolean("mig_vscope_v1561", true)
+            when (p.getString("tr_src", "") ?: "") {
+                "hardsub" -> e.putString("tr_src", "visual").putString("e.gemini.vscope", "2")
+                "hardhybrid" -> e.putString("tr_src", "hybrid").putString("e.gemini.vscope", "2")
+                else -> if ((p.getString("e.gemini.hardsub", "") ?: "") == "0") e.putString("e.gemini.vscope", "0")
+            }
+            e.apply()
+        }
         Quota.load = { p.getString("quota", "") ?: "" }
         Quota.save = { p.edit().putString("quota", it).apply() }
         try { if (Cfg.int("e.gemini.kmode", 0) != KeyMode.SPLIT_A) Cfg.put("e.gemini.kmode", KeyMode.SPLIT_A.toString()) } catch (_: Throwable) {}   // (v425) وضع المفاتيح ثابت ٧٥/٢٥ — (v459) اتأكد بطلب صريح من صاحب التطبيق إنه يفضل كده
@@ -97,16 +107,15 @@ object GemPlug : EnginePlug {
         }
     }
     override fun createSession(a: EngineSessionArgs): EngineBackend = LocalEngine(Engine(a.conf, a.openSource, a.store, a.host, a.readAsset))
-    /** (v1530) خانة الهاردسب جوه الوضع البصري (مابقتش وضع لوحدها): مفعّلة = البصري بيترجم الهاردسب المحروق كمان؛ مش مفعّلة = بيترجم كل نص على الشاشة عداها. التخزين e.gemini.hardsub والافتراضي ON */
-    override val toggles = listOf(
-        EngineToggle("hardsub", "📝 ترجمة الهاردسب كمان", "في الوضع البصري (بصري بس أو هجين): فعّلها لو عايز الترجمة المحروقة في الصورة تتترجم كمان — شيلها لو عايز باقي النصوص بس من غيرها"))
-    override fun toggleOn(key: String): Boolean = when (key) {
-        "hardsub" -> try { Cfg.bool("e.gemini.hardsub", true) } catch (_: Throwable) { true }   // (v1530) الافتراضي ON
-        else -> false
-    }
-    override fun setToggle(key: String, on: Boolean) {
-        if (key == "hardsub") Cfg.put("e.gemini.hardsub", if (on) "1" else "0")   // (v1530) كتابة عادية من غير مسح إعدادات تانية
-    }
+    /** (v1561 — قرار علي) اختيارات البصري التلاتة (بتظهر في «بصري بس» و«هجين» بس): 0 ترجمة بصرية عادية (من غير هاردسب) · 1 بصرية + هاردسب · 2 هاردسب بس. التخزين e.gemini.vscope والافتراضي 1 */
+    override val visualScopes = listOf("👁 ترجمة بصرية عادية", "👁+📝 ترجمة بصرية + هاردسب", "📝 ترجمة الهاردسب بس")
+    override fun visualScope(): Int = try { Cfg.int("e.gemini.vscope", 1).coerceIn(0, 2) } catch (_: Throwable) { 1 }
+    override fun setVisualScope(i: Int) { Cfg.put("e.gemini.vscope", i.coerceIn(0, 2).toString()) }
+    /** (v1561) خانة الهاردسب القديمة (عقد v1530 واختباراته) بقت وش تاني لنفس الاختيار: مفعّلة = أي اختيار غير «عادية». مستخبية من الواجهة — الاختيارات التلاتة هي الظاهرة */
+    override val toggles = listOf(EngineToggle("hardsub", "📝 ترجمة الهاردسب كمان", "نفس اختيارات القراءة من الصورة"))
+    override fun toggleOn(key: String): Boolean = if (key == "hardsub") visualScope() != 0 else false
+    override fun setToggle(key: String, on: Boolean) { if (key == "hardsub") setVisualScope(if (on) 1 else 0) }
+    override fun textVisible(key: String): Boolean = if (key == "hlang") try { SourceMode.startPlan().visual } catch (_: Throwable) { true } else true
     /** (v1560) لغة الهاردسب (زي الـHTML): فاضية = كشف تلقائي من أول سطر محروق ظاهر؛ محددة = بيقرا السطور بنفس اللغة دي بس */
     override val textSettings = listOf(
         EngineText("hlang", "🔤 لغة الهاردسب", "لغة الترجمة المحروقة في الفيديو (مثلًا: إنجليزي). سيبها فاضية للكشف التلقائي من أول سطر ظاهر", "تلقائي"))
