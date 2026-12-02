@@ -8,6 +8,9 @@ import java.util.concurrent.ConcurrentHashMap
  * (v1532) مركز تنزيل الموديلات — عام ومحايد: مابيعرفش اسم أي محرك.
  * كل محرك بيسجّل موديلاته (Entry) من عنده؛ الواجهة (صفحة المزيد) بتعرض السجل كله بشريط تقدم ومقاس وسرعة ومتبقي.
  * الحالة بتتحفظ (الملف الناقص .part بيكمّل من مكانه) وبتفضل بعد قفل التطبيق. ما اتجرّبش على جهاز.
+ * (v1573 — بنود ٤/٥/٦ من ليستة علي) الحالة بقت بتتحفظ فعلًا على القرص (.dlstate.json: التقدم/الإيقاف/الخطأ/بيانات النسخة) بدل ما تضيع مع قفل العملية وترجع تظهر «10%» بعد «تم التنزيل» ·
+ * معالجة HTTP 416 (الـ .part المكتمل اللي ما اتحوّلش لملف نهائي بسبب قفلة في اللحظة الحرجة كان بيعلّق التنزيل للأبد) · التقدم مايرجعش ورا أبدًا ·
+ * تحقق نهائي من الملفات قبل «تم التنزيل» · إيقاف مؤقت حقيقي + إعادة من الصفر · فحص تحديثات الموديلات المنزّلة (حجم/ETag).
  */
 object ModelDl {
     /** (v1572) قسم «إضافات أخرى» في مركز التحميلات: أي ملفات مساعدة مش تبع محرك بتتسجّل بالجروب ده وبتظهر في قسم لوحدها */
@@ -29,6 +32,8 @@ object ModelDl {
         @Volatile var bps = 0L
         @Volatile var error = ""
         @Volatile var cancel = false
+        @Volatile var paused = false      // (v1573 — بند ٥) إيقاف مؤقت: الجزء المتحمّل بيفضل و«استكمال» بيكمّل من مكانه حتى بعد قفل التطبيق
+        @Volatile var updAvail = false    // (v1573 — بند ٦) فيه نسخة أحدث على السيرفر (من فحص التحديثات)
     }
 
     private val entries = ArrayList<Entry>()
@@ -38,7 +43,7 @@ object ModelDl {
     @Volatile private var legacyRoots: List<File> = emptyList()
 
     /** base = مجلد التطبيق الداخلي. extra = أماكن قديمة للموديلات (بتتنقل لمكان المركز مرة واحدة) */
-    fun init(base: File, extra: List<File> = emptyList()) { root = File(base, "models"); root?.mkdirs(); legacyRoots = listOf(base) + extra }
+    fun init(base: File, extra: List<File> = emptyList()) { root = File(base, "models"); root?.mkdirs(); legacyRoots = listOf(base) + extra; loadPs() }   // (v1573) استرجاع الحالة المحفوظة
 
     /** ينقل موديلات متنزّلة قبل كده (من أماكن قديمة: <مكان>/<اسم مجلد>/<ملف>) لمكان المركز في الخلفية، لو لسه مش موجودة. pairs = (معرّف، اسم الملف) */
     fun adopt(pairs: List<Pair<String, String>>, subDirs: List<String>) {
@@ -76,15 +81,154 @@ object ModelDl {
     }
     fun isReady(id: String): Boolean = byId(id)?.let { ready(it) != null } ?: false
     fun sizeOnDisk(e: Entry): Long = dir(e).listFiles()?.sumOf { it.length() } ?: 0L
-    fun delete(e: Entry) { try { dir(e).deleteRecursively() } catch (_: Throwable) {}; state(e.id).error = ""; fire() }
+    fun delete(e: Entry) {   // (v1573) الحذف بيمسح الحالة المحفوظة كمان
+        try { dir(e).deleteRecursively() } catch (_: Throwable) {}
+        val st = state(e.id); st.error = ""; st.done = 0; st.total = 0; st.paused = false; st.updAvail = false
+        synchronized(psLock) { try { psObj.optJSONObject("entries")?.remove(e.id) } catch (_: Throwable) {} }
+        savePs(true); fire()
+    }
 
     fun cancel(id: String) { state(id).cancel = true }
+
+    /** (v1573 — بند ٥) إيقاف مؤقت: التنزيل يقف والجزء المتحمّل (.part) بيفضل — «استكمال» (start) بيكمّل من مكانه */
+    fun pause(id: String) { val st = state(id); st.cancel = true; if (!st.running) { st.paused = true; savePs(true); fire() } }
+
+    /** (v1573 — بند ٥) من الأول: بيمسح الأجزاء الناقصة (.part) والحالة ويبدأ تنزيل جديد — بيحل تعليق «بيوصل نسبة ويرجع» */
+    fun restart(id: String) {
+        val e = byId(id) ?: return
+        val st = state(id)
+        if (st.running) { st.cancel = true; var w = 0; while (st.running && w++ < 50) try { Thread.sleep(100L) } catch (_: InterruptedException) {} }
+        try { dir(e).listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() } } catch (_: Throwable) {}
+        st.done = 0; st.total = 0; st.error = ""; st.paused = false
+        savePs(true)
+        start(e)
+    }
+
+    /** (v1573 — بند ٦) تنزيل تحديث: بيمسح النسخة الحالية وينزّل الجديدة — لو فشل، الموديل يتنزّل تاني عادي من المركز */
+    fun update(e: Entry) {
+        try { dir(e).listFiles()?.forEach { it.delete() } } catch (_: Throwable) {}
+        val st = state(e.id); st.updAvail = false; st.done = 0; st.total = 0; st.error = ""; st.paused = false
+        savePs(true); start(e)
+    }
+
+    @Volatile var updChecking = false; private set
+    /** (v1573 — بند ٦) فحص تحديثات: HEAD لكل جزء من الموديلات المنزّلة وقارن الحجم/ETag بالمحفوظ وقت التنزيل.
+     * أول فحص للموديلات القديمة (من قبل الميزة) بيحفظ الأساس من غير ما يعلّم تحديث. التلقائي كل ٦ ساعات كحد أقصى (force يتخطى). cb بعدد التحديثات (خيط خلفي؛ -1 = اتخطّى) */
+    fun checkUpdates(force: Boolean = false, cb: ((Int) -> Unit)? = null) {
+        if (updChecking) return
+        if (!force && System.currentTimeMillis() - psObj.optLong("lastUpdCheck", 0) < 6 * 3600_000L) { try { cb?.invoke(-1) } catch (_: Throwable) {}; return }
+        updChecking = true
+        Thread {
+            var n = 0
+            try {
+                for (e in all()) {
+                    if (ready(e) == null) continue
+                    val st = state(e.id)
+                    var avail = false; var hadBase = false
+                    val nm = org.json.JSONObject()
+                    for (p in e.parts) {
+                        val h = headMeta(p.url)
+                        nm.put(p.name, org.json.JSONObject().put("size", h.first).put("etag", h.second).put("lastmod", h.third))
+                        val old = psMeta(e.id, p.name)
+                        if (old != null) {
+                            hadBase = true
+                            val os = old.optLong("size", -1)
+                            if (h.first > 0 && os > 0 && h.first != os) avail = true
+                            val oe = old.optString("etag", "")
+                            if (oe.isNotEmpty() && h.second.isNotEmpty() && oe != h.second) avail = true
+                        }
+                    }
+                    psPutMeta(e.id, nm)
+                    if (hadBase) { st.updAvail = avail; if (avail) n++ }
+                }
+                synchronized(psLock) { try { psObj.put("lastUpdCheck", System.currentTimeMillis()) } catch (_: Throwable) {} }
+                savePs(true)
+            } catch (t: Throwable) { LogStore.err("ModelDl:updCheck", t) }
+            finally { updChecking = false; fire(); try { cb?.invoke(n) } catch (_: Throwable) {} }
+        }.apply { isDaemon = true; name = "modeldl-upd" }.start()
+    }
+
+    // ─────────────── (v1573) حفظ الحالة على القرص ───────────────
+    private val psLock = Any()
+    private var psObj = org.json.JSONObject()
+    private var psLastSave = 0L
+
+    private fun psFile(): File? = root?.let { File(it, ".dlstate.json") }
+
+    private fun loadPs() {
+        try {
+            val f = psFile() ?: return
+            if (!f.isFile) return
+            psObj = org.json.JSONObject(f.readText())
+            val es = psObj.optJSONObject("entries") ?: return
+            for (id in es.keys()) {
+                val o = es.optJSONObject(id) ?: continue
+                val st = state(id)
+                st.done = o.optLong("done", 0); st.total = o.optLong("total", 0)
+                st.error = o.optString("error", ""); st.paused = o.optBoolean("paused", false)
+                st.updAvail = o.optBoolean("upd", false)
+            }
+        } catch (t: Throwable) { LogStore.err("ModelDl:psLoad", t) }
+    }
+
+    /** force = احفظ فورًا (انتقالات الحالة) · غير كده كل ٥ ثواني كحد أقصى (تقدم التنزيل) */
+    private fun savePs(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - psLastSave < 5000L) return
+        psLastSave = now
+        synchronized(psLock) {
+            try {
+                val f = psFile() ?: return
+                val old = psObj.optJSONObject("entries") ?: org.json.JSONObject()
+                val es = org.json.JSONObject()
+                val ids = HashSet<String>()
+                for (k in old.keys()) ids.add(k)
+                ids.addAll(states.keys)
+                for (id in ids) {
+                    val st = states[id]
+                    val o = if (st != null) org.json.JSONObject()
+                        .put("done", st.done).put("total", st.total).put("error", st.error)
+                        .put("paused", st.paused).put("upd", st.updAvail)
+                    else old.optJSONObject(id) ?: continue
+                    old.optJSONObject(id)?.optJSONObject("meta")?.let { o.put("meta", it) }
+                    es.put(id, o)
+                }
+                psObj = org.json.JSONObject().put("entries", es).put("lastUpdCheck", psObj.optLong("lastUpdCheck", 0))
+                val tmp = File(f.parentFile, f.name + ".tmp")
+                tmp.writeText(psObj.toString())
+                if (!tmp.renameTo(f)) { f.writeText(psObj.toString()); tmp.delete() }
+            } catch (t: Throwable) { LogStore.err("ModelDl:psSave", t) }
+        }
+    }
+
+    private fun psMeta(id: String, part: String): org.json.JSONObject? = try {
+        psObj.optJSONObject("entries")?.optJSONObject(id)?.optJSONObject("meta")?.optJSONObject(part)
+    } catch (_: Throwable) { null }
+
+    private fun psPutMeta(id: String, meta: org.json.JSONObject) {
+        synchronized(psLock) {
+            try {
+                val es = psObj.optJSONObject("entries") ?: org.json.JSONObject().also { psObj.put("entries", it) }
+                val o = es.optJSONObject(id) ?: org.json.JSONObject().also { es.put(id, it) }
+                o.put("meta", meta)
+            } catch (_: Throwable) {}
+        }
+    }
+
+    private fun headMeta(url: String): Triple<Long, String, String> = try {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        c.requestMethod = "HEAD"; c.connectTimeout = 15000; c.readTimeout = 15000
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+        val r = Triple(c.contentLengthLong, c.getHeaderField("ETag") ?: "", c.getHeaderField("Last-Modified") ?: "")
+        c.disconnect(); r
+    } catch (_: Throwable) { Triple(0L, "", "") }
 
     fun start(e: Entry) {
         val st = state(e.id)
         if (st.running) return
-        st.running = true; st.cancel = false; st.error = ""; st.done = 0; st.total = 0; st.bps = 0
-        fire()
+        if (ready(e) != null) { st.error = ""; st.paused = false; st.updAvail = false; savePs(true); fire(); return }   // (v1573 — بند ٤) منزّل وسليم = مفيش حاجة تتعمل — كان بيصفر التقدم ويبدأ من جديد فيبان «رجع لـ 0%»
+        st.running = true; st.cancel = false; st.error = ""; st.done = 0; st.total = 0; st.bps = 0; st.paused = false; st.updAvail = false
+        savePs(true); fire()
         Thread {
             try {
                 val d = dir(e); d.mkdirs()
@@ -94,11 +238,13 @@ object ModelDl {
                 st.total = total
                 var base = 0L
                 var t0 = System.currentTimeMillis(); var b0 = 0L
+                val meta = org.json.JSONObject()
                 for ((i, p) in e.parts.withIndex()) {
                     val dst = File(d, p.name)
-                    if (dst.isFile && dst.length() >= p.minBytes && (sizes[i] <= 0 || dst.length() == sizes[i])) { base += dst.length(); st.done = base; continue }
+                    if (dst.isFile && dst.length() >= p.minBytes && (sizes[i] <= 0 || dst.length() == sizes[i])) { base += dst.length(); st.done = maxOf(st.done, base); meta.put(p.name, org.json.JSONObject().put("size", dst.length())); continue }
                     val part = File(d, p.name + ".part")
-                    // (v1548) كل جزء بيتحاول لحد 5 مرات: الشبكات الضعيفة بتقطع القراءة في النص (Software caused connection abort) — كل محاولة بتكمّل من ملف الـ .part مش من الصفر
+                    var pEtag = ""; var pLastmod = ""
+                    // (v1548) كل جزء بيتحاول لحد 5 مرات: الشبكات الضعيفة بتقطع القراءة في النص — كل محاولة بتكمّل من ملف الـ .part مش من الصفر
                     var tries = 0
                     while (true) {
                         tries++
@@ -109,8 +255,15 @@ object ModelDl {
                             c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
                             if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
                             val code = c.responseCode
-                            if (code == 200 && have > 0) have = 0L
+                            if (code == 200 && have > 0) have = 0L   // السيرفر مش بيدعم الاستكمال: الجزء بينزّل من الأول
+                            else if (code == 416) {   // (v1573 — بند ٤) الـ .part واصل للنهاية بس ما اتحوّلش لملف نهائي (قفلة في اللحظة الحرجة) — كان بيعمل ٥ محاولات فاشلة وخطأ دائم؛ دلوقتي بيكتمل عادي
+                                c.disconnect()
+                                if (part.isFile && (sizes[i] <= 0 || part.length() == sizes[i])) break
+                                part.delete(); have = 0L
+                                throw java.io.IOException("HTTP 416 — " + p.name)
+                            }
                             else if (code != 200 && code != 206) { c.disconnect(); throw java.io.IOException("HTTP $code — " + p.name) }
+                            if (pEtag.isEmpty()) { pEtag = c.getHeaderField("ETag") ?: ""; pLastmod = c.getHeaderField("Last-Modified") ?: "" }
                             FileOutputStream(part, have > 0).use { o ->
                                 c.inputStream.use { ins ->
                                     val buf = ByteArray(65536); var got = have
@@ -118,9 +271,9 @@ object ModelDl {
                                         if (st.cancel) { c.disconnect(); throw java.io.IOException("اتلغى") }
                                         val n = ins.read(buf); if (n < 0) break
                                         o.write(buf, 0, n); got += n
-                                        st.done = base + got
+                                        st.done = maxOf(st.done, base + got)   // (v1573 — بند ٤) التقدم مايرجعش ورا أبدًا (كان بيحصل لو السيرفر رد 200 على طلب استكمال)
                                         val now = System.currentTimeMillis()
-                                        if (now - t0 >= 700) { st.bps = ((st.done - b0) * 1000L) / (now - t0).coerceAtLeast(1); t0 = now; b0 = st.done; fire() }
+                                        if (now - t0 >= 700) { st.bps = ((st.done - b0) * 1000L) / (now - t0).coerceAtLeast(1); t0 = now; b0 = st.done; fire(); savePs() }
                                     }
                                 }
                             }
@@ -136,11 +289,20 @@ object ModelDl {
                     if (sizes[i] > 0 && part.length() != sizes[i]) throw java.io.IOException("الملف ناقص (" + p.name + ") — اضغط تنزيل تاني يكمّل")
                     if (dst.exists()) dst.delete()
                     if (!part.renameTo(dst)) throw java.io.IOException("فشل حفظ " + p.name)
-                    base += dst.length(); st.done = base
+                    meta.put(p.name, org.json.JSONObject().put("size", dst.length()).put("etag", pEtag).put("lastmod", pLastmod))   // (v1573 — بند ٦) أساس فحص التحديثات
+                    base += dst.length(); st.done = maxOf(st.done, base)
                 }
+                psPutMeta(e.id, meta)
+                // (v1573 — بند ٤) تحقق نهائي: «تم التنزيل» مابتظهرش غير والملفات كلها موجودة وسليمة فعلًا — وأي .part ضايع بيتمسح
+                if (ready(e) == null) throw java.io.IOException("الملف ناقص بعد التنزيل — جرّب زرار «من الأول»")
+                try { d.listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() } } catch (_: Throwable) {}
+                st.error = ""; st.paused = false
                 st.bps = 0
+                savePs(true)
             } catch (t: Throwable) {
-                st.error = (t.message ?: t.javaClass.simpleName).take(120)
+                if (st.cancel) { st.error = ""; st.paused = true }   // (v1573 — بند ٥) الإيقاف المؤقت/الإلغاء مش «خطأ» — الدايرة كانت بتظهر ⚠ «اتلغى»
+                else st.error = (t.message ?: t.javaClass.simpleName).take(120)
+                savePs(true)
                 LogStore.err("ModelDl:" + e.id, t)
             } finally { st.running = false; st.bps = 0; fire() }
         }.apply { isDaemon = true; name = "modeldl-" + e.id }.start()

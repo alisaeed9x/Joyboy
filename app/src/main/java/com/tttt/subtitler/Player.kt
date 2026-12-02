@@ -2789,6 +2789,7 @@ open class PlayerActivity : Activity(), Host {
         if (remote) { remoteBegin(auto); return }
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         val asked = trAsked; trAsked = false
+        lastEngErr = ""   // (v1573 — بند ١) أي بدء/استكمال بيمسح علامة الخطأ القديمة من على الزرار
         syncSessionToEngine()   // (v1532) المحرك المختار = المحرك اللي هيشتغل (من غير تخمين)
         if (!auto && softGate()) return
         if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false
@@ -2888,6 +2889,7 @@ open class PlayerActivity : Activity(), Host {
 
     // ===== (دمج v1090) ⚖ متوازن = المحرك البسيط: كل مفتاح باتش، يفرّغه فيظهر على طول ثم يترجمه =====
     /** (v1141) نسبة الترجمة الحقيقية في كل الأوضاع: تغطية المحرك الأساسي، أو باتشات المتوازن (المتوازن)، أو الباتشات اللي فيها جمل مترجمة فعلًا (الدقيق/المتوازن كانوا بيظهروا 0% رغم إن الجمل بتتعد) */
+    private var lastEngErr = ""   // (v1573 — بند ١) آخر سبب توقف محرك مفاجئ — بيظهر على زرار الترجمة (⚠ أحمر) لحد البدء من جديد بدل «⏳» الأبدية الصامتة
     private var covCacheAt = 0L
     private var covCacheV = 0
     private fun covPct(): Int {
@@ -3017,7 +3019,9 @@ open class PlayerActivity : Activity(), Host {
 
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية
             val pz = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 8); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
-                setOnClickListener { if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) إيقاف مؤقت / كمّل ظاهر جنب «ترجم» (كان جوه القايمة بس)
+                setOnClickListener {   // (v1573 — بند ٢) في «بصري بس» الزرار بيوقف الوضع البصري نفسه (مفيش صوت شغال يتوقف) — والضغطة الجاية على «ترجم» بتكمّل من مكانه
+                    if (!engineStarted && ::visual.isInitialized && visual.running) { try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من زرار الشريط") } catch (_: Throwable) {} }
+                    else if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) إيقاف مؤقت / كمّل ظاهر جنب «ترجم» (كان جوه القايمة بس)
             val cx = stopBtn(8)   // (v741) مربع أبيض مرسوم باليد جوه الأحمر (كان بيختفي)
             for ((_, tv) in chipSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
             // (v1097) T2: «ترجم/النسبة» و⚙ جوه حاوية واحدة — الصف بيلفّ (FlowRow) فمنع ⚙ إنه ينزل سطر لوحده لما نص الشريحة يطول وهي شغّالة
@@ -3032,21 +3036,27 @@ open class PlayerActivity : Activity(), Host {
             trUpdaters.add {
                 val paused = ::engine.isInitialized && engine.userPaused
                 val started = engineStarted
-                pz.visibility = if (started) View.VISIBLE else View.GONE
+                val visOn = ::visual.isInitialized && visual.running && !started   // (v1573 — بند ٢) البصري شغال لوحده: الزرار بيوري حالته بدل ما يفضل «▶ ترجم» كأن مفيش حاجة
+                pz.visibility = if (started || visOn) View.VISIBLE else View.GONE
                 cx.visibility = if (started) View.VISIBLE else View.GONE
-                pz.playing = !paused
+                pz.playing = !paused || visOn
                 pz.background = ui.box(if (paused) 0xFF2E7D32.toInt() else 0xFF454545.toInt(), 0x33FFFFFF, 8)
                 paintSub()   // (v1137)
                 gearB.visibility = View.VISIBLE   // (v1097) ⚙ ظاهر دايمًا جنب «ترجم» حتى والترجمة شغّالة
                 lgB.visibility = if (caps().dialect) View.VISIBLE else View.GONE   // (v444) بس في الأوضاع اللي فيها لهجات
                 for ((pl, chipB) in chipSet) {
                 chipB.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                if (!started) {
+                if (visOn) {
+                    LoadUi.set(chipB, "👁 " + visual.count + " نص" + dotsNow() + " ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
+                    chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
+                    if (Design.isNew()) chipB.setTextColor(Color.WHITE)
+                }
+                else if (!started) {
                     val tx = trIsTx()
                     val soft = hasSoftSubNow()
-                    chipB.text = if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) modeShort في التفريغ بيبدأ بـ«✍ تفريغ» أصلًا — كانت بتطلع «تفريغ · تفريغ»
-                    val aur = Design.isNew() && !soft && !tx
-                    chipB.background = if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color, 0x33FFFFFF, 12)
+                    chipB.text = if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) · (v1573 — بند ١) ⚠ سبب آخر توقف مفاجئ
+                    val aur = Design.isNew() && !soft && !tx && lastEngErr.isEmpty()
+                    chipB.background = if (lastEngErr.isNotEmpty()) ui.box(0xFFC62828.toInt(), 0x33FFFFFF, 12) else if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color, 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 else {
@@ -3058,7 +3068,9 @@ open class PlayerActivity : Activity(), Host {
             }
         } else {
             val pz2 = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 10); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
-                setOnClickListener { if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) (v1137) مرسوم باليد
+                setOnClickListener {   // (v1573 — بند ٢) نفس منطق الشريط المدمج: في «بصري بس» بيوقف البصري
+                    if (!engineStarted && ::visual.isInitialized && visual.running) { try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من زرار الشريط") } catch (_: Throwable) {} }
+                    else if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) (v1137) مرسوم باليد
             val cx2 = stopBtn(10)   // (v741)
             for ((_, tv) in trSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
             for ((_, tv) in trSet) row.addView(tv, lp(0).apply { width = 0; weight = 3.6f })   // (v415) (v1532) زرار لكل محرك
@@ -3069,19 +3081,20 @@ open class PlayerActivity : Activity(), Host {
             if (webVid) { row.addView(qBtn(), lp(0).apply { width = 0; weight = 1.2f }); row.addView(aBtn(), lp(0).apply { width = 0; weight = 0.9f }); row.addView(dlB, sq()) }
             trUpdaters.add {
                 val paused = ::engine.isInitialized && engine.userPaused
+                val visOn = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ٢)
                 gearB.visibility = View.VISIBLE   // (v1097)
                 val tx = trIsTx()
                 val soft = hasSoftSubNow()
                 for ((pl, tr) in trSet) {
                 tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                LoadUi.set(tr, if (!engineStarted) (if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) نفس إصلاح تكرار «تفريغ · تفريغ»
-                val aur2 = Design.isNew() && !engineStarted && !soft && !tx
-                tr.background = if (aur2) auroraPill(10) else ui.box(if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
+                LoadUi.set(tr, if (visOn) "👁 " + visual.count + " نص" + dotsNow() + " ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
+                val aur2 = Design.isNew() && !engineStarted && !visOn && !soft && !tx && lastEngErr.isEmpty()
+                tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) 0xFF2A8C8C.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
-                pz2.visibility = if (engineStarted) View.VISIBLE else View.GONE
+                pz2.visibility = if (engineStarted || visOn) View.VISIBLE else View.GONE
                 cx2.visibility = if (engineStarted) View.VISIBLE else View.GONE
-                pz2.playing = !paused
+                pz2.playing = !paused || visOn
                 paintSub()   // (v1137)
                 pz2.background = ui.box(if (paused) 0xFF2E7D32.toInt() else 0xFF454545.toInt(), 0x33FFFFFF, 10)
             }
@@ -6212,10 +6225,15 @@ open class PlayerActivity : Activity(), Host {
                     updateProblems()
                 }
                 if (now - lastBeat > 20000) { lastBeat = now; LogStore.add("💓 ${LogStore.heapLine()} · ${if (player.isPlaying) "بيشتغل" else "واقف"} @${fmtMs(cur)} · مترجم ${(engine.coveredSec() / 60).toInt()}د · ${engine.subs.size} جملة") }
+                run {   // (v1573 — بند ١/٩) المحرك لو وقف بخطأ كان بيحصل في صمت كامل: الزرار يفضل «⏳» للأبد وعداد الجمل واقف — دلوقتي السبب بيظهر في إشعار وعلى الزرار نفسه، والزرار بيرجع لحالة البدء
+                    val f = try { if (::engine.isInitialized) engine.fatal else null } catch (_: Throwable) { null }
+                    if (engineStarted && !f.isNullOrEmpty()) { engineStarted = false; lastEngErr = f; updateTr(); LogStore.add("⛔ المحرك وقف: " + f); try { Notice.show(this@PlayerActivity, "⛔ " + f, 4000L) } catch (_: Throwable) {} }
+                }
                 run { val pc = covPct(); if (pc != trPct) { trPct = pc; updateTr() }; val dn = dotsNow(); if (dn != lastDotsShown) { lastDotsShown = dn; updateTr() }; netStallWatch() }
-                if (fullMode) { fsBadge.set("🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ""); fsBadge.setOn(engineStarted && !engine.userPaused, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = الوضع الصوتي شغّال
-                if (fullMode && ::visual.isInitialized) {   // (v431) الجزء البصري (👁 + الفاصل) بيظهر بس لما الوضع البصري شغّال؛ غير كده الكبسولة صوتي بس
-                    val vOn = visual.running; val vv = if (vOn) View.VISIBLE else View.GONE
+                val visOnlyRun = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ١) في «بصري بس» الكبسولة اللي فوق كانت واقفة على «🔊 0% · 0 جملة» لأنها بتقرا من محرك الصوت الموقوف — دلوقتي بتعرض عداد البصري لما يكون هو اللي شغال
+                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص" + dotsNow() + " ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ""); fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
+                if (fullMode && ::visual.isInitialized) {   // (v431) الجزء البصري المنفصل (👁 + الفاصل) بيظهر مع الصوتي بس (هجين) — في «بصري بس» الكبسولة الأساسية بتعرضه (v1573)
+                    val vOn = visual.running && !visOnlyRun; val vv = if (vOn) View.VISIBLE else View.GONE
                     if (visBadge.visibility != vv) visBadge.visibility = vv
                     if (sentDiv.visibility != vv) sentDiv.visibility = vv
                     if (vOn) visBadge.set("👁 " + visual.count, "")
@@ -6462,13 +6480,7 @@ open class PlayerActivity : Activity(), Host {
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {   // (v1518) قفز المستخدم فقط (مش الانتقال التلقائي/الداخلي) بيبطّل دفعات الهاردسب الجارية ويقطع طلب الشبكة
                 if (VisualMode.seekInvalidates(reason)) { visSeekSeq++; try { if (::visual.isInitialized) visual.cancelCalls() } catch (_: Throwable) {} }   // إلغاء مالك الجلسة دي بس
-                // (v1560 — طلب علي) السحب في شريط التقديم بيمسح النتايج البصرية القديمة من مكان السحب وقدّام زي الصوتية بالظبط — البصري بيعيد المسح من المكان الجديد
-                if (VisualMode.seekInvalidates(reason)) try {
-                    if (::visual.isInitialized && !remote && SourceMode.startPlan().visual) {
-                        val t0 = newPosition.positionMs / 1000.0
-                        Thread { try { visual.clearFrom(t0) } catch (_: Throwable) {}; runOnUiThread { try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {} } }.start()
-                    }
-                } catch (_: Throwable) {}
+                // (v1573 — بند ٣ من ليستة علي) السحب ورا/قدّام مابيمسحش المترجم خالص: اللقطات والنتايج المحفوظة بتفضل زي ما هي، والماسح بيرجع للمكان الجديد وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone) — اتشال clearFrom اللي كان بيمسح من مكان السحب وقدّام (بصري وهجين)
             }
             override fun onIsPlayingChanged(p: Boolean) {
                 val t = if (p) "⏸" else "▶"; if (!buffering) { ctl.play.text = t; morphText(fsPlayB, t); if (::centerPlay.isInitialized) morphText(centerPlay, t) }; centerPlay.visibility = if (pipNow() || busyShown() || (fullMode && chromeShown && !Design.isNew())) View.GONE else if (buffering || (Design.isNew() && fullMode && chromeShown)) View.VISIBLE else if (p) (if (ytPage && !fullMode && pageCpShow) View.VISIBLE else View.GONE) else View.VISIBLE
@@ -8210,20 +8222,11 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:srcAudio", e) }
     }
 
-    /** (v1530) 👁 بصري بس: الصوت واقف، والبصري بيشتغل من مكان التشغيل — لو فيه نتايج محفوظة بيسأل «من مكان التشغيل ولا من الأول؟» (نفس فكرة سؤال الصوت، والافتراضي مكان التشغيل، مفيش بدء صامت من الصفر) */
-    @Volatile private var visAskedVid = ""
+    /** (v1530) 👁 بصري بس: الصوت واقف، والبصري بيشتغل من مكان التشغيل — وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone).
+     * (v1573 — بند ٨ من ليستة علي: «الغي القديمة دي خالص») ديلوج «فيه نتايج بصرية محفوظة» اتشال نهائيًا — زي ما سؤال «في ترجمة محفوظة» الصوتي اتشال في v1566: المحفوظ بيتكمّل دايمًا من غير سؤال ولا حاجة بتختفي تحت زرار البدء، والمسح الكامل من الصفر (بيمسح المحفوظ) موجود في شيت 👁 ← «من الأول وجديد» */
     fun runVisualOnly() {
         try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}
         try { conf = Cfg.snapshot() } catch (e: Throwable) { LogStore.err("Player:visOnlySnapshot", e) }
-        if (::visual.isInitialized && !visual.running && visual.count > 0 && visAskedVid != vid) {
-            visAskedVid = vid
-            shDialog(320) { col, close ->
-                col.addView(shHead("فيه نتايج بصرية محفوظة للفيديو ده", "الوضع البصري يبدأ من فين؟"))
-                col.addView(shRow("📍 من مكان التشغيل الحالي", "بيتخطّى الأجزاء المفحوصة") { close(); if (startVisualNow(SourceMode.label())) say(SourceMode.label() + " — الترجمة الصوتية واقفة") })
-                col.addView(shRow("🔁 من الأول وجديد", "بيمسح المحفوظ البصري") { close(); try { visual.clear(); visOv.showBoxes(emptyList()); player.seekTo(0) } catch (_: Throwable) {}; if (startVisualNow(SourceMode.label() + " من الأول")) say(SourceMode.label() + " من الأول — الترجمة الصوتية واقفة") })
-            }
-            return
-        }
         if (startVisualNow(SourceMode.label())) say(SourceMode.label() + " — الترجمة الصوتية واقفة")
     }
 

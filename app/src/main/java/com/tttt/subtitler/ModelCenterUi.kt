@@ -69,6 +69,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         var pct = 0
         var sizeTxt = ""
         var star = false
+        var upd = false         // (v1573 — بند ٦) ⬆ فيه تحديث متاح على السيرفر
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
@@ -129,6 +130,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 txt.isFakeBoldText = false; txt.textSize = sp(11f); txt.color = th.text
                 cv.drawText("⭐", cx + r * 0.74f, cy - r * 0.74f + sp(4f), txt)
             }
+            if (upd) {   // (v1573 — بند ٦)
+                txt.isFakeBoldText = false; txt.textSize = sp(12f); txt.color = th.text
+                cv.drawText("⬆", cx - r * 0.74f, cy - r * 0.74f + sp(4f), txt)
+            }
         }
     }
 
@@ -172,6 +177,19 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         cell.addView(cv, LinearLayout.LayoutParams(ui.dp(74), ui.dp(74)))
         cell.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
         cell.addView(st2, LinearLayout.LayoutParams(-1, -2))
+        // (v1573 — بند ٥/٦) زراير التحكم تحت كل دايرة: إيقاف مؤقت/استكمال/من الأول/تحديث
+        val btnRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        fun mkBtn(t: String, cd: String, f: () -> Unit) = ui.text(t, 9.5f, th.text, true).apply {
+            setPadding(ui.dp(6), ui.dp(3), ui.dp(6), ui.dp(3)); contentDescription = cd
+            background = ui.box(blend(th.card, tint, 0.22f), blend(th.border, tint, 0.55f), 9)
+            setOnClickListener { f() }
+        }
+        val bPause = mkBtn("⏸", "إيقاف مؤقت") { ModelDl.pause(e.id) }
+        val bResume = mkBtn("▶", "استكمال التنزيل") { ModelDl.start(e) }
+        val bRestart = mkBtn("🔁", "تنزيل من الأول") { confirmRestart(e) }
+        val bUpdate = mkBtn("⬆", "تنزيل التحديث") { confirmUpdate(e) }
+        for (b in listOf(bPause, bResume, bRestart, bUpdate)) btnRow.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
+        cell.addView(btnRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         fun paint() {
             val st = ModelDl.state(e.id)
             val ready = ModelDl.ready(e) != null
@@ -180,11 +198,13 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 st.running -> 1
                 ready -> 2
                 st.error.isNotEmpty() -> 4
-                have > 0 -> 3
+                st.paused || have > 0 -> 3
                 else -> 0
             }
+            cv.upd = st.updAvail && !st.running
             cv.pct = when {
                 st.running && st.total > 0 -> (st.done * 100L / st.total).toInt().coerceIn(0, 99)
+                (st.paused || st.error.isNotEmpty()) && st.total > 0 -> (st.done * 100L / st.total).toInt().coerceIn(0, 99)   // (v1573 — بند ٤) النسبة المحفوظة بتفضل ظاهرة بعد قفل التطبيق
                 !ready && have > 0 -> (have * 100L / (e.approxMb * 1048576L).coerceAtLeast(1)).toInt().coerceIn(0, 99)
                 else -> 0
             }
@@ -192,14 +212,20 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             st2.text = when {
                 st.running -> "🚀 " + (if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—") + " · ⏳ " + ModelDl.fmtEta(st)
                 st.error.isNotEmpty() -> "⚠ " + st.error.take(26)
+                cv.upd -> "⬆ فيه نسخة أحدث"
+                st.paused -> "⏸ متوقف مؤقتًا"
                 !ready && have > 0 -> "⏸ يكمّل من مكانه"
                 else -> ""
             }
+            bPause.visibility = if (cv.mode == 1) View.VISIBLE else View.GONE
+            bResume.visibility = if (cv.mode == 3 || cv.mode == 4) View.VISIBLE else View.GONE
+            bRestart.visibility = if (cv.mode == 1 || cv.mode == 3 || cv.mode == 4) View.VISIBLE else View.GONE
+            bUpdate.visibility = if (cv.upd) View.VISIBLE else View.GONE
             cv.invalidate()
         }
         cv.setOnClickListener {
             when (cv.mode) {
-                1 -> ModelDl.cancel(e.id)
+                1 -> ModelDl.pause(e.id)   // (v1573 — بند ٥) الضغطة أثناء التنزيل = إيقاف مؤقت (بيكمّل من مكانه) بدل «إلغاء» المبهمة
                 2 -> try { Notice.show(act, "✅ «" + e.label + "» منزّل وجاهز", 1600L) } catch (_: Throwable) {}
                 else -> ModelDl.start(e)
             }
@@ -212,6 +238,26 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         paint()
         cell.layoutParams = ViewGroup.LayoutParams(ui.dp(96), ViewGroup.LayoutParams.WRAP_CONTENT)
         return cell
+    }
+
+    private fun confirmRestart(e: ModelDl.Entry) {   // (v1573 — بند ٥)
+        try {
+            GAlert(act).setTitle("🔁 من الأول")
+                .setMessage("تنزيل «" + e.label + "» من الصفر؟ الجزء المتحمّل هيتمسح ويبدأ من الأول — ده بيحل تعليق النسبة.")
+                .setNegativeButton("إلغاء", null)
+                .setPositiveButton("من الأول") { _, _ -> ModelDl.restart(e.id) }
+                .show()
+        } catch (t: Throwable) { LogStore.err("ModelCenter:restart", t) }
+    }
+
+    private fun confirmUpdate(e: ModelDl.Entry) {   // (v1573 — بند ٦)
+        try {
+            GAlert(act).setTitle("⬆ تحديث")
+                .setMessage("فيه نسخة أحدث من «" + e.label + "» على السيرفر. تنزّلها دلوقتي؟ النسخة الحالية هتتبدل بالجديدة.")
+                .setNegativeButton("لأ", null)
+                .setPositiveButton("حدّث") { _, _ -> ModelDl.update(e) }
+                .show()
+        } catch (t: Throwable) { LogStore.err("ModelCenter:upd", t) }
     }
 
     private fun confirmDelete(e: ModelDl.Entry) {
@@ -235,8 +281,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val pct = if (st.total > 0) (st.done * 100L / st.total).toInt() else 0
             return "⏸ " + run.label + " بينزّل " + pct + "٪ · منزّل " + ready + " من " + total to th.text
         }
-        if (ready == total) return "✅ جاهز · منزّل " + ready + " من " + total to th.success
-        if (ready > 0) return "✅ منزّل " + ready + " من " + total + " · ينقصه " + missTxt(total - ready) to th.success
+        val updN = s.entries.count { ModelDl.state(it.id).updAvail }   // (v1573 — بند ٦)
+        val updTxt = if (updN > 0) " · ⬆ فيه تحديث" else ""
+        if (ready == total) return ("✅ جاهز · منزّل " + ready + " من " + total + updTxt) to (if (updN > 0) th.text else th.success)
+        if (ready > 0) return "✅ منزّل " + ready + " من " + total + " · ينقصه " + missTxt(total - ready) + updTxt to th.success
         val mb = s.entries.sumOf { it.approxMb.toLong() }
         return "⬇ ينقصه " + missTxt(total) + " (~" + mb + "MB)" to th.danger
     }
@@ -276,10 +324,27 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         painters.add { paintHead() }
         paintHead()
         col.addView(head, lp(-1, -2, 2))
+        // (v1573 — بند ٦) زرار فحص التحديثات + فحص تلقائي في الخلفية عند الفتح (كل ٦ ساعات كحد أقصى من جوه ModelDl)
+        val chkRow = ui.text("🔎 فحص تحديثات الموديلات", 12.5f, th.primary, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+            background = ui.box(blend(th.surface, th.primary, 0.10f), blend(th.border, th.primary, 0.4f), 12)
+            setOnClickListener {
+                if (ModelDl.updChecking) return@setOnClickListener
+                try { Notice.show(act, "🔎 بيفحص التحديثات…", 1500L) } catch (_: Throwable) {}
+                ModelDl.checkUpdates(force = true) { n -> main.post {
+                    try { Notice.show(act, if (n > 0) "⬆ فيه تحديث متاح — هتلاقي علامة ⬆ على الموديل" else "✅ كل الموديلات المنزّلة محدّثة", 2600L) } catch (_: Throwable) {}
+                } }
+            }
+        }
+        fun paintChk() { chkRow.text = if (ModelDl.updChecking) "⏳ بيفحص التحديثات…" else "🔎 فحص تحديثات الموديلات" }
+        painters.add { paintChk() }
+        paintChk()
+        col.addView(chkRow, lp(-1, -2, 6))
         val secs = sections()
         if (secs.all { it.entries.isEmpty() }) col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text), lp(-1, -2, 10))
         for (s in secs) col.addView(secCard(s), lp(-1, -2, 8))
-        col.addView(ui.text("⬇ دوس على الدايرة = تنزيل · ✖ أثناء التنزيل = إلغاء · ضغطة مطوّلة على ✅ = حذف · ⭐ مقترح — وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
+        col.addView(ui.text("⬇ دوس على الدايرة = تنزيل · ⏸ = إيقاف مؤقت (بيكمّل من مكانه) · ▶ = استكمال · 🔁 = من الأول · ⬆ = تحديث متاح · ضغطة مطوّلة على ✅ = حذف · ⭐ مقترح — وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
         val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(col) }
         setPage(sv)
     }
@@ -331,6 +396,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     fun show() {
         content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = LinearLayout.LayoutParams(-1, -1) }
         showLanding()
+        try { ModelDl.checkUpdates(force = false, null) } catch (_: Throwable) {}   // (v1573 — بند ٦) فحص تلقائي هادي في الخلفية (كل ٦ ساعات)
         val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)
         dlg = d
         try {

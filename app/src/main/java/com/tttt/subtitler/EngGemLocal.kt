@@ -6,6 +6,7 @@ package com.tttt.subtitler
 class LocalEngine(val e: Engine) : EngineBackend {
     override fun prepActive(): Boolean = e.prepActive()   // (v1423) تفويض لمهندس التشغيل الحقيقي — من غيرها كانت بترجع false دايمًا
     override val subs: List<Sub> get() = e.subs
+    override val fatal: String? get() = e.fatal   // (v1573 — بند ١) سبب التوقف المفاجئ بيوصل للواجهة
     override var paused: Boolean
         get() = e.paused
         set(v) { e.paused = v }
