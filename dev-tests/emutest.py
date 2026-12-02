@@ -106,19 +106,28 @@ def click_any(cands, timeout=15):
     log("MISS: " + "/".join(cands))
     return False
 
-POPUPS = ("OK", "Wait", "Allow", "ALLOW", "While using the app", "Got it", "Continue", "Next", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "متابعة", "إغلاق", "Not now", "NOT NOW")
+POPUPS = ("OK", "Wait", "العربية", "Allow", "ALLOW", "While using the app", "Got it", "Continue", "Next", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "متابعة", "إغلاق", "Not now", "NOT NOW")
 
 def dismiss_popups():
-    root = dump()
-    if root is None:
-        return
-    for t in POPUPS:
-        for n in root.iter("node"):
-            txt = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).strip()
-            if t in txt and n.get("bounds") and n.get("clickable") == "true":
-                tap_node(n)
-                time.sleep(1)
+    # ضغطة واحدة لكل dump جديد — إحداثيات الـdump بتبقى stale بعد أول ضغطة (كانت بتفتح شاشات غلط)
+    for _ in range(8):
+        root = dump()
+        if root is None:
+            return
+        tapped = False
+        for t in POPUPS:
+            for n in root.iter("node"):
+                txt = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).strip()
+                if t in txt and n.get("bounds") and n.get("clickable") == "true":
+                    tap_node(n)
+                    log("popup: " + t)
+                    tapped = True
+                    break
+            if tapped:
                 break
+        if not tapped:
+            return
+        time.sleep(2)
 
 def pull_checklog(tag):
     run(f"mkdir -p {OUT}/checklog-{tag}")
