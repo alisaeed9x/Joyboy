@@ -40,6 +40,7 @@ for prefix, pref in KEYS.items():
     print(f"{prefix}: {len(v.splitlines())} key(s)")
 
 open("/tmp/p.xml", "w", encoding="utf-8").write(xml)
+run("adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs")
 run(f"adb push /tmp/p.xml {P}")
 run("adb shell chmod 660 " + P)
 print(f"injected {n} key pref(s)")
