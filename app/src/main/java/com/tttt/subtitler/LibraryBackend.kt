@@ -39,7 +39,7 @@ object LocalLibrary : LibraryBackend {
 
     override val remote: Boolean = false
 
-    override fun cached(): List<VideoItem>? = VideoScan.cache
+    override fun cached(): List<VideoItem>? = VideoScan.cache ?: MtYt.app?.applicationContext?.let { VideoScan.diskCache(it) }   // (v1572) فتح فوري على آخر حالة محفوظة والفحص الجديد في الخلفية
 
     override fun load(ctx: Context, refresh: Boolean, cb: (List<VideoItem>?, String?) -> Unit) {
         val app = ctx.applicationContext
@@ -55,7 +55,7 @@ object LocalLibrary : LibraryBackend {
 
     override fun clearThumbs() = Thumbs.clear()
 
-    override fun invalidate() { VideoScan.cache = null }
+    override fun invalidate() { VideoScan.cache = null; MtYt.app?.applicationContext?.let { VideoScan.diskClear(it) } }   // (v1572) الريفريش اليدوي يمسح المحفوظ كمان
 }
 
 /** مكتبة التلفزيون: فولدرات التلفزيون وفيديوهاته متحوّلة لـVideoItem (uri = tv://id) */

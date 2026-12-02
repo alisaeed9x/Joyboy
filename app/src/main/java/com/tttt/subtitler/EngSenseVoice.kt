@@ -83,20 +83,24 @@ object SensePlug : EnginePlug {
         val abi = deviceAbi() ?: return
         try {
             val libsMb = if (abi == "arm64-v8a") 27 else 19
+            val secD = "تفريغ على الجهاز: متعدد اللغات — إنجليزي/ياباني/كوري/صيني/كانتوني"
             ModelDl.register(listOf(
                 ModelDl.Entry(LIBS_ID, "🗣 سينس فويس (تفريغ على الجهاز — متعدد اللغات)", "⚙ مكتبات التشغيل ($abi)", libsMb,
                     "مكتبات sherpa-onnx + onnxruntime — بتتنزّل مرة واحدة ومش جوه البرنامج نفسه", LICENSE, "sense-libs",
                     listOf(
                         ModelDl.Part(LIBS_URL + "libonnxruntime." + abi + ".so", "libonnxruntime.so", 14_000_000L),
-                        ModelDl.Part(LIBS_URL + "libsherpa-onnx-c-api." + abi + ".so", "libsherpa-onnx-c-api.so", 3_000_000L))),
+                        ModelDl.Part(LIBS_URL + "libsherpa-onnx-c-api." + abi + ".so", "libsherpa-onnx-c-api.so", 3_000_000L)),
+                    10, color, "", false, "🗣 سينس فويس", secD),
                 ModelDl.Entry(MODEL_ID, "🗣 سينس فويس (تفريغ على الجهاز — متعدد اللغات)", "🗣 موديل SenseVoice Small", 229,
                     "موديل واحد بيفرّغ إنجليزي/ياباني/كوري/صيني/كانتوني ويكتشف لغة كل مقطع لوحده", LICENSE, "sense-model",
                     listOf(
                         ModelDl.Part(MODEL_URL + MODEL_FILE, MODEL_FILE, 200_000_000L),
-                        ModelDl.Part(MODEL_URL + TOKENS_FILE, TOKENS_FILE, 50_000L))),
+                        ModelDl.Part(MODEL_URL + TOKENS_FILE, TOKENS_FILE, 50_000L)),
+                    10, color, "", false, "🗣 سينس فويس", secD),
                 ModelDl.Entry(VAD_ID, "🗣 سينس فويس (تفريغ على الجهاز — متعدد اللغات)", "🔇 كاشف الصمت (VAD)", 3,
                     "ملف صغير بيقطّع الكلام عن الصمت والموسيقى — أسرع واكتشاف لغة أدق لكل مقطع. بيتنزّل لوحده", "MIT (Silero) — حر", "sense-vad",
-                    listOf(ModelDl.Part(VAD_URL, VAD_FILE, 1_000_000L)))))
+                    listOf(ModelDl.Part(VAD_URL, VAD_FILE, 1_000_000L)),
+                    10, color, "", false, "🗣 سينس فويس", secD)))
         } catch (t: Throwable) { LogStore.err("Sense:attach", t) }
     }
     override fun createSession(a: EngineSessionArgs): EngineBackend = SenseEngine(a.conf, a.openSource, a.store, a.host)

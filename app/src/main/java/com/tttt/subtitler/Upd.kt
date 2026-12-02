@@ -31,6 +31,11 @@ object Upd {
     @Volatile private var lastCheck = 0L
     @Volatile private var checking = false
     @Volatile private var promptedTag = ""
+    @Volatile private var lastOk = false            // (v1572) آخر فحص نجح ولا لا — الكارت مايختفيش بسبب فحص فاشل
+    @Volatile private var cacheLoaded = false
+    @Volatile private var centerRefresh: (() -> Unit)? = null   // (v1572) مركز التحديث المفتوح بيتحدّث حي أول ما الفحص يخلص
+    /** (v1572) آخر فحص نجح؟ (واجهة مركز التحديث بتفرّق بين «مفيش تحديث» و«الفحص فشل») */
+    fun wasCheckOk(): Boolean = lastOk
 
     // (v1339) حجب بوب أب التحديث قدام تحذير الداتا: بنفتكر إيه اللي كان مفتوح (offer · install · download) ونقفله لما الحماية تشتغل، ونرجّعه بعد «إكمال بالداتا»
     @Volatile private var openKind = ""
@@ -43,7 +48,31 @@ object Upd {
     fun autoOn(): Boolean = Cfg.bool("upd_auto", false)
 
     private fun main() = Handler(Looper.getMainLooper())
-    private fun changed() { main().post { try { onChange?.invoke() } catch (_: Throwable) {} } }
+    private fun changed() { main().post { try { onChange?.invoke() } catch (_: Throwable) {}; try { centerRefresh?.invoke() } catch (_: Throwable) {} } }
+
+    /** (v1572) كارت التحديث ثابت: آخر نتيجة فحص ناجحة بتتحفظ وتترجع مع فتح البرنامج — الكارت كان بيختفي كل ما فحص يفشل (نت/حاجز GitHub) */
+    private fun loadCache(c: Context) {
+        if (cacheLoaded) return
+        cacheLoaded = true
+        if (app != null) return
+        try {
+            val s = Cfg.str("upd_cache", "")
+            if (s.isEmpty()) return
+            val j = JSONObject(s)
+            val nm = j.optString("name"); val ver = verName(c)
+            if (nm.isBlank() || ver.isBlank() || !UpdateSheet.isNewer(UpdateSheet.verParts(nm), UpdateSheet.verParts(ver))) { Cfg.put("upd_cache", ""); return }   // النسخة اتثبّتت خلاص: الكاش اتلغى
+            app = AppInfo(nm, j.optString("tag"), j.optString("url"), j.optLong("size"), j.optString("notes"), j.optString("page"))
+        } catch (_: Throwable) {}
+    }
+    private fun saveCache(c: Context) {
+        try {
+            val ap = app
+            if (ap == null) { Cfg.put("upd_cache", ""); return }
+            val j = JSONObject()
+            j.put("name", ap.name); j.put("tag", ap.tag); j.put("url", ap.url); j.put("size", ap.size); j.put("notes", ap.notes); j.put("page", ap.page)
+            Cfg.put("upd_cache", j.toString())
+        } catch (_: Throwable) {}
+    }
 
     private fun instCode(c: Context): Long = try { val pi = c.packageManager.getPackageInfo(c.packageName, 0); if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong() } catch (_: Throwable) { 0L }
 
@@ -89,20 +118,24 @@ object Upd {
                 val notes = UpdateSheet.cumulative(ver).ifBlank { UpdateSheet.clean(j.optString("body")) }.ifBlank { "مفيش ملاحظات للنسخة دي." }
                 app = AppInfo(name, tag, apk, size, notes, j.optString("html_url", "https://github.com/alisaeed9x/Joyboy/releases/latest"))
             } else app = null
-        } catch (e: Throwable) { LogStore.err("Upd:app", e) }
+            lastOk = true
+            saveCache(a)   // (v1572) فحص ناجح: حالة «فيه تحديث/مفيش» بتتثبّت — الكارت مايختفيش إلا لو السيرفر نفسه قال مفيش أحدث
+        } catch (e: Throwable) { lastOk = false; LogStore.err("Upd:app", e) }   // (v1572) فشل الفحص: الكارت الحالي (أو الكاش) بيفضل زي ما هو
     }
 
-    /** (v1357) فحص فوري متزامن من الريليزات (بيتنادى من خيط خلفي): بيوحّد زرار «فحص» في مركز التحديث مع بوب أب الفتح على نفس المصدر ونفس الحجم per-ABI (بطلب علي) */
+    /** (v1357) فحص فوري متزامن من الريليزات (بيتنادى من خيط خلفي): بيوحّد زرار «فحص» في مركز التحديث مع بوب أب الفتح على نفس المصدر ونفس الحجم per-ABI (بطلب علي). (v1572) فحص فاشل بيتعاد بعد ١٥ ثانية مش ٦٠ — ده سبب اختفاء الكارت */
     fun refreshNow(c: Context) {
         var w = 0
         while (checking && w < 40) { try { Thread.sleep(250L) } catch (_: InterruptedException) { break }; w++ }
-        if (!checking && System.currentTimeMillis() - lastCheck >= 60_000L) { lastCheck = System.currentTimeMillis(); try { cleanOld(c); fetchAll(c) } catch (e: Throwable) { LogStore.err("Upd:refresh", e) } }
+        val ago = System.currentTimeMillis() - lastCheck
+        if (!checking && (ago >= 60_000L || (!lastOk && ago >= 15_000L))) { lastCheck = System.currentTimeMillis(); try { cleanOld(c); fetchAll(c) } catch (e: Throwable) { LogStore.err("Upd:refresh", e) } }
         changed()
     }
 
     /** بيتنادى من Main.onResume: فحص عند كل فتح (مع فاصل 5 دقايق) وبعدها يقرر يسأل/ينزّل */
     fun onOpen(a: Activity, force: Boolean = false) {
         actRef = java.lang.ref.WeakReference(a)
+        loadCache(a); changed()   // (v1572) البادج والكارت بيظهروا فورًا من الكاش قبل ما الفحص يخلص
         MobileDataGuard.onTrip = { main().post { try { guardKind = openKind; curDlg?.dismiss() } catch (_: Throwable) {} } }   // (v1339) التحذير يفضل في الوش لوحده
         MobileDataGuard.onAllow = { main().post { try { val k = guardKind; guardKind = ""; val x = actRef?.get(); if (x != null && !x.isFinishing && !x.isDestroyed) { promptedTag = ""; if (k == "download") startApp(x) else decide(x) } } catch (_: Throwable) {} } }   // (v1339) البوب أب يكمّل عادي
         val now = System.currentTimeMillis()
@@ -440,13 +473,29 @@ object Upd {
         fun render() {
             box.removeAllViews()
             val ap = app
-            if (ap == null) box.addView(ui.text(if (checking) "⏳ بيفحص…" else "✅ مفيش تحديثات جديدة", 13f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
             if (ap != null) {
                 val ready = appReady(a, appFile(a, ap))
                 box.addView(ui.button((if (ready) "✅ تثبيت التحديث (منزّل): " else "⬆ تحديث Joyboy: ") + ap.name + (if (!ready && ap.size > 0) "  (" + mb(ap.size) + ")" else ""), true) { startApp(a) })
+                return
+            }
+            when {
+                checking || lastCheck == 0L -> box.addView(ui.text("⏳ بيفحص…", 13f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                !lastOk -> box.addView(ui.text("⚠ تعذّر فحص التحديث (مشكلة نت أو GitHub) — دوس هنا للمحاولة تاني", 13f, th.muted).apply {
+                    setPadding(0, ui.dp(4), 0, ui.dp(4))
+                    setOnClickListener { Thread { try { refreshNow(a) } catch (_: Throwable) {} }.apply { isDaemon = true; start() } }
+                })   // (v1572) فشل الفحص بيظهر صراحة بدل «مفيش تحديثات» الغلط
+                else -> box.addView(ui.text("✅ مفيش تحديثات جديدة", 13f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
             }
         }
+        loadCache(a)   // (v1572) الكارت من الكاش فورًا لو الفحص لسه
         render()
+        val refresher: () -> Unit = { render() }
+        centerRefresh = refresher   // (v1572) الكارت يظهر/يتحدّث حي أول ما الفحص الجاري يخلص (كان بيفضل «بيفحص…» أو فاضي)
+        col.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) { if (centerRefresh === refresher) centerRefresh = null }
+        })
+        Thread { try { refreshNow(a) } catch (_: Throwable) {} }.apply { isDaemon = true; start() }   // (v1572) فحص حي عند فتح المركز (يعيد الفاشل بعد ١٥ث)
         return col
     }
 }

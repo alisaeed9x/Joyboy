@@ -19,6 +19,47 @@ object VideoScan {
     /** آخر نتيجة فحص (في الذاكرة) عشان الرجوع من المشغّل يبقى فوري */
     @Volatile var cache: List<VideoItem>? = null
 
+    /** (v1572) كاش المكتبة على الديسك: صفحة الفيديوهات بتفتح على آخر حالة محفوظة فورًا (من غير شاشة «جاري فحص التخزين»)، والفحص الجديد بيشتغل في الخلفية وأي جديد بيظهر أول ما يخلص (بطلب علي) */
+    private fun diskFile(ctx: Context) = java.io.File(ctx.filesDir, "lib_cache_videos.json")
+
+    /** آخر حالة محفوظة من الفحص السابق (بيتملّى منها الكاش في الذاكرة)، أو null */
+    fun diskCache(ctx: Context): List<VideoItem>? {
+        cache?.let { return it }
+        val f = diskFile(ctx)
+        if (!f.isFile) return null
+        return try {
+            val arr = org.json.JSONArray(f.readText())
+            val out = ArrayList<VideoItem>(arr.length())
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out.add(VideoItem(o.optLong("id"), o.optString("uri"), o.optString("name"), o.optString("folderKey"), o.optString("folderName"), o.optString("folderPath"),
+                    o.optLong("size"), o.optLong("durMs"), o.optLong("added"), o.optLong("modified"), o.optInt("w"), o.optInt("h"), o.optString("label"), o.optString("artist")))
+            }
+            cache = out
+            out
+        } catch (_: Throwable) { null }
+    }
+
+    /** مسح الكاش المحفوظ (الريفريش اليدوي بيمسح ويفحص من الأول) */
+    fun diskClear(ctx: Context) { try { diskFile(ctx).delete() } catch (_: Throwable) {} }
+
+    private fun saveDisk(ctx: Context, list: List<VideoItem>) {
+        try {
+            val arr = org.json.JSONArray()
+            for (v in list) {
+                val o = org.json.JSONObject()
+                o.put("id", v.id); o.put("uri", v.uri); o.put("name", v.name); o.put("folderKey", v.folderKey); o.put("folderName", v.folderName); o.put("folderPath", v.folderPath)
+                o.put("size", v.size); o.put("durMs", v.durMs); o.put("added", v.added); o.put("modified", v.modified); o.put("w", v.w); o.put("h", v.h)
+                o.put("label", v.label); o.put("artist", v.artist)
+                arr.put(o)
+            }
+            val f = diskFile(ctx); val tmp = java.io.File(f.path + ".tmp")
+            tmp.writeText(arr.toString())
+            if (f.exists()) f.delete()
+            if (!tmp.renameTo(f)) tmp.delete()
+        } catch (_: Throwable) {}
+    }
+
     fun permission(): String = if (Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_VIDEO" else "android.permission.READ_EXTERNAL_STORAGE"
     fun hasPermission(ctx: Context): Boolean = ctx.checkSelfPermission(permission()) == PackageManager.PERMISSION_GRANTED
 
@@ -77,6 +118,7 @@ object VideoScan {
             }
         } catch (_: Exception) {}
         cache = out
+        saveDisk(ctx, out)   // (v1572) آخر حالة بتتحفظ — الفتح الجاي بيبدأ بيها فورًا
         return out
     }
 }

@@ -89,7 +89,7 @@ object GhCiUi {
                 try {
                     Upd.refreshNow(a)   // (v1357) «فحص» موحّد على مسار الريليزات (نفس مصدر مستطيل التحديث وبوب أب الفتح ونفس الحجم per-ABI) — مسار الـartifacts القديم اتحذف (بطلب علي)
                     val ap = Upd.app
-                    if (ap == null) setApp("$cur · ✓ آخر نسخة")
+                    if (ap == null) setApp(if (Upd.wasCheckOk()) "$cur · ✓ آخر نسخة" else "$cur · ⚠ تعذّر الفحص — دوس «فحص» تاني")   // (v1572) فشل الفحص مايظهرش كأنه «آخر نسخة»
                     else { setApp("$cur · ⬆ في نسخة أحدث (" + (ap.size / 1048576L) + " MB)"); if (userTap) askInstall() }
                 } catch (e: Throwable) { LogStore.err("GhCiUi:upd", e); setApp("$cur · ⚠ " + GhCi.explain(e)) }
             }.apply { isDaemon = true; start() }
@@ -113,17 +113,7 @@ object GhCiUi {
         topRow.addView(chk, LinearLayout.LayoutParams(-2, -2))
         topRow.addView(appInd, LinearLayout.LayoutParams(0, -2, 1f))
         col.addView(topRow, 0, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
-        // (v1271) سجل التغييرات بنفس عارض الكبسولات الجديد
-        val notesBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        col.addView(notesBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
-        Thread {
-            try {
-                val ver = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
-                var txt = Upd.app?.notes.orEmpty()
-                if (txt.isBlank()) txt = UpdateSheet.cumulative("0", true)
-                if (txt.isNotBlank()) onUi { notesBox.removeAllViews(); notesBox.addView(ui.text("📝 آخر تغييرات", 13f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(4) }); notesBox.addView(Notes.render(a, ui, th, txt)) }
-            } catch (e: Throwable) { LogStore.err("GhCiUi:notes", e) }
-        }.apply { isDaemon = true; start() }
+        // (v1572) قسم «📝 آخر تغييرات» المضمّن تحت اتشال كليًا بطلب علي — سجل التغييرات بيتشاف من زرار «📜 سجل التغييرات» فوق بس
         refresh.setOnClickListener { loadRuns(); paintTv(); checkApp(false) }
         loadRuns(); checkApp(false)
 

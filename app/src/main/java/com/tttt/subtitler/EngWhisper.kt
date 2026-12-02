@@ -83,8 +83,11 @@ object WhisperPlug : EnginePlug {
     override fun attach() {
         if (!available()) return
         try {
-            val all = models.map { m -> ModelDl.Entry(entryId(m), "🎙 ويشبر (تفريغ على الجهاز)", m.label, m.mb, m.note, "MIT (OpenAI Whisper) — حر", "whisper-" + m.id, listOf(ModelDl.Part(BASE_URL + m.file, m.file, m.mb * 600_000L))) } +
-                ModelDl.Entry(VAD_ID, "🎙 ويشبر (تفريغ على الجهاز)", "🔇 كاشف الصمت (VAD)", 1, "ملف صغير بيتخطّى الصمت والموسيقى — أسرع وهلوسة أقل. بيتنزّل لوحده", "MIT (Silero) — حر", "whisper-vad", listOf(ModelDl.Part(VAD_URL, VAD_FILE, 500_000L)))
+            val secD = "تفريغ على الجهاز — أدق لكن أتقل · عربي ولغات كتير"
+            val all = models.map { m -> ModelDl.Entry(entryId(m), "🎙 ويشبر (تفريغ على الجهاز)", m.label, m.mb, m.note, "MIT (OpenAI Whisper) — حر", "whisper-" + m.id, listOf(ModelDl.Part(BASE_URL + m.file, m.file, m.mb * 600_000L)),
+                20, color, "جودة الموديل", m.id == "base", "📴 ويشبر", secD) } +
+                ModelDl.Entry(VAD_ID, "🎙 ويشبر (تفريغ على الجهاز)", "🔇 كاشف الصمت (VAD)", 1, "ملف صغير بيتخطّى الصمت والموسيقى — أسرع وهلوسة أقل. بيتنزّل لوحده", "MIT (Silero) — حر", "whisper-vad", listOf(ModelDl.Part(VAD_URL, VAD_FILE, 500_000L)),
+                    20, color, "", false, "📴 ويشبر", secD)   // (v1572) sub فاضي = بيظهر بعد مجموعة الجودة من غير عنوان (زي الرسمة المعتمدة)
             ModelDl.register(all)
             ModelDl.adopt(models.map { entryId(it) to it.file } + (VAD_ID to VAD_FILE), listOf("whisper"))
         } catch (t: Throwable) { LogStore.err("Whisper:attach", t) }

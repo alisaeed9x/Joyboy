@@ -10,11 +10,17 @@ import java.util.concurrent.ConcurrentHashMap
  * الحالة بتتحفظ (الملف الناقص .part بيكمّل من مكانه) وبتفضل بعد قفل التطبيق. ما اتجرّبش على جهاز.
  */
 object ModelDl {
+    /** (v1572) قسم «إضافات أخرى» في مركز التحميلات: أي ملفات مساعدة مش تبع محرك بتتسجّل بالجروب ده وبتظهر في قسم لوحدها */
+    const val EXTRA_GROUP = "🧩 إضافات أخرى"
     /** ملف واحد من الموديل: رابط ← اسم الملف داخل مجلد الموديل */
     class Part(val url: String, val name: String, val minBytes: Long = 1000L)
-    /** موديل واحد: relPath = مجلد/ملف تحت مجلد الموديلات. note = «بيناسب إيه». group = اسم القسم في الواجهة */
+    /** موديل واحد: relPath = مجلد/ملف تحت مجلد الموديلات. note = «بيناسب إيه». group = اسم القسم في الواجهة.
+     * (v1572) بيانات عرض مركز التحميلات الجديد (كل محرك بيمرّرها من عنده، الواجهة محايدة): secOrder ترتيب القسم · tint لونه ·
+     * sub اسم المجموعة الفرعية جوه صفحة القسم (لغة/درجة جودة — فاضي = من غير عنوان) · star = ⭐ مقترح · secName/secDesc اسم القسم ووصفه */
     class Entry(val id: String, val group: String, val label: String, val approxMb: Int, val note: String, val license: String,
-                val relDir: String, val parts: List<Part>)
+                val relDir: String, val parts: List<Part>,
+                val secOrder: Int = 50, val tint: Int = 0, val sub: String = "", val star: Boolean = false,
+                val secName: String = "", val secDesc: String = "")
 
     class State(val id: String) {
         @Volatile var running = false
