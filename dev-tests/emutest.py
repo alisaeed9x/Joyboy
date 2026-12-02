@@ -47,6 +47,9 @@ def ensure_app(tries=2):
 def shot(name):
     adb(f"shell screencap -p /sdcard/{name}.png")
     adb(f"pull /sdcard/{name}.png {OUT}/{name}.png")
+    x = run("adb exec-out uiautomator dump --compressed /dev/tty 2>/dev/null", timeout=60)
+    if "<hierarchy" in x:
+        open(f"{OUT}/{name}.xml", "w", encoding="utf-8").write(x[x.index("<hierarchy"):])
     log("shot: " + name)
 
 def dump():
@@ -94,6 +97,21 @@ def tap_node(n):
     x = (int(m[0]) + int(m[2])) // 2
     y = (int(m[1]) + int(m[3])) // 2
     adb(f"shell input tap {x} {y}")
+    return True
+
+def tap_frac(fx, fy):
+    size = adb("shell wm size", timeout=15)
+    m = re.findall(r"(\d+)x(\d+)", size)
+    w, h = (int(m[-1][0]), int(m[-1][1])) if m else (720, 1600)
+    adb(f"shell input tap {int(w*fx)} {int(h*fy)}")
+    log(f"tap-frac: {fx},{fy}")
+
+NAV_TABS = {"يوتيوب": 0.73, "YouTube": 0.73, "المتصفح": 0.567, "Browser": 0.567, "المزيد": 0.12, "More": 0.12}
+
+def click_nav(cands):
+    if click_any(list(cands)):
+        return True
+    tap_frac(NAV_TABS.get(cands[0], 0.5), 0.92)
     return True
 
 def click_text(t, timeout=15):
@@ -280,7 +298,7 @@ def main():
     for cands, name in ((("يوتيوب", "YouTube"), "02_youtube"), (("المتصفح", "Browser"), "03_browser"), (("المزيد", "More"), "04_more")):
         ensure_app()
         dismiss_popups()
-        click_any(list(cands))
+        click_nav(list(cands))
         time.sleep(5)
         dismiss_popups()
         shot(name)
