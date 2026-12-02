@@ -91,7 +91,9 @@ object ModelDl {
     fun cancel(id: String) { state(id).cancel = true }
 
     /** (v1573 — بند ٥) إيقاف مؤقت: التنزيل يقف والجزء المتحمّل (.part) بيفضل — «استكمال» (start) بيكمّل من مكانه */
-    fun pause(id: String) { val st = state(id); st.cancel = true; if (!st.running) { st.paused = true; savePs(true); fire() } }
+    fun pause(id: String) { val st = state(id); st.cancel = true; if (!st.running) { st.paused = true; savePs(true); fire() }
+        try { val e = byId(id); CheckLog.check(CheckLog.TOPIC_MODELS, "model.pause", "⏸ إيقاف مؤقت" + (if (e != null) " · " + e.label else ""), "التنزيل يقف والجزء المنزّل يتحفظ", if (st.paused || st.cancel) "اتوقف والجزء محفوظ" else "لسه شغّال", st.paused || st.cancel) } catch (_: Throwable) {}   // (v1574) تشيك لوج
+    }
 
     /** (v1573 — بند ٥) من الأول: بيمسح الأجزاء الناقصة (.part) والحالة ويبدأ تنزيل جديد — بيحل تعليق «بيوصل نسبة ويرجع» */
     fun restart(id: String) {
@@ -299,9 +301,10 @@ object ModelDl {
                 st.error = ""; st.paused = false
                 st.bps = 0
                 savePs(true)
+                try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.dl", "⬇ تنزيل " + e.label, "يكتمل ويكون جاهز", "اكتمل ✔", true) } catch (_: Throwable) {}   // (v1574) تشيك لوج
             } catch (t: Throwable) {
                 if (st.cancel) { st.error = ""; st.paused = true }   // (v1573 — بند ٥) الإيقاف المؤقت/الإلغاء مش «خطأ» — الدايرة كانت بتظهر ⚠ «اتلغى»
-                else st.error = (t.message ?: t.javaClass.simpleName).take(120)
+                else { st.error = (t.message ?: t.javaClass.simpleName).take(120); try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.dl", "⬇ تنزيل " + e.label, "يكتمل ويكون جاهز", "فشل: " + st.error, false) } catch (_: Throwable) {} }   // (v1574) تشيك لوج
                 savePs(true)
                 LogStore.err("ModelDl:" + e.id, t)
             } finally { st.running = false; st.bps = 0; fire() }

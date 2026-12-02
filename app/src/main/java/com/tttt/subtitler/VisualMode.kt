@@ -715,6 +715,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             for (p in parsed) {
                 val f0 = sb[p.frames[0] - 1]
                 lg("  [ف" + p.frames[0] + "@" + fx(f0.t, 2) + "s] ← \"" + p.box.original + "\" → \"" + p.box.translated + "\"")
+                try { CheckLog.visAdd(f0.t, p.box.original, p.box.translated) } catch (_: Throwable) {}   // (v1574) تشيك لوج: لوج البصري الفرعي (الأصلي + الترجمة)
             }
         }
         changed()

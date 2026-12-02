@@ -266,6 +266,7 @@ open class PlayerActivity : Activity(), Host {
     private fun visualStart() {
         if (remote) { Notice.show(this, "📺 الوضع البصري شغّال على التلفزيون", 2200L); return }
         visual.start()
+        try { CheckLog.tap(CheckLog.TOPIC_VISUAL, "👁 تشغيل الوضع البصري", "يبدأ التقاط وترجمة النصوص على الشاشة") } catch (_: Throwable) {}   // (v1574) تشيك لوج
     }
 
     private fun buildRemotePlayer() {
@@ -2790,6 +2791,8 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         val asked = trAsked; trAsked = false
         lastEngErr = ""   // (v1573 — بند ١) أي بدء/استكمال بيمسح علامة الخطأ القديمة من على الزرار
+        try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
+        try { val tk = ++startCheckTk; h.postDelayed({ if (tk == startCheckTk) checkStartResult() }, 12_000L) } catch (_: Throwable) {}   // (v1574) فحص نتيجة البدء بعد ١٢ ثانية
         syncSessionToEngine()   // (v1532) المحرك المختار = المحرك اللي هيشتغل (من غير تخمين)
         if (!auto && softGate()) return
         if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false
@@ -2890,6 +2893,22 @@ open class PlayerActivity : Activity(), Host {
     // ===== (دمج v1090) ⚖ متوازن = المحرك البسيط: كل مفتاح باتش، يفرّغه فيظهر على طول ثم يترجمه =====
     /** (v1141) نسبة الترجمة الحقيقية في كل الأوضاع: تغطية المحرك الأساسي، أو باتشات المتوازن (المتوازن)، أو الباتشات اللي فيها جمل مترجمة فعلًا (الدقيق/المتوازن كانوا بيظهروا 0% رغم إن الجمل بتتعد) */
     private var lastEngErr = ""   // (v1573 — بند ١) آخر سبب توقف محرك مفاجئ — بيظهر على زرار الترجمة (⚠ أحمر) لحد البدء من جديد بدل «⏳» الأبدية الصامتة
+    private var startCheckTk = 0   // (v1574) تشيك لوج: توكن فحص نتيجة البدء المتأخر
+
+    /** (v1574) تشيك لوج: بعد ١٢ ثانية من دوسة البدء — هل المحرك اشتغل فعلًا ولا وقف/اتعلّق؟ */
+    private fun checkStartResult() {
+        try {
+            if (isFinishing || isDestroyed) return
+            val vis = ::visual.isInitialized && visual.running
+            when {
+                lastEngErr.isNotEmpty() -> CheckLog.check(CheckLog.TOPIC_PLAYER, "player.start", "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر", "⚠ " + lastEngErr, false)
+                engineStarted && trPct > 0 -> CheckLog.check(CheckLog.TOPIC_PLAYER, "player.start", "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر", "ترجمة شغالة (" + trPct + "%)", true)
+                vis && visual.count > 0 -> CheckLog.check(CheckLog.TOPIC_PLAYER, "player.start", "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر", "بصري شغال (" + visual.count + " نص)", true)
+                engineStarted || vis -> CheckLog.check(CheckLog.TOPIC_PLAYER, "player.start", "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر", "بدأ بس مفيش نتيجة بعد ١٢ ثانية", false)
+                else -> CheckLog.check(CheckLog.TOPIC_PLAYER, "player.start", "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر", "المحرك ما بدأش", false)
+            }
+        } catch (_: Throwable) {}
+    }
     private var covCacheAt = 0L
     private var covCacheV = 0
     private fun covPct(): Int {
@@ -3020,7 +3039,7 @@ open class PlayerActivity : Activity(), Host {
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية
             val pz = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 8); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
                 setOnClickListener {   // (v1573 — بند ٢) في «بصري بس» الزرار بيوقف الوضع البصري نفسه (مفيش صوت شغال يتوقف) — والضغطة الجاية على «ترجم» بتكمّل من مكانه
-                    if (!engineStarted && ::visual.isInitialized && visual.running) { try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من زرار الشريط") } catch (_: Throwable) {} }
+                    if (!engineStarted && ::visual.isInitialized && visual.running) { try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من زرار الشريط"); CheckLog.tap(CheckLog.TOPIC_VISUAL, "⏹ إيقاف الوضع البصري", "الالتقاط يقف") } catch (_: Throwable) {} }
                     else if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) إيقاف مؤقت / كمّل ظاهر جنب «ترجم» (كان جوه القايمة بس)
             val cx = stopBtn(8)   // (v741) مربع أبيض مرسوم باليد جوه الأحمر (كان بيختفي)
             for ((_, tv) in chipSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
@@ -3069,7 +3088,7 @@ open class PlayerActivity : Activity(), Host {
         } else {
             val pz2 = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 10); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
                 setOnClickListener {   // (v1573 — بند ٢) نفس منطق الشريط المدمج: في «بصري بس» بيوقف البصري
-                    if (!engineStarted && ::visual.isInitialized && visual.running) { try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من زرار الشريط") } catch (_: Throwable) {} }
+                    if (!engineStarted && ::visual.isInitialized && visual.running) { try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من زرار الشريط"); CheckLog.tap(CheckLog.TOPIC_VISUAL, "⏹ إيقاف الوضع البصري", "الالتقاط يقف") } catch (_: Throwable) {} }
                     else if (::engine.isInitialized && engine.userPaused) beginTranslate() else pauseTranslate() } }   // (v438) (v1137) مرسوم باليد
             val cx2 = stopBtn(10)   // (v741)
             for ((_, tv) in trSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)

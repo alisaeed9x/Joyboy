@@ -184,10 +184,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             background = ui.box(blend(th.card, tint, 0.22f), blend(th.border, tint, 0.55f), 9)
             setOnClickListener { f() }
         }
-        val bPause = mkBtn("⏸", "إيقاف مؤقت") { ModelDl.pause(e.id) }
-        val bResume = mkBtn("▶", "استكمال التنزيل") { ModelDl.start(e) }
-        val bRestart = mkBtn("🔁", "تنزيل من الأول") { confirmRestart(e) }
-        val bUpdate = mkBtn("⬆", "تنزيل التحديث") { confirmUpdate(e) }
+        val bPause = mkBtn("⏸", "إيقاف مؤقت") { CheckLog.tap(CheckLog.TOPIC_MODELS, "⏸ إيقاف مؤقت · " + e.label, "التنزيل يقف والجزء المنزّل يتحفظ"); ModelDl.pause(e.id) }   // (v1574) تشيك لوج
+        val bResume = mkBtn("▶", "استكمال التنزيل") { CheckLog.tap(CheckLog.TOPIC_MODELS, "▶ استكمال · " + e.label, "التنزيل يكمّل من مكانه"); ModelDl.start(e) }   // (v1574) تشيك لوج
+        val bRestart = mkBtn("🔁", "تنزيل من الأول") { CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 من الأول · " + e.label, "التنزيل يبدأ من الصفر"); confirmRestart(e) }   // (v1574) تشيك لوج
+        val bUpdate = mkBtn("⬆", "تنزيل التحديث") { CheckLog.tap(CheckLog.TOPIC_MODELS, "⬆ تحديث · " + e.label, "النسخة الأحدث تنزّل"); confirmUpdate(e) }   // (v1574) تشيك لوج
         for (b in listOf(bPause, bResume, bRestart, bUpdate)) btnRow.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
         cell.addView(btnRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         fun paint() {
@@ -334,6 +334,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 try { Notice.show(act, "🔎 بيفحص التحديثات…", 1500L) } catch (_: Throwable) {}
                 ModelDl.checkUpdates(force = true) { n -> main.post {
                     try { Notice.show(act, if (n > 0) "⬆ فيه تحديث متاح — هتلاقي علامة ⬆ على الموديل" else "✅ كل الموديلات المنزّلة محدّثة", 2600L) } catch (_: Throwable) {}
+                    try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.updcheck", "🔎 فحص التحديثات", "يكشف التحديثات المتاحة", if (n > 0) "فيه " + n + " تحديث" else "مفيش تحديثات", true) } catch (_: Throwable) {}   // (v1574) تشيك لوج
                 } }
             }
         }

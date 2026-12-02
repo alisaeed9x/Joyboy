@@ -13,6 +13,11 @@ import android.widget.LinearLayout
  *  (v324) «المهام» اتشالت من الشريط وبقت زرار عايم (TasksFab)؛ active = -1 يعني مفيش بوابة نشطة (صفحة المهام مفتوحة)
  *  (v312) مؤشّر بيتزحلق تحت البوابة النشطة + قفزة للأيقونة لما تتفعّل */
 class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, private var active: Int, private val rail: Boolean = false, private val onPick: (Int) -> Unit) {   // (v462) rail = شريط جانبي رأسي لوضع التابلت (زي يوتيوب التابلت)
+    /** (v1574) تشيك لوج: كل دوسة تنقّل بتتسجل (الزرار + المتوقع) قبل التنفيذ */
+    private val loggedPick: (Int) -> Unit = { id ->
+        try { CheckLog.tap(CheckLog.TOPIC_NAV, "شريط التنقل", "يفتح صفحة «" + (DEFS.getOrNull(id)?.second?.ifBlank { "⋮" } ?: id.toString()) + "»") } catch (_: Throwable) {}
+        onPick.invoke(id)
+    }
     companion object { const val MORE = 8
         /** (v521) زرار «الريموت» (موبايل/تابلت بس) جنب الفيديوهات — بيفتح الكنترولر الجديد (ControllerPad) مباشرة ومش بوابة عادية */
         const val REMOTE = 12
@@ -113,13 +118,13 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private fun moreGroups(act: Activity): List<Pair<String, List<MoreItem>>> {
         // (v861) ترتيب جديد: كل مجموعة مضبوطة على 3 في الصف، والأيقونات مش مكرّرة
         val secs = ArrayList<MoreItem>()
-        for (id in listOf(0, 4, 2, 1, 5)) secs.add(MoreItem(DEFS[id].first, if (id == 0) "الفيديوهات" else DEFS[id].second, id == active) { onPick(id) })   // (v1303) «الذكاء» اتشال: فيديوهات · يوتيوب · متصفح · موسيقى · مخزن · مهام
+        for (id in listOf(0, 4, 2, 1, 5)) secs.add(MoreItem(DEFS[id].first, if (id == 0) "الفيديوهات" else DEFS[id].second, id == active) { loggedPick(id) })   // (v1303) «الذكاء» اتشال: فيديوهات · يوتيوب · متصفح · موسيقى · مخزن · مهام
         val trl = ArrayList<MoreItem>()
         // (v1037) «الاستوديو» اتمسح خالص — بس «📚 مكتبة الترجمات» (من v990) فضلت لأنها مستقلة (مش جزء منه)
         if (!tvDev) trl.add(MoreItem("📚", "مكتبة الترجمات", false) { try { TrLibUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:trlib", e) } })
         if (!tvDev) trl.add(MoreItem("🗂", "سجل اللوجات", false) { try { LogArchiveUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:logarc", e) } })
         val ctl = ArrayList<MoreItem>()
-        if (!tvDev && !lite) ctl.add(MoreItem("📱", "الريموت", false) { try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } })
+        if (!tvDev && !lite) ctl.add(MoreItem("📱", "الريموت", false) { try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } })
         if (!tvDev) ctl.add(MoreItem("📡", "ريموت IR", false) { try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } })
         if (!tvDev) ctl.add(MoreItem("📺", "وضع TV", PlayTarget.enabled(), {
             val labels = arrayOf(TvModeFab.alwaysLabel())
@@ -131,7 +136,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (!tvDev) sys.add(MoreItem("🔄", "مركز التحديث", false) { try { if (Design.isNew()) UpdateSheet.show(act) else GhCiUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:gh", e) } }.also { it.badge = Upd.count })   // (v861) تحديث البرنامج + تحديث التلفزيون + لوج الفشل
         if (!tvDev) sys.add(MoreItem("📤", "إرسال التحديث للتلفزيون", false) { try { RemoteClient.forcePushFlow(act) } catch (e: Throwable) { LogStore.err("Nav:pushUpd", e) } })   // (v1048) من صفحة «المزيد» مباشرة
         sys.add(MoreItem("🎨", "التصميم: " + Design.label(Design.cur()), false) { try { Design.pick(act) } catch (e: Throwable) { LogStore.err("Nav:design", e) } })   // (v1219) تبديل الشكل جديد/قديم
-        sys.add(MoreItem(DEFS[7].first, "الإعدادات", 7 == active) { onPick(7) })
+        sys.add(MoreItem(DEFS[7].first, "الإعدادات", 7 == active) { loggedPick(7) })
         return listOf("الأقسام" to secs, "الترجمة" to trl, "تحكم وريموت" to ctl, "النظام والتحديث" to sys)
     }
 
@@ -314,21 +319,21 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                             else { try { labels[idx].text = NavCustom.pinLabel(pk) } catch (_: Throwable) {} }; try { Notice.show(act, (if (n == true) "✅ شغّال: " else "⛔ مقفول: ") + AdvRows.labelOf(pk), 1800L) } catch (_: Throwable) {}
                         }
                     }
-                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); onPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == HIST) { collapseMore(); try { val h = onHist; if (h != null) h() else act.startActivity(TabNav.main(act, "hist")) } catch (e: Throwable) { LogStore.err("Nav:hist", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
+                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == HIST) { collapseMore(); try { val h = onHist; if (h != null) h() else act.startActivity(TabNav.main(act, "hist")) } catch (e: Throwable) { LogStore.err("Nav:hist", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
                     if (leaves && !rail && cellOf(idx) != cellOf(active) && !navPending) {   // (v911) الشاشات التانية Activity لوحدها: كانت بتتفتح/تتقفل لحظة الدوسة فمفيش عدسة ولا انزلاق ولا ضغطة، والفتح الثقيل كان بيتزامن مع الأنيميشن فيقطّع. دلوقتي الأنيميشن بيخلّص الأول وبعدها الانتقال
                         val prev = active; val inMain = act is MainActivity
                         navPending = true; set(idx)
                         // (v914) الأنيميشن والانتقال مع بعض: الانتقال بيبدأ في أول فريم (والعدسة شغّالة على الشريط القديم وهو بيتلاشى) بدل ما يستنى 300ms
                         postOnAnimation {
-                            onPick(idx)
+                            loggedPick(idx)
                             // Main فاضلة تحت الشاشة الجديدة: نرجّع الكبسولة للتبويب اللي Main لسه عليه بعد ما الانتقال يغطّيها، وإلا لما نرجع هنلاقيها على التبويب اللي مشينا منه — بس لو المستخدم لسه ما بدّلش تبويب تاني في النص
                             if (inMain) postDelayed({ if (active == idx) set(prev) }, 600L)
                             postDelayed({ navPending = false }, 600L)
                         }
                     } else if (glassNav && !rail && cellOf(idx) != cellOf(active)) {
                         // (v1119) الكبسولة تبدأ تتحرك الأول وبعدها (فريم بعده) تبديل الصفحة التقيل — كان التبديل بيحصل قبل ما الأنيميشن يبدأ فبيبان إنه واقف/بيقفز
-                        set(idx); postOnAnimation { onPick(idx) }
-                    } else onPick(idx) } }
+                        set(idx); postOnAnimation { loggedPick(idx) }
+                    } else loggedPick(idx) } }
             }
             icons.add(icon); labels.add(lab); cells.add(cell)
         }

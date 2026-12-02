@@ -549,7 +549,14 @@ class MainActivity : Activity() {
                     ui.noHint(),
                     ui.text("كل مرة بتفتح فيديو (أو بتترجمه من الأول وجديد) بيتحفظ لوج جديد كنسخة مستقلة، معاه الجمل المترجمة اللي طلعت وقتها — حتى لو خرجت ودخلت على نفس الفيديو أو فيديو تاني. لو ما طلعتش ترجمة بيتكتب «ما طلعش مع ترجمة».", 12f, th.muted),
                     ui.switchRow("سجّل اللوجات تلقائيًا", Cfg.bool("logarc_on", true)) { Cfg.put("logarc_on", if (it) "1" else "0") },
-                    ui.button("🗂 افتح سجل اللوجات", true) { LogArchiveUi(this, ui, th).show() })) })), sp.holder) { save(); for (s2 in sectsAll()) s2.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية
+                    ui.button("🗂 افتح سجل اللوجات", true) { LogArchiveUi(this, ui, th).show() }),
+                ui.section("📋 تشيك لوج", false,
+                    ui.noHint(),
+                    ui.text("سجل فحص تفاعلي: كل دوسة زرار أو حدث مهم بيتسجل — الزرار، المتوقع منه، اللي حصل فعلًا (✅/❌)، مع لوج فرعي لكل تجربة (بصري · تحميلات · مشغّل · تنقّل). صدّره وابعته بعد أي جلسة تجربة عشان يترفع على الريبو ويتقارن بتاريخ النسخ: هل الإصلاح اتصلح بجد؟ هل حاجة تانية باظت؟", 12f, th.muted),
+                    ui.switchRow("سجّل تفاعلاتي (تشيك لوج)", Cfg.bool("checklog_on", true)) { Cfg.put("checklog_on", if (it) "1" else "0") },
+                    ui.switchRow("مراقبة حية: بث اللوج لحظيًا أثناء الاستخدام (بيتفعّل برابط مؤقت بينتهي لوحده من ملف live.json على الريبو)", Cfg.bool("checklog_live", false)) { Cfg.put("checklog_live", if (it) "1" else "0"); if (it) CheckLog.syncLiveConfig(this) },
+                    ui.button("📤 صدّر التشيك لوج", true) { CheckLog.export(this) },
+                    ui.button("🗑 امسح التشيك لوج") { CheckLog.clear() })) })), sp.holder) { save(); for (s2 in sectsAll()) s2.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية · (v1574) قسم تشيك لوج
         // رابط مباشر + المحفوظة (نافذة سفلية): حقل الرابط بيتحط هنا
         link.hint = "الصق أي لينك: فيديو مباشر / يوتيوب / صفحة فيها فيديو"; link.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val linkPlay = ui.button("▶ شغّل / اصطد الرابط", true) {
