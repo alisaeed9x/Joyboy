@@ -4,7 +4,14 @@
 import os, re, subprocess, sys
 
 P = "/data/data/com.tttt.subtitler/shared_prefs/p.xml"
-KEYS = {"GEMINI_KEY": "e.gemini.keys", "GROQ_KEY": "e.groq.keys"}
+# plural multiline secret preferred (one key per line); single-key secret is the fallback
+KEYS = {"GEMINI": "e.gemini.keys", "GROQ": "e.groq.keys"}
+
+def collect(prefix):
+    multi = os.environ.get(prefix + "_KEYS", "")
+    single = os.environ.get(prefix + "_KEY", "")
+    vals = [k.strip() for k in (multi or single).splitlines() if k.strip()]
+    return "\n".join(vals)
 
 def run(c):
     return subprocess.run(c, shell=True, capture_output=True, text=True)
@@ -20,8 +27,8 @@ if "<map" not in xml:
     xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
 
 n = 0
-for env, pref in KEYS.items():
-    v = os.environ.get(env, "").strip()
+for prefix, pref in KEYS.items():
+    v = collect(prefix)
     if not v:
         continue
     tag = f'<string name="{pref}">{esc(v)}</string>'
@@ -30,6 +37,7 @@ for env, pref in KEYS.items():
     else:
         xml = xml.replace("</map>", "    " + tag + "\n</map>")
     n += 1
+    print(f"{prefix}: {len(v.splitlines())} key(s)")
 
 open("/tmp/p.xml", "w", encoding="utf-8").write(xml)
 run(f"adb push /tmp/p.xml {P}")
