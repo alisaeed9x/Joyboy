@@ -27,7 +27,7 @@ if "<map" not in xml:
     xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
 
 # تثبيت لغة التطبيق عربي + تخطي شيت اللغة (I18n.kt: app_lang/lang_chosen) + تثبيت المحرك لو محدد في test-request
-FIXED = {"app_lang": "ar", "lang_chosen": "1"}
+FIXED = {"app_lang": "ar", "onboarded_v1": "1", "lang_chosen": "1"}
 try:
     eng = json.load(open("dev-tests/test-request.json", encoding="utf-8")).get("engine", "")
     if eng:
