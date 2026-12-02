@@ -115,26 +115,43 @@ def click_any(cands, timeout=15):
 
 POPUPS = ("OK", "Wait", "العربية", "Allow", "ALLOW", "While using the app", "Got it", "Continue", "Next", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "متابعة", "إغلاق", "Not now", "NOT NOW")
 
+def short_match(n, t):
+    # نص قصير بس: عنوان الدايالوج الطويل (فيه "Allow ...") مستبعد، وصف الزرار نفسه هو اللي يتضغط
+    for f in (n.get("text") or "", n.get("content-desc") or ""):
+        f = f.strip()
+        if f and t in f and len(f) <= len(t) + 8:
+            return True
+    return False
+
 def dismiss_popups():
-    # ضغطة واحدة لكل dump جديد — إحداثيات الـdump بتبقى stale بعد أول ضغطة (كانت بتفتح شاشات غلط)
-    for _ in range(8):
+    # ضغطة واحدة لكل dump جديد — إحداثيات الـdump بتبقى stale بعد أول ضغطة
+    for _ in range(10):
         root = dump()
         if root is None:
             return
         tapped = False
-        for t in POPUPS:
-            for n in root.iter("node"):
-                txt = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).strip()
-                if t in txt and n.get("bounds") and n.get("clickable") == "true":
-                    tap_node(n)
-                    log("popup: " + t)
-                    tapped = True
-                    break
-            if tapped:
-                break
-        if not tapped:
-            return
-        time.sleep(2)
+        alltext = []
+        for n in root.iter("node"):
+            for f in (n.get("text") or "", n.get("content-desc") or ""):
+                if f.strip():
+                    alltext.append(f.strip())
+            if not tapped and n.get("bounds"):
+                for t in POPUPS:
+                    if short_match(n, t):
+                        tap_node(n)
+                        log("popup: " + t)
+                        tapped = True
+                        break
+        if tapped:
+            time.sleep(2)
+            continue
+        joined = " ".join(alltext)
+        if "Language" in joined or "اللغة" in joined:
+            # شيت اللغة مودال — لو مفيش صف قابل للضغط ظاهر نقفله بـBACK
+            adb("shell input keyevent 4")
+            time.sleep(2)
+            continue
+        return
 
 def pull_checklog(tag):
     run(f"mkdir -p {OUT}/checklog-{tag}")
