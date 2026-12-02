@@ -266,11 +266,15 @@ object SubFileTr {
     }
 
     /** جملة واحدة بالمحرك (للترجمة اللحظية) */
-    fun liveLine(t: String, ctx: String): String? {
-        val keys = llmKeys()
+    fun liveLine(t: String, ctx: String, eng: String? = null): String? {
+        if (eng == "google") {   // (v1563) جوجل ترجمة لحظيًا من غير مفتاح (كان بيستخدم المحرك الحالي أو بيرجّع null من غير مفاتيح)
+            return try { GFreeTr.translate(listOf(oneLine(t)), "ar", "auto")[0]?.takeIf { it.isNotBlank() } } catch (_: Exception) { null }
+        }
+        val plug = plugFor(eng)   // (v1563) المحرك اللي اخترته مش الحالي
+        val keys = llmKeys(plug)
         if (keys.isEmpty()) return null
         val lang = effLang(); val style = effStyle()
-        return trBatch(listOf(0 to t), ctx, lang, style, keys, (System.currentTimeMillis() / 1000L % keys.size).toInt())[0]
+        return trBatch(listOf(0 to t), ctx, lang, style, keys, (System.currentTimeMillis() / 1000L % keys.size).toInt(), plug = plug)[0]
     }
 
     /**

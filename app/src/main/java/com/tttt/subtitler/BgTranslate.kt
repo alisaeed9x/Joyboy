@@ -299,7 +299,10 @@ class BgService : Service() {
         val conf = run {
             var c0 = Cfg.snapshot()
             if (ovm != null) {
-                if (ovm.ovModel.isNotBlank()) c0 = c0.withModel(ovm.ovModel)
+                if (ovm.ovModel.isNotBlank()) {   // (v1563) موديل الترجمة بيتطبّق بس لو بتاع المحرك الحالي — كان موديل محرك تاني (جيميناي ↔ جروك) بيوصل للمحرك الغلط
+                    if (ovm.ovModel in EngineRegistry.current().modelIds()) c0 = c0.withModel(ovm.ovModel)
+                    else LogStore.add("🌙[خلفية] موديل الترجمة المحفوظ «" + ovm.ovModel + "» مش من موديلات " + EngineRegistry.nm + " — اتجاهل")
+                }
                 if (ovm.ovDialect.isNotBlank()) c0 = c0.withLang(ovm.ovDialect)
             }
             c0

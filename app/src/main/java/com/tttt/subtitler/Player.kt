@@ -1180,7 +1180,7 @@ open class PlayerActivity : Activity(), Host {
             val ctx = synchronized(sfLiveCtx) { val c = sfLiveCtx.joinToString("\n"); sfLiveCtx.addLast(t.replace("\n", " ")); while (sfLiveCtx.size > 3) sfLiveCtx.removeFirst(); c }
             Thread {
                 try {
-                    val r = SubFileTr.liveLine(t, ctx)
+                    val r = SubFileTr.liveLine(t, ctx, eng)
                     if (!r.isNullOrBlank() && sfLive == eng) { if (sfLiveCache.size > 3000) sfLiveCache.clear(); sfLiveCache[t] = r; sfLiveGen++ }
                 } catch (e: Throwable) { LogStore.err("Player:sfLive", e) }
                 finally { sfLiveAsk.remove(t) }
