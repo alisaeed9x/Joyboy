@@ -9,9 +9,18 @@ adb root || true
 sleep 3
 adb wait-for-device || true
 adb install -r app.apk
-# أذونات أساسية من غير دايالوج (عشان الأوتوميشن ميعلقش) — الباقي بيتعامل معاه emutest كبوب أب
-adb shell pm grant com.tttt.joyboy android.permission.POST_NOTIFICATIONS || true
-adb shell pm grant com.tttt.joyboy android.permission.RECORD_AUDIO || true
+# منح كل أذونات التشغيل اللي في المانيفست مقدمًا (عشان دايالوجات الأذونات متغطيش الاختبار)
+AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1)
+if [ -n "$AAPT" ]; then
+  for p in $("$AAPT" dump permissions app.apk | sed -n "s/.*name='\([^']*\)'.*/\1/p" | grep '^android\.permission\.' | sort -u); do
+    adb shell pm grant com.tttt.joyboy "$p" 2>/dev/null || true
+  done
+else
+  adb shell pm grant com.tttt.joyboy android.permission.POST_NOTIFICATIONS || true
+  adb shell pm grant com.tttt.joyboy android.permission.RECORD_AUDIO || true
+  adb shell pm grant com.tttt.joyboy android.permission.READ_MEDIA_AUDIO || true
+  adb shell pm grant com.tttt.joyboy android.permission.READ_MEDIA_VIDEO || true
+fi
 # حقن مفاتيح المحركات قبل أول تشغيلة خالص (لو السيكريتس موجودة) — القيم مش بتتكتب في اللوج
 if [ -n "$GEMINI_KEYS" ] || [ -n "$GEMINI_KEY" ] || [ -n "$GROQ_KEYS" ] || [ -n "$GROQ_KEY" ]; then
   adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs || true
