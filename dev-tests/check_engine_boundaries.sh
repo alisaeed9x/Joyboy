@@ -102,6 +102,10 @@ DUPD=$( for f in "$SRC"/*.kt; do
 done )
 RED=$(printf '%s\n' "$RED" "$DUPD" | grep -v '^$' | sort -u)
 
+# (v1556) getter الموديل الموحّد: currentModel اتلغى من العقد — ممنوع ترجع برّه ملفات المحركات
+CURM=$(grep -rn 'currentModel' "$SRC" 2>/dev/null | grep -v '/Eng' || true)
+RED=$(printf '%s\n' "$RED" "$CURM" | grep -v '^$' | sort -u)
+
 if [ -n "$RED" ]; then
   say ""
   say "❌ بوابة الفصل: ملفات كاسرة للحدود:"

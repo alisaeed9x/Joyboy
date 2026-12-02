@@ -6286,7 +6286,7 @@ open class PlayerActivity : Activity(), Host {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     if (sorted.isEmpty()) { Notice.show(this, "مفيش موديلات رجعت", 3000L); return@runOnUiThread }
-                    val cur = plug.currentModel()
+                    val cur = plug.modelName()   // (v1556) getter الموديل الموحّد
                     val labels = sorted.map { (if (it.id == cur) "✓ " else "") + it.id + (if (it.display.isNotEmpty() && it.display != it.id) "\n" + it.display else "") }.toTypedArray()
                     GAlert(this).setTitle("اختار الموديل (${sorted.size}) — بيتطبّق على كل المفاتيح")
                         .setItems(labels) { _, which ->

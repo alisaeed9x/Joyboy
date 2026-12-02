@@ -33,7 +33,6 @@ object GroqPlug : EnginePlug {
     override val hasModelChoice: Boolean get() = true   // (v1549) منتقي موديل التفريغ من قايمة جروك (زرار 🔄 «دوّر على موديل» في شيت المشغّل)
     override fun modelIds(): List<String> = GroqApi.ASR_MODELS
     override fun listModels(key: String): List<ModelRow> = GroqApi.listModels(key).filter { it.contains("whis" + "per", ignoreCase = true) }.map { ModelRow(it, "") }
-    override fun currentModel(): String = cfg.str("model", GroqApi.ASR_MODEL)
     override fun setModel(id: String) { cfg.put("model", id) }
     override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean {
         if (keysReady()) return false

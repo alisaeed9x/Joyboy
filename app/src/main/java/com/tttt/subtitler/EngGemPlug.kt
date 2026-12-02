@@ -30,7 +30,6 @@ object GemPlug : EnginePlug {
         Api.listModels(key).filter { Models.KEEP.containsMatchIn(it.id) && !Models.JUNK.containsMatchIn(it.id) && !Models.JUNK.containsMatchIn(it.display) }
             .sortedWith(compareBy({ !it.id.startsWith(id) }, { it.id })).map { ModelRow(it.id, it.display) }
     override fun modelIds(): List<String> = Models.quota.keys.toList().distinct()
-    override fun currentModel(): String = Cfg.str("e.gemini.model", Models.DEFAULT)
     override fun setModel(id: String) { Cfg.put("e.gemini.model", id) }
     override fun quotaText(model: String): String = "كوتة ${Quota.used(model)}/${Models.quotaOf(model)}"
     override fun applyKeyMode(n: Int): String { val m = KeyMode.SPLIT_A; Cfg.put("e.gemini.kmode", m.toString()); return KeyMode.name(m) }

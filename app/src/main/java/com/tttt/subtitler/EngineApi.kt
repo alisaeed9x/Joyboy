@@ -121,7 +121,6 @@ interface EnginePlug {
     /** أسماء الموديلات المعروفة للمحرك (شرائح التخصيص) */
     fun modelIds(): List<String> = emptyList()
     fun listModels(key: String): List<ModelRow> = emptyList()
-    fun currentModel(): String = ""
     fun setModel(id: String) {}
     /** سطر كوتة الموديل للعدادات (فاضي = مفيش) */
     fun quotaText(model: String): String = ""
