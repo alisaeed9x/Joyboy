@@ -5,7 +5,7 @@ import java.io.File
 /**
  * (v1532) 🌙 محرك Moonshine (تجريبي): تفريغ على الجهاز بمكتبة Moonshine Voice (ai.moonshine) + ترجمة جوجل المجانية للعربي.
  * كل موديل بلغة واحدة (الإنجليزي MIT؛ الياباني/الصيني/الكوري/العربي رخصة Moonshine Community غير تجارية — استخدام شخصي).
- * الموديلات في مركز الموديلات (ModelDl). مفاتيحه e.moon.*. ما اتجرّبش على جهاز.
+ * الموديلات في مركز الموديلات (ModelDl). مفاتيحه e.moon.*. (v1569) وضع اللغتين: موديل تاني اختياري — كل مقطع بيتفرّغ بالموديلين وكل جملة بتتاخد من موديل لغتها (تمييز بالأبجدية). ما اتجرّبش على جهاز.
  */
 object MoonPlug : EnginePlug {
     override val id = "moon"
@@ -44,6 +44,9 @@ object MoonPlug : EnginePlug {
         M("base-ar", "🌙 عربي base", "ar", 1, ROOT + "base-ar/quantized/base-ar", false, 134, "عربي — تفريغ بس (مفيش ترجمة لأن الصوت عربي أصلًا)", NC))
     fun entryId(m: M) = "moon-" + m.id
     fun model(): M = models.getOrNull(cfg.int("model", 1)) ?: models[1]
+    /** (v1569) وضع اللغتين: الموديل التاني (الاختيار 0 = مقفول) */
+    fun model2(): M? = cfg.int("model2", 0).let { if (it in 1..models.size) models[it - 1] else null }
+    fun model2Active(): M? = model2()?.takeIf { modelDir(it) != null }
     fun modelDir(m: M = model()): File? = ModelDl.byId(entryId(m))?.let { ModelDl.ready(it) }
     /** (v1566) الموديل الفعلي الشغّال: المختار لو منزّل، وإلا أول موديل منزّل (بنفس اللغة الأول) — بيمنع فحص «بيز مش متنزّل» الغلط لما تكون منزّل tiny/small من غير ما تختارهم */
     fun activeModel(): M {
@@ -61,11 +64,15 @@ object MoonPlug : EnginePlug {
     }
 
     override val choices = listOf(
-        EngineChoice("model", "🌙 موديل مونشاين (واللغة)", "كل موديل للغة واحدة — لازم يكون منزّل من «مركز الموديلات» في صفحة المزيد", "الأكبر أدق لكن أبطأ. ياباني/صيني/كوري/عربي رخصتهم غير تجارية", 1,
-            models.map { it.label + " (~" + it.mb + "MB)" }, models.map { it.label }, models.map { "🌙 موديل مونشاين: " + it.label }))
+        EngineChoice("model", "🌙 موديل مونشاين (واللغة)", "⚠ كل موديل بيفرّغ لغة واحدة بس — لازم يكون منزّل من «مركز الموديلات» في صفحة المزيد", "الأكبر أدق لكن أبطأ. ياباني/صيني/كوري/عربي رخصتهم غير تجارية. فيديو فيه لغتين؟ فعّل «الموديل التاني» تحت أو استخدم ويشبر «متعدد»", 1,
+            models.map { it.label + " (~" + it.mb + "MB)" }, models.map { it.label }, models.map { "🌙 موديل مونشاين: " + it.label }),
+        EngineChoice("model2", "🌙🌙 الموديل التاني (وضع اللغتين)", "للفيديو اللي فيه لغتين: كل مقطع بيتفرّغ بالموديلين وكل جملة بتتاخد من موديل لغتها", "لازم الاتنين يكونوا منزّلين وبأبجديات مختلفة (مثلًا إنجليزي + ياباني) — بياخد ضعف المعالجة تقريبًا", 0,
+            listOf("مقفول — موديل واحد") + models.map { it.label + " (~" + it.mb + "MB)" },
+            listOf("مقفول") + models.map { it.label },
+            listOf("🌙 وضع اللغتين: مقفول") + models.map { "🌙🌙 وضع اللغتين مع: " + it.label }))
 
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi =
-        KitLocalSettings(act, ui, th, this, "🌙 مونشاين", "تفريغ على الجهاز من غير نت ولا مفاتيح — محتاج موديل منزّل من مركز الموديلات.")   // (v1549)
+        KitLocalSettings(act, ui, th, this, "🌙 مونشاين", "تفريغ على الجهاز من غير نت ولا مفاتيح — محتاج موديل منزّل من مركز الموديلات. ⚠ تنبيه: كل موديل بيشتغل بلغة واحدة بس — للفيديو اللي فيه لغتين فعّل «الموديل التاني» من الاختيارات، أو استخدم ويشبر بوضع «متعدد».")   // (v1549)
     override fun attach() {
         try {
             ModelDl.register(models.map { m ->
@@ -81,6 +88,8 @@ object MoonPlug : EnginePlug {
 class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host) : SimpleEngine(conf, openSource, store, host, "moon") {
     @Volatile private var tr: ai.moonshine.voice.Transcriber? = null
     @Volatile private var trPath = ""
+    @Volatile private var tr2: ai.moonshine.voice.Transcriber? = null   // (v1569) الموديل التاني في وضع اللغتين
+    @Volatile private var tr2Path = ""
     override fun chunkSec(): Int = 30
     override fun notReady(): String? {
         val m = MoonPlug.activeModel()
@@ -95,6 +104,29 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
         tr = t; trPath = dir.path
         return t
     }
+    private fun load2(dir: File, arch: Int): ai.moonshine.voice.Transcriber {
+        val cur = tr2
+        if (cur != null && tr2Path == dir.path) return cur
+        val t = ai.moonshine.voice.Transcriber()
+        try { t.loadFromFiles(dir.path, arch) } catch (e: Throwable) { throw java.io.IOException("فشل تحميل الموديل التاني: " + (e.message ?: e.javaClass.simpleName).take(80)) }
+        tr2 = t; tr2Path = dir.path
+        return t
+    }
+    /** (v1569) نسبة حروف النص اللي بتطابق أبجدية اللغة — لغات مونشاين كلها أبجديات مختلفة (لاتيني/ياباني/هان/هانجول/عربي) فالتمييز شبه مضمون */
+    private fun scriptScore(text: String, lang: String): Double {
+        val letters = text.filter { it.isLetter() }
+        if (letters.isEmpty()) return 0.0
+        val hit = letters.count { c ->
+            when (lang) {
+                "ja" -> c in '\u3040'..'\u30FF' || c in '\u4E00'..'\u9FFF'
+                "zh" -> c in '\u4E00'..'\u9FFF'
+                "ko" -> c in '\uAC00'..'\uD7AF' || c in '\u1100'..'\u11FF'
+                "ar" -> c in '\u0600'..'\u06FF'
+                else -> c in 'A'..'Z' || c in 'a'..'z'
+            }
+        }
+        return hit.toDouble() / letters.length
+    }
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
         val m = MoonPlug.activeModel()
         val dir = MoonPlug.modelDir(m) ?: throw FatalEngineErr("موديل مونشاين مش منزّل")
@@ -102,7 +134,40 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
         val t0 = System.currentTimeMillis()
         if (m != MoonPlug.model()) log("🔀 الموديل المختار مش منزّل — شغّال بـ" + m.id + " المنزّل")
         log("🌙 بدأ التفريغ (" + m.id + "): " + "%.0f".format(durSec) + "ث صوت")
+        val m2 = MoonPlug.model2Active()
         val t = load(dir, m.arch)
+        if (m2 != null && m2.id != m.id) {   // (v1569) وضع اللغتين: المقطع بيتفرّغ بالموديلين وكل جملة بتتاخد من موديل أبجديتها الأعلى تطابقًا
+            val dir2 = MoonPlug.modelDir(m2)!!
+            log("🌙🌙 وضع اللغتين: " + m.id + " + " + m2.id)
+            val rA = t.transcribeWithoutStreaming(pcm, 16000)
+            val tB = load2(dir2, m2.arch)
+            val rB = tB.transcribeWithoutStreaming(pcm, 16000)
+            val scA = ArrayList<Pair<Seg, Double>>()
+            for (ln in (rA?.lines ?: emptyList())) {
+                val x = (ln.text ?: "").trim(); if (x.isEmpty() || AsrClean.isHallucination(x)) continue
+                val sg = Seg(ln.startTime.toDouble(), (ln.startTime + ln.duration).toDouble(), x)
+                scA.add(sg to scriptScore(x, m.lang))
+            }
+            val scB = ArrayList<Pair<Seg, Double>>()
+            for (ln in (rB?.lines ?: emptyList())) {
+                val x = (ln.text ?: "").trim(); if (x.isEmpty() || AsrClean.isHallucination(x)) continue
+                val sg = Seg(ln.startTime.toDouble(), (ln.startTime + ln.duration).toDouble(), x)
+                scB.add(sg to scriptScore(x, m2.lang))
+            }
+            val all = (scA + scB).sortedBy { it.first.start }
+            val kept = ArrayList<Pair<Seg, Double>>()
+            for (cnd in all) {
+                val last = kept.lastOrNull()
+                if (last != null && cnd.first.start < last.first.end - 0.2) {   // متداخل زمنيًا: الأعلى تطابقًا مع أبجديته يكسب
+                    if (cnd.second > last.second) kept[kept.size - 1] = cnd
+                } else kept.add(cnd)
+            }
+            val out = ArrayList<Seg>(); for (k in kept) out.add(k.first)
+            val took = System.currentTimeMillis() - t0
+            log("🌙🌙 مونشاين ×2: " + "%.0f".format(durSec) + "ث صوت ← " + took / 1000 + "ث · " + out.size + " مقطع (" + m.lang + "+" + m2.lang + ")")
+            return (m.lang + "+" + m2.lang) to out
+        }
+        if (MoonPlug.model2() != null && m2 == null) log("⚠ الموديل التاني مش منزّل — شغال بموديل واحد (نزّله من مركز الموديلات)")
         val r = t.transcribeWithoutStreaming(pcm, 16000)
         val out = ArrayList<Seg>()
         for (ln in (r?.lines ?: emptyList())) {
@@ -114,9 +179,10 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
         return m.lang to out
     }
     override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
-        if (MoonPlug.activeModel().lang == "ar") { log("ℹ موديل عربي: التفريغ بس من غير ترجمة"); return texts }
-        log("🌍 ترجمة جوجل المجانية (فصحى): " + texts.size + " جملة")
-        return GFreeTr.translate(texts, "ar", MoonPlug.activeModel().lang)
+        val dual = MoonPlug.model2Active() != null   // (v1569) وضع اللغتين: المصدر تلقائي لأن النصوص مختلطة
+        if (!dual && MoonPlug.activeModel().lang == "ar") { log("ℹ موديل عربي: التفريغ بس من غير ترجمة"); return texts }
+        log("🌍 ترجمة جوجل المجانية (فصحى" + (if (dual) " · وضع اللغتين" else "") + "): " + texts.size + " جملة")
+        return GFreeTr.translate(texts, "ar", if (dual) "auto" else MoonPlug.activeModel().lang)
     }
-    override fun onClose() { tr = null; trPath = "" }
+    override fun onClose() { tr = null; trPath = ""; tr2 = null; tr2Path = "" }
 }
