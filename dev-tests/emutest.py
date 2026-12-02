@@ -156,6 +156,13 @@ def main():
             dismiss_popups()
             shot(f"22_film_monitor_{i:02d}")
             adb("logcat -d -t 200 | grep -iE 'gemini|groq|engine|translate|whisper|moonshine|sensevoice' >> " + OUT + "/film-engine.log 2>/dev/null || true")
+        # سحب ملفات تقدم الترجمة (subs بأصلها وترجمتها) للمقارنة بالمرجع
+        run(f"mkdir -p {OUT}/progress")
+        adb("root", timeout=20)
+        time.sleep(2)
+        dirs = adb(f"shell ls -d /data/data/{PKG}/files/progress* 2>/dev/null").split()
+        for d in dirs:
+            run(f"adb pull {d} {OUT}/progress/", timeout=120)
         pull_checklog("Cfilm")
     else:
         log("Suite C skipped: no engine keys or suite=A")
