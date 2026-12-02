@@ -17,6 +17,15 @@ if not lines:
     print("no checklog pulled — nothing to ingest")
     sys.exit(0)
 
+# تطهير: ممنوع أي قيمة مفتاح في الكوميت (الريبو public) — نفس منطق sanitize_out
+sys.path.insert(0, "dev-tests")
+try:
+    from sanitize_out import secret_vals, clean_text
+    lines = [clean_text(l, secret_vals()) for l in lines]
+except Exception as e:
+    print("sanitize import failed, blocking commit:", e)
+    sys.exit(1)
+
 os.makedirs("testlog/sessions", exist_ok=True)
 name = "testlog/sessions/emu-" + datetime.datetime.utcnow().strftime("%Y%m%d-%H%M%S") + ".jsonl"
 with open(name, "w", encoding="utf-8") as f:
