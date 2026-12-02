@@ -338,9 +338,26 @@ object TrWizard {
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
             sec("🔌 المحرك")
             for (pl in EngineRegistry.ALL) opt(pl.icon + " " + pl.nameAr, if (pl.needsKey) "محتاج مفتاح ونت" else "من غير مفاتيح", pl.id == EngineRegistry.current().id) {
-                if (pl.id != EngineRegistry.current().id) { Cfg.put(EngineRegistry.KEY, pl.id); mId = pl.modeWav; if (!pl.caps.imageIn) mSrc = SourceMode.AUDIO }   // (v1550) المصدر مابيرجعش صوتي إلا لو المحرك الجديد مابيدعمش البصري
+                if (pl.id != EngineRegistry.current().id) { Cfg.put(EngineRegistry.KEY, pl.id); mId = pl.modeWav; mSrc = pl.forcedSource ?: (if (!pl.caps.imageIn) SourceMode.AUDIO else SourceMode.savedFree()) }   // (v1556) محرك بصري/هجين بيثبّت مصدره؛ غيره: لو مابيدعمش البصري صوتي، وإلا الاختيار الحر المحفوظ
                 stepModes()
             }
+            val fsrc = EngineRegistry.current().forcedSource   // (v1556) محرك بصري بس أو هجين: المصدر مثبّت من المحرك نفسه
+            if (fsrc != null) {
+                val pe = EngineRegistry.current()
+                val sc = pe.choices.firstOrNull { it.key == pe.scopeKey }
+                if (sc != null) {
+                    sec("👁 اللي يتقرا من الصورة")
+                    val cv = EngineRegistry.choiceValue(sc)
+                    for (i in sc.labels.indices) opt(sc.labels[i], "", cv == i) { EngineRegistry.setChoice(sc.key, i); stepModes() }
+                }
+                if (fsrc == SourceMode.VISUAL) {
+                    sec("▶ تشغيل")
+                    opt("▶ ابدأ الوضع البصري", "بيقرا النصوص من الصورة ويترجمها من غير صوت — كل المفاتيح للبصري", false) { pickMode(pe.modeWav) }
+                } else {
+                    sec("🎙+👁 الصوت مع الصورة")
+                    opt("☁ ترجمة ب${EngineRegistry.nm}", EngineRegistry.current().keysHintTr.ifBlank { "صوت + صورة مع بعض" }, mId == pe.modeWav || mId == pe.modeAac) { go { stepOnlineQ() } }
+                }
+            } else {
             opt("☁ ترجمة ب${EngineRegistry.nm}", EngineRegistry.current().keysHintTr.ifBlank { "ترجمة بالمحرك المختار" }, mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
             sec("✍ تفريغ بس (من غير ترجمة)")
             EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
@@ -348,8 +365,7 @@ object TrWizard {
             opt("🎙 صوتي بس", "ترجمة الصوت بس — كل المفاتيح للصوت", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
             if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة · كل المفاتيح للبصري", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
             if (EngineRegistry.current().caps.imageIn) opt("🎙+👁 هجين", "الصوت والبصري مع بعض — المفاتيح بتتقسم ٧٥٪ للصوت و٢٥٪ للبصري", mSrc == SourceMode.HYBRID) { mSrc = SourceMode.HYBRID; stepModes() }
-            if (EngineRegistry.current().caps.imageIn) opt("🔥 هاردسب بس", "ترجمة الترجمة المحروقة على الصورة بس — من غير صوت ومن غير باقي النصوص", mSrc == SourceMode.HARDSUB) { mSrc = SourceMode.HARDSUB; stepModes() }
-            if (EngineRegistry.current().caps.imageIn) opt("🎙+🔥 صوت + هاردسب", "ترجمة الصوت والترجمة المحروقة مع بعض — للألعاب والفيديوهات اللي فيها نص محروق وكلام مسموع", mSrc == SourceMode.HARDHYBRID) { mSrc = SourceMode.HARDHYBRID; stepModes() }
+            }   // (v1556) الهاردسب بس وصوت + هاردسب اتشالوا من هنا — بقوا نطاق «🔥 هاردسب بس» جوه محركي البصري والهجين
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }
 

@@ -7,8 +7,10 @@ package com.tttt.subtitler
 object EngineList {
     /** كل المحركات المركّبة */
     val BASE: List<EnginePlug> by lazy {   // (v1543) كل محرك بيتهيأ لوحده جوه صيد: محرك ميت مايوقفش الباقي ولا فتح البرنامج (ويشبر مخفي لو مش arm64 زي v1532)
-        val l = ArrayList<EnginePlug>(4)
+        val l = ArrayList<EnginePlug>(6)
         try { l.add(GemPlug) } catch (_: Throwable) {}
+        try { l.add(GemVisPlug) } catch (_: Throwable) {}   // (v1556) 👁 جيميناي الوضع البصري
+        try { l.add(GemHybPlug) } catch (_: Throwable) {}   // (v1556) 🎙+👁 جيميناي الوضع الهجين
         try { l.add(GroqPlug) } catch (_: Throwable) {}
         try { l.add(MoonPlug) } catch (_: Throwable) {}
         try { if (WhisperPlug.available()) l.add(WhisperPlug) } catch (_: Throwable) {}

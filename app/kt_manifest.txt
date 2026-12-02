@@ -52,6 +52,7 @@ com/tttt/subtitler/DragTrash.kt
 com/tttt/subtitler/Dub.kt
 com/tttt/subtitler/EndOverlay.kt
 com/tttt/subtitler/EngGemPlug.kt
+com/tttt/subtitler/EngGemVariant.kt
 com/tttt/subtitler/EngGemEngine.kt
 com/tttt/subtitler/EngineBackend.kt
 com/tttt/subtitler/EngGemLocal.kt

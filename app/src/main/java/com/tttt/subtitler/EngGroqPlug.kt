@@ -33,6 +33,7 @@ object GroqPlug : EnginePlug {
     override val hasModelChoice: Boolean get() = true   // (v1549) منتقي موديل التفريغ من قايمة جروك (زرار 🔄 «دوّر على موديل» في شيت المشغّل)
     override fun modelIds(): List<String> = GroqApi.ASR_MODELS
     override fun listModels(key: String): List<ModelRow> = GroqApi.listModels(key).filter { it.contains("whis" + "per", ignoreCase = true) }.map { ModelRow(it, "") }
+    override fun currentModel(): String = cfg.str("model", GroqApi.ASR_MODEL)
     override fun setModel(id: String) { cfg.put("model", id) }
     override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean {
         if (keysReady()) return false
@@ -55,6 +56,12 @@ object GroqPlug : EnginePlug {
             val p = Cfg.p
             fun mv(old: String, nw: String) { val v = p.getString(old, "") ?: ""; if (v.isNotBlank() && (p.getString(nw, "") ?: "").isBlank()) p.edit().putString(nw, v.trim()).apply() }
             mv("groq_key", "e.groq.keys"); mv("groq_model", "e.groq.model"); mv("groq_chat_model", "e.groq.chat_model")
+            // (v1556) مرة واحدة: موديل التفريغ المحفوظ turbo ← large-v3 الكامل (turbo ماكانش بيفرّغ). لو المستخدم رجّعه turbo بعد كده بإيده مابيتغيّرش تاني
+            if (!p.getBoolean("mig_groq_asr_v3_v1556", false)) {
+                val e = p.edit().putBoolean("mig_groq_asr_v3_v1556", true)
+                if ((p.getString("e.groq.model", "") ?: "").trim() == "whisper-large-v3-turbo") e.putString("e.groq.model", GroqApi.ASR_MODEL)
+                e.apply()
+            }
         } catch (t: Throwable) { LogStore.err("Groq:attach", t) }
     }
     override fun createSession(a: EngineSessionArgs): EngineBackend = GroqEngine(a.conf, a.openSource, a.store, a.host)

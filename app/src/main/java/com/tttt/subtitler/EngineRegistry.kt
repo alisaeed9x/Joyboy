@@ -67,6 +67,14 @@ object EngineRegistry {
         val p = current(); val l = if (p.caps.imageIn) p.llm else null
         return if (l != null) Vision(p, l) else null
     }
+    /** (v1556) نطاق القراءة من الصورة عند المحرك البصري الشغّال: 0 كل النصوص · 1 هاردسب بس · 2 نصوص من غير هاردسب · -1 = المحرك مالوش نطاق معلن (السلوك القديم) */
+    fun visionScope(): Int = try {
+        val p = vision()?.plug
+        val k = p?.scopeKey ?: ""
+        if (p == null || k.isBlank()) -1 else EngineCfg(p.id).int(k, 0).coerceIn(0, 2)
+    } catch (_: Throwable) { -1 }
+    /** (v1556) لغة الهاردسب المحددة من المستخدم عند المحرك البصري الشغّال (فاضي = كشف تلقائي) */
+    fun visionHardLang(): String = try { vision()?.plug?.textVal("hlang")?.trim() ?: "" } catch (_: Throwable) { "" }
     /** رسالة الخطأ الواضحة لما مفيش محرك بصري متاح — بتوضح لو الاختيار الصريح غير معروف أو غير داعم */
     fun visionErr(): String {
         val x = Cfg.str("visual_engine_id", "")

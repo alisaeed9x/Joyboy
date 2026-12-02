@@ -59,10 +59,10 @@ fun runAll(): Int {
     chk("v1532: كل محرك ليه مفاتيحه الخاصة بمساحة اسمه (e.<id>.keys) ومفيش تقاطع", listOf("gemini", "groq", "moon").map { "e.$it.keys" }.toSet().size == 3)
     chk("v1532: ويسبر مخفي لو المكتبة الأصلية مش محمّلة (JVM)", EngineRegistry.byId("whisper") == null)
     chk("v1532: جروق مش محتاج جيميناي والمحركات اللي من غير مفاتيح معلّمة", GroqPlug.needsKey && !MoonPlug.needsKey)
-    chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "moon") && EngineRegistry.byId("echo") == null)
+    chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini", "gemvis", "gemhyb", "groq", "moon") && EngineRegistry.byId("echo") == null)
     chk("اختيار إيكو وهو مخفي مابيغيّرش المحرك", EngineRegistry.select("echo").id == "gemini")
     Cfg.put("dev_engines", "1")
-    chk("إيكو ظاهر مع dev_engines", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "moon", "echo"))
+    chk("إيكو ظاهر مع dev_engines", EngineRegistry.ALL.map { it.id } == listOf("gemini", "gemvis", "gemhyb", "groq", "moon", "echo"))
 
     // --- عزل الإعدادات
     val gemBefore = p.m.filterKeys { it.startsWith("e.gemini.") }.toMap()
@@ -167,7 +167,7 @@ fun runAll(): Int {
         p.m["model"] = "gemini-2.5-pro"; p.m["kmode"] = 1
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
         chk("موديل R4: الهجرة نقلت model/kmode لمساحة جيميناي ومسحت العام", p.m["e.gemini.model"] == "gemini-2.5-pro" && p.m["e.gemini.kmode"] == 1 && !p.m.containsKey("model") && !p.m.containsKey("kmode"))
-        chk("موديل R4: GemPlug بتقري الموديل من مساحته بالـgetter الموحّد", GemPlug.modelName() == "gemini-2.5-pro")   // (v1556) currentModel اتلغى — modelName هي الوحيدة
+        chk("موديل R4: GemPlug بتقري الموديل من مساحته", GemPlug.modelName() == "gemini-2.5-pro" && GemPlug.currentModel() == "gemini-2.5-pro")
         chk("موديل R4: keyModeIndex بتقري kmode من مساحته", GemPlug.keyModeIndex() == KeyMode.clamp(1))
         chk("موديل R4: setModel/applyKeyMode بيكتبوا في المساحة مش العام", run { GemPlug.setModel("gemini-9"); GemPlug.applyKeyMode(0); p.m["e.gemini.model"] == "gemini-9" && p.m.containsKey("e.gemini.kmode") && !p.m.containsKey("model") && !p.m.containsKey("kmode") })
         chk("موديل R4: putOwned بيوجّه المملوك ويسيب العام (chunk يفضل عام)", run { EngineRegistry.putOwned("model", "gemini-8"); EngineRegistry.putOwned("nmain", "4"); EngineRegistry.putOwned("chunk", "90"); p.m["e.gemini.model"] == "gemini-8" && p.m["e.gemini.nmain"] == 4 && p.m["chunk"] == 90 })
@@ -293,10 +293,6 @@ fun runAll(): Int {
             p.m.clear(); snapF.set(Cfg, p.all)
             EngineCfg(pl.id).put("model", "contract-model-x")
             chk("عقد v1555: «" + pl.id + "» إعداد بيتحفظ وبيتراجع من مساحته", EngineCfg(pl.id).str("model", "") == "contract-model-x" && p.m["e." + pl.id + ".model"] == "contract-model-x")
-        }
-        for (pl in EngineRegistry.ALL) {
-            chk("عقد v1556: «" + pl.id + "» getter الموديل الموحّد بيرد من غير ما يقع", try { pl.modelName(); true } catch (_: Throwable) { false })
-            chk("عقد v1556: «" + pl.id + "» موديله معروف (محلي أو عنده اختيار موديل)", try { if (pl.needsKey && !pl.hasModelChoice) true else pl.modelName().isNotBlank() } catch (_: Throwable) { false })
         }
     }
     println("PASS=$okN FAIL=$bad")

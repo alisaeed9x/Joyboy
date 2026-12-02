@@ -10,10 +10,10 @@ class GroqBadRequest(m: String) : IOException(m)
 object GroqApi {
     const val ASR_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
     const val CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-    const val ASR_MODEL = "whisper-large-v3-turbo"
+    const val ASR_MODEL = "whisper-large-v3"   // (v1556) الافتراضي بقى large-v3 الكامل بدل turbo (turbo ماكانش بيفرّغ/يترجم عند علي)
     const val CHAT_MODEL = "openai/gpt-oss-120b"
     /** (v1549) قوائم معروفة لشيبس المنتقي — النص الحر متاح لأي موديل جديد */
-    val ASR_MODELS = listOf(ASR_MODEL, "whisper-large-v3", "distil-whisper-large-v3-en")
+    val ASR_MODELS = listOf(ASR_MODEL, "whisper-large-v3-turbo", "distil-whisper-large-v3-en")
     val CHAT_MODELS = listOf(CHAT_MODEL, "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant")
     val CHAT_FALLBACKS = listOf("openai/gpt-oss-20b")
     /** برومبت أسلوب التفريغ العربي (بيتبعت بس لما اللغة عربي) */

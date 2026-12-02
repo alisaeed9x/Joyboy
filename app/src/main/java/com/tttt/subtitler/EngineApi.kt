@@ -121,6 +121,7 @@ interface EnginePlug {
     /** أسماء الموديلات المعروفة للمحرك (شرائح التخصيص) */
     fun modelIds(): List<String> = emptyList()
     fun listModels(key: String): List<ModelRow> = emptyList()
+    fun currentModel(): String = ""
     fun setModel(id: String) {}
     /** سطر كوتة الموديل للعدادات (فاضي = مفيش) */
     fun quotaText(model: String): String = ""
@@ -179,6 +180,10 @@ interface EnginePlug {
     val needsKey: Boolean get() = true
     /** (v1532) لون زرار «ترجم» الخاص بالمحرك */
     val color: Int get() = 0xFFE53935.toInt()
+    /** (v1556) المصدر المثبّت للمحرك (SourceMode.VISUAL/HYBRID/AUDIO) — محرك بصري بس أو هجين بيثبّته من عنده؛ null = المستخدم بيختار المصدر زي الأول */
+    val forcedSource: String? get() = null
+    /** (v1556) مفتاح اختيار «نطاق القراءة من الصورة» (EngineChoice.key) لو المحرك بيعلنه: 0 كل النصوص · 1 هاردسب بس · 2 نصوص من غير هاردسب. فاضي = المحرك مالوش نطاق */
+    val scopeKey: String get() = ""
     val modeWav: String          // معرّف وضع WAV
     val modeAac: String          // معرّف وضع AAC
     val modeTxOnly: String       // معرّف وضع «تفريغ بس»
