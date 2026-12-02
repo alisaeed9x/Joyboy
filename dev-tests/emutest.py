@@ -50,18 +50,25 @@ def shot(name):
     log("shot: " + name)
 
 def dump():
-    # uiautomator dump بيفشل أحيانًا بـ«null root node» وقت الانتقالات — إعادة محاولة + قراءة مباشرة من الجهاز
-    for _ in range(4):
-        r = run("adb shell uiautomator dump /sdcard/ui.xml 2>&1")
-        if "null root" in r:
-            time.sleep(2)
-            continue
-        x = adb("shell cat /sdcard/ui.xml", timeout=30)
+    # الشاشات التقيلة/المتحركة بتكسر uiautomator dump (null root) — exec-out مباشرة + --compressed + قتل بقايا العمليات
+    for _ in range(6):
+        run("adb shell pkill -f uiautomator 2>/dev/null", timeout=15)
+        time.sleep(1)
+        x = run("adb exec-out uiautomator dump --compressed /dev/tty 2>/dev/null", timeout=60)
         if "<hierarchy" in x:
+            x = x[x.index("<hierarchy"):]
             try:
                 return ET.fromstring(x.encode("utf-8"))
             except Exception:
                 pass
+        r = run("adb shell uiautomator dump --compressed /sdcard/ui.xml 2>&1", timeout=45)
+        if "null root" not in r:
+            x = adb("shell cat /sdcard/ui.xml", timeout=30)
+            if "<hierarchy" in x:
+                try:
+                    return ET.fromstring(x.encode("utf-8"))
+                except Exception:
+                    pass
         time.sleep(2)
     log("dump failed (null root / read error)")
     return None
