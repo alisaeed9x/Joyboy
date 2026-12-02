@@ -9,16 +9,13 @@ adb root || true
 sleep 3
 adb wait-for-device || true
 adb install -r app.apk
-# أول تشغيلة عشان ملفات البرنامج تتعمل
-adb shell monkey -p com.tttt.joyboy -c android.intent.category.LAUNCHER 1 || true
-sleep 10
-# حقن مفاتيح المحركات في الإعدادات (لو السيكريتس موجودة) — القيم مش بتتكتب في اللوج
-if [ -n "$GEMINI_KEY" ] || [ -n "$GROQ_KEY" ]; then
+# أذونات أساسية من غير دايالوج (عشان الأوتوميشن ميعلقش) — الباقي بيتعامل معاه emutest كبوب أب
+adb shell pm grant com.tttt.joyboy android.permission.POST_NOTIFICATIONS || true
+adb shell pm grant com.tttt.joyboy android.permission.RECORD_AUDIO || true
+# حقن مفاتيح المحركات قبل أول تشغيلة خالص (لو السيكريتس موجودة) — القيم مش بتتكتب في اللوج
+if [ -n "$GEMINI_KEYS" ] || [ -n "$GEMINI_KEY" ] || [ -n "$GROQ_KEYS" ] || [ -n "$GROQ_KEY" ]; then
+  adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs || true
   python3 dev-tests/inject_keys.py || true
-  adb shell am force-stop com.tttt.joyboy || true
-  sleep 2
-  adb shell monkey -p com.tttt.joyboy -c android.intent.category.LAUNCHER 1 || true
-  sleep 8
 fi
 python3 dev-tests/emutest.py
 adb logcat -d > emu-out/logcat.txt 2>&1 || true
