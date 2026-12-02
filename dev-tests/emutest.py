@@ -64,18 +64,23 @@ def tap_node(n):
     return True
 
 def click_text(t, timeout=15):
+    return click_any([t], timeout)
+
+def click_any(cands, timeout=15):
     end = time.time() + timeout
     while time.time() < end:
-        n = find_node(dump(), t)
-        if n is not None and tap_node(n):
-            log("click: " + t)
-            return True
+        root = dump()
+        for t in cands:
+            n = find_node(root, t)
+            if n is not None and tap_node(n):
+                log("click: " + t)
+                return True
         dismiss_popups()
         time.sleep(2)
-    log("MISS: " + t)
+    log("MISS: " + "/".join(cands))
     return False
 
-POPUPS = ("Allow", "ALLOW", "While using the app", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "إغلاق", "Not now", "NOT NOW")
+POPUPS = ("OK", "Allow", "ALLOW", "While using the app", "Got it", "Continue", "Next", "بعدين", "تخطي", "تخطّي", "حسنًا", "موافق", "سماح", "لاحقًا", "متابعة", "إغلاق", "Not now", "NOT NOW")
 
 def dismiss_popups():
     for t in POPUPS:
@@ -176,10 +181,10 @@ def suite_audit():
     time.sleep(10)
     for _ in range(3):
         dismiss_popups(); time.sleep(2)
-    for sname, nav in (("home", None), ("youtube", "يوتيوب"), ("browser", "المتصفح"), ("more", "المزيد"), ("settings", "الإعدادات")):
+    for sname, nav in (("home", None), ("youtube", ["يوتيوب", "YouTube"]), ("browser", ["المتصفح", "Browser"]), ("more", ["المزيد", "More"]), ("settings", ["الإعدادات", "Settings"])):
         if nav:
-            if not click_text(nav, timeout=10):
-                report.append(f"\n## شاشة {sname} — مش قادر أوصلها (زرار {nav} MISS)")
+            if not click_any(nav, timeout=10):
+                report.append(f"\n## شاشة {sname} — مش قادر أوصلها (زرار {'/'.join(nav)} MISS)")
                 continue
             time.sleep(4)
             dismiss_popups()
@@ -207,22 +212,23 @@ def main():
         dismiss_popups()
         time.sleep(2)
     shot("01_home")
-    for label, name in (("يوتيوب", "02_youtube"), ("المتصفح", "03_browser"), ("المزيد", "04_more")):
+    # التسميات ثنائية اللغة: لغة التطبيق Auto = لغة الجهاز (المحاكي إنجليزي فيطلع Browser/More/Settings)
+    for cands, name in ((("يوتيوب", "YouTube"), "02_youtube"), (("المتصفح", "Browser"), "03_browser"), (("المزيد", "More"), "04_more")):
         dismiss_popups()
-        click_text(label)
+        click_any(list(cands))
         time.sleep(5)
         dismiss_popups()
         shot(name)
     # المزيد ← الإعدادات ← عام ← قسم تشيك لوج
-    click_text("الإعدادات")
+    click_any(["الإعدادات", "Settings"])
     time.sleep(4)
     dismiss_popups()
     shot("05_settings")
-    click_text("عام")
+    click_any(["عام", "General"])
     time.sleep(3)
     dismiss_popups()
     shot("06_general")
-    if click_text("تشيك لوج", timeout=8):
+    if click_any(["تشيك لوج", "CheckLog", "Checklog", "Check log"], timeout=8):
         time.sleep(2)
         shot("07_checklog")
     adb("shell input keyevent 4"); time.sleep(2)
@@ -239,7 +245,7 @@ def main():
         time.sleep(15)
         dismiss_popups()
         shot("10_short_player")
-        click_text("ترجم", timeout=30)
+        click_any(["ترجم", "Translate", "ترجمة"], timeout=30)
         time.sleep(10)
         shot("11_short_translate")
         for i in range(6):
@@ -253,7 +259,7 @@ def main():
         time.sleep(20)
         dismiss_popups()
         shot("20_film_player")
-        click_text("ترجم", timeout=30)
+        click_any(["ترجم", "Translate", "ترجمة"], timeout=30)
         time.sleep(10)
         shot("21_film_translate_start")
         samples = max(1, monitor_min // 5)
