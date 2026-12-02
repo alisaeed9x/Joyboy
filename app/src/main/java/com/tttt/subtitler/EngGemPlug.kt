@@ -39,7 +39,7 @@ object GemPlug : EnginePlug {
     override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = act.gemEnsureKeys(onDone)
     override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = act.gemNeedKey(onSaved)
     override fun overloaded(): Boolean = overload.active()
-    override fun keysReady(): Boolean = TrWizard.hasKeys()
+    override fun keysReady(): Boolean = GemKeys.all().isNotEmpty()   // (v1564) من مساحة جيميناي نفسها — كان بيمرّ على TrWizard.hasKeys اللي بيقرا المحرك الحالي (ويرجع true لو الحالي محلي)
     override fun modelName(): String = Cfg.str("e.gemini.model", Models.DEFAULT).trim().ifEmpty { Models.DEFAULT }
     override val modelDefault: String get() = Models.DEFAULT
     override fun quotaRows(extra: Collection<String>): List<QuotaRow> =

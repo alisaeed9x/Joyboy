@@ -59,7 +59,7 @@ object TrWizard {
     val dialects = listOf("فصحى", "مصري")
 
     /** فيه مفتاح المحرك واحد على الأقل (أساسي أو احتياطي)؟ لو مش عارف يفحص يرجّع true */
-    fun hasKeys(): Boolean = try { Cfg.snapshot().let { c -> if (!EngineRegistry.current().needsKey) true else (c.keys + c.backup + c.refine).any { it.length > 10 } } } catch (_: Throwable) { true }
+    fun hasKeys(): Boolean = try { EngineRegistry.current().let { !it.needsKey || it.keysReady() } } catch (_: Throwable) { true }   // (v1564) مصدر واحد: keysReady() بتاع المحرك الحالي
 
     const val NO_NET_CLOUD = "📵 مفيش نت — التفريغ والترجمة السحابيين محتاجين اتصال بالنت، اتصل بالنت"
 

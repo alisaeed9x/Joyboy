@@ -220,11 +220,6 @@ object SubFileTr {
     private fun llmCall(plug: EnginePlug, modelOv: String?, key: String, prompt: String, temp: Double): LlmRes =
         (plug.llm ?: throw LlmErr(0, "المحرك الحالي (" + plug.nameAr + ") مش بيدعم الميزة دي")).call(key, LlmReq(prompt, maxTokens = 8192, temp = temp, json = true, model = modelOv?.takeIf { it.isNotBlank() }))
 
-    /** (v1011) مفاتيح المحرك — لازمة لما الموديل يتثبّت */
-    fun realKeys(eng: String? = null): List<String> = try {
-        llmKeys(plugFor(eng))
-    } catch (_: Throwable) { emptyList() }
-
     private fun trPrompt(lang: String, style: String, ctx: String, srcLang: String? = null, ctxAfter: String = ""): String =
         "أنت مترجم أفلام ومسلسلات محترف. ترجم سطور الترجمة التالية (أي لغة أصلية) إلى العربية بلهجة «$lang» وأسلوب «$style».\n" +
         (if (srcLang.isNullOrBlank()) "" else "- لغة السطور الأصلية (كود ISO): $srcLang — السطور مكتوبة بيها، فمتخمّنش لغة تانية.\n") +
