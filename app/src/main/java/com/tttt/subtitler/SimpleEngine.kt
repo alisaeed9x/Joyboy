@@ -236,10 +236,12 @@ abstract class SimpleEngine(
             val w = s.wav(cStart(i), cEnd(i, d))
             if (w == null || w.silent) { synchronized(lock) { doneC.add(i); failedC.remove(i) }; if (!sticky && only < 0) cursor = i + 1; persist(); host.changed(); return }
             val t0 = System.currentTimeMillis()
-            val (dl, segs0) = transcribe(w.bytes, w.durSec, srcLang, { host.log(it) })
+            var wBytes = w.bytes; var wDur = w.durSec
+            try { val pre = EngTools.preAsr(engId, w.bytes, { host.log(it) }); if (pre != null) { wBytes = pre.first; wDur = pre.second } } catch (_: Throwable) {}   // (v1586) تنقية GTCRN + قص الصمت VAD قبل التفريغ
+            val (dl, segs0) = transcribe(wBytes, wDur, srcLang, { host.log(it) })
             if (langLock() && srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3 && segs0.map { it.text.trim().lowercase() }.distinct().size >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }   // (v1568) langLock=false («متعدد») = كل مقطع بلغته · (v1582) شرط 3 نصوص مختلفة: رد منهار (20×«أنت») كان بيثبّت لغة الهلوسة ويكبّرها في باقي الجلسة
-            val segs = segs0.filter { it.text.isNotBlank() }
-            val texts = segs.map { it.text.trim() }
+            val segs = try { EngTools.tagSpeakers(engId, wBytes, segs0.filter { it.text.isNotBlank() }, { host.log(it) }) } catch (_: Throwable) { segs0.filter { it.text.isNotBlank() } }   // (v1586) تقسيم المتكلمين
+            val texts = try { EngTools.punctuate(segs.map { it.text.trim() }, srcLang.ifBlank { dl }, { host.log(it) }) } catch (_: Throwable) { segs.map { it.text.trim() } }   // (v1586) ترقيم قبل الترجمة (en/zh)
             val tr: List<String?> = if (texts.isEmpty()) emptyList() else if (transOnly) texts else {
                 var r = translate(texts, srcLang.ifBlank { dl }, convDialect, { host.log(it) })
                 if (r.any { it == null }) {
@@ -293,6 +295,24 @@ object AsrClean {
         for (i in 0 until n) { out[i] = ((b[o].toInt() and 255) or (b[o + 1].toInt() shl 8)).toShort() / 32768f; o += 2 }
         return out
     }
+    /** (v1586) WAV 16kHz mono PCM16 ← عينات float (عكس pcm()) */
+    fun wav(pcm: FloatArray): ByteArray? {
+        if (pcm.size < 1600) return null
+        val n = pcm.size
+        val out = ByteArray(44 + n * 2)
+        out[0] = 82; out[1] = 73; out[2] = 70; out[3] = 70   // RIFF
+        le32(out, 4, 36 + n * 2)
+        out[8] = 87; out[9] = 65; out[10] = 86; out[11] = 69   // WAVE
+        out[12] = 102; out[13] = 109; out[14] = 116; out[15] = 32   // fmt_
+        le32(out, 16, 16); le16(out, 20, 1); le16(out, 22, 1); le32(out, 24, 16000); le32(out, 28, 32000); le16(out, 32, 2); le16(out, 34, 16)
+        out[36] = 100; out[37] = 97; out[38] = 116; out[39] = 97   // data
+        le32(out, 40, n * 2)
+        var o = 44
+        for (i in 0 until n) { val v = (pcm[i].coerceIn(-1f, 1f) * 32767).toInt(); out[o] = (v and 255).toByte(); out[o + 1] = ((v shr 8) and 255).toByte(); o += 2 }
+        return out
+    }
+    private fun le32(b: ByteArray, o: Int, v: Int) { b[o] = (v and 255).toByte(); b[o + 1] = ((v shr 8) and 255).toByte(); b[o + 2] = ((v shr 16) and 255).toByte(); b[o + 3] = ((v shr 24) and 255).toByte() }
+    private fun le16(b: ByteArray, o: Int, v: Int) { b[o] = (v and 255).toByte(); b[o + 1] = ((v shr 8) and 255).toByte() }
     fun isHallucination(t: String): Boolean {
         val n = t.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), " ").trim()
         if (n.isEmpty()) return t.isNotBlank()   // (v1582) علامات ترقيم/رموز بس من غير حروف («.»/«…») = بقايا هلوسة — كانت بتعدّي لأن الفلتر بيشيل الترقيم قبل الفحص

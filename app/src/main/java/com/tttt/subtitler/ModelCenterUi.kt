@@ -188,7 +188,9 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val bResume = mkBtn("▶", "استكمال التنزيل") { CheckLog.tap(CheckLog.TOPIC_MODELS, "▶ استكمال · " + e.label, "التنزيل يكمّل من مكانه"); ModelDl.start(e) }   // (v1574) تشيك لوج
         val bRestart = mkBtn("🔁", "تنزيل من الأول") { CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 من الأول · " + e.label, "التنزيل يبدأ من الصفر"); confirmRestart(e) }   // (v1574) تشيك لوج
         val bUpdate = mkBtn("⬆", "تنزيل التحديث") { CheckLog.tap(CheckLog.TOPIC_MODELS, "⬆ تحديث · " + e.label, "النسخة الأحدث تنزّل"); confirmUpdate(e) }   // (v1574) تشيك لوج
-        for (b in listOf(bPause, bResume, bRestart, bUpdate)) btnRow.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
+        val bTry = mkBtn("▶ جرّب", "تجربة الموديل على عينة") { tryModel(e) }   // (v1586 — طلب علي ٢:٢٢م) زرار جرّب لأي موديل له تجربة مسجّلة
+        val bTog = mkBtn("⚪", "تشغيل/إيقاف الأداة") { val tg = ModelTry.toggle(e.id) ?: return@mkBtn; tg.set(!tg.get()); paint() }   // (v1586) مفتاح تشغيل الأداة
+        for (b in listOf(bPause, bResume, bRestart, bUpdate, bTry, bTog)) btnRow.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
         cell.addView(btnRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         fun paint() {
             val st = ModelDl.state(e.id)
@@ -212,15 +214,21 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             st2.text = when {
                 st.running -> "🚀 " + (if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—") + " · ⏳ " + ModelDl.fmtEta(st)
                 st.error.isNotEmpty() -> "⚠ " + st.error.take(26)
-                cv.upd -> "⬆ فيه نسخة أحدث"
+                cv.upd -> "⬆ فيه نسخة أحدث" + (ModelDl.versionInfo(e)?.let { " (عندك " + it + ")" } ?: "")   // (v1586) التحديث يعرض نسختك الحالية
                 st.paused -> "⏸ متوقف مؤقتًا"
                 !ready && have > 0 -> "⏸ يكمّل من مكانه"
-                else -> ""
+                ready -> "✅ جاهز" + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: "")   // (v1586 — طلب علي ٢:٢٣م) شارة حالة + تاريخ النسخة
+                else -> "⬇ مش منزّل"
             }
             bPause.visibility = if (cv.mode == 1) View.VISIBLE else View.GONE
             bResume.visibility = if (cv.mode == 3 || cv.mode == 4) View.VISIBLE else View.GONE
             bRestart.visibility = if (cv.mode == 1 || cv.mode == 3 || cv.mode == 4) View.VISIBLE else View.GONE
             bUpdate.visibility = if (cv.upd) View.VISIBLE else View.GONE
+            bTry.visibility = if (cv.mode == 2 && ModelTry.has(e.id)) View.VISIBLE else View.GONE   // (v1586)
+            val tg = ModelTry.toggle(e.id)   // (v1586)
+            bTog.text = if (tg?.get() == true) "🟢" else "⚪"
+            bTog.contentDescription = tg?.label ?: "تشغيل/إيقاف الأداة"
+            bTog.visibility = if (cv.mode == 2 && tg != null) View.VISIBLE else View.GONE
             cv.invalidate()
         }
         cv.setOnClickListener {
@@ -232,12 +240,46 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             paint()
         }
         cv.setOnLongClickListener {
-            if (cv.mode == 2) { confirmDelete(e); true } else false
+            if (cv.mode == 2) { entryMenu(e); true } else false   // (v1586) قايمة المدخل: إعادة تحميل / حذف
         }
         painters.add { paint() }
         paint()
         cell.layoutParams = ViewGroup.LayoutParams(ui.dp(96), ViewGroup.LayoutParams.WRAP_CONTENT)
         return cell
+    }
+
+    /** (v1586 — طلب علي ٢:٢٣م) قايمة المدخل المنزّل: إعادة تحميل من الأول (يمسح وينزّل تاني) أو حذف */
+    private fun entryMenu(e: ModelDl.Entry) {
+        try {
+            val items = arrayOf<CharSequence>("🔁 إعادة تحميل من الأول (يمسح الملفات وينزّلها تاني من النت)", "🗑 حذف الموديل")
+            GAlert(act).setTitle(e.label).setItems(items) { _, w ->
+                if (w == 0) GAlert(act).setTitle("🔁 إعادة تحميل")
+                    .setMessage("«" + e.label + "» هيتمسح من الجهاز ويتنزّل من الأول من النت — مفيد لو الموديل مش شغال كويس.")
+                    .setNegativeButton("إلغاء", null)
+                    .setPositiveButton("أعد التحميل") { _, _ -> CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 إعادة تحميل · " + e.label, "الملفات تتمسح وتتنزّل من الأول"); ModelDl.reload(e) }
+                    .show()
+                else confirmDelete(e)
+            }.show()
+        } catch (t: Throwable) { LogStore.err("ModelCenter:menu", t) }
+    }
+
+    /** (v1586 — طلب علي ٢:٢٢م) زرار «جرّب»: بيشغّل الموديل على عينة مصنوعة محليًا ويعرض نتيجة واضحة */
+    private fun tryModel(e: ModelDl.Entry) {
+        val tester = ModelTry.testers[e.id] ?: return
+        try {
+            CheckLog.tap(CheckLog.TOPIC_MODELS, "▶ جرّب · " + e.label, "الموديل يشتغل على عينة ويطلّع نتيجة")
+            val tv = ui.text("⏳ بيجهّز الموديل ويجرّبه على عينة…", 13f, th.text)
+            tv.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10))
+            GAlert(act).setTitle("▶ جرّب: " + e.label).setView(tv).setPositiveButton("تمام", null).show()
+            tester(act) { line ->
+                main.post {
+                    try {
+                        tv.text = line
+                        CheckLog.check(CheckLog.TOPIC_MODELS, "model.try." + e.id, "▶ جرّب " + e.label, "نتيجة واضحة من العينة", line.take(200), !line.startsWith("⚠"))
+                    } catch (_: Throwable) {}
+                }
+            }
+        } catch (t: Throwable) { LogStore.err("ModelCenter:try", t) }
     }
 
     private fun confirmRestart(e: ModelDl.Entry) {   // (v1573 — بند ٥)
@@ -345,7 +387,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val secs = sections()
         if (secs.all { it.entries.isEmpty() }) col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text), lp(-1, -2, 10))
         for (s in secs) col.addView(secCard(s), lp(-1, -2, 8))
-        col.addView(ui.text("⬇ دوس على الدايرة = تنزيل · ⏸ = إيقاف مؤقت (بيكمّل من مكانه) · ▶ = استكمال · 🔁 = من الأول · ⬆ = تحديث متاح · ضغطة مطوّلة على ✅ = حذف · ⭐ مقترح — وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
+        col.addView(ui.text("⬇ دوس على الدايرة = تنزيل · ⏸ = إيقاف مؤقت (بيكمّل من مكانه) · ▶ = استكمال · 🔁 = من الأول · ⬆ = تحديث متاح · ▶ جرّب = تجربة الموديل على عينة · 🟢/⚪ = تشغيل/إيقاف الأداة · ضغطة مطوّلة على ✅ = إعادة تحميل أو حذف · ⭐ مقترح — وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
         val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(col) }
         setPage(sv)
     }

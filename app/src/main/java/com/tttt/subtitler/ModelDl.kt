@@ -16,7 +16,8 @@ object ModelDl {
     /** (v1572) قسم «إضافات أخرى» في مركز التحميلات: أي ملفات مساعدة مش تبع محرك بتتسجّل بالجروب ده وبتظهر في قسم لوحدها */
     const val EXTRA_GROUP = "🧩 إضافات أخرى"
     /** ملف واحد من الموديل: رابط ← اسم الملف داخل مجلد الموديل */
-    class Part(val url: String, val name: String, val minBytes: Long = 1000L)
+    /** (v1586) unzip=true: ملف مضغوط zip بيتفك جوه مجلد الموديل بعد التنزيل (مثل بيانات espeak) */
+    class Part(val url: String, val name: String, val minBytes: Long = 1000L, val unzip: Boolean = false)
     /** موديل واحد: relPath = مجلد/ملف تحت مجلد الموديلات. note = «بيناسب إيه». group = اسم القسم في الواجهة.
      * (v1572) بيانات عرض مركز التحميلات الجديد (كل محرك بيمرّرها من عنده، الواجهة محايدة): secOrder ترتيب القسم · tint لونه ·
      * sub اسم المجموعة الفرعية جوه صفحة القسم (لغة/درجة جودة — فاضي = من غير عنوان) · star = ⭐ مقترح · secName/secDesc اسم القسم ووصفه */
@@ -300,6 +301,10 @@ object ModelDl {
                 psPutMeta(e.id, meta)
                 // (v1573 — بند ٤) تحقق نهائي: «تم التنزيل» مابتظهرش غير والملفات كلها موجودة وسليمة فعلًا — وأي .part ضايع بيتمسح
                 if (ready(e) == null) throw java.io.IOException("الملف ناقص بعد التنزيل — جرّب زرار «من الأول»")
+                for (p in e.parts) if (p.unzip) {   // (v1586) فك الأجزاء المضغوطة (zip) جوه مجلد الموديل
+                    val zf = File(d, p.name)
+                    if (zf.isFile) try { unzipInto(zf, d) } catch (t: Throwable) { throw java.io.IOException("فك ضغط " + p.name + " فشل: " + (t.message ?: "").take(60)) }
+                }
                 try { d.listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() } } catch (_: Throwable) {}
                 st.error = ""; st.paused = false
                 st.bps = 0
@@ -312,6 +317,48 @@ object ModelDl {
                 LogStore.err("ModelDl:" + e.id, t)
             } finally { st.running = false; st.bps = 0; fire() }
         }.apply { isDaemon = true; name = "modeldl-" + e.id }.start()
+    }
+
+    /** (v1586 — طلب علي ٢:٢٣م) إعادة تحميل من الأول: بيمسح ملفات الموديل كلها وينزّل من الصفر (لما الموديل يكون مش شغال كويس) */
+    fun reload(e: Entry) {
+        val st = state(e.id)
+        if (st.running) return
+        try { dir(e).deleteRecursively() } catch (_: Throwable) {}
+        st.error = ""; st.done = 0; st.total = 0; st.paused = false
+        synchronized(psLock) { try { psObj.optJSONObject("entries")?.remove(e.id) } catch (_: Throwable) {} }
+        savePs(true)
+        try { EngTools.resetHandles() } catch (_: Throwable) {}   // مقابض الموديل المحذوف ما تفضلش مستعملة
+        start(e)
+    }
+
+    /** (v1586 — طلب علي ٢:٢٣م) تاريخ نسخة الموديل المنزّل (من هيدر Last-Modified المحفوظ وقت التنزيل) — null لو مش معروف */
+    fun versionInfo(e: Entry): String? {
+        if (ready(e) == null) return null
+        for (p in e.parts) {
+            val lm = psMeta(e.id, p.name)?.optString("lastmod", "") ?: ""
+            if (lm.isBlank()) continue
+            try {
+                val dt = java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", java.util.Locale.US).parse(lm)
+                if (dt != null) return java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(dt)
+            } catch (_: Throwable) {}
+        }
+        return null
+    }
+
+    /** (v1586) فك zip جوه مجلد (حماية من مسارات خارجية) */
+    private fun unzipInto(zip: File, dst: File) {
+        java.util.zip.ZipFile(zip).use { z ->
+            val es = z.entries()
+            while (es.hasMoreElements()) {
+                val en = es.nextElement()
+                val nm = en.name.replace('\\', '/')
+                if (nm.contains("..")) continue
+                val out = File(dst, nm)
+                if (en.isDirectory) { out.mkdirs(); continue }
+                out.parentFile?.mkdirs()
+                z.getInputStream(en).use { i -> FileOutputStream(out).use { o -> i.copyTo(o, 65536) } }
+            }
+        }
     }
 
     private fun headLen(url: String): Long = try {

@@ -359,4 +359,5 @@ com/tttt/subtitler/EngGroqPlug.kt
 com/tttt/subtitler/EngLid.kt
 com/tttt/subtitler/EngMoon.kt
 com/tttt/subtitler/EngSenseVoice.kt
+com/tttt/subtitler/EngTools.kt
 com/tttt/subtitler/TvFreeze.kt

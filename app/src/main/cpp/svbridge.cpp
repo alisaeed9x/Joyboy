@@ -9,6 +9,7 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include "sherpa-c-api.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "svbridge", __VA_ARGS__)
@@ -309,4 +310,515 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_LidLib_nDetect(
     }
     env->ReleaseFloatArrayElements(pcm, samples, JNI_ABORT);
     return env->NewStringUTF(lang.c_str());
+}
+
+// ═══════════════════ (v1586 — موافقة علي ٢:٢٢م) أدوات مركز الموديلات: تنقية/ترقيم/قراءة صوتية/متكلمين/VAD/OCR ═══════════════════
+// كل الجسور بتستخدم نفس المكتبات المنزّلة (sense-libs2) عبر loadApi — وأي رمز ناقص بيعطّل أداته بس من غير ما يأثر على الباقي.
+#include "onnxruntime_c_api.h"
+
+typedef const SherpaOnnxOfflineSpeechDenoiser *(*FnCreateDnz)(const SherpaOnnxOfflineSpeechDenoiserConfig *);
+typedef void (*FnDestroyDnz)(const SherpaOnnxOfflineSpeechDenoiser *);
+typedef const SherpaOnnxDenoisedAudio *(*FnDnzRun)(const SherpaOnnxOfflineSpeechDenoiser *, const float *, int32_t, int32_t);
+typedef void (*FnDestroyDnzAudio)(const SherpaOnnxDenoisedAudio *);
+typedef const SherpaOnnxOfflinePunctuation *(*FnCreatePnc)(const SherpaOnnxOfflinePunctuationConfig *);
+typedef void (*FnDestroyPnc)(const SherpaOnnxOfflinePunctuation *);
+typedef const char *(*FnPncAdd)(const SherpaOnnxOfflinePunctuation *, const char *);
+typedef void (*FnPncFree)(const char *);
+typedef const SherpaOnnxOfflineTts *(*FnCreateTts)(const SherpaOnnxOfflineTtsConfig *);
+typedef void (*FnDestroyTts)(const SherpaOnnxOfflineTts *);
+typedef const SherpaOnnxGeneratedAudio *(*FnTtsGen)(const SherpaOnnxOfflineTts *, const char *, int32_t, float);
+typedef void (*FnDestroyTtsAudio)(const SherpaOnnxGeneratedAudio *);
+typedef int32_t (*FnTtsRate)(const SherpaOnnxOfflineTts *);
+typedef const SherpaOnnxOfflineSpeakerDiarization *(*FnCreateDia)(const SherpaOnnxOfflineSpeakerDiarizationConfig *);
+typedef void (*FnDestroyDia)(const SherpaOnnxOfflineSpeakerDiarization *);
+typedef const SherpaOnnxOfflineSpeakerDiarizationResult *(*FnDiaProcess)(const SherpaOnnxOfflineSpeakerDiarization *, const float *, int32_t);
+typedef int32_t (*FnDiaNumSpk)(const SherpaOnnxOfflineSpeakerDiarizationResult *);
+typedef int32_t (*FnDiaNumSeg)(const SherpaOnnxOfflineSpeakerDiarizationResult *);
+typedef const SherpaOnnxOfflineSpeakerDiarizationSegment *(*FnDiaSort)(const SherpaOnnxOfflineSpeakerDiarizationResult *);
+typedef void (*FnDiaDestroyResult)(const SherpaOnnxOfflineSpeakerDiarizationResult *);
+typedef void (*FnDiaDestroySegment)(const SherpaOnnxOfflineSpeakerDiarizationSegment *);
+
+static FnCreateDnz pCreateDnz; static FnDestroyDnz pDestroyDnz; static FnDnzRun pDnzRun; static FnDestroyDnzAudio pDestroyDnzAudio;
+static FnCreatePnc pCreatePnc; static FnDestroyPnc pDestroyPnc; static FnPncAdd pPncAdd; static FnPncFree pPncFree;
+static FnCreateTts pCreateTts; static FnDestroyTts pDestroyTts; static FnTtsGen pTtsGen; static FnDestroyTtsAudio pDestroyTtsAudio; static FnTtsRate pTtsRate;
+static FnCreateDia pCreateDia; static FnDestroyDia pDestroyDia; static FnDiaProcess pDiaProcess;
+static FnDiaNumSpk pDiaNumSpk; static FnDiaNumSeg pDiaNumSeg; static FnDiaSort pDiaSort;
+static FnDiaDestroyResult pDiaDestroyResult; static FnDiaDestroySegment pDiaDestroySegment;
+static std::atomic<int> g_syms_tried{0};   // bitmask: 1=dnz 2=pnc 4=tts 8=dia
+
+// النداءات كلها من جوه دوال JNI ماسكة g_mu — ممنوع قفل تاني هنا (ميوتكس غير متكرر = deadlock)
+static bool toolSyms(int which) {
+    if (!g_api) return false;
+    if ((g_syms_tried.load() & which) == which) return true;
+    bool ok = true;
+    if (which & 1) {
+        ok &= sym(g_api, "SherpaOnnxCreateOfflineSpeechDenoiser", (void **) &pCreateDnz);
+        ok &= sym(g_api, "SherpaOnnxDestroyOfflineSpeechDenoiser", (void **) &pDestroyDnz);
+        ok &= sym(g_api, "SherpaOnnxOfflineSpeechDenoiserRun", (void **) &pDnzRun);
+        ok &= sym(g_api, "SherpaOnnxDestroyDenoisedAudio", (void **) &pDestroyDnzAudio);
+    }
+    if (ok && (which & 2)) {
+        ok &= sym(g_api, "SherpaOnnxCreateOfflinePunctuation", (void **) &pCreatePnc);
+        ok &= sym(g_api, "SherpaOnnxDestroyOfflinePunctuation", (void **) &pDestroyPnc);
+        ok &= sym(g_api, "SherpaOfflinePunctuationAddPunct", (void **) &pPncAdd);
+        ok &= sym(g_api, "SherpaOfflinePunctuationFreeText", (void **) &pPncFree);
+    }
+    if (ok && (which & 4)) {
+        ok &= sym(g_api, "SherpaOnnxCreateOfflineTts", (void **) &pCreateTts);
+        ok &= sym(g_api, "SherpaOnnxDestroyOfflineTts", (void **) &pDestroyTts);
+        ok &= sym(g_api, "SherpaOnnxOfflineTtsGenerate", (void **) &pTtsGen);
+        ok &= sym(g_api, "SherpaOnnxDestroyOfflineTtsGeneratedAudio", (void **) &pDestroyTtsAudio);
+        ok &= sym(g_api, "SherpaOnnxOfflineTtsSampleRate", (void **) &pTtsRate);
+    }
+    if (ok && (which & 8)) {
+        ok &= sym(g_api, "SherpaOnnxCreateOfflineSpeakerDiarization", (void **) &pCreateDia);
+        ok &= sym(g_api, "SherpaOnnxDestroyOfflineSpeakerDiarization", (void **) &pDestroyDia);
+        ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationProcess", (void **) &pDiaProcess);
+        ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationResultGetNumSpeakers", (void **) &pDiaNumSpk);
+        ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationResultGetNumSegments", (void **) &pDiaNumSeg);
+        ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationResultSortByStartTime", (void **) &pDiaSort);
+        ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationDestroyResult", (void **) &pDiaDestroyResult);
+        ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationDestroySegment", (void **) &pDiaDestroySegment);
+    }
+    if (ok) g_syms_tried.fetch_or(which);
+    return ok;
+}
+
+// ── تنقية الصوت (GTCRN) ──
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_DnzLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring model, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(model, nullptr);
+    std::string dir = d ? d : "", mp = m ? m : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(model, m);
+    if (!loadApi(dir)) return 0;
+    if (!toolSyms(1)) { g_err = "المكتبة المنزّلة أقدم من اللازم (رمز التنقية ناقص) — حدّث «مكتبات التشغيل»"; return 0; }
+    SherpaOnnxOfflineSpeechDenoiserConfig c; memset(&c, 0, sizeof(c));
+    c.model.gtcrn.model = mp.c_str();
+    c.model.num_threads = threads > 0 ? threads : 1;
+    c.model.provider = "cpu";
+    const SherpaOnnxOfflineSpeechDenoiser *s = pCreateDnz(&c);
+    if (!s) { g_err = "إنشاء منقّي الصوت فشل (موديل تالف؟)"; return 0; }
+    return (jlong) (intptr_t) s;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_DnzLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    if (h) pDestroyDnz((const SherpaOnnxOfflineSpeechDenoiser *) (intptr_t) h);
+}
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_DnzLib_nRun(JNIEnv *env, jclass, jlong h, jfloatArray pcm) {
+    const SherpaOnnxOfflineSpeechDenoiser *s = (const SherpaOnnxOfflineSpeechDenoiser *) (intptr_t) h;
+    if (!s) return nullptr;
+    jsize n = env->GetArrayLength(pcm);
+    if (n < 1600) return nullptr;
+    jfloat *in = env->GetFloatArrayElements(pcm, nullptr);
+    if (!in) return nullptr;
+    const SherpaOnnxDenoisedAudio *r = pDnzRun(s, in, (int32_t) n, 16000);
+    env->ReleaseFloatArrayElements(pcm, in, JNI_ABORT);
+    if (!r || !r->samples || r->n <= 0) { if (r) pDestroyDnzAudio(r); return nullptr; }
+    jfloatArray out = env->NewFloatArray(r->n);
+    if (out) env->SetFloatArrayRegion(out, 0, r->n, r->samples);
+    pDestroyDnzAudio(r);
+    return out;
+}
+
+// ── الترقيم (ct-transformer zh/en) ──
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_PncLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring model, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(model, nullptr);
+    std::string dir = d ? d : "", mp = m ? m : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(model, m);
+    if (!loadApi(dir)) return 0;
+    if (!toolSyms(2)) { g_err = "المكتبة المنزّلة أقدم من اللازم (رمز الترقيم ناقص) — حدّث «مكتبات التشغيل»"; return 0; }
+    SherpaOnnxOfflinePunctuationConfig c; memset(&c, 0, sizeof(c));
+    c.model.ct_transformer = mp.c_str();
+    c.model.num_threads = threads > 0 ? threads : 1;
+    c.model.provider = "cpu";
+    const SherpaOnnxOfflinePunctuation *p = pCreatePnc(&c);
+    if (!p) { g_err = "إنشاء موديل الترقيم فشل (موديل تالف؟)"; return 0; }
+    return (jlong) (intptr_t) p;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_PncLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    if (h) pDestroyPnc((const SherpaOnnxOfflinePunctuation *) (intptr_t) h);
+}
+extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_PncLib_nAdd(JNIEnv *env, jclass, jlong h, jstring text) {
+    const SherpaOnnxOfflinePunctuation *p = (const SherpaOnnxOfflinePunctuation *) (intptr_t) h;
+    if (!p) return text;
+    const char *t = env->GetStringUTFChars(text, nullptr);
+    if (!t) return text;
+    const char *r = pPncAdd(p, t);
+    jstring out = r ? env->NewStringUTF(r) : text;
+    if (r) pPncFree(r);
+    env->ReleaseStringUTFChars(text, t);
+    return out;
+}
+
+// ── القراءة الصوتية (Piper/VITS) ──
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_TtsLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring model, jstring tokens, jstring dataDir, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(model, nullptr);
+    const char *t = env->GetStringUTFChars(tokens, nullptr);
+    const char *dd = env->GetStringUTFChars(dataDir, nullptr);
+    std::string dir = d ? d : "", mp = m ? m : "", tp = t ? t : "", dp = dd ? dd : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(model, m);
+    env->ReleaseStringUTFChars(tokens, t); env->ReleaseStringUTFChars(dataDir, dd);
+    if (!loadApi(dir)) return 0;
+    if (!toolSyms(4)) { g_err = "المكتبة المنزّلة أقدم من اللازم (رمز القراءة الصوتية ناقص) — حدّث «مكتبات التشغيل»"; return 0; }
+    SherpaOnnxOfflineTtsConfig c; memset(&c, 0, sizeof(c));
+    c.model.vits.model = mp.c_str();
+    c.model.vits.tokens = tp.c_str();
+    c.model.vits.data_dir = dp.c_str();
+    c.model.vits.noise_scale = 0.667f;
+    c.model.vits.noise_scale_w = 0.8f;
+    c.model.vits.length_scale = 1.0f;
+    c.model.num_threads = threads > 0 ? threads : 2;
+    c.model.provider = "cpu";
+    c.max_num_sentences = 2;
+    const SherpaOnnxOfflineTts *tts = pCreateTts(&c);
+    if (!tts) { g_err = "إنشاء قارئ الصوت فشل (موديل تالف أو بيانات espeak ناقصة)"; return 0; }
+    return (jlong) (intptr_t) tts;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_TtsLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    if (h) pDestroyTts((const SherpaOnnxOfflineTts *) (intptr_t) h);
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_tttt_subtitler_TtsLib_nRate(JNIEnv *, jclass, jlong h) {
+    if (!h) return 0;
+    return pTtsRate((const SherpaOnnxOfflineTts *) (intptr_t) h);
+}
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TtsLib_nGen(JNIEnv *env, jclass, jlong h, jstring text, jfloat speed) {
+    const SherpaOnnxOfflineTts *tts = (const SherpaOnnxOfflineTts *) (intptr_t) h;
+    if (!tts) return nullptr;
+    const char *t = env->GetStringUTFChars(text, nullptr);
+    if (!t) return nullptr;
+    const SherpaOnnxGeneratedAudio *a = pTtsGen(tts, t, 0, speed > 0.2f ? speed : 1.0f);
+    env->ReleaseStringUTFChars(text, t);
+    if (!a || !a->samples || a->n <= 0) { if (a) pDestroyTtsAudio(a); return nullptr; }
+    jfloatArray out = env->NewFloatArray(a->n);
+    if (out) env->SetFloatArrayRegion(out, 0, a->n, a->samples);
+    pDestroyTtsAudio(a);
+    return out;
+}
+
+// ── تقسيم المتكلمين (pyannote + wespeaker) ──
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_DiaLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring seg, jstring emb, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *s = env->GetStringUTFChars(seg, nullptr);
+    const char *e = env->GetStringUTFChars(emb, nullptr);
+    std::string dir = d ? d : "", sp = s ? s : "", ep = e ? e : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(seg, s); env->ReleaseStringUTFChars(emb, e);
+    if (!loadApi(dir)) return 0;
+    if (!toolSyms(8)) { g_err = "المكتبة المنزّلة أقدم من اللازم (رمز تقسيم المتكلمين ناقص) — حدّث «مكتبات التشغيل»"; return 0; }
+    SherpaOnnxOfflineSpeakerDiarizationConfig c; memset(&c, 0, sizeof(c));
+    c.segmentation.pyannote.model = sp.c_str();
+    c.segmentation.num_threads = threads > 0 ? threads : 1;
+    c.segmentation.provider = "cpu";
+    c.embedding.model = ep.c_str();
+    c.embedding.num_threads = 1;
+    c.embedding.provider = "cpu";
+    c.clustering.num_clusters = -1;
+    c.clustering.threshold = 0.5f;
+    c.min_duration_on = 0.2f;
+    c.min_duration_off = 0.3f;
+    const SherpaOnnxOfflineSpeakerDiarization *sd = pCreateDia(&c);
+    if (!sd) { g_err = "إنشاء موديل المتكلمين فشل (موديل تالف؟)"; return 0; }
+    return (jlong) (intptr_t) sd;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_DiaLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    if (h) pDestroyDia((const SherpaOnnxOfflineSpeakerDiarization *) (intptr_t) h);
+}
+/** ناتج: سطر أول «عدد_المتكلمين» وبعدين سطر لكل مقطع: start<TAB>end<TAB>speaker */
+extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_DiaLib_nRun(JNIEnv *env, jclass, jlong h, jfloatArray pcm) {
+    const SherpaOnnxOfflineSpeakerDiarization *sd = (const SherpaOnnxOfflineSpeakerDiarization *) (intptr_t) h;
+    if (!sd) return env->NewStringUTF("");
+    jsize n = env->GetArrayLength(pcm);
+    if (n < 8000) return env->NewStringUTF("");
+    jfloat *in = env->GetFloatArrayElements(pcm, nullptr);
+    if (!in) return env->NewStringUTF("");
+    const SherpaOnnxOfflineSpeakerDiarizationResult *r = pDiaProcess(sd, in, (int32_t) n);
+    env->ReleaseFloatArrayElements(pcm, in, JNI_ABORT);
+    if (!r) return env->NewStringUTF("");
+    int ns = pDiaNumSpk(r), nseg = pDiaNumSeg(r);
+    const SherpaOnnxOfflineSpeakerDiarizationSegment *segs = pDiaSort(r);
+    std::string out = std::to_string(ns) + "\n";
+    for (int i = 0; i < nseg; i++) {
+        char line[96];
+        snprintf(line, sizeof(line), "%.3f\t%.3f\t%d\n", segs[i].start, segs[i].end, segs[i].speaker);
+        out += line;
+    }
+    if (segs) pDiaDestroySegment(segs);
+    pDiaDestroyResult(r);
+    return env->NewStringUTF(out.c_str());
+}
+
+// ── VAD مستقل (silero — لقص الصمت قبل الرفع السحابي) ──
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_VadLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring model) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(model, nullptr);
+    std::string dir = d ? d : "", mp = m ? m : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(model, m);
+    if (!loadApi(dir)) return 0;
+    SherpaOnnxVadModelConfig vc; memset(&vc, 0, sizeof(vc));
+    vc.silero_vad.model = mp.c_str();
+    vc.silero_vad.threshold = 0.5f;
+    vc.silero_vad.min_silence_duration = 0.5f;
+    vc.silero_vad.min_speech_duration = 0.25f;
+    vc.silero_vad.window_size = 512;
+    vc.silero_vad.max_speech_duration = 20.0f;
+    vc.sample_rate = 16000;
+    vc.num_threads = 1;
+    vc.provider = "cpu";
+    const SherpaOnnxVoiceActivityDetector *v = pCreateVad(&vc, 60.0f);
+    if (!v) { g_err = "إنشاء كاشف الصمت فشل"; return 0; }
+    return (jlong) (intptr_t) v;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_VadLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    if (h) pDestroyVad((const SherpaOnnxVoiceActivityDetector *) (intptr_t) h);
+}
+/** بيرجّع FloatArray أزواج [بداية, نهاية] بالثواني لمقاطع الكلام */
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_VadLib_nSegs(JNIEnv *env, jclass, jlong h, jfloatArray pcm) {
+    const SherpaOnnxVoiceActivityDetector *v = (const SherpaOnnxVoiceActivityDetector *) (intptr_t) h;
+    if (!v) return nullptr;
+    jsize n = env->GetArrayLength(pcm);
+    if (n < 1600) return nullptr;
+    jfloat *in = env->GetFloatArrayElements(pcm, nullptr);
+    if (!in) return nullptr;
+    std::vector<float> spans;
+    pVadReset(v);
+    const int WIN = 512;
+    for (int i = 0; i < n; i += WIN) { int k = (i + WIN <= n) ? WIN : (n - i); pVadAccept(v, in + i, k); }
+    env->ReleaseFloatArrayElements(pcm, in, JNI_ABORT);
+    std::vector<float> pad(8000, 0.0f);
+    pVadAccept(v, pad.data(), (int32_t) pad.size());
+    pVadFlush(v);
+    while (!pVadEmpty(v)) {
+        const SherpaOnnxSpeechSegment *seg = pVadFront(v);
+        if (seg) {
+            if (seg->start >= 0 && seg->n > 0) {
+                spans.push_back((float) seg->start / 16000.0f);
+                spans.push_back((float) (seg->start + seg->n) / 16000.0f);
+            }
+            pDestroySeg(seg);
+        }
+        pVadPop(v);
+    }
+    pVadReset(v);
+    jfloatArray out = env->NewFloatArray((jsize) spans.size());
+    if (out && !spans.empty()) env->SetFloatArrayRegion(out, 0, (jsize) spans.size(), spans.data());
+    return out;
+}
+
+// ── OCR (RapidOCR PP-OCR على onnxruntime مباشرة) ──
+struct OcrCtx {
+    OrtEnv *env = nullptr;
+    OrtSession *det = nullptr;
+    OrtSession *rec = nullptr;
+    OrtMemoryInfo *mem = nullptr;
+    OrtAllocator *alloc = nullptr;
+    std::vector<std::string> dict;   // السطر الأول placeholder للـ blank
+};
+
+static const OrtApi *ortApi() {
+    if (!g_ort) return nullptr;
+    OrtApiBase *base = (OrtApiBase *) dlsym(g_ort, "OrtGetApiBase");
+    if (!base) { g_err = "ORT مابيصدّرش OrtGetApiBase"; return nullptr; }
+    return base->GetApi(ORT_API_VERSION);
+}
+
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_OcrLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring detPath, jstring recPath, jstring dictTxt) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *dp = env->GetStringUTFChars(detPath, nullptr);
+    const char *rp = env->GetStringUTFChars(recPath, nullptr);
+    const char *dt = env->GetStringUTFChars(dictTxt, nullptr);
+    std::string dir = d ? d : "", det = dp ? dp : "", rec = rp ? rp : "", dictS = dt ? dt : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(detPath, dp);
+    env->ReleaseStringUTFChars(recPath, rp); env->ReleaseStringUTFChars(dictTxt, dt);
+    if (!loadApi(dir)) return 0;   // بيفتح g_ort (libonnxruntime) — كافي لـ OCR من غير sherpa
+    const OrtApi *A = ortApi();
+    if (!A) return 0;
+    OcrCtx *c = new OcrCtx();
+    OrtStatus *st = A->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "ocr", &c->env);
+    if (st) { A->ReleaseStatus(st); g_err = "OCR: إنشاء البيئة فشل"; delete c; return 0; }
+    A->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &c->mem);
+    A->GetAllocatorWithDefaultOptions(&c->alloc);
+    OrtSessionOptions *so = nullptr;
+    A->CreateSessionOptions(&so);
+    if (so) A->SetIntraOpNumThreads(so, 2);
+    st = A->CreateSession(c->env, det.c_str(), so, &c->det);
+    if (st) { std::string msg = A->GetErrorMessage(st); A->ReleaseStatus(st); g_err = "OCR: موديل الكشف تالف: " + msg.substr(0, 120); if (so) A->ReleaseSessionOptions(so); delete c; return 0; }
+    st = A->CreateSession(c->env, rec.c_str(), so, &c->rec);
+    if (st) { std::string msg = A->GetErrorMessage(st); A->ReleaseStatus(st); g_err = "OCR: موديل التعرّف تالف: " + msg.substr(0, 120); if (so) A->ReleaseSessionOptions(so); delete c; return 0; }
+    if (so) A->ReleaseSessionOptions(so);
+    c->dict.push_back("#");   // خانة 0 = blank
+    size_t p = 0;
+    while (p < dictS.size()) {
+        size_t nl = dictS.find('\n', p);
+        std::string line = (nl == std::string::npos) ? dictS.substr(p) : dictS.substr(p, nl - p);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!line.empty()) c->dict.push_back(line);
+        if (nl == std::string::npos) break;
+        p = nl + 1;
+    }
+    if (c->dict.size() < 10) { g_err = "OCR: قاموس الحروف ناقص"; delete c; return 0; }
+    LOGI("OCR loaded (dict=%zu)", c->dict.size());
+    return (jlong) (intptr_t) c;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_OcrLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    OcrCtx *c = (OcrCtx *) (intptr_t) h;
+    if (!c) return;
+    const OrtApi *A = ortApi();
+    if (A) {
+        if (c->det) A->ReleaseSession(c->det);
+        if (c->rec) A->ReleaseSession(c->rec);
+        if (c->mem) A->ReleaseMemoryInfo(c->mem);
+        if (c->env) A->ReleaseEnv(c->env);
+    }
+    delete c;
+}
+
+// تحويل بيكسل ARGB ← قنوات RGB منفصلة مطبّعة + تغيير حجم bilinear
+static void resizeNorm(const jint *px, int w, int h, int dw, int dh, float *out, bool norm255, float m0, float m1, float m2, float s0, float s1, float s2) {
+    for (int y = 0; y < dh; y++) {
+        float fy = (y + 0.5f) * h / dh - 0.5f; if (fy < 0) fy = 0; if (fy > h - 1) fy = h - 1;
+        int y0 = (int) fy; int y1 = y0 + 1 < h ? y0 + 1 : y0; float wy = fy - y0;
+        for (int x = 0; x < dw; x++) {
+            float fx = (x + 0.5f) * w / dw - 0.5f; if (fx < 0) fx = 0; if (fx > w - 1) fx = w - 1;
+            int x0 = (int) fx; int x1 = x0 + 1 < w ? x0 + 1 : x0; float wx = fx - x0;
+            for (int ch = 0; ch < 3; ch++) {
+                auto get = [&](int xx, int yy) {
+                    jint p = px[yy * w + xx];
+                    int v = ch == 0 ? (p >> 16) & 255 : ch == 1 ? (p >> 8) & 255 : p & 255;
+                    return (float) v;
+                };
+                float val = get(x0, y0) * (1 - wx) * (1 - wy) + get(x1, y0) * wx * (1 - wy) + get(x0, y1) * (1 - wx) * wy + get(x1, y1) * wx * wy;
+                if (norm255) val = val / 255.0f;
+                float mean = ch == 0 ? m0 : ch == 1 ? m1 : m2;
+                float std_ = ch == 0 ? s0 : ch == 1 ? s1 : s2;
+                out[(int64_t) ch * dh * dw + (int64_t) y * dw + x] = (val - mean) / std_;
+            }
+        }
+    }
+}
+
+static OrtValue *runModel(const OrtApi *A, OrtSession *sess, OrtAllocator *alloc, OrtMemoryInfo *mem, float *data, const int64_t *shape, size_t dims) {
+    OrtValue *in = nullptr;
+    OrtStatus *st = A->CreateTensorWithDataAsOrtValue(mem, data, sizeof(float) * shape[0] * shape[1] * shape[2] * shape[3], shape, dims, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in);
+    if (st) { A->ReleaseStatus(st); return nullptr; }
+    char *inName = nullptr, *outName = nullptr;
+    A->SessionGetInputName(sess, 0, alloc, &inName);
+    A->SessionGetOutputName(sess, 0, alloc, &outName);
+    const char *inN[1] = {inName}; const char *outN[1] = {outName};
+    OrtValue *out = nullptr;
+    st = A->Run(sess, nullptr, inN, (const OrtValue *const *) &in, 1, outN, 1, &out);
+    if (inName) A->AllocatorFree(alloc, inName);
+    if (outName) A->AllocatorFree(alloc, outName);
+    A->ReleaseValue(in);
+    if (st) { A->ReleaseStatus(st); return nullptr; }
+    return out;
+}
+
+/** ناتج: سطر لكل نص متعرّف عليه مرتّب من فوق لتحت */
+extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_OcrLib_nRun(JNIEnv *env, jclass, jlong h, jintArray pixels, jint w, jint hh) {
+    OcrCtx *c = (OcrCtx *) (intptr_t) h;
+    if (!c || !c->det || !c->rec) return env->NewStringUTF("");
+    const OrtApi *A = ortApi();
+    if (!A) return env->NewStringUTF("");
+    jint *px = env->GetIntArrayElements(pixels, nullptr);
+    if (!px) return env->NewStringUTF("");
+    // ── كشف: أكبر ضلع ≤ 960 ومضاعف 32 ──
+    int maxSide = 960;
+    float scale = 1.0f;
+    int mx = w > hh ? w : hh;
+    if (mx > maxSide) scale = (float) maxSide / mx;
+    int dw = (int) (w * scale); int dh = (int) (hh * scale);
+    dw = (dw + 31) / 32 * 32; dh = (dh + 31) / 32 * 32;
+    if (dw < 32) dw = 32; if (dh < 32) dh = 32;
+    std::vector<float> inDet((int64_t) 3 * dh * dw);
+    resizeNorm(px, w, hh, dw, dh, inDet.data(), true, 0.485f, 0.456f, 0.406f, 0.229f, 0.224f, 0.225f);
+    int64_t detShape[4] = {1, 3, dh, dw};
+    OrtValue *detOut = runModel(A, c->det, c->alloc, c->mem, inDet.data(), detShape, 4);
+    if (!detOut) { env->ReleaseIntArrayElements(pixels, px, JNI_ABORT); g_err = "OCR: تشغيل الكشف فشل"; return env->NewStringUTF(""); }
+    float *prob = nullptr;
+    A->GetTensorMutableData(detOut, (void **) &prob);
+    // قناع + مكوّنات متصلة (تسمية بمسحين)
+    std::vector<int> lbl((size_t) dh * dw, 0);
+    int nextL = 1;
+    std::vector<int> parent(1 << 16);
+    auto find = [&](int a) { while (parent[a] != a) a = parent[a] = parent[parent[a]]; return a; };
+    for (int i = 0; i < (int) parent.size(); i++) parent[i] = i;
+    for (int y = 0; y < dh; y++) for (int x = 0; x < dw; x++) {
+        if (prob[y * dw + x] <= 0.3f) continue;
+        int up = (y > 0) ? lbl[(y - 1) * dw + x] : 0;
+        int lf = (x > 0) ? lbl[y * dw + x - 1] : 0;
+        if (up && lf) { int ra = find(up), rb = find(lf); if (ra != rb) parent[rb] = ra; lbl[y * dw + x] = ra; }
+        else if (up || lf) lbl[y * dw + x] = up ? up : lf;
+        else if (nextL < (1 << 16) - 1) lbl[y * dw + x] = nextL++;
+    }
+    struct Box { int x0, y0, x1, y1, n; };
+    std::vector<Box> boxes(nextL, Box{dw, dh, 0, 0, 0});
+    for (int y = 0; y < dh; y++) for (int x = 0; x < dw; x++) {
+        int l = lbl[y * dw + x]; if (!l) continue;
+        Box &b = boxes[find(l)];
+        if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
+        if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+        b.n++;
+    }
+    A->ReleaseValue(detOut);
+    std::vector<Box> good;
+    for (auto &b : boxes) {
+        if (b.n < 40 || b.x1 <= b.x0 || b.y1 <= b.y0) continue;
+        // إحداثيات الصورة الأصلية + توسيع خفيف (تقريب unclip)
+        float inv = 1.0f / scale;
+        float ex = (b.y1 - b.y0) * inv * 0.18f;
+        int X0 = (int) (b.x0 * inv - ex); int X1 = (int) (b.x1 * inv + ex);
+        int Y0 = (int) (b.y0 * inv - ex); int Y1 = (int) (b.y1 * inv + ex);
+        if (X0 < 0) X0 = 0; if (Y0 < 0) Y0 = 0; if (X1 >= w) X1 = w - 1; if (Y1 >= hh) Y1 = hh - 1;
+        if (X1 - X0 < 8 || Y1 - Y0 < 6) continue;
+        good.push_back(Box{X0, Y0, X1, Y1, b.n});
+    }
+    std::sort(good.begin(), good.end(), [](const Box &a, const Box &b) { return a.y0 != b.y0 ? a.y0 < b.y0 : a.x0 < b.x0; });
+    if (good.size() > 20) good.resize(20);
+    // ── تعرّف لكل صندوق ──
+    std::string out;
+    const int RW = 320, RH = 48;
+    for (auto &b : good) {
+        int cw = b.x1 - b.x0 + 1, chh = b.y1 - b.y0 + 1;
+        std::vector<jint> crop((size_t) cw * chh);
+        for (int y = 0; y < chh; y++) memcpy(&crop[(size_t) y * cw], &px[(size_t) (b.y0 + y) * w + b.x0], cw * sizeof(jint));
+        std::vector<float> inRec((int64_t) 3 * RH * RW);
+        resizeNorm(crop.data(), cw, chh, RW, RH, inRec.data(), false, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f);
+        int64_t recShape[4] = {1, 3, RH, RW};
+        OrtValue *recOut = runModel(A, c->rec, c->alloc, c->mem, inRec.data(), recShape, 4);
+        if (!recOut) continue;
+        float *logits = nullptr;
+        A->GetTensorMutableData(recOut, (void **) &logits);
+        OrtTensorTypeAndShapeInfo *info = nullptr;
+        A->GetTensorTypeAndShape(recOut, &info);
+        int64_t dimsA[4] = {0}; size_t nd = 0;
+        if (info) { A->GetDimensionsCount(info, &nd); if (nd <= 4) A->GetDimensions(info, dimsA, nd); }
+        int64_t T = nd >= 2 ? dimsA[1] : 0, C = nd >= 3 ? dimsA[2] : 0;
+        if (info) A->ReleaseTensorTypeAndShapeInfo(info);
+        if (T > 0 && C > 0 && logits) {
+            int prev = 0;
+            for (int64_t t = 0; t < T; t++) {
+                int best = 0; float bv = -1e30f;
+                for (int64_t k = 0; k < C; k++) { float v = logits[t * C + k]; if (v > bv) { bv = v; best = (int) k; } }
+                if (best != 0 && best != prev && best < (int) c->dict.size()) out += c->dict[best];
+                prev = best;
+            }
+            out += "\n";
+        }
+        A->ReleaseValue(recOut);
+    }
+    env->ReleaseIntArrayElements(pixels, px, JNI_ABORT);
+    while (!out.empty() && out.back() == '\n') out.pop_back();
+    return env->NewStringUTF(out.c_str());
 }
