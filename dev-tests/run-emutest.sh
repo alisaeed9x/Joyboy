@@ -26,8 +26,32 @@ fi
 # حقن الإعدادات (لغة عربي ثابتة + المحرك) والمفاتيح قبل أول تشغيلة خالص — القيم مش بتتكتب في اللوج
 adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs || true
 python3 dev-tests/inject_keys.py || true
+
+# بث تقدّم لايف كل 3 دقايق: سحب checklog من الجهاز + تعقيم + كوميت testlog/progress-<engine>.md (ملف مستقل لكل رن متوازي)
+ENG_LABEL=$(python3 -c "import json,os;req=json.load(open(os.environ.get('EMUREQ','dev-tests/test-request.json')));print(req.get('engine') or req.get('suite') or 'A')" 2>/dev/null || echo A)
+git config user.name "joyboy-bot"; git config user.email "bot@users.noreply.github.com"
+(
+  sleep 100
+  while true; do
+    TS=$(date -u +%H:%M:%S)
+    adb root >/dev/null 2>&1 || true
+    rm -rf /tmp/prog-cl && mkdir -p /tmp/prog-cl
+    adb pull /data/data/com.tttt.joyboy/files/checklog/ /tmp/prog-cl/ >/dev/null 2>&1 || true
+    mkdir -p emu-out/progress-live
+    { echo "# progress $ENG_LABEL — $TS UTC"; echo '```'; cat /tmp/prog-cl/checklog/*.txt 2>/dev/null | tail -60; echo '```'; } > emu-out/progress-live/progress.md
+    python3 dev-tests/sanitize_out.py emu-out/progress-live >/dev/null 2>&1 || true
+    mkdir -p testlog
+    cp emu-out/progress-live/progress.md "testlog/progress-$ENG_LABEL.md" 2>/dev/null || true
+    git add "testlog/progress-$ENG_LABEL.md" >/dev/null 2>&1 || true
+    git commit -m "progress: $ENG_LABEL $TS" >/dev/null 2>&1 || true
+    for i in 1 2 3; do git push >/dev/null 2>&1 && break; git pull --rebase >/dev/null 2>&1 || true; done
+    sleep 180
+  done
+) &
+PROG_PID=$!
 python3 dev-tests/emutest.py
 EMU_RC=$?
+kill $PROG_PID 2>/dev/null || true
 adb logcat -d > emu-out/logcat.txt 2>&1 || true
 # مقارنة الترجمة بالمرجع (لو فيه ملفات تقدم اتسحبت)
 python3 dev-tests/srt_compare.py emu-out/progress || true
