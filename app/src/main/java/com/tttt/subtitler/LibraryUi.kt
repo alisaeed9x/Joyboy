@@ -431,7 +431,7 @@ class LibraryUi(
         val toolRow = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
         toolRow.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(chips) }, LinearLayout.LayoutParams(0, -2, 1f))
         // (v1597 — بطلب علي) ⭐ فلاتر المكتبة + الاختصارات اللي كانت في ☰ (آخر المشغّل · رابط · فتح من الملفات)
-        smartBtn = hbtn("⭐") { smartMenu(it) }
+        smartBtn = hbtn("⭐") { smartMenu(smartBtn) }
         smartBtn.setTextColor(if (smartFilter != null) th.primary else th.text)
         toolRow.addView(distBtn); toolRow.addView(smartBtn); toolRow.addView(gridBtn)
         root.addView(toolRow, LinearLayout.LayoutParams(-1, -2))
