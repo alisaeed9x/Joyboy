@@ -1,6 +1,5 @@
-# progress gemini — 08:18:18 UTC
+# progress gemini — 08:21:21 UTC
 ```
-{"v":"15.81","sid":"20261203-075813","n":9,"ts":"07:58:15","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_phone","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-075813","n":10,"ts":"07:58:15","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_logged","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-075813","n":11,"ts":"07:58:15","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_gem_key","exp":"","act":"•••","ok":true}
 {"v":"15.81","sid":"20261203-075813","n":12,"ts":"07:58:15","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_groq_key","exp":"","act":"•••","ok":true}
@@ -55,6 +54,7 @@
 {"v":"15.81","sid":"20261203-081147","n":6,"ts":"08:12:19","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1662468","ok":true}
 {"v":"15.81","sid":"20261203-081147","n":7,"ts":"08:14:07","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"2136146","ok":true}
 {"v":"15.81","sid":"20261203-081147","n":8,"ts":"08:15:59","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1593482","ok":true}
+{"v":"15.81","sid":"20261203-081147","n":9,"ts":"08:19:39","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"884363","ok":true}
 {"v":"15.81","sid":"20261203-075813","n":54,"ts":"08:02:04","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 🌐","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-075813","n":57,"ts":"08:03:49","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-075813","n":59,"ts":"08:05:24","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 1.5 MB","exp":"في MainActivity","act":"","ok":true}
