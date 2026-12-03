@@ -189,7 +189,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val bRestart = mkBtn("🔁", "تنزيل من الأول") { CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 من الأول · " + e.label, "التنزيل يبدأ من الصفر"); confirmRestart(e) }   // (v1574) تشيك لوج
         val bUpdate = mkBtn("⬆", "تنزيل التحديث") { CheckLog.tap(CheckLog.TOPIC_MODELS, "⬆ تحديث · " + e.label, "النسخة الأحدث تنزّل"); confirmUpdate(e) }   // (v1574) تشيك لوج
         val bTry = mkBtn("▶ جرّب", "تجربة الموديل على عينة") { tryModel(e) }   // (v1586 — طلب علي ٢:٢٢م) زرار جرّب لأي موديل له تجربة مسجّلة
-        val bTog = mkBtn("⚪", "تشغيل/إيقاف الأداة") { val tg = ModelTry.toggle(e.id) ?: return@mkBtn; tg.set(!tg.get()); paint() }   // (v1586) مفتاح تشغيل الأداة
+        var repaint: () -> Unit = {}   // (v1588c) مرجع مقدّم: paint() بتتعرّف بعد الأزرار فمينفعش تتنادى بالاسم من لامدا زرار
+        val bTog = mkBtn("⚪", "تشغيل/إيقاف الأداة") { val tg = ModelTry.toggle(e.id) ?: return@mkBtn; tg.set(!tg.get()); repaint() }   // (v1586) مفتاح تشغيل الأداة
         for (b in listOf(bPause, bResume, bRestart, bUpdate, bTry, bTog)) btnRow.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
         cell.addView(btnRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         fun paint() {
@@ -231,6 +232,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             bTog.visibility = if (cv.mode == 2 && tg != null) View.VISIBLE else View.GONE
             cv.invalidate()
         }
+        repaint = { paint() }   // (v1588c)
         cv.setOnClickListener {
             when (cv.mode) {
                 1 -> ModelDl.pause(e.id)   // (v1573 — بند ٥) الضغطة أثناء التنزيل = إيقاف مؤقت (بيكمّل من مكانه) بدل «إلغاء» المبهمة
