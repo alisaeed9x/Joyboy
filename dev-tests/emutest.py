@@ -404,8 +404,45 @@ def suite_proof():
             proved = "pixels:subscriptions-home"
         else:
             fail("home screen not proven (a11y empty + pixels match neither known home)")
-    log("PROOF PASS: foreground=" + PKG + " home=[" + proved + "]")
+    log("PROOF PASS 1: foreground=" + PKG + " home=[" + proved + "]")
     shot("02_home_proven")
+    # شاشة 2: صف «المزيد» المنزلق لازم يظهر «الإعدادات»
+    tap_frac(0.12, 0.92)
+    time.sleep(3)
+    if foreground_pkg() != PKG:
+        fail("more-row: app left foreground after tapping المزيد")
+    shot("03_more")
+    proved2 = False
+    for _ in range(4):
+        root = dump()
+        if root is not None:
+            txt = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or "")) for n in root.iter("node"))
+            if "الإعدادات" in txt:
+                proved2 = True
+                break
+        time.sleep(2)
+    if not proved2:
+        fail("more row did not expose الإعدادات in a11y tree")
+    log("PROOF PASS 2: more-row shows الإعدادات")
+    # شاشة 3: الإعدادات نفسها
+    if not click_any(["الإعدادات"], timeout=10):
+        fail("settings entry not tappable in more row")
+    time.sleep(4)
+    if foreground_pkg() != PKG:
+        fail("settings: app left foreground")
+    shot("04_settings")
+    proved3 = False
+    for _ in range(4):
+        root = dump()
+        if root is not None:
+            txt = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or "")) for n in root.iter("node"))
+            if "الإعدادات" in txt or "عام" in txt:
+                proved3 = True
+                break
+        time.sleep(2)
+    if not proved3:
+        fail("settings screen not proven")
+    log("PROOF PASS 3: settings screen verified")
 
 def main():
     req = {}
