@@ -667,7 +667,8 @@ def suite_e(req, report):
 def start_translation(video, vtype=""):
     """يفتح الفيديو ويدوس ترجم؛ بيكشف حائط يوتيوب (Sign in to confirm not a bot) ويدوس «جزب تاني» حتى 6 مرات. vtype = MIME (مثلًا video/mp4 لمصدر محلي مباشر)"""
     adb(f"shell am force-stop {PKG}")
-    adb(f'shell am start -a android.intent.action.VIEW -d "{video}"' + (f" -t {vtype}" if vtype else "") + f" {PKG}")
+    # (v1581) autotr: التطبيق نفسه بيبدأ الترجمة لوحده عند فتح الفيديو (Player.kt:6276) — أضمن من صيد زرار «ترجم» اللي بيتخبّى مع الكروم في ملء الشاشة
+    adb(f'shell am start -a android.intent.action.VIEW -d "{video}"' + (f" -t {vtype}" if vtype else "") + " --ez autotr true" + f" {PKG}")
     for tries in range(6):
         time.sleep(15)
         dismiss_popups()
@@ -676,9 +677,13 @@ def start_translation(video, vtype=""):
             log("start_translation: حائط يوتيوب — محاولة إعادة " + str(tries + 1))
             click_any(["جزب تاني", "جرّب تاني", "حاول تاني", "Retry"], timeout=5)
             continue
+        # بدء تلقائي ناجح: ملفات التقدم ظهرت (بتتكتب مع بدء المحرك)
+        if count_progress() > 0:
+            log("start_translation: الترجمة بدأت تلقائيًا (autotr) — التقدم ظهر")
+            return True
+        # fallback: الزرار لو ظاهر (كروم مكشوف) — ولو لأ: دوسة نص الشاشة تكشفه وتعيد الفحص
         if find_node(d, "ترجم") or find_node(d, "Translate"):
             return click_any(["ترجم", "Translate", "ترجمة"], timeout=15)
-        # (v1581) أزرار المشغّل بتتخبّى أوتوماتيك أثناء التشغيل (الهيراركي بيبقى فيه الهاد بس) — دوسة في نص الشاشة بتظهرها قبل إعادة الفحص
         tap_frac(0.5, 0.5); time.sleep(2)
         dismiss_popups()
         d = dump()
