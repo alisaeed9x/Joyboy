@@ -1,12 +1,5 @@
-# progress gemini — 10:06:27 UTC
+# progress gemini — 10:09:29 UTC
 ```
-{"v":"15.81","sid":"20261203-095836","n":55,"ts":"10:01:14","topic":"تنقّل","kind":"tap","id":"","btn":"شريط التنقل","exp":"يفتح صفحة «الفيديوهات»","act":"","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":1,"ts":"09:58:36","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":2,"ts":"09:58:36","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":3,"ts":"09:58:36","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":4,"ts":"09:58:37","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":5,"ts":"09:58:37","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1264","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":6,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":7,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":8,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":9,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_id","exp":"","act":"","ok":true}
@@ -55,7 +48,16 @@
 {"v":"15.81","sid":"20261203-095836","n":52,"ts":"09:58:52","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":53,"ts":"09:58:52","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":57,"ts":"10:04:26","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":1,"ts":"10:09:15","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":2,"ts":"10:09:15","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":3,"ts":"10:09:15","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: pub_hist","exp":"","act":"v?browser?https://py.tedcdn.com/consus/projects/00/12/51/016","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":5,"ts":"10:09:21","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":6,"ts":"10:09:21","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1049792","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":7,"ts":"10:09:26","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":8,"ts":"10:09:26","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"7619612","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":9,"ts":"10:09:29","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1230095","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":54,"ts":"10:01:14","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":56,"ts":"10:02:50","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 177 KB","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":58,"ts":"10:04:33","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-095836","n":59,"ts":"10:08:55","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ▶","exp":"في MainActivity","act":"","ok":true}
 ```
