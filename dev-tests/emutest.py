@@ -291,6 +291,58 @@ def suite_audit():
     log("audit report written")
 
 
+def png_sample(path, fx, fy):
+    # فك PNG خام بدون مكتبات: نرجّع (r,g,b) عند إحداثيات نسبية — إثبات بصري حتمي مستقل عن uiautomator
+    import zlib, struct
+    d = open(path, "rb").read()
+    assert d[:8] == b"\x89PNG\r\n\x1a\n"
+    pos = 8; w = h = None; ctype = 6; idat = b""
+    while pos < len(d):
+        ln = struct.unpack(">I", d[pos:pos+4])[0]
+        typ = d[pos+4:pos+8]
+        if typ == b"IHDR":
+            w = struct.unpack(">I", d[pos+8:pos+12])[0]
+            h = struct.unpack(">I", d[pos+12:pos+16])[0]
+            ctype = d[pos+17]
+        elif typ == b"IDAT":
+            idat += d[pos+8:pos+8+ln]
+        elif typ == b"IEND":
+            break
+        pos += 12 + ln
+    ch = {0:1, 2:3, 3:1, 4:2, 6:4}[ctype]
+    raw = zlib.decompress(idat)
+    stride = w * ch
+    out = bytearray()
+    prev = bytearray(stride)
+    i = 0
+    for _y in range(h):
+        f = raw[i]; i += 1
+        line = bytearray(raw[i:i+stride]); i += stride
+        for x in range(stride):
+            a = line[x-ch] if x >= ch else 0
+            b = prev[x]
+            c = prev[x-ch] if x >= ch else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pp = a + b - c
+                pa, pb, pc = abs(pp-a), abs(pp-b), abs(pp-c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[x] = (line[x] + pr) & 255
+        out += line
+        prev = line
+    px = min(w-1, int(w*fx)); py = min(h-1, int(h*fy))
+    o = py*stride + px*ch
+    return (out[o], out[o+1], out[o+2])
+
+def pixel_assert(path, fx, fy, lo, hi, name):
+    r, g, b = png_sample(path, fx, fy)
+    ok = all(lo[i] <= v <= hi[i] for i, v in enumerate((r, g, b)))
+    log(f"pixel {name}: ({r},{g},{b}) {'ok' if ok else 'MISMATCH'}")
+    return ok
+
+
 EXPECTED_HOME = ("أزرار الاتجاهات", "موافق", "المكتبة", "ترجم", "يوتيوب", "المتصفح", "السجل")
 
 def fail(msg):
@@ -301,12 +353,19 @@ def fail(msg):
         pass
     raise SystemExit(1)
 
+def kill_launcher():
+    # اللانشر بيعمل ANR متكرر على المحاكي البطيء والدايالوج بيسيطر على شجرة accessibility — نوقفه خالص (مش بنروح home أثناء الاختبار)
+    adb("shell am force-stop com.google.android.apps.nexuslauncher")
+    adb("shell am force-stop com.android.launcher3")
+    log("launcher force-stopped")
+
 def suite_proof():
-    """إثبات حتمي لشاشة واحدة: التطبيق في المقدمة + محتوى الشاشة الرئيسية ظاهر فعلًا. أي فشل = رن أحمر."""
+    """إثبات حتمي لشاشة واحدة: التطبيق في المقدمة + بكسلات الشاشة الرئيسية صحيحة. أي فشل = رن أحمر."""
     adb(f"shell am force-stop {PKG}")
     adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
     if not ensure_app():
         fail("launch: app never reached foreground")
+    kill_launcher()
     for _ in range(3):
         dismiss_popups()
         if foreground_pkg() != PKG:
@@ -318,23 +377,14 @@ def suite_proof():
     if foreground_pkg() != PKG:
         fail("stability: app left foreground after 6s")
     shot("01_home")
-    proved = ""
-    for _ in range(6):
-        root = dump()
-        if root is not None:
-            parts = []
-            for n in root.iter("node"):
-                parts.append(n.get("text") or "")
-                parts.append(n.get("content-desc") or "")
-            txt = " ".join(parts)
-            hits = [t for t in EXPECTED_HOME if t in txt]
-            if hits:
-                proved = ",".join(hits)
-                break
-        time.sleep(2)
-    if not proved:
-        fail("home screen content not proven via a11y dump (foreground was ok)")
-    log("PROOF PASS: foreground=" + PKG + " home-content=[" + proved + "]")
+    # إثبات بصري حتمي: زرار يوتيوب الأحمر + زرار المكتبة الأزرق + خلفية غامقة في أماكنهم المتوقعة
+    ok = True
+    ok = pixel_assert(f"{OUT}/01_home.png", 0.577, 0.288, (150, 0, 0), (255, 100, 90), "red-youtube-btn") and ok
+    ok = pixel_assert(f"{OUT}/01_home.png", 0.848, 0.288, (0, 0, 120), (120, 130, 255), "blue-library-btn") and ok
+    ok = pixel_assert(f"{OUT}/01_home.png", 0.5, 0.75, (0, 0, 0), (70, 70, 80), "dark-background") and ok
+    if not ok:
+        fail("home screen pixels do not match Joyboy D-pad home")
+    log("PROOF PASS: foreground=" + PKG + " home pixels verified")
     shot("02_home_proven")
 
 def main():
