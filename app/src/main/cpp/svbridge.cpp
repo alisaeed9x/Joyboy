@@ -64,7 +64,12 @@ static bool loadApi(const std::string &dir) {
     g_ort = dlopen(ortPath.c_str(), RTLD_NOW | RTLD_GLOBAL);
     if (!g_ort) { g_err = std::string("فشل فتح libonnxruntime: ") + (dlerror() ?: ""); return false; }
     g_api = dlopen(apiPath.c_str(), RTLD_NOW | RTLD_GLOBAL);
-    if (!g_api) { g_err = std::string("فشل فتح libsherpa-onnx-c-api: ") + (dlerror() ?: ""); dlclose(g_ort); g_ort = nullptr; return false; }
+    if (!g_api) {
+        std::string e = dlerror() ?: "";
+        bool hasBase = dlsym(g_ort, "OrtGetApiBase") != nullptr;   // (v1579) تشخيص: مين الناقص — ORT ولا sherpa
+        g_err = std::string("فشل فتح libsherpa-onnx-c-api: ") + e + (hasBase ? " | ORT بيصدّر OrtGetApiBase" : " | ORT مابيصدّرش OrtGetApiBase");
+        dlclose(g_ort); g_ort = nullptr; return false;
+    }
     bool ok = true;
     ok &= sym(g_api, "SherpaOnnxCreateOfflineRecognizer", (void **) &pCreateRec);
     ok &= sym(g_api, "SherpaOnnxDestroyOfflineRecognizer", (void **) &pDestroyRec);

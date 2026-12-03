@@ -43,7 +43,7 @@ object SensePlug : EnginePlug {
     fun deviceAbi(): String? = try { android.os.Build.SUPPORTED_ABIS?.firstOrNull { it == "arm64-v8a" || it == "armeabi-v7a" } } catch (_: Throwable) { null }
     fun available(): Boolean = deviceAbi() != null
 
-    const val LIBS_ID = "sense-libs"
+    const val LIBS_ID = "sense-libs2"   // (v1579) مجلد جديد: المكتبات القديمة على الجهاز (ORT ناقص OrtGetApiBase) كانت بتفضل «جاهزة» ومابتتنزّلش تاني
     const val MODEL_ID = "sense-model"
     const val VAD_ID = "sense-vad"
     const val MODEL_FILE = "model.int8.onnx"
@@ -82,11 +82,12 @@ object SensePlug : EnginePlug {
     override fun attach() {
         val abi = deviceAbi() ?: return
         try {
+            try { ModelDl.dir(ModelDl.Entry("sense-libs-old", "", "", 0, "", "", "sense-libs", emptyList())).deleteRecursively() } catch (_: Throwable) {}   // (v1579) نسخة المكتبات القديمة
             val libsMb = if (abi == "arm64-v8a") 27 else 19
             val secD = "تفريغ على الجهاز: متعدد اللغات — إنجليزي/ياباني/كوري/صيني/كانتوني"
             ModelDl.register(listOf(
                 ModelDl.Entry(LIBS_ID, "🗣 سينس فويس (تفريغ على الجهاز — متعدد اللغات)", "⚙ مكتبات التشغيل ($abi)", libsMb,
-                    "مكتبات sherpa-onnx + onnxruntime — بتتنزّل مرة واحدة ومش جوه البرنامج نفسه", LICENSE, "sense-libs",
+                    "مكتبات sherpa-onnx + onnxruntime — بتتنزّل مرة واحدة ومش جوه البرنامج نفسه", LICENSE, "sense-libs2",
                     listOf(
                         ModelDl.Part(LIBS_URL + "libonnxruntime." + abi + ".so", "libonnxruntime.so", 14_000_000L),
                         ModelDl.Part(LIBS_URL + "libsherpa-onnx-c-api." + abi + ".so", "libsherpa-onnx-c-api.so", 3_000_000L)),
@@ -99,7 +100,7 @@ object SensePlug : EnginePlug {
                     10, color, "", false, "🗣 سينس فويس", secD),
                 ModelDl.Entry(VAD_ID, "🗣 سينس فويس (تفريغ على الجهاز — متعدد اللغات)", "🔇 كاشف الصمت (VAD)", 3,
                     "ملف صغير بيقطّع الكلام عن الصمت والموسيقى — أسرع واكتشاف لغة أدق لكل مقطع. بيتنزّل لوحده", "MIT (Silero) — حر", "sense-vad",
-                    listOf(ModelDl.Part(VAD_URL, VAD_FILE, 1_000_000L)),
+                    listOf(ModelDl.Part(VAD_URL, VAD_FILE, 500_000L)),
                     10, color, "", false, "🗣 سينس فويس", secD)))
         } catch (t: Throwable) { LogStore.err("Sense:attach", t) }
     }
@@ -123,7 +124,14 @@ class SenseEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host
         if (h != 0L) { try { SvLib.nFree(h) } catch (_: Throwable) {}; h = 0L }
         if (!SvLib.ensure()) throw FatalEngineErr("سينس فويس: مكتبة الجسر مش متاحة على جهازك")
         h = SvLib.nLoad(libDir, model, tokens, vad, lang, threads); hKey = key
-        if (h == 0L) throw java.io.IOException("فشل تحميل سينس فويس: " + SvLib.nLastErr().take(80))
+        if (h == 0L) {
+            val err = SvLib.nLastErr()
+            if (err.contains("dlopen") || err.contains("فشل فتح") || err.contains("رمز ناقص")) {   // (v1579) مكتبات قديمة/تالفة: الإعادة مالهاش فايدة (كانت 3 مرات بنفس الخطأ) — بنمسحها ونطلب تنزيلها تاني
+                try { ModelDl.byId(SensePlug.LIBS_ID)?.let { ModelDl.delete(it) } } catch (_: Throwable) {}
+                throw FatalEngineErr("مكتبات سينس فويس تالفة أو من نسخة قديمة — اتمسحت. نزّلها تاني من «المزيد ← مركز الموديلات» وجرّب تاني. السبب: " + err.take(200))
+            }
+            throw java.io.IOException("فشل تحميل سينس فويس: " + err.take(160))
+        }
         return h
     }
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
