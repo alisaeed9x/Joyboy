@@ -4983,7 +4983,8 @@ open class PlayerActivity : Activity(), Host {
         UiWatchdog.start()
         TvFreeze.watch(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        Cfg.init(this); CrashLog.install(this); try { TrProfile.restore() } catch (_: Throwable) {}; conf = Cfg.snapshot()   // (v1098) T3: الإعدادات المحفوظة بتتطبّق قبل لقطة الإعدادات
+        Cfg.init(this); CrashLog.install(this); try { TrProfile.restore() } catch (_: Throwable) {}; conf = Cfg.snapshot()
+        KeysSync.confChanged = { h.post { try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc); LogStore.add("🔑 مفاتيح وصلت بالمزامنة — اتطبّقت على المحرك الشغّال") } catch (e: Throwable) { LogStore.err("Player:keysConf", e) } } }   // (v1603)   // (v1098) T3: الإعدادات المحفوظة بتتطبّق قبل لقطة الإعدادات
         th = Themes.current(); ui = Ui(this, th)
         applyBars(th)
         speed = Cfg.str("speed", "1").toFloatOrNull() ?: 1f; fit = Cfg.int("fit", 0).coerceIn(0, 3); fsFit = Cfg.int("fs_fit", 2).coerceIn(0, 3); offsetMs = 0L   // (v469) الحد بقى 3 عشان وضع 100% الجديد
@@ -8942,6 +8943,7 @@ open class PlayerActivity : Activity(), Host {
         try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
         if (gone) { super.onDestroy(); return }
         try { TvModeFab.listeners.remove(tvNearCb) } catch (_: Throwable) {}
+        try { KeysSync.confChanged = null } catch (_: Throwable) {}   // (v1603)
         try { volWatch?.stop(); volWatch = null } catch (_: Throwable) {}
         LogStore.add("🔚 onDestroy (isFinishing=$isFinishing)")
         NoticeLog.detach(this)

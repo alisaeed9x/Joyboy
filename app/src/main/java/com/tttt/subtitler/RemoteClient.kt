@@ -666,4 +666,4 @@ object ApkServe {
 }
 
 /** (v529) لما مفاتيح توصل من الموبايل والإعدادات مفتوحة: Main بيسجّل هنا دالة تعيد تحميل الخانات من Cfg (من غير ما الحفظ القديم يمسح الجديد) */
-object KeysSync { @Volatile var reload: (() -> Unit)? = null }
+object KeysSync { @Volatile var reload: (() -> Unit)? = null; @Volatile var confChanged: (() -> Unit)? = null }   // (v1603) confChanged: المشغّل بيحدّث conf المحرك الشغّال لما مفاتيح جديدة توصل بالمزامنة

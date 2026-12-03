@@ -786,7 +786,8 @@ object TvLink {
         }
         if (n == 0) return err(403, "empty")
         try { KeyVault.save(app) } catch (_: Throwable) {}
-        h.post { try { KeysSync.reload?.invoke() } catch (_: Throwable) {} }   // (v529) لو شاشة الإعدادات مفتوحة على التلفزيون: تتحدّث بالقيم الجديدة بدل ما تكتب القديم فوقها
+        h.post { try { KeysSync.reload?.invoke() } catch (_: Throwable) {} }
+        h.post { try { KeysSync.confChanged?.invoke() } catch (_: Throwable) {} }   // (v1603) المحرك الشغّال يشوف المفاتيح الجديدة فورًا — كان بيفضل على لقطة قديمة («مفيش مفاتيح» رغم إنها وصلت)   // (v529) لو شاشة الإعدادات مفتوحة على التلفزيون: تتحدّث بالقيم الجديدة بدل ما تكتب القديم فوقها
         notice("🔑 وصلت مفاتيح ${EngineRegistry.nm} من «" + rm.name + "»")
         return ok(JSONObject().put("n", n))
     }
