@@ -258,6 +258,14 @@ def dump_signature(root):
     focus = adb("shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2")
     return "|".join(texts) + "#" + focus
 
+def ime_shown():
+    out = adb("shell dumpsys input_method | grep -c mInputShown=true || true")
+    try:
+        return int((out or "0").strip().splitlines()[0]) > 0
+    except Exception:
+        return False
+
+
 def audit_screen(sname, report):
     root = dump()
     nodes = clickable_nodes(root)
@@ -267,17 +275,30 @@ def audit_screen(sname, report):
         sig0 = dump_signature(dump())
         cover = overlap_flag(dump(), b)
         x, y = center(b)
+        is_field = ("ابحث" in label) or ("Search" in label)
         adb(f"shell input tap {x} {y}")
-        time.sleep(2)
+        time.sleep(3)
+        if is_field:
+            adb("shell input text joyboy")
+            time.sleep(2)
         sig1 = dump_signature(dump())
-        effect = "تأثير ✅" if sig1 != sig0 else "مفيش تأثير ❌"
+        eff = sig1 != sig0 or (is_field and ime_shown())
+        if not eff:
+            # فرصة تانية للشاشات البطيئة (الإعدادات بتفتح في مهمة منفصلة ~20 ثانية) قبل حكم «مفيش تأثير»
+            time.sleep(15)
+            sig1 = dump_signature(dump())
+            eff = sig1 != sig0
+        effect = "تأثير ✅" if eff else "مفيش تأثير ❌"
         line = f"- [{i+1}] «{label}»: {effect}" + (f" — {cover}" if cover else "")
         report.append(line)
         log("audit " + sname + ": " + line)
-        if sig1 != sig0:
+        if eff:
             shot(f"audit-{sname}-{i+1:02d}-after")
-            adb("shell input keyevent 4")   # BACK للرجوع للشاشة
+            adb("shell input keyevent 4")
             time.sleep(2)
+            if is_field:
+                adb("shell input keyevent 4")   # رجوع إضافي: الأولى بتقفل الكيبورد
+                time.sleep(2)
             dismiss_popups()
 
 
@@ -295,8 +316,21 @@ def suite_audit():
             if not click_any(nav, timeout=10):
                 report.append(f"\n## شاشة {sname} — مش قادر أوصلها (زرار {'/'.join(nav)} MISS)")
                 continue
+            time.sleep(8)
+            if sname == "youtube":
+                # تبويب يوتيوب بيستهدف فتح يوتيوب خارجيًا (سلوك موثّق في التطبيق وchecklog) — مش شرط فورجراوند
+                pkg = foreground_pkg()
+                if pkg != PKG:
+                    report.append(f"\n## شاشة youtube — فتح خارجي متوقع ✅ (foreground: {pkg})")
+                    log("audit youtube: external open as documented (" + pkg + ")")
+                    adb("shell input keyevent 4"); time.sleep(2)
+                    adb(f"shell am start -n {PKG}/com.tttt.subtitler.MainActivity")
+                    ensure_app(); time.sleep(3)
+                    continue
             if not wait_foreground(30):
                 fail(f"audit {sname}: app left foreground after nav")
+            if sname == "settings":
+                time.sleep(18)   # الإعدادات بتفتح في مهمة منفصلة ببطء
             time.sleep(4)
             dismiss_popups()
         if foreground_pkg() != PKG:
