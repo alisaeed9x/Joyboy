@@ -111,6 +111,7 @@ class SenseEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host
     override fun langLock(): Boolean = false   // كل مقطع بيكتشف لغته لوحده — مفيش تثبيت لغة للجلسة
     @Volatile private var h = 0L
     @Volatile private var hKey = ""
+    private var sessLang = ""   // (v1582) لغة الجلسة المكتشفة: أول مقطع فيه أغلبية واضحة بيثبّتها — سينس بيخلط ياباني/صيني/كوري على صوت الأنمي (موسيقى/مؤثرات/كلام سريع) لو كل مقطع بيكتشف لوحده
     override fun chunkSec(): Int = 30
     override fun notReady(): String? {
         if (!SensePlug.available()) return "سينس فويس مش مدعوم على جهازك (محتاج معالج ARM)"
@@ -144,10 +145,11 @@ class SenseEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host
             vadPath = SensePlug.vadFile()?.path ?: ""
         }
         val manual = SensePlug.langHint()
+        val useLang = manual.ifEmpty { sessLang }   // (v1582) اليدوي أولًا ثم المثبتة للجلسة وإلا تلقائي
         val thr = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 4)
         val t0 = System.currentTimeMillis()
-        log("🗣 بدأ التفريغ (سينس فويس): " + "%.0f".format(durSec) + "ث صوت · " + thr + " خيوط" + (if (manual.isNotEmpty()) " · لغة مفروضة: $manual" else ""))
-        val c = ctx(libs.path, File(mdir, SensePlug.MODEL_FILE).path, File(mdir, SensePlug.TOKENS_FILE).path, vadPath, manual, thr)
+        log("🗣 بدأ التفريغ (سينس فويس): " + "%.0f".format(durSec) + "ث صوت · " + thr + " خيوط" + (if (useLang.isNotEmpty()) " · لغة مفروضة: $useLang" else ""))
+        val c = ctx(libs.path, File(mdir, SensePlug.MODEL_FILE).path, File(mdir, SensePlug.TOKENS_FILE).path, vadPath, useLang, thr)
         val hb = java.util.concurrent.atomic.AtomicBoolean(false)
         Thread { try { while (!hb.get()) { Thread.sleep(20_000L); if (hb.get()) break; log("🗣 لسه بيفرّغ · تقدم " + SvLib.nProgress() + "٪") } } catch (_: Throwable) {} }.apply { isDaemon = true; start() }
         val raw = try { SvLib.nRun(c, pcm) } finally { hb.set(true) }
@@ -163,6 +165,21 @@ class SenseEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host
             out.add(Seg((p[0].toDoubleOrNull() ?: 0.0) / 1000.0, (p[1].toDoubleOrNull() ?: 0.0) / 1000.0, t))
         }
         val dl = langCount.maxByOrNull { it.value }?.key ?: ""
+        // (v1582) تثبيت لغة الجلسة من أول مقطع واضح (أغلبية ≥60% من مقطعين فأكثر) — المقاطع الجاية بتتفرّغ باللغة دي بدل كشف كل مقطع لوحده
+        if (manual.isEmpty() && sessLang.isEmpty() && dl.isNotEmpty()) {
+            val tot = langCount.values.sum()
+            if (tot >= 2 && (langCount[dl] ?: 0) * 100 / tot >= 60) { sessLang = dl; log("🔒 لغة الكلام اتثبتت للجلسة: " + dl + " — المقاطع الجاية هتتفرّغ بيها") }
+        }
+        // (v1582) فلتر هلوسة اللاتيني: اللغة ياباني/كوري/صيني/كانتوني وجملة كلها لاتيني طويلة (≥12 حرف) ← هلوسة إنجليزي على الضوضاء (زي أول جملة في لوج علي). الجمل القصيرة (كلمات أجنبية حقيقية زي OK) بتفضل
+        val cjk = (manual.ifEmpty { sessLang.ifEmpty { dl } }) in setOf("ja", "ko", "zh", "yue")
+        if (cjk) {
+            val it = out.iterator()
+            while (it.hasNext()) {
+                val s = it.next()
+                val letters = s.text.filter { ch -> ch.isLetter() }
+                if (letters.length >= 12 && letters.all { ch -> ch.code < 0x250 }) { it.remove(); log("🧹 هلوسة اتشالت: " + s.text.take(40)) }
+            }
+        }
         val took = System.currentTimeMillis() - t0
         log("🗣 سينس فويس: " + "%.0f".format(durSec) + "ث صوت ← " + took / 1000 + "ث (" + "%.1f".format(durSec * 1000.0 / took.coerceAtLeast(1)) + "× سرعة) · " + out.size + " مقطع" + (if (langCount.isNotEmpty()) " · اللغات: " + langCount.entries.joinToString { it.key + "×" + it.value } else ""))
         return dl to out

@@ -237,7 +237,7 @@ abstract class SimpleEngine(
             if (w == null || w.silent) { synchronized(lock) { doneC.add(i); failedC.remove(i) }; if (!sticky && only < 0) cursor = i + 1; persist(); host.changed(); return }
             val t0 = System.currentTimeMillis()
             val (dl, segs0) = transcribe(w.bytes, w.durSec, srcLang, { host.log(it) })
-            if (langLock() && srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }   // (v1568) langLock=false («متعدد») = كل مقطع بلغته
+            if (langLock() && srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3 && segs0.map { it.text.trim().lowercase() }.distinct().size >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }   // (v1568) langLock=false («متعدد») = كل مقطع بلغته · (v1582) شرط 3 نصوص مختلفة: رد منهار (20×«أنت») كان بيثبّت لغة الهلوسة ويكبّرها في باقي الجلسة
             val segs = segs0.filter { it.text.isNotBlank() }
             val texts = segs.map { it.text.trim() }
             val tr: List<String?> = if (texts.isEmpty()) emptyList() else if (transOnly) texts else {
@@ -295,7 +295,7 @@ object AsrClean {
     }
     fun isHallucination(t: String): Boolean {
         val n = t.lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), " ").trim()
-        if (n.isEmpty()) return false
+        if (n.isEmpty()) return t.isNotBlank()   // (v1582) علامات ترقيم/رموز بس من غير حروف («.»/«…») = بقايا هلوسة — كانت بتعدّي لأن الفلتر بيشيل الترقيم قبل الفحص
         if (n.contains("نانسي قنقر")) return true
         if (n.contains("do not translate") || n == "لا تترجم" || n.contains("transcribe the audio exactly")) return true
         if (n.replace("ـ", "") == "ال" || (n.none { it.isLetter() } && n.length <= 6)) return true

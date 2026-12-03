@@ -302,6 +302,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private val navLabs = ArrayList<TextView>()
     private val navBars = ArrayList<View>()   // (v472) خط التمييز تحت التبويب النشط
     private val railLabs = ArrayList<TextView>()
+    private val railTabs = ArrayList<Int>()   // (v1582) التاب المقابل لكل خلية ريل (-1 = بحث)
     private val railIcons = ArrayList<IconTextView>()   // (v1364) أيقونات الريل منفصلة زي الشريط السفلي   // (v1323) ليبلات الريل الجانبي الشمال (الرئيسية · الاشتراكات · أنا)
     private var ytRail: View? = null
     private var railGlass: com.tttt.subtitler.mtui.GlassView? = null
@@ -399,13 +400,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         if (DeviceUi.isRemote(act)) appBar.addView(micBtn(), LinearLayout.LayoutParams(ui.dp(48), ui.dp(44)))
         appBar.addView(iconBtn("search", "بحث") { enterSearch(true) }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
-        appBar.addView(TextView(act).apply { text = "🧭"; textSize = 19f; gravity = Gravity.CENTER; foreground = YtSkin.ripple(true); contentDescription = "استكشاف"; setOnClickListener { showExplore() } }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))   // (v1304) استكشاف
-        appBar.addView(TextView(act).apply { text = "🕘"; textSize = 19f; gravity = Gravity.CENTER; foreground = YtSkin.ripple(true); contentDescription = "السجل"; setOnClickListener { onHistRails() } }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
-        bellBadge = TextView(act).apply { textSize = 10.5f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = YtSkin.medium; background = GradientDrawable().apply { setColor(0xFFFF3B30.toInt()); cornerRadius = ui.dp(8).toFloat() }; visibility = View.GONE; setPadding(ui.dp(4), 0, ui.dp(4), 0); minWidth = ui.dp(16) }
-        val bellCell = FrameLayout(act).apply { foreground = YtSkin.ripple(true); contentDescription = "الإشعارات"; setOnClickListener { showInbox() } }   // (v1304) صندوق الإشعارات
-        bellCell.addView(YtIcon(act, "bell"), FrameLayout.LayoutParams(-1, -1))
-        bellCell.addView(bellBadge, FrameLayout.LayoutParams(-2, ui.dp(16), Gravity.TOP or Gravity.END).apply { topMargin = ui.dp(3); marginEnd = ui.dp(1) })
-        appBar.addView(bellCell, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        // (v1582 — بطلب علي) اتشالت من الشريط العلوي: 🧭 استكشاف + 🕘 السجل + 🔔 الإشعارات (البحث والإعدادات بس اللي فاضلين)
+        bellBadge = TextView(act).apply { textSize = 10.5f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = YtSkin.medium; background = GradientDrawable().apply { setColor(0xFFFF3B30.toInt()); cornerRadius = ui.dp(8).toFloat() }; visibility = View.GONE; setPadding(ui.dp(4), 0, ui.dp(4), 0); minWidth = ui.dp(16) }   // لسه بتتحدّث (bellRefresh) بس مش مضافة لشريط
         appBar.addView(iconBtn("gear", "إعدادات يوتيوب") { settings() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
         val backBtn = iconBtn("back", "رجوع") { exitSearch() }.apply { scaleX = -1f }
         val clearBtn = iconBtn("close", "مسح") { search.setText(""); search.requestFocus(); showKb() }
@@ -652,13 +648,15 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 rr.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
                 rr
             }
-            val railNames = listOf("الرئيسية", "الاشتراكات", "أنا"); val railEmos = listOf("🏠", "📺", "👤")
-            for (i in 0..2) {
+            // (v1582 — بطلب علي) زرار «بحث» في ريل يوتيوب السفلي على يمين «الرئيسية» مباشرة (الترتيب: الرئيسية · بحث · الاشتراكات · أنا) — بيفتح بحث يوتيوب زي زرار 🔍 اللي فوق
+            val railNames = listOf("الرئيسية", "بحث", "الاشتراكات", "أنا"); val railEmos = listOf("🏠", "🔍", "📺", "👤")
+            railTabs.clear(); railTabs.addAll(listOf(0, -1, 1, 2))   // -1 = خلية مش تاب (بحث)
+            for (i in railNames.indices) {
                 // (v1364) خلية الريل = نفس تشريح خلية الشريط السفلي حرفيًا: أيقونة إيموجي 16 منفصلة (includeFontPadding=false) + ليبل 11 تحتها (بطلب علي)
                 val cell = LinearLayout(act).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                     setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(2)); foreground = YtSkin.ripple(true)
-                    setOnClickListener { tapTab(i) }
+                    setOnClickListener { val t = railTabs.getOrNull(i) ?: -1; if (t >= 0) tapTab(t) else enterSearch(true) }
                 }
                 val ic = IconTextView(act).apply { text = railEmos[i]; textSize = 16f; gravity = Gravity.CENTER; includeFontPadding = false }
                 cell.addView(ic, LinearLayout.LayoutParams(-2, ui.dp(20)))
@@ -915,7 +913,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             else if (!on) { b.animate().cancel(); b.visibility = View.INVISIBLE }
         }
         for (i in railLabs.indices) {   // (v1327) تفعيل التاب في الريل: لون + كبسولة تحديد زي الشريط الأساسي — (v1364) الألوان بقت نفس ألوان الشريط السفلي الزجاجي حرفيًا (th.text / MtGlass.navInactive)
-            val on = i == navSel
+            val on = (railTabs.getOrNull(i) ?: -2) == navSel   // (v1582) خلية البحث (-1) مش بتتعلّم أبدًا
             val off = if (MtGlass.on()) MtGlass.navInactive(th) else YtSkin.sub
             val onC = if (MtGlass.on()) th.text else YtSkin.accent
             railIcons.getOrNull(i)?.setTextColor(if (on) onC else off)
@@ -926,7 +924,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     /** (v1323) عدّاد «جديد» على زرار الاشتراكات في الريل الجانبي (موبايل) — نفس فكرة بادج التلفزيون */
     private fun railSubsBadge() {
-        val lab = railLabs.getOrNull(1) ?: return
+        val lab = railLabs.getOrNull(railTabs.indexOf(1)) ?: return   // (v1582) مكان «الاشتراكات» مش ثابت بعد إضافة زرار البحث
         val n = if (navSel == 1) 0 else try { YtNotify.badgeCount() } catch (_: Throwable) { 0 }
         lab.text = "الاشتراكات" + if (n > 0) " (" + (if (n > 99) "99+" else n.toString()) + ")" else ""
     }
@@ -938,7 +936,16 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (!railBarHooked) { val bv = try { MtFloat.barOf(act) } catch (_: Throwable) { null }; if (bv != null) { railBarHooked = true; bv.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> try { r.post { railInset() } } catch (_: Throwable) {} } } }
         val lp = r.layoutParams as? FrameLayout.LayoutParams ?: return
         val bt = try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }
-        val b = if (bt > 0) bt + ui.dp(8) else ui.dp(12)
+        // (v1582 — بطلب علي) أول فتحة: الشريط السفلي لسه ما اتعمله layout فـbarTop=0 وكان الهامش 12 بينزّل الريل لمستوى شريط النظام وبعد شوية يقفز لمكانه. دلوقتي بنقيس الشريط يدوي (measure) لما يكون لسه ما اتقاسش ← الريل ثابت من أول فريم
+        val b = if (bt > 0) bt + ui.dp(8) else {
+            val bv = try { MtFloat.barOf(act) } catch (_: Throwable) { null }
+            val mh = try { bv?.let { v ->
+                val pw = (v.parent as? View)?.width ?: act.resources.displayMetrics.widthPixels
+                v.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                v.measuredHeight + ((v.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0)
+            } ?: 0 } catch (_: Throwable) { 0 }
+            if (mh > 0) mh + ui.dp(8) else ui.dp(12)
+        }
         if (lp.bottomMargin != b) { lp.bottomMargin = b; r.layoutParams = lp }
         // الدوك فوق الريل (الريل لازق فوق الشريط)
         if (::ytDock.isInitialized) { ytDock.extraBottom = if (r.visibility == View.VISIBLE) (if (r.height > 0) r.height else ui.dp(52)) + ui.dp(8) else 0; ytDock.reinset() }

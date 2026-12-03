@@ -92,8 +92,8 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
         val model = GroqPlug.modelName()
         val isWav = wav.size > 4 && wav[0] == 'R'.code.toByte() && wav[1] == 'I'.code.toByte() && wav[2] == 'F'.code.toByte() && wav[3] == 'F'.code.toByte()
-        val pk0 = if (isWav && !aacBad) try { AudioEnc.pack(wav).takeIf { !it.mime.endsWith("wav") } } catch (_: Throwable) { null } else null
-        val m4 = pk0?.let { AudioEnc.toM4a(it.bytes) }
+        val pk0 = if (isWav && !aacBad) try { AudioEnc.packM4a(wav) ?: AudioEnc.pack(wav).takeIf { !it.mime.endsWith("wav") }?.let { AudioEnc.Packed(AudioEnc.toM4a(it.bytes) ?: return@let null, "audio/mp4", it.srcSize) } } catch (_: Throwable) { null } else null   // (v1582) ترميز m4a مباشر أولًا (MediaMuxer رسمي) — تغليف toM4a اليدوي احتياطي بس
+        val m4 = pk0?.bytes
         val prompt = if (lang == "ar") GroqApi.AR_PROMPT else ""
         val (dl, raw) = withKeys(kit) { key ->
             if (m4 != null) {

@@ -62,6 +62,84 @@ object AudioEnc {
         22050 -> 7; 16000 -> 8; 12000 -> 9; 11025 -> 10; 8000 -> 11; else -> -1
     }
 
+    /**
+     * (v1582) ترميز WAV ← AAC مباشرة جوه حاوية m4a في مسار واحد (MediaCodec + MediaMuxer) — بدل ترميز ADTS ثم تغليف يدوي بـtoM4a.
+     * السبب: تغليف toM4a اليدوي (parse ADTS + csd-0 مركّب يدوي + ByteBuffer.wrap بأوفست) كان ممكن يطلّع m4a معيوب على بعض الأجهزة/المحاكيات ← جروك يفكّه ضوضاء ← هلوسة «you»/«أنت».
+     * هنا الحاوية والـcsd والتوقيتات كلها من الـMediaMuxer الرسمي — مفيش تغليف يدوي خالص. null = فشل (الطالب بيرجع للمسار القديم/WAV).
+     */
+    fun packM4a(wav: ByteArray): Packed? {
+        if (preset() == NORMAL || lossless.get() == true || !isWav(wav)) return null
+        val ctx = TrWizard.appCtx ?: return null
+        val tries = if (preset() == LOW) intArrayOf(32000) else if (goodBr > 0) intArrayOf(goodBr) else LADDER
+        for (br in tries) {
+            for (soft in listOf(false, true)) {
+                try {
+                    val f = java.io.File(ctx.cacheDir, "gq_" + System.nanoTime() + ".m4a")
+                    val b = aacM4a(wav, br, soft, f)
+                    try { f.delete() } catch (_: Throwable) {}
+                    if (b != null && b.size > 64 && b.size < wav.size * 0.8) return Packed(b, "audio/mp4", wav.size)
+                } catch (_: Throwable) {}
+            }
+        }
+        return null
+    }
+
+    /** (v1582) ترميز AAC ← m4a مباشرة: الـMediaMuxer بياخد الـcsd والفريمات من المشفّر نفسه (النمط الرسمي المعروف) */
+    private fun aacM4a(wav: ByteArray, bitrate: Int, soft: Boolean, f: java.io.File): ByteArray? {
+        val rate = (wav[24].toInt() and 255) or ((wav[25].toInt() and 255) shl 8) or ((wav[26].toInt() and 255) shl 16) or ((wav[27].toInt() and 255) shl 24)
+        if (freqIdx(rate) < 0) return null
+        val total = wav.size - 44
+        if (total < rate / 5) return null
+        val fmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1)
+        fmt.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+        fmt.setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+        fmt.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
+        val codec = if (soft) MediaCodec.createByCodecName(softEncName() ?: throw IllegalStateException("no soft aac")) else MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        var mx: android.media.MediaMuxer? = null
+        var track = -1; var started = false; var frames = 0
+        try {
+            codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.start()
+            mx = android.media.MediaMuxer(f.absolutePath, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val info = MediaCodec.BufferInfo()
+            var pos = 0; var fed = 0L; var eosSent = false; var done = false
+            val deadline = System.currentTimeMillis() + (if (soft) 60_000L else 20_000L)
+            while (!done) {
+                if (System.currentTimeMillis() > deadline) throw IllegalStateException("aacM4a timeout")
+                if (!eosSent) {
+                    val ii = codec.dequeueInputBuffer(5000)
+                    if (ii >= 0) {
+                        val ib = codec.getInputBuffer(ii)!!
+                        ib.clear()
+                        val n = minOf(ib.capacity() and 1.inv(), total - pos)
+                        val pts = fed * 1_000_000L / rate
+                        if (n <= 0) { codec.queueInputBuffer(ii, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM); eosSent = true }
+                        else { ib.put(wav, 44 + pos, n); codec.queueInputBuffer(ii, 0, n, pts, 0); pos += n; fed += n / 2 }
+                    }
+                }
+                val oi = codec.dequeueOutputBuffer(info, 5000)
+                if (oi == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    if (started) throw IllegalStateException("format changed twice")
+                    track = mx.addTrack(codec.outputFormat); mx.start(); started = true
+                } else if (oi >= 0) {
+                    if ((info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && started) {
+                        val ob = codec.getOutputBuffer(oi)!!
+                        ob.position(info.offset); ob.limit(info.offset + info.size)
+                        mx.writeSampleData(track, ob, info); frames++
+                    }
+                    if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) done = true
+                    codec.releaseOutputBuffer(oi, false)
+                }
+            }
+            if (frames > 0) { mx.stop(); mx.release(); mx = null }
+            return if (frames > 0) f.readBytes() else null
+        } catch (_: Throwable) { return null } finally {
+            try { codec.stop() } catch (_: Throwable) {}
+            try { codec.release() } catch (_: Throwable) {}
+            try { mx?.release() } catch (_: Throwable) {}
+        }
+    }
+
     /** (v1454) تغليف AAC ADTS الخام في حاوية m4a (من غير إعادة ترميز) */
     fun toM4a(adtsBytes: ByteArray): ByteArray? {
         val ctx = TrWizard.appCtx ?: return null

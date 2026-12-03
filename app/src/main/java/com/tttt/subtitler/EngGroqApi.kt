@@ -49,12 +49,13 @@ object GroqApi {
                 w("--$b\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n" + model + "\r\n")
                 w("--$b\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n")
                 w("--$b\r\nContent-Disposition: form-data; name=\"timestamp_granularities[]\"\r\n\r\nsegment\r\n")
+                w("--$b\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n")   // (v1582) temperature=0 زي مسار «تفريغ جروك» القديم الشغال — بيقلّل الهلوسة
                 if (lang.isNotBlank() && lang != "auto") w("--$b\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n" + lang + "\r\n")
                 if (prompt.isNotBlank()) w("--$b\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n" + prompt + "\r\n")
                 w("--$b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\nContent-Type: " + mime + "\r\n\r\n")
                 o.write(bytes); w("\r\n--$b--\r\n")
                 val body = o.toByteArray()
-                log("📤 رفع " + body.size / 1024 + "KB (محاولة " + attempt + ")")
+                log("📤 رفع " + body.size / 1024 + "KB " + fileName + " (محاولة " + attempt + ")")   // (v1582) الصيغة في اللوج (wav/m4a) عشان تشخيص الجهاز
                 val c = java.net.URL(ASR_URL).openConnection() as java.net.HttpURLConnection
                 try {
                     c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20000; c.readTimeout = 180000
