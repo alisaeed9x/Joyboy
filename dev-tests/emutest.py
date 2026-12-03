@@ -664,6 +664,20 @@ def suite_e(req, report):
     shot("E9_final")
 
 
+def pull_session_log():
+    """يسحب لوج التطبيق الداخلي (LogStore files/session_log.txt) للآرتيفاكت ويطبع سطور البدء/الأخطاء — تشخيص ليه الترجمة ما بدأتش"""
+    try:
+        run(f"adb pull /data/data/{PKG}/files/session_log.txt {OUT}/session_log.txt", timeout=30)
+        txt = open(f"{OUT}/session_log.txt", encoding="utf-8", errors="replace").read()
+        keys = ["بدء الترجمة", "autotr", "مؤجّل", "مفتاح", "موديل", "فشل", "⛔", "⚠", "بدأ المحرك", "فتح فيديو"]
+        hits = [l for l in txt.splitlines() if any(k in l for k in keys)]
+        for l in hits[-25:]:
+            log("session_log: " + l[:180])
+        log(f"session_log: {len(txt.splitlines())} سطر إجمالي")
+    except Exception as e:
+        log("session_log pull failed: " + str(e))
+
+
 def start_translation(video, vtype=""):
     """يفتح الفيديو ويدوس ترجم؛ بيكشف حائط يوتيوب (Sign in to confirm not a bot) ويدوس «جزب تاني» حتى 6 مرات. vtype = MIME (مثلًا video/mp4 لمصدر محلي مباشر)"""
     adb(f"shell am force-stop {PKG}")
@@ -693,6 +707,7 @@ def start_translation(video, vtype=""):
         d = dump()
         if find_node(d, "ترجم") or find_node(d, "Translate"):
             return click_any(["ترجم", "Translate", "ترجمة"], timeout=15)
+    pull_session_log()
     return False
 
 
