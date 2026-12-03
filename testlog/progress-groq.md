@@ -1,11 +1,5 @@
-# progress groq — 08:49:22 UTC
+# progress groq — 08:52:24 UTC
 ```
-{"v":"15.81","sid":"20261203-083825","n":55,"ts":"08:42:18","topic":"تنقّل","kind":"tap","id":"","btn":"شريط التنقل","exp":"يفتح صفحة «المتصفح»","act":"","ok":true}
-{"v":"15.81","sid":"20261203-083825","n":58,"ts":"08:44:04","topic":"تنقّل","kind":"tap","id":"","btn":"شريط التنقل","exp":"يفتح صفحة «الفيديوهات»","act":"","ok":true}
-{"v":"15.81","sid":"20261203-083825","n":1,"ts":"08:38:25","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
-{"v":"15.81","sid":"20261203-083825","n":2,"ts":"08:38:25","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
-{"v":"15.81","sid":"20261203-083825","n":3,"ts":"08:38:25","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
-{"v":"15.81","sid":"20261203-083825","n":4,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":5,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":6,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":7,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_id","exp":"","act":"","ok":true}
@@ -56,8 +50,14 @@
 {"v":"15.81","sid":"20261203-083825","n":52,"ts":"08:39:03","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: app_lang","exp":"","act":"ar","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":53,"ts":"08:39:03","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lang_chosen","exp":"","act":"1","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":56,"ts":"08:43:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
+{"v":"15.81","sid":"20261203-083825","n":61,"ts":"08:50:14","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
+{"v":"15.81","sid":"20261203-085202","n":1,"ts":"08:52:02","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
+{"v":"15.81","sid":"20261203-085202","n":2,"ts":"08:52:02","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
+{"v":"15.81","sid":"20261203-085202","n":3,"ts":"08:52:02","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: pub_hist","exp":"","act":"v?browser?https://py.tedcdn.com/consus/projects/00/12/51/016","ok":true}
+{"v":"15.81","sid":"20261203-085202","n":5,"ts":"08:52:13","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1122877","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":54,"ts":"08:42:18","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 🌐","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":57,"ts":"08:44:04","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":59,"ts":"08:45:39","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 1.6 MB","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":60,"ts":"08:47:22","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-083825","n":62,"ts":"08:51:42","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ▶","exp":"في MainActivity","act":"","ok":true}
 ```
