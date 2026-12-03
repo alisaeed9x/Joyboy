@@ -25,11 +25,14 @@ def log(s):
 
 def foreground_pkg():
     # mResumedActivity هو التطبيق المرئي فعلًا — من غير fallback: نافذة overlay بتاعة التطبيق كانت بتدّي نتيجة إيجابية كاذبة
-    out = adb("shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity'", timeout=30)
+    # topResumedActivity بس (سطر واحد فريد) — mResumedActivity بتتكرر لكل task فبتدّي نتيجة غلط
+    out = adb("shell dumpsys activity activities | grep -i 'topResumedActivity'", timeout=30)
     m = re.search(r"([A-Za-z0-9._]+)/[A-Za-z0-9.$_]+", out)
     if m:
         return m.group(1)
-    return "?"
+    out = adb("shell dumpsys window | grep mCurrentFocus", timeout=20)
+    m = re.search(r"([A-Za-z0-9._]+)/[A-Za-z0-9.$_]+", out)
+    return m.group(1) if m else "?"
 
 def ensure_app(tries=3):
     # التأكد إن التطبيق في المقدمة فعلًا قبل أي ضغطة؛ إعادة تشغيل بالـmonkey لو طلعنا بره
