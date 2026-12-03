@@ -678,6 +678,12 @@ def start_translation(video, vtype=""):
             continue
         if find_node(d, "ترجم") or find_node(d, "Translate"):
             return click_any(["ترجم", "Translate", "ترجمة"], timeout=15)
+        # (v1581) أزرار المشغّل بتتخبّى أوتوماتيك أثناء التشغيل (الهيراركي بيبقى فيه الهاد بس) — دوسة في نص الشاشة بتظهرها قبل إعادة الفحص
+        tap_frac(0.5, 0.5); time.sleep(2)
+        dismiss_popups()
+        d = dump()
+        if find_node(d, "ترجم") or find_node(d, "Translate"):
+            return click_any(["ترجم", "Translate", "ترجمة"], timeout=15)
     return False
 
 
