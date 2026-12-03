@@ -1,4 +1,4 @@
-# progress gemini — 10:33:21 UTC
+# progress gemini — 10:36:31 UTC
 ```
 {"v":"15.81","sid":"20261203-102841","n":55,"ts":"10:31:08","topic":"تنقّل","kind":"tap","id":"","btn":"شريط التنقل","exp":"يفتح صفحة «الفيديوهات»","act":"","ok":true}
 {"v":"15.81","sid":"20261203-102841","n":1,"ts":"10:28:41","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
@@ -54,6 +54,8 @@
 {"v":"15.81","sid":"20261203-102841","n":51,"ts":"10:28:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1264","ok":true}
 {"v":"15.81","sid":"20261203-102841","n":52,"ts":"10:28:55","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-102841","n":53,"ts":"10:28:55","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist_mig","exp":"","act":"390","ok":true}
+{"v":"15.81","sid":"20261203-102841","n":57,"ts":"10:34:17","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-102841","n":54,"ts":"10:31:08","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-102841","n":56,"ts":"10:32:43","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 110 KB","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-102841","n":58,"ts":"10:34:24","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
 ```
