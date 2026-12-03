@@ -519,6 +519,28 @@ class HlsSource(
         throw last ?: IOException("فشل التحميل")
     }
 
+    /** (v1583 — قرار علي: مفيش تحميل مرتين) مقاطع HLS بتتقرا من NetCache (كاش التشغيل المشترك): اللي اتشغّل مايتحمّلش تاني، واللي الترجمة حمّلته التشغيل يلاقيه جاهز. الكاش بيخزّن البايتات الخام زي التشغيل بالظبط (الفك والتنضيف بعدين)، ولو مسار الكاش فشل بنرجع للتحميل المباشر. */
+    private fun hdrFull(): Map<String, String> = if (hdr.keys.any { it.equals("User-Agent", true) }) hdr else hdr + ("User-Agent" to UA)
+    private fun netSeg(u: String, off: Long, len: Long): ByteArray {
+        try {
+            val probe = if (len > 0) len else 512L * 1024 * 1024
+            val already = NetCache.cachedBytes(ctx, u, if (off >= 0) off else 0L, probe)
+            val ds = NetCache.single(ctx, hdrFull())
+            try {
+                val spec = androidx.media3.datasource.DataSpec.Builder().setUri(u).apply { if (off >= 0 && len > 0) { setPosition(off); setLength(len) } }.build()
+                ds.open(spec)
+                val out = java.io.ByteArrayOutputStream(if (len > 0 && len <= 64L * 1024 * 1024) len.toInt() else 128 * 1024)
+                val buf = ByteArray(64 * 1024)
+                while (true) { val n = ds.read(buf, 0, buf.size); if (n < 0) break; out.write(buf, 0, n) }
+                val b = out.toByteArray()
+                if (b.isEmpty()) throw IOException("مقطع HLS فاضي من الكاش/الشبكة")
+                NetUse.mediaV((b.size.toLong() - already).coerceAtLeast(0L))   // بس اللي جه من النت فعلًا (زي HttpRangeSource)
+                return if (off >= 0 && len > 0 && b.size > len) b.copyOf(len.toInt()) else b
+            } finally { try { ds.close() } catch (_: Throwable) {} }
+        } catch (_: Throwable) { /* رجوع للمسار المباشر القديم */ }
+        return http(u, off, len)
+    }
+
     // ---------- القوائم ----------
     @Synchronized private fun load(): Hls.Media {
         media?.let { return it }
@@ -579,7 +601,7 @@ class HlsSource(
         val lock = locks.getOrPut(name) { Any() }
         synchronized(lock) {
             if (f.exists() && f.length() > 0) return f
-            var b = http(s.url, s.off, s.len)
+            var b = netSeg(s.url, s.off, s.len)
             val k = s.key
             if (k != null && k.method == "AES-128") b = decrypt(b, s, k)
             b = Hls.clean(b, hasMap)
@@ -598,7 +620,7 @@ class HlsSource(
         if (f.exists() && f.length() > 0) return f
         synchronized(locks.getOrPut(f.name) { Any() }) {
             if (f.exists() && f.length() > 0) return f
-            val part = File(dir, f.name + ".part"); part.writeBytes(http(mu, m.mapOff, m.mapLen))
+            val part = File(dir, f.name + ".part"); part.writeBytes(netSeg(mu, m.mapOff, m.mapLen))
             if (!part.renameTo(f)) { f.writeBytes(part.readBytes()); part.delete() }
             mine.add(f.name.removeSuffix(".map"))
         }

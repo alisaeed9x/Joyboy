@@ -2734,7 +2734,7 @@ open class PlayerActivity : Activity(), Host {
             runOnUiThread { try { player.seekTo(0) } catch (_: Throwable) {}; try { if ((SourceMode.get() == SourceMode.HYBRID || SourceMode.get() == SourceMode.HARDHYBRID) && ::visual.isInitialized) { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}; trAsked = true; beginTranslate() }   // (v1530) «من الأول وجديد» في الهجين بيمسح المحفوظ البصري كمان · (v1550) + صوت مع هاردسب
         }.apply { isDaemon = true }.start()
     }
-    /** (v1566 — بند ٩ من ليستة علي) ويشبر/مونشاين عند ضغطة «ترجم»: لو فيه أكتر من موديل منزّل بنسأل أنهي موديل (وفي ويشبر لغة الكلام كمان) — مفيش بدء صامت بموديل افتراضي. true = السؤال اتعرض والبدء بيكمّل من جواه */
+    /** (v1566 — بند ٩ من ليستة علي) مونشاين/سينس عند ضغطة «ترجم»: لو فيه أكتر من موديل منزّل بنسأل أنهي موديل (ولغة الكلام كمان لو المحرك بيدعمها) — مفيش بدء صامت بموديل افتراضي. true = السؤال اتعرض والبدء بيكمّل من جواه */
     private fun localModelAskIfNeeded(): Boolean {
         val pl = try { EngineRegistry.current() } catch (_: Throwable) { return false }
         val items = try { pl.localModelItems() } catch (_: Throwable) { emptyList() }

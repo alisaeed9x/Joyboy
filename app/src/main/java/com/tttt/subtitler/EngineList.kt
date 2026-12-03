@@ -6,12 +6,11 @@ package com.tttt.subtitler
  */
 object EngineList {
     /** كل المحركات المركّبة */
-    val BASE: List<EnginePlug> by lazy {   // (v1543) كل محرك بيتهيأ لوحده جوه صيد: محرك ميت مايوقفش الباقي ولا فتح البرنامج (ويشبر مخفي لو مش arm64 زي v1532)
+    val BASE: List<EnginePlug> by lazy {   // (v1543) كل محرك بيتهيأ لوحده جوه صيد: محرك ميت مايوقفش الباقي ولا فتح البرنامج
         val l = ArrayList<EnginePlug>(4)
         try { l.add(GemPlug) } catch (_: Throwable) {}
         try { l.add(GroqPlug) } catch (_: Throwable) {}
         try { l.add(MoonPlug) } catch (_: Throwable) {}
-        try { if (WhisperPlug.available()) l.add(WhisperPlug) } catch (_: Throwable) {}
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
         l
     }
