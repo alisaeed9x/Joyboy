@@ -1,0 +1,28 @@
+name: Device Test Gemini
+
+# رن مستقل لمحرك gemini: بيشتغل لما dev-tests/requests/gemini.json يتعدّل أو يدويًا.
+# concurrency group لوحده — مفيش push بيلغي رن محرك تاني.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dev-tests/requests/gemini.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-test-gemini
+  cancel-in-progress: false
+
+jobs:
+  call:
+    uses: ./.github/workflows/device-test-engine.yml
+    secrets: inherit
+    with:
+      engine: gemini
+      request_file: dev-tests/requests/gemini.json
+      runner: ubuntu-latest
+      arch: x86_64
+      timeout: 120
