@@ -284,17 +284,23 @@ def audit_screen(sname, report):
 def suite_audit():
     report = ["# تقرير تدقيق الواجهة (UI audit)\n", "كل زرار اتداس فعلي على المحاكي واتسجل تأثيره.\n"]
     adb(f"shell am force-stop {PKG}")
-    adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    adb(f"shell am start -n {PKG}/com.tttt.subtitler.MainActivity")   # مش monkey: أيقونة الريموت العشوائية فيها بَج قفل
+    ensure_app()
     time.sleep(10)
     for _ in range(3):
         dismiss_popups(); time.sleep(2)
     for sname, nav in (("home", None), ("youtube", ["يوتيوب", "YouTube"]), ("browser", ["المتصفح", "Browser"]), ("more", ["المزيد", "More"]), ("settings", ["الإعدادات", "Settings"])):
+        ensure_app()
         if nav:
             if not click_any(nav, timeout=10):
                 report.append(f"\n## شاشة {sname} — مش قادر أوصلها (زرار {'/'.join(nav)} MISS)")
                 continue
+            if not wait_foreground(30):
+                fail(f"audit {sname}: app left foreground after nav")
             time.sleep(4)
             dismiss_popups()
+        if foreground_pkg() != PKG:
+            fail(f"audit {sname}: not foreground before audit")
         audit_screen(sname, report)
         # رجوع للهوم قبل الشاشة اللي بعدها
         adb("shell input keyevent 4"); time.sleep(1); adb("shell input keyevent 4"); time.sleep(2)
@@ -524,11 +530,11 @@ def suite_proof():
 def main():
     req = {}
     try:
-        req = json.load(open("dev-tests/test-request.json", encoding="utf-8"))
+        req = json.load(open(os.environ.get("EMUREQ", "dev-tests/test-request.json"), encoding="utf-8"))
     except Exception:
         pass
     video = req.get("video", "https://youtu.be/aqz-KE-bpKQ")
-    run_c = bool(os.environ.get("GEMINI_KEYS") or os.environ.get("GEMINI_KEY") or os.environ.get("GROQ_KEYS") or os.environ.get("GROQ_KEY")) and req.get("suite", "A") != "A"
+    run_c = bool(os.environ.get("GEMINI_KEYS") or os.environ.get("GEMINI_KEY") or os.environ.get("GROQ_KEYS") or os.environ.get("GROQ_KEY")) and req.get("suite", "A") == "C"
 
     # ===== Suite A: إثبات حتمي لشاشة واحدة (رن أحمر عند أي فشل) =====
     if req.get("suite", "A") == "A":
@@ -536,6 +542,14 @@ def main():
             suite_proof()
         finally:
             pull_checklog("A")
+            open(f"{OUT}/summary.txt", "w", encoding="utf-8").write("\n".join(LOG) + "\n")
+        return
+    # ===== Suite D: تدقيق الواجهة — مسار مستقل حتمي (من غير السموك القديم ولا مفاتيح) =====
+    if req.get("suite") == "D":
+        try:
+            suite_audit()
+        finally:
+            pull_checklog("D")
             open(f"{OUT}/summary.txt", "w", encoding="utf-8").write("\n".join(LOG) + "\n")
         return
     adb(f"shell am force-stop {PKG}")
