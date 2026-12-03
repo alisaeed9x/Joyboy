@@ -58,6 +58,7 @@ object I18n {
         Cfg.put("app_lang", c)
         Cfg.put("lang_chosen", "1")
         synchronized(this) { loadedFor = ""; mem.clear() }
+        synchronized(pending) { pending.clear() }
         refreshAll()
     }
     fun setTranslationLang(c: String) { Cfg.put("tr_lang", c) }
@@ -156,7 +157,7 @@ object I18n {
         return null
     }
 
-    /** نص الواجهة بلغة التطبيق (العربي يرجع زي ما هو) */
+    /** نص الواجهة بلغة التطبيق (العربي يرجع زي ما هو). النص الناقص بيتسجّل للترجمة التلقائية (v1598) */
     fun tr(s: String): String {
         val l = code()
         if (l == "ar" || s.length < 2 || s.length > 200 || !hasArabic(s)) return s
@@ -168,7 +169,50 @@ object I18n {
             val v = mem[s]
             if (v != null) return v
         }
+        enqueue(s)
         return s
+    }
+
+    // (v1598) الترجمة التلقائية للواجهة: أي نص عربي ظاهر ومش في القاموس/الكاش بيتجمّع في طابور،
+    // وخيط واحد بيترجمه دفعات (40 نص) عن طريق GFreeTr — جوجل المجانية بلا مفتاح ولا حساب — وبيكاشّه في i18n_<lang>.json على الجهاز.
+    // أول ظهور للنص بيبقى عربي لحد ما الترجمة توصل (ثواني)، وبعدها بيتعرض مترجم دايمًا حتى أوفلاين. ما اتجرّبش على جهاز.
+    private val pending = LinkedHashSet<String>()
+    @Volatile private var workerOn = false
+
+    private fun enqueue(s: String) {
+        if (code() == "ar") return
+        val add = synchronized(pending) { if (pending.size < 4000 && !pending.contains(s)) { pending.add(s); true } else false }
+        if (add) startWorker()
+    }
+
+    private fun napI(ms: Long) { try { Thread.sleep(ms) } catch (_: InterruptedException) {} }
+
+    private fun startWorker() {
+        synchronized(this) { if (workerOn) return; workerOn = true }
+        Thread {
+            try {
+                while (true) {
+                    val lang = code()
+                    if (lang == "ar") break
+                    load(lang)
+                    val batch = synchronized(pending) {
+                        if (pending.isEmpty()) null else { val b = pending.take(40); pending.removeAll(b.toSet()); b }
+                    } ?: break
+                    val todo = batch.filter { synchronized(this) { !mem.containsKey(it) } }
+                    if (todo.isNotEmpty()) {
+                        var hit = false
+                        try {
+                            val r = GFreeTr.translate(todo, tl = lang, sl = "auto")
+                            for (i in todo.indices) {
+                                val v = r.getOrNull(i)
+                                if (!v.isNullOrBlank() && v != todo[i]) { synchronized(this) { mem[todo[i]] = v }; hit = true }
+                            }
+                        } catch (_: Throwable) { napI(5000) }
+                        if (hit) { save(lang); main.post { refreshAll() } }
+                    }
+                }
+            } finally { synchronized(this) { workerOn = false } }
+        }.apply { isDaemon = true; name = "i18n-tr" }.start()
     }
 
     /** بيتنده من IconTextView.setText */
