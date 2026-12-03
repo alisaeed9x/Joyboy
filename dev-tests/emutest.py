@@ -668,7 +668,11 @@ def start_translation(video, vtype=""):
     """يفتح الفيديو ويدوس ترجم؛ بيكشف حائط يوتيوب (Sign in to confirm not a bot) ويدوس «جزب تاني» حتى 6 مرات. vtype = MIME (مثلًا video/mp4 لمصدر محلي مباشر)"""
     adb(f"shell am force-stop {PKG}")
     # (v1581) autotr: التطبيق نفسه بيبدأ الترجمة لوحده عند فتح الفيديو (Player.kt:6276) — أضمن من صيد زرار «ترجم» اللي بيتخبّى مع الكروم في ملء الشاشة
-    adb(f'shell am start -a android.intent.action.VIEW -d "{video}"' + (f" -t {vtype}" if vtype else "") + " --ez autotr true" + f" {PKG}")
+    # مهم: VIEW عبر Main بيرمي الإكستراز (Main.kt:955 → playClip بيبني intent جديد) — للينكات المباشرة بنشغّل PlayerActivity بنفسها بإكسترا url + autotr
+    if re.search(r"\.(mp4|m3u8|webm|mkv|mp3|m4a)(\?|$)", video):
+        adb(f'shell am start -n {PKG}/com.tttt.subtitler.PlayerActivity --es url "{video}" --ez autotr true')
+    else:
+        adb(f'shell am start -a android.intent.action.VIEW -d "{video}"' + (f" -t {vtype}" if vtype else "") + " --ez autotr true" + f" {PKG}")
     for tries in range(6):
         time.sleep(15)
         dismiss_popups()
