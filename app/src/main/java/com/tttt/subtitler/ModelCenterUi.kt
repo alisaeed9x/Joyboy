@@ -12,11 +12,17 @@ import android.os.StatFs
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 
 /**
- * (v1594 — تصميم معتمد من علي ٣:٤٨م «تمام اشتغل»، بعد رسمة mockup اتوافق عليها) ⬇ مركز التحميلات — صفحة واحدة:
+ * (v1600 — تنفيذ التصميم المعتمد من علي ١١:٤٢م «يلا نشتغل يلا» بعد تخيّل mockup اتبعتله واتوافق عليه:
+ * مركز التحميلات فقط بشكل صور ChatGPT المرجعية بتاعته — ماسكوت وأيقونات PNG من حزمته (drawable-nodpi/mc_*)،
+ * كروت صف-واحد: أيقونة + اسم + نبذة + حجم/رخصة/نسخة + بيل حالة (جاهز/تحديث/استكمال/تحميل) + شريط «تحديث متاح»،
+ * رأس فيه الماسكوت وباتش عدد التحديثات، كارت مساحة بأيقونة وزرار «إدارة التخزين»، وزرار «فحص التحديثات» العريض.
+ * PNG فقط — ممنوع SVG (قاعدة علي). الأيقونات الناقصة من الحزمة بتقع تلقائيًا على تايل الإيموجي القديم لحد ما تجهز.
+ * v1594 — تصميم معتمد من علي ٣:٤٨م «تمام اشتغل»، بعد رسمة mockup اتوافق عليها) ⬇ مركز التحميلات — صفحة واحدة:
  * شريط «المساحة المستخدمة» فوق (مع زرار فحص التحديثات)، وأقسام قابلة للطي (أقسام اللغات بأعلامها من تسجيل المحرك: الإنجليزية/اليابانية/العربية/الصينية·الكورية، متعدد اللغات، أدوات ذكية، إضافات)،
  * وكل موديل كارت صغير في عمودين: أيقونة + اسم + نبذة سطر واحد + حجم/رخصة + حالة واضحة بكلمات + زرار رئيسي واحد حسب الحالة (تنزيل/إيقاف/استكمال/حدّث) ومفتاح 🟢/⚪ للأدوات.
  * ضغطة على الكارت = بطاقة التفاصيل الكاملة (الوصف + الرخصة + النسخة + كل الأفعال: جرّب/تحديث/إعادة تحميل/من الأول/حذف) — بدل الضغطة المطوّلة.
@@ -96,98 +102,100 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     private fun shortLicense(l: String): String = l.substringBefore(" (").take(14)
 
-    // ── كارت موديل صغير (عمودين) ──
+    // ── (v1600) أيقونة PNG لكل موديل من حزمة علي — اللي ملهوش صورة لسه بيرجع لتايل الإيموجي ──
+    private fun iconResFor(e: ModelDl.Entry): Int = when {
+        e.id.contains("vad") -> R.drawable.mc_vad
+        e.id.contains("moon") -> if (e.sub.contains("يابان")) R.drawable.mc_sakura else R.drawable.mc_moon
+        e.id.contains("sense") -> R.drawable.mc_equalizer
+        e.id.contains("lid") -> R.drawable.mc_abc
+        e.id.contains("ocr") -> R.drawable.mc_ocr
+        e.id.contains("kara") -> R.drawable.mc_karaoke
+        e.id.contains("punct") -> R.drawable.mc_punct
+        e.id.contains("gtcrn") -> R.drawable.mc_mic
+        else -> 0
+    }
+
+    // أيقونات «عارية» (شفافة بلا تايل من التوليد) — بتحتاج تايل ملوّن وراها زي تايل الإيموجي عشان تبان متسقة
+    private fun isBareIcon(res: Int) = res == R.drawable.mc_karaoke || res == R.drawable.mc_punct || res == R.drawable.mc_vad
+
+    private fun cardIcon(e: ModelDl.Entry, tint: Int, emoji: String): View {
+        val res = iconResFor(e)
+        return if (res != 0) ImageView(act).apply {
+            setImageResource(res); scaleType = ImageView.ScaleType.FIT_CENTER
+            if (isBareIcon(res)) {
+                background = ui.box(blend(th.card, tint, 0.30f), blend(th.border, tint, 0.6f), 12)
+                setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7))
+            }
+        } else ui.text(emoji, 20f, th.text).apply {
+            gravity = Gravity.CENTER
+            background = ui.box(blend(th.card, tint, 0.30f), blend(th.border, tint, 0.6f), 12)
+        }
+    }
+
+    private fun stPill(t: String, bg: Int, fg: Int, f: (() -> Unit)?): View = ui.text(t, 10.5f, fg, true).apply {
+        gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5))
+        background = ui.box(bg, fg, 11)
+        if (f != null) setOnClickListener { f() }
+    }
+
+    // ── (v1600) كارت موديل — صف واحد بشكل التصميم المعتمد: أيقونة + نصوص + بيل حالة ──
     private fun modelCard(e: ModelDl.Entry, tint: Int): View {
         val card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
-            background = ui.box(blend(th.surface, tint, 0.10f), blend(th.border, tint, 0.45f), 14)
-            minimumHeight = ui.dp(112)
+            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+            background = ui.box(th.card, th.border, 16)
         }
         val (emoji, name) = splitLabel(e.label)
-        // الصف الأول: أيقونة + اسم
-        val row1 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        row1.addView(ui.text(emoji, 15f, th.text).apply {
-            gravity = Gravity.CENTER
-            background = ui.box(blend(th.card, tint, 0.30f), blend(th.border, tint, 0.6f), 10)
-        }, LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)))
-        row1.addView(ui.text(name, 13f, th.text, true).apply {
-            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(ui.dp(7), 0, 0, 0)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(row1)
-        // شارات: مقترح / تحديث
-        val chips = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val cStar = chip("⭐ موصى به", 0xFFE0B45C.toInt(), 0xFF241C0A.toInt())
-        val cUpd = chip("⬆ تحديث", 0xFFE0B45C.toInt(), 0xFF241C0A.toInt())
-        chips.addView(cStar, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(5) })
-        chips.addView(cUpd)
-        card.addView(chips, lp(-1, -2, 3))
-        // نبذة سطر واحد + حجم/رخصة
-        card.addView(ui.text(e.note, 10f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 3))
-        card.addView(ui.text("~" + e.approxMb + "MB · " + shortLicense(e.license), 10f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 1))
-        // منطقة الحالة: سطر حالة + زرار رئيسي واحد (+ مفتاح الأدوات) + شريط تقدم
-        val stLine = ui.text("", 10.5f, th.muted, true).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
-        val btnRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val updStrip = chip("⬆ تحديث متاح", 0xFFF2A323.toInt(), 0xFF3A2A05.toInt())
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        row.addView(cardIcon(e, tint, emoji), LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
+        val txtCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), 0, 0, 0) }
+        val nameRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        nameRow.addView(ui.text(name, 13.5f, th.text, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
+        val cStar = ui.text("⭐", 11f, th.text)
+        nameRow.addView(cStar, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
+        txtCol.addView(nameRow)
+        txtCol.addView(ui.text(e.note, 10.5f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 1))
+        val meta = ui.text("", 10f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
+        txtCol.addView(meta, lp(-1, -2, 1))
+        row.addView(txtCol, LinearLayout.LayoutParams(0, -2, 1f))
+        val stCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        row.addView(stCol, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
+        card.addView(row)
+        card.addView(updStrip, lp(-2, -2, 6))
         val bar = Bar(act, tint)
-        val barLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) }
+        val barLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }
         fun paint() {
             val st = ModelDl.state(e.id)
             val ready = ModelDl.ready(e) != null
             val have = ModelDl.sizeOnDisk(e)
-            val mode = when {
-                st.running -> 1
-                ready -> 2
-                st.error.isNotEmpty() -> 4
-                st.paused || have > 0 -> 3
-                else -> 0
-            }
             val upd = st.updAvail && !st.running
             cStar.visibility = if (e.star) View.VISIBLE else View.GONE
-            cUpd.visibility = if (upd) View.VISIBLE else View.GONE
-            chips.visibility = if (e.star || upd) View.VISIBLE else View.GONE
-            btnRow.removeAllViews()
+            updStrip.visibility = if (upd) View.VISIBLE else View.GONE
+            meta.text = "~" + e.approxMb + "MB · " + shortLicense(e.license) + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: "")
+            stCol.removeAllViews()
             card.removeView(bar)
-            when (mode) {
-                1 -> {
+            when {
+                st.running -> {
                     val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
-                    stLine.text = "🚀 " + pct + "٪ · " + (if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—") + " · ⏳ " + ModelDl.fmtEta(st)
-                    stLine.setTextColor(th.text)
-                    btnRow.addView(pill("⏸ إيقاف", 0) { ModelDl.pause(e.id) })
-                    bar.pct = pct; bar.invalidate()
-                    card.addView(bar, barLp)
+                    stCol.addView(stPill("⏸ " + pct + "٪", blend(th.card, th.primary, 0.10f), th.primary) { ModelDl.pause(e.id) })
+                    stCol.addView(ui.text(if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—", 9f, th.muted), lp(-2, -2, 3))
+                    bar.pct = pct; bar.invalidate(); card.addView(bar, barLp)
                 }
-                2 -> {
-                    stLine.text = "✅ جاهز" + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: "")
-                    stLine.setTextColor(th.success)
-                    if (upd) btnRow.addView(pill("⬆ حدّث", 0xFFE0B45C.toInt()) { confirmUpdate(e) })
+                ready -> {
+                    stCol.addView(stPill("✔ جاهز", blend(th.card, th.success, 0.20f), th.success, null))
+                    if (upd) stCol.addView(stPill("⬆ حدّث", 0xFFF2A323.toInt(), 0xFF3A2A05.toInt()) { confirmUpdate(e) }, lp(-2, -2, 4))
                     val tg = ModelTry.toggle(e.id)
                     if (tg != null) {
                         val on = tg.get()
-                        btnRow.addView(pill(if (on) "🟢 شغّال" else "⚪ مقفول", 0) { tg.set(!tg.get()); paint() })
+                        stCol.addView(stPill(if (on) "🟢 شغّال" else "⚪ مقفول", blend(th.card, th.border, 0.5f), th.muted) { tg.set(!tg.get()); paint() }, lp(-2, -2, 4))
                     }
                 }
-                3 -> {
-                    val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else if (have > 0) (have * 100L / (e.approxMb * 1048576L).coerceAtLeast(1)).toInt().coerceIn(0, 99) else 0
-                    stLine.text = "⏸ متوقف عند " + pct + "٪ — بيكمّل من مكانه"
-                    stLine.setTextColor(0xFFE0B45C.toInt())
-                    btnRow.addView(pill("▶ استكمال", th.primary) { ModelDl.start(e) })
-                }
-                4 -> {
-                    stLine.text = "⚠ " + st.error.take(30)
-                    stLine.setTextColor(th.danger)
-                    btnRow.addView(pill("▶ استكمال", th.primary) { ModelDl.start(e) })
-                }
-                else -> {
-                    stLine.text = "⬇ مش منزّل"
-                    stLine.setTextColor(th.muted)
-                    btnRow.addView(pill("⬇ تنزيل", th.primary) { ModelDl.start(e) })
-                }
+                st.error.isNotEmpty() -> stCol.addView(stPill("⚠ خطأ — أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { ModelDl.start(e) })
+                st.paused || have > 0 -> stCol.addView(stPill("▶ استكمال", th.primary, 0xFFFFFFFF.toInt()) { ModelDl.start(e) })
+                else -> stCol.addView(stPill("⬇ تحميل", blend(th.card, th.primary, 0.10f), th.primary) { ModelDl.start(e) })
             }
-            btnRow.visibility = if (btnRow.childCount > 0) View.VISIBLE else View.GONE
         }
-        card.addView(stLine, lp(-1, -2, 4))
-        card.addView(btnRow, lp(-1, -2, 4))
         val openDetails = { details(e, tint) }
         card.setOnClickListener { openDetails() }
         card.setOnLongClickListener { openDetails(); true }
@@ -299,40 +307,58 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         return "ينقصه $total · ~" + mb + "MB" to th.muted
     }
 
-    // ── شريط المساحة المستخدمة ──
+    // ── (v1600) كارت المساحة بشكل التصميم المعتمد: أيقونة + «إدارة التخزين» + شريط تقدم ──
     private fun storageCard(): View {
         val box = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
-            background = ui.box(th.card, th.border, 14)
+            background = ui.box(th.card, th.border, 16)
         }
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        row.addView(ui.text("💾 المساحة المستخدمة", 13f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
-        val chk = pill("🔎 فحص", 0) {
-            if (ModelDl.updChecking) return@pill
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        val line1 = ui.text("", 13.5f, th.text, true)
+        val line2 = ui.text("", 10.5f, th.muted)
+        col.addView(line1); col.addView(line2, lp(-1, -2, 2))
+        row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+        val manage = chip("🗂 إدارة التخزين", blend(th.card, th.primary, 0.10f), th.primary)
+        manage.setOnClickListener {
+            try { act.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }
+            catch (_: Throwable) { try { Notice.show(act, "افتح إعدادات النظام ← التخزين", 2000L) } catch (_: Throwable) {} }
+        }
+        row.addView(manage, LinearLayout.LayoutParams(-2, -2))
+        row.addView(ImageView(act).apply { setImageResource(R.drawable.mc_storage); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(8) })
+        box.addView(row)
+        val bar = Bar(act, th.primary)
+        fun paint() {
+            try {
+                val used = ModelDl.all().sumOf { ModelDl.sizeOnDisk(it) }
+                val fs = StatFs(act.filesDir.absolutePath)
+                line1.text = ModelDl.fmtMb(used) + " من " + ModelDl.fmtMb(fs.totalBytes)
+                line2.text = "متاح ~" + ModelDl.fmtMb(fs.availableBytes) + " · التنزيل بيكمّل من مكانه"
+                bar.pct = (used * 100L / fs.totalBytes.coerceAtLeast(1)).toInt().coerceIn(1, 100); bar.invalidate()
+            } catch (_: Throwable) {}
+        }
+        painters.add { paint() }
+        paint()
+        box.addView(bar, lp(-1, -2, 8))
+        return box
+    }
+
+    // ── (v1600) زرار «فحص التحديثات» العريض ──
+    private fun checkButton(): View {
+        val b = ui.text("🔎 فحص التحديثات", 13.5f, 0xFFFFFFFF.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            background = ui.box(th.primary, th.primary, 14)
+        }
+        b.setOnClickListener {
+            if (ModelDl.updChecking) return@setOnClickListener
             try { Notice.show(act, "🔎 بيفحص التحديثات…", 1500L) } catch (_: Throwable) {}
             ModelDl.checkUpdates(force = true) { n -> main.post {
                 try { Notice.show(act, if (n > 0) "⬆ فيه تحديث متاح — هتلاقي شارة «تحديث» على الموديل" else "✅ كل الموديلات المنزّلة محدّثة", 2600L) } catch (_: Throwable) {}
                 try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.updcheck", "🔎 فحص التحديثات", "يكشف التحديثات المتاحة", if (n > 0) "فيه " + n + " تحديث" else "مفيش تحديثات", true) } catch (_: Throwable) {}
             } }
         }
-        row.addView(chk)
-        box.addView(row)
-        val info = ui.text("", 11f, th.muted)
-        val bar = Bar(act, th.primary)
-        fun paint() {
-            try {
-                val used = ModelDl.all().sumOf { ModelDl.sizeOnDisk(it) }
-                val fs = StatFs(act.filesDir.absolutePath)
-                info.text = ModelDl.fmtMb(used) + " من " + ModelDl.fmtMb(fs.totalBytes) + " · متاح ~" + ModelDl.fmtMb(fs.availableBytes) + " · التنزيل بيكمّل من مكانه"
-                bar.pct = (used * 100L / fs.totalBytes.coerceAtLeast(1)).toInt().coerceIn(1, 100); bar.invalidate()
-            } catch (_: Throwable) {}
-        }
-        painters.add { paint() }
-        paint()
-        box.addView(info, lp(-1, -2, 4))
-        box.addView(bar, lp(-1, -2, 6))
-        return box
+        return b
     }
 
     // ── قسم قابل للطي ──
@@ -363,15 +389,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         }
         head.setOnClickListener { toggleColl(s) }
         val es = s.entries.sortedBy { it.approxMb }
-        var i = 0
-        while (i < es.size) {
-            val rowL = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            rowL.addView(modelCard(es[i], s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(5) })
-            if (i + 1 < es.size) rowL.addView(modelCard(es[i + 1], s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(5) })
-            else rowL.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(5) })
-            grid.addView(rowL, lp(-1, -2, 10))
-            i += 2
-        }
+        for (e2 in es) grid.addView(modelCard(e2, s.tint), lp(-1, -2, 10))   // (v1600) صف واحد لكل كارت بشكل التصميم المعتمد
         painters.add { paint() }
         paint()
         return col
@@ -380,9 +398,33 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun buildPage() {
         painters.clear()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)) }
-        col.addView(storageCard(), lp(-1, -2, 4))
+        // (v1600) رأس الصفحة: الماسكوت + وصف + باتش عدد التحديثات
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(2)) }
+        val headCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        headCol.addView(ui.text("المحركات والإضافات المحلية", 11.5f, th.muted))
+        val updBadge = chip("⬆ ٠ تحديث", 0xFFE5484D.toInt(), 0xFFFFFFFF.toInt())
+        headCol.addView(updBadge, lp(-2, -2, 4))
+        head.addView(headCol, LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(ImageView(act).apply {
+            setImageResource(R.drawable.mc_mascot); scaleType = ImageView.ScaleType.FIT_CENTER
+            background = ui.box(th.card, th.border, 16)
+        }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)))
+        col.addView(head, lp(-1, -2, 2))
+        fun paintHead() {
+            val n = try { ModelDl.all().count { ModelDl.state(it.id).updAvail } } catch (_: Throwable) { 0 }
+            updBadge.text = "⬆ " + n + " تحديث"
+            updBadge.visibility = if (n > 0) View.VISIBLE else View.GONE
+        }
+        painters.add { paintHead() }
+        paintHead()
+        col.addView(storageCard(), lp(-1, -2, 8))
+        col.addView(checkButton(), lp(-1, ui.dp(46), 4))
         val secs = buildSections()
-        if (secs.isEmpty()) col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text), lp(-1, -2, 10))
+        if (secs.isEmpty()) {
+            col.addView(ImageView(act).apply { setImageResource(R.drawable.mc_empty); scaleType = ImageView.ScaleType.FIT_CENTER },
+                LinearLayout.LayoutParams(ui.dp(180), ui.dp(180)).apply { topMargin = ui.dp(14); gravity = Gravity.CENTER_HORIZONTAL })
+            col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text).apply { gravity = Gravity.CENTER }, lp(-1, -2, 10))
+        }
         for (s in secs) col.addView(secView(s), lp(-1, -2, 8))
         col.addView(ui.text("دوس الكارت = التفاصيل الكاملة وكل الأفعال · وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
         content.removeAllViews()
