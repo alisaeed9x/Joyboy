@@ -1,4 +1,4 @@
-# progress groq — 10:33:41 UTC
+# progress groq — 10:36:43 UTC
 ```
 {"v":"15.81","sid":"20261203-102851","n":57,"ts":"10:31:20","topic":"تنقّل","kind":"tap","id":"","btn":"شريط التنقل","exp":"يفتح صفحة «الفيديوهات»","act":"","ok":true}
 {"v":"15.81","sid":"20261203-102851","n":1,"ts":"10:28:51","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
@@ -56,6 +56,8 @@
 {"v":"15.81","sid":"20261203-102851","n":53,"ts":"10:28:58","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_fail_sum","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-102851","n":54,"ts":"10:29:06","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-102851","n":55,"ts":"10:29:06","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist_mig","exp":"","act":"390","ok":true}
+{"v":"15.81","sid":"20261203-102851","n":59,"ts":"10:34:30","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-102851","n":56,"ts":"10:31:20","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-102851","n":58,"ts":"10:32:55","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 181 KB","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-102851","n":60,"ts":"10:34:37","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
 ```
