@@ -669,7 +669,8 @@ def engine_state():
     t = run(f"adb shell tail -c 20000 /data/data/{PKG}/files/session_log.txt", timeout=30)
     if "اتمنع (key)" in t: return "blocked:key"
     if "اتمنع (model)" in t: return "blocked:model"
-    if "شغّال" in t and "باتش" in t: return "started"
+    # بدء فعلي: «🧭 بدء:» = beginTranslate عدّى كل البوابات (بيشتغل للمحركين) · «شغّال … باتش» = جيميناي · «باتشات متبعتة» = جروك
+    if "🧭 بدء:" in t or "باتشات متبعتة" in t or ("شغّال" in t and "باتش" in t): return "started"
     if "طلب بدء الترجمة" in t: return "requested"
     return ""
 
