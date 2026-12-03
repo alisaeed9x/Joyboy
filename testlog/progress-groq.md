@@ -1,9 +1,5 @@
-# progress groq — 14:08:05 UTC
+# progress groq — 14:11:17 UTC
 ```
-{"v":"15.88","sid":"20261203-140627","n":1,"ts":"14:06:27","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.88","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
-{"v":"15.88","sid":"20261203-140627","n":2,"ts":"14:06:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
-{"v":"15.88","sid":"20261203-140627","n":3,"ts":"14:06:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
-{"v":"15.88","sid":"20261203-140627","n":4,"ts":"14:06:28","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.88","sid":"20261203-140627","n":5,"ts":"14:06:28","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.88","sid":"20261203-140627","n":6,"ts":"14:06:28","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
 {"v":"15.88","sid":"20261203-140627","n":7,"ts":"14:06:28","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"834","ok":true}
@@ -56,4 +52,12 @@
 {"v":"15.88","sid":"20261203-140627","n":54,"ts":"14:06:37","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_fail_sum","exp":"","act":"FAILURE: Build failed with an exception.\n* What went wrong:\n","ok":true}
 {"v":"15.88","sid":"20261203-140627","n":55,"ts":"14:06:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.88","sid":"20261203-140627","n":56,"ts":"14:06:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist_mig","exp":"","act":"390","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":1,"ts":"14:08:19","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.88","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":2,"ts":"14:08:19","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":3,"ts":"14:08:20","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796306838449","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":4,"ts":"14:08:20","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":5,"ts":"14:08:20","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1668","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":6,"ts":"14:08:22","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"{\"name\":\"Joyboy v15.93 (build 974) · main\",\"tag\":\"build-974\"","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":7,"ts":"14:09:54","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796306838449","ok":true}
+{"v":"15.88","sid":"20261203-140819","n":8,"ts":"14:10:02","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 ```
