@@ -58,5 +58,8 @@ for prefix, pref in KEYS.items():
 open("/tmp/p.xml", "w", encoding="utf-8").write(xml)
 run("adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs")
 run(f"adb push /tmp/p.xml {P}")
+# (إصلاح جذري) الملكية لازم ترجع للتطبيق مش root: adb push بيخلي الملف root:root والمجلد بيتعمل root برضه لو التطبيق ما اتشغّلش قبل كده —
+# ساعتها SharedPreferences مش بيقدر يقرى الملف (يبدأ فاضي) ولا يكتب في المجلد (فشل صامت)، فالمفاتيح المحقونة بتضيع والمحرك يتمنع بـ (key)
+run("adb shell chown -R $(adb shell stat -c %u:%g /data/data/com.tttt.joyboy) /data/data/com.tttt.joyboy/shared_prefs")
 run("adb shell chmod 660 " + P)
 print(f"injected {n} key pref(s)")
