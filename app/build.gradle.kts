@@ -20,8 +20,9 @@ android {
     }
     namespace = "com.tttt.subtitler"
     compileSdk = 37   // (v869) 36→37: مكتبات PlayTube (core 1.19 / compose 2026) محتاجاها
-    defaultConfig { applicationId = "com.tttt.joyboy"; minSdk = 26; targetSdk = 34; versionCode = (System.getenv("JB_VERSION_CODE")?.toIntOrNull() ?: (System.currentTimeMillis() / 60000L).toInt()); versionName = joyVerName
-        // (v656) versionCode = وقت البناء بالدقايق: أي بيلد (حتى من سورس قديم) كوده أعلى من اللي قبله ← أندرويد يقبل التثبيت فوق الأحدث من غير حذف ولا فقد بيانات (نفس الـkeystore)
+    defaultConfig { applicationId = "com.tttt.joyboy"; minSdk = 26; targetSdk = 34; versionCode = (System.getenv("JB_VERSION_CODE")?.toIntOrNull() ?: joyVerNum * 100000); versionName = joyVerName
+        // (v1596) versionCode بقى حتمي من رقم النسخة (joyVerNum × 100000) مش من ساعة البناء: ساعة أي جهاز/رانر متقدمة بتسمّم الكود للأبد — كل بيلد CI بعده بيطلع «مش أحدث» والتحديث بيقفل على نفسه (عطل علي ٤:٠١م: المثبّت عنده كوده ≥ 29938412 بتاع 974 فكل الريليزات بتترفض). 1596×100000 = 159.6M أكبر من أي كود زمني معقول (الدقايق من 1970 لحد سنة 2274) ← التحديث بيقبل دايمًا
+        // (v656) نفس الـkeystore ← أندرويد يقبل التثبيت فوق الأحدث من غير حذف ولا فقد بيانات
         externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release"); abiFilters += joyAbis } }   // (v1583) svbridge بس بعد حذف ويشبر — المكتبة الفاضية بتتبني لكل معمارية
         ndk { abiFilters += joyAbis }   // (v1027) المعماريات من joyAbi في gradle.properties (الافتراضي arm64 بس = أصغر تحميل)
     }
