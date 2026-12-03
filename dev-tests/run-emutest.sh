@@ -31,5 +31,7 @@ EMU_RC=$?
 adb logcat -d > emu-out/logcat.txt 2>&1 || true
 # مقارنة الترجمة بالمرجع (لو فيه ملفات تقدم اتسحبت)
 python3 dev-tests/srt_compare.py emu-out/progress || true
+# تطهير أي قيم مفاتيح من كل ملفات emu-out قبل رفعها كـartifact على ريبو public
+python3 dev-tests/sanitize_out.py emu-out || true
 # أخضر بجد بس: أي assertion فاشلة في السويت = الرن أحمر (الـartifacts بتترفع قبل كده بـif:always)
 exit $EMU_RC
