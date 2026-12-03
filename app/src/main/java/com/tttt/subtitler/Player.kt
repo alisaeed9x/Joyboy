@@ -1641,6 +1641,7 @@ open class PlayerActivity : Activity(), Host {
         if (intent.getStringExtra("ytid") != null) add("📃 الفيديوهات الجاية") { openNextSheet() }
         // (v676) أدوات الترجمة (باتشات · إعدادات · خلفية · لوج · ذكّرني) اتنقلت لصفحة «🔤 الترجمة» على الشريط
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎙 فصل صوت الكلام") { voiceMenu() }
+        if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎤 كاريوكي (موسيقى بلا صوت)") { karaokeMenu() }
         add("☰ القائمة الكاملة") { tvMenuFn?.invoke(anchor) }
         add("⋯ مركز التحميل والليستة") { tvToolsFn?.invoke(anchor) }
         GAlert(this).setTitle("المزيد").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) acts[w]() }.show()
@@ -8207,12 +8208,60 @@ open class PlayerActivity : Activity(), Host {
                 for (m in VoiceClean.models) if (m.file != VoiceClean.model().file) items.add("⚙ المحرك: " + m.label + " — " + m.note to { VoiceClean.setModel(m.file); say("⚙ المحرك: " + m.label) })
                 if (ready != null) items.add("🗑 امسح كل الصوت المفصول" to { stopVoice(); VoiceClean.deleteAll(this); say("🗑 اتمسح") })
             }
+            items.add("🎤 كاريوكي — الموسيقى من غير صوت (أو الصوت بس)" to { karaokeMenu() })
             if (RcCapture.active) { rcPmList("🎙 فصل صوت الكلام", items); return }   // (v1051) على الموبايل
             shDialog(340) { col, close ->
                 col.addView(shHead("🎙 فصل صوت الكلام"))
                 for ((t, f) in items) col.addView(shRow(t) { close(); f() })
             }
         } catch (e: Throwable) { LogStore.err("Player:voiceMenu", e); say("تعذّر فتح قايمة فصل الصوت") }
+    }
+
+    /** (v1599) 🎤 كاريوكي: فصل صوت المطرب عن الموسيقى (UVR-MDX-NET-KARA على الجهاز) — نفس ستايل فصل الكلام */
+    private fun karaokeMenu() {
+        try {
+            val u = uri
+            if (u == null || (u.scheme != "file" && u.scheme != "content")) { say("🎤 الكاريوكي شغّال على الملفات المحلية بس — نزّل الأغنية الأول"); return }
+            val items = ArrayList<Pair<String, () -> Unit>>()
+            val inst = KaraokeTool.ready(this, u)
+            when {
+                KaraokeTool.busy -> items.add("⏹ وقّف الفصل اللي شغّال" to { KaraokeTool.cancel() })
+                !KaraokeTool.libsReady() -> items.add("⚙ نزّل «مكتبات التشغيل» من مركز التحميلات الأول" to { })
+                !KaraokeTool.has() -> items.add("⬇ نزّل موديل الكاريوكي (٢٨ ميجا — مرة واحدة)" to { KaraokeTool.startDownload(); say("⬇ التنزيل بدأ — تقدّمه ظاهر في مركز التحميلات، وافتح القايمة تاني لما يخلص") })
+                inst != null -> {
+                    items.add("🎤 شغّل الكاريوكي (الموسيقى بس)" to { startKara(inst) })
+                    val voc = KaraokeTool.vocFile(this, u)
+                    if (voc.isFile && voc.length() > 1000) items.add("🗣 شغّل الصوت بس (من غير موسيقى)" to { startKara(voc) })
+                    items.add("🗑 امسح نسخ الكاريوكي" to { stopVoice(); KaraokeTool.deleteAll(this); say("🗑 اتمسحت") })
+                }
+                else -> items.add("🎤 ابدأ فصل الكاريوكي" to { startKaraJob(u) })
+            }
+            if (voice?.active == true) items.add(0, "🔊 رجّع الصوت الأصلي" to { stopVoice() })
+            if (RcCapture.active) { rcPmList("🎤 كاريوكي", items); return }
+            shDialog(320) { col, close ->
+                col.addView(shHead("🎤 كاريوكي — فصل الصوت عن الموسيقى"))
+                for ((t, f) in items) col.addView(shRow(t) { close(); f() })
+            }
+        } catch (e: Throwable) { LogStore.err("Player:karaokeMenu", e); say("تعذّر فتح قايمة الكاريوكي") }
+    }
+
+    private fun startKaraJob(u: Uri) {
+        say("🎤 بدأ فصل الكاريوكي — التشغيل شغّال عادي لحد ما يخلص")
+        KaraokeTool.run(this, u, { p -> runOnUiThread { voiceBtnRef?.text = "🎤" + p + "%" } }) { inst, _, err ->
+            runOnUiThread {
+                voiceBtnRef?.text = "🎙"
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (inst == null) { say("🎤 " + (if (err == "اتلغى") "اتلغى" else "فشل: " + err)); return@runOnUiThread }
+                if (uri != u) { say("🎤 الكاريوكي اتحفظ — هتلاقيه لما ترجع للأغنية"); return@runOnUiThread }
+                say("✅ الكاريوكي جاهز — الموسيقى بس دلوقتي"); startKara(inst)
+            }
+        }
+    }
+
+    private fun startKara(f: File) {
+        stopVoice()
+        try { voice = VoiceClean.Playback(this, player.exo() ?: throw IllegalStateException("remote"), f).also { it.start() }; voiceBtnRef?.text = "🎤✓" }
+        catch (e: Throwable) { LogStore.err("Player:startKara", e); stopVoice(); say("تعذّر تشغيل نسخة الكاريوكي") }
     }
 
     private fun startVoiceJob(u: Uri, dur: Long) {

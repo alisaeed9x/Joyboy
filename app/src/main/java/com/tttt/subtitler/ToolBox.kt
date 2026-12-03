@@ -140,6 +140,7 @@ object ToolBox {
                 try { when (h.second) { 1 -> DnzLib.nFree(v); 2 -> PncLib.nFree(v); 4 -> TtsLib.nFree(v); 8 -> DiaLib.nFree(v); 16 -> VadLib.nFree(v); 32 -> OcrLib.nFree(v) } } catch (_: Throwable) {}
             }
         }
+        try { KaraokeTool.resetHandle() } catch (_: Throwable) {}
     }
 
     // ── التسجيل في مركز التحميلات ──
@@ -176,6 +177,10 @@ object ToolBox {
                         ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/ar_JO-kareem-medium.onnx", "ar_JO-kareem-medium.onnx", 60_000_000L),
                         ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/tokens.txt", "tokens.txt", 500L),
                         ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.zip", "espeak-ng-data.zip", 5_000_000L, true)),
+                    45, tint, "", false, SEC, SEC_D),
+                ModelDl.Entry(KaraokeTool.KARA_ID, GRP, "🎤 كاريوكي — فصل الصوت عن الموسيقى", 29,
+                    "بيشيل صوت المطرب ويسيب الموسيقى (أو يطلّع الصوت بس) لأي أغنية على جهازك — من قايمة 🎙 في المشغّل. محتاج مكتبات التشغيل", "MIT (UVR — بنسب لـ UVR وفريقه) — حر", KaraokeTool.KARA_ID,
+                    listOf(ModelDl.Part(KaraokeTool.MODEL_URL, KaraokeTool.MODEL_FILE, 29_000_000L)),
                     45, tint, "", false, SEC, SEC_D)))
         } catch (t: Throwable) { LogStore.err("Tools:attach", t) }
         // مفاتيح التشغيل + أزرار الجرّب (واجهة المركز محايدة — بتقرا من ModelTry)
@@ -190,6 +195,7 @@ object ToolBox {
         ModelTry.testers[OCR_ID] = { act, log -> tryTest(act, log, "ocr") }
         ModelTry.testers[TTS_ID] = { act, log -> tryTest(act, log, "tts") }
         ModelTry.testers[SensePlug.VAD_ID] = { act, log -> tryTest(act, log, "vad") }
+        ModelTry.testers[KaraokeTool.KARA_ID] = { act, log -> tryTest(act, log, "kara") }
     }
 
     fun ttsAvail(): Boolean = libsReady() && ready(TTS_ID) != null
@@ -348,6 +354,16 @@ object ToolBox {
                             val rin = Math.sqrt(noisy.map { it * it }.average()); val rout = Math.sqrt(out.map { it * it }.average())
                             log("✅ التنقية شغّالة: ${out.size} عينة طلعت من ${noisy.size} · شدة الصوت ${"%.3f".format(rin)} ← ${"%.3f".format(rout)}")
                         } else log("⚠ التنقية رجّعت فاضي — جرّب «إعادة تحميل»")
+                    }
+                    "kara" -> {
+                        val h = KaraokeTool.handle(); if (h == 0L) { log("⚠ فشل التهيئة: " + KaraokeTool.lastErr().take(100)); return@Thread }
+                        val n2 = 44100 * 3
+                        val pcm = FloatArray(n2 * 2)
+                        for (i in 0 until n2) { val t = i.toDouble() / 44100.0; val v = (Math.sin(2 * Math.PI * 280.0 * t) * 0.4 + Math.sin(2 * Math.PI * 565.0 * t) * 0.2).toFloat(); pcm[2 * i] = v; pcm[2 * i + 1] = v }
+                        val stems = SepLib.nStems(h)
+                        val out = SepLib.nRun(h, pcm, 44100)
+                        if (out != null && out.size >= pcm.size / 2) log("✅ الكاريوكي شغّال: $stems مخرج · ${out.size} عينة طلعت من ${pcm.size} (عينة صناعية — جودة الفصل بتتقاس على أغنية حقيقية)")
+                        else log("⚠ الفصل رجّع فاضي — جرّب «إعادة تحميل» للموديل")
                     }
                     "pnc" -> {
                         val h = pncHandle(); if (h == 0L) { log("⚠ فشل التهيئة: " + lastErr().take(100)); return@Thread }

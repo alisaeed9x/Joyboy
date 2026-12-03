@@ -105,6 +105,10 @@ jobs:
         # التلقائية (I18n worker + GFreeTr) موجودة، وبيترجم عيّنة نصوص حقيقية من الكود لـen/fr/ja
         # عبر endpoint جوجل المجاني ويتحقق إن الناتج غير عربي. مانع.
         run: bash dev-tests/i18n_pipeline_test.sh
+      - name: "Karaoke tool test (v1599)"
+        # أداة ١ من التلاتة المعتمدة: فصل الصوت عن الموسيقى (UVR-MDX-NET-KARA). بيتأكد إن الجسر SepLib
+        # والتسجيل والمانيفست موجودين، وإن رابط الموديل حي وحجمه ≥ 29MB بنفس أسلوب اختبار OCR. مانع.
+        run: bash dev-tests/karaoke_test.sh
       - name: "Engine boundaries gate (v1519)"
         # بوابة فصل المحركات (v1526): بقت مانعة — القايمة الحمرا وصلت صفر، وأي تداخل جديد يكسر البيلد ويمنع الريليز.
         env:

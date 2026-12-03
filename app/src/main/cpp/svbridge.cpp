@@ -337,6 +337,12 @@ typedef int32_t (*FnDiaNumSeg)(const SherpaOnnxOfflineSpeakerDiarizationResult *
 typedef const SherpaOnnxOfflineSpeakerDiarizationSegment *(*FnDiaSort)(const SherpaOnnxOfflineSpeakerDiarizationResult *);
 typedef void (*FnDiaDestroyResult)(const SherpaOnnxOfflineSpeakerDiarizationResult *);
 typedef void (*FnDiaDestroySegment)(const SherpaOnnxOfflineSpeakerDiarizationSegment *);
+typedef const SherpaOnnxOfflineSourceSeparation *(*FnCreateSep)(const SherpaOnnxOfflineSourceSeparationConfig *);
+typedef void (*FnDestroySep)(const SherpaOnnxOfflineSourceSeparation *);
+typedef const SherpaOnnxSourceSeparationOutput *(*FnSepProcess)(const SherpaOnnxOfflineSourceSeparation *, const float *const *, int32_t, int32_t, int32_t);
+typedef void (*FnDestroySepOut)(const SherpaOnnxSourceSeparationOutput *);
+typedef int32_t (*FnSepStems)(const SherpaOnnxOfflineSourceSeparation *);
+typedef int32_t (*FnSepRate)(const SherpaOnnxOfflineSourceSeparation *);
 
 static FnCreateDnz pCreateDnz; static FnDestroyDnz pDestroyDnz; static FnDnzRun pDnzRun; static FnDestroyDnzAudio pDestroyDnzAudio;
 static FnCreatePnc pCreatePnc; static FnDestroyPnc pDestroyPnc; static FnPncAdd pPncAdd; static FnPncFree pPncFree;
@@ -344,7 +350,9 @@ static FnCreateTts pCreateTts; static FnDestroyTts pDestroyTts; static FnTtsGen 
 static FnCreateDia pCreateDia; static FnDestroyDia pDestroyDia; static FnDiaProcess pDiaProcess;
 static FnDiaNumSpk pDiaNumSpk; static FnDiaNumSeg pDiaNumSeg; static FnDiaSort pDiaSort;
 static FnDiaDestroyResult pDiaDestroyResult; static FnDiaDestroySegment pDiaDestroySegment;
-static std::atomic<int> g_syms_tried{0};   // bitmask: 1=dnz 2=pnc 4=tts 8=dia
+static FnCreateSep pCreateSep; static FnDestroySep pDestroySep; static FnSepProcess pSepProcess;
+static FnDestroySepOut pDestroySepOut; static FnSepStems pSepStems; static FnSepRate pSepRate;
+static std::atomic<int> g_syms_tried{0};   // bitmask: 1=dnz 2=pnc 4=tts 8=dia 16=sep
 
 // النداءات كلها من جوه دوال JNI ماسكة g_mu — ممنوع قفل تاني هنا (ميوتكس غير متكرر = deadlock)
 static bool toolSyms(int which) {
@@ -379,6 +387,14 @@ static bool toolSyms(int which) {
         ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationResultSortByStartTime", (void **) &pDiaSort);
         ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationDestroyResult", (void **) &pDiaDestroyResult);
         ok &= sym(g_api, "SherpaOnnxOfflineSpeakerDiarizationDestroySegment", (void **) &pDiaDestroySegment);
+    }
+    if (ok && (which & 16)) {
+        ok &= sym(g_api, "SherpaOnnxCreateOfflineSourceSeparation", (void **) &pCreateSep);
+        ok &= sym(g_api, "SherpaOnnxDestroyOfflineSourceSeparation", (void **) &pDestroySep);
+        ok &= sym(g_api, "SherpaOnnxOfflineSourceSeparationProcess", (void **) &pSepProcess);
+        ok &= sym(g_api, "SherpaOnnxDestroySourceSeparationOutput", (void **) &pDestroySepOut);
+        ok &= sym(g_api, "SherpaOnnxOfflineSourceSeparationGetNumberOfStems", (void **) &pSepStems);
+        ok &= sym(g_api, "SherpaOnnxOfflineSourceSeparationGetOutputSampleRate", (void **) &pSepRate);
     }
     if (ok) g_syms_tried.fetch_or(which);
     return ok;
@@ -821,4 +837,68 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_OcrLib_nRun(JNIEnv 
     env->ReleaseIntArrayElements(pixels, px, JNI_ABORT);
     while (!out.empty() && out.back() == '\n') out.pop_back();
     return env->NewStringUTF(out.c_str());
+}
+
+// ── (v1599 — أداة ١ المعتمدة) فصل المصدر: كاريوكي UVR MDX-Net — موسيقى بلا صوت + صوت بس ──
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_SepLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring model, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(model, nullptr);
+    std::string dir = d ? d : "", mp = m ? m : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(model, m);
+    if (!loadApi(dir)) return 0;
+    if (!toolSyms(16)) { g_err = "المكتبة المنزّلة أقدم من اللازم (رمز فصل المصدر ناقص) — حدّث «مكتبات التشغيل»"; return 0; }
+    SherpaOnnxOfflineSourceSeparationConfig c; memset(&c, 0, sizeof(c));
+    c.model.uvr.model = mp.c_str();
+    c.model.num_threads = threads > 0 ? threads : 1;
+    c.model.provider = "cpu";
+    const SherpaOnnxOfflineSourceSeparation *s = pCreateSep(&c);
+    if (!s) { g_err = "إنشاء فاصل الصوت فشل (موديل تالف؟)"; return 0; }
+    return (jlong) (intptr_t) s;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_SepLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    if (h && pDestroySep) pDestroySep((const SherpaOnnxOfflineSourceSeparation *) (intptr_t) h);
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_tttt_subtitler_SepLib_nStems(JNIEnv *, jclass, jlong h) {
+    const SherpaOnnxOfflineSourceSeparation *s = (const SherpaOnnxOfflineSourceSeparation *) (intptr_t) h;
+    return (s && pSepStems) ? pSepStems(s) : 0;
+}
+extern "C" JNIEXPORT jint JNICALL Java_com_tttt_subtitler_SepLib_nRate(JNIEnv *, jclass, jlong h) {
+    const SherpaOnnxOfflineSourceSeparation *s = (const SherpaOnnxOfflineSourceSeparation *) (intptr_t) h;
+    return (s && pSepRate) ? pSepRate(s) : 0;
+}
+/** pcm: ستيريو متداخل [L0 R0 L1 R1 …]. الناتج: [stem0 متداخل | stem1 متداخل] (نفس الطول لكل واحد، بريت المخرج)، أو null عند الفشل */
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_SepLib_nRun(JNIEnv *env, jclass, jlong h, jfloatArray pcm, jint rate) {
+    const SherpaOnnxOfflineSourceSeparation *s = (const SherpaOnnxOfflineSourceSeparation *) (intptr_t) h;
+    if (!s || !pSepProcess) return nullptr;
+    jsize total = env->GetArrayLength(pcm);
+    if (total < 44100 * 2) return nullptr;
+    int32_t n = (int32_t) (total / 2);
+    jfloat *in = env->GetFloatArrayElements(pcm, nullptr);
+    if (!in) return nullptr;
+    std::vector<float> L(n), R(n);
+    for (int32_t i = 0; i < n; i++) { L[i] = in[2 * i]; R[i] = in[2 * i + 1]; }
+    env->ReleaseFloatArrayElements(pcm, in, JNI_ABORT);
+    const float *chans[2] = { L.data(), R.data() };
+    const SherpaOnnxSourceSeparationOutput *out = pSepProcess(s, chans, 2, n, rate);
+    if (!out || out->num_stems <= 0 || !out->stems) { if (out) pDestroySepOut(out); return nullptr; }
+    int stems = out->num_stems; if (stems > 2) stems = 2;
+    int32_t on = out->stems[0].n;
+    if (on <= 0 || !out->stems[0].samples) { pDestroySepOut(out); return nullptr; }
+    jfloatArray res = env->NewFloatArray((jsize) on * 2 * stems);
+    if (!res) { pDestroySepOut(out); return nullptr; }
+    std::vector<float> tmp((size_t) on * 2);
+    for (int st = 0; st < stems; st++) {
+        const SherpaOnnxSourceSeparationStem &stem = out->stems[st];
+        if (stem.n != on || !stem.samples) { pDestroySepOut(out); return nullptr; }
+        if (stem.num_channels == 1) {
+            for (int32_t i = 0; i < on; i++) { tmp[2 * i] = stem.samples[0][i]; tmp[2 * i + 1] = stem.samples[0][i]; }
+        } else {
+            for (int32_t i = 0; i < on; i++) { tmp[2 * i] = stem.samples[0][i]; tmp[2 * i + 1] = stem.samples[1][i]; }
+        }
+        env->SetFloatArrayRegion(res, (jsize) st * on * 2, (jsize) on * 2, tmp.data());
+    }
+    pDestroySepOut(out);
+    return res;
 }
