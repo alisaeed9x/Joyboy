@@ -1,0 +1,24 @@
+name: Device Test SuiteD (UI audit)
+
+# Suite D: تدقيق كل الأزرار — رن مستقل بـconcurrency group لوحده، مش بيستنى Suite C.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dev-tests/requests/audit.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-test-audit
+  cancel-in-progress: false
+
+jobs:
+  call:
+    uses: ./.github/workflows/device-test-engine.yml
+    secrets: inherit
+    with:
+      engine: audit
+      request_file: dev-tests/requests/audit.json
