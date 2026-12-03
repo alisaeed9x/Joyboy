@@ -38,7 +38,7 @@ git config user.name "joyboy-bot"; git config user.email "bot@users.noreply.gith
     rm -rf /tmp/prog-cl && mkdir -p /tmp/prog-cl
     adb pull /data/data/com.tttt.joyboy/files/checklog/ /tmp/prog-cl/ >/dev/null 2>&1 || true
     mkdir -p emu-out/progress-live
-    { echo "# progress $ENG_LABEL — $TS UTC"; echo '```'; cat /tmp/prog-cl/checklog/*.txt 2>/dev/null | tail -60; echo '```'; } > emu-out/progress-live/progress.md
+    { echo "# progress $ENG_LABEL — $TS UTC"; echo '```'; find /tmp/prog-cl/checklog -type f -exec cat {} + 2>/dev/null | tail -60; echo '```'; } > emu-out/progress-live/progress.md
     python3 dev-tests/sanitize_out.py emu-out/progress-live >/dev/null 2>&1 || true
     mkdir -p testlog
     cp emu-out/progress-live/progress.md "testlog/progress-$ENG_LABEL.md" 2>/dev/null || true
