@@ -27,9 +27,13 @@ object GroqPlug : EnginePlug {
     override fun engineLabel(c: Conf): String = "جروك " + modelName().removePrefix("whisper-").take(18)
     override val syncKeyFields = mapOf("groq_keys" to "e.groq.keys", "groq_tkeys" to "e.groq.tkeys", "groq_model" to "e.groq.model", "groq_chat_model" to "e.groq.chat_model")
     override val choices = listOf(
-        EngineChoice("batch", "⏱ طول المقطع", "كل مقطع بيتبعت لجروك مرة واحدة", "المقطع الأطول = طلبات أقل لكن ترجمة بتبان أبطأ", 1,
-            listOf("٣٠ ثانية", "٦٠ ثانية", "١٢٠ ثانية"), listOf("٣٠ث", "٦٠ث", "١٢٠ث"),
-            listOf("⏱ مقطع جروك: ٣٠ ثانية", "⏱ مقطع جروك: ٦٠ ثانية", "⏱ مقطع جروك: ١٢٠ ثانية")))
+        EngineChoice("batch", "⏱ طول المقطع", "كل مقطع بيتبعت لجروك مرة واحدة", "المقطع الأطول = طلبات أقل وحصة أوفى (فوق الدقيقة: AAC 32kbps عشان حد ٢٥MB) لكن الترجمة بتبان أبطأ", 1,
+            listOf("٣٠ ثانية", "٦٠ ثانية", "دقيقتين", "٥ دقايق", "١٠ دقايق"), listOf("٣٠ث", "٦٠ث", "٢د", "٥د", "١٠د"),
+            listOf("⏱ مقطع جروك: ٣٠ ثانية", "⏱ مقطع جروك: ٦٠ ثانية", "⏱ مقطع جروك: دقيقتين", "⏱ مقطع جروك: ٥ دقايق", "⏱ مقطع جروك: ١٠ دقايق")),
+        // (v1587 — أفكار علي ٢:٣٣م بند ٧) المترجم اختيار: gpt-oss (الافتراضي الحالي من v1532) أو جوجل المجاني من غير حصة
+        EngineChoice("translator", "🌍 المترجم", "بيترجم النص المفرّغ للعربي", "gpt-oss أدق لكن بيحرق من حصة جروك · جوجل مجاني من غير حصة (جودة أقل)", 0,
+            listOf("gpt-oss (من حصة جروك)", "جوجل المجاني"), listOf("gpt-oss", "جوجل"),
+            listOf("🌍 المترجم: gpt-oss (من حصة جروك)", "🌍 المترجم: جوجل المجاني")))
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GroqSettings(act, ui, th)   // (v1549) قسم مخصوص: منتقي موديلات بدل النص الحر
     override val hasModelChoice: Boolean get() = true   // (v1549) منتقي موديل التفريغ من قايمة جروك (زرار 🔄 «دوّر على موديل» في شيت المشغّل)
     override fun modelIds(): List<String> = GroqApi.ASR_MODELS
@@ -73,7 +77,8 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
     private val kit = GroqPlug.kit
     private val tkit = GroqPlug.tkit
     @Volatile private var aacBad = false
-    override fun chunkSec(): Int = when (cfg.int("batch", 1)) { 0 -> 30; 2 -> 120; else -> 60 }
+    @Volatile private var lastTail = ""   // (v1587 — بند ٦) آخر جملتين — برومبت سياق للمقطع الجاي
+    override fun chunkSec(): Int = when (cfg.int("batch", 1)) { 0 -> 30; 2 -> 120; 3 -> 300; 4 -> 600; else -> 60 }   // (v1587) خيارات الباتشات الطويلة
     override fun notReady(): String? = if (kit.count() == 0) "محرك جروك: مفيش مفتاح — حطّه من إعدادات المحرك" else null
 
     private fun <T> withKeys(pool: KitKeys, op: (String) -> T): T {
@@ -92,9 +97,10 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
         val model = GroqPlug.modelName()
         val isWav = wav.size > 4 && wav[0] == 'R'.code.toByte() && wav[1] == 'I'.code.toByte() && wav[2] == 'F'.code.toByte() && wav[3] == 'F'.code.toByte()
-        val pk0 = if (isWav && !aacBad) try { AudioEnc.packM4a(wav) ?: AudioEnc.pack(wav).takeIf { !it.mime.endsWith("wav") }?.let { AudioEnc.Packed(AudioEnc.toM4a(it.bytes) ?: return@let null, "audio/mp4", it.srcSize) } } catch (_: Throwable) { null } else null   // (v1582) ترميز m4a مباشر أولًا (MediaMuxer رسمي) — تغليف toM4a اليدوي احتياطي بس
+        val pk0 = if (isWav && !aacBad) try { AudioEnc.packM4a(wav, if (durSec > 65) 32000 else 0) ?: AudioEnc.pack(wav).takeIf { !it.mime.endsWith("wav") }?.let { AudioEnc.Packed(AudioEnc.toM4a(it.bytes) ?: return@let null, "audio/mp4", it.srcSize) } } catch (_: Throwable) { null } else null   // (v1582) ترميز m4a مباشر أولًا — (v1587) 32kbps فوق الدقيقة (حد ٢٥MB)
         val m4 = pk0?.bytes
-        val prompt = if (lang == "ar") GroqApi.AR_PROMPT else ""
+        // (v1587 — بند ٦) برومبت السياق: آخر جملتين من المقطع اللي فات
+        val prompt = listOf(if (lang == "ar") GroqApi.AR_PROMPT else "", lastTail).filter { it.isNotBlank() }.joinToString(" ").take(400)
         val (dl, raw) = withKeys(kit) { key ->
             if (m4 != null) {
                 try { GroqApi.transcribe(key, model, lang, "chunk.m4a", "audio/mp4", m4, prompt, log) }
@@ -102,6 +108,12 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
             } else GroqApi.transcribe(key, model, lang, if (isWav) "chunk.wav" else "chunk.m4a", if (isWav) "audio/wav" else "audio/mp4", wav, prompt, log)
         }
         log("⚡ جروك (" + model + "): " + raw.size + " مقطع" + (if (dl.isNotEmpty()) " · اللغة: " + dl else ""))
+        // (v1587 — بند ٦) فلتر التكرار المنفجر: نفس الجملة ٥+ مرات = انهيار — بيسيب أول واحدة بس
+        val counts = HashMap<String, Int>()
+        for (g in raw) { val tn0 = g.third.trim().lowercase().replace(Regex("[\\p{P}\\p{S}\\s]+"), " ").trim(); if (tn0.isNotEmpty()) counts[tn0] = (counts[tn0] ?: 0) + 1 }
+        val exploded = counts.filterValues { it >= 5 }.keys
+        if (exploded.isNotEmpty()) log("🧹 تكرار منفجر اتشال (" + exploded.size + " جملة اتكررت ٥+ مرات) — فاضت أول نسخة بس")
+        val seenExploded = HashSet<String>()
         var lastKept = ""
         val out = ArrayList<Seg>()
         for (g in raw) {
@@ -113,14 +125,20 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
             if (span >= 10.0 && tn.isNotEmpty() && tn.split(' ').filter { it.isNotEmpty() }.size <= 3) { log("🧹 مقطع مشتبه اتشال (" + span.toInt() + "ث · كلمات قليلة): " + t.take(40)); continue }
             if (tn.isNotEmpty() && tn == lastKept) continue
             if (tn.isNotEmpty()) lastKept = tn
+            if (exploded.contains(tn) && !seenExploded.add(tn)) continue   // (v1587) أول نسخة بس من المتكرر المنفجر
             if (t.isEmpty() || (t.startsWith("[") && t.endsWith("]")) || (t.startsWith("(") && t.endsWith(")"))) continue
             out.add(Seg(g.first, g.second, t))
         }
         if (out.isEmpty()) log("🔇 مفيش كلام واضح في المقطع ده (غالبًا موسيقى أو صمت) — اتخطّى")   // (v1548) بدل الصفر الصامت
+        lastTail = out.takeLast(2).joinToString(". ") { it.text }.take(220)   // (v1587 — بند ٦) ذيل السياق للمقطع الجاي
         return GroqApi.isoOf(dl) to out
     }
 
     override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
+        if (cfg.int("translator", 0) == 1) {   // (v1587 — بند ٧) جوجل المجاني من غير حصة جروك
+            log("🌍 ترجمة جوجل المجانية (فصحى): " + texts.size + " جملة")
+            return GFreeTr.translate(texts, "ar", srcLang.ifBlank { "auto" })
+        }
         val d = dialect.ifBlank { try { TrWizard.dialectWanted() } catch (_: Throwable) { "" } }
         val cm = cfg.str("chat_model", GroqApi.CHAT_MODEL).trim()
         val tpool = if (tkit.count() > 0) tkit else kit   // (v1567) مرحلة الترجمة على مفاتيحها لو متحطّت

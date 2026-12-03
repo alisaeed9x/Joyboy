@@ -67,10 +67,12 @@ object AudioEnc {
      * السبب: تغليف toM4a اليدوي (parse ADTS + csd-0 مركّب يدوي + ByteBuffer.wrap بأوفست) كان ممكن يطلّع m4a معيوب على بعض الأجهزة/المحاكيات ← جروك يفكّه ضوضاء ← هلوسة «you»/«أنت».
      * هنا الحاوية والـcsd والتوقيتات كلها من الـMediaMuxer الرسمي — مفيش تغليف يدوي خالص. null = فشل (الطالب بيرجع للمسار القديم/WAV).
      */
-    fun packM4a(wav: ByteArray): Packed? {
-        if (preset() == NORMAL || lossless.get() == true || !isWav(wav)) return null
+    /** (v1587) forceBr>0 = ترميز إجباري بالمعدل ده حتى في وضع NORMAL (٣٢kbps لباتشات جروك الطويلة) */
+    fun packM4a(wav: ByteArray, forceBr: Int = 0): Packed? {
+        if (!isWav(wav)) return null
+        if (forceBr <= 0 && (preset() == NORMAL || lossless.get() == true)) return null
         val ctx = TrWizard.appCtx ?: return null
-        val tries = if (preset() == LOW) intArrayOf(32000) else if (goodBr > 0) intArrayOf(goodBr) else LADDER
+        val tries = if (forceBr > 0) intArrayOf(forceBr) else if (preset() == LOW) intArrayOf(32000) else if (goodBr > 0) intArrayOf(goodBr) else LADDER
         for (br in tries) {
             for (soft in listOf(false, true)) {
                 try {
@@ -103,7 +105,7 @@ object AudioEnc {
             mx = android.media.MediaMuxer(f.absolutePath, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val info = MediaCodec.BufferInfo()
             var pos = 0; var fed = 0L; var eosSent = false; var done = false
-            val deadline = System.currentTimeMillis() + (if (soft) 60_000L else 20_000L)
+            val deadline = System.currentTimeMillis() + (if (soft) 60_000L else 20_000L) + minOf(300_000L, (total / 2 / rate) * 1000L)   // (v1587) مهلة بتتمدد مع طول الصوت (باتش ١٠ دقايق)
             while (!done) {
                 if (System.currentTimeMillis() > deadline) throw IllegalStateException("aacM4a timeout")
                 if (!eosSent) {

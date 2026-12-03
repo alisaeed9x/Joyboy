@@ -80,7 +80,10 @@ object GroqApi {
                     }
                     lastErr = "Groq رفض (كود " + code + "): " + txt.take(160)
                     if (code == 401 || code == 403) throw FatalEngineErr("مفتاح Groq غلط أو مرفوض — صحّحه من إعدادات المحرك")
-                    if (code == 429 || code >= 500) { log("⏳ Groq ضغط/كوتا (كود " + code + ") — إعادة بعد ثواني"); Thread.sleep(15000L * attempt); continue }
+                    if (code == 429 || code >= 500) {   // (v1587 — بند ٤) احترام Retry-After من جروك لو موجود (حصة مجانية)
+                        val ra = try { c.getHeaderField("Retry-After")?.toLongOrNull() ?: 0L } catch (_: Throwable) { 0L }
+                        val wait = maxOf(15000L * attempt, ra * 1000L).coerceAtMost(90_000L)
+                        log("⏳ Groq ضغط/كوتا (كود " + code + ") — إعادة بعد " + wait / 1000 + " ثانية"); Thread.sleep(wait); continue }
                     if (code == 400 || code == 413 || code == 415 || code == 422) throw GroqBadRequest("Groq رفض الطلب (كود " + code + "): " + txt.take(400))
                     throw IOException(lastErr)
                 } finally { c.disconnect() }
