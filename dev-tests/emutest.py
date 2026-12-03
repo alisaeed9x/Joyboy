@@ -576,12 +576,9 @@ def suite_e(req, report):
     eng0 = req.get("engine", "groq")
     report.append("# Suite E: تبديل المحرك أثناء الترجمة (%s ← %s) + سلوك الأزرار أثناء التشغيل" % (eng0, switch_to))
     # 1) بدء ترجمة الفيلم بالمحرك الأول
-    adb(f"shell am force-stop {PKG}")
-    adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
-    time.sleep(20); dismiss_popups()
+    if not start_translation(video):
+        fail("E: زرار الترجمة MISS على المشغل (محاولات الإعادة مستنفدة — حائط يوتيوب؟)")
     shot("E0_player")
-    if not click_any(["ترجم", "Translate", "ترجمة"], timeout=30):
-        fail("E: زرار الترجمة MISS على المشغل")
     time.sleep(15)
     shot("E1_translate_started")
     if foreground_pkg() != PKG:
@@ -651,6 +648,23 @@ def suite_e(req, report):
     if foreground_pkg() != PKG:
         fail("E: التطبيق مش في الفورجراوند في نهاية السيناريو")
     shot("E9_final")
+
+
+def start_translation(video):
+    """يفتح الفيديو ويدوس ترجم؛ بيكشف حائط يوتيوب (Sign in to confirm not a bot) ويدوس «جزب تاني» حتى 6 مرات."""
+    adb(f"shell am force-stop {PKG}")
+    adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
+    for tries in range(6):
+        time.sleep(15)
+        dismiss_popups()
+        d = dump()
+        if find_node(d, "ما قدرتش") or find_node(d, "not a bot"):
+            log("start_translation: حائط يوتيوب — محاولة إعادة " + str(tries + 1))
+            click_any(["جزب تاني", "جرّب تاني", "حاول تاني", "Retry"], timeout=5)
+            continue
+        if find_node(d, "ترجم") or find_node(d, "Translate"):
+            return click_any(["ترجم", "Translate", "ترجمة"], timeout=15)
+    return False
 
 
 def main():
@@ -736,12 +750,9 @@ def main():
         log("Suite C: film offset %ds, monitor %dmin, short=%s" % (vs, monitor_min, "yes" if short else "skip"))
         if short:
             # 1) فيديو قصير: دورة كاملة من الأول للآخر (إثبات إن الترجمة بتكمل)
-            adb(f"shell am force-stop {PKG}")
-            adb(f'shell am start -a android.intent.action.VIEW -d "{short}" {PKG}')
-            time.sleep(15)
-            dismiss_popups()
             shot("10_short_player")
-            click_any(["ترجم", "Translate", "ترجمة"], timeout=30)
+            if not start_translation(short):
+                fail("C: زرار الترجمة MISS على الفيديو القصير (حائط يوتيوب؟)")
             time.sleep(10)
             shot("11_short_translate")
             for i in range(6):
@@ -750,12 +761,9 @@ def main():
                 shot(f"12_short_run_{i}")
             pull_checklog("Cshort")
         # 2) الفيلم الطويل: بدء الترجمة + مراقبة التقدم (تحميل موديل، أسطر مترجمة، تبديل مفاتيح، أخطاء)
-        adb(f"shell am force-stop {PKG}")
-        adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
-        time.sleep(20)
-        dismiss_popups()
         shot("20_film_player")
-        click_any(["ترجم", "Translate", "ترجمة"], timeout=30)
+        if not start_translation(video):
+            fail("C: زرار الترجمة MISS على الفيلم (حائط يوتيوب؟)")
         time.sleep(10)
         shot("21_film_translate_start")
         samples = max(1, (monitor_min + 4) // 5)
