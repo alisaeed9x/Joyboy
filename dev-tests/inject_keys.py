@@ -11,7 +11,9 @@ def collect(prefix):
     multi = os.environ.get(prefix + "_KEYS", "")
     single = os.environ.get(prefix + "_KEY", "")
     vals = [k.strip() for k in (multi or single).splitlines() if k.strip()]
-    return "\n".join(vals)
+    # المحاكي ضعيف: كل مفتاح ترانسكريبشن = عامل فك صوت متوازي (MediaCodec)، و٤ عمال بيجوّعوا المعالج
+    # فكل الباتشات بتعدّي مهلة «فك الصوت أخد وقت طويل». مفتاحين كحد أقصى = عامل واحد + مفتاح ترجمة (وفيه مجال لتبديل مفتاح).
+    return "\n".join(vals[:2])
 
 def run(c):
     return subprocess.run(c, shell=True, capture_output=True, text=True)

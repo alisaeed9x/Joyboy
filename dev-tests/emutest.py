@@ -664,6 +664,16 @@ def suite_e(req, report):
     shot("E9_final")
 
 
+def engine_state():
+    """حالة المحرك من لوج التطبيق الداخلي — لحظية، بدل انتظار أول جملة (فك الصوت على المحاكي بطيء ~2 د/باتش)"""
+    t = run(f"adb shell tail -c 20000 /data/data/{PKG}/files/session_log.txt", timeout=30)
+    if "اتمنع (key)" in t: return "blocked:key"
+    if "اتمنع (model)" in t: return "blocked:model"
+    if "شغّال" in t and "باتش" in t: return "started"
+    if "طلب بدء الترجمة" in t: return "requested"
+    return ""
+
+
 def pull_session_log():
     """يسحب لوج التطبيق الداخلي (LogStore files/session_log.txt) للآرتيفاكت ويطبع سطور البدء/الأخطاء — تشخيص ليه الترجمة ما بدأتش"""
     try:
@@ -695,7 +705,15 @@ def start_translation(video, vtype=""):
             log("start_translation: حائط يوتيوب — محاولة إعادة " + str(tries + 1))
             click_any(["جزب تاني", "جرّب تاني", "حاول تاني", "Retry"], timeout=5)
             continue
-        # بدء تلقائي ناجح: ملفات التقدم ظهرت (بتتكتب مع بدء المحرك)
+        # بدء تلقائي ناجح: المحرك اشتغل (لحظي من اللوج) أو ملفات التقدم ظهرت
+        st = engine_state()
+        if st == "started":
+            log("start_translation: المحرك اشتغل (من لوج التطبيق الداخلي)")
+            return True
+        if st.startswith("blocked"):
+            log("start_translation: المحرك اتمنع — " + st)
+            pull_session_log()
+            return False
         if count_progress() > 0:
             log("start_translation: الترجمة بدأت تلقائيًا (autotr) — التقدم ظهر")
             return True
