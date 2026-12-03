@@ -15,7 +15,7 @@ object PncLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun 
 object TtsLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String, tokens: String, dataDir: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRate(h: Long): Int; @JvmStatic external fun nGen(h: Long, text: String, speed: Float): FloatArray? }
 object DiaLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, seg: String, emb: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pcm: FloatArray): String }
 object VadLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nSegs(h: Long, pcm: FloatArray): FloatArray? }
-object OcrLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, det: String, rec: String, dictTxt: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pixels: IntArray, w: Int, h: Int): String }
+object OcrLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, det: String, rec: String, dictTxt: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pixels: IntArray, w: Int, ht: Int): String }
 
 /** (v1586) سجل محايد لزرار «جرّب» ومفتاح التشغيل في مركز التحميلات: أي أداة بتسجّل نفسها بالمعرّف والواجهة تعرض من غير ما تعرف اسمها */
 object ModelTry {
@@ -287,7 +287,7 @@ object ToolBox {
     /** بيقرأ نص بصوت عربي (في الخلفية). بيرجّع رسالة نتيجة */
     fun say(text: String, log: (String) -> Unit) {
         Thread {
-            val msg: String
+            var msg: String
             val h = ttsHandle()
             if (h == 0L) msg = "⚠ القراءة الصوتية مش جاهزة: " + (if (!libsReady()) "نزّل «مكتبات التشغيل» من المركز" else if (ready(TTS_ID) == null) "نزّل «قراءة الترجمة بصوت» من المركز" else "فشل التهيئة: " + lastErr().take(100))
             else {
