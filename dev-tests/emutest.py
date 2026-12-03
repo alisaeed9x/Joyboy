@@ -24,30 +24,28 @@ def log(s):
     LOG.append(s)
 
 def foreground_pkg():
-    # mResumedActivity هو التطبيق المرئي فعلًا — mCurrentFocus ممكن يبقى نافذة overlay بتاعة التطبيق فوق لانشر/تطبيق تاني
-    out = adb("shell dumpsys activity activities | grep -iE 'ResumedActivity|topResumedActivity'", timeout=20)
+    # mResumedActivity هو التطبيق المرئي فعلًا — من غير fallback: نافذة overlay بتاعة التطبيق كانت بتدّي نتيجة إيجابية كاذبة
+    out = adb("shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity'", timeout=30)
     m = re.search(r"([A-Za-z0-9._]+)/[A-Za-z0-9.$_]+", out)
     if m:
         return m.group(1)
-    out = adb("shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", timeout=20)
-    for tok in out.replace("}", " ").split():
-        if "/" in tok and "." in tok:
-            return tok.split("/")[0]
-    return ""
+    return "?"
 
-def ensure_app(tries=2):
-    # التأكد إن التطبيق في المقدمة فعلًا قبل أي ضغطة — المحاكي البطيء ممكن يأخر ظهور النافذة أو يرمينا على اللانشر
-    for _ in range(tries):
-        for _ in range(15):
+def ensure_app(tries=3):
+    # التأكد إن التطبيق في المقدمة فعلًا قبل أي ضغطة؛ إعادة تشغيل بالـmonkey لو طلعنا بره
+    for i in range(tries):
+        for _ in range(20):
             if foreground_pkg() == PKG:
                 return True
             time.sleep(3)
-        adb(f"shell am force-stop {PKG}")
-        adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
-        time.sleep(5)
-    ok = foreground_pkg() == PKG
-    log("ensure_app: foreground=" + foreground_pkg())
-    return ok
+        if i == 0:
+            adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+        else:
+            adb(f"shell am force-stop {PKG}")
+            adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+        time.sleep(8)
+    log("ensure_app FAILED, resumed=" + foreground_pkg() + " raw=" + adb("shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity'", timeout=30)[:200])
+    return False
 
 def shot(name):
     adb(f"shell screencap -p /sdcard/{name}.png")
