@@ -443,6 +443,28 @@ def suite_proof():
     if not proved3:
         fail("settings screen not proven")
     log("PROOF PASS 3: settings screen verified")
+    # شاشات 4-6: باقي التبويبات الداخلية — كل تاب لازم يفضل جوه التطبيق ويعرض محتوى عربي
+    adb("shell input keyevent 4")
+    time.sleep(2)
+    for frac, name in ((0.89, "media"), (0.327, "history"), (0.567, "browser")):
+        ensure_app()
+        tap_frac(frac, 0.92)
+        time.sleep(4)
+        if foreground_pkg() != PKG:
+            fail(f"tab {name}: app left foreground")
+        shot(f"05_tab_{name}")
+        okTab = False
+        for _ in range(4):
+            root = dump()
+            if root is not None:
+                txt = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or "")) for n in root.iter("node"))
+                if any("؀" <= ch <= "ۿ" for ch in txt) and len(txt) > 40:
+                    okTab = True
+                    break
+            time.sleep(2)
+        if not okTab:
+            fail(f"tab {name}: no Arabic app content in a11y tree")
+        log("PROOF PASS tab: " + name)
 
 def main():
     req = {}
