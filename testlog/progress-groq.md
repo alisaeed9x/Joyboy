@@ -1,9 +1,5 @@
-# progress groq — 10:58:10 UTC
+# progress groq — 11:01:22 UTC
 ```
-{"v":"15.81","sid":"20261203-105631","n":2,"ts":"10:56:31","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
-{"v":"15.81","sid":"20261203-105631","n":3,"ts":"10:56:31","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
-{"v":"15.81","sid":"20261203-105631","n":4,"ts":"10:56:32","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
-{"v":"15.81","sid":"20261203-105631","n":5,"ts":"10:56:32","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-105631","n":6,"ts":"10:56:32","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"831","ok":true}
 {"v":"15.81","sid":"20261203-105631","n":7,"ts":"10:56:32","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.81","sid":"20261203-105631","n":8,"ts":"10:56:33","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
@@ -60,4 +56,8 @@
 {"v":"15.81","sid":"20261203-105806","n":4,"ts":"10:58:06","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
 {"v":"15.81","sid":"20261203-105806","n":5,"ts":"10:58:06","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1665","ok":true}
 {"v":"15.81","sid":"20261203-105806","n":6,"ts":"10:58:07","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
+{"v":"15.81","sid":"20261203-105806","n":7,"ts":"10:59:35","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796295421793","ok":true}
+{"v":"15.81","sid":"20261203-105806","n":10,"ts":"10:59:58","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796295421793","ok":true}
+{"v":"15.81","sid":"20261203-105806","n":11,"ts":"11:01:20","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796295421793","ok":true}
+{"v":"15.81","sid":"20261203-105806","n":8,"ts":"10:59:43","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 🌐","exp":"في MainActivity","act":"","ok":true}
 ```
