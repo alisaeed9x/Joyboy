@@ -24,6 +24,11 @@ def log(s):
     LOG.append(s)
 
 def foreground_pkg():
+    # mResumedActivity هو التطبيق المرئي فعلًا — mCurrentFocus ممكن يبقى نافذة overlay بتاعة التطبيق فوق لانشر/تطبيق تاني
+    out = adb("shell dumpsys activity activities | grep -iE 'ResumedActivity|topResumedActivity'", timeout=20)
+    m = re.search(r"([A-Za-z0-9._]+)/[A-Za-z0-9.$_]+", out)
+    if m:
+        return m.group(1)
     out = adb("shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", timeout=20)
     for tok in out.replace("}", " ").split():
         if "/" in tok and "." in tok:
@@ -109,9 +114,14 @@ def tap_frac(fx, fy):
 NAV_TABS = {"يوتيوب": 0.73, "YouTube": 0.73, "المتصفح": 0.567, "Browser": 0.567, "المزيد": 0.12, "More": 0.12}
 
 def click_nav(cands):
-    if click_any(list(cands)):
-        return True
+    # إحداثيات أولًا: شريط التنقل ثابت مكانه، والضغط بالنص ممكن يصيب زرار جوه الشاشة بيفتح تطبيق بره (يوتيوب)
+    ensure_app()
     tap_frac(NAV_TABS.get(cands[0], 0.5), 0.92)
+    time.sleep(4)
+    if foreground_pkg() != PKG:
+        adb("shell input keyevent 4")
+        time.sleep(2)
+        ensure_app()
     return True
 
 def click_text(t, timeout=15):
@@ -293,6 +303,8 @@ def main():
     for _ in range(3):
         dismiss_popups()
         time.sleep(2)
+    time.sleep(4)
+    ensure_app()
     shot("01_home")
     # التسميات ثنائية اللغة: لغة التطبيق Auto = لغة الجهاز (المحاكي إنجليزي فيطلع Browser/More/Settings)
     for cands, name in ((("يوتيوب", "YouTube"), "02_youtube"), (("المتصفح", "Browser"), "03_browser"), (("المزيد", "More"), "04_more")):
