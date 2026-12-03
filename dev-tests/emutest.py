@@ -443,27 +443,62 @@ def suite_proof():
     if not proved3:
         fail("settings screen not proven")
     log("PROOF PASS 3: settings screen verified")
-    # شاشات 4-6: باقي التبويبات الداخلية — كل تاب لازم يفضل جوه التطبيق ويعرض محتوى عربي
+    # شاشات 4-6: التبويبات الداخلية — الضغط على زرار التاب نفسه من شجرة a11y (الإحداثيات الثابتة
+    # بتصيب عدّاد النت NET بين السجل والمتصفح فيفتح ورقة «استهلاك الداتا»). كل تاب له علامة
+    # محتوى خاصة بشاشته — محتوى عربي عام مش كفاية (الورقة الغلط كانت بتعدّي الفحص القديم).
     adb("shell input keyevent 4")
     time.sleep(2)
-    for frac, name in ((0.89, "media"), (0.327, "history"), (0.567, "browser")):
-        ensure_app()
+
+    def tab_tap(labels, frac):
+        root = dump()
+        if root is not None:
+            for n in root.iter("node"):
+                raw = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).replace("\n", " ").strip()
+                if not n.get("bounds"):
+                    continue
+                for lb in labels:
+                    if lb in raw and len(raw) <= len(lb) + 10:
+                        if tap_node(n):
+                            log("tab-tap: " + lb)
+                            return
         tap_frac(frac, 0.92)
-        time.sleep(4)
-        if foreground_pkg() != PKG:
-            fail(f"tab {name}: app left foreground")
-        shot(f"05_tab_{name}")
+
+    for name, labels, markers, frac in (
+        ("media",   ("ميديا", "الفيديوهات"), ("ابحث باسم الفيديو", "مفيش فيديوهات"), 0.87),
+        ("history", ("سجل المشاهدات",),      ("لسه مفيش حاجة اتشافت", "السجل بيبدأ"), 0.44),
+        ("browser", ("المتصفح",),            ("أخبار جوجل", "بحث جديد", "WEBVIEW"), 0.575),
+    ):
+        ensure_app()
         okTab = False
-        for _ in range(4):
-            root = dump()
-            if root is not None:
-                txt = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or "")) for n in root.iter("node"))
-                if any("؀" <= ch <= "ۿ" for ch in txt) and len(txt) > 40:
-                    okTab = True
-                    break
-            time.sleep(2)
+        for attempt in range(2):
+            tab_tap(labels, frac)
+            time.sleep(4)
+            if foreground_pkg() != PKG:
+                fail(f"tab {name}: app left foreground")
+            shot(f"05_tab_{name}")
+            sheet = False
+            for _ in range(4):
+                root = dump()
+                if root is not None:
+                    txt = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or "")) for n in root.iter("node"))
+                    if "استهلاك الداتا" in txt:
+                        sheet = True
+                        break
+                    classes = " ".join(n.get("class") or "" for n in root.iter("node"))
+                    if any(mk in txt for mk in markers) or ("WEBVIEW" in markers and "WebView" in classes):
+                        okTab = True
+                        break
+                time.sleep(2)
+            if sheet:
+                log(f"tab {name}: data-usage sheet (NET pill) — back + retry")
+                adb("shell input keyevent 4")
+                time.sleep(2)
+                continue
+            if okTab:
+                break
+            log(f"tab {name}: marker not seen — retry tap")
         if not okTab:
-            fail(f"tab {name}: no Arabic app content in a11y tree")
+            fail(f"tab {name}: screen-specific marker missing (" + "/".join(markers) + ")")
         log("PROOF PASS tab: " + name)
 
 def main():
