@@ -1,6 +1,7 @@
-# progress groq — 09:16:30 UTC
+# progress groq — 09:19:33 UTC
 ```
 {"v":"15.81","sid":"20261203-091138","n":55,"ts":"09:15:28","topic":"تنقّل","kind":"tap","id":"","btn":"شريط التنقل","exp":"يفتح صفحة «المتصفح»","act":"","ok":true}
+{"v":"15.81","sid":"20261203-091138","n":58,"ts":"09:17:12","topic":"تنقّل","kind":"tap","id":"","btn":"شريط التنقل","exp":"يفتح صفحة «الفيديوهات»","act":"","ok":true}
 {"v":"15.81","sid":"20261203-091138","n":1,"ts":"09:11:38","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
 {"v":"15.81","sid":"20261203-091138","n":2,"ts":"09:11:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
 {"v":"15.81","sid":"20261203-091138","n":3,"ts":"09:11:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
@@ -54,5 +55,8 @@
 {"v":"15.81","sid":"20261203-091138","n":51,"ts":"09:11:55","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.81","sid":"20261203-091138","n":52,"ts":"09:12:14","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: app_lang","exp":"","act":"ar","ok":true}
 {"v":"15.81","sid":"20261203-091138","n":53,"ts":"09:12:14","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lang_chosen","exp":"","act":"1","ok":true}
+{"v":"15.81","sid":"20261203-091138","n":56,"ts":"09:17:05","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-091138","n":54,"ts":"09:15:28","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 🌐","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-091138","n":57,"ts":"09:17:12","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-091138","n":59,"ts":"09:18:47","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 1.5 MB","exp":"في MainActivity","act":"","ok":true}
 ```
