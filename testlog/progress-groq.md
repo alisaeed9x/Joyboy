@@ -1,10 +1,5 @@
-# progress groq — 12:06:18 UTC
+# progress groq — 12:09:20 UTC
 ```
-{"v":"15.81","sid":"20261203-120439","n":1,"ts":"12:04:39","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":2,"ts":"12:04:39","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":3,"ts":"12:04:39","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":4,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":5,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"834","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":6,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":7,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":8,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
@@ -55,4 +50,14 @@
 {"v":"15.81","sid":"20261203-120439","n":53,"ts":"12:04:45","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_fail_sum","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":54,"ts":"12:04:53","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist","exp":"","act":"folders","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":55,"ts":"12:04:53","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist_mig","exp":"","act":"390","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":1,"ts":"12:06:22","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":2,"ts":"12:06:22","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":3,"ts":"12:06:23","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796299520850","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":4,"ts":"12:06:23","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":5,"ts":"12:06:23","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1668","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":6,"ts":"12:06:24","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":9,"ts":"12:06:45","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796299520850","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":10,"ts":"12:08:07","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796299520850","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":7,"ts":"12:06:30","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 🌐","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":11,"ts":"12:08:15","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 ```
