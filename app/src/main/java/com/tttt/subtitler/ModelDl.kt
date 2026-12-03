@@ -224,9 +224,21 @@ object ModelDl {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.requestMethod = "HEAD"; c.connectTimeout = 15000; c.readTimeout = 15000
         c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
-        val r = Triple(c.contentLengthLong, c.getHeaderField("ETag") ?: "", c.getHeaderField("Last-Modified") ?: "")
-        c.disconnect(); r
+        var r = Triple(c.contentLengthLong, c.getHeaderField("ETag") ?: "", c.getHeaderField("Last-Modified") ?: "")
+        c.disconnect()
+        if (r.first <= 0L) r = Triple(probeLen(url), r.second, r.third)   // (v1597) HEAD طوله 0/سالب (بروكسي بيبوّظ HEAD): استقصاء بـ Range 0-0 — الـCDN بيرد 206 + Content-Range فيه الحجم الكامل
+        r
     } catch (_: Throwable) { Triple(0L, "", "") }
+
+    /** (v1597) الحجم الكامل من Range probe (bytes=0-0 ← Content-Range: bytes 0-0/TOTAL) — أصدق من HEAD على البروكسيات */
+    private fun probeLen(url: String): Long = try {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 15000; c.readTimeout = 15000
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+        c.setRequestProperty("Range", "bytes=0-0")
+        val t = if (c.responseCode == 206) c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: 0L else c.contentLengthLong
+        c.disconnect(); t
+    } catch (_: Throwable) { 0L }
 
     fun start(e: Entry) {
         val st = state(e.id)
@@ -269,6 +281,7 @@ object ModelDl {
                                 part.delete(); have = 0L
                                 throw java.io.IOException("HTTP 416 — " + p.name)
                             }
+                            else if (code == 429 || code == 503) { val ra = c.getHeaderField("Retry-After")?.toLongOrNull() ?: 0L; c.disconnect(); throw java.io.IOException("RETRY_LIMIT:" + ra + ":" + code) }   // (v1597) حد المعدل (مشاركة IP على 4G/بروكسي): backoff باحترام Retry-After بدل ٥ محاولات سريعة فاشلة — عطل OCR عند علي ٩:٠٨م
                             else if (code != 200 && code != 206) { c.disconnect(); throw java.io.IOException("HTTP $code — " + p.name) }
                             val want = if (code == 206 && c.contentLengthLong > 0) have + c.contentLengthLong else c.contentLengthLong   // (v1580) الطول المتوقع من الاستجابة نفسها مش من HEAD (206: اللي عندنا + الباقي)
                             if (want > 0) servedLen = want   // (v1591)
@@ -289,11 +302,21 @@ object ModelDl {
                             }
                             c.disconnect()
                             // (v1592) تحقق الحجم جوه حلقة المحاولات: النقص = استئناف تلقائي بـRange من مكانه مش خطأ نهائي — الرد المقطّع (chunked، من غير طول معلن) اللي بيترمّي نصّه على شبكات ضعيفة/بروكسي كان بيفشل هنا حتميًا من أول start()
-                            val expect0 = if (servedLen > 0) servedLen else sizes[i]
+                            var expect0 = if (servedLen > 0) servedLen else sizes[i]
+                            if (expect0 <= 0L) expect0 = probeLen(p.url)   // (v1597) ممنوع قبول ملف بحجم مجهول: كان بيتحفظ ناقص ← «الملف ناقص» النهائي + إعادة من الصفر في حلقة (عطل OCR ٩:٠٨م)
                             if (expect0 > 0 && part.length() != expect0) throw java.io.IOException("RETRY_SHORT:" + expect0)
+                            if (part.length() < p.minBytes) throw java.io.IOException("RETRY_SHORT:" + p.minBytes)   // (v1597) minBytes بيتفحص قبل التسمية مش بعدها — الجزء الناقص مابيترمّيش على الفحص النهائي
                             break
                         } catch (t: Throwable) {
                             val shortMsg = t.message
+                            if (shortMsg != null && shortMsg.startsWith("RETRY_LIMIT:")) {   // (v1597) 429/503: backoff طويل باحترام Retry-After، و٨ محاولات مش ٥
+                                if (tries >= 8) throw java.io.IOException("السيرفر مشغول (HTTP " + shortMsg.substringAfterLast(":") + ") — جرّب بعد شوية، التنزيل بيكمّل من مكانه")
+                                val ra = shortMsg.split(":").getOrNull(1)?.toLongOrNull() ?: 0L
+                                LogStore.add("⚠ السيرفر قيّد المعدل — محاولة " + (tries + 1) + " من 8 بعد " + (if (ra > 0) ra else 5L * tries) + " ثانية (الجزء المنزّل محفوظ)")
+                                fire()
+                                try { Thread.sleep(((if (ra > 0) ra else 5L * tries).coerceAtMost(45L)) * 1000L) } catch (_: InterruptedException) { throw t }
+                                continue
+                            }
                             if (shortMsg != null && shortMsg.startsWith("RETRY_SHORT:")) {
                                 if (tries >= 5) throw java.io.IOException("الملف ناقص (" + p.name + ": " + part.length() + "/" + shortMsg.removePrefix("RETRY_SHORT:") + " بعد 5 محاولات) — اضغط تنزيل تاني يكمّل")
                                 val exp = shortMsg.removePrefix("RETRY_SHORT:").toLongOrNull() ?: 0L

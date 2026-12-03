@@ -189,15 +189,23 @@ object MtFloat {
         }
         var scheduled = false
         fun pad() {
+            // (v1597 — بطلب علي) كان بيرجع من غير حاجة لو الارتفاع لسه 0 ← لو مفيش layout تاني حصل الصفحة بتفضل من غير حشو؛ دلوقتي بيعيد جدولة نفسه
+            if (wrap.height <= 0) { if (!scheduled) { scheduled = true; fl.postDelayed({ pad() }, 50L) }; return }
             scheduled = false
-            if (wrap.height <= 0) return
             val b = wrap.height + gap + ui.dp(4) + PageGear.floatPad(act)   // (v1473) + كبسولة ⚙️ العايمة: آخر صف يستقر فوقها
             // (v910) reserve (المتصفح): ما بنحطّش حشو أسفل الصفحة (كان بيعمل شريط أبيض ورا الشريط الزجاجي فالبلور مابيبانش) — الصفحة بتكمّل تحت الشريط والزجاج بيبلّرها، والمتصفح بيرفع أزراره بنفسه عن طريق onReserve
             if (reserve) onReserve?.invoke(b)
             else padScrollers(paneWrap, b)
             liftFabs(paneWrap, b)
         }
-        fl.viewTreeObserver.addOnGlobalLayoutListener { if (!scheduled) { scheduled = true; fl.postDelayed({ pad() }, 200L) } }
+        // (v1597 — بطلب علي) إصلاح قفزة الميديا: الحشو ورفع الـFAB كانوا بيتطبقوا بعد 200ms من أول layout ← الكونتينر والفاب بيفتحوا واطيين ومرة واحدة يطلعوا (بعد الرجوع من «المزيد» أو أي تبويب). دلوقتي: أول تطبيق في نفس الفريم (pre-draw)، والتغيّرات اللاحقة فورية طالما الارتفاع معروف
+        fl.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (wrap.height > 0) { try { fl.viewTreeObserver.removeOnPreDrawListener(this) } catch (_: Throwable) {}; pad() }
+                return true
+            }
+        })
+        fl.viewTreeObserver.addOnGlobalLayoutListener { if (!scheduled) { scheduled = true; if (wrap.height > 0) fl.post { pad() } else fl.postDelayed({ pad() }, 50L) } }
         pendingRail.remove(act)?.let { (v, lp) -> attachRail(act, v, lp, pendingRailGlass.remove(act)) }
         return fl
     }

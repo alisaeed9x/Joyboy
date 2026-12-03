@@ -149,6 +149,11 @@ class LibraryUi(
     private var gridOn: Boolean? = null
     private lateinit var gridBtn: TextView
     private lateinit var distBtn: TextView   // (v460) بقى فيلد عشان القايمة الجانبية تزامن أيقونته
+    private lateinit var smartBtn: TextView   // (v1597) ⭐ فلاتر/أدوات المكتبة (خلفية قايمة ☰)
+    /** (v1597) أيقونة زرار التقسيم الثلاثي */
+    private fun distIcon(d: String): String = when (d) { "smart" -> "🧠"; "flat" -> "🗂"; else -> "📁" }
+    /** (v1597) ضغطة على distBtn: فولدرات ← الكل ← تجميع ذكي */
+    private fun cycleDist() { val order = listOf("folders", "flat", "smart"); setDist(order[(order.indexOf(dist()) + 1) % order.size]) }
     // ===== فولدر «المصطادة من الإنترنت» (بلون مميز) + التحديد المتعدد =====
     private val WEB_KEY = "__web__"
     private val WEBC = 0xFFD4B896.toInt()   // لافندر هادي للعين (مش أخضر)
@@ -387,7 +392,7 @@ class LibraryUi(
         // الهيدر: العنوان يمين، وأزرار (رابط · فتح من الملفات · إعدادات · ريفريش) — الريفريش في أقصى الشمال
         val head = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(4)) }
         head.addView(backV)
-        if (!Design.isNew()) head.addView(hbtn("☰") { openDrawer() })   // (v460) القايمة الجانبية: أقسام المكتبة على طريقة MX Player
+        // (v1597 — بطلب علي) زرار ☰ والقايمة الجانبية اتشالوا: محتوياتها اتنقلت — المصادر في srcBar، الفولدرات/الكل/تجميع ذكي في distBtn، الفلاتر والاختصارات في ⭐ تحت
         val tcol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleTv); addView(subTv) }
         head.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f))
         // ▣ تحديد الكل (ضغطة مطولة: تحديد / إلغاء) · ⋮ و ✕ بيظهروا بس وفيه تحديد
@@ -416,19 +421,19 @@ class LibraryUi(
 
         // (v433) صف واحد بدل اتنين: الترتيب (شيبس) + زرار فولدرات/الكل + زرار الشبكة/القايمة
         gridBtn = hbtn(if (grid()) "☰" else "🧩") { toggleGrid() }
-        distBtn = hbtn(if (dist() == "flat") "🗂" else "📁") {
-            Cfg.put(K + "lib_dist", if (dist() == "flat") "folders" else "flat")
-            distBtn.text = if (dist() == "flat") "🗂" else "📁"
-            curFolder = null; inRecents = false; sel.clear(); render(); listV.setSelection(0)
-            toastMsg(if (dist() == "flat") "🗂 كل الملفات في قايمة واحدة" else "📁 عرض بالفولدرات")
-        }
+        // (v1597) distBtn بقى ثلاثي: فولدرات ← الكل ← تجميع ذكي (ضغطة تلف، مطوّلة قايمة اختيار) — ورث «تجميع ذكي» من قايمة ☰ المشالة
+        distBtn = hbtn(distIcon(dist())) { cycleDist() }
+        distBtn.setOnLongClickListener { a -> a.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); popup(a, DISTS.map { it.second to { setDist(it.first) } }); true }
         val labels = VideoLib.sortLabels.map { it.second }
         ui.chipCompact = Design.isNew()
         val chips = ui.chips(labels, { VideoLib.sortLabelOf(sortKey()) }) { n -> Cfg.put(K + "lib_sort", VideoLib.sortKeyOf(n)); render() }
         ui.chipCompact = false
         val toolRow = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
         toolRow.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(chips) }, LinearLayout.LayoutParams(0, -2, 1f))
-        toolRow.addView(distBtn); toolRow.addView(gridBtn)
+        // (v1597 — بطلب علي) ⭐ فلاتر المكتبة + الاختصارات اللي كانت في ☰ (آخر المشغّل · رابط · فتح من الملفات)
+        smartBtn = hbtn("⭐") { smartMenu(it) }
+        smartBtn.setTextColor(if (smartFilter != null) th.primary else th.text)
+        toolRow.addView(distBtn); toolRow.addView(smartBtn); toolRow.addView(gridBtn)
         root.addView(toolRow, LinearLayout.LayoutParams(-1, -2))
 
         // (v337) تقسيم المصطادة (بيظهر جوه فولدر المصطادة بس): الكل / من يوتيوب / من المتصفح
@@ -611,64 +616,26 @@ class LibraryUi(
         curFolder = nodeIdx[cf]?.parentKey; render(); listV.setSelection(if (curFolder == null) rootPos else 0); return true
     }
 
-    /** (v460) تبديل قسم العرض من القايمة الجانبية (نفس منطق زرار 📁/🗂 + إعادة ضبط التنقل) */
+    /** (v460) تبديل قسم العرض (فولدرات/الكل/تجميع ذكي) — (v1597) أيقونة ثلاثية */
     private fun setDist(d: String) {
         Cfg.put(K + "lib_dist", d)
-        if (::distBtn.isInitialized) distBtn.text = if (d == "flat") "🗂" else "📁"
+        if (::distBtn.isInitialized) distBtn.text = distIcon(d)
         curFolder = null; inRecents = false; sel.clear(); render(); listV.setSelection(0)
         toastMsg(DISTS.firstOrNull { it.first == d }?.second ?: d)
     }
 
-    /** (v460) قايمة جانبية على طريقة MX Player: أقسام العرض (فولدرات · الكل · تجميع ذكي بمحرك SmartGroup) + اختصارات سريعة */
-    private fun openDrawer() {
-        val dlg = GDialog(act)
-        val panel = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(th.bg); setPadding(ui.dp(14), ui.dp(18), ui.dp(14), ui.dp(18))
-        }
-        panel.addView(ui.text(if (audio) "🎵 أقسام الموسيقى" else "🎬 أقسام المكتبة", 17f, th.primary, true))
-        fun row(icon: String, label: String, sub: String, on: Boolean, f: () -> Unit) {
-            val r = LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(ui.dp(10), ui.dp(11), ui.dp(10), ui.dp(11))
-                background = ui.box(if (on) ((th.primary and 0x00FFFFFF) or 0x22000000) else th.surface, if (on) th.primary else th.border, 14)
-                Glass.pressable(this); setOnClickListener { try { dlg.dismiss() } catch (_: Exception) {}; f() }
-            }
-            r.addView(ui.text(icon, 19f, th.text), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(10) })
-            val c = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-            c.addView(ui.text(label, 14.5f, th.text, true)); c.addView(ui.text(sub, 11.5f, th.muted))
-            r.addView(c, LinearLayout.LayoutParams(0, -2, 1f))
-            if (on) r.addView(ui.text("✓", 15f, th.primary, true))
-            panel.addView(r, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(4), 0, ui.dp(4)) })
-        }
-        if (!audio) {
-            row("📱", "مكتبة الموبايل", "فيديوهات الجهاز ده", !backend.remote) { if (backend.remote) onSource(false) }
-            row("📺", "مكتبة التلفزيون", "فيديوهات التلفزيون المقترن (بتتشغّل عليه)", backend.remote) { if (!backend.remote) onSource(true) }
-        }
-        val d = dist()
-        row("📁", "الفولدرات", "تصفح حسب فولدرات الجهاز", d == "folders") { setDist("folders") }
-        row("🗂", "الكل", "كل الملفات في قايمة واحدة", d == "flat") { setDist("flat") }
-        row("🧠", "تجميع ذكي", if (audio) "أغاني كل مغني بتتجمع مع بعض" else "حلقات كل مسلسل بتتجمع مع بعض", d == "smart") { setDist("smart") }
-        panel.addView(ui.text("⭐ مجموعات ذكية", 12.5f, th.muted, true).apply { setPadding(ui.dp(4), ui.dp(12), 0, ui.dp(2)) })
-        row("⭐", "المفضلة", "اللي علّمتها بنجمة من قايمة ⋮", smartFilter == "fav") { setSmart("fav") }
-        row("🆕", "غير مُشاهَد", "لسه ما اتفتحش أو ما بدأش", smartFilter == "unwatched") { setSmart("unwatched") }
-        row("▶", "قيد المشاهدة", "بدأته ولسه ما خلّصش", smartFilter == "progress") { setSmart("progress") }
-        row("🌟", "المقيّمة عاليًا", "تقييمك ٤ نجوم أو أكتر", smartFilter == "top") { setSmart("top") }
-        if (smartFilter != null) row("✖", "إلغاء المرشّح", "ارجع لعرض المكتبة العادي", false) { setSmart(null) }
-        panel.addView(ui.text("اختصارات", 12.5f, th.muted, true).apply { setPadding(ui.dp(4), ui.dp(12), 0, ui.dp(2)) })
-        row("🕘", "آخر المشغّل", "اللي فتحته قريب", false) { toggleRecents() }
-        if (!audio) {
-            row("📋", "طابور الترجمة", "المهام اللي في الخلفية", false) { onQueue() }
-            row("🔗", "تشغيل من رابط", "الصق رابط فيديو أو يوتيوب", false) { onLink() }
-        }
-        row("📂", "فتح من الملفات", "اختار ملف بإيدك", false) { onPick() }
-        dlg.setContentView(panel)
-        dlg.window?.apply {
-            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-            setGravity(Gravity.START)
-            setLayout((act.resources.displayMetrics.widthPixels * 0.82f).toInt(), android.view.WindowManager.LayoutParams.MATCH_PARENT)
-        }
-        dlg.show()
+    /** (v1597 — بطلب علي) قايمة ⭐: الفلاتر الذكية + الاختصارات اللي كانت في ☰ (آخر المشغّل · تشغيل من رابط · فتح من الملفات) */
+    private fun smartMenu(anchor: View) {
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        items += (if (smartFilter == "fav") "✓ " else "") + "⭐ المفضلة" to { setSmart("fav") }
+        items += (if (smartFilter == "unwatched") "✓ " else "") + "🆕 غير مُشاهَد" to { setSmart("unwatched") }
+        items += (if (smartFilter == "progress") "✓ " else "") + "▶ قيد المشاهدة" to { setSmart("progress") }
+        items += (if (smartFilter == "top") "✓ " else "") + "🌟 المقيّمة عاليًا" to { setSmart("top") }
+        if (smartFilter != null) items += "✖ إلغاء المرشّح" to { setSmart(null) }
+        if (!audio) items += "🕘 آخر المشغّل" to { toggleRecents() }
+        if (!audio) items += "🔗 تشغيل من رابط" to { onLink() }
+        items += "📂 فتح من الملفات" to { onPick() }
+        popup(anchor, items)
     }
 
     fun render() {
@@ -894,7 +861,7 @@ class LibraryUi(
     }
 
     /** (v469) D6 تفعيل/إلغاء مرشّح مجموعة ذكية من درج المكتبة */
-    private fun setSmart(f: String?) { smartFilter = f; curFolder = null; inRecents = false; sel.clear(); render(); listV.setSelection(0); if (f != null) toastMsg(smartName()) }
+    private fun setSmart(f: String?) { smartFilter = f; if (::smartBtn.isInitialized) smartBtn.setTextColor(if (f != null) th.primary else th.text); curFolder = null; inRecents = false; sel.clear(); render(); listV.setSelection(0); if (f != null) toastMsg(smartName()) }
 
     private fun setState(busy: Boolean, msg: String, btn: String?) {
         titleTv.text = if (audio) "🎵 الموسيقى" else "📁 الفيديوهات"; subTv.text = ""; backV.visibility = View.GONE

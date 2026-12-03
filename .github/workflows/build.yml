@@ -96,6 +96,10 @@ jobs:
           set -o pipefail
           gradle :app:assembleDebug --stacktrace --console=plain 2>&1 | tee build.log
           ls -la app/build/outputs/apk/debug/
+      - name: "OCR download end-to-end test (v1597)"
+        # عطل علي ٩:٠٨م: تنزيل OCR بيفشل في النص. الاختبار بيسحب روابط OCR الخمسة من ToolBox.kt،
+        # بيعمل توقف منتصف تنزيل متصنع (٤٠٪) ويكمّل بـRange ويتحقق بايت-بايت + الحد الأدنى. مانع.
+        run: bash dev-tests/ocr_download_test.sh
       - name: "Engine boundaries gate (v1519)"
         # بوابة فصل المحركات (v1526): بقت مانعة — القايمة الحمرا وصلت صفر، وأي تداخل جديد يكسر البيلد ويمنع الريليز.
         env:

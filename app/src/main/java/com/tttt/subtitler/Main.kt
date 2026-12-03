@@ -1756,7 +1756,7 @@ class MainActivity : Activity() {
         catch (_: Throwable) { showTabFn(0) }
     }
     fun updateUpdBadge() { try { navUi?.badge(BottomNav.MORE, Upd.count) } catch (_: Throwable) {} }   // (v1259) بادج أحمر على «المزيد»
-    fun updateYtBadge() { navUi?.badge(4, try { YtNotify.badgeCount() } catch (_: Throwable) { 0 }) }   // (v1107) عدّاد الفيديوهات الجديدة على «الاشتراكات»
+    fun updateYtBadge() { navUi?.badge(4, try { YtNotify.badgeCount() } catch (_: Throwable) { 0 }); try { ytUi?.subsBadgePaint() } catch (_: Throwable) {} }   // (v1107) عدّاد الفيديوهات الجديدة على «الاشتراكات» · (v1597) نفس الرقم على زرار الاشتراكات جوه يوتيوب (ريل الموبايل/تابات التلفزيون) — متزامن ويتمسح مع الفتح زي الخارجي بالظبط
     /** (v475) الشريط السفلي: وانت في يوتيوب بيعرض (الرئيسية · الاشتراكات · أنا)؛ اللايت ترتيبه ثابت (الرئيسية · الاشتراكات · محلي · أنا) */
     /** (v1350) الـPiP العايمة بتاعة يوتيوب: Main بتمتلكها وتضيفها للجذر مرة واحدة فبتفضل ظاهرة على كل التبويبات (بطلب علي). التلفزيون من غيرها (شريط YtProUi القديم) */
     private fun ensureYtPip(): YtDock? {

@@ -901,9 +901,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         lab.text = sb
     }
     private fun tvBadgeRefresh(force: Boolean) {
-        if (!DeviceUi.isTv(act)) return
-        try { YtNotify.refreshBadge(act, force) { act.runOnUiThread { tvSubsBadge() } } } catch (_: Throwable) {}
+        // (v1597 — بطلب علي) الباتش بقى على الموبايل كمان (ريل الاشتراكات): شيلنا قيد «تلفزيون بس» عشان العدّاد جوه يوتيوب يتزامن مع باتش الشريط الخارجي
+        try { YtNotify.refreshBadge(act, force) { act.runOnUiThread { subsBadgePaint() } } } catch (_: Throwable) {}
     }
+    /** (v1597) رسم الباتش في المكانين: تابات التلفزيون + ريل الموبايل — نفس رقم باتش الشريط الخارجي دايمًا */
+    fun subsBadgePaint() { try { tvSubsBadge() } catch (_: Throwable) {}; try { railSubsBadge() } catch (_: Throwable) {} }
     private fun paintNav() {
         for (i in navLabs.indices) {
             val on = i == navSel
@@ -1940,7 +1942,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (sel in 0..1) navSel = sel else if (sel in 2..4) navSel = 2
         if (DeviceUi.isTv(act) && prevSel == 1 && navSel != 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {}; tvBadgeRefresh(true) }   // (v575) خرجت من الاشتراكات: العدّ يبدأ من دلوقتي
         paintNav()
-        tvSubsBadge()
+        subsBadgePaint()   // (v1597) تلفزيون + موبايل
         bellRefresh()   // (v1304)
         if (navSel != 1) tvBadgeRefresh(false)   // (v575) تحديث العدّاد (كل 5 دقايق بالكتير)
         if (::topTitle.isInitialized) topTitle.text = when (navSel) { 0 -> "الرئيسية"; 1 -> "الاشتراكات"; else -> "أنا" }
