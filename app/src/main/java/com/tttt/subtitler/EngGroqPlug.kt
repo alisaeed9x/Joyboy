@@ -76,7 +76,10 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
     private val cfg = GroqPlug.cfg
     private val kit = GroqPlug.kit
     private val tkit = GroqPlug.tkit
-    @Volatile private var aacBad = false
+    /** (v1589) دليل CI بس: حفظ آخر مقطع WAV مترفع (pref المحاكي test_keep_audio) — الرنر بيفحصه round-trip */
+    private fun keepChunk(wav: ByteArray) {
+        try { if (!Cfg.bool("test_keep_audio", false)) return; val ctx = TrWizard.appCtx ?: return; java.io.File(ctx.filesDir, "last_chunk.wav").writeBytes(wav) } catch (_: Throwable) {}
+    }
     @Volatile private var lastTail = ""   // (v1587 — بند ٦) آخر جملتين — برومبت سياق للمقطع الجاي
     override fun chunkSec(): Int = when (cfg.int("batch", 1)) { 0 -> 30; 2 -> 120; 3 -> 300; 4 -> 600; else -> 60 }   // (v1587) خيارات الباتشات الطويلة
     override fun notReady(): String? = if (kit.count() == 0) "محرك جروك: مفيش مفتاح — حطّه من إعدادات المحرك" else null
@@ -97,15 +100,12 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
         val model = GroqPlug.modelName()
         val isWav = wav.size > 4 && wav[0] == 'R'.code.toByte() && wav[1] == 'I'.code.toByte() && wav[2] == 'F'.code.toByte() && wav[3] == 'F'.code.toByte()
-        val pk0 = if (isWav && !aacBad) try { AudioEnc.packM4a(wav, if (durSec > 65) 32000 else 0) ?: AudioEnc.pack(wav).takeIf { !it.mime.endsWith("wav") }?.let { AudioEnc.Packed(AudioEnc.toM4a(it.bytes) ?: return@let null, "audio/mp4", it.srcSize) } } catch (_: Throwable) { null } else null   // (v1582) ترميز m4a مباشر أولًا — (v1587) 32kbps فوق الدقيقة (حد ٢٥MB)
-        val m4 = pk0?.bytes
+        // (v1590 — قرار علي ٢:٥٣م) جروك يرجع يرفع WAV زي النسخة القديمة (زيادة الداتا موافق عليها لجروك بس): مسار m4a متعطّل كامل — temperature=0 وحارس اللغة والفلاتر زي ما هم
+        if (isWav) keepChunk(wav)
         // (v1587 — بند ٦) برومبت السياق: آخر جملتين من المقطع اللي فات
         val prompt = listOf(if (lang == "ar") GroqApi.AR_PROMPT else "", lastTail).filter { it.isNotBlank() }.joinToString(" ").take(400)
         val (dl, raw) = withKeys(kit) { key ->
-            if (m4 != null) {
-                try { GroqApi.transcribe(key, model, lang, "chunk.m4a", "audio/mp4", m4, prompt, log) }
-                catch (e: GroqBadRequest) { aacBad = true; log("⚠ جروك رفض m4a (" + (e.message ?: "").take(200) + ") — رجعت لـ WAV للجلسة دي"); GroqApi.transcribe(key, model, lang, "chunk.wav", "audio/wav", wav, prompt, log) }
-            } else GroqApi.transcribe(key, model, lang, if (isWav) "chunk.wav" else "chunk.m4a", if (isWav) "audio/wav" else "audio/mp4", wav, prompt, log)
+            GroqApi.transcribe(key, model, lang, if (isWav) "chunk.wav" else "chunk.m4a", if (isWav) "audio/wav" else "audio/mp4", wav, prompt, log)   // (v1590) WAV دايمًا لجروك
         }
         log("⚡ جروك (" + model + "): " + raw.size + " مقطع" + (if (dl.isNotEmpty()) " · اللغة: " + dl else ""))
         // (v1587 — بند ٦) فلتر التكرار المنفجر: نفس الجملة ٥+ مرات = انهيار — بيسيب أول واحدة بس
