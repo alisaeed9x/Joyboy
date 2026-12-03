@@ -112,14 +112,16 @@ def tap_frac(fx, fy):
     adb(f"shell input tap {int(w*fx)} {int(h*fy)}")
     log(f"tap-frac: {fx},{fy}")
 
-NAV_TABS = {"يوتيوب": 0.73, "YouTube": 0.73, "المتصفح": 0.567, "Browser": 0.567, "المزيد": 0.12, "More": 0.12}
+NAV_TABS = {"يوتيوب": 0.73, "YouTube": 0.73, "المتصفح": 0.567, "Browser": 0.567, "المزيد": 0.12, "More": 0.12, "ميديا": 0.89, "Media": 0.89, "سجل": 0.327}
 
 def click_nav(cands):
     # إحداثيات أولًا: شريط التنقل ثابت مكانه، والضغط بالنص ممكن يصيب زرار جوه الشاشة بيفتح تطبيق بره (يوتيوب)
     ensure_app()
     tap_frac(NAV_TABS.get(cands[0], 0.5), 0.92)
     time.sleep(4)
-    if foreground_pkg() != PKG:
+    fg = foreground_pkg()
+    if fg != PKG:
+        log("nav left app -> " + fg)
         adb("shell input keyevent 4")
         time.sleep(2)
         ensure_app()
@@ -308,26 +310,30 @@ def main():
     ensure_app()
     shot("01_home")
     # التسميات ثنائية اللغة: لغة التطبيق Auto = لغة الجهاز (المحاكي إنجليزي فيطلع Browser/More/Settings)
-    for cands, name in ((("يوتيوب", "YouTube"), "02_youtube"), (("المتصفح", "Browser"), "03_browser"), (("المزيد", "More"), "04_more")):
-        ensure_app()
+    # التبويبات الداخلية أولًا — يوتيوب الأخير لأنه بيخرج من التطبيق (بيستهدف تلفزيون/يوتيوب خارجي)
+    for cands, name in ((("المتصفح",), "02_browser"), (("ميديا",), "03_media"), (("سجل",), "04_history"), (("المزيد",), "05_more")):
         dismiss_popups()
         click_nav(list(cands))
-        time.sleep(5)
+        time.sleep(3)
         dismiss_popups()
         shot(name)
     # المزيد ← الإعدادات ← عام ← قسم تشيك لوج
-    ensure_app()
     click_any(["الإعدادات", "Settings"])
     time.sleep(4)
     dismiss_popups()
-    shot("05_settings")
+    shot("06_settings")
     click_any(["عام", "General"])
     time.sleep(3)
     dismiss_popups()
-    shot("06_general")
+    shot("07_general")
     if click_any(["تشيك لوج", "CheckLog", "Checklog", "Check log"], timeout=8):
         time.sleep(2)
-        shot("07_checklog")
+        shot("08_checklog")
+    ensure_app()
+    dismiss_popups()
+    click_nav(["يوتيوب"])
+    time.sleep(4)
+    shot("09_youtube")
     adb("shell input keyevent 4"); time.sleep(2)
     adb("shell input keyevent 4"); time.sleep(2)
     pull_checklog("A")
