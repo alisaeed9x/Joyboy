@@ -51,11 +51,13 @@ def ensure_app(tries=3):
             if foreground_pkg() == PKG:
                 return True
             time.sleep(3)
+        # فتح MainActivity صراحة: monkey بيختار أيقونة لانشر عشوائية (فيه أيقونة «ريموت التلفزيون»
+        # منفصلة — مسارها فيه بَج: أي زرار تنقل بيقفل التطبيق). MainActivity مضمونة.
         if i == 0:
-            adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+            adb(f"shell am start -n {PKG}/com.tttt.subtitler.MainActivity")
         else:
             adb(f"shell am force-stop {PKG}")
-            adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+            adb(f"shell am start -n {PKG}/com.tttt.subtitler.MainActivity")
         time.sleep(8)
     log("ensure_app FAILED, resumed=" + foreground_pkg() + " raw=" + adb("shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity'", timeout=30)[:200])
     return False
@@ -535,7 +537,7 @@ def main():
             open(f"{OUT}/summary.txt", "w", encoding="utf-8").write("\n".join(LOG) + "\n")
         return
     adb(f"shell am force-stop {PKG}")
-    adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    adb(f"shell am start -n {PKG}/com.tttt.subtitler.MainActivity")
     ensure_app()
     for _ in range(3):
         dismiss_popups()
