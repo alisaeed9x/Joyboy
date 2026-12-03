@@ -286,17 +286,27 @@ object ModelDl {
                                 }
                             }
                             c.disconnect()
+                            // (v1592) تحقق الحجم جوه حلقة المحاولات: النقص = استئناف تلقائي بـRange من مكانه مش خطأ نهائي — الرد المقطّع (chunked، من غير طول معلن) اللي بيترمّي نصّه على شبكات ضعيفة/بروكسي كان بيفشل هنا حتميًا من أول start()
+                            val expect0 = if (servedLen > 0) servedLen else sizes[i]
+                            if (expect0 > 0 && part.length() != expect0) throw java.io.IOException("RETRY_SHORT:" + expect0)
                             break
                         } catch (t: Throwable) {
+                            val shortMsg = t.message
+                            if (shortMsg != null && shortMsg.startsWith("RETRY_SHORT:")) {
+                                if (tries >= 5) throw java.io.IOException("الملف ناقص (" + p.name + ": " + part.length() + "/" + shortMsg.removePrefix("RETRY_SHORT:") + " بعد 5 محاولات) — اضغط تنزيل تاني يكمّل")
+                                val exp = shortMsg.removePrefix("RETRY_SHORT:").toLongOrNull() ?: 0L
+                                if (exp > 0 && part.length() > exp) { part.delete(); servedLen = 0L }   // أطول من المتوقع = تالف (إلحاق مزدوج مثلًا): من الأول مش استئناف
+                                LogStore.add("⚠ " + p.name + " نزل ناقص (" + part.length() + "/" + exp + ") — محاولة " + (tries + 1) + " من 5 بتكمّل من مكانها")
+                                fire()
+                                try { Thread.sleep(1500L * tries) } catch (_: InterruptedException) { throw t }
+                                continue
+                            }
                             if (st.cancel || tries >= 5) throw t
                             LogStore.add("⚠ تنزيل " + p.name + " اتقطع (" + (t.message ?: t.javaClass.simpleName).take(50) + ") — محاولة " + (tries + 1) + " من 5 بتكمّل من مكانها")
                             fire()
                             try { Thread.sleep(1500L * tries) } catch (_: InterruptedException) { throw t }
                         }
                     }
-                    // (v1591) التحقق بالطول من الاستجابة الفعلية أولًا، وHEAD احتياطي بس — اختلاف HEAD عن GET كان بيرمي «الملف ناقص» على ملف سليم
-                    val expect = if (servedLen > 0) servedLen else sizes[i]
-                    if (expect > 0 && part.length() != expect) throw java.io.IOException("الملف ناقص (" + p.name + ": " + part.length() + "/" + expect + ") — اضغط تنزيل تاني يكمّل")
                     if (dst.exists()) dst.delete()
                     if (!part.renameTo(dst)) throw java.io.IOException("فشل حفظ " + p.name)
                     meta.put(p.name, org.json.JSONObject().put("size", dst.length()).put("etag", pEtag).put("lastmod", pLastmod))   // (v1573 — بند ٦) أساس فحص التحديثات
