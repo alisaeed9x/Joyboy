@@ -1,13 +1,5 @@
-# progress groq — 07:17:52 UTC
+# progress groq — 07:20:55 UTC
 ```
-{"v":"15.81","sid":"20261203-070654","n":12,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_groq_key","exp":"","act":"•••","ok":true}
-{"v":"15.81","sid":"20261203-070654","n":13,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_srv_key","exp":"","act":"•••","ok":true}
-{"v":"15.81","sid":"20261203-070654","n":14,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_srv_model","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-070654","n":15,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_url","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-070654","n":16,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: libre_url","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-070654","n":17,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: libre_key","exp":"","act":"•••","ok":true}
-{"v":"15.81","sid":"20261203-070654","n":18,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tx_order","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-070654","n":19,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: ext_primary","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-070654","n":20,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: ext_strict","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-070654","n":21,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tr_autoswap","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-070654","n":22,"ts":"07:06:57","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: wtr","exp":"","act":"","ok":true}
@@ -57,7 +49,15 @@
 {"v":"15.81","sid":"20261203-070717","n":20,"ts":"07:14:09","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796281630872","ok":true}
 {"v":"15.81","sid":"20261203-070717","n":21,"ts":"07:14:10","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-070717","n":23,"ts":"07:17:13","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796281630872","ok":true}
+{"v":"15.81","sid":"20261203-070717","n":24,"ts":"07:18:34","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796281630872","ok":true}
+{"v":"15.81","sid":"20261203-071904","n":1,"ts":"07:19:04","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.81","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
+{"v":"15.81","sid":"20261203-071904","n":2,"ts":"07:19:04","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
+{"v":"15.81","sid":"20261203-071904","n":3,"ts":"07:19:04","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796282342591","ok":true}
+{"v":"15.81","sid":"20261203-071904","n":4,"ts":"07:19:05","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
+{"v":"15.81","sid":"20261203-071904","n":5,"ts":"07:19:23","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: pub_hist","exp":"","act":"v?browser?https://py.tedcdn.com/consus/projects/00/12/51/016","ok":true}
+{"v":"15.81","sid":"20261203-071904","n":6,"ts":"07:19:37","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"996664","ok":true}
 {"v":"15.81","sid":"20261203-070717","n":11,"ts":"07:10:56","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-070717","n":19,"ts":"07:12:33","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 108 KB","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-070717","n":22,"ts":"07:14:17","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-070717","n":25,"ts":"07:18:42","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ▶","exp":"في MainActivity","act":"","ok":true}
 ```
