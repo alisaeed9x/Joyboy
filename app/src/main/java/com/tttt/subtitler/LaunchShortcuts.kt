@@ -32,7 +32,7 @@ class LaunchRemoteActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         try { Cfg.init(this) } catch (_: Throwable) {}
-        try { ControllerPad.show(this) { if (!isFinishing) finish() } }
+        try { ControllerPad.show(this, onClose = { if (!isFinishing) finish() }) }   // (v1580) اللامدا من غير اسم كانت بتركب في onNav (آخر باراميتر) — فأي زرار تنقّل كان بيقفل الريموت؛ وonClose ماكانش بيتنده أصلًا
         catch (e: Throwable) { try { LogStore.err("LaunchRemote", e) } catch (_: Throwable) {}; finish() }
     }
 }

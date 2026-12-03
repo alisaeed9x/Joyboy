@@ -6758,10 +6758,12 @@ open class PlayerActivity : Activity(), Host {
         if (remote || !::engine.isInitialized || sessPlugId.isEmpty()) return
         val id = EngineRegistry.current().id
         if (sessPlugId == id) return
+        val wasStarted = engineStarted   // (v1580) التبديل أثناء تشغيل فعلي: الجديد يكمل لوحده
         LogStore.add("🔁 المحرك اتغيّر (" + sessPlugId + " ← " + id + ") — بنبني جلسة جديدة للمحرك المختار")
         try { engineStarted = false; fastTr = null; trPct = 0 } catch (_: Throwable) {}
         engineSwitchRebuild = true   // (v1547)
         initEngine()
+        if (wasStarted) { pendingBegin = true; LogStore.add("🔁 التبديل أثناء التشغيل — المحرك الجديد هيبدأ لوحده أول ما يجهز") }   // (v1580) قبل كده الجلسة الجديدة بتتبني وتقف ساكتة لحد ما المستخدم يدوس ترجم بنفسه
         try { updateTr() } catch (_: Throwable) {}
     }
     private fun initEngine() {

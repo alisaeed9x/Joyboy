@@ -266,6 +266,7 @@ object ModelDl {
                                 throw java.io.IOException("HTTP 416 — " + p.name)
                             }
                             else if (code != 200 && code != 206) { c.disconnect(); throw java.io.IOException("HTTP $code — " + p.name) }
+                            val want = if (code == 206 && c.contentLengthLong > 0) have + c.contentLengthLong else c.contentLengthLong   // (v1580) الطول المتوقع من الاستجابة نفسها مش من HEAD (206: اللي عندنا + الباقي)
                             if (pEtag.isEmpty()) { pEtag = c.getHeaderField("ETag") ?: ""; pLastmod = c.getHeaderField("Last-Modified") ?: "" }
                             FileOutputStream(part, have > 0).use { o ->
                                 c.inputStream.use { ins ->
@@ -278,6 +279,7 @@ object ModelDl {
                                         val now = System.currentTimeMillis()
                                         if (now - t0 >= 700) { st.bps = ((st.done - b0) * 1000L) / (now - t0).coerceAtLeast(1); t0 = now; b0 = st.done; fire(); savePs() }
                                     }
+                                    if (want > 0 && got != want) { c.disconnect(); throw java.io.IOException("الاتصال قفل في نص الجزء ($got/$want بايت) — المحاولة الجاية بتكمّل من مكانه") }   // (v1580) EOF نضيف قبل الوقت كان بيتحسب «نجاح ناقص» (سبب خطأ «الملف ناقص بعد التنزيل»)
                                 }
                             }
                             c.disconnect()
