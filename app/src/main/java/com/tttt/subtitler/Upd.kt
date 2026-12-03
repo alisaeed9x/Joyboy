@@ -124,11 +124,12 @@ object Upd {
     }
 
     /** (v1357) فحص فوري متزامن من الريليزات (بيتنادى من خيط خلفي): بيوحّد زرار «فحص» في مركز التحديث مع بوب أب الفتح على نفس المصدر ونفس الحجم per-ABI (بطلب علي). (v1572) فحص فاشل بيتعاد بعد ١٥ ثانية مش ٦٠ — ده سبب اختفاء الكارت */
-    fun refreshNow(c: Context) {
+    fun refreshNow(c: Context, force: Boolean = false) {
         var w = 0
         while (checking && w < 40) { try { Thread.sleep(250L) } catch (_: InterruptedException) { break }; w++ }
         val ago = System.currentTimeMillis() - lastCheck
-        if (!checking && (ago >= 60_000L || (!lastOk && ago >= 15_000L))) { lastCheck = System.currentTimeMillis(); try { cleanOld(c); fetchAll(c) } catch (e: Throwable) { LogStore.err("Upd:refresh", e) } }
+        // (v1594) force=ضغطة المستخدم على «فحص» — تعدّي الخنق؛ بدونها الزرار بيبان ميت بعد أي فحص تلقائي قريب (علي ٣:٥٠م: «مبيعملش حاجة خالص»)
+        if (!checking && (force || ago >= 60_000L || (!lastOk && ago >= 15_000L))) { lastCheck = System.currentTimeMillis(); try { cleanOld(c); fetchAll(c) } catch (e: Throwable) { LogStore.err("Upd:refresh", e) } }
         changed()
     }
 

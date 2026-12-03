@@ -77,11 +77,12 @@ object MoonPlug : EnginePlug {
         try {
             ModelDl.register(models.map { m ->
                 val files = if (m.stream) STREAM_FILES else PLAIN_FILES
-                // (v1572) مجموعات اللغة في صفحة القسم (زي الرسمة المعتمدة): إنجليزي · ياباني · صيني وكوري وعربي مع بعض
-                val sub = when (m.lang) { "en" -> "إنجليزي"; "ja" -> "ياباني"; else -> "صيني · كوري · عربي" }
+                // (v1594 — التصميم المعتمد) أقسام اللغات بأعلامها في المركز: كل لغة قسم قابل للطي لوحدها
+                val sub = when (m.lang) { "en" -> "الإنجليزية 🇬🇧"; "ja" -> "اليابانية 🇯🇵"; "ar" -> "العربية 🇸🇦"; else -> "الصينية · الكورية 🇨🇳" }
+                val secO = when (m.lang) { "en" -> 30; "ja" -> 31; "ar" -> 32; else -> 33 }
                 ModelDl.Entry(entryId(m), "🌙 مونشاين (تفريغ على الجهاز — تجريبي)", m.label, m.mb, m.note, m.license, "moon-" + m.id,
                     files.map { f -> ModelDl.Part(m.url + "/" + f, f, if (f.endsWith(".json")) 10L else 1000L) },
-                    30, color, sub, m.id == "base-en", "🌙 مونشاين", "الأسرع على الجهاز — كل موديل لغة واحدة")
+                    secO, color, sub, m.id == "base-en", "🌙 مونشاين", "الأسرع على الجهاز — كل موديل لغة واحدة")
             })
         } catch (t: Throwable) { LogStore.err("Moon:attach", t) }
     }

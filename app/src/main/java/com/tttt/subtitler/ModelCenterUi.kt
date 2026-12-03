@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -15,10 +16,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 
 /**
- * (v1572) ⬇ مركز التحميلات (التصميم المعتمد من علي بالمستويين):
- * المستوى الأول: أقسام كبيرة — قسم لكل مجموعة موديلات مسجّلة، بلونها، باسمها ووصفها وحالتها الحية (ناقص/بينزّل/جاهز)، ودوسة بتفتح صفحته.
- * المستوى التاني: صفحة القسم — خلفية بلونه، وكل موديل دايرة جنب التانية متجمّعة بالمجموعة الفرعية (لغة/درجة) من الأصغر للأدق:
- * دايرة فاضية + الحجم = تنزيل · بتتملى بالنسبة ودوسة = إلغاء · مليانة ✔ = منزّل (ضغطة مطوّلة = حذف) · ⭐ مقترح · ⏸ ناقص يكمّل من مكانه.
+ * (v1594 — تصميم معتمد من علي ٣:٤٨م «تمام اشتغل»، بعد رسمة mockup اتوافق عليها) ⬇ مركز التحميلات — صفحة واحدة:
+ * شريط «المساحة المستخدمة» فوق (مع زرار فحص التحديثات)، وأقسام قابلة للطي (أقسام اللغات بأعلامها من تسجيل المحرك: الإنجليزية/اليابانية/العربية/الصينية·الكورية، متعدد اللغات، أدوات ذكية، إضافات)،
+ * وكل موديل كارت صغير في عمودين: أيقونة + اسم + نبذة سطر واحد + حجم/رخصة + حالة واضحة بكلمات + زرار رئيسي واحد حسب الحالة (تنزيل/إيقاف/استكمال/حدّث) ومفتاح 🟢/⚪ للأدوات.
+ * ضغطة على الكارت = بطاقة التفاصيل الكاملة (الوصف + الرخصة + النسخة + كل الأفعال: جرّب/تحديث/إعادة تحميل/من الأول/حذف) — بدل الضغطة المطوّلة.
+ * شارة «⬆ تحديث» على القسم اللي فيه موديل له نسخة أحدث، وشارة عداد على مدخل المركز في «المزيد» (BottomNav).
  * عام ومحايد: بيعرض اللي المحركات سجّلته في ModelDl (الألوان/الأسماء/المجموعات بتيجي مع التسجيل)، ومابيعرفش اسم أي محرك.
  * الألوان بتتشتق من الثيم الحالي (surface/card/text/border + لون القسم) فبتظبط مع كل الثيمات فاتح/داكن/زجاج. ما اتجرّبش على جهاز.
  */
@@ -26,246 +28,208 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private val main = Handler(Looper.getMainLooper())
     private val painters = ArrayList<() -> Unit>()
     private var dlg: Dialog? = null
-    private var inEngine = false
     private lateinit var content: LinearLayout
     private val listener: () -> Unit = { main.post { for (p in painters) try { p() } catch (_: Throwable) {} } }
 
-    private class Sec(
-        val key: String, val name: String, val desc: String, val tint: Int, val order: Int,
-        val entries: List<ModelDl.Entry>, val extra: Boolean
-    )
+    private class Sec(val key: String, val name: String, val tint: Int, val order: Int, val entries: List<ModelDl.Entry>)
 
     private fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = ui.dp(top) }
 
-    /** دمج لونين: base هو الأساس و f نسبة اللون التاني — بيخلي التلوين يتبع الثيم تلقائيًا */
     private fun blend(base: Int, over: Int, f: Float): Int {
-        val r = (Color.red(base) * (1 - f) + Color.red(over) * f).toInt().coerceIn(0, 255)
-        val g = (Color.green(base) * (1 - f) + Color.green(over) * f).toInt().coerceIn(0, 255)
-        val b = (Color.blue(base) * (1 - f) + Color.blue(over) * f).toInt().coerceIn(0, 255)
-        return Color.argb(255, r, g, b)
+        val a = Color.alpha(over) / 255f
+        fun m(x: Int, y: Int) = (x * (a + (1 - a) * f) + y * ((1 - a) * (1 - f))).toInt().coerceIn(0, 255)
+        return Color.rgb(m(Color.red(base), Color.red(over)), m(Color.green(base), Color.green(over)), m(Color.blue(base), Color.blue(over)))
+    }
+
+    // ── الأقسام: مجموعة فرعية (لغة) أو مجموعة كاملة ──
+    private fun buildSections(): List<Sec> {
+        val out = ArrayList<Sec>()
+        val byGroup = ModelDl.all().groupBy { it.group }
+        for ((g, list) in byGroup) {
+            if (g == ModelDl.EXTRA_GROUP) continue
+            val subs = list.groupBy { it.sub }
+            if (subs.size == 1 && subs.keys.first().isBlank()) {
+                out.add(Sec(g, list.first().secName.ifBlank { g }, list.first().tint, list.minOf { it.secOrder }, list))
+            } else {
+                for ((sub, es) in subs) out.add(Sec(g + "|" + sub, if (sub.isNotBlank()) sub else es.first().secName.ifBlank { g }, es.first().tint, es.minOf { it.secOrder }, es))
+            }
+        }
+        val extras = byGroup[ModelDl.EXTRA_GROUP] ?: emptyList()
+        if (extras.isNotEmpty()) out.add(Sec(ModelDl.EXTRA_GROUP, ModelDl.EXTRA_GROUP, 0xFF78909C.toInt(), 90, extras))
+        return out.sortedBy { it.order }
+    }
+
+    /** شريط تقدّم رفيع جوه الكارت */
+    private inner class Bar(ctx: android.content.Context, private val tint: Int) : View(ctx) {
+        var pct = 0
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val r = RectF()
+        override fun onDraw(cv: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat()
+            p.color = blend(th.card, th.bg, 0.45f); r.set(0f, 0f, w, h); cv.drawRoundRect(r, h / 2, h / 2, p)
+            val fw = w * pct.coerceIn(0, 100) / 100f
+            if (fw > h / 2) { p.color = if (tint != 0) tint else th.primary; r.set(w - fw, 0f, w, h); cv.drawRoundRect(r, h / 2, h / 2, p) }
+        }
+        override fun onMeasure(wm: Int, hm: Int) { super.onMeasure(wm, hm); setMeasuredDimension(MeasureSpec.getSize(wm), ui.dp(7)) }
+    }
+
+    private fun pill(t: String, filled: Int, f: () -> Unit): View {
+        val txtCol = if (filled != 0) (if (lum(filled) > 0.55) 0xFF1F1A12.toInt() else 0xFFFFFFFF.toInt()) else th.primary
+        return ui.text(t, 11.5f, txtCol, true).apply {
+            gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6))
+            background = ui.box(if (filled != 0) filled else blend(th.card, th.primary, 0.10f), if (filled != 0) filled else blend(th.border, th.primary, 0.45f), 12)
+            setOnClickListener { f() }
+        }
     }
     private fun lum(c: Int): Double = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0
 
-    /** الأقسام: مجموعة لكل group مسجّل (مرتّبة بـsecOrder) + «إضافات أخرى» ثابتة في الآخر */
-    private fun sections(): List<Sec> {
-        val byGroup = ModelDl.all().groupBy { it.group }
-        val out = ArrayList<Sec>()
-        for ((g, es) in byGroup) {
-            if (g == ModelDl.EXTRA_GROUP) continue
-            val first = es.first()
-            val nm = first.secName.ifBlank { g.substringBefore(" (") }
-            val ds = first.secDesc.ifBlank { g.substringAfter(" (", "").substringBeforeLast(")", "") }
-            out.add(Sec(g, nm, ds, es.firstOrNull { it.tint != 0 }?.tint ?: th.primary, es.minOf { it.secOrder }, es, false))
-        }
-        out.sortBy { it.order }
-        val extras = byGroup[ModelDl.EXTRA_GROUP] ?: emptyList()
-        out.add(Sec(ModelDl.EXTRA_GROUP, ModelDl.EXTRA_GROUP, "أدوات وملفات مساعدة — أي إضافة جديدة هتظهر هنا", 0xFF78909C.toInt(), 90, extras, true))
-        return out
+    private fun chip(t: String, bg: Int, fg: Int): View = ui.text(t, 9.5f, fg, true).apply {
+        gravity = Gravity.CENTER; setPadding(ui.dp(7), ui.dp(2), ui.dp(7), ui.dp(2))
+        background = ui.box(bg, bg, 9)
     }
 
-    // ─────────────── الدايرة ───────────────
-    private inner class Circle(ctx: android.content.Context, private val tintC: Int) : View(ctx) {
-        var mode = 0            // 0 متاح · 1 بينزّل · 2 منزّل · 3 ناقص/موقوف · 4 خطأ
-        var pct = 0
-        var sizeTxt = ""
-        var star = false
-        var upd = false         // (v1573 — بند ٦) ⬆ فيه تحديث متاح على السيرفر
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-        private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-        private val arcRect = RectF()
-        private fun sp(v: Float) = v * resources.displayMetrics.scaledDensity
-        private fun mid(p: Paint, cy: Float) = cy - (p.fontMetrics.ascent + p.fontMetrics.descent) / 2f
-
-        override fun onDraw(cv: Canvas) {
-            val cx = width / 2f; val cy = height / 2f
-            val stroke = ui.dp(4).toFloat()
-            val r = minOf(width, height) / 2f - stroke / 2f - ui.dp(2)
-            fill.style = Paint.Style.FILL
-            fill.color = if (mode == 2) tintC else blend(th.card, tintC, 0.12f)
-            cv.drawCircle(cx, cy, r, fill)
-            if (mode != 2) {
-                ring.strokeWidth = stroke
-                ring.color = blend(th.border, tintC, 0.35f)
-                cv.drawCircle(cx, cy, r - stroke / 2f, ring)
-            }
-            arc.strokeWidth = stroke
-            arcRect.set(cx - r + stroke / 2f, cy - r + stroke / 2f, cx + r - stroke / 2f, cy + r - stroke / 2f)
-            when (mode) {
-                0 -> {
-                    txt.isFakeBoldText = false; txt.textSize = sp(17f); txt.color = tintC
-                    cv.drawText("⬇", cx, mid(txt, cy - ui.dp(6)), txt)
-                    txt.textSize = sp(9.5f); txt.color = th.muted
-                    cv.drawText(sizeTxt, cx, mid(txt, cy + ui.dp(11)), txt)
-                }
-                1 -> {
-                    arc.color = tintC
-                    cv.drawArc(arcRect, -90f, (pct * 3.6f).coerceIn(0f, 360f), false, arc)
-                    txt.isFakeBoldText = true; txt.textSize = sp(15f); txt.color = th.text
-                    cv.drawText("$pct%", cx, mid(txt, cy), txt)
-                    txt.isFakeBoldText = false
-                }
-                2 -> {
-                    txt.isFakeBoldText = false; txt.textSize = sp(22f)
-                    txt.color = if (lum(tintC) > 0.62) 0xFF1B1B1B.toInt() else 0xFFFFFFFF.toInt()
-                    cv.drawText("✔", cx, mid(txt, cy), txt)
-                }
-                3 -> {
-                    arc.color = blend(th.muted, tintC, 0.5f)
-                    cv.drawArc(arcRect, -90f, (pct * 3.6f).coerceIn(0f, 360f), false, arc)
-                    txt.isFakeBoldText = false; txt.textSize = sp(15f); txt.color = tintC
-                    cv.drawText("⏸", cx, mid(txt, cy - ui.dp(6)), txt)
-                    txt.textSize = sp(9.5f); txt.color = th.muted
-                    cv.drawText(sizeTxt, cx, mid(txt, cy + ui.dp(11)), txt)
-                }
-                4 -> {
-                    txt.isFakeBoldText = false; txt.textSize = sp(15f); txt.color = th.danger
-                    cv.drawText("⚠", cx, mid(txt, cy - ui.dp(6)), txt)
-                    txt.textSize = sp(9f)
-                    cv.drawText("دوس يكمّل", cx, mid(txt, cy + ui.dp(11)), txt)
-                }
-            }
-            if (star) {
-                txt.isFakeBoldText = false; txt.textSize = sp(11f); txt.color = th.text
-                cv.drawText("⭐", cx + r * 0.74f, cy - r * 0.74f + sp(4f), txt)
-            }
-            if (upd) {   // (v1573 — بند ٦)
-                txt.isFakeBoldText = false; txt.textSize = sp(12f); txt.color = th.text
-                cv.drawText("⬆", cx - r * 0.74f, cy - r * 0.74f + sp(4f), txt)
-            }
-        }
+    /** «🌙 إنجليزي base» ← (🌙, إنجليزي base) */
+    private fun splitLabel(l: String): Pair<String, String> {
+        val i = l.indexOf(' ')
+        return if (i > 0 && i <= 4) l.substring(0, i) to l.substring(i + 1) else "📦" to l
     }
 
-    /** صفوف بتلف لوحدها (يمين-لشمال) لدواير الموديلات */
-    private inner class Flow(ctx: android.content.Context) : ViewGroup(ctx) {
-        private val hGap = ui.dp(2); private val vGap = ui.dp(10)
-        override fun onMeasure(wm: Int, hm: Int) {
-            val w = MeasureSpec.getSize(wm)
-            val avail = w - paddingLeft - paddingRight
-            var x = 0; var y = paddingTop; var rowH = 0
-            for (i in 0 until childCount) {
-                val c = getChildAt(i)
-                measureChild(c, wm, hm)
-                val cw = c.measuredWidth; val ch = c.measuredHeight
-                if (x > 0 && x + cw > avail) { x = 0; y += rowH + vGap; rowH = 0 }
-                x += cw + hGap; rowH = maxOf(rowH, ch)
-            }
-            setMeasuredDimension(w, y + rowH + paddingBottom)
-        }
-        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-            val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
-            val avail = r - l - paddingLeft - paddingRight
-            var x = 0; var y = paddingTop; var rowH = 0
-            for (i in 0 until childCount) {
-                val c = getChildAt(i)
-                val cw = c.measuredWidth; val ch = c.measuredHeight
-                if (x > 0 && x + cw > avail) { x = 0; y += rowH + vGap; rowH = 0 }
-                val left = if (rtl) paddingLeft + (avail - x - cw) else paddingLeft + x
-                c.layout(left, y, left + cw, y + ch)
-                x += cw + hGap; rowH = maxOf(rowH, ch)
-            }
-        }
-    }
+    private fun shortLicense(l: String): String = l.substringBefore(" (").take(14)
 
-    private fun circleCell(e: ModelDl.Entry, tint: Int): View {
-        val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val cv = Circle(act, tint)
-        cv.star = e.star
-        val name = ui.text(e.label, 11.5f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
-        val st2 = ui.text("", 9.5f, th.muted).apply { gravity = Gravity.CENTER; setSingleLine() }
-        cell.addView(cv, LinearLayout.LayoutParams(ui.dp(74), ui.dp(74)))
-        cell.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
-        cell.addView(st2, LinearLayout.LayoutParams(-1, -2))
-        // (v1573 — بند ٥/٦) زراير التحكم تحت كل دايرة: إيقاف مؤقت/استكمال/من الأول/تحديث
-        val btnRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        fun mkBtn(t: String, cd: String, f: () -> Unit) = ui.text(t, 9.5f, th.text, true).apply {
-            setPadding(ui.dp(6), ui.dp(3), ui.dp(6), ui.dp(3)); contentDescription = cd
-            background = ui.box(blend(th.card, tint, 0.22f), blend(th.border, tint, 0.55f), 9)
-            setOnClickListener { f() }
+    // ── كارت موديل صغير (عمودين) ──
+    private fun modelCard(e: ModelDl.Entry, tint: Int): View {
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+            background = ui.box(blend(th.surface, tint, 0.10f), blend(th.border, tint, 0.45f), 14)
+            minimumHeight = ui.dp(112)
         }
-        val bPause = mkBtn("⏸", "إيقاف مؤقت") { CheckLog.tap(CheckLog.TOPIC_MODELS, "⏸ إيقاف مؤقت · " + e.label, "التنزيل يقف والجزء المنزّل يتحفظ"); ModelDl.pause(e.id) }   // (v1574) تشيك لوج
-        val bResume = mkBtn("▶", "استكمال التنزيل") { CheckLog.tap(CheckLog.TOPIC_MODELS, "▶ استكمال · " + e.label, "التنزيل يكمّل من مكانه"); ModelDl.start(e) }   // (v1574) تشيك لوج
-        val bRestart = mkBtn("🔁", "تنزيل من الأول") { CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 من الأول · " + e.label, "التنزيل يبدأ من الصفر"); confirmRestart(e) }   // (v1574) تشيك لوج
-        val bUpdate = mkBtn("⬆", "تنزيل التحديث") { CheckLog.tap(CheckLog.TOPIC_MODELS, "⬆ تحديث · " + e.label, "النسخة الأحدث تنزّل"); confirmUpdate(e) }   // (v1574) تشيك لوج
-        val bTry = mkBtn("▶ جرّب", "تجربة الموديل على عينة") { tryModel(e) }   // (v1586 — طلب علي ٢:٢٢م) زرار جرّب لأي موديل له تجربة مسجّلة
-        var repaint: () -> Unit = {}   // (v1588c) مرجع مقدّم: paint() بتتعرّف بعد الأزرار فمينفعش تتنادى بالاسم من لامدا زرار
-        val bTog = mkBtn("⚪", "تشغيل/إيقاف الأداة") { val tg = ModelTry.toggle(e.id) ?: return@mkBtn; tg.set(!tg.get()); repaint() }   // (v1586) مفتاح تشغيل الأداة
-        for (b in listOf(bPause, bResume, bRestart, bUpdate, bTry, bTog)) btnRow.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
-        cell.addView(btnRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
+        val (emoji, name) = splitLabel(e.label)
+        // الصف الأول: أيقونة + اسم
+        val row1 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        row1.addView(ui.text(emoji, 15f, th.text).apply {
+            gravity = Gravity.CENTER
+            background = ui.box(blend(th.card, tint, 0.30f), blend(th.border, tint, 0.6f), 10)
+        }, LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)))
+        row1.addView(ui.text(name, 13f, th.text, true).apply {
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(ui.dp(7), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(row1)
+        // شارات: مقترح / تحديث
+        val chips = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val cStar = chip("⭐ موصى به", 0xFFE0B45C.toInt(), 0xFF241C0A.toInt())
+        val cUpd = chip("⬆ تحديث", 0xFFE0B45C.toInt(), 0xFF241C0A.toInt())
+        chips.addView(cStar, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(5) })
+        chips.addView(cUpd)
+        card.addView(chips, lp(-1, -2, 3))
+        // نبذة سطر واحد + حجم/رخصة
+        card.addView(ui.text(e.note, 10f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 3))
+        card.addView(ui.text("~" + e.approxMb + "MB · " + shortLicense(e.license), 10f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 1))
+        // منطقة الحالة: سطر حالة + زرار رئيسي واحد (+ مفتاح الأدوات) + شريط تقدم
+        val stLine = ui.text("", 10.5f, th.muted, true).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
+        val btnRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val bar = Bar(act, tint)
+        val barLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) }
         fun paint() {
             val st = ModelDl.state(e.id)
             val ready = ModelDl.ready(e) != null
             val have = ModelDl.sizeOnDisk(e)
-            cv.mode = when {
+            val mode = when {
                 st.running -> 1
                 ready -> 2
                 st.error.isNotEmpty() -> 4
                 st.paused || have > 0 -> 3
                 else -> 0
             }
-            cv.upd = st.updAvail && !st.running
-            cv.pct = when {
-                st.running && st.total > 0 -> (st.done * 100L / st.total).toInt().coerceIn(0, 99)
-                (st.paused || st.error.isNotEmpty()) && st.total > 0 -> (st.done * 100L / st.total).toInt().coerceIn(0, 99)   // (v1573 — بند ٤) النسبة المحفوظة بتفضل ظاهرة بعد قفل التطبيق
-                !ready && have > 0 -> (have * 100L / (e.approxMb * 1048576L).coerceAtLeast(1)).toInt().coerceIn(0, 99)
-                else -> 0
+            val upd = st.updAvail && !st.running
+            cStar.visibility = if (e.star) View.VISIBLE else View.GONE
+            cUpd.visibility = if (upd) View.VISIBLE else View.GONE
+            chips.visibility = if (e.star || upd) View.VISIBLE else View.GONE
+            btnRow.removeAllViews()
+            card.removeView(bar)
+            when (mode) {
+                1 -> {
+                    val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
+                    stLine.text = "🚀 " + pct + "٪ · " + (if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—") + " · ⏳ " + ModelDl.fmtEta(st)
+                    stLine.setTextColor(th.text)
+                    btnRow.addView(pill("⏸ إيقاف", 0) { ModelDl.pause(e.id) })
+                    bar.pct = pct; bar.invalidate()
+                    card.addView(bar, barLp)
+                }
+                2 -> {
+                    stLine.text = "✅ جاهز" + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: "")
+                    stLine.setTextColor(th.success)
+                    if (upd) btnRow.addView(pill("⬆ حدّث", 0xFFE0B45C.toInt()) { confirmUpdate(e) })
+                    val tg = ModelTry.toggle(e.id)
+                    if (tg != null) {
+                        val on = tg.get()
+                        btnRow.addView(pill(if (on) "🟢 شغّال" else "⚪ مقفول", 0) { tg.set(!tg.get()); paint() })
+                    }
+                }
+                3 -> {
+                    val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else if (have > 0) (have * 100L / (e.approxMb * 1048576L).coerceAtLeast(1)).toInt().coerceIn(0, 99) else 0
+                    stLine.text = "⏸ متوقف عند " + pct + "٪ — بيكمّل من مكانه"
+                    stLine.setTextColor(0xFFE0B45C.toInt())
+                    btnRow.addView(pill("▶ استكمال", th.primary) { ModelDl.start(e) })
+                }
+                4 -> {
+                    stLine.text = "⚠ " + st.error.take(30)
+                    stLine.setTextColor(th.danger)
+                    btnRow.addView(pill("▶ استكمال", th.primary) { ModelDl.start(e) })
+                }
+                else -> {
+                    stLine.text = "⬇ مش منزّل"
+                    stLine.setTextColor(th.muted)
+                    btnRow.addView(pill("⬇ تنزيل", th.primary) { ModelDl.start(e) })
+                }
             }
-            cv.sizeTxt = "~" + e.approxMb + "MB"
-            st2.text = when {
-                st.running -> "🚀 " + (if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—") + " · ⏳ " + ModelDl.fmtEta(st)
-                st.error.isNotEmpty() -> "⚠ " + st.error.take(26)
-                cv.upd -> "⬆ فيه نسخة أحدث" + (ModelDl.versionInfo(e)?.let { " (عندك " + it + ")" } ?: "")   // (v1586) التحديث يعرض نسختك الحالية
-                st.paused -> "⏸ متوقف مؤقتًا"
-                !ready && have > 0 -> "⏸ يكمّل من مكانه"
-                ready -> "✅ جاهز" + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: "")   // (v1586 — طلب علي ٢:٢٣م) شارة حالة + تاريخ النسخة
-                else -> "⬇ مش منزّل"
-            }
-            bPause.visibility = if (cv.mode == 1) View.VISIBLE else View.GONE
-            bResume.visibility = if (cv.mode == 3 || cv.mode == 4) View.VISIBLE else View.GONE
-            bRestart.visibility = if (cv.mode == 1 || cv.mode == 3 || cv.mode == 4) View.VISIBLE else View.GONE
-            bUpdate.visibility = if (cv.upd) View.VISIBLE else View.GONE
-            bTry.visibility = if (cv.mode == 2 && ModelTry.has(e.id)) View.VISIBLE else View.GONE   // (v1586)
-            val tg = ModelTry.toggle(e.id)   // (v1586)
-            bTog.text = if (tg?.get() == true) "🟢" else "⚪"
-            bTog.contentDescription = tg?.label ?: "تشغيل/إيقاف الأداة"
-            bTog.visibility = if (cv.mode == 2 && tg != null) View.VISIBLE else View.GONE
-            cv.invalidate()
+            btnRow.visibility = if (btnRow.childCount > 0) View.VISIBLE else View.GONE
         }
-        repaint = { paint() }   // (v1588c)
-        cv.setOnClickListener {
-            when (cv.mode) {
-                1 -> ModelDl.pause(e.id)   // (v1573 — بند ٥) الضغطة أثناء التنزيل = إيقاف مؤقت (بيكمّل من مكانه) بدل «إلغاء» المبهمة
-                2 -> try { Notice.show(act, "✅ «" + e.label + "» منزّل وجاهز", 1600L) } catch (_: Throwable) {}
-                else -> ModelDl.start(e)
-            }
-            paint()
-        }
-        cv.setOnLongClickListener {
-            if (cv.mode == 2) { entryMenu(e); true } else false   // (v1586) قايمة المدخل: إعادة تحميل / حذف
-        }
+        card.addView(stLine, lp(-1, -2, 4))
+        card.addView(btnRow, lp(-1, -2, 4))
+        val openDetails = { details(e, tint) }
+        card.setOnClickListener { openDetails() }
+        card.setOnLongClickListener { openDetails(); true }
         painters.add { paint() }
         paint()
-        cell.layoutParams = ViewGroup.LayoutParams(ui.dp(96), ViewGroup.LayoutParams.WRAP_CONTENT)
-        return cell
+        return card
     }
 
-    /** (v1586 — طلب علي ٢:٢٣م) قايمة المدخل المنزّل: إعادة تحميل من الأول (يمسح وينزّل تاني) أو حذف */
-    private fun entryMenu(e: ModelDl.Entry) {
+    // ── بطاقة التفاصيل الكاملة (ضغطة على الكارت) ──
+    private fun details(e: ModelDl.Entry, tint: Int) {
         try {
-            val items = arrayOf<CharSequence>("🔁 إعادة تحميل من الأول (يمسح الملفات وينزّلها تاني من النت)", "🗑 حذف الموديل")
-            GAlert(act).setTitle(e.label).setItems(items) { _, w ->
-                if (w == 0) GAlert(act).setTitle("🔁 إعادة تحميل")
+            val (emoji, name) = splitLabel(e.label)
+            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
+            col.addView(ui.text(e.note, 12.5f, th.text), lp(-1, -2, 2))
+            col.addView(ui.text("~" + e.approxMb + "MB · " + e.license + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: ""), 11f, th.muted), lp(-1, -2, 6))
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            col.addView(row, lp(-1, -2, 6))
+            val d = GAlert(act).setTitle(emoji + " " + name).setView(col).show()
+            fun act0(v: View, f: () -> Unit) { row.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) }); v.setOnClickListener { d.dismiss(); f() } }
+            val st = ModelDl.state(e.id); val ready = ModelDl.ready(e) != null; val have = ModelDl.sizeOnDisk(e)
+            // الزرار الرئيسي للحالة (نفس منطق الكارت)
+            when {
+                st.running -> act0(pill("⏸ إيقاف", 0) {}) { ModelDl.pause(e.id) }
+                ready && st.updAvail -> act0(pill("⬆ حدّث", 0xFFE0B45C.toInt()) {}) { confirmUpdate(e) }
+                ready -> {}
+                st.error.isNotEmpty() || st.paused || have > 0 -> act0(pill("▶ استكمال", th.primary) {}) { ModelDl.start(e) }
+                else -> act0(pill("⬇ تنزيل", th.primary) {}) { ModelDl.start(e) }
+            }
+            if (ready && ModelTry.has(e.id)) act0(pill("▶ جرّب", 0) {}) { tryModel(e) }
+            if (ready) act0(pill("🔁 إعادة تحميل", 0) {}) {
+                GAlert(act).setTitle("🔁 إعادة تحميل")
                     .setMessage("«" + e.label + "» هيتمسح من الجهاز ويتنزّل من الأول من النت — مفيد لو الموديل مش شغال كويس.")
                     .setNegativeButton("إلغاء", null)
                     .setPositiveButton("أعد التحميل") { _, _ -> CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 إعادة تحميل · " + e.label, "الملفات تتمسح وتتنزّل من الأول"); ModelDl.reload(e) }
                     .show()
-                else confirmDelete(e)
-            }.show()
-        } catch (t: Throwable) { LogStore.err("ModelCenter:menu", t) }
+            }
+            if (st.error.isNotEmpty() || st.paused || (!ready && have > 0)) act0(pill("🔁 من الأول", 0) {}) { confirmRestart(e) }
+            if (ready || have > 0) act0(pill("🗑 حذف", 0) {}) { confirmDelete(e) }
+        } catch (t: Throwable) { LogStore.err("ModelCenter:details", t) }
     }
 
-    /** (v1586 — طلب علي ٢:٢٢م) زرار «جرّب»: بيشغّل الموديل على عينة مصنوعة محليًا ويعرض نتيجة واضحة */
+    /** زرار «جرّب»: بيشغّل الموديل على عينة مصنوعة محليًا ويعرض نتيجة واضحة */
     private fun tryModel(e: ModelDl.Entry) {
         val tester = ModelTry.testers[e.id] ?: return
         try {
@@ -284,7 +248,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         } catch (t: Throwable) { LogStore.err("ModelCenter:try", t) }
     }
 
-    private fun confirmRestart(e: ModelDl.Entry) {   // (v1573 — بند ٥)
+    private fun confirmRestart(e: ModelDl.Entry) {
         try {
             GAlert(act).setTitle("🔁 من الأول")
                 .setMessage("تنزيل «" + e.label + "» من الصفر؟ الجزء المتحمّل هيتمسح ويبدأ من الأول — ده بيحل تعليق النسبة.")
@@ -294,7 +258,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         } catch (t: Throwable) { LogStore.err("ModelCenter:restart", t) }
     }
 
-    private fun confirmUpdate(e: ModelDl.Entry) {   // (v1573 — بند ٦)
+    private fun confirmUpdate(e: ModelDl.Entry) {
         try {
             GAlert(act).setTitle("⬆ تحديث")
                 .setMessage("فيه نسخة أحدث من «" + e.label + "» على السيرفر. تنزّلها دلوقتي؟ النسخة الحالية هتتبدل بالجديدة.")
@@ -314,141 +278,123 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         } catch (t: Throwable) { LogStore.err("ModelCenter:del", t) }
     }
 
-    // ─────────────── المستوى الأول: الأقسام ───────────────
-    private fun secStatus(s: Sec): Pair<String, Int> {
-        val total = s.entries.size
-        if (total == 0) return "مفيش حاجة مطلوبة دلوقتي" to th.muted
-        val ready = s.entries.count { ModelDl.ready(it) != null }
-        val run = s.entries.firstOrNull { ModelDl.state(it.id).running }
-        if (run != null) {
-            val st = ModelDl.state(run.id)
-            val pct = if (st.total > 0) (st.done * 100L / st.total).toInt() else 0
-            return "⏸ " + run.label + " بينزّل " + pct + "٪ · منزّل " + ready + " من " + total to th.text
-        }
-        val updN = s.entries.count { ModelDl.state(it.id).updAvail }   // (v1573 — بند ٦)
-        val updTxt = if (updN > 0) " · ⬆ فيه تحديث" else ""
-        if (ready == total) return ("✅ جاهز · منزّل " + ready + " من " + total + updTxt) to (if (updN > 0) th.text else th.success)
-        if (ready > 0) return "✅ منزّل " + ready + " من " + total + " · ينقصه " + missTxt(total - ready) + updTxt to th.success
-        val mb = s.entries.sumOf { it.approxMb.toLong() }
-        return "⬇ ينقصه " + missTxt(total) + " (~" + mb + "MB)" to th.danger
-    }
-    private fun missTxt(n: Int): String = when (n) { 1 -> "تحميل واحد"; 2 -> "تحميلين"; else -> "$n تحميلات" }
+    // ── الطي ──
+    private val collapsed: MutableSet<String> = try {
+        Cfg.str("mcc_coll", "").split("|").filter { it.isNotBlank() }.toMutableSet()
+    } catch (_: Throwable) { mutableSetOf() }
 
-    private fun secCard(s: Sec): View {
+    private fun toggleColl(s: Sec) {
+        if (!collapsed.remove(s.key)) collapsed.add(s.key)
+        try { Cfg.put("mcc_coll", collapsed.joinToString("|")) } catch (_: Throwable) {}
+        buildPage()
+    }
+
+    private fun secSummary(s: Sec): Pair<String, Int> {
+        val total = s.entries.size
+        val ready = s.entries.count { ModelDl.ready(it) != null }
+        if (s.entries.any { ModelDl.state(it.id).running }) return "بينزّل الآن" to th.text
+        if (ready == total) return "منزّل $ready من $total" to th.success
+        if (ready > 0) return "منزّل $ready من $total" to th.muted
+        val mb = s.entries.sumOf { it.approxMb.toLong() }
+        return "ينقصه $total · ~" + mb + "MB" to th.muted
+    }
+
+    // ── شريط المساحة المستخدمة ──
+    private fun storageCard(): View {
         val box = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
-            background = ui.box(blend(th.surface, s.tint, 0.10f), blend(th.border, s.tint, 0.45f), 16)
+            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+            background = ui.box(th.card, th.border, 14)
         }
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val texts = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        texts.addView(ui.text(s.name, 16f, th.text, true))
-        texts.addView(ui.text(s.desc, 12f, th.muted), lp(-2, -2, 2))
-        val status = ui.text("", 12.5f, th.muted, true)
-        texts.addView(status, lp(-2, -2, 5))
-        row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(ui.text("‹", 24f, th.muted, true).apply { setPadding(ui.dp(8), 0, 0, 0) }, LinearLayout.LayoutParams(-2, -2))
+        row.addView(ui.text("💾 المساحة المستخدمة", 13f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val chk = pill("🔎 فحص", 0) {
+            if (ModelDl.updChecking) return@pill
+            try { Notice.show(act, "🔎 بيفحص التحديثات…", 1500L) } catch (_: Throwable) {}
+            ModelDl.checkUpdates(force = true) { n -> main.post {
+                try { Notice.show(act, if (n > 0) "⬆ فيه تحديث متاح — هتلاقي شارة «تحديث» على الموديل" else "✅ كل الموديلات المنزّلة محدّثة", 2600L) } catch (_: Throwable) {}
+                try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.updcheck", "🔎 فحص التحديثات", "يكشف التحديثات المتاحة", if (n > 0) "فيه " + n + " تحديث" else "مفيش تحديثات", true) } catch (_: Throwable) {}
+            } }
+        }
+        row.addView(chk)
         box.addView(row)
-        fun paint() { val (t, c) = secStatus(s); status.text = t; status.setTextColor(c) }
+        val info = ui.text("", 11f, th.muted)
+        val bar = Bar(act, th.primary)
+        fun paint() {
+            try {
+                val used = ModelDl.all().sumOf { ModelDl.sizeOnDisk(it) }
+                val fs = StatFs(act.filesDir.absolutePath)
+                info.text = ModelDl.fmtMb(used) + " من " + ModelDl.fmtMb(fs.totalBytes) + " · متاح ~" + ModelDl.fmtMb(fs.availableBytes) + " · التنزيل بيكمّل من مكانه"
+                bar.pct = (used * 100L / fs.totalBytes.coerceAtLeast(1)).toInt().coerceIn(1, 100); bar.invalidate()
+            } catch (_: Throwable) {}
+        }
         painters.add { paint() }
         paint()
-        box.setOnClickListener { showEngine(s) }
+        box.addView(info, lp(-1, -2, 4))
+        box.addView(bar, lp(-1, -2, 6))
         return box
     }
 
-    private fun showLanding() {
-        inEngine = false
-        painters.clear()
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(4), 0, ui.dp(4)) }
-        val head = ui.text("", 12f, th.muted)
-        fun paintHead() {
-            val onDisk = ModelDl.all().sumOf { ModelDl.sizeOnDisk(it) }
-            head.text = "⬇ " + ModelDl.fmtMb(onDisk) + " على الجهاز · التنزيل بيكمّل من مكانه لو النت فصل"
+    // ── قسم قابل للطي ──
+    private fun secView(s: Sec): View {
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val head = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6))
         }
-        painters.add { paintHead() }
-        paintHead()
-        col.addView(head, lp(-1, -2, 2))
-        // (v1573 — بند ٦) زرار فحص التحديثات + فحص تلقائي في الخلفية عند الفتح (كل ٦ ساعات كحد أقصى من جوه ModelDl)
-        val chkRow = ui.text("🔎 فحص تحديثات الموديلات", 12.5f, th.primary, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
-            background = ui.box(blend(th.surface, th.primary, 0.10f), blend(th.border, th.primary, 0.4f), 12)
-            setOnClickListener {
-                if (ModelDl.updChecking) return@setOnClickListener
-                try { Notice.show(act, "🔎 بيفحص التحديثات…", 1500L) } catch (_: Throwable) {}
-                ModelDl.checkUpdates(force = true) { n -> main.post {
-                    try { Notice.show(act, if (n > 0) "⬆ فيه تحديث متاح — هتلاقي علامة ⬆ على الموديل" else "✅ كل الموديلات المنزّلة محدّثة", 2600L) } catch (_: Throwable) {}
-                    try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.updcheck", "🔎 فحص التحديثات", "يكشف التحديثات المتاحة", if (n > 0) "فيه " + n + " تحديث" else "مفيش تحديثات", true) } catch (_: Throwable) {}   // (v1574) تشيك لوج
-                } }
-            }
+        val title = ui.text(s.name, 15f, th.text, true)
+        head.addView(title, LinearLayout.LayoutParams(-2, -2))
+        val updChip = chip("⬆ تحديث", 0xFFE0B45C.toInt(), 0xFF241C0A.toInt())
+        head.addView(updChip, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(7) })
+        val summ = ui.text("", 11f, th.muted)
+        head.addView(summ, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
+        val arrow = ui.text("▾", 14f, th.muted, true)
+        head.addView(arrow)
+        col.addView(head)
+        val grid = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        col.addView(grid)
+        fun paint() {
+            val (t, c) = secSummary(s)
+            summ.text = t; summ.setTextColor(c)
+            updChip.visibility = if (s.entries.any { ModelDl.state(it.id).updAvail }) View.VISIBLE else View.GONE
+            val open = s.key !in collapsed
+            arrow.text = if (open) "▾" else "‹"
+            grid.visibility = if (open) View.VISIBLE else View.GONE
         }
-        fun paintChk() { chkRow.text = if (ModelDl.updChecking) "⏳ بيفحص التحديثات…" else "🔎 فحص تحديثات الموديلات" }
-        painters.add { paintChk() }
-        paintChk()
-        col.addView(chkRow, lp(-1, -2, 6))
-        val secs = sections()
-        if (secs.all { it.entries.isEmpty() }) col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text), lp(-1, -2, 10))
-        for (s in secs) col.addView(secCard(s), lp(-1, -2, 8))
-        col.addView(ui.text("⬇ دوس على الدايرة = تنزيل · ⏸ = إيقاف مؤقت (بيكمّل من مكانه) · ▶ = استكمال · 🔁 = من الأول · ⬆ = تحديث متاح · ▶ جرّب = تجربة الموديل على عينة · 🟢/⚪ = تشغيل/إيقاف الأداة · ضغطة مطوّلة على ✅ = إعادة تحميل أو حذف · ⭐ مقترح — وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
-        val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(col) }
-        setPage(sv)
+        head.setOnClickListener { toggleColl(s) }
+        val es = s.entries.sortedBy { it.approxMb }
+        var i = 0
+        while (i < es.size) {
+            val rowL = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            rowL.addView(modelCard(es[i], s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(5) })
+            if (i + 1 < es.size) rowL.addView(modelCard(es[i + 1], s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(5) })
+            else rowL.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(5) })
+            grid.addView(rowL, lp(-1, -2, 10))
+            i += 2
+        }
+        painters.add { paint() }
+        paint()
+        return col
     }
 
-    // ─────────────── المستوى التاني: صفحة القسم ───────────────
-    private fun showEngine(s: Sec) {
-        inEngine = true
+    private fun buildPage() {
         painters.clear()
-        val col = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(12))
-            setBackgroundColor(blend(th.bg, s.tint, 0.12f))
-        }
-        val headRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        headRow.addView(ui.text("→ رجوع", 13.5f, th.primary, true).apply {
-            setPadding(ui.dp(4), ui.dp(4), ui.dp(10), ui.dp(4))
-            setOnClickListener { showLanding() }
-        }, LinearLayout.LayoutParams(-2, -2))
-        headRow.addView(ui.text(s.name, 17f, th.text, true).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, -2, 1f))
-        col.addView(headRow)
-        val head2 = ui.text("", 11.5f, th.muted)
-        fun paintHead() {
-            head2.text = "⬇ " + ModelDl.fmtMb(s.entries.sumOf { ModelDl.sizeOnDisk(it) }) + " على الجهاز · التنزيل بيكمّل من مكانه"
-        }
-        painters.add { paintHead() }
-        paintHead()
-        col.addView(head2, lp(-1, -2, 2))
-        if (s.entries.isEmpty()) {
-            col.addView(ui.text("مفيش حاجة مطلوبة دلوقتي — أي إضافة جديدة هتظهر هنا.", 13f, th.muted).apply { gravity = Gravity.CENTER }, lp(-1, -2, 28))
-        } else {
-            val subs = LinkedHashMap<String, MutableList<ModelDl.Entry>>()
-            for (e in s.entries) subs.getOrPut(e.sub) { ArrayList() }.add(e)
-            for ((sub, es) in subs) {
-                if (sub.isNotBlank()) col.addView(ui.text(sub, 14f, s.tint, true), lp(-1, -2, 10))
-                val flow = Flow(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                for (e in es.sortedBy { it.approxMb }) flow.addView(circleCell(e, s.tint))
-                col.addView(flow, lp(-1, -2, 6))
-            }
-        }
-        val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; setBackgroundColor(blend(th.bg, s.tint, 0.12f)); addView(col) }
-        setPage(sv)
-    }
-
-    private fun setPage(v: View) {
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)) }
+        col.addView(storageCard(), lp(-1, -2, 4))
+        val secs = buildSections()
+        if (secs.isEmpty()) col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text), lp(-1, -2, 10))
+        for (s in secs) col.addView(secView(s), lp(-1, -2, 8))
+        col.addView(ui.text("دوس الكارت = التفاصيل الكاملة وكل الأفعال · وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
         content.removeAllViews()
-        content.addView(v, LinearLayout.LayoutParams(-1, 0, 1f))
+        content.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(col) }, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
     fun show() {
         content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = LinearLayout.LayoutParams(-1, -1) }
-        showLanding()
-        try { ModelDl.checkUpdates(force = false, null) } catch (_: Throwable) {}   // (v1573 — بند ٦) فحص تلقائي هادي في الخلفية (كل ٦ ساعات)
+        buildPage()
+        try { ModelDl.checkUpdates(force = false, null) } catch (_: Throwable) {}   // فحص تلقائي هادي في الخلفية (كل ٦ ساعات)
         val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)
         dlg = d
-        try {
-            d.setOnKeyListener { _, keyCode, ev ->
-                if (keyCode == android.view.KeyEvent.KEYCODE_BACK && ev.action == android.view.KeyEvent.ACTION_UP && inEngine) { showLanding(); true } else false
-            }
-        } catch (_: Throwable) {}
         ModelDl.addListener(listener)
         d.setOnDismissListener { ModelDl.removeListener(listener); painters.clear() }
         d.show()

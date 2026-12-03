@@ -70,6 +70,8 @@ object ModelDl {
     fun byId(id: String): Entry? = all().firstOrNull { it.id == id }
     fun state(id: String): State = states.getOrPut(id) { State(id) }
     fun addListener(l: () -> Unit) { listeners.add(l) }
+    /** (v1594) عدّاد تحديثات الموديلات المتاحة — بادج مدخل مركز الموديلات في «المزيد» */
+    fun updCount(): Int = entries.count { state(it.id).updAvail }
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
     private fun fire() { for (l in listeners) try { l() } catch (_: Throwable) {} }
 

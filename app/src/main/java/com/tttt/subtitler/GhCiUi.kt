@@ -87,7 +87,7 @@ object GhCiUi {
             setApp("$cur · ⏳ بفحص...")
             Thread {
                 try {
-                    Upd.refreshNow(a)   // (v1357) «فحص» موحّد على مسار الريليزات (نفس مصدر مستطيل التحديث وبوب أب الفتح ونفس الحجم per-ABI) — مسار الـartifacts القديم اتحذف (بطلب علي)
+                    Upd.refreshNow(a, true)   // (v1594) ضغطة مستخدم — force عشان تعدّي خنق الـ٦٠ ثانية (الزرار كان بيبان ميت، علي ٣:٥٠م) · (v1357) فحص موحّد على مسار الريليزات
                     val ap = Upd.app
                     if (ap == null) setApp(if (Upd.wasCheckOk()) "$cur · ✓ آخر نسخة" else "$cur · ⚠ تعذّر الفحص — دوس «فحص» تاني")   // (v1572) فشل الفحص مايظهرش كأنه «آخر نسخة»
                     else { setApp("$cur · ⬆ في نسخة أحدث (" + (ap.size / 1048576L) + " MB)"); if (userTap) askInstall() }
