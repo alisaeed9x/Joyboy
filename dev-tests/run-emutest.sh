@@ -27,6 +27,9 @@ fi
 adb shell mkdir -p /data/data/com.tttt.joyboy/shared_prefs || true
 python3 dev-tests/inject_keys.py || true
 python3 dev-tests/emutest.py
+EMU_RC=$?
 adb logcat -d > emu-out/logcat.txt 2>&1 || true
 # مقارنة الترجمة بالمرجع (لو فيه ملفات تقدم اتسحبت)
 python3 dev-tests/srt_compare.py emu-out/progress || true
+# أخضر بجد بس: أي assertion فاشلة في السويت = الرن أحمر (الـartifacts بتترفع قبل كده بـif:always)
+exit $EMU_RC
