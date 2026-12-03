@@ -85,7 +85,7 @@ object Upd {
     private fun dir(c: Context): File = File(c.cacheDir, "upd").apply { mkdirs() }
     private fun appFile(c: Context, ap: AppInfo): File = File(dir(c), "app-" + ap.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } + ".apk")
     private fun appReady(c: Context, f: File): Boolean { val v = if (f.isFile) archCode(c, f) else null; return v != null && v > instCode(c) }
-    private fun appVerify(c: Context, f: File): String? { val v = archCode(c, f); return if (v == null) "الملف مش APK صالح لـ Joyboy" else if (v <= instCode(c)) "الملف مش أحدث من اللي عندك" else null }
+    private fun appVerify(c: Context, f: File): String? { val v = archCode(c, f); return if (v == null) "الملف مش APK صالح لـ Joyboy" else if (v <= instCode(c)) "اللي عندك أحدث أو نفس النسخة (كود المثبّت " + instCode(c) + " · المنزّل " + v + ")" else null }   // (v1595) الرسالة فيها الكودين عشان سبب الرفض يبان بدل «لم يتم التحديث» المبهمة (عطل علي ٤:٠١م)
 
     private fun verName(c: Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
 
@@ -308,10 +308,11 @@ object Upd {
             for (f in files) f.inputStream().use { ins -> while (true) { val n = ins.read(b); if (n < 0) break; out.write(b, 0, n) } }
         }
         for (f in files) f.delete()
-        val bad = j.verify(part)
-        if (bad != null) { part.delete(); throw IOException(bad + " (اتمسح، دوس «تنزيل من الأول»)") }
+        // (v1595) نفس إصلاح المسار التسلسلي: تحقق بعد التسمية لـ.apk ومن غير مسح عند الفشل
         if (j.dest.exists()) j.dest.delete()
         if (!part.renameTo(j.dest)) throw IOException("مقدرتش أحفظ الملف")
+        val bad = j.verify(j.dest)
+        if (bad != null) throw IOException(bad + " — الملف محفوظ، دوس «استكمال» أو «تنزيل من الأول»")
         return true
     }
 
@@ -351,11 +352,12 @@ object Upd {
             }
         } finally { try { con.disconnect() } catch (_: Throwable) {} }
         if (j.stop) throw IOException("⏸ التنزيل واقف (الجزء المنزّل محفوظ)")
-        if (j.total > 0L && part.length() != j.total) throw IOException("التنزيل اتقطع عند " + mb(part.length()) + " من " + mb(j.total) + " (الجزء المنزّل محفوظ)")
-        val bad = j.verify(part)
-        if (bad != null) { part.delete(); throw IOException(bad + " (اتمسح، دوس «تنزيل من الأول»)") }
+        if (j.total > 0L && part.length() != j.total) throw IOException("التنزيل اتقطع عند " + mb(part.length()) + " من " + mb(j.total) + " (الجزء المنزّل محفوظ — دوس «استكمال» يكمّل)")
+        // (v1595) التحقق بقى بعد تسمية الملف .apk مش .part: أجهزة/رومات بترفض تقرأ الملف من غير امتداد .apk ← archCode بيرجّع null ← «مش APK صالح» زائف + مسح + إعادة من الصفر في حلقة (عطل علي ٤:٠١م على المحدّث القديم). والملف مابيتمسحش عند فشل التحقق — الرسالة بتشرح والقرار للمستخدم
         if (j.dest.exists()) j.dest.delete()
         if (!part.renameTo(j.dest)) throw IOException("مقدرتش أحفظ الملف")
+        val bad = j.verify(j.dest)
+        if (bad != null) throw IOException(bad + " — الملف محفوظ، دوس «استكمال» أو «تنزيل من الأول»")
     }
 
     @Volatile var lastResult: String? = null
