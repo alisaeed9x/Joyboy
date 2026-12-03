@@ -1,7 +1,5 @@
-# progress gemini — 07:03:44 UTC
+# progress gemini — 07:06:46 UTC
 ```
-{"v":"15.80","sid":"20261203-064948","n":15,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_url","exp":"","act":"","ok":true}
-{"v":"15.80","sid":"20261203-064948","n":16,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: libre_url","exp":"","act":"","ok":true}
 {"v":"15.80","sid":"20261203-064948","n":17,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: libre_key","exp":"","act":"•••","ok":true}
 {"v":"15.80","sid":"20261203-064948","n":18,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tx_order","exp":"","act":"","ok":true}
 {"v":"15.80","sid":"20261203-064948","n":19,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: ext_primary","exp":"","act":"","ok":true}
@@ -56,6 +54,8 @@
 {"v":"15.80","sid":"20261203-070210","n":4,"ts":"07:02:13","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"{\"name\":\"Joyboy v15.81 (build 957) · main\",\"tag\":\"build-957\"","ok":true}
 {"v":"15.80","sid":"20261203-070210","n":5,"ts":"07:02:30","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: pub_hist","exp":"","act":"v?browser?https://py.tedcdn.com/consus/projects/00/12/51/016","ok":true}
 {"v":"15.80","sid":"20261203-070210","n":6,"ts":"07:02:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1394600","ok":true}
+{"v":"15.80","sid":"20261203-070210","n":7,"ts":"07:05:21","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1080399","ok":true}
+{"v":"15.80","sid":"20261203-070210","n":8,"ts":"07:05:35","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"960058","ok":true}
 {"v":"15.80","sid":"20261203-065143","n":11,"ts":"06:54:01","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.80","sid":"20261203-065143","n":14,"ts":"06:55:38","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 205 KB","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.80","sid":"20261203-065143","n":17,"ts":"06:57:22","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
