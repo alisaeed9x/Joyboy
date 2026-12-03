@@ -1,0 +1,56 @@
+# progress A — 06:51:25 UTC
+```
+{"v":"15.80","sid":"20261203-064946","n":1,"ts":"06:49:46","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.80","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":2,"ts":"06:49:46","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":3,"ts":"06:49:47","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":4,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":5,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":6,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":7,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_id","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":8,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_hash","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":9,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_phone","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":10,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_logged","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":11,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_gem_key","exp":"","act":"•••","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":12,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_groq_key","exp":"","act":"•••","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":13,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_srv_key","exp":"","act":"•••","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":14,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_srv_model","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":15,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_url","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":16,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: libre_url","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":17,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: libre_key","exp":"","act":"•••","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":18,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tx_order","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":19,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: ext_primary","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":20,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: ext_strict","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":21,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tr_autoswap","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":22,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: wtr","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":23,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: conv_via","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":24,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_gem_only","exp":"","act":"1","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":25,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mt_tr_mode","exp":"","act":"gemini","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":26,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: stt_offline","exp":"","act":"0","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":27,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: engine_id","exp":"","act":"gemini","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":28,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tr_method","exp":"","act":"gemini","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":29,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.tr_mode_id","exp":"","act":"g_wav","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":30,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_groq_gem","exp":"","act":"1","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":31,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_groq_offline_wipe","exp":"","act":"1","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":32,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: groq_key","exp":"","act":"•••","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":33,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: groq_key_state","exp":"","act":"•••","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":34,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: groq_model","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":35,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: groq_chunk2","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":36,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: off_model","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":37,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: stt_offline","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":38,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: stt_par","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":39,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: stt_lang","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":40,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: stt_engine","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":41,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_v1470_sheet","exp":"","act":"1","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":42,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tr_sheet_v2","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":43,"ts":"06:49:50","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: wn_seen","exp":"","act":"15.80","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":44,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":45,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_notified","exp":"","act":"47048806929,47047612543,47047403082,47045667677,47045664887,","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":46,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_fail_id","exp":"","act":"47048806929","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":47,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_fail_name","exp":"","act":"Device Test Switch (engine switch mid-translation) #2","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":48,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_fail_url","exp":"","act":"https://github.com/alisaeed9x/Joyboy/actions/runs/4704880692","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":49,"ts":"06:49:53","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: gh_fail_sum","exp":"","act":"","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":50,"ts":"06:50:02","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist","exp":"","act":"folders","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":51,"ts":"06:50:02","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mus_lib_dist_mig","exp":"","act":"390","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":52,"ts":"06:50:21","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: app_lang","exp":"","act":"ar","ok":true}
+{"v":"15.80","sid":"20261203-064946","n":53,"ts":"06:50:21","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lang_chosen","exp":"","act":"1","ok":true}
+```
