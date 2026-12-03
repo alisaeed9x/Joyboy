@@ -460,10 +460,17 @@ def suite_proof():
 
     def tab_tap(labels, frac):
         root = dump()
+        size = adb("shell wm size", timeout=15)
+        sm = re.findall(r"(\d+)x(\d+)", size)
+        hh = int(sm[-1][1]) if sm else 2400
         if root is not None:
             for n in root.iter("node"):
                 raw = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).replace("\n", " ").strip()
                 if not n.get("bounds"):
+                    continue
+                bm = re.findall(r"\d+", n.get("bounds"))
+                # بس أزرار الشريط السفلي (آخر 15% من الشاشة) — رف «المتصفح» جوه شاشة السجل كان بيبتلع الضغطة
+                if len(bm) != 4 or (int(bm[1]) + int(bm[3])) // 2 < int(hh * 0.85):
                     continue
                 for lb in labels:
                     if lb in raw and len(raw) <= len(lb) + 10:
