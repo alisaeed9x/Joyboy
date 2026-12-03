@@ -592,22 +592,27 @@ def main():
 
     # ===== Suite C: ترجمة حقيقية بالمفاتيح (فيديو قصير كامل + فيلم طويل بمراقبة) =====
     if run_c:
-        short = req.get("video_short", "https://youtu.be/aqz-KE-bpKQ")
+        short = req.get("video_short", "")
         monitor_min = int(req.get("monitor_minutes", 60))
-        # 1) فيديو قصير: دورة كاملة من الأول للآخر (إثبات إن الترجمة بتكمل)
-        adb(f"shell am force-stop {PKG}")
-        adb(f'shell am start -a android.intent.action.VIEW -d "{short}" {PKG}')
-        time.sleep(15)
-        dismiss_popups()
-        shot("10_short_player")
-        click_any(["ترجم", "Translate", "ترجمة"], timeout=30)
-        time.sleep(10)
-        shot("11_short_translate")
-        for i in range(6):
-            time.sleep(30)
+        vs = int(req.get("video_start_sec", 0))
+        if vs:
+            video = video + ("&" if "?" in video else "?") + "t=" + str(vs) + "s"
+        log("Suite C: film offset %ds, monitor %dmin, short=%s" % (vs, monitor_min, "yes" if short else "skip"))
+        if short:
+            # 1) فيديو قصير: دورة كاملة من الأول للآخر (إثبات إن الترجمة بتكمل)
+            adb(f"shell am force-stop {PKG}")
+            adb(f'shell am start -a android.intent.action.VIEW -d "{short}" {PKG}')
+            time.sleep(15)
             dismiss_popups()
-            shot(f"12_short_run_{i}")
-        pull_checklog("Cshort")
+            shot("10_short_player")
+            click_any(["ترجم", "Translate", "ترجمة"], timeout=30)
+            time.sleep(10)
+            shot("11_short_translate")
+            for i in range(6):
+                time.sleep(30)
+                dismiss_popups()
+                shot(f"12_short_run_{i}")
+            pull_checklog("Cshort")
         # 2) الفيلم الطويل: بدء الترجمة + مراقبة التقدم (تحميل موديل، أسطر مترجمة، تبديل مفاتيح، أخطاء)
         adb(f"shell am force-stop {PKG}")
         adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
@@ -617,7 +622,7 @@ def main():
         click_any(["ترجم", "Translate", "ترجمة"], timeout=30)
         time.sleep(10)
         shot("21_film_translate_start")
-        samples = max(1, monitor_min // 5)
+        samples = max(1, (monitor_min + 4) // 5)
         for i in range(samples):
             time.sleep(300)
             dismiss_popups()
