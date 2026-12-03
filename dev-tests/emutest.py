@@ -34,6 +34,16 @@ def foreground_pkg():
     m = re.search(r"([A-Za-z0-9._]+)/[A-Za-z0-9.$_]+", out)
     return m.group(1) if m else "?"
 
+def wait_foreground(timeout=45):
+    # انتظار محدود لرجوع التطبيق للمقدمة — فتح الإعدادات من شاشة الريموت بياخد ~20ث على
+    # المحاكي البطيء (مهمة جديدة، واللانشر بيظهر في النص). الفحص اللحظي كان بيعمل فشل كاذب.
+    end = time.time() + timeout
+    while time.time() < end:
+        if foreground_pkg() == PKG:
+            return True
+        time.sleep(3)
+    return False
+
 def ensure_app(tries=3):
     # التأكد إن التطبيق في المقدمة فعلًا قبل أي ضغطة؛ إعادة تشغيل بالـmonkey لو طلعنا بره
     for i in range(tries):
@@ -427,19 +437,18 @@ def suite_proof():
     # شاشة 3: الإعدادات نفسها
     if not click_any(["الإعدادات"], timeout=10):
         fail("settings entry not tappable in more row")
-    time.sleep(4)
-    if foreground_pkg() != PKG:
+    if not wait_foreground(60):
         fail("settings: app left foreground")
     shot("04_settings")
     proved3 = False
-    for _ in range(4):
+    for _ in range(12):
         root = dump()
         if root is not None:
             txt = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or "")) for n in root.iter("node"))
             if "الإعدادات" in txt or "عام" in txt:
                 proved3 = True
                 break
-        time.sleep(2)
+        time.sleep(3)
     if not proved3:
         fail("settings screen not proven")
     log("PROOF PASS 3: settings screen verified")
@@ -472,9 +481,9 @@ def suite_proof():
         okTab = False
         for attempt in range(2):
             tab_tap(labels, frac)
-            time.sleep(4)
-            if foreground_pkg() != PKG:
+            if not wait_foreground(30):
                 fail(f"tab {name}: app left foreground")
+            time.sleep(2)
             shot(f"05_tab_{name}")
             sheet = False
             for _ in range(4):
