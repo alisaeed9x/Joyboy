@@ -37,4 +37,7 @@ run(f"python3 dev-tests/checklog_compare.py {name}")
 run('git config user.name "joyboy-bot"; git config user.email "bot@users.noreply.github.com"')
 run("git add testlog/")
 run('git commit -m "testlog: emulator session" || true')
-run("git push || true")
+for _push_try in range(3):   # رنات المحركات بالتوازي بتكمّت مع بعض: rebase وإعادة محاولة
+    if run("git push") == 0:
+        break
+    run("git pull --rebase")
