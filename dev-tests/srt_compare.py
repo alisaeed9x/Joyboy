@@ -47,7 +47,7 @@ def main():
     targets = []
     for arg in sys.argv[1:]:
         if os.path.isdir(arg):
-            targets += sorted(glob.glob(os.path.join(arg, "*.json")))
+            targets += sorted(glob.glob(os.path.join(arg, "**", "*.json"), recursive=True))   # السحب بينزل متداخل (progress/progress/*.json) — دوّر في العمق كمان
         else:
             targets.append(arg)
     if not targets:
