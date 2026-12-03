@@ -1,6 +1,5 @@
-# progress groq — 08:52:24 UTC
+# progress groq — 08:55:28 UTC
 ```
-{"v":"15.81","sid":"20261203-083825","n":5,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":6,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":7,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_id","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":8,"ts":"08:38:27","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_hash","exp":"","act":"","ok":true}
@@ -55,6 +54,7 @@
 {"v":"15.81","sid":"20261203-085202","n":2,"ts":"08:52:02","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
 {"v":"15.81","sid":"20261203-085202","n":3,"ts":"08:52:02","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: pub_hist","exp":"","act":"v?browser?https://py.tedcdn.com/consus/projects/00/12/51/016","ok":true}
 {"v":"15.81","sid":"20261203-085202","n":5,"ts":"08:52:13","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1122877","ok":true}
+{"v":"15.81","sid":"20261203-085202","n":7,"ts":"08:54:13","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1865236","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":54,"ts":"08:42:18","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 🌐","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":57,"ts":"08:44:04","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-083825","n":59,"ts":"08:45:39","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 1.6 MB","exp":"في MainActivity","act":"","ok":true}
