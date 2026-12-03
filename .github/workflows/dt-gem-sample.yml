@@ -1,0 +1,23 @@
+name: Device Test Gemini Sample15
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dev-tests/requests/sample-gemini.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-test-gemini-sample
+  cancel-in-progress: false
+
+jobs:
+  call:
+    uses: ./.github/workflows/device-test-engine.yml
+    secrets: inherit
+    with:
+      engine: gemini-sample
+      request_file: dev-tests/requests/sample-gemini.json
+      timeout: 90
