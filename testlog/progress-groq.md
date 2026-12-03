@@ -1,14 +1,5 @@
-# progress groq — 14:35:31 UTC
+# progress groq — 14:38:33 UTC
 ```
-{"v":"15.88","sid":"20261203-140819","n":5,"ts":"14:08:20","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1668","ok":true}
-{"v":"15.88","sid":"20261203-140819","n":6,"ts":"14:08:22","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"{\"name\":\"Joyboy v15.93 (build 974) · main\",\"tag\":\"build-974\"","ok":true}
-{"v":"15.88","sid":"20261203-140819","n":7,"ts":"14:09:54","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796306838449","ok":true}
-{"v":"15.88","sid":"20261203-140819","n":10,"ts":"14:11:29","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796306838449","ok":true}
-{"v":"15.88","sid":"20261203-140819","n":12,"ts":"14:13:12","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796306838449","ok":true}
-{"v":"15.88","sid":"20261203-140819","n":14,"ts":"14:16:11","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796306838449","ok":true}
-{"v":"15.88","sid":"20261203-140819","n":15,"ts":"14:16:13","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"{\"name\":\"Joyboy v15.96 (build 977) · main\",\"tag\":\"build-977\"","ok":true}
-{"v":"15.88","sid":"20261203-141644","n":1,"ts":"14:16:44","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.88","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
-{"v":"15.88","sid":"20261203-141644","n":2,"ts":"14:16:44","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
 {"v":"15.88","sid":"20261203-141644","n":3,"ts":"14:16:44","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: pub_hist","exp":"","act":"v?browser?https://py.tedcdn.com/consus/projects/00/12/51/016","ok":true}
 {"v":"15.88","sid":"20261203-141644","n":5,"ts":"14:16:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
 {"v":"15.88","sid":"20261203-141644","n":6,"ts":"14:16:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"1050196","ok":true}
@@ -57,6 +48,15 @@
 {"v":"15.88","sid":"20261203-141644","n":50,"ts":"14:34:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"964051","ok":true}
 {"v":"15.88","sid":"20261203-141644","n":51,"ts":"14:34:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
 {"v":"15.88","sid":"20261203-141644","n":52,"ts":"14:34:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"32774829","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":53,"ts":"14:35:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":54,"ts":"14:35:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"34705931","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":55,"ts":"14:36:30","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":56,"ts":"14:36:30","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"36636972","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":57,"ts":"14:36:32","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1860847","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":58,"ts":"14:37:25","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":59,"ts":"14:37:25","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"38568949","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":60,"ts":"14:38:16","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.88","sid":"20261203-141644","n":61,"ts":"14:38:16","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"40500776","ok":true}
 {"v":"15.88","sid":"20261203-140819","n":8,"ts":"14:10:02","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.88","sid":"20261203-140819","n":11,"ts":"14:11:37","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 171 KB","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.88","sid":"20261203-140819","n":13,"ts":"14:13:20","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
