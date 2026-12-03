@@ -182,7 +182,7 @@ class LinkBubble(
         orb.setOnLongClickListener {
             if (idx + 1 < links.size) {
                 unreveal(); idx++; tIdx = System.currentTimeMillis()
-                orb.count = links.size - idx; orb.thumb = null; orb.found = false; t0 = System.currentTimeMillis(); orb.elapsed = 0f
+                orb.count = links.size - idx; orb.thumb = null; orb.found = false; orb.glyph = null; orb.spinning = true; t0 = System.currentTimeMillis(); orb.elapsed = 0f
                 sync()
             } else close(true)
             true
@@ -270,6 +270,7 @@ class LinkBubble(
         val r = synchronized(results) { results[u] }
         val fin = synchronized(results) { u in doneSet }
         if (fin) {
+            orb.spinning = false   // (v1584) الفحص خلص: النقطة تثبت
             orb.found = r != null
             if (r?.thumb != null && orb.thumb !== r.thumb) orb.thumb = r.thumb
             if (r == null && red) { close(true); return }   // الدايرة الحمراء (المتصفح): الصفحة مفيهاش فيديو ← اختفي من غير ما تزعج
@@ -298,6 +299,7 @@ class LinkBubble(
         onClosed?.invoke()
         if (animate) {
             col.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(200).withEndAction { try { wm.removeView(col) } catch (_: Throwable) {} }.start()
+            main.postDelayed({ try { wm.removeView(col) } catch (_: Throwable) {} }, 400L)   // (v1584) ضمان الإزالة لو الأنيميشن اتلغى
         } else {
             try { wm.removeView(col) } catch (_: Throwable) {}
         }

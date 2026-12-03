@@ -216,6 +216,9 @@ class ClipOrb(ctx: Context) : View(ctx) {
     /** 0 → 1 مع الوقت؛ القوس بيتحسب منه */
     var elapsed = 0f
         set(v) { field = v.coerceIn(0f, 1f) }
+    /** (v1584) النقطة اللي بتلف = «لسه بيفحص». أول ما الفحص يخلص بتقف والحلقة تثبت (كانت بتفضل «ترعش» لحد ما تتداس) */
+    var spinning = true
+        set(v) { if (field != v) { field = v; if (!v) { running = false; removeCallbacks(tick) }; invalidate() } }
     private var shader: BitmapShader? = null
     private val d = resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -260,13 +263,15 @@ class ClipOrb(ctx: Context) : View(ctx) {
         c.drawOval(box, p)
         p.color = col; p.strokeCap = Paint.Cap.ROUND
         c.drawArc(box, -90f, 360f * (1f - elapsed), false, p)
-        // النقطة الصغيرة اللي بتلف حوالين الحلقة
-        val ang = Math.toRadians(((System.nanoTime() - t0) / 1e9 * 220.0) % 360.0 - 90.0)
-        val ox = cx + (ro + 1f * d) * Math.cos(ang).toFloat(); val oy = cy + (ro + 1f * d) * Math.sin(ang).toFloat()
-        p.reset(); p.isAntiAlias = true; p.style = Paint.Style.FILL; p.color = (col and 0x00FFFFFF) or 0x55000000
-        c.drawCircle(ox, oy, 6.5f * d, p)
-        p.color = col; c.drawCircle(ox, oy, 4f * d, p)
-        p.color = Color.WHITE; c.drawCircle(ox, oy, 1.6f * d, p)
+        // النقطة الصغيرة اللي بتلف حوالين الحلقة (بتقف لما الفحص يخلص)
+        if (spinning) {
+            val ang = Math.toRadians(((System.nanoTime() - t0) / 1e9 * 220.0) % 360.0 - 90.0)
+            val ox = cx + (ro + 1f * d) * Math.cos(ang).toFloat(); val oy = cy + (ro + 1f * d) * Math.sin(ang).toFloat()
+            p.reset(); p.isAntiAlias = true; p.style = Paint.Style.FILL; p.color = (col and 0x00FFFFFF) or 0x55000000
+            c.drawCircle(ox, oy, 6.5f * d, p)
+            p.color = col; c.drawCircle(ox, oy, 4f * d, p)
+            p.color = Color.WHITE; c.drawCircle(ox, oy, 1.6f * d, p)
+        }
         // (v708) لقى فيديو والصورة ظاهرة: علامة 🎬 صغيرة تحت الشمال
         if (found && b != null && !b.isRecycled) {
             val bx = cx - rc * 0.68f; val by = cy + rc * 0.68f
@@ -359,6 +364,7 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
         if (closed) return; closed = true
         main.removeCallbacks(ticker); ClipWatch.busy = false
         col.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(200).withEndAction { try { root.removeView(col) } catch (_: Throwable) {} }.start()
+        main.postDelayed({ try { root.removeView(col) } catch (_: Throwable) {} }, 400L)   // (v1584) ضمان: لو أنيميشن الإخفاء اتلغى (سباق مع lift) الدايرة تتشال برضه — removeView على مش موجودة no-op
     }
     fun lift() {   // لو الأزرار هتعدّي أسفل الشاشة: ارفع العمود لفوق
         col.post {
@@ -390,7 +396,7 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
     addBtn("إلغاء", "✕", 0xFF757575.toInt(), Color.WHITE, "cancel")
     fun reveal() {
         if (revealed) return; revealed = true
-        life = 30_000L; t0 = System.currentTimeMillis()
+        life = 12_000L; t0 = System.currentTimeMillis()   // (v1584) كانت ٣٠ ثانية — طويلة جدًا فكانت باينة كأن الدايرة علقت
         btns.visibility = View.VISIBLE
         for (i in 0 until btns.childCount) { val v = btns.getChildAt(i); v.translationY = -10 * d; v.animate().alpha(1f).translationY(0f).setStartDelay(60L * i).setDuration(180).start() }
         lift()
@@ -406,7 +412,16 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
         val u = links[idx]
         val r = synchronized(results) { results[u] }
         val fin = synchronized(results) { u in doneSet }
-        if (fin) { orb.found = r != null; if (r?.thumb != null && orb.thumb !== r.thumb) orb.thumb = r.thumb }
+        if (fin) {
+            orb.spinning = false   // (v1584) الفحص خلص: النقطة تثبت — مفيش «رعشة» بعد النهاية
+            orb.found = r != null
+            if (r?.thumb != null && orb.thumb !== r.thumb) orb.thumb = r.thumb
+            if (r == null && !revealed) {   // (v1584) مفيش فيديو: علامة متصفح ثابتة وقفل تلقائي بعد ١.٥ ثانية من اكتمال الفحص (كانت بتستنى نهاية العدّاد كله)
+                orb.glyph = "🧭"
+                val left = life - (System.currentTimeMillis() - t0)
+                if (left > 1_500L) t0 = System.currentTimeMillis() - (life - 1_500L)
+            }
+        }
         if (fin && r != null) reveal()
     }
     ticker = Runnable {
@@ -429,7 +444,7 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
         onPlay(r ?: ClipVideo(u, u, null, "", "WEB"))   // لسه مش معروف/مفيش فيديو ثابت: playClip بيفتح شاشة الصيد (أو يوتيوب)
     }
     orb.setOnLongClickListener {
-        if (idx + 1 < links.size) { unreveal(); idx++; tIdx = System.currentTimeMillis(); orb.count = links.size - idx; orb.thumb = null; orb.found = false; t0 = System.currentTimeMillis(); orb.elapsed = 0f; sync() } else close()
+        if (idx + 1 < links.size) { unreveal(); idx++; tIdx = System.currentTimeMillis(); orb.count = links.size - idx; orb.thumb = null; orb.found = false; orb.glyph = null; orb.spinning = true; t0 = System.currentTimeMillis(); orb.elapsed = 0f; sync() } else close()
         true
     }
 }
