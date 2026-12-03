@@ -1,10 +1,5 @@
-# progress gemini — 06:54:26 UTC
+# progress gemini — 06:57:39 UTC
 ```
-{"v":"15.80","sid":"20261203-064948","n":1,"ts":"06:49:48","topic":"عام","kind":"event","id":"session.start","btn":"فتح التطبيق","exp":"نسخة 15.80","act":"Google sdk_gphone64_x86_64 · SDK 34","ok":true}
-{"v":"15.80","sid":"20261203-064948","n":2,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.kmode","exp":"","act":"3","ok":true}
-{"v":"15.80","sid":"20261203-064948","n":3,"ts":"06:49:48","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tv_mode","exp":"","act":"0","ok":true}
-{"v":"15.80","sid":"20261203-064948","n":4,"ts":"06:49:50","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
-{"v":"15.80","sid":"20261203-064948","n":5,"ts":"06:49:50","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
 {"v":"15.80","sid":"20261203-064948","n":6,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
 {"v":"15.80","sid":"20261203-064948","n":7,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_id","exp":"","act":"","ok":true}
 {"v":"15.80","sid":"20261203-064948","n":8,"ts":"06:49:51","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_hash","exp":"","act":"","ok":true}
@@ -59,5 +54,10 @@
 {"v":"15.80","sid":"20261203-065143","n":8,"ts":"06:52:21","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lang_chosen","exp":"","act":"1","ok":true}
 {"v":"15.80","sid":"20261203-065143","n":9,"ts":"06:52:22","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796280607108","ok":true}
 {"v":"15.80","sid":"20261203-065143","n":10,"ts":"06:53:53","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796280607108","ok":true}
+{"v":"15.80","sid":"20261203-065143","n":13,"ts":"06:55:30","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796280607108","ok":true}
+{"v":"15.80","sid":"20261203-065143","n":15,"ts":"06:57:14","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796280607108","ok":true}
+{"v":"15.80","sid":"20261203-065143","n":16,"ts":"06:57:16","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
 {"v":"15.80","sid":"20261203-065143","n":11,"ts":"06:54:01","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.80","sid":"20261203-065143","n":14,"ts":"06:55:38","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 205 KB","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.80","sid":"20261203-065143","n":17,"ts":"06:57:22","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
 ```
