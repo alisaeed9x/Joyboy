@@ -53,6 +53,8 @@ python3 dev-tests/emutest.py
 EMU_RC=$?
 kill $PROG_PID 2>/dev/null || true
 adb logcat -d > emu-out/logcat.txt 2>&1 || true
+# مراجع بديلة من ملف الطلب (ref_ja_url/ref_ar_url — VTT أو SRT) بتتنزّل وتتحوّل قبل المقارنة
+python3 dev-tests/ref_fetch.py "$EMUREQ" || true
 # مقارنة الترجمة بالمرجع (لو فيه ملفات تقدم اتسحبت)
 python3 dev-tests/srt_compare.py emu-out/progress || true
 # تطهير أي قيم مفاتيح من كل ملفات emu-out قبل رفعها كـartifact على ريبو public

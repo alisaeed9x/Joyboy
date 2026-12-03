@@ -172,13 +172,27 @@ object AdBlock {
         "mopub.com", "inmobi.com", "smaato.net", "startapp.com", "chartboost.com", "ironsrc.com", "vungle.com", "liftoff.io", "tapjoy.com",
         "pubmine.com", "adnetworkperformance.com", "cdn4ads.com", "adxpansion.com", "s0-greate.net", "go.oclasrv.com", "oclasrv.com", "tzegilo.com")
     private val PATH = Regex("(/popunder|/pop\\.js|/adserver|/banner_ads|/prebid|/vast\\.xml|/vast\\.php|/vmap|/vpaid|/afu\\.php|/adclick|/clickunder|/inpagepush|/ntf\\.js|/preroll|/midroll|/adtag|/pagead/|/adsbygoogle|/ads\\.js)", RegexOption.IGNORE_CASE)
+    /** (v1581) دومينات EasyList/EasyPrivacy المُقطّرة (~95 ألف دومين في assets/ad_hosts.txt): بتتحمّل مرة واحدة في الخلفية؛ قبل ما تخلص بيشتغل بالقايمة المدمجة فوق */
+    @Volatile private var easy: Set<String>? = null
+    fun init(ctx: android.content.Context) {
+        if (easy != null) return
+        Thread {
+            try {
+                val s = HashSet<String>(100000)
+                ctx.assets.open("ad_hosts.txt").bufferedReader().forEachLine { val h = it.trim(); if (h.isNotEmpty()) s.add(h) }
+                easy = s
+                LogStore.add("🛡 مانع الإعلانات: اتحمّلت " + s.size + " دومين من قوائم EasyList")
+            } catch (e: Throwable) { LogStore.err("AdBlock:init", e) }
+        }.apply { isDaemon = true }.start()
+    }
     /** (v722) مراهنات/كازينو: بالاسم في الدومين أو في مسار اللينك (من غير الـquery عشان البحث ما يتحجبش) */
     private val BET_URL = Regex("1x\\s?bet|1xlite|1xstavka|melbet|mostbet|betwinner|22bet|linebet|megapari|paripesa|betandyou|888starz|parimatch", RegexOption.IGNORE_CASE)
     private val BET_HOST = Regex("casino|jackpot|sportsbook|betting|bet365|betway|(?:^|[.\\-])refpa", RegexOption.IGNORE_CASE)
     fun blocked(url: String): Boolean {
         val host = try { Uri.parse(url).host?.lowercase() } catch (_: Throwable) { null } ?: return false
         val parts = host.split('.')
-        for (i in 0 until parts.size - 1) if (parts.subList(i, parts.size).joinToString(".") in HOSTS) return true
+        val ez = easy
+        for (i in 0 until parts.size - 1) { val suf = parts.subList(i, parts.size).joinToString("."); if (suf in HOSTS || (ez != null && suf in ez)) return true }
         if (PopupGuard.isLearned(host)) return true   // (v816) دومين إعلانات اتعلّم من بوب-أب اتمنع
         if (BET_HOST.containsMatchIn(host)) return true
         if (BET_URL.containsMatchIn(url.substringBefore('?'))) return true

@@ -162,7 +162,7 @@ object Downloader {
     }
 
     /** HLS غير مشفّر (مقاطع TS): بيختار أقرب جودة للمطلوب وبيضم المقاطع. بيرجّع رسالة خطأ أو null */
-    private fun hlsFetch(url: String, headers: Map<String, String>, targetH: Int, out: File, ctl: Ctl, onPct: (Int) -> Unit): String? {
+    private fun hlsFetch(ctx: Context, url: String, headers: Map<String, String>, targetH: Int, out: File, ctl: Ctl, onPct: (Int) -> Unit): String? {
         lastFmp4.set(false)
         var base = url; var pl = readText(url, headers)
         if (pl.contains("#EXT-X-STREAM-INF")) {
@@ -203,38 +203,10 @@ object Downloader {
         }
         if (segs.isEmpty()) return "مفيش مقاطع تتحمّل في اللينك ده"
         lastFmp4.set(mapUrl != null)
-        val mu = mapUrl
-        val keys = HashMap<String, ByteArray>()
-        fun fetchBytes(u: String): ByteArray { val c = open(u, headers); try { return c.inputStream.use { it.readBytes() } } finally { c.disconnect() } }
-        out.outputStream().buffered().use { os ->
-            if (mu != null) { val b = fetchBytes(mu); os.write(b); NetUse.media(b.size.toLong()) }
-            var last = -1
-            val pg = Prog(TaskCenter.cur.get()); pg.part(out)
-            for ((k, s) in segs.withIndex()) {
-                if (ctl.stop()) throw TaskCancelled()
-                waitIfPaused(ctl)
-                var tries = 0
-                var data: ByteArray? = null
-                while (data == null) {
-                    try {
-                        var b = fetchBytes(s.url)
-                        val ku = s.key
-                        if (ku != null) {
-                            val kb = keys.getOrPut(ku) { fetchBytes(ku) }
-                            val ivb = s.iv ?: ByteArray(16).also { a -> var v = s.seq; for (i in 15 downTo 8) { a[i] = (v and 0xFF).toByte(); v = v shr 8 } }
-                            val ci = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding")
-                            ci.init(javax.crypto.Cipher.DECRYPT_MODE, javax.crypto.spec.SecretKeySpec(kb, "AES"), javax.crypto.spec.IvParameterSpec(ivb))
-                            b = ci.doFinal(b)
-                        }
-                        data = b
-                    } catch (e: java.io.IOException) { if (++tries > 3) throw e; Thread.sleep(1200) }
-                }
-                val dd = data!!; os.write(dd); NetUse.media(dd.size.toLong())
-                val p = (k + 1) * 100 / segs.size; if (p != last) { last = p; onPct(p) }
-                run { val ol = out.length(); pg.upd(ol, ol * segs.size / (k + 1)) }
-            }
-        }
-        return null
+        val pg = Prog(TaskCenter.cur.get()); pg.part(out)
+        // (v1581) المقاطع بتتنزّل بالتوازي (HlsPar) بدل واحد واحد — نفس الترتيب والتشفير والاستكمال
+        return HlsPar.fetch(ctx, base, segs.map { HlsPar.Seg(it.url, it.key, it.iv, it.seq) }, mapUrl, headers, out, ctl,
+            { waitIfPaused(ctl) }, onPct) { d, t -> pg.upd(d, t) }
     }
 
     /** (v716) HLS اتحمّل بصيغة fMP4 ← الملف mp4 مش ts */
@@ -406,7 +378,7 @@ object Downloader {
             if (job.audioOnly) {
                 val raw = File(tmpDir, "raw.bin")
                 if (job.hls) {
-                    val err = hlsFetch(job.url, job.headers, job.targetH, raw, job.ctl) { onPct("⬇ تحميل", it) }
+                    val err = hlsFetch(ctx, job.url, job.headers, job.targetH, raw, job.ctl) { onPct("⬇ تحميل", it) }
                     if (err != null) { raw.delete(); return Pair(false, err) }
                 } else copyTo(job.audio ?: job.url, job.headers, raw, job.ctl) { onPct("⬇ تحميل الصوت", it) }
                 onPct("🎧 استخراج الصوت", 99)
@@ -414,7 +386,7 @@ object Downloader {
             }
             if (job.hls) {
                 val t = File(tmpDir, "h.ts")
-                val err = hlsFetch(job.url, job.headers, job.targetH, t, job.ctl) { onPct("⬇ تحميل", it) }
+                val err = hlsFetch(ctx, job.url, job.headers, job.targetH, t, job.ctl) { onPct("⬇ تحميل", it) }
                 if (err != null) { t.delete(); return Pair(false, err) }
                 return if (lastFmp4.get() == true) Pair(true, publish(ctx, t, "$base.mp4", "video/mp4")) else Pair(true, publish(ctx, t, "$base.ts", "video/mp2t"))
             }

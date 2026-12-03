@@ -201,6 +201,7 @@ com/tttt/subtitler/ResumeAsk.kt
 com/tttt/subtitler/RotateHint.kt
 com/tttt/subtitler/SeekFilmstrip.kt
 com/tttt/subtitler/SegDl.kt
+com/tttt/subtitler/HlsPar.kt
 com/tttt/subtitler/SendToTv.kt
 com/tttt/subtitler/Settings.kt
 com/tttt/subtitler/SiteBlock.kt

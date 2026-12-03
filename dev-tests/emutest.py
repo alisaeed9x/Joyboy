@@ -570,6 +570,20 @@ def count_progress():
         return 0
 
 
+def count_subs():
+    """عدد الأسطر المترجمة الفعلي (مجموع subs في كل ملفات التقدم) — مانع النجاح الزائف: ملف فاضي برضه متعدد الأسطر فعدّاد الأسطر النصية مش كفاية"""
+    adb("root", timeout=20); time.sleep(1)
+    files = adb("shell ls /data/data/" + PKG + "/files/progress*/*.json 2>/dev/null").split()
+    n = 0
+    for f in files:
+        try:
+            d = json.loads(adb("shell cat " + f))
+            n += len(d.get("subs") or [])
+        except Exception:
+            pass
+    return n
+
+
 def suite_e(req, report):
     video = req.get("video", "https://www.youtube.com/watch?v=DLKjmuAq3k8")
     switch_to = req.get("switch_to", "gemini")
@@ -650,10 +664,10 @@ def suite_e(req, report):
     shot("E9_final")
 
 
-def start_translation(video):
-    """يفتح الفيديو ويدوس ترجم؛ بيكشف حائط يوتيوب (Sign in to confirm not a bot) ويدوس «جزب تاني» حتى 6 مرات."""
+def start_translation(video, vtype=""):
+    """يفتح الفيديو ويدوس ترجم؛ بيكشف حائط يوتيوب (Sign in to confirm not a bot) ويدوس «جزب تاني» حتى 6 مرات. vtype = MIME (مثلًا video/mp4 لمصدر محلي مباشر)"""
     adb(f"shell am force-stop {PKG}")
-    adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
+    adb(f'shell am start -a android.intent.action.VIEW -d "{video}"' + (f" -t {vtype}" if vtype else "") + f" {PKG}")
     for tries in range(6):
         time.sleep(15)
         dismiss_popups()
@@ -743,16 +757,20 @@ def main():
     # ===== Suite C: ترجمة حقيقية بالمفاتيح (فيديو قصير كامل + فيلم طويل بمراقبة) =====
     if run_c:
         short = req.get("video_short", "")
+        vtype = req.get("video_type", "")
         monitor_min = int(req.get("monitor_minutes", 60))
         vs = int(req.get("video_start_sec", 0))
-        if vs:
+        if vs and not vtype:
             video = video + ("&" if "?" in video else "?") + "t=" + str(vs) + "s"
         log("Suite C: film offset %ds, monitor %dmin, short=%s" % (vs, monitor_min, "yes" if short else "skip"))
         if short:
             # 1) فيديو قصير: دورة كاملة من الأول للآخر (إثبات إن الترجمة بتكمل)
             shot("10_short_player")
-            if not start_translation(short):
+            if not start_translation(short, vtype):
                 fail("C: زرار الترجمة MISS على الفيديو القصير (حائط يوتيوب؟)")
+            if foreground_pkg() != PKG:
+                shot("10b_foreground_lost")
+                fail("C: التطبيق مش في الفورجراوند بعد فتح الفيديو القصير — النجاح الزائف ممنوع")
             time.sleep(10)
             shot("11_short_translate")
             for i in range(6):
@@ -762,8 +780,11 @@ def main():
             pull_checklog("Cshort")
         # 2) الفيلم الطويل: بدء الترجمة + مراقبة التقدم (تحميل موديل، أسطر مترجمة، تبديل مفاتيح، أخطاء)
         shot("20_film_player")
-        if not start_translation(video):
+        if not start_translation(video, vtype):
             fail("C: زرار الترجمة MISS على الفيلم (حائط يوتيوب؟)")
+        if foreground_pkg() != PKG:
+            shot("20b_foreground_lost")
+            fail("C: التطبيق مش في الفورجراوند بعد فتح الفيديو — النجاح الزائف ممنوع (سبب فشل جيميني 47038578535)")
         time.sleep(10)
         shot("21_film_translate_start")
         samples = max(1, (monitor_min + 4) // 5)
@@ -772,6 +793,12 @@ def main():
             dismiss_popups()
             shot(f"22_film_monitor_{i:02d}")
             adb("logcat -d -t 200 | grep -iE 'gemini|groq|engine|translate|whisper|moonshine|sensevoice' >> " + OUT + "/film-engine.log 2>/dev/null || true")
+        # مانع النجاح الزائف: صفر أسطر مترجمة بعد كل مدة المراقبة = فشل صريح (جيميني 47038578535 عدّى success من غير ولا سطر)
+        n_subs = count_subs()
+        log("Suite C: أسطر مترجمة بعد المراقبة = %d" % n_subs)
+        if n_subs == 0:
+            shot("29_no_subs")
+            fail("C: صفر أسطر مترجمة بعد %d دقيقة مراقبة — النجاح الزائف ممنوع" % (samples * 5))
         # سحب ملفات تقدم الترجمة (subs بأصلها وترجمتها) للمقارنة بالمرجع
         run(f"mkdir -p {OUT}/progress")
         adb("root", timeout=20)

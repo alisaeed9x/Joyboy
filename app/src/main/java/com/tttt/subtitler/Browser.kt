@@ -494,6 +494,7 @@ class BrowserActivity : Activity() {
         NetLedger.start(this); NetLog.start(this); NetGate.apply(this)
         super.onCreate(b)
         Cfg.ensure(this)   // (v310) المتصفح ممكن يتفتح من أيقونة اللانشر قبل Main
+        AdBlock.init(this)   // (v1581) تحميل دومينات EasyList في الخلفية
         DeviceUi.applyOrientation(this)   // (v494) وضع التلفزيون/التابلت على موبايل = لاندسكيب تلقائي
         th = Themes.current()
         ui = Ui(this, th)
@@ -3005,13 +3006,51 @@ class BrowserActivity : Activity() {
         }
         renderList(); dlg?.show()
     }
+    // (v1581) فلتر الإعلانات بالمدة/الحجم (الطبقة التانية بعد دومينات EasyList): مقطع مدته أقل من cap_ad_secs ثانية (افتراضي 45)
+    // أو حجمه أقل من ~1.5MB = مشتبه إعلان → بيتخبّى من القايمة تحت زرار «مشتبه إعلانات». الفحص كسول بالخلفية (نفس نمط probeHeight).
+    private val adCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private val adBusy: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private var showAdSuspects = false
+    private fun isAdSuspect(g: Grp): Boolean = adCache[g.key] == true
+    private fun probeAd(g: Grp) {
+        if (dlg?.isShowing != true) return
+        if (adCache.containsKey(g.key) || !adBusy.add(g.key)) return
+        val f = g.qs.firstOrNull()?.f ?: run { adBusy.remove(g.key); return }
+        val u = f.url; val hs = dlHeaders(f); val hls = isHls(f) || f.kind == "DASH"
+        val au = g.qs.firstOrNull()?.audio
+        Thread {
+            var ad = false
+            try {
+                val capSecs = try { Cfg.int("cap_ad_secs", 45) } catch (_: Throwable) { 45 }
+                if (hls) {
+                    val secs = Downloader.hlsSeconds(u, hs)
+                    if (secs > 0.0 && secs <= capSecs) ad = true
+                } else {
+                    var n = try { Downloader.sizeOf(u, hs) } catch (_: Throwable) { -1L }
+                    if (n > 0 && au != null) { val a = try { Downloader.sizeOf(au, hs) } catch (_: Throwable) { -1L }; if (a > 0L) n += a }
+                    if (n in 1..1_500_000L) ad = true
+                }
+            } catch (_: Throwable) {}
+            adCache[g.key] = ad
+            runOnUiThread { if (!dead && dlg?.isShowing == true) renderList() }
+        }.apply { isDaemon = true }.start()
+    }
     private fun renderList() {
         val box = listBox ?: return
         box.removeAllViews()
         val gs = groupsOf(vis())
-        statusTv?.let { LoadUi.set(it, if (gs.isEmpty()) "⏳ بدوّر على فيديوهات… شغّل الفيديو في الصفحة لو ما ظهرش" else "اختار الفيديو اللي عايزه (${gs.size})") }
+        for (g in gs) probeAd(g)   // (v1581) فحص كسول: المشتبه إعلانات بيتوسموا أول ما الفحص يخلص
+        val suspects = gs.count { isAdSuspect(it) }
+        val shown = if (showAdSuspects) gs else gs.filter { !isAdSuspect(it) }
+        statusTv?.let { LoadUi.set(it, if (gs.isEmpty()) "⏳ بدوّر على فيديوهات… شغّل الفيديو في الصفحة لو ما ظهرش" else "اختار الفيديو اللي عايزه (${shown.size})" + (if (suspects > 0) " · 🚫 $suspects مشتبه إعلان" else "")) }
         if (repairId == null) for (g in gs) for (q in g.qs) if (q.h <= 0 && q.audio == null && !q.f.kind.startsWith("YT")) probeHeight(q.f)   // (v533)
-        for (g in gs) box.addView(groupCard(g))
+        for (g in shown) box.addView(groupCard(g))
+        if (suspects > 0) {
+            val tg = ui.button(if (showAdSuspects) "🚫 إخفاء المشتبه إعلانات ($suspects)" else "🚫 عرض المشتبه إعلانات ($suspects) — مقاطع قصيرة/صغيرة غالبًا إعلانات", false) {
+                showAdSuspects = !showAdSuspects; renderList()
+            }
+            box.addView(tg)
+        }
     }
     // (v533) الجودة الحقيقية للينكات اللي مفيهاش رقم جودة: HLS ← أعلى RESOLUTION في الماستر · ملف عادي ← MediaMetadataRetriever (بالهيدرز). بيتحفظ والقايمة بتتحدّث
     private val hCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
