@@ -3,6 +3,7 @@
 # Suite A: فتح كل الصفحات + سكرين شوت · Suite C (لو فيه مفاتيح): فيديو يوتيوب طويل + بدء الترجمة.
 # النتيجة: سكرين شوتس + checklog في emu-out/ + ملخص summary.txt — والتشيك لوج بيتسحب من البرنامج نفسه.
 import json, os, re, subprocess, sys, time
+from collections import Counter
 import xml.etree.ElementTree as ET
 
 OUT = "emu-out"
@@ -855,6 +856,25 @@ def main():
         dirs = adb(f"shell ls -d /data/data/{PKG}/files/progress* 2>/dev/null").split()
         for d in dirs:
             run(f"adb pull {d} {OUT}/progress/", timeout=120)
+        # (v1589) أدلة تشخيص التفريغ: اللوج الداخلي (مابيظهرش في logcat — film-engine.log طلع فاضي في 47101702921) + آخر مقطع اترفع (m4a + الأصل wav لو test_keep_audio مفعّل)
+        run(f"adb pull /data/data/{PKG}/files/session_log.txt {OUT}/session_log.txt", timeout=60)
+        run(f"adb pull /data/data/{PKG}/files/last_chunk.m4a {OUT}/last_chunk.m4a", timeout=60)
+        run(f"adb pull /data/data/{PKG}/files/last_chunk.wav {OUT}/last_chunk.wav", timeout=60)
+        # (v1589) مانع النجاح الزائف ٢: انهيار التفريغ — run 47101702921 عدّى success بعشرين سطر «you» متطابق (سطر لكل باتش)
+        origs = []
+        for root, _dn, pfs in os.walk(OUT + "/progress"):
+            for fn in pfs:
+                if fn.endswith(".json"):
+                    try:
+                        origs += [(s.get("o") or "").strip() for s in (json.load(open(os.path.join(root, fn), encoding="utf-8")).get("subs") or [])]
+                    except Exception:
+                        pass
+        if len(origs) >= 5:
+            top, topn = Counter(origs).most_common(1)[0]
+            log("Suite C: أصول مميزة = %d/%d (الأكثر: %r ×%d)" % (len(set(origs)), len(origs), top[:40], topn))
+            if topn * 5 >= len(origs) * 3:
+                shot("29_collapse")
+                fail("C: انهيار تفريغ — %d/%d سطر نفس النص %r" % (topn, len(origs), top[:40]))
         pull_checklog("Cfilm")
     else:
         log("Suite C skipped: no engine keys or suite=A")

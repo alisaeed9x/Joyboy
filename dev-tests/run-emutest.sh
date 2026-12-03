@@ -57,6 +57,14 @@ adb logcat -d > emu-out/logcat.txt 2>&1 || true
 python3 dev-tests/ref_fetch.py "$EMUREQ" || true
 # مقارنة الترجمة بالمرجع (لو فيه ملفات تقدم اتسحبت)
 python3 dev-tests/srt_compare.py emu-out/progress || true
+# (v1589) فحص الصوت المرفوع الفعلي round-trip: مدة الـm4a ≈ طول الباتش ومستواه مش صمت — بيفصل «الترميز عندنا بايظ» عن «جروك بيفكّه غلط» (أدلة run 47101702921: كل باتش ٦٠ث ← «you» واحدة = ويسبر بيتغذّى صمت)
+for af in emu-out/last_chunk.m4a emu-out/last_chunk.wav; do
+  if [ -f "$af" ]; then
+    echo "== round-trip: $af =="
+    ffprobe -v error -show_entries format=duration,size,bit_rate -of default=noprint_wrappers=1 "$af" || true
+    ffmpeg -hide_banner -i "$af" -af astats=metadata=1 -f null - 2>&1 | grep -iE "RMS level dB|Peak level dB" | head -4 || true
+  fi
+done
 # تطهير أي قيم مفاتيح من كل ملفات emu-out قبل رفعها كـartifact على ريبو public
 python3 dev-tests/sanitize_out.py emu-out || true
 # أخضر بجد بس: أي assertion فاشلة في السويت = الرن أحمر (الـartifacts بتترفع قبل كده بـif:always)

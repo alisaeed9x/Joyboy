@@ -78,6 +78,10 @@ object AudioEnc {
                 try {
                     val f = java.io.File(ctx.cacheDir, "gq_" + System.nanoTime() + ".m4a")
                     val b = aacM4a(wav, br, soft, f)
+                    if (b != null && b.size > 64 && keepAudio()) {   // (v1589) دليل CI: احتفظ بآخر m4a + wav الأصل في files/ عشان رنر Actions يفحصهم
+                        try { f.copyTo(java.io.File(ctx.filesDir, "last_chunk.m4a"), true) } catch (_: Throwable) {}
+                        try { java.io.File(ctx.filesDir, "last_chunk.wav").writeBytes(wav) } catch (_: Throwable) {}
+                    }
                     try { f.delete() } catch (_: Throwable) {}
                     if (b != null && b.size > 64 && b.size < wav.size * 0.8) return Packed(b, "audio/mp4", wav.size)
                 } catch (_: Throwable) {}
@@ -85,6 +89,9 @@ object AudioEnc {
         }
         return null
     }
+
+    /** (v1589) وضع اختبار CI بس: الاحتفاظ بآخر مقطع مترمّز — مفعّل من prefs المحاكي (test_keep_audio)، مقفول تمامًا عند أي مستخدم */
+    private fun keepAudio(): Boolean = try { Cfg.bool("test_keep_audio", false) } catch (_: Throwable) { false }
 
     /** (v1582) ترميز AAC ← m4a مباشرة: الـMediaMuxer بياخد الـcsd والفريمات من المشفّر نفسه (النمط الرسمي المعروف) */
     private fun aacM4a(wav: ByteArray, bitrate: Int, soft: Boolean, f: java.io.File): ByteArray? {

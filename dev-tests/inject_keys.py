@@ -31,9 +31,13 @@ if "<map" not in xml:
 # تثبيت لغة التطبيق عربي + تخطي شيت اللغة (I18n.kt: app_lang/lang_chosen) + تثبيت المحرك لو محدد في test-request
 FIXED = {"app_lang": "ar", "onboarded_v1": "1", "lang_chosen": "1"}
 try:
-    eng = json.load(open(os.environ.get("EMUREQ", "dev-tests/test-request.json"), encoding="utf-8")).get("engine", "")
+    _req = json.load(open(os.environ.get("EMUREQ", "dev-tests/test-request.json"), encoding="utf-8"))
+    eng = _req.get("engine", "")
     if eng:
         FIXED["engine_id"] = eng
+    # (v1589) prefs إضافية من ملف الطلب (مثل test_keep_audio لسحب الصوت المرفوع) — قيم الاختبار بس
+    for _k, _v in (_req.get("prefs") or {}).items():
+        FIXED[_k] = str(_v)
 except Exception:
     pass
 
