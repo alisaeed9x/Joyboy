@@ -1,15 +1,5 @@
-# progress gemini — 10:12:32 UTC
+# progress gemini — 10:15:35 UTC
 ```
-{"v":"15.81","sid":"20261203-095836","n":19,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: libre_key","exp":"","act":"•••","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":20,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tx_order","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":21,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: ext_primary","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":22,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: ext_strict","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":23,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tr_autoswap","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":24,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: wtr","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":25,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: conv_via","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":26,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_gem_only","exp":"","act":"1","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":27,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mt_tr_mode","exp":"","act":"gemini","ok":true}
-{"v":"15.81","sid":"20261203-095836","n":28,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: stt_offline","exp":"","act":"0","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":29,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: engine_id","exp":"","act":"gemini","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":30,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tr_method","exp":"","act":"gemini","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":31,"ts":"09:58:38","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: e.gemini.tr_mode_id","exp":"","act":"g_wav","ok":true}
@@ -56,6 +46,16 @@
 {"v":"15.81","sid":"20261203-100915","n":20,"ts":"10:11:42","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"15401909","ok":true}
 {"v":"15.81","sid":"20261203-100915","n":21,"ts":"10:11:53","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1137026","ok":true}
 {"v":"15.81","sid":"20261203-100915","n":22,"ts":"10:12:03","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1259400","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":23,"ts":"10:12:34","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":24,"ts":"10:12:34","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"16782268","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":25,"ts":"10:13:09","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":26,"ts":"10:13:09","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"17114051","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":27,"ts":"10:14:09","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"805012","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":28,"ts":"10:14:18","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":29,"ts":"10:14:18","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"18109400","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":30,"ts":"10:14:21","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: last_dl_bps","exp":"","act":"1011436","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":31,"ts":"10:15:01","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day","exp":"","act":"2026-12-03","ok":true}
+{"v":"15.81","sid":"20261203-100915","n":32,"ts":"10:15:01","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: netuse_day_b","exp":"","act":"18441183","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":54,"ts":"10:01:14","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":56,"ts":"10:02:50","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 0 B\n🛜 177 KB","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-095836","n":58,"ts":"10:04:33","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
