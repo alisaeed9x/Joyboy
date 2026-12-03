@@ -31,6 +31,11 @@ typedef void (*FnVadPop)(const SherpaOnnxVoiceActivityDetector *);
 typedef void (*FnVadFlush)(const SherpaOnnxVoiceActivityDetector *);
 typedef void (*FnVadReset)(const SherpaOnnxVoiceActivityDetector *);
 typedef void (*FnDestroySeg)(const SherpaOnnxSpeechSegment *);
+typedef const SherpaOnnxSpokenLanguageIdentification *(*FnCreateLid)(const SherpaOnnxSpokenLanguageIdentificationConfig *);
+typedef void (*FnDestroyLid)(const SherpaOnnxSpokenLanguageIdentification *);
+typedef SherpaOnnxOfflineStream *(*FnLidCreateStream)(const SherpaOnnxSpokenLanguageIdentification *);
+typedef const SherpaOnnxSpokenLanguageIdentificationResult *(*FnLidCompute)(const SherpaOnnxSpokenLanguageIdentification *, const SherpaOnnxOfflineStream *);
+typedef void (*FnDestroyLidResult)(const SherpaOnnxSpokenLanguageIdentificationResult *);
 
 static void *g_ort = nullptr;    // libonnxruntime.so المنزّلة
 static void *g_api = nullptr;    // libsherpa-onnx-c-api.so المنزّلة
@@ -42,6 +47,8 @@ static FnCreateVad pCreateVad; static FnDestroyVad pDestroyVad;
 static FnVadAccept pVadAccept; static FnVadEmpty pVadEmpty; static FnVadFront pVadFront;
 static FnVadPop pVadPop; static FnVadFlush pVadFlush; static FnVadReset pVadReset;
 static FnDestroySeg pDestroySeg;
+static FnCreateLid pCreateLid; static FnDestroyLid pDestroyLid;
+static FnLidCreateStream pLidCreateStream; static FnLidCompute pLidCompute; static FnDestroyLidResult pDestroyLidResult;
 static std::string g_err;
 static std::atomic<int> g_prog{0};
 static std::mutex g_mu;
@@ -88,6 +95,11 @@ static bool loadApi(const std::string &dir) {
     ok &= sym(g_api, "SherpaOnnxVoiceActivityDetectorFlush", (void **) &pVadFlush);
     ok &= sym(g_api, "SherpaOnnxVoiceActivityDetectorReset", (void **) &pVadReset);
     ok &= sym(g_api, "SherpaOnnxDestroySpeechSegment", (void **) &pDestroySeg);
+    ok &= sym(g_api, "SherpaOnnxCreateSpokenLanguageIdentification", (void **) &pCreateLid);
+    ok &= sym(g_api, "SherpaOnnxDestroySpokenLanguageIdentification", (void **) &pDestroyLid);
+    ok &= sym(g_api, "SherpaOnnxSpokenLanguageIdentificationCreateOfflineStream", (void **) &pLidCreateStream);
+    ok &= sym(g_api, "SherpaOnnxSpokenLanguageIdentificationCompute", (void **) &pLidCompute);
+    ok &= sym(g_api, "SherpaOnnxDestroySpokenLanguageIdentificationResult", (void **) &pDestroyLidResult);
     if (!ok) { dlclose(g_api); g_api = nullptr; dlclose(g_ort); g_ort = nullptr; }
     return ok;
 }
@@ -247,4 +259,54 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_SvLib_nRun(
     }
     g_prog = 100;
     return env->NewStringUTF(out.c_str());
+}
+
+// ── (v1585 — فويس علي) كشف اللغة: whisper-tiny عبر SpokenLanguageIdentification من نفس المكتبة ──
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_LidLib_nLoad(
+        JNIEnv *env, jclass, jstring libDir, jstring encoder, jstring decoder, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *e = env->GetStringUTFChars(encoder, nullptr);
+    const char *c = env->GetStringUTFChars(decoder, nullptr);
+    std::string dir = d ? d : "", ep = e ? e : "", dp = c ? c : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(encoder, e); env->ReleaseStringUTFChars(decoder, c);
+    if (!loadApi(dir)) { LOGI("LID loadApi failed: %s", g_err.c_str()); return 0; }
+    SherpaOnnxSpokenLanguageIdentificationConfig lc;
+    memset(&lc, 0, sizeof(lc));
+    lc.whisper.encoder = ep.c_str();
+    lc.whisper.decoder = dp.c_str();
+    lc.whisper.tail_paddings = 0;
+    lc.num_threads = threads > 0 ? threads : 1;
+    lc.provider = "cpu";
+    const SherpaOnnxSpokenLanguageIdentification *s = pCreateLid(&lc);
+    if (!s) { g_err = "إنشاء كاشف اللغة فشل (موديل تالف أو رام ناقصة)"; return 0; }
+    LOGI("LID loaded");
+    return (jlong) (intptr_t) s;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_LidLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const SherpaOnnxSpokenLanguageIdentification *s = (const SherpaOnnxSpokenLanguageIdentification *) (intptr_t) h;
+    if (s) pDestroyLid(s);
+}
+
+/** بيرجّع كود اللغة («ja»/«en»/«ar»…) أو سلسلة فاضية عند الفشل */
+extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_LidLib_nDetect(
+        JNIEnv *env, jclass, jlong h, jfloatArray pcm) {
+    const SherpaOnnxSpokenLanguageIdentification *s = (const SherpaOnnxSpokenLanguageIdentification *) (intptr_t) h;
+    if (!s) return env->NewStringUTF("");
+    jsize n = env->GetArrayLength(pcm);
+    if (n < 1600) return env->NewStringUTF("");
+    jfloat *samples = env->GetFloatArrayElements(pcm, nullptr);
+    if (!samples) return env->NewStringUTF("");
+    std::string lang;
+    SherpaOnnxOfflineStream *st = pLidCreateStream(s);
+    if (st) {
+        pAcceptWave(st, 16000, samples, (int32_t) n);
+        const SherpaOnnxSpokenLanguageIdentificationResult *r = pLidCompute(s, st);
+        if (r) { lang = r->lang ? r->lang : ""; pDestroyLidResult(r); }
+        pDestroyStream(st);
+    }
+    env->ReleaseFloatArrayElements(pcm, samples, JNI_ABORT);
+    return env->NewStringUTF(lang.c_str());
 }

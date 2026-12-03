@@ -2808,6 +2808,17 @@ open class PlayerActivity : Activity(), Host {
             if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
             if (block == "model" && try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
         }
+        // (v1585 — فويس علي ٢:١٦م) كشف اللغة تلقائي من عينات أول الفيديو (لو موديله منزّل): بيختار اللغة ويكمّل البدء بنفسه من غير سؤال
+        run {
+            val sp = spec
+            if (sp != null) {
+                val took = try { LidDetect.tryBegin(this, sp.uri?.toString() ?: sp.url ?: "", { makeSource(sp) }) { applied ->
+                    if (applied) trAsked = true   // اللغة اتقفلت من الكشف — عدّي سؤال الموديل
+                    if (!isFinishing && !isDestroyed) beginTranslate(auto)
+                } } catch (e: Throwable) { LogStore.err("Player:lid", e); false }
+                if (took) { try { ++startCheckTk } catch (_: Throwable) {}; Notice.show(this, "🔤 بنكتشف لغة الفيديو من أوله…", 2500L); return }
+            }
+        }
         // (v1566 — بند ٩) محرك على الجهاز وفيه أكتر من موديل منزّل: اختيار الموديل/اللغة قبل البدء — مفيش بدء صامت بموديل افتراضي
         if (!auto && !asked && try { localModelAskIfNeeded() } catch (e: Throwable) { LogStore.err("Player:modelAsk", e); false }) return
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
