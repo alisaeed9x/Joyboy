@@ -290,6 +290,53 @@ def suite_audit():
     open(f"{OUT}/audit-report.md", "w", encoding="utf-8").write("\n".join(report) + "\n")
     log("audit report written")
 
+
+EXPECTED_HOME = ("أزرار الاتجاهات", "موافق", "المكتبة", "ترجم", "يوتيوب", "المتصفح", "السجل")
+
+def fail(msg):
+    log("ASSERT FAIL: " + msg)
+    try:
+        shot("fail_state")
+    except Exception:
+        pass
+    raise SystemExit(1)
+
+def suite_proof():
+    """إثبات حتمي لشاشة واحدة: التطبيق في المقدمة + محتوى الشاشة الرئيسية ظاهر فعلًا. أي فشل = رن أحمر."""
+    adb(f"shell am force-stop {PKG}")
+    adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    if not ensure_app():
+        fail("launch: app never reached foreground")
+    for _ in range(3):
+        dismiss_popups()
+        if foreground_pkg() != PKG:
+            ensure_app() or fail("popups: lost foreground")
+        time.sleep(2)
+    if foreground_pkg() != PKG:
+        fail("foreground before stability wait")
+    time.sleep(6)
+    if foreground_pkg() != PKG:
+        fail("stability: app left foreground after 6s")
+    shot("01_home")
+    proved = ""
+    for _ in range(6):
+        root = dump()
+        if root is not None:
+            parts = []
+            for n in root.iter("node"):
+                parts.append(n.get("text") or "")
+                parts.append(n.get("content-desc") or "")
+            txt = " ".join(parts)
+            hits = [t for t in EXPECTED_HOME if t in txt]
+            if hits:
+                proved = ",".join(hits)
+                break
+        time.sleep(2)
+    if not proved:
+        fail("home screen content not proven via a11y dump (foreground was ok)")
+    log("PROOF PASS: foreground=" + PKG + " home-content=[" + proved + "]")
+    shot("02_home_proven")
+
 def main():
     req = {}
     try:
@@ -299,7 +346,14 @@ def main():
     video = req.get("video", "https://youtu.be/aqz-KE-bpKQ")
     run_c = bool(os.environ.get("GEMINI_KEYS") or os.environ.get("GEMINI_KEY") or os.environ.get("GROQ_KEYS") or os.environ.get("GROQ_KEY")) and req.get("suite", "A") != "A"
 
-    # ===== Suite A: smoke كل الصفحات =====
+    # ===== Suite A: إثبات حتمي لشاشة واحدة (رن أحمر عند أي فشل) =====
+    if req.get("suite", "A") == "A":
+        try:
+            suite_proof()
+        finally:
+            pull_checklog("A")
+            open(f"{OUT}/summary.txt", "w", encoding="utf-8").write("\n".join(LOG) + "\n")
+        return
     adb(f"shell am force-stop {PKG}")
     adb(f"shell monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
     ensure_app()
