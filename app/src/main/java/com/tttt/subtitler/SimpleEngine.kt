@@ -237,11 +237,11 @@ abstract class SimpleEngine(
             if (w == null || w.silent) { synchronized(lock) { doneC.add(i); failedC.remove(i) }; if (!sticky && only < 0) cursor = i + 1; persist(); host.changed(); return }
             val t0 = System.currentTimeMillis()
             var wBytes = w.bytes; var wDur = w.durSec
-            try { val pre = EngTools.preAsr(engId, w.bytes, { host.log(it) }); if (pre != null) { wBytes = pre.first; wDur = pre.second } } catch (_: Throwable) {}   // (v1586) تنقية GTCRN + قص الصمت VAD قبل التفريغ
+            try { val pre = ToolBox.preAsr(engId, w.bytes, { host.log(it) }); if (pre != null) { wBytes = pre.first; wDur = pre.second } } catch (_: Throwable) {}   // (v1586) تنقية GTCRN + قص الصمت VAD قبل التفريغ
             val (dl, segs0) = transcribe(wBytes, wDur, srcLang, { host.log(it) })
             if (langLock() && srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3 && segs0.map { it.text.trim().lowercase() }.distinct().size >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }   // (v1568) langLock=false («متعدد») = كل مقطع بلغته · (v1582) شرط 3 نصوص مختلفة: رد منهار (20×«أنت») كان بيثبّت لغة الهلوسة ويكبّرها في باقي الجلسة
-            val segs = try { EngTools.tagSpeakers(engId, wBytes, segs0.filter { it.text.isNotBlank() }, { host.log(it) }) } catch (_: Throwable) { segs0.filter { it.text.isNotBlank() } }   // (v1586) تقسيم المتكلمين
-            val texts = try { EngTools.punctuate(segs.map { it.text.trim() }, srcLang.ifBlank { dl }, { host.log(it) }) } catch (_: Throwable) { segs.map { it.text.trim() } }   // (v1586) ترقيم قبل الترجمة (en/zh)
+            val segs = try { ToolBox.tagSpeakers(engId, wBytes, segs0.filter { it.text.isNotBlank() }, { host.log(it) }) } catch (_: Throwable) { segs0.filter { it.text.isNotBlank() } }   // (v1586) تقسيم المتكلمين
+            val texts = try { ToolBox.punctuate(segs.map { it.text.trim() }, srcLang.ifBlank { dl }, { host.log(it) }) } catch (_: Throwable) { segs.map { it.text.trim() } }   // (v1586) ترقيم قبل الترجمة (en/zh)
             val tr: List<String?> = if (texts.isEmpty()) emptyList() else if (transOnly) texts else {
                 var r = translate(texts, srcLang.ifBlank { dl }, convDialect, { host.log(it) })
                 if (r.any { it == null }) {

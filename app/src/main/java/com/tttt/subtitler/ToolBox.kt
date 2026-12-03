@@ -33,7 +33,7 @@ object ModelTry {
  * الافتراضيات (قراري): قص الصمت لجروك والترقيم شغّالين (لما الموديلات تتنزّل)، التنقية والمتكلمين مقفولين، القراءة وOCR زراير يدوية من قايمة المشغّل.
  * كلها محتاجة «⚙ مكتبات التشغيل» (sense-libs2) منزّلة. مفيش تنزيل صامت. ما اتجرّبش على جهاز.
  */
-object EngTools {
+object ToolBox {
     const val DNZ_ID = "tool-gtcrn"
     const val PNC_ID = "tool-punct"
     const val DIA_ID = "tool-diar"

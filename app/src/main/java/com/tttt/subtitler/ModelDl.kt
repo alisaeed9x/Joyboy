@@ -327,7 +327,7 @@ object ModelDl {
         st.error = ""; st.done = 0; st.total = 0; st.paused = false
         synchronized(psLock) { try { psObj.optJSONObject("entries")?.remove(e.id) } catch (_: Throwable) {} }
         savePs(true)
-        try { EngTools.resetHandles() } catch (_: Throwable) {}   // مقابض الموديل المحذوف ما تفضلش مستعملة
+        try { ToolBox.resetHandles() } catch (_: Throwable) {}   // مقابض الموديل المحذوف ما تفضلش مستعملة
         start(e)
     }
 

@@ -3538,8 +3538,8 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shRow("🔁 إعادة ترجمة", "", true) { close(); h.post { trStartSheet(anchor) } })   // (v1379) redoSheet اتشالت من كل الكود — الصف بيفتح الشيت الجديد
             col.addView(shRow("📊 تقدم الباتشات", "", true) { close(); batchDialog() })
             col.addView(shRow("🌙 كمّل في الخلفية") { close(); translateInBackground() })
-            if (try { EngTools.ttsAvail() } catch (_: Throwable) { false }) col.addView(shRow("🔊 اقرأ السطر الحالي بصوت") { close(); h.post { sayCurrentLine() } })   // (v1586) قراءة صوتية Piper
-            if (try { EngTools.ocrAvail() } catch (_: Throwable) { false }) col.addView(shRow("📷 اقرأ الترجمة المحروقة من الشاشة") { close(); h.post { ocrCurrentFrame() } })   // (v1586) OCR
+            if (try { ToolBox.ttsAvail() } catch (_: Throwable) { false }) col.addView(shRow("🔊 اقرأ السطر الحالي بصوت") { close(); h.post { sayCurrentLine() } })   // (v1586) قراءة صوتية Piper
+            if (try { ToolBox.ocrAvail() } catch (_: Throwable) { false }) col.addView(shRow("📷 اقرأ الترجمة المحروقة من الشاشة") { close(); h.post { ocrCurrentFrame() } })   // (v1586) OCR
         }
         col.addView(shSection("⚙ الإعدادات"))
         col.addView(shRow("⚙ إعدادات الترجمة", "", true) { close(); h.post { trSettings(anchor) } })   // (v1136) ورقة واحدة؛ «متقدم» جواها
@@ -3556,7 +3556,7 @@ open class PlayerActivity : Activity(), Host {
         val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { 0.0 }
         val line = try { engine.subs.firstOrNull { pos >= it.start && pos <= it.end }?.translated } catch (_: Throwable) { null }?.takeIf { it.isNotBlank() }
         if (line == null) { say("مفيش سطر ترجمة ظاهر دلوقتي"); return }
-        EngTools.say(line) { m -> h.post { say(m) } }
+        ToolBox.say(line) { m -> h.post { say(m) } }
     }
 
     // (v1586) OCR على لقطة الشاشة الحالية (RapidOCR من مركز الموديلات)
@@ -3571,7 +3571,7 @@ open class PlayerActivity : Activity(), Host {
                 try { r.release() } catch (_: Throwable) {}
                 b
             } catch (_: Throwable) { null }
-            val res = if (bmp == null) "⚠ ماقدرتش أخد لقطة من الفيديو ده" else EngTools.ocrRead(bmp)
+            val res = if (bmp == null) "⚠ ماقدرتش أخد لقطة من الفيديو ده" else ToolBox.ocrRead(bmp)
             h.post { say("📷 " + res.take(160)); LogStore.add("📷 OCR من الشاشة: " + res.take(200)) }
         }.apply { isDaemon = true; name = "tools-ocr" }.start()
     }
