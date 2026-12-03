@@ -1,10 +1,5 @@
-# progress groq — 12:09:20 UTC
+# progress groq — 12:12:21 UTC
 ```
-{"v":"15.81","sid":"20261203-120439","n":6,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist","exp":"","act":"folders","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":7,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: lib_dist_mig","exp":"","act":"390","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":8,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: mig_del_inst_chain","exp":"","act":"1","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":9,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_id","exp":"","act":"","ok":true}
-{"v":"15.81","sid":"20261203-120439","n":10,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_api_hash","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":11,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_phone","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":12,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: tg_logged","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-120439","n":13,"ts":"12:04:41","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: fl_gem_key","exp":"","act":"•••","ok":true}
@@ -58,6 +53,11 @@
 {"v":"15.81","sid":"20261203-120622","n":6,"ts":"12:06:24","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-120622","n":9,"ts":"12:06:45","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796299520850","ok":true}
 {"v":"15.81","sid":"20261203-120622","n":10,"ts":"12:08:07","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796299520850","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":13,"ts":"12:09:42","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796299520850","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":15,"ts":"12:11:24","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: exit_seen_ts","exp":"","act":"1796299520850","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":16,"ts":"12:11:25","topic":"عام","kind":"set","id":"cfg","btn":"إعداد: upd_cache","exp":"","act":"","ok":true}
 {"v":"15.81","sid":"20261203-120622","n":7,"ts":"12:06:30","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 🌐","exp":"في MainActivity","act":"","ok":true}
 {"v":"15.81","sid":"20261203-120622","n":11,"ts":"12:08:15","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: View","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":14,"ts":"12:09:50","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: 📶 1.4 MB\n🛜 0 B","exp":"في MainActivity","act":"","ok":true}
+{"v":"15.81","sid":"20261203-120622","n":17,"ts":"12:11:32","topic":"نقرات","kind":"tap","id":"","btn":"دوسة: ⋯","exp":"في MainActivity","act":"","ok":true}
 ```
