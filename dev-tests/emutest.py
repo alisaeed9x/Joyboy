@@ -561,6 +561,98 @@ def suite_proof():
         shot(f"05_tab_{name}_proven")   # سكرينشوت بعد ثبوت العلامة
         log("PROOF PASS tab: " + name)
 
+def count_progress():
+    adb("root", timeout=20); time.sleep(1)
+    out = adb("shell sh -c 'cat /data/data/" + PKG + "/files/progress*/*.json 2>/dev/null | wc -l'")
+    try:
+        return int((out or "0").strip().splitlines()[-1])
+    except Exception:
+        return 0
+
+
+def suite_e(req, report):
+    video = req.get("video", "https://www.youtube.com/watch?v=DLKjmuAq3k8")
+    switch_to = req.get("switch_to", "gemini")
+    eng0 = req.get("engine", "groq")
+    report.append("# Suite E: تبديل المحرك أثناء الترجمة (%s ← %s) + سلوك الأزرار أثناء التشغيل" % (eng0, switch_to))
+    # 1) بدء ترجمة الفيلم بالمحرك الأول
+    adb(f"shell am force-stop {PKG}")
+    adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
+    time.sleep(20); dismiss_popups()
+    shot("E0_player")
+    if not click_any(["ترجم", "Translate", "ترجمة"], timeout=30):
+        fail("E: زرار الترجمة MISS على المشغل")
+    time.sleep(15)
+    shot("E1_translate_started")
+    if foreground_pkg() != PKG:
+        fail("E: التطبيق مش في الفورجراوند بعد بدء الترجمة")
+    # 2) ترجمة شغالة ~دقيقتين
+    time.sleep(105)
+    p1 = count_progress()
+    report.append("- بعد بدء الترجمة بـ %s: أسطر التقدم = %d" % (eng0, p1))
+    shot("E2_translating")
+    # 3) أزرار أثناء الترجمة: لفة تبويبات ورجوع
+    for cands, nm in ((["المتصفح"], "browser"), (["ميديا"], "media")):
+        click_nav(cands); time.sleep(4); dismiss_popups()
+        if foreground_pkg() != PKG:
+            fail("E: التطبيق خرج من الفورجراوند وهو بيترجم بعد فتح " + nm)
+        shot("E3_nav_" + nm)
+        report.append("- فتح %s أثناء الترجمة: التطبيق ثابت ✅" % nm)
+    adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
+    time.sleep(10); dismiss_popups()
+    shot("E4_back_to_player")
+    time.sleep(60)
+    p2 = count_progress()
+    report.append("- بعد اللفة + دقيقة رجوع: أسطر التقدم = %d (%s)" % (p2, "بيزيد ✅" if p2 > p1 else "واقف ❌"))
+    if p2 <= p1:
+        fail("E: الترجمة وقفت بعد التنقل بين التبويبات (p1=%d p2=%d)" % (p1, p2))
+    # 4) تبديل المحرك من الإعدادات وهي شغالة
+    if not click_any(["الإعدادات", "Settings"], timeout=10):
+        fail("E: زرار الإعدادات MISS")
+    time.sleep(20)   # الإعدادات مهمة منفصلة بطيئة
+    dismiss_popups()
+    shot("E5_settings")
+    if not click_any(["الترجمة"], timeout=12):
+        fail("E: قسم الترجمة MISS في الإعدادات")
+    time.sleep(3)
+    shot("E5b_general_section")
+    if not click_any(["محرك الترجمة", "محرك"], timeout=12):
+        fail("E: صف محرك الترجمة MISS")
+    time.sleep(3)
+    shot("E6_engine_picker")
+    target = {"gemini": ["جيميناي", "Gemini"], "groq": ["جروك", "Groq"]}.get(switch_to, [switch_to])
+    if not click_any(target, timeout=12):
+        fail("E: اختيار %s MISS في قائمة المحركات" % switch_to)
+    time.sleep(5)
+    shot("E7_engine_switched")
+    report.append("- اتختار %s من الإعدادات والترجمة شغالة" % switch_to)
+    adb("shell input keyevent 4"); time.sleep(2); adb("shell input keyevent 4"); time.sleep(2)
+    if foreground_pkg() != PKG:
+        fail("E: التطبيق كرش/تعلّق بعد تبديل المحرك")
+    # 5) رجوع للفيلم وتأكيد استئناف الترجمة
+    adb(f'shell am start -a android.intent.action.VIEW -d "{video}" {PKG}')
+    time.sleep(15); dismiss_popups()
+    shot("E8_player_after_switch")
+    pw = count_progress()
+    time.sleep(45)
+    p3 = count_progress()
+    resumed = p3 > pw
+    if not resumed:
+        click_any(["ترجم", "Translate", "ترجمة"], timeout=15)
+        time.sleep(45)
+        p3 = count_progress()
+        resumed = p3 > pw
+        report.append("- الترجمة احتاجت إعادة تشغيل يدوية بعد التبديل " + ("واشتغلت ✅" if resumed else "ولسه واقفة ❌"))
+    else:
+        report.append("- الترجمة استأنفت لوحدها بعد التبديل ✅")
+    report.append("- أسطر التقدم بعد التبديل: %d" % p3)
+    if not resumed:
+        fail("E: الترجمة مش راجعة بعد التبديل للمحرك الجديد (pw=%d p3=%d)" % (pw, p3))
+    if foreground_pkg() != PKG:
+        fail("E: التطبيق مش في الفورجراوند في نهاية السيناريو")
+    shot("E9_final")
+
+
 def main():
     req = {}
     try:
@@ -584,6 +676,16 @@ def main():
             suite_audit()
         finally:
             pull_checklog("D")
+            open(f"{OUT}/summary.txt", "w", encoding="utf-8").write("\n".join(LOG) + "\n")
+        return
+    # ===== Suite E: تبديل المحرك أثناء الترجمة + سلوك الأزرار =====
+    if req.get("suite") == "E":
+        report = []
+        try:
+            suite_e(req, report)
+        finally:
+            open(f"{OUT}/suite-e-report.md", "w", encoding="utf-8").write("\n".join(report) + "\n")
+            pull_checklog("E")
             open(f"{OUT}/summary.txt", "w", encoding="utf-8").write("\n".join(LOG) + "\n")
         return
     adb(f"shell am force-stop {PKG}")
