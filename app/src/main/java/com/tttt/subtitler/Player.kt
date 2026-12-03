@@ -185,6 +185,25 @@ open class PlayerActivity : Activity(), Host {
             j.put("ms_eng", EngineRegistry.current().nameAr); j.put("ms_keys_t", EngineRegistry.current().keysTitle)
             j.put("ms_keys", EngineRegistry.current().keys.count())
         } catch (_: Throwable) {}
+        // (v1602 — طلب علي) نفس شاشة «المحرك والترجمة» بتاعة المشغّل على الريموت: حالة التلفزيون كاملة (المحرك المختار + الإعدادات بتاعته)
+        try {
+            val pl = EngineRegistry.current(); val o = org.json.JSONObject()
+            o.put("sel", pl.id)
+            o.put("engs", org.json.JSONArray().also { ar -> EngineRegistry.ALL.forEach { e -> ar.put(org.json.JSONObject().put("id", e.id).put("n", e.nameAr)) } })
+            o.put("mode", TrProfile.uiMode())
+            o.put("two", Cfg.bool("tx_then_tr", false))
+            o.put("audio", try { SourceMode.startPlan().audio } catch (_: Throwable) { true })
+            o.put("spdOn", pl.speedPresets.isNotEmpty())
+            o.put("spd", try { when (Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false))) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 } } catch (_: Throwable) { 1 })
+            o.put("dial", pl.caps.dialect)
+            o.put("dias", org.json.JSONArray(listOf("فصحى") + TrProfile.dialects()))
+            o.put("dia", if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى")
+            o.put("chs", org.json.JSONArray().also { ar -> pl.choices.forEach { c -> ar.put(org.json.JSONObject().put("key", c.key).put("title", c.title).put("labels", org.json.JSONArray(c.shortLabels)).put("cur", EngineRegistry.choiceValue(c))) } })
+            o.put("mdls", org.json.JSONArray().also { ar -> try { pl.localModelItems().forEach { m -> ar.put(org.json.JSONObject().put("lb", m.first).put("dl", m.second)) } } catch (_: Throwable) {} })
+            o.put("mcur", try { pl.choices.firstOrNull { it.key == "model" }?.let { EngineRegistry.choiceValue(it) } } catch (_: Throwable) { null } ?: -1)
+            o.put("kok", pl.keysReady()); o.put("ksum", try { pl.keys.summary() } catch (_: Throwable) { "" })
+            j.put("tr2", o)
+        } catch (_: Throwable) {}
         j.put("hsub", try { hasSubsNow() } catch (_: Throwable) { false })
         j.put("cdial", try { caps().dialect } catch (_: Throwable) { false })
         try { val ts = if (::engine.isInitialized) engine.toolState() else Pair("", 0f); j.put("tool", ts.first); j.put("toolp", (ts.second * 100f).toInt().coerceIn(0, 100)) } catch (_: Throwable) {}   // (v709) تأثير «الكوباية» على أزرار الريموت
@@ -4047,6 +4066,14 @@ open class PlayerActivity : Activity(), Host {
 
 
     /** (v762) أوامر ورقة ⚙ إعدادات الترجمة اللي على الموبايل — بتتطبّق هنا من غير ما تفتح أي قايمة على شاشة التلفزيون */
+    private fun rSetSpeed(st: Int) {
+        when (st) {
+            0 -> { EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_bal", "0") }
+            1 -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "1") }
+            else -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "0") }
+        }
+        try { updateTr() } catch (_: Throwable) {}; try { TrProfile.save() } catch (_: Throwable) {}
+    }
     private fun remoteMset(c: String) {
         val k = c.substringBefore(':'); val v = c.substringAfter(':', "")
         when (k) {
@@ -4057,6 +4084,25 @@ open class PlayerActivity : Activity(), Host {
                 say("🎧 جودة الصوت: " + (if (wav) "WAV" else "AAC (داتا أقل)") + " — الباتشات الجاية")
             }
             "set" -> { EngineRegistry.setChoice(v.substringBefore(':'), v.substringAfter(':', "").toIntOrNull() ?: 0)?.let { say(it) } }
+            // (v1602) أوامر شاشة المحرك والترجمة من الريموت — نفس أثر الدوسات في trSettingsV2
+            "eng" -> try {
+                val b = EngineRegistry.select(v); Cfg.put("mt_tr_mode", b.id); say(b.label() + " بيفرّغ الصوت")
+                val sp = Cfg.str("eng_" + v + "_spd", ""); if (sp.isNotBlank()) rSetSpeed(sp.toIntOrNull() ?: 1)
+                val dl = Cfg.str("eng_" + v + "_dia", "")
+                if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && b.caps.dialect) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) } }
+                if (!b.caps.dialect && TrProfile.uiMode() == TrProfile.DIA) TrProfile.setMode(TrProfile.MSA)
+                try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
+                try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }
+                try { updateTr() } catch (_: Throwable) {}
+                try { TrProfile.save() } catch (_: Throwable) {}
+            } catch (e: Throwable) { LogStore.err("Player:reng", e) }
+            "mode" -> { val mm = when (v.toIntOrNull() ?: 1) { 0 -> TrProfile.TX; 2 -> TrProfile.DIA; else -> TrProfile.MSA }; val prevM = TrProfile.uiMode(); if (mm != prevM) { val pd = curEngDia(); TrProfile.setMode(mm); try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("mode", prevM, pd); try { TrProfile.save() } catch (_: Throwable) {} } }
+            "two" -> { Cfg.put("tx_then_tr", if (Cfg.bool("tx_then_tr", false)) "0" else "1"); try { TrProfile.save() } catch (_: Throwable) {} }
+            "spd" -> { val n = v.toIntOrNull() ?: 1; Cfg.put("eng_" + EngineRegistry.current().id + "_spd", n.toString()); rSetSpeed(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة") }
+            "dia" -> { val pd = curEngDia(); val pm = TrProfile.uiMode(); Cfg.put("eng_" + EngineRegistry.current().id + "_dia", v); if (v == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(v); TrProfile.setMode(TrProfile.DIA) }; try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("dia", pm, pd); try { TrProfile.save() } catch (_: Throwable) {} }
+            "mdl" -> { EngineRegistry.setChoice("model", v.toIntOrNull() ?: 0)?.let { say(it) } }
+            "mdlc" -> { ModelCenterUi(this, Ui(this, Themes.current()), Themes.current()).show() }
+            "begin" -> { langAskedUri = uri?.toString() ?: ""; h.post { beginTranslate() } }
             "term" -> { val on = TermNotes.enabled(); Cfg.put("term_notes", if (on) "off" else "on"); say("📖 نبذة المصطلحات: " + (if (on) "اتقفلت" else "اتفتحت")) }
         }
     }

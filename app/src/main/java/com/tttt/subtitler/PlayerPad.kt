@@ -278,9 +278,10 @@ object PlayerPad {
                     }
                     val on = isOn(l)
                     val cb = btn(l, 15f, if (on) cOn else cCard, if (on) cOnLine else cLine) { tap(l) }
+                    cb.setSingleLine(false); cb.maxLines = 3; cb.ellipsize = null; cb.gravity = Gravity.CENTER   // (v1602) نص الشيبس الطويل («تلقائي – كل مقطع بيكتشف») ينزل سطر تاني بدل ما يتقص
                     fk?.invoke(l)?.let { fillable(cb, it) }
                     row?.addView(cb,
-                        lp(0, dp(46), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+                        lp(0, -2, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                 }
                 val rem = labels.size % per
                 if (rem != 0) for (k in 0 until per - rem) row?.addView(View(act), lp(0, dp(46), 1f))
@@ -353,7 +354,7 @@ object PlayerPad {
                     grp(body, "الأسلوب")
                     chipRows(body, kotlin.collections.listOf("حرفي", "عائلي"), 4, { l -> l == TrNorm.style(sfSty) }) { l -> sfSty = l; redo() }
                 } else {
-                    body.addView(label("ℹ جوجل بيترجم فصحى بس — اللهجة والأسلوب مع ${EngineRegistry.nm}", 12.5f, 0xFFFFB74D.toInt(), false), lp(-1, -2).apply { topMargin = dp(10) })
+                    body.addView(label("ℹ جوجل بيترجم فصحى بس — اللهجة والأسلوب مع ${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}", 12.5f, 0xFFFFB74D.toInt(), false), lp(-1, -2).apply { topMargin = dp(10) })
                 }
                 infoCard(body, "🔀 الترجمة هتشتغل على التلفزيون والموبايل مع بعض — أول واحد يخلّص بيتطبّق والتاني بيقف. لو التلفزيون مفيهوش نت الموبايل بيكمّل لوحده.")
                 body.addView(btn("▶ ترجم", 18f, 0xFF4F5BD5.toInt(), 0xFF7C8CF8.toInt()) {
@@ -370,7 +371,7 @@ object PlayerPad {
                                 .setNeutralButton("🔀 اختيار وضع آخر") { _, _ -> sfEng = "google"; lastSfEng = sfEng; redo() }
                                 .setNegativeButton("إلغاء") { _, _ -> close() }
                                 .show()
-                        } catch (_: Throwable) { note("⚠ ${EngineRegistry.nm} لا يحتوي على مفاتيح — الترجمة ما بدأتش") }
+                        } catch (_: Throwable) { note("⚠ ${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }} لا يحتوي على مفاتيح — الترجمة ما بدأتش") }
                         return@btn
                     }
                     val jid = SubDual.newJid()
@@ -449,7 +450,7 @@ object PlayerPad {
                 if (st.optInt("net_more", 0) > 0) opt(body, "⏭ جرّب نتيجة تانية (" + st.optInt("net_more", 0) + " متبقية)") { go("subnet:next"); close() }
                 opt(body, "📱 ابحث من الموبايل (لو التلفزيون مفيهوش نت)") { close(); fetchFromPhone() }
                 opt(body, "🌐 افتح المتصفح على موقع ترجمة (بحث + sub file)") { close(); sheetSites() }
-                opt(body, "🎯 ضبط توقيت الترجمة تلقائي") { go("subalign"); note("🎯 بسمع الفيديو ب${EngineRegistry.nm}…"); close() }
+                opt(body, "🎯 ضبط توقيت الترجمة تلقائي") { go("subalign"); note("🎯 بسمع الفيديو ب${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}…"); close() }
                 grp(body, "من الموبايل")
                 opt(body, "📂 اختار ملف ترجمة من الموبايل (SRT / ASS / VTT)") { close(); pickSubFromPhone() }
                 if (mob.isNotBlank()) opt(body, "📄 ترجم الملف المستورد «$mob»") { close(); openSfSettings("mobile", "📄 الملف المستورد: «$mob»") }
@@ -471,9 +472,9 @@ object PlayerPad {
                 }
                 if (!started) {
                     grp(body, "🔤 ترجمة")
-                    opt(body, "☁ ترجم ب${EngineRegistry.nm} (الوضع من ⚙ إعدادات الترجمة)") { go(EngineRegistry.REMOTE_TR); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
+                    opt(body, "☁ ترجم ب${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }} (الوضع من ⚙ إعدادات الترجمة)") { go(EngineRegistry.REMOTE_TR); close() }   // (v1136) من غير قايمة اختيار: السلايدر على الموبايل
                     grp(body, "✍ تفريغ بس (من غير ترجمة)")
-                    opt(body, "☁ ب${EngineRegistry.nm} (من الصوت)") { go(EngineRegistry.REMOTE_TR_AUDIO); close() }
+                    opt(body, "☁ ب${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }} (من الصوت)") { go(EngineRegistry.REMOTE_TR_AUDIO); close() }
                 } else {
                     opt(body, if (paused) "▶ كمّل الترجمة" else "⏸ إيقاف مؤقت") { go(if (paused) "tr_resume" else "tr_pause"); close() }
                     opt(body, "⏹ إلغاء الترجمة (مش مؤقت)") { close(); confirmCancelTr() }
@@ -545,12 +546,12 @@ object PlayerPad {
             }
             fun sheetVerTr(i: Int) = sheet("ترجمة النسخة دي") { body, _, close ->
                 infoCard(body, "هتتطبّق النسخة الأول وبعدين الترجمة بتشتغل عليها بالمحرك اللي تختاره (على التلفزيون).")
-                opt(body, "✨ ترجم ب${EngineRegistry.nm}") { close(); applyVer(i); try { LinkSession.send("engine.redoAll", org.json.JSONObject().put("keep", true)) } catch (_: Throwable) {}; note("✨ بترجم ب${EngineRegistry.nm}…") }
+                opt(body, "✨ ترجم ب${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}") { close(); applyVer(i); try { LinkSession.send("engine.redoAll", org.json.JSONObject().put("keep", true)) } catch (_: Throwable) {}; note("✨ بترجم ب${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}…") }
                 opt(body, "👁 اعرضها من غير ترجمة") { close(); applyVer(i); note("👁 اتعرضت النسخة") }
             }
             fun sheetVersions() = sheet("🗂 نسخ الترجمة") { body, redo, close ->
                 val vs = try { LinkSession.mirror.eng.versions } catch (_: Throwable) { emptyList<VerRow>() }
-                infoCard(body, "كل نسخة ترجمة اتحفظت (سوفت صب · ${EngineRegistry.nm} · جوجل …). «👁 اعرض» بيطبّقها على الفيديو، و«ترجم» بيطبّقها وبعدين يترجم بالمحرك اللي تختاره.")
+                infoCard(body, "كل نسخة ترجمة اتحفظت (سوفت صب · ${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }} · جوجل …). «👁 اعرض» بيطبّقها على الفيديو، و«ترجم» بيطبّقها وبعدين يترجم بالمحرك اللي تختاره.")
                 if (vs.isEmpty()) infoCard(body, "مفيش نسخ محفوظة لسه — بتتحفظ لوحدها قبل أي ترجمة أو تبديل (مثلًا «قبل ترجمة جوجل»).", 0xFFFFD9A0.toInt(), 0xFF3A2A14.toInt(), 0xFF8A6A2A.toInt())
                 for ((i, v) in vs.withIndex()) {
                     val rowBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; background = bg(cCard, if (i == appliedVer) cOnLine else cLine, 14f); setPadding(dp(10), dp(6), dp(6), dp(6)) }
@@ -596,7 +597,7 @@ object PlayerPad {
                 body.addView(label(st.optString("mode", "") + "   ·   بتتطبّق على التلفزيون فورًا", 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(6) })
                 if (st.optBoolean("cdial", false)) opt(body, "🌐 اللهجة والأسلوب وأدوات الذكاء  ›") { close(); sheetAi() }
                 fun audioSec() {
-                    grp(body, "🎧 جودة الصوت المرفوع ل${EngineRegistry.nm}")
+                    grp(body, "🎧 جودة الصوت المرفوع ل${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}")
                     chipRows(body, kotlin.collections.listOf("🧠 عادي (WAV)", "💾 توفير داتا (AAC)"), 2, { l -> (l.contains("WAV")) == wav }) { l ->
                         val w = l.contains("WAV"); msWav = w; mset("aud:" + (if (w) "wav" else "aac")); redo()
                     }
@@ -617,6 +618,61 @@ object PlayerPad {
                     else -> { }
                 }
                 opt(body, "🖥 باقي الإعدادات (بتفتح على التلفزيون)") { go("modeset"); close() }
+            }
+
+            // ───── (v1602 — طلب علي) نسخة طبق الأصل من شاشة «المحرك والترجمة» بتاعة المشغّل: الحالة من التلفزيون والدوسات بتتنفّذ عليه ─────
+            var eoSel: String? = null; var eoMode: Int? = null; var eoSpd: Int? = null; var eoDia: String? = null; var eoMdl: Int? = null
+            fun sheetEng() = sheet("المحرك والترجمة") { body, redo, close ->
+                val t2 = st.optJSONObject("tr2")
+                if (t2 == null) { body.addView(label("مستني حالة التلفزيون… افتح الفيديو على التلفزيون وجرّب تاني", 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(10) }); return@sheet }
+                fun mset(c: String) { go("mset:$c"); body.postDelayed({ try { redo() } catch (_: Throwable) {} }, 900L) }
+                val sel = eoSel ?: t2.optString("sel", "")
+                val mode = eoMode ?: t2.optInt("mode", 1)
+                val tx = mode == 0
+                val audio = t2.optBoolean("audio", true)
+                val wrap = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val panel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; background = bg(cCard, cOnLine, 16f); setPadding(dp(6), dp(6), dp(6), dp(10)) }
+                if (audio && t2.optBoolean("spdOn", false)) {
+                    grp(panel, "السرعة")
+                    val sp = eoSpd ?: t2.optInt("spd", 1); val sn = kotlin.collections.listOf("سريع", "متوازن", "دقيق")
+                    chipRows(panel, sn, 3, { l -> sn.indexOf(l) == sp }) { l -> val n = sn.indexOf(l); eoSpd = n; mset("spd:$n") }
+                }
+                if (t2.optBoolean("dial", false)) {
+                    grp(panel, "اللهجة")
+                    val ds = ArrayList<String>(); t2.optJSONArray("dias")?.let { for (i in 0 until it.length()) ds.add(it.optString(i)) }
+                    val cd = eoDia ?: t2.optString("dia", "فصحى")
+                    chipRows(panel, ds, 3, { l -> !tx && l == cd }) { l -> eoDia = l; eoMode = if (l == "فصحى") 1 else 2; mset("dia:$l") }
+                }
+                if (audio) opt(panel, (if (tx) "☑" else "☐") + " تفريغ بس") { val n = if (tx) 1 else 0; eoMode = n; mset("mode:$n") }
+                t2.optJSONArray("chs")?.let { ca -> for (i in 0 until ca.length()) {
+                    val c = ca.getJSONObject(i); val key = c.optString("key"); val ls = ArrayList<String>(); c.optJSONArray("labels")?.let { la -> for (k in 0 until la.length()) ls.add(la.optString(k)) }
+                    if (key == "model" || ls.isEmpty()) continue
+                    grp(panel, c.optString("title"))
+                    val cur = msCh[key] ?: c.optInt("cur", 0)
+                    chipRows(panel, ls, 2, { l -> ls.indexOf(l) == cur }) { l -> val n = ls.indexOf(l); msCh[key] = n; mset("set:$key:$n") }
+                } }
+                val md = t2.optJSONArray("mdls")
+                if (md != null && md.length() > 0) {
+                    grp(panel, "الموديل")
+                    val lbs = ArrayList<String>(); val dls = ArrayList<Boolean>()
+                    for (i in 0 until md.length()) { val o = md.getJSONObject(i); val dl = o.optBoolean("dl"); dls.add(dl); lbs.add((if (dl) "" else "⬇ ") + o.optString("lb")) }
+                    val cm = eoMdl ?: t2.optInt("mcur", -1)
+                    chipRows(panel, lbs, 2, { l -> val i = lbs.indexOf(l); i >= 0 && dls[i] && i == cm }) { l -> val i = lbs.indexOf(l); if (i >= 0) { if (dls[i]) { eoMdl = i; mset("mdl:$i") } else { go("mset:mdlc"); note("📦 مركز الموديلات اتفتح على التلفزيون") } } }
+                }
+                val kok = t2.optBoolean("kok", true)
+                panel.addView(label(if (kok) "المفاتيح: ✅ " + t2.optString("ksum", "") else "⚠ مفيش مفتاح للمحرك ده — ضيفه من 🔑 المفاتيح على التلفزيون", 12.5f, if (kok) cDim else 0xFFFFB74D.toInt(), false), lp(-1, -2).apply { topMargin = dp(10) })
+                val cards = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                t2.optJSONArray("engs")?.let { ea -> for (i in 0 until ea.length()) {
+                    val e = ea.getJSONObject(i); val id = e.optString("id"); val on = id == sel
+                    cards.addView(btn(e.optString("n"), 13f, if (on) cOn else cCard, if (on) cOnLine else cLine) { if (!on) { eoSel = id; eoMode = null; eoSpd = null; eoDia = null; eoMdl = null; mset("eng:$id") } }, lp(-1, dp(44)).apply { topMargin = dp(4) })
+                } }
+                wrap.addView(panel, lp(0, -2, 1f))
+                wrap.addView(cards, lp(dp(104), -2).apply { marginStart = dp(6) })
+                body.addView(wrap, lp(-1, -2).apply { topMargin = dp(8) })
+                val br = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                br.addView(btn("ابدأ الترجمة", 15f, 0xFF4C8BFF.toInt(), 0xFF7AA8FF.toInt()) { go("mset:begin"); close() }, lp(0, dp(48), 2f).apply { marginEnd = dp(4) })
+                br.addView(btn("إغلاق", 14f) { close() }, lp(0, dp(48), 1f))
+                body.addView(br, lp(-1, -2).apply { topMargin = dp(10) })
             }
 
             // ── فوق: إغلاق + عنوان الفيديو ──
@@ -700,7 +756,7 @@ object PlayerPad {
             val bodySync = newBody()
             val timeTv = stepRow(bodySync, { go("shift", -250L) }, { go("shift", 250L) })
             bodySync.addView(btn("⟲ تصفير فرق التوقيت", 13f) { go("shift0") }, lp(-1, dp(44)).apply { topMargin = dp(6) })
-            bodySync.addView(btn("🎯 ضبط توقيت الترجمة تلقائي", 13f, 0xFF2E7D32.toInt(), 0xFF43A047.toInt()) { go("subalign"); note("🎯 بسمع الفيديو ب${EngineRegistry.nm}…") }, lp(-1, dp(46)).apply { topMargin = dp(6) })
+            bodySync.addView(btn("🎯 ضبط توقيت الترجمة تلقائي", 13f, 0xFF2E7D32.toInt(), 0xFF43A047.toInt()) { go("subalign"); note("🎯 بسمع الفيديو ب${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}…") }, lp(-1, dp(46)).apply { topMargin = dp(6) })
             val abTv = label("حلقة A-B: مش متحددة", 12f, cDim, false)
             bodySync.addView(abTv, lp(-1, -2).apply { topMargin = dp(10) })
             grid(bodySync, kotlin.collections.listOf(btn("🅰 نقطة أ", 12.5f) { go("ab_a") }, btn("🅱 نقطة ب", 12.5f) { go("ab_b") }, btn("✖ إلغاء", 12.5f) { go("ab_x") }), 3, 46)
@@ -1047,10 +1103,10 @@ object PlayerPad {
             mid.addView(left, lp(0, -1, 1f)); mid.addView(volCol, lp(dp(76), -1).apply { leftMargin = dp(12) })
 
             // ── صف الترجمة (فوق أزرار التحكم): [▶ ترجم / نسبة] ⏸ ⚙ 🔁 🌐 ──
-            val trB = btn("▶ ترجم ▾", 16f, 0xFFE53935.toInt(), 0xFFFF6F69.toInt()) { sheetTr() }
+            val trB = btn("▶ ترجم ▾", 16f, 0xFFE53935.toInt(), 0xFFFF6F69.toInt()) { if (started) sheetTr() else sheetEng() }   // (v1602) قبل البدء: نفس شاشة المحرك والترجمة بتاعة المشغّل
             val pzB = btn("⏸", 17f) { go(if (paused) "tr_resume" else "tr_pause") }
             val cxB = btn("⏹", 17f, 0xFF3B1A22.toInt(), 0xFF7A2B3A.toInt()) { confirmCancelTr() }   // (v759) إلغاء الترجمة خالص (مش مؤقت)
-            val wzB = btn("⚙", 18f) { sheetSet() }   // (v762) بتفتح على الموبايل مش التلفزيون
+            val wzB = btn("⚙", 18f) { sheetEng() }   // (v762) بتفتح على الموبايل مش التلفزيون
             val rdB = btn("🔁", 18f, 0xFF6A1B9A.toInt(), 0xFF8E3FC4.toInt()) { go("redo") }
             // (v765) 🎞 الجودة جنب ⚙: بتفتح قايمة الجودات (يوتيوب / أي فيديو ليه جودات)؛ لو مفيش جودة بتفضل باهتة ومش شغّالة
             val qkB = btn("🎞", 18f) { if (qList.size > 1) sheetList("🎞 الجودة", qList, qCur, "qset") else if (st.optBoolean("quality", false)) go("quality") else note("مفيش جودات للفيديو ده") }

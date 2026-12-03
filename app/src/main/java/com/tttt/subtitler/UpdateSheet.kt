@@ -29,6 +29,9 @@ object UpdateSheet {
             if (n.endsWith(".apk")) { names.add(n); urls.add(o.optString("browser_download_url")); sizes.add(o.optLong("size")) }
         }
         if (names.isEmpty()) return "" to 0L
+        // (v1602 — طلب علي) الأول دايمًا نسخة universal (موبايل وتلفزيون)؛ لو مش موجودة في الريليز بنرجع لنسخة معمارية الجهاز
+        val uni = names.indexOfFirst { it.contains("universal") }
+        if (uni >= 0) return urls[uni] to sizes[uni]
         if (tv) { val k7 = names.indexOfFirst { it.contains("armeabi-v7a") }; if (k7 >= 0) return urls[k7] to sizes[k7] }
         val abis = try { android.os.Build.SUPPORTED_ABIS.toList() } catch (_: Throwable) { emptyList<String>() }
         for (abi in abis) { val k = names.indexOfFirst { it.contains(abi) }; if (k >= 0) return urls[k] to sizes[k] }
