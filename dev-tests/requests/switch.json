@@ -1,1 +1,1 @@
-{"suite": "E", "engine": "groq", "switch_to": "gemini", "video": "https://www.youtube.com/watch?v=DLKjmuAq3k8", "note": "Suite E: engine switch groq->gemini mid-translation + button behavior during translation (Ali 08:06)"}
+{"suite": "E", "engine": "groq", "switch_to": "gemini", "video": "https://www.youtube.com/watch?v=DLKjmuAq3k8", "note": "Suite E v2: with YouTube bot-wall retry (start_translation)"}
