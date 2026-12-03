@@ -453,6 +453,7 @@ def suite_proof():
         time.sleep(3)
     if not proved3:
         fail("settings screen not proven")
+    shot("04_settings_proven")   # سكرينشوت بعد ثبوت الشجرة — 04_settings الأصلية بتتاخد في نص التحويلة
     log("PROOF PASS 3: settings screen verified")
     # شاشات 4-6: التبويبات الداخلية — الضغط على زرار التاب نفسه من شجرة a11y (الإحداثيات الثابتة
     # بتصيب عدّاد النت NET بين السجل والمتصفح فيفتح ورقة «استهلاك الداتا»). كل تاب له علامة
@@ -517,6 +518,7 @@ def suite_proof():
             log(f"tab {name}: marker not seen — retry tap")
         if not okTab:
             fail(f"tab {name}: screen-specific marker missing (" + "/".join(markers) + ")")
+        shot(f"05_tab_{name}_proven")   # سكرينشوت بعد ثبوت العلامة
         log("PROOF PASS tab: " + name)
 
 def main():
