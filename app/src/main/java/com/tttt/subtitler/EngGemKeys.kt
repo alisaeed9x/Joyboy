@@ -7,8 +7,9 @@ object GemKeys {
     fun list(n: String): List<String> = Cfg.str("e.gemini.$n").lines().map { it.trim() }.filter { it.length > 10 }
     fun all() = (list("keys") + list("extra") + list("backup")).distinct()
 
-    /** (v1530) المفاتيح موحدة (مفيش مفاتيح بصري منفصلة): صوتي بس أو بصري بس = كل المفاتيح؛ هجين = ٧٥٪ للصوت و٢٥٪ للبصري (البصري بياخد آخر القايمة، ومفتاح واحد بيخدم الاتنين) */
-    private fun hybridOn(): Boolean = try { Cfg.str("tr_src", "") == "hybrid" } catch (_: Throwable) { false }
+    /** (v1530) المفاتيح موحدة (مفيش مفاتيح بصري منفصلة): صوتي بس أو بصري بس = كل المفاتيح؛ هجين = ٧٥٪ للصوت و٢٥٪ للبصري (البصري بياخد آخر القايمة، ومفتاح واحد بيخدم الاتنين).
+     * (v1588 — فويس علي ٢:٤١م) الفصل لازم يشمل «صوت + هاردسب» (hardhybrid) كمان: كان بيتحسب مش هجين ← الصوتي والبصري بيشتغلوا على كل المفاتيح مع بعض ← ٤٢٩ وبطء البصري */
+    private fun hybridOn(): Boolean = try { Cfg.str("tr_src", "").let { it == "hybrid" || it == "hardhybrid" } } catch (_: Throwable) { false }
     private fun visN(n: Int): Int = maxOf(1, Math.round(n * 0.25f))
     fun audioShare(): List<String> { val a = all(); return if (!hybridOn() || a.size < 2) a else a.dropLast(visN(a.size)) }
     fun visualShare(): List<String> { val a = all(); return if (!hybridOn() || a.size < 2) a else a.takeLast(visN(a.size)) }

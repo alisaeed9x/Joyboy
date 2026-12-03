@@ -175,18 +175,24 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     private var pool = KeyPool(emptyList())
     @Volatile private var visSel: EngineRegistry.Vision? = null
 
-    /** مفاتيح الوضع البصري: كل طلب بياخد مفتاح فاضي مش في راحة (429) — التوازي = عدد المفاتيح */
+    /** مفاتيح الوضع البصري: كل طلب بياخد مفتاح فاضي مش في راحة (429) — التوازي = عدد المفاتيح.
+     * (v1588 — فويس علي ٢:٤١م) نفس خصائص حوض الصوتي مش منطق أضعف: تدوير بوعي بالزمن (الأسرع أولًا والتدوير بين المتقاربين)، كولداون 429 باحترام Retry-After (في doSub)، وحظر المفتاح المرفوض ساعة زي الصوتي */
     private class KeyPool(val keys: List<String>) {
         private val cool = HashMap<String, Long>()
         private val busy = HashSet<String>()
+        private val lat = HashMap<String, Double>()
         @Volatile private var rr = 0
         fun acquire(alive: () -> Boolean): String? {
             while (alive()) {
                 val now = System.currentTimeMillis()
                 synchronized(this) {
-                    for (i in keys.indices) {
-                        val k = keys[(rr + i) % keys.size]
-                        if (!busy.contains(k) && (cool[k] ?: 0L) <= now) { busy.add(k); rr = rr + i + 1; return k }
+                    val free = keys.filter { !busy.contains(it) && (cool[it] ?: 0L) <= now }
+                    if (free.isNotEmpty()) {
+                        val avg = if (lat.isEmpty()) 0.0 else lat.values.average()
+                        val minLat = free.minOf { lat[it] ?: avg }
+                        val near = free.filter { (lat[it] ?: avg) <= minLat * 1.25 + 500.0 }
+                        val k = near[Math.floorMod(rr, near.size)]
+                        rr++; busy.add(k); return k
                     }
                 }
                 Thread.sleep(250)
@@ -195,6 +201,16 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         }
         fun release(k: String, coolMs: Long) {
             synchronized(this) { busy.remove(k); cool[k] = System.currentTimeMillis() + coolMs }
+        }
+        /** (v1588) release مع تسجيل زمن الرد: النجاح بيقرّب المفتاح في الترتيب والفشل/التايم أوت بيبعّده (نفس منطق حوض الصوتي) */
+        fun release(k: String, coolMs: Long, ms: Long, ok: Boolean) {
+            synchronized(this) {
+                busy.remove(k); cool[k] = System.currentTimeMillis() + coolMs
+                if (ms > 0) {
+                    val v = if (ok) ms.toDouble() else 45_000.0
+                    lat[k] = lat[k]?.let { it * 0.6 + v * 0.4 } ?: v
+                }
+            }
         }
     }
 
@@ -661,6 +677,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             val key = pool.acquire { alive(g) } ?: break
             var coolMs = restMs
             var ok = false
+            val t0 = System.currentTimeMillis()   // (v1588) قياس زمن الرد لترتيب المفاتيح بالسرعة
             try {
                 val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, 3000, 0.0, image = grid.jpeg, system = system, model = conf.model, owner = callOwner))
                 val parsed = parseHybrid(res.text, sb)
@@ -674,7 +691,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                     restMs = Math.min(REST_MAX, restMs * 2)
                     lg("⏸ 429 على …" + key.takeLast(4) + " — راحة " + (coolMs / 1000) + "ث")
                 } else if (e.code == 400 || e.code == 401 || e.code == 403) {
-                    coolMs = 600_000L
+                    coolMs = 3_600_000L   // (v1588) ساعة زي حوض الصوتي (كانت ١٠ دقايق بس — منطق أضعف)
                     lg("⚠ المفتاح …" + key.takeLast(4) + " مرفوض (" + e.code + "): " + (e.message ?: "").take(90))
                 } else { coolMs = 3_000L; lg("⚠ خطأ " + e.code + ": " + (e.message ?: "").take(90)) }
             } catch (e: java.io.IOException) {
@@ -684,7 +701,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             } catch (e: Exception) {
                 last = e.javaClass.simpleName + " " + (e.message ?: ""); lg("⚠ خطأ " + e.javaClass.simpleName + ": " + (e.message ?: "").take(80))
             }
-            pool.release(key, coolMs)
+            pool.release(key, coolMs, System.currentTimeMillis() - t0, ok)   // (v1588) تسجيل الزمن للترتيب بالسرعة
             if (ok) { sent++; return }
             attempt++
         }

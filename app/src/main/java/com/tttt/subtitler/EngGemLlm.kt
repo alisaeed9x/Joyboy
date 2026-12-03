@@ -2,7 +2,7 @@ package com.tttt.subtitler
 
 /** (v1503) مكالمات جيميناي للميزات الجانبية (ما اتجرّبش على جهاز). الموديل: خفيف = Models.DEFAULT، غيره = موديل الإعدادات */
 object GemLlm : EngineLlm {
-    override fun keys(wide: Boolean): List<String> = GemKeys.all()
+    override fun keys(wide: Boolean): List<String> = GemKeys.audioShare()   // (v1588) الاستعلامات الجانبية بتاعة الصوتي ماتلمسش نصيب البصري في الهجين (كانت GemKeys.all() بتضرب مفاتيح البصري ← ٤٢٩)
     override fun visionKeys(): List<String> = GemKeys.visualShare().filter { it.length > 10 }.distinct()   // (v1530) المفاتيح موحدة: النصيب البصري (٢٥٪ في الهجين، الكل في بصري بس)
 
     private fun model(light: Boolean): String =
