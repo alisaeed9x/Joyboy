@@ -6,17 +6,21 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.animation.ValueAnimator
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
 import android.view.Gravity
 import android.view.View
+import android.view.animation.PathInterpolator
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 
 /**
+ * (v1601 — مواصفات الحزمة الفنية لمركز التحميلات: أبعاد 6.11 (كارت تخزين 22dp/صف 84dp/أيقونة 48dp/شريط 8dp)
+ * + حركات مايكرو native من غير اعتمادية Lottie: ضغطة كروت وأزرار، ظهور الباتش، تلاشي أول فتح، تنفّس الماسكوت)
  * (v1600 — تنفيذ التصميم المعتمد من علي ١١:٤٢م «يلا نشتغل يلا» بعد تخيّل mockup اتبعتله واتوافق عليه:
  * مركز التحميلات فقط بشكل صور ChatGPT المرجعية بتاعته — ماسكوت وأيقونات PNG من حزمته (drawable-nodpi/mc_*)،
  * كروت صف-واحد: أيقونة + اسم + نبذة + حجم/رخصة/نسخة + بيل حالة (جاهز/تحديث/استكمال/تحميل) + شريط «تحديث متاح»،
@@ -76,7 +80,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val fw = w * pct.coerceIn(0, 100) / 100f
             if (fw > h / 2) { p.color = if (tint != 0) tint else th.primary; r.set(w - fw, 0f, w, h); cv.drawRoundRect(r, h / 2, h / 2, p) }
         }
-        override fun onMeasure(wm: Int, hm: Int) { super.onMeasure(wm, hm); setMeasuredDimension(MeasureSpec.getSize(wm), ui.dp(7)) }
+        override fun onMeasure(wm: Int, hm: Int) { super.onMeasure(wm, hm); setMeasuredDimension(MeasureSpec.getSize(wm), ui.dp(8)) }
     }
 
     private fun pill(t: String, filled: Int, f: () -> Unit): View {
@@ -138,17 +142,40 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         if (f != null) setOnClickListener { f() }
     }
 
+    // ── (v1601) حركات مايكرو أصلية من الحزمة الفنية (من غير Lottie): ضغطة + ظهور + تلاشي ──
+    private val easeEnter = PathInterpolator(0f, 0f, 0.2f, 1f)
+    private val easeStd = PathInterpolator(0.2f, 0f, 0f, 1f)
+    private var mascotAnim: ValueAnimator? = null
+
+    /** ضغطة: تصغير خفيف ورجوع (٩٠/١٣٠م.ث) — مش بتلغي الضغط العادي */
+    private fun pressFx(v: View) {
+        v.setOnTouchListener { vv, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> vv.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).setInterpolator(easeEnter).start()
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> vv.animate().scaleX(1f).scaleY(1f).setDuration(130).setInterpolator(easeStd).start()
+            }
+            false
+        }
+    }
+
+    /** ظهور باتش: scale ٠٫٧٥→١ + شفافية (١٨٠م.ث، مرة واحدة لكل ظهور) */
+    private fun popIn(v: View) {
+        v.scaleX = 0.75f; v.scaleY = 0.75f; v.alpha = 0f
+        v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).setInterpolator(easeEnter).start()
+    }
+
     // ── (v1600) كارت موديل — صف واحد بشكل التصميم المعتمد: أيقونة + نصوص + بيل حالة ──
     private fun modelCard(e: ModelDl.Entry, tint: Int): View {
         val card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
-            background = ui.box(th.card, th.border, 16)
+            background = ui.box(th.card, th.border, 18)
+            minimumHeight = ui.dp(84)
         }
         val (emoji, name) = splitLabel(e.label)
         val updStrip = chip("⬆ تحديث متاح", 0xFFF2A323.toInt(), 0xFF3A2A05.toInt())
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        row.addView(cardIcon(e, tint, emoji), LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
+        row.addView(cardIcon(e, tint, emoji), LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
         val txtCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), 0, 0, 0) }
         val nameRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         nameRow.addView(ui.text(name, 13.5f, th.text, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -197,6 +224,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             }
         }
         val openDetails = { details(e, tint) }
+        pressFx(card)
         card.setOnClickListener { openDetails() }
         card.setOnLongClickListener { openDetails(); true }
         painters.add { paint() }
@@ -311,8 +339,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun storageCard(): View {
         val box = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
-            background = ui.box(th.card, th.border, 16)
+            setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
+            background = ui.box(th.card, th.border, 22)
         }
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
@@ -350,6 +378,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             gravity = Gravity.CENTER
             background = ui.box(th.primary, th.primary, 14)
         }
+        pressFx(b)
         b.setOnClickListener {
             if (ModelDl.updChecking) return@setOnClickListener
             try { Notice.show(act, "🔎 بيفحص التحديثات…", 1500L) } catch (_: Throwable) {}
@@ -405,15 +434,26 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val updBadge = chip("⬆ ٠ تحديث", 0xFFE5484D.toInt(), 0xFFFFFFFF.toInt())
         headCol.addView(updBadge, lp(-2, -2, 4))
         head.addView(headCol, LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(ImageView(act).apply {
+        val mascotV = ImageView(act).apply {
             setImageResource(R.drawable.mc_mascot); scaleType = ImageView.ScaleType.FIT_CENTER
             background = ui.box(th.card, th.border, 16)
-        }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO   // زينة — مش محتوى
+        }
+        head.addView(mascotV, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)))
+        mascotAnim?.cancel()
+        mascotAnim = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2400; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
+            interpolator = easeStd
+            addUpdateListener { val f = it.animatedValue as Float; mascotV.translationY = -ui.dp(3) * f }
+            start()
+        }
         col.addView(head, lp(-1, -2, 2))
         fun paintHead() {
             val n = try { ModelDl.all().count { ModelDl.state(it.id).updAvail } } catch (_: Throwable) { 0 }
-            updBadge.text = "⬆ " + n + " تحديث"
-            updBadge.visibility = if (n > 0) View.VISIBLE else View.GONE
+            (updBadge as android.widget.TextView).text = "⬆ " + n + " تحديث"   // (v1601) chip بيرجع View — cast للنص
+            val show = n > 0
+            if (show && updBadge.visibility != View.VISIBLE) { updBadge.visibility = View.VISIBLE; popIn(updBadge) }
+            else if (!show) updBadge.visibility = View.GONE
         }
         painters.add { paintHead() }
         paintHead()
@@ -438,7 +478,14 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)
         dlg = d
         ModelDl.addListener(listener)
-        d.setOnDismissListener { ModelDl.removeListener(listener); painters.clear() }
+        d.setOnDismissListener { ModelDl.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null }
         d.show()
+        // (v1601) أول فتح: تلاشي القائمة كلها مرة واحدة — بعد ظهور الشيت واتصال الڤيو فقط (وإلا ممكن يفضل شفاف)
+        content.post {
+            if (content.isAttachedToWindow) {
+                content.alpha = 0f
+                content.animate().alpha(1f).setDuration(160).setInterpolator(easeEnter).start()
+            }
+        }
     }
 }
