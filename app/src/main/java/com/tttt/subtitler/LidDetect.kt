@@ -35,14 +35,30 @@ object LidDetect {
     fun attach() {
         try {
             ModelDl.register(listOf(
-                ModelDl.Entry(MODEL_ID, "🔤 كشف اللغة التلقائي", "🔤 موديل كشف اللغة (whisper-tiny)", 98,
+                // (v1593 — طلب علي ٣:٢٤م) المدخل انتقل لقسم «🧰 أدوات ذكية» بنفس شكل باقي الأدوات (جرّب/شارة/إعادة تحميل) بدل قسم لوحده
+                ModelDl.Entry(MODEL_ID, "🧰 أدوات ذكية (تحسين الترجمة والصوت)", "🔤 كشف اللغة التلقائي (whisper-tiny)", 98,
                     "بيعرّف لغة الفيديو من عينات صغيرة في أوله ويختار موديل مونشاين الصح — الترجمة تبدأ فورًا من غير سؤال. أوفلاين تمامًا بعد التنزيل. محتاج «⚙ مكتبات التشغيل» (نفس مكتبات سينس فويس) منزّلة",
                     LICENSE, "lid-model",
                     listOf(
                         ModelDl.Part(HF + ENC_FILE, ENC_FILE, 10_000_000L),
                         ModelDl.Part(HF + DEC_FILE, DEC_FILE, 80_000_000L)),
-                    40, 0xFF5E35B1.toInt(), "", true, "🔤 كشف اللغة التلقائي", "اختيار اللغة الصح من أول الفيديو — من غير أسئلة")))
+                    40, 0xFF5E35B1.toInt(), "", true, "🧰 أدوات ذكية", "تحسينات اختيارية للترجمة والصوت — كل واحدة بتتنزّل لوحدها وبتشتغل من غير نت")))
         } catch (t: Throwable) { LogStore.err("Lid:attach", t) }
+        // (v1593) زرار «جرّب»: عينة صناعية على الموديل الحقيقي — بيثبت إن التحميل والتشغيل سليمين (النتيجة على صوت صناعي مش معيار للغة)
+        try {
+            ModelTry.testers[MODEL_ID] = { _act, log ->
+                Thread {
+                    try {
+                        val h = ensureHandle()
+                        if (h == 0L) { log("⚠ فشل التهيئة — نزّل «⚙ مكتبات التشغيل» من المركز الأول أو جرّب «إعادة تحميل»"); return@Thread }
+                        val pcm = FloatArray(16000 * 2) { kotlin.math.sin(it * 2.0 * Math.PI * 440.0 / 16000.0).toFloat() * 0.5f }
+                        val r = try { LidLib.nDetect(h, pcm).trim() } catch (_: Throwable) { "" }
+                        if (r.isNotEmpty()) log("✅ كشف اللغة شغّال: الموديل اتمحّل ورجّع «$r» على عينة صناعية (نتيجة اللغة على صوت صناعي عشوائية — المهم إن المسار بيشتغل)")
+                        else log("⚠ الكشف رجّع فاضي — جرّب «إعادة تحميل» للموديل")
+                    } catch (t: Throwable) { log("⚠ التجربة فشلت: " + (t.message ?: "").take(60)) }
+                }.apply { isDaemon = true; name = "lid-try" }.start()
+            }
+        } catch (t: Throwable) { LogStore.err("Lid:tester", t) }
     }
 
     fun ready(): Boolean = ModelDl.byId(MODEL_ID)?.let { ModelDl.ready(it) } != null
