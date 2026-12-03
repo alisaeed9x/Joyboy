@@ -248,6 +248,7 @@ object ModelDl {
                     if (dst.isFile && dst.length() >= p.minBytes && (sizes[i] <= 0 || dst.length() == sizes[i])) { base += dst.length(); st.done = maxOf(st.done, base); meta.put(p.name, org.json.JSONObject().put("size", dst.length())); continue }
                     val part = File(d, p.name + ".part")
                     var pEtag = ""; var pLastmod = ""
+                    var servedLen = 0L   // (v1591) الطول الكامل من استجابة الـGET الفعلية (أصدق من HEAD: بروكسي/سيرفر ممكن يدّي HEAD طول مختلف)
                     // (v1548) كل جزء بيتحاول لحد 5 مرات: الشبكات الضعيفة بتقطع القراءة في النص — كل محاولة بتكمّل من ملف الـ .part مش من الصفر
                     var tries = 0
                     while (true) {
@@ -268,6 +269,7 @@ object ModelDl {
                             }
                             else if (code != 200 && code != 206) { c.disconnect(); throw java.io.IOException("HTTP $code — " + p.name) }
                             val want = if (code == 206 && c.contentLengthLong > 0) have + c.contentLengthLong else c.contentLengthLong   // (v1580) الطول المتوقع من الاستجابة نفسها مش من HEAD (206: اللي عندنا + الباقي)
+                            if (want > 0) servedLen = want   // (v1591)
                             if (pEtag.isEmpty()) { pEtag = c.getHeaderField("ETag") ?: ""; pLastmod = c.getHeaderField("Last-Modified") ?: "" }
                             FileOutputStream(part, have > 0).use { o ->
                                 c.inputStream.use { ins ->
@@ -292,7 +294,9 @@ object ModelDl {
                             try { Thread.sleep(1500L * tries) } catch (_: InterruptedException) { throw t }
                         }
                     }
-                    if (sizes[i] > 0 && part.length() != sizes[i]) throw java.io.IOException("الملف ناقص (" + p.name + ") — اضغط تنزيل تاني يكمّل")
+                    // (v1591) التحقق بالطول من الاستجابة الفعلية أولًا، وHEAD احتياطي بس — اختلاف HEAD عن GET كان بيرمي «الملف ناقص» على ملف سليم
+                    val expect = if (servedLen > 0) servedLen else sizes[i]
+                    if (expect > 0 && part.length() != expect) throw java.io.IOException("الملف ناقص (" + p.name + ": " + part.length() + "/" + expect + ") — اضغط تنزيل تاني يكمّل")
                     if (dst.exists()) dst.delete()
                     if (!part.renameTo(dst)) throw java.io.IOException("فشل حفظ " + p.name)
                     meta.put(p.name, org.json.JSONObject().put("size", dst.length()).put("etag", pEtag).put("lastmod", pLastmod))   // (v1573 — بند ٦) أساس فحص التحديثات
@@ -300,7 +304,9 @@ object ModelDl {
                 }
                 psPutMeta(e.id, meta)
                 // (v1573 — بند ٤) تحقق نهائي: «تم التنزيل» مابتظهرش غير والملفات كلها موجودة وسليمة فعلًا — وأي .part ضايع بيتمسح
-                if (ready(e) == null) throw java.io.IOException("الملف ناقص بعد التنزيل — جرّب زرار «من الأول»")
+                // (v1591) الخطأ بيحدد الملف الناقص بالظبط وحجمه (تشخيص أسرع بدل الرسالة العامة)
+                val bad = e.parts.firstOrNull { val f = File(d, it.name); !f.isFile || f.length() < it.minBytes }
+                if (bad != null) { val f = File(d, bad.name); throw java.io.IOException("الملف ناقص (" + bad.name + ": " + (if (f.isFile) f.length() else 0) + "/" + bad.minBytes + ") — جرّب زرار «من الأول»") }
                 for (p in e.parts) if (p.unzip) {   // (v1586) فك الأجزاء المضغوطة (zip) جوه مجلد الموديل
                     val zf = File(d, p.name)
                     if (zf.isFile) try { unzipInto(zf, d) } catch (t: Throwable) { throw java.io.IOException("فك ضغط " + p.name + " فشل: " + (t.message ?: "").take(60)) }

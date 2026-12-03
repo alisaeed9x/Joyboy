@@ -166,9 +166,9 @@ object ToolBox {
                     listOf(
                         ModelDl.Part("https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx", "det_v4.onnx", 4_000_000L),
                         ModelDl.Part("https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx", "ch_rec_v4.onnx", 10_000_000L),
-                        ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/ppocr_keys_v1.txt", "ppocr_keys_v1.txt", 100_000L),
+                        ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/ppocr_keys_v1.txt", "ppocr_keys_v1.txt", 10_000L),   // (v1591) minBytes كان ١٠٠ ألف والملف الحقيقي ٢٦٢٥٠ — التحقق النهائي كان بيفشل دايمًا («الملف ناقص»)
                         ModelDl.Part("https://huggingface.co/tobiichioriguchi/japan_PP-OCRv3_mobile_rec_onnx/resolve/main/inference.onnx", "japan_rec.onnx", 9_000_000L),
-                        ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/dict/japan_dict.txt", "japan_dict.txt", 40_000L)),
+                        ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/dict/japan_dict.txt", "japan_dict.txt", 10_000L)),   // (v1591) الحقيقي ١٧٣٣٢
                     45, tint, "", false, SEC, SEC_D),
                 ModelDl.Entry(TTS_ID, GRP, "🔊 قراءة الترجمة بصوت (Piper)", 76,
                     "بيقرأ السطر بصوت عربي — من قايمة المشغّل بعد ما الترجمة تشتغل. محتاج مكتبات التشغيل", "MIT (Piper) — حر", "tool-piper",
