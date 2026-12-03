@@ -1,1 +1,1 @@
-{"suite": "A", "video": "https://youtu.be/aqz-KE-bpKQ", "note": "proof6: strict per-tab assertions (screen-specific markers, no NET-pill false pass)"}
+{"suite": "A", "video": "https://youtu.be/aqz-KE-bpKQ", "note": "proof7: bounded foreground waits (slow settings task-switch)"}
