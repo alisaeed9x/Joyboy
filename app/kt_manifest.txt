@@ -397,3 +397,4 @@ com/tttt/subtitler/SavedLines.kt
 com/tttt/subtitler/MinimalPairs.kt
 com/tttt/subtitler/LearnBackup.kt
 com/tttt/subtitler/EpProgress.kt
+com/tttt/subtitler/Marathon.kt

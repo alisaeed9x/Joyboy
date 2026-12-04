@@ -1670,6 +1670,7 @@ open class PlayerActivity : Activity(), Host {
         add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
         add("🈯 اختبار الترجمة") { transQuizSheet() }
         add("🆕 كلمات جديدة في الفيديو") { wordGapSheet() }
+        add("🏃 ماراثون المراجعة") { marathonSheet() }
         add("👂 الأزواج المتشابهة") { minimalPairsSheet() }
         add("📌 احفظ الجملة دي") { saveCurrentLine() }
         add("📑 الجمل المحفوظة") { savedLinesSheet() }
@@ -5469,6 +5470,60 @@ open class PlayerActivity : Activity(), Host {
         paint()
         wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1670) 🏃 ماراثون المراجعة: خلطة من كل أنواع الاختبارات في جولة واحدة =====
+    fun marathonSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val entries = try { WordBook.all(this) } catch (_: Throwable) { emptyList() }
+        val qs = try { Marathon.build(engine.subs, entries, 16, System.currentTimeMillis()) } catch (_: Throwable) { emptyList() }
+        if (qs.isEmpty()) { say("🏃 محتاج ترجمة على الفيديو أو كلمات في الدفتر عشان الماراثون"); return }
+        var qi = 0; var score = 0; var answered = false
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val kindT = ui.text("", 13.5f, th.accent, true)
+        val qT = ui.text("", 16f, th.primary, true).apply { setPadding(0, ui.dp(4), 0, ui.dp(6)) }
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val chCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(kindT); col.addView(qT); col.addView(fbT); col.addView(chCol)
+        fun playSeg(q: Marathon.Q) {
+            if (q.segStartMs < 0L) return
+            try {
+                listenPauseR?.let { h.removeCallbacks(it) }
+                player.seekTo(q.segStartMs); player.play()
+                val r = Runnable { try { player.pause() } catch (_: Throwable) {} }
+                listenPauseR = r
+                h.postDelayed(r, (q.segEndMs - q.segStartMs + 400L).coerceIn(800L, 15_000L))
+            } catch (_: Throwable) {}
+        }
+        fun paint() {
+            if (qi >= qs.size) {
+                progT.text = ""; kindT.text = ""; qT.text = "🏁"; fbT.text = Marathon.summary(score, qs.size)
+                chCol.removeAllViews()
+                chCol.addView(ui.fsBtn("🔄 ماراثون تاني") { marathonSheet() })
+                return
+            }
+            val q = qs[qi]; answered = false
+            progT.text = "سؤال " + (qi + 1) + " من " + qs.size
+            kindT.text = Marathon.kindLabel(q.kind)
+            qT.text = if (q.kind == Marathon.KIND_LISTEN) "🎧 اسمع…" else "«" + q.prompt + "»" + (if (q.hint.isNotBlank()) "\n(" + q.hint + ")" else "")
+            fbT.text = ""
+            chCol.removeAllViews()
+            if (q.kind == Marathon.KIND_LISTEN) chCol.addView(ui.fsBtn("🔊 اسمع تاني") { playSeg(q) })
+            for (ch in q.choices) chCol.addView(ui.fsBtn(ch) { v ->
+                if (answered) return@fsBtn
+                answered = true
+                val ok = ch == q.answer
+                if (ok) score++
+                v.text = (if (ok) "✅ " else "❌ ") + ch
+                if (!ok) fbT.text = "الصح: " + q.answer
+                qi++
+                chCol.postDelayed({ paint(); if (qi < qs.size) playSeg(qs[qi]) }, if (ok) 900L else 2200L)
+            })
+        }
+        paint()
+        if (qs.isNotEmpty() && qs[0].kind == Marathon.KIND_LISTEN) playSeg(qs[0])
+        wordDlg = ui.sheet(this, "🏃 ماراثون المراجعة", listOf<View>(col), true)
     }
 
     // ===== (v1665) 👂 تمرين الأزواج المتشابهة: اسمع واختار ship ولا sheep =====
