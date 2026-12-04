@@ -1346,6 +1346,50 @@ open class PlayerActivity : Activity(), Host {
         }.also { it.isDaemon = true }.start()
     }
 
+    /** (v1686 — بطلب علي) من «ترجم التفريغ» (بإيدك بس: «تفريغ بس» بيفرّغ ويقف من غير أي سؤال أو ترجمة تلقائي): «عايز تترجم التفريغ ده؟» ← المترجمين المتاحين بس (جوجل من غير مفتاح + أي محرك مفتاحه متوصل) وعليهم ✔. من غير fallback صامت: لو المترجم فشل بيتقال ومفيش حاجة بتتطبّق. المشغّل مابيسمّيش محرك: القايمة من EngineRegistry. */
+    private fun trTranscriptAsk() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
+        if (!readyDlgGuard()) return
+        readyDlg = shDialog(300) { col, close ->
+            col.addView(shHead("🌐 عايز تترجم التفريغ ده؟", "اختار المترجم — النص الأصلي بيفضل محفوظ في «النسخ»"))
+            col.addView(shRow("✔ 🌐 جوجل ترانسليت", "مجاني · من غير مفتاح") { close(); h.post { trTranscriptWith("google") } })
+            for (p in EngineRegistry.ALL) if (p.caps.fileTranslate && p.keys.count() > 0) {
+                val pid = p.id
+                col.addView(shRow("✔ ✨ " + p.nameAr, "بمفاتيحك — أدق بالسياق") { close(); h.post { trTranscriptWith(pid) } })
+            }
+            col.addView(shRow("لا، كفاية كده") { close() })
+        }
+    }
+    private fun trTranscriptWith(eng: String) {
+        if (eng == "google") { gTrTranscript(); return }
+        if (alignBusy || netBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
+        val snap = engine.subs.toList()
+        val nm = EngineRegistry.byId(eng)?.nameAr ?: eng
+        netBusy = "✨ بترجم النص بـ" + nm + "…"; alignBusy = true
+        Thread {
+            try {
+                val cues = snap.map { SubFileTr.Cue(it.start, it.end, it.original.replace("\n", " ").trim()) }
+                val out = SubFileTr.translate(cues, eng, { pr -> sfNote("✨ " + pr, 2500L) }, { isFinishing || isDestroyed })
+                if (isFinishing || isDestroyed) return@Thread
+                if (out.error.isNotEmpty()) { sfNote("⚠ " + nm + ": " + out.error.take(80), 7000L); return@Thread }
+                if (out.failed * 2 > cues.size) { sfNote("⚠ " + nm + " فشل في " + out.failed + " من " + cues.size + " جملة — ما اتطبّقش حاجة. جرّب مترجم تاني", 7000L); return@Thread }
+                runOnUiThread {
+                    try {
+                        if (engine.subs.size != snap.size) { say("النص اتغيّر أثناء الترجمة — جرّب تاني"); return@runOnUiThread }
+                        engine.saveVersion("قبل ترجمة " + nm + " للتفريغ")
+                        val cur = engine.subs
+                        engine.importSubs(cur.mapIndexed { n, q -> val t = out.texts.getOrNull(n); if (t.isNullOrBlank()) q else q.copy(translated = t.trim()) })
+                        dirty = true; curIdx = -2
+                        Thread { try { engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:trTxSave", e) } }.start()
+                        sfNote("✅ اتترجم " + (cues.size - out.failed) + " من " + cues.size + " جملة بـ" + nm + ". ما اتجرّبش على جهاز", 6000L)
+                    } catch (e: Throwable) { LogStore.err("Player:trTx", e); say("⚠ مقدرتش أطبّق الترجمة") }
+                }
+            } catch (e: Throwable) { LogStore.err("Player:trTxEng", e); sfNote("⚠ فشلت الترجمة: " + (e.message ?: "").take(60), 6000L) }
+            finally { alignBusy = false; netBusy = "" }
+        }.also { it.isDaemon = true }.start()
+    }
+
     /** (v1680 — بطلب علي) «تفريغ بس» ← ترجمة النص المتفرّغ بجوجل المجاني (من غير مفتاح) وتتحط في خانة الترجمة. النص الأصلي بيفضل زي ما هو */
     private fun gTrTranscript() {
         if (alignBusy || netBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
@@ -3728,7 +3772,7 @@ open class PlayerActivity : Activity(), Host {
             val txOnly = try { ::engine.isInitialized && engine.transOnly } catch (_: Throwable) { false }
             col.addView(shHead(if (done100) (if (txOnly) "✍ الفيديو ده متفرّغ 100%" else "✓ الفيديو ده مترجم 100%") else "🌐 الترجمة", if (done100) "اختار تعيد من فين" else if (started) (trPct.toString() + "% · " + subCountNow() + " جملة") else "اختار وهيبدأ على طول"))
             col.addView(shNote("الوضع الحالي: " + modeNow))   // (v1379 — بطلب علي) سطر الوضع الحالي فوق الزراير
-            if (txOnly && ::engine.isInitialized && engine.subs.isNotEmpty()) col.addView(shRow("🌐 ترجم النص بجوجل", "مجاني · من غير مفتاح · النص الأصلي بيفضل") { close(); h.post { gTrTranscript() } })   // (v1680)
+            if (txOnly && ::engine.isInitialized && engine.subs.isNotEmpty()) col.addView(shRow("🌐 ترجم التفريغ", "جوجل أو محرك مفتاحه متوصل · النص الأصلي بيفضل") { close(); h.post { trTranscriptAsk() } })   // (v1680)
             val start = {   // كمّل ويلا ابدا نفس الإجراء: استكمال أو بدء بالمود الحالي
                 if (trComplete()) say("✅ الترجمة كاملة 100%")
                 else if (started && paused) beginTranslate()

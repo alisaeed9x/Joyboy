@@ -12,7 +12,6 @@ object EngineList {
         try { l.add(GroqPlug) } catch (_: Throwable) {}
         try { l.add(MoonPlug) } catch (_: Throwable) {}
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
-        try { if (DolphinPlug.available()) l.add(DolphinPlug) } catch (_: Throwable) {}   // (v1684) دولفن: عربي ولغات الشرق
         l
     }
     /** المحرك التجريبي مخفي: بيظهر بس لما dev_engines = 1 */

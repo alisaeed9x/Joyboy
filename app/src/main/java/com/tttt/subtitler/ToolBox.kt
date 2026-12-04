@@ -237,7 +237,7 @@ object ToolBox {
     /** (v1683 — بقرار علي، محركات محلية بس: مونشاين/سينس) فلتر هلوسة: (١) جملة اتكررت ٣ مرات أو أكتر في المقطع تفضل أول مرة بس
      *  (٢) جملة منتصفها في وقت VAD قال إنه صمت (بهامش نص ثانية) بتتشال. مفيش أي قص للصوت ولا تأثير على جيميناي/جروك. */
     fun cleanHallucinations(engId: String, wav: ByteArray, segs: List<SimpleEngine.Seg>, log: (String) -> Unit): List<SimpleEngine.Seg> {
-        if ((engId != "moon" && engId != "sense" && engId != "dolphin") || segs.isEmpty() || !cfg.bool("halfilt", true)) return segs
+        if ((engId != "moon" && engId != "sense") || segs.isEmpty() || !cfg.bool("halfilt", true)) return segs
         try {
             val norm = { t: String -> t.trim().lowercase().filter { it.isLetterOrDigit() } }
             val counts = HashMap<String, Int>()
