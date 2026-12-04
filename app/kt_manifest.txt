@@ -129,6 +129,7 @@ com/tttt/subtitler/VidLoops.kt
 com/tttt/subtitler/ClozeQuiz.kt
 com/tttt/subtitler/ReverseQuiz.kt
 com/tttt/subtitler/WeeklyCard.kt
+com/tttt/subtitler/ListeningQuiz.kt
 com/tttt/subtitler/LyricsApi.kt
 com/tttt/subtitler/LyricsNorm.kt
 com/tttt/subtitler/Main.kt

@@ -1659,6 +1659,7 @@ open class PlayerActivity : Activity(), Host {
         else add("🔁 كرّر الجملة دي " + LoopLine.REPS + " مرات") { lineRepeatToggle() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
         add("🎓 أدوات التعلّم والكلمات") { learnSheet() }
+        add("🎧 اختبار السماع") { listeningSheet() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
@@ -5194,6 +5195,58 @@ open class PlayerActivity : Activity(), Host {
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
+    // ===== (v1641) 🎧 اختبار السماع: اسمع الجملة واختار نصها =====
+    private var listenPauseR: Runnable? = null
+    fun listeningSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val qs = try { ListeningQuiz.items(engine.subs, 10, System.currentTimeMillis()) } catch (_: Throwable) { emptyList() }
+        if (qs.isEmpty()) { say("🎧 مفيش جمل كفاية صالحة للاختبار في الفيديو ده"); return }
+        var qi = 0; var score = 0; var answered = false
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val qT = ui.text("🎧 اسمع الجملة…", 18f, th.primary, true).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) }
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val chCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(qT); col.addView(fbT); col.addView(chCol)
+        fun playCur() {
+            if (qi >= qs.size) return
+            val q = qs[qi]
+            try {
+                listenPauseR?.let { h.removeCallbacks(it) }
+                player.seekTo(q.startMs); player.play()
+                val r = Runnable { try { player.pause() } catch (_: Throwable) {} }
+                listenPauseR = r
+                h.postDelayed(r, (q.endMs - q.startMs + 400L).coerceIn(800L, 15_000L))
+            } catch (_: Throwable) {}
+        }
+        fun paint() {
+            if (qi >= qs.size) {
+                progT.text = ""; qT.text = "🏁"; fbT.text = ClozeQuiz.summary(score, qs.size)
+                chCol.removeAllViews()
+                chCol.addView(ui.fsBtn("🔄 العب تاني") { listeningSheet() })
+                return
+            }
+            val q = qs[qi]
+            progT.text = "سؤال " + (qi + 1) + " من " + qs.size
+            qT.text = "🎧 سمعت إيه؟"
+            fbT.text = ""
+            chCol.removeAllViews()
+            chCol.addView(ui.fsBtn("🔊 اسمع تاني") { playCur() })
+            for (ch in q.choices) chCol.addView(ui.fsBtn(ch) { v ->
+                if (answered) return@fsBtn
+                answered = true
+                val ok = ch == q.answer
+                if (ok) score++
+                v.text = (if (ok) "✅ " else "❌ ") + ch
+                fbT.text = if (ok) "صح!" else "الصح: «" + q.answer + "»"
+                chCol.addView(ui.fsBtn("⏭ اللي بعده") { qi++; answered = false; paint(); playCur() })
+            })
+        }
+        wordDlg = ui.sheet(this, "🎧 اختبار السماع", listOf<View>(col), true) { try { listenPauseR?.let { h.removeCallbacks(it) } } catch (_: Throwable) {} }
+        try { wordDlg?.show() } catch (_: Throwable) {}
+        paint(); playCur()
+    }
+
     // ===== (v1634) 🎯 اختبار الكلمة الناقصة =====
     fun clozeSheet() {
         val entries = WordBook.all(this)
@@ -5246,6 +5299,7 @@ open class PlayerActivity : Activity(), Host {
         col.addView(ui.fsBtn("🧠 بطاقات مراجعة الكلمات") { wordDlg?.dismiss(); flashcardsSheet() })
         col.addView(ui.fsBtn("🎯 اختبار الكلمة الناقصة") { wordDlg?.dismiss(); clozeSheet() })
         col.addView(ui.fsBtn("🔄 اختبار عكسي (معنى ← كلمة)") { wordDlg?.dismiss(); reverseQuizSheet() })
+        col.addView(ui.fsBtn("🎧 اختبار السماع") { wordDlg?.dismiss(); listeningSheet() })
         col.addView(ui.fsBtn("📈 تقدّم تعلّمك") { wordDlg?.dismiss(); learnStatsSheet() })
         col.addView(ui.fsBtn("🏆 كارت أسبوعي") { wordDlg?.dismiss(); weeklyCardShare() })
         col.addView(ui.fsBtn("🧹 إدارة بيانات التعلّم") { wordDlg?.dismiss(); dataMgmtSheet() })
