@@ -1347,18 +1347,71 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1686 — بطلب علي) من «ترجم التفريغ» (بإيدك بس: «تفريغ بس» بيفرّغ ويقف من غير أي سؤال أو ترجمة تلقائي): «عايز تترجم التفريغ ده؟» ← المترجمين المتاحين بس (جوجل من غير مفتاح + أي محرك مفتاحه متوصل) وعليهم ✔. من غير fallback صامت: لو المترجم فشل بيتقال ومفيش حاجة بتتطبّق. المشغّل مابيسمّيش محرك: القايمة من EngineRegistry. */
-    private fun trTranscriptAsk() {
-        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
+    /** قايمة المترجمين المتاحين بس (جوجل + أي محرك مفتاحه متوصل) وعليهم ✔ — من EngineRegistry، المشغّل مابيسمّيش محرك */
+    private fun translatorChooser(title: String, sub: String, skip: String?, onPick: (String) -> Unit) {
         if (!readyDlgGuard()) return
         readyDlg = shDialog(300) { col, close ->
-            col.addView(shHead("🌐 عايز تترجم التفريغ ده؟", "اختار المترجم — النص الأصلي بيفضل محفوظ في «النسخ»"))
-            col.addView(shRow("✔ 🌐 جوجل ترانسليت", "مجاني · من غير مفتاح") { close(); h.post { trTranscriptWith("google") } })
+            col.addView(shHead(title, sub))
+            col.addView(shRow("✔ 🌐 جوجل ترانسليت", "مجاني · من غير مفتاح") { close(); h.post { onPick("google") } })
             for (p in EngineRegistry.ALL) if (p.caps.fileTranslate && p.keys.count() > 0) {
                 val pid = p.id
-                col.addView(shRow("✔ ✨ " + p.nameAr, "بمفاتيحك — أدق بالسياق") { close(); h.post { trTranscriptWith(pid) } })
+                col.addView(shRow("✔ ✨ " + p.nameAr, "بمفاتيحك — أدق بالسياق") { close(); h.post { onPick(pid) } })
             }
-            col.addView(shRow("لا، كفاية كده") { close() })
+            if (skip != null) col.addView(shRow(skip) { close() })
         }
+    }
+    private fun trTranscriptAsk() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
+        translatorChooser("🌐 عايز تترجم التفريغ ده؟", "اختار المترجم — النص الأصلي بيفضل محفوظ في «النسخ»", "لا، كفاية كده") { trTranscriptWith(it) }
+    }
+
+    // ===== (v1687 — بطلب علي) 🔤 ترجمة الهارد صب: استخراج (ذكاء المحرك من الصورة | OCR على الجهاز) × (تفريغ بس | تفريغ + ترجمة) =====
+    private fun hardSubDialog() {
+        if (!readyDlgGuard()) return
+        readyDlg = shDialog(320) { col, close ->
+            col.addView(shHead("🔤 ترجمة الهارد صب", "الترجمة المحروقة على الصورة — اختار طريقة الاستخراج"))
+            col.addView(shRow("✨ من الصورة بذكاء " + EngineRegistry.nm, "بمفتاح الوضع البصري") { close(); h.post { hardSubMode("vision") } })
+            val ocrOk = try { ToolBox.ocrAvail() } catch (_: Throwable) { false }
+            col.addView(shRow((if (ocrOk) "✔ " else "⬇ ") + "📷 OCR على الجهاز", if (ocrOk) "RapidOCR منزّل · من غير نت · بطيء على الفيديو الطويل" else "محتاج تنزّل RapidOCR من مركز الموديلات") {
+                close(); h.post { if (ocrOk) hardSubMode("ocr") else say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» من «المزيد ← مركز الموديلات»") } })
+        }
+    }
+    private fun hardSubMode(how: String) {
+        if (!readyDlgGuard()) return
+        readyDlg = shDialog(320) { col, close ->
+            col.addView(shHead("🔤 ترجمة الهارد صب", "عايز إيه بعد الاستخراج؟"))
+            col.addView(shRow("📝 تفريغ بس", "يستخرج النص ويقف — من غير أي ترجمة") { close(); h.post { hardSubStart(how, null) } })
+            col.addView(shRow("🌐 تفريغ + ترجمة", "هتختار المترجم قبل ما نبدأ") { close(); h.post {
+                translatorChooser("🌐 تترجم بإيه؟", "المتاح بس — اللي مفتاحه متوصل", "إلغاء") { tr -> hardSubStart(how, tr) } } })
+        }
+    }
+    private fun hardSubStart(how: String, translator: String?) {
+        if (how == "vision") {
+            try { Cfg.put("tr_kind", if (translator == null) "transcribe" else "translate") } catch (_: Throwable) {}
+            sfHard(); return
+        }
+        val u = uri ?: run { say("مفيش فيديو شغّال"); return }
+        if (alignBusy || netBusy.isNotEmpty() || sfBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
+        if (!::engine.isInitialized || !engineReady) { say("المحرك لسه بيحمّل — جرّب كمان لحظة"); return }
+        val dur = try { player.duration / 1000.0 } catch (_: Throwable) { 0.0 }
+        if (dur <= 1.0) { say("مدة الفيديو لسه مش معروفة — جرّب بعد ما يشتغل"); return }
+        netBusy = "📷 بقرا الهارد صب…"; alignBusy = true
+        LogStore.add("🔤 هارد صب OCR: بدأ · " + (if (translator == null) "تفريغ بس" else "تفريغ + ترجمة ($translator)") + " · " + dur.toInt() + "ث")
+        Thread {
+            var ok = false
+            try {
+                val res = HardOcr.run(applicationContext, u, dur, 1.0, { isFinishing || isDestroyed }) { p -> sfNote("📷 بقرا الهارد صب… " + p + "%", 2500L) }
+                if (isFinishing || isDestroyed) return@Thread
+                if (res.error.isNotEmpty() && res.cues.isEmpty()) { sfNote("⚠ OCR: " + res.error.take(90), 7000L); return@Thread }
+                if (res.cues.isEmpty()) { sfNote("📷 ما لقيتش نص محروق في الفيديو ده", 5000L); return@Thread }
+                if (res.error.isNotEmpty()) sfNote("⚠ OCR وقف بدري: " + res.error.take(70) + " — اتطبّق اللي اتقرا", 6000L)
+                sfApply(res.cues, SubFileTr.Out(res.cues.map { "" }, 0, ""), "OCR")
+                sfNote("✅ اتستخرج " + res.cues.size + " سطر بالـOCR. ما اتجرّبش على جهاز", 6000L)
+                ok = true
+            } catch (e: Throwable) { LogStore.err("Player:hardOcr", e); sfNote("⚠ فشل OCR: " + (e.message ?: "").take(60), 6000L) }
+            finally { alignBusy = false; netBusy = "" }
+            if (ok && translator != null) runOnUiThread { try { trTranscriptWith(translator) } catch (_: Throwable) {} }
+        }.also { it.isDaemon = true; it.name = "hard-ocr" }.start()
     }
     private fun trTranscriptWith(eng: String) {
         if (eng == "google") { gTrTranscript(); return }
@@ -3772,6 +3825,7 @@ open class PlayerActivity : Activity(), Host {
             val txOnly = try { ::engine.isInitialized && engine.transOnly } catch (_: Throwable) { false }
             col.addView(shHead(if (done100) (if (txOnly) "✍ الفيديو ده متفرّغ 100%" else "✓ الفيديو ده مترجم 100%") else "🌐 الترجمة", if (done100) "اختار تعيد من فين" else if (started) (trPct.toString() + "% · " + subCountNow() + " جملة") else "اختار وهيبدأ على طول"))
             col.addView(shNote("الوضع الحالي: " + modeNow))   // (v1379 — بطلب علي) سطر الوضع الحالي فوق الزراير
+            col.addView(shRow("🔤 ترجمة الهارد صب", "استخراج المحروق على الصورة · تفريغ بس أو + ترجمة", true) { close(); h.post { hardSubDialog() } })
             if (txOnly && ::engine.isInitialized && engine.subs.isNotEmpty()) col.addView(shRow("🌐 ترجم التفريغ", "جوجل أو محرك مفتاحه متوصل · النص الأصلي بيفضل") { close(); h.post { trTranscriptAsk() } })   // (v1680)
             val start = {   // كمّل ويلا ابدا نفس الإجراء: استكمال أو بدء بالمود الحالي
                 if (trComplete()) say("✅ الترجمة كاملة 100%")
