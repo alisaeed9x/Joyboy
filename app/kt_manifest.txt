@@ -378,6 +378,7 @@ com/tttt/subtitler/EngGroqApi.kt
 com/tttt/subtitler/EngGroqPlug.kt
 com/tttt/subtitler/LidDetect.kt
 com/tttt/subtitler/EngMoon.kt
+com/tttt/subtitler/EngDolphin.kt
 com/tttt/subtitler/EngSenseVoice.kt
 com/tttt/subtitler/ToolBox.kt
 com/tttt/subtitler/KaraokeTool.kt

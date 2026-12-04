@@ -138,6 +138,12 @@ object ToolBox {
     }
 
     /** (v1610) موديل الـVAD نازل على الجهاز؟ (من غير تحميل الموديل في الذاكرة) */
+    /** (v1684) مسار موديل الـVAD أو فاضي (لو مش نازل بيبدأ تنزيله في الخلفية — بيتنزّل بس لو المستخدم اشتغل بمحرك محلي) */
+    fun vadPathOrEmpty(): String {
+        try { SensePlug.vadFile()?.let { return it.path } } catch (_: Throwable) {}
+        try { ModelDl.byId(SensePlug.VAD_ID)?.let { if (!ModelDl.state(it.id).running) ModelDl.start(it) } } catch (_: Throwable) {}
+        return try { SensePlug.vadFile()?.path ?: "" } catch (_: Throwable) { "" }
+    }
     fun vadModelPresent(): Boolean = try { SensePlug.vadFile() != null } catch (_: Throwable) { false }
 
     /** إعادة ضبط المقابض لو الموديلات اتمسحت/اتحدّثت */
@@ -160,17 +166,17 @@ object ToolBox {
                 ModelDl.Entry(DNZ_ID, GRP, "🧹 تنقية الصوت (GTCRN)", 1,
                     "بينضّف الضوضاء والموسيقى الخلفية قبل الفك المحلي (مونشاين/سينس) — بيحسّن الدقة في الأنمي. محتاج مكتبات التشغيل", "MIT (GTCRN) — حر", "tool-gtcrn",
                     listOf(ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx", "gtcrn_simple.onnx", 500_000L)),
-                    45, tint, "", false, SEC, SEC_D, tool = "audio"),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "denoise"),
                 ModelDl.Entry(PNC_ID, GRP, "✒ ترقيم النص (en/zh)", 72,
                     "بيضيف النقط والفواصل لنص مونشاين/سينس قبل الترجمة — إنجليزي وصيني بس. محتاج مكتبات التشغيل", "Apache-2.0 (sherpa-onnx) — حر", "tool-punct",
                     listOf(ModelDl.Part("https://github.com/alisaeed9x/Joyboy/releases/download/plugins-v2/punct-ct-transformer-zh-en-int8.onnx", "punct-ct-transformer-zh-en-int8.onnx", 70_000_000L)),
-                    45, tint, "", false, SEC, SEC_D, tool = "text"),
+                    45, tint, "", false, SEC, SEC_D, tool = "text", stage = "punct"),
                 ModelDl.Entry(DIA_ID, GRP, "👥 تقسيم المتكلمين", 27,
                     "بيحدد مين بيتكلم في كل جملة ويعلّمها برقم المتكلم (مونشاين/سينس). محتاج مكتبات التشغيل", "MIT (pyannote/wespeaker) — حر", "tool-diar",
                     listOf(
                         ModelDl.Part("https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx", "seg.int8.onnx", 1_400_000L),
                         ModelDl.Part("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34_LM.onnx", "wespeaker_resnet34_LM.onnx", 26_000_000L)),
-                    45, tint, "", false, SEC, SEC_D, tool = "audio"),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "diar"),
                 ModelDl.Entry(OCR_ID, GRP, "📷 قراءة الترجمة المحروقة (OCR)", 27,
                     "بيقرأ النص المحروق على صورة الفيديو — إنجليزي/صيني أو ياباني (مفتاح اختيار اللغة). محتاج مكتبات التشغيل", "Apache-2.0 (PaddleOCR/RapidOCR) — حر", "tool-ocr",
                     listOf(
@@ -179,18 +185,18 @@ object ToolBox {
                         ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/ppocr_keys_v1.txt", "ppocr_keys_v1.txt", 10_000L),   // (v1591) minBytes كان ١٠٠ ألف والملف الحقيقي ٢٦٢٥٠ — التحقق النهائي كان بيفشل دايمًا («الملف ناقص»)
                         ModelDl.Part("https://huggingface.co/tobiichioriguchi/japan_PP-OCRv3_mobile_rec_onnx/resolve/main/inference.onnx", "japan_rec.onnx", 9_000_000L),
                         ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/dict/japan_dict.txt", "japan_dict.txt", 10_000L)),   // (v1591) الحقيقي ١٧٣٣٢
-                    45, tint, "", false, SEC, SEC_D, tool = "burned"),
+                    45, tint, "", false, SEC, SEC_D, tool = "burned", stage = "ocr"),
                 ModelDl.Entry(TTS_ID, GRP, "🔊 قراءة الترجمة بصوت (Piper)", 76,
                     "بيقرأ السطر بصوت عربي — من قايمة المشغّل بعد ما الترجمة تشتغل. محتاج مكتبات التشغيل", "MIT (Piper) — حر", "tool-piper",
                     listOf(
                         ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/ar_JO-kareem-medium.onnx", "ar_JO-kareem-medium.onnx", 60_000_000L),
                         ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/tokens.txt", "tokens.txt", 500L),
                         ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.zip", "espeak-ng-data.zip", 5_000_000L, true)),
-                    45, tint, "", false, SEC, SEC_D, tool = "audio"),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "tts"),
                 ModelDl.Entry(KaraokeTool.KARA_ID, GRP, "🎤 كاريوكي — فصل الصوت عن الموسيقى", 29,
                     "بيشيل صوت المطرب ويسيب الموسيقى (أو يطلّع الصوت بس) لأي أغنية على جهازك — من قايمة 🎙 في المشغّل. محتاج مكتبات التشغيل", "MIT (UVR — بنسب لـ UVR وفريقه) — حر", KaraokeTool.KARA_ID,
                     listOf(ModelDl.Part(KaraokeTool.MODEL_URL, KaraokeTool.MODEL_FILE, 29_000_000L)),
-                    45, tint, "", false, SEC, SEC_D, tool = "audio")))
+                    45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "sep")))
         } catch (t: Throwable) { LogStore.err("Tools:attach", t) }
         // مفاتيح التشغيل + أزرار الجرّب (واجهة المركز محايدة — بتقرا من ModelTry)
         ModelTry.toggles[DNZ_ID] = ModelTry.Toggle("تنقية قبل الفك المحلي", { dnzOn() }, { cfg.put("dnz", if (it) "1" else "0") })
@@ -231,7 +237,7 @@ object ToolBox {
     /** (v1683 — بقرار علي، محركات محلية بس: مونشاين/سينس) فلتر هلوسة: (١) جملة اتكررت ٣ مرات أو أكتر في المقطع تفضل أول مرة بس
      *  (٢) جملة منتصفها في وقت VAD قال إنه صمت (بهامش نص ثانية) بتتشال. مفيش أي قص للصوت ولا تأثير على جيميناي/جروك. */
     fun cleanHallucinations(engId: String, wav: ByteArray, segs: List<SimpleEngine.Seg>, log: (String) -> Unit): List<SimpleEngine.Seg> {
-        if ((engId != "moon" && engId != "sense") || segs.isEmpty() || !cfg.bool("halfilt", true)) return segs
+        if ((engId != "moon" && engId != "sense" && engId != "dolphin") || segs.isEmpty() || !cfg.bool("halfilt", true)) return segs
         try {
             val norm = { t: String -> t.trim().lowercase().filter { it.isLetterOrDigit() } }
             val counts = HashMap<String, Int>()

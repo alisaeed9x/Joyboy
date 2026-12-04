@@ -145,9 +145,13 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_SvLib_nLoad(
     rc.model_config.tokens = tp.c_str();
     rc.model_config.num_threads = threads > 0 ? threads : 2;
     rc.model_config.provider = "cpu";
-    rc.model_config.sense_voice.model = mp.c_str();
-    rc.model_config.sense_voice.language = lp.empty() ? "" : lp.c_str();
-    rc.model_config.sense_voice.use_itn = 1;
+    if (lp == "@dolphin") {   // (v1684) علامة موديل دولفن CTC: نفس الجسر ونفس التقطيع بالـVAD
+        rc.model_config.dolphin.model = mp.c_str();
+    } else {
+        rc.model_config.sense_voice.model = mp.c_str();
+        rc.model_config.sense_voice.language = lp.empty() ? "" : lp.c_str();
+        rc.model_config.sense_voice.use_itn = 1;
+    }
     rc.decoding_method = "greedy_search";
     const SherpaOnnxOfflineRecognizer *rec = pCreateRec(&rc);
     if (!rec) { g_err = "إنشاء المتعرّف فشل (موديل تالف أو رام ناقصة)"; return 0; }
