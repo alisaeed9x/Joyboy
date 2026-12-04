@@ -1678,6 +1678,7 @@ open class PlayerActivity : Activity(), Host {
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         add("📖 وضع القراءة") { readerSheet() }
+        add("🌙 وضع الاستماع") { audioOnlyOn() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
         add("📺 شوفها بعدين") { queueAdd() }
         add("📋 قايمة المشاهدة") { queueSheet() }
@@ -4646,6 +4647,34 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    // ===== (v1660) 🌙 وضع الاستماع: شاشة سوداء والصوت شغّال — بيوفّر البطارية ونور الشاشة في السرير =====
+    private var audioOnlyV: View? = null
+    fun audioOnlyOn() {
+        if (audioOnlyV != null) { say("وضع الاستماع شغّال أصلاً"); return }
+        val decor = window.decorView as? android.view.ViewGroup ?: return
+        val wrap = FrameLayout(this).apply {
+            setBackgroundColor(0xFF000000.toInt()); isClickable = true; isFocusable = true
+        }
+        val t = ui.text("🌙\nوضع الاستماع\nالصوت شغّال والشاشة مطفية\n\nالمس في أي مكان للرجوع", 17f, th.muted, true).apply {
+            gravity = Gravity.CENTER
+        }
+        wrap.addView(t, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        val off = {
+            try { (window.decorView as? android.view.ViewGroup)?.removeView(wrap) } catch (_: Throwable) {}
+            if (audioOnlyV === wrap) audioOnlyV = null
+            LogStore.add("🌙 وضع الاستماع: اتقفل")
+        }
+        wrap.setOnClickListener { off() }
+        wrap.setOnKeyListener { _, code, ev ->
+            if (ev.action == android.view.KeyEvent.ACTION_UP) { off(); true } else false
+        }
+        decor.addView(wrap, FrameLayout.LayoutParams(-1, -1))
+        audioOnlyV = wrap
+        try { wrap.requestFocus() } catch (_: Throwable) {}
+        LogStore.add("🌙 وضع الاستماع: اتفتح")
+        say("🌙 وضع الاستماع — المس الشاشة في أي وقت للرجوع")
+    }
 
     // ===== (v1658) 📖 وضع القراءة: الترجمة كصفحات — دوس أي جملة تقفز لها =====
     fun readerSheet(page: Int = -1) {
