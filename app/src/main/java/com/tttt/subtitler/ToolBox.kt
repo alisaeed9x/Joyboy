@@ -131,6 +131,16 @@ object ToolBox {
         return hTts
     }
 
+    /** (v1610) شرائح الكلام بالـVAD (ثواني أزواج بداية/نهاية) — لتخطّي الصمت في التشغيل. null لو الموديل مش جاهز أو فشل */
+    fun vadSegs(pcm: FloatArray): FloatArray? {
+        if (pcm.size < 16000) return null
+        val h = vadHandle(); if (h == 0L) return null
+        return try { VadLib.nSegs(h, pcm) } catch (_: Throwable) { null }
+    }
+
+    /** (v1610) موديل الـVAD نازل على الجهاز؟ (من غير تحميل الموديل في الذاكرة) */
+    fun vadModelPresent(): Boolean = try { SensePlug.vadFile() != null } catch (_: Throwable) { false }
+
     /** إعادة ضبط المقابض لو الموديلات اتمسحت/اتحدّثت */
     fun resetHandles() {
         for (h in listOf(::hDnz to 1, ::hPnc to 2, ::hTts to 4, ::hDia to 8, ::hVad to 16, ::hOcr to 32)) {

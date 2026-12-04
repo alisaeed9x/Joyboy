@@ -1651,6 +1651,7 @@ open class PlayerActivity : Activity(), Host {
         if (abA < 0L) add("🅰 ابدأ حلقة A-B (نقطة أ هنا)") { abSet(0) }
         else if (abB <= abA) add("🅱 نقطة ب هنا (أ = " + PlayerLogic.clock(abA) + ")") { abSet(1) }
         else add("✖ إلغاء حلقة A-B (" + PlayerLogic.clock(abA) + " ← " + PlayerLogic.clock(abB) + ")") { abClear() }
+        if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4618,6 +4619,51 @@ open class PlayerActivity : Activity(), Host {
         if (abA >= 0 && abB > abA && ::player.isInitialized && player.isPlaying && cur >= abB) { try { player.seekTo(abA) } catch (_: Throwable) {} }
     }
 
+    /** (v1610) ⏩ تخطّي الصمت: تبديل الوضع من قايمة ⋯ — أول تفعيل لكل فيديو بيطلّق تحليل VAD في الخلفية */
+    @Volatile private var silSkipAsked = ""
+    @Volatile private var silSkipCoolUntil = 0L
+    fun silenceSkipToggle() {
+        val on = Cfg.str("silskip", "0") != "1"
+        if (!on) { Cfg.put("silskip", "0"); say("⏩ تخطّي الصمت: مقفول"); return }
+        val u = uri
+        if (u == null || (u.scheme != "file" && u.scheme != "content")) { say("⏩ تخطّي الصمت بيشتغل على الفيديوهات المحلية بس"); return }
+        if (!ToolBox.vadModelPresent()) { say("⏩ نزّل أداة «قص الصمت VAD» من مركز التحميلات الأول"); return }
+        Cfg.put("silskip", "1")
+        say("⏩ تخطّي الصمت: شغّال — هيتخطّى أي وقفة صمت أطول من ثانيتين")
+        silenceSkipEnsureScan()
+    }
+    private fun silenceSkipEnsureScan() {
+        val u = uri ?: return
+        if (u.scheme != "file" && u.scheme != "content") return
+        val key = u.toString()
+        if (silSkipAsked == key || SilenceSkip.cached(key) != null || SilenceSkip.busyKey != null) return
+        silSkipAsked = key
+        SilenceSkip.clearExcept(key)
+        say("⏳ بنحلّل الصوت عشان نلاقي فترات الصمت…")
+        SilenceSkip.scan(this, key, u, { m -> log(m) }) { segs, durSec ->
+            runOnUiThread {
+                try {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (segs != null) say("⏩ تخطّي الصمت جاهز — الصمت حوالي " + SilenceSkip.silencePct(segs, durSec) + "٪ من الفيديو")
+                    else say("⏩ تحليل الصمت مكملش للفيديو ده")
+                } catch (_: Throwable) {}
+            }
+        }
+    }
+    private fun silSkipTick() {
+        if (Cfg.str("silskip", "0") != "1") return
+        val u = uri ?: return
+        if (u.scheme != "file" && u.scheme != "content") return
+        val key = u.toString()
+        val segs = SilenceSkip.cached(key)
+        if (segs == null) { silenceSkipEnsureScan(); return }
+        if (!::player.isInitialized || !player.isPlaying) return
+        val now = System.currentTimeMillis(); if (now < silSkipCoolUntil) return
+        val target = SilenceSkip.gapEnd(segs, cur / 1000.0, 2.0) ?: return
+        silSkipCoolUntil = now + 1500L
+        try { player.seekTo((target * 1000).toLong().coerceIn(0L, if (durMs > 0) durMs else Long.MAX_VALUE)); Notice.show(this, "⏩ صمت — اتخطّى لـ " + PlayerLogic.clock((target * 1000).toLong()), 900L) } catch (e: Throwable) { LogStore.err("Player:silskip", e) }
+    }
+
     /** (v469) B9: استخراج الفصول من نص وصف — سطور تبدأ بطابع زمني (0:00 / 12:34 / 1:02:03) وبعدها عنوان */
     private fun parseChapters(desc: String): List<Chap> {
         val out = ArrayList<Chap>()
@@ -4686,7 +4732,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v469) نداء واحد من حلقة العرض (كل 200ms): حلقة A-B + عدّاد بطاقة التالي + تمييز الفصل الحالي */
     fun v469Tick() {
-        abTick(); nextUpTick()
+        abTick(); nextUpTick(); silSkipTick()
         if (chapters.isNotEmpty() && durMs > 0) {
             val ci = chapters.indexOfLast { it.ms <= cur }
             if (ci != chapCur) { chapCur = ci; chapTicksRef?.invalidate() }
