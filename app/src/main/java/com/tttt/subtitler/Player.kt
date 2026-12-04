@@ -1663,6 +1663,7 @@ open class PlayerActivity : Activity(), Host {
         add("✍ تمرين الإملاء") { dictationSheet() }
         add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
         add("🈯 اختبار الترجمة") { transQuizSheet() }
+        add("🆕 كلمات جديدة في الفيديو") { wordGapSheet() }
         val dueN = try { SrsDeck.dueCount(this) } catch (_: Throwable) { 0 }
         add("🔁 مراجعة اليوم" + (if (dueN > 0) " (" + dueN + ")" else "")) { dueCardsSheet() }
         add("✍ كوّن جملة من كلماتك") { wordSentenceSheet() }
@@ -5374,6 +5375,27 @@ open class PlayerActivity : Activity(), Host {
         paint()
         wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1662) 🆕 كلمات جديدة ليك في الفيديو =====
+    fun wordGapSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val known = try { WordBook.all(this).map { it.word.lowercase() }.toSet() } catch (_: Throwable) { emptySet() }
+        val top = try { WordGap.topNew(engine.subs, known, 25) } catch (_: Throwable) { emptyList() }
+        val cov = try { WordGap.coverage(engine.subs, known) } catch (_: Throwable) { 0 }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        col.addView(ui.text("تغطية مفردات الفيديو بكلماتك: " + cov + "%" + (if (top.isEmpty()) " — مفيش كلمة جديدة مهمة 👏" else ""), 14f, th.accent, true).apply { setPadding(0, 0, 0, ui.dp(6)) })
+        for ((w, c) in top) {
+            col.addView(ui.text(w + "   ·   " + c + "×", 15f, th.primary, false).apply {
+                setPadding(0, ui.dp(5), 0, ui.dp(5)); isFocusable = true; isClickable = true
+                setOnClickListener {
+                    val line = try { engine.subs.firstOrNull { !it.isSong && it.original.lowercase().contains(w) }?.original?.take(90) } catch (_: Throwable) { null }
+                    if (line != null) say("«" + line + "»")
+                }
+            })
+        }
+        if (top.isNotEmpty()) col.addView(ui.text("دوس على أي كلمة تشوف مثال ليها من الفيديو", 11.5f, th.muted, false).apply { setPadding(0, ui.dp(6), 0, 0) })
+        wordDlg = ui.sheet(this, "🆕 كلمات جديدة في الفيديو (" + top.size + ")", listOf<View>(col), true)
     }
 
     // ===== (v1659) 🈯 اختبار الترجمة: جملة أصلية و3 ترجمات — اختار الصح =====
