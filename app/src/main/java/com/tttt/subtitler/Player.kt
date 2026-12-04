@@ -5896,6 +5896,30 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1632) 🧹 إدارة بيانات التعلّم: عدّادات + مسح (بتأكيد بدوسة تانية) لدفتر الكلمات/علامات الفيديو/الحلقات/إحصائيات المشاهدة */
+    /** (v1666) 💾 تصدير نسخة احتياطية لكل بيانات التعلّم في ملف JSON واحد في التنزيلات */
+    fun learnBackupExport() {
+        Thread {
+            try {
+                val txt = LearnBackup.bundle(LearnBackup.collect(this))
+                val name = "joyboy-learn-backup-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".json"
+                val resolver = contentResolver
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val cv = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name); put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Subtitler")
+                    }
+                    val uri2 = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: throw java.io.IOException("ما قدرتش أكتب في التنزيلات")
+                    resolver.openOutputStream(uri2, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } ?: throw java.io.IOException("فشل الكتابة")
+                } else {
+                    @Suppress("DEPRECATION") val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Subtitler")
+                    dir.mkdirs(); java.io.File(dir, name).writeText(txt, Charsets.UTF_8)
+                }
+                LogStore.add("💾 نسخة احتياطية لبيانات التعلّم: " + name + " (" + txt.length + " حرف)")
+                h.post { Notice.show(this, "💾 النسخة الاحتياطية اتحفظت: " + name, 2800L) }
+            } catch (e: Throwable) { LogStore.err("Player:learnbackup", e); h.post { Notice.show(this, "⚠ فشل حفظ النسخة", 2400L) } }
+        }.also { it.isDaemon = true }.start()
+    }
+
     fun dataMgmtSheet() {
         val u = uri
         val key = u?.toString() ?: ""
@@ -5915,6 +5939,10 @@ open class PlayerActivity : Activity(), Host {
         val statsN = if (VidStats.total(this) > 0L) 1 else 0
         clearRow("إحصائيات المشاهدة", statsN) { VidStats.clear(this); say("🗑 إحصائيات المشاهدة اتمسحت") }
         clearRow("جدول التكرار المتباعد", try { SrsDeck.size(this) } catch (_: Throwable) { 0 }) { SrsDeck.clear(this); say("🗑 جدول التكرار المتباعد اتمسح") }
+        col.addView(ui.text("💾 نسخة احتياطية لكل اللي فوق في ملف واحد (التنزيلات/Subtitler)", 13.5f, th.primary, false).apply {
+            setPadding(0, ui.dp(10), 0, ui.dp(4)); isFocusable = true; isClickable = true
+            setOnClickListener { learnBackupExport() }
+        }
         wordDlg = ui.sheet(this, "🧹 إدارة بيانات التعلّم", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
