@@ -1654,6 +1654,8 @@ open class PlayerActivity : Activity(), Host {
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
         add("📖 معنى كلمة من السطر الحالي") { wordPickSheet() }
         add("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordBookSheet() }
+        add("📚 كلمات الفيديو (الأكثر تكرارًا)") { videoWordsSheet() }
+        add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4725,6 +4727,92 @@ open class PlayerActivity : Activity(), Host {
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
+    /** (v1612) 📚 كلمات الفيديو: أكثر ٢٠٠ كلمة تكرارًا في الترجمة كلها (من غير اللي في الدفتر) مترجمة على دفعات + حفظ الكل/تصدير */
+    @Volatile private var vidWordsStop = false
+    fun videoWordsSheet() {
+        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
+        val subs = try { engine.subs.toList() } catch (_: Throwable) { emptyList<Sub>() }
+        val lines = subs.map { it.original }.filter { it.isNotBlank() }
+        if (lines.isEmpty()) { say("مفيش نص أصلي للفيديو ده"); return }
+        val known = WordBook.all(this).map { it.word.lowercase() }.toHashSet()
+        val top = WordBook.freqTop(lines, known, 200)
+        if (top.isEmpty()) { say("📚 مفيش كلمات جديدة — كلمات الفيديو كلها في الدفتر أصلًا"); return }
+        val ctxLine = HashMap<String, String>()
+        for (ln in lines) for (w in WordBook.wordsOf(ln)) { val k = w.lowercase(); if (!ctxLine.containsKey(k)) ctxLine[k] = ln }
+        say("📚 بنترجم " + top.size + " كلمة على دفعات…")
+        vidWordsStop = false
+        Thread {
+            val out = ArrayList<WordBook.Entry>()
+            var i = 0
+            while (i < top.size && !vidWordsStop) {
+                val batch = top.subList(i, minOf(i + 40, top.size))
+                val res = try { GFreeTr.translate(batch.map { it.first }, "ar", "auto") { vidWordsStop } } catch (_: Throwable) { null }
+                if (res != null) for (j in batch.indices) {
+                    val m = res.getOrNull(j)?.trim()
+                    if (!m.isNullOrBlank()) out.add(WordBook.Entry(batch[j].first, m, ctxLine[batch[j].first.lowercase()] ?: "", System.currentTimeMillis()))
+                }
+                i += 40
+                val done = i
+                h.post { try { if (!isFinishing && !isDestroyed) say("📚 " + minOf(done, top.size) + " / " + top.size + " كلمة…") } catch (_: Throwable) {} }
+            }
+            h.post {
+                try {
+                    if (isFinishing || isDestroyed) return@post
+                    if (out.isEmpty()) { say(if (vidWordsStop) "📚 اتلغت" else "⚠ الترجمة مكملتش — تأكد من النت"); return@post }
+                    videoWordsShow(out, top)
+                } catch (e: Throwable) { LogStore.err("Player:vidwords", e) }
+            }
+        }.start()
+    }
+    private fun videoWordsShow(entries: List<WordBook.Entry>, top: List<Pair<String, Int>>) {
+        val freq = HashMap<String, Int>(); for (p in top) freq[p.first] = p.second
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (e in entries.take(60)) {
+            val n = freq[e.word] ?: 0
+            col.addView(ui.text(e.word + (if (n > 1) " (×$n)" else "") + "  =  " + e.meaning, 15f, th.primary, true).apply { setPadding(0, ui.dp(4), 0, 0) })
+            if (e.sentence.isNotBlank()) col.addView(ui.text("«" + e.sentence + "»", 12f, th.muted, false).apply { setPadding(0, 0, 0, ui.dp(4)) })
+        }
+        if (entries.size > 60) col.addView(ui.text("… و " + (entries.size - 60) + " كلمة كمان — احفظ الكل في الدفتر أو صدّر", 12f, th.muted, false))
+        val footer = listOf<View>(
+            ui.fsBtn("📒 احفظ الكل في دفتر الكلمات (" + entries.size + ")") { _ ->
+                for (e in entries) WordBook.add(this, e)
+                wordDlg?.dismiss(); say("📒 اتحفظ " + entries.size + " كلمة في الدفتر")
+            },
+            ui.fsBtn("💾 تصدير كملف نصي") { _ ->
+                Thread {
+                    val name = try { WordBook.exportNamed(this, "video-words-" + entries.size + ".txt", WordBook.exportText(entries)) } catch (e: Throwable) { LogStore.err("Player:videxp", e); null }
+                    h.post { say(if (name != null) "✅ اتحفظ «" + name + "» في التنزيلات/Subtitler" else "⚠ فشل التصدير") }
+                }.start()
+            }
+        )
+        wordDlg = ui.sheet(this, "📚 كلمات الفيديو (" + entries.size + ")", listOf<View>(col), true, { vidWordsStop = true }, 0f, false, footer)
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    /** (v1612) 🗣 وضع الترديد: إيقاف تلقائي بعد كل جملة ترجمة عشان تردّدها بصوت عالي — ▶ للجملة اللي بعدها */
+    @Volatile private var shadowIdx = -2
+    @Volatile private var shadowUri = ""
+    fun shadowToggle() {
+        val on = Cfg.str("shadow", "0") != "1"
+        Cfg.put("shadow", if (on) "1" else "0")
+        shadowIdx = -2
+        say(if (on) "🗣 وضع الترديد: شغّال — الفيديو هيقف بعد كل جملة عشان تردّدها (دوّس ▶ للي بعدها)" else "🗣 وضع الترديد: مقفول")
+    }
+    private fun shadowTick() {
+        if (Cfg.str("shadow", "0") != "1") return
+        if (!::engine.isInitialized || !::player.isInitialized || !player.isPlaying) return
+        val key = uri?.toString() ?: ""
+        if (key != shadowUri) { shadowUri = key; shadowIdx = -2 }
+        val pos = cur / 1000.0
+        val subs = try { engine.subs } catch (_: Throwable) { return }
+        val i = subs.indexOfFirst { pos >= it.start && pos <= it.end + 0.35 }
+        if (i < 0 || i == shadowIdx || subs[i].translated.isBlank()) return
+        if (pos >= subs[i].end) {
+            shadowIdx = i
+            try { player.pause(); Notice.show(this, "🗣 ردّد الجملة ودوّس ▶", 1500L) } catch (_: Throwable) {}
+        }
+    }
+
     /** (v469) B9: استخراج الفصول من نص وصف — سطور تبدأ بطابع زمني (0:00 / 12:34 / 1:02:03) وبعدها عنوان */
     private fun parseChapters(desc: String): List<Chap> {
         val out = ArrayList<Chap>()
@@ -4793,7 +4881,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v469) نداء واحد من حلقة العرض (كل 200ms): حلقة A-B + عدّاد بطاقة التالي + تمييز الفصل الحالي */
     fun v469Tick() {
-        abTick(); nextUpTick(); silSkipTick()
+        abTick(); nextUpTick(); silSkipTick(); shadowTick()
         if (chapters.isNotEmpty() && durMs > 0) {
             val ci = chapters.indexOfLast { it.ms <= cur }
             if (ci != chapCur) { chapCur = ci; chapTicksRef?.invalidate() }

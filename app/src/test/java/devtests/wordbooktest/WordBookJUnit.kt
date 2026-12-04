@@ -42,4 +42,20 @@ class WordBookJUnit {
         val txt = WordBook.exportText(list)
         assertEquals("hello = أهلا   ·   «Hello world»\ncat = قطة", txt)
     }
+    @org.junit.Test
+    fun freqTopOrdersExcludesCaps() {
+        val lines = listOf("The cat sat", "the cat ran", "CAT slept", "and the dog")
+        val top = WordBook.freqTop(lines, setOf("dog"), 10)
+        assertEquals(6, top.size)   // dog اتستبعد (موجود في الدفتر)
+        assertEquals("the" to 3, top[0])   // الأكثر تكرارًا الأول، بصيغة الحرف الصغير
+        assertEquals("cat" to 3, top[1])
+        assertEquals(0, top.count { it.first.equals("dog", ignoreCase = true) })
+        // cap بيتحترم
+        assertEquals(2, WordBook.freqTop(lines, emptySet(), 2).size)
+        // صيغة الحرف الصغير بتتفضّل حتى لو الكلمة ظهرت كبيرة الأول
+        assertEquals("apple" to 2, WordBook.freqTop(listOf("Apple pie apple"), emptySet(), 5)[0])
+        // قايمة فاضية ← قايمة فاضية
+        assertTrue(WordBook.freqTop(emptyList(), emptySet(), 10).isEmpty())
+    }
+
 }

@@ -78,6 +78,20 @@ object WordBook {
         return seen.toList().take(40)
     }
 
+    /** (v1612) أكثر الكلمات تكرارًا في سطور الفيديو كلها: منضّافة، من غير اللي في الدفتر (known بأحرف صغيرة)،
+     *  مرتبة تنازلي بالتكرار، بحد أقصى cap. بيفضّل صيغة الحرف الصغير (مش أول جملة). */
+    fun freqTop(lines: List<String>, known: Set<String>, cap: Int): List<Pair<String, Int>> {
+        val freq = HashMap<String, Int>(); val form = HashMap<String, String>()
+        for (ln in lines) for (w0 in ln.split(Regex("\\s+"))) {
+            val w = cleanWord(w0); if (w.isEmpty()) continue
+            val k = w.lowercase()
+            if (known.contains(k)) continue
+            freq[k] = (freq[k] ?: 0) + 1
+            if (!form.containsKey(k) || w.first().isLowerCase()) form[k] = w
+        }
+        return freq.entries.sortedByDescending { it.value }.take(cap).map { (form[it.key] ?: it.key) to it.value }
+    }
+
     /** نص التصدير: سطر لكل كلمة «كلمة = معنى · «الجملة»» */
     fun exportText(list: List<Entry>): String = list.joinToString("\n") { it.word + " = " + it.meaning + (if (it.sentence.isNotBlank()) "   ·   «" + it.sentence + "»" else "") }
 
@@ -85,8 +99,12 @@ object WordBook {
     fun export(ctx: Context): String {
         val list = all(ctx)
         if (list.isEmpty()) throw java.io.IOException("الدفتر فاضي")
-        val name = "wordbook-" + items.size + ".txt"
-        val bytes = exportText(list).toByteArray(Charsets.UTF_8)
+        return exportNamed(ctx, "wordbook-" + items.size + ".txt", exportText(list))
+    }
+
+    /** (v1612) كتابة أي نص في التنزيلات/Subtitler — بيرجع اسم الملف أو يرمي */
+    fun exportNamed(ctx: Context, name: String, text: String): String {
+        val bytes = text.toByteArray(Charsets.UTF_8)
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             val cv = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
