@@ -1666,6 +1666,7 @@ open class PlayerActivity : Activity(), Host {
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
         add("🎧 حفظ صوت الجملة كملف") { saveLineAudio() }
+        add("⏩ اذهب لأول جملة (تخطّي المقدمة)") { seekFirstLine() }
         add("📋 نسخ الجملة الحالية") { copyLineText(false) }
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
@@ -4948,6 +4949,16 @@ open class PlayerActivity : Activity(), Host {
                 }
             } catch (e: Throwable) { LogStore.err("Player:quotecard", e); h.post { say("⚠ رسم الكارت فشل") } }
         }.start()
+    }
+
+    /** (v1625) ⏩ تخطّي المقدمة: قفزة لأول جملة في الترجمة (لو لسه قبلها) — مفيدة للمسلسلات بمقدمات طويلة */
+    fun seekFirstLine() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val first = try { engine.subs.minByOrNull { it.start } } catch (_: Throwable) { null } ?: return
+        val startMs = (first.start * 1000).toLong()
+        val pos = try { player.currentPosition } catch (_: Throwable) { 0L }
+        if (pos >= startMs - 1500) { say("انت عديت أول جملة خلاص (" + PlayerLogic.clock(startMs) + ")"); return }
+        try { player.seekTo(startMs); player.play(); say("⏩ قفزنا لأول جملة: " + PlayerLogic.clock(startMs)) } catch (_: Throwable) {}
     }
 
     /** (v1622) 📋 نسخ/مشاركة الجملة الظاهرة كنص عادي (الترجمة + الأصل + العنوان والوقت) */
