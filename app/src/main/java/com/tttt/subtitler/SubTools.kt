@@ -105,6 +105,27 @@ object SubTools {
     private val HI = Regex("\\[[^\\]]{0,60}]")
     private val MUSIC = Regex("[♪♫]+")
     /** تنضيف سطر: وسوم HTML · أقواس وصف الصوت [APPLAUSE] · رموز الموسيقى · مسافات زيادة */
+    /** (v1644) ⚡ دمج الجمل القصيرة اللاصقة: جملتين ورا بعض بفجوة أقل من 0.3ث، مجموعهم أقل من 60 حرف وعرضهم أقل من 6ث — بيتدمجوا بمسافة. بيرجع (النتيجة، عدد الدمجات) */
+    fun mergeShort(lines: List<Line>, maxChars: Int = 60, maxGap: Double = 0.3, maxDur: Double = 6.0): Pair<List<Line>, Int> {
+        val out = ArrayList<Line>()
+        var merged = 0
+        for (l in lines.sortedBy { it.start }) {
+            val last = out.lastOrNull()
+            if (last != null) {
+                val gap = l.start - last.end
+                val span = l.end - last.start
+                val total = last.text.length + 1 + l.text.length
+                if (gap in 0.0..maxGap && total <= maxChars && span <= maxDur) {
+                    out[out.size - 1] = Line(last.start, l.end, last.text + " " + l.text)
+                    merged++
+                    continue
+                }
+            }
+            out.add(l)
+        }
+        return out to merged
+    }
+
     /** (v1643) 📊 تقرير جودة ملف الترجمة: عدد الجمل/مدة العرض/أقصى سرعة حروف/أطول وأقصر جملة/أكبر فجوة — أسطر (عنوان، قيمة) */
     fun report(lines: List<Line>): List<Pair<String, String>> {
         if (lines.isEmpty()) return listOf("الملف" to "فاضي")
@@ -208,6 +229,15 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
         action("🎞", "تحويل سرعة الإطارات", "الترجمة بتسبق/تتأخر تدريجيًا كل ما الفيديو يمشي؟ مطّ الأزمنة (23.976↔25 أو نسبة مخصصة)") { stretchDialog() }
         action("🧹", "تنضيف الوسوم", "بيشيل وسوم HTML وأوصاف الصوت [Music] ورموز ♪ والسطور الفاضية") { cleanAll() }
         action("📊", "تقرير جودة الملف", "عدد الجمل وأسرع سطر وأطول عرض وأكبر فجوة وأي تداخل زمني — بيعرض ويحفظ نسخة نصية") { reportDialog() }
+        action("⚡", "دمج الجمل اللاصقة", "بيلم الجمل القصيرة اللي ورا بعض (المخرجات النمطية للتفريغ الآلي) في جمل أطول مقروءة — وبيحفظ نسخة ‎.merged.srt") {
+            if (lines.isEmpty()) { Notice.show(act, "افتح ملف ترجمة الأول", 2200L); return@action }
+            val (out, n) = SubTools.mergeShort(lines)
+            if (n == 0) { Notice.show(act, "مفيش جمل لاصقة تنفع للدمج", 2400L); return@action }
+            lines = out
+            info.text = "📄 " + fileName + " · " + lines.size + " جملة بعد دمج " + n + " زوج"
+            LogStore.add("📝 SubTools: دمج " + n + " زوج جمل لاصقة في " + fileName)
+            save(out, ".merged.srt")
+        }
         action("➕", "دمج ملف تاني", "بيحط ملفين في واحد مرتّب من غير تكرار الجمل المتطابقة") { pick(REQ_MERGE) }
         action("💾", "حفظ نسخة UTF-8 مظبوطة", "لو الترميز اتصلّح وقت الفتح — احفظ النسخة المظبوطة") { save(lines, ".utf8.srt") }
         col.addView(ui.text("📂 التنزيلات/Subtitler/Subs", 11f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(4)) })

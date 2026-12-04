@@ -132,4 +132,22 @@ class SubToolsJUnit {
         org.junit.Assert.assertTrue(r.getValue("أكبر فجوة بلا كلام").contains("18.6 ث عند 00:20"))
         org.junit.Assert.assertEquals(listOf("الملف" to "فاضي"), SubTools.report(emptyList()))
     }
+
+    @org.junit.Test
+    fun mergeShortContent() {   // (v1644) الدمج: اللاصق بيتلم، البعيد/الطويل بيفضل
+        val (out, n) = SubTools.mergeShort(listOf(
+            SubTools.Line(0.0, 1.0, "أهلًا"),
+            SubTools.Line(1.2, 2.0, "بيك"),                     // فجوة 0.2 → دمج
+            SubTools.Line(5.0, 6.0, "سطر لوحده بعيد"),          // فجوة 3 → لأ
+            SubTools.Line(6.1, 6.6, "t".repeat(70))              // طويل أوي → لأ
+        ))
+        org.junit.Assert.assertEquals(1, n)
+        org.junit.Assert.assertEquals(3, out.size)
+        org.junit.Assert.assertEquals("أهلًا بيك", out[0].text)
+        org.junit.Assert.assertEquals(2.0, out[0].end, 0.0001)
+        org.junit.Assert.assertEquals("سطر لوحده بعيد", out[1].text)
+        org.junit.Assert.assertEquals(0, SubTools.mergeShort(emptyList()).second)
+        val zero = SubTools.mergeShort(listOf(SubTools.Line(0.0, 7.0, "a"), SubTools.Line(7.1, 7.5, "b")))   // عرض مدمج > 6ث → لأ
+        org.junit.Assert.assertEquals(0, zero.second)
+    }
 }
