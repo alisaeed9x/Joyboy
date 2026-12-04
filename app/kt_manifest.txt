@@ -387,3 +387,4 @@ com/tttt/subtitler/DictationQuiz.kt
 com/tttt/subtitler/SentenceOrder.kt
 com/tttt/subtitler/SrsDeck.kt
 com/tttt/subtitler/WordSentence.kt
+com/tttt/subtitler/DailyGoal.kt

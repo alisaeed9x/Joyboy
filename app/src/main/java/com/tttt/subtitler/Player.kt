@@ -5083,9 +5083,36 @@ open class PlayerActivity : Activity(), Host {
             Thread { try { VidStats.add(this, u.toString(), title, sec) } catch (_: Throwable) {} }.start()
         }
     }
+    /** (v1655) 🎯 اختيار هدف المشاهدة اليومي */
+    fun dailyGoalSheet() {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val cur = try { Cfg.int("daily_goal_min", 0) } catch (_: Throwable) { 0 }
+        for (m in DailyGoal.OPTIONS_MIN) {
+            col.addView(ui.text((if (m == cur) "✅ " else "") + DailyGoal.optionLabel(m), 15.5f, if (m == cur) th.accent else th.primary, m == cur).apply {
+                setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = android.view.Gravity.CENTER; isFocusable = true; isClickable = true
+                setOnClickListener {
+                    Cfg.put("daily_goal_min", m.toString())
+                    say(if (m <= 0) "✖ الهدف اليومي اتلغى" else "🎯 هدفك الجديد: " + m + " دقيقة مشاهدة كل يوم")
+                    wordDlg?.dismiss(); vidStatsSheet()
+                }
+            })
+        }
+        wordDlg = ui.sheet(this, "🎯 هدف المشاهدة اليومي", listOf<View>(col), true)
+    }
+
     fun vidStatsSheet() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(ui.text("اليوم: " + VidStats.fmtDur(VidStats.today(this)) + "   ·   الأسبوع: " + VidStats.fmtDur(VidStats.week(this)) + "   ·   الإجمالي: " + VidStats.fmtDur(VidStats.total(this)), 15f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(8)) })
+        val goalMin = try { Cfg.int("daily_goal_min", 0) } catch (_: Throwable) { 0 }
+        if (goalMin > 0) {
+            val todaySec = VidStats.today(this)
+            col.addView(ui.text(DailyGoal.label(todaySec, goalMin), 14f, th.accent, true).apply { setPadding(0, 0, 0, ui.dp(2)) })
+            col.addView(ui.text(DailyGoal.bar(todaySec, goalMin), 16f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) })
+        }
+        col.addView(ui.text("🎯 حدّد هدفك اليومي (" + (if (goalMin > 0) goalMin.toString() + " د" else "مش مفعّل") + ")", 13.5f, th.primary, false).apply {
+            setPadding(0, ui.dp(2), 0, ui.dp(8)); isFocusable = true; isClickable = true
+            setOnClickListener { dailyGoalSheet() }
+        })
         val data = VidStats.series14(this)
         if (data.any { it.second > 0L }) col.addView(StatsChart.view(this, data, th.primary, th.accent, th.muted), LinearLayout.LayoutParams(-1, ui.dp(140)).apply { bottomMargin = ui.dp(8) })
         val top = VidStats.top(this, 5)
