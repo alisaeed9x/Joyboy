@@ -390,3 +390,4 @@ com/tttt/subtitler/WordSentence.kt
 com/tttt/subtitler/DailyGoal.kt
 com/tttt/subtitler/Difficulty.kt
 com/tttt/subtitler/ReaderPage.kt
+com/tttt/subtitler/TransQuiz.kt

@@ -1662,6 +1662,7 @@ open class PlayerActivity : Activity(), Host {
         add("🎧 اختبار السماع") { listeningSheet() }
         add("✍ تمرين الإملاء") { dictationSheet() }
         add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
+        add("🈯 اختبار الترجمة") { transQuizSheet() }
         val dueN = try { SrsDeck.dueCount(this) } catch (_: Throwable) { 0 }
         add("🔁 مراجعة اليوم" + (if (dueN > 0) " (" + dueN + ")" else "")) { dueCardsSheet() }
         add("✍ كوّن جملة من كلماتك") { wordSentenceSheet() }
@@ -5317,6 +5318,45 @@ open class PlayerActivity : Activity(), Host {
         paint()
         wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1659) 🈯 اختبار الترجمة: جملة أصلية و3 ترجمات — اختار الصح =====
+    fun transQuizSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val qs = try { TransQuiz.items(engine.subs, 10, System.currentTimeMillis()) } catch (_: Throwable) { emptyList() }
+        if (qs.isEmpty()) { say("🈯 مفيش جمل مترجمة كفاية للاختبار في الفيديو ده"); return }
+        var qi = 0; var score = 0; var answered = false
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val qT = ui.text("", 16.5f, th.primary, true).apply { setPadding(0, ui.dp(8), 0, ui.dp(6)) }
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val chCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(qT); col.addView(fbT); col.addView(chCol)
+        fun paint() {
+            if (qi >= qs.size) {
+                progT.text = ""; qT.text = "🏁"; fbT.text = ClozeQuiz.summary(score, qs.size)
+                chCol.removeAllViews()
+                chCol.addView(ui.fsBtn("🔄 العب تاني") { transQuizSheet() })
+                return
+            }
+            val q = qs[qi]; answered = false
+            progT.text = "سؤال " + (qi + 1) + " من " + qs.size
+            qT.text = "«" + q.original + "»"
+            fbT.text = ""
+            chCol.removeAllViews()
+            for (ch in q.choices) chCol.addView(ui.fsBtn(ch) { v ->
+                if (answered) return@fsBtn
+                answered = true
+                val ok = ch == q.answer
+                if (ok) score++
+                v.text = (if (ok) "✅ " else "❌ ") + ch
+                if (!ok) fbT.text = "الصح: " + q.answer
+                qi++
+                chCol.postDelayed({ paint() }, if (ok) 900L else 2200L)
+            })
+        }
+        paint()
+        wordDlg = ui.sheet(this, "🈯 اختبار الترجمة", listOf<View>(col), true)
     }
 
     // ===== (v1652) 🧩 لغز ترتيب الجملة: كلمات متلخبطة — رتّبها بالضغط =====
