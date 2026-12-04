@@ -1659,6 +1659,7 @@ open class PlayerActivity : Activity(), Host {
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
+        add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4872,6 +4873,43 @@ open class PlayerActivity : Activity(), Host {
         }
         wordDlg = ui.sheet(this, "📊 إحصائيات المشاهدة", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    /** (v1615) 📤 مشاركة الجملة الظاهرة ككارت PNG: بيترسم في الخلفية، بيتحفظ في التنزيلات/Subtitler/Cards، وبعدين نافذة المشاركة */
+    fun shareQuoteCard() {
+        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
+        if (sub == null || (sub.translated.isBlank() && sub.original.isBlank())) { say("مفيش جملة ظاهرة دلوقتي — وقّف على جملة وجرّب تاني"); return }
+        val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
+        val ms = (pos * 1000).toLong()
+        say("📤 بنرسم الكارت…")
+        Thread {
+            try {
+                val bmp = QuoteCard.render(sub.translated, sub.original, title, ms, th.accent)
+                val dir = java.io.File(cacheDir, "cards"); dir.mkdirs()
+                val f = java.io.File(dir, "quote-" + System.currentTimeMillis() + ".png")
+                f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                try {   // نسخة دائمة في التنزيلات (تجاهل أي فشل — المشاركة هي الأساس)
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        val cv = android.content.ContentValues().apply {
+                            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
+                            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Subtitler/Cards")
+                        }
+                        contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)?.let { u2 -> contentResolver.openOutputStream(u2)?.use { it.write(f.readBytes()) } }
+                    }
+                } catch (_: Throwable) {}
+                h.post {
+                    try {
+                        if (isFinishing || isDestroyed) return@post
+                        val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
+                            .putExtra(android.content.Intent.EXTRA_STREAM, FmUtil.uriFor(this@PlayerActivity, f))
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(android.content.Intent.createChooser(i, "📤 شارك الكارت"))
+                    } catch (e: Throwable) { LogStore.err("Player:quotecard", e); say("⚠ المشاركة مكملتش — الكارت اتحفظ في التنزيلات/Subtitler/Cards") }
+                }
+            } catch (e: Throwable) { LogStore.err("Player:quotecard", e); h.post { say("⚠ رسم الكارت فشل") } }
+        }.start()
     }
 
     /** (v469) B9: استخراج الفصول من نص وصف — سطور تبدأ بطابع زمني (0:00 / 12:34 / 1:02:03) وبعدها عنوان */

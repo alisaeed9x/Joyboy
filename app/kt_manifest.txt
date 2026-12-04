@@ -235,6 +235,7 @@ com/tttt/subtitler/SilenceSkip.kt
 com/tttt/subtitler/WordBook.kt
 com/tttt/subtitler/VidMarks.kt
 com/tttt/subtitler/VidStats.kt
+com/tttt/subtitler/QuoteCard.kt
 com/tttt/subtitler/SubPick.kt
 com/tttt/subtitler/SubSelect.kt
 com/tttt/subtitler/SubStyle.kt
