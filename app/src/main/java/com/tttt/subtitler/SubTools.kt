@@ -92,7 +92,7 @@ object SubTools {
         if (badCount(utf) == 0 && (arabCount(utf) > 0 || utf.none { it.code > 127 && it.code < 0x100 && !it.isLetterOrDigit() })) return utf to false
         val cp = try { String(bytes, charset("windows-1256")) } catch (_: Throwable) { "" }
         if (cp.isNotEmpty() && arabCount(cp) > arabCount(utf)) return cp to true
-        return utf to badCount(utf) > 0
+        return utf to (badCount(utf) > 0)
     }
 
     /** إزاحة كل التوقيتات (ثواني، سالب مسموح) — الجمل اللي مدتها بتبقى صفر أو أقل بتتشال */
