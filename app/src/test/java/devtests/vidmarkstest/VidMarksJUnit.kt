@@ -36,4 +36,10 @@ class VidMarksJUnit {
         assertEquals(300L, back["content://b"]!![0].ts)
         assertTrue(back["content://b"]!![0].label.isEmpty())
     }
+
+    @org.junit.Test
+    fun exportTextContent() {   // (v1627) نص المشاركة: عنوان + سطر لكل علامة بالوقت والوصف
+        val txt = VidMarks.exportText("فيلم", listOf(VidMarks.Mark(65_000, "جملة مهمة", 1L), VidMarks.Mark(9_000, "البداية", 2L)))
+        org.junit.Assert.assertEquals("🔖 علامات «فيلم»\n01:05  ·  جملة مهمة\n00:09  ·  البداية", txt)
+    }
 }

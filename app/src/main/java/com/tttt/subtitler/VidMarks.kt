@@ -16,6 +16,13 @@ object VidMarks {
     private fun file(ctx: Context) = File(ctx.filesDir, "video_marks.json")
 
     /** دمج علامة جديدة: أقرب من ٥ ثواني لعلامة موجودة ← بيحدّثها (مكانها + وصفها)، وإلا بيضيف ويرتّب */
+    /** (v1627) تصدير العلامات كنص للمشاركة/النسخ: عنوان + سطر لكل علامة (وقت · وصف) */
+    fun exportText(title: String, marks: List<Mark>): String {
+        val sb = StringBuilder("🔖 علامات «" + title.trim() + "»")
+        for (m in marks) sb.append('\n').append(PlayerLogic.clock(m.ms)).append("  ·  ").append(m.label)
+        return sb.toString()
+    }
+
     fun merge(list: ArrayList<Mark>, m: Mark): Boolean {
         val i = list.indexOfFirst { Math.abs(it.ms - m.ms) < 5000L }
         if (i >= 0) { list[i] = m; return false }

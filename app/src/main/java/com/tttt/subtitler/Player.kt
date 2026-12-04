@@ -4873,6 +4873,12 @@ open class PlayerActivity : Activity(), Host {
         }
         col.addView(ui.text("ضغطة مطوّلة على أي علامة بتمسحها", 11f, th.muted, false).apply { setPadding(0, ui.dp(6), 0, 0) })
         val footer = listOf<View>(ui.fsBtn("🗑 مسح كل العلامات") { _ -> VidMarks.clear(this@PlayerActivity, key); wordDlg?.dismiss(); say("🗑 كل العلامات اتمسحت") })
+        col.addView(ui.fsBtn("📤 شارك العلامات كنص") { _ ->
+            try {
+                val t = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { u.lastPathSegment ?: "" }
+                startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, VidMarks.exportText(t, marks)), "📤 شارك علامات الفيديو"))
+            } catch (e: Throwable) { LogStore.err("Player:vidmarks", e) }
+        })
         wordDlg = ui.sheet(this, "🔖 علامات الفيديو (" + marks.size + ")", listOf<View>(col), true, {}, 0f, false, footer)
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
@@ -5125,6 +5131,12 @@ open class PlayerActivity : Activity(), Host {
                         col.addView(ui.text(r.label + ":  " + r.value, 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
                     }
                     if (::engine.isInitialized) col.addView(ui.text("جمل الترجمة الحالية:  " + (try { engine.subs.size } catch (_: Throwable) { 0 }), 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    col.addView(ui.fsBtn("📤 شارك المعلومات كنص") { _ ->
+                        try {
+                            val txt = "🎬 " + title + "\n" + rows.joinToString("\n") { it.label + ": " + it.value }
+                            startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, txt), "📤 شارك معلومات الفيديو"))
+                        } catch (e: Throwable) { LogStore.err("Player:vidinfo", e) }
+                    })
                     wordDlg = ui.sheet(this, "🎬 معلومات الفيديو", listOf<View>(col), true)
                     wordDlg?.show()
                 } catch (e: Throwable) { LogStore.err("Player:vidinfo", e) }
