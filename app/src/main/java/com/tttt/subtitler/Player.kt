@@ -1346,6 +1346,43 @@ open class PlayerActivity : Activity(), Host {
         }.also { it.isDaemon = true }.start()
     }
 
+    /** (v1680 — بطلب علي) «تفريغ بس» ← ترجمة النص المتفرّغ بجوجل المجاني (من غير مفتاح) وتتحط في خانة الترجمة. النص الأصلي بيفضل زي ما هو */
+    private fun gTrTranscript() {
+        if (alignBusy || netBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
+        val snap = engine.subs.toList()
+        netBusy = "🌐 بترجم النص بجوجل…"; alignBusy = true
+        Thread {
+            try {
+                val src = snap.map { it.original.replace("\n", " ").trim() }
+                val out = ArrayList<String?>()
+                var i = 0
+                while (i < src.size && !(isFinishing || isDestroyed)) {
+                    val chunk = ArrayList<String>(); var chars = 0
+                    while (i < src.size && chunk.size < 40 && chars < 3200) { chunk.add(src[i]); chars += src[i].length + 1; i++ }
+                    val tr = try { GFreeTr.translate(chunk, "ar", "auto") { isFinishing || isDestroyed } } catch (_: Throwable) { chunk.map { null } }
+                    for (k in chunk.indices) out.add(tr.getOrNull(k))
+                    val d = i; sfNote("🌐 بترجم… " + d + "/" + src.size, 2500L)
+                }
+                if (out.size < snap.size) { sfNote("⏹ الترجمة اتوقفت", 3000L); return@Thread }
+                val ok = out.count { !it.isNullOrBlank() }
+                if (ok == 0) { sfNote("⚠ جوجل ما رجّعش ترجمة — اتأكد من النت وجرّب تاني", 6000L); return@Thread }
+                runOnUiThread {
+                    try {
+                        if (engine.subs.size != snap.size) { say("النص اتغيّر أثناء الترجمة — جرّب تاني"); return@runOnUiThread }
+                        engine.saveVersion("قبل ترجمة جوجل للتفريغ")
+                        val cur = engine.subs
+                        engine.importSubs(cur.mapIndexed { n, q -> val t = out.getOrNull(n); if (t.isNullOrBlank()) q else q.copy(translated = t.trim()) })
+                        dirty = true; curIdx = -2
+                        Thread { try { engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:gTrSave", e) } }.start()
+                        sfNote("✅ اتترجم " + ok + " من " + snap.size + " جملة بجوجل — النسخة القديمة محفوظة في «النسخ». ما اتجرّبش على جهاز", 8000L)
+                    } catch (e: Throwable) { LogStore.err("Player:gTr", e); say("⚠ مقدرتش أطبّق الترجمة") }
+                }
+            } catch (e: Throwable) { LogStore.err("Player:gTrTx", e); sfNote("⚠ فشلت الترجمة: " + (e.message ?: "").take(60), 6000L) }
+            finally { alignBusy = false; netBusy = "" }
+        }.also { it.isDaemon = true }.start()
+    }
+
     private fun subHunt(site: Int) {
         val nm = vidNames(); val info = SubName.build(nm.first, nm.second)
         runOnUiThread {
@@ -2906,16 +2943,15 @@ open class PlayerActivity : Activity(), Host {
             dismissStrip()
             if (noSub) { noSub = false; if (!ccOn) ccToggleFn() }
             // (v1126) تفريغ على فيديو متفرّغ/مترجم بالكامل: كان بيطلع «مترجم 100%» ويقف من غير ما يبان إنه بدأ — دلوقتي بيعرض النص الأصلي ويقول السبب صراحة
-            if (engine.transOnly) {
+            // (v1680 — بطلب علي) «مترجم 100%» و«متفرّغ 100%» اتوحّدوا: إشعار واحد + شيت إعادة واحد، والنص بيتغيّر حسب النوع
+            val txDone = try { engine.transOnly } catch (_: Throwable) { false }
+            if (txDone) {
                 try { if (::engine.isInitialized && !remote) engine.origView = true } catch (_: Throwable) {}
                 touchSubs()
                 LogStore.add("✍ تفريغ: الفيديو متفرّغ بالكامل — اتعرض النص الأصلي واتفتح شيت الإعادة")
-                Notice.show(this, "✍ الفيديو ده متفرّغ بالفعل 100% — عرضت النص الأصلي، اختار تعيد من فين", 4200L)
-                if (!auto && !asked && !remote) h.post { try { trStartSheet(window.decorView) } catch (_: Throwable) {} }   // (v1379) الشيت الجديد   // (v1374 — بطلب علي) الإعادة متاحة في التفريغ برضه
-                return
             }
-            Notice.show(this, "✓ الفيديو ده مترجم 100% — اختار تعيد من فين", 3600L)
-            if (!auto && !asked && !remote) h.post { try { trStartSheet(window.decorView) } catch (_: Throwable) {} }   // (v1379) الشيت الجديد   // (v1374 — بطلب علي) كانت بتتجاهل الدايلوج في التصميم الجديد فمابيحصلش حاجة
+            if (!auto && !asked && !remote) h.post { try { trStartSheet(window.decorView) } catch (_: Throwable) {} }   // (v1680) نافذة واحدة بعنوان «مترجم/متفرّغ 100%» بدل إشعار + شيت
+            else Notice.show(this, if (txDone) "✍ الفيديو ده متفرّغ بالفعل 100% — عرضت النص الأصلي" else "✓ الفيديو ده مترجم 100%", 3600L)
             return
         }
         // (v685 → v1566 — قرار علي) سؤال «في ترجمة محفوظة» اتشال بالكامل: المحفوظ الناقص بيتكمّل دايمًا من غير سؤال (الإعادة من الصفر من 🗂 / «ترجم من الأول وجديد»)
@@ -3559,20 +3595,22 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v741) قايمة «ترجم»: قبل البداية = 3 أنظمة ترجمة + نظامين تفريغ · بعد البداية = تحكم (إيقاف/إلغاء) + أدوات + الإعدادات */
-    private var sfChoicePop: android.widget.PopupWindow? = null   // (v1679) نسخة واحدة بس من شيت «فيه ترجمة جاهزة»
+    // (v1680 — بطلب علي) كل نوافذ «الترجمة جاهزة» (سوفت سب · مترجم 100% · متفرّغ 100%) بقت نافذة واحدة في نص الشاشة (مش فوق/تحت الزرار) ونسخة واحدة بس
+    private var readyDlg: android.app.Dialog? = null
+    private fun readyDlgGuard(): Boolean {
+        try { if (readyDlg?.isShowing == true) return false } catch (_: Throwable) {}
+        try { trMenuPop?.let { if (it.isShowing) it.dismiss() } } catch (_: Throwable) {}
+        return true
+    }
     private fun sfChoiceDialog(anchor: View) {
         val key = uri?.toString() ?: ""
         softAskedFor = key
-        // (v1679) الشيت ده كان بيتفتح من أكتر من مدخل (تلقائي بمرساة الشاشة + زرار ترجم بمرساة الزرار) فبيظهر نسختين: فوق الزرار وتحته. دلوقتي لو مفتوح بنرجع، وأي قايمة ترجمة تانية مفتوحة بتتقفل
-        try { if (sfChoicePop?.isShowing == true) return } catch (_: Throwable) {}
-        try { trMenuPop?.let { if (it.isShowing) it.dismiss() } } catch (_: Throwable) {}
-        val col = LinearLayout(this)
-        fun close() { try { sfChoicePop?.dismiss() } catch (_: Throwable) {}; trMenuPop?.dismiss() }
-        col.addView(shHead("💬 فيه ترجمة جاهزة للفيديو ده", "سوفت سب — تترجم هي ولا تترجم الصوت بالباتشات؟"))
-        col.addView(shRow("💬 ترجمة السوفت سب", sfSideName().ifBlank { "ملف الترجمة" }) { close(); sfEngineChoice("السوفت سب") { e -> sfRun("soft", e) } })
-        col.addView(shRow("⚡ ترجمة بالباتشات زي زمان", "من الصوت — والسوفت سب بيتقفل") { close(); sfBatchFresh = true; trAsked = true; h.post { translateMenu(anchor) } })
-        trMenuPop = showSheet(anchor, col, 320, "sfChoice") { pw -> if (trMenuPop === pw) trMenuPop = null; if (sfChoicePop === pw) sfChoicePop = null }
-        sfChoicePop = trMenuPop
+        if (!readyDlgGuard()) return
+        readyDlg = shDialog(320) { col, close ->
+            col.addView(shHead("💬 فيه ترجمة جاهزة للفيديو ده", "سوفت سب — تترجم هي ولا تترجم الصوت بالباتشات؟"))
+            col.addView(shRow("💬 ترجمة السوفت سب", sfSideName().ifBlank { "ملف الترجمة" }) { close(); h.post { sfEngineChoice("السوفت سب") { e -> sfRun("soft", e) } } })
+            col.addView(shRow("⚡ ترجمة بالباتشات زي زمان", "من الصوت — والسوفت سب بيتقفل") { close(); sfBatchFresh = true; trAsked = true; h.post { translateMenu(anchor) } })
+        }
     }
 
     /** (v1326) قسم اختيار نظام الترجمة — نفس الصفوف في دايلوج «ترجم» (الشاشة الموحدة) وفي شيت المحرك (ضغطة مطوّلة على «ترجم») */
@@ -3685,12 +3723,16 @@ open class PlayerActivity : Activity(), Host {
     private var trStartArmed = false
     private fun trStartSheet(anchor: View, armed: Boolean = false) {
         val armedNow = armed || trStartArmed; trStartArmed = false
-        shDialog(320) { col, close ->
+        if (!readyDlgGuard()) return
+        readyDlg = shDialog(320) { col, close ->
             val started = engineStarted
             val paused = ::engine.isInitialized && engine.userPaused
             val modeNow = modeName()
-            col.addView(shHead("🌐 الترجمة", if (started) (trPct.toString() + "% · " + subCountNow() + " جملة") else "اختار وهيبدأ على طول"))
+            val done100 = try { ::engine.isInitialized && engine.fullyDone() } catch (_: Throwable) { false }   // (v1680) مترجم/متفرّغ 100%
+            val txOnly = try { ::engine.isInitialized && engine.transOnly } catch (_: Throwable) { false }
+            col.addView(shHead(if (done100) (if (txOnly) "✍ الفيديو ده متفرّغ 100%" else "✓ الفيديو ده مترجم 100%") else "🌐 الترجمة", if (done100) "اختار تعيد من فين" else if (started) (trPct.toString() + "% · " + subCountNow() + " جملة") else "اختار وهيبدأ على طول"))
             col.addView(shNote("الوضع الحالي: " + modeNow))   // (v1379 — بطلب علي) سطر الوضع الحالي فوق الزراير
+            if (txOnly && ::engine.isInitialized && engine.subs.isNotEmpty()) col.addView(shRow("🌐 ترجم النص بجوجل", "مجاني · من غير مفتاح · النص الأصلي بيفضل") { close(); h.post { gTrTranscript() } })   // (v1680)
             val start = {   // كمّل ويلا ابدا نفس الإجراء: استكمال أو بدء بالمود الحالي
                 if (trComplete()) say("✅ الترجمة كاملة 100%")
                 else if (started && paused) beginTranslate()
