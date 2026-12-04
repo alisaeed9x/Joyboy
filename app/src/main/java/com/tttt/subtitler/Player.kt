@@ -4736,7 +4736,8 @@ open class PlayerActivity : Activity(), Host {
                 try {
                     if (isFinishing || isDestroyed) return@post
                     if (meaning.isNullOrBlank() || meaning.equals(word, ignoreCase = true)) { say("⚠ معنى «" + word + "» مش متاح دلوقتي — تأكد من النت"); return@post }
-                    WordBook.add(this, WordBook.Entry(word, meaning, sentence, System.currentTimeMillis()))
+                    val srcT = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
+                    WordBook.add(this, WordBook.Entry(word, meaning, sentence, System.currentTimeMillis(), srcT))
                     val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                     col.addView(ui.text(word, 20f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(4)) })
                     col.addView(ui.text(meaning, 17f, th.accent, true).apply { setPadding(0, 0, 0, ui.dp(8)) })
@@ -4747,10 +4748,15 @@ open class PlayerActivity : Activity(), Host {
             }
         }.start()
     }
+    private var wbOnlyVid = false
     fun wordBookSheet() {
-        val list = WordBook.all(this)
-        if (list.isEmpty()) { say("📒 الدفتر فاضي لسه — دوّر على معنى أي كلمة من سطر ظاهر"); return }
+        val all = WordBook.all(this)
+        if (all.isEmpty()) { say("📒 الدفتر فاضي لسه — دوّر على معنى أي كلمة من سطر ظاهر"); return }
+        val vidT = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
+        val list = if (wbOnlyVid) WordBook.bySrc(all, vidT) else all
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (vidT.isNotBlank() && all.any { it.src.isNotBlank() }) col.addView(ui.fsBtn(if (wbOnlyVid) "📒 اعرض الكل (" + all.size + ")" else "🎬 كلمات الفيديو ده بس (" + WordBook.bySrc(all, vidT).size + ")") { _ -> wbOnlyVid = !wbOnlyVid; wordDlg?.dismiss(); wordBookSheet() })
+        if (list.isEmpty()) { col.addView(ui.text("مفيش كلمات محفوظة من الفيديو ده لسه", 13f, th.muted, false)) }
         for (e in list.take(60)) {
             col.addView(ui.text(e.word + "  =  " + e.meaning, 15f, th.primary, true).apply { setPadding(0, ui.dp(4), 0, 0) })
             if (e.sentence.isNotBlank()) col.addView(ui.text("«" + e.sentence + "»", 12f, th.muted, false).apply { setPadding(0, 0, 0, ui.dp(4)) })
@@ -4814,7 +4820,8 @@ open class PlayerActivity : Activity(), Host {
         if (entries.size > 60) col.addView(ui.text("… و " + (entries.size - 60) + " كلمة كمان — احفظ الكل في الدفتر أو صدّر", 12f, th.muted, false))
         val footer = listOf<View>(
             ui.fsBtn("📒 احفظ الكل في دفتر الكلمات (" + entries.size + ")") { _ ->
-                for (e in entries) WordBook.add(this, e)
+                val srcT = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
+                for (e in entries) WordBook.add(this, if (e.src.isBlank()) e.copy(src = srcT) else e)
                 wordDlg?.dismiss(); say("📒 اتحفظ " + entries.size + " كلمة في الدفتر")
             },
             ui.fsBtn("💾 تصدير كملف نصي") { _ ->

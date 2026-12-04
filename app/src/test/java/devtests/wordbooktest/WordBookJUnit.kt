@@ -58,4 +58,15 @@ class WordBookJUnit {
         assertTrue(WordBook.freqTop(emptyList(), emptySet(), 10).isEmpty())
     }
 
+
+    @org.junit.Test
+    fun srcTaggingAndFilter() {   // (v1630) علامة الفيديو المصدر: افتراضي فاضي + فلترة بالمصدر
+        val a = com.tttt.subtitler.WordBook.Entry("hello", "أهلا", "", 1L)
+        org.junit.Assert.assertEquals("", a.src)   // المدخلات القديمة من غير مصدر
+        val b = a.copy(src = "فيلم")
+        val list = listOf(a, b, b.copy(word = "cat"))
+        val f = com.tttt.subtitler.WordBook.bySrc(list, "فيلم")
+        org.junit.Assert.assertEquals(2, f.size)
+        org.junit.Assert.assertTrue(f.all { it.src == "فيلم" })
+    }
 }

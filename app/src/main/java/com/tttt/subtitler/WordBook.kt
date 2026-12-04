@@ -14,7 +14,7 @@ import java.io.File
  *  وبتتحفظ مع الجملة اللي جات فيها في «دفتر الكلمات» (JSON على الجهاز) مع تصدير نصي.
  *  المنطق النقي (wordsOf / exportText / cleanWord) من غير أندرويد بيختبره wordbooktest على JVM. ما اتجرّبش على جهاز. */
 object WordBook {
-    data class Entry(val word: String, val meaning: String, val sentence: String, val ts: Long)
+    data class Entry(val word: String, val meaning: String, val sentence: String, val ts: Long, val src: String = "")   // (v1630) src = عنوان الفيديو اللي الكلمة اتحفظت منه ("" للقديم)
 
     private var loaded = false
     private val items = ArrayList<Entry>()
@@ -29,7 +29,7 @@ object WordBook {
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
                 val w = o.optString("word"); val m = o.optString("meaning")
-                if (w.isNotBlank() && m.isNotBlank()) items.add(Entry(w, m, o.optString("sentence"), o.optLong("ts")))
+                if (w.isNotBlank() && m.isNotBlank()) items.add(Entry(w, m, o.optString("sentence"), o.optLong("ts"), o.optString("src")))
             }
         } catch (e: Throwable) { LogStore.err("WordBook:load", e) }
     }
@@ -37,7 +37,7 @@ object WordBook {
     @Synchronized private fun save(ctx: Context) {
         try {
             val arr = JSONArray()
-            for (e in items) arr.put(JSONObject().put("word", e.word).put("meaning", e.meaning).put("sentence", e.sentence).put("ts", e.ts))
+            for (e in items) arr.put(JSONObject().put("word", e.word).put("meaning", e.meaning).put("sentence", e.sentence).put("ts", e.ts).put("src", e.src))
             file(ctx).writeText(arr.toString(), Charsets.UTF_8)
         } catch (e: Throwable) { LogStore.err("WordBook:save", e) }
     }
@@ -93,7 +93,10 @@ object WordBook {
     }
 
     /** نص التصدير: سطر لكل كلمة «كلمة = معنى · «الجملة»» */
-    fun exportText(list: List<Entry>): String = list.joinToString("\n") { it.word + " = " + it.meaning + (if (it.sentence.isNotBlank()) "   ·   «" + it.sentence + "»" else "") }
+    /** (v1630) كلمات فيديو معين بس */
+    fun bySrc(list: List<Entry>, src: String): List<Entry> = list.filter { it.src == src }
+
+    fun exportText(list: List<Entry>): String = list.joinToString("\n") { it.word + " = " + it.meaning + (if (it.sentence.isNotBlank()) "   ·   «" + it.sentence + "»" else "") + (if (it.src.isNotBlank()) "   ·   🎬 " + it.src else "") }
 
     /** تصدير الدفتر كملف نصي في التنزيلات/Subtitler — بيرجع اسم الملف أو يرمي */
     fun export(ctx: Context): String {
