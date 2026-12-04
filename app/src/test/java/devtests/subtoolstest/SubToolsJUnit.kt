@@ -101,4 +101,19 @@ class SubToolsJUnit {
         assertFalse(ls.any { it.text.contains("{") || it.text.contains("ignored") })
     }
 
+
+    @org.junit.Test
+    fun stretchScalesAndDrops() {   // (v1642) المطّ الزمني: كل الأزمنة × النسبة، الجمل الصفرية بتتشال، النسب الشاذة مرفوضة
+        val l = listOf(SubTools.Line(10.0, 12.0, "أ"), SubTools.Line(0.1, 0.2, "ب"))
+        val out = SubTools.stretch(l, 0.5)
+        org.junit.Assert.assertEquals(2, out.size)
+        org.junit.Assert.assertEquals(5.0, out[0].start, 0.0001)
+        org.junit.Assert.assertEquals(6.0, out[0].end, 0.0001)
+        org.junit.Assert.assertEquals("أ", out[0].text)
+        org.junit.Assert.assertEquals(0.05, out[1].start, 0.0001)
+        val same = SubTools.stretch(l, 3.0)   // بره المجال → يرجع زي ما هو
+        org.junit.Assert.assertTrue(same === l)
+        val dead = SubTools.stretch(listOf(SubTools.Line(-2.0, -1.0, "ق")), 1.0)   // كلها سالبة
+        org.junit.Assert.assertTrue(dead.isEmpty())
+    }
 }

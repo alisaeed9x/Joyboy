@@ -105,6 +105,15 @@ object SubTools {
     private val HI = Regex("\\[[^\\]]{0,60}]")
     private val MUSIC = Regex("[♪♫]+")
     /** تنضيف سطر: وسوم HTML · أقواس وصف الصوت [APPLAUSE] · رموز الموسيقى · مسافات زيادة */
+    /** (v1642) مطّ زمني بنسبة ثابتة (تحويل 23.976↔25 إطار): كل الأزمنة × factor — الجمل اللي بقت صفرية/سالبة بتتشال */
+    fun stretch(lines: List<Line>, factor: Double): List<Line> {
+        if (factor <= 0.5 || factor >= 2.0) return lines
+        return lines.mapNotNull { l ->
+            val st = l.start * factor; val en = l.end * factor
+            if (en <= 0.0 || en <= st) null else Line(st, en, l.text)
+        }
+    }
+
     fun cleanLine(t: String): String = t.replace(TAG, "").replace(MUSIC, "")
         .lines().joinToString("\n") { ln ->
             val c = HI.replace(ln, "").trim().replace(Regex("\\s{2,}"), " ")
@@ -170,6 +179,7 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
         action("📂", "فتح ملف ترجمة (SRT)", "بيقرأ UTF-8 وWindows-1256 وبيصلّح الترميز المتكسر لوحده", false) { pick(REQ_MAIN) }
         action("🌐", "ترجم الملف للعربي", "بالمترجم المجاني (من غير مفاتيح) — بيحفظ نسخة ‎.ar.srt‎ في التنزيلات") { translateAll() }
         action("⏱", "إزاحة التوقيت", "قدّم أو أخّر كل الجمل برقم واحد (بالثانية أو المللي)") { shiftDialog() }
+        action("🎞", "تحويل سرعة الإطارات", "الترجمة بتسبق/تتأخر تدريجيًا كل ما الفيديو يمشي؟ مطّ الأزمنة (23.976↔25 أو نسبة مخصصة)") { stretchDialog() }
         action("🧹", "تنضيف الوسوم", "بيشيل وسوم HTML وأوصاف الصوت [Music] ورموز ♪ والسطور الفاضية") { cleanAll() }
         action("➕", "دمج ملف تاني", "بيحط ملفين في واحد مرتّب من غير تكرار الجمل المتطابقة") { pick(REQ_MERGE) }
         action("💾", "حفظ نسخة UTF-8 مظبوطة", "لو الترميز اتصلّح وقت الفتح — احفظ النسخة المظبوطة") { save(lines, ".utf8.srt") }
@@ -282,6 +292,34 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
                 lines = SubTools.shift(lines, v)
                 LogStore.add("📝 SubTools: إزاحة " + v + "ث ← " + lines.size + " جملة")
                 d.dismiss(); paint(); save(lines, ".shifted.srt")
+            }
+        }, lp(-1, -2, 8))
+        d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
+    }
+
+    private fun stretchDialog() {
+        val d = GDialog(act); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val bx = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = ui.box(th.card, th.border, 18) }
+        bx.addView(ui.text("🎞 تحويل سرعة الإطارات (مطّ زمني)", 15.5f, th.primary, true))
+        bx.addView(ui.text("لو الترجمة مظبوطة في الأول وبتبعد تدريجيًا مع الوقت: غالبًا الفيديو 23.976 إطار والترجمة 25 (أو العكس). اختار التحويل أو اكتب نسبة.", 12f, th.muted).apply { setPadding(0, dp(4), 0, dp(6)) })
+        fun applyF(f: Double, tag: String) {
+            val out = SubTools.stretch(lines, f)
+            if (out === lines || out.isEmpty()) { Notice.show(act, "النسبة مش منطقية", 2200L); return }
+            LogStore.add("📝 SubTools: مطّ ×" + f + " ← " + out.size + " جملة")
+            lines = out; d.dismiss(); paint(); save(out, tag)
+        }
+        bx.addView(ui.text("🎬 الفيديو 23.976 والترجمة 25 (بطّئ الترجمة ×0.959)", 14f, th.primary, true).apply {
+            gravity = Gravity.CENTER; minHeight = dp(42); setOnClickListener { applyF(23.976 / 25.0, ".23_976.srt") } }, lp(-1, -2, 8))
+        bx.addView(ui.text("🎬 الفيديو 25 والترجمة 23.976 (سرّع الترجمة ×1.0427)", 14f, th.primary, true).apply {
+            gravity = Gravity.CENTER; minHeight = dp(42); setOnClickListener { applyF(25.0 / 23.976, ".25fps.srt") } }, lp(-1, -2, 8))
+        val et = ui.input("نسبة مخصصة — مثال: 1.043", "", 1)
+        bx.addView(et, lp(-1, -2))
+        bx.addView(ui.text("✅ طبّق النسبة المخصصة", 14f, th.primary, true).apply {
+            gravity = Gravity.CENTER; minHeight = dp(42)
+            setOnClickListener {
+                val v = et.text.toString().trim().replace("٫", ".").replace("٬", ".").toDoubleOrNull()
+                if (v == null || v <= 0.5 || v >= 2.0) { Notice.show(act, "اكتب نسبة بين 0.5 و 2.0", 2400L); return@setOnClickListener }
+                applyF(v, ".stretched.srt")
             }
         }, lp(-1, -2, 8))
         d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
