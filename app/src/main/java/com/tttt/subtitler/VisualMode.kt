@@ -22,7 +22,7 @@ class VisBox(
 class VisFrame(val t: Double, val boxes: List<VisBox>, val dur: Double = VisualMode.SNAP_DUR)
 
 /**
- * الوضع البصري (v206): خوارزمية «الهجين» منقولة من نسخة الـ HTML.
+ * الوضع البصري (v206): خوارزمية دمج النصوص منقولة من نسخة الـ HTML.
  * فريم كل ثانية (أو نص ثانية في الالتقاط الحي) ← تخطّي لو مفيش تغيير بصري ← تخطّي لو مفيش نص ← طابور 30 فريم ←
  * مجموعات 6 فريمات في صورة شبكة واحدة (أرقام + مسطرة مواضع) ← المحرك بالتوازي ← خريطة زمنية بمفتاح ربع ثانية
  * (دمج + حد أدنى للعرض + فلتر شعارات + إزالة تكرار الحدود) ← لوج وأحداث ظهور/اختفاء. المنطق الصرف في HybridVis.kt.
@@ -54,7 +54,7 @@ class VisualMode(
         const val SNAP_DUR = 6.0        // ثواني عرض نتيجة اللقطة
         const val REST_MIN = 2_500L     // أقل راحة لنفس المفتاح بين طلبين
         const val REST_MAX = 20_000L
-        /** (v249) تشغيل تلقائي مع فتح أي فيديو — الافتراضي **مقفول**: الوضع البصري ما بيشتغلش لوحده إلا من البريسيتس (أو زرار 👁 / الإعدادات). مفتاح مستقل `vis_open_auto` عشان بريست بيكتب `tr_src=hybrid` ما يفتحش التشغيل التلقائي عند فتح الفيديو */
+        /** (v249) تشغيل تلقائي مع فتح أي فيديو — الافتراضي **مقفول**: الوضع البصري ما بيشتغلش لوحده إلا من البريسيتس (أو زرار 👁 / الإعدادات). مفتاح مستقل `vis_open_auto` عشان بريست بيكتب `tr_src=visual` ما يفتحش التشغيل التلقائي عند فتح الفيديو */
         fun auto(): Boolean = try { Cfg.bool("vis_open_auto", false) } catch (_: Throwable) { false }
         /** (v1530) خانة «📝 ترجمة الهاردسب كمان» من عقد المحرك الحالي (افتراضيها ON): ON = الوضع البصري بيترجم الهاردسب المحروق كمان · OFF = بيترجم كل نص على الشاشة عدا الهاردسب */
         fun hardOn(): Boolean = try {
@@ -65,10 +65,9 @@ class VisualMode(
         const val HARD_EXTRA = "\n\n✅✅✅ وضع ترجمة الهارد سب (يغلب أي شيء قبله): الترجمة المحروقة (hardsub) المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية هي المطلوب الأساسي — سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. سجّل كمان أي نصوص تانية مكتوبة في الصورة (لافتات، عناوين، كروت، كتابات). الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         const val HARD_ONLY_EXTRA = "\n\n🔥🔥🔥 وضع الهاردسب فقط (يغلب أي شيء قبله): المطلوب الوحيد هو الترجمة المحروقة (hardsub) — سطور الحوار المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية. سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. ممنوع منعًا باتًا تسجيل أي نص تاني في الصورة (لافتات، عناوين، كروت، كتابات، أسماء) — تجاهلها كلها تمامًا. الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         /** (v1550) التعليمة الزيادة على برومبت البصري من نقطة واحدة: وضع هاردسب بس ← الهاردسب فقط · الخانة مفعّلة ← هاردسب + باقي النصوص · مقفولة ← من غير الهاردسب */
-        fun hardExtra(): String = when (EngineRegistry.visionScope()) {   // (v1561) اختيارات البصري التلاتة: 0 عادية · 1 + هاردسب · 2 هاردسب بس
+        fun hardExtra(): String = when (EngineRegistry.visionScope()) {   // (v1711) اختيارين: 0 عادية (من غير هاردسب) · 1 هاردسب بس — الكومبو اتشال
             0 -> NO_HARD_EXTRA
-            1 -> HARD_EXTRA + hardLangLine()
-            2 -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine()
+            1 -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine()
             else -> when { SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine(); hardOn() -> HARD_EXTRA + hardLangLine(); else -> NO_HARD_EXTRA }
         }
         /** (v1556) من خط الهاردسب في الـHTML: قيد اللغة — لغة محددة من المستخدم أو كشف من أول فريم فيه نص، وبعدها نفس اللغة بس */
@@ -78,9 +77,9 @@ class VisualMode(
         /** أقصى مسافة مسح قدّام مكان التشغيل (ثواني) — بتوفّر الكوتة لو الفيديو طويل */
         fun ahead(): Double = try { Cfg.int("vis_ahead", 180).coerceIn(30, 3600).toDouble() } catch (_: Throwable) { 180.0 }
 
-        const val HYBRID_SYSTEM = "أنت نظام OCR وترجمة بصري. أمامك شبكة فريمات. كبّر (zoom in) على كل خلية بمفردها بأقصى دقة ممكنة قبل قراءتها — النصوص صغيرة ويسهل تفويتها. افحص كل خلية بالترتيب من #1 حتى #§N§ واحدة واحدة. ممنوع رصد أي نص عربي هو أصلاً ترجمة حرقة (hardsub) أسفل/أعلى الفيديو — تجاهله تمامًا. أخرج JSON فقط."
+        const val VIS_SYSTEM = "أنت نظام OCR وترجمة بصري. أمامك شبكة فريمات. كبّر (zoom in) على كل خلية بمفردها بأقصى دقة ممكنة قبل قراءتها — النصوص صغيرة ويسهل تفويتها. افحص كل خلية بالترتيب من #1 حتى #§N§ واحدة واحدة. ممنوع رصد أي نص عربي هو أصلاً ترجمة حرقة (hardsub) أسفل/أعلى الفيديو — تجاهله تمامًا. أخرج JSON فقط."
 
-        const val HYBRID_PROMPT = """أنت نظام OCR وترجمة بصري متخصص للفيديو. أمامك صورة واحدة كبيرة فيها §N§ فريماً مرتبة في شبكة §ROWS§×§COLS§. كل خلية لها رقم (#1-#§N§) ووقتها بالثانية/مللي ثانية في الشريط السفلي (مثال: "4.350s" = 4.35 ثانية).
+        const val VIS_PROMPT = """أنت نظام OCR وترجمة بصري متخصص للفيديو. أمامك صورة واحدة كبيرة فيها §N§ فريماً مرتبة في شبكة §ROWS§×§COLS§. كل خلية لها رقم (#1-#§N§) ووقتها بالثانية/مللي ثانية في الشريط السفلي (مثال: "4.350s" = 4.35 ثانية).
 
 الفريمات ومواضعها:
 §LIST§
@@ -687,7 +686,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val n = sb.size
         val grid = buildGrid(sb)
         val prompt = buildPrompt(sb, grid.cols, grid.rows)
-        val system = HYBRID_SYSTEM.replace("§N§", n.toString()) + hardExtra()
+        val system = VIS_SYSTEM.replace("§N§", n.toString()) + hardExtra()
         val vis = visSel ?: EngineRegistry.vision() ?: run { lg("⚠ مفيش محرك بصري متاح — الشبكة اتخطت"); return }
         var last = ""
         var attempt = 0
@@ -698,7 +697,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             val t0 = System.currentTimeMillis()   // (v1588) قياس زمن الرد لترتيب المفاتيح بالسرعة
             try {
                 val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, 3000, 0.0, image = grid.jpeg, system = system, model = conf.model, owner = callOwner))
-                val parsed = parseHybrid(res.text, sb)
+                val parsed = parseVis(res.text, sb)
                 if (parsed == null) { last = "رد المحرك مش مفهوم"; lg("⚠ الرد مش واضح — بحاول تاني") }
                 else { applyResult(sb, parsed); ok = true; restMs = Math.max(REST_MIN, restMs * 8 / 10); coolMs = restMs }
             } catch (e: LlmErr) {
@@ -762,7 +761,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             if (i > 0) list.append('\n')
             list.append("فريم #").append(i + 1).append(" عند ").append(fx(f.t, 3)).append("s — موضعه في الصورة: العمود ").append((i % cols) + 1).append(" الصف ").append((i / cols) + 1)
         }
-        return HYBRID_PROMPT.replace("§N§", sb.size.toString()).replace("§ROWS§", rows.toString()).replace("§COLS§", cols.toString()).replace("§LIST§", list.toString()) + hardExtra()
+        return VIS_PROMPT.replace("§N§", sb.size.toString()).replace("§ROWS§", rows.toString()).replace("§COLS§", cols.toString()).replace("§LIST§", list.toString()) + hardExtra()
     }
 
     /** شبكة صورة واحدة من الفريمات: إطار أبيض + علامات مواضع كل 10% (سماوي عند 50%) + شريط سفلي «#رقم  وقت بالمللي» */
@@ -813,7 +812,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     }
 
     /** رد المحرك: كل نص معاه frames:[أرقام] — بنتجاهل أي نص من غير أرقام صالحة. null = الرد مش JSON مفهوم (يتعاد) */
-    private fun parseHybrid(txt: String, sb: List<QF>): List<HParsed>? {
+    private fun parseVis(txt: String, sb: List<QF>): List<HParsed>? {
         val j = Parse.json(txt) ?: return null
         val a = j.optJSONArray("texts") ?: return if (j.has("texts")) emptyList() else null
         val out = ArrayList<HParsed>()

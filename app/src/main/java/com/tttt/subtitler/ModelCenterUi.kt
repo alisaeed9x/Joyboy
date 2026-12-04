@@ -567,7 +567,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             e.tool == "audio" -> 1
             e.tool == "text" -> 2
             e.id.contains("ocr") -> 0
-            e.id.contains("gtcrn") || e.id.contains("diar") || e.id.contains("kara") || e.id.contains("piper") || e.id.contains("vad") -> 1
+            e.id.contains("gtcrn") || e.id.contains("diar") || e.id.contains("kara") || e.id.contains("vad") -> 1
             e.id.contains("punct") || e.id == "lid-model" -> 2
             else -> 3
         }

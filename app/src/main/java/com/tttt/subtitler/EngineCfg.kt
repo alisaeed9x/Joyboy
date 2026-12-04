@@ -33,7 +33,7 @@ class EngineCfg(val id: String) {
                 }
                 e.remove(k); any = true
             }
-            // (v1530) توحيد المصدر والمفاتيح: tr_src بقى المصدر الحقيقي (صوتي/بصري/هجين) — الهاردسب خانة جوه البصري (e.gemini.hardsub)، ومفاتيح البصري المنفصلة بتنطي في القايمة الموحدة. idempotent وبتشتغل كل بدء
+            // (v1530) توحيد المصدر والمفاتيح: tr_src بقى المصدر الحقيقي (صوتي/بصري) — الهاردسب خانة جوه البصري (e.gemini.hardsub)، ومفاتيح البصري المنفصلة بتنطي في القايمة الموحدة. idempotent وبتشتغل كل بدء
             run {
                 val srcSet = all.containsKey("tr_src")
                 val src = all["tr_src"] as? String
@@ -43,7 +43,7 @@ class EngineCfg(val id: String) {
                 val hardWire = (all["tr_vkind"] as? String) == "hard" || CfgCodec.str(all["hard_mode"], "0") == "1"
                 if (!srcSet) {
                     if (hardWire || (hardOn && !visOn && !vaOn)) { e.putString("tr_src", if (hardWire) "hardsub" else "visual"); any = true }   // (v1550) وضع الهاردسب لوحده القديم ← هاردسب بس (والخانة بتفضل مفعّلة)
-                    else if (visOn || vaOn) { e.putString("tr_src", "hybrid"); any = true }   // البصري التلقائي القديم ← هجين
+                    else if (visOn || vaOn) { e.putString("tr_src", "visual"); any = true }   // البصري التلقائي القديم ← بصري بس · (v1711) الوضع المشطوب اتشال
                 } else if (hardWire && src != "hardsub") { e.putString("tr_src", "hardsub"); any = true }
                 if (hardWire && !all.containsKey("e.gemini.hardsub")) { e.putString("e.gemini.hardsub", "1"); any = true }
                 val vk = ((all["e.gemini.viskeys"] as? String ?: "") + "\n" + (all["viskeys"] as? String ?: "")).split('\n').filter { it.isNotBlank() }   // طيّ مفاتيح البصري المنفصلة (القديمة والمهاجرة) في الموحدة

@@ -12,7 +12,6 @@ import java.io.File
 /** (v1586) جسور JNI لأدوات مركز الموديلات — كلها على نفس مكتبة svbridge (بتفتح مكتبات sherpa المنزّلة). الأسماء مرتبطة بدوال C++ */
 object DnzLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pcm: FloatArray): FloatArray? }
 object PncLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nAdd(h: Long, text: String): String }
-object TtsLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String, tokens: String, dataDir: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRate(h: Long): Int; @JvmStatic external fun nGen(h: Long, text: String, speed: Float): FloatArray? }
 object DiaLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, seg: String, emb: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pcm: FloatArray): String }
 object VadLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nSegs(h: Long, pcm: FloatArray): FloatArray? }
 object OcrLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, det: String, rec: String, dictTxt: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pixels: IntArray, w: Int, ht: Int): String }
@@ -28,7 +27,7 @@ object ModelTry {
 }
 
 /**
- * (v1586 — موافقة علي ٢:٢٢م) 🧰 أدوات ذكية في مركز الموديلات: تنقية GTCRN · قص الصمت VAD · ترقيم · تقسيم متكلمين · OCR · قراءة صوتية Piper.
+ * (v1586 — موافقة علي ٢:٢٢م) 🧰 أدوات ذكية في مركز الموديلات: تنقية GTCRN · قص الصمت VAD · ترقيم · تقسيم متكلمين · OCR. · (v1711) القراءة الصوتية اتشالت نهائيًا
  * كلها اختيارية: تنزيل يدوي من المركز + مفتاح تشغيل/إيقاف لكل واحدة + زرار «جرّب» بيشغّلها على عينة ويعرض النتيجة.
  * الافتراضيات (قراري): الترقيم شغّال (لما الموديل يتنزّل)، التنقية والمتكلمين مقفولين، القراءة وOCR زراير يدوية من المشغّل. (v1694) VAD مالوش مفتاح: فلتر الهلوسة شغّال دايمًا مع التفريغ على الجهاز، وزرار تخطّي الصمت يدوي.
  * كلها محتاجة «⚙ مكتبات التشغيل» (sense-libs2) منزّلة. مفيش تنزيل صامت. ما اتجرّبش على جهاز.
@@ -38,7 +37,6 @@ object ToolBox {
     const val PNC_ID = "tool-punct"
     const val DIA_ID = "tool-diar"
     const val OCR_ID = "tool-ocr"
-    const val TTS_ID = "tool-piper"
     private const val GRP = "🧰 أدوات ذكية (تحسين الترجمة والصوت)"
     private const val SEC = "🧰 أدوات ذكية"
     private const val SEC_D = "تحسينات اختيارية للترجمة والصوت — كل واحدة بتتنزّل لوحدها وبتشتغل من غير نت"
@@ -58,7 +56,6 @@ object ToolBox {
     // ── مقابض الموديلات (بتتفتح مرة وتفضل للجلسة) ──
     @Volatile private var hDnz = 0L
     @Volatile private var hPnc = 0L
-    @Volatile private var hTts = 0L
     @Volatile private var hDia = 0L
     @Volatile private var hVad = 0L
     @Volatile private var hOcr = 0L
@@ -105,31 +102,14 @@ object ToolBox {
         val dictF = if (ja) "japan_dict.txt" else "ppocr_keys_v1.txt"
         val dictTxt = try { File(md, dictF).readText() } catch (_: Throwable) { "" }
         if (dictTxt.length < 100) return 0L
-        hOcr = try { OcrLib.nLoad(ld, File(md, "det_v4.onnx").absolutePath, File(md, recF).absolutePath, dictTxt) } catch (_: Throwable) { 0L }
+        // (v1710 — بطلب علي) كراش OCR الصامت (إغلاق فوري من غير لوج على Infinix/Android 16): الكراش النيتف في تحميل موديل تالف بيعدّي كل try/catch —
+        // بنسجّل الأحجام قبل التحميل (آخر سطر في اللوج الناجي بيحدد مكان الموت) وبنمنع التحميل لو ملف ناقص الحجم (تحميل متقطّع/قديم)
+        val detF = File(md, "det_v4.onnx"); val recFile = File(md, recF)
+        LogStore.add("📷 OCR: تحميل الموديلات · det=" + (detF.length() / 1024) + "KB · rec(" + recF + ")=" + (recFile.length() / 1024) + "KB · dict=" + dictTxt.length + " حرف")
+        if (detF.length() < 1_000_000L || recFile.length() < 1_000_000L) { LogStore.add("⚠ OCR: ملف موديل ناقص الحجم (تحميل متقطّع؟) — امسح «قراءة الترجمة المحروقة» من مركز الموديلات ونزّله من الأول"); return 0L }
+        hOcr = try { OcrLib.nLoad(ld, detF.absolutePath, recFile.absolutePath, dictTxt) } catch (_: Throwable) { 0L }
         return hOcr
     }
-    private fun espeakDir(md: File): String? {
-        val queue = ArrayDeque<Pair<File, Int>>(); queue.add(md to 0)
-        while (queue.isNotEmpty()) {
-            val (f, d) = queue.removeFirst()
-            if (d > 3) continue
-            if (f.isDirectory) {
-                if (File(f, "phontab").isFile) return f.absolutePath
-                f.listFiles()?.forEach { queue.add(it to d + 1) }
-            }
-        }
-        return null
-    }
-    @Synchronized private fun ttsHandle(): Long {
-        if (hTts != 0L) return hTts
-        val ld = libsPath() ?: return 0L
-        val md = ready(TTS_ID) ?: return 0L
-        val espeak = espeakDir(md) ?: return 0L
-        if (!TtsLib.ensure()) return 0L
-        hTts = try { TtsLib.nLoad(ld, File(md, "ar_JO-kareem-medium.onnx").absolutePath, File(md, "tokens.txt").absolutePath, espeak, 2) } catch (_: Throwable) { 0L }
-        return hTts
-    }
-
     /** (v1610) شرائح الكلام بالـVAD (ثواني أزواج بداية/نهاية) — لتخطّي الصمت في التشغيل. null لو الموديل مش جاهز أو فشل */
     fun vadSegs(pcm: FloatArray): FloatArray? {
         if (pcm.size < 16000) return null
@@ -142,11 +122,11 @@ object ToolBox {
 
     /** إعادة ضبط المقابض لو الموديلات اتمسحت/اتحدّثت */
     fun resetHandles() {
-        for (h in listOf(::hDnz to 1, ::hPnc to 2, ::hTts to 4, ::hDia to 8, ::hVad to 16, ::hOcr to 32)) {
+        for (h in listOf(::hDnz to 1, ::hPnc to 2, ::hDia to 8, ::hVad to 16, ::hOcr to 32)) {
             val v = h.first.get()
             if (v != 0L) {
                 h.first.set(0L)
-                try { when (h.second) { 1 -> DnzLib.nFree(v); 2 -> PncLib.nFree(v); 4 -> TtsLib.nFree(v); 8 -> DiaLib.nFree(v); 16 -> VadLib.nFree(v); 32 -> OcrLib.nFree(v) } } catch (_: Throwable) {}
+                try { when (h.second) { 1 -> DnzLib.nFree(v); 2 -> PncLib.nFree(v); 8 -> DiaLib.nFree(v); 16 -> VadLib.nFree(v); 32 -> OcrLib.nFree(v) } } catch (_: Throwable) {}
             }
         }
         try { KaraokeTool.resetHandle() } catch (_: Throwable) {}
@@ -180,13 +160,6 @@ object ToolBox {
                         ModelDl.Part("https://huggingface.co/tobiichioriguchi/japan_PP-OCRv3_mobile_rec_onnx/resolve/main/inference.onnx", "japan_rec.onnx", 9_000_000L),
                         ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/dict/japan_dict.txt", "japan_dict.txt", 10_000L)),   // (v1591) الحقيقي ١٧٣٣٢
                     45, tint, "", false, SEC, SEC_D, tool = "burned", stage = "ocr"),
-                ModelDl.Entry(TTS_ID, GRP, "🔊 قراءة الترجمة بصوت (Piper)", 76,
-                    "بيقرأ السطر بصوت عربي — من قايمة المشغّل بعد ما الترجمة تشتغل. محتاج مكتبات التشغيل", "MIT (Piper) — حر", "tool-piper",
-                    listOf(
-                        ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/ar_JO-kareem-medium.onnx", "ar_JO-kareem-medium.onnx", 60_000_000L),
-                        ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/tokens.txt", "tokens.txt", 500L),
-                        ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.zip", "espeak-ng-data.zip", 5_000_000L, true)),
-                    45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "tts"),
                 ModelDl.Entry(KaraokeTool.KARA_ID, GRP, "🎤 كاريوكي — فصل الصوت عن الموسيقى", 29,
                     "بيشيل صوت المطرب ويسيب الموسيقى (أو يطلّع الصوت بس) لأي أغنية على جهازك — من قايمة 🎙 في المشغّل. محتاج مكتبات التشغيل", "MIT (UVR — بنسب لـ UVR وفريقه) — حر", KaraokeTool.KARA_ID,
                     listOf(ModelDl.Part(KaraokeTool.MODEL_URL, KaraokeTool.MODEL_FILE, 29_000_000L)),
@@ -201,7 +174,6 @@ object ToolBox {
         ModelTry.testers[PNC_ID] = { act, log -> tryTest(act, log, "pnc") }
         ModelTry.testers[DIA_ID] = { act, log -> tryTest(act, log, "dia") }
         ModelTry.testers[OCR_ID] = { act, log -> tryTest(act, log, "ocr") }
-        ModelTry.testers[TTS_ID] = { act, log -> tryTest(act, log, "tts") }
         ModelTry.testers[SensePlug.VAD_ID] = { act, log -> tryTest(act, log, "vad") }
         ModelTry.testers[KaraokeTool.KARA_ID] = { act, log -> tryTest(act, log, "kara") }
     }
@@ -236,7 +208,7 @@ object ToolBox {
             }
         } catch (_: Throwable) {}
     }
-    /** (v1694 — بطلب علي) تحكم On/Off في الأداة من جوه شيت المشغّل. بيرجّع null لو الأداة مالهاش مفتاح (OCR وPiper يدويين، VAD بيشتغل دايمًا مع التفريغ على الجهاز) */
+    /** (v1694 — بطلب علي) تحكم On/Off في الأداة من جوه شيت المشغّل. بيرجّع null لو الأداة مالهاش مفتاح (OCR يدوي، VAD بيشتغل دايمًا مع التفريغ على الجهاز) */
     fun toolOn(key: String): Boolean? = when (key) { "dnz" -> dnzOn(); "punct" -> punctOn(); "diar" -> diarOn(); else -> null }
     fun toolSet(key: String, on: Boolean) { when (key) { "dnz" -> cfg.put("dnz", if (on) "1" else "0"); "punct" -> cfg.put("punct", if (on) "1" else "0"); "diar" -> cfg.put("diar", if (on) "1" else "0") } }
     class Tool(val key: String, val name: String, val ok: Boolean, val state: String, val useNote: String, val applies: Boolean = true)
@@ -248,20 +220,18 @@ object ToolBox {
         fun st(dl: Boolean, on: Boolean, applies: Boolean): String = if (!dl) "⬇ مش منزّلة" else if (!on) "⏸ منزّلة بس مقفولة" else if (!applies) "✔ جاهزة · مش بتشتغل مع المحرك ده" else "✔ جاهزة وشغّالة"
         val n = { k: String -> usedN[k] ?: 0 }
         val dnzDl = ready(DNZ_ID) != null; val pncDl = ready(PNC_ID) != null; val diaDl = ready(DIA_ID) != null
-        val vadDl = vadModelPresent(); val ocrDl = ocrAvail(); val ttsDl = ttsAvail()
+        val vadDl = vadModelPresent(); val ocrDl = ocrAvail()
         return listOf(
             Tool("dnz", "🧹 تنقية الصوت", dnzDl && dnzOn() && aTools, st(dnzDl, dnzOn(), aTools), "قبل الإرسال/التفريغ · اتطبّقت " + n("dnz") + " مرة", aTools),
             Tool("vad", "🎙 كشف الصمت VAD", vadDl && local, st(vadDl, true, local), "فلتر هلوسة التفريغ على الجهاز + زرار تخطّي الصمت (مفيش قص للصوت نفسه) · اشتغل " + n("vad") + " مرة", local),   // (v1694) الاسم كان «قص الصمت» والفعلي كشف بس — عيب 18
             Tool("punct", "✒ ترقيم", pncDl && punctOn() && (simple || aTools), st(pncDl, punctOn(), simple || aTools), "إنجليزي/صيني قبل الترجمة · اتضاف في " + n("punct") + " دفعة", simple || aTools),
             Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "التفريغ على الجهاز · اشتغل " + n("diar") + " مرة", local),
-            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة", false),   // (v1696 — بطلب علي) OCR مش أداة تصحيح صوت: مدخله من قسم الترجمة البصرية
-            Tool("tts", "🔊 قراءة صوتية (Piper)", ttsDl, if (ttsDl) "✔ جاهزة" else "⬇ مش منزّلة", "زرار القراءة بصوت عالي", false))   // (v1696) Piper كذلك — مش أداة باتش صوت (أدوات الصوت لمحركات الدفعات الصوتية بس)
+            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة", false))   // (v1696 — بطلب علي) OCR مش أداة تصحيح صوت: مدخله من قسم الترجمة البصرية
     }
     /** سطر لوج لكل أداة في CheckLog: حالتها واستخدامها الفعلي */
     fun logAll(engId: String) {
         try { for (t in status(engId)) CheckLog.check(CheckLog.TOPIC_PLAYER, "tool." + t.key, t.name, "الأداة تتنادى في مسار الترجمة", t.state + " · " + t.useNote, t.ok) } catch (_: Throwable) {}
     }
-    fun ttsAvail(): Boolean = libsReady() && ready(TTS_ID) != null
     fun ocrAvail(): Boolean = libsReady() && ready(OCR_ID) != null
 
     // ── الربط في مسار الترجمة (بتتنده من SimpleEngine) ──
@@ -368,112 +338,13 @@ object ToolBox {
         }
     }
 
-    // ── قراءة صوتية + OCR من المشغّل ──
-
-    // (v1691) قراءة متتابعة للترجمة بصوت Piper (قراءة بس — مش دبلجة، مش متزامنة مع الفيديو)
-    @Volatile private var readGen = 0
-    @Volatile var reading = false
-    fun stopRead() { readGen++; reading = false }
-    fun readAloud(lines: List<String>, log: (String) -> Unit, done: () -> Unit) {
-        val g = ++readGen; reading = true
-        Thread {
-            var n = 0
-            try {
-                val h = ttsHandle()
-                if (h == 0L) { main.post { log("⚠ القراءة الصوتية مش جاهزة — نزّل Piper من مركز الموديلات") }; return@Thread }
-                val rate = TtsLib.nRate(h).takeIf { it >= 8000 } ?: 22050
-                for (ln in lines) {
-                    if (g != readGen) break
-                    val pcm = try { TtsLib.nGen(h, ln.take(300), 1.0f) } catch (_: Throwable) { null }
-                    if (pcm == null || pcm.isEmpty()) continue
-                    val shorts = ShortArray(pcm.size) { (pcm[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
-                    val at = AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, shorts.size * 2, AudioTrack.MODE_STATIC)
-                    try {
-                        at.write(shorts, 0, shorts.size); at.play(); n++
-                        var left = (pcm.size * 1000L / rate) + 150L
-                        while (left > 0 && g == readGen) { Thread.sleep(100); left -= 100 }
-                    } finally { try { at.stop() } catch (_: Throwable) {}; try { at.release() } catch (_: Throwable) {} }
-                }
-            } catch (_: InterruptedException) {
-            } catch (t: Throwable) { main.post { log("⚠ القراءة وقفت: " + (t.message ?: "").take(60)) } }
-            finally { if (g == readGen) reading = false; main.post { log("🔊 القراءة خلصت — " + n + " سطر"); done() } }
-        }.apply { isDaemon = true; name = "tools-tts-read" }.start()
-    }
-
-    // (v1698 — بطلب علي ١٠:٤٤م) دبلجة: Piper بيقرا كل سطر في وقته مع الفيديو (بيتابع موضع المشغّل، وبيعيد الضبط عند السحب)
-    class DubCue(val start: Double, val end: Double, val text: String)
-    @Volatile private var dubGen = 0
-    @Volatile var dubbing = false
-    fun stopDub() { dubGen++; dubbing = false }
-    fun dubStart(cues: () -> List<DubCue>, posSec: () -> Double, speed: Float, duck: (Boolean) -> Unit, log: (String) -> Unit, done: () -> Unit) {
-        val g = ++dubGen; dubbing = true; readGen++; reading = false
-        Thread {
-            var n = 0; var late = 0
-            try {
-                val h = ttsHandle()
-                if (h == 0L) { main.post { log("⚠ الدبلجة: Piper مش جاهز — نزّله من مركز الموديلات") }; return@Thread }
-                val rate = TtsLib.nRate(h).takeIf { it >= 8000 } ?: 22050
-                var lastPos = -100.0; var next = 0; var lastSize = 0
-                while (g == dubGen) {
-                    val list = try { cues().filter { it.text.isNotBlank() }.sortedBy { it.start } } catch (_: Throwable) { emptyList() }
-                    val pos = posSec()
-                    if (pos < 0) { Thread.sleep(150); continue }
-                    if (Math.abs(pos - lastPos) > 1.5 || list.size < lastSize) { val ix = list.indexOfFirst { it.end >= pos - 0.2 }; next = if (ix < 0) list.size else ix }
-                    lastPos = pos; lastSize = list.size
-                    if (next < list.size && list[next].start <= pos + 0.15) {
-                        val c = list[next]; next++
-                        if (pos > c.end + 2.0) { late++; continue }
-                        val pcm = try { TtsLib.nGen(h, c.text.take(300), speed) } catch (_: Throwable) { null }
-                        if (pcm == null || pcm.isEmpty()) continue
-                        val shorts = ShortArray(pcm.size) { (pcm[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
-                        val at = AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, shorts.size * 2, AudioTrack.MODE_STATIC)
-                        val t0 = System.currentTimeMillis()
-                        try {
-                            at.write(shorts, 0, shorts.size); duck(true); at.play(); n++
-                            var left = (pcm.size * 1000L / rate) + 150L
-                            while (left > 0 && g == dubGen) {
-                                Thread.sleep(100); left -= 100
-                                val expect = pos + (System.currentTimeMillis() - t0) / 1000.0
-                                if (Math.abs(posSec() - expect) > 2.5) break   // سحب/توقف: وقّف الجملة دي
-                            }
-                        } finally { try { at.stop() } catch (_: Throwable) {}; try { at.release() } catch (_: Throwable) {}; duck(false) }
-                    } else Thread.sleep(80)
-                }
-            } catch (_: InterruptedException) {
-            } catch (t: Throwable) { main.post { log("⚠ الدبلجة وقفت: " + (t.message ?: "").take(60)) } }
-            finally { if (g == dubGen) dubbing = false; main.post { log("🎙 الدبلجة وقفت — اتقرا " + n + " سطر" + (if (late > 0) " · فات " + late + " متأخر" else "")); done() } }
-        }.apply { isDaemon = true; name = "tools-tts-dub" }.start()
-    }
-
-    /** بيقرأ نص بصوت عربي (في الخلفية). بيرجّع رسالة نتيجة */
-    fun say(text: String, log: (String) -> Unit) {
-        Thread {
-            var msg: String
-            val h = ttsHandle()
-            if (h == 0L) msg = "⚠ القراءة الصوتية مش جاهزة: " + (if (!libsReady()) "نزّل «مكتبات التشغيل» من المركز" else if (ready(TTS_ID) == null) "نزّل «قراءة الترجمة بصوت» من المركز" else "فشل التهيئة: " + lastErr().take(100))
-            else {
-                val pcm = try { TtsLib.nGen(h, text.take(300), 1.0f) } catch (_: Throwable) { null }
-                if (pcm == null || pcm.isEmpty()) msg = "⚠ توليد الصوت فشل"
-                else {
-                    try {
-                        val rate = TtsLib.nRate(h).takeIf { it >= 8000 } ?: 22050
-                        val shorts = ShortArray(pcm.size) { (pcm[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
-                        val at = AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, shorts.size * 2, AudioTrack.MODE_STATIC)
-                        at.write(shorts, 0, shorts.size); at.play()
-                        log("🔊 قراءة صوتية: «" + text.take(40) + "» (${"%.1f".format(pcm.size / rate.toDouble())} ث)")
-                        msg = "🔊 بيقرأ (${"%.1f".format(pcm.size / rate.toDouble())} ث)"
-                    } catch (t: Throwable) { msg = "⚠ تشغيل الصوت فشل: " + (t.message ?: "").take(60) }
-                }
-            }
-            main.post { log(msg) }
-        }.apply { isDaemon = true; name = "tools-tts" }.start()
-    }
 
     /** OCR على صورة. بيرجّع النص المقروء (أو رسالة خطأ تبدأ بـ⚠) */
     fun ocrRead(bmp: Bitmap): String {
         val h = ocrHandle()
         if (h == 0L) return "⚠ OCR مش جاهز: " + (if (!libsReady()) "نزّل «مكتبات التشغيل» من المركز" else if (ready(OCR_ID) == null) "نزّل «قراءة الترجمة المحروقة» من المركز" else "فشل التهيئة: " + lastErr().take(100))
         var b = bmp
+        if (b.config != Bitmap.Config.ARGB_8888) b = try { b.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return "⚠ صيغة لقطة الفيديو مش مدعومة للـOCR"   // (v1710)
         val mx = maxOf(b.width, b.height)
         if (mx > 1280) { val s = 1280f / mx; b = Bitmap.createScaledBitmap(b, (b.width * s).toInt(), (b.height * s).toInt(), true) }
         val px = IntArray(b.width * b.height)
@@ -544,10 +415,6 @@ object ToolBox {
                         val r = ocrRead(bmp)
                         if (!r.startsWith("⚠") && r.uppercase().contains("HELLO")) log("✅ OCR شغّال: قرا «$r» من صورة اتكتب عليها HELLO 123")
                         else log("⚠ OCR قرا «$r» والمتوقع HELLO 123 — لو المفتاح على ياباني بدّله، أو جرّب «إعادة تحميل»")
-                    }
-                    "tts" -> {
-                        val h = ttsHandle(); if (h == 0L) { log("⚠ فشل التهيئة: " + (if (ready(TTS_ID) != null && espeakDir(ready(TTS_ID)!!) == null) "بيانات espeak مش متفكوكة — جرّب «إعادة تحميل»" else lastErr().take(100))); return@Thread }
-                        say("أهلا بيك في جوي بوي", log)
                     }
                 }
             } catch (t: Throwable) { log("⚠ التجربة فشلت: " + (t.message ?: t.javaClass.simpleName).take(120)) }

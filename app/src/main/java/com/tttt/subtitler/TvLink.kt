@@ -811,9 +811,15 @@ object TvLink {
         val o = pendingOffer ?: return
         if (offerShowing || a.isFinishing || a.isDestroyed) return
         if (if (o.force) o.ver < LinkVer.code(app) else o.ver <= LinkVer.code(app)) { pendingOffer = null; return }
-        // (v573) من غير أي سؤال «هل تريد التحديث؟»: الملف موجود كامل ← شاشة التثبيت على طول، غير كده ← شاشة التنزيل على طول ثم التثبيت
-        pendingOffer = null
-        TvUpdate.download(a, o)   // بتبدأ بـreadyFile: لو الملف كامل بتفتح التثبيت من غير تنزيل
+        // (v1710 — بطلب علي) التلفزيون ميحدّثش من نفسه أبدًا: سؤال «في نسخة أحدث متاحة — هل تريد التحديث؟» نعم/لا، والتنزيل/التثبيت على «نعم» بس
+        // (كان من v573 بيبدأ على طول من غير سؤال). «لا» على عرض أوتوماتيك بتمنع إعادة سؤال نفس النسخة، والإجباري من الموبايل بيسأل تاني عادي
+        offerShowing = true
+        GAlert(a).setTitle("⬆ تحديث التلفزيون")
+            .setMessage("في نسخة أحدث متاحة" + (if (o.vname.isNotBlank()) " («" + o.vname + "»)" else "") + " — هل تريد التحديث؟")
+            .setPositiveButton("نعم") { _, _ -> offerShowing = false; pendingOffer = null; try { TvUpdate.download(a, o) } catch (e: Throwable) { LogStore.err("TvLink:updGo", e) } }
+            .setNegativeButton("لا") { _, _ -> offerShowing = false; pendingOffer = null; if (!o.force) declineOffer(o) }
+            .setOnCancelListener { offerShowing = false }   // رجوع من غير إجابة: العرض يفضل معلّق لأول شاشة جاية
+            .show()
     }
 
     /** (v573) الإلغاء من شاشة التنزيل (غير الإجباري) ← العرض الأوتوماتيك لنفس النسخة ما يرجعش تاني */
@@ -823,7 +829,7 @@ object TvLink {
 
     /** (v525) تطبيق تاني شغّال قدّام (مفيش شاشة من برنامجنا): نافذة فوق كل حاجة بإمكانية الوصول أو صلاحية العرض فوق التطبيقات */
     private fun offerOverlay() {
-        // (v573) من غير سؤال: علّم العرض «موافَق» وافتح شاشة التلفزيون؛ أول شاشة تفتح (offerIfAny) بتبدأ التنزيل/التثبيت على طول
+        // (v573) علّم العرض «موافَق» وافتح شاشة التلفزيون؛ أول شاشة تفتح (offerIfAny) بتسأل المستخدم نعم/لا (v1710) قبل أي تنزيل
         val o = pendingOffer ?: return
         if (o.accepted) return
         if (!(TvAccess.connected || canOverlay())) return

@@ -7,12 +7,9 @@ object GemKeys {
     fun list(n: String): List<String> = Cfg.str("e.gemini.$n").lines().map { it.trim() }.filter { it.length > 10 }
     fun all() = (list("keys") + list("extra") + list("backup")).distinct()
 
-    /** (v1530) المفاتيح موحدة (مفيش مفاتيح بصري منفصلة): صوتي بس أو بصري بس = كل المفاتيح؛ هجين = ٧٥٪ للصوت و٢٥٪ للبصري (البصري بياخد آخر القايمة، ومفتاح واحد بيخدم الاتنين).
-     * (v1588 — فويس علي ٢:٤١م) الفصل لازم يشمل «صوت + هاردسب» (hardhybrid) كمان: كان بيتحسب مش هجين ← الصوتي والبصري بيشتغلوا على كل المفاتيح مع بعض ← ٤٢٩ وبطء البصري */
-    private fun hybridOn(): Boolean = try { Cfg.str("tr_src", "").let { it == "hybrid" || it == "hardhybrid" } } catch (_: Throwable) { false }
-    private fun visN(n: Int): Int = maxOf(1, Math.round(n * 0.25f))
-    fun audioShare(): List<String> { val a = all(); return if (!hybridOn() || a.size < 2) a else a.dropLast(visN(a.size)) }
-    fun visualShare(): List<String> { val a = all(); return if (!hybridOn() || a.size < 2) a else a.takeLast(visN(a.size)) }
+    /** (v1530) المفاتيح موحدة (مفيش مفاتيح بصري منفصلة): كل المفاتيح لكل وضع · (v1711) تقسيم ٧٥/٢٥ بتاع الوضع المشطوب اتشال معاه — مفيش نصيب بصري/صوتي تاني */
+    fun audioShare(): List<String> = all()
+    fun visualShare(): List<String> = all()
 
     /** (v158) توزيع المفاتيح تلقائيًا: (ترجمة، تنقيح، احتياطي). المنقّح بيشتغل كمان كاحتياطي لو مفاتيح الترجمة اتعطّلت */
     fun roleCounts(n: Int): Triple<Int, Int, Int> {
@@ -23,7 +20,7 @@ object GemKeys {
     }
     /** (ترجمة، تنقيح، احتياطي) بنفس ترتيب المفاتيح في الإعدادات */
     fun roles(): Triple<List<String>, List<String>, List<String>> {
-        val ks = audioShare()   // (v1530) في الهجين الصوت بياخد ٧٥٪ من المفاتيح الموحدة بس
+        val ks = audioShare()   // (v1530) المفاتيح الموحدة كلها · (v1711) مفيش تقسيم صوتي/بصري تاني
         // (v208) السلايدرات «عدد المفاتيح الأساسية / الاحتياطية» لو متظبطة (> 0) بتغلب التوزيع التلقائي. الباقي بينقّح.
         val nm = Cfg.int("e.gemini.nmain", 0); val nb = Cfg.int("e.gemini.nback", 0); val n = ks.size
         if ((nm > 0 || nb > 0) && n > 0) {

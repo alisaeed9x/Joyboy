@@ -3,3 +3,20 @@
 # الصيغة: الاسم # الميزة · push الحذف
 # (فاضي لحد دلوقتي — مفيش حذف حصل في البيلد ده)
 vadPathOrEmpty # دالة ميتة في ToolBox (صفر callers + كانت بتبدأ تنزيل VAD في الخلفية) · v1694
+# v1710 — إزالة الدبلجة/Piper والهجين نهائيًا (بطلب علي)
+TtsLib
+TTS_ID
+tool-piper
+ttsAvail
+readAloud
+sayCurrentLine
+minimalPairsSheet
+MinimalPairs.kt
+dubStart
+stopDub
+DubCue
+dub_src
+dub_speed
+dub_show
+SourceMode.HYBRID
+HARDHYBRID

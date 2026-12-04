@@ -16,7 +16,7 @@ import android.widget.LinearLayout
  * (v1466) المحرك هو المحرك الوحيد.
  */
 object TrWizard {
-    /** (v1530) ⓪ المصدر (صوتي/بصري/هجين): القيمة المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص */
+    /** (v1530) ⓪ المصدر (صوتي/بصري): القيمة المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص */
     var pSrc: String? = null
     var sourceHook: (Boolean) -> Unit = {}   // (edit) — Player بيسجّله: «بصري بس» مالوش خطة صوت
     fun commitSource() { pSrc?.let { Cfg.put("tr_src", it) }; pSrc = null }
@@ -129,7 +129,6 @@ object TrWizard {
                     val st = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
                     if (st != "تلقائي" && id in setOf(EngineRegistry.current().modeWav, EngineRegistry.current().modeAac)) parts.add("🎚 $st/" + Cfg.str("tone_strength", "متوسطة"))
                 }
-                if (SourceMode.get() == SourceMode.HYBRID) parts.add("👁 بصري كمان") else if (SourceMode.get() == SourceMode.HARDHYBRID) parts.add("🔥 هاردسب كمان")
                 parts.joinToString(" · ")
             }
         }
@@ -273,13 +272,13 @@ object TrWizard {
         fun addBack(label: String = "← رجوع") = footBtn(label, false) { back() }
 
         // ===== الخطوات =====
-        // ===== (v291) ⓪ المصدر: 🎙 صوتي بس · 👁 بصري بس · 🎙+👁 هجين — بعده خط الترجمة (للصوتي والهجين) =====
+        // ===== (v291) ⓪ المصدر: 🎙 صوتي بس · 👁 بصري بس — بعده خط الترجمة (للصوتي) =====
 
         // ===================== (v360) الأوضاع المبسّطة =====================
         // شاشة واحدة بكل الأوضاع ← (للتلاتة الأولانية: لهجة ← أسلوب ← شدة) ← «بصري معاه؟» ← يطبّق ويحفظ ويقفل.
         val hubL: () -> Unit = { stepHub() }
         var mId = EngineRegistry.cfg().str("tr_mode_id", "")
-        var mSrc = SourceMode.get()   // (v1530) ⓪ المصدر المختار في الشاشة (صوتي/بصري/هجين) — الافتراضي المحفوظ
+        var mSrc = SourceMode.get()   // (v1530) ⓪ المصدر المختار في الشاشة (صوتي/بصري) — الافتراضي المحفوظ
         var onlySw = false   // (v427) «تفريغ بس» وضع لوحده (ai_only)ش
         var mStyle = Cfg.str("tone_style", "").ifBlank { "تلقائي" }
         var mDeg = Cfg.str("tone_strength", "متوسطة").ifBlank { "متوسطة" }
@@ -344,11 +343,10 @@ object TrWizard {
             opt("☁ ترجمة ب${EngineRegistry.nm}", EngineRegistry.current().keysHintTr.ifBlank { "ترجمة بالمحرك المختار" }, mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
             sec("✍ تفريغ بس (من غير ترجمة)")
             EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
-            if (EngineRegistry.current().caps.imageIn) sec("🎯 المصدر")   // (v1530) الأوضاع التلاتة: الاختيار بيتحفظ وبيشتغل من زرار «ترجم» بالظبط
-            if (EngineRegistry.current().caps.imageIn) opt("🎙 صوتي بس", "ترجمة الصوت بس — كل المفاتيح للصوت", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
-            if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة · كل المفاتيح للبصري", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
-            if (EngineRegistry.current().caps.imageIn) opt("🎙+👁 هجين", "الصوت والبصري مع بعض — المفاتيح بتتقسم ٧٥٪ للصوت و٢٥٪ للبصري", mSrc == SourceMode.HYBRID) { mSrc = SourceMode.HYBRID; stepModes() }
-            if (mSrc != SourceMode.AUDIO && EngineRegistry.current().visualScopes.isNotEmpty()) EngineRegistry.current().let { pe ->   // (v1561) اختيارات البصري التلاتة جوه «بصري بس» و«هجين» (ولغة الهاردسب من ⚙ إعدادات الترجمة)
+            if (EngineRegistry.current().caps.imageIn) sec("🎯 المصدر")   // (v1530) الوضعين: الاختيار بيتحفظ وبيشتغل من زرار «ترجم» بالظبط
+            if (EngineRegistry.current().caps.imageIn) opt("🎙 صوتي بس", "ترجمة الصوت بس", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
+            if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
+            if (mSrc != SourceMode.AUDIO && EngineRegistry.current().visualScopes.isNotEmpty()) EngineRegistry.current().let { pe ->   // (v1561) اختيارات البصري جوه «بصري بس» (ولغة الهاردسب من ⚙ إعدادات الترجمة)
                 sec("👁 القراءة من الصورة")
                 val vs = pe.visualScope()
                 for ((i, lb) in pe.visualScopes.withIndex()) opt(lb, "", i == vs) { pe.setVisualScope(i); stepModes() }

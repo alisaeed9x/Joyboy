@@ -92,6 +92,10 @@ object EngineRegistry {
         return p
     }
 
+    /** (v1710 — بطلب علي) التلفزيون: محرك واحد بس — اللي معلّم tvOk (حاليًا جيميناي؛ مفيش محركات بتنزّل موديلات على التلفزيون). التوسعة = محرك جديد يعلّم tvOk */
+    fun tvPlug(): EnginePlug = ALL.firstOrNull { it.tvOk } ?: ALL[0]
+    fun enginesFor(tv: Boolean): List<EnginePlug> = if (tv) ALL.filter { it.tvOk }.ifEmpty { ALL } else ALL
+
     /** مفاتيح وضع الإعدادات (بروتوكول موبايل/تلفزيون): tr = ترجمة · tx = تفريغ بس. القيم القديمة alias دايم */
     const val MK_TR = "tr"
     const val MK_TX = "tx"

@@ -5,6 +5,7 @@ object GemPlug : EnginePlug {
     /** (v1517) R1: جذر ملفات المحرك في assets — القوالب والحزمة تحته (assets/engines/gemini/) */
     const val ASSETS = "engines/gemini/"
     override val id = "gemini"
+    override val tvOk = true   // (v1710 — بطلب علي) جيميناي = محرك التلفزيون الوحيد
     override val nameAr = "جيميناي"
     override val icon = "☁"
     override val modeWav = "g_wav"
@@ -72,14 +73,23 @@ object GemPlug : EnginePlug {
     override fun modelNote(): String = "🧠 الموديل: " + Cfg.str("e.gemini.model", Models.DEFAULT).ifBlank { Models.DEFAULT } + " (ثابت)"
     override fun attach() {
         val p = Cfg.p
-        // (v1561) مرة واحدة: وضع «هاردسب بس» القديم ← «بصري بس» باختيار هاردسب بس · «صوت + هاردسب» ← هجين باختيار هاردسب بس · خانة «ترجمة الهاردسب كمان» المقفولة ← ترجمة بصرية عادية
+        // (v1561) مرة واحدة: وضع «هاردسب بس» القديم ← «بصري بس» باختيار هاردسب بس · خانة «ترجمة الهاردسب كمان» المقفولة ← ترجمة بصرية عادية
         if (!p.getBoolean("mig_vscope_v1561", false)) {
             val e = p.edit().putBoolean("mig_vscope_v1561", true)
             when (p.getString("tr_src", "") ?: "") {
                 "hardsub" -> e.putString("tr_src", "visual").putString("e.gemini.vscope", "2")
-                "hardhybrid" -> e.putString("tr_src", "hybrid").putString("e.gemini.vscope", "2")
                 else -> if ((p.getString("e.gemini.hardsub", "") ?: "") == "0") e.putString("e.gemini.vscope", "0")
             }
+            e.apply()
+        }
+        // (v1711 — بطلب علي) مرة واحدة: الوضع المشطوب والقيم الوسيطة بتتنضف — المصدر يرجع صوتي، واختيارات البصري بقت اتنين (0 عادية · 1 هاردسب بس): الكومبو القديم (1) ← عادية، والقديم 2 ← 1
+        if (!p.getBoolean("mig_modes_v1711", false)) {
+            val e = p.edit().putBoolean("mig_modes_v1711", true)
+            val src = p.getString("tr_src", "") ?: ""
+            if (src != "audio" && src != "visual" && src != "hardsub") e.putString("tr_src", "audio")
+            when (p.getString("e.gemini.vscope", "") ?: "") { "2" -> e.putString("e.gemini.vscope", "1"); "1" -> e.putString("e.gemini.vscope", "0"); else -> {} }
+            val sec = p.getString("tr_section", "") ?: ""
+            if (sec != "audio" && sec != "visual") e.putString("tr_section", "audio")
             e.apply()
         }
         Quota.load = { p.getString("quota", "") ?: "" }
@@ -107,10 +117,10 @@ object GemPlug : EnginePlug {
         }
     }
     override fun createSession(a: EngineSessionArgs): EngineBackend = LocalEngine(Engine(a.conf, a.openSource, a.store, a.host, a.readAsset))
-    /** (v1561 — قرار علي) اختيارات البصري التلاتة (بتظهر في «بصري بس» و«هجين» بس): 0 ترجمة بصرية عادية (من غير هاردسب) · 1 بصرية + هاردسب · 2 هاردسب بس. التخزين e.gemini.vscope والافتراضي 1 */
-    override val visualScopes = listOf("👁 ترجمة بصرية عادية", "👁+📝 ترجمة بصرية + هاردسب", "📝 ترجمة الهاردسب بس")
-    override fun visualScope(): Int = try { Cfg.int("e.gemini.vscope", 1).coerceIn(0, 2) } catch (_: Throwable) { 1 }
-    override fun setVisualScope(i: Int) { Cfg.put("e.gemini.vscope", i.coerceIn(0, 2).toString()) }
+    /** (v1561 — قرار علي) اختيارات البصري: 0 ترجمة بصرية عادية (من غير هاردسب) · 1 هاردسب بس. التخزين e.gemini.vscope والافتراضي 0 · (v1711) الكومبو اتشال — الاختياران بقوا كارتين في تاب البصري */
+    override val visualScopes = listOf("👁 ترجمة بصرية عادية", "📝 ترجمة الهاردسب بس")
+    override fun visualScope(): Int = try { Cfg.int("e.gemini.vscope", 0).coerceIn(0, 1) } catch (_: Throwable) { 0 }
+    override fun setVisualScope(i: Int) { Cfg.put("e.gemini.vscope", i.coerceIn(0, 1).toString()) }
     /** (v1561) خانة الهاردسب القديمة (عقد v1530 واختباراته) بقت وش تاني لنفس الاختيار: مفعّلة = أي اختيار غير «عادية». مستخبية من الواجهة — الاختيارات التلاتة هي الظاهرة */
     override val toggles = listOf(EngineToggle("hardsub", "📝 ترجمة الهاردسب كمان", "نفس اختيارات القراءة من الصورة"))
     override fun toggleOn(key: String): Boolean = if (key == "hardsub") visualScope() != 0 else false

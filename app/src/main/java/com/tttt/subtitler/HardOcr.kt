@@ -29,20 +29,25 @@ object HardOcr {
         val r = MediaMetadataRetriever()
         try { r.setDataSource(ctx, uri) } catch (_: Throwable) { try { r.setDataSource(uri.toString(), HashMap<String, String>()) } catch (e: Throwable) { return Result(emptyList(), "ما قدرتش أفتح الفيديو للقراءة (" + (e.message ?: "").take(40) + ")") } }
         val out = ArrayList<SubFileTr.Cue>()
+        LogStore.add("🔤 OCR: الفيديو اتفتح للقراءة · المدة " + durSec.toInt() + "ث")   // (v1710) تتبّع خطوة-بخطوة: آخر سطر ناجٍ بعد كراش نيتف بيحدد مكان الموت
         var curText = ""; var curNorm = ""; var curStart = 0.0
         var prevSig: IntArray? = null; var prevRead = ""
         var errs = 0; var t = 0.0
         var frames = 0; var reads = 0
+        var lastPct = -1
         fun close(end: Double) {
             if (curNorm.length >= 2 && end - curStart >= 0.8) out.add(SubFileTr.Cue(curStart, end, curText))
             curText = ""; curNorm = ""
         }
         try {
             while (t < durSec && !cancel()) {
-                progress(if (durSec > 0) (t * 100 / durSec).toInt() else 0)
+                val pct = if (durSec > 0) (t * 100 / durSec).toInt() else 0
+                progress(pct)
+                if (pct / 25 > lastPct) { lastPct = pct / 25; LogStore.add("📷 OCR: وصل " + (lastPct * 25) + "% · فريم " + frames + " · اتقرا " + reads) }   // (v1710)
                 val frame = try { r.getFrameAtTime((t * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) } catch (_: Throwable) { null }
                 if (frame != null) {
                     frames++
+                    if (frames == 1) LogStore.add("📷 OCR: أول فريم اتسحب — بدء التعرّف")   // (v1710)
                     val top = (frame.height * 0.62).toInt().coerceIn(0, frame.height - 2)
                     val crop = Bitmap.createBitmap(frame, 0, top, frame.width, frame.height - top)
                     val sg = sig(crop)

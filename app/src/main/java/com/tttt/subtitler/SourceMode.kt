@@ -1,19 +1,20 @@
 package com.tttt.subtitler
 
 /**
- * (v291) ⓪ مصدر الترجمة: 🎙 صوتي بس (audio) · 👁 بصري بس (visual) · 🎙+👁 هجين (hybrid).
- * (v1530) الاختيار اترجع شغّال: زرار «ترجم» بيشغّل محرك الوضع المختار بالظبط — المفاتيح ٧٥٪ صوتي / ٢٥٪ بصري في الهجين.
- * (v1550 — بطلب علي) وضعين جداد للهاردسب: 🔥 هاردسب بس (hardsub) = بصري بس مقصور على الترجمة المحروقة · 🎙+🔥 صوت + هاردسب (hardhybrid) = الصوت والهاردسب مع بعض (للألعاب والفيديوهات اللي فيها نص محروق وكلام مسموع) — الجزء البصري فيهم بيترجم الهاردسب بس مش كل نصوص الشاشة.
+ * (v291) ⓪ مصدر الترجمة: 🎙 صوتي بس (audio) · 👁 بصري بس (visual).
+ * (v1530) الاختيار اترجع شغّال: زرار «ترجم» بيشغّل محرك الوضع المختار بالظبط.
+ * (v1550 — بطلب علي) 🔥 هاردسب بس (hardsub) = بصري بس مقصور على الترجمة المحروقة.
+ * (v1711 — بطلب علي) الوضع الهجين اتشال نهائيًا بكل آثاره: صوتي بس أو بصري بس. القيم القديمة المحفوظة بترجع صوتي (الافتراضي).
  */
 object SourceMode {
-    const val AUDIO = "audio"; const val VISUAL = "visual"; const val HYBRID = "hybrid"
-    const val HARDSUB = "hardsub"; const val HARDHYBRID = "hardhybrid"
-    fun get(): String = try { Cfg.str("tr_src", AUDIO).let { if (it == VISUAL || it == HYBRID || it == HARDSUB || it == HARDHYBRID) it else AUDIO } } catch (_: Throwable) { AUDIO }
+    const val AUDIO = "audio"; const val VISUAL = "visual"
+    const val HARDSUB = "hardsub"
+    fun get(): String = try { Cfg.str("tr_src", AUDIO).let { if (it == VISUAL || it == HARDSUB) it else AUDIO } } catch (_: Throwable) { AUDIO }
     fun visualOn(): Boolean = get() != AUDIO
-    /** الجزء البصري مقصور على الترجمة المحروقة (هاردسب بس / صوت + هاردسب) */
-    fun hardsubOnly(): Boolean = get().let { it == HARDSUB || it == HARDHYBRID }
-    fun label(s: String = get()): String = when (s) { VISUAL -> "👁 بصري بس"; HYBRID -> "🎙+👁 هجين"; HARDSUB -> "🔥 هاردسب بس"; HARDHYBRID -> "🎙+🔥 صوت + هاردسب"; else -> "🎙 صوتي بس" }
-    /** سطر الوصف: «🎯 🎙+👁 هجين» */
+    /** الجزء البصري مقصور على الترجمة المحروقة (هاردسب بس) */
+    fun hardsubOnly(): Boolean = get() == HARDSUB
+    fun label(s: String = get()): String = when (s) { VISUAL -> "👁 بصري بس"; HARDSUB -> "🔥 هاردسب بس"; else -> "🎙 صوتي بس" }
+    /** سطر الوصف: «🎯 👁 بصري بس» */
     fun line(): String = "🎯 " + label()
     fun prefix(): String = line() + "\n"
     fun set(src: String) { Cfg.put("tr_src", src) }
@@ -22,9 +23,7 @@ object SourceMode {
     class Start(val audio: Boolean, val visual: Boolean, val hardsubOnly: Boolean = false)
     fun startPlan(src: String = get()): Start = when (src) {
         VISUAL -> Start(false, true)
-        HYBRID -> Start(true, true)
         HARDSUB -> Start(false, true, true)
-        HARDHYBRID -> Start(true, true, true)
         else -> Start(true, false)
     }
 }

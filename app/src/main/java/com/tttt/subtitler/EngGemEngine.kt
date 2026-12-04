@@ -127,6 +127,8 @@ class Engine(
     private fun lightOn(chunk: Int, hole: Boolean, tx: Boolean): Boolean = fastLatched && !hole && !tx && chunk >= 0 && !easternSrc() && !SongHint.on() &&   // (v1171) أغنية: مفيش برومبت خفيف   // (v1147) اللغات الشرقية: مفيش برومبت خفيف (السماع بيضعف)
         (chunk == rampChunk || chunk in fastLight || chunk in lightRetry)
     private val pool: Pool get() = if (activeMode >= KeyMode.SPLIT_A && !fastLatched) splitPools().first else basePool
+    /** (v1711) المفاتيح اللي السيرفر رفضها (400/401/403): لو كل مفاتيح الحوض مرفوضة الرسالة بتقول «مفتاح غير صالح» بدل «كل المفاتيح معطلة مؤقتًا» الغلط، وحظرها مايتمسحش مع تصفية الكوتة */
+    private val invalidKeys = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val trPool: Pool get() = splitPools().second
     @Volatile private var running = true
     /** وقفة: المحرك مايبعتش مقاطع جديدة (مستني اختيار المستخدم: كمّل ولا ترجم من جديد) */
@@ -1413,7 +1415,7 @@ class Engine(
             if (nextKey(cur) == null) return null
             throw RehomeEx(cur)
         }
-        var key = firstKey?.takeIf { pool.ok(it) } ?: (pool.pickIdle(i, avoidKey, perKey) ?: nextKey(avoidKey)) ?: throw Exception("كل المفاتيح معطلة مؤقتًا — راجع المفاتيح")   // (v459) أول اختيار = مفتاح فاضي فعلًا (الاحتياطي داخل لما الأساسيين مشغولين): كل مفتاح ليه باتش بالتوازي
+        var key = firstKey?.takeIf { pool.ok(it) } ?: (pool.pickIdle(i, avoidKey, perKey) ?: nextKey(avoidKey)) ?: throw Exception(if (invalidKeys.isNotEmpty() && pool.all().all { it in invalidKeys }) "مفتاح API غير صالح أو الموديل مش متاح — راجع المفاتيح" else "كل المفاتيح معطلة مؤقتًا — راجع المفاتيح")   // (v459) أول اختيار = مفتاح فاضي فعلًا (الاحتياطي داخل لما الأساسيين مشغولين): كل مفتاح ليه باتش بالتوازي · (v1711) لو كل المفاتيح مرفوضة من السيرفر بنقول السبب الحقيقي
         var partial = false
         var trunc = 0; var empties = 0; var bad = 0; var net = 0; var tries = 0; var langBad = 0
         val maxTries = MAX_TRIES   // (v1379) ٤ محاولات كفاية
@@ -1572,9 +1574,10 @@ class Engine(
                     if (alt != null) { host.log("⏳ ${(e.message ?: "").take(130)} على ${pool.tail(key)} — تحويل لمفتاح ${pool.tail(alt)}"); key = alt; continue }
                     val s = pool.streakUp(); val wait = minOf(60, 10 * s)
                     host.log("⏳ كل المفاتيح في كوتة (${(e.message ?: "").take(130)}) — انتظار ${wait}ث"); nap(wait * 1000L)
-                    pool.clear(); continue
+                    pool.clear(); for (ik in invalidKeys) pool.block(ik, 3_600_000); continue   // (v1711) تصفية الكوتة ماترفعش حظر المفاتيح المرفوضة
                 }
                 if (invalid) {
+                    invalidKeys.add(key)   // (v1711)
                     pool.block(key, 3_600_000)
                     val alt = switchKey(key)
                     if (alt != null) { host.log("🔑 ${(e.message ?: "").take(110)} — مفتاح ${pool.tail(key)} غير صالح — تحويل"); key = alt; continue }

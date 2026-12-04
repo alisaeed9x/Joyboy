@@ -111,6 +111,8 @@ interface EngineSettingsUi {
 class QuotaRow(val model: String, val used: Int, val perKey: Int)
 
 interface EnginePlug {
+    /** (v1710 — بطلب علي) متاح على التلفزيون؟ التلفزيون بيعرض ويشغّل المحركات المعلّمة بس (جيميناي بس دلوقتي — مفيش تنزيل موديلات هناك) */
+    val tvOk: Boolean get() = false
     /** (v1518) إعدادات ☑/☐ المعلنة من المحرك (بتترسم جنب «تفريغ بس» في شيت الترجمة) */
     val toggles: List<EngineToggle> get() = emptyList()
     /** (v1518) إعدادات نصية معلنة من المحرك */

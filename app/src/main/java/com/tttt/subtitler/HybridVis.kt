@@ -172,7 +172,11 @@ class HMap {
 
     @Synchronized fun load(list: List<HSeg>) {
         map.clear(); events.clear(); state.clear()
-        for (s in list) map[s.sq] = s
+        for (s in list) {
+            map[s.sq] = s
+            // (v1711) النصوص المسترجعة من المحفوظ بتتعلّم في الحالة من غير حدث: من غير ده rebuildEvents كان بيعلّن «ظهر لأول مرة» لكل نص قديم بتوقيته القديم (مثلًا 1059s) أول ما المسح يبدأ من الصفر
+            for (nb in s.boxes) state[HybridVis.textKey(nb)] = TS(s.sq, s.sq, s.eq, false, 1)
+        }
     }
 
     /**

@@ -24,7 +24,7 @@ object TrPresets {
         val ahead = maxOf(aheadMin, main + 1).coerceAtMost(20)
         return linkedMapOf(
             "kmode" to kmode.toString(), "chunk" to chunk.toString(), "ahead" to ahead.toString(), "hls_ahead" to hls.toString(),   // (v459) كان بيفرض SPLIT_A ويتجاهل باراميتر kmode بتاع كل بريست
-            "prefine" to b(prefine), "hitiming" to b(hitiming), "soundtags" to b(soundtags), "tr_src" to (if (vis) "hybrid" else "audio"),   // (v1530) المصدر بقى tr_src (vis_auto اتلغى)
+            "prefine" to b(prefine), "hitiming" to b(hitiming), "soundtags" to b(soundtags), "tr_src" to (if (vis) "visual" else "audio"),   // (v1530) المصدر بقى tr_src (vis_auto اتلغى) · (v1711) البصري في البريست = بصري بس
             "model" to EngineRegistry.current().modelDefault, "trstart" to "1", "keepgoing" to "1",
             "nmain" to nm.toString(), "nback" to nb.toString())
     }
