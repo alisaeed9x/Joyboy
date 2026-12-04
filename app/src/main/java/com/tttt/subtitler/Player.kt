@@ -1679,6 +1679,7 @@ open class PlayerActivity : Activity(), Host {
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         add("📖 وضع القراءة") { readerSheet() }
         add("🌙 وضع الاستماع") { audioOnlyOn() }
+        add("📋 انسخ نص الفيديو كله") { copyWholeTranscript() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
         add("📺 شوفها بعدين") { queueAdd() }
         add("📋 قايمة المشاهدة") { queueSheet() }
@@ -4647,6 +4648,32 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    /** (v1661) 📋 نسخ نص الفيديو كله: الأصلي أو المترجم أو الاتنين — بمنطق استخراج النص المقروء من أدوات الترجمة */
+    fun copyWholeTranscript() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val subs = engine.subs
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun doCopy(mode: Int) {   // 0 أصلي · 1 مترجم · 2 الاتنين
+            val txt = when (mode) {
+                0 -> SubTools.toText(subs.map { SubTools.Line(it.start, it.end, it.original) })
+                1 -> SubTools.toText(subs.map { SubTools.Line(it.start, it.end, it.translated) })
+                else -> subs.sortedBy { it.start }.joinToString("\n") { it.original.trim() + (if (it.translated.trim().isNotBlank()) "\n" + it.translated.trim() else "") }
+            }
+            if (txt.isBlank()) { say("النص فاضي"); return }
+            try {
+                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("transcript", txt))
+                LogStore.add("📋 اتنسخ نص الفيديو (" + txt.length + " حرف)")
+                say("📋 اتنسخ " + txt.length + " حرف — الصقه في أي حتة")
+            } catch (e: Throwable) { LogStore.err("Player:copyall", e); say("⚠ النسخ فشل") }
+            wordDlg?.dismiss()
+        }
+        col.addView(ui.text("🇬🇧 النص الأصلي بس", 15.5f, th.primary, false).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = Gravity.CENTER; setOnClickListener { doCopy(0) } })
+        col.addView(ui.text("🇪🇬 الترجمة بس", 15.5f, th.primary, false).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = Gravity.CENTER; setOnClickListener { doCopy(1) } })
+        col.addView(ui.text("📑 الاتنين (سطرين لكل جملة)", 15.5f, th.primary, false).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = Gravity.CENTER; setOnClickListener { doCopy(2) } })
+        wordDlg = ui.sheet(this, "📋 انسخ نص الفيديو كله", listOf<View>(col), true)
+    }
 
     // ===== (v1660) 🌙 وضع الاستماع: شاشة سوداء والصوت شغّال — بيوفّر البطارية ونور الشاشة في السرير =====
     private var audioOnlyV: View? = null
