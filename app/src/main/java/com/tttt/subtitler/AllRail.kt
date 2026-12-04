@@ -55,7 +55,6 @@ object AllRail {
         val list = items(act, hidden)
         if (list.isEmpty()) return null
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(6), 0, ui.dp(8)) }
-        box.addView(ui.text("الكل", 17f, th.text, true), LinearLayout.LayoutParams(-1, -2))
         val cw = ui.dp(150); val chh = cw * 9 / 16
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val sc = HorizontalScrollView(act).apply {
@@ -65,7 +64,6 @@ object AllRail {
         }
         box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         for (m in list) row.addView(card(act, ui, th, m, cw, chh, gate, openRecent, openHidden), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(12) })
-        box.addView(ui.text("المجلدات", 17f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(16) })
         return box
     }
 

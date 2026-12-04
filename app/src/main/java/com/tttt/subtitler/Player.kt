@@ -4676,7 +4676,42 @@ open class PlayerActivity : Activity(), Host {
                 }
                 // (v1695 — بطلب علي ١٠:٢٨م) ليبل «أوفلاين» لمحركات الجهاز و«بصري» للي بياخد صورة — من الـ caps مش بالاسم
                 val kinds = (if (section == "visual") visualEngs else audioEngs).map { p -> p.id to (p.nameAr + (if (p.caps.onDevice) " · أوفلاين" else "")) }
-                col.addView(segRow(listOf("🎙 ترجمة صوتية", "👁 ترجمة بصرية"), if (section == "visual") 1 else 0) { i -> setSection(if (i == 1) "visual" else "audio") }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
+                val dubSec = Cfg.str("tr_section", "") == "dub"   // (v1707 — علي ٠١:٠٠: «مش شايف وضع الدبلجة في المشغّل») الدبلجة قسم تالت في الشيت الأفقي كمان
+                col.addView(segRow(listOf("🎙 ترجمة صوتية", "👁 ترجمة بصرية", "🎙 دبلجة"), if (dubSec) 2 else if (section == "visual") 1 else 0) { i ->
+                    if (i == 2) { Cfg.put("tr_section", "dub"); again() }
+                    else if (dubSec) { Cfg.put("tr_section", "audio"); if (i == 1) setSection("visual") else { trSectionEnforce(); again() } }
+                    else setSection(if (i == 1) "visual" else "audio")
+                }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
+                if (dubSec) {
+                    val dsrc = Cfg.str("dub_src", "audio")
+                    val ttsOk2 = try { ToolBox.ttsAvail() } catch (_: Throwable) { false }
+                    val dspd = Cfg.str("dub_speed", "1.0"); val dspds = listOf("0.8", "1.0", "1.2", "1.5")
+                    col.addView(shSection("مصدر النص"))
+                    col.addView(segRow(listOf("محرك صوتي", "مصدر بصري", "ملف ترجمة"), when (dsrc) { "visual" -> 1; "file" -> 2; else -> 0 }) { i ->
+                        Cfg.put("dub_src", when (i) { 1 -> "visual"; 2 -> "file"; else -> "audio" })
+                        if (i == 0) SourceMode.set(SourceMode.AUDIO) else if (i == 1) SourceMode.set(SourceMode.VISUAL)
+                        again()
+                    }, LinearLayout.LayoutParams(-1, -2))
+                    col.addView(shRow("صوت Piper", "عربي", true) { if (!ttsOk2) { close(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } } })
+                    col.addView(shRow("السرعة: " + dspd + "x", dspds.joinToString(" · ") { it + "x" }, true) { Cfg.put("dub_speed", dspds[(dspds.indexOf(dspd).coerceAtLeast(0) + 1) % dspds.size]); again() })
+                    val dshow = Cfg.str("dub_show", "1") == "1"
+                    col.addView(shRow((if (dshow) "☑" else "☐") + " إظهار الترجمة", "الصوت بيشتغل سواء ظاهرة أو لأ") { Cfg.put("dub_show", if (dshow) "0" else "1"); again() })
+                    col.addView(shNote("Piper بيقرا نص بس. لو اخترت ملف: مفيش ترجمة ولا محرك، الصوت بيتولّد على طول الملف."))
+                    col.addView(LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                        fun lp2(w: Float) = LinearLayout.LayoutParams(0, ui.dp(36), w).apply { setMargins(ui.dp(2), ui.dp(3), ui.dp(2), ui.dp(1)) }
+                        addView(shBtn(if (ToolBox.dubbing) "إيقاف الدبلجة" else "ابدأ الدبلجة", 0xFF7E57C2.toInt()) {
+                            if (ToolBox.dubbing) { ToolBox.stopDub(); say("⏹ الدبلجة اتوقفت"); again() }
+                            else if (!ttsOk2) say("🔊 نزّل «القراءة الصوتية (Piper)» من «المزيد ← مركز الموديلات»")
+                            else if (dsrc == "file") { close(); h.post { dubPickFile() } }
+                            else {
+                                val has = try { ::engine.isInitialized && engine.subs.any { it.translated.isNotBlank() } } catch (_: Throwable) { false }
+                                if (has) { close(); h.post { dubFromSubs() } } else { close(); h.post { beginTranslate() }; h.postDelayed({ dubWait(0) }, 3000L) }
+                            }
+                        }, lp2(2f))
+                        addView(shBtn("إغلاق", 0x33FFFFFF) { close() }, lp2(1f))
+                    }, LinearLayout.LayoutParams(-1, -2))
+                } else {
                 run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -4704,6 +4739,7 @@ open class PlayerActivity : Activity(), Host {
                     addView(shBtn("ابدأ الترجمة", engColor(sttSel)) { langAskedUri = uri?.toString() ?: ""; close(); trSectionEnforce(); h.post { beginTranslate() } }, lp(2f))
                     addView(shBtn("إغلاق", 0x33FFFFFF) { close() }, lp(1f))
                 }, LinearLayout.LayoutParams(-1, -2))
+                }   // نهاية else (مش دبلجة)
             }
             build()
         }
