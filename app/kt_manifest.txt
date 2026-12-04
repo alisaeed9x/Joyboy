@@ -384,3 +384,4 @@ com/tttt/subtitler/KaraokeTool.kt
 com/tttt/subtitler/TvFreeze.kt
 com/tttt/subtitler/VidQueue.kt
 com/tttt/subtitler/DictationQuiz.kt
+com/tttt/subtitler/SentenceOrder.kt

@@ -1661,6 +1661,7 @@ open class PlayerActivity : Activity(), Host {
         add("🎓 أدوات التعلّم والكلمات") { learnSheet() }
         add("🎧 اختبار السماع") { listeningSheet() }
         add("✍ تمرين الإملاء") { dictationSheet() }
+        add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
@@ -5291,6 +5292,61 @@ open class PlayerActivity : Activity(), Host {
         paint()
         wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1652) 🧩 لغز ترتيب الجملة: كلمات متلخبطة — رتّبها بالضغط =====
+    fun wordOrderSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val lines = try { SentenceOrder.pick(engine.subs, 8, System.currentTimeMillis()) } catch (_: Throwable) { emptyList() }
+        if (lines.isEmpty()) { say("🧩 مفيش جمل كفاية صالحة في الفيديو ده"); return }
+        var qi = 0; var solved = 0; var tries = 0
+        val picked = ArrayList<Int>()
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val ansT = ui.text("", 16f, th.primary, true).apply { setPadding(0, ui.dp(8), 0, ui.dp(4)) }
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(ansT); col.addView(fbT); col.addView(chips)
+        fun paint() {
+            if (qi >= lines.size) {
+                progT.text = "🏁 خلص اللغز"; ansT.text = "حليت " + solved + " من " + lines.size + " من " + tries + " محاولة"
+                fbT.text = if (solved == lines.size) "🏆 كل الجمل اتحلّت!" else "💪 تمرين كويس — جرب تاني"
+                chips.removeAllViews()
+                chips.addView(ui.fsBtn("🔄 العب تاني") { wordOrderSheet() })
+                return
+            }
+            val line = lines[qi]
+            val sh = SentenceOrder.shuffledWords(line, System.currentTimeMillis() + qi)
+            picked.clear()
+            progT.text = "جملة " + (qi + 1) + " من " + lines.size
+            ansT.text = "—"; fbT.text = ""
+            chips.removeAllViews()
+            fun refresh() {
+                ansT.text = if (picked.isEmpty()) "—" else picked.joinToString(" ") { sh[it] }
+                if (picked.size == sh.size) {
+                    tries++
+                    if (SentenceOrder.check(line, picked.map { sh[it] })) {
+                        solved++
+                        fbT.text = "✅ صح! «" + line.trim() + "»"
+                        qi++
+                        chips.removeAllViews()
+                        chips.addView(ui.fsBtn("⏭ اللي بعدها") { paint() })
+                    } else {
+                        fbT.text = "❌ مش ده الترتيب — جرب تاني"
+                        picked.clear()
+                        chips.postDelayed({ refresh() }, 900L)
+                    }
+                }
+            }
+            sh.forEachIndexed { i, w ->
+                chips.addView(ui.fsBtn(w) { v ->
+                    if (picked.contains(i)) return@fsBtn
+                    picked.add(i); v.text = "·"; refresh()
+                })
+            }
+        }
+        paint()
+        wordDlg = ui.sheet(this, "🧩 لغز ترتيب الجملة", listOf<View>(col), true)
     }
 
     // ===== (v1651) ✍ تمرين الإملاء: اسمع الجملة (من صوت الفيديو نفسه) واكتبها — تقييم كلمة-كلمة =====
