@@ -1373,22 +1373,24 @@ class Engine(
             done.add(rawStart, rawEnd); persist(); return null
         }
         extractNull.remove(i)   // (v1377) فك ناجح — امسح علامة فشل الفك
+        val w0 = w   // (v1692) w هنا مضمون مش null — نثبّته val ونكمل على نسخة non-null عشان الـ smart cast ما يتكسرش مع إعادة التعيين (كسر بيلد v1691)
         // (v1381) تشخيص: الطلب مقابل اللي الفك رجّعه فعلًا (اللي بيفرق بينهم = صوت ضايع)
-        val lead0 = w.startSec - start
-        host.log("🧭 فك باتش ${i + 1}: طلب ${"%.1f".format(java.util.Locale.US, start)}→${"%.1f".format(java.util.Locale.US, rawEnd)}ث · الصوت بدأ ${"%.1f".format(java.util.Locale.US, w.startSec)}ث · طوله ${"%.1f".format(java.util.Locale.US, w.durSec)}ث")
-        if (lead0 > 3.0) headRecover(i, start, w.startSec - 0.3, "الفك بدأ متأخر")
-        if (rampOn && i == rampChunk && rampStep < 2 && !w.silent) {   // (v1067) ✂ قص صمت أول/آخر الخطوات الأولى
-            val tr = try { AudioTools.trimSilence(w.bytes) } catch (_: Throwable) { null }
-            if (tr != null) { host.log("✂ المقطع ${i + 1}: اتقص صمت ${"%.1f".format(w.durSec - tr.durSec)}ث من الأطراف"); w = WavChunk(tr.bytes, w.startSec + tr.leadSec, tr.durSec, false, w.gain, w.activeSec) }
+        var wc = w0
+        val lead0 = w0.startSec - start
+        host.log("🧭 فك باتش ${i + 1}: طلب ${"%.1f".format(java.util.Locale.US, start)}→${"%.1f".format(java.util.Locale.US, rawEnd)}ث · الصوت بدأ ${"%.1f".format(java.util.Locale.US, wc.startSec)}ث · طوله ${"%.1f".format(java.util.Locale.US, wc.durSec)}ث")
+        if (lead0 > 3.0) headRecover(i, start, wc.startSec - 0.3, "الفك بدأ متأخر")
+        if (rampOn && i == rampChunk && rampStep < 2 && !wc.silent) {   // (v1067) ✂ قص صمت أول/آخر الخطوات الأولى
+            val tr = try { AudioTools.trimSilence(wc.bytes) } catch (_: Throwable) { null }
+            if (tr != null) { host.log("✂ المقطع ${i + 1}: اتقص صمت ${"%.1f".format(wc.durSec - tr.durSec)}ث من الأطراف"); wc = WavChunk(tr.bytes, wc.startSec + tr.leadSec, tr.durSec, false, wc.gain, wc.activeSec) }
         }
         run {   // (v1691) تنقية GTCRN من المركز قبل الإرسال (لو منزّلة ومفعّلة) — عبر caps.audioTools
-            val pre = try { ToolBox.preAsr("gemini", w.bytes) { host.log(it) } } catch (_: Throwable) { null }
-            if (pre != null) w = WavChunk(pre.first, w.startSec, pre.second, w.silent, w.gain, w.activeSec)
+            val pre = try { ToolBox.preAsr("gemini", wc.bytes) { host.log(it) } } catch (_: Throwable) { null }
+            if (pre != null) wc = WavChunk(pre.first, wc.startSec, pre.second, wc.silent, wc.gain, wc.activeSec)
         }
-        host.log("🎧 صوت المقطع ${i + 1}: ${w.bytes.size / 1024}KB في ${System.currentTimeMillis() - t0}ms")
+        host.log("🎧 صوت المقطع ${i + 1}: ${wc.bytes.size / 1024}KB في ${System.currentTimeMillis() - t0}ms")
         // (v166) نضغط الصوت هنا (نفس خيط التجهيز) عشان الرفع يبدأ بحجم أصغر ونشوف النسبة في اللوج
-        try { var pk = AudioEnc.pack(w.bytes); if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) { Thread.sleep(1500); pk = AudioEnc.pack(w.bytes) }; host.log("📦 المقطع ${i + 1}: ${pk.srcSize / 1024}KB ← ${pk.bytes.size / 1024}KB (${pk.mime.removePrefix("audio/")})" + (if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) " ⚠ الضغط فشل — هيترفع WAV كبير" else "")) } catch (_: Throwable) {}
-        return Prep(w, rawStart, rawEnd)
+        try { var pk = AudioEnc.pack(wc.bytes); if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) { Thread.sleep(1500); pk = AudioEnc.pack(wc.bytes) }; host.log("📦 المقطع ${i + 1}: ${pk.srcSize / 1024}KB ← ${pk.bytes.size / 1024}KB (${pk.mime.removePrefix("audio/")})" + (if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) " ⚠ الضغط فشل — هيترفع WAV كبير" else "")) } catch (_: Throwable) {}
+        return Prep(wc, rawStart, rawEnd)
     }
 
     /**
