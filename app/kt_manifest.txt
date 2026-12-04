@@ -127,6 +127,7 @@ com/tttt/subtitler/CheckLog.kt
 com/tttt/subtitler/Lyrics.kt
 com/tttt/subtitler/VidLoops.kt
 com/tttt/subtitler/ClozeQuiz.kt
+com/tttt/subtitler/ReverseQuiz.kt
 com/tttt/subtitler/LyricsApi.kt
 com/tttt/subtitler/LyricsNorm.kt
 com/tttt/subtitler/Main.kt

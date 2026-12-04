@@ -1667,6 +1667,7 @@ open class PlayerActivity : Activity(), Host {
         add("📈 تقدّم تعلّمك") { learnStatsSheet() }
         add("🧠 بطاقات مراجعة الكلمات") { flashcardsSheet() }
         add("🎯 اختبار الكلمة الناقصة") { clozeSheet() }
+        add("🔄 اختبار عكسي (معنى ← كلمة)") { reverseQuizSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
@@ -5121,6 +5122,46 @@ open class PlayerActivity : Activity(), Host {
         col.addView(starRow)
         if (cur0 > 0) col.addView(ui.fsBtn("🗑 إزالة التقييم") { LibRate.set(this@PlayerActivity, vid, 0); paint(0); say("🗑 التقييم اتشال") })
         wordDlg = ui.sheet(this, "⭐ تقييم الفيديو", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1635) 🔄 اختبار عكسي: المعنى ظاهر وانت تختار الكلمة =====
+    fun reverseQuizSheet() {
+        val entries = WordBook.all(this)
+        if (entries.size < 4) { say("🔄 محتاج ٤ كلمات على الأقل في الدفتر"); return }
+        val qs = ReverseQuiz.items(entries, 10, System.currentTimeMillis())
+        if (qs.isEmpty()) { say("🔄 الدفتر صغير أوي على الاختبار"); return }
+        var qi = 0; var score = 0; var answered = false
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val qT = ui.text("", 20f, th.primary, true).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) }
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val chCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(qT); col.addView(fbT); col.addView(chCol)
+        fun paint() {
+            if (qi >= qs.size) {
+                progT.text = ""; qT.text = "🏁"; fbT.text = ClozeQuiz.summary(score, qs.size)
+                chCol.removeAllViews()
+                chCol.addView(ui.fsBtn("🔄 العب تاني") { reverseQuizSheet() })
+                return
+            }
+            val q = qs[qi]
+            progT.text = "سؤال " + (qi + 1) + " من " + qs.size
+            qT.text = "«" + q.meaning + "»"
+            fbT.text = ""
+            chCol.removeAllViews()
+            for (ch in q.choices) chCol.addView(ui.fsBtn(ch) { v ->
+                if (answered) return@fsBtn
+                answered = true
+                val ok = ch.equals(q.answer, ignoreCase = true)
+                if (ok) score++
+                v.text = (if (ok) "✅ " else "❌ ") + ch
+                fbT.text = if (ok) "صح!" else "الصح: " + q.answer
+                chCol.addView(ui.fsBtn("⏭ اللي بعده") { qi++; answered = false; paint() })
+            })
+        }
+        paint()
+        wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
