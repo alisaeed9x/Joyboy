@@ -8,7 +8,7 @@ import java.io.File
 /** (v1613) 🔖 علامات الفيديو: احفظ أي لحظة (الجملة الظاهرة بتتحط وصفًا تلقائيًا) وارجع لها بضغطة.
  *  التخزين JSON على الجهاز لكل فيديو (مفتاح = الـuri). المنطق النقي (merge/parse/serialize) بيختبره vidmarkstest على JVM. ما اتجرّبش على جهاز. */
 object VidMarks {
-    data class Mark(val ms: Long, val label: String, val ts: Long)
+    data class Mark(val ms: Long, val label: String, val ts: Long, val note: String = "")   // (v1650) note: ملاحظة المستخدم على العلامة (اختيارية)
 
     private var loaded = false
     /** مفتاح الفيديو ← قايمة علاماته (مرتبة بالزمن) */
@@ -19,7 +19,10 @@ object VidMarks {
     /** (v1627) تصدير العلامات كنص للمشاركة/النسخ: عنوان + سطر لكل علامة (وقت · وصف) */
     fun exportText(title: String, marks: List<Mark>): String {
         val sb = StringBuilder("🔖 علامات «" + title.trim() + "»")
-        for (m in marks) sb.append('\n').append(PlayerLogic.clock(m.ms)).append("  ·  ").append(m.label)
+        for (m in marks) {
+            sb.append('\n').append(PlayerLogic.clock(m.ms)).append("  ·  ").append(m.label)
+            if (m.note.isNotBlank()) sb.append('\n').append("    📝 ").append(m.note)
+        }
         return sb.toString()
     }
 
@@ -33,7 +36,7 @@ object VidMarks {
         val root = JSONObject()
         for ((k, ms) in all) {
             val arr = JSONArray()
-            for (m in ms) arr.put(JSONObject().put("ms", m.ms).put("label", m.label).put("ts", m.ts))
+            for (m in ms) arr.put(JSONObject().put("ms", m.ms).put("label", m.label).put("ts", m.ts).put("note", m.note))
             root.put(k, arr)
         }
         return root.toString()
@@ -47,7 +50,7 @@ object VidMarks {
             val list = ArrayList<Mark>()
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
-                if (o.optLong("ms", -1L) >= 0) list.add(Mark(o.optLong("ms"), o.optString("label"), o.optLong("ts")))
+                if (o.optLong("ms", -1L) >= 0) list.add(Mark(o.optLong("ms"), o.optString("label"), o.optLong("ts"), o.optString("note")))   // note غايبة في النسخ القديمة ← ""
             }
             list.sortBy { it.ms }
             if (list.isNotEmpty()) out[k] = list
@@ -86,6 +89,17 @@ object VidMarks {
         list.removeAll { it.ms == ms }
         if (list.isEmpty()) map.remove(key)
         save(ctx)
+    }
+
+    /** (v1650) ✏ تحديث ملاحظة علامة: الفاضية بتمسح الملاحظة. بيرجّع false لو العلامة مش موجودة */
+    @Synchronized fun setNote(ctx: Context, key: String, ms: Long, note: String): Boolean {
+        load(ctx)
+        val list = map[key] ?: return false
+        val i = list.indexOfFirst { it.ms == ms }
+        if (i < 0) return false
+        list[i] = list[i].copy(note = note.trim())
+        save(ctx)
+        return true
     }
 
     @Synchronized fun clear(ctx: Context, key: String) {

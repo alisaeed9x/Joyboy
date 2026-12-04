@@ -5014,6 +5014,24 @@ open class PlayerActivity : Activity(), Host {
         val fresh = VidMarks.add(this, u.toString(), VidMarks.Mark(ms, label, System.currentTimeMillis()))
         say(if (fresh) "🔖 علامة اتحفظت عند " + PlayerLogic.clock(ms) else "🔖 العلامة القريبة اتحدّثت (" + PlayerLogic.clock(ms) + ")")
     }
+    /** (v1650) ✏ حوار ملاحظة على علامة: نص واحد، فاضي = مسح الملاحظة */
+    fun markNoteSheet(key: String, m: VidMarks.Mark) {
+        val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = ui.box(th.card, th.border, 18) }
+        bx.addView(ui.text("✏ ملاحظة على علامة " + PlayerLogic.clock(m.ms), 15.5f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(6)) })
+        val et = EditText(this).apply { setText(m.note); hint = "اكتب ملاحظتك (فاضي = مسح)"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 14f; setSelection(m.note.length) }
+        bx.addView(et)
+        bx.addView(ui.text("✅ احفظ", 14f, th.primary, true).apply {
+            gravity = android.view.Gravity.CENTER; minimumHeight = ui.dp(42)
+            setOnClickListener {
+                val ok = VidMarks.setNote(this@PlayerActivity, key, m.ms, et.text.toString())
+                say(if (!ok) "العلامة مش موجودة" else if (et.text.toString().isBlank()) "📝 الملاحظة اتمسحت" else "📝 الملاحظة اتحفظت")
+                d.dismiss(); wordDlg?.dismiss(); vidMarksSheet()
+            }
+        })
+        d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
+    }
+
     fun vidMarksSheet() {
         val u = uri ?: return
         val key = u.toString()
@@ -5021,10 +5039,15 @@ open class PlayerActivity : Activity(), Host {
         if (marks.isEmpty()) { say("مفيش علامات على الفيديو ده"); return }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (m in marks) {
-            col.addView(ui.fsBtn("⏱ " + PlayerLogic.clock(m.ms) + "  ·  " + m.label) { _ ->
+            col.addView(ui.fsBtn("⏱ " + PlayerLogic.clock(m.ms) + "  ·  " + m.label + (if (m.note.isNotBlank()) "  ✏" else "")) { _ ->
                 wordDlg?.dismiss()
                 try { player.seekTo(m.ms); player.play() } catch (_: Throwable) {}
             }.apply { setOnLongClickListener { VidMarks.remove(this@PlayerActivity, key, m.ms); wordDlg?.dismiss(); say("🗑 العلامة اتمسحت"); true } })
+            if (m.note.isNotBlank()) col.addView(ui.text("    📝 " + m.note, 12.5f, th.muted, false).apply { setPadding(ui.dp(10), 0, 0, ui.dp(2)) })
+            col.addView(ui.text("✏ ملاحظة على العلامة دي", 12f, th.muted, false).apply {
+                setPadding(ui.dp(10), 0, 0, ui.dp(4)); isFocusable = true; isClickable = true
+                setOnClickListener { markNoteSheet(key, m) }
+            })
         }
         col.addView(ui.text("ضغطة مطوّلة على أي علامة بتمسحها", 11f, th.muted, false).apply { setPadding(0, ui.dp(6), 0, 0) })
         val footer = listOf<View>(ui.fsBtn("🗑 مسح كل العلامات") { _ -> VidMarks.clear(this@PlayerActivity, key); wordDlg?.dismiss(); say("🗑 كل العلامات اتمسحت") })

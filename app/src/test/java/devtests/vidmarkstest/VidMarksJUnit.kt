@@ -42,4 +42,19 @@ class VidMarksJUnit {
         val txt = VidMarks.exportText("فيلم", listOf(VidMarks.Mark(65_000, "جملة مهمة", 1L), VidMarks.Mark(9_000, "البداية", 2L)))
         org.junit.Assert.assertEquals("🔖 علامات «فيلم»\n01:05  ·  جملة مهمة\n00:09  ·  البداية", txt)
     }
+
+    @org.junit.Test
+    fun noteRoundTripAndOldJson() {   // (v1650) الملاحظة: بتتخزن وبتتصدّر، والـJSON القديم من غيرها بيفتح عادي
+        val m = VidMarks.Mark(65000L, "جملة مهمة", 7L, "فتكرار 3 مرات")
+        val txt = VidMarks.toJson(mapOf("k" to listOf(m)))
+        val back = VidMarks.fromJson(txt).getValue("k")[0]
+        org.junit.Assert.assertEquals(m, back)   // data class equality على note كمان
+        val old = VidMarks.fromJson("{\"k\":[{\"ms\":1000,\"label\":\"قديمة\",\"ts\":1}]}").getValue("k")[0]
+        org.junit.Assert.assertEquals("", old.note)
+        val exp = VidMarks.exportText("فيلم", listOf(m))
+        org.junit.Assert.assertTrue(exp.contains("01:05  ·  جملة مهمة"))
+        org.junit.Assert.assertTrue(exp.contains("📝 فتكرار 3 مرات"))
+        val noNote = VidMarks.exportText("فيلم", listOf(m.copy(note = "")))
+        org.junit.Assert.assertFalse(noNote.contains("📝"))
+    }
 }
