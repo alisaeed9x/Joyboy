@@ -1668,6 +1668,7 @@ open class PlayerActivity : Activity(), Host {
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
         add("🎧 حفظ صوت الجملة كملف") { saveLineAudio() }
         add("⏩ اذهب لأول جملة (تخطّي المقدمة)") { seekFirstLine() }
+        add("🎵 كلمات الأغاني") { lyricsSheet() }
         add("📋 نسخ الجملة الحالية") { copyLineText(false) }
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
@@ -4958,6 +4959,21 @@ open class PlayerActivity : Activity(), Host {
                 }
             } catch (e: Throwable) { LogStore.err("Player:quotecard", e); h.post { say("⚠ رسم الكارت فشل") } }
         }.start()
+    }
+
+    /** (v1629) 🎵 كلمات الأغاني: الجمل المعلّمة كأغاني في الترجمة بتتعرض كنص نضيف + مشاركة */
+    fun lyricsSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val lines = try { Lyrics.lines(engine.subs) } catch (_: Throwable) { emptyList() }
+        if (lines.isEmpty()) { say("مفيش أغاني متعلّمة في الترجمة دي"); return }
+        val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (ln in lines) col.addView(ui.text("🎶 " + ln, 15f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+        col.addView(ui.fsBtn("📤 شارك الكلمات") { _ ->
+            try { startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, Lyrics.text(title, lines)), "🎵 شارك الكلمات")) } catch (e: Throwable) { LogStore.err("Player:lyrics", e) }
+        })
+        wordDlg = ui.sheet(this, "🎵 كلمات الأغاني (" + lines.size + ")", listOf<View>(col), true)
+        try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
     /** (v1625) ⏩ تخطّي المقدمة: قفزة لأول جملة في الترجمة (لو لسه قبلها) — مفيدة للمسلسلات بمقدمات طويلة */
