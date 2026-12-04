@@ -30,7 +30,7 @@ object ModelTry {
 /**
  * (v1586 — موافقة علي ٢:٢٢م) 🧰 أدوات ذكية في مركز الموديلات: تنقية GTCRN · قص الصمت VAD · ترقيم · تقسيم متكلمين · OCR · قراءة صوتية Piper.
  * كلها اختيارية: تنزيل يدوي من المركز + مفتاح تشغيل/إيقاف لكل واحدة + زرار «جرّب» بيشغّلها على عينة ويعرض النتيجة.
- * الافتراضيات (قراري): قص الصمت لجروك والترقيم شغّالين (لما الموديلات تتنزّل)، التنقية والمتكلمين مقفولين، القراءة وOCR زراير يدوية من قايمة المشغّل.
+ * الافتراضيات (قراري): الترقيم شغّال (لما الموديل يتنزّل)، التنقية والمتكلمين مقفولين، القراءة وOCR زراير يدوية من المشغّل. (v1694) VAD مالوش مفتاح: فلتر الهلوسة شغّال دايمًا مع التفريغ على الجهاز، وزرار تخطّي الصمت يدوي.
  * كلها محتاجة «⚙ مكتبات التشغيل» (sense-libs2) منزّلة. مفيش تنزيل صامت. ما اتجرّبش على جهاز.
  */
 object ToolBox {
@@ -138,13 +138,7 @@ object ToolBox {
     }
 
     /** (v1610) موديل الـVAD نازل على الجهاز؟ (من غير تحميل الموديل في الذاكرة) */
-    /** (v1684) مسار موديل الـVAD أو فاضي (لو مش نازل بيبدأ تنزيله في الخلفية — بيتنزّل بس لو المستخدم اشتغل بمحرك محلي) */
-    fun vadPathOrEmpty(): String {
-        try { SensePlug.vadFile()?.let { return it.path } } catch (_: Throwable) {}
-        try { ModelDl.byId(SensePlug.VAD_ID)?.let { if (!ModelDl.state(it.id).running) ModelDl.start(it) } } catch (_: Throwable) {}
-        return try { SensePlug.vadFile()?.path ?: "" } catch (_: Throwable) { "" }
-    }
-    fun vadModelPresent(): Boolean = try { SensePlug.vadFile() != null } catch (_: Throwable) { false }
+    fun vadModelPresent(): Boolean = try { SensePlug.vadFile() != null } catch (_: Throwable) { false }   // (v1694) دالة مسار الـVAD الميتة اتشالت حذف حقيقي (صفر callers + كانت بتبدأ تنزيل في الخلفية) — الشاهد في dev-tests
 
     /** إعادة ضبط المقابض لو الموديلات اتمسحت/اتحدّثت */
     fun resetHandles() {
@@ -214,24 +208,54 @@ object ToolBox {
 
     // (v1690 — بطلب علي) حالة كل أداة: منزّلة؟ مفعّلة؟ بتتنادى مع المحرك الحالي؟ استُخدمت فعلًا في الجلسة؟
     private val usedN = java.util.concurrent.ConcurrentHashMap<String, Int>()
-    private fun audioToolsOf(engId: String): Boolean = try { EngineRegistry.byId(engId)?.caps?.audioTools == true } catch (_: Throwable) { false }
+    private fun capsOf(engId: String): EngineCaps? = try { EngineRegistry.byId(engId)?.caps } catch (_: Throwable) { null }   // (v1694) الانطباق بالـ caps مش بالاسم (عيب نوع 20)
+    private fun audioToolsOf(engId: String): Boolean = capsOf(engId)?.audioTools == true
     fun mark(k: String) { usedN[k] = (usedN[k] ?: 0) + 1 }
-    class Tool(val key: String, val name: String, val ok: Boolean, val state: String, val useNote: String)
+
+    // (v1694 — بطلب علي) عدادات التأثير الفعلي لكل أداة مفعّلة: بتتجمّع طول الرن، وفي الآخر سطر CheckLog بقياس حقيقي — ولو صفر: «شغّالة بس بدون تأثير»
+    private val imp = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    private fun impAdd(k: String, n: Long) { imp.getOrPut(k) { java.util.concurrent.atomic.AtomicLong(0) }.addAndGet(n) }
+    private fun impGet(k: String): Long = imp[k]?.get() ?: 0L
+    fun impactReset() { imp.clear() }
+    /** سطر لكل أداة مفعّلة ومنطبقة على المحرك ده بالتأثير الفعلي في الرن اللي خلص. الانطباق بالـ caps مش بالاسم */
+    fun impactLog(engId: String, log: (String) -> Unit) {
+        try {
+            val caps = capsOf(engId)
+            if (dnzOn() && caps?.let { it.onDevice || it.audioTools } == true && ready(DNZ_ID) != null) {
+                val n = impGet("dnz")
+                log(if (n > 0) "🧹 التنقية (GTCRN): غيّرت $n مقطع فعلاً" else "🧹 التنقية (GTCRN): شغّالة بس بدون تأثير")
+            }
+            if (caps?.onDevice == true && cfg.bool("halfilt", true)) {
+                val rep = impGet("hall"); val sil = impGet("vadseg"); val sec = impGet("vadsec10") / 10.0
+                val vad = if (vadModelPresent()) " + VAD" else ""
+                log(if (rep + sil > 0) "🧽 فلتر الهلوسة$vad: اتشال $rep مكرر و$sil مقطع في صمت (${"%.1f".format(java.util.Locale.US, sec)} ث)" else "🧽 فلتر الهلوسة$vad: شغّالة بس بدون تأثير")
+            }
+            if (punctOn() && ready(PNC_ID) != null && impGet("punct_calls") > 0) {
+                val n = impGet("punct")
+                log(if (n > 0) "✒ الترقيم: رقّم $n جملة فعلاً" else "✒ الترقيم: شغّالة بس بدون تأثير")
+            }
+        } catch (_: Throwable) {}
+    }
+    /** (v1694 — بطلب علي) تحكم On/Off في الأداة من جوه شيت المشغّل. بيرجّع null لو الأداة مالهاش مفتاح (OCR وPiper يدويين، VAD بيشتغل دايمًا مع التفريغ على الجهاز) */
+    fun toolOn(key: String): Boolean? = when (key) { "dnz" -> dnzOn(); "punct" -> punctOn(); "diar" -> diarOn(); else -> null }
+    fun toolSet(key: String, on: Boolean) { when (key) { "dnz" -> cfg.put("dnz", if (on) "1" else "0"); "punct" -> cfg.put("punct", if (on) "1" else "0"); "diar" -> cfg.put("diar", if (on) "1" else "0") } }
+    class Tool(val key: String, val name: String, val ok: Boolean, val state: String, val useNote: String, val applies: Boolean = true)
     fun status(engId: String): List<Tool> {
-        val local = engId == "moon" || engId == "sense"
+        val cps = capsOf(engId)   // (v1694) الانطباق من قدرات المحرك مش من اسمه
+        val local = cps?.onDevice == true
         val aTools = local || audioToolsOf(engId)
-        val simple = local || engId == "groq"
+        val simple = local || cps?.cloudAsr == true
         fun st(dl: Boolean, on: Boolean, applies: Boolean): String = if (!dl) "⬇ مش منزّلة" else if (!on) "⏸ منزّلة بس مقفولة" else if (!applies) "✔ جاهزة · مش بتشتغل مع المحرك ده" else "✔ جاهزة وشغّالة"
         val n = { k: String -> usedN[k] ?: 0 }
         val dnzDl = ready(DNZ_ID) != null; val pncDl = ready(PNC_ID) != null; val diaDl = ready(DIA_ID) != null
         val vadDl = vadModelPresent(); val ocrDl = ocrAvail(); val ttsDl = ttsAvail()
         return listOf(
-            Tool("dnz", "🧹 تنقية الصوت", dnzDl && dnzOn() && aTools, st(dnzDl, dnzOn(), aTools), "قبل الإرسال/التفريغ (المحلي + جيميناي) · اتطبّقت " + n("dnz") + " مرة"),
-            Tool("vad", "✂ قص الصمت VAD", vadDl && local, st(vadDl, true, local), "فلتر هلوسة المحلي + زرار تخطّي الصمت · اشتغل " + n("vad") + " مرة"),
-            Tool("punct", "✒ ترقيم", pncDl && punctOn() && (simple || aTools), st(pncDl, punctOn(), simple || aTools), "إنجليزي/صيني قبل الترجمة (جيميناي: المحرك ٢ ذو الخطوتين) · اتضاف في " + n("punct") + " دفعة"),
-            Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "مونشاين/سينس · اشتغل " + n("diar") + " مرة"),
-            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة"),
-            Tool("tts", "🔊 قراءة صوتية (Piper)", ttsDl, if (ttsDl) "✔ جاهزة" else "⬇ مش منزّلة", "زرار القراءة بصوت عالي"))
+            Tool("dnz", "🧹 تنقية الصوت", dnzDl && dnzOn() && aTools, st(dnzDl, dnzOn(), aTools), "قبل الإرسال/التفريغ · اتطبّقت " + n("dnz") + " مرة", aTools),
+            Tool("vad", "🎙 كشف الصمت VAD", vadDl && local, st(vadDl, true, local), "فلتر هلوسة التفريغ على الجهاز + زرار تخطّي الصمت (مفيش قص للصوت نفسه) · اشتغل " + n("vad") + " مرة", local),   // (v1694) الاسم كان «قص الصمت» والفعلي كشف بس — عيب 18
+            Tool("punct", "✒ ترقيم", pncDl && punctOn() && (simple || aTools), st(pncDl, punctOn(), simple || aTools), "إنجليزي/صيني قبل الترجمة · اتضاف في " + n("punct") + " دفعة", simple || aTools),
+            Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "التفريغ على الجهاز · اشتغل " + n("diar") + " مرة", local),
+            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة", true),
+            Tool("tts", "🔊 قراءة صوتية (Piper)", ttsDl, if (ttsDl) "✔ جاهزة" else "⬇ مش منزّلة", "زرار القراءة بصوت عالي", true))
     }
     /** سطر لوج لكل أداة في CheckLog: حالتها واستخدامها الفعلي */
     fun logAll(engId: String) {
@@ -242,16 +266,16 @@ object ToolBox {
 
     // ── الربط في مسار الترجمة (بتتنده من SimpleEngine) ──
 
-    /** تنقية + قص صمت قبل التفريغ. بيرجّع (wav, durSec) جديدين لو غيّر حاجة، null لو مفيش تغيير. engId: groq/moon/sense */
+    /** (v1694 تصحيح تعليق كاذب — عيب 18) تنقية GTCRN بس قبل التفريغ/الإرسال (مفيش قص صمت هنا — قص الصمت بيتعمل بـ AudioTools.trimSilence في مسار جيميناي، وVAD دوره فلتر الهلوسة + تخطّي الصمت). بيرجّع (wav, durSec) جديدين لو غيّر حاجة، null لو مفيش تغيير. الانطباق: caps.onDevice أو caps.audioTools */
     fun preAsr(engId: String, wav: ByteArray, log: (String) -> Unit): Pair<ByteArray, Double>? {
         if (!libsReady()) return null
         var pcm = AsrClean.pcm(wav) ?: return null
         var changed = false
-        if (dnzOn() && (engId == "moon" || engId == "sense" || audioToolsOf(engId)) && ready(DNZ_ID) != null) {
+        if (dnzOn() && (capsOf(engId)?.let { it.onDevice || it.audioTools } == true) && ready(DNZ_ID) != null) {
             val h = dnzHandle()
             if (h != 0L) {
                 val out = try { DnzLib.nRun(h, pcm) } catch (_: Throwable) { null }
-                if (out != null && out.size > 1600) { pcm = out; changed = true; mark("dnz"); log("🧹 تنقية GTCRN: اتطبّقت على المقطع (${"%.1f".format(pcm.size / 16000.0)} ث)") }
+                if (out != null && out.size > 1600) { pcm = out; changed = true; mark("dnz"); impAdd("dnz", 1); log("🧹 تنقية GTCRN: اتطبّقت على المقطع (${"%.1f".format(pcm.size / 16000.0)} ث)") }
             }
         }
         if (!changed) return null
@@ -262,7 +286,7 @@ object ToolBox {
     /** (v1683 — بقرار علي، محركات محلية بس: مونشاين/سينس) فلتر هلوسة: (١) جملة اتكررت ٣ مرات أو أكتر في المقطع تفضل أول مرة بس
      *  (٢) جملة منتصفها في وقت VAD قال إنه صمت (بهامش نص ثانية) بتتشال. مفيش أي قص للصوت ولا تأثير على جيميناي/جروك. */
     fun cleanHallucinations(engId: String, wav: ByteArray, segs: List<SimpleEngine.Seg>, log: (String) -> Unit): List<SimpleEngine.Seg> {
-        if ((engId != "moon" && engId != "sense") || segs.isEmpty() || !cfg.bool("halfilt", true)) return segs
+        if (capsOf(engId)?.onDevice != true || segs.isEmpty() || !cfg.bool("halfilt", true)) return segs
         try {
             val norm = { t: String -> t.trim().lowercase().filter { it.isLetterOrDigit() } }
             val counts = HashMap<String, Int>()
@@ -271,12 +295,13 @@ object ToolBox {
             var out = segs.filter { g -> val k = norm(g.text); if (k.isEmpty() || (counts[k] ?: 0) < 3) true else seen.add(k) }
             val rep = segs.size - out.size
             var sil = 0
+            var silSec = 0.0
             if (vadModelPresent()) {
                 val pcm = AsrClean.pcm(wav)
                 if (pcm != null) {
                     val spans = vadSegs(pcm)
                     if (spans != null && spans.size >= 2) {
-                        val before = out.size
+                        val beforeSil = out
                         out = out.filter { g ->
                             val mid = (g.start + g.end) / 2.0
                             var inSpeech = false
@@ -284,11 +309,14 @@ object ToolBox {
                             while (i + 1 < spans.size) { if (mid >= spans[i] - 0.5 && mid <= spans[i + 1] + 0.5) { inSpeech = true; break }; i += 2 }
                             inSpeech
                         }
-                        sil = before - out.size
+                        sil = beforeSil.size - out.size
+                        if (sil > 0) { val kept = out.toSet(); silSec = beforeSil.filter { it !in kept }.sumOf { it.end - it.start } }   // (v1694) مدد مقاطع الصمت اللي اتشالت بس
                     }
                 }
             }
             if (rep + sil > 0) log("🧽 فلتر الهلوسة: اتشال " + rep + " مكرر و" + sil + " في صمت")
+            if (rep > 0) impAdd("hall", rep.toLong())
+            if (sil > 0) { impAdd("vadseg", sil.toLong()); impAdd("vadsec10", (silSec * 10).toLong()) }
             return out
         } catch (_: Throwable) { return segs }
     }
@@ -301,19 +329,20 @@ object ToolBox {
         if (!okLang) return texts
         val h = pncHandle()
         if (h == 0L) return texts
+        impAdd("punct_calls", 1)   // (v1694) الترقيم اشتغل فعلاً في الرن ده — سطر «بدون تأثير» بيظهر بس لما تكون اشتغلت
         var n = 0
         val out = texts.map { t ->
             if (t.length < 4 || t.any { it == '.' || it == ',' || it == '،' || it == '؟' || it == '?' }) t
             else try { val r = PncLib.nAdd(h, t); if (r != t) n++; r } catch (_: Throwable) { t }
         }
-        if (n > 0) { mark("punct"); log("✒ ترقيم: اتضاف لـ $n جملة قبل الترجمة") }
+        if (n > 0) { mark("punct"); impAdd("punct", n.toLong()); log("✒ ترقيم: اتضاف لـ $n جملة قبل الترجمة") }
         return out
     }
 
     private val speakerMarks = listOf("①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩")
     /** تقسيم المتكلمين: بيعلّم كل جملة بعلامة المتكلم الأغلب فيها. بيرجّع المقاطع معدّلة أو نفسها */
     fun tagSpeakers(engId: String, wav: ByteArray, segs: List<SimpleEngine.Seg>, log: (String) -> Unit): List<SimpleEngine.Seg> {
-        if (!diarOn() || segs.isEmpty() || (engId != "moon" && engId != "sense") || ready(DIA_ID) == null) return segs
+        if (!diarOn() || segs.isEmpty() || capsOf(engId)?.onDevice != true || ready(DIA_ID) == null) return segs
         val pcm = AsrClean.pcm(wav) ?: return segs
         val h = diaHandle()
         if (h == 0L) return segs

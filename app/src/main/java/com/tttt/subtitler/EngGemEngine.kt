@@ -907,6 +907,7 @@ class Engine(
         fastLatched = try { EngineRegistry.cfg().bool("fastmode", false) && !txThenTr() } catch (_: Throwable) { false }; rampAllLatched = rampAllWanted(); rampChunk = -1; fastLight.clear(); lightRetry.clear()   // (v1068) الوضع السريع بيتأخد من الإعداد وقت بداية الترجمة (مش وقت فتح المشغّل) — عشان صف «⚡ سريع» في قايمة جيميناي يشتغل على طول
         Api.onSlow = { m -> try { host.status(m) } catch (_: Throwable) {} }   // (v468) مؤشر «باتش بيحاول» في شريط الحالة
         NetWait.reset()
+        ToolBox.impactReset()   // (v1694 — بطلب علي) تصفير عدادات تأثير الأدوات مع بداية كل رن
         engineStartMs = System.currentTimeMillis()   // (v1354) قياس زمن أول باتش من ضغطة الزرار
         val netSink = object : NetWait.Sink {   // (v1101) إشعار واحد لما النت يقع وواحد لما يرجع
             override fun netDown() { host.log("📵 النت واقع — الترجمة واقفة (مفيش فشل ولا تكرار)"); host.notice("📵 النت واقع — الترجمة واقفة وهتكمّل لوحدها لما يرجع") }
@@ -1029,6 +1030,7 @@ class Engine(
             try { source?.close() } catch (_: Exception) {}
             doPersist()
             stoppedFlag = true
+            try { if (finished && fatal == null) ToolBox.impactLog("gemini") { host.log(it) } } catch (_: Throwable) {}   // (v1694) سطر تأثير فعلي لكل أداة شغّالة مع جيميناي (التنقية عبر caps.audioTools)
             try { onFinished?.invoke(finished && fatal == null) } catch (_: Exception) {}
         }
     }

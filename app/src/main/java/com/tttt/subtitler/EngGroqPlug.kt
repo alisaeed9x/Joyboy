@@ -12,7 +12,7 @@ object GroqPlug : EnginePlug {
     override val modeWav = "q_wav"
     override val modeAac = "q_aac"
     override val modeTxOnly = "q_only"
-    override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, json = true)
+    override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, json = true, cloudAsr = true)
     override val speedPresets = emptyList<SpeedPreset>()
     val cfg: EngineCfg = EngineCfg("groq")
     val kit = KitKeys(cfg)
@@ -31,9 +31,9 @@ object GroqPlug : EnginePlug {
             listOf("٣٠ ثانية", "٦٠ ثانية", "دقيقتين", "٥ دقايق", "١٠ دقايق"), listOf("٣٠ث", "٦٠ث", "٢د", "٥د", "١٠د"),
             listOf("⏱ مقطع جروك: ٣٠ ثانية", "⏱ مقطع جروك: ٦٠ ثانية", "⏱ مقطع جروك: دقيقتين", "⏱ مقطع جروك: ٥ دقايق", "⏱ مقطع جروك: ١٠ دقايق")),
         // (v1587 — أفكار علي ٢:٣٣م بند ٧) المترجم اختيار: gpt-oss (الافتراضي الحالي من v1532) أو جوجل المجاني من غير حصة
-        EngineChoice("translator", "🌍 المترجم", "بيترجم النص المفرّغ للعربي", "gpt-oss أدق لكن بيحرق من حصة جروك · جوجل مجاني من غير حصة (جودة أقل)", 0,
-            listOf("gpt-oss (من حصة جروك)", "جوجل المجاني"), listOf("gpt-oss", "جوجل"),
-            listOf("🌍 المترجم: gpt-oss (من حصة جروك)", "🌍 المترجم: جوجل المجاني")))
+        EngineChoice("translator", "🌍 المترجم", "بيترجم النص المفرّغ للعربي", "gpt-oss أدق لكن بيحرق من حصة جروك · Google gtx مجاني من غير حصة (جودة أقل) — بيظهر الاختيار ده في وضع «تفريغ + ترجمة» بس", 0,
+            listOf("gpt-oss (من حصة جروك)", "Google gtx المجاني"), listOf("gpt-oss", "gtx"),
+            listOf("🌍 المترجم: gpt-oss (من حصة جروك)", "🌍 المترجم: Google gtx المجاني"), needsTranslate = true))
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GroqSettings(act, ui, th)   // (v1549) قسم مخصوص: منتقي موديلات بدل النص الحر
     override val hasModelChoice: Boolean get() = true   // (v1549) منتقي موديل التفريغ من قايمة جروك (زرار 🔄 «دوّر على موديل» في شيت المشغّل)
     override fun modelIds(): List<String> = GroqApi.ASR_MODELS
@@ -136,7 +136,7 @@ class GroqEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
 
     override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
         if (cfg.int("translator", 0) == 1) {   // (v1587 — بند ٧) جوجل المجاني من غير حصة جروك
-            log("🌍 ترجمة جوجل المجانية (فصحى): " + texts.size + " جملة")
+            log("🌍 ترجمة Google gtx المجانية (فصحى): " + texts.size + " جملة")
             return GFreeTr.translate(texts, "ar", srcLang.ifBlank { "auto" })
         }
         val d = dialect.ifBlank { try { TrWizard.dialectWanted() } catch (_: Throwable) { "" } }

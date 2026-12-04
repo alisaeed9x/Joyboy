@@ -1386,6 +1386,7 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     private fun hardSubStart(how: String, translator: String?) {
+        if (startGateAsk(setOf(if (how == "vision") "visual" else "task"), false) { hardSubStart(how, translator) }) return   // (v1694)
         if (how == "vision") {
             try { Cfg.put("tr_kind", if (translator == null) "transcribe" else "translate") } catch (_: Throwable) {}
             sfHard(); return
@@ -1406,7 +1407,8 @@ open class PlayerActivity : Activity(), Host {
                 if (res.cues.isEmpty()) { sfNote("📷 ما لقيتش نص محروق في الفيديو ده", 5000L); return@Thread }
                 if (res.error.isNotEmpty()) sfNote("⚠ OCR وقف بدري: " + res.error.take(70) + " — اتطبّق اللي اتقرا", 6000L)
                 sfApply(res.cues, SubFileTr.Out(res.cues.map { "" }, 0, ""), "OCR")
-                sfNote("✅ اتستخرج " + res.cues.size + " سطر بالـOCR. ما اتجرّبش على جهاز", 6000L)
+                LogStore.add("🔤 هارد صب OCR: خلص · اتقرا " + res.reads + " سطر من " + res.frames + " فريم → " + res.cues.size + " سطر نهائي بعد الدمج" + (if (res.reads == 0) " · شغّالة بس بدون تأثير" else ""))   // (v1694 — بطلب علي) قياس فعلي في اللوج
+                sfNote("✅ اتستخرج " + res.cues.size + " سطر بالـOCR (اتقرا " + res.reads + " من " + res.frames + " فريم). ما اتجرّبش على جهاز", 6000L)
                 ok = true
             } catch (e: Throwable) { LogStore.err("Player:hardOcr", e); sfNote("⚠ فشل OCR: " + (e.message ?: "").take(60), 6000L) }
             finally { alignBusy = false; netBusy = "" }
@@ -1591,6 +1593,7 @@ open class PlayerActivity : Activity(), Host {
 
     private fun sfRun(kind: String, engIn: String, picked: Uri? = null, track: Int = -1, auto: Boolean = false, useMobile: Boolean = false, jid: String = "") {
         if (kind == "hard") { sfHard(); return }
+        if (startGateAsk(setOf("file"), auto) { sfRun(kind, engIn, picked, track, false, useMobile, jid) }) return   // (v1694) ترجمة ملف مش بتشتغل مع محرك/بصري شغّال
         // (v661) المحرك من غير مفتاح كان بيفشل بتنبيه سريع ويختفي (باين إن مفيش ترجمة) ← بنحوّل لجوجل ونقولك
         var eng = engIn
         if (eng != "google" && (EngineRegistry.byId(eng)?.keys?.count() ?: 0) == 0) { sfNote("⚠ مفيش مفتاح " + sfEngName(eng) + " على التلفزيون — ضيفه من الإعدادات أو اختار جوجل (ما حوّلتش لجوجل لوحدي عشان اللهجة)", 8000L); return }   // (v703) كان بيحوّل لجوجل بصمت فتطلع فصحى
@@ -2990,6 +2993,7 @@ open class PlayerActivity : Activity(), Host {
     fun beginTranslate(auto: Boolean = false) {
         if (remote) { remoteBegin(auto); return }
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
+        if (startGateAsk(gateWantOf(SourceMode.startPlan()), auto) { beginTranslate(false) }) return   // (v1694) نقطة بدء مركزية: ترجمة واحدة في المرة
         val asked = trAsked; trAsked = false
         lastEngErr = ""   // (v1573 — بند ١) أي بدء/استكمال بيمسح علامة الخطأ القديمة من على الزرار
         try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
@@ -3973,14 +3977,30 @@ open class PlayerActivity : Activity(), Host {
                     }
                     if (!plug.caps.imageIn) panel.addView(crow("🔤 هارد صب", "OCR على الجهاز · تفريغ بس أو + ترجمة", true) { close(); h.post { hardSubDialog() } })   // (v1690) المحرك من غير صورة: مدخل الهارد صب (OCR) برضه
                     panel.addView(csec("🧰 الأدوات"))   // (v1690 — بطلب علي) حالة أدوات المركز: جاهزة/شغّالة/بتتنادى مع المحرك ده
-                    run {
-                        val tl = try { ToolBox.status(plug.id) } catch (_: Throwable) { emptyList() }
-                        panel.addView(crow("🧰 أدوات المركز", tl.count { it.ok }.toString() + " من " + tl.size + " شغّالة", true) {
-                            close(); h.post { shDialog(320) { c2, cl2 ->
-                                c2.addView(shHead("🧰 الأدوات", "حالة كل أداة مع " + plug.nameAr))
-                                for (t in tl) c2.addView(shRow(t.name, t.state + "\n" + t.useNote) { })
-                                c2.addView(shRow("📥 مركز الموديلات", "", true) { cl2(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } })
-                            } } })
+                    run {   // (v1694 — بطلب علي) الشيت بيعرض بس الأدوات اللي بتنطبق على المحرك المختار، وبمفاتيح On/Off من جوه المشغّل مش من المركز
+                        val toolsEngId = plug.id
+                        val toolsEngName = plug.nameAr
+                        fun applicableTools(): List<ToolBox.Tool> = try { ToolBox.status(toolsEngId).filter { it.applies } } catch (_: Throwable) { emptyList() }
+                        fun showTools() {
+                            shDialog(320) { c2, cl2 ->
+                                val tl = applicableTools()
+                                c2.addView(shHead("🧰 الأدوات", "اللي بتشتغل مع " + toolsEngName + " بس — التشغيل والقفل من هنا"))
+                                if (tl.isEmpty()) c2.addView(shNote("مفيش أدوات من المركز بتشتغل مع المحرك ده"))
+                                for (t in tl) {
+                                    val on = try { ToolBox.toolOn(t.key) } catch (_: Throwable) { null }
+                                    if (on == null) c2.addView(shRow(t.name, t.state + "\n" + t.useNote) { })
+                                    else c2.addView(shRow((if (on) "☑ " else "☐ ") + t.name, t.state + "\n" + t.useNote) {
+                                        try { ToolBox.toolSet(t.key, !on); CheckLog.check(CheckLog.TOPIC_PLAYER, "tool." + t.key, t.name, "تحكم On/Off من شيت المشغّل", if (!on) "اتشغّلت ☑" else "اتقفلت ☐", true) } catch (_: Throwable) {}
+                                        cl2(); h.post { showTools() }
+                                    })
+                                }
+                                c2.addView(shRow("📥 مركز الموديلات", "تنزيل الأدوات", true) { cl2(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } })
+                            }
+                        }
+                        val tl0 = applicableTools()
+                        panel.addView(crow("🧰 أدوات المركز", if (tl0.isEmpty()) "مفيش أدوات للمحرك ده" else tl0.count { it.ok }.toString() + " من " + tl0.size + " شغّالة", true) {
+                            close(); h.post { showTools() }
+                        })
                     }
                     run {   // (v1691 — بطلب علي) 🔊 قراءة الترجمة بصوت Piper: قراءة بس مش دبلجة
                         val ttsOk = try { ToolBox.ttsAvail() } catch (_: Throwable) { false }
@@ -4356,7 +4376,11 @@ open class PlayerActivity : Activity(), Host {
             }, cLp())
             col.addView(r, LinearLayout.LayoutParams(-1, -2))
             // (v1498) إعدادات الاختيار بيعلنها المحرك الحالي (EngineChoice)
+            // (v1694 — بطلب علي) اختيارات الترجمة (needsTranslate) بتتخبّى في وضع «تفريغ بس»: المحرك بيفرّغ بس ومفيش مترجم شغّال — عام لأي محرك تفريغ-بس
+            val txOnlyNow = TrProfile.uiMode() == TrProfile.TX
+            var hidTrChoice = false
             for (ch in EngineRegistry.current().choices) {
+                if (ch.needsTranslate && txOnlyNow) { hidTrChoice = true; continue }
                 col.addView(shHead(ch.title, ch.hint))
                 val cv = EngineRegistry.choiceValue(ch)
                 val r2 = shFlow()
@@ -4364,6 +4388,7 @@ open class PlayerActivity : Activity(), Host {
                 col.addView(r2, LinearLayout.LayoutParams(-1, -2))
                 if (ch.note.isNotBlank()) col.addView(shNote(ch.note))
             }
+            if (hidTrChoice) col.addView(shNote("🌍 اختيار المترجم مخفي في وضع «تفريغ بس» — شغّل «تفريغ + ترجمة» من شيت الترجمة وهيظهر هنا"))
         }
         fun keysSection() {
             if (!EngineRegistry.current().needsKey) return   // (v1532) محرك على الجهاز: مفيش مفاتيح
@@ -8016,7 +8041,7 @@ open class PlayerActivity : Activity(), Host {
                 if (now - lastNotifAt >= 1000) { lastNotifAt = now; pushNotif() }
                 if (dirty && now - lastRefresh > 1000) { dirty = false; lastRefresh = now; refreshList(); curIdx = -2 }
                 visNow = (cur - offsetMs) / 1000.0
-                visOv.showBoxes(visual.boxesAt(visNow, cur / 1000.0))
+                visOv.showBoxes(if (visHidden) emptyList() else visual.boxesAt(visNow, cur / 1000.0))   // (v1694) visHidden = المستخدم سابها قديمة ومخفية
                 val act = PlayerLogic.activeIndices(spStarts, spEnds, cur, offsetMs, 400L, 1).map { spMap[it] }   // (v158) كل متحدث بيظهر لوحده (الأحدث بس)
                 val sact = PlayerLogic.activeIndices(sdStarts, sdEnds, cur, offsetMs, 400L, 2).map { sdMap[it] }
                 // مراقبة العرض: لو جملة عدّى وقتها وأنا شغّال عادي ومظهرتش في act → اتسجلت في اللوج بتوقيتها ونصها
@@ -10146,9 +10171,78 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:srcAudio", e) }
     }
 
+    // ===== (v1694 — بطلب علي) نقطة بدء مركزية: ترجمة واحدة شغّالة في المرة لكل فيديو + سؤال «تمسح القديم؟» =====
+    @Volatile private var visHidden = false
+    @Volatile private var audHidden = false
+    private var gateOldKey = ""
+    private fun gateWantOf(sp: SourceMode.Start): Set<String> = HashSet<String>().apply { if (sp.audio) add("audio"); if (sp.visual) add("visual") }
+    private fun runningKinds(): Set<String> {
+        val k = HashSet<String>()
+        try {
+            if (::engine.isInitialized && engineStarted && !engine.userPaused && trPct < 100) k.add("audio")
+            if (::visual.isInitialized && visual.running) k.add("visual")
+            if (sfBusy.isNotEmpty()) k.add("file")
+            if (alignBusy || netBusy.isNotEmpty()) k.add("task")
+        } catch (_: Throwable) {}
+        return k
+    }
+    private fun kindLabel(k: Set<String>): String = k.joinToString(" + ") { when (it) { "audio" -> "🎙 ترجمة صوتية"; "visual" -> "👁 بصري"; "file" -> "💬 ترجمة ملف"; else -> "⏳ شغلانة (OCR/ترجمة نص)" } }
+    private fun stopRuns(k: Set<String>) {
+        try { if ("audio" in k) pauseTranslate() } catch (_: Throwable) {}
+        try { if ("visual" in k && ::visual.isInitialized) { visual.stop(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}
+        LogStore.add("🚦 اتوقف: " + kindLabel(k))
+        updateTr()
+    }
+    /** true = لازم المتصل يرجع (اتعرض سؤال أو اتمنع البدء)؛ false = كمّل البدء. again بتتنادى بعد موافقة المستخدم */
+    private fun startGateAsk(want: Set<String>, auto: Boolean, again: () -> Unit): Boolean {
+        if (remote || want.isEmpty()) return false
+        val running = runningKinds()
+        val conflict = running - want
+        if (conflict.isNotEmpty()) {
+            LogStore.add("🚦 بدء " + kindLabel(want) + " والشغّال " + kindLabel(running))
+            if (auto) return true
+            if ("file" in conflict || "task" in conflict) { say("⏳ فيه " + kindLabel(conflict) + " شغّالة — استنى تخلص الأول"); return true }
+            if (!readyDlgGuard()) return true
+            readyDlg = shConfirm("⚠ فيه ترجمة شغّالة", "شغّال دلوقتي: " + kindLabel(conflict) + ".\nالفيديو ده بيشتغل عليه ترجمة واحدة بس في المرة. أوقف الشغّالة وابدأ الجديدة؟",
+                listOf(ShBtn("⏹ أوقفها وابدأ", SH_BLUE) { stopRuns(conflict); h.post { again() } }, ShBtn("لأ، سيبها", SH_GRAY) { }))
+            return true
+        }
+        if ("visual" in want) visHidden = false
+        if ("audio" in want && audHidden) { audHidden = false; try { if (!ccOn) ccToggleFn() } catch (_: Throwable) {} }
+        if (auto || !(want.all { it == "audio" || it == "visual" })) return false
+        val oldA = try { ::engine.isInitialized && "audio" !in want && engine.subs.isNotEmpty() } catch (_: Throwable) { false }
+        val oldV = try { ::visual.isInitialized && "visual" !in want && visual.count > 0 } catch (_: Throwable) { false }
+        if (!oldA && !oldV) return false
+        val key = (uri?.toString() ?: "") + "|" + want.sorted().joinToString(",")
+        if (gateOldKey == key) return false
+        gateOldKey = key
+        if (!readyDlgGuard()) return true
+        val what = (if (oldA) "الترجمة الصوتية القديمة" else "") + (if (oldA && oldV) " والبصرية" else if (oldV) "الترجمة البصرية القديمة" else "")
+        readyDlg = shConfirm("🗑 تمسح الترجمات القديمة؟", "فيه " + what + " على الفيديو ده، وإنت بتبدأ ترجمة بوضع تاني. أمسحها ولا أسيبها مخفية (مش معروضة)؟",
+            listOf(ShBtn("🗑 امسح القديم", SH_RED) { clearOldRuns(oldA, oldV); h.post { again() } },
+                ShBtn("📌 سيبها مخفية", SH_BLUE) { hideOldRuns(oldA, oldV); h.post { again() } },
+                ShBtn("رجوع", SH_GRAY) { gateOldKey = "" }))
+        return true
+    }
+    private fun clearOldRuns(a: Boolean, v: Boolean) {
+        if (v) try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } catch (_: Throwable) {}
+        if (a) {
+            try { engine.paused = true } catch (_: Throwable) {}
+            val eng = engine
+            Thread { try { eng.redoAll(false) } catch (e: Throwable) { LogStore.err("Player:clearOld", e) }; try { eng.paused = false } catch (_: Throwable) {}; dirty = true; runOnUiThread { curIdx = -2; touchSubs(); updateTr() } }.apply { isDaemon = true }.start()
+        }
+        LogStore.add("🗑 اتمسحت الترجمات القديمة (" + (if (a) "صوتي " else "") + (if (v) "بصري" else "") + ")")
+    }
+    private fun hideOldRuns(a: Boolean, v: Boolean) {
+        if (v) { visHidden = true; try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {} }
+        if (a) { audHidden = true; try { if (ccOn) ccToggleFn() } catch (_: Throwable) {} }
+        LogStore.add("📌 الترجمات القديمة مخفية (" + (if (a) "صوتي " else "") + (if (v) "بصري" else "") + ") — المعروض هو الجديد بس")
+    }
+
     /** (v1530) 👁 بصري بس: الصوت واقف، والبصري بيشتغل من مكان التشغيل — وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone).
      * (v1573 — بند ٨ من ليستة علي: «الغي القديمة دي خالص») ديلوج «فيه نتايج بصرية محفوظة» اتشال نهائيًا — زي ما سؤال «في ترجمة محفوظة» الصوتي اتشال في v1566: المحفوظ بيتكمّل دايمًا من غير سؤال ولا حاجة بتختفي تحت زرار البدء، والمسح الكامل من الصفر (بيمسح المحفوظ) موجود في شيت 👁 ← «من الأول وجديد» */
     fun runVisualOnly() {
+        if (startGateAsk(setOf("visual"), false) { runVisualOnly() }) return   // (v1694)
         try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}
         try { conf = Cfg.snapshot() } catch (e: Throwable) { LogStore.err("Player:visOnlySnapshot", e) }
         if (startVisualNow(SourceMode.label())) say(SourceMode.label() + " — الترجمة الصوتية واقفة")

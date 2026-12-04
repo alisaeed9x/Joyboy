@@ -15,7 +15,7 @@ object MoonPlug : EnginePlug {
     override val modeWav = "m_wav"
     override val modeAac = "m_aac"
     override val modeTxOnly = "m_only"
-    override val caps = EngineCaps(translates = true, transcribeOnly = true)
+    override val caps = EngineCaps(translates = true, transcribeOnly = true, onDevice = true)
     override val speedPresets = emptyList<SpeedPreset>()
     val cfg: EngineCfg = EngineCfg("moon")
     override val keys: EngineKeys = object : EngineKeys {

@@ -49,7 +49,6 @@ com/tttt/subtitler/DeviceUi.kt
 com/tttt/subtitler/DlQuality.kt
 com/tttt/subtitler/Downloader.kt
 com/tttt/subtitler/DragTrash.kt
-com/tttt/subtitler/Dub.kt
 com/tttt/subtitler/EndOverlay.kt
 com/tttt/subtitler/EngGemPlug.kt
 com/tttt/subtitler/EngGemEngine.kt
@@ -220,7 +219,6 @@ com/tttt/subtitler/SourceMode.kt
 com/tttt/subtitler/Speech.kt
 com/tttt/subtitler/Spinner.kt
 com/tttt/subtitler/SplashArt.kt
-com/tttt/subtitler/SrtCheck.kt
 com/tttt/subtitler/SrtWriter.kt
 com/tttt/subtitler/Stats.kt
 com/tttt/subtitler/StatsUi.kt

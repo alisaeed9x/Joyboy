@@ -438,9 +438,10 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         try { if (v.thumb.isNotBlank()) Glide.with(act).load(v.thumb).centerCrop().override(cw, ch).into(thumb) } catch (_: Throwable) {}
         val title = TextView(act).apply { text = v.title; textSize = 15f; setTextColor(YtSkin.text); typeface = medium; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(2), ui.dp(8), ui.dp(2), 0) }
         val meta = TextView(act).apply {
-            text = if (v.kind == 2) (if (v.count > 0) "📃 " + v.count + " فيديو" else "📃 قايمة تشغيل") else listOf(if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", v.age).filter { it.isNotBlank() }.joinToString(" · ")
             textSize = 12.5f; setTextColor(YtSkin.sub); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(2), ui.dp(2), ui.dp(2), 0)
         }
+        fun fillMeta() { meta.text = if (v.kind == 2) (if (v.count > 0) "📃 " + v.count + " فيديو" else "📃 قايمة تشغيل") else listOf(if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
+        fillMeta()
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; isFocusable = true; isClickable = true }
         root.addView(box, LinearLayout.LayoutParams(cw, ch))
         root.addView(title, LinearLayout.LayoutParams(cw, -2))
@@ -479,9 +480,10 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         try { if (v.thumb.isNotBlank()) Glide.with(act).load(v.thumb).centerCrop().override(sw, sw * 9 / 16).into(thumb) } catch (_: Throwable) {}
         val title = TextView(act).apply { text = v.title; textSize = 14f; setTextColor(YtSkin.text); typeface = medium; maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         val meta = TextView(act).apply {
-            text = listOf(if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", v.age).filter { it.isNotBlank() }.joinToString(" · ")
             textSize = 12f; setTextColor(YtSkin.sub); maxLines = 1
         }
+        fun fillMeta() { meta.text = listOf(if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A)
+        fillMeta()
         val infoCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         infoCol.addView(title, LinearLayout.LayoutParams(-1, -2)); infoCol.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         val tb = YtThumbBtns.attach(act, ui, box)   // (v472) 🎧 + ⬇ فوق الصورة
@@ -511,7 +513,9 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
     /** (v793) بوست مجتمع (من مكتبة Innertube): نص + صورة اختيارية + إعجابات/وقت */
     private fun postRow(v: NpItem): View {
         val txt = TextView(act).apply { text = v.title; textSize = 14f; setTextColor(YtSkin.text); maxLines = 8; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1.2f) }
-        val meta = TextView(act).apply { text = listOf(v.age, if (v.count > 0) "👍 " + v.count else "").filter { it.isNotBlank() }.joinToString(" · "); textSize = 12f; setTextColor(YtSkin.sub) }
+        val meta = TextView(act).apply { textSize = 12f; setTextColor(YtSkin.sub) }
+        fun fillMeta() { meta.text = listOf(YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, if (v.count > 0) "👍 " + v.count else "").filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A) بوست المجتمع برضه من المصدر الواحد
+        fillMeta()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); foreground = YtSkin.ripple()
             background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(12).toFloat() }
             setOnClickListener { try { act.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(v.url))) } catch (_: Throwable) {} } }

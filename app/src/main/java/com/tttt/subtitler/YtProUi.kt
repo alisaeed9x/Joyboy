@@ -956,14 +956,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v1476) عمر الفيديو: النص الجاهز، ولو فاضي نحسبه من وقت النشر (ts) لو معروف — كروت الرئيسية/الاشتراكات كانت بتعرض المشاهدات من غير عمر */
     private val ageRefresh = Runnable { try { adapter.notifyDataSetChanged() } catch (_: Throwable) {} }
     /** (v1478) لو العمر لسه فاضي بعد ts: نجيبه كسولًا من معلومات الفيديو (YtAgeLazy) ونحدّث القايمة مرة واحدة مجمّعة */
-    private fun ageTxt(v: NpItem): String {
-        if (v.age.isNotBlank()) return v.age
-        if (v.ts > 0L) return YtRss.ageOf(v.ts)
-        val t = YtAgeLazy.tsOf(v.id)
-        if (t > 0L) return YtRss.ageOf(t)
-        YtAgeLazy.want(v.id, v.channelId.ifBlank { YtRss.chanId(v.channelUrl) ?: "" }) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) { lv.removeCallbacks(ageRefresh); lv.postDelayed(ageRefresh, 2500L) } } } catch (_: Throwable) {} }
-        return ""
-    }
+    private fun ageTxt(v: NpItem): String = YtAge.label(v) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) { lv.removeCallbacks(ageRefresh); lv.postDelayed(ageRefresh, 2500L) } } } catch (_: Throwable) {} }   // (v1694) المنطق اتحد في YtAge.label — هنا بس تحديث القايمة المجمّع
     private fun yrow(title: String, sub: String, key: String) = NpItem("act", title, sub, "", "", -1L, -1L, "", 2, "yta:$key")
     private val youShelves = LinkedHashMap<String, List<NpItem>>()   // (v1291) بيانات الأرفف الأفقية في «أنت» — kind 6 بتقرا منها بالمفتاح اللي في url
     private fun openYou() {

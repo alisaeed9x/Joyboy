@@ -25,4 +25,14 @@ object YtAge {
             else -> u(s / (86400 * 365), "سنة", "سنتين", "سنين", "سنة")
         }
     }
+
+    /** (v1694 — بطاقة A) المصدر الواحد لنص عمر الفيديو في أي كارت: الجاهز ← وقت النشر (ts) ← الجلب الكسول (YtAgeLazy). onLate بتتنادى من خيط خلفي لما العمر يوصل متأخر — المُتصل يلفها runOnUiThread */
+    fun label(v: NpItem, onLate: () -> Unit = {}): String {
+        if (v.age.isNotBlank()) return v.age
+        if (v.ts > 0L) return ageOf(v.ts)
+        val t = try { YtAgeLazy.tsOf(v.id) } catch (_: Throwable) { 0L }
+        if (t > 0L) return ageOf(t)
+        if (v.id.length == 11) try { YtAgeLazy.want(v.id, v.channelId.ifBlank { try { YtRss.chanId(v.channelUrl) ?: "" } catch (_: Throwable) { "" } }) { try { onLate() } catch (_: Throwable) {} } } catch (_: Throwable) {}
+        return ""
+    }
 }

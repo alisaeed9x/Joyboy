@@ -19,11 +19,13 @@ class EngineCaps(
     val imageIn: Boolean = false,      // بياخد صورة
     val search: Boolean = false,       // بحث على النت
     val json: Boolean = false,         // رد JSON
-    val audioTools: Boolean = false    // (v1691) بيستخدم أدوات الصوت المحلية من المركز (تنقية) قبل الإرسال
+    val audioTools: Boolean = false,   // (v1691) بيستخدم أدوات الصوت المحلية من المركز (تنقية) قبل الإرسال
+    val onDevice: Boolean = false,     // (v1694) تفريغ على الجهاز — أدوات VAD/المتكلمين/فلتر الهلوسة بتنطبق عليه (بدل ذكر الأسماء في ToolBox)
+    val cloudAsr: Boolean = false      // (v1694) تفريغ سحابي من غير ترقيم — الترقيم من المركز ينطبق عليه
 )
 
 /** (v1498) إعداد اختيار من قايمة (شرائح) بيعلنه المحرك والشاشات بتبنيه تلقائي. القيمة = رقم الخيار في e.<id>.<key> */
-class EngineChoice(val key: String, val title: String, val hint: String, val note: String, val default: Int, val labels: List<String>, val shortLabels: List<String>, val said: List<String>)
+class EngineChoice(val key: String, val title: String, val hint: String, val note: String, val default: Int, val labels: List<String>, val shortLabels: List<String>, val said: List<String>, val needsTranslate: Boolean = false)   // needsTranslate (v1694 — بطلب علي): اختيار بيخص الترجمة — بيتخبّى في وضع «تفريغ بس» ويظهر في «تفريغ + ترجمة» (عام لأي محرك)
 
 /** (v1518) إعداد مفتاح/قفل (☑/☐) بيعلنه المحرك وبيترسم في شيت الترجمة جنب «تفريغ بس» من غير ما المشغّل يعرف دلالته (R2) */
 class EngineToggle(val key: String, val title: String, val hint: String)

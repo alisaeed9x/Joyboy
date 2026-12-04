@@ -28,7 +28,7 @@ object SensePlug : EnginePlug {
     override val modeWav = "s_wav"
     override val modeAac = "s_aac"
     override val modeTxOnly = "s_only"
-    override val caps = EngineCaps(translates = true, transcribeOnly = true)
+    override val caps = EngineCaps(translates = true, transcribeOnly = true, onDevice = true)
     override val speedPresets = emptyList<SpeedPreset>()
     val cfg: EngineCfg = EngineCfg("sense")
     override val keys: EngineKeys = object : EngineKeys {

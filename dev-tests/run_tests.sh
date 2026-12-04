@@ -6,6 +6,12 @@
 # السكريبت ده قديم (Engine/Core بقوا معتمدين على باقي التطبيق فمش بيتعملوا compile لوحدهم) — سيبته للمرجع بس.
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# (v1694 — بطلب علي) بوابات التوصيل والشواهد بتتشغّل هنا (وجنب check_engine_boundaries.sh قبل أي push)
+echo "== 0) بوابات التوصيل والشواهد"
+bash "$ROOT/dev-tests/check_feature_wiring.sh" || exit 1
+bash "$ROOT/dev-tests/check_deleted_features.sh" || exit 1
+bash "$ROOT/dev-tests/check_manifest.sh" || exit 1   # (v1694) المانيفست بقى بوابة حقيقية (كان سايب Dub.kt/SrtCheck.kt المحذوفين)
 TOOLS="${TOOLS:-$HOME/subtitler-tools}"
 SRC="$ROOT/app/src/main/java/com/tttt/subtitler"
 mkdir -p "$TOOLS" && cd "$TOOLS"

@@ -11,7 +11,7 @@ import android.net.Uri
  * في سطور بتوقيت. مش محرك: مجرد أداة بتطلّع سطور، والمشغّل بيطبّقها. ما اتجرّبش على جهاز، وبطيء على الفيديوهات الطويلة (لقطة × OCR).
  */
 object HardOcr {
-    class Result(val cues: List<SubFileTr.Cue>, val error: String)
+    class Result(val cues: List<SubFileTr.Cue>, val error: String, val frames: Int = 0, val reads: Int = 0)   // (v1694 — بطلب علي) frames/reads: قياس فعلي — كام فريم اتبصّ عليه وكام سطر OCR اتقرا
 
     private fun norm(t: String): String = t.lowercase().filter { it.isLetterOrDigit() }
     private fun sig(b: Bitmap): IntArray {
@@ -32,6 +32,7 @@ object HardOcr {
         var curText = ""; var curNorm = ""; var curStart = 0.0
         var prevSig: IntArray? = null; var prevRead = ""
         var errs = 0; var t = 0.0
+        var frames = 0; var reads = 0
         fun close(end: Double) {
             if (curNorm.length >= 2 && end - curStart >= 0.8) out.add(SubFileTr.Cue(curStart, end, curText))
             curText = ""; curNorm = ""
@@ -41,6 +42,7 @@ object HardOcr {
                 progress(if (durSec > 0) (t * 100 / durSec).toInt() else 0)
                 val frame = try { r.getFrameAtTime((t * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) } catch (_: Throwable) { null }
                 if (frame != null) {
+                    frames++
                     val top = (frame.height * 0.62).toInt().coerceIn(0, frame.height - 2)
                     val crop = Bitmap.createBitmap(frame, 0, top, frame.width, frame.height - top)
                     val sg = sig(crop)
@@ -50,9 +52,9 @@ object HardOcr {
                         val raw = ToolBox.ocrRead(crop)
                         if (raw.startsWith("⚠")) {
                             errs++
-                            if (errs >= 3) { close(t); return Result(out, raw.removePrefix("⚠").trim()) }
+                            if (errs >= 3) { close(t); return Result(out, raw.removePrefix("⚠").trim(), frames, reads) }
                             txt = ""
-                        } else { errs = 0; txt = if (raw.startsWith("（")) "" else raw.replace("\n", " ").trim() }
+                        } else { errs = 0; txt = if (raw.startsWith("（")) "" else raw.replace("\n", " ").trim(); if (txt.isNotEmpty()) reads++ }
                     }
                     prevSig = sg; prevRead = txt
                     val n = norm(txt)
@@ -65,6 +67,6 @@ object HardOcr {
             }
             close(minOf(t, durSec))
         } finally { try { r.release() } catch (_: Throwable) {} }
-        return Result(out, "")
+        return Result(out, "", frames, reads)
     }
 }

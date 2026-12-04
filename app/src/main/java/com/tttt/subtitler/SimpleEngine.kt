@@ -196,6 +196,7 @@ abstract class SimpleEngine(
     override fun run() {
         if (running) { paused = false; stopFlag = false; return }
         running = true; stoppedFlag = false; stopFlag = false; closed = false
+        ToolBox.impactReset()   // (v1694 — بطلب علي) تصفير عدادات التأثير مع بداية كل رن
         try {
             val nr = notReady()
             if (nr != null) { fatal = nr; host.log("⛔ " + nr); host.notice(nr); onFinished?.invoke(false); return }
@@ -206,7 +207,7 @@ abstract class SimpleEngine(
                     if (paused || userPaused) { sleep(300); continue }
                     val i = nextChunk()
                     if (i < 0) {
-                        if (!finishedOnce && fullyDone()) { finishedOnce = true; persist(true); host.log("✅ كل المقاطع خلصت"); onFinished?.invoke(true) }
+                        if (!finishedOnce && fullyDone()) { finishedOnce = true; persist(true); host.log("✅ كل المقاطع خلصت"); ToolBox.impactLog(engId) { host.log(it) }; onFinished?.invoke(true) }   // (v1694) سطر تأثير فعلي لكل أداة
                         if (only >= 0) { only = -1 }
                         sleep(500); continue
                     }
@@ -237,7 +238,7 @@ abstract class SimpleEngine(
             if (w == null || w.silent) { synchronized(lock) { doneC.add(i); failedC.remove(i) }; if (!sticky && only < 0) cursor = i + 1; persist(); host.changed(); return }
             val t0 = System.currentTimeMillis()
             var wBytes = w.bytes; var wDur = w.durSec
-            try { val pre = ToolBox.preAsr(engId, w.bytes, { host.log(it) }); if (pre != null) { wBytes = pre.first; wDur = pre.second } } catch (_: Throwable) {}   // (v1586) تنقية GTCRN + قص الصمت VAD قبل التفريغ
+            try { val pre = ToolBox.preAsr(engId, w.bytes, { host.log(it) }); if (pre != null) { wBytes = pre.first; wDur = pre.second } } catch (_: Throwable) {}   // (v1586) تنقية GTCRN قبل التفريغ (v1694: التعليق كان بيقول «+ قص الصمت VAD» وده مش بيحصل هنا — عيب 18)
             val (dl, segs0) = transcribe(wBytes, wDur, srcLang, { host.log(it) })
             if (langLock() && srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3 && segs0.map { it.text.trim().lowercase() }.distinct().size >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }   // (v1568) langLock=false («متعدد») = كل مقطع بلغته · (v1582) شرط 3 نصوص مختلفة: رد منهار (20×«أنت») كان بيثبّت لغة الهلوسة ويكبّرها في باقي الجلسة
             val segs = try { ToolBox.tagSpeakers(engId, wBytes, ToolBox.cleanHallucinations(engId, wBytes, segs0.filter { it.text.isNotBlank() }, { host.log(it) }), { host.log(it) }) } catch (_: Throwable) { segs0.filter { it.text.isNotBlank() } }   // (v1586) تقسيم المتكلمين

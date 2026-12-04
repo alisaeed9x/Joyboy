@@ -82,21 +82,7 @@ object YtRss {
     /** (v864) معرّفات الشورتس اللي اتشافت في RSS (بتتحفظ في الكاش) */
     val shortIds: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet<String>())
     fun isShort(id: String): Boolean = id in shortIds || id in YtAccount.shorts
-    fun ageOf(ts: Long): String {
-        if (ts <= 0L) return ""
-        val s = (System.currentTimeMillis() - ts) / 1000L
-        if (s < 0) return ""
-        fun u(n: Long, one: String, two: String, few: String, many: String): String =
-            "منذ " + when { n == 1L -> one; n == 2L -> two; n in 3L..10L -> "$n $few"; else -> "$n $many" }
-        return when {
-            s < 60 -> "الآن"
-            s < 3600 -> u(s / 60, "دقيقة", "دقيقتين", "دقائق", "دقيقة")
-            s < 86400 -> u(s / 3600, "ساعة", "ساعتين", "ساعات", "ساعة")
-            s < 86400 * 30 -> u(s / 86400, "يوم", "يومين", "أيام", "يومًا")
-            s < 86400 * 365 -> u(s / (86400 * 30), "شهر", "شهرين", "شهور", "شهرًا")
-            else -> u(s / (86400 * 365), "سنة", "سنتين", "سنين", "سنة")
-        }
-    }
+    fun ageOf(ts: Long): String = YtAge.ageOf(ts)   // (v1694) مصدر واحد للحقيقة — كانت نسخة مكررة حرفيًا من YtAge.ageOf (عيب 27: منطق مكرر)
 
     // ───────── تحميل وتحليل RSS ─────────
     // (v792) GET شرطي: ETag/Last-Modified محفوظين على القرص → لو مفيش جديد السيرفر يرد 304 (~300 بايت بدل ~15 ك.ب لكل قناة)
