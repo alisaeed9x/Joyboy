@@ -24,7 +24,10 @@ import java.net.URL
 object Upd {
     private const val API = "https://api.github.com/repos/alisaeed9x/Joyboy/releases?per_page=15"
 
-    class AppInfo(val name: String, val tag: String, val url: String, val size: Long, val notes: String, val page: String)
+    class AppInfo(val name: String, val tag: String, val url: String, val size: Long, val notes: String, val page: String) {
+        /** (v1704 — طلب علي) النسخة الصغيرة (معمارية الجهاز) بجانب الـuniversal: الشيت بيسأل أنهي تنزّل */
+        @Volatile var altUrl: String = ""; @Volatile var altSize: Long = 0L
+    }
 
     @Volatile var app: AppInfo? = null
     @Volatile var onChange: (() -> Unit)? = null
@@ -61,7 +64,7 @@ object Upd {
             val j = JSONObject(s)
             val nm = j.optString("name"); val ver = verName(c)
             if (nm.isBlank() || ver.isBlank() || !UpdateSheet.isNewer(UpdateSheet.verParts(nm), UpdateSheet.verParts(ver))) { Cfg.put("upd_cache", ""); return }   // النسخة اتثبّتت خلاص: الكاش اتلغى
-            app = AppInfo(nm, j.optString("tag"), j.optString("url"), j.optLong("size"), j.optString("notes"), j.optString("page"))
+            app = AppInfo(nm, j.optString("tag"), j.optString("url"), j.optLong("size"), j.optString("notes"), j.optString("page")).also { it.altUrl = j.optString("alt_url"); it.altSize = j.optLong("alt_size") }
         } catch (_: Throwable) {}
     }
     private fun saveCache(c: Context) {
@@ -69,7 +72,7 @@ object Upd {
             val ap = app
             if (ap == null) { Cfg.put("upd_cache", ""); return }
             val j = JSONObject()
-            j.put("name", ap.name); j.put("tag", ap.tag); j.put("url", ap.url); j.put("size", ap.size); j.put("notes", ap.notes); j.put("page", ap.page)
+            j.put("name", ap.name); j.put("tag", ap.tag); j.put("url", ap.url); j.put("size", ap.size); j.put("notes", ap.notes); j.put("page", ap.page); j.put("alt_url", ap.altUrl); j.put("alt_size", ap.altSize)
             Cfg.put("upd_cache", j.toString())
         } catch (_: Throwable) {}
     }
@@ -83,7 +86,9 @@ object Upd {
     } catch (_: Throwable) { null }
 
     private fun dir(c: Context): File = File(c.cacheDir, "upd").apply { mkdirs() }
-    private fun appFile(c: Context, ap: AppInfo): File = File(dir(c), "app-" + ap.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } + ".apk")
+    private fun appFile(c: Context, ap: AppInfo, v: String = ""): File = File(dir(c), "app-" + ap.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } + v + ".apk")
+    /** أي نسخة (عامة أو صغيرة) منزّلة وصالحة */
+    private fun readyFile(c: Context, ap: AppInfo): File? = listOf(appFile(c, ap), appFile(c, ap, "-s")).firstOrNull { appReady(c, it) }
     private fun appReady(c: Context, f: File): Boolean { val v = if (f.isFile) archCode(c, f) else null; return v != null && v > instCode(c) }
     private fun appVerify(c: Context, f: File): String? { val v = archCode(c, f); return if (v == null) "الملف مش APK صالح لـ Joyboy" else if (v <= instCode(c)) "اللي عندك أحدث أو نفس النسخة (كود المثبّت " + instCode(c) + " · المنزّل " + v + ")" else null }   // (v1595) الرسالة فيها الكودين عشان سبب الرفض يبان بدل «لم يتم التحديث» المبهمة (عطل علي ٤:٠١م)
 
@@ -116,7 +121,10 @@ object Upd {
             val remote = UpdateSheet.verParts(name)
             if (apk.isNotBlank() && remote.isNotEmpty() && ver.isNotBlank() && UpdateSheet.isNewer(remote, UpdateSheet.verParts(ver))) {
                 val notes = UpdateSheet.cumulative(ver).ifBlank { UpdateSheet.clean(j.optString("body")) }.ifBlank { "مفيش ملاحظات للنسخة دي." }
-                app = AppInfo(name, tag, apk, size, notes, j.optString("html_url", "https://github.com/alisaeed9x/Joyboy/releases/latest"))
+                app = AppInfo(name, tag, apk, size, notes, j.optString("html_url", "https://github.com/alisaeed9x/Joyboy/releases/latest")).also { ai ->
+                    val sm = UpdateSheet.pickSmallAsset(j.optJSONArray("assets"))
+                    if (sm.first.isNotBlank() && sm.first != apk) { ai.altUrl = sm.first; ai.altSize = sm.second }
+                }
             } else app = null
             lastOk = true
             saveCache(a)   // (v1572) فحص ناجح: حالة «فيه تحديث/مفيش» بتتثبّت — الكارت مايختفيش إلا لو السيرفر نفسه قال مفيش أحدث
@@ -154,7 +162,7 @@ object Upd {
         val ap = app ?: return
         if (MobileDataGuard.blocking(a)) return   // (v1339) تحذير الداتا في الوش: البوب أب يستنى «إكمال بالداتا»
         if (a.isFinishing || a.isDestroyed || promptedTag == ap.tag) return
-        val f = appFile(a, ap)
+        val f = readyFile(a, ap) ?: appFile(a, ap)
         if (DeviceUi.isTv(a)) { promptedTag = ap.tag; tvAsk(a, ap); return }   // (v1477) التلفزيون بيسأل بنفسه: نعم / لاحقًا، وبيختفي بعد ٧ ثواني
         if (appReady(a, f)) { promptedTag = ap.tag; installPrompt(a, ap, f); return }
         if (Cfg.str("upd_skip") == ap.tag) return
@@ -233,9 +241,26 @@ object Upd {
     /** زرار «تحديث»: لو الملف منزّل بيثبّت على طول، غير كده بينزّل بشريط التقدّم وبعدها يسأل «تثبيت؟» */
     fun startApp(a: Activity) {
         val ap = app ?: return
-        val f = appFile(a, ap)
-        if (appReady(a, f)) { TvUpdate.install(a, f); return }
-        downloadUi(a, "app-" + ap.tag, ap.url, f, ap.size, "⬇ تحديث Joyboy", "v" + verName(a), shortVer(ap.name), { appVerify(a, it) }) { file -> if (DeviceUi.isTv(a)) TvUpdate.install(a, file) else installPrompt(a, ap, file) }   // (v1477) التلفزيون: تثبيت مباشر بعد «نعم»
+        val rf = readyFile(a, ap)
+        if (rf != null) { TvUpdate.install(a, rf); return }
+        // (v1704 — طلب علي) الموبايل: يختار بين العامة (للتلفزيون) والصغيرة (معمارية الجهاز) بالأحجام؛ التلفزيون بياخد العامة على طول
+        if (ap.altUrl.isNotBlank() && !DeviceUi.isTv(a)) {
+            val ex = listOf(appFile(a, ap), appFile(a, ap, "-s")).firstOrNull { (dir(a).listFiles() ?: emptyArray()).any { x -> x.name.startsWith(it.name + ".") } }
+            if (ex == null) {
+                GAlert(a).setTitle("⬇ اختار نسخة التحديث")
+                    .setMessage("• موبايل (أصغر): " + mb(ap.altSize) + "\n• عامة (للتلفزيون وكل الأجهزة): " + mb(ap.size))
+                    .setPositiveButton("موبايل " + mb(ap.altSize)) { _, _ -> startVariant(a, ap, ap.altUrl, ap.altSize, "-s") }
+                    .setNegativeButton("عامة " + mb(ap.size)) { _, _ -> startVariant(a, ap, ap.url, ap.size, "") }.show()
+                return
+            }
+            if (ex.name.endsWith("-s.apk")) { startVariant(a, ap, ap.altUrl, ap.altSize, "-s"); return }
+        }
+        startVariant(a, ap, ap.url, ap.size, "")
+    }
+
+    private fun startVariant(a: Activity, ap: AppInfo, url: String, size: Long, v: String) {
+        val f = appFile(a, ap, v)
+        downloadUi(a, "app-" + ap.tag, url, f, size, "⬇ تحديث Joyboy", "v" + verName(a), shortVer(ap.name), { appVerify(a, it) }) { file -> if (DeviceUi.isTv(a)) TvUpdate.install(a, file) else installPrompt(a, ap, file) }
     }
 
 
@@ -249,7 +274,7 @@ object Upd {
     }
     private val jobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
 
-    /** (v1703 — شكوى علي من بطء ١٢٦ KB/s) ٨ اتصالات بدل ٤: CDN بتاع GitHub بيحدّد سرعة كل اتصال لوحده. أسماء الأجزاء بتحمل العدد */
+    /** (v1702 — شكوى علي من بطء ١٢٦ KB/s) ٨ اتصالات بدل ٤: CDN بتاع GitHub بيحدّد سرعة كل اتصال لوحده فالتوزيع على أكتر بيضاعف السرعة. أسماء الأجزاء بتحمل العدد فمفيش تلخبط مع أجزاء قديمة */
     private const val SEGS = 8
 
     /** (v1268) تنزيل بـ4 اتصالات متوازية (Range) في ملفات أجزاء بتتكمّل لوحدها، ثم بتتجمّع. false = السيرفر مش بيدعم Range فنكمّل بالطريقة العادية */
@@ -478,7 +503,7 @@ object Upd {
             box.removeAllViews()
             val ap = app
             if (ap != null) {
-                val ready = appReady(a, appFile(a, ap))
+                val ready = readyFile(a, ap) != null
                 box.addView(ui.button((if (ready) "✅ تثبيت التحديث (منزّل): " else "⬆ تحديث Joyboy: ") + ap.name + (if (!ready && ap.size > 0) "  (" + mb(ap.size) + ")" else ""), true) { startApp(a) })
                 return
             }

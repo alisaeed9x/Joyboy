@@ -40,6 +40,17 @@ object UpdateSheet {
         return urls[0] to sizes[0]
     }
 
+    /** (v1704) النسخة الصغيرة: معمارية الجهاز (مش universal) — فاضي لو مش موجودة */
+    fun pickSmallAsset(assets: org.json.JSONArray?): Pair<String, Long> {
+        if (assets == null) return "" to 0L
+        val abis = try { android.os.Build.SUPPORTED_ABIS.toList() } catch (_: Throwable) { emptyList<String>() }
+        for (abi in abis) for (i in 0 until assets.length()) {
+            val o = assets.getJSONObject(i); val n = o.optString("name")
+            if (n.endsWith(".apk") && n.contains(abi)) return o.optString("browser_download_url") to o.optLong("size")
+        }
+        return "" to 0L
+    }
+
     fun show(a: Activity) {
         val th = Themes.current()
         val ui = Ui(a, th)
