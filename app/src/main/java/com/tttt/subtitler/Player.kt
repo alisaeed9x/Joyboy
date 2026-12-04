@@ -1690,6 +1690,7 @@ open class PlayerActivity : Activity(), Host {
         add("📖 وضع القراءة") { readerSheet() }
         add("🌙 وضع الاستماع") { audioOnlyOn() }
         add("📋 انسخ نص الفيديو كله") { copyWholeTranscript() }
+        add("🐢 اسمع الجملة ببطء") { slowReplayLine() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
         add("📺 شوفها بعدين") { queueAdd() }
         add("📋 قايمة المشاهدة") { queueSheet() }
@@ -4658,6 +4659,32 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    // ===== (v1667) 🐢 إعادة الجملة الحالية بسرعة أبطأ ثم الرجوع لسرعتك =====
+    private var slowReplayR: Runnable? = null
+    fun slowReplayLine() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val sb = engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 0.5 } ?: run { say("قف على جملة الأول"); return }
+        val slowSpeed = (speed * 0.65f).coerceIn(0.5f, 1.0f)
+        val durMs = ((sb.end - sb.start) * 1000 / slowSpeed).toLong().coerceIn(800L, 20_000L)
+        slowReplayR?.let { h.removeCallbacks(it) }
+        val prevSpeed = speed
+        try {
+            player.seekTo((sb.start * 1000).toLong())
+            player.setPlaybackSpeed(slowSpeed)
+            player.play()
+        } catch (e: Throwable) { LogStore.err("Player:slowreplay", e); return }
+        Notice.show(this, "🐢 الجملة بسرعة " + String.format(java.util.Locale.US, "%.2f", slowSpeed) + "× — هرجّع " + String.format(java.util.Locale.US, "%.2f", prevSpeed) + "× بعدها", 1600L)
+        val r = Runnable {
+            speed = prevSpeed
+            try { player.setPlaybackSpeed(prevSpeed) } catch (_: Throwable) {}
+            slowReplayR = null
+        }
+        slowReplayR = r
+        h.postDelayed(r, durMs + 500L)
+        LogStore.add("🐢 إعادة بطيئة: " + PlayerLogic.clock((sb.start * 1000).toLong()) + " بسرعة " + slowSpeed + " لمدة " + durMs + "م.ث")
+    }
 
     /** (v1661) 📋 نسخ نص الفيديو كله: الأصلي أو المترجم أو الاتنين — بمنطق استخراج النص المقروء من أدوات الترجمة */
     fun copyWholeTranscript() {
