@@ -3602,15 +3602,11 @@ open class PlayerActivity : Activity(), Host {
         try { trMenuPop?.let { if (it.isShowing) it.dismiss() } } catch (_: Throwable) {}
         return true
     }
+    /** (v1685 — بطلب علي) نافذة «ترجمة جاهزة: سوفت سب ولا باتشات؟» اتشالت مع صف «ترجمة بالباتشات زي زمان»: لو فيه سوفت سب بنروح مباشرة لاختيار محرك ترجمته. الباتشات لسه من زرار «ترجم» وقايمة اختيار الترجمة. */
     private fun sfChoiceDialog(anchor: View) {
         val key = uri?.toString() ?: ""
         softAskedFor = key
-        if (!readyDlgGuard()) return
-        readyDlg = shDialog(320) { col, close ->
-            col.addView(shHead("💬 فيه ترجمة جاهزة للفيديو ده", "سوفت سب — تترجم هي ولا تترجم الصوت بالباتشات؟"))
-            col.addView(shRow("💬 ترجمة السوفت سب", sfSideName().ifBlank { "ملف الترجمة" }) { close(); h.post { sfEngineChoice("السوفت سب") { e -> sfRun("soft", e) } } })
-            col.addView(shRow("⚡ ترجمة بالباتشات زي زمان", "من الصوت — والسوفت سب بيتقفل") { close(); sfBatchFresh = true; trAsked = true; h.post { translateMenu(anchor) } })
-        }
+        sfEngineChoice("السوفت سب") { e -> sfRun("soft", e) }
     }
 
     /** (v1326) قسم اختيار نظام الترجمة — نفس الصفوف في دايلوج «ترجم» (الشاشة الموحدة) وفي شيت المحرك (ضغطة مطوّلة على «ترجم») */
@@ -3759,7 +3755,7 @@ open class PlayerActivity : Activity(), Host {
         val key = uri?.toString() ?: ""
         if (!engineStarted && hasSoftSubNow() && softAskedFor != key) {
             sfChoiceDialog(window.decorView)
-            notice("💬 فيه سوفت سب — اختار من التلفزيون: ترجمته ولا الباتشات")
+            notice("💬 فيه سوفت سب — اختار محرك ترجمته من التلفزيون")
             return
         }
         run()
