@@ -1677,7 +1677,6 @@ open class PlayerActivity : Activity(), Host {
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
-        add("⏲ مؤقّت النوم") { sleepTimerSheet() }
         add("📺 شوفها بعدين") { queueAdd() }
         add("📋 قايمة المشاهدة") { queueSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
@@ -4674,43 +4673,6 @@ open class PlayerActivity : Activity(), Host {
         loopAllOn = !loopAllOn
         try { player.exo()?.repeatMode = if (loopAllOn) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF } catch (_: Throwable) {}
         say(if (loopAllOn) "🔁 الفيديو هيتكرر — «التالي» التلقائي متوقف لحد ما تلغيها" else "✖ تكرار الفيديو اتلغى")
-    }
-
-    // ===== (v1649) ⏲ مؤقّت النوم =====
-    private var sleepAt = 0L
-    private val sleepH = Handler(Looper.getMainLooper())
-    private val sleepTask = Runnable {
-        sleepAt = 0L
-        try { player.pause() } catch (_: Throwable) {}
-        say("😴 مؤقّت النوم خلّص — الفيديو اتوقّف. تصبح على خير 🌙")
-        LogStore.add("⏲ مؤقّت النوم: وقّف الفيديو")
-    }
-    fun sleepTimerSheet() {
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun btn(label: String, ms: Long) {
-            col.addView(ui.text(label, 15.5f, th.primary, false).apply {
-                setPadding(0, ui.dp(8), 0, ui.dp(8)); gravity = android.view.Gravity.CENTER; isFocusable = true; isClickable = true
-                setOnClickListener {
-                    sleepH.removeCallbacks(sleepTask)
-                    if (ms <= 0L) { sleepAt = 0L; say("⏲ مؤقّت النوم اتلغى") }
-                    else {
-                        sleepAt = System.currentTimeMillis() + ms
-                        sleepH.postDelayed(sleepTask, ms)
-                        say("⏲ الفيديو هيقف بعد " + (ms / 60000L) + " دقيقة — " + PlayerLogic.sleepLabel(ms))
-                    }
-                    wordDlg?.dismiss()
-                }
-            })
-        }
-        if (sleepAt > System.currentTimeMillis()) {
-            col.addView(ui.text("⏳ " + PlayerLogic.sleepLabel(sleepAt - System.currentTimeMillis()) + " على إيقاف الفيديو", 14f, th.accent, true).apply { setPadding(0, ui.dp(4), 0, ui.dp(6)) })
-        }
-        btn("١٥ دقيقة", 15L * 60000L)
-        btn("٣٠ دقيقة", 30L * 60000L)
-        btn("٤٥ دقيقة", 45L * 60000L)
-        btn("ساعة", 60L * 60000L)
-        btn("✖ إلغاء المؤقّت", 0L)
-        wordDlg = ui.sheet(this, "⏲ مؤقّت النوم", listOf<View>(col), true)
     }
 
     // ===== (v1648) 📺 قايمة «شوفها بعدين» =====
