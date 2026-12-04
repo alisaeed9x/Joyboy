@@ -96,6 +96,12 @@ object WordBook {
     }
 
     /** نص التصدير: سطر لكل كلمة «كلمة = معنى · «الجملة»» */
+    /** (v1640) تصدير بصيغة Anki: word;meaning;sentence;src — سطر لكل كلمة، الفواصل المنقوطة جوه النصوص بتتبدل بفاصلة عربية */
+    fun exportCsv(list: List<Entry>): String = list.joinToString("\n") { e ->
+        fun cl(t: String) = t.replace(";", "؛").replace("\n", " ").trim()
+        cl(e.word) + ";" + cl(e.meaning) + ";" + cl(e.sentence) + ";" + cl(e.src)
+    }
+
     /** (v1630) كلمات فيديو معين بس */
     fun bySrc(list: List<Entry>, src: String): List<Entry> = list.filter { it.src == src }
 

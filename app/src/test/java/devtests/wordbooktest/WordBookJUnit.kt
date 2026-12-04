@@ -69,4 +69,11 @@ class WordBookJUnit {
         org.junit.Assert.assertEquals(2, f.size)
         org.junit.Assert.assertTrue(f.all { it.src == "فيلم" })
     }
+
+    @org.junit.Test
+    fun csvExportCleansSemicolons() {   // (v1640) سطر لكل كلمة بأربع خانات، والفواصل المنقوطة جوه النص بتتعقّم
+        val list = listOf(com.tttt.subtitler.WordBook.Entry("hello", "أهلا; سلام", "said: hi; bye", 1L, "فيلم"))
+        org.junit.Assert.assertEquals("hello;أهلا؛ سلام;said: hi؛ bye;فيلم", com.tttt.subtitler.WordBook.exportCsv(list))
+        org.junit.Assert.assertEquals("", com.tttt.subtitler.WordBook.exportCsv(emptyList()))
+    }
 }

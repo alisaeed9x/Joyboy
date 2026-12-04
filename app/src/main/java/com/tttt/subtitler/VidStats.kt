@@ -108,4 +108,5 @@ object VidStats {
     @Synchronized fun top(ctx: Context, n: Int): List<Pair<String, Long>> { load(ctx); return topVids(st, n) }
     @Synchronized fun series14(ctx: Context): List<Pair<String, Long>> { load(ctx); return series(st, dayKey(Calendar.getInstance()), 14) }
     @Synchronized fun streakDays(ctx: Context): Int { load(ctx); return streak(st, dayKey(Calendar.getInstance())) }
+    @Synchronized fun vidSec(ctx: Context, key: String): Long { load(ctx); return st.vids[key] ?: 0L }
 }

@@ -4832,6 +4832,11 @@ open class PlayerActivity : Activity(), Host {
                 val name = try { WordBook.export(this) } catch (e: Throwable) { LogStore.err("Player:wordexp", e); null }
                 h.post { say(if (name != null) "✅ الدفتر اتحفظ «" + name + "» في التنزيلات/Subtitler" else "⚠ فشل التصدير") }
             }.start()
+        }, ui.fsBtn("📇 تصدير للأنكي (CSV)") { _ ->
+            Thread {
+                val name = try { WordBook.exportNamed(this, "wordbook-anki-" + WordBook.size(this) + ".csv", WordBook.exportCsv(WordBook.all(this).asReversed())) } catch (e: Throwable) { LogStore.err("Player:wordcsv", e); null }
+                h.post { say(if (name != null) "✅ اتحفظ «" + name + "» في التنزيلات/Subtitler — استورده في Anki" else "⚠ فشل التصدير") }
+            }.start()
         })
         wordDlg = ui.sheet(this, "📒 دفتر الكلمات (" + list.size + ")", listOf<View>(col), true, {}, 0f, false, footer)
         try { wordDlg?.show() } catch (_: Throwable) {}
@@ -5379,6 +5384,14 @@ open class PlayerActivity : Activity(), Host {
                         col.addView(ui.text(r.label + ":  " + r.value, 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
                     }
                     if (::engine.isInitialized) col.addView(ui.text("جمل الترجمة الحالية:  " + (try { engine.subs.size } catch (_: Throwable) { 0 }), 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    // (v1640) لوحة الفيديو الشخصية: مشاهدتك/تقييمك/علاماتك/حلقاتك/كلماتك من الفيديو ده
+                    val vidSec = VidStats.vidSec(this, u.toString())
+                    if (vidSec > 0) col.addView(ui.text("⏱ وقت مشاهدتك للفيديو ده:  " + VidStats.fmtDur(vidSec), 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    val myRate = LibRate.get(this, try { videoId() } catch (_: Throwable) { "" })
+                    if (myRate > 0) col.addView(ui.text("⭐ تقييمك:  " + "★".repeat(myRate) + "☆".repeat(5 - myRate), 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    val mN = VidMarks.count(this, u.toString()); if (mN > 0) col.addView(ui.text("🔖 علاماتك:  " + mN, 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    val lN = VidLoops.count(this, u.toString()); if (lN > 0) col.addView(ui.text("💾 حلقاتك المحفوظة:  " + lN, 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    val wN = WordBook.bySrc(WordBook.all(this), title).size; if (wN > 0) col.addView(ui.text("📒 كلمات حفظتها منه:  " + wN, 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
                     col.addView(ui.fsBtn("📤 شارك المعلومات كنص") { _ ->
                         try {
                             val txt = "🎬 " + title + "\n" + rows.joinToString("\n") { it.label + ": " + it.value }
