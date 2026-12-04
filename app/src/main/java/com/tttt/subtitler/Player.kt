@@ -1654,6 +1654,7 @@ open class PlayerActivity : Activity(), Host {
         if (abB > abA && abA >= 0L) add("🎧 حفظ صوت المقطع A-B كملف") { saveRangeAudio(abA, abB) }
         if (abB > abA && abA >= 0L) add("💾 احفظ حلقة A-B دي") { loopSave() }
         add("📂 حلقاتي المحفوظة") { loopsSheet() }
+        add(if (loopAllOn) "✖ إلغاء تكرار الفيديو كله" else "🔁 كرّر الفيديو كله") { loopAllToggle() }
         if (loopLnLeft > 0) add("✖ إلغاء تكرار الجملة (فاضل " + loopLnLeft + ")") { lineRepeatToggle() }
         else add("🔁 كرّر الجملة دي " + LoopLine.REPS + " مرات") { lineRepeatToggle() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
@@ -4643,6 +4644,14 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    // ===== (v1637) 🔁 تكرار الفيديو كله =====
+    private var loopAllOn = false
+    fun loopAllToggle() {
+        loopAllOn = !loopAllOn
+        try { player.exo()?.repeatMode = if (loopAllOn) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF } catch (_: Throwable) {}
+        say(if (loopAllOn) "🔁 الفيديو هيتكرر — «التالي» التلقائي متوقف لحد ما تلغيها" else "✖ تكرار الفيديو اتلغى")
+    }
 
     // ===== (v1631) 💾 حلقات A-B محفوظة =====
     fun loopSave() {
