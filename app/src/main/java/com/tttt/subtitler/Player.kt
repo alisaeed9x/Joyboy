@@ -1660,6 +1660,7 @@ open class PlayerActivity : Activity(), Host {
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
+        add("🎧 حفظ صوت الجملة كملف") { saveLineAudio() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
@@ -4910,6 +4911,45 @@ open class PlayerActivity : Activity(), Host {
                     } catch (e: Throwable) { LogStore.err("Player:quotecard", e); say("⚠ المشاركة مكملتش — الكارت اتحفظ في التنزيلات/Subtitler/Cards") }
                 }
             } catch (e: Throwable) { LogStore.err("Player:quotecard", e); h.post { say("⚠ رسم الكارت فشل") } }
+        }.start()
+    }
+
+    /** (v1618) 🎧 حفظ صوت الجملة الظاهرة كملف WAV في التنزيلات/Subtitler/Clips + نافذة مشاركة — بيفك الصوت في الخلفية بنفس خط المحرك */
+    fun saveLineAudio() {
+        val u = uri ?: return
+        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
+        if (sub == null) { say("مفيش جملة ظاهرة دلوقتي — وقّف على جملة وجرّب تاني"); return }
+        val dur = try { player.duration } catch (_: Throwable) { 0L }
+        val range = ClipAudio.clamp((sub.start * 1000).toLong(), (sub.end * 1000).toLong(), dur)
+        if (range == null) { say("الجملة قصيرة أوي — مفيش صوت يتحفظ"); return }
+        val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { u.lastPathSegment ?: "" }
+        say("🎧 بنستخرج الصوت…")
+        Thread {
+            val dir = java.io.File(cacheDir, "clips"); dir.mkdirs()
+            val f = java.io.File(dir, ClipAudio.fileName(title, range.first))
+            val err = ClipAudio.clip(this@PlayerActivity, u, range.first, range.second, f)
+            if (err != null) { LogStore.err("Player:clipaudio", Throwable(err)); h.post { say("⚠ استخراج الصوت فشل: " + err) }; return@Thread }
+            try {   // نسخة دائمة في التنزيلات
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val cv = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "audio/wav")
+                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Subtitler/Clips")
+                    }
+                    contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)?.let { u2 -> contentResolver.openOutputStream(u2)?.use { it.write(f.readBytes()) } }
+                }
+            } catch (_: Throwable) {}
+            h.post {
+                try {
+                    if (isFinishing || isDestroyed) return@post
+                    say("🎧 اتحفظ الصوت في التنزيلات/Subtitler/Clips")
+                    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("audio/wav")
+                        .putExtra(android.content.Intent.EXTRA_STREAM, FmUtil.uriFor(this@PlayerActivity, f))
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(android.content.Intent.createChooser(i, "🎧 شارك صوت الجملة"))
+                } catch (e: Throwable) { LogStore.err("Player:clipaudio", e) }
+            }
         }.start()
     }
 
