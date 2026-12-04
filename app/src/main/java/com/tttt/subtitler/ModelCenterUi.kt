@@ -35,6 +35,7 @@ import android.widget.ScrollView
  * الألوان بتتشتق من الثيم الحالي (surface/card/text/border + لون القسم) فبتظبط مع كل الثيمات فاتح/داكن/زجاج. ما اتجرّبش على جهاز.
  */
 class ModelCenterUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
+    private val mcBlue = 0xFF2F7BF2.toInt()   // (v1681) الأزرق المعتمد من الرسمة
     private val main = Handler(Looper.getMainLooper())
     private val painters = ArrayList<() -> Unit>()
     private var dlg: Dialog? = null
@@ -78,16 +79,16 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val w = width.toFloat(); val h = height.toFloat()
             p.color = blend(th.card, th.bg, 0.45f); r.set(0f, 0f, w, h); cv.drawRoundRect(r, h / 2, h / 2, p)
             val fw = w * pct.coerceIn(0, 100) / 100f
-            if (fw > h / 2) { p.color = if (tint != 0) tint else th.primary; r.set(w - fw, 0f, w, h); cv.drawRoundRect(r, h / 2, h / 2, p) }
+            if (fw > h / 2) { p.color = if (tint != 0) tint else mcBlue; r.set(w - fw, 0f, w, h); cv.drawRoundRect(r, h / 2, h / 2, p) }
         }
         override fun onMeasure(wm: Int, hm: Int) { super.onMeasure(wm, hm); setMeasuredDimension(MeasureSpec.getSize(wm), ui.dp(8)) }
     }
 
     private fun pill(t: String, filled: Int, f: () -> Unit): View {
-        val txtCol = if (filled != 0) (if (lum(filled) > 0.55) 0xFF1F1A12.toInt() else 0xFFFFFFFF.toInt()) else th.primary
+        val txtCol = if (filled != 0) (if (lum(filled) > 0.55) 0xFF1F1A12.toInt() else 0xFFFFFFFF.toInt()) else mcBlue
         return ui.text(t, 11.5f, txtCol, true).apply {
             gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6))
-            background = ui.box(if (filled != 0) filled else blend(th.card, th.primary, 0.10f), if (filled != 0) filled else blend(th.border, th.primary, 0.45f), 12)
+            background = ui.box(if (filled != 0) filled else blend(th.card, mcBlue, 0.10f), if (filled != 0) filled else blend(th.border, mcBlue, 0.45f), 12)
             setOnClickListener { f() }
         }
     }
@@ -205,7 +206,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             when {
                 st.running -> {
                     val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
-                    stCol.addView(stPill("⏸ " + pct + "٪", blend(th.card, th.primary, 0.10f), th.primary) { ModelDl.pause(e.id) })
+                    stCol.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
                     stCol.addView(ui.text(if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—", 9f, th.muted), lp(-2, -2, 3))
                     bar.pct = pct; bar.invalidate(); card.addView(bar, barLp)
                 }
@@ -219,8 +220,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                     }
                 }
                 st.error.isNotEmpty() -> stCol.addView(stPill("⚠ خطأ — أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { ModelDl.start(e) })
-                st.paused || have > 0 -> stCol.addView(stPill("▶ استكمال", th.primary, 0xFFFFFFFF.toInt()) { ModelDl.start(e) })
-                else -> stCol.addView(stPill("⬇ تحميل", blend(th.card, th.primary, 0.10f), th.primary) { ModelDl.start(e) })
+                st.paused || have > 0 -> stCol.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { ModelDl.start(e) })
+                else -> stCol.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.start(e) })
             }
         }
         val openDetails = { details(e, tint) }
@@ -249,8 +250,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 st.running -> act0(pill("⏸ إيقاف", 0) {}) { ModelDl.pause(e.id) }
                 ready && st.updAvail -> act0(pill("⬆ حدّث", 0xFFE0B45C.toInt()) {}) { confirmUpdate(e) }
                 ready -> {}
-                st.error.isNotEmpty() || st.paused || have > 0 -> act0(pill("▶ استكمال", th.primary) {}) { ModelDl.start(e) }
-                else -> act0(pill("⬇ تنزيل", th.primary) {}) { ModelDl.start(e) }
+                st.error.isNotEmpty() || st.paused || have > 0 -> act0(pill("▶ استكمال", mcBlue) {}) { ModelDl.start(e) }
+                else -> act0(pill("⬇ تنزيل", mcBlue) {}) { ModelDl.start(e) }
             }
             if (ready && ModelTry.has(e.id)) act0(pill("▶ جرّب", 0) {}) { tryModel(e) }
             if (ready) act0(pill("🔁 إعادة تحميل", 0) {}) {
@@ -348,7 +349,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val line2 = ui.text("", 10.5f, th.muted)
         col.addView(line1); col.addView(line2, lp(-1, -2, 2))
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        val manage = chip("🗂 إدارة التخزين", blend(th.card, th.primary, 0.10f), th.primary)
+        val manage = chip("🗂 إدارة التخزين", blend(th.card, mcBlue, 0.10f), mcBlue)
         manage.setOnClickListener {
             try { act.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }
             catch (_: Throwable) { try { Notice.show(act, "افتح إعدادات النظام ← التخزين", 2000L) } catch (_: Throwable) {} }
@@ -356,7 +357,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         row.addView(manage, LinearLayout.LayoutParams(-2, -2))
         row.addView(ImageView(act).apply { setImageResource(R.drawable.mc_storage); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(8) })
         box.addView(row)
-        val bar = Bar(act, th.primary)
+        val bar = Bar(act, mcBlue)
         fun paint() {
             try {
                 val used = ModelDl.all().sumOf { ModelDl.sizeOnDisk(it) }
@@ -376,7 +377,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun checkButton(): View {
         val b = ui.text("🔎 فحص التحديثات", 13.5f, 0xFFFFFFFF.toInt(), true).apply {
             gravity = Gravity.CENTER
-            background = ui.box(th.primary, th.primary, 14)
+            background = ui.box(mcBlue, mcBlue, 14)
         }
         pressFx(b)
         b.setOnClickListener {
@@ -424,6 +425,124 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         return col
     }
 
+    // ── (v1681 — الموكاب المعتمد من علي) تابين: المحركات | الأدوات الذكية + شريط «يحتاج انتباه» + تايلز اللغات ──
+    private var tab = 0
+    private var attnKey = ""
+    private var scroll: ScrollView? = null
+    private var tabsAnchor: View? = null
+
+    private fun isToolEntry(e: ModelDl.Entry) = e.id.startsWith("tool-") || e.id == "lid-model" || e.id.contains("vad") || e.group == ModelDl.EXTRA_GROUP
+    private fun needsAttn(e: ModelDl.Entry): Boolean { val st = ModelDl.state(e.id); return !st.running && (st.updAvail || st.error.isNotEmpty()) }
+
+    private fun modelTile(e: ModelDl.Entry, tint: Int): View {
+        val (emoji, name0) = splitLabel(e.label)
+        val name = (if (e.sub.isNotBlank()) name0.substringAfterLast(' ') else name0) + (if (e.star) " ⭐" else "")
+        val tile = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(ui.dp(3), ui.dp(10), ui.dp(3), ui.dp(8))
+            background = ui.box(th.card, th.border, 16)
+        }
+        tile.addView(cardIcon(e, tint, emoji), LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        tile.addView(ui.text(name, 11.5f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 5))
+        val sizeTv = ui.text("", 10f, th.muted).apply { gravity = Gravity.CENTER }
+        tile.addView(sizeTv, lp(-1, -2, 1))
+        val stBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        tile.addView(stBox, lp(-1, -2, 5))
+        fun paint() {
+            val st = ModelDl.state(e.id)
+            val ready = ModelDl.ready(e) != null
+            val have = ModelDl.sizeOnDisk(e)
+            sizeTv.text = "~" + e.approxMb + "MB"
+            stBox.removeAllViews()
+            when {
+                st.running -> {
+                    val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
+                    stBox.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
+                }
+                ready && st.updAvail -> stBox.addView(stPill("⬆ حدّث", blend(th.card, 0xFFF2A323.toInt(), 0.18f), 0xFFE08A00.toInt()) { confirmUpdate(e) })
+                ready -> stBox.addView(stPill("✔ جاهز", blend(th.card, th.success, 0.20f), th.success, null))
+                st.error.isNotEmpty() -> stBox.addView(stPill("⚠ أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { ModelDl.start(e) })
+                st.paused || have > 0 -> stBox.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { ModelDl.start(e) })
+                else -> stBox.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.start(e) })
+            }
+        }
+        pressFx(tile)
+        tile.setOnClickListener { details(e, tint) }
+        painters.add { paint() }
+        paint()
+        return tile
+    }
+
+    private fun titleRow(title: String, sum: ((android.widget.TextView) -> Unit)?): View {
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
+        head.addView(ui.text(title, 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+        if (sum != null) {
+            val t = ui.text("", 11f, th.muted)
+            head.addView(t, LinearLayout.LayoutParams(-2, -2))
+            painters.add { sum(t) }; sum(t)
+        }
+        return head
+    }
+
+    /** قسم لغة: عنوان + صف تايلز (٤ في الصف، والزيادة في سطر تاني) */
+    private fun tileSec(s: Sec, shown: List<ModelDl.Entry>, all: List<ModelDl.Entry>): View {
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        col.addView(titleRow(s.name) { t -> val (txt, c) = secSummary(Sec(s.key, s.name, s.tint, s.order, all)); t.text = txt; t.setTextColor(c) })
+        for (r in shown.sortedBy { it.approxMb }.chunked(4)) {
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            for (e in r) row.addView(modelTile(e, s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
+            repeat(4 - r.size) { row.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) }) }
+            col.addView(row, lp(-1, -2, 8))
+        }
+        return col
+    }
+
+    private fun tabsBar(): View {
+        val bar = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = ui.box(th.card, th.border, 16)
+        }
+        val names = listOf("🎙 المحركات", "🧰 الأدوات الذكية")
+        for (i in names.indices) {
+            val on = tab == i
+            val t = ui.text(names[i], 13.5f, if (on) 0xFFFFFFFF.toInt() else th.muted, true).apply {
+                gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(10))
+                background = if (on) ui.box(mcBlue, mcBlue, 12) else null
+            }
+            pressFx(t)
+            t.setOnClickListener { if (tab != i) { tab = i; buildPage(); scroll?.post { scroll?.scrollTo(0, tabsAnchor?.top ?: 0) } } }
+            bar.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        tabsAnchor = bar
+        return bar
+    }
+
+    private fun toolsBody(col: LinearLayout, attn: Set<String>) {
+        val titles = listOf("🔥 الترجمة المحروقة", "🎵 أدوات الصوت", "📝 أدوات التفريغ", "🧩 أدوات أخرى")
+        fun bucket(e: ModelDl.Entry) = when {
+            e.id.contains("ocr") -> 0
+            e.id.contains("gtcrn") || e.id.contains("diar") || e.id.contains("kara") || e.id.contains("piper") || e.id.contains("vad") -> 1
+            e.id.contains("punct") || e.id == "lid-model" -> 2
+            else -> 3
+        }
+        val tools = ModelDl.all().filter { isToolEntry(it) }
+        for (b in 0..3) {
+            val es = tools.filter { bucket(it) == b && it.id !in attn }
+            if (es.isEmpty()) continue
+            col.addView(titleRow(titles[b], null), lp(-1, -2, 10))
+            for (e in es.sortedBy { it.approxMb }) col.addView(modelCard(e, e.tint.let { if (it != 0) it else 0xFF7E57C2.toInt() }), lp(-1, -2, 8))
+        }
+    }
+
+    private fun enginesBody(col: LinearLayout, attn: Set<String>) {
+        for (s in buildSections()) {
+            val all = s.entries.filter { !isToolEntry(it) }
+            val shown = all.filter { it.id !in attn }
+            if (shown.isEmpty()) continue
+            col.addView(tileSec(s, shown, all), lp(-1, -2, 10))
+        }
+    }
+
     private fun buildPage() {
         painters.clear()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)) }
@@ -459,19 +578,33 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         paintHead()
         col.addView(storageCard(), lp(-1, -2, 8))
         col.addView(checkButton(), lp(-1, ui.dp(46), 4))
-        val secs = buildSections()
-        if (secs.isEmpty()) {
+        // (v1681) شريط «يحتاج انتباه»: تحديث متاح أو خطأ — مرة واحدة فوق التابين، من غير تكرار جوه التاب
+        val attnList = ModelDl.all().filter { needsAttn(it) }
+        val attn = attnList.map { it.id }.toSet()
+        attnKey = attn.sorted().joinToString("|")
+        if (attnList.isNotEmpty()) {
+            col.addView(titleRow("⚠ يحتاج انتباه") { t -> t.text = attnList.size.toString() }, lp(-1, -2, 12))
+            for (e in attnList) col.addView(modelCard(e, e.tint.let { if (it != 0) it else mcBlue }), lp(-1, -2, 8))
+        }
+        painters.add { val k = ModelDl.all().filter { needsAttn(it) }.map { it.id }.sorted().joinToString("|"); if (k != attnKey) { attnKey = k; main.post { try { buildPage() } catch (_: Throwable) {} } } }
+        col.addView(tabsBar(), lp(-1, -2, 12))
+        if (tab == 0) enginesBody(col, attn) else toolsBody(col, attn)
+        if (ModelDl.all().isEmpty()) {
             col.addView(ImageView(act).apply { setImageResource(R.drawable.mc_empty); scaleType = ImageView.ScaleType.FIT_CENTER },
                 LinearLayout.LayoutParams(ui.dp(180), ui.dp(180)).apply { topMargin = ui.dp(14); gravity = Gravity.CENTER_HORIZONTAL })
             col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text).apply { gravity = Gravity.CENTER }, lp(-1, -2, 10))
         }
-        for (s in secs) col.addView(secView(s), lp(-1, -2, 8))
         col.addView(ui.text("دوس الكارت = التفاصيل الكاملة وكل الأفعال · وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
         content.removeAllViews()
-        content.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(col) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        val keepY = scroll?.scrollY ?: 0
+        val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(col) }
+        scroll = sv
+        content.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (keepY > 0) sv.post { sv.scrollTo(0, keepY) }
     }
 
     fun show() {
+        scroll = null
         content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = LinearLayout.LayoutParams(-1, -1) }
         buildPage()
         try { ModelDl.checkUpdates(force = false, null) } catch (_: Throwable) {}   // فحص تلقائي هادي في الخلفية (كل ٦ ساعات)
