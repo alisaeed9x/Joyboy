@@ -392,3 +392,4 @@ com/tttt/subtitler/Difficulty.kt
 com/tttt/subtitler/ReaderPage.kt
 com/tttt/subtitler/TransQuiz.kt
 com/tttt/subtitler/WordGap.kt
+com/tttt/subtitler/SongSkip.kt

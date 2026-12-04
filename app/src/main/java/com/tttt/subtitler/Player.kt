@@ -1658,6 +1658,12 @@ open class PlayerActivity : Activity(), Host {
         if (loopLnLeft > 0) add("✖ إلغاء تكرار الجملة (فاضل " + loopLnLeft + ")") { lineRepeatToggle() }
         else add("🔁 كرّر الجملة دي " + LoopLine.REPS + " مرات") { lineRepeatToggle() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
+        add("🎵 تخطّي الأغاني: " + (if (Cfg.str("songskip", "0") == "1") "شغّال" else "مقفول")) {
+            val on = Cfg.str("songskip", "0") != "1"
+            Cfg.put("songskip", if (on) "1" else "0")
+            say(if (on) "🎵 الأغاني هتتخطى تلقائيًا في الفيديوهات اللي ترجمتها معلّمة الأغاني" else "🎵 تخطّي الأغاني اتقفل")
+            wordDlg?.dismiss()
+        }
         add("🎓 أدوات التعلّم والكلمات") { learnSheet() }
         add("🎧 اختبار السماع") { listeningSheet() }
         add("✍ تمرين الإملاء") { dictationSheet() }
@@ -4890,6 +4896,22 @@ open class PlayerActivity : Activity(), Host {
             }
         }
     }
+    // ===== (v1663) 🎵 تخطي الأغاني تلقائيًا: لو التفعيل شغّال والسطر الحالي أغنية، اقفز لأول جملة كلام بعدها =====
+    private var songSkipCoolUntil = 0L
+    private fun songSkipTick() {
+        if (Cfg.str("songskip", "0") != "1") return
+        if (!::engine.isInitialized || engine.subs.isEmpty()) return
+        if (!::player.isInitialized || !player.isPlaying) return
+        val now = System.currentTimeMillis(); if (now < songSkipCoolUntil) return
+        val pos = cur / 1000.0
+        val target = SongSkip.skipTarget(engine.subs, pos) ?: return
+        songSkipCoolUntil = now + 1500L
+        try {
+            player.seekTo((target * 1000).toLong().coerceIn(0L, if (durMs > 0) durMs else Long.MAX_VALUE))
+            Notice.show(this, "🎵 أغنية — اتخطّت لـ " + PlayerLogic.clock((target * 1000).toLong()), 900L)
+        } catch (e: Throwable) { LogStore.err("Player:songskip", e) }
+    }
+
     private fun silSkipTick() {
         if (Cfg.str("silskip", "0") != "1") return
         val u = uri ?: return
@@ -5936,7 +5958,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v469) نداء واحد من حلقة العرض (كل 200ms): حلقة A-B + عدّاد بطاقة التالي + تمييز الفصل الحالي */
     fun v469Tick() {
-        abTick(); nextUpTick(); silSkipTick(); shadowTick(); statTick(); loopLnTick()
+        abTick(); nextUpTick(); silSkipTick(); songSkipTick(); shadowTick(); statTick(); loopLnTick()
         if (chapters.isNotEmpty() && durMs > 0) {
             val ci = chapters.indexOfLast { it.ms <= cur }
             if (ci != chapCur) { chapCur = ci; chapTicksRef?.invalidate() }
