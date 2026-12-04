@@ -1,0 +1,59 @@
+package com.tttt.subtitler
+
+/**
+ * (v1695 — بطلب علي ١٠:٢٨م) موزّع المترجم المركزي لمحركات التفريغ على الجهاز (مونشاين/سينس):
+ * هي مش بتترجم بنفسها — المترجم اختيار معلن بيتخزن هنا وكل محركات التفريغ بتناديه.
+ * بيلغي مسار جوجل الصامت اللي كان متخبّي جوه EngMoon/EngSenseVoice (كتالوج العيوب: Mis-wired + Fallback Hijack).
+ * مفيش fallback صامت: المترجم المختار فشل ← رسالة واضحة بالسبب، مفيش تحويل لواحد تاني لوحدها.
+ * مش محرك: helper — ماتتسمّاش Eng*.
+ */
+object TrRouter {
+    private const val CFG_KEY = "tr.offboard_translator"   // "google" | "mlkit" | معرّف محرك ترجمة
+
+    fun chosen(): String = Cfg.str(CFG_KEY, "google").ifBlank { "google" }
+    fun set(id: String) { Cfg.put(CFG_KEY, id); LogStore.add("🌍 مترجم التفريغ: " + label(id)) }
+
+    fun label(id: String): String = when (id) {
+        "google" -> "🌐 جوجل ترانسليت (أونلاين · مجاني)"
+        "mlkit" -> "📦 ML Kit (أوفلاين)"
+        else -> "✨ " + (try { EngineRegistry.byId(id)?.nameAr } catch (_: Throwable) { null } ?: id)
+    }
+
+    /** المترجمين المتاحين للاختيار في سؤال «تترجم بإيه؟»: جوجل + ML Kit + أي محرك ترجمة مفتاحه متوصل */
+    fun options(): List<String> {
+        val out = ArrayList<String>()
+        out.add("google"); out.add("mlkit")
+        try { for (p in EngineRegistry.ALL) if (p.caps.fileTranslate && p.keys.count() > 0) out.add(p.id) } catch (_: Throwable) {}
+        return out
+    }
+
+    /** هل المترجم ده يشتغل من غير نت؟ */
+    fun isOffline(id: String): Boolean = id == "mlkit"
+
+    /** ملاحظة حالة الاختيار في السؤال (مثلًا: حزمة ML Kit مش منزّلة) */
+    fun statusNote(id: String): String = when (id) {
+        "mlkit" -> if (MlKitTr.packReady("ar")) "أوفلاين · الحزم جاهزة" else "أوفلاين · ⚠ حزمة العربي مش منزّلة — من مركز الموديلات"
+        "google" -> "أونلاين · من غير مفتاح · فصحى"
+        else -> "أونلاين · بمفاتيحك — أدق بالسياق"
+    }
+
+    /** ترجمة نصوص للعربي بالمترجم المختار. خيط خلفي. مفيش fallback صامت. */
+    fun translate(texts: List<String>, srcLang: String, log: (String) -> Unit): List<String?> {
+        val id = chosen()
+        return translateAs(id, texts, srcLang, log)
+    }
+
+    fun translateAs(id: String, texts: List<String>, srcLang: String, log: (String) -> Unit): List<String?> {
+        when (id) {
+            "mlkit" -> return MlKitTr.translate(texts, srcLang, "ar", log)
+            "google" -> { log("🌐 ترجمة جوجل (فصحى): " + texts.size + " جملة"); return GFreeTr.translate(texts, "ar", srcLang.ifBlank { "auto" }) }
+        }
+        // محرك ترجمة (جيميناي/جروك…): عبر موزّع ترجمة النصوص الموجود
+        return try {
+            val cues = texts.map { SubFileTr.Cue(0.0, 0.0, it) }
+            val out = SubFileTr.translate(cues, id, { m -> log(m) }, { false }, null, null, srcLang.ifBlank { null })
+            if (out.error.isNotEmpty()) { log("⚠ " + label(id) + ": " + out.error.take(80)); texts.map { null } }
+            else out.texts.map { it.takeIf { t -> t.isNotBlank() } }
+        } catch (t: Throwable) { log("⚠ " + label(id) + " فشل: " + (t.message ?: "").take(70)); texts.map { null } }
+    }
+}

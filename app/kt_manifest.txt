@@ -397,3 +397,5 @@ com/tttt/subtitler/LearnBackup.kt
 com/tttt/subtitler/EpProgress.kt
 com/tttt/subtitler/Marathon.kt
 com/tttt/subtitler/HardOcr.kt
+com/tttt/subtitler/MlKitTr.kt
+com/tttt/subtitler/TrRouter.kt

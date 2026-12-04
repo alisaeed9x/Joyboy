@@ -32,10 +32,17 @@ grep -q 'ToolBox.toolSet' "$SRC/Player.kt" 2>/dev/null || RED=$(printf '%s\n%s\n
 N=$(grep -c 'startGateAsk' "$SRC/Player.kt" 2>/dev/null || echo 0)
 [ "$N" -ge 5 ] || RED=$(printf '%s\n%s\n' "$RED" "startGateAsk مش مستخدمة في كل مداخل البدء (اتلاقت $N مرة، المطلوب 5+)")
 
+
+# 7) المترجم الخارجي موحّد: محرّكات التفريغ بتعدّي على TrRouter وممنوع النداء المباشر لـ GFreeTr — عيب 1 (Fallback-Hijack)
+for f in EngMoon.kt EngSenseVoice.kt; do
+  grep -q 'TrRouter.translate' "$SRC/$f" 2>/dev/null || RED=$(printf '%s\n%s\n' "$RED" "$f بتترجم من غير TrRouter")
+  grep -q 'GFreeTr\.translate' "$SRC/$f" 2>/dev/null && RED=$(printf '%s\n%s\n' "$RED" "$f لسه بينادى GFreeTr.translate مباشرة")
+done
+
 if [ -n "$RED" ]; then
   printf '%s\n' "❌ بوابة التوصيل:"
   printf '%s\n' "$RED" | grep -v '^$' | sed 's|^|   - |'
   exit 1
 fi
-printf '%s\n' "✅ بوابة التوصيل: صفر كسور (1-6)"
+printf '%s\n' "✅ بوابة التوصيل: صفر كسور (1-7)"
 exit 0

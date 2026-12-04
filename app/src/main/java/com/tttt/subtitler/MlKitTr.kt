@@ -1,0 +1,148 @@
+package com.tttt.subtitler
+
+/**
+ * (v1695 — بطلب علي ١٠:٢٨م) مترجم ML Kit الأوفلاين. كل كود ML Kit معزول في الملف ده بس (مش محرك: helper — ماتتسمّاش Eng*).
+ * القواعد: التنزيل/الحذف من مركز الموديلات بس (يدوي — مفيش تنزيل صامت) · مفيش fallback صامت: لو الحزمة مش منزّلة بنقولها بوضوح · عربي/إنجليزي أولًا.
+ * ملاحظة: ML Kit بيترجم أي زوج لغات (بيعدّي على الإنجليزي داخليًا) — يعني en→ar محتاج حزمة en وar منزّلين.
+ * ما اتجرّبش على جهاز.
+ */
+object MlKitTr {
+    const val ENTRY_PREFIX = "tool-mlkit-"          // بادئة كروت المركز
+    private const val CFG_PACK = "mlkit.pack."      // + lang = "1" لما التنزيل ينجح
+    private const val MB_PER_PACK = 30              // رقم جوجل الرسمي: «Language models are around 30MB»
+
+    /** اللغات المعروضة في المركز: عربي/إنجليزي الأول (طلب علي)، والباقي من «لغة تانية» */
+    val LANGS = listOf(
+        "ar" to "العربي", "en" to "الإنجليزي",
+        "ja" to "الياباني", "ko" to "الكوري", "zh" to "الصيني",
+        "fr" to "الفرنسي", "de" to "الألماني", "es" to "الإسباني",
+        "tr" to "التركي", "ru" to "الروسي", "it" to "الإيطالي", "pt" to "البرتغالي", "hi" to "الهندي", "id" to "الإندونيسي",
+    )
+    fun langName(code: String): String = LANGS.firstOrNull { it.first == code }?.second ?: code
+    fun langOf(entryId: String): String = entryId.removePrefix(ENTRY_PREFIX)
+
+    /** ML Kit موجود؟ (لو Play services ناقصة على الجهاز بيفشل بأمان) */
+    fun available(): Boolean = try { Class.forName("com.google.mlkit.nl.translate.Translation"); true } catch (_: Throwable) { false }
+
+    /** الحزمة منزّلة؟ (علم محلي من التنزيل الناجح + تأكيد من مدير ML Kit لما ينفع) */
+    fun packReady(lang: String): Boolean {
+        if (Cfg.str(CFG_PACK + lang, "") == "1") return true
+        return try {
+            val models = com.google.android.gms.tasks.Tasks.await(
+                com.google.mlkit.common.model.RemoteModelManager.getInstance()
+                    .getDownloadedModels(com.google.mlkit.nl.translate.TranslateRemoteModel::class.java),
+                4L, java.util.concurrent.TimeUnit.SECONDS,
+            )
+            val ok = models.any { it.language == lang }
+            if (ok) Cfg.put(CFG_PACK + lang, "1")   // (v1695) تبنّي حزم متنزّلة قبل الميزة
+            ok
+        } catch (_: Throwable) { false }
+    }
+
+    /** الحزم المتنزّلة فعليًا على الجهاز (نداء واحد — خيط خلفي بس). بيتبنّى أي حزم قديمة في العلم المحلي. */
+    fun downloadedPacks(): Set<String> = try {
+        com.google.android.gms.tasks.Tasks.await(
+            com.google.mlkit.common.model.RemoteModelManager.getInstance()
+                .getDownloadedModels(com.google.mlkit.nl.translate.TranslateRemoteModel::class.java),
+            4L, java.util.concurrent.TimeUnit.SECONDS,
+        ).mapNotNull { it.language }.toSet().also { dl -> for (l in dl) Cfg.put(CFG_PACK + l, "1") }
+    } catch (_: Throwable) { emptySet() }
+
+    /** لغات LANGS الجاهزة دلوقتي (علم محلي أو متنزّلة فعليًا) — خيط خلفي بس */
+    fun readySet(): Set<String> {
+        val dl = downloadedPacks()
+        return LANGS.map { it.first }.filter { dl.contains(it) || Cfg.str(CFG_PACK + it, "") == "1" }.toSet()
+    }
+
+    /** تنزيل حزمة لغة (يدوي من المركز بس). النتيجة على الخيط الرئيسي. */
+    fun downloadPack(lang: String, onDone: (Boolean, String) -> Unit) {
+        LogStore.add("📦 ML Kit: تنزيل حزمة " + langName(lang) + " (~" + MB_PER_PACK + "MB) بدأ")
+        try {
+            val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(lang).build()
+            val cond = com.google.mlkit.common.model.DownloadConditions.Builder().build()
+            com.google.mlkit.common.model.RemoteModelManager.getInstance().download(model, cond)
+                .addOnSuccessListener { Cfg.put(CFG_PACK + lang, "1"); LogStore.add("📦 ML Kit: حزمة " + langName(lang) + " اتنزّلت ✅"); onDone(true, "") }
+                .addOnFailureListener { e -> LogStore.add("⚠ ML Kit: تنزيل " + langName(lang) + " فشل: " + (e.message ?: "").take(80)); onDone(false, (e.message ?: e.javaClass.simpleName).take(90)) }
+        } catch (t: Throwable) { LogStore.err("MlKitTr:download", t); onDone(false, (t.message ?: t.javaClass.simpleName).take(90)) }
+    }
+
+    /** حذف حزمة. النتيجة على الخيط الرئيسي. */
+    fun deletePack(lang: String, onDone: (Boolean) -> Unit) {
+        try {
+            val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(lang).build()
+            com.google.mlkit.common.model.RemoteModelManager.getInstance().deleteDownloadedModel(model)
+                .addOnSuccessListener { Cfg.put(CFG_PACK + lang, "0"); LogStore.add("🗑 ML Kit: حزمة " + langName(lang) + " اتحذفت"); onDone(true) }
+                .addOnFailureListener { onDone(false) }
+        } catch (_: Throwable) { onDone(false) }
+    }
+
+    /**
+     * ترجمة نصوص srcLang → dstLang (الافتراضي عربي). خيط خلفي بس (فيها انتظار blocking).
+     * مفيش fallback صامت: لو حزمة ناقصة أو ML Kit فشل بيرجّع null لكل النصوص ويكتب السبب في اللوج — المشغّل بيعلن الفشل.
+     */
+    fun translate(texts: List<String>, srcLang: String, dstLang: String = "ar", log: (String) -> Unit): List<String?> {
+        val src0 = srcLang.trim().lowercase()
+        val src = if (src0.isBlank() || src0 == "auto") guessLang(texts) else src0   // (v1695) «auto» مش لغة عند ML Kit: تخمين من السكربت
+        for (need in listOf(src, dstLang).distinct()) {
+            if (!packReady(need)) { log("⚠ ML Kit: حزمة «" + langName(need) + "» مش منزّلة — نزّلها من مركز الموديلات ← ترجمة أوفلاين"); return texts.map { null } }
+        }
+        val client = try {
+            com.google.mlkit.nl.translate.Translation.getClient(
+                com.google.mlkit.nl.translate.TranslatorOptions.Builder()
+                    .setSourceLanguage(com.google.mlkit.nl.translate.TranslateLanguage.fromLanguageTag(src) ?: src)
+                    .setTargetLanguage(com.google.mlkit.nl.translate.TranslateLanguage.fromLanguageTag(dstLang) ?: dstLang)
+                    .build(),
+            )
+        } catch (t: Throwable) { log("⚠ ML Kit مش متاح على الجهاز ده: " + (t.message ?: "").take(70)); return texts.map { null } }
+        try {
+            com.google.android.gms.tasks.Tasks.await(client.downloadModelIfNeeded(), 120L, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (t: Throwable) { try { client.close() } catch (_: Throwable) {}; log("⚠ ML Kit: تجهيز النموذج فشل: " + (t.message ?: "").take(70)); return texts.map { null } }
+        log("📦 ML Kit (أوفلاين): بترجم " + texts.size + " جملة " + langName(src) + " ← " + langName(dstLang))
+        val out = ArrayList<String?>(texts.size)
+        var ok = 0
+        for (t in texts) {
+            val r = try { com.google.android.gms.tasks.Tasks.await(client.translate(t), 30L, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Throwable) { null }
+            if (!r.isNullOrBlank()) ok++
+            out.add(r?.takeIf { it.isNotBlank() })
+        }
+        try { client.close() } catch (_: Throwable) {}
+        log("📦 ML Kit: خلّص — اتترجم $ok من " + texts.size + (if (ok == 0) " · شغّالة بس بدون تأثير" else ""))
+        return out
+    }
+
+    /** تخمين لغة النصوص من السكربت (من غير مكتبة كشف لغة — عشان سطر Gradle واحد بس) */
+    fun guessLang(texts: List<String>): String {
+        var ar = 0; var ko = 0; var ja = 0; var zh = 0; var ru = 0; var tot = 0
+        for (t in texts.take(40)) for (ch in t) {
+            if (!ch.isLetter()) continue
+            tot++
+            val c = ch.code
+            when {
+                c in 0x0600..0x06FF || c in 0xFB50..0xFEFF -> ar++
+                c in 0xAC00..0xD7A3 || c in 0x1100..0x11FF -> ko++
+                c in 0x3040..0x30FF -> ja++
+                c in 0x4E00..0x9FFF -> zh++
+                c in 0x0400..0x04FF -> ru++
+            }
+        }
+        if (tot < 10) return "en"
+        val best = listOf(ar to "ar", ko to "ko", ja to "ja", zh to "zh", ru to "ru").maxByOrNull { it.first } ?: (0 to "en")
+        return if (best.first * 100 / tot > 40) best.second else "en"
+    }
+
+    /** تسجيل كروت المركز (بتتنده من Core.attach) */
+    fun attach() {
+        try {
+            val tint = 0xFF00897B.toInt()
+            ModelDl.register(LANGS.map { (code, name) ->
+                ModelDl.Entry(ENTRY_PREFIX + code, GRP, "🆕 📦 $name (ML Kit)", MB_PER_PACK,
+                    "ترجمة أوفلاين $name ← العربي على الجهاز — من غير نت بعد التنزيل",
+                    "مجاني (Google ML Kit)", "mlkit", emptyList(),
+                    46, tint, "", code == "ar", SEC, SEC_D, langs = code, tool = "text")
+            })
+        } catch (t: Throwable) { LogStore.err("MlKitTr:attach", t) }
+    }
+    private const val GRP = "🌍 ترجمة أوفلاين (ML Kit)"
+    private const val SEC = "🌍 ترجمة أوفلاين"
+    private const val SEC_D = "حزم لغات ML Kit: ~30MB للغة، بتتنزّل مرة واحدة وتفضل شغّالة من غير نت. الترجمة بتعدّي على الإنجليزي داخليًا — يعني لأي لغة محتاج حزمتها + الإنجليزي + العربي."
+}

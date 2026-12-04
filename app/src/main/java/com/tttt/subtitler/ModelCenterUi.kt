@@ -44,6 +44,18 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     private class Sec(val key: String, val name: String, val tint: Int, val order: Int, val entries: List<ModelDl.Entry>)
 
+    // (v1695 — بطلب علي) حزم ML Kit مش ملفات بتتنزّل من رابط: التنزيل/الحالة/الحذف بينادي ML Kit SDK جوه MlKitTr — والمركز هو المكان الوحيد ليها
+    private fun isMlkit(e: ModelDl.Entry): Boolean = e.id.startsWith(MlKitTr.ENTRY_PREFIX)
+    private fun eReady(e: ModelDl.Entry): Boolean = if (isMlkit(e)) MlKitTr.packReady(MlKitTr.langOf(e.id)) else ModelDl.ready(e) != null
+    private fun eStart(e: ModelDl.Entry) {
+        if (!isMlkit(e)) { ModelDl.start(e); return }   // (v1695) ممر لمركبة التنزيل العادية — ما كانش فيه recursion
+        val lang = MlKitTr.langOf(e.id)
+        Notice.show(act, "📦 بينزّل حزمة " + MlKitTr.langName(lang) + " (~30MB)…", 3000L)
+        MlKitTr.downloadPack(lang) { ok, err ->
+            try { Notice.show(act, if (ok) "✅ حزمة " + MlKitTr.langName(lang) + " جاهزة للترجمة الأوفلاين" else "⚠ فشل التنزيل: " + err, 4000L); buildPage() } catch (_: Throwable) {}
+        }
+    }
+
     private fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = ui.dp(top) }
 
     private fun blend(base: Int, over: Int, f: Float): Int {
@@ -195,7 +207,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val barLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }
         fun paint() {
             val st = ModelDl.state(e.id)
-            val ready = ModelDl.ready(e) != null
+            val ready = eReady(e)
             val have = ModelDl.sizeOnDisk(e)
             val upd = st.updAvail && !st.running
             cStar.visibility = if (e.star) View.VISIBLE else View.GONE
@@ -221,9 +233,9 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                         stCol.addView(stPill(if (on) "🟢 شغّال" else "⚪ مقفول", blend(th.card, th.border, 0.5f), th.muted) { tg.set(!tg.get()); paint() }, lp(-2, -2, 4))
                     }
                 }
-                st.error.isNotEmpty() -> stCol.addView(stPill("⚠ خطأ — أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { ModelDl.start(e) })
-                st.paused || have > 0 -> stCol.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { ModelDl.start(e) })
-                else -> stCol.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.start(e) })
+                st.error.isNotEmpty() -> stCol.addView(stPill("⚠ خطأ — أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { eStart(e) })
+                st.paused || have > 0 -> stCol.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { eStart(e) })
+                else -> stCol.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { eStart(e) })
             }
         }
         val openDetails = { details(e, tint) }
@@ -246,21 +258,21 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             col.addView(row, lp(-1, -2, 6))
             val d = GAlert(act).setTitle(emoji + " " + name).setView(col).show()
             fun act0(v: View, f: () -> Unit) { row.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) }); v.setOnClickListener { d.dismiss(); f() } }
-            val st = ModelDl.state(e.id); val ready = ModelDl.ready(e) != null; val have = ModelDl.sizeOnDisk(e)
+            val st = ModelDl.state(e.id); val ready = eReady(e); val have = if (isMlkit(e)) 0L else ModelDl.sizeOnDisk(e)
             // الزرار الرئيسي للحالة (نفس منطق الكارت)
             when {
                 st.running -> act0(pill("⏸ إيقاف", 0) {}) { ModelDl.pause(e.id) }
                 ready && st.updAvail -> act0(pill("⬆ حدّث", 0xFFE0B45C.toInt()) {}) { confirmUpdate(e) }
                 ready -> {}
-                st.error.isNotEmpty() || st.paused || have > 0 -> act0(pill("▶ استكمال", mcBlue) {}) { ModelDl.start(e) }
-                else -> act0(pill("⬇ تنزيل", mcBlue) {}) { ModelDl.start(e) }
+                st.error.isNotEmpty() || st.paused || have > 0 -> act0(pill("▶ استكمال", mcBlue) {}) { eStart(e) }
+                else -> act0(pill("⬇ تنزيل", mcBlue) {}) { eStart(e) }
             }
             if (ready && ModelTry.has(e.id)) act0(pill("▶ جرّب", 0) {}) { tryModel(e) }
             if (ready) act0(pill("🔁 إعادة تحميل", 0) {}) {
                 GAlert(act).setTitle("🔁 إعادة تحميل")
                     .setMessage("«" + e.label + "» هيتمسح من الجهاز ويتنزّل من الأول من النت — مفيد لو الموديل مش شغال كويس.")
                     .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("أعد التحميل") { _, _ -> CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 إعادة تحميل · " + e.label, "الملفات تتمسح وتتنزّل من الأول"); ModelDl.reload(e) }
+                    .setPositiveButton("أعد التحميل") { _, _ -> CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 إعادة تحميل · " + e.label, "الملفات تتمسح وتتنزّل من الأول"); if (isMlkit(e)) eStart(e) else ModelDl.reload(e) }
                     .show()
             }
             if (st.error.isNotEmpty() || st.paused || (!ready && have > 0)) act0(pill("🔁 من الأول", 0) {}) { confirmRestart(e) }
@@ -312,7 +324,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             GAlert(act).setTitle("🗑 حذف")
                 .setMessage("احذف «" + e.label + "» من الجهاز؟ لو احتجته تاني هتنزّله من هنا برضه.")
                 .setNegativeButton("إلغاء", null)
-                .setPositiveButton("احذف") { _, _ -> ModelDl.delete(e) }
+                .setPositiveButton("احذف") { _, _ ->
+                    if (isMlkit(e)) MlKitTr.deletePack(MlKitTr.langOf(e.id)) { ok -> try { Notice.show(act, if (ok) "🗑 اتحذفت الحزمة" else "⚠ الحذف فشل", 2500L); buildPage() } catch (_: Throwable) {} }
+                    else ModelDl.delete(e)
+                }
                 .show()
         } catch (t: Throwable) { LogStore.err("ModelCenter:del", t) }
     }
@@ -330,7 +345,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     private fun secSummary(s: Sec): Pair<String, Int> {
         val total = s.entries.size
-        val ready = s.entries.count { ModelDl.ready(it) != null }
+        val ready = s.entries.count { eReady(it) }
         if (s.entries.any { ModelDl.state(it.id).running }) return "بينزّل الآن" to th.text
         if (ready == total) return "منزّل $ready من $total" to th.success
         if (ready > 0) return "منزّل $ready من $total" to th.muted
@@ -452,7 +467,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         tile.addView(stBox, lp(-1, -2, 5))
         fun paint() {
             val st = ModelDl.state(e.id)
-            val ready = ModelDl.ready(e) != null
+            val ready = eReady(e)
             val have = ModelDl.sizeOnDisk(e)
             sizeTv.text = "~" + e.approxMb + "MB"
             stBox.removeAllViews()
@@ -463,9 +478,9 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 }
                 ready && st.updAvail -> stBox.addView(stPill("⬆ حدّث", blend(th.card, 0xFFF2A323.toInt(), 0.18f), 0xFFE08A00.toInt()) { confirmUpdate(e) })
                 ready -> stBox.addView(stPill("✔ جاهز", blend(th.card, th.success, 0.20f), th.success, null))
-                st.error.isNotEmpty() -> stBox.addView(stPill("⚠ أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { ModelDl.start(e) })
-                st.paused || have > 0 -> stBox.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { ModelDl.start(e) })
-                else -> stBox.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.start(e) })
+                st.error.isNotEmpty() -> stBox.addView(stPill("⚠ أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { eStart(e) })
+                st.paused || have > 0 -> stBox.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { eStart(e) })
+                else -> stBox.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { eStart(e) })
             }
         }
         pressFx(tile)

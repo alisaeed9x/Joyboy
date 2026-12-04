@@ -185,8 +185,8 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
     override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
         val dual = MoonPlug.model2Active() != null   // (v1569) وضع اللغتين: المصدر تلقائي لأن النصوص مختلطة
         if (!dual && MoonPlug.activeModel().lang == "ar") { log("ℹ موديل عربي: التفريغ بس من غير ترجمة"); return texts }
-        log("🌍 ترجمة جوجل المجانية (فصحى" + (if (dual) " · وضع اللغتين" else "") + "): " + texts.size + " جملة")
-        return GFreeTr.translate(texts, "ar", if (dual) "auto" else MoonPlug.activeModel().lang)
+        // (v1695 — بطلب علي ١٠:٢٨م) الترجمة عبر الموزّع المركزي: المترجم اختيار معلن (جوجل/ML Kit أوفلاين/محرك مفاتيح) — مفيش مسار جوجل صامت جوه المحرك
+        return TrRouter.translate(texts, if (dual) "auto" else MoonPlug.activeModel().lang, log)
     }
     override fun onClose() { tr = null; trPath = ""; tr2 = null; tr2Path = "" }
 }

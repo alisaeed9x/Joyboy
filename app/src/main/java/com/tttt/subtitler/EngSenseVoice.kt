@@ -185,8 +185,8 @@ class SenseEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host
         return dl to out
     }
     override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
-        log("🌍 ترجمة جوجل المجانية (فصحى): " + texts.size + " جملة")
-        return GFreeTr.translate(texts, "ar", srcLang.ifBlank { "auto" })
+        // (v1695 — بطلب علي ١٠:٢٨م) الترجمة عبر الموزّع المركزي: المترجم اختيار معلن — مفيش مسار جوجل صامت جوه المحرك
+        return TrRouter.translate(texts, srcLang.ifBlank { "auto" }, log)
     }
     override fun onClose() { if (h != 0L) { try { SvLib.nFree(h) } catch (_: Throwable) {}; h = 0L; hKey = "" } }
 }

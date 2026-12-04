@@ -1352,11 +1352,16 @@ open class PlayerActivity : Activity(), Host {
         if (!readyDlgGuard()) return
         readyDlg = shDialog(300) { col, close ->
             col.addView(shHead(title, sub))
-            col.addView(shRow("✔ 🌐 جوجل ترانسليت", "مجاني · من غير مفتاح") { close(); h.post { onPick("google") } })
-            for (p in EngineRegistry.ALL) if (p.caps.fileTranslate && p.keys.count() > 0) {
-                val pid = p.id
-                col.addView(shRow("✔ ✨ " + p.nameAr, "بمفاتيحك — أدق بالسياق") { close(); h.post { onPick(pid) } })
+            // (v1695 — بطلب علي ١٠:٢٨م) ML Kit اختيار رابع بليبل «أوفلاين» — ولو الجهاز أوفلاين يظهر هو بس
+            val onlineNow = NetWait.isOnline(this)
+            if (onlineNow) {
+                col.addView(shRow("✔ 🌐 جوجل ترانسليت", "مجاني · من غير مفتاح") { close(); h.post { onPick("google") } })
+                for (p in EngineRegistry.ALL) if (p.caps.fileTranslate && p.keys.count() > 0) {
+                    val pid = p.id
+                    col.addView(shRow("✔ ✨ " + p.nameAr, "بمفاتيحك — أدق بالسياق") { close(); h.post { onPick(pid) } })
+                }
             }
+            col.addView(shRow("✔ 📦 ML Kit (أوفلاين)", TrRouter.statusNote("mlkit")) { close(); h.post { onPick("mlkit") } })
             if (skip != null) col.addView(shRow(skip) { close() })
         }
     }
@@ -1417,6 +1422,7 @@ open class PlayerActivity : Activity(), Host {
     }
     private fun trTranscriptWith(eng: String) {
         if (eng == "google") { gTrTranscript(); return }
+        if (eng == "mlkit") { mlkitTrTranscript(); return }   // (v1695) ترجمة التفريغ أوفلاين
         if (alignBusy || netBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
         if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
         val snap = engine.subs.toList()
@@ -1480,6 +1486,134 @@ open class PlayerActivity : Activity(), Host {
             } catch (e: Throwable) { LogStore.err("Player:gTrTx", e); sfNote("⚠ فشلت الترجمة: " + (e.message ?: "").take(60), 6000L) }
             finally { alignBusy = false; netBusy = "" }
         }.also { it.isDaemon = true }.start()
+    }
+
+    /** (v1695 — بطلب علي ١٠:٢٨م) سؤال «مفيش نت»: يعرض موديلات الأوفلاين بس (تفريغ على الجهاز + البصري) */
+    private fun offlineEngineAsk() {
+        if (!readyDlgGuard()) return
+        readyDlg = shDialog(300) { col, close ->
+            col.addView(shHead("📵 مفيش إنترنت", "المحرك المختار بيحتاج نت. جرّب موديل تاني — دول اللي شغّالين أوفلاين:"))
+            col.addView(ui.text("📵 مفيش إنترنت دلوقتي — دي الموديلات اللي هتشتغل بس", 12.5f, 0xFFFF8A80.toInt(), true).apply {   // (v1695 — الموكاب المعتمد) بانر أحمر
+                setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9))
+                background = ui.box(0x26FF5252, 0x55FF5252, 12)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6)) }
+            })
+            var any = false
+            for (pl in EngineRegistry.ALL) if (pl.caps.onDevice) {
+                any = true
+                val pid = pl.id
+                col.addView(shRow("📦 " + pl.nameAr + " (أوفلاين)", "تفريغ على الجهاز من غير نت") { close(); h.post { try { EngineRegistry.select(pid) } catch (_: Throwable) {}; beginTranslate() } })
+            }
+            if (!any) col.addView(shRow("📷 بصري/OCR", "استخراج الترجمة المحروقة من الصورة") { close(); h.post { hardSubDialog() } })
+            col.addView(shRow("⬇ المزيد من مركز الموديلات", "حزم ترجمة أوفلاين وموديلات تانية", true) {   // (v1695 — الموكاب المعتمد) سطر «المزيد من التنزيلات»
+                close(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} }
+            })
+            col.addView(shRow("إلغاء") { close() })
+        }
+    }
+
+    /** (v1695 — بطلب علي ١٠:٢٨م) «دي موديلات تفريغ بس — تترجم بإيه؟»: جوجل · جيميناي · جروك · ML Kit (أوفلاين). مفيش نت = ML Kit بس. مفيش fallback صامت. */
+    private fun offboardTranslatorAsk(onDone: () -> Unit) {
+        if (!readyDlgGuard()) return
+        val online = NetWait.isOnline(this)
+        readyDlg = shDialog(300) { col, close ->
+            col.addView(shHead("📝 دي موديلات تفريغ بس", "بتفرّغ الصوت نص من غير ترجمة — عايز تترجم بإيه؟"))
+            for (id in TrRouter.options()) {
+                if (!online && !TrRouter.isOffline(id)) continue
+                val mark = if (id == TrRouter.chosen()) "✔ " else ""
+                col.addView(shRow(mark + TrRouter.label(id), TrRouter.statusNote(id)) { close(); TrRouter.set(id); onDone() })
+            }
+            col.addView(shRow("إلغاء") { close() })
+        }
+    }
+    private var offboardJustPicked = false   // المستخدم اختار مترجم دلوقتي — البدء الجاي يعدّي من غير سؤال
+
+    /** (v1695 — بطلب علي ١٠:٢٨م) «ترجم التفريغ» أوفلاين بـ ML Kit: نفس معاملة جوجل (نسخة محفوظة + تطبيق + حفظ) — مفيش fallback صامت لو حزمة ناقصة */
+    private fun mlkitTrTranscript(srcOv: String? = null) {
+        if (alignBusy || netBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
+        val snap = engine.subs.toList()
+        netBusy = "📦 بترجم النص أوفلاين (ML Kit)…"; alignBusy = true
+        Thread {
+            try {
+                val src = snap.map { it.original.replace("\n", " ").trim() }
+                val sl = srcOv ?: MlKitTr.guessLang(src)
+                val missing = listOf(sl, "ar").distinct().filter { !MlKitTr.packReady(it) }
+                if (missing.isNotEmpty()) {   // (v1695 — الموكاب المعتمد) حزمة ناقصة = بوب أب اختيار اللغة، مش مجرد ملاحظة
+                    val readyNow = MlKitTr.readySet()
+                    alignBusy = false; netBusy = ""
+                    runOnUiThread { try { mlkitLangAsk(sl, missing, readyNow) } catch (_: Throwable) {} }
+                    return@Thread
+                }
+                val out = ArrayList<String?>()
+                var i = 0
+                while (i < src.size && !(isFinishing || isDestroyed)) {
+                    val chunk = ArrayList<String>(); var chars = 0
+                    while (i < src.size && chunk.size < 40 && chars < 3200) { chunk.add(src[i]); chars += src[i].length + 1; i++ }
+                    val tr = try { TrRouter.translateAs("mlkit", chunk, sl) { } } catch (_: Throwable) { chunk.map { null } }
+                    for (k in chunk.indices) out.add(tr.getOrNull(k))
+                    val d = i; sfNote("📦 بترجم أوفلاين… " + d + "/" + src.size, 2500L)
+                }
+                if (out.size < snap.size) { sfNote("⏹ الترجمة اتوقفت", 3000L); return@Thread }
+                val ok = out.count { !it.isNullOrBlank() }
+                if (ok == 0) { sfNote("⚠ ML Kit ما رجّعش ترجمة — اتأكد إن الحزم منزّلة", 6000L); return@Thread }
+                runOnUiThread {
+                    try {
+                        if (engine.subs.size != snap.size) { say("النص اتغيّر أثناء الترجمة — جرّب تاني"); return@runOnUiThread }
+                        engine.saveVersion("قبل ترجمة ML Kit للتفريغ")
+                        val cur = engine.subs
+                        engine.importSubs(cur.mapIndexed { n, q -> val t = out.getOrNull(n); if (t.isNullOrBlank()) q else q.copy(translated = t.trim()) })
+                        dirty = true; curIdx = -2
+                        Thread { try { engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:mlkitTxSave", e) } }.start()
+                        sfNote("✅ اتترجم " + ok + " من " + snap.size + " جملة أوفلاين (ML Kit) — النسخة القديمة محفوظة في «النسخ». ما اتجرّبش على جهاز", 8000L)
+                    } catch (e: Throwable) { LogStore.err("Player:mlkitTx", e); say("⚠ مقدرتش أطبّق الترجمة") }
+                }
+            } catch (e: Throwable) { LogStore.err("Player:mlkitTxEng", e); sfNote("⚠ فشلت الترجمة: " + (e.message ?: "").take(60), 6000L) }
+            finally { alignBusy = false; netBusy = "" }
+        }.also { it.isDaemon = true; it.name = "mlkit-tx" }.start()
+    }
+
+    /** (v1695 — الموكاب المعتمد، طلب علي نقطة 5) بوب أب لغة ML Kit: منزّلة تشتغل فورًا · مش منزّلة تنزّل ~30MB بموافقة صريحة · «لغة تانية» بتفتح مركز الموديلات. مفيش تنزيل صامت. */
+    private fun mlkitLangAsk(srcGuess: String, missing: List<String>, ready: Set<String>) {
+        if (!readyDlgGuard()) return
+        readyDlg = shDialog(320) { col, close ->
+            col.addView(shHead("🌍 اختار لغة الترجمة الأوفلاين", "النص شكله «" + MlKitTr.langName(srcGuess) + "» — حزمة «" + missing.joinToString(" و") { MlKitTr.langName(it) } + "» مش منزّلة. اختار لغة جاهزة أو نزّل اللي ناقص"))
+            for ((code, name) in MlKitTr.LANGS) {
+                if (ready.contains(code)) {
+                    col.addView(shRow("✔ $name", "منزّلة — هتشتغل فورًا") {
+                        close()
+                        try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "🌍 ترجمة أوفلاين من $name", "ML Kit يترجم التفريغ للعربي من غير نت") } catch (_: Throwable) {}
+                        h.post { mlkitTrTranscript(code) }
+                    })
+                } else {
+                    col.addView(shRow("⬇ $name", "~30MB — تنزيل مرة واحدة", false, true) {
+                        close()
+                        try {
+                            android.app.AlertDialog.Builder(this)
+                                .setTitle("⬇ تنزيل حزمة $name")
+                                .setMessage("حوالي 30MB، بتتنزّل مرة واحدة وتفضل شغّالة من غير نت.")
+                                .setPositiveButton("نزّل") { _, _ ->
+                                    Notice.show(this, "📦 بينزّل حزمة $name…", 3000L)
+                                    MlKitTr.downloadPack(code) { ok, err ->
+                                        try {
+                                            if (ok) { Notice.show(this, "✅ حزمة $name جاهزة", 3000L); mlkitTrTranscript(code) }
+                                            else Notice.show(this, "⚠ فشل التنزيل: $err", 5000L)
+                                        } catch (_: Throwable) {}
+                                    }
+                                }
+                                .setNegativeButton("رجوع", null)
+                                .show()
+                        } catch (_: Throwable) {}
+                    })
+                }
+            }
+            col.addView(shRow("🌐 لغة تانية…", "كل حزم الترجمة الأوفلاين في مركز الموديلات", true) {
+                close()
+                try { CheckLog.tap(CheckLog.TOPIC_MODELS, "🌐 لغة تانية (ترجمة أوفلاين)", "يفتح مركز الموديلات لباقي اللغات") } catch (_: Throwable) {}
+                h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} }
+            })
+            col.addView(shRow("إلغاء") { close() })
+        }
     }
 
     private fun subHunt(site: Int) {
@@ -2993,7 +3127,20 @@ open class PlayerActivity : Activity(), Host {
     fun beginTranslate(auto: Boolean = false) {
         if (remote) { remoteBegin(auto); return }
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
-        if (startGateAsk(gateWantOf(SourceMode.startPlan()), auto) { beginTranslate(false) }) return   // (v1694) نقطة بدء مركزية: ترجمة واحدة في المرة
+        if (startGateAsk(gateWantOf(SourceMode.startPlan()), auto) { beginTranslate(false) }) return
+        // (v1695 — بطلب علي ١٠:٢٨م) مفيش نت والمحرك المختار أونلاين: سؤال واضح بدل الفشل الصامت — «جرّب موديل تاني» بيفتح الأوفلاين بس
+        if (!auto && !NetWait.isOnline(this)) {
+            val curOff = try { EngineRegistry.current() } catch (_: Throwable) { null }
+            if (curOff != null && !curOff.caps.onDevice) { offlineEngineAsk(); return }
+        }
+        // (v1695 — بطلب علي ١٠:٢٨م) موديل تفريغ على الجهاز + وضع ترجمة: «دي موديلات تفريغ بس — تترجم بإيه؟» والاختيار بيتخزن في TrRouter. أوفلاين = ML Kit بس.
+        run {
+            val curTr = try { EngineRegistry.current() } catch (_: Throwable) { null }
+            if (!auto && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX) {
+                offboardTranslatorAsk { offboardJustPicked = true; h.post { beginTranslate(false) } }; return
+            }
+            offboardJustPicked = false
+        }   // (v1694) نقطة بدء مركزية: ترجمة واحدة في المرة
         val asked = trAsked; trAsked = false
         lastEngErr = ""   // (v1573 — بند ١) أي بدء/استكمال بيمسح علامة الخطأ القديمة من على الزرار
         try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
@@ -4092,7 +4239,8 @@ open class PlayerActivity : Activity(), Host {
                     background = ui.box(0x0FFFFFFF, engColor(kind), 16); addView(enginePanel(kind), LinearLayout.LayoutParams(-1, -2))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6)) }
                 }
-                val kinds = EngineRegistry.ALL.map { it.id to it.nameAr }
+                // (v1695 — بطلب علي ١٠:٢٨م) ليبل «أوفلاين» لمحركات الجهاز و«بصري» للي بياخد صورة — من الـ caps مش بالاسم
+                val kinds = EngineRegistry.ALL.map { p -> p.id to (p.nameAr + (if (p.caps.onDevice) " · أوفلاين" else "") + (if (p.caps.imageIn) " · بصري" else "")) }
                 run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }

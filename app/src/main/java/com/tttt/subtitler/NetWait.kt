@@ -24,6 +24,13 @@ import javax.net.ssl.SSLException
  * الفحص خفيف على الداتا: HEAD بدون جسم لسيرفر المحرك، ومخزَّن 20ث لما النت شغّال (بيتفحص بس لو فيه اشتباه)، وكل 3ث وهو واقع.
  */
 object NetWait {
+    /** (v1695 — بطلب علي) فحص سريع للواجهة: فيه شبكة متوصلة دلوقتي؟ (واي فاي/موبايل/إيثرنت). فشل الفحص = نفترض فيه نت (ممنوع نمنع بدء بسبب شك) */
+    fun isOnline(ctx: android.content.Context): Boolean = try {
+        val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val nc = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+    } catch (_: Throwable) { true }
+
     private const val PROBE_TIMEOUT_MS = 4_000
     private const val DOWN_POLL_MS = 3_000L      // النت واقع: فحص كل 3ث
     private const val SUSPECT_POLL_MS = 5_000L   // الشبكة متوصلة بس مش «متحقق منها» (داتا خلصت/كابتيف): فحص كل 5ث
