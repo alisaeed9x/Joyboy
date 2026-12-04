@@ -1313,6 +1313,7 @@ class MainActivity : Activity() {
             }
             return
         }
+        if (r == SubToolsUi.REQ_MAIN || r == SubToolsUi.REQ_MERGE) { if (c == RESULT_OK) d?.data?.let { SubToolsUi.onPick(r, this, it) }; return }   // (v1605) أدوات ملفات الترجمة
         if (r == 64) {   // (v469) D5 استرجاع النسخة الشاملة
             if (c == RESULT_OK) d?.data?.let { u ->
                 try { restoreFull(contentResolver.openInputStream(u)?.use { ii -> String(ii.readBytes(), Charsets.UTF_8) } ?: "") }
