@@ -1665,6 +1665,7 @@ open class PlayerActivity : Activity(), Host {
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("🧹 إدارة بيانات التعلّم") { dataMgmtSheet() }
         add("📈 تقدّم تعلّمك") { learnStatsSheet() }
+        add("🏆 كارت أسبوعي") { weeklyCardShare() }
         add("🧠 بطاقات مراجعة الكلمات") { flashcardsSheet() }
         add("🎯 اختبار الكلمة الناقصة") { clozeSheet() }
         add("🔄 اختبار عكسي (معنى ← كلمة)") { reverseQuizSheet() }
@@ -5247,6 +5248,41 @@ open class PlayerActivity : Activity(), Host {
         paint()
         wordDlg = ui.sheet(this, "🧠 بطاقات المراجعة", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    /** (v1636) 🏆 كارت الإنجاز الأسبوعي: بيترسم في الخلفية ويتحفظ في التنزيلات/Subtitler/Cards + مشاركة */
+    fun weeklyCardShare() {
+        val week = VidStats.week(this)
+        val words = WordBook.all(this)
+        val weekWords = LearnStats.wordsRecent(words, 7, System.currentTimeMillis())
+        val streak = VidStats.streakDays(this)
+        say("🏆 بنرسم كارت الأسبوع…")
+        Thread {
+            try {
+                val bmp = WeeklyCard.render(WeeklyCard.lines(week, weekWords, words.size, streak), th.accent)
+                val dir = java.io.File(cacheDir, "cards"); dir.mkdirs()
+                val f = java.io.File(dir, "weekly-" + System.currentTimeMillis() + ".png")
+                f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        val cv = android.content.ContentValues().apply {
+                            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
+                            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Subtitler/Cards")
+                        }
+                        contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)?.let { u2 -> contentResolver.openOutputStream(u2)?.use { it.write(f.readBytes()) } }
+                    }
+                } catch (_: Throwable) {}
+                h.post {
+                    try {
+                        if (isFinishing || isDestroyed) return@post
+                        val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
+                            .putExtra(android.content.Intent.EXTRA_STREAM, FmUtil.uriFor(this@PlayerActivity, f))
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(android.content.Intent.createChooser(i, "🏆 شارك أسبوعك"))
+                    } catch (e: Throwable) { LogStore.err("Player:weeklycard", e); say("⚠ المشاركة مكملتش — الكارت اتحفظ في التنزيلات/Subtitler/Cards") }
+                }
+            } catch (e: Throwable) { LogStore.err("Player:weeklycard", e); h.post { say("⚠ رسم الكارت فشل") } }
+        }.start()
     }
 
     /** (v1626) 📈 تقدّم تعلّمك: كلمات الدفتر (إجمالي/الأسبوع) + رسم ١٤ يوم + وقت المشاهدة — كلها في نافذة واحدة */

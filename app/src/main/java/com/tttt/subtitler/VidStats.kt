@@ -47,6 +47,16 @@ object VidStats {
         return out
     }
 
+    /** (v1636) أيام المشاهدة المتتالية المنتهية بـ endDay (لو endDay نفسه صفر بيبدأ العد من اللي قبله — اليوم لسه ماخلصش) */
+    fun streak(st: Store, endDay: String): Int {
+        val cal = Calendar.getInstance()
+        try { val p = endDay.split("-"); cal.set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) } catch (_: Throwable) { return 0 }
+        if ((st.days[dayKey(cal)] ?: 0L) <= 0L) cal.add(Calendar.DAY_OF_MONTH, -1)
+        var n = 0
+        while (true) { val k = dayKey(cal); if ((st.days[k] ?: 0L) > 0L) { n++; cal.add(Calendar.DAY_OF_MONTH, -1) } else break }
+        return n
+    }
+
     /** أكثر الفيديوهات مشاهدة: (العنوان/المفتاح، الثواني) تنازلي */
     fun topVids(st: Store, n: Int): List<Pair<String, Long>> = st.vids.entries.sortedByDescending { it.value }.take(n).map { (st.titles[it.key]?.takeIf { t -> t.isNotBlank() } ?: it.key.substringAfterLast('/').take(40)) to it.value }
 
@@ -97,4 +107,5 @@ object VidStats {
     @Synchronized fun total(ctx: Context): Long { load(ctx); return st.days.values.sum() }
     @Synchronized fun top(ctx: Context, n: Int): List<Pair<String, Long>> { load(ctx); return topVids(st, n) }
     @Synchronized fun series14(ctx: Context): List<Pair<String, Long>> { load(ctx); return series(st, dayKey(Calendar.getInstance()), 14) }
+    @Synchronized fun streakDays(ctx: Context): Int { load(ctx); return streak(st, dayKey(Calendar.getInstance())) }
 }
