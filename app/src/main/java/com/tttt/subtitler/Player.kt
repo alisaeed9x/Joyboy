@@ -3111,6 +3111,7 @@ open class PlayerActivity : Activity(), Host {
         try {
             if (isFinishing || isDestroyed) return
             val vis = ::visual.isInitialized && visual.running
+            try { ToolBox.logAll(EngineRegistry.current().id) } catch (_: Throwable) {}   // (v1690) حالة واستخدام كل أداة من مركز الموديلات
             when {
                 lastEngErr.isNotEmpty() -> CheckLog.check(CheckLog.TOPIC_PLAYER, "player.start", "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر", "⚠ " + lastEngErr, false)
                 engineStarted && trPct > 0 -> CheckLog.check(CheckLog.TOPIC_PLAYER, "player.start", "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر", "ترجمة شغالة (" + trPct + "%)", true)
@@ -3952,13 +3953,25 @@ open class PlayerActivity : Activity(), Host {
                     if (plug.caps.imageIn) {   // (v1565) المصدر (صوتي / بصري / هجين) رجع في الشيت ده — كان في ويزارد «ترجم» بس
                         panel.addView(csec("🎯 المصدر"))
                         val cs = when (SourceMode.get()) { SourceMode.VISUAL, SourceMode.HARDSUB -> 1; SourceMode.HYBRID, SourceMode.HARDHYBRID -> 2; else -> 0 }
-                        panel.addView(segRow(listOf("🎙 صوتي", "👁 بصري", "🎙+👁 هجين"), cs) { i ->
+                        panel.addView(segRow(listOf("🎙 صوتي", "👁 بصري", "🎙+👁 هجين", "🔤 هارد صب"), cs) { i ->
+                            if (i == 3) { close(); h.post { hardSubDialog() }; return@segRow }   // (v1690 — بطلب علي) مدخل «هارد صب» في المصدر: يفتح اختيار الاستخراج (ذكاء/OCR) × (تفريغ بس/+ترجمة)
                             if (i != cs) {
                                 SourceMode.set(when (i) { 1 -> SourceMode.VISUAL; 2 -> SourceMode.HYBRID; else -> SourceMode.AUDIO })
                                 if (engineStarted) say("🎯 المصدر الجديد بيشتغل من أول ترجمة جديدة")
                             }
                             again()
                         })
+                    }
+                    if (!plug.caps.imageIn) panel.addView(crow("🔤 هارد صب", "OCR على الجهاز · تفريغ بس أو + ترجمة", true) { close(); h.post { hardSubDialog() } })   // (v1690) المحرك من غير صورة: مدخل الهارد صب (OCR) برضه
+                    panel.addView(csec("🧰 الأدوات"))   // (v1690 — بطلب علي) حالة أدوات المركز: جاهزة/شغّالة/بتتنادى مع المحرك ده
+                    run {
+                        val tl = try { ToolBox.status(plug.id) } catch (_: Throwable) { emptyList() }
+                        panel.addView(crow("🧰 أدوات المركز", tl.count { it.ok }.toString() + " من " + tl.size + " شغّالة", true) {
+                            close(); h.post { shDialog(320) { c2, cl2 ->
+                                c2.addView(shHead("🧰 الأدوات", "حالة كل أداة مع " + plug.nameAr))
+                                for (t in tl) c2.addView(shRow(t.name, t.state + "\n" + t.useNote) { })
+                                c2.addView(shRow("📥 مركز الموديلات", "", true) { cl2(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } })
+                            } } })
                     }
                     // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
                     if (!audioOff && plug.speedPresets.isNotEmpty()) {   // (v1561) السرعة للصوتي والهجين بس — «بصري بس» مفيش صوت فمفيش سرعة

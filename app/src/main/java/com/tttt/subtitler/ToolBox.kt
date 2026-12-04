@@ -134,7 +134,7 @@ object ToolBox {
     fun vadSegs(pcm: FloatArray): FloatArray? {
         if (pcm.size < 16000) return null
         val h = vadHandle(); if (h == 0L) return null
-        return try { VadLib.nSegs(h, pcm) } catch (_: Throwable) { null }
+        return try { VadLib.nSegs(h, pcm)?.also { mark("vad") } } catch (_: Throwable) { null }
     }
 
     /** (v1610) موديل الـVAD نازل على الجهاز؟ (من غير تحميل الموديل في الذاكرة) */
@@ -212,6 +212,29 @@ object ToolBox {
         ModelTry.testers[KaraokeTool.KARA_ID] = { act, log -> tryTest(act, log, "kara") }
     }
 
+    // (v1690 — بطلب علي) حالة كل أداة: منزّلة؟ مفعّلة؟ بتتنادى مع المحرك الحالي؟ استُخدمت فعلًا في الجلسة؟
+    private val usedN = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    fun mark(k: String) { usedN[k] = (usedN[k] ?: 0) + 1 }
+    class Tool(val key: String, val name: String, val ok: Boolean, val state: String, val useNote: String)
+    fun status(engId: String): List<Tool> {
+        val local = engId == "moon" || engId == "sense"
+        val simple = local || engId == "groq"
+        fun st(dl: Boolean, on: Boolean, applies: Boolean): String = if (!dl) "⬇ مش منزّلة" else if (!on) "⏸ منزّلة بس مقفولة" else if (!applies) "✔ جاهزة · مش بتشتغل مع المحرك ده" else "✔ جاهزة وشغّالة"
+        val n = { k: String -> usedN[k] ?: 0 }
+        val dnzDl = ready(DNZ_ID) != null; val pncDl = ready(PNC_ID) != null; val diaDl = ready(DIA_ID) != null
+        val vadDl = vadModelPresent(); val ocrDl = ocrAvail(); val ttsDl = ttsAvail()
+        return listOf(
+            Tool("dnz", "🧹 تنقية الصوت", dnzDl && dnzOn() && local, st(dnzDl, dnzOn(), local), "قبل التفريغ المحلي (مونشاين/سينس) · اتطبّقت " + n("dnz") + " مرة"),
+            Tool("vad", "✂ قص الصمت VAD", vadDl && local, st(vadDl, true, local), "فلتر هلوسة المحلي + زرار تخطّي الصمت · اشتغل " + n("vad") + " مرة"),
+            Tool("punct", "✒ ترقيم", pncDl && punctOn() && simple, st(pncDl, punctOn(), simple), "إنجليزي/صيني قبل الترجمة · اتضاف في " + n("punct") + " دفعة"),
+            Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "مونشاين/سينس · اشتغل " + n("diar") + " مرة"),
+            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة"),
+            Tool("tts", "🔊 قراءة صوتية (Piper)", ttsDl, if (ttsDl) "✔ جاهزة" else "⬇ مش منزّلة", "زرار القراءة بصوت عالي"))
+    }
+    /** سطر لوج لكل أداة في CheckLog: حالتها واستخدامها الفعلي */
+    fun logAll(engId: String) {
+        try { for (t in status(engId)) CheckLog.check(CheckLog.TOPIC_PLAYER, "tool." + t.key, t.name, "الأداة تتنادى في مسار الترجمة", t.state + " · " + t.useNote, t.ok) } catch (_: Throwable) {}
+    }
     fun ttsAvail(): Boolean = libsReady() && ready(TTS_ID) != null
     fun ocrAvail(): Boolean = libsReady() && ready(OCR_ID) != null
 
@@ -226,7 +249,7 @@ object ToolBox {
             val h = dnzHandle()
             if (h != 0L) {
                 val out = try { DnzLib.nRun(h, pcm) } catch (_: Throwable) { null }
-                if (out != null && out.size > 1600) { pcm = out; changed = true; log("🧹 تنقية GTCRN: اتطبّقت على المقطع (${"%.1f".format(pcm.size / 16000.0)} ث)") }
+                if (out != null && out.size > 1600) { pcm = out; changed = true; mark("dnz"); log("🧹 تنقية GTCRN: اتطبّقت على المقطع (${"%.1f".format(pcm.size / 16000.0)} ث)") }
             }
         }
         if (!changed) return null
@@ -281,7 +304,7 @@ object ToolBox {
             if (t.length < 4 || t.any { it == '.' || it == ',' || it == '،' || it == '؟' || it == '?' }) t
             else try { val r = PncLib.nAdd(h, t); if (r != t) n++; r } catch (_: Throwable) { t }
         }
-        if (n > 0) log("✒ ترقيم: اتضاف لـ $n جملة قبل الترجمة")
+        if (n > 0) { mark("punct"); log("✒ ترقيم: اتضاف لـ $n جملة قبل الترجمة") }
         return out
     }
 
@@ -295,6 +318,7 @@ object ToolBox {
         val raw = try { DiaLib.nRun(h, pcm) } catch (_: Throwable) { "" }
         val lines = raw.split("\n").filter { it.isNotBlank() }
         if (lines.size < 2) return segs
+        mark("diar")
         val nspk = lines[0].toIntOrNull() ?: 0
         data class DSeg(val s: Double, val e: Double, val spk: Int)
         val dsegs = lines.drop(1).mapNotNull { ln ->
