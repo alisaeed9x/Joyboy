@@ -2589,8 +2589,10 @@ open class PlayerActivity : Activity(), Host {
     private var stallWatch: VideoStallWatch? = null   // (v1483) مراقب الصورة الواقفة والصوت شغّال
     /** (v1483) استئناف من موضع محفوظ: seek لأقرب keyframe بدل EXACT (الـEXACT بيفك تشفير فريمات كتير على ديكودر التلفزيون الضعيف والصورة بتسود والصوت ماشي)، وبعد 4 ثواني يرجع EXACT */
     private fun resumeSeek(ms: Long) {
+        val back = if (ms > 30_000L) 10_000L else 0L   // (v1628) الاستئناف بيرجع ١٠ ثواني — تسمع آخر جملة وتفتكر السياق (مش لو الموقع في أول نص دقيقة)
         try { player.exo()?.let { x -> x.setSeekParameters(SeekParameters.CLOSEST_SYNC); h.postDelayed({ try { if (!isFinishing && !isDestroyed) x.setSeekParameters(SeekParameters.EXACT) } catch (_: Throwable) {} }, 4000L) } } catch (_: Throwable) {}
-        player.seekTo(ms)
+        player.seekTo(ms - back)
+        if (back > 0) say("⏪ رجعنا ١٠ ثواني عشان تفتكر آخر جملة")
     }
     fun applyCard() { if (::resumeCard.isInitialized) resumeCard.visibility = if (resumePending && !pipNow()) View.VISIBLE else View.GONE }
     private fun placeCard() {
