@@ -22,7 +22,47 @@ object SubTools {
     private val TS = Regex("(\\d+):(\\d+):(\\d+)[,.](\\d+)\\s*-->\\s*(\\d+):(\\d+):(\\d+)[,.](\\d+)")
     private fun sec(h: String, m: String, s: String, ms: String) = h.toInt() * 3600.0 + m.toInt() * 60.0 + s.toInt() + ms.padEnd(3, '0').take(3).toInt() / 1000.0
 
+    private val ASS_TAG = Regex("\\{[^}]*}")
+
+    /** WebVTT ← SRT: رؤوس وملاحظات وإعدادات السطر بتتشال */
+    private fun parseVtt(text: String): List<Line> {
+        val cleaned = StringBuilder(); var skip = false
+        for (ln in text.replace("\r", "").lines()) {
+            if (ln.startsWith("NOTE") || ln == "STYLE" || ln.startsWith("STYLE ") || ln == "REGION" || ln.startsWith("REGION ")) { skip = true; continue }
+            if (skip && ln.isBlank()) { skip = false; continue }
+            if (!skip) cleaned.append(ln).append('\n')
+        }
+        val rx = Regex("(\\d+):(\\d\\d):(\\d\\d)\\.(\\d{1,3})\\s*-->\\s*(\\d+):(\\d\\d):(\\d\\d)\\.(\\d{1,3})[^\\n]*")
+        val out = ArrayList<Line>()
+        for (blk in cleaned.toString().split(Regex("\n\\s*\n"))) {
+            val lines = blk.trim().lines(); val i = lines.indexOfFirst { rx.containsMatchIn(it) }
+            if (i < 0) continue
+            val g = rx.find(lines[i])!!.groupValues
+            val txt = lines.drop(i + 1).joinToString("\n").trim()
+            if (txt.isNotEmpty()) out.add(Line(sec(g[1], g[2], g[3], g[4]), sec(g[5], g[6], g[7], g[8]), txt))
+        }
+        return out
+    }
+
+    /** ASS/SSA ← SRT: سطور Dialogue بس، وسوم التحكم {\\...} بتتشال، و\\N بيبقى سطر جديد */
+    private fun parseAss(text: String): List<Line> {
+        val out = ArrayList<Line>()
+        fun ts(t: String): Double { val p = t.trim().split(":", "."); if (p.size < 4) return 0.0; return p[0].toInt() * 3600.0 + p[1].toInt() * 60.0 + p[2].toInt() + p[3].padEnd(2, '0').take(2).toInt() / 100.0 }
+        for (ln in text.replace("\r", "").lines()) {
+            if (!ln.startsWith("Dialogue:")) continue
+            val parts = ln.substringAfter("Dialogue:").trim().split(",", limit = 10)
+            if (parts.size < 10) continue
+            val txt = parts[9].replace(ASS_TAG, "").replace("\\N", "\n").replace("\\h", " ").trim()
+            if (txt.isEmpty()) continue
+            out.add(Line(ts(parts[1]), ts(parts[2]), txt))
+        }
+        return out.sortedBy { it.start }
+    }
+
     fun parse(text: String): List<Line> {
+        val head = text.take(400)
+        if (head.contains("WEBVTT")) return parseVtt(text)
+        if (head.contains("[Script Info]")) return parseAss(text)
         val out = ArrayList<Line>()
         for (blk in text.replace("\r", "").trim('﻿', ' ', '\n').split(Regex("\n\\s*\n"))) {
             val lines = blk.trim().lines(); val i = lines.indexOfFirst { TS.containsMatchIn(it) }

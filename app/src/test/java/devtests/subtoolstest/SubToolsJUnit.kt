@@ -75,4 +75,30 @@ class SubToolsJUnit {
         assertFalse(f2)
         assertTrue(t2.contains(ar))
     }
+    @org.junit.Test
+    fun parseVttSkipsHeadersAndNotes() {
+        val vtt = "WEBVTT - title\n\nNOTE this is a note\nspanning two lines\n\nSTYLE\n::cue { color: #fff }\n\ncue-1\n00:00:01.000 --> 00:00:03.500 align:center\nHello <b>world</b>\n\n00:01:04.25 --> 00:01:06.000\nSecond line\n"
+        val ls = SubTools.parse(vtt)
+        assertEquals(2, ls.size)
+        assertEquals(1.0, ls[0].start, 0.0001)
+        assertEquals(3.5, ls[0].end, 0.0001)
+        assertEquals("Hello <b>world</b>", ls[0].text)
+        assertEquals(64.25, ls[1].start, 0.0001)
+        assertEquals("Second line", ls[1].text)
+        assertFalse(ls.any { it.text.contains("NOTE") || it.text.contains("STYLE") || it.text.contains("cue-1") })
+    }
+
+    @org.junit.Test
+    fun parseAssStripsTagsAndSplits() {
+        val ass = "[Script Info]\nTitle: test\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,Hello{\\i1} world{\\i0}\nDialogue: 0,0:01:04.25,0:01:06.00,Default,,0,0,0,,First\\NSecond\nComment: 0,0:00:00.00,0:00:00.00,Default,,0,0,0,,ignored\n"
+        val ls = SubTools.parse(ass)
+        assertEquals(2, ls.size)
+        assertEquals(1.0, ls[0].start, 0.0001)
+        assertEquals(3.5, ls[0].end, 0.0001)
+        assertEquals("Hello world", ls[0].text)
+        assertEquals(64.25, ls[1].start, 0.0001)
+        assertEquals("First\nSecond", ls[1].text)
+        assertFalse(ls.any { it.text.contains("{") || it.text.contains("ignored") })
+    }
+
 }
