@@ -1373,7 +1373,7 @@ class Engine(
             done.add(rawStart, rawEnd); persist(); return null
         }
         extractNull.remove(i)   // (v1377) فك ناجح — امسح علامة فشل الفك
-        val w0 = w   // (v1692) w هنا مضمون مش null — نثبّته val ونكمل على نسخة non-null عشان الـ smart cast ما يتكسرش مع إعادة التعيين (كسر بيلد v1691)
+        val w0: WavChunk = w   // (v1693) w هنا مضمون مش null — نثبّته val ونكمل على نسخة non-null بنوع صريح: استنتاج النوع من w بيبقى nullable حتى بعد فحص الـ null لأن w بيتعيّن جوه while، وأي إعادة تعيين لـ wc جوه run{} بترجّعه للنوع المُعلن (كسر بيلدَي v1691/v1692 — اتأكدنا بكومبايلر محلي)
         // (v1381) تشخيص: الطلب مقابل اللي الفك رجّعه فعلًا (اللي بيفرق بينهم = صوت ضايع)
         var wc = w0
         val lead0 = w0.startSec - start
