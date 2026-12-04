@@ -1664,6 +1664,8 @@ open class PlayerActivity : Activity(), Host {
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
         add("🎧 حفظ صوت الجملة كملف") { saveLineAudio() }
+        add("📋 نسخ الجملة الحالية") { copyLineText(false) }
+        add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
@@ -4944,6 +4946,26 @@ open class PlayerActivity : Activity(), Host {
                 }
             } catch (e: Throwable) { LogStore.err("Player:quotecard", e); h.post { say("⚠ رسم الكارت فشل") } }
         }.start()
+    }
+
+    /** (v1622) 📋 نسخ/مشاركة الجملة الظاهرة كنص عادي (الترجمة + الأصل + العنوان والوقت) */
+    fun copyLineText(share: Boolean) {
+        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
+        if (sub == null || (sub.translated.isBlank() && sub.original.isBlank())) { say("مفيش جملة ظاهرة دلوقتي — وقّف على جملة وجرّب تاني"); return }
+        val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { uri?.lastPathSegment ?: "" }
+        val txt = ClipText.build(sub.translated, sub.original, title, (pos * 1000).toLong())
+        try {
+            if (share) {
+                val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, txt)
+                startActivity(android.content.Intent.createChooser(i, "📤 شارك الجملة"))
+            } else {
+                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("sub", txt))
+                say("📋 الجملة اتنسخت")
+            }
+        } catch (e: Throwable) { LogStore.err("Player:cliptext", e); say("⚠ العملية فشلت") }
     }
 
     /** (v1618) 🎧 حفظ صوت الجملة الظاهرة كملف WAV في التنزيلات/Subtitler/Clips + نافذة مشاركة — بيفك الصوت في الخلفية بنفس خط المحرك */
