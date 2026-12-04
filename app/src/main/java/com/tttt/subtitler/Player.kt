@@ -5710,6 +5710,17 @@ open class PlayerActivity : Activity(), Host {
     fun vidInfoSheet() {
         val u = uri ?: return
         val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { u.lastPathSegment ?: "" }
+        val diffT = ui.text("", 13.5f, th.accent, true)   // (v1656) 🌡 مقياس الصعوبة — بيتحسب في الخلفية
+        Thread {
+            val sc = try {
+                if (!::engine.isInitialized || engine.subs.isEmpty()) null
+                else Difficulty.analyze(engine.subs, try { WordBook.all(this).map { it.word.lowercase() }.toSet() } catch (_: Throwable) { emptySet() })
+            } catch (_: Throwable) { null }
+            if (sc != null && sc.level > 0) {
+                val txt = Difficulty.details(sc)
+                h.post { diffT.text = txt }
+            }
+        }.also { it.isDaemon = true }.start()
         say("🎬 بنقرا معلومات الملف…")
         Thread {
             val rows = try { VidInfo.gather(this, u, title) } catch (e: Throwable) { LogStore.err("Player:vidinfo", e); null }
@@ -5718,6 +5729,7 @@ open class PlayerActivity : Activity(), Host {
                     if (isFinishing || isDestroyed) return@post
                     if (rows == null) { say("⚠ ماقدرناش نقرا معلومات الملف ده"); return@post }
                     val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(diffT)
                     for (r in rows) {
                         col.addView(ui.text(r.label + ":  " + r.value, 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
                     }
