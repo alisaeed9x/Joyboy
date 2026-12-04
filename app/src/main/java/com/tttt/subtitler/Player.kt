@@ -4867,6 +4867,8 @@ open class PlayerActivity : Activity(), Host {
     fun vidStatsSheet() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(ui.text("اليوم: " + VidStats.fmtDur(VidStats.today(this)) + "   ·   الأسبوع: " + VidStats.fmtDur(VidStats.week(this)) + "   ·   الإجمالي: " + VidStats.fmtDur(VidStats.total(this)), 15f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(8)) })
+        val data = VidStats.series14(this)
+        if (data.any { it.second > 0L }) col.addView(StatsChart.view(this, data, th.primary, th.accent, th.muted), LinearLayout.LayoutParams(-1, ui.dp(140)).apply { bottomMargin = ui.dp(8) })
         val top = VidStats.top(this, 5)
         if (top.isEmpty()) col.addView(ui.text("لسه مفيش مشاهدة متسجلة — العدّاد بيشتغل أول ما الفيديو يشتغل", 13f, th.muted, false))
         else {

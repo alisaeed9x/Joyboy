@@ -38,6 +38,15 @@ object VidStats {
         if (title.isNotBlank()) st.titles[key] = title
     }
 
+    /** (v1619) سلسلة آخر days يوم منتهية بـ endDay (الأقدم أولًا): (yyyy-MM-dd، ثواني) */
+    fun series(st: Store, endDay: String, days: Int): List<Pair<String, Long>> {
+        val cal = Calendar.getInstance()
+        try { val p = endDay.split("-"); cal.set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) } catch (_: Throwable) { return listOf(endDay to (st.days[endDay] ?: 0L)) }
+        val out = ArrayList<Pair<String, Long>>()
+        for (i in 0 until days) { val k = dayKey(cal); out.add(0, k to (st.days[k] ?: 0L)); cal.add(Calendar.DAY_OF_MONTH, -1) }
+        return out
+    }
+
     /** أكثر الفيديوهات مشاهدة: (العنوان/المفتاح، الثواني) تنازلي */
     fun topVids(st: Store, n: Int): List<Pair<String, Long>> = st.vids.entries.sortedByDescending { it.value }.take(n).map { (st.titles[it.key]?.takeIf { t -> t.isNotBlank() } ?: it.key.substringAfterLast('/').take(40)) to it.value }
 
@@ -80,4 +89,5 @@ object VidStats {
     @Synchronized fun week(ctx: Context): Long { load(ctx); return spanSec(st, dayKey(Calendar.getInstance()), 7) }
     @Synchronized fun total(ctx: Context): Long { load(ctx); return st.days.values.sum() }
     @Synchronized fun top(ctx: Context, n: Int): List<Pair<String, Long>> { load(ctx); return topVids(st, n) }
+    @Synchronized fun series14(ctx: Context): List<Pair<String, Long>> { load(ctx); return series(st, dayKey(Calendar.getInstance()), 14) }
 }
