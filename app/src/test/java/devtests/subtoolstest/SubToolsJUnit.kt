@@ -161,7 +161,7 @@ class SubToolsJUnit {
         ))
         org.junit.Assert.assertEquals("الأول التالت", txt)
         org.junit.Assert.assertEquals("", SubTools.toText(emptyList()))
-        org.junit.Assert.assertEquals("سطر\nسطرين؟", SubTools.toText(listOf(SubTools.Line(0.0, 1.0, "سطر\nسطرين؟"))).replace(" ", " ", 1))
+        org.junit.Assert.assertEquals("سطر سطرين؟", SubTools.toText(listOf(SubTools.Line(0.0, 1.0, "سطر\nسطرين؟"))))
     }
 
     @org.junit.Test

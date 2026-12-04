@@ -7,7 +7,7 @@ import com.tttt.subtitler.Sub
 class DifficultyJUnit {
 
     private fun sub(s: Double, e: Double, t: String, song: Boolean = false) =
-        Sub(s, e, t, "", "", "", emptyList(), emptyList(), song, false)
+        Sub(s, e, t, "", "", "", "", emptyList(), emptyList(), song, false)
 
     @org.junit.Test
     fun slowEasyVideo() {
