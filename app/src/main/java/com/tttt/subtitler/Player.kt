@@ -1670,6 +1670,8 @@ open class PlayerActivity : Activity(), Host {
         add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
         add("🈯 اختبار الترجمة") { transQuizSheet() }
         add("🆕 كلمات جديدة في الفيديو") { wordGapSheet() }
+        add("📌 احفظ الجملة دي") { saveCurrentLine() }
+        add("📑 الجمل المحفوظة") { savedLinesSheet() }
         val dueN = try { SrsDeck.dueCount(this) } catch (_: Throwable) { 0 }
         add("🔁 مراجعة اليوم" + (if (dueN > 0) " (" + dueN + ")" else "")) { dueCardsSheet() }
         add("✍ كوّن جملة من كلماتك") { wordSentenceSheet() }
@@ -5396,6 +5398,42 @@ open class PlayerActivity : Activity(), Host {
         }
         paint()
         wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1664) 📌 الجمل المحفوظة =====
+    fun saveCurrentLine() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val u = uri ?: return
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val sb = engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 0.5 } ?: run { say("قف على جملة الأول"); return }
+        val fresh = SavedLines.add(this, u.toString(), notifTitle(), (sb.start * 1000).toLong(), sb.original.trim(), sb.translated.trim())
+        say(if (fresh) "📌 الجملة اتحفظت — هتلاقيها في «📑 الجمل المحفوظة»" else "📌 الجملة دي محفوظة أصلاً — اتحدّثت")
+    }
+    fun savedLinesSheet() {
+        val items = SavedLines.all(this)
+        if (items.isEmpty()) { say("مفيش جمل محفوظة — قف على جملة ودوس «📌 احفظ الجملة دي»"); return }
+        val u = uri
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        for (it in items.take(50)) {
+            col.addView(ui.text("«" + it.original.trim().take(80) + "»", 14.5f, th.primary, false).apply {
+                setPadding(0, ui.dp(6), 0, 0); isFocusable = true; isClickable = true
+                setOnClickListener {
+                    if (u != null && u.toString() == it.uri) {
+                        try { player.seekTo(it.startMs); player.play() } catch (_: Throwable) {}
+                        wordDlg?.dismiss()
+                    } else say("🎬 من فيديو تاني: «" + it.title + "»")
+                }
+                setOnLongClickListener { SavedLines.remove(this@PlayerActivity, it); wordDlg?.dismiss(); say("🗑 الجملة اتمسحت"); savedLinesSheet(); true }
+            })
+            val meta = (if (it.translated.isNotBlank()) it.translated.trim().take(80) + "  ·  " else "") + it.title + " · " + PlayerLogic.clock(it.startMs)
+            col.addView(ui.text(meta, 11.5f, th.muted, false).apply { setPadding(ui.dp(10), 0, 0, ui.dp(4)) })
+        }
+        col.addView(ui.text("ضغطة = تقفز للجملة (لو من نفس الفيديو) · مطوّلة = مسح", 11f, th.muted, false).apply { setPadding(0, ui.dp(6), 0, 0) })
+        val share = ui.fsBtn("📤 شارك الجمل كنص") {
+            try { startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, SavedLines.exportText(items)), "📤 شارك الجمل المحفوظة")) } catch (e: Throwable) { LogStore.err("Player:savedlines", e) }
+        }
+        wordDlg = ui.sheet(this, "📑 الجمل المحفوظة (" + items.size + ")", listOf<View>(col), true, {}, 0f, false, listOf<View>(share))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
