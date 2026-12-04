@@ -4780,6 +4780,7 @@ open class PlayerActivity : Activity(), Host {
                     col.addView(ui.text(word, 20f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(4)) })
                     col.addView(ui.text(meaning, 17f, th.accent, true).apply { setPadding(0, 0, 0, ui.dp(8)) })
                     col.addView(ui.text("«" + sentence + "»", 13f, th.muted, false))
+                    if (try { ToolBox.ttsAvail() } catch (_: Throwable) { false }) col.addView(ui.fsBtn("🔊 اسمع نطق الكلمة") { _ -> ToolBox.say(word) { m -> h.post { say(m) } } })   // (v1633)
                     wordDlg = ui.sheet(this, "📖 المعنى — اتحفظ في 📒 الدفتر (" + WordBook.size(this) + ")", listOf<View>(col))
                     wordDlg?.show()
                 } catch (e: Throwable) { LogStore.err("Player:wordlook", e) }
@@ -5156,6 +5157,7 @@ open class PlayerActivity : Activity(), Host {
         }
         fun next(known: Boolean) { if (known) fcKnown++; fcIdx++; revealed = false; paint() }
         btnRow.addView(ui.fsBtn("👁 اظهر") { revealed = true; paint() })
+        if (try { ToolBox.ttsAvail() } catch (_: Throwable) { false }) btnRow.addView(ui.fsBtn("🔊") { if (fcIdx < fcList.size) ToolBox.say(fcList[fcIdx].word) { m -> h.post { say(m) } } })   // (v1633) اسمع الكلمة في البطاقات
         btnRow.addView(ui.fsBtn("✔ عارفها") { next(true) })
         btnRow.addView(ui.fsBtn("✖ لسه") { next(false) })
         paint()
