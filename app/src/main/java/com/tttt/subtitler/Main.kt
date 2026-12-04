@@ -632,6 +632,7 @@ class MainActivity : Activity() {
         lib.onMove = { v -> if (!tvItem(v)) ops.move(v, lib.allFolders()) }
         lib.onShare = { v -> if (!tvItem(v)) ops.share(v) }
         lib.onExtractAudio = { v -> if (!tvItem(v)) ops.extractAudio(v) }   // (v1606)
+        lib.onTrim = { v -> if (!tvItem(v)) ops.trim(v) }   // (v1607)
         lib.onShareMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) ops.shareMany(vs) }
         lib.onPlayWeb = { w -> save(); playWeb(w) }
         saveFn = { save() }

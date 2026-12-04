@@ -109,6 +109,7 @@ class LibraryUi(
     var onDetails: (VideoItem) -> Unit = {}
     var onShare: (VideoItem) -> Unit = {}
     var onExtractAudio: (VideoItem) -> Unit = {}   // (v1606)
+    var onTrim: (VideoItem) -> Unit = {}   // (v1607)
     var onDelete: (VideoItem) -> Unit = {}
     var onRenameFolder: (FolderItem) -> Unit = {}
     var onDeleteFolder: (FolderItem) -> Unit = {}
@@ -1216,6 +1217,7 @@ class LibraryUi(
         else {
             items += "🙈 إخفاء الفيديو" to { gate { hideVideo(vi) } }   // (v1314) قفل بالنمط/البصمة
             items += "🎧 استخراج الصوت (M4A)" to { onExtractAudio(vi) }   // (v1606)
+            items += "✂ قص مقطع من الفيديو" to { onTrim(vi) }   // (v1607)
             items += "✏ إعادة تسمية" to { onRename(vi) }
             items += "📁 نقل" to { onMove(vi) }
         }

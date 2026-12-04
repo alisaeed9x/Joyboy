@@ -267,6 +267,38 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
     }
 
     // ===== مشاركة =====
+    /** (v1607) قص الفيديو بين وقتين من غير إعادة ترميز — نسخة MP4 جديدة في التنزيلات */
+    fun trim(v: VideoItem) = gate {
+        val dur = v.durMs
+        fun clock(ms: Long): String { val s = ms / 1000; return String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60) }
+        fun parse(t: String): Long? {
+            val p = t.trim().split(":"); return try { when (p.size) { 1 -> (p[0].toDouble() * 1000).toLong(); 2 -> (p[0].toLong() * 60000 + (p[1].toDouble() * 1000).toLong()); 3 -> (p[0].toLong() * 3600000 + p[1].toLong() * 60000 + (p[2].toDouble() * 1000).toLong()); else -> null } } catch (_: Throwable) { null }
+        }
+        val d = GAlert(act).setTitle("✂ قص «" + v.title + "»")
+        val bx = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 12, 24, 4) }
+        val es = EditText(act).apply { hint = "من (مثال 0:00)"; setText("0:00"); setSingleLine() }
+        val ee = EditText(act).apply { hint = "لحد (مثال " + clock(dur) + ")"; setText(clock(dur)); setSingleLine() }
+        bx.addView(es); bx.addView(ee)
+        bx.addView(TextView(act).apply { text = "قص سريع من غير إعادة ترميز (نفس الجودة) — البداية بتتثبّت على أقرب إطار مفتاحي قبلها. مدة الفيديو: " + clock(dur); textSize = 11.5f; setPadding(0, 12, 0, 0) })
+        d.setView(bx)
+        d.setPositiveButton("✂ قص") { _, _ ->
+            val a = parse(es.text.toString()); val b = parse(ee.text.toString())
+            if (a == null || b == null || b - a < 1000L) { toast("اكتب وقتين صح (النهاية بعد البداية بثانية على الأقل)"); return@setPositiveButton }
+            Notice.show(act, "✂ بقص من " + clock(a) + " لـ " + clock(b) + "…", 2600L)
+            LogStore.add("✂ قص " + v.title + " ← " + clock(a) + "–" + clock(b))
+            Thread {
+                val (ok, msg) = try { Downloader.trimPublic(act, v.uri, v.title + " (مقصوص)", a, b) } catch (e: Throwable) { LogStore.err("Ops:trim", e); Pair(false, "فشل القص") }
+                act.runOnUiThread {
+                    if (ok) { Notice.show(act, "✅ المقطع اتحفظ في " + msg, 3600L); try { onChanged() } catch (_: Throwable) {} }
+                    else Notice.show(act, "⚠ " + msg, 3200L)
+                }
+                LogStore.add("✂ قص " + v.title + ": " + (if (ok) "✅ " + msg else "⚠ " + msg))
+            }.also { it.isDaemon = true }.start()
+        }
+        d.setNegativeButton("إلغاء", null)
+        try { d.show() } catch (_: Throwable) {}
+    }
+
     /** (v1606) استخراج صوت الفيديو كـ M4A في التنزيلات — بيظهر في صفحة الموسيقى بعدها */
     fun extractAudio(v: VideoItem) = gate {
         Notice.show(act, "🎧 بستخرج الصوت من «" + v.title + "»…", 2600L)

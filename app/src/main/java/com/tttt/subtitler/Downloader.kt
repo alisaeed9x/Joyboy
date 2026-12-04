@@ -331,6 +331,59 @@ object Downloader {
         } finally { try { ex.release() } catch (_: Throwable) {} }
     }
 
+    /** (v1607) قص فيديو من غير إعادة ترميز (نفس الجودة، سريع): نسخ العينات بين وقتين. البداية بتتثبّت على أقرب إطار مفتاحي قبلها. بيرجّع (نجح؟، رسالة/مسار) */
+    fun trimPublic(ctx: Context, src: String, base: String, startMs: Long, endMs: Long): Pair<Boolean, String> {
+        val tmpDir = File(File(ctx.cacheDir, "dl"), "tr" + java.util.UUID.randomUUID().toString().take(8)); tmpDir.mkdirs()
+        try {
+            val raw = File(tmpDir, "in.bin")
+            if (src.startsWith("/")) File(src).inputStream().use { i -> raw.outputStream().use { o -> i.copyTo(o) } }
+            else ctx.contentResolver.openInputStream(android.net.Uri.parse(src))?.use { i -> raw.outputStream().use { o -> i.copyTo(o) } } ?: throw java.io.IOException("مش قادر أفتح الفيديو")
+            val out = File(tmpDir, "out.mp4")
+            trimFile(raw, out, startMs * 1000L, endMs * 1000L)
+            return Pair(true, publish(ctx, out, safeName(base) + ".mp4", "video/mp4"))
+        } catch (e: Throwable) { LogStore.err("Dl:trim", e); return Pair(false, (e.message ?: "فشل القص").take(120)) }
+        finally { try { tmpDir.deleteRecursively() } catch (_: Throwable) {} }
+    }
+
+    /** نسخ مساري الفيديو والصوت بين startUs وendUs من غير إعادة ترميز. الـ pts بتتصفّر من أول عينة */
+    private fun trimFile(src: File, dst: File, startUs: Long, endUs: Long) {
+        if (endUs - startUs < 200_000L) throw java.io.IOException("المقطع قصير أوي")
+        val ex = MediaExtractor()
+        try {
+            ex.setDataSource(src.absolutePath)
+            val sel = ArrayList<Int>()
+            var hasVideo = false
+            for (i in 0 until ex.trackCount) {
+                val mime = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: ""
+                if (mime.startsWith("video/")) { sel.add(i); hasVideo = true } else if (mime.startsWith("audio/")) sel.add(i)
+            }
+            if (!hasVideo) throw java.io.IOException("مفيش مسار فيديو في الملف ده")
+            val muxer = MediaMuxer(dst.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val map = HashMap<Int, Int>()
+            try {
+                for (i in sel) { map[i] = muxer.addTrack(ex.getTrackFormat(i)); ex.selectTrack(i) }
+                muxer.start()
+                ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                val buf = ByteBuffer.allocate(2 * 1024 * 1024); val info = MediaCodec.BufferInfo()
+                val done = HashSet<Int>(); var pts0 = -1L
+                while (done.size < sel.size) {
+                    buf.clear(); val n = ex.readSampleData(buf, 0)
+                    val ti = ex.sampleTrackIndex
+                    if (n < 0 || ti < 0) { for (i in sel) done.add(i); break }
+                    if (ti in done) { ex.advance(); continue }
+                    val pts = ex.sampleTime
+                    if (pts > endUs) { done.add(ti); ex.advance(); continue }
+                    if (pts0 < 0) pts0 = pts
+                    info.set(buf.position(), n, (pts - pts0).coerceAtLeast(0L), ex.sampleFlags)
+                    map[ti]?.let { muxer.writeSampleData(it, buf, info) }
+                    ex.advance()
+                }
+                muxer.stop()
+            } finally { try { muxer.release() } catch (_: Throwable) {} }
+            if (dst.length() < 10_000L) throw java.io.IOException("الناتج فاضي — جرّب وقتين مختلفين")
+        } finally { try { ex.release() } catch (_: Throwable) {} }
+    }
+
     /** (v1606) استخراج صوت فيديو من المكتبة (مسار ملف أو content uri) — M4A في التنزيلات/Subtitler. استدعيه من خيط خلفي */
     fun extractAudioPublic(ctx: Context, src: String, base: String): Pair<Boolean, String> {
         val tmpDir = File(File(ctx.cacheDir, "dl"), "ax" + java.util.UUID.randomUUID().toString().take(8)); tmpDir.mkdirs()
