@@ -1658,18 +1658,9 @@ open class PlayerActivity : Activity(), Host {
         if (loopLnLeft > 0) add("✖ إلغاء تكرار الجملة (فاضل " + loopLnLeft + ")") { lineRepeatToggle() }
         else add("🔁 كرّر الجملة دي " + LoopLine.REPS + " مرات") { lineRepeatToggle() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
-        add("📖 معنى كلمة من السطر الحالي") { wordPickSheet() }
-        add("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordBookSheet() }
-        add("📚 كلمات الفيديو (الأكثر تكرارًا)") { videoWordsSheet() }
-        add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
+        add("🎓 أدوات التعلّم والكلمات") { learnSheet() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
-        add("🧹 إدارة بيانات التعلّم") { dataMgmtSheet() }
-        add("📈 تقدّم تعلّمك") { learnStatsSheet() }
-        add("🏆 كارت أسبوعي") { weeklyCardShare() }
-        add("🧠 بطاقات مراجعة الكلمات") { flashcardsSheet() }
-        add("🎯 اختبار الكلمة الناقصة") { clozeSheet() }
-        add("🔄 اختبار عكسي (معنى ← كلمة)") { reverseQuizSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
@@ -5237,6 +5228,23 @@ open class PlayerActivity : Activity(), Host {
         }
         paint()
         wordDlg = ui.sheet(this, "🎯 اختبار الكلمة الناقصة", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    /** (v1639) 🎓 قسم التعلّم: القاموس والدفتر والألعاب والإحصائيات في نافذة واحدة — القايمة الرئيسية بتفضل قصيرة */
+    fun learnSheet() {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(ui.fsBtn("📖 معنى كلمة من السطر الحالي") { wordDlg?.dismiss(); wordPickSheet() })
+        col.addView(ui.fsBtn("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordDlg?.dismiss(); wordBookSheet() })
+        col.addView(ui.fsBtn("📚 كلمات الفيديو (الأكثر تكرارًا)") { wordDlg?.dismiss(); videoWordsSheet() })
+        col.addView(ui.fsBtn("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { wordDlg?.dismiss(); shadowToggle() })
+        col.addView(ui.fsBtn("🧠 بطاقات مراجعة الكلمات") { wordDlg?.dismiss(); flashcardsSheet() })
+        col.addView(ui.fsBtn("🎯 اختبار الكلمة الناقصة") { wordDlg?.dismiss(); clozeSheet() })
+        col.addView(ui.fsBtn("🔄 اختبار عكسي (معنى ← كلمة)") { wordDlg?.dismiss(); reverseQuizSheet() })
+        col.addView(ui.fsBtn("📈 تقدّم تعلّمك") { wordDlg?.dismiss(); learnStatsSheet() })
+        col.addView(ui.fsBtn("🏆 كارت أسبوعي") { wordDlg?.dismiss(); weeklyCardShare() })
+        col.addView(ui.fsBtn("🧹 إدارة بيانات التعلّم") { wordDlg?.dismiss(); dataMgmtSheet() })
+        wordDlg = ui.sheet(this, "🎓 أدوات التعلّم والكلمات", listOf<View>(col), true)
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
