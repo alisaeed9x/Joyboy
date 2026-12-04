@@ -1661,6 +1661,7 @@ open class PlayerActivity : Activity(), Host {
         add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
+        add("⭐ قيّم الفيديو الحالي") { rateSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
         add("🎧 حفظ صوت الجملة كملف") { saveLineAudio() }
@@ -5014,6 +5015,29 @@ open class PlayerActivity : Activity(), Host {
                 } catch (e: Throwable) { LogStore.err("Player:clipaudio", e) }
             }
         }.start()
+    }
+
+    /** (v1623) ⭐ تقييم الفيديو الحالي في أي وقت من المشغّل (نفس مخزن المكتبة lib_rates — المرشّحات بتشوفه فورًا) */
+    fun rateSheet() {
+        val vid = try { videoId() } catch (_: Throwable) { "" }
+        if (vid.isBlank()) { say("الفيديو ده مش من المكتبة — مفيش تقييم"); return }
+        val cur0 = LibRate.get(this, vid)
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        val starRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val stars = ArrayList<TextView>()
+        fun paint(n: Int) { stars.forEachIndexed { i, tv -> tv.text = if (i < n) "★" else "☆"; tv.setTextColor(if (i < n) th.primary else th.muted) } }
+        for (i in 1..5) {
+            val tv = ui.text("☆", 32f, th.muted, false).apply {
+                setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)); isFocusable = true; isClickable = true
+                setOnClickListener { LibRate.set(this@PlayerActivity, vid, i); paint(i); say("⭐ اتقيّم " + i + "/5 — هيظهر في مرشّح «المقيّمة عاليًا»") }
+            }
+            stars.add(tv); starRow.addView(tv)
+        }
+        paint(cur0)
+        col.addView(starRow)
+        if (cur0 > 0) col.addView(ui.fsBtn("🗑 إزالة التقييم") { LibRate.set(this@PlayerActivity, vid, 0); paint(0); say("🗑 التقييم اتشال") })
+        wordDlg = ui.sheet(this, "⭐ تقييم الفيديو", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
     /** (v1616) 🎬 معلومات الفيديو الحالي: مقاس/ترميز/حجم/مدة/مسارات صوت وترجمة مدمجة — قراءة بس */
