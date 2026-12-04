@@ -22,6 +22,14 @@ object VidLoops {
         list.add(l); list.sortBy { it.a }; return true
     }
 
+    /** (v1671) ▶ قايمة تشغيل الحلقات بالتتابع: كل حلقة متكررة times مرة، بالترتيب — بترجع القايمة المفرّدة */
+    fun playlist(loops: List<Loop>, times: Int): List<Loop> {
+        if (times <= 0) return emptyList()
+        val out = ArrayList<Loop>()
+        for (l in loops.sortedBy { it.a }) repeat(times) { out.add(l) }
+        return out
+    }
+
     fun toJson(all: Map<String, List<Loop>>): String {
         val root = JSONObject()
         for ((k, ls) in all) {

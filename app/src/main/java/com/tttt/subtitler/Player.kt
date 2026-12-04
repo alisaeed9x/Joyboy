@@ -4910,8 +4910,51 @@ open class PlayerActivity : Activity(), Host {
             })
             col.addView(row)
         }
-        wordDlg = ui.sheet(this, "📂 حلقاتي المحفوظة (" + loops.size + ")", listOf<View>(col), true)
+        val playAll = ui.fsBtn("▶ شغّل الكل بالتتابع (كل حلقة ×3)") { _ ->
+            wordDlg?.dismiss()
+            loopPlaylistStart(loops, 3)
+        }
+        wordDlg = ui.sheet(this, "📂 حلقاتي المحفوظة (" + loops.size + ")", listOf<View>(col), true, {}, 0f, false, listOf<View>(playAll))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1671) ▶ تشغيل كل الحلقات المحفوظة بالتتابع =====
+    private var lpQueue = listOf<VidLoops.Loop>()
+    private var lpIdx = -1
+    private var lpR: Runnable? = null
+    fun loopPlaylistStart(loops: List<VidLoops.Loop>, times: Int) {
+        lpQueue = VidLoops.playlist(loops, times)
+        if (lpQueue.isEmpty()) { say("مفيش حلقات"); return }
+        lpIdx = -1
+        lpR?.let { h.removeCallbacks(it) }
+        say("▶ ماراثون الحلقات: " + loops.size + " حلقة ×" + times + " — وقّفه بأي ضغطة ▶⏸")
+        loopPlaylistNext()
+    }
+    private fun loopPlaylistNext() {
+        lpIdx++
+        if (lpIdx >= lpQueue.size) {
+            lpQueue = emptyList(); lpIdx = -1
+            say("🏁 ماراثون الحلقات خلص")
+            return
+        }
+        val l = lpQueue[lpIdx]
+        try { player.seekTo(l.a); player.play() } catch (_: Throwable) {}
+        Notice.show(this, "▶ حلقة " + (lpIdx + 1) + " من " + lpQueue.size + "  ·  " + l.label, 1200L)
+        val r = object : Runnable {
+            override fun run() {
+                if (lpIdx < 0 || lpQueue.isEmpty()) return
+                if (!::player.isInitialized || !player.isPlaying) { loopPlaylistStop(); return }   // وقّفته بنفسك
+                val pos = try { player.currentPosition } catch (_: Throwable) { 0L }
+                if (pos >= l.b) loopPlaylistNext() else h.postDelayed(this, 250L)
+            }
+        }
+        lpR = r
+        h.postDelayed(r, 250L)
+    }
+    private fun loopPlaylistStop() {
+        lpR?.let { h.removeCallbacks(it) }
+        lpR = null
+        if (lpQueue.isNotEmpty()) { lpQueue = emptyList(); lpIdx = -1; say("✖ ماراثون الحلقات اتوقّف") }
     }
 
     // ===== (v1620) 🔁 تكرار الجملة الحالية N مرات =====

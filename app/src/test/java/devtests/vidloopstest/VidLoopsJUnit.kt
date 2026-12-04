@@ -28,4 +28,14 @@ class VidLoopsJUnit {
         assertEquals(1, bad["v2"]?.size)   // المقلوبة اتشالت
         assertEquals("ok", bad["v2"]?.get(0)?.label)
     }
+
+    @org.junit.Test
+    fun playlistFlatten() {   // (v1671) قايمة التشغيل: ترتيب + تكرار + صفر
+        val a = VidLoops.Loop(5000L, 8000L, "ب", 1L)
+        val b = VidLoops.Loop(1000L, 3000L, "أ", 2L)
+        val pl = VidLoops.playlist(listOf(a, b), 2)
+        org.junit.Assert.assertEquals(4, pl.size)
+        org.junit.Assert.assertEquals(listOf(1000L, 1000L, 5000L, 5000L), pl.map { it.a })   // مرتبة بالبداية
+        org.junit.Assert.assertTrue(VidLoops.playlist(listOf(a), 0).isEmpty())
+    }
 }
