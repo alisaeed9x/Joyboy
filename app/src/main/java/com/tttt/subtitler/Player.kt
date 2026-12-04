@@ -4053,11 +4053,237 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:secEnforce", e) }
     }
 
+    // ===================== (v1697 — بطلب علي ١٠:٥٩م) شيت الترجمة بالطول بشكل صفحات الـmockup =====================
+    private fun trShortTr(id: String): String = when (id) { "google" -> "جوجل"; "mlkit" -> "ML Kit"; else -> try { EngineRegistry.byId(id)?.nameAr ?: id } catch (_: Throwable) { id } }
+
+    /** صفحة 7: اختيار مصدر الترجمة الموحّد — بيتبني من TrRouter؛ نفس الاختيار بيتكرر في كل مكان فيه مترجم */
+    private fun trTranslatorSheet(onDone: () -> Unit) {
+        lateinit var dlg: android.app.Dialog
+        dlg = TrSheetUi.show(this, th.isLight, { again ->
+            val ids = TrRouter.options()
+            val cur = TrRouter.chosen()
+            TrPage(title = "الترجمة بإيه؟", cards = listOf(ids.map { id ->
+                val on = id == cur
+                val v = if (id == "mlkit" && (try { MlKitTr.packReady("ar") } catch (_: Throwable) { false })) "منزّل" else ""
+                TrRow((if (on) "✓ " else "") + (when (id) { "google" -> "جوجل ترانسليت"; "mlkit" -> "ML Kit"; else -> trShortTr(id) }), TrRouter.statusNote(id), v,
+                    badge = when (id) { "google" -> "G"; "mlkit" -> "ML"; else -> "AI" },
+                    badgeColor = when (id) { "google" -> 0xFF4285F4.toInt(); "mlkit" -> 0xFF2E8B7A.toInt(); else -> 0xFF5B6CF0.toInt() },
+                    onClick = { TrRouter.set(id); again() })
+            }), note = "نفس الاختيار بيتكرر في مونشاين وسينس فويس وOCR والدبلجة. مفيش نسخة تانية منه.",
+                cta = "تم", onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
+        }, onDismiss = { onDone() })
+    }
+
+    /** صفحة 10: أدوات ذكية — بس اللي بتشتغل مع المحرك المختار */
+    private fun trToolsSheet(plug: EnginePlug) {
+        lateinit var dlg: android.app.Dialog
+        dlg = TrSheetUi.show(this, th.isLight, { again ->
+            val tl = try { ToolBox.status(plug.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
+            TrPage(title = "أدوات ذكية", cards = listOf(tl.map { t ->
+                val on = try { ToolBox.toolOn(t.key) } catch (_: Throwable) { null }
+                if (on == null) TrRow(t.name, t.useNote, t.state)
+                else TrRow(t.name, t.useNote, if (on) "شغّال" else "مقفول", toggle = on, onClick = {
+                    try { ToolBox.toolSet(t.key, !on); CheckLog.check(CheckLog.TOPIC_PLAYER, "tool." + t.key, t.name, "تحكم On/Off من شيت المشغّل", if (!on) "اتشغّلت ☑" else "اتقفلت ☐", true) } catch (_: Throwable) {}
+                    again()
+                })
+            }), note = if (tl.isEmpty()) "مفيش أدوات من المركز بتشتغل مع المحرك ده." else "الشيت بيعرض أدوات التفريغ الصوتي بس. اللي مش بتشتغل مع المحرك الحالي مش بتظهر.",
+                cta = "تم", ctaOutline = true, onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
+        })
+    }
+
+    private fun trSheetPortrait(anchor: View, onClosed: (() -> Unit)?) {
+        trAnchor = anchor
+        lateinit var dlg: android.app.Dialog
+        fun closeSheet() { try { dlg.dismiss() } catch (_: Throwable) {} }
+        fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }
+        fun engKey(k: String, n: String) = "eng_" + k + "_" + n
+        fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
+        fun speedNow(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
+        fun setSpeedSt(st: Int) {
+            when (st) {
+                0 -> { EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_bal", "0") }
+                1 -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "1") }
+                else -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "0") }
+            }
+            try { updateTr() } catch (_: Throwable) {}; paintSave()
+        }
+        fun loadEng(k: String) {
+            val sp = Cfg.str(engKey(k, "spd"), ""); if (sp.isNotBlank()) setSpeedSt(sp.toIntOrNull() ?: 1)
+            val dl = Cfg.str(engKey(k, "dia"), "")
+            if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && EngineRegistry.byId(k)?.caps?.dialect == true) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
+        }
+        fun selectEng(kind: String) {
+            EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); say(b.label() + " بيفرّغ الصوت") }
+            loadEng(kind)
+            if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }
+            try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }
+            try { updateTr() } catch (_: Throwable) {}
+            paintSave()
+        }
+        val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
+        val visualEngs = EngineRegistry.ALL.filter { it.caps.imageIn }
+        fun startNow() { langAskedUri = uri?.toString() ?: ""; closeSheet(); trSectionEnforce(); h.post { beginTranslate() } }
+
+        dlg = TrSheetUi.show(this, th.isLight, { again ->
+            val secRaw = Cfg.str("tr_section", "")
+            val tab = if (secRaw == "dub") 2 else if (trSection() == "visual") 1 else 0
+            fun setTab(i: Int) {
+                val sec = when (i) { 1 -> "visual"; 2 -> "dub"; else -> "audio" }
+                Cfg.put("tr_section", sec)
+                if (sec == "visual" && SourceMode.get() == SourceMode.AUDIO) SourceMode.set(SourceMode.VISUAL)
+                if (sec != "visual" && (SourceMode.get() == SourceMode.VISUAL || SourceMode.get() == SourceMode.HARDSUB)) SourceMode.set(SourceMode.AUDIO)
+                val list = if (sec == "visual") visualEngs else audioEngs
+                if (sec != "dub" && list.isNotEmpty() && list.none { it.id == EngineRegistry.current().id }) selectEng(list[0].id)
+                trSectionEnforce(); paintSave(); again()
+            }
+            val tabs = listOf("ترجمة صوتية", "ترجمة بصرية", "دبلجة")
+            fun keysRow(plug: EnginePlug): TrRow = TrRow("المفاتيح", if (plug.keysReady()) plug.keys.summary() else "⚠ مفيش مفتاح للمحرك ده",
+                onClick = { val miss = try { plug.needKey(this) { h.post { again() } } } catch (_: Throwable) { false }; if (!miss) say("🔑 تعديل المفاتيح من «الإعدادات ← المفاتيح»") })
+            fun toggleRows(plug: EnginePlug): List<TrRow> = try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles.map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); again() }) } } catch (_: Throwable) { emptyList() }
+            fun choiceRows(plug: EnginePlug): List<TrRow> = try { plug.choices.filter { it.labels.isNotEmpty() }.map { c ->
+                val cur = EngineRegistry.choiceValue(c)
+                TrRow(c.title, c.labels.joinToString(" · "), c.labels[cur], onClick = { EngineRegistry.setChoice(c.key, (cur + 1) % c.labels.size)?.let { m -> say(m) }; again() })
+            } } catch (_: Throwable) { emptyList() }
+            fun textRows(plug: EnginePlug): List<TrRow> = try { plug.textSettings.filter { plug.textVisible(it.key) }.map { ts ->
+                TrRow(ts.title, ts.hint, plug.textVal(ts.key).ifEmpty { ts.placeholder }, onClick = {
+                    val dv = GDialog(this); dv.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+                    val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
+                    bx.addView(ui.text(ts.title, 15f, th.primary, true))
+                    val et = shField(ts.placeholder, plug.textVal(ts.key))
+                    bx.addView(et, LinearLayout.LayoutParams(-1, -2))
+                    bx.addView(ui.text("💾 حفظ", 14f, th.primary, true).apply { gravity = Gravity.CENTER; minHeight = ui.dp(42); setOnClickListener { plug.setText(ts.key, et.text.toString()); dv.dismiss(); again() } }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+                    dv.setContentView(bx); dv.show()
+                })
+            } } catch (_: Throwable) { emptyList() }
+            fun speedRow(plug: EnginePlug): List<TrRow> {
+                if (plug.speedPresets.isEmpty() || !SourceMode.startPlan().audio) return emptyList()
+                val names = listOf("سريع", "متوازن", "دقيق")
+                val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
+                return listOf(TrRow("السرعة", names.joinToString(" · "), names[cur], onClick = { val n = (cur + 1) % 3; Cfg.put(engKey(plug.id, "spd"), n.toString()); setSpeedSt(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }))
+            }
+            fun dialectRow(plug: EnginePlug): List<TrRow> {
+                if (!plug.caps.dialect) return emptyList()
+                val ds = listOf("فصحى") + TrProfile.dialects()
+                val tx = TrProfile.uiMode() == TrProfile.TX
+                val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"
+                return listOf(TrRow("اللهجة", ds.joinToString(" · "), if (tx) "—" else cd, onClick = {
+                    val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
+                    Cfg.put(engKey(plug.id, "dia"), dl); val pd = curEngDia(); val pm = TrProfile.uiMode()
+                    if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }
+                    engSync(); updateTr(); trLiveApply("dia", pm, pd); paintSave(); again()
+                }))
+            }
+            fun modelRows(plug: EnginePlug): List<TrRow> {
+                val out = ArrayList<TrRow>()
+                val items = try { plug.localModelItems() } catch (_: Throwable) { emptyList() }
+                if (items.isNotEmpty()) {
+                    val curM = try { plug.choices.firstOrNull { it.key == "model" }?.let { EngineRegistry.choiceValue(it) } } catch (_: Throwable) { null } ?: -1
+                    val (lb, ok) = items.getOrNull(curM) ?: items[0]
+                    out.add(TrRow("الموديل", items.joinToString(" · ") { it.first }, lb + (if (ok) " · منزّل" else " · ⬇"), onClick = {
+                        val ready = items.withIndex().filter { it.value.second }.map { it.index }
+                        if (ready.isEmpty()) { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} }
+                        else { val nx = ready.firstOrNull { it > curM } ?: ready[0]; EngineRegistry.setChoice("model", nx)?.let { m -> say(m) }; again() }
+                    }))
+                } else if (plug.hasModelChoice) out.add(TrRow("الموديل", "اختيار من قايمة المحرك", try { plug.modelName() } catch (_: Throwable) { "" }, onClick = { closeSheet(); h.post { modelsPick() } }))
+                return out
+            }
+            fun offboardRow(plug: EnginePlug): List<TrRow> =
+                if (plug.caps.onDevice) listOf(TrRow("مترجم التفريغ", "جوجل · ML Kit أوفلاين", trShortTr(TrRouter.chosen()), onClick = { closeSheet(); h.post { trTranslatorSheet { h.post { trSheetPortrait(anchor, onClosed) } } } })) else emptyList()
+
+            if (tab == 2) {
+                // ===== الدبلجة (صفحات 8-9): أول حاجة بيسأل مصدر النص =====
+                val src = Cfg.str("dub_src", "audio")
+                val ttsOk = try { ToolBox.ttsAvail() } catch (_: Throwable) { false }
+                val spd = Cfg.str("dub_speed", "1.0")
+                val spds = listOf("0.8", "1.0", "1.2", "1.5")
+                val rows = ArrayList<TrRow>()
+                if (src == "audio") {
+                    val ce = EngineRegistry.current()
+                    rows.add(TrRow("المحرك الصوتي", audioEngs.joinToString(" · ") { it.nameAr }, ce.nameAr, onClick = {
+                        if (audioEngs.isNotEmpty()) { val i = audioEngs.indexOfFirst { it.id == ce.id }; selectEng(audioEngs[(i + 1) % audioEngs.size].id); again() }
+                    }))
+                } else if (src == "visual") {
+                    val ve = visualEngs.firstOrNull { it.id == EngineRegistry.current().id } ?: visualEngs.firstOrNull()
+                    if (ve != null) rows.add(TrRow("المحرك البصري", visualEngs.joinToString(" · ") { it.nameAr } + " · OCR", ve.nameAr, onClick = {
+                        val i = visualEngs.indexOfFirst { it.id == ve.id }; selectEng(visualEngs[(i + 1) % visualEngs.size].id); again()
+                    }))
+                } else rows.add(TrRow("ملف الترجمة", "SRT / VTT بتستورده من الجهاز", "استيراد", onClick = { say("📥 استيراد ملف الترجمة للدبلجة جاي في v16.98") }))
+                rows.add(TrRow("صوت Piper", "عربي", if (ttsOk) "جاهز" else "⬇ نزّل", onClick = { if (!ttsOk) { closeSheet(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } } }))
+                rows.add(TrRow("السرعة", spds.joinToString(" · ") { it + "x" }, spd + "x", onClick = { Cfg.put("dub_speed", spds[(spds.indexOf(spd).coerceAtLeast(0) + 1) % spds.size]); again() }))
+                val showTr = Cfg.str("dub_show", "1") == "1"
+                rows.add(TrRow("إظهار الترجمة", "الصوت بيشتغل سواء ظاهرة أو لأ", toggle = showTr, onClick = { Cfg.put("dub_show", if (showTr) "0" else "1"); again() }))
+                TrPage(title = "الدبلجة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "مصدر النص",
+                    chips = listOf(TrChip("محرك صوتي", src == "audio") { Cfg.put("dub_src", "audio"); SourceMode.set(SourceMode.AUDIO); again() },
+                        TrChip("مصدر بصري", src == "visual") { Cfg.put("dub_src", "visual"); SourceMode.set(SourceMode.VISUAL); again() },
+                        TrChip("ملف ترجمة", src == "file") { Cfg.put("dub_src", "file"); again() }),
+                    cards = listOf(rows), note = "Piper بيقرا نص بس. جيميناي وجروك بياخدوا برومبت المتكلمين لتحديد الصوت. (تشغيل الدبلجة بالتوقيت: v16.98)",
+                    cta = "ابدأ الدبلجة", onCta = {
+                        if (!ttsOk) { say("🔊 نزّل «القراءة الصوتية (Piper)» من «المزيد ← مركز الموديلات»") }
+                        else if (src == "file") say("📥 استيراد ملف الترجمة للدبلجة جاي في v16.98")
+                        else { say("🎙 الدبلجة بالتوقيت جاية في v16.98 — دلوقتي بتتولّد الترجمة وتقدر تقراها بـ«قراءة بصوت عالي»"); startNow() }
+                    })
+            } else if (tab == 1) {
+                // ===== الترجمة البصرية (صفحات 5-6) =====
+                val ocrSel = Cfg.str("tr_vis_src", "") == "ocr"
+                val ve = visualEngs.firstOrNull { it.id == EngineRegistry.current().id } ?: visualEngs.firstOrNull()
+                val vm = SourceMode.get()
+                val hyb = vm == SourceMode.HYBRID || vm == SourceMode.HARDHYBRID
+                val chips = ArrayList<TrChip>()
+                if (ve != null) {
+                    chips.add(TrChip(ve.nameAr + " بصري", !ocrSel && !hyb) { Cfg.put("tr_vis_src", ""); SourceMode.set(SourceMode.VISUAL); again() })
+                    chips.add(TrChip(ve.nameAr + " هجين", !ocrSel && hyb) { Cfg.put("tr_vis_src", ""); SourceMode.set(SourceMode.HYBRID); again() })
+                }
+                chips.add(TrChip("OCR / هارد سب", ocrSel) { Cfg.put("tr_vis_src", "ocr"); again() })
+                val rows = ArrayList<TrRow>()
+                var note = "المحركات اللي مش بتاخد صور مش بتظهر هنا."
+                var cta = "ابدأ الترجمة"; var ctaAct: () -> Unit = { startNow() }
+                if (ocrSel) {
+                    rows.add(TrRow("مترجم النص", "جوجل · ML Kit · المحركات اللي مفاتيحها متوصلة", trShortTr(TrRouter.chosen()), onClick = { closeSheet(); h.post { trTranslatorSheet { h.post { trSheetPortrait(anchor, onClosed) } } } }))
+                    note = "المترجم هنا هو نفس مترجم الصوت. أوفلاين = ML Kit بس. لو الترجمة فشلت بيقولك ويطبّق النص المفرّغ. الوضع (تفريغ بس / + ترجمة) ولغة النص بتتسأل بعد الضغط."
+                    ctaAct = { closeSheet(); h.post { hardSubDialog() } }
+                } else if (ve != null) {
+                    rows.add(TrRow("المصدر", "بصري · هجين", if (hyb) "هجين" else "بصري"))
+                    if (visualEngs.size > 1) rows.add(TrRow("المحرك البصري", visualEngs.joinToString(" · ") { it.nameAr }, ve.nameAr, onClick = {
+                        val i = visualEngs.indexOfFirst { it.id == ve.id }; selectEng(visualEngs[(i + 1) % visualEngs.size].id); again()
+                    }))
+                    if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { ve.setVisualScope((vs + 1) % ve.visualScopes.size); again() })) }
+                    rows.add(keysRow(ve))
+                    rows.addAll(toggleRows(ve)); rows.addAll(textRows(ve))
+                } else note = "مفيش محرك بيقبل صورة متاح. استخدم OCR / هارد سب."
+                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "مصدر الصورة", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct)
+            } else {
+                // ===== الترجمة الصوتية (صفحات 1-4) =====
+                val plug = EngineRegistry.current()
+                val chips = audioEngs.map { e -> TrChip(e.nameAr, e.id == plug.id) { if (e.id != plug.id) { selectEng(e.id); again() } } }
+                val rows = ArrayList<TrRow>()
+                if (plug.needsKey) rows.add(keysRow(plug))
+                rows.addAll(modelRows(plug)); rows.addAll(speedRow(plug)); rows.addAll(dialectRow(plug)); rows.addAll(choiceRows(plug)); rows.addAll(offboardRow(plug))
+                val tx = TrProfile.uiMode() == TrProfile.TX
+                rows.add(TrRow("تفريغ بس", "من غير ترجمة", toggle = tx, onClick = { val pm = TrProfile.uiMode(); val pd = curEngDia(); TrProfile.setMode(if (tx) TrProfile.MSA else TrProfile.TX); engSync(); updateTr(); trLiveApply("mode", pm, pd); paintSave(); again() }))
+                rows.addAll(toggleRows(plug)); rows.addAll(textRows(plug))
+                val tl = try { ToolBox.status(plug.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
+                val ttsOk = try { ToolBox.ttsAvail() } catch (_: Throwable) { false }
+                val songOn = Cfg.str("songskip", "0") == "1"
+                val extra = listOf(
+                    TrRow("أدوات ذكية", "تنقية · VAD · ترقيم · تقسيم المتكلمين", if (tl.isEmpty()) "—" else tl.count { it.ok }.toString() + " من " + tl.size, onClick = { closeSheet(); h.post { trToolsSheet(plug) } }),
+                    TrRow("قراءة بصوت عالي", "Piper · قراءة بس", if (ttsOk) (if (ToolBox.reading) "شغّالة" else "جاهز") else "⬇ نزّل", onClick = {
+                        if (!ttsOk) say("🔊 نزّل «القراءة الصوتية (Piper)» من «المزيد ← مركز الموديلات»")
+                        else if (ToolBox.reading) { ToolBox.stopRead(); say("⏹ القراءة اتوقفت"); again() } else { closeSheet(); h.post { readAloudFromHere() } }
+                    }),
+                    TrRow("وضع الأغاني", "تلقائي: بيتخطى الأغاني لما يكتشفها", toggle = songOn, onClick = { Cfg.put("songskip", if (songOn) "0" else "1"); again() }))
+                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chips = chips,
+                    cards = listOf(rows, extra), note = if (plug.keysReady() || !plug.needsKey) "جاهز للبدء. السرعة واللهجة بتتحفظ لكل محرك لوحده." else "⚠ مفيش مفتاح للمحرك ده — اضغط «المفاتيح» تضيفه.",
+                    cta = "ابدأ الترجمة", onCta = { startNow() })
+            }
+        }, onDismiss = { if (onClosed != null) onClosed.invoke() })
+    }
+
     /** (v1432) شاشة «المحرك والترجمة»: كروت المحركات + لوحة تنزل + لاندسكيب · (v1470) الشكل القديم اتحذف بالكامل */
     private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) = trSettingsV2(anchor, onClosed)
     private fun trSettingsV2(anchor: View, onClosed: (() -> Unit)? = null) {
         trAnchor = anchor   // (v1099) T4: بيستخدمه الرجوع من تفريغ لترجمة
         val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (!land && !DeviceUi.isTv(this)) { trSheetPortrait(anchor, onClosed); return }   // (v1697 — بطلب علي) بالطول = شكل الـmockup · اللاندسكيب/التلفزيون = الشيت الحالي
         val d = shDialog(if (land) 760 else 360) { col, close ->
             fun build() {
                 col.removeAllViews()   // (v1374 — بطلب علي) إعادة بناء المحتوى في نفس الشيت من غير وميض قفل/فتح
