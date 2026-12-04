@@ -1672,6 +1672,8 @@ open class PlayerActivity : Activity(), Host {
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
+        add("📺 شوفها بعدين") { queueAdd() }
+        add("📋 قايمة المشاهدة") { queueSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4666,6 +4668,40 @@ open class PlayerActivity : Activity(), Host {
         loopAllOn = !loopAllOn
         try { player.exo()?.repeatMode = if (loopAllOn) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF } catch (_: Throwable) {}
         say(if (loopAllOn) "🔁 الفيديو هيتكرر — «التالي» التلقائي متوقف لحد ما تلغيها" else "✖ تكرار الفيديو اتلغى")
+    }
+
+    // ===== (v1648) 📺 قايمة «شوفها بعدين» =====
+    fun queueAdd() {
+        val u = uri ?: return
+        val fresh = VidQueue.add(this, u.toString(), notifTitle())
+        say(if (fresh) "📺 اتحفظ في «شوفها بعدين» — هتلاقيه في 📋 قايمة المشاهدة" else "📺 الفيديو ده في القايمة أصلا — اتحدّث")
+    }
+    fun queueSheet() {
+        val items = VidQueue.all(this)
+        if (items.isEmpty()) { say("القايمة فاضية — اضغط «📺 شوفها بعدين» وأنت بتتفرج على أي فيديو"); return }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        items.forEachIndexed { i, it ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+            row.addView(ui.text(it.title, 15f, th.primary, false).apply {
+                setPadding(0, ui.dp(6), ui.dp(6), ui.dp(6)); isFocusable = true; isClickable = true
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                setOnClickListener {
+                    wordDlg?.dismiss()
+                    say("▶ " + it.title)
+                    swapVideo(Uri.parse(it.uri))
+                }
+            })
+            row.addView(ui.text("🗑", 17f, th.muted, false).apply {
+                setPadding(ui.dp(8), ui.dp(6), 0, ui.dp(6)); isFocusable = true; isClickable = true
+                setOnClickListener {
+                    VidQueue.remove(this@PlayerActivity, it.uri)
+                    say("🗑 اتشال من القايمة")
+                    wordDlg?.dismiss(); queueSheet()
+                }
+            })
+            col.addView(row)
+        }
+        wordDlg = ui.sheet(this, "📋 قايمة المشاهدة (" + items.size + ")", listOf<View>(col), true)
     }
 
     // ===== (v1631) 💾 حلقات A-B محفوظة =====

@@ -382,3 +382,4 @@ com/tttt/subtitler/EngSenseVoice.kt
 com/tttt/subtitler/ToolBox.kt
 com/tttt/subtitler/KaraokeTool.kt
 com/tttt/subtitler/TvFreeze.kt
+com/tttt/subtitler/VidQueue.kt
