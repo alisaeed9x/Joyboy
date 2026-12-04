@@ -105,6 +105,32 @@ object SubTools {
     private val HI = Regex("\\[[^\\]]{0,60}]")
     private val MUSIC = Regex("[♪♫]+")
     /** تنضيف سطر: وسوم HTML · أقواس وصف الصوت [APPLAUSE] · رموز الموسيقى · مسافات زيادة */
+    /** (v1643) 📊 تقرير جودة ملف الترجمة: عدد الجمل/مدة العرض/أقصى سرعة حروف/أطول وأقصر جملة/أكبر فجوة — أسطر (عنوان، قيمة) */
+    fun report(lines: List<Line>): List<Pair<String, String>> {
+        if (lines.isEmpty()) return listOf("الملف" to "فاضي")
+        val out = ArrayList<Pair<String, String>>()
+        out.add("عدد الجمل" to lines.size.toString())
+        val span = (lines.maxOf { it.end } - lines.minOf { it.start })
+        out.add("بيمتد على" to PlayerLogic.clock((span * 1000).toLong()))
+        var maxCps = 0.0; var maxCpsTxt = ""; var longest: Line? = null; var shortest: Line? = null
+        for (l in lines) {
+            val d = l.end - l.start
+            if (d > 0) { val cps = l.text.length / d; if (cps > maxCps) { maxCps = cps; maxCpsTxt = l.text.take(40) } }
+            if (longest == null || d > longest!!.end - longest!!.start) longest = l
+            if (shortest == null || d < shortest!!.end - shortest!!.start) shortest = l
+        }
+        out.add("أسرع جملة (حرف/ثانية)" to String.format(java.util.Locale.US, "%.1f", maxCps) + (if (maxCps > 25) " ⚠ سريعة أوي" else "") + " — «" + maxCpsTxt + "»")
+        if (longest != null) out.add("أطول عرض لجملة" to String.format(java.util.Locale.US, "%.1f", longest.end - longest.start) + " ث — «" + longest.text.take(40) + "»")
+        if (shortest != null) out.add("أقصر عرض لجملة" to String.format(java.util.Locale.US, "%.1f", shortest.end - shortest.start) + " ث — «" + shortest.text.take(40) + "»")
+        var gap = 0.0; var gapAt = 0.0
+        val sorted = lines.sortedBy { it.start }
+        for (i in 1 until sorted.size) { val g = sorted[i].start - sorted[i - 1].end; if (g > gap) { gap = g; gapAt = sorted[i].start } }
+        if (gap > 1.0) out.add("أكبر فجوة بلا كلام" to String.format(java.util.Locale.US, "%.1f", gap) + " ث عند " + PlayerLogic.clock((gapAt * 1000).toLong()))
+        val overlap = (1 until sorted.size).count { sorted[it].start < sorted[it - 1].end - 0.05 }
+        if (overlap > 0) out.add("جمل متداخلة زمنيًا" to overlap.toString() + " ⚠")
+        return out
+    }
+
     /** (v1642) مطّ زمني بنسبة ثابتة (تحويل 23.976↔25 إطار): كل الأزمنة × factor — الجمل اللي بقت صفرية/سالبة بتتشال */
     fun stretch(lines: List<Line>, factor: Double): List<Line> {
         if (factor <= 0.5 || factor >= 2.0) return lines
@@ -181,6 +207,7 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
         action("⏱", "إزاحة التوقيت", "قدّم أو أخّر كل الجمل برقم واحد (بالثانية أو المللي)") { shiftDialog() }
         action("🎞", "تحويل سرعة الإطارات", "الترجمة بتسبق/تتأخر تدريجيًا كل ما الفيديو يمشي؟ مطّ الأزمنة (23.976↔25 أو نسبة مخصصة)") { stretchDialog() }
         action("🧹", "تنضيف الوسوم", "بيشيل وسوم HTML وأوصاف الصوت [Music] ورموز ♪ والسطور الفاضية") { cleanAll() }
+        action("📊", "تقرير جودة الملف", "عدد الجمل وأسرع سطر وأطول عرض وأكبر فجوة وأي تداخل زمني — بيعرض ويحفظ نسخة نصية") { reportDialog() }
         action("➕", "دمج ملف تاني", "بيحط ملفين في واحد مرتّب من غير تكرار الجمل المتطابقة") { pick(REQ_MERGE) }
         action("💾", "حفظ نسخة UTF-8 مظبوطة", "لو الترميز اتصلّح وقت الفتح — احفظ النسخة المظبوطة") { save(lines, ".utf8.srt") }
         col.addView(ui.text("📂 التنزيلات/Subtitler/Subs", 11f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(4)) })
@@ -277,6 +304,28 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
         }.also { it.isDaemon = true }.start()
     }
 
+    private fun saveTxt(txt: String, suffix: String) {   // (v1643) حفظ نص عادي (تقرير الجودة) في التنزيلات/Subtitler/Subs
+        Thread {
+            try {
+                val name = SubTools.baseName(fileName.ifBlank { "subs" }) + suffix
+                val resolver = act.contentResolver
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val cv = android.content.ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Subtitler/Subs")
+                    }
+                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: throw java.io.IOException("ما قدرتش أكتب في التنزيلات")
+                    resolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } ?: throw java.io.IOException("فشل الكتابة")
+                } else {
+                    @Suppress("DEPRECATION") val dir = java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Subtitler/Subs")
+                    dir.mkdirs(); java.io.File(dir, name).writeText(txt, Charsets.UTF_8)
+                }
+                LogStore.add("📝 SubTools: حفظ تقرير " + name)
+                h.post { Notice.show(act, "✅ اتحفظ «" + name + "» في التنزيلات/Subtitler/Subs", 2600L) }
+            } catch (e: Throwable) { LogStore.err("SubTools:savetxt", e); h.post { Notice.show(act, "⚠ فشل حفظ التقرير", 2400L) } }
+        }.also { it.isDaemon = true }.start()
+    }
+
     private fun shiftDialog() {
         val d = GDialog(act); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val bx = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = ui.box(th.card, th.border, 18) }
@@ -293,6 +342,21 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
                 LogStore.add("📝 SubTools: إزاحة " + v + "ث ← " + lines.size + " جملة")
                 d.dismiss(); paint(); save(lines, ".shifted.srt")
             }
+        }, lp(-1, -2, 8))
+        d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
+    }
+
+    private fun reportDialog() {
+        val rows = SubTools.report(lines)
+        val txt = rows.joinToString("\n") { it.first + ": " + it.second }
+        LogStore.add("📝 SubTools: تقرير " + fileName + " ← " + rows.size + " بند")
+        val d = GDialog(act); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val bx = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = ui.box(th.card, th.border, 18) }
+        bx.addView(ui.text("📊 تقرير «" + fileName + "»", 15.5f, th.primary, true).apply { setPadding(0, 0, 0, dp(6)) })
+        for (r in rows) bx.addView(ui.text(r.first + ":  " + r.second, 13.5f, th.text, false).apply { setPadding(0, dp(3), 0, dp(3)) })
+        bx.addView(ui.text("💾 احفظ التقرير كملف نصي", 14f, th.primary, true).apply {
+            gravity = Gravity.CENTER; minHeight = dp(42)
+            setOnClickListener { saveTxt(txt, ".report.txt"); d.dismiss() }
         }, lp(-1, -2, 8))
         d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
     }

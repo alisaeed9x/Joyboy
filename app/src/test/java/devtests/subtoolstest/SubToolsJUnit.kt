@@ -116,4 +116,20 @@ class SubToolsJUnit {
         val dead = SubTools.stretch(listOf(SubTools.Line(-2.0, -1.0, "ق")), 1.0)   // كلها سالبة
         org.junit.Assert.assertTrue(dead.isEmpty())
     }
+
+    @org.junit.Test
+    fun reportContent() {   // (v1643) تقرير الجودة: الأرقام والتنبيهات مضبوطة
+        val lines = listOf(
+            SubTools.Line(0.0, 1.0, "abcdefghijabcdefghij"),      // 20 حرف/ث
+            SubTools.Line(0.8, 1.4, "abcdefghijabcdefghijabcdefghij"),   // 50 حرف/ث ⚠ + متداخلة مع اللي قبلها
+            SubTools.Line(20.0, 22.0, "سطر عادي")
+        )
+        val r = SubTools.report(lines).toMap()
+        org.junit.Assert.assertEquals("3", r["عدد الجمل"])
+        org.junit.Assert.assertEquals("00:22", r["بيمتد على"])
+        org.junit.Assert.assertTrue(r.getValue("أسرع جملة (حرف/ثانية)").startsWith("50.0 ⚠"))
+        org.junit.Assert.assertEquals("1 ⚠", r["جمل متداخلة زمنيًا"])
+        org.junit.Assert.assertTrue(r.getValue("أكبر فجوة بلا كلام").contains("18.6 ث عند 00:20"))
+        org.junit.Assert.assertEquals(listOf("الملف" to "فاضي"), SubTools.report(emptyList()))
+    }
 }
