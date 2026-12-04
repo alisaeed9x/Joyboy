@@ -4876,21 +4876,21 @@ open class PlayerActivity : Activity(), Host {
         val items = VidQueue.all(this)
         if (items.isEmpty()) { say("القايمة فاضية — اضغط «📺 شوفها بعدين» وأنت بتتفرج على أي فيديو"); return }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        items.forEachIndexed { i, it ->
+        items.forEachIndexed { i, qit ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-            row.addView(ui.text(it.title, 15f, th.primary, false).apply {
+            row.addView(ui.text(qit.title, 15f, th.primary, false).apply {
                 setPadding(0, ui.dp(6), ui.dp(6), ui.dp(6)); isFocusable = true; isClickable = true
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                 setOnClickListener {
                     wordDlg?.dismiss()
-                    say("▶ " + it.title)
-                    swapVideo(Uri.parse(it.uri))
+                    say("▶ " + qit.title)
+                    swapVideo(Uri.parse(qit.uri))
                 }
             })
             row.addView(ui.text("🗑", 17f, th.muted, false).apply {
                 setPadding(ui.dp(8), ui.dp(6), 0, ui.dp(6)); isFocusable = true; isClickable = true
                 setOnClickListener {
-                    VidQueue.remove(this@PlayerActivity, it.uri)
+                    VidQueue.remove(this@PlayerActivity, qit.uri)
                     say("🗑 اتشال من القايمة")
                     wordDlg?.dismiss(); queueSheet()
                 }
@@ -5651,18 +5651,18 @@ open class PlayerActivity : Activity(), Host {
         if (items.isEmpty()) { say("مفيش جمل محفوظة — قف على جملة ودوس «📌 احفظ الجملة دي»"); return }
         val u = uri
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
-        for (it in items.take(50)) {
-            col.addView(ui.text("«" + it.original.trim().take(80) + "»", 14.5f, th.primary, false).apply {
+        for (ln in items.take(50)) {
+            col.addView(ui.text("«" + ln.original.trim().take(80) + "»", 14.5f, th.primary, false).apply {
                 setPadding(0, ui.dp(6), 0, 0); isFocusable = true; isClickable = true
                 setOnClickListener {
-                    if (u != null && u.toString() == it.uri) {
-                        try { player.seekTo(it.startMs); player.play() } catch (_: Throwable) {}
+                    if (u != null && u.toString() == ln.uri) {
+                        try { player.seekTo(ln.startMs); player.play() } catch (_: Throwable) {}
                         wordDlg?.dismiss()
-                    } else say("🎬 من فيديو تاني: «" + it.title + "»")
+                    } else say("🎬 من فيديو تاني: «" + ln.title + "»")
                 }
-                setOnLongClickListener { SavedLines.remove(this@PlayerActivity, it); wordDlg?.dismiss(); say("🗑 الجملة اتمسحت"); savedLinesSheet(); true }
+                setOnLongClickListener { SavedLines.remove(this@PlayerActivity, ln); wordDlg?.dismiss(); say("🗑 الجملة اتمسحت"); savedLinesSheet(); true }
             })
-            val meta = (if (it.translated.isNotBlank()) it.translated.trim().take(80) + "  ·  " else "") + it.title + " · " + PlayerLogic.clock(it.startMs)
+            val meta = (if (ln.translated.isNotBlank()) ln.translated.trim().take(80) + "  ·  " else "") + ln.title + " · " + PlayerLogic.clock(ln.startMs)
             col.addView(ui.text(meta, 11.5f, th.muted, false).apply { setPadding(ui.dp(10), 0, 0, ui.dp(4)) })
         }
         col.addView(ui.text("ضغطة = تقفز للجملة (لو من نفس الفيديو) · مطوّلة = مسح", 11f, th.muted, false).apply { setPadding(0, ui.dp(6), 0, 0) })
@@ -5893,7 +5893,7 @@ open class PlayerActivity : Activity(), Host {
                 chCol.addView(ui.fsBtn("⏭ اللي بعده") { qi++; answered = false; paint(); playCur() })
             })
         }
-        wordDlg = ui.sheet(this, "🎧 اختبار السماع", listOf<View>(col), true) { try { listenPauseR?.let { h.removeCallbacks(it) } } catch (_: Throwable) {} }
+        wordDlg = ui.sheet(this, "🎧 اختبار السماع", listOf<View>(col), true, { try { listenPauseR?.let { h.removeCallbacks(it) } } catch (_: Throwable) {} })
         try { wordDlg?.show() } catch (_: Throwable) {}
         paint(); playCur()
     }
@@ -6138,7 +6138,7 @@ open class PlayerActivity : Activity(), Host {
         col.addView(ui.text("💾 نسخة احتياطية لكل اللي فوق في ملف واحد (التنزيلات/Subtitler)", 13.5f, th.primary, false).apply {
             setPadding(0, ui.dp(10), 0, ui.dp(4)); isFocusable = true; isClickable = true
             setOnClickListener { learnBackupExport() }
-        }
+        })
         wordDlg = ui.sheet(this, "🧹 إدارة بيانات التعلّم", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
