@@ -163,4 +163,21 @@ class SubToolsJUnit {
         org.junit.Assert.assertEquals("", SubTools.toText(emptyList()))
         org.junit.Assert.assertEquals("سطر\nسطرين؟", SubTools.toText(listOf(SubTools.Line(0.0, 1.0, "سطر\nسطرين؟"))).replace(" ", " ", 1))
     }
+
+    @org.junit.Test
+    fun splitLongContent() {   // (v1646) التقسيم: الطويل بيتقسم عند الترقيم، القصير بيفضل، الزمن متناسب
+        val long = SubTools.Line(0.0, 10.0, "a".repeat(40) + ". " + "b".repeat(40))   // 82 حرف → تقسيم
+        val (out, n) = SubTools.splitLong(listOf(long, SubTools.Line(20.0, 22.0, "قصير")))
+        org.junit.Assert.assertEquals(1, n)
+        org.junit.Assert.assertEquals(3, out.size)
+        org.junit.Assert.assertEquals("a".repeat(40) + ".", out[0].text)
+        org.junit.Assert.assertEquals("b".repeat(40), out[1].text)
+        org.junit.Assert.assertEquals(0.0, out[0].start, 0.0001)
+        org.junit.Assert.assertEquals(10.0, out[1].end, 0.0001)
+        org.junit.Assert.assertTrue(out[0].end in 4.5..5.5)   // النصين شبه متساويين → قسمة قريبة من النص
+        org.junit.Assert.assertEquals("قصير", out[2].text)
+        org.junit.Assert.assertEquals(0, SubTools.splitLong(listOf(SubTools.Line(0.0, 3.0, "قصير"))).second)
+        val wide = SubTools.splitLong(listOf(SubTools.Line(0.0, 7.0, "ab")))   // قصير حروفًا لكن طويل زمنًا بلا ترقيم/مسافة → يفضل
+        org.junit.Assert.assertEquals(0, wide.second)
+    }
 }

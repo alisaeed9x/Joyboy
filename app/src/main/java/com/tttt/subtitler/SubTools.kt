@@ -105,6 +105,40 @@ object SubTools {
     private val HI = Regex("\\[[^\\]]{0,60}]")
     private val MUSIC = Regex("[♪♫]+")
     /** تنضيف سطر: وسوم HTML · أقواس وصف الصوت [APPLAUSE] · رموز الموسيقى · مسافات زيادة */
+    /** (v1646) ✂ تقسيم الجمل الطويلة: أطول من 60 حرف أو 6 ثواني بتتقسم عند أقرب علامة ترقيم لنص الجملة (أو مسافة)، والزمن بيتوزع بنسبة طول النص. بيرجع (النتيجة، عدد التقسيمات) */
+    fun splitLong(lines: List<Line>, maxChars: Int = 60, maxDur: Double = 6.0): Pair<List<Line>, Int> {
+        val out = ArrayList<Line>()
+        var splits = 0
+        for (l in lines) {
+            val txt = l.text.replace("\n", " ").trim()
+            val dur = l.end - l.start
+            if (txt.length <= maxChars && dur <= maxDur) { out.add(l); continue }
+            var cut = -1
+            val mid = txt.length / 2
+            for (d in 0..mid) {
+                val a = mid - d; val b = mid + d
+                if (a > 5 && (txt[a] == '.' || txt[a] == '،' || txt[a] == '!' || txt[a] == '؟' || txt[a] == ';' || txt[a] == ',')) { cut = a + 1; break }
+                if (b < txt.length - 5 && (txt[b] == '.' || txt[b] == '،' || txt[b] == '!' || txt[b] == '؟' || txt[b] == ';' || txt[b] == ',')) { cut = b + 1; break }
+            }
+            if (cut < 0) {   // مفيش ترقيم → أقرب مسافة
+                for (d in 0..mid) {
+                    val a = mid - d; val b = mid + d
+                    if (a > 5 && txt[a] == ' ') { cut = a + 1; break }
+                    if (b < txt.length - 5 && txt[b] == ' ') { cut = b + 1; break }
+                }
+            }
+            if (cut < 0 || cut >= txt.length) { out.add(l); continue }   // مفيش مكان مناسب → سيبها
+            val t1 = txt.substring(0, cut).trim(); val t2 = txt.substring(cut).trim()
+            if (t1.isEmpty() || t2.isEmpty()) { out.add(l); continue }
+            val ratio = t1.length.toDouble() / txt.length
+            val tEnd = l.start + dur * ratio
+            out.add(Line(l.start, tEnd, t1))
+            out.add(Line(tEnd, l.end, t2))
+            splits++
+        }
+        return out to splits
+    }
+
     /** (v1645) 📄 تصدير نص مقروء: الجمل بالترتيب من غير توقيتات، والمتكرر حرفيًا ورا بعض بيتاخد مرة واحدة */
     fun toText(lines: List<Line>): String {
         val sb = StringBuilder()
@@ -243,6 +277,15 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
         action("🎞", "تحويل سرعة الإطارات", "الترجمة بتسبق/تتأخر تدريجيًا كل ما الفيديو يمشي؟ مطّ الأزمنة (23.976↔25 أو نسبة مخصصة)") { stretchDialog() }
         action("🧹", "تنضيف الوسوم", "بيشيل وسوم HTML وأوصاف الصوت [Music] ورموز ♪ والسطور الفاضية") { cleanAll() }
         action("📊", "تقرير جودة الملف", "عدد الجمل وأسرع سطر وأطول عرض وأكبر فجوة وأي تداخل زمني — بيعرض ويحفظ نسخة نصية") { reportDialog() }
+        action("✂", "قسّم الجمل الطويلة", "الجمل الأطول من 60 حرف أو 6 ثواني بتتقسم عند الترقيم أو مسافة قريبة من النص — بتتحفظ ‎.split.srt") {
+            if (lines.isEmpty()) { Notice.show(act, "افتح ملف ترجمة الأول", 2200L); return@action }
+            val (out, n) = SubTools.splitLong(lines)
+            if (n == 0) { Notice.show(act, "مفيش جمل طويلة محتاجة تقسيم", 2400L); return@action }
+            lines = out
+            info.text = "📄 " + fileName + " · " + lines.size + " جملة بعد تقسيم " + n + " جملة"
+            LogStore.add("📝 SubTools: تقسيم " + n + " جملة طويلة في " + fileName)
+            save(out, ".split.srt")
+        }
         action("📄", "استخرج النص مقروء", "بيحوّل الترجمة لنص متصل من غير توقيتات ولا تكرار — للقراءة أو المشاركة — وبيحفظه ‎.txt") {
             if (lines.isEmpty()) { Notice.show(act, "افتح ملف ترجمة الأول", 2200L); return@action }
             val txt = SubTools.toText(lines)
