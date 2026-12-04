@@ -266,12 +266,12 @@ class GemFastTr(
     private fun waitIfPaused() { while (paused && !stopped) nap(200) }
 
     private fun runAll() {
-        if (conf.keys.isEmpty() && conf.backup.isEmpty()) { host.log("⚠ [محرك ٢] مفيش مفاتيح Gemini"); host.notice("⚠ مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); return }
+        if (conf.keys.isEmpty() && conf.backup.isEmpty()) { host.log("⚠ [محرك ٢] مفيش مفاتيح Gemini"); host.notice("⚠ مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); eng.setFatal("مفيش مفتاح جيميناي — ضيف واحد من الإعدادات ← المفاتيح"); return }   // (v1604) نفس عيلة الرجوع الصامت
         val s: AudioSource = synchronized(srcLock) { openSrc() }
         var dur = try { s.durationSec() } catch (_: Throwable) { 0.0 }
         var waited = 0
         while (dur <= 0.0 && waited < 20 && !stopped) { dur = host.playerDuration(); if (dur <= 0.0) nap(300); waited++ }
-        if (dur <= 0.0) { host.log("⚠ [محرك ٢] مدة الفيديو لسه مش معروفة"); host.notice("⚠ مدة الفيديو لسه مش معروفة — جرّب تاني بعد ثانية"); return }
+        if (dur <= 0.0) { host.log("⚠ [محرك ٢] مدة الفيديو لسه مش معروفة"); host.notice("⚠ مدة الفيديو لسه مش معروفة — جرّب تاني بعد ثانية"); eng.setFatal("مدة الفيديو لسه مش معروفة — جرّب تاني بعد ثانية"); return }   // (v1604)
         var n = 0
         while (eng.chunkStartSec(n) < dur) n++
         total = n
