@@ -41,4 +41,18 @@ class VidQueueJUnit {
         org.junit.Assert.assertEquals(1, out.size)
         org.junit.Assert.assertEquals("سليم", out[0].title)
     }
+
+    @org.junit.Test
+    fun nextAfterFollowsOrder() {
+        val a = VidQueue.Item("content://a", "الأول", 1L)
+        val b = VidQueue.Item("content://b", "التاني", 2L)
+        val c = VidQueue.Item("content://c", "التالت", 3L)
+        val l = listOf(a, b, c)
+        org.junit.Assert.assertEquals(b, VidQueue.nextAfter(l, "content://a"))
+        org.junit.Assert.assertEquals(c, VidQueue.nextAfter(l, "content://b"))
+        org.junit.Assert.assertNull(VidQueue.nextAfter(l, "content://c"))            // الأخير مفيش بعده
+        org.junit.Assert.assertNull(VidQueue.nextAfter(l, "content://not-there"))   // الحالي مش في القايمة
+        org.junit.Assert.assertNull(VidQueue.nextAfter(l, null))
+        org.junit.Assert.assertNull(VidQueue.nextAfter(emptyList(), "content://a"))
+    }
 }

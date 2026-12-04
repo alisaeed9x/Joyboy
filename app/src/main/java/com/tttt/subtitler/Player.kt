@@ -4897,7 +4897,15 @@ open class PlayerActivity : Activity(), Host {
             })
             col.addView(row)
         }
-        wordDlg = ui.sheet(this, "📋 قايمة المشاهدة (" + items.size + ")", listOf<View>(col), true)
+        // (v1673) زرار التشغيل بالتتابع
+        val on = Cfg.str("queue_autoplay", "0") == "1"
+        val foot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        foot.addView(ui.fsBtn(if (on) "✖ وقف التشغيل بالتتابع" else "▶ شغّل القايمة بالتتابع") {
+            Cfg.put("queue_autoplay", if (on) "0" else "1")
+            say(if (on) "✖ التشغيل بالتتابع متوقف" else "▶ التشغيل بالتتابع شغّال — كل فيديو يخلص، اللي بعده في القايمة يشتغل لوحده")
+            wordDlg?.dismiss(); queueSheet()
+        })
+        wordDlg = ui.sheet(this, "📋 قايمة المشاهدة (" + items.size + ")", listOf<View>(col), true, {}, 0f, false, listOf<View>(foot))
     }
 
     // ===== (v1631) 💾 حلقات A-B محفوظة =====
@@ -6300,6 +6308,19 @@ open class PlayerActivity : Activity(), Host {
                 } else playNextYt(n)
             }
             return
+        }
+        // (v1673) ▶ قايمة «شوفها بعدين» بالتتابع: لو الحالي في القايمة، نسحبه ونشغّل اللي بعده
+        if (Cfg.str("queue_autoplay", "0") == "1") {
+            val cur = uri?.toString()
+            if (cur != null) {
+                val items = VidQueue.all(this)
+                val nx = VidQueue.nextAfter(items, cur)
+                if (items.any { it.uri == cur }) {
+                    VidQueue.remove(this, cur)
+                    if (nx != null) { showNextUp(nx.title, 5000L) { swapVideo(Uri.parse(nx.uri)) }; return }
+                    say("📋 قايمة المشاهدة خلصت 🎉")
+                }
+            }
         }
         if (!hasNextEpisode()) { endButtons(); return }
         if (Cfg.str("autoplay_next", "1") != "1") { stepEpisode(1); return }

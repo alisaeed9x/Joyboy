@@ -28,6 +28,14 @@ object VidQueue {
         return arr.toString()
     }
 
+    /** (v1673) ▶ تشغيل القايمة بالتتابع: الفيديو اللي بعد الحالي في القايمة (null لو الحالي مش فيها أو هو الأخير). */
+    fun nextAfter(l: List<Item>, current: String?): Item? {
+        if (current == null) return null
+        val i = l.indexOfFirst { it.uri == current }
+        if (i < 0) return null
+        return l.getOrNull(i + 1)
+    }
+
     fun fromJson(txt: String): ArrayList<Item> {
         val out = ArrayList<Item>()
         val arr = JSONArray(txt)
