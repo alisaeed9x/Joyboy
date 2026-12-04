@@ -1656,6 +1656,8 @@ open class PlayerActivity : Activity(), Host {
         add("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordBookSheet() }
         add("📚 كلمات الفيديو (الأكثر تكرارًا)") { videoWordsSheet() }
         add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
+        if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
+        if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4811,6 +4813,34 @@ open class PlayerActivity : Activity(), Host {
             shadowIdx = i
             try { player.pause(); Notice.show(this, "🗣 ردّد الجملة ودوّس ▶", 1500L) } catch (_: Throwable) {}
         }
+    }
+
+    /** (v1613) 🔖 علامة على اللحظة الحالية: وصفها تلقائيًا الجملة الظاهرة (أو الوقت) — أقرب من ٥ ثواني لعلامة قديمة بيحدّثها */
+    fun vidMarkAdd() {
+        val u = uri ?: return
+        val ms = try { player.currentPosition } catch (_: Throwable) { cur }
+        val pos = ms / 1000.0
+        val line = try { if (::engine.isInitialized) engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 0.5 }?.let { it.translated.ifBlank { it.original } } else null } catch (_: Throwable) { null }?.take(80)
+        val label = if (!line.isNullOrBlank()) line else "علامة"
+        val fresh = VidMarks.add(this, u.toString(), VidMarks.Mark(ms, label, System.currentTimeMillis()))
+        say(if (fresh) "🔖 علامة اتحفظت عند " + PlayerLogic.clock(ms) else "🔖 العلامة القريبة اتحدّثت (" + PlayerLogic.clock(ms) + ")")
+    }
+    fun vidMarksSheet() {
+        val u = uri ?: return
+        val key = u.toString()
+        val marks = VidMarks.all(this, key)
+        if (marks.isEmpty()) { say("مفيش علامات على الفيديو ده"); return }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (m in marks) {
+            col.addView(ui.fsBtn("⏱ " + PlayerLogic.clock(m.ms) + "  ·  " + m.label) { _ ->
+                wordDlg?.dismiss()
+                try { player.seekTo(m.ms); player.play() } catch (_: Throwable) {}
+            }.apply { setOnLongClickListener { VidMarks.remove(this@PlayerActivity, key, m.ms); wordDlg?.dismiss(); say("🗑 العلامة اتمسحت"); true } })
+        }
+        col.addView(ui.text("ضغطة مطوّلة على أي علامة بتمسحها", 11f, th.muted, false).apply { setPadding(0, ui.dp(6), 0, 0) })
+        val footer = listOf<View>(ui.fsBtn("🗑 مسح كل العلامات") { _ -> VidMarks.clear(this@PlayerActivity, key); wordDlg?.dismiss(); say("🗑 كل العلامات اتمسحت") })
+        wordDlg = ui.sheet(this, "🔖 علامات الفيديو (" + marks.size + ")", listOf<View>(col), true, {}, 0f, false, footer)
+        try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
     /** (v469) B9: استخراج الفصول من نص وصف — سطور تبدأ بطابع زمني (0:00 / 12:34 / 1:02:03) وبعدها عنوان */

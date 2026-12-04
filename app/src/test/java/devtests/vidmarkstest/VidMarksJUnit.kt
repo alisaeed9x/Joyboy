@@ -1,0 +1,39 @@
+package devtests.vidmarkstest
+
+import com.tttt.subtitler.VidMarks
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+
+/** (v1613) اختبار علامات الفيديو: تأكيدات محتوى قاطعة على الدمج/الترتيب/التسلسل — مش عدّادات. */
+class VidMarksJUnit {
+    @org.junit.Test
+    fun mergeReplacesNearbyAndSorts() {
+        val list = ArrayList<VidMarks.Mark>()
+        assertTrue(VidMarks.merge(list, VidMarks.Mark(60_000L, "أول", 1L)))
+        assertTrue(VidMarks.merge(list, VidMarks.Mark(10_000L, "تاني", 2L)))
+        // 61.5ث أقرب من ٥ ثواني للـ60ث ← تحديث مش إضافة
+        assertFalse(VidMarks.merge(list, VidMarks.Mark(61_500L, "محدّثة", 3L)))
+        assertEquals(2, list.size)
+        // مرتبة بالزمن، والعلامة القريبة اتبدلت بالجديدة
+        assertEquals(listOf(10_000L, 61_500L), list.map { it.ms })
+        assertEquals("محدّثة", list[1].label)
+        // 66.6ث أبعد من ٥ ثواني عن 61.5ث ← إضافة جديدة
+        assertTrue(VidMarks.merge(list, VidMarks.Mark(66_600L, "تالتة", 4L)))
+        assertEquals(3, list.size)
+    }
+
+    @org.junit.Test
+    fun jsonRoundTrip() {
+        val src = mapOf(
+            "file:///a.mp4" to listOf(VidMarks.Mark(5_000L, "جملة «مهم»", 100L), VidMarks.Mark(90_000L, "تانية", 200L)),
+            "content://b" to listOf(VidMarks.Mark(1_000L, "", 300L))
+        )
+        val back = VidMarks.fromJson(VidMarks.toJson(src))
+        assertEquals(2, back.size)
+        assertEquals(listOf(5_000L, 90_000L), back["file:///a.mp4"]!!.map { it.ms })
+        assertEquals("جملة «مهم»", back["file:///a.mp4"]!![0].label)
+        assertEquals(300L, back["content://b"]!![0].ts)
+        assertTrue(back["content://b"]!![0].label.isEmpty())
+    }
+}
