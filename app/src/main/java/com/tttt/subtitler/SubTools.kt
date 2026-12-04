@@ -213,7 +213,7 @@ object SubTools {
 
     /** (v1642) مطّ زمني بنسبة ثابتة (تحويل 23.976↔25 إطار): كل الأزمنة × factor — الجمل اللي بقت صفرية/سالبة بتتشال */
     fun stretch(lines: List<Line>, factor: Double): List<Line> {
-        if (factor <= 0.5 || factor >= 2.0) return lines
+        if (factor < 0.5 || factor > 2.0) return lines
         return lines.mapNotNull { l ->
             val st = l.start * factor; val en = l.end * factor
             if (en <= 0.0 || en <= st) null else Line(st, en, l.text)

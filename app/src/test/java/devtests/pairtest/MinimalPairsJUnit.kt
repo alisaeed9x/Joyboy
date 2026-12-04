@@ -21,7 +21,7 @@ class MinimalPairsJUnit {
     @org.junit.Test
     fun deterministicSeed() {
         org.junit.Assert.assertEquals(MinimalPairs.items(5, 99L), MinimalPairs.items(5, 99L))
-        org.junit.Assert.assertEquals(30, MinimalPairs.items(50, 1L).size)   // الحد الأقصى = عدد الأزواج
+        org.junit.Assert.assertEquals(MinimalPairs.PAIRS.size, MinimalPairs.items(50, 1L).size)   // الحد الأقصى = عدد الأزواج
     }
 
     @org.junit.Test

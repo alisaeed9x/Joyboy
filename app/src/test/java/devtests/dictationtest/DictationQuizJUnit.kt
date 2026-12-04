@@ -20,7 +20,7 @@ class DictationQuizJUnit {
 
         val half = DictationQuiz.score("one two three four", "one two")
         org.junit.Assert.assertEquals(50, half.pct)
-        org.junit.Assert.assertEquals(listOf("three", "four"), half.missing.sorted())
+        org.junit.Assert.assertEquals(listOf("four", "three"), half.missing.sorted())
         org.junit.Assert.assertTrue(half.extra.isEmpty())
 
         val ex = DictationQuiz.score("one two", "one two three")
