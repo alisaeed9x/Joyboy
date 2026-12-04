@@ -50,15 +50,26 @@ class SwipeFrame(ctx: android.content.Context) : android.widget.FrameLayout(ctx)
     private var x0 = 0f
     private var y0 = 0f
     private var fired = false
+    private var blocked = false   // (v1696 — بطلب علي) اللمسة بدأت فوق شريط أفقي ماركّه NO_SWIPE (رف «الكل»): السويب بين التابات ما يتخطفش منه
     private var vt: android.view.VelocityTracker? = null
+
+    companion object {
+        const val NO_SWIPE = "noswipe"
+        private fun hitsNoSwipe(v: android.view.View, x: Int, y: Int): Boolean {
+            if (v.visibility != android.view.View.VISIBLE) return false
+            if (v.tag == NO_SWIPE) { val r = android.graphics.Rect(); return v.getGlobalVisibleRect(r) && r.contains(x, y) }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) if (hitsNoSwipe(v.getChildAt(i), x, y)) return true
+            return false
+        }
+    }
 
     override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean {
         if (!enabledSwipe()) return false
         when (e.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; fired = false; vt?.recycle(); vt = android.view.VelocityTracker.obtain(); vt?.addMovement(e) }
+            android.view.MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; fired = false; blocked = hitsNoSwipe(this, e.rawX.toInt(), e.rawY.toInt()); vt?.recycle(); vt = android.view.VelocityTracker.obtain(); vt?.addMovement(e) }
             android.view.MotionEvent.ACTION_MOVE -> {
                 vt?.addMovement(e)
-                if (!fired) {
+                if (!fired && !blocked) {
                     val dx = e.x - x0; val dy = e.y - y0
                     if (Math.abs(dx) > 80f * d && Math.abs(dx) > 2.5f * Math.abs(dy)) {
                         vt?.computeCurrentVelocity(1000)

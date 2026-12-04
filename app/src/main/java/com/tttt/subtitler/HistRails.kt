@@ -98,7 +98,7 @@ object HistRails {
                 tbox.addView(bar, FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.BOTTOM))
             }
             val tt = ui.text(title, 11.5f, th.text, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
-            val mt = ui.text(meta, 10f, if (bad) th.danger else th.muted, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+            val mt = ui.text(meta, 10f, if (bad) th.danger else th.muted, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setHorizontallyScrolling(false); setPadding(0, 0, 0, ui.dp(2)) }
             val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; foreground = YtSkin.ripple(true) }
             cell.addView(tbox, LinearLayout.LayoutParams(cw, chh))
             cell.addView(tt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
@@ -157,8 +157,8 @@ object HistRails {
             val yid = Recents.ytIdOf(r)
             val pct = if (r.durSec > 0.0 && r.posSec > 0.0) (r.posSec * 100.0 / r.durSec).toInt() else 0
             val emoji = if (yid != null) "▶" else if (r.uri.isNotEmpty()) "🎬" else "🌐"
-            val prog = if (pct > 0) "$pct% اتشاف" else if (r.durSec > 0.0) "من الأول" else ""
-            val meta = listOf(ago(r.ts), prog).filter { it.isNotEmpty() }.joinToString(" · ")
+            // (v1696 — بطلب علي) سطر الـ«% اتشاف» كان بيتقص/يتداخل تحت اسم من سطرين — النسبة بقت في الشريط بس، والسطر: كام دقيقة + من إمتى
+            val meta = listOf(AllRail.minutesTxt(r.durSec).removePrefix("⏱ "), ago(r.ts)).filter { it.isNotEmpty() }.joinToString(" · ")
             return card(r.title.ifBlank { Recents.titleOf(r.id) }, meta, fmtT(r.durSec), pct, emoji, false, { iv -> phoneThumb(r, iv) },
                 { openRecent(r) },
                 { menu(r.title, listOf("▶ تشغيل" to { openRecent(r) }, "🗑 شيله من السجل" to { Recents.drop(act, r.id); render() })) })
@@ -198,7 +198,7 @@ object HistRails {
                         if (res == null) { slot.addView(ui.text("📺 ما قدرتش أجيب قايمة التلفزيون", 12f, th.muted).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) }); return@runOnUiThread }
                         val cs = res.take(CAP).map { x ->
                             val pct = if (x.dur > 0.0 && x.pos > 0.0) (x.pos * 100.0 / x.dur).toInt() else 0
-                            val meta = if (pct > 0) "$pct% اتشاف" else if (x.dur > 0.0) "من الأول" else ""
+                            val meta = AllRail.minutesTxt(x.dur).removePrefix("⏱ ")
                             card(x.title, meta, fmtT(x.dur), pct, "📺", false, { iv ->
                                 if (x.ytid.isNotEmpty()) Glide.with(act).load(LinkThumb.ytThumb(x.ytid)).centerCrop().into(iv)
                                 else Thread {

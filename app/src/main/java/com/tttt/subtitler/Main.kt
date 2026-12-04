@@ -635,6 +635,7 @@ class MainActivity : Activity() {
         lib.onTrim = { v -> if (!tvItem(v)) ops.trim(v) }   // (v1607)
         lib.onShareMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) ops.shareMany(vs) }
         lib.onPlayWeb = { w -> save(); playWeb(w) }
+        lib.onOpenRecent = { r -> try { val yid = Recents.ytIdOf(r); when { yid != null -> playYt(yid, r.title, false); r.uri.isNotEmpty() -> play("", android.net.Uri.parse(r.uri), true); else -> openLink(r.url) } } catch (e: Throwable) { LogStore.err("Main:allRailOpen", e) } }   // (v1696) رف «الكل» في الميديا
         saveFn = { save() }
         lib.onYtHistory = { showYtHistory() }   // (v407) شريحة «🕘 سجل يوتيوب» في فولدر المصطادة
         lib.onDelete = { v -> if (!tvItem(v)) ops.delete(v) }

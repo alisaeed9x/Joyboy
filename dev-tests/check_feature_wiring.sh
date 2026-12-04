@@ -39,10 +39,16 @@ for f in EngMoon.kt EngSenseVoice.kt; do
   grep -q 'GFreeTr\.translate' "$SRC/$f" 2>/dev/null && RED=$(printf '%s\n%s\n' "$RED" "$f لسه بينادى GFreeTr.translate مباشرة")
 done
 
+# 8) (v1696) القسم/المحرك/المصدر: كل بدء من شيت المشغّل يعدّي على trSectionEnforce · رف «الكل» بالميديا ماركّه NO_SWIPE (السويب بين التابات) ومفيش كارت المصطادة القديم
+grep -q 'trSectionEnforce()' "$SRC/Player.kt" 2>/dev/null || RED=$(printf '%s\n%s\n' "$RED" "Player.kt: مفيش trSectionEnforce (زرار ابدأ ممكن يعلّق بمحرك/مصدر مش متّسقين)")
+grep -q 'SwipeFrame.NO_SWIPE' "$SRC/AllRail.kt" 2>/dev/null || RED=$(printf '%s\n%s\n' "$RED" "AllRail.kt: الرف الأفقي مش ماركّه NO_SWIPE (السحب عليه هيبدّل لتاب الموسيقى)")
+grep -q 'hitsNoSwipe' "$SRC/MediaSwitch.kt" 2>/dev/null || RED=$(printf '%s\n%s\n' "$RED" "SwipeFrame مابيحترمش NO_SWIPE")
+grep -q 'listOf<Any>(webFolder)' "$SRC/LibraryUi.kt" 2>/dev/null && RED=$(printf '%s\n%s\n' "$RED" "كارت «الفيديوهات المصطادة» رجع في صف الميديا (اتشال بطلب علي)")
+
 if [ -n "$RED" ]; then
   printf '%s\n' "❌ بوابة التوصيل:"
   printf '%s\n' "$RED" | grep -v '^$' | sed 's|^|   - |'
   exit 1
 fi
-printf '%s\n' "✅ بوابة التوصيل: صفر كسور (1-7)"
+printf '%s\n' "✅ بوابة التوصيل: صفر كسور (1-8)"
 exit 0

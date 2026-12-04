@@ -1411,7 +1411,16 @@ open class PlayerActivity : Activity(), Host {
                 if (res.error.isNotEmpty() && res.cues.isEmpty()) { sfNote("⚠ OCR: " + res.error.take(90), 7000L); return@Thread }
                 if (res.cues.isEmpty()) { sfNote("📷 ما لقيتش نص محروق في الفيديو ده", 5000L); return@Thread }
                 if (res.error.isNotEmpty()) sfNote("⚠ OCR وقف بدري: " + res.error.take(70) + " — اتطبّق اللي اتقرا", 6000L)
-                sfApply(res.cues, SubFileTr.Out(res.cues.map { "" }, 0, ""), "OCR")
+                // (v1696 — بطلب علي) «تفريغ + ترجمة» بالـOCR: المترجم المختار بيترجم فعلًا (كان بيتسجّل في اللوج بس ومابيترجمش) — مفيش fallback صامت: لو فشل بنقول والنص الأصلي يتطبّق
+                var ocrOut = SubFileTr.Out(res.cues.map { "" }, 0, "")
+                if (translator != null) {
+                    sfNote("🌐 بترجم النص المستخرج (" + TrRouter.label(translator) + ")…", 4000L)
+                    val trs = try { TrRouter.translateAs(translator, res.cues.map { it.text }, "") { m -> LogStore.add(m) } } catch (t: Throwable) { LogStore.err("Player:ocrTr", t); res.cues.map { null } }
+                    val okN = trs.count { !it.isNullOrBlank() }
+                    if (okN == 0) sfNote("⚠ المترجم (" + TrRouter.label(translator) + ") ما رجّعش ترجمة — اتطبّق النص المستخرج من غير ترجمة", 7000L)
+                    ocrOut = SubFileTr.Out(res.cues.indices.map { trs.getOrNull(it) ?: "" }, res.cues.size - okN, "")
+                }
+                sfApply(res.cues, ocrOut, "OCR")
                 LogStore.add("🔤 هارد صب OCR: خلص · اتقرا " + res.reads + " سطر من " + res.frames + " فريم → " + res.cues.size + " سطر نهائي بعد الدمج" + (if (res.reads == 0) " · شغّالة بس بدون تأثير" else ""))   // (v1694 — بطلب علي) قياس فعلي في اللوج
                 sfNote("✅ اتستخرج " + res.cues.size + " سطر بالـOCR (اتقرا " + res.reads + " من " + res.frames + " فريم). ما اتجرّبش على جهاز", 6000L)
                 ok = true
@@ -3129,14 +3138,14 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         if (startGateAsk(gateWantOf(SourceMode.startPlan()), auto) { beginTranslate(false) }) return
         // (v1695 — بطلب علي ١٠:٢٨م) مفيش نت والمحرك المختار أونلاين: سؤال واضح بدل الفشل الصامت — «جرّب موديل تاني» بيفتح الأوفلاين بس
-        if (!auto && !NetWait.isOnline(this)) {
+        if (!auto && SourceMode.startPlan().audio && !NetWait.isOnline(this)) {   // (v1696) الأسئلة دي للمسار الصوتي بس — في البصري كانت بتتفتح وتعلّق البدء
             val curOff = try { EngineRegistry.current() } catch (_: Throwable) { null }
             if (curOff != null && !curOff.caps.onDevice) { offlineEngineAsk(); return }
         }
         // (v1695 — بطلب علي ١٠:٢٨م) موديل تفريغ على الجهاز + وضع ترجمة: «دي موديلات تفريغ بس — تترجم بإيه؟» والاختيار بيتخزن في TrRouter. أوفلاين = ML Kit بس.
         run {
             val curTr = try { EngineRegistry.current() } catch (_: Throwable) { null }
-            if (!auto && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX) {
+            if (!auto && SourceMode.startPlan().audio && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX) {
                 offboardTranslatorAsk { offboardJustPicked = true; h.post { beginTranslate(false) } }; return
             }
             offboardJustPicked = false
@@ -4024,6 +4033,26 @@ open class PlayerActivity : Activity(), Host {
 
 
 
+    /** (v1696) القسم الحالي: بصري لو المصدر المحفوظ بصري/هاردسب، غير كده المحفوظ (الافتراضي صوتي) */
+    private fun trSection(): String {
+        val m = SourceMode.get()
+        if (m == SourceMode.VISUAL || m == SourceMode.HARDSUB) return "visual"   // المصدر بصري بس = القسم بصري دايمًا (حتى لو اتغيّر من بريست/هارد صب)
+        return if (Cfg.str("tr_section", "") == "visual") "visual" else "audio"
+    }
+    /** (v1696) توحيد القسم مع المحرك قبل بدء الشيت: صوتي ← المصدر مش بصري بس · بصري ← المحرك لازم ياخد صورة. ده اللي كان بيعلّق «ابدأ» (قسم/مصدر بصري ومحرك صوتي بس). HYBRID/AUDIO جوه القسم البصري مسموحين (جيميناي بصري/هجين/صوتي). */
+    private fun trSectionEnforce() {
+        try {
+            val sec = trSection()
+            val m = SourceMode.get()
+            if (sec == "visual" && !EngineRegistry.current().caps.imageIn) {
+                val v = EngineRegistry.ALL.firstOrNull { it.caps.imageIn }
+                if (v != null) { EngineRegistry.select(v.id); LogStore.add("🎯 قسم بصري: المحرك اتبدّل لمحرك بياخد صورة (" + v.nameAr + ")") }
+                else { SourceMode.set(SourceMode.AUDIO); LogStore.add("🎯 مفيش محرك بصري — رجعت للمصدر الصوتي") }
+            }
+            if (sec == "audio" && (m == SourceMode.VISUAL || m == SourceMode.HARDSUB)) { SourceMode.set(SourceMode.AUDIO); LogStore.add("🎯 قسم صوتي: المصدر اتظبط على صوتي") }
+        } catch (e: Throwable) { LogStore.err("Player:secEnforce", e) }
+    }
+
     /** (v1432) شاشة «المحرك والترجمة»: كروت المحركات + لوحة تنزل + لاندسكيب · (v1470) الشكل القديم اتحذف بالكامل */
     private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) = trSettingsV2(anchor, onClosed)
     private fun trSettingsV2(anchor: View, onClosed: (() -> Unit)? = null) {
@@ -4067,6 +4096,21 @@ open class PlayerActivity : Activity(), Host {
                     if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }   // (v1532) محرك من غير لهجة: رجوع لفصحى بدل وضع لهجة ميت
                     try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1532) جلسة المحرك الجديد
                     try { updateTr() } catch (_: Throwable) {}   // (v1532) زرار «ترجم» بتاع المحرك الجديد يظهر فورًا
+                    paintSave(); again()
+                }
+
+                // (v1696 — بطلب علي ١٠:٤٤م) قسمين فوق: 🎙 ترجمة صوتية · 👁 ترجمة بصرية (الدبلجة قسم تالت بيتضاف في بيلد لاحق). القسم + المحرك + المصدر + زرار البدء من نقطة واحدة (trSection)
+                val section = trSection()
+                val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
+                val visualEngs = EngineRegistry.ALL.filter { it.caps.imageIn }
+                fun setSection(sec: String) {
+                    if (sec == section) return
+                    Cfg.put("tr_section", sec)
+                    if (sec == "visual" && SourceMode.get() == SourceMode.AUDIO) SourceMode.set(SourceMode.VISUAL)
+                    if (sec == "audio" && (SourceMode.get() == SourceMode.VISUAL || SourceMode.get() == SourceMode.HARDSUB)) SourceMode.set(SourceMode.AUDIO)
+                    val list = if (sec == "visual") visualEngs else audioEngs
+                    if (list.isNotEmpty() && list.none { it.id == EngineRegistry.current().id }) selectEngine(list[0].id)   // محرك القسم الجديد — مفيش محرك من القسم التاني فاضل مختار
+                    trSectionEnforce()
                     paintSave(); again()
                 }
 
@@ -4240,7 +4284,9 @@ open class PlayerActivity : Activity(), Host {
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6)) }
                 }
                 // (v1695 — بطلب علي ١٠:٢٨م) ليبل «أوفلاين» لمحركات الجهاز و«بصري» للي بياخد صورة — من الـ caps مش بالاسم
-                val kinds = EngineRegistry.ALL.map { p -> p.id to (p.nameAr + (if (p.caps.onDevice) " · أوفلاين" else "") + (if (p.caps.imageIn) " · بصري" else "")) }
+                val kinds = (if (section == "visual") visualEngs else audioEngs).map { p -> p.id to (p.nameAr + (if (p.caps.onDevice) " · أوفلاين" else "") + (if (p.caps.imageIn) " · بصري" else "")) }
+                col.addView(segRow(listOf("🎙 ترجمة صوتية", "👁 ترجمة بصرية"), if (section == "visual") 1 else 0) { i -> setSection(if (i == 1) "visual" else "audio") }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
+                if (section == "visual") col.addView(shRow("📷 OCR / هارد صب", "قراءة على الجهاز · وبتختار مترجم النص بعد الاستخراج", true) { close(); h.post { hardSubDialog() } })
                 run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -4265,7 +4311,7 @@ open class PlayerActivity : Activity(), Host {
                 col.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
                     fun lp(w: Float) = LinearLayout.LayoutParams(0, ui.dp(36), w).apply { setMargins(ui.dp(2), ui.dp(3), ui.dp(2), ui.dp(1)) }
-                    addView(shBtn("ابدأ الترجمة", engColor(sttSel)) { langAskedUri = uri?.toString() ?: ""; close(); h.post { beginTranslate() } }, lp(2f))
+                    addView(shBtn("ابدأ الترجمة", engColor(sttSel)) { langAskedUri = uri?.toString() ?: ""; close(); trSectionEnforce(); h.post { beginTranslate() } }, lp(2f))
                     addView(shBtn("إغلاق", 0x33FFFFFF) { close() }, lp(1f))
                 }, LinearLayout.LayoutParams(-1, -2))
             }
@@ -10393,12 +10439,12 @@ open class PlayerActivity : Activity(), Host {
         if (startGateAsk(setOf("visual"), false) { runVisualOnly() }) return   // (v1694)
         try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}
         try { conf = Cfg.snapshot() } catch (e: Throwable) { LogStore.err("Player:visOnlySnapshot", e) }
-        if (startVisualNow(SourceMode.label())) say(SourceMode.label() + " — الترجمة الصوتية واقفة")
+        if (startVisualNow(SourceMode.label())) say(SourceMode.label() + " — الترجمة الصوتية واقفة") else LogStore.add("👁 بدء بصري ما اشتغلش — السبب في الإشعار اللي قبله")
     }
 
     private fun startVisualNow(tag: String): Boolean {
         try {
-            if (!::visual.isInitialized) return false
+            if (!::visual.isInitialized) { say("👁 الوضع البصري لسه بيحمّل — جرّب كمان لحظة"); LogStore.add("👁 بدء بصري: visual لسه مش جاهز"); return false }   // (v1696) كان بيرجع false بصمت = «ترجم» بيعلّق
             if (!conf.visKeys.any { it.length > 10 }) { say("👁 ضيف مفتاح الأول (الإعدادات ← 🔑 المفاتيح)"); return false }   // (v1530) المفاتيح موحدة — النصيب البصري منها
             visAutoRun = false
             if (!visual.running) visualStart()

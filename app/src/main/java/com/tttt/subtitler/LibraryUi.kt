@@ -204,6 +204,18 @@ class LibraryUi(
     private val titleTv = ui.text(if (audio) "🎵 الموسيقى" else "📁 الفيديوهات", 19f, th.primary, true).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
     private val subTv = ui.text("", 11f, th.muted).apply { setSingleLine() }
     private val listV = ListView(act)
+    // (v1696 — بطلب علي) رف «🕘 الكل» (كل المصادر + المخفي مطموس بقفل) بدل كارت «الفيديوهات المصطادة» — هيدر للقايمة
+    private val allRailHost = FrameLayout(act)
+    private var allRailSig = "-"
+    var onOpenRecent: (Recent) -> Unit = {}
+    private fun refreshAllRail(show: Boolean) {
+        if (audio) return
+        if (!show) { if (allRailSig != "-") { allRailHost.removeAllViews(); allRailSig = "-" }; return }
+        val sig = AllRail.signature(act, webHidList)
+        if (sig == allRailSig) return
+        allRailSig = sig; allRailHost.removeAllViews()
+        try { AllRail.build(act, ui, th, webHidList, { open -> gate(open) }, { r -> onOpenRecent(r) }, { w -> onPlayWeb(w) })?.let { allRailHost.addView(it, FrameLayout.LayoutParams(-1, -2)) } } catch (e: Throwable) { LogStore.err("Lib:allRail", e) }
+    }
     private var animLvl = ""
     private val stateBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(28), ui.dp(28), ui.dp(28), ui.dp(28)) }
     private val stateTv = ui.text("", 14f, th.muted).apply { gravity = Gravity.CENTER }
@@ -487,6 +499,7 @@ class LibraryUi(
             setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16)); clipToPadding = false; cacheColorHint = Color.TRANSPARENT
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             Motion.listAnim(this)
+            if (!audio) addHeaderView(allRailHost, null, false)   // (v1696) لازم قبل الـadapter
             adapter = object : BaseAdapter() {
                 override fun getCount() = if (grid()) (rows.size + cols() - 1) / cols() else rows.size
                 override fun getItem(i: Int): Any = rows.getOrNull(if (grid()) i * cols() else i) ?: i
@@ -658,6 +671,7 @@ class LibraryUi(
             // (v467) بطلب صاحب التطبيق: أي فيديو مصطاد من موقع اتحظر بعد الاصطياد بيختفي من القايمة العادية وبيروح «المخفي من الإنترنت» (المقفول بالقفل/البصمة) — ولو الحظر اتشال بيرجع لوحده
             val fromBlocked = { w: WebVid -> try { SiteBlock.keyOf(w.page.ifEmpty { w.ref })?.let { k -> SiteBlock.has(act, k) } == true } catch (_: Throwable) { false } }
             webList = all0.filter { !it.hidden && !fromBlocked(it) }; webHidList = all0.filter { it.hidden || fromBlocked(it) } }
+        refreshAllRail(!audio && !inHidden && query.isEmpty() && cf == null && mode == "ready")   // (v1696)
         val folders = buildTree(src)
         val folder = if (!inHidden && cf != null && !inWeb) nodeIdx[cf] else null
         if (!inHidden && cf != null && !inWeb && folder == null) curFolder = null
@@ -685,7 +699,7 @@ class LibraryUi(
             val mix = ArrayList<Any>(); mix.addAll(VideoLib.sortFolders(folder.kids, sort)); mix.addAll(VideoLib.sortVideos(folder.own, sort)); rows = mix
             titleTv.text = (if (folder.icon.isNotEmpty()) folder.icon + " " else "📂 ") + folder.name; subTv.text = "${folder.videos.size} $noun · ${VideoLib.fmtSize(folder.totalSize)}"; backV.visibility = View.VISIBLE
         } else if (dist() == "flat") {
-            val head0: List<Any> = if (audio) emptyList() else listOf<Any>(webFolder) + (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())
+            val head0: List<Any> = if (audio) emptyList() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())
             rows = head0 + VideoLib.sortVideos(src, sort)
             titleTv.text = if (audio) "🗂 كل الأغاني" else "🗂 كل الفيديوهات"; subTv.text = "${src.size} $noun · ${VideoLib.fmtSize(src.sumOf { it.size })}"; backV.visibility = View.GONE
         } else {
@@ -693,7 +707,7 @@ class LibraryUi(
             val smart = dist() == "smart"
             val (grp, plain) = if (smart) folders.partition { it.virtual } else Pair(emptyList<FolderItem>(), folders)
             val ordered = VideoLib.sortFolders(grp, sort) + VideoLib.sortFolders(plain, sort)
-            rows = (if (audio) emptyList<Any>() else listOf<Any>(webFolder) + (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + ordered
+            rows = (if (audio) emptyList<Any>() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + ordered
             titleTv.text = if (audio) "🎵 الموسيقى" else "📁 الفيديوهات"
             subTv.text = if (smart && grp.isNotEmpty()) "${grp.size} ${if (audio) "فنان" else "مسلسل"} · ${plain.size} مجلد · ${src.size} $noun" else "${folders.size} مجلد · ${src.size} $noun"
             backV.visibility = View.GONE

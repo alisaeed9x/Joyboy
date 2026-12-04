@@ -254,8 +254,8 @@ object ToolBox {
             Tool("vad", "🎙 كشف الصمت VAD", vadDl && local, st(vadDl, true, local), "فلتر هلوسة التفريغ على الجهاز + زرار تخطّي الصمت (مفيش قص للصوت نفسه) · اشتغل " + n("vad") + " مرة", local),   // (v1694) الاسم كان «قص الصمت» والفعلي كشف بس — عيب 18
             Tool("punct", "✒ ترقيم", pncDl && punctOn() && (simple || aTools), st(pncDl, punctOn(), simple || aTools), "إنجليزي/صيني قبل الترجمة · اتضاف في " + n("punct") + " دفعة", simple || aTools),
             Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "التفريغ على الجهاز · اشتغل " + n("diar") + " مرة", local),
-            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة", true),
-            Tool("tts", "🔊 قراءة صوتية (Piper)", ttsDl, if (ttsDl) "✔ جاهزة" else "⬇ مش منزّلة", "زرار القراءة بصوت عالي", true))
+            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة", false),   // (v1696 — بطلب علي) OCR مش أداة تصحيح صوت: مدخله من قسم الترجمة البصرية
+            Tool("tts", "🔊 قراءة صوتية (Piper)", ttsDl, if (ttsDl) "✔ جاهزة" else "⬇ مش منزّلة", "زرار القراءة بصوت عالي", false))   // (v1696) Piper كذلك — مش أداة باتش صوت (أدوات الصوت لمحركات الدفعات الصوتية بس)
     }
     /** سطر لوج لكل أداة في CheckLog: حالتها واستخدامها الفعلي */
     fun logAll(engId: String) {
