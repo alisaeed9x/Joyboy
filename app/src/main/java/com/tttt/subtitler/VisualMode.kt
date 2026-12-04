@@ -166,6 +166,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     private val queue = ArrayList<QF>()
     private val inflight = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var flushN = 1
     private var flushEx: java.util.concurrent.ExecutorService? = null
     private var lastSig: FloatArray? = null
     private var lastQ: QF? = null
@@ -393,7 +394,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         stop(); running = true
         status = "👁 بدأ…"
         val myGen = ++gen
-        flushEx = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r).also { it.isDaemon = true } }
+        // (v1689) باتشات متوازية: كل باتش (30 فريم = 5 شبكات) بيشتغل على مفاتيح مختلفة، والباتش اللي بعده ما بيستناش اللي قبله (كان خيط واحد = باتش واحد في المرة)
+        flushN = keyList().size.coerceIn(1, 4)
+        flushEx = java.util.concurrent.Executors.newFixedThreadPool(flushN) { r -> Thread(r).also { it.isDaemon = true } }
         val t = Thread {
             active.incrementAndGet()
             try { loop(myGen); if (alive(myGen)) lg("👁 الحلقة خلصت") }   // (v1530) حلقة واحدة — الهاردسب بقى خانة جوه البرومبت مش مسار لوحده
@@ -454,7 +457,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                     // قفز/رجوع: الفريمات القديمة مالهاش لازمة
                     if (liveLast >= 0 && (pos < liveLast - 0.5 || pos > liveLast + 5.0)) { flushNow(); lastSig = null; lastQ = null }
                     if (liveLast >= 0 && pos < liveLast + liveStepSec - 0.05) { Thread.sleep(100); continue }
-                    while (alive(g) && pendingFrames() > HybridVis.BATCH_SIZE * 3) Thread.sleep(250)
+                    while (alive(g) && pendingFrames() > HybridVis.BATCH_SIZE * (flushN + 2)) Thread.sleep(250)
                     val bmp = try { grab?.invoke() } catch (_: Throwable) { null }
                     if (bmp == null) {
                         if (++grabFails >= 8) { status = "⚠ مش قادر ألقط فريمات من الشاشة (الفيديو محمي أو السطح مش جاهز)"; lg(status); return }
@@ -484,7 +487,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 if (cursor > pos + ahead()) { flushNow(); Thread.sleep(500); continue }
                 val c0 = skipDone(cursor)
                 if (c0 != cursor) { cursor = c0; continue }
-                while (alive(g) && pendingFrames() > HybridVis.BATCH_SIZE * 3) Thread.sleep(250)
+                while (alive(g) && pendingFrames() > HybridVis.BATCH_SIZE * (flushN + 2)) Thread.sleep(250)
                 if (!alive(g)) break
                 if (phase == 0) {
                     phase = 1
@@ -669,7 +672,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             t.isDaemon = true; ths.add(t); t.start()
         }
         try { for (t in ths) t.join() } catch (e: InterruptedException) { for (x in ths) x.interrupt(); throw e }
-        if (alive(g)) {
+        if (alive(g)) synchronized(map) {   // (v1689) باتشات متوازية: دمج النتايج واحد واحد
             map.dedupe()
             map.rebuildEvents(Math.round(position() * 4).toInt()) { lg(it) }
             status = "👁 " + sent + " طلب | " + map.boxCount() + " نص"

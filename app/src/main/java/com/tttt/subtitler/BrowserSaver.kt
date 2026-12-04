@@ -90,6 +90,8 @@ class BrowserSaver(private val act: BrowserActivity, private val frame: FrameLay
         private const val JS_IMGS = "(function(){var n=0;document.querySelectorAll('img').forEach(function(i){if(!i.complete||!i.naturalWidth)n++});return n})()"
         /** (v788) إيقاف أي فيديو/صوت في تبويب خلفي ومنعه من التحميل المسبق — ده اللي كان بيفضل ينزّل مقاطع (≈ميجا/10ث) بعد ما تسيب التبويب */
         const val JS_STOPMEDIA = "(function(){try{document.querySelectorAll('video,audio').forEach(function(v){try{if(!v.paused)v.pause();v.preload='none'}catch(e){}})}catch(e){}})();"
+        /** (v1688) الفيديو اتفتح في مشغّل Joyboy: صفحة الموقع تفرّغ كل فيديو/صوت (pause + شيل المصدر + load) وتمنع play() لحد ما الصفحة تتعمل reload — كان بينزّل مرتين (الصفحة + المشغّل) */
+        const val JS_KILLMEDIA = "(function(){try{var P=HTMLMediaElement.prototype;if(!P.__jbk){P.__jbk=1;var op=P.play;P.play=function(){try{if(window.__jbKill){this.pause();return Promise.resolve()}}catch(e){}return op.apply(this,arguments)}}window.__jbKill=1;document.querySelectorAll('video,audio').forEach(function(v){try{v.pause();v.preload='none';v.removeAttribute('src');v.querySelectorAll('source').forEach(function(s){s.removeAttribute('src')});v.load()}catch(e){}})}catch(e){}})();"
         private const val JS_STOPVID = "(function(){document.querySelectorAll('video').forEach(function(v){try{v.pause();v.preload='none'}catch(e){}})})();"
     }
 

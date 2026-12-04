@@ -3828,7 +3828,9 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shRow("🔤 ترجمة الهارد صب", "استخراج المحروق على الصورة · تفريغ بس أو + ترجمة", true) { close(); h.post { hardSubDialog() } })
             if (txOnly && ::engine.isInitialized && engine.subs.isNotEmpty()) col.addView(shRow("🌐 ترجم التفريغ", "جوجل أو محرك مفتاحه متوصل · النص الأصلي بيفضل") { close(); h.post { trTranscriptAsk() } })   // (v1680)
             val start = {   // كمّل ويلا ابدا نفس الإجراء: استكمال أو بدء بالمود الحالي
-                if (trComplete()) say("✅ الترجمة كاملة 100%")
+                val visPlanOnly = !SourceMode.startPlan().audio   // (v1689) «بصري بس»/هاردسب بس: اكتمال الصوتي المحفوظ (100%) مالوش علاقة — كان بيطلع «كاملة 100%» ومفيش بصري بيبدأ
+                if (visPlanOnly) { if (::visual.isInitialized && visual.running) say("👁 الوضع البصري شغّال بالفعل") else { LogStore.add("▶ كمّل (بصري بس) ← بدء الوضع البصري"); runVisualOnly() } }
+                else if (trComplete()) say("✅ الترجمة كاملة 100%")
                 else if (started && paused) beginTranslate()
                 else if (started) say("⏳ الترجمة شغّالة بالفعل")
                 else trMainClick(anchor, true)
@@ -10650,9 +10652,12 @@ open class PlayerActivity : Activity(), Host {
     }
     private var pipAutoDone = false
     override fun onPause() { super.onPause(); if (gone) return; NetUse.unbindThread(); LogStore.add("⏸ onPause · ${LogStore.heapLine()}"); resumedNow = false; if (!handedOff && !remote) { saveRecent(); Thread { engine.saveNow() }.start() } }
-    override fun onStart() { super.onStart(); stoppedNow = false }   // (v1364)
+    private var stopPausedNote = false
+    override fun onStart() { super.onStart(); stoppedNow = false; if (stopPausedNote) { stopPausedNote = false; try { say("⏸ وقفت الترجمة لما خرجت من الفيديو — دوس «ترجمة» تكمّل") } catch (_: Throwable) {} } }   // (v1364)
     override fun onStop() {
         super.onStop(); stoppedNow = true; if (gone) return; saveRecent()
+        // (v1688) خرجت من الفيديو (هوم/تطبيق تاني) والترجمة شغّالة: بنوقفها (من غير بي آي بي/خلفية مقصودة/دوك) — كانت بتكمّل طلبات نت في الخلفية
+        try { if (!isFinishing && !handedOff && !remote && !audioOnlyMode && !dockedAway && !internalNav && !pipNow() && engineStarted && !engine.userPaused && !DeviceUi.isTv(this) && (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive) { pauseTranslate(); stopPausedNote = true } } catch (_: Throwable) {}
         if (DeviceUi.isTv(this) && !isFinishing && !audioOnlyMode) { try { player.pause() } catch (_: Throwable) {} }   // (v1485) أمان: أي خروج من الشاشة على التلفزيون بيوقّف الصوت
         // ✕ على نافذة PiP: النظام بيوقف الأكتيفيتي وهي لسه في وضع PiP — نقفل الفيديو ونخرج (إلا لو الشاشة اتقفلت)
         val interactive = try { (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive } catch (_: Exception) { true }
