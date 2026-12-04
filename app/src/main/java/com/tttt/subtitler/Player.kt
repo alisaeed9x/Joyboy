@@ -1670,6 +1670,7 @@ open class PlayerActivity : Activity(), Host {
         add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
         add("🈯 اختبار الترجمة") { transQuizSheet() }
         add("🆕 كلمات جديدة في الفيديو") { wordGapSheet() }
+        add("👂 الأزواج المتشابهة") { minimalPairsSheet() }
         add("📌 احفظ الجملة دي") { saveCurrentLine() }
         add("📑 الجمل المحفوظة") { savedLinesSheet() }
         val dueN = try { SrsDeck.dueCount(this) } catch (_: Throwable) { 0 }
@@ -5399,6 +5400,45 @@ open class PlayerActivity : Activity(), Host {
         paint()
         wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1665) 👂 تمرين الأزواج المتشابهة: اسمع واختار ship ولا sheep =====
+    fun minimalPairsSheet() {
+        if (try { !ToolBox.ttsAvail() } catch (_: Throwable) { true }) { say("👂 التمرين ده محتاج نطق الكلمات (TTS) — جهّز أدوات المركز الأول"); return }
+        val qs = MinimalPairs.items(10, System.currentTimeMillis())
+        var qi = 0; var score = 0; var answered = false
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val qT = ui.text("👂 سمعت أنهي كلمة؟", 18f, th.primary, true).apply { setPadding(0, ui.dp(8), 0, ui.dp(6)) }
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val chCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(qT); col.addView(fbT); col.addView(chCol)
+        fun playCur() { if (qi < qs.size) ToolBox.say(qs[qi].answer) { m -> h.post { say(m) } } }
+        fun paint() {
+            if (qi >= qs.size) {
+                progT.text = ""; qT.text = "🏁"; fbT.text = MinimalPairs.summary(score, qs.size)
+                chCol.removeAllViews()
+                chCol.addView(ui.fsBtn("🔄 العب تاني") { minimalPairsSheet() })
+                return
+            }
+            val q = qs[qi]; answered = false
+            progT.text = "سؤال " + (qi + 1) + " من " + qs.size
+            fbT.text = ""
+            chCol.removeAllViews()
+            chCol.addView(ui.fsBtn("🔊 اسمع تاني") { playCur() })
+            for (ch in q.choices) chCol.addView(ui.fsBtn(ch) { v ->
+                if (answered) return@fsBtn
+                answered = true
+                val ok = ch == q.answer
+                if (ok) score++
+                v.text = (if (ok) "✅ " else "❌ ") + ch
+                if (!ok) fbT.text = "اللي اتقالت: " + q.answer
+                qi++
+                chCol.postDelayed({ paint(); playCur() }, if (ok) 900L else 2200L)
+            })
+        }
+        paint(); playCur()
+        wordDlg = ui.sheet(this, "👂 الأزواج المتشابهة", listOf<View>(col), true)
     }
 
     // ===== (v1664) 📌 الجمل المحفوظة =====

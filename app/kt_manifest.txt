@@ -394,3 +394,4 @@ com/tttt/subtitler/TransQuiz.kt
 com/tttt/subtitler/WordGap.kt
 com/tttt/subtitler/SongSkip.kt
 com/tttt/subtitler/SavedLines.kt
+com/tttt/subtitler/MinimalPairs.kt
