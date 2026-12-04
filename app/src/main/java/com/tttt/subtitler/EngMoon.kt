@@ -82,7 +82,7 @@ object MoonPlug : EnginePlug {
                 val secO = when (m.lang) { "en" -> 30; "ja" -> 31; "ar" -> 32; else -> 33 }
                 ModelDl.Entry(entryId(m), "🌙 مونشاين (تفريغ على الجهاز — تجريبي)", m.label, m.mb, m.note, m.license, "moon-" + m.id,
                     files.map { f -> ModelDl.Part(m.url + "/" + f, f, if (f.endsWith(".json")) 10L else 1000L) },
-                    secO, color, sub, m.id == "base-en", "🌙 مونشاين", "الأسرع على الجهاز — كل موديل لغة واحدة")
+                    secO, color, sub, m.id == "base-en", "🌙 مونشاين", "الأسرع على الجهاز — كل موديل لغة واحدة", langs = m.lang)
             })
         } catch (t: Throwable) { LogStore.err("Moon:attach", t) }
     }

@@ -24,7 +24,9 @@ object ModelDl {
     class Entry(val id: String, val group: String, val label: String, val approxMb: Int, val note: String, val license: String,
                 val relDir: String, val parts: List<Part>,
                 val secOrder: Int = 50, val tint: Int = 0, val sub: String = "", val star: Boolean = false,
-                val secName: String = "", val secDesc: String = "")
+                val secName: String = "", val secDesc: String = "",
+                /** (v1683) langs = أكواد اللغات المدعومة (مثال "en" أو "zh,en,ja,ko,yue") · tool = نوع الأداة: audio / text / burned (ترجمة محروقة) — فاضي لغير الأدوات */
+                val langs: String = "", val tool: String = "")
 
     class State(val id: String) {
         @Volatile var running = false

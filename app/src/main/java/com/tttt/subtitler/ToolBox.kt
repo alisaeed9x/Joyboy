@@ -45,7 +45,6 @@ object ToolBox {
     private val cfg = EngineCfg("tools")
     private val main = Handler(Looper.getMainLooper())
 
-    fun vadTrimOn(): Boolean = cfg.bool("vadtrim", true)
     fun punctOn(): Boolean = cfg.bool("punct", true)
     fun dnzOn(): Boolean = cfg.bool("dnz", false)
     fun diarOn(): Boolean = cfg.bool("diar", false)
@@ -161,17 +160,17 @@ object ToolBox {
                 ModelDl.Entry(DNZ_ID, GRP, "🧹 تنقية الصوت (GTCRN)", 1,
                     "بينضّف الضوضاء والموسيقى الخلفية قبل الفك المحلي (مونشاين/سينس) — بيحسّن الدقة في الأنمي. محتاج مكتبات التشغيل", "MIT (GTCRN) — حر", "tool-gtcrn",
                     listOf(ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx", "gtcrn_simple.onnx", 500_000L)),
-                    45, tint, "", false, SEC, SEC_D),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio"),
                 ModelDl.Entry(PNC_ID, GRP, "✒ ترقيم النص (en/zh)", 72,
                     "بيضيف النقط والفواصل لنص مونشاين/سينس قبل الترجمة — إنجليزي وصيني بس. محتاج مكتبات التشغيل", "Apache-2.0 (sherpa-onnx) — حر", "tool-punct",
                     listOf(ModelDl.Part("https://github.com/alisaeed9x/Joyboy/releases/download/plugins-v2/punct-ct-transformer-zh-en-int8.onnx", "punct-ct-transformer-zh-en-int8.onnx", 70_000_000L)),
-                    45, tint, "", false, SEC, SEC_D),
+                    45, tint, "", false, SEC, SEC_D, tool = "text"),
                 ModelDl.Entry(DIA_ID, GRP, "👥 تقسيم المتكلمين", 27,
                     "بيحدد مين بيتكلم في كل جملة ويعلّمها برقم المتكلم (مونشاين/سينس). محتاج مكتبات التشغيل", "MIT (pyannote/wespeaker) — حر", "tool-diar",
                     listOf(
                         ModelDl.Part("https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx", "seg.int8.onnx", 1_400_000L),
                         ModelDl.Part("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34_LM.onnx", "wespeaker_resnet34_LM.onnx", 26_000_000L)),
-                    45, tint, "", false, SEC, SEC_D),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio"),
                 ModelDl.Entry(OCR_ID, GRP, "📷 قراءة الترجمة المحروقة (OCR)", 27,
                     "بيقرأ النص المحروق على صورة الفيديو — إنجليزي/صيني أو ياباني (مفتاح اختيار اللغة). محتاج مكتبات التشغيل", "Apache-2.0 (PaddleOCR/RapidOCR) — حر", "tool-ocr",
                     listOf(
@@ -180,25 +179,24 @@ object ToolBox {
                         ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/ppocr_keys_v1.txt", "ppocr_keys_v1.txt", 10_000L),   // (v1591) minBytes كان ١٠٠ ألف والملف الحقيقي ٢٦٢٥٠ — التحقق النهائي كان بيفشل دايمًا («الملف ناقص»)
                         ModelDl.Part("https://huggingface.co/tobiichioriguchi/japan_PP-OCRv3_mobile_rec_onnx/resolve/main/inference.onnx", "japan_rec.onnx", 9_000_000L),
                         ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/dict/japan_dict.txt", "japan_dict.txt", 10_000L)),   // (v1591) الحقيقي ١٧٣٣٢
-                    45, tint, "", false, SEC, SEC_D),
+                    45, tint, "", false, SEC, SEC_D, tool = "burned"),
                 ModelDl.Entry(TTS_ID, GRP, "🔊 قراءة الترجمة بصوت (Piper)", 76,
                     "بيقرأ السطر بصوت عربي — من قايمة المشغّل بعد ما الترجمة تشتغل. محتاج مكتبات التشغيل", "MIT (Piper) — حر", "tool-piper",
                     listOf(
                         ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/ar_JO-kareem-medium.onnx", "ar_JO-kareem-medium.onnx", 60_000_000L),
                         ModelDl.Part("https://huggingface.co/csukuangfj/vits-piper-ar_JO-kareem-medium/resolve/main/tokens.txt", "tokens.txt", 500L),
                         ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.zip", "espeak-ng-data.zip", 5_000_000L, true)),
-                    45, tint, "", false, SEC, SEC_D),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio"),
                 ModelDl.Entry(KaraokeTool.KARA_ID, GRP, "🎤 كاريوكي — فصل الصوت عن الموسيقى", 29,
                     "بيشيل صوت المطرب ويسيب الموسيقى (أو يطلّع الصوت بس) لأي أغنية على جهازك — من قايمة 🎙 في المشغّل. محتاج مكتبات التشغيل", "MIT (UVR — بنسب لـ UVR وفريقه) — حر", KaraokeTool.KARA_ID,
                     listOf(ModelDl.Part(KaraokeTool.MODEL_URL, KaraokeTool.MODEL_FILE, 29_000_000L)),
-                    45, tint, "", false, SEC, SEC_D)))
+                    45, tint, "", false, SEC, SEC_D, tool = "audio")))
         } catch (t: Throwable) { LogStore.err("Tools:attach", t) }
         // مفاتيح التشغيل + أزرار الجرّب (واجهة المركز محايدة — بتقرا من ModelTry)
         ModelTry.toggles[DNZ_ID] = ModelTry.Toggle("تنقية قبل الفك المحلي", { dnzOn() }, { cfg.put("dnz", if (it) "1" else "0") })
         ModelTry.toggles[PNC_ID] = ModelTry.Toggle("ترقيم نص مونشاين/سينس", { punctOn() }, { cfg.put("punct", if (it) "1" else "0") })
         ModelTry.toggles[DIA_ID] = ModelTry.Toggle("تقسيم المتكلمين", { diarOn() }, { cfg.put("diar", if (it) "1" else "0") })
         ModelTry.toggles[OCR_ID] = ModelTry.Toggle("OCR ياباني (بدل إنجليزي/صيني)", { ocrJa() }, { cfg.put("ocr_ja", if (it) "1" else "0"); try { OcrLib.nFree(hOcr) } catch (_: Throwable) {}; hOcr = 0L })
-        ModelTry.toggles[SensePlug.VAD_ID] = ModelTry.Toggle("قص الصمت قبل رفع جروك", { vadTrimOn() }, { cfg.put("vadtrim", if (it) "1" else "0") })
         ModelTry.testers[DNZ_ID] = { act, log -> tryTest(act, log, "dnz") }
         ModelTry.testers[PNC_ID] = { act, log -> tryTest(act, log, "pnc") }
         ModelTry.testers[DIA_ID] = { act, log -> tryTest(act, log, "dia") }
@@ -225,32 +223,43 @@ object ToolBox {
                 if (out != null && out.size > 1600) { pcm = out; changed = true; log("🧹 تنقية GTCRN: اتطبّقت على المقطع (${"%.1f".format(pcm.size / 16000.0)} ث)") }
             }
         }
-        if (vadTrimOn() && engId == "groq" && try { SensePlug.vadFile() } catch (_: Throwable) { null } != null) {
-            val h = vadHandle()
-            if (h != 0L) {
-                val spans = try { VadLib.nSegs(h, pcm) } catch (_: Throwable) { null }
-                if (spans != null && spans.size >= 2) {
-                    val total = pcm.size / 16000.0
-                    var keep = 0.0
-                    val parts = ArrayList<FloatArray>()
-                    for (i in spans.indices step 2) {
-                        val s = ((spans[i] - 0.15).coerceAtLeast(0.0) * 16000).toInt()
-                        val e = ((spans[i + 1] + 0.15).coerceAtMost(total) * 16000).toInt().coerceAtMost(pcm.size)
-                        if (e > s) { parts.add(pcm.copyOfRange(s, e)); keep += (e - s) / 16000.0 }
-                    }
-                    val cut = total - keep
-                    if (cut >= 1.0 && keep >= 1.0 && parts.isNotEmpty()) {
-                        val out = FloatArray(parts.sumOf { it.size })
-                        var o = 0; for (p in parts) { System.arraycopy(p, 0, out, o, p.size); o += p.size }
-                        pcm = out; changed = true
-                        log("🔇 VAD: قص ${"%.1f".format(cut)} ث صمت من ${"%.1f".format(total)} ث (الرفع هيبقى ${"%.0f".format(keep / total * 100)}٪ من الحجم)")
-                    }
-                }
-            }
-        }
         if (!changed) return null
         val wav2 = AsrClean.wav(pcm) ?: return null
         return wav2 to pcm.size / 16000.0
+    }
+
+    /** (v1683 — بقرار علي، محركات محلية بس: مونشاين/سينس) فلتر هلوسة: (١) جملة اتكررت ٣ مرات أو أكتر في المقطع تفضل أول مرة بس
+     *  (٢) جملة منتصفها في وقت VAD قال إنه صمت (بهامش نص ثانية) بتتشال. مفيش أي قص للصوت ولا تأثير على جيميناي/جروك. */
+    fun cleanHallucinations(engId: String, wav: ByteArray, segs: List<SimpleEngine.Seg>, log: (String) -> Unit): List<SimpleEngine.Seg> {
+        if ((engId != "moon" && engId != "sense") || segs.isEmpty() || !cfg.bool("halfilt", true)) return segs
+        try {
+            val norm = { t: String -> t.trim().lowercase().filter { it.isLetterOrDigit() } }
+            val counts = HashMap<String, Int>()
+            for (g in segs) { val k = norm(g.text); counts[k] = (counts[k] ?: 0) + 1 }
+            val seen = HashSet<String>()
+            var out = segs.filter { g -> val k = norm(g.text); if (k.isEmpty() || (counts[k] ?: 0) < 3) true else seen.add(k) }
+            val rep = segs.size - out.size
+            var sil = 0
+            if (vadModelPresent()) {
+                val pcm = AsrClean.pcm(wav)
+                if (pcm != null) {
+                    val spans = vadSegs(pcm)
+                    if (spans != null && spans.size >= 2) {
+                        val before = out.size
+                        out = out.filter { g ->
+                            val mid = (g.start + g.end) / 2.0
+                            var inSpeech = false
+                            var i = 0
+                            while (i + 1 < spans.size) { if (mid >= spans[i] - 0.5 && mid <= spans[i + 1] + 0.5) { inSpeech = true; break }; i += 2 }
+                            inSpeech
+                        }
+                        sil = before - out.size
+                    }
+                }
+            }
+            if (rep + sil > 0) log("🧽 فلتر الهلوسة: اتشال " + rep + " مكرر و" + sil + " في صمت")
+            return out
+        } catch (_: Throwable) { return segs }
     }
 
     /** ترقيم نصوص قبل الترجمة (en/zh بس — الموديل ct-transformer zh-en). بيرجّع النصوص مترقّمة أو نفسها */
