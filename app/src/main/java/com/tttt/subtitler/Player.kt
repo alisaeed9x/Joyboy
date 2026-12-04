@@ -1662,6 +1662,8 @@ open class PlayerActivity : Activity(), Host {
         add("🎧 اختبار السماع") { listeningSheet() }
         add("✍ تمرين الإملاء") { dictationSheet() }
         add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
+        val dueN = try { SrsDeck.dueCount(this) } catch (_: Throwable) { 0 }
+        add("🔁 مراجعة اليوم" + (if (dueN > 0) " (" + dueN + ")" else "")) { dueCardsSheet() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
@@ -5521,6 +5523,18 @@ open class PlayerActivity : Activity(), Host {
 
     // ===== (v1624) 🧠 بطاقات مراجعة الكلمات =====
     private var fcList = listOf<WordBook.Entry>(); private var fcIdx = 0; private var fcKnown = 0
+    /** (v1653) 🔁 مراجعة اليوم: بطاقات الكلمات المستحقة بس حسب التكرار المتباعد */
+    fun dueCardsSheet() {
+        val all = WordBook.all(this)
+        if (all.isEmpty()) { say("📒 دفتر الكلمات فاضي"); return }
+        val due = try { SrsDeck.due(this).toSet() } catch (_: Throwable) { emptySet() }
+        val list = all.filter { it.word in due }
+        if (list.isEmpty()) { say("🔁 مفيش كلمات مستحقة دلوقتي — اللي راجعته مجدول لبعدين 👌"); return }
+        fcList = FlashDeck.order(list.size, System.currentTimeMillis()).map { list[it] }
+        fcIdx = 0; fcKnown = 0
+        flashCardShow()
+    }
+
     fun flashcardsSheet() {
         val all = WordBook.all(this)
         if (all.isEmpty()) { say("📒 دفتر الكلمات فاضي — احفظ كلمات الأول من «📖 معنى كلمة»"); return }
@@ -5551,7 +5565,13 @@ open class PlayerActivity : Activity(), Host {
             meanT.text = if (revealed) e.meaning else "؟"
             sentT.text = if (revealed && e.sentence.isNotBlank()) "«" + e.sentence.take(90) + "»" else ""
         }
-        fun next(known: Boolean) { if (known) fcKnown++; fcIdx++; revealed = false; paint() }
+        fun next(known: Boolean) {   // (v1653) بيسجّل النتيجة في التكرار المتباعد
+            if (fcIdx < fcList.size) {
+                val w = fcList[fcIdx].word
+                Thread { try { SrsDeck.mark(this@PlayerActivity, w, known) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start()
+            }
+            if (known) fcKnown++; fcIdx++; revealed = false; paint()
+        }
         btnRow.addView(ui.fsBtn("👁 اظهر") { revealed = true; paint() })
         if (try { ToolBox.ttsAvail() } catch (_: Throwable) { false }) btnRow.addView(ui.fsBtn("🔊") { if (fcIdx < fcList.size) ToolBox.say(fcList[fcIdx].word) { m -> h.post { say(m) } } })   // (v1633) اسمع الكلمة في البطاقات
         btnRow.addView(ui.fsBtn("✔ عارفها") { next(true) })

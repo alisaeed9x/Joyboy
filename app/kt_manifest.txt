@@ -385,3 +385,4 @@ com/tttt/subtitler/TvFreeze.kt
 com/tttt/subtitler/VidQueue.kt
 com/tttt/subtitler/DictationQuiz.kt
 com/tttt/subtitler/SentenceOrder.kt
+com/tttt/subtitler/SrsDeck.kt
