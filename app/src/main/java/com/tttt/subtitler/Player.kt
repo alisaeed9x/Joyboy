@@ -1658,6 +1658,7 @@ open class PlayerActivity : Activity(), Host {
         add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
+        add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4843,6 +4844,36 @@ open class PlayerActivity : Activity(), Host {
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
+    /** (v1614) 📊 عدّاد وقت المشاهدة الفعلي: بيتجمّع كل ٥ ثواني تشغيل (من نداء العرض كل ٢٠٠م.ث) وبيتحفظ على الجهاز */
+    private var statLastMs = 0L
+    private var statAccMs = 0L
+    private fun statTick() {
+        if (!::player.isInitialized || !player.isPlaying) { statLastMs = 0L; return }
+        val now = System.currentTimeMillis()
+        if (statLastMs == 0L) { statLastMs = now; return }
+        val delta = now - statLastMs; statLastMs = now
+        if (delta <= 0L || delta > 3000L) return   // وقفة/قفزة — ما تتحسبش
+        statAccMs += delta
+        if (statAccMs >= 5000L) {
+            val sec = statAccMs / 1000L; statAccMs %= 1000L
+            val u = uri ?: return
+            val title = try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }.ifBlank { u.lastPathSegment ?: "" }
+            Thread { try { VidStats.add(this, u.toString(), title, sec) } catch (_: Throwable) {} }.start()
+        }
+    }
+    fun vidStatsSheet() {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(ui.text("اليوم: " + VidStats.fmtDur(VidStats.today(this)) + "   ·   الأسبوع: " + VidStats.fmtDur(VidStats.week(this)) + "   ·   الإجمالي: " + VidStats.fmtDur(VidStats.total(this)), 15f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(8)) })
+        val top = VidStats.top(this, 5)
+        if (top.isEmpty()) col.addView(ui.text("لسه مفيش مشاهدة متسجلة — العدّاد بيشتغل أول ما الفيديو يشتغل", 13f, th.muted, false))
+        else {
+            col.addView(ui.text("أكثر فيديوهات شوفتها:", 13f, th.muted, true).apply { setPadding(0, 0, 0, ui.dp(4)) })
+            for (t in top) col.addView(ui.text("🎬 " + t.first + "  —  " + VidStats.fmtDur(t.second), 14f, th.primary, false).apply { setPadding(0, ui.dp(3), 0, ui.dp(3)) })
+        }
+        wordDlg = ui.sheet(this, "📊 إحصائيات المشاهدة", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
     /** (v469) B9: استخراج الفصول من نص وصف — سطور تبدأ بطابع زمني (0:00 / 12:34 / 1:02:03) وبعدها عنوان */
     private fun parseChapters(desc: String): List<Chap> {
         val out = ArrayList<Chap>()
@@ -4911,7 +4942,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v469) نداء واحد من حلقة العرض (كل 200ms): حلقة A-B + عدّاد بطاقة التالي + تمييز الفصل الحالي */
     fun v469Tick() {
-        abTick(); nextUpTick(); silSkipTick(); shadowTick()
+        abTick(); nextUpTick(); silSkipTick(); shadowTick(); statTick()
         if (chapters.isNotEmpty() && durMs > 0) {
             val ci = chapters.indexOfLast { it.ms <= cur }
             if (ci != chapCur) { chapCur = ci; chapTicksRef?.invalidate() }
