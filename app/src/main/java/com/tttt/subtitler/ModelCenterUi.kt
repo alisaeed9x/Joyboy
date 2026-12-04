@@ -82,6 +82,30 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         return out.sortedBy { it.order }
     }
 
+    /** (v1707 — صفحة 11 من الـmockup) دايرة بحرفين في النص: حلقة خضرا = جاهز، قوس = نسبة التنزيل، حلقة باهتة = مش منزّل */
+    private inner class Ring(ctx: android.content.Context, private val abbr: String) : View(ctx) {
+        var pct = -1; var ready = false
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+        private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+        private val r = RectF()
+        override fun onDraw(cv: Canvas) {
+            val sw = ui.dp(4).toFloat(); val w = width.toFloat(); val h = height.toFloat()
+            r.set(sw / 2, sw / 2, w - sw / 2, h - sw / 2)
+            p.strokeWidth = sw
+            p.color = blend(th.card, th.border, 0.9f); cv.drawArc(r, 0f, 360f, false, p)
+            if (ready) { p.color = th.success; cv.drawArc(r, 0f, 360f, false, p) }
+            else if (pct >= 0) { p.color = mcBlue; cv.drawArc(r, -90f, 360f * pct.coerceIn(0, 100) / 100f, false, p) }
+            tp.color = th.text; tp.textSize = ui.dp(if (pct >= 0 && !ready) 12 else 13).toFloat()
+            cv.drawText(if (pct >= 0 && !ready) "$pct%" else abbr, w / 2, h / 2 + tp.textSize / 3f, tp)
+        }
+    }
+
+    /** حرفين من اسم الموديل (لاتيني لو موجود، غير كده أول حرفين) */
+    private fun abbrOf(name: String): String {
+        val lat = name.filter { it.isLetter() && it.code < 128 }
+        return if (lat.length >= 2) lat.take(2).uppercase() else name.filter { it.isLetter() }.take(2).ifEmpty { "··" }
+    }
+
     /** شريط تقدّم رفيع جوه الكارت */
     private inner class Bar(ctx: android.content.Context, private val tint: Int) : View(ctx) {
         var pct = 0
@@ -459,7 +483,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             setPadding(ui.dp(3), ui.dp(10), ui.dp(3), ui.dp(8))
             background = ui.box(th.card, th.border, 16)
         }
-        tile.addView(cardIcon(e, tint, emoji), LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        val ring = Ring(act, abbrOf(name0))
+        tile.addView(ring, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
         tile.addView(ui.text(name, 11.5f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 5))
         val sizeTv = ui.text("", 10f, th.muted).apply { gravity = Gravity.CENTER }
         tile.addView(sizeTv, lp(-1, -2, 1))
@@ -470,6 +495,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val ready = eReady(e)
             val have = ModelDl.sizeOnDisk(e)
             sizeTv.text = "~" + e.approxMb + "MB"
+            ring.ready = ready; ring.pct = if (st.running) (if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0) else -1; ring.invalidate()
             stBox.removeAllViews()
             when {
                 st.running -> {
@@ -501,14 +527,14 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         return head
     }
 
-    /** قسم لغة: عنوان + صف تايلز (٤ في الصف، والزيادة في سطر تاني) */
+    /** قسم لغة: عنوان + شبكة تايلز (٢ في الصف زي الـmockup) */
     private fun tileSec(s: Sec, shown: List<ModelDl.Entry>, all: List<ModelDl.Entry>): View {
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         col.addView(titleRow(s.name) { t -> val (txt, c) = secSummary(Sec(s.key, s.name, s.tint, s.order, all)); t.text = txt; t.setTextColor(c) })
-        for (r in shown.sortedBy { it.approxMb }.chunked(4)) {
+        for (r in shown.sortedBy { it.approxMb }.chunked(2)) {
             val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             for (e in r) row.addView(modelTile(e, s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
-            repeat(4 - r.size) { row.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) }) }
+            repeat(2 - r.size) { row.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) }) }
             col.addView(row, lp(-1, -2, 8))
         }
         return col
