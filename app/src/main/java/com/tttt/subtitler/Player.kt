@@ -4816,8 +4816,12 @@ open class PlayerActivity : Activity(), Host {
         val (sib, curIdx) = p
         if (sib.size < 2) { say("مفيش غير الفيديو ده في الفولدر"); return }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val progBadges = try {
+            val f = java.io.File(filesDir, "recent.json")
+            if (f.isFile) EpProgress.badges(Recents.parse(f.readText(Charsets.UTF_8))) else emptyMap()
+        } catch (_: Throwable) { emptyMap<String, String>() }
         sib.forEachIndexed { i, t ->
-            col.addView(ui.text((if (i == curIdx) "▶ " else "") + t.title, 15f, if (i == curIdx) th.accent else th.primary, i == curIdx).apply {
+            col.addView(ui.text((if (i == curIdx) "▶ " else "") + t.title + (progBadges[t.uri] ?: ""), 15f, if (i == curIdx) th.accent else th.primary, i == curIdx).apply {
                 setPadding(0, ui.dp(6), 0, ui.dp(6)); isFocusable = true; isClickable = true
                 setOnClickListener {
                     if (i == curIdx) return@setOnClickListener
