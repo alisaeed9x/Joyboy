@@ -76,6 +76,7 @@ object SrsDeck {
     }
 
     @Synchronized fun due(ctx: Context): List<String> { load(ctx); return dueWords(map, System.currentTimeMillis()) }
+    @Synchronized fun size(ctx: Context): Int { load(ctx); return map.size }
     @Synchronized fun dueCount(ctx: Context): Int { load(ctx); return dueCount(map, System.currentTimeMillis()) }
     @Synchronized fun clear(ctx: Context) { load(ctx); map.clear(); try { file(ctx).delete() } catch (_: Throwable) {} }
 }

@@ -1664,6 +1664,7 @@ open class PlayerActivity : Activity(), Host {
         add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
         val dueN = try { SrsDeck.dueCount(this) } catch (_: Throwable) { 0 }
         add("🔁 مراجعة اليوم" + (if (dueN > 0) " (" + dueN + ")" else "")) { dueCardsSheet() }
+        add("✍ كوّن جملة من كلماتك") { wordSentenceSheet() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
@@ -5523,6 +5524,29 @@ open class PlayerActivity : Activity(), Host {
 
     // ===== (v1624) 🧠 بطاقات مراجعة الكلمات =====
     private var fcList = listOf<WordBook.Entry>(); private var fcIdx = 0; private var fcKnown = 0
+    // ===== (v1654) ✍ كوّن جملة من كلماتك =====
+    fun wordSentenceSheet() {
+        val all = WordBook.all(this)
+        if (all.size < 2) { say("📒 محتاج كلمتين على الأقل في دفتر الكلمات"); return }
+        val words = WordSentence.prompt(all.map { it.word }, 5, System.currentTimeMillis())
+        if (words.size < 2) { say("الكلمات المحفوظة قصيرة أوي للتمرين ده"); return }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        col.addView(ui.text("اكتب جملة إنجليزية من صنعك تستخدم فيها الكلمات دي:", 14f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(4)) })
+        col.addView(ui.text(words.joinToString("  ·  "), 18f, th.accent, true).apply { setPadding(0, ui.dp(6), 0, ui.dp(6)) })
+        val input = EditText(this).apply { hint = "جملتك…"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 15f }
+        col.addView(input)
+        val fbT = ui.text("", 14f, th.primary, false).apply { setPadding(0, ui.dp(6), 0, ui.dp(6)) }
+        col.addView(fbT)
+        col.addView(ui.fsBtn("✅ تحقّق") {
+            val r = WordSentence.check(words, input.text.toString())
+            fbT.text = WordSentence.grade(r.pct) + " (" + r.pct + "%)" +
+                (if (r.used.isNotEmpty()) "\n✅ استخدمت: " + r.used.joinToString("، ") else "") +
+                (if (r.missed.isNotEmpty()) "\n⬅ فضل: " + r.missed.joinToString("، ") else "")
+        })
+        col.addView(ui.fsBtn("🔄 كلمات تانية") { wordSentenceSheet() })
+        wordDlg = ui.sheet(this, "✍ كوّن جملة من كلماتك", listOf<View>(col), true)
+    }
+
     /** (v1653) 🔁 مراجعة اليوم: بطاقات الكلمات المستحقة بس حسب التكرار المتباعد */
     fun dueCardsSheet() {
         val all = WordBook.all(this)
@@ -5650,6 +5674,7 @@ open class PlayerActivity : Activity(), Host {
         clearRow("حلقات الفيديو ده", VidLoops.count(this, key)) { VidLoops.clear(this, key); say("🗑 الحلقات المحفوظة اتمسحت") }
         val statsN = if (VidStats.total(this) > 0L) 1 else 0
         clearRow("إحصائيات المشاهدة", statsN) { VidStats.clear(this); say("🗑 إحصائيات المشاهدة اتمسحت") }
+        clearRow("جدول التكرار المتباعد", try { SrsDeck.size(this) } catch (_: Throwable) { 0 }) { SrsDeck.clear(this); say("🗑 جدول التكرار المتباعد اتمسح") }
         wordDlg = ui.sheet(this, "🧹 إدارة بيانات التعلّم", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
