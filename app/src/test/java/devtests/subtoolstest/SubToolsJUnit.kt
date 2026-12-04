@@ -180,4 +180,17 @@ class SubToolsJUnit {
         val wide = SubTools.splitLong(listOf(SubTools.Line(0.0, 7.0, "ab")))   // قصير حروفًا لكن طويل زمنًا بلا ترقيم/مسافة → يفضل
         org.junit.Assert.assertEquals(0, wide.second)
     }
+
+    @org.junit.Test
+    fun replaceTextContent() {   // (v1647) الاستبدال: كل الضربات في الجملة الواحدة، العدّ بالجمل المتأثرة، والفاضي/المتطابق مرفوض
+        val (out, n) = SubTools.replaceText(listOf(
+            SubTools.Line(0.0, 1.0, "John و John أخوات"),
+            SubTools.Line(1.0, 2.0, "مفيهوش حاجة")
+        ), "John", "جون")
+        org.junit.Assert.assertEquals(1, n)
+        org.junit.Assert.assertEquals("جون و جون أخوات", out[0].text)
+        org.junit.Assert.assertEquals("مفيهوش حاجة", out[1].text)
+        org.junit.Assert.assertEquals(0, SubTools.replaceText(listOf(SubTools.Line(0.0, 1.0, "x")), "", "y").second)
+        org.junit.Assert.assertEquals(0, SubTools.replaceText(listOf(SubTools.Line(0.0, 1.0, "x")), "q", "q").second)
+    }
 }

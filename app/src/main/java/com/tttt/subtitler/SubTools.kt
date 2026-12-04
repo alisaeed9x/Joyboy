@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -105,6 +106,16 @@ object SubTools {
     private val HI = Regex("\\[[^\\]]{0,60}]")
     private val MUSIC = Regex("[♪♫]+")
     /** تنضيف سطر: وسوم HTML · أقواس وصف الصوت [APPLAUSE] · رموز الموسيقى · مسافات زيادة */
+    /** (v1647) 🔍 بحث واستبدال: حساس لحالة الحروف الإنجليزية، بيعد كل الضربات. بيرجع (النتيجة، عدد الجمل اللي اتغيرت) */
+    fun replaceText(lines: List<Line>, find: String, repl: String): Pair<List<Line>, Int> {
+        if (find.isEmpty() || find == repl) return lines to 0
+        var hits = 0
+        val out = lines.map { l ->
+            if (l.text.contains(find)) { hits++; Line(l.start, l.end, l.text.replace(find, repl)) } else l
+        }
+        return out to hits
+    }
+
     /** (v1646) ✂ تقسيم الجمل الطويلة: أطول من 60 حرف أو 6 ثواني بتتقسم عند أقرب علامة ترقيم لنص الجملة (أو مسافة)، والزمن بيتوزع بنسبة طول النص. بيرجع (النتيجة، عدد التقسيمات) */
     fun splitLong(lines: List<Line>, maxChars: Int = 60, maxDur: Double = 6.0): Pair<List<Line>, Int> {
         val out = ArrayList<Line>()
@@ -277,6 +288,7 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
         action("🎞", "تحويل سرعة الإطارات", "الترجمة بتسبق/تتأخر تدريجيًا كل ما الفيديو يمشي؟ مطّ الأزمنة (23.976↔25 أو نسبة مخصصة)") { stretchDialog() }
         action("🧹", "تنضيف الوسوم", "بيشيل وسوم HTML وأوصاف الصوت [Music] ورموز ♪ والسطور الفاضية") { cleanAll() }
         action("📊", "تقرير جودة الملف", "عدد الجمل وأسرع سطر وأطول عرض وأكبر فجوة وأي تداخل زمني — بيعرض ويحفظ نسخة نصية") { reportDialog() }
+        action("🔍", "بحث واستبدال", "بدّل كلمة أو اسم في الملف كله — مفيد لتصحيح أسماء الشخصيات المتكررة غلط") { replaceDialog() }
         action("✂", "قسّم الجمل الطويلة", "الجمل الأطول من 60 حرف أو 6 ثواني بتتقسم عند الترقيم أو مسافة قريبة من النص — بتتحفظ ‎.split.srt") {
             if (lines.isEmpty()) { Notice.show(act, "افتح ملف ترجمة الأول", 2200L); return@action }
             val (out, n) = SubTools.splitLong(lines)
@@ -435,6 +447,31 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
                 lines = SubTools.shift(lines, v)
                 LogStore.add("📝 SubTools: إزاحة " + v + "ث ← " + lines.size + " جملة")
                 d.dismiss(); paint(); save(lines, ".shifted.srt")
+            }
+        }, lp(-1, -2, 8))
+        d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
+    }
+
+    private fun replaceDialog() {
+        if (lines.isEmpty()) { Notice.show(act, "افتح ملف ترجمة الأول", 2200L); return }
+        val d = GDialog(act); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val bx = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12)); background = ui.box(th.card, th.border, 18) }
+        bx.addView(ui.text("🔍 بحث واستبدال في «" + fileName + "»", 15.5f, th.primary, true).apply { setPadding(0, 0, 0, dp(6)) })
+        val find = EditText(act).apply { hint = "الكلمة اللي تدور عليها"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 14f }
+        val repl = EditText(act).apply { hint = "البديل"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 14f }
+        bx.addView(find); bx.addView(repl)
+        bx.addView(ui.text("✅ استبدل واحفظ نسخة", 14f, th.primary, true).apply {
+            gravity = Gravity.CENTER; minHeight = dp(42)
+            setOnClickListener {
+                val f = find.text.toString(); val r = repl.text.toString()
+                if (f.isEmpty()) { Notice.show(act, "اكتب الكلمة الأول", 2200L); return@setOnClickListener }
+                val (out, n) = SubTools.replaceText(lines, f, r)
+                if (n == 0) { Notice.show(act, "الكلمة مش موجودة في الملف", 2400L); return@setOnClickListener }
+                lines = out
+                info.text = "📄 " + fileName + " · اتعدلت " + n + " جملة"
+                LogStore.add("📝 SubTools: استبدال «" + f.take(30) + "» في " + n + " جملة من " + fileName)
+                save(out, ".replaced.srt")
+                d.dismiss()
             }
         }, lp(-1, -2, 8))
         d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
