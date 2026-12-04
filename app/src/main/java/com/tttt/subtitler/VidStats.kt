@@ -85,6 +85,13 @@ object VidStats {
         try { file(ctx).writeText(toJson(st), Charsets.UTF_8) } catch (e: Throwable) { LogStore.err("VidStats:save", e) }
     }
 
+    /** (v1632) مسح إحصائيات المشاهدة كلها */
+    @Synchronized fun clear(ctx: Context) {
+        load(ctx)
+        st.days.clear(); st.vids.clear(); st.titles.clear()
+        try { file(ctx).writeText(toJson(st), Charsets.UTF_8) } catch (e: Throwable) { LogStore.err("VidStats:save", e) }
+    }
+
     @Synchronized fun today(ctx: Context): Long { load(ctx); return spanSec(st, dayKey(Calendar.getInstance()), 1) }
     @Synchronized fun week(ctx: Context): Long { load(ctx); return spanSec(st, dayKey(Calendar.getInstance()), 7) }
     @Synchronized fun total(ctx: Context): Long { load(ctx); return st.days.values.sum() }

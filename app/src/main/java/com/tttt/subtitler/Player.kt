@@ -1663,6 +1663,7 @@ open class PlayerActivity : Activity(), Host {
         add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
+        add("🧹 إدارة بيانات التعلّم") { dataMgmtSheet() }
         add("📈 تقدّم تعلّمك") { learnStatsSheet() }
         add("🧠 بطاقات مراجعة الكلمات") { flashcardsSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
@@ -5174,6 +5175,29 @@ open class PlayerActivity : Activity(), Host {
         } else col.addView(ui.text("لسه مفيش كلمات محفوظة — استخدم «📖 معنى كلمة من السطر الحالي» وانت بتتفرج", 13f, th.muted, false).apply { setPadding(0, 0, 0, ui.dp(8)) })
         col.addView(ui.text("🎬 المشاهدة: النهاردة " + VidStats.fmtDur(VidStats.today(this)) + "   ·   الأسبوع " + VidStats.fmtDur(VidStats.week(this)), 13f, th.muted, false))
         wordDlg = ui.sheet(this, "📈 تقدّم تعلّمك", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    /** (v1632) 🧹 إدارة بيانات التعلّم: عدّادات + مسح (بتأكيد بدوسة تانية) لدفتر الكلمات/علامات الفيديو/الحلقات/إحصائيات المشاهدة */
+    fun dataMgmtSheet() {
+        val u = uri
+        val key = u?.toString() ?: ""
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun clearRow(label: String, count: Int, onClear: () -> Unit) {
+            if (count <= 0) { col.addView(ui.text(label + ": فاضي", 13f, th.muted, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) }); return }
+            var armed = false
+            col.addView(ui.fsBtn("🗑 مسح " + label + " (" + count + ")") { v ->
+                if (!armed) { armed = true; v.text = "⚠ متأكد؟ دوس تاني للمسح النهائي"; return@fsBtn }
+                try { onClear() } catch (e: Throwable) { LogStore.err("Player:datamgmt", e) }
+                wordDlg?.dismiss(); dataMgmtSheet()
+            })
+        }
+        clearRow("دفتر الكلمات", WordBook.size(this)) { WordBook.clear(this); say("🗑 دفتر الكلمات اتمسح") }
+        clearRow("علامات الفيديو ده", VidMarks.count(this, key)) { VidMarks.clear(this, key); say("🗑 علامات الفيديو اتمسحت") }
+        clearRow("حلقات الفيديو ده", VidLoops.count(this, key)) { VidLoops.clear(this, key); say("🗑 الحلقات المحفوظة اتمسحت") }
+        val statsN = if (VidStats.total(this) > 0L) 1 else 0
+        clearRow("إحصائيات المشاهدة", statsN) { VidStats.clear(this); say("🗑 إحصائيات المشاهدة اتمسحت") }
+        wordDlg = ui.sheet(this, "🧹 إدارة بيانات التعلّم", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 

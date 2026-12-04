@@ -53,6 +53,9 @@ object WordBook {
         save(ctx)
     }
 
+    /** (v1632) مسح الدفتر كله (من نافذة إدارة البيانات) */
+    @Synchronized fun clear(ctx: Context) { load(ctx); if (items.isNotEmpty()) { items.clear(); save(ctx) } }
+
     @Synchronized fun remove(ctx: Context, word: String): Boolean {
         load(ctx)
         val n = items.size

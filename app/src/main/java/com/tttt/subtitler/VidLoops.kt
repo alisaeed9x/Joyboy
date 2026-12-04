@@ -72,6 +72,9 @@ object VidLoops {
         return fresh
     }
 
+    /** (v1632) مسح كل حلقات فيديو */
+    @Synchronized fun clear(ctx: Context, key: String) { load(ctx); if (map.remove(key) != null) save(ctx) }
+
     @Synchronized fun remove(ctx: Context, key: String, a: Long) {
         load(ctx)
         val list = map[key] ?: return
