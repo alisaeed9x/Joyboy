@@ -105,6 +105,20 @@ object SubTools {
     private val HI = Regex("\\[[^\\]]{0,60}]")
     private val MUSIC = Regex("[♪♫]+")
     /** تنضيف سطر: وسوم HTML · أقواس وصف الصوت [APPLAUSE] · رموز الموسيقى · مسافات زيادة */
+    /** (v1645) 📄 تصدير نص مقروء: الجمل بالترتيب من غير توقيتات، والمتكرر حرفيًا ورا بعض بيتاخد مرة واحدة */
+    fun toText(lines: List<Line>): String {
+        val sb = StringBuilder()
+        var prev = ""
+        for (l in lines.sortedBy { it.start }) {
+            val t = l.text.replace("\n", " ").trim()
+            if (t.isEmpty() || t == prev) continue
+            if (sb.isNotEmpty()) sb.append(' ')
+            sb.append(t)
+            prev = t
+        }
+        return sb.toString()
+    }
+
     /** (v1644) ⚡ دمج الجمل القصيرة اللاصقة: جملتين ورا بعض بفجوة أقل من 0.3ث، مجموعهم أقل من 60 حرف وعرضهم أقل من 6ث — بيتدمجوا بمسافة. بيرجع (النتيجة، عدد الدمجات) */
     fun mergeShort(lines: List<Line>, maxChars: Int = 60, maxGap: Double = 0.3, maxDur: Double = 6.0): Pair<List<Line>, Int> {
         val out = ArrayList<Line>()
@@ -229,6 +243,13 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
         action("🎞", "تحويل سرعة الإطارات", "الترجمة بتسبق/تتأخر تدريجيًا كل ما الفيديو يمشي؟ مطّ الأزمنة (23.976↔25 أو نسبة مخصصة)") { stretchDialog() }
         action("🧹", "تنضيف الوسوم", "بيشيل وسوم HTML وأوصاف الصوت [Music] ورموز ♪ والسطور الفاضية") { cleanAll() }
         action("📊", "تقرير جودة الملف", "عدد الجمل وأسرع سطر وأطول عرض وأكبر فجوة وأي تداخل زمني — بيعرض ويحفظ نسخة نصية") { reportDialog() }
+        action("📄", "استخرج النص مقروء", "بيحوّل الترجمة لنص متصل من غير توقيتات ولا تكرار — للقراءة أو المشاركة — وبيحفظه ‎.txt") {
+            if (lines.isEmpty()) { Notice.show(act, "افتح ملف ترجمة الأول", 2200L); return@action }
+            val txt = SubTools.toText(lines)
+            if (txt.isEmpty()) { Notice.show(act, "الملف مفيهوش نص", 2200L); return@action }
+            LogStore.add("📝 SubTools: استخراج نص " + fileName + " — " + txt.length + " حرف")
+            saveTxt(txt, ".txt")
+        }
         action("⚡", "دمج الجمل اللاصقة", "بيلم الجمل القصيرة اللي ورا بعض (المخرجات النمطية للتفريغ الآلي) في جمل أطول مقروءة — وبيحفظ نسخة ‎.merged.srt") {
             if (lines.isEmpty()) { Notice.show(act, "افتح ملف ترجمة الأول", 2200L); return@action }
             val (out, n) = SubTools.mergeShort(lines)

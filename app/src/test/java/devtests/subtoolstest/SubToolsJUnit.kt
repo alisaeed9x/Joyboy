@@ -150,4 +150,17 @@ class SubToolsJUnit {
         val zero = SubTools.mergeShort(listOf(SubTools.Line(0.0, 7.0, "a"), SubTools.Line(7.1, 7.5, "b")))   // عرض مدمج > 6ث → لأ
         org.junit.Assert.assertEquals(0, zero.second)
     }
+
+    @org.junit.Test
+    fun toTextContent() {   // (v1645) النص المقروء: متصل، مرتّب، من غير تكرار متتالي
+        val txt = SubTools.toText(listOf(
+            SubTools.Line(2.0, 3.0, "التالت"),
+            SubTools.Line(0.0, 1.0, "الأول"),
+            SubTools.Line(1.0, 1.5, "الأول"),      // مكرر ورا نفسه → مرة واحدة
+            SubTools.Line(1.6, 2.0, "  ")           // فاضي → بيتخطى
+        ))
+        org.junit.Assert.assertEquals("الأول التالت", txt)
+        org.junit.Assert.assertEquals("", SubTools.toText(emptyList()))
+        org.junit.Assert.assertEquals("سطر\nسطرين؟", SubTools.toText(listOf(SubTools.Line(0.0, 1.0, "سطر\nسطرين؟"))).replace(" ", " ", 1))
+    }
 }
