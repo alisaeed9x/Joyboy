@@ -4914,7 +4914,13 @@ open class PlayerActivity : Activity(), Host {
         say("📤 بنرسم الكارت…")
         Thread {
             try {
-                val bmp = QuoteCard.render(sub.translated, sub.original, title, ms, th.accent)
+                val frame = try {   // (v1621) إطار الفيديو خلفية للكارت (قراءة من الملف مباشرة — مش لقطة شاشة)
+                    val mr = android.media.MediaMetadataRetriever()
+                    var b: android.graphics.Bitmap? = null
+                    try { val u2 = uri; if (u2 != null) { mr.setDataSource(this@PlayerActivity, u2); b = mr.getFrameAtTime(ms * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC) } } finally { try { mr.release() } catch (_: Throwable) {} }
+                    b
+                } catch (_: Throwable) { null }
+                val bmp = QuoteCard.render(sub.translated, sub.original, title, ms, th.accent, frame)
                 val dir = java.io.File(cacheDir, "cards"); dir.mkdirs()
                 val f = java.io.File(dir, "quote-" + System.currentTimeMillis() + ".png")
                 f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }

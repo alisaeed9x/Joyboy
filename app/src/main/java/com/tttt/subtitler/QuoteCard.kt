@@ -34,13 +34,24 @@ object QuoteCard {
         return out
     }
 
-    /** رسم الكارت: ترجمة كبيرة في النص، الأصل تحتها باهت، فوتر بالعنوان والوقت، شريط أكسنت فوق */
-    fun render(translated: String, original: String, title: String, timeMs: Long, accent: Int): Bitmap {
+    /** رسم الكارت على خلفية متدرجة (الوضع الأصلي) */
+    fun render(translated: String, original: String, title: String, timeMs: Long, accent: Int): Bitmap =
+        render(translated, original, title, timeMs, accent, null)
+
+    /** (v1621) رسم الكارت على إطار من الفيديو: الإطار بيتملّى center-crop على ١٠٨٠² وعليه طبقة تغميق ٧٨٪ عشان النص يفضل مقروء. frame=null → الخلفية المتدرجة */
+    fun render(translated: String, original: String, title: String, timeMs: Long, accent: Int, frame: Bitmap?): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(Color.parseColor("#14162B"))
-        val grad = Paint().apply { shader = LinearGradient(0f, 0f, W.toFloat(), H.toFloat(), Color.parseColor("#1B1E3A"), Color.parseColor("#101226"), Shader.TileMode.CLAMP) }
-        c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), grad)
+        if (frame != null && frame.width > 0 && frame.height > 0) {
+            val scale = maxOf(W.toFloat() / frame.width, H.toFloat() / frame.height)
+            val dw = frame.width * scale; val dh = frame.height * scale
+            c.drawBitmap(frame, null, RectF((W - dw) / 2f, (H - dh) / 2f, (W + dw) / 2f, (H + dh) / 2f), Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
+            c.drawColor(0xC7101226)   // طبقة تغميق ثابتة — النص أهم من الصورة
+        } else {
+            c.drawColor(Color.parseColor("#14162B"))
+            val grad = Paint().apply { shader = LinearGradient(0f, 0f, W.toFloat(), H.toFloat(), Color.parseColor("#1B1E3A"), Color.parseColor("#101226"), Shader.TileMode.CLAMP) }
+            c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), grad)
+        }
         // شريط أكسنت علوي مستدير
         val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
         c.drawRoundRect(RectF(60f, 64f, 300f, 76f), 6f, 6f, bar)
