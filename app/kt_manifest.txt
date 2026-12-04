@@ -240,6 +240,7 @@ com/tttt/subtitler/VidInfo.kt
 com/tttt/subtitler/LibRate.kt
 com/tttt/subtitler/ClipAudio.kt
 com/tttt/subtitler/StatsChart.kt
+com/tttt/subtitler/LoopLine.kt
 com/tttt/subtitler/SubPick.kt
 com/tttt/subtitler/SubSelect.kt
 com/tttt/subtitler/SubStyle.kt

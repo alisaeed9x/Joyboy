@@ -1651,6 +1651,9 @@ open class PlayerActivity : Activity(), Host {
         if (abA < 0L) add("🅰 ابدأ حلقة A-B (نقطة أ هنا)") { abSet(0) }
         else if (abB <= abA) add("🅱 نقطة ب هنا (أ = " + PlayerLogic.clock(abA) + ")") { abSet(1) }
         else add("✖ إلغاء حلقة A-B (" + PlayerLogic.clock(abA) + " ← " + PlayerLogic.clock(abB) + ")") { abClear() }
+        if (abB > abA && abA >= 0L) add("🎧 حفظ صوت المقطع A-B كملف") { saveRangeAudio(abA, abB) }
+        if (loopLnLeft > 0) add("✖ إلغاء تكرار الجملة (فاضل " + loopLnLeft + ")") { lineRepeatToggle() }
+        else add("🔁 كرّر الجملة دي " + LoopLine.REPS + " مرات") { lineRepeatToggle() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
         add("📖 معنى كلمة من السطر الحالي") { wordPickSheet() }
         add("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordBookSheet() }
@@ -4625,6 +4628,27 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    // ===== (v1620) 🔁 تكرار الجملة الحالية N مرات =====
+    private var loopLnStart = -1L; private var loopLnEnd = -1L; private var loopLnLeft = 0
+    fun lineRepeatToggle() {
+        if (loopLnLeft > 0) { loopLnLeft = 0; loopLnStart = -1L; loopLnEnd = -1L; say("✖ تكرار الجملة اتلغى"); return }
+        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
+        if (sub == null) { say("مفيش جملة ظاهرة دلوقتي — وقّف على جملة وجرّب تاني"); return }
+        loopLnStart = (sub.start * 1000).toLong(); loopLnEnd = (sub.end * 1000).toLong(); loopLnLeft = LoopLine.REPS
+        try { player.seekTo(loopLnStart); player.play() } catch (_: Throwable) {}
+        say("🔁 الجملة هتتكرر " + LoopLine.REPS + " مرات — الإلغاء من نفس القايمة")
+    }
+    private fun loopLnTick() {
+        if (loopLnLeft > 0 && loopLnEnd > 0 && ::player.isInitialized && player.isPlaying && cur >= loopLnEnd) {
+            val (nl, back) = LoopLine.onCross(loopLnLeft)
+            loopLnLeft = nl
+            if (back) { try { player.seekTo(loopLnStart) } catch (_: Throwable) {} ; say("🔁 فاضل " + nl + if (nl == 1) " مرة" else " مرات") }
+            else { loopLnStart = -1L; loopLnEnd = -1L; say("✅ التكرار خلص — التشغيل مستمر") }
+        }
+    }
     private fun abTick() {
         if (abA >= 0 && abB > abA && ::player.isInitialized && player.isPlaying && cur >= abB) { try { player.seekTo(abA) } catch (_: Throwable) {} }
     }
@@ -4918,7 +4942,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v1618) 🎧 حفظ صوت الجملة الظاهرة كملف WAV في التنزيلات/Subtitler/Clips + نافذة مشاركة — بيفك الصوت في الخلفية بنفس خط المحرك */
     fun saveLineAudio() {
-        val u = uri ?: return
+        if (uri == null) return
         if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
         val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
         val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
@@ -4926,6 +4950,15 @@ open class PlayerActivity : Activity(), Host {
         val dur = try { player.duration } catch (_: Throwable) { 0L }
         val range = ClipAudio.clamp((sub.start * 1000).toLong(), (sub.end * 1000).toLong(), dur)
         if (range == null) { say("الجملة قصيرة أوي — مفيش صوت يتحفظ"); return }
+        saveRangeAudio(range.first, range.second)
+    }
+
+    /** (v1620) حفظ صوت أي مدى (جملة أو مقطع A-B) كملف WAV + مشاركة */
+    fun saveRangeAudio(startMs: Long, endMs: Long) {
+        val u = uri ?: return
+        val dur = try { player.duration } catch (_: Throwable) { 0L }
+        val range = ClipAudio.clamp(startMs, endMs, dur)
+        if (range == null) { say("المقطع قصير أوي — مفيش صوت يتحفظ"); return }
         val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { u.lastPathSegment ?: "" }
         say("🎧 بنستخرج الصوت…")
         Thread {
@@ -5046,7 +5079,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v469) نداء واحد من حلقة العرض (كل 200ms): حلقة A-B + عدّاد بطاقة التالي + تمييز الفصل الحالي */
     fun v469Tick() {
-        abTick(); nextUpTick(); silSkipTick(); shadowTick(); statTick()
+        abTick(); nextUpTick(); silSkipTick(); shadowTick(); statTick(); loopLnTick()
         if (chapters.isNotEmpty() && durMs > 0) {
             val ci = chapters.indexOfLast { it.ms <= cur }
             if (ci != chapCur) { chapCur = ci; chapTicksRef?.invalidate() }
