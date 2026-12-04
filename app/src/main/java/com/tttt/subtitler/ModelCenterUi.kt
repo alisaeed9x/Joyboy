@@ -200,7 +200,9 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val upd = st.updAvail && !st.running
             cStar.visibility = if (e.star) View.VISIBLE else View.GONE
             updStrip.visibility = if (upd) View.VISIBLE else View.GONE
-            meta.text = "~" + e.approxMb + "MB · " + shortLicense(e.license) + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: "")
+            meta.text = if (st.error.isNotEmpty() && !st.running) "⚠ " + st.error else "~" + e.approxMb + "MB · " + shortLicense(e.license) + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: "")   // (v1682) سبب الفشل بيظهر على الكارت
+            meta.setTextColor(if (st.error.isNotEmpty() && !st.running) th.danger else th.muted)
+            val errNow = st.error.isNotEmpty() && !st.running; meta.setSingleLine(!errNow); if (errNow) meta.maxLines = 3; meta.ellipsize = android.text.TextUtils.TruncateAt.END
             stCol.removeAllViews()
             card.removeView(bar)
             when {

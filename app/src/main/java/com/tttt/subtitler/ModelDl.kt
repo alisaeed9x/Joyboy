@@ -223,7 +223,7 @@ object ModelDl {
     private fun headMeta(url: String): Triple<Long, String, String> = try {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.requestMethod = "HEAD"; c.connectTimeout = 15000; c.readTimeout = 15000
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)"); c.setRequestProperty("Accept-Encoding", "identity")   // (v1682) بدون gzip: أندرويد كان بيفك الضغط ويشيل Content-Length، وHEAD بيرجّع الحجم المضغوط ← «الملف ناقص» في ملفات النص (مفاتيح OCR)
         var r = Triple(c.contentLengthLong, c.getHeaderField("ETag") ?: "", c.getHeaderField("Last-Modified") ?: "")
         c.disconnect()
         if (r.first <= 0L) r = Triple(probeLen(url), r.second, r.third)   // (v1597) HEAD طوله 0/سالب (بروكسي بيبوّظ HEAD): استقصاء بـ Range 0-0 — الـCDN بيرد 206 + Content-Range فيه الحجم الكامل
@@ -234,7 +234,7 @@ object ModelDl {
     private fun probeLen(url: String): Long = try {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 15000
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)"); c.setRequestProperty("Accept-Encoding", "identity")   // (v1682) بدون gzip: أندرويد كان بيفك الضغط ويشيل Content-Length، وHEAD بيرجّع الحجم المضغوط ← «الملف ناقص» في ملفات النص (مفاتيح OCR)
         c.setRequestProperty("Range", "bytes=0-0")
         val t = if (c.responseCode == 206) c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: 0L else c.contentLengthLong
         c.disconnect(); t
@@ -271,7 +271,7 @@ object ModelDl {
                         try {
                             val c = java.net.URL(p.url).openConnection() as java.net.HttpURLConnection
                             c.connectTimeout = 20000; c.readTimeout = 30000
-                            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+                            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)"); c.setRequestProperty("Accept-Encoding", "identity")   // (v1682) بدون gzip: أندرويد كان بيفك الضغط ويشيل Content-Length، وHEAD بيرجّع الحجم المضغوط ← «الملف ناقص» في ملفات النص (مفاتيح OCR)
                             if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
                             val code = c.responseCode
                             if (code == 200 && have > 0) have = 0L   // السيرفر مش بيدعم الاستكمال: الجزء بينزّل من الأول
@@ -405,7 +405,7 @@ object ModelDl {
     private fun headLen(url: String): Long = try {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.requestMethod = "HEAD"; c.connectTimeout = 15000; c.readTimeout = 15000
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)"); c.setRequestProperty("Accept-Encoding", "identity")   // (v1682) بدون gzip: أندرويد كان بيفك الضغط ويشيل Content-Length، وHEAD بيرجّع الحجم المضغوط ← «الملف ناقص» في ملفات النص (مفاتيح OCR)
         val n = c.contentLengthLong; c.disconnect(); n
     } catch (_: Throwable) { 0L }
 

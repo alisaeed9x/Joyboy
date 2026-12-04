@@ -74,15 +74,14 @@ object MeeRes {
 
 /** (v1219) مفتاح الشكل: جديد أو القديم (الافتراضي: القديم) — القديم بيرجّع ألوان v1217 بالظبط ومفيش أي كود جديد بيشتغل فيه */
 object Design {
-    const val CLASSIC = "classic"; const val VANILLA = "vanilla"; const val MATERIAL = "material"; const val MODERN = "modern"
-    val order = listOf(CLASSIC, VANILLA, MATERIAL, MODERN)
-    fun label(d: String): String = when (d) { CLASSIC -> "كلاسيك"; VANILLA -> "فانيلا"; MATERIAL -> "ماتيريال"; else -> "مودرن" }
+    const val CLASSIC = "classic"; const val MATERIAL = "material"   // (v1682 — بقرار علي) فانيلا ومودرن اتشالوا: كلاسيك وماتيريال بس
+    val order = listOf(CLASSIC, MATERIAL)
+    fun label(d: String): String = when (d) { MATERIAL -> "ماتيريال"; else -> "كلاسيك" }
     /** (v1248) التصميم الحالي: كلاسيك (القديم · الافتراضي) · فانيلا (الجديد) · ماتيريال (Material You). ui_new القديم بيتحوّل لفانيلا · (v1595) مودرن: تصميم رابع بلوحات علي المرجعية (كحلي/لافندر) */
-    fun cur(): String = try { val s = Cfg.str("ui_design", ""); if (s == CLASSIC || s == VANILLA || s == MATERIAL || s == MODERN) s else if (Cfg.bool("ui_new", false)) VANILLA else CLASSIC } catch (_: Throwable) { CLASSIC }
+    fun cur(): String = try { val s = Cfg.str("ui_design", ""); if (s == MATERIAL) MATERIAL else CLASSIC } catch (_: Throwable) { CLASSIC }   // (v1682) أي قيمة قديمة (فانيلا/مودرن) = كلاسيك، من غير انهيار
     /** هيكل الواجهة الجديدة (كارت كمّل المشاهدة، شاشة التحديث…) شغّال في فانيلا وماتيريال؛ كلاسيك متلمسش */
     fun isNew(): Boolean = cur() != CLASSIC
     fun isMaterial(): Boolean = cur() == MATERIAL
-    fun isModern(): Boolean = cur() == MODERN
     /** كل تصميم له وضع فاتح/داكن/نظام خاص بيه: وقت التبديل بنحفظ وضع القديم ونرجّع وضع الجديد (لو اتحفظ قبل كده) */
     fun set(ctx: android.content.Context, d: String) {
         val old = cur(); if (old == d) return
@@ -144,8 +143,8 @@ object Design {
     }
     private fun al(c: Int, a: Int): Int = (a shl 24) or (c and 0x00FFFFFF)
     /** اللون المميّز الأول (فانيلا: نعناعي · ماتيريال: primary بتاع الثيم) بشفافية a (0..255) */
-    fun mint(a: Int): Int = if (isMaterial() || isModern() || hasAccent()) al(Themes.current().primary, a) else al(0x8B7CFF, a)
-    fun violet(a: Int): Int = if (isMaterial() || isModern() || hasAccent()) al(Themes.current().accent, a) else al(0xE6D8C5, a)
+    fun mint(a: Int): Int = if (isMaterial() || hasAccent()) al(Themes.current().primary, a) else al(0x8B7CFF, a)
+    fun violet(a: Int): Int = if (isMaterial() || hasAccent()) al(Themes.current().accent, a) else al(0xE6D8C5, a)
 }
 
 object Themes {
@@ -186,17 +185,6 @@ object Themes {
             bg, sur, card, bor, pri, acc, txt, mut, if (night) c(0xF2B8B5) else c(0xB3261E), if (night) c(0xA8DAB5) else c(0x386A20))
     }
 
-    /** (v1595) مودرن (لوحات علي المرجعية — «اعمل رقم 3» ٤:٠٠م): داكن = كحلي غمق بسطوح نيلي ولافندر أساسي · فاتح = لافندر أبيض ناعم. الألوان من اللوحتين (خلفية #14152F، بطاقات #23254B، لافندر #9D8CFF). الشاشات نفسها ستايل التطبيق — التغيير ألوان بس، وكلاسيك متلمسش */
-    private fun modernTheme(night: Boolean): Theme {
-        val c = { h: Long -> (0xFF000000L or h).toInt() }
-        return if (night) Theme("modern_dark", "مودرن داكن",
-            c(0x14152F), c(0x1B1C3D), c(0x23254B), c(0x363866),
-            c(0x9D8CFF), c(0x7FB0FF), c(0xFFFFFF), c(0xA2A7D0), c(0xFF7A9E), c(0x6FD6AE))
-        else Theme("modern_light", "مودرن فاتح",
-            c(0xF0EFFA), c(0xF7F6FD), c(0xFFFFFF), c(0xDDD9F0),
-            c(0x6B5CE7), c(0x4F8FE8), c(0x23224A), c(0x6E6C99), c(0xD94F70), c(0x2E9E7B))
-    }
-
     /** الثيم الحالي = ألوان MeeTube للجانب المختار في إعداداته */
     fun current(): Theme {
         val night = MeeRes.night()
@@ -206,7 +194,7 @@ object Themes {
         // (v1205) هوية «Vanilla Studio»: فاتح = Vanilla/Latte/Mocha/Espresso · داكن = AMOLED أسود حقيقي بسطوح رمادية محايدة (v1216، بدل البني) + لمسة Latte.
         // الجانب (فاتح/داكن) لسه من إعداد MeeTube؛ الألوان بس هي اللي بقت دافية.
         val c = { h: Long -> (0xFF000000L or h).toInt() }
-        val t = if (dsg == Design.MATERIAL) materialTheme(night) else if (dsg == Design.MODERN) modernTheme(night) else if (night) Theme("vanilla_dark", "Vanilla داكن",
+        val t = if (dsg == Design.MATERIAL) materialTheme(night) else if (night) Theme("vanilla_dark", "Vanilla داكن",
             c(0x000000), c(0x0E0E0E), c(0x161616), c(0x2A2A2A),
             if (isNew) c(0x8B7CFF) else c(0xE6D8C5), if (isNew) c(0xE6D8C5) else c(0xBDBDBD), if (isNew) c(0xFFFFFF) else c(0xF5F0E7), c(0xA8A8A8), c(0xD9806E), c(0x6FB27C))
         else Theme("vanilla_light", "Vanilla فاتح",
