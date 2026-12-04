@@ -3559,15 +3559,20 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v741) قايمة «ترجم»: قبل البداية = 3 أنظمة ترجمة + نظامين تفريغ · بعد البداية = تحكم (إيقاف/إلغاء) + أدوات + الإعدادات */
+    private var sfChoicePop: android.widget.PopupWindow? = null   // (v1679) نسخة واحدة بس من شيت «فيه ترجمة جاهزة»
     private fun sfChoiceDialog(anchor: View) {
         val key = uri?.toString() ?: ""
         softAskedFor = key
+        // (v1679) الشيت ده كان بيتفتح من أكتر من مدخل (تلقائي بمرساة الشاشة + زرار ترجم بمرساة الزرار) فبيظهر نسختين: فوق الزرار وتحته. دلوقتي لو مفتوح بنرجع، وأي قايمة ترجمة تانية مفتوحة بتتقفل
+        try { if (sfChoicePop?.isShowing == true) return } catch (_: Throwable) {}
+        try { trMenuPop?.let { if (it.isShowing) it.dismiss() } } catch (_: Throwable) {}
         val col = LinearLayout(this)
-        fun close() { trMenuPop?.dismiss() }
+        fun close() { try { sfChoicePop?.dismiss() } catch (_: Throwable) {}; trMenuPop?.dismiss() }
         col.addView(shHead("💬 فيه ترجمة جاهزة للفيديو ده", "سوفت سب — تترجم هي ولا تترجم الصوت بالباتشات؟"))
         col.addView(shRow("💬 ترجمة السوفت سب", sfSideName().ifBlank { "ملف الترجمة" }) { close(); sfEngineChoice("السوفت سب") { e -> sfRun("soft", e) } })
         col.addView(shRow("⚡ ترجمة بالباتشات زي زمان", "من الصوت — والسوفت سب بيتقفل") { close(); sfBatchFresh = true; trAsked = true; h.post { translateMenu(anchor) } })
-        trMenuPop = showSheet(anchor, col, 320, "sfChoice") { pw -> if (trMenuPop === pw) trMenuPop = null }
+        trMenuPop = showSheet(anchor, col, 320, "sfChoice") { pw -> if (trMenuPop === pw) trMenuPop = null; if (sfChoicePop === pw) sfChoicePop = null }
+        sfChoicePop = trMenuPop
     }
 
     /** (v1326) قسم اختيار نظام الترجمة — نفس الصفوف في دايلوج «ترجم» (الشاشة الموحدة) وفي شيت المحرك (ضغطة مطوّلة على «ترجم») */
