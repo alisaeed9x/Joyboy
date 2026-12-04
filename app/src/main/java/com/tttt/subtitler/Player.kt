@@ -1679,6 +1679,7 @@ open class PlayerActivity : Activity(), Host {
         add("📋 نسخ الجملة الحالية") { copyLineText(false) }
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
+        if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4644,6 +4645,28 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    // ===== (v1638) 📂 قايمة حلقات الفولدر للقفز المباشر =====
+    fun episodeSheet() {
+        val p = libSibs() ?: run { say("الفيديو ده مش من مكتبة الجهاز"); return }
+        val (sib, curIdx) = p
+        if (sib.size < 2) { say("مفيش غير الفيديو ده في الفولدر"); return }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sib.forEachIndexed { i, t ->
+            col.addView(ui.text((if (i == curIdx) "▶ " else "") + t.title, 15f, if (i == curIdx) th.accent else th.primary, i == curIdx).apply {
+                setPadding(0, ui.dp(6), 0, ui.dp(6)); isFocusable = true; isClickable = true
+                setOnClickListener {
+                    if (i == curIdx) return@setOnClickListener
+                    wordDlg?.dismiss()
+                    Cfg.put("lib_last", t.uri); Cfg.put("lib_last_f:" + t.folderKey, t.uri)
+                    say("▶ " + t.title)
+                    swapVideo(Uri.parse(t.uri))
+                }
+            })
+        }
+        wordDlg = ui.sheet(this, "📂 حلقات الفولدر (" + sib.size + ")", listOf<View>(col), true)
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
 
     // ===== (v1637) 🔁 تكرار الفيديو كله =====
     private var loopAllOn = false
