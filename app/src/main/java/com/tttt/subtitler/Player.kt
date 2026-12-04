@@ -1676,6 +1676,7 @@ open class PlayerActivity : Activity(), Host {
         add("📋 نسخ الجملة الحالية") { copyLineText(false) }
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
+        add("📖 وضع القراءة") { readerSheet() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
         add("📺 شوفها بعدين") { queueAdd() }
         add("📋 قايمة المشاهدة") { queueSheet() }
@@ -4644,6 +4645,38 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    // ===== (v1658) 📖 وضع القراءة: الترجمة كصفحات — دوس أي جملة تقفز لها =====
+    fun readerSheet(page: Int = -1) {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val subs = engine.subs
+        val posMs = try { player.currentPosition } catch (_: Throwable) { 0L }
+        val curIdx = subs.indexOfFirst { it.end * 1000.0 >= posMs }.let { if (it < 0) subs.size - 1 else it }
+        val p = if (page >= 0) page else ReaderPage.pageOf(curIdx)
+        val range = ReaderPage.range(subs.size, p)
+        if (range.isEmpty()) { say("مفيش جمل"); return }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (i in range) {
+            val sb = subs[i]
+            val isCur = i == curIdx
+            val lineT = ui.text(PlayerLogic.clock((sb.start * 1000).toLong()) + "   " + sb.original.trim(), if (isCur) 15.5f else 14f, if (isCur) th.accent else th.primary, isCur).apply {
+                setPadding(0, ui.dp(5), 0, 0); isFocusable = true; isClickable = true
+                setOnClickListener {
+                    try { player.seekTo((sb.start * 1000).toLong()); player.play() } catch (_: Throwable) {}
+                    wordDlg?.dismiss()
+                }
+            }
+            col.addView(lineT)
+            val tr = sb.translated.trim()
+            if (tr.isNotBlank()) col.addView(ui.text(tr, 12.5f, th.muted, false).apply { setPadding(ui.dp(10), 0, 0, ui.dp(3)) })
+        }
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        nav.addView(ui.fsBtn("⏪ السابق") { if (p > 0) { wordDlg?.dismiss(); readerSheet(p - 1) } else say("دي أول صفحة") })
+        nav.addView(ui.fsBtn("📍 المكان الحالي") { wordDlg?.dismiss(); readerSheet() })
+        nav.addView(ui.fsBtn("⏩ التالي") { if (p + 1 < ReaderPage.pageCount(subs.size)) { wordDlg?.dismiss(); readerSheet(p + 1) } else say("دي آخر صفحة") })
+        wordDlg = ui.sheet(this, "📖 وضع القراءة — " + ReaderPage.label(subs.size, p), listOf<View>(col), true, {}, 0f, false, listOf<View>(nav))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
 
     // ===== (v1638) 📂 قايمة حلقات الفولدر للقفز المباشر =====
     fun episodeSheet() {
