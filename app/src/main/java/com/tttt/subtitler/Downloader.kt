@@ -331,6 +331,18 @@ object Downloader {
         } finally { try { ex.release() } catch (_: Throwable) {} }
     }
 
+    /** (v1606) استخراج صوت فيديو من المكتبة (مسار ملف أو content uri) — M4A في التنزيلات/Subtitler. استدعيه من خيط خلفي */
+    fun extractAudioPublic(ctx: Context, src: String, base: String): Pair<Boolean, String> {
+        val tmpDir = File(File(ctx.cacheDir, "dl"), "ax" + java.util.UUID.randomUUID().toString().take(8)); tmpDir.mkdirs()
+        try {
+            val raw = File(tmpDir, "in.bin")
+            if (src.startsWith("/")) File(src).inputStream().use { i -> raw.outputStream().use { o -> i.copyTo(o) } }
+            else ctx.contentResolver.openInputStream(android.net.Uri.parse(src))?.use { i -> raw.outputStream().use { o -> i.copyTo(o) } } ?: throw java.io.IOException("مش قادر أفتح الفيديو")
+            return finishAudio(ctx, raw, safeName(base), tmpDir)
+        } catch (e: Throwable) { LogStore.err("Dl:extractPublic", e); return Pair(false, (e.message ?: "فشل الاستخراج").take(120)) }
+        finally { try { tmpDir.deleteRecursively() } catch (_: Throwable) {} }
+    }
+
     /** صوت فقط: M4A (AAC) — ولو الصيغة opus/vorbis بيطلع .webm صوت */
     private fun finishAudio(ctx: Context, raw: File, base: String, tmpDir: File): Pair<Boolean, String> {
         val o1 = File(tmpDir, "o.m4a")

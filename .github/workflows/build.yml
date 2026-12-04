@@ -109,6 +109,9 @@ jobs:
         # أداة ١ من التلاتة المعتمدة: فصل الصوت عن الموسيقى (UVR-MDX-NET-KARA). بيتأكد إن الجسر SepLib
         # والتسجيل والمانيفست موجودين، وإن رابط الموديل حي وحجمه ≥ 29MB بنفس أسلوب اختبار OCR. مانع.
         run: bash dev-tests/karaoke_test.sh
+      - name: "Audio-extract wiring test (v1606)"
+        # «استخراج الصوت» لفيديوهات المكتبة: القايمة → MediaOps → Downloader العام → M4A في التنزيلات، من غير اعتماديات. مانع.
+        run: bash dev-tests/audio_extract_test.sh
       - name: "Download-center assets test (v1600)"
         # التصميم المعتمد لمركز التحميلات بأصول PNG من حزمة علي (ممنوع SVG): بيتأكد إن ملفات mc_* الـ12
         # موجودة وPNG سليمة، وإن كل مرجع R.drawable.mc_* في الكود له ملف، وضمن ميزانية حجم الـAPK. مانع.

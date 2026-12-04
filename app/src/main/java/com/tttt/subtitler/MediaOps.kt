@@ -267,6 +267,20 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
     }
 
     // ===== مشاركة =====
+    /** (v1606) استخراج صوت الفيديو كـ M4A في التنزيلات — بيظهر في صفحة الموسيقى بعدها */
+    fun extractAudio(v: VideoItem) = gate {
+        Notice.show(act, "🎧 بستخرج الصوت من «" + v.title + "»…", 2600L)
+        LogStore.add("🎧 استخراج صوت: " + v.title)
+        Thread {
+            val (ok, msg) = try { Downloader.extractAudioPublic(act, v.uri, v.title) } catch (e: Throwable) { LogStore.err("Ops:extract", e); Pair(false, "فشل الاستخراج") }
+            act.runOnUiThread {
+                if (ok) { Notice.show(act, "✅ الصوت اتحفظ في " + msg, 3600L); try { onChanged() } catch (_: Throwable) {} }
+                else Notice.show(act, "⚠ " + msg, 3200L)
+            }
+            LogStore.add("🎧 استخراج صوت " + v.title + ": " + (if (ok) "✅ " + msg else "⚠ " + msg))
+        }.also { it.isDaemon = true }.start()
+    }
+
     fun share(v: VideoItem) {
         try {
             act.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/*").putExtra(Intent.EXTRA_STREAM, Uri.parse(v.uri))
