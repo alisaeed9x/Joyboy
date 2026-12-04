@@ -4056,6 +4056,48 @@ open class PlayerActivity : Activity(), Host {
     // ===================== (v1697 — بطلب علي ١٠:٥٩م) شيت الترجمة بالطول بشكل صفحات الـmockup =====================
     private fun trShortTr(id: String): String = when (id) { "google" -> "جوجل"; "mlkit" -> "ML Kit"; else -> try { EngineRegistry.byId(id)?.nameAr ?: id } catch (_: Throwable) { id } }
 
+    // ===== (v1698) الدبلجة: Piper بالتوقيت مع الفيديو =====
+    @Volatile private var dubPos = -1.0
+    private val dubTick = object : Runnable {
+        override fun run() {
+            if (!ToolBox.dubbing) { dubPos = -1.0; return }
+            try { dubPos = player.currentPosition / 1000.0 } catch (_: Throwable) {}
+            h.postDelayed(this, 100L)
+        }
+    }
+    private fun dubRun(cuesFn: () -> List<ToolBox.DubCue>) {
+        if (!(try { ToolBox.ttsAvail() } catch (_: Throwable) { false })) { say("🔊 نزّل «القراءة الصوتية (Piper)» من «المزيد ← مركز الموديلات»"); return }
+        val prevVol = try { player.volume } catch (_: Throwable) { 1f }
+        val sp = Cfg.str("dub_speed", "1.0").toFloatOrNull() ?: 1f
+        try { player.pause() } catch (_: Throwable) {}
+        dubPos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { 0.0 }
+        ToolBox.dubStart(cuesFn, { dubPos }, sp, { on -> h.post { try { player.volume = if (on) 0.2f else prevVol } catch (_: Throwable) {} } },
+            { m -> LogStore.add(m) }, { h.post { try { player.volume = prevVol } catch (_: Throwable) {} } })
+        h.removeCallbacks(dubTick); h.post(dubTick)
+        try { player.play() } catch (_: Throwable) {}
+        say("🎙 الدبلجة شغّالة — الصوت الأصلي بيخفت وقت الكلام")
+    }
+    private fun dubFromSubs() = dubRun { try { engine.subs.filter { it.translated.isNotBlank() }.map { ToolBox.DubCue(it.start, it.end, it.translated) } } catch (_: Throwable) { emptyList() } }
+    /** دبلجة من محرك: بنستنى أول ترجمة تطلع (لحد دقيقتين) وبعدين نبدأ */
+    private fun dubWait(n: Int) {
+        if (isFinishing || isDestroyed) return
+        val has = try { ::engine.isInitialized && engine.subs.any { it.translated.isNotBlank() } } catch (_: Throwable) { false }
+        if (has) dubFromSubs() else if (n < 120) h.postDelayed({ dubWait(n + 1) }, 1000L) else say("⚠ الترجمة ما طلعتش — الدبلجة اتلغت")
+    }
+    private fun dubPickFile() {
+        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }, 42) }
+        catch (e: Throwable) { LogStore.err("Player:dubPick", e); say("مش قادر أفتح اختيار الملف") }
+    }
+    private fun dubFromFile(u: Uri) {
+        Thread {
+            val cues = try { contentResolver.openInputStream(u)?.bufferedReader()?.use { it.readText() }?.let { PlayerLogic.parseSrt(it) } } catch (e: Throwable) { LogStore.err("Player:dubRead", e); null }
+            h.post {
+                if (cues.isNullOrEmpty()) say("⚠ الملف مفيهوش ترجمة مقروءة (SRT/VTT)")
+                else { val dc = cues.map { ToolBox.DubCue(it.first, it.second, it.third) }; say("📥 اتقرا " + dc.size + " سطر من الملف"); dubRun { dc } }
+            }
+        }.apply { isDaemon = true; name = "dub-file" }.start()
+    }
+
     /** صفحة 7: اختيار مصدر الترجمة الموحّد — بيتبني من TrRouter؛ نفس الاختيار بيتكرر في كل مكان فيه مترجم */
     private fun trTranslatorSheet(onDone: () -> Unit) {
         lateinit var dlg: android.app.Dialog
@@ -4207,7 +4249,7 @@ open class PlayerActivity : Activity(), Host {
                     if (ve != null) rows.add(TrRow("المحرك البصري", visualEngs.joinToString(" · ") { it.nameAr } + " · OCR", ve.nameAr, onClick = {
                         val i = visualEngs.indexOfFirst { it.id == ve.id }; selectEng(visualEngs[(i + 1) % visualEngs.size].id); again()
                     }))
-                } else rows.add(TrRow("ملف الترجمة", "SRT / VTT بتستورده من الجهاز", "استيراد", onClick = { say("📥 استيراد ملف الترجمة للدبلجة جاي في v16.98") }))
+                } else rows.add(TrRow("ملف الترجمة", "SRT / VTT بتستورده من الجهاز", "استيراد", onClick = { closeSheet(); h.post { dubPickFile() } }))
                 rows.add(TrRow("صوت Piper", "عربي", if (ttsOk) "جاهز" else "⬇ نزّل", onClick = { if (!ttsOk) { closeSheet(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } } }))
                 rows.add(TrRow("السرعة", spds.joinToString(" · ") { it + "x" }, spd + "x", onClick = { Cfg.put("dub_speed", spds[(spds.indexOf(spd).coerceAtLeast(0) + 1) % spds.size]); again() }))
                 val showTr = Cfg.str("dub_show", "1") == "1"
@@ -4216,11 +4258,13 @@ open class PlayerActivity : Activity(), Host {
                     chips = listOf(TrChip("محرك صوتي", src == "audio") { Cfg.put("dub_src", "audio"); SourceMode.set(SourceMode.AUDIO); again() },
                         TrChip("مصدر بصري", src == "visual") { Cfg.put("dub_src", "visual"); SourceMode.set(SourceMode.VISUAL); again() },
                         TrChip("ملف ترجمة", src == "file") { Cfg.put("dub_src", "file"); again() }),
-                    cards = listOf(rows), note = "Piper بيقرا نص بس. جيميناي وجروك بياخدوا برومبت المتكلمين لتحديد الصوت. (تشغيل الدبلجة بالتوقيت: v16.98)",
-                    cta = "ابدأ الدبلجة", onCta = {
+                    cards = listOf(rows), note = "Piper بيقرا نص بس. لو اخترت ملف: مفيش ترجمة ولا محرك، الصوت بيتولّد على طول الملف.",
+                    cta = if (ToolBox.dubbing) "إيقاف الدبلجة" else "ابدأ الدبلجة", onCta = {
+                        if (ToolBox.dubbing) { ToolBox.stopDub(); say("⏹ الدبلجة اتوقفت"); again() } else
                         if (!ttsOk) { say("🔊 نزّل «القراءة الصوتية (Piper)» من «المزيد ← مركز الموديلات»") }
-                        else if (src == "file") say("📥 استيراد ملف الترجمة للدبلجة جاي في v16.98")
-                        else { say("🎙 الدبلجة بالتوقيت جاية في v16.98 — دلوقتي بتتولّد الترجمة وتقدر تقراها بـ«قراءة بصوت عالي»"); startNow() }
+                        else if (src == "file") { closeSheet(); h.post { dubPickFile() } }
+                        else { val has = try { ::engine.isInitialized && engine.subs.any { it.translated.isNotBlank() } } catch (_: Throwable) { false }
+                            if (has) { closeSheet(); h.post { dubFromSubs() } } else { startNow(); h.postDelayed({ dubWait(0) }, 3000L) } }
                     })
             } else if (tab == 1) {
                 // ===== الترجمة البصرية (صفحات 5-6) =====
@@ -10052,6 +10096,7 @@ open class PlayerActivity : Activity(), Host {
         if (r == 9 && c == RESULT_OK) d?.data?.let { u ->
             sfRun("soft", autoEng(), u, -1, true)   // (v667) أول ما تستورد ملف ترجمة (SRT/ASS/VTT) بيترجمه فورًا ويشغّله مكان الأصلي
         }
+        if (r == 42 && c == RESULT_OK) d?.data?.let { u -> dubFromFile(u) }
         if (r == 41 && c == RESULT_OK) d?.data?.let { u -> sfRun("soft", sfPickEng, u, -1, true) }   // (v529) ملف ترجمة اخترته من الجهاز
         if (r == 32) {
             val t = pendingOrigSrt; pendingOrigSrt = null
@@ -11226,6 +11271,7 @@ open class PlayerActivity : Activity(), Host {
     }
 
     override fun onDestroy() {
+        try { ToolBox.stopDub() } catch (_: Throwable) {}   // (v1698)
         try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
         if (gone) { super.onDestroy(); return }
         try { TvModeFab.listeners.remove(tvNearCb) } catch (_: Throwable) {}

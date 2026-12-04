@@ -400,6 +400,51 @@ object ToolBox {
         }.apply { isDaemon = true; name = "tools-tts-read" }.start()
     }
 
+    // (v1698 — بطلب علي ١٠:٤٤م) دبلجة: Piper بيقرا كل سطر في وقته مع الفيديو (بيتابع موضع المشغّل، وبيعيد الضبط عند السحب)
+    class DubCue(val start: Double, val end: Double, val text: String)
+    @Volatile private var dubGen = 0
+    @Volatile var dubbing = false
+    fun stopDub() { dubGen++; dubbing = false }
+    fun dubStart(cues: () -> List<DubCue>, posSec: () -> Double, speed: Float, duck: (Boolean) -> Unit, log: (String) -> Unit, done: () -> Unit) {
+        val g = ++dubGen; dubbing = true; readGen++; reading = false
+        Thread {
+            var n = 0; var late = 0
+            try {
+                val h = ttsHandle()
+                if (h == 0L) { main.post { log("⚠ الدبلجة: Piper مش جاهز — نزّله من مركز الموديلات") }; return@Thread }
+                val rate = TtsLib.nRate(h).takeIf { it >= 8000 } ?: 22050
+                var lastPos = -100.0; var next = 0; var lastSize = 0
+                while (g == dubGen) {
+                    val list = try { cues().filter { it.text.isNotBlank() }.sortedBy { it.start } } catch (_: Throwable) { emptyList() }
+                    val pos = posSec()
+                    if (pos < 0) { Thread.sleep(150); continue }
+                    if (Math.abs(pos - lastPos) > 1.5 || list.size < lastSize) { val ix = list.indexOfFirst { it.end >= pos - 0.2 }; next = if (ix < 0) list.size else ix }
+                    lastPos = pos; lastSize = list.size
+                    if (next < list.size && list[next].start <= pos + 0.15) {
+                        val c = list[next]; next++
+                        if (pos > c.end + 2.0) { late++; continue }
+                        val pcm = try { TtsLib.nGen(h, c.text.take(300), speed) } catch (_: Throwable) { null }
+                        if (pcm == null || pcm.isEmpty()) continue
+                        val shorts = ShortArray(pcm.size) { (pcm[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
+                        val at = AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, shorts.size * 2, AudioTrack.MODE_STATIC)
+                        val t0 = System.currentTimeMillis()
+                        try {
+                            at.write(shorts, 0, shorts.size); duck(true); at.play(); n++
+                            var left = (pcm.size * 1000L / rate) + 150L
+                            while (left > 0 && g == dubGen) {
+                                Thread.sleep(100); left -= 100
+                                val expect = pos + (System.currentTimeMillis() - t0) / 1000.0
+                                if (Math.abs(posSec() - expect) > 2.5) break   // سحب/توقف: وقّف الجملة دي
+                            }
+                        } finally { try { at.stop() } catch (_: Throwable) {}; try { at.release() } catch (_: Throwable) {}; duck(false) }
+                    } else Thread.sleep(80)
+                }
+            } catch (_: InterruptedException) {
+            } catch (t: Throwable) { main.post { log("⚠ الدبلجة وقفت: " + (t.message ?: "").take(60)) } }
+            finally { if (g == dubGen) dubbing = false; main.post { log("🎙 الدبلجة وقفت — اتقرا " + n + " سطر" + (if (late > 0) " · فات " + late + " متأخر" else "")); done() } }
+        }.apply { isDaemon = true; name = "tools-tts-dub" }.start()
+    }
+
     /** بيقرأ نص بصوت عربي (في الخلفية). بيرجّع رسالة نتيجة */
     fun say(text: String, log: (String) -> Unit) {
         Thread {
