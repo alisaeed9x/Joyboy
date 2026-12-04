@@ -243,6 +243,7 @@ com/tttt/subtitler/StatsChart.kt
 com/tttt/subtitler/LoopLine.kt
 com/tttt/subtitler/ClipText.kt
 com/tttt/subtitler/FlashDeck.kt
+com/tttt/subtitler/LearnStats.kt
 com/tttt/subtitler/SubPick.kt
 com/tttt/subtitler/SubSelect.kt
 com/tttt/subtitler/SubStyle.kt

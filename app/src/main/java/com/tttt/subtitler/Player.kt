@@ -1661,6 +1661,7 @@ open class PlayerActivity : Activity(), Host {
         add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
+        add("📈 تقدّم تعلّمك") { learnStatsSheet() }
         add("🧠 بطاقات مراجعة الكلمات") { flashcardsSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
@@ -5090,6 +5091,21 @@ open class PlayerActivity : Activity(), Host {
         btnRow.addView(ui.fsBtn("✖ لسه") { next(false) })
         paint()
         wordDlg = ui.sheet(this, "🧠 بطاقات المراجعة", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    /** (v1626) 📈 تقدّم تعلّمك: كلمات الدفتر (إجمالي/الأسبوع) + رسم ١٤ يوم + وقت المشاهدة — كلها في نافذة واحدة */
+    fun learnStatsSheet() {
+        val entries = WordBook.all(this)
+        val now = System.currentTimeMillis()
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(ui.text("📒 الكلمات: " + entries.size + " إجمالي   ·   +" + LearnStats.wordsRecent(entries, 7, now) + " الأسبوع ده", 15f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(6)) })
+        if (entries.isNotEmpty()) {
+            val data = LearnStats.wordsByDay(entries, VidStats.dayKey(java.util.Calendar.getInstance()), 14)
+            if (data.any { it.second > 0L }) col.addView(StatsChart.view(this, data, th.primary, th.accent, th.muted), LinearLayout.LayoutParams(-1, ui.dp(120)).apply { bottomMargin = ui.dp(8) })
+        } else col.addView(ui.text("لسه مفيش كلمات محفوظة — استخدم «📖 معنى كلمة من السطر الحالي» وانت بتتفرج", 13f, th.muted, false).apply { setPadding(0, 0, 0, ui.dp(8)) })
+        col.addView(ui.text("🎬 المشاهدة: النهاردة " + VidStats.fmtDur(VidStats.today(this)) + "   ·   الأسبوع " + VidStats.fmtDur(VidStats.week(this)), 13f, th.muted, false))
+        wordDlg = ui.sheet(this, "📈 تقدّم تعلّمك", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
