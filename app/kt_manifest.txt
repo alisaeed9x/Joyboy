@@ -232,6 +232,7 @@ com/tttt/subtitler/SubName.kt
 com/tttt/subtitler/SubOnline.kt
 com/tttt/subtitler/SubTools.kt
 com/tttt/subtitler/SilenceSkip.kt
+com/tttt/subtitler/WordBook.kt
 com/tttt/subtitler/SubPick.kt
 com/tttt/subtitler/SubSelect.kt
 com/tttt/subtitler/SubStyle.kt

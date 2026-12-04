@@ -1,0 +1,104 @@
+package com.tttt.subtitler
+
+import android.content.ContentValues
+import android.content.Context
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/** (v1611) 📖 قاموس فوري + دفتر كلمات: أي كلمة من سطر الترجمة الظاهر ← معناها بالعربي (جوجل المجاني — من غير مفاتيح)،
+ *  وبتتحفظ مع الجملة اللي جات فيها في «دفتر الكلمات» (JSON على الجهاز) مع تصدير نصي.
+ *  المنطق النقي (wordsOf / exportText / cleanWord) من غير أندرويد بيختبره wordbooktest على JVM. ما اتجرّبش على جهاز. */
+object WordBook {
+    data class Entry(val word: String, val meaning: String, val sentence: String, val ts: Long)
+
+    private var loaded = false
+    private val items = ArrayList<Entry>()
+    private fun file(ctx: Context) = File(ctx.filesDir, "wordbook.json")
+
+    @Synchronized private fun load(ctx: Context) {
+        if (loaded) return
+        loaded = true
+        try {
+            val f = file(ctx); if (!f.isFile) return
+            val arr = JSONArray(f.readText(Charsets.UTF_8))
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val w = o.optString("word"); val m = o.optString("meaning")
+                if (w.isNotBlank() && m.isNotBlank()) items.add(Entry(w, m, o.optString("sentence"), o.optLong("ts")))
+            }
+        } catch (e: Throwable) { LogStore.err("WordBook:load", e) }
+    }
+
+    @Synchronized private fun save(ctx: Context) {
+        try {
+            val arr = JSONArray()
+            for (e in items) arr.put(JSONObject().put("word", e.word).put("meaning", e.meaning).put("sentence", e.sentence).put("ts", e.ts))
+            file(ctx).writeText(arr.toString(), Charsets.UTF_8)
+        } catch (e: Throwable) { LogStore.err("WordBook:save", e) }
+    }
+
+    @Synchronized fun all(ctx: Context): List<Entry> { load(ctx); return items.toList().asReversed() }
+    @Synchronized fun size(ctx: Context): Int { load(ctx); return items.size }
+
+    /** نفس الكلمة (بأي حالة أحرف) بتحدث مكانها — مفيش تكرار في الدفتر */
+    @Synchronized fun add(ctx: Context, e: Entry) {
+        load(ctx)
+        items.removeAll { it.word.equals(e.word, ignoreCase = true) }
+        items.add(e)
+        save(ctx)
+    }
+
+    @Synchronized fun remove(ctx: Context, word: String): Boolean {
+        load(ctx)
+        val n = items.size
+        items.removeAll { it.word.equals(word, ignoreCase = true) }
+        if (items.size != n) save(ctx)
+        return items.size != n
+    }
+
+    /** تنضيف كلمة واحدة من علامات الترقيم حوالينها — ترجع فاضي لو مفيش حروف */
+    fun cleanWord(w: String): String {
+        val c = w.trim(' ', '\t', '.', ',', '!', '?', '،', '؛', ':', ';', '"', '\'', '(', ')', '[', ']', '{', '}', '…', '’', '‘', '“', '”', '«', '»', '-', '_', '*', '/')
+        return if (c.length >= 2 && c.any { it.isLetter() } && !c.all { it.isDigit() }) c else ""
+    }
+
+    /** كلمات سطر الترجمة للاختيار: منضّافة، من غير تكرار (أول ظهور)، بحد أقصى ٤٠ */
+    fun wordsOf(line: String): List<String> {
+        val seen = LinkedHashSet<String>()
+        val low = HashSet<String>()
+        for (w in line.split(Regex("\\s+"))) {
+            val c = cleanWord(w)
+            if (c.isNotEmpty() && low.add(c.lowercase())) seen.add(c)
+        }
+        return seen.toList().take(40)
+    }
+
+    /** نص التصدير: سطر لكل كلمة «كلمة = معنى · «الجملة»» */
+    fun exportText(list: List<Entry>): String = list.joinToString("\n") { it.word + " = " + it.meaning + (if (it.sentence.isNotBlank()) "   ·   «" + it.sentence + "»" else "") }
+
+    /** تصدير الدفتر كملف نصي في التنزيلات/Subtitler — بيرجع اسم الملف أو يرمي */
+    fun export(ctx: Context): String {
+        val list = all(ctx)
+        if (list.isEmpty()) throw java.io.IOException("الدفتر فاضي")
+        val name = "wordbook-" + items.size + ".txt"
+        val bytes = exportText(list).toByteArray(Charsets.UTF_8)
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val cv = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Subtitler")
+            }
+            val u: Uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: throw java.io.IOException("ما قدرتش أكتب في التنزيلات")
+            ctx.contentResolver.openOutputStream(u, "wt")?.use { it.write(bytes) } ?: throw java.io.IOException("فشل الكتابة")
+        } else {
+            @Suppress("DEPRECATION") val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Subtitler")
+            dir.mkdirs(); val f = File(dir, name); f.writeBytes(bytes)
+            try { MediaScannerConnection.scanFile(ctx, arrayOf(f.absolutePath), null, null) } catch (_: Throwable) {}
+        }
+        return name
+    }
+}

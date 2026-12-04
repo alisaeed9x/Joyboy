@@ -1652,6 +1652,8 @@ open class PlayerActivity : Activity(), Host {
         else if (abB <= abA) add("🅱 نقطة ب هنا (أ = " + PlayerLogic.clock(abA) + ")") { abSet(1) }
         else add("✖ إلغاء حلقة A-B (" + PlayerLogic.clock(abA) + " ← " + PlayerLogic.clock(abB) + ")") { abClear() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
+        add("📖 معنى كلمة من السطر الحالي") { wordPickSheet() }
+        add("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordBookSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4662,6 +4664,65 @@ open class PlayerActivity : Activity(), Host {
         val target = SilenceSkip.gapEnd(segs, cur / 1000.0, 2.0) ?: return
         silSkipCoolUntil = now + 1500L
         try { player.seekTo((target * 1000).toLong().coerceIn(0L, if (durMs > 0) durMs else Long.MAX_VALUE)); Notice.show(this, "⏩ صمت — اتخطّى لـ " + PlayerLogic.clock((target * 1000).toLong()), 900L) } catch (e: Throwable) { LogStore.err("Player:silskip", e) }
+    }
+
+    /** (v1611) 📖 قاموس فوري: كلمات سطر الترجمة الظاهر ← اختار كلمة ← معناها بالعربي (جوجل المجاني) وتتحفظ في دفتر الكلمات */
+    private var wordDlg: android.app.Dialog? = null
+    fun wordPickSheet() {
+        if (!::engine.isInitialized) { say("مفيش ترجمة شغالة على الفيديو ده"); return }
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val sub = try { engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 1.5 } } catch (_: Throwable) { null }
+        val src = sub?.original?.takeIf { it.isNotBlank() } ?: sub?.translated ?: ""
+        if (src.isBlank()) { say("مفيش سطر ظاهر دلوقتي — وقّف على جملة وجرّب تاني"); return }
+        val words = WordBook.wordsOf(src)
+        if (words.isEmpty()) { say("مفيش كلمات صالحة في السطر ده"); return }
+        try { if (player.isPlaying) player.pause() } catch (_: Throwable) {}
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(ui.text("«" + src + "»", 13f, th.muted, false).apply { setPadding(0, 0, 0, ui.dp(8)) })
+        var row: LinearLayout? = null
+        words.forEachIndexed { i, w ->
+            if (i % 3 == 0) { row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }; col.addView(row) }
+            row!!.addView(ui.fsBtn(w) { _ -> wordDlg?.dismiss(); wordLookup(w, src) }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+        }
+        wordDlg = ui.sheet(this, "📖 اختار كلمة (" + words.size + ")", listOf<View>(col), true)
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+    private fun wordLookup(word: String, sentence: String) {
+        say("📖 بندوّر على معنى «" + word + "»…")
+        Thread {
+            val meaning = try { GFreeTr.translate(listOf(word), "ar", "auto") { false }.firstOrNull()?.trim() } catch (_: Throwable) { null }
+            h.post {
+                try {
+                    if (isFinishing || isDestroyed) return@post
+                    if (meaning.isNullOrBlank() || meaning.equals(word, ignoreCase = true)) { say("⚠ معنى «" + word + "» مش متاح دلوقتي — تأكد من النت"); return@post }
+                    WordBook.add(this, WordBook.Entry(word, meaning, sentence, System.currentTimeMillis()))
+                    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    col.addView(ui.text(word, 20f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(4)) })
+                    col.addView(ui.text(meaning, 17f, th.accent, true).apply { setPadding(0, 0, 0, ui.dp(8)) })
+                    col.addView(ui.text("«" + sentence + "»", 13f, th.muted, false))
+                    wordDlg = ui.sheet(this, "📖 المعنى — اتحفظ في 📒 الدفتر (" + WordBook.size(this) + ")", listOf<View>(col))
+                    wordDlg?.show()
+                } catch (e: Throwable) { LogStore.err("Player:wordlook", e) }
+            }
+        }.start()
+    }
+    fun wordBookSheet() {
+        val list = WordBook.all(this)
+        if (list.isEmpty()) { say("📒 الدفتر فاضي لسه — دوّر على معنى أي كلمة من سطر ظاهر"); return }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (e in list.take(60)) {
+            col.addView(ui.text(e.word + "  =  " + e.meaning, 15f, th.primary, true).apply { setPadding(0, ui.dp(4), 0, 0) })
+            if (e.sentence.isNotBlank()) col.addView(ui.text("«" + e.sentence + "»", 12f, th.muted, false).apply { setPadding(0, 0, 0, ui.dp(4)) })
+        }
+        if (list.size > 60) col.addView(ui.text("… و " + (list.size - 60) + " كلمة كمان (صدّر الدفتر عشان تشوفهم كلهم)", 12f, th.muted, false))
+        val footer = listOf<View>(ui.fsBtn("💾 تصدير الدفتر كملف نصي") { _ ->
+            Thread {
+                val name = try { WordBook.export(this) } catch (e: Throwable) { LogStore.err("Player:wordexp", e); null }
+                h.post { say(if (name != null) "✅ الدفتر اتحفظ «" + name + "» في التنزيلات/Subtitler" else "⚠ فشل التصدير") }
+            }.start()
+        })
+        wordDlg = ui.sheet(this, "📒 دفتر الكلمات (" + list.size + ")", listOf<View>(col), true, {}, 0f, false, footer)
+        try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
     /** (v469) B9: استخراج الفصول من نص وصف — سطور تبدأ بطابع زمني (0:00 / 12:34 / 1:02:03) وبعدها عنوان */
