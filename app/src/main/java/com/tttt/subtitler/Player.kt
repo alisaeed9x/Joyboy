@@ -1652,6 +1652,8 @@ open class PlayerActivity : Activity(), Host {
         else if (abB <= abA) add("🅱 نقطة ب هنا (أ = " + PlayerLogic.clock(abA) + ")") { abSet(1) }
         else add("✖ إلغاء حلقة A-B (" + PlayerLogic.clock(abA) + " ← " + PlayerLogic.clock(abB) + ")") { abClear() }
         if (abB > abA && abA >= 0L) add("🎧 حفظ صوت المقطع A-B كملف") { saveRangeAudio(abA, abB) }
+        if (abB > abA && abA >= 0L) add("💾 احفظ حلقة A-B دي") { loopSave() }
+        add("📂 حلقاتي المحفوظة") { loopsSheet() }
         if (loopLnLeft > 0) add("✖ إلغاء تكرار الجملة (فاضل " + loopLnLeft + ")") { lineRepeatToggle() }
         else add("🔁 كرّر الجملة دي " + LoopLine.REPS + " مرات") { lineRepeatToggle() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
@@ -4637,6 +4639,41 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     fun abClear() { if (abA >= 0 || abB >= 0) say("✖ حلقة A-B اتلغت"); abA = -1L; abB = -1L }
+
+    // ===== (v1631) 💾 حلقات A-B محفوظة =====
+    fun loopSave() {
+        val u = uri ?: return
+        if (abA < 0L || abB <= abA) { say("عيّن حلقة A-B الأول (من 🅰 🅱 فوق)"); return }
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { cur / 1000.0 }
+        val line = try { if (::engine.isInitialized) engine.subs.firstOrNull { pos >= it.start - 0.2 && pos <= it.end + 0.5 }?.let { it.translated.ifBlank { it.original } } else null } catch (_: Throwable) { null }?.take(60)
+        val label = (if (!line.isNullOrBlank()) line else "حلقة") 
+        val fresh = VidLoops.add(this, u.toString(), VidLoops.Loop(abA, abB, label, System.currentTimeMillis()))
+        say(if (fresh) "💾 الحلقة اتحفظت (" + PlayerLogic.clock(abA) + " ← " + PlayerLogic.clock(abB) + ")" else "💾 الحلقة القريبة اتحدّثت")
+    }
+    fun loopsSheet() {
+        val u = uri ?: return
+        val key = u.toString()
+        val loops = VidLoops.all(this, key)
+        if (loops.isEmpty()) { say("مفيش حلقات محفوظة للفيديو ده — عيّن A-B وبعدين «💾 احفظ حلقة A-B دي»"); return }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (l in loops) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(ui.fsBtn("🔁 " + PlayerLogic.clock(l.a) + " ← " + PlayerLogic.clock(l.b) + "  ·  " + l.label) { _ ->
+                wordDlg?.dismiss()
+                abA = l.a; abB = l.b
+                try { player.seekTo(l.a); player.play() } catch (_: Throwable) {}
+                say("🔁 الحلقة شغالة: " + PlayerLogic.clock(l.a) + " ← " + PlayerLogic.clock(l.b))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(ui.fsBtn("🗑") { _ ->
+                VidLoops.remove(this@PlayerActivity, key, l.a)
+                wordDlg?.dismiss(); loopsSheet()
+                say("🗑 الحلقة اتشالت")
+            })
+            col.addView(row)
+        }
+        wordDlg = ui.sheet(this, "📂 حلقاتي المحفوظة (" + loops.size + ")", listOf<View>(col), true)
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
 
     // ===== (v1620) 🔁 تكرار الجملة الحالية N مرات =====
     private var loopLnStart = -1L; private var loopLnEnd = -1L; private var loopLnLeft = 0
