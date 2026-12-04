@@ -364,7 +364,9 @@ class GemFastTr(
         var r = 0
         while (w == null && r++ < 2 && !stopped) { nap(600); w = s.wav(a0, a1) }
         if (w == null || w.silent) { merge(bs, be, emptyList()); if (last) doneSet.add(i); return }
-        val wav = w
+        val wav0 = w
+        val pre0 = try { ToolBox.preAsr("gemini", wav0.bytes) { host.log(it) } } catch (_: Throwable) { null }   // (v1691) تنقية GTCRN من المركز قبل التفريغ
+        val wav = if (pre0 != null) WavChunk(pre0.first, wav0.startSec, pre0.second, wav0.silent, wav0.gain, wav0.activeSec) else wav0
         val t0 = System.currentTimeMillis()
 
         // 1) تفريغ
@@ -406,7 +408,7 @@ class GemFastTr(
         }
 
         // 2) ترجمة نفس الباتش
-        val lines = raw.map { it.original }
+        val lines = try { ToolBox.punctuate(raw.map { it.original }, "") { host.log(it) } } catch (_: Throwable) { raw.map { it.original } }   // (v1691) ترقيم من المركز قبل الترجمة (لو منزّل)
         val tr = withKey(i, "ترجمة") { k, attempt ->
             val rep = Api.generate(model(), k, translatePrompt(lines, hints), null, 8192, 0.2, true, tuning = tuning)
             val a = arr(rep.text) ?: throw BadReply("رد الترجمة مش JSON")

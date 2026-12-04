@@ -3755,6 +3755,15 @@ open class PlayerActivity : Activity(), Host {
         trMenuPop = showSheet(anchor, col, 320, "trMenu") { pw -> if (trMenuPop === pw) trMenuPop = null }
     }
 
+    // (v1691) قراءة متتابعة للترجمة من مكان التشغيل (الفيديو واقف) — قراءة بس
+    private fun readAloudFromHere() {
+        val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { 0.0 }
+        val lines = try { engine.subs.filter { it.end >= pos && it.translated.isNotBlank() }.sortedBy { it.start }.take(300).map { it.translated } } catch (_: Throwable) { emptyList() }
+        if (lines.isEmpty()) { say("مفيش ترجمة بعد مكانك — ابدأ ترجمة الأول"); return }
+        try { player.pause() } catch (_: Throwable) {}
+        say("🔊 بقرا " + lines.size + " سطر…")
+        ToolBox.readAloud(lines, { m -> LogStore.add(m) }, { })
+    }
     // (v1586) قراءة السطر الحالي بصوت (Piper من مركز الموديلات)
     private fun sayCurrentLine() {
         val pos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { 0.0 }
@@ -3972,6 +3981,20 @@ open class PlayerActivity : Activity(), Host {
                                 for (t in tl) c2.addView(shRow(t.name, t.state + "\n" + t.useNote) { })
                                 c2.addView(shRow("📥 مركز الموديلات", "", true) { cl2(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } })
                             } } })
+                    }
+                    run {   // (v1691 — بطلب علي) 🔊 قراءة الترجمة بصوت Piper: قراءة بس مش دبلجة
+                        val ttsOk = try { ToolBox.ttsAvail() } catch (_: Throwable) { false }
+                        panel.addView(crow("🔊 قراءة بصوت عالي", if (ttsOk) (if (ToolBox.reading) "شغّالة" else "Piper جاهز") else "⬇ محتاج Piper", true) {
+                            close(); h.post {
+                                if (!ttsOk) { say("🔊 نزّل «القراءة الصوتية (Piper)» من «المزيد ← مركز الموديلات»"); return@post }
+                                shDialog(320) { c3, cl3 ->
+                                    c3.addView(shHead("🔊 قراءة بصوت عالي", "Piper · قراءة بس (مش دبلجة)"))
+                                    c3.addView(shNote("بتقرا الترجمة الظاهرة سطر سطر من مكانك الحالي، والفيديو بيقف وقت القراءة. المصدر الحالي: " + plug.nameAr + " — لو لسه مفيش ترجمة، ابدأ الأول بالمصدر اللي تحبه (جيميناي/جروك/أي مصدر) من نفس الشيت."))
+                                    c3.addView(shRow("▶ اقرا من مكاني", "") { cl3(); h.post { readAloudFromHere() } })
+                                    c3.addView(shRow("⏹ وقف القراءة", "") { cl3(); ToolBox.stopRead(); say("⏹ القراءة اتوقفت") })
+                                }
+                            }
+                        })
                     }
                     // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
                     if (!audioOff && plug.speedPresets.isNotEmpty()) {   // (v1561) السرعة للصوتي والهجين بس — «بصري بس» مفيش صوت فمفيش سرعة

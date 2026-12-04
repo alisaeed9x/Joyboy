@@ -214,19 +214,21 @@ object ToolBox {
 
     // (v1690 — بطلب علي) حالة كل أداة: منزّلة؟ مفعّلة؟ بتتنادى مع المحرك الحالي؟ استُخدمت فعلًا في الجلسة؟
     private val usedN = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private fun audioToolsOf(engId: String): Boolean = try { EngineRegistry.byId(engId)?.caps?.audioTools == true } catch (_: Throwable) { false }
     fun mark(k: String) { usedN[k] = (usedN[k] ?: 0) + 1 }
     class Tool(val key: String, val name: String, val ok: Boolean, val state: String, val useNote: String)
     fun status(engId: String): List<Tool> {
         val local = engId == "moon" || engId == "sense"
+        val aTools = local || audioToolsOf(engId)
         val simple = local || engId == "groq"
         fun st(dl: Boolean, on: Boolean, applies: Boolean): String = if (!dl) "⬇ مش منزّلة" else if (!on) "⏸ منزّلة بس مقفولة" else if (!applies) "✔ جاهزة · مش بتشتغل مع المحرك ده" else "✔ جاهزة وشغّالة"
         val n = { k: String -> usedN[k] ?: 0 }
         val dnzDl = ready(DNZ_ID) != null; val pncDl = ready(PNC_ID) != null; val diaDl = ready(DIA_ID) != null
         val vadDl = vadModelPresent(); val ocrDl = ocrAvail(); val ttsDl = ttsAvail()
         return listOf(
-            Tool("dnz", "🧹 تنقية الصوت", dnzDl && dnzOn() && local, st(dnzDl, dnzOn(), local), "قبل التفريغ المحلي (مونشاين/سينس) · اتطبّقت " + n("dnz") + " مرة"),
+            Tool("dnz", "🧹 تنقية الصوت", dnzDl && dnzOn() && aTools, st(dnzDl, dnzOn(), aTools), "قبل الإرسال/التفريغ (المحلي + جيميناي) · اتطبّقت " + n("dnz") + " مرة"),
             Tool("vad", "✂ قص الصمت VAD", vadDl && local, st(vadDl, true, local), "فلتر هلوسة المحلي + زرار تخطّي الصمت · اشتغل " + n("vad") + " مرة"),
-            Tool("punct", "✒ ترقيم", pncDl && punctOn() && simple, st(pncDl, punctOn(), simple), "إنجليزي/صيني قبل الترجمة · اتضاف في " + n("punct") + " دفعة"),
+            Tool("punct", "✒ ترقيم", pncDl && punctOn() && (simple || aTools), st(pncDl, punctOn(), simple || aTools), "إنجليزي/صيني قبل الترجمة (جيميناي: المحرك ٢ ذو الخطوتين) · اتضاف في " + n("punct") + " دفعة"),
             Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "مونشاين/سينس · اشتغل " + n("diar") + " مرة"),
             Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة"),
             Tool("tts", "🔊 قراءة صوتية (Piper)", ttsDl, if (ttsDl) "✔ جاهزة" else "⬇ مش منزّلة", "زرار القراءة بصوت عالي"))
@@ -245,7 +247,7 @@ object ToolBox {
         if (!libsReady()) return null
         var pcm = AsrClean.pcm(wav) ?: return null
         var changed = false
-        if (dnzOn() && (engId == "moon" || engId == "sense") && ready(DNZ_ID) != null) {
+        if (dnzOn() && (engId == "moon" || engId == "sense" || audioToolsOf(engId)) && ready(DNZ_ID) != null) {
             val h = dnzHandle()
             if (h != 0L) {
                 val out = try { DnzLib.nRun(h, pcm) } catch (_: Throwable) { null }
@@ -338,6 +340,36 @@ object ToolBox {
     }
 
     // ── قراءة صوتية + OCR من المشغّل ──
+
+    // (v1691) قراءة متتابعة للترجمة بصوت Piper (قراءة بس — مش دبلجة، مش متزامنة مع الفيديو)
+    @Volatile private var readGen = 0
+    @Volatile var reading = false
+    fun stopRead() { readGen++; reading = false }
+    fun readAloud(lines: List<String>, log: (String) -> Unit, done: () -> Unit) {
+        val g = ++readGen; reading = true
+        Thread {
+            var n = 0
+            try {
+                val h = ttsHandle()
+                if (h == 0L) { main.post { log("⚠ القراءة الصوتية مش جاهزة — نزّل Piper من مركز الموديلات") }; return@Thread }
+                val rate = TtsLib.nRate(h).takeIf { it >= 8000 } ?: 22050
+                for (ln in lines) {
+                    if (g != readGen) break
+                    val pcm = try { TtsLib.nGen(h, ln.take(300), 1.0f) } catch (_: Throwable) { null }
+                    if (pcm == null || pcm.isEmpty()) continue
+                    val shorts = ShortArray(pcm.size) { (pcm[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
+                    val at = AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, shorts.size * 2, AudioTrack.MODE_STATIC)
+                    try {
+                        at.write(shorts, 0, shorts.size); at.play(); n++
+                        var left = (pcm.size * 1000L / rate) + 150L
+                        while (left > 0 && g == readGen) { Thread.sleep(100); left -= 100 }
+                    } finally { try { at.stop() } catch (_: Throwable) {}; try { at.release() } catch (_: Throwable) {} }
+                }
+            } catch (_: InterruptedException) {
+            } catch (t: Throwable) { main.post { log("⚠ القراءة وقفت: " + (t.message ?: "").take(60)) } }
+            finally { if (g == readGen) reading = false; main.post { log("🔊 القراءة خلصت — " + n + " سطر"); done() } }
+        }.apply { isDaemon = true; name = "tools-tts-read" }.start()
+    }
 
     /** بيقرأ نص بصوت عربي (في الخلفية). بيرجّع رسالة نتيجة */
     fun say(text: String, log: (String) -> Unit) {

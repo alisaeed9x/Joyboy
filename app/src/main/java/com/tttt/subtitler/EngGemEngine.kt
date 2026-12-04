@@ -1381,6 +1381,10 @@ class Engine(
             val tr = try { AudioTools.trimSilence(w.bytes) } catch (_: Throwable) { null }
             if (tr != null) { host.log("✂ المقطع ${i + 1}: اتقص صمت ${"%.1f".format(w.durSec - tr.durSec)}ث من الأطراف"); w = WavChunk(tr.bytes, w.startSec + tr.leadSec, tr.durSec, false, w.gain, w.activeSec) }
         }
+        run {   // (v1691) تنقية GTCRN من المركز قبل الإرسال (لو منزّلة ومفعّلة) — عبر caps.audioTools
+            val pre = try { ToolBox.preAsr("gemini", w.bytes) { host.log(it) } } catch (_: Throwable) { null }
+            if (pre != null) w = WavChunk(pre.first, w.startSec, pre.second, w.silent, w.gain, w.activeSec)
+        }
         host.log("🎧 صوت المقطع ${i + 1}: ${w.bytes.size / 1024}KB في ${System.currentTimeMillis() - t0}ms")
         // (v166) نضغط الصوت هنا (نفس خيط التجهيز) عشان الرفع يبدأ بحجم أصغر ونشوف النسبة في اللوج
         try { var pk = AudioEnc.pack(w.bytes); if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) { Thread.sleep(1500); pk = AudioEnc.pack(w.bytes) }; host.log("📦 المقطع ${i + 1}: ${pk.srcSize / 1024}KB ← ${pk.bytes.size / 1024}KB (${pk.mime.removePrefix("audio/")})" + (if (pk.mime.endsWith("wav") && AudioEnc.preset() != AudioEnc.NORMAL) " ⚠ الضغط فشل — هيترفع WAV كبير" else "")) } catch (_: Throwable) {}

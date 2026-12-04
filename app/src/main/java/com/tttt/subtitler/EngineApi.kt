@@ -18,7 +18,8 @@ class EngineCaps(
     val audioIn: Boolean = false,      // بياخد صوت
     val imageIn: Boolean = false,      // بياخد صورة
     val search: Boolean = false,       // بحث على النت
-    val json: Boolean = false          // رد JSON
+    val json: Boolean = false,         // رد JSON
+    val audioTools: Boolean = false    // (v1691) بيستخدم أدوات الصوت المحلية من المركز (تنقية) قبل الإرسال
 )
 
 /** (v1498) إعداد اختيار من قايمة (شرائح) بيعلنه المحرك والشاشات بتبنيه تلقائي. القيمة = رقم الخيار في e.<id>.<key> */
