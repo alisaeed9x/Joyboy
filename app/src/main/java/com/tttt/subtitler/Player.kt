@@ -1666,6 +1666,7 @@ open class PlayerActivity : Activity(), Host {
         add("🧹 إدارة بيانات التعلّم") { dataMgmtSheet() }
         add("📈 تقدّم تعلّمك") { learnStatsSheet() }
         add("🧠 بطاقات مراجعة الكلمات") { flashcardsSheet() }
+        add("🎯 اختبار الكلمة الناقصة") { clozeSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
@@ -5120,6 +5121,48 @@ open class PlayerActivity : Activity(), Host {
         col.addView(starRow)
         if (cur0 > 0) col.addView(ui.fsBtn("🗑 إزالة التقييم") { LibRate.set(this@PlayerActivity, vid, 0); paint(0); say("🗑 التقييم اتشال") })
         wordDlg = ui.sheet(this, "⭐ تقييم الفيديو", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1634) 🎯 اختبار الكلمة الناقصة =====
+    fun clozeSheet() {
+        val entries = WordBook.all(this)
+        if (entries.size < 3) { say("🎯 محتاج ٣ كلمات على الأقل في الدفتر — احفظ كلمات الأول من «📖 معنى كلمة»"); return }
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val lines = try { engine.subs.map { it.original }.filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
+        val qs = ClozeQuiz.items(lines, entries, 10, System.currentTimeMillis())
+        if (qs.isEmpty()) { say("🎯 مفيش جمل في الفيديو ده فيها كلمات من دفترك"); return }
+        var qi = 0; var score = 0; var answered = false
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val lineT = ui.text("", 17f, th.primary, true).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) }
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val chCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(lineT); col.addView(fbT); col.addView(chCol)
+        fun paint() {
+            if (qi >= qs.size) {
+                progT.text = ""; lineT.text = "🏁"; fbT.text = ClozeQuiz.summary(score, qs.size)
+                chCol.removeAllViews()
+                chCol.addView(ui.fsBtn("🔄 العب تاني") { clozeSheet() })
+                return
+            }
+            val q = qs[qi]
+            progT.text = "سؤال " + (qi + 1) + " من " + qs.size
+            lineT.text = q.line
+            fbT.text = ""
+            chCol.removeAllViews()
+            for (ch in q.choices) chCol.addView(ui.fsBtn(ch) { v ->
+                if (answered) return@fsBtn
+                answered = true
+                val ok = ch.equals(q.answer, ignoreCase = true)
+                if (ok) score++
+                v.text = (if (ok) "✅ " else "❌ ") + ch
+                fbT.text = (if (ok) "صح! " else "الصح: " + q.answer + " · ") + q.answer + " = " + q.meaning
+                chCol.addView(ui.fsBtn("⏭ اللي بعده") { qi++; answered = false; paint() })
+            })
+        }
+        paint()
+        wordDlg = ui.sheet(this, "🎯 اختبار الكلمة الناقصة", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
