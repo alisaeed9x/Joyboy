@@ -1661,6 +1661,7 @@ open class PlayerActivity : Activity(), Host {
         add("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) { shadowToggle() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
+        add("🧠 بطاقات مراجعة الكلمات") { flashcardsSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
@@ -5037,6 +5038,47 @@ open class PlayerActivity : Activity(), Host {
         col.addView(starRow)
         if (cur0 > 0) col.addView(ui.fsBtn("🗑 إزالة التقييم") { LibRate.set(this@PlayerActivity, vid, 0); paint(0); say("🗑 التقييم اتشال") })
         wordDlg = ui.sheet(this, "⭐ تقييم الفيديو", listOf<View>(col))
+        try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1624) 🧠 بطاقات مراجعة الكلمات =====
+    private var fcList = listOf<WordBook.Entry>(); private var fcIdx = 0; private var fcKnown = 0
+    fun flashcardsSheet() {
+        val all = WordBook.all(this)
+        if (all.isEmpty()) { say("📒 دفتر الكلمات فاضي — احفظ كلمات الأول من «📖 معنى كلمة»"); return }
+        fcList = FlashDeck.order(all.size, System.currentTimeMillis()).map { all[it] }
+        fcIdx = 0; fcKnown = 0
+        flashCardShow()
+    }
+    private fun flashCardShow() {
+        val total = fcList.size
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val wordT = ui.text("", 30f, th.primary, true).apply { setPadding(0, ui.dp(10), 0, ui.dp(4)) }
+        val meanT = ui.text("", 20f, th.primary, false).apply { setPadding(0, ui.dp(6), 0, ui.dp(2)) }
+        val sentT = ui.text("", 13f, th.muted, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(6)) }
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        col.addView(progT); col.addView(wordT); col.addView(meanT); col.addView(sentT); col.addView(btnRow)
+        var revealed = false
+        fun paint() {
+            if (fcIdx >= total) {   // الملخص النهائي
+                progT.text = ""; wordT.text = "🏁"; meanT.text = FlashDeck.summary(fcKnown, total); sentT.text = ""
+                btnRow.removeAllViews()
+                btnRow.addView(ui.fsBtn("🔁 راجع تاني") { flashcardsSheet() })
+                return
+            }
+            val e = fcList[fcIdx]
+            progT.text = FlashDeck.progress(fcIdx, total)
+            wordT.text = e.word
+            meanT.text = if (revealed) e.meaning else "؟"
+            sentT.text = if (revealed && e.sentence.isNotBlank()) "«" + e.sentence.take(90) + "»" else ""
+        }
+        fun next(known: Boolean) { if (known) fcKnown++; fcIdx++; revealed = false; paint() }
+        btnRow.addView(ui.fsBtn("👁 اظهر") { revealed = true; paint() })
+        btnRow.addView(ui.fsBtn("✔ عارفها") { next(true) })
+        btnRow.addView(ui.fsBtn("✖ لسه") { next(false) })
+        paint()
+        wordDlg = ui.sheet(this, "🧠 بطاقات المراجعة", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
