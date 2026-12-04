@@ -181,7 +181,17 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         private val cool = HashMap<String, Long>()
         private val busy = HashSet<String>()
         private val lat = HashMap<String, Double>()
+        private val lastOk = HashMap<String, Boolean>()
         @Volatile private var rr = 0
+        /** (v1688) نقط حالة مفاتيح البصري: 🔵 لسه ما اشتغلش · 🟢 شغّال/آخر رد صالح · 🔴 آخر رد فاشل · 🟡 في راحة (429) */
+        fun dots(): String = synchronized(this) {
+            val now = System.currentTimeMillis()
+            keys.mapIndexed { i, k ->
+                val d = if (lastOk[k] == false && (cool[k] ?: 0L) > now) (if ((cool[k] ?: 0L) - now > 3_000_000L) "🔴" else "🟡")
+                    else if (busy.contains(k) || lastOk[k] == true) "🟢" else if (lastOk[k] == false) "🔴" else "🔵"
+                d + (i + 1)
+            }.joinToString(" ")
+        }
         fun acquire(alive: () -> Boolean): String? {
             while (alive()) {
                 val now = System.currentTimeMillis()
@@ -206,6 +216,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         fun release(k: String, coolMs: Long, ms: Long, ok: Boolean) {
             synchronized(this) {
                 busy.remove(k); cool[k] = System.currentTimeMillis() + coolMs
+                lastOk[k] = ok
                 if (ms > 0) {
                     val v = if (ok) ms.toDouble() else 45_000.0
                     lat[k] = lat[k]?.let { it * 0.6 + v * 0.4 } ?: v
@@ -213,6 +224,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             }
         }
     }
+
+    /** (v1688) نقط حالة مفاتيح البصري للكبسولة — قبل كده كانت بتقرا حوض الصوتي (مش بيتحرك في بصري بس) فتفضل 🔵 */
+    fun keyDots(): String = try { pool.dots() } catch (_: Throwable) { "" }
 
     private fun lg(m: String) { try { (log ?: say)(m) } catch (_: Throwable) {} }
     private fun fx(d: Double, n: Int): String = String.format(Locale.US, "%." + n + "f", d)

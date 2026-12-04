@@ -943,7 +943,7 @@ open class PlayerActivity : Activity(), Host {
     // (v1119) عدّاد الجمل المترجمة/المفرّغة — نفس قيمة «جمل_المحرك» في سطر التشخيص
     private fun subCountNow(): Int = try { if (::engine.isInitialized) engine.subs.size else 0 } catch (_: Throwable) { 0 }
     // (v1126) نقط حالة المفاتيح (🔵🟢🔴🟠) بره اللوج: جنب عدّاد الجمل في زرار/شارة الترجمة
-    private fun dotsNow(): String = try { val d = fastTr?.keyDots() ?: engine.keyDots(); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) نقط الحالة: بنفضّل نقط fastTr لو موجودة، وإلا نقط المحرك
+    private fun dotsNow(): String = try { val d = if (::visual.isInitialized && visual.running && !engineStarted) visual.keyDots() else (fastTr?.keyDots() ?: engine.keyDots()); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) نقط الحالة: بنفضّل نقط fastTr لو موجودة، وإلا نقط المحرك
     private var lastDotsShown = ""
     // (v1126) كشف النت البطيء: باتشات متبعتة ومفيش ولا جملة/نسبة اتحرّكت بقالها 35ث ← إشعار (مرة/90ث) وسطر في اللوج، وإشعار تاني لما يرجع يتحرّك
     private var progKey = ""; private var progAt = 0L; private var langAskedUri = ""; private var stallNotedAt = 0L; private var stallActive = false
