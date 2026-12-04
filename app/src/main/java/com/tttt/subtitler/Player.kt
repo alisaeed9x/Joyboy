@@ -5104,10 +5104,13 @@ open class PlayerActivity : Activity(), Host {
         val wrap = wrapOn() && p != null && p.first.size > 1
         val hasN = p != null && (p.first.getOrNull(p.second + 1) != null || wrap)
         val hasP = p != null && (p.first.getOrNull(p.second - 1) != null || wrap)
+        val vid = try { videoId() } catch (_: Throwable) { "" }
         EndOverlay.show(this, hasP, hasN, 5,
             { stepEpisode(-1) },
             { try { player.seekTo(0L); player.play() } catch (_: Throwable) {} },
-            { stepEpisode(1) })
+            { stepEpisode(1) },
+            if (vid.isNotBlank()) LibRate.get(this, vid) else 0,
+            if (vid.isNotBlank()) ({ stars: Int -> LibRate.set(this, vid, stars); say("⭐ اتقيّم " + stars + "/5 — هيظهر في مرشّح «المقيّمة عاليًا» في المكتبة") }) else null)
     }
 
     /** (v469) B12: لقطة الإطار الحالي — بتتحفظ في صور الجهاز وبتتعرض للمشاركة على طول */

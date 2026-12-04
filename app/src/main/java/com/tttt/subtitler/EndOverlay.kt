@@ -16,6 +16,7 @@ import android.widget.TextView
 /**
  * (v1055) لما الفيديو يخلص: تلات أزرار في نص الشاشة — ⏮ السابق · 🔄 إعادة من الأول · ⏭ التالي.
  * التالي بيبدأ لوحده بعد [autoNextSec] ثواني (لو > 0)؛ أي اختيار تاني بيلغي العدّاد.
+ * (v1617) صف تقييم اختياري فوق الأزرار (onRate): ★1-5 بتتحفظ في مخزن المكتبة — التقييم بيلغي العدّاد التلقائي من غير ما يقفل.
  */
 object EndOverlay {
     private val h = Handler(Looper.getMainLooper())
@@ -29,7 +30,7 @@ object EndOverlay {
         dlg = null
     }
 
-    fun show(a: Activity, hasPrev: Boolean, hasNext: Boolean, autoNextSec: Int, onPrev: () -> Unit, onReplay: () -> Unit, onNext: () -> Unit) {
+    fun show(a: Activity, hasPrev: Boolean, hasNext: Boolean, autoNextSec: Int, onPrev: () -> Unit, onReplay: () -> Unit, onNext: () -> Unit, rate: Int = 0, onRate: ((Int) -> Unit)? = null) {
         hide()
         try {
             if (a.isFinishing || a.isDestroyed) return
@@ -63,9 +64,35 @@ object EndOverlay {
                 addView(bReplay, LinearLayout.LayoutParams(-2, -2).apply { setMargins(m, 0, m, 0) })
                 if (hasNext) addView(bNext, LinearLayout.LayoutParams(-2, -2).apply { setMargins(m, 0, m, 0) })
             }
+            // (v1617) صف النجوم فوق الأزرار: ضغطة = تقييم + إلغاء العدّاد التلقائي (النافذة بتفضل مفتوحة)
+            var content: View = row
+            if (onRate != null) {
+                val starViews = ArrayList<TextView>()
+                fun paintStars(n: Int) { starViews.forEachIndexed { i, tv -> tv.text = if (i < n) "★" else "☆"; tv.setTextColor(if (i < n) th.primary else th.muted) } }
+                val starRow = LinearLayout(a).apply {
+                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER
+                    setPadding(px(14), px(10), px(14), 0)
+                    background = GradientDrawable().apply { cornerRadius = px(22).toFloat(); setColor((th.card and 0x00FFFFFF) or 0xE6000000.toInt()) }
+                }
+                for (i in 1..5) {
+                    val tv = TextView(a).apply {
+                        textSize = if (big) 30f else 26f; isFocusable = true; isClickable = true
+                        setPadding(px(8), px(2), px(8), px(2))
+                        setOnClickListener {
+                            onRate(i); paintStars(i)
+                            left = 0; try { tick?.let { h.removeCallbacks(it) } } catch (_: Throwable) {}; tick = null
+                            try { bNext.text = nextLabel(0) } catch (_: Throwable) {}
+                        }
+                    }
+                    starViews.add(tv)
+                    starRow.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { setMargins(px(3), 0, px(3), 0) })
+                }
+                paintStars(rate)
+                content = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; addView(starRow); addView(row, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(8); gravity = Gravity.CENTER_HORIZONTAL }) }
+            }
             val d = Dialog(a)
             d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-            d.setContentView(row)
+            d.setContentView(content)
             d.window?.apply {
                 setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
                 setLayout(-2, -2)
