@@ -1378,7 +1378,7 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shRow("✨ من الصورة بذكاء " + EngineRegistry.nm, "بمفتاح الوضع البصري") { close(); h.post { hardSubMode("vision") } })
             val ocrOk = try { ToolBox.ocrAvail() } catch (_: Throwable) { false }
             col.addView(shRow((if (ocrOk) "✔ " else "⬇ ") + "📷 OCR على الجهاز", if (ocrOk) "RapidOCR منزّل · من غير نت · بطيء على الفيديو الطويل" else "محتاج تنزّل RapidOCR من مركز الموديلات") {
-                close(); h.post { if (ocrOk) hardSubMode("ocr") else say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» من «المزيد ← مركز الموديلات»") } })
+                close(); h.post { if (ocrOk) hardSubMode("ocr") else { say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» الأول — فتحتلك مركز الموديلات"); try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } } })
         }
     }
     private fun hardSubMode(how: String) {
@@ -3781,12 +3781,24 @@ open class PlayerActivity : Activity(), Host {
     }
 
     // ===================== (v1137) اختيار ملف الترجمة + ➕ استيراد + زرار الرقم =====================
+    @Volatile private var subCandBusy = false
     private var subCandKey = ""; private var subCandAt = 0L; private var subCandList: List<java.io.File> = emptyList()
     /** كل ملفات الترجمة المتاحة للفيديو الحالي (كاش ٢٠ث عشان الشريط بيتحدّث كتير؛ القايمة والاستيراد بيفرضوا تحديث) */
     private fun subCands(force: Boolean = false): List<java.io.File> {
         val u = uri ?: return emptyList()
         val k = u.toString(); val now = System.currentTimeMillis()
         if (!force && k == subCandKey && now - subCandAt < 20000L) return subCandList
+        // (v1706) الخيط الرئيسي ما يمسحش مجلد (ظهر «UI stalled 2s» من File.listFiles): الكاش القديم يتحدّث في خيط خلفي
+        if (!force && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            if (!subCandBusy) {
+                subCandBusy = true
+                Thread {
+                    val l = try { SubSidecar.findAll(this, u) } catch (_: Throwable) { emptyList() }
+                    h.post { subCandKey = k; subCandAt = System.currentTimeMillis(); subCandList = l; subCandBusy = false }
+                }.apply { isDaemon = true; name = "sub-cands" }.start()
+            }
+            return if (k == subCandKey) subCandList else emptyList()
+        }
         subCandKey = k; subCandAt = now
         subCandList = try { SubSidecar.findAll(this, u) } catch (_: Throwable) { emptyList() }
         return subCandList
@@ -4525,15 +4537,25 @@ open class PlayerActivity : Activity(), Host {
                     val audioOff = !SourceMode.startPlan().audio   // (v1530) بصري بس: مفيش سرعة ولا تفريغ — الصوت واقف · (v1550) + هاردسب بس
                     if (plug.caps.imageIn) {   // (v1565) المصدر (صوتي / بصري / هجين) رجع في الشيت ده — كان في ويزارد «ترجم» بس
                         panel.addView(csec("🎯 المصدر"))
-                        val cs = when (SourceMode.get()) { SourceMode.VISUAL, SourceMode.HARDSUB -> 1; SourceMode.HYBRID, SourceMode.HARDHYBRID -> 2; else -> 0 }
-                        panel.addView(segRow(listOf("🎙 صوتي", "👁 بصري", "🎙+👁 هجين", "🔤 هارد صب"), cs) { i ->
-                            if (i == 3) { close(); h.post { hardSubDialog() }; return@segRow }   // (v1690 — بطلب علي) مدخل «هارد صب» في المصدر: يفتح اختيار الاستخراج (ذكاء/OCR) × (تفريغ بس/+ترجمة)
-                            if (i != cs) {
-                                SourceMode.set(when (i) { 1 -> SourceMode.VISUAL; 2 -> SourceMode.HYBRID; else -> SourceMode.AUDIO })
-                                if (engineStarted) say("🎯 المصدر الجديد بيشتغل من أول ترجمة جديدة")
-                            }
-                            again()
-                        })
+                        val cs0 = SourceMode.get()
+                        if (section == "visual") {
+                            // (v1706 — علي ٠٠:٣٣) القسم البصري: أوضاع بصرية بس (بصري · هجين · OCR/هارد صب) — OCR اختيار عادي زي الباقي مش شريط عريض
+                            val cs = when (cs0) { SourceMode.HYBRID, SourceMode.HARDHYBRID -> 1; SourceMode.AUDIO -> -1; else -> 0 }
+                            panel.addView(segRow(listOf("👁 بصري", "🎙+👁 هجين", "🔤 OCR / هارد صب"), cs) { i ->
+                                if (i == 2) { close(); h.post { hardSubDialog() }; return@segRow }
+                                if (i != cs) {
+                                    SourceMode.set(if (i == 1) SourceMode.HYBRID else SourceMode.VISUAL)
+                                    if (engineStarted) say("🎯 المصدر الجديد بيشتغل من أول ترجمة جديدة")
+                                }
+                                again()
+                            })
+                        } else {
+                            // القسم الصوتي: وضع صوتي بس
+                            panel.addView(segRow(listOf("🎙 صوتي"), if (cs0 == SourceMode.AUDIO) 0 else -1) { _ ->
+                                if (SourceMode.get() != SourceMode.AUDIO) { SourceMode.set(SourceMode.AUDIO); if (engineStarted) say("🎯 المصدر الجديد بيشتغل من أول ترجمة جديدة") }
+                                again()
+                            })
+                        }
                     }
                     if (!plug.caps.imageIn) panel.addView(crow("🔤 هارد صب", "OCR على الجهاز · تفريغ بس أو + ترجمة", true) { close(); h.post { hardSubDialog() } })   // (v1690) المحرك من غير صورة: مدخل الهارد صب (OCR) برضه
                     panel.addView(csec("🧰 الأدوات"))   // (v1690 — بطلب علي) حالة أدوات المركز: جاهزة/شغّالة/بتتنادى مع المحرك ده
@@ -4653,9 +4675,8 @@ open class PlayerActivity : Activity(), Host {
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6)) }
                 }
                 // (v1695 — بطلب علي ١٠:٢٨م) ليبل «أوفلاين» لمحركات الجهاز و«بصري» للي بياخد صورة — من الـ caps مش بالاسم
-                val kinds = (if (section == "visual") visualEngs else audioEngs).map { p -> p.id to (p.nameAr + (if (p.caps.onDevice) " · أوفلاين" else "") + (if (p.caps.imageIn) " · بصري" else "")) }
+                val kinds = (if (section == "visual") visualEngs else audioEngs).map { p -> p.id to (p.nameAr + (if (p.caps.onDevice) " · أوفلاين" else "")) }
                 col.addView(segRow(listOf("🎙 ترجمة صوتية", "👁 ترجمة بصرية"), if (section == "visual") 1 else 0) { i -> setSection(if (i == 1) "visual" else "audio") }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
-                if (section == "visual") col.addView(shRow("📷 OCR / هارد صب", "قراءة على الجهاز · وبتختار مترجم النص بعد الاستخراج", true) { close(); h.post { hardSubDialog() } })
                 run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }

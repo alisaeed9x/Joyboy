@@ -55,30 +55,6 @@ object AllRail {
         val list = items(act, hidden)
         if (list.isEmpty()) return null
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(6), 0, ui.dp(8)) }
-        // (v1701 — صفحة 14 من الـmockup) «كمّل المشاهدة»: آخر فيديو لسه ماخلصش
-        list.firstOrNull { it.recent != null && it.pct in 1..94 }?.let { m ->
-            box.addView(ui.text("كمّل المشاهدة", 17f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(10) })
-            val rc = m.recent!!
-            val card = LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
-                setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)); isFocusable = true
-                background = GradientDrawable().apply { cornerRadius = ui.dp(20).toFloat(); setColor(th.card); setStroke(ui.dp(1), th.border) }
-                foreground = YtSkin.ripple(true)
-                setOnClickListener { openRecent(rc) }
-            }
-            val tw = ui.dp(112); val thh = tw * 9 / 16 + ui.dp(10)
-            val tb = FrameLayout(act).apply { clipToOutline = true; background = GradientDrawable().apply { cornerRadius = ui.dp(14).toFloat(); setColor(th.surface) } }
-            val img = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-            tb.addView(img, FrameLayout.LayoutParams(-1, -1)); try { LinkThumb.into(act, rc, img) } catch (_: Throwable) {}
-            card.addView(tb, LinearLayout.LayoutParams(tw, thh))
-            val tx = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            tx.addView(ui.text(m.title.ifBlank { "—" }, 15f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
-            val at = rc.posSec.toInt()
-            val left = if (m.durSec > 0.0) " · " + shortMin(m.durSec) else ""
-            tx.addView(ui.text("وقفت عند " + (at / 60) + ":" + (at % 60).toString().padStart(2, '0') + left, 12f, th.muted, false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
-            card.addView(tx, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(12) })
-            box.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(16) })
-        }
         box.addView(ui.text("الكل", 17f, th.text, true), LinearLayout.LayoutParams(-1, -2))
         val cw = ui.dp(150); val chh = cw * 9 / 16
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -89,10 +65,6 @@ object AllRail {
         }
         box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         for (m in list) row.addView(card(act, ui, th, m, cw, chh, gate, openRecent, openHidden), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(12) })
-        box.addView(ui.text("السحب الأفقي هنا مايفتحش تبويب الموسيقى. المخفي ظاهر مطموس ويفتح ببصمة بس. كل كارت: الاسم + المدة بالدقايق + المصدر (محلي / يوتيوب / متصفح).", 12f, th.muted, false).apply {
-            setLineSpacing(0f, 1.2f); setPadding(ui.dp(14), ui.dp(11), ui.dp(14), ui.dp(11))
-            background = GradientDrawable().apply { cornerRadius = ui.dp(14).toFloat(); setColor(0x00000000); setStroke(ui.dp(1), th.border, ui.dp(3).toFloat(), ui.dp(3).toFloat()) }
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         box.addView(ui.text("المجلدات", 17f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(16) })
         return box
     }

@@ -32,9 +32,20 @@ object LogStore {
         }
     }
 
+    // (v1706) فلتر التكرار: نفس السطر بالظبط اتسجّل في آخر ٦٠ سطر وبقاله أقل من ١٠ ثواني ← يتتجاهل (سبام «اختفى» كان بيملا اللوج ١٠٠KB)
+    private val recent = LinkedHashMap<String, Long>()
+    private fun dup(s: String): Boolean {
+        val now = System.currentTimeMillis()
+        val last = recent[s]
+        recent.remove(s); recent[s] = now
+        while (recent.size > 60) { val it = recent.entries.iterator(); it.next(); it.remove() }
+        return last != null && now - last < 10_000L
+    }
+
     fun add(s: String) {
         synchronized(lock) {
             val o = out ?: return
+            if (dup(s)) return
             try {
                 val b = (fmt.format(Date()) + "  " + s + "\n").toByteArray(Charsets.UTF_8)
                 o.write(b); o.flush(); size += b.size
