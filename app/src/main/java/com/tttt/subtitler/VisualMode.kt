@@ -443,7 +443,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         lg("الوضع البصري بدأ (probe + skip + batch) — " + (if (live) "التقاط حي من الشاشة (m3u8) كل نص ثانية" else "مسح فريم كل ثانية من الفيديو"))
         if (live) lg("👁 المصدر m3u8 — بلقط الفريمات من الشاشة وقت التشغيل (النتيجة بتتأخر شوية عن التشغيل)")
         var cursor = skipDone(Math.floor(position()))
-        var runStart = cursor
+        var runStart = Math.floor(position())   // (v1705) أساس الرجوع = مكان التشغيل نفسه مش بداية أول منطقة لسه ما اتمسحتش (skipDone بيقفز قدّام فيبقى pos < runStart دايمًا ← لوب إعادة مسح)
         var phase = 0            // 0 = لسه ما بدأش، 1 = مسح أول دقيقة، 2 = مسح الخلفية
         var firstMinEnd = cursor + 60.0
         var finished = false
@@ -475,9 +475,10 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 // اليوزر قفز (قدّام أو ورا) أو إحنا متأخرين عن التشغيل: نبدأ من مكان التشغيل
                 if (pos > cursor + 2.0 || pos < runStart - 1.0) {
                     flushNow()
-                    cursor = skipDone(Math.floor(pos)); runStart = cursor
+                    cursor = skipDone(Math.floor(pos)); runStart = Math.floor(pos)
                     lastSig = null; lastQ = null; phase = 0; firstMinEnd = cursor + 60.0; finished = false
                     lg("▶ مكان التشغيل اتغيّر — مسح من " + fx(cursor, 0) + "ث")
+                    Thread.sleep(250)   // (v1705) حاجز: مفيش إعادة مسح أكتر من ٤ مرات في الثانية
                 }
                 if (durSec > 0 && cursor >= durSec - 0.3) {
                     flushNow()

@@ -90,3 +90,14 @@
 # (v1543) مكتبة ai.moonshine جاية من غير قواعد حفظ — نحفظ الأسماء عشان JNI يلاقي الكلاسات
 -keep class ai.moonshine.** { *; }
 -keepclasseswithmembernames class ai.moonshine.** { *; }
+
+# ML Kit (v1705 — تنزيل حزم الترجمة فشل بـ«Attempt to invoke virtual method … Task com.google.mlkit.commo…»: R8 شال/قصّ كلاسات تسجيل مكوّنات ML Kit فالـ RemoteModelManager اتبنى ناقص)
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+-keep class com.google.firebase.components.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrarProcessor { *; }
+-keep class * extends com.google.android.gms.common.internal.safeparcel.AbstractSafeParcelable { *; }
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.**

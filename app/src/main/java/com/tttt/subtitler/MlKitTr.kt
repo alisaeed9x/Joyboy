@@ -21,6 +21,14 @@ object MlKitTr {
     fun langName(code: String): String = LANGS.firstOrNull { it.first == code }?.second ?: code
     fun langOf(entryId: String): String = entryId.removePrefix(ENTRY_PREFIX)
 
+    /** (v1705) تهيئة ML Kit صراحةً قبل أي استخدام (لو الـInitProvider ما اشتغلش/اتقصّ بيفضل الـRemoteModelManager من غير مكوّنات) */
+    @Volatile var appCtx: android.content.Context? = null
+    private fun init(): Boolean = try {
+        val c = appCtx
+        if (c != null) com.google.mlkit.common.sdkinternal.MlKitContext.initializeIfNeeded(c)
+        true
+    } catch (_: Throwable) { false }
+
     /** ML Kit موجود؟ (لو Play services ناقصة على الجهاز بيفشل بأمان) */
     fun available(): Boolean = try { Class.forName("com.google.mlkit.nl.translate.Translation"); true } catch (_: Throwable) { false }
 
@@ -28,6 +36,7 @@ object MlKitTr {
     fun packReady(lang: String): Boolean {
         if (Cfg.str(CFG_PACK + lang, "") == "1") return true
         return try {
+            init()
             val models = com.google.android.gms.tasks.Tasks.await(
                 com.google.mlkit.common.model.RemoteModelManager.getInstance()
                     .getDownloadedModels(com.google.mlkit.nl.translate.TranslateRemoteModel::class.java),
@@ -41,6 +50,7 @@ object MlKitTr {
 
     /** الحزم المتنزّلة فعليًا على الجهاز (نداء واحد — خيط خلفي بس). بيتبنّى أي حزم قديمة في العلم المحلي. */
     fun downloadedPacks(): Set<String> = try {
+        init()
         com.google.android.gms.tasks.Tasks.await(
             com.google.mlkit.common.model.RemoteModelManager.getInstance()
                 .getDownloadedModels(com.google.mlkit.nl.translate.TranslateRemoteModel::class.java),
@@ -58,6 +68,7 @@ object MlKitTr {
     fun downloadPack(lang: String, onDone: (Boolean, String) -> Unit) {
         LogStore.add("📦 ML Kit: تنزيل حزمة " + langName(lang) + " (~" + MB_PER_PACK + "MB) بدأ")
         try {
+            init()
             val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(lang).build()
             val cond = com.google.mlkit.common.model.DownloadConditions.Builder().build()
             com.google.mlkit.common.model.RemoteModelManager.getInstance().download(model, cond)
@@ -69,6 +80,7 @@ object MlKitTr {
     /** حذف حزمة. النتيجة على الخيط الرئيسي. */
     fun deletePack(lang: String, onDone: (Boolean) -> Unit) {
         try {
+            init()
             val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(lang).build()
             com.google.mlkit.common.model.RemoteModelManager.getInstance().deleteDownloadedModel(model)
                 .addOnSuccessListener { Cfg.put(CFG_PACK + lang, "0"); LogStore.add("🗑 ML Kit: حزمة " + langName(lang) + " اتحذفت"); onDone(true) }

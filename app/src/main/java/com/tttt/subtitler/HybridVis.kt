@@ -359,7 +359,7 @@ class HMap {
                     }
                     prev.lastSeenQ = startQ
                     prev.lastEndQ = Math.max(prev.lastEndQ, endQ)
-                    prev.visible = true
+                    if (nowQ - endQ <= 8) prev.visible = true   // (v1705) نص قديم متنضّفش «ظاهر» تاني كل دورة ← كان بيطلّع سطر «اختفى» آلاف المرات
                 }
             }
         }
