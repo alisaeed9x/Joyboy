@@ -19,7 +19,7 @@ import android.widget.TextView
  * ألوان وأبعاد من عيّنات الـmockup (فاتح #E1DEDA/#FBF8F2/#8B6B50 · داكن #151516/#0E0E0E/#E6D8C5). ما اتجرّبش على جهاز.
  */
 class TrRow(val title: String, val sub: String = "", val value: String = "", val toggle: Boolean? = null,
-            val badge: String = "", val badgeColor: Int = 0, val onClick: (() -> Unit)? = null)
+            val badge: String = "", val badgeColor: Int = 0, val head: Boolean = false, val onClick: (() -> Unit)? = null)
 class TrBtn(val label: String, val kind: Int = 1, val onClick: () -> Unit)   // kind: 0 رئيسي · 1 حدود · 2 خطر
 class TrChip(val label: String, val on: Boolean, val onClick: () -> Unit)
 class TrPage(val title: String, val tabs: List<String> = emptyList(), val tab: Int = 0, val onTab: (Int) -> Unit = {},
@@ -163,7 +163,7 @@ object TrSheetUi {
             gravity = Gravity.CENTER; background = shape(r.badgeColor, 0, dp(a, 10).toFloat())
         }, LinearLayout.LayoutParams(dp(a, 40), dp(a, 40)).apply { marginEnd = dp(a, 12) })
         val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        txt.addView(tv(a, r.title, 15f, p.text))
+        txt.addView(tv(a, r.title, if (r.head) 16f else 15f, p.text, r.head))
         if (r.sub.isNotEmpty()) txt.addView(tv(a, r.sub, 12f, p.sub).apply { setLineSpacing(0f, 1.15f) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(a, 3) })
         addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
         if (r.value.isNotEmpty()) addView(tv(a, r.value, 13f, p.accent, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(a, 10) })

@@ -4109,8 +4109,10 @@ open class PlayerActivity : Activity(), Host {
         val sp = Cfg.str("dub_speed", "1.0").toFloatOrNull() ?: 1f
         try { player.pause() } catch (_: Throwable) {}
         dubPos = try { player.currentPosition / 1000.0 } catch (_: Throwable) { 0.0 }
+        val hideSub = Cfg.str("dub_show", "1") == "0"   // (v1700) «إظهار الترجمة» مقفولة: الترجمة بتختفي طول الدبلجة
+        if (hideSub) try { sub.visibility = View.INVISIBLE } catch (_: Throwable) {}
         ToolBox.dubStart(cuesFn, { dubPos }, sp, { on -> h.post { try { player.volume = if (on) 0.2f else prevVol } catch (_: Throwable) {} } },
-            { m -> LogStore.add(m) }, { h.post { try { player.volume = prevVol } catch (_: Throwable) {} } })
+            { m -> LogStore.add(m) }, { h.post { try { player.volume = prevVol } catch (_: Throwable) {}; if (hideSub) try { sub.visibility = View.VISIBLE } catch (_: Throwable) {} } })
         h.removeCallbacks(dubTick); h.post(dubTick)
         try { player.play() } catch (_: Throwable) {}
         say("🎙 الدبلجة شغّالة — الصوت الأصلي بيخفت وقت الكلام")
@@ -4152,6 +4154,63 @@ open class PlayerActivity : Activity(), Host {
             }), note = "نفس الاختيار بيتكرر في مونشاين وسينس فويس وOCR والدبلجة. مفيش نسخة تانية منه.",
                 cta = "تم", onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
         }, onDismiss = { onDone() })
+    }
+
+    /** صفحة 13: الإعدادات · الترجمة — الافتراضيات اللي بتتسبق الشيت */
+    private fun trSettingsDefaultsSheet() {
+        lateinit var dlg: android.app.Dialog
+        dlg = TrSheetUi.show(this, th.isLight, { again ->
+            val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
+            val cur = EngineRegistry.current()
+            val secNames = listOf("صوتية", "بصرية", "دبلجة")
+            val secKeys = listOf("audio", "visual", "dub")
+            val secIx = secKeys.indexOf(Cfg.str("tr_section", "audio")).coerceAtLeast(0)
+            val ds = listOf("فصحى") + TrProfile.dialects()
+            val cd = Cfg.str("conv_dialect", "").ifBlank { "فصحى" }
+            val tl = try { ToolBox.status(cur.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
+            TrPage(title = "الإعدادات · الترجمة", cards = listOf(listOf(
+                TrRow("المحرك الافتراضي", "", cur.nameAr, onClick = {
+                    if (audioEngs.isNotEmpty()) { val i = audioEngs.indexOfFirst { it.id == cur.id }; val b = EngineRegistry.select(audioEngs[(i + 1) % audioEngs.size].id); Cfg.put("mt_tr_mode", b.id); try { updateTr() } catch (_: Throwable) {}; again() }
+                }),
+                TrRow("القسم الافتراضي", secNames.joinToString(" · "), secNames[secIx], onClick = { Cfg.put("tr_section", secKeys[(secIx + 1) % 3]); again() }),
+                TrRow("مترجم التفريغ الافتراضي", "", trShortTr(TrRouter.chosen()), onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trTranslatorSheet { h.post { trSettingsDefaultsSheet() } } } }),
+                TrRow("اللهجة", ds.joinToString(" · "), cd, onClick = {
+                    val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
+                    if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }
+                    try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
+                    try { TrProfile.save() } catch (_: Throwable) {}; again()
+                }),
+                TrRow("أدوات ذكية", if (tl.isEmpty()) "" else tl.count { it.ok }.toString() + " من " + tl.size + " شغّالة", "فتح", onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trToolsSheet(cur) } }),
+                TrRow("مركز الموديلات", "", "فتح", onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } })
+            ), listOf(
+                TrRow("الألوان", head = true),
+                TrRow("سجل الفحص", "يوضح أي محرك عمل كل دفعة", "فتح", onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { try { LogArchiveUi(this, ui, th).show() } catch (_: Throwable) {} } })
+            )), cta = "تم", ctaOutline = true, onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
+        })
+    }
+
+    /** صفحة 12: الإعدادات · المفاتيح — كل المحركات مترتّبة، والتعديل الفعلي في شاشة الإعدادات (قسم المفاتيح) */
+    private fun trSettingsKeysSheet() {
+        lateinit var dlg: android.app.Dialog
+        dlg = TrSheetUi.show(this, th.isLight, { _ ->
+            fun openKeys() { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { openSettings("keys") } }
+            val cards = ArrayList<List<TrRow>>()
+            val local = ArrayList<String>()
+            for (p in EngineRegistry.ALL) {
+                if (!p.needsKey) { local.add(p.nameAr); continue }
+                val (main, refine, backup) = try { p.keys.roles() } catch (_: Throwable) { Triple(emptyList<String>(), emptyList<String>(), emptyList<String>()) }
+                val rows = ArrayList<TrRow>()
+                rows.add(TrRow(p.nameAr, head = true))
+                rows.add(TrRow("المفاتيح الأساسية", main.size.toString() + " مفاتيح", onClick = { openKeys() }))
+                if (refine.isNotEmpty()) rows.add(TrRow("مفاتيح التنقيح", refine.size.toString(), onClick = { openKeys() }))
+                rows.add(TrRow("مفاتيح احتياطية", backup.size.toString(), onClick = { openKeys() }))
+                rows.add(TrRow("إحصائية الاستهلاك", "", "فتح", onClick = { openKeys() }))
+                cards.add(rows)
+            }
+            if (local.isNotEmpty()) cards.add(listOf(TrRow(local.joinToString(" · "), "من غير مفاتيح. الموديلات من مركز الموديلات.", head = true)))
+            cards.add(listOf(TrRow("Piper · ML Kit", "من غير مفاتيح.", head = true)))
+            TrPage(title = "الإعدادات · المفاتيح", cards = cards, cta = "تم", ctaOutline = true, onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
+        })
     }
 
     /** صفحة 10: أدوات ذكية — بس اللي بتشتغل مع المحرك المختار */
@@ -4352,7 +4411,9 @@ open class PlayerActivity : Activity(), Host {
                         if (!ttsOk) say("🔊 نزّل «القراءة الصوتية (Piper)» من «المزيد ← مركز الموديلات»")
                         else if (ToolBox.reading) { ToolBox.stopRead(); say("⏹ القراءة اتوقفت"); again() } else { closeSheet(); h.post { readAloudFromHere() } }
                     }),
-                    TrRow("وضع الأغاني", "تلقائي: بيتخطى الأغاني لما يكتشفها", toggle = songOn, onClick = { Cfg.put("songskip", if (songOn) "0" else "1"); again() }))
+                    TrRow("وضع الأغاني", "تلقائي: بيتخطى الأغاني لما يكتشفها", toggle = songOn, onClick = { Cfg.put("songskip", if (songOn) "0" else "1"); again() }),
+                    TrRow("الإعدادات · الترجمة", "الافتراضيات: المحرك · القسم · المترجم · اللهجة", "فتح", onClick = { closeSheet(); h.post { trSettingsDefaultsSheet() } }),
+                    TrRow("الإعدادات · المفاتيح", "مفاتيح كل المحركات", "فتح", onClick = { closeSheet(); h.post { trSettingsKeysSheet() } }))
                 TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chips = chips,
                     cards = listOf(rows, extra), note = if (plug.keysReady() || !plug.needsKey) "جاهز للبدء. السرعة واللهجة بتتحفظ لكل محرك لوحده." else "⚠ مفيش مفتاح للمحرك ده — اضغط «المفاتيح» تضيفه.",
                     cta = "ابدأ الترجمة", onCta = { startNow() })
