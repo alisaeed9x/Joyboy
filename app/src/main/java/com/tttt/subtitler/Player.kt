@@ -4789,6 +4789,7 @@ open class PlayerActivity : Activity(), Host {
         val range = ReaderPage.range(subs.size, p)
         if (range.isEmpty()) { say("مفيش جمل"); return }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val lineViews = HashMap<Int, TextView>()   // (v1672) للتتبع الحي
         for (i in range) {
             val sb = subs[i]
             val isCur = i == curIdx
@@ -4799,6 +4800,7 @@ open class PlayerActivity : Activity(), Host {
                     wordDlg?.dismiss()
                 }
             }
+            lineViews[i] = lineT
             col.addView(lineT)
             val tr = sb.translated.trim()
             if (tr.isNotBlank()) col.addView(ui.text(tr, 12.5f, th.muted, false).apply { setPadding(ui.dp(10), 0, 0, ui.dp(3)) })
@@ -4807,8 +4809,27 @@ open class PlayerActivity : Activity(), Host {
         nav.addView(ui.fsBtn("⏪ السابق") { if (p > 0) { wordDlg?.dismiss(); readerSheet(p - 1) } else say("دي أول صفحة") })
         nav.addView(ui.fsBtn("📍 المكان الحالي") { wordDlg?.dismiss(); readerSheet() })
         nav.addView(ui.fsBtn("⏩ التالي") { if (p + 1 < ReaderPage.pageCount(subs.size)) { wordDlg?.dismiss(); readerSheet(p + 1) } else say("دي آخر صفحة") })
-        wordDlg = ui.sheet(this, "📖 وضع القراءة — " + ReaderPage.label(subs.size, p), listOf<View>(col), true, {}, 0f, false, listOf<View>(nav))
-        try { wordDlg?.show() } catch (_: Throwable) {}
+        val dlg = ui.sheet(this, "📖 وضع القراءة — " + ReaderPage.label(subs.size, p), listOf<View>(col), true, {}, 0f, false, listOf<View>(nav))
+        wordDlg = dlg
+        // (v1672) تتبع حي: الجملة اللي وصلها الفيديو بتتعلّم لحظيًا طول ما الصفحة مفتوحة
+        var lastHl = curIdx
+        val trackR = object : Runnable {
+            override fun run() {
+                if (dlg?.isShowing != true) return
+                try {
+                    val pos = player.currentPosition
+                    val now = subs.indexOfFirst { it.end * 1000.0 >= pos }.let { if (it < 0) subs.size - 1 else it }
+                    if (now != lastHl) {
+                        lineViews[lastHl]?.let { v -> v.setTextColor(th.primary); v.textSize = 14f; v.setTypeface(v.typeface, android.graphics.Typeface.NORMAL) }
+                        lineViews[now]?.let { v -> v.setTextColor(th.accent); v.textSize = 15.5f; v.setTypeface(v.typeface, android.graphics.Typeface.BOLD) }
+                        lastHl = now
+                    }
+                } catch (_: Throwable) {}
+                h.postDelayed(this, 600L)
+            }
+        }
+        h.postDelayed(trackR, 600L)
+        try { dlg?.show() } catch (_: Throwable) {}
     }
 
     // ===== (v1638) 📂 قايمة حلقات الفولدر للقفز المباشر =====
