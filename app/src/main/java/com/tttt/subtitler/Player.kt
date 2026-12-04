@@ -3984,9 +3984,47 @@ open class PlayerActivity : Activity(), Host {
     /** (v1236) التصميم الجديد: دوسة على زرار ترجم بتفتح خيارات في نص الشاشة: ترجم · كمّل · من الأول · إعادة الترجمة */
     /** (v1379 — بطلب علي في الفويس نوت) شيت «ترجم» الجديد: ٤ زراير بس (كمّل باسم المود · إعادة من الأول · إلغاء · الإعدادات) + سطر «الوضع الحالي» فوقهم، و«🚀 يلا ابدا» بيظهر بعد ما الإعدادات تتغيّر. مفيش أي حاجة تانية */
     private var trStartArmed = false
+    /** (v1699 — صفحة 0) شاشة بدء الترجمة بالطول: «الوضع الحالي» + ٤ أزرار — نفس منطق trStartSheet بالظبط */
+    private fun trStartSheetP(anchor: View, armedNow: Boolean) {
+        val started = engineStarted
+        val paused = ::engine.isInitialized && engine.userPaused
+        lateinit var dlg: android.app.Dialog
+        fun close() { try { dlg.dismiss() } catch (_: Throwable) {} }
+        val start = {   // كمّل ويلا ابدا نفس الإجراء: استكمال أو بدء بالمود الحالي
+                val visPlanOnly = !SourceMode.startPlan().audio   // (v1689) «بصري بس»/هاردسب بس: اكتمال الصوتي المحفوظ (100%) مالوش علاقة — كان بيطلع «كاملة 100%» ومفيش بصري بيبدأ
+                if (visPlanOnly) { if (::visual.isInitialized && visual.running) say("👁 الوضع البصري شغّال بالفعل") else { LogStore.add("▶ كمّل (بصري بس) ← بدء الوضع البصري"); runVisualOnly() } }
+                else if (trComplete()) say("✅ الترجمة كاملة 100%")
+                else if (started && paused) beginTranslate()
+                else if (started) say("⏳ الترجمة شغّالة بالفعل")
+                else trMainClick(anchor, true)
+            }
+        val pos = try { player.currentPosition / 1000 } catch (_: Throwable) { 0L }
+        val posTxt = (pos / 60).toString() + ":" + (pos % 60).toString().padStart(2, '0')
+        val sec = if (trSection() == "visual") "ترجمة بصرية" else "ترجمة صوتية"
+        val dia = curEngDia()
+        val cur = sec + " · " + EngineRegistry.current().nameAr + (if (dia.isNotBlank()) " · " + dia else "")
+        val btns = ArrayList<TrBtn>()
+        if (armedNow) btns.add(TrBtn("🚀 يلا ابدا", 0) { close(); h.post { start() } })
+        btns.add(TrBtn(if (started && !paused) "الترجمة شغّالة" else "كمّل من " + posTxt, if (armedNow) 1 else 0) { close(); h.post { start() } })
+        btns.add(TrBtn("ابدأ من الأول", 1) { close(); h.post {
+            if (::engine.isInitialized) { val k = redoKeep; player.seekTo(0); redoGo("🔄 بترجم من الأول…") { syncTxFlag("إعادة من الأول"); engine.redoAll(k) } }
+            else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
+        btns.add(TrBtn("الإعدادات", 1) { close(); h.post {
+            val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"))
+            fun snap() = sk.joinToString("|") { k -> try { Cfg.str(k, "�") } catch (_: Throwable) { "�" } }
+            val before = snap()
+            trSettings(anchor) {
+                if (snap() != before) { trStartArmed = true; Notice.show(this@PlayerActivity, "⚙ الإعدادات اتحفظت — دوس «ترجم» وهتلاقي 🚀 يلا ابدا", 3000L) }
+            } } })
+        btns.add(TrBtn("إلغاء", 2) { close(); if (started) h.post { cancelDialog() } })
+        dlg = TrSheetUi.show(this, th.isLight, { _ -> TrPage(title = "", cards = listOf(listOf(TrRow("الوضع الحالي", cur))), btns = btns, onCta = {}) })
+        readyDlg = dlg
+    }
+
     private fun trStartSheet(anchor: View, armed: Boolean = false) {
         val armedNow = armed || trStartArmed; trStartArmed = false
         if (!readyDlgGuard()) return
+        if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE && !DeviceUi.isTv(this)) { trStartSheetP(anchor, armedNow); return }   // (v1699) صفحة 0
         readyDlg = shDialog(320) { col, close ->
             val started = engineStarted
             val paused = ::engine.isInitialized && engine.userPaused

@@ -20,11 +20,12 @@ import android.widget.TextView
  */
 class TrRow(val title: String, val sub: String = "", val value: String = "", val toggle: Boolean? = null,
             val badge: String = "", val badgeColor: Int = 0, val onClick: (() -> Unit)? = null)
+class TrBtn(val label: String, val kind: Int = 1, val onClick: () -> Unit)   // kind: 0 رئيسي · 1 حدود · 2 خطر
 class TrChip(val label: String, val on: Boolean, val onClick: () -> Unit)
 class TrPage(val title: String, val tabs: List<String> = emptyList(), val tab: Int = 0, val onTab: (Int) -> Unit = {},
              val chipsTitle: String = "", val chips: List<TrChip> = emptyList(),
              val cards: List<List<TrRow>> = emptyList(), val note: String = "",
-             val cta: String, val ctaOutline: Boolean = false, val onCta: () -> Unit)
+             val cta: String = "", val ctaOutline: Boolean = false, val onCta: () -> Unit = {}, val btns: List<TrBtn> = emptyList())
 
 object TrSheetUi {
     private class P(val light: Boolean) {
@@ -68,7 +69,7 @@ object TrSheetUi {
             root.removeAllViews()
             val pg = build(self)
             root.addView(View(a).apply { background = shape(p.handle, 0, dp(a, 3).toFloat()) }, LinearLayout.LayoutParams(dp(a, 36), dp(a, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(a, 14) })
-            root.addView(tv(a, pg.title, 17f, p.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 12) })
+            if (pg.title.isNotBlank()) root.addView(tv(a, pg.title, 17f, p.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 12) })
             if (pg.tabs.isNotEmpty()) {
                 val track = LinearLayout(a).apply {
                     orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5))
@@ -113,7 +114,15 @@ object TrSheetUi {
                     background = GradientDrawable().apply { setColor(if (p.light) 0x66FFFFFF else 0x14FFFFFF); cornerRadius = dp(a, 14).toFloat(); setStroke(dp(a, 1), p.border, dp(a, 3).toFloat(), dp(a, 3).toFloat()) }
                 }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 10) })
             }
-            root.addView(tv(a, pg.cta, 15f, if (pg.ctaOutline) p.text else p.onAccent, true).apply {
+            for (b in pg.btns) {
+                val danger = 0xFFB5503C.toInt().let { if (p.light) it else 0xFFD9735F.toInt() }
+                root.addView(tv(a, b.label, 15f, when (b.kind) { 0 -> p.onAccent; 2 -> danger; else -> p.text }, b.kind != 1).apply {
+                    gravity = Gravity.CENTER
+                    background = when (b.kind) { 0 -> shape(p.accent, 0, dp(a, 18).toFloat()); else -> shape(p.card, p.border, dp(a, 18).toFloat(), 1, a) }
+                    isClickable = true; isFocusable = true; setOnClickListener { b.onClick() }
+                }, LinearLayout.LayoutParams(-1, dp(a, 52)).apply { topMargin = dp(a, 8) })
+            }
+            if (pg.cta.isNotEmpty()) root.addView(tv(a, pg.cta, 15f, if (pg.ctaOutline) p.text else p.onAccent, true).apply {
                 gravity = Gravity.CENTER
                 background = if (pg.ctaOutline) shape(p.card, p.border, dp(a, 18).toFloat(), 1, a) else shape(p.accent, 0, dp(a, 18).toFloat())
                 isClickable = true; isFocusable = true; setOnClickListener { pg.onCta() }
