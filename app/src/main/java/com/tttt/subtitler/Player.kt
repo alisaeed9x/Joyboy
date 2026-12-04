@@ -1660,6 +1660,7 @@ open class PlayerActivity : Activity(), Host {
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("⏩ تخطّي الصمت: " + (if (Cfg.str("silskip", "0") == "1") "شغّال" else "مقفول")) { silenceSkipToggle() }
         add("🎓 أدوات التعلّم والكلمات") { learnSheet() }
         add("🎧 اختبار السماع") { listeningSheet() }
+        add("✍ تمرين الإملاء") { dictationSheet() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("⭐ قيّم الفيديو الحالي") { rateSheet() }
@@ -5290,6 +5291,64 @@ open class PlayerActivity : Activity(), Host {
         paint()
         wordDlg = ui.sheet(this, "🔄 اختبار عكسي", listOf<View>(col))
         try { wordDlg?.show() } catch (_: Throwable) {}
+    }
+
+    // ===== (v1651) ✍ تمرين الإملاء: اسمع الجملة (من صوت الفيديو نفسه) واكتبها — تقييم كلمة-كلمة =====
+    fun dictationSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val qs = try { ListeningQuiz.items(engine.subs, 10, System.currentTimeMillis()) } catch (_: Throwable) { emptyList() }
+        if (qs.isEmpty()) { say("✍ مفيش جمل كفاية صالحة للتمرين في الفيديو ده"); return }
+        var qi = 0; var total = 0
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)) }
+        val progT = ui.text("", 13f, th.muted, false)
+        val fbT = ui.text("", 14f, th.accent, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) }
+        val ansT = ui.text("", 15f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(6)) }
+        val input = EditText(this).apply { hint = "اكتب اللي سمعته…"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 15f }
+        val btnCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(progT); col.addView(input); col.addView(fbT); col.addView(ansT); col.addView(btnCol)
+        fun playCur() {
+            if (qi >= qs.size) return
+            val q = qs[qi]
+            try {
+                listenPauseR?.let { h.removeCallbacks(it) }
+                player.seekTo(q.startMs); player.play()
+                val r = Runnable { try { player.pause() } catch (_: Throwable) {} }
+                listenPauseR = r
+                h.postDelayed(r, (q.endMs - q.startMs + 400L).coerceIn(800L, 15_000L))
+            } catch (_: Throwable) {}
+        }
+        fun paint() {
+            if (qi >= qs.size) {
+                val avg = total / qs.size
+                progT.text = "🏁 خلص التمرين"
+                input.visibility = View.GONE
+                fbT.text = "المتوسط: " + avg + "% — " + DictationQuiz.grade(avg)
+                ansT.text = ""
+                btnCol.removeAllViews()
+                btnCol.addView(ui.fsBtn("🔄 العب تاني") { dictationSheet() })
+                return
+            }
+            progT.text = "جملة " + (qi + 1) + " من " + qs.size + "   ·   المتوسط لحد دلوقتي: " + (if (qi == 0) 0 else total / qi) + "%"
+            input.setText(""); fbT.text = ""; ansT.text = ""
+            btnCol.removeAllViews()
+            btnCol.addView(ui.fsBtn("🔊 اسمع الجملة") { playCur() })
+            btnCol.addView(ui.fsBtn("✅ تحقّق") {
+                val q = qs[qi]
+                val sc = DictationQuiz.score(q.answer, input.text.toString())
+                total += sc.pct
+                fbT.text = DictationQuiz.grade(sc.pct) + "  (" + sc.pct + "%)" +
+                    (if (sc.missing.isNotEmpty()) "\n⬅ ناقص: " + sc.missing.joinToString("، ") else "") +
+                    (if (sc.extra.isNotEmpty()) "\n➕ زيادة: " + sc.extra.joinToString("، ") else "")
+                ansT.text = "الجملة الصح: " + q.answer
+                qi++
+                btnCol.removeAllViews()
+                btnCol.addView(ui.fsBtn("🔊 اسمعها تاني") { qi--; playCur(); qi++ })
+                btnCol.addView(ui.fsBtn("⏭ اللي بعدها") { paint(); playCur() })
+            })
+            playCur()
+        }
+        paint()
+        wordDlg = ui.sheet(this, "✍ تمرين الإملاء", listOf<View>(col), true)
     }
 
     // ===== (v1641) 🎧 اختبار السماع: اسمع الجملة واختار نصها =====
