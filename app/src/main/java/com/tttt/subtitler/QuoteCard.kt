@@ -61,7 +61,7 @@ object QuoteCard {
             for (ln in orLines) { c.drawText(ln, W / 2f, y, orPaint); y += orH }
         }
         // فوتر: عنوان الفيديو + الوقت + اسم التطبيق
-        val clock = String.format("%d:%02d", timeMs / 60000, (timeMs / 1000) % 60)
+        val clock = String.format(java.util.Locale.US, "%d:%02d", timeMs / 60000, (timeMs / 1000) % 60)
         val foot = "🎬 " + title.take(38) + (if (title.length > 38) "…" else "") + "   ·   ⏱ " + clock
         c.drawText(foot, W / 2f, H - 120f, footPaint)
         c.drawText("Subtitler", W / 2f, H - 72f, accPaint)

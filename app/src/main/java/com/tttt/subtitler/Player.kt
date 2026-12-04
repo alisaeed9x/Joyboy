@@ -1660,6 +1660,7 @@ open class PlayerActivity : Activity(), Host {
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
         add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
         add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
+        if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
@@ -4909,6 +4910,29 @@ open class PlayerActivity : Activity(), Host {
                     } catch (e: Throwable) { LogStore.err("Player:quotecard", e); say("⚠ المشاركة مكملتش — الكارت اتحفظ في التنزيلات/Subtitler/Cards") }
                 }
             } catch (e: Throwable) { LogStore.err("Player:quotecard", e); h.post { say("⚠ رسم الكارت فشل") } }
+        }.start()
+    }
+
+    /** (v1616) 🎬 معلومات الفيديو الحالي: مقاس/ترميز/حجم/مدة/مسارات صوت وترجمة مدمجة — قراءة بس */
+    fun vidInfoSheet() {
+        val u = uri ?: return
+        val title = (try { intent.getStringExtra("title") ?: "" } catch (_: Throwable) { "" }).ifBlank { u.lastPathSegment ?: "" }
+        say("🎬 بنقرا معلومات الملف…")
+        Thread {
+            val rows = try { VidInfo.gather(this, u, title) } catch (e: Throwable) { LogStore.err("Player:vidinfo", e); null }
+            h.post {
+                try {
+                    if (isFinishing || isDestroyed) return@post
+                    if (rows == null) { say("⚠ ماقدرناش نقرا معلومات الملف ده"); return@post }
+                    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    for (r in rows) {
+                        col.addView(ui.text(r.label + ":  " + r.value, 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    }
+                    if (::engine.isInitialized) col.addView(ui.text("جمل الترجمة الحالية:  " + (try { engine.subs.size } catch (_: Throwable) { 0 }), 14.5f, th.primary, false).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) })
+                    wordDlg = ui.sheet(this, "🎬 معلومات الفيديو", listOf<View>(col), true)
+                    wordDlg?.show()
+                } catch (e: Throwable) { LogStore.err("Player:vidinfo", e) }
+            }
         }.start()
     }
 
