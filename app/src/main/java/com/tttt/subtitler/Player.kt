@@ -1688,6 +1688,7 @@ open class PlayerActivity : Activity(), Host {
         add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
         add("📖 وضع القراءة") { readerSheet() }
+        add("🔍 ابحث في الترجمة") { readerSearchSheet() }
         add("🌙 وضع الاستماع") { audioOnlyOn() }
         add("📋 انسخ نص الفيديو كله") { copyWholeTranscript() }
         add("🐢 اسمع الجملة ببطء") { slowReplayLine() }
@@ -4738,6 +4739,43 @@ open class PlayerActivity : Activity(), Host {
         try { wrap.requestFocus() } catch (_: Throwable) {}
         LogStore.add("🌙 وضع الاستماع: اتفتح")
         say("🌙 وضع الاستماع — المس الشاشة في أي وقت للرجوع")
+    }
+
+    // ===== (v1668) 🔍 بحث في الترجمة =====
+    fun readerSearchSheet() {
+        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش ترجمة على الفيديو ده"); return }
+        val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = ui.box(th.card, th.border, 18) }
+        bx.addView(ui.text("🔍 ابحث في ترجمة الفيديو", 15.5f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(6)) })
+        val et = EditText(this).apply { hint = "كلمة أو جزء من جملة (أصلي أو مترجم)…"; setHintTextColor(th.muted); setTextColor(th.text); textSize = 14f }
+        bx.addView(et)
+        bx.addView(ui.text("🔍 ابحث", 14f, th.primary, true).apply {
+            gravity = Gravity.CENTER; minimumHeight = ui.dp(42)
+            setOnClickListener {
+                val hits = ReaderPage.search(engine.subs, et.text.toString())
+                if (hits.isEmpty()) { say("مفيش نتايج"); return@setOnClickListener }
+                d.dismiss()
+                readerSearchResults(et.text.toString().trim(), hits)
+            }
+        })
+        d.setContentView(bx); try { d.show() } catch (_: Throwable) {}
+    }
+    private fun readerSearchResults(q: String, hits: List<Int>) {
+        val subs = engine.subs
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (i in hits) {
+            val sb = subs[i]
+            col.addView(ui.text(PlayerLogic.clock((sb.start * 1000).toLong()) + "   " + sb.original.trim().take(70), 14.5f, th.primary, false).apply {
+                setPadding(0, ui.dp(6), 0, 0); isFocusable = true; isClickable = true
+                setOnClickListener {
+                    try { player.seekTo((sb.start * 1000).toLong()); player.play() } catch (_: Throwable) {}
+                    wordDlg?.dismiss()
+                }
+            })
+            if (sb.translated.trim().isNotBlank()) col.addView(ui.text(sb.translated.trim().take(70), 12f, th.muted, false).apply { setPadding(ui.dp(10), 0, 0, ui.dp(3)) })
+        }
+        wordDlg = ui.sheet(this, "🔍 «" + q.take(30) + "» — " + hits.size + " نتيجة" + (if (hits.size >= 100) " (أول 100)" else ""), listOf<View>(col), true)
+        try { wordDlg?.show() } catch (_: Throwable) {}
     }
 
     // ===== (v1658) 📖 وضع القراءة: الترجمة كصفحات — دوس أي جملة تقفز لها =====

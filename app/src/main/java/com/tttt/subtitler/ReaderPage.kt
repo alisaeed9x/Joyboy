@@ -19,6 +19,21 @@ object ReaderPage {
         return from..to
     }
 
+    /** (v1668) 🔍 بحث في الترجمة: مؤشرات الجمل اللي فيها النص (أصلي أو مترجم)، حالة-غير-حساسة، حد 100 نتيجة */
+    fun search(subs: List<Sub>, query: String, limit: Int = 100): List<Int> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return emptyList()
+        val out = ArrayList<Int>()
+        for (i in subs.indices) {
+            val sb = subs[i]
+            if (sb.original.lowercase().contains(q) || sb.translated.lowercase().contains(q)) {
+                out.add(i)
+                if (out.size >= limit) break
+            }
+        }
+        return out
+    }
+
     /** «صفحة 3 من 25» */
     fun label(n: Int, p: Int): String {
         val pc = pageCount(n); if (pc == 0) return ""

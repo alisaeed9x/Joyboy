@@ -36,4 +36,18 @@ class ReaderPageJUnit {
         org.junit.Assert.assertEquals("صفحة 25 من 25", ReaderPage.label(1500, 24))
         org.junit.Assert.assertEquals("", ReaderPage.label(0, 0))
     }
+
+    @org.junit.Test
+    fun searchContent() {   // (v1668) البحث: أصلي ومترجم، حالة-غير-حساسة، الحد
+        val subs = listOf(
+            Sub(0.0, 1.0, "Hello World", "أهلا بالعالم", "", "", "", emptyList(), emptyList(), false, false),
+            Sub(1.0, 2.0, "goodbye", "مع السلامة", "", "", "", emptyList(), emptyList(), false, false),
+            Sub(2.0, 3.0, "world again", "العالم تاني", "", "", "", emptyList(), emptyList(), false, false)
+        )
+        org.junit.Assert.assertEquals(listOf(0, 2), ReaderPage.search(subs, "WORLD"))
+        org.junit.Assert.assertEquals(listOf(0), ReaderPage.search(subs, "أهلا"))
+        org.junit.Assert.assertEquals(listOf(0, 2), ReaderPage.search(subs, "العالم"))   // في الترجمة كمان
+        org.junit.Assert.assertEquals(emptyList<Int>(), ReaderPage.search(subs, ""))
+        org.junit.Assert.assertEquals(listOf(0), ReaderPage.search(subs, "o", 1))   // الحد بيشتغل
+    }
 }
