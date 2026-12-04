@@ -119,7 +119,7 @@ class LibraryUi(
         // ظهور/اختفاء صف «مجلد الترجمة في الخلفية» في الرئيسية
         val hasBg = rows.any { it === bgFolder }
         if (!audio && mode == "ready" && curFolder == null && !inHidden && query.isEmpty() && hasBg != BgJobs.jobs.isNotEmpty()) render()
-        (listV.adapter as? BaseAdapter)?.notifyDataSetChanged()
+        notifyList()
         if (::queueBtn.isInitialized) { val n = BgJobs.jobs.count { it.active }; queueBtn.text = if (n > 0) "📋$n" else "📋"; queueBtn.textSize = if (n > 0) 13f else 17f }
     }
     private fun dots(f: (View) -> Unit) = IconTextView(act).apply {
@@ -263,7 +263,14 @@ class LibraryUi(
     private var inRecents = false
     private lateinit var recBtn: TextView
     private fun artRows() = Cfg.bool("mus_art_rows", true)
-    private fun toggleArtRows() { Cfg.put("mus_art_rows", if (artRows()) "0" else "1"); Thumbs.clear(); (listV.adapter as? BaseAdapter)?.notifyDataSetChanged(); toastMsg(if (artRows()) "🖼 صور الأغاني في الفولدرات: شغّالة" else "🖼 صور الأغاني في الفولدرات: مقفولة") }
+    /** (v1703) الـListView بقى فيه HeaderView (رف الكل) فـ listV.adapter بيرجع HeaderViewListAdapter مش BaseAdapter — بنفك الغلاف قبل notify (كراش v1700 في render) */
+    private fun notifyList() {
+        val a: android.widget.ListAdapter? = listV.adapter
+        val base: android.widget.ListAdapter? = if (a is android.widget.HeaderViewListAdapter) a.wrappedAdapter else a
+        (base as? BaseAdapter)?.notifyDataSetChanged()
+    }
+
+    private fun toggleArtRows() { Cfg.put("mus_art_rows", if (artRows()) "0" else "1"); Thumbs.clear(); notifyList(); toastMsg(if (artRows()) "🖼 صور الأغاني في الفولدرات: شغّالة" else "🖼 صور الأغاني في الفولدرات: مقفولة") }
     private fun clearRecents() { RecentSongs.clear(); render(); toastMsg("🧹 اتمسح سجل آخر المشغّل") }
     private fun toggleRecents() {
         if (!audio) return
@@ -722,7 +729,7 @@ class LibraryUi(
         else { ytLastQ = ""; hideYtFallback() }
         stateBox.visibility = View.GONE; listV.visibility = View.VISIBLE
         updateDash()
-        (listV.adapter as BaseAdapter).notifyDataSetChanged()
+        notifyList()
         if (lvl != animLvl) { animLvl = lvl; Motion.replay(listV) }   // (v312) أنيميشن الصفوف مع كل مستوى جديد بس (مش مع كل حرف بحث)
         applySelHeader()
         updateResume()

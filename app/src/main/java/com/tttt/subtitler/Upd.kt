@@ -96,7 +96,7 @@ object Upd {
             val inst = instCode(c)
             for (f in dir(c).listFiles() ?: emptyArray()) {
                 if (!f.name.startsWith("app-")) continue
-                if (f.name.endsWith(".part") || Regex("\\.p\\d$").containsMatchIn(f.name)) continue
+                if (f.name.endsWith(".part") || Regex("\\.(s\\d+)?p\\d$").containsMatchIn(f.name)) continue
                 val v = archCode(c, f)
                 if (v == null || v <= inst) { f.delete(); File(f.path + ".part").delete() }
             }
@@ -249,7 +249,8 @@ object Upd {
     }
     private val jobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
 
-    private const val SEGS = 4
+    /** (v1703 — شكوى علي من بطء ١٢٦ KB/s) ٨ اتصالات بدل ٤: CDN بتاع GitHub بيحدّد سرعة كل اتصال لوحده. أسماء الأجزاء بتحمل العدد */
+    private const val SEGS = 8
 
     /** (v1268) تنزيل بـ4 اتصالات متوازية (Range) في ملفات أجزاء بتتكمّل لوحدها، ثم بتتجمّع. false = السيرفر مش بيدعم Range فنكمّل بالطريقة العادية */
     private fun pullParallel(j: Job): Boolean {
@@ -263,7 +264,7 @@ object Upd {
         if (total < 2L * 1048576L) return false
         j.total = total
         val sz = (total + SEGS - 1) / SEGS
-        val files = (0 until SEGS).map { File(j.dest.path + ".p" + it) }
+        val files = (0 until SEGS).map { File(j.dest.path + ".s" + SEGS + "p" + it) }
         j.dest.parentFile?.mkdirs()
         val lens = LongArray(SEGS) { i -> minOf(sz, total - i * sz) }
         var have0 = 0L
