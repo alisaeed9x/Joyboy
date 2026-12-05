@@ -259,16 +259,20 @@ object HistRails {
         fun retryDl(r: DlRec) {
             val id = r.key.split(":").getOrNull(1)?.toIntOrNull()
             val t = TaskCenter.items.firstOrNull { it.id == id && it.state == 3 && it.title.contains(r.title) }
-            if (t == null) { Notice.show(act, "الإعادة متاحة للتحميل الفاشل ده من مدير التحميلات بس", 2800L); return }
-            TaskCenter.retry(t)
-            Notice.show(act, "🔁 بدأت إعادة المحاولة", 1800L)
+            if (t != null) { TaskCenter.retry(t); Notice.show(act, "🔁 بدأت إعادة المحاولة", 1800L); return }
+            // (v1718) المهمة مش في القايمة (فشلت/اتوقفت قبل ما التطبيق يتقفل): ابنيها من مصدرها المحفوظ وشغّلها
+            val w = if (r.src.isNotBlank()) TaskCenter.rebuildDl(act.applicationContext, r.src) else null
+            if (w != null) {
+                TaskCenter.add(act.applicationContext, r.kind, "⬇ " + r.title, r.src, w)
+                Notice.show(act, "🔁 بدأت إعادة التحميل", 1800L)
+            } else Notice.show(act, "الإعادة مش متاحة للتحميل ده — نزّله من مكانه تاني", 2800L)
         }
 
         fun dlCard(r: DlRec): View {
             val vid = isVideo(r); val aud = isAudio(r)
-            val emoji = if (!r.ok) "⚠" else if (vid) "🎬" else if (aud) "🎧" else "📦"
+            val emoji = if (r.ok) { if (vid) "🎬" else if (aud) "🎧" else "📦" } else if (r.msg.contains("واقف") || r.msg.contains("اتوقف")) "⏸" else "⚠"
             val meta = if (r.ok) listOf(sizeTxt(r.size), ago(r.ts)).filter { it.isNotEmpty() }.joinToString(" · ")
-                       else "فشل · " + r.msg.take(40)
+                       else (if (r.msg.isBlank()) "فشل" else r.msg.take(48))
             return card(r.title, meta, "", -1, emoji, !r.ok, { iv ->
                 if (r.ok && vid) {
                     val u = uriOf(r)
@@ -295,7 +299,7 @@ object HistRails {
             body.addView(rail("🎧 صوت", audC.size, "مفيش صوتيات متحمّلة") { i -> dlCard(audC[i]) }, LinearLayout.LayoutParams(-1, -2))
             body.addView(rail("📦 ملفات", fileC.size, "مفيش ملفات تانية") { i -> dlCard(fileC[i]) }, LinearLayout.LayoutParams(-1, -2))
             val bad = all.filter { !it.ok }.take(CAP)
-            if (bad.isNotEmpty()) body.addView(rail("⚠ فشلت", bad.size, "") { i -> dlCard(bad[i]) }, LinearLayout.LayoutParams(-1, -2))
+            if (bad.isNotEmpty()) body.addView(rail("⏸ واقفة / فشلت", bad.size, "") { i -> dlCard(bad[i]) }, LinearLayout.LayoutParams(-1, -2))
             body.addView(ui.text("السجل بيبدأ من إصدار v1480: التحميلات القديمة مش فيه. ضغطة طويلة على أي كارت = خيارات.", 11f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
         }
 

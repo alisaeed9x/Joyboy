@@ -7,7 +7,7 @@ import java.io.File
 
 /** (v1480) سجل التحميلات الدايم — بيتكتب لما أي مهمة تحميل تخلص أو تفشل (من TaskCenter.runOne) ويفضل بعد ما القايمة الحيّة تتمسح */
 class DlRec(val key: String, val title: String, val kind: String, val uri: String, val path: String, val size: Long,
-            val mime: String, val ok: Boolean, val msg: String, val ts: Long)
+            val mime: String, val ok: Boolean, val msg: String, val ts: Long, val src: String = "")
 
 object DlHistory {
     private val lock = Any()
@@ -20,31 +20,32 @@ object DlHistory {
         val a = JSONArray(try { file(ctx).readText() } catch (_: Exception) { "[]" })
         (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map {
             DlRec(it.optString("key"), it.optString("title"), it.optString("kind"), it.optString("uri"), it.optString("path"),
-                it.optLong("size"), it.optString("mime"), it.optBoolean("ok"), it.optString("msg"), it.optLong("ts"))
+                it.optLong("size"), it.optString("mime"), it.optBoolean("ok"), it.optString("msg"), it.optLong("ts"), it.optString("src"))
         }
     } catch (_: Exception) { emptyList() }
 
     private fun write(ctx: Context, l: List<DlRec>) {
         val a = JSONArray()
         for (r in l) a.put(JSONObject().put("key", r.key).put("title", r.title).put("kind", r.kind).put("uri", r.uri).put("path", r.path)
-            .put("size", r.size).put("mime", r.mime).put("ok", r.ok).put("msg", r.msg).put("ts", r.ts))
+            .put("size", r.size).put("mime", r.mime).put("ok", r.ok).put("msg", r.msg).put("ts", r.ts).put("src", r.src))
         try { file(ctx).writeText(a.toString()) } catch (_: Exception) {}
     }
 
-    /** بيتنادى لما المهمة تنتهي: خلص (state 2) أو فشل (state 3). الباقي (إلغاء/إيقاف) مش بيتسجّل */
+    /** بيتنادى لما المهمة تنتهي: خلص (2) أو فشل (3) — ومن v1718 كمان اتوقف ⏹ (5) أو وقف مؤقتًا ⏸ (6) عشان ما يختفيش من السجل.
+     *  الموقوف بيتسجّل بمصدره (spec) لو موجود ← 🔁 إعادة من السجل تشتغل حتى بعد إعادة فتح التطبيق. */
     fun record(ctx: Context, t: TaskItem) {
         try {
             if (t.kind != "download" && t.kind != "dm") return
-            if (t.state != 2 && t.state != 3) return
+            if (t.state != 2 && t.state != 3 && t.state != 5 && t.state != 6) return
             val uri = t.outUri?.toString() ?: ""
             val path = t.outPath
             val ok = t.state == 2
             val title = t.title.removePrefix("⬇ ").removePrefix("🎧 ").removePrefix("📥 ").removePrefix("📤 ").removePrefix("💾 ").trim()
             val now = System.currentTimeMillis()
-            val r = DlRec(t.kind + ":" + t.id + ":" + now, title, t.kind, uri, path, t.outSize, t.mime, ok, if (ok) "" else t.msg, now)
+            val r = DlRec(t.kind + ":" + t.id + ":" + now, title, t.kind, uri, path, t.outSize, t.mime, ok, if (ok) "" else t.msg, now, t.spec)
             synchronized(lock) {
-                // نجاح بعد فشل بنفس الاسم يشيل سطر الفشل القديم
-                val old = read(ctx).filter { !(ok && !it.ok && it.title == title) }
+                // أي سطر جديد بنفس الاسم يشيل سطور «غير الناجحة» الأقدم بتاعته (نجاح بعد فشل/وقف، أو وقف متكرر — الأحدث بس هو اللي يفضل)
+                val old = read(ctx).filter { !(!it.ok && it.title == title) }
                 write(ctx, (listOf(r) + old).take(MAX))
             }
         } catch (_: Throwable) {}

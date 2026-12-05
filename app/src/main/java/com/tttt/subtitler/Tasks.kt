@@ -183,6 +183,49 @@ object TaskCenter {
             0, 6 -> { t.cancelled = true; t.stopReq = true; t.pauseRestart = false; t.state = 5; t.msg = "اتوقفت — دوس ▶ استكمال تكمّل، أو 🔁 تبدأ من الأول"; changed() }
         }
     }
+    /** (v1718) مهمة رجعت من القرص بعد إعادة فتح التطبيق: بتدخل القايمة «واقفة مؤقتًا» — ▶ يشغّلها من الأول (زي أي مهمة state 6) */
+    fun addRestored(app: Context, kind: String, title: String, spec: String, work: (TaskItem) -> Unit): TaskItem {
+        val t = TaskItem(++seq, kind, title)
+        t.work = null; t.workKeep = work; t.spec = spec
+        t.state = 6; t.msg = "اتوقفت لما التطبيق اتقفل — دوس ▶ تكمّل من الأول"
+        if (appCtx == null) appCtx = app.applicationContext
+        items.add(0, t); changed()
+        return t
+    }
+
+    /** (v1718) بناء شغل تحميل من مصدره المحفوظ (spec JSON) — تحميلات المتصفح بس (dm/job)؛ أي حاجة تانية بترجع null.
+     *  بيستخدمه TaskStore.resume (بعد إعادة الفتح) وسجل التحميلات (🔁 إعادة لمهمة مش في القايمة). */
+    fun rebuildDl(app: Context, spec: String): ((TaskItem) -> Unit)? {
+        return try {
+            val o = JSONObject(spec)
+            when (o.optString("k2")) {
+                "dm" -> {
+                    val url = o.optString("url"); if (url.isBlank()) return null
+                    DmTasks.workOf(app.applicationContext, url, o.optString("name").ifBlank { "download" }, o.optString("mime").ifBlank { null }, o.optString("ua"), o.optString("cookie").ifBlank { null }, o.optString("referer").ifBlank { null })
+                }
+                "job" -> {
+                    val url = o.optString("url"); if (url.isBlank()) return null
+                    val hd = HashMap<String, String>()
+                    val hj = o.optJSONObject("headers")
+                    if (hj != null) { val ks = hj.keys(); while (ks.hasNext()) { val k = ks.next(); hd[k] = hj.optString(k) } }
+                    val job = Downloader.Job(o.optString("name").ifBlank { "download" }, url, o.optString("audio").ifBlank { null }, o.optBoolean("hls"), o.optInt("targetH", 1), hd, o.optBoolean("audioOnly"))
+                    val appc = app.applicationContext
+                    val w: (TaskItem) -> Unit = { t ->
+                        job.ctl.cancelled = false; job.ctl.paused = false
+                        job.ctl.ext = { t.cancelled }
+                        t.onCancel = { job.ctl.cancelled = true }
+                        t.onPause = { p -> job.ctl.paused = p }
+                        val res = Downloader.run(appc, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; changed() }
+                        if (!res.first) throw java.io.IOException(res.second)
+                        t.msg = ""; t.outPath = res.second
+                    }
+                    w
+                }
+                else -> null
+            }
+        } catch (_: Throwable) { null }
+    }
+
     /** (v147) ⏸ إيقاف مؤقت / ▶ استكمال: التحميل بيستكمل من نفس المكان؛ باقي المهام (ترميز) مفيهاش استكمال فبتتوقف وتبدأ من الأول لما تكمّل.
      *  (v819) ▶ على مهمة فاشلة/موقوفة (⏹) = كمّل من الملف الجزئي */
     fun pause(t: TaskItem, p: Boolean) {
@@ -225,16 +268,18 @@ object TaskStore {
     fun save(ctx: Context) {
         if (!resumed) return   // قبل ما نقرا القديم مانمسحوش الملف
         try {
-            val pend = TaskCenter.items.filter { it.spec.isNotBlank() && (it.state == 0 || it.state == 1) }.sortedBy { it.id }
-            val sig = pend.joinToString("|") { it.id.toString() + ":" + it.tries }
+            // (v1718) بيحفظ الموقوف (⏹/⏸) كمان مش بس الشغّال/المستني: التحميل اللي عنده spec (تحميلات المتصفح) بيرجع «واقف» بعد إعادة الفتح بدل ما يختفي
+            val pend = TaskCenter.items.filter { it.spec.isNotBlank() && (it.state == 0 || it.state == 1 || it.state == 5 || it.state == 6) }.sortedBy { it.id }
+            val sig = pend.joinToString("|") { it.id.toString() + ":" + it.state + ":" + it.tries }
             if (sig == lastSig) return
             lastSig = sig
             val f = file(ctx)
             if (pend.isEmpty()) { f.delete(); return }
             val ar = JSONArray()
-            for (t in pend) ar.put(JSONObject().put("kind", t.kind).put("spec", t.spec).put("tries", t.tries))
+            for (t in pend) ar.put(JSONObject().put("kind", t.kind).put("title", t.title).put("spec", t.spec).put("tries", t.tries))
             f.writeText(ar.toString())
         } catch (e: Throwable) { LogStore.err("TaskStore:save", e) }
+        try { HistBackup.tick(ctx) } catch (_: Throwable) {}   // (v1718) نسخة احتياطية للسجلات مع أي تغيير في المهام (مخنوقة لـ٥ دقايق)
     }
 
     @Synchronized fun resume(ctx: Context) {
@@ -242,7 +287,22 @@ object TaskStore {
         resumed = true
         val app = ctx.applicationContext
         SegDl.sweep(app)   // (v819) مخلفات الكاش القديمة + تحميلات ناقصة عدّى عليها 3 أيام
-        // (v1038) مفيش مهام ترميز بتتكمّل تاني (القص/الـGIF/الضغط اتشالوا) — ملف المهام القديم بيتمسح بس
+        // (v1718) رجّع التحميلات المحفوظة كمهام «واقفة» — المستخدم يكمّل أي واحدة بـ ▶ من الأول (مهام من غير spec مش بتتخزن أصلًا)
+        try {
+            val txt = try { file(app).readText() } catch (_: Throwable) { "" }
+            if (txt.isNotBlank()) {
+                val ar = JSONArray(txt)
+                var n = 0
+                for (i in 0 until ar.length()) {
+                    val o = ar.optJSONObject(i) ?: continue
+                    val spec = o.optString("spec")
+                    val w = TaskCenter.rebuildDl(app, spec) ?: continue
+                    TaskCenter.addRestored(app, o.optString("kind").ifBlank { "download" }, o.optString("title").ifBlank { "⬇ تحميل" }, spec, w)
+                    n++
+                }
+                if (n > 0) LogStore.add("📥 رجعنا $n تحميل واقف بعد إعادة الفتح — ▶ يكمّل أي واحد")
+            }
+        } catch (e: Throwable) { LogStore.err("TaskStore:resume", e) }
         try { file(app).delete() } catch (_: Throwable) {}
         lastSig = ""
     }

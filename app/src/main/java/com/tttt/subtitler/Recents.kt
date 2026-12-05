@@ -47,6 +47,7 @@ object Recents {
                 f.writeText(toJson(out))
             } catch (_: Exception) {}
         }
+        try { HistBackup.tick(ctx) } catch (_: Throwable) {}   // (v1718) نسخة احتياطية للسجلات مع تقدم المشاهدة (مخنوقة لـ٥ دقايق)
     }
 
     /** فيديو اتسمّى من جديد: نفس التقدم بمعرّف واسم جديدين */

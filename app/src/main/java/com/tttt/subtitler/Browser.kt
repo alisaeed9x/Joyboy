@@ -2929,7 +2929,10 @@ class BrowserActivity : Activity() {
     /** التحميل بيتحط في تبويب «المهام» (إيقاف مؤقت / استكمال / إلغاء) زي تحميل المشغّل */
     private fun queueDl(job: Downloader.Job) {
         val app = applicationContext
-        TaskCenter.add(app, "download", (if (job.audioOnly) "🎧 " else "⬇ ") + job.name) { t ->
+        // (v1718) مصدر التحميل بيتخزن في spec عشان يتسترجع (إعادة من السجل / بعد إعادة فتح التطبيق)
+        val hj = org.json.JSONObject(); for ((k, v) in job.headers) hj.put(k, v)
+        val spec = org.json.JSONObject().put("k2", "job").put("name", job.name).put("url", job.url).put("audio", job.audio ?: "").put("hls", job.hls).put("targetH", job.targetH).put("audioOnly", job.audioOnly).put("headers", hj).toString()
+        TaskCenter.add(app, "download", (if (job.audioOnly) "🎧 " else "⬇ ") + job.name, spec) { t ->
             job.ctl.cancelled = false; job.ctl.paused = false
             job.ctl.ext = { t.cancelled }
             t.onCancel = { job.ctl.cancelled = true }

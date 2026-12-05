@@ -19,8 +19,15 @@ object DmGate {
 }
 
 object DmTasks {
+    /** (v1718) نفس شغل التحميل كدالة — بتتخزن مصادرها في spec عشان تتسترجع (إعادة من السجل / بعد إعادة فتح التطبيق) */
+    fun workOf(app: Context, url: String, name: String, mime: String?, ua: String, cookie: String?, referer: String): (TaskItem) -> Unit =
+        { t -> run(app, t, url, name, mime, ua, cookie, referer) }
+
+    private fun specOf(url: String, name: String, mime: String?, ua: String, cookie: String?, referer: String): String =
+        org.json.JSONObject().put("k2", "dm").put("url", url).put("name", name).put("mime", mime ?: "").put("ua", ua).put("cookie", cookie ?: "").put("referer", referer ?: "").toString()
+
     fun start(app: Context, url: String, name: String, mime: String?, ua: String, cookie: String?, referer: String) {
-        TaskCenter.add(app, "dm", "⬇ $name") { t -> run(app, t, url, name, mime, ua, cookie, referer) }
+        TaskCenter.add(app, "dm", "⬇ $name", specOf(url, name, mime, ua, cookie, referer), workOf(app, url, name, mime, ua, cookie, referer))
     }
 
     /** (v716) لو DownloadManager فشل (403 / اسم غلط / مش بيدعم اللينك…) بنكمّل بنفس الكوكيز والـ UA والـ Referer بمُحمّل البرنامج نفسه بدل ما المهمة تفشل */
