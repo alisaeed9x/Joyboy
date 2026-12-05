@@ -55,6 +55,16 @@ object TrPureTable {
             check("srcForSection($sec,$src): القسم بعد التبديل = المطلوب", TrPure.sectionOf(after) == (if (sec == "visual") "visual" else "audio"))
         }
 
+        // ── D3 (v1731 — 2b): ذاكرة المحرك الصوتي عند تبديل القسم ──
+        val aIds = listOf("groq", "gemini", "local"); val vIds = listOf("gemini")
+        for (cur in listOf("groq", "gemini", "local", "x")) check("shouldRememberAudio($cur)", TrPure.shouldRememberAudio(cur, aIds, vIds) == (cur in aIds && cur !in vIds))
+        check("shouldRememberAudio: محرك بيدعم الاتنين مش بيتفتكر", !TrPure.shouldRememberAudio("gemini", aIds, vIds) && TrPure.shouldRememberAudio("groq", aIds, vIds))
+        for (sv in listOf("", "groq", "gemini", "zz")) for (cur in listOf("groq", "gemini")) {
+            val exp = if (sv.isNotEmpty() && sv in aIds && cur != sv) sv else null
+            check("audioEngineToRestore($sv,$cur)", TrPure.audioEngineToRestore(sv, cur, aIds) == exp)
+        }
+        for (ex in B) for (au in B) check("clearsAudioMemory($ex,$au)", TrPure.clearsAudioMemory(ex, au) == (ex && au))
+
         // ── D8: النوع (تفريغ/ترجمة) ──
         for ((c, o, w) in listOf(Triple("", null as Boolean?, "translate"), Triple("", true, "transcribe"), Triple("", false, "translate"),
             Triple("translate", true, "translate"), Triple("transcribe", false, "transcribe"), Triple("transcribe", null, "transcribe"), Triple("translate", null, "translate")))

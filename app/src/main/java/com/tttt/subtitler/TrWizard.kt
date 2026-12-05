@@ -338,7 +338,7 @@ object TrWizard {
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
             sec("🔌 المحرك")
             for (pl in EngineRegistry.ALL) opt(pl.icon + " " + pl.nameAr, if (pl.needsKey) "محتاج مفتاح ونت" else "من غير مفاتيح", pl.id == EngineRegistry.current().id) {
-                if (pl.id != EngineRegistry.current().id) { Cfg.put(EngineRegistry.KEY, pl.id); mId = pl.modeWav; if (!pl.caps.imageIn) mSrc = SourceMode.AUDIO }   // (v1550) المصدر مابيرجعش صوتي إلا لو المحرك الجديد مابيدعمش البصري
+                if (pl.id != EngineRegistry.current().id) { TrState.setEngine(pl.id, TrState.Origin.USER); mId = pl.modeWav; if (!pl.caps.imageIn) mSrc = SourceMode.AUDIO }   // (v1550) المصدر مابيرجعش صوتي إلا لو المحرك الجديد مابيدعمش البصري
                 stepModes()
             }
             opt("☁ ترجمة ب${EngineRegistry.nm}", EngineRegistry.current().keysHintTr.ifBlank { "ترجمة بالمحرك المختار" }, mId == EngineRegistry.current().modeWav || mId == EngineRegistry.current().modeAac) { go { stepOnlineQ() } }
@@ -679,7 +679,7 @@ object TrWizard {
                 setGravity(Gravity.CENTER)
             }
             dlg.onBack = { if (hist.size > 1) { back(); true } else false }
-            dlg.setOnDismissListener { if (!committed && EngineRegistry.current().id != engineAtOpen) try { EngineRegistry.select(engineAtOpen); LogStore.add("🔌 شاشة الأوضاع اتقفلت من غير حفظ — المحرك رجع زي ما كان") } catch (_: Throwable) {} }   // (v1550) إصلاح ربط: الخروج بإلغاء بيرجّع المحرك زي ما كان
+            dlg.setOnDismissListener { if (!committed && EngineRegistry.current().id != engineAtOpen) try { TrState.setEngine(engineAtOpen, TrState.Origin.RESTORE); LogStore.add("🔌 شاشة الأوضاع اتقفلت من غير حفظ — المحرك رجع زي ما كان") } catch (_: Throwable) {} }   // (v1550) إصلاح ربط: الخروج بإلغاء بيرجّع المحرك زي ما كان
             go { if (entry == "direct") stepOnlineQ() else stepModes() }   // (v427) (v360) الأوضاع المبسّطة؛ الخط الكامل (v291/v279) من «⋯ متقدّم»  ·  (v291) ⓪ المصدر ← (v279) شاشة الكروت (الخطوات القديمة من «⋯ أكتر»)
             dlg.show()
         }

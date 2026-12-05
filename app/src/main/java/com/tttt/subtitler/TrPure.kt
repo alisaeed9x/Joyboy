@@ -8,7 +8,7 @@ package com.tttt.subtitler
 object TrPure {
     const val AUDIO = "audio"; const val VISUAL = "visual"; const val HARDSUB = "hardsub"
 
-    /** SourceMode.get(): (v1730 — 2a) hardsub القديم بيتطبّع بصري (اتشال من الكتابة؛ هجرة EngGemPlug بتحوّله لبصري + نطاق هاردسب بس) · أي قيمة تانية غير بصري ترجع صوتي (الهجين القديم بيرجع صوتي) */
+    /** SourceMode.get(): (v1730 — 2a) hardsub القديم بيتطبّع بصري (اتشال من الكتابة؛ هجرة المحرك بتحوّله لبصري + نطاق هاردسب بس) · أي قيمة تانية غير بصري ترجع صوتي (الهجين القديم بيرجع صوتي) */
     fun normSrc(raw: String): String = if (raw == VISUAL || raw == HARDSUB) VISUAL else AUDIO
 
     /** Player.trSection(): القسم الظاهر مشتق من المصدر بس */
@@ -93,6 +93,15 @@ object TrPure {
         val s = normSrc(src)
         return if (section == "visual") (if (s == AUDIO) VISUAL else null) else (if (s != AUDIO) AUDIO else null)
     }
+
+    /** (v1731 — 2b) القسم البصري بيفتح والمحرك الحالي صوتي بس ← يتفتكر عشان يرجع. كان منسوخ في تاب الشيت الطولي والأفقي */
+    fun shouldRememberAudio(curId: String, audioIds: Collection<String>, visualIds: Collection<String>): Boolean = curId in audioIds && curId !in visualIds
+
+    /** (v1731 — 2b) رجوع القسم لصوتي: المحرك الصوتي المحفوظ لو موجود وصوتي ومختلف عن الحالي، وإلا null */
+    fun audioEngineToRestore(saved: String, curId: String, audioIds: Collection<String>): String? = if (saved.isNotEmpty() && saved in audioIds && curId != saved) saved else null
+
+    /** (v1731 — 2b) هل اختيار المحرك بيمسح ذاكرة المحرك الصوتي: اختيار صريح (مستخدم/ريموت/افتراضيات) لمحرك صوتي. تبديل القسم/الحارس/الاستعادة ما بيمسحوش */
+    fun clearsAudioMemory(explicit: Boolean, engineIsAudio: Boolean): Boolean = explicit && engineIsAudio
 
     /** (v1729 — من نسخة J) البدء التلقائي عند فتح الفيديو: الشرط كان مكرر في موضعين في Player. visualAuto كسولة: بتتقيّم بس لو الصوتي مش المطلوب */
     enum class Auto { NONE, AUDIO, VISUAL }

@@ -130,7 +130,7 @@ object TrProfile {
             val v = Cfg.str("trp_$k", "")
             if (v.isEmpty() && k != "conv_dialect") continue
             if (cur(k) == v && (k != "conv_dialect" || Cfg.str(k, "") == v)) continue
-            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) EngineRegistry.select(v) else if (k == TrState.SRC_KEY) TrState.setSource(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
+            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) TrState.setEngine(v, TrState.Origin.RESTORE) else if (k == TrState.SRC_KEY) TrState.setSource(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
         }
         if (changed) TrWizard.syncSaved("conv_dialect", Cfg.str("conv_dialect", ""))
         return changed
