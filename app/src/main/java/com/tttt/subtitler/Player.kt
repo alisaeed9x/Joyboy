@@ -501,7 +501,7 @@ open class PlayerActivity : Activity(), Host {
             "track.audio" -> switchAudio(a.optInt("i"))
             "track.quality" -> rSetQ(a.optInt("i"))
             "conf.reload" -> {
-                val nc = Cfg.snapshot(); conf = nc
+                refreshConf("conf.reload")
                 runOnUiThread { try { fit = Cfg.int("fit", fit).coerceIn(0, 3); fsFit = Cfg.int("fs_fit", fsFit).coerceIn(0, 3); if (::svRef.isInitialized) applyFit(svRef, videoBoxRef) } catch (_: Throwable) {} }   // (v568) ملاءمة الصورة من الموبايل
                 runOnUiThread { try { if (::sub.isInitialized) { sub.style = natStyle(SubStyle.load { k, d -> Cfg.str(k, d) }); curIdx = -2 } } catch (_: Throwable) {} }
                 runOnUiThread { try { applyChromeFn() } catch (_: Throwable) {} }   // (v604) sub_posy (ارتفاع الترجمة) كان بيتخزّن على التلفزيون من غير ما يتطبّق   // (v551) شكل الترجمة (خط/حجم/شفافية الخلفية) يتطبّق فورًا على شاشة التلفزيون
@@ -4814,8 +4814,17 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** يطبّق الإعدادات الحالية على المحرك الشغّال من غير ما يبدأ ولا يعيد حاجة */
-    private fun liveConf() {
-        try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc); try { fastTr?.applyConf(nc) } catch (_: Throwable) {} } catch (e: Throwable) { LogStore.err("Player:liveConf", e) }
+    private fun liveConf() { refreshConf("liveConf", toEngine = true, toFast = true) }
+
+    /** (v1735 — المرحلة 4أ) المكان الوحيد اللي بيبني لقطة الإعدادات (Cfg.snapshot) ويحطها في conf، واختياريًا بيطبّقها على المحرك الشغّال والترجمة السريعة. كل النسخ المتفرقة القديمة بقت تنادي هنا */
+    @Volatile private var confAt = 0L
+    private fun refreshConf(tag: String, toEngine: Boolean = false, toFast: Boolean = false): Boolean {
+        try {
+            val nc = Cfg.snapshot(); conf = nc; confAt = android.os.SystemClock.uptimeMillis()
+            if (toEngine && ::engine.isInitialized) engine.applyConf(nc)
+            if (toFast) try { fastTr?.applyConf(nc) } catch (_: Throwable) {}
+            return true
+        } catch (e: Throwable) { LogStore.err("Player:conf:" + tag, e); return false }
     }
 
 
@@ -7248,8 +7257,8 @@ open class PlayerActivity : Activity(), Host {
         UiWatchdog.start()
         TvFreeze.watch(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        Cfg.init(this); CrashLog.install(this); try { TrProfile.restore() } catch (_: Throwable) {}; conf = Cfg.snapshot()
-        KeysSync.confChanged = { h.post { try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc); LogStore.add("🔑 مفاتيح وصلت بالمزامنة — اتطبّقت على المحرك الشغّال") } catch (e: Throwable) { LogStore.err("Player:keysConf", e) } } }   // (v1603)   // (v1098) T3: الإعدادات المحفوظة بتتطبّق قبل لقطة الإعدادات
+        Cfg.init(this); CrashLog.install(this); try { TrProfile.restore() } catch (_: Throwable) {}; refreshConf("onCreate")
+        KeysSync.confChanged = { h.post { if (refreshConf("keysConf", toEngine = true)) LogStore.add("🔑 مفاتيح وصلت بالمزامنة — اتطبّقت على المحرك الشغّال") } }   // (v1603)   // (v1098) T3: الإعدادات المحفوظة بتتطبّق قبل لقطة الإعدادات
         th = Themes.current(); ui = Ui(this, th)
         applyBars(th)
         speed = Cfg.str("speed", "1").toFloatOrNull() ?: 1f; fit = Cfg.int("fit", 0).coerceIn(0, 3); fsFit = Cfg.int("fs_fit", 2).coerceIn(0, 3); offsetMs = 0L   // (v469) الحد بقى 3 عشان وضع 100% الجديد
@@ -9135,7 +9144,7 @@ open class PlayerActivity : Activity(), Host {
     private fun initEngine() {
         if (remote) { initRemoteEngine(); return }
         // (v1547) تبديل محرك = إعادة بناء مش فيديو جديد: restore مابتشتغلش — كانت بترجّع المحرك المحفوظ فتلغي اختيار المستخدم وتدخله في لوب (🔁 ← ♻ ← 🎬)
-        if (!engineSwitchRebuild) try { if (TrProfile.restore()) conf = Cfg.snapshot() } catch (_: Throwable) {}   // (v1098) T3: فيديو جديد ← الإعدادات المحفوظة (نوع/لهجة/شدة/وضع)
+        if (!engineSwitchRebuild) try { if (TrProfile.restore()) refreshConf("newVideo") } catch (_: Throwable) {}   // (v1098) T3: فيديو جديد ← الإعدادات المحفوظة (نوع/لهجة/شدة/وضع)
         endCheckDone = false; resumeSeekDone = false; askResumeMs = 0L; finishedMark = false   // (v1056)
         if (StartFresh.consume()) noResPending = true   // (v1056) «ابدأ من جديد» جاية من الموبايل
         vid = videoId()
@@ -9544,7 +9553,7 @@ open class PlayerActivity : Activity(), Host {
         nativeCue = ""; sfHideNative = false; textPicked = false; natShown = false; natLast = ""; diagCueN = 0; diagCueLast = ""; diagN = 0; preferNative = false; sfLive = ""; sfLiveCache.clear(); sfLiveAsk.clear()
         sfShown = false; sfOffKey = ""
         synchronized(logBuf) { logBuf.setLength(0) }
-        status = ""; conf = Cfg.snapshot()
+        status = ""; refreshConf("reset")
         try { sub.show(null) } catch (e: Exception) { LogStore.err("Main:2172", e) }
         visOv.showBoxes(emptyList())
         resumePending = false; applyCard()
@@ -9867,7 +9876,7 @@ open class PlayerActivity : Activity(), Host {
         nativeCue = ""; sfHideNative = false; textPicked = false; natShown = false; natLast = ""; diagCueN = 0; diagCueLast = ""; diagN = 0; preferNative = false; sfLive = ""; sfLiveCache.clear(); sfLiveAsk.clear()
         sfShown = false; sfOffKey = ""
         synchronized(logBuf) { logBuf.setLength(0) }
-        status = ""; conf = Cfg.snapshot()
+        status = ""; refreshConf("reset")
         try { sub.show(null) } catch (_: Throwable) {}
         try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {}
         resumePending = false; engineStarted = false; autoRotDone = false; userRot = false
@@ -10518,7 +10527,7 @@ open class PlayerActivity : Activity(), Host {
 
     fun applyKeyMode(n0: Int) {
         val nm = EngineRegistry.current().applyKeyMode(n0); val n = EngineRegistry.current().keyModeIndex()
-        try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc) } catch (e: Throwable) { LogStore.err("Player:kmode", e) }
+        refreshConf("kmode", toEngine = true)
         for ((v, f) in kmLabels) v.text = f(n)
         LogStore.add("🔑 وضع المفاتيح اتغيّر لـ " + nm)
     }
@@ -10755,7 +10764,7 @@ open class PlayerActivity : Activity(), Host {
     private fun visualKeysOk(): Boolean {
         try {
             if (!::visual.isInitialized) { say("👁 الوضع البصري لسه بيحمّل — جرّب كمان لحظة"); LogStore.add("👁 بدء بصري: visual لسه مش جاهز"); return false }   // (v1696) كان بيرجع false بصمت = «ترجم» بيعلّق
-            try { conf = Cfg.snapshot() } catch (e: Throwable) { LogStore.err("Player:visOnlySnapshot", e) }   // (v1711)
+            refreshConf("visOnly")   // (v1711)
             if (!conf.visKeys.any { it.length > 10 }) { say("👁 مفيش مفتاح للبصري — ضيفه (الإعدادات ← 🔑 المفاتيح)"); return false }   // (v1530) المفاتيح موحدة
             return true
         } catch (e: Throwable) { LogStore.err("Player:visualKeysOk", e); return false }
@@ -10787,7 +10796,7 @@ open class PlayerActivity : Activity(), Host {
             val pr = TrPresets.byId(pl.onlineId)
             if (pr != null) applyPreset(pr, pl.only, false, startNow)
             else {
-                try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc) } catch (e: Throwable) { LogStore.err("Player:runPlan", e) }
+                refreshConf("runPlan", toEngine = true)
                 if (startNow) beginTranslate() else engineKick()
             }
         }
@@ -10806,7 +10815,7 @@ open class PlayerActivity : Activity(), Host {
             runVisualOnly()
             return
         }
-        try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc) } catch (e: Throwable) { LogStore.err("Player:preset", e) }
+        refreshConf("preset", toEngine = true)
         for ((v, f) in kmLabels) v.text = f(EngineRegistry.current().keyModeIndex())
         // (v1530) الوضع البصري بيتحدد من beginTranslate/runPlan في نقطة واحدة حسب المصدر — مفيش فرع بصري منفصل هنا
         LogStore.add("🎛 بريست الترجمة: " + pr.name + " — " + kv.entries.joinToString(" · ") { it.key + "=" + it.value })
@@ -11090,12 +11099,9 @@ open class PlayerActivity : Activity(), Host {
     }
     private var visSayAt = 0L
     /** (v330) الوضع البصري كان بياخد نسخة الإعدادات القديمة (conf) من وقت فتح المشغّل → مفتاح ضفته بعدها ما كانش بيشوفه فالحلقة بتقف فورًا. دلوقتي نسخة جديدة كل ~1.5 ثانية (من غير ما نلمس conf بتاعة المحرك) */
-    @Volatile private var visConfV: Conf? = null
-    @Volatile private var visConfAt = 0L
     private fun visConfNow(): Conf {
-        val n = android.os.SystemClock.uptimeMillis(); val c = visConfV
-        if (c == null || n - visConfAt > 1500L) { try { visConfV = Cfg.snapshot(); visConfAt = n } catch (_: Throwable) {} }
-        return visConfV ?: conf
+        if (android.os.SystemClock.uptimeMillis() - confAt > 1500L) refreshConf("visTimed")
+        return conf
     }
     private lateinit var visBar: TextView
     private var visBarTxt = ""
@@ -11274,7 +11280,7 @@ open class PlayerActivity : Activity(), Host {
             settingsOpened = false
             // (v122) رجعنا من الإعدادات: اللهجة / الأسلوب / الموديل / الشخصيات / المسرد لازم توصل للمحرك الشغّال فعلًا مش بس تتحفظ
             try {
-                val nc = Cfg.snapshot(); conf = nc
+                refreshConf("settingsBack"); val nc = conf
                 Extras.load()   // (v212) ميزات المشاهدة اتغيّرت من الإعدادات
                 if (::engine.isInitialized) {
                     engine.applyConf(nc); try { fastTr?.applyConf(nc) } catch (_: Throwable) {}   // (v1715 — مراجع علي ١.٣)

@@ -30,7 +30,13 @@ grep -q 'ToolBox.toolSet' "$SRC/Player.kt" 2>/dev/null || RED=$(printf '%s\n%s\n
 
 # 6) نقطة البدء المركزية: كل مدخل بدء ترجمة بيعدّي على startGateAsk — بطاقة B
 N=$(grep -c 'startGateAsk' "$SRC/Player.kt" 2>/dev/null || echo 0)
-[ "$N" -ge 5 ] || RED=$(printf '%s\n%s\n' "$RED" "startGateAsk مش مستخدمة في كل مداخل البدء (اتلاقت $N مرة، المطلوب 5+)")
+[ "$N" -ge 4 ] || RED=$(printf '%s\n%s\n' "$RED" "startGateAsk مش مستخدمة في كل مداخل البدء (اتلاقت $N مرة، المطلوب 4+)")
+# (v1735) من v1734 باب البدء الوحيد هو startTranslation: كل أغلفة البدء بتنادي عليه، فالعدّاد القديم (5+) بقى 4+ وبنفحص الباب نفسه
+NS=$(grep -c 'startTranslation(' "$SRC/Player.kt" 2>/dev/null || echo 0)
+[ "$NS" -ge 5 ] || RED=$(printf '%s\n%s\n' "$RED" "باب البدء الوحيد startTranslation مش مستخدم في أغلفة البدء (اتلاقت $NS مرة، المطلوب 5+)")
+# (v1735 — المرحلة 4أ) لقطة الإعدادات من مكان واحد: Cfg.snapshot ممنوع في Player.kt بره refreshConf
+NC=$(grep -c 'Cfg\.snapshot()' "$SRC/Player.kt" 2>/dev/null || echo 0)
+[ "$NC" -le 1 ] || RED=$(printf '%s\n%s\n' "$RED" "Cfg.snapshot() متكررة في Player.kt ($NC مرة) — لازم من refreshConf بس")
 
 
 # 7) المترجم الخارجي موحّد: محرّكات التفريغ بتعدّي على TrRouter وممنوع النداء المباشر لـ GFreeTr — عيب 1 (Fallback-Hijack)
