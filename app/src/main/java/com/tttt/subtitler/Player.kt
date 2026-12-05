@@ -11308,7 +11308,7 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     private var pipAutoDone = false
-    override fun onPause() { super.onPause(); if (gone) return; NetUse.unbindThread(); LogStore.add("⏸ onPause · ${LogStore.heapLine()}"); try { CheckLog.flushGhNow() } catch (_: Throwable) {}; resumedNow = false;   // (v1719) دفعة لوج جيتهاب عند الوقف if (!handedOff && !remote) { saveRecent(); if (pauseSaving.compareAndSet(false, true)) Thread { try { if (::engine.isInitialized) engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:pauseSave", e) } finally { pauseSaving.set(false) } }.start() } }   // (v1715 — مراجع علي ١.٥)
+    override fun onPause() { super.onPause(); if (gone) return; NetUse.unbindThread(); LogStore.add("⏸ onPause · ${LogStore.heapLine()}"); try { CheckLog.flushGhNow() } catch (_: Throwable) {}; resumedNow = false; if (!handedOff && !remote) { saveRecent(); if (pauseSaving.compareAndSet(false, true)) Thread { try { if (::engine.isInitialized) engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:pauseSave", e) } finally { pauseSaving.set(false) } }.start() } }   // (v1715 — مراجع علي ١.٥) · (v1719) دفعة لوج جيتهاب عند الوقف
     private val pauseSaving = java.util.concurrent.atomic.AtomicBoolean(false)
     private var stopPausedNote = false
     override fun onStart() { super.onStart(); stoppedNow = false; if (stopPausedNote) { stopPausedNote = false; try { say("⏸ وقفت الترجمة لما خرجت من الفيديو — دوس «ترجمة» تكمّل") } catch (_: Throwable) {} } }   // (v1364)
