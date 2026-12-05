@@ -27,7 +27,7 @@ object TrProfile {
 
     private const val SAVED = "trp_saved"
     /** الإعدادات اللي بتتحفظ مع بعض */
-    private val keys = listOf("tr_kind", "engine_id", "lang", "conv_dialect", "tone_strength", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen")   // (v1098) الثلاثة الأخيرة = أوضاع 1095
+    private val keys = listOf("tr_kind", "engine_id", "lang", "conv_dialect", "tone_strength", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen", "tr_src", "tr_section")   // (v1098) الثلاثة الأخيرة = أوضاع 1095 · (v1721 — بند ١٩) tr_src/tr_section: المصدر (صوتي/بصري) بيتحفظ ويترجع مع البروفايل
 
     /** نقي (متختبر): النوع من القيم الخام */
     fun modeOf(kind: String, convDialect: String, lang: String): Int {

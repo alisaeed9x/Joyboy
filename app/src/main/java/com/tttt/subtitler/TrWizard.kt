@@ -19,6 +19,7 @@ object TrWizard {
     /** (v1530) ⓪ المصدر (صوتي/بصري): القيمة المؤقتة من الشاشة بتتكتب في Cfg لما الخطوات تخلّص */
     var pSrc: String? = null
     var sourceHook: (Boolean) -> Unit = {}   // (edit) — Player بيسجّله: «بصري بس» مالوش خطة صوت
+    var visScopeHook: () -> Unit = {}   // (v1721 — تحقق كلود نقطة ١) Player بيسجّله: تغيير نطاق البصري من الويزرد بيمسح النتايج القديمة زي باقي الأماكن
     fun commitSource() { pSrc?.let { Cfg.put("tr_src", it) }; pSrc = null }
     class Plan(val mode: String, val onlineId: String, val lang: String, val model: String, val method: String, val engine: String = EngineRegistry.current().id, val dialect: String = "", val live: Boolean = false, val ext: String = "", val free: String = "", val dia: String? = null, val only: Boolean = false, val conv: String = "") {
         // (v281) conv: id محرك LLM بيحوّل اللهجة بدل المحرك ("" = المحرك)
@@ -349,7 +350,7 @@ object TrWizard {
             if (mSrc != SourceMode.AUDIO && EngineRegistry.current().visualScopes.isNotEmpty()) EngineRegistry.current().let { pe ->   // (v1561) اختيارات البصري جوه «بصري بس» (ولغة الهاردسب من ⚙ إعدادات الترجمة)
                 sec("👁 القراءة من الصورة")
                 val vs = pe.visualScope()
-                for ((i, lb) in pe.visualScopes.withIndex()) opt(lb, "", i == vs) { pe.setVisualScope(i); stepModes() }
+                for ((i, lb) in pe.visualScopes.withIndex()) opt(lb, "", i == vs) { pe.setVisualScope(i); try { visScopeHook() } catch (_: Throwable) {}; stepModes() }   // (v1721) تغيير النطاق من هنا برضه بيمسح النتايج القديمة
             }
             if (hist.size > 1) addBack() else footBtn("✖ إلغاء", false) { dlg.dismiss() }
         }

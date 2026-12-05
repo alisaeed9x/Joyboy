@@ -10681,6 +10681,7 @@ open class PlayerActivity : Activity(), Host {
         try {
             TrWizard.keyModeHook = { n -> applyKeyMode(n) }   // (v275)
             TrWizard.sourceHook = { ed -> if (ed) say("💾 اتحفظ: " + SourceMode.line()) else runVisualOnly(); try { applyChromeFn() } catch (_: Throwable) {} }   // (v291)
+            TrWizard.visScopeHook = { visualScopeChanged() }   // (v1721) تغيير نطاق البصري من الويزرد بيمسح النتايج القديمة زي باقي الأماكن
             TrWizard.show(this, edit) { pl, save, start ->
                 if (save) TrWizard.save(pl)
                 if (start) runPlan(pl)

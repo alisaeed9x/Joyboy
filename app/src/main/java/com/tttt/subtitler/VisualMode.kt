@@ -57,7 +57,7 @@ class VisualMode(
         // (v1720 — ملف مهمة علي) هاردسب بس: عينات أوسع ومجموعات أكبر وتوازي أقل عشان حرق المفاتيح (٣٠× طلبات عن الـHTML)
         const val HARD_STEP = 3.0       // خطوة المسح في هاردسب بس (زي الـHTML: كل ٣ ثواني)
         const val HARD_LIVE_STEP = 2.0  // خطوة الالتقاط الحي في هاردسب بس
-        const val HARD_BATCH = 20       // فريمات المجموعة الواحدة في هاردسب بس (شبكة واحدة — طلبات أقل بكتير)
+        const val HARD_BATCH = 12       // فريمات المجموعة الواحدة في هاردسب بس — (v1721) كانت ٢٠ بس شبكة ٢٠ فريم (~٢٩٠٠px) ممكن النص الصغير ما يتقراش فيها؛ ١٢ توازن بين عدد الطلبات ووضوح القراءة
         // (v1720) شريط الهاردسب الافتراضي: أسفل (مركز y ≥ 0.60) أو أعلى (y ≤ 0.20) — وبعد أول ٣ نتايج مقبولة الشريط بيتقفل على الوسيط ±0.08 (الهاردسب ثابت المكان)
         const val HARD_Y_BOT = 0.60f
         const val HARD_Y_TOP = 0.20f
@@ -247,6 +247,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** (v1720 — ملف مهمة علي، مشكلة ١) قفل شريط الهاردسب: مواضع y المقبولة الأولانية، وبعد HARD_LOCK_AFTER نتيجة الشريط بيتقفل على الوسيط ±HARD_BAND_LOCK */
     private val bandYs = ArrayList<Float>()
     @Volatile private var bandLock: Float? = null
+    /** (v1721 — تحقق كلود نقطة ٢) عدادات ما بعد القفل: لو الرفض عالي والقبول قليل يبقى القفل اتعمل على نص مش ترجمة (أو الترجمة اتنقلت) ← الشريط بيتفك ويتجمّع من الأول بدل ما كل النتايج تترفض لحد إعادة فتح الفيديو */
+    @Volatile private var bandAcc = 0
+    @Volatile private var bandRej = 0
 
     /** (v1720) هل الوضع الحالي «هاردسب بس»: القيمة القديمة (من نسخة احتياطية) أو اختيار النطاق ١ — نقطة واحدة لكل الفروع الجديدة */
     private fun hardOnly(): Boolean = try { SourceMode.hardsubOnly() || EngineRegistry.visionScope() == 1 } catch (_: Throwable) { false }
@@ -256,13 +259,23 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     private fun bandOk(y: Float): Boolean { val lk = bandLock; return if (lk != null) Math.abs(y - lk) <= HARD_BAND_LOCK else y >= HARD_Y_BOT || y <= HARD_Y_TOP }
     /** نتيجة مقبولة بتقفل الشريط على الوسيط بعد أول HARD_LOCK_AFTER نتيجة */
     private fun bandFeed(y: Float) {
-        if (bandLock != null) return
+        if (bandLock != null) { bandAcc++; return }
         synchronized(bandYs) {
             bandYs.add(y)
             if (bandYs.size >= HARD_LOCK_AFTER) {
                 val s = bandYs.sorted(); bandLock = s[s.size / 2]
                 lg("📏 شريط الهاردسب اتقفل على y=" + fx((bandLock ?: 0f).toDouble(), 2) + " ±" + HARD_BAND_LOCK)
             }
+        }
+    }
+    /** (v1721) نتيجة مرفوضة بعد القفل: رفض عالي مع قبول قليل = القفل غلط ← فك وإعادة تجميع */
+    private fun bandReject() {
+        if (bandLock == null) return
+        bandRej++
+        if (bandRej >= 6 && bandRej > bandAcc * 2) {
+            bandLock = null; bandAcc = 0; bandRej = 0
+            synchronized(bandYs) { bandYs.clear() }
+            lg("📏 شريط الهاردسب اتفك (رفض متكرر بعد القفل — القفل كان غلط غالبًا) وبيتجمّع من الأول")
         }
     }
 
@@ -328,7 +341,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** مسح كل النتائج (في الذاكرة وعلى الديسك) */
     fun clear() {
         map.clear(); frames.clear(); synchronized(done) { done.clear() }; sent = 0; cacheKey = ""; cacheList = emptyList()
-        synchronized(bandYs) { bandYs.clear() }; bandLock = null; detLang = ""   // (v1720) حالة شريط/لغة الهاردسب بتتمسح مع النتايج
+        synchronized(bandYs) { bandYs.clear() }; bandLock = null; bandAcc = 0; bandRej = 0; detLang = ""   // (v1720) حالة شريط/لغة الهاردسب بتتمسح مع النتايج
         try { file?.delete() } catch (_: Throwable) {}
     }
 
@@ -348,7 +361,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     @Volatile private var saveErrAt = 0L
     fun bind(f: File) {
         file = f
-        synchronized(bandYs) { bandYs.clear() }; bandLock = null; detLang = ""   // (v1720) فيديو جديد = شريط ولغة جديدة
+        synchronized(bandYs) { bandYs.clear() }; bandLock = null; bandAcc = 0; bandRej = 0; detLang = ""   // (v1720) فيديو جديد = شريط ولغة جديدة
         try { load() } catch (e: Throwable) { lg("⚠ نتايج الوضع البصري المحفوظة ماقدرتش اتقرا (" + (e.message ?: e.javaClass.simpleName).take(80) + ")") }   // (v287)
     }
 
@@ -477,7 +490,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, 6000, 0.0, image = jpeg, model = conf.model, owner = callOwner))
                 var boxes = parseOrNull(res.text)
                 if (boxes == null) { last = "رد المحرك مش مفهوم"; say("👁 الرد مش واضح — بحاول تاني"); pool.release(key, 0L, 0L, false); Thread.sleep(400); continue }
-                if (hard) boxes = boxes.filter { bandOk(it.y) }   // (v1720) نفس فلتر شريط الموضع على اللقطة اليدوية
+                if (hard) boxes = boxes.filter { val okB = bandOk(it.y); if (!okB) bandReject(); okB }   // (v1720) نفس فلتر شريط الموضع على اللقطة اليدوية
                 // رد فاضي مرة واحدة ممكن يكون عشوائية من الموديل — نعيد مرة قبل ما نقول «مفيش نصوص»
                 if (boxes.isEmpty() && emptyTries++ < 1) { say("👁 مفيش نصوص — محاولة تانية للتأكد"); pool.release(key, 0L, 0L, true); Thread.sleep(300); continue }
                 ok = true
@@ -854,7 +867,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             val kept = ArrayList<HParsed>(parsed.size)
             for (p in parsed) {
                 if (bandOk(p.box.y)) { kept.add(p); bandFeed(p.box.y) }
-                else lg("🚫 تجاهل نص برّه شريط الهاردسب (y=" + fx(p.box.y.toDouble(), 2) + "): \"" + p.box.original.take(40) + "\"")
+                else { bandReject(); lg("🚫 تجاهل نص برّه شريط الهاردسب (y=" + fx(p.box.y.toDouble(), 2) + "): \"" + p.box.original.take(40) + "\"") }
             }
             if (detLang.isBlank()) { val l = kept.firstOrNull { it.box.lang.isNotBlank() }?.box?.lang?.trim() ?: ""; if (l.isNotBlank()) { detLang = l; lg("🔤 لغة الهاردسب المكتشفة: " + l + " — هتتثبت للفيديو ده") } }   // (v1720 — مراجعة كلود ٢) حفظ اللغة المكتشفة
             parsed = kept
