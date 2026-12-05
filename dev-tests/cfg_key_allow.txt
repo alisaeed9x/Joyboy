@@ -1,0 +1,16 @@
+# (v1738) مفاتيح Cfg بتتكتب ومحدش بيقراها بالحرف (قراءة ديناميكية أو واجهة خارجية أو بقايا بتتشال بالمرحلة الجاية). أي مفتاح جديد بالشكل ده بيوقّع الباب.
+ext_primary
+gh_fail_id
+gh_fail_name
+gh_fail_sum
+gh_fail_url
+lib_last
+stt_offline
+sub_anim
+sub_font
+sub_fontstyle
+tr_dia_last
+tr_method
+tr_sheet_v2
+ui_new
+ytp_notif_off
