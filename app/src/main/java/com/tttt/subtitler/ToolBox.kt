@@ -211,6 +211,8 @@ object ToolBox {
     /** (v1694 — بطلب علي) تحكم On/Off في الأداة من جوه شيت المشغّل. بيرجّع null لو الأداة مالهاش مفتاح (OCR يدوي، VAD بيشتغل دايمًا مع التفريغ على الجهاز) */
     fun toolOn(key: String): Boolean? = when (key) { "dnz" -> dnzOn(); "punct" -> punctOn(); "diar" -> diarOn(); else -> null }
     fun toolSet(key: String, on: Boolean) { when (key) { "dnz" -> cfg.put("dnz", if (on) "1" else "0"); "punct" -> cfg.put("punct", if (on) "1" else "0"); "diar" -> cfg.put("diar", if (on) "1" else "0") } }
+    /** (v1717 — علي) أدوات الصوت بس: ما بتظهرش في تاب البصري */
+    val AUDIO_ONLY = setOf("dnz", "vad", "punct", "diar")
     class Tool(val key: String, val name: String, val ok: Boolean, val state: String, val useNote: String, val applies: Boolean = true)
     fun status(engId: String): List<Tool> {
         val cps = capsOf(engId)   // (v1694) الانطباق من قدرات المحرك مش من اسمه

@@ -3061,6 +3061,7 @@ open class PlayerActivity : Activity(), Host {
     private val trAskedClear = Runnable { trAsked = false }
     private var pendingAsked = false   // (v1712 — #26) قيمة «اتسأل» اللي بتتحفظ مع البدء المؤجّل
     @Volatile private var trHere = false
+    @Volatile private var startWhere = 0   // (v1717) 0 لسه ما اتسألش · 1 من مكان التشغيل · 2 من الأول
     private fun studioAsk(vidNow: String) { studioAskOpen = false }   // (v1037) الاستوديو اتمسح — ما بقاش فيه مصدر ترجمة تاني يتسأل عليه
     /** (v1171) النوع المحفوظ (⚙ تفريغ/ترجمة) هو المرجع قبل أي «من الأول»: بيظبط علم التفريغ في المحركين لو اتلخبط (كان «من الأول وجديد» بيشغّل ترجمة والنوع تفريغ) وبيكتب النتيجة في اللوج */
     private fun syncTxFlag(why: String) {
@@ -3236,6 +3237,19 @@ open class PlayerActivity : Activity(), Host {
         }
         // (v685 → v1566 — قرار علي) سؤال «في ترجمة محفوظة» اتشال بالكامل: المحفوظ الناقص بيتكمّل دايمًا من غير سؤال (الإعادة من الصفر من 🗂 / «ترجم من الأول وجديد»)
         if (!auto && !asked && ::engine.isInitialized && !engineStarted && !freshOnce && engine.subs.isNotEmpty()) LogStore.add("♻ فيه ترجمة محفوظة ناقصة (" + engine.subs.size + " جملة) — مكملين من غير سؤال")
+        // (v1717 — فويس علي ٧:٥٠) «تبدأ من أنهي مكان؟»: لو واقف في نص الفيديو ومفيش ترجمة شغّالة بنسأل (من هنا / من الأول) بدل البدء من الأول بصمت. التلفزيون والتشغيل التلقائي والاستئناف والبدء الطازج بيعدّوا من غير سؤال.
+        run {
+            val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
+            if (!auto && startWhere == 0 && !freshOnce && pos0 > 5_000L && !DeviceUi.isTv(this) && !(::engine.isInitialized && engineStarted) && readyDlgGuard()) {
+                readyDlg = shConfirm("▶ تبدأ الترجمة من فين؟", "واقف عند " + fmtMs(pos0) + " في الفيديو.",
+                    listOf(ShBtn("▶ من هنا (" + fmtMs(pos0) + ")", SH_BLUE) { startWhere = 1; trAsked = true; offboardJustPicked = true; h.post { beginTranslate(false) } },
+                        ShBtn("⏮ من الأول (أول جزء ناقص)", SH_GRAY) { startWhere = 2; trAsked = true; offboardJustPicked = true; h.post { beginTranslate(false) } },
+                        ShBtn("إلغاء", SH_GRAY) { }))
+                LogStore.add("❓ سؤال نقطة البدء عند " + fmtMs(pos0))
+                return
+            }
+        }
+        val whereNow = startWhere; startWhere = 0
         dismissStrip()
         if (noSub) { noSub = false; if (!ccOn) ccToggleFn() }   // بدأت ترجمة: رجّع إظهار الترجمة
         // (v134) الترجمة تبدأ من المكان اللي واقف فيه في الفيديو (مش من الأول): المؤشر بيتحط على باتش الوقت الحالي، واللي اتترجم قبل كده بيتخطّى
@@ -3247,8 +3261,9 @@ open class PlayerActivity : Activity(), Host {
         // (v228) المؤشر (من الأول / من مكان التشغيل) بيتظبط **قبل** ما خيط المحرك يشتغل — قبل كده كان بيتظبط بعده فالمحرك يلحق يبعت باتشات مكان التشغيل (30 و31 و32) وبعدين يرجع يبعت 1 و2 و3
         if (!wasFresh) {
             // (v224) الافتراضي: الترجمة بتبدأ من أول باتش ناقص في الفيديو من الأول (مش من مكان التشغيل اللي اتكمّل تلقائيًا). ممكن تتغيّر من قايمة 🔑
+            if (whereNow == 1) trHere = true
             if (trHere) { trHere = false; try { engine.translateFrom(posNow / 1000.0); log("▶ الترجمة من " + fmtMs(posNow)) } catch (e: Throwable) { LogStore.err("Player:trHere", e); say("⚠ تعذّر البدء من مكان التشغيل") } }
-            else if (Cfg.str("trstart", "1") != "0") { try { engine.translateFromStart(); log("▶ الترجمة من أول الفيديو (أول جزء ناقص)") } catch (e: Throwable) { LogStore.err("Player:translateFromStart", e); say("⚠ تعذّر بدء الترجمة من أول الفيديو — جرّب ▶ ترجمة تاني") } }   // (v287)
+            else if (whereNow == 2 || Cfg.str("trstart", "1") != "0") { try { engine.translateFromStart(); log("▶ الترجمة من أول الفيديو (أول جزء ناقص)") } catch (e: Throwable) { LogStore.err("Player:translateFromStart", e); say("⚠ تعذّر بدء الترجمة من أول الفيديو — جرّب ▶ ترجمة تاني") } }   // (v287)
             else if (posNow > 2000L) { try { engine.translateFrom(posNow / 1000.0); log("▶ الترجمة من " + fmtMs(posNow)) } catch (e: Throwable) { LogStore.err("Player:translateFrom", e); say("⚠ تعذّر بدء الترجمة من مكان التشغيل — جرّب ▶ ترجمة تاني") } }   // (v287)
         }
         studioLabel = ""
@@ -4488,6 +4503,11 @@ open class PlayerActivity : Activity(), Host {
                         panel.addView(fl, LinearLayout.LayoutParams(-1, -2))
                     }
                     if (section == "audio") panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })   // (v1709 — علي) تفريغ بس جوه صوتي بس
+                    if (section == "visual" && plug.visualScopes.isNotEmpty()) {   // (v1717 — علي) اختيار البصري: جيميناي بصري بس / هاردسب بس / الاتنين — كان في الشيت العمودي بس
+                        val flV = shFlow(); val vsNow = plug.visualScope()
+                        for ((vi, vl) in plug.visualScopes.withIndex()) flV.addView(mchip(vl, vi == vsNow) { plug.setVisualScope(vi); again() }, clp())
+                        panel.addView(flV, LinearLayout.LayoutParams(-1, -2))
+                    }
                     // (v1518 — طلب علي) مفاتيح وحقول المحرك المعلنة جنب «تفريغ بس» — المشغّل بيرسم بس، المحرك بيتولّى التخزين والتعارض
                     for (tg in (try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles } catch (_: Throwable) { emptyList() })) panel.addView(crow((if (plug.toggleOn(tg.key)) "☑ " else "☐ ") + tg.title, "") {
                         plug.setToggle(tg.key, !plug.toggleOn(tg.key))   // (v1530) خانة الهاردسب بتأثر في تعليمات البصري الجاية بس — مابتشغّلش ولا بتطفّي حاجة لوحدها
@@ -4530,7 +4550,7 @@ open class PlayerActivity : Activity(), Host {
                     run {   // (v1694 — بطلب علي) الشيت بيعرض بس الأدوات اللي بتنطبق على المحرك المختار، وبمفاتيح On/Off من جوه المشغّل مش من المركز
                         val toolsEngId = plug.id
                         val toolsEngName = plug.nameAr
-                        fun applicableTools(): List<ToolBox.Tool> = try { ToolBox.status(toolsEngId).filter { it.applies } } catch (_: Throwable) { emptyList() }
+                        fun applicableTools(): List<ToolBox.Tool> = try { ToolBox.status(toolsEngId).filter { it.applies && !(section == "visual" && it.key in ToolBox.AUDIO_ONLY) } } catch (_: Throwable) { emptyList() }
                         fun showTools() {
                             shDialog(320) { c2, cl2 ->
                                 val tl = applicableTools()

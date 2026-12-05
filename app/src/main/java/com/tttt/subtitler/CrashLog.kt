@@ -65,6 +65,8 @@ object CrashLog {
         val seenTs = Cfg.str("exit_seen_ts", "0").toLongOrNull() ?: 0L
         val showEx = ex != null && ex.abnormal && ex.ts > seenTs
         if (ex != null) Cfg.put("exit_seen_ts", ex.ts.toString())
+        // (v1717) سبب آخر خروج بيتكتب في لوج الجلسة الجديدة دايمًا (حتى لو مش «غير طبيعي») — أي لوج علي يبعته بعد كراش بيشيل السبب
+        try { if (ex != null) LogStore.add("⏪ آخر خروج قبل الجلسة دي · " + ex.text.replace("\n", " · ").take(300) + (if (ex.abnormal) " · (غير طبيعي)" else " · (طبيعي)")) else LogStore.add("⏪ آخر خروج: مفيش سجل (أندرويد أقدم من 11 أو مفيش تاريخ)") } catch (_: Throwable) {}
         if (crash.isBlank() && !showEx) return
         val prevTail = LogStore.lastLines(LogStore.prevText(40000), 30)
         val shown = (if (showEx) ex!!.text + "\n\n" else "") + (if (crash.isNotBlank()) crash.take(1500) + "\n\n" else "") +

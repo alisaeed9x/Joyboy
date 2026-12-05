@@ -118,9 +118,9 @@ object GemPlug : EnginePlug {
     }
     override fun createSession(a: EngineSessionArgs): EngineBackend = LocalEngine(Engine(a.conf, a.openSource, a.store, a.host, a.readAsset))
     /** (v1561 — قرار علي) اختيارات البصري: 0 ترجمة بصرية عادية (من غير هاردسب) · 1 هاردسب بس. التخزين e.gemini.vscope والافتراضي 0 · (v1711) الكومبو اتشال — الاختياران بقوا كارتين في تاب البصري */
-    override val visualScopes = listOf("👁 ترجمة بصرية عادية", "📝 ترجمة الهاردسب بس")
-    override fun visualScope(): Int = try { Cfg.int("e.gemini.vscope", 0).coerceIn(0, 1) } catch (_: Throwable) { 0 }
-    override fun setVisualScope(i: Int) { Cfg.put("e.gemini.vscope", i.coerceIn(0, 1).toString()) }
+    override val visualScopes = listOf("👁 جيميناي بصري بس", "📝 هاردسب بس", "👁+📝 الاتنين مع بعض")
+    override fun visualScope(): Int = try { Cfg.int("e.gemini.vscope", 0).coerceIn(0, 2) } catch (_: Throwable) { 0 }
+    override fun setVisualScope(i: Int) { Cfg.put("e.gemini.vscope", i.coerceIn(0, 2).toString()) }
     /** (v1561) خانة الهاردسب القديمة (عقد v1530 واختباراته) بقت وش تاني لنفس الاختيار: مفعّلة = أي اختيار غير «عادية». مستخبية من الواجهة — الاختيارات التلاتة هي الظاهرة */
     override val toggles = listOf(EngineToggle("hardsub", "📝 ترجمة الهاردسب كمان", "نفس اختيارات القراءة من الصورة"))
     override fun toggleOn(key: String): Boolean = if (key == "hardsub") visualScope() != 0 else false

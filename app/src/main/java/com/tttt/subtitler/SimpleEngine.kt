@@ -252,6 +252,7 @@ abstract class SimpleEngine(
                 }
                 r
             }
+            host.log("🌐 ترجمة " + texts.size + " جملة · " + (if (transOnly) "تفريغ بس (من غير ترجمة)" else "ناجحة " + tr.count { it != null } + " · فاشلة " + tr.count { it == null }))   // (v1717) تشخيص «مفيش ترجمة»: لوج واضح للعدد والنوع
             val bad = tr.count { it == null }
             if (bad > 0 && bad * 10 > texts.size) throw java.io.IOException("الترجمة رجّعت ناقصة ($bad من ${texts.size})")
             val base = w.startSec
