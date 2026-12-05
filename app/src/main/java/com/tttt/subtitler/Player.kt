@@ -4389,6 +4389,11 @@ open class PlayerActivity : Activity(), Host {
                     paintSave(); again()
                 }
 
+                fun mchip(label: String, on: Boolean = false, sizeF: Float = 12f, r: Int = 10, f: () -> Unit): View = ui.text(label, sizeF, if (on) 0xFF241C10.toInt() else Color.WHITE, true).apply {
+                    gravity = Gravity.CENTER; isFocusable = true; setPadding(ui.dp(12), 0, ui.dp(12), 0)
+                    background = GradientDrawable().apply { setColor(if (on) 0xFFC9A877.toInt() else 0x0FFFFFFF); cornerRadius = ui.dp(r).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) 0xFFC9A877.toInt() else 0x1AFFFFFF) }
+                    setOnClickListener { f() }; tvRing(this)
+                }
                 fun segRow(labels: List<String>, sel: Int, pick: (Int) -> Unit): View = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
                     labels.forEachIndexed { i, l -> addView(mchip(l, i == sel, 13f, 12) { pick(i) }, LinearLayout.LayoutParams(0, ui.dp(28), 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }) }
@@ -4425,11 +4430,6 @@ open class PlayerActivity : Activity(), Host {
                 fun csec(t: String): View = ui.text(t, 11f, 0xFF9AA0A6.toInt(), true).apply { setPadding(ui.dp(4), ui.dp(2), ui.dp(4), 0) }
                 fun clp() = ViewGroup.MarginLayoutParams(-2, ui.dp(26)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
                 // (v1710 — علي «بالملي، بالتفاصيل، بالألوان») شريحة الشيت ده بس بتطابق الموكاب: المختار تان #C9A877 ونص غامق #241C10، استدارة وحدود زي الرسمة
-                fun mchip(label: String, on: Boolean = false, sizeF: Float = 12f, r: Int = 10, f: () -> Unit): View = ui.text(label, sizeF, if (on) 0xFF241C10.toInt() else Color.WHITE, true).apply {
-                    gravity = Gravity.CENTER; isFocusable = true; setPadding(ui.dp(12), 0, ui.dp(12), 0)
-                    background = GradientDrawable().apply { setColor(if (on) 0xFFC9A877.toInt() else 0x0FFFFFFF); cornerRadius = ui.dp(r).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) 0xFFC9A877.toInt() else 0x1AFFFFFF) }
-                    setOnClickListener { f() }; tvRing(this)
-                }
                 fun mnote(t: String, warn: Boolean = false): View = ui.text((if (warn) "⚠ " else "") + t, 10.5f, if (warn) 0xFFFFB74D.toInt() else 0xFF8F959D.toInt()).apply { setPadding(ui.dp(6), ui.dp(2), ui.dp(6), ui.dp(2)) }   // (v1710) ملاحظات بمقاس ولون الموكاب
                 fun sBtn(t: String, fill: Int, f: () -> Unit): View = ui.text(t, 13.5f, Color.WHITE, true).apply {   // (v1710) زراير الموكاب: استدارة 12 بالظبط
                     gravity = Gravity.CENTER; isFocusable = true
