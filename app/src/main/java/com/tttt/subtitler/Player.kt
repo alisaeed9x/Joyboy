@@ -2954,132 +2954,10 @@ open class PlayerActivity : Activity(), Host {
         val (t, r) = SubFileTr.multiPlan(k)
         if (k >= 2) " · $t يترجموا الملف كامل + $r ينقّحوا" else ""
     } catch (_: Throwable) { "" }
-    @Volatile private var autoSubKey = ""
     private fun autoEng(): String = EngineRegistry.current().id   // (v1468)
-    /** (v667) أول ما الفيديو يفتح وملوش ترجمة محفوظة: يدوّر على سوفت صب (جوه الفيديو أو ملف جنبه) ويترجمه لوحده؛ مفيش ← هارد صب (بصري بالمحرك). لغة الأصل مش فارقة حتى لو عربي. إيقاف: Cfg auto_sub=0 */
-    private fun autoSub() {
-        try {
-            if (studioAskOpen) return
-            val vu = uri ?: return
-            val key = vu.toString()
-            if (remote || logArcPlay != null || autoSubKey == key || noSub || askSaved || Cfg.str("auto_sub", "1") == "0") return
-            if (engineStarted || engine.subs.isNotEmpty() || sfBusy.isNotEmpty()) return
-            autoSubKey = key; softAskedFor = key
-            // (v1137) اختيار ملف الترجمة: «بدون ترجمة» محفوظ ← مفيش ترجمة تلقائية · أكتر من ملف ومفيش اختيار ← شاشة اختيار صريحة (مفيش اختيار صامت)
-            if (SubSel.choice(this, vu) == SubSel.NONE) return
-            if (SubSel.needsChoice(this, vu, subCands(true))) {
-                h.postDelayed({ try { if (!isFinishing && !isDestroyed && !engineStarted && engine.subs.isEmpty() && sfBusy.isEmpty() && uri?.toString() == key) subSelectSheet(window.decorView, true) } catch (e: Throwable) { LogStore.err("Player:subSel0", e) } }, 900L)
-                return
-            }
-            h.postDelayed({
-                try {
-                    if (isFinishing || isDestroyed || engineStarted || engine.subs.isNotEmpty() || sfBusy.isNotEmpty() || uri?.toString() != key) return@postDelayed
-                    softAuto(vu, 4000L) { if (onNoneIsHard()) sfHard() }
-                } catch (e: Throwable) { LogStore.err("Player:autoSub2", e) }
-            }, 1800L)
-        } catch (e: Throwable) { LogStore.err("Player:autoSub", e) }
-    }
-    /** (v676) فيديو جاي من الموبايل (كاست): الموبايل بيجهّز ترجمته (ملف جنب الفيديو أو سوفت صب جواه) على سيرفر الكاست — نسحبها ونترجمها أوتوماتيك زي الفيديو المحلي.
-     *  مفيش ملف ← لو المشغّل شايف مسار ترجمة جوه الفيديو يترجمه لحظيًا. (الهارد صب مش أوتوماتيك للكاست) */
-    @Volatile private var castSubTried = false
-    private fun castSubAuto() {
-        try {
-            val u = url ?: return
-            if (remote || uri != null || !CastCache.isCast(u) || castSubTried || Cfg.str("auto_sub", "1") == "0") return
-            castSubTried = true
-            val subUrl = u.substringBefore('?').substringBeforeLast('/') + "/sub.srt"
-            Thread {
-                try {
-                    var txt: String? = null
-                    try {
-                        val c = java.net.URL(subUrl).openConnection() as java.net.HttpURLConnection
-                        c.connectTimeout = 5000; c.readTimeout = 70000
-                        if (c.responseCode == 200) txt = c.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
-                        c.disconnect()
-                    } catch (e: Throwable) { LogStore.add("💬 كاست: مفيش ترجمة جاية من الموبايل (" + (e.message ?: e.javaClass.simpleName).take(60) + ")") }
-                    val got = txt
-                    if (!got.isNullOrBlank()) {
-                        val f = java.io.File(cacheDir, "cast_sub.srt"); f.writeText(got, Charsets.UTF_8); castSubFile = f
-                        LogStore.add("💬 كاست: ترجمة الموبايل وصلت (" + got.length + " حرف)")
-                    } else {
-                        var nat = sfNativeCount(); var waited = 0L
-                        while (nat == 0 && waited < 4000L && !isFinishing && !isDestroyed) { try { Thread.sleep(500L) } catch (_: InterruptedException) { break }; waited += 500L; nat = sfNativeCount() }
-                        if (nat == 0) { LogStore.add("💬 كاست: مفيش ترجمة (لا ملف ولا مسار)"); return@Thread }
-                    }
-                    val hasFile = castSubFile != null
-                    runOnUiThread {
-                        try {
-                            if (isFinishing || isDestroyed || !::engine.isInitialized || engineStarted || engine.subs.isNotEmpty() || sfBusy.isNotEmpty()) return@runOnUiThread
-                            noSub = false
-                            sfNote(if (hasFile) "💬 لقيت ترجمة الفيديو من الموبايل — بترجمها تلقائي دلوقتي" else "💬 لقيت مسار ترجمة جوه الفيديو — بترجمه تلقائي دلوقتي")
-                            sfRun("soft", autoEng(), null, if (hasFile) -2 else -1, true)
-                        } catch (e: Throwable) { LogStore.err("Player:castSub2", e) }
-                    }
-                } catch (e: Throwable) { LogStore.err("Player:castSub", e) }
-            }.also { it.isDaemon = true }.start()
-        } catch (e: Throwable) { LogStore.err("Player:castSub0", e) }
-    }
     @Volatile private var softAskedFor = ""
-    /** (v1742 — 6ب) السوفت صب مصدر مش سؤال مستقل: القرار من TrPure.softAct حسب إعداد sf_policy (اسأل · تلقائي · تجاهل) وبيتاخد مرة للفيديو — بغض النظر عن حالة المحرك (قبل كده كان بيسكت لو فيه ترجمة) */
-    private fun softGate(req: StartReq? = null): Boolean {
-        val vu = uri ?: return false
-        val key = vu.toString()
-        if (!::engine.isInitialized || engineStarted || sfBusy.isNotEmpty()) return false
-        val chosen = softAskedFor == key || (sfDoneUri.isNotEmpty() && sfDoneUri == key) || (engine.subs.isNotEmpty() && engine.imported.not() && !sfShown)
-        val act = TrPure.softAct(Cfg.int("sf_policy", 0), hasSoftSubNow(), chosen)
-        if (act == TrPure.SOFT_NONE) return false
-        softAskedFor = key
-        LogStore.add("💬 سوفت صب: سياسة=" + Cfg.int("sf_policy", 0) + " ← " + (when (act) { TrPure.SOFT_ASK -> "سؤال"; TrPure.SOFT_AUTO -> "ترجمة تلقائية"; else -> "تجاهل" }))
-        when (act) {
-            TrPure.SOFT_IGNORE -> return false
-            TrPure.SOFT_AUTO -> { softAuto(vu, 0L) { h.post { if (req != null) startTranslation(req.again()) else beginTranslate() } }; return true }
-        }
-        if (!readyDlgGuard()) return true
-        readyDlg = shConfirm("💬 الفيديو فيه سوفت صب", "تترجم السوفت صب (أو ملف الترجمة اللي جنب الفيديو)، ولا تكمّل بترجمة الصوت؟",
-            listOf(ShBtn("💬 ترجم السوفت صب", SH_BLUE) { sfEngineChoice("السوفت صب") { e -> sfRun("soft", e) } },
-                ShBtn("🔊 ترجم الصوت", SH_GRAY) { h.post { if (req != null) startTranslation(req.again()) else beginTranslate() } },
-                ShBtn("إلغاء", SH_GRAY) { softAskedFor = "" }))
-        return true
-    }
-    /** (v670) أوتوماتيك لقى ترجمة مفيش حاجة تتعمل بيها لسه (المشغّل لسه بيحمّل مساراته): لما المسار يظهر نرجع نجرّب تاني مرة واحدة */
-    @Volatile private var softLateKey = ""
     /** (v670) إشعار أطول من say() (2.3 ث) عشان تلحق تقراه على التلفزيون */
     private fun sfNote(m: String, ms: Long = 4500L) = runOnUiThread { try { Notice.show(this, m, ms) } catch (_: Throwable) {} }
-    /** (v667) من غير أسئلة: فيه سوفت صب (مسار جوه الفيديو) يترجمه، مفيش ← يترجم ملف الترجمة اللي جنب الفيديو، مفيش خالص ← onNone (ترجمة الصوت)
-     *  (v670) waitMs: لو مفيش حاجة لسه، نستنى المشغّل يخلّص تحميل مساراته (بيتأخر في الملفات الكبيرة/الشبكة) قبل ما نقول «مفيش» */
-    private fun softAuto(vu: Uri, waitMs: Long = 0L, onNone: () -> Unit) {
-        say("⏳ بفحص ترجمة الفيديو…")
-        Thread {
-            try {
-                val side = sfSidecar()
-                val emb = if (vu.scheme == "file" || vu.scheme == "content") SubFileTr.embeddedTracks(applicationContext, vu) else emptyList()
-                var nat = if (emb.isEmpty()) sfNativeCount() else 0
-                var waited = 0L
-                while (side == null && emb.isEmpty() && nat == 0 && waited < waitMs && !isFinishing && !isDestroyed) {
-                    try { Thread.sleep(500L) } catch (_: InterruptedException) { break }
-                    waited += 500L
-                    nat = sfNativeCount()
-                }
-                LogStore.add("💬 سوفت صب (أوتوماتيك): ملف جنب الفيديو=" + (side?.name ?: "لا") + " · مسارات جوه=" + emb.size + " · مسارات المشغّل=" + nat + (if (waited > 0) " · استنيت ${waited}ms" else ""))
-                if (side == null && emb.isEmpty() && nat == 0) {
-                    softLateKey = vu.toString()   // لو المسار ظهر بعد كده (onTracksChanged) هنجرّب تاني
-                    sfNote("ℹ مفيش سوفت صب ولا ملف ترجمة للفيديو ده" + (if (onNoneIsHard()) " — هجرّب الهارد صب" else ""), 3800L)
-                    runOnUiThread { onNone() }; return@Thread
-                }
-                val eng = EngineRegistry.current().id   // (v1468)
-                val what = if (side != null) "ملف الترجمة «" + side.name + "»" else if (emb.isNotEmpty()) "سوفت صب جوه الفيديو" else "ترجمة الفيديو الأصلية"
-                sfNote("💬 لقيت $what — بترجمه تلقائي دلوقتي")
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (waited > 0L && engineStarted) return@runOnUiThread   // (v670) استنينا ومعاد ما إنت بدأت ترجمة الصوت بإيدك: ما نلخبطش
-                    if (side != null) sfRun("soft", eng, null, -2, true)                     // (v676) ملف الترجمة اللي في الفولدر الأول (أي لغة) — بيترجم بس
-                    else if (emb.isNotEmpty()) sfRun("soft", eng, null, emb[0].first, true)   // سوفت صب جوه الفيديو
-                    else sfRun("soft", eng, null, -1, true)                                  // مسار المشغّل (لحظي لو مش بيتقري)
-                }
-            } catch (e: Throwable) { LogStore.err("Player:softAuto", e); runOnUiThread { onNone() } }
-        }.also { it.isDaemon = true }.start()
-    }
-    private fun onNoneIsHard(): Boolean = Cfg.str("auto_hard", "1") != "0" && (try { EngineRegistry.current().keysReady() } catch (_: Throwable) { false })
 
     /** (v685) الأمر جه بعد اختيار «كمّل / من هنا / من الأول» (أو من الموبايل) — ما نسألش تاني */
     @Volatile private var trAsked = false
@@ -3233,8 +3111,6 @@ open class PlayerActivity : Activity(), Host {
         try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
         try { val tk = ++startCheckTk; h.postDelayed({ if (tk == startCheckTk) checkStartResult() }, 12_000L) } catch (_: Throwable) {}   // (v1574) فحص نتيجة البدء بعد ١٢ ثانية
         if (req.door == StartDoor.BUTTON) syncSessionToEngine()   // (v1734) أبواب البصري (شيت/لوحة) مابتستخدمش جلسة الصوت · (v1532) المحرك المختار = المحرك اللي هيشتغل (من غير تخمين)
-        if (!auto && req.door == StartDoor.BUTTON && !req.cleared && softGate(req)) return   // (v1741) بعد المسح مفيش سؤال سوفت صب (اتقرّر في الأول)
-        if (req.door == StartDoor.BUTTON) { if (::engine.isInitialized && engine.subs.isEmpty() && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false }   // (v1742 — 6ب) المسح الصامت بقى لحالة «مفيش جمل» بس (حالة عرض من غير فقد بيانات)؛ لو فيه جمل القرار في startGateAsk (سؤال + نسخة في 🗂)
         if (!plan.audio) {   // 👁 بصري بس: مفيش صوت خالص — البصري بيشتغل من مكان التشغيل (v1530) · (v1734) نفس البوابات اللي فوق بقت بتتطبّق على كل أبواب البصري (تلفزيون + تعارض)
             if (!auto || req.door != StartDoor.BUTTON) try { if (req.door == StartDoor.PANEL) { if (visualKeysOk()) { visualRedoClear(req.redo); visualBegin() } } else startVisualCore(req.redo) } catch (e: Throwable) { LogStore.err("Player:beginVisual", e) }   // (v1741 — 6أ) مسح البصري (لو إعادة) بعد فحص المفتاح
             return
@@ -3315,8 +3191,6 @@ open class PlayerActivity : Activity(), Host {
             else { try { engine.translateFromStart(); log("▶ الترجمة من أول الفيديو (أول جزء ناقص)") } catch (e: Throwable) { LogStore.err("Player:translateFromStart", e); say("⚠ تعذّر بدء الترجمة من أول الفيديو — جرّب ▶ ترجمة تاني") } }   // (v287)
         }
         studioLabel = ""
-        // (v1139) ترجمة بالباتشات (من الصوت) بدأت: ملف الترجمة القديم / المسار الجاهز يتخفّى — كان بيظهر في أي لحظة الجملة الجديدة لسه ما وصلتش فيها. بيرجع لو اخترت الملف تاني من زرار الملفات
-        if (!engineStarted && sfBusy.isEmpty() && !sfShown && uri != null) { sfHideNative = true; preferNative = false; sfKillNative(); curIdx = -2 }
         val bal = balancedPath()   // (دمج v1090) ⚖ المتوازن = المحرك البسيط
         if (!engineStarted) { engineStarted = true; engine.userPaused = false; val balOk = bal && startBalanced(); if (bal && !balOk) { LogStore.add("⚠ وضع «متوازن» ما اشتغلش — كمّلنا بالمحرك العادي"); say("⚠ وضع «متوازن» ما اشتغلش — شغّلنا المحرك العادي") }; if (!balOk) startEngine(!auto) }   // (v1712 — #28)
         else if (fastTr != null) {
@@ -4028,8 +3902,6 @@ open class PlayerActivity : Activity(), Host {
         }
         if (engineStarted || sfBusy.isNotEmpty() || sfLive.isNotEmpty()) { translateMenu(anchor); return }
         val key = uri?.toString() ?: ""
-        uri?.let { vu -> if (SubSel.needsChoice(this, vu, subCands(true))) { subSelectSheet(anchor); return } }   // (v1137) أكتر من ملف ترجمة ومفيش اختيار: نسأل
-        if (hasSoftSubNow() && softAskedFor != key) { sfChoiceDialog(anchor); return }
         val tx = trIsTx()
         LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · ${EngineRegistry.nm}")   // (v1126) تشخيص
         val goTr = { here: Boolean ->
@@ -4123,15 +3995,7 @@ open class PlayerActivity : Activity(), Host {
         }
     }
 
-    private fun remoteTrGuarded(run: () -> Unit) {
-        val key = uri?.toString() ?: ""
-        if (!engineStarted && hasSoftSubNow() && softAskedFor != key) {
-            sfChoiceDialog(window.decorView)
-            notice("💬 فيه سوفت سب — اختار محرك ترجمته من التلفزيون")
-            return
-        }
-        run()
-    }
+    private fun remoteTrGuarded(run: () -> Unit) { run() }   // (v1743) السوفت صب اتشال: مفيش سؤال محرك قبل الريموت
 
 
 
@@ -8928,21 +8792,6 @@ open class PlayerActivity : Activity(), Host {
                             log("💬 ترجمة أصلية في الفيديو: ${tg.size} مسار")
                         }
                     }
-                    // (v670) الأوتوماتيك كان فحص قبل ما المشغّل يحمّل مساراته وقال «مفيش»: دلوقتي المسار ظهر ← نجرّب مرة واحدة
-                    if (t.groups.any { it.type == C.TRACK_TYPE_TEXT && it.length > 0 && it.isSupported }) {
-                        val lk = softLateKey; val cu = uri?.toString() ?: ""
-                        if (lk.isNotEmpty() && lk == cu) {
-                            softLateKey = ""
-                            runOnUiThread {
-                                try {
-                                    if (!isFinishing && !isDestroyed && ::engine.isInitialized && !engineStarted && engine.subs.isEmpty() && sfBusy.isEmpty() && sfLive.isEmpty() && Cfg.str("auto_sub", "1") != "0" && !noSub && !remote && logArcPlay == null) {
-                                        LogStore.add("💬 سوفت صب: المسار ظهر متأخر — بجرّب الترجمة الأوتوماتيك تاني")
-                                        uri?.let { vu2 -> softAuto(vu2, 0L) { } }
-                                    }
-                                } catch (e: Throwable) { LogStore.err("Player:softLate", e) }
-                            }
-                        }
-                    }
                 } catch (e: Throwable) { LogStore.err("Player:textTrack", e) }
                 paintQual()
                 if (sizeTxt.isEmpty()) refreshSize()
@@ -9263,7 +9112,7 @@ open class PlayerActivity : Activity(), Host {
                 if (!sfShown && ::engine.isInitialized && engine.subs.isNotEmpty()) {
                     try { if (sfSidecar() != null) sfShown = true } catch (_: Throwable) {}
                 }
-                if (pendingBegin) { pendingBegin = false; trAsked = pendingAsked; pendingAsked = false; val pr = pendingReq; pendingReq = null; if (pr != null) startTranslation(pr) else beginTranslate() } else { autoSub(); castSubAuto() }
+                if (pendingBegin) { pendingBegin = false; trAsked = pendingAsked; pendingAsked = false; val pr = pendingReq; pendingReq = null; if (pr != null) startTranslation(pr) else beginTranslate() }
             }
         }.apply { isDaemon = true }.start()
     }

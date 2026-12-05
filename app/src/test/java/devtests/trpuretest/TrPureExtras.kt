@@ -85,11 +85,6 @@ object TrPureExtras {
             val k = TrPure.shownKinds(imp, sh, es, vr)
             check("shownKinds $imp $sh $es $vr", (("visual" in k) == vr) && (k.size == (if (es) 1 else 0) + (if (vr) 1 else 0)) && (!es || (if (imp) "file" in k else if (sh) "soft" in k else "audio" in k)))
         }
-        for (pol in 0..2) for (hs in B) for (ch in B) {
-            val exp = if (!hs || ch) TrPure.SOFT_NONE else if (pol == 1) TrPure.SOFT_AUTO else if (pol == 2) TrPure.SOFT_IGNORE else TrPure.SOFT_ASK
-            check("softAct $pol $hs $ch", TrPure.softAct(pol, hs, ch) == exp)
-        }
-        check("sync ممنوع: sf_policy", TrPure.syncDenyReason("sf_policy") == "device")
         check("restoreSkips", TrPure.restoreSkips(true) && !TrPure.restoreSkips(false))
         println("TrPureExtras: PASS=$passes FAIL=$fails")
         return fails

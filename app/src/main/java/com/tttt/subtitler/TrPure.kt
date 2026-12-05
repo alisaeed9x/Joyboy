@@ -150,7 +150,7 @@ object TrPure {
         "seen_ver", "tip_day", "daily_tip", "exit_seen_ts", "lib_last", "remote_mode", "eq_asked",             // حالة واجهة خاصة بالجهاز
         "quota", "stats", "cfgv", "vol_boost", "bg_autostart", "papi_at",                                      // عدّادات/صوت/خدمة خاصة بالجهاز
         "yt_acc_sync", "yt_dock", "yt_mini_auto", "yt_np_auth", "yt_pin", "yt_client_ver", "yt_prewarm",       // يوتيوب: حساب/واجهة
-        "tr_quota", "tv_mode", "keymodes_ui", "sf_policy")   // (v1742) sf_policy: سلوك السوفت صب قرار كل جهاز (مسارات الفيديو والملفات مختلفة)
+        "tr_quota", "tv_mode", "keymodes_ui")
     private val denyPrefix = listOf(
         "mig_", "eng_", "trp_", "tv_", "tvlink_", "cust_", "skin", "lock_", "lyr_", "mus_", "music_", "ytp_", "perm_", "pip_", "exit_", "seen_", "tip_")
     private val denyContains = listOf("key", "token", "cookie", "pass", "secret", "hash", "salt", "auth", "session")
@@ -190,17 +190,6 @@ object TrPure {
         if (engineSubs) s.add(if (imported) "file" else if (softShown) "soft" else "audio")
         if (visualResults) s.add("visual")
         return s
-    }
-    // سلوك السوفت صب (إعداد واحد sf_policy: 0 اسأل · 1 ترجمه تلقائي · 2 تجاهله). السؤال بيتسأل مرة للفيديو؛ اختيارك قبل كده (ترجمة موجودة أو اتسأل) = مفيش سؤال
-    const val SOFT_NONE = 0
-    const val SOFT_ASK = 1
-    const val SOFT_AUTO = 2
-    const val SOFT_IGNORE = 3
-    fun softAct(policy: Int, hasSoft: Boolean, alreadyChosen: Boolean): Int = when {
-        !hasSoft || alreadyChosen -> SOFT_NONE
-        policy == 1 -> SOFT_AUTO
-        policy == 2 -> SOFT_IGNORE
-        else -> SOFT_ASK
     }
 
     // ===== (v1736 — المرحلة 4ج) البروفايل المحفوظ: الاستعادة ما تتخطّاش اختيار المستخدم الأحدث =====
