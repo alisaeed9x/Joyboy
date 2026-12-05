@@ -200,6 +200,8 @@ object SubSidecar {
     @Volatile private var lastScanMsg = ""   // (v1139) نفس سطر الفحص ما يتكتبش تاني (كان بيتكرر ~50 مرة في الجلسة)
     @Volatile private var scanCk = ""; @Volatile private var scanAt = 0L; @Volatile private var scanRes: List<java.io.File> = emptyList()   // (v1388) كاش ٥ ثواني لنتيجة فحص الفولدر — تحديثات الواجهة المتكررة ما بتعدّش الملفات على خيط الواجهة
     /** (v1137) الملف المختار للفيديو (اختيار المستخدم المحفوظ، وإلا الأحدث). null = بدون ترجمة أو مفيش ملف */
+    /** (v1725) فحص فولدر الترجمة في خيط خلفي قبل ما المشغّل يفتح (كان بيتعمل على خيط الواجهة في onCreate: تجميد ٢ث مع فولدر ١٣٢ ملف) — النتيجة بتتكاش ١٥ث */
+    fun prewarm(ctx: Context, u: Uri) { val app = ctx.applicationContext; Thread { try { findAll(app, u) } catch (_: Throwable) {} }.apply { isDaemon = true; name = "sub-prewarm" }.start() }
     fun find(ctx: Context, u: Uri): java.io.File? = try { SubSel.chosen(ctx, u, findAll(ctx, u)) } catch (e: Throwable) { LogStore.err("Player:sidecar", e); null }
 
     /** (v1137) كل ملفات الترجمة المتاحة للفيديو (جنب الفيديو + المستوردة بزرار ➕) — الأحدث الأول */
@@ -214,7 +216,7 @@ object SubSidecar {
             val base = f.nameWithoutExtension.lowercase()
             val ck = dir.absolutePath + "|" + base
             val nowMs = System.currentTimeMillis()
-            if (ck == scanCk && nowMs - scanAt < 5000L) return scanRes
+            if (ck == scanCk && nowMs - scanAt < 15000L) return scanRes
             fun norm(x: String) = x.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "")
             val nb = norm(base)
             // (v661) تطابق متسامح: نفس الاسم · name.ar.srt · أو نفس الاسم بعد شيل المسافات/الرموز + لاحقة قصيرة (لغة) — من غير ما «movie1» تلقط «movie10»

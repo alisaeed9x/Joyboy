@@ -46,7 +46,11 @@ class LibraryUi(
     var onOpenDownloads: (() -> Unit)? = null    // (v1537) شريحة «تحميلات» في المفهوم الجديد
     /** (v345) نتايج البحث المحلي (من غير المخفي) — للبحث الشامل */
     fun searchHits(q: String): List<VideoItem> = try { VideoLib.search(visible(), q) } catch (_: Throwable) { emptyList() }
-    fun playItem(v: VideoItem) = onPlay(v)
+    fun playItem(v: VideoItem) = playGo(v)
+    private fun playGo(v: VideoItem) {
+        if (!audio) SubSidecar.prewarm(act, android.net.Uri.parse(v.uri))
+        onPlay(v)
+    }
     private val ytBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(16)) }
     private val ytScroll = ScrollView(act).apply { visibility = View.GONE; isVerticalScrollBarEnabled = false; addView(ytBox, FrameLayout.LayoutParams(-1, -2)) }
     private var ytTok = 0
@@ -368,7 +372,7 @@ class LibraryUi(
         val v = if (inHidden || target.isEmpty()) null else visible().firstOrNull { it.uri == target && (cf == null || inNode(cf, it)) }
         if (v == null) { resumeBtn.visibility = View.GONE; return }
         resumeBtn.visibility = View.VISIBLE
-        resumeBtn.setOnClickListener { markPlayed(v); onPlay(v) }
+        resumeBtn.setOnClickListener { markPlayed(v); playGo(v) }
     }
 
     private fun sortKey() = Cfg.str(K + "lib_sort", VideoLib.SORT_NEW)   // (v467) الافتراضي بقى «الأحدث أولًا» بطلب صاحب التطبيق: الإضافات الجديدة تظهر فوق في كل فولدر (الاختيار اليدوي من الشرايح بيتحفظ زي ما هو)
@@ -470,7 +474,6 @@ class LibraryUi(
         }
         val sRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         sRow.addView(searchEt, LinearLayout.LayoutParams(0, -2, 1f))
-        sRow.addView(uniBtn, LinearLayout.LayoutParams(ui.dp(46), ui.dp(44)).apply { marginStart = ui.dp(6) })
         root.addView(sRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(2)) })
         // (v1537) مفهوم التصميم الجديد: شرائح «الكل · فيديو · موسيقى · تحميلات» تحت البحث — التصميم الجديد بس
         if (Design.isNew() && !audio) {
@@ -790,7 +793,7 @@ class LibraryUi(
             val cols = if (th.isLight) intArrayOf(th.card, th.surface) else intArrayOf(Design.mint(0x33), Design.violet(0x33))
             background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, cols).apply { cornerRadius = ui.dp(20).toFloat(); setStroke(ui.dp(1), th.border) }
             isClickable = true
-            setOnClickListener { markPlayed(hv); onPlay(hv) }
+            setOnClickListener { markPlayed(hv); playGo(hv) }
         }
         roundClip(card, 20)
         val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(th.border) }
@@ -838,7 +841,7 @@ class LibraryUi(
                 val chip = ui.text("▶ " + v.title + " · $pc%", 12.5f, th.text, true).apply {
                     setSingleLine(); ellipsize = TextUtils.TruncateAt.END; maxWidth = ui.dp(210)
                     setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9)); background = ui.box(th.card, th.border, 12)
-                    setOnClickListener { markPlayed(v); onPlay(v) }
+                    setOnClickListener { markPlayed(v); playGo(v) }
                 }
                 hr.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(8) })
             }
@@ -850,7 +853,7 @@ class LibraryUi(
                 val row = ui.text("🎞 " + v.title, 13f, th.text).apply {
                     setSingleLine(); ellipsize = TextUtils.TruncateAt.END
                     setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 10)
-                    setOnClickListener { markPlayed(v); onPlay(v) }
+                    setOnClickListener { markPlayed(v); playGo(v) }
                 }
                 dashBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(4) })
             }
@@ -896,8 +899,24 @@ class LibraryUi(
     }
 
     // ===== (v299) وضع الشبكة: كل صف في الـ ListView فيه n خلية (فولدر / فيديو / مصطاد) =====
+    private fun tgtChip() = IconTextView(act).apply {
+        textSize = 10f; setTypeface(typeface, android.graphics.Typeface.BOLD); setSingleLine(); setPadding(ui.dp(7), ui.dp(2), ui.dp(7), ui.dp(2)); visibility = View.GONE
+    }
+
+    private fun tgtBind(ch: TextView) {
+        if (audio) { ch.visibility = View.GONE; return }
+        val tv = PlayTarget.enabled()
+        val ok = tv && (try { RemoteClient.state == RemoteClient.St.CONNECTED } catch (_: Throwable) { false })
+        ch.text = if (!tv) "📱 على الموبايل" else if (ok) "📺 على التلفزيون" else "📺 التلفزيون مش متصل"
+        val col = if (tv) (if (ok) th.primary else 0xFFE0A030.toInt()) else th.muted
+        ch.setTextColor(if (tv) col else th.text)
+        val fill = (col and 0x00FFFFFF) or 0x22000000
+        ch.background = if (MtGlass.on()) MtGlass.shapePx(fill, col, ui.dp(8).toFloat(), ui.dp(1)) else ui.box(fill, col, 8)
+        ch.visibility = View.VISIBLE
+    }
+
     private class GC(val root: LinearLayout, val iv: ImageView, val ph: TextView, val dur: TextView, val tick: TextView, val cb: View, val badge: TextView,
-                     val title: TextView, val sub: TextView, val bar: View, val fill: View, val rest: View, val dots: TextView)
+                     val title: TextView, val sub: TextView, val bar: View, val fill: View, val rest: View, val dots: TextView, val chip: TextView)
 
     private fun newGridCell(n: Int): GC {
         val ph = IconTextView(act).apply { textSize = 28f; gravity = Gravity.CENTER; alpha = 0.45f; text = if (audio) "🎵" else "🎞" }
@@ -919,6 +938,7 @@ class LibraryUi(
         val tabUi = DeviceUi.isTablet(act)   // (v462) كروت التابلت بخطوط أريح زي يوتيوب التابلت
         val title = ui.text("", if (tabUi) 14.5f else 13f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         val sub = ui.text("", if (tabUi) 12f else 11f, th.muted).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
+        val chip = tgtChip()
         val dts = dots { }.apply { setPadding(ui.dp(6), ui.dp(2), ui.dp(2), ui.dp(2)) }
         val fill = View(act).apply { setBackgroundColor(th.progress) }
         val rest = View(act)
@@ -933,10 +953,11 @@ class LibraryUi(
             addView(thumb, LinearLayout.LayoutParams(-1, thumbH))
             addView(trow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
             addView(sub, LinearLayout.LayoutParams(-1, -2))
+            addView(chip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
             addView(bar, LinearLayout.LayoutParams(-1, ui.dp(3)).apply { topMargin = ui.dp(4) })
         }
         Glass.pressable(root)
-        return GC(root, iv, ph, dur, tick, cb, badge, title, sub, bar, fill, rest, dts)
+        return GC(root, iv, ph, dur, tick, cb, badge, title, sub, bar, fill, rest, dts, chip)
     }
 
     private fun newGridRow(n: Int): View {
@@ -965,7 +986,7 @@ class LibraryUi(
     private fun bindCell(c: GC, item: Any?) {
         if (item == null) { c.root.visibility = View.INVISIBLE; c.root.setOnClickListener(null); c.root.setOnLongClickListener(null); return }
         c.root.visibility = View.VISIBLE
-        c.iv.setImageDrawable(null); c.tick.visibility = View.GONE; c.badge.visibility = View.GONE; c.bar.visibility = View.GONE
+        c.iv.setImageDrawable(null); c.tick.visibility = View.GONE; c.badge.visibility = View.GONE; c.bar.visibility = View.GONE; c.chip.visibility = View.GONE
         c.cb.visibility = View.VISIBLE; c.dots.visibility = View.VISIBLE; c.dur.visibility = View.GONE
         c.ph.text = if (audio) "🎵" else "🎞"; c.title.setTextColor(th.text)
         when (item) {
@@ -1017,6 +1038,7 @@ class LibraryUi(
 
     private fun bindGridVideo(c: GC, vi: VideoItem) {
         c.title.text = vi.title
+        tgtBind(c.chip)
         val on = vi.videoId in sel
         bindCheck(c.cb, on) { toggleSel(vi.videoId) }
         c.root.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
@@ -1042,7 +1064,7 @@ class LibraryUi(
         }
         c.dots.setOnClickListener { x -> videoMenu(x, vi, false) }
         c.root.setOnLongClickListener { cc -> cc.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); if (sel.isNotEmpty()) toggleSel(vi.videoId) else videoMenu(c.dots, vi, true); true }
-        c.root.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); onPlay(vi) } } }   // (v1486)
+        c.root.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); playGo(vi) } } }   // (v1486)
     }
 
     private fun bindGridWeb(c: GC, w: WebVid) {
@@ -1177,7 +1199,7 @@ class LibraryUi(
     private val bgFolder = FolderItem("__bg__", "مجلد الترجمة في الخلفية", "", emptyList())
 
     // ===== صف الفيديو =====
-    private class VH(val iv: ImageView, val dur: TextView, val title: TextView, val meta: TextView, val state: TextView, val card: View, val badge: TextView, val fill: View, val rest: View, val tick: TextView, val dots: TextView, val cb: View)
+    private class VH(val iv: ImageView, val dur: TextView, val title: TextView, val meta: TextView, val state: TextView, val card: View, val badge: TextView, val fill: View, val rest: View, val tick: TextView, val dots: TextView, val cb: View, val chip: TextView)
 
     private fun newVideoRow(): View {
         val ph = IconTextView(act).apply { text = if (audio) "🎵" else "🎞"; textSize = 24f; gravity = Gravity.CENTER; alpha = 0.45f }
@@ -1196,12 +1218,13 @@ class LibraryUi(
         val meta = ui.text("", 11f, th.muted).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
         val state = ui.text("", 11f, th.primary).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
         val vBadge = newBadge()
+        val vChip = tgtChip()
         val titleRow = LinearLayout(act).apply { gravity = Gravity.CENTER_VERTICAL; addView(title, LinearLayout.LayoutParams(0, -2, 1f)); addView(vBadge, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) }) }
         val fill = View(act).apply { setBackgroundColor(th.progress) }
         val rest = View(act)
         val bar = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; background = ui.box(th.border, Color.TRANSPARENT, 2); clipToOutline = true
             addView(fill, LinearLayout.LayoutParams(0, -1, 0f)); addView(rest, LinearLayout.LayoutParams(0, -1, 1f)); visibility = View.GONE }
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleRow); addView(meta, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) }); addView(state, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(2) })
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleRow); addView(meta, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) }); addView(state, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(2) }); addView(vChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
             addView(bar, LinearLayout.LayoutParams(-1, ui.dp(3)).apply { topMargin = ui.dp(5) }) }
         val vDots = dots { }
         val vcb = newCheck()
@@ -1213,7 +1236,7 @@ class LibraryUi(
             addView(vDots)
         }
         Glass.pressable(card)
-        return FrameLayout(act).apply { setPadding(0, ui.dp(3), 0, ui.dp(3)); addView(card, FrameLayout.LayoutParams(-1, -2)); tag = VH(iv, dur, title, meta, state, card, vBadge, fill, rest, tick, vDots, vcb) }
+        return FrameLayout(act).apply { setPadding(0, ui.dp(3), 0, ui.dp(3)); addView(card, FrameLayout.LayoutParams(-1, -2)); tag = VH(iv, dur, title, meta, state, card, vBadge, fill, rest, tick, vDots, vcb, vChip) }
     }
 
     /** قايمة الفيديو: بتظهر من ⋮ ومن الضغطة المطولة على الفيديو */
@@ -1222,7 +1245,7 @@ class LibraryUi(
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (withSel) { items += "☑ تحديد" to { toggleSel(vi.videoId) }; items += "☑ تحديد الكل" to { selectAll() } }
         if (!audio) items += (if (running) "⏹ إيقاف الترجمة في الخلفية" else if (bj?.state == "stopped") "▶ استئناف الترجمة في الخلفية (من مكان ما وقفت)" else "🌙 نقل لمجلد الترجمة في الخلفية") to { if (running) onBgStop(vi) else onBg(vi) }
-        items += "▶ تشغيل" to { markPlayed(vi); onPlay(vi) }
+        items += "▶ تشغيل" to { markPlayed(vi); playGo(vi) }
         if (TvDl.ready() && vi.uri.startsWith(LibraryCore.SCHEME, true)) items += "⬇ تحميل على الموبايل" to { TvDl.pullFromTv(act, vi.title.ifBlank { vi.name }, vi.uri) }   // (v1486)
         if (TvDl.ready() && !vi.uri.startsWith(LibraryCore.SCHEME, true)) {   // (v1484) متصل بالتلفزيون: تشغيل عليه · أو إرساله ليفضل هناك
             items += "📺 تشغيل على التلفزيون" to { if (!PlayTarget.force(act, MediaSpec(uri = vi.uri, title = vi.title))) Notice.show(act, "📺 ما اتبعتش للتلفزيون", 3000L) }
@@ -1252,6 +1275,7 @@ class LibraryUi(
         val h = v.tag as VH
         h.title.text = (if (vi.videoId in favs) "⭐ " else "") + vi.title + ((rates[vi.videoId] ?: 0).let { if (it > 0) " · " + "★".repeat(it) else "" })   // (v469) D6 علامة المفضلة والتقييم على العنوان
         h.cb.visibility = View.VISIBLE
+        tgtBind(h.chip)
         val on = vi.videoId in sel
         bindCheck(h.cb, on) { toggleSel(vi.videoId) }
         h.card.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
@@ -1284,7 +1308,7 @@ class LibraryUi(
             if (c != null) h.iv.setImageBitmap(c)
             else backend.thumb(act, vi, audio) { b -> if (b != null && h.iv.tag == vi.uri) h.iv.setImageBitmap(b) }
         }
-        h.card.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); onPlay(vi) } } }   // (v1486)
+        h.card.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); playGo(vi) } } }   // (v1486)
     }
 
     // ===== صف فيديو مصطاد (بإطار لافندر) =====
@@ -1308,7 +1332,7 @@ class LibraryUi(
         val onSel = w.id in sel
         bindCheck(h.cb, onSel) { toggleSel(w.id) }
         h.title.text = if (w.named) w.title else "🔎 " + w.title
-        h.badge.visibility = View.GONE
+        h.badge.visibility = View.GONE; h.chip.visibility = View.GONE
         val r = recMap[w.id]
         val d = r?.durSec ?: 0.0
         h.dur.text = VideoLib.fmtDur((d * 1000).toLong()); h.dur.visibility = if (d > 0) View.VISIBLE else View.GONE
