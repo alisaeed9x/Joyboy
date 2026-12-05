@@ -201,7 +201,7 @@ object TaskCenter {
             when (o.optString("k2")) {
                 "dm" -> {
                     val url = o.optString("url"); if (url.isBlank()) return null
-                    DmTasks.workOf(app.applicationContext, url, o.optString("name").ifBlank { "download" }, o.optString("mime").ifBlank { null }, o.optString("ua"), o.optString("cookie").ifBlank { null }, o.optString("referer").ifBlank { null })
+                    DmTasks.workOf(app.applicationContext, url, o.optString("name").ifBlank { "download" }, o.optString("mime").ifBlank { null }, o.optString("ua"), o.optString("cookie").ifBlank { null }, o.optString("referer"))
                 }
                 "job" -> {
                     val url = o.optString("url"); if (url.isBlank()) return null

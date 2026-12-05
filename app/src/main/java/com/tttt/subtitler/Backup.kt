@@ -98,7 +98,7 @@ object Backup {
 object HistBackup {
     private val FILES = listOf("recent.json", "web_videos.json", "yt_feed.json", "yt_history.json", "dl_history.json")
     private const val NAME = "joyboy-hist.json"
-    private const val REL = android.os.Environment.DIRECTORY_DOCUMENTS + "/JoyboyBackup/"
+    private val REL = android.os.Environment.DIRECTORY_DOCUMENTS + "/JoyboyBackup/"
     @Volatile private var lastAt = 0L
 
     /** نسخة كل ٥ دقايق كحد أقصى — بتتنادى مع كتابة السجلات (تقدم المشاهدة/تغيير مهام التحميل) */
