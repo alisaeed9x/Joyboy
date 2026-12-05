@@ -8,6 +8,14 @@ package com.tttt.subtitler
 object TrState {
     const val SRC_KEY = "tr_src"
 
+    // ===== (v1736 — المرحلة 4ج) مفاتيح اتغيّرت بقرار في الجلسة دي (من غير ما البروفايل يتحفظ) — الاستعادة بتسيبها =====
+    private val touchedKeys: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    @Volatile var restoring = false
+    fun touch(vararg ks: String) { if (!restoring) for (k in ks) touchedKeys.add(k) }
+    fun isTouched(k: String): Boolean = TrPure.restoreSkips(touchedKeys.contains(k))
+    /** البروفايل اتحفظ = بقى مطابق للحالي، فمفيش اختيار أحدث منه */
+    fun clearTouched() { touchedKeys.clear() }
+
     /** المصدر الفعلي دلوقتي: audio أو visual (hardsub القديم بيتطبّع بصري عند القراءة) */
     fun source(): String = SourceMode.get()
 
@@ -15,7 +23,7 @@ object TrState {
     fun section(): String = TrPure.sectionOf(source())
 
     /** الكاتب الوحيد لـtr_src. القيمة بتتطبّع قبل الكتابة (hardsub/غريب ما بيتكتبوش) */
-    fun setSource(src: String) { Cfg.put(SRC_KEY, TrPure.normSrc(src)) }
+    fun setSource(src: String) { Cfg.put(SRC_KEY, TrPure.normSrc(src)); touch(SRC_KEY) }
 
     /** تبديل القسم: بيظبط المصدر الفعلي على القسم (من غير أي مفتاح قسم منفصل). أي قيمة غير «visual» = صوتي */
     fun setSection(sec: String) { TrPure.srcForSection(sec, source())?.let { setSource(it) } }
@@ -33,6 +41,7 @@ object TrState {
     /** الكاتب الوحيد لاختيار المحرك: بيكتب engine_id (عن طريق EngineRegistry) ويحدّث ذاكرة المحرك الصوتي. mt_tr_mode ما بتتكتبش تاني (مفيش حد بيقراها). مابيبنيش جلسة — المشغّل هو اللي بيزامن */
     fun setEngine(id: String, origin: Origin): EnginePlug {
         val b = EngineRegistry.select(id)
+        if (origin.explicit) touch(EngineRegistry.KEY)
         if (TrPure.clearsAudioMemory(origin.explicit, isAudioEngine(b))) Cfg.put(AUDIO_MEM, "")
         return b
     }
@@ -57,7 +66,7 @@ object TrState {
     fun engKey(id: String, n: String): String = "eng_" + id + "_" + n
 
     /** السرعة على المفاتيح الشغّالة للمحرك الحالي (fastmode + tr_bal) — 0 سريع · 1 متوازن · 2 دقيق */
-    fun setSpeedLive(st: Int) { val f = TrPure.speedFlags(st); val c = EngineRegistry.cfg(); c.put("fastmode", f.first); c.put("tr_bal", f.second) }
+    fun setSpeedLive(st: Int) { val f = TrPure.speedFlags(st); val c = EngineRegistry.cfg(); c.put("fastmode", f.first); c.put("tr_bal", f.second); touch("fastmode", "tr_bal") }
 
     /** ذاكرة سرعة محرك معيّن (بتتطبّق لما المحرك ده يتختار تاني) */
     fun rememberSpeed(id: String, st: Int) { Cfg.put(engKey(id, "spd"), st.toString()) }
@@ -110,7 +119,7 @@ object TrState {
     /** الكاتب الوحيد للنوع: بيكتب tr_kind وبيزامن نسخته في الخطة المحفوظة (tr_s_only) عشان الاتنين ما يتعاكسوش */
     fun setKind(k: String) {
         val n = TrPure.normKind(k)
-        Cfg.put(KIND_KEY, n)
+        Cfg.put(KIND_KEY, n); touch(KIND_KEY)
         try { TrWizard.syncSaved(ONLY_KEY, if (TrPure.isTx(n)) "1" else "0") } catch (_: Throwable) {}
     }
 
@@ -122,7 +131,7 @@ object TrState {
 
     // ===== (v1733 — المرحلة 2e) اللهجة: الكاتب الوحيد لمفتاحَي lang + conv_dialect =====
     /** فصحى ← lang=«فصحى» وconv_dialect فاضي · لهجة ← الاتنين بنفس الاسم */
-    fun writeDialect(d: String) { val n = TrPure.normDialect(d); Cfg.put("lang", n.ifBlank { "فصحى" }); Cfg.put("conv_dialect", n) }
+    fun writeDialect(d: String) { val n = TrPure.normDialect(d); Cfg.put("lang", n.ifBlank { "فصحى" }); Cfg.put("conv_dialect", n); touch("lang", "conv_dialect") }
 
     /** هجرة لمرة واحدة (idempotent بعلم): مسح tr_section ونسخته في البروفايل — القسم بقى مشتق من tr_src */
     fun migrate() {

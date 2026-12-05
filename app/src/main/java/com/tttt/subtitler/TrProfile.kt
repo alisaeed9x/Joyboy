@@ -109,6 +109,7 @@ object TrProfile {
     fun save() {
         for (k in keys) Cfg.put("trp_$k", cur(k))
         Cfg.put(SAVED, "1")
+        TrState.clearTouched()   // (v1736 — 4ج)
     }
 
     /** فيه فرق بين الإعدادات الحالية والمحفوظة؟ */
@@ -122,13 +123,17 @@ object TrProfile {
     fun restore(): Boolean {
         if (!hasSaved() || Cfg.tvOv != null) return false
         var changed = false; var speedCh = false; var diaCh = false
+        TrState.restoring = true
+        try {
         for (k in keys) {
+            if (TrState.isTouched(k)) continue   // (v1736 — 4ج) اختيار المستخدم الأحدث في الجلسة مايتخطّاش
             val v = Cfg.str("trp_$k", "")
             if (v.isEmpty() && k != "conv_dialect") continue
             if (cur(k) == v && (k != "conv_dialect" || Cfg.str(k, "") == v)) continue
             if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) TrState.setEngine(v, TrState.Origin.RESTORE) else if (k == TrState.SRC_KEY) TrState.setSource(v) else if (k == "tr_kind") TrState.setKind(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
             if (k == "fastmode" || k == "tr_bal") speedCh = true else if (k == "lang" || k == "conv_dialect") diaCh = true   // (v1732 — 2c)
         }
+        } finally { TrState.restoring = false }
         if (changed) TrWizard.syncSaved("conv_dialect", Cfg.str("conv_dialect", ""))
         if (speedCh) try { TrState.rememberCurrentSpeed() } catch (_: Throwable) {}   // (v1732 — 2c) الاستعادة بتسجّل السرعة في ذاكرة المحرك (D6)
         if (diaCh) try { TrState.rememberDialect(EngineRegistry.current().id, Cfg.str("conv_dialect", "").ifBlank { "فصحى" }) } catch (_: Throwable) {}   // (v1732 — 2c) واللهجة (D7)

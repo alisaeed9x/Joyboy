@@ -181,24 +181,8 @@ object BrainRpc {
     // ===== الإعدادات =====
     // (v569) بقت قايمة استثناءات بدل القايمة البيضاء: كل إعدادات الموبايل بتتطبّق على التلفزيون (ترجمة، تفريغ، لغة، خط/خلفية الترجمة، محرك، نغمة…)
     // ما عدا: المظهر والثيم وإعدادات شكل التلفزيون نفسه (tv_*)، والحاجات الخاصة بكل جهاز، والمفاتيح الحساسة (الـ API keys بتتنقل عبر /keys بس).
-    private val denyExact = setOf(
-        "theme", "ui_mode", "big_text", "anim_tabs", "badge_alpha", "warm", "haptics", "reduce_motion",   // مظهر (v1409) تقليل الحركة خاص بكل جهاز
-        "seen_ver", "tip_day", "daily_tip", "exit_seen_ts", "lib_last", "remote_mode", "eq_asked",             // حالة واجهة خاصة بالجهاز
-        "quota", "stats", "cfgv", "vol_boost", "bg_autostart", "papi_at",                                      // عدّادات/صوت/خدمة خاصة بالجهاز
-        "yt_acc_sync", "yt_dock", "yt_mini_auto", "yt_np_auth", "yt_pin", "yt_client_ver", "yt_prewarm",       // يوتيوب: حساب/واجهة
-        "tr_quota", "tv_mode", "keymodes_ui")
-    private val denyPrefix = listOf(
-        "tv_", "tvlink_", "cust_", "skin", "lock_", "lyr_", "mus_", "music_", "ytp_", "perm_", "pip_", "exit_", "seen_", "tip_")
-    private val denyContains = listOf("key", "token", "cookie", "pass", "secret", "hash", "salt", "auth", "session")
-    private val flagRe = Regex(".*_v\\d+$")
-    // (v1397) refine2pass اتحذف — مفيش استثناءات allowExact فاضية (كانت ليه بس)
-    fun allowed(k: String): Boolean {
-        if (k.isBlank() || k.length > 60 || k.contains(':') || k.contains('/')) return false   // مفاتيح لكل فيديو (speed:ID…) مش بتتزامن
-        if (k in denyExact || denyPrefix.any { k.startsWith(it) }) return false
-        if (k.endsWith("_asked") || k.endsWith("_ts") || flagRe.matches(k)) return false         // علامات «اتسأل/اتعمل مرة»
-        val lk = k.lowercase()
-        return denyContains.none { lk.contains(it) }
-    }
+    /** (v1736 — المرحلة 4ب) قرار السماح/المنع بقى في TrPure.syncDenyReason (مكان واحد + جدول اختبار). الموبايل↔التلفزيون كلهم بيسألوه */
+    fun allowed(k: String): Boolean = TrPure.syncDenyReason(k) == null
 
     fun cfg(r: HttpReq): HttpRes {
         if (r.method == "POST") {

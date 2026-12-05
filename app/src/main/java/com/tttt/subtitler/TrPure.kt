@@ -131,4 +131,32 @@ object TrPure {
 
     /** (v1729 — من نسخة J) استئناف: الخطة المحفوظة اختلفت عن المطبّقة ووفيه تطبيق سابق */
     fun armChanged(appliedSig: String, sigNow: String): Boolean = appliedSig.isNotEmpty() && sigNow != appliedSig
+
+    // ===== (v1736 — المرحلة 4ب) قاعدة مزامنة موبايل↔تلفزيون: قرار واحد، لكل عيلة مفاتيح قاعدة موثّقة =====
+    // مسموح (بيتزامن): إعدادات الترجمة الحيّة (tr_src, tr_kind, lang, conv_dialect, tone_*, fastmode, tr_bal, engine_id, model...) وإعدادات المحركات e.<id>.*
+    // ممنوع: مظهر/حالة واجهة/عدّادات الجهاز (denyExact) · tv_* وما شابه (denyPrefix) · مفاتيح حساسة (denyContains) · علامات «اتسأل/اتعمل» · مفاتيح كل فيديو (: أو /)
+    // (جديد) ممنوع كمان: mig_* (علامات الترحيل: مرحّل على جهاز ما يعنيش مرحّل على التاني) · eng_<id>_* (ذاكرة المحرك الخاصة بكل جهاز) · trp_* (بروفايل الجهاز المحفوظ)
+    private val denyExact = setOf(
+        "theme", "ui_mode", "big_text", "anim_tabs", "badge_alpha", "warm", "haptics", "reduce_motion",   // مظهر (v1409) تقليل الحركة خاص بكل جهاز
+        "seen_ver", "tip_day", "daily_tip", "exit_seen_ts", "lib_last", "remote_mode", "eq_asked",             // حالة واجهة خاصة بالجهاز
+        "quota", "stats", "cfgv", "vol_boost", "bg_autostart", "papi_at",                                      // عدّادات/صوت/خدمة خاصة بالجهاز
+        "yt_acc_sync", "yt_dock", "yt_mini_auto", "yt_np_auth", "yt_pin", "yt_client_ver", "yt_prewarm",       // يوتيوب: حساب/واجهة
+        "tr_quota", "tv_mode", "keymodes_ui")
+    private val denyPrefix = listOf(
+        "mig_", "eng_", "trp_", "tv_", "tvlink_", "cust_", "skin", "lock_", "lyr_", "mus_", "music_", "ytp_", "perm_", "pip_", "exit_", "seen_", "tip_")
+    private val denyContains = listOf("key", "token", "cookie", "pass", "secret", "hash", "salt", "auth", "session")
+    private val flagRe = Regex(".*_v\\d+$")
+    /** سبب منع مزامنة المفتاح، أو null لو بيتزامن */
+    fun syncDenyReason(k: String): String? {
+        if (k.isBlank() || k.length > 60 || k.contains(':') || k.contains('/')) return "shape"   // مفاتيح لكل فيديو (speed:ID…) مش بتتزامن
+        if (k in denyExact) return "device"
+        if (denyPrefix.any { k.startsWith(it) }) return "prefix"
+        if (k.endsWith("_asked") || k.endsWith("_ts") || flagRe.matches(k)) return "flag"          // علامات «اتسأل/اتعمل مرة»
+        val lk = k.lowercase()
+        return if (denyContains.any { lk.contains(it) }) "secret" else null
+    }
+
+    // ===== (v1736 — المرحلة 4ج) البروفايل المحفوظ: الاستعادة ما تتخطّاش اختيار المستخدم الأحدث =====
+    /** مفتاح اتغيّر بقرار صريح في الجلسة دي (ولسه ما اتحفظش في البروفايل) ← الاستعادة تسيبه */
+    fun restoreSkips(touchedThisSession: Boolean): Boolean = touchedThisSession
 }

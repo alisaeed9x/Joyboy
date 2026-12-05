@@ -61,6 +61,14 @@ object TrPureExtras {
         for ((e, n) in pinned) check("مصفوفة $e: ناقص $n خطوة (مثبّت)", missing(e).size == n, "got=${missing(e)}")
         check("F01/F02/F21 اتصلّحوا: كل أبواب البصري عندها حارس التلفزيون", listOf("hardSubStart-vision", "visualStart", "runVisualOnly", "autoTr-visual").all { Prereq.TV_GUARD !in missing(it) })
         check("XFAIL F22: بريست «من الأول» لسه ناقص مفتاح/موديل/أوفلاين/جلسة/إعداد/بوابة", missing("applyPreset-fresh") == setOf(Prereq.GATE, Prereq.KEY, Prereq.CONF, Prereq.MODEL, Prereq.OFFLINE, Prereq.SESSION))
+        // (v1736 - 4ب) قاعدة المزامنة: مسموح / ممنوع بسبب
+        for (k in listOf("tr_src", "tr_kind", "tr_s_only", "lang", "conv_dialect", "tone_strength", "tone_style", "fastmode", "tr_bal", "tr_one", "engine_id", "model", "visual_engine_id", "tr_audio_engine_id", "fit", "e.x.model"))
+            check("sync مسموح: $k", TrPure.syncDenyReason(k) == null, "got=${TrPure.syncDenyReason(k)}")
+        for ((k, why) in listOf("theme" to "device", "tv_sync_off" to "prefix", "tvlink_x" to "prefix", "api_key" to "secret", "x_token" to "secret", "foo_asked" to "flag", "foo_ts" to "flag", "foo_v1711" to "flag",
+            "speed:abc" to "shape", "a/b" to "shape", "" to "shape", "x".repeat(61) to "shape",
+            "mig_trstate_2a" to "prefix", "mig_gem_only" to "prefix", "eng_x_spd" to "prefix", "eng_x_dia" to "prefix", "trp_saved" to "prefix", "trp_lang" to "prefix", "trp_tr_kind" to "prefix"))
+            check("sync ممنوع: $k", TrPure.syncDenyReason(k) == why, "got=${TrPure.syncDenyReason(k)}")
+        check("restoreSkips", TrPure.restoreSkips(true) && !TrPure.restoreSkips(false))
         println("TrPureExtras: PASS=$passes FAIL=$fails")
         return fails
     }
