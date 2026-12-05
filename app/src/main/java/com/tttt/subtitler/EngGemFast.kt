@@ -17,8 +17,10 @@ class GemFastTr(
     private val openSrc: () -> AudioSource,
     private val eng: EngineBackend,
     private val host: Host,
-    private val dialect: String
+    dialectInit: String
 ) : BalancedRun {
+    @Volatile private var dialect: String = dialectInit   // (v1712 — #27) اللهجة بتتغيّر والمتوازن شغّال
+    override fun applyDialect(d: String) { dialect = d }
     companion object {
         const val PAD = 2.0        // ثواني زيادة من الصوت على كل طرف عشان الجملة اللي على الحافة ماتتقصش
         const val TRIES = 6        // أقصى محاولات لكل خطوة (تفريغ / ترجمة) على مفاتيح مختلفة

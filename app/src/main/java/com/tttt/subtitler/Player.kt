@@ -285,6 +285,7 @@ open class PlayerActivity : Activity(), Host {
     private fun visualStart(auto: Boolean = false) {
         if (remote) { Notice.show(this, "📺 الوضع البصري شغّال على التلفزيون", 2200L); return }
         // (v1711 — مراجع علي ١٣) أزرار البصري بتعدّي على بوابة البدء زي «ابدأ» بالظبط (صوتي وبصري مابيشتغلوش مع بعض) + بتسجّل المصدر/القسم بصري — «الوضع الحالي» كان بيفضل يقول صوتي
+        if (auto && SourceMode.startPlan().audio) { visLog("👁 التشغيل التلقائي اتخطّى — الوضع الحالي صوتي بس"); return }   // (v1712 — #25) التلقائي مايقلبش الوضع صوتي ← بصري ومايرجّعش بصري اتقفل
         if (SourceMode.get() == SourceMode.AUDIO) SourceMode.set(SourceMode.VISUAL)
         Cfg.put("tr_section", "visual")
         if (startGateAsk(setOf("visual"), auto) { visualStart(auto) }) return
@@ -661,7 +662,7 @@ open class PlayerActivity : Activity(), Host {
         val anchor = window.decorView
         if (a.startsWith("pm_")) { rcPmOpen(a.removePrefix("pm_"), anchor); return true }
         if (a == "pick") { rcPmPick(v.toInt()); return true }
-        if (a.startsWith("tr_")) { trAsked = true; h.postDelayed({ trAsked = false }, 1500L) }   // (v685) الأوامر من الموبايل ما تفتحش سؤال على شاشة التلفزيون
+        if (a.startsWith("tr_")) { trAsked = true; h.removeCallbacks(trAskedClear); h.postDelayed(trAskedClear, 1500L) }   // (v1712 — #32) تايمر واحد بيتجدد: الأمر التاني ما بيتصفّرش من تايمر الأول   // (v685) الأوامر من الموبايل ما تفتحش سؤال على شاشة التلفزيون
         if (EngineRegistry.isRemotePreset(a)) { remoteTrGuarded { trAsked = true; h.post { EngineRegistry.applySpeedPreset(a); engineStart() } } }   // (v1468) البريستات في EngineRegistry · (v1043) الاختيار بيتعمل على الموبايل · (v1515) التوكنز معرّفة في الريجستري (R8)
         else when (a) {
             "tr_cont" -> { trAsked = true; beginTranslate() }
@@ -3057,6 +3058,8 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v685) الأمر جه بعد اختيار «كمّل / من هنا / من الأول» (أو من الموبايل) — ما نسألش تاني */
     @Volatile private var trAsked = false
+    private val trAskedClear = Runnable { trAsked = false }
+    private var pendingAsked = false   // (v1712 — #26) قيمة «اتسأل» اللي بتتحفظ مع البدء المؤجّل
     @Volatile private var trHere = false
     private fun studioAsk(vidNow: String) { studioAskOpen = false }   // (v1037) الاستوديو اتمسح — ما بقاش فيه مصدر ترجمة تاني يتسأل عليه
     /** (v1171) النوع المحفوظ (⚙ تفريغ/ترجمة) هو المرجع قبل أي «من الأول»: بيظبط علم التفريغ في المحركين لو اتلخبط (كان «من الأول وجديد» بيشغّل ترجمة والنوع تفريغ) وبيكتب النتيجة في اللوج */
@@ -3076,6 +3079,7 @@ open class PlayerActivity : Activity(), Host {
     private fun trFresh() {
         if (!::engine.isInitialized) return
         resumePending = false; applyCard()
+        if (!SourceMode.startPlan().audio && ::visual.isInitialized) { try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } catch (_: Throwable) {} }   // (v1712 — #24) «من الأول وجديد» في البصري: يوقف ويمسح القديم قبل ما يبدأ
         Notice.show(this, "🔄 بترجم من الأول…", 2300L)
         engine.paused = true
         Thread {
@@ -3160,12 +3164,13 @@ open class PlayerActivity : Activity(), Host {
         // (v1695 — بطلب علي ١٠:٢٨م) موديل تفريغ على الجهاز + وضع ترجمة: «دي موديلات تفريغ بس — تترجم بإيه؟» والاختيار بيتخزن في TrRouter. أوفلاين = ML Kit بس.
         run {
             val curTr = try { EngineRegistry.current() } catch (_: Throwable) { null }
-            if (!auto && SourceMode.startPlan().audio && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX) {
+            val resumeNow = ::engine.isInitialized && engineStarted && engine.userPaused   // (v1712 — #17) استئناف بعد إيقاف مؤقت: مفيش أسئلة بدء تاني
+            if (!auto && !resumeNow && SourceMode.startPlan().audio && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX) {
                 offboardTranslatorAsk { offboardJustPicked = true; h.post { beginTranslate(false) } }; return
             }
             offboardJustPicked = false
         }   // (v1694) نقطة بدء مركزية: ترجمة واحدة في المرة
-        val asked = trAsked; trAsked = false
+        val asked = trAsked || (::engine.isInitialized && engineStarted && engine.userPaused); trAsked = false
         lastEngErr = ""   // (v1573 — بند ١) أي بدء/استكمال بيمسح علامة الخطأ القديمة من على الزرار
         try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
         try { val tk = ++startCheckTk; h.postDelayed({ if (tk == startCheckTk) checkStartResult() }, 12_000L) } catch (_: Throwable) {}   // (v1574) فحص نتيجة البدء بعد ١٢ ثانية
@@ -3201,7 +3206,7 @@ open class PlayerActivity : Activity(), Host {
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
         // (v467) اللغة الأساسية: البدء التلقائي بيحترمها، واليدوي (زرار «ترجم») بيفرض الترجمة ويلغي أي تخطي حصل في نفس الجلسة
         if (::engine.isInitialized) { engine.baseLangCode = Cfg.str("base_lang", "ar"); if (auto) engine.skipIfBaseLang = true else { engine.skipIfBaseLang = false; if (engine.baseSkipped) { engine.baseSkipped = false; engine.transOnly = false } } }
-        if (::engine.isInitialized && !engineReady) { pendingBegin = true; LogStore.add("⏳ بدء الترجمة/التفريغ مؤجّل — بيانات الفيديو المحفوظة لسه بتتحمّل (هيبدأ لوحده)"); return }   // البيانات المحفوظة لسه بتتحمّل: هتبدأ لوحدها أول ما تخلص
+        if (::engine.isInitialized && !engineReady) { pendingBegin = true; pendingAsked = asked; LogStore.add("⏳ بدء الترجمة/التفريغ مؤجّل — بيانات الفيديو المحفوظة لسه بتتحمّل (هيبدأ لوحده)"); return }   // البيانات المحفوظة لسه بتتحمّل: هتبدأ لوحدها أول ما تخلص
         // (v1379 — بطلب علي: «عند ضغطة ترجم/تفريغ القديم يتفصل ومتظهرش متداخل مع الجديد») ترجمة مستوردة من ملف SRT جنب الفيديو مابتدمجش مع التفريغ/الترجمة الجديدة: نسخة تتحفظ في 🗂 والقايمة ترجع فاضية للجديد
         if (!auto && ::engine.isInitialized && !remote && !engineStarted && engine.imported && engine.subs.isNotEmpty()) {   // (v1379) imported على المحرك الحقيقي مش على واجهة EngineBackend
             try {
@@ -3248,7 +3253,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1139) ترجمة بالباتشات (من الصوت) بدأت: ملف الترجمة القديم / المسار الجاهز يتخفّى — كان بيظهر في أي لحظة الجملة الجديدة لسه ما وصلتش فيها. بيرجع لو اخترت الملف تاني من زرار الملفات
         if (!engineStarted && sfBusy.isEmpty() && !sfShown && uri != null) { sfHideNative = true; preferNative = false; sfKillNative(); curIdx = -2 }
         val bal = balancedPath()   // (دمج v1090) ⚖ المتوازن = المحرك البسيط
-        if (!engineStarted) { engineStarted = true; engine.userPaused = false; if (!(bal && startBalanced())) startEngine(!auto) }
+        if (!engineStarted) { engineStarted = true; engine.userPaused = false; val balOk = bal && startBalanced(); if (bal && !balOk) { LogStore.add("⚠ وضع «متوازن» ما اشتغلش — كمّلنا بالمحرك العادي"); say("⚠ وضع «متوازن» ما اشتغلش — شغّلنا المحرك العادي") }; if (!balOk) startEngine(!auto) }   // (v1712 — #28)
         else if (fastTr != null) {
             engine.userPaused = false
             val ft = fastTr
@@ -3632,6 +3637,13 @@ open class PlayerActivity : Activity(), Host {
     /** (v415) زرار «ترجم» الواحد: قايمة منسدلة بالخيارات حسب الحالة + تقدم التفريغ الحقيقي فوقها */
     /** (v739) ⏹ إلغاء الترجمة خالص (مش إيقاف مؤقت): بيقفل المحرك واللي اتترجم قبل كده بيفضل محفوظ ومعروض، والشريحة ترجع «▶ ترجم» */
     fun cancelTranslate(onDone: (() -> Unit)? = null) {
+        if (!remote && ::engine.isInitialized && !engineStarted && ::visual.isInitialized && visual.running) {   // (v1712 — #23) «بصري بس»: ⏹ كان بيخرج من غير ما يوقف حاجة
+            try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من إلغاء الترجمة") } catch (_: Throwable) {}
+            try { updateTr() } catch (_: Throwable) {}
+            say("⏹ الوضع البصري اتوقف — اللي اتترجم محفوظ")
+            try { onDone?.invoke() } catch (e: Throwable) { LogStore.err("Player:cancelDone", e) }
+            return
+        }
         if (remote || !::engine.isInitialized || !engineStarted) return
         val eng = engine
         val ftWait = fastTr   // (دمج v1090)
@@ -3978,7 +3990,7 @@ open class PlayerActivity : Activity(), Host {
         val tx = trIsTx()
         LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · ${EngineRegistry.nm}")   // (v1126) تشخيص
         val goTr = { here: Boolean ->
-            if (here) trHere = true
+            trHere = here   // (v1712 — #18) «من أول الفيديو» بيصفّر العلامة بدل ما تفضل عالقة من اختيار سابق
         if (tx) engineTranscribeStart() else engineStart()
         }
         // (v1364 — بطلب علي) زرار بدء الترجمة يسأل: من الأول ولا من مكان التشغيل؟ (لو واقف بعد أول 10 ثواني وفيديو جديد مترجمش قبل كده)
@@ -4661,7 +4673,7 @@ open class PlayerActivity : Activity(), Host {
                     engine.transOnly = false
                     // (v1119) الرجوع للترجمة يرجّع المحرك البسيط كمان
                     try { fastTr?.transOnly = false } catch (_: Throwable) {}
-                    if (!viewOnly) { say("🔤 رجوع للترجمة — بتبدأ من الأول بالإعدادات الجديدة"); cancelTranslate { trAnchor?.let { trMainClick(it) } }; return }
+                    if (!viewOnly) { say("🔤 رجوع للترجمة — بتبدأ من الأول بالإعدادات الجديدة"); val goMain: () -> Unit = { trAnchor?.let { trMainClick(it) } }; if (engineStarted) cancelTranslate(goMain) else goMain(); return }   // (v1712 — #29) المحرك واقف: cancelTranslate كان بيخرج من غير ما يكمّل
                 }
                 touchSubs()
             }
@@ -4670,6 +4682,7 @@ open class PlayerActivity : Activity(), Host {
             when {
                 to == TrProfile.DIA && (from != TrProfile.DIA || "dia" in kinds) -> {
                     val d = TrProfile.dialect()
+                    try { fastTr?.applyDialect(d) } catch (_: Throwable) {}   // (v1712 — #27) المتوازن شغّال: الباتشات الجاية بالجديدة
                     engine.setDialect(d)   // (v1412 — بطلب علي) مفيش تحويل رجعي: اللي اتترجم بيفضل زي ما هو والجديد بيتترجم باللهجة مباشرة
                     say("🗣 الترجمة الجاية باللهجة $d مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو")
                 }
@@ -4945,6 +4958,8 @@ open class PlayerActivity : Activity(), Host {
         if (incognito) { say("🕶 الترجمة بالخلفية مش متاحة في التخفي"); return }
         if (remote) { say("🌙 الترجمة بالخلفية مش متاحة وانت متحكم في التلفزيون — الترجمة شغّالة على التلفزيون نفسه"); return }   // (v568)(v1196) كان بيرجع بصمت
         if (handedOff) { say("🌙 الترجمة بالفعل شغّالة في الخلفية"); return }   // (v1196)
+        if (!SourceMode.startPlan().audio) { say("🌙 الترجمة بالخلفية للصوت بس — مش متاحة في «بصري بس»"); return }   // (v1712 — #30) الخلفية بتبني جلسة صوتية كاملة وبتحرق المفاتيح
+        if (::engine.isInitialized && (try { engine.transOnly } catch (_: Throwable) { false })) { say("🌙 الترجمة بالخلفية بتترجم كامل — مش متاحة في «تفريغ بس»"); return }
         handedOff = true
         closeSide(); resumePending = false
         say(if (src.contains("تلقائي")) "🌙 كمّلت الترجمة في الخلفية لأن ✔ «كمّل في الخلفية لما أخرج» مفعّل (من فوق في المشغّل) — تقفله من نفس الزرار" else "🌙 هكمّل الترجمة في الخلفية — التقدم في الإشعارات")
@@ -9171,6 +9186,8 @@ open class PlayerActivity : Activity(), Host {
             }
             listOf(clean(t), clean(folder)).filter { it.isNotBlank() }.distinct().joinToString(" | ")
         }
+        val wasVisRun = try { ::visual.isInitialized && visual.running } catch (_: Throwable) { false }   // (v1712 — #22) البصري القديم بيتقفل قبل ما نبني الجديد (كان بيفضل شغّال يتيم ومحدّش يقدر يوقفه)
+        try { if (::visual.isInitialized) visual.stop() } catch (_: Throwable) {}
         visual = VisualMode({ visConfNow() }, { cur / 1000.0 }, { makeRetriever() }, { m ->   // (v182) cur = نسخة volatile من مكان التشغيل — ExoPlayer بيرمي استثناء لو اتنادى من خيط تاني
             visLog(m)   // (v182) كل رسائل الوضع البصري بتتسجّل في اللوج
             // (v213) الوضع البصري بيشتغل في صمت: حالته بتظهر في شريطه (visBar) تحت شريط الباتش الفاشل، ومفيش إشعارات على الشاشة غير الأخطاء اللي لازم تتصلّح (مفتاح ناقص / مصدر مش مدعوم)
@@ -9184,6 +9201,7 @@ open class PlayerActivity : Activity(), Host {
             visAutoRun = true
             h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visualStart(auto = true) } }, 1200)   // (v1711) تلقائي: تعارض = تخطّي صامت مش سؤال
         }
+        if (wasVisRun && engineSwitchRebuild && !incognito && !SourceMode.startPlan().audio) h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) visualStart(auto = true) }, 600)   // (v1712) تبديل محرك والبصري كان شغّال: يكمّل بالنسخة الجديدة
         status = "⏳ بحمّل بيانات الفيديو…"
         val vidNow = vid
         Thread {
@@ -9234,7 +9252,7 @@ open class PlayerActivity : Activity(), Host {
                 if (!sfShown && ::engine.isInitialized && engine.subs.isNotEmpty()) {
                     try { if (sfSidecar() != null) sfShown = true } catch (_: Throwable) {}
                 }
-                if (pendingBegin) { pendingBegin = false; beginTranslate() } else { autoSub(); castSubAuto() }
+                if (pendingBegin) { pendingBegin = false; trAsked = pendingAsked; pendingAsked = false; beginTranslate() } else { autoSub(); castSubAuto() }
             }
         }.apply { isDaemon = true }.start()
     }
