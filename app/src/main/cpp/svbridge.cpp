@@ -647,7 +647,7 @@ static const OrtApi *ortApi() {
     return base->GetApi(ORT_API_VERSION);
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_OcrLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring detPath, jstring recPath, jstring dictTxt) {
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_OcrLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring detPath, jstring recPath, jstring dictTxt, jint safe) {
     std::lock_guard<std::mutex> lk(g_mu);
     const char *d = env->GetStringUTFChars(libDir, nullptr);
     const char *dp = env->GetStringUTFChars(detPath, nullptr);
@@ -666,7 +666,13 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_OcrLib_nLoad(JNIEnv *
     A->GetAllocatorWithDefaultOptions(&c->alloc);
     OrtSessionOptions *so = nullptr;
     A->CreateSessionOptions(&so);
-    if (so) A->SetIntraOpNumThreads(so, 2);
+    if (so) A->SetIntraOpNumThreads(so, safe ? 1 : 2);
+    if (so && safe) {   // (v1724) وضع آمن بعد كراش تهيئة: خيط واحد من غير spinning ولا arena ولا تحسين مخطّط
+        OrtStatus *s1 = A->DisableCpuMemArena(so); if (s1) A->ReleaseStatus(s1);
+        OrtStatus *s2 = A->DisableMemPattern(so); if (s2) A->ReleaseStatus(s2);
+        OrtStatus *s3 = A->SetSessionGraphOptimizationLevel(so, ORT_DISABLE_ALL); if (s3) A->ReleaseStatus(s3);
+        OrtStatus *s4 = A->AddSessionConfigEntry(so, "session.intra_op.allow_spinning", "0"); if (s4) A->ReleaseStatus(s4);
+    }
     st = A->CreateSession(c->env, det.c_str(), so, &c->det);
     if (st) { std::string msg = A->GetErrorMessage(st); A->ReleaseStatus(st); g_err = "OCR: موديل الكشف تالف: " + msg.substr(0, 120); if (so) A->ReleaseSessionOptions(so); delete c; return 0; }
     st = A->CreateSession(c->env, rec.c_str(), so, &c->rec);

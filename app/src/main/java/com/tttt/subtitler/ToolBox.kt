@@ -14,7 +14,7 @@ object DnzLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun 
 object PncLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nAdd(h: Long, text: String): String }
 object DiaLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, seg: String, emb: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pcm: FloatArray): String }
 object VadLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nSegs(h: Long, pcm: FloatArray): FloatArray? }
-object OcrLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, det: String, rec: String, dictTxt: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pixels: IntArray, w: Int, ht: Int): String }
+object OcrLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, det: String, rec: String, dictTxt: String, safe: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pixels: IntArray, w: Int, ht: Int): String }
 
 /** (v1586) سجل محايد لزرار «جرّب» ومفتاح التشغيل في مركز التحميلات: أي أداة بتسجّل نفسها بالمعرّف والواجهة تعرض من غير ما تعرف اسمها */
 object ModelTry {
@@ -51,7 +51,8 @@ object ToolBox {
     private fun libsReady(): Boolean = try { SensePlug.libsDir() != null } catch (_: Throwable) { false }
     private fun libsPath(): String? = try { SensePlug.libsDir()?.absolutePath } catch (_: Throwable) { null }
     private fun ready(id: String): File? = ModelDl.byId(id)?.let { ModelDl.ready(it) }
-    private fun lastErr(): String = try { SvLib.nLastErr() } catch (_: Throwable) { "" }
+    @Volatile private var ocrGuardMsg = ""   // (v1724) سبب تعطيل الحارس
+    private fun lastErr(): String = if (ocrGuardMsg.isNotEmpty()) ocrGuardMsg else try { SvLib.nLastErr() } catch (_: Throwable) { "" }
 
     // ── مقابض الموديلات (بتتفتح مرة وتفضل للجلسة) ──
     @Volatile private var hDnz = 0L
@@ -108,8 +109,15 @@ object ToolBox {
         val detF = File(md, "det_v4.onnx"); val recFile = File(md, recF)
         LogStore.add("📷 OCR: تحميل الموديلات · det=" + (detF.length() / 1024) + "KB · rec(" + recF + ")=" + (recFile.length() / 1024) + "KB · dict=" + dictTxt.length + " حرف")
         if (detF.length() < 1_000_000L || recFile.length() < 1_000_000L) { LogStore.add("⚠ OCR: ملف موديل ناقص الحجم (تحميل متقطّع؟) — امسح «قراءة الترجمة المحروقة» من مركز الموديلات ونزّله من الأول"); return 0L }
-        LogStore.add("📷 OCR: nLoad بيبدأ (تهيئة المحرك النيتف)…")   // (v1723 — تقرير كلود ج) الكراش بيموت بعد تحميل الموديلات: السطور دي بتحدد أنهي خطوة بالظبط
-        hOcr = try { OcrLib.nLoad(ld, detF.absolutePath, recFile.absolutePath, dictTxt) } catch (_: Throwable) { 0L }
+        // (v1724 — كراش nLoad على Infinix/MediaTek) حارس: علامة قبل التهيئة وبتتمسح بعدها — لو لقيناها تاني يبقى التهيئة قتلت التطبيق: مستوى ١ = وضع آمن (خيط واحد من غير arena/spinning/تحسين)، مستوى ٢ = OCR متعطّل برسالة واضحة بدل لوب كراش. مسح موديل OCR بيصفّر الحارس
+        val guard = File(md, ".ocr_guard"); val mark = File(md, ".ocr_loading")
+        var lvl = try { guard.readText().trim().toInt() } catch (_: Throwable) { 0 }
+        if (mark.exists()) { lvl = minOf(2, lvl + 1); try { guard.writeText(lvl.toString()); mark.delete() } catch (_: Throwable) {}; LogStore.add("⚠ OCR: التهيئة السابقة قفلت التطبيق — مستوى الحارس بقى " + lvl) }
+        if (lvl >= 2) { ocrGuardMsg = "تهيئة OCR قفلت التطبيق مرتين على الجهاز ده — اتعطّل. امسح «قراءة الترجمة المحروقة» من المركز وحمّله تاني، أو ابعت اللوج"; LogStore.add("⛔ OCR: متعطّل (الحارس مستوى 2)"); return 0L }
+        try { mark.writeText(System.currentTimeMillis().toString()) } catch (_: Throwable) {}
+        LogStore.add("📷 OCR: nLoad بيبدأ (تهيئة المحرك النيتف) · وضع " + (if (lvl >= 1) "آمن" else "عادي") + "…")   // (v1723 — تقرير كلود ج) الكراش بيموت بعد تحميل الموديلات: السطور دي بتحدد أنهي خطوة بالظبط
+        hOcr = try { OcrLib.nLoad(ld, detF.absolutePath, recFile.absolutePath, dictTxt, if (lvl >= 1) 1 else 0) } catch (_: Throwable) { 0L }
+        try { mark.delete() } catch (_: Throwable) {}   // (v1724) رجعنا حيّين = التهيئة ماقتلتش
         LogStore.add("📷 OCR: nLoad خلص — handle=" + hOcr)
         return hOcr
     }
