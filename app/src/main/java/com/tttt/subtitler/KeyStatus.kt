@@ -15,7 +15,6 @@ import android.widget.LinearLayout
 object KeyStatus {
     /** حالة كل مفتاح: -1 لسه ما اتجرّبش · 200 شغّال · غير كده كود الخطأ (0 = نت/مهلة) */
     val kcode = IntArray(32) { -1 }
-    @Volatile private var autoTested = false
     private val h = Handler(Looper.getMainLooper())
     private var dlg: Dialog? = null
 
@@ -63,15 +62,11 @@ object KeyStatus {
         }.start()
     }
 
-    /** سطر الإعدادات: الحالة المختصرة + دوسة بتفتح التفاصيل. بيجرّب المفاتيح تلقائيًا أول مرة. */
+    /** سطر الإعدادات: الحالة المختصرة + دوسة بتفتح التفاصيل. (v1744) الاختبار التلقائي اتشال: كان بيبعت طلب «رد بكلمة ok» لكل مفتاح أول ما الصفحة تتبني (٧ طلبات عند فتح التطبيق من غير ما المستخدم يطلب) — الاختبار دلوقتي بدوسة على السطر أو بزرار «اختبار كل المفاتيح» بس */
     fun row(act: Activity, ui: Ui, th: Theme): View {
         val t = ui.text("", 14f, th.text, true).apply { setPadding(0, ui.dp(6), 0, ui.dp(6)) }
         fun paint() { val s = summary(); t.text = "📶 حالة المفاتيح: " + s.first + " " + s.second }
         paint()
-        if (!autoTested && keys().isNotEmpty()) {
-            autoTested = true
-            test(act, ui, th) { try { paint() } catch (_: Throwable) {} }
-        }
         t.setOnClickListener { show(act, ui, th) { try { paint() } catch (_: Throwable) {} } }
         return t
     }

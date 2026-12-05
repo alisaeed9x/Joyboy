@@ -113,6 +113,10 @@ object ToolBox {
         val guard = File(md, ".ocr_guard"); val mark = File(md, ".ocr_loading")
         var lvl = try { guard.readText().trim().toInt() } catch (_: Throwable) { 0 }
         if (mark.exists()) { lvl = minOf(2, lvl + 1); try { guard.writeText(lvl.toString()); mark.delete() } catch (_: Throwable) {}; LogStore.add("⚠ OCR: التهيئة السابقة قفلت التطبيق — مستوى الحارس بقى " + lvl) }
+        // (v1744) أرضية الحارس محفوظة في Cfg (برّه فولدر الموديل فبتنجو من المسح): لو الجهاز وصل للتعطيل قبل كده، أول تحميل بعد ما المستخدم يمسح الموديل وينزّله يبدأ بالوضع الآمن (خيط واحد) بدل الوضع العادي اللي كرّش — «امسح ونزّل تاني» بقت إعادة ضبط صحيحة مش رجوع لنفس الكراش
+        if (lvl >= 2) try { Cfg.put("ocr_guard_floor", "1") } catch (_: Throwable) {}
+        val floor = try { Cfg.str("ocr_guard_floor", "0").trim().toInt() } catch (_: Throwable) { 0 }
+        if (lvl == 0 && floor >= 1) { lvl = 1; LogStore.add("🛡 OCR: التهيئة بالوضع الآمن — الجهاز ده وصل لتعطيل الحارس قبل كده") }
         if (lvl >= 2) { ocrGuardMsg = "تهيئة OCR قفلت التطبيق مرتين على الجهاز ده — اتعطّل. امسح «قراءة الترجمة المحروقة» من المركز وحمّله تاني، أو ابعت اللوج"; LogStore.add("⛔ OCR: متعطّل (الحارس مستوى 2)"); return 0L }
         try { mark.writeText(System.currentTimeMillis().toString()) } catch (_: Throwable) {}
         LogStore.add("📷 OCR: nLoad بيبدأ (تهيئة المحرك النيتف) · وضع " + (if (lvl >= 1) "آمن" else "عادي") + "…")   // (v1723 — تقرير كلود ج) الكراش بيموت بعد تحميل الموديلات: السطور دي بتحدد أنهي خطوة بالظبط

@@ -130,7 +130,7 @@ object TrProfile {
             val v = Cfg.str("trp_$k", "")
             if (v.isEmpty() && k != "conv_dialect") continue
             if (cur(k) == v && (k != "conv_dialect" || Cfg.str(k, "") == v)) continue
-            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) TrState.setEngine(v, TrState.Origin.RESTORE) else if (k == TrState.SRC_KEY) TrState.setSource(v) else if (k == "tr_kind") TrState.setKind(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
+            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) TrState.setEngine(v, TrState.Origin.RESTORE) else if (k == TrState.SRC_KEY) TrState.setSource(v, "استرجاع بروفايل") else if (k == "tr_kind") TrState.setKind(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
             if (k == "fastmode" || k == "tr_bal") speedCh = true else if (k == "lang" || k == "conv_dialect") diaCh = true   // (v1732 — 2c)
         }
         } finally { TrState.restoring = false }

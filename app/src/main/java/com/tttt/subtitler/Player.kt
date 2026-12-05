@@ -3903,22 +3903,10 @@ open class PlayerActivity : Activity(), Host {
         if (engineStarted || sfBusy.isNotEmpty() || sfLive.isNotEmpty()) { translateMenu(anchor); return }
         val key = uri?.toString() ?: ""
         val tx = trIsTx()
-        LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · ${EngineRegistry.nm}")   // (v1126) تشخيص
-        val goTr = { here: Boolean ->
-            trHere = here   // (v1712 — #18) «من أول الفيديو» بيصفّر العلامة بدل ما تفضل عالقة من اختيار سابق
+        LogStore.add("▶ زرار ترجم ← " + (if (tx) "تفريغ" else "ترجمة") + " · ${EngineRegistry.nm}" + " · " + SourceMode.label())   // (v1126) تشخيص · (v1744) المصدر المحفوظ في سطر الضغطة — الزرار بيتصرف حسبه
+        // (v1744) دايالوج v1376 «تبدأ منين؟» اتشال: كان بيسأل نفس سؤال باب البدء (v1717) مرة تانية وراه على طول (اللوج بيّن إجابتين لنفس السؤال) — السؤال الوحيد دلوقتي جوه startTranslation. وكان بيظهر كمان في الوضع البصري اللي مالوش السؤال ده أصلًا
+        trHere = false   // (v1712 — #18) صفّر العلامة — قرار «من هنا/من الأول» بقى كله لسؤال الباب (كان اختيار «من هنا» هنا بيغلّب إجابة الباب لو اختلفوا)
         if (tx) engineTranscribeStart() else engineStart()
-        }
-        // (v1364 — بطلب علي) زرار بدء الترجمة يسأل: من الأول ولا من مكان التشغيل؟ (لو واقف بعد أول 10 ثواني وفيديو جديد مترجمش قبل كده)
-        val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
-        val hasSaved = try { ::engine.isInitialized && engine.subs.isNotEmpty() } catch (_: Throwable) { false }   // الترجمة الناقصة/الكاملة ليها دايالوجها الخاص
-        if (pos0 > 10_000L && !hasSaved) {
-            shDialog(300) { col, close ->   // (v1376 — بطلب علي) توحيد شيت بدء الترجمة على ستايل شيت الإعادة: قسم + وصف تحت كل اختيار
-                col.addView(shHead("▶ بدء الترجمة", "واقف عند " + fmtMs(pos0) + " — تبدأ منين؟"))
-                col.addView(shSection("تبدأ من فين؟"))
-                col.addView(shRow("📍 من مكان التشغيل (" + fmtMs(pos0) + ")", "يكمّل من اللحظة دي") { close(); h.post { goTr(true) } })
-                col.addView(shRow("⏮ من أول الفيديو", "من الصفر خالص") { close(); h.post { goTr(false) } })
-            }
-        } else goTr(false)
     }
 
     /** (v1236) التصميم الجديد: دوسة على زرار ترجم بتفتح خيارات في نص الشاشة: ترجم · كمّل · من الأول · إعادة الترجمة */
@@ -4147,7 +4135,7 @@ open class PlayerActivity : Activity(), Host {
             val tabs = listOf("ترجمة صوتية", "ترجمة بصرية")
             fun keysRow(plug: EnginePlug): TrRow = TrRow("المفاتيح", if (plug.keysReady()) plug.keys.summary() else "⚠ مفيش مفتاح للمحرك ده",
                 onClick = { val miss = try { plug.needKey(this) { h.post { again() } } } catch (_: Throwable) { false }; if (!miss) say("🔑 تعديل المفاتيح من «الإعدادات ← المفاتيح»") })
-            fun toggleRows(plug: EnginePlug): List<TrRow> = try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles.map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); again() }) } } catch (_: Throwable) { emptyList() }
+            fun toggleRows(plug: EnginePlug): List<TrRow> = try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles.map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); LogStore.add("🔀 خانة «" + tg.title + "» بقت " + (if (try { plug.toggleOn(tg.key) } catch (_: Throwable) { false }) "☑ شغّالة" else "☐ مقفولة")); again() }) } } catch (_: Throwable) { emptyList() }   // (v1744) التغيير بيتسجّل
             fun choiceRows(plug: EnginePlug): List<TrRow> = try { plug.choices.filter { it.labels.isNotEmpty() }.map { c ->
                 val cur = EngineRegistry.choiceValue(c)
                 TrRow(c.title, c.labels.joinToString(" · "), c.labels[cur], onClick = { EngineRegistry.setChoice(c.key, (cur + 1) % c.labels.size)?.let { m -> say(m) }; again() })
@@ -4211,7 +4199,7 @@ open class PlayerActivity : Activity(), Host {
                     if (visualEngs.size > 1) rows.add(TrRow("المحرك البصري", visualEngs.joinToString(" · ") { it.nameAr }, ve.nameAr, onClick = {
                         val i = visualEngs.indexOfFirst { it.id == ve.id }; selectEng(visualEngs[(i + 1) % visualEngs.size].id); again()
                     }))
-                    if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { ve.setVisualScope((vs + 1) % ve.visualScopes.size); visualScopeChanged(); again() })) }   // (v1720) تغيير الخيار بيمسح النتايج القديمة
+                    if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }   // (v1720) تغيير الخيار بيمسح النتايج القديمة · (v1744) التغيير بيتسجّل
                     rows.add(keysRow(ve))
                     rows.addAll(toggleRows(ve)); rows.addAll(textRows(ve))
                 } else note = "مفيش محرك بيقبل صورة متاح. استخدم OCR / هارد سب."
@@ -4349,12 +4337,13 @@ open class PlayerActivity : Activity(), Host {
                     if (section == "audio") panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })   // (v1709 — علي) تفريغ بس جوه صوتي بس
                     if (section == "visual" && plug.visualScopes.isNotEmpty()) {   // (v1717 — علي) اختيار البصري: جيميناي بصري بس / هاردسب بس / الاتنين — كان في الشيت العمودي بس
                         val flV = shFlow(); val vsNow = plug.visualScope()
-                        for ((vi, vl) in plug.visualScopes.withIndex()) flV.addView(mchip(vl, vi == vsNow) { plug.setVisualScope(vi); visualScopeChanged(); again() }, clp())   // (v1720) تغيير الخيار بيمسح النتايج القديمة
+                        for ((vi, vl) in plug.visualScopes.withIndex()) flV.addView(mchip(vl, vi == vsNow) { plug.setVisualScope(vi); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + vl); visualScopeChanged(); again() }, clp())   // (v1720) تغيير الخيار بيمسح النتايج القديمة · (v1744) التغيير بيتسجّل
                         panel.addView(flV, LinearLayout.LayoutParams(-1, -2))
                     }
                     // (v1518 — طلب علي) مفاتيح وحقول المحرك المعلنة جنب «تفريغ بس» — المشغّل بيرسم بس، المحرك بيتولّى التخزين والتعارض
                     for (tg in (try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles } catch (_: Throwable) { emptyList() })) panel.addView(crow((if (plug.toggleOn(tg.key)) "☑ " else "☐ ") + tg.title, "") {
                         plug.setToggle(tg.key, !plug.toggleOn(tg.key))   // (v1530) خانة الهاردسب بتأثر في تعليمات البصري الجاية بس — مابتشغّلش ولا بتطفّي حاجة لوحدها
+                        LogStore.add("🔀 خانة «" + tg.title + "» بقت " + (if (try { plug.toggleOn(tg.key) } catch (_: Throwable) { false }) "☑ شغّالة" else "☐ مقفولة"))   // (v1744) التغيير بيتسجّل
                         again()
                     })
                     val tss = try { plug.textSettings.filter { plug.textVisible(it.key) } } catch (_: Throwable) { emptyList() }   // (v1709 — علي) حقول النص شرايط جنب بعض (لغة الهاردسب وغيرها)

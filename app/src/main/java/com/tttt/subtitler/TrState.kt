@@ -31,11 +31,16 @@ object TrState {
     /** القسم الظاهر = المصدر الفعلي (مشتق بس) */
     fun section(): String = TrPure.sectionOf(source())
 
-    /** الكاتب الوحيد لـtr_src. القيمة بتتطبّع قبل الكتابة (hardsub/غريب ما بيتكتبوش) */
-    fun setSource(src: String) { Cfg.put(SRC_KEY, TrPure.normSrc(src)); touch(SRC_KEY) }
+    /** الكاتب الوحيد لـtr_src. القيمة بتتطبّع قبل الكتابة (hardsub/غريب ما بيتكتبوش) · (v1744) أي تغيير فعلي بيتسجّل بمصدره — الزرار بيتصرّف حسب المصدر المحفوظ والتغيير كان بيحصل بصمت */
+    fun setSource(src: String, from: String = "") {
+        val nv = TrPure.normSrc(src)
+        val old = try { Cfg.str(SRC_KEY, "audio") } catch (_: Throwable) { "audio" }
+        Cfg.put(SRC_KEY, nv); touch(SRC_KEY)
+        if (nv != old) try { LogStore.add("🔀 مصدر الترجمة اتغيّر (" + old + " ← " + nv + ")" + (if (from.isNotBlank()) " · من " + from else "")) } catch (_: Throwable) {}
+    }
 
     /** تبديل القسم: بيظبط المصدر الفعلي على القسم (من غير أي مفتاح قسم منفصل). أي قيمة غير «visual» = صوتي */
-    fun setSection(sec: String) { TrPure.srcForSection(sec, source())?.let { setSource(it) } }
+    fun setSection(sec: String) { TrPure.srcForSection(sec, source())?.let { setSource(it, "تبديل القسم ← " + sec) } }
 
     // ===== (v1731 — المرحلة 2b) المحرك =====
     private const val AUDIO_MEM = "tr_audio_engine_id"
