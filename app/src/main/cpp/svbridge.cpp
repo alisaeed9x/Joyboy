@@ -647,7 +647,7 @@ static const OrtApi *ortApi() {
     return base->GetApi(ORT_API_VERSION);
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_OcrLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring detPath, jstring recPath, jstring dictTxt, jint safe) {
+static jlong ocrLoadImpl(JNIEnv *env, jstring libDir, jstring detPath, jstring recPath, jstring dictTxt, jint safe) {
     std::lock_guard<std::mutex> lk(g_mu);
     const char *d = env->GetStringUTFChars(libDir, nullptr);
     const char *dp = env->GetStringUTFChars(detPath, nullptr);
@@ -691,6 +691,53 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_OcrLib_nLoad(JNIEnv *
     if (c->dict.size() < 10) { g_err = "OCR: قاموس الحروف ناقص"; delete c; return 0; }
     LOGI("OCR loaded (dict=%zu)", c->dict.size());
     return (jlong) (intptr_t) c;
+}
+// (v1749) كراش nLoad النيتف على Infinix/MediaTek: حارس إشارات حوالين التهيئة. SIGSEGV/SIGILL/SIGBUS/SIGFPE على نفس الخيط بتتحوّل لرجوع 0 + سبب في g_err
+// (الإشارة + عنوان العطل + المكتبة والإزاحة) بدل ما التطبيق يقفل — فالـOCR بيتعطّل بأدب واللوج بيقول فين الجذر. الوضع الآمن = خيط واحد فمفيش thread pool بيعمل العطل على خيط تاني.
+#include <csignal>
+#include <csetjmp>
+#include <unistd.h>
+#include <sys/syscall.h>
+#include <ucontext.h>
+static sigjmp_buf g_ocrJb;
+static volatile sig_atomic_t g_ocrSig = 0;
+static volatile sig_atomic_t g_ocrCode = 0;
+static volatile uintptr_t g_ocrAddr = 0;
+static volatile uintptr_t g_ocrPc = 0;
+static volatile pid_t g_ocrTid = 0;
+static void ocrCrashHandler(int sig, siginfo_t *si, void *uc) {
+    if ((pid_t) syscall(SYS_gettid) != g_ocrTid) { signal(sig, SIG_DFL); return; }   // خيط تاني: سيب النظام يتصرف (نفس السلوك القديم)
+    g_ocrSig = sig; g_ocrCode = si ? si->si_code : 0; g_ocrAddr = si ? (uintptr_t) si->si_addr : 0;
+#if defined(__aarch64__)
+    g_ocrPc = uc ? (uintptr_t) ((ucontext_t *) uc)->uc_mcontext.pc : 0;
+#else
+    (void) uc; g_ocrPc = 0;
+#endif
+    siglongjmp(g_ocrJb, 1);
+}
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_OcrLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring detPath, jstring recPath, jstring dictTxt, jint safe) {
+    static const int sigs[] = {SIGSEGV, SIGILL, SIGBUS, SIGFPE};
+    struct sigaction sa, olds[4];
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = ocrCrashHandler; sa.sa_flags = SA_SIGINFO | SA_NODEFER; sigemptyset(&sa.sa_mask);
+    g_ocrSig = 0; g_ocrTid = (pid_t) syscall(SYS_gettid);
+    for (int i = 0; i < 4; i++) sigaction(sigs[i], &sa, &olds[i]);
+    jlong r = 0;
+    if (sigsetjmp(g_ocrJb, 1) == 0) {
+        r = ocrLoadImpl(env, libDir, detPath, recPath, dictTxt, safe);
+    } else {
+        r = 0;
+        g_mu.unlock();   // القفل كان ماسكه الخيط ده وقت العطل (destructor اتخطّى بالـlongjmp)
+        Dl_info di; memset(&di, 0, sizeof(di));
+        const char *lib = "?"; uintptr_t off = 0;
+        if (g_ocrPc && dladdr((void *) g_ocrPc, &di) && di.dli_fname) { lib = di.dli_fname; off = g_ocrPc - (uintptr_t) di.dli_fbase; }
+        char buf[360];
+        snprintf(buf, sizeof(buf), "OCR: كراش نيتف اتمسك في التهيئة — إشارة=%d code=%d addr=0x%lx pc-lib=%s +0x%lx", (int) g_ocrSig, (int) g_ocrCode, (unsigned long) g_ocrAddr, lib, (unsigned long) off);
+        g_err = buf;
+        LOGI("%s", buf);
+    }
+    for (int i = 0; i < 4; i++) sigaction(sigs[i], &olds[i], nullptr);
+    return r;
 }
 extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_OcrLib_nFree(JNIEnv *, jclass, jlong h) {
     std::lock_guard<std::mutex> lk(g_mu);

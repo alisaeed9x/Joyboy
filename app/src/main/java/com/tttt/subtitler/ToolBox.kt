@@ -122,6 +122,7 @@ object ToolBox {
         LogStore.add("📷 OCR: nLoad بيبدأ (تهيئة المحرك النيتف) · وضع " + (if (lvl >= 1) "آمن" else "عادي") + "…")   // (v1723 — تقرير كلود ج) الكراش بيموت بعد تحميل الموديلات: السطور دي بتحدد أنهي خطوة بالظبط
         hOcr = try { OcrLib.nLoad(ld, detF.absolutePath, recFile.absolutePath, dictTxt, if (lvl >= 1) 1 else 0) } catch (_: Throwable) { 0L }
         try { mark.delete() } catch (_: Throwable) {}   // (v1724) رجعنا حيّين = التهيئة ماقتلتش
+        if (hOcr == 0L) { val ne = try { SvLib.nLastErr() } catch (_: Throwable) { "" }; if (ne.isNotEmpty()) LogStore.add("⚠ " + ne) }   // (v1749) سبب فشل التهيئة (بما فيه الكراش النيتف المتمسك) في اللوج
         LogStore.add("📷 OCR: nLoad خلص — handle=" + hOcr)
         return hOcr
     }
