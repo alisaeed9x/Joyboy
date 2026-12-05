@@ -264,6 +264,7 @@ abstract class SimpleEngine(
                 val cur = subsL.filter { it.chunk != i }.toMutableList(); cur.addAll(made); cur.sortBy { it.start }
                 subsL = cur; doneC.add(i); failedC.remove(i)
             }
+            try { for (s in made) CheckLog.trAdd(engId, "صوتي", s.start, s.original, s.translated) } catch (_: Throwable) {}   // (v1719) لوج الترجمة اللايف
             host.log("✅ مقطع ${i + 1}: ${made.size} جملة · ${(System.currentTimeMillis() - t0) / 1000}ث")
             if (!sticky && only < 0) cursor = i + 1
             persist(); host.changed()

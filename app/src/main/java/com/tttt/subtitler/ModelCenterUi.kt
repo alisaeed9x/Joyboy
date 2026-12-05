@@ -244,7 +244,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             when {
                 st.running -> {
                     val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
-                    stCol.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
+                    if (isMlkit(e)) stCol.addView(stPill("⏳ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue, null))   // (v1719) تنزيل الـSDK مالوش إيقاف مؤقت
+                    else stCol.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
                     stCol.addView(ui.text(if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—", 9f, th.muted), lp(-2, -2, 3))
                     bar.pct = pct; bar.invalidate(); card.addView(bar, barLp)
                 }
@@ -285,7 +286,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val st = ModelDl.state(e.id); val ready = eReady(e); val have = if (isMlkit(e)) 0L else ModelDl.sizeOnDisk(e)
             // الزرار الرئيسي للحالة (نفس منطق الكارت)
             when {
-                st.running -> act0(pill("⏸ إيقاف", 0) {}) { ModelDl.pause(e.id) }
+                st.running -> if (!isMlkit(e)) act0(pill("⏸ إيقاف", 0) {}) { ModelDl.pause(e.id) }   // (v1719) تنزيل الـSDK مالوش إيقاف
                 ready && st.updAvail -> act0(pill("⬆ حدّث", 0xFFE0B45C.toInt()) {}) { confirmUpdate(e) }
                 ready -> {}
                 st.error.isNotEmpty() || st.paused || have > 0 -> act0(pill("▶ استكمال", mcBlue) {}) { eStart(e) }
@@ -500,7 +501,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             when {
                 st.running -> {
                     val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
-                    stBox.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
+                    if (isMlkit(e)) stBox.addView(stPill("⏳ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue, null))   // (v1719) تنزيل الـSDK مالوش إيقاف مؤقت
+                    else stBox.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
                 }
                 ready && st.updAvail -> stBox.addView(stPill("⬆ حدّث", blend(th.card, 0xFFF2A323.toInt(), 0.18f), 0xFFE08A00.toInt()) { confirmUpdate(e) })
                 ready -> stBox.addView(stPill("✔ جاهز", blend(th.card, th.success, 0.20f), th.success, null))

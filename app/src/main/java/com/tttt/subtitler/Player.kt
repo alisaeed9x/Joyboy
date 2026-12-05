@@ -8888,6 +8888,8 @@ open class PlayerActivity : Activity(), Host {
                 }
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {   // (v1518) قفز المستخدم فقط (مش الانتقال التلقائي/الداخلي) بيبطّل دفعات الهاردسب الجارية ويقطع طلب الشبكة
+                // (v1719) تشخيص بوج «بيبدأ من الأول»: سجل كل قفزة مكان بسببها — القفزة الغامضة 43←0 في لوج v17.17 كانت من غير أي سطر
+                try { LogStore.add("🧭 قفزة مكان: " + fmtMs(oldPosition.positionMs) + " ← " + fmtMs(newPosition.positionMs) + " · سبب=" + reason) } catch (_: Throwable) {}
                 if (VisualMode.seekInvalidates(reason)) { visSeekSeq++; try { if (::visual.isInitialized) visual.cancelCalls() } catch (_: Throwable) {} }   // إلغاء مالك الجلسة دي بس
                 // (v1573 — بند ٣ من ليستة علي) السحب ورا/قدّام مابيمسحش المترجم خالص: اللقطات والنتايج المحفوظة بتفضل زي ما هي، والماسح بيرجع للمكان الجديد وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone) — اتشال clearFrom اللي كان بيمسح من مكان السحب وقدّام
             }
@@ -9265,6 +9267,7 @@ open class PlayerActivity : Activity(), Host {
                 resumeSeekDone = true; maybeEndCheck()   // (v1056)
                 refreshList()
                 LogStore.add("🎬 فتح فيديو $vidNow · ${LogStore.heapLine()}")
+                try { CheckLog.trVideo = vidNow } catch (_: Throwable) {}   // (v1719) لوج الترجمة اللايف يعرف الفيديو
                 maybePrompt(wasBg)
                 if (studioAskOpen && studioAskedVid == vidNow) {
                     if (pendingBegin) studioAskOpen = false else studioAsk(vidNow)
@@ -11305,7 +11308,7 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     private var pipAutoDone = false
-    override fun onPause() { super.onPause(); if (gone) return; NetUse.unbindThread(); LogStore.add("⏸ onPause · ${LogStore.heapLine()}"); resumedNow = false; if (!handedOff && !remote) { saveRecent(); if (pauseSaving.compareAndSet(false, true)) Thread { try { if (::engine.isInitialized) engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:pauseSave", e) } finally { pauseSaving.set(false) } }.start() } }   // (v1715 — مراجع علي ١.٥)
+    override fun onPause() { super.onPause(); if (gone) return; NetUse.unbindThread(); LogStore.add("⏸ onPause · ${LogStore.heapLine()}"); try { CheckLog.flushGhNow() } catch (_: Throwable) {}; resumedNow = false;   // (v1719) دفعة لوج جيتهاب عند الوقف if (!handedOff && !remote) { saveRecent(); if (pauseSaving.compareAndSet(false, true)) Thread { try { if (::engine.isInitialized) engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:pauseSave", e) } finally { pauseSaving.set(false) } }.start() } }   // (v1715 — مراجع علي ١.٥)
     private val pauseSaving = java.util.concurrent.atomic.AtomicBoolean(false)
     private var stopPausedNote = false
     override fun onStart() { super.onStart(); stoppedNow = false; if (stopPausedNote) { stopPausedNote = false; try { say("⏸ وقفت الترجمة لما خرجت من الفيديو — دوس «ترجمة» تكمّل") } catch (_: Throwable) {} } }   // (v1364)

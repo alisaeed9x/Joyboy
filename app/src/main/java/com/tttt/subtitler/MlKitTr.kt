@@ -64,18 +64,43 @@ object MlKitTr {
         return LANGS.map { it.first }.filter { dl.contains(it) || Cfg.str(CFG_PACK + it, "") == "1" }.toSet()
     }
 
-    /** تنزيل حزمة لغة (يدوي من المركز بس). النتيجة على الخيط الرئيسي. */
+    /** تنزيل حزمة لغة (يدوي من المركز بس). النتيجة على الخيط الرئيسي.
+     *  (v1719 — علي) شريط تقدم: الـSDK مابيديش نسبة، فبنقيس حجم الحزمة على القرص كل ثانية ونص (تقدير زمني بسقف ٩٥٪ لو القرص مش مقروء) — الحالة بتتحدّث في ModelDl فبيظهر في المركز لوحده */
     fun downloadPack(lang: String, onDone: (Boolean, String) -> Unit) {
         LogStore.add("📦 ML Kit: تنزيل حزمة " + langName(lang) + " (~" + MB_PER_PACK + "MB) بدأ")
         try {
             init()
             val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(lang).build()
             val cond = com.google.mlkit.common.model.DownloadConditions.Builder().build()
+            val entryId = ENTRY_PREFIX + lang
+            val totalB = MB_PER_PACK * 1_000_000L
+            val doneFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+            ModelDl.extProgress(entryId, 0L, totalB, true)
+            Thread {
+                val t0 = System.currentTimeMillis()
+                while (!doneFlag.get()) {
+                    val bytes = packBytesOnDisk(lang)
+                    val est = ((System.currentTimeMillis() - t0) / 1000.0 * 0.625 * 1_000_000L).toLong()   // تقدير زمني: ~٣٠MB في ٤٨ث
+                    val d = if (bytes > 0L) minOf(bytes, totalB * 99 / 100) else minOf(est, totalB * 95 / 100)
+                    ModelDl.extProgress(entryId, d, totalB, true)
+                    try { Thread.sleep(1500L) } catch (_: InterruptedException) { break }
+                }
+            }.apply { isDaemon = true; name = "mlkit-dl" }.start()
             com.google.mlkit.common.model.RemoteModelManager.getInstance().download(model, cond)
-                .addOnSuccessListener { Cfg.put(CFG_PACK + lang, "1"); LogStore.add("📦 ML Kit: حزمة " + langName(lang) + " اتنزّلت ✅"); onDone(true, "") }
-                .addOnFailureListener { e -> LogStore.add("⚠ ML Kit: تنزيل " + langName(lang) + " فشل: " + (e.message ?: "").take(80)); onDone(false, (e.message ?: e.javaClass.simpleName).take(90)) }
+                .addOnSuccessListener { doneFlag.set(true); Cfg.put(CFG_PACK + lang, "1"); ModelDl.extProgress(entryId, totalB, totalB, false); LogStore.add("📦 ML Kit: حزمة " + langName(lang) + " اتنزّلت ✅"); onDone(true, "") }
+                .addOnFailureListener { e -> doneFlag.set(true); ModelDl.extProgress(entryId, 0L, totalB, false, (e.message ?: "").take(90)); LogStore.add("⚠ ML Kit: تنزيل " + langName(lang) + " فشل: " + (e.message ?: "").take(80)); onDone(false, (e.message ?: e.javaClass.simpleName).take(90)) }
         } catch (t: Throwable) { LogStore.err("MlKitTr:download", t); onDone(false, (t.message ?: t.javaClass.simpleName).take(90)) }
     }
+
+    /** (v1719) حجم ملفات الحزمة على القرص: مشوار في no_backup عن أي مقطع مسار بيساوي كود اللغة أو بيبدأ بيه — 0 لو مش مقروء/مش موجود */
+    private fun packBytesOnDisk(lang: String): Long = try {
+        val root = appCtx?.noBackupFilesDir ?: return 0L
+        var sum = 0L
+        root.walkTopDown().forEach { f ->
+            if (f.isFile && f.absolutePath.split('/').any { it == lang || it.startsWith(lang + "_") || it.startsWith(lang + "-") || it.startsWith(lang + ".") }) sum += f.length()
+        }
+        sum
+    } catch (_: Throwable) { 0L }
 
     /** حذف حزمة. النتيجة على الخيط الرئيسي. */
     fun deletePack(lang: String, onDone: (Boolean) -> Unit) {

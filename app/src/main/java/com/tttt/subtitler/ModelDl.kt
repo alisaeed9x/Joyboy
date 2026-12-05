@@ -79,6 +79,13 @@ object ModelDl {
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
     private fun fire() { for (l in listeners) try { l() } catch (_: Throwable) {} }
 
+    /** (v1719) تنزيل بتديره SDK خارجي (زي حزم الترجمة الأوفلاين): بنحدّث نفس الحالة اللي الواجهة بتقراها عشان شريط التقدم يشتغل */
+    fun extProgress(id: String, done: Long, total: Long, running: Boolean, err: String = "") {
+        val st = state(id); st.done = done; st.total = total; st.running = running
+        if (err.isNotEmpty()) st.error = err
+        fire()
+    }
+
     fun dir(e: Entry): File = File(root ?: File("/nonexistent"), e.relDir)
     /** مجلد الموديل لو كل ملفاته نازلة وسليمة، وإلا null */
     fun ready(e: Entry): File? {

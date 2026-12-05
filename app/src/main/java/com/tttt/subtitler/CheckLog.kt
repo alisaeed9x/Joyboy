@@ -45,6 +45,10 @@ object CheckLog {
     const val TOPIC_MODELS = "تحميلات"
     const val TOPIC_NAV = "تنقّل"
     const val TOPIC_TAPS = "نقرات"
+    const val TOPIC_TR = "ترجمة"   // (v1719 — علي) لوج الترجمة الموحّد: كل جملة مترجمة (صوتي/بصري) بفيديوها ومحركها
+
+    /** (v1719) اسم الفيديو الحالي — بيتحط من المشغّل عند الفتح وبيتحط في أسطر موضوع «ترجمة» */
+    @Volatile var trVideo: String = ""
 
     private val lock = Any()
     private var dir: File? = null
@@ -106,6 +110,7 @@ object CheckLog {
             } catch (_: Throwable) {}
         }
         queueLive(ln)
+        queueGh(ln)
     }
 
     /** دوسة زرار/تفاعل: بيتسجل الزرار والمتوقع (مفيش حكم ✅/❌ لأن التحقق مش ممكن آليًا هنا) */
@@ -124,6 +129,12 @@ object CheckLog {
     fun visAdd(t: Double, orig: String, tr: String) {
         if (!on()) return
         write(TOPIC_VISUAL, line(TOPIC_VISUAL, "vis", "", "نتيجة بصرية @" + String.format(Locale.US, "%.1f", t) + "s", orig.take(300), tr.take(300), tr.isNotBlank()))
+    }
+
+    /** (v1719) جملة مترجمة (صوتي أو بصري): id = المحرك/الوضع، الزرار = الفيديو @الثانية، الأصلي والترجمة ≤ 300 حرف */
+    fun trAdd(engine: String, mode: String, t: Double, orig: String, tr: String) {
+        if (!on()) return
+        write(TOPIC_TR, line(TOPIC_TR, "tr", engine + "/" + mode, trVideo + " @" + String.format(Locale.US, "%.1f", t) + "s", orig.take(300), tr.take(300), tr.isNotBlank()))
     }
 
     fun count(): Int {
@@ -307,5 +318,85 @@ object CheckLog {
             posting = false
             if (sentOk && synchronized(pending) { pending.isNotEmpty() }) scheduleFlush()
         }.apply { isDaemon = true; name = "checklog-live" }.start()
+    }
+
+    // ===== (v1719 — علي) لوج لايف على جيتهاب: نفس الأسطر بتترفع على ملف livelog/<الجلسة>.jsonl في ريبو برايفت =====
+    // التوكن بيتكتب بإيد المستخدم في الإعدادات (fine-grained، صلاحية Contents على ريبو اللوج بس) ومابيتسجلش في أي لوج.
+    // الرفع كل ٤٥ ثانية + عند الوقف، بالـ Contents API (قراءة ← إضافة ← رفع، وإعادة واحدة لو الـsha اتغيّر).
+    private val pendingGh = ArrayList<String>()
+    private var ghPosting = false
+    private var ghScheduled = false
+    private var ghFailNoteAt = 0L
+
+    fun ghOn(): Boolean = try { on() && Cfg.bool("livelog_on", false) && Cfg.str("livelog_token", "").isNotBlank() } catch (_: Throwable) { false }
+
+    private fun ghRepo(): String = Cfg.str("livelog_repo", "alisaeed9x/joyboy-livelog").trim().ifBlank { "alisaeed9x/joyboy-livelog" }
+
+    private fun queueGh(ln: String) {
+        if (!ghOn()) return
+        synchronized(pendingGh) { if (pendingGh.size > 5000) pendingGh.removeAt(0); pendingGh.add(ln) }
+        if (!ghScheduled) { ghScheduled = true; h.postDelayed({ ghScheduled = false; flushGh() }, 45_000L) }
+    }
+
+    /** دفعة فورية (وقفة/خروج من المشغّل) — آمنة من أي خيط */
+    fun flushGhNow() { if (ghOn()) flushGh() }
+
+    private fun ghRead(api: String, tok: String): Pair<String?, String> {
+        var sha: String? = null; var text = ""
+        val con = URL(api).openConnection() as HttpURLConnection
+        con.connectTimeout = 12000; con.readTimeout = 12000
+        con.setRequestProperty("Authorization", "Bearer " + tok)
+        con.setRequestProperty("Accept", "application/vnd.github+json")
+        try {
+            if (con.responseCode == 200) {
+                val j = JSONObject(con.inputStream.readBytes().toString(Charsets.UTF_8))
+                sha = j.optString("sha").ifBlank { null }
+                val b64 = j.optString("content").replace("\n", "")
+                if (b64.isNotEmpty()) text = String(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), Charsets.UTF_8)
+            }
+        } finally { con.disconnect() }
+        return Pair(sha, text)
+    }
+
+    private fun flushGh() {
+        if (ghPosting) return
+        val batch: List<String>
+        synchronized(pendingGh) { if (pendingGh.isEmpty()) return; batch = ArrayList(pendingGh) }
+        ghPosting = true
+        Thread {
+            var ok = false
+            try {
+                val tok = Cfg.str("livelog_token", "").trim()
+                val api = "https://api.github.com/repos/" + ghRepo() + "/contents/livelog/" + sid + ".jsonl"
+                var (sha, oldText) = ghRead(api, tok)
+                var tries = 0
+                while (tries < 2 && !ok) {
+                    tries++
+                    val put = JSONObject()
+                    put.put("message", "livelog " + sid + " +" + batch.size)
+                    put.put("content", android.util.Base64.encodeToString((oldText + batch.joinToString("\n") + "\n").toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP))
+                    if (sha != null) put.put("sha", sha)
+                    val con = URL(api).openConnection() as HttpURLConnection
+                    con.requestMethod = "PUT"; con.doOutput = true
+                    con.connectTimeout = 15000; con.readTimeout = 15000
+                    con.setRequestProperty("Authorization", "Bearer " + tok)
+                    con.setRequestProperty("Accept", "application/vnd.github+json")
+                    con.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    con.outputStream.use { it.write(put.toString().toByteArray(Charsets.UTF_8)) }
+                    val rc = con.responseCode
+                    try { if (rc !in 200..299) con.errorStream?.readBytes() } catch (_: Throwable) {}
+                    con.disconnect()
+                    if (rc in 200..299) ok = true
+                    else if ((rc == 409 || rc == 412) && tries < 2) { val r2 = ghRead(api, tok); sha = r2.first; oldText = r2.second }   // الملف اتغيّر برّه: اقرأ الجديد وحاول مرة واحدة
+                }
+            } catch (_: Throwable) {}
+            if (ok) synchronized(pendingGh) { pendingGh.removeAll(batch) }
+            else {
+                val now = System.currentTimeMillis()
+                if (now - ghFailNoteAt > 600_000L) { ghFailNoteAt = now; try { LogStore.add("⚠ لوج جيتهاب: الرفع فشل — الأسطر محفوظة وهتتعاد مع الدفعة الجاية") } catch (_: Throwable) {} }
+            }
+            ghPosting = false
+            if (ok && synchronized(pendingGh) { pendingGh.isNotEmpty() } && !ghScheduled) { ghScheduled = true; h.postDelayed({ ghScheduled = false; flushGh() }, 45_000L) }
+        }.apply { isDaemon = true; name = "checklog-gh" }.start()
     }
 }
