@@ -8,8 +8,8 @@ package com.tttt.subtitler
 object TrPure {
     const val AUDIO = "audio"; const val VISUAL = "visual"; const val HARDSUB = "hardsub"
 
-    /** SourceMode.get(): أي قيمة مش بصري/هاردسب ترجع صوتي (الهجين القديم بيرجع صوتي) */
-    fun normSrc(raw: String): String = if (raw == VISUAL || raw == HARDSUB) raw else AUDIO
+    /** SourceMode.get(): (v1730 — 2a) hardsub القديم بيتطبّع بصري (اتشال من الكتابة؛ هجرة EngGemPlug بتحوّله لبصري + نطاق هاردسب بس) · أي قيمة تانية غير بصري ترجع صوتي (الهجين القديم بيرجع صوتي) */
+    fun normSrc(raw: String): String = if (raw == VISUAL || raw == HARDSUB) VISUAL else AUDIO
 
     /** Player.trSection(): القسم الظاهر مشتق من المصدر بس */
     fun sectionOf(src: String): String = if (src == VISUAL || src == HARDSUB) "visual" else "audio"
@@ -87,6 +87,12 @@ object TrPure {
 
     /** (v1729 — من نسخة J) Player.trSectionEnforce(): قسم صوتي ومصدر محفوظ بصري/هاردسب ← المصدر يترجّع صوتي */
     fun audioSectionResetsSource(section: String, src: String): Boolean = section == "audio" && (src == VISUAL || src == HARDSUB)
+
+    /** (v1730 — 2a) تبديل القسم: المصدر الجديد المطلوب لقسم معيّن، أو null لو المصدر الحالي مناسب ومفيش كتابة. كان منسوخ ٤ مرات في Player (تاب الشيت/الأفقي/صف الافتراضيات/visualStart) */
+    fun srcForSection(section: String, src: String): String? {
+        val s = normSrc(src)
+        return if (section == "visual") (if (s == AUDIO) VISUAL else null) else (if (s != AUDIO) AUDIO else null)
+    }
 
     /** (v1729 — من نسخة J) البدء التلقائي عند فتح الفيديو: الشرط كان مكرر في موضعين في Player. visualAuto كسولة: بتتقيّم بس لو الصوتي مش المطلوب */
     enum class Auto { NONE, AUDIO, VISUAL }

@@ -29,7 +29,7 @@ object TrPureTable {
         fails = 0; passes = 0
 
         // ── D1: المصدر/القسم/الخطة ──
-        for ((raw, want) in listOf("audio" to "audio", "visual" to "visual", "hardsub" to "hardsub", "" to "audio", "hybrid" to "audio", "both" to "audio", "AUDIO" to "audio", "Visual" to "audio"))
+        for ((raw, want) in listOf("audio" to "audio", "visual" to "visual", "hardsub" to "visual", "" to "audio", "hybrid" to "audio", "both" to "audio", "AUDIO" to "audio", "Visual" to "audio"))
             check("normSrc($raw)", TrPure.normSrc(raw) == want)
         check("section: صوتي", TrPure.sectionOf("audio") == "audio")
         check("section: بصري", TrPure.sectionOf("visual") == "visual")
@@ -46,7 +46,14 @@ object TrPureTable {
             check("label hardsub scope=$sc ثابت", TrPure.labelOf("hardsub", sc) == "🔥 هاردسب بس")
             check("label audio scope=$sc ثابت", TrPure.labelOf("audio", sc) == "🎙 صوتي بس")
         }
-        known(Known("مصدر hardsub القديم لسه بيتقبل", "D1: عضو قديم ما فيش واجهة بتكتبه — المرحلة 2 تشيله وتطبّع القيمة", "hardsub", "visual") { TrPure.normSrc("hardsub") })
+        check("D1 (v1730 — 2a): مصدر hardsub القديم بيتطبّع بصري عند القراءة", TrPure.normSrc("hardsub") == "visual")
+        for (sec in listOf("audio", "visual", "x", "")) for (src in SRCS + listOf("", "zz")) {
+            val s = TrPure.normSrc(src)
+            val exp = if (sec == "visual") (if (s == "audio") "visual" else null) else (if (s != "audio") "audio" else null)
+            check("srcForSection($sec,$src)", TrPure.srcForSection(sec, src) == exp)
+            val after = TrPure.srcForSection(sec, src) ?: s
+            check("srcForSection($sec,$src): القسم بعد التبديل = المطلوب", TrPure.sectionOf(after) == (if (sec == "visual") "visual" else "audio"))
+        }
 
         // ── D8: النوع (تفريغ/ترجمة) ──
         for ((c, o, w) in listOf(Triple("", null as Boolean?, "translate"), Triple("", true, "transcribe"), Triple("", false, "translate"),

@@ -27,7 +27,7 @@ object TrProfile {
 
     private const val SAVED = "trp_saved"
     /** الإعدادات اللي بتتحفظ مع بعض */
-    private val keys = listOf("tr_kind", "engine_id", "lang", "conv_dialect", "tone_strength", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen", "tr_src", "tr_section")   // (v1098) الثلاثة الأخيرة = أوضاع 1095 · (v1721 — بند ١٩) tr_src/tr_section: المصدر (صوتي/بصري) بيتحفظ ويترجع مع البروفايل
+    private val keys = listOf("tr_kind", "engine_id", "lang", "conv_dialect", "tone_strength", "tr_dia_last", "tr_bal", "tr_one", "fastmode", "dual_listen", "tr_src")   // (v1098) الثلاثة الأخيرة = أوضاع 1095 · (v1721 — بند ١٩) tr_src/tr_section: المصدر (صوتي/بصري) بيتحفظ ويترجع مع البروفايل
 
     /** نقي (متختبر): النوع من القيم الخام */
     fun modeOf(kind: String, convDialect: String, lang: String): Int {
@@ -130,7 +130,7 @@ object TrProfile {
             val v = Cfg.str("trp_$k", "")
             if (v.isEmpty() && k != "conv_dialect") continue
             if (cur(k) == v && (k != "conv_dialect" || Cfg.str(k, "") == v)) continue
-            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) EngineRegistry.select(v) else Cfg.put(k, v); changed = true
+            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) EngineRegistry.select(v) else if (k == TrState.SRC_KEY) TrState.setSource(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
         }
         if (changed) TrWizard.syncSaved("conv_dialect", Cfg.str("conv_dialect", ""))
         return changed

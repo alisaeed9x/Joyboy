@@ -20,7 +20,7 @@ object SourceMode {
     /** سطر الوصف: «🎯 👁 بصري بس» */
     fun line(): String = "🎯 " + label()
     fun prefix(): String = line() + "\n"
-    fun set(src: String) { Cfg.put("tr_src", src) }
+    fun set(src: String) { TrState.setSource(src) }   // (v1730 — 2a) الكاتب الوحيد في TrState
 
     /** (v1530) قرار زرار «ترجم» الواحد: مين يشتغل في كل وضع — المشغّل بينفّذه حرفيًا ومختبر في CI · (v1550) hardsubOnly = الجزء البصري مقصور على الهاردسب */
     class Start(val audio: Boolean, val visual: Boolean, val hardsubOnly: Boolean = false)

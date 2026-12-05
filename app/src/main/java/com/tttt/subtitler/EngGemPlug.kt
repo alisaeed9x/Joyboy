@@ -88,8 +88,12 @@ object GemPlug : EnginePlug {
             val src = p.getString("tr_src", "") ?: ""
             if (src != "audio" && src != "visual" && src != "hardsub") e.putString("tr_src", "audio")
             when (p.getString("e.gemini.vscope", "") ?: "") { "2" -> e.putString("e.gemini.vscope", "1"); "1" -> e.putString("e.gemini.vscope", "0"); else -> {} }
-            val sec = p.getString("tr_section", "") ?: ""
-            if (sec != "audio" && sec != "visual") e.putString("tr_section", "audio")
+            e.apply()
+        }
+        // (v1730 — 2a) مرة واحدة: tr_src=hardsub (عضو قديم) ← بصري بس + نطاق «هاردسب بس» (vscope=1). بعدها مفيش حاجة بتكتب hardsub والقراءة بتطبّعه
+        if (!p.getBoolean("mig_nohardsub_v1730", false)) {
+            val e = p.edit().putBoolean("mig_nohardsub_v1730", true)
+            if ((p.getString("tr_src", "") ?: "") == "hardsub") e.putString("tr_src", "visual").putString("e.gemini.vscope", "1")
             e.apply()
         }
         Quota.load = { p.getString("quota", "") ?: "" }

@@ -215,7 +215,7 @@ fun runAll(): Int {
         p.m.clear()
         p.m["tr_vkind"] = "hard"; p.m["tr_src"] = "hybrid"; p.m["vis_auto"] = "0"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1550 هجرة: tr_vkind=hard ← وضع هاردسب بس الجديد + الخانة مفعّلة", p.m["tr_src"] == "hardsub" && p.m["e.gemini.hardsub"] == "1" && !p.m.containsKey("tr_vkind") && !p.m.containsKey("vis_auto"))
+        chk("v1550 هجرة (v1730): tr_vkind=hard ← بصري + نطاق هاردسب بس (hardsub ما بيتكتبش) + الخانة مفعّلة", p.m["tr_src"] == "visual" && p.m["e.gemini.vscope"] == "1" && p.m["e.gemini.hardsub"] == "1" && !p.m.containsKey("tr_vkind") && !p.m.containsKey("vis_auto"))
         val before = LinkedHashMap(p.m); EngineCfg.migrate(p)
         chk("v1530 هجرة: idempotent — التشغيل التاني مابيغيّرش حاجة", p.m == before)
         p.m.clear(); p.m["e.gemini.hardsub"] = "1"
@@ -253,7 +253,7 @@ fun runAll(): Int {
         Cfg.put("tr_src", "visual"); snapF.set(Cfg, p.all)
         chk("v1530 زرار ترجم: بصري بس ← البصري بس (الصوت مابيشتغلش معاه)", SourceMode.get() == SourceMode.VISUAL && SourceMode.startPlan().let { !it.audio && it.visual })
         Cfg.put("tr_src", "hardsub"); snapF.set(Cfg, p.all)
-        chk("v1711 زرار ترجم: هاردسب بس ← بصري مقصور على الهاردسب", SourceMode.get() == SourceMode.HARDSUB && SourceMode.startPlan().let { !it.audio && it.visual && it.hardsubOnly })
+        chk("v1730 زرار ترجم: hardsub القديم المخزّن ← بيتطبّع بصري (النطاق من vscope)", SourceMode.get() == SourceMode.VISUAL && SourceMode.startPlan().let { !it.audio && it.visual && !it.hardsubOnly })
         Cfg.put("tr_src", "zzz"); snapF.set(Cfg, p.all)
         chk("v1530 زرار ترجم: قيمة غلط ← صوتي بس (آمن)", SourceMode.get() == SourceMode.AUDIO)
         // المفاتيح الموحدة: صوتي/بصري = الكل · هجين = ٧٥٪ صوت / ٢٥٪ بصري (البصري آخر القايمة) · مفتاح واحد بيخدم الاتنين
