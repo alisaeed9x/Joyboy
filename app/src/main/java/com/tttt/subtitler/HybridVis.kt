@@ -130,6 +130,27 @@ object HybridVis {
         return 2.0 * matches / ((na.length - 1) + (nb.length - 1))
     }
 
+    /** (v1723 — تقرير كلود ب٣) نفس النص؟ للنصوص القصيرة (<8 حروف) مسافة تحرير ≤1 بدل Dice: حرف واحد مختلف في نص من ٦ حروف كان بيدّي 0.6 فيتفصل كأنه نص جديد */
+    fun sameText(a: String, b: String): Boolean {
+        val na = normCmp(a); val nb = normCmp(b)
+        if (na == nb) return true
+        if (na.isEmpty() || nb.isEmpty()) return false
+        if (na.length < 8 || nb.length < 8) return lev1(na, nb)
+        return sim(a, b) >= MERGE_SIM
+    }
+
+    /** مسافة تحرير ≤1: استبدال أو حذف أو إضافة حرف واحد بس */
+    private fun lev1(a: String, b: String): Boolean {
+        val la = a.length; val lb = b.length
+        if (Math.abs(la - lb) > 1) return false
+        if (la == lb) { var d = 0; for (i in 0 until la) if (a[i] != b[i]) { if (++d > 1) return false }; return true }
+        var i = 0; var j = 0; var d = 0
+        while (i < la && j < lb) {
+            if (a[i] == b[j]) { i++; j++ } else { if (++d > 1) return false; if (la > lb) i++ else j++ }
+        }
+        return true
+    }
+
     /** مفتاح ثابت لكل «نص» (المحتوى + المكان) لتتبّع ظهوره واختفاءه ورجوعه */
     fun textKey(b: HBox): String =
         b.original.trim() + "__" + Math.round(b.x * 100f) + "_" + Math.round(b.y * 100f)
@@ -140,6 +161,8 @@ object HybridVis {
 /** الخريطة الزمنية للترجمات البصرية: مفتاحها startQ (ربع ثانية). كل العمليات synchronized لأن المسح والإرسال والعرض في خيوط مختلفة. */
 class HMap {
     private val map = TreeMap<Int, HSeg>()
+    /** (v1723 — تقرير كلود ب١) أقل مدة عرض: في هاردسب بس بيتحط ≥ خطوة المسح (الترجمة كانت بتظهر ١٫٧٥ث من كل ٣ث) */
+    var minDisplayQ = HybridVis.MIN_DISPLAY_Q
     private val events = ArrayList<HEvent>()
     private class TS(var firstSeenQ: Int, var lastSeenQ: Int, var lastEndQ: Int, var visible: Boolean, var appearances: Int)
     private val state = HashMap<String, TS>()
@@ -189,7 +212,7 @@ class HMap {
         for (p in places) {
             val s = map[p.qk] ?: continue
             var dup = false
-            for (e in s.boxes) if (e.original == p.box.original && e.x == p.box.x && e.y == p.box.y) { dup = true; break }
+            for (e in s.boxes) if (Math.abs(e.x - p.box.x) <= 0.03f && Math.abs(e.y - p.box.y) <= 0.03f && HybridVis.sameText(e.original, p.box.original)) { dup = true; break }   // (v1723) تكرار تقريبي مش مساواة تامة: اختلاف حرف في قراءة نفس الفريم مايعملش صندوقين
             if (!dup) { s.boxes.add(p.box); s.ver++ }
         }
         for (f in frames) {
@@ -209,7 +232,7 @@ class HMap {
         for (s in map.values) if (s.boxes.isNotEmpty()) filled.add(s)
         for (i in filled.indices) {
             val s = filled[i]
-            val desired = s.sq + HybridVis.MIN_DISPLAY_Q
+            val desired = s.sq + minDisplayQ
             val next = if (i + 1 < filled.size) filled[i + 1].sq else Int.MAX_VALUE
             val capped = Math.max(s.sq, Math.min(desired, next - 1))
             if (capped > s.eq) { s.eq = capped; s.ver++ }
@@ -225,24 +248,26 @@ class HMap {
             val b = sorted[i + 1]
             if (b.sq - a.eq > 4) { i++; continue }
             if (b.eq - a.sq > HybridVis.MAX_SEGMENT_Q) { i++; continue }
-            if (a.boxes.isEmpty() || a.boxes.size != b.boxes.size) { i++; continue }
+            if (a.boxes.isEmpty() || b.boxes.isEmpty()) { i++; continue }
+            // (v1723 — تقرير كلود ب٣) دمج صندوق-بصندوق من غير شرط تساوي العدد: كل صناديق الأصغر لازم تلاقي مطابق في الأكبر (قراءة ٣ نصوص ثم ٤ = نفس المشهد)
+            val small = if (a.boxes.size <= b.boxes.size) a.boxes else b.boxes
+            val big = if (a.boxes.size <= b.boxes.size) b.boxes else a.boxes
             val used = HashSet<Int>()
             var all = true
-            for (ba in a.boxes) {
+            for (ba in small) {
                 var bestJ = -1
-                var bestScore = -1.0
-                for (j in b.boxes.indices) {
+                for (j in big.indices) {
                     if (used.contains(j)) continue
-                    val bb = b.boxes[j]
-                    val s = HybridVis.sim(ba.original, bb.original)
+                    val bb = big[j]
                     val dx = Math.abs(ba.x - bb.x)
                     val dy = Math.abs(ba.y - bb.y)
-                    if (s >= HybridVis.MERGE_SIM && dx <= 0.12f && dy <= 0.12f && s > bestScore) { bestScore = s; bestJ = j }
+                    if (dx <= 0.12f && dy <= 0.12f && HybridVis.sameText(ba.original, bb.original)) { bestJ = j; break }
                 }
                 if (bestJ == -1) { all = false; break }
                 used.add(bestJ)
             }
             if (!all) { i++; continue }
+            if (a.boxes.size < b.boxes.size) { for (j in b.boxes.indices) if (!used.contains(j)) a.boxes.add(b.boxes[j]) }   // النص الزيادة (اتقرا متأخر) بينضم للمقطع المدموج
             a.eq = b.eq
             a.ver++
             map.remove(b.sq)
@@ -296,7 +321,7 @@ class HMap {
                 for (bb in b.boxes) {
                     var dup = false
                     for (ba in a.boxes) {
-                        if (HybridVis.sim(ba.original, bb.original) >= HybridVis.MERGE_SIM &&
+                        if (HybridVis.sameText(ba.original, bb.original) &&
                             Math.abs(ba.x - bb.x) <= 0.18f && Math.abs(ba.y - bb.y) <= 0.18f) { dup = true; break }
                     }
                     if (dup) removed = true else keep.add(bb)

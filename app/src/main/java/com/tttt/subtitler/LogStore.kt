@@ -26,6 +26,10 @@ object LogStore {
             if (dir != null) return
             val d = c.applicationContext.filesDir; dir = d
             val cf = File(d, "session_log.txt"); val pf = File(d, "prev_log.txt")
+            val p2 = File(d, "prev2_log.txt"); val p3 = File(d, "prev3_log.txt")
+            // (v1723 — تقرير كلود د) آخر ٣ جلسات محفوظة بدل واحدة: لوج جلسة الكراش كان بيضيع لو التطبيق اتفتح مرتين بعد القفل
+            try { if (p2.exists() && p2.length() > 0) p2.copyTo(p3, true) } catch (_: Exception) {}
+            try { if (pf.exists() && pf.length() > 0) pf.copyTo(p2, true) } catch (_: Exception) {}
             try { if (cf.exists() && cf.length() > 0) cf.copyTo(pf, true) } catch (_: Exception) {}
             try { out = FileOutputStream(cf, false); size = 0 } catch (_: Exception) {}
             add("🚀 جلسة جديدة · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
@@ -88,6 +92,10 @@ object LogStore {
     fun prevText(max: Int = 80_000): String {
         val d = dir ?: return ""
         return tail(File(d, "prev_log.txt"), max)
+    }
+    fun prev2Text(max: Int = 80_000): String {
+        val d = dir ?: return ""
+        return tail(File(d, "prev2_log.txt"), max)   // (v1723) الجلسة اللي قبل اللي فاتت
     }
     fun lastLines(text: String, n: Int): String = text.trimEnd().lines().takeLast(n).joinToString("\n")
     fun crashText(): String = dir?.let { d -> tail(File(d, "last_crash.txt"), 20_000).ifBlank { tail(File(d, "last_crash_seen.txt"), 20_000) } } ?: ""

@@ -259,7 +259,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     private fun bandOk(y: Float): Boolean { val lk = bandLock; return if (lk != null) Math.abs(y - lk) <= HARD_BAND_LOCK else y >= HARD_Y_BOT || y <= HARD_Y_TOP }
     /** نتيجة مقبولة بتقفل الشريط على الوسيط بعد أول HARD_LOCK_AFTER نتيجة */
     private fun bandFeed(y: Float) {
-        if (bandLock != null) { bandAcc++; return }
+        if (bandLock != null) { synchronized(bandYs) { bandAcc++; if (bandAcc >= 40) { bandAcc = 0; bandRej = 0 } }; return }   // (v1723 — تقرير كلود أ١+أ٢) العد جوه القفل (سباق التوازي) + نافذة منزلقة: تصفير كل ٤٠ قبول عشان قفل صحيح قديم ما يمنعش فك القفل لو الترجمة اتنقلت
         synchronized(bandYs) {
             bandYs.add(y)
             if (bandYs.size >= HARD_LOCK_AFTER) {
@@ -271,11 +271,13 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** (v1721) نتيجة مرفوضة بعد القفل: رفض عالي مع قبول قليل = القفل غلط ← فك وإعادة تجميع */
     private fun bandReject() {
         if (bandLock == null) return
-        bandRej++
-        if (bandRej >= 6 && bandRej > bandAcc * 2) {
-            bandLock = null; bandAcc = 0; bandRej = 0
-            synchronized(bandYs) { bandYs.clear() }
-            lg("📏 شريط الهاردسب اتفك (رفض متكرر بعد القفل — القفل كان غلط غالبًا) وبيتجمّع من الأول")
+        synchronized(bandYs) {   // (v1723 — تقرير كلود أ٢) العد وفك القفل بقوا جوه القفل (سباق التوازي)
+            bandRej++
+            if (bandRej >= 6 && bandRej > bandAcc * 2) {
+                bandLock = null; bandAcc = 0; bandRej = 0
+                bandYs.clear()
+                lg("📏 شريط الهاردسب اتفك (رفض متكرر بعد القفل — القفل كان غلط غالبًا) وبيتجمّع من الأول")
+            }
         }
     }
 
@@ -640,6 +642,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             if (queue.isNotEmpty()) {
                 val first = queue[0].t
                 due = if (live) pos - first >= 10.0 else first <= pos + DEADLINE
+                if (due && !live && queue.size < 6 && first > pos) due = false   // (v1723 — تقرير كلود ب٤) الفريمات لسه قدام مكان التشغيل والطابور صغير: استنى يتجمّع (أول الفيديو كان بيبعت طلب فريم-فريم)
                 if (!due && System.currentTimeMillis() - lastAddAt > 6000L) due = true   // مفيش فريمات جديدة بقالها فترة (إيقاف مؤقت)
             }
         }
@@ -649,7 +652,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** تحليل فريم واحد: تخطّي «لا تغيير» ← تخطّي «لا نص» ← طابور */
     private fun handleFrame(c: Cell, t: Double, span: Double) {
         val qk = Math.round(t * 4).toInt()
-        val sig = HybridVis.lumGrid(pixelsOf(c.bmp, HybridVis.DIFF_GRID))
+        val sigBmp = if (hardOnly()) Bitmap.createBitmap(c.bmp, 0, c.bmp.height / 2, c.bmp.width, c.bmp.height - c.bmp.height / 2) else c.bmp   // (v1723 — تقرير كلود ب١) ثبات الهاردسب بيتقاس على النص السفلي (شريط الترجمة) مش الصورة كلها — حركة الخلفية في الأنمي كانت بتمنع تمديد العرض دايمًا
+        val sig = HybridVis.lumGrid(pixelsOf(sigBmp, HybridVis.DIFF_GRID))
+        if (sigBmp !== c.bmp) try { sigBmp.recycle() } catch (_: Throwable) {}
         val diff = HybridVis.sigDiff(lastSig, sig)
         if (lastSig != null && diff < HybridVis.DIFF_THRESHOLD) {
             lg("SKIP @" + fx(t, 2) + "s — لا تغيير (" + fx(diff * 100, 1) + "%)")
@@ -784,13 +789,13 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     private fun doFlush(batch: List<QF>, g: Int) {
         val subs = ArrayList<List<QF>>()
         var i = 0
-        val sbSize = if (hardOnly()) HARD_BATCH else HybridVis.SUBBATCH_SIZE   // (v1720) هاردسب بس: المجموعة = ٢٠ فريم في شبكة واحدة — مفيش تقسيم ولا توازي جوه الباتش
+        val sbSize = if (hardOnly()) HARD_BATCH else HybridVis.SUBBATCH_SIZE   // (v1720) هاردسب بس: المجموعة = ١٢ فريم في شبكة واحدة (v1721: كانت ٢٠) — مفيش تقسيم ولا توازي جوه الباتش
         while (i < batch.size) { subs.add(batch.subList(i, Math.min(i + sbSize, batch.size))); i += sbSize }
         status = "👁 تحليل " + batch.size + " فريم (" + subs.size + " مجموعات)…"
         lg("🧠 تحليل " + batch.size + " فريم (" + subs.size + " مجموعات متوازية)…")
         val ths = ArrayList<Thread>()
         for (sb in subs) {
-            val t = Thread { try { doSub(sb, g) } catch (e: Throwable) { lg("⚠ مجموعة فريمات فشلت: " + (e.message ?: e.javaClass.simpleName).take(100)) } }   // (v287)
+            val t = Thread { try { doSub(sb, g) } catch (_: InterruptedException) {} catch (e: Throwable) { lg("⚠ مجموعة فريمات فشلت: " + (e.message ?: e.javaClass.simpleName).take(100)) } }   // (v287) · (v1723 — تقرير كلود ج) المقاطعة = إيقاف عادي (بدء OCR مثلًا) مش فشل مجموعة
             t.isDaemon = true; ths.add(t); t.start()
         }
         try { for (t in ths) t.join() } catch (e: InterruptedException) { for (x in ths) x.interrupt(); throw e }
@@ -841,6 +846,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                     lg("⚠ المفتاح …" + key.takeLast(4) + " مرفوض (" + e.code + "): " + (e.message ?: "").take(90))
                 } else { coolMs = 3_000L; lg("⚠ خطأ " + e.code + ": " + (e.message ?: "").take(90)) }
             } catch (e: java.io.IOException) {
+                if (!alive(g)) { pool.release(key, 0L); return }   // (v1723 — تقرير كلود ج) المسح اتوقف (بدء OCR/إيقاف): القطع ده مش «مشكلة اتصال» والرسالة كانت مضللة
                 last = e.message ?: "مشكلة اتصال"; coolMs = 1_500L; lg("⚠ مشكلة اتصال — بحاول تاني")
             } catch (e: InterruptedException) {
                 pool.release(key, 0L); throw e
@@ -880,6 +886,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             places.add(HPlace(f.qk, p.box.withBg(sampleBg(f.bmp, p.box.x, p.box.y, p.box.w, p.box.h))))
         }
         val noise = ArrayList<String>()
+        map.minDisplayQ = if (hardOnly()) (HARD_STEP * 4).toInt() else HybridVis.MIN_DISPLAY_Q   // (v1723 — تقرير كلود ب١) في هاردسب بس أقل مدة عرض ≥ خطوة المسح (٣ث): الترجمة كانت بتظهر ١٫٧٥ث من كل ٣ث
         map.apply(frs, places, noise)
         for (m in noise) lg(m)
         for (f in sb) markDone(f.t, f.t + f.span)
@@ -1085,6 +1092,19 @@ class VisualOverlay(ctx: Context) : View(ctx) {
     private class Anim(var box: VisBox, var from: Float, var to: Float, var t0: Long)
     private val anims = LinkedHashMap<String, Anim>()
     private fun keyOf(b: VisBox) = b.original + "|" + Math.round(b.x * 50) + "," + Math.round(b.y * 50)
+    /** (v1723 — تقرير كلود ب٣) مفتاح ثابت للصندوق: قراءة جديدة قريبة (نفس النص تقريبًا في نفس المكان) بتاخد مفتاح الصندوق الظاهر ويتحدّث نصه من غير fade-out/fade-in (وميض) */
+    private fun stableKey(x: VisBox, taken: HashSet<String>): String {
+        val k = keyOf(x)
+        if (anims.containsKey(k)) return k
+        var hit: String? = null
+        for ((ek, a) in anims) {
+            if (taken.contains(ek)) continue
+            val b = a.box
+            if (Math.abs(b.x - x.x) <= 0.06f && Math.abs(b.y - x.y) <= 0.06f && HybridVis.sameText(b.original, x.original)) { hit = ek; break }
+        }
+        if (hit != null) { val a = anims.remove(hit); if (a != null) anims[k] = a }
+        return k
+    }
     private fun curA(a: Anim, now: Long): Float { val k = ((now - a.t0).toFloat() / FADE_MS).coerceIn(0f, 1f); return a.from + (a.to - a.from) * (k * k * (3f - 2f * k)) }
     fun showBoxes(b: List<VisBox>) {
         if (b === boxes) return
@@ -1093,7 +1113,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         val now = android.os.SystemClock.uptimeMillis()
         val keep = HashSet<String>()
         for (x in b) {
-            val k = keyOf(x); keep.add(k)
+            val k = stableKey(x, keep); keep.add(k)
             val a = anims[k]
             if (a == null) anims[k] = Anim(x, 0f, 1f, now)
             else { a.box = x; if (a.to < 1f) { a.from = curA(a, now); a.to = 1f; a.t0 = now } }

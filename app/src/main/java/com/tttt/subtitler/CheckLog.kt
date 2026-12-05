@@ -149,7 +149,12 @@ object CheckLog {
         write(TOPIC_GENERAL, line(TOPIC_GENERAL, "event", "session.clear", "مسح التشيك لوج", "", "اتمسح", true))
     }
 
-    /** (v1722) تجميع نص التصدير كامل (كل الموضوعات مرتبة زمنيًا) — مشترك بين التحميل والمشاركة؛ null لو مفيش لوج */
+    private const val EXPORT_MAX = 5000   // (v1723 — تقرير كلود هـ) اللوج الأكبر بيتقصّ لآخر ٥٠٠٠ سطر بدل ما التجهيز يهنّج أو المشاركة تفشل
+
+    /** تشغيل على خيط الواجهة (الإشعارات والمشاركة) */
+    private fun uiRun(act: Activity, r: () -> Unit) { try { act.runOnUiThread { r() } } catch (_: Throwable) {} }
+
+    /** (v1722) تجميع نص التصدير كامل (كل الموضوعات مرتبة زمنيًا) — مشترك بين التحميل والمشاركة؛ null لو مفيش لوج. (v1723) سطور تشخيص + قص لآخر EXPORT_MAX سطر */
     private fun buildText(): String? {
         val d = dir ?: return null
         val sb = StringBuilder()
@@ -158,60 +163,81 @@ object CheckLog {
                 val files = d.listFiles()?.filter { it.name.startsWith("checklog-") && it.name.endsWith(".jsonl") }?.sortedBy { it.name } ?: emptyList()
                 val lines = ArrayList<String>()
                 for (f in files) f.useLines { ls -> ls.forEach { lines.add(it) } }
+                LogStore.add("📤 CheckLog: " + files.size + " ملف · " + lines.size + " سطر")
                 lines.sortBy { it.substringAfter("\"n\":").substringBefore(",").toLongOrNull() ?: 0L }
                 sb.append("# تشيك لوج · نسخة ").append(ver).append(" · جلسة ").append(sid).append('\n')
-                for (l in lines) sb.append(l).append('\n')
+                if (lines.size > EXPORT_MAX) sb.append("# ✂ اللوج اتقصّ لآخر ").append(EXPORT_MAX).append(" سطر من أصل ").append(lines.size).append('\n')
+                val from = if (lines.size > EXPORT_MAX) lines.size - EXPORT_MAX else 0
+                for (i in from until lines.size) sb.append(lines[i]).append('\n')
             } catch (_: Throwable) {}
         }
         return if (sb.isEmpty()) null else sb.toString()
     }
 
-    /** (v1722 — طلب علي) «تحميل التشيك لوج»: بيحفظ اللوج كملف في مكان معروف على الموبايل (Documents/JoyboyBackup) — علي صدّر وماجالوش حاجة لأن المشاركة كنص (EXTRA_TEXT) بتتقصّ بصمت في واتساب لما اللوج يطول */
+    /** (v1722 — طلب علي) «تحميل التشيك لوج»: بيحفظ اللوج كملف في مكان معروف على الموبايل (Documents/JoyboyBackup). (v1723 — تقرير كلود هـ) إشعار فوري + تجهيز في خيط خلفي (قراءة وترتيب اللوج الكبير كانت على خيط الواجهة وبتعلّق) + سطور تشخيص لكل خطوة */
     fun download(act: Activity) {
-        val txt = buildText()
-        if (txt == null) { try { Notice.show(act, if (dir == null) "التشيك لوج مش متاح" else "مفيش تشيك لوج لسه", 2000L) } catch (_: Throwable) {} ; return }
-        val name = "checklog-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
-        val bytes = txt.toByteArray(Charsets.UTF_8)
-        var saved = false
-        if (Build.VERSION.SDK_INT >= 29) {
-            try {
-                val cr = act.contentResolver
-                val rel = android.os.Environment.DIRECTORY_DOCUMENTS + "/JoyboyBackup/"
-                val col = android.provider.MediaStore.Files.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                val cv = android.content.ContentValues()
-                cv.put(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, name)
-                cv.put(android.provider.MediaStore.Files.FileColumns.MIME_TYPE, "text/plain")
-                cv.put(android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH, rel)
-                cr.insert(col, cv)?.let { u -> cr.openOutputStream(u, "wt")?.use { it.write(bytes) }; saved = true }
-            } catch (t: Throwable) { LogStore.err("CheckLog:download", t) }
-        } else {
-            try { act.externalMediaDirs?.firstOrNull { it != null }?.let { File(it, name).writeText(txt); saved = true } } catch (t: Throwable) { LogStore.err("CheckLog:download", t) }
-        }
-        if (saved) {
-            tap(TOPIC_GENERAL, "⬇ تحميل التشيك لوج", "الملف اتحفظ في Documents/JoyboyBackup")
-            try { Notice.show(act, "✅ اتحفظ: Documents/JoyboyBackup/" + name, 4000L) } catch (_: Throwable) {}
-        } else try { Notice.show(act, "فشل حفظ الملف", 2500L) } catch (_: Throwable) {}
+        try { Notice.show(act, "⏳ بجهّز التشيك لوج…", 6000L) } catch (_: Throwable) {}
+        LogStore.add("⬇ CheckLog: بدء تحميل التشيك لوج")
+        Thread {
+            val txt = buildText()
+            if (txt == null) { uiRun(act) { try { Notice.show(act, if (dir == null) "التشيك لوج مش متاح" else "مفيش تشيك لوج لسه", 6000L) } catch (_: Throwable) {} }; return@Thread }
+            LogStore.add("⬇ CheckLog: حجم النص " + txt.length + " حرف")
+            val name = "checklog-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
+            val bytes = txt.toByteArray(Charsets.UTF_8)
+            var saved = false
+            if (Build.VERSION.SDK_INT >= 29) {
+                try {
+                    val cr = act.contentResolver
+                    val rel = android.os.Environment.DIRECTORY_DOCUMENTS + "/JoyboyBackup/"
+                    val col = android.provider.MediaStore.Files.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                    val cv = android.content.ContentValues()
+                    cv.put(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, name)
+                    cv.put(android.provider.MediaStore.Files.FileColumns.MIME_TYPE, "text/plain")
+                    cv.put(android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH, rel)
+                    cr.insert(col, cv)?.let { u -> cr.openOutputStream(u, "wt")?.use { it.write(bytes) }; saved = true }
+                } catch (t: Throwable) { LogStore.err("CheckLog:download", t) }
+            } else {
+                try { act.externalMediaDirs?.firstOrNull { it != null }?.let { File(it, name).writeText(txt); saved = true } } catch (t: Throwable) { LogStore.err("CheckLog:download", t) }
+            }
+            LogStore.add("⬇ CheckLog: الحفظ " + (if (saved) "نجاح → Documents/JoyboyBackup/" + name else "فشل"))
+            uiRun(act) {
+                if (saved) {
+                    tap(TOPIC_GENERAL, "⬇ تحميل التشيك لوج", "الملف اتحفظ في Documents/JoyboyBackup")
+                    try { Notice.show(act, "✅ اتحفظ: Documents/JoyboyBackup/" + name, 6000L) } catch (_: Throwable) {}
+                } else try { Notice.show(act, "فشل حفظ الملف", 6000L) } catch (_: Throwable) {}
+            }
+        }.start()
     }
 
-    /** تصدير كل الموضوعات في ملف واحد ومشاركته — (v1722) بقى بيشارك ملف عبر FileProvider بدل EXTRA_TEXT: واتساب كان بيقص النص الطويل بصمت */
+    /** تصدير كل الموضوعات في ملف واحد ومشاركته — (v1722) بقى بيشارك ملف عبر FileProvider بدل EXTRA_TEXT · (v1723) إشعار فوري + تجهيز في خيط خلفي + سطور تشخيص قبل وبعد فتح المشاركة */
     fun export(act: Activity) {
-        val txt = buildText()
-        if (txt == null) { try { Notice.show(act, if (dir == null) "التشيك لوج مش متاح" else "مفيش تشيك لوج لسه", 2000L) } catch (_: Throwable) {} ; return }
-        try {
-            val f = File(act.cacheDir, "checklog-" + sid + ".txt")
-            f.writeText(txt)
-            val u = androidx.core.content.FileProvider.getUriForFile(act, act.packageName + ".fmprov", f)
-            val share = Intent(Intent.ACTION_SEND)
-            share.type = "text/plain"
-            share.putExtra(Intent.EXTRA_SUBJECT, "تشيك لوج Joyboy $ver")
-            share.putExtra(Intent.EXTRA_STREAM, u)
-            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            act.startActivity(Intent.createChooser(share, "📤 صدّر التشيك لوج"))
-            tap(TOPIC_GENERAL, "📤 تصدير التشيك لوج", "الملف يتشارك")
-        } catch (t: Throwable) { LogStore.err("CheckLog:export", t); try { Notice.show(act, "فشل التصدير", 2000L) } catch (_: Throwable) {} }
+        try { Notice.show(act, "⏳ بجهّز التشيك لوج…", 6000L) } catch (_: Throwable) {}
+        LogStore.add("📤 CheckLog: بدء تصدير التشيك لوج")
+        Thread {
+            val txt = buildText()
+            if (txt == null) { uiRun(act) { try { Notice.show(act, if (dir == null) "التشيك لوج مش متاح" else "مفيش تشيك لوج لسه", 6000L) } catch (_: Throwable) {} }; return@Thread }
+            LogStore.add("📤 CheckLog: حجم النص " + txt.length + " حرف")
+            try {
+                val f = File(act.cacheDir, "checklog-" + sid + ".txt")
+                f.writeText(txt)
+                val u = androidx.core.content.FileProvider.getUriForFile(act, act.packageName + ".fmprov", f)
+                LogStore.add("📤 CheckLog: الملف اتجهز (" + f.length() + " بايت) — فتح المشاركة")
+                uiRun(act) {
+                    try {
+                        val share = Intent(Intent.ACTION_SEND)
+                        share.type = "text/plain"
+                        share.putExtra(Intent.EXTRA_SUBJECT, "تشيك لوج Joyboy $ver")
+                        share.putExtra(Intent.EXTRA_STREAM, u)
+                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        act.startActivity(Intent.createChooser(share, "📤 صدّر التشيك لوج"))
+                        LogStore.add("📤 CheckLog: نافذة المشاركة اتفتحت")
+                        tap(TOPIC_GENERAL, "📤 تصدير التشيك لوج", "الملف يتشارك")
+                    } catch (t: Throwable) { LogStore.err("CheckLog:export", t); try { Notice.show(act, "فشل التصدير: " + (t.message ?: "").take(60), 6000L) } catch (_: Throwable) {} }
+                }
+            } catch (t: Throwable) { LogStore.err("CheckLog:export", t); uiRun(act) { try { Notice.show(act, "فشل التصدير: " + (t.message ?: "").take(60), 6000L) } catch (_: Throwable) {} } }
+        }.start()
     }
 
-    // ===== التسجيل الآلي (v1576): كل نقرة + كل تعديل إعداد بيتسجلوا لوحدهم من غير سطور لكل زرار =====
 
     /** بيتنادى من JoyApp.onCreate: بيلفّ Window.Callback بتاع كل شاشة بغلاف سلبي بيسجل النقرات (مش بيأثر على اللمس) */
     fun install(app: Application) {

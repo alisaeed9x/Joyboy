@@ -174,6 +174,7 @@ object LogZip {
                 java.util.zip.ZipOutputStream(t.stream).use { zo ->
                     put(zo, "01_log_current_session.txt", LogStore.header(act) + "\n\n" + LogStore.currentText(400_000))
                     LogStore.prevText(400_000).takeIf { it.isNotBlank() }?.let { put(zo, "02_log_previous_session.txt", it) }
+                    LogStore.prev2Text(400_000).takeIf { it.isNotBlank() }?.let { put(zo, "03_log_older_session.txt", it) }   // (v1723) آخر ٣ جلسات
                     videoRunLog.takeIf { it.isNotBlank() }?.let { put(zo, "03_log_this_video_run.txt", it) }
                     put(zo, "10_original.srt", PlayerLogic.toSrtOriginal(sorted, offsetMs))
                     put(zo, "11_original.txt", orig.joinToString("\n") { BatchExport.oneLine(it.original) } + "\n")

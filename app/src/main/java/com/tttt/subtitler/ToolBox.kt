@@ -59,6 +59,7 @@ object ToolBox {
     @Volatile private var hDia = 0L
     @Volatile private var hVad = 0L
     @Volatile private var hOcr = 0L
+    private var ocrRuns = 0   // (v1723 — تقرير كلود ج) عداد قراءات: أول nRun بيتسجّل قبل وبعد لتحديد مكان الكراش النيتف
 
     @Synchronized private fun dnzHandle(): Long {
         if (hDnz != 0L) return hDnz
@@ -107,7 +108,9 @@ object ToolBox {
         val detF = File(md, "det_v4.onnx"); val recFile = File(md, recF)
         LogStore.add("📷 OCR: تحميل الموديلات · det=" + (detF.length() / 1024) + "KB · rec(" + recF + ")=" + (recFile.length() / 1024) + "KB · dict=" + dictTxt.length + " حرف")
         if (detF.length() < 1_000_000L || recFile.length() < 1_000_000L) { LogStore.add("⚠ OCR: ملف موديل ناقص الحجم (تحميل متقطّع؟) — امسح «قراءة الترجمة المحروقة» من مركز الموديلات ونزّله من الأول"); return 0L }
+        LogStore.add("📷 OCR: nLoad بيبدأ (تهيئة المحرك النيتف)…")   // (v1723 — تقرير كلود ج) الكراش بيموت بعد تحميل الموديلات: السطور دي بتحدد أنهي خطوة بالظبط
         hOcr = try { OcrLib.nLoad(ld, detF.absolutePath, recFile.absolutePath, dictTxt) } catch (_: Throwable) { 0L }
+        LogStore.add("📷 OCR: nLoad خلص — handle=" + hOcr)
         return hOcr
     }
     /** (v1610) شرائح الكلام بالـVAD (ثواني أزواج بداية/نهاية) — لتخطّي الصمت في التشغيل. null لو الموديل مش جاهز أو فشل */
@@ -351,7 +354,12 @@ object ToolBox {
         if (mx > 1280) { val s = 1280f / mx; b = Bitmap.createScaledBitmap(b, (b.width * s).toInt(), (b.height * s).toInt(), true) }
         val px = IntArray(b.width * b.height)
         b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
-        return try { OcrLib.nRun(h, px, b.width, b.height).ifBlank { "（مفيش نص متعرّف عليه）" } } catch (t: Throwable) { "⚠ OCR فشل: " + (t.message ?: "").take(60) }
+        val first = ocrRuns == 0
+        if (first) LogStore.add("📷 OCR: أول nRun بيبدأ (أول قراءة فعلية للمحرك)…")   // (v1723)
+        val r = try { OcrLib.nRun(h, px, b.width, b.height).ifBlank { "（مفيش نص متعرّف عليه）" } } catch (t: Throwable) { "⚠ OCR فشل: " + (t.message ?: "").take(60) }
+        if (first) LogStore.add("📷 OCR: أول nRun خلص")
+        ocrRuns++
+        return r
     }
 
     // ── أزرار «جرّب» — عينات مصنوعة محليًا ونتيجة ظاهرة ──

@@ -559,7 +559,7 @@ class MainActivity : Activity() {
                     ui.text("سجل فحص تفاعلي: كل دوسة زرار أو حدث مهم بيتسجل — الزرار، المتوقع منه، اللي حصل فعلًا (✅/❌)، مع لوج فرعي لكل تجربة (بصري · تحميلات · مشغّل · تنقّل). صدّره وابعته بعد أي جلسة تجربة عشان يترفع على الريبو ويتقارن بتاريخ النسخ: هل الإصلاح اتصلح بجد؟ هل حاجة تانية باظت؟", 12f, th.muted),
                     ui.switchRow("سجّل تفاعلاتي (تشيك لوج)", Cfg.bool("checklog_on", true)) { Cfg.put("checklog_on", if (it) "1" else "0") },
                     ui.switchRow("مراقبة حية: بث اللوج لحظيًا أثناء الاستخدام (بيتفعّل برابط مؤقت بينتهي لوحده من ملف live.json على الريبو)", Cfg.bool("checklog_live", false)) { Cfg.put("checklog_live", if (it) "1" else "0"); if (it) CheckLog.syncLiveConfig(this) },
-                    ui.switchRow("لوج لايف على جيتهاب: كل أسطر التشيك لوج بتترفع لملف الجلسة على الريبو البرايفت كل ٤٥ ثانية", Cfg.bool("livelog_on", false)) { Cfg.put("livelog_on", if (it) "1" else "0") },   // (v1719)
+                    ui.switchRow("لوج لايف على جيتهاب: كل أسطر التشيك لوج بتترفع لملف الجلسة على الريبو البرايفت كل ٤٥ ثانية", Cfg.bool("livelog_on", false)) { Cfg.put("livelog_on", if (it) "1" else "0"); if (it && Cfg.str("livelog_token", "").isBlank()) try { Notice.show(this, "⚠ اللوج اللايف اتفعّل بس خانة التوكن فاضية — الرفع مش هيشتغل لحد ما تحطه في الحقل فوق", 6000L) } catch (_: Throwable) {} },   // (v1719) · (v1723 — تقرير كلود هـ) تنبيه صريح بدل الصمت
                     llTok,
                     llRepo,
                     ui.button("⬇ حمّل التشيك لوج", true) { CheckLog.download(this) },

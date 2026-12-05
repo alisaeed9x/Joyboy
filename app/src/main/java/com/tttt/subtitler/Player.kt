@@ -10682,6 +10682,7 @@ open class PlayerActivity : Activity(), Host {
             TrWizard.keyModeHook = { n -> applyKeyMode(n) }   // (v275)
             TrWizard.sourceHook = { ed -> if (ed) say("💾 اتحفظ: " + SourceMode.line()) else runVisualOnly(); try { applyChromeFn() } catch (_: Throwable) {} }   // (v291)
             TrWizard.visScopeHook = { visualScopeChanged() }   // (v1721) تغيير نطاق البصري من الويزرد بيمسح النتايج القديمة زي باقي الأماكن
+            LogStore.add("🧭 ويزرد الترجمة: هوكات المصدر/المفاتيح/النطاق اتسجّلت")   // (v1723 — تقرير كلود أ٣) تسجيل وقت تسجيل الهوك
             TrWizard.show(this, edit) { pl, save, start ->
                 if (save) TrWizard.save(pl)
                 if (start) runPlan(pl)
@@ -11351,6 +11352,7 @@ open class PlayerActivity : Activity(), Host {
         if (gone) { super.onDestroy(); return }
         try { TvModeFab.listeners.remove(tvNearCb) } catch (_: Throwable) {}
         try { KeysSync.confChanged = null } catch (_: Throwable) {}   // (v1603)
+        try { TrWizard.sourceHook = {}; TrWizard.visScopeHook = {}; TrWizard.keyModeHook = null } catch (_: Throwable) {}   // (v1723 — تقرير كلود أ٣) مسح هوكات الويزرد مع موت الشاشة — الـlambda كانت ماسكة الـPlayer بعد قفله (تسريب)
         try { volWatch?.stop(); volWatch = null } catch (_: Throwable) {}
         LogStore.add("🔚 onDestroy (isFinishing=$isFinishing)")
         NoticeLog.detach(this)
