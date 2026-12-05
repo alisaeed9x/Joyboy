@@ -3078,7 +3078,7 @@ open class PlayerActivity : Activity(), Host {
             if (!::engine.isInitialized) return
             val want = trIsTx(); val had = engine.transOnly
             val keepSkip = !want && engine.baseSkipped   // «لغة الفيديو هي لغتك»: الأصل بيتعرض لوحده — ماننطّش عليه
-            if (want != had && !keepSkip) {
+            if (TrPure.txSync(want, had, engine.baseSkipped) != had) {
                 engine.transOnly = want
                 try { fastTr?.transOnly = want } catch (_: Throwable) {}
                 if (!want) try { if (::engine.isInitialized && !remote) engine.origView = false } catch (_: Throwable) {}
@@ -3288,7 +3288,7 @@ open class PlayerActivity : Activity(), Host {
         }
         else {
             // (v399) استئناف: لو الوضع المحفوظ اتغيّر من ⚙/الإعدادات بعد الإيقاف بنطبّقه على المحرك قبل ما نكمّل (كان بيكمّل بالوضع القديم)
-            try { TrWizard.savedPlan()?.let { sp -> if (appliedSig.isNotEmpty() && planSig(sp) != appliedSig) { LogStore.add("🔄 الوضع المحفوظ اختلف عن اللي شغّال — بطبّقه قبل الاستئناف"); runPlanCore(sp, false) } } } catch (e: Throwable) { LogStore.err("Player:resumeSync", e) }
+            try { TrWizard.savedPlan()?.let { sp -> if (TrPure.armChanged(appliedSig, planSig(sp))) { LogStore.add("🔄 الوضع المحفوظ اختلف عن اللي شغّال — بطبّقه قبل الاستئناف"); runPlanCore(sp, false) } } } catch (e: Throwable) { LogStore.err("Player:resumeSync", e) }
             engine.userPaused = false
             engineKick(!auto)
         }
@@ -4137,7 +4137,7 @@ open class PlayerActivity : Activity(), Host {
                 if (v != null) { EngineRegistry.select(v.id); LogStore.add("🎯 قسم بصري: المحرك اتبدّل لمحرك بياخد صورة (" + v.nameAr + ")") }
                 else { SourceMode.set(SourceMode.AUDIO); LogStore.add("🎯 مفيش محرك بصري — رجعت للمصدر الصوتي") }
             }
-            if (sec == "audio" && (m == SourceMode.VISUAL || m == SourceMode.HARDSUB)) { SourceMode.set(SourceMode.AUDIO); LogStore.add("🎯 قسم صوتي: المصدر اتظبط على صوتي") }
+            if (TrPure.audioSectionResetsSource(sec, m)) { SourceMode.set(SourceMode.AUDIO); LogStore.add("🎯 قسم صوتي: المصدر اتظبط على صوتي") }
         } catch (e: Throwable) { LogStore.err("Player:secEnforce", e) }
     }
 
@@ -8670,8 +8670,8 @@ open class PlayerActivity : Activity(), Host {
         })
         engineStarted = false; updateTr()
         // «🌐 ترجمة وفرجة» من المتصفح: الترجمة تبدأ لوحدها من غير ما تدوس ▶ ترجمة
-        if (autoTr && !noSub && !askSaved && SourceMode.startPlan().audio) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني · (v1550) الشرط من خطة الوضع
-        else if (autoTr && !noSub && !askSaved && SourceMode.startPlan().visual && VisualMode.auto()) videoBoxRef.post { if (!isFinishing && !isDestroyed && !pendingYt) startVisualNow("autoTr") }   // (v1711 — مراجع علي ١٤) «ترجمة وفرجة» وآخر مصدر بصري: البصري يبدأ لو تشغيله التلقائي مفعّل بدل الزرار الميت
+        if (TrPure.autoStart(autoTr, noSub, askSaved, SourceMode.startPlan().audio, SourceMode.startPlan().visual) { VisualMode.auto() } == TrPure.Auto.AUDIO) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني · (v1550) الشرط من خطة الوضع
+        else if (TrPure.autoStart(autoTr, noSub, askSaved, SourceMode.startPlan().audio, SourceMode.startPlan().visual) { VisualMode.auto() } == TrPure.Auto.VISUAL) videoBoxRef.post { if (!isFinishing && !isDestroyed && !pendingYt) startVisualNow("autoTr") }   // (v1711 — مراجع علي ١٤) «ترجمة وفرجة» وآخر مصدر بصري: البصري يبدأ لو تشغيله التلقائي مفعّل بدل الزرار الميت
     }
 
     /** (v118) تبديل جودة يوتيوب في نفس المكان من غير ما التشغيل يتقطع كتير. الجودة بتتحفظ للفيديوهات الجاية (داتا أقل) */
@@ -9108,9 +9108,9 @@ open class PlayerActivity : Activity(), Host {
                 try { player.release() } catch (_: Throwable) {}
                 buildPlayer(); initEngine()
                 try { refreshList(); updateTr() } catch (_: Throwable) {}
-                val autoOk = autoTr && !noSub && !askSaved && SourceMode.startPlan().audio   // (v1550) الشرط من خطة الوضع
+                val autoOk = TrPure.autoStart(autoTr, noSub, askSaved, SourceMode.startPlan().audio, SourceMode.startPlan().visual) { VisualMode.auto() } == TrPure.Auto.AUDIO   // (v1550) الشرط من خطة الوضع
                 if (autoOk) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed) beginTranslate(auto = true) }
-                else if (autoTr && !noSub && !askSaved && SourceMode.startPlan().visual && VisualMode.auto()) videoBoxRef.post { if (!isFinishing && !isDestroyed) startVisualNow("autoTr") }   // (v1711 — مراجع علي ١٤)
+                else if (TrPure.autoStart(autoTr, noSub, askSaved, SourceMode.startPlan().audio, SourceMode.startPlan().visual) { VisualMode.auto() } == TrPure.Auto.VISUAL) videoBoxRef.post { if (!isFinishing && !isDestroyed) startVisualNow("autoTr") }   // (v1711 — مراجع علي ١٤)
             }
         }.apply { isDaemon = true }.start()
     }

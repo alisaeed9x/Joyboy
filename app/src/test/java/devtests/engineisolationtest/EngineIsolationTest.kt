@@ -296,6 +296,7 @@ fun runAll(): Int {
         }
     }
     bad += devtests.trpuretest.TrPureTable.run()   // (v1728) جدول توصيف قرارات الترجمة (TrPure) بيتشغّل مع بوابة العزل الموجودة في CI من غير تعديل build.yml
+    bad += devtests.trpuretest.TrPureExtras.run()   // (v1729) إضافات J: البدء التلقائي + الاستئناف + القسم الصوتي + مصفوفة الأبواب
     println("PASS=$okN FAIL=$bad")
     return bad
 }

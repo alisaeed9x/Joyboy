@@ -84,4 +84,18 @@ object TrPure {
     /** سلسلة «ترجم بـX»: engineStart ← runPlanCore يضبط transOnly=plan.only(false) ← beginTranslate يعمل syncTxFlag. النتيجة النهائية = القرار الأخير (النوع المحفوظ) */
     fun transOnlyAfterTranslateChain(planOnly: Boolean, savedKind: String, baseSkipped: Boolean): Boolean =
         txSync(isTx(savedKind), planOnly, baseSkipped)
+
+    /** (v1729 — من نسخة J) Player.trSectionEnforce(): قسم صوتي ومصدر محفوظ بصري/هاردسب ← المصدر يترجّع صوتي */
+    fun audioSectionResetsSource(section: String, src: String): Boolean = section == "audio" && (src == VISUAL || src == HARDSUB)
+
+    /** (v1729 — من نسخة J) البدء التلقائي عند فتح الفيديو: الشرط كان مكرر في موضعين في Player. visualAuto كسولة: بتتقيّم بس لو الصوتي مش المطلوب */
+    enum class Auto { NONE, AUDIO, VISUAL }
+    fun autoStart(autoTr: Boolean, noSub: Boolean, askSaved: Boolean, planAudio: Boolean, planVisual: Boolean, visualAuto: () -> Boolean): Auto = when {
+        autoTr && !noSub && !askSaved && planAudio -> Auto.AUDIO
+        autoTr && !noSub && !askSaved && planVisual && visualAuto() -> Auto.VISUAL
+        else -> Auto.NONE
+    }
+
+    /** (v1729 — من نسخة J) استئناف: الخطة المحفوظة اختلفت عن المطبّقة ووفيه تطبيق سابق */
+    fun armChanged(appliedSig: String, sigNow: String): Boolean = appliedSig.isNotEmpty() && sigNow != appliedSig
 }
