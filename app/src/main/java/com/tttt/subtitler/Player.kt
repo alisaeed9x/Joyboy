@@ -778,11 +778,6 @@ open class PlayerActivity : Activity(), Host {
                     }
                 }
                 else if (a.startsWith("mset:")) runOnUiThread { try { remoteMset(a.substring(5)) } catch (e: Throwable) { LogStore.err("Player:rmset", e) } }   // (v762) ⚙ إعدادات الترجمة من الموبايل: «mset:lang:en» / model / aud / dual / swap / term
-                else if (a.startsWith("subnet:")) subNet(a.substring(7))   // (v746)
-                else if (a.startsWith("subhunt:")) subHunt(a.substring(8).toIntOrNull() ?: 0)
-                else if (a == "subalign") subAlignRun(false)
-                else if (a.startsWith("subfile:")) sfRemote(a)
-                else if (a.startsWith("sfgo:")) sfGo(a)
                 else if (a.startsWith("dialect:") || a.startsWith("tone:") || a.startsWith("ai:")) {
                     if (!(::engine.isInitialized && engineStarted)) say("✨ ابدأ الترجمة الأول")
                     else if (a.startsWith("dialect:")) dialectPick(a.substring(8))
@@ -935,25 +930,7 @@ open class PlayerActivity : Activity(), Host {
     @Volatile private var softSubVal = false
     @Volatile private var softSubBusy = false
     /** (v1388) الفحص بقى على خيط خلفية بنتيجة متخزنة — كان بيعدّ ملفات الفولدر على خيط الواجهة مع كل updateTr ويعلّق المشغّل عند الفتح (⛔ الواجهة واقفة في اللوج) */
-    private fun hasSoftSubNow(): Boolean {
-        val u = uri?.toString() ?: ""
-        if (u.isNotEmpty() && sfDoneUri == u) return true
-        if (u != softSubKey && !softSubBusy) {
-            softSubBusy = true
-            Thread {
-                val r = try {
-                    val sc = sfSidecar()
-                    val ours = sc != null && SrtWriter.isOurs(this, sc)
-                    val realSide = if (sc == null) false else if (!ours) true else subCands().any { f -> !SrtWriter.isOurs(this, f) }
-                    realSide || castSubFile?.exists() == true || mobileSub?.exists() == true || (sfNativeCount() - (if (ours) 1 else 0)) > 0
-                } catch (_: Throwable) { false }
-                softSubVal = r; softSubKey = u; softSubBusy = false
-                try { runOnUiThread { if (!isFinishing && !isDestroyed) updateTr() } } catch (_: Throwable) {}   // حدّث سطر «ترجم» بعد ما الفحص يخلص
-            }.start()
-        }
-        val cached = u.isNotEmpty() && u == softSubKey && softSubVal
-        return try { cached || castSubFile?.exists() == true || mobileSub?.exists() == true } catch (_: Throwable) { cached }   // الكاست/الموبايل لايف (فحص رخيص) عشان يظهروا فورًا
-    }
+    private fun hasSoftSubNow(): Boolean = false   // (v1746) السوفت صب اتشال
     private fun softSubBust() { softSubKey = "" }   // بعد اختيار/استيراد/إزالة ملف ترجمة: الفحص يتعاد
     private fun modeLabelNow(): String = try {
         if (!engineStarted && sfDoneLabel.isNotEmpty() && sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")) sfDoneLabel else modeName()
@@ -1736,11 +1713,8 @@ open class PlayerActivity : Activity(), Host {
         val p = a.split(":")
         val eng = sfEngId(p.getOrNull(2))
         when (p.getOrNull(1)) {
-            "soft" -> sfRun("soft", eng)
-            "pick" -> sfPickFile(eng)
             "hard" -> sfHard()
             "off" -> { sfStopLive(); say("⏹ اتوقفت") }
-            "dlg" -> subFileDialog(window.decorView)
         }
     }
 
@@ -2701,15 +2675,8 @@ open class PlayerActivity : Activity(), Host {
     private fun natStyle(base: SubStyle): SubStyle = if (natShown) base.copy(uniOn = true, uniColor = "#FFFFFF") else base
     /** ملف ترجمة جنب الفيديو المحلي (نفس الاسم .srt/.ass/.ssa/.vtt/.ttml، أو name.ar.srt)؛ العربي أولًا */
     private fun findSidecar(u: Uri): java.io.File? = SubSidecar.find(this, u)   // (v676) المنطق اتنقل لـ SubSidecar (CastServer.kt) عشان الموبايل يلاقي نفس ملف الترجمة ويبعته للتلفزيون
-    private fun mediaItemFor(u: Uri): MediaItem {
-        val sc = findSidecar(u) ?: return MediaItem.fromUri(u)
-        return try {
-            val mime = when (sc.extension.lowercase()) { "ass", "ssa" -> androidx.media3.common.MimeTypes.TEXT_SSA; "vtt" -> androidx.media3.common.MimeTypes.TEXT_VTT; "ttml" -> androidx.media3.common.MimeTypes.APPLICATION_TTML; else -> androidx.media3.common.MimeTypes.APPLICATION_SUBRIP }
-            val cfg = MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(sc)).setMimeType(mime).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
-            log("💬 لقيت ملف ترجمة جنب الفيديو: ${sc.name}")
-            MediaItem.Builder().setUri(u).setSubtitleConfigurations(listOf(cfg)).build()
-        } catch (e: Throwable) { LogStore.err("Player:sidecar2", e); MediaItem.fromUri(u) }
-    }
+    /** (v1746 — قرار علي 1:01ص: السوفت صب اتشال) الفيديو بيتفتح من غير ما نلزق ملف ترجمة جنبه */
+    private fun mediaItemFor(u: Uri): MediaItem = MediaItem.fromUri(u)
     var offsetMs = 0L; var speed = 1f; var fit = 0; var fsFit = 2; var fitFsB: TextView? = null
     var ccSync: (() -> Unit)? = null   // (v1138) أي تغيير في ccOn (من أي مكان في الكود) بيحدّث شكل زرار CC
     var ccOn = true
@@ -3340,19 +3307,18 @@ open class PlayerActivity : Activity(), Host {
         // (v1137) ➕ استيراد ملف ترجمة من بره + CC برقم عدد ملفات الترجمة المتاحة (مرسومين باليد) — جنب زرار الترجمة/الإعدادات
         val plusB = PlusView(this).apply {
             background = ui.box(0xFF363636.toInt(), 0x33FFFFFF, if (compact) 8 else 10); isClickable = true; isFocusable = true
-            contentDescription = "إضافة ملف ترجمة من بره"; setOnClickListener { subImport() }
+            contentDescription = "إضافة ملف ترجمة من بره"
         }
         val subB = SubBadgeView(this).apply {
             background = ui.box(0xFF363636.toInt(), 0x33FFFFFF, if (compact) 8 else 10); isClickable = true; isFocusable = true
             contentDescription = "ملفات الترجمة المتاحة"; visibility = View.GONE
         }
-        subB.setOnClickListener { subSelectSheet(subB) }
         fun paintSub() {
-            val n = if (uri != null) subCands().size else 0
+            val n = 0   // (v1746) السوفت صب اتشال
             subB.count = n; subB.off = (uri?.let { SubSel.choice(this, it) == SubSel.NONE } ?: false) || sfHideNative
             subB.visibility = if (n > 0) View.VISIBLE else View.GONE
             ccV.on = ccOn   // (v1138)
-            plusB.visibility = if (uri != null && !webVid) View.VISIBLE else View.GONE
+            plusB.visibility = View.GONE   // (v1746)
         }
         var lgRef: TextView? = null
         val lgB = b("🌐", 0xFF363636.toInt()) { lgRef?.let { langPopup(it) } }
@@ -9112,9 +9078,6 @@ open class PlayerActivity : Activity(), Host {
                 } else if (studioApplied) {
                     say("🎙 ترجمة الاستوديو شغّالة (" + studioAppliedN + " جملة)")
                 }
-                if (!sfShown && ::engine.isInitialized && engine.subs.isNotEmpty()) {
-                    try { if (sfSidecar() != null) sfShown = true } catch (_: Throwable) {}
-                }
                 if (pendingBegin) { pendingBegin = false; trAsked = pendingAsked; pendingAsked = false; val pr = pendingReq; pendingReq = null; if (pr != null) startTranslation(pr) else beginTranslate() }
             }
         }.apply { isDaemon = true }.start()
@@ -9985,9 +9948,8 @@ open class PlayerActivity : Activity(), Host {
             swapVideo(u)
         }
         if (r == 9 && c == RESULT_OK) d?.data?.let { u ->
-            sfRun("soft", autoEng(), u, -1, true)   // (v667) أول ما تستورد ملف ترجمة (SRT/ASS/VTT) بيترجمه فورًا ويشغّله مكان الأصلي
+            say("ملف الترجمة اتشال من البرنامج")   // (v667) أول ما تستورد ملف ترجمة (SRT/ASS/VTT) بيترجمه فورًا ويشغّله مكان الأصلي
         }
-        if (r == 41 && c == RESULT_OK) d?.data?.let { u -> sfRun("soft", sfPickEng, u, -1, true) }   // (v529) ملف ترجمة اخترته من الجهاز
         if (r == 32) {
             val t = pendingOrigSrt; pendingOrigSrt = null
             if (c == RESULT_OK && t != null) d?.data?.let { u ->
