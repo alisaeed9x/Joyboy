@@ -671,7 +671,7 @@ open class PlayerActivity : Activity(), Host {
         if (a.startsWith("pm_")) { rcPmOpen(a.removePrefix("pm_"), anchor); return true }
         if (a == "pick") { rcPmPick(v.toInt()); return true }
         if (a.startsWith("tr_")) { trAsked = true; h.removeCallbacks(trAskedClear); h.postDelayed(trAskedClear, 1500L) }   // (v1712 — #32) تايمر واحد بيتجدد: الأمر التاني ما بيتصفّرش من تايمر الأول   // (v685) الأوامر من الموبايل ما تفتحش سؤال على شاشة التلفزيون
-        if (EngineRegistry.isRemotePreset(a)) { remoteTrGuarded { trAsked = true; h.post { EngineRegistry.applySpeedPreset(a); engineStart() } } }   // (v1468) البريستات في EngineRegistry · (v1043) الاختيار بيتعمل على الموبايل · (v1515) التوكنز معرّفة في الريجستري (R8)
+        if (EngineRegistry.isRemotePreset(a)) { remoteTrGuarded { trAsked = true; h.post { TrState.applySpeedPreset(a); engineStart() } } }   // (v1468) البريستات في EngineRegistry · (v1043) الاختيار بيتعمل على الموبايل · (v1515) التوكنز معرّفة في الريجستري (R8)
         else when (a) {
             "tr_cont" -> { trAsked = true; beginTranslate() }
             "tr_here" -> { trAsked = true; trHere = true; beginTranslate() }
@@ -4175,14 +4175,14 @@ open class PlayerActivity : Activity(), Host {
             val tl = try { ToolBox.status(cur.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
             TrPage(title = "الإعدادات · الترجمة", cards = listOf(listOf(
                 TrRow("المحرك الافتراضي", "", cur.nameAr, onClick = {
-                    if (audioEngs.isNotEmpty()) { val i = audioEngs.indexOfFirst { it.id == cur.id }; val b = TrState.setEngine(audioEngs[(i + 1) % audioEngs.size].id, TrState.Origin.DEFAULTS); run { val sp = Cfg.str("eng_" + b.id + "_spd", ""); if (sp.isNotBlank()) when (sp.toIntOrNull() ?: 1) { 0 -> { EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_bal", "0") }; 1 -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "1") }; else -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "0") } }; val dlv = Cfg.str("eng_" + b.id + "_dia", ""); if (dlv.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && b.caps.dialect) { if (dlv == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dlv); TrProfile.setMode(TrProfile.DIA) }; try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} } }; try { TrProfile.save() } catch (_: Throwable) {}; try { if (!engineStarted) syncSessionToEngine() } catch (_: Throwable) {}; try { updateTr() } catch (_: Throwable) {}; again() }   // (v1711 — مراجع علي ١٠) الافتراضي بيثبت: بروفايل + جلسة + لهجة المحرك
+                    if (audioEngs.isNotEmpty()) { val i = audioEngs.indexOfFirst { it.id == cur.id }; val b = TrState.setEngine(audioEngs[(i + 1) % audioEngs.size].id, TrState.Origin.DEFAULTS); loadEng(b.id); try { TrProfile.save() } catch (_: Throwable) {}; try { if (!engineStarted) syncSessionToEngine() } catch (_: Throwable) {}; try { updateTr() } catch (_: Throwable) {}; again() }   // (v1711 — مراجع علي ١٠) الافتراضي بيثبت: بروفايل + جلسة + لهجة المحرك
                 }),
                 TrRow("القسم الافتراضي", secNames.joinToString(" · "), secNames[secIx], onClick = { val k = secKeys[(secIx + 1) % 2]; TrState.setSection(k); again() }),   // (v1730 — 2a) تبديل القسم من TrState بس
                 TrRow("مترجم التفريغ الافتراضي", "", trShortTr(TrRouter.chosen()), onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trTranslatorSheet { h.post { trSettingsDefaultsSheet() } } } }),
                 TrRow("اللهجة", ds.joinToString(" · "), cd, onClick = {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
-                    if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }
-                    Cfg.put("eng_" + cur.id + "_dia", dl)   // (v1711 — مراجع علي ١٠) اللهجة الافتراضية بتتسجّل للمحرك الحالي — loadEng كان بيرجّع القديمة أول ما تختاره في الشيت
+                    TrState.applyDialectChoice(dl)
+                    TrState.rememberDialect(cur.id, dl)   // (v1711 — مراجع علي ١٠) اللهجة الافتراضية بتتسجّل للمحرك الحالي — loadEng كان بيرجّع القديمة أول ما تختاره في الشيت
                     try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
                     try { TrProfile.save() } catch (_: Throwable) {}; again()
                 }),
@@ -4240,22 +4240,6 @@ open class PlayerActivity : Activity(), Host {
         lateinit var dlg: android.app.Dialog
         fun closeSheet() { try { dlg.dismiss() } catch (_: Throwable) {} }
         fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }
-        fun engKey(k: String, n: String) = "eng_" + k + "_" + n
-        fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
-        fun speedNow(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
-        fun setSpeedSt(st: Int) {
-            when (st) {
-                0 -> { EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_bal", "0") }
-                1 -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "1") }
-                else -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "0") }
-            }
-            try { updateTr() } catch (_: Throwable) {}; paintSave()
-        }
-        fun loadEng(k: String) {
-            val sp = Cfg.str(engKey(k, "spd"), ""); if (sp.isNotBlank()) setSpeedSt(sp.toIntOrNull() ?: 1)
-            val dl = Cfg.str(engKey(k, "dia"), "")
-            if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && EngineRegistry.byId(k)?.caps?.dialect == true) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
-        }
         fun selectEng(kind: String, origin: TrState.Origin = TrState.Origin.USER) {
             TrState.setEngine(kind, origin).let { b -> say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1711 — مراجع علي ٧) الرسالة حسب نوع المحرك
             loadEng(kind)
@@ -4305,7 +4289,7 @@ open class PlayerActivity : Activity(), Host {
                 if (plug.speedPresets.isEmpty() || !SourceMode.startPlan().audio) return emptyList()
                 val names = listOf("سريع", "متوازن", "دقيق")
                 val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
-                return listOf(TrRow("السرعة", names.joinToString(" · "), names[cur], onClick = { val n = (cur + 1) % 3; Cfg.put(engKey(plug.id, "spd"), n.toString()); setSpeedSt(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }))
+                return listOf(TrRow("السرعة", names.joinToString(" · "), names[cur], onClick = { val n = (cur + 1) % 3; TrState.rememberSpeed(plug.id, n); setSpeedSt(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }))
             }
             fun dialectRow(plug: EnginePlug): List<TrRow> {
                 if (!plug.caps.dialect) return emptyList()
@@ -4314,8 +4298,8 @@ open class PlayerActivity : Activity(), Host {
                 val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"
                 return listOf(TrRow("اللهجة", ds.joinToString(" · "), if (tx) "—" else cd, onClick = {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
-                    Cfg.put(engKey(plug.id, "dia"), dl); val pd = curEngDia(); val pm = TrProfile.uiMode()
-                    if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }
+                    TrState.rememberDialect(plug.id, dl); val pd = curEngDia(); val pm = TrProfile.uiMode()
+                    TrState.applyDialectChoice(dl)
                     engSync(); updateTr(); trLiveApply("dia", pm, pd); paintSave(); again()
                 }))
             }
@@ -4388,34 +4372,17 @@ open class PlayerActivity : Activity(), Host {
             fun build() {
                 col.removeAllViews()   // (v1374 — بطلب علي) إعادة بناء المحتوى في نفس الشيت من غير وميض قفل/فتح
                 fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
-                fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
                 fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
                 val sttSel = EngineRegistry.current().id   // (v1468) المحرك الحالي من الريجستري
                 var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
                 if (!land) col.addView(shHead("المحرك والترجمة", ""))
 
-                fun speedNow(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
-                fun setSpeedSt(st: Int) {
-                    when (st) {
-                        0 -> { EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_bal", "0") }
-                        1 -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "1") }
-                        else -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "0") }
-                    }
-                    try { updateTr() } catch (_: Throwable) {}; paintSave()
-                }
 
                 fun setModeChip(mm: Int) {
                     val prevM = TrProfile.uiMode(); if (mm == prevM) return
                     val pd = curEngDia(); TrProfile.setMode(mm); engSync(); updateTr(); trLiveApply("mode", prevM, pd); paintSave(); again()
                 }
 
-                fun engKey(k: String, n: String) = "eng_" + k + "_" + n
-                /** (v1440) سرعة ولهجة كل محرك محفوظين لوحدهم؛ المحرك المختار بس هو اللي بيتطبّق على المفاتيح الشغّالة */
-                fun loadEng(k: String) {
-                    val sp = Cfg.str(engKey(k, "spd"), ""); if (sp.isNotBlank()) setSpeedSt(sp.toIntOrNull() ?: 1)
-                    val dl = Cfg.str(engKey(k, "dia"), "")
-                    if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && EngineRegistry.byId(k)?.caps?.dialect == true) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
-                }
                 fun selectEngine(kind: String, origin: TrState.Origin = TrState.Origin.USER) {
                     TrState.setEngine(kind, origin).let { b -> say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1491) الاختيار بيتكتب في engine_id · (v1711) الرسالة حسب النوع
                     loadEng(kind)   // (v1440) المحرك بيرجّع سرعته ولهجته المحفوظة
@@ -4490,7 +4457,7 @@ open class PlayerActivity : Activity(), Host {
                     if (!audioOff && plug.speedPresets.isNotEmpty()) {   // (v1561) السرعة للصوتي بس — «بصري بس» مفيش صوت فمفيش سرعة
                         panel.addView(csec("السرعة"))
                         val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
-                        panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> Cfg.put(engKey(kind, "spd"), st.toString()); setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() })
+                        panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> TrState.rememberSpeed(kind, st); setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() })
                     }
                     val tx = TrProfile.uiMode() == TrProfile.TX
                     if (plug.caps.dialect && section == "audio") {   // (v1532) · (v1709) اللهجة في تاب صوتي بس زي الموكاب كان «{» لوحده من وقت فصل المحركات — قسم اللهجة ماكانش بيترسم خالص؛ دلوقتي بيظهر للمحرك اللي بيدعم لهجة بس
@@ -4498,7 +4465,7 @@ open class PlayerActivity : Activity(), Host {
                         val ds = listOf("فصحى") + TrProfile.dialects()
                         val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"
                         val fl = shFlow()
-                        for (dl in ds) fl.addView(mchip(dl, !tx && dl == cd) { Cfg.put(engKey(kind, "dia"), dl); val pd = curEngDia(); val pm = TrProfile.uiMode(); if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync(); updateTr(); trLiveApply("dia", pm, pd); paintSave(); again() }, clp())
+                        for (dl in ds) fl.addView(mchip(dl, !tx && dl == cd) { TrState.rememberDialect(kind, dl); val pd = curEngDia(); val pm = TrProfile.uiMode(); TrState.applyDialectChoice(dl); engSync(); updateTr(); trLiveApply("dia", pm, pd); paintSave(); again() }, clp())
                         panel.addView(fl, LinearLayout.LayoutParams(-1, -2))
                     }
                     if (section == "audio") panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })   // (v1709 — علي) تفريغ بس جوه صوتي بس
@@ -4843,13 +4810,14 @@ open class PlayerActivity : Activity(), Host {
 
 
     /** (v762) أوامر ورقة ⚙ إعدادات الترجمة اللي على الموبايل — بتتطبّق هنا من غير ما تفتح أي قايمة على شاشة التلفزيون */
-    private fun rSetSpeed(st: Int) {
-        when (st) {
-            0 -> { EngineRegistry.cfg().put("fastmode", "1"); EngineRegistry.cfg().put("tr_bal", "0") }
-            1 -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "1") }
-            else -> { EngineRegistry.cfg().put("fastmode", "0"); EngineRegistry.cfg().put("tr_bal", "0") }
-        }
-        try { updateTr() } catch (_: Throwable) {}; try { TrProfile.save() } catch (_: Throwable) {}
+    // (v1732 — المرحلة 2c) مساعدات السرعة/اللهجة: نسخة واحدة (كانت ٤ نسخ: شيت طولي + أفقي + صف الافتراضيات + الريموت). المنطق في TrState
+    private fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
+    private fun speedNow(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
+    private fun setSpeedSt(st: Int) { TrState.setSpeedLive(st); try { updateTr() } catch (_: Throwable) {}; try { TrProfile.save() } catch (_: Throwable) {} }
+    private fun loadEng(k: String) {
+        val r = TrState.loadEngineMemory(k)
+        if (r.speed) { try { updateTr() } catch (_: Throwable) {}; try { TrProfile.save() } catch (_: Throwable) {} }
+        if (r.dialect) engSync()
     }
     private fun remoteMset(c: String) {
         val k = c.substringBefore(':'); val v = c.substringAfter(':', "")
@@ -4864,9 +4832,7 @@ open class PlayerActivity : Activity(), Host {
             // (v1602) أوامر شاشة المحرك والترجمة من الريموت — نفس أثر الدوسات في trSettingsV2
             "eng" -> try {
                 val b = TrState.setEngine(v, TrState.Origin.REMOTE); say(b.label() + " بيفرّغ الصوت")   // (v1731 — 2b) الريموت بقى يمسح ذاكرة المحرك الصوتي زي الشيت (F05)
-                val sp = Cfg.str("eng_" + v + "_spd", ""); if (sp.isNotBlank()) rSetSpeed(sp.toIntOrNull() ?: 1)
-                val dl = Cfg.str("eng_" + v + "_dia", "")
-                if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && b.caps.dialect) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) } }
+                loadEng(v)   // (v1732 — 2c) سرعة ولهجة المحرك من ذاكرته — نسخة واحدة
                 if (!b.caps.dialect && TrProfile.uiMode() == TrProfile.DIA) TrProfile.setMode(TrProfile.MSA)
                 try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
                 try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }
@@ -4875,8 +4841,8 @@ open class PlayerActivity : Activity(), Host {
             } catch (e: Throwable) { LogStore.err("Player:reng", e) }
             "mode" -> { val mm = when (v.toIntOrNull() ?: 1) { 0 -> TrProfile.TX; 2 -> TrProfile.DIA; else -> TrProfile.MSA }; val prevM = TrProfile.uiMode(); if (mm != prevM) { val pd = curEngDia(); TrProfile.setMode(mm); try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("mode", prevM, pd); try { TrProfile.save() } catch (_: Throwable) {} } }
             "two" -> { Cfg.put("tx_then_tr", if (Cfg.bool("tx_then_tr", false)) "0" else "1"); try { TrProfile.save() } catch (_: Throwable) {} }
-            "spd" -> { val n = v.toIntOrNull() ?: 1; Cfg.put("eng_" + EngineRegistry.current().id + "_spd", n.toString()); rSetSpeed(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة") }
-            "dia" -> { val pd = curEngDia(); val pm = TrProfile.uiMode(); Cfg.put("eng_" + EngineRegistry.current().id + "_dia", v); if (v == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(v); TrProfile.setMode(TrProfile.DIA) }; try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("dia", pm, pd); try { TrProfile.save() } catch (_: Throwable) {} }
+            "spd" -> { val n = v.toIntOrNull() ?: 1; TrState.rememberSpeed(EngineRegistry.current().id, n); setSpeedSt(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة") }
+            "dia" -> { val pd = curEngDia(); val pm = TrProfile.uiMode(); TrState.rememberDialect(EngineRegistry.current().id, v); TrState.applyDialectChoice(v); try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("dia", pm, pd); try { TrProfile.save() } catch (_: Throwable) {} }
             "mdl" -> { EngineRegistry.setChoice("model", v.toIntOrNull() ?: 0)?.let { say(it) } }
             "mdlc" -> { ModelCenterUi(this, Ui(this, Themes.current()), Themes.current()).show() }
             "begin" -> { trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }   // (v1711 — مراجع علي ١٥)

@@ -103,6 +103,15 @@ object TrPure {
     /** (v1731 — 2b) هل اختيار المحرك بيمسح ذاكرة المحرك الصوتي: اختيار صريح (مستخدم/ريموت/افتراضيات) لمحرك صوتي. تبديل القسم/الحارس/الاستعادة ما بيمسحوش */
     fun clearsAudioMemory(explicit: Boolean, engineIsAudio: Boolean): Boolean = explicit && engineIsAudio
 
+    /** (v1732 — 2c) ترميز السرعة: 0 سريع · 1 متوازن · 2 دقيق ← (fastmode, tr_bal). كان منسوخ ٤ مرات (شيت طولي/أفقي/ريموت/افتراضيات) */
+    fun speedFlags(st: Int): Pair<String, String> = when (st) { 0 -> "1" to "0"; 1 -> "0" to "1"; else -> "0" to "0" }
+
+    /** (v1732 — 2c) عكس speedFlags (سريع الأول ثم متوازن) */
+    fun speedStOf(fast: Boolean, bal: Boolean): Int = if (fast) 0 else if (bal) 1 else 2
+
+    /** (v1732 — 2c) اختيار اللهجة «فصحى» = MSA وغيره = لهجة */
+    fun isMsaChoice(dl: String): Boolean = dl == "فصحى"
+
     /** (v1729 — من نسخة J) البدء التلقائي عند فتح الفيديو: الشرط كان مكرر في موضعين في Player. visualAuto كسولة: بتتقيّم بس لو الصوتي مش المطلوب */
     enum class Auto { NONE, AUDIO, VISUAL }
     fun autoStart(autoTr: Boolean, noSub: Boolean, askSaved: Boolean, planAudio: Boolean, planVisual: Boolean, visualAuto: () -> Boolean): Auto = when {

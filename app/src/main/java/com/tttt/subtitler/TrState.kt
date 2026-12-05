@@ -52,6 +52,51 @@ object TrState {
     fun setVisualEngine(id: String) { Cfg.put(VISUAL_ENG, id) }
     fun clearVisualEngine() { setVisualEngine("") }
 
+    // ===== (v1732 — المرحلة 2c) السرعة واللهجة =====
+    /** مفتاح ذاكرة سرعة/لهجة كل محرك (n = spd أو dia) */
+    fun engKey(id: String, n: String): String = "eng_" + id + "_" + n
+
+    /** السرعة على المفاتيح الشغّالة للمحرك الحالي (fastmode + tr_bal) — 0 سريع · 1 متوازن · 2 دقيق */
+    fun setSpeedLive(st: Int) { val f = TrPure.speedFlags(st); val c = EngineRegistry.cfg(); c.put("fastmode", f.first); c.put("tr_bal", f.second) }
+
+    /** ذاكرة سرعة محرك معيّن (بتتطبّق لما المحرك ده يتختار تاني) */
+    fun rememberSpeed(id: String, st: Int) { Cfg.put(engKey(id, "spd"), st.toString()) }
+
+    /** ذاكرة لهجة محرك معيّن ("فصحى" أو اسم اللهجة) */
+    fun rememberDialect(id: String, dl: String) { Cfg.put(engKey(id, "dia"), dl) }
+
+    /** اختيار اللهجة على الإعدادات الشغّالة: فصحى ← MSA، غيره ← لهجة (applyDialect + DIA). كان منسوخ ٨ مرات في Player */
+    fun applyDialectChoice(dl: String) {
+        if (TrPure.isMsaChoice(dl)) TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }
+    }
+
+    /** نتيجة تحميل ذاكرة المحرك: اتطبّقت سرعة؟ اتطبّقت لهجة؟ (المشغّل بيعمل التحديثات اللي بتخص الشاشة بناءً عليها) */
+    class Loaded(val speed: Boolean, val dialect: Boolean)
+
+    /** (v1440) سرعة ولهجة كل محرك محفوظين لوحدهم؛ المحرك المختار بس هو اللي بيتطبّق على المفاتيح الشغّالة */
+    fun loadEngineMemory(id: String): Loaded {
+        var sp = false; var dia = false
+        val s = Cfg.str(engKey(id, "spd"), "")
+        if (s.isNotBlank()) { setSpeedLive(s.toIntOrNull() ?: 1); sp = true }
+        val dl = Cfg.str(engKey(id, "dia"), "")
+        if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && EngineRegistry.byId(id)?.caps?.dialect == true) { applyDialectChoice(dl); dia = true }
+        return Loaded(sp, dia)
+    }
+
+    /** السرعة الحالية للمحرك الحالي بتتسجّل في ذاكرته (بعد بريست/استعادة بروفايل) — كانت بتفضل قديمة فلو بدّلت المحرك ترجع سرعة قديمة */
+    fun rememberCurrentSpeed() {
+        val c = EngineRegistry.cfg()
+        rememberSpeed(EngineRegistry.current().id, TrPure.speedStOf(c.bool("fastmode", false), c.bool("tr_bal", false)))
+    }
+
+    /** بريست سرعة بالاسم (من الريموت): بيطبّقه على محرك البريست ويسجّل السرعة في ذاكرته. false لو الاسم مش بريست */
+    fun applySpeedPreset(action: String): Boolean {
+        val owner = EngineRegistry.ALL.firstOrNull { e -> e.speedPresets.any { it.action == action } } ?: return false
+        if (!EngineRegistry.applySpeedPreset(action)) return false
+        try { val c = EngineCfg(owner.id); rememberSpeed(owner.id, TrPure.speedStOf(c.bool("fastmode", false), c.bool("tr_bal", false))) } catch (_: Throwable) {}
+        return true
+    }
+
     /** هجرة لمرة واحدة (idempotent بعلم): مسح tr_section ونسخته في البروفايل — القسم بقى مشتق من tr_src */
     fun migrate() {
         try {

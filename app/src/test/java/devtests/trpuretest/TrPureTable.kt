@@ -65,6 +65,15 @@ object TrPureTable {
         }
         for (ex in B) for (au in B) check("clearsAudioMemory($ex,$au)", TrPure.clearsAudioMemory(ex, au) == (ex && au))
 
+        // ── D6/D7 (v1732 — 2c): السرعة واللهجة ──
+        check("speedFlags 0 سريع", TrPure.speedFlags(0) == ("1" to "0"))
+        check("speedFlags 1 متوازن", TrPure.speedFlags(1) == ("0" to "1"))
+        check("speedFlags 2 دقيق", TrPure.speedFlags(2) == ("0" to "0"))
+        check("speedFlags أي قيمة تانية = دقيق", TrPure.speedFlags(7) == ("0" to "0") && TrPure.speedFlags(-1) == ("0" to "0"))
+        for (st in 0..2) TrPure.speedFlags(st).let { f -> check("speedStOf(speedFlags($st)) رجوع", TrPure.speedStOf(f.first == "1", f.second == "1") == st) }
+        for (f in B) for (b in B) check("speedStOf($f,$b)", TrPure.speedStOf(f, b) == (if (f) 0 else if (b) 1 else 2))
+        check("isMsaChoice", TrPure.isMsaChoice("فصحى") && !TrPure.isMsaChoice("مصري") && !TrPure.isMsaChoice(""))
+
         // ── D8: النوع (تفريغ/ترجمة) ──
         for ((c, o, w) in listOf(Triple("", null as Boolean?, "translate"), Triple("", true, "transcribe"), Triple("", false, "translate"),
             Triple("translate", true, "translate"), Triple("transcribe", false, "transcribe"), Triple("transcribe", null, "transcribe"), Triple("translate", null, "translate")))
