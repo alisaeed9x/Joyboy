@@ -20,3 +20,5 @@ dub_speed
 dub_show
 SourceMode.HYBRID
 HARDHYBRID
+langAskedUri # علامة ميتة (بتتكتب ومابتتقريش) — اتشالت مع تخطّي أسئلة الشيت · v1711
+tr_vis_src # علامة OCR في الشيت الطولي — الشريحة بتفتح الحوار على طول · v1711

@@ -223,10 +223,10 @@ fun runAll(): Int {
         chk("v1530 هجرة: خانة الهاردسب لوحدها القديمة ← بصري بس", p.m["tr_src"] == "visual")
         p.m.clear(); p.m["e.gemini.visual_on"] = "1"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: البصري التلقائي القديم ← هجين والمفتاح القديم اتمسح", p.m["tr_src"] == "hybrid" && !p.m.containsKey("e.gemini.visual_on"))
+        chk("v1711 هجرة: البصري التلقائي القديم ← بصري بس والمفتاح القديم اتمسح", p.m["tr_src"] == "visual" && !p.m.containsKey("e.gemini.visual_on"))
         p.m.clear(); p.m["vis_auto"] = "1"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
-        chk("v1530 هجرة: vis_auto=1 ← هجين", p.m["tr_src"] == "hybrid" && !p.m.containsKey("vis_auto"))
+        chk("v1711 هجرة: vis_auto=1 ← بصري بس", p.m["tr_src"] == "visual" && !p.m.containsKey("vis_auto"))
         p.m.clear(); p.m["e.gemini.keys"] = "KEYMAIN000001"; p.m["e.gemini.viskeys"] = "KEYVISUAL0001"
         EngineCfg.migrate(p); snapF.set(Cfg, p.all)
         chk("v1530 هجرة: مفاتيح البصري المنفصلة اتطوّت في القايمة الموحدة واتمسحت", p.m["e.gemini.keys"] == "KEYMAIN000001\nKEYVISUAL0001" && !p.m.containsKey("e.gemini.viskeys"))
@@ -252,8 +252,8 @@ fun runAll(): Int {
         chk("v1530 زرار ترجم: الافتراضي صوتي بس (صوت بس، من غير بصري)", SourceMode.get() == SourceMode.AUDIO && SourceMode.startPlan().let { it.audio && !it.visual })
         Cfg.put("tr_src", "visual"); snapF.set(Cfg, p.all)
         chk("v1530 زرار ترجم: بصري بس ← البصري بس (الصوت مابيشتغلش معاه)", SourceMode.get() == SourceMode.VISUAL && SourceMode.startPlan().let { !it.audio && it.visual })
-        Cfg.put("tr_src", "hybrid"); snapF.set(Cfg, p.all)
-        chk("v1530 زرار ترجم: هجين ← الاتنين مع بعض", SourceMode.get() == SourceMode.HYBRID && SourceMode.startPlan().let { it.audio && it.visual })
+        Cfg.put("tr_src", "hardsub"); snapF.set(Cfg, p.all)
+        chk("v1711 زرار ترجم: هاردسب بس ← بصري مقصور على الهاردسب", SourceMode.get() == SourceMode.HARDSUB && SourceMode.startPlan().let { !it.audio && it.visual && it.hardsubOnly })
         Cfg.put("tr_src", "zzz"); snapF.set(Cfg, p.all)
         chk("v1530 زرار ترجم: قيمة غلط ← صوتي بس (آمن)", SourceMode.get() == SourceMode.AUDIO)
         // المفاتيح الموحدة: صوتي/بصري = الكل · هجين = ٧٥٪ صوت / ٢٥٪ بصري (البصري آخر القايمة) · مفتاح واحد بيخدم الاتنين
@@ -262,14 +262,14 @@ fun runAll(): Int {
         chk("v1530 مفاتيح: صوتي بس = كل المفاتيح للصوت والبصري", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
         Cfg.put("tr_src", "visual"); snapF.set(Cfg, p.all)
         chk("v1530 مفاتيح: بصري بس = كل المفاتيح", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
+        Cfg.put("tr_src", "hardsub"); snapF.set(Cfg, p.all)
+        chk("v1711 مفاتيح: هاردسب بس = كل المفاتيح زي البصري", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
         Cfg.put("tr_src", "hybrid"); snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: هجين = ٧٥٪ صوت (٦ من ٨) و٢٥٪ بصري (٢ من ٨)", GemKeys.audioShare().size == 6 && GemKeys.visualShare().size == 2)
-        chk("v1530 مفاتيح: البصري بياخد آخر القايمة والصوت الباقي", GemKeys.visualShare() == listOf("KEYTEST000000007", "KEYTEST000000008") && GemKeys.audioShare().last() == "KEYTEST000000006")
-        chk("v1530 مفاتيح: مفيش مفتاح مشترك بين النصيبين في الهجين", GemKeys.audioShare().toSet().intersect(GemKeys.visualShare().toSet()).isEmpty())
+        chk("v1711 مفاتيح: القيمة المشطوبة (هجين) ← صوتي وكل المفاتيح للصوت والبصري", SourceMode.get() == SourceMode.AUDIO && GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
         p.m["e.gemini.keys"] = "KEYTEST000000001"; snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: مفتاح واحد في الهجين بيخدم الصوت والبصري", GemKeys.audioShare().size == 1 && GemKeys.visualShare().size == 1)
+        chk("v1711 مفاتيح: مفتاح واحد بيخدم الصوت والبصري", GemKeys.audioShare().size == 1 && GemKeys.visualShare().size == 1)
         p.m["e.gemini.keys"] = (1..3).joinToString("\n") { "KEYTEST%09d".format(it) }; snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: التقريب مع ٣ مفاتيح — البصري بياخد ١ على الأقل", GemKeys.visualShare().size == 1 && GemKeys.audioShare().size == 2)
+        chk("v1711 مفاتيح: ٣ مفاتيح — الكل للصوت والبصري من غير تقسيم", GemKeys.visualShare().size == 3 && GemKeys.audioShare().size == 3)
         p.m.clear(); snapF.set(Cfg, p.all)
     }
     // (v1555) عقود بدء المحرك (خطة علي/الرئيسي بند ٣): «مفيش مفتاح = مفيش بدء» لكل محرك · إعداد بيتحفظ وبيتراجع من مساحة المحرك · الإعدادات بتعرض مفاتيح وموديل

@@ -282,8 +282,12 @@ open class PlayerActivity : Activity(), Host {
     private var mirror: MirrorPreview? = null   // (v570) فيديو من الموبايل نفسه على التلفزيون: الموبايل بيشغّل نفس الملف بكتم بدل لقطات JPEG
 
     /** الوضع البصري على الموبايل متعطّل في وضع المتحكم (بيشتغل على التلفزيون) */
-    private fun visualStart() {
+    private fun visualStart(auto: Boolean = false) {
         if (remote) { Notice.show(this, "📺 الوضع البصري شغّال على التلفزيون", 2200L); return }
+        // (v1711 — مراجع علي ١٣) أزرار البصري بتعدّي على بوابة البدء زي «ابدأ» بالظبط (صوتي وبصري مابيشتغلوش مع بعض) + بتسجّل المصدر/القسم بصري — «الوضع الحالي» كان بيفضل يقول صوتي
+        if (SourceMode.get() == SourceMode.AUDIO) SourceMode.set(SourceMode.VISUAL)
+        Cfg.put("tr_section", "visual")
+        if (startGateAsk(setOf("visual"), auto) { visualStart(auto) }) return
         visual.start()
         try { CheckLog.tap(CheckLog.TOPIC_VISUAL, "👁 تشغيل الوضع البصري", "يبدأ التقاط وترجمة النصوص على الشاشة") } catch (_: Throwable) {}   // (v1574) تشيك لوج
     }
@@ -946,7 +950,7 @@ open class PlayerActivity : Activity(), Host {
     private fun dotsNow(): String = try { val d = if (::visual.isInitialized && visual.running && !engineStarted) visual.keyDots() else (fastTr?.keyDots() ?: engine.keyDots()); if (d.isBlank()) "" else " $d" } catch (_: Throwable) { "" }   // (v1376) نقط الحالة: بنفضّل نقط fastTr لو موجودة، وإلا نقط المحرك
     private var lastDotsShown = ""
     // (v1126) كشف النت البطيء: باتشات متبعتة ومفيش ولا جملة/نسبة اتحرّكت بقالها 35ث ← إشعار (مرة/90ث) وسطر في اللوج، وإشعار تاني لما يرجع يتحرّك
-    private var progKey = ""; private var progAt = 0L; private var langAskedUri = ""; private var stallNotedAt = 0L; private var stallActive = false
+    private var progKey = ""; private var progAt = 0L; private var stallNotedAt = 0L; private var stallActive = false
     private fun netStallWatch() {
         try {
             if (!engineStarted || !::engine.isInitialized || engine.userPaused || remote) { progAt = 0L; return }
@@ -3132,8 +3136,20 @@ open class PlayerActivity : Activity(), Host {
         }
         updateTr()
     }
+    /** (v1711 — مراجع علي ١٦) التلفزيون = المحرك المعلّم tvOk بس: أي مسار بدء (زرار/ريموت/بريست/تلقائي) بيتحوّل ليه قبل التشغيل — engine_id المتزامن من الموبايل مش بيشتغل على التلفزيون */
+    private fun tvEngineGuard() {
+        if (!DeviceUi.isTv(this) || remote) return
+        val cur = try { EngineRegistry.current() } catch (_: Throwable) { return }
+        if (!cur.tvOk) {
+            val tv = EngineRegistry.tvPlug()
+            LogStore.add("📺 تلفزيون: المحرك («" + cur.nameAr + "») مش متاح على التلفزيون — تحويل لـ«" + tv.nameAr + "»")
+            EngineRegistry.select(tv.id)
+            try { syncSessionToEngine() } catch (_: Throwable) {}
+        }
+    }
     fun beginTranslate(auto: Boolean = false) {
         if (remote) { remoteBegin(auto); return }
+        tvEngineGuard()
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         if (startGateAsk(gateWantOf(SourceMode.startPlan()), auto) { beginTranslate(false) }) return
         // (v1695 — بطلب علي ١٠:٢٨م) مفيش نت والمحرك المختار أونلاين: سؤال واضح بدل الفشل الصامت — «جرّب موديل تاني» بيفتح الأوفلاين بس
@@ -3161,6 +3177,7 @@ open class PlayerActivity : Activity(), Host {
             if (!auto) try { runVisualOnly() } catch (e: Throwable) { LogStore.err("Player:beginVisual", e) }
             return
         }
+        liveConf(); syncTxFlag("بدء")   // (v1711 — مراجع علي ٨+٩) البدء من الشيت بإعدادات طازة (conf.keys/lang/model) + علم التفريغ متزامن مع النوع المحفوظ — كان «تفريغ بس» ممكن يترجم والعكس
         // (v1548) ضغطة «ترجم» والمحرك ناقصه مفتاح أو موديل: سؤال واضح بيفتح شاشة إدخال المفتاح / مركز الموديلات — قبل كده كان إشعار سريع بيفوت من غير ما يفتح حاجة
         if (!auto) {
             val pl = EngineRegistry.current()
@@ -4006,7 +4023,7 @@ open class PlayerActivity : Activity(), Host {
             if (::engine.isInitialized) { val k = redoKeep; player.seekTo(0); redoGo("🔄 بترجم من الأول…") { syncTxFlag("إعادة من الأول"); engine.redoAll(k) } }
             else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
         btns.add(TrBtn("الإعدادات", 1) { close(); h.post {
-            val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"))
+            val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"), "tr_kind", "tr_src", "tr_section", "songskip") + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } }   // (v1711 — مراجع علي ٤+١١) «يلا ابدا» بيتفعّل مع أي تغيير مصدر/نوع/نطاق/لغة هاردسب
             fun snap() = sk.joinToString("|") { k -> try { Cfg.str(k, "�") } catch (_: Throwable) { "�" } }
             val before = snap()
             trSettings(anchor) {
@@ -4045,7 +4062,7 @@ open class PlayerActivity : Activity(), Host {
                 else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
             if (started) col.addView(shRow("⏹ إلغاء", "إيقاف الترجمة الحالية خالص") { close(); h.post { cancelDialog() } })   // (v1379 — بطلب علي) ⏹ = إلغاء الترجمة الحالية
             col.addView(shRow("⚙ الإعدادات", "", true) { close(); h.post {
-                val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"))
+                val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"), "tr_kind", "tr_src", "tr_section", "songskip") + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } }   // (v1711 — مراجع علي ٤+١١) «يلا ابدا» بيتفعّل مع أي تغيير مصدر/نوع/نطاق/لغة هاردسب
                 fun snap() = sk.joinToString("|") { k -> try { Cfg.str(k, "�") } catch (_: Throwable) { "�" } }
                 val before = snap()
                 trSettings(anchor) {   // (v1379 — بطلب علي) الإعدادات اتغيّرت ← «🚀 يلا ابدا» يظهر في الشيت
@@ -4069,10 +4086,9 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v1696) القسم الحالي: بصري لو المصدر المحفوظ بصري/هاردسب، غير كده المحفوظ (الافتراضي صوتي) */
     private fun trSection(): String {
+        // (v1711 — مراجع علي ١) المصدر الفعلي (tr_src) هو المرجع دايمًا: التاب الظاهر = اللي هيبدأ فعلًا. tr_section بقت ذاكرة تفضيل بس
         val m = SourceMode.get()
-        if (m == SourceMode.VISUAL || m == SourceMode.HARDSUB) return "visual"   // المصدر بصري بس = القسم بصري دايمًا (حتى لو اتغيّر من بريست/هارد صب)
-        val s = Cfg.str("tr_section", "")
-        return if (s == "visual") s else "audio"   // (v1711) قسمين بس: صوتي/بصري — أي قيمة قديمة بترجع صوتي
+        return if (m == SourceMode.VISUAL || m == SourceMode.HARDSUB) "visual" else "audio"
     }
     /** (v1696) توحيد القسم مع المحرك قبل بدء الشيت: صوتي ← المصدر مش بصري بس · بصري ← المحرك لازم ياخد صورة. ده اللي كان بيعلّق «ابدأ» (قسم/مصدر بصري ومحرك صوتي بس). */
     private fun trSectionEnforce() {
@@ -4123,13 +4139,14 @@ open class PlayerActivity : Activity(), Host {
             val tl = try { ToolBox.status(cur.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
             TrPage(title = "الإعدادات · الترجمة", cards = listOf(listOf(
                 TrRow("المحرك الافتراضي", "", cur.nameAr, onClick = {
-                    if (audioEngs.isNotEmpty()) { val i = audioEngs.indexOfFirst { it.id == cur.id }; val b = EngineRegistry.select(audioEngs[(i + 1) % audioEngs.size].id); Cfg.put("mt_tr_mode", b.id); try { updateTr() } catch (_: Throwable) {}; again() }
+                    if (audioEngs.isNotEmpty()) { val i = audioEngs.indexOfFirst { it.id == cur.id }; val b = EngineRegistry.select(audioEngs[(i + 1) % audioEngs.size].id); Cfg.put("mt_tr_mode", b.id); loadEng(b.id); try { TrProfile.save() } catch (_: Throwable) {}; try { if (!engineStarted) syncSessionToEngine() } catch (_: Throwable) {}; try { updateTr() } catch (_: Throwable) {}; again() }   // (v1711 — مراجع علي ١٠) الافتراضي بيثبت: بروفايل + جلسة + لهجة المحرك
                 }),
-                TrRow("القسم الافتراضي", secNames.joinToString(" · "), secNames[secIx], onClick = { Cfg.put("tr_section", secKeys[(secIx + 1) % 2]); again() }),
+                TrRow("القسم الافتراضي", secNames.joinToString(" · "), secNames[secIx], onClick = { val k = secKeys[(secIx + 1) % 2]; Cfg.put("tr_section", k); if (k == "visual" && SourceMode.get() == SourceMode.AUDIO) SourceMode.set(SourceMode.VISUAL); if (k == "audio" && SourceMode.get() != SourceMode.AUDIO) SourceMode.set(SourceMode.AUDIO); again() }),   // (v1711) القسم الافتراضي بيكتب المصدر الفعلي كمان
                 TrRow("مترجم التفريغ الافتراضي", "", trShortTr(TrRouter.chosen()), onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trTranslatorSheet { h.post { trSettingsDefaultsSheet() } } } }),
                 TrRow("اللهجة", ds.joinToString(" · "), cd, onClick = {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
                     if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }
+                    Cfg.put("eng_" + cur.id + "_dia", dl)   // (v1711 — مراجع علي ١٠) اللهجة الافتراضية بتتسجّل للمحرك الحالي — loadEng كان بيرجّع القديمة أول ما تختاره في الشيت
                     try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
                     try { TrProfile.save() } catch (_: Throwable) {}; again()
                 }),
@@ -4204,16 +4221,17 @@ open class PlayerActivity : Activity(), Host {
             if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && EngineRegistry.byId(k)?.caps?.dialect == true) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
         }
         fun selectEng(kind: String) {
-            EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); say(b.label() + " بيفرّغ الصوت") }
+            EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1711 — مراجع علي ٧) الرسالة حسب نوع المحرك
             loadEng(kind)
             if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }
-            try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }
+            if (EngineRegistry.current().let { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }) Cfg.put("tr_audio_engine_id", "")   // اختيار صوتي صريح يلغي المحفوظ
+            try { if (!engineStarted) syncSessionToEngine() else LogStore.add("🔁 المحرك اتبدّل والترجمة شغّالة — التبديل عند البدء الجاي (بوابة البدء بتسأل)") } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1711 — مراجع علي ٢) ممنوع هدم جلسة شغّالة من دوسة تاب
             try { updateTr() } catch (_: Throwable) {}
             paintSave()
         }
         val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
         val visualEngs = EngineRegistry.ALL.filter { it.caps.imageIn }
-        fun startNow() { langAskedUri = uri?.toString() ?: ""; closeSheet(); trSectionEnforce(); h.post { beginTranslate() } }
+        fun startNow() { closeSheet(); trSectionEnforce(); trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }   // (v1711 — مراجع علي ١٥) اللي اخترته في الشيت مابيتسألش تاني — علامة الحفظ الميتة اتشالت
 
         dlg = TrSheetUi.show(this, th.isLight, { again ->
             val tab = if (trSection() == "visual") 1 else 0
@@ -4222,8 +4240,17 @@ open class PlayerActivity : Activity(), Host {
                 Cfg.put("tr_section", sec)
                 if (sec == "visual" && SourceMode.get() == SourceMode.AUDIO) SourceMode.set(SourceMode.VISUAL)
                 if (sec != "visual" && (SourceMode.get() == SourceMode.VISUAL || SourceMode.get() == SourceMode.HARDSUB)) SourceMode.set(SourceMode.AUDIO)
+                if (sec == "visual") {   // (v1711 — مراجع علي ٢) فتح تاب البصري: المحرك الصوتي بيتسجّل عشان يرجع لما تقلب تاني
+                    val cid = EngineRegistry.current().id
+                    if (audioEngs.any { it.id == cid } && visualEngs.none { it.id == cid }) Cfg.put("tr_audio_engine_id", cid)
+                }
                 val list = if (sec == "visual") visualEngs else audioEngs
                 if (list.isNotEmpty() && list.none { it.id == EngineRegistry.current().id }) selectEng(list[0].id)
+                if (sec != "visual") {   // (v1711 — مراجع علي ٢+٦) الرجوع للصوتي: استرجاع محركك + مسح اختيار المحرك البصري الصريح (زي الأفقي)
+                    Cfg.put("visual_engine_id", "")
+                    val sv = Cfg.str("tr_audio_engine_id", "")
+                    if (sv.isNotEmpty() && audioEngs.any { it.id == sv } && EngineRegistry.current().id != sv) { Cfg.put("tr_audio_engine_id", ""); selectEng(sv) }
+                }
                 trSectionEnforce(); paintSave(); again()
             }
             val tabs = listOf("ترجمة صوتية", "ترجمة بصرية")
@@ -4282,19 +4309,14 @@ open class PlayerActivity : Activity(), Host {
 
             if (tab == 1) {
                 // ===== الترجمة البصرية (صفحات 5-6) =====
-                val ocrSel = Cfg.str("tr_vis_src", "") == "ocr"
                 val ve = visualEngs.firstOrNull { it.id == EngineRegistry.current().id } ?: visualEngs.firstOrNull()
                 val chips = ArrayList<TrChip>()
-                if (ve != null) chips.add(TrChip(ve.nameAr + " بصري", !ocrSel) { Cfg.put("tr_vis_src", ""); SourceMode.set(SourceMode.VISUAL); again() })
-                chips.add(TrChip("OCR / هارد سب", ocrSel) { Cfg.put("tr_vis_src", "ocr"); again() })   // (v1711) اختيارين بس زي التصميم المعتمد
+                if (ve != null) chips.add(TrChip(ve.nameAr + " بصري", SourceMode.visualOn()) { SourceMode.set(SourceMode.VISUAL); again() })
+                chips.add(TrChip("OCR / هارد سب", false) { closeSheet(); h.post { hardSubDialog() } })   // (v1711 — مراجع علي ٣) زي كارت الأفقي: الاختيار بيفتح حوار الهارد سب على طول — علامة الاختيار الميتة اتشالت
                 val rows = ArrayList<TrRow>()
                 var note = "المحركات اللي مش بتاخد صور مش بتظهر هنا."
                 var cta = "ابدأ الترجمة"; var ctaAct: () -> Unit = { startNow() }
-                if (ocrSel) {
-                    rows.add(TrRow("مترجم النص", "جوجل · ML Kit · المحركات اللي مفاتيحها متوصلة", trShortTr(TrRouter.chosen()), onClick = { closeSheet(); h.post { trTranslatorSheet { h.post { trSheetPortrait(anchor, onClosed) } } } }))
-                    note = "المترجم هنا هو نفس مترجم الصوت. أوفلاين = ML Kit بس. لو الترجمة فشلت بيقولك ويطبّق النص المفرّغ. الوضع (تفريغ بس / + ترجمة) ولغة النص بتتسأل بعد الضغط."
-                    ctaAct = { closeSheet(); h.post { hardSubDialog() } }
-                } else if (ve != null) {
+                if (ve != null) {
                     if (visualEngs.size > 1) rows.add(TrRow("المحرك البصري", visualEngs.joinToString(" · ") { it.nameAr }, ve.nameAr, onClick = {
                         val i = visualEngs.indexOfFirst { it.id == ve.id }; selectEng(visualEngs[(i + 1) % visualEngs.size].id); again()
                     }))
@@ -4366,10 +4388,11 @@ open class PlayerActivity : Activity(), Host {
                     if (dl.isNotBlank() && TrProfile.uiMode() != TrProfile.TX && EngineRegistry.byId(k)?.caps?.dialect == true) { if (dl == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(dl); TrProfile.setMode(TrProfile.DIA) }; engSync() }
                 }
                 fun selectEngine(kind: String) {
-                    EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); say(b.label() + " بيفرّغ الصوت") }   // (v1491) الاختيار بيتكتب في engine_id
+                    EngineRegistry.select(kind).let { b -> Cfg.put("mt_tr_mode", b.id); say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1491) الاختيار بيتكتب في engine_id · (v1711) الرسالة حسب النوع
                     loadEng(kind)   // (v1440) المحرك بيرجّع سرعته ولهجته المحفوظة
                     if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }   // (v1532) محرك من غير لهجة: رجوع لفصحى بدل وضع لهجة ميت
-                    try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1532) جلسة المحرك الجديد
+                    if (EngineRegistry.current().let { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }) Cfg.put("tr_audio_engine_id", "")   // (v1711)
+                    try { if (!engineStarted) syncSessionToEngine() else LogStore.add("🔁 المحرك اتبدّل والترجمة شغّالة — التبديل عند البدء الجاي") } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1532) جلسة المحرك الجديد · (v1711 — مراجع علي ٢) ممنوع هدم جلسة شغّالة
                     try { updateTr() } catch (_: Throwable) {}   // (v1532) زرار «ترجم» بتاع المحرك الجديد يظهر فورًا
                     paintSave(); again()
                 }
@@ -4378,17 +4401,6 @@ open class PlayerActivity : Activity(), Host {
                 val section = trSection()
                 val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
                 val visualEngs = EngineRegistry.ALL.filter { it.caps.imageIn }
-                fun setSection(sec: String) {
-                    if (sec == section) return
-                    Cfg.put("tr_section", sec)
-                    if (sec == "visual" && SourceMode.get() == SourceMode.AUDIO) SourceMode.set(SourceMode.VISUAL)
-                    if (sec == "audio" && (SourceMode.get() == SourceMode.VISUAL || SourceMode.get() == SourceMode.HARDSUB)) SourceMode.set(SourceMode.AUDIO)
-                    val list = if (sec == "visual") visualEngs else audioEngs
-                    if (list.isNotEmpty() && list.none { it.id == EngineRegistry.current().id }) selectEngine(list[0].id)   // محرك القسم الجديد — مفيش محرك من القسم التاني فاضل مختار
-                    trSectionEnforce()
-                    paintSave(); again()
-                }
-
                 fun mchip(label: String, on: Boolean = false, sizeF: Float = 12f, r: Int = 10, f: () -> Unit): View = ui.text(label, sizeF, if (on) 0xFF241C10.toInt() else Color.WHITE, true).apply {
                     gravity = Gravity.CENTER; isFocusable = true; setPadding(ui.dp(12), 0, ui.dp(12), 0)
                     background = GradientDrawable().apply { setColor(if (on) 0xFFC9A877.toInt() else 0x0FFFFFFF); cornerRadius = ui.dp(r).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) 0xFFC9A877.toInt() else 0x1AFFFFFF) }
@@ -4564,8 +4576,15 @@ open class PlayerActivity : Activity(), Host {
                         "audio" -> if (SourceMode.get() != SourceMode.AUDIO) SourceMode.set(SourceMode.AUDIO)
                     }
                     val cur = EngineRegistry.current()
-                    if (m == "visual" && !cur.caps.imageIn) { visualEngs.firstOrNull()?.let { selectEngine(it.id) }; return }
-                    if (m == "audio") Cfg.put("visual_engine_id", "")
+                    if (m == "visual") {
+                        if (audioEngs.any { it.id == cur.id } && visualEngs.none { it.id == cur.id }) Cfg.put("tr_audio_engine_id", cur.id)   // (v1711 — مراجع علي ٢)
+                        if (!cur.caps.imageIn) { visualEngs.firstOrNull()?.let { selectEngine(it.id) }; return }
+                    }
+                    if (m == "audio") {
+                        Cfg.put("visual_engine_id", "")
+                        val sv = Cfg.str("tr_audio_engine_id", "")
+                        if (sv.isNotEmpty() && audioEngs.any { it.id == sv } && cur.id != sv) { Cfg.put("tr_audio_engine_id", ""); selectEngine(sv); return }   // (v1711 — مراجع علي ٢)
+                    }
                     trSectionEnforce(); paintSave(); again()
                 }
                 col.addView(segRow(listOf("🎙 صوتي", "👁 بصري"), if (section == "visual") 1 else 0) { i ->
@@ -4597,7 +4616,7 @@ open class PlayerActivity : Activity(), Host {
                 col.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
                     fun lp(w: Float) = LinearLayout.LayoutParams(0, ui.dp(34), w).apply { setMargins(ui.dp(2), ui.dp(2), ui.dp(2), 0) }
-                    addView(sBtn("ابدأ الترجمة", 0xFF3B7BF6.toInt()) { langAskedUri = uri?.toString() ?: ""; close(); trSectionEnforce(); h.post { beginTranslate() } }, lp(2f))   // (v1710) أزرق الموكاب #3B7BF6
+                    addView(sBtn("ابدأ الترجمة", 0xFF3B7BF6.toInt()) { close(); trSectionEnforce(); trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }, lp(2f))   // (v1710) أزرق الموكاب #3B7BF6 · (v1711 — مراجع علي ١٥)
                     addView(sBtn("إغلاق", 0x17FFFFFF) { close() }, lp(1f))
                 }, LinearLayout.LayoutParams(-1, -2))
             }
@@ -4703,6 +4722,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v741) ☁ ترجمة بالمحرك الحالي: الصوت بيتبعت باتشات بإعداداته (WAV/AAC + مفاتيحك) · (v1468) محايد عبر EngineRegistry */
     private fun engineStart() {
         if (logArcPlay != null) { say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم"); return }   // (v1167)
+        tvEngineGuard()   // (v1711 — مراجع علي ١٦)
         val audioPlan = SourceMode.startPlan().audio   // (v1568 — بند ٢) المصدر المختار بيتحترم: «بصري بس» مابيتحوّلش لصوتي
         if (audioPlan && needKey { engineStart() }) return   // (v1101) · (v1568) فحص مفتاح الصوتي للصوتي بس — البصري محتاج مفاتيحه هو
         // (v1119) FIX قلب الوضع: التشغيل هنا ترجمة، بس من غير ما يكتب فوق اختيار التفريغ المحفوظ
@@ -4729,6 +4749,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v427) ✍ تفريغ بالمحرك: النص بلغته الأصلية من غير ترجمة */
     private fun engineTranscribeStart() {
+        tvEngineGuard()   // (v1711 — مراجع علي ١٦)
         val audioPlan = SourceMode.startPlan().audio   // (v1568 — بند ٢)
         if (audioPlan && needKey { engineTranscribeStart() }) return   // (v1101)
         val blk = EngineRegistry.current()
@@ -4828,7 +4849,7 @@ open class PlayerActivity : Activity(), Host {
             "dia" -> { val pd = curEngDia(); val pm = TrProfile.uiMode(); Cfg.put("eng_" + EngineRegistry.current().id + "_dia", v); if (v == "فصحى") TrProfile.setMode(TrProfile.MSA) else { TrProfile.applyDialect(v); TrProfile.setMode(TrProfile.DIA) }; try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("dia", pm, pd); try { TrProfile.save() } catch (_: Throwable) {} }
             "mdl" -> { EngineRegistry.setChoice("model", v.toIntOrNull() ?: 0)?.let { say(it) } }
             "mdlc" -> { ModelCenterUi(this, Ui(this, Themes.current()), Themes.current()).show() }
-            "begin" -> { langAskedUri = uri?.toString() ?: ""; h.post { beginTranslate() } }
+            "begin" -> { trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }   // (v1711 — مراجع علي ١٥)
             "term" -> { val on = TermNotes.enabled(); Cfg.put("term_notes", if (on) "off" else "on"); say("📖 نبذة المصطلحات: " + (if (on) "اتقفلت" else "اتفتحت")) }
         }
     }
@@ -8605,6 +8626,7 @@ open class PlayerActivity : Activity(), Host {
         engineStarted = false; updateTr()
         // «🌐 ترجمة وفرجة» من المتصفح: الترجمة تبدأ لوحدها من غير ما تدوس ▶ ترجمة
         if (autoTr && !noSub && !askSaved && SourceMode.startPlan().audio) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed && !pendingYt) beginTranslate(auto = true) }   // (v1530) بصري بس مابيبدأش صوت لوحده — مفيش حاجب هاردسب تاني · (v1550) الشرط من خطة الوضع
+        else if (autoTr && !noSub && !askSaved && SourceMode.startPlan().visual && VisualMode.auto()) videoBoxRef.post { if (!isFinishing && !isDestroyed && !pendingYt) startVisualNow("autoTr") }   // (v1711 — مراجع علي ١٤) «ترجمة وفرجة» وآخر مصدر بصري: البصري يبدأ لو تشغيله التلقائي مفعّل بدل الزرار الميت
     }
 
     /** (v118) تبديل جودة يوتيوب في نفس المكان من غير ما التشغيل يتقطع كتير. الجودة بتتحفظ للفيديوهات الجاية (داتا أقل) */
@@ -9041,6 +9063,7 @@ open class PlayerActivity : Activity(), Host {
                 try { refreshList(); updateTr() } catch (_: Throwable) {}
                 val autoOk = autoTr && !noSub && !askSaved && SourceMode.startPlan().audio   // (v1550) الشرط من خطة الوضع
                 if (autoOk) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed) beginTranslate(auto = true) }
+                else if (autoTr && !noSub && !askSaved && SourceMode.startPlan().visual && VisualMode.auto()) videoBoxRef.post { if (!isFinishing && !isDestroyed) startVisualNow("autoTr") }   // (v1711 — مراجع علي ١٤)
             }
         }.apply { isDaemon = true }.start()
     }
@@ -9159,7 +9182,7 @@ open class PlayerActivity : Activity(), Host {
         // (v181) الوضع البصري تلقائي: بيشتغل لوحده مع فتح الفيديو لو فيه مفتاح للوضع البصري (ضغطة 👁 بتقفله/تشغّله، ومن الإعدادات تقدر تقفل التلقائي)
         if (VisualMode.auto() && conf.visKeys.any { it.length > 10 } && !incognito) {   // (v1530) البصري التلقائي بيبدأ من مكان التشغيل الحالي — مفيش بدء صامت من الصفر
             visAutoRun = true
-            h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visualStart() } }, 1200)
+            h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visualStart(auto = true) } }, 1200)   // (v1711) تلقائي: تعارض = تخطّي صامت مش سؤال
         }
         status = "⏳ بحمّل بيانات الفيديو…"
         val vidNow = vid

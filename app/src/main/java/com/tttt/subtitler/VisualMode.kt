@@ -65,10 +65,11 @@ class VisualMode(
         const val HARD_EXTRA = "\n\n✅✅✅ وضع ترجمة الهارد سب (يغلب أي شيء قبله): الترجمة المحروقة (hardsub) المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية هي المطلوب الأساسي — سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. سجّل كمان أي نصوص تانية مكتوبة في الصورة (لافتات، عناوين، كروت، كتابات). الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         const val HARD_ONLY_EXTRA = "\n\n🔥🔥🔥 وضع الهاردسب فقط (يغلب أي شيء قبله): المطلوب الوحيد هو الترجمة المحروقة (hardsub) — سطور الحوار المكتوبة أسفل أو أعلى الفيديو بأي لغة غير العربية. سجّل كل جملة منها كـ entry منفصلة بتوقيت ظهورها واختفائها (frames) ومكانها الفعلي (x/y/w/h) وترجمها كاملة بدقة. ممنوع منعًا باتًا تسجيل أي نص تاني في الصورة (لافتات، عناوين، كروت، كتابات، أسماء) — تجاهلها كلها تمامًا. الاستثناء الوحيد: هارد سب عربي جاهز — تجاهله."
         /** (v1550) التعليمة الزيادة على برومبت البصري من نقطة واحدة: وضع هاردسب بس ← الهاردسب فقط · الخانة مفعّلة ← هاردسب + باقي النصوص · مقفولة ← من غير الهاردسب */
-        fun hardExtra(): String = when (EngineRegistry.visionScope()) {   // (v1711) اختيارين: 0 عادية (من غير هاردسب) · 1 هاردسب بس — الكومبو اتشال
-            0 -> NO_HARD_EXTRA
-            1 -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine()
-            else -> when { SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine(); hardOn() -> HARD_EXTRA + hardLangLine(); else -> NO_HARD_EXTRA }
+        fun hardExtra(): String = when {   // (v1711) اختيارين: 0 عادية (من غير هاردسب) · 1 هاردسب بس — الكومبو اتشال
+            SourceMode.hardsubOnly() -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine()   // (v1711 — مراجع علي ٥) وضع «هاردسب بس» القديم (من نسخة احتياطية) بيغلّب النطاق — كان نطاق «عادية» بيتجاهله
+            EngineRegistry.visionScope() == 1 -> HARD_ONLY_EXTRA + HARD_ONLY_RULES + hardLangLine()
+            EngineRegistry.visionScope() == 0 -> NO_HARD_EXTRA
+            else -> if (hardOn()) HARD_EXTRA + hardLangLine() else NO_HARD_EXTRA
         }
         /** (v1556) من خط الهاردسب في الـHTML: قيد اللغة — لغة محددة من المستخدم أو كشف من أول فريم فيه نص، وبعدها نفس اللغة بس */
         private fun hardLangLine(): String { val l = EngineRegistry.visionHardLang(); return if (l.isNotBlank()) "\n📝 لغة الترجمة المحروقة في هذا الفيديو هي: «" + l + "» — اقرأ فقط السطور المكتوبة بهذه اللغة تحديدًا." else "\n📝 لغة الترجمة المحروقة لسه مش محددة: حدّدها من أول فريم فيه سطر محروق ثابت المكان (أسفل أو أعلى)، واقرأ بعد كده نفس اللغة ونفس المكان والستايل بس." }
