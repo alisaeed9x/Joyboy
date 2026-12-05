@@ -119,7 +119,7 @@ fun runAll(): Int {
     chk("W1: مخطط إيكو بيوجّه keys لمساحته", EchoPlug.syncKeyFields["keys"] == "e.echo.keys")
     chk("W1: أسماء السلك المشتركة تفضل للمالك القديم", EngineRegistry.syncFieldMap()["keys"] == "e.gemini.keys" && EngineRegistry.syncFieldMap()["hard_mode"] == "e.gemini.hardsub")
     chk("v1530: أسلاك vis_auto/viskeys اتلغت من المزامنة", !EngineRegistry.syncFieldMap().containsKey("vis_auto") && !EngineRegistry.syncFieldMap().containsKey("viskeys"))
-    chk("v1530: خانة الهاردسب من عقد المحرك (افتراضي ON)", GemPlug.toggles.any { it.key == "hardsub" } && GemPlug.toggleOn("hardsub"))
+    chk("v1715: خانة الهاردسب من عقد المحرك (افتراضي OFF = نطاق عادية)", GemPlug.toggles.any { it.key == "hardsub" } && !GemPlug.toggleOn("hardsub"))
     chk("W2: كتالوج البرومبتات من عقد المحرك", GemPlug.promptLangs().isNotEmpty() && GemPlug.promptGroups { "" }.isNotEmpty() && EchoPlug.promptGroups { "" }.isEmpty())
 
     // --- رجوع لجيميناي: إعداداته زي ما كانت
@@ -233,7 +233,7 @@ fun runAll(): Int {
         val beforeFold = LinkedHashMap(p.m); EngineCfg.migrate(p)
         chk("v1530 هجرة: طيّ المفاتيح idempotent", p.m == beforeFold)
         p.m.clear(); snapF.set(Cfg, p.all)
-        chk("v1530 خانة الهاردسب: الافتراضي ON", GemPlug.toggleOn("hardsub"))
+        chk("v1715 خانة الهاردسب: الافتراضي OFF (نطاق عادية من v1710)", !GemPlug.toggleOn("hardsub"))
         GemPlug.setToggle("hardsub", false); snapF.set(Cfg, p.all)
         chk("v1530 خانة الهاردسب: بتتقفل وتتفتح من غير ما تمسح حاجة تانية", !GemPlug.toggleOn("hardsub") && run { GemPlug.setToggle("hardsub", true); snapF.set(Cfg, p.all); GemPlug.toggleOn("hardsub") })
         val hm = HMap(); val noise = ArrayList<String>()

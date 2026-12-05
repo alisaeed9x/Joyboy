@@ -179,12 +179,13 @@ object BgJobs {
     fun stopAll() { jobs.filter { it.active }.forEach { it.requeue = false; it.stopReq = true; if (it.state == "queued") it.state = "stopped" }; notifyChange() }
 
     /** وقف ترجمة فيديو في الخلفية وانتظار حفظ التقدم (لما المستخدم يفتحه في المشغّل) */
-    fun stopAndWait(vid: String, ms: Long) {
-        val j = find(vid) ?: return
-        if (!j.active) return
+    fun stopAndWait(vid: String, ms: Long): Boolean {   // (v1715 — مراجع علي ١.٤) بترجّع false لو المهمة لسه شغّالة بعد المهلة
+        val j = find(vid) ?: return true
+        if (!j.active) return true
         stop(vid)
         val t0 = System.currentTimeMillis()
-        while (j.state == "running" && System.currentTimeMillis() - t0 < ms) try { Thread.sleep(50) } catch (_: InterruptedException) { return }
+        while (j.state == "running" && System.currentTimeMillis() - t0 < ms) try { Thread.sleep(50) } catch (_: InterruptedException) { return false }
+        return j.state != "running"
     }
 
     fun fmtRemain(sec: Long): String = when {

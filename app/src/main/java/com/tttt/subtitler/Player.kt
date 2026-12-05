@@ -463,7 +463,7 @@ open class PlayerActivity : Activity(), Host {
         if (noSub) { noSub = false; if (!ccOn) ccToggleFn() }
         rmBeginAt = System.currentTimeMillis()
         engineStarted = true
-        LinkSession.send("engine.resume")
+        LinkSession.send("engine.resume") { ok, r -> if (!ok) { engineStarted = false; try { updateTr() } catch (_: Throwable) {}; try { say(if (r.optString("err") == "readonly") "📺 متحكم تاني ماسك التحكم" else "📺 مفيش اتصال بالتلفزيون — الترجمة ما بدأتش") } catch (_: Throwable) {} } }   // (v1715 — مراجع علي ١.٦) الفشل كان بيتجاهل
         updateTr()
     }
 
@@ -493,10 +493,10 @@ open class PlayerActivity : Activity(), Host {
                 runOnUiThread { try { if (::sub.isInitialized) { sub.style = natStyle(SubStyle.load { k, d -> Cfg.str(k, d) }); curIdx = -2 } } catch (_: Throwable) {} }
                 runOnUiThread { try { applyChromeFn() } catch (_: Throwable) {} }   // (v604) sub_posy (ارتفاع الترجمة) كان بيتخزّن على التلفزيون من غير ما يتطبّق   // (v551) شكل الترجمة (خط/حجم/شفافية الخلفية) يتطبّق فورًا على شاشة التلفزيون
                 if (::engine.isInitialized) {
-                    engine.applyConf(nc)
+                    engine.applyConf(nc); try { fastTr?.applyConf(nc) } catch (_: Throwable) {}   // (v1715 — مراجع علي ١.٣)
                     engine.toneStyle = Cfg.str("tone_style", ""); engine.toneStrength = Cfg.str("tone_strength", "متوسطة")
                     val cd = Cfg.str("conv_dialect", "")
-                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setDialect(cd)
+                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setDialect(cd); try { fastTr?.applyDialect(cd) } catch (_: Throwable) {}
                 }
             }
             else -> res.put("unknown", true)
@@ -1119,7 +1119,7 @@ open class PlayerActivity : Activity(), Host {
         val v = if (l == "فصحى") "" else l
         Cfg.p.edit().putString("conv_dialect", v).apply()
         TrWizard.syncSaved("conv_dialect", v)
-        engine.setDialect(v)
+        engine.setDialect(v); try { fastTr?.applyDialect(v) } catch (_: Throwable) {}
         if (v.isNotEmpty() && v == conf.lang) { say("لهجة الترجمة في الإعدادات أصلًا $v"); touchSubs(); return }
         say(if (l == "فصحى") "الترجمة الجاية بالفصحى الحرفية" else "الترجمة الجاية هتتترجم باللهجة $l مباشرة — اللي اتترجم قبل كده هيفضل زي ما هو")   // (v1412 — بطلب علي) مفيش تحويل رجعي: ممنوع فصحى وسيطة
         touchSubs()
@@ -4819,7 +4819,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** يطبّق الإعدادات الحالية على المحرك الشغّال من غير ما يبدأ ولا يعيد حاجة */
     private fun liveConf() {
-        try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc) } catch (e: Throwable) { LogStore.err("Player:liveConf", e) }
+        try { val nc = Cfg.snapshot(); conf = nc; if (::engine.isInitialized) engine.applyConf(nc); try { fastTr?.applyConf(nc) } catch (_: Throwable) {} } catch (e: Throwable) { LogStore.err("Player:liveConf", e) }
     }
 
 
@@ -9206,7 +9206,7 @@ open class PlayerActivity : Activity(), Host {
         val vidNow = vid
         Thread {
             // (كانت بتتعمل على الـ UI وبتجمّد الشاشة): إيقاف ترجمة الخلفية + قراءة وتحليل ملف الترجمة المحفوظة
-            if (wasBg) try { BgJobs.stopAndWait(vidNow, 2500) } catch (e: Throwable) { LogStore.err("Player:stopBg", e) }
+            if (wasBg) try { if (!BgJobs.stopAndWait(vidNow, 2500)) { h.post { try { say("⏳ بوقّف ترجمة الخلفية…") } catch (_: Throwable) {} }; if (!BgJobs.stopAndWait(vidNow, 5500)) LogStore.add("⚠ ترجمة الخلفية لسه شغّالة بعد ٨ ثواني — بكمّل") } } catch (e: Throwable) { LogStore.err("Player:stopBg", e) }   // (v1715 — مراجع علي ١.٤) مهلة أطول قبل تحميل الملف
             // (v1448 — بطلب علي) كل جلسة تبدأ نظيفة: الترجمة المحفوظة مبتتحمّلش غير بعد ما المستخدم يوافق (والنسبة بتتعرض في السؤال)
             val switchRebuild = engineSwitchRebuild; engineSwitchRebuild = false   // (v1547) تبديل محرك: المستخدم جاوب على سؤال الترجمة المحفوظة لما فتح الفيديو — مفيش سؤال تاني
             var useSaved = true
@@ -10020,7 +10020,7 @@ open class PlayerActivity : Activity(), Host {
             sub.suppressed = true; applyCard()
             applyFit(svRef, videoBoxRef)
             // الترجمة في شريط صغير فوق الشاشة (تحت الستاتس بار) بدل جوه الفيديو
-            if (canOverlay()) { pipOv = PipSubBar(this, { pipRect() }, listOf<Pair<String, () -> Unit>>("🌙 ترجم في الخلفية" to { translateInBackground(false, "شريط الـ PiP (زرار 🌙)") }, "🔊 صوت بس" to { audioOnly() }, "⏹ إيقاف نهائي" to { fullStop() })).also { it.show() } }
+            if (canOverlay()) { pipOv = PipSubBar(this, { pipRect() }, listOf<Pair<String, () -> Unit>>("🌙 ترجم في الخلفية" to { translateInBackground(false, "شريط الـ PiP (زرار 🌙)") }, "🔊 صوت بس" to { audioOnly() }, "⏹ إيقاف نهائي" to { fullStop() })).also { it.show() } } else try { Notice.show(this, "الترجمة مش هتظهر في PiP — فعّل إذن العرض فوق التطبيقات", 3500L) } catch (_: Throwable) {}   // (v1715 — مراجع علي ١.٧)
             curIdx = -2
         } catch (e: Exception) { LogStore.err("Main:2266", e) } }
         else {
@@ -11257,11 +11257,11 @@ open class PlayerActivity : Activity(), Host {
                 val nc = Cfg.snapshot(); conf = nc
                 Extras.load()   // (v212) ميزات المشاهدة اتغيّرت من الإعدادات
                 if (::engine.isInitialized) {
-                    engine.applyConf(nc)
+                    engine.applyConf(nc); try { fastTr?.applyConf(nc) } catch (_: Throwable) {}   // (v1715 — مراجع علي ١.٣)
                     engine.toneStyle = Cfg.str("tone_style", ""); engine.toneStrength = Cfg.str("tone_strength", "متوسطة")
                     // (v212) تحويل اللهجة من الإعدادات: للباتشات الجاية (القديم من زرار اللغة 🌐)
                     val cd = Cfg.str("conv_dialect", "")
-                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setDialect(cd)
+                    if (cd != engine.convDialect && !(cd.isNotEmpty() && cd == nc.lang)) engine.setDialect(cd); try { fastTr?.applyDialect(cd) } catch (_: Throwable) {}
                 }
             } catch (e: Throwable) { LogStore.err("Player:applyConf", e) }
         }
@@ -11274,13 +11274,16 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     private var pipAutoDone = false
-    override fun onPause() { super.onPause(); if (gone) return; NetUse.unbindThread(); LogStore.add("⏸ onPause · ${LogStore.heapLine()}"); resumedNow = false; if (!handedOff && !remote) { saveRecent(); Thread { engine.saveNow() }.start() } }
+    override fun onPause() { super.onPause(); if (gone) return; NetUse.unbindThread(); LogStore.add("⏸ onPause · ${LogStore.heapLine()}"); resumedNow = false; if (!handedOff && !remote) { saveRecent(); if (pauseSaving.compareAndSet(false, true)) Thread { try { if (::engine.isInitialized) engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:pauseSave", e) } finally { pauseSaving.set(false) } }.start() } }   // (v1715 — مراجع علي ١.٥)
+    private val pauseSaving = java.util.concurrent.atomic.AtomicBoolean(false)
     private var stopPausedNote = false
     override fun onStart() { super.onStart(); stoppedNow = false; if (stopPausedNote) { stopPausedNote = false; try { say("⏸ وقفت الترجمة لما خرجت من الفيديو — دوس «ترجمة» تكمّل") } catch (_: Throwable) {} } }   // (v1364)
     override fun onStop() {
         super.onStop(); stoppedNow = true; if (gone) return; saveRecent()
         // (v1688) خرجت من الفيديو (هوم/تطبيق تاني) والترجمة شغّالة: بنوقفها (من غير بي آي بي/خلفية مقصودة/دوك) — كانت بتكمّل طلبات نت في الخلفية
         try { if (!isFinishing && !handedOff && !remote && !audioOnlyMode && !dockedAway && !internalNav && !pipNow() && engineStarted && !engine.userPaused && !DeviceUi.isTv(this) && (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive) { pauseTranslate(); stopPausedNote = true } } catch (_: Throwable) {}
+        // (v1715 — مراجع علي ١.٢) البصري كمان بيقف لما تخرج (كان بيكمّل يحرق مفاتيح في الخلفية) — الاستكمال بزرار «ترجم»
+        try { if (!isFinishing && !handedOff && !remote && !audioOnlyMode && !dockedAway && !internalNav && !pipNow() && !DeviceUi.isTv(this) && ::visual.isInitialized && visual.running && (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive) { visual.stop(); stopPausedNote = true; LogStore.add("👁 وقف البصري — خرجت من الفيديو") } } catch (_: Throwable) {}
         if (DeviceUi.isTv(this) && !isFinishing && !audioOnlyMode) { try { player.pause() } catch (_: Throwable) {} }   // (v1485) أمان: أي خروج من الشاشة على التلفزيون بيوقّف الصوت
         // ✕ على نافذة PiP: النظام بيوقف الأكتيفيتي وهي لسه في وضع PiP — نقفل الفيديو ونخرج (إلا لو الشاشة اتقفلت)
         val interactive = try { (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive } catch (_: Exception) { true }

@@ -25,9 +25,10 @@ class Store(private val dir: File, private val key: String) {
     private val f = File(dir, "$key.json")
     /** (v1532) نسخة تخزين مستقلة لمحرك بعينه (مجلد خاص لكل مساحة أسماء) — محركين مايشاركوش ملف التقدم */
     fun forNs(ns: String): Store = Store(File(dir.parentFile ?: dir, dir.name + "-" + ns), key)
-    private val saveLock = Any()
+    private val saveLock get() = locks.getOrPut(f.absolutePath) { Any() }   // (v1715 — مراجع علي ١.١) القفل بمسار الملف مش بالنسخة: المشغّل والخلفية بيبنوا Store لنفس الملف
 
     companion object {
+        private val locks = java.util.concurrent.ConcurrentHashMap<String, Any>()
         fun keyFor(id: String): String {
             val d = MessageDigest.getInstance("SHA-1").digest(id.toByteArray(Charsets.UTF_8))
             return d.joinToString("") { String.format("%02x", it) }.take(20)
@@ -72,7 +73,7 @@ class Store(private val dir: File, private val key: String) {
         j.put("gapTried", ranges(s.gapTried))
         synchronized(saveLock) {
             dir.mkdirs()
-            val tmp = File(dir, f.name + ".tmp")
+            val tmp = File(dir, f.name + "." + Thread.currentThread().id + ".tmp")   // (v1715) اسم مؤقت فريد لكل خيط
             tmp.writeText(j.toString(), Charsets.UTF_8)
             try { Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE) }
             catch (e: Exception) { tmp.copyTo(f, true); tmp.delete() }

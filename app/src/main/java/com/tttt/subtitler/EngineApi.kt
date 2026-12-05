@@ -63,6 +63,7 @@ interface BalancedRun {
     fun start()
     fun stop()
     fun awaitDone(ms: Long)
+    fun applyConf(c: Conf) {}   // (v1715 — مراجع علي ١.٣) رجوع من الإعدادات: مفاتيح/موديل/لغة جديدة للمتوازن الشغّال
     fun applyDialect(d: String) {}   // (v1712 — #27) تغيير اللهجة أثناء التشغيل (الافتراضي: مفيش)
 }
 

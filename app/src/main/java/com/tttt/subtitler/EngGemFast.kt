@@ -13,12 +13,14 @@ import java.util.concurrent.atomic.AtomicInteger
  *  - الترجمة بتتحط في eng.subs (نفس قايمة المحرك الأساسي) فالمشغّل بيعرضها زي أي ترجمة.
  */
 class GemFastTr(
-    private val conf: Conf,
+    confInit: Conf,
     private val openSrc: () -> AudioSource,
     private val eng: EngineBackend,
     private val host: Host,
     dialectInit: String
 ) : BalancedRun {
+    @Volatile private var conf: Conf = confInit   // (v1715 — مراجع علي ١.٣)
+    override fun applyConf(c: Conf) { conf = c }
     @Volatile private var dialect: String = dialectInit   // (v1712 — #27) اللهجة بتتغيّر والمتوازن شغّال
     override fun applyDialect(d: String) { dialect = d }
     companion object {
