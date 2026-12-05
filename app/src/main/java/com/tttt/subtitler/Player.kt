@@ -3154,7 +3154,7 @@ open class PlayerActivity : Activity(), Host {
     private fun tvEngineGuard() {
         if (!DeviceUi.isTv(this) || remote) return
         val cur = try { EngineRegistry.current() } catch (_: Throwable) { return }
-        if (!cur.tvOk) {
+        if (TrPure.tvGuardSwitches(true, false, cur.tvOk)) {
             val tv = EngineRegistry.tvPlug()
             LogStore.add("📺 تلفزيون: المحرك («" + cur.nameAr + "») مش متاح على التلفزيون — تحويل لـ«" + tv.nameAr + "»")
             EngineRegistry.select(tv.id)
@@ -4125,8 +4125,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v1696) القسم الحالي: بصري لو المصدر المحفوظ بصري/هاردسب، غير كده المحفوظ (الافتراضي صوتي) */
     private fun trSection(): String {
         // (v1711 — مراجع علي ١) المصدر الفعلي (tr_src) هو المرجع دايمًا: التاب الظاهر = اللي هيبدأ فعلًا. tr_section بقت ذاكرة تفضيل بس
-        val m = SourceMode.get()
-        return if (m == SourceMode.VISUAL || m == SourceMode.HARDSUB) "visual" else "audio"
+        return TrPure.sectionOf(SourceMode.get())   // (v1728) القرار النقي في TrPure
     }
     /** (v1696) توحيد القسم مع المحرك قبل بدء الشيت: صوتي ← المصدر مش بصري بس · بصري ← المحرك لازم ياخد صورة. ده اللي كان بيعلّق «ابدأ» (قسم/مصدر بصري ومحرك صوتي بس). */
     private fun trSectionEnforce() {

@@ -9,14 +9,13 @@ package com.tttt.subtitler
 object SourceMode {
     const val AUDIO = "audio"; const val VISUAL = "visual"
     const val HARDSUB = "hardsub"
-    fun get(): String = try { Cfg.str("tr_src", AUDIO).let { if (it == VISUAL || it == HARDSUB) it else AUDIO } } catch (_: Throwable) { AUDIO }
+    fun get(): String = try { TrPure.normSrc(Cfg.str("tr_src", AUDIO)) } catch (_: Throwable) { AUDIO }   // (v1728) القرار النقي في TrPure
     fun visualOn(): Boolean = get() != AUDIO
     /** الجزء البصري مقصور على الترجمة المحروقة (هاردسب بس) */
     fun hardsubOnly(): Boolean = get() == HARDSUB
     fun label(s: String = get()): String = when (s) {
-        VISUAL -> when (try { EngineRegistry.visionScope() } catch (_: Throwable) { -1 }) { 1 -> "🔥 هاردسب بس"; 2 -> "👁+🔥 بصري وهاردسب"; else -> "👁 بصري بس" }   // (v1720 — مراجعة كلود ١) الليبل بيقرا نطاق القراءة الفعلي مش tr_src بس — «هاردسب بس» كانت بتتكتب «بصري بس» في كل الرسائل والملخصات
-        HARDSUB -> "🔥 هاردسب بس"
-        else -> "🎙 صوتي بس"
+        VISUAL -> TrPure.labelOf(s, try { EngineRegistry.visionScope() } catch (_: Throwable) { -1 })   // (v1720 — مراجعة كلود ١) الليبل بيقرا نطاق القراءة الفعلي مش tr_src بس · (v1728) القرار النقي في TrPure
+        else -> TrPure.labelOf(s, -1)
     }
     /** سطر الوصف: «🎯 👁 بصري بس» */
     fun line(): String = "🎯 " + label()
@@ -25,9 +24,5 @@ object SourceMode {
 
     /** (v1530) قرار زرار «ترجم» الواحد: مين يشتغل في كل وضع — المشغّل بينفّذه حرفيًا ومختبر في CI · (v1550) hardsubOnly = الجزء البصري مقصور على الهاردسب */
     class Start(val audio: Boolean, val visual: Boolean, val hardsubOnly: Boolean = false)
-    fun startPlan(src: String = get()): Start = when (src) {
-        VISUAL -> Start(false, true)
-        HARDSUB -> Start(false, true, true)
-        else -> Start(true, false)
-    }
+    fun startPlan(src: String = get()): Start = TrPure.startPlanOf(src).let { Start(it.audio, it.visual, it.hardsubOnly) }   // (v1728) القرار النقي في TrPure
 }

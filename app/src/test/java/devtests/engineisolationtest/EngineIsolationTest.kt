@@ -295,6 +295,7 @@ fun runAll(): Int {
             chk("عقد v1555: «" + pl.id + "» إعداد بيتحفظ وبيتراجع من مساحته", EngineCfg(pl.id).str("model", "") == "contract-model-x" && p.m["e." + pl.id + ".model"] == "contract-model-x")
         }
     }
+    bad += devtests.trpuretest.TrPureTable.run()   // (v1728) جدول توصيف قرارات الترجمة (TrPure) بيتشغّل مع بوابة العزل الموجودة في CI من غير تعديل build.yml
     println("PASS=$okN FAIL=$bad")
     return bad
 }

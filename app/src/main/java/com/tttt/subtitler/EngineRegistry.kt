@@ -129,8 +129,6 @@ object EngineRegistry {
 
     /** (v1555 — بطلب علي/الرئيسي) بوابة البدء الموحدة — نقطة الفحص الوحيدة: «key» = مفتاح ناقص · «model» = موديل محلي مش منزّل · null = يقدر يبدأ. startEngine وbeginTranslate واختبارات CI بيسألوا هنا كلهم بدل فحوص متناثرة */
     fun startBlockReason(pl: EnginePlug = current()): String? = try {
-        if (pl.needsKey && pl.keys.count() == 0) "key"
-        else if (pl.modelMissing()) "model"
-        else null
+        TrPure.blockReason(pl.needsKey, pl.keys.count()) { pl.modelMissing() }   // (v1728) القرار النقي في TrPure
     } catch (_: Throwable) { null }
 }

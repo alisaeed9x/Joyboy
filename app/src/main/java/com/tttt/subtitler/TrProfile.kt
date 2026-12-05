@@ -38,7 +38,7 @@ object TrProfile {
 
     /** (v1098) النوع/المحرك: المفتاح لو اتحدد، وإلا من آخر نظام اشتغل (الخطة المحفوظة) — وإلا ترجمة المحرك */
     fun kind(): String = try {
-        Cfg.str("tr_kind", "").ifBlank { if (TrWizard.savedPlan()?.only == true) "transcribe" else "translate" }
+        TrPure.kindOf(Cfg.str("tr_kind", ""), TrWizard.savedPlan()?.only)
     } catch (_: Throwable) { "translate" }
     fun engine(): String = EngineRegistry.current().id
 
