@@ -329,7 +329,7 @@ open class PlayerActivity : Activity(), Host {
 
     private fun initRemoteEngine() {
         vid = LinkSession.mirror.st.optString("vid", "")
-        engineReady = false; pendingBegin = false; engineStarted = false
+        engineReady = false; pendingBegin = false; pendingReq = null; engineStarted = false
         engine = RemoteEngine()
         visual = VisualMode({ visConfNow() }, { cur / 1000.0 }, { makeRetriever() }, { m -> visLog(m) }, { }, { grabSurface() }, log = { m -> visLog(m) })
         status = "📺 متحكم في التلفزيون"
@@ -469,14 +469,14 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** «▶ ترجمة» في وضع المتحكم = تستأنف/تبدأ ترجمة التلفزيون */
-    private fun remoteBegin(auto: Boolean) {
+    private fun remoteBegin(auto: Boolean, redo: Redo? = null) {   // (v1741 — 6أ) redo بيتبعت للتلفزيون مع أمر البدء — التلفزيون هو اللي يفحص وبعدين يمسح (كان المسح بيوصل قبل الفحص)
         if (auto) return
-        try { if (engine.fullyDone()) { Notice.show(this, "✓ الفيديو ده مترجم 100% على التلفزيون", 3000L); return } } catch (_: Throwable) {}
+        if (redo == null) try { if (engine.fullyDone()) { Notice.show(this, "✓ الفيديو ده مترجم 100% على التلفزيون", 3000L); return } } catch (_: Throwable) {}
         dismissStrip()
         if (noSub) { noSub = false; if (!ccOn) ccToggleFn() }
         rmBeginAt = System.currentTimeMillis()
         engineStarted = true
-        LinkSession.send("engine.resume") { ok, r -> if (!ok) { engineStarted = false; try { updateTr() } catch (_: Throwable) {}; try { say(if (r.optString("err") == "readonly") "📺 متحكم تاني ماسك التحكم" else "📺 مفيش اتصال بالتلفزيون — الترجمة ما بدأتش") } catch (_: Throwable) {} } }   // (v1715 — مراجع علي ١.٦) الفشل كان بيتجاهل
+        LinkSession.send("engine.resume", org.json.JSONObject().apply { if (redo != null) put("rk", redo.kind.ordinal).put("ri", redo.idx).put("keep", redo.keep).put("note", redo.note) }) { ok, r -> if (!ok) { engineStarted = false; try { updateTr() } catch (_: Throwable) {}; try { say(if (r.optString("err") == "readonly") "📺 متحكم تاني ماسك التحكم" else "📺 مفيش اتصال بالتلفزيون — الترجمة ما بدأتش") } catch (_: Throwable) {} } }   // (v1715 — مراجع علي ١.٦) الفشل كان بيتجاهل
         updateTr()
     }
 
@@ -549,7 +549,7 @@ open class PlayerActivity : Activity(), Host {
             "engine.characters" -> res.put("chars", BrainChars.encode(e.charactersNow()))
             "engine.analyzeChars" -> e.analyzeCharsNow(rep) { l -> BrainBus.post("opdone", op + "|" + BrainChars.encode(l).toString()) }
             "engine.pause" -> runOnUiThread { pauseTranslate() }
-            "engine.resume" -> runOnUiThread { trAsked = true; beginTranslate() }
+            "engine.resume" -> runOnUiThread { trAsked = true; val rk = a.optInt("rk", -1); startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, if (rk < 0) null else Redo(RedoKind.values()[rk.coerceIn(0, 2)], a.optInt("ri", 0), a.optBoolean("keep", true), a.optString("note", "🔄 بترجم من الأول…")))) }   // (v1741 — 6أ) الإعادة بتتنفّذ جوه الباب على التلفزيون
             "engine.translateFrom" -> { e.translateFrom(a.optDouble("sec", 0.0)); runOnUiThread { engineKick() } }
             "engine.translateFromStart" -> { e.translateFromStart(); runOnUiThread { engineKick() } }
             "engine.redoAll" -> { e.redoAll(a.optBoolean("keep", true)); runOnUiThread { engineKick() } }
@@ -680,7 +680,7 @@ open class PlayerActivity : Activity(), Host {
         else when (a) {
             "tr_cont" -> { trAsked = true; beginTranslate() }
             "tr_here" -> { trAsked = true; trHere = true; beginTranslate() }
-            "tr_fresh" -> trFresh()
+            "tr_fresh" -> { if (::engine.isInitialized) startFresh(true) }   // (v1741 — 6أ) من الأول من الريموت بتعدّي على الباب (كانت بتمسح قبله)
             "toggle" -> togglePlay()
             "seek" -> tvSeek(v)
             "seekto" -> player.seekTo(v.coerceIn(0L, if (durMs > 0) durMs else Long.MAX_VALUE))
@@ -1516,7 +1516,7 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1695 — بطلب علي ١٠:٢٨م) سؤال «مفيش نت»: يعرض موديلات الأوفلاين بس (تفريغ على الجهاز + البصري) */
-    private fun offlineEngineAsk() {
+    private fun offlineEngineAsk(req: StartReq) {   // (v1741 — 6أ) req بيتكمّل بيه البدء (بما فيه إعادة البدء) بعد اختيار الموديل
         if (!readyDlgGuard()) return
         readyDlg = shDialog(300) { col, close ->
             col.addView(shHead("📵 مفيش إنترنت", "المحرك المختار بيحتاج نت. جرّب موديل تاني — دول اللي شغّالين أوفلاين:"))
@@ -1529,7 +1529,7 @@ open class PlayerActivity : Activity(), Host {
             for (pl in EngineRegistry.ALL) if (pl.caps.onDevice) {
                 any = true
                 val pid = pl.id
-                col.addView(shRow("📦 " + pl.nameAr + " (أوفلاين)", "تفريغ على الجهاز من غير نت") { close(); h.post { try { TrState.setEngine(pid, TrState.Origin.USER) } catch (_: Throwable) {}; beginTranslate() } })
+                col.addView(shRow("📦 " + pl.nameAr + " (أوفلاين)", "تفريغ على الجهاز من غير نت") { close(); h.post { try { TrState.setEngine(pid, TrState.Origin.USER) } catch (_: Throwable) {}; startTranslation(req.again(false)) } })
             }
             if (!any) col.addView(shRow("📷 بصري/OCR", "استخراج الترجمة المحروقة من الصورة") { close(); h.post { hardSubDialog() } })
             col.addView(shRow("⬇ المزيد من مركز الموديلات", "حزم ترجمة أوفلاين وموديلات تانية", true) {   // (v1695 — الموكاب المعتمد) سطر «المزيد من التنزيلات»
@@ -3090,20 +3090,8 @@ open class PlayerActivity : Activity(), Host {
             log("🧭 " + why + ": النوع المحفوظ=" + (if (want) "تفريغ" else "ترجمة") + " · علم التفريغ كان=" + had + (if (want != had && !keepSkip) " ← اتظبط" else "") + " · " + SongHint.state())
         } catch (e: Throwable) { LogStore.err("Player:syncTx", e) }
     }
-    private fun trFresh() {
-        if (!::engine.isInitialized) return
-        resumePending = false; applyCard()
-        if (!SourceMode.startPlan().audio && ::visual.isInitialized) { try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } catch (_: Throwable) {} }   // (v1712 — #24) «من الأول وجديد» في البصري: يوقف ويمسح القديم قبل ما يبدأ
-        Notice.show(this, "🔄 بترجم من الأول…", 2300L)
-        engine.paused = true
-        Thread {
-            try { syncTxFlag("من الأول وجديد"); engine.redoAll(true) } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
-            dirty = true; curIdx = -2
-            runOnUiThread { try { player.seekTo(0) } catch (_: Throwable) {}; trAsked = true; beginTranslate() }   // (v1711) «من الأول وجديد» — مسح البصري بتاع الوضع المشطوب اتشال معاه
-        }.apply { isDaemon = true }.start()
-    }
     /** (v1566 — بند ٩ من ليستة علي) مونشاين/سينس عند ضغطة «ترجم»: لو فيه أكتر من موديل منزّل بنسأل أنهي موديل (ولغة الكلام كمان لو المحرك بيدعمها) — مفيش بدء صامت بموديل افتراضي. true = السؤال اتعرض والبدء بيكمّل من جواه */
-    private fun localModelAskIfNeeded(): Boolean {
+    private fun localModelAskIfNeeded(req: StartReq): Boolean {
         val pl = try { EngineRegistry.current() } catch (_: Throwable) { return false }
         val items = try { pl.localModelItems() } catch (_: Throwable) { emptyList() }
         val dlIdx = items.indices.filter { items[it].second }
@@ -3115,7 +3103,7 @@ open class PlayerActivity : Activity(), Host {
             if (mc != null && dlIdx.size >= 2) {
                 val curM = EngineRegistry.choiceValue(mc)
                 for (mi in dlIdx) col.addView(shRow((if (mi == curM) "● " else "○ ") + items[mi].first, "") {
-                    close(); EngineRegistry.setChoice("model", mi)?.let { say(it) }; trAsked = true; beginTranslate()
+                    close(); EngineRegistry.setChoice("model", mi)?.let { say(it) }; trAsked = true; startTranslation(req.again(false))
                 })
             }
             if (lc != null) {
@@ -3125,12 +3113,12 @@ open class PlayerActivity : Activity(), Host {
                     shDialog(340) { col2, close2 ->
                         col2.addView(shHead("🗣 لغة الكلام", "تلقائي بيكتشف اللغة من أول مقاطع ويثبّتها · «متعدد» بيكتشف كل مقطع لوحده (فيديو بلغتين)"))
                         lc.labels.forEachIndexed { li, lb -> col2.addView(shRow((if (li == curL) "● " else "○ ") + lb, "") {
-                            close2(); EngineRegistry.setChoice("lang", li); trAsked = true; beginTranslate()
+                            close2(); EngineRegistry.setChoice("lang", li); trAsked = true; startTranslation(req.again(false))
                         }) }
                     }
                 })
             }
-            col.addView(shRow("▶ ابدأ بالإعدادات الحالية", "") { close(); trAsked = true; beginTranslate() })   // (v1568) مفيش طريق مسدود: قفل الدايلوج من غير اختيار ماكانش بيبدأ
+            col.addView(shRow("▶ ابدأ بالإعدادات الحالية", "") { close(); trAsked = true; startTranslation(req.again(false)) })   // (v1568) مفيش طريق مسدود: قفل الدايلوج من غير اختيار ماكانش بيبدأ
             col.addView(shNote("الاختيار بيتحفظ — وتقدر تغيّر الموديل من ⚙ الترجمة ← الموديل"))
         }
         return true
@@ -3168,43 +3156,75 @@ open class PlayerActivity : Activity(), Host {
     }
     /** (v1734 — المرحلة 3) الباب اللي بدأ منه الطلب: BUTTON = زرار «ترجم»/الريموت/البريست/التلقائي (كل الأسئلة: السوفت صب ومسح الدفعة) · RUN_VISUAL = تشغيل بصري من شيت/ويزرد/بريست · PANEL = أزرار الوضع البصري واللوحة والتشغيل التلقائي للبصري */
     private enum class StartDoor { BUTTON, RUN_VISUAL, PANEL }
-    /** (v1734 — المرحلة 3) طلب بدء موحّد: المصدر (صوتي/بصري) + تلقائي؟ + الباب */
-    private class StartReq(val source: String, val auto: Boolean = false, val door: StartDoor = StartDoor.BUTTON)
+    /** (v1741 — المرحلة 6أ) نوع إعادة البدء: من الأول · من باتش · باتش لوحده */
+    private enum class RedoKind { ALL, FROM, ONLY }
+    /** (v1741 — 6أ) إعادة بدء بتتطلب من الباب: الباب هو اللي بينفّذ المسح بعد كل الفحوصات وقبل البدء (ممنوع مسح قبل الباب) */
+    private class Redo(val kind: RedoKind, val idx: Int = 0, val keep: Boolean = true, val note: String = "🔄 بترجم من الأول…")
+    /** (v1734 — المرحلة 3) طلب بدء موحّد: المصدر (صوتي/بصري) + تلقائي؟ + الباب · (v1741) redo = إعادة بدء بتتنفّذ جوه الباب · cleared = المسح اتعمل والباب بيكمّل (من غير أسئلة ما بعد المسح) */
+    private class StartReq(val source: String, val auto: Boolean = false, val door: StartDoor = StartDoor.BUTTON, val redo: Redo? = null, val cleared: Boolean = false) {
+        fun again(auto2: Boolean = auto): StartReq = StartReq(source, auto2, door, redo, cleared)
+    }
+    /** (v1741 — 6أ) إعادة من الأول من أي مكان: الباب بيفحص الأول وبعدين بيمسح ويبدأ */
+    private fun startFresh(keep: Boolean = true, note: String = "🔄 بترجم من الأول…") { startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, Redo(RedoKind.ALL, 0, keep, note))) }
+    /** (v1741 — 6أ) الإعادة نفسها: بتتنادى من الباب بس، بعد كل الفحوصات. بتمسح على خيط خلفي وبعدين الباب بيكمّل بنفس الطلب (cleared) */
+    private fun redoExecute(req: StartReq, rd: Redo) {
+        closeBatchPanel(); resumePending = false; applyCard()
+        Notice.show(this, rd.note, 2300L)
+        if (rd.kind == RedoKind.ALL) try { player.seekTo(0) } catch (_: Throwable) {}
+        engine.paused = true
+        Thread {
+            try {
+                when (rd.kind) {
+                    RedoKind.ALL -> { syncTxFlag("إعادة من الأول"); engine.redoAll(rd.keep) }
+                    RedoKind.FROM -> engine.redoFrom(rd.idx, rd.keep)
+                    RedoKind.ONLY -> engine.redoOnly(rd.idx, rd.keep)
+                }
+            } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
+            dirty = true; curIdx = -2
+            runOnUiThread { trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true)) }
+        }.apply { isDaemon = true }.start()
+    }
+    /** (v1741 — 6أ) إعادة البصري من الأول: بيوقف ويمسح القديم (النتايج البصرية بس) قبل ما يبدأ — بعد فحص المفتاح */
+    private fun visualRedoClear(rd: Redo?) {
+        if (rd == null) return
+        try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } catch (_: Throwable) {}
+        Notice.show(this, rd.note, 2300L)
+    }
     /** (v1734) الباب القديم بقى غلاف رفيع: كل البدايات (صوتي وبصري) بتعدّي على startTranslation */
     fun beginTranslate(auto: Boolean = false) { startTranslation(StartReq(SourceMode.get(), auto, StartDoor.BUTTON)) }
     /** (v1734 — المرحلة 3) الباب الوحيد للبدء. الترتيب ثابت: ريموت ← تلفزيون ← بوابة التعارض ← أوفلاين ← مترجم الأوفلاين ← مزامنة الجلسة ← السوفت صب ← فرع البصري | (فحص مفتاح/موديل ← إعدادات طازة ← علم التفريغ ← البدء الصوتي) */
     private fun startTranslation(req: StartReq) {
         val auto = req.auto
         val plan = SourceMode.startPlan(req.source)
-        if (remote) { remoteBegin(auto); return }
+        if (remote) { remoteBegin(auto, req.redo); return }
         tvEngineGuard()
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         // (v1716 — #21/#32) علامتا «اتسأل» و«اخترت المترجم» بيتحفظوا عبر سؤال البوابة ومابيفضلوش عالقين لو السؤال اتقفل من غير تنفيذ
         val keepAsked = trAsked; val keepPicked = offboardJustPicked
-        if (startGateAsk(gateWantOf(plan), auto) { trAsked = keepAsked; offboardJustPicked = keepPicked; startTranslation(StartReq(req.source, false, req.door)) }) { trAsked = false; offboardJustPicked = false; return }
+        if (startGateAsk(gateWantOf(plan), auto) { trAsked = keepAsked; offboardJustPicked = keepPicked; startTranslation(req.again(false)) }) { trAsked = false; offboardJustPicked = false; return }
         // (v1695 — بطلب علي ١٠:٢٨م) مفيش نت والمحرك المختار أونلاين: سؤال واضح بدل الفشل الصامت — «جرّب موديل تاني» بيفتح الأوفلاين بس
         if (!auto && plan.audio && !NetWait.isOnline(this)) {   // (v1696) الأسئلة دي للمسار الصوتي بس — في البصري كانت بتتفتح وتعلّق البدء
             val curOff = try { EngineRegistry.current() } catch (_: Throwable) { null }
-            if (curOff != null && !curOff.caps.onDevice) { offboardJustPicked = false; offlineEngineAsk(); return }
+            if (curOff != null && !curOff.caps.onDevice) { offboardJustPicked = false; offlineEngineAsk(req); return }
         }
         // (v1695 — بطلب علي ١٠:٢٨م) موديل تفريغ على الجهاز + وضع ترجمة: «دي موديلات تفريغ بس — تترجم بإيه؟» والاختيار بيتخزن في TrRouter. أوفلاين = ML Kit بس.
         run {
             val curTr = try { EngineRegistry.current() } catch (_: Throwable) { null }
             val resumeNow = ::engine.isInitialized && engineStarted && engine.userPaused   // (v1712 — #17) استئناف بعد إيقاف مؤقت: مفيش أسئلة بدء تاني
             if (!auto && !resumeNow && plan.audio && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX) {
-                offboardTranslatorAsk { offboardJustPicked = true; h.post { startTranslation(StartReq(req.source, false, req.door)) } }; return
+                offboardTranslatorAsk { offboardJustPicked = true; h.post { startTranslation(req.again(false)) } }; return
             }
             offboardJustPicked = false
         }   // (v1694) نقطة بدء مركزية: ترجمة واحدة في المرة
-        val asked = trAsked || (::engine.isInitialized && engineStarted && engine.userPaused); trAsked = false
+        val asked = req.redo != null || trAsked || (::engine.isInitialized && engineStarted && engine.userPaused); trAsked = false   // (v1741) إعادة البدء = المستخدم اختار صراحة، مفيش سؤال موديل
         lastEngErr = ""   // (v1573 — بند ١) أي بدء/استكمال بيمسح علامة الخطأ القديمة من على الزرار
         try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
         try { val tk = ++startCheckTk; h.postDelayed({ if (tk == startCheckTk) checkStartResult() }, 12_000L) } catch (_: Throwable) {}   // (v1574) فحص نتيجة البدء بعد ١٢ ثانية
         if (req.door == StartDoor.BUTTON) syncSessionToEngine()   // (v1734) أبواب البصري (شيت/لوحة) مابتستخدمش جلسة الصوت · (v1532) المحرك المختار = المحرك اللي هيشتغل (من غير تخمين)
-        if (!auto && req.door == StartDoor.BUTTON && softGate()) return
+        if (!auto && req.door == StartDoor.BUTTON && !req.cleared && softGate()) return   // (v1741) بعد المسح مفيش سؤال سوفت صب (اتقرّر في الأول)
         if (req.door == StartDoor.BUTTON) { if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false }
         if (!plan.audio) {   // 👁 بصري بس: مفيش صوت خالص — البصري بيشتغل من مكان التشغيل (v1530) · (v1734) نفس البوابات اللي فوق بقت بتتطبّق على كل أبواب البصري (تلفزيون + تعارض)
-            if (!auto || req.door != StartDoor.BUTTON) try { if (req.door == StartDoor.PANEL) { if (visualKeysOk()) visualBegin() } else startVisualCore() } catch (e: Throwable) { LogStore.err("Player:beginVisual", e) }
+            if (!auto || req.door != StartDoor.BUTTON) try { if (req.door == StartDoor.PANEL) { if (visualKeysOk()) { visualRedoClear(req.redo); visualBegin() } } else startVisualCore(req.redo) } catch (e: Throwable) { LogStore.err("Player:beginVisual", e) }   // (v1741 — 6أ) مسح البصري (لو إعادة) بعد فحص المفتاح
             return
         }
         liveConf(); syncTxFlag("بدء")   // (v1711 — مراجع علي ٨+٩) البدء من الشيت بإعدادات طازة (conf.keys/lang/model) + علم التفريغ متزامن مع النوع المحفوظ — كان «تفريغ بس» ممكن يترجم والعكس
@@ -3212,7 +3232,7 @@ open class PlayerActivity : Activity(), Host {
         if (!auto) {
             val pl = EngineRegistry.current()
             val block = try { EngineRegistry.startBlockReason(pl) } catch (_: Throwable) { null }   // (v1555) قرار المنع من البوابة الموحدة — الشاشات هنا بتعرضه بس
-            if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
+            if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
             if (block == "model" && try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
         }
         // (v1585 — فويس علي ٢:١٦م) كشف اللغة تلقائي من عينات أول الفيديو (لو موديله منزّل): بيختار اللغة ويكمّل البدء بنفسه من غير سؤال
@@ -3221,17 +3241,20 @@ open class PlayerActivity : Activity(), Host {
             if (sp != null) {
                 val took = try { LidDetect.tryBegin(this, sp.uri?.toString() ?: sp.url ?: "", { makeSource(sp) }) { applied ->
                     if (applied) trAsked = true   // اللغة اتقفلت من الكشف — عدّي سؤال الموديل
-                    if (!isFinishing && !isDestroyed) beginTranslate(auto)
+                    if (!isFinishing && !isDestroyed) startTranslation(req.again())
                 } } catch (e: Throwable) { LogStore.err("Player:lid", e); false }
                 if (took) { try { ++startCheckTk } catch (_: Throwable) {}; Notice.show(this, "🔤 بنكتشف لغة الفيديو من أوله…", 2500L); return }
             }
         }
         // (v1566 — بند ٩) محرك على الجهاز وفيه أكتر من موديل منزّل: اختيار الموديل/اللغة قبل البدء — مفيش بدء صامت بموديل افتراضي
-        if (!auto && !asked && try { localModelAskIfNeeded() } catch (e: Throwable) { LogStore.err("Player:modelAsk", e); false }) return
+        if (!auto && !asked && try { localModelAskIfNeeded(req) } catch (e: Throwable) { LogStore.err("Player:modelAsk", e); false }) return
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
         // (v467) اللغة الأساسية: البدء التلقائي بيحترمها، واليدوي (زرار «ترجم») بيفرض الترجمة ويلغي أي تخطي حصل في نفس الجلسة
         if (::engine.isInitialized) { engine.baseLangCode = Cfg.str("base_lang", "ar"); if (auto) engine.skipIfBaseLang = true else { engine.skipIfBaseLang = false; if (engine.baseSkipped) { engine.baseSkipped = false; engine.transOnly = false } } }
-        if (::engine.isInitialized && !engineReady) { pendingBegin = true; pendingAsked = asked; LogStore.add("⏳ بدء الترجمة/التفريغ مؤجّل — بيانات الفيديو المحفوظة لسه بتتحمّل (هيبدأ لوحده)"); return }   // البيانات المحفوظة لسه بتتحمّل: هتبدأ لوحدها أول ما تخلص
+        if (::engine.isInitialized && !engineReady) { pendingBegin = true; pendingAsked = asked; pendingReq = req; LogStore.add("⏳ بدء الترجمة/التفريغ مؤجّل — بيانات الفيديو المحفوظة لسه بتتحمّل (هيبدأ لوحده)"); return }   // (v1741) الطلب (بإعادة البدء) بيتحفظ ويتكمّل لما المحرك يجهز   // البيانات المحفوظة لسه بتتحمّل: هتبدأ لوحدها أول ما تخلص
+        // (v1741 — المرحلة 6أ) إعادة البدء: كل الفحوصات عدّت — دلوقتي بس المسح (على خيط خلفي) وبعده الباب بيكمّل بنفس الطلب. قبل كده المسح كان قبل الباب فالفحص اللي يرجّع بدري كان بيسيب الترجمة ممسوحة
+        val rd0 = req.redo
+        if (rd0 != null && ::engine.isInitialized) { redoExecute(req, rd0); return }
         // (v1379 — بطلب علي: «عند ضغطة ترجم/تفريغ القديم يتفصل ومتظهرش متداخل مع الجديد») ترجمة مستوردة من ملف SRT جنب الفيديو مابتدمجش مع التفريغ/الترجمة الجديدة: نسخة تتحفظ في 🗂 والقايمة ترجع فاضية للجديد
         if (!auto && ::engine.isInitialized && !remote && !engineStarted && engine.imported && engine.subs.isNotEmpty()) {   // (v1379) imported على المحرك الحقيقي مش على واجهة EngineBackend
             try {
@@ -3262,10 +3285,10 @@ open class PlayerActivity : Activity(), Host {
         // (v1717 — فويس علي ٧:٥٠) «تبدأ من أنهي مكان؟»: لو واقف في نص الفيديو ومفيش ترجمة شغّالة بنسأل (من هنا / من الأول) بدل البدء من الأول بصمت. التلفزيون والتشغيل التلقائي والاستئناف والبدء الطازج بيعدّوا من غير سؤال.
         run {
             val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
-            if (!auto && startWhere == 0 && !freshOnce && pos0 > 5_000L && !DeviceUi.isTv(this) && !(::engine.isInitialized && engineStarted) && readyDlgGuard()) {
+            if (!auto && !req.cleared && startWhere == 0 && !freshOnce && pos0 > 5_000L && !DeviceUi.isTv(this) && !(::engine.isInitialized && engineStarted) && readyDlgGuard()) {
                 readyDlg = shConfirm("▶ تبدأ الترجمة من فين؟", "واقف عند " + fmtMs(pos0) + " في الفيديو.",
-                    listOf(ShBtn("▶ من هنا (" + fmtMs(pos0) + ")", SH_BLUE) { startWhere = 1; trAsked = true; offboardJustPicked = true; h.post { beginTranslate(false) } },
-                        ShBtn("⏮ من الأول (أول جزء ناقص)", SH_GRAY) { startWhere = 2; trAsked = true; offboardJustPicked = true; h.post { beginTranslate(false) } },
+                    listOf(ShBtn("▶ من هنا (" + fmtMs(pos0) + ")", SH_BLUE) { startWhere = 1; trAsked = true; offboardJustPicked = true; h.post { startTranslation(req.again(false)) } },
+                        ShBtn("⏮ من الأول (أول جزء ناقص)", SH_GRAY) { startWhere = 2; trAsked = true; offboardJustPicked = true; h.post { startTranslation(req.again(false)) } },
                         ShBtn("إلغاء", SH_GRAY) { }))
                 LogStore.add("❓ سؤال نقطة البدء عند " + fmtMs(pos0))
                 return
@@ -3597,16 +3620,6 @@ open class PlayerActivity : Activity(), Host {
         val rows = ArrayList<Pair<Int, LinearLayout>>()
         val selTv = ui.text("", 12f, th.primary, true)
         // الشغل التقيل (مسح + حفظ على القرص) بعيد عن الـ UI thread — ده اللي كان بيهنّج ويقفل البرنامج
-        fun go(label: String, work: () -> Unit) {
-            closeBatchPanel(); resumePending = false; applyCard()
-            Notice.show(this, (label).toString(), 2300L)
-            engine.paused = true
-            Thread {
-                try { work() } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
-                dirty = true; curIdx = -2
-                runOnUiThread { trAsked = true; beginTranslate() }
-            }.apply { isDaemon = true }.start()
-        }
         fun paint() {
             rows.forEach { (i, r) -> r.background = ui.box(if (i == sel) (th.primary and 0x00FFFFFF) or 0x33000000 else th.card, th.border, 8) }
             selTv.text = "المختار: باتش ${sel + 1}  (${fmtMS(bl[sel.coerceIn(0, bl.size - 1)].start)})"
@@ -3625,7 +3638,7 @@ open class PlayerActivity : Activity(), Host {
         val kb = shRow("💾 القديمة (في 🗂)", keepVal()) { }
         kb.setOnClickListener { redoKeep = !redoKeep; (kb.getChildAt(1) as? TextView)?.text = keepVal() }
         col.addView(kb)
-        col.addView(shBtn("🔁 ترجم من الأول خالص", SH_BLUE) { val k = redoKeep; player.seekTo(0); go("🔄 بترجم من الأول…") { syncTxFlag("ترجم من الأول خالص"); engine.redoAll(k) } }, LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) })
+        col.addView(shBtn("🔁 ترجم من الأول خالص", SH_BLUE) { startFresh(redoKeep) }, LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) })
         col.addView(ui.text("📍 دوس على الباتش يوديك له، وبعدين اختار ابدأ", 11f, th.muted))
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         var curRow: View? = null
@@ -3646,8 +3659,8 @@ open class PlayerActivity : Activity(), Host {
         col.addView(sv, LinearLayout.LayoutParams(-1, maxH))
         col.addView(selTv)
         col.addView(shDuo(
-            shBtn("▶ ابدأ من الباتش ده", SH_BLUE) { val i = sel; val k = redoKeep; go("🔄 بترجم من باتش ${i + 1} وبعده…") { engine.redoFrom(i, k) } },
-            shBtn("☝ ده بس", SH_GRAY) { val i = sel; val k = redoKeep; go("🔄 بترجم باتش ${i + 1} لوحده…") { engine.redoOnly(i, k) } }))
+            shBtn("▶ ابدأ من الباتش ده", SH_BLUE) { val i = sel; val k = redoKeep; startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, Redo(RedoKind.FROM, i, k, "🔄 بترجم من باتش ${i + 1} وبعده…"))) },
+            shBtn("☝ ده بس", SH_GRAY) { val i = sel; val k = redoKeep; startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, Redo(RedoKind.ONLY, i, k, "🔄 بترجم باتش ${i + 1} لوحده…"))) }))
         paint()
         val w = minOf(ui.dp(250), content.width - ui.dp(24)).coerceAtLeast(ui.dp(200))
         // شفافة بتغطي الشاشة: أي ضغطة بره القايمة بتقفلها، والفيديو باين وراها. القايمة صغيرة على الحافة (مش نص الشاشة)
@@ -3659,17 +3672,6 @@ open class PlayerActivity : Activity(), Host {
         curRow?.let { r -> sv.post { sv.scrollTo(0, (r.top - ui.dp(40)).coerceAtLeast(0)) } }
     }
 
-    /** نفس شغل «go» بتاع لوحة الباتشات: يمسح ويبدأ من جديد بعيد عن الـ UI thread */
-    private fun redoGo(label: String, work: () -> Unit) {
-        closeBatchPanel(); resumePending = false; applyCard()
-        Notice.show(this, (label).toString(), 2300L)
-        engine.paused = true
-        Thread {
-            try { work() } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
-            dirty = true; curIdx = -2
-            runOnUiThread { trAsked = true; beginTranslate() }
-        }.apply { isDaemon = true }.start()
-    }
     private var trMenuPop: android.widget.PopupWindow? = null
     /** (v415) زرار «ترجم» الواحد: قايمة منسدلة بالخيارات حسب الحالة + تقدم التفريغ الحقيقي فوقها */
     /** (v739) ⏹ إلغاء الترجمة خالص (مش إيقاف مؤقت): بيقفل المحرك واللي اتترجم قبل كده بيفضل محفوظ ومعروض، والشريحة ترجع «▶ ترجم» */
@@ -4069,7 +4071,7 @@ open class PlayerActivity : Activity(), Host {
         if (armedNow) btns.add(TrBtn("🚀 يلا ابدا", 0) { close(); h.post { start() } })
         btns.add(TrBtn(if (started && !paused) "الترجمة شغّالة" else "كمّل من " + posTxt, if (armedNow) 1 else 0) { close(); h.post { start() } })
         btns.add(TrBtn("ابدأ من الأول", 1) { close(); h.post {
-            if (::engine.isInitialized) { val k = redoKeep; player.seekTo(0); redoGo("🔄 بترجم من الأول…") { syncTxFlag("إعادة من الأول"); engine.redoAll(k) } }
+            if (::engine.isInitialized) startFresh(redoKeep)
             else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
         btns.add(TrBtn("الإعدادات", 1) { close(); h.post {
             val before = TrState.settingsSnapshot()   // (v1739) القايمة من مكان واحد (TrState.armKeys)
@@ -4105,7 +4107,7 @@ open class PlayerActivity : Activity(), Host {
             }
             col.addView(shRow("▶ كمّل " + modeNow, if (started && !paused) "شغّالة بالفعل" else "") { close(); h.post { start() } })   // (v1379 — بطلب علي) الكمّل باسم المود بالظبط (تفريغ / ترجمة فصحى / ترجمة لهجة)
             col.addView(shRow("🔁 إعادة من الأول", "القديمة تتحفظ في 🗂") { close(); h.post {
-                if (::engine.isInitialized) { val k = redoKeep; player.seekTo(0); redoGo("🔄 بترجم من الأول…") { syncTxFlag("إعادة من الأول"); engine.redoAll(k) } }
+                if (::engine.isInitialized) startFresh(redoKeep)
                 else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
             if (started) col.addView(shRow("⏹ إلغاء", "إيقاف الترجمة الحالية خالص") { close(); h.post { cancelDialog() } })   // (v1379 — بطلب علي) ⏹ = إلغاء الترجمة الحالية
             col.addView(shRow("⚙ الإعدادات", "", true) { close(); h.post {
@@ -9121,6 +9123,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v117) الدخول الفوري: تحميل الترجمة المحفوظة بيتم في خيط خلفي — الشاشة بتفتح على طول واللودنج بيلف لحد ما تتحمّل البيانات */
     @Volatile private var engineReady = false
     private var pendingBegin = false
+    private var pendingReq: StartReq? = null   // (v1741 — 6أ) الطلب المؤجّل (بإعادة البدء) لحد ما المحرك يجهز
     /** (v1532) المحرك اللي الجلسة الحالية اتبنت له */
     @Volatile private var sessPlugId = ""
     /** (v1547) initEngine شغالة بسبب تبديل المحرك مش فتح فيديو: مابترجّعش بروفايل الحفظ (كان بيلغي التبديل)، بتكمّل الترجمة المحفوظة في صمت (المستخدم جاوب لما فتح)، ومكان التشغيل بيفضل مكانه */
@@ -9156,7 +9159,7 @@ open class PlayerActivity : Activity(), Host {
         lastSrtN = -1
         val wasBg = BgJobs.isActive(vid)
         val store = Store(File(filesDir, "progress"), Store.keyFor(vid))
-        engineReady = false; pendingBegin = false
+        engineReady = false; pendingBegin = false; pendingReq = null
         // (v139) أي محرك قديم لسه شغال يتقفل الأول ونقطع ندائاته، وبعدين الجديد بيتربط بمصدر صوت فيديوه هو بس
         retireEngine()
         val sp = SrcSpec(uri, aurl ?: url, HashMap(hdr)); spec = sp
@@ -9256,7 +9259,7 @@ open class PlayerActivity : Activity(), Host {
                 if (!sfShown && ::engine.isInitialized && engine.subs.isNotEmpty()) {
                     try { if (sfSidecar() != null) sfShown = true } catch (_: Throwable) {}
                 }
-                if (pendingBegin) { pendingBegin = false; trAsked = pendingAsked; pendingAsked = false; beginTranslate() } else { autoSub(); castSubAuto() }
+                if (pendingBegin) { pendingBegin = false; trAsked = pendingAsked; pendingAsked = false; val pr = pendingReq; pendingReq = null; if (pr != null) startTranslation(pr) else beginTranslate() } else { autoSub(); castSubAuto() }
             }
         }.apply { isDaemon = true }.start()
     }
@@ -10752,9 +10755,9 @@ open class PlayerActivity : Activity(), Host {
     fun runVisualOnly() { startTranslation(StartReq(SourceMode.VISUAL, false, StartDoor.RUN_VISUAL)) }   // (v1734 — المرحلة 3) غلاف رفيع على الباب الوحيد (كان بيعمل بوابة تعارض لوحده)
 
     /** (v1734) نواة «بصري بس»: الصوت واقف، فحص مفتاح البصري، تشغيل البصري — من غير بوابات (startTranslation عملتها) */
-    private fun startVisualCore() {
+    private fun startVisualCore(rd: Redo? = null) {
         try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}
-        if (visualKeysOk()) { visAutoRun = false; if (!visual.running) visualBegin(); visLog(SourceMode.label() + " اتشغّل"); say(SourceMode.label() + " — الترجمة الصوتية واقفة") } else LogStore.add("👁 بدء بصري ما اشتغلش — السبب في الإشعار اللي قبله")
+        if (visualKeysOk()) { visAutoRun = false; visualRedoClear(rd); if (!visual.running) visualBegin(); visLog(SourceMode.label() + " اتشغّل"); say(SourceMode.label() + " — الترجمة الصوتية واقفة") } else LogStore.add("👁 بدء بصري ما اشتغلش — السبب في الإشعار اللي قبله")
     }
 
     /** (v1734) فحص مفتاح البصري من نسخة إعدادات طازة (المحفوظة قديمة وكانت بتطلّع «ضيف مفتاح» غلط) */
@@ -10817,7 +10820,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1530) الوضع البصري بيتحدد من beginTranslate/runPlan في نقطة واحدة حسب المصدر — مفيش فرع بصري منفصل هنا
         LogStore.add("🎛 بريست الترجمة: " + pr.name + " — " + kv.entries.joinToString(" · ") { it.key + "=" + it.value })
         say(pr.icon + " " + pr.name + " — اتظبطت كل الإعدادات")
-        if (fresh) { tvEngineGuard(); try { player.seekTo(0) } catch (_: Throwable) {}; redoGo("🔄 بترجم من الأول بالبريست: " + pr.name) { syncTxFlag("بريست من الأول"); engine.redoAll(true) } } else if (startNow) beginTranslate() else engineKick()
+        if (fresh) startFresh(true, "🔄 بترجم من الأول بالبريست: " + pr.name) else if (startNow) beginTranslate() else engineKick()   // (v1741 — 6أ) تلفزيون/فحوصات/مسح كلهم جوه الباب
     }
 
     fun langPopup(anchor: View) {

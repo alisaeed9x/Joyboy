@@ -87,6 +87,9 @@ object TrPure {
         return StartOut(sw, Step.RUN_AUDIO)
     }
 
+    /** (v1741 — المرحلة 6أ) إعادة البدء («من الأول» / من باتش / باتش لوحده) بتمسح بس لما الباب يوصل لتنفيذ فعلي (بصري أو صوتي). أي خطوة قبلها (ريموت · سؤال أوفلاين · سؤال مترجم · مفتاح ناقص · موديل ناقص) ما تمسحش — والريموت بيبعت الطلب للتلفزيون والتلفزيون هو اللي يفحص ويمسح */
+    fun mayClearBeforeStart(step: Step): Boolean = step == Step.RUN_VISUAL || step == Step.RUN_AUDIO
+
     /** (v1733 — 2d) النوع المكتوب: أي قيمة غير «transcribe» = ترجمة */
     fun normKind(raw: String): String = if (raw == "transcribe") "transcribe" else "translate"
 

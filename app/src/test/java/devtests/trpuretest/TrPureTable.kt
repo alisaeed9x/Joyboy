@@ -119,6 +119,10 @@ object TrPureTable {
             check("enforce sec=$sec imageIn=$img any=$any", e == exp)
         }
 
+        // ── (v1741 — 6أ) إعادة البدء: مفيش مسح قبل الباب ──
+        for (st in Step.values()) check("mayClear step=$st (التنفيذ الفعلي بس)", TrPure.mayClearBeforeStart(st) == (st == Step.RUN_AUDIO || st == Step.RUN_VISUAL))
+        for (st in listOf(Step.REMOTE, Step.ASK_OFFLINE, Step.ASK_OFFBOARD_TRANSLATOR, Step.NEED_KEY, Step.NEED_MODEL)) check("ما تمسحش قبل $st", !TrPure.mayClearBeforeStart(st))
+
         // ── نقطة البدء الموحدة: المنتج الكامل + ثوابت ──
         var total = 0
         for (src in SRCS) for (auto in B) for (rem in B) for (tv in B) for (tvOk in B) for (online in B) for (onDev in B)
@@ -131,6 +135,7 @@ object TrPureTable {
                 if (rem) { if (o.step != Step.REMOTE || o.tvSwitched) check("ثابت1 ريموت: $tag", false, o.toString()); continue }
                 if (o.step == Step.REMOTE) check("ثابت1 REMOTE بس مع remote: $tag", false)
                 if (o.tvSwitched != (tv && !tvOk)) check("ثابت2 تبديل التلفزيون: $tag", false, o.toString())
+                if (TrPure.mayClearBeforeStart(o.step) != (o.step == Step.RUN_AUDIO || o.step == Step.RUN_VISUAL)) check("ثابت6أ المسح قبل البدء بس عند التنفيذ الفعلي: $tag", false, o.toString())
                 if (auto && o.step in listOf(Step.ASK_OFFLINE, Step.ASK_OFFBOARD_TRANSLATOR, Step.NEED_KEY, Step.NEED_MODEL)) check("ثابت3 التلقائي مابيسألش: $tag", false, o.toString())
                 if (!audio && o.step != Step.RUN_VISUAL) check("ثابت4 البصري = RUN_VISUAL: $tag", false, o.toString())
                 if (audio && o.step == Step.RUN_VISUAL) check("ثابت4b الصوتي مابيروحش للبصري: $tag", false)

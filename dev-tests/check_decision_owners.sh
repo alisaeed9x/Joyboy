@@ -17,6 +17,9 @@ done
 # 2ب) قايمة مفاتيح «يلا ابدا» من مكان واحد (TrState.armKeys): ممنوع نسخة يدوية في Player
 BADSK=$(grep -nE 'val sk = listOf\("lang"' $SRC/Player.kt | head -3)
 [ -z "$BADSK" ] || RED=$(printf '%s\n%s\n' "$RED" "قايمة مفاتيح يلا ابدا يدوية في Player (استخدم TrState.settingsSnapshot): $BADSK")
+# 2ج) (v1741 — المرحلة 6أ) إعادة البدء («من الأول» / من باتش / باتش لوحده) بتعدّي على الباب: الباب يفحص الأول وبعدين يمسح. ممنوع الدوال/النمط القديم اللي كان بيمسح قبل الباب (redoGo · trFresh · go بتاعة لوحة الباتشات · مزامنة نوع + redoAll على خيط جنب بعض خارج redoExecute)
+BADREDO=$(grep -nE 'fun (redoGo|trFresh)\b|redoGo\(|trFresh\(|fun go\(label|syncTxFlag\(.*redoAll' $SRC/Player.kt 2>/dev/null | grep -v 'rd.keep' | head -5)
+[ -z "$BADREDO" ] || RED=$(printf '%s\n%s\n' "$RED" "مسح قبل الباب (استخدم startFresh / StartReq(redo=...) — المسح جوه redoExecute بس): $BADREDO")
 # 3) تدقيق مفاتيح Cfg
 ALLOW="dev-tests/cfg_key_allow.txt"
 NEW=$(python3 - "$SRC" "$ALLOW" <<'PY'
