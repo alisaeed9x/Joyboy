@@ -109,6 +109,7 @@ object TrPureTable {
         // ── D4: قاعدة التلفزيون ──
         for (tv in B) for (rem in B) for (ok in B)
             check("tvGuard tv=$tv remote=$rem tvOk=$ok", TrPure.tvGuardSwitches(tv, rem, ok) == (tv && !rem && !ok))
+        for (od in B) check("tvAllowed onDevice=$od (أونلاين بس على التلفزيون)", TrPure.tvAllowed(od) == !od)
 
         // ── قسم ↔ محرك ──
         for (sec in listOf("audio", "visual")) for (img in B) for (any in B) {

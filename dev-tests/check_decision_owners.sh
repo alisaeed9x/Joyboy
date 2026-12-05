@@ -14,6 +14,9 @@ for f in engSync setSpeedSt loadEng selectEng startTranslation refreshConf liveC
   N=$(grep -hE "fun $f\b" $FILES 2>/dev/null | wc -l)
   [ "$N" -le 1 ] || RED=$(printf '%s\n%s\n' "$RED" "الدالة $f متعرّفة $N مرة (لازم مرة واحدة)")
 done
+# 2ب) قايمة مفاتيح «يلا ابدا» من مكان واحد (TrState.armKeys): ممنوع نسخة يدوية في Player
+BADSK=$(grep -nE 'val sk = listOf\("lang"' $SRC/Player.kt | head -3)
+[ -z "$BADSK" ] || RED=$(printf '%s\n%s\n' "$RED" "قايمة مفاتيح يلا ابدا يدوية في Player (استخدم TrState.settingsSnapshot): $BADSK")
 # 3) تدقيق مفاتيح Cfg
 ALLOW="dev-tests/cfg_key_allow.txt"
 NEW=$(python3 - "$SRC" "$ALLOW" <<'PY'

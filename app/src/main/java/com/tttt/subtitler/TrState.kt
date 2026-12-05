@@ -16,6 +16,15 @@ object TrState {
     /** البروفايل اتحفظ = بقى مطابق للحالي، فمفيش اختيار أحدث منه */
     fun clearTouched() { touchedKeys.clear() }
 
+    // ===== (v1739) مفاتيح «🚀 يلا ابدا»: قايمة واحدة (كانت منسوخة في الشيت الطولي والأفقي) =====
+    /** كل مفتاح تغييره بيفعّل «يلا ابدا»: ثوابت الترجمة + مفاتيح كل محرك من السجل (خيارات ونصوص) */
+    fun armKeys(): List<String> {
+        val c = EngineRegistry.cfg()
+        return listOf("lang", "style", c.key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", c.key("fastmode"), c.key("tr_bal"), "tr_kind", SRC_KEY, "songskip") + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } }
+    }
+    /** لقطة نصية لكل المفاتيح دي: المقارنة قبل/بعد شاشة الإعدادات بتقول فيه تغيير ولا لأ */
+    fun settingsSnapshot(): String = armKeys().joinToString("|") { k -> try { Cfg.str(k, "\uFFFD") } catch (_: Throwable) { "\uFFFD" } }
+
     /** المصدر الفعلي دلوقتي: audio أو visual (hardsub القديم بيتطبّع بصري عند القراءة) */
     fun source(): String = SourceMode.get()
 

@@ -5,7 +5,7 @@ object GemPlug : EnginePlug {
     /** (v1517) R1: جذر ملفات المحرك في assets — القوالب والحزمة تحته (assets/engines/gemini/) */
     const val ASSETS = "engines/gemini/"
     override val id = "gemini"
-    override val tvOk = true   // (v1710 — بطلب علي) جيميناي = محرك التلفزيون الوحيد
+    override val tvOk = true   // (v1710 — بطلب علي) جيميناي أونلاين = متاح على التلفزيون (v1739: وكل محرك أونلاين زيه)
     override val nameAr = "جيميناي"
     override val icon = "☁"
     override val modeWav = "g_wav"

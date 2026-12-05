@@ -113,8 +113,8 @@ interface EngineSettingsUi {
 class QuotaRow(val model: String, val used: Int, val perKey: Int)
 
 interface EnginePlug {
-    /** (v1710 — بطلب علي) متاح على التلفزيون؟ التلفزيون بيعرض ويشغّل المحركات المعلّمة بس (جيميناي بس دلوقتي — مفيش تنزيل موديلات هناك) */
-    val tvOk: Boolean get() = false
+    /** (v1739 — بطلب علي) متاح على التلفزيون/الريموت؟ أي محرك أونلاين (جيميناي، جروك…) — المحركات اللي بتنزّل موديل على الجهاز لأ. القاعدة في TrPure.tvAllowed */
+    val tvOk: Boolean get() = TrPure.tvAllowed(caps.onDevice)
     /** (v1518) إعدادات ☑/☐ المعلنة من المحرك (بتترسم جنب «تفريغ بس» في شيت الترجمة) */
     val toggles: List<EngineToggle> get() = emptyList()
     /** (v1518) إعدادات نصية معلنة من المحرك */

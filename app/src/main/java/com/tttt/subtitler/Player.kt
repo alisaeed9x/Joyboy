@@ -189,7 +189,7 @@ open class PlayerActivity : Activity(), Host {
         try {
             val pl = EngineRegistry.current(); val o = org.json.JSONObject()
             o.put("sel", pl.id)
-            o.put("engs", org.json.JSONArray().also { ar -> EngineRegistry.ALL.forEach { e -> ar.put(org.json.JSONObject().put("id", e.id).put("n", e.nameAr)) } })
+            o.put("engs", org.json.JSONArray().also { ar -> EngineRegistry.enginesFor(DeviceUi.isTv(this)).forEach { e -> ar.put(org.json.JSONObject().put("id", e.id).put("n", e.nameAr)) } })
             o.put("mode", TrProfile.uiMode())
             o.put("two", Cfg.bool("tx_then_tr", false))
             o.put("audio", try { SourceMode.startPlan().audio } catch (_: Throwable) { true })
@@ -3966,8 +3966,8 @@ open class PlayerActivity : Activity(), Host {
         fun close() { trMenuPop?.dismiss() }
         val mk = curModeKey()
         if (!started) {
-            // (v1710 — بطلب علي) تلفزيون: «▶ ترجم» بيبدأ ترجمة جيميناي على طول من غير شاشة اختيارات (جيميناي بس على التلفزيون — مفيش تنزيل موديلات)
-            if (DeviceUi.isTv(this)) { close(); h.post { TrState.setEngine(EngineRegistry.tvPlug().id, TrState.Origin.GUARD); engineStart() }; return }
+            // (v1710 → v1739 — بطلب علي) تلفزيون: «▶ ترجم» بيبدأ بالمحرك الأونلاين المختار (جيميناي/جروك) على طول — لو المحرك على الجهاز بيتحوّل لأونلاين (tvEngineGuard)
+            if (DeviceUi.isTv(this)) { close(); h.post { tvEngineGuard(); engineStart() }; return }
             col.addView(shHead(if (sfBusy.isNotEmpty()) "⏳ ترجمة السوفت صب " + sfPct() + "% — " + sfBusy else "ترجمة الفيديو", "اختار النظام"))
             // (v667) السوفت صب والهارد صب بيتترجموا أوتوماتيك أول ما الفيديو يفتح — مفيش زراير ليهم هنا
             trEngineRows(col, { close() }) { translateMenu(anchor) }   // (v1326) نفس قسم اختيار النظام الموحّد
@@ -4071,11 +4071,9 @@ open class PlayerActivity : Activity(), Host {
             if (::engine.isInitialized) { val k = redoKeep; player.seekTo(0); redoGo("🔄 بترجم من الأول…") { syncTxFlag("إعادة من الأول"); engine.redoAll(k) } }
             else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
         btns.add(TrBtn("الإعدادات", 1) { close(); h.post {
-            val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"), "tr_kind", "tr_src", "songskip") + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } }   // (v1711 — مراجع علي ٤+١١) «يلا ابدا» بيتفعّل مع أي تغيير مصدر/نوع/نطاق/لغة هاردسب
-            fun snap() = sk.joinToString("|") { k -> try { Cfg.str(k, "�") } catch (_: Throwable) { "�" } }
-            val before = snap()
+            val before = TrState.settingsSnapshot()   // (v1739) القايمة من مكان واحد (TrState.armKeys)
             trSettings(anchor) {
-                if (snap() != before) { trStartArmed = true; Notice.show(this@PlayerActivity, "⚙ الإعدادات اتحفظت — دوس «ترجم» وهتلاقي 🚀 يلا ابدا", 3000L) }
+                if (TrState.settingsSnapshot() != before) { trStartArmed = true; Notice.show(this@PlayerActivity, "⚙ الإعدادات اتحفظت — دوس «ترجم» وهتلاقي 🚀 يلا ابدا", 3000L) }
             } } })
         btns.add(TrBtn("إلغاء", 2) { close(); if (started) h.post { cancelDialog() } })
         dlg = TrSheetUi.show(this, th.isLight, { _ -> TrPage(title = "", cards = listOf(listOf(TrRow("الوضع الحالي", cur))), btns = btns, onCta = {}) })
@@ -4110,11 +4108,9 @@ open class PlayerActivity : Activity(), Host {
                 else say("المحرك لسه بيحمّل — جرّب كمان لحظة") } })
             if (started) col.addView(shRow("⏹ إلغاء", "إيقاف الترجمة الحالية خالص") { close(); h.post { cancelDialog() } })   // (v1379 — بطلب علي) ⏹ = إلغاء الترجمة الحالية
             col.addView(shRow("⚙ الإعدادات", "", true) { close(); h.post {
-                val sk = listOf("lang", "style", EngineRegistry.cfg().key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", EngineRegistry.cfg().key("fastmode"), EngineRegistry.cfg().key("tr_bal"), "tr_kind", "tr_src", "songskip") + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } }   // (v1711 — مراجع علي ٤+١١) «يلا ابدا» بيتفعّل مع أي تغيير مصدر/نوع/نطاق/لغة هاردسب
-                fun snap() = sk.joinToString("|") { k -> try { Cfg.str(k, "�") } catch (_: Throwable) { "�" } }
-                val before = snap()
+                val before = TrState.settingsSnapshot()   // (v1739) القايمة من مكان واحد (TrState.armKeys)
                 trSettings(anchor) {   // (v1379 — بطلب علي) الإعدادات اتغيّرت ← «🚀 يلا ابدا» يظهر في الشيت
-                    if (snap() != before) { trStartArmed = true; Notice.show(this@PlayerActivity, "⚙ الإعدادات اتحفظت — دوس «ترجم» وهتلاقي 🚀 يلا ابدا", 3000L) }
+                    if (TrState.settingsSnapshot() != before) { trStartArmed = true; Notice.show(this@PlayerActivity, "⚙ الإعدادات اتحفظت — دوس «ترجم» وهتلاقي 🚀 يلا ابدا", 3000L) }
                 } } })
             if (armedNow) col.addView(shBtn("🚀 يلا ابدا", SH_BLUE) { close(); h.post { start() } })   // (v1379 — بطلب علي) زرار البدء بعد تغيير الإعدادات
         }
@@ -4176,7 +4172,7 @@ open class PlayerActivity : Activity(), Host {
     private fun trSettingsDefaultsSheet() {
         lateinit var dlg: android.app.Dialog
         dlg = TrSheetUi.show(this, th.isLight, { again ->
-            val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
+            val audioEngs = EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
             val cur = EngineRegistry.current()
             val secNames = listOf("صوتية", "بصرية")
             val secKeys = listOf("audio", "visual")
@@ -4259,8 +4255,8 @@ open class PlayerActivity : Activity(), Host {
             try { updateTr() } catch (_: Throwable) {}
             paintSave()
         }
-        val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
-        val visualEngs = EngineRegistry.ALL.filter { it.caps.imageIn }
+        val audioEngs = EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
+        val visualEngs = EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.imageIn }
         fun startNow() { closeSheet(); trSectionEnforce(); trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }   // (v1711 — مراجع علي ١٥) اللي اخترته في الشيت مابيتسألش تاني — علامة الحفظ الميتة اتشالت
 
         dlg = TrSheetUi.show(this, th.isLight, { again ->
@@ -4405,8 +4401,8 @@ open class PlayerActivity : Activity(), Host {
 
                 // (v1696 — بطلب علي ١٠:٤٤م) قسمين فوق: 🎙 ترجمة صوتية · 👁 ترجمة بصرية. القسم + المحرك + المصدر + زرار البدء من نقطة واحدة (trSection)
                 val section = trSection()
-                val audioEngs = EngineRegistry.ALL.filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
-                val visualEngs = EngineRegistry.ALL.filter { it.caps.imageIn }
+                val audioEngs = EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
+                val visualEngs = EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.imageIn }
                 fun mchip(label: String, on: Boolean = false, sizeF: Float = 12f, r: Int = 10, f: () -> Unit): View = ui.text(label, sizeF, if (on) 0xFF241C10.toInt() else Color.WHITE, true).apply {
                     gravity = Gravity.CENTER; isFocusable = true; setPadding(ui.dp(12), 0, ui.dp(12), 0)
                     background = GradientDrawable().apply { setColor(if (on) 0xFFC9A877.toInt() else 0x0FFFFFFF); cornerRadius = ui.dp(r).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) 0xFFC9A877.toInt() else 0x1AFFFFFF) }

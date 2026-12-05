@@ -92,7 +92,7 @@ object EngineRegistry {
         return p
     }
 
-    /** (v1710 — بطلب علي) التلفزيون: محرك واحد بس — اللي معلّم tvOk (حاليًا جيميناي؛ مفيش محركات بتنزّل موديلات على التلفزيون). التوسعة = محرك جديد يعلّم tvOk */
+    /** (v1710 → v1739 — بطلب علي) التلفزيون: المحركات الأونلاين بس (tvOk = مش على الجهاز: جيميناي وجروك) — مفيش محركات بتنزّل موديلات على التلفزيون. محرك التحويل الافتراضي = أول محرك tvOk */
     fun tvPlug(): EnginePlug = ALL.firstOrNull { it.tvOk } ?: ALL[0]
     fun enginesFor(tv: Boolean): List<EnginePlug> = if (tv) ALL.filter { it.tvOk }.ifEmpty { ALL } else ALL
 
