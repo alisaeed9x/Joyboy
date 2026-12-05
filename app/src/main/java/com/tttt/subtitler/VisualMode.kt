@@ -57,6 +57,7 @@ class VisualMode(
         // (v1720 — ملف مهمة علي) هاردسب بس: عينات أوسع ومجموعات أكبر وتوازي أقل عشان حرق المفاتيح (٣٠× طلبات عن الـHTML)
         const val HARD_STEP = 3.0       // خطوة المسح في هاردسب بس (زي الـHTML: كل ٣ ثواني)
         const val HARD_LIVE_STEP = 2.0  // خطوة الالتقاط الحي في هاردسب بس
+        const val MINUTE_MAX = 120      // (v1747) أقصى فريمات دقيقة واحدة في طابور واحد (خطوة 0.5ث في الالتقاط الحي)
         const val HARD_BATCH = 12       // فريمات المجموعة الواحدة في هاردسب بس — (v1721) كانت ٢٠ بس شبكة ٢٠ فريم (~٢٩٠٠px) ممكن النص الصغير ما يتقراش فيها؛ ١٢ توازن بين عدد الطلبات ووضوح القراءة
         // (v1720) شريط الهاردسب الافتراضي: أسفل (مركز y ≥ 0.60) أو أعلى (y ≤ 0.20) — وبعد أول ٣ نتايج مقبولة الشريط بيتقفل على الوسيط ±0.08 (الهاردسب ثابت المكان)
         const val HARD_Y_BOT = 0.60f
@@ -257,7 +258,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** (v1720) هل الوضع الحالي «هاردسب بس»: القيمة القديمة (من نسخة احتياطية) أو اختيار النطاق ١ — نقطة واحدة لكل الفروع الجديدة */
     private fun hardOnly(): Boolean = try { SourceMode.hardsubOnly() || EngineRegistry.visionScope() == 1 } catch (_: Throwable) { false }
     /** حجم الباتش/المجموعة حسب الوضع: هاردسب بس = مجموعات أكبر (٢٠ فريم في طلب واحد) عشان الطلبات تقل */
-    private fun batchSize(): Int = if (hardOnly()) HARD_BATCH else HybridVis.BATCH_SIZE
+    private fun batchSize(): Int = if (hardOnly()) HARD_BATCH else MINUTE_MAX   // (v1747) عادي: دقيقة كاملة بالكتير
     /** (v1720) فلتر موضع الهاردسب: مقبول لو جوه الشريط (المقفول أو الافتراضي) */
     private fun bandOk(y: Float): Boolean { val lk = bandLock; val l2 = bandLock2; return if (lk != null) (Math.abs(y - lk) <= HARD_BAND_LOCK || (l2 != null && Math.abs(y - l2) <= HARD_BAND_LOCK)) else y >= HARD_Y_BOT || y <= HARD_Y_TOP }
     /** نتيجة مقبولة بتقفل الشريط على الوسيط بعد أول HARD_LOCK_AFTER نتيجة */
@@ -323,6 +324,8 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             }
             return null
         }
+        /** (v1747) نجاح طلب على مفتاح ماسكه دقيقة: زمن الرد بس من غير تحرير */
+        fun touch(k: String, ms: Long) { synchronized(this) { lastOk[k] = true; if (ms > 0) { val v = ms.toDouble(); lat[k] = lat[k]?.let { it * 0.6 + v * 0.4 } ?: v } } }
         fun release(k: String, coolMs: Long) {
             synchronized(this) { busy.remove(k); cool[k] = System.currentTimeMillis() + coolMs }
         }
@@ -524,7 +527,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         status = "👁 بدأ…"
         val myGen = ++gen
         // (v1689) باتشات متوازية: كل باتش (30 فريم = 5 شبكات) بيشتغل على مفاتيح مختلفة، والباتش اللي بعده ما بيستناش اللي قبله (كان خيط واحد = باتش واحد في المرة)
-        flushN = keyList().size.coerceIn(1, if (hardOnly()) 2 else 4)   // (v1720 — ملف مهمة علي، مشكلة ٢) توازي أقل في هاردسب بس (حد أقصى ٢) عشان حرق المفاتيح
+        flushN = keyList().size.coerceIn(1, if (hardOnly()) 2 else 8)   // (v1747) عادي: دقيقة لكل مفتاح — الحد = عدد المفاتيح   // (v1720 — ملف مهمة علي، مشكلة ٢) توازي أقل في هاردسب بس (حد أقصى ٢) عشان حرق المفاتيح
         flushEx = java.util.concurrent.Executors.newFixedThreadPool(flushN) { r -> Thread(r).also { it.isDaemon = true } }
         val t = Thread {
             active.incrementAndGet()
@@ -689,8 +692,10 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val n = queueSize()
         lg("قيد @" + fx(t, 2) + "s (q" + qk + ") — queue: " + n)
         status = "👁 مسح @" + fx(t, 0) + "ث | queue " + n + " | " + map.boxCount() + " نص"
-        if (n >= batchSize()) flush()
+        if (hardOnly()) { if (n >= batchSize()) flush() } else if (minuteComplete()) flush()   // (v1747) عادي: الباتش بيتبعت لما دقيقته تكتمل (أول فريم في دقيقة أقدم من آخر فريم)
     }
+    private fun minuteOf(t: Double): Int = Math.floor(t / 60.0).toInt()
+    private fun minuteComplete(): Boolean { synchronized(queue) { return queue.size > 1 && minuteOf(queue[0].t) != minuteOf(queue[queue.size - 1].t) } }
 
     private fun pixelsOf(b: Bitmap, n: Int): IntArray {
         val s = Bitmap.createScaledBitmap(b, n, n, true)
@@ -775,8 +780,13 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val ex = flushEx ?: return
         val batch = ArrayList<QF>()
         synchronized(queue) {
-            val n = Math.min(batchSize(), queue.size)
-            for (i in 0 until n) batch.add(queue.removeAt(0))
+            if (hardOnly()) {
+                val n = Math.min(batchSize(), queue.size)
+                for (i in 0 until n) batch.add(queue.removeAt(0))
+            } else if (queue.isNotEmpty()) {   // (v1747) كل الفريمات اللي في دقيقة أول فريم في الطابور
+                val m = minuteOf(queue[0].t)
+                while (queue.isNotEmpty() && batch.size < MINUTE_MAX && minuteOf(queue[0].t) == m) batch.add(queue.removeAt(0))
+            }
         }
         if (batch.isEmpty()) return
         val g = gen
@@ -794,7 +804,31 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         }
     }
 
+    /** (v1747 — بطلب علي 1:01ص) عادي: دقيقة كاملة = مفتاح واحد. المفتاح بيمسك الدقيقة، يبعت مجموعاتها (٦ فريمات للطلب) ورا بعض، وبعدين يخلص ويمسك اللي بعدها. التوازي بين الدقايق = عدد المفاتيح */
+    private fun doMinute(batch: List<QF>, g: Int) {
+        val subs = ArrayList<List<QF>>()
+        var i = 0
+        while (i < batch.size) { subs.add(batch.subList(i, Math.min(i + HybridVis.SUBBATCH_SIZE, batch.size))); i += HybridVis.SUBBATCH_SIZE }
+        val m = minuteOf(batch[0].t)
+        status = "👁 دقيقة " + m + " (" + batch.size + " فريم · " + subs.size + " طلب)…"
+        lg("🗝 دقيقة " + m + ": " + batch.size + " فريم في " + subs.size + " طلب بمفتاح واحد")
+        var held: String? = null
+        try {
+            for (sb in subs) { if (!alive(g)) break; held = doSub(sb, g, true, held) }
+        } catch (_: InterruptedException) {
+        } catch (e: Throwable) { lg("⚠ دقيقة " + m + " فشلت: " + (e.message ?: e.javaClass.simpleName).take(100)) }
+        finally { held?.let { pool.release(it, restMs) } }
+        if (alive(g)) synchronized(map) {
+            map.dedupe()
+            map.rebuildEvents(Math.round(position() * 4).toInt()) { lg(it) }
+            status = "👁 " + sent + " طلب | " + map.boxCount() + " نص"
+            save(); changed()
+        }
+        for (f in batch) if (!f.requeued) try { f.bmp.recycle() } catch (_: Throwable) {}
+    }
+
     private fun doFlush(batch: List<QF>, g: Int) {
+        if (!hardOnly()) { doMinute(batch, g); return }   // (v1747)
         val subs = ArrayList<List<QF>>()
         var i = 0
         val sbSize = if (hardOnly()) HARD_BATCH else HybridVis.SUBBATCH_SIZE   // (v1720) هاردسب بس: المجموعة = ١٢ فريم في شبكة واحدة (v1721: كانت ٢٠) — مفيش تقسيم ولا توازي جوه الباتش
@@ -817,23 +851,25 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     }
 
     /** مجموعة فريمات (≤6 · هاردسب بس ≤20) ← شبكة واحدة ← المحرك ← الخريطة. فشل نهائي: الفريمات بترجع للطابور (محاولة واحدة بس — v1720) */
-    private fun doSub(sb: List<QF>, g: Int) {
+    private fun doSub(sb: List<QF>, g: Int, pinMode: Boolean = false, pinIn: String? = null): String? {   // (v1747) pinMode: لو نجح الطلب المفتاح بيفضل ماسكه (مفتاح = دقيقة) وبيترجع للمستدعي؛ غير كده بيترجع null
+        var pin = pinIn
         val n = sb.size
         val hard = hardOnly()
         val grid = buildGrid(sb)
         val prompt = if (hard) buildHardPrompt(sb, grid.cols, grid.rows) else buildPrompt(sb, grid.cols, grid.rows)   // (v1720) هاردسب بس: برومبت مخصص
         val system = if (hard) VIS_HARD_SYSTEM.replace("§N§", n.toString()) + hardLangLine(detLang) else VIS_SYSTEM.replace("§N§", n.toString()) + hardExtra(detLang)   // (v1720)
-        val vis = visSel ?: EngineRegistry.vision() ?: run { lg("⚠ مفيش محرك بصري متاح — الشبكة اتخطت"); return }
+        val vis = visSel ?: EngineRegistry.vision() ?: run { lg("⚠ مفيش محرك بصري متاح — الشبكة اتخطت"); pinIn?.let { pool.release(it, 0L) }; return null }
         var last = ""
         var attempt = 0
         var badParse = false
         var cancelFree = 0
         var noCount = false
-        if (hard) try { Thread.sleep(java.util.concurrent.ThreadLocalRandom.current().nextLong(0L, 450L)) } catch (_: InterruptedException) { return }   // (v1720) تشتيت بدايات الطلبات — مفيش طلبين بيطيروا في نفس اللحظة
+        if (hard) try { Thread.sleep(java.util.concurrent.ThreadLocalRandom.current().nextLong(0L, 450L)) } catch (_: InterruptedException) { return pinIn }   // (v1720) تشتيت بدايات الطلبات — مفيش طلبين بيطيروا في نفس اللحظة
         while (attempt < 2 && alive(g)) {   // (v1720 — ملف مهمة علي، مشكلة ٢) محاولتين بس لكل مجموعة (كان ٤ — بتحرق المفاتيح)
             while (alive(g) && System.currentTimeMillis() < pauseUntil) Thread.sleep(400)   // (v1720) أول 429 بيوقف كل المجموعات مش المفتاح ده بس
-            if (!alive(g)) return
-            val key = pool.acquire { alive(g) } ?: break
+            if (!alive(g)) return pin
+            val key = pin ?: (pool.acquire { alive(g) } ?: break)
+            pin = null
             var coolMs = restMs
             var ok = false
             var noRetry = false
@@ -856,25 +892,32 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                     lg("⚠ المفتاح …" + key.takeLast(4) + " مرفوض (" + e.code + "): " + (e.message ?: "").take(90))
                 } else { coolMs = if (e.code == 503) 8_000L else 3_000L; lg("⚠ خطأ " + e.code + ": " + (e.message ?: "").take(90)) }
             } catch (e: java.io.IOException) {
-                if (!alive(g)) { pool.release(key, 0L); return }   // (v1723 — تقرير كلود ج) المسح اتوقف (بدء OCR/إيقاف): القطع ده مش «مشكلة اتصال» والرسالة كانت مضللة
+                if (!alive(g)) { pool.release(key, 0L); return null }   // (v1723 — تقرير كلود ج) المسح اتوقف (بدء OCR/إيقاف): القطع ده مش «مشكلة اتصال» والرسالة كانت مضللة
                 last = e.message ?: "مشكلة اتصال"; coolMs = 1_500L; lg("⚠ مشكلة اتصال — بحاول تاني")
             } catch (e: InterruptedException) {
                 pool.release(key, 0L); throw e
             } catch (e: Exception) {
                 last = e.javaClass.simpleName + " " + (e.message ?: ""); lg("⚠ خطأ " + e.javaClass.simpleName + ": " + (e.message ?: "").take(80))
             }
+            if (ok && pinMode) {   // (v1747) المفتاح فاضل ماسكه للدقيقة دي: نسجّل زمنه ونستنى الراحة ونكمّل بنفس المفتاح
+                pool.touch(key, System.currentTimeMillis() - t0); sent++
+                val until = System.currentTimeMillis() + coolMs
+                while (alive(g) && System.currentTimeMillis() < until) Thread.sleep(200)
+                return key
+            }
             pool.release(key, coolMs, System.currentTimeMillis() - t0, ok)   // (v1588) تسجيل الزمن للترتيب بالسرعة
-            if (ok) { sent++; return }
+            if (ok) { sent++; return null }
             if (!ok && cancelFree < 2 && Regex("(?i)cancel|socket closed").containsMatchIn(last)) { cancelFree++; noCount = true }   // (v1725) قطع بسبب seek/تحويل مش عطل حقيقي: المحاولة ما بتتحسبش (مرتين بالكتير)
             if (noRetry) break
             if (noCount) noCount = false else attempt++
         }
-        if (!alive(g)) return
+        if (!alive(g)) return null
         lg("❌ فشل تحليل " + n + " فريم: " + last.take(100))
         for (f in sb) {
             if (!Regex("(?i)cancel|socket closed").containsMatchIn(last)) f.tries++
             if (f.tries < 2) { f.requeued = true; synchronized(queue) { queue.add(0, f) } }   // (v1720) الفريمات بترجع للطابور مرة واحدة (كانت ٣)
         }
+            return null
     }
 
     /** بيحط نتيجة مجموعة في الخريطة ويسجّل في اللوج */
