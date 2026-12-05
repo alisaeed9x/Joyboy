@@ -119,6 +119,7 @@ object BgJobs {
         jobs.removeAll { it.vid == job.vid && !it.active }
         while (jobs.count { !it.active } > 20) jobs.firstOrNull { !it.active }?.let { jobs.remove(it) }
         jobs.add(job)
+        try { Cfg.put("bg_req:" + job.vid, "1") } catch (_: Throwable) {}   // (v1745) علامة دايمة: الفيديو ده علي طلب ترجمته في الخلفية — بس ده اللي بيتكمّل لما يتفتح
         BgService.start(ctx.applicationContext)
         notifyChange()
         return true

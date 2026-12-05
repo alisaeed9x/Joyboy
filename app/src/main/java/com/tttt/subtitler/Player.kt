@@ -1399,6 +1399,13 @@ open class PlayerActivity : Activity(), Host {
                 close(); h.post { if (ocrOk) hardSubMode("ocr") else { say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» الأول — فتحتلك مركز الموديلات"); try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } } })
         }
     }
+    /** (v1745 — بطلب علي 1:02ص) اختيار OCR من الوضع البصري بيدخل OCR على طول ويشتغل: من غير سؤال «جوجل ولا OCR» ومن غير سؤال التفريغ/المترجم (تفريغ + ترجمة بالمترجم المختار في الإعدادات). لو الموديل مش منزّل بيفتح مركز الموديلات */
+    private fun ocrDirect() {
+        val ocrOk = try { ToolBox.ocrAvail() } catch (_: Throwable) { false }
+        if (!ocrOk) { say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» الأول — فتحتلك مركز الموديلات"); try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {}; return }
+        LogStore.add("📷 OCR: اتختار من الوضع البصري — بدء مباشر (مترجم: " + TrRouter.chosen() + ")")
+        hardSubStart("ocr", TrRouter.chosen())
+    }
     private fun hardSubMode(how: String) {
         if (!readyDlgGuard()) return
         readyDlg = shDialog(320) { col, close ->
@@ -3136,7 +3143,8 @@ open class PlayerActivity : Activity(), Host {
         }
         // (v1566 — بند ٩) محرك على الجهاز وفيه أكتر من موديل منزّل: اختيار الموديل/اللغة قبل البدء — مفيش بدء صامت بموديل افتراضي
         if (!auto && !asked && try { localModelAskIfNeeded(req) } catch (e: Throwable) { LogStore.err("Player:modelAsk", e); false }) return
-        try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "")) } catch (_: Throwable) {}
+        try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "") + " · باب=" + req.door + (if (auto) " · تلقائي" else "")) } catch (_: Throwable) {}
+        if (cancelling) { say("⏳ لسه بيتلغي — ثانية وكمّل"); LogStore.add("⏳ طلب بدء اترفض: الإلغاء لسه بيخلص"); return }   // (v1745) الإلغاء كان بيخلص بعد بدء جديد ويعمل initEngine فيقتله
         // (v467) اللغة الأساسية: البدء التلقائي بيحترمها، واليدوي (زرار «ترجم») بيفرض الترجمة ويلغي أي تخطي حصل في نفس الجلسة
         if (::engine.isInitialized) { engine.baseLangCode = Cfg.str("base_lang", "ar"); if (auto) engine.skipIfBaseLang = true else { engine.skipIfBaseLang = false; if (engine.baseSkipped) { engine.baseSkipped = false; engine.transOnly = false } } }
         if (::engine.isInitialized && !engineReady) { pendingBegin = true; pendingAsked = asked; pendingReq = req; LogStore.add("⏳ بدء الترجمة/التفريغ مؤجّل — بيانات الفيديو المحفوظة لسه بتتحمّل (هيبدأ لوحده)"); return }   // (v1741) الطلب (بإعادة البدء) بيتحفظ ويتكمّل لما المحرك يجهز   // البيانات المحفوظة لسه بتتحمّل: هتبدأ لوحدها أول ما تخلص
@@ -3161,7 +3169,6 @@ open class PlayerActivity : Activity(), Host {
             return
         }
         // (v685 → v1566 — قرار علي) سؤال «في ترجمة محفوظة» اتشال بالكامل: المحفوظ الناقص بيتكمّل دايمًا من غير سؤال (الإعادة من الصفر من 🗂 / «ترجم من الأول وجديد»)
-        if (!auto && !asked && ::engine.isInitialized && !engineStarted && !freshOnce && engine.subs.isNotEmpty()) LogStore.add("♻ فيه ترجمة محفوظة ناقصة (" + engine.subs.size + " جملة) — مكملين من غير سؤال")
         // (v1717 — فويس علي ٧:٥٠) «تبدأ من أنهي مكان؟»: لو واقف في نص الفيديو ومفيش ترجمة شغّالة بنسأل (من هنا / من الأول) بدل البدء من الأول بصمت. التلفزيون والتشغيل التلقائي والاستئناف والبدء الطازج بيعدّوا من غير سؤال.
         run {
             val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
@@ -3175,6 +3182,7 @@ open class PlayerActivity : Activity(), Host {
             }
         }
         val whereNow = startWhere; startWhere = 0
+        sessTr = true   // (v1745)
         dismissStrip()
         if (noSub) { noSub = false; if (!ccOn) ccToggleFn() }   // بدأت ترجمة: رجّع إظهار الترجمة
         // (v134) الترجمة تبدأ من المكان اللي واقف فيه في الفيديو (مش من الأول): المؤشر بيتحط على باتش الوقت الحالي، واللي اتترجم قبل كده بيتخطّى
@@ -3553,6 +3561,9 @@ open class PlayerActivity : Activity(), Host {
     private var trMenuPop: android.widget.PopupWindow? = null
     /** (v415) زرار «ترجم» الواحد: قايمة منسدلة بالخيارات حسب الحالة + تقدم التفريغ الحقيقي فوقها */
     /** (v739) ⏹ إلغاء الترجمة خالص (مش إيقاف مؤقت): بيقفل المحرك واللي اتترجم قبل كده بيفضل محفوظ ومعروض، والشريحة ترجع «▶ ترجم» */
+    @Volatile private var cancelling = false
+    @Volatile private var cancelRebuild = false
+    @Volatile private var sessTr = false   // (v1745) الترجمة اشتغلت في الجلسة دي (إعادة بناء المحرك جوه الجلسة بس هي اللي ترجّع المحفوظ)
     fun cancelTranslate(onDone: (() -> Unit)? = null) {
         if (!remote && ::engine.isInitialized && !engineStarted && ::visual.isInitialized && visual.running) {   // (v1712 — #23) «بصري بس»: ⏹ كان بيخرج من غير ما يوقف حاجة
             try { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ الوضع البصري اتوقف من إلغاء الترجمة") } catch (_: Throwable) {}
@@ -3564,6 +3575,8 @@ open class PlayerActivity : Activity(), Host {
         if (remote || !::engine.isInitialized || !engineStarted) return
         val eng = engine
         val ftWait = fastTr   // (دمج v1090)
+        if (cancelling) return
+        cancelling = true
         engineStarted = false; updateTr()
         say("⏹ بلغي الترجمة…")
         val pctAtCancel = trPct
@@ -3573,9 +3586,10 @@ open class PlayerActivity : Activity(), Host {
             try { ftWait?.awaitDone(4000L) } catch (_: Throwable) {}
             if (ftWait == null) try { eng.awaitStopped(4000L) } catch (_: Throwable) {}   // المحرك بيحفظ اللي اتترجم وهو بيقفل — نستنى يخلص قبل ما نحمّل المحفوظ تاني
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed) { cancelling = false; return@runOnUiThread }
+                cancelRebuild = true
                 try { initEngine() } catch (e: Throwable) { LogStore.err("Player:cancelTr", e) }
-                engineStarted = false; updateTr()
+                engineStarted = false; updateTr(); cancelling = false
                 say("⏹ الترجمة اتلغت — اللي اتترجم محفوظ، و«▶ ترجم» تبدأ تاني")
                 try { onDone?.invoke() } catch (e: Throwable) { LogStore.err("Player:cancelDone", e) }
             }
@@ -4191,7 +4205,7 @@ open class PlayerActivity : Activity(), Host {
                 val ve = visualEngs.firstOrNull { it.id == EngineRegistry.current().id } ?: visualEngs.firstOrNull()
                 val chips = ArrayList<TrChip>()
                 if (ve != null) chips.add(TrChip(ve.nameAr + " بصري", SourceMode.visualOn()) { SourceMode.set(SourceMode.VISUAL); again() })
-                chips.add(TrChip("OCR / هارد سب", false) { closeSheet(); h.post { hardSubDialog() } })   // (v1711 — مراجع علي ٣) زي كارت الأفقي: الاختيار بيفتح حوار الهارد سب على طول — علامة الاختيار الميتة اتشالت
+                chips.add(TrChip("OCR / هارد سب", false) { closeSheet(); h.post { ocrDirect() } })   // (v1711 — مراجع علي ٣) زي كارت الأفقي: الاختيار بيفتح حوار الهارد سب على طول — علامة الاختيار الميتة اتشالت
                 val rows = ArrayList<TrRow>()
                 var note = "المحركات اللي مش بتاخد صور مش بتظهر هنا."
                 var cta = "ابدأ الترجمة"; var ctaAct: () -> Unit = { startNow() }
@@ -4419,7 +4433,7 @@ open class PlayerActivity : Activity(), Host {
                         background = GradientDrawable().apply { setColor(if (on) 0x244C8BFF else 0x0FFFFFFF); cornerRadius = ui.dp(14).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) colr else 0x24FFFFFF) }   // (v1710) كارت الموكاب: المختار أزرق شفاف 14%
                         addView(ui.text(label, 13f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
                         isFocusable = true; setOnClickListener {
-                            if (kind == "__ocr__") { close(); h.post { hardSubDialog() }; return@setOnClickListener }   // (v1709) كارت OCR في تاب بصري
+                            if (kind == "__ocr__") { close(); h.post { ocrDirect() }; return@setOnClickListener }   // (v1709) كارت OCR في تاب بصري
                             if (!on) selectEngine(kind)
                         }
                         layoutParams = LinearLayout.LayoutParams(-1, ui.dp(36)).apply { setMargins(ui.dp(1), ui.dp(1), ui.dp(1), ui.dp(1)) }
@@ -9057,10 +9071,10 @@ open class PlayerActivity : Activity(), Host {
             if (wasBg) try { if (!BgJobs.stopAndWait(vidNow, 2500)) { h.post { try { say("⏳ بوقّف ترجمة الخلفية…") } catch (_: Throwable) {} }; if (!BgJobs.stopAndWait(vidNow, 5500)) LogStore.add("⚠ ترجمة الخلفية لسه شغّالة بعد ٨ ثواني — بكمّل") } } catch (e: Throwable) { LogStore.err("Player:stopBg", e) }   // (v1715 — مراجع علي ١.٤) مهلة أطول قبل تحميل الملف
             // (v1448 — بطلب علي) كل جلسة تبدأ نظيفة: الترجمة المحفوظة مبتتحمّلش غير بعد ما المستخدم يوافق (والنسبة بتتعرض في السؤال)
             val switchRebuild = engineSwitchRebuild; engineSwitchRebuild = false   // (v1547) تبديل محرك: المستخدم جاوب على سؤال الترجمة المحفوظة لما فتح الفيديو — مفيش سؤال تاني
-            var useSaved = true
-            val pk = if (logArcPlay == null && !freshOnce && !incognito) try { eng.peekSaved() } catch (_: Throwable) { null } else null
-            if (pk != null && switchRebuild) log("♻ كمّلنا الترجمة المحفوظة (" + pk.subs + " جملة) من غير سؤال — تبديل محرك")
-            if (pk != null && !switchRebuild) log("♻ كمّلنا الترجمة المحفوظة (" + pk.subs + " جملة) من غير سؤال")   // (v1560 — قرار علي) سؤال «في ترجمة محفوظة» اتشال بالكامل: المحفوظ بيتكمّل دايمًا (إعادة من الصفر من 🗂/إعادة الترجمة)
+            val cancelRb = cancelRebuild; cancelRebuild = false   // (v1745) العلامة بتتقري وتتصفّر هنا (الخيط ده بيشتغل بعد رجوع initEngine)
+            // (v1745 — قرار علي 12:00ص) مفيش استكمال لترجمات سابقة: كل دخول = أول مرة. المحفوظ بيتحمّل بس لو (أ) مهمة خلفية علي طلبها أو (ب) إعادة بناء جوه نفس الجلسة بعد ما الترجمة اشتغلت فيها (إلغاء/تبديل محرك)
+            val useSaved = wasBg || (try { Cfg.str("bg_req:" + vidNow, "") == "1" } catch (_: Throwable) { false }) || ((switchRebuild || cancelRb) && sessTr)
+            if (!useSaved) log("🆕 الترجمة بتبدأ نضيفة — مفيش استكمال لترجمة سابقة")
             val savedPos0 = if (!useSaved) 0.0 else try { eng.load() } catch (e: Throwable) { LogStore.err("Player:load", e); 0.0 }
             val viewLog = logArcPlay
             if (viewLog != null) try { LogArchive.readSubs(applicationContext, viewLog)?.let { eng.loadSnapshot(it); log("🗂 اتحمّلت ${it.size} جملة من اللوج المحفوظ (${LogArchive.translatedCount(it)} مترجمة)") } } catch (e: Throwable) { LogStore.err("Player:logarcLoad", e) }
