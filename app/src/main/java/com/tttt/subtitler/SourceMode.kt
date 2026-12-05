@@ -13,7 +13,11 @@ object SourceMode {
     fun visualOn(): Boolean = get() != AUDIO
     /** الجزء البصري مقصور على الترجمة المحروقة (هاردسب بس) */
     fun hardsubOnly(): Boolean = get() == HARDSUB
-    fun label(s: String = get()): String = when (s) { VISUAL -> "👁 بصري بس"; HARDSUB -> "🔥 هاردسب بس"; else -> "🎙 صوتي بس" }
+    fun label(s: String = get()): String = when (s) {
+        VISUAL -> when (try { EngineRegistry.visionScope() } catch (_: Throwable) { -1 }) { 1 -> "🔥 هاردسب بس"; 2 -> "👁+🔥 بصري وهاردسب"; else -> "👁 بصري بس" }   // (v1720 — مراجعة كلود ١) الليبل بيقرا نطاق القراءة الفعلي مش tr_src بس — «هاردسب بس» كانت بتتكتب «بصري بس» في كل الرسائل والملخصات
+        HARDSUB -> "🔥 هاردسب بس"
+        else -> "🎙 صوتي بس"
+    }
     /** سطر الوصف: «🎯 👁 بصري بس» */
     fun line(): String = "🎯 " + label()
     fun prefix(): String = line() + "\n"

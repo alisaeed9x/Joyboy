@@ -293,6 +293,15 @@ open class PlayerActivity : Activity(), Host {
         try { CheckLog.tap(CheckLog.TOPIC_VISUAL, "👁 تشغيل الوضع البصري", "يبدأ التقاط وترجمة النصوص على الشاشة") } catch (_: Throwable) {}   // (v1574) تشيك لوج
     }
 
+    /** (v1720 — مراجعة كلود ٣) تغيير «خيار البصري» (عادية/هاردسب بس/الاتنين): مسح تلقائي للنتايج القديمة بإشعار وإعادة المسح بالنطاق الجديد — كانت النتايج القديمة بتفضل ظاهرة والمدد الممسوحة ما بتتمسحش تاني بالنطاق الجديد */
+    private fun visualScopeChanged() {
+        if (!::visual.isInitialized) return
+        val was = try { visual.running } catch (_: Throwable) { false }
+        try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } catch (_: Throwable) {}
+        say("🧹 اتمسحت نتايج البصري القديمة — المسح هيبدأ من الأول بالنطاق الجديد")
+        if (was) startVisualNow("تغيير خيار البصري")
+    }
+
     private fun buildRemotePlayer() {
         handedOff = false
         player = RemotePlayback()
@@ -4349,7 +4358,7 @@ open class PlayerActivity : Activity(), Host {
                     if (visualEngs.size > 1) rows.add(TrRow("المحرك البصري", visualEngs.joinToString(" · ") { it.nameAr }, ve.nameAr, onClick = {
                         val i = visualEngs.indexOfFirst { it.id == ve.id }; selectEng(visualEngs[(i + 1) % visualEngs.size].id); again()
                     }))
-                    if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { ve.setVisualScope((vs + 1) % ve.visualScopes.size); again() })) }
+                    if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { ve.setVisualScope((vs + 1) % ve.visualScopes.size); visualScopeChanged(); again() })) }   // (v1720) تغيير الخيار بيمسح النتايج القديمة
                     rows.add(keysRow(ve))
                     rows.addAll(toggleRows(ve)); rows.addAll(textRows(ve))
                 } else note = "مفيش محرك بيقبل صورة متاح. استخدم OCR / هارد سب."
@@ -4505,7 +4514,7 @@ open class PlayerActivity : Activity(), Host {
                     if (section == "audio") panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })   // (v1709 — علي) تفريغ بس جوه صوتي بس
                     if (section == "visual" && plug.visualScopes.isNotEmpty()) {   // (v1717 — علي) اختيار البصري: جيميناي بصري بس / هاردسب بس / الاتنين — كان في الشيت العمودي بس
                         val flV = shFlow(); val vsNow = plug.visualScope()
-                        for ((vi, vl) in plug.visualScopes.withIndex()) flV.addView(mchip(vl, vi == vsNow) { plug.setVisualScope(vi); again() }, clp())
+                        for ((vi, vl) in plug.visualScopes.withIndex()) flV.addView(mchip(vl, vi == vsNow) { plug.setVisualScope(vi); visualScopeChanged(); again() }, clp())   // (v1720) تغيير الخيار بيمسح النتايج القديمة
                         panel.addView(flV, LinearLayout.LayoutParams(-1, -2))
                     }
                     // (v1518 — طلب علي) مفاتيح وحقول المحرك المعلنة جنب «تفريغ بس» — المشغّل بيرسم بس، المحرك بيتولّى التخزين والتعارض
@@ -10735,10 +10744,11 @@ open class PlayerActivity : Activity(), Host {
         }
         if ("visual" in want) visHidden = false
         if ("audio" in want && audHidden) { audHidden = false; try { if (!ccOn) ccToggleFn() } catch (_: Throwable) {} }
-        if (auto || !(want.all { it == "audio" || it == "visual" })) return false
+        if (!(want.all { it == "audio" || it == "visual" })) return false
         val oldA = try { ::engine.isInitialized && "audio" !in want && engine.subs.isNotEmpty() } catch (_: Throwable) { false }
         val oldV = try { ::visual.isInitialized && "visual" !in want && visual.count > 0 } catch (_: Throwable) { false }
         if (!oldA && !oldV) return false
+        if (auto) { hideOldRuns(oldA, oldV); say("📌 الترجمات القديمة اتخفت — المعروض الجديد بس"); return false }   // (v1720 — مراجعة كلود قسم ٣) البدء التلقائي: القديم بيتخفي بدل ما يفضل ظاهر مع الجديد من غير سؤال
         val key = (uri?.toString() ?: "") + "|" + want.sorted().joinToString(",")
         if (gateOldKey == key) return false
         gateOldKey = key

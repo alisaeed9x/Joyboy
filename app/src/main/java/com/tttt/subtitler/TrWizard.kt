@@ -345,7 +345,7 @@ object TrWizard {
             EngineRegistry.current().let { pe -> opt(pe.icon + " تفريغ ب" + pe.nameAr, "النص بيظهر بلغته الأصلية · محتاج مفتاح ونت", mId == pe.modeTxOnly) { pickMode(pe.modeTxOnly) } }
             if (EngineRegistry.current().caps.imageIn) sec("🎯 المصدر")   // (v1530) الوضعين: الاختيار بيتحفظ وبيشتغل من زرار «ترجم» بالظبط
             if (EngineRegistry.current().caps.imageIn) opt("🎙 صوتي بس", "ترجمة الصوت بس", mSrc == SourceMode.AUDIO) { mSrc = SourceMode.AUDIO; stepModes() }
-            if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت — بما فيها الهاردسب لو خانته مفعّلة", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }
+            if (EngineRegistry.current().caps.imageIn) opt("👁 بصري بس", "ترجمة النصوص اللي على الشاشة من غير صوت", mSrc == SourceMode.VISUAL) { mSrc = SourceMode.VISUAL; stepModes() }   // (v1720) اتشالت إشارة الخانة المستخبية — النطاق بيتختار من «القراءة من الصورة» تحت
             if (mSrc != SourceMode.AUDIO && EngineRegistry.current().visualScopes.isNotEmpty()) EngineRegistry.current().let { pe ->   // (v1561) اختيارات البصري جوه «بصري بس» (ولغة الهاردسب من ⚙ إعدادات الترجمة)
                 sec("👁 القراءة من الصورة")
                 val vs = pe.visualScope()
