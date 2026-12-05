@@ -3155,11 +3155,13 @@ open class PlayerActivity : Activity(), Host {
         if (remote) { remoteBegin(auto); return }
         tvEngineGuard()
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
-        if (startGateAsk(gateWantOf(SourceMode.startPlan()), auto) { beginTranslate(false) }) return
+        // (v1716 — #21/#32) علامتا «اتسأل» و«اخترت المترجم» بيتحفظوا عبر سؤال البوابة ومابيفضلوش عالقين لو السؤال اتقفل من غير تنفيذ
+        val keepAsked = trAsked; val keepPicked = offboardJustPicked
+        if (startGateAsk(gateWantOf(SourceMode.startPlan()), auto) { trAsked = keepAsked; offboardJustPicked = keepPicked; beginTranslate(false) }) { trAsked = false; offboardJustPicked = false; return }
         // (v1695 — بطلب علي ١٠:٢٨م) مفيش نت والمحرك المختار أونلاين: سؤال واضح بدل الفشل الصامت — «جرّب موديل تاني» بيفتح الأوفلاين بس
         if (!auto && SourceMode.startPlan().audio && !NetWait.isOnline(this)) {   // (v1696) الأسئلة دي للمسار الصوتي بس — في البصري كانت بتتفتح وتعلّق البدء
             val curOff = try { EngineRegistry.current() } catch (_: Throwable) { null }
-            if (curOff != null && !curOff.caps.onDevice) { offlineEngineAsk(); return }
+            if (curOff != null && !curOff.caps.onDevice) { offboardJustPicked = false; offlineEngineAsk(); return }
         }
         // (v1695 — بطلب علي ١٠:٢٨م) موديل تفريغ على الجهاز + وضع ترجمة: «دي موديلات تفريغ بس — تترجم بإيه؟» والاختيار بيتخزن في TrRouter. أوفلاين = ML Kit بس.
         run {
@@ -10202,6 +10204,9 @@ open class PlayerActivity : Activity(), Host {
         val unfinished = !incognito && !handedOff && engineStarted && durMs > 0 && PlayerLogic.percent(engine.coveredSec(), durMs / 1000.0) < 99
         val hasKey = EngineRegistry.current().keys.all().isNotEmpty() || conf.keys.isNotEmpty() || conf.backup.isNotEmpty()
         if (unfinished && hasKey && Cfg.bool("ask_bg_exit", true)) { askBgOnExit(); return }
+        // (v1716 — #31) البصري الشغّال: مفيش بديل في الخلفية (الخلفية للصوت بس) فنسأل قبل ما يتقفل
+        val visRunning = !remote && !incognito && !handedOff && (try { ::visual.isInitialized && visual.running } catch (_: Throwable) { false })
+        if (!unfinished && visRunning && Cfg.bool("ask_bg_exit", true)) { askVisualExit(); return }
         if (ytPage && ytTryDock()) return   // (v1356) Back من صفحة المشاهدة = تصغير للدوك العايم زي يوتيوب مش قفل الفيديو (بطلب علي) — لو الدوك مش متاح يكمّل للقفل العادي
         closeNoBg()
     }
@@ -10209,6 +10214,12 @@ open class PlayerActivity : Activity(), Host {
         shConfirm("📶 استهلاك النت", NetUse.sessionReport(), listOf(ShBtn("تمام", SH_BLUE) { }))
     }
     private var exitAsk: android.app.Dialog? = null
+    private fun askVisualExit() {
+        if (exitAsk?.isShowing == true) return
+        exitAsk = shConfirm("👁 الترجمة البصرية شغّالة", "الترجمة البصرية بتقف لو خرجت (مفيش بديل في الخلفية).\nتخرج؟",
+            listOf(ShBtn("⛔ اخرج", SH_RED) { closeNoBg() },
+                ShBtn("رجوع للفيديو", SH_GRAY) { }))
+    }
     private fun askBgOnExit() {
         if (exitAsk?.isShowing == true) return
         exitAsk = shConfirm("🌙 الترجمة لسه ما خلصتش", "أكمّل الترجمة في الخلفية؟ (هيستهلك نت)\nلو اخترت «لا» الترجمة بتتقفل خالص ومفيش نت بيتصرف.",
