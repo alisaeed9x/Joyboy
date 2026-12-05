@@ -562,6 +562,7 @@ class MainActivity : Activity() {
                     ui.switchRow("لوج لايف على جيتهاب: كل أسطر التشيك لوج بتترفع لملف الجلسة على الريبو البرايفت كل ٤٥ ثانية", Cfg.bool("livelog_on", false)) { Cfg.put("livelog_on", if (it) "1" else "0") },   // (v1719)
                     llTok,
                     llRepo,
+                    ui.button("⬇ حمّل التشيك لوج", true) { CheckLog.download(this) },
                     ui.button("📤 صدّر التشيك لوج", true) { CheckLog.export(this) },
                     ui.button("🗑 امسح التشيك لوج") { CheckLog.clear() })) })), sp.holder) { save(); for (s2 in sectsAll()) s2.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية · (v1574) قسم تشيك لوج
         // رابط مباشر + المحفوظة (نافذة سفلية): حقل الرابط بيتحط هنا

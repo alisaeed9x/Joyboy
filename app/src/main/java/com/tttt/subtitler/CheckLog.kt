@@ -31,6 +31,7 @@ import java.util.Locale
  * الاستخدام: CheckLog.tap(موضوع، زرار، متوقع) لأي دوسة · CheckLog.check(...) لحدث ليه نتيجة تتقارن
  * بين النسخ (id ثابت) · CheckLog.visAdd(...) للوج البصري الفرعي (النص الأصلي + الترجمة).
  *
+ * التحميل: زرار «⬇ حمّل التشيك لوج» في الإعدادات ← عام — بيحفظ الملف في Documents/JoyboyBackup (v1722).
  * التصدير: زرار «📤 صدّر التشيك لوج» في الإعدادات ← عام — بيشارك الملف (واتساب/أي تطبيق)،
  * ومنه بيترفع على testlog/ في الريبو ويتقارن بتاريخ النسخ (اتصلح بجد؟ حاجة تانية باظت؟).
  *
@@ -148,10 +149,9 @@ object CheckLog {
         write(TOPIC_GENERAL, line(TOPIC_GENERAL, "event", "session.clear", "مسح التشيك لوج", "", "اتمسح", true))
     }
 
-    /** تصدير كل الموضوعات في نص JSONL واحد مرتب زمنيًا (تقريبيًا) ومشاركته */
-    fun export(act: Activity) {
-        val d = dir
-        if (d == null) { try { Notice.show(act, "التشيك لوج مش متاح", 2000L) } catch (_: Throwable) {} ; return }
+    /** (v1722) تجميع نص التصدير كامل (كل الموضوعات مرتبة زمنيًا) — مشترك بين التحميل والمشاركة؛ null لو مفيش لوج */
+    private fun buildText(): String? {
+        val d = dir ?: return null
         val sb = StringBuilder()
         synchronized(lock) {
             try {
@@ -163,12 +163,49 @@ object CheckLog {
                 for (l in lines) sb.append(l).append('\n')
             } catch (_: Throwable) {}
         }
-        if (sb.isEmpty()) { try { Notice.show(act, "مفيش تشيك لوج لسه", 2000L) } catch (_: Throwable) {} ; return }
+        return if (sb.isEmpty()) null else sb.toString()
+    }
+
+    /** (v1722 — طلب علي) «تحميل التشيك لوج»: بيحفظ اللوج كملف في مكان معروف على الموبايل (Documents/JoyboyBackup) — علي صدّر وماجالوش حاجة لأن المشاركة كنص (EXTRA_TEXT) بتتقصّ بصمت في واتساب لما اللوج يطول */
+    fun download(act: Activity) {
+        val txt = buildText()
+        if (txt == null) { try { Notice.show(act, if (dir == null) "التشيك لوج مش متاح" else "مفيش تشيك لوج لسه", 2000L) } catch (_: Throwable) {} ; return }
+        val name = "checklog-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
+        val bytes = txt.toByteArray(Charsets.UTF_8)
+        var saved = false
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                val cr = act.contentResolver
+                val rel = android.os.Environment.DIRECTORY_DOCUMENTS + "/JoyboyBackup/"
+                val col = android.provider.MediaStore.Files.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                val cv = android.content.ContentValues()
+                cv.put(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, name)
+                cv.put(android.provider.MediaStore.Files.FileColumns.MIME_TYPE, "text/plain")
+                cv.put(android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH, rel)
+                cr.insert(col, cv)?.let { u -> cr.openOutputStream(u, "wt")?.use { it.write(bytes) }; saved = true }
+            } catch (t: Throwable) { LogStore.err("CheckLog:download", t) }
+        } else {
+            try { act.externalMediaDirs?.firstOrNull { it != null }?.let { File(it, name).writeText(txt); saved = true } } catch (t: Throwable) { LogStore.err("CheckLog:download", t) }
+        }
+        if (saved) {
+            tap(TOPIC_GENERAL, "⬇ تحميل التشيك لوج", "الملف اتحفظ في Documents/JoyboyBackup")
+            try { Notice.show(act, "✅ اتحفظ: Documents/JoyboyBackup/" + name, 4000L) } catch (_: Throwable) {}
+        } else try { Notice.show(act, "فشل حفظ الملف", 2500L) } catch (_: Throwable) {}
+    }
+
+    /** تصدير كل الموضوعات في ملف واحد ومشاركته — (v1722) بقى بيشارك ملف عبر FileProvider بدل EXTRA_TEXT: واتساب كان بيقص النص الطويل بصمت */
+    fun export(act: Activity) {
+        val txt = buildText()
+        if (txt == null) { try { Notice.show(act, if (dir == null) "التشيك لوج مش متاح" else "مفيش تشيك لوج لسه", 2000L) } catch (_: Throwable) {} ; return }
         try {
+            val f = File(act.cacheDir, "checklog-" + sid + ".txt")
+            f.writeText(txt)
+            val u = androidx.core.content.FileProvider.getUriForFile(act, act.packageName + ".fmprov", f)
             val share = Intent(Intent.ACTION_SEND)
             share.type = "text/plain"
             share.putExtra(Intent.EXTRA_SUBJECT, "تشيك لوج Joyboy $ver")
-            share.putExtra(Intent.EXTRA_TEXT, sb.toString())
+            share.putExtra(Intent.EXTRA_STREAM, u)
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             act.startActivity(Intent.createChooser(share, "📤 صدّر التشيك لوج"))
             tap(TOPIC_GENERAL, "📤 تصدير التشيك لوج", "الملف يتشارك")
         } catch (t: Throwable) { LogStore.err("CheckLog:export", t); try { Notice.show(act, "فشل التصدير", 2000L) } catch (_: Throwable) {} }
