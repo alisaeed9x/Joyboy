@@ -148,12 +148,12 @@ object TrWizard {
 
     /** بيكتب الإعدادات اللي المحرك بيقراها (من غير ما يحفظ الخطة) */
     fun apply(pl: Plan) {
-        Cfg.put("tr_method", EngineRegistry.current().id); leaveCloud(); pl.dia?.let { val d = it.ifBlank { "فصحى" }; Cfg.put("lang", d); Cfg.put("conv_dialect", if (d == "فصحى") "" else d) }   // (v279) لهجة ترجمة المحرك من كارت ③ · (v297) conv_dialect بنفس القيمة عشان قيمة قديمة ماتغلبش
+        Cfg.put("tr_method", EngineRegistry.current().id); leaveCloud(); pl.dia?.let { TrState.writeDialect(it) }   // (v279) لهجة ترجمة المحرك من كارت ③ · (v297) conv_dialect بنفس القيمة عشان قيمة قديمة ماتغلبش
     }
 
     fun save(pl: Plan) {
         Cfg.put("tr_mode", pl.mode)
-        Cfg.put("tr_s_only", if (pl.only) "1" else "0")   // (v280)
+        TrState.setSavedOnly(pl.only)   // (v280) · (v1733 — 2d) الكاتب الوحيد لـtr_s_only
         Cfg.put("tr_s_conv", pl.conv)   // (v281)
         Cfg.put("tr_online", pl.onlineId); Cfg.put("tr_online_ext", pl.ext); Cfg.put("tr_online_dia", pl.dia ?: "-")
         Cfg.put("tr_saved", "1")
@@ -166,7 +166,7 @@ object TrWizard {
         if (!saved()) return
         // (v1119) نوع الترجمة الصريح (تفريغ/ترجمة) بيتكتب في الخطة المحفوظة كمان — وإلا الاستئناف كان بيرجّع القديم
         if (key == "tr_s_only") {
-            Cfg.put("tr_s_only", v)
+            TrState.setSavedOnly(v == "1")
             return
         }
         // (v297) اللهجة اتغيّرت من أي مكان (إعدادات / زرار اللغة في المشغّل): تتكتب في الخطة المحفوظة كمان، وإلا «▶ ترجمة» كان بيرجّع القديمة (فصحى)

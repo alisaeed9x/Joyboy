@@ -81,9 +81,18 @@ object TrPure {
         return StartOut(sw, Step.RUN_AUDIO)
     }
 
-    /** سلسلة «ترجم بـX»: engineStart ← runPlanCore يضبط transOnly=plan.only(false) ← beginTranslate يعمل syncTxFlag. النتيجة النهائية = القرار الأخير (النوع المحفوظ) */
-    fun transOnlyAfterTranslateChain(planOnly: Boolean, savedKind: String, baseSkipped: Boolean): Boolean =
-        txSync(isTx(savedKind), planOnly, baseSkipped)
+    /** (v1733 — 2d) النوع المكتوب: أي قيمة غير «transcribe» = ترجمة */
+    fun normKind(raw: String): String = if (raw == "transcribe") "transcribe" else "translate"
+
+    /** (v1733 — 2d) النوع اللي بيتكتب مع بدء صريح: «ترجم بـX» = ترجمة · «تفريغ بس» = تفريغ. بيتكتب الأول، فالخطوات اللي بعده (runPlanCore ثم syncTxFlag) بتشوفه */
+    fun kindForExplicitStart(transcribe: Boolean): String = if (transcribe) "transcribe" else "translate"
+
+    /** (v1733 — 2d) علم التفريغ في المحرك بعد بدء صريح: النوع اتكتب الأول ← خطة الترجمة (only) ← txSync. كان «ترجم بـX» مع نوع محفوظ تفريغ بتفرّغ (D-TX) */
+    fun transOnlyAfterExplicitStart(transcribe: Boolean, planOnly: Boolean, baseSkipped: Boolean): Boolean =
+        txSync(isTx(kindForExplicitStart(transcribe)), planOnly, baseSkipped)
+
+    /** (v1733 — 2e) اللهجة المكتوبة: فاضي أو «فصحى» = فصحى (conv_dialect فاضي) وغيره = اسم اللهجة */
+    fun normDialect(d: String): String = if (d.isBlank() || isMsaChoice(d)) "" else d
 
     /** (v1729 — من نسخة J) Player.trSectionEnforce(): قسم صوتي ومصدر محفوظ بصري/هاردسب ← المصدر يترجّع صوتي */
     fun audioSectionResetsSource(section: String, src: String): Boolean = section == "audio" && (src == VISUAL || src == HARDSUB)

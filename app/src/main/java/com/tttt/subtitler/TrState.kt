@@ -97,6 +97,33 @@ object TrState {
         return true
     }
 
+    // ===== (v1733 — المرحلة 2d) النوع: تفريغ / ترجمة =====
+    private const val KIND_KEY = "tr_kind"
+    private const val ONLY_KEY = "tr_s_only"
+
+    /** النوع الحالي: tr_kind لو متحدد، وإلا من الخطة المحفوظة (only=true ← تفريغ). المرجع الوحيد — الباقي مشتق منه */
+    fun kind(): String = try { TrPure.kindOf(Cfg.str(KIND_KEY, ""), TrWizard.savedPlan()?.only) } catch (_: Throwable) { "translate" }
+
+    /** تفريغ بس؟ */
+    fun tx(): Boolean = TrPure.isTx(kind())
+
+    /** الكاتب الوحيد للنوع: بيكتب tr_kind وبيزامن نسخته في الخطة المحفوظة (tr_s_only) عشان الاتنين ما يتعاكسوش */
+    fun setKind(k: String) {
+        val n = TrPure.normKind(k)
+        Cfg.put(KIND_KEY, n)
+        try { TrWizard.syncSaved(ONLY_KEY, if (TrPure.isTx(n)) "1" else "0") } catch (_: Throwable) {}
+    }
+
+    /** الكاتب الوحيد لـtr_s_only (نسخة النوع جوه الخطة المحفوظة): TrWizard.save وsyncSaved بينادوه */
+    fun setSavedOnly(only: Boolean) { Cfg.put(ONLY_KEY, if (only) "1" else "0") }
+
+    /** علم التفريغ اللي المحرك المفروض يكون عليه دلوقتي (النوع الحالي) بعد ما نراعي «لغة الفيديو هي لغتك». المشغّل بيطبّقه على المحركين */
+    fun applyToRuntime(had: Boolean, baseSkipped: Boolean): Boolean = TrPure.txSync(tx(), had, baseSkipped)
+
+    // ===== (v1733 — المرحلة 2e) اللهجة: الكاتب الوحيد لمفتاحَي lang + conv_dialect =====
+    /** فصحى ← lang=«فصحى» وconv_dialect فاضي · لهجة ← الاتنين بنفس الاسم */
+    fun writeDialect(d: String) { val n = TrPure.normDialect(d); Cfg.put("lang", n.ifBlank { "فصحى" }); Cfg.put("conv_dialect", n) }
+
     /** هجرة لمرة واحدة (idempotent بعلم): مسح tr_section ونسخته في البروفايل — القسم بقى مشتق من tr_src */
     fun migrate() {
         try {

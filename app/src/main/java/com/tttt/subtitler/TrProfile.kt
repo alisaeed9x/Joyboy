@@ -37,9 +37,7 @@ object TrProfile {
     }
 
     /** (v1098) النوع/المحرك: المفتاح لو اتحدد، وإلا من آخر نظام اشتغل (الخطة المحفوظة) — وإلا ترجمة المحرك */
-    fun kind(): String = try {
-        TrPure.kindOf(Cfg.str("tr_kind", ""), TrWizard.savedPlan()?.only)
-    } catch (_: Throwable) { "translate" }
+    fun kind(): String = TrState.kind()   // (v1733 — 2d) المالك TrState
     fun engine(): String = EngineRegistry.current().id
 
     /** (v1358) موضع السلايدر في الواجهة = الوضع نفسه بعد حذف الدبلجة */
@@ -76,19 +74,17 @@ object TrProfile {
     /** d فاضي = فصحى */
     fun applyDialect(d: String) {
         if (d.isNotBlank()) Cfg.put("tr_dia_last", d)
-        Cfg.put("lang", d.ifBlank { "فصحى" })
-        Cfg.put("conv_dialect", d)
+        TrState.writeDialect(d)   // (v1733 — 2e) الكاتب الوحيد لـlang/conv_dialect
         TrWizard.syncSaved("conv_dialect", d)
     }
 
     fun setMode(m: Int) {
+        // (v1733 — 2d) TrState.setKind بيكتب tr_kind وبيزامن tr_s_only (v1119: الاختيار الصريح هو مصدر الحقيقة) في مكان واحد
         when (m) {
-            TX -> Cfg.put("tr_kind", "transcribe")
-            MSA -> { Cfg.put("tr_kind", "translate"); applyDialect("") }
-            else -> { Cfg.put("tr_kind", "translate"); applyDialect(dialect()) }
+            TX -> TrState.setKind("transcribe")
+            MSA -> { TrState.setKind("translate"); applyDialect("") }
+            else -> { TrState.setKind("translate"); applyDialect(dialect()) }
         }
-        // (v1119) الاختيار الصريح هنا هو مصدر الحقيقة ل tr_s_only — عشان الخطة المحفوظة تطابق النوع
-        try { TrWizard.syncSaved("tr_s_only", if (m == TX) "1" else "0") } catch (_: Throwable) {}
     }
 
     fun setDegree(g: String) { if (g in degrees) Cfg.put("tone_strength", g) }
@@ -130,7 +126,7 @@ object TrProfile {
             val v = Cfg.str("trp_$k", "")
             if (v.isEmpty() && k != "conv_dialect") continue
             if (cur(k) == v && (k != "conv_dialect" || Cfg.str(k, "") == v)) continue
-            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) TrState.setEngine(v, TrState.Origin.RESTORE) else if (k == TrState.SRC_KEY) TrState.setSource(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
+            if (k in EngineCfg.LEGACY) EngineRegistry.cfg().put(k, v) else if (k == EngineRegistry.KEY) TrState.setEngine(v, TrState.Origin.RESTORE) else if (k == TrState.SRC_KEY) TrState.setSource(v) else if (k == "tr_kind") TrState.setKind(v) else Cfg.put(k, v); changed = true   // (v1730 — 2a) tr_src بيتكتب من TrState بس
             if (k == "fastmode" || k == "tr_bal") speedCh = true else if (k == "lang" || k == "conv_dialect") diaCh = true   // (v1732 — 2c)
         }
         if (changed) TrWizard.syncSaved("conv_dialect", Cfg.str("conv_dialect", ""))

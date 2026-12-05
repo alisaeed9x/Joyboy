@@ -359,7 +359,7 @@ class MainActivity : Activity() {
                 ui.section("⭐ خطة الترجمة", true, savedPlanTxt, planBtn, ui.noHint()),   // (v1402) موكاب المرحلة C المعتمد — الخطة بقت قسم قابل للطي بدل سطور حرة
                 ui.section("🗣 اللهجة واللغة", true,   // (v1402) الاسم الجديد بموكاب المرحلة C (كانت «اللهجة والأسلوب والشدة»)
                     ui.text("لهجة الترجمة (فصحى = من غير تحويل):", 12f, th.muted),
-                    ui.chips(langs, { lang }) { lang = it; save(); val dv = if (it == "فصحى") "" else it; Cfg.put("conv_dialect", dv); TrWizard.syncSaved("conv_dialect", dv) },
+                    ui.chips(langs, { lang }) { lang = it; save(); TrProfile.applyDialect(if (it == "فصحى") "" else it) },   // (v1733 — 2e)
                     ui.text("أسلوب الترجمة:", 12f, th.muted),
                     ui.chips(styles, { Cfg.str("tone_style", "").ifBlank { "تلقائي" } }) { style = it; save(); Cfg.put("tone_style", if (it == "تلقائي") "" else it) },
                     ui.text("الشدة (بتشتغل مع شعبي / جرئ / تلقائي بس):", 12f, th.muted), toneDegChips,

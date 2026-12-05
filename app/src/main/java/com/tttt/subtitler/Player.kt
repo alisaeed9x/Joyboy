@@ -1406,7 +1406,7 @@ open class PlayerActivity : Activity(), Host {
     private fun hardSubStart(how: String, translator: String?) {
         if (startGateAsk(setOf(if (how == "vision") "visual" else "task"), false) { hardSubStart(how, translator) }) return   // (v1694)
         if (how == "vision") {
-            try { Cfg.put("tr_kind", if (translator == null) "transcribe" else "translate") } catch (_: Throwable) {}
+            try { TrState.setKind(TrPure.kindForExplicitStart(translator == null)) } catch (_: Throwable) {}   // (v1733 — 2d)
             sfHard(); return
         }
         val u = uri ?: run { say("مفيش فيديو شغّال"); return }
@@ -1711,7 +1711,7 @@ open class PlayerActivity : Activity(), Host {
             val sty = (p.getOrNull(4) ?: "").let { if (it == "تلقائي") "" else it }
             val str = (p.getOrNull(5) ?: "").ifBlank { "متوسطة" }
             try {
-                Cfg.put("conv_dialect", dia); TrWizard.syncSaved("conv_dialect", dia)
+                TrProfile.applyDialect(dia)   // (v1733 — 2e) بيكتب lang كمان (كان conv_dialect بس فـ«فصحى» كانت بتفضل لهجة قديمة)
                 Cfg.put("tone_style", sty); Cfg.put("tone_strength", str)
                 if (::engine.isInitialized) { engine.convDialect = dia; engine.toneStyle = sty; engine.toneStrength = str }
             } catch (e: Throwable) { LogStore.err("Player:sfGo", e) }
@@ -3075,9 +3075,9 @@ open class PlayerActivity : Activity(), Host {
     private fun syncTxFlag(why: String) {
         try {
             if (!::engine.isInitialized) return
-            val want = trIsTx(); val had = engine.transOnly
+            val want = TrState.tx(); val had = engine.transOnly
             val keepSkip = !want && engine.baseSkipped   // «لغة الفيديو هي لغتك»: الأصل بيتعرض لوحده — ماننطّش عليه
-            if (TrPure.txSync(want, had, engine.baseSkipped) != had) {
+            if (TrState.applyToRuntime(had, engine.baseSkipped) != had) {
                 engine.transOnly = want
                 try { fastTr?.transOnly = want } catch (_: Throwable) {}
                 if (!want) try { if (::engine.isInitialized && !remote) engine.origView = false } catch (_: Throwable) {}
@@ -4000,7 +4000,7 @@ open class PlayerActivity : Activity(), Host {
     }
 
     // ===================== (v1097) T2: زرار «ترجم» على طول + ⚙ إعدادات الترجمة + سلايدر سريع ↔ دقيق =====================
-    private fun trIsTx(): Boolean = TrProfile.kind() == "transcribe"
+    private fun trIsTx(): Boolean = TrState.tx()   // (v1733 — 2d) المالك TrState
     /** قبل البداية: بيبدأ على طول بالنوع والمحرك المحفوظين (⚙). بعد البداية (أو سوفت صب شغّال): قايمة الأدوات زي الأول */
     private fun trMainClick(anchor: View, direct: Boolean = false) {
         if (Design.isNew() && !direct) { trStartSheet(anchor); return }   // (v1379 — بطلب علي) الشيت الجديد بالـ٤ زراير بدل قايمة الخيارات
@@ -4183,7 +4183,7 @@ open class PlayerActivity : Activity(), Host {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
                     TrState.applyDialectChoice(dl)
                     TrState.rememberDialect(cur.id, dl)   // (v1711 — مراجع علي ١٠) اللهجة الافتراضية بتتسجّل للمحرك الحالي — loadEng كان بيرجّع القديمة أول ما تختاره في الشيت
-                    try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
+                    engSync()
                     try { TrProfile.save() } catch (_: Throwable) {}; again()
                 }),
                 TrRow("أدوات ذكية", if (tl.isEmpty()) "" else tl.count { it.ok }.toString() + " من " + tl.size + " شغّالة", "فتح", onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trToolsSheet(cur) } }),
@@ -4722,6 +4722,7 @@ open class PlayerActivity : Activity(), Host {
         tvEngineGuard()   // (v1711 — مراجع علي ١٦)
         val audioPlan = SourceMode.startPlan().audio   // (v1568 — بند ٢) المصدر المختار بيتحترم: «بصري بس» مابيتحوّلش لصوتي
         if (audioPlan && needKey { engineStart() }) return   // (v1101) · (v1568) فحص مفتاح الصوتي للصوتي بس — البصري محتاج مفاتيحه هو
+        if (audioPlan) TrState.setKind(TrPure.kindForExplicitStart(false))   // (v1733 — 2d) «ترجم بـX» = ترجمة فعلًا: النوع بيتكتب الأول فالخطوات اللي بعده (syncTxFlag) مابتقلبهاش تفريغ (D-TX)
         // (v1119) FIX قلب الوضع: التشغيل هنا ترجمة، بس من غير ما يكتب فوق اختيار التفريغ المحفوظ
         // tr_kind بيتكتب من اختيارك الصريح بس (الإعدادات/القايمة)، مش من كل ضغطة ترجمة
         val blk = EngineRegistry.current()
@@ -4732,7 +4733,7 @@ open class PlayerActivity : Activity(), Host {
             val pl = EngineRegistry.translatePlan(dia)
             EngineRegistry.cfg().put("tr_mode_id", mid)   // (v1568 — بند ٢) اتشال الفرض الصوتي: runPlan بيحترم المصدر المختار (بصري بس ← runVisualOnly)
             // (v1119) الحفظ بيحتفظ باختيار التفريغ المحفوظ — التشغيل نفسه ترجمة (pl.only=false)
-            val prevOnly = try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }
+            val prevOnly = if (audioPlan) false else try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }   // (v1733 — 2d) الصوتي: ترجمة صريحة · البصري: بيحتفظ بالمحفوظ
             val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", blk.id, dia = dia, only = prevOnly)
             try { TrWizard.save(savePl) } catch (e: Throwable) { LogStore.err("Player:engineSave", e) }
             runPlan(pl)
@@ -4750,7 +4751,7 @@ open class PlayerActivity : Activity(), Host {
         val audioPlan = SourceMode.startPlan().audio   // (v1568 — بند ٢)
         if (audioPlan && needKey { engineTranscribeStart() }) return   // (v1101)
         val blk = EngineRegistry.current()
-        if (audioPlan) Cfg.put("tr_kind", "transcribe"); TrState.setEngine(blk.id, TrState.Origin.RESTORE)   // (v1098) T3 · (v1568) علم التفريغ للصوتي بس — البصري مفيهوش تفريغ
+        if (audioPlan) TrState.setKind(TrPure.kindForExplicitStart(true)); TrState.setEngine(blk.id, TrState.Origin.RESTORE)   // (v1098) T3 · (v1568) علم التفريغ للصوتي بس — البصري مفيهوش تفريغ
         val pl = EngineRegistry.transcribePlan()
         EngineRegistry.cfg().put("tr_mode_id", blk.modeTxOnly)   // (v1568 — بند ٢) مفيش فرض صوتي — المصدر المختار بيتحترم
         try { TrWizard.save(pl) } catch (e: Throwable) { LogStore.err("Player:onQuickSave", e) }
@@ -4834,15 +4835,15 @@ open class PlayerActivity : Activity(), Host {
                 val b = TrState.setEngine(v, TrState.Origin.REMOTE); say(b.label() + " بيفرّغ الصوت")   // (v1731 — 2b) الريموت بقى يمسح ذاكرة المحرك الصوتي زي الشيت (F05)
                 loadEng(v)   // (v1732 — 2c) سرعة ولهجة المحرك من ذاكرته — نسخة واحدة
                 if (!b.caps.dialect && TrProfile.uiMode() == TrProfile.DIA) TrProfile.setMode(TrProfile.MSA)
-                try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
+                engSync()
                 try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }
                 try { updateTr() } catch (_: Throwable) {}
                 try { TrProfile.save() } catch (_: Throwable) {}
             } catch (e: Throwable) { LogStore.err("Player:reng", e) }
-            "mode" -> { val mm = when (v.toIntOrNull() ?: 1) { 0 -> TrProfile.TX; 2 -> TrProfile.DIA; else -> TrProfile.MSA }; val prevM = TrProfile.uiMode(); if (mm != prevM) { val pd = curEngDia(); TrProfile.setMode(mm); try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("mode", prevM, pd); try { TrProfile.save() } catch (_: Throwable) {} } }
+            "mode" -> { val mm = when (v.toIntOrNull() ?: 1) { 0 -> TrProfile.TX; 2 -> TrProfile.DIA; else -> TrProfile.MSA }; val prevM = TrProfile.uiMode(); if (mm != prevM) { val pd = curEngDia(); TrProfile.setMode(mm); engSync(); updateTr(); trLiveApply("mode", prevM, pd); try { TrProfile.save() } catch (_: Throwable) {} } }
             "two" -> { Cfg.put("tx_then_tr", if (Cfg.bool("tx_then_tr", false)) "0" else "1"); try { TrProfile.save() } catch (_: Throwable) {} }
             "spd" -> { val n = v.toIntOrNull() ?: 1; TrState.rememberSpeed(EngineRegistry.current().id, n); setSpeedSt(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة") }
-            "dia" -> { val pd = curEngDia(); val pm = TrProfile.uiMode(); TrState.rememberDialect(EngineRegistry.current().id, v); TrState.applyDialectChoice(v); try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}; updateTr(); trLiveApply("dia", pm, pd); try { TrProfile.save() } catch (_: Throwable) {} }
+            "dia" -> { val pd = curEngDia(); val pm = TrProfile.uiMode(); TrState.rememberDialect(EngineRegistry.current().id, v); TrState.applyDialectChoice(v); engSync(); updateTr(); trLiveApply("dia", pm, pd); try { TrProfile.save() } catch (_: Throwable) {} }
             "mdl" -> { EngineRegistry.setChoice("model", v.toIntOrNull() ?: 0)?.let { say(it) } }
             "mdlc" -> { ModelCenterUi(this, Ui(this, Themes.current()), Themes.current()).show() }
             "begin" -> { trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }   // (v1711 — مراجع علي ١٥)
@@ -10754,7 +10755,7 @@ open class PlayerActivity : Activity(), Host {
         TrWizard.apply(pl)
         appliedSig = planSig(pl)   // (v399)
         // (v297) اللهجة الفعلية بتتحط على المحرك في كل المسارات (كانت في الأوفلاين والسحابي بس) وبتظهر في إشعار واللوج
-        try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {}
+        engSync()
         try {
             val eff = Cfg.str("conv_dialect", "").ifBlank { Cfg.str("lang", "فصحى") }.ifBlank { "فصحى" }
             LogStore.add("🗣 لهجة الترجمة الفعلية: " + eff + " (conv_dialect='" + Cfg.str("conv_dialect", "") + "' · lang='" + Cfg.str("lang", "") + "')")

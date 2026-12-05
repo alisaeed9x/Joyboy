@@ -85,10 +85,17 @@ object TrPureTable {
         }
         check("txSync: «لغة الفيديو هي لغتك» مابيطفّيش التفريغ لو كان شغّال", TrPure.txSync(false, true, true) == true)
         check("txSync: مفيش تغيير لو متطابقين", TrPure.txSync(true, true, false) && !TrPure.txSync(false, false, false))
-        known(Known("D-TX «ترجم بـX» مع tr_kind=transcribe محفوظ بتفرّغ", "D-TX: القرار الأخير (syncTxFlag v1711) بيكسب خطة الترجمة (only=false)", true, false) {
-            TrPure.transOnlyAfterTranslateChain(planOnly = false, savedKind = "transcribe", baseSkipped = false) })
-        check("D-TX: «ترجم بـX» والنوع المحفوظ ترجمة = ترجمة", !TrPure.transOnlyAfterTranslateChain(false, "translate", false))
-        check("D-TX: «تفريغ بس» والنوع المحفوظ تفريغ = تفريغ", TrPure.transOnlyAfterTranslateChain(true, "transcribe", false))
+        // (v1733 — 2d) D-TX اتصلّح عن قصد: «ترجم بـX» بيكتب النوع ترجمة الأول، فمبقاش بيفرّغ حتى لو المحفوظ كان تفريغ
+        for (skip in B) {
+            check("D-TX: «ترجم بـX» = ترجمة (skip=$skip)", !TrPure.transOnlyAfterExplicitStart(false, false, skip))
+            check("D-TX: «تفريغ بس» = تفريغ (skip=$skip)", TrPure.transOnlyAfterExplicitStart(true, true, skip))
+            check("D-TX: «تفريغ بس» لما الخطة only=false = تفريغ برضه (skip=$skip)", TrPure.transOnlyAfterExplicitStart(true, false, skip))
+        }
+        check("kindForExplicitStart", TrPure.kindForExplicitStart(false) == "translate" && TrPure.kindForExplicitStart(true) == "transcribe")
+        for ((raw, want) in listOf("transcribe" to "transcribe", "translate" to "translate", "" to "translate", "xx" to "translate", "Transcribe" to "translate"))
+            check("normKind($raw)", TrPure.normKind(raw) == want)
+        for ((raw, want) in listOf("" to "", "  " to "", "فصحى" to "", "مصري" to "مصري", "خليجي" to "خليجي"))
+            check("normDialect($raw)", TrPure.normDialect(raw) == want)
 
         // ── D13: سبب منع البدء ──
         for (nk in B) for (kc in listOf(0, 1, 3)) for (mm in B) {
