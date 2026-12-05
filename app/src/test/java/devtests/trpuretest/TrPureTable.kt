@@ -110,6 +110,7 @@ object TrPureTable {
         for (tv in B) for (rem in B) for (ok in B)
             check("tvGuard tv=$tv remote=$rem tvOk=$ok", TrPure.tvGuardSwitches(tv, rem, ok) == (tv && !rem && !ok))
         for (od in B) check("tvAllowed onDevice=$od (أونلاين بس على التلفزيون)", TrPure.tvAllowed(od) == !od)
+        for (tv in B) for (rem in B) for (vp in B) for (img in B) check("tvVision tv=$tv rem=$rem vis=$vp img=$img", TrPure.tvVisionSwitch(tv, rem, vp, img) == (tv && !rem && vp && !img))
 
         // ── قسم ↔ محرك ──
         for (sec in listOf("audio", "visual")) for (img in B) for (any in B) {

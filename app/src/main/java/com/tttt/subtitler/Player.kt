@@ -3158,9 +3158,10 @@ open class PlayerActivity : Activity(), Host {
     private fun tvEngineGuard() {
         if (!DeviceUi.isTv(this) || remote) return
         val cur = try { EngineRegistry.current() } catch (_: Throwable) { return }
-        if (TrPure.tvGuardSwitches(true, false, cur.tvOk)) {
-            val tv = EngineRegistry.tvPlug()
-            LogStore.add("📺 تلفزيون: المحرك («" + cur.nameAr + "») مش متاح على التلفزيون — تحويل لـ«" + tv.nameAr + "»")
+        val needVis = TrPure.tvVisionSwitch(true, false, SourceMode.startPlan().visual, cur.caps.imageIn)
+        if (TrPure.tvGuardSwitches(true, false, cur.tvOk) || needVis) {
+            val tv = if (needVis) (EngineRegistry.enginesFor(true).firstOrNull { it.caps.imageIn } ?: EngineRegistry.tvPlug()) else EngineRegistry.tvPlug()
+            LogStore.add("📺 تلفزيون: المحرك («" + cur.nameAr + "») " + (if (needVis) "مابيقراش صور للوضع البصري" else "مش متاح على التلفزيون") + " — تحويل لـ«" + tv.nameAr + "»")
             TrState.setEngine(tv.id, TrState.Origin.GUARD)   // (v1731 — 2b)
             try { syncSessionToEngine() } catch (_: Throwable) {}
         }

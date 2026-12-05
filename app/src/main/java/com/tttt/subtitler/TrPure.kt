@@ -46,6 +46,9 @@ object TrPure {
     /** (v1739 — بطلب علي) المحرك متاح على التلفزيون/الريموت لو أونلاين (مفيش تنزيل موديل على الجهاز): جيميناي وجروك أيوه، المحركات اللي بتنزّل موديل لأ */
     fun tvAllowed(onDevice: Boolean): Boolean = !onDevice
 
+    /** (v1740) تلفزيون + المصدر بصري + المحرك مابيقراش صور (جروك مثلًا) = لازم يتحوّل لمحرك بيقرا صور قبل البدء */
+    fun tvVisionSwitch(isTv: Boolean, remote: Boolean, visualPlan: Boolean, engineImageIn: Boolean): Boolean = isTv && !remote && visualPlan && !engineImageIn
+
     /** Player.syncTxFlag(): قيمة engine.transOnly بعد المزامنة. keepSkip = «لغة الفيديو هي لغتك» (الأصل بيتعرض لوحده) */
     fun txSync(want: Boolean, had: Boolean, baseSkipped: Boolean): Boolean {
         val keepSkip = !want && baseSkipped
