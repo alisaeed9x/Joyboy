@@ -68,6 +68,28 @@ object TrPureExtras {
             "speed:abc" to "shape", "a/b" to "shape", "" to "shape", "x".repeat(61) to "shape",
             "mig_trstate_2a" to "prefix", "mig_gem_only" to "prefix", "eng_x_spd" to "prefix", "eng_x_dia" to "prefix", "trp_saved" to "prefix", "trp_lang" to "prefix", "trp_tr_kind" to "prefix"))
             check("sync ممنوع: $k", TrPure.syncDenyReason(k) == why, "got=${TrPure.syncDenyReason(k)}")
+        // (v1742 - 6ب) ترجمة قديمة: كل الأنواع × كل المطلوب
+        val kinds = listOf("audio", "visual", "soft", "file")
+        for (w in kinds) for (e1 in kinds + "") for (e2 in kinds + "") for (done in listOf(false, true)) {
+            val ex = setOf(e1, e2).filter { it.isNotEmpty() }.toSet()
+            val exp = when { ex.isEmpty() -> TrPure.OLD_NONE; (ex - w).isNotEmpty() -> TrPure.OLD_ASK; done -> TrPure.OLD_SHEET100; else -> TrPure.OLD_CONTINUE }
+            check("oldRunPolicy $ex/$w/$done", TrPure.oldRunPolicy(ex, w, done) == exp)
+        }
+        check("oldRunPolicy: نفس النوع ناقص يكمّل", TrPure.oldRunPolicy(setOf("audio"), "audio", false) == TrPure.OLD_CONTINUE)
+        check("oldRunPolicy: صوتي موجود وسوفت صب مطلوب = سؤال", TrPure.oldRunPolicy(setOf("audio"), "soft", false) == TrPure.OLD_ASK)
+        check("المسح بنسخة: المحرك بس", kinds.all { TrPure.replaceSavesCopy(it) == (it != "visual") && TrPure.replaceClears(it) == (it != "visual") })
+        check("canKeepHidden: صوتي موجود وبصري مطلوب", TrPure.canKeepHidden(setOf("audio"), "visual"))
+        check("canKeepHidden: صوتي موجود وصوتي/سوفت مطلوب = لأ", !TrPure.canKeepHidden(setOf("audio"), "soft") && !TrPure.canKeepHidden(setOf("file"), "audio"))
+        check("canKeepHidden: بصري موجود والمطلوب صوتي", TrPure.canKeepHidden(setOf("visual"), "audio"))
+        for (imp in B) for (sh in B) for (es in B) for (vr in B) {
+            val k = TrPure.shownKinds(imp, sh, es, vr)
+            check("shownKinds $imp $sh $es $vr", (("visual" in k) == vr) && (k.size == (if (es) 1 else 0) + (if (vr) 1 else 0)) && (!es || (if (imp) "file" in k else if (sh) "soft" in k else "audio" in k)))
+        }
+        for (pol in 0..2) for (hs in B) for (ch in B) {
+            val exp = if (!hs || ch) TrPure.SOFT_NONE else if (pol == 1) TrPure.SOFT_AUTO else if (pol == 2) TrPure.SOFT_IGNORE else TrPure.SOFT_ASK
+            check("softAct $pol $hs $ch", TrPure.softAct(pol, hs, ch) == exp)
+        }
+        check("sync ممنوع: sf_policy", TrPure.syncDenyReason("sf_policy") == "device")
         check("restoreSkips", TrPure.restoreSkips(true) && !TrPure.restoreSkips(false))
         println("TrPureExtras: PASS=$passes FAIL=$fails")
         return fails

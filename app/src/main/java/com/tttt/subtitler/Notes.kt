@@ -34,6 +34,7 @@ object Notes {
         for (raw0 in text.lines()) {
             val ln = raw0.trim().replace("**", "")
             if (ln.isEmpty() || ln.startsWith(">")) continue
+            if (ln.contains("compile", true) && ln.contains("اتجر")) continue   // (v1742 — بطلب علي) سطر «ما اتعملش compile» مش بيظهر خالص
             if (ln.startsWith("▌") || ln.startsWith("#")) { sec = ln.trimStart('▌', '#', ' '); out.add("▌" + sec); continue }
             val m = Regex("^[-*•]\\s+|^\\d+[.)]\\s+").find(ln)
             if (m != null) {
@@ -67,9 +68,15 @@ object Notes {
             else if (m == null && cur.items.isNotEmpty()) { val l = cur.items.removeAt(cur.items.size - 1); cur.items.add(l.first to (l.second + " " + body)) }
             else cur.items.add("" to body)
         }
-        val ordered = secs.filter { !it.name.contains("ملاحظات") } + secs.filter { it.name.contains("ملاحظات") }
-        for (s in ordered) {
-            if (s.name.isNotEmpty()) col.addView(ui.text(s.name, 15f, th.primary, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14); bottomMargin = ui.dp(2) })
+        // (v1742 — بطلب علي) كل قسم زرار عليه بادج بعدد بنوده؛ الضغط يعرض البنود مترقمة تحته. «عام» (البنود من غير عنوان) آخر زرار.
+        val named = secs.filter { it.items.isNotEmpty() }.map { if (it.name.isEmpty()) Sec("عام").also { g -> g.items.addAll(it.items) } else it }
+        val ordered = named.filter { it.name != "عام" && !it.name.contains("ملاحظات") } + named.filter { it.name.contains("ملاحظات") } + named.filter { it.name == "عام" }
+        if (ordered.isEmpty()) return col
+        val bar = FlowRow(a).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val body0 = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val btns = ArrayList<LinearLayout>()
+        fun showSec(s: Sec) {
+            body0.removeAllViews()
             var n = 0
             for ((lab, body) in s.items) {
                 n++
@@ -83,9 +90,30 @@ object Notes {
                 })
                 item.addView(top)
                 item.addView(ui.text(body, 14f, th.text).apply { setLineSpacing(0f, 1.15f) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
-                col.addView(item, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
+                body0.addView(item, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
             }
         }
+        fun mark(sel: Int) {
+            for (i in btns.indices) btns[i].background = GradientDrawable().apply {
+                setColor(if (i == sel) th.primary else 0x22888888); cornerRadius = ui.dp(16).toFloat()
+            }
+        }
+        ordered.forEachIndexed { i, s ->
+            val btn = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(12), ui.dp(7), ui.dp(8), ui.dp(7)) }
+            btn.addView(ui.text(s.name, 14f, th.text, true).apply { setPadding(0, 0, ui.dp(8), 0) })
+            btn.addView(TextView(a).apply {
+                this.text = s.items.size.toString(); textSize = 12f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD); includeFontPadding = false
+                gravity = Gravity.CENTER; minWidth = ui.dp(22)
+                setPadding(ui.dp(6), ui.dp(2), ui.dp(6), ui.dp(3))
+                background = GradientDrawable().apply { setColor(0xFFE53935.toInt()); cornerRadius = ui.dp(11).toFloat() }
+            })
+            btn.setOnClickListener { showSec(s); mark(i) }
+            btns.add(btn)
+            bar.addView(btn, android.view.ViewGroup.MarginLayoutParams(-2, -2).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
+        }
+        col.addView(bar, LinearLayout.LayoutParams(-1, -2))
+        col.addView(body0, LinearLayout.LayoutParams(-1, -2))
+        showSec(ordered[0]); mark(0)
         return col
     }
 }

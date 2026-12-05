@@ -150,7 +150,7 @@ object TrPure {
         "seen_ver", "tip_day", "daily_tip", "exit_seen_ts", "lib_last", "remote_mode", "eq_asked",             // حالة واجهة خاصة بالجهاز
         "quota", "stats", "cfgv", "vol_boost", "bg_autostart", "papi_at",                                      // عدّادات/صوت/خدمة خاصة بالجهاز
         "yt_acc_sync", "yt_dock", "yt_mini_auto", "yt_np_auth", "yt_pin", "yt_client_ver", "yt_prewarm",       // يوتيوب: حساب/واجهة
-        "tr_quota", "tv_mode", "keymodes_ui")
+        "tr_quota", "tv_mode", "keymodes_ui", "sf_policy")   // (v1742) sf_policy: سلوك السوفت صب قرار كل جهاز (مسارات الفيديو والملفات مختلفة)
     private val denyPrefix = listOf(
         "mig_", "eng_", "trp_", "tv_", "tvlink_", "cust_", "skin", "lock_", "lyr_", "mus_", "music_", "ytp_", "perm_", "pip_", "exit_", "seen_", "tip_")
     private val denyContains = listOf("key", "token", "cookie", "pass", "secret", "hash", "salt", "auth", "session")
@@ -163,6 +163,44 @@ object TrPure {
         if (k.endsWith("_asked") || k.endsWith("_ts") || flagRe.matches(k)) return "flag"          // علامات «اتسأل/اتعمل مرة»
         val lk = k.lowercase()
         return if (denyContains.any { lk.contains(it) }) "secret" else null
+    }
+
+    // ===== (v1742 — المرحلة 6ب) «فيه ترجمة قديمة»: قرار واحد عند الباب =====
+    // أنواع الترجمة المعروضة للفيديو: audio · visual · soft (سوفت صب اتترجم) · file (مستوردة من ملف). مخزّنة في المحرك: audio/soft/file. البصري مخزّن لوحده.
+    const val OLD_NONE = 0
+    const val OLD_CONTINUE = 1
+    const val OLD_SHEET100 = 2
+    const val OLD_ASK = 3
+    /** الموجود على الفيديو × المطلوب: مفيش ← NONE · نوع تاني موجود ← ASK (سؤال واحد) · نفس النوع كامل ← شيت 100% · نفس النوع ناقص ← يكمّل من غير سؤال */
+    fun oldRunPolicy(existing: Set<String>, wanted: String, wantedDone: Boolean): Int = when {
+        existing.isEmpty() -> OLD_NONE
+        (existing - wanted).isNotEmpty() -> OLD_ASK
+        wantedDone -> OLD_SHEET100
+        else -> OLD_CONTINUE
+    }
+    fun engineHeld(kind: String): Boolean = kind == "audio" || kind == "soft" || kind == "file"
+    /** «اعرض الجديدة وسيب القديمة مخفية» ممكن بس لو مفيش قديم مخزّن في المحرك والمطلوب كمان في المحرك (نفس المخزن = الجديد هيتلخبط مع القديم) */
+    fun canKeepHidden(others: Set<String>, wanted: String): Boolean = !(engineHeld(wanted) && others.any { engineHeld(it) })
+    /** المسح ممنوع من غير نسخة: كل نوع مخزّن في المحرك لازم يتحفظ في 🗂 قبل المسح؛ البصري ما بيتمسحش (بيتخبّى) لأن ملوش نسخة */
+    fun replaceSavesCopy(kind: String): Boolean = engineHeld(kind)
+    fun replaceClears(kind: String): Boolean = engineHeld(kind)
+    /** المعروض دلوقتي: مستورد من ملف ← file · سوفت صب مترجم ← soft · جمل صوتية ← audio، وبصري لو فيه نتايج. ملاحظة: سوفت صب معروض من غير جمل في المحرك مش «ترجمة» (مفيش حاجة تتفقد) */
+    fun shownKinds(imported: Boolean, softShown: Boolean, engineSubs: Boolean, visualResults: Boolean): Set<String> {
+        val s = LinkedHashSet<String>()
+        if (engineSubs) s.add(if (imported) "file" else if (softShown) "soft" else "audio")
+        if (visualResults) s.add("visual")
+        return s
+    }
+    // سلوك السوفت صب (إعداد واحد sf_policy: 0 اسأل · 1 ترجمه تلقائي · 2 تجاهله). السؤال بيتسأل مرة للفيديو؛ اختيارك قبل كده (ترجمة موجودة أو اتسأل) = مفيش سؤال
+    const val SOFT_NONE = 0
+    const val SOFT_ASK = 1
+    const val SOFT_AUTO = 2
+    const val SOFT_IGNORE = 3
+    fun softAct(policy: Int, hasSoft: Boolean, alreadyChosen: Boolean): Int = when {
+        !hasSoft || alreadyChosen -> SOFT_NONE
+        policy == 1 -> SOFT_AUTO
+        policy == 2 -> SOFT_IGNORE
+        else -> SOFT_ASK
     }
 
     // ===== (v1736 — المرحلة 4ج) البروفايل المحفوظ: الاستعادة ما تتخطّاش اختيار المستخدم الأحدث =====

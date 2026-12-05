@@ -3020,13 +3020,25 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:castSub0", e) }
     }
     @Volatile private var softAskedFor = ""
-    private fun softGate(): Boolean {
+    /** (v1742 — 6ب) السوفت صب مصدر مش سؤال مستقل: القرار من TrPure.softAct حسب إعداد sf_policy (اسأل · تلقائي · تجاهل) وبيتاخد مرة للفيديو — بغض النظر عن حالة المحرك (قبل كده كان بيسكت لو فيه ترجمة) */
+    private fun softGate(req: StartReq? = null): Boolean {
         val vu = uri ?: return false
         val key = vu.toString()
-        if (softAskedFor == key || !::engine.isInitialized || engineStarted || engine.subs.isNotEmpty() || sfBusy.isNotEmpty()) return false
-        if (!hasSoftSubNow()) return false
+        if (!::engine.isInitialized || engineStarted || sfBusy.isNotEmpty()) return false
+        val chosen = softAskedFor == key || (sfDoneUri.isNotEmpty() && sfDoneUri == key) || (engine.subs.isNotEmpty() && engine.imported.not() && !sfShown)
+        val act = TrPure.softAct(Cfg.int("sf_policy", 0), hasSoftSubNow(), chosen)
+        if (act == TrPure.SOFT_NONE) return false
         softAskedFor = key
-        sfChoiceDialog(window.decorView)
+        LogStore.add("💬 سوفت صب: سياسة=" + Cfg.int("sf_policy", 0) + " ← " + (when (act) { TrPure.SOFT_ASK -> "سؤال"; TrPure.SOFT_AUTO -> "ترجمة تلقائية"; else -> "تجاهل" }))
+        when (act) {
+            TrPure.SOFT_IGNORE -> return false
+            TrPure.SOFT_AUTO -> { softAuto(vu, 0L) { h.post { if (req != null) startTranslation(req.again()) else beginTranslate() } }; return true }
+        }
+        if (!readyDlgGuard()) return true
+        readyDlg = shConfirm("💬 الفيديو فيه سوفت صب", "تترجم السوفت صب (أو ملف الترجمة اللي جنب الفيديو)، ولا تكمّل بترجمة الصوت؟",
+            listOf(ShBtn("💬 ترجم السوفت صب", SH_BLUE) { sfEngineChoice("السوفت صب") { e -> sfRun("soft", e) } },
+                ShBtn("🔊 ترجم الصوت", SH_GRAY) { h.post { if (req != null) startTranslation(req.again()) else beginTranslate() } },
+                ShBtn("إلغاء", SH_GRAY) { softAskedFor = "" }))
         return true
     }
     /** (v670) أوتوماتيك لقى ترجمة مفيش حاجة تتعمل بيها لسه (المشغّل لسه بيحمّل مساراته): لما المسار يظهر نرجع نجرّب تاني مرة واحدة */
@@ -3221,8 +3233,8 @@ open class PlayerActivity : Activity(), Host {
         try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
         try { val tk = ++startCheckTk; h.postDelayed({ if (tk == startCheckTk) checkStartResult() }, 12_000L) } catch (_: Throwable) {}   // (v1574) فحص نتيجة البدء بعد ١٢ ثانية
         if (req.door == StartDoor.BUTTON) syncSessionToEngine()   // (v1734) أبواب البصري (شيت/لوحة) مابتستخدمش جلسة الصوت · (v1532) المحرك المختار = المحرك اللي هيشتغل (من غير تخمين)
-        if (!auto && req.door == StartDoor.BUTTON && !req.cleared && softGate()) return   // (v1741) بعد المسح مفيش سؤال سوفت صب (اتقرّر في الأول)
-        if (req.door == StartDoor.BUTTON) { if (::engine.isInitialized && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false }
+        if (!auto && req.door == StartDoor.BUTTON && !req.cleared && softGate(req)) return   // (v1741) بعد المسح مفيش سؤال سوفت صب (اتقرّر في الأول)
+        if (req.door == StartDoor.BUTTON) { if (::engine.isInitialized && engine.subs.isEmpty() && (sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")))) sfClearForBatch() else sfBatchFresh = false }   // (v1742 — 6ب) المسح الصامت بقى لحالة «مفيش جمل» بس (حالة عرض من غير فقد بيانات)؛ لو فيه جمل القرار في startGateAsk (سؤال + نسخة في 🗂)
         if (!plan.audio) {   // 👁 بصري بس: مفيش صوت خالص — البصري بيشتغل من مكان التشغيل (v1530) · (v1734) نفس البوابات اللي فوق بقت بتتطبّق على كل أبواب البصري (تلفزيون + تعارض)
             if (!auto || req.door != StartDoor.BUTTON) try { if (req.door == StartDoor.PANEL) { if (visualKeysOk()) { visualRedoClear(req.redo); visualBegin() } } else startVisualCore(req.redo) } catch (e: Throwable) { LogStore.err("Player:beginVisual", e) }   // (v1741 — 6أ) مسح البصري (لو إعادة) بعد فحص المفتاح
             return
@@ -3255,15 +3267,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1741 — المرحلة 6أ) إعادة البدء: كل الفحوصات عدّت — دلوقتي بس المسح (على خيط خلفي) وبعده الباب بيكمّل بنفس الطلب. قبل كده المسح كان قبل الباب فالفحص اللي يرجّع بدري كان بيسيب الترجمة ممسوحة
         val rd0 = req.redo
         if (rd0 != null && ::engine.isInitialized) { redoExecute(req, rd0); return }
-        // (v1379 — بطلب علي: «عند ضغطة ترجم/تفريغ القديم يتفصل ومتظهرش متداخل مع الجديد») ترجمة مستوردة من ملف SRT جنب الفيديو مابتدمجش مع التفريغ/الترجمة الجديدة: نسخة تتحفظ في 🗂 والقايمة ترجع فاضية للجديد
-        if (!auto && ::engine.isInitialized && !remote && !engineStarted && engine.imported && engine.subs.isNotEmpty()) {   // (v1379) imported على المحرك الحقيقي مش على واجهة EngineBackend
-            try {
-                LogStore.add("🔀 ترجمة مستوردة من ملف — انفصلت قبل البدء (محفوظة في 🗂)")
-                engine.saveVersion("قبل ترجمة جديدة — فصل الترجمة المستوردة من الملف")
-                engine.redoAll(keep = false); engine.imported = false
-                Notice.show(this, "🔀 الترجمة القديمة بتاعة الملف اتفصلت واتحفظت في 🗂 — الجديد هيشتغل لوحده", 3000L)
-            } catch (e: Throwable) { LogStore.err("Player:detachImp", e) }
-        }
+        // (v1742 — 6ب) فصل الترجمة المستوردة من ملف اتنقل لـstartGateAsk (نوع «file» في سؤال واحد، والقديمة بتتحفظ في 🗂 قبل البدء)
         // (v203) لو الفيديو مترجم 100% (مثلًا بعد تحديث لينكه): مفيش ترجمة تاني، الترجمة المحفوظة شغّالة. ولو ناقص بيكمّل الباقي بس (المخلّص بيتخطّى)
         if (::engine.isInitialized && !engineStarted && !freshOnce && (try { engine.fullyDone() } catch (_: Throwable) { false })) {
             dismissStrip()
@@ -10719,30 +10723,50 @@ open class PlayerActivity : Activity(), Host {
         }
         if ("visual" in want) visHidden = false
         if ("audio" in want && audHidden) { audHidden = false; try { if (!ccOn) ccToggleFn() } catch (_: Throwable) {} }
-        if (!(want.all { it == "audio" || it == "visual" })) return false
-        val oldA = try { ::engine.isInitialized && "audio" !in want && engine.subs.isNotEmpty() } catch (_: Throwable) { false }
-        val oldV = try { ::visual.isInitialized && "visual" !in want && visual.count > 0 } catch (_: Throwable) { false }
-        if (!oldA && !oldV) return false
-        if (auto) { hideOldRuns(oldA, oldV); say("📌 الترجمات القديمة اتخفت — المعروض الجديد بس"); return false }   // (v1720 — مراجعة كلود قسم ٣) البدء التلقائي: القديم بيتخفي بدل ما يفضل ظاهر مع الجديد من غير سؤال
-        val key = (uri?.toString() ?: "") + "|" + want.sorted().joinToString(",")
+        // (v1742 — المرحلة 6ب) قاعدة واحدة: «الموجود × المطلوب» من TrPure.oldRunPolicy — سؤال واحد، والمسح دايمًا بنسخة في 🗂
+        val primary = if ("audio" in want) "audio" else if ("visual" in want) "visual" else if ("file" in want) "soft" else return false
+        val existing = shownKinds()
+        val others = existing - (if ("file" in want) setOf("soft", "file") else want)   // طلب ترجمة ملف: سوفت صب وملف مستورد نفس المصدر مش تعارض
+        if (others.isEmpty() || TrPure.oldRunPolicy(existing, primary, false) != TrPure.OLD_ASK) return false
+        val keepOk = TrPure.canKeepHidden(others, primary)
+        if (auto) {
+            if (!keepOk) { LogStore.add("🚦 بدء تلقائي اتأجّل — فيه ترجمة " + oldKindName(others) + " قديمة ومحتاجة قرارك"); return true }
+            hideOldRuns(others.any { TrPure.engineHeld(it) }, "visual" in others); say("📌 الترجمات القديمة اتخفت — المعروض الجديد بس"); return false
+        }
+        val key = (uri?.toString() ?: "") + "|" + want.sorted().joinToString(",") + "|" + others.sorted().joinToString(",")
         if (gateOldKey == key) return false
         gateOldKey = key
         if (!readyDlgGuard()) return true
-        val what = (if (oldA) "الترجمة الصوتية القديمة" else "") + (if (oldA && oldV) " والبصرية" else if (oldV) "الترجمة البصرية القديمة" else "")
-        readyDlg = shConfirm("🗑 تمسح الترجمات القديمة؟", "فيه " + what + " على الفيديو ده، وإنت بتبدأ ترجمة بوضع تاني. أمسحها ولا أسيبها مخفية (مش معروضة)؟",
-            listOf(ShBtn("🗑 امسح القديم", SH_RED) { clearOldRuns(oldA, oldV); h.post { again() } },
-                ShBtn("📌 سيبها مخفية", SH_BLUE) { hideOldRuns(oldA, oldV); h.post { again() } },
-                ShBtn("رجوع", SH_GRAY) { gateOldKey = "" }))
+        val btns = ArrayList<ShBtn>()
+        btns.add(ShBtn("🔁 بدّل (القديمة تتحفظ في 🗂)", SH_BLUE) { replaceOld(others) { h.post { again() } } })
+        if (keepOk) btns.add(ShBtn("📌 اعرض الجديدة وسيب القديمة مخفية", SH_GRAY) { hideOldRuns(others.any { TrPure.engineHeld(it) }, "visual" in others); h.post { again() } })
+        btns.add(ShBtn("إلغاء", SH_GRAY) { gateOldKey = "" })
+        LogStore.add("❓ ترجمة قديمة: موجود=" + existing.sorted().joinToString(",") + " · مطلوب=" + primary)
+        readyDlg = shConfirm("🔁 فيه ترجمة قديمة على الفيديو", "فيه " + oldKindName(others) + " على الفيديو ده، وإنت هتبدأ " + oldKindName(setOf(primary)) + ". تبدّلها؟" + (if ("visual" in others) "\n(البصري بيتخبّى بس، مش بيتمسح)" else ""), btns)
         return true
     }
-    private fun clearOldRuns(a: Boolean, v: Boolean) {
-        if (v) try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()) } catch (_: Throwable) {}
-        if (a) {
-            try { engine.paused = true } catch (_: Throwable) {}
-            val eng = engine
-            Thread { try { eng.redoAll(false) } catch (e: Throwable) { LogStore.err("Player:clearOld", e) }; try { eng.paused = false } catch (_: Throwable) {}; dirty = true; runOnUiThread { curIdx = -2; touchSubs(); updateTr() } }.apply { isDaemon = true }.start()
+    /** (v1742 — 6ب) أنواع الترجمة المعروضة على الفيديو الحالي (TrPure.shownKinds) */
+    private fun shownKinds(): Set<String> = try {
+        val u = uri?.toString() ?: ""
+        TrPure.shownKinds(::engine.isInitialized && engine.imported, sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == u), ::engine.isInitialized && engine.subs.isNotEmpty(), ::visual.isInitialized && visual.count > 0)
+    } catch (_: Throwable) { emptySet() }
+    private fun oldKindName(k: Set<String>): String = k.joinToString(" و") { when (it) { "audio" -> "ترجمة صوتية"; "visual" -> "ترجمة بصرية"; "soft" -> "ترجمة سوفت صب"; "file" -> "ترجمة مستوردة من ملف"; else -> it } }
+    /** (v1742 — 6ب) الاستبدال: النوع المخزّن في المحرك بيتحفظ في 🗂 الأول وبعدين بيتمسح · البصري بيتخبّى (النتايج على الديسك) */
+    private fun replaceOld(kinds: Set<String>, then: () -> Unit) {
+        if ("visual" in kinds) hideOldRuns(false, true)
+        val eng = kinds.filter { TrPure.replaceClears(it) }
+        if (eng.isEmpty()) { then(); return }
+        try { if (engine.subs.isNotEmpty() && eng.any { TrPure.replaceSavesCopy(it) }) engine.saveVersion("قبل التبديل — " + oldKindName(eng.toSet())) } catch (e: Throwable) { LogStore.err("Player:replaceSave", e) }
+        if ("soft" in eng || "file" in eng) {
+            sfDoneUri = ""; sfDoneLabel = ""; sfShown = false
+            try { sfStopLive() } catch (_: Throwable) {}
+            sfHideNative = false; preferNative = false; nativeCue = ""; sfOffKey = uri?.toString() ?: ""
+            try { engine.imported = false } catch (_: Throwable) {}
         }
-        LogStore.add("🗑 اتمسحت الترجمات القديمة (" + (if (a) "صوتي " else "") + (if (v) "بصري" else "") + ")")
+        val en = engine
+        en.paused = true
+        Thread { try { en.redoAll(false) } catch (e: Throwable) { LogStore.err("Player:replaceClear", e) }; try { en.paused = false } catch (_: Throwable) {}; dirty = true; runOnUiThread { curIdx = -2; touchSubs(); updateTr(); then() } }.apply { isDaemon = true }.start()
+        LogStore.add("🔁 اتبدّلت: " + oldKindName(eng.toSet()) + " (النسخة القديمة في 🗂)")
     }
     private fun hideOldRuns(a: Boolean, v: Boolean) {
         if (v) { visHidden = true; try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {} }

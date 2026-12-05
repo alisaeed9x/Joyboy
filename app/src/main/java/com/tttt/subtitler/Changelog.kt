@@ -39,6 +39,7 @@ object Changelog {
         for (ln in t.lines()) {
             val s = ln.trim()
             if (s.isEmpty() || s.startsWith("⚠") || Regex("^-{3,}$").matches(s)) continue
+            if (s.contains("compile", true) && s.contains("اتجر")) continue
             val hm = Regex("^#{2,}\\s*(.+)$").find(s)
             if (hm != null) { sec = hm.groupValues[1].trim(); continue }
             if (s.startsWith("#")) continue

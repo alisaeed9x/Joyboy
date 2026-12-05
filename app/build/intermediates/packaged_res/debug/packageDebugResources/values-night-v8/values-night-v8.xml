@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="mobile_light_system_bars">false</bool>
+    <color name="meetube_accent">#F1F1F1</color>
+    <color name="meetube_glass_rim">#3DFFFFFF</color>
+    <color name="meetube_glass_sheen">#1AFFFFFF</color>
+    <color name="meetube_glass_tint">#66000000</color>
+    <color name="meetube_sheet_glass">#C71C1C21</color>
+    <color name="meetube_switch_off">#3A3A3F</color>
+    <color name="meetube_switch_on">@color/meetube_accent</color>
+    <color name="mobile_color_background">#000000</color>
+    <color name="mobile_color_navigation_bar">#000000</color>
+    <color name="mobile_color_on_surface">#F5F5F7</color>
+    <color name="mobile_color_surface">#1C1C21</color>
+    <color name="splash_bg">#FF0B0906</color>
+    <style name="Theme.Skipii" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_dark</item>
+    </style>
+</resources>

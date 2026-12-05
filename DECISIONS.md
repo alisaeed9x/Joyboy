@@ -153,3 +153,9 @@ Mechanical scan: 278 Cfg keys, 15 write-only (ext_primary, tr_dia_last profile-o
 I1 one start door; I2 TV rule enforced inside select()+door; I3 section+source+engine change only via TrState.setSection; I4 persisted keys written only by their owner; I5 restore never overrides a choice made after the snapshot; I6 pause/stop cover audio+visual.
 ## Patch plan
 Stages 1-5 as in DECISIONS.md. Quick-fix candidates (F05, F12, F13) are folded into stages 2-4 so no extra build.
+
+## 6ب. قرار ١٩: «فيه ترجمة قديمة» (v1742)
+- القرار: `TrPure.oldRunPolicy(existing, wanted, wantedDone)`. المالك الوحيد للتنفيذ: `Player.startGateAsk` (+ `replaceOld`). أنواع المعروض: audio · visual · soft · file (`TrPure.shownKinds`).
+- القاعدة: نفس النوع ناقص = يكمّل · نفس النوع كامل = شيت 100% · نوع تاني = سؤال واحد (بدّل / اعرض الجديدة وسيب القديمة مخفية / إلغاء). مفيش مسح من غير نسخة في 🗂 (`replaceSavesCopy`). البصري بيتخبّى بس.
+- السوفت صب: `TrPure.softAct(sf_policy, hasSoft, alreadyChosen)`. `sf_policy` 0 اسأل (افتراضي بقرار علي) · 1 تلقائي · 2 تجاهل. مش بيتزامن مع التلفزيون (قاعدة device) ومش في البروفايل، قرار الأأمن، علي يقدر يعترض.
+- ممنوع: سؤال أو مسح للترجمة القديمة برا `startGateAsk`/`replaceOld`.
