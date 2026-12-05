@@ -98,6 +98,23 @@ Stage 4: ConfSnapshot.refresh() and ProfileSnapshot (whitelist + touched rule), 
 Stage 5: delete write-only keys after migration flags; CI guard script check_decision_owners.sh (no direct Cfg.put of owned keys outside owners; no second startGateAsk caller); AI_GUIDE.md bug-fix protocol.
 Rules kept: Arabic strings, persisted key names unchanged (idempotent flagged migrations only), no new libraries, Eng files never name other engines.
 
+## Merge with the parallel ledger (Claude, relayed by Ali, WhatsApp wamid ...QTVDMEYxNDAz... at 6:46 PM) — v1727
+Provenance tags: [J] found by this agent, [C] found by the parallel ledger, [J+C] both. [C] items marked "checked" were re-read by this agent in code after the merge; "relayed" items were not.
+Added from [C] into this ledger:
+- F26 [C, checked] D-TX: engineStart (4767) leaves tr_kind alone and TrWizard plan only=false; runPlanCore 10811 sets engine.transOnly=pl.only (false); then beginTranslate liveConf/syncTxFlag (3197) resets transOnly from trIsTx() = tr_kind. With tr_kind="transcribe" saved, "ترجم بـX" transcribes. Same mechanism as F22. Owner: TrState.kind (D8). Needs device confirmation.
+- F27 [C, checked] Start-block check x3 in one audio chain: engineStart needKey 4771, beginTranslate startBlockReason 3203, startEngine 9125-9130 (own startBlockReason). Different messages possible. Owner: StartGuard.
+- F28 [C, checked] autoTr condition duplicated at 8674-8675 and 9112-9114 (same predicates, drift risk). Owner: TrState.autoStartPlan().
+- F29 [C, relayed] Hand-written key lists: sk x2 (4064/4103, [J+C]), TrProfile.keys 30, BrainRpc.allowed deny lists (BrainRpc.kt 195-201; sync of trp_*/eng_* to TV is not blocked by an explicit rule; this agent saw the deny lists but did not trace each key). Owner: SettingsRegistry (new, see 0D).
+- F30 [C, checked] Resume branch 3291: if planSig(savedPlan) != appliedSig then runPlanCore(sp,false) re-applies the saved plan over what the sheet changed since pause. Confidence M (needs device).
+- F23 widened [C, checked]: translateInBackground (4987) has no startGateAsk, no TV guard, no conf refresh and checks conf.keys/backup (possibly stale) at 4988. Owner: door.
+- D12 flags: [C] lists 8 ask-flags (trAsked, offboardJustPicked, pendingAsked, startWhere, askSaved, softAskedFor, gateOldKey, readyDlg) vs 4 listed above; use the 8. D19 RunState: 11 runtime fields (engineStarted, engine.userPaused, trPct, visual.running, fastTr, handedOff, pendingBegin, freshOnce, sfBusy, alignBusy, netBusy) with no state object. D10: visual_engine_id decision is near dead (only one plug has imageIn) but writes/clears remain; candidate for deletion in Stage 5. Visual scope key is e.gemini.vscope (plug namespace) [C].
+- D6 [C]: applySpeedPreset (EngineRegistry) and TrProfile.restore do not write eng_<id>_spd/dia memory, so a later engine switch can restore an older speed.
+- Counts differ by scanner: [C] 306 literal keys, 17 write-only, 65 read-only; [J] 278 keys, 15 write-only, 54 read-only. Both regex-based; treat as lower bounds.
+Found only by [J] (kept): F12 hardsub tr_kind persisted by save(); F13 preset "full" (open decision, Ali); F18 visual loop never reads kind; F19 plan saved before gates; F20 fastTr not refreshed by inline snapshots; F21 fresh preset bypasses all gates; F24 stale offboardJustPicked; F25 visualStart without key check; F22 preset vs tr_kind; matrix rows for BgTranslate/applyPreset variants.
+Found only by [C] (now added): F26-F30 above, D-TX named explicitly.
+Scope not covered by either ledger: Model Center downloads, subtitle editing, browser/YouTube, PiP/onPause/onDestroy details, remote RPC outside rAct/engine.*.
+Stage 1 entry point stays: StartLogic.kt pure functions (0D), plus a case table that includes F26/D-TX as an expected failure.
+
 ## Findings appendix
 # Joyboy v17.25 integration review (Part 1) - PARTIAL, read-only, nothing run on a device
 Base: origin/main 774cc8b0. Paths under app/src/main/java/com/tttt/subtitler/. Confidence: H = both ends read, M = one end read / inferred, L = hypothesis.
