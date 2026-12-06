@@ -21,7 +21,8 @@ class EngineCaps(
     val json: Boolean = false,         // رد JSON
     val audioTools: Boolean = false,   // (v1691) بيستخدم أدوات الصوت المحلية من المركز (تنقية) قبل الإرسال
     val onDevice: Boolean = false,     // (v1694) تفريغ على الجهاز — أدوات VAD/المتكلمين/فلتر الهلوسة بتنطبق عليه (بدل ذكر الأسماء في ToolBox)
-    val cloudAsr: Boolean = false      // (v1694) تفريغ سحابي من غير ترقيم — الترقيم من المركز ينطبق عليه
+    val cloudAsr: Boolean = false,     // (v1694) تفريغ سحابي من غير ترقيم — الترقيم من المركز ينطبق عليه
+    val usesRouter: Boolean = false    // (v1763) بيترجم عبر TrRouter: ليه صف «مترجم التفريغ» الخاص بيه في إعداداته
 )
 
 /** (v1498) إعداد اختيار من قايمة (شرائح) بيعلنه المحرك والشاشات بتبنيه تلقائي. القيمة = رقم الخيار في e.<id>.<key> */

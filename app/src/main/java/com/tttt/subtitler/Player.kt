@@ -4106,7 +4106,7 @@ open class PlayerActivity : Activity(), Host {
                 return out
             }
             fun offboardRow(plug: EnginePlug): List<TrRow> =
-                if (plug.caps.onDevice) listOf(TrRow("مترجم التفريغ", "جوجل · جيميناي · ML Kit — لمحرك ده بس", trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), onClick = { closeSheet(); h.post { trTranslatorSheet(plug.id) { h.post { trSheetPortrait(anchor, onClosed) } } } })) else emptyList()
+                if (plug.caps.usesRouter) listOf(TrRow("مترجم التفريغ", "جوجل · جيميناي · ML Kit — لمحرك ده بس", trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), onClick = { closeSheet(); h.post { trTranslatorSheet(plug.id) { h.post { trSheetPortrait(anchor, onClosed) } } } })) else emptyList()
 
             if (tab == 1) {
                 // ===== الترجمة البصرية (صفحات 5-6) =====

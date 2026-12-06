@@ -1,7 +1,7 @@
 package com.tttt.subtitler
 
 import android.graphics.Bitmap
-import android.media.MediaMetadataRetriever
+import android.graphics.BitmapFactory
 import android.net.Uri
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
@@ -11,26 +11,19 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-/** مكان الفيديو (ملف أو رابط مباشر) — المحرك البصري بيقرا منه الفريمات */
+/** مكان الفيديو (ملف أو رابط مباشر) — AudioSource.mediaLoc() بيرجّعه */
 class MediaLoc(val uri: Uri?, val url: String?, val hdr: Map<String, String>)
 
-/** صندوق مشترك بين مصدر الفريمات والمحرك: مكان الفيديو + بداية المقطع الجاري */
-class FrameBox { @Volatile var loc: MediaLoc? = null; @Volatile var startSec = 0.0 }
-
-/** مصدر «من غير صوت»: SimpleEngine بيطلب مقطع لكل 30ث، وده بيرجّع مقطع فاضي بتوقيته بس — القراءة الفعلية للفريمات جوه المحرك */
-private class FrameSrc(private val inner: AudioSource, private val box: FrameBox) : AudioSource {
-    init { box.loc = try { inner.mediaLoc() } catch (_: Throwable) { null } }
-    override fun durationSec(): Double = 0.0
-    override fun wav(startSec: Double, endSec: Double): WavChunk? { box.startSec = startSec; return WavChunk(ByteArray(0), startSec, (endSec - startSec).coerceAtLeast(0.1), false) }
-    override fun close() { try { inner.close() } catch (_: Throwable) {} }
-}
-
 /**
- * (v1761 — بطلب علي) 🔥 قراءة الهاردسب بـ ML Kit Text Recognition (على الجهاز، من غير نت ولا مفاتيح): بياخد فريمات الفيديو، يقرا الترجمة المحروقة بأي لغة
- * (إنجليزي/ياباني/كوري/صيني — العربي مش مدعوم من ML Kit ومش مطلوب)، يدمج الفريمات المتكررة في جمل بتوقيتها، وبعدين الترجمة عبر TrRouter زي سينس فويس (جوجل/جيميناي/جروك/ML Kit).
- * بيستبدل OCR القديم البطيء: بنقرا شريط الترجمة بس (الجزء السفلي) وبنتخطى الفريم اللي ما اتغيّرش. مفاتيحه e.frametext.*. ما اتجرّبش على جهاز.
+ * (v1763 — بطلب علي) 🔥 قراءة الهاردسب أوفلاين = محرك بصري (قسم 👁 بصري مش الصوتي): الوضع البصري بياخد الفريمات ويبعتها شبكة صورة واحدة،
+ * والمحرك ده بيقرا الشبكة بـ ML Kit Text Recognition (على الجهاز، من غير نت ولا مفاتيح) وبيرجّع نفس شكل رد المحركات البصرية:
+ * كل نص بإحداثياته (نسب 0..1) وفريماته. النصوص اللي في شريط الهاردسب (السفلي) بتتعرض كترجمة، وباقي نصوص الشاشة (لافتات/شاشات) بتفضل في
+ * مكانها الطبيعي زي الوضع البصري العادي — مش بتتلزق كلها سطر واحد. خيار «هاردسب بس» بيفلتر الشريط السفلي بس. الترجمة عبر TrRouter.
+ * الاستخراج من الشبكة: هندسة الخلايا ثابتة (نفس بناء الشبكة في الوضع البصري). ما اتجرّبش على جهاز.
  */
 object FrameTextPlug : EnginePlug {
     override val id = "frametext"
@@ -40,7 +33,8 @@ object FrameTextPlug : EnginePlug {
     override val modeWav = "f_wav"
     override val modeAac = "f_aac"
     override val modeTxOnly = "f_only"
-    override val caps = EngineCaps(translates = true, transcribeOnly = true, onDevice = true)
+    override val caps = EngineCaps(translates = true, visual = true, imageIn = true, usesRouter = true)
+    override val tvOk: Boolean get() = false
     override val speedPresets = emptyList<SpeedPreset>()
     override val keys: EngineKeys = object : EngineKeys {
         override fun all(): List<String> = emptyList()
@@ -54,31 +48,26 @@ object FrameTextPlug : EnginePlug {
     val cfg: EngineCfg = EngineCfg("frametext")
     val langIds = listOf("", "en", "ja", "ko", "zh")
     private val langLabels = listOf("تلقائي — يكتشف نوع الخط", "إنجليزي/لاتيني", "ياباني", "كوري", "صيني")
-    private val stepLabels = listOf("كل ثانية (أسرع)", "كل نص ثانية", "كل ثلث ثانية (أدق)")
-    private val stepSecs = doubleArrayOf(1.0, 0.5, 0.34)
-    private val areaLabels = listOf("الجزء السفلي (أسرع)", "الشاشة كلها", "الجزء العلوي")
     fun langHint(): String = langIds.getOrNull(cfg.int("lang", 0)) ?: ""
-    fun stepSec(): Double = stepSecs[cfg.int("step", 1).coerceIn(0, stepSecs.size - 1)]
-    fun area(): Int = cfg.int("area", 0).coerceIn(0, 2)
+
+    override val visualScopes: List<String> = listOf("نصوص الشاشة + الهاردسب", "هاردسب بس (شريط الترجمة)")
+    override fun visualScope(): Int = cfg.int("scope", 0).coerceIn(0, 1)
+    override fun setVisualScope(i: Int) { cfg.put("scope", i.coerceIn(0, 1).toString()) }
 
     override val choices = listOf(
-        EngineChoice("lang", "🔤 لغة الترجمة المحروقة", "تلقائي بيكتشف نوع الخط من أول مقاطع فيها كلام ويثبّته", "اللغات المدعومة: إنجليزي/ياباني/كوري/صيني", 0,
-            langLabels, langLabels, langLabels.map { "🔤 لغة الترجمة المحروقة: $it" }),
-        EngineChoice("step", "⏱ كل قد إيه ناخد فريم", "كل ما الفريمات أكتر الدقة والتوقيت أحسن والسرعة أقل", "الافتراضي: كل نص ثانية", 1,
-            stepLabels, stepLabels, stepLabels.map { "⏱ $it" }),
-        EngineChoice("area", "📐 مكان الترجمة في الشاشة", "الجزء السفلي أسرع بكتير — «الشاشة كلها» لو الترجمة في مكان تاني", "الجزء السفلي = تحت 40% من الشاشة", 0,
-            areaLabels, areaLabels, areaLabels.map { "📐 $it" }))
+        EngineChoice("lang", "🔤 لغة النص على الشاشة", "تلقائي بيكتشف نوع الخط من أول شبكة فيها كلام ويثبّته", "اللغات المدعومة: إنجليزي/ياباني/كوري/صيني (العربي مش مدعوم من ML Kit)", 0,
+            langLabels, langLabels, langLabels.map { "🔤 لغة النص: $it" }))
 
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = object : EngineSettingsUi {
         override val modelSection: android.view.View
         override val keyTabViews: List<android.view.View> = emptyList()
         init {
             val kids = ArrayList<android.view.View>()
-            kids.add(ui.text("بيقرا الترجمة المحروقة في الفيديو (هاردسب) على الجهاز بـ ML Kit — من غير نت ولا مفاتيح — وبعدين بيترجمها بالمترجم اللي تختاره. مدمج في البرنامج: مفيش حاجة تتنزّل.", 12f, th.muted, false))
+            kids.add(ui.text("بيقرا النصوص اللي على الشاشة (الهاردسب ولافتات الصورة) على الجهاز بـ ML Kit — من غير نت ولا مفاتيح — وبعدين بيترجمها بالمترجم اللي تختاره. الهاردسب بيتعرض كترجمة تحت، واللافتات في مكانها على الشاشة. «هاردسب بس» من خيارات القراءة البصرية.", 12f, th.muted, false))
             for (ch in choices) {
                 kids.add(ui.text(ch.title, 13f, th.text, true))
                 kids.add(ui.chips(ch.labels, { ch.labels[cfg.int(ch.key, ch.default).coerceIn(0, ch.labels.size - 1)] }) { n ->
-                    val i = ch.labels.indexOf(n); if (i >= 0) { cfg.put(ch.key, i.toString()); Notice.show(act, ch.said[i], 2200L) }
+                    val i = ch.labels.indexOf(n); if (i >= 0) { cfg.put(ch.key, i.toString()); FrameTextRead.resetScript(); Notice.show(act, ch.said[i], 2200L) }
                 })
                 if (ch.note.isNotBlank()) kids.add(ui.text(ch.note, 12f, th.muted, false))
             }
@@ -89,85 +78,40 @@ object FrameTextPlug : EnginePlug {
         override fun reload() {}
     }
 
-    override fun createSession(a: EngineSessionArgs): EngineBackend {
-        val box = FrameBox()
-        return FrameTextEngine(a.conf, { FrameSrc(a.openSource(), box) }, a.store, a.host, box)
+    private val localKeys = listOf("frametext-local-key-1", "frametext-local-key-2")
+    override val llm: EngineLlm? = object : EngineLlm {
+        override fun keys(wide: Boolean): List<String> = localKeys
+        override fun visionKeys(): List<String> = localKeys
+        override fun call(key: String, r: LlmReq): LlmRes = LlmRes(FrameTextRead.run(r))
     }
+
+    override fun createSession(a: EngineSessionArgs): EngineBackend =
+        throw IllegalStateException("قراءة الهاردسب محرك بصري: شغّلها من قسم 👁 بصري")
 }
 
-class FrameTextEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host, private val box: FrameBox) : SimpleEngine(conf, openSource, store, host, "frametext") {
-    override fun chunkSec(): Int = 30
-    override fun audioTools(): Boolean = false
-    override fun notReady(): String? = null
-    override fun maxFails(): Int = 2
-
-    private var mmr: MediaMetadataRetriever? = null
-    private var tw = 0; private var th = 0
+/** قراءة الشبكة: ML Kit على صورة الشبكة ← نصوص بإحداثيات الفريم ← دمج الفريمات ← ترجمة ← JSON بنفس شكل رد المحركات البصرية */
+object FrameTextRead {
     private val recs = HashMap<String, TextRecognizer>()
-    private var sessScript = ""
+    @Volatile private var sessScript = ""
+    fun resetScript() { sessScript = "" }
 
-    private fun rec(script: String): TextRecognizer = recs.getOrPut(script) {
-        try { MlKitTr.appCtx?.let { com.google.mlkit.common.sdkinternal.MlKitContext.initializeIfNeeded(it) } } catch (_: Throwable) {}
-        when (script) {
-            "ja" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
-            "ko" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
-            "zh" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
-            else -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private class Raw(val text: String, val cx: Float, val cy: Float, val w: Float, val h: Float)
+    private class Item(var text: String, var n: String, val cx: Float, val cy: Float, val w: Float, val h: Float) { val frames = java.util.TreeSet<Int>() }
+
+    private fun rec(script: String): TextRecognizer = synchronized(recs) {
+        recs.getOrPut(script) {
+            try { MlKitTr.appCtx?.let { com.google.mlkit.common.sdkinternal.MlKitContext.initializeIfNeeded(it) } } catch (_: Throwable) {}
+            when (script) {
+                "ja" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+                "ko" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+                "zh" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+                else -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            }
         }
     }
 
-    private fun retriever(): MediaMetadataRetriever {
-        mmr?.let { return it }
-        val loc = box.loc ?: throw FatalEngineErr("قراءة الهاردسب محتاجة ملف فيديو أو رابط فيديو مباشر (مش HLS)")
-        val ctx = MlKitTr.appCtx ?: throw FatalEngineErr("ML Kit لسه ما اتهيّاش — اقفل الفيديو وافتحه تاني")
-        val r = MediaMetadataRetriever()
-        try {
-            if (loc.uri != null) r.setDataSource(ctx, loc.uri)
-            else if (!loc.url.isNullOrBlank()) r.setDataSource(loc.url, HashMap(loc.hdr))
-            else throw FatalEngineErr("مفيش مكان للفيديو")
-        } catch (e: FatalEngineErr) { try { r.release() } catch (_: Throwable) {}; throw e
-        } catch (e: Throwable) { try { r.release() } catch (_: Throwable) {}; throw FatalEngineErr("مقدرتش أفتح الفيديو لقراءة الفريمات: " + (e.message ?: e.javaClass.simpleName).take(80)) }
-        var vw = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
-        var vh = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
-        val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
-        if (rot == 90 || rot == 270) { val x = vw; vw = vh; vh = x }
-        if (vw <= 0 || vh <= 0) { try { r.release() } catch (_: Throwable) {}; throw FatalEngineErr("الملف ده مفيهوش مسار فيديو (صوت بس؟) — قراءة الهاردسب محتاجة فيديو") }
-        val sc = if (vw > 1280) 1280.0 / vw else 1.0
-        tw = (vw * sc).toInt().coerceAtLeast(64); th = (vh * sc).toInt().coerceAtLeast(64)
-        mmr = r
-        return r
-    }
-
-    private fun grab(r: MediaMetadataRetriever, tSec: Double): Bitmap? = try {
-        val us = (tSec * 1_000_000).toLong()
-        if (android.os.Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, tw, th) else r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST)
-    } catch (_: Throwable) { null }
-
-    /** الجزء المطلوب قراءته من الفريم حسب «مكان الترجمة» */
-    private fun crop(src: Bitmap): Bitmap {
-        val h = src.height; val w = src.width
-        val (y0, y1) = when (FrameTextPlug.area()) { 0 -> (h * 0.60).toInt() to h; 2 -> 0 to (h * 0.35).toInt(); else -> 0 to h }
-        val hh = (y1 - y0).coerceAtLeast(8)
-        return if (y0 == 0 && hh >= h) src else Bitmap.createBitmap(src, 0, y0.coerceAtMost(h - hh), w, hh)
-    }
-
-    /** بصمة صغيرة للجزء المقروء (لتخطي الفريم اللي ما اتغيّرش) */
-    private fun sig(b: Bitmap): IntArray {
-        val s = Bitmap.createScaledBitmap(b, 48, 12, true)
-        val px = IntArray(48 * 12); s.getPixels(px, 0, 48, 0, 0, 48, 12)
-        if (s !== b) s.recycle()
-        return IntArray(px.size) { val c = px[it]; (((c shr 16) and 255) * 3 + ((c shr 8) and 255) * 6 + (c and 255)) / 10 }
-    }
-    private fun sigDiff(a: IntArray, b: IntArray): Int { var d = 0L; for (i in a.indices) d += kotlin.math.abs(a[i] - b[i]); return (d / a.size).toInt() }
-
-    private fun read(bmp: Bitmap, script: String): String {
-        val res = Tasks.await(rec(script).process(InputImage.fromBitmap(bmp, 0)), 20L, TimeUnit.SECONDS)
-        val lines = ArrayList<Pair<Int, String>>()
-        for (b in res.textBlocks) for (l in b.lines) { val s = l.text.trim(); if (s.isNotEmpty()) lines.add((l.boundingBox?.top ?: 0) to s) }
-        lines.sortBy { it.first }
-        val glue = if (script == "ja" || script == "zh") "" else " "
-        return lines.joinToString(glue) { it.second }.trim()
-    }
+    private fun scan(bmp: Bitmap, script: String): com.google.mlkit.vision.text.Text =
+        Tasks.await(rec(script).process(InputImage.fromBitmap(bmp, 0)), 25L, TimeUnit.SECONDS)
 
     private fun scriptCount(s: String, kind: String): Int {
         var n = 0
@@ -181,33 +125,20 @@ class FrameTextEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, 
         return n
     }
 
-    /** كشف نوع الخط من فريمات فيها كلام: كل الـrecognizers على كل فريم لحد ما واحد يحسم */
-    private fun detectScript(r: MediaMetadataRetriever, t0: Double, t1: Double, log: (String) -> Unit): String {
-        var kana = 0; var hangul = 0; var han = 0; var latin = 0
-        var t = t0 + 0.5; var tried = 0
-        while (t < t1 && tried < 14) {
-            if (stopping()) throw java.io.IOException("اتوقف")
-            val f = grab(r, t); t += 2.0
-            if (f == null) continue
-            tried++
-            val c = crop(f)
-            try {
-                latin += scriptCount(read(c, "en"), "latin")
-                kana += scriptCount(read(c, "ja"), "kana")
-                hangul += scriptCount(read(c, "ko"), "hangul")
-                han += scriptCount(read(c, "zh"), "han")
-            } finally { if (c !== f) c.recycle(); f.recycle() }
-            val cjk = maxOf(kana, hangul, han)
-            val d = when {
-                latin >= 10 && latin > 3 * cjk -> "en"
-                kana >= 4 -> "ja"
-                hangul >= 4 -> "ko"
-                han >= 4 -> "zh"
-                else -> ""
-            }
-            if (d.isNotEmpty()) { log("🔤 نوع خط الترجمة المحروقة اتحدد: $d (لاتيني=$latin · كانا=$kana · هانجل=$hangul · هان=$han)"); return d }
+    /** كشف نوع الخط: كل الـrecognizers على الشبكة، والغلبة بالحروف */
+    private fun detectScript(bmp: Bitmap): String {
+        val latin = scriptCount(scan(bmp, "en").text, "latin")
+        val kana = scriptCount(scan(bmp, "ja").text, "kana")
+        val hangul = scriptCount(scan(bmp, "ko").text, "hangul")
+        val han = scriptCount(scan(bmp, "zh").text, "han")
+        val cjk = maxOf(kana, hangul, han)
+        return when {
+            latin >= 10 && latin > 3 * cjk -> "en"
+            kana >= 4 -> "ja"
+            hangul >= 4 -> "ko"
+            han >= 4 -> "zh"
+            else -> ""
         }
-        return ""
     }
 
     private fun norm(s: String): String = s.lowercase().filter { it.isLetterOrDigit() }
@@ -223,71 +154,85 @@ class FrameTextEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, 
         return lev(a, b) * 100 / m <= 25
     }
 
-    private class Grp(var first: Double, var last: Double) { val texts = ArrayList<String>(); var lastN = "" }
+    private val rulerNum = Regex("^[0-9.,:#sS ]{1,8}$")
 
-    override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
-        val t0 = box.startSec; val t1 = t0 + durSec
-        val r = retriever()
-        val manual = FrameTextPlug.langHint()
-        var script = manual.ifEmpty { lang.ifEmpty { sessScript } }
-        val tStart = System.currentTimeMillis()
-        if (script.isEmpty()) {
-            script = detectScript(r, t0, t1, log)
-            if (script.isEmpty()) { log("🔇 مفيش ترجمة محروقة واضحة في المقطع ده"); return "" to emptyList() }
-            sessScript = script
+    /** نصوص صورة (إحداثيات نسبية للصورة كلها) — بلوكات ML Kit، الأسطر جوه البلوك بتتلزق */
+    private fun blocks(res: com.google.mlkit.vision.text.Text, script: String): List<Raw> {
+        val glue = if (script == "ja" || script == "zh") "" else " "
+        val out = ArrayList<Raw>()
+        for (b in res.textBlocks) {
+            val bb = b.boundingBox ?: continue
+            val t = b.lines.joinToString(glue) { it.text.trim() }.trim()
+            if (t.isEmpty()) continue
+            out.add(Raw(t, bb.exactCenterX(), bb.exactCenterY(), bb.width().toFloat(), bb.height().toFloat()))
         }
-        val step = FrameTextPlug.stepSec()
-        val grps = ArrayList<Grp>()
-        var cur: Grp? = null
-        var prevSig: IntArray? = null; var prevText = ""
-        var frames = 0; var ocrs = 0; var nulls = 0
-        var t = t0
-        while (t < t1) {
-            if (stopping()) throw java.io.IOException("اتوقف")
-            val f = grab(r, t)
-            var text = ""
-            if (f == null) { nulls++; if (nulls >= 8 && frames == 0) throw FatalEngineErr("مقدرتش أقرا فريمات من الفيديو ده (الرابط ممكن يكون صوت بس أو بدون Range)") }
-            else {
-                frames++
-                val c = crop(f)
-                try {
-                    val s = sig(c)
-                    val ps = prevSig
-                    if (ps != null && sigDiff(ps, s) < 4) text = prevText
-                    else { text = read(c, script); ocrs++; prevSig = s; prevText = text }
-                } finally { if (c !== f) c.recycle(); f.recycle() }
-            }
-            val n = norm(text)
-            if (n.length < 2) { cur = null }
-            else {
-                val g = cur
-                if (g != null && similar(g.lastN, n)) { g.last = t; g.texts.add(text); g.lastN = n }
-                else { val ng = Grp(t, t); ng.texts.add(text); ng.lastN = n; grps.add(ng); cur = ng }
-            }
-            t += step
-        }
-        val out = ArrayList<Seg>()
-        for (g in grps) {
-            val best = g.texts.groupingBy { it }.eachCount().entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key.length }).first().key
-            val letters = best.count { it.isLetterOrDigit() }
-            val nonSp = best.count { !it.isWhitespace() }
-            if (letters < 2 || letters * 2 < nonSp) continue
-            if (g.texts.size == 1 && step <= 0.5 && letters < 6) continue
-            val s = (g.first - step * 0.5 - t0).coerceAtLeast(0.0)
-            val e = (g.last + step * 0.9 - t0).coerceAtMost(durSec + 1.0)
-            out.add(Seg(s, maxOf(e, s + 0.8), best))
-        }
-        val took = System.currentTimeMillis() - tStart
-        log("🔥 قراءة هاردسب ($script): " + "%.0f".format(durSec) + "ث فيديو ← " + took / 1000 + "ث · فريمات " + frames + " · قراءات " + ocrs + " · جمل " + out.size)
-        return script to out
+        return out
     }
 
-    override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> =
-        TrRouter.translate(texts, srcLang.ifBlank { "auto" }, log, "frametext")
+    fun run(r: LlmReq): String {
+        val jpg = r.image ?: throw LlmErr(400, "مفيش صورة")
+        val bmp = BitmapFactory.decodeByteArray(jpg, 0, jpg.size) ?: throw LlmErr(400, "الصورة تالفة")
+        try {
+            val n = Regex("فريم #\\d+ عند").findAll(r.prompt).count()
+            var script = FrameTextPlug.langHint().ifEmpty { sessScript }
+            if (script.isEmpty()) {
+                script = detectScript(bmp)
+                if (script.isEmpty()) return "{\"texts\":[]}"
+                sessScript = script
+            }
+            val res = scan(bmp, script)
+            val raws = blocks(res, script)
+            val items = ArrayList<Item>()
+            // هندسة الشبكة (نفس VisualMode.buildGrid): cols = ceil(sqrt(n*16/9)) · الخلية = العرض + 2×3 إطار + 6 فاصل · الارتفاع + 28 شريط + 2×3 + 6
+            val cols = if (n > 0) Math.max(1, Math.ceil(Math.sqrt(n * (16.0 / 9.0))).toInt()) else 1
+            val rows = if (n > 0) Math.ceil(n.toDouble() / cols).toInt() else 1
+            val cw = if (n > 0) (bmp.width - 6) / cols - 12 else bmp.width
+            val ch = if (n > 0) (bmp.height - 6) / rows - 40 else bmp.height
+            val grid = n > 0 && cw >= 32 && ch >= 32
+            for (rw in raws) {
+                if (grid) {
+                    val col = Math.floor(((rw.cx - 6f) / (cw + 12f)).toDouble()).toInt(); val row = Math.floor(((rw.cy - 6f) / (ch + 40f)).toDouble()).toInt()
+                    val fi = row * cols + col + 1
+                    if (col < 0 || row < 0 || col >= cols || row >= rows || fi < 1 || fi > n) continue
+                    val lx = rw.cx - (6 + col * (cw + 12) + 3); val ly = rw.cy - (6 + row * (ch + 40) + 3)
+                    if (lx < 0f || lx > cw || ly < 0f || ly > ch) continue
+                    if (rulerNum.matches(rw.text) && (ly < 16f || ly > ch - 16f)) continue
+                    add(items, rw.text, lx / cw, ly / ch, rw.w / cw, rw.h / ch, fi)
+                } else {
+                    add(items, rw.text, rw.cx / bmp.width, rw.cy / bmp.height, rw.w / bmp.width, rw.h / bmp.height, 1)
+                }
+            }
+            if (items.isEmpty()) return "{\"texts\":[]}"
+            val src = items.map { it.text }
+            val tr = try { TrRouter.translate(src, script, { m -> LogStore.add(m) }, FrameTextPlug.id) } catch (e: Throwable) { throw java.io.IOException("المترجم فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
+            if (tr.none { !it.isNullOrBlank() }) throw java.io.IOException("المترجم ما رجّعش ترجمة")
+            val a = JSONArray()
+            for ((i, it) in items.withIndex()) {
+                val t = tr.getOrNull(i)?.trim() ?: ""
+                if (t.isEmpty()) continue
+                val o = JSONObject()
+                o.put("original", it.text).put("translated", t).put("lang", script)
+                o.put("x", it.cx.toDouble().coerceIn(0.0, 1.0)).put("y", it.cy.toDouble().coerceIn(0.0, 1.0))
+                o.put("w", it.w.toDouble().coerceIn(0.03, 1.0)).put("h", it.h.toDouble().coerceIn(0.02, 0.5))
+                o.put("has_box", it.cy > 0.62).put("opacity_pct", 80)
+                val fa = JSONArray(); for (f in it.frames) fa.put(f)
+                o.put("frames", fa)
+                a.put(o)
+            }
+            return JSONObject().put("texts", a).toString()
+        } finally { bmp.recycle() }
+    }
 
-    override fun onClose() {
-        try { mmr?.release() } catch (_: Throwable) {}; mmr = null
-        for (x in recs.values) try { x.close() } catch (_: Throwable) {}
-        recs.clear()
+    /** نص جديد: بيتدمج في نص موجود لو شبهه في نفس المكان تقريبًا (فريمات متتالية)، وإلا بيتضاف */
+    private fun add(items: ArrayList<Item>, text: String, x: Float, y: Float, w: Float, h: Float, fi: Int) {
+        val nn = norm(text)
+        val letters = text.count { it.isLetterOrDigit() }
+        val nonSp = text.count { !it.isWhitespace() }
+        if (nn.length < 2 || letters < 2 || letters * 2 < nonSp) return
+        for (it in items) if (kotlin.math.abs(it.cy - y) < 0.07f && kotlin.math.abs(it.cx - x) < 0.3f && similar(it.n, nn)) {
+            it.frames.add(fi); if (text.length > it.text.length) { it.text = text; it.n = nn }
+            return
+        }
+        val ni = Item(text, nn, x, y, w, h); ni.frames.add(fi); items.add(ni)
     }
 }
