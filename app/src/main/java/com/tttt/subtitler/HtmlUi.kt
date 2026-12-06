@@ -85,6 +85,8 @@ class DualProgress(ctx: Context, val th: Theme) : View(ctx) {
     var vis: List<DoubleArray> = emptyList()
     /** (v1081) باتشات اتبعتت للترجمة ولسه ما رجعتش — أزرق على نفس خط الأخضر (الأخضر = اتكتب) عشان تعرف إنه اتبعت مش اتنسي */
     var sent: List<DoubleArray> = emptyList()
+    /** (v1756) دفعات OCR التدريجي اللي فشلت — أحمر */
+    var fail: List<DoubleArray> = emptyList()
     private val SENT_BLUE = 0xFF2DA8FF.toInt()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rf = RectF()   // (v1169) من غير إنشاء RectF جديد في كل فريم
@@ -212,11 +214,13 @@ class DualProgress(ctx: Context, val th: Theme) : View(ctx) {
                 strip(c, w, cy + tr - ih - 1f * d, ih, cov, 0xFF22C55E.toInt(), null)
                 if (sent.isNotEmpty()) strip(c, w, cy + tr - ih - 1f * d, ih, sent, SENT_BLUE, null, 5f * d)
                 if (vis.isNotEmpty()) strip(c, w, cy - tr + 1f * d, ih * 0.8f, vis, 0xFFA8DCD6.toInt(), null)
+                if (fail.isNotEmpty()) strip(c, w, cy - tr + 1f * d, ih * 0.8f, fail, 0xFFEF4444.toInt(), null)
             } else {
                 // الشريط التاني (تحت): أخضر = فيه جملة ترجمة فعلًا (بيتقطع عند الفجوات)
                 strip(c, w, cy + tr + 3f * d * kk, 4f * d * kk, cov, 0xFF22C55E.toInt(), th.border)
                 if (sent.isNotEmpty()) strip(c, w, cy + tr + 3f * d * kk, 4f * d * kk, sent, SENT_BLUE, null, 5f * d)
                 if (vis.isNotEmpty()) strip(c, w, cy + tr + 8.5f * d * kk, 3f * d * kk, vis, 0xFF3E9E96.toInt(), null)
+                if (fail.isNotEmpty()) strip(c, w, cy + tr + 8.5f * d * kk, 3f * d * kk, fail, 0xFFEF4444.toInt(), null)
             }
             val r = (3.5f + 2f * grow) * d * (if (big) 2.4f else 1f)   // (v1169) المقبض بيكبر بالأنيميشن مش بقفزة
             val tcx = px.coerceIn(r, w - r)
@@ -239,6 +243,7 @@ class DualProgress(ctx: Context, val th: Theme) : View(ctx) {
         strip(c, w, cy + th6 + 4f * d, 3f * d, cov, 0xFF22C55E.toInt(), 0x2EFFFFFF)
         if (sent.isNotEmpty()) strip(c, w, cy + th6 + 4f * d, 3f * d, sent, SENT_BLUE, null, 5f * d)
         if (vis.isNotEmpty()) strip(c, w, cy + th6 + 8.5f * d, 3f * d, vis, 0xFF3E9E96.toInt(), null)
+        if (fail.isNotEmpty()) strip(c, w, cy + th6 + 8.5f * d, 3f * d, fail, 0xFFEF4444.toInt(), null)
         val r = (5.5f + 3.5f * grow) * d
         val tx = px.coerceIn(r, w - r)
         p.style = Paint.Style.FILL; p.shader = null

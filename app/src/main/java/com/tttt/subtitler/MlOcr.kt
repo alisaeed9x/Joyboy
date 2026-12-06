@@ -50,7 +50,39 @@ object MlOcr {
     }
 
     /** (v1754) كتلة نص بموضعها (نسب 0..1 من الصورة، x/y = المركز) — للوضع «الشاشة كلها» */
-    class Blk(val text: String, val x: Float, val y: Float, val w: Float, val h: Float)
+    class Blk(val text: String, val x: Float, val y: Float, val w: Float, val h: Float, val bg: Int = 0xFF000000.toInt(), val fg: Int = 0xFFFFFFFF.toInt())
+
+    private fun cdist(a: Int, b: Int): Int = Math.abs((a shr 16 and 255) - (b shr 16 and 255)) + Math.abs((a shr 8 and 255) - (b shr 8 and 255)) + Math.abs((a and 255) - (b and 255))
+    /** (v1756) ألوان الأصل الحقيقية: الخلفية = متوسط حلقة بكسلات حوالين الكتلة، والنص = متوسط أبعد 15% بكسل جوّاها عن الخلفية. لو التباين ضعيف بيتحوّل لأسود/أبيض حسب سطوع الخلفية */
+    private fun colorsOf(b: Bitmap, r: android.graphics.Rect): IntArray {
+        try {
+            val l = r.left.coerceIn(0, b.width - 1); val t = r.top.coerceIn(0, b.height - 1)
+            val rr = r.right.coerceIn(l + 1, b.width); val bb = r.bottom.coerceIn(t + 1, b.height)
+            val m = 3
+            val rl = (l - m).coerceAtLeast(0); val rt = (t - m).coerceAtLeast(0); val rrr = (rr + m).coerceAtMost(b.width) - 1; val rbb = (bb + m).coerceAtMost(b.height) - 1
+            var sr = 0L; var sg = 0L; var sb = 0L; var n = 0
+            fun add(x: Int, y: Int) { val c = b.getPixel(x.coerceIn(0, b.width - 1), y.coerceIn(0, b.height - 1)); sr += (c shr 16 and 255); sg += (c shr 8 and 255); sb += (c and 255); n++ }
+            val sx = Math.max(1, (rrr - rl) / 40); val sy = Math.max(1, (rbb - rt) / 12)
+            var x = rl; while (x <= rrr) { add(x, rt); add(x, rbb); x += sx }
+            var y = rt; while (y <= rbb) { add(rl, y); add(rrr, y); y += sy }
+            if (n == 0) return intArrayOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt())
+            val bg = (0xFF shl 24) or ((sr / n).toInt() shl 16) or ((sg / n).toInt() shl 8) or (sb / n).toInt()
+            val ds = ArrayList<IntArray>()
+            val ix = Math.max(1, (rr - l) / 24); val iy = Math.max(1, (bb - t) / 8)
+            var yy = t; while (yy < bb) { var xx = l; while (xx < rr) { val c = b.getPixel(xx, yy); ds.add(intArrayOf(cdist(c, bg), c)); xx += ix }; yy += iy }
+            ds.sortByDescending { it[0] }
+            val k = Math.max(1, ds.size * 15 / 100)
+            var fr = 0L; var fg = 0L; var fb = 0L
+            for (i in 0 until k) { val c = ds[i][1]; fr += (c shr 16 and 255); fg += (c shr 8 and 255); fb += (c and 255) }
+            var fgc = (0xFF shl 24) or ((fr / k).toInt() shl 16) or ((fg / k).toInt() shl 8) or (fb / k).toInt()
+            if (cdist(fgc, bg) < 120) {
+                val lum = ((bg shr 16 and 255) * 299 + (bg shr 8 and 255) * 587 + (bg and 255) * 114) / 1000
+                fgc = if (lum > 140) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+            }
+            return intArrayOf(bg, fgc)
+        } catch (_: Throwable) { }
+        return intArrayOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt())
+    }
 
     @Volatile private var autoLock = -1
     @Volatile private var autoCalls = 0
@@ -117,7 +149,8 @@ object MlOcr {
                 val r = blk.boundingBox ?: return@mapNotNull null
                 val tx = blk.text.replace("\n", " ").trim()
                 if (tx.filter { it.isLetterOrDigit() }.length < 2) return@mapNotNull null
-                Blk(tx, (r.exactCenterX() / w).coerceIn(0f, 1f), (r.exactCenterY() / h).coerceIn(0f, 1f), (r.width() / w).coerceIn(0.02f, 1f), (r.height() / h).coerceIn(0.02f, 1f))
+                val cl = colorsOf(b, r)
+                Blk(tx, (r.exactCenterX() / w).coerceIn(0f, 1f), (r.exactCenterY() / h).coerceIn(0f, 1f), (r.width() / w).coerceIn(0.02f, 1f), (r.height() / h).coerceIn(0.02f, 1f), cl[0], cl[1])
             }
         } catch (_: Throwable) { null }
     }
