@@ -10,6 +10,11 @@ package com.tttt.subtitler
 object TrRouter {
     private const val CFG_KEY = "tr.offboard_translator"   // "google" | "mlkit" | معرّف محرك ترجمة
 
+    private const val AUTO_KEY = "tr.offboard_auto"   // "1" (الافتراضي) = النص المفرغ بيتترجم تلقائي بالمترجم المختار · "0" = تفريغ بس
+    /** (v1755 — بطلب علي) القرار الوحيد: النص المفرغ من OCR/مونشاين/سينس فويس يتترجم تلقائي ولا يفضل تفريغ بس */
+    fun autoTranslate(): Boolean = Cfg.str(AUTO_KEY, "1") != "0"
+    fun setAutoTranslate(on: Boolean) { Cfg.put(AUTO_KEY, if (on) "1" else "0"); LogStore.add("🌍 ترجمة النص المفرغ: " + (if (on) "تلقائي بالمترجم المختار" else "تفريغ بس")) }
+
     fun chosen(): String = Cfg.str(CFG_KEY, "google").ifBlank { "google" }
     fun set(id: String) { Cfg.put(CFG_KEY, id); LogStore.add("🌍 مترجم التفريغ: " + label(id)) }
 
@@ -39,6 +44,7 @@ object TrRouter {
 
     /** ترجمة نصوص للعربي بالمترجم المختار. خيط خلفي. مفيش fallback صامت. */
     fun translate(texts: List<String>, srcLang: String, log: (String) -> Unit): List<String?> {
+        if (!autoTranslate()) { log("ℹ إعداد «ترجمة النص المفرغ» = تفريغ بس — من غير ترجمة"); return texts }   // (v1755)
         val id = chosen()
         return translateAs(id, texts, srcLang, log)
     }

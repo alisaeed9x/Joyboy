@@ -1392,14 +1392,14 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shHead("📷 إعدادات الـOCR", "اظبط وبعدين دوس «ابدأ» — العربي مش مدعوم في قارئ ML Kit (لاتيني · ياباني · صيني · كوري)"))
             col.addView(shRow("🔤 لغة الكلام", ocrLangLabel(lang)) { close(); val order = listOf("", "ja", "en", "zh", "ko"); Cfg.put("ocr_lang", order[(order.indexOf(lang) + 1) % order.size]); h.post { ocrSettingsDialog() } })
             col.addView(shRow("🎯 هقرا إيه", if (screen) "🖼 الشاشة كلها — الترجمة في مكان كل نص" else "🔤 الهارد صب بس — الترجمة زي السوفت صب") { close(); Cfg.put("ocr_scope", if (screen) "hard" else "screen"); h.post { ocrSettingsDialog() } })
-            col.addView(shRow("▶ ابدأ", "مترجم: " + TrRouter.label(TrRouter.chosen())) { close(); h.post { ocrGo() } })
+            col.addView(shRow("▶ ابدأ", if (TrRouter.autoTranslate()) "مترجم: " + TrRouter.label(TrRouter.chosen()) else "تفريغ بس (من غير ترجمة — من إعدادات الترجمة)") { close(); h.post { ocrGo() } })
         }
     }
     private fun ocrGo() {
         val ocrOk = try { ToolBox.ocrAvail() } catch (_: Throwable) { false }
         if (!ocrOk) { say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» الأول — فتحتلك مركز الموديلات"); try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {}; return }
         LogStore.add("📷 OCR: بدء من الإعدادات (لغة: " + Cfg.str("ocr_lang", "").ifBlank { "تلقائي" } + " · نطاق: " + Cfg.str("ocr_scope", "hard") + " · مترجم: " + TrRouter.chosen() + ")")
-        hardSubStart("ocr", TrRouter.chosen())
+        hardSubStart("ocr", if (TrRouter.autoTranslate()) TrRouter.chosen() else null)   // (v1755) نفس قرار مونشاين وسينس فويس
     }
     private fun ocrScreenBoxes(t: Double): List<VisBox>? {
         val l = ocrScreen
@@ -4093,6 +4093,7 @@ open class PlayerActivity : Activity(), Host {
                 }),
                 TrRow("القسم الافتراضي", secNames.joinToString(" · "), secNames[secIx], onClick = { val k = secKeys[(secIx + 1) % 2]; TrState.setSection(k); again() }),   // (v1730 — 2a) تبديل القسم من TrState بس
                 TrRow("مترجم التفريغ الافتراضي", "", trShortTr(TrRouter.chosen()), onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trTranslatorSheet { h.post { trSettingsDefaultsSheet() } } } }),
+                TrRow("ترجمة النص المفرغ", "OCR · مونشاين · سينس فويس", if (TrRouter.autoTranslate()) "تلقائي" else "تفريغ بس", onClick = { TrRouter.setAutoTranslate(!TrRouter.autoTranslate()); again() }),   // (v1755)
                 TrRow("اللهجة", ds.joinToString(" · "), cd, onClick = {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
                     TrState.applyDialectChoice(dl)
