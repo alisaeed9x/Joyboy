@@ -81,10 +81,6 @@ dependencies {
     implementation("com.google.android.material:material:1.14.0")   // (v909) GlassSwitch بيورّث SwitchMaterial؛ :mobile معرّفها implementation فكان :app مش شايف الـsupertype → "Type mismatch CompoundButton" (نفس materialVersion في constants.gradle)   // حركات الـspring
     implementation("com.github.bumptech.glide:glide:5.0.9")
     implementation("com.google.mlkit:translate:17.0.3")   // (v1695 — بموافقة علي ١٠:٢٨م) مترجم ML Kit الأوفلاين — أول dependency جوجل في التطبيق؛ حزم اللغات ~30MB بتتنزّل يدوي من مركز الموديلات (مش مع الـAPK ومش صامت)
-    implementation("com.google.mlkit:text-recognition:16.0.1")   // (v1751 — بطلب علي) OCR أوفلاين لاتيني بدل RapidOCR native اللي كان بيكرّش — الموديل جوه الـAPK (مفيش تحميل)
-    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")   // (v1751) صيني + لاتيني
-    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")   // (v1751) ياباني + لاتيني
-    implementation("com.google.mlkit:text-recognition-korean:16.0.1")   // (v1751) كوري + لاتيني
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")   // (v327)
     implementation("com.squareup.okhttp3:okhttp:5.4.0")   // (v869) 4.12→5.4 (نفس نسخة PlayTube)   // (v418) WebSocket لـ Edge TTS (دبلجة عربي)
     testImplementation("junit:junit:4.13.2")            // (v589 T4)

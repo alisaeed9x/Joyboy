@@ -109,3 +109,5 @@
 لو التغيير المطلوب محتاج نقطة قرار جديدة: وقّف ووسّع المالك؛ ولو مستحيل اشرح ليه قبل ما تضيف.
 - (v1742) «فيه ترجمة قديمة»: القرار `TrPure.oldRunPolicy`، التنفيذ `startGateAsk`/`replaceOld` بس. المسح بنسخة في 🗂 دايمًا. السوفت صب: `TrPure.softAct` + إعداد `sf_policy`.
 - (v1744) سؤال نقطة البدء مالكه الوحيد سؤال الباب جوه `startTranslation` (دايالوج `trMainClick` المكرر اتشال). `tr_src` بيتسجّل بمصدره من `TrState.setSource(src, from)`. ممنوع طلبات شبكة تلقائية عند بناء صف الإعدادات (`KeyStatus` بيختبر بإجراء المستخدم بس). حارس OCR له أرضية `ocr_guard_floor` في Cfg — بعد تعطيل سابق التهيئة تبدأ بالوضع الآمن.
+
+- (v1759) OCR اتمسح بقرار علي (كود + واجهة + مكتبات ML Kit للتعرّف + النيتف). ML Kit Translate فاضل. أسماء OCR في dev-tests/deleted_features.txt ممنوع ترجع. مترجم التفريغ لكل محرك: `TrRouter.chosen(engId)` / `set(id, engId)` / `translate(..., eng)`.

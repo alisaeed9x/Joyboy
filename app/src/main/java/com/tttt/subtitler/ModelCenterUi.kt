@@ -149,7 +149,6 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         e.id.contains("moon") -> if (e.sub.contains("يابان")) R.drawable.mc_sakura else R.drawable.mc_moon
         e.id.contains("sense") -> R.drawable.mc_equalizer
         e.id.contains("lid") -> R.drawable.mc_abc
-        e.id.contains("ocr") -> R.drawable.mc_ocr
         e.id.contains("kara") -> R.drawable.mc_karaoke
         e.id.contains("punct") -> R.drawable.mc_punct
         e.id.contains("gtcrn") -> R.drawable.mc_mic
@@ -568,7 +567,6 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             e.tool == "burned" -> 0
             e.tool == "audio" -> 1
             e.tool == "text" -> 2
-            e.id.contains("ocr") -> 0
             e.id.contains("gtcrn") || e.id.contains("diar") || e.id.contains("kara") || e.id.contains("vad") -> 1
             e.id.contains("punct") || e.id == "lid-model" -> 2
             else -> 3

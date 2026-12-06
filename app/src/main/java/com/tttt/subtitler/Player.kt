@@ -1240,10 +1240,6 @@ open class PlayerActivity : Activity(), Host {
     @Volatile private var netBusy = ""
     @Volatile private var taskCancel = false   // (v1752) إيقاف شغلانة الـOCR (هارد صب) من سؤال البوابة
     @Volatile private var taskCancellable = false
-    @Volatile private var ocrScreen: List<VisFrame> = emptyList(); @Volatile private var ocrScreenUri = ""   // (v1754) نتيجة OCR «الشاشة كلها»: لقطات بمواضعها، بتتعرض بنفس overlay الوضع البصري
-    @Volatile private var ocrPct = -1; @Volatile private var ocrAtSec = 0.0; private var lastOcrShown = -2   // (v1753) حالة شغلانة الـOCR (المالك الوحيد لعرضها): -1 = مش شغّالة · بتغذّي زرار الترجمة + الكبسولة + الخط الأزرق على الشريط
-    @Volatile private var ocrInc = false; @Volatile private var ocrCurSeg: DoubleArray? = null; @Volatile private var ocrCount = 0   // (v1756) OCR تدريجي: الدفعة الجارية (أزرق) وعدّاد الجمل المعروضة
-    @Volatile private var ocrOkSegs: List<DoubleArray> = emptyList(); @Volatile private var ocrFailSegs: List<DoubleArray> = emptyList()   // (v1756) علامات الدفعات على الشريط: نجحت / فشلت
     @Volatile private var syncDeferred = false   // (v1752) تبديل محرك اتأجّل لحد ما الشغلانة تخلص
     @Volatile private var gateBlocked = false   // (v1752) آخر استدعاء لبوابة البدء اتمنع/اتسأل
     @Volatile private var netSess: SubOnline.Session? = null
@@ -1373,95 +1369,13 @@ open class PlayerActivity : Activity(), Host {
         translatorChooser("🌐 عايز تترجم التفريغ ده؟", "اختار المترجم — النص الأصلي بيفضل محفوظ في «النسخ»", "لا، كفاية كده") { trTranscriptWith(it) }
     }
 
-    // ===== (v1687 — بطلب علي) 🔤 ترجمة الهارد صب: استخراج (ذكاء المحرك من الصورة | OCR على الجهاز) × (تفريغ بس | تفريغ + ترجمة) =====
+    // ===== (v1687 — بطلب علي) 🔤 ترجمة الهارد صب: استخراج (ذكاء المحرك من الصورة) × (تفريغ بس | تفريغ + ترجمة) =====
     private fun hardSubDialog() {
         if (!readyDlgGuard()) return
         readyDlg = shDialog(320) { col, close ->
             col.addView(shHead("🔤 ترجمة الهارد صب", "الترجمة المحروقة على الصورة — اختار طريقة الاستخراج"))
             col.addView(shRow("✨ من الصورة بذكاء " + EngineRegistry.nm, "بمفتاح الوضع البصري") { close(); h.post { hardSubMode("vision") } })
-            val ocrOk = try { ToolBox.ocrAvail() } catch (_: Throwable) { false }
-            col.addView(shRow((if (ocrOk) "✔ " else "⬇ ") + "📷 OCR على الجهاز", if (ocrOk) "RapidOCR منزّل · من غير نت · بطيء على الفيديو الطويل" else "محتاج تنزّل RapidOCR من مركز الموديلات") {
-                close(); h.post { if (ocrOk) hardSubMode("ocr") else { say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» الأول — فتحتلك مركز الموديلات"); try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } } })
         }
-    }
-    /** (v1745 — بطلب علي 1:02ص) اختيار OCR من الوضع البصري بيدخل OCR على طول ويشتغل: من غير سؤال «جوجل ولا OCR» ومن غير سؤال التفريغ/المترجم (تفريغ + ترجمة بالمترجم المختار في الإعدادات). لو الموديل مش منزّل بيفتح مركز الموديلات */
-    private fun ocrDirect() { ocrSettingsDialog() }   // (v1754 — بطلب علي) الضغط على OCR بيفتح إعداداته الأول (زي البصري) وبعدين «ابدأ»
-    private fun ocrLangLabel(c: String): String = when (c) { "ja" -> "ياباني"; "en" -> "إنجليزي"; "zh" -> "صيني"; "ko" -> "كوري"; else -> "تلقائي (يكشف لوحده)" }
-    private fun ocrSettingsDialog() {
-        if (!readyDlgGuard()) return
-        val lang = Cfg.str("ocr_lang", ""); val screen = Cfg.str("ocr_scope", "hard") == "screen"
-        readyDlg = shDialog(320) { col, close ->
-            col.addView(shHead("📷 إعدادات الـOCR", "اظبط وبعدين دوس «ابدأ» — العربي مش مدعوم في قارئ ML Kit (لاتيني · ياباني · صيني · كوري)"))
-            col.addView(shRow("🔤 لغة الكلام", ocrLangLabel(lang)) { close(); val order = listOf("", "ja", "en", "zh", "ko"); Cfg.put("ocr_lang", order[(order.indexOf(lang) + 1) % order.size]); h.post { ocrSettingsDialog() } })
-            col.addView(shRow("🎯 هقرا إيه", if (screen) "🖼 الشاشة كلها — الترجمة في مكان كل نص" else "🔤 الهارد صب بس — الترجمة زي السوفت صب") { close(); Cfg.put("ocr_scope", if (screen) "hard" else "screen"); h.post { ocrSettingsDialog() } })
-            col.addView(shRow("▶ ابدأ", if (TrRouter.autoTranslate()) "مترجم: " + TrRouter.label(TrRouter.chosen()) else "تفريغ بس (من غير ترجمة — من إعدادات الترجمة)") { close(); h.post { ocrGo() } })
-        }
-    }
-    private fun ocrGo() {
-        val ocrOk = try { ToolBox.ocrAvail() } catch (_: Throwable) { false }
-        if (!ocrOk) { say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» الأول — فتحتلك مركز الموديلات"); try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {}; return }
-        LogStore.add("📷 OCR: بدء من الإعدادات (لغة: " + Cfg.str("ocr_lang", "").ifBlank { "تلقائي" } + " · نطاق: " + Cfg.str("ocr_scope", "hard") + " · مترجم: " + TrRouter.chosen() + ")")
-        hardSubStart("ocr", if (TrRouter.autoTranslate()) TrRouter.chosen() else null)   // (v1755) نفس قرار مونشاين وسينس فويس
-    }
-    private fun ocrScreenBoxes(t: Double): List<VisBox>? {
-        val l = ocrScreen
-        if (l.isEmpty() || ocrScreenUri != (uri?.toString() ?: "")) return null
-        for (f in l) if (t >= f.t - 0.1 && t < f.t + f.dur + 0.1) return f.boxes
-        return null
-    }
-    /**
-     * (v1756 — بطلب علي) «الشاشة كلها» تدريجي دقيقة-بدقيقة: HardOcr.runScreen بيسلّم كل دفعة أول ما تخلص ← الترجمة بالمترجم المختار (من غير ما تعيد نص اتترجم) ← العرض مكان كل نص بنفس overlay الوضع البصري (نفس أنيميشن الدخول والخروج) بألوان الأصل الحقيقية، بتوقيت بداية/نهاية مظبوط.
-     * الشريط: أزرق = الدفعة الجارية · تركواز = نجحت · أحمر = فشلت. العدّاد واللوج بيتحدّثوا مع كل دفعة. بتتنفّذ في خيط الـOCR.
-     */
-    private fun ocrScreenJob(u: Uri, dur: Double, translator: String?, startAt: Double) {
-        ocrScreenUri = u.toString(); ocrScreen = emptyList(); ocrOkSegs = emptyList(); ocrFailSegs = emptyList(); ocrCount = 0; ocrInc = true
-        val cache = HashMap<String, String>()
-        var doneSec = 0.0; var promptedMl = false; var batchNo = 0
-        val res = HardOcr.runScreen(applicationContext, u, dur, 1.0, startAt, 60.0, { isFinishing || isDestroyed || taskCancel },
-            { sec, a, b -> ocrCurSeg = doubleArrayOf(a, b); ocrAtSec = sec; ocrPct = ((doneSec + (sec - a)) * 100.0 / dur).toInt().coerceIn(0, 99) },
-            { bt ->
-                batchNo++
-                var ok = bt.ok
-                var trNote = ""
-                val fresh = LinkedHashSet<String>()
-                for (f in bt.frames) for (b in f.blocks) if (!cache.containsKey(b.text)) fresh.add(b.text)
-                if (translator == null) { for (x in fresh) cache[x] = x }
-                else if (fresh.isNotEmpty()) {
-                    val list = fresh.toList()
-                    var i = 0
-                    var got = 0
-                    while (i < list.size && !(isFinishing || isDestroyed)) {
-                        val chunk = list.subList(i, minOf(i + 40, list.size))
-                        val out = try { TrRouter.translateAs(translator, chunk, "") { m -> LogStore.add(m) } } catch (t: Throwable) { LogStore.err("Player:ocrScr", t); chunk.map { null } }
-                        for (k in chunk.indices) { val v = out.getOrNull(k); if (!v.isNullOrBlank()) { cache[chunk[k]] = v.trim(); got++ } }
-                        i += chunk.size
-                    }
-                    if (got < list.size) { ok = false; trNote = " · الترجمة رجّعت " + got + " من " + list.size }
-                    if (got == 0 && translator == "mlkit" && !promptedMl) {
-                        promptedMl = true
-                        sfNote("⚠ المترجم (" + TrRouter.label(translator) + ") ما رجّعش ترجمة — نزّل حزمة لغة النص من مركز الموديلات", 7000L)
-                        runOnUiThread { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} }
-                    }
-                }
-                val fr = bt.frames.mapNotNull { f ->
-                    val bx = f.blocks.mapNotNull { b -> val t2 = cache[b.text] ?: return@mapNotNull null; VisBox(b.x, b.y, b.w, b.h, 0f, b.text, t2, b.bg, b.fg, 85, true) }
-                    if (bx.isEmpty()) null else VisFrame(f.start, bx, f.end - f.start)
-                }
-                ocrScreen = ocrScreen + fr
-                ocrCount = ocrScreen.sumOf { it.boxes.size }
-                val seg = doubleArrayOf(bt.a, Math.max(bt.a, bt.b - 1.5))
-                if (ok) ocrOkSegs = ocrOkSegs + listOf(seg) else ocrFailSegs = ocrFailSegs + listOf(seg)
-                doneSec += (bt.b - bt.a)
-                ocrPct = (doneSec * 100.0 / dur).toInt().coerceIn(0, 99); ocrCurSeg = null
-                LogStore.add("🖼 OCR دفعة " + batchNo + " [" + fmtMS(bt.a) + "–" + fmtMS(bt.b) + "]: " + (if (ok) "✅ نجحت" else "❌ فشلت" + (if (bt.err.isNotEmpty()) " (" + bt.err + ")" else "")) + " · نصوص " + bt.texts + " · لقطات " + bt.frames.size + " · استدعاءات OCR " + bt.calls + " · قراءات فاشلة " + bt.failed + trNote + " · الجمل المعروضة " + ocrCount)
-                sfNote((if (ok) "✅ " else "⚠ ") + "دفعة " + fmtMS(bt.a) + "–" + fmtMS(bt.b) + " · " + ocrCount + " جملة", 2500L)
-            })
-        ocrInc = false; ocrCurSeg = null
-        if (isFinishing || isDestroyed) return
-        LogStore.add("🖼 OCR تدريجي: وقف · دفعات " + res.batches + " (نجح " + res.okBatches + ") · جمل معروضة " + ocrCount + (if (res.error.isNotEmpty()) " · خطأ: " + res.error else "") + (if (taskCancel) " · اتلغى" else ""))
-        if (res.error.isNotEmpty()) { sfNote("⚠ OCR: " + res.error.take(90), 7000L); return }
-        if (taskCancel) { sfNote("⏹ OCR اتوقف عند دفعة " + res.batches + " — اللي اتقرا لسه ظاهر", 5000L); return }
-        sfNote(if (ocrCount == 0) "📷 ما لقيتش نص على الشاشة في الفيديو ده" else "✅ خلص OCR الشاشة: " + ocrCount + " جملة (نجح " + res.okBatches + " من " + res.batches + " دفعة). ما اتجرّبش على جهاز", 6000L)
     }
     private fun hardSubMode(how: String) {
         if (!readyDlgGuard()) return
@@ -1473,46 +1387,9 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     private fun hardSubStart(how: String, translator: String?) {
-        if (startGateAsk(setOf(if (how == "vision") "visual" else "task"), false) { hardSubStart(how, translator) }) return   // (v1694)
-        if (how == "vision") {
-            try { TrState.setKind(TrPure.kindForExplicitStart(translator == null)) } catch (_: Throwable) {}   // (v1733 — 2d)
-            sfHard(); return
-        }
-        val u = uri ?: run { say("مفيش فيديو شغّال"); return }
-        if (alignBusy || netBusy.isNotEmpty() || sfBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
-        if (!::engine.isInitialized || !engineReady) { say("المحرك لسه بيحمّل — جرّب كمان لحظة"); return }
-        val dur = try { player.duration / 1000.0 } catch (_: Throwable) { 0.0 }
-        if (dur <= 1.0) { say("مدة الفيديو لسه مش معروفة — جرّب بعد ما يشتغل"); return }
-        val startAt = try { player.currentPosition / 1000.0 } catch (_: Throwable) { 0.0 }   // (v1756) بداية الدفعات من مكان التشغيل
-        netBusy = "📷 بقرا الهارد صب…"; alignBusy = true; taskCancel = false; taskCancellable = true
-        ocrPct = 0; ocrAtSec = 0.0; updateTr()   // (v1753)
-        LogStore.add("🔤 هارد صب OCR: بدأ · " + (if (translator == null) "تفريغ بس" else "تفريغ + ترجمة ($translator)") + " · " + dur.toInt() + "ث")
-        Thread {
-            var ok = false
-            try {
-                if (how == "ocr" && Cfg.str("ocr_scope", "hard") == "screen") { ocrScreenJob(u, dur, translator, startAt); return@Thread }   // (v1754)
-                val res = HardOcr.run(applicationContext, u, dur, 1.0, { isFinishing || isDestroyed || taskCancel }) { p -> ocrPct = p; ocrAtSec = dur * p / 100.0; sfNote("📷 بقرا الهارد صب… " + p + "%", 2500L) }
-                if (isFinishing || isDestroyed) return@Thread
-                if (res.error.isNotEmpty() && res.cues.isEmpty()) { sfNote("⚠ OCR: " + res.error.take(90), 7000L); return@Thread }
-                if (res.cues.isEmpty()) { sfNote("📷 ما لقيتش نص محروق في الفيديو ده", 5000L); return@Thread }
-                if (res.error.isNotEmpty()) sfNote("⚠ OCR وقف بدري: " + res.error.take(70) + " — اتطبّق اللي اتقرا", 6000L)
-                // (v1696 — بطلب علي) «تفريغ + ترجمة» بالـOCR: المترجم المختار بيترجم فعلًا (كان بيتسجّل في اللوج بس ومابيترجمش) — مفيش fallback صامت: لو فشل بنقول والنص الأصلي يتطبّق
-                var ocrOut = SubFileTr.Out(res.cues.map { "" }, 0, "")
-                if (translator != null && translator != "mlkit") {   // (v1753) ML Kit: مالكه الوحيد trTranscriptWith ← mlkitTrTranscript (بيسأل ويطلب تنزيل الحزمة الناقصة بدل ما يفشل في صمت)
-                    sfNote("🌐 بترجم النص المستخرج (" + TrRouter.label(translator) + ")…", 4000L)
-                    val trs = try { TrRouter.translateAs(translator, res.cues.map { it.text }, "") { m -> LogStore.add(m) } } catch (t: Throwable) { LogStore.err("Player:ocrTr", t); res.cues.map { null } }
-                    val okN = trs.count { !it.isNullOrBlank() }
-                    if (okN == 0) sfNote("⚠ المترجم (" + TrRouter.label(translator) + ") ما رجّعش ترجمة — اتطبّق النص المستخرج من غير ترجمة", 7000L)
-                    ocrOut = SubFileTr.Out(res.cues.indices.map { trs.getOrNull(it) ?: "" }, res.cues.size - okN, "")
-                }
-                sfApply(res.cues, ocrOut, "OCR")
-                LogStore.add("🔤 هارد صب OCR: خلص · اتقرا " + res.reads + " سطر من " + res.frames + " فريم → " + res.cues.size + " سطر نهائي بعد الدمج" + (if (res.reads == 0) " · شغّالة بس بدون تأثير" else ""))   // (v1694 — بطلب علي) قياس فعلي في اللوج
-                sfNote("✅ اتستخرج " + res.cues.size + " سطر بالـOCR (اتقرا " + res.reads + " من " + res.frames + " فريم). ما اتجرّبش على جهاز", 6000L)
-                ok = true
-            } catch (e: Throwable) { LogStore.err("Player:hardOcr", e); sfNote("⚠ فشل OCR: " + (e.message ?: "").take(60), 6000L) }
-            finally { alignBusy = false; netBusy = ""; taskCancellable = false; ocrPct = -1; ocrInc = false; ocrCurSeg = null; runOnUiThread { try { updateTr() } catch (_: Throwable) {} }; if (syncDeferred) runOnUiThread { try { syncDeferred = false; syncSessionToEngine() } catch (_: Throwable) {} } }
-            if (ok && translator != null) runOnUiThread { try { trTranscriptWith(translator) } catch (_: Throwable) {} }
-        }.also { it.isDaemon = true; it.name = "hard-ocr" }.start()
+        if (startGateAsk(setOf("visual"), false) { hardSubStart(how, translator) }) return   // (v1694)
+        try { TrState.setKind(TrPure.kindForExplicitStart(translator == null)) } catch (_: Throwable) {}   // (v1733 — 2d)
+        sfHard()
     }
     private fun trTranscriptWith(eng: String) {
         if (eng == "google") { gTrTranscript(); return }
@@ -1598,7 +1475,7 @@ open class PlayerActivity : Activity(), Host {
                 val pid = pl.id
                 col.addView(shRow("📦 " + pl.nameAr + " (أوفلاين)", "تفريغ على الجهاز من غير نت") { close(); h.post { try { TrState.setEngine(pid, TrState.Origin.USER) } catch (_: Throwable) {}; startTranslation(req.again(false)) } })
             }
-            if (!any) col.addView(shRow("📷 بصري/OCR", "استخراج الترجمة المحروقة من الصورة") { close(); h.post { hardSubDialog() } })
+            if (!any) col.addView(shRow("📷 بصري (هارد صب)", "استخراج الترجمة المحروقة من الصورة") { close(); h.post { hardSubDialog() } })
             col.addView(shRow("⬇ المزيد من مركز الموديلات", "حزم ترجمة أوفلاين وموديلات تانية", true) {   // (v1695 — الموكاب المعتمد) سطر «المزيد من التنزيلات»
                 close(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} }
             })
@@ -3324,8 +3201,7 @@ open class PlayerActivity : Activity(), Host {
         val a = try { engine.inflightSegs() } catch (_: Throwable) { emptyList() }
         val b = try { fastTr?.inflightSegs() ?: emptyList() } catch (_: Throwable) { emptyList() }
         val ab = if (b.isEmpty()) a else if (a.isEmpty()) b else a + b
-        val cs = ocrCurSeg
-        return if (ocrInc) (if (cs != null) ab + listOf(cs) else ab) else if (ocrPct >= 0 && ocrAtSec > 0.0) ab + listOf(doubleArrayOf(0.0, ocrAtSec)) else ab   // (v1753) الخط الأزرق = اللي الـOCR قراه لحد دلوقتي
+        return ab
     }
     private fun balancedWanted(): Boolean = EngineRegistry.cfg().bool("tr_bal", false)
     /** المتوازن على ترجمة المحرك الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب) على المحرك القديم زي ما هي */
@@ -3446,7 +3322,6 @@ open class PlayerActivity : Activity(), Host {
                 val paused = ::engine.isInitialized && engine.userPaused
                 val started = engineStarted
                 val visOn = ::visual.isInitialized && visual.running && !started   // (v1573 — بند ٢) البصري شغال لوحده: الزرار بيوري حالته بدل ما يفضل «▶ ترجم» كأن مفيش حاجة
-                val ocrOn = ocrPct >= 0 && !started   // (v1753) شغلانة الـOCR شغّالة: الزرار يوري نسبتها زي البصري
                 pz.visibility = if (started || visOn) View.VISIBLE else View.GONE
                 cx.visibility = if (started) View.VISIBLE else View.GONE
                 pz.playing = !paused || visOn
@@ -3456,12 +3331,7 @@ open class PlayerActivity : Activity(), Host {
                 lgB.visibility = if (caps().dialect) View.VISIBLE else View.GONE   // (v444) بس في الأوضاع اللي فيها لهجات
                 for ((pl, chipB) in chipSet) {
                 chipB.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                if (ocrOn) {
-                    LoadUi.set(chipB, "📷 " + ocrPct + "% OCR" + (if (ocrCount > 0) " · " + ocrCount + " جملة" else "") + dotsNow() + " ▾")   // (v1753)
-                    chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
-                    if (Design.isNew()) chipB.setTextColor(Color.WHITE)
-                }
-                else if (visOn) {
+                if (visOn) {
                     LoadUi.set(chipB, "👁 " + visual.count + " نص" + dotsNow() + " ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
                     chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
@@ -3932,7 +3802,6 @@ open class PlayerActivity : Activity(), Host {
             col.addView(shRow("🔁 إعادة ترجمة", "", true) { close(); h.post { trStartSheet(anchor) } })   // (v1379) redoSheet اتشالت من كل الكود — الصف بيفتح الشيت الجديد
             col.addView(shRow("📊 تقدم الباتشات", "", true) { close(); batchDialog() })
             col.addView(shRow("🌙 كمّل في الخلفية") { close(); translateInBackground() })
-            if (try { ToolBox.ocrAvail() } catch (_: Throwable) { false }) col.addView(shRow("📷 اقرأ الترجمة المحروقة من الشاشة") { close(); h.post { ocrCurrentFrame() } })   // (v1586) OCR
         }
         col.addView(shSection("⚙ الإعدادات"))
         col.addView(shRow("⚙ إعدادات الترجمة", "", true) { close(); h.post { trSettings(anchor) } })   // (v1136) ورقة واحدة؛ «متقدم» جواها
@@ -3944,23 +3813,6 @@ open class PlayerActivity : Activity(), Host {
         trMenuPop = showSheet(anchor, col, 320, "trMenu") { pw -> if (trMenuPop === pw) trMenuPop = null }
     }
 
-
-    // (v1586) OCR على لقطة الشاشة الحالية (RapidOCR من مركز الموديلات)
-    private fun ocrCurrentFrame() {
-        val u = uri ?: return
-        say("📷 بيقرا الشاشة…")
-        Thread {
-            val bmp = try {
-                val r = android.media.MediaMetadataRetriever()
-                try { r.setDataSource(this, u) } catch (_: Throwable) { try { r.setDataSource(u.toString(), HashMap<String, String>()) } catch (_: Throwable) {} }
-                val b = r.getFrameAtTime((try { player.currentPosition } catch (_: Throwable) { 0L }) * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                try { r.release() } catch (_: Throwable) {}
-                b
-            } catch (_: Throwable) { null }
-            val res = if (bmp == null) "⚠ ماقدرتش أخد لقطة من الفيديو ده" else ToolBox.ocrRead(bmp)
-            h.post { say("📷 " + res.take(160)); LogStore.add("📷 OCR من الشاشة: " + res.take(200)) }
-        }.apply { isDaemon = true; name = "tools-ocr" }.start()
-    }
 
     // ===================== (v1097) T2: زرار «ترجم» على طول + ⚙ إعدادات الترجمة + سلايدر سريع ↔ دقيق =====================
     private fun trIsTx(): Boolean = TrState.tx()   // (v1733 — 2d) المالك TrState
@@ -4081,19 +3933,22 @@ open class PlayerActivity : Activity(), Host {
     private fun trShortTr(id: String): String = when (id) { "google" -> "جوجل"; "mlkit" -> "ML Kit"; else -> try { EngineRegistry.byId(id)?.nameAr ?: id } catch (_: Throwable) { id } }
 
     /** صفحة 7: اختيار مصدر الترجمة الموحّد — بيتبني من TrRouter؛ نفس الاختيار بيتكرر في كل مكان فيه مترجم */
-    private fun trTranslatorSheet(onDone: () -> Unit) {
+    private fun trTranslatorSheet(eng: String = "", onDone: () -> Unit) {
         lateinit var dlg: android.app.Dialog
         dlg = TrSheetUi.show(this, th.isLight, { again ->
             val ids = TrRouter.options()
-            val cur = TrRouter.chosen()
-            TrPage(title = "الترجمة بإيه؟", cards = listOf(ids.map { id ->
-                val on = id == cur
+            val cur = TrRouter.chosen(eng)
+            val follow = eng.isNotBlank() && !TrRouter.hasOwn(eng)
+            val rows0 = ids.map { id ->
+                val on = id == cur && !follow
                 val v = if (id == "mlkit" && (try { MlKitTr.packReady("ar") } catch (_: Throwable) { false })) "منزّل" else ""
                 TrRow((if (on) "✓ " else "") + (when (id) { "google" -> "جوجل ترانسليت"; "mlkit" -> "ML Kit"; else -> trShortTr(id) }), TrRouter.statusNote(id), v,
                     badge = when (id) { "google" -> "G"; "mlkit" -> "ML"; else -> "AI" },
                     badgeColor = when (id) { "google" -> 0xFF4285F4.toInt(); "mlkit" -> 0xFF2E8B7A.toInt(); else -> 0xFF5B6CF0.toInt() },
-                    onClick = { TrRouter.set(id); again() })
-            }), note = "نفس الاختيار بيتكرر في مونشاين وسينس فويس وOCR. مفيش نسخة تانية منه.",
+                    onClick = { TrRouter.set(id, eng); again() })
+            }
+            val rows = if (eng.isBlank()) rows0 else listOf(TrRow((if (follow) "✓ " else "") + "↩ زي الافتراضي", "يتبع «مترجم التفريغ الافتراضي» من إعدادات الترجمة (" + trShortTr(TrRouter.chosen()) + ")", "", onClick = { TrRouter.set("", eng); again() })) + rows0
+            TrPage(title = "الترجمة بإيه؟", cards = listOf(rows), note = if (eng.isBlank()) "ده الافتراضي لمونشاين وسينس فويس. كل محرك يقدر يختار مترجمه لوحده من إعداداته." else "الاختيار ده للمحرك ده بس.",
                 cta = "تم", onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
         }, onDismiss = { onDone() })
     }
@@ -4116,7 +3971,7 @@ open class PlayerActivity : Activity(), Host {
                 }),
                 TrRow("القسم الافتراضي", secNames.joinToString(" · "), secNames[secIx], onClick = { val k = secKeys[(secIx + 1) % 2]; TrState.setSection(k); again() }),   // (v1730 — 2a) تبديل القسم من TrState بس
                 TrRow("مترجم التفريغ الافتراضي", "", trShortTr(TrRouter.chosen()), onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trTranslatorSheet { h.post { trSettingsDefaultsSheet() } } } }),
-                TrRow("ترجمة النص المفرغ", "OCR · مونشاين · سينس فويس", if (TrRouter.autoTranslate()) "تلقائي" else "تفريغ بس", onClick = { TrRouter.setAutoTranslate(!TrRouter.autoTranslate()); again() }),   // (v1755)
+                TrRow("ترجمة النص المفرغ", "مونشاين · سينس فويس", if (TrRouter.autoTranslate()) "تلقائي" else "تفريغ بس", onClick = { TrRouter.setAutoTranslate(!TrRouter.autoTranslate()); again() }),   // (v1755)
                 TrRow("اللهجة", ds.joinToString(" · "), cd, onClick = {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
                     TrState.applyDialectChoice(dl)
@@ -4257,14 +4112,13 @@ open class PlayerActivity : Activity(), Host {
                 return out
             }
             fun offboardRow(plug: EnginePlug): List<TrRow> =
-                if (plug.caps.onDevice) listOf(TrRow("مترجم التفريغ", "جوجل · ML Kit أوفلاين", trShortTr(TrRouter.chosen()), onClick = { closeSheet(); h.post { trTranslatorSheet { h.post { trSheetPortrait(anchor, onClosed) } } } })) else emptyList()
+                if (plug.caps.onDevice) listOf(TrRow("مترجم التفريغ", "جوجل · جيميناي · ML Kit — لمحرك ده بس", trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), onClick = { closeSheet(); h.post { trTranslatorSheet(plug.id) { h.post { trSheetPortrait(anchor, onClosed) } } } })) else emptyList()
 
             if (tab == 1) {
                 // ===== الترجمة البصرية (صفحات 5-6) =====
                 val ve = visualEngs.firstOrNull { it.id == EngineRegistry.current().id } ?: visualEngs.firstOrNull()
                 val chips = ArrayList<TrChip>()
                 if (ve != null) chips.add(TrChip(ve.nameAr + " بصري", SourceMode.visualOn()) { SourceMode.set(SourceMode.VISUAL); again() })
-                chips.add(TrChip("OCR / هارد سب", false) { closeSheet(); h.post { ocrDirect() } })   // (v1711 — مراجع علي ٣) زي كارت الأفقي: الاختيار بيفتح حوار الهارد سب على طول — علامة الاختيار الميتة اتشالت
                 val rows = ArrayList<TrRow>()
                 var note = "المحركات اللي مش بتاخد صور مش بتظهر هنا."
                 var cta = "ابدأ الترجمة"; var ctaAct: () -> Unit = { startNow() }
@@ -4275,7 +4129,7 @@ open class PlayerActivity : Activity(), Host {
                     if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }   // (v1720) تغيير الخيار بيمسح النتايج القديمة · (v1744) التغيير بيتسجّل
                     rows.add(keysRow(ve))
                     rows.addAll(toggleRows(ve)); rows.addAll(textRows(ve))
-                } else note = "مفيش محرك بيقبل صورة متاح. استخدم OCR / هارد سب."
+                } else note = "مفيش محرك بيقبل صورة متاح. استخدم الوضع الصوتي."
                 TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "مصدر الصورة", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct)
             } else {
                 // ===== الترجمة الصوتية (صفحات 1-4) =====
@@ -4493,7 +4347,6 @@ open class PlayerActivity : Activity(), Host {
                         background = GradientDrawable().apply { setColor(if (on) 0x244C8BFF else 0x0FFFFFFF); cornerRadius = ui.dp(14).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) colr else 0x24FFFFFF) }   // (v1710) كارت الموكاب: المختار أزرق شفاف 14%
                         addView(ui.text(label, 13f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
                         isFocusable = true; setOnClickListener {
-                            if (kind == "__ocr__") { close(); h.post { ocrDirect() }; return@setOnClickListener }   // (v1709) كارت OCR في تاب بصري
                             if (!on) selectEngine(kind)
                         }
                         layoutParams = LinearLayout.LayoutParams(-1, ui.dp(36)).apply { setMargins(ui.dp(1), ui.dp(1), ui.dp(1), ui.dp(1)) }
@@ -4532,7 +4385,6 @@ open class PlayerActivity : Activity(), Host {
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     for ((k, n) in kinds) cards.addView(engineCard(k, n))
-                    if (section == "visual") cards.addView(engineCard("__ocr__", "🔤 OCR / هارد سب"))   // (v1709 — علي) بصري = اختيارين: المحرك البصري + OCR
                     wrap.addView(boxedPanel(sttSel), LinearLayout.LayoutParams(0, -2, 1f))
                     wrap.addView(cards, LinearLayout.LayoutParams(ui.dp(if (land) 132 else 96), -2))
                     col.addView(wrap, LinearLayout.LayoutParams(-1, -2))
@@ -8454,16 +8306,16 @@ open class PlayerActivity : Activity(), Host {
                 val refSegs = engine.refiningSegs
                 val sentSegs = allSentSegs()   // (دمج v1081) أزرق = اتبعت ولسه ما رجعش — في كل الأوضاع (سريع · ٧٥/٢٥ · الأدق · متوازن)
                 pr.sent = sentSegs
-                pr.durSec = durMs / 1000.0; pr.cov = segCov; pr.pend = segPend; pr.refine = refSegs; pr.vis = (if (ocrOkSegs.isEmpty()) segVis else segVis + ocrOkSegs); pr.fail = ocrFailSegs; pr.buf = if (onlineSrc) ArrayList(bufSegs) else partBuf
+                pr.durSec = durMs / 1000.0; pr.cov = segCov; pr.pend = segPend; pr.refine = refSegs; pr.vis = segVis; pr.buf = if (onlineSrc) ArrayList(bufSegs) else partBuf
                 pr.invalidate()
-                if (miniBar.visibility == View.VISIBLE) { miniBar.played = frac; miniBar.durSec = durMs / 1000.0; miniBar.cov = segCov; miniBar.sent = sentSegs; miniBar.pend = segPend; miniBar.refine = refSegs; miniBar.vis = pr.vis; miniBar.fail = ocrFailSegs; miniBar.buf = pr.buf; miniBar.invalidate() }
+                if (miniBar.visibility == View.VISIBLE) { miniBar.played = frac; miniBar.durSec = durMs / 1000.0; miniBar.cov = segCov; miniBar.sent = sentSegs; miniBar.pend = segPend; miniBar.refine = refSegs; miniBar.vis = segVis; miniBar.buf = pr.buf; miniBar.invalidate() }
                 val tEl = PlayerLogic.clock(cur); val tDu = PlayerLogic.clock(durMs)
                 if (fullMode) { fsEl.text = tEl; fsDu.text = tDu } else { ctl.tEl.text = tEl; ctl.tDur.text = tDu }
                 val now = System.currentTimeMillis()
                 if (now - lastNotifAt >= 1000) { lastNotifAt = now; pushNotif() }
                 if (dirty && now - lastRefresh > 1000) { dirty = false; lastRefresh = now; refreshList(); curIdx = -2 }
                 visNow = (cur - offsetMs) / 1000.0
-                visOv.showBoxes(if (visHidden) emptyList() else (ocrScreenBoxes(cur / 1000.0) ?: visual.boxesAt(visNow, cur / 1000.0)))   // (v1694) visHidden = المستخدم سابها قديمة ومخفية
+                visOv.showBoxes(if (visHidden) emptyList() else visual.boxesAt(visNow, cur / 1000.0))   // (v1694) visHidden = المستخدم سابها قديمة ومخفية
                 val act = PlayerLogic.activeIndices(spStarts, spEnds, cur, offsetMs, 400L, 1).map { spMap[it] }   // (v158) كل متحدث بيظهر لوحده (الأحدث بس)
                 val sact = PlayerLogic.activeIndices(sdStarts, sdEnds, cur, offsetMs, 400L, 2).map { sdMap[it] }
                 // مراقبة العرض: لو جملة عدّى وقتها وأنا شغّال عادي ومظهرتش في act → اتسجلت في اللوج بتوقيتها ونصها
@@ -8550,9 +8402,9 @@ open class PlayerActivity : Activity(), Host {
                     val f = try { if (::engine.isInitialized) engine.fatal else null } catch (_: Throwable) { null }
                     if (engineStarted && !f.isNullOrEmpty()) { engineStarted = false; lastEngErr = f; updateTr(); LogStore.add("⛔ المحرك وقف: " + f); try { Notice.show(this@PlayerActivity, "⛔ " + f, 4000L) } catch (_: Throwable) {} }
                 }
-                run { val pc = covPct(); if (pc != trPct) { trPct = pc; updateTr() }; if (ocrPct + ocrCount * 1000 != lastOcrShown) { lastOcrShown = ocrPct + ocrCount * 1000; updateTr() }; val dn = dotsNow(); if (dn != lastDotsShown) { lastDotsShown = dn; updateTr() }; netStallWatch() }
+                run { val pc = covPct(); if (pc != trPct) { trPct = pc; updateTr() }; val dn = dotsNow(); if (dn != lastDotsShown) { lastDotsShown = dn; updateTr() }; netStallWatch() }
                 val visOnlyRun = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ١) في «بصري بس» الكبسولة اللي فوق كانت واقفة على «🔊 0% · 0 جملة» لأنها بتقرا من محرك الصوت الموقوف — دلوقتي بتعرض عداد البصري لما يكون هو اللي شغال
-                if (fullMode) { fsBadge.set(if (ocrPct >= 0 && !engineStarted) "📷 OCR " + ocrPct + "%" + (if (ocrCount > 0) " · " + ocrCount + " جملة" else "") else if (visOnlyRun) "👁 " + visual.count + " نص" + dotsNow() + " ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ""); fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun || ocrPct >= 0, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
+                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص" + dotsNow() + " ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ""); fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
                 if (fullMode && ::visual.isInitialized) {   // (v431) الجزء البصري المنفصل (👁 + الفاصل) بيظهر لما البصري يشتغل جنب الصوت — في «بصري بس» الكبسولة الأساسية بتعرضه (v1573)
                     val vOn = visual.running && !visOnlyRun; val vv = if (vOn) View.VISIBLE else View.GONE
                     if (visBadge.visibility != vv) visBadge.visibility = vv

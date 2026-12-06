@@ -128,7 +128,6 @@
         <service android:name=".AbRecvService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <activity android:name=".AbAskActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <service android:name=".LiveCaptionService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
-        <service android:name=".OcrProbeService" android:exported="false" android:process=":ocrprobe"/>   <!-- (v1749) اختبار تهيئة OCR في عملية منفصلة -->
         <service android:name=".BgService" android:exported="false" android:foregroundServiceType="dataSync" android:stopWithTask="false"/>
         <receiver android:name=".LiveWidget" android:exported="true" android:label="🔴 ترجمة حية">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>

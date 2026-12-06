@@ -186,7 +186,7 @@ class SenseEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host
     }
     override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
         // (v1695 — بطلب علي ١٠:٢٨م) الترجمة عبر الموزّع المركزي: المترجم اختيار معلن — مفيش مسار جوجل صامت جوه المحرك
-        return TrRouter.translate(texts, srcLang.ifBlank { "auto" }, log)
+        return TrRouter.translate(texts, srcLang.ifBlank { "auto" }, log, "sense")
     }
     override fun onClose() { if (h != 0L) { try { SvLib.nFree(h) } catch (_: Throwable) {}; h = 0L; hKey = "" } }
 }

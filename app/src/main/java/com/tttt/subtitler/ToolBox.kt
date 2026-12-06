@@ -14,7 +14,6 @@ object DnzLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun 
 object PncLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nAdd(h: Long, text: String): String }
 object DiaLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, seg: String, emb: String, threads: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pcm: FloatArray): String }
 object VadLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, model: String): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nSegs(h: Long, pcm: FloatArray): FloatArray? }
-object OcrLib { fun ensure(): Boolean = SvLib.ensure(); @JvmStatic external fun nLoad(libDir: String, det: String, rec: String, dictTxt: String, safe: Int): Long; @JvmStatic external fun nFree(h: Long); @JvmStatic external fun nRun(h: Long, pixels: IntArray, w: Int, ht: Int): String }
 
 /** (v1586) سجل محايد لزرار «جرّب» ومفتاح التشغيل في مركز التحميلات: أي أداة بتسجّل نفسها بالمعرّف والواجهة تعرض من غير ما تعرف اسمها */
 object ModelTry {
@@ -36,7 +35,6 @@ object ToolBox {
     const val DNZ_ID = "tool-gtcrn"
     const val PNC_ID = "tool-punct"
     const val DIA_ID = "tool-diar"
-    const val OCR_ID = "tool-ocr"
     private const val GRP = "🧰 أدوات ذكية (تحسين الترجمة والصوت)"
     private const val SEC = "🧰 أدوات ذكية"
     private const val SEC_D = "تحسينات اختيارية للترجمة والصوت — كل واحدة بتتنزّل لوحدها وبتشتغل من غير نت"
@@ -46,21 +44,17 @@ object ToolBox {
     fun punctOn(): Boolean = cfg.bool("punct", true)
     fun dnzOn(): Boolean = cfg.bool("dnz", false)
     fun diarOn(): Boolean = cfg.bool("diar", false)
-    fun ocrJa(): Boolean = cfg.bool("ocr_ja", false)
 
     private fun libsReady(): Boolean = try { SensePlug.libsDir() != null } catch (_: Throwable) { false }
     private fun libsPath(): String? = try { SensePlug.libsDir()?.absolutePath } catch (_: Throwable) { null }
     private fun ready(id: String): File? = ModelDl.byId(id)?.let { ModelDl.ready(it) }
-    @Volatile private var ocrGuardMsg = ""   // (v1724) سبب تعطيل الحارس
-    private fun lastErr(): String = if (ocrGuardMsg.isNotEmpty()) ocrGuardMsg else try { SvLib.nLastErr() } catch (_: Throwable) { "" }
+    private fun lastErr(): String = try { SvLib.nLastErr() } catch (_: Throwable) { "" }
 
     // ── مقابض الموديلات (بتتفتح مرة وتفضل للجلسة) ──
     @Volatile private var hDnz = 0L
     @Volatile private var hPnc = 0L
     @Volatile private var hDia = 0L
     @Volatile private var hVad = 0L
-    @Volatile private var hOcr = 0L
-    private var ocrRuns = 0   // (v1723 — تقرير كلود ج) عداد قراءات: أول nRun بيتسجّل قبل وبعد لتحديد مكان الكراش النيتف
 
     @Synchronized private fun dnzHandle(): Long {
         if (hDnz != 0L) return hDnz
@@ -94,50 +88,6 @@ object ToolBox {
         hVad = try { VadLib.nLoad(ld, vf.absolutePath) } catch (_: Throwable) { 0L }
         return hVad
     }
-    @Synchronized private fun ocrHandle(): Long {
-        if (hOcr != 0L) return hOcr
-        val ld = libsPath() ?: return 0L
-        val md = ready(OCR_ID) ?: return 0L
-        if (!OcrLib.ensure()) return 0L
-        val ja = ocrJa()
-        val recF = if (ja) "japan_rec.onnx" else "ch_rec_v4.onnx"
-        val dictF = if (ja) "japan_dict.txt" else "ppocr_keys_v1.txt"
-        val dictTxt = try { File(md, dictF).readText() } catch (_: Throwable) { "" }
-        if (dictTxt.length < 100) return 0L
-        // (v1710 — بطلب علي) كراش OCR الصامت (إغلاق فوري من غير لوج على Infinix/Android 16): الكراش النيتف في تحميل موديل تالف بيعدّي كل try/catch —
-        // بنسجّل الأحجام قبل التحميل (آخر سطر في اللوج الناجي بيحدد مكان الموت) وبنمنع التحميل لو ملف ناقص الحجم (تحميل متقطّع/قديم)
-        val detF = File(md, "det_v4.onnx"); val recFile = File(md, recF)
-        LogStore.add("📷 OCR: تحميل الموديلات · det=" + (detF.length() / 1024) + "KB · rec(" + recF + ")=" + (recFile.length() / 1024) + "KB · dict=" + dictTxt.length + " حرف")
-        if (detF.length() < 1_000_000L || recFile.length() < 1_000_000L) { LogStore.add("⚠ OCR: ملف موديل ناقص الحجم (تحميل متقطّع؟) — امسح «قراءة الترجمة المحروقة» من مركز الموديلات ونزّله من الأول"); return 0L }
-        // (v1724 — كراش nLoad على Infinix/MediaTek) حارس: علامة قبل التهيئة وبتتمسح بعدها — لو لقيناها تاني يبقى التهيئة قتلت التطبيق: مستوى ١ = وضع آمن (خيط واحد من غير arena/spinning/تحسين)، مستوى ٢ = OCR متعطّل برسالة واضحة بدل لوب كراش. مسح موديل OCR بيصفّر الحارس
-        val guard = File(md, ".ocr_guard"); val mark = File(md, ".ocr_loading")
-        var lvl = try { guard.readText().trim().toInt() } catch (_: Throwable) { 0 }
-        if (mark.exists()) { lvl = minOf(2, lvl + 1); try { guard.writeText(lvl.toString()); mark.delete() } catch (_: Throwable) {}; LogStore.add("⚠ OCR: التهيئة السابقة قفلت التطبيق — مستوى الحارس بقى " + lvl) }
-        // (v1744) أرضية الحارس محفوظة في Cfg (برّه فولدر الموديل فبتنجو من المسح): لو الجهاز وصل للتعطيل قبل كده، أول تحميل بعد ما المستخدم يمسح الموديل وينزّله يبدأ بالوضع الآمن (خيط واحد) بدل الوضع العادي اللي كرّش — «امسح ونزّل تاني» بقت إعادة ضبط صحيحة مش رجوع لنفس الكراش
-        if (lvl >= 2) try { Cfg.put("ocr_guard_floor", "1") } catch (_: Throwable) {}
-        val floor = try { Cfg.str("ocr_guard_floor", "0").trim().toInt() } catch (_: Throwable) { 0 }
-        if (lvl == 0 && floor >= 1) { lvl = 1; LogStore.add("🛡 OCR: التهيئة بالوضع الآمن — الجهاز ده وصل لتعطيل الحارس قبل كده") }
-        if (lvl >= 2) { ocrGuardMsg = "تهيئة OCR قفلت التطبيق مرتين على الجهاز ده — اتعطّل. امسح «قراءة الترجمة المحروقة» من المركز وحمّله تاني، أو ابعت اللوج"; LogStore.add("⛔ OCR: متعطّل (الحارس مستوى 2)"); return 0L }
-        // (v1749) اختبار التهيئة في عملية منفصلة قبل ما نفتح الموديل في العملية الرئيسية (مرة لكل مجموعة ملفات): لو ماتت هي، التطبيق يفضل حي وOCR يتعطّل برسالة
-        val sig = detF.length().toString() + "|" + recFile.length() + "|" + (if (ja) "ja" else "zh") + "|" + lvl
-        if (Cfg.str("ocr_probe_ok", "") != sig) {
-            LogStore.add("🧪 OCR: اختبار التهيئة في عملية منفصلة…")
-            val pr = try { OcrProbe.run(ld, detF.absolutePath, recFile.absolutePath, dictTxt, if (lvl >= 1) 1 else 0) } catch (_: Throwable) { null }
-            if (pr != null && !pr.ok) {
-                ocrGuardMsg = if (pr.crashed) "OCR: تهيئة الموديل بتقفل العملية على الجهاز ده (اتعزلت — التطبيق سليم). ابعت اللوج" else "OCR: التهيئة فشلت — " + pr.err
-                LogStore.add("⛔ " + ocrGuardMsg + (if (pr.err.isNotEmpty() && pr.crashed) " · " + pr.err else ""))
-                return 0L
-            }
-            if (pr != null) { try { Cfg.put("ocr_probe_ok", sig) } catch (_: Throwable) {}; LogStore.add("🧪 OCR: الاختبار المنفصل نجح") }
-        }
-        try { mark.writeText(System.currentTimeMillis().toString()) } catch (_: Throwable) {}
-        LogStore.add("📷 OCR: nLoad بيبدأ (تهيئة المحرك النيتف) · وضع " + (if (lvl >= 1) "آمن" else "عادي") + "…")   // (v1723 — تقرير كلود ج) الكراش بيموت بعد تحميل الموديلات: السطور دي بتحدد أنهي خطوة بالظبط
-        hOcr = try { OcrLib.nLoad(ld, detF.absolutePath, recFile.absolutePath, dictTxt, if (lvl >= 1) 1 else 0) } catch (_: Throwable) { 0L }
-        try { mark.delete() } catch (_: Throwable) {}   // (v1724) رجعنا حيّين = التهيئة ماقتلتش
-        if (hOcr == 0L) { val ne = try { SvLib.nLastErr() } catch (_: Throwable) { "" }; if (ne.isNotEmpty()) LogStore.add("⚠ " + ne) }   // (v1749) سبب فشل التهيئة (بما فيه الكراش النيتف المتمسك) في اللوج
-        LogStore.add("📷 OCR: nLoad خلص — handle=" + hOcr)
-        return hOcr
-    }
     /** (v1610) شرائح الكلام بالـVAD (ثواني أزواج بداية/نهاية) — لتخطّي الصمت في التشغيل. null لو الموديل مش جاهز أو فشل */
     fun vadSegs(pcm: FloatArray): FloatArray? {
         if (pcm.size < 16000) return null
@@ -150,11 +100,11 @@ object ToolBox {
 
     /** إعادة ضبط المقابض لو الموديلات اتمسحت/اتحدّثت */
     fun resetHandles() {
-        for (h in listOf(::hDnz to 1, ::hPnc to 2, ::hDia to 8, ::hVad to 16, ::hOcr to 32)) {
+        for (h in listOf(::hDnz to 1, ::hPnc to 2, ::hDia to 8, ::hVad to 16)) {
             val v = h.first.get()
             if (v != 0L) {
                 h.first.set(0L)
-                try { when (h.second) { 1 -> DnzLib.nFree(v); 2 -> PncLib.nFree(v); 8 -> DiaLib.nFree(v); 16 -> VadLib.nFree(v); 32 -> OcrLib.nFree(v) } } catch (_: Throwable) {}
+                try { when (h.second) { 1 -> DnzLib.nFree(v); 2 -> PncLib.nFree(v); 8 -> DiaLib.nFree(v); 16 -> VadLib.nFree(v) } } catch (_: Throwable) {}
             }
         }
         try { KaraokeTool.resetHandle() } catch (_: Throwable) {}
@@ -179,15 +129,6 @@ object ToolBox {
                         ModelDl.Part("https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx", "seg.int8.onnx", 1_400_000L),
                         ModelDl.Part("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34_LM.onnx", "wespeaker_resnet34_LM.onnx", 26_000_000L)),
                     45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "diar"),
-                ModelDl.Entry(OCR_ID, GRP, "📷 قراءة الترجمة المحروقة (OCR)", 27,
-                    "بيقرأ النص المحروق على صورة الفيديو — إنجليزي/صيني أو ياباني (مفتاح اختيار اللغة). محتاج مكتبات التشغيل", "Apache-2.0 (PaddleOCR/RapidOCR) — حر", "tool-ocr",
-                    listOf(
-                        ModelDl.Part("https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx", "det_v4.onnx", 4_000_000L),
-                        ModelDl.Part("https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx", "ch_rec_v4.onnx", 10_000_000L),
-                        ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/ppocr_keys_v1.txt", "ppocr_keys_v1.txt", 10_000L),   // (v1591) minBytes كان ١٠٠ ألف والملف الحقيقي ٢٦٢٥٠ — التحقق النهائي كان بيفشل دايمًا («الملف ناقص»)
-                        ModelDl.Part("https://huggingface.co/tobiichioriguchi/japan_PP-OCRv3_mobile_rec_onnx/resolve/main/inference.onnx", "japan_rec.onnx", 9_000_000L),
-                        ModelDl.Part("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/ppocr/utils/dict/japan_dict.txt", "japan_dict.txt", 10_000L)),   // (v1591) الحقيقي ١٧٣٣٢
-                    45, tint, "", false, SEC, SEC_D, tool = "burned", stage = "ocr"),
                 ModelDl.Entry(KaraokeTool.KARA_ID, GRP, "🎤 كاريوكي — فصل الصوت عن الموسيقى", 29,
                     "بيشيل صوت المطرب ويسيب الموسيقى (أو يطلّع الصوت بس) لأي أغنية على جهازك — من قايمة 🎙 في المشغّل. محتاج مكتبات التشغيل", "MIT (UVR — بنسب لـ UVR وفريقه) — حر", KaraokeTool.KARA_ID,
                     listOf(ModelDl.Part(KaraokeTool.MODEL_URL, KaraokeTool.MODEL_FILE, 29_000_000L)),
@@ -197,11 +138,9 @@ object ToolBox {
         ModelTry.toggles[DNZ_ID] = ModelTry.Toggle("تنقية قبل الفك المحلي", { dnzOn() }, { cfg.put("dnz", if (it) "1" else "0") })
         ModelTry.toggles[PNC_ID] = ModelTry.Toggle("ترقيم نص مونشاين/سينس", { punctOn() }, { cfg.put("punct", if (it) "1" else "0") })
         ModelTry.toggles[DIA_ID] = ModelTry.Toggle("تقسيم المتكلمين", { diarOn() }, { cfg.put("diar", if (it) "1" else "0") })
-        ModelTry.toggles[OCR_ID] = ModelTry.Toggle("OCR ياباني (بدل إنجليزي/صيني)", { ocrJa() }, { cfg.put("ocr_ja", if (it) "1" else "0"); try { OcrLib.nFree(hOcr) } catch (_: Throwable) {}; hOcr = 0L })
         ModelTry.testers[DNZ_ID] = { act, log -> tryTest(act, log, "dnz") }
         ModelTry.testers[PNC_ID] = { act, log -> tryTest(act, log, "pnc") }
         ModelTry.testers[DIA_ID] = { act, log -> tryTest(act, log, "dia") }
-        ModelTry.testers[OCR_ID] = { act, log -> tryTest(act, log, "ocr") }
         ModelTry.testers[SensePlug.VAD_ID] = { act, log -> tryTest(act, log, "vad") }
         ModelTry.testers[KaraokeTool.KARA_ID] = { act, log -> tryTest(act, log, "kara") }
     }
@@ -250,19 +189,17 @@ object ToolBox {
         fun st(dl: Boolean, on: Boolean, applies: Boolean): String = if (!dl) "⬇ مش منزّلة" else if (!on) "⏸ منزّلة بس مقفولة" else if (!applies) "✔ جاهزة · مش بتشتغل مع المحرك ده" else "✔ جاهزة وشغّالة"
         val n = { k: String -> usedN[k] ?: 0 }
         val dnzDl = ready(DNZ_ID) != null; val pncDl = ready(PNC_ID) != null; val diaDl = ready(DIA_ID) != null
-        val vadDl = vadModelPresent(); val ocrDl = ocrAvail()
+        val vadDl = vadModelPresent()
         return listOf(
             Tool("dnz", "🧹 تنقية الصوت", dnzDl && dnzOn() && aTools, st(dnzDl, dnzOn(), aTools), "قبل الإرسال/التفريغ · اتطبّقت " + n("dnz") + " مرة", aTools),
             Tool("vad", "🎙 كشف الصمت VAD", vadDl && local, st(vadDl, true, local), "فلتر هلوسة التفريغ على الجهاز + زرار تخطّي الصمت (مفيش قص للصوت نفسه) · اشتغل " + n("vad") + " مرة", local),   // (v1694) الاسم كان «قص الصمت» والفعلي كشف بس — عيب 18
             Tool("punct", "✒ ترقيم", pncDl && punctOn() && (simple || aTools), st(pncDl, punctOn(), simple || aTools), "إنجليزي/صيني قبل الترجمة · اتضاف في " + n("punct") + " دفعة", simple || aTools),
-            Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "التفريغ على الجهاز · اشتغل " + n("diar") + " مرة", local),
-            Tool("ocr", "📷 OCR", ocrDl, if (ocrDl) "✔ جاهز · متاح كمصدر هارد صب" else "⬇ مش منزّل", "ترجمة الهارد صب + قراءة الشاشة", false))   // (v1696 — بطلب علي) OCR مش أداة تصحيح صوت: مدخله من قسم الترجمة البصرية
+            Tool("diar", "🗣 تقسيم المتكلمين", diaDl && diarOn() && local, st(diaDl, diarOn(), local), "التفريغ على الجهاز · اشتغل " + n("diar") + " مرة", local))
     }
     /** سطر لوج لكل أداة في CheckLog: حالتها واستخدامها الفعلي */
     fun logAll(engId: String) {
         try { for (t in status(engId)) CheckLog.check(CheckLog.TOPIC_PLAYER, "tool." + t.key, t.name, "الأداة تتنادى في مسار الترجمة", t.state + " · " + t.useNote, t.ok) } catch (_: Throwable) {}
     }
-    fun ocrAvail(): Boolean = MlOcr.available()   // (v1751) ML Kit جوه الـAPK: مفيش مكتبات ولا موديل بيتنزّل
 
     // ── الربط في مسار الترجمة (بتتنده من SimpleEngine) ──
 
@@ -369,9 +306,6 @@ object ToolBox {
     }
 
 
-    /** OCR على صورة. بيرجّع النص المقروء (أو رسالة خطأ تبدأ بـ⚠) */
-    fun ocrRead(bmp: Bitmap): String = MlOcr.read(bmp)   // (v1751) كان RapidOCR native؛ دلوقتي ML Kit (MlOcr.kt)
-
     // ── أزرار «جرّب» — عينات مصنوعة محليًا ونتيجة ظاهرة ──
     private fun tone(sec: Double, hz: Double, noise: Double = 0.0): FloatArray {
         val n = (sec * 16000).toInt()
@@ -424,16 +358,6 @@ object ToolBox {
                         val ls = raw.split("\n").filter { it.isNotBlank() }
                         if (ls.isNotEmpty()) log("✅ المتكلمين شغّال: ${ls[0]} متكلم · ${ls.size - 1} مقطع (عينة صناعية بنغمتين — الأرقام تقريبية)")
                         else log("⚠ المتكلمين رجّع فاضي — جرّب «إعادة تحميل»")
-                    }
-                    "ocr" -> {
-                        val bmp = Bitmap.createBitmap(420, 120, Bitmap.Config.ARGB_8888)
-                        val cv = android.graphics.Canvas(bmp)
-                        cv.drawColor(android.graphics.Color.WHITE)
-                        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 72f }
-                        cv.drawText("HELLO 123", 20f, 85f, p)
-                        val r = ocrRead(bmp)
-                        if (!r.startsWith("⚠") && r.uppercase().contains("HELLO")) log("✅ OCR شغّال: قرا «$r» من صورة اتكتب عليها HELLO 123")
-                        else log("⚠ OCR قرا «$r» والمتوقع HELLO 123")
                     }
                 }
             } catch (t: Throwable) { log("⚠ التجربة فشلت: " + (t.message ?: t.javaClass.simpleName).take(120)) }

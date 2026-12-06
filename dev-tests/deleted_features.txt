@@ -22,3 +22,18 @@ SourceMode.HYBRID
 HARDHYBRID
 langAskedUri # علامة ميتة (بتتكتب ومابتتقريش) — اتشالت مع تخطّي أسئلة الشيت · v1711
 tr_vis_src # علامة OCR في الشيت الطولي — الشريحة بتفتح الحوار على طول · v1711
+MlOcr # OCR اتشال بقرار علي · v1759
+HardOcr # OCR اتشال بقرار علي · v1759
+OcrProbe # OCR اتشال بقرار علي · v1759
+OcrProbeService # OCR اتشال بقرار علي · v1759
+OcrLib # OCR اتشال بقرار علي · v1759
+ocrAvail # OCR اتشال بقرار علي · v1759
+ocrRead # OCR اتشال بقرار علي · v1759
+ocr_lang # OCR اتشال بقرار علي · v1759
+ocr_scope # OCR اتشال بقرار علي · v1759
+ocr_ja # OCR اتشال بقرار علي · v1759
+ocr_guard_floor # OCR اتشال بقرار علي · v1759
+ocr_probe_ok # OCR اتشال بقرار علي · v1759
+ocrScreenJob # OCR اتشال بقرار علي · v1759
+ocrDirect # OCR اتشال بقرار علي · v1759
+ocrCurrentFrame # OCR اتشال بقرار علي · v1759

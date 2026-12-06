@@ -15,8 +15,19 @@ object TrRouter {
     fun autoTranslate(): Boolean = Cfg.str(AUTO_KEY, "1") != "0"
     fun setAutoTranslate(on: Boolean) { Cfg.put(AUTO_KEY, if (on) "1" else "0"); LogStore.add("🌍 ترجمة النص المفرغ: " + (if (on) "تلقائي بالمترجم المختار" else "تفريغ بس")) }
 
-    fun chosen(): String = Cfg.str(CFG_KEY, "google").ifBlank { "google" }
-    fun set(id: String) { Cfg.put(CFG_KEY, id); LogStore.add("🌍 مترجم التفريغ: " + label(id)) }
+    private fun engKey(eng: String): String = CFG_KEY + "." + eng
+    /** (v1759 — بطلب علي) مترجم التفريغ لكل محرك على حدة (مونشاين/سينس فويس): اختيار المحرك لو متحدد، وإلا الافتراضي العام من إعدادات الترجمة */
+    fun chosen(eng: String = ""): String {
+        val own = if (eng.isNotBlank()) Cfg.str(engKey(eng), "") else ""
+        return if (own.isNotBlank()) own else Cfg.str(CFG_KEY, "google").ifBlank { "google" }
+    }
+    /** هل المحرك ده له اختيار مترجم خاص بيه (مش تابع للافتراضي)؟ */
+    fun hasOwn(eng: String): Boolean = eng.isNotBlank() && Cfg.str(engKey(eng), "").isNotBlank()
+    /** eng فاضي = الافتراضي العام · id فاضي مع eng = رجّع المحرك يتبع الافتراضي */
+    fun set(id: String, eng: String = "") {
+        if (eng.isBlank()) Cfg.put(CFG_KEY, id) else Cfg.put(engKey(eng), id)
+        LogStore.add("🌍 مترجم التفريغ" + (if (eng.isBlank()) " (الافتراضي)" else " ($eng)") + ": " + (if (id.isBlank()) "زي الافتراضي" else label(id)))
+    }
 
     fun label(id: String): String = when (id) {
         "google" -> "🌐 جوجل ترانسليت (أونلاين · مجاني)"
@@ -43,9 +54,9 @@ object TrRouter {
     }
 
     /** ترجمة نصوص للعربي بالمترجم المختار. خيط خلفي. مفيش fallback صامت. */
-    fun translate(texts: List<String>, srcLang: String, log: (String) -> Unit): List<String?> {
+    fun translate(texts: List<String>, srcLang: String, log: (String) -> Unit, eng: String = ""): List<String?> {
         if (!autoTranslate()) { log("ℹ إعداد «ترجمة النص المفرغ» = تفريغ بس — من غير ترجمة"); return texts }   // (v1755)
-        val id = chosen()
+        val id = chosen(eng)
         return translateAs(id, texts, srcLang, log)
     }
 
