@@ -186,7 +186,7 @@ class MoonEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host:
         val dual = MoonPlug.model2Active() != null   // (v1569) وضع اللغتين: المصدر تلقائي لأن النصوص مختلطة
         if (!dual && MoonPlug.activeModel().lang == "ar") { log("ℹ موديل عربي: التفريغ بس من غير ترجمة"); return texts }
         // (v1695 — بطلب علي ١٠:٢٨م) الترجمة عبر الموزّع المركزي: المترجم اختيار معلن (جوجل/ML Kit أوفلاين/محرك مفاتيح) — مفيش مسار جوجل صامت جوه المحرك
-        return TrRouter.translate(texts, if (dual) "auto" else MoonPlug.activeModel().lang, log, id)
+        return TrRouter.translate(texts, if (dual) "auto" else MoonPlug.activeModel().lang, log, MoonPlug.id)
     }
     override fun onClose() { tr = null; trPath = ""; tr2 = null; tr2Path = "" }
 }
