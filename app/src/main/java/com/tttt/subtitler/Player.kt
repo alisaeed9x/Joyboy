@@ -1238,6 +1238,10 @@ open class PlayerActivity : Activity(), Host {
 
     // ===== (v746) ترجمة أونلاين + صيد من المتصفح + ضبط توقيت تلقائي =====
     @Volatile private var netBusy = ""
+    @Volatile private var taskCancel = false   // (v1752) إيقاف شغلانة الـOCR (هارد صب) من سؤال البوابة
+    @Volatile private var taskCancellable = false
+    @Volatile private var syncDeferred = false   // (v1752) تبديل محرك اتأجّل لحد ما الشغلانة تخلص
+    @Volatile private var gateBlocked = false   // (v1752) آخر استدعاء لبوابة البدء اتمنع/اتسأل
     @Volatile private var netSess: SubOnline.Session? = null
     @Volatile private var alignBusy = false
     private var vnKey = ""; private var vnVal = Pair("", "")
@@ -1403,12 +1407,12 @@ open class PlayerActivity : Activity(), Host {
         if (!::engine.isInitialized || !engineReady) { say("المحرك لسه بيحمّل — جرّب كمان لحظة"); return }
         val dur = try { player.duration / 1000.0 } catch (_: Throwable) { 0.0 }
         if (dur <= 1.0) { say("مدة الفيديو لسه مش معروفة — جرّب بعد ما يشتغل"); return }
-        netBusy = "📷 بقرا الهارد صب…"; alignBusy = true
+        netBusy = "📷 بقرا الهارد صب…"; alignBusy = true; taskCancel = false; taskCancellable = true
         LogStore.add("🔤 هارد صب OCR: بدأ · " + (if (translator == null) "تفريغ بس" else "تفريغ + ترجمة ($translator)") + " · " + dur.toInt() + "ث")
         Thread {
             var ok = false
             try {
-                val res = HardOcr.run(applicationContext, u, dur, 1.0, { isFinishing || isDestroyed }) { p -> sfNote("📷 بقرا الهارد صب… " + p + "%", 2500L) }
+                val res = HardOcr.run(applicationContext, u, dur, 1.0, { isFinishing || isDestroyed || taskCancel }) { p -> sfNote("📷 بقرا الهارد صب… " + p + "%", 2500L) }
                 if (isFinishing || isDestroyed) return@Thread
                 if (res.error.isNotEmpty() && res.cues.isEmpty()) { sfNote("⚠ OCR: " + res.error.take(90), 7000L); return@Thread }
                 if (res.cues.isEmpty()) { sfNote("📷 ما لقيتش نص محروق في الفيديو ده", 5000L); return@Thread }
@@ -1427,7 +1431,7 @@ open class PlayerActivity : Activity(), Host {
                 sfNote("✅ اتستخرج " + res.cues.size + " سطر بالـOCR (اتقرا " + res.reads + " من " + res.frames + " فريم). ما اتجرّبش على جهاز", 6000L)
                 ok = true
             } catch (e: Throwable) { LogStore.err("Player:hardOcr", e); sfNote("⚠ فشل OCR: " + (e.message ?: "").take(60), 6000L) }
-            finally { alignBusy = false; netBusy = "" }
+            finally { alignBusy = false; netBusy = ""; taskCancellable = false; if (syncDeferred) runOnUiThread { try { syncDeferred = false; syncSessionToEngine() } catch (_: Throwable) {} } }
             if (ok && translator != null) runOnUiThread { try { trTranscriptWith(translator) } catch (_: Throwable) {} }
         }.also { it.isDaemon = true; it.name = "hard-ocr" }.start()
     }
@@ -4087,6 +4091,7 @@ open class PlayerActivity : Activity(), Host {
         fun closeSheet() { try { dlg.dismiss() } catch (_: Throwable) {} }
         fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }
         fun selectEng(kind: String, origin: TrState.Origin = TrState.Origin.USER) {
+            if (origin == TrState.Origin.USER && EngineRegistry.current().id == kind) return   // (v1752) نفس المحرك: مفيش كتابة إعدادات ولا إعادة بناء (كل ضغطة كانت ٤٠-٦٠ كتابة)
             TrState.setEngine(kind, origin).let { b -> say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1711 — مراجع علي ٧) الرسالة حسب نوع المحرك
             loadEng(kind)
             if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }
@@ -4230,6 +4235,7 @@ open class PlayerActivity : Activity(), Host {
                 }
 
                 fun selectEngine(kind: String, origin: TrState.Origin = TrState.Origin.USER) {
+                    if (origin == TrState.Origin.USER && EngineRegistry.current().id == kind) { again(); return }   // (v1752) نفس المحرك: مفيش كتابة إعدادات ولا إعادة بناء
                     TrState.setEngine(kind, origin).let { b -> say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1491) الاختيار بيتكتب في engine_id · (v1711) الرسالة حسب النوع
                     loadEng(kind)   // (v1440) المحرك بيرجّع سرعته ولهجته المحفوظة
                     if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }   // (v1532) محرك من غير لهجة: رجوع لفصحى بدل وضع لهجة ميت
@@ -4583,9 +4589,10 @@ open class PlayerActivity : Activity(), Host {
             val prevOnly = if (audioPlan) false else try { TrWizard.savedPlan()?.only ?: false } catch (_: Throwable) { false }   // (v1733 — 2d) الصوتي: ترجمة صريحة · البصري: بيحتفظ بالمحفوظ
             val savePl = TrWizard.Plan("online", TrWizard.CURRENT, "", "", blk.id, dia = dia, only = prevOnly)
             try { TrWizard.save(savePl) } catch (e: Throwable) { LogStore.err("Player:engineSave", e) }
+            gateBlocked = false
             runPlan(pl)
             try { applyChromeFn() } catch (_: Throwable) {}
-            if (audioPlan) say("ترجمة " + blk.label() + " — الباتشات بتتبعت بإعداداته (" + blk.audioModeName(mid) + ")")   // (v1568) في البصري بس runVisualOnly بيقول رسالته
+            if (audioPlan && !gateBlocked) say("ترجمة " + blk.label() + " — الباتشات بتتبعت بإعداداته (" + blk.audioModeName(mid) + ")")   // (v1568) في البصري بس runVisualOnly بيقول رسالته
         } catch (e: Throwable) { LogStore.err("Player:engineStart", e); say("تعذّر بدء الترجمة") }
     }
 
@@ -8955,6 +8962,7 @@ open class PlayerActivity : Activity(), Host {
         if (remote || !::engine.isInitialized || sessPlugId.isEmpty()) return
         val id = EngineRegistry.current().id
         if (sessPlugId == id) return
+        if (alignBusy || netBusy.isNotEmpty()) { if (!syncDeferred) LogStore.add("⏸ تبديل المحرك اتأجّل — شغلانة شغّالة (OCR/ترجمة نص) والجلسة مش هتتبني دلوقتي"); syncDeferred = true; return }   // (v1752 — بطلب علي) مفيش إعادة بناء جلسة وإعادة فتح فيديو والـOCR شغّال
         val wasStarted = engineStarted   // (v1580) التبديل أثناء تشغيل فعلي: الجديد يكمل لوحده
         LogStore.add("🔁 المحرك اتغيّر (" + sessPlugId + " ← " + id + ") — بنبني جلسة جديدة للمحرك المختار")
         try { engineStarted = false; fastTr = null; trPct = 0 } catch (_: Throwable) {}
@@ -10515,6 +10523,16 @@ open class PlayerActivity : Activity(), Host {
         return k
     }
     private fun kindLabel(k: Set<String>): String = k.joinToString(" + ") { when (it) { "audio" -> "🎙 ترجمة صوتية"; "visual" -> "👁 بصري"; "file" -> "💬 ترجمة ملف"; else -> "⏳ شغلانة (OCR/ترجمة نص)" } }
+    /** (v1752) بيطلب إيقاف شغلانة الـOCR وبيستنى (لحد ~١٠ث) لحد ما تخلص قبل ما يكمّل */
+    private fun stopTask(then: () -> Unit) {
+        taskCancel = true; LogStore.add("🚦 إيقاف شغلانة OCR بطلب المستخدم")
+        Thread {
+            var n = 0
+            while ((alignBusy || netBusy.isNotEmpty()) && n < 100) { try { Thread.sleep(100) } catch (_: InterruptedException) { break }; n++ }
+            if (alignBusy || netBusy.isNotEmpty()) { runOnUiThread { say("⏳ الـOCR لسه بيقفل — جرّب كمان لحظة") }; return@Thread }
+            runOnUiThread { then() }
+        }.apply { isDaemon = true }.start()
+    }
     private fun stopRuns(k: Set<String>) {
         try { if ("audio" in k) pauseTranslate() } catch (_: Throwable) {}
         try { if ("visual" in k && ::visual.isInitialized) { visual.stop(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}
@@ -10523,13 +10541,24 @@ open class PlayerActivity : Activity(), Host {
     }
     /** true = لازم المتصل يرجع (اتعرض سؤال أو اتمنع البدء)؛ false = كمّل البدء. again بتتنادى بعد موافقة المستخدم */
     private fun startGateAsk(want: Set<String>, auto: Boolean, again: () -> Unit): Boolean {
+        val blocked = startGateAskCore(want, auto, again)
+        gateBlocked = blocked   // (v1752) engineStart مابيقولش «ترجمة…» لو البدء اتمنع
+        return blocked
+    }
+    private fun startGateAskCore(want: Set<String>, auto: Boolean, again: () -> Unit): Boolean {
         if (remote || want.isEmpty()) return false
         val running = runningKinds()
         val conflict = running - want
         if (conflict.isNotEmpty()) {
             LogStore.add("🚦 بدء " + kindLabel(want) + " والشغّال " + kindLabel(running))
             if (auto) return true
-            if ("file" in conflict || "task" in conflict) { say("⏳ فيه " + kindLabel(conflict) + " شغّالة — استنى تخلص الأول"); return true }
+            if ("file" in conflict || ("task" in conflict && !taskCancellable)) { say("⏳ فيه " + kindLabel(conflict) + " شغّالة — استنى تخلص الأول"); return true }
+            if ("task" in conflict && "file" !in conflict) {   // (v1752 — بطلب علي) شغلانة OCR: نفس زرار «أوقفها وابدأ» بتاع الصوتي والبصري
+                if (!readyDlgGuard()) return true
+                readyDlg = shConfirm("⚠ فيه شغلانة OCR شغّالة", "شغّال دلوقتي: " + kindLabel(conflict) + ".\nأوقف الـOCR وابدأ الجديدة؟ (اللي اتقرا لحد دلوقتي بيتطبّق)",
+                    listOf(ShBtn("⏹ أوقف الـOCR وابدأ", SH_BLUE) { stopTask { val rest = conflict - "task"; if (rest.isNotEmpty()) stopRuns(rest); h.post { again() } } }, ShBtn("لأ، سيبها", SH_GRAY) { }))
+                return true
+            }
             if (!readyDlgGuard()) return true
             readyDlg = shConfirm("⚠ فيه ترجمة شغّالة", "شغّال دلوقتي: " + kindLabel(conflict) + ".\nالفيديو ده بيشتغل عليه ترجمة واحدة بس في المرة. أوقف الشغّالة وابدأ الجديدة؟",
                 listOf(ShBtn("⏹ أوقفها وابدأ", SH_BLUE) { stopRuns(conflict); h.post { again() } }, ShBtn("لأ، سيبها", SH_GRAY) { }))

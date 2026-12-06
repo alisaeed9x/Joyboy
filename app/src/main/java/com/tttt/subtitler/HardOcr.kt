@@ -33,7 +33,7 @@ object HardOcr {
         var curText = ""; var curNorm = ""; var curStart = 0.0
         var prevSig: IntArray? = null; var prevRead = ""
         var errs = 0; var t = 0.0
-        var frames = 0; var reads = 0
+        var frames = 0; var reads = 0; var calls = 0; var lastTxt = ""   // (v1752) عدّادات للوج: استدعاءات OCR الفعلية وآخر نص اتقرا
         var lastPct = -1
         fun close(end: Double) {
             if (curNorm.length >= 2 && end - curStart >= 0.8) out.add(SubFileTr.Cue(curStart, end, curText))
@@ -43,7 +43,7 @@ object HardOcr {
             while (t < durSec && !cancel()) {
                 val pct = if (durSec > 0) (t * 100 / durSec).toInt() else 0
                 progress(pct)
-                if (pct / 25 > lastPct) { lastPct = pct / 25; LogStore.add("📷 OCR: وصل " + (lastPct * 25) + "% · فريم " + frames + " · اتقرا " + reads) }   // (v1710)
+                if (pct / 5 > lastPct) { lastPct = pct / 5; LogStore.add("📷 OCR: وصل " + (lastPct * 5) + "% · فريم " + frames + " · استدعاء OCR " + calls + " · نصوص مقروءة " + reads + (if (lastTxt.isNotEmpty()) " · آخر نص «" + lastTxt.take(24) + "»" else "")) }   // (v1710) · (v1752) كل ٥٪ بعدّاد النصوص
                 val frame = try { r.getFrameAtTime((t * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) } catch (_: Throwable) { null }
                 if (frame != null) {
                     frames++
@@ -54,12 +54,13 @@ object HardOcr {
                     val txt: String
                     if (same(prevSig, sg)) txt = prevRead
                     else {
+                        calls++
                         val raw = ToolBox.ocrRead(crop)
                         if (raw.startsWith("⚠")) {
                             errs++
                             if (errs >= 3) { close(t); return Result(out, raw.removePrefix("⚠").trim(), frames, reads) }
                             txt = ""
-                        } else { errs = 0; txt = if (raw.startsWith("（")) "" else raw.replace("\n", " ").trim(); if (txt.isNotEmpty()) reads++ }
+                        } else { errs = 0; txt = if (raw.startsWith("（")) "" else raw.replace("\n", " ").trim(); if (txt.isNotEmpty()) { reads++; lastTxt = txt } }
                     }
                     prevSig = sg; prevRead = txt
                     val n = norm(txt)
