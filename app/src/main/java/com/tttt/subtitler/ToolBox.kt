@@ -262,7 +262,7 @@ object ToolBox {
     fun logAll(engId: String) {
         try { for (t in status(engId)) CheckLog.check(CheckLog.TOPIC_PLAYER, "tool." + t.key, t.name, "الأداة تتنادى في مسار الترجمة", t.state + " · " + t.useNote, t.ok) } catch (_: Throwable) {}
     }
-    fun ocrAvail(): Boolean = libsReady() && ready(OCR_ID) != null
+    fun ocrAvail(): Boolean = MlOcr.available()   // (v1751) ML Kit جوه الـAPK: مفيش مكتبات ولا موديل بيتنزّل
 
     // ── الربط في مسار الترجمة (بتتنده من SimpleEngine) ──
 
@@ -370,22 +370,7 @@ object ToolBox {
 
 
     /** OCR على صورة. بيرجّع النص المقروء (أو رسالة خطأ تبدأ بـ⚠) */
-    fun ocrRead(bmp: Bitmap): String {
-        val h = ocrHandle()
-        if (h == 0L) return "⚠ OCR مش جاهز: " + (if (!libsReady()) "نزّل «مكتبات التشغيل» من المركز" else if (ready(OCR_ID) == null) "نزّل «قراءة الترجمة المحروقة» من المركز" else "فشل التهيئة: " + lastErr().take(100))
-        var b = bmp
-        if (b.config != Bitmap.Config.ARGB_8888) b = try { b.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return "⚠ صيغة لقطة الفيديو مش مدعومة للـOCR"   // (v1710)
-        val mx = maxOf(b.width, b.height)
-        if (mx > 1280) { val s = 1280f / mx; b = Bitmap.createScaledBitmap(b, (b.width * s).toInt(), (b.height * s).toInt(), true) }
-        val px = IntArray(b.width * b.height)
-        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
-        val first = ocrRuns == 0
-        if (first) LogStore.add("📷 OCR: أول nRun بيبدأ (أول قراءة فعلية للمحرك)…")   // (v1723)
-        val r = try { OcrLib.nRun(h, px, b.width, b.height).ifBlank { "（مفيش نص متعرّف عليه）" } } catch (t: Throwable) { "⚠ OCR فشل: " + (t.message ?: "").take(60) }
-        if (first) LogStore.add("📷 OCR: أول nRun خلص")
-        ocrRuns++
-        return r
-    }
+    fun ocrRead(bmp: Bitmap): String = MlOcr.read(bmp)   // (v1751) كان RapidOCR native؛ دلوقتي ML Kit (MlOcr.kt)
 
     // ── أزرار «جرّب» — عينات مصنوعة محليًا ونتيجة ظاهرة ──
     private fun tone(sec: Double, hz: Double, noise: Double = 0.0): FloatArray {
@@ -441,7 +426,6 @@ object ToolBox {
                         else log("⚠ المتكلمين رجّع فاضي — جرّب «إعادة تحميل»")
                     }
                     "ocr" -> {
-                        val h = ocrHandle(); if (h == 0L) { log("⚠ فشل التهيئة: " + lastErr().take(100)); return@Thread }
                         val bmp = Bitmap.createBitmap(420, 120, Bitmap.Config.ARGB_8888)
                         val cv = android.graphics.Canvas(bmp)
                         cv.drawColor(android.graphics.Color.WHITE)
@@ -449,7 +433,7 @@ object ToolBox {
                         cv.drawText("HELLO 123", 20f, 85f, p)
                         val r = ocrRead(bmp)
                         if (!r.startsWith("⚠") && r.uppercase().contains("HELLO")) log("✅ OCR شغّال: قرا «$r» من صورة اتكتب عليها HELLO 123")
-                        else log("⚠ OCR قرا «$r» والمتوقع HELLO 123 — لو المفتاح على ياباني بدّله، أو جرّب «إعادة تحميل»")
+                        else log("⚠ OCR قرا «$r» والمتوقع HELLO 123")
                     }
                 }
             } catch (t: Throwable) { log("⚠ التجربة فشلت: " + (t.message ?: t.javaClass.simpleName).take(120)) }
