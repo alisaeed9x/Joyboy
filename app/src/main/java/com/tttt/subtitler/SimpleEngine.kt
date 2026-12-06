@@ -24,6 +24,10 @@ abstract class SimpleEngine(
     protected open fun onClose() {}
     /** (v1568) false = مفيش تثبيت للغة الجلسة (وضع «متعدد»): كل مقطع بيكتشف لغته وبيترجم منها */
     protected open fun langLock(): Boolean = true
+    /** (v1761) false = المحرك مابيعتمدش على الصوت (قراءة هاردسب من الفريمات): أدوات الصوت (تنقية/متكلمين/هلوسة/ترقيم) مابتتطبقش */
+    protected open fun audioTools(): Boolean = true
+    /** (v1761) الجلسة بتتوقف/اتقفلت — المحركات الطويلة بتخرج من المقطع بدري */
+    protected fun stopping(): Boolean = stopFlag || closed
 
     private val store: Store? = store0?.forNs(engId)
     private val lock = Any()
@@ -238,11 +242,11 @@ abstract class SimpleEngine(
             if (w == null || w.silent) { synchronized(lock) { doneC.add(i); failedC.remove(i) }; if (!sticky && only < 0) cursor = i + 1; persist(); host.changed(); return }
             val t0 = System.currentTimeMillis()
             var wBytes = w.bytes; var wDur = w.durSec
-            try { val pre = ToolBox.preAsr(engId, w.bytes, { host.log(it) }); if (pre != null) { wBytes = pre.first; wDur = pre.second } } catch (_: Throwable) {}   // (v1586) تنقية GTCRN قبل التفريغ (v1694: التعليق كان بيقول «+ قص الصمت VAD» وده مش بيحصل هنا — عيب 18)
+            if (audioTools()) try { val pre = ToolBox.preAsr(engId, w.bytes, { host.log(it) }); if (pre != null) { wBytes = pre.first; wDur = pre.second } } catch (_: Throwable) {}   // (v1586) تنقية GTCRN قبل التفريغ (v1694: التعليق كان بيقول «+ قص الصمت VAD» وده مش بيحصل هنا — عيب 18)
             val (dl, segs0) = transcribe(wBytes, wDur, srcLang, { host.log(it) })
             if (langLock() && srcLang.isEmpty() && dl.isNotBlank() && segs0.count { it.text.isNotBlank() } >= 3 && segs0.map { it.text.trim().lowercase() }.distinct().size >= 3) { srcLang = dl; host.log("🔒 لغة الكلام اتثبّتت للجلسة: " + dl) }   // (v1568) langLock=false («متعدد») = كل مقطع بلغته · (v1582) شرط 3 نصوص مختلفة: رد منهار (20×«أنت») كان بيثبّت لغة الهلوسة ويكبّرها في باقي الجلسة
-            val segs = try { ToolBox.tagSpeakers(engId, wBytes, ToolBox.cleanHallucinations(engId, wBytes, segs0.filter { it.text.isNotBlank() }, { host.log(it) }), { host.log(it) }) } catch (_: Throwable) { segs0.filter { it.text.isNotBlank() } }   // (v1586) تقسيم المتكلمين
-            val texts = try { ToolBox.punctuate(segs.map { it.text.trim() }, srcLang.ifBlank { dl }, { host.log(it) }) } catch (_: Throwable) { segs.map { it.text.trim() } }   // (v1586) ترقيم قبل الترجمة (en/zh)
+            val segs = if (!audioTools()) segs0.filter { it.text.isNotBlank() } else try { ToolBox.tagSpeakers(engId, wBytes, ToolBox.cleanHallucinations(engId, wBytes, segs0.filter { it.text.isNotBlank() }, { host.log(it) }), { host.log(it) }) } catch (_: Throwable) { segs0.filter { it.text.isNotBlank() } }   // (v1586) تقسيم المتكلمين
+            val texts = if (!audioTools()) segs.map { it.text.trim() } else try { ToolBox.punctuate(segs.map { it.text.trim() }, srcLang.ifBlank { dl }, { host.log(it) }) } catch (_: Throwable) { segs.map { it.text.trim() } }   // (v1586) ترقيم قبل الترجمة (en/zh)
             val tr: List<String?> = if (texts.isEmpty()) emptyList() else if (transOnly) texts else {
                 var r = translate(texts, srcLang.ifBlank { dl }, convDialect, { host.log(it) })
                 if (r.any { it == null }) {

@@ -163,6 +163,7 @@ class FileSource(
     @Volatile private var closed = false
     private val slots = java.util.concurrent.Semaphore(if (uri != null) 2 else 4)   // أقصى عدد فك متوازي (محلي أخف من الشبكة)
     override fun setPreRoll(sec: Double) { preRollUs = (sec * 1_000_000).toLong() }
+    override fun mediaLoc(): MediaLoc? = MediaLoc(uri, url, hdr)   // (v1761) قراءة الهاردسب
 
     private fun openNew(): MediaExtractor {
         var e = MediaExtractor()

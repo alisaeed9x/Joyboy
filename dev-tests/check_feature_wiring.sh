@@ -43,7 +43,7 @@ NC=$(grep -c 'Cfg\.snapshot()' "$SRC/Player.kt" 2>/dev/null || echo 0)
 OWN=$(bash dev-tests/check_decision_owners.sh 2>&1) || RED=$(printf '%s\n%s\n' "$RED" "$OWN")
 
 # 7) المترجم الخارجي موحّد: محرّكات التفريغ بتعدّي على TrRouter وممنوع النداء المباشر لـ GFreeTr — عيب 1 (Fallback-Hijack)
-for f in EngMoon.kt EngSenseVoice.kt; do
+for f in EngFrameText.kt EngSenseVoice.kt; do
   grep -q 'TrRouter.translate' "$SRC/$f" 2>/dev/null || RED=$(printf '%s\n%s\n' "$RED" "$f بتترجم من غير TrRouter")
   grep -q 'GFreeTr\.translate' "$SRC/$f" 2>/dev/null && RED=$(printf '%s\n%s\n' "$RED" "$f لسه بينادى GFreeTr.translate مباشرة")
 done

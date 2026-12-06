@@ -10,7 +10,7 @@ object EngineList {
         val l = ArrayList<EnginePlug>(4)
         try { l.add(GemPlug) } catch (_: Throwable) {}
         try { l.add(GroqPlug) } catch (_: Throwable) {}
-        try { l.add(MoonPlug) } catch (_: Throwable) {}
+        try { l.add(FrameTextPlug) } catch (_: Throwable) {}   // (v1761) قراءة الهاردسب بـ ML Kit (بديل OCR) — ترجمتها عبر TrRouter
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
         l
     }

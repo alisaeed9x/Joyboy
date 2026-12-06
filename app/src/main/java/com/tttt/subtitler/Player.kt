@@ -1483,20 +1483,6 @@ open class PlayerActivity : Activity(), Host {
         }
     }
 
-    /** (v1695 — بطلب علي ١٠:٢٨م) «دي موديلات تفريغ بس — تترجم بإيه؟»: جوجل · جيميناي · جروك · ML Kit (أوفلاين). مفيش نت = ML Kit بس. مفيش fallback صامت. */
-    private fun offboardTranslatorAsk(onDone: () -> Unit) {
-        if (!readyDlgGuard()) return
-        val online = NetWait.isOnline(this)
-        readyDlg = shDialog(300) { col, close ->
-            col.addView(shHead("📝 دي موديلات تفريغ بس", "بتفرّغ الصوت نص من غير ترجمة — عايز تترجم بإيه؟"))
-            for (id in TrRouter.options()) {
-                if (!online && !TrRouter.isOffline(id)) continue
-                val mark = if (id == TrRouter.chosen()) "✔ " else ""
-                col.addView(shRow(mark + TrRouter.label(id), TrRouter.statusNote(id)) { close(); TrRouter.set(id); onDone() })
-            }
-            col.addView(shRow("إلغاء") { close() })
-        }
-    }
     private var offboardJustPicked = false   // المستخدم اختار مترجم دلوقتي — البدء الجاي يعدّي من غير سؤال
 
     /** (v1695 — بطلب علي ١٠:٢٨م) «ترجم التفريغ» أوفلاين بـ ML Kit: نفس معاملة جوجل (نسخة محفوظة + تطبيق + حفظ) — مفيش fallback صامت لو حزمة ناقصة */
@@ -2914,37 +2900,66 @@ open class PlayerActivity : Activity(), Host {
             log("🧭 " + why + ": النوع المحفوظ=" + (if (want) "تفريغ" else "ترجمة") + " · علم التفريغ كان=" + had + (if (want != had && !keepSkip) " ← اتظبط" else "") + " · " + SongHint.state())
         } catch (e: Throwable) { LogStore.err("Player:syncTx", e) }
     }
-    /** (v1566 — بند ٩ من ليستة علي) مونشاين/سينس عند ضغطة «ترجم»: لو فيه أكتر من موديل منزّل بنسأل أنهي موديل (ولغة الكلام كمان لو المحرك بيدعمها) — مفيش بدء صامت بموديل افتراضي. true = السؤال اتعرض والبدء بيكمّل من جواه */
-    private fun localModelAskIfNeeded(req: StartReq): Boolean {
+    /** (v1761 — بطلب علي) شاشة «قبل البدء» الوحيدة: «تترجم بإيه؟» + لغة الكلام/الموديل + «تبدأ من فين؟» في نافذة واحدة وزرار «ابدأ» واحد.
+     *  الإجابة بتتحفظ في StartReq.pre (مش في علمين عامين بيتصفّروا في أماكن مختلفة — ده كان سبب لفّة الأسئلة). true = الشاشة اتعرضت والبدء بيكمّل من زرار ابدأ */
+    private fun preStartSheet(req: StartReq, needTr: Boolean, askModel: Boolean): Boolean {
         val pl = try { EngineRegistry.current() } catch (_: Throwable) { return false }
         val items = try { pl.localModelItems() } catch (_: Throwable) { emptyList() }
         val dlIdx = items.indices.filter { items[it].second }
         val lc = pl.choices.firstOrNull { it.key == "lang" }
-        if (dlIdx.size < 2 && lc == null) return false   // (v1568) سؤال البدء بيظهر كمان مع موديل واحد منزّل لو فيه اختيار لغة — مهم للفيديوهات متعددة اللغات
         val mc = pl.choices.firstOrNull { it.key == "model" }
-        shDialog(340) { col, close ->
-            col.addView(shHead("🎙 قبل البدء", "اختار الموديل ولغة الكلام — فيديو فيه لغتين؟ اختار «متعدد» من اللغة لو موجودة"))
-            if (mc != null && dlIdx.size >= 2) {
-                val curM = EngineRegistry.choiceValue(mc)
-                for (mi in dlIdx) col.addView(shRow((if (mi == curM) "● " else "○ ") + items[mi].first, "") {
-                    close(); EngineRegistry.setChoice("model", mi)?.let { say(it) }; trAsked = true; startTranslation(req.again(false))
-                })
-            }
-            if (lc != null) {
-                val curL = EngineRegistry.choiceValue(lc)
-                col.addView(shRow("🗣 لغة الكلام: " + lc.labels.getOrElse(curL) { "تلقائي" }, "دوس للتغيير", true) {
-                    close()
-                    shDialog(340) { col2, close2 ->
-                        col2.addView(shHead("🗣 لغة الكلام", "تلقائي بيكتشف اللغة من أول مقاطع ويثبّتها · «متعدد» بيكتشف كل مقطع لوحده (فيديو بلغتين)"))
-                        lc.labels.forEachIndexed { li, lb -> col2.addView(shRow((if (li == curL) "● " else "○ ") + lb, "") {
-                            close2(); EngineRegistry.setChoice("lang", li); trAsked = true; startTranslation(req.again(false))
-                        }) }
+        val needModel = askModel && mc != null && dlIdx.size >= 2
+        val needLang = askModel && lc != null
+        val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
+        val doneAlready = ::engine.isInitialized && !engineStarted && !freshOnce && (try { engine.fullyDone() } catch (_: Throwable) { false })
+        val needWhere = req.redo == null && !req.cleared && startWhere == 0 && !freshOnce && pos0 > 5_000L && !DeviceUi.isTv(this) && !(::engine.isInitialized && engineStarted) && !doneAlready
+        if (!(needTr || needModel || needLang || needWhere)) return false
+        if (!readyDlgGuard()) return true
+        val eng = pl.id
+        var selWhere = 1
+        var render: () -> Unit = {}
+        readyDlg = shDialog(340) { col, close ->
+            render = {
+                col.removeAllViews()
+                col.addView(shHead("▶ قبل البدء", "عدّل اللي عايزه وبعدين دوس ابدأ"))
+                if (needTr) {
+                    col.addView(shSection("🌍 تترجم بإيه؟"))
+                    val online = NetWait.isOnline(this@PlayerActivity)
+                    for (id in TrRouter.options()) {
+                        if (!online && !TrRouter.isOffline(id)) continue
+                        val mark = if (id == TrRouter.chosen(eng)) "● " else "○ "
+                        val miss = id == "mlkit" && !MlKitTr.packReady("ar")
+                        col.addView(shRow(mark + TrRouter.label(id), if (miss) "حزمة العربي ناقصة" else "", false, miss) { if (TrRouter.hasOwn(eng)) TrRouter.set(id, eng) else TrRouter.set(id); render() })
                     }
-                })
+                }
+                if (needLang && lc != null) {
+                    val curL = EngineRegistry.choiceValue(lc)
+                    col.addView(shSection(lc.title))
+                    val fl = shFlow()
+                    lc.shortLabels.forEachIndexed { li, lb -> fl.addView(shChip(lb, li == curL) { EngineRegistry.setChoice(lc.key, li); render() }, shChipLp()) }
+                    col.addView(fl)
+                    if (lc.hint.isNotBlank()) col.addView(shNote(lc.hint))
+                }
+                if (needModel && mc != null) {
+                    val curM = EngineRegistry.choiceValue(mc)
+                    col.addView(shSection("🎙 الموديل"))
+                    val fl = shFlow()
+                    for (mi in dlIdx) fl.addView(shChip(items[mi].first, mi == curM) { EngineRegistry.setChoice("model", mi)?.let { say(it) }; render() }, shChipLp())
+                    col.addView(fl)
+                }
+                if (needWhere) {
+                    col.addView(shSection("⏱ تبدأ الترجمة من فين؟"))
+                    val fl = shFlow()
+                    fl.addView(shChip("▶ من هنا (" + fmtMs(pos0) + ")", selWhere == 1) { selWhere = 1; render() }, shChipLp())
+                    fl.addView(shChip("⏮ من الأول (أول جزء ناقص)", selWhere == 2) { selWhere = 2; render() }, shChipLp())
+                    col.addView(fl)
+                }
+                col.addView(shBtn("▶ ابدأ", SH_BLUE) { close(); if (needWhere) startWhere = selWhere; startTranslation(req.again(false).answered()) }, LinearLayout.LayoutParams(-1, ui.dp(48)).apply { setMargins(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(2)) })
+                col.addView(shRow("إلغاء") { close() })
             }
-            col.addView(shRow("▶ ابدأ بالإعدادات الحالية", "") { close(); trAsked = true; startTranslation(req.again(false)) })   // (v1568) مفيش طريق مسدود: قفل الدايلوج من غير اختيار ماكانش بيبدأ
-            col.addView(shNote("الاختيار بيتحفظ — وتقدر تغيّر الموديل من ⚙ الترجمة ← الموديل"))
+            render()
         }
+        LogStore.add("❓ شاشة قبل البدء (مترجم=" + needTr + " · لغة/موديل=" + (needLang || needModel) + " · نقطة بدء=" + needWhere + ") عند " + fmtMs(pos0))
         return true
     }
     private fun sfClearForBatch() {
@@ -2985,8 +3000,10 @@ open class PlayerActivity : Activity(), Host {
     /** (v1741 — 6أ) إعادة بدء بتتطلب من الباب: الباب هو اللي بينفّذ المسح بعد كل الفحوصات وقبل البدء (ممنوع مسح قبل الباب) */
     private class Redo(val kind: RedoKind, val idx: Int = 0, val keep: Boolean = true, val note: String = "🔄 بترجم من الأول…")
     /** (v1734 — المرحلة 3) طلب بدء موحّد: المصدر (صوتي/بصري) + تلقائي؟ + الباب · (v1741) redo = إعادة بدء بتتنفّذ جوه الباب · cleared = المسح اتعمل والباب بيكمّل (من غير أسئلة ما بعد المسح) */
-    private class StartReq(val source: String, val auto: Boolean = false, val door: StartDoor = StartDoor.BUTTON, val redo: Redo? = null, val cleared: Boolean = false) {
-        fun again(auto2: Boolean = auto): StartReq = StartReq(source, auto2, door, redo, cleared)
+    private class StartReq(val source: String, val auto: Boolean = false, val door: StartDoor = StartDoor.BUTTON, val redo: Redo? = null, val cleared: Boolean = false, val pre: Boolean = false) {
+        fun again(auto2: Boolean = auto): StartReq = StartReq(source, auto2, door, redo, cleared, pre)
+        /** (v1761) شاشة «قبل البدء» اتجاوبت: الباب ما يسألش تاني (الإجابة محمولة في الطلب نفسه مش في أعلام عامة) */
+        fun answered(): StartReq = StartReq(source, auto, door, redo, cleared, true)
     }
     /** (v1741 — 6أ) إعادة من الأول من أي مكان: الباب بيفحص الأول وبعدين بيمسح ويبدأ */
     private fun startFresh(keep: Boolean = true, note: String = "🔄 بترجم من الأول…") { startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, Redo(RedoKind.ALL, 0, keep, note))) }
@@ -3005,7 +3022,7 @@ open class PlayerActivity : Activity(), Host {
                 }
             } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
             dirty = true; curIdx = -2
-            runOnUiThread { trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true)) }
+            runOnUiThread { trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre)) }
         }.apply { isDaemon = true }.start()
     }
     /** (v1741 — 6أ) إعادة البصري من الأول: بيوقف ويمسح القديم (النتايج البصرية بس) قبل ما يبدأ — بعد فحص المفتاح */
@@ -3031,16 +3048,15 @@ open class PlayerActivity : Activity(), Host {
             val curOff = try { EngineRegistry.current() } catch (_: Throwable) { null }
             if (curOff != null && !curOff.caps.onDevice) { offboardJustPicked = false; offlineEngineAsk(req); return }
         }
-        // (v1695 — بطلب علي ١٠:٢٨م) موديل تفريغ على الجهاز + وضع ترجمة: «دي موديلات تفريغ بس — تترجم بإيه؟» والاختيار بيتخزن في TrRouter. أوفلاين = ML Kit بس.
+        // (v1761 — بطلب علي) «تترجم بإيه؟» ما بقتش نافذة لوحدها: بتتحسب هنا وبتتعرض جوه شاشة «قبل البدء» الواحدة (preStartSheet)
+        var needTr = false
         run {
             val curTr = try { EngineRegistry.current() } catch (_: Throwable) { null }
             val resumeNow = ::engine.isInitialized && engineStarted && engine.userPaused   // (v1712 — #17) استئناف بعد إيقاف مؤقت: مفيش أسئلة بدء تاني
-            if (!auto && !resumeNow && plan.audio && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX) {
-                offboardTranslatorAsk { offboardJustPicked = true; h.post { startTranslation(req.again(false)) } }; return
-            }
+            needTr = !req.pre && !auto && !resumeNow && plan.audio && !offboardJustPicked && curTr != null && curTr.caps.onDevice && curTr.caps.transcribeOnly && TrProfile.uiMode() != TrProfile.TX
             offboardJustPicked = false
         }   // (v1694) نقطة بدء مركزية: ترجمة واحدة في المرة
-        val asked = req.redo != null || trAsked || (::engine.isInitialized && engineStarted && engine.userPaused); trAsked = false   // (v1741) إعادة البدء = المستخدم اختار صراحة، مفيش سؤال موديل
+        val asked = req.redo != null || req.pre || trAsked || (::engine.isInitialized && engineStarted && engine.userPaused); trAsked = false   // (v1741) إعادة البدء = المستخدم اختار صراحة، مفيش سؤال موديل
         lastEngErr = ""   // (v1573 — بند ١) أي بدء/استكمال بيمسح علامة الخطأ القديمة من على الزرار
         try { CheckLog.tap(CheckLog.TOPIC_PLAYER, "▶ زرار البدء", "المحرك يبدأ والترجمة تظهر") } catch (_: Throwable) {}   // (v1574) تشيك لوج
         try { val tk = ++startCheckTk; h.postDelayed({ if (tk == startCheckTk) checkStartResult() }, 12_000L) } catch (_: Throwable) {}   // (v1574) فحص نتيجة البدء بعد ١٢ ثانية
@@ -3057,19 +3073,8 @@ open class PlayerActivity : Activity(), Host {
             if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
             if (block == "model" && try { pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
         }
-        // (v1585 — فويس علي ٢:١٦م) كشف اللغة تلقائي من عينات أول الفيديو (لو موديله منزّل): بيختار اللغة ويكمّل البدء بنفسه من غير سؤال
-        run {
-            val sp = spec
-            if (sp != null) {
-                val took = try { LidDetect.tryBegin(this, sp.uri?.toString() ?: sp.url ?: "", { makeSource(sp) }) { applied ->
-                    if (applied) trAsked = true   // اللغة اتقفلت من الكشف — عدّي سؤال الموديل
-                    if (!isFinishing && !isDestroyed) startTranslation(req.again())
-                } } catch (e: Throwable) { LogStore.err("Player:lid", e); false }
-                if (took) { try { ++startCheckTk } catch (_: Throwable) {}; Notice.show(this, "🔤 بنكتشف لغة الفيديو من أوله…", 2500L); return }
-            }
-        }
         // (v1566 — بند ٩) محرك على الجهاز وفيه أكتر من موديل منزّل: اختيار الموديل/اللغة قبل البدء — مفيش بدء صامت بموديل افتراضي
-        if (!auto && !asked && try { localModelAskIfNeeded(req) } catch (e: Throwable) { LogStore.err("Player:modelAsk", e); false }) return
+        if (!auto && !req.pre && try { preStartSheet(req, needTr, !asked) } catch (e: Throwable) { LogStore.err("Player:preStart", e); false }) return   // (v1761) شاشة واحدة: مترجم + لغة/موديل + نقطة بدء
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "") + " · باب=" + req.door + (if (auto) " · تلقائي" else "")) } catch (_: Throwable) {}
         if (cancelling) { say("⏳ لسه بيتلغي — ثانية وكمّل"); LogStore.add("⏳ طلب بدء اترفض: الإلغاء لسه بيخلص"); return }   // (v1745) الإلغاء كان بيخلص بعد بدء جديد ويعمل initEngine فيقتله
         // (v467) اللغة الأساسية: البدء التلقائي بيحترمها، واليدوي (زرار «ترجم») بيفرض الترجمة ويلغي أي تخطي حصل في نفس الجلسة
@@ -3096,18 +3101,7 @@ open class PlayerActivity : Activity(), Host {
             return
         }
         // (v685 → v1566 — قرار علي) سؤال «في ترجمة محفوظة» اتشال بالكامل: المحفوظ الناقص بيتكمّل دايمًا من غير سؤال (الإعادة من الصفر من 🗂 / «ترجم من الأول وجديد»)
-        // (v1717 — فويس علي ٧:٥٠) «تبدأ من أنهي مكان؟»: لو واقف في نص الفيديو ومفيش ترجمة شغّالة بنسأل (من هنا / من الأول) بدل البدء من الأول بصمت. التلفزيون والتشغيل التلقائي والاستئناف والبدء الطازج بيعدّوا من غير سؤال.
-        run {
-            val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
-            if (!auto && !req.cleared && startWhere == 0 && !freshOnce && pos0 > 5_000L && !DeviceUi.isTv(this) && !(::engine.isInitialized && engineStarted) && readyDlgGuard()) {
-                readyDlg = shConfirm("▶ تبدأ الترجمة من فين؟", "واقف عند " + fmtMs(pos0) + " في الفيديو.",
-                    listOf(ShBtn("▶ من هنا (" + fmtMs(pos0) + ")", SH_BLUE) { startWhere = 1; trAsked = true; offboardJustPicked = true; h.post { startTranslation(req.again(false)) } },
-                        ShBtn("⏮ من الأول (أول جزء ناقص)", SH_GRAY) { startWhere = 2; trAsked = true; offboardJustPicked = true; h.post { startTranslation(req.again(false)) } },
-                        ShBtn("إلغاء", SH_GRAY) { }))
-                LogStore.add("❓ سؤال نقطة البدء عند " + fmtMs(pos0))
-                return
-            }
-        }
+        // (v1761) سؤال «تبدأ من أنهي مكان؟» اتنقل لشاشة «قبل البدء» (preStartSheet) — startWhere بييجي منها
         val whereNow = startWhere; startWhere = 0
         sessTr = true   // (v1745)
         dismissStrip()
@@ -3948,7 +3942,7 @@ open class PlayerActivity : Activity(), Host {
                     onClick = { TrRouter.set(id, eng); again() })
             }
             val rows = if (eng.isBlank()) rows0 else listOf(TrRow((if (follow) "✓ " else "") + "↩ زي الافتراضي", "يتبع «مترجم التفريغ الافتراضي» من إعدادات الترجمة (" + trShortTr(TrRouter.chosen()) + ")", "", onClick = { TrRouter.set("", eng); again() })) + rows0
-            TrPage(title = "الترجمة بإيه؟", cards = listOf(rows), note = if (eng.isBlank()) "ده الافتراضي لمونشاين وسينس فويس. كل محرك يقدر يختار مترجمه لوحده من إعداداته." else "الاختيار ده للمحرك ده بس.",
+            TrPage(title = "الترجمة بإيه؟", cards = listOf(rows), note = if (eng.isBlank()) "ده الافتراضي لمحركات الجهاز (سينس فويس · قراءة الهاردسب). كل محرك يقدر يختار مترجمه لوحده من إعداداته." else "الاختيار ده للمحرك ده بس.",
                 cta = "تم", onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
         }, onDismiss = { onDone() })
     }
