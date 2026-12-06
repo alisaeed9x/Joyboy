@@ -16,7 +16,16 @@ object EngineRegistry {
     fun current(): EnginePlug = byId(Cfg.str(KEY, "")) ?: ALL[0]
 
     /** (R7) جلسة جديدة للمحرك الحالي بمضيف موسوم [id] */
-    fun session(a: EngineSessionArgs): EngineBackend { val p = current(); return p.createSession(EngineSessionArgs(a.conf, a.openSource, a.store, TaggedHost(a.host, p.id), a.readAsset)) }
+    fun session(a: EngineSessionArgs): EngineBackend {
+        val p = current()
+        try { return p.createSession(EngineSessionArgs(a.conf, a.openSource, a.store, TaggedHost(a.host, p.id), a.readAsset)) }
+        catch (t: Throwable) {   // (v1764) بناء الجلسة ممنوع يقفل فتح المشغّل: نرجع لأول محرك تاني ونكتب السبب
+            LogStore.err("Engine:session:" + p.id, t)
+            val q = ALL.firstOrNull { it.id != p.id } ?: throw t
+            Cfg.put(KEY, q.id)
+            return q.createSession(EngineSessionArgs(a.conf, a.openSource, a.store, TaggedHost(a.host, q.id), a.readAsset))
+        }
+    }
     fun tag(h: Host): Host = TaggedHost(h, current().id)
 
     /** اسم المحرك المختار للنصوص العامة (آمن قبل تهيئة الإعدادات) */

@@ -85,8 +85,17 @@ object FrameTextPlug : EnginePlug {
         override fun call(key: String, r: LlmReq): LlmRes = LlmRes(FrameTextRead.run(r))
     }
 
-    override fun createSession(a: EngineSessionArgs): EngineBackend =
-        throw IllegalStateException("قراءة الهاردسب محرك بصري: شغّلها من قسم 👁 بصري")
+    /** (v1764) جلسة خاملة: المشغّل بيبني جلسة للمحرك الحالي عند الفتح حتى في القسم البصري — ممنوع الرمي (كراش v1763)؛ لو اتشغّلت صوتي بترفض برسالة واضحة */
+    override fun createSession(a: EngineSessionArgs): EngineBackend = FrameTextIdle(a.conf, a.openSource, a.store, a.host)
+}
+
+class FrameTextIdle(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host) : SimpleEngine(conf, openSource, store, host, "frametext") {
+    override fun chunkSec(): Int = 30
+    override fun audioTools(): Boolean = false
+    override fun notReady(): String? = "قراءة الهاردسب شغّالة من قسم 👁 بصري بس — بدّل القسم أو اختار محرك صوتي"
+    override fun maxFails(): Int = 1
+    override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> = "" to emptyList()
+    override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> = texts
 }
 
 /** قراءة الشبكة: ML Kit على صورة الشبكة ← نصوص بإحداثيات الفريم ← دمج الفريمات ← ترجمة ← JSON بنفس شكل رد المحركات البصرية */
