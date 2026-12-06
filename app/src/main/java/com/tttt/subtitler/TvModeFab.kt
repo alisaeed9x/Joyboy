@@ -442,6 +442,7 @@ object TvModeFab {
         l.btn.visibility = if (on || prompting || list.isNotEmpty()) View.VISIBLE else View.GONE   // (v614) بيظهر بس لما يلاقي تلفزيون (أو وهو متصل)   // (v590) وهو متصل الزرار بيفضل ظاهر (أخضر) عشان دوسته تفتح الكنترولر؛ الخروج من الخط الأحمر أو دوسة طويلة   // (v565) متصل ← العلامة تتشال (الخروج من الخط الأحمر تحت)
         l.btn.text = "📺"
         l.ctl?.let { c -> c.visibility = if (on) View.VISIBLE else View.GONE; c.background = if (glassOn()) android.graphics.drawable.LayerDrawable(arrayOf(tabBg(a, 0xF0E53935.toInt()), RemoteDrawable(Glass.theme().text))) else tabBg(a, 0xF0E53935.toInt()) }   // (v614) الكنترولر ظاهر دايمًا وهو متصل · (v1481) أيقونة ريموت تلفزيون بدل الجيم باد
+        if (stripItems[a] == null) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE; l.btn.clearAnimation() }   // (v1762) لسانَي 📺 و🎮 العايمين على الحافة اتشالوا من الموبايل خالص (الشريط السفلي فيه تلفزيون وريموت)
         if (railHides(a)) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE; l.capTab?.visibility = View.GONE; l.cap?.visibility = View.GONE }   // (v1482) الشريط الرئيسي فيه 📺 والريموت: العايم القديم (بما فيه ▶ المشغّل المصغّر) بيختفي
         if (on) { l.btn.background = tabBg(a, 0xF02E9E5B.toInt()); l.btn.contentDescription = "وضع التلفزيون شغّال — دوس للخروج" }   // أخضر = متصل
         else {

@@ -103,14 +103,7 @@ object PlayTarget {
             Notice.show(act, "📺 مفيش تلفزيون متصل — دوس الزرار العايم 📺 أو اخرج من وضع التلفزيون", 4200L)
             return true
         }
-        // (v1055) فيديو على الموبايل اتفرجت على جزء منه: نسأل «كمّل ولا ابدأ من جديد؟» (٥ ثواني ← من جديد) قبل ما نبعته للتلفزيون
-        if (spec.startMs <= 0L && local) {
-            val pos = try { ResumeAsk.savedMs(act, spec.uri ?: "") } catch (_: Throwable) { 0L }
-            if (pos > 0L) {
-                ResumeAsk.show(act, pos) { r -> send(act, if (r) spec.copy(startMs = pos) else spec.copy(startMs = -1L), target, local, onSent) }   // (v1056) -1 = «ابدأ من جديد» صريحة: التلفزيون ما يكمّلش من عنده
-                return true
-            }
-        }
+        // (v1762) الموبايل مابقاش يسأل «كمّل من حيث وقفت؟» — السؤال على نسخة التلفزيون بس
         send(act, spec, target, local, onSent)
         return true
     }

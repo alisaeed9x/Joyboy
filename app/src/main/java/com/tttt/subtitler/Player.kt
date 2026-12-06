@@ -6804,10 +6804,10 @@ open class PlayerActivity : Activity(), Host {
     private fun clearSavedPos() {
         try { if ((Cfg.p.getString("lastpos", "") ?: "").startsWith(vid + "\t")) Cfg.p.edit().remove("lastpos").apply() } catch (_: Throwable) {}
     }
-    /** نسأل «كمّل ولا ابدأ من جديد؟» على التلفزيون لما مفيش موبايل متوصل، وعلى الموبايل دايمًا (v1757 — بطلب علي: كان بيظهر بس لو متوصل بالتلفزيون) */
+    /** (v1762) نسأل «كمّل ولا ابدأ من جديد؟» على نسخة التلفزيون بس (حتى لو الموبايل متوصل بيه) — الموبايل مابيسألش خالص بطلب علي */
     private fun shouldAskResume(): Boolean = try {
         if (remote || incognito) false
-        else if (DeviceUi.isTv(this)) TvLink.remoteList().none { it.alive() } else true
+        else DeviceUi.isTv(this)
     } catch (_: Throwable) { false }
     /** أول READY بعد الاستكمال: لو وقفنا على آخر الفيديو ← من الأول (أي مصدر)، ولو لازم نسأل ← الشاشة المنبثقة (٥ث ← من جديد) */
     private fun maybeEndCheck() {
