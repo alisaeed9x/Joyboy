@@ -40,6 +40,22 @@ object AllRail {
         return out.sortedByDescending { it.ts }.take(CAP)
     }
 
+    private val sizeCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** (v1758) حجم الملف المحلي (بيتحفظ في كاش) — 0 لو مجهول */
+    private fun sizeOf(act: Activity, uri: String): Long {
+        if (uri.isEmpty()) return 0L
+        sizeCache[uri]?.let { return it }
+        var n = 0L
+        try {
+            val u = android.net.Uri.parse(uri)
+            if (u.scheme == "file") n = File(u.path ?: "").length()
+            else if (u.scheme == null) n = File(uri).length()
+            else act.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) n = c.getLong(0) }
+        } catch (_: Throwable) {}
+        sizeCache[uri] = n
+        return n
+    }
+
     private fun icon(src: Int) = when (src) { 0 -> "📂"; 1 -> "▶"; 2 -> "🌐"; else -> "🔒" }
 
     fun shortMin(durSec: Double): String = if (durSec <= 0.0) "" else Math.ceil(durSec / 60.0).toInt().coerceAtLeast(1).toString() + " د"
@@ -51,7 +67,7 @@ object AllRail {
     }
 
     fun build(act: Activity, ui: Ui, th: Theme, hidden: List<WebVid>, gate: (() -> Unit) -> Unit,
-              openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit): View? {
+              openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View? {
         val list = items(act, hidden)
         if (list.isEmpty()) return null
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(6), 0, ui.dp(8)) }
@@ -62,13 +78,26 @@ object AllRail {
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(row, FrameLayout.LayoutParams(-2, -2))
         }
-        box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
-        for (m in list) row.addView(card(act, ui, th, m, cw, chh, gate, openRecent, openHidden), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(12) })
+        // (v1758 — بطلب علي) عنوان الرف + زرار «🗑 مسح السجل»
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(ui.text("🕘 آخر المشغّلة", 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val clr = ui.text("🗑 مسح السجل", 12f, th.muted, true).apply {
+            setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)); foreground = YtSkin.ripple(true)
+            background = GradientDrawable().apply { cornerRadius = ui.dp(14).toFloat(); setColor(th.surface) }
+            setOnClickListener {
+                GAlert(act).setTitle("🗑 مسح السجل").setMessage("هيتمسح سجل «آخر المشغّلة» كله. الفيديوهات نفسها مش هتتمسح، وتقدّم المشاهدة المحفوظ ليها هيتصفّر.")
+                    .setPositiveButton("مسح") { _, _ -> try { Recents.clearAll(act) } catch (_: Throwable) {}; onChanged() }.setNegativeButton("إلغاء", null).show()
+            }
+        }
+        head.addView(clr, LinearLayout.LayoutParams(-2, -2))
+        box.addView(head, LinearLayout.LayoutParams(-1, -2).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
+        box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+        for (m in list) row.addView(card(act, ui, th, m, cw, chh, gate, openRecent, openHidden, onChanged), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(12) })
         return box
     }
 
     private fun card(act: Activity, ui: Ui, th: Theme, m: Item, cw: Int, chh: Int, gate: (() -> Unit) -> Unit,
-                     openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit): View {
+                     openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View {
         val hid = m.src == 3
         val tbox = FrameLayout(act).apply {
             clipToOutline = true
@@ -85,20 +114,33 @@ object AllRail {
             tbox.addView(bar, FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.BOTTOM))
         }
         val title = if (hid) (if (android.os.Build.VERSION.SDK_INT >= 31) m.title.ifBlank { "مخفي" } else "••••••••") else m.title.ifBlank { "—" }
-        val tt = ui.text(title, 13f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+        val tt = ui.text(title, 13f, th.text, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }   // (v1758) الاسم على سطر واحد
         if (hid && android.os.Build.VERSION.SDK_INT >= 31) tt.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(9f, 9f, android.graphics.Shader.TileMode.CLAMP))
-        val srcName = when (m.src) { 0 -> "محلي"; 1 -> "يوتيوب"; else -> "متصفح" }
-        val meta = (if (m.durSec > 0.0) shortMin(m.durSec) + " · " else "") + srcName
-        val mt = ui.text(meta, 12f, th.muted, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        // (v1758 — بطلب علي) تحت الاسم: يمين = المدة · الحجم، شمال = أيقونة المصدر (📂 محلي · ▶ يوتيوب · 🌐 متصفح)
+        val parts = ArrayList<String>()
+        if (m.durSec > 0.0) parts.add(shortMin(m.durSec))
+        if (m.src == 0) { val sz = try { m.recent?.let { sizeOf(act, it.uri) } ?: 0L } catch (_: Throwable) { 0L }; if (sz > 0L) parts.add(VideoLib.fmtSize(sz)) }
+        val mt = ui.text(parts.joinToString(" · "), 12f, th.muted, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        val metaRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        metaRow.addView(mt, LinearLayout.LayoutParams(0, -2, 1f))
+        metaRow.addView(ui.text(icon(m.src), 13f, th.muted, false), LinearLayout.LayoutParams(-2, -2))
         val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; foreground = YtSkin.ripple(true) }
         cell.addView(tbox, LinearLayout.LayoutParams(cw, chh))
         cell.addView(tt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
-        if (meta.isNotEmpty()) cell.addView(mt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(1) })
+        cell.addView(metaRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(1) })
         cell.isFocusable = true
         cell.setOnClickListener {
             val w = m.web; val r = m.recent
             if (w != null) gate { openHidden(w) }   // المخفي: القفل الأول، بعدين الفتح
             else if (r != null) openRecent(r)
+        }
+        // (v1758 — بطلب علي) ضغطة مطولة = شيل من السجل (المخفي ما بيتشالش من هنا)
+        cell.setOnLongClickListener { v ->
+            val r = m.recent ?: return@setOnLongClickListener false
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            GAlert(act).setTitle("🗑 شيل من السجل؟").setMessage(m.title.ifBlank { "—" } + "\n(الفيديو نفسه مش هيتمسح)")
+                .setPositiveButton("شيل") { _, _ -> try { Recents.drop(act, r.id) } catch (_: Throwable) {}; onChanged() }.setNegativeButton("إلغاء", null).show()
+            true
         }
         return cell
     }

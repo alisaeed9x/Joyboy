@@ -218,7 +218,7 @@ class LibraryUi(
         val sig = AllRail.signature(act, webHidList)
         if (sig == allRailSig) return
         allRailSig = sig; allRailHost.removeAllViews()
-        try { AllRail.build(act, ui, th, webHidList, { open -> gate(open) }, { r -> onOpenRecent(r) }, { w -> onPlayWeb(w) })?.let { allRailHost.addView(it, FrameLayout.LayoutParams(-1, -2)) } } catch (e: Throwable) { LogStore.err("Lib:allRail", e) }
+        try { AllRail.build(act, ui, th, webHidList, { open -> gate(open) }, { r -> onOpenRecent(r) }, { w -> onPlayWeb(w) }, { allRailSig = "-"; refreshAllRail(true) })?.let { allRailHost.addView(it, FrameLayout.LayoutParams(-1, -2)) } } catch (e: Throwable) { LogStore.err("Lib:allRail", e) }
     }
     private var animLvl = ""
     private val stateBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(28), ui.dp(28), ui.dp(28), ui.dp(28)) }
