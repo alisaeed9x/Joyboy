@@ -118,6 +118,18 @@ object ToolBox {
         val floor = try { Cfg.str("ocr_guard_floor", "0").trim().toInt() } catch (_: Throwable) { 0 }
         if (lvl == 0 && floor >= 1) { lvl = 1; LogStore.add("🛡 OCR: التهيئة بالوضع الآمن — الجهاز ده وصل لتعطيل الحارس قبل كده") }
         if (lvl >= 2) { ocrGuardMsg = "تهيئة OCR قفلت التطبيق مرتين على الجهاز ده — اتعطّل. امسح «قراءة الترجمة المحروقة» من المركز وحمّله تاني، أو ابعت اللوج"; LogStore.add("⛔ OCR: متعطّل (الحارس مستوى 2)"); return 0L }
+        // (v1749) اختبار التهيئة في عملية منفصلة قبل ما نفتح الموديل في العملية الرئيسية (مرة لكل مجموعة ملفات): لو ماتت هي، التطبيق يفضل حي وOCR يتعطّل برسالة
+        val sig = detF.length().toString() + "|" + recFile.length() + "|" + (if (ja) "ja" else "zh") + "|" + lvl
+        if (Cfg.str("ocr_probe_ok", "") != sig) {
+            LogStore.add("🧪 OCR: اختبار التهيئة في عملية منفصلة…")
+            val pr = try { OcrProbe.run(ld, detF.absolutePath, recFile.absolutePath, dictTxt, if (lvl >= 1) 1 else 0) } catch (_: Throwable) { null }
+            if (pr != null && !pr.ok) {
+                ocrGuardMsg = if (pr.crashed) "OCR: تهيئة الموديل بتقفل العملية على الجهاز ده (اتعزلت — التطبيق سليم). ابعت اللوج" else "OCR: التهيئة فشلت — " + pr.err
+                LogStore.add("⛔ " + ocrGuardMsg + (if (pr.err.isNotEmpty() && pr.crashed) " · " + pr.err else ""))
+                return 0L
+            }
+            if (pr != null) { try { Cfg.put("ocr_probe_ok", sig) } catch (_: Throwable) {}; LogStore.add("🧪 OCR: الاختبار المنفصل نجح") }
+        }
         try { mark.writeText(System.currentTimeMillis().toString()) } catch (_: Throwable) {}
         LogStore.add("📷 OCR: nLoad بيبدأ (تهيئة المحرك النيتف) · وضع " + (if (lvl >= 1) "آمن" else "عادي") + "…")   // (v1723 — تقرير كلود ج) الكراش بيموت بعد تحميل الموديلات: السطور دي بتحدد أنهي خطوة بالظبط
         hOcr = try { OcrLib.nLoad(ld, detF.absolutePath, recFile.absolutePath, dictTxt, if (lvl >= 1) 1 else 0) } catch (_: Throwable) { 0L }

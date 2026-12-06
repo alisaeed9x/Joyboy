@@ -11,8 +11,14 @@ import java.util.WeakHashMap
  * عشان شاشة الدخول (لانشر) هي SplashActivity بتاعته فلازم يكون جاهز قبل أي شاشة.
  */
 class JoyApp : Application() {
+    private fun isOcrProbeProcess(): Boolean = try {
+        val n = if (android.os.Build.VERSION.SDK_INT >= 28) Application.getProcessName() else java.io.File("/proc/self/cmdline").readText().trim('\u0000')
+        n != null && n.endsWith(":ocrprobe")
+    } catch (_: Throwable) { false }
+
     override fun onCreate() {
         super.onCreate()
+        if (isOcrProbeProcess()) return   // (v1749) العملية الجانبية بتاعة اختبار OCR ما بتحتاجش أي تهيئة للتطبيق
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)
         try { CrashLog.install(this) } catch (_: Throwable) {}   // (v1543) صيّاد الكراش أول سطر في البرنامج: أي موتة بعده بتتكتب في ملف وتتعرض في شاشة الكراش
         try { CheckLog.install(this) } catch (_: Throwable) {}   // (v1576) تشيك لوج: تسجيل آلي لكل نقرة في كل الشاشات

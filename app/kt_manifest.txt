@@ -402,3 +402,4 @@ com/tttt/subtitler/MlKitTr.kt
 com/tttt/subtitler/TrRouter.kt
 com/tttt/subtitler/AllRail.kt
 com/tttt/subtitler/TrSheetUi.kt
+com/tttt/subtitler/OcrProbe.kt
