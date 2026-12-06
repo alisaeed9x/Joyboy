@@ -1240,6 +1240,7 @@ open class PlayerActivity : Activity(), Host {
     @Volatile private var netBusy = ""
     @Volatile private var taskCancel = false   // (v1752) إيقاف شغلانة الـOCR (هارد صب) من سؤال البوابة
     @Volatile private var taskCancellable = false
+    @Volatile private var ocrScreen: List<VisFrame> = emptyList(); @Volatile private var ocrScreenUri = ""   // (v1754) نتيجة OCR «الشاشة كلها»: لقطات بمواضعها، بتتعرض بنفس overlay الوضع البصري
     @Volatile private var ocrPct = -1; @Volatile private var ocrAtSec = 0.0; private var lastOcrShown = -2   // (v1753) حالة شغلانة الـOCR (المالك الوحيد لعرضها): -1 = مش شغّالة · بتغذّي زرار الترجمة + الكبسولة + الخط الأزرق على الشريط
     @Volatile private var syncDeferred = false   // (v1752) تبديل محرك اتأجّل لحد ما الشغلانة تخلص
     @Volatile private var gateBlocked = false   // (v1752) آخر استدعاء لبوابة البدء اتمنع/اتسأل
@@ -1382,11 +1383,64 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     /** (v1745 — بطلب علي 1:02ص) اختيار OCR من الوضع البصري بيدخل OCR على طول ويشتغل: من غير سؤال «جوجل ولا OCR» ومن غير سؤال التفريغ/المترجم (تفريغ + ترجمة بالمترجم المختار في الإعدادات). لو الموديل مش منزّل بيفتح مركز الموديلات */
-    private fun ocrDirect() {
+    private fun ocrDirect() { ocrSettingsDialog() }   // (v1754 — بطلب علي) الضغط على OCR بيفتح إعداداته الأول (زي البصري) وبعدين «ابدأ»
+    private fun ocrLangLabel(c: String): String = when (c) { "ja" -> "ياباني"; "en" -> "إنجليزي"; "zh" -> "صيني"; "ko" -> "كوري"; else -> "تلقائي (يكشف لوحده)" }
+    private fun ocrSettingsDialog() {
+        if (!readyDlgGuard()) return
+        val lang = Cfg.str("ocr_lang", ""); val screen = Cfg.str("ocr_scope", "hard") == "screen"
+        readyDlg = shDialog(320) { col, close ->
+            col.addView(shHead("📷 إعدادات الـOCR", "اظبط وبعدين دوس «ابدأ» — العربي مش مدعوم في قارئ ML Kit (لاتيني · ياباني · صيني · كوري)"))
+            col.addView(shRow("🔤 لغة الكلام", ocrLangLabel(lang)) { close(); val order = listOf("", "ja", "en", "zh", "ko"); Cfg.put("ocr_lang", order[(order.indexOf(lang) + 1) % order.size]); h.post { ocrSettingsDialog() } })
+            col.addView(shRow("🎯 هقرا إيه", if (screen) "🖼 الشاشة كلها — الترجمة في مكان كل نص" else "🔤 الهارد صب بس — الترجمة زي السوفت صب") { close(); Cfg.put("ocr_scope", if (screen) "hard" else "screen"); h.post { ocrSettingsDialog() } })
+            col.addView(shRow("▶ ابدأ", "مترجم: " + TrRouter.label(TrRouter.chosen())) { close(); h.post { ocrGo() } })
+        }
+    }
+    private fun ocrGo() {
         val ocrOk = try { ToolBox.ocrAvail() } catch (_: Throwable) { false }
         if (!ocrOk) { say("📷 نزّل «قراءة الترجمة المحروقة (OCR)» الأول — فتحتلك مركز الموديلات"); try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {}; return }
-        LogStore.add("📷 OCR: اتختار من الوضع البصري — بدء مباشر (مترجم: " + TrRouter.chosen() + ")")
+        LogStore.add("📷 OCR: بدء من الإعدادات (لغة: " + Cfg.str("ocr_lang", "").ifBlank { "تلقائي" } + " · نطاق: " + Cfg.str("ocr_scope", "hard") + " · مترجم: " + TrRouter.chosen() + ")")
         hardSubStart("ocr", TrRouter.chosen())
+    }
+    private fun ocrScreenBoxes(t: Double): List<VisBox>? {
+        val l = ocrScreen
+        if (l.isEmpty() || ocrScreenUri != (uri?.toString() ?: "")) return null
+        for (f in l) if (t >= f.t - 0.1 && t < f.t + f.dur + 0.1) return f.boxes
+        return null
+    }
+    /** (v1754) «الشاشة كلها»: قراءة كل كتل النص بمواضعها ← ترجمة ← عرض كل ترجمة مكان أصلها بنفس overlay الوضع البصري. بتتنفّذ في خيط الـOCR */
+    private fun ocrScreenJob(u: Uri, dur: Double, translator: String?) {
+        val res = HardOcr.runScreen(applicationContext, u, dur, 1.0, { isFinishing || isDestroyed || taskCancel }) { p -> ocrPct = p; ocrAtSec = dur * p / 100.0; sfNote("🖼 بقرا الشاشة كلها… " + p + "%", 2500L) }
+        if (isFinishing || isDestroyed) return
+        if (res.error.isNotEmpty() && res.frames.isEmpty()) { sfNote("⚠ OCR: " + res.error.take(90), 7000L); return }
+        if (res.frames.isEmpty()) { sfNote("📷 ما لقيتش نص على الشاشة في الفيديو ده", 5000L); return }
+        val texts = LinkedHashSet<String>()
+        for (f in res.frames) for (b in f.blocks) texts.add(b.text)
+        val list = texts.toList().take(600)
+        val tr = HashMap<String, String>()
+        if (translator == null) { for (x in list) tr[x] = x }
+        else {
+            sfNote("🌐 بترجم النصوص (" + TrRouter.label(translator) + ")…", 4000L)
+            var i = 0
+            while (i < list.size && !(isFinishing || isDestroyed)) {
+                val chunk = list.subList(i, minOf(i + 40, list.size))
+                val out = try { TrRouter.translateAs(translator, chunk, "") { m -> LogStore.add(m) } } catch (t: Throwable) { LogStore.err("Player:ocrScr", t); chunk.map { null } }
+                for (k in chunk.indices) { val v = out.getOrNull(k); if (!v.isNullOrBlank()) tr[chunk[k]] = v.trim() }
+                i += chunk.size
+                sfNote("🌐 بترجم… " + i + "/" + list.size, 2000L)
+            }
+            if (tr.isEmpty()) {
+                sfNote("⚠ المترجم (" + TrRouter.label(translator) + ") ما رجّعش ترجمة" + (if (translator == "mlkit") " — نزّل حزمة لغة النص من مركز الموديلات" else ""), 7000L)
+                if (translator == "mlkit") runOnUiThread { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} }
+                return
+            }
+        }
+        val fr = res.frames.mapNotNull { f ->
+            val bx = f.blocks.mapNotNull { b -> val t2 = tr[b.text] ?: return@mapNotNull null; VisBox(b.x, b.y, b.w, b.h, 0f, b.text, t2, Color.BLACK, Color.WHITE, 70, true) }
+            if (bx.isEmpty()) null else VisFrame(f.start, bx, f.end - f.start)
+        }
+        ocrScreenUri = u.toString(); ocrScreen = fr
+        LogStore.add("🖼 OCR الشاشة كلها: خلص · " + res.frames.size + " لقطة نص · اترجم " + tr.size + " من " + list.size + " نص")
+        sfNote("✅ اتقرت الشاشة كلها: " + fr.size + " لقطة — الترجمة بتظهر مكان كل نص. ما اتجرّبش على جهاز", 6000L)
     }
     private fun hardSubMode(how: String) {
         if (!readyDlgGuard()) return
@@ -1414,6 +1468,7 @@ open class PlayerActivity : Activity(), Host {
         Thread {
             var ok = false
             try {
+                if (how == "ocr" && Cfg.str("ocr_scope", "hard") == "screen") { ocrScreenJob(u, dur, translator); return@Thread }   // (v1754)
                 val res = HardOcr.run(applicationContext, u, dur, 1.0, { isFinishing || isDestroyed || taskCancel }) { p -> ocrPct = p; ocrAtSec = dur * p / 100.0; sfNote("📷 بقرا الهارد صب… " + p + "%", 2500L) }
                 if (isFinishing || isDestroyed) return@Thread
                 if (res.error.isNotEmpty() && res.cues.isEmpty()) { sfNote("⚠ OCR: " + res.error.take(90), 7000L); return@Thread }
@@ -8384,7 +8439,7 @@ open class PlayerActivity : Activity(), Host {
                 if (now - lastNotifAt >= 1000) { lastNotifAt = now; pushNotif() }
                 if (dirty && now - lastRefresh > 1000) { dirty = false; lastRefresh = now; refreshList(); curIdx = -2 }
                 visNow = (cur - offsetMs) / 1000.0
-                visOv.showBoxes(if (visHidden) emptyList() else visual.boxesAt(visNow, cur / 1000.0))   // (v1694) visHidden = المستخدم سابها قديمة ومخفية
+                visOv.showBoxes(if (visHidden) emptyList() else (ocrScreenBoxes(cur / 1000.0) ?: visual.boxesAt(visNow, cur / 1000.0)))   // (v1694) visHidden = المستخدم سابها قديمة ومخفية
                 val act = PlayerLogic.activeIndices(spStarts, spEnds, cur, offsetMs, 400L, 1).map { spMap[it] }   // (v158) كل متحدث بيظهر لوحده (الأحدث بس)
                 val sact = PlayerLogic.activeIndices(sdStarts, sdEnds, cur, offsetMs, 400L, 2).map { sdMap[it] }
                 // مراقبة العرض: لو جملة عدّى وقتها وأنا شغّال عادي ومظهرتش في act → اتسجلت في اللوج بتوقيتها ونصها

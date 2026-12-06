@@ -28,6 +28,7 @@ object HardOcr {
     fun run(ctx: Context, uri: Uri, durSec: Double, stepSec: Double, cancel: () -> Boolean, progress: (Int) -> Unit): Result {
         val r = MediaMetadataRetriever()
         try { r.setDataSource(ctx, uri) } catch (_: Throwable) { try { r.setDataSource(uri.toString(), HashMap<String, String>()) } catch (e: Throwable) { return Result(emptyList(), "ما قدرتش أفتح الفيديو للقراءة (" + (e.message ?: "").take(40) + ")") } }
+        MlOcr.resetAuto()
         val out = ArrayList<SubFileTr.Cue>()
         LogStore.add("🔤 OCR: الفيديو اتفتح للقراءة · المدة " + durSec.toInt() + "ث")   // (v1710) تتبّع خطوة-بخطوة: آخر سطر ناجٍ بعد كراش نيتف بيحدد مكان الموت
         var curText = ""; var curNorm = ""; var curStart = 0.0
@@ -74,5 +75,53 @@ object HardOcr {
             close(minOf(t, durSec))
         } finally { try { r.release() } catch (_: Throwable) {} }
         return Result(out, "", frames, reads)
+    }
+
+    /** (v1754) وضع «الشاشة كلها»: كل كتلة نص بموضعها على الفيديو كله (مش الشريط التحتاني بس) */
+    class ScreenFr(val start: Double, var end: Double, val blocks: List<MlOcr.Blk>)
+    class ScreenResult(val frames: List<ScreenFr>, val error: String)
+
+    private fun keyOf(b: List<MlOcr.Blk>): String = b.joinToString("|") { norm(it.text) }
+    private fun sameKey(a: String, b: String): Boolean = a == b || (a.isNotEmpty() && b.isNotEmpty() && (a.contains(b) || b.contains(a)) && Math.abs(a.length - b.length) <= 3)
+
+    fun runScreen(ctx: Context, uri: Uri, durSec: Double, stepSec: Double, cancel: () -> Boolean, progress: (Int) -> Unit): ScreenResult {
+        val r = MediaMetadataRetriever()
+        try { r.setDataSource(ctx, uri) } catch (_: Throwable) { try { r.setDataSource(uri.toString(), HashMap<String, String>()) } catch (e: Throwable) { return ScreenResult(emptyList(), "ما قدرتش أفتح الفيديو للقراءة (" + (e.message ?: "").take(40) + ")") } }
+        MlOcr.resetAuto()
+        LogStore.add("🖼 OCR الشاشة كلها: الفيديو اتفتح للقراءة · المدة " + durSec.toInt() + "ث")
+        val out = ArrayList<ScreenFr>()
+        var cur: ScreenFr? = null; var curKey = ""
+        var prevSig: IntArray? = null; var prevBlocks: List<MlOcr.Blk> = emptyList()
+        var errs = 0; var t = 0.0; var frames = 0; var calls = 0; var lastPct = -1
+        fun close(end: Double) { val c = cur; if (c != null && end - c.start >= 0.8) { c.end = end; out.add(c) }; cur = null; curKey = "" }
+        try {
+            while (t < durSec && !cancel()) {
+                val pct = if (durSec > 0) (t * 100 / durSec).toInt() else 0
+                progress(pct)
+                if (pct / 5 > lastPct) { lastPct = pct / 5; LogStore.add("🖼 OCR الشاشة: وصل " + (lastPct * 5) + "% · فريم " + frames + " · استدعاء " + calls + " · لقطات فيها نص " + out.size) }
+                val frame = try { r.getFrameAtTime((t * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) } catch (_: Throwable) { null }
+                if (frame != null) {
+                    frames++
+                    val sg = sig(frame)
+                    val blocks: List<MlOcr.Blk>
+                    if (same(prevSig, sg)) blocks = prevBlocks
+                    else {
+                        calls++
+                        val rb = MlOcr.readBlocks(frame)
+                        if (rb == null) { errs++; if (errs >= 3) { close(t); return ScreenResult(out, "القراءة فشلت 3 مرات ورا بعض") }; blocks = emptyList() }
+                        else { errs = 0; blocks = rb }
+                    }
+                    prevSig = sg; prevBlocks = blocks
+                    val k = keyOf(blocks)
+                    if (!sameKey(k, curKey)) {
+                        close(t)
+                        if (blocks.isNotEmpty()) { cur = ScreenFr(t, t, blocks); curKey = k }
+                    }
+                }
+                t += stepSec
+            }
+            close(minOf(t, durSec))
+        } finally { try { r.release() } catch (_: Throwable) {} }
+        return ScreenResult(out, "")
     }
 }

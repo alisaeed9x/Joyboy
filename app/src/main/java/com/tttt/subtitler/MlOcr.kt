@@ -49,21 +49,76 @@ object MlOcr {
         }
     }
 
-    private fun one(k: Int, img: InputImage): String = Tasks.await(rec(k).process(img), 20, TimeUnit.SECONDS).text.trim()
+    /** (v1754) كتلة نص بموضعها (نسب 0..1 من الصورة، x/y = المركز) — للوضع «الشاشة كلها» */
+    class Blk(val text: String, val x: Float, val y: Float, val w: Float, val h: Float)
+
+    @Volatile private var autoLock = -1
+    @Volatile private var autoCalls = 0
+    /** (v1754) كل شغلانة OCR بتبدأ بكشف لغة جديد (الكشف التلقائي بيتقفل على أول نص واضح) */
+    fun resetAuto() { autoLock = -1; autoCalls = 0 }
+
+    private fun proc(k: Int, img: InputImage): com.google.mlkit.vision.text.Text = Tasks.await(rec(k).process(img), 20, TimeUnit.SECONDS)
+
+    /** (v1754 — بطلب علي) لغة الكلام من إعداد «ocr_lang» (ja/en/zh/ko) ← القارئ؛ فاضي = كشف تلقائي (القديم: لغة الهاردسب) */
+    private fun fixedKind(): Int {
+        return when (Cfg.str("ocr_lang", "").trim().lowercase()) {
+            "ja" -> JA
+            "zh" -> ZH
+            "ko" -> KO
+            "en" -> LATIN
+            else -> try { kindOf(EngineRegistry.visionHardLang()) } catch (_: Throwable) { -1 }
+        }
+    }
+
+    /** كشف تلقائي: بيجرّب القرّاء كلهم لحد ما يلاقي سكربت واضح (كوري/ياباني/صيني/لاتيني) ويتقفل عليه — بدل ما اللاتيني يطلّع كلام أعجمي على الكتابة الآسيوية */
+    private fun auto(img: InputImage): com.google.mlkit.vision.text.Text {
+        if (autoLock >= 0) return proc(autoLock, img)
+        val lat = proc(LATIN, img)
+        if (autoCalls++ > 60) {
+            if (lat.text.isNotBlank()) return lat
+            for (k in intArrayOf(ZH, JA, KO)) { val t = proc(k, img); if (t.text.isNotBlank()) return t }
+            return lat
+        }
+        val zh = proc(ZH, img); val ja = proc(JA, img); val ko = proc(KO, img)
+        val nKo = ko.text.count { it in '\uAC00'..'\uD7A3' }
+        val nJa = ja.text.count { it in '\u3040'..'\u30FF' }
+        val nZh = zh.text.count { it in '\u4E00'..'\u9FFF' }
+        val pick = if (nKo >= 3) KO else if (nJa >= 2) JA else if (nZh >= 3) ZH else -1
+        if (pick >= 0) { autoLock = pick; return when (pick) { KO -> ko; JA -> ja; else -> zh } }
+        if (lat.text.count { it.isLetter() && it.code < 128 } >= 6) { autoLock = LATIN; return lat }
+        return if (lat.text.isNotBlank()) lat else if (zh.text.isNotBlank()) zh else if (ja.text.isNotBlank()) ja else ko
+    }
+
+    private fun prep(bmp: Bitmap): Bitmap? {
+        var b = bmp
+        if (b.config != Bitmap.Config.ARGB_8888) b = try { b.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return null
+        val mx = maxOf(b.width, b.height)
+        if (mx > 1280) { val s = 1280f / mx; b = Bitmap.createScaledBitmap(b, (b.width * s).toInt(), (b.height * s).toInt(), true) }
+        return b
+    }
+    private fun process(img: InputImage): com.google.mlkit.vision.text.Text { val k = fixedKind(); return if (k >= 0) proc(k, img) else auto(img) }
 
     /** OCR على صورة. بيرجّع النص المقروء (أو رسالة خطأ تبدأ بـ⚠) */
     fun read(bmp: Bitmap): String {
-        var b = bmp
-        if (b.config != Bitmap.Config.ARGB_8888) b = try { b.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Throwable) { null } ?: return "⚠ صيغة لقطة الفيديو مش مدعومة للـOCR"
-        val mx = maxOf(b.width, b.height)
-        if (mx > 1280) { val s = 1280f / mx; b = Bitmap.createScaledBitmap(b, (b.width * s).toInt(), (b.height * s).toInt(), true) }
-        val hint = try { kindOf(EngineRegistry.visionHardLang()) } catch (_: Throwable) { -1 }
-        val order = if (hint >= 0) listOf(hint) else listOf(LATIN, ZH, JA, KO)
+        val b = prep(bmp) ?: return "⚠ صيغة لقطة الفيديو مش مدعومة للـOCR"
         return try {
-            val img = InputImage.fromBitmap(b, 0)
-            var out = ""
-            for (k in order) { out = one(k, img); if (out.isNotEmpty()) break }
+            val out = process(InputImage.fromBitmap(b, 0)).text.trim()
             out.ifBlank { "（مفيش نص متعرّف عليه）" }
         } catch (t: Throwable) { "⚠ OCR فشل: " + (t.message ?: t.javaClass.simpleName).take(80) }
+    }
+
+    /** (v1754) OCR بمواضع الكتل — null = فشل */
+    fun readBlocks(bmp: Bitmap): List<Blk>? {
+        val b = prep(bmp) ?: return null
+        return try {
+            val t = process(InputImage.fromBitmap(b, 0))
+            val w = b.width.toFloat(); val h = b.height.toFloat()
+            t.textBlocks.mapNotNull { blk ->
+                val r = blk.boundingBox ?: return@mapNotNull null
+                val tx = blk.text.replace("\n", " ").trim()
+                if (tx.filter { it.isLetterOrDigit() }.length < 2) return@mapNotNull null
+                Blk(tx, (r.exactCenterX() / w).coerceIn(0f, 1f), (r.exactCenterY() / h).coerceIn(0f, 1f), (r.width() / w).coerceIn(0.02f, 1f), (r.height() / h).coerceIn(0.02f, 1f))
+            }
+        } catch (_: Throwable) { null }
     }
 }
