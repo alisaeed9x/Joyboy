@@ -57,6 +57,11 @@ class VisualMode(
         // (v1720 — ملف مهمة علي) هاردسب بس: عينات أوسع ومجموعات أكبر وتوازي أقل عشان حرق المفاتيح (٣٠× طلبات عن الـHTML)
         const val HARD_STEP = 3.0       // خطوة المسح في هاردسب بس (زي الـHTML: كل ٣ ثواني)
         const val HARD_LIVE_STEP = 2.0  // خطوة الالتقاط الحي في هاردسب بس
+        // (v1775 — بطلب علي) الوضع الجديد (شبكات): صورة كل ثانيتين · ٩ صور في شبكة (= ١٨ث) · ٣ شبكات لكل مفتاح (= ٥٤ث) · أقصى ٣ مفاتيح
+        const val GRID_STEP = 2.0
+        const val GRID_N = 9
+        const val GRID_CHUNK = 27
+        const val GRID_MAX_KEYS = 3
         const val MINUTE_MAX = 120      // (v1747) أقصى فريمات دقيقة واحدة في طابور واحد (خطوة 0.5ث في الالتقاط الحي)
         const val HARD_BATCH = 12       // فريمات المجموعة الواحدة في هاردسب بس — (v1721) كانت ٢٠ بس شبكة ٢٠ فريم (~٢٩٠٠px) ممكن النص الصغير ما يتقراش فيها؛ ١٢ توازن بين عدد الطلبات ووضوح القراءة
         // (v1720) شريط الهاردسب الافتراضي: أسفل (مركز y ≥ 0.60) أو أعلى (y ≤ 0.20) — وبعد أول ٣ نتايج مقبولة الشريط بيتقفل على الوسيط ±0.08 (الهاردسب ثابت المكان)
@@ -204,6 +209,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     @Volatile var running = false
         private set
+    /** (v1775) الوضع الجديد شغّال في الجلسة دي (بيتثبت عند start) */
+    @Volatile private var gridRun = false
+    private fun gridOn(): Boolean = try { EngineRegistry.vision()?.plug?.visualMode() == 1 } catch (_: Throwable) { false }
     @Volatile var status = ""
         private set
     private val frames = java.util.concurrent.CopyOnWriteArrayList<VisFrame>()   // نتايج اللقطات اليدوية
@@ -272,7 +280,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** (v1720) هل الوضع الحالي «هاردسب بس»: القيمة القديمة (من نسخة احتياطية) أو اختيار النطاق ١ — نقطة واحدة لكل الفروع الجديدة */
     private fun hardOnly(): Boolean = try { SourceMode.hardsubOnly() || EngineRegistry.visionScope() == 1 } catch (_: Throwable) { false }
     /** حجم الباتش/المجموعة حسب الوضع: هاردسب بس = مجموعات أكبر (٢٠ فريم في طلب واحد) عشان الطلبات تقل */
-    private fun batchSize(): Int = if (hardOnly()) HARD_BATCH else MINUTE_MAX   // (v1747) عادي: دقيقة كاملة بالكتير
+    private fun batchSize(): Int = if (gridRun) GRID_CHUNK else if (hardOnly()) HARD_BATCH else MINUTE_MAX   // (v1747) عادي: دقيقة كاملة بالكتير
     /** (v1720) فلتر موضع الهاردسب: مقبول لو جوه الشريط (المقفول أو الافتراضي) */
     private fun bandOk(y: Float): Boolean { val lk = bandLock; val l2 = bandLock2; return if (lk != null) (Math.abs(y - lk) <= HARD_BAND_LOCK || (l2 != null && Math.abs(y - l2) <= HARD_BAND_LOCK)) else y >= HARD_Y_BOT || y <= HARD_Y_TOP }
     /** نتيجة مقبولة بتقفل الشريط على الوسيط بعد أول HARD_LOCK_AFTER نتيجة */
@@ -493,7 +501,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     // ───────────────────────── لقطة واحدة (يدوي / هاردسب) ─────────────────────────
 
-    private fun keyList(): List<String> = (EngineRegistry.vision()?.llm?.visionKeys() ?: emptyList()).filter { it.length > 10 }.distinct()
+    private fun keyList(): List<String> = (EngineRegistry.vision()?.llm?.visionKeys() ?: emptyList()).filter { it.length > 10 }.distinct().let { if (gridRun) it.take(GRID_MAX_KEYS) else it }   // (v1775) الوضع الجديد: أقصى ٣ مفاتيح
     /** (v676) اللقطة اليدوية (زرار 👁 في الريموت): من غير مفتاح مخصوص — أي مفتاح المحرك موجود (مفاتيح البصري الأول وبعدها الأساسي/الاحتياطي/الإضافي) */
     private fun snapKeyList(): List<String> { val l = EngineRegistry.vision()?.llm ?: return emptyList(); return (l.visionKeys() + l.keys()).filter { it.length > 10 }.distinct() }
 
@@ -546,10 +554,11 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     fun start() {
         stop(); running = true
+        gridRun = gridOn()
         status = "👁 بدأ…"
         val myGen = ++gen
         // (v1689) باتشات متوازية: كل باتش (30 فريم = 5 شبكات) بيشتغل على مفاتيح مختلفة، والباتش اللي بعده ما بيستناش اللي قبله (كان خيط واحد = باتش واحد في المرة)
-        flushN = keyList().size.coerceIn(1, if (hardOnly()) 2 else 8)   // (v1747) عادي: دقيقة لكل مفتاح — الحد = عدد المفاتيح   // (v1720 — ملف مهمة علي، مشكلة ٢) توازي أقل في هاردسب بس (حد أقصى ٢) عشان حرق المفاتيح
+        flushN = keyList().size.coerceIn(1, if (gridRun) GRID_MAX_KEYS else if (hardOnly()) 2 else 8)   // (v1747) عادي: دقيقة لكل مفتاح — الحد = عدد المفاتيح   // (v1720 — ملف مهمة علي، مشكلة ٢) توازي أقل في هاردسب بس (حد أقصى ٢) عشان حرق المفاتيح
         flushEx = java.util.concurrent.Executors.newFixedThreadPool(flushN) { r -> Thread(r).also { it.isDaemon = true } }
         val t = Thread {
             active.incrementAndGet()
@@ -602,8 +611,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         var firstMinEnd = cursor + 60.0
         var finished = false
         var liveLast = -1.0
-        val stepSec = if (hardOnly()) HARD_STEP else STEP; val liveStepSec = if (hardOnly()) HARD_LIVE_STEP else LIVE_STEP   // (v1561) البصري من غير سرعة (قرار علي) · (v1720) هاردسب بس: عينات أوسع (٣ث/٢ث) زي الـHTML
-        if (hardOnly()) lg("🔥 هاردسب بس: عينة كل " + fx(stepSec, 0) + "ث · مجموعات " + HARD_BATCH + " فريم · توازي " + flushN + " · شريط الموضع مفعّل")   // (v1720)
+        val stepSec = if (gridRun) GRID_STEP else if (hardOnly()) HARD_STEP else STEP; val liveStepSec = if (gridRun) GRID_STEP else if (hardOnly()) HARD_LIVE_STEP else LIVE_STEP   // (v1561) البصري من غير سرعة (قرار علي) · (v1720) هاردسب بس: عينات أوسع (٣ث/٢ث) زي الـHTML
+        if (gridRun) lg("🧩 الوضع الجديد: صورة كل " + fx(GRID_STEP, 0) + "ث · " + GRID_N + " صور في شبكة (" + fx(GRID_STEP * GRID_N, 0) + "ث) · " + (GRID_CHUNK / GRID_N) + " شبكات لكل مفتاح (" + fx(GRID_STEP * GRID_CHUNK, 0) + "ث) · مفاتيح " + flushN)
+        if (hardOnly() && !gridRun) lg("🔥 هاردسب بس: عينة كل " + fx(stepSec, 0) + "ث · مجموعات " + HARD_BATCH + " فريم · توازي " + flushN + " · شريط الموضع مفعّل")   // (v1720)
         try {
             while (alive(g)) {
                 val pos = position()
@@ -675,6 +685,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             if (queue.isNotEmpty()) {
                 val first = queue[0].t
                 due = if (live) pos - first >= 10.0 else first <= pos + DEADLINE
+                if (gridRun && due && queue.size < GRID_N && System.currentTimeMillis() - lastAddAt <= 6000L) due = false   // (v1775) الشبكة ما بتتبعتش ناقصة طول ما المسح شغّال
                 if (due && !live && queue.size < 6 && first > pos) due = false   // (v1723 — تقرير كلود ب٤) الفريمات لسه قدام مكان التشغيل والطابور صغير: استنى يتجمّع (أول الفيديو كان بيبعت طلب فريم-فريم)
                 if (!due && System.currentTimeMillis() - lastAddAt > 6000L) due = true   // مفيش فريمات جديدة بقالها فترة (إيقاف مؤقت)
             }
@@ -684,6 +695,17 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     /** تحليل فريم واحد: تخطّي «لا تغيير» ← تخطّي «لا نص» ← طابور */
     private fun handleFrame(c: Cell, t: Double, span: Double) {
+        if (gridRun) {   // (v1775) الوضع الجديد: كل صورة بتدخل الطابور من غير فلاتر تخطّي — الشبكة بتتبعت بتوقيتاتها
+            val q0 = QF(t, span, Math.round(t * 4).toInt(), c.bmp, c.vw, c.vh)
+            q0.hold = t + span
+            synchronized(queue) { queue.add(q0) }
+            lastAddAt = System.currentTimeMillis()
+            val n0 = queueSize()
+            lg("قيد @" + fx(t, 2) + "s (شبكة) — queue: " + n0)
+            status = "👁 مسح @" + fx(t, 0) + "ث | queue " + n0 + " | " + map.boxCount() + " نص"
+            if (n0 >= GRID_CHUNK) flush()
+            return
+        }
         val qk = Math.round(t * 4).toInt()
         val sigBmp = if (hardOnly()) Bitmap.createBitmap(c.bmp, 0, c.bmp.height / 2, c.bmp.width, c.bmp.height - c.bmp.height / 2) else c.bmp   // (v1723 — تقرير كلود ب١) ثبات الهاردسب بيتقاس على النص السفلي (شريط الترجمة) مش الصورة كلها — حركة الخلفية في الأنمي كانت بتمنع تمديد العرض دايمًا
         val sig = HybridVis.lumGrid(pixelsOf(sigBmp, HybridVis.DIFF_GRID))
@@ -802,7 +824,10 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val ex = flushEx ?: return
         val batch = ArrayList<QF>()
         synchronized(queue) {
-            if (hardOnly()) {
+            if (gridRun) {
+                val n = Math.min(GRID_CHUNK, queue.size)
+                for (i in 0 until n) batch.add(queue.removeAt(0))
+            } else if (hardOnly()) {
                 val n = Math.min(batchSize(), queue.size)
                 for (i in 0 until n) batch.add(queue.removeAt(0))
             } else if (queue.isNotEmpty()) {   // (v1747) كل الفريمات اللي في دقيقة أول فريم في الطابور
@@ -831,10 +856,12 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     private fun doMinute(batch: List<QF>, g: Int) {
         val subs = ArrayList<List<QF>>()
         var i = 0
-        while (i < batch.size) { subs.add(batch.subList(i, Math.min(i + HybridVis.SUBBATCH_SIZE, batch.size))); i += HybridVis.SUBBATCH_SIZE }
+        val subN = if (gridRun) GRID_N else HybridVis.SUBBATCH_SIZE
+        while (i < batch.size) { subs.add(batch.subList(i, Math.min(i + subN, batch.size))); i += subN }
         val m = minuteOf(batch[0].t)
         status = "👁 دقيقة " + m + " (" + batch.size + " فريم · " + subs.size + " طلب)…"
-        lg("🗝 دقيقة " + m + ": " + batch.size + " فريم في " + subs.size + " طلب بمفتاح واحد")
+        if (gridRun) lg("🧩 مقطع " + fx(batch[0].t, 0) + "ث → " + fx(batch[batch.size - 1].t + batch[batch.size - 1].span, 0) + "ث: " + batch.size + " صورة في " + subs.size + " شبكة بمفتاح واحد")
+        else lg("🗝 دقيقة " + m + ": " + batch.size + " فريم في " + subs.size + " طلب بمفتاح واحد")
         var held: String? = null
         try {
             for (sb in subs) { if (!alive(g)) break; held = doSub(sb, g, true, held) }
@@ -851,7 +878,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     }
 
     private fun doFlush(batch: List<QF>, g: Int) {
-        if (!hardOnly()) { doMinute(batch, g); return }   // (v1747)
+        if (!hardOnly() || gridRun) { doMinute(batch, g); return }   // (v1747)
         val subs = ArrayList<List<QF>>()
         var i = 0
         val sbSize = if (hardOnly()) HARD_BATCH else HybridVis.SUBBATCH_SIZE   // (v1720) هاردسب بس: المجموعة = ١٢ فريم في شبكة واحدة (v1721: كانت ٢٠) — مفيش تقسيم ولا توازي جوه الباتش
@@ -879,7 +906,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val n = sb.size
         val hard = hardOnly()
         val grid = buildGrid(sb)
-        val prompt = if (hard) buildHardPrompt(sb, grid.cols, grid.rows) else buildPrompt(sb, grid.cols, grid.rows)   // (v1720) هاردسب بس: برومبت مخصص
+        val prompt = (if (gridRun) gridNote(sb) else "") + (if (hard) buildHardPrompt(sb, grid.cols, grid.rows) else buildPrompt(sb, grid.cols, grid.rows))   // (v1720) هاردسب بس: برومبت مخصص · (v1775) الوضع الجديد: توقيت الشبكة في أول البرومبت
         val system = if (hard) VIS_HARD_SYSTEM.replace("§N§", n.toString()) + hardLangLine(detLang) else VIS_SYSTEM.replace("§N§", n.toString()) + hardExtra(detLang)   // (v1720)
         val vis = visSel ?: EngineRegistry.vision() ?: run { lg("⚠ مفيش محرك بصري متاح — الشبكة اتخطت"); pinIn?.let { pool.release(it, 0L) }; return null }
         var last = ""
@@ -898,7 +925,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             var noRetry = false
             val t0 = System.currentTimeMillis()   // (v1588) قياس زمن الرد لترتيب المفاتيح بالسرعة
             try {
-                val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, 3000, 0.0, image = grid.jpeg, system = system, model = conf.model, owner = callOwner))
+                val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, if (gridRun) 4000 else 3000, 0.0, image = grid.jpeg, system = system, model = conf.model, owner = callOwner))
                 val parsed = parseVis(res.text, sb)
                 if (parsed == null) { last = "رد المحرك مش مفهوم"; lg("⚠ الرد مش واضح — بحاول تاني"); if (badParse) noRetry = true else badParse = true }   // (v1720) «رد مش مفهوم» بيتعاد مرة واحدة بس
                 else { applyResult(sb, parsed); ok = true; restMs = Math.max(REST_MIN, restMs * 8 / 10); coolMs = restMs }
@@ -980,6 +1007,11 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         changed()
     }
 
+    /** (v1775 — بطلب علي) الوضع الجديد: توقيت الشبكة (من ثانية كذا لثانية كذا) عشان كل ترجمة ترجع في مكانها الزمني الصح */
+    private fun gridNote(sb: List<QF>): String {
+        val a = sb[0].t; val z = sb[sb.size - 1].t + sb[sb.size - 1].span
+        return "🕒 توقيت الشبكة: الشبكة دي من الثانية " + fx(a, 0) + " للثانية " + fx(z, 0) + " من الفيديو — " + sb.size + " صور بالتتابع (فريم كل " + fx(sb[0].span, 0) + " ثانية): من اليسار لليمين ومن أعلى لأسفل. كل خلية = لحظة واحدة ووقتها مكتوب في شريطها وفي القايمة تحت. سجّل كل نص بأرقام الفريمات اللي ظهر فيها بالظبط عشان الترجمة ترجع في مكانها الزمني الصح.\n\n"
+    }
     private fun buildPrompt(sb: List<QF>, cols: Int, rows: Int): String {
         val list = StringBuilder()
         for ((i, f) in sb.withIndex()) {

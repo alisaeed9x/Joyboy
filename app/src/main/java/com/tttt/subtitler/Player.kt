@@ -4147,15 +4147,13 @@ open class PlayerActivity : Activity(), Host {
             } else if (tab == 1) {
                 // ===== الترجمة البصرية (صفحات 5-6) =====
                 val ve = visualEngs.firstOrNull { it.id == EngineRegistry.current().id } ?: visualEngs.firstOrNull()
-                val chips = ArrayList<TrChip>()
-                if (ve != null) chips.add(TrChip(ve.nameAr + " بصري", SourceMode.visualOn()) { SourceMode.set(SourceMode.VISUAL); again() })
+                // (v1775 — بطلب علي) ٣ أزرار واضحة تحت بعض زي التاب الصوتي بدل الزرار + السويتش
+                val chips = visualEngs.map { e -> TrChip(e.visualLabel, ve != null && e.id == ve.id) { selectEng(e.id); if (!SourceMode.visualOn()) SourceMode.set(SourceMode.VISUAL); again() } }
                 val rows = ArrayList<TrRow>()
                 var note = "المحركات اللي مش بتاخد صور مش بتظهر هنا."
                 var cta = "ابدأ الترجمة"; var ctaAct: () -> Unit = { startNow() }
                 if (ve != null) {
-                    if (visualEngs.size > 1) rows.add(TrRow("المحرك البصري", visualEngs.joinToString(" · ") { it.nameAr }, ve.nameAr, onClick = {
-                        val i = visualEngs.indexOfFirst { it.id == ve.id }; selectEng(visualEngs[(i + 1) % visualEngs.size].id); again()
-                    }))
+                    if (ve.visualModes.isNotEmpty()) { val vm = ve.visualMode(); rows.add(TrRow("وضع القراءة البصرية", ve.visualModes.joinToString(" · "), ve.visualModes.getOrElse(vm) { "" }, onClick = { ve.setVisualMode((vm + 1) % ve.visualModes.size); again() })) }
                     if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }   // (v1720) تغيير الخيار بيمسح النتايج القديمة · (v1744) التغيير بيتسجّل
                     rows.add(keysRow(ve))
                     rows.addAll(offboardRow(ve))   // (v1766 — بطلب علي) مترجم التفريغ لقراءة الهاردسب (ML Kit/جوجل/جيميناي) زي مونشاين وسينس فويس
@@ -4164,7 +4162,7 @@ open class PlayerActivity : Activity(), Host {
                     val tlV = try { ToolBox.status(ve.id).filter { it.applies && it.key !in ToolBox.AUDIO_ONLY } } catch (_: Throwable) { emptyList() }
                     if (tlV.isNotEmpty()) rows.add(TrRow("أدوات ذكية", "الأدوات اللي بتنطبق على القراءة البصرية", tlV.count { it.ok }.toString() + " من " + tlV.size, onClick = { closeSheet(); h.post { trToolsSheet(ve, true) } }))
                 } else note = "مفيش محرك بيقبل صورة متاح. استخدم الوضع الصوتي."
-                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "مصدر الصورة", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct)
+                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "المحرك البصري", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct)
             } else {
                 // ===== الترجمة الصوتية (صفحات 1-4) =====
                 val plug = EngineRegistry.current()

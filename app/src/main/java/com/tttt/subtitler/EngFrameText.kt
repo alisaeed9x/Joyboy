@@ -28,6 +28,7 @@ class MediaLoc(val uri: Uri?, val url: String?, val hdr: Map<String, String>)
 object FrameTextPlug : EnginePlug {
     override val id = "frametext"
     override val nameAr = "قراءة الهاردسب"
+    override val visualLabel: String get() = "ML Kit"
     override val icon = "🔥"
     override val color: Int get() = 0xFFE65100.toInt()
     override val modeWav = "f_wav"

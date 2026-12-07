@@ -12,6 +12,7 @@ import java.io.File
 object PaddlePlug : EnginePlug {
     override val id = "paddle"
     override val nameAr = "قراءة PP-OCR"
+    override val visualLabel: String get() = "PP-OCR"
     override val icon = "🧿"
     override val color: Int get() = 0xFF5E35B1.toInt()
     override val modeWav = "p_wav"

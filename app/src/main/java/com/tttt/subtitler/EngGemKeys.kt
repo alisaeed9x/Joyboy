@@ -8,7 +8,8 @@ object GemKeys {
     fun all() = (list("keys") + list("extra") + list("backup")).distinct()
 
     /** (v1530) المفاتيح موحدة (مفيش مفاتيح بصري منفصلة): كل المفاتيح لكل وضع · (v1711) تقسيم ٧٥/٢٥ بتاع الوضع المشطوب اتشال معاه — مفيش نصيب بصري/صوتي تاني */
-    fun audioShare(): List<String> = all()
+    /** (v1775 — بطلب علي) هجين + البصري الجديد: ٣ مفاتيح للبصري (الأولانيين) و٣ للصوتي (اللي بعدهم) لو فيه أكتر من ٣ · غير كده الكل لكل وضع */
+    fun audioShare(): List<String> { val a = all(); return if (a.size > 3 && Cfg.int("e.gemini.vmode", 0) == 1 && (try { SourceMode.get() == SourceMode.BOTH } catch (_: Throwable) { false })) a.drop(3).take(3) else a }
     fun visualShare(): List<String> = all()
 
     /** (v158) توزيع المفاتيح تلقائيًا: (ترجمة، تنقيح، احتياطي). المنقّح بيشتغل كمان كاحتياطي لو مفاتيح الترجمة اتعطّلت */

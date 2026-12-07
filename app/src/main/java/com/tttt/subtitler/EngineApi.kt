@@ -194,6 +194,12 @@ interface EnginePlug {
     val visualScopes: List<String> get() = emptyList()
     /** (v1561) الاختيار الحالي (index في visualScopes) */
     fun visualScope(): Int = 0
+    /** (v1775 — بطلب علي) اسم المحرك على زرار تاب البصري (الافتراضي = nameAr) */
+    val visualLabel: String get() = nameAr
+    /** (v1775 — بطلب علي) طرق القراءة البصرية للمحرك (فاضي = طريقة واحدة): 0 = الكلاسيكي · 1 = الشبكات الجديدة */
+    val visualModes: List<String> get() = emptyList()
+    fun visualMode(): Int = 0
+    fun setVisualMode(i: Int) {}
     fun setVisualScope(i: Int) {}
     /** (v1561) خانة نصية تظهر في الإعدادات حسب المصدر الشغّال؛ الافتراضي: ظاهرة دايمًا */
     fun textVisible(key: String): Boolean = true
