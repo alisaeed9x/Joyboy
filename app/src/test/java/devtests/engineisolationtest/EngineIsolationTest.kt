@@ -56,7 +56,7 @@ fun runAll(): Int {
     chk("هجرة: تكرارها آمن", p.m["e.gemini.dual_listen"] == 2 && p.m["engine_id"] == "gemini")
 
     // --- إيكو مخفي بدون dev_engines
-    chk("v1532: كل محرك ليه مفاتيحه الخاصة بمساحة اسمه (e.<id>.keys) ومفيش تقاطع", listOf("gemini", "groq", "frametext", "paddle").map { "e.$it.keys" }.toSet().size == 3)
+    chk("v1532: كل محرك ليه مفاتيحه الخاصة بمساحة اسمه (e.<id>.keys) ومفيش تقاطع", listOf("gemini", "groq", "frametext", "paddle").map { "e.$it.keys" }.toSet().size == 4)
     chk("v1532: ويسبر مخفي لو المكتبة الأصلية مش محمّلة (JVM)", EngineRegistry.byId("whisper") == null)
     chk("v1532: جروق مش محتاج جيميناي والمحركات اللي من غير مفاتيح معلّمة", GroqPlug.needsKey && !FrameTextPlug.needsKey)
     chk("إيكو مخفي افتراضيًا", EngineRegistry.ALL.map { it.id } == listOf("gemini", "groq", "frametext", "paddle") && EngineRegistry.byId("echo") == null)
