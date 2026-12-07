@@ -4142,7 +4142,7 @@ open class PlayerActivity : Activity(), Host {
                 for (p in audioEngs) gears.add(TrChip("⚙ " + p.nameAr + " (صوتي)", false) { TrState.setSection("audio"); selectEng(p.id); trSectionEnforce(); again() })
                 for (p in visualEngs) gears.add(TrChip("⚙ " + p.nameAr + " (بصري)", false) { TrState.setSection("visual"); selectEng(p.id); trSectionEnforce(); again() })
                 val cta = if (hyAs.isNotEmpty() && hyVs.isNotEmpty()) "ابدأ (صوتي + بصري معًا)" else if (hyAs.isNotEmpty()) "ابدأ (صوتي بس)" else if (hyVs.isNotEmpty()) "ابدأ (بصري بس)" else "علّم محرك"
-                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "⚙ إعدادات محرك (البدء من جواها بيشغّله لوحده)", chips = gears, cards = listOf(aRows, vRows),
+                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "⚙ إعدادات محرك (البدء من جواها بيشغّله لوحده)", chips = gears, cards = listOf(listOf(TrRow("🎙 محركات الصوتي (علّم واحد أو أكتر)", head = true)) + aRows, listOf(TrRow("👁 محركات البصري (علّم واحد أو أكتر)", head = true)) + vRows),
                     note = "🎙 صف الصوتي: علّم واحد · 👁 صف البصري: علّم واحد. الصوتي سطر تحت والبصري سطر فوقه من غير تراكب.", cta = cta, onCta = { startNow() })
             } else if (tab == 1) {
                 // ===== الترجمة البصرية (صفحات 5-6) =====
@@ -4162,7 +4162,7 @@ open class PlayerActivity : Activity(), Host {
                     val tlV = try { ToolBox.status(ve.id).filter { it.applies && it.key !in ToolBox.AUDIO_ONLY } } catch (_: Throwable) { emptyList() }
                     if (tlV.isNotEmpty()) rows.add(TrRow("أدوات ذكية", "الأدوات اللي بتنطبق على القراءة البصرية", tlV.count { it.ok }.toString() + " من " + tlV.size, onClick = { closeSheet(); h.post { trToolsSheet(ve, true) } }))
                 } else note = "مفيش محرك بيقبل صورة متاح. استخدم الوضع الصوتي."
-                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "المحرك البصري", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct)
+                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "المحرك البصري", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct, stackChips = true)
             } else {
                 // ===== الترجمة الصوتية (صفحات 1-4) =====
                 val plug = EngineRegistry.current()

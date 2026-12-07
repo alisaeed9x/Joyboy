@@ -25,7 +25,7 @@ class TrChip(val label: String, val on: Boolean, val onClick: () -> Unit)
 class TrPage(val title: String, val tabs: List<String> = emptyList(), val tab: Int = 0, val onTab: (Int) -> Unit = {},
              val chipsTitle: String = "", val chips: List<TrChip> = emptyList(),
              val cards: List<List<TrRow>> = emptyList(), val note: String = "",
-             val cta: String = "", val ctaOutline: Boolean = false, val onCta: () -> Unit = {}, val btns: List<TrBtn> = emptyList())
+             val cta: String = "", val ctaOutline: Boolean = false, val onCta: () -> Unit = {}, val btns: List<TrBtn> = emptyList(), val stackChips: Boolean = false)
 
 object TrSheetUi {
     private class P(val light: Boolean) {
@@ -93,7 +93,7 @@ object TrSheetUi {
                     background = shape(p.card, p.border, dp(a, 20).toFloat(), 1, a)
                 }
                 box.addView(tv(a, pg.chipsTitle, 14f, p.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 10) })
-                box.addView(chipRow(a, p, pg.chips), LinearLayout.LayoutParams(-1, -2))
+                if (pg.stackChips) box.addView(chipStack(a, p, pg.chips), LinearLayout.LayoutParams(-1, -2)) else box.addView(chipRow(a, p, pg.chips), LinearLayout.LayoutParams(-1, -2))   // (v1776 — بطلب علي) أزرار تحت بعض
                 root.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 12) })
             }
             for (rows in pg.cards) {
@@ -143,6 +143,16 @@ object TrSheetUi {
         return dlg
     }
 
+    private fun chipStack(a: Activity, p: P, chips: List<TrChip>): View = LinearLayout(a).apply {
+        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        chips.forEach { c ->
+            addView(tv(a, c.label, 14f, if (c.on) p.onAccent else p.text, c.on).apply {
+                gravity = Gravity.CENTER; setPadding(dp(a, 16), 0, dp(a, 16), 0)
+                background = if (c.on) shape(p.accent, 0, dp(a, 16).toFloat()) else shape(p.chipBg, p.border, dp(a, 16).toFloat(), 1, a)
+                isClickable = true; isFocusable = true; setOnClickListener { c.onClick() }
+            }, LinearLayout.LayoutParams(-1, dp(a, 48)).apply { bottomMargin = dp(a, 8) })
+        }
+    }
     private fun chipRow(a: Activity, p: P, chips: List<TrChip>): View = HorizontalScrollView(a).apply {
         isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; overScrollMode = View.OVER_SCROLL_NEVER
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
