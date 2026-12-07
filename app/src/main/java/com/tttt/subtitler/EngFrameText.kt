@@ -82,6 +82,7 @@ object FrameTextPlug : EnginePlug {
     override val llm: EngineLlm? = object : EngineLlm {
         override fun keys(wide: Boolean): List<String> = localKeys
         override fun visionKeys(): List<String> = localKeys
+        override fun newVideo() { FrameTextRead.resetScript() }
         override fun call(key: String, r: LlmReq): LlmRes = LlmRes(FrameTextRead.run(r))
     }
 
@@ -102,7 +103,22 @@ class FrameTextIdle(conf: Conf, openSource: () -> AudioSource, store: Store?, ho
 object FrameTextRead {
     private val recs = HashMap<String, TextRecognizer>()
     @Volatile private var sessScript = ""
-    fun resetScript() { sessScript = "" }
+    fun resetScript() { sessScript = ""; emptyRun = 0 }
+    @Volatile private var emptyRun = 0
+    private const val EMPTY_JSON = "{\"texts\":[]}"
+    private fun noTexts(): String {
+        if (FrameTextPlug.langHint().isEmpty() && sessScript.isNotEmpty()) { emptyRun++; if (emptyRun >= 3) { sessScript = ""; emptyRun = 0 } }
+        return EMPTY_JSON
+    }
+    private fun isCjk(c: Char): Boolean { val u = Character.UnicodeScript.of(c.code); return u == Character.UnicodeScript.HAN || u == Character.UnicodeScript.HIRAGANA || u == Character.UnicodeScript.KATAKANA || u == Character.UnicodeScript.HANGUL }
+    private fun isLatin(c: Char): Boolean = c.code < 128 && Character.isLetter(c)
+    /** (v1767) قراءة زبالة: أقل من حرفين فعليين، أو أرقام ورموز بس، أو لاتيني عشوائي جوه نص آسيوي */
+    private fun junk(t: String): Boolean {
+        val letters = t.count { Character.isLetter(it) }
+        if (letters < 2) return true
+        val cjk = t.count { isCjk(it) }; val lat = t.count { isLatin(it) }
+        return cjk > 0 && lat >= 3 && lat >= cjk * 2
+    }
 
     private class Raw(val text: String, val cx: Float, val cy: Float, val w: Float, val h: Float)
     private class Item(var text: String, var n: String, val cx: Float, val cy: Float, val w: Float, val h: Float) { val frames = java.util.TreeSet<Int>() }
@@ -186,7 +202,7 @@ object FrameTextRead {
             var script = FrameTextPlug.langHint().ifEmpty { sessScript }
             if (script.isEmpty()) {
                 script = detectScript(bmp)
-                if (script.isEmpty()) return "{\"texts\":[]}"
+                if (script.isEmpty()) return EMPTY_JSON
                 sessScript = script
             }
             val res = scan(bmp, script)
@@ -211,7 +227,8 @@ object FrameTextRead {
                     add(items, rw.text, rw.cx / bmp.width, rw.cy / bmp.height, rw.w / bmp.width, rw.h / bmp.height, 1)
                 }
             }
-            if (items.isEmpty()) return "{\"texts\":[]}"
+            if (items.isEmpty()) return noTexts()
+            emptyRun = 0
             val src = items.map { it.text }
             val tr = try { TrRouter.translate(src, script, { m -> LogStore.add(m) }, FrameTextPlug.id) } catch (e: Throwable) { throw java.io.IOException("المترجم فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
             if (tr.none { !it.isNullOrBlank() }) throw java.io.IOException("المترجم ما رجّعش ترجمة")
@@ -237,7 +254,7 @@ object FrameTextRead {
         val nn = norm(text)
         val letters = text.count { it.isLetterOrDigit() }
         val nonSp = text.count { !it.isWhitespace() }
-        if (nn.length < 2 || letters < 2 || letters * 2 < nonSp) return
+        if (nn.length < 2 || letters < 2 || letters * 2 < nonSp || junk(text)) return
         for (it in items) if (kotlin.math.abs(it.cy - y) < 0.07f && kotlin.math.abs(it.cx - x) < 0.3f && similar(it.n, nn)) {
             it.frames.add(fi); if (text.length > it.text.length) { it.text = text; it.n = nn }
             return

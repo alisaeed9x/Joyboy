@@ -67,14 +67,14 @@ object LogArchive {
     }
 
     /** بيحفظ التشغيلة (على خيط خلفي). مفيش لوج ومفيش جمل = ما بيتحفظش حاجة. */
-    fun save(c: Context, run: Run?, subs: List<Sub>) {
+    fun save(c: Context, run: Run?, subs: List<Sub>, extraTr: Int = 0) {
         if (run == null) return
         val app = c.applicationContext
         val snap = ArrayList(subs)
         val logText = synchronized(run.log) { run.log.toString() }
         if (logText.isBlank() && snap.isEmpty()) return
         io.execute {
-            try { write(app, run, logText, snap) } catch (e: Throwable) { LogStore.err("LogArchive:save", e) }
+            try { write(app, run, logText, snap, extraTr) } catch (e: Throwable) { LogStore.err("LogArchive:save", e) }
         }
     }
 
@@ -92,8 +92,8 @@ object LogArchive {
         if (!tmp.renameTo(f)) { f.writeText(text, Charsets.UTF_8); tmp.delete() }
     }
 
-    private fun write(c: Context, run: Run, logText: String, subs: List<Sub>) {
-        val tr = translatedCount(subs)
+    private fun write(c: Context, run: Run, logText: String, subs: List<Sub>, extraTr: Int = 0) {
+        val tr = translatedCount(subs) + extraTr   // (v1767) الترجمات البصرية بتتحسب كمان — «ما طلعش مع ترجمة» كان غلط في تشغيل بصري بس
         val lines = if (logText.isEmpty()) 0 else logText.count { it == '\n' }
         val sa = JSONArray(); for (s in subs) sa.put(subArr(s))
         val o = JSONObject().put("id", run.id).put("vid", run.vid).put("title", run.title).put("uri", run.uri).put("url", run.url)

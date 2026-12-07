@@ -98,6 +98,8 @@ interface EngineLlm {
     fun keys(wide: Boolean = false): List<String>
     /** مفاتيح مخصوصة لطلبات الصور (الوضع البصري المستمر بيستخدمها لوحدها عشان ما يزاحمش الترجمة) */
     fun visionKeys(): List<String> = emptyList()
+    /** (v1767) فيديو جديد أو مسح النتايج: المحرك يصفّر أي حالة جلسة اتثبتت من الفيديو اللي قبله */
+    fun newVideo() {}
     fun call(key: String, r: LlmReq): LlmRes
 }
 

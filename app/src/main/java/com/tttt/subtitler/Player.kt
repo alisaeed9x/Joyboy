@@ -2280,7 +2280,7 @@ open class PlayerActivity : Activity(), Host {
     private var logArcPlayVid = ""
     private fun archiveNow() {
         val r = arcRun ?: return
-        try { LogArchive.save(applicationContext, r, if (::engine.isInitialized && !remote) engine.subs else emptyList()) } catch (e: Throwable) { LogStore.err("Player:archive", e) }
+        try { LogArchive.save(applicationContext, r, if (::engine.isInitialized && !remote) engine.subs else emptyList(), if (::visual.isInitialized) visual.count else 0) } catch (e: Throwable) { LogStore.err("Player:archive", e) }
     }
     /** «ترجم من الأول» على فيديو ليه ترجمة: التشغيلة الحالية بترجماتها بتتحفظ كنسخة، وبيبدأ لوج جديد للترجمة الجديدة */
     private fun archiveRotate() {
@@ -5101,7 +5101,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1116) FIX 1: النقط من المحرك الشغّال فعلًا — المتوازن (المتوازن) ليه حوض مفاتيح خاص بيه، وحوض المحرك القديم في كلاس المحرك بتاعه
         val dots = try { fastTr?.keyDots() ?: engine.keyDots() } catch (_: Throwable) { "" }   // (v1376) نفس تفضيل نقط fastTr في التشخيص
         diagLog("🔬 عرض @" + fmtMs(cur) + " · حلقة_وقعت=" + bad + "(" + errN + ") · cc=" + ccOn + " · أصلية=" + nativeCue.length + "ح · مسارات_نص=" + sfNativeCountNow() + " · نص_مقفول=" + txtOff +
-            " · hide=" + sfHideNative + " · ترجمة_شغالة=" + engineStarted + " · جمل_المحرك=" + engine.subs.size + " · نوع=" + (if (trIsTx()) "تفريغ" else "ترجمة") + "/علم=" + engine.transOnly + " · " + SongHint.state() + " · مفاتيح=" + dots + " · ظاهر=" + (sub.visibility == View.VISIBLE) + "/" + sub.height + " · curIdx=" + curIdx)
+            " · hide=" + sfHideNative + " · صوتي_شغال=" + engineStarted + " · بصري_شغال=" + (::visual.isInitialized && visual.running) + " · جمل_بصري=" + (if (::visual.isInitialized) visual.count else 0) + " · جمل_المحرك=" + engine.subs.size + " · نوع=" + (if (trIsTx()) "تفريغ" else "ترجمة") + "/علم=" + engine.transOnly + " · " + SongHint.state() + " · مفاتيح=" + dots + " · ظاهر=" + (sub.visibility == View.VISIBLE) + "/" + sub.height + " · curIdx=" + curIdx)
     }
 
     private fun subSafeTick() {
@@ -10610,7 +10610,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v1734) نواة «بصري بس»: الصوت واقف، فحص مفتاح البصري، تشغيل البصري — من غير بوابات (startTranslation عملتها) */
     private fun startVisualCore(rd: Redo? = null, keepAudio: Boolean = false) {
         if (!keepAudio) try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}   // (v1766) الهجين: الصوتي بيكمّل
-        if (visualKeysOk()) { visAutoRun = false; visualRedoClear(rd); if (!visual.running) visualBegin(); visLog(SourceMode.label() + " اتشغّل"); if (!keepAudio) say(SourceMode.label() + " — الترجمة الصوتية واقفة") } else LogStore.add("👁 بدء بصري ما اشتغلش — السبب في الإشعار اللي قبله")
+        if (visualKeysOk()) { visAutoRun = false; visualRedoClear(rd); val wasRun = visual.running; if (wasRun && visual.count == 0) { visual.stop(); visualBegin() } else if (!wasRun) visualBegin(); visLog(SourceMode.label() + (if (wasRun) (if (visual.count == 0) " كان شغّال من غير نتايج — اتعاد تشغيله من مكان التشغيل" else " شغّال بالفعل (" + visual.count + " نتيجة)") else " اتشغّل")); if (!keepAudio) say(if (wasRun && visual.count > 0) "👁 البصري شغّال بالفعل (" + visual.count + " نتيجة)" else SourceMode.label() + " — الترجمة الصوتية واقفة") } else LogStore.add("👁 بدء بصري ما اشتغلش — السبب في الإشعار اللي قبله")
     }
 
     /** (v1734) فحص مفتاح البصري من نسخة إعدادات طازة (المحفوظة قديمة وكانت بتطلّع «ضيف مفتاح» غلط) */

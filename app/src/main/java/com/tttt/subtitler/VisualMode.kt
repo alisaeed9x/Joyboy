@@ -266,8 +266,14 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         if (bandLock != null) { synchronized(bandYs) { bandAcc++; if (bandAcc >= 40) { bandAcc = 0; bandRej = 0 } }; return }   // (v1723 — تقرير كلود أ١+أ٢) العد جوه القفل (سباق التوازي) + نافذة منزلقة: تصفير كل ٤٠ قبول عشان قفل صحيح قديم ما يمنعش فك القفل لو الترجمة اتنقلت
         synchronized(bandYs) {
             bandYs.add(y)
+            if (bandYs.size > 40) bandYs.removeAt(0)
             if (bandYs.size >= HARD_LOCK_AFTER) {
-                val s = bandYs.sorted(); bandLock = s[s.size / 2]
+                // (v1767) القفل على أكبر تجمّع (±٠٫٠٥) مش الوسيط: مزيج أغنية وكريدتس كان بيجيب وسيط في مكان فاضي
+                val s = bandYs.sorted()
+                var bestC = 0; var bestMed = s[s.size / 2]
+                for (a in s) { val grp = s.filter { Math.abs(it - a) <= 0.05f }; if (grp.size > bestC) { bestC = grp.size; bestMed = grp[grp.size / 2] } }
+                if (bestC < 4) return
+                bandLock = bestMed
                 lg("📏 شريط الهاردسب اتقفل على y=" + fx((bandLock ?: 0f).toDouble(), 2) + " ±" + HARD_BAND_LOCK)
             }
         }
@@ -282,7 +288,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 if (near.size >= 4) { val sn = near.sorted(); bandLock2 = sn[sn.size / 2]; lg("📏 مكان تاني ثابت للترجمة اتضاف على y=" + fx((bandLock2 ?: 0f).toDouble(), 2)); rejYs.clear(); return }
             }   // (v1723 — تقرير كلود أ٢) العد وفك القفل بقوا جوه القفل (سباق التوازي)
             bandRej++
-            if (bandRej >= 6 && bandRej > bandAcc * 2) {
+            if (bandRej >= 12 && bandRej > bandAcc * 2) {
                 bandLock = null; bandLock2 = null; bandAcc = 0; bandRej = 0
                 bandYs.clear(); rejYs.clear()
                 lg("📏 شريط الهاردسب اتفك (رفض متكرر بعد القفل — القفل كان غلط غالبًا) وبيتجمّع من الأول")
@@ -355,6 +361,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     fun clear() {
         map.clear(); frames.clear(); synchronized(done) { done.clear() }; sent = 0; cacheKey = ""; cacheList = emptyList()
         synchronized(bandYs) { bandYs.clear(); rejYs.clear() }; bandLock = null; bandLock2 = null; bandAcc = 0; bandRej = 0; detLang = ""   // (v1720) حالة شريط/لغة الهاردسب بتتمسح مع النتايج
+        try { EngineRegistry.vision()?.llm?.newVideo() } catch (_: Throwable) {}   // (v1767) قفل خط القراءة بيتصفّر مع كل مسح
         try { file?.delete() } catch (_: Throwable) {}
     }
 
@@ -375,6 +382,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     fun bind(f: File) {
         file = f
         synchronized(bandYs) { bandYs.clear(); rejYs.clear() }; bandLock = null; bandLock2 = null; bandAcc = 0; bandRej = 0; detLang = ""   // (v1720) فيديو جديد = شريط ولغة جديدة
+        try { EngineRegistry.vision()?.llm?.newVideo() } catch (_: Throwable) {}   // (v1767) فيديو جديد = خط قراءة جديد
         try { load() } catch (e: Throwable) { lg("⚠ نتايج الوضع البصري المحفوظة ماقدرتش اتقرا (" + (e.message ?: e.javaClass.simpleName).take(80) + ")") }   // (v287)
     }
 
