@@ -67,6 +67,8 @@ object EngineRegistry {
     class Vision(val plug: EnginePlug, val llm: EngineLlm)
     /** المحرك البصري الفعلي دلوقتي، أو null لو مفيش متاح (السبب في visionErr) */
     fun vision(): Vision? {
+        val cur = current()   // (v1765 — بطلب علي) مدخل واحد للمحرك: المحرك الحالي لو بيدعم الصور هو البصري دايمًا (كان visual_engine_id بيعمل مسار تاني بسرعة ونتيجة مختلفة)
+        if (cur.caps.imageIn) { val l = cur.llm; if (l != null) return Vision(cur, l) }
         val x = Cfg.str("visual_engine_id", "")
         if (x.isNotEmpty()) {
             val p = byId(x)

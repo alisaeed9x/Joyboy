@@ -4383,16 +4383,6 @@ open class PlayerActivity : Activity(), Host {
                     wrap.addView(cards, LinearLayout.LayoutParams(ui.dp(if (land) 132 else 96), -2))
                     col.addView(wrap, LinearLayout.LayoutParams(-1, -2))
                 }
-                run {   // (v1519) خطة الفصل W3: اختيار صريح للمحرك البصري — «تلقائي» = المحرك الحالي لو بيدعم الصور؛ مفيش رجوع صامت لأي محرك تاني
-                    val visEngs = try { EngineRegistry.ALL.filter { it.caps.imageIn && it.llm != null } } catch (_: Throwable) { emptyList() }
-                    if (visEngs.size >= 2) {
-                        val curVis = Cfg.str("visual_engine_id", "")
-                        col.addView(shSection("👁 المحرك البصري (نصوص الشاشة والهارد سب)"))
-                        col.addView(segRow(listOf("تلقائي") + visEngs.map { it.nameAr }, 1 + visEngs.indexOfFirst { it.id == curVis }) { i ->
-                            if (i >= 0) { TrState.setVisualEngine(if (i == 0) "" else visEngs[i - 1].id); paintSave(); again() }
-                        }, LinearLayout.LayoutParams(-1, -2))
-                    }
-                }
                 if (::engine.isInitialized && !remote && engine.appliedCount() > 0)
                     col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", engine.appliedCount().toString() + " جملة") { engine.clearMarks(); touchSubs(); again() })   // (v1099) T4
                 // (v1441) صف واحد صغير: ابدأ الترجمة · إغلاق · رجوع للشكل القديم
