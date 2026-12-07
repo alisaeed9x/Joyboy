@@ -54,10 +54,41 @@ object TrRouter {
     }
 
     /** ترجمة نصوص للعربي بالمترجم المختار. خيط خلفي. مفيش fallback صامت. */
-    fun translate(texts: List<String>, srcLang: String, log: (String) -> Unit, eng: String = ""): List<String?> {
+    fun translate(texts: List<String>, srcLang: String, log: (String) -> Unit, eng: String = "", autoSwitch: Boolean = false): List<String?> {
         if (!autoTranslate()) { log("ℹ إعداد «ترجمة النص المفرغ» = تفريغ بس — من غير ترجمة"); return texts }   // (v1755)
         val id = chosen(eng)
+        if (autoSwitch && id == "google") return googleOrAlt(texts, srcLang, log)
         return translateAs(id, texts, srcLang, log)
+    }
+
+    /** (v1767 — بطلب علي) البصري: جوجل رفض (429) ← بيتحوّل لمترجم تاني متاح (ML Kit لو الحزم جاهزة، وإلا محرك ترجمة بمفتاح) ومعلن في اللوج — مش صامت. لو مفيش بديل بيرمي نفس خطأ جوجل. */
+    @Volatile private var googleBlockedUntil = 0L
+    private fun alternatives(srcLang: String, texts: List<String>): List<String> {
+        val out = ArrayList<String>()
+        try {
+            val s0 = srcLang.trim().lowercase()
+            val s = if (s0.isBlank() || s0 == "auto") MlKitTr.guessLang(texts) else s0
+            if (MlKitTr.available() && MlKitTr.packReady(s) && MlKitTr.packReady("ar")) out.add("mlkit")
+        } catch (_: Throwable) {}
+        try { for (p in EngineRegistry.ALL) if (p.caps.fileTranslate && p.keys.count() > 0) out.add(p.id) } catch (_: Throwable) {}
+        return out
+    }
+    private fun googleOrAlt(texts: List<String>, srcLang: String, log: (String) -> Unit): List<String?> {
+        val now = System.currentTimeMillis()
+        var first: Throwable? = null
+        if (now >= googleBlockedUntil) {
+            try { return translateAs("google", texts, srcLang, log) }
+            catch (e: java.io.IOException) {
+                if (!(e.message ?: "").contains("429")) throw e
+                googleBlockedUntil = now + 120_000L; first = e
+            }
+        }
+        for (alt in alternatives(srcLang, texts)) {
+            log("↪ جوجل رفض الطلب (429) — حوّلت الترجمة لـ" + label(alt) + " (مؤقتًا ٢ دقيقة)")
+            val r = try { translateAs(alt, texts, srcLang, log) } catch (_: Throwable) { null }
+            if (r != null && r.any { !it.isNullOrBlank() }) return r
+        }
+        throw first ?: java.io.IOException("جوجل رفض الطلب (429 — طلبات كتير) ومفيش مترجم بديل جاهز — نزّل حزمة ML Kit أو ضيف مفتاح محرك ترجمة")
     }
 
     fun translateAs(id: String, texts: List<String>, srcLang: String, log: (String) -> Unit): List<String?> {

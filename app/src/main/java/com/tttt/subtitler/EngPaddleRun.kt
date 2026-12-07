@@ -351,7 +351,7 @@ object PaddleRead {
             if (items.isEmpty()) return EMPTY_JSON
             emptyRun = 0
             val src = items.map { it.text }
-            val tr = try { TrRouter.translate(src, script.ifEmpty { "auto" }, { msg -> LogStore.add(msg) }, engId) } catch (e: Throwable) { throw java.io.IOException("المترجم فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
+            val tr = try { TrRouter.translate(src, script.ifEmpty { "auto" }, { msg -> LogStore.add(msg) }, engId, true) } catch (e: Throwable) { throw java.io.IOException("المترجم فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
             if (tr.none { !it.isNullOrBlank() }) throw java.io.IOException("المترجم ما رجّعش ترجمة")
             val a = JSONArray()
             for ((i, it) in items.withIndex()) {

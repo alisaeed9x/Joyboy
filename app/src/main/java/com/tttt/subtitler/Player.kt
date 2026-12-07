@@ -3058,7 +3058,7 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         // (v1716 — #21/#32) علامتا «اتسأل» و«اخترت المترجم» بيتحفظوا عبر سؤال البوابة ومابيفضلوش عالقين لو السؤال اتقفل من غير تنفيذ
         val keepAsked = trAsked; val keepPicked = offboardJustPicked
-        if (startGateAsk(if (req.hy) setOf("audio", "visual") else gateWantOf(plan), auto) { trAsked = keepAsked; offboardJustPicked = keepPicked; startTranslation(req.again(false)) }) { trAsked = false; offboardJustPicked = false; return }
+        if (startGateAsk(if (req.hy) setOf("audio", "visual") else gateWantOf(plan), auto, skipSame = req.redo != null || req.cleared || req.pre) { trAsked = keepAsked; offboardJustPicked = keepPicked; startTranslation(req.again(false)) }) { trAsked = false; offboardJustPicked = false; return }
         if (req.hy && req.redo == null && !auto) try {   // (v1766) الهجين: البصري بيشتغل بمحركه المعلَّم جنب الصوتي (من غير ما يوقف الصوتي)
             if (visualKeysOk()) { visAutoRun = false; if (!visual.running) visualBegin(); visLog("🔀 هجين: البصري اشتغل") } else LogStore.add("🔀 هجين: البصري ما اشتغلش — مفيش مفتاح")
         } catch (e: Throwable) { LogStore.err("Player:hyVisual", e) }
@@ -9038,7 +9038,7 @@ open class PlayerActivity : Activity(), Host {
             val cancelRb = cancelRebuild; cancelRebuild = false   // (v1745) العلامة بتتقري وتتصفّر هنا (الخيط ده بيشتغل بعد رجوع initEngine)
             // (v1745 — قرار علي 12:00ص) مفيش استكمال لترجمات سابقة: كل دخول = أول مرة. المحفوظ بيتحمّل بس لو (أ) مهمة خلفية علي طلبها أو (ب) إعادة بناء جوه نفس الجلسة بعد ما الترجمة اشتغلت فيها (إلغاء/تبديل محرك)
             val useSaved = wasBg || (try { Cfg.str("bg_req:" + vidNow, "") == "1" } catch (_: Throwable) { false }) || ((switchRebuild || cancelRb) && sessTr)
-            if (!useSaved) log("🆕 الترجمة بتبدأ نضيفة — مفيش استكمال لترجمة سابقة")
+            if (!useSaved) log("🆕 الترجمة الصوتية بتبدأ نضيفة — مفيش استكمال لترجمة سابقة" + (if (::visual.isInitialized && visual.count > 0) " · البصري: فيه " + visual.count + " نتيجة محفوظة من قبل (هتتسأل تكمّل ولا تمسح)" else ""))
             val savedPos0 = if (!useSaved) 0.0 else try { eng.load() } catch (e: Throwable) { LogStore.err("Player:load", e); 0.0 }
             val viewLog = logArcPlay
             if (viewLog != null) try { LogArchive.readSubs(applicationContext, viewLog)?.let { eng.loadSnapshot(it); log("🗂 اتحمّلت ${it.size} جملة من اللوج المحفوظ (${LogArchive.translatedCount(it)} مترجمة)") } } catch (e: Throwable) { LogStore.err("Player:logarcLoad", e) }
@@ -10530,12 +10530,12 @@ open class PlayerActivity : Activity(), Host {
         updateTr()
     }
     /** true = لازم المتصل يرجع (اتعرض سؤال أو اتمنع البدء)؛ false = كمّل البدء. again بتتنادى بعد موافقة المستخدم */
-    private fun startGateAsk(want: Set<String>, auto: Boolean, again: () -> Unit): Boolean {
-        val blocked = startGateAskCore(want, auto, again)
+    private fun startGateAsk(want: Set<String>, auto: Boolean, skipSame: Boolean = false, again: () -> Unit): Boolean {
+        val blocked = startGateAskCore(want, auto, again, skipSame)
         gateBlocked = blocked   // (v1752) engineStart مابيقولش «ترجمة…» لو البدء اتمنع
         return blocked
     }
-    private fun startGateAskCore(want: Set<String>, auto: Boolean, again: () -> Unit): Boolean {
+    private fun startGateAskCore(want: Set<String>, auto: Boolean, again: () -> Unit, skipSame: Boolean = false): Boolean {
         if (remote || want.isEmpty()) return false
         val running = runningKinds()
         val conflict = running - want
@@ -10559,6 +10559,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1742 — المرحلة 6ب) قاعدة واحدة: «الموجود × المطلوب» من TrPure.oldRunPolicy — سؤال واحد، والمسح دايمًا بنسخة في 🗂
         val primary = if ("audio" in want) "audio" else if ("visual" in want) "visual" else if ("file" in want) "soft" else return false
         val existing = shownKinds()
+        if (!auto && !skipSame && sameRunAsk(want, existing, again)) return true   // (v1767 — بطلب علي) فيه ترجمة قديمة من نفس النوع: ٣ اختيارات والمسح فعلي
         val others = existing - (if ("file" in want) setOf("soft", "file") else want)   // طلب ترجمة ملف: سوفت صب وملف مستورد نفس المصدر مش تعارض
         if (others.isEmpty() || TrPure.oldRunPolicy(existing, primary, false) != TrPure.OLD_ASK) return false
         val keepOk = TrPure.canKeepHidden(others, primary)
@@ -10578,6 +10579,49 @@ open class PlayerActivity : Activity(), Host {
         readyDlg = shConfirm("🔁 فيه ترجمة قديمة على الفيديو", "فيه " + oldKindName(others) + " على الفيديو ده، وإنت هتبدأ " + oldKindName(setOf(primary)) + ". تبدّلها؟" + (if ("visual" in others) "\n(البصري بيتخبّى بس، مش بيتمسح)" else ""), btns)
         return true
     }
+    private var gateSameKey = ""
+    private var gateSameAt = 0L
+    /** (v1767 — بطلب علي) بدء على فيديو فيه نتايج قديمة من نفس النوع (صوتي/بصري): كمّل · ابدأ من هنا (يمسح القديم) · ابدأ من الأول (يمسح القديم). المسح فعلي مش لفظي (كان اللوج بيقول «نضيفة» والعدّاد ١٨٥) */
+    private fun sameRunAsk(want: Set<String>, existing: Set<String>, again: () -> Unit): Boolean {
+        val same = LinkedHashSet<String>()
+        try {
+            if ("visual" in want && "visual" in existing && ::visual.isInitialized && !visual.running && visual.count > 0) same.add("visual")
+            if ("audio" in want && "audio" in existing && ::engine.isInitialized && !engine.userPaused && !engine.fullyDone() && !engineStarted) same.add("audio")
+        } catch (_: Throwable) {}
+        if (same.isEmpty()) return false
+        val key = (uri?.toString() ?: "") + "|" + want.sorted().joinToString(",") + "|same|" + same.joinToString(",")
+        val now = android.os.SystemClock.uptimeMillis()
+        if (gateSameKey == key && now - gateSameAt < 20_000L) return false
+        if (!readyDlgGuard()) return true
+        val what = same.joinToString(" و") { if (it == "visual") "ترجمة بصرية (" + visual.count + " نتيجة)" else "ترجمة صوتية" }
+        fun go(wipe: Boolean, fromStart: Boolean) {
+            gateSameKey = key; gateSameAt = android.os.SystemClock.uptimeMillis()
+            if (!wipe) { LogStore.add("▶ كمّل من بعد الموجود: " + what); h.post { again() }; return }
+            wipeSame(same) {
+                if (fromStart) { try { player.seekTo(0) } catch (_: Throwable) {}; trHere = false; startWhere = 0 }
+                else { trHere = true; startWhere = 1 }
+                gateSameKey = key; gateSameAt = android.os.SystemClock.uptimeMillis()
+                h.post { again() }
+            }
+        }
+        LogStore.add("❓ فيه " + what + " قديمة على الفيديو — سؤال: كمّل / من هنا / من الأول")
+        readyDlg = shConfirm("🔁 فيه " + what, "اختار:\n• كمّل: يكمّل من بعد الموجود\n• ابدأ من هنا: يمسح القديم تمامًا ويبدأ من مكان التشغيل\n• ابدأ من الأول: يمسح القديم تمامًا ويبدأ من أول الفيديو",
+            listOf(ShBtn("▶ كمّل من بعد الموجود", SH_BLUE) { go(false, false) }, ShBtn("📍 ابدأ من هنا (يمسح القديم)", SH_BLUE) { go(true, false) }, ShBtn("⏮ ابدأ من الأول (يمسح القديم)", SH_BLUE) { go(true, true) }, ShBtn("إلغاء", SH_GRAY) { }))
+        return true
+    }
+    /** (v1767) مسح فعلي للنوع: البصري بيتوقف ويتمسح (والعدّاد يرجع صفر)، المخزّن في المحرك بيتحفظ نسخة في 🗂 وبيتمسح. اللوج النصي بيتحفظ قبل المسح */
+    private fun wipeVisualReal() {
+        val n = try { visual.count } catch (_: Throwable) { 0 }
+        try { archiveNow() } catch (_: Throwable) {}
+        try { visual.stop(); visual.clear(); visOv.showBoxes(emptyList()); visHidden = false } catch (e: Throwable) { LogStore.err("Player:wipeVisual", e) }
+        LogStore.add("🧹 اتمسحت نتايج البصري القديمة (" + n + " نتيجة) — العدّاد بقى " + (try { visual.count } catch (_: Throwable) { -1 }))
+    }
+    private fun wipeSame(kinds: Set<String>, then: () -> Unit) {
+        if ("visual" in kinds) wipeVisualReal()
+        val eng = kinds.filter { it != "visual" }.toSet()
+        if (eng.isEmpty()) { then(); return }
+        replaceOld(eng, then)
+    }
     /** (v1742 — 6ب) أنواع الترجمة المعروضة على الفيديو الحالي (TrPure.shownKinds) */
     private fun shownKinds(): Set<String> = try {
         val u = uri?.toString() ?: ""
@@ -10586,7 +10630,7 @@ open class PlayerActivity : Activity(), Host {
     private fun oldKindName(k: Set<String>): String = k.joinToString(" و") { when (it) { "audio" -> "ترجمة صوتية"; "visual" -> "ترجمة بصرية"; "soft" -> "ترجمة سوفت صب"; "file" -> "ترجمة مستوردة من ملف"; else -> it } }
     /** (v1742 — 6ب) الاستبدال: النوع المخزّن في المحرك بيتحفظ في 🗂 الأول وبعدين بيتمسح · البصري بيتخبّى (النتايج على الديسك) */
     private fun replaceOld(kinds: Set<String>, then: () -> Unit) {
-        if ("visual" in kinds) hideOldRuns(false, true)
+        if ("visual" in kinds) wipeVisualReal()   // (v1767 — بطلب علي) «بدّل» = مسح فعلي للبصري (كان بيتخبّى بس ويرجع يتلخبط مع الجديد)
         val eng = kinds.filter { TrPure.replaceClears(it) }
         if (eng.isEmpty()) { then(); return }
         try { if (engine.subs.isNotEmpty() && eng.any { TrPure.replaceSavesCopy(it) }) engine.saveVersion("قبل التبديل — " + oldKindName(eng.toSet())) } catch (e: Throwable) { LogStore.err("Player:replaceSave", e) }

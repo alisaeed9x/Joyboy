@@ -230,7 +230,7 @@ object FrameTextRead {
             if (items.isEmpty()) return noTexts()
             emptyRun = 0
             val src = items.map { it.text }
-            val tr = try { TrRouter.translate(src, script, { m -> LogStore.add(m) }, FrameTextPlug.id) } catch (e: Throwable) { throw java.io.IOException("المترجم فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
+            val tr = try { TrRouter.translate(src, script, { m -> LogStore.add(m) }, FrameTextPlug.id, true) } catch (e: Throwable) { throw java.io.IOException("المترجم فشل: " + (e.message ?: e.javaClass.simpleName).take(80)) }
             if (tr.none { !it.isNullOrBlank() }) throw java.io.IOException("المترجم ما رجّعش ترجمة")
             val a = JSONArray()
             for ((i, it) in items.withIndex()) {

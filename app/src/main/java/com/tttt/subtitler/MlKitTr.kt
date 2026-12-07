@@ -73,22 +73,44 @@ object MlKitTr {
             val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(lang).build()
             val cond = com.google.mlkit.common.model.DownloadConditions.Builder().build()
             val entryId = ENTRY_PREFIX + lang
-            val totalB = MB_PER_PACK * 1_000_000L
+            var totalB = MB_PER_PACK * 1_000_000L
             val doneFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+            // (v1767) النهاية مرة واحدة بس — من الـlistener أو من حارس التنزيل (الياباني كان بيقف عند ٩٠–٩٩٪)
+            val fin = java.util.concurrent.atomic.AtomicBoolean(false)
+            fun finish(ok: Boolean, msg: String) {
+                if (!fin.compareAndSet(false, true)) return
+                doneFlag.set(true)
+                if (ok) { Cfg.put(CFG_PACK + lang, "1"); ModelDl.extProgress(entryId, totalB, totalB, false); LogStore.add("📦 ML Kit: حزمة " + langName(lang) + " اتنزّلت ✅") }
+                else { ModelDl.extProgress(entryId, 0L, totalB, false, msg); LogStore.add("⚠ ML Kit: تنزيل " + langName(lang) + " فشل: " + msg) }
+                onDone(ok, msg)
+            }
             ModelDl.extProgress(entryId, 0L, totalB, true)
             Thread {
                 val t0 = System.currentTimeMillis()
+                var lastBytes = 0L; var lastGrow = t0; var lastCheck = t0
                 while (!doneFlag.get()) {
+                    val now = System.currentTimeMillis()
                     val bytes = packBytesOnDisk(lang)
-                    val est = ((System.currentTimeMillis() - t0) / 1000.0 * 0.625 * 1_000_000L).toLong()   // تقدير زمني: ~٣٠MB في ٤٨ث
+                    if (bytes > lastBytes) { lastBytes = bytes; lastGrow = now }
+                    // الحجم الحقيقي أكبر من التقدير (٣٠MB): بنكبّر الإجمالي عشان الشريط مايقفش عند ٩٩٪ والتنزيل لسه شغّال
+                    if (bytes > totalB * 9 / 10) totalB = bytes * 12 / 10
+                    val est = ((now - t0) / 1000.0 * 0.625 * 1_000_000L).toLong()   // تقدير زمني: ~٣٠MB في ٤٨ث
                     val d = if (bytes > 0L) minOf(bytes, totalB * 99 / 100) else minOf(est, totalB * 95 / 100)
                     ModelDl.extProgress(entryId, d, totalB, true)
+                    // الحزمة نزلت فعلًا لكن الـlistener ما ردّش: نتأكد من مدير ML Kit كل ٦ ثواني بعد أول ٢٠ ثانية
+                    if (now - t0 > 20_000L && now - lastCheck > 6_000L) {
+                        lastCheck = now
+                        val have = try { com.google.android.gms.tasks.Tasks.await(com.google.mlkit.common.model.RemoteModelManager.getInstance().isModelDownloaded(model), 4L, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Throwable) { false }
+                        if (have) { finish(true, ""); break }
+                    }
+                    // مفيش أي زيادة على القرص ٩٠ ثانية = واقف (النت): نعلن الفشل بدل شريط ثابت للأبد
+                    if (now - lastGrow > 90_000L && now - t0 > 90_000L) { finish(false, "التنزيل واقف من ٩٠ ثانية — اتأكد من النت وجرّب تاني"); break }
                     try { Thread.sleep(1500L) } catch (_: InterruptedException) { break }
                 }
             }.apply { isDaemon = true; name = "mlkit-dl" }.start()
             com.google.mlkit.common.model.RemoteModelManager.getInstance().download(model, cond)
-                .addOnSuccessListener { doneFlag.set(true); Cfg.put(CFG_PACK + lang, "1"); ModelDl.extProgress(entryId, totalB, totalB, false); LogStore.add("📦 ML Kit: حزمة " + langName(lang) + " اتنزّلت ✅"); onDone(true, "") }
-                .addOnFailureListener { e -> doneFlag.set(true); ModelDl.extProgress(entryId, 0L, totalB, false, (e.message ?: "").take(90)); LogStore.add("⚠ ML Kit: تنزيل " + langName(lang) + " فشل: " + (e.message ?: "").take(80)); onDone(false, (e.message ?: e.javaClass.simpleName).take(90)) }
+                .addOnSuccessListener { Cfg.put(CFG_PACK + lang, "1"); finish(true, "") }
+                .addOnFailureListener { e -> finish(false, errText(e)) }
         } catch (t: Throwable) { LogStore.err("MlKitTr:download", t); onDone(false, (t.message ?: t.javaClass.simpleName).take(90)) }
     }
 
@@ -130,10 +152,10 @@ object MlKitTr {
                     .setTargetLanguage(com.google.mlkit.nl.translate.TranslateLanguage.fromLanguageTag(dstLang) ?: dstLang)
                     .build(),
             )
-        } catch (t: Throwable) { log("⚠ ML Kit مش متاح على الجهاز ده: " + (t.message ?: "").take(70)); return texts.map { null } }
+        } catch (t: Throwable) { log("⚠ ML Kit مش متاح على الجهاز ده: " + errText(t)); return texts.map { null } }
         try {
             com.google.android.gms.tasks.Tasks.await(client.downloadModelIfNeeded(), 120L, java.util.concurrent.TimeUnit.SECONDS)
-        } catch (t: Throwable) { try { client.close() } catch (_: Throwable) {}; log("⚠ ML Kit: تجهيز النموذج فشل: " + (t.message ?: "").take(70)); return texts.map { null } }
+        } catch (t: Throwable) { try { client.close() } catch (_: Throwable) {}; log("⚠ ML Kit: تجهيز النموذج فشل: " + errText(t)); return texts.map { null } }
         log("📦 ML Kit (أوفلاين): بترجم " + texts.size + " جملة " + langName(src) + " ← " + langName(dstLang))
         val out = ArrayList<String?>(texts.size)
         var ok = 0
@@ -145,6 +167,21 @@ object MlKitTr {
         try { client.close() } catch (_: Throwable) {}
         log("📦 ML Kit: خلّص — اتترجم $ok من " + texts.size + (if (ok == 0) " · شغّالة بس بدون تأثير" else ""))
         return out
+    }
+
+    /** (v1767) سبب الفشل بالنص الفعلي: الرسالة، وإلا سبب الخطأ الجوّاني، وإلا نوع الخطأ — مابقتش بتطلع فاضية (TimeoutException مثلًا من غير رسالة) */
+    fun errText(t: Throwable): String {
+        var x: Throwable? = t
+        while (x != null) {
+            val m = x.message?.trim().orEmpty()
+            if (m.isNotEmpty()) return m.take(90)
+            x = if (x.cause === x) null else x.cause
+        }
+        return when (t) {
+            is java.util.concurrent.TimeoutException -> "انتهت المهلة — النت واقع أو بطيء"
+            is java.net.UnknownHostException -> "مفيش اتصال بالنت"
+            else -> t.javaClass.simpleName
+        }
     }
 
     /** تخمين لغة النصوص من السكربت (من غير مكتبة كشف لغة — عشان سطر Gradle واحد بس) */
