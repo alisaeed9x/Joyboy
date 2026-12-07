@@ -232,6 +232,20 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     private val queue = ArrayList<QF>()
     private val inflight = java.util.concurrent.atomic.AtomicInteger(0)
+    private val flying = ArrayList<QF>()   // (v1771) الفريمات المتبعوتة دلوقتي (للشريط الأزرق)
+    /** (v1771) أزرق شريط التقدم في البصري: الفريمات في الطابور + اللي في الطلب دلوقتي، متجمّعة في مقاطع متصلة (ثواني) */
+    fun inflightSegs(): List<DoubleArray> {
+        val xs = ArrayList<DoubleArray>()
+        synchronized(queue) { for (f in queue) xs.add(doubleArrayOf(f.t, f.t + Math.max(f.span, 1.0))) }
+        synchronized(flying) { for (f in flying) xs.add(doubleArrayOf(f.t, f.t + Math.max(f.span, 1.0))) }
+        if (xs.isEmpty()) return xs
+        xs.sortBy { it[0] }
+        val out = ArrayList<DoubleArray>()
+        var cur = xs[0]
+        for (i in 1 until xs.size) { val n = xs[i]; if (n[0] <= cur[1] + 1.5) { if (n[1] > cur[1]) cur = doubleArrayOf(cur[0], n[1]) } else { out.add(cur); cur = n } }
+        out.add(cur)
+        return out
+    }
     @Volatile private var flushN = 1
     private var flushEx: java.util.concurrent.ExecutorService? = null
     private var lastSig: FloatArray? = null
@@ -799,15 +813,16 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         if (batch.isEmpty()) return
         val g = gen
         inflight.addAndGet(batch.size)
+        synchronized(flying) { flying.addAll(batch) }
         try {
             ex.execute {
                 try { doFlush(batch, g) }
                 catch (_: InterruptedException) {}
                 catch (e: Throwable) { lg("خطأ: " + e.javaClass.simpleName + " " + (e.message ?: "").take(80)) }
-                finally { inflight.addAndGet(-batch.size) }
+                finally { inflight.addAndGet(-batch.size); synchronized(flying) { flying.removeAll(batch.toSet()) } }
             }
         } catch (_: Throwable) {
-            inflight.addAndGet(-batch.size)
+            inflight.addAndGet(-batch.size); synchronized(flying) { flying.removeAll(batch.toSet()) }
             for (f in batch) try { f.bmp.recycle() } catch (_: Throwable) {}
         }
     }

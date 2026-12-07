@@ -3214,7 +3214,8 @@ open class PlayerActivity : Activity(), Host {
         val a = try { engine.inflightSegs() } catch (_: Throwable) { emptyList() }
         val b = try { fastTr?.inflightSegs() ?: emptyList() } catch (_: Throwable) { emptyList() }
         val ab = if (b.isEmpty()) a else if (a.isEmpty()) b else a + b
-        return ab
+        val v = try { if (::visual.isInitialized && visual.running) visual.inflightSegs() else emptyList() } catch (_: Throwable) { emptyList() }   // (v1771) الوضع البصري: الأزرق = فريمات مستنية/متبعوتة
+        return if (v.isEmpty()) ab else ab + v
     }
     private fun balancedWanted(): Boolean = EngineRegistry.cfg().bool("tr_bal", false)
     /** المتوازن على ترجمة المحرك الصوتية العادية بس؛ باقي الأوضاع (٧٥/٢٥ · الأدق · ⚡ سريع · وشبر · تفريغ · سوفت صب) على المحرك القديم زي ما هي */
@@ -3335,6 +3336,7 @@ open class PlayerActivity : Activity(), Host {
                 val paused = ::engine.isInitialized && engine.userPaused
                 val started = engineStarted
                 val visOn = ::visual.isInitialized && visual.running && !started   // (v1573 — بند ٢) البصري شغال لوحده: الزرار بيوري حالته بدل ما يفضل «▶ ترجم» كأن مفيش حاجة
+                val swBusy = !remote && !visOn && !started && (pendingBegin || !engineReady)   // (v1771) تبديل المحرك/تحميل الجلسة: اللودينج يفضل لافّ بدل ما الزرار يقف ساكت
                 pz.visibility = if (started || visOn) View.VISIBLE else View.GONE
                 cx.visibility = if (started) View.VISIBLE else View.GONE
                 pz.playing = !paused || visOn
@@ -3345,10 +3347,11 @@ open class PlayerActivity : Activity(), Host {
                 for ((pl, chipB) in chipSet) {
                 chipB.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
                 if (visOn) {
-                    LoadUi.set(chipB, "👁 " + visual.count + " نص" + dotsNow() + " ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
+                    LoadUi.set(chipB, "⏳ 👁 " + visual.count + " نص" + dotsNow() + " ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
                     chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
+                else if (swBusy) { LoadUi.set(chipB, "⏳ بجهّز المحرك… ▾"); chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12); if (Design.isNew()) chipB.setTextColor(Color.WHITE) }   // (v1771)
                 else if (!started) {
                     val tx = trIsTx()
                     val soft = hasSoftSubNow()
@@ -3380,12 +3383,13 @@ open class PlayerActivity : Activity(), Host {
             trUpdaters.add {
                 val paused = ::engine.isInitialized && engine.userPaused
                 val visOn = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ٢)
+                val swBusy = !remote && !visOn && !engineStarted && (pendingBegin || !engineReady)   // (v1771)
                 gearB.visibility = View.VISIBLE   // (v1097)
                 val tx = trIsTx()
                 val soft = hasSoftSubNow()
                 for ((pl, tr) in trSet) {
                 tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                LoadUi.set(tr, if (visOn) "👁 " + visual.count + " نص" + dotsNow() + " ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
+                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص" + dotsNow() + " ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
                 val aur2 = Design.isNew() && !engineStarted && !visOn && !soft && !tx && lastEngErr.isEmpty()
                 tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) 0xFF2A8C8C.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
