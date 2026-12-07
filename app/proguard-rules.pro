@@ -101,3 +101,7 @@
 -keep class * extends com.google.android.gms.common.internal.safeparcel.AbstractSafeParcelable { *; }
 -dontwarn com.google.mlkit.**
 -dontwarn com.google.android.gms.**
+
+# ONNX Runtime (v1768 قراءة PP-OCR): الجسر JNI بينادي كلاسات ai.onnxruntime بالاسم
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**

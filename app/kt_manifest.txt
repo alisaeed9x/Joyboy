@@ -400,3 +400,5 @@ com/tttt/subtitler/TrRouter.kt
 com/tttt/subtitler/AllRail.kt
 com/tttt/subtitler/TrSheetUi.kt
 com/tttt/subtitler/EngFrameText.kt
+com/tttt/subtitler/EngPaddle.kt
+com/tttt/subtitler/EngPaddleRun.kt

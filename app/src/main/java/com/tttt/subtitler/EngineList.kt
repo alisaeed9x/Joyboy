@@ -11,6 +11,7 @@ object EngineList {
         try { l.add(GemPlug) } catch (_: Throwable) {}
         try { l.add(GroqPlug) } catch (_: Throwable) {}
         try { l.add(FrameTextPlug) } catch (_: Throwable) {}   // (v1761) قراءة الهاردسب بـ ML Kit (بديل OCR) — ترجمتها عبر TrRouter
+        try { l.add(PaddlePlug) } catch (_: Throwable) {}   // (v1768) قراءة PP-OCR على الجهاز (ONNX): سريعة/دقيقة من مركز الموديلات — محرك بصري تالت
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
         l
     }
