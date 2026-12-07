@@ -67,6 +67,10 @@ object EngineRegistry {
     class Vision(val plug: EnginePlug, val llm: EngineLlm)
     /** المحرك البصري الفعلي دلوقتي، أو null لو مفيش متاح (السبب في visionErr) */
     fun vision(): Vision? {
+        if (SourceMode.get() == SourceMode.BOTH) {   // (v1766 — بطلب علي) هجين: المحرك البصري المعلَّم مستقل عن الصوتي
+            val hv = TrState.hyRawV()
+            if (hv.isNotEmpty() && hv != "-") { val hp = byId(hv); val hl = hp?.llm; if (hp != null && hp.caps.imageIn && hl != null) return Vision(hp, hl) }
+        }
         val cur = current()   // (v1765 — بطلب علي) مدخل واحد للمحرك: المحرك الحالي لو بيدعم الصور هو البصري دايمًا (كان visual_engine_id بيعمل مسار تاني بسرعة ونتيجة مختلفة)
         if (cur.caps.imageIn) { val l = cur.llm; if (l != null) return Vision(cur, l) }
         val x = Cfg.str("visual_engine_id", "")

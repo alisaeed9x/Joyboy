@@ -7,18 +7,21 @@ package com.tttt.subtitler
  */
 object TrPure {
     const val AUDIO = "audio"; const val VISUAL = "visual"; const val HARDSUB = "hardsub"
+    /** (v1766 — بطلب علي) «هجين» في الواجهة: صوتي + بصري شغالين مع بعض بمحركين مستقلين. القيمة المحفوظة «dual» (القيم القديمة both/غريبة لسه بترجع صوتي) */
+    const val BOTH = "dual"
 
     /** SourceMode.get(): (v1730 — 2a) hardsub القديم بيتطبّع بصري (اتشال من الكتابة؛ هجرة المحرك بتحوّله لبصري + نطاق هاردسب بس) · أي قيمة تانية غير بصري ترجع صوتي (الهجين القديم بيرجع صوتي) */
-    fun normSrc(raw: String): String = if (raw == VISUAL || raw == HARDSUB) VISUAL else AUDIO
+    fun normSrc(raw: String): String = if (raw == VISUAL || raw == HARDSUB) VISUAL else if (raw == BOTH) BOTH else AUDIO
 
     /** Player.trSection(): القسم الظاهر مشتق من المصدر بس */
-    fun sectionOf(src: String): String = if (src == VISUAL || src == HARDSUB) "visual" else "audio"
+    fun sectionOf(src: String): String = if (src == BOTH) "both" else if (src == VISUAL || src == HARDSUB) "visual" else "audio"
 
     /** SourceMode.startPlan(): مين يشتغل (صوتي/بصري/هاردسب بس) */
     data class Plan(val audio: Boolean, val visual: Boolean, val hardsubOnly: Boolean = false)
     fun startPlanOf(src: String): Plan = when (src) {
         VISUAL -> Plan(false, true)
         HARDSUB -> Plan(false, true, true)
+        BOTH -> Plan(true, true)
         else -> Plan(true, false)
     }
 
@@ -26,6 +29,7 @@ object TrPure {
     fun labelOf(src: String, scope: Int): String = when (src) {
         VISUAL -> when (scope) { 1 -> "🔥 هاردسب بس"; 2 -> "👁+🔥 بصري وهاردسب"; else -> "👁 بصري بس" }
         HARDSUB -> "🔥 هاردسب بس"
+        BOTH -> "🔀 هجين (صوتي + بصري)"
         else -> "🎙 صوتي بس"
     }
 
@@ -109,7 +113,11 @@ object TrPure {
     /** (v1730 — 2a) تبديل القسم: المصدر الجديد المطلوب لقسم معيّن، أو null لو المصدر الحالي مناسب ومفيش كتابة. كان منسوخ ٤ مرات في Player (تاب الشيت/الأفقي/صف الافتراضيات/visualStart) */
     fun srcForSection(section: String, src: String): String? {
         val s = normSrc(src)
-        return if (section == "visual") (if (s == AUDIO) VISUAL else null) else (if (s != AUDIO) AUDIO else null)
+        return when (section) {
+            "both" -> if (s == BOTH) null else BOTH
+            "visual" -> if (s == AUDIO || s == BOTH) VISUAL else null
+            else -> if (s != AUDIO) AUDIO else null
+        }
     }
 
     /** (v1731 — 2b) القسم البصري بيفتح والمحرك الحالي صوتي بس ← يتفتكر عشان يرجع. كان منسوخ في تاب الشيت الطولي والأفقي */

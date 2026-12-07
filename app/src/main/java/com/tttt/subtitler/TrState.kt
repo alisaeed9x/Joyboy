@@ -42,6 +42,24 @@ object TrState {
     /** تبديل القسم: بيظبط المصدر الفعلي على القسم (من غير أي مفتاح قسم منفصل). أي قيمة غير «visual» = صوتي */
     fun setSection(sec: String) { TrPure.srcForSection(sec, source())?.let { setSource(it, "تبديل القسم ← " + sec) } }
 
+    // ===== (v1766 — بطلب علي) اختيار الهجين: محرك صوتي واحد + محرك بصري واحد، «-» = اتشال العلامة صراحة =====
+    private const val HY_A = "hy_a"
+    private const val HY_V = "hy_v"
+    /** المخزّن خام: فاضي = لسه ما اتحددش · «-» = بدون */
+    fun hyRawV(): String = try { Cfg.str(HY_V, "") } catch (_: Throwable) { "" }
+    /** المحرك الصوتي المعلَّم: الافتراضي = المحرك الحالي لو صوتي، وإلا أول صوتي. بيرجّع فاضي لو اتشالت العلامة */
+    fun hyA(audioIds: List<String>, curId: String): String {
+        val r = try { Cfg.str(HY_A, "") } catch (_: Throwable) { "" }
+        return if (r == "-") "" else if (r.isNotEmpty() && r in audioIds) r else if (curId in audioIds) curId else audioIds.firstOrNull() ?: ""
+    }
+    /** المحرك البصري المعلَّم: الافتراضي = المحرك الحالي لو بياخد صورة، وإلا أول بصري */
+    fun hyV(visualIds: List<String>, curId: String): String {
+        val r = hyRawV()
+        return if (r == "-") "" else if (r.isNotEmpty() && r in visualIds) r else if (curId in visualIds) curId else visualIds.firstOrNull() ?: ""
+    }
+    fun setHyA(id: String) { Cfg.put(HY_A, id.ifEmpty { "-" }); touch(HY_A) }
+    fun setHyV(id: String) { Cfg.put(HY_V, id.ifEmpty { "-" }); touch(HY_V) }
+
     // ===== (v1731 — المرحلة 2b) المحرك =====
     private const val AUDIO_MEM = "tr_audio_engine_id"
     private const val VISUAL_ENG = "visual_engine_id"

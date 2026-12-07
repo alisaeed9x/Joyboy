@@ -39,6 +39,14 @@ object TrPureTable {
         TrPure.startPlanOf("visual").let { check("plan visual", !it.audio && it.visual && !it.hardsubOnly) }
         TrPure.startPlanOf("hardsub").let { check("plan hardsub", !it.audio && it.visual && it.hardsubOnly) }
         for (s in SRCS + listOf("", "zz")) TrPure.startPlanOf(s).let { check("plan[$s]: مفيش صوتي وبصري مع بعض", !(it.audio && it.visual)) }
+        // (v1766 — بطلب علي) الهجين «dual»: صوتي + بصري مع بعض بس هو، وقسمه «both»
+        TrPure.startPlanOf("dual").let { check("plan dual: صوتي وبصري مع بعض", it.audio && it.visual && !it.hardsubOnly) }
+        check("normSrc(dual) بيتحفظ", TrPure.normSrc("dual") == "dual")
+        check("section: هجين", TrPure.sectionOf("dual") == "both")
+        check("srcForSection(both,audio)", TrPure.srcForSection("both", "audio") == "dual")
+        check("srcForSection(both,dual) مفيش كتابة", TrPure.srcForSection("both", "dual") == null)
+        check("srcForSection(visual,dual)", TrPure.srcForSection("visual", "dual") == "visual")
+        check("srcForSection(audio,dual)", TrPure.srcForSection("audio", "dual") == "audio")
         for (s in SRCS) check("section[$s] ⇔ plan: القسم صوتي لو الخطة صوتي بس", (TrPure.sectionOf(s) == "audio") == TrPure.startPlanOf(s).audio)
         for (sc in listOf(-1, 0, 1, 2, 3)) {
             val w = when (sc) { 1 -> "🔥 هاردسب بس"; 2 -> "👁+🔥 بصري وهاردسب"; else -> "👁 بصري بس" }

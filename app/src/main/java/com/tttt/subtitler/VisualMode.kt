@@ -1139,6 +1139,8 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 class VisualOverlay(ctx: Context) : View(ctx) {
     private companion object { const val FADE_MS = 160L }
     var boxes: List<VisBox> = emptyList()
+    /** (v1766 — بطلب علي) هجين: شريط تحت محجوز لسطر الترجمة الصوتية — صناديق البصري ماتتراسمش عليه (بتطلع فوقه بلون مختلف) */
+    var reserveBottom: Boolean = false
     var area: () -> RectF = { RectF(0f, 0f, width.toFloat(), height.toFloat()) }
     private val bgP = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
@@ -1183,6 +1185,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         if (r.width() < 20f || r.height() < 20f) return
         val now = android.os.SystemClock.uptimeMillis()
         val occupied = ArrayList<RectF>(anims.size)   // (v1544) منع تكدس الصناديق فوق بعض
+        if (reserveBottom) occupied.add(RectF(r.left, r.bottom - r.height() * 0.2f, r.right, r.bottom))   // (v1766) مكان سطر الصوتي
         var animating = false
         val it = anims.entries.iterator()
         while (it.hasNext()) {
@@ -1222,12 +1225,16 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         val sW = bbW * sc; val sH = bbH * sc
         val cx = (r.left + b.x * r.width()).coerceIn(r.left + margin + sW / 2, r.right - margin - sW / 2)
         var cy = (r.top + b.y * r.height()).coerceIn(r.top + margin + sH / 2, r.bottom - margin - sH / 2)
+        var moved = false
         run {   // (v1544) لو الصندوق بيصطدم بصندوق اترسمله قبل كده: تحته شوية، ولو مفيش مكان فوقه
             var me = RectF(cx - sW / 2, cy - sH / 2, cx + sW / 2, cy + sH / 2)
             var guard = 0
-            while (guard++ < 24 && occupied.any { RectF.intersects(it, me) }) {
-                val down = cy + 4f * d; val up = cy - 4f * d
-                if (down + sH / 2 <= r.bottom - margin) cy = down else if (up - sH / 2 >= r.top + margin) cy = up else break
+            val rsv = reserveBottom
+            while (guard++ < (if (rsv) 60 else 24) && occupied.any { RectF.intersects(it, me) }) {
+                val st = if (rsv) 6f * d else 4f * d
+                val down = cy + st; val up = cy - st
+                if (rsv) { if (up - sH / 2 >= r.top + margin) { cy = up; moved = true } else break }   // (v1766) هجين: لفوق بس (تحت = سطر الصوتي)
+                else if (down + sH / 2 <= r.bottom - margin) cy = down else if (up - sH / 2 >= r.top + margin) cy = up else break
                 me = RectF(cx - sW / 2, cy - sH / 2, cx + sW / 2, cy + sH / 2)
             }
             occupied.add(me)
@@ -1236,7 +1243,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         val hasFill = b.opacity > 0
         val bg = if (hasFill) b.bg else Color.BLACK
         val alpha = if (hasFill) maxOf(b.opacity * 255 / 100, 240) else 255   // (v1544) عتم كامل: الأصلي كان بيسرب من تحت الصندوق (175/255)
-        var fg = b.fg
+        var fg = if (moved) 0xFFFFD180.toInt() else b.fg   // (v1766) هجين: سطر البصري اللي اتزاح فوق الصوتي بلون كهرماني مختلف
         if (Math.abs(lum(fg) - lum(bg)) < 0.4f) fg = if (lum(bg) > 0.5f) Color.BLACK else Color.WHITE
         tp.color = fg; bgP.color = bg; bgP.alpha = (alpha * fa).toInt().coerceIn(0, 255); tp.alpha = (255 * fa).toInt().coerceIn(0, 255)
         // لازم نعيد بناء الـ layout بعد تغيير اللون مش مطلوب (اللون بيتقري وقت draw)

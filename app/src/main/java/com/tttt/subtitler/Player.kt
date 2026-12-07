@@ -286,13 +286,13 @@ open class PlayerActivity : Activity(), Host {
         if (remote) { Notice.show(this, "📺 الوضع البصري شغّال على التلفزيون", 2200L); return }
         // (v1711 — مراجع علي ١٣) أزرار البصري بتعدّي على بوابة البدء زي «ابدأ» بالظبط (صوتي وبصري مابيشتغلوش مع بعض) + بتسجّل المصدر/القسم بصري — «الوضع الحالي» كان بيفضل يقول صوتي
         if (auto && SourceMode.startPlan().audio) { visLog("👁 التشغيل التلقائي اتخطّى — الوضع الحالي صوتي بس"); return }   // (v1712 — #25) التلقائي مايقلبش الوضع صوتي ← بصري ومايرجّعش بصري اتقفل
-        TrState.setSection("visual")   // (v1730 — 2a) المصدر بصري + القسم مشتق منه (مفيش tr_section)
+        if (SourceMode.get() != SourceMode.BOTH) TrState.setSection("visual")   // (v1730 — 2a) المصدر بصري + القسم مشتق منه (مفيش tr_section) · (v1766) الهجين بيفضل هجين
         startTranslation(StartReq(SourceMode.VISUAL, auto, StartDoor.PANEL))   // (v1734 — المرحلة 3) بوابة التعارض التانية اتشالت: الباب الوحيد
     }
 
     /** (v1734 — المرحلة 3) تشغيل الوضع البصري نفسه من غير أي بوابة (البوابات اتعملت في startTranslation) */
     private fun visualBegin() {
-        TrState.setSection("visual")
+        if (SourceMode.get() != SourceMode.BOTH) TrState.setSection("visual")   // (v1766) الهجين بيفضل هجين
         visual.start()
         try { CheckLog.tap(CheckLog.TOPIC_VISUAL, "👁 تشغيل الوضع البصري", "يبدأ التقاط وترجمة النصوص على الشاشة") } catch (_: Throwable) {}   // (v1574) تشيك لوج
     }
@@ -3000,10 +3000,25 @@ open class PlayerActivity : Activity(), Host {
     /** (v1741 — 6أ) إعادة بدء بتتطلب من الباب: الباب هو اللي بينفّذ المسح بعد كل الفحوصات وقبل البدء (ممنوع مسح قبل الباب) */
     private class Redo(val kind: RedoKind, val idx: Int = 0, val keep: Boolean = true, val note: String = "🔄 بترجم من الأول…")
     /** (v1734 — المرحلة 3) طلب بدء موحّد: المصدر (صوتي/بصري) + تلقائي؟ + الباب · (v1741) redo = إعادة بدء بتتنفّذ جوه الباب · cleared = المسح اتعمل والباب بيكمّل (من غير أسئلة ما بعد المسح) */
-    private class StartReq(val source: String, val auto: Boolean = false, val door: StartDoor = StartDoor.BUTTON, val redo: Redo? = null, val cleared: Boolean = false, val pre: Boolean = false) {
-        fun again(auto2: Boolean = auto): StartReq = StartReq(source, auto2, door, redo, cleared, pre)
+    private class StartReq(val source: String, val auto: Boolean = false, val door: StartDoor = StartDoor.BUTTON, val redo: Redo? = null, val cleared: Boolean = false, val pre: Boolean = false, val hy: Boolean = false) {
+        fun again(auto2: Boolean = auto): StartReq = StartReq(source, auto2, door, redo, cleared, pre, hy)
         /** (v1761) شاشة «قبل البدء» اتجاوبت: الباب ما يسألش تاني (الإجابة محمولة في الطلب نفسه مش في أعلام عامة) */
-        fun answered(): StartReq = StartReq(source, auto, door, redo, cleared, true)
+        fun answered(): StartReq = StartReq(source, auto, door, redo, cleared, true, hy)
+    }
+    private fun hyAudioIds(): List<String> = try { EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }.map { it.id } } catch (_: Throwable) { emptyList() }
+    private fun hyVisualIds(): List<String> = try { EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.imageIn }.map { it.id } } catch (_: Throwable) { emptyList() }
+    /** (v1766 — بطلب علي) بدء الهجين: المعلَّم على الاتنين = صوتي وبصري مع بعض (كل واحد بمحركه وإعداداته). واحد بس معلَّم = هو لوحده. مفيش = رسالة */
+    private fun hyStart(req: StartReq) {
+        val aIds = hyAudioIds(); val vIds = hyVisualIds(); val cur = try { EngineRegistry.current().id } catch (_: Throwable) { "" }
+        val a = TrState.hyA(aIds, cur); val v = TrState.hyV(vIds, cur)
+        TrState.setHyA(a); TrState.setHyV(v)
+        LogStore.add("🔀 هجين: صوتي=" + a.ifEmpty { "—" } + " · بصري=" + v.ifEmpty { "—" })
+        if (a.isEmpty() && v.isEmpty()) { say("🔀 علّم محرك صوتي أو بصري الأول"); return }
+        if (v.isEmpty()) { TrState.setEngine(a, TrState.Origin.SECTION); loadEng(a); startTranslation(StartReq(SourceMode.AUDIO, req.auto, req.door, req.redo, req.cleared, req.pre)); return }
+        if (a.isEmpty()) { TrState.setEngine(v, TrState.Origin.SECTION); startTranslation(StartReq(SourceMode.VISUAL, req.auto, StartDoor.RUN_VISUAL, req.redo, req.cleared, req.pre)); return }
+        // الاتنين: المحرك الصوتي هو الحالي (جلسة الصوت)، والبصري بيتقرا من vision() (المحرك البصري المعلَّم)
+        if (cur != a) { TrState.setEngine(a, TrState.Origin.SECTION); loadEng(a); try { syncSessionToEngine() } catch (e: Throwable) { LogStore.err("Player:hySync", e) } }
+        startTranslation(StartReq(SourceMode.AUDIO, req.auto, req.door, req.redo, req.cleared, req.pre, true))   // hy = البوابة بتعتبر الصوتي والبصري مطلوبين مع بعض، والبصري بيبدأ بعد البوابة
     }
     /** (v1741 — 6أ) إعادة من الأول من أي مكان: الباب بيفحص الأول وبعدين بيمسح ويبدأ */
     private fun startFresh(keep: Boolean = true, note: String = "🔄 بترجم من الأول…") { startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, Redo(RedoKind.ALL, 0, keep, note))) }
@@ -3022,7 +3037,7 @@ open class PlayerActivity : Activity(), Host {
                 }
             } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
             dirty = true; curIdx = -2
-            runOnUiThread { trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre)) }
+            runOnUiThread { trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre, req.hy)) }
         }.apply { isDaemon = true }.start()
     }
     /** (v1741 — 6أ) إعادة البصري من الأول: بيوقف ويمسح القديم (النتايج البصرية بس) قبل ما يبدأ — بعد فحص المفتاح */
@@ -3035,6 +3050,7 @@ open class PlayerActivity : Activity(), Host {
     fun beginTranslate(auto: Boolean = false) { startTranslation(StartReq(SourceMode.get(), auto, StartDoor.BUTTON)) }
     /** (v1734 — المرحلة 3) الباب الوحيد للبدء. الترتيب ثابت: ريموت ← تلفزيون ← بوابة التعارض ← أوفلاين ← مترجم الأوفلاين ← مزامنة الجلسة ← السوفت صب ← فرع البصري | (فحص مفتاح/موديل ← إعدادات طازة ← علم التفريغ ← البدء الصوتي) */
     private fun startTranslation(req: StartReq) {
+        if (req.source == SourceMode.BOTH && !remote) { hyStart(req); return }   // (v1766 — بطلب علي) هجين: بيتحوّل لطلب/طلبين بمحركين مستقلين
         val auto = req.auto
         val plan = SourceMode.startPlan(req.source)
         if (remote) { remoteBegin(auto, req.redo); return }
@@ -3042,7 +3058,10 @@ open class PlayerActivity : Activity(), Host {
         if (logArcPlay != null) { if (!auto) say("🗂 إنت بتشوف ترجمات لوج محفوظ — افتح الفيديو عادي لو عايز تترجم من جديد"); return }   // (v1167)
         // (v1716 — #21/#32) علامتا «اتسأل» و«اخترت المترجم» بيتحفظوا عبر سؤال البوابة ومابيفضلوش عالقين لو السؤال اتقفل من غير تنفيذ
         val keepAsked = trAsked; val keepPicked = offboardJustPicked
-        if (startGateAsk(gateWantOf(plan), auto) { trAsked = keepAsked; offboardJustPicked = keepPicked; startTranslation(req.again(false)) }) { trAsked = false; offboardJustPicked = false; return }
+        if (startGateAsk(if (req.hy) setOf("audio", "visual") else gateWantOf(plan), auto) { trAsked = keepAsked; offboardJustPicked = keepPicked; startTranslation(req.again(false)) }) { trAsked = false; offboardJustPicked = false; return }
+        if (req.hy && req.redo == null && !auto) try {   // (v1766) الهجين: البصري بيشتغل بمحركه المعلَّم جنب الصوتي (من غير ما يوقف الصوتي)
+            if (visualKeysOk()) { visAutoRun = false; if (!visual.running) visualBegin(); visLog("🔀 هجين: البصري اشتغل") } else LogStore.add("🔀 هجين: البصري ما اشتغلش — مفيش مفتاح")
+        } catch (e: Throwable) { LogStore.err("Player:hyVisual", e) }
         // (v1695 — بطلب علي ١٠:٢٨م) مفيش نت والمحرك المختار أونلاين: سؤال واضح بدل الفشل الصامت — «جرّب موديل تاني» بيفتح الأوفلاين بس
         if (!auto && plan.audio && !NetWait.isOnline(this)) {   // (v1696) الأسئلة دي للمسار الصوتي بس — في البصري كانت بتتفتح وتعلّق البدء
             val curOff = try { EngineRegistry.current() } catch (_: Throwable) { null }
@@ -4041,10 +4060,11 @@ open class PlayerActivity : Activity(), Host {
         fun startNow() { closeSheet(); trSectionEnforce(); trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }   // (v1711 — مراجع علي ١٥) اللي اخترته في الشيت مابيتسألش تاني — علامة الحفظ الميتة اتشالت
 
         dlg = TrSheetUi.show(this, th.isLight, { again ->
-            val tab = if (trSection() == "visual") 1 else 0
+            val tab = if (trSection() == "both") 2 else if (trSection() == "visual") 1 else 0
             fun setTab(i: Int) {
-                val sec = if (i == 1) "visual" else "audio"
+                val sec = if (i == 2) "both" else if (i == 1) "visual" else "audio"
                 TrState.setSection(sec)   // (v1730 — 2a)
+                if (sec == "both") { paintSave(); again(); return }   // (v1766) الهجين: الاختيار من التشيك بوكس، المحرك الحالي بيتظبط عند البدء
                 if (sec == "visual") TrState.rememberAudioEngine(EngineRegistry.current().id, audioEngs.map { it.id }, visualEngs.map { it.id })   // (v1711 — مراجع علي ٢) فتح تاب البصري: المحرك الصوتي بيتسجّل عشان يرجع لما تقلب تاني · (v1731 — 2b) من TrState
                 val list = if (sec == "visual") visualEngs else audioEngs
                 if (list.isNotEmpty() && list.none { it.id == EngineRegistry.current().id }) selectEng(list[0].id, TrState.Origin.SECTION)
@@ -4054,7 +4074,7 @@ open class PlayerActivity : Activity(), Host {
                 }
                 trSectionEnforce(); paintSave(); again()
             }
-            val tabs = listOf("ترجمة صوتية", "ترجمة بصرية")
+            val tabs = listOf("ترجمة صوتية", "ترجمة بصرية", "🔀 هجين")
             fun keysRow(plug: EnginePlug): TrRow = TrRow("المفاتيح", if (plug.keysReady()) plug.keys.summary() else "⚠ مفيش مفتاح للمحرك ده",
                 onClick = { val miss = try { plug.needKey(this) { h.post { again() } } } catch (_: Throwable) { false }; if (!miss) say("🔑 تعديل المفاتيح من «الإعدادات ← المفاتيح»") })
             fun toggleRows(plug: EnginePlug): List<TrRow> = try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles.map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); LogStore.add("🔀 خانة «" + tg.title + "» بقت " + (if (try { plug.toggleOn(tg.key) } catch (_: Throwable) { false }) "☑ شغّالة" else "☐ مقفولة")); again() }) } } catch (_: Throwable) { emptyList() }   // (v1744) التغيير بيتسجّل
@@ -4108,7 +4128,19 @@ open class PlayerActivity : Activity(), Host {
             fun offboardRow(plug: EnginePlug): List<TrRow> =
                 if (plug.caps.usesRouter) listOf(TrRow("مترجم التفريغ", "جوجل · جيميناي · ML Kit — لمحرك ده بس", trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), onClick = { closeSheet(); h.post { trTranslatorSheet(plug.id) { h.post { trSheetPortrait(anchor, onClosed) } } } })) else emptyList()
 
-            if (tab == 1) {
+            if (tab == 2) {
+                // ===== (v1766 — بطلب علي) الهجين: تشيك بوكس صوتي + تشيك بوكس بصري (واحد في كل صف) + شرايط ⚙ إعدادات + ابدأ =====
+                val cur0 = EngineRegistry.current().id
+                val hyAs = TrState.hyA(audioEngs.map { it.id }, cur0); val hyVs = TrState.hyV(visualEngs.map { it.id }, cur0)
+                val aRows = audioEngs.map { p -> TrRow(p.nameAr, if (p.needsKey) "سحابي" else "أوفلاين", toggle = (p.id == hyAs), onClick = { TrState.setHyA(if (p.id == hyAs) "" else p.id); again() }) }
+                val vRows = visualEngs.map { p -> TrRow(p.nameAr, if (p.needsKey) "سحابي" else "أوفلاين", toggle = (p.id == hyVs), onClick = { TrState.setHyV(if (p.id == hyVs) "" else p.id); again() }) }
+                val gears = ArrayList<TrChip>()
+                for (p in audioEngs) gears.add(TrChip("⚙ " + p.nameAr + " (صوتي)", false) { TrState.setSection("audio"); selectEng(p.id); trSectionEnforce(); again() })
+                for (p in visualEngs) gears.add(TrChip("⚙ " + p.nameAr + " (بصري)", false) { TrState.setSection("visual"); selectEng(p.id); trSectionEnforce(); again() })
+                val cta = if (hyAs.isNotEmpty() && hyVs.isNotEmpty()) "ابدأ (صوتي + بصري معًا)" else if (hyAs.isNotEmpty()) "ابدأ (صوتي بس)" else if (hyVs.isNotEmpty()) "ابدأ (بصري بس)" else "علّم محرك"
+                TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "⚙ إعدادات محرك (البدء من جواها بيشغّله لوحده)", chips = gears, cards = listOf(aRows, vRows),
+                    note = "🎙 صف الصوتي: علّم واحد · 👁 صف البصري: علّم واحد. الصوتي سطر تحت والبصري سطر فوقه من غير تراكب.", cta = cta, onCta = { startNow() })
+            } else if (tab == 1) {
                 // ===== الترجمة البصرية (صفحات 5-6) =====
                 val ve = visualEngs.firstOrNull { it.id == EngineRegistry.current().id } ?: visualEngs.firstOrNull()
                 val chips = ArrayList<TrChip>()
@@ -4122,6 +4154,7 @@ open class PlayerActivity : Activity(), Host {
                     }))
                     if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }   // (v1720) تغيير الخيار بيمسح النتايج القديمة · (v1744) التغيير بيتسجّل
                     rows.add(keysRow(ve))
+                    rows.addAll(offboardRow(ve))   // (v1766 — بطلب علي) مترجم التفريغ لقراءة الهاردسب (ML Kit/جوجل/جيميناي) زي مونشاين وسينس فويس
                     rows.addAll(toggleRows(ve)); rows.addAll(textRows(ve))
                 } else note = "مفيش محرك بيقبل صورة متاح. استخدم الوضع الصوتي."
                 TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "مصدر الصورة", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct)
@@ -4286,6 +4319,12 @@ open class PlayerActivity : Activity(), Host {
                         }, clp())
                         panel.addView(flT, LinearLayout.LayoutParams(-1, -2))
                     }
+                    if (plug.caps.usesRouter) {   // (v1766 — بطلب علي) مترجم التفريغ للمحرك ده بس (سينس فويس · قراءة الهاردسب): جوجل · جيميناي · ML Kit
+                        panel.addView(csec("مترجم التفريغ"))
+                        val flTr = shFlow()
+                        flTr.addView(mchip("🌍 " + trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), false) { trTranslatorSheet(plug.id) { h.post { again() } } }, clp())
+                        panel.addView(flTr, LinearLayout.LayoutParams(-1, -2))
+                    }
                     // (v1566 — بند ٨ب) اختيار الموديل المحلي من جوه الشيت: المنزّل ✅ بيشتغل بدوسة، غير المنزّل ⬇ بيفتح مركز الموديلات
                     val lmItems = try { plug.localModelItems() } catch (_: Throwable) { emptyList() }
                     if (lmItems.isNotEmpty()) {
@@ -4371,11 +4410,28 @@ open class PlayerActivity : Activity(), Host {
                     }
                     trSectionEnforce(); paintSave(); again()
                 }
-                col.addView(segRow(listOf("🎙 صوتي", "👁 بصري"), if (section == "visual") 1 else 0) { i ->
-                    val m = if (i == 1) "visual" else "audio"
+                col.addView(segRow(listOf("🎙 صوتي", "👁 بصري", "🔀 هجين"), if (section == "both") 2 else if (section == "visual") 1 else 0) { i ->
+                    val m = if (i == 2) "both" else if (i == 1) "visual" else "audio"
                     if (m != section) setMode(m)
                 }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), ui.dp(2)) })
-                run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
+                if (section == "both") {   // (v1766 — بطلب علي) هجين: صف تشيك بوكس للصوتي وصف للبصري (واحد في كل صف) + ⚙ إعدادات لكل محرك + ابدأ رئيسي
+                    val hyAs = TrState.hyA(audioEngs.map { it.id }, sttSel); val hyVs = TrState.hyV(visualEngs.map { it.id }, sttSel)
+                    fun hyRow(name: String, tag: String, on: Boolean, pick: () -> Unit, gear: () -> Unit): View = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                        background = GradientDrawable().apply { setColor(if (on) 0x244C8BFF else 0x0FFFFFFF); cornerRadius = ui.dp(12).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) 0xFF4C8BFF.toInt() else 0x24FFFFFF) }
+                        addView(ui.text((if (on) "☑ " else "☐ ") + name + "  " + tag, 13f, Color.WHITE, true).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), 0, ui.dp(10), 0); isFocusable = true; setOnClickListener { pick() }; tvRing(this) }, LinearLayout.LayoutParams(0, ui.dp(36), 1f))
+                        addView(mchip("⚙ إعدادات", false, 12f, 10) { gear() }, LinearLayout.LayoutParams(-2, ui.dp(30)).apply { setMargins(ui.dp(4), 0, ui.dp(6), 0) })
+                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2)) }
+                    }
+                    fun tagOf(p: EnginePlug): String = if (p.needsKey) "سحابي" else "أوفلاين"
+                    col.addView(csec("🎙 المحرك الصوتي (واحد)"))
+                    for (p in audioEngs) col.addView(hyRow(p.nameAr, tagOf(p), p.id == hyAs, { TrState.setHyA(if (p.id == hyAs) "" else p.id); again() }, { TrState.setSection("audio"); selectEngine(p.id) }))
+                    col.addView(csec("👁 المحرك البصري (واحد)"))
+                    for (p in visualEngs) col.addView(hyRow(p.nameAr, tagOf(p), p.id == hyVs, { TrState.setHyV(if (p.id == hyVs) "" else p.id); again() }, { TrState.setSection("visual"); selectEngine(p.id) }))
+                    val hyAp = audioEngs.firstOrNull { it.id == hyAs }; val hyVp = visualEngs.firstOrNull { it.id == hyVs }
+                    if (hyAp != null && hyVp != null && hyAp.needsKey && hyVp.needsKey) col.addView(mnote(if (hyAp.id == hyVp.id) "الصوتي والبصري على نفس المحرك: بيتشاركوا نفس المفاتيح والكوتة" else "الاتنين سحابي: بيشاركوا الكوتة لو مفاتيحهم واحدة، والبصري بيتباطأ لو المفتاح اتضغط"))
+                    col.addView(mnote("⚙ جنب كل محرك بيفتح إعداداته، والبدء من جوه الإعدادات بيشغّل المحرك ده لوحده. البدء من هنا بيشغّل المعلَّم عليهم مع بعض. الصوتي سطر تحت والبصري سطر فوقه من غير تراكب."))
+                } else run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
                     val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                     for ((k, n) in kinds) cards.addView(engineCard(k, n))
@@ -4386,10 +4442,12 @@ open class PlayerActivity : Activity(), Host {
                 if (::engine.isInitialized && !remote && engine.appliedCount() > 0)
                     col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", engine.appliedCount().toString() + " جملة") { engine.clearMarks(); touchSubs(); again() })   // (v1099) T4
                 // (v1441) صف واحد صغير: ابدأ الترجمة · إغلاق · رجوع للشكل القديم
+                val hyAsBtn = if (section == "both") TrState.hyA(audioEngs.map { it.id }, sttSel) else ""
+                val hyVsBtn = if (section == "both") TrState.hyV(visualEngs.map { it.id }, sttSel) else ""
                 col.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
                     fun lp(w: Float) = LinearLayout.LayoutParams(0, ui.dp(34), w).apply { setMargins(ui.dp(2), ui.dp(2), ui.dp(2), 0) }
-                    addView(sBtn("ابدأ الترجمة", 0xFF3B7BF6.toInt()) { close(); trSectionEnforce(); trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }, lp(2f))   // (v1710) أزرق الموكاب #3B7BF6 · (v1711 — مراجع علي ١٥)
+                    addView(sBtn(if (section == "both") "ابدأ (" + (if (hyAsBtn.isNotEmpty() && hyVsBtn.isNotEmpty()) "صوتي + بصري معًا" else if (hyAsBtn.isNotEmpty()) "صوتي بس" else if (hyVsBtn.isNotEmpty()) "بصري بس" else "علّم محرك") + ")" else "ابدأ الترجمة", 0xFF3B7BF6.toInt()) { close(); trSectionEnforce(); trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }, lp(2f))   // (v1710) أزرق الموكاب #3B7BF6 · (v1711 — مراجع علي ١٥)
                     addView(sBtn("إغلاق", 0x17FFFFFF) { close() }, lp(1f))
                 }, LinearLayout.LayoutParams(-1, -2))
             }
@@ -4947,6 +5005,8 @@ open class PlayerActivity : Activity(), Host {
         miniLog = col
     }
     private var logMode = 0
+    /** (v1766 — بطلب علي) صف اللوج البصري: جدول الترجمات (من ← إلى) + الأحداث. كان نسخ اللوج بيطلع من غير الترجمات البصرية لأنها مش بتتكتب في نص اللوج */
+    private fun visLogBody(): String = try { "🗺 الترجمات البصرية (" + visual.count + "):\n" + visual.tableText() + "\n\n🧬 الأحداث:\n" + visual.eventsText() } catch (_: Throwable) { "مفيش بيانات بصرية" }
     override fun onTrimMemory(level: Int) { super.onTrimMemory(level); LogStore.add("⚠ onTrimMemory level=$level · ${LogStore.heapLine()}") }
     override fun onLowMemory() { super.onLowMemory(); LogStore.add("⚠ onLowMemory · ${LogStore.heapLine()}") }
     override fun status(s: String) { status = s; if (BrainBus.active()) BrainBus.post("status", s) }
@@ -8178,12 +8238,13 @@ open class PlayerActivity : Activity(), Host {
             logTv.text = when (m) {
                 1 -> LogStore.prevText(80000).ifBlank { "مفيش لوج لجلسة سابقة" }
                 2 -> LogStore.crashText().ifBlank { "مفيش كراش متسجّل" }
+                3 -> visLogBody()
                 else -> synchronized(logBuf) { logBuf.toString() }
             }
             logSv.post { if (m == 0) logSv.fullScroll(View.FOCUS_DOWN) else logSv.scrollTo(0, 0) }
         }
         fun logCopy() {
-            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); else -> LogStore.currentText(150000) }
+            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); 3 -> visLogBody(); else -> LogStore.currentText(150000) }
             (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("log", LogStore.header(this) + "\n\n" + body))
             Notice.show(this, ("📋 اللوج اتنسخ").toString(), 2300L)
         }
@@ -8199,7 +8260,7 @@ open class PlayerActivity : Activity(), Host {
             }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), ui.dp(4), ui.dp(8), 0) })
         }
         val logRow = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(4)) }
-        logRow.addView(logChip("📋 نسخ") { logCopy() }); logRow.addView(logChip("الحالي") { logShow(0) })
+        logRow.addView(logChip("📋 نسخ اللي ظاهر") { logCopy() }); logRow.addView(logChip("🎙 صوتي") { logShow(0) }); logRow.addView(logChip("👁 بصري") { logShow(3) })
         logRow.addView(logChip("🕘 الجلسة اللي فاتت") { logShow(1) }); logRow.addView(logChip("💥 آخر كراش") { logShow(2) })
         logRow.addView(logChip("📦 ZIP لوج+ترجمة") { exportLogZip() })   // (v1195)
         logCol.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(logRow) }, LinearLayout.LayoutParams(-1, -2))
@@ -8299,6 +8360,7 @@ open class PlayerActivity : Activity(), Host {
                 if (now - lastNotifAt >= 1000) { lastNotifAt = now; pushNotif() }
                 if (dirty && now - lastRefresh > 1000) { dirty = false; lastRefresh = now; refreshList(); curIdx = -2 }
                 visNow = (cur - offsetMs) / 1000.0
+                visOv.reserveBottom = try { SourceMode.get() == SourceMode.BOTH && audHidden.not() } catch (_: Throwable) { false }   // (v1766) هجين: مكان سطر الصوتي محجوز
                 visOv.showBoxes(if (visHidden) emptyList() else visual.boxesAt(visNow, cur / 1000.0))   // (v1694) visHidden = المستخدم سابها قديمة ومخفية
                 val act = PlayerLogic.activeIndices(spStarts, spEnds, cur, offsetMs, 400L, 1).map { spMap[it] }   // (v158) كل متحدث بيظهر لوحده (الأحدث بس)
                 val sact = PlayerLogic.activeIndices(sdStarts, sdEnds, cur, offsetMs, 400L, 2).map { sdMap[it] }
@@ -10546,9 +10608,9 @@ open class PlayerActivity : Activity(), Host {
     fun runVisualOnly() { startTranslation(StartReq(SourceMode.VISUAL, false, StartDoor.RUN_VISUAL)) }   // (v1734 — المرحلة 3) غلاف رفيع على الباب الوحيد (كان بيعمل بوابة تعارض لوحده)
 
     /** (v1734) نواة «بصري بس»: الصوت واقف، فحص مفتاح البصري، تشغيل البصري — من غير بوابات (startTranslation عملتها) */
-    private fun startVisualCore(rd: Redo? = null) {
-        try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}
-        if (visualKeysOk()) { visAutoRun = false; visualRedoClear(rd); if (!visual.running) visualBegin(); visLog(SourceMode.label() + " اتشغّل"); say(SourceMode.label() + " — الترجمة الصوتية واقفة") } else LogStore.add("👁 بدء بصري ما اشتغلش — السبب في الإشعار اللي قبله")
+    private fun startVisualCore(rd: Redo? = null, keepAudio: Boolean = false) {
+        if (!keepAudio) try { if (::engine.isInitialized) { engine.transOnly = false; if (engineStarted) pauseTranslate() } } catch (_: Throwable) {}   // (v1766) الهجين: الصوتي بيكمّل
+        if (visualKeysOk()) { visAutoRun = false; visualRedoClear(rd); if (!visual.running) visualBegin(); visLog(SourceMode.label() + " اتشغّل"); if (!keepAudio) say(SourceMode.label() + " — الترجمة الصوتية واقفة") } else LogStore.add("👁 بدء بصري ما اشتغلش — السبب في الإشعار اللي قبله")
     }
 
     /** (v1734) فحص مفتاح البصري من نسخة إعدادات طازة (المحفوظة قديمة وكانت بتطلّع «ضيف مفتاح» غلط) */
