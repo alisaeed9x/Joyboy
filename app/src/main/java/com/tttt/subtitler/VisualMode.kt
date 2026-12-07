@@ -916,7 +916,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 } else { coolMs = if (e.code == 503) 8_000L else 3_000L; lg("⚠ خطأ " + e.code + ": " + (e.message ?: "").take(90)) }
             } catch (e: java.io.IOException) {
                 if (!alive(g)) { pool.release(key, 0L); return null }   // (v1723 — تقرير كلود ج) المسح اتوقف (بدء OCR/إيقاف): القطع ده مش «مشكلة اتصال» والرسالة كانت مضللة
-                last = e.message ?: "مشكلة اتصال"; coolMs = 1_500L; lg("⚠ مشكلة اتصال — بحاول تاني")
+                last = e.message ?: "مشكلة اتصال"; coolMs = 1_500L; lg(if (last.contains("جوجل") || last.contains("المترجم")) "⚠ " + last.take(110) else "⚠ مشكلة اتصال — بحاول تاني")
             } catch (e: InterruptedException) {
                 pool.release(key, 0L); throw e
             } catch (e: Exception) {

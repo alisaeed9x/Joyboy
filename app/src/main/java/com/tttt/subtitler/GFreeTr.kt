@@ -44,6 +44,7 @@ object GFreeTr {
             } catch (e: Exception) {
                 last = e
                 lg("⚠ جوجل ترانسليت — محاولة " + t + "/3 (" + (if (get) "GET" else "POST") + ") فشلت بعد " + (System.currentTimeMillis() - t0) + "م.ث: " + e.javaClass.simpleName + " " + (e.message ?: "").take(60))
+                if ((e.message ?: "").contains("429")) throw IOException("جوجل رفض الطلب (429 — طلبات كتير) — غيّر مترجم التفريغ لجيميناي من إعدادات المحرك")   // (v1772) إعادة المحاولة على 429 بتزوّد الحظر
                 nap(800L * t)
             } finally { try { c?.disconnect() } catch (_: Throwable) {} }
         }
