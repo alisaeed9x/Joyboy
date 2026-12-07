@@ -4029,10 +4029,10 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** صفحة 10: أدوات ذكية — بس اللي بتشتغل مع المحرك المختار */
-    private fun trToolsSheet(plug: EnginePlug) {
+    private fun trToolsSheet(plug: EnginePlug, visual: Boolean = false) {
         lateinit var dlg: android.app.Dialog
         dlg = TrSheetUi.show(this, th.isLight, { again ->
-            val tl = try { ToolBox.status(plug.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
+            val tl = try { ToolBox.status(plug.id).filter { it.applies && !(visual && it.key in ToolBox.AUDIO_ONLY) } } catch (_: Throwable) { emptyList() }
             TrPage(title = "أدوات ذكية", cards = listOf(tl.map { t ->
                 val on = try { ToolBox.toolOn(t.key) } catch (_: Throwable) { null }
                 if (on == null) TrRow(t.name, t.useNote, t.state)
@@ -4159,7 +4159,10 @@ open class PlayerActivity : Activity(), Host {
                     if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("خيار البصري", ve.visualScopes.joinToString(" · "), ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }   // (v1720) تغيير الخيار بيمسح النتايج القديمة · (v1744) التغيير بيتسجّل
                     rows.add(keysRow(ve))
                     rows.addAll(offboardRow(ve))   // (v1766 — بطلب علي) مترجم التفريغ لقراءة الهاردسب (ML Kit/جوجل/جيميناي) زي مونشاين وسينس فويس
+                    rows.addAll(modelRows(ve)); rows.addAll(choiceRows(ve))   // (v1774 — بطلب علي) خيارات كانت في الشيت الأفقي القديم بس
                     rows.addAll(toggleRows(ve)); rows.addAll(textRows(ve))
+                    val tlV = try { ToolBox.status(ve.id).filter { it.applies && it.key !in ToolBox.AUDIO_ONLY } } catch (_: Throwable) { emptyList() }
+                    if (tlV.isNotEmpty()) rows.add(TrRow("أدوات ذكية", "الأدوات اللي بتنطبق على القراءة البصرية", tlV.count { it.ok }.toString() + " من " + tlV.size, onClick = { closeSheet(); h.post { trToolsSheet(ve, true) } }))
                 } else note = "مفيش محرك بيقبل صورة متاح. استخدم الوضع الصوتي."
                 TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chipsTitle = "مصدر الصورة", chips = chips, cards = listOf(rows), note = note, cta = cta, onCta = ctaAct)
             } else {
@@ -4174,11 +4177,12 @@ open class PlayerActivity : Activity(), Host {
                 rows.addAll(toggleRows(plug)); rows.addAll(textRows(plug))
                 val tl = try { ToolBox.status(plug.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
                 val songOn = Cfg.str("songskip", "0") == "1"
-                val extra = listOf(
+                val extra = ArrayList<TrRow>(listOf(
                     TrRow("أدوات ذكية", "تنقية · VAD · ترقيم · تقسيم المتكلمين", if (tl.isEmpty()) "—" else tl.count { it.ok }.toString() + " من " + tl.size, onClick = { closeSheet(); h.post { trToolsSheet(plug) } }),
                     TrRow("وضع الأغاني", "تلقائي: بيتخطى الأغاني لما يكتشفها", toggle = songOn, onClick = { Cfg.put("songskip", if (songOn) "0" else "1"); again() }),
                     TrRow("الإعدادات · الترجمة", "الافتراضيات: المحرك · القسم · المترجم · اللهجة", "فتح", onClick = { closeSheet(); h.post { trSettingsDefaultsSheet() } }),
-                    TrRow("الإعدادات · المفاتيح", "مفاتيح كل المحركات", "فتح", onClick = { closeSheet(); h.post { trSettingsKeysSheet() } }))
+                    TrRow("الإعدادات · المفاتيح", "مفاتيح كل المحركات", "فتح", onClick = { closeSheet(); h.post { trSettingsKeysSheet() } })))
+                if (::engine.isInitialized && !remote && engine.appliedCount() > 0) extra.add(TrRow("( ) شيل الأقواس من الجمل المتغيّرة", "بيمسح علامات الجمل المتغيّرة", engine.appliedCount().toString() + " جملة", onClick = { engine.clearMarks(); touchSubs(); again() }))   // (v1774) كان في الشيت الأفقي القديم بس
                 TrPage(title = "الترجمة", tabs = tabs, tab = tab, onTab = { setTab(it) }, chips = chips,
                     cards = listOf(rows, extra), note = if (plug.keysReady() || !plug.needsKey) "جاهز للبدء. السرعة واللهجة بتتحفظ لكل محرك لوحده." else "⚠ مفيش مفتاح للمحرك ده — اضغط «المفاتيح» تضيفه.",
                     cta = "ابدأ الترجمة", onCta = { startNow() })
@@ -4190,274 +4194,7 @@ open class PlayerActivity : Activity(), Host {
     private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) = trSettingsV2(anchor, onClosed)
     private fun trSettingsV2(anchor: View, onClosed: (() -> Unit)? = null) {
         trAnchor = anchor   // (v1099) T4: بيستخدمه الرجوع من تفريغ لترجمة
-        val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        if (!land && !DeviceUi.isTv(this)) { trSheetPortrait(anchor, onClosed); return }   // (v1697 — بطلب علي) بالطول = شكل الـmockup · اللاندسكيب/التلفزيون = الشيت الحالي
-        val d = shDialog(if (land) 640 else 348) { col, close ->   // (v1709 — علي) شيت أصغر ومسافات أضيق
-            fun build() {
-                col.removeAllViews()   // (v1374 — بطلب علي) إعادة بناء المحتوى في نفس الشيت من غير وميض قفل/فتح
-                fun again() { build() }   // التحديث في مكانه — الشيت مابيقفلش مع كل اختيار
-                fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }   // (v1140) حفظ تلقائي لكل الفيديوهات
-                val sttSel = EngineRegistry.current().id   // (v1468) المحرك الحالي من الريجستري
-                var expanded = sttSel   // المحرك المختار لوحته مفتوحة — ضغطة على محرك تاني بتنزّل لوحته وتصغّر دي
-                if (!land) col.addView(shHead("المحرك والترجمة", ""))
-
-
-                fun setModeChip(mm: Int) {
-                    val prevM = TrProfile.uiMode(); if (mm == prevM) return
-                    val pd = curEngDia(); TrProfile.setMode(mm); engSync(); updateTr(); trLiveApply("mode", prevM, pd); paintSave(); again()
-                }
-
-                fun selectEngine(kind: String, origin: TrState.Origin = TrState.Origin.USER) {
-                    if (origin == TrState.Origin.USER && EngineRegistry.current().id == kind) { again(); return }   // (v1752) نفس المحرك: مفيش كتابة إعدادات ولا إعادة بناء
-                    TrState.setEngine(kind, origin).let { b -> say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1491) الاختيار بيتكتب في engine_id · (v1711) الرسالة حسب النوع
-                    loadEng(kind)   // (v1440) المحرك بيرجّع سرعته ولهجته المحفوظة
-                    if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }   // (v1532) محرك من غير لهجة: رجوع لفصحى بدل وضع لهجة ميت
-                    try { if (!engineStarted) syncSessionToEngine() else LogStore.add("🔁 المحرك اتبدّل والترجمة شغّالة — التبديل عند البدء الجاي") } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1532) جلسة المحرك الجديد · (v1711 — مراجع علي ٢) ممنوع هدم جلسة شغّالة
-                    try { updateTr() } catch (_: Throwable) {}   // (v1532) زرار «ترجم» بتاع المحرك الجديد يظهر فورًا
-                    paintSave(); again()
-                }
-
-                // (v1696 — بطلب علي ١٠:٤٤م) قسمين فوق: 🎙 ترجمة صوتية · 👁 ترجمة بصرية. القسم + المحرك + المصدر + زرار البدء من نقطة واحدة (trSection)
-                val section = trSection()
-                val audioEngs = EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.audioIn || it.caps.onDevice || it.caps.cloudAsr }
-                val visualEngs = EngineRegistry.enginesFor(DeviceUi.isTv(this)).filter { it.caps.imageIn }
-                fun mchip(label: String, on: Boolean = false, sizeF: Float = 12f, r: Int = 10, f: () -> Unit): View = ui.text(label, sizeF, if (on) 0xFF241C10.toInt() else Color.WHITE, true).apply {
-                    gravity = Gravity.CENTER; isFocusable = true; setPadding(ui.dp(12), 0, ui.dp(12), 0)
-                    background = GradientDrawable().apply { setColor(if (on) 0xFFC9A877.toInt() else 0x0FFFFFFF); cornerRadius = ui.dp(r).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) 0xFFC9A877.toInt() else 0x1AFFFFFF) }
-                    setOnClickListener { f() }; tvRing(this)
-                }
-                fun segRow(labels: List<String>, sel: Int, pick: (Int) -> Unit): View = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    labels.forEachIndexed { i, l -> addView(mchip(l, i == sel, 13f, 12) { pick(i) }, LinearLayout.LayoutParams(0, ui.dp(28), 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }) }
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                }
-                fun speedSection(panel: LinearLayout) {
-                    panel.addView(shSection("السرعة والدقة"))
-                    val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
-                    panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }, LinearLayout.LayoutParams(-1, -2))
-                }
-
-                fun modeSection(panel: LinearLayout) {
-                    panel.addView(shSection("النوع"))
-                    val m = TrProfile.uiMode()
-                    panel.addView(segRow(listOf("تفريغ بس", "ترجمة فصحى", "ترجمة لهجة"), when (m) { TrProfile.TX -> 0; TrProfile.MSA -> 1; else -> 2 }) { i -> setModeChip(when (i) { 0 -> TrProfile.TX; 1 -> TrProfile.MSA; else -> TrProfile.DIA }) }, LinearLayout.LayoutParams(-1, -2))
-                    if (m != TrProfile.TX) {
-                        val two = Cfg.bool("tx_then_tr", false)
-                        panel.addView(shRow((if (two) "☑" else "☐") + " تفريغ زائد ترجمة", "طلبين منفصلين لكل باتش: يتفرّغ الأول وبعدين يتترجم — أدق بس أبطأ") { Cfg.put("tx_then_tr", if (two) "0" else "1"); paintSave(); again() })
-                    }
-                    if (m == TrProfile.DIA) {
-                        val cd = TrProfile.dialect()
-                        panel.addView(ui.text("🗣 اللهجة: " + cd, 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }, LinearLayout.LayoutParams(-1, -2))
-                        panel.addView(shNote("اللهجة بتتبع لغة الكيبورد/النظام أوتوماتيك — عربي مصري = «مصري»، أي لغة تانية = فصحى"))
-                        panel.addView(shNote("الشدة"))
-                        val rs = shFlow(); val cg = TrProfile.degree()
-                        for (g in TrProfile.degrees) rs.addView(shChip(g, g == cg) { TrProfile.setDegree(g); try { if (::engine.isInitialized) engine.toneStrength = g } catch (_: Throwable) {}; trLiveApply("deg", TrProfile.DIA); paintSave(); again() }, shChipLp())
-                        panel.addView(rs, LinearLayout.LayoutParams(-1, -2))
-                        if (TrProfile.styleIsLiteral()) panel.addView(shNote("الأسلوب حرفي — الشدة مش هتأثر (غيّره من 🌐 اللهجة والأسلوب)", true))
-                    }
-                }
-
-
-                // (v1441) مقاسات مضغوطة للشاشة دي بس: صف 34dp وشريحة 28dp وعنوان قسم صغير
-                fun csec(t: String): View = ui.text(t, 11f, 0xFF9AA0A6.toInt(), true).apply { setPadding(ui.dp(4), ui.dp(2), ui.dp(4), 0) }
-                fun clp() = ViewGroup.MarginLayoutParams(-2, ui.dp(26)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
-                // (v1710 — علي «بالملي، بالتفاصيل، بالألوان») شريحة الشيت ده بس بتطابق الموكاب: المختار تان #C9A877 ونص غامق #241C10، استدارة وحدود زي الرسمة
-                fun mnote(t: String, warn: Boolean = false): View = ui.text((if (warn) "⚠ " else "") + t, 10.5f, if (warn) 0xFFFFB74D.toInt() else 0xFF8F959D.toInt()).apply { setPadding(ui.dp(6), ui.dp(2), ui.dp(6), ui.dp(2)) }   // (v1710) ملاحظات بمقاس ولون الموكاب
-                fun sBtn(t: String, fill: Int, f: () -> Unit): View = ui.text(t, 13.5f, Color.WHITE, true).apply {   // (v1710) زراير الموكاب: استدارة 12 بالظبط
-                    gravity = Gravity.CENTER; isFocusable = true
-                    background = GradientDrawable().apply { setColor(fill); cornerRadius = ui.dp(12).toFloat(); setStroke(maxOf(1, ui.dp(1)), 0x1AFFFFFF) }
-                    setOnClickListener { f() }; tvRing(this)
-                }
-                fun crow(title: String, value: String = "", chev: Boolean = false, f: () -> Unit): View = shRow(title, value, chev, false, f).apply {   // (v1710 — علي) صفوف الموكاب: خلفية 5% من غير إطار، استدارة 10، عنوان 12.5 عادي وقيمة 11.5
-                    background = GradientDrawable().apply { setColor(0x0DFFFFFF); cornerRadius = ui.dp(10).toFloat() }
-                    (getChildAt(0) as? android.widget.TextView)?.let { tv -> tv.textSize = 12.5f; tv.setTypeface(tv.typeface, android.graphics.Typeface.NORMAL) }
-                    if (value.isNotBlank()) (getChildAt(1) as? android.widget.TextView)?.textSize = 11.5f
-                    layoutParams = LinearLayout.LayoutParams(-1, ui.dp(32)).apply { setMargins(ui.dp(1), 0, ui.dp(1), 0) }
-                }
-                fun enginePanel(kind: String): LinearLayout {
-                    val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(3), 0, ui.dp(3), 0) }
-                    val plug = try { EngineRegistry.byId(kind) ?: EngineRegistry.current() } catch (_: Throwable) { EngineRegistry.current() }   // (v1518) إعدادات المحرك المعلنة (R2)
-                    val audioOff = section == "visual"   // (v1709) الوضع الأول: تاب بصري = الصوت واقف (مفيش سرعة ولا تفريغ)
-                    // (v1440) السرعة: لهذا المحرك بس — (v1532) بس للمحرك اللي بيعلن بريستات سرعة
-                    if (!audioOff && plug.speedPresets.isNotEmpty()) {   // (v1561) السرعة للصوتي بس — «بصري بس» مفيش صوت فمفيش سرعة
-                        panel.addView(csec("السرعة"))
-                        val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
-                        panel.addView(segRow(listOf("سريع", "متوازن", "دقيق"), cur) { st -> TrState.rememberSpeed(kind, st); setSpeedSt(st); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() })
-                    }
-                    val tx = TrProfile.uiMode() == TrProfile.TX
-                    if (plug.caps.dialect && section == "audio") {   // (v1532) · (v1709) اللهجة في تاب صوتي بس زي الموكاب كان «{» لوحده من وقت فصل المحركات — قسم اللهجة ماكانش بيترسم خالص؛ دلوقتي بيظهر للمحرك اللي بيدعم لهجة بس
-                        panel.addView(csec("اللهجة"))
-                        val ds = listOf("فصحى") + TrProfile.dialects()
-                        val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"
-                        val fl = shFlow()
-                        for (dl in ds) fl.addView(mchip(dl, !tx && dl == cd) { TrState.rememberDialect(kind, dl); val pd = curEngDia(); val pm = TrProfile.uiMode(); TrState.applyDialectChoice(dl); engSync(); updateTr(); trLiveApply("dia", pm, pd); paintSave(); again() }, clp())
-                        panel.addView(fl, LinearLayout.LayoutParams(-1, -2))
-                    }
-                    if (section == "audio") panel.addView(crow((if (tx) "☑" else "☐") + " تفريغ بس", "") { setModeChip(if (tx) TrProfile.MSA else TrProfile.TX) })   // (v1709 — علي) تفريغ بس جوه صوتي بس
-                    if (section == "visual" && plug.visualScopes.isNotEmpty()) {   // (v1717 — علي) اختيار البصري: جيميناي بصري بس / هاردسب بس / الاتنين — كان في الشيت العمودي بس
-                        val flV = shFlow(); val vsNow = plug.visualScope()
-                        for ((vi, vl) in plug.visualScopes.withIndex()) flV.addView(mchip(vl, vi == vsNow) { plug.setVisualScope(vi); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + vl); visualScopeChanged(); again() }, clp())   // (v1720) تغيير الخيار بيمسح النتايج القديمة · (v1744) التغيير بيتسجّل
-                        panel.addView(flV, LinearLayout.LayoutParams(-1, -2))
-                    }
-                    // (v1518 — طلب علي) مفاتيح وحقول المحرك المعلنة جنب «تفريغ بس» — المشغّل بيرسم بس، المحرك بيتولّى التخزين والتعارض
-                    for (tg in (try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles } catch (_: Throwable) { emptyList() })) panel.addView(crow((if (plug.toggleOn(tg.key)) "☑ " else "☐ ") + tg.title, "") {
-                        plug.setToggle(tg.key, !plug.toggleOn(tg.key))   // (v1530) خانة الهاردسب بتأثر في تعليمات البصري الجاية بس — مابتشغّلش ولا بتطفّي حاجة لوحدها
-                        LogStore.add("🔀 خانة «" + tg.title + "» بقت " + (if (try { plug.toggleOn(tg.key) } catch (_: Throwable) { false }) "☑ شغّالة" else "☐ مقفولة"))   // (v1744) التغيير بيتسجّل
-                        again()
-                    })
-                    val tss = try { plug.textSettings.filter { plug.textVisible(it.key) } } catch (_: Throwable) { emptyList() }   // (v1709 — علي) حقول النص شرايط جنب بعض (لغة الهاردسب وغيرها)
-                    if (tss.isNotEmpty()) {
-                        val flT = shFlow()
-                        for (ts in tss) flT.addView(mchip(ts.title + ": " + plug.textVal(ts.key).ifEmpty { ts.placeholder }, false) {
-                        val dv = GDialog(this); dv.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-                        val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
-                        bx.addView(ui.text(ts.title, 15f, th.primary, true))
-                        if (ts.hint.isNotEmpty()) bx.addView(ui.text(ts.hint, 12f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(6)) })
-                        val et = shField(ts.placeholder, plug.textVal(ts.key))
-                        bx.addView(et, LinearLayout.LayoutParams(-1, -2))
-                        bx.addView(ui.text("💾 حفظ", 14f, th.primary, true).apply {
-                            gravity = Gravity.CENTER; minHeight = ui.dp(42)
-                            setOnClickListener { plug.setText(ts.key, et.text.toString()); dv.dismiss(); again() }
-                        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
-                            dv.setContentView(bx); dv.show()
-                        }, clp())
-                        panel.addView(flT, LinearLayout.LayoutParams(-1, -2))
-                    }
-                    if (plug.caps.usesRouter) {   // (v1766 — بطلب علي) مترجم التفريغ للمحرك ده بس (سينس فويس · قراءة الهاردسب): جوجل · جيميناي · ML Kit
-                        panel.addView(csec("مترجم التفريغ"))
-                        val flTr = shFlow()
-                        flTr.addView(mchip("🌍 " + trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), false) { trTranslatorSheet(plug.id) { h.post { again() } } }, clp())
-                        panel.addView(flTr, LinearLayout.LayoutParams(-1, -2))
-                    }
-                    // (v1566 — بند ٨ب) اختيار الموديل المحلي من جوه الشيت: المنزّل ✅ بيشتغل بدوسة، غير المنزّل ⬇ بيفتح مركز الموديلات
-                    val lmItems = try { plug.localModelItems() } catch (_: Throwable) { emptyList() }
-                    if (lmItems.isNotEmpty()) {
-                        panel.addView(csec("الموديل"))
-                        val curM = try { plug.choices.firstOrNull { it.key == "model" }?.let { EngineRegistry.choiceValue(it) } } catch (_: Throwable) { null } ?: -1
-                        val flM = shFlow()
-                        lmItems.forEachIndexed { mi, it ->
-                            val (lb, dl) = it
-                            flM.addView(mchip((if (dl) "" else "⬇ ") + lb, dl && mi == curM) {
-                                if (dl) { EngineRegistry.setChoice("model", mi)?.let { m -> say(m) }; again() }
-                                else ModelCenterUi(this, Ui(this, th), th).show()
-                            }, clp())
-                        }
-                        panel.addView(flM, LinearLayout.LayoutParams(-1, -2))
-                    }
-                    panel.addView(csec("🧰 الأدوات"))   // (v1690 — بطلب علي) حالة أدوات المركز: جاهزة/شغّالة/بتتنادى مع المحرك ده
-                    run {   // (v1694 — بطلب علي) الشيت بيعرض بس الأدوات اللي بتنطبق على المحرك المختار، وبمفاتيح On/Off من جوه المشغّل مش من المركز
-                        val toolsEngId = plug.id
-                        val toolsEngName = plug.nameAr
-                        fun applicableTools(): List<ToolBox.Tool> = try { ToolBox.status(toolsEngId).filter { it.applies && !(section == "visual" && it.key in ToolBox.AUDIO_ONLY) } } catch (_: Throwable) { emptyList() }
-                        fun showTools() {
-                            shDialog(320) { c2, cl2 ->
-                                val tl = applicableTools()
-                                c2.addView(shHead("🧰 الأدوات", "اللي بتشتغل مع " + toolsEngName + " بس — التشغيل والقفل من هنا"))
-                                if (tl.isEmpty()) c2.addView(shNote("مفيش أدوات من المركز بتشتغل مع المحرك ده"))
-                                for (t in tl) {
-                                    val on = try { ToolBox.toolOn(t.key) } catch (_: Throwable) { null }
-                                    if (on == null) c2.addView(shRow(t.name, t.state + "\n" + t.useNote) { })
-                                    else c2.addView(shRow((if (on) "☑ " else "☐ ") + t.name, t.state + "\n" + t.useNote) {
-                                        try { ToolBox.toolSet(t.key, !on); CheckLog.check(CheckLog.TOPIC_PLAYER, "tool." + t.key, t.name, "تحكم On/Off من شيت المشغّل", if (!on) "اتشغّلت ☑" else "اتقفلت ☐", true) } catch (_: Throwable) {}
-                                        cl2(); h.post { showTools() }
-                                    })
-                                }
-                                c2.addView(shRow("📥 مركز الموديلات", "تنزيل الأدوات", true) { cl2(); h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } })
-                            }
-                        }
-                        val tl0 = applicableTools()
-                        val onNames = tl0.filter { t -> t.ok && (try { ToolBox.toolOn(t.key) } catch (_: Throwable) { null }) != false }.map { t -> t.name }   // (v1709 — علي) أسماء الأدوات الشغّالة ظاهرة جنب الزرار من غير فتح المركز
-                        val flA = shFlow()   // (v1709 — علي) الأدوات شرايط جنب بعض — تصغير الشيت
-                        flA.addView(mchip("🧰 " + (if (tl0.isEmpty()) "مفيش أدوات للمحرك ده" else if (onNames.isEmpty()) "المركز: كلها مقفولة" else onNames.joinToString(" · ")), false) { close(); h.post { showTools() } }, clp())
-                        if (plug.hasModelChoice) flA.addView(mchip("🔄 دوّر على موديل", false) { close(); h.post { modelsPick() } }, clp())   // (v1532) بس للمحرك اللي عنده اختيار موديل من قايمة
-                        panel.addView(flA, LinearLayout.LayoutParams(-1, -2))
-                    }
-                    panel.addView(mnote(if (plug.keysReady()) "المفاتيح: ✅ " + plug.keys.summary() else "⚠ مفيش مفتاح للمحرك ده — ضيفه من 🔑 المفاتيح", !plug.keysReady()))   // (v1532) كانت «✅ موجودة» دايمًا حتى من غير مفتاح
-                    return panel
-                }
-
-                fun engColor(kind: String): Int = 0xFF4C8BFF.toInt()
-                fun engineCard(kind: String, label: String): View {
-                    val on = sttSel == kind; val colr = engColor(kind)
-                    return LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL
-                        background = GradientDrawable().apply { setColor(if (on) 0x244C8BFF else 0x0FFFFFFF); cornerRadius = ui.dp(14).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) colr else 0x24FFFFFF) }   // (v1710) كارت الموكاب: المختار أزرق شفاف 14%
-                        addView(ui.text(label, 13f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-                        isFocusable = true; setOnClickListener {
-                            if (!on) selectEngine(kind)
-                        }
-                        layoutParams = LinearLayout.LayoutParams(-1, ui.dp(36)).apply { setMargins(ui.dp(1), ui.dp(1), ui.dp(1), ui.dp(1)) }
-                        tvRing(this)
-                    }
-                }
-                fun boxedPanel(kind: String): View = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2))
-                    background = GradientDrawable().apply { setColor(0x09FFFFFF); cornerRadius = ui.dp(16).toFloat(); setStroke(maxOf(1, ui.dp(1)), 0x594C8BFF) }; addView(enginePanel(kind), LinearLayout.LayoutParams(-1, -2))   // (v1710) لوحة الموكاب: حد أزرق 35%
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), ui.dp(2)) }
-                }
-                // (v1709 — علي ٠١:١٤ «يلا اشتغل») الوضع الأول: التابات فوق وبعدين المحرك — بيفتح على آخر وضع متساب (مفيش شاشة دخول) · (v1711 — تصميم معتمد) تابين بس: صوتي/بصري
-                val kinds = when (section) {
-                    "visual" -> visualEngs.map { p -> p.id to (p.nameAr + " · بصري") }
-                    else -> audioEngs.map { p -> p.id to (p.nameAr + (if (p.caps.onDevice) " · أوفلاين" else "")) }
-                }
-                fun setMode(m: String) {
-                    TrState.setSection(m)   // (v1730 — 2a)
-                    val cur = EngineRegistry.current()
-                    if (m == "visual") {
-                        TrState.rememberAudioEngine(cur.id, audioEngs.map { it.id }, visualEngs.map { it.id })   // (v1711 — مراجع علي ٢) · (v1731 — 2b) من TrState
-                        if (!cur.caps.imageIn) { visualEngs.firstOrNull()?.let { selectEngine(it.id, TrState.Origin.SECTION) }; return }
-                    }
-                    if (m == "audio") {
-                        TrState.clearVisualEngine()
-                        val sv = TrState.takeSavedAudioEngine(cur.id, audioEngs.map { it.id })   // (v1711 — مراجع علي ٢) · (v1731 — 2b)
-                        if (sv != null) { selectEngine(sv, TrState.Origin.SECTION); return }
-                    }
-                    trSectionEnforce(); paintSave(); again()
-                }
-                col.addView(segRow(listOf("🎙 صوتي", "👁 بصري", "🔀 هجين"), if (section == "both") 2 else if (section == "visual") 1 else 0) { i ->
-                    val m = if (i == 2) "both" else if (i == 1) "visual" else "audio"
-                    if (m != section) setMode(m)
-                }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), ui.dp(2)) })
-                if (section == "both") {   // (v1766 — بطلب علي) هجين: صف تشيك بوكس للصوتي وصف للبصري (واحد في كل صف) + ⚙ إعدادات لكل محرك + ابدأ رئيسي
-                    val hyAs = TrState.hyA(audioEngs.map { it.id }, sttSel); val hyVs = TrState.hyV(visualEngs.map { it.id }, sttSel)
-                    fun hyRow(name: String, tag: String, on: Boolean, pick: () -> Unit, gear: () -> Unit): View = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
-                        background = GradientDrawable().apply { setColor(if (on) 0x244C8BFF else 0x0FFFFFFF); cornerRadius = ui.dp(12).toFloat(); setStroke(maxOf(1, ui.dp(1)), if (on) 0xFF4C8BFF.toInt() else 0x24FFFFFF) }
-                        addView(ui.text((if (on) "☑ " else "☐ ") + name + "  " + tag, 13f, Color.WHITE, true).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), 0, ui.dp(10), 0); isFocusable = true; setOnClickListener { pick() }; tvRing(this) }, LinearLayout.LayoutParams(0, ui.dp(36), 1f))
-                        addView(mchip("⚙ إعدادات", false, 12f, 10) { gear() }, LinearLayout.LayoutParams(-2, ui.dp(30)).apply { setMargins(ui.dp(4), 0, ui.dp(6), 0) })
-                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2)) }
-                    }
-                    fun tagOf(p: EnginePlug): String = if (p.needsKey) "سحابي" else "أوفلاين"
-                    col.addView(csec("🎙 المحرك الصوتي (واحد)"))
-                    for (p in audioEngs) col.addView(hyRow(p.nameAr, tagOf(p), p.id == hyAs, { TrState.setHyA(if (p.id == hyAs) "" else p.id); again() }, { TrState.setSection("audio"); selectEngine(p.id) }))
-                    col.addView(csec("👁 المحرك البصري (واحد)"))
-                    for (p in visualEngs) col.addView(hyRow(p.nameAr, tagOf(p), p.id == hyVs, { TrState.setHyV(if (p.id == hyVs) "" else p.id); again() }, { TrState.setSection("visual"); selectEngine(p.id) }))
-                    val hyAp = audioEngs.firstOrNull { it.id == hyAs }; val hyVp = visualEngs.firstOrNull { it.id == hyVs }
-                    if (hyAp != null && hyVp != null && hyAp.needsKey && hyVp.needsKey) col.addView(mnote(if (hyAp.id == hyVp.id) "الصوتي والبصري على نفس المحرك: بيتشاركوا نفس المفاتيح والكوتة" else "الاتنين سحابي: بيشاركوا الكوتة لو مفاتيحهم واحدة، والبصري بيتباطأ لو المفتاح اتضغط"))
-                    col.addView(mnote("⚙ جنب كل محرك بيفتح إعداداته، والبدء من جوه الإعدادات بيشغّل المحرك ده لوحده. البدء من هنا بيشغّل المعلَّم عليهم مع بعض. الصوتي سطر تحت والبصري سطر فوقه من غير تراكب."))
-                } else run {   // (v1440) الشاشة الموحدة: عمود أزرار المحركات شمال + لوحة إعدادات المحرك المختار في النص
-                    val wrap = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                    val cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                    for ((k, n) in kinds) cards.addView(engineCard(k, n))
-                    wrap.addView(boxedPanel(sttSel), LinearLayout.LayoutParams(0, -2, 1f))
-                    wrap.addView(cards, LinearLayout.LayoutParams(ui.dp(if (land) 132 else 96), -2))
-                    col.addView(wrap, LinearLayout.LayoutParams(-1, -2))
-                }
-                if (::engine.isInitialized && !remote && engine.appliedCount() > 0)
-                    col.addView(shRow("( ) شيل الأقواس من الجمل المتغيّرة", engine.appliedCount().toString() + " جملة") { engine.clearMarks(); touchSubs(); again() })   // (v1099) T4
-                // (v1441) صف واحد صغير: ابدأ الترجمة · إغلاق · رجوع للشكل القديم
-                val hyAsBtn = if (section == "both") TrState.hyA(audioEngs.map { it.id }, sttSel) else ""
-                val hyVsBtn = if (section == "both") TrState.hyV(visualEngs.map { it.id }, sttSel) else ""
-                col.addView(LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    fun lp(w: Float) = LinearLayout.LayoutParams(0, ui.dp(34), w).apply { setMargins(ui.dp(2), ui.dp(2), ui.dp(2), 0) }
-                    addView(sBtn(if (section == "both") "ابدأ (" + (if (hyAsBtn.isNotEmpty() && hyVsBtn.isNotEmpty()) "صوتي + بصري معًا" else if (hyAsBtn.isNotEmpty()) "صوتي بس" else if (hyVsBtn.isNotEmpty()) "بصري بس" else "علّم محرك") + ")" else "ابدأ الترجمة", 0xFF3B7BF6.toInt()) { close(); trSectionEnforce(); trAsked = true; offboardJustPicked = true; h.post { beginTranslate() } }, lp(2f))   // (v1710) أزرق الموكاب #3B7BF6 · (v1711 — مراجع علي ١٥)
-                    addView(sBtn("إغلاق", 0x17FFFFFF) { close() }, lp(1f))
-                }, LinearLayout.LayoutParams(-1, -2))
-            }
-            build()
-        }
-        if (onClosed != null) d.setOnDismissListener { onClosed.invoke() }   // (v1379) الشيت الجديد بيسنّد على قفل الإعدادات عشان يقارن قبل/بعد («🚀 يلا ابدا»)
+        trSheetPortrait(anchor, onClosed)   // (v1774 — بطلب علي) شيت واحد بالطول والعرض والتلفزيون — الشكل الأفقي القديم اتحذف
     }
     // ===================== (v1099) T4: تطبيق فوري وبأثر رجعي من ⚙ الترجمة + الأقواس =====================
     private var trAnchor: View? = null
@@ -8947,6 +8684,8 @@ open class PlayerActivity : Activity(), Host {
     @Volatile private var sessPlugId = ""
     /** (v1547) initEngine شغالة بسبب تبديل المحرك مش فتح فيديو: مابترجّعش بروفايل الحفظ (كان بيلغي التبديل)، بتكمّل الترجمة المحفوظة في صمت (المستخدم جاوب لما فتح)، ومكان التشغيل بيفضل مكانه */
     @Volatile private var engineSwitchRebuild = false
+    /** (v1774 — بطلب علي) المحرك اتبدّل: البدء الجاي لازم يسأل كمّل/من هنا/من الأول حتى لو البصري كان شغّال (كان بيتكمّل لوحده فالسؤال يتخطّى) — بتتصفّر لما تجاوب أو لما يتفتح فيديو جديد */
+    @Volatile private var switchedEngineAsk = false
     /** (v1532) لو المحرك المختار اتغيّر بعد ما الجلسة اتبنت: بنقفل القديمة وبنبني جلسة للمحرك الجديد — من غير ده «ترجم» كان بيشغّل المحرك القديم. نقطة واحدة بتتنده من اختيار المحرك ومن بدء الترجمة */
     private fun syncSessionToEngine() {
         if (remote || !::engine.isInitialized || sessPlugId.isEmpty()) return
@@ -8963,6 +8702,7 @@ open class PlayerActivity : Activity(), Host {
     }
     private fun initEngine() {
         if (remote) { initRemoteEngine(); return }
+        switchedEngineAsk = engineSwitchRebuild
         // (v1547) تبديل محرك = إعادة بناء مش فيديو جديد: restore مابتشتغلش — كانت بترجّع المحرك المحفوظ فتلغي اختيار المستخدم وتدخله في لوب (🔁 ← ♻ ← 🎬)
         if (!engineSwitchRebuild) try { if (TrProfile.restore()) refreshConf("newVideo") } catch (_: Throwable) {}   // (v1098) T3: فيديو جديد ← الإعدادات المحفوظة (نوع/لهجة/شدة/وضع)
         endCheckDone = false; resumeSeekDone = false; askResumeMs = 0L; finishedMark = false   // (v1056)
@@ -9027,7 +8767,10 @@ open class PlayerActivity : Activity(), Host {
             visAutoRun = true
             h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visualStart(auto = true) } }, 1200)   // (v1711) تلقائي: تعارض = تخطّي صامت مش سؤال
         }
-        if (wasVisRun && engineSwitchRebuild && !incognito && !SourceMode.startPlan().audio) h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) visualStart(auto = true) }, 600)   // (v1712) تبديل محرك والبصري كان شغّال: يكمّل بالنسخة الجديدة
+        if (wasVisRun && engineSwitchRebuild && !incognito && !SourceMode.startPlan().audio) {
+            if (visual.count > 0) LogStore.add("⏸ البصري مستني قرارك عند «ابدأ» (فيه " + visual.count + " نتيجة قديمة) — كمّل / من هنا / من الأول")   // (v1774) تبديل المحرك: مفيش استكمال صامت
+            else h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) visualStart(auto = true) }, 600)
+        }   // (v1712) تبديل محرك والبصري كان شغّال: يكمّل بالنسخة الجديدة
         status = "⏳ بحمّل بيانات الفيديو…"
         val vidNow = vid
         Thread {
@@ -10585,17 +10328,17 @@ open class PlayerActivity : Activity(), Host {
     private fun sameRunAsk(want: Set<String>, existing: Set<String>, again: () -> Unit): Boolean {
         val same = LinkedHashSet<String>()
         try {
-            if ("visual" in want && "visual" in existing && ::visual.isInitialized && !visual.running && visual.count > 0) same.add("visual")
+            if ("visual" in want && "visual" in existing && ::visual.isInitialized && (!visual.running || switchedEngineAsk) && visual.count > 0) same.add("visual")
             if ("audio" in want && "audio" in existing && ::engine.isInitialized && !engine.userPaused && !engine.fullyDone() && !engineStarted) same.add("audio")
         } catch (_: Throwable) {}
         if (same.isEmpty()) return false
         val key = (uri?.toString() ?: "") + "|" + want.sorted().joinToString(",") + "|same|" + same.joinToString(",")
         val now = android.os.SystemClock.uptimeMillis()
-        if (gateSameKey == key && now - gateSameAt < 20_000L) return false
+        if (!switchedEngineAsk && gateSameKey == key && now - gateSameAt < 20_000L) return false
         if (!readyDlgGuard()) return true
         val what = same.joinToString(" و") { if (it == "visual") "ترجمة بصرية (" + visual.count + " نتيجة)" else "ترجمة صوتية" }
         fun go(wipe: Boolean, fromStart: Boolean) {
-            gateSameKey = key; gateSameAt = android.os.SystemClock.uptimeMillis()
+            gateSameKey = key; gateSameAt = android.os.SystemClock.uptimeMillis(); switchedEngineAsk = false
             if (!wipe) { LogStore.add("▶ كمّل من بعد الموجود: " + what); h.post { again() }; return }
             wipeSame(same) {
                 if (fromStart) { try { player.seekTo(0) } catch (_: Throwable) {}; trHere = false; startWhere = 0 }
