@@ -63,7 +63,13 @@ object TrRouter {
     fun translateAs(id: String, texts: List<String>, srcLang: String, log: (String) -> Unit): List<String?> {
         when (id) {
             "mlkit" -> return MlKitTr.translate(texts, srcLang, "ar", log)
-            "google" -> { log("🌐 ترجمة جوجل (فصحى): " + texts.size + " جملة"); return GFreeTr.translate(texts, "ar", srcLang.ifBlank { "auto" }) }
+            "google" -> {
+                log("🌐 ترجمة جوجل (فصحى): " + texts.size + " جملة")
+                val t0 = System.currentTimeMillis()
+                val r = GFreeTr.translate(texts, "ar", srcLang.ifBlank { "auto" })
+                log("🌐 جوجل رجّع " + r.count { !it.isNullOrBlank() } + "/" + texts.size + " ترجمة في " + (System.currentTimeMillis() - t0) + "م.ث")   // (v1770) تشخيص: لو السطر ده مش بيظهر يبقى الطلب معلّق
+                return r
+            }
         }
         // محرك ترجمة (جيميناي/جروك…): عبر موزّع ترجمة النصوص الموجود
         return try {
