@@ -377,6 +377,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     fun keyDots(): String = try { pool.dots() } catch (_: Throwable) { "" }
 
     private fun lg(m: String) { try { (log ?: say)(m) } catch (_: Throwable) {} }
+    private fun clk(sec: Double): String { val t = sec.toLong().coerceAtLeast(0L); return if (t >= 3600L) String.format(Locale.US, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) else String.format(Locale.US, "%02d:%02d", t / 60, t % 60) }   // (v1781) وقت مقروء في اللوج
     private fun fx(d: Double, n: Int): String = String.format(Locale.US, "%." + n + "f", d)
     private fun alive(g: Int): Boolean = running && gen == g
 
@@ -610,6 +611,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         if (live) lg("👁 المصدر m3u8 — بلقط الفريمات من الشاشة وقت التشغيل (النتيجة بتتأخر شوية عن التشغيل)")
         var cursor = skipDone(Math.floor(position()))
         var runStart = Math.floor(position())   // (v1705) أساس الرجوع = مكان التشغيل نفسه مش بداية أول منطقة لسه ما اتمسحتش (skipDone بيقفز قدّام فيبقى pos < runStart دايمًا ← لوب إعادة مسح)
+        lg("▶ 🖥 البصري بدأ المسح · مكان التشغيل " + clk(position()) + " (" + fx(Math.floor(position()), 0) + "ث) · أول فريم هيتقرا من " + clk(cursor) + " (" + fx(cursor, 0) + "ث)" + (if (cursor > Math.floor(position()) + 0.5) " — اتخطّى جزء اتقرا قبل كده" else ""))   // (v1781) كان مش واضح هو بدأ منين
         var phase = 0            // 0 = لسه ما بدأش، 1 = مسح أول دقيقة، 2 = مسح الخلفية
         var firstMinEnd = cursor + 60.0
         var finished = false
@@ -1053,7 +1055,8 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             lg(parsed.size.toString() + " نص — دفعة " + sb.size + " فريم")
             for (p in parsed) {
                 val f0 = sb[p.frames[0] - 1]
-                lg("  [ف" + p.frames[0] + "@" + fx(f0.t, 2) + "s] ← \"" + p.box.original + "\" → \"" + p.box.translated + "\"")
+                val fl = sb[p.frames[p.frames.size - 1] - 1]
+                lg("  🖥 [" + clk(f0.t) + "–" + clk(fl.t + fl.span) + "] (ف" + p.frames[0] + "@" + fx(f0.t, 2) + "s) أصل: \"" + p.box.original.replace("\n", " / ") + "\" ← ترجمة: \"" + p.box.translated.replace("\n", " / ") + "\"")   // (v1781) الأصل والترجمة والتوقيت في اللوج
                 try { CheckLog.visAdd(f0.t, p.box.original, p.box.translated) } catch (_: Throwable) {}   // (v1574) تشيك لوج: لوج البصري الفرعي (الأصلي + الترجمة)
                 try { CheckLog.trAdd(try { EngineRegistry.current().id } catch (_: Throwable) { "" }, "بصري", f0.t, p.box.original, p.box.translated) } catch (_: Throwable) {}   // (v1719) لوج الترجمة اللايف
             }

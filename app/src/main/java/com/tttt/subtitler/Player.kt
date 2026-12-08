@@ -2876,15 +2876,16 @@ open class PlayerActivity : Activity(), Host {
         startTranslation(StartReq(SourceMode.AUDIO, req.auto, req.door, req.redo, req.cleared, req.pre, true))
     }
     /** بدء/استكمال مسار واحد. fresh = من الأول (القديم بيتحفظ في 🗂 للصوتي) */
-    private fun laneStart(lane: String, fresh: Boolean = false) {
+    private fun laneStart(lane: String, fresh: Boolean = false, keepAudio: Boolean = false) {
         laneStartSnap[lane] = TrState.laneSnapshot(lane); laneAskFor = ""
+        laneLogStart(lane, fresh)
         if (lane == TrPure.AUDIO) {
             laneEnsureAudio()
             startTranslation(StartReq(SourceMode.AUDIO, false, StartDoor.BUTTON, if (fresh) Redo(RedoKind.ALL, 0, redoKeep) else null))
         } else {
             laneEnsureVisual()
             if (!fresh && lanePaused(TrPure.VISUAL)) { visual.paused = false; updateTr(); laneRefreshTitle(); return }
-            val keep = laneRunning(TrPure.AUDIO) || lanePaused(TrPure.AUDIO)
+            val keep = keepAudio || laneRunning(TrPure.AUDIO) || lanePaused(TrPure.AUDIO)
             startTranslation(StartReq(SourceMode.VISUAL, false, StartDoor.RUN_VISUAL, if (fresh) Redo(RedoKind.ALL, 0, true, "🔄 بترجم الشاشة من الأول…") else null, false, false, keep))
         }
         laneRefreshTitle()
@@ -2907,6 +2908,53 @@ open class PlayerActivity : Activity(), Host {
         laneRefreshTitle()
     }
     private fun laneHasOld(lane: String): Boolean = try { if (lane == TrPure.VISUAL) (::visual.isInitialized && visual.count > 0) else (::engine.isInitialized && engine.subs.isNotEmpty()) } catch (_: Throwable) { false }
+    /** (v1781) المسار شغّال/واقف وإعداداته اتغيّرت من وقت ما بدأ */
+    private fun laneChangedLive(lane: String): Boolean = try { (laneRunning(lane) || lanePaused(lane)) && laneStartSnap[lane] != null && laneStartSnap[lane] != TrState.laneSnapshot(lane) } catch (_: Throwable) { false }
+    /** (v1781 — بطلب علي) سطر لوج واضح لكل بدء: أنهي مسار، بأنهي محرك، من أنهي ثانية، كمّل ولا من الأول */
+    private fun laneLogStart(lane: String, fresh: Boolean) {
+        try {
+            val pos = try { player.currentPosition } catch (_: Throwable) { cur }
+            val eng = laneEngine(lane)?.nameAr ?: "—"
+            val sec = (pos / 1000L).toString() + "ث"
+            if (lanePaused(lane) && !fresh) { visLog("▶ " + (if (lane == TrPure.VISUAL) "🖥 الشاشة" else "🎧 الصوت") + " كمّل بعد الإيقاف المؤقت · المحرك: " + eng + " · التشغيل واقف عند " + fmtMs(pos) + " (" + sec + ")"); return }
+            if (lane == TrPure.VISUAL) visLog("▶ 🖥 الشاشة بدأت · المحرك: " + eng + " · " + (if (fresh) "من الأول (اتمسحت النتايج القديمة)" else "كمّل (اللي اتقرا قبل كده بيتخطّى)") + " · بتبدأ من مكان التشغيل " + fmtMs(pos) + " (" + sec + ")")
+            else visLog("▶ 🎧 الصوت بدأ · المحرك: " + eng + " · " + (if (fresh) "من الأول 00:00 (القديم اتحفظ في 🗂)" else "كمّل من أول جزء ناقص") + " · التشغيل واقف عند " + fmtMs(pos) + " (" + sec + ")")
+        } catch (_: Throwable) {}
+    }
+    /** (v1781 — بطلب علي) «ابدأ» من تحت: لو في ترجمة قديمة أو الفيديو مش في الأول بيسأل في نافذة منبثقة (كمّل / من الأول) لكل مسار، وبعدين بيبدأ */
+    private fun laneStartFlow(lanes: List<String>, closeMain: () -> Unit) {
+        val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
+        val ask = lanes.filter { laneChangedLive(it) || laneHasOld(it) || pos0 > 5_000L }
+        fun go(fresh: Map<String, Boolean>) {
+            val both = lanes.size > 1
+            for ((k, ln) in lanes.withIndex()) {
+                val fr = fresh[ln] == true
+                val run: () -> Unit = {
+                    if (laneChangedLive(ln)) { if (fr) { laneStop(ln); laneStart(ln, true, both) } else laneStartSnap[ln] = TrState.laneSnapshot(ln) }
+                    else laneStart(ln, fr, both)
+                }
+                if (k == 0) run() else h.postDelayed({ if (!isFinishing && !isDestroyed) run() }, 700L * k)
+            }
+        }
+        if (ask.isEmpty()) { closeMain(); h.post { go(emptyMap()) }; return }
+        val sel = HashMap<String, Boolean>()
+        lateinit var pd: android.app.Dialog
+        pd = TrSheetUi.show(this, th.isLight, { again ->
+            val cards = ArrayList<List<TrRow>>()
+            for (ln in ask) {
+                val fr = sel[ln] == true
+                val chg = laneChangedLive(ln)
+                val rows = ArrayList<TrRow>()
+                rows.add(TrRow((if (ln == TrPure.VISUAL) "🖥 الشاشة" else "🎧 الصوت") + " — " + (laneEngine(ln)?.nameAr ?: "—"), if (chg) "الإعدادات اتغيّرت وهي شغّالة" else "", head = true))
+                rows.add(TrRow(if (chg) "كمّل زي ما هو" else "▶ كمّل", if (ln == TrPure.VISUAL) "من مكان التشغيل " + fmtMs(pos0) + " — اللي اتقرا قبل كده بيتخطّى" else "من أول جزء ناقص — اللي اتترجم قبل كده بيتخطّى", if (!fr) "✓" else "", onClick = { sel[ln] = false; again() }))
+                rows.add(TrRow(if (chg) "🔁 طبّق من الأول" else "🔁 من الأول", if (ln == TrPure.VISUAL) "يمسح نتايج الشاشة ويبدأ من مكان التشغيل " + fmtMs(pos0) else "القديم بيتحفظ في 🗂 وبيبدأ من 00:00", if (fr) "✓" else "", onClick = { sel[ln] = true; again() }))
+                cards.add(rows)
+            }
+            TrPage(title = "ابدأ الترجمة", sub = "الفيديو واقف عند " + fmtMs(pos0), cards = cards, split = listOf(
+                TrBtn("▶ ابدأ", 0) { val snap = HashMap(sel); try { pd.dismiss() } catch (_: Throwable) {}; closeMain(); h.post { go(snap) } },
+                TrBtn("إلغاء", 1) { try { pd.dismiss() } catch (_: Throwable) {} }))
+        }, popup = true)
+    }
     /** موديل المسار البصري: قايمة موديلات المحرك بمفتاح البصري ← «زي الصوت» أو موديل منفصل (نافذة في نص الشاشة) */
     private fun visualModelPick(plug: EnginePlug, back: () -> Unit) {
         val k = try { plug.vkeys().firstOrNull() } catch (_: Throwable) { null }
@@ -2999,29 +3047,18 @@ open class PlayerActivity : Activity(), Host {
 
             fun vkeysRow(plug: EnginePlug): TrRow = TrRow("المفاتيح", if (plug.vkeysReady()) plug.vkeysSummary() else "⚠ مفيش مفتاح", onClick = { try { plug.addVKey(this) { h.post { again() } } } catch (_: Throwable) {} })
             fun vmodelRow(plug: EnginePlug): List<TrRow> = if (!plug.hasModelChoice) emptyList() else listOf(TrRow("الموديل", "", plug.visualModel().ifEmpty { "زي الصوت" }, onClick = { closeSheet(); h.post { visualModelPick(plug) { h.post { trLaneSheet(anchor, onClosed) } } } }))
-            fun laneCard(lane: String): List<TrRow> {
+            fun laneCard(lane: String): List<TrRow> {   // (v1781 — بطلب علي) الكارت: تشغيل/إيقاف المسار + حالته + إعداداته. البدء وسؤال «كمّل ولا من الأول» بقوا تحت وفي نافذة منبثقة
                 val rows = ArrayList<TrRow>()
                 val on = TrState.laneOn(lane)
-                rows.add(TrRow(if (lane == V) "🖥 الشاشة" else "🎧 الصوت", if (on) (laneEngine(lane)?.nameAr ?: "—") else "", toggle = on, onClick = { laneAskFor = ""; laneToggle(lane, !on); again() }))
+                rows.add(TrRow(if (lane == V) "🖥 الشاشة" else "🎧 الصوت", if (on) (laneEngine(lane)?.nameAr ?: "—") else "", toggle = on, onClick = { laneToggle(lane, !on); again() }))
                 if (!on) return rows
                 val live = laneRunning(lane) || lanePaused(lane)
-                val chg = live && laneStartSnap[lane] != null && laneStartSnap[lane] != TrState.laneSnapshot(lane)
-                if (laneAskFor == lane) {
-                    rows.add(TrRow("كمّل ولا من الأول؟", head = true))
-                    rows.add(TrRow("▶ كمّل", onClick = { closeSheet(); h.post { laneStart(lane) } }))
-                    rows.add(TrRow("🔁 من الأول", onClick = { closeSheet(); h.post { laneStart(lane, true) } }))
-                } else if (chg) {
-                    rows.add(TrRow("الإعدادات اتغيّرت", head = true))
-                    rows.add(TrRow("🔁 طبّق من الأول", onClick = { closeSheet(); h.post { laneStop(lane); laneStart(lane, true) } }))
-                    rows.add(TrRow("كمّل زي ما هو", onClick = { laneStartSnap[lane] = TrState.laneSnapshot(lane); again() }))
-                } else {
-                    if (laneRunning(lane)) rows.add(TrRow("⏸ وقّف مؤقت", value = if (lane == A) trPct.toString() + "%" else "", onClick = { lanePause(lane); again() }))
-                    else if (lanePaused(lane)) rows.add(TrRow("▶ كمّل", onClick = { closeSheet(); h.post { laneStart(lane) } }))
-                    else rows.add(TrRow("▶ ابدأ", onClick = {
-                        val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
-                        if (laneHasOld(lane) || pos0 > 5_000L) { laneAskFor = lane; again() } else { closeSheet(); h.post { laneStart(lane) } }
-                    }))
-                    if (live) rows.add(TrRow("⏹ إلغاء", onClick = { laneStop(lane); again() }))
+                if (live) {
+                    rows.add(TrRow(if (lanePaused(lane)) "⏸ واقفة مؤقتًا" else "● شغّالة", value = if (lane == A) trPct.toString() + "%" else (try { visual.count.toString() + " نص" } catch (_: Throwable) { "" })))
+                    if (laneChangedLive(lane)) rows.add(TrRow("⚠ الإعدادات اتغيّرت", "دوس «طبّق» تحت عشان تتطبّق"))
+                    if (lanePaused(lane)) rows.add(TrRow("▶ كمّل", onClick = { closeSheet(); h.post { laneStart(lane) } }))
+                    else rows.add(TrRow("⏸ وقّف مؤقت", onClick = { lanePause(lane); again() }))
+                    rows.add(TrRow("⏹ إلغاء", onClick = { laneStop(lane); again() }))
                 }
                 rows.add(TrRow("⚙ إعدادات", onClick = { laneOpen = lane; again() }))
                 return rows
@@ -3062,10 +3099,14 @@ open class PlayerActivity : Activity(), Host {
                 }
                 TrPage(title = "🖥 الشاشة", chips = chips, cards = listOf(rows), btns = listOf(TrBtn("رجوع", 1) { laneOpen = ""; again() }))
             } else {
-                val bt = ArrayList<TrBtn>()
-                if (anyRun) bt.add(TrBtn("⏸ الكل", 1) { for (ln in listOf(A, V)) if (laneRunning(ln)) lanePause(ln); again() })
-                else if (anyPaused) bt.add(TrBtn("▶ الكل", 0) { closeSheet(); h.post { for (ln in listOf(A, V)) if (lanePaused(ln)) laneStart(ln) } })
-                TrPage(title = "الترجمة", cards = listOf(laneCard(A), laneCard(V)), btns = bt)
+                val needs = listOf(A, V).filter { TrState.laneOn(it) && (!(laneRunning(it) || lanePaused(it)) || laneChangedLive(it)) }
+                val anyChg = listOf(A, V).any { TrState.laneOn(it) && laneChangedLive(it) }
+                val sp = ArrayList<TrBtn>()   // (v1781 — بطلب علي) تحت: «ابدأ» يمين و«إلغاء» شمال، نص ونص
+                if (needs.isNotEmpty()) sp.add(TrBtn(if (anyChg) "▶ طبّق" else "▶ ابدأ", 0) { laneStartFlow(needs) { closeSheet() } })
+                else if (anyRun) sp.add(TrBtn("⏸ وقّف الكل", 1) { for (ln in listOf(A, V)) if (laneRunning(ln)) lanePause(ln); again() })
+                else if (anyPaused) sp.add(TrBtn("▶ كمّل الكل", 0) { closeSheet(); h.post { for (ln in listOf(A, V)) if (lanePaused(ln)) laneStart(ln) } })
+                sp.add(TrBtn(if (anyRun || anyPaused) "إغلاق" else "إلغاء", 1) { closeSheet() })
+                TrPage(title = "الترجمة", cards = listOf(laneCard(A), laneCard(V)), split = sp)
             }
         }, onDismiss = { laneOpen = ""; laneAskFor = ""; laneDlg = null; try { onClosed?.invoke() } catch (_: Throwable) {} }, popup = true)
         laneDlg = dlg; readyDlg = dlg
@@ -3178,11 +3219,12 @@ open class PlayerActivity : Activity(), Host {
         if (!wasFresh) {
             // (v224) الافتراضي: الترجمة بتبدأ من أول باتش ناقص في الفيديو من الأول (مش من مكان التشغيل اللي اتكمّل تلقائيًا). ممكن تتغيّر من قايمة 🔑
             if (whereNow == 1) trHere = true
-            if (trHere) { trHere = false; try { engine.translateFrom(posNow / 1000.0); log("▶ الترجمة من " + fmtMs(posNow)) } catch (e: Throwable) { LogStore.err("Player:trHere", e); say("⚠ تعذّر البدء من مكان التشغيل") } }
-            else { try { engine.translateFromStart(); log("▶ الترجمة من أول الفيديو (أول جزء ناقص)") } catch (e: Throwable) { LogStore.err("Player:translateFromStart", e); say("⚠ تعذّر بدء الترجمة من أول الفيديو — جرّب ▶ ترجمة تاني") } }   // (v287)
+            if (trHere) { trHere = false; try { engine.translateFrom(posNow / 1000.0); log("▶ 🎧 الصوت بدأ من مكان التشغيل " + fmtMs(posNow) + " (" + (posNow / 1000L) + "ث)") } catch (e: Throwable) { LogStore.err("Player:trHere", e); say("⚠ تعذّر البدء من مكان التشغيل") } }
+            else { try { engine.translateFromStart(); log("▶ 🎧 الصوت بدأ من أول جزء ناقص في الفيديو (التشغيل واقف عند " + fmtMs(posNow) + " · " + (posNow / 1000L) + "ث)") } catch (e: Throwable) { LogStore.err("Player:translateFromStart", e); say("⚠ تعذّر بدء الترجمة من أول الفيديو — جرّب ▶ ترجمة تاني") } }   // (v287)
         }
         studioLabel = ""
         val bal = balancedPath()   // (دمج v1090) ⚖ المتوازن = المحرك البسيط
+        seedLoggedSubs()   // (v1781) الجمل اللي موجودة قبل البدء مابتتسجّلش تاني — الجديدة بس
         if (!engineStarted) { engineStarted = true; engine.userPaused = false; val balOk = bal && startBalanced(); if (bal && !balOk) { LogStore.add("⚠ وضع «متوازن» ما اشتغلش — كمّلنا بالمحرك العادي"); say("⚠ وضع «متوازن» ما اشتغلش — شغّلنا المحرك العادي") }; if (!balOk) startEngine(!auto) }   // (v1712 — #28)
         else if (fastTr != null) {
             engine.userPaused = false
@@ -4570,9 +4612,22 @@ open class PlayerActivity : Activity(), Host {
         return sb.toString().trimEnd() + "\n"
     }
     private var pendingSentTxt: String? = null
+    /** (v1781 — بطلب علي) جمل الشاشة (البصري) بالأصل والترجمة والتوقيت — كانت مش بتتنسخ خالص */
+    private fun visualSentencesReport(vis: List<VisEntry>): String {
+        if (vis.isEmpty()) return ""
+        val sb = StringBuilder()
+        sb.append("🖥 جمل الشاشة (البصري) — العدد: ").append(vis.size).append("\n\n")
+        for ((i, ve) in vis.withIndex()) {
+            sb.append("#").append(i + 1).append("  ظهور ").append(fmtT((ve.start * 1000).toLong())).append("  ←  اختفاء ").append(fmtT((ve.end * 1000).toLong())).append("\n")
+            sb.append("أصل: ").append(ve.original.replace("\n", " / ")).append("\n")
+            sb.append("ترجمة: ").append(ve.translated.replace("\n", " / ")).append("\n\n")
+        }
+        return sb.toString().trimEnd() + "\n"
+    }
     fun copySentences() {
-        if (list.isEmpty()) { Notice.show(this, ("مفيش جمل لسه").toString(), 2300L); return }
-        val txt = try { sentencesReport() } catch (e: Throwable) { Notice.show(this, ("تعذّر تجهيز الجمل").toString(), 2300L); return }
+        val vis = try { if (::visual.isInitialized) visual.entries().sortedBy { it.start } else emptyList() } catch (_: Throwable) { emptyList<VisEntry>() }
+        if (list.isEmpty() && vis.isEmpty()) { Notice.show(this, ("مفيش جمل لسه").toString(), 2300L); return }
+        val txt = try { (if (list.isNotEmpty()) sentencesReport() + (if (vis.isNotEmpty()) "\n\n" else "") else "") + visualSentencesReport(vis) } catch (e: Throwable) { Notice.show(this, ("تعذّر تجهيز الجمل").toString(), 2300L); return }
         // الكليبورد بيتعدّى بالـ Binder (حد ~1MB): لو النص كبير جدًا بنحفظه كملف نصي بدل ما يفشل
         if (txt.length > 250_000) {
             pendingSentTxt = txt
@@ -4582,7 +4637,7 @@ open class PlayerActivity : Activity(), Host {
         }
         try {
             (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("sentences", txt))
-            Notice.show(this, ("📋 اتنسخت ${list.size} جملة بتوقيتاتها").toString(), 2300L)
+            Notice.show(this, ("📋 اتنسخت ${list.size + vis.size} جملة بتوقيتاتها" + (if (vis.isNotEmpty()) " (🖥 ${vis.size} من الشاشة)" else "")).toString(), 2300L)
         } catch (_: Throwable) {
             pendingSentTxt = txt
             try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "text/plain"; putExtra(Intent.EXTRA_TITLE, "sentences.txt") }, 31) } catch (_: Exception) { pendingSentTxt = null }
@@ -4625,8 +4680,23 @@ open class PlayerActivity : Activity(), Host {
         sub.show(shown, gs)
     }
 
+    // ===== (v1781 — بطلب علي) لوج الجمل الصوتية: كل جملة جديدة (الأصل + الترجمة + التوقيت) بتتكتب في اللوج =====
+    private val loggedSubs = HashSet<String>()
+    private fun subLogKey(q: Sub): String = (q.start * 100).toLong().toString() + "|" + q.translated.hashCode()
+    private fun seedLoggedSubs() { try { loggedSubs.clear(); for (q in engine.subs) loggedSubs.add(subLogKey(q)) } catch (_: Throwable) {} }
+    private fun logNewSubs(l: List<Sub>) {
+        try {
+            if (!engineStarted) return
+            for (q in l) {
+                if (q.isSound) continue
+                if (!loggedSubs.add(subLogKey(q))) continue
+                visLog("🎧 [" + fmtMs((q.start * 1000).toLong()) + "–" + fmtMs((q.end * 1000).toLong()) + "] أصل: \"" + q.original.replace("\n", " / ") + "\" ← ترجمة: \"" + q.translated.replace("\n", " / ") + "\"")
+            }
+        } catch (_: Throwable) {}
+    }
     private fun refreshList() {
         val l = engine.subs.sortedBy { it.start }
+        logNewSubs(l)
         list = l; starts = LongArray(l.size) { (l[it].start * 1000).toLong() }; ends = LongArray(l.size) { (l[it].end * 1000).toLong() }
         // متحدثين مختلفين ورا بعض (فاصل ≤ 0.35ث): الأول بيفضل ظاهر لحد ما التاني يخلص، فيبانوا في سطرين (- ... / - ...) بدل ما واحد يختفي ويتبدّل
         for (j in 0 until l.size - 1) {

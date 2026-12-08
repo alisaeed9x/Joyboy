@@ -26,7 +26,7 @@ class TrPage(val title: String, val tabs: List<String> = emptyList(), val tab: I
              val chipsTitle: String = "", val chips: List<TrChip> = emptyList(),
              val cards: List<List<TrRow>> = emptyList(), val note: String = "",
              val cta: String = "", val ctaOutline: Boolean = false, val onCta: () -> Unit = {}, val btns: List<TrBtn> = emptyList(), val stackChips: Boolean = false,
-             val sub: String = "")
+             val sub: String = "", val split: List<TrBtn> = emptyList())
 
 object TrSheetUi {
     private class P(val light: Boolean) {
@@ -123,6 +123,18 @@ object TrSheetUi {
                     background = when (b.kind) { 0 -> shape(p.accent, 0, dp(a, 18).toFloat()); else -> shape(p.card, p.border, dp(a, 18).toFloat(), 1, a) }
                     isClickable = true; isFocusable = true; setOnClickListener { b.onClick() }
                 }, LinearLayout.LayoutParams(-1, dp(a, 52)).apply { topMargin = dp(a, 8) })
+            }
+            if (pg.split.isNotEmpty()) {   // (v1781 — بطلب علي) صف أزرار مقسوم نصين: الأول (يمين في RTL) رئيسي والتاني (شمال) إلغاء/رجوع
+                val danger = 0xFFB5503C.toInt().let { if (p.light) it else 0xFFD9735F.toInt() }
+                val srow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                pg.split.forEachIndexed { i, b ->
+                    srow.addView(tv(a, b.label, 15f, when (b.kind) { 0 -> p.onAccent; 2 -> danger; else -> p.text }, b.kind != 1).apply {
+                        gravity = Gravity.CENTER
+                        background = when (b.kind) { 0 -> shape(p.accent, 0, dp(a, 18).toFloat()); else -> shape(p.card, p.border, dp(a, 18).toFloat(), 1, a) }
+                        isClickable = true; isFocusable = true; setOnClickListener { b.onClick() }
+                    }, LinearLayout.LayoutParams(0, dp(a, 52), 1f).apply { if (i > 0) marginStart = dp(a, 10) })
+                }
+                root.addView(srow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(a, 8) })
             }
             if (pg.cta.isNotEmpty()) root.addView(tv(a, pg.cta, 15f, if (pg.ctaOutline) p.text else p.onAccent, true).apply {
                 gravity = Gravity.CENTER
