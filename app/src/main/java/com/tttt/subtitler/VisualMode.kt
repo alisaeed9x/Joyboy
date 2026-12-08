@@ -236,7 +236,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         @Volatile var requeued = false
     }
     private class Cell(val bmp: Bitmap, val vw: Int, val vh: Int)
-    private class Grid(val jpeg: ByteArray, val cols: Int, val rows: Int)
+    private class Grid(val jpeg: ByteArray, val cols: Int, val rows: Int, val tw: Int = 0, val th: Int = 0, val cw: Int = 0, val ch: Int = 0)   // (v1779) أبعاد الشبكة والخلية لتحويل box_2d
     private class HParsed(val frames: List<Int>, val box: HBox, val pos: Map<Int, HBox> = emptyMap())
 
     private val queue = ArrayList<QF>()
@@ -972,7 +972,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             val t0 = System.currentTimeMillis()   // (v1588) قياس زمن الرد لترتيب المفاتيح بالسرعة
             try {
                 val res = EngineRegistry.visionCall(vis, key, LlmReq(prompt, null, if (gridRun) 4000 else 3000, 0.0, image = grid.jpeg, system = system, model = conf.model, owner = callOwner))
-                val parsed = parseVis(res.text, sb)
+                val parsed = parseVis(res.text, sb, if (gridRun) grid else null)
                 if (parsed == null) { last = "رد المحرك مش مفهوم"; lg("⚠ الرد مش واضح — بحاول تاني"); if (badParse) noRetry = true else badParse = true }   // (v1720) «رد مش مفهوم» بيتعاد مرة واحدة بس
                 else { applyResult(sb, parsed); ok = true; restMs = Math.max(REST_MIN, restMs * 8 / 10); coolMs = restMs }
             } catch (e: LlmErr) {
@@ -1062,8 +1062,8 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     private fun gridNote(sb: List<QF>): String {
         val a = sb[0].t; val z = sb[sb.size - 1].t + sb[sb.size - 1].span
         return "🕒 توقيت الشبكة: الشبكة دي من الثانية " + fx(a, 0) + " للثانية " + fx(z, 0) + " من الفيديو — " + sb.size + " صور بالتتابع (فريم كل " + fx(sb[0].span, 0) + " ثانية): من اليسار لليمين ومن أعلى لأسفل. كل خلية = لحظة واحدة ووقتها مكتوب في شريطها وفي القايمة تحت. سجّل كل نص بأرقام الفريمات اللي ظهر فيها بالظبط عشان الترجمة ترجع في مكانها الزمني الصح.\n" +
-            "📍 دقة المكان: x وy وw وh نسبة جوه الخلية نفسها اللي ظهر فيها النص (مش الشبكة كلها). حدّد الخلية الأول، وبعدين قِس حدود النص بالمسطرة: أرقام ٠.١–٠.٩ مكتوبة على الحافة العليا (أفقي) والحافة اليسرى (رأسي)، والخط السماوي = ٠.٥ بالظبط، وعلامات + عند ٠.٢٥ و٠.٥ و٠.٧٥. النص في أقصى اليسار يعني x قريب من ٠.١ مش ٠.٥.\n" +
-            "↔️ لو مكان النص اختلف (أكتر من ٣٪) من فريم لفريم، سجّل المكان الأساسي في x,y,w,h وأضف الحقل pos: [{\"f\":رقم_الفريم,\"x\":0.0,\"y\":0.0,\"w\":0.0,\"h\":0.0,\"angle\":0}] لكل فريم مكانه مختلف.\n" +
+            "📍 المكان: لكل نص أضف box_2d = [ymin,xmin,ymax,xmax] بإحداثيات من ٠ لـ١٠٠٠ على الصورة الكبيرة كلها (زي ما بتحدد الأجسام عادةً) حوالين حروف النص بالظبط، وكمان x,y,w,h نسبة جوه الخلية كاحتياطي. التطبيق هو اللي بيحوّل box_2d لمكان الخلية، فمتحاولش تحسب مكان الخلية بنفسك.\n" +
+            "↔️ لو مكان النص اختلف (أكتر من ٣٪) من فريم لفريم، سجّل المكان الأساسي في x,y,w,h وأضف الحقل pos: [{\"f\":رقم_الفريم,\"x\":0.0,\"y\":0.0,\"w\":0.0,\"h\":0.0,\"angle\":0}] لكل فريم مكانه مختلف (ولو تقدر ضيف box_2d جوه كل عنصر pos).\n" +
             "🎨 اللون: bg_hex = لون الخلفية الفعلي حوالين حروف النص بالظبط (مش لون مفترض)، text_hex = لون حروف النص الأصلي بالظبط، وحافظ على has_box وopacity_pct زي الأصل.\n\n"
     }
     private fun buildPrompt(sb: List<QF>, cols: Int, rows: Int): String {
@@ -1155,11 +1155,31 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val o = ByteArrayOutputStream()
         bmp.compress(Bitmap.CompressFormat.JPEG, if (gridRun) 92 else 88, o)
         bmp.recycle()
-        return Grid(o.toByteArray(), cols, rows)
+        return Grid(o.toByteArray(), cols, rows, totalW, totalH, cw, ch)
     }
 
     /** رد المحرك: كل نص معاه frames:[أرقام] — بنتجاهل أي نص من غير أرقام صالحة. null = الرد مش JSON مفهوم (يتعاد) */
-    private fun parseVis(txt: String, sb: List<QF>): List<HParsed>? {
+    /**
+     * (v1779) box_2d = [ymin,xmin,ymax,xmax] من ٠ لـ١٠٠٠ على الشبكة كلها (الصيغة اللي الموديل بيتقنها).
+     * بنحدد الخلية اللي مركز النص فيها ونرجّع [x,y,w,h] نسبة جوه الخلية دي. null لو مفيش box_2d صالح أو برّه كل الخلايا.
+     */
+    private fun box2dToCell(a: org.json.JSONArray?, g: Grid?): FloatArray? {
+        if (a == null || g == null || a.length() < 4 || g.tw <= 0 || g.cw <= 0) return null
+        val ymin = a.optDouble(0, Double.NaN); val xmin = a.optDouble(1, Double.NaN); val ymax = a.optDouble(2, Double.NaN); val xmax = a.optDouble(3, Double.NaN)
+        if (ymin.isNaN() || xmin.isNaN() || ymax.isNaN() || xmax.isNaN() || ymax <= ymin || xmax <= xmin) return null
+        if (ymax > 1000.0 || xmax > 1000.0 || ymin < 0.0 || xmin < 0.0) return null
+        val pcx = (xmin + xmax) / 2000.0 * g.tw; val pcy = (ymin + ymax) / 2000.0 * g.th
+        val border = 3; val label = 28; val pad = 6
+        val col = ((pcx - pad) / (g.cw + border * 2 + pad)).toInt().coerceIn(0, g.cols - 1)
+        val row = ((pcy - pad) / (g.ch + label + border * 2 + pad)).toInt().coerceIn(0, g.rows - 1)
+        val ox = pad + col * (g.cw + border * 2 + pad) + border; val oy = pad + row * (g.ch + label + border * 2 + pad) + border
+        val rx = (pcx - ox) / g.cw; val ry = (pcy - oy) / g.ch
+        if (rx < -0.05 || rx > 1.05 || ry < -0.05 || ry > 1.05) return null   // وقع في الإطار/الشريط مش جوه صورة
+        val w = (xmax - xmin) / 1000.0 * g.tw / g.cw; val h = (ymax - ymin) / 1000.0 * g.th / g.ch
+        return floatArrayOf(rx.coerceIn(0.0, 1.0).toFloat(), ry.coerceIn(0.0, 1.0).toFloat(), w.coerceIn(0.0, 1.0).toFloat(), h.coerceIn(0.0, 1.0).toFloat())
+    }
+
+    private fun parseVis(txt: String, sb: List<QF>, g: Grid? = null): List<HParsed>? {
         val j = Parse.json(txt) ?: return null
         val a = j.optJSONArray("texts") ?: return if (j.has("texts")) emptyList() else null
         val out = ArrayList<HParsed>()
@@ -1181,8 +1201,12 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             }
             if (idx.isEmpty()) { lg("⚠️ تجاهل نص \"" + og + "\" — مفيش frames صالحة في الرد"); continue }
             if (og.isEmpty() || tr.isEmpty()) continue
-            val box = HBox(frac(o.optDouble("x", 0.5), 0.5), frac(o.optDouble("y", 0.5), 0.5),
-                frac(o.optDouble("w", 0.15), 0.15).coerceIn(0.03f, 1f), frac(o.optDouble("h", 0.04), 0.04).coerceIn(0.02f, 0.5f),
+            var bxv = frac(o.optDouble("x", 0.5), 0.5); var byv = frac(o.optDouble("y", 0.5), 0.5)
+            var bwv = frac(o.optDouble("w", 0.15), 0.15).coerceIn(0.03f, 1f); var bhv = frac(o.optDouble("h", 0.04), 0.04).coerceIn(0.02f, 0.5f)
+            val cvt = box2dToCell(o.optJSONArray("box_2d"), g)   // (v1779) إحداثيات الصورة الكبيرة ← مكان جوه الخلية (حساب في الكود)
+            if (cvt != null) { bxv = cvt[0]; byv = cvt[1]; bwv = cvt[2].coerceIn(0.03f, 1f); bhv = cvt[3].coerceIn(0.02f, 0.5f) }
+            lg("  📍 " + og.take(14).replace("\n", " ") + " ← " + (if (cvt != null) "box_2d" else "x,y") + " x=" + fx(bxv.toDouble(), 2) + " y=" + fx(byv.toDouble(), 2) + " (الموديل قال x=" + fx(o.optDouble("x", -1.0), 2) + " y=" + fx(o.optDouble("y", -1.0), 2) + ")")
+            val box = HBox(bxv, byv, bwv, bhv,
                 o.optDouble("angle", 0.0).toFloat().coerceIn(-45f, 45f), og, tr, o.optString("lang"),
                 o.optString("bg_hex"), o.optString("text_hex"), o.optInt("opacity_pct", 80).coerceIn(0, 100), o.optBoolean("has_box"))
             val pm = HashMap<Int, HBox>()
@@ -1191,7 +1215,9 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 val po = pa.optJSONObject(k) ?: continue
                 val pf = Math.round(po.optDouble("f", Double.NaN)).toInt()
                 if (pf < 1 || pf > sb.size || !idx.contains(pf)) continue
-                pm[pf] = box.withPos(frac(po.optDouble("x", box.x.toDouble()), box.x.toDouble()), frac(po.optDouble("y", box.y.toDouble()), box.y.toDouble()),
+                val pc = box2dToCell(po.optJSONArray("box_2d"), g)
+                pm[pf] = if (pc != null) box.withPos(pc[0], pc[1], pc[2].coerceIn(0.03f, 1f), pc[3].coerceIn(0.02f, 0.5f), po.optDouble("angle", box.angle.toDouble()).toFloat().coerceIn(-45f, 45f))
+                else box.withPos(frac(po.optDouble("x", box.x.toDouble()), box.x.toDouble()), frac(po.optDouble("y", box.y.toDouble()), box.y.toDouble()),
                     frac(po.optDouble("w", box.w.toDouble()), box.w.toDouble()).coerceIn(0.03f, 1f), frac(po.optDouble("h", box.h.toDouble()), box.h.toDouble()).coerceIn(0.02f, 0.5f),
                     po.optDouble("angle", box.angle.toDouble()).toFloat().coerceIn(-45f, 45f))
             }
