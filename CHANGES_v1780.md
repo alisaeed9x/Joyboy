@@ -22,3 +22,5 @@
 
 - ملفات جديدة: LaneKeys.kt وTrRing.kt وInPlaceDl.kt. TrState/TrPure/TrProfile/EngineRegistry/EngineCfg/EngGem*/Player/PlugKit/ResumeAsk/VisualMode/Onboarding متعدّلة.
 </details>
+
+- CI: أول تشغيل فشل في تنزيل NDK (مشكلة بنية مش كود)؛ اتعاد بنفس الكود.
