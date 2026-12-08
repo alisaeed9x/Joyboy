@@ -16,14 +16,26 @@ object TrState {
     /** البروفايل اتحفظ = بقى مطابق للحالي، فمفيش اختيار أحدث منه */
     fun clearTouched() { touchedKeys.clear() }
 
+    // ===== (v1780 — قرار علي) المساران المستقلان: علم صوتي 🎧 + علم بصري 🖥 على المصدر الموحّد (tr_src) — مفيش حالة «ولا مسار» =====
+    /** المسار شغّال دلوقتي؟ */
+    fun laneOn(lane: String): Boolean = TrPure.laneOn(source(), lane)
+    /** تبديل مسار من الشاشة الموحدة: بيكتب المصدر من غير ما يقفل المسار الوحيد الشغّال */
+    fun setLane(lane: String, on: Boolean) { setSource(TrPure.srcWithLane(source(), lane, on), "تبديل مسار " + (if (lane == TrPure.VISUAL) "🖥" else "🎧")) }
+
     // ===== (v1739) مفاتيح «🚀 يلا ابدا»: قايمة واحدة (كانت منسوخة في الشيت الطولي والأفقي) =====
-    /** كل مفتاح تغييره بيفعّل «يلا ابدا»: ثوابت الترجمة + مفاتيح كل محرك من السجل (خيارات ونصوص) */
+    /** كل مفتاح تغييره بيفعّل «يلا ابدا»: ثوابت الترجمة + مفاتيح كل محرك من السجل (خيارات ونصوص) + مفاتيح المسارين (v1780: مفاتيح/موديل البصري المنفصلة لكل محرك) */
     fun armKeys(): List<String> {
         val c = EngineRegistry.cfg()
-        return listOf("lang", "style", c.key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", c.key("fastmode"), c.key("tr_bal"), "tr_kind", SRC_KEY, "songskip") + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } }
+        return listOf("lang", "style", c.key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", c.key("fastmode"), c.key("tr_bal"), "tr_kind", SRC_KEY, "songskip", HY_V) + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } + listOf(EngineCfg(pl.id).key("vkeys"), EngineCfg(pl.id).key("vmodel")) }
     }
     /** لقطة نصية لكل المفاتيح دي: المقارنة قبل/بعد شاشة الإعدادات بتقول فيه تغيير ولا لأ */
     fun settingsSnapshot(): String = armKeys().joinToString("|") { k -> try { Cfg.str(k, "\uFFFD") } catch (_: Throwable) { "\uFFFD" } }
+
+    /** (v1780) لقطة إعدادات مسار واحد: تغييرها والمسار شغّال = سؤال جوه كارت المسار ده بس */
+    fun laneSnapshot(lane: String): String {
+        fun vis(k: String): Boolean = k == HY_V || k.endsWith(".vkeys") || k.endsWith(".vmodel") || k.endsWith(".vscope") || k.endsWith(".vmode")
+        return armKeys().filter { k -> if (lane == TrPure.VISUAL) vis(k) else (!vis(k) && k != SRC_KEY) }.joinToString("|") { k -> try { Cfg.str(k, "\uFFFD") } catch (_: Throwable) { "\uFFFD" } }
+    }
 
     /** المصدر الفعلي دلوقتي: audio أو visual (hardsub القديم بيتطبّع بصري عند القراءة) */
     fun source(): String = SourceMode.get()
@@ -42,27 +54,18 @@ object TrState {
     /** تبديل القسم: بيظبط المصدر الفعلي على القسم (من غير أي مفتاح قسم منفصل). أي قيمة غير «visual» = صوتي */
     fun setSection(sec: String) { TrPure.srcForSection(sec, source())?.let { setSource(it, "تبديل القسم ← " + sec) } }
 
-    // ===== (v1766 — بطلب علي) اختيار الهجين: محرك صوتي واحد + محرك بصري واحد، «-» = اتشال العلامة صراحة =====
-    private const val HY_A = "hy_a"
+    // ===== (v1766 — بطلب علي) اختيار الهجين: محرك صوتي واحد + محرك بصري واحد، «-» = اتشال العلامة صراحة · (v1780 — قرار علي) hy_v بقت المالك الوحيد للمحرك البصري =====
     private const val HY_V = "hy_v"
     /** المخزّن خام: فاضي = لسه ما اتحددش · «-» = بدون */
     fun hyRawV(): String = try { Cfg.str(HY_V, "") } catch (_: Throwable) { "" }
-    /** المحرك الصوتي المعلَّم: الافتراضي = المحرك الحالي لو صوتي، وإلا أول صوتي. بيرجّع فاضي لو اتشالت العلامة */
-    fun hyA(audioIds: List<String>, curId: String): String {
-        val r = try { Cfg.str(HY_A, "") } catch (_: Throwable) { "" }
-        return if (r == "-") "" else if (r.isNotEmpty() && r in audioIds) r else if (curId in audioIds) curId else audioIds.firstOrNull() ?: ""
-    }
     /** المحرك البصري المعلَّم: الافتراضي = المحرك الحالي لو بياخد صورة، وإلا أول بصري */
     fun hyV(visualIds: List<String>, curId: String): String {
         val r = hyRawV()
         return if (r == "-") "" else if (r.isNotEmpty() && r in visualIds) r else if (curId in visualIds) curId else visualIds.firstOrNull() ?: ""
     }
-    fun setHyA(id: String) { Cfg.put(HY_A, id.ifEmpty { "-" }); touch(HY_A) }
     fun setHyV(id: String) { Cfg.put(HY_V, id.ifEmpty { "-" }); touch(HY_V) }
 
-    // ===== (v1731 — المرحلة 2b) المحرك =====
-    private const val AUDIO_MEM = "tr_audio_engine_id"
-    private const val VISUAL_ENG = "visual_engine_id"
+    // ===== (v1731 — المرحلة 2b) المحرك · (v1780) tr_audio_engine_id/visual_engine_id اتشالوا: hy_v هي مالك البصري (هجرة لمرة واحدة في EngineCfg.migrate) =====
 
     /** مين طلب تغيير المحرك: الاختيار الصريح (USER/REMOTE/DEFAULTS) بيمسح ذاكرة المحرك الصوتي، والباقي (SECTION/GUARD/RESTORE) لأ */
     enum class Origin(val explicit: Boolean) { USER(true), REMOTE(true), DEFAULTS(true), SECTION(false), GUARD(false), RESTORE(false) }
@@ -70,28 +73,12 @@ object TrState {
     /** محرك بياخد صوت (تفريغ): كان منسوخ في الشيت الطولي والأفقي */
     fun isAudioEngine(p: EnginePlug): Boolean = p.caps.audioIn || p.caps.onDevice || p.caps.cloudAsr
 
-    /** الكاتب الوحيد لاختيار المحرك: بيكتب engine_id (عن طريق EngineRegistry) ويحدّث ذاكرة المحرك الصوتي. mt_tr_mode ما بتتكتبش تاني (مفيش حد بيقراها). مابيبنيش جلسة — المشغّل هو اللي بيزامن */
+    /** الكاتب الوحيد لاختيار المحرك: بيكتب engine_id (عن طريق EngineRegistry). mt_tr_mode ما بتتكتبش تاني (مفيش حد بيقراها). مابيبنيش جلسة — المشغّل هو اللي بيزامن */
     fun setEngine(id: String, origin: Origin): EnginePlug {
         val b = EngineRegistry.select(id)
         if (origin.explicit) touch(EngineRegistry.KEY)
-        if (TrPure.clearsAudioMemory(origin.explicit, isAudioEngine(b))) Cfg.put(AUDIO_MEM, "")
         return b
     }
-
-    /** فتح القسم البصري والمحرك صوتي بس ← افتكره عشان يرجع لما القسم يرجع صوتي */
-    fun rememberAudioEngine(curId: String, audioIds: Collection<String>, visualIds: Collection<String>) {
-        if (TrPure.shouldRememberAudio(curId, audioIds, visualIds)) Cfg.put(AUDIO_MEM, curId)
-    }
-
-    /** رجوع القسم لصوتي: المحرك المحفوظ اللي لازم يرجع (والذاكرة بتتمسح)، أو null */
-    fun takeSavedAudioEngine(curId: String, audioIds: Collection<String>): String? {
-        val sv = TrPure.audioEngineToRestore(Cfg.str(AUDIO_MEM, ""), curId, audioIds) ?: return null
-        Cfg.put(AUDIO_MEM, ""); return sv
-    }
-
-    /** اختيار المحرك البصري الصريح ("" = تلقائي) */
-    fun setVisualEngine(id: String) { Cfg.put(VISUAL_ENG, id) }
-    fun clearVisualEngine() { setVisualEngine("") }
 
     // ===== (v1732 — المرحلة 2c) السرعة واللهجة =====
     /** مفتاح ذاكرة سرعة/لهجة كل محرك (n = spd أو dia) */

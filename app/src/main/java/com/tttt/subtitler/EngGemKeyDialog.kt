@@ -114,3 +114,41 @@ fun Activity.gemNeedKey(onSaved: () -> Unit): Boolean {
     }
     return true
 }
+
+/**
+ * (v1780 — قرار علي) مفتاح المسار البصري: نافذة صغيرة في نص الشاشة (لصق/كتابة) — بتحفظ في مفاتيح البصري المنفصلة.
+ * بيرجّع true لو مفيش مفتاح بصري (النافذة اتفتحت والمتصل يوقف)، وبعد الحفظ بينفّذ onSaved.
+ */
+fun Activity.gemNeedVKey(onSaved: () -> Unit, force: Boolean = false): Boolean {
+    Cfg.init(this)
+    if (!force && GemKeys.visualAll().isNotEmpty()) return false
+    runOnUiThread {
+        if (isFinishing || isDestroyed) return@runOnUiThread
+        val th = Themes.current(); val ui = Ui(this, th)
+        val d = GDialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14)); background = ui.box(th.card, th.border, 20)
+        }
+        box.addView(ui.text("🖥 مفتاح الشاشة", 16f, th.primary, true))
+        val et = ui.input("AIza… / AQ.…", "")
+        box.addView(et, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+        fun save(k0: String) {
+            val k = findGeminiKey(k0.trim()) ?: k0.trim()
+            if (k.length <= 10) { Notice.show(this, "ضيف مفتاح صح", 2400L); return }
+            LaneKeys.save(this, GemPlug, k, true) { ok -> if (ok) { try { d.dismiss() } catch (_: Throwable) {}; onSaved() } }
+        }
+        fun pill(t: String, bg: Int, fg: Int, f: () -> Unit) = IconTextView(this).apply {
+            text = t; textSize = 14f; setTextColor(fg); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = ui.box(bg, th.border, 12); setOnClickListener { f() }
+        }
+        box.addView(pill("📋 الصق وحفظ", th.surface, th.text) { val k = clipboardKey(); if (k == null) Notice.show(this, "مفيش مفتاح في الكليبورد", 2400L) else save(k) }, LinearLayout.LayoutParams(-1, ui.dp(44)).apply { topMargin = ui.dp(8) })
+        box.addView(pill("💾 حفظ", th.primary, Color.BLACK) { save(et.text.toString()) }, LinearLayout.LayoutParams(-1, ui.dp(44)).apply { topMargin = ui.dp(6) })
+        d.setContentView(box)
+        d.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        d.window?.setGravity(Gravity.CENTER)
+        d.show()
+        d.window?.setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt().coerceAtMost(ui.dp(440)), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
+    }
+    return true
+}

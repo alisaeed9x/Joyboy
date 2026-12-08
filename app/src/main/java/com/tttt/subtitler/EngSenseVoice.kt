@@ -70,7 +70,7 @@ object SensePlug : EnginePlug {
         "⚙ مكتبات التشغيل (" + (if (deviceAbi() == "arm64-v8a") "~27" else "~19") + "MB)" to (libsDir() != null))
     override fun needModel(act: android.app.Activity): Boolean {
         if (!modelMissing()) return false
-        return KitModelAsk.ask(act, "ملفات سينس فويس (مكتبات + موديل) لسه منزّلاش.")
+        return KitModelAsk.ask(act, "سينس فويس", listOf(LIBS_ID, MODEL_ID).filter { !ModelDl.isReady(it) })
     }
 
     override val choices = listOf(

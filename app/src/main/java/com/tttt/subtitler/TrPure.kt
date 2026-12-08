@@ -13,6 +13,16 @@ object TrPure {
     /** SourceMode.get(): (v1730 — 2a) hardsub القديم بيتطبّع بصري (اتشال من الكتابة؛ هجرة المحرك بتحوّله لبصري + نطاق هاردسب بس) · أي قيمة تانية غير بصري ترجع صوتي (الهجين القديم بيرجع صوتي) */
     fun normSrc(raw: String): String = if (raw == VISUAL || raw == HARDSUB) VISUAL else if (raw == BOTH) BOTH else AUDIO
 
+    // ===== (v1780 — قرار علي) مساران مستقلان: الصوتي 🎧 والبصري 🖥 — كل واحد بعلم ومحرك ومفاتيح، والهجين = الاتنين شغالين =====
+    /** المسار شغّال؟ الصوتي = audio/dual · البصري = visual/hardsub/dual */
+    fun laneOn(src: String, lane: String): Boolean = when (lane) { AUDIO -> src == AUDIO || src == BOTH; VISUAL -> src == VISUAL || src == HARDSUB || src == BOTH; else -> false }
+    /** تبديل مسار: الاتنين = dual · بصري بس = visual · صوتي بس = audio. قفل المسار الوحيد الشغّال مرفوض (بيرجع src زي ما هي — مفيش حالة «ولا مسار») */
+    fun srcWithLane(src: String, lane: String, on: Boolean): String {
+        val a = if (lane == AUDIO) on else laneOn(src, AUDIO)
+        val v = if (lane == VISUAL) on else laneOn(src, VISUAL)
+        return if (a && v) BOTH else if (v) VISUAL else if (a) AUDIO else src
+    }
+
     /** Player.trSection(): القسم الظاهر مشتق من المصدر بس */
     fun sectionOf(src: String): String = if (src == BOTH) "both" else if (src == VISUAL || src == HARDSUB) "visual" else "audio"
 
@@ -119,15 +129,6 @@ object TrPure {
             else -> if (s != AUDIO) AUDIO else null
         }
     }
-
-    /** (v1731 — 2b) القسم البصري بيفتح والمحرك الحالي صوتي بس ← يتفتكر عشان يرجع. كان منسوخ في تاب الشيت الطولي والأفقي */
-    fun shouldRememberAudio(curId: String, audioIds: Collection<String>, visualIds: Collection<String>): Boolean = curId in audioIds && curId !in visualIds
-
-    /** (v1731 — 2b) رجوع القسم لصوتي: المحرك الصوتي المحفوظ لو موجود وصوتي ومختلف عن الحالي، وإلا null */
-    fun audioEngineToRestore(saved: String, curId: String, audioIds: Collection<String>): String? = if (saved.isNotEmpty() && saved in audioIds && curId != saved) saved else null
-
-    /** (v1731 — 2b) هل اختيار المحرك بيمسح ذاكرة المحرك الصوتي: اختيار صريح (مستخدم/ريموت/افتراضيات) لمحرك صوتي. تبديل القسم/الحارس/الاستعادة ما بيمسحوش */
-    fun clearsAudioMemory(explicit: Boolean, engineIsAudio: Boolean): Boolean = explicit && engineIsAudio
 
     /** (v1732 — 2c) ترميز السرعة: 0 سريع · 1 متوازن · 2 دقيق ← (fastmode, tr_bal). كان منسوخ ٤ مرات (شيت طولي/أفقي/ريموت/افتراضيات) */
     fun speedFlags(st: Int): Pair<String, String> = when (st) { 0 -> "1" to "0"; 1 -> "0" to "1"; else -> "0" to "0" }

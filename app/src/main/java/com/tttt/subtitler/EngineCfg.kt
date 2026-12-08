@@ -61,6 +61,16 @@ class EngineCfg(val id: String) {
                 if ((all["tr_engine"] as? String) == "gem" && (all[EngineRegistry.KEY] as? String).isNullOrBlank()) e.putString(EngineRegistry.KEY, LEGACY_OWNER)
                 e.remove("tr_engine"); any = true
             }
+            // (v1780 — قرار علي) مسارين بمفاتيح منفصلة: hy_v بقت مالك المحرك البصري الوحيد، ومفاتيح البصري اتفصلت في مساحة vkeys (نسخة أول مرة من القايمة الموحدة عشان البصري ما يقفش) · idempotent وبتشتغل كل بدء
+            run {
+                val ve = all["visual_engine_id"] as? String
+                if (!ve.isNullOrBlank() && (all["hy_v"] as? String).isNullOrBlank()) { e.putString("hy_v", ve); any = true }
+                for (k in listOf("visual_engine_id", "tr_audio_engine_id", "hy_a")) if (all.containsKey(k)) { e.remove(k); any = true }
+                if (!all.containsKey("e.gemini.vkeys")) {
+                    val merged = listOf("keys", "extra", "backup").flatMap { CfgCodec.str(all["e.gemini.$it"], "").lines() }.map { it.trim() }.filter { it.length > 10 }.distinct()
+                    if (merged.isNotEmpty()) { e.putString("e.gemini.vkeys", merged.joinToString("\n")); any = true }
+                }
+            }
             if (any) e.apply()
         }
     }

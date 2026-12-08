@@ -456,11 +456,6 @@ object PlayerPad {
                 if (mob.isNotBlank()) opt(body, "📄 ترجم الملف المستورد «$mob»") { close(); openSfSettings("mobile", "📄 الملف المستورد: «$mob»") }
             }
             var msLang: String? = null; var msModel: String? = null; var msWav: Boolean? = null; val msCh = HashMap<String, Int>(); var msSwap: Boolean? = null; var msTerm: Boolean? = null   // (v762) قيم مؤقتة لحد ما حالة التلفزيون ترجع
-            fun confirmCancelTr() {   // (v759) تأكيد على الموبايل بعدين الأمر للتلفزيون
-                GAlert(act).setTitle("⏹ إلغاء الترجمة؟")
-                    .setMessage("هيوقف الترجمة خالص (مش مؤقت). اللي اتترجم لحد دلوقتي هيفضل محفوظ، وتقدر تبدأ تاني بـ «▶ ترجم».")
-                    .setPositiveButton("إلغاء الترجمة") { _, _ -> go("tr_cancel") }.setNegativeButton("لأ، كمّل", null).show()
-            }
             fun sheetTr() = sheet("🔤 الترجمة") { body, redo, close ->
                 body.addView(label(st.optString("tr", "▶ ترجم") + "   ·   " + st.optString("mode", ""), 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(6) })
                 opt(body, "📄 ترجمة ملف ترجمة (المرفق مع الفيديو أو من الموبايل)") { close(); sheetSubFile() }
@@ -477,7 +472,7 @@ object PlayerPad {
                     opt(body, "☁ ب${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }} (من الصوت)") { go(EngineRegistry.REMOTE_TR_AUDIO); close() }
                 } else {
                     opt(body, if (paused) "▶ كمّل الترجمة" else "⏸ إيقاف مؤقت") { go(if (paused) "tr_resume" else "tr_pause"); close() }
-                    opt(body, "⏹ إلغاء الترجمة (مش مؤقت)") { close(); confirmCancelTr() }
+                    opt(body, "⏹ إلغاء الترجمة (مش مؤقت)") { close(); go("tr_cancel") }
                     opt(body, "🔀 غيّر الوضع") { go("pm_wiz"); close() }
                     opt(body, "🌙 كمّل الترجمة في الخلفية") { go("tr_bg"); close() }
                     opt(body, "📋 الجمل") { go("sent"); close() }
@@ -1105,7 +1100,7 @@ object PlayerPad {
             // ── صف الترجمة (فوق أزرار التحكم): [▶ ترجم / نسبة] ⏸ ⚙ 🔁 🌐 ──
             val trB = btn("▶ ترجم ▾", 16f, 0xFFE53935.toInt(), 0xFFFF6F69.toInt()) { if (started) sheetTr() else sheetEng() }   // (v1602) قبل البدء: نفس شاشة المحرك والترجمة بتاعة المشغّل
             val pzB = btn("⏸", 17f) { go(if (paused) "tr_resume" else "tr_pause") }
-            val cxB = btn("⏹", 17f, 0xFF3B1A22.toInt(), 0xFF7A2B3A.toInt()) { confirmCancelTr() }   // (v759) إلغاء الترجمة خالص (مش مؤقت)
+            val cxB = btn("⏹", 17f, 0xFF3B1A22.toInt(), 0xFF7A2B3A.toInt()) { go("tr_cancel") }   // (v759) إلغاء الترجمة خالص (مش مؤقت)
             val wzB = btn("⚙", 18f) { sheetEng() }   // (v762) بتفتح على الموبايل مش التلفزيون
             val rdB = btn("🔁", 18f, 0xFF6A1B9A.toInt(), 0xFF8E3FC4.toInt()) { go("redo") }
             // (v765) 🎞 الجودة جنب ⚙: بتفتح قايمة الجودات (يوتيوب / أي فيديو ليه جودات)؛ لو مفيش جودة بتفضل باهتة ومش شغّالة

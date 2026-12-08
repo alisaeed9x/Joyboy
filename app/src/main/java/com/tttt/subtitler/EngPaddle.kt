@@ -60,7 +60,7 @@ object PaddlePlug : EnginePlug {
     override fun localModelItems(): List<Pair<String, Boolean>> = listOf(labels[0] to (dirOf(0) != null), labels[1] to (dirOf(1) != null))
     override fun needModel(act: android.app.Activity): Boolean {
         if (!modelMissing()) return false
-        return KitModelAsk.ask(act, "نسخة PP-OCR المختارة (" + labels[modelIndex()] + ") لسه منزّلاش.")
+        return KitModelAsk.ask(act, "PP-OCR", listOf(if (modelIndex() == 1) ACC_ID else FAST_ID))
     }
 
     override val visualScopes: List<String> = listOf("نصوص الشاشة + الهاردسب", "هاردسب بس (شريط الترجمة)")

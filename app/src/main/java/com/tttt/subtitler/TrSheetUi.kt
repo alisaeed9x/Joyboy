@@ -25,7 +25,8 @@ class TrChip(val label: String, val on: Boolean, val onClick: () -> Unit)
 class TrPage(val title: String, val tabs: List<String> = emptyList(), val tab: Int = 0, val onTab: (Int) -> Unit = {},
              val chipsTitle: String = "", val chips: List<TrChip> = emptyList(),
              val cards: List<List<TrRow>> = emptyList(), val note: String = "",
-             val cta: String = "", val ctaOutline: Boolean = false, val onCta: () -> Unit = {}, val btns: List<TrBtn> = emptyList(), val stackChips: Boolean = false)
+             val cta: String = "", val ctaOutline: Boolean = false, val onCta: () -> Unit = {}, val btns: List<TrBtn> = emptyList(), val stackChips: Boolean = false,
+             val sub: String = "")
 
 object TrSheetUi {
     private class P(val light: Boolean) {
@@ -55,21 +56,22 @@ object TrSheetUi {
     }
 
     /** build(refresh) بيرجّع الصفحة الحالية؛ refresh() بيعيد البناء في نفس الشيت (من غير قفل/فتح) */
-    fun show(a: Activity, light: Boolean, build: (() -> Unit) -> TrPage, onDismiss: (() -> Unit)? = null): Dialog {
+    fun show(a: Activity, light: Boolean, build: (() -> Unit) -> TrPage, onDismiss: (() -> Unit)? = null, popup: Boolean = false): Dialog {
         val p = P(light)
         val dlg = Dialog(a)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val root = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(a, 17), dp(a, 10), dp(a, 17), dp(a, 17))
-            background = GradientDrawable().apply { setColor(p.sheet); val r = dp(a, 28).toFloat(); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
+            background = GradientDrawable().apply { setColor(p.sheet); val r = dp(a, 28).toFloat(); cornerRadii = if (popup) floatArrayOf(r, r, r, r, r, r, r, r) else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }   // (v1780) popup = كل الأركان مدوّرة في نص الشاشة
         }
         val scroll = ScrollView(a).apply { isVerticalScrollBarEnabled = false; addView(root) }
         fun render(self: () -> Unit) {
             root.removeAllViews()
             val pg = build(self)
-            root.addView(View(a).apply { background = shape(p.handle, 0, dp(a, 3).toFloat()) }, LinearLayout.LayoutParams(dp(a, 36), dp(a, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(a, 14) })
-            if (pg.title.isNotBlank()) root.addView(tv(a, pg.title, 17f, p.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 12) })
+            if (!popup) root.addView(View(a).apply { background = shape(p.handle, 0, dp(a, 3).toFloat()) }, LinearLayout.LayoutParams(dp(a, 36), dp(a, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(a, 14) })
+            if (pg.title.isNotBlank()) root.addView(tv(a, pg.title, 17f, p.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, if (pg.sub.isNotBlank()) 2 else 12) })
+            if (pg.sub.isNotBlank()) root.addView(tv(a, pg.sub, 12f, p.sub), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 12) })
             if (pg.tabs.isNotEmpty()) {
                 val track = LinearLayout(a).apply {
                     orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5))
@@ -134,7 +136,7 @@ object TrSheetUi {
         dlg.setContentView(scroll)
         dlg.window?.let { w ->
             w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
-            w.setGravity(Gravity.BOTTOM)
+            w.setGravity(if (popup) Gravity.CENTER else Gravity.BOTTOM)
             w.setLayout(minOf(a.resources.displayMetrics.widthPixels, dp(a, 520)), ViewGroup.LayoutParams.WRAP_CONTENT)
             w.setDimAmount(0.55f)
         }

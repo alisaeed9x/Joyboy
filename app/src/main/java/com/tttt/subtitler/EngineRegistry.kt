@@ -63,37 +63,32 @@ object EngineRegistry {
         if ((audio && !c.audioIn) || (search && !c.search)) return null
         return p.llm
     }
-    /** (v1519) خطة الفصل W3: الوضع البصري = المحرك المختار صراحة في visual_engine_id لو مسجّل وبيدعم الصور، وإلا المحرك الحالي لو بيدعمها (الافتراضي بس لما مفيش اختيار صريح). مفيش رجوع صامت لأي محرك تاني */
+    /** (v1780 — قرار علي) المحرك البصري الفعلي = hy_v (المالك الوحيد) لو معلّم وبيدعم الصور، وإلا المحرك الحالي لو بيدعمها. visual_engine_id اتشال (هجرة لمرة واحدة في EngineCfg.migrate). مفيش رجوع صامت لأي محرك تاني */
     class Vision(val plug: EnginePlug, val llm: EngineLlm)
     /** المحرك البصري الفعلي دلوقتي، أو null لو مفيش متاح (السبب في visionErr) */
     fun vision(): Vision? {
-        if (SourceMode.get() == SourceMode.BOTH) {   // (v1766 — بطلب علي) هجين: المحرك البصري المعلَّم مستقل عن الصوتي
-            val hv = TrState.hyRawV()
-            if (hv.isNotEmpty() && hv != "-") { val hp = byId(hv); val hl = hp?.llm; if (hp != null && hp.caps.imageIn && hl != null) return Vision(hp, hl) }
+        val hv = TrState.hyRawV()
+        if (hv.isNotEmpty() && hv != "-") {
+            val hp = byId(hv); val hl = hp?.llm
+            if (hp != null && hp.caps.imageIn && hl != null) return Vision(hp, hl)
+            if (hp != null) return null   // اختيار صريح مش بيدعم الصور = خطأ واضح
         }
-        val cur = current()   // (v1765 — بطلب علي) مدخل واحد للمحرك: المحرك الحالي لو بيدعم الصور هو البصري دايمًا (كان visual_engine_id بيعمل مسار تاني بسرعة ونتيجة مختلفة)
+        val cur = current()   // الافتراضي: المحرك الحالي لو بيدعم الصور
         if (cur.caps.imageIn) { val l = cur.llm; if (l != null) return Vision(cur, l) }
-        val x = Cfg.str("visual_engine_id", "")
-        if (x.isNotEmpty()) {
-            val p = byId(x)
-            if (p != null && p.caps.imageIn) { val l = p.llm; if (l != null) return Vision(p, l) }
-            return null   // اختيار صريح غير معروف/محذوف/غير داعم = خطأ واضح، ممنوع السقوط للمحرك الحالي
-        }
-        val p = current(); val l = if (p.caps.imageIn) p.llm else null
-        return if (l != null) Vision(p, l) else null
+        return null
     }
     /** (v1561) اختيار القراءة من الصورة عند المحرك البصري الشغّال: index في visualScopes، أو -1 = المحرك مالوش اختيارات (السلوك القديم) */
     fun visionScope(): Int = try { val p = vision()?.plug; if (p == null || p.visualScopes.isEmpty()) -1 else p.visualScope().coerceIn(0, p.visualScopes.size - 1) } catch (_: Throwable) { -1 }
     /** (v1556) لغة الهاردسب المحددة من المستخدم عند المحرك البصري الشغّال (فاضي = كشف تلقائي) */
     fun visionHardLang(): String = try { vision()?.plug?.textVal("hlang")?.trim() ?: "" } catch (_: Throwable) { "" }
-    /** رسالة الخطأ الواضحة لما مفيش محرك بصري متاح — بتوضح لو الاختيار الصريح غير معروف أو غير داعم */
+    /** رسالة الخطأ الواضحة لما مفيش محرك بصري متاح — بتوضح لو الاختيار الصريح (hy_v) غير معروف أو غير داعم */
     fun visionErr(): String {
-        val x = Cfg.str("visual_engine_id", "")
-        if (x.isNotEmpty()) {
-            val p = byId(x) ?: return "👁 المحرك البصري المختار (" + x + ") مش موجود أو اتحذف — اختار غيره من ⚙ الترجمة ← 👁 المحرك البصري"
-            return "👁 المحرك البصري المختار (" + p.nameAr + ") مابيدعمش قراءة الصور — اختار غيره من ⚙ الترجمة ← 👁 المحرك البصري"
+        val hv = TrState.hyRawV()
+        if (hv.isNotEmpty() && hv != "-") {
+            val p = byId(hv) ?: return "👁 المحرك البصري المختار (" + hv + ") مش موجود أو اتحذف — اختار غيره من كارت 🖥 الشاشة"
+            if (!p.caps.imageIn) return "👁 المحرك البصري المختار (" + p.nameAr + ") مابيدعمش قراءة الصور — اختار غيره من كارت 🖥 الشاشة"
         }
-        return "👁 الوضع البصري محتاج محرك بيقرا الصور — المحرك الحالي (" + current().nameAr + ") مابيدعمهاش. اختار محرك بصري من ⚙ الترجمة ← 👁 المحرك البصري"
+        return "👁 الوضع البصري محتاج محرك بيقرا الصور — المحرك الحالي (" + current().nameAr + ") مابيدعمهاش. اختار محرك بصري من كارت 🖥 الشاشة"
     }
     /** (v1519) طلب صورة: على المحرك البصري المختار بس — أي فشل بيطلع زي ما هو (ممنوع تجربة محرك تاني) */
     fun visionCall(v: Vision, key: String, r: LlmReq): LlmRes = v.llm.call(key, r)

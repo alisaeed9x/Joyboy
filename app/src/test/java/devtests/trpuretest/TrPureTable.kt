@@ -63,15 +63,20 @@ object TrPureTable {
             check("srcForSection($sec,$src): القسم بعد التبديل = المطلوب", TrPure.sectionOf(after) == (if (sec == "visual") "visual" else "audio"))
         }
 
-        // ── D3 (v1731 — 2b): ذاكرة المحرك الصوتي عند تبديل القسم ──
-        val aIds = listOf("groq", "gemini", "local"); val vIds = listOf("gemini")
-        for (cur in listOf("groq", "gemini", "local", "x")) check("shouldRememberAudio($cur)", TrPure.shouldRememberAudio(cur, aIds, vIds) == (cur in aIds && cur !in vIds))
-        check("shouldRememberAudio: محرك بيدعم الاتنين مش بيتفتكر", !TrPure.shouldRememberAudio("gemini", aIds, vIds) && TrPure.shouldRememberAudio("groq", aIds, vIds))
-        for (sv in listOf("", "groq", "gemini", "zz")) for (cur in listOf("groq", "gemini")) {
-            val exp = if (sv.isNotEmpty() && sv in aIds && cur != sv) sv else null
-            check("audioEngineToRestore($sv,$cur)", TrPure.audioEngineToRestore(sv, cur, aIds) == exp)
-        }
-        for (ex in B) for (au in B) check("clearsAudioMemory($ex,$au)", TrPure.clearsAudioMemory(ex, au) == (ex && au))
+        // ── D3 (v1780 — قرار علي): المساران المستقلان (الصوتي 🎧 / البصري 🖥) — ذاكرة المحرك الصوتي القديمة اتشالت (hy_v هو مالك البصري الوحيد) ──
+        check("laneOn(audio,صوتي)", TrPure.laneOn("audio", TrPure.AUDIO) && !TrPure.laneOn("audio", TrPure.VISUAL))
+        check("laneOn(visual,بصري)", TrPure.laneOn("visual", TrPure.VISUAL) && !TrPure.laneOn("visual", TrPure.AUDIO))
+        check("laneOn(hardsub) = بصري", TrPure.laneOn("hardsub", TrPure.VISUAL) && !TrPure.laneOn("hardsub", TrPure.AUDIO))
+        check("laneOn(dual) = الاتنين", TrPure.laneOn("dual", TrPure.AUDIO) && TrPure.laneOn("dual", TrPure.VISUAL))
+        check("laneOn: مسار غريب = مقفول", !TrPure.laneOn("dual", "xx"))
+        check("srcWithLane: فتح البصري على صوتي = dual", TrPure.srcWithLane("audio", TrPure.VISUAL, true) == "dual")
+        check("srcWithLane: فتح الصوتي على بصري = dual", TrPure.srcWithLane("visual", TrPure.AUDIO, true) == "dual")
+        check("srcWithLane: قفل الصوتي من dual = visual", TrPure.srcWithLane("dual", TrPure.AUDIO, false) == "visual")
+        check("srcWithLane: قفل البصري من dual = audio", TrPure.srcWithLane("dual", TrPure.VISUAL, false) == "audio")
+        check("srcWithLane: قفل المسار الوحيد مرفوض (صوتي)", TrPure.srcWithLane("audio", TrPure.AUDIO, false) == "audio")
+        check("srcWithLane: قفل المسار الوحيد مرفوض (بصري)", TrPure.srcWithLane("visual", TrPure.VISUAL, false) == "visual")
+        check("srcWithLane: قفل المسار الوحيد مرفوض (هاردسب)", TrPure.srcWithLane("hardsub", TrPure.VISUAL, false) == "hardsub")
+        check("srcWithLane: فتح المفتوح مابيغيّرش", TrPure.srcWithLane("dual", TrPure.AUDIO, true) == "dual" && TrPure.srcWithLane("audio", TrPure.AUDIO, true) == "audio")
 
         // ── D6/D7 (v1732 — 2c): السرعة واللهجة ──
         check("speedFlags 0 سريع", TrPure.speedFlags(0) == ("1" to "0"))

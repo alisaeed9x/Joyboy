@@ -91,13 +91,13 @@ fun runAll(): Int {
     chk("إيكو: الاسم العام nm = اسم المحرك المختار", EngineRegistry.nm == EchoPlug.nameAr)
     chk("إيكو: مفيش وضع متوازن ولا اختيار موديل", !EchoPlug.caps.balanced && !EchoPlug.hasModelChoice && EchoPlug.modelIds().isEmpty() && EchoPlug.keyModeIndex() == 0)
     chk("بصري (W3): إيكو مابيقراش صور ← مفيش محرك بصري خالص (ممنوع الرجوع الصامت)", EngineRegistry.vision() == null)
-    Cfg.put("visual_engine_id", "gemini")
-    chk("بصري (W3): اختيار صريح visual_engine_id=gemini بيشتغل حتى والحالي إيكو", EngineRegistry.vision()?.plug == GemPlug)
-    Cfg.put("visual_engine_id", "echo")
+    Cfg.put("hy_v", "gemini")
+    chk("بصري (W3): اختيار صريح hy_v=gemini بيشتغل حتى والحالي إيكو", EngineRegistry.vision()?.plug == GemPlug)
+    Cfg.put("hy_v", "echo")
     chk("بصري (W3): اختيار صريح لمحرك مابيدعمش الصور ← مفيش بصري وخطأ بيسمّي المحرك المختار", EngineRegistry.vision() == null && EngineRegistry.visionErr().contains(EchoPlug.nameAr))
-    Cfg.put("visual_engine_id", "ghost")
+    Cfg.put("hy_v", "ghost")
     chk("بصري (W3): اختيار صريح لمحرك محذوف/غير معروف ← مفيش بصري وخطأ بيسمّي الاختيار من غير سقوط للحالي", EngineRegistry.vision() == null && EngineRegistry.visionErr().contains("ghost"))
-    Cfg.put("visual_engine_id", "")
+    Cfg.put("hy_v", "")
     chk("بصري (W3): من غير اختيار صريح مفيش سقوط لمحرك تاني — إيكو الحالي ومابيدعمش ← مفيش بصري", EngineRegistry.vision() == null)
     // Cfg بيحدّث snap من مستمع تغيير الإعدادات؛ FakePrefs مفيهاش مستمع فبنعمل نفس التحديث بإيدنا قبل ما نقرا مفاتيح جيميناي المضافة فوق
     run { val sf = Cfg::class.java.getDeclaredField("snap"); sf.isAccessible = true; sf.set(Cfg, p.all) }

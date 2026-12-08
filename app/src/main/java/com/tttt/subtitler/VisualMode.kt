@@ -210,6 +210,8 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     @Volatile var running = false
         private set
+    /** (v1780 — قرار علي) إيقاف مؤقت للمسار البصري: الحلقة بتنام ومفيش طلبات جديدة، والنتايج بتفضل. stop() بيصفّره */
+    @Volatile var paused = false
     /** (v1775) الوضع الجديد شغّال في الجلسة دي (بيتثبت عند start) */
     @Volatile private var gridRun = false
     private fun gridOn(): Boolean = try { EngineRegistry.vision()?.plug?.visualMode() == 1 } catch (_: Throwable) { false }
@@ -583,7 +585,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     fun cancelCalls() { try { callOwner.cancel() } catch (_: Throwable) {} ; callOwner = CallOwner() }
 
     fun stop() {
-        running = false; th?.interrupt(); th = null
+        running = false; paused = false; th?.interrupt(); th = null
         cancelCalls()   // (v1518) قطع أي طلب صور جايّ فورًا — مش بس تجاهل نتيجته
         try { flushEx?.shutdownNow() } catch (_: Throwable) {}
         flushEx = null
@@ -617,6 +619,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         if (hardOnly() && !gridRun) lg("🔥 هاردسب بس: عينة كل " + fx(stepSec, 0) + "ث · مجموعات " + HARD_BATCH + " فريم · توازي " + flushN + " · شريط الموضع مفعّل")   // (v1720)
         try {
             while (alive(g)) {
+                if (paused) { Thread.sleep(300); continue }   // (v1780) إيقاف مؤقت
                 val pos = position()
                 deadlineFlush(pos, live)
                 if (live) {

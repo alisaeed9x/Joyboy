@@ -55,8 +55,22 @@ object GemPlug : EnginePlug {
     override val keysHintTr = " · ٧٥٪ بتنسخ و٢٥٪ بتترجم بالسياق"
     /** (v1517) R4: حقول مزامنة/خزنة المفاتيح مملوكة لجيميناي: اسم السلك (ثابت للتوافق مع النسخ القديمة والتلفزيون) ← مفتاح الإعداد */
     override val syncKeyFields = mapOf("keys" to "e.gemini.keys", "extra" to "e.gemini.extra", "backup" to "e.gemini.backup",
-        "keymodes" to "e.gemini.keymodes", "nmain" to "e.gemini.nmain", "nback" to "e.gemini.nback", "model" to "e.gemini.model", "kmode" to "e.gemini.kmode",
+        "keymodes" to "e.gemini.keymodes", "nmain" to "e.gemini.nmain", "nback" to "e.gemini.nback", "model" to "e.gemini.model", "kmode" to "e.gemini.kmode", "vkeys" to "e.gemini.vkeys", "vmodel" to "e.gemini.vmodel",
         "hard_mode" to "e.gemini.hardsub")   // (v1530) ٩ حقول: viskeys/vis_auto اتلغوا — مفاتيح موحدة والمصدر بقى tr_src (سلك الهاردسب بيفضل للخانة)
+    // (v1780 — قرار علي) المسار البصري: مفاتيح وموديل منفصلين
+    override fun vkeys(): List<String> = GemKeys.visualAll()
+    override fun vkeysReady(): Boolean = GemKeys.visualAll().isNotEmpty()
+    override fun vkeysSummary(): String = GemKeys.visualAll().size.toString() + " مفتاح"
+    override fun keyLane(k: String): Int = if (GemKeys.visualAll().contains(k)) 2 else if (GemKeys.all().contains(k)) 1 else 0
+    override fun moveKey(k: String, toVisual: Boolean): Boolean {
+        if (k.length <= 10) return false
+        if (toVisual) { GemKeys.removeAudio(k); GemKeys.addVisual(k) } else { GemKeys.removeVisual(k); keys.add(k) }
+        return true
+    }
+    override fun visualModel(): String = Cfg.str("e.gemini.vmodel", "").trim()
+    override fun setVisualModel(id: String) { Cfg.put("e.gemini.vmodel", id.trim()) }
+    override fun needVKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = act.gemNeedVKey(onSaved)
+    override fun addVKey(act: android.app.Activity, onSaved: () -> Unit) { act.gemNeedVKey(onSaved, true) }
     override val keys = object : EngineKeys {
         override fun all(): List<String> = GemKeys.all()
         override fun roles() = GemKeys.roles()

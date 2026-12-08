@@ -29,7 +29,7 @@ object StartFresh {
 
 object ResumeAsk {
     private val h = Handler(Looper.getMainLooper())
-    private var dlg: Dialog? = null
+    private var bar: View? = null
     private var tick: Runnable? = null
 
     /** (v1105 Y5) نفس هوية مشغّل Joyboy للملفات: f:الاسم:الحجم (اتنقلت من MtTranslate.localVid) */
@@ -61,11 +61,14 @@ object ResumeAsk {
     fun dismiss() {
         try { tick?.let { h.removeCallbacks(it) } } catch (_: Throwable) {}
         tick = null
-        try { dlg?.setOnDismissListener(null); dlg?.dismiss() } catch (_: Throwable) {}
-        dlg = null
+        try { bar?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) } } catch (_: Throwable) {}
+        bar = null
     }
 
-    /** onChoice(true) = كمّل من posMs · onChoice(false) = ابدأ من جديد (الافتراضي بعد المهلة) */
+    /**
+     * (v1780 — قرار علي) شريط خفيف على المشغّل (مش نافذة): «كمّل من 12:30» · «من الأول». الافتراضي بعد المهلة = كمّل.
+     * onChoice(true) = كمّل من posMs (الافتراضي) · onChoice(false) = من الأول
+     */
     fun show(a: Activity, posMs: Long, delaySec: Int = 5, onChoice: (Boolean) -> Unit) {
         dismiss()
         var done = false
@@ -81,48 +84,37 @@ object ResumeAsk {
             val big = DeviceUi.isTv(a)
             val th = Themes.byId(Cfg.str("theme", "mx"))
             fun px(v: Int) = (v * dd).toInt()
-            fun btn(label: String, onClick: () -> Unit): TextView = TextView(a).apply {
-                text = label; textSize = if (big) 19f else 16f; gravity = Gravity.CENTER
+            fun btn(label: String, main: Boolean, onClick: () -> Unit): TextView = TextView(a).apply {
+                text = label; textSize = if (big) 18f else 15f; gravity = Gravity.CENTER
                 isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(px(18), px(if (big) 14 else 11), px(18), px(if (big) 14 else 11))
+                setPadding(px(16), px(if (big) 12 else 9), px(16), px(if (big) 12 else 9))
                 fun paint(f: Boolean) {
-                    background = GradientDrawable().apply { cornerRadius = px(14).toFloat(); setColor(if (f) th.primary else th.card); setStroke(px(2), th.primary) }
-                    setTextColor(if (f) Color.WHITE else th.text)
+                    background = GradientDrawable().apply { cornerRadius = px(14).toFloat(); setColor(if (f || main) th.primary else th.card); setStroke(px(2), th.primary) }
+                    setTextColor(if (f || main) Color.WHITE else th.text)
                 }
                 paint(false)
                 setOnFocusChangeListener { _, f -> paint(f) }
                 setOnClickListener { onClick() }
             }
-            val bResume = btn("▶ كمّل من " + PlayerLogic.clock(posMs)) { finish(true) }
-            val bFresh = btn("⏮ ابدأ من جديد  ($left)") { finish(false) }
+            val bResume = btn("▶ كمّل من " + PlayerLogic.clock(posMs) + "  ($left)", true) { finish(true) }
+            val bFresh = btn("⏮ من الأول", false) { finish(false) }
             val root = LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(px(22), px(18), px(22), px(20))
-                background = GradientDrawable().apply { cornerRadius = px(20).toFloat(); setColor(th.card); setStroke(px(1), th.primary) }
-                addView(TextView(a).apply { text = "كمّل من حيث وقفت؟"; textSize = if (big) 22f else 18f; setTextColor(th.text); gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
-                addView(bResume, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(14) })
-                addView(bFresh, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10) })
+                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(px(10), px(8), px(10), px(8))
+                background = GradientDrawable().apply { cornerRadius = px(22).toFloat(); setColor(0xE6141414.toInt()); setStroke(px(1), th.primary) }
+                addView(bResume, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = px(8) })
+                addView(bFresh, LinearLayout.LayoutParams(-2, -2))
             }
-            val d = Dialog(a)
-            d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-            d.setContentView(root)
-            d.window?.apply {
-                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                setLayout(px(if (big) 460 else 300), -2)
-                setGravity(Gravity.CENTER)
-                setDimAmount(0.55f)
-            }
-            d.setCancelable(true)
-            d.setOnCancelListener { finish(false) }
-            dlg = d
-            d.show()
+            val host = a.findViewById<android.view.ViewGroup>(android.R.id.content) as android.widget.FrameLayout
+            host.addView(root, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(if (big) 120 else 110) })
+            bar = root
             bResume.requestFocus()
             val r = object : Runnable {
                 override fun run() {
                     if (done) return
                     left--
-                    if (left <= 0) { finish(false); return }
-                    bFresh.text = "⏮ ابدأ من جديد  ($left)"
+                    if (left <= 0) { finish(true); return }
+                    bResume.text = "▶ كمّل من " + PlayerLogic.clock(posMs) + "  ($left)"
                     h.postDelayed(this, 1000L)
                 }
             }
@@ -130,7 +122,7 @@ object ResumeAsk {
             h.postDelayed(r, 1000L)
         } catch (e: Throwable) {
             LogStore.err("ResumeAsk:show", e)
-            finish(false)
+            finish(true)
         }
     }
 }

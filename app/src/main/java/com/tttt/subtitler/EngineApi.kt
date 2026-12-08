@@ -201,6 +201,23 @@ interface EnginePlug {
     fun visualMode(): Int = 0
     fun setVisualMode(i: Int) {}
     fun setVisualScope(i: Int) {}
+    // ===== (v1780 — قرار علي) مسار بصري مستقل: مفاتيح منفصلة + موديل منفصل لكل محرك بيدعمها. الافتراضي: مفيش مسار بصري بمفاتيح (المحركات الأوفلاين مش محتاجة مفاتيح) =====
+    /** مفاتيح المسار البصري (قايمة منفصلة عن مفاتيح الصوتي) */
+    fun vkeys(): List<String> = emptyList()
+    /** false = المسار البصري محتاج مفتاح ومفيش — بوابة البدء بتعرض خانة الإضافة */
+    fun vkeysReady(): Boolean = true
+    fun vkeysSummary(): String = ""
+    /** مكان مفتاح: 0 مش موجود · 1 في مفاتيح الصوتي · 2 في مفاتيح البصري (لسؤال «المفتاح محطوط في الوضع التاني») */
+    fun keyLane(k: String): Int = 0
+    /** نقل مفتاح بين المسارين (من سؤال التكرار: «يتمسح من هناك؟» نعم) */
+    fun moveKey(k: String, toVisual: Boolean): Boolean = false
+    /** موديل المسار البصري المنفصل (فاضي = نفس موديل الصوتي) */
+    fun visualModel(): String = ""
+    fun setVisualModel(id: String) {}
+    /** خانة إضافة مفتاح للمسار البصري: true = اتعرضت والمتصل يوقف (زي needKey) */
+    fun needVKey(act: Activity, onSaved: () -> Unit): Boolean = false
+    /** إضافة مفتاح للمسار البصري (بيفتح الخانة دايمًا، حتى لو فيه مفاتيح) */
+    fun addVKey(act: Activity, onSaved: () -> Unit) {}
     /** (v1561) خانة نصية تظهر في الإعدادات حسب المصدر الشغّال؛ الافتراضي: ظاهرة دايمًا */
     fun textVisible(key: String): Boolean = true
     /** (v1532) لون زرار «ترجم» الخاص بالمحرك */

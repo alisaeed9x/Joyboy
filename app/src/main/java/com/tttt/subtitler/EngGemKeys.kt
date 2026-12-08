@@ -8,9 +8,15 @@ object GemKeys {
     fun all() = (list("keys") + list("extra") + list("backup")).distinct()
 
     /** (v1530) المفاتيح موحدة (مفيش مفاتيح بصري منفصلة): كل المفاتيح لكل وضع · (v1711) تقسيم ٧٥/٢٥ بتاع الوضع المشطوب اتشال معاه — مفيش نصيب بصري/صوتي تاني */
-    /** (v1775 — بطلب علي) هجين + البصري الجديد: ٣ مفاتيح للبصري (الأولانيين) و٣ للصوتي (اللي بعدهم) لو فيه أكتر من ٣ · غير كده الكل لكل وضع */
-    fun audioShare(): List<String> { val a = all(); return if (a.size > 3 && Cfg.int("e.gemini.vmode", 0) == 1 && (try { SourceMode.get() == SourceMode.BOTH } catch (_: Throwable) { false })) a.drop(3).take(3) else a }
-    fun visualShare(): List<String> = all()
+    /** (v1780 — قرار علي) المسار الصوتي بياخد القايمة الموحدة كلها (تقسيم v1775 اتشال مع فصل المسارين) */
+    fun audioShare(): List<String> = all()
+
+    // ===== (v1780 — قرار علي) مفاتيح المسار البصري منفصلة تمامًا: مساحة vkeys (اتملت بنسخة من الموحدة في هجرة لمرة واحدة) =====
+    fun visualAll(): List<String> = list("vkeys")
+    fun addVisual(k: String) { if (k.length > 10 && !visualAll().contains(k)) Cfg.put("e.gemini.vkeys", (visualAll() + k).joinToString("\n")) }
+    fun removeVisual(k: String) { Cfg.put("e.gemini.vkeys", visualAll().filter { it != k }.joinToString("\n")) }
+    /** مسح مفتاح من مساحة الصوتي (القوائم التلاتة) — بيتستخدم في نقله للمسار التاني */
+    fun removeAudio(k: String) { val e = Cfg.p.edit(); for (n in listOf("keys", "extra", "backup")) e.putString("e.gemini." + n, list(n).filter { it != k }.joinToString("\n")); e.apply() }
 
     /** (v158) توزيع المفاتيح تلقائيًا: (ترجمة، تنقيح، احتياطي). المنقّح بيشتغل كمان كاحتياطي لو مفاتيح الترجمة اتعطّلت */
     fun roleCounts(n: Int): Triple<Int, Int, Int> {
