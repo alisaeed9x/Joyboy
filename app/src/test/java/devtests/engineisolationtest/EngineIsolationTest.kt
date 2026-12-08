@@ -259,17 +259,17 @@ fun runAll(): Int {
         // المفاتيح الموحدة: صوتي/بصري = الكل · هجين = ٧٥٪ صوت / ٢٥٪ بصري (البصري آخر القايمة) · مفتاح واحد بيخدم الاتنين
         p.m["e.gemini.keys"] = (1..8).joinToString("\n") { "KEYTEST%09d".format(it) }
         Cfg.put("tr_src", "audio"); snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: صوتي بس = كل المفاتيح للصوت والبصري", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
+        chk("v1530 مفاتيح: صوتي بس = كل المفاتيح للصوت والبصري", GemKeys.audioShare().size == 8 && GemKeys.visualAll().isEmpty())
         Cfg.put("tr_src", "visual"); snapF.set(Cfg, p.all)
-        chk("v1530 مفاتيح: بصري بس = كل المفاتيح", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
+        chk("v1530 مفاتيح: بصري بس = كل المفاتيح", GemKeys.audioShare().size == 8 && GemKeys.visualAll().isEmpty())
         Cfg.put("tr_src", "hardsub"); snapF.set(Cfg, p.all)
-        chk("v1711 مفاتيح: هاردسب بس = كل المفاتيح زي البصري", GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
+        chk("v1711 مفاتيح: هاردسب بس = كل المفاتيح زي البصري", GemKeys.audioShare().size == 8 && GemKeys.visualAll().isEmpty())
         Cfg.put("tr_src", "hybrid"); snapF.set(Cfg, p.all)
-        chk("v1711 مفاتيح: القيمة المشطوبة (هجين) ← صوتي وكل المفاتيح للصوت والبصري", SourceMode.get() == SourceMode.AUDIO && GemKeys.audioShare().size == 8 && GemKeys.visualShare().size == 8)
+        chk("v1711 مفاتيح: القيمة المشطوبة (هجين) ← صوتي وكل المفاتيح للصوت والبصري", SourceMode.get() == SourceMode.AUDIO && GemKeys.audioShare().size == 8 && GemKeys.visualAll().isEmpty())
         p.m["e.gemini.keys"] = "KEYTEST000000001"; snapF.set(Cfg, p.all)
-        chk("v1711 مفاتيح: مفتاح واحد بيخدم الصوت والبصري", GemKeys.audioShare().size == 1 && GemKeys.visualShare().size == 1)
+        chk("v1711 مفاتيح: مفتاح واحد بيخدم الصوت والبصري", GemKeys.audioShare().size == 1 && GemKeys.visualAll().isEmpty())
         p.m["e.gemini.keys"] = (1..3).joinToString("\n") { "KEYTEST%09d".format(it) }; snapF.set(Cfg, p.all)
-        chk("v1711 مفاتيح: ٣ مفاتيح — الكل للصوت والبصري من غير تقسيم", GemKeys.visualShare().size == 3 && GemKeys.audioShare().size == 3)
+        chk("v1711 مفاتيح: ٣ مفاتيح — الكل للصوت والبصري من غير تقسيم", GemKeys.visualAll().isEmpty() && GemKeys.audioShare().size == 3)
         p.m.clear(); snapF.set(Cfg, p.all)
     }
     // (v1555) عقود بدء المحرك (خطة علي/الرئيسي بند ٣): «مفيش مفتاح = مفيش بدء» لكل محرك · إعداد بيتحفظ وبيتراجع من مساحة المحرك · الإعدادات بتعرض مفاتيح وموديل
