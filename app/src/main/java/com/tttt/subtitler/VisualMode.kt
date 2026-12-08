@@ -62,6 +62,7 @@ class VisualMode(
         const val GRID_N = 9
         const val GRID_CHUNK = 27
         const val GRID_MAX_KEYS = 3
+        const val GRID_CELL_MAX = 600   // (v1777) الوضع الجديد: خلية أكبر (كانت 480) عشان الموديل يقيس المكان بدقة
         const val MINUTE_MAX = 120      // (v1747) أقصى فريمات دقيقة واحدة في طابور واحد (خطوة 0.5ث في الالتقاط الحي)
         const val HARD_BATCH = 12       // فريمات المجموعة الواحدة في هاردسب بس — (v1721) كانت ٢٠ بس شبكة ٢٠ فريم (~٢٩٠٠px) ممكن النص الصغير ما يتقراش فيها؛ ١٢ توازن بين عدد الطلبات ووضوح القراءة
         // (v1720) شريط الهاردسب الافتراضي: أسفل (مركز y ≥ 0.60) أو أعلى (y ≤ 0.20) — وبعد أول ٣ نتايج مقبولة الشريط بيتقفل على الوسيط ±0.08 (الهاردسب ثابت المكان)
@@ -236,7 +237,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     }
     private class Cell(val bmp: Bitmap, val vw: Int, val vh: Int)
     private class Grid(val jpeg: ByteArray, val cols: Int, val rows: Int)
-    private class HParsed(val frames: List<Int>, val box: HBox)
+    private class HParsed(val frames: List<Int>, val box: HBox, val pos: Map<Int, HBox> = emptyMap())
 
     private val queue = ArrayList<QF>()
     private val inflight = java.util.concurrent.atomic.AtomicInteger(0)
@@ -760,7 +761,8 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             val vw = raw.width; val vh = raw.height
             if (vw < 2 || vh < 2) { raw.recycle(); return null }
             val m = Math.max(vw, vh)
-            val sc = if (m > CELL_MAX) CELL_MAX.toFloat() / m else 1f
+            val cellMax = if (gridRun) GRID_CELL_MAX else CELL_MAX
+            val sc = if (m > cellMax) cellMax.toFloat() / m else 1f
             val cw = Math.max(2, Math.round(vw * sc)); val ch = Math.max(2, Math.round(vh * sc))
             var dst = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
             val cv = Canvas(dst)
@@ -791,6 +793,50 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     }
 
     /** لون الخلفية الفعلي حوالين النص: متوسط شريحة رفيعة من أعلى وأسفل منطقة النص (احتمال أكبر إنها خلفية مش حروف) */
+    /**
+     * (v1777) لون الخلفية (وسيط بكسلات الحلقة حوالين النص) ولون حروف النص (أبعد بكسلات جوه النص عن الخلفية).
+     * بيرجّع [bg] أو [bg, fg] (fg=0 لو التباين ضعيف) — null لو المنطقة صغيرة جدًا.
+     */
+    private fun sampleStyle(b: Bitmap, nx: Float, ny: Float, nw: Float, nh: Float): IntArray? {
+        try {
+            val cw = b.width; val ch = b.height
+            val bw0 = Math.max(4, Math.round(nw * cw)); val bh0 = Math.max(4, Math.round(nh * ch))
+            val x0 = Math.round((nx - nw / 2f) * cw); val y0 = Math.round((ny - nh / 2f) * ch)
+            val padX = Math.max(3, Math.round(bw0 * 0.10f)); val padY = Math.max(3, Math.round(bh0 * 0.30f))
+            val ex = Math.max(0, x0 - padX); val ey = Math.max(0, y0 - padY)
+            val ex2 = Math.min(cw, x0 + bw0 + padX); val ey2 = Math.min(ch, y0 + bh0 + padY)
+            val ew = ex2 - ex; val eh = ey2 - ey
+            if (ew < 8 || eh < 6) return null
+            val px = IntArray(ew * eh); b.getPixels(px, 0, ew, ex, ey, ew, eh)
+            val ix0 = Math.max(0, x0 - ex); val iy0 = Math.max(0, y0 - ey)
+            val ix1 = Math.min(ew, ix0 + bw0); val iy1 = Math.min(eh, iy0 + bh0)
+            val rr = ArrayList<Int>(); val gg = ArrayList<Int>(); val bb = ArrayList<Int>()
+            for (yy in 0 until eh) for (xx in 0 until ew) {
+                if (xx >= ix0 && xx < ix1 && yy >= iy0 && yy < iy1) continue
+                val c = px[yy * ew + xx]; rr.add((c shr 16) and 255); gg.add((c shr 8) and 255); bb.add(c and 255)
+            }
+            if (rr.size < 24) return null
+            rr.sort(); gg.sort(); bb.sort()
+            val bgR = rr[rr.size / 2]; val bgG = gg[gg.size / 2]; val bgB = bb[bb.size / 2]
+            val bg = Color.rgb(bgR, bgG, bgB)
+            val ds = ArrayList<IntArray>()   // [المسافة، اللون]
+            for (yy in iy0 until iy1) for (xx in ix0 until ix1) {
+                val c = px[yy * ew + xx]
+                val dr = ((c shr 16) and 255) - bgR; val dg = ((c shr 8) and 255) - bgG; val db = (c and 255) - bgB
+                val d = dr * dr + dg * dg + db * db
+                if (d > 5000) ds.add(intArrayOf(d, c))
+            }
+            if (ds.size < 6) return intArrayOf(bg)
+            ds.sortByDescending { it[0] }
+            val take = Math.max(4, ds.size / 5)
+            var sr = 0L; var sg = 0L; var sbl = 0L
+            for (i in 0 until take) { val c = ds[i][1]; sr += (c shr 16) and 255; sg += (c shr 8) and 255; sbl += c and 255 }
+            val fg = Color.rgb((sr / take).toInt(), (sg / take).toInt(), (sbl / take).toInt())
+            val lb = HybridVis.lum(bg); val lf = HybridVis.lum(fg)
+            return if (Math.abs(lb - lf) >= 60.0) intArrayOf(bg, fg) else intArrayOf(bg)
+        } catch (_: Throwable) { return null }
+    }
+
     private fun sampleBg(b: Bitmap, nx: Float, ny: Float, nw: Float, nh: Float): Int? {
         try {
             val cw = b.width; val ch = b.height
@@ -987,7 +1033,12 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val places = ArrayList<HPlace>()
         for (p in parsed) for (fi in p.frames) {
             val f = sb[fi - 1]
-            places.add(HPlace(f.qk, p.box.withBg(sampleBg(f.bmp, p.box.x, p.box.y, p.box.w, p.box.h))))
+            val bx = p.pos[fi] ?: p.box   // (v1777) مكان خاص بالفريم ده لو الموديل ذكره
+            val st = if (gridRun && !hardOnly()) sampleStyle(f.bmp, bx.x, bx.y, bx.w, bx.h) else null   // (v1777) لون الخلفية والنص من بكسلات الفريم نفسه
+            if (st != null) {
+                val fg = if (st.size > 1 && st[1] != 0) String.format(java.util.Locale.US, "#%06X", st[1] and 0xFFFFFF) else bx.fgHex
+                places.add(HPlace(f.qk, bx.withStyle(String.format(java.util.Locale.US, "#%06X", st[0] and 0xFFFFFF), fg, Math.max(bx.opacity, 88), st[0])))
+            } else places.add(HPlace(f.qk, bx.withBg(sampleBg(f.bmp, bx.x, bx.y, bx.w, bx.h))))
         }
         val noise = ArrayList<String>()
         map.minDisplayQ = if (hardOnly()) (HARD_STEP * 4).toInt() else HybridVis.MIN_DISPLAY_Q   // (v1723 — تقرير كلود ب١) في هاردسب بس أقل مدة عرض ≥ خطوة المسح (٣ث): الترجمة كانت بتظهر ١٫٧٥ث من كل ٣ث
@@ -1010,7 +1061,10 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** (v1775 — بطلب علي) الوضع الجديد: توقيت الشبكة (من ثانية كذا لثانية كذا) عشان كل ترجمة ترجع في مكانها الزمني الصح */
     private fun gridNote(sb: List<QF>): String {
         val a = sb[0].t; val z = sb[sb.size - 1].t + sb[sb.size - 1].span
-        return "🕒 توقيت الشبكة: الشبكة دي من الثانية " + fx(a, 0) + " للثانية " + fx(z, 0) + " من الفيديو — " + sb.size + " صور بالتتابع (فريم كل " + fx(sb[0].span, 0) + " ثانية): من اليسار لليمين ومن أعلى لأسفل. كل خلية = لحظة واحدة ووقتها مكتوب في شريطها وفي القايمة تحت. سجّل كل نص بأرقام الفريمات اللي ظهر فيها بالظبط عشان الترجمة ترجع في مكانها الزمني الصح.\n\n"
+        return "🕒 توقيت الشبكة: الشبكة دي من الثانية " + fx(a, 0) + " للثانية " + fx(z, 0) + " من الفيديو — " + sb.size + " صور بالتتابع (فريم كل " + fx(sb[0].span, 0) + " ثانية): من اليسار لليمين ومن أعلى لأسفل. كل خلية = لحظة واحدة ووقتها مكتوب في شريطها وفي القايمة تحت. سجّل كل نص بأرقام الفريمات اللي ظهر فيها بالظبط عشان الترجمة ترجع في مكانها الزمني الصح.\n"
+            + "📍 دقة المكان: x وy وw وh نسبة جوه الخلية نفسها اللي ظهر فيها النص (مش الشبكة كلها). حدّد الخلية الأول، وبعدين قِس حدود النص بالمسطرة: أرقام ٠.١–٠.٩ مكتوبة على الحافة العليا (أفقي) والحافة اليسرى (رأسي)، والخط السماوي = ٠.٥ بالظبط، وعلامات + عند ٠.٢٥ و٠.٥ و٠.٧٥. النص في أقصى اليسار يعني x قريب من ٠.١ مش ٠.٥.\n"
+            + "↔️ لو مكان النص اختلف (أكتر من ٣٪) من فريم لفريم، سجّل المكان الأساسي في x,y,w,h وأضف الحقل pos: [{\"f\":رقم_الفريم,\"x\":0.0,\"y\":0.0,\"w\":0.0,\"h\":0.0,\"angle\":0}] لكل فريم مكانه مختلف.\n"
+            + "🎨 اللون: bg_hex = لون الخلفية الفعلي حوالين حروف النص بالظبط (مش لون مفترض)، text_hex = لون حروف النص الأصلي بالظبط، وحافظ على has_box وopacity_pct زي الأصل.\n\n"
     }
     private fun buildPrompt(sb: List<QF>, cols: Int, rows: Int): String {
         val list = StringBuilder()
@@ -1034,7 +1088,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** شبكة صورة واحدة من الفريمات: إطار أبيض + علامات مواضع كل 10% (سماوي عند 50%) + شريط سفلي «#رقم  وقت بالمللي» */
     private fun buildGrid(fr: List<QF>): Grid {
         val n = fr.size
-        val cols = Math.max(1, Math.ceil(Math.sqrt(n * (16.0 / 9.0))).toInt())
+        val cols = if (gridRun) Math.max(1, Math.ceil(Math.sqrt(n.toDouble())).toInt()) else Math.max(1, Math.ceil(Math.sqrt(n * (16.0 / 9.0))).toInt())   // (v1777) الجديد: ٣×٣ بدل ٤×٣ — خلايا أكبر
         val rows = Math.ceil(n.toDouble() / cols).toInt()
         val cw = fr[0].bmp.width; val ch = fr[0].bmp.height
         val label = 28; val border = 3; val pad = 6
@@ -1055,7 +1109,33 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             val hb = border / 2f
             c.drawRect(x - hb, y - hb, x - hb + cw + border, y - hb + ch + label + border, stroke)
             c.drawBitmap(f.bmp, x, y, null)
-            for (p in 1..9) {
+            if (gridRun) {   // (v1777) مسطرة أوضح: علامات أطول وأتخن + أرقام على كل ١٠٪ + علامات + عند الأرباع
+                val tl = Math.max(12f, ch / 14f)
+                val lab = Paint(Paint.ANTI_ALIAS_FLAG); lab.textSize = Math.max(11f, ch / 22f); lab.typeface = Typeface.MONOSPACE
+                val pill = Paint(); pill.color = Color.argb(170, 0, 0, 0)
+                for (p in 1..9) {
+                    val pf = p / 10f; val mid = p == 5
+                    tick.color = if (mid) Color.argb(235, 0, 255, 255) else Color.argb(205, 255, 255, 0)
+                    tick.strokeWidth = if (mid) 2.2f else 1.4f
+                    val lx = x + pf * cw; val ly = y + pf * ch
+                    c.drawLine(lx, y, lx, y + tl, tick); c.drawLine(lx, y + ch - tl, lx, y + ch, tick)
+                    c.drawLine(x, ly, x + tl, ly, tick); c.drawLine(x + cw - tl, ly, x + cw, ly, tick)
+                    lab.color = tick.color
+                    val sl = String.format(Locale.US, "%.1f", pf)
+                    lab.textAlign = Paint.Align.CENTER
+                    c.drawRect(lx - lab.textSize, y + tl, lx + lab.textSize, y + tl + lab.textSize + 3f, pill)
+                    c.drawText(sl, lx, y + tl + lab.textSize, lab)
+                    lab.textAlign = Paint.Align.LEFT
+                    c.drawRect(x + tl, ly - lab.textSize / 2f - 1f, x + tl + lab.textSize * 2.2f, ly + lab.textSize / 2f + 2f, pill)
+                    c.drawText(sl, x + tl + 2f, ly + lab.textSize / 3f, lab)
+                }
+                for (qx in intArrayOf(25, 50, 75)) for (qy in intArrayOf(25, 50, 75)) {
+                    val mid2 = qx == 50 && qy == 50
+                    tick.color = if (mid2) Color.argb(235, 0, 255, 255) else Color.argb(170, 255, 255, 0); tick.strokeWidth = 1.2f
+                    val cx = x + qx / 100f * cw; val cy = y + qy / 100f * ch
+                    c.drawLine(cx - 5f, cy, cx + 5f, cy, tick); c.drawLine(cx, cy - 5f, cx, cy + 5f, tick)
+                }
+            } else for (p in 1..9) {
                 val pf = p / 10f
                 val mid = p == 5
                 tick.color = if (mid) Color.argb(217, 0, 255, 255) else Color.argb(140, 255, 255, 0)
@@ -1073,7 +1153,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             c.drawText("#" + (i + 1) + "  " + fx(f.t, 3) + "s", x + cw / 2f, y + ch + label / 2f + 5f, txt)
         }
         val o = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, 88, o)
+        bmp.compress(Bitmap.CompressFormat.JPEG, if (gridRun) 92 else 88, o)
         bmp.recycle()
         return Grid(o.toByteArray(), cols, rows)
     }
@@ -1105,7 +1185,17 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
                 frac(o.optDouble("w", 0.15), 0.15).coerceIn(0.03f, 1f), frac(o.optDouble("h", 0.04), 0.04).coerceIn(0.02f, 0.5f),
                 o.optDouble("angle", 0.0).toFloat().coerceIn(-45f, 45f), og, tr, o.optString("lang"),
                 o.optString("bg_hex"), o.optString("text_hex"), o.optInt("opacity_pct", 80).coerceIn(0, 100), o.optBoolean("has_box"))
-            out.add(HParsed(idx.toList(), box))
+            val pm = HashMap<Int, HBox>()
+            val pa = o.optJSONArray("pos")
+            if (pa != null) for (k in 0 until pa.length()) {   // (v1777) مكان مختلف لكل فريم (اختياري)
+                val po = pa.optJSONObject(k) ?: continue
+                val pf = Math.round(po.optDouble("f", Double.NaN)).toInt()
+                if (pf < 1 || pf > sb.size || !idx.contains(pf)) continue
+                pm[pf] = box.withPos(frac(po.optDouble("x", box.x.toDouble()), box.x.toDouble()), frac(po.optDouble("y", box.y.toDouble()), box.y.toDouble()),
+                    frac(po.optDouble("w", box.w.toDouble()), box.w.toDouble()).coerceIn(0.03f, 1f), frac(po.optDouble("h", box.h.toDouble()), box.h.toDouble()).coerceIn(0.02f, 0.5f),
+                    po.optDouble("angle", box.angle.toDouble()).toFloat().coerceIn(-45f, 45f))
+            }
+            out.add(HParsed(idx.toList(), box, pm))
         }
         return out
     }

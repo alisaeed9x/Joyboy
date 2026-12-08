@@ -16,6 +16,10 @@ class HBox(
     val sampledBg: Int? = null
 ) {
     fun withBg(c: Int?): HBox = HBox(x, y, w, h, angle, original, translated, lang, bgHex, fgHex, opacity, hasBox, c)
+    /** (v1777) نفس النص بمكان خاص بفريم معين */
+    fun withPos(nx: Float, ny: Float, nw: Float, nh: Float, na: Float): HBox = HBox(nx, ny, nw, nh, na, original, translated, lang, bgHex, fgHex, opacity, hasBox, sampledBg)
+    /** (v1777) ألوان مسحوبة من بكسلات الفريم بدل تخمين الموديل */
+    fun withStyle(bg: String, fg: String, op: Int, c: Int?): HBox = HBox(x, y, w, h, angle, original, translated, lang, bg, fg, op, hasBox, c)
 }
 
 /** مقطع زمني (مفتاحه startQ بالربع ثانية) فيه نصوصه */
