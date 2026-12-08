@@ -8528,7 +8528,7 @@ open class PlayerActivity : Activity(), Host {
         // (v185) النتايج بتتحفظ مع الفيديو وبترجع لما تفتحه تاني (المتخفي: من غير حفظ)
         if (!incognito) try { visual.bind(File(File(filesDir, "visual"), Store.keyFor(vid) + ".json")) } catch (e: Throwable) { LogStore.err("Player:visualBind", e) }   // (v287) لو فشل نتايج البصري مش هتتحفظ
         // (v181) الوضع البصري تلقائي: بيشتغل لوحده مع فتح الفيديو لو فيه مفتاح للوضع البصري (ضغطة 👁 بتقفله/تشغّله، ومن الإعدادات تقدر تقفل التلقائي)
-        if (VisualMode.auto() && (EngineRegistry.vision()?.vkeysReady() ?: false) && !incognito) {   // (v1530) البصري التلقائي بيبدأ من مكان التشغيل الحالي — مفيش بدء صامت من الصفر
+        if (VisualMode.auto() && (EngineRegistry.vision()?.plug?.vkeysReady() ?: false) && !incognito) {   // (v1530) البصري التلقائي بيبدأ من مكان التشغيل الحالي — مفيش بدء صامت من الصفر
             visAutoRun = true
             h.postDelayed({ if (!isFinishing && !isDestroyed && !visual.running) { visLog("👁 تشغيل تلقائي مع فتح الفيديو"); visualStart(auto = true) } }, 1200)   // (v1711) تلقائي: تعارض = تخطّي صامت مش سؤال
         }
@@ -10110,7 +10110,7 @@ open class PlayerActivity : Activity(), Host {
             refreshConf("visOnly")   // (v1711)
             val vp = EngineRegistry.vision()
             if (vp == null) { say("🖥 مفيش محرك بيقرا صور"); return false }
-            if (vp.needVKey(this) { h.post { try { startTranslation(StartReq(SourceMode.VISUAL, false, StartDoor.PANEL)) } catch (_: Throwable) {} } }) return false
+            if (vp.plug.needVKey(this) { h.post { try { startTranslation(StartReq(SourceMode.VISUAL, false, StartDoor.PANEL)) } catch (_: Throwable) {} } }) return false
             return true
         } catch (e: Throwable) { LogStore.err("Player:visualKeysOk", e); return false }
     }
