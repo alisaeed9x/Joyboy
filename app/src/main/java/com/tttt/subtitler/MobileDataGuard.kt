@@ -56,7 +56,8 @@ object MobileDataGuard {
 
     private var overlay: View? = null
     private var overlayHost: Activity? = null
-    private var overlayDlg: Dialog? = null   // (v1807) التحذير بقى نافذة Dialog فوق كل الشيتات والدايلوجات والبوب أب
+    private var overlayDlg: Dialog? = null
+    private var reasserting = false   // (v1815) فيه رفعة مطلوبة بالفعل   // (v1807) التحذير بقى نافذة Dialog فوق كل الشيتات والدايلوجات والبوب أب
     private var pulse: ObjectAnimator? = null
 
     // (v1339) خطافات لبوب أب التحديث: نوافذ الـDialog بتترسم فوق الـoverlay ده، فلما الحماية تشتغل بنقفل بوب أب التحديث ونرجّعه بعد «إكمال بالداتا» أو رجوع الواي فاي
@@ -212,7 +213,11 @@ object MobileDataGuard {
 
     /** (v1807) يرجّع التحذير فوق أي نافذة اتفتحت بعده (dismiss + show = آخر نافذة = فوق) */
     fun reassert() {
+        // (v1815) طلب واحد بس في الطريق: عشر شيتات بتفتح ورا بعض مكانوش يعملوا عشر رفعات (وميض) للتحذير
+        if (reasserting) return
+        reasserting = true
         main.postDelayed({
+            reasserting = false
             try {
                 val a = overlayHost ?: return@postDelayed
                 val d = overlayDlg ?: return@postDelayed
