@@ -27,5 +27,6 @@
 -->
 
 ### 2026-12-10
+- اتعمل (تحديث ٢): سيناريو اتجاه البورتريه من علي — السبب `landscape=true` ثابتة في مسارات إعادة الفتح (آخر المشغّلة/سجل/فتح على آخر فيديو/الطابور) + `autoRotDone=true` في `Player.kt:6527` بيمنع التصحيح؛ v1851 زوّدها عبر `PlayQueue.kt:107` · باقي: G1 · G2 (قسم G في `docs/live/claude-player-scenarios.md`).
 - اتعمل (تحديث): راجعت v1849–v1851 — E1 لسه موجود (`LaunchResume.kt:26`) وإصلاح B1 كسر حفظ سرعة السلايدر (`Player.kt:7640` مش بيكتب `speed:$vid`)، + ٦ ملاحظات تانية في قسم F · باقي: F1 · F2 · F4/A5.
 - اتعمل: فحص v1806–v1847 وكتبت ٤٢ سيناريو (منهم v1848: E1 أهمهم — `gone()` معكوسة لـcontent://) مش منطقي في `docs/live/claude-player-scenarios.md` (فرع `claude/scenarios-audit`، صفر تعديل كود) · باقي: تتأكد منهم وتصلّح، الأولوية E1 · A1 · A4/A5 · A13 · B1 · B2 · C1 — التفاصيل في `docs/goals/player-scenarios.md`.
