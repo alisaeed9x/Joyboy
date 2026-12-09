@@ -3434,6 +3434,7 @@ open class PlayerActivity : Activity(), Host {
     lateinit var tvBtn: TextView   // (v619) 📺 ابعت الفيديو للتلفزيون القريب من نفس الثانية — بيظهر مع الشريط (زي 👁) لو في تلفزيون قريب ومش متصل
     private val tvNearCb: () -> Unit = { try { applyChromeFn() } catch (_: Throwable) {} }
     private lateinit var audBtn: View   // (v343) 🎧 حوّل لصوت
+    private lateinit var railCol: View   // (v1844) تلات أزرار على أقصى يسار الشاشة: شاهد أيضاً · اشتراكاتك · اكمل المشاهدة
     private lateinit var modePill: TextView   // (v459) كبسولة عريضة لليوتيوب: «🎧 وضع الصوت / 🎬 وضع الفيديو» — تبديل جوه المشغّل نفسه · (v467) مكانها بقى جوّه صف الكبسولات جنب 👁 مش عايمة لوحدها
     private var badgeRowRef: LinearLayout? = null   // (v467) صف الكبسولات (🔊/👁/النت) — الكبسولة بتتنقل له أول ما يتبني
     private var ytAudioOnly = false
@@ -6233,11 +6234,12 @@ open class PlayerActivity : Activity(), Host {
         val yid = intent.getStringExtra("ytid")
         if (yid != null) {
             val n = try { YtNext.nextAfter(yid) } catch (_: Throwable) { null }
+            // (v1844 — بطلب علي) قايمة الفيديوهات التالية بتظهر في آخر الفيديو دايمًا، مش بس لما التشغيل التلقائي شغّال
+            try { nextPanel?.reveal() } catch (_: Throwable) {}
             if (n != null) {
                 if (Cfg.str("autoplay_next", "1") == "1") {
-                    // (v531) يوتيوب: يستنى ~20 ثانية (yt_next_delay) وفي الأثناء لوحة الفيديوهات القريبة تتفتح، وبعدها يشغّل التالي لوحده
+                    // (v531) يوتيوب: يستنى ~20 ثانية (yt_next_delay) وفي الأثناء لوحة الفيديوهات القريبة مفتوحة، وبعدها يشغّل التالي لوحده
                     showNextUp(n.title, Cfg.int("yt_next_delay", 20).coerceIn(3, 120) * 1000L) { playNextYt(n) }
-                    try { nextPanel?.reveal() } catch (_: Throwable) {}
                 } else playNextYt(n)
             }
             return
@@ -7328,6 +7330,9 @@ open class PlayerActivity : Activity(), Host {
             }
         }
         chromeFrame.addView(fsBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { if (Design.isNew()) setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(6)) else setMargins(0, 0, 0, ui.dp(6)) })
+        // (v1844 — بطلب علي) تلات أزرار على أقصى يسار الشاشة، جوه chromeFrame فبتظهر وتختفي مع أزرار المشغّل ومش موجودة في PiP
+        railCol = PlayerRail.build(ui, { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
+        chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { setMargins(ui.dp(10), 0, 0, 0) })
         // زرار القفل الصغير: بيظهر لما تلمس الشاشة وهي مقفولة
         lockOv = ui.fsCircle("🔒") { setLock(false) }.apply { visibility = View.GONE }
         videoBox.addView(lockOv, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.BOTTOM or Gravity.START).apply { setMargins(ui.dp(22), 0, 0, ui.dp(22)) })
@@ -9323,6 +9328,8 @@ open class PlayerActivity : Activity(), Host {
             h.removeCallbacks(hideChrome); chromeShown = false
             extras.visibility = View.GONE; st.visibility = View.GONE; floatBar.visibility = View.GONE; rotBtn.visibility = View.GONE; batchBtn.visibility = View.GONE; trChipV?.visibility = View.GONE; closeBatchPanel(); closeMiniLog(); probDrawer.visibility = View.GONE; logDrawer.visibility = View.GONE; logHandle.visibility = View.GONE
             fsOnly.forEach { it.visibility = View.GONE }; centerPlay.visibility = View.GONE
+            if (::modePill.isInitialized) modePill.visibility = View.GONE   // (v1844 — بطلب علي) كبسولة «وضع الصوت» مش بتظهر في PiP: الزرار المستدير 🎧 هو اللي شايل الوظيفة
+            try { nextPanel?.setSuppressed(true) } catch (_: Throwable) {}   // (v1844) قايمة «التالي» ممنوعة جوه PiP
             visOv.showBoxes(emptyList())
             val lp = videoBoxRef.layoutParams as LinearLayout.LayoutParams; lp.height = -1; lp.setMargins(0, 0, 0, 0); videoBoxRef.layoutParams = lp; fsBtnV.visibility = View.GONE
             videoBoxRef.findViewWithTag<View>("chromeFrame")?.visibility = View.GONE
@@ -9334,8 +9341,10 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Exception) { LogStore.err("Main:2266", e) } }
         else {
             pipOv?.hide(); pipOv = null
+            try { nextPanel?.setSuppressed(false) } catch (_: Throwable) {}   // (v1844) رجعت من PiP: اللوحة مسموحة تاني
             sub.suppressed = false; curIdx = -2; applyCard()
             applyFull(wantFull())
+            try { applyChromeFn() } catch (_: Throwable) {}   // (v1844) رجوع الأزرار (ومنها كبسولة الوضع) لحالتها بعد الخروج من PiP
             // لو الخروج من PiP كان بالـ ✕ (الأكتيفيتي مش ظاهرة) نقفل الفيديو ونخرج؛ لو كان توسيع، onResume بيلغي الفحص
             h.removeCallbacks(pipExitCheck); h.postDelayed(pipExitCheck, 1000)   // (v1364) مهلة أوسع + شرط stoppedNow
         }
@@ -9559,6 +9568,36 @@ open class PlayerActivity : Activity(), Host {
             }
         }.apply { isDaemon = true }.start()
     }
+
+    // ===== (v1844 — بطلب علي) تلات أزرار على أقصى يسار المشغّل: شاهد أيضاً · اشتراكاتك · اكمل المشاهدة =====
+    /** «شاهد أيضاً»: يوتيوب من نفس مصدر لوحة «التالي»، والمحلي باقي فيديوهات نفس الفولدر */
+    private fun showSeeAlso() {
+        val yid = intent.getStringExtra("ytid")
+        if (yid != null && yid.length == 11) { PlayerRail.showYtNext(this, ui, th, yid) { n -> playNextYt(n) }; return }
+        val sib = libSibs()
+        if (sib == null) { Notice.show(this, "«شاهد أيضاً»: الفيديو ده مش من مكتبة الجهاز", 2600L); return }
+        PlayerRail.showLocal(this, ui, th, uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
+    }
+    /** «اشتراكاتك»: فيديوهات الاشتراكات — بتتفتح في نفس المشغّل */
+    private fun showSubsSheet() {
+        PlayerRail.showSubs(this, ui, th) { n -> playNextYt(n) }
+    }
+    /** «اكمل المشاهدة»: يوتيوب + متصفح + محلي بترتيب آخر مشاهدة */
+    private fun showContinueSheet() {
+        PlayerRail.showContinue(this, ui, th) { r -> openRailRecent(r) }
+    }
+    /** فتح فيديو من قايمة «اكمل المشاهدة»: يوتيوب بالمعرّف، والملف المحلي بنفس المشغّل، واللينك بمسار اللينك المعتاد */
+    private fun openRailRecent(r: Recent) {
+        val yid = Recents.ytIdOf(r)
+        try {
+            when {
+                yid != null -> playNextYt(NpItem(yid, r.title, "", "", "", 0L, 0L, "", 0, "https://www.youtube.com/watch?v=" + yid))
+                r.uri.isNotEmpty() -> { say("▶ " + r.title); swapVideo(Uri.parse(r.uri)) }
+                else -> startActivity(Intent(this, javaClass).pipTask(this).apply { putExtra("url", r.url); putExtra("title", r.title) })
+            }
+        } catch (e: Throwable) { LogStore.err("Player:railRecent", e); Notice.show(this, "ما قدرتش أفتح الفيديو ده", 2600L) }
+    }
+
     @Suppress("DEPRECATION")
     /** (v343) 🎧 حوّل لصوت: بنقفل الفيديو (بيحفظ مكانه) ونفتح نفس الفيديو في مشغّل الموسيقى من نفس المكان */
     fun switchToAudio() {

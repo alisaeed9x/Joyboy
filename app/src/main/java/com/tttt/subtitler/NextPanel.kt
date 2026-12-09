@@ -150,9 +150,17 @@ class NextPanel(
 
     private var chromeOn = false
     private var wantOpen = false
+    private var suppressed = false
+
+    /** (v1844 — بطلب علي) في PiP اللوحة ممنوعة تظهر خالص: بتختفي، ولو الفيديو خلص والنافذة صغيرة مش بتتفتح */
+    fun setSuppressed(b: Boolean) {
+        suppressed = b
+        if (b) { wantOpen = false; hide() }
+    }
 
     /** (v531) لما الفيديو يخلص: اظهر لوحة الفيديوهات القريبة مفتوحة (وحمّلها لو لسه) من غير ما تنتظر لمسة */
     fun reveal() {
+        if (suppressed) return
         chromeOn = true
         if (!loaded) { wantOpen = true; load(); return }
         if (st == S.HIDDEN) show()
@@ -162,11 +170,13 @@ class NextPanel(
     /** بيتنادى من applyChromeFn: الشريط ظهر/اختفى */
     fun onChrome(on: Boolean) {
         chromeOn = on
+        if (suppressed) { hide(); return }
         if (on) { if (st == S.HIDDEN) { if (loaded) show() else load() } }
         else if (st != S.HIDDEN) hide()
     }
 
     private fun show() {
+        if (suppressed) return
         if (items.none { it.id != curId }) return
         anim?.cancel(); st = S.PEEK
         stripScroll.visibility = View.GONE; handleTv.visibility = View.GONE; handleH(peekH())
