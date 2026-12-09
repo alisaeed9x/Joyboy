@@ -1769,7 +1769,7 @@ class BrowserActivity : Activity() {
     private fun exportBookmarks() {
         val l = BrowserStore.bookmarks(this)
         if (l.isEmpty()) { Notice.show(this, "⭐ مفيش مفضلة تتصدّر", 1800L); return }
-        fun esc(x: String) = x.replace("&", "&amp;").replace(""", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+        fun esc(x: String) = x.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
         val sb = StringBuilder("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n")
         for (e in l) sb.append("    <DT><A HREF=\"").append(esc(e.url)).append("\" ADD_DATE=\"").append(e.time / 1000).append("\">").append(esc(e.title.ifBlank { e.url })).append("</A>\n")
         sb.append("</DL><p>\n")
