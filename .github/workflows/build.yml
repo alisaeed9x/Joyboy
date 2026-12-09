@@ -260,7 +260,7 @@ jobs:
             echo "::warning title=DETEKT_SKIPPED::تنزيل detekt فشل — اتخطّى (تقرير بس)"
             exit 0
           fi
-          java -jar "/tmp/$JAR" --input app/src/main/java --build-upon-default-config --report "txt:/tmp/detekt.txt" --report "xml:/tmp/detekt.xml" > /tmp/detekt-out.txt 2>&1 || true
+          java -jar "/tmp/$JAR" --input app/src/main/java --config detekt.yml --build-upon-default-config --report "txt:/tmp/detekt.txt" --report "xml:/tmp/detekt.xml" > /tmp/detekt-out.txt 2>&1 || true
           tail -5 /tmp/detekt-out.txt || true
           if [ -f /tmp/detekt.txt ]; then
             cp /tmp/detekt.txt detekt-report.txt

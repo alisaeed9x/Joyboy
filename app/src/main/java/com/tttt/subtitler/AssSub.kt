@@ -161,20 +161,31 @@ object AssSub {
             val a = ensureLib() ?: return null
             val k = keyOf(boxes, w, h)
             if (k != key || rend == null || track == null || w != rw || h != rh) {
-                track?.release()
+                // (v1820) بنعيد استخدام المشغّل لو المقاس ما اتغيّرش: كل سطر ترجمة جديد كان بيفك ويبني مشغّل libass من الأول
+                val sizeSame = rend != null && w == rw && h == rh
+                try { track?.release() } catch (_: Throwable) {}
                 track = null
-                rend?.release()
-                rend = null
                 val tr = a.createTrack()
                 val bytes = scriptOf(boxes, w, h).toByteArray(Charsets.UTF_8)
                 tr.readBuffer(bytes, 0, bytes.size)
-                val rd = a.createRender()
-                rd.setFrameSize(w, h)
-                rd.setStorageSize(w, h)
-                rd.setCacheLimit(1024, 16)
-                rd.setTrack(tr)
+                if (sizeSame) {
+                    try { rend?.setTrack(tr) } catch (_: Throwable) {
+                        try { rend?.release() } catch (_: Throwable) {}
+                        rend = null
+                    }
+                } else {
+                    try { rend?.release() } catch (_: Throwable) {}
+                    rend = null
+                }
+                if (rend == null) {
+                    val rd = a.createRender()
+                    rd.setFrameSize(w, h)
+                    rd.setStorageSize(w, h)
+                    rd.setCacheLimit(1024, 16)
+                    rd.setTrack(tr)
+                    rend = rd
+                }
                 track = tr
-                rend = rd
                 key = k
                 rw = w
                 rh = h

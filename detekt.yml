@@ -1,0 +1,8 @@
+# إعداد detekt — تقرير بس في CI (قرار علي ٢:١٠م و٢:٣٥م)
+# القاعدتين دول أسلوب كود بحت وبيغطّوا على المشاكل الحقيقية، فمقفولين.
+# الباقي شغّال زي الافتراضي (TooGenericExceptionCaught · CyclomaticComplexMethod · EmptyElseBlock · NestedBlockDepth · ComplexCondition …)
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false
