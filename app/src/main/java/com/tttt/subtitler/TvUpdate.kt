@@ -330,7 +330,13 @@ object TvLinkUi {
             }
             val addr = TvLink.address()
             col.addView(ui.text(if (addr.isEmpty()) "⚠ مش متصل بواي فاي" else "عنوان التلفزيون: $addr", 14f, th.muted))
-            col.addView(ui.text("افتح Subtitler على الموبايل (أيقونة «ريموت التلفزيون») — هيلاقي التلفزيون لوحده. أي موبايل جديد بيطلب الكود الجاي تحت (أو بيظهر على الشاشة أول ما يحاول).", 13f, th.text).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) })
+            col.addView(ui.text("افتح Subtitler على الموبايل (أيقونة «ريموت التلفزيون») — هيلاقي التلفزيون لوحده. أي موبايل جديد بيتقرن تلقائي من غير أي موافقة على الشاشة.", 13f, th.text).apply { setPadding(0, ui.dp(8), 0, ui.dp(4)) })
+            // (v1806 — قرار علي ١٠:٠٩ص) اقتران تلقائي بدون أي دوسة على الشاشة (ممكن ميكونش معاه ريموت التلفزيون)؛ الكود تأمين اختياري
+            col.addView(ui.switchRow("🔐 اقتران بكود إجباري (تأمين)", Cfg.str("tvlink_need_code", "0") == "1") { v ->
+                Cfg.put("tvlink_need_code", if (v) "1" else "0")
+                Notice.show(a, if (v) "🔐 الاقتران بقى بكود من الشاشة" else "📱 الاقتران تلقائي (بدون كود)", 2400L)
+            })
+            col.addView(ui.noHint().apply { setPadding(0, 0, 0, ui.dp(6)) })
             col.addView(ui.text("كود إقران موبايل جديد (10 دقايق):", 13f, th.muted))
             col.addView(ui.text(code, 30f, th.primary, true).apply { setPadding(0, ui.dp(4), 0, ui.dp(10)) })
             // (v598) QR للاقتران لو الاتصال التلقائي فشل: الموبايل ← ريموت التلفزيون ← «📷 امسح QR»

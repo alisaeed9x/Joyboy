@@ -302,10 +302,6 @@ object TvLink {
         if (!rm.announced) { rm.announced = true; notice("📱 الريموت «" + rm.name + "» اتصل") }
     }
 
-    /** (v1785 — تدقيق2-1) اقتران بانتظار موافقة الشاشة: 0 سائل · 1 اتسمح · 2 اترفض */
-    private class PendingPair(var state: Int, var until: Long)
-    private val pendingPairs = HashMap<String, PendingPair>()
-
     private fun pair(r: HttpReq): HttpRes {
         val now = System.currentTimeMillis()
         if (now < lockUntil) return err(403, "locked")
@@ -316,40 +312,10 @@ object TvLink {
         // (v585 / C2) الكود إجباري حتى لأول ريموت: اللي على نفس الشبكة لازم يشوف الكود على شاشة التلفزيون
         // (v598) اقتران من غير كود (الافتراضي): الموبايل بيختار التلفزيون ويتصل. للرجوع للكود الإجباري: Cfg «tvlink_need_code» = 1
         val strict = Cfg.str("tvlink_need_code", "0") == "1"
+        // (v1806 — قرار علي ١٠:٠٩ص) اقتران تلقائي: مفيش أي موافقة على شاشة التلفزيون (ممكن ميكونش معاه ريموت أصلًا).
+        //   التأمين الاختياري = كود الإقران (tvlink_need_code=1 من شاشة «📱 ريموت الموبايل») أو قفل/مسح الريموتات من نفس الشاشة.
         if (!codeOk && !strict && code.isEmpty()) {
-            // (v1785 — تدقيق2-1) الاقتران من غير كود بقى محتاج موافقة على شاشة التلفزيون (رفض تلقائي بعد ٣٠ ثانية صمت)
-            var pp = synchronized(pendingPairs) { pendingPairs[id] }
-            if (pp != null && now >= pp.until) {
-                if (pp.state == 0) { pp.state = 2; pp.until = now + 60000L }   // ماحدش رد على الشاشة = رفض
-                else { synchronized(pendingPairs) { pendingPairs.remove(id) }; pp = null }
-            }
-            if (pp != null) {
-                when (pp.state) {
-                    0 -> return err(403, "pending")
-                    1 -> { synchronized(pendingPairs) { pendingPairs.remove(id) } }
-                    else -> return err(403, "rejected")
-                }
-            } else {
-                val a = top?.get()
-                if (a == null || a.isFinishing || a.isDestroyed) {   // مفيش شاشة تسأل عليها: ارجع للكود
-                    if (now - lastCodeShown > 8000L) {
-                        lastCodeShown = now
-                        val c = if (pairCode.isNotEmpty() && now < pairCodeUntil) pairCode else newCode()
-                        notice("🔐 كود إقران الموبايل: $c", 12000L)
-                    }
-                    return err(403, "need_code")
-                }
-                synchronized(pendingPairs) { pendingPairs[id] = PendingPair(0, now + 30000L) }
-                h.post {
-                    try {
-                        LaneKeys.ask(a, "📱 «$nm» عايز يقترن بالتلفزيون — تسمح؟") { yes ->
-                            synchronized(pendingPairs) { pendingPairs[id] = PendingPair(if (yes) 1 else 2, System.currentTimeMillis() + (if (yes) 20000L else 60000L)) }
-                            notice(if (yes) "✅ اتسمح لـ«$nm» — كمّل من الموبايل" else "🚫 اترفض اقتران «$nm»")
-                        }
-                    } catch (_: Throwable) { synchronized(pendingPairs) { pendingPairs[id] = PendingPair(2, System.currentTimeMillis() + 60000L) } }
-                }
-                return err(403, "pending")
-            }
+            LogStore.add("📱 اقتران تلقائي بدون كود لـ«" + nm + "»")   // (v1806) مفيش انتظار ومفيش دوسة على الشاشة
         }
         else if (!codeOk) {
             if (code.isNotEmpty()) { badTries++; if (badTries >= 8) { badTries = 0; lockUntil = now + 60000L } }
