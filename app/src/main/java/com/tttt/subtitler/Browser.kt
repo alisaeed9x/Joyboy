@@ -2260,7 +2260,7 @@ class BrowserActivity : Activity() {
 
     /** (v1789) 🌐 ترجم الصفحة دي: نسخة مترجمة للعربي في تبويب جديد (ترجمة جوجل — للصفحات العامة) */
     private fun translatePage() {
-        val u = url
+        val u = tabs.getOrNull(curIdx)?.let { it.wv?.url ?: it.url } ?: ""
         if (u.isBlank() || u.startsWith("data:") || u.startsWith("file:") || u.startsWith("about:") || BrowserSaver.isArchive(u)) { Notice.show(this, "❌ الصفحة دي مش قابلة للترجمة", 1800L); return }
         newTab("https://translate.google.com/translate?sl=auto&tl=ar&u=" + Uri.encode(u), switchTo = true)
         Notice.show(this, "🌐 جاري فتح النسخة المترجمة للعربي…", 1800L)
