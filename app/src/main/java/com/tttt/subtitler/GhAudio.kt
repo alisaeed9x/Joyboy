@@ -401,7 +401,7 @@ object FullAudio {
     }
 
     /** بديل أضمن: AAC-LC 32k مونو في m4a (MediaMuxer) — كوديك إجباري في أي أندرويد. */
-    private class AacM4a(out: File, rate: Int) : PcmOut {
+    private class AacM4a(out: File, private val rate: Int) : PcmOut {
         private val enc: MediaCodec
         private val mux = MediaMuxer(out.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         private var track = -1

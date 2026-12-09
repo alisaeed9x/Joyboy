@@ -172,7 +172,8 @@ object AdBlock {
         "mopub.com", "inmobi.com", "smaato.net", "startapp.com", "chartboost.com", "ironsrc.com", "vungle.com", "liftoff.io", "tapjoy.com",
         "pubmine.com", "adnetworkperformance.com", "cdn4ads.com", "adxpansion.com", "s0-greate.net", "go.oclasrv.com", "oclasrv.com", "tzegilo.com")
     private val PATH = Regex("(/popunder|/pop\\.js|/adserver|/banner_ads|/prebid|/vast\\.xml|/vast\\.php|/vmap|/vpaid|/afu\\.php|/adclick|/clickunder|/inpagepush|/ntf\\.js|/preroll|/midroll|/adtag|/pagead/|/adsbygoogle|/ads\\.js)", RegexOption.IGNORE_CASE)
-    /** (v1581) دومينات EasyList/EasyPrivacy المُقطّرة (~95 ألف دومين في assets/ad_hosts.txt): بتتحمّل مرة واحدة في الخلفية؛ قبل ما تخلص بيشتغل بالقايمة المدمجة فوق */
+    /** (v1581) دومينات EasyList/EasyPrivacy المُقطّرة (~95 ألف دومين في assets/ad_hosts.txt): بتتحمّل مرة واحدة في الخلفية.
+     *  (v1786) اتدمجت معاها قايمة HaGeZi Multi LIGHT (~157 ألف دومين إضافي — GPLv3، github.com/hagezi/dns-blocklists): المجموع ~224 ألف. الخلفية؛ قبل ما تخلص بيشتغل بالقايمة المدمجة فوق */
     @Volatile private var easy: Set<String>? = null
     fun init(ctx: android.content.Context) {
         if (easy != null) return
@@ -181,7 +182,7 @@ object AdBlock {
                 val s = HashSet<String>(100000)
                 ctx.assets.open("ad_hosts.txt").bufferedReader().forEachLine { val h = it.trim(); if (h.isNotEmpty()) s.add(h) }
                 easy = s
-                LogStore.add("🛡 مانع الإعلانات: اتحمّلت " + s.size + " دومين من قوائم EasyList")
+                LogStore.add("🛡 مانع الإعلانات: اتحمّلت " + s.size + " دومين (EasyList + HaGeZi)")
             } catch (e: Throwable) { LogStore.err("AdBlock:init", e) }
         }.apply { isDaemon = true }.start()
     }
