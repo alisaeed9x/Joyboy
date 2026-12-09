@@ -108,6 +108,8 @@ object ResumeAsk {
             val host = a.findViewById<android.view.ViewGroup>(android.R.id.content) as android.widget.FrameLayout
             host.addView(root, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(if (big) 120 else 110) })
             bar = root
+            root.isFocusable = true; root.isFocusableInTouchMode = true
+            root.setOnKeyListener { _, kc, ev -> if (kc == android.view.KeyEvent.KEYCODE_BACK && ev.action == android.view.KeyEvent.ACTION_UP) { finish(false); true } else false }   // (v1784 — تدقيق 3) زرار الرجوع في التلفزيون يقفل الشريط مش المشغل
             try { Motion.fadeSlideIn(root, 0f, 26f * dd, 280L) } catch (_: Throwable) {}
             bResume.requestFocus()
             val r = object : Runnable {

@@ -2877,13 +2877,13 @@ open class PlayerActivity : Activity(), Host {
     }
     /** بدء/استكمال مسار واحد. fresh = من الأول (القديم بيتحفظ في 🗂 للصوتي) */
     private fun laneStart(lane: String, fresh: Boolean = false, keepAudio: Boolean = false) {
-        laneStartSnap[lane] = TrState.laneSnapshot(lane); laneAskFor = ""
+        laneAskFor = ""
+        if (lane == TrPure.AUDIO) laneEnsureAudio() else laneEnsureVisual()
+        laneStartSnap[lane] = TrState.laneSnapshot(lane)   // (v1784 — تدقيق 2) اللقطة بعد ضبط المحرك عشان لو اتبدل ما يطلعش تحذير «اتغيّرت» غلط
         laneLogStart(lane, fresh)
         if (lane == TrPure.AUDIO) {
-            laneEnsureAudio()
             startTranslation(StartReq(SourceMode.AUDIO, false, StartDoor.BUTTON, if (fresh) Redo(RedoKind.ALL, 0, redoKeep) else null))
         } else {
-            laneEnsureVisual()
             if (!fresh && lanePaused(TrPure.VISUAL)) { visual.paused = false; updateTr(); laneRefreshTitle(); return }
             val keep = keepAudio || laneRunning(TrPure.AUDIO) || lanePaused(TrPure.AUDIO)
             startTranslation(StartReq(SourceMode.VISUAL, false, StartDoor.RUN_VISUAL, if (fresh) Redo(RedoKind.ALL, 0, true, "🔄 بترجم الشاشة من الأول…") else null, false, false, keep))
@@ -2893,10 +2893,11 @@ open class PlayerActivity : Activity(), Host {
     private fun lanePause(lane: String) {
         if (lane == TrPure.VISUAL) { if (::visual.isInitialized && visual.running) { visual.paused = true; updateTr() } } else pauseTranslate()
     }
-    private fun laneStop(lane: String) {
+    private fun laneStop(lane: String, then: (() -> Unit)? = null) {
         try {
             if (lane == TrPure.VISUAL) { if (::visual.isInitialized && visual.running) { visual.stop(); visOv.showBoxes(emptyList()); visLog("⏹ مسار الشاشة اتوقف"); updateTr() } }
-            else if (!remote && ::engine.isInitialized && engineStarted) cancelTranslate()
+            else if (!remote && ::engine.isInitialized && engineStarted) { cancelTranslate { try { then?.invoke() } catch (e: Throwable) { LogStore.err("Player:laneStopThen", e) } }; return }   // (v1784 — تدقيق 1) «طبّق من الأول»: الاستمرار بعد ما الإلغاء يخلص مش قبله (كان بوابة «بلغي» بترفض الابدأ)
+            try { then?.invoke() } catch (e: Throwable) { LogStore.err("Player:laneStopThen", e) }
         } catch (e: Throwable) { LogStore.err("Player:laneStop", e) }
     }
     private fun laneStopAll() { laneStop(TrPure.AUDIO); laneStop(TrPure.VISUAL) }
@@ -2930,10 +2931,10 @@ open class PlayerActivity : Activity(), Host {
             for ((k, ln) in lanes.withIndex()) {
                 val fr = fresh[ln] == true
                 val run: () -> Unit = {
-                    if (laneChangedLive(ln)) { if (fr) { laneStop(ln); laneStart(ln, true, both) } else laneStartSnap[ln] = TrState.laneSnapshot(ln) }
+                    if (laneChangedLive(ln)) { if (fr) laneStop(ln) { if (!isFinishing && !isDestroyed) laneStart(ln, true, both) } else laneStartSnap[ln] = TrState.laneSnapshot(ln) }   // (v1784 — تدقيق 1) الابدأ بعد ما الإلغاء يخلص فعلًا مش قبله
                     else laneStart(ln, fr, both)
                 }
-                if (k == 0) run() else h.postDelayed({ if (!isFinishing && !isDestroyed) run() }, 700L * k)
+                if (k == 0) run() else h.postDelayed({ if (!isFinishing && !isDestroyed) run() else LogStore.add("🚦 طبّق: اتخطّت إعادة تشغيل المسار التاني — المشغل اتقفل") }, 700L * k)   // (v1784 — تدقيق 9)
             }
         }
         if (ask.isEmpty()) { closeMain(); h.post { go(emptyMap()) }; return }
@@ -3036,7 +3037,7 @@ open class PlayerActivity : Activity(), Host {
                     val (lb, ok) = items.getOrNull(curM) ?: items[0]
                     out.add(TrRow("الموديل", items.joinToString(" · ") { it.first }, lb + (if (ok) " · منزّل" else " · ⬇"), onClick = {
                         val ready = items.withIndex().filter { it.value.second }.map { it.index }
-                        if (ready.isEmpty()) { try { KitModelAsk.after = { again() }; plug.needModel(this) } catch (_: Throwable) {} }
+                        if (ready.isEmpty()) { try { KitModelAsk.after = { again() }; if (!plug.needModel(this)) KitModelAsk.after = null } catch (_: Throwable) {} }   // (v1784 — تدقيق 5)
                         else { val nx = ready.firstOrNull { it > curM } ?: ready[0]; EngineRegistry.setChoice("model", nx)?.let { m -> say(m) }; again() }
                     }))
                 } else if (plug.hasModelChoice) out.add(TrRow("الموديل", "اختيار من قايمة المحرك", try { plug.modelName() } catch (_: Throwable) { "" }, onClick = { closeSheet(); h.post { modelsPick() } }))
@@ -3175,7 +3176,7 @@ open class PlayerActivity : Activity(), Host {
             val pl = EngineRegistry.current()
             val block = try { EngineRegistry.startBlockReason(pl) } catch (_: Throwable) { null }   // (v1555) قرار المنع من البوابة الموحدة — الشاشات هنا بتعرضه بس
             if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
-            if (block == "model" && try { KitModelAsk.after = { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } }; pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:needModel", e); false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
+            if (block == "model" && try { KitModelAsk.after = { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } }; val nm = pl.needModel(this); if (!nm) KitModelAsk.after = null; nm } catch (e: Throwable) { LogStore.err("Player:needModel", e); KitModelAsk.after = null; false })   // (v1784 — تدقيق 5) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
         }
         // (v1566 — بند ٩) محرك على الجهاز وفيه أكتر من موديل منزّل: اختيار الموديل/اللغة قبل البدء — مفيش بدء صامت بموديل افتراضي
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "") + " · باب=" + req.door + (if (auto) " · تلقائي" else "")) } catch (_: Throwable) {}
@@ -8491,7 +8492,7 @@ open class PlayerActivity : Activity(), Host {
                 LogStore.add("⛔ بدء المحرك اتمنع (" + block + ") — " + pl.label())
                 if (fromUser) runOnUiThread {
                     if (block == "key") try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } } } catch (e: Throwable) { LogStore.err("Player:gateKey", e) }
-                    else try { KitModelAsk.after = { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } }; pl.needModel(this) } catch (e: Throwable) { LogStore.err("Player:gateModel", e) }
+                    else try { KitModelAsk.after = { h.post { if (!isFinishing && !isDestroyed) beginTranslate() } }; if (!pl.needModel(this)) KitModelAsk.after = null } catch (e: Throwable) { LogStore.err("Player:gateModel", e); KitModelAsk.after = null }   // (v1784 — تدقيق 5)
                 } else try { Notice.show(this, if (block == "key") "🔑 " + pl.nameAr + " محتاج مفتاح — الترجمة مابدأتش" else "⬇ موديل " + pl.nameAr + " مش منزّل — الترجمة مابدأتش", 3200L) } catch (_: Throwable) {}
                 return
             }
@@ -10121,7 +10122,7 @@ open class PlayerActivity : Activity(), Host {
             LogStore.add("🚦 بدء " + kindLabel(want) + " والشغّال " + kindLabel(running))
             if (auto) return true
             if ("file" in conflict || ("task" in conflict && !taskCancellable)) { say("⏳ فيه " + kindLabel(conflict) + " شغّالة — استنى تخلص الأول"); return true }
-            if ("task" in conflict) { stopTask { h.post { again() } }; say("⏹ وقّفت الـOCR"); return true }
+            if ("task" in conflict) { stopTask { h.post { again() } }; say("⏳ مستني الـOCR يخلص عشان أبدأ…"); return true }   // (v1784 — تدقيق 4) الرسالة القديمة كانت بتقول «وقّفته» وهو بيكمّل لحد ما يخلص
         }
         if ("visual" in want) visHidden = false
         if ("audio" in want && audHidden) { audHidden = false; try { if (!ccOn) ccToggleFn() } catch (_: Throwable) {} }

@@ -1023,6 +1023,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     /** بيحط نتيجة مجموعة في الخريطة ويسجّل في اللوج */
     private fun applyResult(sb: List<QF>, parsedIn: List<HParsed>) {
+        if (paused) { lg("⏸ تجاهل نتيجة وصلت والمسح متوقف مؤقتًا"); return }   // (v1784 — تدقيق 8) نتايج راحة وهي متوقفة كانت بتطبق
         var parsed = parsedIn
         if (hardOnly()) {   // (v1720 — ملف مهمة علي، مشكلة ١) فلتر الموضع في الكود: المقبول بس نصوص شريط الترجمة — اللافتات والعناوين بتتجاهل وتتسجّل
             val kept = ArrayList<HParsed>(parsed.size)

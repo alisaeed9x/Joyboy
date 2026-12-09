@@ -58,7 +58,8 @@ object Onboarding {
             ui.button("💾 حفظ وابدأ", true) {
                 val mk = gem.text.toString().trim()
                 if (mk.isNotEmpty() && (try { EngineRegistry.current().keyLane(mk) } catch (_: Throwable) { 0 }) == 2) {   // (v1780) المفتاح محطوط في مسار الشاشة: سؤال نعم/لأ
-                    LaneKeys.ask(act, "المفتاح محطوط في الوضع التاني، يتمسح من هناك؟") { yes -> if (yes && (try { EngineRegistry.current().moveKey(mk, false) } catch (_: Throwable) { false })) { Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ المفتاح اتجهز — ابدأ الترجمة", 3000L) } }
+                    LaneKeys.ask(act, "المفتاح محطوط في الوضع التاني، يتمسح من هناك؟") { yes -> if (yes && (try { EngineRegistry.current().moveKey(mk, false) } catch (_: Throwable) { false })) { Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ المفتاح اتجهز — ابدأ الترجمة", 3000L) } else Notice.show(act, "سيبت المفتاح في وضع الشاشة — عدّل حرف منه أو امسحه من الإعدادات", 2800L) }
+
                     return@button
                 }
                 if (!save()) { Notice.show(act, "ضيف مفتاح ${EngineRegistry.nm} الأول", 2400L); return@button }
