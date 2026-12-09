@@ -1764,12 +1764,34 @@ class BrowserActivity : Activity() {
         try { d.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) } catch (_: Throwable) {}
         render(); d.show()
     }
+
+    /** (v1791) 📤 تصدير المفضلة كملف HTML (صيغة المتصفحات القياسية) في التنزيلات/Subtitler */
+    private fun exportBookmarks() {
+        val l = BrowserStore.bookmarks(this)
+        if (l.isEmpty()) { Notice.show(this, "⭐ مفيش مفضلة تتصدّر", 1800L); return }
+        fun esc(x: String) = x.replace("&", "&amp;").replace(""", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+        val sb = StringBuilder("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n")
+        for (e in l) sb.append("    <DT><A HREF=\"").append(esc(e.url)).append("\" ADD_DATE=\"").append(e.time / 1000).append("\">").append(esc(e.title.ifBlank { e.url })).append("</A>\n")
+        sb.append("</DL><p>\n")
+        try {
+            val name = "joyboy-bookmarks-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".html"
+            val cv = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/html")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Subtitler")
+            }
+            val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
+            if (uri != null) { contentResolver.openOutputStream(uri)?.use { it.write(sb.toString().toByteArray(Charsets.UTF_8)) }; Notice.show(this, "📤 اتصدّرت " + l.size + " مفضلة — الملف في التنزيلات/Subtitler", 2600L) }
+            else Notice.show(this, "❌ مش قادر أحفظ الملف", 2000L)
+        } catch (t: Throwable) { Notice.show(this, "❌ فشل تصدير المفضلة", 2000L) }
+    }
     private fun showBookmarks() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         lateinit var d: Dialog
         fun render() {
             box.removeAllViews()
             val l = BrowserStore.bookmarks(this)
+            if (l.isNotEmpty()) box.addView(ui.button("📤 تصدير المفضلة (ملف HTML يشتغل مع أي متصفح)") { exportBookmarks() })   // (v1791)
             if (l.isEmpty()) box.addView(ui.text("مفيش مفضلة لسه — من ⋮ دوس «ضيف للمفضلة»", 13f, th.muted))
             for (e in l) box.addView(entryRow(e, { d.dismiss(); load(e.url) }, { BrowserStore.removeMark(this, e); render() }))
         }
