@@ -1327,6 +1327,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
     private var assW = 0; private var assH = 0
     private var assImgs: List<io.github.peerless2012.ass.AssTex>? = null   // (v1808) صورة الهارد سب متخزّنة لحد ما النصوص/المقاس يتغيّروا (مفيش بناء مفتاح كل فريم)
     private var assBoxes: List<VisBox> = emptyList()
+    private var diagAt = 0L   // (v1812) تشخيص: حالة الرسم في اللوج كل ٦ ثواني
     private val assDst = RectF()   // (v1811) مستطيل الرسم لما نحتاج نكبّر صورة الهارد سب
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
     /** (v1560 — طلب علي) فيدينج نضيف وسريع: كل صندوق ليه أنيميشن ظهور/اختفاء بتوقيت الساعة (مش بنبض الـtick اللي كان بيدّي خطوة أو اتنين) — النص والخلفية بيتلاشوا مع بعض بـ ١٦٠ مللي */
@@ -1393,6 +1394,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         val r = area(); val d = resources.displayMetrics.density
         if (r.width() < 20f || r.height() < 20f) return
         val now = android.os.SystemClock.uptimeMillis()
+        if (now - diagAt > 6000L) { diagAt = now; try { LogStore.add("🖥 رسم البصري: " + anims.size + " صندوق · libass=" + libassHard + (if (AssSub.failed) " (فشل: " + AssSub.reason + ")" else "") + " · المنطقة " + r.width().toInt() + "×" + r.height().toInt() + " · أول نص: " + (anims.values.firstOrNull()?.box?.translated ?: "").take(30)) } catch (_: Throwable) {} }
         if (libassHard && drawLibass(c, r, now)) return   // (v1804) هارد سب بـlibass — لو فشل بنكمل بالرسم القديم
         val occupied = ArrayList<RectF>(anims.size)   // (v1544) منع تكدس الصناديق فوق بعض
         if (reserveBottom) occupied.add(RectF(r.left, r.bottom - r.height() * 0.2f, r.right, r.bottom))   // (v1766) مكان سطر الصوتي
