@@ -154,6 +154,7 @@ class LibraryUi(
     private var nodeIdx: Map<String, FolderItem> = emptyMap()
     private var gridOn: Boolean? = null
     private lateinit var gridBtn: TextView
+    private var dlgRef: android.app.Dialog? = null   // (v1836) مرجع نافذة المكرر (بتتقفل قبل ما يفتح تأكيد الحذف)
     private lateinit var distBtn: TextView   // (v460) بقى فيلد عشان القايمة الجانبية تزامن أيقونته
     private lateinit var smartBtn: TextView   // (v1597) ⭐ فلاتر/أدوات المكتبة (خلفية قايمة ☰)
     /** (v1597) أيقونة زرار التقسيم الثلاثي */
@@ -672,6 +673,81 @@ class LibraryUi(
         GAlert(act).setTitle("📊 إحصائيات المكتبة").setMessage(msg.toString()).setPositiveButton("تمام", null).show()
     }
 
+    // ───────── (v1836) كاشف المكرر ─────────
+
+    /** مجموعات مكررة: نفس الاسم (بعد شيل «(1)» والامتداد) أو نسخة طبق الأصل بنفس الحجم والمدة */
+    private fun dupGroups(): List<List<VideoItem>> {
+        val vids = try { visible() } catch (_: Exception) { all }
+        fun norm(s0: String) = s0.substringBeforeLast('.').lowercase()
+            .replace(Regex("\\(\\d+\\)"), " ").replace(Regex("\\s+"), " ").trim()
+        val out = ArrayList<List<VideoItem>>()
+        val seen = HashSet<String>()
+        for (g in vids.filter { it.name.isNotBlank() }.groupBy { norm(it.name) }.values) {
+            if (g.size > 1) { out.add(g); g.forEach { seen.add(it.uri) } }
+        }
+        val rest = vids.filter { it.uri !in seen && it.size > 0L }
+        for (g in rest.groupBy { it.size.toString() + ":" + it.durMs }.values) if (g.size > 1) out.add(g)
+        return out.sortedByDescending { g -> g.sumOf { it.size } }
+    }
+
+    /** شيت المكرر: كل مجموعة، مين الأكبر (اللي بنسيبه)، والباقي بيتشال من هنا بضغطة مع تأكيده هو */
+    private fun dupesSheet() {
+        val groups = try { dupGroups() } catch (e: Throwable) { LogStore.err("LibraryUi:dupes", e); emptyList() }
+        if (groups.isEmpty()) { toastMsg("🧹 مفيش فيديوهات مكررة — المكتبة نضيفة"); return }
+        val extraBytes = groups.sumOf { g -> g.sumOf { it.size } - (g.maxByOrNull { it.size }?.size ?: 0L) }
+        val extraN = groups.sumOf { it.size - 1 }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(10)) }
+        col.addView(TextView(act).apply {
+            text = groups.size.toString() + " مجموعة · " + extraN + " ملف زايد · ممكن توفّر " + VideoLib.fmtSize(extraBytes)
+            textSize = 13f; setTextColor(th.muted); setPadding(ui.dp(6), ui.dp(2), ui.dp(6), ui.dp(10))
+        }, LinearLayout.LayoutParams(-1, -2))
+        val ad = GAlert(act).setTitle("🧹 فيديوهات مكررة")
+        for (g in groups) {
+            val keeper = g.maxByOrNull { it.size } ?: g.first()
+            val extra = g.sumOf { it.size } - keeper.size
+            col.addView(TextView(act).apply {
+                text = keeper.name; textSize = 13.5f; setTextColor(th.text); maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(1))
+            }, LinearLayout.LayoutParams(-1, -2))
+            col.addView(TextView(act).apply {
+                text = g.size.toString() + " نسخ · " + VideoLib.fmtSize(g.sumOf { it.size }) + " · الزايد " + VideoLib.fmtSize(extra)
+                textSize = 11.5f; setTextColor(th.muted); setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(4))
+            }, LinearLayout.LayoutParams(-1, -2))
+            for (v in g) {
+                val keep = v.uri == keeper.uri
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
+                val info = TextView(act).apply {
+                    text = (if (keep) "✓ سايب: " else "• ") + v.folderName.ifBlank { "—" } + " · " + VideoLib.fmtSize(v.size)
+                    textSize = 12f; setTextColor(if (keep) th.primary else th.text); maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+                row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+                if (!keep) {
+                    val play = TextView(act).apply {
+                        text = "▶"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(th.text)
+                        setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4))
+                        background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(10).toFloat() }
+                        setOnClickListener { markPlayed(v); playGo(v) }
+                    }
+                    val del = TextView(act).apply {
+                        text = "🗑"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(th.danger)
+                        setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4))
+                        background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(10).toFloat() }
+                        setOnClickListener { LogStore.add("🧹 مكرر: مسح «" + v.name + "»"); dlgRef?.dismiss(); onDelete(v) }   // (v1836) تأكيد الحذف بيجي من شاشة الحذف نفسها
+                    }
+                    row.addView(play, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
+                    row.addView(del, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
+                }
+                col.addView(row, LinearLayout.LayoutParams(-1, -2))
+            }
+        }
+        val sv = ScrollView(act).apply { addView(col, FrameLayout.LayoutParams(-1, -2)) }
+        dlgRef = null
+        val d = ad.setView(sv).setPositiveButton("تمام", null).show()
+        dlgRef = d
+        LogStore.add("🧹 كاشف المكرر: " + groups.size + " مجموعة · " + extraN + " زايد · " + VideoLib.fmtSize(extraBytes))
+    }
+
     private fun smartMenu(anchor: View) {
         val items = ArrayList<Pair<String, () -> Unit>>()
         items += (if (smartFilter == "fav") "✓ " else "") + "⭐ المفضلة" to { setSmart("fav") }
@@ -683,6 +759,7 @@ class LibraryUi(
         if (!audio) items += "🔗 تشغيل من رابط" to { onLink() }
         items += "📂 فتح من الملفات" to { onPick() }
         items += "📊 إحصائيات المكتبة" to { libStats() }   // (v1827)
+        items += "🧹 فيديوهات مكررة" to { dupesSheet() }   // (v1836)
         // (v1824) 🎲 تشغيل عشوائي: بيخلط المكتبة (أو المرشّح الحالي) ويشغّلها بترتيب عشوائي
         items += "🎲 شغّل عشوائي" to {
             val pool = try { smartList(visible()) } catch (_: Exception) { visible() }
