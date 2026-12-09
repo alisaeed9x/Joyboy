@@ -1415,7 +1415,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         if (a.size != b.size) return false
         for (i in a.indices) {
             val x = a[i]; val y = b[i]
-            if (x.translated != y.translated || x.x != y.x || x.y != y.y || x.hasBox != y.hasBox || x.bg != y.bg || x.fg != y.fg || x.opacity != y.opacity) return false
+            if (x.translated != y.translated || x.x != y.x || x.y != y.y || x.hasBox != y.hasBox || x.bg != y.bg || x.fg != y.fg || x.opacity != y.opacity || x.h != y.h || x.angle != y.angle) return false   // (v1821) الحجم والميل كمان
         }
         return true
     }

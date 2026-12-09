@@ -131,12 +131,15 @@ object AssSub {
             val x = (b.x.coerceIn(0f, 1f) * W).toInt()
             val y = (b.y.coerceIn(0f, 1f) * H).toInt()
             val style = if (b.hasBox) ST_BOX else ST_OUT
+            // (v1821) حجم الخط لكل سطر من ارتفاع الصندوق اللي الموديل رصده (زي الرسم القديم) بدل ٥٫٥٪ ثابتة للكل
+            val fsPx = (b.h.coerceIn(0f, 1f) * H * 0.92f).coerceIn(H * 0.02f, H * 0.075f)
             // (v1818) النص: لون صريح من غير قناة شفافية (قبل كده كان &HFFBBGGRR = نص شفاف في libass)، والخلفية: لون + \3a للشفافية
             val prim = "\\c" + rgb(b.fg)
             val back = if (b.hasBox) "\\3c" + rgb(b.bg) + "\\3a&H" + alphaHex(b.opacity) + "&" else ""
             sb.append("Dialogue: 0,0:00:00.00,9:59:59.99,").append(style).append(",,0,0,0,,")
                 .append("{\\an5\\pos(").append(x).append(',').append(y).append(')')
                 .append(if (b.angle != 0f) "\\frz" + String.format(java.util.Locale.US, "%.1f", b.angle) else "")   // (v1819) ميل النص (لافتات مايلة) زي الرسم القديم
+                .append("\\fs").append(String.format(java.util.Locale.US, "%.1f", fsPx))
                 .append(prim).append(back).append('}')
                 .append(txt).append('\n')
         }
@@ -146,7 +149,7 @@ object AssSub {
     private fun keyOf(boxes: List<VisBox>, w: Int, h: Int): String {
         val sb = StringBuilder()
         sb.append(w).append('x').append(h)
-        for (b in boxes) sb.append('|').append(b.translated).append('@').append((b.x * 1000).toInt()).append(',').append((b.y * 1000).toInt()).append(',').append(if (b.hasBox) 1 else 0).append(',').append(b.bg).append(',').append(b.fg).append(',').append(b.opacity)
+        for (b in boxes) sb.append('|').append(b.translated).append('@').append((b.x * 1000).toInt()).append(',').append((b.y * 1000).toInt()).append(',').append(if (b.hasBox) 1 else 0).append(',').append(b.bg).append(',').append(b.fg).append(',').append(b.opacity).append(',').append((b.h * 1000).toInt()).append(',').append((b.angle * 10).toInt())   // (v1821) الارتفاع والميل بيأثروا في السكربت
         return sb.toString()
     }
 
