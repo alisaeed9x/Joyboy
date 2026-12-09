@@ -1888,6 +1888,31 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         return out
     }
 
+    /** (v1839) احفظ كل فيديوهات الصفحة الحالية (قناة/بحث/رئيسية) في قايمة تشغيل محلية */
+    private fun savePageToPlaylist() {
+        val st = cur ?: return
+        val vids = st.items.filter { it.kind == 0 && it.id.length == 11 }.distinctBy { it.id }
+        if (vids.isEmpty()) { Notice.show(act, "مفيش فيديوهات في الصفحة دي", 2200L); return }
+        val def = st.chName?.trim()?.takeIf { it.isNotBlank() } ?: st.title.removePrefix("📃").trim().take(40)
+        val et = android.widget.EditText(act).apply {
+            setText(def.ifBlank { "قايمة من الصفحة" }); setSingleLine(true); setTextColor(YtSkin.text)
+            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+        }
+        GAlert(act).setTitle("📃 احفظ " + vids.size + " فيديو في قايمة")
+            .setMessage("لو القايمة موجودة هيتضاف الجديد بس — من غير تكرار.")
+            .setView(et)
+            .setPositiveButton("احفظ") { _, _ ->
+                val nm = et.text.toString().trim().ifBlank { "قايمة من الصفحة" }
+                val isNew = YtPl.create(nm)
+                var added = 0
+                for (v in vids.reversed()) if (YtPl.add(nm, v)) added++   // الإضافة بتحط فوق، فالترتيب بيتحفظ زي الصفحة
+                Notice.show(act, (if (isNew) "📃 اتكتبت «" else "➕ اتضاف لـ«") + nm + "» — " + added + " فيديو", 3000L)
+                LogStore.add((if (isNew) "📃 قايمة جديدة من الصفحة: " else "➕ إضافة من الصفحة: ") + nm + " (+" + added + "/" + vids.size + ")")
+                openYou()
+            }
+            .setNegativeButton("إلغاء", null).show()
+    }
+
     /** 📤 القايمة كملف نصي (عنوان + لينك لكل فيديو) في التنزيلات */
     private fun exportPlaylist(name: String) {
         val l = YtPl.items(name)
@@ -2194,6 +2219,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             m.menu.add(0, 17, 13, "➕ إضافة للليستة")   // (v694)
             m.menu.add(0, 20, 16, "📋 انسخ اسم الفيديو")   // (v1824) زي المكتبة: نسخ العنوان بدل كتابته بالإيد
             m.menu.add(0, 21, 17, "📃 ضيف لقائمة تشغيل")   // (v1828) قوائم تشغيل محلية
+            val pgN = cur?.items?.count { z -> z.kind == 0 && z.id.length == 11 } ?: 0   // (v1839) حفظ كل فيديوهات الصفحة
+            if (pgN >= 2) m.menu.add(0, 30, 22, "📃 احفظ فيديوهات الصفحة (" + pgN + ") في قايمة")
             m.menu.add(0, 18, 14, "🚫 مش مهتم")   // (v1291)
             if (it.channel.isNotBlank()) m.menu.add(0, 19, 15, "🚫 ماتقترحش قناة «" + it.channel.take(20) + "»")   // (v1291)
             if (cur?.tab == 2) m.menu.add(0, 7, 6, "🗑 شيل من السجل")
@@ -2252,6 +2279,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                     val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
                     if (plNow != null && YtPl.remove(plNow, it)) { Notice.show(act, "🗑 اتشال من «" + plNow + "»", 2000L); openPlaylistLocalReload(plNow) }
                 }
+                30 -> savePageToPlaylist()   // (v1839)
                 28 -> exportPlaylist(it.url.removePrefix("yta:!pl:"))   // (v1835)
                 29 -> copyPlaylistLinks(it.url.removePrefix("yta:!pl:"))
                 25, 26 -> {   // (v1833) ترتيب القايمة
