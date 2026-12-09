@@ -141,6 +141,7 @@ object BrowserStore {
         save(c, "br_bookmarks.json", b); return added
     }
     fun removeMark(c: Context, e: Entry) { bookmarks(c).remove(e); save(c, "br_bookmarks.json", bookmarks(c)) }
+    fun saveBookmarks(c: Context) { save(c, "br_bookmarks.json", bookmarks(c)) }   // (v1800) حفظ بعد الاستيراد
 
     class SavedTab(val url: String, val title: String, val desktop: Boolean, val state: String = "")
     /** (v820) حالة الـWebView (تاريخ الرجوع/التقدّم + مكان السكرول) كنص — عشان الرجوع جوه المتصفح يفضل شغّال حتى بعد ما المتصفح يتقفل ويتفتح تاني (كان بيتحفظ الرابط بس) */
@@ -1779,6 +1780,31 @@ class BrowserActivity : Activity() {
             else Notice.show(this, "❌ مش قادر أحفظ الملف", 2000L)
         } catch (t: Throwable) { Notice.show(this, "❌ فشل تصدير المفضلة", 2000L) }
     }
+    /** (v1800) 📥 استيراد المفضلة من ملف HTML بصيغة المتصفحات القياسية (نفس صيغة التصدير - كروم/فايرفوكس) */
+    private var marksRefresh: (() -> Unit)? = null
+    private fun importBookmarks() {
+        val mk = { t: String -> Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = t } }
+        try { startActivityForResult(mk("text/html"), 4712) }
+        catch (e: Throwable) { try { startActivityForResult(mk("*/*"), 4712) } catch (e2: Throwable) { Notice.show(this, "❌ مش قادر أفتح منتقي الملفات", 2000L) } }
+    }
+    private fun importBookmarksFrom(uri: Uri) {
+        try {
+            val html = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+            if (html.isBlank()) { Notice.show(this, "❌ الملف فاضي", 2000L); return }
+            fun unesc(s: String) = s.replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").replace(Regex("<[^>]+>"), "").trim()
+            val rx = Regex("<DT><A\\s+HREF=\"([^\"]*)\"[^>]*>(.*?)</A>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            val b = BrowserStore.bookmarks(this)
+            val have = b.mapTo(HashSet()) { it.url }
+            var n = 0
+            for (m in rx.findAll(html)) {
+                val u = unesc(m.groupValues[1]); val t = unesc(m.groupValues[2])
+                if (!u.startsWith("http")) continue
+                if (have.add(u)) { b.add(0, BrowserStore.Entry(u, t.ifBlank { u }, System.currentTimeMillis())); n++ }
+            }
+            if (n > 0) { BrowserStore.saveBookmarks(this); Notice.show(this, "📥 اتضافت " + n + " مفضلة", 2400L) } else Notice.show(this, "مفيش مفضلة جديدة في الملف", 2200L)
+            marksRefresh?.invoke()
+        } catch (t: Throwable) { Notice.show(this, "❌ فشل استيراد المفضلة", 2000L) }
+    }
     private fun showBookmarks() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         lateinit var d: Dialog
@@ -1786,6 +1812,8 @@ class BrowserActivity : Activity() {
             box.removeAllViews()
             val l = BrowserStore.bookmarks(this)
             if (l.isNotEmpty()) box.addView(ui.button("📤 تصدير المفضلة (ملف HTML يشتغل مع أي متصفح)") { exportBookmarks() })   // (v1791)
+            box.addView(ui.button("📥 استيراد المفضلة (ملف HTML من أي متصفح)") { importBookmarks() })   // (v1800)
+            marksRefresh = { render() }   // (v1800) تحديث الشيت بعد الاستيراد
             if (l.isEmpty()) box.addView(ui.text("مفيش مفضلة لسه — من ⋮ دوس «ضيف للمفضلة»", 13f, th.muted))
             for (e in l) box.addView(entryRow(e, { d.dismiss(); load(e.url) }, { BrowserStore.removeMark(this, e); render() }))
         }
@@ -2046,6 +2074,7 @@ class BrowserActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == 4711) { fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data)); fileCb = null; return }
+        if (requestCode == 4712) { if (resultCode == RESULT_OK) data?.data?.let { importBookmarksFrom(it) }; return }   // (v1800) استيراد المفضلة
         if (privLock?.onResult(requestCode, resultCode == RESULT_OK) == true) return
         super.onActivityResult(requestCode, resultCode, data)
     }
