@@ -1363,6 +1363,16 @@ class VisualOverlay(ctx: Context) : View(ctx) {
     }
     private fun lum(c: Int) = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
 
+    /** (v1809) الطبقة اتشالت من الشاشة (قفل اللاعب): بنفرّغ صورة الهارد سب المتخزّنة ونفك مشغّل libass — مفيش ذاكرة ماسكة بعد القفل */
+    override fun onDetachedFromWindow() {
+        try {
+            assImgs = null
+            assBoxes = emptyList()
+            AssSub.trim()
+        } catch (_: Throwable) {}
+        try { super.onDetachedFromWindow() } catch (_: Throwable) {}
+    }
+
     override fun onDraw(c: Canvas) {
         if (anims.isEmpty()) return
         val r = area(); val d = resources.displayMetrics.density

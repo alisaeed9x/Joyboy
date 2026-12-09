@@ -30,6 +30,7 @@ object AssSub {
     private var rh = 0
     private var key = ""
     private var fontFamily = FONT_NAME
+    private var nextTryAt = 0L   // (v1809) بعد فشل، بنستنى ٣ ثواني قبل ما نحاول تاني — مش محاولة فاشلة كل فريم
 
     @Volatile
     var lastError = ""
@@ -143,6 +144,7 @@ object AssSub {
     @Synchronized
     fun images(boxes: List<VisBox>, w: Int, h: Int): List<AssTex>? {
         if (boxes.isEmpty() || w < 32 || h < 32) return null
+        if (nextTryAt > android.os.SystemClock.uptimeMillis()) return null   // (v1809) لسه في فترة التهدئة بعد فشل
         return try {
             val a = ensureLib() ?: return null
             val k = keyOf(boxes, w, h)
@@ -168,6 +170,7 @@ object AssSub {
             val f = rend?.renderFrame(1000L, AssTexType.BITMAP_RGBA) ?: return null
             val imgs = f.images
             if (imgs.isNullOrEmpty()) {
+                nextTryAt = android.os.SystemClock.uptimeMillis() + 3000L   // (v1809)
                 lastError = "no-images"
                 failed = true
                 reason = "libass رجّع صفر صور" + (if (fontMissing) " — والخط العربي مش موجود في /system/fonts" else "")
@@ -178,6 +181,7 @@ object AssSub {
                 imgs.toList()
             }
         } catch (t: Throwable) {
+            nextTryAt = android.os.SystemClock.uptimeMillis() + 3000L   // (v1809)
             lastError = "render: " + (t.message ?: t.javaClass.simpleName)
             failed = true
             reason = "خطأ جوه libass (" + (t.message ?: t.javaClass.simpleName) + ")"
@@ -194,6 +198,18 @@ object AssSub {
         try { LogStore.add(msg) } catch (_: Throwable) {}
         try { CheckLog.tap(CheckLog.TOPIC_VISUAL, "🔥 libass رجع للرسم القديم", why) } catch (_: Throwable) {}
         try { if (ctx != null) Notice.show(ctx, msg, 4500L) } catch (_: Throwable) {}
+    }
+
+    /** (v1809) تفريغ مشغّل libass بعد قفل اللاعب: بنفك المسار والمشغّل (الذاكرة) ونسيب المكتبة محمّلة — الرجوع أسرع */
+    @Synchronized
+    fun trim() {
+        try { rend?.release() } catch (_: Throwable) {}
+        try { track?.release() } catch (_: Throwable) {}
+        rend = null
+        track = null
+        key = ""
+        rw = 0
+        rh = 0
     }
 
     @Synchronized
