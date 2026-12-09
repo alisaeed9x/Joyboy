@@ -1737,7 +1737,7 @@ class LibraryUi(
         val synth = FolderItem("__sel__", if (fs.isNotEmpty()) "المحدد (${fs.size} فولدر)" else "المحدد (${vs.size} فيديو)", "", vids)
         val items = ArrayList<Pair<String, () -> Unit>>()
         items += "▶ تشغيل المحدد (${vids.size})" to { clearSel(); onPlayFolder(synth) }   // (v1842) بقى للفيديوهات كمان
-        else items += "🌙 ترجمة المحدد في الخلفية (${vids.size})" to { clearSel(); onBgFolder(synth) }
+        items += "🌙 ترجمة المحدد في الخلفية (${vids.size})" to { clearSel(); onBgFolder(synth) }   // (v1843) اتشال else معلّق — v1842 شالت الـ if اللي قبله والبيلد بقى أحمر
         if (inHidden) items += "👁 إظهار المحدد (يرجع للقايمة)" to { gate { unhideMany(vids) } }   // (v1314)
         else items += "🙈 إخفاء المحدد" to { gate { hideMany(vids) } }   // (v1314)
         if (fs.size == 1 && vs.isEmpty() && !fs[0].virtual) items += "✏ إعادة تسمية الفولدر" to { clearSel(); onRenameFolder(fs[0]) }
