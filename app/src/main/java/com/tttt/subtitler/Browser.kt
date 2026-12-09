@@ -857,6 +857,7 @@ class BrowserActivity : Activity() {
             }
             override fun onProgressChanged(v: WebView?, p: Int) {
                 t.progress = p; if (t === tabs.getOrNull(curIdx)) updateProgress()
+                if (p >= 60 && nightOn() && t === tabs.getOrNull(curIdx)) applyNight()   // (v1794) تقليل الفلاش الأبيض قبل نهاية التحميل
                 if (p >= 70 && t.id == panicClearId && ((v?.url ?: "").contains("google.") || BrowserSaver.isArchive(v?.url))) endPanicCover()   // (v231) جوجل ثبت: شيل الغطا
             }
             override fun onReceivedTitle(v: WebView?, title: String?) {
