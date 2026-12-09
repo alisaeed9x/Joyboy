@@ -1888,6 +1888,47 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         return out
     }
 
+    // ───────── (v1840) نسخ ودمج قوائم التشغيل ─────────
+
+    /** 📄 نسخة جديدة من القايمة بنفس العناصر */
+    private fun copyPlaylist(name: String) {
+        val l = YtPl.items(name)
+        if (l.isEmpty()) { Notice.show(act, "«" + name + "» فاضية — مفيش حاجة تتنسخ", 2400L); return }
+        val et = android.widget.EditText(act).apply {
+            setText((name + " - نسخة").take(60)); setSingleLine(true); setTextColor(YtSkin.text)
+            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+        }
+        GAlert(act).setTitle("📄 نسخة من «" + name + "» (" + l.size + " فيديو)")
+            .setView(et)
+            .setPositiveButton("انسخ") { _, _ ->
+                val nm = et.text.toString().trim().ifBlank { name + " - نسخة" }
+                if (!YtPl.create(nm)) { Notice.show(act, "⚠ الاسم «" + nm + "» موجود بالفعل — اختار اسم تاني", 3000L); return@setPositiveButton }
+                val n = YtPl.replaceAll(nm, l)
+                Notice.show(act, "📄 اتنسخت «" + nm + "» (" + n + " فيديو)", 2800L)
+                LogStore.add("📄 نسخة قايمة: " + name + " ← " + nm + " (" + n + ")")
+                openYou()
+            }
+            .setNegativeButton("إلغاء", null).show()
+    }
+
+    /** 🔗 دمج قايمة تانية جوه القايمة دي (بدون تكرار) */
+    private fun mergePlaylist(into: String) {
+        val others = YtPl.names().filter { it != into && YtPl.count(it) > 0 }
+        if (others.isEmpty()) { Notice.show(act, "مفيش قايمة تانية تندمج — اعمل واحدة الأول", 2800L); return }
+        GAlert(act).setTitle("🔗 ادمج في «" + into + "» (" + YtPl.count(into) + " فيديو)")
+            .setMessage("اختار القايمة اللي تتضاف. اللي موجود بالفعل مش هيتكرر.")
+            .setItems(others.toTypedArray<CharSequence>()) { _, w ->
+                val from = others[w]
+                val before = YtPl.count(into)
+                val added = YtPl.merge(into, from)
+                if (added == 0) Notice.show(act, "ℹ «" + from + "» كلها موجودة بالفعل في «" + into + "»", 3000L)
+                else Notice.show(act, "🔗 اتضاف " + added + " فيديو من «" + from + "» — «" + into + "» بقت " + YtPl.count(into) + " (كانت " + before + ")", 3400L)
+                LogStore.add("🔗 دمج: " + from + " ← " + into + " (+" + added + ")")
+                openYou()
+            }
+            .setNegativeButton("إلغاء", null).show()
+    }
+
     /** (v1839) احفظ كل فيديوهات الصفحة الحالية (قناة/بحث/رئيسية) في قايمة تشغيل محلية */
     private fun savePageToPlaylist() {
         val st = cur ?: return
@@ -2240,6 +2281,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (it.url.startsWith("yta:!pl:")) {   // (v1829) صف قايمة تشغيل: تسمية أو مسح
                 m.menu.add(0, 23, 6, "✏ إعادة تسمية القايمة"); m.menu.add(0, 24, 7, "🗑 امسح القايمة")
                 m.menu.add(0, 28, 8, "📤 صدّر القايمة كملف"); m.menu.add(0, 29, 9, "📋 انسخ لينكات القايمة")   // (v1835)
+                m.menu.add(0, 31, 10, "📄 انسخ القايمة (نسخة جديدة)"); m.menu.add(0, 32, 11, "🔗 ادمج قايمة جواها")   // (v1840)
             }
         }
         m.setOnMenuItemClickListener { mi ->
@@ -2280,6 +2322,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                     if (plNow != null && YtPl.remove(plNow, it)) { Notice.show(act, "🗑 اتشال من «" + plNow + "»", 2000L); openPlaylistLocalReload(plNow) }
                 }
                 30 -> savePageToPlaylist()   // (v1839)
+                31 -> copyPlaylist(it.url.removePrefix("yta:!pl:"))   // (v1840)
+                32 -> mergePlaylist(it.url.removePrefix("yta:!pl:"))
                 28 -> exportPlaylist(it.url.removePrefix("yta:!pl:"))   // (v1835)
                 29 -> copyPlaylistLinks(it.url.removePrefix("yta:!pl:"))
                 25, 26 -> {   // (v1833) ترتيب القايمة

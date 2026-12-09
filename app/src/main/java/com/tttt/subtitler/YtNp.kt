@@ -816,6 +816,16 @@ object YtPl {
         return true
     }
 
+    /** (v1840) دمج قايمة جوه قايمة: بيضيف اللي مش موجود بس — بترجّع عدد اللي اتضاف */
+    fun merge(into: String, from: String): Int {
+        if (into == from) return 0
+        val a = items(into); val have = a.map { it.id }.toHashSet()
+        var n = 0
+        for (v in items(from)) if (v.kind == 0 && v.id !in have) { a.add(v); have.add(v.id); n++ }
+        if (n > 0) YtStore.write(key(into), a)
+        return n
+    }
+
     /** (v1835) استبدال كل عناصر القايمة (استيراد) — بترجّع عدد اللي اتضاف */
     fun replaceAll(n: String, l: List<NpItem>): Int {
         val uniq = l.filter { it.kind == 0 }.distinctBy { it.id }
