@@ -1324,6 +1324,9 @@ class VisualOverlay(ctx: Context) : View(ctx) {
     var area: () -> RectF = { RectF(0f, 0f, width.toFloat(), height.toFloat()) }
     private val bgP = Paint(Paint.ANTI_ALIAS_FLAG)
     private val assP = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var assW = 0; private var assH = 0
+    private var assImgs: List<io.github.peerless2012.ass.AssTex>? = null   // (v1808) صورة الهارد سب متخزّنة لحد ما النصوص/المقاس يتغيّروا (مفيش بناء مفتاح كل فريم)
+    private var assBoxes: List<VisBox> = emptyList()
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
     /** (v1560 — طلب علي) فيدينج نضيف وسريع: كل صندوق ليه أنيميشن ظهور/اختفاء بتوقيت الساعة (مش بنبض الـtick اللي كان بيدّي خطوة أو اتنين) — النص والخلفية بيتلاشوا مع بعض بـ ١٦٠ مللي */
     private class Anim(var box: VisBox, var from: Float, var to: Float, var t0: Long)
@@ -1380,6 +1383,16 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         if (animating) postInvalidateOnAnimation()
     }
 
+    /** (v1808) نفس الصناديق بالظبط؟ (نص/مكان/لون/خلفية) — مقارنة رخيصة بدل بناء مفتاح نصي كل فريم */
+    private fun sameBoxes(a: List<VisBox>, b: List<VisBox>): Boolean {
+        if (a.size != b.size) return false
+        for (i in a.indices) {
+            val x = a[i]; val y = b[i]
+            if (x.translated != y.translated || x.x != y.x || x.y != y.y || x.hasBox != y.hasBox || x.bg != y.bg || x.fg != y.fg || x.opacity != y.opacity) return false
+        }
+        return true
+    }
+
     /** (v1804) هارد سب مستقل بـlibass: صورة جاهزة (خط وتشكيل عربي وظل من libass) بدل الصناديق. false = الرسم القديم */
     private fun drawLibass(c: Canvas, r: RectF, now: Long): Boolean {
         var maxA = 0f
@@ -1391,8 +1404,12 @@ class VisualOverlay(ctx: Context) : View(ctx) {
             if (a.box.translated.isNotBlank()) list.add(a.box)
         }
         if (list.isEmpty() || maxA <= 0.01f) return false
-        val imgs = try { AssSub.images(list, width, height) } catch (t: Throwable) { null }
-        if (imgs == null) { AssSub.warnOnce(context); return false }   // (v1805) مفيش رجوع صامت: لوج + رسالة مرة واحدة
+        if (assImgs == null || assW != width || assH != height || !sameBoxes(list, assBoxes)) {   // (v1808) بنعيد الرسم لما النصوص/المقاس يتغيّروا بس
+            val got = try { AssSub.images(list, width, height) } catch (t: Throwable) { null }
+            if (got == null) { AssSub.warnOnce(context); return false }   // (v1805) مفيش رجوع صامت: لوج + رسالة مرة واحدة
+            assImgs = got; assW = width; assH = height; assBoxes = list
+        }
+        val imgs = assImgs ?: return false
         assP.alpha = (maxA * 255f).toInt().coerceIn(0, 255)
         var drawn = false
         for (im in imgs) {
