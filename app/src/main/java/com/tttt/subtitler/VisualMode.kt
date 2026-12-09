@@ -1327,6 +1327,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
     private var assW = 0; private var assH = 0
     private var assImgs: List<io.github.peerless2012.ass.AssTex>? = null   // (v1808) صورة الهارد سب متخزّنة لحد ما النصوص/المقاس يتغيّروا (مفيش بناء مفتاح كل فريم)
     private var assBoxes: List<VisBox> = emptyList()
+    private val assDst = RectF()   // (v1811) مستطيل الرسم لما نحتاج نكبّر صورة الهارد سب
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
     /** (v1560 — طلب علي) فيدينج نضيف وسريع: كل صندوق ليه أنيميشن ظهور/اختفاء بتوقيت الساعة (مش بنبض الـtick اللي كان بيدّي خطوة أو اتنين) — النص والخلفية بيتلاشوا مع بعض بـ ١٦٠ مللي */
     private class Anim(var box: VisBox, var from: Float, var to: Float, var t0: Long)
@@ -1428,17 +1429,28 @@ class VisualOverlay(ctx: Context) : View(ctx) {
             if (a.box.translated.isNotBlank()) list.add(a.box)
         }
         if (list.isEmpty() || maxA <= 0.01f) return false
-        if (assImgs == null || assW != width || assH != height || !sameBoxes(list, assBoxes)) {   // (v1808) بنعيد الرسم لما النصوص/المقاس يتغيّروا بس
-            val got = try { AssSub.images(list, width, height) } catch (t: Throwable) { null }
+        // (v1811) سقف ١٩٢٠ بكسل لعرض صورة الهارد سب: فيديو 4K كان بيطلب صورة ٣٨٤٠×٢١٦٠ (٣٣ ميجا) مع كل تغيير نص — خطر على التلفزيون ٣٢-بت والموبايل
+        val capW = if (width > 1920) 1920 else width
+        val capH = if (capW == width) height else (capW.toFloat() * height / width).toInt().coerceAtLeast(1)
+        if (assImgs == null || assW != capW || assH != capH || !sameBoxes(list, assBoxes)) {   // (v1808) بنعيد الرسم لما النصوص/المقاس يتغيّروا بس
+            val got = try { AssSub.images(list, capW, capH) } catch (t: Throwable) { null }
             if (got == null) { AssSub.warnOnce(context); return false }   // (v1805) مفيش رجوع صامت: لوج + رسالة مرة واحدة
-            assImgs = got; assW = width; assH = height; assBoxes = list
+            assImgs = got; assW = capW; assH = capH; assBoxes = list
         }
         val imgs = assImgs ?: return false
         assP.alpha = (maxA * 255f).toInt().coerceIn(0, 255)
+        val sx = if (capW > 0) r.width() / capW else 1f
+        val sy = if (capH > 0) r.height() / capH else 1f
         var drawn = false
         for (im in imgs) {
             val bm = im.bitmap ?: continue
-            try { c.drawBitmap(bm, r.left + im.x, r.top + im.y, assP); drawn = true } catch (_: Throwable) {}
+            try {
+                if (sx == 1f && sy == 1f) { c.drawBitmap(bm, r.left + im.x, r.top + im.y, assP); drawn = true }
+                else {
+                    assDst.set(r.left + im.x * sx, r.top + im.y * sy, r.left + (im.x + im.w) * sx, r.top + (im.y + im.h) * sy)
+                    c.drawBitmap(bm, null, assDst, assP); drawn = true
+                }
+            } catch (_: Throwable) {}
         }
         assP.alpha = 255
         if (!drawn) { AssSub.warnOnce(context); return false }
