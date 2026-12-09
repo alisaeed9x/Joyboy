@@ -982,12 +982,36 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
 object YtQueue {
     private val l = ArrayList<NpItem>()
     @Volatile var curId = ""
-    @Synchronized fun reset(cur: NpItem, rest: List<NpItem>) { curId = cur.id; l.clear(); l.addAll(rest.filter { it.kind == 0 && it.id != cur.id }.distinctBy { it.id }.take(60)) }
+    /** (v1831) اسم قايمة التشغيل لو بنشغّلها كطابور متصل — فاضي يعني الطابور عادي من مقترحات الفيديو */
+    @Volatile var listName = ""
+    @Volatile private var expectId = ""
+    fun listMode(): Boolean = listName.isNotEmpty()
+    /** (v1831) تشغيل قايمة كطابور: الترتيب جاي من القايمة نفسها، ومقترحات الفيديو مابتلغيهوش */
+    @Synchronized fun startList(name: String, order: List<NpItem>) {
+        val v = order.filter { it.kind == 0 }.distinctBy { it.id }.take(300)
+        if (v.isEmpty()) return
+        listName = name.trim().ifBlank { "قائمة تشغيل" }; expectId = ""; curId = v.first().id
+        l.clear(); l.addAll(v.drop(1))
+    }
+    @Synchronized fun stopList() { listName = ""; expectId = ""; l.clear() }
+    @Synchronized fun reset(cur: NpItem, rest: List<NpItem>) {
+        if (listName.isNotEmpty()) {
+            val fromList = cur.id == expectId || cur.id == curId
+            curId = cur.id; expectId = ""
+            if (fromList) return
+            listName = ""; l.clear()   // (v1831) اتفتح فيديو من برّه القايمة ← الطابور رجع عادي
+        }
+        curId = cur.id; l.clear(); l.addAll(rest.filter { it.kind == 0 && it.id != cur.id }.distinctBy { it.id }.take(60))
+    }
     @Synchronized fun add(v: NpItem) { if (v.kind == 0 && v.id != curId && l.none { it.id == v.id }) l.add(v) }
     @Synchronized fun addNext(v: NpItem) { if (v.kind == 0 && v.id != curId) { l.removeAll { it.id == v.id }; l.add(0, v) } }
     @Synchronized fun remove(id: String) { l.removeAll { it.id == id } }
     @Synchronized fun list(): List<NpItem> = ArrayList(l)
-    @Synchronized fun next(): NpItem? = if (l.isEmpty()) null else l.removeAt(0)
+    @Synchronized fun next(): NpItem? {
+        val n = if (l.isEmpty()) null else l.removeAt(0)
+        expectId = n?.id ?: ""; if (n == null) listName = ""
+        return n
+    }
     @Synchronized fun size() = l.size
 }
 
@@ -1296,7 +1320,14 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         kit.onCollapse = { close(true) }
         kit.onDownload = { a -> val v = item; if (v != null) host.download(a, saveItem()) }   // (v1129)
         kit.onExpand = { pos, pk -> val v = item; if (v != null) host.expand(v.id, titleNow(), pos, false, pk) }
-        kit.onEnded = { val nx = YtQueue.next(); if (nx != null) host.openVideo(nx) }   // (v469) C9: التالي من قائمة الانتظار تلقائيًا
+        kit.onEnded = {   // (v469) C9: التالي من قائمة الانتظار تلقائيًا · (v1831) قايمة التشغيل بتكمّل لوحدها
+            val wasList = YtQueue.listMode(); val nm = YtQueue.listName
+            val nx = YtQueue.next()
+            if (nx != null) {
+                if (wasList) Notice.show(act, "▶ «" + nm + "» — التالي: " + nx.title.take(38), 2600L)
+                host.openVideo(nx)
+            } else if (wasList) Notice.show(act, "✔ خلصت قايمة «" + nm + "»", 2600L)
+        }
         kit.endProvider = { det?.related?.takeIf { it.isNotEmpty() } ?: liteRel }   // (v1306) شاشة النهاية
         kit.onEndPick = { v -> host.openVideo(v) }
         // (v469) C1: شريط «اتخطى مقطع» + تراجع — تحت مشغّل الصفحة على طول
@@ -2155,7 +2186,15 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
     private fun showQueue() {
         val items = YtQueue.list()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
-        val dlg: android.app.Dialog = ui.sheet(act, "📃 قائمة الانتظار (" + items.size + ")", listOf<View>(col))
+        val dlg: android.app.Dialog = ui.sheet(act, (if (YtQueue.listMode()) "📃 «" + YtQueue.listName + "» (" else "📃 قائمة الانتظار (") + items.size + ")", listOf<View>(col))
+        if (YtQueue.listMode()) {   // (v1831) وقف تشغيل القايمة كطابور
+            val stop = TextView(act).apply {
+                text = "⏹ وقّف تشغيل القايمة"; textSize = 13f; gravity = Gravity.CENTER; typeface = medium; setTextColor(YtSkin.chipOnText); setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9))
+                background = GradientDrawable().apply { setColor(YtSkin.chipOnBg); cornerRadius = ui.dp(14).toFloat() }
+                setOnClickListener { YtQueue.stopList(); dlg.dismiss(); queueTv.text = "☰"; Notice.show(act, "⏹ وقّفت القايمة — هنشغّل مقترحات الفيديو تاني", 2200L) }
+            }
+            col.addView(stop, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) })
+        }
         if (items.isEmpty()) {
             col.addView(TextView(act).apply { text = "القائمة فاضية — بتتملى من مقترحات الفيديو الحالي، أو من ضغطة طويلة على أي فيديو ← «⏭ شغّل بعده»"; textSize = 13f; setTextColor(YtSkin.sub); gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(22), ui.dp(16), ui.dp(22)) }, LinearLayout.LayoutParams(-1, -2))
         }

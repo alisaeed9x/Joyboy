@@ -1102,7 +1102,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
 
     private fun open(it: NpItem, srcView: View? = null) {
         if (it.kind == 2 && it.url.startsWith("yta:")) { openAcc(it); return }
-        if (it.url == "ytpl:all") { cur?.let { st -> playAll(st) }; return }   // (v469) C7
+        if (it.url == "ytpl:all") { cur?.let { st -> playAll(st, false) }; return }   // (v469) C7
+        if (it.url == "ytpl:shuf") { cur?.let { st -> playAll(st, true) }; return }   // (v1831) القايمة عشوائي
         if (it.url.startsWith("ytdm:")) { Notice.show(act, "ده تنزيل شغّال في مدير تنزيلات النظام — لما يخلص هيظهر تحت في القايمة والملف في التنزيلات/Subtitler", 3000L); return }   // (v469) C3
         if (it.url.startsWith("ytdlp:")) {   // (v1295) مهمة yt-dlp: الخلصانة بتتفتح، الشغّالة رسالة
             val t = TaskCenter.items.firstOrNull { x -> "ytdlp:" + x.id == it.url }
@@ -1396,9 +1397,12 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (st.items.isNotEmpty()) YtTiming.done("أول قايمة (تاب " + st.tab + "، " + st.items.size + " عنصر)")   // (v1476)
         st.typeF = if (st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null) typeMode else 0   // (v864)
         st.shelfOn = st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null && !DeviceUi.isTv(act)   // (v865)
-        // (v469) C7: صف «شغّل الكل» على رأس أي قايمة تشغيل
-        if (st.vid == null && st.title.startsWith("📃") && st.items.any { it.kind == 0 } && st.items.none { it.url == "ytpl:all" })
-            st.items.add(0, NpItem("act", "▶ شغّل الكل", st.title.removePrefix("📃").trim(), "", "", -1L, st.items.count { it.kind == 0 }.toLong(), "", 2, "ytpl:all"))
+        // (v469) C7: صف «شغّل الكل» على رأس أي قايمة تشغيل · (v1831) + صف «عشوائي»
+        if (st.vid == null && st.title.startsWith("📃") && st.items.any { it.kind == 0 } && st.items.none { it.url == "ytpl:all" }) {
+            val n0 = st.items.count { it.kind == 0 }.toLong()
+            st.items.add(0, NpItem("act", "▶ شغّل الكل", st.title.removePrefix("📃").trim(), "", "", -1L, n0, "", 2, "ytpl:all"))
+            st.items.add(1, NpItem("act", "🔀 شغّل الكل عشوائي", st.title.removePrefix("📃").trim(), "", "", -1L, n0, "", 2, "ytpl:shuf"))
+        }
         if (pendingPlayAll && st.vid == null && st.title.startsWith("📃")) { pendingPlayAll = false; h.postDelayed({ playAll(st) }, 350L) }
         applyListPrefs(st)   // (v469) C10
         paintCtl(st)
@@ -2018,10 +2022,14 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
     }
     /** (v469) C7: تشغيل قايمة كاملة من أولها بالترتيب (سياق «التالي» بياخد القايمة كلها) */
-    private fun playAll(st: St) {
-        val first = st.items.firstOrNull { it.kind == 0 } ?: return
-        Notice.show(act, "▶ بنشغّل القايمة من الأول (" + st.items.count { it.kind == 0 } + " فيديو)", 2200L)
-        play(first, false)
+    private fun playAll(st: St, shuffle: Boolean = false) {   // (v1831) القايمة بتتشفّ كطابور متصل مش فيديو واحد
+        val vids = st.items.filter { it.kind == 0 }
+        if (vids.isEmpty()) return
+        val nm = st.title.removePrefix("📃").trim().ifBlank { "قائمة تشغيل" }
+        val order = if (shuffle) vids.shuffled() else vids
+        YtQueue.startList(nm, order)
+        Notice.show(act, (if (shuffle) "🔀" else "▶") + " «" + nm + "» — " + order.size + " فيديو، هيكمّل لوحده", 2600L)
+        play(order.first(), false)
     }
     /** (v469) C6: قسم «أكمل المشاهدة» */
     private fun showContinue() {
