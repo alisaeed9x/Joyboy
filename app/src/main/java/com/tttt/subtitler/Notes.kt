@@ -26,16 +26,37 @@ object Notes {
         else -> ""
     }
 
+    // (v1846 — بطلب علي) سجل التغييرات للمستخدم بس: أسماء ملفات وكلام بيلد/بوابات/اختبار مابيظهرش في الشاشة
+    private val junkLine = Regex(
+        "\\.kt\\b|\\.gradle\\b|\\.yml\\b|\\.sh\\b|kcheck|detekt|workflow|\\bjob\\b|\\bCI\\b|NDK|compile|كومبايلر|البوابات|\\bgates?\\b|" +
+            "البيلد|بيلد|البناء|السيرفر|الريبو|\\bcommit\\b|\\bdiff\\b|\\bgrep\\b|\\brg\\b|kt_manifest|\\bmanifest\\b|pull request|\\bbranch\\b|الباتش|\\bpatch\\b",
+        RegexOption.IGNORE_CASE)
+    private const val CHANGES_SEC = "التغييرات"   // (v1846) أي قسم داخلي بيتجمّع تحت الاسم ده
+    private val latinTok = Regex("[A-Za-z_][A-Za-z0-9_]{2,}")
+    private val okTok = Regex("(?i)^(pip|youtube|apk|mp4|m3u8|tv|ok|srt)$|^v?\\d+([.]\\d+)*$")
+    /** سطر فيه كود أو اسم دالة/ملف — مش للمستخدم. الكلمة الإنجليزية العادية (زي blur) مسموحة */
+    private fun codeish(s: String): Boolean {
+        if (s.contains('`') || s.contains("()") || s.contains("->") || s.contains(" = ") || s.contains("=>") || s.contains("_")) return true
+        return latinTok.findAll(s).any { w -> !okTok.matches(w.value) && !w.value.all { it.isLowerCase() } }
+    }
+    /** أقسام المستخدم (صيغة AI_GUIDE)؛ أي قسم تاني مش بيظهر باسمه */
+    private fun userSec(n: String): Boolean = n.contains("اتصلح") || n.contains("جديد") || n.contains("اتشال") || n.contains("خد بالك") ||
+        n.contains("ملاحظات") || n.contains("تعديل") || n.contains("تحسين") || n.contains("ميزة") || n.contains("حذف")
+
     /** (v1318) توحيد صيغة الملاحظات قبل العرض: بيفهم البنود المسطرة (- / • / *) والبولد ** وعناوين الأقسام من غير ## — رجّع الباتش نوتس الملونة بعد ما صيغة ملفات CHANGES اتغيّرت لـmarkdown عادي */
     private fun norm(text: String): List<String> {
         val out = ArrayList<String>()
         var sec = ""
+        var lastSec = ""
         var n = 0
-        for (raw0 in text.lines()) {
-            val ln = raw0.trim().replace("**", "")
-            if (ln.isEmpty() || ln.startsWith(">")) continue
+        val src = Regex("<details[\\s\\S]*?</details>", RegexOption.IGNORE_CASE).replace(text, "")   // (v1846) التفاصيل التقنية مش بتظهر للمستخدم
+        for (raw0 in src.lines()) {
+            val ln = raw0.trim().replace("**", "").replace(Regex("<[^>]+>"), "")
+            if (ln.isEmpty() || ln.startsWith(">") || Regex("^-{3,}$").matches(ln)) continue
             if (ln.contains("compile", true) && ln.contains("اتجر")) continue   // (v1742 — بطلب علي) سطر «ما اتعملش compile» مش بيظهر خالص
-            if (ln.startsWith("▌") || ln.startsWith("#")) { sec = ln.trimStart('▌', '#', ' '); out.add("▌" + sec); continue }
+            if (junkLine.containsMatchIn(ln)) continue   // (v1846) سطر تقني/اسم ملف: مش للمستخدم
+            if (codeish(ln)) continue   // (v1846) كود أو اسم دالة
+            if (ln.startsWith("▌") || ln.startsWith("#")) { val h = ln.trimStart('▌', '#', ' ').trim(); sec = if (userSec(h)) h else CHANGES_SEC; if (sec != lastSec) { lastSec = sec; out.add("▌" + sec) }; continue }
             val m = Regex("^[-*•]\\s+|^\\d+[.)]\\s+").find(ln)
             if (m != null) {
                 var body = ln.substring(m.range.last + 1).trim()
@@ -69,9 +90,9 @@ object Notes {
             else cur.items.add("" to body)
         }
         // (v1742 — بطلب علي) كل قسم زرار عليه بادج بعدد بنوده؛ الضغط يعرض البنود مترقمة تحته. «عام» (البنود من غير عنوان) آخر زرار.
-        val named = secs.filter { it.items.isNotEmpty() }.map { if (it.name.isEmpty()) Sec("عام").also { g -> g.items.addAll(it.items) } else it }
-        val ordered = named.filter { it.name != "عام" && !it.name.contains("ملاحظات") } + named.filter { it.name.contains("ملاحظات") } + named.filter { it.name == "عام" }
-        if (ordered.isEmpty()) return col
+        val named = secs.filter { it.items.isNotEmpty() }.map { if (it.name.isEmpty()) Sec(CHANGES_SEC).also { g -> g.items.addAll(it.items) } else it }
+        val ordered = named.filter { it.name != CHANGES_SEC && !it.name.contains("ملاحظات") } + named.filter { it.name.contains("ملاحظات") } + named.filter { it.name == CHANGES_SEC }
+        if (ordered.isEmpty()) return TextView(a).apply { text = "مفيش تفاصيل للمستخدم في النسخة دي."; textSize = 14f; setTextColor(th.muted); setPadding(0, ui.dp(10), 0, 0) }
         val bar = FlowRow(a).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val body0 = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val btns = ArrayList<LinearLayout>()

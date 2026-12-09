@@ -74,7 +74,7 @@ object Changelog {
         fun paint() {
             if (rels.isEmpty()) return
             val r = rels[idx]
-            head.text = r.title + "  (" + (idx + 1) + "/" + rels.size + ")"
+            head.text = r.title   // (v1846 — بطلب علي) رقم «1/30» اللي فوق اتشال: اسم النسخة وبس
             older.alpha = if (idx < rels.size - 1) 1f else 0.3f
             newer.alpha = if (idx > 0) 1f else 0.3f
             box.removeAllViews()
