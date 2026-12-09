@@ -86,7 +86,7 @@ object Design {
     fun set(ctx: android.content.Context, d: String) {
         val old = cur(); if (old == d) return
         try { Cfg.put("mode_" + old, com.tttt.subtitler.mtui.ThemeMode.peek(ctx).toString()) } catch (_: Throwable) {}
-        Cfg.put("ui_design", d); Cfg.put("ui_new", if (d == CLASSIC) "0" else "1")
+        Cfg.put("ui_design", d)
         try { Cfg.str("mode_" + d, "").toIntOrNull()?.let { com.tttt.subtitler.mtui.ThemeMode.set(ctx, it) } } catch (_: Throwable) {}
     }
     fun next(): String = order[(order.indexOf(cur()) + 1) % order.size]

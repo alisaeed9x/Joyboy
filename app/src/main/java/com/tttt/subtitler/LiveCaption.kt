@@ -98,7 +98,7 @@ class LiveCaptionService : Service() {
     private var rec: AudioRecord? = null
     private var th: Thread? = null
     @Volatile private var alive = false
-    private val pool = Executors.newFixedThreadPool(3)
+    private val pool = Executors.newFixedThreadPool(3) { r -> Thread(r).apply { isDaemon = true } }   // (v1795) خيوط daemon
     private val inflight = AtomicInteger(0)
     // (v180) طابور عرض بيدمج بدل ما يرمي، وترتيب ردود متوازية، وآخر جمل معروضة كسياق
     private val pending = LiveLogic.Pending()

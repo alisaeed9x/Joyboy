@@ -129,7 +129,7 @@ object Thumbs {
         override fun sizeOf(k: String, v: Bitmap) = v.byteCount
     }
     private val failed = HashSet<String>()
-    private val pool = Executors.newFixedThreadPool(3)
+    private val pool = Executors.newFixedThreadPool(3) { r -> Thread(r).apply { isDaemon = true } }   // (v1795) خيوط daemon
     private val main = Handler(Looper.getMainLooper())
 
     fun peek(v: VideoItem): Bitmap? = cache.get(v.uri)

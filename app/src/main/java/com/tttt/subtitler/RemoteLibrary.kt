@@ -16,8 +16,8 @@ import java.util.concurrent.Executors
  */
 object RemoteLibrary {
     private val main = Handler(Looper.getMainLooper())
-    private val pool = Executors.newFixedThreadPool(3)
-    private val thumbPool = Executors.newFixedThreadPool(2)
+    private val pool = Executors.newFixedThreadPool(3) { r -> Thread(r).apply { isDaemon = true } }   // (v1795) خيوط daemon
+    private val thumbPool = Executors.newFixedThreadPool(2) { r -> Thread(r).apply { isDaemon = true } }   // (v1795) خيوط daemon
 
     private val mem = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 16).toInt().coerceAtLeast(2 * 1024 * 1024)) {
         override fun sizeOf(k: String, v: Bitmap) = v.byteCount

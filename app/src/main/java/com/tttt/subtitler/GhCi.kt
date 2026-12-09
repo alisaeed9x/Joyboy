@@ -173,11 +173,10 @@ object GhCi {
         }
         val f = newest ?: return null
         Cfg.put("gh_notified", seen.toList().takeLast(60).joinToString(","))
-        Cfg.put("gh_fail_id", f.id.toString()); Cfg.put("gh_fail_name", f.name + " #" + f.num); Cfg.put("gh_fail_url", f.url)
         var sum = ""
         if (token().isNotBlank() && Cfg.bool("gh_prelog", true)) {
-            try { val lf = fetchLog(c, f.id); sum = summary(lf); Cfg.put("gh_fail_sum", sum) } catch (e: Throwable) { LogStore.add("GhCi: تنزيل اللوج مسبقًا فشل — " + explain(e)) }
-        } else Cfg.put("gh_fail_sum", "")
+            try { val lf = fetchLog(c, f.id); sum = summary(lf);  } catch (e: Throwable) { LogStore.add("GhCi: تنزيل اللوج مسبقًا فشل — " + explain(e)) }
+        }
         val body = if (sum.isNotBlank()) sum else if (token().isBlank()) "افتح «مركز التحديث» وحمّل اللوج" else "افتح البرنامج وحمّل اللوج"
         notify(c, N_FAIL, "⚠ ورك فلو فشل: " + f.name + " #" + f.num, body.lines().firstOrNull() ?: body, body, true)
         return f
@@ -284,7 +283,6 @@ object GhCi {
     /** (v864) كل كام دقيقة يفحص في الخلفية (الأدنى 15 دقيقة — حد JobScheduler) */
     fun everyMin(): Long = (Cfg.str("gh_every", "30").toLongOrNull() ?: 30L).coerceIn(15L, 720L)
     /** (v864) بعد تغيير التكرار: يلغي المهمة القديمة ويجدولها بالتكرار الجديد */
-    fun reschedule(c: Context) { try { (c.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler).cancel(JOB) } catch (_: Throwable) {}; schedule(c) }
     fun schedule(c: Context) {
         try {
             val js = c.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
