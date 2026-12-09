@@ -92,7 +92,7 @@ object Notes {
         // (v1742 — بطلب علي) كل قسم زرار عليه بادج بعدد بنوده؛ الضغط يعرض البنود مترقمة تحته. «عام» (البنود من غير عنوان) آخر زرار.
         val named = secs.filter { it.items.isNotEmpty() }.map { if (it.name.isEmpty()) Sec(CHANGES_SEC).also { g -> g.items.addAll(it.items) } else it }
         val ordered = named.filter { it.name != CHANGES_SEC && !it.name.contains("ملاحظات") } + named.filter { it.name.contains("ملاحظات") } + named.filter { it.name == CHANGES_SEC }
-        if (ordered.isEmpty()) return TextView(a).apply { text = "مفيش تفاصيل للمستخدم في النسخة دي."; textSize = 14f; setTextColor(th.muted); setPadding(0, ui.dp(10), 0, 0) }
+        if (ordered.isEmpty()) return TextView(a).apply { this.text = "مفيش تفاصيل للمستخدم في النسخة دي."; textSize = 14f; setTextColor(th.muted); setPadding(0, ui.dp(10), 0, 0) }
         val bar = FlowRow(a).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val body0 = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val btns = ArrayList<LinearLayout>()
