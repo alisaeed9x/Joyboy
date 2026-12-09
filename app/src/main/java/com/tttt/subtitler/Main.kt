@@ -940,6 +940,8 @@ class MainActivity : Activity() {
             }
             else if (t0 == "youtube") frame.post { if (intent?.getStringExtra("yt_open") == null) { openYoutube() }; openYtFromIntent(intent) }   // (v880) أيقونة/تايل يوتيوب ← MeeTube
             if (intent?.getBooleanExtra("lib_tv", false) == true) { intent?.removeExtra("lib_tv"); frame.post { libSourceFn?.invoke(true) } }   // (v691) التطبيق ماكانش شغّال: افتح مكتبة التلفزيون
+            // (v1848 — بطلب علي) فتح على آخر فيديو اتفرّج عليه: من اللانشر وبس، ومن غير أي طلب صريح (تبويب/رابط/يوتيوب/تلفزيون)
+            if (b == null && !fromTv && !tvShellOn && intent?.getStringExtra("tab") == null && intent?.getStringExtra("reopen_tab") == null && intent?.getStringExtra("yt_open") == null && intent?.getStringExtra(Links.EX_URL) == null && (intent?.action == null || intent?.action == Intent.ACTION_MAIN) && !DeviceUi.isTv(this)) frame.post { resumeLastVideo() }
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
         // لو مفيش مفتاح المحرك: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
@@ -1137,6 +1139,42 @@ class MainActivity : Activity() {
         if (PlayTarget.open(this, MediaSpec(url = r.url, title = r.title, startMs = (r.posSec * 1000).toLong(), how = Links.VIDEO), { reopenRecentLink(r) })) return
         openLinkAs(r.url, Links.VIDEO, r.title)
     }
+    /** (v1848 — بطلب علي) فتح على آخر فيديو؛ ولو الملف المحلي اتمسح: سؤال بخيارين و٥ ثواني وبعدها القايمة اللي كان فيها */
+    private fun resumeLastVideo() {
+        if (isFinishing || isDestroyed) return
+        val r = LaunchResume.last(this) ?: return
+        if (LaunchResume.skipped(r.id)) return
+        val yid = Recents.ytIdOf(r)
+        try {
+            when {
+                yid != null -> playYt(yid, r.title, false)
+                r.uri.isNotEmpty() -> if (LaunchResume.gone(this, r)) askMissingLocal(r) else play("", android.net.Uri.parse(r.uri), true)
+                r.url.isNotEmpty() -> openLink(r.url)
+            }
+        } catch (e: Throwable) { LogStore.err("Main:resume", e) }
+    }
+
+    /** (v1848) آخر فيديو محلي اتمسح: خيارين، ولو محدش اختار في ٥ ثواني بيتقفل ويفضل في القايمة */
+    private fun askMissingLocal(r: Recent) {
+        try {
+            val ttl = r.title.ifBlank { Recents.titleOf(r.id) }
+            val d = GAlert(this).setTitle("آخر فيديو مش موجود")
+                .setMessage("الملف «" + ttl + "» مش على الجهاز. تحب نعمل إيه؟")
+                .setPositiveButton("▶ آخر فيديو محلي") { _, _ ->
+                    LaunchResume.skip(r.id)
+                    val l = LaunchResume.lastLocal(this)
+                    if (l != null) play("", android.net.Uri.parse(l.uri), true) else Notice.show(this, "مفيش فيديو محلي متاح دلوقتي", 3000L)
+                }
+                .setNegativeButton("🔄 تحديث عنوان التحميل") { _, _ ->
+                    LaunchResume.skip(r.id)
+                    val p = LaunchResume.pageOf(this, r)
+                    if (p.isNotEmpty()) openLink(p) else Notice.show(this, "مفيش صفحة محفوظة للفيديو ده", 3200L)
+                }
+                .show()
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ LaunchResume.skip(r.id); try { d.dismiss() } catch (_: Throwable) {} }, 5000L)
+        } catch (e: Throwable) { LogStore.err("Main:resumeAsk", e) }
+    }
+
     private fun openVideoLink(u: String, ret: String) {
         if (u.startsWith("file:", true) || u.startsWith("content:", true)) play("", Uri.parse(u), true, false, false, false, ret)
         else play(u, null, false, false, false, false, ret)
