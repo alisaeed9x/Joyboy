@@ -2068,6 +2068,13 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (cur?.tab == 2) m.menu.add(0, 7, 6, "🗑 شيل من السجل")
             val plNow = cur?.title?.takeIf { it.startsWith("📃 ") }?.removePrefix("📃 ")
             if (plNow != null && it.kind == 0) m.menu.add(0, 22, 18, "🗑 شيل من «" + plNow.take(18) + "»")   // (v1828)
+            if (plNow != null && it.kind == 0) {   // (v1833) ترتيب القايمة + تشغيل من هنا
+                val all0 = YtPl.items(plNow)
+                val i0 = all0.indexOfFirst { z -> z.id == it.id && z.url == it.url }
+                if (i0 > 0) m.menu.add(0, 25, 19, "⬆ فوق")
+                if (i0 >= 0 && i0 < all0.size - 1) m.menu.add(0, 26, 20, "⬇ تحت")
+                if (i0 >= 0) m.menu.add(0, 27, 21, "▶ شغّل من هنا (‎" + (all0.size - i0) + " فيديو)")
+            }
         } else {
             m.menu.add(0, 8, 0, "فتح"); m.menu.add(0, 5, 1, "📋 انسخ اللينك")
             if (it.kind == 2 && !it.url.startsWith("yta:")) m.menu.add(0, 14, 3, "▶ شغّل الكل")   // (v469) C7
@@ -2112,6 +2119,26 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 22 -> {
                     val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
                     if (plNow != null && YtPl.remove(plNow, it)) { Notice.show(act, "🗑 اتشال من «" + plNow + "»", 2000L); openPlaylistLocalReload(plNow) }
+                }
+                25, 26 -> {   // (v1833) ترتيب القايمة
+                    val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
+                    if (plNow != null && YtPl.move(plNow, it, if (mi.itemId == 25) -1 else 1)) {
+                        Notice.show(act, if (mi.itemId == 25) "⬆ طلع فوق" else "⬇ نزل تحت", 1400L)
+                        openPlaylistLocalReload(plNow)
+                    }
+                }
+                27 -> {   // (v1833) شغّل القايمة من العنصر ده لآخرها كطابور متصل
+                    val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
+                    if (plNow != null) {
+                        val all = YtPl.items(plNow)
+                        val i0 = all.indexOfFirst { z -> z.id == it.id && z.url == it.url }
+                        if (i0 >= 0) {
+                            val order = ArrayList(all.subList(i0, all.size))
+                            YtQueue.startList(plNow, order)
+                            Notice.show(act, "▶ من «" + it.title.take(30) + "» — " + order.size + " فيديو من القايمة", 2600L)
+                            play(order.first(), false)
+                        }
+                    }
                 }
                 19 -> { YtStore.hide("c:" + it.channel); Notice.show(act, ("👌 قناة «" + it.channel + "» مش هتتقترح تاني").toString(), 2000L); cur?.let { st -> if (st.tab == 0) adapter.set(st.list()) } }   // (v1291)
                 8 -> open(it)

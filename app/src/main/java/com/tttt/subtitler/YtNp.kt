@@ -816,6 +816,17 @@ object YtPl {
         return true
     }
 
+    /** (v1833) تحريك عنصر فوق/تحت جوه القايمة (delta = -1 فوق · +1 تحت) — الترتيب بيتحفظ */
+    fun move(n: String, x: NpItem, delta: Int): Boolean {
+        val l = items(n)
+        val i = l.indexOfFirst { it.id == x.id && it.url == x.url }
+        val j = i + delta
+        if (i < 0 || j < 0 || j >= l.size) return false
+        val t = l.removeAt(i); l.add(j, t)
+        YtStore.write(key(n), l)
+        return true
+    }
+
     fun delete(n: String) {
         Cfg.put(IDX, names().filter { it != n }.joinToString("\n"))
         Cfg.put(key(n), "")
