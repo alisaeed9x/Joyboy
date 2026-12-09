@@ -29,6 +29,10 @@ object NotifState {
     @Volatile var trPct = 0
     /** 0 = الترجمة ماابتدتش · 1 = شغالة · 2 = موقوفة */
     @Volatile var trState = 0
+    // (v1853) هوية الفيديو اللي في الإشعار — الدوسة عليه لازم تفتح نفس الفيديو
+    @Volatile var ytid = ""
+    @Volatile var uri = ""
+    @Volatile var url = ""
 }
 
 /**
@@ -154,7 +158,12 @@ class KeepAliveService : Service() {
         val title = st.title.ifBlank { "Subtitler" }
         val trTxt = when (st.trState) { 1 -> "الترجمة ${st.trPct}%"; 2 -> "الترجمة موقوفة ${st.trPct}%"; else -> "الترجمة ماابتدتش" }
         val timeTxt = if (st.durMs > 0) "${clock(st.posMs)} / ${clock(st.durMs)}" else clock(st.posMs)
-        val open = PendingIntent.getActivity(this, 0, Intent(this, PlayerActivity::class.java).addFlags(if (!DeviceUi.isTv(this)) Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT else Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT), PendingIntent.FLAG_IMMUTABLE)
+        val openI = Intent(this, PlayerActivity::class.java).addFlags(if (!DeviceUi.isTv(this)) Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT else Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        if (st.ytid.length == 11) openI.putExtra("ytid", st.ytid)
+        if (st.uri.isNotEmpty()) openI.data = android.net.Uri.parse(st.uri)
+        if (st.url.isNotEmpty()) openI.putExtra("url", st.url)
+        if (st.title.isNotBlank()) openI.putExtra("title", st.title)
+        val open = PendingIntent.getActivity(this, 0, openI, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         try {
             session?.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putLong(MediaMetadata.METADATA_KEY_DURATION, st.durMs.coerceAtLeast(0)).build())
             session?.setPlaybackState(PlaybackState.Builder()

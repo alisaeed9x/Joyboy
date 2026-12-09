@@ -24,6 +24,25 @@ object Recents {
             .put("dur", r.durSec).put("subs", r.subs).put("cover", r.coverSec).put("ts", r.ts))
         return a.toString()
     }
+    /** (v1853) قراءة آمنة: null = الملف موجود بس تالف ومفيش نسخة احتياطية صالحة (ساعتها ممنوع نكتب فوقه) */
+    fun load(ctx: android.content.Context): List<Recent>? {
+        val f = java.io.File(ctx.filesDir, "recent.json")
+        if (!f.isFile) return emptyList()
+        val txt = try { f.readText() } catch (_: Exception) { "" }
+        try { org.json.JSONArray(txt.ifEmpty { "[]" }); return parse(txt) } catch (_: Throwable) {}
+        val bak = java.io.File(ctx.filesDir, "recent.json.bak")
+        try { if (bak.isFile) { val b = bak.readText(); org.json.JSONArray(b.ifEmpty { "[]" }); return parse(b) } } catch (_: Throwable) {}
+        return null
+    }
+    /** (v1853) كتابة آمنة: ملف مؤقت + rename + نسخة .bak — عشان قفل التطبيق في نص الكتابة ما يمسحش السجل كله */
+    fun save(ctx: android.content.Context, l: List<Recent>) {
+        val dir = ctx.filesDir
+        val f = java.io.File(dir, "recent.json")
+        val tmp = java.io.File(dir, "recent.json.tmp")
+        tmp.writeText(toJson(l))
+        try { if (f.isFile && f.length() > 2) f.copyTo(java.io.File(dir, "recent.json.bak"), true) } catch (_: Throwable) {}
+        if (!tmp.renameTo(f)) { f.writeText(tmp.readText()); tmp.delete() }
+    }
     fun remove(l: List<Recent>, id: String): List<Recent> = l.filter { it.id != id }
     /** (v568) معرّف يوتيوب (11 حرف) لو الفيديو ده يوتيوب — من الـid المحفوظ أو من اللينك. لينك الستريم المحفوظ بيتنتهي، فيوتيوب لازم يتفتح بالمعرّف في قسم يوتيوب مش باللينك */
     fun ytIdOf(r: Recent): String? =
@@ -37,15 +56,14 @@ object Recents {
     fun saveProgress(ctx: android.content.Context, id: String, title: String, url: String, uri: String, durSec: Double, subs: Int, coverSec: Double) {
         synchronized(ioLock) {
             try {
-                val f = java.io.File(ctx.filesDir, "recent.json")
-                val old = parse(try { f.readText() } catch (_: Exception) { "" })
+                val old = load(ctx) ?: throw IllegalStateException("recent.json تالف ومفيش نسخة احتياطية — مش بنكتب فوقه")
                 val prev = old.firstOrNull { it.id == id }
                 val idx = old.indexOfFirst { it.id == id }
                 // (v664) تحديث من الخلفية (ترجمة فيديو قديم لسه شغّالة) ما بيرفعش الفيديو لأول القايمة: يتحدّث مكانه بنفس ترتيبه ووقته. كان بيطلّع الفيديو الأول فوق «آخر المشغّلة» كل ٦ ثواني فوق الفيديو الجديد
                 val r = Recent(id, title, url, uri, prev?.posSec ?: 0.0, if (durSec > 0) durSec else (prev?.durSec ?: 0.0), subs, coverSec, prev?.ts ?: System.currentTimeMillis())
                 val out = if (idx >= 0) old.toMutableList().also { it[idx] = r }.toList() else upsert(old, r, 300)
-                f.writeText(toJson(out))
-            } catch (_: Exception) {}
+                save(ctx, out)
+            } catch (e: Exception) { LogStore.err("Recents:saveProgress", e) }
         }
         try { HistBackup.tick(ctx) } catch (_: Throwable) {}   // (v1718) نسخة احتياطية للسجلات مع تقدم المشاهدة (مخنوقة لـ٥ دقايق)
     }
@@ -54,32 +72,31 @@ object Recents {
     fun rename(ctx: android.content.Context, oldId: String, newId: String, newTitle: String) {
         synchronized(ioLock) {
             try {
-                val f = java.io.File(ctx.filesDir, "recent.json")
-                val l = parse(try { f.readText() } catch (_: Exception) { "" }).map { if (it.id == oldId) Recent(newId, newTitle, it.url, it.uri, it.posSec, it.durSec, it.subs, it.coverSec, it.ts) else it }
-                f.writeText(toJson(l))
-            } catch (_: Exception) {}
+                val l = (load(ctx) ?: throw IllegalStateException("recent.json تالف — مش بنكتب فوقه")).map { if (it.id == oldId) Recent(newId, newTitle, it.url, it.uri, it.posSec, it.durSec, it.subs, it.coverSec, it.ts) else it }
+                save(ctx, l)
+            } catch (e: Exception) { LogStore.err("Recents:rename", e) }
         }
     }
     fun drop(ctx: android.content.Context, id: String) {
         synchronized(ioLock) {
-            try { val f = java.io.File(ctx.filesDir, "recent.json"); f.writeText(toJson(remove(parse(try { f.readText() } catch (_: Exception) { "" }), id))) } catch (_: Exception) {}
+            try { save(ctx, remove(load(ctx) ?: throw IllegalStateException("recent.json تالف — مش بنكتب فوقه"), id)) } catch (e: Exception) { LogStore.err("Recents:drop", e) }
         }
     }
 
     /** (v558) مسح كل آخر المشغّلة */
     fun clearAll(ctx: android.content.Context) {
-        synchronized(ioLock) { try { java.io.File(ctx.filesDir, "recent.json").writeText("[]") } catch (_: Exception) {} }
+        synchronized(ioLock) { try { save(ctx, emptyList()) } catch (e: Exception) { LogStore.err("Recents:clearAll", e) } }
     }
     /** (v558) شيل اللي يطابق الشرط (مثلًا فيديوهات المتصفح/يوتيوب = اللي ليها url ومالهاش uri) */
     fun dropWhere(ctx: android.content.Context, pred: (Recent) -> Boolean) {
         synchronized(ioLock) {
-            try { val f = java.io.File(ctx.filesDir, "recent.json"); f.writeText(toJson(parse(try { f.readText() } catch (_: Exception) { "" }).filter { !pred(it) })) } catch (_: Exception) {}
+            try { save(ctx, (load(ctx) ?: throw IllegalStateException("recent.json تالف — مش بنكتب فوقه")).filter { !pred(it) }) } catch (e: Exception) { LogStore.err("Recents:dropWhere", e) }
         }
     }
 
     /** (v712) سجل المشاهدة الكامل: آخر المشغّلة (recent.json) + سجل المشاهدة (PubHistory: متصفح / يوتيوب / ملفات) — مرتّب بالأحدث ومن غير تكرار */
     fun merged(ctx: android.content.Context, max: Int = 60): List<Recent> {
-        val base = try { parse(java.io.File(ctx.filesDir, "recent.json").readText()) } catch (_: Exception) { emptyList() }
+        val base = load(ctx) ?: emptyList()
         val out = ArrayList<Recent>(base)
         val seen = HashSet<String>(); for (r in base) { seen.add(r.id); ytIdOf(r)?.let { seen.add("yt:" + it) }; if (r.uri.isNotEmpty()) seen.add(r.uri); if (r.url.isNotEmpty()) seen.add(r.url) }
         try {

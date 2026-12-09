@@ -478,7 +478,7 @@ class LibraryUi(
         val chips = ui.chips(labels, { VideoLib.sortLabelOf(sortKey()) }) { n -> Cfg.put(K + "lib_sort", VideoLib.sortKeyOf(n)); render() }
         ui.chipCompact = false
         val toolRow = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
-        toolRow.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(chips) }, LinearLayout.LayoutParams(0, -2, 1f))
+        toolRow.addView(chips, LinearLayout.LayoutParams(0, -2, 1f))   // (v1853) بدون سكرول أفقي: الشرائط بتلفّ لسطر تاني لو العرض مكفيش
         // (v1597 — بطلب علي) ⭐ فلاتر المكتبة + الاختصارات اللي كانت في ☰ (آخر المشغّل · رابط · فتح من الملفات)
         smartBtn = hbtn("⭐") { smartMenu(smartBtn) }
         smartBtn.setTextColor(if (smartFilter != null) th.primary else th.text)
@@ -503,7 +503,7 @@ class LibraryUi(
         if (Design.isNew() && !audio) {
             val defs = listOf("الكل", "فيديو", "موسيقى", "تحميلات")
             var sel = 0
-            val row2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+            val row2 = FlowRow(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }   // (v1853) صف بيلفّ بدل السحب الأفقي
             val chips2 = ArrayList<android.widget.TextView>()
             defs.forEachIndexed { i, n ->
                 val chip = ui.text(n, 13f, th.text, false).apply {
@@ -523,7 +523,7 @@ class LibraryUi(
             chips2.forEach { c -> row2.addView(c, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) }) }
             chips2[0].background = ui.box(th.primary, th.primary, 18, 1); chips2[0].setTextColor(th.onPrimary)
             chips2.forEachIndexed { j, c -> if (j != 0) { c.background = ui.box(th.card, th.border, 18, 1) } }
-            root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(row2) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
+            root.addView(row2, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
         }
         // (v471) لوحة البداية (أكمل المشاهدة + آخر المضافات + البلاطات) اتشالت بطلب صاحب التطبيق — dashBox ما بقاش بيتعلّق في الواجهة
         if (Design.isNew() && !audio) root.addView(dashBox, LinearLayout.LayoutParams(-1, -2))   // (v1222) الشكل الجديد: كارت «كمّل المشاهدة» فوق القايمة

@@ -2616,6 +2616,10 @@ open class PlayerActivity : Activity(), Host {
             st.playing = player.isPlaying
             st.trState = if (!::engine.isInitialized || !engineStarted) 0 else if (engine.userPaused) 2 else 1
             st.trPct = if (durMs > 0 && ::engine.isInitialized) covPct() else (fastTr?.takeIf { it.total > 0 }?.pct ?: 0)
+            // (v1853) الإشعار بيشيل هوية الفيديو عشان الدوسة عليه تفتح نفس الفيديو مش مشغّل فاضي
+            st.ytid = intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: ""
+            st.uri = try { uri?.toString() ?: "" } catch (_: Throwable) { "" }
+            st.url = try { url ?: "" } catch (_: Throwable) { "" }
             KeepAliveService.refresh()
         } catch (e: Throwable) { LogStore.err("pushNotif", e) }
     }
@@ -6550,6 +6554,22 @@ open class PlayerActivity : Activity(), Host {
         applyBars(th)
         speed = 1f;   // (v1851 — B1) السرعة مابقتش تفضل على كل الفيديوهات: كل فيديو جديد يبدأ ١×، والسرعة المحفوظة لكل فيديو بتتطبّق عليه هو بس
         fit = Cfg.int("fit", 0).coerceIn(0, 3); fsFit = Cfg.int("fs_fit", 2).coerceIn(0, 3); offsetMs = 0L   // (v469) الحد بقى 3 عشان وضع 100% الجديد
+        // (v1853) فتح من غير أي بيانات (إشعار التشغيل بعد ما الأكتيفيتي اتقفلت، أو أي فتح عام): نكمّل آخر فيديو بدل مشغّل فاضي
+        try {
+            val hasData = intent.data != null || intent.getStringExtra("url") != null || intent.getStringExtra("ytid")?.length == 11 || intent.getBooleanExtra("remote", false)
+            if (!hasData) {
+                val last = Recents.load(this)?.firstOrNull()
+                if (last != null) {
+                    val lyt = if (last.id.startsWith("yt:")) last.id.removePrefix("yt:").takeIf { it.length == 11 } else null
+                    when {
+                        lyt != null -> intent.putExtra("ytid", lyt)
+                        last.uri.isNotEmpty() -> try { intent.data = android.net.Uri.parse(last.uri) } catch (_: Throwable) {}
+                        last.url.isNotEmpty() -> intent.putExtra("url", last.url)
+                    }
+                    if (last.title.isNotBlank()) intent.putExtra("title", last.title)
+                }
+            }
+        } catch (_: Throwable) {}
         uri = intent.data; url = intent.getStringExtra("url")
         // (v736) الملف اللي بيتشغّل هو ملف تحميل لسه شغّال؟ (دوسة «تتفرج على اللي اتحمّل» في المهام)
         try {
@@ -7881,6 +7901,7 @@ open class PlayerActivity : Activity(), Host {
         if (pendingYt) startYtPend()   // (v351)
         if (Build.VERSION.SDK_INT >= 33) { try { requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7) } catch (e: Exception) { LogStore.err("Main:1892", e) } }
         PlayerRemote.act = java.lang.ref.WeakReference(this)
+        try { MusicEngine.stopAll() } catch (_: Throwable) {}   // (v1853) إشعار تشغيل واحد: وقف الموسيقى وإشعارها لما المشغّل يشتغل
         KeepAliveService.start(this)
 
         var tickErrN = 0
@@ -9412,6 +9433,8 @@ open class PlayerActivity : Activity(), Host {
             h.removeCallbacks(hideChrome); chromeShown = false
             extras.visibility = View.GONE; st.visibility = View.GONE; floatBar.visibility = View.GONE; rotBtn.visibility = View.GONE; batchBtn.visibility = View.GONE; trChipV?.visibility = View.GONE; closeBatchPanel(); closeMiniLog(); probDrawer.visibility = View.GONE; logDrawer.visibility = View.GONE; logHandle.visibility = View.GONE
             fsOnly.forEach { it.visibility = View.GONE }; centerPlay.visibility = View.GONE
+            if (::audBtn.isInitialized) audBtn.visibility = View.GONE   // (v1853) زرار 🎧 مابيظهرش في النافذة الصغيرة
+            if (::tvBtn.isInitialized) tvBtn.visibility = View.GONE
             if (::modePill.isInitialized) modePill.visibility = View.GONE   // (v1844 — بطلب علي) كبسولة «وضع الصوت» مش بتظهر في PiP: الزرار المستدير 🎧 هو اللي شايل الوظيفة
             try { nextPanel?.setSuppressed(true) } catch (_: Throwable) {}   // (v1844) قايمة «التالي» ممنوعة جوه PiP
             visOv.showBoxes(emptyList())
@@ -9564,14 +9587,13 @@ open class PlayerActivity : Activity(), Host {
         try { if (!hiddenSite && durMs > 0 && cur > 1000 && cur < durMs - 4000 && vid.isNotEmpty()) Cfg.p.edit().putString("lastpos", vid + "\t" + cur).apply() } catch (_: Throwable) {}
         try {
             if (!incognito && !hiddenSite && vid.isNotEmpty()) {
-            val f = File(filesDir, "recent.json")
             // (v664) كان بيرجع هنا لو المحرك لسه مش جاهز (خروج سريع/فيديو من غير ترجمة) فالفيديو الجديد ما بيتسجّلش ويفضل الأول في «آخر المشغّلة». دلوقتي بيتسجّل دايمًا، وعدد الجمل/التغطية من المحرك لو جاهز وإلا من السجل القديم
             synchronized(Recents.ioLock) {
-            val old = Recents.parse(try { f.readText() } catch (_: Exception) { "" })
+            val old = Recents.load(this) ?: throw IllegalStateException("recent.json تالف — مش بنكتب فوقه")
             val prev = old.firstOrNull { it.id == vid }
             val ready = ::engine.isInitialized && engineReady
             val r = Recent(vid, (if (uri == null) intent.getStringExtra("title")?.takeIf { it.isNotBlank() } else null) ?: Recents.titleOf(vid), url ?: "", uri?.toString() ?: "", (if (finishedMark) 0.0 else cur / 1000.0), durMs / 1000.0, if (ready) engine.subs.size else (prev?.subs ?: 0), if (ready) engine.coveredSec() else (prev?.coverSec ?: 0.0), System.currentTimeMillis())
-            f.writeText(Recents.toJson(Recents.upsert(old, r, 300)))
+            Recents.save(this, Recents.upsert(old, r, 300))
             }
             // (v570) لينك مش يوتيوب (جاي من المتصفح): نحفظ مصغّرة من الفيديو الشغّال مرة واحدة عشان تظهر في «آخر المشغّلة» (بس من خيط خلفي — PixelCopy)
             if ((uri != null || (!url.isNullOrEmpty() && intent.getStringExtra("ytid") == null)) && cur > 3000L && android.os.Looper.myLooper() != android.os.Looper.getMainLooper())   // (v690) الملفات المحلية كمان (ts / mkv اللي المكتبة مش بتطلّع لها صورة)
