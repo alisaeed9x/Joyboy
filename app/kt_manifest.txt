@@ -405,3 +405,4 @@ com/tttt/subtitler/EngPaddleRun.kt
 com/tttt/subtitler/LaneKeys.kt
 com/tttt/subtitler/TrRing.kt
 com/tttt/subtitler/InPlaceDl.kt
+com/tttt/subtitler/AssSub.kt

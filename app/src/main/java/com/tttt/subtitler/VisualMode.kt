@@ -1319,8 +1319,11 @@ class VisualOverlay(ctx: Context) : View(ctx) {
     var boxes: List<VisBox> = emptyList()
     /** (v1766 — بطلب علي) هجين: شريط تحت محجوز لسطر الترجمة الصوتية — صناديق البصري ماتتراسمش عليه (بتطلع فوقه بلون مختلف) */
     var reserveBottom: Boolean = false
+    /** (v1804 — قرار علي ١٠:٠٩ص) هارد سب مستقل بـlibass: في وضع «هاردسب بس» الترجمة بتترسم بسطور ASS جاهزة من libass بدل الصناديق اليدوية */
+    var libassHard: Boolean = false
     var area: () -> RectF = { RectF(0f, 0f, width.toFloat(), height.toFloat()) }
     private val bgP = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val assP = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
     /** (v1560 — طلب علي) فيدينج نضيف وسريع: كل صندوق ليه أنيميشن ظهور/اختفاء بتوقيت الساعة (مش بنبض الـtick اللي كان بيدّي خطوة أو اتنين) — النص والخلفية بيتلاشوا مع بعض بـ ١٦٠ مللي */
     private class Anim(var box: VisBox, var from: Float, var to: Float, var t0: Long)
@@ -1362,6 +1365,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         val r = area(); val d = resources.displayMetrics.density
         if (r.width() < 20f || r.height() < 20f) return
         val now = android.os.SystemClock.uptimeMillis()
+        if (libassHard && drawLibass(c, r, now)) return   // (v1804) هارد سب بـlibass — لو فشل بنكمل بالرسم القديم
         val occupied = ArrayList<RectF>(anims.size)   // (v1544) منع تكدس الصناديق فوق بعض
         if (reserveBottom) occupied.add(RectF(r.left, r.bottom - r.height() * 0.2f, r.right, r.bottom))   // (v1766) مكان سطر الصوتي
         var animating = false
@@ -1376,7 +1380,29 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         if (animating) postInvalidateOnAnimation()
     }
 
-    /** بيرسم النص جوه حدود الفيديو دايمًا: الخط بيصغر والمربع بيتزحزح لحد ما المستطيل (بعد الميل) يبقى كله جوه الفيديو */
+    /** (v1804) هارد سب مستقل بـlibass: صورة جاهزة (خط وتشكيل عربي وظل من libass) بدل الصناديق. false = الرسم القديم */
+    private fun drawLibass(c: Canvas, r: RectF, now: Long): Boolean {
+        var maxA = 0f
+        val list = ArrayList<VisBox>(anims.size)
+        for (a in anims.values) {
+            val al = curA(a, now)
+            if (al > maxA) maxA = al
+            if (a.to <= 0f && al <= 0.01f) continue
+            if (a.box.translated.isNotBlank()) list.add(a.box)
+        }
+        if (list.isEmpty() || maxA <= 0.01f) return false
+        val imgs = try { AssSub.images(list, width, height) } catch (t: Throwable) { null } ?: return false
+        assP.alpha = (maxA * 255f).toInt().coerceIn(0, 255)
+        var drawn = false
+        for (im in imgs) {
+            val bm = im.bitmap ?: continue
+            try { c.drawBitmap(bm, r.left + im.x, r.top + im.y, assP); drawn = true } catch (_: Throwable) {}
+        }
+        assP.alpha = 255
+        return drawn
+    }
+
+    /** بيرسم النص جوه حدود الفيديو دايمًا: الخط بيصغر والمربع بيتزحف لحد ما المستطيل (بعد الميل) يبقى كله جوه الفيديو */
     private fun drawBox(c: Canvas, r: RectF, d: Float, b: VisBox, occupied: MutableList<RectF>, fa: Float) {
         val rad = Math.toRadians(b.angle.toDouble())
         val ca = Math.abs(Math.cos(rad)).toFloat(); val sa = Math.abs(Math.sin(rad)).toFloat()

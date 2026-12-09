@@ -1,0 +1,177 @@
+package com.tttt.subtitler
+
+import io.github.peerless2012.ass.Ass
+import io.github.peerless2012.ass.AssRender
+import io.github.peerless2012.ass.AssTex
+import io.github.peerless2012.ass.AssTexType
+import io.github.peerless2012.ass.AssTrack
+import java.io.File
+
+/**
+ * (v1804 — قرار علي ١٠:٠٩ص) 🔥 هارد سب مستقل بـlibass.
+ *
+ * الهارد سب بس هو اللي بيعدّي من هنا: الترجمة بتتحوّل لسطور ASS حقيقية (تشكيل عربي صح من libass،
+ * حدود وظل ومواضع وخط مظبوط) وبتترسم صورة جاهزة فوق الفيديو — مش مسار الترجمة العادية.
+ *
+ * ⚠ قاعدة حديدية: أي فشل (المكتبة مش موجودة · الخط مش موجود · libass رجّع صفر صور) بيرجّع null
+ *   والطبقة بترسم بالطريقة القديمة — مفيش شاشة فاضية ولا كراش، ومفيش تنزيل صامت.
+ */
+object AssSub {
+
+    private const val FONT_NAME = "JoySubAr"
+    private const val ST_OUT = "JoyHardOut"
+    private const val ST_BOX = "JoyHardBox"
+
+    private var lib: Ass? = null
+    private var track: AssTrack? = null
+    private var rend: AssRender? = null
+    private var rw = 0
+    private var rh = 0
+    private var key = ""
+    private var fontFamily = FONT_NAME
+
+    @Volatile
+    var lastError = ""
+        private set
+
+    /** مفتاح الإعدادات: 1 = الهارد سب بـlibass (افتراضي) · 0 = الرسم القديم */
+    fun on(): Boolean = try { Cfg.str("ass_hard", "1") == "1" } catch (_: Throwable) { true }
+
+    /** خط عربي من النظام (مفيش تنزيل: ملفات النظام بس) — بيرجّع (اسم العيلة الحقيقي، البايتات). أول ملف موجود بيكسب. */
+    private fun fontFile(): Pair<String, ByteArray>? {
+        val cands = listOf(
+            "/system/fonts/NotoSansArabic-Regular.ttf" to "Noto Sans Arabic",
+            "/system/fonts/NotoSansArabicUI-Regular.ttf" to "Noto Sans Arabic UI",
+            "/system/fonts/NotoNaskhArabic-Regular.ttf" to "Noto Naskh Arabic",
+            "/system/fonts/DroidSansArabic.ttf" to "Droid Sans Arabic",
+            "/system/fonts/DroidNaskh-Regular.ttf" to "Droid Naskh",
+            "/system/fonts/Roboto-Regular.ttf" to "Roboto"
+        )
+        for ((p, fam) in cands) try {
+            val f = File(p)
+            if (f.isFile && f.length() > 1000L) return fam to f.readBytes()
+        } catch (_: Throwable) {}
+        return null
+    }
+
+    private fun ensureLib(): Ass? {
+        lib?.let { return it }
+        return try {
+            val a = Ass()
+            fontFile()?.let { (fam, bytes) -> a.addFont(fam, bytes); fontFamily = fam }
+            lib = a
+            a
+        } catch (t: Throwable) {
+            lastError = "init: " + (t.message ?: t.javaClass.simpleName)
+            null
+        }
+    }
+
+    private fun color(argb: Int, opacityPct: Int): String {
+        val a = (255 - (opacityPct.coerceIn(0, 100) * 255 / 100))
+        val r = (argb shr 16) and 0xFF
+        val g = (argb shr 8) and 0xFF
+        val b = argb and 0xFF
+        return String.format(java.util.Locale.US, "&H%02X%02X%02X%02X", a, b, g, r)
+    }
+
+    private fun esc(s: String): String = s.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\r", "").replace("\n", "\\N").trim()
+
+    /** سكربت ASS كامل من الصناديق الظاهرة دلوقتي — منطق صرف (مختبر في dev-tests) */
+    fun scriptOf(boxes: List<VisBox>, w: Int, h: Int): String {
+        val W = if (w > 0) w else 1280
+        val H = if (h > 0) h else 720
+        val sb = StringBuilder(1024)
+        sb.append("[Script Info]\nScriptType: v4.00+\nPlayResX: ").append(W).append("\nPlayResY: ").append(H)
+        sb.append("\nWrapStyle: 0\nScaledBorderAndShadow: yes\nYCbCr Matrix: TV.709\n\n")
+        sb.append("[V4+ Styles]\n")
+        sb.append("Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n")
+        val fs = (H * 0.055f).toInt().coerceIn(12, 96)
+        val outline = (H * 0.0035f).coerceAtLeast(1.2f)
+        val shadow = (H * 0.0016f).coerceAtLeast(0.6f)
+        sb.append("Style: ").append(ST_OUT).append(',').append(fontFamily).append(',').append(fs)
+            .append(",&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,")
+            .append(String.format(java.util.Locale.US, "%.2f", outline)).append(',')
+            .append(String.format(java.util.Locale.US, "%.2f", shadow)).append(",5,0,0,0,1\n")
+        sb.append("Style: ").append(ST_BOX).append(',').append(fontFamily).append(',').append(fs)
+            .append(",&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,3,")
+            .append(String.format(java.util.Locale.US, "%.2f", outline * 1.6f)).append(',')
+            .append(String.format(java.util.Locale.US, "%.2f", shadow)).append(",5,0,0,0,1\n\n")
+        sb.append("[Events]\n")
+        sb.append("Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
+        for (b in boxes) {
+            val txt = esc(b.translated)
+            if (txt.isEmpty()) continue
+            val x = (b.x.coerceIn(0f, 1f) * W).toInt()
+            val y = (b.y.coerceIn(0f, 1f) * H).toInt()
+            val style = if (b.hasBox) ST_BOX else ST_OUT
+            val prim = "\\c" + color(b.fg, 0)
+            val back = if (b.hasBox) "\\3c" + color(b.bg, b.opacity) else ""
+            sb.append("Dialogue: 0,0:00:00.00,9:59:59.99,").append(style).append(",,0,0,0,,")
+                .append("{\\an5\\pos(").append(x).append(',').append(y).append(')')
+                .append(prim).append(back).append('}')
+                .append(txt).append('\n')
+        }
+        return sb.toString()
+    }
+
+    private fun keyOf(boxes: List<VisBox>, w: Int, h: Int): String {
+        val sb = StringBuilder()
+        sb.append(w).append('x').append(h)
+        for (b in boxes) sb.append('|').append(b.translated).append('@').append((b.x * 1000).toInt()).append(',').append((b.y * 1000).toInt()).append(',').append(if (b.hasBox) 1 else 0).append(',').append(b.bg).append(',').append(b.fg).append(',').append(b.opacity)
+        return sb.toString()
+    }
+
+    /**
+     * صور الهارد سب الجاهزة للرسم عند الحجم ده. null = مفيش (الطبقة ترسم بالطريقة القديمة).
+     */
+    @Synchronized
+    fun images(boxes: List<VisBox>, w: Int, h: Int): List<AssTex>? {
+        if (boxes.isEmpty() || w < 32 || h < 32) return null
+        return try {
+            val a = ensureLib() ?: return null
+            val k = keyOf(boxes, w, h)
+            if (k != key || rend == null || track == null || w != rw || h != rh) {
+                track?.release()
+                track = null
+                rend?.release()
+                rend = null
+                val tr = a.createTrack()
+                val bytes = scriptOf(boxes, w, h).toByteArray(Charsets.UTF_8)
+                tr.readBuffer(bytes, 0, bytes.size)
+                val rd = a.createRender()
+                rd.setFrameSize(w, h)
+                rd.setStorageSize(w, h)
+                rd.setCacheLimit(1024, 16)
+                rd.setTrack(tr)
+                track = tr
+                rend = rd
+                key = k
+                rw = w
+                rh = h
+            }
+            val f = rend?.renderFrame(1000L, AssTexType.BITMAP_RGBA) ?: return null
+            val imgs = f.images
+            if (imgs.isNullOrEmpty()) {
+                lastError = "no-images"
+                null
+            } else imgs.toList()
+        } catch (t: Throwable) {
+            lastError = "render: " + (t.message ?: t.javaClass.simpleName)
+            null
+        }
+    }
+
+    @Synchronized
+    fun release() {
+        try { rend?.release() } catch (_: Throwable) {}
+        try { track?.release() } catch (_: Throwable) {}
+        try { lib?.release() } catch (_: Throwable) {}
+        rend = null
+        track = null
+        lib = null
+        key = ""
+        rw = 0
+        rh = 0
+    }
+}

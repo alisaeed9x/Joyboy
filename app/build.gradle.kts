@@ -83,6 +83,7 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")   // (v1768 — بطلب علي) قراءة PP-OCR (كشف + تعرّف) على الجهاز؛ الموديلات بتتنزّل من مركز الموديلات، والقواميس صغيرة جوه assets
+    implementation("io.github.peerless2012:ass-kt:0.5.1")   // (v1804 — بموافقة علي ١٠:٠٩ص) libass للهارد سب المستقل — مقاس: +1.54 ميجا arm64 · +1.34 ميجا armeabi-v7a (الـ.so مضغوطة زي باقي المكتبات)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")   // (v327)
     implementation("com.squareup.okhttp3:okhttp:5.4.0")   // (v869) 4.12→5.4 (نفس نسخة PlayTube)   // (v418) WebSocket لـ Edge TTS (دبلجة عربي)
     testImplementation("junit:junit:4.13.2")            // (v589 T4)

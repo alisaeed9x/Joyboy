@@ -3010,6 +3010,7 @@ open class PlayerActivity : Activity(), Host {
                 if (ve != null) {
                     if (ve.visualModes.isNotEmpty()) { val vm = ve.visualMode(); rows.add(TrRow("وضع القراءة", "", ve.visualModes.getOrElse(vm) { "" }, onClick = { ve.setVisualMode((vm + 1) % ve.visualModes.size); again() })) }
                     if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("الخيار", "", ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }
+                    rows.add(TrRow("🔥 شكل الهارد سب", "سطور ASS جاهزة من libass (تشكيل عربي وظل) — للهارد سب بس، ولو فشل يرجع للرسم القديم", value = if (AssSub.on()) "شغّال" else "مقفول", onClick = { val nv = if (AssSub.on()) "0" else "1"; Cfg.put("ass_hard", nv); LogStore.add("🔥 شكل الهارد سب (libass): " + (if (nv == "1") "شغّال" else "مقفول")); again() }))   // (v1804)
                     if (ve.needsKey) rows.add(vkeysRow(ve))
                     rows.addAll(vmodelRow(ve))
                     rows.addAll(offboardRow(ve)); rows.addAll(modelRows(ve)); rows.addAll(choiceRows(ve))
@@ -7791,6 +7792,7 @@ open class PlayerActivity : Activity(), Host {
                 if (dirty && now - lastRefresh > 1000) { dirty = false; lastRefresh = now; refreshList(); curIdx = -2 }
                 visNow = (cur - offsetMs) / 1000.0
                 visOv.reserveBottom = try { SourceMode.get() == SourceMode.BOTH && audHidden.not() } catch (_: Throwable) { false }   // (v1766) هجين: مكان سطر الصوتي محجوز
+                visOv.libassHard = try { AssSub.on() && SourceMode.hardsubOnly() } catch (_: Throwable) { false }   // (v1804) هارد سب مستقل بـlibass — للهارد سب بس، مش مسار الترجمة العادية
                 visOv.showBoxes(if (visHidden) emptyList() else visual.boxesAt(visNow, cur / 1000.0))   // (v1694) visHidden = المستخدم سابها قديمة ومخفية
                 val act = PlayerLogic.activeIndices(spStarts, spEnds, cur, offsetMs, 400L, 1).map { spMap[it] }   // (v158) كل متحدث بيظهر لوحده (الأحدث بس)
                 val sact = PlayerLogic.activeIndices(sdStarts, sdEnds, cur, offsetMs, 400L, 2).map { sdMap[it] }
