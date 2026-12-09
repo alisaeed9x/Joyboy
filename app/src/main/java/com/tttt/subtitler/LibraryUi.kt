@@ -1269,12 +1269,83 @@ class LibraryUi(
     }
 
     /** قايمة الفيديو: بتظهر من ⋮ ومن الضغطة المطولة على الفيديو */
+    /** (v1834) معاينة سريعة: ١٢ ثانية من نص الفيديو، صامتة، في نافذة صغيرة — من غير ما تفتح المشغّل الكامل */
+    private fun quickPeek(vi: VideoItem) {
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        val w = try { act.resources.displayMetrics.widthPixels } catch (_: Throwable) { 720 }
+        val vw = if (w > 0) Math.min(w - ui.dp(32), ui.dp(520)) else ui.dp(360)
+        val vh = vw * 9 / 16
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ui.box(th.card, th.border, 16)
+            setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
+        }
+        val stage = FrameLayout(act)
+        val vv = VideoView(act)
+        stage.addView(vv, FrameLayout.LayoutParams(vw, vh))
+        val tag = TextView(act).apply {
+            text = "👁 معاينة صامتة"; textSize = 12f; setTextColor(android.graphics.Color.WHITE)
+            setPadding(ui.dp(8), ui.dp(3), ui.dp(8), ui.dp(3))
+            background = GradientDrawable().apply { setColor(0x99000000.toInt()); cornerRadius = ui.dp(10).toFloat() }
+        }
+        stage.addView(tag, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START))
+        card.addView(stage, LinearLayout.LayoutParams(vw, vh))
+        val title = TextView(act).apply {
+            text = vi.title.ifBlank { vi.name }; textSize = 13f; setTextColor(th.text); maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(4))
+        }
+        card.addView(title, LinearLayout.LayoutParams(-1, -2))
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val open = TextView(act).apply {
+            text = "▶ تشغيل كامل"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(th.onPrimary)
+            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+            background = GradientDrawable().apply { setColor(th.primary); cornerRadius = ui.dp(12).toFloat() }
+        }
+        val close = TextView(act).apply {
+            text = "✖ إغلاق"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(th.text)
+            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+            background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(12).toFloat() }
+        }
+        row.addView(open, LinearLayout.LayoutParams(0, -2, 1f)); row.addView(close, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(8) })
+        card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2) })
+
+        val dlg = android.app.Dialog(act)
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        dlg.setContentView(card)
+        dlg.setCanceledOnTouchOutside(true)
+        var dead = false
+        fun stopAll() { if (dead) return; dead = true; h.removeCallbacksAndMessages(null); try { vv.stopPlayback() } catch (_: Throwable) {} }
+        vv.setOnPreparedListener { mp ->
+            try { mp.setVolume(0f, 0f); mp.isLooping = true } catch (_: Throwable) {}
+            try { if (vi.durMs > 4000L) vv.seekTo((vi.durMs / 4).toInt()) } catch (_: Throwable) {}
+            try { vv.start() } catch (_: Throwable) {}
+        }
+        vv.setOnErrorListener { _, _, _ ->
+            tag.text = "⚠ مش قادر أعرض الملف ده — جرّب «▶ تشغيل كامل»"
+            LogStore.add("👁 معاينة سريعة فشلت: " + vi.name)   // (v1834) مفيش فشل صامت
+            true
+        }
+        open.setOnClickListener { dlg.dismiss(); markPlayed(vi); playGo(vi) }
+        close.setOnClickListener { dlg.dismiss() }
+        vv.setOnClickListener { dlg.dismiss(); markPlayed(vi); playGo(vi) }
+        dlg.setOnDismissListener { stopAll() }
+        try { vv.setVideoURI(android.net.Uri.parse(vi.uri)) } catch (e: Throwable) {
+            LogStore.err("LibraryUi:quickPeek", e); stopAll()
+            toastMsg("⚠ مش قادر أفتح الملف للمعاينة")
+            return
+        }
+        h.postDelayed({ if (!dead && dlg.isShowing) dlg.dismiss() }, 12000L)
+        dlg.show()
+        LogStore.add("👁 معاينة سريعة: " + vi.name)
+    }
+
     private fun videoMenu(anchor: View, vi: VideoItem, withSel: Boolean) {
         val bj = bgJob(vi); val running = bj != null && bj.active
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (withSel) { items += "☑ تحديد" to { toggleSel(vi.videoId) }; items += "☑ تحديد الكل" to { selectAll() } }
         if (!audio) items += (if (running) "⏹ إيقاف الترجمة في الخلفية" else if (bj?.state == "stopped") "▶ استئناف الترجمة في الخلفية (من مكان ما وقفت)" else "🌙 نقل لمجلد الترجمة في الخلفية") to { if (running) onBgStop(vi) else onBg(vi) }
         items += "▶ تشغيل" to { markPlayed(vi); playGo(vi) }
+        if (!audio) items += "👁 معاينة سريعة (١٢ ثانية صامتة)" to { quickPeek(vi) }   // (v1834)
         if (TvDl.ready() && vi.uri.startsWith(LibraryCore.SCHEME, true)) items += "⬇ تحميل على الموبايل" to { TvDl.pullFromTv(act, vi.title.ifBlank { vi.name }, vi.uri) }   // (v1486)
         if (TvDl.ready() && !vi.uri.startsWith(LibraryCore.SCHEME, true)) {   // (v1484) متصل بالتلفزيون: تشغيل عليه · أو إرساله ليفضل هناك
             items += "📺 تشغيل على التلفزيون" to { if (!PlayTarget.force(act, MediaSpec(uri = vi.uri, title = vi.title))) Notice.show(act, "📺 ما اتبعتش للتلفزيون", 3000L) }
