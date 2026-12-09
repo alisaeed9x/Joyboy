@@ -714,6 +714,43 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
     // ───────── (v406) جودة الفيديو · لغة الصوت · جودة الصوت ─────────
     private fun audioVariants(): List<Pair<String, String>> = if (lgIdx >= 0 && lgIdx < lgs.size && lgs[lgIdx].q.isNotEmpty()) lgs[lgIdx].q else aq
 
+    // ───────── (v1838) ⏰ مؤقت النوم: يقفل التشغيل بعد مدة ─────────
+    private var sleepAtMs = 0L
+    private var sleepWarned = false
+    private val sleepH = android.os.Handler(android.os.Looper.getMainLooper())
+    private val sleepTick = object : Runnable {
+        override fun run() {
+            if (sleepAtMs <= 0L) return
+            val left = sleepAtMs - System.currentTimeMillis()
+            if (left <= 0L) {
+                sleepAtMs = 0L; sleepWarned = false
+                try { pause() } catch (_: Throwable) {}
+                Notice.show(act, "⏰ مؤقت النوم: وقّفت التشغيل", 3200L)
+                LogStore.add("⏰ مؤقت النوم خلص — التشغيل وقف")
+                return
+            }
+            if (left <= 60000L && !sleepWarned) { sleepWarned = true; Notice.show(act, "⏰ فاضل دقيقة والتشغيل هيقف", 2600L) }
+            sleepH.postDelayed(this, 1000L)
+        }
+    }
+    private fun sleepLeftMin(): Int = if (sleepAtMs <= 0L) 0 else Math.max(1, ((sleepAtMs - System.currentTimeMillis()) / 60000L).toInt() + 1)
+    fun sleepSet(mins: Int) {
+        sleepAtMs = System.currentTimeMillis() + mins * 60000L; sleepWarned = false
+        sleepH.removeCallbacks(sleepTick); sleepH.postDelayed(sleepTick, 1000L)
+        Notice.show(act, "⏰ التشغيل هيقف بعد " + mins + " دقيقة", 2600L)
+        LogStore.add("⏰ مؤقت النوم: " + mins + " دقيقة")
+    }
+    fun sleepCancel() {
+        sleepAtMs = 0L; sleepWarned = false; sleepH.removeCallbacks(sleepTick)
+        Notice.show(act, "⏰ مؤقت النوم اتلغى", 2000L)
+    }
+    private fun sleepPick() {
+        val mins = intArrayOf(10, 15, 30, 45, 60, 90)
+        GAlert(act).setTitle("⏰ مؤقت النوم — التشغيل يقف لوحده")
+            .setItems(arrayOf<CharSequence>("١٠ دقايق", "١٥ دقيقة", "٣٠ دقيقة", "٤٥ دقيقة", "٦٠ دقيقة", "٩٠ دقيقة")) { _, w -> sleepSet(mins[w]) }
+            .setNegativeButton("إلغاء", null).show()
+    }
+
     private fun showMenu(anchor: View) {
         val m = PopupMenu(act, anchor)
         if (ents.size > 1) {
@@ -732,10 +769,12 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
         m.menu.add(0, 400, 9, if (isAudioOnly()) "🎬 إلغاء وضع الصوت بس" else "🎧 وضع الصوت بس (أخف صوت)")   // (v469) C4
         m.menu.add(0, 500, 10, "✂ اقتصاص مقطع")   // (v1304)
         m.menu.add(0, 501, 11, "🚩 إبلاغ عن الفيديو")   // (v1304)
+        m.menu.add(0, 600, 12, if (sleepAtMs > 0L) "⏰ مؤقت النوم: فاضل ~" + sleepLeftMin() + "د — دوس تلغي" else "⏰ مؤقت النوم")   // (v1838)
         m.setOnMenuItemClickListener { mi ->
             val id = mi.itemId
             if (id == 400) toggleAudioOnly()
             else if (id == 500) clipDialog() else if (id == 501) reportVideo()
+            else if (id == 600) { if (sleepAtMs > 0L) sleepCancel() else sleepPick() }   // (v1838)
             else if (id in 100..199) pickQuality(id - 100) else if (id in 200..299) pickLang(id - 200) else if (id in 300..399) pickAudioQ(id - 300)
             true
         }
@@ -975,6 +1014,7 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
         exitFull()
         releasePlayer(false)
         hh.removeCallbacks(hideR)
+        sleepH.removeCallbacks(sleepTick)   // (v1838) مؤقت النوم مايفضلش شغّال بعد ما المشغّل يتقفل
     }
 }
 
