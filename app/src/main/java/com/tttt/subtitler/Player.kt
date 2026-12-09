@@ -1818,6 +1818,8 @@ open class PlayerActivity : Activity(), Host {
         add("📋 قايمة المشاهدة") { queueSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
+        add("🎞 إطار للأمام") { frameStep(1) }   // (v1793)
+        add("🎞 إطار للوراء") { frameStep(-1) }   // (v1793)
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
         add("⏭ التالي تلقائي: " + (if (Cfg.str("autoplay_next", "1") == "1") "شغّال" else "مقفول")) {
             val on = Cfg.str("autoplay_next", "1") != "1"; Cfg.put("autoplay_next", if (on) "1" else "0"); Notice.show(this, "⏭ التالي تلقائي: " + (if (on) "شغّال" else "مقفول"), 1300L)
@@ -6473,6 +6475,16 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v469) B12: لقطة الإطار الحالي — بتتحفظ في صور الجهاز وبتتعرض للمشاركة على طول */
+    /** (v1793) 🎞 خطوة إطار: إيقاف + تقديم/رجوع ~٤٢ms (إطار على ٢٤fps) — مفيد لضبط توقيت الترجمة على إطار معيّن */
+    fun frameStep(frames: Int) {
+        try { player.pause() } catch (_: Throwable) {}
+        try {
+            val dur = if (durMs > 0) durMs else Long.MAX_VALUE
+            player.seekTo((player.currentPosition + 42L * frames).coerceIn(0L, dur))
+            say("🎞 " + (if (frames > 0) "+" else "−") + kotlin.math.abs(frames) + " إطار")
+        } catch (_: Throwable) {}
+    }
+
     fun snapFrame() {
         if (!::svRef.isInitialized || svRef.width <= 0 || svRef.height <= 0) { say("📸 مفيش إطار جاهز لسه"); return }
         val bmp = android.graphics.Bitmap.createBitmap(svRef.width, svRef.height, android.graphics.Bitmap.Config.ARGB_8888)
