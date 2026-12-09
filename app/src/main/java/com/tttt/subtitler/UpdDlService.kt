@@ -54,7 +54,11 @@ class UpdDlService : Service() {
                 if (st == null) { if (++idle >= 3) break } else {
                     idle = 0
                     val pct = if (st[1] > 0L) (st[0] * 100 / st[1]).toInt() else 0
-                    try { nm.notify(ID, build("⬇ بينزّل تحديث Joyboy", if (st[1] > 0L) "$pct%" else Upd.mb(st[0]), st[0], st[1], true)) } catch (_: Throwable) {}
+                    // (v1852) مراحل صريحة: بينزّل · بيتجمّع · بيتحقق — عشان الإشعار مايقفش على ١٠٠٪
+                    val ph = Upd.svcPhase()
+                    val title = if (ph == "join" || ph == "verify") "📦 بيكمّل تحديث Joyboy" else "⬇ بينزّل تحديث Joyboy"
+                    val txt = when (ph) { "join" -> "بيتجمّع…"; "verify" -> "بيتحقق…"; else -> if (st[1] > 0L) "$pct%" else Upd.mb(st[0]) }
+                    try { nm.notify(ID, build(title, txt, st[0], st[1], true)) } catch (_: Throwable) {}
                 }
                 try { Thread.sleep(1000L) } catch (_: Throwable) {}
             }

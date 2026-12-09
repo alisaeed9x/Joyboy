@@ -316,14 +316,33 @@ object Upd {
         @Volatile var running = false; @Volatile var finished = false; @Volatile var stop = false
         @Volatile var startMs = 0L; @Volatile var startBytes = 0L
         @Volatile var onDone: ((File) -> Unit)? = null
+        /** (v1852) مرحلة التنزيل: dl بينزّل · join بيتجمّع · verify بيتحقق — عشان الشريط مايقفش على ١٠٠٪ وهو لسه شغال */
+        @Volatile var phase = "dl"
         fun part(): File = File(dest.path + ".part")
     }
     private val jobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
 
     /** (v1702 — شكوى علي من بطء ١٢٦ KB/s) ٨ اتصالات بدل ٤: CDN بتاع GitHub بيحدّد سرعة كل اتصال لوحده فالتوزيع على أكتر بيضاعف السرعة. أسماء الأجزاء بتحمل العدد فمفيش تلخبط مع أجزاء قديمة */
     private const val SEGS = 8
+    /** (v1852) قطع صغيرة ٢ ميجا بدل ٨ أجزاء كبيرة: الاتصال البطيء بيأخّر قطعة صغيرة واحدة بس، مش تمن الملف */
+    private const val CHUNK = 2L * 1048576L
+    private fun chunkFile(dest: File, i: Int): File = File(dest.path + ".c" + CHUNK + "p" + i)
+    /** بتمسح بس القطع اللي مش من نفس مقاس القطعة الحالي (والأجزاء القديمة) — القطع الصالحة بتفضل للاستكمال */
+    private fun purgeChunks(dest: File) {
+        val keep = dest.name + ".c" + CHUNK + "p"
+        try { dest.parentFile?.listFiles()?.forEach { f -> if (f.name.startsWith(dest.name + ".s") || (f.name.startsWith(dest.name + ".c") && !f.name.startsWith(keep))) f.delete() } } catch (_: Throwable) {}
+    }
+    /** «تنزيل من الأول»: بتمسح كل حاجة */
+    private fun wipeChunks(dest: File) { try { dest.parentFile?.listFiles()?.forEach { f -> if (f.name.startsWith(dest.name + ".c") || f.name.startsWith(dest.name + ".s")) f.delete() } } catch (_: Throwable) {} }
+    /** (v1852) اللي اتنزّل فعلاً: الأجزاء القديمة أو القطع الجديدة — عشان «استكمال» يفضل شغال بعد أي قطع */
+    private fun partialBytes(j: Job): Long {
+        var s = 0L
+        try { val p = j.part(); if (p.isFile) s += p.length() } catch (_: Throwable) {}
+        try { j.dest.parentFile?.listFiles()?.forEach { f -> if (f.name.startsWith(j.dest.name + ".c")) s += f.length() } } catch (_: Throwable) {}
+        return s
+    }
 
-    /** (v1268) تنزيل بـ4 اتصالات متوازية (Range) في ملفات أجزاء بتتكمّل لوحدها، ثم بتتجمّع. false = السيرفر مش بيدعم Range فنكمّل بالطريقة العادية */
+    /** (v1268) تنزيل بـRange على أجزاء بتتكمّل لوحدها، ثم بتتجمّع. false = السيرفر مش بيدعم Range فنكمّل بالطريقة العادية */
     private fun pullParallel(j: Job): Boolean {
         val probe = URL(j.url).openConnection() as HttpURLConnection
         var total = -1L
@@ -334,57 +353,76 @@ object Upd {
         } finally { try { probe.disconnect() } catch (_: Throwable) {} }
         if (total < 2L * 1048576L) return false
         j.total = total
-        val sz = (total + SEGS - 1) / SEGS
-        val files = (0 until SEGS).map { File(j.dest.path + ".s" + SEGS + "p" + it) }
+        j.phase = "dl"
+        val n = ((total + CHUNK - 1) / CHUNK).toInt()
+        val files = (0 until n).map { chunkFile(j.dest, it) }
         j.dest.parentFile?.mkdirs()
-        val lens = LongArray(SEGS) { i -> minOf(sz, total - i * sz) }
+        purgeChunks(j.dest)   // (v1852) قطع بقد تاني أو أجزاء النسخة القديمة مش بتستخدم تاني
+        fun len(i: Int): Long = minOf(CHUNK, total - i * CHUNK)
         var have0 = 0L
-        for (i in 0 until SEGS) { val f = files[i]; if (f.isFile && f.length() > lens[i]) f.delete(); if (f.isFile) have0 += f.length() }
+        for (i in 0 until n) { val f = files[i]; if (f.isFile && f.length() > len(i)) f.delete(); if (f.isFile) have0 += f.length() }
         j.done = have0; j.startBytes = have0; j.startMs = System.currentTimeMillis()
+        // (v1852) طابور مشترك: ٨ عمال بيسحبوا قطعة ورا قطعة من نفس الطابور — مفيش عامل مربوط بمنطقة واحدة بطيئة
+        val queue = java.util.concurrent.ConcurrentLinkedQueue<Int>()
+        for (i in 0 until n) if (!(files[i].isFile && files[i].length() >= len(i))) queue.add(i)
         val errs = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
-        val ths = (0 until SEGS).map { i ->
+        val tries = java.util.concurrent.ConcurrentHashMap<Int, java.util.concurrent.atomic.AtomicInteger>()   // (v1852) قطعة فشلت مرة بتترجع للطابور تاني
+        val ths = (0 until SEGS).map { _ ->
             Thread {
-                try {
+                while (true) {
+                    if (j.stop) return@Thread
+                    val i = queue.poll() ?: return@Thread
                     val f = files[i]; var have = if (f.isFile) f.length() else 0L
-                    if (have >= lens[i]) return@Thread
-                    val c = URL(j.url).openConnection() as HttpURLConnection
+                    if (have >= len(i)) continue   // القطعة دي خلصت قبل كده
                     try {
-                        c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = true
-                        c.setRequestProperty("User-Agent", "Joyboy")
-                        val st = i * sz + have; val en = i * sz + lens[i] - 1
-                        c.setRequestProperty("Range", "bytes=$st-$en")
-                        if (c.responseCode != 206) throw IOException("التنزيل فشل (HTTP " + c.responseCode + ")")
-                        c.inputStream.use { ins ->
-                            FileOutputStream(f, true).use { out ->
-                                val b = ByteArray(131072)
-                                while (have < lens[i]) {
-                                    if (j.stop) return@Thread
-                                    val n = ins.read(b)
-                                    if (n < 0) break
-                                    out.write(b, 0, n); have += n
-                                    synchronized(j) { j.done += n }
+                        val c = URL(j.url).openConnection() as HttpURLConnection
+                        try {
+                            c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = true
+                            c.setRequestProperty("User-Agent", "Joyboy")
+                            val st = i * CHUNK + have; val en = i * CHUNK + len(i) - 1
+                            c.setRequestProperty("Range", "bytes=$st-$en")
+                            if (c.responseCode != 206) throw IOException("التنزيل فشل (HTTP " + c.responseCode + ")")
+                            c.inputStream.use { ins ->
+                                FileOutputStream(f, true).use { out ->
+                                    val b = ByteArray(131072)
+                                    while (have < len(i)) {
+                                        if (j.stop) return@Thread
+                                        val k = ins.read(b)
+                                        if (k < 0) break
+                                        out.write(b, 0, k); have += k
+                                        synchronized(j) { j.done += k }
+                                    }
                                 }
                             }
-                        }
-                    } finally { try { c.disconnect() } catch (_: Throwable) {} }
-                } catch (e: Throwable) { errs.add(e) }
+                        } finally { try { c.disconnect() } catch (_: Throwable) {} }
+                        if (f.length() < len(i)) throw IOException("قطعة ناقصة")
+                    } catch (e: Throwable) {
+                        // (v1852) القطعة الفاشلة بترجع للطابور مرتين قبل ما نستسلم — عامل تاني بيسحبها على اتصال جديد
+                        val n2 = tries.getOrPut(i) { java.util.concurrent.atomic.AtomicInteger() }.incrementAndGet()
+                        if (n2 <= 2 && !j.stop) queue.add(i) else errs.add(e)
+                    }
+                }
             }.apply { isDaemon = true; start() }
         }
-        for (t in ths) t.join()
+        for (t0 in ths) t0.join()
         if (j.stop) throw IOException("⏸ التنزيل واقف (الجزء المنزّل محفوظ)")
         if (errs.isNotEmpty()) throw IOException(errs[0].message ?: "التنزيل فشل")
-        for (i in 0 until SEGS) if (files[i].length() != lens[i]) throw IOException("التنزيل اتقطع (الجزء المنزّل محفوظ)")
+        for (i in 0 until n) if (!files[i].isFile || files[i].length() != len(i)) throw IOException("التنزيل اتقطع (الجزء المنزّل محفوظ)")
+        // (v1852) التجميع والتحقق بقوا مرحلتين ظاهرتين بدل ما الشريط يقف على ١٠٠٪ من غير سبب
+        j.phase = "join"
         val part = j.part()
         FileOutputStream(part, false).use { out ->
             val b = ByteArray(262144)
-            for (f in files) f.inputStream().use { ins -> while (true) { val n = ins.read(b); if (n < 0) break; out.write(b, 0, n) } }
+            for (f in files) f.inputStream().use { ins -> while (true) { val k = ins.read(b); if (k < 0) break; out.write(b, 0, k) } }
         }
         for (f in files) f.delete()
         // (v1595) نفس إصلاح المسار التسلسلي: تحقق بعد التسمية لـ.apk ومن غير مسح عند الفشل
         if (j.dest.exists()) j.dest.delete()
         if (!part.renameTo(j.dest)) throw IOException("مقدرتش أحفظ الملف")
+        j.phase = "verify"
         val bad = j.verify(j.dest)
         if (bad != null) throw IOException(bad + " — الملف محفوظ، دوس «استكمال» أو «تنزيل من الأول»")
+        j.phase = "dl"
         return true
     }
 
@@ -428,8 +466,10 @@ object Upd {
         // (v1595) التحقق بقى بعد تسمية الملف .apk مش .part: أجهزة/رومات بترفض تقرأ الملف من غير امتداد .apk ← archCode بيرجّع null ← «مش APK صالح» زائف + مسح + إعادة من الصفر في حلقة (عطل علي ٤:٠١م على المحدّث القديم). والملف مابيتمسحش عند فشل التحقق — الرسالة بتشرح والقرار للمستخدم
         if (j.dest.exists()) j.dest.delete()
         if (!part.renameTo(j.dest)) throw IOException("مقدرتش أحفظ الملف")
+        j.phase = "verify"   // (v1852)
         val bad = j.verify(j.dest)
         if (bad != null) throw IOException(bad + " — الملف محفوظ، دوس «استكمال» أو «تنزيل من الأول»")
+        j.phase = "dl"
     }
 
     @Volatile var lastResult: String? = null
@@ -438,6 +478,8 @@ object Upd {
         if (r.isEmpty()) return null
         return longArrayOf(r.sumOf { it.done }, r.sumOf { it.total })
     }
+    /** (v1852) مرحلة التنزيل الشغّال دلوقتي — الإشعار بيقول «بيتجمّع/بيتحقق» بدل ما يفضل على ١٠٠٪ */
+    internal fun svcPhase(): String? = try { jobs.values.firstOrNull { it.running }?.phase } catch (_: Throwable) { null }
     private var appCtx: Context? = null
 
     /** (v1339) حماية الداتا: بتوقّف تنزيل التحديث وهي شغّالة، وبعد «إكمال بالداتا» بيكمّل من نفس النقطة (الجزء المنزّل محفوظ) */
@@ -485,6 +527,7 @@ object Upd {
         col.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
         var shown = true
         var lastMode = ""
+        var installShown = false
         lateinit var dlg: Dialog
         fun paint() {
             val mode = if (j.finished) "done" else if (j.running) "run" else if (j.err != null) "err" else "idle"
@@ -492,9 +535,9 @@ object Upd {
                 lastMode = mode; btns.removeAllViews()
                 if (mode == "run") btns.addView(ui.button("⏸ إيقاف (الجزء المنزّل يتحفظ)") { j.stop = true })
                 if (mode == "err" || mode == "idle") {
-                    if (j.part().isFile && j.part().length() > 0L) btns.addView(ui.button("▶ استكمال", true) { startJob(j) })
+                    if (partialBytes(j) > 0L) btns.addView(ui.button("▶ استكمال", true) { startJob(j) })   // (v1852) القطع المحفوظة بتحسب كمان
                     else btns.addView(ui.button("⬇ ابدأ التنزيل", true) { startJob(j) })
-                    btns.addView(ui.button("🔄 تنزيل من الأول") { j.part().delete(); for (k in 0 until SEGS) File(j.dest.path + ".p" + k).delete(); j.done = 0L; startJob(j) })
+                    btns.addView(ui.button("🔄 تنزيل من الأول") { j.part().delete(); wipeChunks(j.dest); j.done = 0L; j.phase = "dl"; startJob(j) })
                 }
                 if (mode != "done") btns.addView(ui.button("🌐 تنزيل خارجي (متصفح / مدير تحميل / نسخ الرابط)") {
                     try {
@@ -504,8 +547,15 @@ object Upd {
                 })
             }
             val total = j.total; val done = j.done
-            if (mode == "done") { try { dlg.dismiss() } catch (_: Throwable) {}; return }
-            if (mode == "run") {
+            if (mode == "done") {   // (v1852) «بيتركّب» قبل ما نافذة التثبيت تظهر
+                if (!installShown) { installShown = true; st.text = "📦 بيتركّب…"; bar.isIndeterminate = true; info.text = "نافذة التثبيت هتظهر دلوقتي"; hh.postDelayed({ try { dlg.dismiss() } catch (_: Throwable) {} }, 600L) }
+                return
+            }
+            if (mode == "run" && j.phase == "join") {   // (v1852) بيتجمّع: الشريط مش بيفضل واقف على ١٠٠٪ والكلام بيقول السبب
+                st.text = "🧩 بيتجمّع…"; bar.isIndeterminate = true; info.text = "بنجمع الأجزاء في ملف واحد"
+            } else if (mode == "run" && j.phase == "verify") {
+                st.text = "🔍 بيتحقق من الملف…"; bar.isIndeterminate = true; info.text = "بنتأكد إن الملف سليم قبل التثبيت"
+            } else if (mode == "run") {
                 val pct = if (total > 0L) (done * 100 / total).toInt() else 0
                 st.text = "⬇ بينزّل… " + (if (total > 0L) "$pct%" else "")
                 bar.isIndeterminate = total <= 0L; bar.progress = if (total > 0L) (done * 1000 / total).toInt() else 0
@@ -519,7 +569,7 @@ object Upd {
                 if (left >= 0L) parts.add(seg("المتبقي", clock(left)))
                 info.text = parts.joinToString("  \u200F-  ")
             } else {
-                val have = if (j.part().isFile) j.part().length() else 0L
+                val have = partialBytes(j)   // (v1852) القطع المحفوظة بتحسب مع الجزء القديم
                 st.text = j.err ?: "جاهز للتنزيل"
                 bar.isIndeterminate = false; bar.progress = if (total > 0L) (have * 1000 / total).toInt() else 0
                 info.text = if (have > 0L) "منزّل: \u2066" + mb(have) + (if (total > 0L) " / " + mb(total) else "") + "\u2069 - هيكمّل من نفس النقطة" else "مفيش جزء منزّل، هيبدأ من الأول"
