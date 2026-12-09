@@ -27,19 +27,6 @@ import java.util.Locale
  */
 object GhAudio {
 
-    /** نقطة الدخول من مركز التحميل: اختيار فيديو من مكتبة الموبايل */
-    fun pickAndStart(act: Activity) {
-        try {
-            VideoPicker.show(act, "🎧 اختار الفيديو اللي هنفصل صوته", { v ->
-                start(act, Uri.parse(v.uri), null, emptyMap(), v.title, v.durMs)
-            }, { Notice.show(act, "الفيديوهات بتظهر هنا من مكتبة الموبايل", 2400L) })
-        } catch (e: Throwable) { LogStore.err("GhAudio:pick", e); Notice.show(act, "⚠ ما قدرتش أفتح اختيار الفيديو", 2400L) }
-    }
-
-
-
-
-
     /** يبدأ مهمة فصل الصوت في مركز التحميل (شريط تقدّم + الوقت الفاضل) */
     fun start(act: Activity, uri: Uri?, url: String?, hdr: Map<String, String>, title: String, durMs: Long) {
         if (TaskCenter.items.any { it.kind == "ghup" && (it.state == 0 || it.state == 1) }) { Notice.show(act, "⏳ في باتش صوت لسه بيتجهّز — تابعه من «المهام»", 2200L); return }
@@ -179,16 +166,6 @@ object FullAudio {
             val fmt = ex.getTrackFormat(ti)
             (if (fmt.containsKey(MediaFormat.KEY_DURATION)) fmt.getLong(MediaFormat.KEY_DURATION) else 0L) / 1_000_000.0
         } catch (_: Throwable) { 0.0 } finally { try { ex.release() } catch (_: Throwable) {} }
-    }
-
-    /** (v1366) فصل مجال زمني بس [fromSec, toSec] في ملف m4a سريع */
-    fun extractRange(ctx: Context, uri: Uri?, url: String?, hdr: Map<String, String>, title: String, fromSec: Double, toSec: Double, onPct: (Int) -> Unit = {}): File {
-        val dir = File(ctx.cacheDir, "share_audio").also { it.mkdirs() }
-        val safe = title.replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_').take(30).ifBlank { "audio" }
-        val f = File(dir, safe + "-chunk.m4a")
-        transcode(ctx, uri, url, hdr, f, false, onPct, (fromSec * 1_000_000).toLong(), (toSec * 1_000_000).toLong())
-        if (f.length() < 256L) throw IOException("باتش الصوت طلع فاضي")
-        return f
     }
 
     fun extract(ctx: Context, uri: Uri?, url: String?, hdr: Map<String, String>, title: String, onPct: (Int) -> Unit = {}): File {

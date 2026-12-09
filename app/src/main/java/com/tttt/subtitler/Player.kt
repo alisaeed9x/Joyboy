@@ -881,16 +881,6 @@ open class PlayerActivity : Activity(), Host {
     }
     // ===== (v640) شريط التلفزيون الذكي: شروط ظهور الأزرار =====
     private var tvPnUri = ""; private var tvPnVal = false
-    /** ⏮ ⏭ بس لو الفيديو من مكتبة الجهاز وفي فولدره أكتر من فيديو (بيتخزّن لكل فيديو عشان الفرز مايتكررش كل 400ms) */
-    private fun tvHasPrevNext(): Boolean = try {
-        val u = uri?.toString() ?: ""
-        if (u.isNotEmpty() && u == tvPnUri) tvPnVal
-        else {
-            val p = libSibs()
-            if (p == null) { tvPnUri = ""; tvPnVal = false; false }
-            else { tvPnUri = u; tvPnVal = p.first.size > 1; tvPnVal }
-        }
-    } catch (_: Throwable) { false }
     /** مسارات الترجمة الأصلية جوه الفيديو (سوفت صب) */
     private fun tvNativeTexts(): List<androidx.media3.common.Tracks.Group> = try {
         val tc = androidx.media3.common.C.TRACK_TYPE_TEXT
@@ -1228,19 +1218,6 @@ open class PlayerActivity : Activity(), Host {
         GAlert(this).setTitle("ترجم $what بإيه؟").setItems(labels.toTypedArray()) { _, w -> if (w in ids.indices) then(ids[w]) }.show()
     }
 
-    private fun subFileDialog(anchor: View? = null) {
-        val side = sfSidecar(); val nat = sfNativeCount()
-        val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
-        fun add(l: String, a: () -> Unit) { labels.add(l); acts.add(a) }
-        add("💬 ترجمة السوفت سب" + (if (side != null) " — ملف «" + side.name + "»" else if (nat > 0) " — $nat مسار جوه الفيديو" else " (لو موجودة)")) { sfEngineChoice("السوفت سب") { e -> sfRun("soft", e) } }
-        add("📂 اختار ملف ترجمة من الجهاز (SRT / ASS / VTT)") { sfEngineChoice("الملف") { e -> sfPickFile(e) } }
-        add("🔤 ترجمة الهارد سب (المحروقة على الصورة) — ب${EngineRegistry.nm}") { sfHard() }
-        if (sfLive.isNotEmpty()) add("⏹ وقّف الترجمة اللحظية للمسار الأصلي") { sfStopLive(); say("⏹ اتوقفت") }
-        netEntries { l, a -> add(l, a) }   // (v746)
-        add("ℹ الهارد سب بيتقرا من الصورة فمحتاج ${EngineRegistry.nm} (مفتاح الوضع البصري)؛ جوجل مابيقرأش صور") { }
-        GAlert(this).setTitle("📄 ترجمة ملف الترجمة").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) acts[w]() }.show()
-    }
-
     // ===== (v746) ترجمة أونلاين + صيد من المتصفح + ضبط توقيت تلقائي =====
     @Volatile private var netBusy = ""
     @Volatile private var taskCancel = false   // (v1752) إيقاف شغلانة الـOCR (هارد صب) من سؤال البوابة
@@ -1350,38 +1327,7 @@ open class PlayerActivity : Activity(), Host {
         }.also { it.isDaemon = true }.start()
     }
 
-
     // ===== (v1687 — بطلب علي) 🔤 ترجمة الهارد صب: استخراج (ذكاء المحرك من الصورة) × (تفريغ بس | تفريغ + ترجمة) =====
-    private fun trTranscriptWith(eng: String) {
-        if (eng == "google") { gTrTranscript(); return }
-        if (eng == "mlkit") { mlkitTrTranscript(); return }   // (v1695) ترجمة التفريغ أوفلاين
-        if (alignBusy || netBusy.isNotEmpty()) { say("⏳ في شغلانة شغّالة دلوقتي"); return }
-        if (!::engine.isInitialized || engine.subs.isEmpty()) { say("مفيش نص متفرّغ يتترجم"); return }
-        val snap = engine.subs.toList()
-        val nm = EngineRegistry.byId(eng)?.nameAr ?: eng
-        netBusy = "✨ بترجم النص بـ" + nm + "…"; alignBusy = true
-        Thread {
-            try {
-                val cues = snap.map { SubFileTr.Cue(it.start, it.end, it.original.replace("\n", " ").trim()) }
-                val out = SubFileTr.translate(cues, eng, { pr -> sfNote("✨ " + pr, 2500L) }, { isFinishing || isDestroyed })
-                if (isFinishing || isDestroyed) return@Thread
-                if (out.error.isNotEmpty()) { sfNote("⚠ " + nm + ": " + out.error.take(80), 7000L); return@Thread }
-                if (out.failed * 2 > cues.size) { sfNote("⚠ " + nm + " فشل في " + out.failed + " من " + cues.size + " جملة — ما اتطبّقش حاجة. جرّب مترجم تاني", 7000L); return@Thread }
-                runOnUiThread {
-                    try {
-                        if (engine.subs.size != snap.size) { say("النص اتغيّر أثناء الترجمة — جرّب تاني"); return@runOnUiThread }
-                        engine.saveVersion("قبل ترجمة " + nm + " للتفريغ")
-                        val cur = engine.subs
-                        engine.importSubs(cur.mapIndexed { n, q -> val t = out.texts.getOrNull(n); if (t.isNullOrBlank()) q else q.copy(translated = t.trim()) })
-                        dirty = true; curIdx = -2
-                        Thread { try { engine.saveNow() } catch (e: Throwable) { LogStore.err("Player:trTxSave", e) } }.start()
-                        sfNote("✅ اتترجم " + (cues.size - out.failed) + " من " + cues.size + " جملة بـ" + nm + ". ما اتجرّبش على جهاز", 6000L)
-                    } catch (e: Throwable) { LogStore.err("Player:trTx", e); say("⚠ مقدرتش أطبّق الترجمة") }
-                }
-            } catch (e: Throwable) { LogStore.err("Player:trTxEng", e); sfNote("⚠ فشلت الترجمة: " + (e.message ?: "").take(60), 6000L) }
-            finally { alignBusy = false; netBusy = "" }
-        }.also { it.isDaemon = true }.start()
-    }
 
     /** (v1680 — بطلب علي) «تفريغ بس» ← ترجمة النص المتفرّغ بجوجل المجاني (من غير مفتاح) وتتحط في خانة الترجمة. النص الأصلي بيفضل زي ما هو */
     private fun gTrTranscript() {
@@ -1419,7 +1365,6 @@ open class PlayerActivity : Activity(), Host {
             finally { alignBusy = false; netBusy = "" }
         }.also { it.isDaemon = true }.start()
     }
-
 
     private var offboardJustPicked = false   // المستخدم اختار مترجم دلوقتي — البدء الجاي يعدّي من غير سؤال
 
@@ -1467,7 +1412,6 @@ open class PlayerActivity : Activity(), Host {
             finally { alignBusy = false; netBusy = "" }
         }.also { it.isDaemon = true; it.name = "mlkit-tx" }.start()
     }
-
 
     private fun subHunt(site: Int) {
         val nm = vidNames(); val info = SubName.build(nm.first, nm.second)
@@ -1549,15 +1493,6 @@ open class PlayerActivity : Activity(), Host {
         }
         LogStore.add("💬 سوفت صب: sfgo eng=$eng لهجة=" + (p.getOrNull(3) ?: "") + " أسلوب=" + (p.getOrNull(4) ?: "") + " شدة=" + (p.getOrNull(5) ?: ""))
         sfRun("soft", eng, null, -1, src == "mobile", src == "mobile", p.getOrNull(6) ?: "")   // (v688) p[6] = jid بتاع الترجمة المزدوجة (تلفزيون + موبايل)
-    }
-
-    private fun sfRemote(a: String) {
-        val p = a.split(":")
-        val eng = sfEngId(p.getOrNull(2))
-        when (p.getOrNull(1)) {
-            "hard" -> sfHard()
-            "off" -> { sfStopLive(); say("⏹ اتوقفت") }
-        }
     }
 
     private fun sfPickFile(eng: String) {
@@ -2798,25 +2733,6 @@ open class PlayerActivity : Activity(), Host {
             log("🧭 " + why + ": النوع المحفوظ=" + (if (want) "تفريغ" else "ترجمة") + " · علم التفريغ كان=" + had + (if (want != had && !keepSkip) " ← اتظبط" else "") + " · " + SongHint.state())
         } catch (e: Throwable) { LogStore.err("Player:syncTx", e) }
     }
-    private fun sfClearForBatch() {
-        val u = uri?.toString() ?: ""
-        try { if (::engine.isInitialized && engine.subs.isNotEmpty()) engine.saveVersion("ترجمة السوفت سب") } catch (_: Throwable) {}
-        sfDoneUri = ""
-        sfDoneLabel = ""
-        sfShown = false
-        try { sfStopLive() } catch (_: Throwable) {}
-        sfHideNative = false
-        preferNative = false
-        nativeCue = ""
-        curIdx = -2
-        sfOffKey = u
-        if (sfBatchFresh) {
-            sfBatchFresh = false
-            try { engine.redoAll(true) } catch (_: Throwable) {}
-            trAsked = true
-        }
-        updateTr()
-    }
     /** (v1711 — مراجع علي ١٦) التلفزيون = المحرك المعلّم tvOk بس: أي مسار بدء (زرار/ريموت/بريست/تلقائي) بيتحوّل ليه قبل التشغيل — engine_id المتزامن من الموبايل مش بيشتغل على التلفزيون */
     private fun tvEngineGuard() {
         if (!DeviceUi.isTv(this) || remote) return
@@ -3116,7 +3032,6 @@ open class PlayerActivity : Activity(), Host {
         laneDlg = dlg; readyDlg = dlg
     }
 
-
     /** (v1741 — 6أ) إعادة من الأول من أي مكان: الباب بيفحص الأول وبعدين بيمسح ويبدأ */
     private fun startFresh(keep: Boolean = true, note: String = "🔄 بترجم من الأول…") { startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, Redo(RedoKind.ALL, 0, keep, note))) }
     /** (v1741 — 6أ) الإعادة نفسها: بتتنادى من الباب بس، بعد كل الفحوصات. بتمسح على خيط خلفي وبعدين الباب بيكمّل بنفس الطلب (cleared) */
@@ -3356,7 +3271,6 @@ open class PlayerActivity : Activity(), Host {
         val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", pl.color) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         for ((_, tv) in trSet) { tv.setOnClickListener { trLaneSheet(tv) } }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
-
         var gearRef: TextView? = null
         val gearB = b("⚙", 0xFF363636.toInt()) { gearRef?.let { trSettings(it) } }   // (v1097) T2: إعدادات الترجمة + سلايدر سريع↔دقيق
         gearRef = gearB
@@ -3403,7 +3317,6 @@ open class PlayerActivity : Activity(), Host {
             // الشريط السفلي: شريحة صغيرة بنسبة الترجمة (⏳ 19%) — دوس عليها تتفرد: إيقاف/استئناف + اللغة، وبتتلم لوحدها بعد 5 ثواني
             val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", pl.color) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس
             for ((_, tv) in chipSet) { tv.setOnClickListener { trLaneSheet(tv) } }
-
 
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية
             val pz = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 8); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
@@ -3629,7 +3542,6 @@ open class PlayerActivity : Activity(), Host {
         }.apply { isDaemon = true }.start()
     }
 
-
     // ===================== (v740) نظام تصميم موحّد لقوايم الترجمة (شيت) =====================
     // كل القوايم (ترجم · الإعدادات · الإعادة) بتتبني من نفس القطع: عنوان · قسم · صف · زرار · شريحة، ونفس مكان/شكل الظهور
     /** (v749) تلفزيون: حلقة تركيز على العنصر بنفسه (من غير الاعتماد على مراقب التركيز العام) */
@@ -3822,35 +3734,6 @@ open class PlayerActivity : Activity(), Host {
             }.also { it.isDaemon = true }.start()
         }
     }
-    /** شاشة اختيار ملف الترجمة: كل الملفات (الأحدث الأول) + بدون ترجمة + ترجمة بالباتشات + ➕ استيراد. fromOpen = أول ما الفيديو يفتح (الاختيار بيبدأ ترجمته) */
-    private fun subSelectSheet(anchor: View, fromOpen: Boolean = false) {
-        val u = uri ?: return
-        trMenuPop?.let { if (it.isShowing) it.dismiss(); trMenuPop = null }
-        val all = subCands(true)
-        val cur = SubSel.chosen(this, u, all)
-        val off = SubSel.choice(this, u) == SubSel.NONE
-        val col = LinearLayout(this)
-        fun close() { trMenuPop?.dismiss() }
-        col.addView(shHead(if (all.size > 1) "📄 فيه " + all.size + " ملفات ترجمة للفيديو ده" else if (all.size == 1) "📄 ملف ترجمة للفيديو ده" else "📄 مفيش ملف ترجمة للفيديو ده", if (fromOpen) "اختار واحد (الأحدث فوق)" else "بدّل بينهم أو شغّل من غير ترجمة"))
-        all.forEachIndexed { i, f ->
-            val ours = SrtWriter.isOurs(this, f)
-            val tag = (if (SubSel.isImported(this, u, f)) "➕ مستورد · " else "") + (if (ours) "🌐 مترجم بالبرنامج · " else "") + SubSel.whenOf(f)
-            col.addView(shRow((if (!off && cur?.absolutePath == f.absolutePath) "✓ " else "") + (i + 1) + " · " + f.name, tag) {
-                close()
-                SubSel.setChoice(this, u, f.absolutePath); subApplied(u, f)
-                if (fromOpen && Cfg.str("auto_sub", "1") != "0") { h.postDelayed({ try { if (!isFinishing && !isDestroyed && !engineStarted && sfBusy.isEmpty() && uri?.toString() == u.toString()) sfRun("soft", autoEng(), null, -2, true) } catch (e: Throwable) { LogStore.err("Player:subSel1", e) } }, 300L) }
-                else say("📄 اتحدد: " + f.name)
-            })
-        }
-        col.addView(shRow((if (off) "✓ " else "") + "🚫 بدون ترجمة", "الفيديو من غير ترجمة — وتقدر تترجم من «ترجم» عادي") {
-            close(); SubSel.setChoice(this, u, SubSel.NONE); subApplied(u, null); say("🚫 من غير ترجمة")
-        })
-        col.addView(shRow("⚡ ترجمة بالباتشات", "من الصوت — دقيق / سريع / أسرع") {
-            close(); SubSel.setChoice(this, u, SubSel.NONE); subApplied(u, null); sfBatchFresh = true; trAsked = true; h.post { trLaneSheet(anchor) }
-        })
-        col.addView(shRow("➕ إضافة ملف ترجمة من بره", "SRT / ASS / VTT") { close(); subImport() })
-        trMenuPop = showSheet(anchor, col, 340, "subSel") { pw -> if (trMenuPop === pw) trMenuPop = null }
-    }
 
     /** (v741) قايمة «ترجم»: قبل البداية = 3 أنظمة ترجمة + نظامين تفريغ · بعد البداية = تحكم (إيقاف/إلغاء) + أدوات + الإعدادات */
     // (v1680 — بطلب علي) كل نوافذ «الترجمة جاهزة» (سوفت سب · مترجم 100% · متفرّغ 100%) بقت نافذة واحدة في نص الشاشة (مش فوق/تحت الزرار) ونسخة واحدة بس
@@ -3860,15 +3743,6 @@ open class PlayerActivity : Activity(), Host {
         try { trMenuPop?.let { if (it.isShowing) it.dismiss() } } catch (_: Throwable) {}
         return true
     }
-    /** (v1685 — بطلب علي) نافذة «ترجمة جاهزة: سوفت سب ولا باتشات؟» اتشالت مع صف «ترجمة بالباتشات زي زمان»: لو فيه سوفت سب بنروح مباشرة لاختيار محرك ترجمته. الباتشات لسه من زرار «ترجم» وقايمة اختيار الترجمة. */
-    private fun sfChoiceDialog(anchor: View) {
-        val key = uri?.toString() ?: ""
-        softAskedFor = key
-        sfEngineChoice("السوفت سب") { e -> sfRun("soft", e) }
-    }
-
-
-
 
     // ===================== (v1097) T2: زرار «ترجم» على طول + ⚙ إعدادات الترجمة + سلايدر سريع ↔ دقيق =====================
     private fun trIsTx(): Boolean = TrState.tx()   // (v1733 — 2d) المالك TrState
@@ -3877,10 +3751,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v1379 — بطلب علي في الفويس نوت) شيت «ترجم» الجديد: ٤ زراير بس (كمّل باسم المود · إعادة من الأول · إلغاء · الإعدادات) + سطر «الوضع الحالي» فوقهم، و«🚀 يلا ابدا» بيظهر بعد ما الإعدادات تتغيّر. مفيش أي حاجة تانية */
     private var trStartArmed = false
 
-
     private fun remoteTrGuarded(run: () -> Unit) { run() }   // (v1743) السوفت صب اتشال: مفيش سؤال محرك قبل الريموت
-
-
 
     /** (v1696) القسم الحالي: بصري لو المصدر المحفوظ بصري/هاردسب، غير كده المحفوظ (الافتراضي صوتي) */
     private fun trSection(): String {
@@ -3960,29 +3831,6 @@ open class PlayerActivity : Activity(), Host {
         })
     }
 
-    /** صفحة 12: الإعدادات · المفاتيح — كل المحركات مترتّبة، والتعديل الفعلي في شاشة الإعدادات (قسم المفاتيح) */
-    private fun trSettingsKeysSheet() {
-        lateinit var dlg: android.app.Dialog
-        dlg = TrSheetUi.show(this, th.isLight, { _ ->
-            fun openKeys() { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { openSettings("keys") } }
-            val cards = ArrayList<List<TrRow>>()
-            val local = ArrayList<String>()
-            for (p in EngineRegistry.ALL) {
-                if (!p.needsKey) { local.add(p.nameAr); continue }
-                val (main, refine, backup) = try { p.keys.roles() } catch (_: Throwable) { Triple(emptyList<String>(), emptyList<String>(), emptyList<String>()) }
-                val rows = ArrayList<TrRow>()
-                rows.add(TrRow(p.nameAr, head = true))
-                rows.add(TrRow("المفاتيح الأساسية", main.size.toString() + " مفاتيح", onClick = { openKeys() }))
-                if (refine.isNotEmpty()) rows.add(TrRow("مفاتيح التنقيح", refine.size.toString(), onClick = { openKeys() }))
-                rows.add(TrRow("مفاتيح احتياطية", backup.size.toString(), onClick = { openKeys() }))
-                rows.add(TrRow("إحصائية الاستهلاك", "", "فتح", onClick = { openKeys() }))
-                cards.add(rows)
-            }
-            if (local.isNotEmpty()) cards.add(listOf(TrRow(local.joinToString(" · "), "من غير مفاتيح. الموديلات من مركز الموديلات.", head = true)))
-            TrPage(title = "الإعدادات · المفاتيح", cards = cards, cta = "تم", ctaOutline = true, onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
-        })
-    }
-
     /** صفحة 10: أدوات ذكية — بس اللي بتشتغل مع المحرك المختار */
     private fun trToolsSheet(plug: EnginePlug, visual: Boolean = false) {
         lateinit var dlg: android.app.Dialog
@@ -3999,7 +3847,6 @@ open class PlayerActivity : Activity(), Host {
                 cta = "تم", ctaOutline = true, onCta = { try { dlg.dismiss() } catch (_: Throwable) {} })
         })
     }
-
 
     /** (v1432) شاشة «المحرك والترجمة»: كروت المحركات + لوحة تنزل + لاندسكيب · (v1470) الشكل القديم اتحذف بالكامل */
     private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) = trSettingsV2(anchor, onClosed)
@@ -4130,9 +3977,6 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:engineStart", e); say("تعذّر بدء الترجمة") }
     }
 
-
-
-
     /** (v427) ✍ تفريغ بالمحرك: النص بلغته الأصلية من غير ترجمة */
     private fun engineTranscribeStart() {
         tvEngineGuard()   // (v1711 — مراجع علي ١٦)
@@ -4203,9 +4047,6 @@ open class PlayerActivity : Activity(), Host {
             return true
         } catch (e: Throwable) { LogStore.err("Player:conf:" + tag, e); return false }
     }
-
-
-
 
     /** (v762) أوامر ورقة ⚙ إعدادات الترجمة اللي على الموبايل — بتتطبّق هنا من غير ما تفتح أي قايمة على شاشة التلفزيون */
     // (v1732 — المرحلة 2c) مساعدات السرعة/اللهجة: نسخة واحدة (كانت ٤ نسخ: شيت طولي + أفقي + صف الافتراضيات + الريموت). المنطق في TrState
@@ -4331,7 +4172,6 @@ open class PlayerActivity : Activity(), Host {
     private var redoKeep = true
     /** (v740) 🔁 إعادة الترجمة: من الأول / من الباتش ده وبعده / الباتش ده بس / باتش معين — مع اختيار نحتفظ بالقديمة (🗂) ولا نمسحها */
     /** (v1374 — بطلب علي: «امسحها بالكامل من الكود واعمل واحدة جديدة») شيت إعادة الترجمة الجديد — اتكتب من الصفر بدل القديم اللي كان بيختفي */
-
 
     /** يوقف المشغّل خالص، يسلّم الترجمة لخدمة الخلفية (إشعار بالتقدم والوقت المتبقي) ويطلع بره التطبيق من غير ما يقفله */
     fun translateInBackground(goHome: Boolean = true, src: String = "المشغّل (زرار 🌙)") {
@@ -5728,7 +5568,6 @@ open class PlayerActivity : Activity(), Host {
         if (qs.isNotEmpty() && qs[0].kind == Marathon.KIND_LISTEN) playSeg(qs[0])
         wordDlg = ui.sheet(this, "🏃 ماراثون المراجعة", listOf<View>(col), true)
     }
-
 
     // ===== (v1664) 📌 الجمل المحفوظة =====
     fun saveCurrentLine() {
@@ -8158,8 +7997,6 @@ open class PlayerActivity : Activity(), Host {
         Notice.show(this, ("📌 الجودة الافتراضية لكل الفيديوهات: " + (if (h == 0) "أعلى جودة" else h.toString() + "p")).toString(), 2400L)
     }
 
-
-
     /** (v1320) جلب موديلات المفتاح من جوجل واختيار واحد بيتطبّق على كل المفاتيح — نفس زرار الإعدادات (تغيير يدوي بس، مفيش fallback) */
     private fun modelsPick() {
         val plug = EngineRegistry.current()
@@ -9803,7 +9640,6 @@ open class PlayerActivity : Activity(), Host {
 
     private fun say(m: String) = runOnUiThread { Notice.show(this, (m).toString(), 2300L) }
 
-
     private fun morphText(v: TextView, t: String) {
         if (v.text.toString() == t) return
         if (!Design.isNew() || !v.isShown) { v.text = t; return }
@@ -9819,7 +9655,6 @@ open class PlayerActivity : Activity(), Host {
         if (ui.th.isLight && !Design.isMaterial()) return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xCCEF5350.toInt(), 0xCCC62828.toInt())).apply { cornerRadius = ui.dp(rDp).toFloat(); setStroke(maxOf(1, ui.dp(1)), 0x66FFFFFF) }   // (v1247) الفاتح: زجاجي بالأحمر القديم بدل النعناعي
         return GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Design.mint(0xFF), Design.violet(0xFF))).apply { cornerRadius = ui.dp(rDp).toFloat() }
     }
-    private fun trComplete(): Boolean = try { trPct >= 100 || (::engine.isInitialized && !remote && engine.fullyDone()) } catch (_: Throwable) { false }
 
     private fun touchSubs() = runOnUiThread { curIdx = -2; dirty = true }
 
@@ -9833,15 +9668,6 @@ open class PlayerActivity : Activity(), Host {
     var giShowFn: (String) -> Unit = {}
 
     private var pendingOrigSrt: String? = null
-    /** (v153) تحميل SRT بالنص الأصلي المستخرج (من الإعدادات) — بيفتح اختيار مكان الحفظ */
-    /** (v1165) ينزّل الصوت مقسّم لنفس الباتشات ومترقّم (Download/Joyboy_Batches/<الفيديو>) عشان يتبعت للمراجعة */
-    fun exportBatches() {
-        if (!::engine.isInitialized) { say("المحرك لسه ما اشتغلش — شغّل الترجمة أو افتح الفيديو الأول"); return }
-        val t = try { Recents.titleOf(vid).substringBeforeLast('.', Recents.titleOf(vid)) } catch (_: Throwable) { "video" }
-        val le = if (engine.canExportAudio) engine else null
-        if (le == null) { say("تنزيل الباتشات متاح لما الترجمة تشتغل على الجهاز ده نفسه"); return }
-        BatchExport.run(this, le, t)
-    }
 
     /** (v1361 — بطلب علي) باتش الصوت محلي: فصل صوت الفيديو الحالي + برومبت ترجمة على الموبايل (بدل رفع الريبو v1202)، ويتابع من مركز التحميل */
     fun ghUpload() {
@@ -9892,7 +9718,6 @@ open class PlayerActivity : Activity(), Host {
         catch (_: Exception) { pendingOrigSrt = null; say("تعذّر فتح اختيار مكان الحفظ") }
     }
 
-
     private val aiSel = linkedSetOf<String>()
     /** (v1140) «لهجة +»: لو الترجمة فصحى بترفع قوة الفصحى نفسها (من غير أي لهجة)، ولو لهجة معيّنة بترفع شدة اللهجة دي بس */
     private val DIAL_INSTR: String get() {
@@ -9927,8 +9752,6 @@ open class PlayerActivity : Activity(), Host {
         step(0)
     }
 
-
-
     private var langPop: android.widget.PopupWindow? = null
     /** 🌐 لغة الترجمة: قايمة صغيرة تحت الزرار بنفس شكل قوايم الشريط. فصحى = ترجمة حرفية بس، غير كده = حرفية + تحويل تلقائي كل ~3 باتشات */
     // ===== (v218) وضع المفاتيح: الأوضاع التلاتة + قايمة الاختيار جنب زرار الترجمة =====
@@ -9941,9 +9764,6 @@ open class PlayerActivity : Activity(), Host {
         for ((v, f) in kmLabels) v.text = f(n)
         LogStore.add("🔑 وضع المفاتيح اتغيّر لـ " + nm)
     }
-
-
-
 
     /** (v254) ▶ ترجمة قبل البداية: لو فيه إعداد محفوظ بيشتغل بيه على طول، وإلا بيسأل (أونلاين / أوفلاين ← لغة ← تفريغ ← ترجمة ← حفظ؟) */
 
@@ -10117,12 +9937,6 @@ open class PlayerActivity : Activity(), Host {
             runOnUiThread { then() }
         }.apply { isDaemon = true }.start()
     }
-    private fun stopRuns(k: Set<String>) {
-        try { if ("audio" in k) pauseTranslate() } catch (_: Throwable) {}
-        try { if ("visual" in k && ::visual.isInitialized) { visual.stop(); visOv.showBoxes(emptyList()) } } catch (_: Throwable) {}
-        LogStore.add("🚦 اتوقف: " + kindLabel(k))
-        updateTr()
-    }
     /** true = لازم المتصل يرجع (اتعرض سؤال أو اتمنع البدء)؛ false = كمّل البدء. again بتتنادى بعد موافقة المستخدم */
     private fun startGateAsk(want: Set<String>, auto: Boolean, skipSame: Boolean = false, again: () -> Unit): Boolean {
         val blocked = startGateAskCore(want, auto, again, skipSame)
@@ -10156,28 +9970,6 @@ open class PlayerActivity : Activity(), Host {
         TrPure.shownKinds(::engine.isInitialized && engine.imported, sfShown || (sfDoneUri.isNotEmpty() && sfDoneUri == u), ::engine.isInitialized && engine.subs.isNotEmpty(), ::visual.isInitialized && visual.count > 0)
     } catch (_: Throwable) { emptySet() }
     private fun oldKindName(k: Set<String>): String = k.joinToString(" و") { when (it) { "audio" -> "ترجمة صوتية"; "visual" -> "ترجمة بصرية"; "soft" -> "ترجمة سوفت صب"; "file" -> "ترجمة مستوردة من ملف"; else -> it } }
-    /** (v1742 — 6ب) الاستبدال: النوع المخزّن في المحرك بيتحفظ في 🗂 الأول وبعدين بيتمسح · البصري بيتخبّى (النتايج على الديسك) */
-    private fun replaceOld(kinds: Set<String>, then: () -> Unit) {
-        if ("visual" in kinds) wipeVisualReal()   // (v1767 — بطلب علي) «بدّل» = مسح فعلي للبصري (كان بيتخبّى بس ويرجع يتلخبط مع الجديد)
-        val eng = kinds.filter { TrPure.replaceClears(it) }
-        if (eng.isEmpty()) { then(); return }
-        try { if (engine.subs.isNotEmpty() && eng.any { TrPure.replaceSavesCopy(it) }) engine.saveVersion("قبل التبديل — " + oldKindName(eng.toSet())) } catch (e: Throwable) { LogStore.err("Player:replaceSave", e) }
-        if ("soft" in eng || "file" in eng) {
-            sfDoneUri = ""; sfDoneLabel = ""; sfShown = false
-            try { sfStopLive() } catch (_: Throwable) {}
-            sfHideNative = false; preferNative = false; nativeCue = ""; sfOffKey = uri?.toString() ?: ""
-            try { engine.imported = false } catch (_: Throwable) {}
-        }
-        val en = engine
-        en.paused = true
-        Thread { try { en.redoAll(false) } catch (e: Throwable) { LogStore.err("Player:replaceClear", e) }; try { en.paused = false } catch (_: Throwable) {}; dirty = true; runOnUiThread { curIdx = -2; touchSubs(); updateTr(); then() } }.apply { isDaemon = true }.start()
-        LogStore.add("🔁 اتبدّلت: " + oldKindName(eng.toSet()) + " (النسخة القديمة في 🗂)")
-    }
-    private fun hideOldRuns(a: Boolean, v: Boolean) {
-        if (v) { visHidden = true; try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {} }
-        if (a) { audHidden = true; try { if (ccOn) ccToggleFn() } catch (_: Throwable) {} }
-        LogStore.add("📌 الترجمات القديمة مخفية (" + (if (a) "صوتي " else "") + (if (v) "بصري" else "") + ") — المعروض هو الجديد بس")
-    }
 
     /** (v1530) 👁 بصري بس: الصوت واقف، والبصري بيشتغل من مكان التشغيل — وبيتخطّى الأجزاء المفحوصة قبل كده (skipDone).
      * (v1573 — بند ٨ من ليستة علي: «الغي القديمة دي خالص») ديلوج «فيه نتايج بصرية محفوظة» اتشال نهائيًا — زي ما سؤال «في ترجمة محفوظة» الصوتي اتشال في v1566: المحفوظ بيتكمّل دايمًا من غير سؤال ولا حاجة بتختفي تحت زرار البدء، والمسح الكامل من الصفر (بيمسح المحفوظ) موجود في شيت 👁 ← «من الأول وجديد» */
@@ -10336,7 +10128,6 @@ open class PlayerActivity : Activity(), Host {
         if (n > 0) Notice.show(this, if (n == 1) "🔁 بعيد ترجمة باتش ${i + 1}" else "🔁 بعيد ترجمة $n باتش", 2200L)
     }
 
-
     /** يرجّع نسخة محفوظة ويظبط لهجة الترجمة الجاية على لهجتها */
     fun restoreVersion(i: Int) {
         val v = engine.versions.getOrNull(i) ?: return
@@ -10469,7 +10260,6 @@ open class PlayerActivity : Activity(), Host {
             r
         } catch (e: Exception) { try { visLog("👁 المسح من الملف مش ممكن (" + e.javaClass.simpleName + ": " + (e.message ?: "").take(70) + ") — بلقط الفريمات من الشاشة بدل كده") } catch (_: Throwable) {}; null }
     }
-
 
     /** (v676) زرار 👁 في ريموت الموبايل: بيرجع ثانية-ثانيتين (غالبًا الشخص بيدوس بعد ما الجملة ظهرت) ويلقط الفريم ويترجمه، وبعدين الفيديو يكمّل */
     fun visualSnapBack(backMs: Long = 1500L) {
