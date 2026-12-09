@@ -89,7 +89,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")            // (v589 T4)
     testImplementation("org.json:json:20240303")        // org.json الحقيقي بدل stub بتاع android.jar (اللي بيرمي "not mocked")
     implementation(project(":youtubeapi"))   // (v889) MtYt بيجيب روابط الفيديو/الصوت من MediaServiceCore بتاع MeeTube (بدل NewPipeExtractor اللي اتشال)
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")   // (v1103 Y2) رجوع يوتيوب القديم (YtNp: بحث/قنوات/قوايم/تعليقات) — نفس نسخة v887؛ jitpack.io موجود في settings
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")   // (v1823) ترقية للنسخة اللي فيها إصلاحات يوتيوب (n-sig، تعليقات، تبويبات بودكاست) — سطر واحد عشان الرجوع يبقى سطر واحد رجوع يوتيوب القديم (YtNp: بحث/قنوات/قوايم/تعليقات) — نفس نسخة v887؛ jitpack.io موجود في settings
     implementation("io.reactivex.rxjava3:rxjava:3.1.12")   // (v1103 Y1) signInObserve() (شاشة دخول الكود) — :mediaserviceinterfaces معرّفها implementation فمش بتتمرر لـ:app
     implementation("io.reactivex.rxjava3:rxandroid:3.0.2")
 }
