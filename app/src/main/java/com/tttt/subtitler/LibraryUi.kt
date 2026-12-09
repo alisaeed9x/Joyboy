@@ -673,6 +673,44 @@ class LibraryUi(
         GAlert(act).setTitle("📊 إحصائيات المكتبة").setMessage(msg.toString()).setPositiveButton("تمام", null).show()
     }
 
+    // ───────── (v1841) 📈 إحصائيات المشاهدة ─────────
+
+    /** وقت المشاهدة الفعلي لمقطع: الموضع المحفوظ، وبحد أقصى مدة الفيديو نفسها */
+    private fun watchedSec(r: Recent): Double = if (r.durSec > 0) Math.min(r.posSec, r.durSec) else Math.max(0.0, r.posSec)
+
+    private fun watchStats() {
+        val rs = try { recents() } catch (_: Throwable) { emptyMap<String, Recent>() }.values.toList()
+        if (rs.isEmpty()) { toastMsg("📈 مفيش مشاهدة مسجّلة لسه — شغّل أي فيديو وبعدين ارجع هنا"); return }
+        val now = System.currentTimeMillis()
+        val weekAgo = now - 7L * 24 * 3600 * 1000
+        val totalSec = rs.sumOf { watchedSec(it) }
+        val doneN = rs.count { it.durSec > 0 && it.posSec / it.durSec >= 0.92 }
+        val wk = rs.filter { it.ts >= weekAgo }
+        val wkSec = wk.sumOf { watchedSec(it) }
+        val avgPct = if (rs.isEmpty()) 0 else (rs.sumOf { r -> if (r.durSec > 0) Math.min(100.0, r.posSec / r.durSec * 100.0) else 0.0 } / rs.size).toInt()
+        val byId = try { all.associateBy { it.videoId } } catch (_: Throwable) { emptyMap<String, VideoItem>() }
+        val top = rs.sortedByDescending { watchedSec(it) }.take(5)
+        val folderSec = HashMap<String, Double>()
+        for (r in rs) { val f = byId[r.id]?.folderName?.ifBlank { null } ?: "يوتيوب"; folderSec[f] = (folderSec[f] ?: 0.0) + watchedSec(r) }
+        val topFolders = folderSec.entries.sortedByDescending { it.value }.take(3)
+        val msg = StringBuilder()
+        msg.append("⏱ وقت المشاهدة: ").append(VideoLib.fmtDur((totalSec * 1000).toLong())).append('\n')
+        msg.append("🎬 فيديوهات اتفرّجت عليها: ").append(rs.size).append(" · خلّصتها: ").append(doneN).append('\n')
+        msg.append("📊 متوسط الإكمال: ").append(avgPct).append("%\n")
+        msg.append("🗓 آخر ٧ أيام: ").append(wk.size).append(" فيديو · ").append(VideoLib.fmtDur((wkSec * 1000).toLong()))
+        if (top.isNotEmpty()) {
+            msg.append("\n\nأكتر اللي قعدت معاهم:")
+            for (r in top) msg.append('\n').append("• ").append(r.title.take(34)).append(" — ").append(VideoLib.fmtDur((watchedSec(r) * 1000).toLong()))
+        }
+        if (topFolders.isNotEmpty()) {
+            msg.append("\n\nأكتر الفولدرات:")
+            for (e in topFolders) msg.append('\n').append("• ").append(e.key.take(28)).append(" — ").append(VideoLib.fmtDur((e.value * 1000).toLong()))
+        }
+        msg.append("\n\n(الأرقام من مواضع الحفظ — يعني وقت المشاهدة الفعلي مش مدة الفيديوهات)")
+        GAlert(act).setTitle("📈 إحصائيات المشاهدة").setMessage(msg.toString()).setPositiveButton("تمام", null).show()
+        LogStore.add("📈 إحصائيات المشاهدة: " + rs.size + " فيديو · " + VideoLib.fmtDur((totalSec * 1000).toLong()))
+    }
+
     // ───────── (v1836) كاشف المكرر ─────────
 
     /** مجموعات مكررة: نفس الاسم (بعد شيل «(1)» والامتداد) أو نسخة طبق الأصل بنفس الحجم والمدة */
@@ -760,6 +798,7 @@ class LibraryUi(
         items += "📂 فتح من الملفات" to { onPick() }
         items += "📊 إحصائيات المكتبة" to { libStats() }   // (v1827)
         items += "🧹 فيديوهات مكررة" to { dupesSheet() }   // (v1836)
+        items += "📈 إحصائيات المشاهدة" to { watchStats() }   // (v1841)
         // (v1824) 🎲 تشغيل عشوائي: بيخلط المكتبة (أو المرشّح الحالي) ويشغّلها بترتيب عشوائي
         items += "🎲 شغّل عشوائي" to {
             val pool = try { smartList(visible()) } catch (_: Exception) { visible() }
