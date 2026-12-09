@@ -231,6 +231,16 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     // (v407) recents() بتقرا ملف recent.json وتحلّله — كانت بتتنده لكل كارت في كل getView (سبب تقطيع/بطء الفتح والسكرول). دلوقتي كاش 3 ثواني
     private var recMemo: Map<String, *> = emptyMap<String, Any?>()
     private var recMemoAt = 0L
+    private var doneMemo: Set<String>? = null   // (v1837) الفيديوهات اللي خلصت (٩٢٪) — محسوبة مرة كل ٥ ثواني بدل كل عنصر
+    private var doneMemoAt = 0L
+    private fun doneIds(): Set<String> {
+        val n = android.os.SystemClock.uptimeMillis()
+        if (doneMemo == null || n - doneMemoAt > 5000L) {
+            doneMemo = try { YtProg.all().filter { it.done }.map { it.id }.toSet() } catch (_: Throwable) { emptySet<String>() }
+            doneMemoAt = n
+        }
+        return doneMemo ?: emptySet()
+    }
     private fun recs(): Map<String, *> {
         val n = android.os.SystemClock.uptimeMillis()
         if (n - recMemoAt > 3000L) { recMemo = try { recents() } catch (_: Throwable) { emptyMap<String, Any?>() }; recMemoAt = n }
@@ -991,7 +1001,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         if (hist.isNotEmpty()) rows.add(yrow("📤 صدّر سجل المشاهدة كملف", hist.size.toString() + " فيديو — ملف نصي بالعنوان واللينك", "!exphist"))
         // (v1828) قوائم التشغيل المحلية: صف لكل قايمة + صف إنشاء
-        for (pn in YtPl.names()) rows.add(yrow("📃 " + pn, YtPl.count(pn).toString() + " فيديو — قائمة تشغيل محلية", "!pl:" + pn))
+        for (pn in YtPl.names()) {   // (v1837) + كم فيديو اتشاف من القايمة
+            val pw = plProgress(pn)
+            rows.add(yrow("📃 " + pn, YtPl.count(pn).toString() + " فيديو — قائمة تشغيل محلية" + (if (pw.first > 0) " · اتشاف " + pw.first + "/" + pw.second else ""), "!pl:" + pn))
+        }
         rows.add(yrow("📃 قائمة تشغيل جديدة", "اجمع فيديوهات من أي مكان في قايمة واحدة", "!plnew"))
         rows.add(yrow("📥 استيراد قائمة من نص", "الصق لينكات يوتيوب (أو ملف صدّرته من هنا) وتتعمل قايمة", "!plimp"))   // (v1835)
         rows.add(yrow("⚙ إعدادات يوتيوب", "الجودة · حفظ السجل · المسح", "!set"))
@@ -1105,6 +1118,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (it.kind == 2 && it.url.startsWith("yta:")) { openAcc(it); return }
         if (it.url == "ytpl:all") { cur?.let { st -> playAll(st, false) }; return }   // (v469) C7
         if (it.url == "ytpl:shuf") { cur?.let { st -> playAll(st, true) }; return }   // (v1831) القايمة عشوائي
+        if (it.url == "ytpl:cont") { cur?.let { st -> continueList(st) }; return }   // (v1837) كمّل من أول متشافش
         if (it.url.startsWith("ytdm:")) { Notice.show(act, "ده تنزيل شغّال في مدير تنزيلات النظام — لما يخلص هيظهر تحت في القايمة والملف في التنزيلات/Subtitler", 3000L); return }   // (v469) C3
         if (it.url.startsWith("ytdlp:")) {   // (v1295) مهمة yt-dlp: الخلصانة بتتفتح، الشغّالة رسالة
             val t = TaskCenter.items.firstOrNull { x -> "ytdlp:" + x.id == it.url }
@@ -1404,6 +1418,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val n0 = st.items.count { it.kind == 0 }.toLong()
             st.items.add(0, NpItem("act", "▶ شغّل الكل", st.title.removePrefix("📃").trim(), "", "", -1L, n0, "", 2, "ytpl:all"))
             st.items.add(1, NpItem("act", "🔀 شغّل الكل عشوائي", st.title.removePrefix("📃").trim(), "", "", -1L, n0, "", 2, "ytpl:shuf"))
+            val vids0 = st.items.filter { it.kind == 0 }   // (v1837) كمّل من أول فيديو متشافش
+            val dn = doneIds(); val wN = vids0.count { it.id in dn }
+            if (wN > 0 && wN < vids0.size) st.items.add(2, NpItem("act", "⏭ كمّل من أول فيديو متشافش", (vids0.size - wN).toString() + " فاضل من " + vids0.size, "", "", -1L, (vids0.size - wN).toLong(), "", 2, "ytpl:cont"))
         }
         if (pendingPlayAll && st.vid == null && st.title.startsWith("📃")) { pendingPlayAll = false; h.postDelayed({ playAll(st) }, 350L) }
         applyListPrefs(st)   // (v469) C10
@@ -2116,6 +2133,26 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
     }
     /** (v469) C7: تشغيل قايمة كاملة من أولها بالترتيب (سياق «التالي» بياخد القايمة كلها) */
+    /** (v1837) كام فيديو اتشاف من القايمة (مُشاهَد = خلص ٩٢٪ زي مخزن التقدّم) */
+    private fun plProgress(name: String): Pair<Int, Int> {
+        val l = YtPl.items(name)
+        val dn = doneIds()
+        return Pair(l.count { it.id in dn }, l.size)
+    }
+
+    /** (v1837) كمّل القايمة من أول فيديو لسه ماتشافش، كطابور متصل */
+    private fun continueList(st: St) {
+        val vids = st.items.filter { it.kind == 0 }
+        if (vids.isEmpty()) return
+        val dn = doneIds()
+        val i0 = vids.indexOfFirst { it.id !in dn }
+        if (i0 < 0) { Notice.show(act, "✔ كل الفيديوهات في القايمة دي اتشافت", 2400L); return }
+        val nm = st.title.removePrefix("📃").trim().ifBlank { "قائمة تشغيل" }
+        YtQueue.startList(nm, vids.subList(i0, vids.size).toList())
+        Notice.show(act, "⏭ من «" + vids[i0].title.take(30) + "» — " + (vids.size - i0) + " فاضل", 2600L)
+        play(vids[i0], false)
+    }
+
     private fun playAll(st: St, shuffle: Boolean = false) {   // (v1831) القايمة بتتشفّ كطابور متصل مش فيديو واحد
         val vids = st.items.filter { it.kind == 0 }
         if (vids.isEmpty()) return
