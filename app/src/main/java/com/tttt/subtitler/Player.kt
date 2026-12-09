@@ -3434,6 +3434,8 @@ open class PlayerActivity : Activity(), Host {
     lateinit var tvBtn: TextView   // (v619) 📺 ابعت الفيديو للتلفزيون القريب من نفس الثانية — بيظهر مع الشريط (زي 👁) لو في تلفزيون قريب ومش متصل
     private val tvNearCb: () -> Unit = { try { applyChromeFn() } catch (_: Throwable) {} }
     private lateinit var audBtn: View   // (v343) 🎧 حوّل لصوت
+    private lateinit var speedBar: LinearLayout   // (v1845) سلايدر السرعة اللي بيظهر وانت ماسك على الفيديو
+    private lateinit var subGear: TextView   // (v1845) ⚙ صغيرة على الجملة المترجمة — بتفتح استوديو الترجمة
     private lateinit var railCol: View   // (v1844) تلات أزرار على أقصى يسار الشاشة: شاهد أيضاً · اشتراكاتك · اكمل المشاهدة
     private lateinit var modePill: TextView   // (v459) كبسولة عريضة لليوتيوب: «🎧 وضع الصوت / 🎬 وضع الفيديو» — تبديل جوه المشغّل نفسه · (v467) مكانها بقى جوّه صف الكبسولات جنب 👁 مش عايمة لوحدها
     private var badgeRowRef: LinearLayout? = null   // (v467) صف الكبسولات (🔊/👁/النت) — الكبسولة بتتنقل له أول ما يتبني
@@ -4598,6 +4600,19 @@ open class PlayerActivity : Activity(), Host {
         Cfg.p.edit().putString("speed", speed.toString()).putString("speed:$vid", speed.toString()).apply()
         speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(speed)
         giShowFn("⏱ " + PlayerLogic.speedLabel(speed))
+    }
+
+    /** (v1845) تلوين محطة السرعة اللي واقف عليها في سلايدر الضغطة المطوّلة */
+    private fun paintSpeedBar(cur: Float) {
+        if (!::speedBar.isInitialized) return
+        for (i in 0 until speedBar.childCount) {
+            val tv = speedBar.getChildAt(i) as? TextView ?: continue
+            val v = (tv.tag as? Float) ?: continue
+            val on = Math.abs(v - cur) < 0.01f
+            tv.setTextColor(if (on) Color.WHITE else 0xFF9AA0A6.toInt())
+            tv.textSize = if (on) 15f else 12.5f
+            tv.background = if (on) ui.box(0x66FFFFFF, 0x00000000, 12) else null
+        }
     }
 
     /** (v469) B3: لوحة السرعة الكاملة — منزلق 0.25×–3× + أزرار جاهزة */
@@ -6434,7 +6449,7 @@ open class PlayerActivity : Activity(), Host {
                 override fun onStopTrackingTouch(s: SeekBar?) {}
             }) }
         col.addView(bgSb, LinearLayout.LayoutParams(-1, -2))
-        col.addView(lbl("✨ هالة/حدود حول النص (بتوضّحه على أي خلفية)"))
+        col.addView(lbl("🌫 ضبابية خلفية الترجمة (blur حقيقي للفيديو اللي وراها — 0 = من غير)"))
         val blurSb = SeekBar(this).apply { layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR; max = 20; progress = Cfg.int("sub_blur", 0)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { if (u) { Cfg.put("sub_blur", p.toString()); apply() } }
@@ -6462,6 +6477,15 @@ open class PlayerActivity : Activity(), Host {
         for ((did, dname) in listOf(0 to "فردي", 1 to "مزدوج: ترجمة فوق", 4 to "مزدوج: أصلي فوق", 3 to "الأصلي فقط")) dualRow.addView(ui.fsBtn((if (Cfg.int("sub_dual", 0) == did) "✓ " else "") + dname) { _ -> Cfg.put("sub_dual", did.toString()); apply(); say("💬 وضع الترجمة: " + dname) }, ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         col.addView(dualRow, LinearLayout.LayoutParams(-1, -2))
         paintPrev()
+        // (v1845 — بطلب علي) زرار حفظ: الشكل اللي ظبطته هنا يبقى الافتراضي لكل فيديو من بعده (مش كل فيديو تعيد ظبطه)
+        col.addView(ui.text("💾 احفظ الشكل ده افتراضي لكل الفيديوهات", 14f, th.primary, true).apply {
+            gravity = Gravity.CENTER; minHeight = ui.dp(46); setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10))
+            background = ui.box((th.primary and 0x00FFFFFF) or 0x33000000, th.primary, 14)
+            setOnClickListener {
+                try { restyleFn(); curIdx = -2; TrProfile.save() } catch (e: Throwable) { LogStore.err("Player:subSaveDefault", e) }
+                say("💾 الشكل ده بقى الافتراضي لكل الفيديوهات")
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
         val svw = ScrollView(this).apply { addView(col) }
         ui.sheet(this, "🎨 استوديو الترجمة", listOf<View>(svw))?.show()
     }
@@ -6560,12 +6584,19 @@ open class PlayerActivity : Activity(), Host {
             override fun surfaceDestroyed(h: android.view.SurfaceHolder) {}
         })
         videoBox.addView(sv, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        // (v1845 — بطلب علي) خلفية الترجمة المترجمة بقت blur حقيقي للفيديو اللي وراها افتراضيًا (كانت لون سادة لحد ما حد يفتح الاستوديو ويحرّك السلايدر)
+        if (Cfg.str("sub_blur_default2", "") != "1") { Cfg.put("sub_blur", "8"); Cfg.put("sub_blur_default2", "1") }
         sub = SubtitleView(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; style = SubStyle.load { k, d -> Cfg.str(k, d) } }
         val subLp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = ui.dp(12) }
         visOv = VisualOverlay(this); videoBox.addView(visOv, FrameLayout.LayoutParams(-1, -1))
         visOv.area = { if (sv.width > 0 && sv.height > 0) android.graphics.RectF(sv.left.toFloat(), sv.top.toFloat(), sv.right.toFloat(), sv.bottom.toFloat()) else android.graphics.RectF(0f, 0f, videoBox.width.toFloat(), videoBox.height.toFloat()) }
         videoBox.addView(sub, subLp)
         sub.backdrop = sv
+        // (v1845 — بطلب علي) ⚙ صغيرة على الجملة المترجمة: بتظهر وتختفي مع أزرار المشغّل، وبتفتح استوديو الترجمة (كل أدوات شكل الترجمة في مكان واحد)
+        subGear = ui.fsCircle("⚙") { try { showChrome(); subStudio() } catch (e: Throwable) { LogStore.err("Player:subGear", e) } }.apply {
+            textSize = 15f; alpha = 0.92f; visibility = View.GONE; contentDescription = "شكل الترجمة"
+        }
+        videoBox.addView(subGear, FrameLayout.LayoutParams(ui.dp(32), ui.dp(32), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(8), ui.dp(12)) })
         st = IconTextView(this).apply { setTextColor(th.primary); textSize = 11f; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)); setShadowLayer(4f, 0f, 0f, Color.BLACK) }
         videoBox.addView(st, FrameLayout.LayoutParams(-2, -2, Gravity.TOP))
         soundTv = IconTextView(this).apply {
@@ -6821,7 +6852,7 @@ open class PlayerActivity : Activity(), Host {
             Cfg.put("sub_font", n.id); restyle(); v.text = "🔤 " + n.label
         })
         gText.addView(pk("🎨 استوديو الترجمة") { subStudio() })   // (v469) B6: لوحة ستايل كاملة بمعاينة حية
-        gText.addView(pk("⏩ سرعة التشغيل…") { speedPanel() })   // (v469) B3: منزلق + جاهز + حفظ لكل فيديو
+        // (v1845 — بطلب علي) «⏩ سرعة التشغيل…» اتشال من هنا: السرعة بقت في زرار واحد على الشريط + سلايدر الضغطة المطوّلة
         gText.addView(pk("✨ " + entLabel()) { v ->
             val es = SubStyle.entrances; val ca = curStyle().anim
             val n = es[(es.indexOfFirst { it.id == ca } + 1) % es.size]
@@ -7360,6 +7391,18 @@ open class PlayerActivity : Activity(), Host {
         videoBox.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
             if (b - t != ob - ot) { val hh = ((b - t) * 0.025f).toInt().coerceAtLeast(3); val lp = miniBar.layoutParams; if (lp.height != hh) { lp.height = hh; miniBar.layoutParams = lp } }
         }
+        // (v1845 — بطلب علي) سلايدر سرعة صغير فوق الفيديو: ضغطة مطوّلة + سحب يمين/شمال = السرعة بتتغيّر حية، وسيب الصباع = تثبت
+        speedBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER
+            setPadding(ui.dp(8), ui.dp(5), ui.dp(8), ui.dp(5))
+            background = ui.box(0xE614171C.toInt(), 0x33FFFFFF, 18)
+            visibility = View.GONE
+        }
+        for (v in PlayerLogic.SPEED_STOPS) {
+            val tv = ui.text(PlayerLogic.speedLabel(v), 12.5f, 0xFF9AA0A6.toInt(), true).apply { gravity = Gravity.CENTER; setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(4)); tag = v }
+            speedBar.addView(tv, LinearLayout.LayoutParams(-2, -2))
+        }
+        videoBox.addView(speedBar, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, ui.dp(74), 0, 0) })
         // زرار ⛶ (.fullscreen-btn): أسفل يسار الفيديو 10dp في الرأسي، 18dp في الشاشة الكاملة
         fsBtnV = ui.fsCircle("⛶") { toggleFs(); showChrome() }.apply { if (DeviceUi.isRemote(this@PlayerActivity)) visibility = View.GONE }   // (v663) تلفزيون/تابلت: مخفي من أول لحظة (كان بيظهر لحد أول OK على الريموت لأن applyChromeFn ماكانتش بتتنادى قبلها)
         fsBtnLp = FrameLayout.LayoutParams(ui.dp(34), ui.dp(34), Gravity.BOTTOM or (if (ytPage) Gravity.RIGHT else Gravity.LEFT))   // (v1143) صفحة يوتيوب: ⛶ يمين
@@ -7447,6 +7490,12 @@ open class PlayerActivity : Activity(), Host {
                 sub.animate().cancel(); if (ytPage) sub.translationY = 0f else { sub.translationY = sub.translationY + (subLp.bottomMargin - subOldBm); sub.animate().translationY(0f).setStartDelay(0L).setDuration(Skins.dur(210L)).setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start() }
             }
             sub.requestLayout()   // (v469) + رفع الاستوديو
+            if (::subGear.isInitialized) {   // (v1845) ⚙ الترجمة: فوق صندوق الترجمة على اليمين، وبتظهر مع أزرار المشغّل بس
+                val glp = subGear.layoutParams as FrameLayout.LayoutParams
+                val wantB = subLp.bottomMargin + ui.dp(4)
+                if (glp.bottomMargin != wantB) { glp.bottomMargin = wantB; subGear.layoutParams = glp }
+                subGear.visibility = if (on && ccOn && sub.visibility == View.VISIBLE && !pipNow()) View.VISIBLE else View.GONE
+            }
             placeFloatFn()
             applyPageChrome()
         }
@@ -7456,7 +7505,7 @@ open class PlayerActivity : Activity(), Host {
         var volF = (Cfg.str("vol_boost", "0").toIntOrNull() ?: 0).coerceIn(0, 100).let { b -> if (b > 0) 1f + b / 100f else am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }   // (v167) 0..1 صوت النظام، 1..2 تضخيم
         var briF = window.attributes.screenBrightness.let { if (it < 0f) 0.5f else it }
         var scrollLogged = false
-        var hScrub = false; var scrubBase = 0L; var scrubTarget = 0L; var fast2x = false
+        var hScrub = false; var scrubBase = 0L; var scrubTarget = 0L; var spdDrag = false; var spdBase = 1f; var spdCur = 1f; var spdX0 = 0f   // (v1845) spdDrag = سلايدر السرعة شغّال بدل الضغطة المطوّلة القديمة (2×)
         // ---- تحريك الفيديو لحظيًا مع الصباع (سحب أفقي على الفيديو أو سحب شريط التقدم) ----
         var lastScrub = 0L
         fun fastSeek(on: Boolean) { try { player.exo()?.setSeekParameters(if (on) SeekParameters.CLOSEST_SYNC else SeekParameters.EXACT) } catch (e: Exception) { LogStore.err("Main:1623", e) } }
@@ -7465,10 +7514,11 @@ open class PlayerActivity : Activity(), Host {
         val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean { scrollLogged = false; hScrub = false; scrubBase = player.currentPosition; dismissPop(); dismissStrip(); return true }
             override fun onLongPress(e: MotionEvent) {
-                if (hScrub || fast2x) return
-                fast2x = true; try { player.setPlaybackSpeed(2f) } catch (e: Exception) { LogStore.err("Main:1630", e) }
-                log("👆 ضغطة مطولة: 2×")
-                giShow("2× ⏩", Gravity.CENTER)
+                if (hScrub || spdDrag) return
+                spdDrag = true; spdBase = speed; spdCur = speed; spdX0 = e.x
+                speedBar.visibility = View.VISIBLE; paintSpeedBar(spdCur)
+                h.removeCallbacks(hideChrome)
+                log("👆 ضغطة مطولة: سلايدر السرعة")
             }
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (ytPage && !fullMode && !pipNow()) { pageCpShow = true; centerPlay.visibility = if (busyShown()) View.GONE else View.VISIBLE; h.removeCallbacks(pageCpHide); h.postDelayed(pageCpHide, 2500L); return true }   // (v1143)
@@ -7490,7 +7540,11 @@ open class PlayerActivity : Activity(), Host {
                 return true
             }
             override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
-                if (fast2x) return true
+                if (spdDrag) {   // (v1845) سحب يمين/شمال وانت ماسك = السرعة بتتغيّر حية على المحطات
+                    val v = PlayerLogic.speedStopAt(spdBase, e2.x - spdX0, ui.dp(34).toFloat())
+                    if (Math.abs(v - spdCur) > 0.01f) { spdCur = v; try { player.setPlaybackSpeed(v) } catch (e: Exception) { LogStore.err("Main:1630", e) }; paintSpeedBar(v) }
+                    return true
+                }
                 if (e1 == null) return false
                 // سحب أفقي على الفيديو: الفيديو بيتحرك معاك وانت ماسك (عرض الشاشة كله ≈ 3 دقايق)، ويثبت لما ترفع صباعك
                 if (MtLook.seekSwipe() && (hScrub || !scrollLogged && Math.abs(e2.x - e1.x) > ui.dp(16) && Math.abs(e2.x - e1.x) > Math.abs(e2.y - e1.y) * 1.2f && durMs > 0)) {
@@ -7574,7 +7628,14 @@ open class PlayerActivity : Activity(), Host {
                 return@setOnTouchListener true
             }
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
-                if (fast2x) { fast2x = false; try { player.setPlaybackSpeed(speed) } catch (e: Exception) { LogStore.err("Main:1711", e) }; gi.visibility = View.GONE }
+                if (spdDrag) {   // (v1845) سيب الصباع = السرعة تثبت على اللي وصلت له
+                    spdDrag = false; speed = spdCur.coerceIn(0.25f, 3f)
+                    try { player.setPlaybackSpeed(speed) } catch (e: Exception) { LogStore.err("Main:1711", e) }
+                    Cfg.p.edit().putString("speed", speed.toString()).apply()
+                    speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(speed)
+                    speedBar.visibility = View.GONE
+                    say("⏩ السرعة: " + PlayerLogic.speedLabel(speed))
+                }
                 if (hScrub) { hScrub = false; fastSeek(false); player.seekTo(scrubTarget); if (ev.actionMasked == MotionEvent.ACTION_UP && !syncing) showChrome() }
             }
             if (ev.actionMasked == MotionEvent.ACTION_DOWN) { pinchLock = false; pinching = false }
@@ -7599,7 +7660,7 @@ open class PlayerActivity : Activity(), Host {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (syncing) { syncing = false; syncCand = false; if (fullMode) showChrome(); return@setOnTouchListener true }
             }
-            if (ytPage && !fullMode && !pipNow() && !hScrub && !fast2x) {   // (v1161) سحب التصغير التفاعلي
+            if (ytPage && !fullMode && !pipNow() && !hScrub && !spdDrag) {   // (v1161) سحب التصغير التفاعلي
                 if (ytAnim?.isRunning == true) return@setOnTouchListener true
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> ytDragDown(ev)

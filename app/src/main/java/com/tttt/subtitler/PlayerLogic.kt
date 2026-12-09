@@ -6,6 +6,16 @@ object PlayerLogic {
     val fitNames = listOf("احتواء", "ملء (قص)", "تمديد", "100%")
 
     fun nextSpeed(cur: Float): Float { val i = speeds.indexOfFirst { Math.abs(it - cur) < 0.01f }; return speeds[(i + 1) % speeds.size] }
+
+    /** (v1845 — بطلب علي) محطات سلايدر السرعة اللي بيتسحب عليه: 0.25× · 0.5× · 1× · 2× · 3× */
+    val SPEED_STOPS = floatArrayOf(0.25f, 0.5f, 1f, 2f, 3f)
+
+    /** أقرب محطة لسرعة [cur] بعد سحب [dx] بكسل، خطوة [stepPx] لكل محطة — منطق نقي (متختبر) */
+    fun speedStopAt(cur: Float, dx: Float, stepPx: Float): Float {
+        val i0 = SPEED_STOPS.indexOfFirst { Math.abs(it - cur) < 0.01f }.let { if (it < 0) 2 else it }
+        val i = if (stepPx <= 0f) i0 else (i0 + Math.round(dx / stepPx).toInt()).coerceIn(0, SPEED_STOPS.size - 1)
+        return SPEED_STOPS[i]
+    }
     fun speedLabel(s: Float) = (if (s == s.toInt().toFloat()) s.toInt().toString() else s.toString()) + "x"
 
     /** مقاس الفيديو جوه الحاوية: 0 = احتواء، 1 = ملء بالقص، 2 = تمديد، 3 = طبيعي 1:1 */
