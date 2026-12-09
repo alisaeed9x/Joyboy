@@ -89,13 +89,17 @@ object AssSub {
         }
     }
 
-    private fun color(argb: Int, opacityPct: Int): String {
-        val a = (255 - (opacityPct.coerceIn(0, 100) * 255 / 100))
+    /** (v1818) لون RGB بس (&HBBGGRR) من غير قناة شفافية — عشان ما نلمسش شفافية النص بالغلط */
+    private fun rgb(argb: Int): String {
         val r = (argb shr 16) and 0xFF
         val g = (argb shr 8) and 0xFF
         val b = argb and 0xFF
-        return String.format(java.util.Locale.US, "&H%02X%02X%02X%02X", a, b, g, r)
+        return String.format(java.util.Locale.US, "&H%02X%02X%02X", b, g, r)
     }
+
+    /** (v1818) شفافية الخلفية زي ما libass بيقراها: 00 = معتم · FF = شفاف (opacity_pct=100 يعني خلفية معتمة) */
+    private fun alphaHex(opacityPct: Int): String =
+        String.format(java.util.Locale.US, "%02X", 255 - (opacityPct.coerceIn(0, 100) * 255 / 100))
 
     private fun esc(s: String): String = s.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\r", "").replace("\n", "\\N").trim()
 
@@ -127,8 +131,9 @@ object AssSub {
             val x = (b.x.coerceIn(0f, 1f) * W).toInt()
             val y = (b.y.coerceIn(0f, 1f) * H).toInt()
             val style = if (b.hasBox) ST_BOX else ST_OUT
-            val prim = "\\c" + color(b.fg, 0)
-            val back = if (b.hasBox) "\\3c" + color(b.bg, b.opacity) else ""
+            // (v1818) النص: لون صريح من غير قناة شفافية (قبل كده كان &HFFBBGGRR = نص شفاف في libass)، والخلفية: لون + \3a للشفافية
+            val prim = "\\c" + rgb(b.fg)
+            val back = if (b.hasBox) "\\3c" + rgb(b.bg) + "\\3a&H" + alphaHex(b.opacity) + "&" else ""
             sb.append("Dialogue: 0,0:00:00.00,9:59:59.99,").append(style).append(",,0,0,0,,")
                 .append("{\\an5\\pos(").append(x).append(',').append(y).append(')')
                 .append(prim).append(back).append('}')
