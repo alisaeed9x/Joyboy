@@ -1423,9 +1423,11 @@ class VisualOverlay(ctx: Context) : View(ctx) {
     /** (v1804) هارد سب مستقل بـlibass: صورة جاهزة (خط وتشكيل عربي وظل من libass) بدل الصناديق. false = الرسم القديم */
     private fun drawLibass(c: Canvas, r: RectF, now: Long): Boolean {
         var maxA = 0f
+        var animating = false   // (v1813) فيه فيدينج شغّال؟ لازم نطلب فريم تاني وإلا الظهور/الاختفاء يبان متقطّع
         val list = ArrayList<VisBox>(anims.size)
         for (a in anims.values) {
             val al = curA(a, now)
+            if (now - a.t0 < FADE_MS) animating = true
             if (al > maxA) maxA = al
             if (a.to <= 0f && al <= 0.01f) continue
             if (a.box.translated.isNotBlank()) list.add(a.box)
@@ -1455,6 +1457,7 @@ class VisualOverlay(ctx: Context) : View(ctx) {
             } catch (_: Throwable) {}
         }
         assP.alpha = 255
+        if (animating) postInvalidateOnAnimation()   // (v1813) نكمّل الفيدينج بسلاسة
         if (!drawn) { AssSub.warnOnce(context); return false }
         return true
     }
