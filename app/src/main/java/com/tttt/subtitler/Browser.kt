@@ -1535,7 +1535,12 @@ class BrowserActivity : Activity() {
                 col.addView(ui.button("📋 نسخ نص المقال") {   // (v1801) نسخ نص وضع القارئ
                     try { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("article", txt)); Notice.show(this, "📋 نص المقال اتنسخ", 1600L) } catch (_: Throwable) {}
                 })
-                col.addView(ui.text(txt, 16.5f, th.text).apply { setLineSpacing(ui.dp(5).toFloat(), 1.15f) })
+                val rzNames = listOf("خط صغير", "خط عادي", "خط كبير"); val rzVals = listOf(14.5f, 16.5f, 19f)   // (v1803) حجم خط القارئ
+                val bodyV = ui.text(txt, rzVals[prefs().getInt("br_reader_z", 1).coerceIn(0, 2)], th.text).apply { setLineSpacing(ui.dp(5).toFloat(), 1.15f) }
+                col.addView(ui.chips(rzNames, { rzNames[prefs().getInt("br_reader_z", 1).coerceIn(0, 2)] }) { pick ->
+                    val i = rzNames.indexOf(pick); if (i >= 0) { prefs().edit().putInt("br_reader_z", i).apply(); bodyV.textSize = rzVals[i] }
+                })
+                col.addView(bodyV)
                 val sv = ScrollView(this).apply { addView(col); setBackgroundColor(th.bg) }
                 val d = GDialog(this); d.setContentView(sv)
                 d.window?.apply { setBackgroundDrawable(android.graphics.drawable.ColorDrawable(th.bg)); setLayout(-1, -1) }
