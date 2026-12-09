@@ -532,7 +532,9 @@ class BrowserActivity : Activity() {
         val bar = LinearLayout(this).apply {
             layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(2), 0, ui.dp(2), 0)
             if (tvOn) { addView(backB); addView(fwdB) }   /* (v823) الموبايل: ‹ › في الشريط السفلي بس (كانوا متكررين فوق وتحت) */
-            addView(addr); addView(reloadB); if (!tvOn) addView(tabsB); addView(menuB)
+            addView(addr)
+            if (!tvOn) { val micB = tbtn("🎤", 16f) { startVoiceSearch() }; barBtns.add(micB); addView(micB) }   // (v1802) بحث صوتي (موبايل بس — التلفزيون ترتيب أزراره بالأرقام مايتغيرش)
+            addView(reloadB); if (!tvOn) addView(tabsB); addView(menuB)
         }
         topBarV = bar; barBtns.add(reloadB)
         if (tvOn) {   // (v480 م6) زرار تبديل الوضع: 🖱 مؤشر / 🎯 تنقل بالتركيز
@@ -1808,6 +1810,17 @@ class BrowserActivity : Activity() {
             marksRefresh?.invoke()
         } catch (t: Throwable) { Notice.show(this, "❌ فشل استيراد المفضلة", 2000L) }
     }
+    /** (v1802) 🎤 بحث صوتي من شريط الرابط: بيكتب الكلام في الشريط ويفتح البحث على طول */
+    private fun startVoiceSearch() {
+        try {
+            val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
+                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "اتكلم…")
+            }
+            startActivityForResult(i, 4713)
+        } catch (e: Throwable) { Notice.show(this, "❌ البحث الصوتي مش متاح على الجهاز ده", 2200L) }
+    }
     private fun showBookmarks() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val q = ui.input("دوّر في المفضلة", "")   // (v1801) بحث في المفضلة زي السجل
@@ -2086,6 +2099,7 @@ class BrowserActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == 4711) { fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data)); fileCb = null; return }
         if (requestCode == 4712) { if (resultCode == RESULT_OK) data?.data?.let { importBookmarksFrom(it) }; return }   // (v1800) استيراد المفضلة
+        if (requestCode == 4713) { if (resultCode == RESULT_OK) data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { addr.setText(it); addr.setSelection(it.length); load(it) }; return }   // (v1802) نتيجة البحث الصوتي
         if (privLock?.onResult(requestCode, resultCode == RESULT_OK) == true) return
         super.onActivityResult(requestCode, resultCode, data)
     }
