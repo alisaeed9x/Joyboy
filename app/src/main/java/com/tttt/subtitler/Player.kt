@@ -4329,6 +4329,7 @@ open class PlayerActivity : Activity(), Host {
     }
     private fun sleepFire() {
         sleepAtMs = 0L; sleepEndOfVideo = false
+        try { cancelNextUp() } catch (_: Throwable) {}   // (v1853 — C3) المؤقت كان بيوقف الفيديو بس؛ لو عدّاد «التالي» شغّال الفيديو اللي بعده كان بيبدأ بعد النوم
         try { player.pause() } catch (_: Throwable) {}
         try { player.volume = 1f } catch (_: Throwable) {}
         say("😴 مؤقت النوم: الفيديو وقف")
@@ -7522,6 +7523,11 @@ open class PlayerActivity : Activity(), Host {
             override fun onLongPress(e: MotionEvent) {
                 if (hScrub || spdDrag) return
                 spdDrag = true; spdBase = speed; spdCur = speed; spdX0 = e.x
+                // (v1853 — B5) في صفحة يوتيوب المصغّرة الشريط بيقعد جوه الفيديو بدل هامش ٧٤ الثابت اللي كان بيطلّع برّه
+                try {
+                    val lp = speedBar.layoutParams as? FrameLayout.LayoutParams
+                    if (lp != null) { val want = if (ytPage && !fullMode) ui.dp(10) else ui.dp(74); if (lp.topMargin != want) { lp.topMargin = want; speedBar.layoutParams = lp } }
+                } catch (_: Throwable) {}
                 speedBar.visibility = View.VISIBLE; paintSpeedBar(spdCur)
                 h.removeCallbacks(hideChrome)
                 log("👆 ضغطة مطولة: سلايدر السرعة")
@@ -9399,6 +9405,7 @@ open class PlayerActivity : Activity(), Host {
         if (gone) return
         inPip = inPipNow
         if (inPipNow) try { ytDragReset() } catch (_: Throwable) {}   // (v1161)
+        if (inPipNow) try { if (spdDrag) { spdDrag = false; spdCur = speed; speedBar.visibility = View.GONE } } catch (_: Throwable) {}   // (v1853 — B6) الدخول لـPiP وسط الضغطة المطوّلة كان بيسيب الشريط جوه النافذة وأول لمسة بعد الرجوع تتحسب سحب سرعة
         if (inPipNow) { try {
             closeSide(); dismissPopFn()
             h.removeCallbacks(hideChrome); chromeShown = false
@@ -9669,7 +9676,20 @@ open class PlayerActivity : Activity(), Host {
             when {
                 yid != null -> playNextYt(NpItem(yid, r.title, "", "", "", 0L, 0L, "", 0, "https://www.youtube.com/watch?v=" + yid))
                 r.uri.isNotEmpty() -> { say("▶ " + r.title); swapVideo(Uri.parse(r.uri)) }
-                else -> startActivity(Intent(this, javaClass).pipTask(this).apply { putExtra("url", r.url); putExtra("title", r.title) })
+                else -> {
+                    // (v1853 — A11) عنصر متصفح: بنمرّر نفس الهيدرز اللي المتصفح بيمرّرها (Referer/UA/Cookie) — من غيرها كتير من الفيديوهات بترجع 403
+                    val w = try { WebVideos.load(this).firstOrNull { it.url == r.url } } catch (_: Throwable) { null }
+                    startActivity(Intent(this, javaClass).pipTask(this).apply {
+                        putExtra("url", r.url); putExtra("title", r.title)
+                        if (w != null) {
+                            if (w.ref.isNotEmpty()) putExtra("ref", w.ref)
+                            if (w.ua.isNotEmpty()) putExtra("ua", w.ua)
+                            if (w.cookie.isNotEmpty()) putExtra("cookie", w.cookie)
+                            if (w.page.isNotEmpty()) putExtra("page", w.page)
+                        }
+                        if (r.posSec > 5.0) putExtra("startms", (r.posSec * 1000).toLong())
+                    })
+                }
             }
         } catch (e: Throwable) { LogStore.err("Player:railRecent", e); Notice.show(this, "ما قدرتش أفتح الفيديو ده", 2600L) }
     }

@@ -1431,6 +1431,8 @@ class LibraryUi(
         }
         val stage = FrameLayout(act)
         val vv = VideoView(act)
+        // (v1853 — C5) «معاينة صامتة» كانت بتطلع بصوت: مفيش حاجة كانت بتصفّر الصوت. دلوقتي بتفضل صامتة فعلاً
+        try { vv.setOnPreparedListener { mp -> try { mp.setVolume(0f, 0f) } catch (_: Throwable) {} } } catch (_: Throwable) {}
         stage.addView(vv, FrameLayout.LayoutParams(vw, vh))
         val tag = TextView(act).apply {
             text = "👁 معاينة صامتة"; textSize = 12f; setTextColor(android.graphics.Color.WHITE)

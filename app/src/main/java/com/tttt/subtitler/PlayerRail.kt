@@ -35,6 +35,14 @@ object PlayerRail {
             setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9))
             background = ui.box(0xCC242832.toInt(), 0x33FFFFFF, 20)
             alpha = 0.96f; minWidth = ui.dp(132); layoutDirection = View.LAYOUT_DIRECTION_RTL
+            // (v1853 — A14) على التلفزيون/الريموت: الكبسولة لازم تبقى قابلة للتركيز بالـD-pad وإلا تبان ومش تتضغط
+            isFocusable = true
+            setOnFocusChangeListener { v, has ->
+                try {
+                    (v as TextView).background = ui.box(if (has) 0xF0242832.toInt() else 0xCC242832.toInt(), if (has) 0xFFFFFFFF.toInt() else 0x33FFFFFF, 20)
+                    v.alpha = if (has) 1f else 0.96f
+                } catch (_: Throwable) {}
+            }
             setOnClickListener { try { f() } catch (e: Throwable) { LogStore.err("PlayerRail:pill", e) } }
         }
         if (showSee) col.addView(pill("👀", "شاهد أيضاً", onNext), LinearLayout.LayoutParams(-2, -2))   // (v1849 — A1) الزرار مابيظهرش غير لما يبقى فيه حاجة يعرضها
