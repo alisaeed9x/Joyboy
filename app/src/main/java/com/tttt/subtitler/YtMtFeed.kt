@@ -212,6 +212,17 @@ object YtMtFeed {
         var pages = 0
         var allowed = WALK_FIRST_PAGES
         var delivered = 0
+        @Volatile var done = false
+        @Volatile var stopped = false
+        @Volatile var err: Throwable? = null
+        @Volatile var disp: Disposable? = null
+        override fun awaitNextPage(groupType: Int, nextPage: Int, disposal: BrowseServiceGates.Disposal): Boolean {
+            if (groupType != MediaGroup.TYPE_HOME) return true
+            synchronized(lock) {
+                while (nextPage > allowed && !stopped && !disposal.isDisposed()) { try { lock.wait(1000L) } catch (_: InterruptedException) { return false } }
+            }
+            return !stopped && !disposal.isDisposed()
+        }
         fun demand() { synchronized(lock) { allowed++; lock.notifyAll() } }
         fun stop() { stopped = true; done = true; try { disp?.dispose() } catch (_: Throwable) {}; synchronized(lock) { lock.notifyAll() } }
     }
