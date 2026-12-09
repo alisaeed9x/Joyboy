@@ -1144,6 +1144,7 @@ open class PlayerActivity : Activity(), Host {
                 val vs = engine.versions.toList()
                 vs.forEachIndexed { i, v -> add("🗂 " + v.name + " — " + v.subs.size + " جملة (" + v.dialect.ifBlank { "فصحى" } + ")") { preferNative = false; restoreVersion(i) } }
                 if (engine.subs.isNotEmpty()) add("💾 احفظ النسخة الحالية") { engine.saveVersion("نسخة " + PlayerLogic.clock(player.currentPosition)); say("💾 اتحفظت نسخة") }
+                if (engine.versions.isNotEmpty()) add("🔀 قارن نسختين من الترجمة") { compareVersionsDialog() }   // (v1830)
             }
         } catch (e: Throwable) { LogStore.err("Tv:versions", e) }
         add("📝 ترجمات الفيديو (قديم + جديد)") { sfTranslationsDialog(anchor) }
@@ -10273,6 +10274,68 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** يرجّع نسخة محفوظة ويظبط لهجة الترجمة الجاية على لهجتها */
+    // ═════════ (v1830) 🔀 مقارنة نسختين من الترجمة: بالوقت (مش بالترتيب) وبتقول الفرق بالظبط ═════════
+    /** اختيار النسختين (الحالية أو أي نسخة محفوظة) ثم عرض الفروق */
+    private fun compareVersionsDialog() {
+        if (!::engine.isInitialized) { say("⚠ مفيش ترجمة شغّالة تقارنها"); return }
+        val vs = try { engine.versions.toList() } catch (_: Throwable) { emptyList<TrVersion>() }
+        val cur = try { engine.subs.toList() } catch (_: Throwable) { emptyList<Sub>() }
+        if (vs.isEmpty()) { say("⚠ مفيش نسخ محفوظة — احفظ نسخة الأول من «💾 احفظ النسخة الحالية»"); return }
+        val names = ArrayList<String>()
+        names.add("الحالية (" + cur.size + " جملة)")
+        for (v in vs) names.add("🗂 " + v.name + " (" + v.subs.size + " جملة)")
+        fun subsOf(i: Int): List<Sub>? = if (i == 0) cur else vs.getOrNull(i - 1)?.subs
+        fun pick(title: String, cb: (Int) -> Unit) {
+            GAlert(this).setTitle(title).setItems(names.toTypedArray()) { _, w -> cb(w) }.show()
+        }
+        pick("🔀 قارن — النسخة الأولى") { a ->
+            pick("🔀 قارن — النسخة التانية") { b ->
+                if (a == b) { say("⚠ اخترت نفس النسخة مرتين — اختار نسختين مختلفتين"); return@pick }
+                val la = subsOf(a); val lb = subsOf(b)
+                if (la == null || lb == null) { say("⚠ النسخة دي مش موجودة"); return@pick }
+                showCompare(names[a], names[b], la, lb)
+            }
+        }
+    }
+
+    /** دمج بالوقت: ±١ ثانية = نفس الجملة. اللي مش متطابق بيتحسب «في الأولى بس» أو «في التانية بس» */
+    private fun showCompare(na: String, nb: String, la: List<Sub>, lb: List<Sub>) {
+        class Row(val t: Double, val a: String, val b: String, val kind: Int)   // 0 متغيّرة · 1 في الأولى بس · 2 في التانية بس
+        val diffs = ArrayList<Row>()
+        var same = 0
+        var i = 0; var j = 0
+        while (i < la.size || j < lb.size) {
+            if (i >= la.size) { diffs.add(Row(lb[j].start, "—", lb[j].translated, 2)); j++; continue }
+            if (j >= lb.size) { diffs.add(Row(la[i].start, la[i].translated, "—", 1)); i++; continue }
+            val d = lb[j].start - la[i].start
+            if (Math.abs(d) <= 1.0) {
+                if (la[i].translated.trim() == lb[j].translated.trim()) same++ else diffs.add(Row(la[i].start, la[i].translated, lb[j].translated, 0))
+                i++; j++
+            } else if (d < 0) { diffs.add(Row(lb[j].start, "—", lb[j].translated, 2)); j++ }
+            else { diffs.add(Row(la[i].start, la[i].translated, "—", 1)); i++ }
+        }
+        val changed = diffs.count { it.kind == 0 }; val onlyA = diffs.count { it.kind == 1 }; val onlyB = diffs.count { it.kind == 2 }
+        LogStore.add("🔀 مقارنة «" + na + "» و«" + nb + "»: " + changed + " متغيّرة · " + onlyA + " في الأولى بس · " + onlyB + " في التانية بس · " + same + " متطابقة")
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        fun line(t: String, sz: Float, c: Int, bold: Boolean = false) = ui.text(t, sz, c, bold).apply { setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4)) }
+        col.addView(line("الأولى: " + na, 13f, th.muted))
+        col.addView(line("التانية: " + nb, 13f, th.muted))
+        col.addView(line("متغيّرة: " + changed + " · في الأولى بس: " + onlyA + " · في التانية بس: " + onlyB + " · متطابقة: " + same, 14f, th.primary, true))
+        if (diffs.isEmpty()) col.addView(line("✅ النسختين متطابقتين في كل الجمل", 14f, th.success, true))
+        var dlgRef: android.app.Dialog? = null
+        for (r in diffs.take(200)) {
+            val tag = when (r.kind) { 1 -> "− " ; 2 -> "+ " ; else -> "≠ " }
+            col.addView(line(tag + PlayerLogic.clock((r.t * 1000).toLong()) + "  " + r.a.take(90), 12f, if (r.kind == 0) th.text else th.muted).apply {
+                setOnClickListener { try { player.seekTo((r.t * 1000).toLong()); dlgRef?.dismiss(); say("⏱ رحت لـ" + PlayerLogic.clock((r.t * 1000).toLong())) } catch (_: Throwable) {} }
+            })
+            if (r.kind == 0) col.addView(line("→ " + r.b.take(90), 12f, th.primary))
+        }
+        if (diffs.size > 200) col.addView(line("… وفي " + (diffs.size - 200) + " فرق كمان (مش معروضين — التفاصيل في اللوج)", 12f, th.muted))
+        val sc = ScrollView(this).apply { addView(col) }
+        dlgRef = GAlert(this).setTitle("🔀 مقارنة النسختين").setView(sc).setNegativeButton("إغلاق", null).create()
+        dlgRef.show()
+    }
+
     fun restoreVersion(i: Int) {
         val v = engine.versions.getOrNull(i) ?: return
         sfShown = false
