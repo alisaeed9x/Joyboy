@@ -289,7 +289,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                     addView(icon, if (idx == NET) FrameLayout.LayoutParams(ui.dp(54), ui.dp(30), Gravity.CENTER) else FrameLayout.LayoutParams(ui.dp(24), ui.dp(20), Gravity.CENTER))
                     addView(bdg, FrameLayout.LayoutParams(-2, ui.dp(14), Gravity.TOP or Gravity.END))
                 }
-                addView(box, if (idx == NET) LinearLayout.LayoutParams(ui.dp(54), ui.dp(30)) else LinearLayout.LayoutParams(ui.dp(38), ui.dp(20)))
+                addView(box, if (idx == NET) LinearLayout.LayoutParams(ui.dp(50), ui.dp(20)) else LinearLayout.LayoutParams(ui.dp(38), ui.dp(20)))   // (v1851) كبسولة النت سطر واحد جوه خليتها — كانت سطرين وبارتفاع ٣٠dp فبتطلع فوق «المزيد» وتغطّيه
                 addView(lab, LinearLayout.LayoutParams(-2, -2))
                 Glass.pressable(this)
                 if (idx == TVB) setOnLongClickListener { try { TvModeFab.railLong(act); true } catch (_: Throwable) { false } }
@@ -414,15 +414,15 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val den = act.resources.displayMetrics.density
         val bg = GradientDrawable().apply { cornerRadius = 9f * den }
         var lastCol = 0
-        icons[NET].apply { textSize = 9.5f; setLineSpacing(0f, 0.95f); maxLines = 2; background = bg; setTextColor(0xFFFFFFFF.toInt()); layoutDirection = View.LAYOUT_DIRECTION_LTR }
-        labels[NET].textSize = 10f
+        icons[NET].apply { textSize = 9f; maxLines = 1; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; background = bg; setTextColor(0xFFFFFFFF.toInt()); layoutDirection = View.LAYOUT_DIRECTION_LTR }
+        labels[NET].textSize = 10f; labels[NET].text = "النت"   // (v1851) الأرقام التراكمية في نافذة النت لما تدوس، والشريط بيعرض السرعة بس
         val r = object : Runnable {
             override fun run() {
                 try {
                     val i = icons[NET]; val l = labels[NET]
-                    i.text = "📶 " + DataMeter.fmt(DataMeter.sCell) + "\n🛜 " + DataMeter.fmt(DataMeter.sWifi)
+                    i.text = "⬇ " + netSpeed(DataMeter.speed)   // (v1851) سطر واحد بدل سطرين
                     i.setTextColor(0xFFFFFFFF.toInt())
-                    l.text = "⬇ " + netSpeed(DataMeter.speed)
+                    l.text = "النت"
                     val lim = (act.getSharedPreferences("p", 0).getString("sv_lim_day", "0")?.toLongOrNull() ?: 0L) * 1048576L
                     val col = when {
                         lim > 0 && DataMeter.dCell >= lim -> 0xFFB71C1C.toInt()

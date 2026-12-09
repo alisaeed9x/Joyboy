@@ -2,6 +2,8 @@ package com.tttt.subtitler
 
 /** منطق نقي للمشغّل (متختبر في PlayerLogicTest) */
 object PlayerLogic {
+    /** (v1851 — A10) عتبة «اتشاف» واحدة لكل التطبيق: الريل والقوايم والمكتبة بيستخدموا نفس الرقم بدل ٩٥٪ هنا و٩٢٪ هناك */
+    const val DONE_FRAC = 0.95
     val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
     val fitNames = listOf("احتواء", "ملء (قص)", "تمديد", "100%")
 

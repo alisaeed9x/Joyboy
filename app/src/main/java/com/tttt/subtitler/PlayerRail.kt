@@ -29,22 +29,23 @@ object PlayerRail {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.START
         }
-        fun pill(label: String, f: () -> Unit): TextView = ui.text(label, 12.5f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER; includeFontPadding = false
-            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+        // (v1851 — بطلب علي) بنفس شكل ومساحة أزرار المشغّل: أيقونة + نص، نفس الحجم والحدّ والحشو، وكلها بنفس العرض
+        fun pill(icon: String, label: String, f: () -> Unit): TextView = ui.text(icon + "  " + label, 13f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START; includeFontPadding = false
+            setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9))
             background = ui.box(0xCC242832.toInt(), 0x33FFFFFF, 20)
-            alpha = 0.94f
+            alpha = 0.96f; minWidth = ui.dp(132); layoutDirection = View.LAYOUT_DIRECTION_RTL
             setOnClickListener { try { f() } catch (e: Throwable) { LogStore.err("PlayerRail:pill", e) } }
         }
-        if (showSee) col.addView(pill("شاهد أيضاً", onNext), LinearLayout.LayoutParams(-2, -2))   // (v1849 — A1) الزرار مابيظهرش غير لما يبقى فيه حاجة يعرضها
+        if (showSee) col.addView(pill("👀", "شاهد أيضاً", onNext), LinearLayout.LayoutParams(-2, -2))   // (v1849 — A1) الزرار مابيظهرش غير لما يبقى فيه حاجة يعرضها
         val top0 = if (showSee) 6 else 0
-        col.addView(pill("اشتراكاتك", onSubs), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top0) })
-        col.addView(pill("اكمل المشاهدة", onCont), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(6) })
+        col.addView(pill("📺", "اشتراكاتك", onSubs), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top0) })
+        col.addView(pill("▶", "اكمل المشاهدة", onCont), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(6) })
         return col
     }
 
     /** قايمة واحدة للثلاثة: بتفتح فاضية بحالة «بجيب…» وتملّى نفسها من خيط خلفي. فاضية = رسالة صريحة، مش صمت */
-    private fun sheet(act: Activity, ui: Ui, th: Theme, title: String, loading: String, load: () -> List<Row>?): Dialog {
+    private fun sheet(act: Activity, ui: Ui, th: Theme, title: String, loading: String, emptyMsg: () -> String, failMsg: String, retry: (() -> Unit)?, load: () -> List<Row>?): Dialog {
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
         val st = ui.text(loading, 14f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(22), 0, ui.dp(22)) }
         col.addView(st)
@@ -55,7 +56,13 @@ object PlayerRail {
             act.runOnUiThread {
                 if (act.isFinishing || act.isDestroyed || !dlg.isShowing) return@runOnUiThread
                 col.removeAllViews()
-                if (rows.isNullOrEmpty()) { st.text = "ما لقيتش حاجة هنا"; col.addView(st); return@runOnUiThread }
+                // (v1851 — A2/A7) «فشل الجلب» و«مفيش حاجة فعلًا» بقوا رسالتين مختلفين، والفشل فيه «جرّب تاني»
+                if (rows == null) {
+                    st.text = "⚠ " + failMsg + (if (retry != null) "\n(دوس هنا تجرّب تاني)" else "")
+                    st.setOnClickListener { if (retry != null) { try { dlg.dismiss() } catch (_: Throwable) {}; retry.invoke() } }
+                    col.addView(st); return@runOnUiThread
+                }
+                if (rows.isEmpty()) { st.text = emptyMsg(); st.setOnClickListener(null); col.addView(st); return@runOnUiThread }
                 for (r in rows.take(60)) col.addView(row(act, ui, th, r, dlg), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
             }
         }.apply { isDaemon = true }.start()
@@ -87,7 +94,8 @@ object PlayerRail {
 
     /** «شاهد أيضاً» ليوتيوب — نفس مصدر لوحة «التالي» الموجود (مقترحات أو قايمة التشغيل اللي جاي منها) */
     fun showYtNext(act: Activity, ui: Ui, th: Theme, ytId: String, onPick: (NpItem) -> Unit) {
-        sheet(act, ui, th, "👀 شاهد أيضاً", "⏳ بجيب الفيديوهات…") {
+        val open = { showYtNext(act, ui, th, ytId, onPick) }
+        sheet(act, ui, th, "👀 شاهد أيضاً", "⏳ بجيب الفيديوهات…", { "مفيش فيديوهات مقترحة للفيديو ده" }, "ما قدرتش أجيب المقترحات — يمكن النت قطع", open) {
             val r = YtNext.fetch(ytId)
             r.first.filter { it.id != ytId }.map { v ->
                 Row(v.title, listOf(v.channel, fmtDur(v.dur)).filter { it.isNotBlank() }.joinToString(" · "), v.thumb) { onPick(v) }
@@ -97,20 +105,47 @@ object PlayerRail {
 
     /** «شاهد أيضاً» لفيديو محلي — باقي فيديوهات نفس الفولدر */
     fun showLocal(act: Activity, ui: Ui, th: Theme, curUri: String, items: List<VideoItem>, onPick: (VideoItem) -> Unit) {
-        sheet(act, ui, th, "👀 شاهد أيضاً", "⏳ بجهّز القايمة…") {
+        sheet(act, ui, th, "👀 شاهد أيضاً", "⏳ بجهّز القايمة…", { "مفيش فيديوهات تانية في نفس الفولدر" }, "ما قدرتش أجهّز القايمة", null) {
             items.filter { it.uri != curUri }.map { v -> Row(v.name, v.folderName, "") { onPick(v) } }
         }
     }
 
     /** «اشتراكاتك» — اشتراكات المحرك (MeeTube) الأول، وبعده فيد الحساب، وبعده RSS. كل مصدر منهم موجود في التطبيق أصلًا */
     fun showSubs(act: Activity, ui: Ui, th: Theme, onPick: (NpItem) -> Unit) {
-        sheet(act, ui, th, "📺 اشتراكاتك", "⏳ بجيب اشتراكاتك…") {
-            var list: List<NpItem> = emptyList()
-            try { if (YtMtFeed.usableCached()) list = YtMtFeed.subs()?.items?.filter { it.kind == 0 } ?: emptyList() } catch (e: Throwable) { LogStore.err("PlayerRail:mtSubs", e) }
-            if (list.isEmpty()) try {
-                if (YtAccount.loggedIn()) { val a = YtAccount.listFirst("FEsubscriptions"); list = a.items.filter { it.kind == 0 || it.kind == 4 } }
+        val open = { showSubs(act, ui, th, onPick) }
+        var logged = false; var anyOk = false
+        sheet(act, ui, th, "📺 اشتراكاتك", "⏳ بجيب اشتراكاتك…", {
+            when {
+                !logged -> "مش مسجّل دخول يوتيوب — سجّل دخولك عشان تشوف اشتراكاتك"
+                !anyOk -> "ما قدرتش أجيب الاشتراكات دلوقتي — يمكن النت قطع"
+                else -> "حسابك مفيهوش اشتراكات لسه"
+            }
+        }, "ما قدرتش أجيب اشتراكاتك", open) {
+            // (v1851 — A6) المصادر التلاتة بتتدمج مع بعض بدل ما يكونوا بدائل: مصدر قصير مكانش بيغطّي على الباقي
+            val out = LinkedHashMap<String, NpItem>()
+            logged = try { YtAccount.loggedIn() } catch (_: Throwable) { false }
+            try {
+                if (YtMtFeed.usableCached()) {
+                    var r = YtMtFeed.subs()
+                    if (r != null) {
+                        anyOk = true
+                        r.items.filter { it.kind == 0 }.forEach { out[it.id] = it }
+                        // (v1851 — A4) بتكمّل لآخر الصفحات — كانت بتجيب أول صفحة بس (١٠–١٥ فيديو) وبعدها تقف
+                        var guard = 0
+                        while (r != null && r.next != null && out.size < 80 && guard++ < 8) {
+                            val nx = try { YtMtFeed.more(r!!.next!!) } catch (e: Throwable) { LogStore.err("PlayerRail:subsMore", e); null } ?: break
+                            if (nx.items.isEmpty()) break
+                            nx.items.filter { it.kind == 0 }.forEach { out[it.id] = it }
+                            r = nx
+                        }
+                    }
+                }
+            } catch (e: Throwable) { LogStore.err("PlayerRail:mtSubs", e) }
+            try {
+                if (logged) { val a = YtAccount.listFirst("FEsubscriptions"); anyOk = true; a.items.filter { it.kind == 0 || it.kind == 4 }.forEach { out[it.id] = it } }
             } catch (e: Throwable) { LogStore.err("PlayerRail:subsFeed", e) }
-            if (list.isEmpty()) try { list = YtRss.feed(YtStore.read(YtStore.SUBS), false, true).items.filter { it.kind == 0 } } catch (e: Throwable) { LogStore.err("PlayerRail:rss", e) }
+            try { val f = YtRss.feed(YtStore.read(YtStore.SUBS), false, true); anyOk = true; f.items.filter { it.kind == 0 }.forEach { out[it.id] = it } } catch (e: Throwable) { LogStore.err("PlayerRail:rss", e) }
+            val list = out.values.toList()
             list.distinctBy { it.id }.map { v ->
                 Row(v.title, listOf(v.channel, YtAge.label(v)).filter { it.isNotBlank() }.joinToString(" · "), v.thumb) { onPick(v) }
             }
@@ -118,11 +153,16 @@ object PlayerRail {
     }
 
     /** «اكمل المشاهدة» — يوتيوب + متصفح + محلي من سجل واحد مرتّب بآخر مشاهدة، والمخلص (٩٥٪+) بيتشال */
-    fun showContinue(act: Activity, ui: Ui, th: Theme, onPick: (Recent) -> Unit) {
-        sheet(act, ui, th, "▶ اكمل المشاهدة", "⏳ بجمع اللي مكملتوش…") {
+    fun showContinue(act: Activity, ui: Ui, th: Theme, curYt: String?, curUri: String, onPick: (Recent) -> Unit) {
+        sheet(act, ui, th, "▶ اكمل المشاهدة", "⏳ بجمع اللي مكملتوش…", { "مفيش حاجة مكملتوهاش — كل اللي بدأته خلص" }, "ما قدرتش أقرا سجل المشاهدة", null) {
             Recents.merged(act, 60).filter { r ->
-                val pct = if (r.durSec > 0.0 && r.posSec > 0.0) r.posSec * 100.0 / r.durSec else 0.0
-                pct < 95.0
+                val frac = if (r.durSec > 0.0 && r.posSec > 0.0) r.posSec / r.durSec else 0.0
+                // (v1851 — A8) اللي ليه تقدّم حقيقي بس: مش صفر ومش خلص — كان بيحط فيديوهات لسه ما اتفرجتش خالص
+                frac >= 0.02 && frac < PlayerLogic.DONE_FRAC && r.posSec > 10.0
+            }.filter { r ->
+                // (v1851 — A9) الفيديو اللي شغّال دلوقتي مش بيتعرض جوه القايمة
+                val yid = Recents.ytIdOf(r)
+                !(curYt != null && curYt.length == 11 && yid == curYt) && !(curUri.isNotEmpty() && r.uri == curUri)
             }.map { r ->
                 val yid = Recents.ytIdOf(r)
                 val meta = listOf(

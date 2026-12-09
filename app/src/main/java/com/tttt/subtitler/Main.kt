@@ -642,7 +642,14 @@ class MainActivity : Activity() {
             else if (vs.firstOrNull()?.let { tvItem(it) } != true) {
                 val folders = vs.map { it.folderKey }.distinct()
                 val sorted = if (vs.size > 1 && folders.size == 1) vs.sortedWith { a, b -> VideoLib.natural(a.name, b.name) } else vs
-                val tail = if (sorted.size <= 1) "" else if (folders.size == 1) " بالترتيب — التالي بيشتغل لوحده" else " — التالي بيكمّل في نفس فولدر كل فيديو"
+                // (v1851 — C1/C2) قايمة متختارة (عشوائي · المحدد · كمّل ماتشافش): بتتحط في طابور التشغيل بترتيبها بالظبط،
+                // فمابيرجعش يمشي على ترتيب الفولدر بعد أول فيديو (وده اللي كان بيخلي العشوائي عشوائي مرة واحدة بس)
+                val picked = f.key == "__shuffle__" || f.key == "__sel__" || f.key == "__cont__"
+                if (picked && sorted.size > 1) try {
+                    val rest = sorted.drop(1).mapIndexed { i, v -> PlayQueue.Item("q" + System.nanoTime() + "_" + i, v.uri, v.name) }
+                    PlayQueue.setAll(this, rest)
+                } catch (e: Throwable) { LogStore.err("Main:queue", e) }
+                val tail = if (sorted.size <= 1) "" else if (picked) " بالترتيب اللي اتحدد — التالي بيشتغل لوحده" else if (folders.size == 1) " بالترتيب — التالي بيشتغل لوحده" else " — التالي بيكمّل في نفس فولدر كل فيديو"
                 Notice.show(this, "▶ تشغيل " + sorted.size + " فيديو" + tail, 3200L)
                 LogStore.add("▶ تشغيل مجموعة من المكتبة: " + sorted.size + " · فولدرات: " + folders.size + " · «" + f.name.take(30) + "»")
                 save(); playChecked(sorted.first())
@@ -896,6 +903,24 @@ class MainActivity : Activity() {
         }
         // (v823) كبسولة ⚙️ الصفحة: عايمة بس فوق الصفحة (مش صف) — لازقة فوق الشريط السفلي
         if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
+        // (v1851 — بطلب علي) المكتبة بتاخد حشوة سفلية بقد الكروم العايم (الشريط السفلي + زرارين الميديا + كبسولة ⚙️):
+        // آخر صف بيفضل فوقهم مش تحتهم، والزرار المدوّر بيطلع فوقهم هو كمان
+        if (!fromPlayer && !DeviceUi.isTv(this)) {
+            val applyLibInset = {
+                try {
+                    val fl = IntArray(2); frame.getLocationInWindow(fl)
+                    var top = Int.MAX_VALUE
+                    for (v in arrayOf<View?>(nav.view, if (msw.view.parent != null) msw.view else null, pageGearUi?.view)) {
+                        if (v == null || v.visibility != View.VISIBLE || v.height <= 0) continue
+                        val l = IntArray(2); v.getLocationInWindow(l); if (l[1] < top) top = l[1]
+                    }
+                    if (top != Int.MAX_VALUE && frame.height > 0) lib.bottomInset = (fl[1] + frame.height - top + ui.dp(8)).coerceIn(ui.dp(8), ui.dp(240))
+                } catch (e: Throwable) { LogStore.err("Main:libInset", e) }
+            }
+            frame.post { applyLibInset() }
+            nav.view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }
+            msw.view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }
+        }
         LegacyMigrations.run(this)   // (v1510) ترحيلات التنظيف القديمة في LegacyMigrations.kt
         if (fromPlayer) {
             setContentView(FrameLayout(this))

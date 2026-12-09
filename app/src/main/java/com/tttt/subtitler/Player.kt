@@ -901,7 +901,7 @@ open class PlayerActivity : Activity(), Host {
         val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
         fun add(l: String, a: () -> Unit) { labels.add(l); acts.add(a) }
         if (sleepAtMs > 0L || sleepEndOfVideo) add("🚫 إلغاء المؤقت" + (if (sleepAtMs > 0L) " (فاضل " + tvSleepLeftMin() + " د)" else "")) { setSleepTimer(0); say("المؤقت اتلغى") }
-        for (m in intArrayOf(15, 30, 45, 60, 90)) add("😴 بعد $m دقيقة") { setSleepTimer(m); say("😴 الفيديو هيقف بعد $m دقيقة (والصوت بينزل بهدوء)") }
+        for (m in intArrayOf(15, 30, 45, 60, 90)) add("😴 بعد $m دقيقة من دلوقتي") { setSleepTimer(m); say("😴 الفيديو هيقف بعد $m دقيقة من دلوقتي (والصوت بينزل بهدوء)") }   // (v1851 — C4) العنوان بيقول «من دلوقتي» صراحة
         add("🎬 لما الفيديو ده يخلص") { setSleepTimer(-1); say("😴 الفيديو هيقف في آخره") }
         GAlert(this).setTitle("😴 مؤقت النوم").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) { acts[w](); tvBar?.refresh() } }.show()
     }
@@ -3340,7 +3340,7 @@ open class PlayerActivity : Activity(), Host {
                 val paused = ::engine.isInitialized && engine.userPaused
                 val started = engineStarted
                 val visOn = ::visual.isInitialized && visual.running && !started   // (v1573 — بند ٢) البصري شغال لوحده: الزرار بيوري حالته بدل ما يفضل «▶ ترجم» كأن مفيش حاجة
-                val swBusy = !remote && !visOn && !started && (pendingBegin || !engineReady)   // (v1771) تبديل المحرك/تحميل الجلسة: اللودينج يفضل لافّ بدل ما الزرار يقف ساكت
+                val swBusy = !remote && !visOn && !started && (pendingBegin || (trAsked && !engineReady))   // (v1771) · (v1851) بيظهر بس لما يكون فيه تجهيز طلبه المستخدم فعلاً — كان بيلف على الفاضي وانت مش بترجم تبديل المحرك/تحميل الجلسة: اللودينج يفضل لافّ بدل ما الزرار يقف ساكت
                 pz.visibility = if (started || visOn) View.VISIBLE else View.GONE
                 cx.visibility = if (started) View.VISIBLE else View.GONE
                 pz.playing = !paused || visOn
@@ -3387,7 +3387,7 @@ open class PlayerActivity : Activity(), Host {
             trUpdaters.add {
                 val paused = ::engine.isInitialized && engine.userPaused
                 val visOn = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ٢)
-                val swBusy = !remote && !visOn && !engineStarted && (pendingBegin || !engineReady)   // (v1771)
+                val swBusy = !remote && !visOn && !engineStarted && (pendingBegin || (trAsked && !engineReady))   // (v1771) · (v1851) نفس المنطق
                 gearB.visibility = View.VISIBLE   // (v1097)
                 val tx = trIsTx()
                 val soft = hasSoftSubNow()
@@ -6546,7 +6546,8 @@ open class PlayerActivity : Activity(), Host {
         KeysSync.confChanged = { h.post { if (refreshConf("keysConf", toEngine = true)) LogStore.add("🔑 مفاتيح وصلت بالمزامنة — اتطبّقت على المحرك الشغّال") } }   // (v1603)   // (v1098) T3: الإعدادات المحفوظة بتتطبّق قبل لقطة الإعدادات
         th = Themes.current(); ui = Ui(this, th)
         applyBars(th)
-        speed = Cfg.str("speed", "1").toFloatOrNull() ?: 1f; fit = Cfg.int("fit", 0).coerceIn(0, 3); fsFit = Cfg.int("fs_fit", 2).coerceIn(0, 3); offsetMs = 0L   // (v469) الحد بقى 3 عشان وضع 100% الجديد
+        speed = 1f;   // (v1851 — B1) السرعة مابقتش تفضل على كل الفيديوهات: كل فيديو جديد يبدأ ١×، والسرعة المحفوظة لكل فيديو بتتطبّق عليه هو بس
+        fit = Cfg.int("fit", 0).coerceIn(0, 3); fsFit = Cfg.int("fs_fit", 2).coerceIn(0, 3); offsetMs = 0L   // (v469) الحد بقى 3 عشان وضع 100% الجديد
         uri = intent.data; url = intent.getStringExtra("url")
         // (v736) الملف اللي بيتشغّل هو ملف تحميل لسه شغّال؟ (دوسة «تتفرج على اللي اتحمّل» في المهام)
         try {
@@ -6585,7 +6586,7 @@ open class PlayerActivity : Activity(), Host {
         })
         videoBox.addView(sv, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         // (v1845 — بطلب علي) خلفية الترجمة المترجمة بقت blur حقيقي للفيديو اللي وراها افتراضيًا (كانت لون سادة لحد ما حد يفتح الاستوديو ويحرّك السلايدر)
-        if (Cfg.str("sub_blur_default2", "") != "1") { Cfg.put("sub_blur", "8"); Cfg.put("sub_blur_default2", "1") }
+        if (Cfg.str("sub_blur_default2", "") != "1") { if (Cfg.str("sub_blur", "").isEmpty()) Cfg.put("sub_blur", "8"); Cfg.put("sub_blur_default2", "1") }   // (v1851 — B8) الترحيل مابيلمسش قيمة ظبطها المستخدم بنفسه
         sub = SubtitleView(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; style = SubStyle.load { k, d -> Cfg.str(k, d) } }
         val subLp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = ui.dp(12) }
         visOv = VisualOverlay(this); videoBox.addView(visOv, FrameLayout.LayoutParams(-1, -1))
@@ -7365,7 +7366,8 @@ open class PlayerActivity : Activity(), Host {
         // (v1849 — A1) «شاهد أيضاً» بيظهر بس في فيديو يوتيوب أو فيديو من المكتبة ليه إخوات في نفس الفولدر
         val canSeeAlso = (intent.getStringExtra("ytid")?.length == 11) || (try { libSibs()?.first?.isNotEmpty() == true } catch (_: Throwable) { false })
         railCol = PlayerRail.build(ui, canSeeAlso, { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
-        chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { setMargins(ui.dp(10), 0, 0, 0) })
+        chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { setMargins(ui.dp(12), 0, 0, 0) })   // (v1851) نفس هامش شريط أزرار المشغّل
+        if (remote) railCol.visibility = View.GONE   // (v1851 — A13) على شاشة التحكم من التلفزيون الأزرار دي بتفتح قوايم وترفض التنفيذ، فمابتظهرش
         // زرار القفل الصغير: بيظهر لما تلمس الشاشة وهي مقفولة
         lockOv = ui.fsCircle("🔒") { setLock(false) }.apply { visibility = View.GONE }
         videoBox.addView(lockOv, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.BOTTOM or Gravity.START).apply { setMargins(ui.dp(22), 0, 0, ui.dp(22)) })
@@ -7496,7 +7498,9 @@ open class PlayerActivity : Activity(), Host {
                 val glp = subGear.layoutParams as FrameLayout.LayoutParams
                 val wantB = subLp.bottomMargin + ui.dp(4)
                 if (glp.bottomMargin != wantB) { glp.bottomMargin = wantB; subGear.layoutParams = glp }
-                subGear.visibility = if (on && ccOn && sub.visibility == View.VISIBLE && !pipNow()) View.VISIBLE else View.GONE
+                // (v1851 — B7) ⚙ الترجمة بقى موجود طول ما الترجمة شغالة، حتى قبل ما أول جملة تظهر — كان بيختفي في الفجوات
+                // وقبل ما الترجمة تبدأ، فمكانش فيه طريقة توصل للاستوديو قبل أول جملة
+                subGear.visibility = if (on && ccOn && !pipNow()) View.VISIBLE else View.GONE
             }
             placeFloatFn()
             applyPageChrome()
@@ -7637,6 +7641,7 @@ open class PlayerActivity : Activity(), Host {
                     speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(speed)
                     speedBar.visibility = View.GONE
                     say("⏩ السرعة: " + PlayerLogic.speedLabel(speed))
+                    if (!syncing) showChrome()   // (v1851 — B2) الضغطة المطوّلة كانت بتلغي مؤقت إخفاء الشريط ومحدش بيرجّعه، فالأزرار تفضل فوق الفيديو للأبد
                 }
                 if (hScrub) { hScrub = false; fastSeek(false); player.seekTo(scrubTarget); if (ev.actionMasked == MotionEvent.ACTION_UP && !syncing) showChrome() }
             }
@@ -9655,7 +9660,7 @@ open class PlayerActivity : Activity(), Host {
     }
     /** «اكمل المشاهدة»: يوتيوب + متصفح + محلي بترتيب آخر مشاهدة */
     private fun showContinueSheet() {
-        PlayerRail.showContinue(this, ui, th) { r -> openRailRecent(r) }
+        PlayerRail.showContinue(this, ui, th, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
     }
     /** فتح فيديو من قايمة «اكمل المشاهدة»: يوتيوب بالمعرّف، والملف المحلي بنفس المشغّل، واللينك بمسار اللينك المعتاد */
     private fun openRailRecent(r: Recent) {

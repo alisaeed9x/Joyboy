@@ -926,7 +926,7 @@ object YtProg {
     private const val SEP = "\u0001"
     class E(val id: String, val posMs: Long, val durMs: Long, val title: String, val thumb: String, val ts: Long) {
         val frac: Double get() = if (durMs > 0) posMs.toDouble() / durMs else 0.0
-        val done: Boolean get() = frac >= 0.92
+        val done: Boolean get() = frac >= PlayerLogic.DONE_FRAC
     }
     private fun line(e: E) = listOf(e.id, e.posMs.toString(), e.durMs.toString(), e.title, e.thumb, e.ts.toString()).joinToString(SEP)
     @Synchronized fun all(): List<E> = Cfg.str(KEY, "").lineSequence().filter { it.isNotBlank() }.mapNotNull { l ->
@@ -944,7 +944,7 @@ object YtProg {
     fun resumeMs(id: String, rec: Recent?): Long {
         val e = get(id)
         val eOk = e != null && !e.done && e.posMs > 3000L
-        val rOk = rec != null && rec.durSec > 0 && (rec.posSec / rec.durSec) in 0.02..0.92 && rec.posSec > 3.0
+        val rOk = rec != null && rec.durSec > 0 && (rec.posSec / rec.durSec) in 0.02..PlayerLogic.DONE_FRAC && rec.posSec > 3.0
         // (v586) الأحدث يكسب: المشغّل المصغّر بيسجّل هنا، والمشغّل الكامل (تكبير الشاشة) بيسجّل في recent.json — قبل كده القديم كان بيغلب الجديد
         if (e != null && rec != null && rec.ts > e.ts) return if (rOk) (rec.posSec * 1000).toLong() else 0L
         if (eOk) return e!!.posMs
@@ -963,14 +963,14 @@ object YtProg {
             if (!k.startsWith("yt:")) continue
             val r = v as? Recent ?: continue
             val id = k.removePrefix("yt:"); if (id.length != 11 || out.containsKey(id)) continue
-            if (r.durSec > 0 && r.posSec / r.durSec in 0.02..0.92) out[id] = NpItem(id, r.title, "", "", "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg", r.durSec.toLong(), -1L, "", 0, YtNp.watchUrl(id))
+            if (r.durSec > 0 && r.posSec / r.durSec in 0.02..PlayerLogic.DONE_FRAC) out[id] = NpItem(id, r.title, "", "", "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg", r.durSec.toLong(), -1L, "", 0, YtNp.watchUrl(id))
         }
         return out.values.take(40)
     }
     fun completedIds(recs: Map<String, *>): Set<String> {
         val s = HashSet<String>()
         for (e in all()) if (e.done) s.add(e.id)
-        for ((k, v) in recs) { val r = v as? Recent ?: continue; if (r.durSec > 0 && r.posSec / r.durSec >= 0.92) s.add(k.removePrefix("yt:")) }
+        for ((k, v) in recs) { val r = v as? Recent ?: continue; if (r.durSec > 0 && r.posSec / r.durSec >= PlayerLogic.DONE_FRAC) s.add(k.removePrefix("yt:")) }
         return s
     }
 }

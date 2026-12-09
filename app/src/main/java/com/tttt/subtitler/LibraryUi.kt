@@ -315,6 +315,18 @@ class LibraryUi(
         textSize = 13f; setTextColor(th.text); setPadding(ui.dp(16), ui.dp(9), ui.dp(16), ui.dp(9))
         background = ui.box(th.surface, ORANGE, 14); elevation = ui.dp(8).toFloat(); translationY = -ui.dp(100).toFloat()
     }
+    /** (v1851 — بطلب علي) حشوة سفلية بقد الكروم العايم (شريط الميديا + كبسولة ⚙️ + الشريط السفلي): آخر صف يفضل فوقهم مش تحتهم */
+    var bottomInset: Int = 0
+        set(v) {
+            if (field == v) return
+            field = v
+            try {
+                listV.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16) + v)
+                (resumeBtn.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                    lp.bottomMargin = ui.dp(24) + v; resumeBtn.layoutParams = lp
+                }
+            } catch (e: Throwable) { LogStore.err("Lib:inset", e) }
+        }
     private val resumeBtn = IconTextView(act).apply {
         text = "▶"; textSize = 24f; setTextColor(th.onPrimary); gravity = Gravity.CENTER; elevation = ui.dp(8).toFloat(); visibility = View.GONE
         tag = MtFloat.LIFT_TAG   // (v910) الشريط الزجاجي العايم: الدايرة تتزحزح لفوقه بدل ما تستخبّى وراه
@@ -369,6 +381,15 @@ class LibraryUi(
     }
     private fun updateResume() {
         val cf = curFolder
+        // (v1851 — بطلب علي) على الرئيسية: الزرار بيفتح أحدث حاجة اتشغّلت بأي نوع (يوتيوب/متصفح/محلي)،
+        // مش آخر ملف محلي. جوه فولدر بيفضل «كمّل آخر فيديو في الفولدر ده» زي ما هو.
+        if (cf == null && !inHidden) {
+            val newest = try { Recents.parse(File(act.filesDir, "recent.json").readText()).maxByOrNull { it.ts } } catch (_: Throwable) { null }
+            if (newest == null) { resumeBtn.visibility = View.GONE; return }
+            resumeBtn.visibility = View.VISIBLE
+            resumeBtn.setOnClickListener { onOpenRecent(newest) }
+            return
+        }
         val target = if (cf == null) Cfg.str(K + "lib_last") else Cfg.str(K + "lib_last_f:$cf")
         val v = if (inHidden || target.isEmpty()) null else visible().firstOrNull { it.uri == target && (cf == null || inNode(cf, it)) }
         if (v == null) { resumeBtn.visibility = View.GONE; return }
@@ -385,7 +406,9 @@ class LibraryUi(
         val d = Cfg.str(K + "lib_dist", "folders"); return if (DISTS.any { it.first == d }) d else "folders"
     }
     /** شجرة الفولدرات اللي بتتعرض: ذكي = مسلسلات/مغنيين مجمّعين + باقي الفولدرات الأصلية، غير كده الفولدرات الأصلية */
-    private fun buildTree(src: List<VideoItem>): List<FolderItem> {
+    private fun buildTree(srcAll: List<VideoItem>): List<FolderItem> {
+        // (v1851 — بطلب علي) الفولدرات المخفية (.trashBin وأي اسم بيبدأ بنقطة) مش بتتعرض في المكتبة
+        val src = srcAll.filter { v -> !v.folderName.startsWith(".") && v.folderPath.split('/').none { it.startsWith(".") && it.isNotEmpty() } }
         val tops: List<FolderItem> = if (dist() == "smart") {
             val r = try { if (audio) SmartGroup.songs(src) { SongId.looksLikeSite(it) } else SmartGroup.videos(src) } catch (_: Exception) { null }
             if (r != null) r.nodes + VideoLib.group(r.rest) else VideoLib.group(src)
@@ -698,7 +721,7 @@ class LibraryUi(
         for (r in rs) { val f = byId[r.id]?.folderName?.ifBlank { null } ?: "يوتيوب"; folderSec[f] = (folderSec[f] ?: 0.0) + watchedSec(r) }
         val topFolders = folderSec.entries.sortedByDescending { it.value }.take(3)
         val msg = StringBuilder()
-        msg.append("⏱ وقت المشاهدة: ").append(VideoLib.fmtDur((totalSec * 1000).toLong())).append('\n')
+        msg.append("⏱ تقدّمك في الفيديوهات: ").append(VideoLib.fmtDur((totalSec * 1000).toLong())).append('\n')   // (v1851 — C6) الرقم مجموع مواضع الحفظ، فاسمه «تقدّمك» مش «وقت مشاهدة»
         msg.append("🎬 فيديوهات اتفرّجت عليها: ").append(rs.size).append(" · خلّصتها: ").append(doneN).append('\n')
         msg.append("📊 متوسط الإكمال: ").append(avgPct).append("%\n")
         msg.append("🗓 آخر ٧ أيام: ").append(wk.size).append(" فيديو · ").append(VideoLib.fmtDur((wkSec * 1000).toLong()))
@@ -710,7 +733,7 @@ class LibraryUi(
             msg.append("\n\nأكتر الفولدرات:")
             for (e in topFolders) msg.append('\n').append("• ").append(e.key.take(28)).append(" — ").append(VideoLib.fmtDur((e.value * 1000).toLong()))
         }
-        msg.append("\n\n(الأرقام من مواضع الحفظ — يعني وقت المشاهدة الفعلي مش مدة الفيديوهات)")
+        msg.append("\n\n(الأرقام دي مجموع الأماكن اللي وقفت عندها — لو قفزت لآخر فيديو بتتحسب كاملة)")
         GAlert(act).setTitle("📈 إحصائيات المشاهدة").setMessage(msg.toString()).setPositiveButton("تمام", null).show()
         LogStore.add("📈 إحصائيات المشاهدة: " + rs.size + " فيديو · " + VideoLib.fmtDur((totalSec * 1000).toLong()))
     }

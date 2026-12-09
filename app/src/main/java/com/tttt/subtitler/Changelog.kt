@@ -94,6 +94,8 @@ object Changelog {
                 for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); if (isAppRelease(o)) list.add(o) }
                 list.sortWith { x, y -> if (UpdateSheet.isNewer(UpdateSheet.verParts(x.optString("name")), UpdateSheet.verParts(y.optString("name")))) -1 else 1 }
                 for (o in list) rels.add(Rel(Regex("v\\d+(?:\\.\\d+)+").find(o.optString("name"))?.value ?: o.optString("name"), fmt(o.optString("body"))))
+                // (v1851 — D2) النسخ اللي مفيش فيها ولا سطر للمستخدم بتتخطّى، بدل ما المستخدم يدوس «أقدم» عشر مرات على صفحات فاضية
+                rels.removeAll { r -> r.text.lines().none { l -> Regex("^(?:[-*•]|\\d+[.)])\\s+\\S").containsMatchIn(l.trim()) } }
             } catch (e: Throwable) { LogStore.err("Changelog:load", e) }
             a.runOnUiThread { try { if (rels.isEmpty()) head.text = "ما قدرتش أجيب السجل" else paint() } catch (_: Throwable) {} }
         }.apply { isDaemon = true; start() }
