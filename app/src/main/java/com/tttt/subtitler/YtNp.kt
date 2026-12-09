@@ -781,6 +781,36 @@ object YtStore {
     fun remove(key: String, x: NpItem) { val l = read(key); if (l.removeAll { same(it, x) }) write(key, l) }
 }
 
+/** (v1828) قوائم تشغيل محلية: اسم + عناصر، متخزنة في Cfg بنفس صيغة YtStore (من غير حساب ولا سيرفر) */
+object YtPl {
+    private const val IDX = "ytp_pls"
+    fun names(): List<String> = Cfg.str(IDX, "").split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+    private fun key(n: String) = "ytp_pl_" + n.toByteArray().joinToString("") { b -> "%02x".format(b) }.take(120)
+    fun items(n: String): MutableList<NpItem> = YtStore.read(key(n))
+    fun count(n: String): Int = items(n).size
+    fun create(n0: String): Boolean {
+        val n = n0.trim()
+        if (n.isEmpty() || n in names()) return false
+        Cfg.put(IDX, (names() + n).joinToString("\n"))
+        return true
+    }
+    fun add(n: String, x: NpItem): Boolean {
+        val l = items(n)
+        if (l.any { it.id == x.id && it.url == x.url }) return false
+        l.add(0, x); YtStore.write(key(n), l); return true
+    }
+    fun remove(n: String, x: NpItem): Boolean {
+        val l = items(n); val b = l.size
+        l.removeAll { it.id == x.id && it.url == x.url }
+        if (l.size == b) return false
+        YtStore.write(key(n), l); return true
+    }
+    fun delete(n: String) {
+        Cfg.put(IDX, names().filter { it != n }.joinToString("\n"))
+        Cfg.put(key(n), "")
+    }
+}
+
 // ════════════════════ (v469) فريق C: مميزات يوتيوب الجديدة ════════════════════
 
 /** (v469) C1 تخطي الرعاة (SponsorBlock): مقاطع sponsor/intro/outro/selfpromo من الـ API العام (sponsor.ajay.app) */

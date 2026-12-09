@@ -990,6 +990,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             rows.add(yrow("🧹 فرّغ المحفوظات", "بيمسح المحفوظات بس — سجل المشاهدة مش بيتأثر", "!clearsaved"))
         }
         if (hist.isNotEmpty()) rows.add(yrow("📤 صدّر سجل المشاهدة كملف", hist.size.toString() + " فيديو — ملف نصي بالعنوان واللينك", "!exphist"))
+        // (v1828) قوائم التشغيل المحلية: صف لكل قايمة + صف إنشاء
+        for (pn in YtPl.names()) rows.add(yrow("📃 " + pn, YtPl.count(pn).toString() + " فيديو — قائمة تشغيل محلية", "!pl:" + pn))
+        rows.add(yrow("📃 قائمة تشغيل جديدة", "اجمع فيديوهات من أي مكان في قايمة واحدة", "!plnew"))
         rows.add(yrow("⚙ إعدادات يوتيوب", "الجودة · حفظ السجل · المسح", "!set"))
         if (lite) rows.add(yrow("⚙ إعدادات المشغّل والتطبيق", "الترجمة · شكل الترجمة · المظهر · الخلفية · الأمان", "!setall"))   // (v475) اللايت: «أنا» و«الإعدادات» مدموجين
         bind(St("👤 أنت", 4, rows, null, null, null, null, null, ""))
@@ -1161,6 +1164,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             "!cont" -> showContinue()
             "!saved" -> showLocal(3, true)
             "!dl" -> openDownloads()
+            "!plnew" -> newPlaylistDialog()
             "!expsaved" -> exportSaved()
             "!copysaved" -> copyAllSaved()
             "!shufflesaved" -> shuffleSaved()
@@ -1173,6 +1177,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 .setPositiveButton("خروج") { _, _ -> YtAccount.logout(); Notice.show(act, "اتسجّل الخروج", 2000L); openTab(4) }
                 .setNegativeButton("إلغاء", null).show()
             else -> {
+                if (key.startsWith("!pl:")) { openPlaylistLocal(key.removePrefix("!pl:")); return }   // (v1828) قايمة تشغيل محلية
                 val t = if (key.startsWith("VLPL")) "📃 " + it.title else it.title
                 load(t, -1, null, null, null, "", true, false) { Pair(YtAccount.listFirst(key), { p: Page -> YtAccount.listMore(p) }) }
             }
@@ -1800,6 +1805,58 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     // ───────── (v469) تحكم القوايم: ترتيب · إخفاء مُشاهَد · فلاتر بحث ─────────
+    // ───────── (v1828) قوائم تشغيل محلية ─────────
+    /** يفتح صفحة قايمة تشغيل محلية بنفس شكل المحفوظات (من غير سيرفر) */
+    private fun openPlaylistLocal(name: String) {
+        val prev = cur; val prevPos = lv.firstVisiblePosition
+        if (prev != null) { prev.pos = prevPos; stack.add(prev) }
+        gen++
+        val l = ArrayList(YtPl.items(name))
+        bind(St("📃 " + name, 3, l, null, null, null, null, null, ""))
+        if (l.isEmpty()) status("القايمة فاضية — ضغطة طويلة على أي فيديو ← 📃 ضيف لقائمة تشغيل")
+    }
+
+    /** إعادة بناء صفحة القايمة بعد الحذف منها (من غير ما تزوّد في الـstack) */
+    private fun openPlaylistLocalReload(name: String) {
+        gen++
+        val l = ArrayList(YtPl.items(name))
+        bind(St("📃 " + name, 3, l, null, null, null, null, null, ""))
+        if (l.isEmpty()) status("القايمة فاضية")
+    }
+
+    /** إضافة فيديو لقايمة: اختيار قايمة موجودة أو إنشاء واحدة جديدة */
+    private fun addToPlaylist(v: NpItem) {
+        val names = YtPl.names()
+        val labels = names.toMutableList()
+        labels.add(0, "➕ قائمة جديدة")
+        GAlert(act).setTitle("📃 ضيف لقائمة تشغيل").setItems(labels.toTypedArray()) { _, w ->
+            if (w == 0) newPlaylistDialog(v) else {
+                val n = names.getOrNull(w - 1) ?: return@setItems
+                val ok = YtPl.add(n, v)
+                LogStore.add(if (ok) "📃 اتضاف للقايمة «" + n + "»: " + v.title.take(50) else "📃 موجود بالفعل في «" + n + "»")
+                Notice.show(act, if (ok) "📃 اتضاف لـ«" + n + "»" else "📃 موجود بالفعل في «" + n + "»", 2200L)
+            }
+        }.show()
+    }
+
+    /** إنشاء قايمة جديدة (وبعدها يضيف الفيديو لو جاي من قايمة فيديو) */
+    private fun newPlaylistDialog(add: NpItem? = null) {
+        val et = android.widget.EditText(act).apply {
+            hint = "اسم القايمة"; setSingleLine(true); setTextColor(YtSkin.text)
+            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+        }
+        GAlert(act).setTitle("📃 قائمة تشغيل جديدة").setView(et)
+            .setPositiveButton("أنشئ") { _, _ ->
+                val nm = et.text.toString().trim()
+                if (nm.isEmpty()) { Notice.show(act, "⚠ اكتب اسم للقايمة", 2000L); return@setPositiveButton }
+                if (!YtPl.create(nm)) { Notice.show(act, "⚠ القايمة «" + nm + "» موجودة بالفعل", 2400L); return@setPositiveButton }
+                LogStore.add("📃 قايمة تشغيل جديدة: " + nm)
+                if (add != null) YtPl.add(nm, add)
+                Notice.show(act, if (add != null) "📃 اتضاف لـ«" + nm + "»" else "📃 اتعملت «" + nm + "»", 2400L)
+                if (cur?.tab == 4) openYou()
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
     /** (v1825) بيكتب ملف نصي في مجلد التنزيلات. بيرجّع المسار، أو null لو الكتابة فشلت (السبب بيتسجّل) */
     private fun saveText(name: String, text: String): String? {
         return try {
@@ -1997,9 +2054,12 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             m.menu.add(0, 15, 11, "⏭ شغّل بعده (قائمة الانتظار)"); m.menu.add(0, 16, 12, "↗ مشاركة")   // (v469) C9/C11
             m.menu.add(0, 17, 13, "➕ إضافة للليستة")   // (v694)
             m.menu.add(0, 20, 16, "📋 انسخ اسم الفيديو")   // (v1824) زي المكتبة: نسخ العنوان بدل كتابته بالإيد
+            m.menu.add(0, 21, 17, "📃 ضيف لقائمة تشغيل")   // (v1828) قوائم تشغيل محلية
             m.menu.add(0, 18, 14, "🚫 مش مهتم")   // (v1291)
             if (it.channel.isNotBlank()) m.menu.add(0, 19, 15, "🚫 ماتقترحش قناة «" + it.channel.take(20) + "»")   // (v1291)
             if (cur?.tab == 2) m.menu.add(0, 7, 6, "🗑 شيل من السجل")
+            val plNow = cur?.title?.takeIf { it.startsWith("📃 ") }?.removePrefix("📃 ")
+            if (plNow != null && it.kind == 0) m.menu.add(0, 22, 18, "🗑 شيل من «" + plNow.take(18) + "»")   // (v1828)
         } else {
             m.menu.add(0, 8, 0, "فتح"); m.menu.add(0, 5, 1, "📋 انسخ اللينك")
             if (it.kind == 2 && !it.url.startsWith("yta:")) m.menu.add(0, 14, 3, "▶ شغّل الكل")   // (v469) C7
@@ -2023,6 +2083,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 17 -> PlayQueueUi.add(act, YtNp.watchUrl(it.id), it.title)   // (v694)
                 18 -> { YtStore.hide("v:" + it.id); Notice.show(act, "👌 هنقترح حاجات زي دي أقل", 1800L); cur?.let { st -> if (st.tab == 0) adapter.set(st.list()) } }   // (v1291)
                 20 -> copy(it.title)
+                21 -> addToPlaylist(it)
+                22 -> {
+                    val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
+                    if (plNow != null && YtPl.remove(plNow, it)) { Notice.show(act, "🗑 اتشال من «" + plNow + "»", 2000L); openPlaylistLocalReload(plNow) }
+                }
                 19 -> { YtStore.hide("c:" + it.channel); Notice.show(act, ("👌 قناة «" + it.channel + "» مش هتتقترح تاني").toString(), 2000L); cur?.let { st -> if (st.tab == 0) adapter.set(st.list()) } }   // (v1291)
                 8 -> open(it)
                 14 -> { pendingPlayAll = true; open(it) }
