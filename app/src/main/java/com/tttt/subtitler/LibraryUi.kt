@@ -1252,6 +1252,9 @@ class LibraryUi(
             items += "⬇📺 إرسال للتلفزيون (يفضل هناك)" to { TvDl.local(act, vi.uri, vi.name) }
         }
         items += "➕ إضافة للليستة" to { PlayQueueUi.add(act, vi.uri, vi.title) }   // (v694)
+        items += "📋 نسخ اسم الفيديو" to {   // (v1822) نسخ الاسم بدل ما تكتبه بالإيد
+            try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("name", vi.title)); toastMsg("📋 اتنسخ الاسم") } catch (_: Exception) {}
+        }
         items += (if (vi.videoId in favs) "⭐ شيل من المفضلة" else "⭐ ضيف للمفضلة") to { if (vi.videoId in favs) favs.remove(vi.videoId) else favs.add(vi.videoId); saveFavs(); render() }
         items += "🌟 قيّم: ★★★★★" to { rates[vi.videoId] = 5; saveRates(); render() }
         items += "🌟 قيّم: ★★★★" to { rates[vi.videoId] = 4; saveRates(); render() }
@@ -1361,6 +1364,9 @@ class LibraryUi(
         items += "✏ إعادة تسمية" to { webRename(w) }
         items += "📋 نسخ الرابط" to {
             try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("url", w.url)); toastMsg("📋 اتنسخ الرابط") } catch (_: Exception) {}
+        }
+        items += "📋 نسخ اسم الفيديو" to {   // (v1822)
+            try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("name", w.title)); toastMsg("📋 اتنسخ الاسم") } catch (_: Exception) {}
         }
         items += "🔧 تحديث اللينك من الصفحة" to { repairWeb(w) }
         items += "🔗 حفظ لينك الصفحة" to { webPageLink(w) }

@@ -6945,6 +6945,32 @@ open class PlayerActivity : Activity(), Host {
         gTool.addView(pd("🎧 باتش الصوت للترجمة بره (على الموبايل)") { ghUpload() })   // (v1361) محلي بدل الريبو (بطلب علي)
         gTool.addView(pd("📋 نسخ برومبت باتش الصوت") { GhAudio.copyLast(this) })
         gTool.addView(pd("📥 استيراد ملف ترجمة (بيترجم فورًا)") { doImport() })
+        // (v1822) ميزات المشغّل الجديدة: الانتقال لوقت · قفل اللمس · لقطة من الفيديو
+        gTool.addView(pd("⏱ روح لوقت معيّن") {
+            val et = android.widget.EditText(this).apply {
+                hint = "12:34"; setSingleLine(true); setTextColor(Color.WHITE)
+                inputType = android.text.InputType.TYPE_CLASS_DATETIME or android.text.InputType.TYPE_DATETIME_VARIATION_TIME
+                setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+            }
+            GAlert(this).setTitle("⏱ روح لوقت").setMessage("اكتب الوقت زي 12:34 أو 1:02:03 أو ثواني (95)").setView(et)
+                .setPositiveButton("روح") { _, _ ->
+                    val ms = parseClockMs(et.text.toString())
+                    val d = try { durMs } catch (_: Throwable) { 0L }
+                    if (ms == null) say("⚠ مش فاهم الوقت — اكتب زي 12:34 أو 95")
+                    else if (d > 0 && ms > d) say("⚠ الوقت بعد نهاية الفيديو (" + PlayerLogic.clock(d) + ")")
+                    else { try { player.seekTo(ms) } catch (_: Throwable) {}; say("⏱ رحت لـ" + PlayerLogic.clock(ms)) }
+                }.setNegativeButton("إلغاء", null).show()
+        })
+        gTool.addView(pd(if (touchLockV == null) "🔒 قفل اللمس (لمنع اللمس بالغلط)" else "🔓 فك قفل اللمس") { setTouchLock(touchLockV == null) })
+        gTool.addView(pd("📸 لقطة من الفيديو") {
+            say("📸 باخد اللقطة…")
+            Thread {
+                val jpg = try { frameJpeg(1280, 90) } catch (_: Throwable) { null }
+                val nm = "joyboy-shot-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".jpg"
+                val ok = if (jpg == null) false else try { saveShot(jpg, nm) } catch (_: Throwable) { false }
+                runOnUiThread { say(if (ok) "📸 اللقطة اتحفظت في التنزيلات: $nm" else "⚠ مفيش لقطة (فيديو محمي أو المشغّل مش جاهز)") }
+            }.apply { isDaemon = true }.start()
+        })
         gTool.addView(pd("📂 فتح فيديو") { doOpen() })
         // (v1025) اللي اتشال من الشريط العلوي لقلّة الاستعمال بقى هنا
         if (!Design.isNew()) gTool.addView(pd("📜 اللوج") { toggleLog() })
@@ -9639,6 +9665,68 @@ open class PlayerActivity : Activity(), Host {
         try { MtEnhance.detach(this) } catch (_: Throwable) {}
         mtParityExo = null
     }
+
+    /** (v1822) قراءة وقت مكتوب: «12:34» · «1:02:03» · «95» (ثواني) — null = مش مفهوم */
+    private fun parseClockMs(s0: String): Long? {
+        val s = s0.trim()
+        if (s.isEmpty() || s.length > 12) return null
+        val parts = s.split(':')
+        if (parts.size > 3) return null
+        var mul = 1L; var total = 0L
+        for (i in parts.indices.reversed()) {
+            val v = parts[i].trim().toLongOrNull() ?: return null
+            if (v < 0L) return null
+            total += v * mul
+            mul *= 60L
+        }
+        return total * 1000L
+    }
+
+    /** (v1822) 🔒 قفل اللمس: طبقة شفافة فوق الفيديو بتبلع كل اللمس — بتتفك بدوسة مطوّلة ١ ثانية */
+    private var touchLockV: View? = null
+    private var touchLockDown = 0L
+    private fun setTouchLock(on: Boolean) {
+        if (on) {
+            if (touchLockV != null) return
+            if (!::visOv.isInitialized) { say("⚠ مقدرتش أقفل — الفيديو لسه مش جاهز"); return }
+            val host = visOv.parent as? android.view.ViewGroup
+            if (host == null) { say("⚠ مقدرتش أقفل — مفيش طبقة فيديو"); return }
+            val v = View(this).apply {
+                isClickable = true
+                setBackgroundColor(0x00000000)
+                setOnTouchListener { _, e ->
+                    when (e.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> touchLockDown = System.currentTimeMillis()
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> if (System.currentTimeMillis() - touchLockDown >= 900L) { setTouchLock(false); say("🔓 القفل اتفك") }
+                    }
+                    true
+                }
+            }
+            try { host.addView(v, android.view.ViewGroup.LayoutParams(-1, -1)) } catch (_: Throwable) {}
+            touchLockV = v
+            LogStore.add("🔒 قفل اللمس اتقفل")
+            say("🔒 اللمس مقفول — دوس مطوّل ١ ثانية عشان تفك")
+        } else {
+            val v = touchLockV ?: return
+            touchLockV = null
+            try { (v.parent as? android.view.ViewGroup)?.removeView(v) } catch (_: Throwable) {}
+            LogStore.add("🔓 قفل اللمس اتفك")
+        }
+    }
+
+    /** (v1822) 📸 حفظ اللقطة في التنزيلات (أندرويد 10+ بـMediaStore، وإلا مجلد التطبيق الخارجي) */
+    private fun saveShot(bytes: ByteArray, name: String): Boolean = try {
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val cv = android.content.ContentValues()
+            cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+            cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/jpeg")
+            val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
+            if (uri == null) false else { contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }; true }
+        } else {
+            val d = externalMediaDirs?.firstOrNull { it != null } ?: filesDir
+            java.io.File(d, name).writeBytes(bytes); true
+        }
+    } catch (e: Throwable) { LogStore.err("Player:saveShot", e); false }
 
     private fun say(m: String) = runOnUiThread { Notice.show(this, (m).toString(), 2300L) }
 
