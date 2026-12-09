@@ -1487,6 +1487,7 @@ class BrowserActivity : Activity() {
         val gPage: List<Pair<String, () -> Unit>> = listOf(
             "🔍 بحث في الصفحة" to { openFind() },
             "📖 وضع القارئ" to { readerMode() },
+            "🌐 ترجم الصفحة دي" to { translatePage() },   // (v1789)
             (if (tab.desktop) "🖥 نسخة الكمبيوتر: شغالة ✓" else "🖥 نسخة الكمبيوتر") to { toggleDesktop() },
             (if (nightOn()) "🌙 وضع ليلي للصفحات: شغال ✓" else "🌙 وضع ليلي للصفحات") to { Cfg.put("web_night", if (nightOn()) "0" else "1"); applyNight(); Notice.show(this, if (nightOn()) "🌙 الوضع الليلي شغال — بيقلب ألوان أي صفحة بتفتحها" else "🌙 الوضع الليلي اتقفل", 2200L) },   // (v1787)
             "🖨 احفظ الصفحة كـPDF" to { saveAsPdf() },   // (v1788)
@@ -2255,6 +2256,14 @@ class BrowserActivity : Activity() {
             pm.print(title, wv.createPrintDocumentAdapter(title), PrintAttributes.Builder().build())
             Notice.show(this, "🖨 اختار «احفظ كـPDF» من النافذة اللي هتظهر", 2600L)
         } catch (t: Throwable) { Notice.show(this, "❌ الحفظ كـPDF مش متاح على الجهاز ده", 2000L) }
+    }
+
+    /** (v1789) 🌐 ترجم الصفحة دي: نسخة مترجمة للعربي في تبويب جديد (ترجمة جوجل — للصفحات العامة) */
+    private fun translatePage() {
+        val u = url
+        if (u.isBlank() || u.startsWith("data:") || u.startsWith("file:") || u.startsWith("about:") || BrowserSaver.isArchive(u)) { Notice.show(this, "❌ الصفحة دي مش قابلة للترجمة", 1800L); return }
+        newTab("https://translate.google.com/translate?sl=auto&tl=ar&u=" + Uri.encode(u), switchTo = true)
+        Notice.show(this, "🌐 جاري فتح النسخة المترجمة للعربي…", 1800L)
     }
     private fun allowedHosts(): Set<String> = try { prefs().getStringSet("pop_allow", emptySet()) ?: emptySet() } catch (_: Throwable) { emptySet() }
     private fun setPopMode(m: String, notify: Boolean = true) {
