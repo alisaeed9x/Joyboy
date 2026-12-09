@@ -38,7 +38,9 @@ object CrashLog {
                 val st = android.util.Log.getStackTraceString(e).take(6000)
                 LogStore.add("💥 CRASH في thread ${t.name} · شاشة: $lastAct · ${LogStore.heapLine()}\n$st")
                 val tail = LogStore.lastLines(LogStore.currentText(20000), 40)   // (v1816) آخر السطور كانت بتتحسب مرتين ومش بتتكتب في نسخة Downloads
-                f.writeText("thread: ${t.name} · screen: $lastAct\n$st\n\n— آخر سطور اللوج —\n" + tail)
+                // (v1817) النسخة والجهاز أول سطر: الملف اللي بيتقرأ من بره التطبيق مكانش فيه ولا رقم النسخة ولا نوع الجهاز
+                val head = try { LogStore.header(app) } catch (_: Throwable) { "" }
+                f.writeText(head + "\nthread: ${t.name} · screen: $lastAct\n$st\n\n— آخر سطور اللوج —\n" + tail)
                 try {   // (v1543) نسخة في Downloads تتقرى من مدير الملفات من غير adb (أندرويد 10+)
                     if (android.os.Build.VERSION.SDK_INT >= 29) {
                         // (v1816) ملف واحد بس: بنمسح النسخة القديمة اللي بنفس الاسم قبل الكتابة (كان كل كراش بيعمل joyboy-crash (1)(2)…)
@@ -51,7 +53,7 @@ object CrashLog {
                         cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
                         val uri = app.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
                         // (v1816) نسخة Downloads بقت شايلة آخر ٤٠ سطر لوج زي الملف الداخلي — قبل كده كانت الـ stack لوحده، فالملف اللي بيتبعت مكنش فيه أي سياق
-                        if (uri != null) app.contentResolver.openOutputStream(uri, "wt")?.use { it.write(("thread: ${t.name} · screen: $lastAct\n$st\n\n— آخر سطور اللوج —\n" + tail).toByteArray(Charsets.UTF_8)) }
+                        if (uri != null) app.contentResolver.openOutputStream(uri, "wt")?.use { it.write((head + "\nthread: ${t.name} · screen: $lastAct\n$st\n\n— آخر سطور اللوج —\n" + tail).toByteArray(Charsets.UTF_8)) }
                     }
                 } catch (_: Throwable) {}
             } catch (_: Throwable) {}
