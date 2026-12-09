@@ -635,6 +635,19 @@ class MainActivity : Activity() {
                 Notice.show(this, "📤 الإرسال اتشال", 2200L)   // (v1051) مفيش دخول لشاشة النقل
             } catch (e: Throwable) { LogStore.err("Main:sendVia", e); Notice.show(this, "⚠ ما قدرتش أفتح نقل الملفات", 2600L) }
         }
+        // (v1842) ▶ تشغيل مجموعة فيديوهات (فولدر/محدد/عشوائي): بنشغّل الأول والمشغّل بيكمّل اللي بعده في نفس الفولدر
+        lib.onPlayFolder = { f ->
+            val vs = f.videos.filter { it.uri.isNotBlank() }
+            if (vs.isEmpty()) Notice.show(this, "▶ مفيش فيديوهات تتشغّل هنا", 2400L)
+            else if (vs.firstOrNull()?.let { tvItem(it) } != true) {
+                val folders = vs.map { it.folderKey }.distinct()
+                val sorted = if (vs.size > 1 && folders.size == 1) vs.sortedWith { a, b -> VideoLib.natural(a.name, b.name) } else vs
+                val tail = if (sorted.size <= 1) "" else if (folders.size == 1) " بالترتيب — التالي بيشتغل لوحده" else " — التالي بيكمّل في نفس فولدر كل فيديو"
+                Notice.show(this, "▶ تشغيل " + sorted.size + " فيديو" + tail, 3200L)
+                LogStore.add("▶ تشغيل مجموعة من المكتبة: " + sorted.size + " · فولدرات: " + folders.size + " · «" + f.name.take(30) + "»")
+                save(); playChecked(sorted.first())
+            }
+        }
         lib.onMoveMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) ops.moveMany(vs, lib.allFolders()) }
         lib.onSendMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) sendVia(vs) }
         lib.onTvPlay = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) TvQueue.start(this, vs) }

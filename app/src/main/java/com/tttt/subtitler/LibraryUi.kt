@@ -673,6 +673,10 @@ class LibraryUi(
         GAlert(act).setTitle("📊 إحصائيات المكتبة").setMessage(msg.toString()).setPositiveButton("تمام", null).show()
     }
 
+    /** (v1842) فيديوهات لسه ماتشافتش (أقل من ٩٢٪) — لزرار «كمّل» في الفولدر */
+    private fun unwatchedIn(vs: List<VideoItem>): List<VideoItem> =
+        vs.filter { v -> val r = recMap[v.videoId]; r == null || r.durSec <= 0 || (r.posSec / r.durSec) < 0.92 }
+
     // ───────── (v1841) 📈 إحصائيات المشاهدة ─────────
 
     /** وقت المشاهدة الفعلي لمقطع: الموضع المحفوظ، وبحد أقصى مدة الفيديو نفسها */
@@ -1320,7 +1324,13 @@ class LibraryUi(
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (withSel) { items += "☑ تحديد" to { toggleSel(f.key) }; items += "☑ تحديد الكل" to { selectAll() } }
         if (audio) { items += "▶ تشغيل الفولدر (${f.videos.size})" to { onPlayFolder(f) }; items += (if (artRows()) "🖼 صور الأغاني: شغّالة (قفل)" else "🖼 صور الأغاني: مقفولة (تشغيل)") to { toggleArtRows() } }
-        else items += "🌙 ترجمة كل فيديوهات الفولدر في الخلفية (${f.videos.size})" to { onBgFolder(f) }
+        else {
+            items += "▶ شغّل الفولدر (${f.videos.size})" to { onPlayFolder(f) }   // (v1842) تشغيل الفولدر كامل بالترتيب
+            val left = unwatchedIn(f.videos)
+            if (left.isNotEmpty() && left.size < f.videos.size)
+                items += "⏭ كمّل من أول فيديو ماتشافش (${left.size})" to { onPlayFolder(FolderItem("__cont__", "كمّل " + f.name, f.path, left)) }   // (v1842)
+            items += "🌙 ترجمة كل فيديوهات الفولدر في الخلفية (${f.videos.size})" to { onBgFolder(f) }
+        }
         items += "🙈 إخفاء الفولدر" to { gate { hideFolder(f) } }   // (v1314) قفل بالنمط/البصمة
         if (!f.virtual) items += "✏ إعادة تسمية الفولدر" to { onRenameFolder(f) }
         items += "ℹ تفاصيل الفولدر" to { folderDetails(f) }
@@ -1689,6 +1699,7 @@ class LibraryUi(
         val synth = FolderItem("__sel__", if (fs.isNotEmpty()) "المحدد (${fs.size} فولدر)" else "المحدد (${vs.size} $noun)", "", vids)
         fun add(icon: String, label: String, color: Int, f: () -> Unit) { selBar.addView(selBtn(icon, label, color, f), LinearLayout.LayoutParams(0, -2, 1f)) }
         if (!audio) add("📺", "تلفزيون", th.primary) { val l = vids; clearSel(); onTvPlay(l) }
+        add("▶", "تشغيل", th.primary) { val l = vids; clearSel(); onPlayFolder(FolderItem("__sel__", "المحدد (" + l.size + ")", "", l)) }   // (v1842) كان للموسيقى بس
         if (fs.isEmpty() && vs.size == 1) add("✏", "تسمية", th.text) { val v = vs[0]; clearSel(); onRename(v) }
         if (fs.isEmpty()) add("📁", "نقل", th.text) { val l = vs; clearSel(); onMoveMany(l) }
         add("🗑", "حذف", th.danger) { clearSel(); onDeleteFolder(synth) }
@@ -1725,7 +1736,7 @@ class LibraryUi(
         if (vids.isEmpty()) return
         val synth = FolderItem("__sel__", if (fs.isNotEmpty()) "المحدد (${fs.size} فولدر)" else "المحدد (${vs.size} فيديو)", "", vids)
         val items = ArrayList<Pair<String, () -> Unit>>()
-        if (audio) items += "▶ تشغيل المحدد (${vids.size})" to { clearSel(); onPlayFolder(synth) }
+        items += "▶ تشغيل المحدد (${vids.size})" to { clearSel(); onPlayFolder(synth) }   // (v1842) بقى للفيديوهات كمان
         else items += "🌙 ترجمة المحدد في الخلفية (${vids.size})" to { clearSel(); onBgFolder(synth) }
         if (inHidden) items += "👁 إظهار المحدد (يرجع للقايمة)" to { gate { unhideMany(vids) } }   // (v1314)
         else items += "🙈 إخفاء المحدد" to { gate { hideMany(vids) } }   // (v1314)
