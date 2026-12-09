@@ -216,7 +216,4 @@ object Themes {
     /** (v907) ثيم واحد بس */
     val all: List<Theme> get() = listOf(current())
 
-    /** (v907) مفيش ثيم مقابل — سويتش فاتح/داكن بقى من إعداد MeeTube */
-    @Suppress("UNUSED_PARAMETER")
-    fun partner(id: String): String = current().id
 }

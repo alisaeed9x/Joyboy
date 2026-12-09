@@ -12,7 +12,6 @@ object SourceMode {
     /** (v1766 — بطلب علي) هجين: صوتي + بصري مع بعض (القيمة المحفوظة dual) */
     const val BOTH = TrPure.BOTH
     fun get(): String = try { TrPure.normSrc(Cfg.str("tr_src", AUDIO)) } catch (_: Throwable) { AUDIO }   // (v1728) القرار النقي في TrPure
-    fun visualOn(): Boolean = get() != AUDIO
     /** الجزء البصري مقصور على الترجمة المحروقة (هاردسب بس) */
     fun hardsubOnly(): Boolean = get() == HARDSUB
     fun label(s: String = get()): String = when (s) {

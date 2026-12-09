@@ -111,8 +111,6 @@ object NetUse {
         b < 1024L * 1024 * 1024 -> String.format(Locale.US, "%.1f م.ب", b / 1048576.0)
         else -> String.format(Locale.US, "%.2f ج.ب", b / 1073741824.0)
     }
-    /** سطر صغير للعدّاد جنب عدّاد الجمل */
-    fun badgeLine() = "🌐 " + fmt(localTotal()) + " · 🔗 " + fmt(onlineTotal())
     fun report(): String {
         val sb = StringBuilder("📶 استهلاك النت (من ساعة ما فتحت البرنامج)\n\n")
         sb.append("📁 فيديوهات عادية (من الجهاز): ").append(fmt(localTotal())).append('\n')

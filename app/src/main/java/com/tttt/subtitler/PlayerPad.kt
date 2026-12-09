@@ -580,40 +580,6 @@ object PlayerPad {
             }
 
             // ───── (v762) ⚙ إعدادات الترجمة على الموبايل (كانت بتفتح على شاشة التلفزيون) — كل ضغطة بتتبعت للتلفزيون وبتتطبّق فورًا ─────
-            fun sheetSet() = sheet("⚙ إعدادات الترجمة") { body, redo, close ->
-                val mk = EngineRegistry.normMk(st.optString("ms_mk", ""))
-                val msEng = st.optString("ms_eng", "")
-                val msKeysT = st.optString("ms_keys_t", "مفاتيح")
-                val wav = msWav ?: st.optBoolean("ms_wav", true)
-                val chSt = st.optJSONObject("ms_ch")
-                val swapOn = msSwap ?: st.optBoolean("ms_swap", true)
-                val termOn = msTerm ?: st.optBoolean("ms_term", false)
-                fun mset(c: String) { go("mset:$c") }
-                body.addView(label(st.optString("mode", "") + "   ·   بتتطبّق على التلفزيون فورًا", 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(6) })
-                if (st.optBoolean("cdial", false)) opt(body, "🌐 اللهجة والأسلوب وأدوات الذكاء  ›") { close(); sheetAi() }
-                fun audioSec() {
-                    grp(body, "🎧 جودة الصوت المرفوع ل${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}")
-                    chipRows(body, kotlin.collections.listOf("🧠 عادي (WAV)", "💾 توفير داتا (AAC)"), 2, { l -> (l.contains("WAV")) == wav }) { l ->
-                        val w = l.contains("WAV"); msWav = w; mset("aud:" + (if (w) "wav" else "aac")); redo()
-                    }
-                }
-                fun dualSec() {
-                    for (ch in EngineRegistry.current().choices) {
-                        grp(body, ch.title)
-                        val cur = msCh[ch.key] ?: chSt?.optInt(ch.key, ch.default) ?: ch.default
-                        chipRows(body, ch.shortLabels, 3, { l -> ch.shortLabels.indexOf(l) == cur }) { l -> val n = ch.shortLabels.indexOf(l); msCh[ch.key] = n; mset("set:" + ch.key + ":" + n); redo() }
-                    }
-                }
-                fun swapRow() = opt(body, "🔄 بديل تلقائي لو " + msEng + " وقف:  " + (if (swapOn) "✅ شغّال" else "⏸ مقفول")) { msSwap = !swapOn; mset("swap"); redo() }
-                fun termRow() = opt(body, "📖 نبذة المصطلحات الطبية:  " + (if (termOn) "✅ شغّال" else "⏸ مقفول")) { msTerm = !termOn; mset("term"); redo() }
-                fun keysNote() = body.addView(label("🔑 " + msKeysT + " على التلفزيون: " + st.optInt("ms_keys", 0), 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(10) })
-                when (mk) {
-                    EngineRegistry.MK_TR -> { audioSec(); dualSec(); keysNote(); swapRow(); termRow() }
-                    EngineRegistry.MK_TX -> { audioSec(); keysNote() }
-                    else -> { }
-                }
-                opt(body, "🖥 باقي الإعدادات (بتفتح على التلفزيون)") { go("modeset"); close() }
-            }
 
             // ───── (v1602 — طلب علي) نسخة طبق الأصل من شاشة «المحرك والترجمة» بتاعة المشغّل: الحالة من التلفزيون والدوسات بتتنفّذ عليه ─────
             var eoSel: String? = null; var eoMode: Int? = null; var eoSpd: Int? = null; var eoDia: String? = null; var eoMdl: Int? = null

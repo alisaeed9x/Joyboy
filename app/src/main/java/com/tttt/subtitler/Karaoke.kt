@@ -72,16 +72,6 @@ object Karaoke {
         return if (best < 0) tSec else best * HOP
     }
 
-    /** لحظات الغناء المحفوظة للأغنية (أو null لو لسه ماتحلّلتش / مفيش غناء واضح) */
-    fun cachedSegments(ctx: Context, t: Track): List<Seg>? = try {
-        val f = vadFile(ctx, t)
-        if (!f.exists()) null else {
-            val l = f.readLines().mapNotNull { ln -> val p = ln.trim().split(' '); if (p.size == 2) Seg(p[0].toDouble(), p[1].toDouble()) else null }
-            l
-        }
-    } catch (_: Throwable) { null }
-
-
     private fun prune(ctx: Context) {
         try {
             val l = dir(ctx).listFiles { f -> f.name.endsWith(".wav") }?.sortedByDescending { it.lastModified() } ?: return

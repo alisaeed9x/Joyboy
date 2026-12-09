@@ -1944,41 +1944,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v1304) عدّاد الجرس: عدد إشعارات صندوق الإشعارات غير المقروءة */
     fun bellRefresh() { try { if (!::bellBadge.isInitialized) return; val n = YtNotify.inboxUnread(); if (n <= 0) bellBadge.visibility = View.GONE else { bellBadge.visibility = View.VISIBLE; bellBadge.text = if (n > 99) "99+" else n.toString() } } catch (_: Throwable) {} }
 
-    /** (v1304) صندوق الإشعارات: آخر الفيديوهات الجديدة من الاشتراكات (زي يوتيوب) — فتحه بيصفّر العدّاد */
-    private fun showInbox() {
-        val items = try { YtNotify.inbox() } catch (_: Throwable) { emptyList<YtNotify.InboxItem>() }
-        try { YtNotify.inboxMarkRead() } catch (_: Throwable) {}
-        bellRefresh()
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        if (items.isEmpty()) box.addView(ui.text("مفيش إشعارات لسه — أول ما قناة مشترك فيها تنزل فيديو جديد هيظهر هنا.", 13.5f, YtSkin.sub).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)) })
-        for (inx in items) {
-            val row = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); foreground = YtSkin.ripple(); background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(12).toFloat() } }
-            row.addView(ui.text(inx.title, 13.5f, YtSkin.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
-            row.addView(ui.text(inx.channel + " · " + YtRss.ageOf(inx.ts), 11.5f, YtSkin.sub).apply { setPadding(0, ui.dp(3), 0, 0) })
-            row.setOnClickListener { try { inxDlg?.dismiss() } catch (_: Throwable) {}; openVideo(inx.id) }
-            box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)) })
-        }
-        inxDlg = ui.sheet(act, "🔔 الإشعارات", listOf<View>(box), false); inxDlg?.show()
-    }
-
-    /** (v1304) استكشاف: أقسام يوتيوب (الرائج/موسيقى/ألعاب/أخبار/رياضة/مباشر) في صفحة مستقلة — الدوسة بتحمّل القسم في الرئيسية */
-    private fun showExplore() {
-        val cats = listOf("🔥" to 1, "🎵" to 2, "🎮" to 3, "📰" to 4, "⚽" to 5, "🔴" to 6)
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(8)) }
-        var row: LinearLayout? = null
-        cats.forEachIndexed { i, (emoji, chip) ->
-            if (i % 2 == 0) { row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }; box.addView(row, LinearLayout.LayoutParams(-1, -2)) }
-            val tile = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, ui.dp(16), 0, ui.dp(16)); foreground = YtSkin.ripple(); background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(14).toFloat() }
-                addView(ui.text(emoji, 26f, YtSkin.text))
-                addView(ui.text(HOME_CHIPS[chip].first, 13.5f, YtSkin.text, true).apply { setPadding(0, ui.dp(4), 0, 0) })
-                setOnClickListener { try { expDlg?.dismiss() } catch (_: Throwable) {}; if (navSel != 0) navTap(0); homeChip(chip, HOME_CHIPS[chip].second) }
-            }
-            row?.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
-        }
-        expDlg = ui.sheet(act, "🧭 استكشاف", listOf<View>(box), false); expDlg?.show()
-    }
-
     private fun paintChip(tv: TextView, on: Boolean) {
         tv.setTextColor(if (on) YtSkin.chipOnText else YtSkin.text)
         tv.background = GradientDrawable().apply { setColor(if (on) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(8).toFloat() }

@@ -65,7 +65,6 @@ object YtLang {
     // (v406) لغة لفيديو واحد بس (من علامة «مدبلج» برّه أو من المشغّل المصغّر): بتتستهلك مرة واحدة في pick()
     private val ovr = java.util.concurrent.ConcurrentHashMap<String, String>()
     fun setOverride(id: String, lang: String) { ovr[id] = lang }
-    fun takeOverride(id: String): String? = ovr.remove(id)
     /** لغتك المفضّلة لو موجودة، وإلا الأصلي، وإلا الافتراضي، وإلا الأول (الأعلى جودة) */
     fun choose(tr: List<Tr>, pref0: String = pref()): Tr? {
         if (tr.isEmpty()) return null
@@ -297,7 +296,6 @@ object YtNp {
         return NpChan(ci.name ?: "", first) { p -> res(ChannelTabInfo.getMoreItems(YT, tab, p)) }
     }
 
-
     // ───────── (v403) صفحة القناة + تعليقات بالردود ─────────
     private fun callAny(o: Any?, name: String): Any? = try { o?.javaClass?.getMethod(name)?.invoke(o) } catch (_: Throwable) { null }
     private fun imgUrl(l: Any?): String {
@@ -344,22 +342,6 @@ object YtNp {
             (callAny(c, "isPinned") as? Boolean) ?: false, (callAny(c, "isHeartedByUploader") as? Boolean) ?: false, (callAny(c, "isChannelOwner") as? Boolean) ?: false,
             (callAny(c, "getReplyCount") as? Int) ?: 0, callAny(c, "getReplies") as? Page,
             verified = (callAny(c, "isUploaderVerified") as? Boolean) ?: false)
-    }
-    fun commentsX(id: String): Pair<NpComments, (Page) -> NpComments> {
-        init()
-        val ci = CommentsInfo.getInfo(YT, watchUrl(id))
-        val total = (callAny(ci, "getCommentsCount") as? Int) ?: -1
-        val first = NpComments(total, ci.relatedItems.map { cmt(it) }, if (ci.hasNextPage()) ci.nextPage else null)
-        return Pair(first, { p: Page ->
-            val pg = CommentsInfo.getMoreItems(YT, ci, p)
-            NpComments(total, pg.items.map { cmt(it) }, if (pg.hasNextPage()) pg.nextPage else null)
-        })
-    }
-    /** ردود تعليق واحد */
-    fun repliesOf(id: String, p: Page): NpComments {
-        init()
-        val pg = CommentsInfo.getMoreItems(YT, watchUrl(id), p)
-        return NpComments(-1, pg.items.map { cmt(it) }, if (pg.hasNextPage()) pg.nextPage else null)
     }
 
     fun playlist(url: String): Pair<YtRes, (Page) -> YtRes> {
@@ -473,9 +455,6 @@ object YtNp {
         val aud = i.audioStreams.filter { !it.content.isNullOrBlank() }
         return audioTracks(aud).map { it.lang }
     }
-
-    /** (v337) رابط الصوت بس (m4a لو متاح، وإلا أعلى جودة) من غير أي داتا فيديو — للتشغيل في مشغّل الموسيقى وللتحميل */
-    fun pickAudio(id: String): YtPick? = MtYt.audio(id, 0)   // (v1103 Y2) من MtYt
 
     /** (v326) تعليقات الفيديو (kind 3: title = النص · channel = الكاتب · count = لايكات · thumb = صورته) */
     fun comments(id: String): Pair<YtRes, (Page) -> YtRes> {
@@ -768,7 +747,6 @@ object YtStore {
     private const val APPIDS = "ytp_appids"   // (v337) الفيديوهات اللي اتشغّلت من صفحة يوتيوب (عشان فولدر المصطادة يفصلها عن اللي من المتصفح)
     fun histOn() = Cfg.str("ytp_hist_on", "1") != "0"
     fun markApp(id: String) { if (id.isBlank()) return; val l = Cfg.str(APPIDS, "").split(',').filter { it.isNotBlank() && it != id }.toMutableList(); l.add(0, id); Cfg.put(APPIDS, l.take(600).joinToString(",")) }
-    fun appIds(): Set<String> = Cfg.str(APPIDS, "").split(',').filter { it.isNotBlank() }.toHashSet()
     private fun clean(s: String) = s.replace('\n', ' ').replace(SEP, " ")
 
     fun read(key: String): MutableList<NpItem> = Cfg.str(key, "").lineSequence().filter { it.isNotBlank() }.mapNotNull { l ->

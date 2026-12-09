@@ -774,9 +774,6 @@ class Engine(
         return ok
     }
 
-    /** (v1202) نص برومبت الترجمة الكامل (للباتش الأول) — بيتحط في ملف البرومبت اللي بيتنسخ مع رفع الصوت للريبو */
-    fun promptText(): String = try { buildPrompt(currentDur(), 0.0) } catch (e: Throwable) { "" }
-
     /** يمسح ترجمة الباتشات من..إلى (شاملة، to < 0 = لحد النهاية) عشان تتترجم من جديد. بيحفظ نسخة قبلها (🗂 ترجمات الفيديو) */
     /** (v1237) نسخة من الجمل قبل ما إعادة الترجمة تمسحها — لو اتلغت قبل ما تخلص بنرجّع القديم في الأماكن اللي لسه ما اتترجمتش */
     @Volatile private var redoBackup: List<Sub>? = null
@@ -1167,7 +1164,6 @@ class Engine(
         return false
     }
 
-
     /** فك صوت المقطع + الإرسال لجيميناي كله في خيط من الحوض: عدة باتشات بتفك صوتها وتتبعت بالتوازي على كل المفاتيح (قبل كده الفك كان بالترتيب في حلقة واحدة فالباتشات كانت بتمشي واحد ورا التاني) */
     private fun dispatch(i: Int, ex: java.util.concurrent.ExecutorService, force: Boolean = false, firstKey: String? = null, prep0: Prep? = null) {
         if (!inflight.add(i)) return
@@ -1281,7 +1277,6 @@ class Engine(
         return doubleArrayOf(a, b)
     }
 
-
     /** يفك الصوت (ويقصّر المقطع لأقرب لحظة صمت). null = مفيش حاجة تتبعت (صامت / مفيش صوت). */
     /** (v1373 — بطلب علي) فكّ الصوت بيحصل مرة واحدة بس للباتش: لو خيط تاني بيفك نفس الباتش في نفس اللحظة، النداء التاني بيتخطى وصاحبه بيكمّل شغله (الفك المزدوج كان بيبوّظ صوت أول باتش أحيانًا). force=true بيتجاوز المنع عمدًا (إعادة المحاولة) */
     // (v1381 — بطلب علي: «أول باتش مبيتفرغش أول 30 ثانية أو دقيقة») سدّ رأس الباتش: لو الصوت بدأ متأخر عن المطلوب (الفك بلع أول الصوت) أو أول جملة جت بعد وقت طويل من بداية باتش 1،
@@ -1331,19 +1326,6 @@ class Engine(
     }
     @Volatile private var lastNetMsg = ""; @Volatile private var lastNetMsgAt = 0L
     private val decGate = Object(); private val decWait = java.util.TreeSet<Int>(); private var decActive = 0
-    /** (v1447) سقف 2 فك صوت متوازي (الفك CPU-bound: التوازي الزيادة بيأخّر باتش 1)، والأقل رقم باتش بياخد الدور أولًا. false = اتقفلت الترجمة وانت مستني */
-    private fun decEnter(i: Int): Boolean {
-        synchronized(decGate) {
-            decWait.add(i)
-            while (!(decActive < 2 && decWait.first() == i)) {
-                if (!running || isClosed) { decWait.remove(i); decGate.notifyAll(); return false }
-                try { decGate.wait(400) } catch (_: InterruptedException) { decWait.remove(i); decGate.notifyAll(); return false }
-            }
-            decWait.remove(i); decActive++
-            return true
-        }
-    }
-    private fun decExit() { synchronized(decGate) { if (decActive > 0) decActive--; decGate.notifyAll() } }
     private fun prepareInner(i: Int, force: Boolean = false): Prep? {
         claimed.remove(i)   // محاولة جديدة للباتش ده من الأول
         val d = currentDur()
@@ -1401,7 +1383,6 @@ class Engine(
      * (v1066) ⚡ سباق مفتاحين لأول خطوتين من الباتش الأول: الأصلي بالـ stream (بيعرض الجمل وهي بتوصل) والتاني نسخة عادية على مفتاح تاني.
      * أول رد ناجح يكسب، والتاني بيتجاهل. لو الاتنين فشلوا بيترمي خطأ الأصلي (عشان تحويل المفتاح/الكوتة يشتغل زي الأول).
      */
-
 
     private fun send(i: Int, p: Prep, backupFirst: Boolean = false, avoidKey: String? = null, hedge: Boolean = false, firstKey: String? = null) {
         val w = p.w; val rawStart = p.rawStart; val rawEnd = p.rawEnd
@@ -1830,11 +1811,8 @@ class Engine(
         host.log(msg); try { host.notice(msg) } catch (_: Throwable) {}
     }
 
-
     /** (v1412 — بطلب علي) لهجة مختارة فعلًا (مش فصحى)؟ */
     private fun diaSelected(): Boolean = convDialect.let { it.isNotBlank() && it != "فصحى" && it != conf.lang }
-    /** (v1412) اللهجة بتتترجم مباشرة بجيميناي دايمًا — ممنوع فصحى وسيطة */
-    private fun diaDirect(): Boolean = diaSelected()
 
     /** (v1371) سطر «مين شغّال»: المترجم الحقيقي بعدّاد مفاتيحه */
     private fun whoLine(): String {
@@ -2237,7 +2215,6 @@ class Engine(
     }
     private val quietFailKeys = setOf("conv", "refine")   // (v741) ctx/part شالناهم: فشل الترجمة السياقية لازم يظهر (مرة/دقيقة بالكتير) مش في اللوج بس
 
-
     /** كل الباتشات المطلوبة اتنسخت (مفيش حاجة شغالة ولا مستنية ولا مستنية إعادة) */
     private fun ctxReady(): Boolean {
         val d = currentDur()
@@ -2277,8 +2254,6 @@ class Engine(
         } catch (_: RejectedExecutionException) { tTaken.removeAll(avail.toSet()); trBusy.decrementAndGet(); return false }
         return true
     }
-
-
 
     /** طلب Gemini نصي واحد (من غير صوت) بإعادة المحاولة وتحويل المفتاح عند الكوتة/الخطأ. null = فشل */
     private fun askJson(prompt: String, maxTok: Int, tp: Pool, tag: String): JSONObject? {
@@ -2503,8 +2478,6 @@ class Engine(
         return pool.helper()
     }
 
-
-
     /** (v285) طلب نص للمهام الجانبية بجيميناي */
     private fun bgCall(prompt: String, maxTokens: Int, temp: Double, json: Boolean = true, i: Int = 0, search: Boolean = false): Api.Result = bgGemini(prompt, maxTokens, temp, json, i, search)
 
@@ -2634,7 +2607,6 @@ class Engine(
         host.log("🔎 اتعرّفت على العمل من الحوار: «" + j.optString("title") + "» — اتضافت $n شخصية جاهزة")
         persist()
     }
-
 
     private fun analyzeChars() {
         val snap = subs
@@ -3058,8 +3030,6 @@ class Engine(
         }.apply { isDaemon = true }.start()
     }
 
-
-
     /** 🧠 دمج الجمل المكررة المتداخلة زمنيًا (محلي بدون Gemini): جملتين متداخلتين ومتشابهتين جدًا = واحدة بأطول وقت */
     fun removeDuplicates(): Int {
         var removed = 0
@@ -3161,7 +3131,6 @@ class Engine(
         }
         return true
     }
-
 
     // ===== سدّ الفجوات تلقائيًا أثناء المشاهدة (autoGapFill) =====
     /** مناطق اتترجمت بس مفيهاش جمل لمدة طويلة، قريبة من مكان التشغيل: بتتبعت بمفاتيح المراقبين/الاحتياطي وبتتعلّم بـ «» */
@@ -3271,7 +3240,6 @@ class Engine(
             }
         }
     }
-
 
     /**
      * (v239) سدّ ثغرة/فجوة بأسلوب الوضع 4 في **كل** الأوضاع: (1) الصوت ← نص أصلي بس (من غير عبء الترجمة، فالموديل بيسمع أكتر ومابيسيبش جمل)

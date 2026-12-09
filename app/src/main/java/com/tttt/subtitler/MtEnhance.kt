@@ -75,7 +75,6 @@ object MtEnhance {
 
     private val fakeNames = listOf("إيقاف", "خفيف", "متوسط", "قوي")
     fun fake(): Int = Cfg.int(K_FAKE, 0).coerceIn(0, 3)
-    fun fakeName(): String = fakeNames[fake()]
     // ---------- (v949) أوضاع جاهزة — سويتش واحد بين كل أوضاع تحسين الصورة ----------
     class Mode(val name: String, val level: Int, val vivid: Boolean, val fake: Int)
     val modes: List<Mode> = listOf(
@@ -254,7 +253,6 @@ object MtEnhance {
         }
     }
 
-
     /** (v992) disable/enable لمسار الفيديو (~250ms) — بيعيد onEnabled للريندرر فيتبني الـVideoSink بالمؤثرات الحالية */
     private fun cycleVideoRenderer(p: ExoPlayer) {
         try {
@@ -270,7 +268,6 @@ object MtEnhance {
             }, 250L)
         } catch (e: Throwable) { LogStore.err("MtEnhance:cycle", e) }
     }
-
 
     private fun clear() {
         cancelWatch()

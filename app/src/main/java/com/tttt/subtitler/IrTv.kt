@@ -225,7 +225,6 @@ object IrTv {
         if (k != null) return k
         return if (prefs(c).getBoolean("ir_mode", false)) "tv" else ""
     }
-    fun irMode(c: Context): Boolean = irKind(c).isNotEmpty()
     /** الريموت المختار للنوع [kind] (المحفوظ، وإلا للتلفزيون الأقرب لماركة وموديل التلفزيون)؛ null لو الماركة مش معروفة لسه */
     fun current(c: Context, kind: String = irKind(c).ifEmpty { "tv" }): Remote? {
         val b = savedBrand(c, kind).ifEmpty { if (kind == "tv") brandOf(c, tvMfr(c)) else "" }
@@ -241,8 +240,6 @@ object IrTv {
     }
     /** يبعت [key] (POWER/UP/DOWN/LEFT/RIGHT/OK/BACK/HOME/MENU/MUTE/VOLUP/VOLDN/SRC…) من الريموت المختار؛ لو الزرار مش فيه بيجرّب بديله (رجوع↔خروج…) */
     fun press(c: Context, key: String): Boolean = pressOn(c, current(c), key)
-    /** (v820) نفس press بس على ريموت نوع معيّن (tv/sat) مش اللي مختاره سويتش IR دلوقتي — للأزرار المأخودة على الريموت الأساسي */
-    fun pressKind(c: Context, kind: String, key: String): Boolean = pressOn(c, current(c, kind), key)
     private fun pressOn(c: Context, r: Remote?, key: String): Boolean {
         if (r == null) return false
         if (r.keys.containsKey(key)) return send(c, r, key)

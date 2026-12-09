@@ -55,9 +55,6 @@ object YtAccount {
     }
     private fun refreshState() { sAt = 0L }
 
-    /** (v574) callback بيتنادى (من thread خلفي) لما مزامنة الاشتراكات تخلص — لانشر التلفزيون بيحدّث صف يوتيوب بيه */
-    @Volatile var onSynced: (() -> Unit)? = null
-    fun syncDue(every: Long = SYNC_EVERY_MS): Boolean = System.currentTimeMillis() - (sp?.getLong("sync_at", 0L) ?: 0L) > every
     @Volatile private var syncing = false
     /** (v389) مزامنة في الخلفية (نفس زرار «🔄 مزامنة الاشتراكات») — مرة واحدة في نفس الوقت */
     fun syncAsync(force: Boolean = false, onDone: (Int) -> Unit = {}) {
@@ -101,7 +98,6 @@ object YtAccount {
     private fun ctx(): JSONObject = JSONObject().put("client",
         JSONObject().put("clientName", "WEB").put("clientVersion", ver()).put("hl", YtLocale.hl()).put("gl", YtLocale.gl()))   // (v471) اللغة من YtLocale
 
-
     /** (v471) طلب InnerTube خفيف: بيشتغل من غير تسجيل دخول، ولو مسجّل بيتبعت بحسابك (لغة وترتيب حسابك). مهلة قصيرة عشان الرئيسية ما تتعطّلش */
     private fun postLite(path: String, body: JSONObject): JSONObject {
         val c = URL("$ORIGIN/youtubei/v1/$path?prettyPrint=false").openConnection() as HttpURLConnection
@@ -125,14 +121,11 @@ object YtAccount {
         } finally { c.disconnect() }
     }
 
-
     /** (v471) فيديوهات مقترحة لفيديو من ردّ next الخفيف (بدل StreamInfo الكامل) */
     fun relatedLite(videoId: String): List<NpItem> {
         val j = postLite("next", JSONObject().put("context", ctx()).put("videoId", videoId))
         return parse(j).items.filter { it.kind == 0 && it.id != videoId && it.dur !in 1L..60L }
     }
-
-
 
     // ───────── قوايم الحساب (من المحرك) ─────────
     private val kept = ConcurrentHashMap<String, MediaGroup>()

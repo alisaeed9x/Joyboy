@@ -26,8 +26,6 @@ abstract class SimpleEngine(
     protected open fun langLock(): Boolean = true
     /** (v1761) false = المحرك مابيعتمدش على الصوت (قراءة هاردسب من الفريمات): أدوات الصوت (تنقية/متكلمين/هلوسة/ترقيم) مابتتطبقش */
     protected open fun audioTools(): Boolean = true
-    /** (v1761) الجلسة بتتوقف/اتقفلت — المحركات الطويلة بتخرج من المقطع بدري */
-    protected fun stopping(): Boolean = stopFlag || closed
 
     private val store: Store? = store0?.forNs(engId)
     private val lock = Any()

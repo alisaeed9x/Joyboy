@@ -64,24 +64,7 @@ object TrWizard {
 
     const val NO_NET_CLOUD = "📵 مفيش نت — التفريغ والترجمة السحابيين محتاجين اتصال بالنت، اتصل بالنت"
 
-
     val NO_NET = "📵 مفيش نت — ${EngineRegistry.nm} محتاج اتصال بالنت عشان يترجم، اتصل بالنت"
-
-    /**
-     * إشعارات قبل بدء الترجمة بالخطة دي (قايمة فاضية = مفيش حاجة تتنبّه عليها).
-     * جوجل + فصحى: إشعار إنها ترجمة جوجل. جوجل + لهجة (مصري…): مفيش إشعار — المحرك بيحوّل ترجمة جوجل تلقائي؛ إلا لو مفيش مفتاح (هتفضل فصحى).
-     * مفيش نت: بيقولك تتصل (جوجل والمحرك الاتنين محتاجين نت للترجمة).
-     */
-    fun startNotices(pl: Plan): List<String> {
-        if (pl.only) {   // (v280)
-            val o = ArrayList<String>()
-            o.add("✍ تفريغ بس — النص هيظهر بلغته الأصلية من غير ترجمة. لو عايز تترجمه بعدين اختار خطة ترجمة والجمل الأجنبية هتتصلّح ب${EngineRegistry.nm}")
-
-            if (!online()) o.add(NO_NET)
-            return o
-        }
-        return emptyList()
-    }
 
     // ===== (v282) تجربة لحظية: طلب صغير حقيقي لكل كارت =====
     /** طلب واحد صغير للمحرك المختار بأول مفتاح (بياخد طلب واحد من الكوتا). (نجح؟، سطر نتيجة) */
@@ -95,9 +78,6 @@ object TrWizard {
         } catch (e: Throwable) { false to (e.message ?: e.javaClass.simpleName).take(90) }
     }
 
-
-
-
     fun saved(): Boolean = Cfg.bool("tr_saved", false)
     fun method(): String = EngineRegistry.current().id   // (v1458) المحرك هو المترجم الوحيد
 
@@ -110,7 +90,6 @@ object TrWizard {
             else -> null
         }
     }
-
 
     fun summaryLine(): String = try {
         if (!SourceMode.startPlan().audio) SourceMode.label()   // (v1550) بصري بس / هاردسب بس: مفيش تفاصيل صوت
@@ -288,7 +267,6 @@ object TrWizard {
 
         fun sec(t: String) { body.addView(ui.text(t, 13f, th.primary, true).apply { setPadding(ui.dp(2), ui.dp(10), 0, ui.dp(2)) }) }
 
-
         fun finishModes(s: String) {
             TrWizard.pSrc = s
             if (SourceMode.startPlan(s).audio) {   // (v1530) بصري بس/هاردسب بس: مفيش إعدادات صوت بتتكتب · (v1550) الشرط من خطة الوضع نفسها
@@ -302,7 +280,6 @@ object TrWizard {
             dlg.dismiss()
         }
 
-
         fun afterModePick() {
             // (v410) تفريغ بس: مفيش لهجة ولا أسلوب
             if (onlySw || mId == EngineRegistry.current().modeTxOnly) { finishModes(mSrc); return }
@@ -310,7 +287,6 @@ object TrWizard {
             dia = TrWizard.dialectWanted(); diaSet = true
             finishModes(mSrc)
         }
-
 
         fun pickMode(id: String) {
             mId = id; afterDl = null; hubActive = true; hubFlow = false; presetFlow = false; live = false; repoToHub = false
@@ -367,10 +343,6 @@ object TrWizard {
             addBack(if (hist.size > 1) "← رجوع" else "إغلاق")
         }
 
-
-
-
-
         /** (v275) مفاتيح المحرك + أوضاعها (كانت زرار 🔑 لوحده في المشغّل) */
         fun stepKeys() {
             reset("🔑 " + EngineRegistry.current().keysTitle + " ووضعها")
@@ -383,21 +355,6 @@ object TrWizard {
                 }
             }
             note("وضع المفاتيح ثابت: ٧٥٪ من المفاتيح بتنسخ الكلام و٢٥٪ بتترجم بالسياق (لو معاك مفتاح واحد بيعمل الاتنين).")
-            addBack()
-        }
-
-
-
-
-
-
-        fun stepDialect() {
-            reset("🗣 لهجة الترجمة")
-            note("${EngineRegistry.nm} بيترجم باللهجة اللي تختارها على طول.")
-            for (d in TrWizard.dialects) {
-                val v = if (d == "فصحى") "" else d
-                opt(d, "", dialect == v || (v.isEmpty() && dialect == "فصحى")) { dialect = v; go { stepSave() } }
-            }
             addBack()
         }
 
@@ -448,7 +405,6 @@ object TrWizard {
             if (onHub()) stepHub()
         }
 
-
         class QP(val id: String, val label: String, val desc: String, val go: () -> Boolean)
 
         /** هاي كوتا = مفاتيح المحرك كتير (الدقة أهم) · لو كوتا = مفاتيح قليلة (وفّر). تلقائي: 3 مفاتيح فأكتر = هاي */
@@ -473,9 +429,6 @@ object TrWizard {
             else -> "؟"
         }
         fun diaName(): String = if (tr == "none") "—" else if (dia.isBlank()) "فصحى" else dia
-
-
-
 
         fun qpresets(hi: Boolean): List<QP> = if (hi) listOf(
             QP("acc", "🎯 دقيق", "${EngineRegistry.nm} يسمع ويترجم: مقاطع 30ث + تنقيح + أصوات الخلفية. أدق نتيجة وبياكل كوتا عالية.") { src = EngineRegistry.current().id; gp = "accurate"; true },
@@ -542,7 +495,6 @@ object TrWizard {
             Glass.pressable(item); item.setOnClickListener { f() }
             body.addView(item, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(2), 0, ui.dp(2)) })
         }
-
 
         /** (v297) الكروت ① ② ③ جنب بعض في صف واحد (بالترتيب من اليمين للشمال) بدل ما كانت تحت بعض */
         var cardsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -632,7 +584,6 @@ object TrWizard {
             footBtn("تمام ✓", true) { toHub() }
             addBack()
         }
-
 
         fun stepCardTrKind() {
             reset("✨ نوع ترجمة ${EngineRegistry.nm}")

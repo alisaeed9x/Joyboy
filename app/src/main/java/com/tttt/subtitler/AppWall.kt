@@ -41,8 +41,6 @@ object AppWall {
     private fun fixed(): Boolean = Cfg.str("app_wall_sec", "300") == "0"
     private fun everyMs(): Long = (Cfg.str("app_wall_sec", "300").toLongOrNull() ?: 300L).coerceIn(15L, 3600L) * 1000L
     private fun file(c: Context): File = File(c.filesDir, "app_wall_cur.jpg")
-    fun secLabel(): String = secNames[Cfg.str("app_wall_sec", "300")] ?: "5 دقايق"
-    fun secOf(label: String): String = secNames.entries.firstOrNull { it.value == label }?.key ?: "300"
 
     private fun metered(c: Context): Boolean = try {
         (c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered
@@ -94,10 +92,6 @@ object AppWall {
         val wait = if (fixed() || !f.exists()) 0L else (everyMs() - (System.currentTimeMillis() - f.lastModified())).coerceAtLeast(0L)
         h.postDelayed(loop, wait)
     }
-
-
-    /** (v772) هل الأكتفيتي دي هي اللي ماسكة الخلفية دلوقتي؟ (لانشر الموبايل بيرجّعها لنفسه لما Main/المتصفح يمسكوها وبعدين نرجع للرئيسية) */
-    fun ownedBy(a: Activity): Boolean = actRef?.get() === a
 
     /** زرار "غيّر الخلفية دلوقتي". */
     fun nextNow(a: Activity) {

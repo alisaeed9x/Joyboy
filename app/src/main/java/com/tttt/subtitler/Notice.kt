@@ -44,12 +44,6 @@ object Notice {
         return if (id > 0) a.resources.getDimensionPixelSize(id) else 0
     }
 
-    /** (v603) خلفية كبسولة التلفزيون: لون الكارت شبه شفاف + حد رفيع + نص دايري كامل (بتتحسب على الحجم الفعلي عن طريق cornerRadius كبير) */
-    private fun tvCapsuleBg(th: Theme, radiusPx: Float, strokePx: Int): android.graphics.drawable.GradientDrawable =
-        android.graphics.drawable.GradientDrawable().apply {
-            setColor((th.card and 0x00FFFFFF) or 0xF2000000.toInt()); setStroke(strokePx.coerceAtLeast(1), th.border); cornerRadius = radiusPx
-        }
-
     /** (v606) ألوان كبسولة التلفزيون على طريقة One UI: سطح غامق/فاتح شبه شفاف مشتق من السمة + نص بتباين مضمون (فاتح على الغامق وغامق على الفاتح) */
     private class TvLook(val fill: Int, val stroke: Int, val fg: Int, val sub: Int, val btnFill: Int, val btnFg: Int, val dot: Int)
     private fun mix(a: Int, b: Int, t: Float): Int {
@@ -237,7 +231,6 @@ object Notice {
     }
 }
 
-
 /**
  * (v217) سجل الإشعارات: كل Notice.show بيتسجّل هنا (الأحدث الأول). لو شاشة المشغّل فاتحة (attach) الإشعار مابيطلعش عايم،
  * وبيظهر كمثلث ▲ أحمر شفاف جنب عدّاد الجمل، ولمسة عليه بتفتح قايمة منسدلة بالإشعارات. برّه المشغّل (الإعدادات مثلًا) الإشعار العايم زي ما هو.
@@ -275,7 +268,6 @@ object NoticeLog {
     fun list(): List<Item> = synchronized(items) { ArrayList(items) }
     fun clear() { synchronized(items) { items.clear() }; val f = onChange; if (f != null) main.post { try { f() } catch (_: Throwable) {} } }
 }
-
 
 /**
  * (v680) كبسولة تقدم الإرسال: بتنزل من فوق أول ما تبعت ملفات للتلفزيون (من غير شاشات/أكواد/أرقام) وفيها اسم + شريط تقدم + نسبة،

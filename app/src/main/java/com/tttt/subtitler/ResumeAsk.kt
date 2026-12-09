@@ -42,22 +42,6 @@ object ResumeAsk {
         return "f:$u"
     }
 
-    /** مكان وقوف صالح للفيديو المحلي (بين ٥ث وقبل النهاية بـ٤ث)، أو 0 لو مفيش — للموبايل قبل ما يبعت الفيديو للتلفزيون */
-    fun savedMs(a: Activity, lu: String): Long {
-        try {
-            if (lu.isBlank()) return 0L
-            val id = localVid(a, lu)   // (v1105 Y5) كانت MtTranslate.joyVid
-            var pos = 0L
-            val s = Cfg.p.getString("lastpos", "") ?: ""
-            val i = s.indexOf('\t')
-            if (i > 0 && s.substring(0, i) == id) pos = s.substring(i + 1).toLongOrNull() ?: 0L
-            var durMs = 0L
-            val r = try { Recents.parse(java.io.File(a.filesDir, "recent.json").readText()).firstOrNull { it.id == id } } catch (_: Throwable) { null }
-            if (r != null) { durMs = (r.durSec * 1000.0).toLong(); if (pos <= 5000L) pos = (r.posSec * 1000.0).toLong() }
-            return if (pos > 5000L && (durMs <= 0L || pos < durMs - 4000L)) pos else 0L
-        } catch (_: Throwable) { return 0L }
-    }
-
     fun dismiss() {
         try { tick?.let { h.removeCallbacks(it) } } catch (_: Throwable) {}
         tick = null

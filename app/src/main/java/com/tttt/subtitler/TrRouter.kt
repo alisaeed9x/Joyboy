@@ -43,9 +43,6 @@ object TrRouter {
         return out
     }
 
-    /** هل المترجم ده يشتغل من غير نت؟ */
-    fun isOffline(id: String): Boolean = id == "mlkit"
-
     /** ملاحظة حالة الاختيار في السؤال (مثلًا: حزمة ML Kit مش منزّلة) */
     fun statusNote(id: String): String = when (id) {
         "mlkit" -> if (MlKitTr.packReady("ar")) "أوفلاين · الحزم جاهزة" else "أوفلاين · ⚠ حزمة العربي مش منزّلة — من مركز الموديلات"

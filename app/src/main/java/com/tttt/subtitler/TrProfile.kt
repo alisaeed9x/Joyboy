@@ -45,9 +45,6 @@ object TrProfile {
 
     fun mode(): Int = try { modeOf(kind(), Cfg.str("conv_dialect", ""), Cfg.str("lang", "فصحى")) } catch (_: Throwable) { MSA }
 
-    /** (v1100) T2b: هل المستخدم اختار لهجة صريحة؟ — الشدة وقتها لازم تشتغل حتى لو السلايدر سريع (toneB بتاع المحرك) */
-    fun forcesTone(): Boolean = try { mode() == DIA } catch (_: Throwable) { false }
-
     fun dialects(): List<String> = TrWizard.dialects.filter { it != "فصحى" }
 
     /** اللهجة الحالية لو فيه، وإلا أوتوماتيك من لغة الكيبورد/النظام */
@@ -87,11 +84,6 @@ object TrProfile {
         }
     }
 
-    fun setDegree(g: String) { if (g in degrees) Cfg.put("tone_strength", g) }
-
-    /** الشدة بتأثر لما الأسلوب مش «حرفي» (الأسلوب الحرفي بيطفّي بلوك الأسلوب كله) */
-    fun styleIsLiteral(): Boolean = Cfg.str("tone_style", "") == "حرفي"
-
     // ===== الحفظ =====
     private fun cur(k: String): String = when (k) {
         "tr_kind" -> kind()
@@ -114,7 +106,6 @@ object TrProfile {
 
     /** فيه فرق بين الإعدادات الحالية والمحفوظة؟ */
     fun dirty(): Boolean = hasSaved() && keys.any { cur(it) != Cfg.str("trp_$it", "") }
-
 
     /**
      * بيطبّق المحفوظ على الإعدادات الشغّالة (مع كل فيديو جديد). بيرجّع true لو غيّر حاجة.

@@ -219,3 +219,7 @@ Stages 1-5 as in DECISIONS.md. Quick-fix candidates (F05, F12, F13) are folded i
 ## 6م (v1763) — قراءة الهاردسب أوفلاين في القسم البصري (علي ١:٢٦ص)
 - القرار: المحرك بصري (imageIn) مش صوتي. المالك الواحد للمواضع/الدمج/الفلتر: VisualMode (band + boxes). المحرك بيقرا الشبكة بس (هندسة VisualMode.buildGrid ثابتة: لو اتغيّرت لازم EngFrameText يتحدّث).
 - ما اتجرّبش على جهاز.
+
+## v1797 (2026-12-09) — قرار: تسريبات «دوال قرار بلا مُنادٍ» بتاعة المحلّل الليلي
+
+المحلّل الليلي اقترح توصيل أو حذف: TrPure.startDecision + mayClearBeforeStart + transOnlyAfterExplicitStart + oldRunPolicy + sectionEnforce + tvVisionSwitch + engineHeld/canKeepHidden/replaceSavesCopy/replaceClears (١٠ دوال بلا مُنادٍ إنتاج، عليها تستات TrPureTable) + CareApps.grantedSensitiveCount + LearnBackup.unbundle. القرار: **لا توصيل ولا حذف الليلة** — الدوال دي جزء من إعادة الهيكلة المرحلية الموثقة في الملف ده (Stages 0-5، آخرها v1780)، وحذفها هيخبط في شغل معماري شغال عليه عامل موازٍ، وتوصيلها يعني إعادة كتابة Player.startTranslation (أكثر دالة عليها رقع من علي، وفيها مسارات hy/redo/pendingBegin/fullyDone مش مغطاة في نموذج startDecision) من غير اختبار جهاز وعلي نايم. التوصيل لصاحب المعمارية أو لما علي يصحى. PlayerLogic وCoverage مش ميتين أصلًا (مُناديين من BatchExport/ClipAudio وEngGemEngine). الكود الميت تمامًا (٦١ دالة + مفاتيح + موارد) اتمسح فعلًا في v1795-v1797.

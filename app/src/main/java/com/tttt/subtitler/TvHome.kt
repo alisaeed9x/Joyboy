@@ -197,7 +197,6 @@ class TvActivity : Activity() {
         }
     }
 
-
     /** (v598 م3) باك الأيقونات — مستقل عن سكِن الواجهة: التبديل حي وبيتطبّق على أي سكِن */
     private val iconPackRepaint: () -> Unit = { if (!isDestroyed && !isFinishing) IconPackUi.repaint(this) }
     private fun iconPackDialog() = IconPackUi.show(this) { if (!isFinishing && !isDestroyed && curTab == -1) showAppearance() }
@@ -1076,7 +1075,6 @@ class TvActivity : Activity() {
             .setNegativeButton("إلغاء", null).show()
     }
 
-
     // ===== (v506) خلفيات اللانشر: 3 مدمجة (طبيعة) + صور من الإنترنت (Picsum أو صورة اليوم من Bing — من غير مفتاح) =====
     private lateinit var wallView: ImageView
     private lateinit var wallScrim: View
@@ -1232,7 +1230,6 @@ class TvActivity : Activity() {
             if (i <= 3) refreshAppearance()   // (v606) القيمة الجديدة تظهر في صفحة المظهر
         }.setNegativeButton("إغلاق", null).show()
     }
-
 
     // ===== (v507) حجم الواجهة: تلقائي حسب الشاشة + ضبط يدوي =====
     private fun scaleDialog() {
@@ -2034,8 +2031,6 @@ class TvActivity : Activity() {
         content.removeAllViews()
         content.addView(sectionTitle("🎨 المظهر"))
         class Opt(val title: String, val value: () -> String, val act: () -> Unit)
-        fun cyc(key: String, def: String, vals: List<String>): () -> Unit = { val i = vals.indexOf(Cfg.str(key, def)); Cfg.put(key, vals[(i + 1).mod(vals.size)]) }
-        fun tog(key: String, def: String): () -> Unit = { Cfg.put(key, if (Cfg.str(key, def) == "0") "1" else "0") }
         fun onOff(key: String, def: String) = if (Cfg.str(key, def) == "0") "مقفول" else "شغّال"
         val iconSizes = listOf("64", "76", "86", "100", "116", "132")
         val liftNames = listOf("بدون", "خفيف", "متوسط", "عالي")
@@ -2885,10 +2880,6 @@ class TvActivity : Activity() {
     // (v576) صف يوتيوب زي تاب الاشتراكات في الموبايل: فيد الاشتراكات الرسمي من حسابك الأول (كل آخر الفيديوهات مش «الجديد بس»)، والـRSS احتياطي
     private val ytRowItems: List<NpItem> get() = YtFeedStore.subs + YtFeedStore.home   // (v929) اشتراكات ثم رئيسية — من MeeTube على الموبايل
     private var ytRowAt = 0L
-
-    @Suppress("UNUSED_PARAMETER")
-    private fun ytRowLoad(subs: List<NpItem>, force: Boolean = false, quick: Boolean = false): List<NpItem> = emptyList()   // (v889) فيد الاشتراكات القديم اتمسح
-
 
     // ===== (v635) قايمة يوتيوب العمودية للسكنات اللي يوتيوب فيها تاب لوحده =====
     private var ytCont: Any? = null

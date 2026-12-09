@@ -28,8 +28,6 @@ object TrState {
         val c = EngineRegistry.cfg()
         return listOf("lang", "style", c.key("model"), "conv_dialect", "tone_style", "tone_strength", EngineRegistry.KEY, "tr_method", c.key("fastmode"), c.key("tr_bal"), "tr_kind", SRC_KEY, "songskip", HY_V) + EngineRegistry.ALL.flatMap { pl -> pl.choices.map { EngineCfg(pl.id).key(it.key) } + pl.textSettings.map { EngineCfg(pl.id).key(it.key) } + listOf(EngineCfg(pl.id).key("vkeys"), EngineCfg(pl.id).key("vmodel")) }
     }
-    /** لقطة نصية لكل المفاتيح دي: المقارنة قبل/بعد شاشة الإعدادات بتقول فيه تغيير ولا لأ */
-    fun settingsSnapshot(): String = armKeys().joinToString("|") { k -> try { Cfg.str(k, "\uFFFD") } catch (_: Throwable) { "\uFFFD" } }
 
     /** (v1780) لقطة إعدادات مسار واحد: تغييرها والمسار شغّال = سؤال جوه كارت المسار ده بس */
     fun laneSnapshot(lane: String): String {
@@ -58,11 +56,6 @@ object TrState {
     private const val HY_V = "hy_v"
     /** المخزّن خام: فاضي = لسه ما اتحددش · «-» = بدون */
     fun hyRawV(): String = try { Cfg.str(HY_V, "") } catch (_: Throwable) { "" }
-    /** المحرك البصري المعلَّم: الافتراضي = المحرك الحالي لو بياخد صورة، وإلا أول بصري */
-    fun hyV(visualIds: List<String>, curId: String): String {
-        val r = hyRawV()
-        return if (r == "-") "" else if (r.isNotEmpty() && r in visualIds) r else if (curId in visualIds) curId else visualIds.firstOrNull() ?: ""
-    }
     fun setHyV(id: String) { Cfg.put(HY_V, id.ifEmpty { "-" }); touch(HY_V) }
 
     // ===== (v1731 — المرحلة 2b) المحرك · (v1780) tr_audio_engine_id/visual_engine_id اتشالوا: hy_v هي مالك البصري (هجرة لمرة واحدة في EngineCfg.migrate) =====

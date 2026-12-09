@@ -67,8 +67,6 @@ return n;}catch(e){return -1}})()"""
         return Regex("""/file/d/([\w-]+)""").find(u)?.groupValues?.get(1) ?: Regex("""[?&]id=([\w-]+)""").find(u)?.groupValues?.get(1)
     }
     fun isHostLink(u: String) = isMediafire(u) || isDropbox(u) || driveId(u) != null
-    /** يوتيوب وما شابه: مش بيتسحب بصفحة خلفية، بيروح للموزّع الموحّد (Links.sheet) */
-    fun needsDispatcher(u: String): Boolean = YtExtract.videoId(u) != null || hostIs(hostOf(u), "tiktok.com")
 
     /** عنصر واحد من الصفحة → تصنيف أو null (مش مهم) */
     fun classify(u: String, t: String, k: String, page: String): ScanItem? {
@@ -228,44 +226,4 @@ return n;}catch(e){return -1}})()"""
         return ext in FILE_EXT
     }
 
-    /**
-     * بيتأكد إن اللينك ملف حقيقي: GET بنطاق 0-0 (مفيش تحميل)، بيتبع التحويلات بنفسه لحد 6 (أكتر من كده = دوّامة = null)
-     * ويرجّع الرابط النهائي والاسم والحجم. على thread خلفي بس.
-     */
-    fun probeReal(u: String, ua: String, ref: String, cookieFor: (String) -> String): RealFile? {
-        var cur = u
-        for (hop in 0 until 6) {
-            val c = try { URL(cur).openConnection() as HttpURLConnection } catch (_: Throwable) { return null }
-            try {
-                c.connectTimeout = 7000; c.readTimeout = 7000; c.instanceFollowRedirects = false; c.requestMethod = "GET"
-                c.setRequestProperty("Range", "bytes=0-0")
-                c.setRequestProperty("User-Agent", ua.ifBlank { UA })
-                if (ref.isNotEmpty()) c.setRequestProperty("Referer", ref)
-                val ck = try { cookieFor(cur) } catch (_: Throwable) { "" }
-                if (ck.isNotEmpty()) c.setRequestProperty("Cookie", ck)
-                val code = c.responseCode
-                if (code in 300..399 && code != 304) {
-                    val loc = c.getHeaderField("Location")
-                    if (loc.isNullOrBlank()) return null
-                    cur = URL(URL(cur), loc).toString()
-                    continue
-                }
-                val mime = c.contentType ?: ""
-                val disp = c.getHeaderField("Content-Disposition") ?: ""
-                var len = c.contentLengthLong
-                val cr = c.getHeaderField("Content-Range")
-                val tot = cr?.substringAfter('/', "")?.trim()?.toLongOrNull()
-                if (tot != null && tot > 0) len = tot else if (code == 206) len = -1L
-                val name = nameFromDisposition(disp) ?: niceName(cur)
-                val ext = extOf(name).ifEmpty { extOf(cur) }
-                if (!realVerdict(code, mime, disp, len, ext)) return null
-                return RealFile(cur, name, len, mime.substringBefore(';').trim(), ext)
-            } catch (_: Throwable) {
-                return null
-            } finally {
-                try { c.disconnect() } catch (_: Throwable) {}
-            }
-        }
-        return null
-    }
 }

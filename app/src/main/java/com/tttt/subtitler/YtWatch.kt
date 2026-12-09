@@ -560,8 +560,6 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
         return Cfg.str("yt_fs_inplace", "1") != "0"   // (v1130) الافتراضي: التكبير جوه نفس المشغّل
     }
 
-    fun isFull(): Boolean = fsOn
-
     private fun applyFsOrient() {
         val wide = vw <= 0 || vh <= 0 || vw >= vh
         val want = if (wide) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

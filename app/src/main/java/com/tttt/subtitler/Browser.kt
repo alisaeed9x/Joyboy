@@ -1431,13 +1431,6 @@ class BrowserActivity : Activity() {
     // ===== (v647) الزرار العايم 📺① (مزامنة الأحداث CoSurf) — (v649) ② المرآة اتشالت =====
     private var coBtn1: TextView? = null
     private val coOff = 0xF2141414.toInt(); private val coOn = 0xFF2E9E5B.toInt()
-    /** لسان (كبسولة) طالع من الجنب الشمال — نفس شكل لسان التلفزيون/الكنترولر على اليمين بس مقلوب */
-    private fun coTab(t: String, onTap: () -> Unit): TextView = TextView(this).apply {
-        text = t; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
-        elevation = ui.dp(6).toFloat(); setOnClickListener { onTap() }
-        val r = ui.dp(18).toFloat()
-        background = android.graphics.drawable.GradientDrawable().apply { setColor(coOff); cornerRadii = floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f); setStroke(ui.dp(1), 0x66FFFFFF) }
-    }
     private fun coTint(b: TextView?, on: Boolean) { (b?.background as? android.graphics.drawable.GradientDrawable)?.setColor(if (on) coOn else coOff) }
     private fun refreshCoBtns() { coTint(coBtn1, CoSurf.on) }
     /** على التلفزيون: افتح نفس الرابط في التبويب الحالي (بنفس الـUA بتاع الموبايل عشان الصفحة تطلع بنفس الشكل) */
@@ -2469,7 +2462,6 @@ class BrowserActivity : Activity() {
         } catch (e: Throwable) { LogStore.err("Browser:badgeTap", e); showList() }
     }
 
-
     // ===== (v801) الشريط فوق الشريط السفلي (موبايل): كل الأزرار العايمة اتجمّعت هنا =====
     private fun stripBtn(t: String, sp: Float = 18f, w: Int = 40, onTap: () -> Unit): TextView = IconTextView(this).apply {
         text = t; textSize = sp; gravity = Gravity.CENTER; setTextColor(Color.WHITE); includeFontPadding = false
@@ -3284,7 +3276,6 @@ class BrowserActivity : Activity() {
             }
         }.apply { isDaemon = true }.start()
     }
-
 
     private fun leaveCustom() {
         val v = customView ?: return

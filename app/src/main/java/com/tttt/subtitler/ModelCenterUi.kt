@@ -433,38 +433,6 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     // ── قسم قابل للطي ──
-    private fun secView(s: Sec): View {
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val head = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6))
-        }
-        val title = ui.text(s.name, 15f, th.text, true)
-        head.addView(title, LinearLayout.LayoutParams(-2, -2))
-        val updChip = chip("⬆ تحديث", 0xFFE0B45C.toInt(), 0xFF241C0A.toInt())
-        head.addView(updChip, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(7) })
-        val summ = ui.text("", 11f, th.muted)
-        head.addView(summ, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
-        val arrow = ui.text("▾", 14f, th.muted, true)
-        head.addView(arrow)
-        col.addView(head)
-        val grid = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        col.addView(grid)
-        fun paint() {
-            val (t, c) = secSummary(s)
-            summ.text = t; summ.setTextColor(c)
-            updChip.visibility = if (s.entries.any { ModelDl.state(it.id).updAvail }) View.VISIBLE else View.GONE
-            val open = s.key !in collapsed
-            arrow.text = if (open) "▾" else "‹"
-            grid.visibility = if (open) View.VISIBLE else View.GONE
-        }
-        head.setOnClickListener { toggleColl(s) }
-        val es = s.entries.sortedBy { it.approxMb }
-        for (e2 in es) grid.addView(modelCard(e2, s.tint), lp(-1, -2, 10))   // (v1600) صف واحد لكل كارت بشكل التصميم المعتمد
-        painters.add { paint() }
-        paint()
-        return col
-    }
 
     // ── (v1681 — الموكاب المعتمد من علي) تابين: المحركات | الأدوات الذكية + شريط «يحتاج انتباه» + تايلز اللغات ──
     private var tab = 0

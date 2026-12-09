@@ -84,15 +84,6 @@ object PermAsk {
         { act.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg(act))) }, onGranted, onSkip
     )
 
-    /** «تعديل إعدادات النظام» — لأي ميزة بتغيّر إعداد في النظام (سطوع/رنّات...) */
-    fun systemSettings(act: Activity, feature: String, onGranted: () -> Unit, onSkip: () -> Unit) = ask(
-        act, "⚙ تعديل إعدادات النظام",
-        "التعديل ده ($feature) محتاج إذن «تعديل إعدادات النظام».",
-        HOW, "افتح الإعدادات", "لا، مش دلوقتي",
-        { Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(act) },
-        { act.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, pkg(act))) }, onGranted, onSkip
-    )
-
     /** «إدارة كل الملفات» — إعادة تسمية/نقل/حذف الفيديوهات من غير ما النظام يسألك كل مرة */
     fun allFiles(act: Activity, onGranted: () -> Unit, onSkip: () -> Unit) = ask(
         act, "📁 إدارة كل الملفات",

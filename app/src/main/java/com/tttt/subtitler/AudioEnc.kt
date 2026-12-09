@@ -54,40 +54,11 @@ object AudioEnc {
         return r
     }
 
-
     private fun isWav(b: ByteArray) = b.size > 46 && b[0] == 'R'.code.toByte() && b[1] == 'I'.code.toByte() && b[2] == 'F'.code.toByte() && b[3] == 'F'.code.toByte()
 
     private fun freqIdx(rate: Int): Int = when (rate) {
         96000 -> 0; 88200 -> 1; 64000 -> 2; 48000 -> 3; 44100 -> 4; 32000 -> 5; 24000 -> 6
         22050 -> 7; 16000 -> 8; 12000 -> 9; 11025 -> 10; 8000 -> 11; else -> -1
-    }
-
-    /**
-     * (v1582) ترميز WAV ← AAC مباشرة جوه حاوية m4a في مسار واحد (MediaCodec + MediaMuxer) — بدل ترميز ADTS ثم تغليف يدوي بـtoM4a.
-     * السبب: تغليف toM4a اليدوي (parse ADTS + csd-0 مركّب يدوي + ByteBuffer.wrap بأوفست) كان ممكن يطلّع m4a معيوب على بعض الأجهزة/المحاكيات ← جروك يفكّه ضوضاء ← هلوسة «you»/«أنت».
-     * هنا الحاوية والـcsd والتوقيتات كلها من الـMediaMuxer الرسمي — مفيش تغليف يدوي خالص. null = فشل (الطالب بيرجع للمسار القديم/WAV).
-     */
-    /** (v1587) forceBr>0 = ترميز إجباري بالمعدل ده حتى في وضع NORMAL (٣٢kbps لباتشات جروك الطويلة) */
-    fun packM4a(wav: ByteArray, forceBr: Int = 0): Packed? {
-        if (!isWav(wav)) return null
-        if (forceBr <= 0 && (preset() == NORMAL || lossless.get() == true)) return null
-        val ctx = TrWizard.appCtx ?: return null
-        val tries = if (forceBr > 0) intArrayOf(forceBr) else if (preset() == LOW) intArrayOf(32000) else if (goodBr > 0) intArrayOf(goodBr) else LADDER
-        for (br in tries) {
-            for (soft in listOf(false, true)) {
-                try {
-                    val f = java.io.File(ctx.cacheDir, "gq_" + System.nanoTime() + ".m4a")
-                    val b = aacM4a(wav, br, soft, f)
-                    if (b != null && b.size > 64 && keepAudio()) {   // (v1589) دليل CI: احتفظ بآخر m4a + wav الأصل في files/ عشان رنر Actions يفحصهم
-                        try { f.copyTo(java.io.File(ctx.filesDir, "last_chunk.m4a"), true) } catch (_: Throwable) {}
-                        try { java.io.File(ctx.filesDir, "last_chunk.wav").writeBytes(wav) } catch (_: Throwable) {}
-                    }
-                    try { f.delete() } catch (_: Throwable) {}
-                    if (b != null && b.size > 64 && b.size < wav.size * 0.8) return Packed(b, "audio/mp4", wav.size)
-                } catch (_: Throwable) {}
-            }
-        }
-        return null
     }
 
     /** (v1589) وضع اختبار CI بس: الاحتفاظ بآخر مقطع مترمّز — مفعّل من prefs المحاكي (test_keep_audio)، مقفول تمامًا عند أي مستخدم */
@@ -242,7 +213,6 @@ object AudioEnc {
         return if (b.size < 64) null else Packed(b, "audio/aac", wav.size)
     }
 }
-
 
 /**
  * (v1067) أدوات صوت صغيرة للوضع السريع (WAV 16kHz mono PCM16): تسريع من غير تغيير النغمة (WSOLA)، قص صمت الأطراف، وقص جزء.

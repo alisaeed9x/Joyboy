@@ -80,20 +80,6 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private var moreAnim: android.animation.ValueAnimator? = null
     private class MoreItem(val emoji: String, val label: String, val on: Boolean, val longPress: (() -> Unit)? = null, val tap: () -> Unit) { var badge = 0 }
 
-    private fun moreCell(act: Activity, mi: MoreItem, w: Int): View = LinearLayout(act).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, ui.dp(3), 0, ui.dp(2))
-        val ic = IconTextView(act).apply { text = mi.emoji; textSize = 16f; gravity = Gravity.CENTER; includeFontPadding = false }
-        val lb = ui.text(mi.label, 11f, if (mi.on) th.primary else (if (tinted) 0xAAFFFFFF.toInt() else th.text), true).apply { gravity = Gravity.CENTER; setSingleLine() }
-        addView(ic, LinearLayout.LayoutParams(ui.dp(38), ui.dp(20)))
-        addView(lb, LinearLayout.LayoutParams(-2, -2))
-        layoutParams = LinearLayout.LayoutParams(w, ui.dp(56))
-        Glass.pressable(this)
-        setOnClickListener { mi.tap() }
-        val lpress = mi.longPress
-        if (lpress != null) setOnLongClickListener { lpress(); true }
-    }
-
-
     private fun animateMore(open: Boolean) {
         val host = moreHost ?: return
         moreOpen = open
@@ -112,7 +98,6 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     /** (v855) «المزيد» بقى شبكة مربعات فيها كل الأقسام والميزات (بدل الصف التاني اللي كان بينزلق) */
     private fun toggleMore(act: Activity) { moreSheet(act) }
     private fun collapseMore() { if (moreOpen) animateMore(false) }
-
 
     /** (v855) كل الأقسام والميزات مجمّعة في مجموعات (اسم المجموعة ← مربعاتها) */
     private fun moreGroups(act: Activity): List<Pair<String, List<MoreItem>>> {

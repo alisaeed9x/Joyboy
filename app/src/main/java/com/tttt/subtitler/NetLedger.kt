@@ -81,7 +81,6 @@ object NetLedger {
     private val fileScope = ThreadLocal<String?>()
 
     private fun dayOf(ms: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ms))
-    fun timeOf(ms: Long): String = if (ms <= 0L) "—" else SimpleDateFormat("HH:mm", Locale.US).format(Date(ms))
     fun dateTimeOf(ms: Long): String = if (ms <= 0L) "—" else SimpleDateFormat("MM/dd HH:mm", Locale.US).format(Date(ms))
 
     // ===================== بداية التشغيل =====================
@@ -213,7 +212,6 @@ object NetLedger {
             }
         } catch (_: Throwable) { return OTHER }
     }
-    fun transportLabel(t: Int = transport()) = when (t) { WIFI -> "📶 واي فاي"; MOBILE -> "📱 داتا الموبايل"; else -> "⛔ مفيش نت / أخرى" }
 
     // ===================== العدّ =====================
     @Volatile var lastBps = 0L

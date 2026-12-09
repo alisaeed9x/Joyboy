@@ -18,7 +18,6 @@ object SongId {
     private const val CLIP_SEC = 12.0
 
     fun token(): String = Cfg.str("audd_token", "").trim()
-    fun saveToken(t: String) = Cfg.put("audd_token", t.trim())
 
     /** الاسم المحفوظ يدويًا لأغنية (من نتيجة التعرف) — "العنوان\u0001الفنان" */
     fun override(id: Long): Pair<String, String>? {
@@ -34,39 +33,9 @@ object SongId {
     }
     /** (v331) الألبوم بالصيغة التانية — "" لو مش معروف */
     fun albumLat(id: Long): String = Cfg.str("malbumlat_$id", "")
-    /** (v300) الصيغة الإنجليزية بس (من غير ما نلمس الاسم) — لو اتجابت بعد حفظ الاسم */
-    fun saveAlt(id: Long, t: String, a: String) { Cfg.put("mlat_$id", if (t.isBlank() && a.isBlank()) "" else t.trim() + "\u0001" + a.trim()) }
     /** (v306) مفاتيح الطلبات النصية الصغيرة (ألبوم/تصحيح/صيغة إنجليزي): مفتاح الصور/الوضع البصري الأول (لوحده)، وبعده الأساسية — فمفاتيح السماع الأساسية بتفضل فاضية للمقاطع */
     fun textKeys(): List<String> = EngineRegistry.llm()?.keys(true) ?: emptyList()
     fun hasArabic(s: String) = Regex("[\\u0600-\\u06FF]").containsMatchIn(s)
-
-    /**
-     * (v300) اسم الأغنية والمغني بحروف إنجليزية (الكتابة الرسمية في Spotify/YouTube Music لو معروفة، وإلا نقل حروف) —
-     * عشان LRCLIB والبوستر يلاقوها. طلب نصي صغير لالمحرك (من غير صوت). على خيط خلفية؛ بيرجّع ("","") لو فشل.
-     */
-    fun latinize(title: String, artist: String, onDone: (String, String) -> Unit) {
-        Thread {
-            var lt = ""; var la = ""
-            try {
-                val llm = EngineRegistry.llm()
-                val keys = if (llm == null) emptyList() else textKeys()
-                val p = "The song title and the singer name below are written in Arabic. Write the SAME song and the SAME singer in English letters exactly the way they are officially written on Spotify / Apple Music / YouTube Music if you know that spelling; otherwise use a standard transliteration (do NOT translate the meaning, and do NOT change who the singer is). " +
-                    "If a field is empty or already in English letters, return it as it is.\nTitle: \"$title\"\nSinger: \"$artist\"\n" +
-                    "Output one JSON object only, no markdown: {\"title_latin\":\"\",\"artist_latin\":\"\"}"
-                for (k in keys.take(3)) {
-                    try {
-                        val r = llm!!.call(k, LlmReq(p, null, 600, 0.0, json = true, light = true))
-                        val j = parseJson(r.text)
-                        if (j != null) {
-                            lt = j.optString("title_latin").trim(); la = j.optString("artist_latin").trim()
-                            if (lt.isNotEmpty() || la.isNotEmpty()) break
-                        }
-                    } catch (_: Throwable) {}
-                }
-            } catch (e: Throwable) { LogStore.err("songid-latin", e) }
-            onDone(lt, la)
-        }.apply { isDaemon = true }.start()
-    }
 
     /**
      * (v305) تصحيح/إكمال المعلومات بطلب نصي لالمحرك: الحقول اللي اليوزر قال إنها صح (مش معلّمة غلط) هي الحقيقة المرجعية،
@@ -275,7 +244,6 @@ object SongId {
         else onDone(best, "")
     }
 
-
     /** مقطع كبير حوالين startSec، وبيجرّب أول المسار لو طلع صامت. null لو مفيش صوت */
     private fun loadWindow(app: Context, t: Track, startSec: Double): WavChunk? {
         val src = YtAudio.src(app, t)
@@ -287,7 +255,6 @@ object SongId {
             return if (w == null || w.silent) null else w
         } finally { try { src.close() } catch (_: Throwable) {} }
     }
-
 
     private const val B = "----SubtitlerBoundary7MA4YWxk"
     private fun multipart(token: String, data: ByteArray, name: String, mime: String): ByteArray {

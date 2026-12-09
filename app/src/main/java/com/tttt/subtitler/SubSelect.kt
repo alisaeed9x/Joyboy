@@ -82,13 +82,6 @@ object SubSel {
         return sl.isNotEmpty() && (sl.contains(vl) || vl.contains(sl))
     }
 
-    /** أكتر من ملف ومفيش اختيار صالح محفوظ ← لازم نسأل المستخدم (مفيش اختيار تلقائي صامت) */
-    fun needsChoice(ctx: Context, u: Uri, all: List<File>): Boolean {
-        if (all.size < 2) return false
-        val c = choice(ctx, u)
-        return !(c == NONE || (c.isNotEmpty() && all.any { it.absolutePath == c }))
-    }
-
     /** نسخ ملف مختار من بره لفولدر التطبيق وإرجاعه (أحدث ملف فبيبقى الأول). null = مش ترجمة صالحة */
     fun importFrom(ctx: Context, u: Uri, src: Uri): File? {
         return try {

@@ -489,8 +489,6 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     // ===================== السطور: بحث وتعديل =====================
-    /** (v1032) نقطة دخول للاستوديو: نفس شاشة السطور بالظبط لعنصر مبني من دوكيومنت */
-    fun openLines(x: TrLib.Item) = showLines(x)
 
     private fun showLines(x: TrLib.Item) {
         val sv = TrLib.loadSaved(act, x.id)

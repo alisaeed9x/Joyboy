@@ -168,7 +168,6 @@ class BrowserSaver(private val act: BrowserActivity, private val frame: FrameLay
     // ===== (v785) إعدادات DATA & PERFORMANCE =====
     /** مفيش اختيار صريح = بيتبع مستوى التوفير (قبل كده: التوفير الذكي/الأقصى بيمنع التشغيل التلقائي) */
     private fun autoplayAllowed(lv: Int): Boolean = if (p.contains("sv_autoplay")) p.getBoolean("sv_autoplay", true) else lv < SMART
-    private fun preloadAllowed(): Boolean = when (p.getString("sv_pre", "meta")) { "always" -> true; "off" -> false; else -> net == N_WIFI && !metered }
     /** (v1160) سكريبت التحميل المسبق للمستوى الحالي: null = من غير تقييد */
     private fun preloadJs(): String? = when (p.getString("sv_pre", "meta")) { "always" -> null; "off" -> JS_NOPRE; "wifi" -> if (net == N_WIFI && !metered) null else JS_NOPRE; else -> if (net == N_WIFI && !metered) null else JS_NOPRE_META }
     private fun bgRestrict(): Boolean = when (p.getString("sv_bg", "cell")) { "always" -> true; "off" -> false; else -> net == N_CELL }
@@ -842,7 +841,6 @@ class BrowserSaver(private val act: BrowserActivity, private val frame: FrameLay
         })
         d = ui.sheet(act, "📶 استهلاك الداتا", listOf<View>(ScrollView(act).apply { addView(col) })); d.show()
     }
-
 
     // ===== (v789) إيه اللي بياكل النت؟ =====
     private val reqCnt = java.util.concurrent.ConcurrentHashMap<String, Int>()   // "idالتبويب|الموقع" ← عدد الطلبات

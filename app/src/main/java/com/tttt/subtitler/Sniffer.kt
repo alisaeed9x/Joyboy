@@ -305,7 +305,6 @@ object YtExtract {
         fun optsJson(): String { val a = JSONArray(); for (o in opts) a.put(JSONObject().put("l", o.label).put("u", o.url).put("a", o.audio ?: "").put("h", o.h)); return a.toString() }
     }
 
-    fun cachedPick(id: String, maxH: Int = 0): Pick? = null
     fun clearPicks() { MtYt.clearCache() }
 
     fun fetchPick(id: String, maxH: Int = 0, fresh: Boolean = false): Pick? {
