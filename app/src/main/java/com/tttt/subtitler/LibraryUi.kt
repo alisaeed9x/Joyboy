@@ -1261,6 +1261,9 @@ class LibraryUi(
         items += "📋 نسخ اسم الفيديو" to {   // (v1822) نسخ الاسم بدل ما تكتبه بالإيد
             try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("name", vi.title)); toastMsg("📋 اتنسخ الاسم") } catch (_: Exception) {}
         }
+        items += "📋 نسخ مسار الملف" to {   // (v1826) المسار الكامل — مفيد لو هتشغّله في برنامج تاني أو تبعته
+            try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("path", vi.uri)); toastMsg("📋 اتنسخ المسار") } catch (_: Exception) {}
+        }
         items += (if (vi.videoId in favs) "⭐ شيل من المفضلة" else "⭐ ضيف للمفضلة") to { if (vi.videoId in favs) favs.remove(vi.videoId) else favs.add(vi.videoId); saveFavs(); render() }
         items += "🌟 قيّم: ★★★★★" to { rates[vi.videoId] = 5; saveRates(); render() }
         items += "🌟 قيّم: ★★★★" to { rates[vi.videoId] = 4; saveRates(); render() }

@@ -985,8 +985,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v1825) المحفوظات: تصدير كملف نصي + تفريغ — من «أنت» لأن المحفوظات مالهاش شريط أدوات خاص
         if (saved.isNotEmpty()) {
             rows.add(yrow("📤 صدّر المحفوظات كملف", saved.size.toString() + " فيديو — ملف نصي بالعنوان واللينك في التنزيلات", "!expsaved"))
+            rows.add(yrow("📋 انسخ كل لينكات المحفوظات", saved.size.toString() + " لينك في الحافظة مرة واحدة", "!copysaved"))
+            rows.add(yrow("🔀 اخلط ترتيب المحفوظات", "بيرتّب المحفوظات عشوائي — عشان تشوف حاجة غير اللي فوق", "!shufflesaved"))
             rows.add(yrow("🧹 فرّغ المحفوظات", "بيمسح المحفوظات بس — سجل المشاهدة مش بيتأثر", "!clearsaved"))
         }
+        if (hist.isNotEmpty()) rows.add(yrow("📤 صدّر سجل المشاهدة كملف", hist.size.toString() + " فيديو — ملف نصي بالعنوان واللينك", "!exphist"))
         rows.add(yrow("⚙ إعدادات يوتيوب", "الجودة · حفظ السجل · المسح", "!set"))
         if (lite) rows.add(yrow("⚙ إعدادات المشغّل والتطبيق", "الترجمة · شكل الترجمة · المظهر · الخلفية · الأمان", "!setall"))   // (v475) اللايت: «أنا» و«الإعدادات» مدموجين
         bind(St("👤 أنت", 4, rows, null, null, null, null, null, ""))
@@ -1159,7 +1162,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             "!saved" -> showLocal(3, true)
             "!dl" -> openDownloads()
             "!expsaved" -> exportSaved()
+            "!copysaved" -> copyAllSaved()
+            "!shufflesaved" -> shuffleSaved()
             "!clearsaved" -> clearSaved()
+            "!exphist" -> exportHist()
             "!login" -> startLogin()
             "!set" -> settings()
             "!setall" -> (act as? MainActivity)?.openSettingsRoot()
@@ -1829,6 +1835,46 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val p = saveText(nm, txt.toString())
         if (p == null) Notice.show(act, "⚠ مقدرتش أكتب الملف في التنزيلات", 2600L)
         else { LogStore.add("📤 المحفوظات اتصدّرت: " + p); Notice.show(act, "📤 اتصدّر: " + p, 3200L) }
+    }
+
+    /** (v1826) 📋 كل لينكات المحفوظات في الحافظة مرة واحدة */
+    private fun copyAllSaved() {
+        val l = YtStore.read(YtStore.SAVED)
+        if (l.isEmpty()) { Notice.show(act, "مفيش محفوظات تنسخ", 2000L); return }
+        val txt = l.joinToString("\n") { v -> if (v.kind == 1) v.channelUrl else if (v.url.startsWith("http")) v.url else YtNp.watchUrl(v.id) }
+        try {
+            (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                .setPrimaryClip(android.content.ClipData.newPlainText("saved", txt))
+            LogStore.add("📋 اتنسخ " + l.size + " لينك من المحفوظات")
+            Notice.show(act, "📋 اتنسخ " + l.size + " لينك", 2200L)
+        } catch (e: Throwable) { LogStore.err("Yt:copyAllSaved", e); Notice.show(act, "⚠ مقدرتش أنسخ — " + (e.message ?: e.javaClass.simpleName).take(60), 2600L) }
+    }
+
+    /** (v1826) 🔀 خلط ترتيب المحفوظات — بيتحفظ في الترتيب الجديد */
+    private fun shuffleSaved() {
+        val l = YtStore.read(YtStore.SAVED)
+        if (l.size < 2) { Notice.show(act, "محتاج فيديوهين على الأقل عشان أخلط", 2200L); return }
+        val sh = l.shuffled()
+        YtStore.write(YtStore.SAVED, sh)
+        LogStore.add("🔀 ترتيب المحفوظات اتخلط (" + sh.size + ")")
+        Notice.show(act, "🔀 الترتيب اتخلط", 1800L)
+        openYou()
+    }
+
+    /** (v1826) 📤 سجل المشاهدة كملف نصي — نفس مسار تصدير المحفوظات */
+    private fun exportHist() {
+        val l = YtStore.read(YtStore.HIST)
+        if (l.isEmpty()) { Notice.show(act, "السجل فاضي", 2000L); return }
+        val txt = StringBuilder()
+        txt.append("# سجل المشاهدة — Joyboy\n# ").append(l.size).append(" فيديو\n\n")
+        for (v in l) {
+            txt.append(v.title).append('\n')
+            txt.append(if (v.kind == 1) v.channelUrl else if (v.url.startsWith("http")) v.url else YtNp.watchUrl(v.id)).append('\n').append('\n')
+        }
+        val nm = "joyboy-history-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".txt"
+        val p = saveText(nm, txt.toString())
+        if (p == null) Notice.show(act, "⚠ مقدرتش أكتب الملف في التنزيلات", 2600L)
+        else { LogStore.add("📤 سجل المشاهدة اتصدّر: " + p); Notice.show(act, "📤 اتصدّر: " + p, 3200L) }
     }
 
     /** (v1825) 🧹 تفريغ المحفوظات — بتأكيد، وبيسيب سجل المشاهدة زي ما هو */
