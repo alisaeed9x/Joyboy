@@ -1530,6 +1530,9 @@ class BrowserActivity : Activity() {
                 if (txt.length < 200) { Notice.show(this, "الصفحة دي مافيهاش مقال مناسب لوضع القارئ", 2600L); return@evaluateJavascript }
                 val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(18), ui.dp(14), ui.dp(18), ui.dp(18)) }
                 col.addView(ui.text(tab.title.ifBlank { "📖 وضع القارئ" }, 18f, th.primary, true).apply { setPadding(0, 0, 0, ui.dp(10)) })
+                col.addView(ui.button("📋 نسخ نص المقال") {   // (v1801) نسخ نص وضع القارئ
+                    try { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("article", txt)); Notice.show(this, "📋 نص المقال اتنسخ", 1600L) } catch (_: Throwable) {}
+                })
                 col.addView(ui.text(txt, 16.5f, th.text).apply { setLineSpacing(ui.dp(5).toFloat(), 1.15f) })
                 val sv = ScrollView(this).apply { addView(col); setBackgroundColor(th.bg) }
                 val d = GDialog(this); d.setContentView(sv)
@@ -1807,17 +1810,25 @@ class BrowserActivity : Activity() {
     }
     private fun showBookmarks() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val q = ui.input("دوّر في المفضلة", "")   // (v1801) بحث في المفضلة زي السجل
         lateinit var d: Dialog
         fun render() {
             box.removeAllViews()
-            val l = BrowserStore.bookmarks(this)
-            if (l.isNotEmpty()) box.addView(ui.button("📤 تصدير المفضلة (ملف HTML يشتغل مع أي متصفح)") { exportBookmarks() })   // (v1791)
+            val f = q.text.toString().trim().lowercase()
+            val all = BrowserStore.bookmarks(this)
             box.addView(ui.button("📥 استيراد المفضلة (ملف HTML من أي متصفح)") { importBookmarks() })   // (v1800)
+            if (all.isNotEmpty()) box.addView(ui.button("📤 تصدير المفضلة (ملف HTML يشتغل مع أي متصفح)") { exportBookmarks() })   // (v1791)
             marksRefresh = { render() }   // (v1800) تحديث الشيت بعد الاستيراد
-            if (l.isEmpty()) box.addView(ui.text("مفيش مفضلة لسه — من ⋮ دوس «ضيف للمفضلة»", 13f, th.muted))
+            val l = if (f.isEmpty()) all else all.filter { it.url.lowercase().contains(f) || it.title.lowercase().contains(f) }   // (v1801)
+            if (l.isEmpty()) box.addView(ui.text(if (f.isEmpty()) "مفيش مفضلة لسه — من ⋮ دوس «ضيف للمفضلة»" else "مفيش نتايج مطابقة", 13f, th.muted))
             for (e in l) box.addView(entryRow(e, { d.dismiss(); load(e.url) }, { BrowserStore.removeMark(this, e); render() }))
         }
-        d = sheet("⭐ المفضلة", box)
+        q.addTextChangedListener(object : TextWatcher {   // (v1801)
+            override fun afterTextChanged(s: Editable?) { render() }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        d = sheet("⭐ المفضلة", q, box)
         render(); d.show()
     }
     private fun showSettings() {
