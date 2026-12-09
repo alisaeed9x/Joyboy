@@ -108,8 +108,13 @@ object MtYt {
         if (prev != null && now - prev < 60_000L) return
         warming[id] = now
         if (warming.size > 40) warming.entries.removeAll { now - it.value > 120_000L }
-        Thread { try { info(id) } catch (_: Throwable) {} }.apply { isDaemon = true; start() }
+        try { warmExec.execute { try { info(id) } catch (_: Throwable) {} } } catch (_: Throwable) {}   // (v1785 — تدقيق4-ب) مسبح ثابت بدل خيط لكل فيديو
     }
+
+    /** (v1785 — تدقيق4-ب) تسخين يوتيوب: خيطين daemon بس وقايمة 8 بترمي الأقدم — سكرول سريع ما يعملش 100 طلب */
+    private val warmExec = java.util.concurrent.ThreadPoolExecutor(2, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.LinkedBlockingQueue(8), java.util.concurrent.ThreadFactory { r -> Thread(r).apply { isDaemon = true } },
+        java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy())
 
     fun warmOnTouch(v: android.view.View, id: () -> String) {
         v.setOnTouchListener { _, e -> if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) warm(id()); false }

@@ -181,11 +181,11 @@ object Downloader {
             val v = best ?: return "ما لقيتش مسار فيديو في اللينك ده"
             base = resolve(url, v); pl = readText(base, headers)
         }
-        if (pl.contains("#EXT-X-BYTERANGE")) return "الفيديو ده مقسّم بـ byte-range — التحميل مش مدعوم"
-        // (v716) AES-128 + fMP4 (EXT-X-MAP) بقوا مدعومين
-        class HSeg(val url: String, val key: String?, val iv: ByteArray?, val seq: Long)
+        // (v716) AES-128 + fMP4 (EXT-X-MAP) مدعومين · (v1785 — تدقيق4-أ) EXT-X-BYTERANGE بقى مدعوم: كل مقطع بينزّل بطلب Range
+        class HSeg(val url: String, val key: String?, val iv: ByteArray?, val seq: Long, val rangeStart: Long = -1L, val rangeLen: Long = 0L)
         var seq = Regex("#EXT-X-MEDIA-SEQUENCE:(\\d+)").find(pl)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
         var keyUri: String? = null; var keyIv: ByteArray? = null; var mapUrl: String? = null
+        var brLen = 0L; var brOff = -1L; var brEnd = 0L   // (v1785) بايت-رينج السطر الجاي
         val segs = ArrayList<HSeg>()
         for (raw in pl.lines()) {
             val l = raw.trim(); if (l.isEmpty()) continue
@@ -199,13 +199,22 @@ object Downloader {
                 } else return "الفيديو ده مشفّر ($m) — التحميل مش مدعوم"
             } else if (l.startsWith("#EXT-X-MAP")) {
                 mapUrl = Regex("URI=\"([^\"]+)\"").find(l)?.groupValues?.get(1)?.let { resolve(base, it) }
-            } else if (!l.startsWith("#")) { segs.add(HSeg(resolve(base, l), keyUri, keyIv, seq)); seq++ }
+            } else if (l.startsWith("#EXT-X-BYTERANGE")) {
+                val v = l.substringAfter(':').trim()
+                brLen = v.substringBefore('@').toLongOrNull() ?: 0L
+                brOff = v.substringAfter('@', "").toLongOrNull() ?: -1L
+            } else if (!l.startsWith("#")) {
+                val off = if (brLen > 0) (if (brOff >= 0) brOff else brEnd) else -1L   // بدون @: بيكمّل من آخر المقطع اللي قبله
+                segs.add(HSeg(resolve(base, l), keyUri, keyIv, seq, off, brLen)); seq++
+                if (brLen > 0 && off >= 0) brEnd = off + brLen
+                brLen = 0; brOff = -1
+            }
         }
         if (segs.isEmpty()) return "مفيش مقاطع تتحمّل في اللينك ده"
         lastFmp4.set(mapUrl != null)
         val pg = Prog(TaskCenter.cur.get()); pg.part(out)
         // (v1581) المقاطع بتتنزّل بالتوازي (HlsPar) بدل واحد واحد — نفس الترتيب والتشفير والاستكمال
-        return HlsPar.fetch(ctx, base, segs.map { HlsPar.Seg(it.url, it.key, it.iv, it.seq) }, mapUrl, headers, out, ctl,
+        return HlsPar.fetch(ctx, base, segs.map { HlsPar.Seg(it.url, it.key, it.iv, it.seq, it.rangeStart, it.rangeLen) }, mapUrl, headers, out, ctl,
             { waitIfPaused(ctl) }, onPct) { d, t -> pg.upd(d, t) }
     }
 

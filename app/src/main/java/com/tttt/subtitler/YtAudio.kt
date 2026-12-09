@@ -15,13 +15,17 @@ import java.util.concurrent.ConcurrentHashMap
  * الـid سالب عشان ما يتعارضش مع أرقام ملفات الجهاز (MediaStore).
  */
 object YtAudio {
-    private val hdr = ConcurrentHashMap<String, Map<String, String>>()
-    private val thumbs = ConcurrentHashMap<Long, String>()
-    private val items = ConcurrentHashMap<Long, NpItem>()   // (v339) معلومات الفيديو الأصلي لكل Track يوتيوب — عشان زرار ⬇ في مشغّل الموسيقى يعرف يحمّله
+    // (v1785 — تدقيق5-3) حد أقصى 500 لكل خريطة (كانت بتكبر بلا حد مع كل فيديو) — الأقدم بيتشال
+    private const val MAXM = 500
+    private val hdr = LinkedHashMap<String, Map<String, String>>()
+    private val thumbs = LinkedHashMap<Long, String>()
+    private val items = LinkedHashMap<Long, NpItem>()
+    private fun <K, V> putCapped(m: LinkedHashMap<K, V>, k: K, v: V) { synchronized(m) { m[k] = v; while (m.size > MAXM) { val it = m.entries.iterator(); it.next(); it.remove() } } }
+    private fun <K, V> getCapped(m: LinkedHashMap<K, V>, k: K): V? = synchronized(m) { m[k] }   // (v339) معلومات الفيديو الأصلي لكل Track يوتيوب — عشان زرار ⬇ في مشغّل الموسيقى يعرف يحمّله
 
-    fun thumbUrl(t: Track): String? = thumbs[t.id]   // (v344) غلاف الفيديو للمشغّل المصغّر
+    fun thumbUrl(t: Track): String? = getCapped(thumbs, t.id)   // (v344) غلاف الفيديو للمشغّل المصغّر
     fun isRemote(uri: String) = uri.startsWith("http", true)
-    fun headersFor(uri: String): Map<String, String> = hdr[uri] ?: emptyMap()
+    fun headersFor(uri: String): Map<String, String> = getCapped(hdr, uri) ?: emptyMap()
 
     fun idOf(vid: String): Long {
         val h = (("a" + vid).hashCode().toLong() shl 31) xor ("b" + vid).hashCode().toLong()
@@ -45,15 +49,15 @@ object YtAudio {
 
     fun track(vid: String, title: String, channel: String, thumb: String, a: YtPick): Track {
         val (nm, ar) = parse(title.ifBlank { a.title }, channel)
-        hdr[a.url] = mapOf("User-Agent" to a.ua, "Referer" to "https://www.youtube.com/")
+        putCapped(hdr, a.url, mapOf("User-Agent" to a.ua, "Referer" to "https://www.youtube.com/"))
         val id = idOf(vid)
-        thumbs[id] = thumb.ifBlank { "https://i.ytimg.com/vi/$vid/mqdefault.jpg" }
-        items[id] = NpItem(vid, title.ifBlank { a.title }, channel, "", thumbs[id] ?: "", a.durMs / 1000L, -1L, "", 0, MtYt.watchUrl(vid))
+        putCapped(thumbs, id, thumb.ifBlank { "https://i.ytimg.com/vi/$vid/mqdefault.jpg" })
+        putCapped(items, id, NpItem(vid, title.ifBlank { a.title }, channel, "", getCapped(thumbs, id) ?: "", a.durMs / 1000L, -1L, "", 0, MtYt.watchUrl(vid)))
         return Track(id, a.url, nm, ar, a.durMs, "yt", "يوتيوب")
     }
 
     /** (v339) فيديو يوتيوب الأصلي لـ Track بيشتغل من يوتيوب (null لو أغنية من الجهاز أو الجلسة اتقفلت) */
-    fun itemOf(t: Track?): NpItem? = if (t != null && isRemote(t.uri)) items[t.id] else null
+    fun itemOf(t: Track?): NpItem? = if (t != null && isRemote(t.uri)) getCapped(items, t.id) else null
 
     /** مصدر صوت للتعرّف/الكلمات: ستريم يوتيوب بالهيدرز بتاعته، أو ملف الجهاز */
     fun src(app: Context, t: Track): AudioSource =
@@ -62,7 +66,7 @@ object YtAudio {
 
     /** غلاف احتياطي: صورة الفيديو متقصوصة مربع (لو مفيش بوستر لقيناه بالاسم) — من خيط خلفي */
     fun thumb(t: Track): Bitmap? {
-        val u = thumbs[t.id] ?: return null
+        val u = getCapped(thumbs, t.id) ?: return null
         return try {
             val c = URL(u).openConnection() as HttpURLConnection
             c.connectTimeout = 8000; c.readTimeout = 8000

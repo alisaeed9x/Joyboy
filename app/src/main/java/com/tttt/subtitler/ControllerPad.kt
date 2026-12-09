@@ -541,6 +541,7 @@ object ControllerPad {
                     }
                     val warn: (String) -> Unit = { m -> say("⚠ $m", 0xFFFFB74D.toInt()) }
                     val pwr = irBtn("⏻", 0xFFC62828.toInt(), "Power") { RemoteRouter.press(act, Cmds.POWER, warn); paintSt() }
+                    pwr.setOnLongClickListener { TvPanic.ask(act); true }   // (v1785 — تدقيق4-1) ضغطة مطولة = قفل طوارئ للمشغّل
                     val menuB = irBtn("☰", th.card, "Menu") { RemoteRouter.press(act, Cmds.MENU, warn) }   // (v1316)
                     val sl: () -> Unit = { paintSt() }
                     // (v855) الواي فاي ما ردّش 3 مرات ورا بعض ومفيش ريموت IR محفوظ ← نقترح نظبط ريموت بالتجربة (من غير أكواد)
@@ -764,7 +765,7 @@ class VolumeBar(ctx: Context, private val onChange: (Int) -> Unit) : View(ctx) {
  */
 object RecentPicker {
     private class Item(val id: String, val title: String, val pos: Double, val dur: Double, val yt: Boolean, val local: Boolean, val rec: Recent?, val ytid: String = "", val onTv: Boolean = false)
-    private val thumbPool = java.util.concurrent.Executors.newFixedThreadPool(2)
+    private val thumbPool = java.util.concurrent.Executors.newFixedThreadPool(2) { r -> Thread(r).apply { isDaemon = true } }   // (v1785 — تدقيق3-2) خيوط daemon
 
     fun show(act: Activity) {
         try {

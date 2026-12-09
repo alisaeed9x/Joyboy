@@ -20,7 +20,7 @@ import org.json.JSONObject
  */
 object HlsPar {
     /** مقطع واحد من قائمة التشغيل: الرابط + مفتاح التشفير (لو فيه) + الـIV الصريح (لو مش موجود بيتشتق من seq) */
-    class Seg(val url: String, val key: String?, val iv: ByteArray?, val seq: Long)
+    class Seg(val url: String, val key: String?, val iv: ByteArray?, val seq: Long, val rangeStart: Long = -1L, val rangeLen: Long = 0L)   // (v1785) rangeStart >= 0 = مقطع byte-range
 
     /**
      * بينزّل المقاطع على out (مع خريطة fMP4 الأول لو mapUrl مش null). يرجع null عند النجاح أو رسالة خطأ عربية.
@@ -50,8 +50,9 @@ object HlsPar {
         if (prefix == 0) { try { out.delete() } catch (_: Throwable) {} ; mapLen = 0 }
 
         val keys = HashMap<String, ByteArray>()
-        fun fetchBytes(u: String): ByteArray {
-            val c = Downloader.open(u, headers, "GET", null); ctl.live.add(c)
+        fun fetchBytes(u: String, rangeStart: Long = -1L, rangeLen: Long = 0L): ByteArray {
+            val rg = if (rangeStart >= 0 && rangeLen > 0) "bytes=" + rangeStart + "-" + (rangeStart + rangeLen - 1) else null
+            val c = Downloader.open(u, headers, "GET", rg); ctl.live.add(c)
             try { return c.inputStream.use { it.readBytes() } }
             finally { ctl.live.remove(c); try { c.disconnect() } catch (_: Throwable) {} }
         }
@@ -97,7 +98,7 @@ object HlsPar {
                         while (data == null) {
                             wait()
                             if (fatal.get() != null) return@Thread
-                            try { data = decrypt(s, fetchBytes(s.url)); tries = 0 }
+                            try { data = decrypt(s, fetchBytes(s.url, s.rangeStart, s.rangeLen)); tries = 0 }
                             catch (e: Throwable) {
                                 if (ctl.stop() || ctl.paused) return@Thread
                                 if (++tries > 3) { fatal.compareAndSet(null, if (e is IOException) e else IOException(e.message ?: e.javaClass.simpleName)); return@Thread }

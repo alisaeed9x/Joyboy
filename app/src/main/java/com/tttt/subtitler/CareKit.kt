@@ -35,7 +35,7 @@ object CareIcons {
     private val cache = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
-    private val pool = Executors.newFixedThreadPool(2)
+    private val pool = Executors.newFixedThreadPool(2) { r -> Thread(r).apply { isDaemon = true } }   // (v1785 — تدقيق3-2) خيوط daemon
 
     private fun load(ctx: Context, pkg: String, px: Int): Bitmap? = try {
         val dr = ctx.packageManager.getApplicationIcon(pkg)

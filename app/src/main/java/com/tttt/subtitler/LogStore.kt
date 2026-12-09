@@ -36,26 +36,57 @@ object LogStore {
         }
     }
 
+    // (v1785 — تدقيق5-1) الكتابة على القرص بقت على خيط كاتب واحد: add بيحط في قايمة بس (مافيش flush/قفل في خيط المتصل —
+    // سيل اللوج وقت الترجمة كان بيعلّق الواجهة على الأجهزة الضعيفة). السطور بتتكتب فورًا لما الترافيك خفيف وبتتجمّع تحت الضغط.
+    private val queue = java.util.concurrent.LinkedBlockingQueue<Pair<Long, String>>(4000)   // الوقت بيتاخد هنا والتنسيق في الكاتب (SimpleDateFormat مش thread-safe)
+    @Volatile private var writerStarted = false
+
     // (v1706) فلتر التكرار: نفس السطر بالظبط اتسجّل في آخر ٦٠ سطر وبقاله أقل من ١٠ ثواني ← يتتجاهل (سبام «اختفى» كان بيملا اللوج ١٠٠KB)
     private val recent = LinkedHashMap<String, Long>()
+    private val dupLock = Any()
     private fun dup(s: String): Boolean {
         val now = System.currentTimeMillis()
-        val last = recent[s]
-        recent.remove(s); recent[s] = now
-        while (recent.size > 60) { val it = recent.entries.iterator(); it.next(); it.remove() }
-        return last != null && now - last < 10_000L
+        synchronized(dupLock) {
+            val last = recent[s]
+            recent.remove(s); recent[s] = now
+            while (recent.size > 60) { val it = recent.entries.iterator(); it.next(); it.remove() }
+            return last != null && now - last < 10_000L
+        }
     }
 
     fun add(s: String) {
+        if (dir == null) return
+        if (dup(s)) return
+        if (!queue.offer(Pair(System.currentTimeMillis(), s))) { /* القايمة مليانة = فيضان لوج: السطر بيتسقط بدل ما يعلّق المتصل */ }
+        startWriter()
+    }
+
+    /** خيط كاتب واحد: يكتب دفعات (أول سطر فوري، والباقي يتسحب دفعة واحدة) ويعمل trim بره خيوط الواجهة */
+    private fun startWriter() {
         synchronized(lock) {
-            val o = out ?: return
-            if (dup(s)) return
-            try {
-                val b = (fmt.format(Date()) + "  " + s + "\n").toByteArray(Charsets.UTF_8)
-                o.write(b); o.flush(); size += b.size
-                if (size > MAX) trim()
-            } catch (_: Exception) {}
+            if (writerStarted) return
+            writerStarted = true
         }
+        Thread {
+            val buf = ArrayList<Pair<Long, String>>()
+            while (true) {
+                try {
+                    buf.clear()
+                    buf.add(queue.take())
+                    queue.drainTo(buf, 300)
+                    synchronized(lock) {
+                        val o = out
+                        if (o != null) {
+                            try {
+                                for (line in buf) { val b = (fmt.format(Date(line.first)) + "  " + line.second + "\n").toByteArray(Charsets.UTF_8); o.write(b); size += b.size }
+                                o.flush()
+                                if (size > MAX) trim()
+                            } catch (_: Exception) {}
+                        }
+                    }
+                } catch (_: InterruptedException) {} catch (_: Throwable) {}
+            }
+        }.apply { isDaemon = true; name = "LogStore-writer" }.start()
     }
 
     private val errCount = HashMap<String, Int>()

@@ -922,7 +922,8 @@ class BrowserActivity : Activity() {
                         try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Throwable) {}
                         return true
                     }
-                    return adOn          // intent:// / market:// وأمثالها: بتتمنع (الإعلانات بتفتح تطبيقات)
+                    LogStore.add("🚫 متصفح: اتمنع سكيم غريب بهدوء: " + u.take(40))   // (v1785 — تدقيق2-6) كانت بتتحمل وتفشل بصفحة خطأ لما الأدبلوك مقفول
+                    return true          // intent:// / market:// وأمثالها: بتتمنع دايمًا (الإعلانات بتفتح تطبيقات)
                 }
                 if (adFor(u) && AdBlock.blocked(u)) { blockedN++; countAd(u); shield.text = "🛡 $blockedN"; return true }
                 return false

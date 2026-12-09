@@ -713,6 +713,7 @@ open class PlayerActivity : Activity(), Host {
             "bgon" -> rcClick("bgon")
             "ai" -> rcClick("ai")
             "lock" -> setLock(!uiLocked)
+            "panic" -> { panicClose() }   // (v1785 — تدقيق4-1) 🚨 قفل طوارئ من الريموت (ضغطة مطولة على الباور): من غير حفظ في «آخر المشغّلة»
             "close" -> { try { player.pause() } catch (_: Throwable) {}; try { saveRecent() } catch (_: Throwable) {}; try { retireEngine() } catch (_: Throwable) {}; finish() }   // (v560) كبسولة «✕» على الموبايل: اقفل الفيديو على التلفزيون
             "notice" -> noticePopup(anchor)
             "visual" -> visualSnap()
@@ -3176,7 +3177,7 @@ open class PlayerActivity : Activity(), Host {
             val pl = EngineRegistry.current()
             val block = try { EngineRegistry.startBlockReason(pl) } catch (_: Throwable) { null }   // (v1555) قرار المنع من البوابة الموحدة — الشاشات هنا بتعرضه بس
             if (block == "key" && try { pl.needKey(this) { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } } } catch (e: Throwable) { LogStore.err("Player:needKey", e); false }) { LogStore.add("🔑 المحرك من غير مفتاح — اتفتحت شاشة إدخال المفتاح"); return }
-            if (block == "model" && try { KitModelAsk.after = { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } }; val nm = pl.needModel(this); if (!nm) KitModelAsk.after = null; nm } catch (e: Throwable) { LogStore.err("Player:needModel", e); KitModelAsk.after = null; false })   // (v1784 — تدقيق 5) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }
+            if (block == "model" && try { KitModelAsk.after = { h.post { if (!isFinishing && !isDestroyed) startTranslation(req.again()) } }; val nm = pl.needModel(this); if (!nm) KitModelAsk.after = null; nm } catch (e: Throwable) { LogStore.err("Player:needModel", e); KitModelAsk.after = null; false }) { LogStore.add("⬇ موديل المحرك مش منزّل — اتفتح مركز الموديلات"); return }   // (v1784 — تدقيق 5)
         }
         // (v1566 — بند ٩) محرك على الجهاز وفيه أكتر من موديل منزّل: اختيار الموديل/اللغة قبل البدء — مفيش بدء صامت بموديل افتراضي
         try { val st = Throwable().stackTrace; LogStore.add("▶ طلب بدء الترجمة ← " + (st.getOrNull(1)?.let { it.methodName + ":" + it.lineNumber } ?: "?") + (if (autoTr) " (autotr)" else "") + " · باب=" + req.door + (if (auto) " · تلقائي" else "")) } catch (_: Throwable) {}
@@ -4364,6 +4365,7 @@ open class PlayerActivity : Activity(), Host {
     fun audioOnly() {
         audioOnlyMode = true
         try { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } catch (_: Throwable) {}   // (v468) وضع الصوت بس: الشاشة تنام عادي — الفلاج يرجع في onResume
+        try { player.exo()?.setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL) } catch (_: Throwable) {}   // (v1785 — تدقيق2-2) ويك لوك محلي: الصوت مابيقطعش مع نوم الشاشة
         try { pipOv?.hide(); pipOv = null } catch (_: Throwable) {}
         try { if (!incognito) saveRecentForce() } catch (e: Exception) { LogStore.err("Player:audioOnly1", e) }
         val eng = engine
@@ -4406,7 +4408,7 @@ open class PlayerActivity : Activity(), Host {
         if (n == lastSrtN && offsetMs == lastSrtOff) return
         lastSrtN = n; lastSrtOff = offsetMs
         val subsNow = engine.subs; val off = offsetMs; val app = applicationContext
-        Thread { SrtWriter.save(app, u, subsNow, off)?.let { p -> runOnUiThread { log("💾 اتحفظ SRT: $p"); if (!srtToastShown) { srtToastShown = true; say("💾 اتحفظ SRT جنب الفيديو") } } } }.start()
+        Thread { SrtWriter.save(app, u, subsNow, off)?.let { p -> runOnUiThread { log("💾 اتحفظ SRT: $p"); if (!srtToastShown) { srtToastShown = true; say("💾 اتحفظ SRT جنب الفيديو") } } } }.also { it.isDaemon = true }.start()   // (v1785 — تدقيق5-2) خيط daemon
     }
 
     // ===== (v167) السلايدر الموحّد للصوت: 0..100% صوت عادي، 100..200% تضخيم (أحمر) — LoudnessEnhancer على جلسة صوت المشغّل (الجزء الزيادة 0..100 = لحد +15dB) =====
@@ -9778,6 +9780,7 @@ open class PlayerActivity : Activity(), Host {
             if (mtParityExo === ex) return
             mtParityExo = ex
             try { MtSmooth.attach(this, ex, null) } catch (_: Throwable) {}
+            try { MtEnhance.attach(this, ex, null) } catch (_: Throwable) {}   // (v1785 — تدقيق3-1) ✨ تحسين الصورة: التوصيلة كانت ناقصة (الفلتر مقفول افتراضيًا — بيتفعّل من الإعدادات)
         } catch (_: Throwable) {}
     }
     private fun mtParityDetach() {
@@ -10689,6 +10692,7 @@ open class PlayerActivity : Activity(), Host {
         if (audioOnlyMode) {   // رجعنا من وضع «صوت بس»: المحرك كان موقوف، نجهّزه من جديد (الترجمة بتبدأ لما تدوس ترجم)
             audioOnlyMode = false; engineStarted = false
             try { window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } catch (_: Throwable) {}   // (v468) رجعنا لوضع الفيديو: الشاشة تفضل صاحية
+            try { player.exo()?.setWakeMode(androidx.media3.common.C.WAKE_MODE_NONE) } catch (_: Throwable) {}   // (v1785) شيل الويك لوك
             try { initEngine(); say("الترجمة كانت موقوفة في وضع الصوت — دوس ترجم لو عايز تكمّل") } catch (e: Throwable) { LogStore.err("Player:audioResume", e) }
         }
         if (Themes.current().id != th.id) { recreate(); return }   // (v891) byId ثابت ytglass على الموبايل — من غير لوب

@@ -418,6 +418,7 @@ class MusicService : Service() {
     }
 
     override fun onDestroy() {
+        try { MusicEngine.stopAll() } catch (_: Throwable) {}   // (v1785 — تدقيق2-5) مسح التطبيق من Recents كان بيسيب الصوت شغّال بلا تحكم
         if (inst === this) inst = null
         try { recv?.let { unregisterReceiver(it) } } catch (_: Throwable) {}
         try { session?.isActive = false; session?.release() } catch (_: Throwable) {}

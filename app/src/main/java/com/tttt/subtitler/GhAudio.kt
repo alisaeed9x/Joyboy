@@ -258,19 +258,20 @@ object FullAudio {
     private interface PcmOut { fun offer(pcm: ByteArray, off: Int, len: Int, last: Boolean); fun close() }
 
     /** حلقة ترميز MediaCodec مشتركة: تغذية PCM + سحب الحزم. onFmt تتنده عند أول تغيير صيغة، onPkt لكل حزمة (pts µs, flags). */
-    private fun pump(enc: MediaCodec, pcm: ByteArray, off0: Int, len0: Int, last: Boolean, onFmt: (MediaFormat) -> Unit, onPkt: (ByteArray, Long, Int) -> Unit) {
+    private fun pump(enc: MediaCodec, pcm: ByteArray, off0: Int, len0: Int, last: Boolean, rate: Int, ptsRef: LongArray, onFmt: (MediaFormat) -> Unit, onPkt: (ByteArray, Long, Int) -> Unit) {
         var off = off0; var rem = len0; var eos = false; var stall = 0
         val info = MediaCodec.BufferInfo()
         while (true) {
             if (!eos) {
                 val ii = enc.dequeueInputBuffer(10_000)
                 if (ii >= 0) {
-                    val ib = enc.getInputBuffer(ii)!!
+                    val ib = enc.getInputBuffer(ii) ?: continue   // (v1785 — تدقيق6) NPE على أجهزة نادرة
                     ib.clear()
                     val n = minOf(rem, ib.capacity())
                     if (n > 0) { ib.put(pcm, off, n); off += n; rem -= n }
                     val fin = last && rem == 0
-                    enc.queueInputBuffer(ii, 0, n, 0, if (fin) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                    enc.queueInputBuffer(ii, 0, n, ptsRef[0], if (fin) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)   // (v1785 — تدقيق6) pts تراكمي — كان 0 دايمًا (مدة الملف 0:00 وسييك مكسور)
+                    ptsRef[0] += (n / 2).toLong() * 1_000_000L / rate   // PCM 16-bit مونو: العينات = البايت ÷ 2
                     if (fin) eos = true
                 }
             }
@@ -323,9 +324,10 @@ object FullAudio {
             enc = c
         }
 
+        private val ptsRef = longArrayOf(0L)
         override fun offer(pcm: ByteArray, off: Int, len: Int, last: Boolean) {
             if (len <= 0 && !last) return
-            pump(enc, pcm, off, len, last,
+            pump(enc, pcm, off, len, last, OUT_RATE, ptsRef,
                 { f -> if (!headDone) { writeHead(f); headDone = true } },
                 { p, pts, flags ->
                     granule = preskip + pts * OUT_RATE / 1_000_000L
@@ -416,9 +418,10 @@ object FullAudio {
             enc = c
         }
 
+        private val ptsRef = longArrayOf(0L)
         override fun offer(pcm: ByteArray, off: Int, len: Int, last: Boolean) {
             if (len <= 0 && !last) return
-            pump(enc, pcm, off, len, last,
+            pump(enc, pcm, off, len, last, rate, ptsRef,
                 { f -> track = mux.addTrack(f); mux.start(); started = true },
                 { p, pts, flags ->
                     if (started) {

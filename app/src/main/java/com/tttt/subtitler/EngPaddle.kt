@@ -83,14 +83,14 @@ object PaddlePlug : EnginePlug {
                 ModelDl.Entry(FAST_ID, "🧿 قراءة PP-OCR (على الجهاز)", "⚡ سريعة — PP-OCRv5 mobile", 21,
                     "كشف + تعرّف · ياباني/صيني/إنجليزي · الأنسب للموبايل العادي والهاردسب", LICENSE, "paddle-v5-mobile",
                     listOf(
-                        ModelDl.Part(FAST_URL + "PP-OCRv5_mobile_det.onnx", DET_FILE, 4_000_000L),
-                        ModelDl.Part(FAST_URL + "PP-OCRv5_mobile_rec.onnx", REC_FILE, 15_000_000L)),
+                        ModelDl.Part(FAST_URL + "PP-OCRv5_mobile_det.onnx", DET_FILE, 4_000_000L, false, "d5de5df358366210d16419b9636a2fc1efa5d7a20688f38a7869ec7b1a4f4f7d"),
+                        ModelDl.Part(FAST_URL + "PP-OCRv5_mobile_rec.onnx", REC_FILE, 15_000_000L, false, "0030c6b05fbe29b07a93701503938d637efe7423325e2efb2bd7c8f220d40a8d")),
                     42, color, "", true, secN, secD, langs = "zh,ja,en", stage = "ocr"),
                 ModelDl.Entry(ACC_ID, "🧿 قراءة PP-OCR (على الجهاز)", "🎯 دقيقة — PP-OCRv6 medium", 138,
                     "أدق في الخط الصغير والمزخرف · أتقل وأبطأ من السريعة · ياباني/صيني/إنجليزي", LICENSE, "paddle-v6-medium",
                     listOf(
-                        ModelDl.Part(ACC_DET_URL, DET_FILE, 60_000_000L),
-                        ModelDl.Part(ACC_REC_URL, REC_FILE, 74_000_000L)),
+                        ModelDl.Part(ACC_DET_URL, DET_FILE, 60_000_000L, false, "eb13b44b25bb36f89528b68720af8a61d9cf381176107f465db1757b65d086e1"),
+                        ModelDl.Part(ACC_REC_URL, REC_FILE, 74_000_000L, false, "9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba")),
                     42, color, "", false, secN, secD, langs = "zh,ja,en", stage = "ocr")))
         } catch (t: Throwable) { LogStore.err("Paddle:attach", t) }
     }

@@ -48,6 +48,7 @@ object TvLink {
         @Volatile var kicked = false
         @Volatile var announced = false
         @Volatile var phoneVer = 0L
+        @Volatile var noCode = false   // (v1785 — تدقيق2-1) اتقرن من غير كود (بموافقة شاشة) مش بكود
         fun alive(): Boolean = lastSeen > 0L && System.currentTimeMillis() - lastSeen < ALIVE_MS
     }
 
@@ -170,7 +171,7 @@ object TvLink {
             for (i in 0 until a.length()) {
                 val o = a.optJSONObject(i) ?: continue
                 val id = o.optString("id"); val tk = o.optString("token")
-                if (id.isNotBlank() && tk.isNotBlank()) remotes[id] = Remote(id, o.optString("name", "موبايل"), tk)
+                if (id.isNotBlank() && tk.isNotBlank()) remotes[id] = Remote(id, o.optString("name", "موبايل"), tk).apply { noCode = o.optBoolean("nc") }
             }
         } catch (_: Throwable) {}
     }
@@ -178,7 +179,7 @@ object TvLink {
     private fun saveRemotes() {
         try {
             val a = JSONArray()
-            for (r in remotes.values) a.put(JSONObject().put("id", r.id).put("name", r.name).put("token", r.token))
+            for (r in remotes.values) a.put(JSONObject().put("id", r.id).put("name", r.name).put("token", r.token).put("nc", r.noCode))
             Cfg.put("tvlink_remotes", a.toString())
         } catch (_: Throwable) {}
     }
@@ -301,6 +302,10 @@ object TvLink {
         if (!rm.announced) { rm.announced = true; notice("📱 الريموت «" + rm.name + "» اتصل") }
     }
 
+    /** (v1785 — تدقيق2-1) اقتران بانتظار موافقة الشاشة: 0 سائل · 1 اتسمح · 2 اترفض */
+    private class PendingPair(var state: Int, var until: Long)
+    private val pendingPairs = HashMap<String, PendingPair>()
+
     private fun pair(r: HttpReq): HttpRes {
         val now = System.currentTimeMillis()
         if (now < lockUntil) return err(403, "locked")
@@ -311,7 +316,41 @@ object TvLink {
         // (v585 / C2) الكود إجباري حتى لأول ريموت: اللي على نفس الشبكة لازم يشوف الكود على شاشة التلفزيون
         // (v598) اقتران من غير كود (الافتراضي): الموبايل بيختار التلفزيون ويتصل. للرجوع للكود الإجباري: Cfg «tvlink_need_code» = 1
         val strict = Cfg.str("tvlink_need_code", "0") == "1"
-        if (!codeOk && !strict && code.isEmpty()) { /* مقبول */ }
+        if (!codeOk && !strict && code.isEmpty()) {
+            // (v1785 — تدقيق2-1) الاقتران من غير كود بقى محتاج موافقة على شاشة التلفزيون (رفض تلقائي بعد ٣٠ ثانية صمت)
+            var pp = synchronized(pendingPairs) { pendingPairs[id] }
+            if (pp != null && now >= pp.until) {
+                if (pp.state == 0) { pp.state = 2; pp.until = now + 60000L }   // ماحدش رد على الشاشة = رفض
+                else { synchronized(pendingPairs) { pendingPairs.remove(id) }; pp = null }
+            }
+            if (pp != null) {
+                when (pp.state) {
+                    0 -> return err(403, "pending")
+                    1 -> { synchronized(pendingPairs) { pendingPairs.remove(id) } }
+                    else -> return err(403, "rejected")
+                }
+            } else {
+                val a = top?.get()
+                if (a == null || a.isFinishing || a.isDestroyed) {   // مفيش شاشة تسأل عليها: ارجع للكود
+                    if (now - lastCodeShown > 8000L) {
+                        lastCodeShown = now
+                        val c = if (pairCode.isNotEmpty() && now < pairCodeUntil) pairCode else newCode()
+                        notice("🔐 كود إقران الموبايل: $c", 12000L)
+                    }
+                    return err(403, "need_code")
+                }
+                synchronized(pendingPairs) { pendingPairs[id] = PendingPair(0, now + 30000L) }
+                h.post {
+                    try {
+                        LaneKeys.ask(a, "📱 «$nm» عايز يقترن بالتلفزيون — تسمح؟") { yes ->
+                            synchronized(pendingPairs) { pendingPairs[id] = PendingPair(if (yes) 1 else 2, System.currentTimeMillis() + (if (yes) 20000L else 60000L)) }
+                            notice(if (yes) "✅ اتسمح لـ«$nm» — كمّل من الموبايل" else "🚫 اترفض اقتران «$nm»")
+                        }
+                    } catch (_: Throwable) { synchronized(pendingPairs) { pendingPairs[id] = PendingPair(2, System.currentTimeMillis() + 60000L) } }
+                }
+                return err(403, "pending")
+            }
+        }
         else if (!codeOk) {
             if (code.isNotEmpty()) { badTries++; if (badTries >= 8) { badTries = 0; lockUntil = now + 60000L } }
             else if (now - lastCodeShown > 8000L) {
@@ -326,6 +365,7 @@ object TvLink {
         val tok = randHex(24)
         val ex = remotes[id]
         if (ex != null) { ex.token = tok; ex.name = nm; ex.kicked = false } else remotes[id] = Remote(id, nm, tok)
+        remotes[id]?.noCode = !codeOk
         saveRemotes()
         if (codeOk) pairCode = ""   // الكود استُخدم
         notice("📱 اتقرن ريموت جديد: «$nm»")

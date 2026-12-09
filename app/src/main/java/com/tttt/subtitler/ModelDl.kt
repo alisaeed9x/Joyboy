@@ -17,7 +17,7 @@ object ModelDl {
     const val EXTRA_GROUP = "🧩 إضافات أخرى"
     /** ملف واحد من الموديل: رابط ← اسم الملف داخل مجلد الموديل */
     /** (v1586) unzip=true: ملف مضغوط zip بيتفك جوه مجلد الموديل بعد التنزيل (مثل بيانات espeak) */
-    class Part(val url: String, val name: String, val minBytes: Long = 1000L, val unzip: Boolean = false)
+    class Part(val url: String, val name: String, val minBytes: Long = 1000L, val unzip: Boolean = false, val sha256: String = "")   // (v1785 — تدقيق2-3) تحقق سلامة بعد التنزيل
     /** موديل واحد: relPath = مجلد/ملف تحت مجلد الموديلات. note = «بيناسب إيه». group = اسم القسم في الواجهة.
      * (v1572) بيانات عرض مركز التحميلات الجديد (كل محرك بيمرّرها من عنده، الواجهة محايدة): secOrder ترتيب القسم · tint لونه ·
      * sub اسم المجموعة الفرعية جوه صفحة القسم (لغة/درجة جودة — فاضي = من غير عنوان) · star = ⭐ مقترح · secName/secDesc اسم القسم ووصفه */
@@ -242,6 +242,12 @@ object ModelDl {
     } catch (_: Throwable) { Triple(0L, "", "") }
 
     /** (v1597) الحجم الكامل من Range probe (bytes=0-0 ← Content-Range: bytes 0-0/TOTAL) — أصدق من HEAD على البروكسيات */
+    /** (v1785 — تدقيق2-3) هاش SHA-256 لملف على القرص (بثّ، مش تحميل كامل في الذاكرة) */
+    private fun sha256Of(f: java.io.File): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { ins -> val buf = ByteArray(65536); while (true) { val n = ins.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
     private fun probeLen(url: String): Long = try {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 15000
@@ -326,6 +332,13 @@ object ModelDl {
                                 LogStore.add("⚠ السيرفر قيّد المعدل — محاولة " + (tries + 1) + " من 8 بعد " + (if (ra > 0) ra else 5L * tries) + " ثانية (الجزء المنزّل محفوظ)")
                                 fire()
                                 try { Thread.sleep(((if (ra > 0) ra else 5L * tries).coerceAtMost(45L)) * 1000L) } catch (_: InterruptedException) { throw t }
+                                continue
+                            }
+                            if (shortMsg != null && shortMsg.startsWith("RETRY_HASH:")) {
+                                if (tries >= 5) throw java.io.IOException("الملف وصل بحجم مضبوط بس المحتوى مختلف عن المتوقع (" + p.name + ") — ممكن اتبدّل على السيرفر")
+                                LogStore.add("⚠ " + p.name + ": الهاش مختلف — بيتم التنزيل من الأول (محاولة " + (tries + 1) + " من 5)")
+                                fire()
+                                try { Thread.sleep(2000L * tries) } catch (_: InterruptedException) { throw t }
                                 continue
                             }
                             if (shortMsg != null && shortMsg.startsWith("RETRY_SHORT:")) {

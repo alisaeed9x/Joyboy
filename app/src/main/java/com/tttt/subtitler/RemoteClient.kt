@@ -254,17 +254,26 @@ object RemoteClient {
     /** @return التلفزيون المقترن، أو null مع سبب: need_code / locked / رسالة */
     fun pair(f: Found, code: String): Pair<Tv?, String> {
         val body = JSONObject().put("id", phoneId()).put("name", phoneName()).put("code", code).toString()
-        val (c, t) = call(f.ip, f.port, "/pair", body, "", 4000)
-        if (c == 200) {
-            return try {
-                val j = JSONObject(t)
-                val tv = Tv(f.id, j.optString("name", f.name), f.ip, f.port, j.optString("token"))
-                if (tv.token.isBlank()) Pair(null, "رد غير مفهوم") else { saveTv(tv); Pair(tv, "") }
-            } catch (_: Exception) { Pair(null, "رد غير مفهوم") }
+        var waited = 0
+        while (true) {
+            val (c, t) = call(f.ip, f.port, "/pair", body, "", 4000)
+            if (c == 200) {
+                return try {
+                    val j = JSONObject(t)
+                    val tv = Tv(f.id, j.optString("name", f.name), f.ip, f.port, j.optString("token"))
+                    if (tv.token.isBlank()) Pair(null, "رد غير مفهوم") else { saveTv(tv); Pair(tv, "") }
+                } catch (_: Exception) { Pair(null, "رد غير مفهوم") }
+            }
+            if (c == 403 && t.contains("need_code")) return Pair(null, "need_code")
+            if (c == 403 && t.contains("locked")) return Pair(null, "locked")
+            if (c == 403 && t.contains("rejected")) return Pair(null, "التلفزيون رفض الاقتران")
+            if (c == 403 && t.contains("pending") && waited < 36) {   // (v1785 — تدقيق2-1) التلفزيون بيسأل على الشاشة — استنى الرد
+                waited += 2
+                try { Thread.sleep(2000) } catch (_: InterruptedException) { return Pair(null, "اتلغى") }
+                continue
+            }
+            return Pair(null, if (c < 0) "ما قدرتش أوصل للتلفزيون" else "فشل الاقتران ($c)")
         }
-        if (c == 403 && t.contains("need_code")) return Pair(null, "need_code")
-        if (c == 403 && t.contains("locked")) return Pair(null, "locked")
-        return Pair(null, if (c < 0) "ما قدرتش أوصل للتلفزيون" else "فشل الاقتران ($c)")
     }
 
     // ===== الاتصال والنبضة =====
