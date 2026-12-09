@@ -2189,7 +2189,7 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         val dlg: android.app.Dialog = ui.sheet(act, (if (YtQueue.listMode()) "📃 «" + YtQueue.listName + "» (" else "📃 قائمة الانتظار (") + items.size + ")", listOf<View>(col))
         if (YtQueue.listMode()) {   // (v1831) وقف تشغيل القايمة كطابور
             val stop = TextView(act).apply {
-                text = "⏹ وقّف تشغيل القايمة"; textSize = 13f; gravity = Gravity.CENTER; typeface = medium; setTextColor(YtSkin.chipOnText); setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9))
+                text = "⏹ وقّف تشغيل القايمة"; textSize = 13f; gravity = Gravity.CENTER; typeface = YtSkin.medium; setTextColor(YtSkin.chipOnText); setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9))
                 background = GradientDrawable().apply { setColor(YtSkin.chipOnBg); cornerRadius = ui.dp(14).toFloat() }
                 setOnClickListener { YtQueue.stopList(); dlg.dismiss(); queueTv.text = "☰"; Notice.show(act, "⏹ وقّفت القايمة — هنشغّل مقترحات الفيديو تاني", 2200L) }
             }
