@@ -16,6 +16,8 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
@@ -1487,6 +1489,7 @@ class BrowserActivity : Activity() {
             "📖 وضع القارئ" to { readerMode() },
             (if (tab.desktop) "🖥 نسخة الكمبيوتر: شغالة ✓" else "🖥 نسخة الكمبيوتر") to { toggleDesktop() },
             (if (nightOn()) "🌙 وضع ليلي للصفحات: شغال ✓" else "🌙 وضع ليلي للصفحات") to { Cfg.put("web_night", if (nightOn()) "0" else "1"); applyNight(); Notice.show(this, if (nightOn()) "🌙 الوضع الليلي شغال — بيقلب ألوان أي صفحة بتفتحها" else "🌙 الوضع الليلي اتقفل", 2200L) },   // (v1787)
+            "🖨 احفظ الصفحة كـPDF" to { saveAsPdf() },   // (v1788)
             "🔄 تدوير الشاشة (لاندسكيب ⇄ بورتريه)" to { toggleRotate() },
             (if (CoSurf.on) "📺 مزامنة مع التلفزيون: شغّالة ✓" else "📺 مزامنة مع التلفزيون") to { toggleCoSurf() }
         )
@@ -2241,6 +2244,17 @@ class BrowserActivity : Activity() {
         else
             "(function(){var s=document.getElementById('jb-night');if(s)s.remove();})()"
         try { wv.evaluateJavascript(js, null) } catch (_: Throwable) {}
+    }
+
+    /** (v1788) 🖨 احفظ الصفحة كـPDF: نافذة الطباعة النظامية — المستخدم بيختار «احفظ كـPDF» ومكان الحفظ */
+    private fun saveAsPdf() {
+        val wv = wvOrNull ?: return
+        try {
+            val pm = getSystemService(Context.PRINT_SERVICE) as PrintManager
+            val title = (wv.title ?: "صفحة").replace(Regex("""[\\/:*?"<>|]"""), "_").take(60).ifBlank { "صفحة" }
+            pm.print(title, wv.createPrintDocumentAdapter(title), PrintAttributes.Builder().build())
+            Notice.show(this, "🖨 اختار «احفظ كـPDF» من النافذة اللي هتظهر", 2600L)
+        } catch (t: Throwable) { Notice.show(this, "❌ الحفظ كـPDF مش متاح على الجهاز ده", 2000L) }
     }
     private fun allowedHosts(): Set<String> = try { prefs().getStringSet("pop_allow", emptySet()) ?: emptySet() } catch (_: Throwable) { emptySet() }
     private fun setPopMode(m: String, notify: Boolean = true) {
