@@ -982,6 +982,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (YtStore.read(YtStore.SUBS).isEmpty()) rows.add(yrow("🔄 زامن اشتراكاتك دلوقتي", "لسه مفيش قنوات متزامنة من حسابك", "!sync"))
         }
         rows.add(yrow("📥 التحميلات", "الفيديوهات والصوتيات اللي نزّلتها من يوتيوب", "!dl"))
+        // (v1825) المحفوظات: تصدير كملف نصي + تفريغ — من «أنت» لأن المحفوظات مالهاش شريط أدوات خاص
+        if (saved.isNotEmpty()) {
+            rows.add(yrow("📤 صدّر المحفوظات كملف", saved.size.toString() + " فيديو — ملف نصي بالعنوان واللينك في التنزيلات", "!expsaved"))
+            rows.add(yrow("🧹 فرّغ المحفوظات", "بيمسح المحفوظات بس — سجل المشاهدة مش بيتأثر", "!clearsaved"))
+        }
         rows.add(yrow("⚙ إعدادات يوتيوب", "الجودة · حفظ السجل · المسح", "!set"))
         if (lite) rows.add(yrow("⚙ إعدادات المشغّل والتطبيق", "الترجمة · شكل الترجمة · المظهر · الخلفية · الأمان", "!setall"))   // (v475) اللايت: «أنا» و«الإعدادات» مدموجين
         bind(St("👤 أنت", 4, rows, null, null, null, null, null, ""))
@@ -1153,6 +1158,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             "!cont" -> showContinue()
             "!saved" -> showLocal(3, true)
             "!dl" -> openDownloads()
+            "!expsaved" -> exportSaved()
+            "!clearsaved" -> clearSaved()
             "!login" -> startLogin()
             "!set" -> settings()
             "!setall" -> (act as? MainActivity)?.openSettingsRoot()
@@ -1787,6 +1794,56 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     // ───────── (v469) تحكم القوايم: ترتيب · إخفاء مُشاهَد · فلاتر بحث ─────────
+    /** (v1825) بيكتب ملف نصي في مجلد التنزيلات. بيرجّع المسار، أو null لو الكتابة فشلت (السبب بيتسجّل) */
+    private fun saveText(name: String, text: String): String? {
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val cv = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = act.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
+                if (uri == null) { LogStore.add("⚠ تصدير المحفوظات: مش قادر أعمل ملف في التنزيلات"); return null }
+                act.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+                    ?: run { LogStore.add("⚠ تصدير المحفوظات: مش قادر أكتب في الملف"); return null }
+                android.os.Environment.DIRECTORY_DOWNLOADS + "/" + name
+            } else {
+                val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                dir.mkdirs(); val f = java.io.File(dir, name); f.writeText(text); f.absolutePath
+            }
+        } catch (e: Throwable) { LogStore.err("Yt:savedExport", e); LogStore.add("⚠ تصدير المحفوظات فشل: " + (e.message ?: e.javaClass.simpleName).take(100)); null }
+    }
+
+    /** (v1825) 📤 المحفوظات كملف نصي (عنوان + لينك لكل فيديو) */
+    private fun exportSaved() {
+        val l = YtStore.read(YtStore.SAVED)
+        if (l.isEmpty()) { Notice.show(act, "مفيش محفوظات تتصدّر", 2000L); return }
+        val txt = StringBuilder()
+        txt.append("# المحفوظات — Joyboy\n# ").append(l.size).append(" فيديو\n\n")
+        for (v in l) {
+            txt.append(v.title).append('\n')
+            txt.append(if (v.kind == 1) v.channelUrl else if (v.url.startsWith("http")) v.url else YtNp.watchUrl(v.id)).append('\n').append('\n')
+        }
+        val nm = "joyboy-saved-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".txt"
+        val p = saveText(nm, txt.toString())
+        if (p == null) Notice.show(act, "⚠ مقدرتش أكتب الملف في التنزيلات", 2600L)
+        else { LogStore.add("📤 المحفوظات اتصدّرت: " + p); Notice.show(act, "📤 اتصدّر: " + p, 3200L) }
+    }
+
+    /** (v1825) 🧹 تفريغ المحفوظات — بتأكيد، وبيسيب سجل المشاهدة زي ما هو */
+    private fun clearSaved() {
+        val l = YtStore.read(YtStore.SAVED)
+        if (l.isEmpty()) { Notice.show(act, "المحفوظات فاضية أصلاً", 2000L); return }
+        GAlert(act).setTitle("🧹 فرّغ المحفوظات").setMessage("هيمسح " + l.size + " فيديو من المحفوظات. سجل المشاهدة مش هيتأثر.")
+            .setPositiveButton("امسح") { _, _ ->
+                YtStore.write(YtStore.SAVED, emptyList())
+                LogStore.add("🧹 المحفوظات اتفضّت (" + l.size + " فيديو)")
+                Notice.show(act, "🧹 المحفوظات اتمسحت", 2200L)
+                openYou()
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
     private fun paintCtl(st: St?) {
         val row = ctlRow ?: return
         val show = st != null && st.vid == null && st.tab != 2 && st.tab != 3 && st.tab != 4 && !st.title.startsWith("📥")

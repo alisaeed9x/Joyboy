@@ -6961,6 +6961,28 @@ open class PlayerActivity : Activity(), Host {
                     else { try { player.seekTo(ms) } catch (_: Throwable) {}; say("⏱ رحت لـ" + PlayerLogic.clock(ms)) }
                 }.setNegativeButton("إلغاء", null).show()
         })
+        gTool.addView(pd(if (stopAtMs > 0L) "⏸ وقفة مجدولة عند " + PlayerLogic.clock(stopAtMs) + " (دوس للإلغاء)" else "⏱ قف عند وقت معيّن") {
+            if (stopAtMs > 0L) setStopAt(0L)
+            else {
+                val et = android.widget.EditText(this).apply {
+                    hint = "45:00"; setSingleLine(true); setTextColor(Color.WHITE)
+                    inputType = android.text.InputType.TYPE_CLASS_DATETIME or android.text.InputType.TYPE_DATETIME_VARIATION_TIME
+                    setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+                }
+                GAlert(this).setTitle("⏱ قف عند وقت معيّن").setMessage("المشغّل هيقف لوحده عند الوقت ده (مثال: 45:00 أو 1:20:00)").setView(et)
+                    .setPositiveButton("اقف") { _, _ ->
+                        val ms = parseClockMs(et.text.toString())
+                        val d = try { durMs } catch (_: Throwable) { 0L }
+                        if (ms == null || ms <= 0L) say("⚠ مش فاهم الوقت — اكتب زي 45:00")
+                        else if (d > 0 && ms > d) say("⚠ الوقت بعد نهاية الفيديو (" + PlayerLogic.clock(d) + ")")
+                        else {
+                            val p = try { player.currentPosition } catch (_: Throwable) { 0L }
+                            if (ms <= p) say("⚠ الوقت ده فات خلاص — إنت عند " + PlayerLogic.clock(p))
+                            else setStopAt(ms)
+                        }
+                    }.setNegativeButton("إلغاء", null).show()
+            }
+        })
         gTool.addView(pd(if (touchLockV == null) "🔒 قفل اللمس (لمنع اللمس بالغلط)" else "🔓 فك قفل اللمس") { setTouchLock(touchLockV == null) })
         gTool.addView(pd("📸 لقطة من الفيديو") {
             say("📸 باخد اللقطة…")
@@ -9684,6 +9706,26 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v1822) 🔒 قفل اللمس: طبقة شفافة فوق الفيديو بتبلع كل اللمس — بتتفك بدوسة مطوّلة ١ ثانية */
     private var touchLockV: View? = null
+    // (v1825) ⏱ «قف عند وقت معيّن»: المشغّل يقف لوحده عند اللحظة المطلوبة
+    private var stopAtMs = 0L
+    private val stopH = android.os.Handler(android.os.Looper.getMainLooper())
+    private val stopTick = object : Runnable {
+        override fun run() {
+            if (stopAtMs <= 0L) return
+            val p = try { player.currentPosition } catch (_: Throwable) { 0L }
+            if (p >= stopAtMs) { val at = stopAtMs; stopAtMs = 0L; try { player.pause() } catch (_: Throwable) {}; LogStore.add("⏸ وقفة مجدولة عند " + PlayerLogic.clock(at)); say("⏸ وقفت عند " + PlayerLogic.clock(p)) }
+            else stopH.postDelayed(this, 500L)
+        }
+    }
+
+    /** (v1825) يضبط/يلغي الوقفة المجدولة. القيمة 0 = إلغاء */
+    private fun setStopAt(ms: Long) {
+        stopH.removeCallbacks(stopTick)
+        stopAtMs = ms.coerceAtLeast(0L)
+        if (stopAtMs <= 0L) { say("⏸ الوقفة المجدولة اتلغت"); return }
+        stopH.postDelayed(stopTick, 500L)
+        say("⏸ هقف عند " + PlayerLogic.clock(stopAtMs))
+    }
     private var touchLockDown = 0L
     private fun setTouchLock(on: Boolean) {
         if (on) {
