@@ -7641,6 +7641,14 @@ open class PlayerActivity : Activity(), Host {
                 if (hScrub) { hScrub = false; fastSeek(false); player.seekTo(scrubTarget); if (ev.actionMasked == MotionEvent.ACTION_UP && !syncing) showChrome() }
             }
             if (ev.actionMasked == MotionEvent.ACTION_DOWN) { pinchLock = false; pinching = false }
+            // (v1850 — بطلب علي) بعد الضغطة المطوّلة: السحب على الفيديو نفسه بيغيّر السرعة حية (مش على الشريط بس).
+            // GestureDetector بيبطّل onScroll بعد onLongPress، فالسحب هنا بيتقرأ من اللمس مباشرة.
+            if (spdDrag && ev.actionMasked == MotionEvent.ACTION_MOVE) {
+                val step = (resources.displayMetrics.widthPixels / 5f).coerceAtLeast(ui.dp(40).toFloat())
+                val v = PlayerLogic.speedStopAt(spdBase, ev.x - spdX0, step)
+                if (Math.abs(v - spdCur) > 0.01f) { spdCur = v; try { player.setPlaybackSpeed(v) } catch (e: Exception) { LogStore.err("Main:1850", e) }; paintSpeedBar(v) }
+                return@setOnTouchListener true
+            }
             sgd.onTouchEvent(ev)
             if (pinchLock || ev.pointerCount > 1) {   // القرص شغال (أو لسه صباع واحد باقي بعده): ما نبعتش اللمس لباقي الإيماءات
                 if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) { pinching = false; pinchLock = false }
