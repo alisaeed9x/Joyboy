@@ -4,11 +4,14 @@ import android.app.Activity
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.Editable
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.view.FocusFinder
 import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -94,6 +97,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
     // (v459) ترتيب فيديوهات القناة (الأحدث = ترتيب يوتيوب نفسه؛ الباقي ترتيب محلي على اللي اتحمّل)
     private val sortRow = LinearLayout(act)
     private var sortMode = 0
+    private var chanQ = ""   // (v1824) 🔍 بحث جوه القناة — فلترة محلية على اللي اتحمّل من فيديوهات القناة
     private val sortLabels = listOf("الأحدث", "الأقدم", "أبجدي", "الأكتر مشاهدة")
     private var gen = 0
     private var closing = false
@@ -178,6 +182,18 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         }
         paintSort()
         body.addView(sortRow, LinearLayout.LayoutParams(-1, -2))
+        // (v1824) 🔍 بحث جوه القناة: بيفلتر فيديوهات القناة المحمّلة بالاسم من غير ما تخرج من القناة
+        val chanSearch = EditText(act).apply {
+            hint = "🔍 دوّر في فيديوهات القناة"; textSize = 13f; setSingleLine(true)
+            setTextColor(YtSkin.text); setHintTextColor(YtSkin.sub); setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: android.text.Editable?) { val q = e?.toString()?.trim() ?: ""; if (q != chanQ) { chanQ = q; renderList() } }
+                override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+                override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+            })
+        }
+        body.addView(chanSearch, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(10), 0, ui.dp(10), ui.dp(6)) })
         body.addView(listBox, LinearLayout.LayoutParams(-1, -2))
 
         scroll.setOnScrollChangeListener { _, _, y, _, _ ->
@@ -403,8 +419,19 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
     private fun renderList() {
         listBox.removeAllViews(); rowBox = null; rowN = 0
         if (items.isEmpty()) { status("مفيش حاجة هنا"); return }
-        if (tv) { tvAppend(sortedItems()); return }
-        for (v in sortedItems()) listBox.addView(rowFor(v), LinearLayout.LayoutParams(-1, -2))
+        val shown = shownItems()
+        if (shown.isEmpty()) { status("مفيش نتايج لـ «" + chanQ + "» في اللي اتحمّل من القناة"); return }
+        if (tv) { tvAppend(shown); return }
+        for (v in shown) listBox.addView(rowFor(v), LinearLayout.LayoutParams(-1, -2))
+    }
+
+    /** (v1824) الفيديوهات المعروضة = الترتيب المختار، ومفلترة بالبحث لو مكتوب حاجة (تشكيل/همزات مش مهمة) */
+    private fun shownItems(): List<NpItem> {
+        val base = sortedItems()
+        if (chanQ.isBlank()) return base
+        val q = SettingsFuzzy.norm(chanQ)
+        if (q.isBlank()) return base
+        return base.filter { SettingsFuzzy.norm(it.title).contains(q) || SettingsFuzzy.norm(it.channel).contains(q) }
     }
 
     private fun rowFor(v: NpItem): View = if (v.kind == 3) postRow(v) else if (v.kind == 2) playlistRow(v) else videoCard(v)   // (v793) kind 3 = بوست

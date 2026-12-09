@@ -1893,6 +1893,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             m.menu.add(0, 5, 4, "📋 انسخ اللينك"); m.menu.add(0, 6, 5, "🌐 افتحه في المتصفح")
             m.menu.add(0, 15, 11, "⏭ شغّل بعده (قائمة الانتظار)"); m.menu.add(0, 16, 12, "↗ مشاركة")   // (v469) C9/C11
             m.menu.add(0, 17, 13, "➕ إضافة للليستة")   // (v694)
+            m.menu.add(0, 20, 16, "📋 انسخ اسم الفيديو")   // (v1824) زي المكتبة: نسخ العنوان بدل كتابته بالإيد
             m.menu.add(0, 18, 14, "🚫 مش مهتم")   // (v1291)
             if (it.channel.isNotBlank()) m.menu.add(0, 19, 15, "🚫 ماتقترحش قناة «" + it.channel.take(20) + "»")   // (v1291)
             if (cur?.tab == 2) m.menu.add(0, 7, 6, "🗑 شيل من السجل")
@@ -1918,6 +1919,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 16 -> shareItem(it)
                 17 -> PlayQueueUi.add(act, YtNp.watchUrl(it.id), it.title)   // (v694)
                 18 -> { YtStore.hide("v:" + it.id); Notice.show(act, "👌 هنقترح حاجات زي دي أقل", 1800L); cur?.let { st -> if (st.tab == 0) adapter.set(st.list()) } }   // (v1291)
+                20 -> copy(it.title)
                 19 -> { YtStore.hide("c:" + it.channel); Notice.show(act, ("👌 قناة «" + it.channel + "» مش هتتقترح تاني").toString(), 2000L); cur?.let { st -> if (st.tab == 0) adapter.set(st.list()) } }   // (v1291)
                 8 -> open(it)
                 14 -> { pendingPlayAll = true; open(it) }

@@ -351,8 +351,10 @@ class MainActivity : Activity() {
                 ui.button("▶ شغّل الترجمة الحية") { startActivity(Intent(this, LiveRequestActivity::class.java)) }))
         // (v235) نفس ترتيب الأقسام في كل أشكال الإعدادات (SettingsTabs): المفاتيح والمحرك · الترجمة وشكلها · الصوت والصورة · عام · الموسيقى. المسرد اتشال.
         // (v836) محتوى الأقسام lazy: بيتبني أول مرة القسم يتفتح بس (مش في onCreate) — TabDef بياخد دالة مش قايمة
-        fun tab(id: String, content: () -> List<View>, preview: Boolean = false) = TabDef(id, SettingsTabs.label(id), { content() + AdvRows.forTab(ui, id) }, preview, SettingsTabs.sub(id), SettingsTabs.group(id))
-        val settingsDlg = TabbedDialog(this, ui, if (Cfg.tvOv != null) "📺 إعدادات التلفزيون المشتركة (مش الموبايل)" else "⚙️ الإعدادات", listOf(
+        // (v1824) ↩ «رجّع القسم لافتراضياته»: الزرار في آخر كل قسم بيعيد بناء القسم نفسه بالقيم الأصلية
+        lateinit var settingsDlg: TabbedDialog
+        fun tab(id: String, content: () -> List<View>, preview: Boolean = false) = TabDef(id, SettingsTabs.label(id), { content() + AdvRows.forTab(ui, id) { rid -> settingsDlg.reloadTab(settingsDlg.tabs.indexOfFirst { it.id == rid }) } }, preview, SettingsTabs.sub(id), SettingsTabs.group(id))
+        settingsDlg = TabbedDialog(this, ui, if (Cfg.tvOv != null) "📺 إعدادات التلفزيون المشتركة (مش الموبايل)" else "⚙️ الإعدادات", listOf(
             // ===== 🗣 الترجمة (v1393 — بطلب علي، المرحلة C): الخطة + اللهجة والأسلوب + اللغة الأساسية + البرومبتات + المسرد + محرك الترجمة والتفريغ (منقول من «التفريغ والصوت») + الموديل والأداء (منقول من «الموديل والأداء») =====
             tab("general", { listOfNotNull<View>(
                 ui.noHint(),

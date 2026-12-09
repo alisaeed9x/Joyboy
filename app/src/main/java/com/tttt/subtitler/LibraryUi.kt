@@ -660,6 +660,12 @@ class LibraryUi(
         if (!audio) items += "🕘 آخر المشغّل" to { toggleRecents() }
         if (!audio) items += "🔗 تشغيل من رابط" to { onLink() }
         items += "📂 فتح من الملفات" to { onPick() }
+        // (v1824) 🎲 تشغيل عشوائي: بيخلط المكتبة (أو المرشّح الحالي) ويشغّلها بترتيب عشوائي
+        items += "🎲 شغّل عشوائي" to {
+            val pool = try { smartList(visible()) } catch (_: Exception) { visible() }
+            if (pool.isEmpty()) toastMsg("🎲 مفيش فيديوهات تتشغّل")
+            else { val sh = pool.shuffled(); toastMsg("🎲 عشوائي (${sh.size})"); onPlayFolder(FolderItem("__shuffle__", "🎲 عشوائي (${sh.size})", "", sh)) }
+        }
         popup(anchor, items)
     }
 

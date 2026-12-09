@@ -45,6 +45,8 @@ object SettingsTabs {
 class TabDef(val id: String, val label: String, private val build: () -> List<View>, val preview: Boolean = false, val sub: String = "", val group: String = "") {
     private var built: List<View>? = null
     val content: List<View> get() = built ?: build().also { built = it }
+    /** (v1824) يمسح الكاش عشان القسم يتبني من جديد بعد ما إعداداته اتغيّرت برمجيًا («رجّع الافتراضي») */
+    fun invalidate() { built = null }
 }
 
 /** إعدادات على طريقة MX Player: قايمة أقسام (أيقونة · عنوان · وصف) ← دوس على قسم يفتح شاشته ← سهم الرجوع يرجّعك للقايمة. preview = معاينة الترجمة بتظهر فوق المحتوى في الأقسام اللي preview=true */
@@ -218,6 +220,16 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         if (split && cur >= 0) { showList(); return }; if (cur >= 0 && !directEntry) showList() else (embedClose?.invoke() ?: dialog.dismiss()) }   // (v459) دخول مباشر: رجوع واحد يخرج · (v462) التابلت: الرجوع بيفرّغ الاختيار بس
 
     private fun isInBody(v: View): Boolean { var p: android.view.ViewParent? = v.parent; while (p != null) { if (p === bodyCol) return true; p = p.parent }; return false }
+
+    /** (v1824) إعادة بناء قسم بعد «رجّع القسم لافتراضياته» — يشيل جسمه ويبنيه تاني بالقيم الجديدة */
+    fun reloadTab(i: Int) {
+        if (i !in tabs.indices) return
+        try { bodies[i].removeAllViews() } catch (e: Throwable) { LogStore.err("Settings:reload", e) }
+        filled[i] = false
+        try { tabs[i].invalidate() } catch (e: Throwable) { LogStore.err("Settings:reload", e) }
+        searchIdx = null
+        if (cur == i) ensureBody(i)
+    }
 
     /** (v836) بيبني محتوى القسم أول مرة بس ويحطه في جسمه الفاضي */
     private fun ensureBody(i: Int) {
@@ -591,7 +603,8 @@ object AdvRows {
 
     fun tabOf(key: String): String = rows.firstOrNull { it.key == key }?.tab ?: "general"
 
-    fun forTab(ui: Ui, tab: String): List<View> {
+    /** (v1824) onReset: بينده بعد «رجّع القسم لافتراضياته» عشان الشاشة تعيد بناء القسم بالقيم الجديدة */
+    fun forTab(ui: Ui, tab: String, onReset: ((String) -> Unit)? = null): List<View> {
         val rs = rows.filter { it.tab == tab && !it.inline && (it.parent.isEmpty() || Cfg.str(it.parent, "") != it.parentHideVal) }   // (v1391) الصفوف الشرطية بتتخبّى لما الأب مقفول · (v1401) inline بتتخطى لأنها اترسمت في قسمها
         if (rs.isEmpty()) return emptyList()
         val out = ArrayList<View>()
@@ -620,6 +633,31 @@ object AdvRows {
                 addView(rowV, LinearLayout.LayoutParams(0, -2, 1f)); addView(pin, LinearLayout.LayoutParams(-2, -2))
             })
         }
+        // (v1824) ↩ رجّع القسم لافتراضياته: زرار واحد بدل ما تلف سطر سطر
+        out.add(ui.button("↩ رجّع قسم «" + SettingsTabs.label(tab) + "» لافتراضياته") {
+            GAlert(ui.ctx).setTitle("↩ رجّع الافتراضي")
+                .setMessage("هيرجع كل إعدادات القسم ده لأصلها (" + rs.size + " إعداد). الملفات والمفاتيح مش بتتمسح — الإعدادات بس.")
+                .setPositiveButton("رجّع") { _, _ ->
+                    val n = resetTab(tab)
+                    Notice.show(ui.ctx, "↩ اترجع " + n + " إعداد لأصله", 2600L)
+                    onReset?.invoke(tab)
+                }.setNegativeButton("إلغاء", null).show()
+        })
         return out
+    }
+
+    /** (v1824) بيرجّع كل صفوف القسم لقيمتها الافتراضية المكتوبة في تعريف الصف. بيرجّع عدد اللي اتغيّر */
+    fun resetTab(tab: String): Int {
+        var n = 0
+        for (r in rows.filter { it.tab == tab }) {
+            val def = when (r.kind) {
+                "int" -> (r.d * r.scale).toString()
+                "txt" -> r.sdef
+                "ext" -> if (r.d == 1) "on" else "off"
+                else -> if (r.d == 1) "1" else "0"
+            }
+            try { if (Cfg.str(r.key, def) != def) { Cfg.put(r.key, def); n++ } } catch (e: Throwable) { LogStore.err("Settings:reset:" + r.key, e) }
+        }
+        return n
     }
 }
