@@ -25,3 +25,6 @@
 ### YYYY-MM-DD
 - اتعمل: … (كومّت …) · باقي: …
 -->
+
+### 2026-12-10
+- اتعمل: فحص v1806–v1847 وكتبت ٣٥ سيناريو مش منطقي في `docs/live/claude-player-scenarios.md` (فرع `claude/scenarios-audit`، صفر تعديل كود) · باقي: تتأكد منهم وتصلّح، الأولوية A1 · A4/A5 · A13 · B1 · B2 · C1 — التفاصيل في `docs/goals/player-scenarios.md`.
