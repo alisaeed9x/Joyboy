@@ -199,6 +199,7 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         if (::splitHint.isInitialized) splitHint.visibility = if (split) View.VISIBLE else View.GONE
         listPage.visibility = View.VISIBLE
         swapIn(listPage, false)
+        try { Motion.stagger(listPage, 12, 22L) } catch (_: Throwable) {}
         bodies.forEach { it.visibility = View.GONE }
         previewBox.visibility = View.GONE
         backTv.visibility = View.GONE
@@ -520,7 +521,12 @@ object AdvRows {
         R("player", "subnet_langs", "🌍 لغات البحث عن ترجمة أونلاين", "txt", sdef = "ar,en"),   // (v1398) المفتاح كان شغّال بلا واجهة
         R("capture", "pub_hist_on", "📜 حفظ سجل الصفحات المعروضة", "s01", 1),
         R("capture", "subhunt_close", "🧲 قفل صفحة صيد الترجمة بعد ما تتحمّل", "b", 1),
-        R("tvset", "tv_autoscale", "📺 تكبير الواجهة تلقائيًا على شاشة التلفزيون", "s01", 1))
+        R("tvset", "tv_autoscale", "📺 تكبير الواجهة تلقائيًا على شاشة التلفزيون", "s01", 1)) + listOf(   // (v1782 — بطلب علي) تدقيق الإعدادات: مفاتيح شغّالة في الكود وكانت مخفية عن الواجهة
+        R("music", "music_shuffle", "🔀 خلط الأغاني عشوائيًا", "s01", 0),
+        R("music", "music_vol", "🔊 صوت الموسيقى", "int", 100, 0, 200, "%"),
+        R("player", "loop", "🔂 تكرار الفيديو", "s01", 0),
+        R("more", "daily_goal_min", "🎯 هدف المشاهدة اليومي (دقيقة · 0 = مقفول)", "int", 0, 0, 600, "د"),
+        R("more", "dev_engines", "🧪 إظهار المحركات التجريبية", "b", 0))
 
     private fun isOn(r: R): Boolean = when (r.kind) {
         "s01" -> Cfg.str(r.key, if (r.d == 1) "1" else "0") != "0"

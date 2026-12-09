@@ -604,7 +604,7 @@ object TvModeFab {
                 })
             }
             picker = pw
-            pw.showAtLocation(a.window.decorView, Gravity.RIGHT or Gravity.BOTTOM, dp(a, 12), dp(a, 210))
+            pw.showAtLocation(a.window.decorView, Gravity.RIGHT or Gravity.BOTTOM, dp(a, 12), dp(a, 210)); try { Motion.popIn(pw.contentView, true) } catch (_: Throwable) {}
         } catch (e: Throwable) { LogStore.err("TvModeFab:picker", e) }
     }
 

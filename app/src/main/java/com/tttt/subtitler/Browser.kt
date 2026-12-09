@@ -1405,7 +1405,7 @@ class BrowserActivity : Activity() {
         col.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
         val maxH = (resources.displayMetrics.heightPixels * 0.72f).toInt()
         pw.height = minOf(col.measuredHeight, maxH)
-        try { pw.showAsDropDown(anchor, anchor.width - width, ui.dp(2)) } catch (_: Throwable) {}
+        try { pw.showAsDropDown(anchor, anchor.width - width, ui.dp(2)); Motion.popIn(col, false) } catch (_: Throwable) {}
     }
     /** (v494) زرار تدوير: لو لاندسكيب يروّح بورتريه، والعكس */
     private fun toggleRotate() {

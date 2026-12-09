@@ -81,7 +81,7 @@ object TrSheetUi {
                     val on = i == pg.tab
                     track.addView(tv(a, l, 13f, if (on) p.onAccent else p.sub, on).apply {
                         gravity = Gravity.CENTER; background = if (on) shape(p.accent, 0, dp(a, 14).toFloat()) else null
-                        isClickable = true; isFocusable = true; setOnClickListener { pg.onTab(i) }
+                        isClickable = true; isFocusable = true; setOnClickListener { v -> try { Motion.pop(v, 0.92f) } catch (_: Throwable) {}; pg.onTab(i) }
                     }, LinearLayout.LayoutParams(0, dp(a, 40), 1f))
                 }
                 root.addView(track, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 12) })
@@ -153,7 +153,7 @@ object TrSheetUi {
             w.setDimAmount(0.55f)
         }
         if (onDismiss != null) dlg.setOnDismissListener { onDismiss() }
-        try { if (!a.isFinishing && !a.isDestroyed) dlg.show() } catch (e: Throwable) { LogStore.err("TrSheetUi:show", e) }
+        try { if (!a.isFinishing && !a.isDestroyed) dlg.show(); try { Motion.popIn(scroll, !popup) } catch (_: Throwable) {} } catch (e: Throwable) { LogStore.err("TrSheetUi:show", e) }
         return dlg
     }
 

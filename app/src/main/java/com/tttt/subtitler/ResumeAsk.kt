@@ -108,6 +108,7 @@ object ResumeAsk {
             val host = a.findViewById<android.view.ViewGroup>(android.R.id.content) as android.widget.FrameLayout
             host.addView(root, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(if (big) 120 else 110) })
             bar = root
+            try { Motion.fadeSlideIn(root, 0f, 26f * dd, 280L) } catch (_: Throwable) {}
             bResume.requestFocus()
             val r = object : Runnable {
                 override fun run() {
