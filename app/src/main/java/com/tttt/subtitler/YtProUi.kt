@@ -993,6 +993,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v1828) قوائم التشغيل المحلية: صف لكل قايمة + صف إنشاء
         for (pn in YtPl.names()) rows.add(yrow("📃 " + pn, YtPl.count(pn).toString() + " فيديو — قائمة تشغيل محلية", "!pl:" + pn))
         rows.add(yrow("📃 قائمة تشغيل جديدة", "اجمع فيديوهات من أي مكان في قايمة واحدة", "!plnew"))
+        rows.add(yrow("📥 استيراد قائمة من نص", "الصق لينكات يوتيوب (أو ملف صدّرته من هنا) وتتعمل قايمة", "!plimp"))   // (v1835)
         rows.add(yrow("⚙ إعدادات يوتيوب", "الجودة · حفظ السجل · المسح", "!set"))
         if (lite) rows.add(yrow("⚙ إعدادات المشغّل والتطبيق", "الترجمة · شكل الترجمة · المظهر · الخلفية · الأمان", "!setall"))   // (v475) اللايت: «أنا» و«الإعدادات» مدموجين
         bind(St("👤 أنت", 4, rows, null, null, null, null, null, ""))
@@ -1166,6 +1167,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             "!saved" -> showLocal(3, true)
             "!dl" -> openDownloads()
             "!plnew" -> newPlaylistDialog()
+            "!plimp" -> importPlaylistDialog()   // (v1835)
             "!expsaved" -> exportSaved()
             "!copysaved" -> copyAllSaved()
             "!shufflesaved" -> shuffleSaved()
@@ -1844,6 +1846,98 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     /** إنشاء قايمة جديدة (وبعدها يضيف الفيديو لو جاي من قايمة فيديو) */
+    // ───────── (v1835) تصدير/نسخ/استيراد قوائم التشغيل ─────────
+
+    /** معرّف فيديو يوتيوب من لينك أو من نص خام */
+    private fun ytIdOf(s0: String): String {
+        val t = s0.trim()
+        if (Regex("^[A-Za-z0-9_-]{11}$").matches(t)) return t
+        val m = Regex("(?:[?&]v=|youtu\\.be/|/shorts/|/embed/|/live/|/v/)([A-Za-z0-9_-]{11})").find(t)
+        return m?.groupValues?.get(1) ?: ""
+    }
+
+    /** نص فيه عناوين ولينكات ← عناصر قايمة (العنوان سطر، واللينك اللي بعده) */
+    private fun parsePlaylistText(txt: String): ArrayList<NpItem> {
+        val out = ArrayList<NpItem>()
+        var pending = ""
+        for (raw in txt.split('\n')) {
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            val id = ytIdOf(line)
+            if (id.isEmpty()) { pending = line; continue }
+            out.add(NpItem(id, pending.ifBlank { "فيديو " + id }, "", "", "", -1L, -1L, "", 0, ""))
+            pending = ""
+        }
+        return out
+    }
+
+    /** 📤 القايمة كملف نصي (عنوان + لينك لكل فيديو) في التنزيلات */
+    private fun exportPlaylist(name: String) {
+        val l = YtPl.items(name)
+        if (l.isEmpty()) { Notice.show(act, "«" + name + "» فاضية — مفيش حاجة تتصدّر", 2400L); return }
+        val txt = StringBuilder()
+        txt.append("# ").append(name).append('\n').append("# Joyboy — ").append(l.size).append(" فيديو\n\n")
+        for (v in l) { txt.append(v.title.ifBlank { v.id }).append('\n').append(YtNp.watchUrl(v.id)).append('\n').append('\n') }
+        val safe = name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").take(40).ifBlank { "playlist" }
+        val nm = "joyboy-pl-" + safe + "-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".txt"
+        val p = saveText(nm, txt.toString())
+        if (p == null) Notice.show(act, "⚠ مقدرتش أكتب الملف في التنزيلات", 2600L)
+        else { LogStore.add("📤 قايمة «" + name + "» اتصدّرت (" + l.size + "): " + p); Notice.show(act, "📤 اتصدّرت «" + name + "»: " + p, 3200L) }
+    }
+
+    /** 📋 كل لينكات القايمة في الحافظة مرة واحدة */
+    private fun copyPlaylistLinks(name: String) {
+        val l = YtPl.items(name)
+        if (l.isEmpty()) { Notice.show(act, "«" + name + "» فاضية", 2000L); return }
+        try {
+            (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                .setPrimaryClip(android.content.ClipData.newPlainText("playlist", l.joinToString("\n") { v -> YtNp.watchUrl(v.id) }))
+            LogStore.add("📋 اتنسخ " + l.size + " لينك من «" + name + "»")
+            Notice.show(act, "📋 اتنسخ " + l.size + " لينك من «" + name + "»", 2400L)
+        } catch (e: Throwable) { LogStore.err("Yt:plCopy", e); Notice.show(act, "⚠ مقدرتش أنسخ", 2000L) }
+    }
+
+    /** 📥 استيراد قايمة من نص ملصوق (لينكات بس أو عنوان+لينك زي اللي بنصدّره) */
+    private fun importPlaylistDialog() {
+        val et = android.widget.EditText(act).apply {
+            hint = "الصق لينكات يوتيوب — لينك في كل سطر (أو عنوان وتحته اللينك)"
+            setTextColor(YtSkin.text); setHintTextColor(YtSkin.sub)
+            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); minLines = 4; maxLines = 10
+            setText(try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString() ?: "" } catch (_: Throwable) { "" })
+        }
+        GAlert(act).setTitle("📥 استيراد قائمة تشغيل")
+            .setView(et)
+            .setPositiveButton("استورد") { _, _ ->
+                val items = parsePlaylistText(et.text.toString())
+                if (items.isEmpty()) Notice.show(act, "⚠ مفيش لينكات يوتيوب في النص ده", 2600L)
+                else {
+                    val nameEt = android.widget.EditText(act).apply {
+                        setText("قايمة مستوردة"); setSingleLine(true); setTextColor(YtSkin.text)
+                        setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+                    }
+                    GAlert(act).setTitle("اسم القايمة (" + items.size + " فيديو)")
+                        .setView(nameEt)
+                        .setPositiveButton("احفظ") { _, _ ->
+                            val nm = nameEt.text.toString().trim().ifBlank { "قايمة مستوردة" }
+                            if (!YtPl.create(nm)) {   // موجودة بالفعل ← نضيف عليها من غير تكرار
+                                val had = YtPl.count(nm)
+                                var added = 0
+                                for (v in items) if (YtPl.add(nm, v)) added++
+                                Notice.show(act, "➕ اتضاف " + added + " فيديو لـ«" + nm + "» (كان فيها " + had + ")", 3000L)
+                                LogStore.add("📥 استيراد لـ«" + nm + "»: +" + added)
+                            } else {
+                                val n = YtPl.replaceAll(nm, items)
+                                Notice.show(act, "📥 اتكتبت قايمة «" + nm + "» (" + n + " فيديو)", 3000L)
+                                LogStore.add("📥 استيراد قايمة جديدة «" + nm + "»: " + n)
+                            }
+                            openYou()
+                        }
+                        .setNegativeButton("إلغاء", null).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null).show()
+    }
+
     private fun newPlaylistDialog(add: NpItem? = null) {
         val et = android.widget.EditText(act).apply {
             hint = "اسم القايمة"; setSingleLine(true); setTextColor(YtSkin.text)
@@ -2081,6 +2175,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (it.kind == 1) m.menu.add(0, 9, 2, if (YtStore.contains(YtStore.SUBS, it)) "❌ إلغاء الاشتراك" else "🔔 اشترك")
             if (it.url.startsWith("yta:!pl:")) {   // (v1829) صف قايمة تشغيل: تسمية أو مسح
                 m.menu.add(0, 23, 6, "✏ إعادة تسمية القايمة"); m.menu.add(0, 24, 7, "🗑 امسح القايمة")
+                m.menu.add(0, 28, 8, "📤 صدّر القايمة كملف"); m.menu.add(0, 29, 9, "📋 انسخ لينكات القايمة")   // (v1835)
             }
         }
         m.setOnMenuItemClickListener { mi ->
@@ -2120,6 +2215,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                     val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
                     if (plNow != null && YtPl.remove(plNow, it)) { Notice.show(act, "🗑 اتشال من «" + plNow + "»", 2000L); openPlaylistLocalReload(plNow) }
                 }
+                28 -> exportPlaylist(it.url.removePrefix("yta:!pl:"))   // (v1835)
+                29 -> copyPlaylistLinks(it.url.removePrefix("yta:!pl:"))
                 25, 26 -> {   // (v1833) ترتيب القايمة
                     val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
                     if (plNow != null && YtPl.move(plNow, it, if (mi.itemId == 25) -1 else 1)) {

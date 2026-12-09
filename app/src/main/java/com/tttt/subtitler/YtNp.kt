@@ -816,6 +816,13 @@ object YtPl {
         return true
     }
 
+    /** (v1835) استبدال كل عناصر القايمة (استيراد) — بترجّع عدد اللي اتضاف */
+    fun replaceAll(n: String, l: List<NpItem>): Int {
+        val uniq = l.filter { it.kind == 0 }.distinctBy { it.id }
+        YtStore.write(key(n), ArrayList(uniq))
+        return uniq.size
+    }
+
     /** (v1833) تحريك عنصر فوق/تحت جوه القايمة (delta = -1 فوق · +1 تحت) — الترتيب بيتحفظ */
     fun move(n: String, x: NpItem, delta: Int): Boolean {
         val l = items(n)
