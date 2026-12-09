@@ -805,6 +805,17 @@ object YtPl {
         if (l.size == b) return false
         YtStore.write(key(n), l); return true
     }
+    /** (v1829) إعادة تسمية قايمة: بتعمل قايمة بالاسم الجديد وتنقل العناصر وتمسح القديمة */
+    fun rename(old: String, n0: String): Boolean {
+        val n = n0.trim()
+        if (n.isEmpty() || n == old || n in names()) return false
+        val l = items(old)
+        YtStore.write(key(n), l)
+        Cfg.put(IDX, names().map { if (it == old) n else it }.joinToString("\n"))
+        Cfg.put(key(old), "")
+        return true
+    }
+
     fun delete(n: String) {
         Cfg.put(IDX, names().filter { it != n }.joinToString("\n"))
         Cfg.put(key(n), "")

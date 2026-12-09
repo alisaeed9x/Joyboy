@@ -3,8 +3,10 @@ package com.tttt.subtitler
 import android.app.Activity
 import android.app.Dialog
 import android.content.ContentValues
+import android.content.Intent
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -19,6 +21,44 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+
+/**
+ * (v1829) نسخة قديمة من التطبيق بحزمة تانية (com.tttt.subtitler / com.tttt.subtitler.v2).
+ * التطبيق اتغيّر اسم حزمته لـ com.tttt.joyboy في v923، فأي نسخة أقدم بحزمة قديمة **مش بتتحدّث**:
+ * أندرويد بيشوف الحزمة الجديدة تطبيق تاني، فالقديمة بتفضل على نسختها القديمة للأبد (عطل «التحديث واقف على 7.99»).
+ */
+object OldPkg {
+    private val IDS = listOf("com.tttt.subtitler", "com.tttt.subtitler.v2")
+    @Volatile private var warned = false
+
+    fun stale(c: Context): String? {
+        for (p in IDS) { try { c.packageManager.getPackageInfo(p, 0); return p } catch (_: Throwable) {} }
+        return null
+    }
+
+    fun verOf(c: Context, p: String): String = try { c.packageManager.getPackageInfo(p, 0).versionName ?: "" } catch (_: Throwable) { "" }
+
+    /** يفتح تنبيه مرة واحدة في الجلسة لو فيه نسخة قديمة مثبّتة. بيرجّع true لو لقى حاجة */
+    fun warnIfAny(a: Activity): Boolean {
+        val p = stale(a) ?: return false
+        if (warned) return true
+        warned = true
+        val v = verOf(a, p)
+        LogStore.add("⚠ نسخة قديمة على الجهاز: " + p + (if (v.isNotBlank()) " v" + v else "") + " — الحزمة الحالية " + a.packageName)
+        try {
+            GAlert(a).setTitle("⚠ في نسخة قديمة من التطبيق على الجهاز")
+                .setMessage("النسخة القديمة (" + p + (if (v.isNotBlank()) " · v" + v else "") + ") حزمتها مختلفة عن الحزمة الحالية (" + a.packageName + ").\n\nعشان كده التحديث الجديد بيتثبّت كتطبيق تاني، والقديمة بتفضل على نسختها القديمة.\nامسح القديمة مرة واحدة، وبعد كده التحديثات هتمشي عادي.")
+                .setPositiveButton("امسح القديمة") { _, _ -> uninstall(a, p) }
+                .setNegativeButton("لاحقًا", null).show()
+        } catch (e: Throwable) { LogStore.err("OldPkg:warn", e) }
+        return true
+    }
+
+    fun uninstall(a: Activity, p: String) {
+        try { a.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:" + p))) }
+        catch (e: Throwable) { LogStore.err("OldPkg:del", e); Notice.show(a, "⚠ افتح إعدادات الجهاز ← التطبيقات وامسح «" + p + "»", 4200L) }
+    }
+}
 
 /** (v1259) مركز التحديث الجديد: فحص الريليز عند كل فتح، تنزيل جوه البرنامج بشريط تقدّم وقابل للاستكمال، تثبيت مباشر لو الملف منزّل، وبادج أحمر. */
 object Upd {
@@ -187,6 +227,12 @@ object Upd {
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
         col.addView(TvUpdate.flowView(a, "v" + verName(a), shortVer(ap.name)))
         if (ap.size > 0) col.addView(ui.text("حجم التحديث: " + mb(ap.size), 13f, th.muted))
+        // (v1829) تحذير: نسخة قديمة بحزمة تانية على نفس الجهاز = التحديث مش هيوصل للقديمة
+        val stalePkg = OldPkg.stale(a)
+        if (stalePkg != null) {
+            col.addView(ui.text("⚠ في نسخة قديمة («" + stalePkg + "»" + (OldPkg.verOf(a, stalePkg).let { if (it.isNotBlank()) " v" + it else "" }) + ") — دي مش بتتحدّث. امسحها مرة واحدة.", 13f, th.danger).apply { setPadding(0, ui.dp(8), 0, 0) })
+            col.addView(ui.button("🧹 امسح النسخة القديمة") { OldPkg.uninstall(a, stalePkg) })
+        }
         col.addView(ui.text("إيه اللي اتغيّر:", 15f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         col.addView(Notes.render(a, ui, th, ap.notes), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
         val d = GAlert(a).setTitle("🔔 فيه تحديث جديد").setView(col)

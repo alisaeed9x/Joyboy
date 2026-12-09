@@ -2064,6 +2064,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             m.menu.add(0, 8, 0, "فتح"); m.menu.add(0, 5, 1, "📋 انسخ اللينك")
             if (it.kind == 2 && !it.url.startsWith("yta:")) m.menu.add(0, 14, 3, "▶ شغّل الكل")   // (v469) C7
             if (it.kind == 1) m.menu.add(0, 9, 2, if (YtStore.contains(YtStore.SUBS, it)) "❌ إلغاء الاشتراك" else "🔔 اشترك")
+            if (it.url.startsWith("yta:!pl:")) {   // (v1829) صف قايمة تشغيل: تسمية أو مسح
+                m.menu.add(0, 23, 6, "✏ إعادة تسمية القايمة"); m.menu.add(0, 24, 7, "🗑 امسح القايمة")
+            }
         }
         m.setOnMenuItemClickListener { mi ->
             when (mi.itemId) {
@@ -2084,6 +2087,20 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 18 -> { YtStore.hide("v:" + it.id); Notice.show(act, "👌 هنقترح حاجات زي دي أقل", 1800L); cur?.let { st -> if (st.tab == 0) adapter.set(st.list()) } }   // (v1291)
                 20 -> copy(it.title)
                 21 -> addToPlaylist(it)
+                23 -> {
+                    val pn = it.url.removePrefix("yta:!pl:")
+                    val et = android.widget.EditText(act).apply { setText(pn); setSingleLine(true); setTextColor(YtSkin.text); setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)) }
+                    GAlert(act).setTitle("✏ إعادة تسمية القايمة").setView(et).setPositiveButton("احفظ") { _, _ ->
+                        if (YtPl.rename(pn, et.text.toString())) { LogStore.add("📃 القايمة «" + pn + "» بقت «" + et.text.toString().trim() + "»"); openYou() }
+                        else Notice.show(act, "⚠ الاسم فاضي أو موجود بالفعل", 2400L)
+                    }.setNegativeButton("إلغاء", null).show()
+                }
+                24 -> {
+                    val pn = it.url.removePrefix("yta:!pl:")
+                    GAlert(act).setTitle("🗑 امسح القايمة").setMessage("هتمسح «" + pn + "» (" + YtPl.count(pn) + " فيديو). الفيديوهات نفسها مش هتتمسح من يوتيوب.")
+                        .setPositiveButton("امسح") { _, _ -> YtPl.delete(pn); LogStore.add("🗑 قايمة تشغيل اتمسحت: " + pn); openYou() }
+                        .setNegativeButton("إلغاء", null).show()
+                }
                 22 -> {
                     val plNow = cur?.title?.takeIf { t -> t.startsWith("📃 ") }?.removePrefix("📃 ")
                     if (plNow != null && YtPl.remove(plNow, it)) { Notice.show(act, "🗑 اتشال من «" + plNow + "»", 2000L); openPlaylistLocalReload(plNow) }
