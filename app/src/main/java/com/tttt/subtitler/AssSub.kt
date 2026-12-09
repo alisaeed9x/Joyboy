@@ -136,6 +136,7 @@ object AssSub {
             val back = if (b.hasBox) "\\3c" + rgb(b.bg) + "\\3a&H" + alphaHex(b.opacity) + "&" else ""
             sb.append("Dialogue: 0,0:00:00.00,9:59:59.99,").append(style).append(",,0,0,0,,")
                 .append("{\\an5\\pos(").append(x).append(',').append(y).append(')')
+                .append(if (b.angle != 0f) "\\frz" + String.format(java.util.Locale.US, "%.1f", b.angle) else "")   // (v1819) ميل النص (لافتات مايلة) زي الرسم القديم
                 .append(prim).append(back).append('}')
                 .append(txt).append('\n')
         }

@@ -239,3 +239,44 @@ jobs:
             --title "Joyboy plugin: Aniyomi engine v${JB_PLUGIN_VN}" \
             --notes "Plugin APK for Joyboy (installed from the Plugins page). Not an app update." \
             --latest=false
+
+  detekt:
+    # (v1819 — قرار علي ٢:١٠م) detekt للتقرير بس: جوب مستقل + continue-on-error، مش بيوقف البيلد ولا الريليز
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: "Detekt (تقرير بس — مش بيفشّل حاجة)"
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          V=1.23.8
+          JAR="detekt-cli-$V-all.jar"
+          if ! curl -sSL --retry 3 -o "/tmp/$JAR" "https://github.com/detekt/detekt/releases/download/v$V/$JAR"; then
+            echo "::warning title=DETEKT_SKIPPED::تنزيل detekt فشل — اتخطّى (تقرير بس)"
+            exit 0
+          fi
+          java -jar "/tmp/$JAR" --input app/src/main/java --build-upon-default-config --report "txt:/tmp/detekt.txt" --report "xml:/tmp/detekt.xml" > /tmp/detekt-out.txt 2>&1 || true
+          tail -5 /tmp/detekt-out.txt || true
+          if [ -f /tmp/detekt.txt ]; then
+            cp /tmp/detekt.txt detekt-report.txt
+            echo "## detekt — تقرير (مش بوابة)" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            head -120 /tmp/detekt.txt >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "detekt: $(wc -l < /tmp/detekt.txt) سطر في التقرير"
+          else
+            echo "detekt: مفيش تقرير"
+          fi
+      - name: رفع تقرير detekt
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-report
+          path: detekt-report.txt
+          if-no-files-found: ignore
