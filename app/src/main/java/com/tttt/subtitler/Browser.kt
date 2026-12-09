@@ -969,6 +969,7 @@ class BrowserActivity : Activity() {
                 if (t === tabs.getOrNull(curIdx)) { showUrl(if (BrowserSaver.isHomeArchive(url)) GOOGLE else url); updateNav(); updateStar(); scheduleFlashKb(t) }   // (v838) فحص أوتوماتيك · (v842) كيبورد ألعاب الفلاش
                 if (t === tabs.getOrNull(curIdx) && v.progress >= 100) hideBrowserLoading()   // (v1071) الصفحة فتحت بالكامل
                 if (adFor(url)) v.evaluateJavascript(adJs(), null)
+                if (nightOn()) applyNight()   // (v1787)
                 saver.pageFinished(t, v, url)   // (v783)
                 saveAdStats()
                 persistTabs()
@@ -1485,6 +1486,7 @@ class BrowserActivity : Activity() {
             "🔍 بحث في الصفحة" to { openFind() },
             "📖 وضع القارئ" to { readerMode() },
             (if (tab.desktop) "🖥 نسخة الكمبيوتر: شغالة ✓" else "🖥 نسخة الكمبيوتر") to { toggleDesktop() },
+            (if (nightOn()) "🌙 وضع ليلي للصفحات: شغال ✓" else "🌙 وضع ليلي للصفحات") to { Cfg.put("web_night", if (nightOn()) "0" else "1"); applyNight(); Notice.show(this, if (nightOn()) "🌙 الوضع الليلي شغال — بيقلب ألوان أي صفحة بتفتحها" else "🌙 الوضع الليلي اتقفل", 2200L) },   // (v1787)
             "🔄 تدوير الشاشة (لاندسكيب ⇄ بورتريه)" to { toggleRotate() },
             (if (CoSurf.on) "📺 مزامنة مع التلفزيون: شغّالة ✓" else "📺 مزامنة مع التلفزيون") to { toggleCoSurf() }
         )
@@ -2229,6 +2231,17 @@ class BrowserActivity : Activity() {
     // ===== (v401) مانع البوب-أب الذكي =====
     private fun popMode(): Int = if (!adOn) PopupGuard.OFF else PopupGuard.modeOf(prefs().getString("pop_mode", "ذكي"))
     private fun adJs(): String = if (popMode() != PopupGuard.OFF) AdBlock.JS_SMART + ";" + PopupGuard.TRACK else AdBlock.JS
+
+    /** (v1787) 🌙 وضع ليلي للصفحات: قلب ألوان بالـCSS (الصور والفيديو بترجع لطبيعتها) — بيتطبق على كل صفحة جديدة */
+    private fun nightOn() = Cfg.bool("web_night", false)
+    private fun applyNight() {
+        val wv = wvOrNull ?: return
+        val js = if (nightOn())
+            "(function(){var s=document.getElementById('jb-night');if(!s){s=document.createElement('style');s.id='jb-night';document.documentElement.appendChild(s);}s.textContent='html{filter:invert(1) hue-rotate(180deg) !important;background:#000 !important;}img,video,iframe,canvas,picture,svg{filter:invert(1) hue-rotate(180deg) !important;}';})()"
+        else
+            "(function(){var s=document.getElementById('jb-night');if(s)s.remove();})()"
+        try { wv.evaluateJavascript(js, null) } catch (_: Throwable) {}
+    }
     private fun allowedHosts(): Set<String> = try { prefs().getStringSet("pop_allow", emptySet()) ?: emptySet() } catch (_: Throwable) { emptySet() }
     private fun setPopMode(m: String, notify: Boolean = true) {
         prefs().edit().putString("pop_mode", m).apply()
