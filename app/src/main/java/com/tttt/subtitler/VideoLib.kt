@@ -41,7 +41,8 @@ object VideoLib {
     fun tooSmall(size: Long, name: String): Boolean = size < 1_048_576L && name.substringAfterLast('.', "").lowercase() != "gif"
 
     const val SORT_NAME = "name"; const val SORT_NEW = "new"; const val SORT_OLD = "old"; const val SORT_SIZE = "size"
-    val sortLabels = listOf(SORT_NAME to "🔤 الاسم", SORT_NEW to "🕒 الأحدث", SORT_OLD to "🕰 الأقدم", SORT_SIZE to "📦 الحجم")
+    const val SORT_DUR = "dur"   // (v1827) ترتيب حسب المدة
+    val sortLabels = listOf(SORT_NAME to "🔤 الاسم", SORT_NEW to "🕒 الأحدث", SORT_OLD to "🕰 الأقدم", SORT_SIZE to "📦 الحجم", SORT_DUR to "⏱ المدة")
     fun sortKeyOf(label: String) = sortLabels.firstOrNull { it.second == label }?.first ?: SORT_NAME
     fun sortLabelOf(key: String) = sortLabels.firstOrNull { it.first == key }?.second ?: sortLabels[0].second
 
@@ -177,6 +178,7 @@ object VideoLib {
         SORT_NEW -> l.sortedWith(compareByDescending<VideoItem> { it.dateMs }.thenComparator { a, b -> natural(a.name, b.name) })
         SORT_OLD -> l.sortedWith(compareBy<VideoItem> { it.dateMs }.thenComparator { a, b -> natural(a.name, b.name) })
         SORT_SIZE -> l.sortedWith(compareByDescending<VideoItem> { it.size }.thenComparator { a, b -> natural(a.name, b.name) })
+        SORT_DUR -> l.sortedWith(compareByDescending<VideoItem> { it.durMs }.thenComparator { a, b -> natural(a.name, b.name) })
         else -> l.sortedWith { a, b -> natural(a.name, b.name) }
     }
 
@@ -184,6 +186,7 @@ object VideoLib {
         SORT_NEW -> l.sortedWith(compareByDescending<FolderItem> { it.newest }.thenComparator { a, b -> natural(a.name, b.name) })
         SORT_OLD -> l.sortedWith(compareBy<FolderItem> { it.oldest }.thenComparator { a, b -> natural(a.name, b.name) })
         SORT_SIZE -> l.sortedWith(compareByDescending<FolderItem> { it.totalSize }.thenComparator { a, b -> natural(a.name, b.name) })
+        SORT_DUR -> l.sortedWith(compareByDescending<FolderItem> { f -> f.videos.sumOf { it.durMs } }.thenComparator { a, b -> natural(a.name, b.name) })
         else -> l.sortedWith { a, b -> natural(a.name, b.name) }
     }
 

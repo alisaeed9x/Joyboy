@@ -650,6 +650,28 @@ class LibraryUi(
     }
 
     /** (v1597 — بطلب علي) قايمة ⭐: الفلاتر الذكية + الاختصارات اللي كانت في ☰ (آخر المشغّل · تشغيل من رابط · فتح من الملفات) */
+    /** (v1827) 📊 إحصائيات المكتبة: أعداد وأحجام ومُدد من غير ما تفتح فولدر فولدر */
+    private fun libStats() {
+        val vids = try { visible() } catch (_: Exception) { all }
+        if (vids.isEmpty()) { toastMsg("📊 مفيش فيديوهات"); return }
+        val folders = vids.map { it.folderKey }.toHashSet().size
+        val totalMs = vids.sumOf { it.durMs }
+        val favN = vids.count { it.videoId in favs }
+        val ratedN = vids.count { (rates[it.videoId] ?: 0) > 0 }
+        val hiddenN = try { all.count { isHidden(it) } } catch (_: Exception) { 0 }
+        val biggest = vids.maxByOrNull { it.size }
+        val longest = vids.maxByOrNull { it.durMs }
+        val msg = StringBuilder()
+        msg.append("الفيديوهات: ").append(vids.size).append('\n')
+        msg.append("الفولدرات: ").append(folders).append('\n')
+        msg.append("الحجم الكلي: ").append(VideoLib.fmtSize(vids.sumOf { it.size })).append('\n')
+        msg.append("المدة الكلية: ").append(VideoLib.fmtDur(totalMs)).append('\n')
+        msg.append("مفضلة: ").append(favN).append(" · متقيّمة: ").append(ratedN).append(" · مخفية: ").append(hiddenN)
+        if (biggest != null) msg.append('\n').append("أكبر ملف: ").append(biggest.title.take(40)).append(" (").append(VideoLib.fmtSize(biggest.size)).append(')')
+        if (longest != null && longest.durMs > 0) msg.append('\n').append("أطول فيديو: ").append(longest.title.take(40)).append(" (").append(VideoLib.fmtDur(longest.durMs)).append(')')
+        GAlert(act).setTitle("📊 إحصائيات المكتبة").setMessage(msg.toString()).setPositiveButton("تمام", null).show()
+    }
+
     private fun smartMenu(anchor: View) {
         val items = ArrayList<Pair<String, () -> Unit>>()
         items += (if (smartFilter == "fav") "✓ " else "") + "⭐ المفضلة" to { setSmart("fav") }
@@ -660,6 +682,7 @@ class LibraryUi(
         if (!audio) items += "🕘 آخر المشغّل" to { toggleRecents() }
         if (!audio) items += "🔗 تشغيل من رابط" to { onLink() }
         items += "📂 فتح من الملفات" to { onPick() }
+        items += "📊 إحصائيات المكتبة" to { libStats() }   // (v1827)
         // (v1824) 🎲 تشغيل عشوائي: بيخلط المكتبة (أو المرشّح الحالي) ويشغّلها بترتيب عشوائي
         items += "🎲 شغّل عشوائي" to {
             val pool = try { smartList(visible()) } catch (_: Exception) { visible() }

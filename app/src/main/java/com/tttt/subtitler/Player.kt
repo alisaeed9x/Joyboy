@@ -6754,6 +6754,8 @@ open class PlayerActivity : Activity(), Host {
         }
 
         ctl = ui.controls()
+        // (v1827) الوقت المنقضي ⇄ المتبقي: دوسة على الوقت الكلي في الشريط بتقلب بينهم وبتتحفظ
+        try { ctl.tDur.setOnClickListener(remainFlip) } catch (e: Throwable) { LogStore.err("Player:remainFlip", e) }
         // صفّين ثابتين من اليمين (نفس البداية ونفس الارتفاع 32dp، والمسافة بينهم 6dp = هامش 3+3)
         var popup: android.widget.PopupWindow? = null; var popupOwner: View? = null
         fun dismissPop() { try { popup?.dismiss() } catch (e: Exception) { LogStore.err("Main:1353", e) }; popup = null; popupOwner = null }
@@ -7105,6 +7107,7 @@ open class PlayerActivity : Activity(), Host {
             setOnClickListener { togglePlay(); showChrome() }
         }
         fsEl = ui.text("0:00", 12f, Color.WHITE); fsDu = ui.text("0:00", 12f, Color.WHITE)
+        try { fsDu.setOnClickListener(remainFlip) } catch (e: Throwable) { LogStore.err("Player:remainFlipFs", e) }   // (v1827) نفس الدوسة في وضع ملء الشاشة
         fsProgV = DualProgress(this, th)
         // زي MX: صف الوقت+التقدم فوق، وتحته: 🔓 قفل (شمال) | ⏮ ⏯ ⏭ (النص) | ⛶ احتواء/تمديد + ⧉ نافذة صغيرة (يمين)
         val fsBar = LinearLayout(this).apply {
@@ -7833,7 +7836,8 @@ open class PlayerActivity : Activity(), Host {
                 pr.durSec = durMs / 1000.0; pr.cov = segCov; pr.pend = segPend; pr.refine = refSegs; pr.vis = segVis; pr.buf = if (onlineSrc) ArrayList(bufSegs) else partBuf
                 pr.invalidate()
                 if (miniBar.visibility == View.VISIBLE) { miniBar.played = frac; miniBar.durSec = durMs / 1000.0; miniBar.cov = segCov; miniBar.sent = sentSegs; miniBar.pend = segPend; miniBar.refine = refSegs; miniBar.vis = segVis; miniBar.buf = pr.buf; miniBar.invalidate() }
-                val tEl = PlayerLogic.clock(cur); val tDu = PlayerLogic.clock(durMs)
+                val tEl = PlayerLogic.clock(cur)
+                val tDu = if (showRemain && durMs > 0) "-" + PlayerLogic.clock((durMs - cur).coerceAtLeast(0L)) else PlayerLogic.clock(durMs)
                 if (fullMode) { fsEl.text = tEl; fsDu.text = tDu } else { ctl.tEl.text = tEl; ctl.tDur.text = tDu }
                 val now = System.currentTimeMillis()
                 if (now - lastNotifAt >= 1000) { lastNotifAt = now; pushNotif() }
@@ -9706,6 +9710,14 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v1822) 🔒 قفل اللمس: طبقة شفافة فوق الفيديو بتبلع كل اللمس — بتتفك بدوسة مطوّلة ١ ثانية */
     private var touchLockV: View? = null
+    // (v1827) عرض الوقت المتبقي بدل المدة الكلية — دوسة على الوقت الكلي في الشريط
+    private var showRemain = try { Cfg.str("player_remain", "0") == "1" } catch (_: Throwable) { false }
+    private val remainFlip = View.OnClickListener {
+        showRemain = !showRemain
+        try { Cfg.put("player_remain", if (showRemain) "1" else "0") } catch (_: Throwable) {}
+        say(if (showRemain) "⏱ بعرض الوقت المتبقي" else "⏱ بعرض المدة الكلية")
+    }
+
     // (v1825) ⏱ «قف عند وقت معيّن»: المشغّل يقف لوحده عند اللحظة المطلوبة
     private var stopAtMs = 0L
     private val stopH = android.os.Handler(android.os.Looper.getMainLooper())
