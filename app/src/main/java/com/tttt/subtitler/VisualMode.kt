@@ -1391,7 +1391,8 @@ class VisualOverlay(ctx: Context) : View(ctx) {
             if (a.box.translated.isNotBlank()) list.add(a.box)
         }
         if (list.isEmpty() || maxA <= 0.01f) return false
-        val imgs = try { AssSub.images(list, width, height) } catch (t: Throwable) { null } ?: return false
+        val imgs = try { AssSub.images(list, width, height) } catch (t: Throwable) { null }
+        if (imgs == null) { AssSub.warnOnce(context); return false }   // (v1805) مفيش رجوع صامت: لوج + رسالة مرة واحدة
         assP.alpha = (maxA * 255f).toInt().coerceIn(0, 255)
         var drawn = false
         for (im in imgs) {
@@ -1399,7 +1400,8 @@ class VisualOverlay(ctx: Context) : View(ctx) {
             try { c.drawBitmap(bm, r.left + im.x, r.top + im.y, assP); drawn = true } catch (_: Throwable) {}
         }
         assP.alpha = 255
-        return drawn
+        if (!drawn) { AssSub.warnOnce(context); return false }
+        return true
     }
 
     /** بيرسم النص جوه حدود الفيديو دايمًا: الخط بيصغر والمربع بيتزحف لحد ما المستطيل (بعد الميل) يبقى كله جوه الفيديو */

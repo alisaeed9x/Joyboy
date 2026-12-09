@@ -3010,7 +3010,7 @@ open class PlayerActivity : Activity(), Host {
                 if (ve != null) {
                     if (ve.visualModes.isNotEmpty()) { val vm = ve.visualMode(); rows.add(TrRow("وضع القراءة", "", ve.visualModes.getOrElse(vm) { "" }, onClick = { ve.setVisualMode((vm + 1) % ve.visualModes.size); again() })) }
                     if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("الخيار", "", ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }
-                    rows.add(TrRow("🔥 شكل الهارد سب", "سطور ASS جاهزة من libass (تشكيل عربي وظل) — للهارد سب بس، ولو فشل يرجع للرسم القديم", value = if (AssSub.on()) "شغّال" else "مقفول", onClick = { val nv = if (AssSub.on()) "0" else "1"; Cfg.put("ass_hard", nv); LogStore.add("🔥 شكل الهارد سب (libass): " + (if (nv == "1") "شغّال" else "مقفول")); again() }))   // (v1804)
+                    rows.add(TrRow("🔥 شكل الهارد سب", if (AssSub.failed) "⚠️ رجعت للرسم القديم: " + AssSub.reason.ifBlank { "سبب غير معروف" } else "سطور ASS جاهزة من libass (تشكيل عربي وظل) — للهارد سب بس", value = if (!AssSub.on()) "مقفول" else if (AssSub.failed) "رجعت للقديم" else "شغّال", onClick = { val nv = if (AssSub.on()) "0" else "1"; Cfg.put("ass_hard", nv); LogStore.add("🔥 شكل الهارد سب (libass): " + (if (nv == "1") "شغّال" else "مقفول")); again() }))   // (v1804)
                     if (ve.needsKey) rows.add(vkeysRow(ve))
                     rows.addAll(vmodelRow(ve))
                     rows.addAll(offboardRow(ve)); rows.addAll(modelRows(ve)); rows.addAll(choiceRows(ve))

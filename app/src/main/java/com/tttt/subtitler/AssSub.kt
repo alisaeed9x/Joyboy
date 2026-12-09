@@ -5,6 +5,7 @@ import io.github.peerless2012.ass.AssRender
 import io.github.peerless2012.ass.AssTex
 import io.github.peerless2012.ass.AssTexType
 import io.github.peerless2012.ass.AssTrack
+import android.content.Context
 import java.io.File
 
 /**
@@ -33,6 +34,17 @@ object AssSub {
     @Volatile
     var lastError = ""
         private set
+    /** (v1805 — قاعدة علي: مفيش fallback صامت) فشل حقيقي + سببه بالعربي + إعلان مرة واحدة */
+    @Volatile
+    var failed = false
+        private set
+    @Volatile
+    var reason = ""
+        private set
+    @Volatile
+    private var warned = false
+    @Volatile
+    private var fontMissing = false
 
     /** مفتاح الإعدادات: 1 = الهارد سب بـlibass (افتراضي) · 0 = الرسم القديم */
     fun on(): Boolean = try { Cfg.str("ass_hard", "1") == "1" } catch (_: Throwable) { true }
@@ -51,6 +63,7 @@ object AssSub {
             val f = File(p)
             if (f.isFile && f.length() > 1000L) return fam to f.readBytes()
         } catch (_: Throwable) {}
+        fontMissing = true
         return null
     }
 
@@ -63,6 +76,8 @@ object AssSub {
             a
         } catch (t: Throwable) {
             lastError = "init: " + (t.message ?: t.javaClass.simpleName)
+            failed = true
+            reason = "مكتبة libass مش محمّلة (" + (t.message ?: t.javaClass.simpleName) + ")"
             null
         }
     }
@@ -154,12 +169,31 @@ object AssSub {
             val imgs = f.images
             if (imgs.isNullOrEmpty()) {
                 lastError = "no-images"
+                failed = true
+                reason = "libass رجّع صفر صور" + (if (fontMissing) " — والخط العربي مش موجود في /system/fonts" else "")
                 null
-            } else imgs.toList()
+            } else {
+                failed = false
+                reason = ""
+                imgs.toList()
+            }
         } catch (t: Throwable) {
             lastError = "render: " + (t.message ?: t.javaClass.simpleName)
+            failed = true
+            reason = "خطأ جوه libass (" + (t.message ?: t.javaClass.simpleName) + ")"
             null
         }
+    }
+
+    /** (v1805) إعلان الفشل مرة واحدة: لوج + سجل الفحص + رسالة على الشاشة — مش رجوع صامت */
+    fun warnOnce(ctx: Context?) {
+        if (warned) return
+        warned = true
+        val why = reason.ifBlank { "سبب غير معروف" }
+        val msg = "🔥 libass مش اشتغل — الهارد سب رجع للرسم القديم: " + why
+        try { LogStore.add(msg) } catch (_: Throwable) {}
+        try { CheckLog.tap(CheckLog.TOPIC_VISUAL, "🔥 libass رجع للرسم القديم", why) } catch (_: Throwable) {}
+        try { if (ctx != null) Notice.show(ctx, msg, 4500L) } catch (_: Throwable) {}
     }
 
     @Synchronized
