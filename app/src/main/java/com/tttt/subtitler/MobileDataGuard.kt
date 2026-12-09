@@ -4,11 +4,13 @@ import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.Dialog
 import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -21,6 +23,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -52,6 +56,7 @@ object MobileDataGuard {
 
     private var overlay: View? = null
     private var overlayHost: Activity? = null
+    private var overlayDlg: Dialog? = null   // (v1807) التحذير بقى نافذة Dialog فوق كل الشيتات والدايلوجات والبوب أب
     private var pulse: ObjectAnimator? = null
 
     // (v1339) خطافات لبوب أب التحديث: نوافذ الـDialog بتترسم فوق الـoverlay ده، فلما الحماية تشتغل بنقفل بوب أب التحديث ونرجّعه بعد «إكمال بالداتا» أو رجوع الواي فاي
@@ -199,8 +204,23 @@ object MobileDataGuard {
     private fun removeOverlayView() {
         try { pulse?.cancel() } catch (_: Throwable) {}
         pulse = null
+        val dlg = overlayDlg; overlayDlg = null
+        try { dlg?.dismiss() } catch (_: Throwable) {}
         val v = overlay; overlay = null; overlayHost = null
         try { (v?.parent as? ViewGroup)?.removeView(v) } catch (_: Throwable) {}
+    }
+
+    /** (v1807) يرجّع التحذير فوق أي نافذة اتفتحت بعده (dismiss + show = آخر نافذة = فوق) */
+    fun reassert() {
+        main.postDelayed({
+            try {
+                val a = overlayHost ?: return@postDelayed
+                val d = overlayDlg ?: return@postDelayed
+                if (!blocking(a)) return@postDelayed
+                d.dismiss()
+                d.show()
+            } catch (_: Throwable) {}
+        }, 120L)
     }
 
     private fun fmt(b: Long): String = try { DataMeter.fmt(b) } catch (_: Throwable) { (b / 1048576L).toString() + " MB" }
@@ -214,7 +234,7 @@ object MobileDataGuard {
         removeOverlayView()
         if (act.isFinishing || act.isDestroyed) return
         try { if (act.isInPictureInPictureMode) return } catch (_: Throwable) {}
-        val decor = act.window?.decorView as? ViewGroup ?: return
+        if ((act.window?.decorView as? ViewGroup) == null) return
         val d = act.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val used = try { (uidBytes() - base).coerceAtLeast(LIMIT) } catch (_: Throwable) { LIMIT }
@@ -294,8 +314,21 @@ object MobileDataGuard {
             }
         }
         root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-        decor.addView(root, ViewGroup.LayoutParams(-1, -1))
-        overlay = root; overlayHost = act
+        // (v1807 — قرار علي ١٠:٠٩ص) التحذير بقى نافذة Dialog: فوق أي شيت أو دايلوج أو بوب أب تاني، ومش بيتقفل غير بزرار منه
+        val dlg = Dialog(act, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen)
+        try { dlg.requestWindowFeature(Window.FEATURE_NO_TITLE) } catch (_: Throwable) {}
+        dlg.setContentView(root)
+        dlg.setCancelable(false)
+        dlg.setCanceledOnTouchOutside(false)
+        dlg.setOnKeyListener { _, k, _ -> k == KeyEvent.KEYCODE_BACK }   // الرجوع ما يقفلش التحذير
+        try {
+            val w = dlg.window
+            w?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+            w?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            w?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        } catch (_: Throwable) {}
+        dlg.show()
+        overlay = root; overlayHost = act; overlayDlg = dlg
         root.requestFocus()
         root.requestApplyInsets()
     }

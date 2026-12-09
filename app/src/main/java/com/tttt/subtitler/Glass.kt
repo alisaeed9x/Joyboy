@@ -168,6 +168,13 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         super.onBackPressed()
     }
 
+    /** (v1807 — قرار علي ١٠:٠٩ص) تحذير داتا الموبايل يفضل فوق أي شيت/دايلوج: أي دايلوج جديد بيطلع بيرجّع التحذير فوقه تاني */
+    override fun show() {
+        super.show()
+        val blocked = try { MobileDataGuard.blocking(context) } catch (_: Throwable) { false }
+        if (blocked) { try { LogStore.add("⛔ دايلوج فتح فوق تحذير الداتا — التحذير رجع فوق") } catch (_: Throwable) {}; try { MobileDataGuard.reassert() } catch (_: Throwable) {} }
+    }
+
     /** (v953) PlayerTrace: لمس جوه الشيت بيتسجّل مباشرة من هنا (من غير reflection) — بيتجاهل التكرار لو الـcallback hook سجّله */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         try { com.tttt.subtitler.mtui.PlayerTrace.touchWindow(window?.decorView, ev) } catch (_: Throwable) {}
