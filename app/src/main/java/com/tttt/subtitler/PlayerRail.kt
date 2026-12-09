@@ -23,7 +23,7 @@ object PlayerRail {
     class Row(val title: String, val meta: String, val thumb: String, val onPick: () -> Unit)
 
     /** الأزرار: كبسولة صغيرة فوق بعض، بنفس ستايل كبسولة «وضع الصوت» في المشغّل */
-    fun build(ui: Ui, onNext: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {
+    fun build(ui: Ui, showSee: Boolean, onNext: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {
         val col = LinearLayout(ui.ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -36,8 +36,9 @@ object PlayerRail {
             alpha = 0.94f
             setOnClickListener { try { f() } catch (e: Throwable) { LogStore.err("PlayerRail:pill", e) } }
         }
-        col.addView(pill("شاهد أيضاً", onNext), LinearLayout.LayoutParams(-2, -2))
-        col.addView(pill("اشتراكاتك", onSubs), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(6) })
+        if (showSee) col.addView(pill("شاهد أيضاً", onNext), LinearLayout.LayoutParams(-2, -2))   // (v1849 — A1) الزرار مابيظهرش غير لما يبقى فيه حاجة يعرضها
+        val top0 = if (showSee) 6 else 0
+        col.addView(pill("اشتراكاتك", onSubs), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top0) })
         col.addView(pill("اكمل المشاهدة", onCont), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(6) })
         return col
     }

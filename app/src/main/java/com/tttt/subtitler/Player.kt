@@ -7362,7 +7362,9 @@ open class PlayerActivity : Activity(), Host {
         }
         chromeFrame.addView(fsBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { if (Design.isNew()) setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(6)) else setMargins(0, 0, 0, ui.dp(6)) })
         // (v1844 — بطلب علي) تلات أزرار على أقصى يسار الشاشة، جوه chromeFrame فبتظهر وتختفي مع أزرار المشغّل ومش موجودة في PiP
-        railCol = PlayerRail.build(ui, { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
+        // (v1849 — A1) «شاهد أيضاً» بيظهر بس في فيديو يوتيوب أو فيديو من المكتبة ليه إخوات في نفس الفولدر
+        val canSeeAlso = (intent.getStringExtra("ytid")?.length == 11) || (try { libSibs()?.first?.isNotEmpty() == true } catch (_: Throwable) { false })
+        railCol = PlayerRail.build(ui, canSeeAlso, { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
         chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { setMargins(ui.dp(10), 0, 0, 0) })
         // زرار القفل الصغير: بيظهر لما تلمس الشاشة وهي مقفولة
         lockOv = ui.fsCircle("🔒") { setLock(false) }.apply { visibility = View.GONE }
