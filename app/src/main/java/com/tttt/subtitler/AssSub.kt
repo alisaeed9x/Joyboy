@@ -57,9 +57,8 @@ object AssSub {
             "/system/fonts/NotoSansArabicUI-Regular.ttf" to "Noto Sans Arabic UI",
             "/system/fonts/NotoNaskhArabic-Regular.ttf" to "Noto Naskh Arabic",
             "/system/fonts/DroidSansArabic.ttf" to "Droid Sans Arabic",
-            "/system/fonts/DroidNaskh-Regular.ttf" to "Droid Naskh",
-            "/system/fonts/Roboto-Regular.ttf" to "Roboto"
-        )
+            "/system/fonts/DroidNaskh-Regular.ttf" to "Droid Naskh"
+        )   // (v1814) Roboto اتشال من القايمة: مفيش فيه حروف عربية، فكان libass «بينجح» ويرسم مربعات فاضية مكان الترجمة
         for ((p, fam) in cands) try {
             val f = File(p)
             if (f.isFile && f.length() > 1000L) return fam to f.readBytes()
@@ -71,8 +70,15 @@ object AssSub {
     private fun ensureLib(): Ass? {
         lib?.let { return it }
         return try {
+            // (v1814) مفيش خط عربي في النظام = الهارد سب مش هيرسم عربي صح: نفشل بوضوح ونرجع للرسم القديم بدل مربعات فاضية
+            val ff = fontFile()
+            if (ff == null) {
+                failed = true
+                reason = "مفيش خط عربي في /system/fonts — رجعنا للرسم القديم"
+                return null
+            }
             val a = Ass()
-            fontFile()?.let { (fam, bytes) -> a.addFont(fam, bytes); fontFamily = fam }
+            a.addFont(ff.first, ff.second); fontFamily = ff.first
             lib = a
             a
         } catch (t: Throwable) {
