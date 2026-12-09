@@ -2458,6 +2458,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v1746 — قرار علي 1:01ص: السوفت صب اتشال) الفيديو بيتفتح من غير ما نلزق ملف ترجمة جنبه */
     private fun mediaItemFor(u: Uri): MediaItem = MediaItem.fromUri(u)
     var offsetMs = 0L; var speed = 1f; var fit = 0; var fsFit = 2; var fitFsB: TextView? = null
+    var spdDrag = false; var spdCur = 1f   // (v1853) على مستوى الكلاس عشان onPictureInPictureModeChanged يقدر يقفلهم لو دخلنا PiP وسط السحب
     var ccSync: (() -> Unit)? = null   // (v1138) أي تغيير في ccOn (من أي مكان في الكود) بيحدّث شكل زرار CC
     var ccOn = true
         set(v) { field = v; try { ccSync?.invoke() } catch (_: Throwable) {} }
@@ -7512,7 +7513,7 @@ open class PlayerActivity : Activity(), Host {
         var volF = (Cfg.str("vol_boost", "0").toIntOrNull() ?: 0).coerceIn(0, 100).let { b -> if (b > 0) 1f + b / 100f else am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }   // (v167) 0..1 صوت النظام، 1..2 تضخيم
         var briF = window.attributes.screenBrightness.let { if (it < 0f) 0.5f else it }
         var scrollLogged = false
-        var hScrub = false; var scrubBase = 0L; var scrubTarget = 0L; var spdDrag = false; var spdBase = 1f; var spdCur = 1f; var spdX0 = 0f   // (v1845) spdDrag = سلايدر السرعة شغّال بدل الضغطة المطوّلة القديمة (2×)
+        var hScrub = false; var scrubBase = 0L; var scrubTarget = 0L; var spdBase = 1f; var spdX0 = 0f   // (v1845) spdDrag = سلايدر السرعة شغّال بدل الضغطة المطوّلة القديمة (2×)
         // ---- تحريك الفيديو لحظيًا مع الصباع (سحب أفقي على الفيديو أو سحب شريط التقدم) ----
         var lastScrub = 0L
         fun fastSeek(on: Boolean) { try { player.exo()?.setSeekParameters(if (on) SeekParameters.CLOSEST_SYNC else SeekParameters.EXACT) } catch (e: Exception) { LogStore.err("Main:1623", e) } }
