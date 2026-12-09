@@ -1373,7 +1373,21 @@ class VisualOverlay(ctx: Context) : View(ctx) {
         try { super.onDetachedFromWindow() } catch (_: Throwable) {}
     }
 
+    private var drawErrLogged = false   // (v1810) حارس الرسم: أول استثناء بيتسجّل مرة واحدة وبنكمّل من غيره
+
+    /** (v1810) أي استثناء في الرسم (بما فيه صور libass الأصلية) بيتخطّى الفريم بدل ما يقفل اللاعب — والسبب بيتسجّل مرة واحدة */
     override fun onDraw(c: Canvas) {
+        try {
+            drawFrame(c)
+        } catch (t: Throwable) {
+            if (!drawErrLogged) {
+                drawErrLogged = true
+                try { LogStore.add("⚠️ رسم الطبقة البصرية وقع — الفريم اتخطّى: " + (t.message ?: t.javaClass.simpleName)) } catch (_: Throwable) {}
+            }
+        }
+    }
+
+    private fun drawFrame(c: Canvas) {
         if (anims.isEmpty()) return
         val r = area(); val d = resources.displayMetrics.density
         if (r.width() < 20f || r.height() < 20f) return
