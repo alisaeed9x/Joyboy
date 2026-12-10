@@ -6668,7 +6668,8 @@ open class PlayerActivity : Activity(), Host {
         videoBox.addView(rotBtn, FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(60), ui.dp(11), 0) })
         rotBtn.visibility = View.GONE   // (v97) زرار الروتيشن العايم اتلغى — الروتيشن في الشريط السفلي بس
         // (v343) 🎧 حوّل لصوت: بيكمّل نفس فيديو يوتيوب في مشغّل الموسيقى من نفس المكان (بيوفّر الداتا) — تحت 👁 على طول
-        audBtn = ui.fsCircle("🎧") { switchToAudio() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
+        // (v1863 — بند ٢٥) 🎧 بقى بينفّذ نفس مسار «وضع الصوت» بالظبط (نفس الـhandler) — مسار مشغل الموسيقى القديم اتشال من الزرار
+        audBtn = ui.fsCircle("🎧") { toggleYtMode() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
         videoBox.addView(audBtn, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(174), ui.dp(8), 0) })
         // (v619) 📺 تحت 🎧: ابعت اللي شغّال على الموبايل للتلفزيون القريب (بنفس الثانية). مخفي إلا لو في تلفزيون قريب ومش متصل
         tvBtn = ui.fsCircle("📺") { sendToTv() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE; contentDescription = "كمّل على التلفزيون" }
@@ -9763,6 +9764,7 @@ open class PlayerActivity : Activity(), Host {
 
     @Suppress("DEPRECATION")
     /** (v343) 🎧 حوّل لصوت: بنقفل الفيديو (بيحفظ مكانه) ونفتح نفس الفيديو في مشغّل الموسيقى من نفس المكان */
+    @Suppress("unused")   // (v1863 — بند ٢٥) مفيش نداء ليه من الزرار خلاص؛ سايبينه لحد ما نتأكد إن مفيش مستخدم تاني
     fun switchToAudio() {
         val id = intent.getStringExtra("ytid") ?: return
         audioHandoff = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
