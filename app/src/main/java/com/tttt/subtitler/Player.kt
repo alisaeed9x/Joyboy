@@ -3338,10 +3338,6 @@ open class PlayerActivity : Activity(), Host {
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 17f; chipGear.addView(gearB, sq())
             chipGear.addView(ccV, sq()); chipGear.addView(plusB, sq()); chipGear.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(chipGear, LinearLayout.LayoutParams(-2, -2))
-            // (v1864 — بند ٢٥) 🎧 جنب الزرار الأحمر «ترجم»: نفس وظيفة «وضع الصوت» بالظبط (toggleYtMode)
-            val audRowB = b("🎧", 0xFF363636.toInt()) { toggleYtMode() }
-            audRowB.visibility = if (intent.getStringExtra("ytid")?.length == 11) View.VISIBLE else View.GONE
-            row.addView(audRowB, sq())
             row.addView(pz, sq())
             row.addView(cx, sq())
             if (webVid) { row.addView(qBtn(), lp(-2)); row.addView(aBtn(), lp(-2)); row.addView(dlB, sq()) }
@@ -6673,7 +6669,7 @@ open class PlayerActivity : Activity(), Host {
         rotBtn.visibility = View.GONE   // (v97) زرار الروتيشن العايم اتلغى — الروتيشن في الشريط السفلي بس
         // (v343) 🎧 حوّل لصوت: بيكمّل نفس فيديو يوتيوب في مشغّل الموسيقى من نفس المكان (بيوفّر الداتا) — تحت 👁 على طول
         // (v1863 — بند ٢٥) 🎧 بقى بينفّذ نفس مسار «وضع الصوت» بالظبط (نفس الـhandler) — مسار مشغل الموسيقى القديم اتشال من الزرار
-        audBtn = ui.fsCircle("🎧") { toggleYtMode() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
+        audBtn = ui.fsCircle(if (ytAudioOnly) "🎧" else "🎬") { toggleYtMode() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
         videoBox.addView(audBtn, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(174), ui.dp(8), 0) })
         // (v619) 📺 تحت 🎧: ابعت اللي شغّال على الموبايل للتلفزيون القريب (بنفس الثانية). مخفي إلا لو في تلفزيون قريب ومش متصل
         tvBtn = ui.fsCircle("📺") { sendToTv() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE; contentDescription = "كمّل على التلفزيون" }
@@ -6687,7 +6683,7 @@ open class PlayerActivity : Activity(), Host {
             alpha = 0.92f; visibility = View.GONE
             setOnClickListener { flashFloat(modePill); toggleYtMode() }
         }
-        videoBox.addView(modePill, FrameLayout.LayoutParams(-2, ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(226), ui.dp(8), 0) })
+        // (v1865 — بند ٢٥) كبسولة «وضع الصوت» اتشالت من الشاشة — التوجل بقى زرار 🎧 العايم
         // 🔄 ترجم باتش معين: دايرة عايمة فوق 👁
         batchBtn = ui.fsCircle("🔄") { batchDialog() }.apply { textSize = 20f; alpha = REST_A; translationY = -ui.dp(60).toFloat(); if (DeviceUi.isRemote(this@PlayerActivity)) visibility = View.GONE }
         // (v90) الزرار العايم 🔄 اتشال من الشاشة — «إعادة ترجمة» لسه في 🧰 وفي ☰
@@ -7442,7 +7438,6 @@ open class PlayerActivity : Activity(), Host {
         fsBtnLp = FrameLayout.LayoutParams(ui.dp(34), ui.dp(34), Gravity.BOTTOM or (if (ytPage) Gravity.RIGHT else Gravity.LEFT))   // (v1143) صفحة يوتيوب: ⛶ يمين
         videoBox.addView(fsBtnV, fsBtnLp)
         // (v95) مكان 👁 والروتيشن: في النص بين الشريط العلوي والشريط السفلي (مش فوق شريحة الترجمة أبدًا)
-        var modePillMoving = false
         placeFloatFn = fn@{
             val bh = videoBox.height; if (bh <= 0) return@fn
             val chromeOn = fullMode && chromeShown && !pipNow()
@@ -7463,17 +7458,7 @@ open class PlayerActivity : Activity(), Host {
             }
             if (::audBtn.isInitialized) { val al = audBtn.layoutParams as FrameLayout.LayoutParams; val at = eyeTop + ui.dp(52); if (al.topMargin != at) { al.topMargin = at; audBtn.layoutParams = al } }
             if (::tvBtn.isInitialized) { val tl = tvBtn.layoutParams as FrameLayout.LayoutParams; val tt = eyeTop + ui.dp(52) + (if (::audBtn.isInitialized && audBtn.visibility == View.VISIBLE) ui.dp(52) else 0); if (tl.topMargin != tt) { tl.topMargin = tt; tvBtn.layoutParams = tl } }
-            if (::modePill.isInitialized) {   // (v467) الكبسولة انتقلت لصف الكبسولات جنب 👁 (طلب صاحب التطبيق: جنب زرار الوضع البصري مش تحته) — فلا حساب مواضع ولا تغطية من زرار الترجمة بعد كده
-                val br = badgeRowRef
-                // (v471) كان بيتنقّل هنا مباشرة وده بيتنادى من مستمعات onLayoutChange → تعديل شجرة الواجهة جوه مرحلة الـ layout = NullPointerException في FrameLayout.layoutChildren (فورس كلوز بعد ثواني من التشغيل). دلوقتي بيتأجّل بـ post بعد ما الـ layout يخلص
-                if (br != null && modePill.parent !== br && !modePillMoving) {
-                    modePillMoving = true
-                    modePill.post {
-                        modePillMoving = false
-                        try { val b2 = badgeRowRef; if (b2 != null && modePill.parent !== b2) { (modePill.parent as? ViewGroup)?.removeView(modePill); b2.addView(modePill, LinearLayout.LayoutParams(-2, ui.dp(34)).apply { marginStart = ui.dp(6) }) } } catch (e: Throwable) { LogStore.err("Player:modePill", e) }
-                    }
-                }
-            }
+            // (v1865 — بند ٢٥) كبسولة «وضع الصوت» اتشالت من الشاشة، فمفيش نقل لصف الكبسولات
             val rv = if (showRot) View.VISIBLE else View.GONE
             if (rotBtn.visibility != rv) rotBtn.visibility = rv
         }
@@ -7501,9 +7486,9 @@ open class PlayerActivity : Activity(), Host {
             val tvHide = DeviceUi.isTv(this) || (DeviceUi.isRemote(this) && tvGateClosed())   // (v662) تلفزيون: 👁 و🔄 و⛶ العايمين مش بيظهروا خالص (الوظايف على شريط التحكم و«⋯») — (v636) تلفزيون: 👁 و⛶ مخفيين لحد ما شريط التحكم يظهر
             floatBar.visibility = if (cv && !tvHide && caps().visual) View.VISIBLE else View.GONE   // (v444) البصري في وضع صوت←المحرك بس · (v427) 👁 مابقاش ظاهر طول الوقت: بيظهر مع الشريط (أو في الوضع العادي)
             batchBtn.visibility = if (cv && !tvHide) View.VISIBLE else View.GONE
-            if (::audBtn.isInitialized) audBtn.visibility = View.GONE   // (v1864 — بند ٢٥) 🎧 اتنقل لصف الترجمة جنب الزرار الأحمر
+            if (::audBtn.isInitialized) audBtn.visibility = if (cv && intent.getStringExtra("ytid")?.length == 11) View.VISIBLE else View.GONE   // (v1865 — بند ٢٥) 🎧 هو التوجل بتاع وضع الصوت/الفيديو
             if (::tvBtn.isInitialized) tvBtn.visibility = if (cv && !remote && !DeviceUi.isTv(this) && TvModeFab.nearby()) View.VISIBLE else View.GONE   // (v619)
-            if (::modePill.isInitialized) modePill.visibility = if (cv && intent.getStringExtra("ytid")?.length == 11 && ytAudioUrl() != null) View.VISIBLE else View.GONE   // (v459)
+            if (::modePill.isInitialized) modePill.visibility = View.GONE   // (v1865 — بند ٢٥) الكبسولة اتشالت من الشاشة   // (v459)
             // (v430) في الشاشة الكاملة 👁 (وجنبه 🔄/🎧) مخفي 100% وبيظهر بس مع باقي أدوات المشغّل (لمسة) بوضوح كامل مش باهت
             if (fullMode) {
                 floatBar.animate().cancel(); batchBtn.animate().cancel(); floatFades.remove(floatBar)?.let { h.removeCallbacks(it) }
@@ -8110,7 +8095,11 @@ open class PlayerActivity : Activity(), Host {
         try { player.exo()?.let { xp -> if (xp.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_VIDEO)) xp.trackSelectionParameters = xp.trackSelectionParameters.buildUpon().setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, false).build() } } catch (_: Throwable) {}
         if (ytAudioOnly) { ytAudioOnly = false; paintModePill() }
     }
-    private fun paintModePill() { if (::modePill.isInitialized) modePill.text = if (ytAudioOnly) "🎬 وضع الفيديو" else "🎧 وضع الصوت" }
+    private fun paintModePill() {
+        if (::modePill.isInitialized) modePill.text = if (ytAudioOnly) "🎬 وضع الفيديو" else "🎧 وضع الصوت"
+        // (v1865 — بند ٢٥) زرار 🎧 العايم هو التوجل: الأيقونة بتعكس الحالة الحالية
+        try { if (::audBtn.isInitialized) (audBtn as? android.widget.TextView)?.text = if (ytAudioOnly) "🎧" else "🎬" } catch (_: Throwable) {}
+    }
 
     /** (v459) تبديل وضع الصوت/الفيديو لفيديو يوتيوب جوه المشغّل نفسه ومن نفس المكان: الصوت بس بيوفّر الداتا،
      *  والرجوع للفيديو بيعيد تشغيل الجودة الحالية بالدمج العادي (switchYt). */
