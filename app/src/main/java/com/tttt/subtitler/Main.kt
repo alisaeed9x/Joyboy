@@ -973,8 +973,7 @@ class MainActivity : Activity() {
             }
             else if (t0 == "youtube") frame.post { if (intent?.getStringExtra("yt_open") == null) { openYoutube() }; openYtFromIntent(intent) }   // (v880) أيقونة/تايل يوتيوب ← MeeTube
             if (intent?.getBooleanExtra("lib_tv", false) == true) { intent?.removeExtra("lib_tv"); frame.post { libSourceFn?.invoke(true) } }   // (v691) التطبيق ماكانش شغّال: افتح مكتبة التلفزيون
-            // (v1848 — بطلب علي) فتح على آخر فيديو اتفرّج عليه: من اللانشر وبس، ومن غير أي طلب صريح (تبويب/رابط/يوتيوب/تلفزيون)
-            if (b == null && !fromTv && !tvShellOn && intent?.getStringExtra("tab") == null && intent?.getStringExtra("reopen_tab") == null && intent?.getStringExtra("yt_open") == null && intent?.getStringExtra(Links.EX_URL) == null && (intent?.action == null || intent?.action == Intent.ACTION_MAIN) && !DeviceUi.isTv(this)) frame.post { resumeLastVideo() }
+            // (v1859 — بند ٢٠) الفتح التلقائي لآخر فيديو اتشال بالكامل: البرنامج بيفتح على الرئيسية/المكتبة، والاستكمال بقى بس لما علي يدوس زرار «كمّل» (resumeLastVideo لسه موجودة ومستنية الزرار)
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
         // لو مفيش مفتاح المحرك: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
@@ -1173,6 +1172,7 @@ class MainActivity : Activity() {
         openLinkAs(r.url, Links.VIDEO, r.title)
     }
     /** (v1848 — بطلب علي) فتح على آخر فيديو؛ ولو الملف المحلي اتمسح: سؤال بخيارين و٥ ثواني وبعدها القايمة اللي كان فيها */
+    @Suppress("unused")   // (v1859 — بند ٢٠) مفيش نداء تلقائي؛ هيتنادى من زرار «كمّل» اللي علي هيبعت صورته
     private fun resumeLastVideo() {
         if (isFinishing || isDestroyed) return
         val r = LaunchResume.last(this) ?: return
