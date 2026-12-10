@@ -1700,6 +1700,9 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         }.apply { isDaemon = true }.start()
         Thread {
             try {
+                // تأجيل تفاصيل NewPipe الكاملة 1.5ث بعد الفتح: الاستخراج التقيل كان بيتنافس مع جلب رابط التشغيل على الموبايل
+                Thread.sleep(1500L)
+                if (my != gen || act.isFinishing || act.isDestroyed) return@Thread
                 val d = YtNp.details(v.id)
                 act.runOnUiThread { if (my == gen && !act.isFinishing && !act.isDestroyed) bindDetail(d) }
             } catch (e: Throwable) {
