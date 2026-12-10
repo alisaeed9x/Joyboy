@@ -277,7 +277,7 @@ object MtYt {
         val sub = m.secondTitle?.toString() ?: ""
         val parts = sub.split(" • ", "·", "•").map { it.trim() }.filter { it.isNotEmpty() }
         val thumb = m.cardImageUrl?.takeIf { it.isNotBlank() } ?: "https://i.ytimg.com/vi/$vid/mqdefault.jpg"
-        val age = m.productionDate?.takeIf { it.isNotBlank() } ?: ageSeg(parts).takeIf { it.isNotBlank() } ?: YtAge.ageOf(m.publishedDate.coerceAtLeast(0L))
+        val age = YtAge.ar(m.productionDate?.takeIf { it.isNotBlank() } ?: ageSeg(parts).takeIf { it.isNotBlank() } ?: YtAge.ageOf(m.publishedDate.coerceAtLeast(0L)))   // (v1855) العمر الإنجليزي بيتحوّل عربي من مكان واحد
         return NpItem(vid, m.title ?: "", parts.firstOrNull() ?: "", "", thumb, (m.durationMs / 1000L).coerceAtLeast(0L), viewsSeg(parts),
             age, 0, watchUrl(vid), m.publishedDate.coerceAtLeast(0L), channelId = m.channelId ?: "")
     }

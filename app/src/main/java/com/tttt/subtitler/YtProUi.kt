@@ -1402,7 +1402,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val l = st.list(); if (l.isEmpty()) return
             val f = lv.firstVisiblePosition.coerceAtLeast(0)
             var n = 0
-            for (i in f until minOf(l.size, f + 4)) { val x = l[i]; if (x.kind == 0 && x.id.length == 11) { YtFast.warm(x.id); if (++n >= 2) break } }
+            for (i in f until minOf(l.size, f + 7)) { val x = l[i]; if (x.kind == 0 && x.id.length == 11) { YtFast.warm(x.id); if (++n >= 4) break } }   // (v1856 — بند ١٤) بنسخّن أول ٤ فيديوهات عشان المشغّل يفتح فورًا
             val sw = act.resources.displayMetrics.widthPixels
             for (i in (f + 3) until minOf(l.size, f + 9)) { val t = l[i].thumb; if (t.isNotBlank()) Glide.with(act).load(t).centerCrop().override(sw, sw * 9 / 16).preload() }
         } catch (_: Throwable) {}
@@ -1445,7 +1445,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (st.q != null) enterSearch(false) else if (!searchTyping) { searchBar.visibility = View.GONE; appBar.visibility = View.VISIBLE }
         adapter.set(st.list()); lv.setSelection(st.pos)
         if (DeviceUi.isRemote(act) && (act.currentFocus == null || (act.currentFocus === search && !searchTyping))) tvFocusList()   // (v477) (v479 م5) بعد البحث التركيز ينتقل لنتايج البحث
-        h.postDelayed({ prewarmVisible() }, 450L)   // (v472)
+        h.postDelayed({ prewarmVisible() }, 200L)   // (v472) · (v1856 — بند ١٤) بدري شوية عشان التسخين يسبق أول دوسة
         if (st.tab >= 0) paintTabs(st.tab) else if (det) paintTabs(-1)
         if (DeviceUi.isTv(act)) tvCrumb(st, det)   // (v527)
     }
@@ -1703,9 +1703,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val v = st.vid ?: return; val d = st.det
         dTitle.text = d?.title?.ifBlank { v.title } ?: v.title
         val views = d?.views ?: v.count
-        dMeta.text = listOf(if (views >= 0) fmtN(views) + " مشاهدة" else "", if ((d?.likes ?: -1L) >= 0) "👍 " + fmtN(d!!.likes) else "", d?.age ?: v.age).filter { it.isNotBlank() }.joinToString(" · ")
+        dMeta.text = YtAge.line(if (views >= 0) YtAge.views(views) else "", if ((d?.likes ?: -1L) >= 0) "👍 " + YtAge.num(d!!.likes) else "", d?.age ?: v.age)
         dChan.text = "📺 " + (d?.channel?.ifBlank { v.channel } ?: v.channel)
-        if (v.id.length == 11) YtDislike.fetch(v.id) { dd -> act.runOnUiThread { if (dd >= 0 && cur?.vid?.id == v.id && !dMeta.text.contains("👎")) dMeta.text = dMeta.text.toString() + " · 👎 " + fmtN(dd) } }   // (v469) C8
+        if (v.id.length == 11) YtDislike.fetch(v.id) { dd -> act.runOnUiThread { if (dd >= 0 && cur?.vid?.id == v.id && !dMeta.text.contains("👎")) dMeta.text = dMeta.text.toString() + " · 👎 " + YtAge.num(dd) } }   // (v469) C8
         dDesc.text = (d?.desc ?: "").trim().ifBlank { "(مفيش وصف)" }; dDesc.maxLines = 3
         dSave.text = if (YtStore.contains(YtStore.SAVED, v)) "❌ محفوظ" else "🔖 احفظ"
         paintChip(dRel, !st.cMode); paintChip(dCom, st.cMode)
@@ -2382,7 +2382,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     private fun hideKb() { try { (act.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(search.windowToken, 0) } catch (_: Throwable) {} }
 
-    private fun fmtN(n: Long): String = when {
+    @Suppress("unused") private fun fmtN(n: Long): String = when {
         n < 0 -> ""; n < 1000 -> n.toString()
         n < 1_000_000 -> String.format(Locale.US, "%.1fK", n / 1000.0)
         n < 1_000_000_000 -> String.format(Locale.US, "%.1fM", n / 1_000_000.0)
@@ -2390,9 +2390,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     private fun fmtDur(s: Long): String = if (s == -2L) "🔴 مباشر" else if (s <= 0) "" else if (s >= 3600) String.format(Locale.US, "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) else String.format(Locale.US, "%d:%02d", s / 60, s % 60)
 
-    private class Hold(val thumb: ImageView, val dur: TextView, val title: TextView, val meta: TextView, val box: View, val col: View, val btns: View, val aud: View, val dl: View)
+    private class Hold(val thumb: ImageView, val dur: TextView, val title: TextView, val meta: LinearLayout, val box: View, val col: View, val btns: View, val aud: View, val dl: View)
 
-    private class Cell(val root: LinearLayout, val thumb: ImageView, val dur: TextView, val title: TextView, val meta: TextView)
+    private class Cell(val root: LinearLayout, val thumb: ImageView, val dur: TextView, val title: TextView, val meta: LinearLayout)
 
     /** (v1343) تحميل لوجو قناة بفول باك مضمون (بطلب علي): الحرف يفضل ظاهر لو التحميل فشل أو الصورة طلعت لون واحد فاضي — مفيش دايرة برتقالي فاضية تاني */
     private fun glideAvatar(url: String, sizeDp: Int, iv: ImageView, letter: TextView) {
@@ -2411,9 +2411,30 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     private class Card(val root: LinearLayout, val thumb: ImageView, val dur: TextView, val prog: View, val av: TextView, val avImg: ImageView,
-                        val title: TextView, val meta: TextView, val more: View, val dub: TextView, val dl: View, val aud: View, val newB: TextView)
+                        val title: TextView, val meta: LinearLayout, val more: View, val dub: TextView, val dl: View, val aud: View, val newB: TextView)
 
     /** (v397) كارت فيديو زي يوتيوب: صورة بعرض الشاشة 16:9 (مدة + شريط استكمال) + أفاتار القناة + العنوان + «القناة · المشاهدات · الوقت» + ⋮ */
+    /** (v1856 — بند ١٢) كبسولات الميتاداتا: كل معلومة في كبسولة لوحدها (قناة · مشاهدات · تاريخ) بدل سطر واحد ملخبط */
+    private fun chipRow(): LinearLayout = LinearLayout(act).apply {
+        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+
+    private fun fillChips(row: LinearLayout, vararg parts: String) {
+        row.removeAllViews()
+        for (t in parts) {
+            val x = t.trim()
+            if (x.isEmpty()) continue
+            row.addView(ui.text(x, 10.5f, YtSkin.sub, false).apply {
+                setSingleLine(); ellipsize = TextUtils.TruncateAt.END
+                maxWidth = ui.dp(150)
+                setPadding(ui.dp(7), ui.dp(3), ui.dp(7), ui.dp(3))
+                background = ui.box(0x1F808080, 0x00000000, 10)
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(5) })
+        }
+    }
+
     private fun makeCard(): Card {
         val sw = cardW()
         val medium = YtSkin.medium
@@ -2446,7 +2467,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val avBox = FrameLayout(act)
         avBox.addView(avImg, FrameLayout.LayoutParams(-1, -1)); avBox.addView(av, FrameLayout.LayoutParams(-1, -1))   // (v1343) الحرف فوق الصورة: بيختفي بس لما صورة حقيقية توصل
         val title = TextView(act).apply { textSize = if (DeviceUi.isTv(act)) 16f else 14f; setTextColor(YtSkin.text); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; typeface = medium }
-        val meta = TextView(act).apply { textSize = if (DeviceUi.isTv(act)) 13f else 12f; setTextColor(YtSkin.sub); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+        val meta = chipRow()   // (v1856) كبسولات: قناة · مشاهدات · تاريخ
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         col.addView(title, LinearLayout.LayoutParams(-1, -2))
         col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
@@ -2473,11 +2494,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         box.addView(th0, FrameLayout.LayoutParams(-1, -1))
         box.addView(dur, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
         val title = ui.text("", 13f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
-        val meta = ui.text("", 11f, th.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        val meta = chipRow()   // (v1856) كبسولات: قناة · مشاهدات · تاريخ
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         col.addView(box, LinearLayout.LayoutParams(-1, cw * 9 / 16))
         col.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
-        col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2) })
+        col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         return Cell(col, th0, dur, title, meta)
     }
 
@@ -2604,7 +2625,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val d = fmtDur(vi.dur)
                 dur.text = d; dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 title.text = vi.title
-                meta.text = listOf(vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", ageTxt(vi)).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
+                meta.text = YtAge.line(vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1303) ✔ التوثيق
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().into(thumb) else Glide.with(act).clear(thumb) } catch (_: Throwable) {}
                 cell.setOnClickListener { open(vi, cell) }
                 cell.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
@@ -2629,7 +2650,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val vi = items[idx]
                 c.title.text = vi.title
                 c.title.alpha = if (vi.kind == 0 && recs().containsKey("yt:" + vi.id)) 0.6f else 1f
-                c.meta.text = listOf(vi.channel, if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", ageTxt(vi)).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
+                fillChips(c.meta, vi.channel, if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
                 val d = if (vi.kind == 0) fmtDur(vi.dur) else if (vi.kind == 2) "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة
                 c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().override(ui.dp(300), ui.dp(170)).into(c.thumb) else Glide.with(act).clear(c.thumb) } catch (_: Throwable) {}
@@ -2685,7 +2706,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             } else { v.alpha = 1f; v.translationY = 0f }
             c.title.text = vi.title
             c.newB.visibility = if (YtNotify.isNew(vi.id)) View.VISIBLE else View.GONE   // (v1144)
-            c.meta.text = listOf(if (YtRss.isShort(vi.id)) "🩳 شورتس" else "", vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) fmtN(vi.count) + " مشاهدة" else "", ageTxt(vi)).filter { x -> x.isNotBlank() }.joinToString(" · ")   // (v1303) ✔ التوثيق
+            fillChips(c.meta, if (YtRss.isShort(vi.id)) "🩳 شورتس" else "", vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1303) ✔ التوثيق
             val d = fmtDur(vi.dur)
             c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
             val rec = recs()["yt:" + vi.id] as? Recent
@@ -2719,6 +2740,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val chOpen = View.OnClickListener { openChannel(vi.channelUrl, vi.channel, vi.avatar) }
             val chMenu = View.OnLongClickListener { x -> menu(x, vi); true }
             for (cv2 in listOf<View>(c.av, c.avImg, c.meta)) { cv2.setOnClickListener(chOpen); cv2.setOnLongClickListener(chMenu) }
+            // (v1856 — بند ١٤) أول ما الصباع يلمس الكارت (أي حتة فيه) نبدأ نجيب رابط الفيديو — الفتح بعدها فوري
+            c.root.setOnTouchListener { _, e -> if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN && vi.kind == 0 && vi.id.length == 11) { try { YtFast.warm(vi.id) } catch (_: Throwable) {} }; false }
             return v
         }
         override fun getView(p: Int, cv: View?, parent: ViewGroup?): View {
@@ -2736,7 +2759,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 box.addView(th0, FrameLayout.LayoutParams(-1, -1))
                 box.addView(dur, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
                 val title = ui.text("", 14f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
-                val meta = ui.text("", 11f, th.muted).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+                val meta = chipRow()   // (v1856) كبسولات: قناة · مشاهدات · تاريخ
                 val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), 0, ui.dp(10), 0); gravity = Gravity.CENTER_VERTICAL }
                 col.addView(title, LinearLayout.LayoutParams(-1, -2)); col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
                 val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
@@ -2763,13 +2786,13 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             (hd.col.layoutParams as LinearLayout.LayoutParams).height = if (cm) -2 else ui.dp(85)
             val seen = it.kind == 0 && recs().containsKey("yt:" + it.id)
             hd.title.alpha = if (seen) 0.6f else 1f
-            hd.meta.text = when (it.kind) {
-                4 -> listOf("📝 بوست", it.channel, it.age).filter { s -> s.isNotBlank() }.joinToString(" · ")
-                3 -> listOf(it.channel, if (it.count > 0) "♥ " + fmtN(it.count) else "", it.age).filter { s -> s.isNotBlank() }.joinToString(" · ")
-                0 -> listOf(if (YtRss.isShort(it.id)) "🩳 شورتس" else "", it.channel, if (it.count >= 0) fmtN(it.count) + " مشاهدة" else "", ageTxt(it)).filter { s -> s.isNotBlank() }.joinToString(" · ")
-                1 -> "📺 قناة" + if (it.count >= 0) " · " + fmtN(it.count) + " مشترك" else ""
-                2 -> if (it.id == "act") it.channel else "📃 قايمة" + (if (it.channel.isNotBlank()) " · " + it.channel else "") + if (it.count >= 0) " · " + it.count + " فيديو" else ""
-                else -> "📃 قايمة" + (if (it.channel.isNotBlank()) " · " + it.channel else "") + if (it.count >= 0) " · " + it.count + " فيديو" else ""
+            when (it.kind) {   // (v1856) كبسولات: قناة · مشاهدات · تاريخ
+                4 -> fillChips(hd.meta, "📝 بوست", it.channel, it.age)
+                3 -> fillChips(hd.meta, it.channel, if (it.count > 0) "♥ " + YtAge.num(it.count) else "", it.age)
+                0 -> fillChips(hd.meta, if (YtRss.isShort(it.id)) "🩳 شورتس" else "", it.channel, if (it.count >= 0) YtAge.views(it.count) else "", ageTxt(it))
+                1 -> fillChips(hd.meta, "📺 قناة", if (it.count >= 0) YtAge.num(it.count) + " مشترك" else "")
+                2 -> fillChips(hd.meta, if (it.id == "act") it.channel else "📃 قايمة", if (it.id != "act") it.channel else "", if (it.count >= 0) YtAge.num(it.count) + " فيديو" else "")
+                else -> fillChips(hd.meta, "📃 قايمة", it.channel, if (it.count >= 0) YtAge.num(it.count) + " فيديو" else "")
             }
             if (cm) return v
             val d = if (it.kind == 0) fmtDur(it.dur) else if (it.kind == 2 && it.id != "act") "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة على الصورة

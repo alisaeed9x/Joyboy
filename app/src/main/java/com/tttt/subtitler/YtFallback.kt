@@ -56,7 +56,7 @@ object YtFallback {
                     row.addView(img, LinearLayout.LayoutParams(ui.dp(112), ui.dp(63)))
                     val tc = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), 0, 0, 0) }
                     tc.addView(ui.text(v.title, 13.5f, th.text, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
-                    tc.addView(ui.text(listOf(v.channel, fmtDur(v.dur)).filter { x -> x.isNotBlank() }.joinToString(" · "), 11.5f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
+                    tc.addView(ui.text(YtAge.line(v.channel, fmtDur(v.dur)), 11.5f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
                     row.addView(tc, LinearLayout.LayoutParams(0, -2, 1f))
                     box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
                 }

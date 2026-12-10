@@ -19,8 +19,9 @@ import java.util.Locale
  */
 object PlayerRail {
 
-    /** صف واحد في أي قايمة من التلاتة */
-    class Row(val title: String, val meta: String, val thumb: String, val onPick: () -> Unit)
+    /** صف واحد في أي قايمة من التلاتة — header = عنوان مجموعة (مش فيديو) · localUri = صورة مصغّرة من الفيديو نفسه */
+    class Row(val title: String, val meta: String, val thumb: String,
+              val header: Boolean = false, val localUri: String = "", val durMs: Long = 0L, val onPick: () -> Unit)
 
     /** الأزرار: كبسولة صغيرة فوق بعض، بنفس ستايل كبسولة «وضع الصوت» في المشغّل */
     fun build(ui: Ui, showSee: Boolean, onNext: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {
@@ -71,7 +72,10 @@ object PlayerRail {
                     col.addView(st); return@runOnUiThread
                 }
                 if (rows.isEmpty()) { st.text = emptyMsg(); st.setOnClickListener(null); col.addView(st); return@runOnUiThread }
-                for (r in rows.take(300)) col.addView(row(act, ui, th, r, dlg), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })   // (v1854) كان بيقف عند ٦٠ صف
+                for (r in rows.take(300)) {   // (v1854) كان بيقف عند ٦٠ صف
+                    if (r.header) col.addView(head(act, ui, th, r.title), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10); bottomMargin = ui.dp(2) })
+                    else col.addView(row(act, ui, th, r, dlg), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
+                }
             }
         }.apply { isDaemon = true }.start()
         return dlg
@@ -92,6 +96,11 @@ object PlayerRail {
             val img = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK) }
             try { Glide.with(act).load(r.thumb).into(img) } catch (_: Throwable) {}
             row.addView(img, LinearLayout.LayoutParams(ui.dp(112), ui.dp(63)))
+        } else if (r.localUri.isNotBlank()) {   // (v1856 — بند ١٦) صورة مصغّرة من الفيديو المحلي نفسه (بتتولّد وتتكاش في الخلفية)
+            val img = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(0xFF15161A.toInt()) }
+            row.addView(img, LinearLayout.LayoutParams(ui.dp(112), ui.dp(63)))
+            val u = r.localUri; val d = r.durMs
+            Thread { val f = LocalThumb.get(act, u, d); if (f.isNotBlank()) act.runOnUiThread { try { Glide.with(act).load(java.io.File(f)).centerCrop().into(img) } catch (_: Throwable) {} } }.apply { isDaemon = true }.start()
         }
         val tc = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), 0, 0, 0) }
         tc.addView(ui.text(r.title, 13.5f, th.text, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
@@ -100,10 +109,61 @@ object PlayerRail {
         return row
     }
 
+    /** عنوان مجموعة جوه الشيت */
+    private fun head(act: Activity, ui: Ui, th: Theme, t: String): TextView = ui.text(t, 13f, th.text, true).apply {
+        setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2))
+        layoutDirection = View.LAYOUT_DIRECTION_RTL
+    }
+
+    /** (v1856 — بند ١٦) رقم الموسم/الحلقة من اسم الملف — عربي وإنجليزي. null = مش حلقة مسلسل */
+    private class Ep(val season: Int, val ep: Int)
+
+    private fun epOf(name0: String): Ep? {
+        val t = StringBuilder(name0.length)
+        for (c in name0) t.append(if (c in '\u0660'..'\u0669') ('0' + (c - '\u0660')) else c)
+        val n = t.toString()
+        Regex("(?i)s\\s*(\\d{1,2})\\s*[ ._-]*e\\s*(\\d{1,3})").find(n)?.let { m ->
+            return Ep(m.groupValues[1].toInt(), m.groupValues[2].toInt())
+        }
+        Regex("(?i)(?<![0-9])(\\d{1,2})x(\\d{1,3})(?![0-9])").find(n)?.let { m ->
+            return Ep(m.groupValues[1].toInt(), m.groupValues[2].toInt())
+        }
+        val ms = Regex("(?:الموسم|season)\\s*(\\d{1,2})", RegexOption.IGNORE_CASE).find(n)?.groupValues?.get(1)?.toIntOrNull()
+        val he = Regex("(?:الحلقة|حلقة|episode|ep)\\s*[.\\-]?\\s*(\\d{1,3})", RegexOption.IGNORE_CASE).find(n)?.groupValues?.get(1)?.toIntOrNull()
+        if (he != null) return Ep(ms ?: 1, he)
+        return null
+    }
+
+    private fun seasonName(s: Int): String = when (s) {
+        1 -> "الأول"; 2 -> "الثاني"; 3 -> "الثالث"; 4 -> "الرابع"; 5 -> "الخامس"
+        6 -> "السادس"; 7 -> "السابع"; 8 -> "الثامن"; 9 -> "التاسع"; 10 -> "العاشر"
+        else -> YtAge.num(s.toLong())
+    }
+
     /** «شاهد أيضاً» لفيديو محلي — باقي فيديوهات نفس الفولدر */
     fun showLocal(act: Activity, ui: Ui, th: Theme, curUri: String, items: List<VideoItem>, onPick: (VideoItem) -> Unit) {
         sheet(act, ui, th, "👀 شاهد أيضاً", "⏳ بجهّز القايمة…", { "مفيش فيديوهات تانية في نفس الفولدر" }, "ما قدرتش أجهّز القايمة", null) {
-            items.filter { it.uri != curUri }.map { v -> Row(v.name, v.folderName, "") { onPick(v) } }
+            val others = items.filter { it.uri != curUri }
+            if (others.isEmpty()) return@sheet emptyList()
+            fun r1(v: VideoItem) = Row(v.name, listOf(v.folderName, fmtDur(v.durMs / 1000L)).filter { it.isNotBlank() }.joinToString(" · "), "", false, v.uri, v.durMs) { onPick(v) }
+            val curEp = items.firstOrNull { it.uri == curUri }?.let { epOf(it.name) }
+            val tagged = others.map { it to epOf(it.name) }
+            // (v1856 — بند ١٦) تجميع الحلقات المتتالية في فولدرات — بس لما يكون فيه ترقيم حلقات فعلي
+            if (curEp == null || tagged.count { it.second != null } < 2) return@sheet others.map { r1(it) }
+            val out = ArrayList<Row>()
+            fun add(t: String, l: List<Pair<VideoItem, Ep?>>) {
+                if (l.isEmpty()) return
+                out.add(Row(t, "", "", header = true) {})
+                l.forEach { out.add(r1(it.first)) }
+            }
+            val same = tagged.filter { it.second != null && it.second!!.season == curEp.season }
+            add("اللي بعد الحلقة دي", same.filter { it.second!!.ep > curEp.ep }.sortedBy { it.second!!.ep }.take(20))
+            add("اللي قبل الحلقة دي", same.filter { it.second!!.ep < curEp.ep }.sortedByDescending { it.second!!.ep }.take(20))
+            tagged.filter { it.second != null && it.second!!.season != curEp.season }
+                .groupBy { it.second!!.season }.toSortedMap()
+                .forEach { (s, l) -> add("الموسم " + seasonName(s), l.sortedBy { it.second!!.ep }) }
+            add("فيديوهات تانية", tagged.filter { it.second == null })
+            out
         }
     }
 
@@ -119,8 +179,10 @@ object PlayerRail {
             }
         }, "ما قدرتش أجيب اشتراكاتك", open) {
             // (v1851 — A6) المصادر التلاتة بتتدمج مع بعض بدل ما يكونوا بدائل: مصدر قصير مكانش بيغطّي على الباقي
+            // (v1856 — بند ١٥) سقف زمني: الزرار مايفضلش واقف على «بجيب اشتراكاتك» لو النت معلّق (بتحصل مع الفيديو المحلي)
             val out = LinkedHashMap<String, NpItem>()
             logged = try { YtAccount.loggedIn() } catch (_: Throwable) { false }
+            val work = Thread {
             try {
                 if (YtMtFeed.usableCached()) {
                     var r = YtMtFeed.subs()
@@ -142,9 +204,13 @@ object PlayerRail {
                 if (logged) { val a = YtAccount.listFirst("FEsubscriptions"); anyOk = true; a.items.filter { it.kind == 0 || it.kind == 4 }.forEach { out[it.id] = it } }
             } catch (e: Throwable) { LogStore.err("PlayerRail:subsFeed", e) }
             try { val f = YtRss.feed(YtStore.read(YtStore.SUBS), false, true); anyOk = true; f.items.filter { it.kind == 0 }.forEach { out[it.id] = it } } catch (e: Throwable) { LogStore.err("PlayerRail:rss", e) }
+            }
+            work.isDaemon = true; work.start()
+            try { work.join(7000L) } catch (_: Throwable) {}   // (v1856 — بند ١٥) أقصى ٧ ثواني وبعدها بنعرض اللي وصل
+            if (out.isEmpty() && !anyOk) return@sheet null
             val list = out.values.toList().distinctBy { it.id }.sortedByDescending { it.ts }   // (v1854) الدمج بالتاريخ مش بترتيب المصدر
             list.map { v ->
-                Row(v.title, listOf(v.channel, YtAge.label(v)).filter { it.isNotBlank() }.joinToString(" · "), v.thumb) { onPick(v) }
+                Row(v.title, YtAge.line(v.channel, YtAge.label(v)), v.thumb) { onPick(v) }
             }
         }
     }
@@ -173,6 +239,33 @@ object PlayerRail {
     }
 
     private fun fmtDur(s: Long): String = if (s <= 0) "" else if (s >= 3600) String.format(Locale.US, "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) else String.format(Locale.US, "%d:%02d", s / 60, s % 60)
+
+    /** (v1856 — بند ١٦) صورة مصغّرة من الفيديو المحلي نفسه: أول مرة بتتولّد، وبعدها متكاشة على الجهاز */
+    object LocalThumb {
+        private val memo = java.util.concurrent.ConcurrentHashMap<String, String>()
+        fun get(ctx: android.content.Context, uri: String, durMs: Long): String {
+            memo[uri]?.let { if (java.io.File(it).exists()) return it }
+            val d = java.io.File(ctx.cacheDir, "lt").apply { try { mkdirs() } catch (_: Throwable) {} }
+            val f = java.io.File(d, Integer.toHexString(uri.hashCode()) + ".jpg")
+            if (f.exists() && f.length() > 1024L) { memo[uri] = f.absolutePath; return f.absolutePath }
+            var r: android.media.MediaMetadataRetriever? = null
+            try {
+                r = android.media.MediaMetadataRetriever()
+                r.setDataSource(ctx, android.net.Uri.parse(uri))
+                val at = if (durMs > 8000L) durMs * 1000L / 10 else 2_000_000L
+                val bmp = r.getFrameAtTime(at, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: r.frameAtTime ?: return ""
+                val w = 320
+                val h = (bmp.height * w / bmp.width.toFloat()).toInt().coerceAtLeast(1)
+                val sc = android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true)
+                java.io.FileOutputStream(f).use { sc.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, it) }
+                try { bmp.recycle() } catch (_: Throwable) {}
+                try { if (sc !== bmp) sc.recycle() } catch (_: Throwable) {}
+                memo[uri] = f.absolutePath
+                return f.absolutePath
+            } catch (e: Throwable) { return "" } finally { try { r?.release() } catch (_: Throwable) {} }
+        }
+    }
 
     private fun fmtT(sec: Double): String {
         val t = sec.toLong().coerceAtLeast(0L)

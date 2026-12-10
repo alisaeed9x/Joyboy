@@ -2952,7 +2952,7 @@ class TvActivity : Activity() {
             maxLines = 2; minLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; minWidth = 0
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, ui.dp(8), 0, 0)
         })
-        card.addView(ui.text(v.channel + if (v.age.isNotBlank()) " · " + v.age else "", 11.5f, th.muted).apply {
+        card.addView(ui.text(YtAge.line(v.channel, v.age), 11.5f, th.muted).apply {
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, ui.dp(2), 0, 0)
         })
         t.inner.addView(card, FrameLayout.LayoutParams(-1, -2))
@@ -2964,7 +2964,7 @@ class TvActivity : Activity() {
 
     private fun ytCard(v: NpItem): View = vTile({ iv ->
             if (v.thumb.isNotBlank()) try { com.bumptech.glide.Glide.with(this).load(v.thumb).centerCrop().into(iv) } catch (_: Throwable) { }
-        }, v.title, v.channel + if (v.age.isNotBlank()) " · " + v.age else "", -1, false, { openYt(v.id, v.title) })
+        }, v.title, YtAge.line(v.channel, v.age), -1, false, { openYt(v.id, v.title) })
 
     /** (v570) فيديو يوتيوب من الرئيسية يشتغل على طول في المشغّل (مش صفحة يوتيوب الكبيرة) وبالخروج ترجع لنفس الصفحة */
     private fun openYt(id: String, title: String = "") {

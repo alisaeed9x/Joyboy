@@ -203,7 +203,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
     }
 
     // ───────── مساعدات ─────────
-    private fun fmtN(n: Long): String = when {
+    @Suppress("unused") private fun fmtN(n: Long): String = when {
         n >= 1_000_000_000L -> String.format(Locale.US, "%.1fB", n / 1e9)
         n >= 1_000_000L -> String.format(Locale.US, "%.1fM", n / 1e6)
         n >= 1_000L -> String.format(Locale.US, "%.1fK", n / 1e3)
@@ -332,7 +332,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         curUrl = c.url.ifBlank { curUrl }; curName = c.name.ifBlank { curName }; if (c.avatar.isNotBlank()) curAv = c.avatar
         topName.text = if (tv) "يوتيوب › قناة › " + curName else curName
         nameTv.text = curName + if (c.verified) "  ✓" else ""
-        metaTv.text = listOf(if (c.subs >= 0) fmtN(c.subs) + " مشترك" else "").filter { it.isNotBlank() }.joinToString(" · ")
+        metaTv.text = YtAge.line(if (c.subs >= 0) YtAge.num(c.subs) + " مشترك" else "")
         avHost.removeAllViews(); avHost.addView(avatar(curName.ifBlank { "؟" }, 76, curAv), FrameLayout.LayoutParams(-1, -1))
         descTv.text = c.desc.trim()
         descTv.visibility = if (c.desc.isBlank()) View.GONE else View.VISIBLE
@@ -467,7 +467,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         val meta = TextView(act).apply {
             textSize = 12.5f; setTextColor(YtSkin.sub); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(2), ui.dp(2), ui.dp(2), 0)
         }
-        fun fillMeta() { meta.text = if (v.kind == 2) (if (v.count > 0) "📃 " + v.count + " فيديو" else "📃 قايمة تشغيل") else listOf(if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
+        fun fillMeta() { meta.text = if (v.kind == 2) (if (v.count > 0) "📃 " + YtAge.num(v.count) + " فيديو" else "📃 قايمة تشغيل") else YtAge.line(if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
         fillMeta()
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; isFocusable = true; isClickable = true }
         root.addView(box, LinearLayout.LayoutParams(cw, ch))
@@ -509,7 +509,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         val meta = TextView(act).apply {
             textSize = 12f; setTextColor(YtSkin.sub); maxLines = 1
         }
-        fun fillMeta() { meta.text = listOf(if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A)
+        fun fillMeta() { meta.text = YtAge.line(if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A)
         fillMeta()
         val infoCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         infoCol.addView(title, LinearLayout.LayoutParams(-1, -2)); infoCol.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
@@ -526,7 +526,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         val thumb = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(YtSkin.surface) }
         try { if (v.thumb.isNotBlank()) Glide.with(act).load(v.thumb).centerCrop().override(ui.dp(168), ui.dp(94)).into(thumb) } catch (_: Throwable) {}
         val title = TextView(act).apply { text = v.title; textSize = 14f; setTextColor(YtSkin.text); typeface = medium; maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
-        val meta = TextView(act).apply { text = if (v.count > 0) "📃 " + v.count + " فيديو" else "📃 قايمة تشغيل"; textSize = 12f; setTextColor(YtSkin.sub) }
+        val meta = TextView(act).apply { text = if (v.count > 0) "📃 " + YtAge.num(v.count) + " فيديو" else "📃 قايمة تشغيل"; textSize = 12f; setTextColor(YtSkin.sub) }
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         col.addView(title, LinearLayout.LayoutParams(-1, -2)); col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); foreground = YtSkin.ripple()
@@ -541,7 +541,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
     private fun postRow(v: NpItem): View {
         val txt = TextView(act).apply { text = v.title; textSize = 14f; setTextColor(YtSkin.text); maxLines = 8; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1.2f) }
         val meta = TextView(act).apply { textSize = 12f; setTextColor(YtSkin.sub) }
-        fun fillMeta() { meta.text = listOf(YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, if (v.count > 0) "👍 " + v.count else "").filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A) بوست المجتمع برضه من المصدر الواحد
+        fun fillMeta() { meta.text = YtAge.line(YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, if (v.count > 0) "👍 " + YtAge.num(v.count) else "") }   // (v1694 — بطاقة A) بوست المجتمع برضه من المصدر الواحد
         fillMeta()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); foreground = YtSkin.ripple()
             background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(12).toFloat() }

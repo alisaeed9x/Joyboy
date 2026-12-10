@@ -10,7 +10,90 @@ class YtPick(val url: String, val audio: String?, val ua: String, val title: Str
 // (v1103 Y2) YtHistory الحقيقي رجع في YoutubeUi.kt
 
 object YtAge {
+    /** (v1855 — بطلب علي) أرقام عربية هندية: أي رقم في سطر ميتاداتا يوتيوب بيتحوّل ٠١٢٣٤٥٦٧٨٩، والنقطة بتبقى ٫ */
+    fun digits(s: String): String {
+        val sb = StringBuilder(s.length)
+        for (c in s) sb.append(
+            when {
+                c in '0'..'9' -> ('\u0660' + (c - '0'))
+                c == '.' -> '\u066B'
+                else -> c
+            }
+        )
+        return sb.toString()
+    }
+
+    private val relRe = Regex("^(?:Streamed\\s+)?(\\d+)\\s+(second|minute|hour|day|week|month|year)s?\\s+ago$", RegexOption.IGNORE_CASE)
+
+    /** (v1855) إنجليزي ← عربي: «2 days ago» ← «قبل يومين» · والعربي بيفضل زي ما هو بأرقام عربية */
+    fun ar(raw: String): String {
+        val t = raw.trim()
+        if (t.isEmpty()) return ""
+        if (t.startsWith("منذ") || t.startsWith("قبل")) return digits(t)
+        val m = relRe.find(t) ?: return digits(t)
+        val n = m.groupValues[1].toLongOrNull() ?: return digits(t)
+        if (m.groupValues[2].equals("second", true)) return "الآن"
+        val forms = when (m.groupValues[2].lowercase()) {
+            "minute" -> arrayOf("دقيقة", "دقيقتين", "دقائق", "دقيقة")
+            "hour" -> arrayOf("ساعة", "ساعتين", "ساعات", "ساعة")
+            "day" -> arrayOf("يوم", "يومين", "أيام", "يومًا")
+            "week" -> arrayOf("أسبوع", "أسبوعين", "أسابيع", "أسبوع")
+            "month" -> arrayOf("شهر", "شهرين", "شهور", "شهرًا")
+            else -> arrayOf("سنة", "سنتين", "سنين", "سنة")
+        }
+        return "قبل " + when {
+            n == 1L -> forms[0]
+            n == 2L -> forms[1]
+            n in 3L..10L -> digits(n.toString()) + " " + forms[2]
+            else -> digits(n.toString()) + " " + forms[3]
+        }
+    }
+
+    private fun one(d: Double): String {
+        val r = Math.round(d * 10.0) / 10.0
+        val i = r.toLong()
+        return digits(if (Math.abs(r - i) < 0.05) i.toString() else String.format(java.util.Locale.US, "%.1f", r))
+    }
+
+    /** (v1855) رقم مختصر بالعربي: ١٫٧ مليون · ٤٣٢ ألف · ٥٦٧ */
+    fun num(n: Long): String {
+        if (n < 0) return ""
+        return when {
+            n >= 1_000_000_000L -> one(n / 1_000_000_000.0) + " مليار"
+            n >= 1_000_000L -> one(n / 1_000_000.0) + " مليون"
+            n >= 1_000L -> one(n / 1_000.0) + " ألف"
+            else -> digits(n.toString())
+        }
+    }
+
+    /** (v1855) المشاهدات: «١٫٧ مليون مشاهدة» بدل «1.7M» */
+    fun views(n: Long): String = if (n < 0) "" else num(n) + " مشاهدة"
+
+    /** (v1855) سطر ميتاداتا واحد: القناة · المشاهدات · العمر — ترتيب ثابت وبادئة RTL تمنع قلب الكلام اللاتيني */
+    fun line(vararg parts: String): String {
+        val fixed = parts.map { p -> if (p.isNotBlank() && relRe.containsMatchIn(p.trim())) ar(p) else p }
+        val body = fixed.filter { it.isNotBlank() }.joinToString(" · ")
+        return if (body.isEmpty()) "" else "\u200F" + body
+    }
+
+    /** (v1856 — بند ١٢) فيديو قديم (سنة وأكتر): التاريخ نفسه بدل «قبل سنة» */
+    private val monthsAr = arrayOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+
+    fun dateAr(ts: Long): String {
+        if (ts <= 0L) return ""
+        return try {
+            val c = java.util.Calendar.getInstance().apply { timeInMillis = ts }
+            monthsAr[c.get(java.util.Calendar.MONTH) % 12] + " " + digits(c.get(java.util.Calendar.YEAR).toString())
+        } catch (_: Throwable) { "" }
+    }
+
+    private const val OLD = 330L * 86400_000L
+
     fun ageOf(ts: Long): String {
+        if (ts > 0L && System.currentTimeMillis() - ts > OLD) return dateAr(ts)   // قديم: التاريخ
+        return digits(ageOfRaw(ts))
+    }
+    private fun ageOfRaw(ts: Long): String {
         if (ts <= 0L) return ""
         val s = (System.currentTimeMillis() - ts) / 1000L
         if (s < 0) return ""
@@ -28,7 +111,8 @@ object YtAge {
 
     /** (v1694 — بطاقة A) المصدر الواحد لنص عمر الفيديو في أي كارت: الجاهز ← وقت النشر (ts) ← الجلب الكسول (YtAgeLazy). onLate بتتنادى من خيط خلفي لما العمر يوصل متأخر — المُتصل يلفها runOnUiThread */
     fun label(v: NpItem, onLate: () -> Unit = {}): String {
-        if (v.age.isNotBlank()) return v.age
+        if (v.ts > 0L && System.currentTimeMillis() - v.ts > OLD) return dateAr(v.ts)   // (v1856) القديم: تاريخ صريح
+        if (v.age.isNotBlank()) return ar(v.age)   // (v1855) العمر الإنجليزي بيتحوّل عربي
         if (v.ts > 0L) return ageOf(v.ts)
         val t = try { YtAgeLazy.tsOf(v.id) } catch (_: Throwable) { 0L }
         if (t > 0L) return ageOf(t)

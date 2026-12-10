@@ -1500,7 +1500,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         val meta = TextView(act).apply {
             textSize = 12.5f; setTextColor(YtSkin.sub); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(2), ui.dp(2), ui.dp(2), 0)
         }
-        fun fillMeta() { meta.text = listOf(v.channel, if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
+        fun fillMeta() { meta.text = YtAge.line(v.channel, if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
         fillMeta()
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; isFocusable = true; isClickable = true }
         root.addView(box, LinearLayout.LayoutParams(cw, ch))
@@ -1538,7 +1538,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         setOnClickListener { onClick(it) }
     }
 
-    private fun fmtN(n: Long): String = when {
+    @Suppress("unused") private fun fmtN(n: Long): String = when {
         n >= 1_000_000_000L -> String.format(Locale.US, "%.1fB", n / 1e9)
         n >= 1_000_000L -> String.format(Locale.US, "%.1fM", n / 1e6)
         n >= 1_000L -> String.format(Locale.US, "%.1fK", n / 1e3)
@@ -1611,7 +1611,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     // ───────── (v403) لايك على حسابك ─────────
     private fun likedSet(): HashSet<String> = HashSet(Cfg.str("ytp_liked", "").split("\n").filter { it.isNotBlank() })
     private fun paintLike() {
-        val c = if (likeCount >= 0) " " + fmtN(likeCount) else ""
+        val c = if (likeCount >= 0) " " + YtAge.num(likeCount) else ""
         likeChip.text = (if (liked) "👍✓" else "👍") + c
         likeChip.background = GradientDrawable().apply { setColor(if (liked) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(18).toFloat() }
         likeChip.setTextColor(if (liked) YtSkin.chipOnText else YtSkin.text)
@@ -1734,7 +1734,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     private fun bindItem(v: NpItem) {
         titleTv.text = v.title
         if (tv) crumbTv.text = "يوتيوب › مشاهدة › " + v.channel.ifBlank { "فيديو" }   // (v527)
-        fun fillMetaTv() { metaTv.text = listOf(if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", YtAge.label(v) { try { act.runOnUiThread { fillMetaTv() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A)
+        fun fillMetaTv() { metaTv.text = YtAge.line(if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMetaTv() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A)
         fillMetaTv()
         paintLike()
         chanName.text = v.channel
@@ -1750,11 +1750,11 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         det = d
         val v = item ?: return
         titleTv.text = d.title.ifBlank { v.title }
-        metaBase = listOf(if (d.views >= 0) fmtN(d.views) + " مشاهدة" else "", d.age.ifBlank { v.age }).filter { it.isNotBlank() }.joinToString(" · ")
+        metaBase = YtAge.line(if (d.views >= 0) YtAge.views(d.views) else "", d.age.ifBlank { v.age })
         metaTv.text = metaBase
         YtQueue.reset(v, d.related)   // (v469) C9
         val myG = gen
-        YtDislike.fetch(v.id) { dd -> act.runOnUiThread { if (myG == gen && dd >= 0) { dislikeN = dd; metaTv.text = metaBase + " · 👎 " + fmtN(dd) } } }   // (v469) C8
+        YtDislike.fetch(v.id) { dd -> act.runOnUiThread { if (myG == gen && dd >= 0) { dislikeN = dd; metaTv.text = metaBase + " · 👎 " + YtAge.num(dd) } } }   // (v469) C8
         likeCount = d.likes; paintLike()
         val nm = chanNameNow()
         chanName.text = nm
@@ -1806,7 +1806,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         val meta = TextView(act).apply {
             textSize = 12f; setTextColor(YtSkin.sub); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
         }
-        fun fillMeta() { meta.text = listOf(v.channel, if (v.count > 0) fmtN(v.count) + " مشاهدة" else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }).filter { it.isNotBlank() }.joinToString(" · ") }   // (v1694 — بطاقة A)
+        fun fillMeta() { meta.text = YtAge.line(v.channel, if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A)
         fillMeta()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         col.addView(title, LinearLayout.LayoutParams(-1, -2)); col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
@@ -1874,7 +1874,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         if (c.pinned) tags.add("📌 مثبّت")
         if (c.owner) tags.add("✓ صاحب القناة")
         val authorT = if (c.verified) c.author + " ✔" else c.author   // (v1308) علامة التوثيق في التعليقات
-        val head = (tags.joinToString(" ") + " " + listOf(authorT, c.age).filter { it.isNotBlank() }.joinToString(" · ")).trim()
+        val head = (tags.joinToString(" ") + " " + YtAge.line(authorT, c.age)).trim()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         col.addView(TextView(act).apply { text = head; textSize = 12f; setTextColor(if (c.owner) YtSkin.text else YtSkin.sub); typeface = medium; setSingleLine(); ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2))
         col.addView(TextView(act).apply { text = c.text; textSize = 14f; setTextColor(YtSkin.text) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2) })
@@ -1894,7 +1894,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
             }
             footRow.addView(likeTv, LinearLayout.LayoutParams(-2, -2)); footAny = true
         } else if (c.likes > 0) {
-            footRow.addView(TextView(act).apply { text = "👍 " + fmtN(c.likes); textSize = 12f; setTextColor(YtSkin.sub); setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }, LinearLayout.LayoutParams(-2, -2)); footAny = true
+            footRow.addView(TextView(act).apply { text = "👍 " + YtAge.num(c.likes); textSize = 12f; setTextColor(YtSkin.sub); setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }, LinearLayout.LayoutParams(-2, -2)); footAny = true
         }
         if (!isReply && c.mtId != null) {
             val repTv = TextView(act).apply { text = "↩ رد"; textSize = 12f; setTextColor(YtSkin.sub); setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)); foreground = YtSkin.ripple() }
@@ -1922,7 +1922,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
 
     /** (v1298) شكل زرار لايك التعليق: لون أوضح و بولد لما يكون متعلّم */
     private fun paintCLike(tv: TextView, liked: Boolean, n: Long) {
-        tv.text = "👍" + (if (n > 0) " " + fmtN(n) else "")
+        tv.text = "👍" + (if (n > 0) " " + YtAge.num(n) else "")
         tv.setTextColor(if (liked) YtSkin.text else YtSkin.sub)
         tv.typeface = if (liked) medium else Typeface.DEFAULT
     }
