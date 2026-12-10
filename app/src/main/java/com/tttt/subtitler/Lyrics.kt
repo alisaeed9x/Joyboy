@@ -830,8 +830,8 @@ object TrackMeta {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         p.color = fg; p.textSize = n * 0.46f; p.textAlign = android.graphics.Paint.Align.CENTER
         p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        val fm = p.fontMetrics()
-        c.drawText(title.trim().take(1).ifEmpty { "♪" }, n / 2f, n / 2f - (fm.ascent + fm.descent) / 2f, p)
+        val ch = title.trim().take(1).ifEmpty { "♪" }
+        c.drawText(ch, n / 2f, n / 2f + p.textSize * 0.36f, p)   // (v1855) من غير fontMetrics — خط البيسلاين في النص بالتقريب
         return b
     }
 
