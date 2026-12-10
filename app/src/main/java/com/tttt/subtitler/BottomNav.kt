@@ -46,7 +46,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val YT_ORDER = listOf(0, YT_HOME, YT_SUBS, YT_ME, 2, HIST, NET, MORE)   // (v1522) «السجل» بين المتصفح والنت هنا كمان  // نسخة كاملة وانت في يوتيوب: الموسيقى والمتصفح بيروحوا لـ«المزيد» · (v829) زرار النت بعد «أنا» (كان قبلها)
         val LITE_ORDER = listOf(YT_HOME, YT_SUBS, 0, YT_ME)           // نسخة اللايت: الرئيسية · الاشتراكات · محلي · أنا
         val DEFS = listOf("🎞" to "الفيديوهات", "🎵" to "الموسيقى", "🌐" to "المتصفح", "🗂" to "المخزن", "▶" to "يوتيوب", "⬇" to "مركز التحميل", "" to "", "⚙️" to "الإعدادات", "⋯" to "المزيد",
-            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون", "🕘" to "سجل\nالمشاهدات")
+            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون", "🕘" to "السجل")
     }
     /** البوابات اللي ورا ⋯ المزيد: أي بوابة مش في الشريط (حاليًا: الملفات 3 · المهام 5 · الذكاء 6 · الإعدادات 7) — الزرار بيتلوّن لما واحدة منهم تبقى هي النشطة */
     private val lite = act.packageName.endsWith(".lite")
@@ -275,7 +275,10 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         rowLL = row
         defs.forEachIndexed { idx, d ->
             val icon = IconTextView(act).apply { text = d.first; textSize = 16f; gravity = Gravity.CENTER; includeFontPadding = false }
-            val lab = ui.text(if (lite && idx == 0) "محلي" else if (!lite && idx == 0) "ميديا" else d.second, if (idx == HIST) 9.5f else 11f, th.muted, true).apply { gravity = Gravity.CENTER; if (idx == HIST) { maxLines = 2; setLineSpacing(0f, 0.95f) } else setSingleLine() }   // (v1522) لافتة السجل على سطرين بطلب علي: «سجل» فوق «المشاهدات» — بتسعه ارتفاع الخلية 56dp   // (v458) كانت 9f صغيرة قوي
+            // (v1860 — بند ٢٢) كل لافتات الشريط سطر واحد: «السجل» بقت كلمة واحدة زي «المتصفح»، وأي لافتة طويلة بتتقص بنقط بدل ما تلف سطرين
+            val lab = ui.text(if (lite && idx == 0) "محلي" else if (!lite && idx == 0) "ميديا" else d.second, 11f, th.muted, true).apply {
+                gravity = Gravity.CENTER; maxLines = 1; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            }
             val cell = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, ui.dp(3), 0, ui.dp(2))
                 val bdg = android.widget.TextView(act).apply {
@@ -402,35 +405,23 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         startLiveNet(act)
     }
 
-    /** (v815) زرار النت = الكبسولة نفسها: سطرين زي الكبسولة المصغّرة (📶 داتا الجلسة · 🛜 واي فاي الجلسة) بخلفيتها الملوّنة (أزرق = موبايل · أخضر = واي فاي · برتقالي/أحمر = قرّب/عدّى حد اليوم) + تحتها سرعة التحميل لايف. بيتحدّث كل ثانية وهو ظاهر */
-    private fun netSpeed(b: Double): String = when {
-        b < 1024.0 -> "0 K/s"
-        b < 1048576.0 -> String.format(java.util.Locale.US, "%.0fK/s", b / 1024.0)
-        else -> String.format(java.util.Locale.US, "%.1fM/s", b / 1048576.0)
-    }
+    /** (v1860 — بند ٢١) زرار النت بقى عداد استهلاك الجلسة («٤٨ ميجا» · «١٫٢ جيجا») — المربع الأخضر بتاع السرعة وكلمة «النت» اتشالوا */
     private fun startLiveNet(act: Activity) {
         if (NET !in icons.indices) return
         val h = android.os.Handler(android.os.Looper.getMainLooper())
-        val den = act.resources.displayMetrics.density
-        val bg = GradientDrawable().apply { cornerRadius = 9f * den }
-        var lastCol = 0
-        icons[NET].apply { textSize = 9f; maxLines = 1; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; background = bg; setTextColor(0xFFFFFFFF.toInt()); layoutDirection = View.LAYOUT_DIRECTION_LTR }
-        labels[NET].textSize = 10f; labels[NET].text = "النت"   // (v1851) الأرقام التراكمية في نافذة النت لما تدوس، والشريط بيعرض السرعة بس
+        labels[NET].textSize = 10f
+        icons[NET].apply {   // الأيقونة بس، من غير كبسولة ولا سهم سرعة
+            text = "📶"; textSize = 15f; maxLines = 1; setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            background = null
+            setTextColor(labels[NET].currentTextColor)
+        }
         val r = object : Runnable {
             override fun run() {
                 try {
-                    val i = icons[NET]; val l = labels[NET]
-                    i.text = "⬇ " + netSpeed(DataMeter.speed)   // (v1851) سطر واحد بدل سطرين
-                    i.setTextColor(0xFFFFFFFF.toInt())
-                    l.text = "النت"
-                    val lim = (act.getSharedPreferences("p", 0).getString("sv_lim_day", "0")?.toLongOrNull() ?: 0L) * 1048576L
-                    val col = when {
-                        lim > 0 && DataMeter.dCell >= lim -> 0xFFB71C1C.toInt()
-                        lim > 0 && DataMeter.dCell >= lim * 8 / 10 -> 0xFFE65100.toInt()
-                        DataMeter.isCell(act) -> 0xFF141414.toInt()
-                        else -> 0xFF244A36.toInt()
-                    }
-                    if (col != lastCol) { lastCol = col; bg.setColor(col) }
+                    val l = labels[NET]
+                    val t = NetUse.sessionText()
+                    if (l.text != t) l.text = t
                 } catch (_: Throwable) {}
                 if (view.isAttachedToWindow) h.postDelayed(this, 1000L)
             }

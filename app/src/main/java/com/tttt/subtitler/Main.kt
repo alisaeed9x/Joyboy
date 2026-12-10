@@ -127,7 +127,8 @@ class MainActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         TabNav.pendingMain = null   // (v973)
         val t0Boot = android.os.SystemClock.uptimeMillis()   // (v834) قياس زمن onCreate + بداية عدّ السبلاش
-        NetUse.init(); NetGate.apply(this)
+        if (b == null) NetUse.relaunch() else NetUse.init()   // (v1860 — بند ٢١) عدّاد الجلسة بيتصفّر مع كل فتحة للبرنامج
+        NetGate.apply(this)
         // (v834) NetLedger/NetLog بيقروا ملفات JSON (لحد 45 يوم) ويركّبوا ProxySelector: ما ينفعش يعطّلوا أول رسمة — خيط خلفي
         val actBoot = this
         Thread { try { NetLedger.start(actBoot); NetLog.start(actBoot) } catch (_: Throwable) {} }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }

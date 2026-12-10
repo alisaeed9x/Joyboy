@@ -388,10 +388,18 @@ class LibraryUi(
         // (v1851 — بطلب علي) على الرئيسية: الزرار بيفتح أحدث حاجة اتشغّلت بأي نوع (يوتيوب/متصفح/محلي)،
         // مش آخر ملف محلي. جوه فولدر بيفضل «كمّل آخر فيديو في الفولدر ده» زي ما هو.
         if (cf == null && !inHidden) {
-            val newest = try { Recents.parse(File(act.filesDir, "recent.json").readText()).maxByOrNull { it.ts } } catch (_: Throwable) { null }
-            if (newest == null) { resumeBtn.visibility = View.GONE; return }
+            // (v1860 — بند ٢٠) الدايرة البنية بقت هي الطريقة الوحيدة للاستكمال: بتكمّل أحدث حاجة لسه فيها كلام فاضل،
+            // وبتتخبى خالص لو مفيش حاجة نكمّلها (الفيديو خلص · لسه في أوله · الملف المحلي اتمسح · اتسأل عليه قبل كده)
+            val r = try {
+                Recents.merged(act, 30).firstOrNull { x ->
+                    !LaunchResume.skipped(x.id) &&
+                        !(x.uri.isNotEmpty() && LaunchResume.gone(act, x)) &&
+                        (x.durSec <= 0.0 || (x.posSec > 5.0 && x.posSec / x.durSec < PlayerLogic.DONE_FRAC))
+                }
+            } catch (_: Throwable) { null }
+            if (r == null) { resumeBtn.visibility = View.GONE; return }
             resumeBtn.visibility = View.VISIBLE
-            resumeBtn.setOnClickListener { onOpenRecent(newest) }
+            resumeBtn.setOnClickListener { onOpenRecent(r) }
             return
         }
         val target = if (cf == null) Cfg.str(K + "lib_last") else Cfg.str(K + "lib_last_f:$cf")
