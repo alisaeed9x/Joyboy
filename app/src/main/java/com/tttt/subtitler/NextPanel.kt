@@ -38,7 +38,7 @@ class NextPanel(
     private var loaded = false
     private var anim: ValueAnimator? = null
 
-    /** بيلقط السحب الرأسي (لفوق = فتح، لتحت = قفل) ويسيب السحب الأفقي للصف */
+    /** بيلقط السحب الرأسي (لتحت = قفل بس — الفتح بالسحب لفوق اتشال في بند ٢٤) ويسيب السحب الأفقي للصف */
     private class VSwipe(c: Context, val onUp: () -> Unit, val onDown: () -> Unit) : LinearLayout(c) {
         private var x0 = 0f; private var y0 = 0f; private var fired = false
         private val slop = ViewConfiguration.get(c).scaledTouchSlop
@@ -68,7 +68,7 @@ class NextPanel(
     private val handleTv = ui.text("⏭ التالي  ▾", 11.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER; visibility = View.GONE }
     private val strip = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(4)) }
     private val stripScroll = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; visibility = View.GONE; addView(strip) }
-    private val root = VSwipe(act, { expand() }, { collapse() }).apply {
+    private val root = VSwipe(act, { /* (v1862 — بند ٢٤) الفتح بالسحب لفوق اتشال — الفتح بزرار «التالي» بس */ }, { collapse() }).apply {
         orientation = LinearLayout.VERTICAL; visibility = View.GONE; isClickable = true
         background = GradientDrawable().apply { setColor(0xF2101014.toInt()); cornerRadii = floatArrayOf(ui.dp(12).toFloat(), ui.dp(12).toFloat(), ui.dp(12).toFloat(), ui.dp(12).toFloat(), 0f, 0f, 0f, 0f); setStroke(ui.dp(1), 0x29FFFFFF) }
     }

@@ -7592,10 +7592,7 @@ open class PlayerActivity : Activity(), Host {
                     return true
                 }
                 if (Math.abs(dy) < Math.abs(dx)) return false
-                // (v340) سحب لفوق من حرف الفيديو التحتاني = لوحة «التالي» (فيديوهات القايمة / المقترحة) زي يوتيوب
-                if (!scrollLogged && !incognito && intent.getStringExtra("ytid") != null && e1.y > videoBox.height * 0.78f && e1.y - e2.y > ui.dp(56)) {
-                    scrollLogged = true; log("↕ سحب لفوق: التالي"); openNextSheet(); return true
-                }
+                // (v1862 — بند ٢٤) سحب لفوق اللي كان بيفتح لوحة «التالي/اشتراكاتك» اتشال بالكامل — اللوحة بتتفتح بزرارها بس
                 if (ytPage && !fullMode) {   // (v1143) صفحة يوتيوب المصغّرة: سحب لتحت = تصغير (صورة مصغّرة)، ومفيش صوت/سطوع
                     return true   // (v1161) السحب لتحت بقى تفاعلي (ytDragTouch) مش ضغطة واحدة
                 }
