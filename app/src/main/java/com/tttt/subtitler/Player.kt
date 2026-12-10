@@ -973,7 +973,7 @@ open class PlayerActivity : Activity(), Host {
         else if (!engineStarted && hasSoftSubNow()) "💬 سوفت سب"
         else if (!engineStarted) (if (trIsTx()) "✍ تفريغ" else "▶ ترجم")
         // (v1119) عدّاد الجمل في زرار الترجمة على التلفزيون: «⏳ 19% · 42 جملة»
-        else (if (::engine.isInitialized && engine.userPaused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + " · " + subCountNow() + " جملة" + dotsNow()
+        else (if (::engine.isInitialized && engine.userPaused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + " · " + subCountNow() + " جملة"
     } catch (_: Throwable) { "▶ ترجم" }
     private fun tvTrColor(): Int = try {
         if (!engineStarted && sfBusy.isNotEmpty()) 0xFF2A8C8C.toInt()
@@ -3356,7 +3356,7 @@ open class PlayerActivity : Activity(), Host {
                 for ((pl, chipB) in chipSet) {
                 chipB.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
                 if (visOn) {
-                    LoadUi.set(chipB, "⏳ 👁 " + visual.count + " نص" + dotsNow() + " ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
+                    LoadUi.set(chipB, "⏳ 👁 " + visual.count + " نص ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
                     chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
@@ -3370,7 +3370,7 @@ open class PlayerActivity : Activity(), Host {
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 else {
-                    LoadUi.set(chipB, (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")
+                    LoadUi.set(chipB, (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "% ▾")
                     chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
@@ -3398,7 +3398,7 @@ open class PlayerActivity : Activity(), Host {
                 val soft = hasSoftSubNow()
                 for ((pl, tr) in trSet) {
                 tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص" + dotsNow() + " ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
+                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
                 val aur2 = Design.isNew() && !engineStarted && !visOn && !soft && !tx && lastEngErr.isEmpty()
                 tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) 0xFF2A8C8C.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
@@ -6876,6 +6876,7 @@ open class PlayerActivity : Activity(), Host {
             val n = fs[(fs.indexOfFirst { it.id == cf } + 1) % fs.size]
             Cfg.put("sub_font", n.id); restyle(); v.text = "🔤 " + n.label
         })
+        gText.addView(pd("🔑 حالة مفاتيح المحرك") { Notice.show(this, dotsNow().ifBlank { "مفيش محرك شغّال دلوقتي" }, 4200L) })   // (v1858 — بند ٥) صف الأرقام اتشال من الشاشة ومكانه هنا
         gText.addView(pk("🎨 استوديو الترجمة") { subStudio() })   // (v469) B6: لوحة ستايل كاملة بمعاينة حية
         // (v1845 — بطلب علي) «⏩ سرعة التشغيل…» اتشال من هنا: السرعة بقت في زرار واحد على الشريط + سلايدر الضغطة المطوّلة
         gText.addView(pk("✨ " + entLabel()) { v ->
@@ -7276,9 +7277,8 @@ open class PlayerActivity : Activity(), Host {
             // (v378) 🎙 فصل الصوت و HD و 📃 اتشالوا من الشريط العلوي (الجودة رجعت جنب زرار الترجمة، والتالي بقى لوحة تحت الأزرار)
             // (v221) زرار 🔑 وضع المفاتيح (toolBtns[7]) كان بيتشال هنا ومابيترجّعش — فمكانش بيظهر خالص في الشريط العلوي
             (bgTrB.parent as? ViewGroup)?.removeView(bgTrB); (spdB.parent as? ViewGroup)?.removeView(spdB); (rtB.parent as? ViewGroup)?.removeView(rtB)
-            tbRow.addView(bgTrB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })   // (v1025) 🌙 مكان ☑
-            (toolsB.parent as? ViewGroup)?.removeView(toolsB)
-            tbRow.addView(toolsB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+            // (v1858 — بند ٥) 🌙 ترجمة بالخلفية و🧰 الأدوات اتشالوا من الصف: الاتنين موجودين في قايمة ☰
+            (bgTrB.parent as? ViewGroup)?.removeView(bgTrB); (toolsB.parent as? ViewGroup)?.removeView(toolsB)
             tbRow.addView(menuB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
             textB.minimumWidth = ui.dp(38); textB.setPadding(ui.dp(8), 0, ui.dp(8), 0)
             textAtBottom = false
@@ -8047,7 +8047,7 @@ open class PlayerActivity : Activity(), Host {
                 }
                 run { val pc = covPct(); if (pc != trPct) { trPct = pc; updateTr() }; val dn = dotsNow(); if (dn != lastDotsShown) { lastDotsShown = dn; updateTr() }; netStallWatch() }
                 val visOnlyRun = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ١) في «بصري بس» الكبسولة اللي فوق كانت واقفة على «🔊 0% · 0 جملة» لأنها بتقرا من محرك الصوت الموقوف — دلوقتي بتعرض عداد البصري لما يكون هو اللي شغال
-                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص" + dotsNow() + " ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ""); fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
+                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة ▾", "")   // (v1858 — بند ٥) مفيش صف أرقام على الشاشة; fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
                 if (fullMode && ::visual.isInitialized) {   // (v431) الجزء البصري المنفصل (👁 + الفاصل) بيظهر لما البصري يشتغل جنب الصوت — في «بصري بس» الكبسولة الأساسية بتعرضه (v1573)
                     val vOn = visual.running && !visOnlyRun; val vv = if (vOn) View.VISIBLE else View.GONE
                     if (visBadge.visibility != vv) visBadge.visibility = vv
