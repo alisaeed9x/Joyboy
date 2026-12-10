@@ -8047,7 +8047,7 @@ open class PlayerActivity : Activity(), Host {
                 }
                 run { val pc = covPct(); if (pc != trPct) { trPct = pc; updateTr() }; val dn = dotsNow(); if (dn != lastDotsShown) { lastDotsShown = dn; updateTr() }; netStallWatch() }
                 val visOnlyRun = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ١) في «بصري بس» الكبسولة اللي فوق كانت واقفة على «🔊 0% · 0 جملة» لأنها بتقرا من محرك الصوت الموقوف — دلوقتي بتعرض عداد البصري لما يكون هو اللي شغال
-                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة ▾", "")   // (v1858 — بند ٥) مفيش صف أرقام على الشاشة; fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
+                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة ▾", ""); fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
                 if (fullMode && ::visual.isInitialized) {   // (v431) الجزء البصري المنفصل (👁 + الفاصل) بيظهر لما البصري يشتغل جنب الصوت — في «بصري بس» الكبسولة الأساسية بتعرضه (v1573)
                     val vOn = visual.running && !visOnlyRun; val vv = if (vOn) View.VISIBLE else View.GONE
                     if (visBadge.visibility != vv) visBadge.visibility = vv
