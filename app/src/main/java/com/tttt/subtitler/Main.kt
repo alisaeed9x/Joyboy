@@ -590,7 +590,7 @@ class MainActivity : Activity() {
         for (os in otherSects) try { os.refresh() } catch (_: Throwable) {}   // (v1549)
 
         // ===== الشاشة الرئيسية: متصفح فيديوهات الجهاز (فولدرات ← فيديوهات بصور مصغّرة) زي MX Player =====
-        val lib = LibraryUi(this, ui, th, { Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).associateBy { it.id } }) { v ->
+        val lib = LibraryUi(this, ui, th, { Recents.loadAll(this).associateBy { it.id } }) { v ->   // (v1868) من غير صفوف مكرّرة
             save(); playChecked(v)
         }
         libUi = lib
@@ -798,7 +798,7 @@ class MainActivity : Activity() {
             ytUi?.let { return it }
             YtSkin.translucent = tvShellOn
             val yt = YtProUi(this, ui, th,
-                { Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).associateBy { it.id } },
+                { Recents.loadAll(this).associateBy { it.id } },   // (v1868)
                 { id, name, tr -> playYt(id, name, tr) },
                 { u -> save(); NavAnim.set(curTab, 2); startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", u)) },
                 { startActivityForResult(filePicker("*/*", "اختار ملف الاشتراكات", false), 47) },
@@ -918,18 +918,24 @@ class MainActivity : Activity() {
         if (!fromPlayer && !DeviceUi.isTv(this)) {
             val applyLibInset = {
                 try {
-                    val fl = IntArray(2); frame.getLocationInWindow(fl)
-                    var top = Int.MAX_VALUE
-                    for (v in arrayOf<View?>(nav.view, if (msw.view.parent != null) msw.view else null, pageGearUi?.view)) {
-                        if (v == null || v.visibility != View.VISIBLE || v.height <= 0) continue
-                        val l = IntArray(2); v.getLocationInWindow(l); if (l[1] < top) top = l[1]
+                    // (v1868 — بطلب علي) الحشوة السفلية للمكتبة بقت من مالك واحد: MtFloat.chromeBottom (كبسولة الميديا + الشريط + كبسولة ⚙️).
+                    // الشريط العايم بس هو اللي بيغطّي المحتوى؛ لو الشريط صف في التخطيط (مش عايم) الحساب القديم بيتسيب زي ما هو.
+                    if (MtFloat.barOf(this) != null) lib.bottomInset = MtFloat.chromeBottom(this)
+                    else {
+                        val fl = IntArray(2); frame.getLocationInWindow(fl)
+                        var top = Int.MAX_VALUE
+                        for (v in arrayOf<View?>(nav.view, if (msw.view.parent != null) msw.view else null, pageGearUi?.view)) {
+                            if (v == null || v.visibility != View.VISIBLE || v.height <= 0) continue
+                            val l = IntArray(2); v.getLocationInWindow(l); if (l[1] < top) top = l[1]
+                        }
+                        if (top != Int.MAX_VALUE && frame.height > 0) lib.bottomInset = (fl[1] + frame.height - top + ui.dp(8)).coerceIn(ui.dp(8), ui.dp(240))
                     }
-                    if (top != Int.MAX_VALUE && frame.height > 0) lib.bottomInset = (fl[1] + frame.height - top + ui.dp(8)).coerceIn(ui.dp(8), ui.dp(240))
                 } catch (e: Throwable) { LogStore.err("Main:libInset", e) }
             }
             frame.post { applyLibInset() }
             nav.view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }
             msw.view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }
+            MtFloat.barOf(this)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }   // (v1868)
         }
         LegacyMigrations.run(this)   // (v1510) ترحيلات التنظيف القديمة في LegacyMigrations.kt
         if (fromPlayer) {

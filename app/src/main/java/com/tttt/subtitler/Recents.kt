@@ -49,8 +49,39 @@ object Recents {
     fun ytIdOf(r: Recent): String? =
         r.id.takeIf { it.startsWith("yt:") }?.removePrefix("yt:")?.takeIf { it.length == 11 } ?: YT_URL_RE.find(r.url)?.groupValues?.get(1)
     private val YT_URL_RE = Regex("(?:youtu\\.be/|youtube\\.com/(?:watch\\?(?:[^\\s#]*&)?v=|shorts/|live/|embed/))([A-Za-z0-9_-]{11})")
-    /** نفس الفيديو بيتحدّث ويطلع فوق؛ والقايمة محدودة */
-    fun upsert(l: List<Recent>, r: Recent, max: Int = 15): List<Recent> = (listOf(r) + l.filter { it.id != r.id }).take(max)
+    /** (v1868 — بطلب علي) هوية ثابتة للفيديو مهما اتفتح منين: معرّف يوتيوب لو موجود (من الـid أو اللينك)، وإلا مسار الملف،
+     *  وإلا اللينك بعد شيل الباراميترات اللي بتتغيّر كل مرة (expire/range/sig)، وإلا الـid نفسه.
+     *  قبل كده الصفوف كانت بتتكرر لأن نفس الفيديو كان بياخد id مختلف حسب مصدر الفتح (يوتيوب · متصفح · لينك). */
+    fun keyOf(r: Recent): String {
+        ytIdOf(r)?.let { return "yt:" + it }
+        if (r.uri.isNotEmpty()) return "uri:" + r.uri
+        if (r.url.isNotEmpty()) return "url:" + normUrl(r.url)
+        return "id:" + r.id
+    }
+    /** اللينك من غير أي باراميتر متغيّر — الثابت بس (v · id · docid …) */
+    private fun normUrl(u: String): String {
+        val noFrag = u.substringBefore('#')
+        val base = noFrag.substringBefore('?').lowercase()
+        val q = noFrag.substringAfter('?', "")
+        if (q.isEmpty()) return base
+        val keep = listOf("v", "id", "docid", "vid", "video_id")
+        val parts = q.split('&').filter { kv -> kv.substringBefore('=').trim().lowercase() in keep }
+        return if (parts.isEmpty()) base else base + "?" + parts.joinToString("&").lowercase()
+    }
+    /** نفس الفيديو بيتحدّث ويطلع فوق (بمفتاح الهوية مش بالـid الخام)؛ والقايمة محدودة */
+    fun upsert(l: List<Recent>, r: Recent, max: Int = 15): List<Recent> {
+        val k = keyOf(r)
+        return (listOf(r) + l.filter { it.id != r.id && keyOf(it) != k }).take(max)
+    }
+    /** (v1868) تنظيف التكرار: صف واحد لكل فيديو — الأحدث (آخر مشاهدة) بيكسب، وترتيبه بالأحدث */
+    fun dedupe(l: List<Recent>): List<Recent> {
+        val seen = HashSet<String>()
+        val out = ArrayList<Recent>(l.size)
+        for (r in l.sortedByDescending { it.ts }) if (seen.add(keyOf(r))) out.add(r)
+        return out
+    }
+    /** (v1868) قراءة السجل منظّف من التكرار — للعرض (رف آخر المشغّلة · صفحة آخر المشغّل) */
+    fun loadAll(ctx: android.content.Context): List<Recent> = dedupe(load(ctx) ?: emptyList())
 
     val ioLock = Any()   // (v664) عام: المشغّل بيكتب recent.json بنفس القفل عشان مايحصلش تداخل مع حفظ الخلفية
     /** تحديث تقدم فيديو من الخلفية: بيحافظ على مكان الوقوف القديم ومابيخبّيش باقي الفيديوهات (حد أقصى 300) */
@@ -97,9 +128,9 @@ object Recents {
 
     /** (v712) سجل المشاهدة الكامل: آخر المشغّلة (recent.json) + سجل المشاهدة (PubHistory: متصفح / يوتيوب / ملفات) — مرتّب بالأحدث ومن غير تكرار */
     fun merged(ctx: android.content.Context, max: Int = 60): List<Recent> {
-        val base = load(ctx) ?: emptyList()
+        val base = dedupe(load(ctx) ?: emptyList())   // (v1868) صف واحد لكل فيديو
         val out = ArrayList<Recent>(base)
-        val seen = HashSet<String>(); for (r in base) { seen.add(r.id); ytIdOf(r)?.let { seen.add("yt:" + it) }; if (r.uri.isNotEmpty()) seen.add(r.uri); if (r.url.isNotEmpty()) seen.add(r.url) }
+        val seen = HashSet<String>(); for (r in base) { seen.add(r.id); seen.add(keyOf(r)); ytIdOf(r)?.let { seen.add("yt:" + it) }; if (r.uri.isNotEmpty()) seen.add(r.uri); if (r.url.isNotEmpty()) seen.add(r.url) }
         try {
             for (src in listOf("youtube", "browser", "local")) for (x in PubHistory.list("v", src)) {
                 val ref = x.ref
@@ -108,6 +139,7 @@ object Recents {
                     "local" -> { if (ref in seen) continue; Recent(ref, x.title, "", ref, 0.0, 0.0, 0, 0.0, x.ts) }
                     else -> { if (ref in seen) continue; Recent(ref, x.title, ref, "", 0.0, 0.0, 0, 0.0, x.ts) }
                 }
+                if (!seen.add(keyOf(r))) continue   // (v1868) نفس الفيديو موجود في السجل خلاص
                 seen.add(if (src == "youtube") "yt:" + ref else ref); out.add(r)
             }
         } catch (_: Throwable) {}

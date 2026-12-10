@@ -8247,7 +8247,8 @@ open class PlayerActivity : Activity(), Host {
         } else {
         val castSrc = uri == null && CastCache.isCast(url)   // (v564) فيديو جاي من الموبايل: كاش مؤقت بيتمسح لما تخرج
         // (v1113) فيديو إنترنت عادي (http): كاش دائم + باك-بفر — الرجوع في المتحمّل من القرص مش من النت
-        val netSrc = uri == null && !castSrc && (url?.startsWith("http") == true)
+        if (uri != null) liveSrc = false   // (v1868) ملف محلي = مش بث
+        val netSrc = uri == null && !castSrc && !liveSrc && (url?.startsWith("http") == true)   // (v1868) البث المباشر من غير كاش ديسك (الكاش بيخدم سيجمنتس قديمة = صورة واقفة)
         val factory = if (uri != null) DefaultMediaSourceFactory(this)
         else {
             val f = DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl).apply { if (castSrc) { setConnectTimeoutMs(15_000); setReadTimeoutMs(30_000) } }
@@ -8392,6 +8393,7 @@ open class PlayerActivity : Activity(), Host {
             override fun onPlayerError(e: PlaybackException) {
                 if (pendingYt) return   // (v351)
                 log("❌ خطأ في التشغيل: ${e.errorCodeName} — ${e.cause?.message ?: e.message}")
+                if (liveSrc) { liveFailed(); return }   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
                 if (castRecoverOnce()) return   // (v767) فيديو من الموبايل: يعيد الاتصال ويكمّل من نفس المكان
                 if (refRetryOnce(e)) return   // (v847)
                 if (ytSilentRetryOnce()) return   // (v468) يوتيوب: محاولة صامتة واحدة بستريم فريش قبل أي ديالوج يدوي
@@ -8481,6 +8483,8 @@ open class PlayerActivity : Activity(), Host {
     private var freshOnce = false
     /** (v351) المشغّل بيفتح فورًا بشكله الكامل واللودينج جواه؛ رابط الفيديو بيتجاب في الخلفية وبعدين التشغيل يبدأ في نفس الشاشة */
     @Volatile private var pendingYt = false
+    /** (v1868 — بطلب علي) الفيديو الحالي بث مباشر (رابط HLS): من غير كاش ديسك ومن غير استكمال من مكان قديم */
+    @Volatile private var liveSrc = false
     private var pendTok = 0
     private fun startYtPend(fresh: Boolean = false) {
         val id = intent.getStringExtra("ytid") ?: return
@@ -8505,6 +8509,7 @@ open class PlayerActivity : Activity(), Host {
                     return@runOnUiThread
                 }
                 pendingYt = false
+                liveSrc = got.live   // (v1868) بث مباشر: يتشغّل كـlive من غير كاش ولا استكمال
                 url = u; aurl = got.audio?.takeIf { it.isNotEmpty() }
                 try { ytBusy(true, "⏳ بيبدأ التشغيل…") } catch (_: Throwable) {}
                 try {
@@ -8519,6 +8524,7 @@ open class PlayerActivity : Activity(), Host {
                 try { loud?.release(); loud = null } catch (_: Throwable) {}
                 try { player.release() } catch (_: Throwable) {}
                 buildPlayer(); initEngine()
+                if (got.live) try { Notice.show(this, "🔴 بث مباشر", 2600L) } catch (_: Throwable) {}   // (v1868)
                 try { refreshList(); updateTr() } catch (_: Throwable) {}
                 val autoOk = TrPure.autoStart(autoTr, noSub, askSaved, SourceMode.startPlan().audio, SourceMode.startPlan().visual) { VisualMode.auto() } == TrPure.Auto.AUDIO   // (v1550) الشرط من خطة الوضع
                 if (autoOk) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed) beginTranslate(auto = true) }
@@ -8687,8 +8693,8 @@ open class PlayerActivity : Activity(), Host {
                 if (switchRebuild) { log("⏯ مكان التشغيل فضل مكانه بعد تبديل المحرك") }   // (v1547) الرجوع لآخر مكان متسجّل كان بيخلّي الفيديو ينط لورا مع كل تبديل
                 else if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
                 else if (noRes) { clearSavedPos(); player.seekTo(0L); cur = 0L; log("⏮ بدأت من جديد") }   // (v1056) الموبايل اختار «ابدأ من جديد»
-                else if (savedPos > 5.0 && !freshOnce) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }
-                else if (uri == null && !freshOnce && rp > 5.0) {
+                else if (savedPos > 5.0 && !freshOnce && !liveSrc) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }   // (v1868) البث المباشر مابيكمّلش من مكان قديم
+                else if (uri == null && !freshOnce && rp > 5.0 && !liveSrc) {
                     // رابط من الإنترنت: لو مفيش مكان وقوف في الترجمة، كمّل من آخر مكان اتفرجت عليه (من السجل)
                     resumeSeek((rp * 1000).toLong()); cur = (rp * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur
                 }
@@ -8790,6 +8796,23 @@ open class PlayerActivity : Activity(), Host {
         val j = org.json.JSONObject().put("vid", vid).put("page", page).put("old", url ?: "").put("ua", hdr["User-Agent"] ?: "").put("title", intent.getStringExtra("title") ?: "")
         BrainBus.post("linkreq", j.toString())
         h.postDelayed({ if (!phoneAck && !isFinishing && !isDestroyed) { phoneAck = true; refreshAsked = false; startLinkRefresh(page) } }, 8000L)
+    }
+    /** (v1868 — بطلب علي) البث المباشر ما اشتغلش: رسالة واضحة + طريقين يتفرّج منهم بدل ما الشاشة تفضل على صورة ستاتيك */
+    private fun liveFailed() {
+        if (isFinishing || isDestroyed) return
+        try { setBuffering(false); ytBusy(false) } catch (_: Throwable) {}
+        try { player.pause() } catch (_: Throwable) {}
+        val id = intent.getStringExtra("ytid") ?: ""
+        val watch = if (id.length == 11) "https://www.youtube.com/watch?v=" + id else (url ?: "")
+        try {
+            GAlert(this).setTitle("🔴 البث المباشر مش بيشتغل هنا")
+                .setMessage("يوتيوب مابيدّيش البث المباشر للفيديو ده بشكل يتشغّل جوه المشغّل. تفتحه من المتصفح وتتفرّج عادي؟")
+                .setPositiveButton("🌐 افتحه في المتصفح") { _, _ ->
+                    try { startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", watch).putExtra("noauto", true)) } catch (_: Throwable) {}
+                    closeNoBg()
+                }
+                .setNegativeButton("إغلاق") { _, _ -> closeNoBg() }.show()
+        } catch (e: Throwable) { LogStore.err("Player:liveFailed", e); say("🔴 البث المباشر مش بيشتغل هنا — افتحه في المتصفح") }
     }
     private fun offerLinkRefresh() {
         if (uri != null || url == null || refreshAsked || isFinishing || isDestroyed) return

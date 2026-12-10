@@ -62,8 +62,9 @@ object MtYt {
     /** بيتحط من JoyApp.onCreate */
     @Volatile var app: Application? = null
 
-    /** نتيجة جاهزة للمشغّل: url (+ صوت منفصل لو فيه) + قايمة الجودات JSON */
-    class Got(val url: String, val audio: String?, val ua: String, val title: String, val qlist: String, val by: String)
+    /** نتيجة جاهزة للمشغّل: url (+ صوت منفصل لو فيه) + قايمة الجودات JSON
+     *  (v1868) live = بث مباشر شغّال دلوقتي (الرابط HLS) — المشغّل بيعامله كـlive: من غير كاش ديسك ومن غير استكمال. */
+    class Got(val url: String, val audio: String?, val ua: String, val title: String, val qlist: String, val by: String, val live: Boolean = false)
 
     private const val TTL = 90L * 60 * 1000L
     private val cache = ConcurrentHashMap<String, Pair<Long, MediaItemFormatInfo>>()
@@ -187,12 +188,16 @@ object MtYt {
         val fi = info(id, fresh) ?: return null
         val ua = uaFor(fi)
         val title = fi.title ?: ""
+        // (v1868 — بطلب علي) البث المباشر: روابط الفورمات العادية بتدّي أول جزء من البث بس، فالمشغّل كان بيقف على صورة ستاتيك.
+        // البث بيتشغّل من hlsManifestUrl (ExoPlayer بيفهمه كـlive) وبيتعلم live عشان المشغّل ما يعملوش كاش ديسك ولا استكمال من مكان قديم.
+        val live = try { fi.isLive() } catch (_: Throwable) { false }
+        val hls0 = try { fi.hlsManifestUrl } catch (_: Throwable) { null }
+        if (live && !hls0.isNullOrEmpty()) return Got(hls0, null, ua, title, "", "MeeTube·Live", live = true)
         val (qs, _) = build(fi, maxH)
         val top = if (DeviceUi.realTvCached) TvQ.pickFrom(qs.map { it.h }).let { h -> qs.firstOrNull { it.h == h } ?: qs.firstOrNull() } else qs.firstOrNull()   // (v1163)
-        if (top != null) return Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube")
-        val hls = try { fi.hlsManifestUrl } catch (_: Throwable) { null }
-        if (!hls.isNullOrEmpty()) return Got(hls, null, ua, title, "", "MeeTube·HLS")
-        lastWhy = if (fi.containsSabrFormats()) "الفيديو ده SABR بس (من غير روابط مباشرة)" else "مفيش روابط مباشرة للفيديو"
+        if (top != null) return Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube", live)
+        if (!hls0.isNullOrEmpty()) return Got(hls0, null, ua, title, "", "MeeTube·HLS", live)
+        lastWhy = if (live) "البث المباشر مش بيدّي رابط HLS من التطبيق" else if (fi.containsSabrFormats()) "الفيديو ده SABR بس (من غير روابط مباشرة)" else "مفيش روابط مباشرة للفيديو"
         return null
     }
 

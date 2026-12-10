@@ -212,7 +212,7 @@ class LibraryUi(
     }
     private val titleTv = ui.text(if (audio) "🎵 الموسيقى" else "📁 الفيديوهات", 19f, th.primary, true).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
     private val subTv = ui.text("", 11f, th.muted).apply { setSingleLine() }
-    private val listV = ListView(act)
+    private val listV = ListView(act).apply { tag = MtFloat.PAD_OWN }   // (v1868) الحشوة السفلية بتتظبط من applyBottomPad — مش من MtFloat.padScrollers
     // (v1696 — بطلب علي) رف «🕘 الكل» (كل المصادر + المخفي مطموس بقفل) بدل كارت «الفيديوهات المصطادة» — هيدر للقايمة
     private val allRailHost = FrameLayout(act)
     private var allRailSig = "-"
@@ -257,6 +257,7 @@ class LibraryUi(
             try {
                 // بيشتغل بس والقائمة ظاهرة فعلًا (isShown بيعدّي على ظهور الأب كمان — تبويب تاني = واقف)، ومش وقت سحب/تحديد/مخفي
                 if (mode == "ready" && !refreshing && !inHidden && sel.isEmpty() && root.isShown) onAutoRefresh()
+                applyBottomPad()   // (v1868) شبكة أمان: كبسولة ⚙️ بتظهر وتختفي من غير layout على الشريط
             } catch (_: Throwable) {}
             autoH.postDelayed(this, 10000L)
         }
@@ -321,16 +322,25 @@ class LibraryUi(
     }
     /** (v1851 — بطلب علي) حشوة سفلية بقد الكروم العايم (شريط الميديا + كبسولة ⚙️ + الشريط السفلي): آخر صف يفضل فوقهم مش تحتهم */
     var bottomInset: Int = 0
-        set(v) {
-            if (field == v) return
-            field = v
-            try {
-                listV.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16) + v)
-                (resumeBtn.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-                    lp.bottomMargin = ui.dp(24) + v; resumeBtn.layoutParams = lp
-                }
-            } catch (e: Throwable) { LogStore.err("Lib:inset", e) }
-        }
+        set(v) { if (field != v) { field = v; applyBottomPad() } }
+    /** (v1868 — بطلب علي) مالك واحد للحشوة السفلية: أعلى قيمة بين اللي جاية من برّه (Main) وارتفاع الكروم العايم من MtFloat.
+     *  قبل كده صفحة الفيديوهات كانت بتاخد الحشوة من Main بس، وصفحة الموسيقى (كل الأغاني/آخر المشغّلة) ماكانتش بتاخدها خالص. */
+    private var padApplied = -1
+    /** (v1868) صفحة الموسيقى بتحسب حشوتها بنفسها (الكبسولة الصغيرة بتقعد فوق الكروم وبتاخد مكانها) فبتقفل الحساب التلقائي */
+    var useChromeInset: Boolean = true
+        set(v) { if (field != v) { field = v; applyBottomPad() } }
+    private fun applyBottomPad() {
+        try {
+            val chrome = if (useChromeInset) (try { MtFloat.chromeBottom(act) } catch (_: Throwable) { 0 }) else 0
+            val v = maxOf(bottomInset, chrome)
+            if (v == padApplied) return
+            padApplied = v
+            listV.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16) + v)
+            (resumeBtn.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                lp.bottomMargin = ui.dp(24) + v; resumeBtn.layoutParams = lp
+            }
+        } catch (e: Throwable) { LogStore.err("Lib:inset", e) }
+    }
     private val resumeBtn = IconTextView(act).apply {
         text = "▶"; textSize = 24f; setTextColor(th.onPrimary); gravity = Gravity.CENTER; elevation = ui.dp(8).toFloat(); visibility = View.GONE
         tag = MtFloat.LIFT_TAG   // (v910) الشريط الزجاجي العايم: الدايرة تتزحزح لفوقه بدل ما تستخبّى وراه
@@ -583,6 +593,11 @@ class LibraryUi(
         stateBox.addView(stateTv, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(12) })
         stateBox.addView(stateBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(12) })
         val body = FrameLayout(act)
+        // (v1868) أي تغيّر في ارتفاع الكروم العايم (ظهور/اختفاء كبسولة ⚙️ أو زرارين الميديا) يعيد حساب الحشوة السفلية
+        try {
+            MtFloat.barOf(act)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyBottomPad() }
+        } catch (e: Throwable) { LogStore.err("Lib:insetHook", e) }
+        listV.post { applyBottomPad() }
         body.addView(listV, FrameLayout.LayoutParams(-1, -1)); body.addView(stateBox, FrameLayout.LayoutParams(-1, -1))
         body.addView(emptyTv, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         body.addView(ytScroll, FrameLayout.LayoutParams(-1, -1))
@@ -922,6 +937,7 @@ class LibraryUi(
             subTv.text = if (smart && grp.isNotEmpty()) "${grp.size} ${if (audio) "فنان" else "مسلسل"} · ${plain.size} مجلد · ${src.size} $noun" else "${folders.size} مجلد · ${src.size} $noun"
             backV.visibility = View.GONE
         }
+        applyBottomPad()   // (v1868) الحشوة السفلية بتتظبط مع كل رسم (الكروم العايم ممكن يكون اتغيّر: كبسولة ⚙️/الشريط)
         val lvl = if (query.isNotEmpty()) "q" else if (inHidden) "h" else if (inRecents) "r" else if (inWeb) "w" else "f:" + (curFolder ?: "")
         if (lvl != selLevel) { selLevel = lvl; sel.clear() }
         sel.retainAll(selectableKeys().toSet())
