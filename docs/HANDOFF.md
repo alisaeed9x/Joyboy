@@ -26,6 +26,10 @@
 - اتعمل: … (كومّت …) · باقي: …
 -->
 
+### 2026-12-10 (دفعة سيناريوهات 4)
+- اتعمل: `docs/goals/scenarios-batch-4.md` — 100 سيناريو: R ترجمة/محركات (EngGemEngine.kt) · S إعدادات وحفظ (Settings.kt) · T شبكة وتلفزيون (RemoteService/RemoteClient) · U متصفح (Browser.kt) · V تنقل (BottomNav.kt)، كلهم «لم يتأكد».
+- باقي: Instinct يتحقق على الجهاز. أولوية: R1 وR2 (الكوتة والمفاتيح)، S1 وS14 (الحفظ والـmigration)، T2 وT4 (الاقتران وقطع الشبكة). **Claude ماعدّلش كود.**
+
 ### 2026-12-10 (دفعة سيناريوهات 3)
 - اتعمل: `docs/goals/scenarios-batch-3.md` — 100 سيناريو: M نسخ واستعادة (Backup.kt) · N تحديث داخلي (UpdDlService.kt) · O تحميلات (Downloader/SegDl) · P ملفات (FileManager.kt) · Q موسيقى (MusicService.kt)، كلهم «لم يتأكد».
 - باقي: Instinct يتحقق على الجهاز، وأولوية: N7 وN8 (الـSigning والتحديث بيمسح البيانات) وM1 وM2 (الاستعادة بتمسح السجل) وO2 (تحميل وقفل التطبيق). **Claude ماعدّلش كود.**
