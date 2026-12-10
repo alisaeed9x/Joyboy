@@ -736,14 +736,6 @@ class BrowserActivity : Activity() {
 
         // التبويبات: رجّع المحفوظة (لو مفعّل) وبعدها لو جاي بلينك افتحه في تبويب جديد
         val start = intent?.getStringExtra("start")?.trim() ?: ""
-        // (v1855 — بطلب علي) صفحة فيسبوك: بنرفع الشاشة لأعلى معدل تحديث بتسمح بيه (مفيش تقييد للعرض)
-        if (start.contains("facebook.com", true)) try {
-            val m = windowManager.defaultDisplay.supportedModes.maxByOrNull { it.refreshRate }
-            if (m != null) {
-                val lp = window.attributes; lp.preferredDisplayModeId = m.modeId; window.attributes = lp
-                if (android.os.Build.VERSION.SDK_INT >= 30) window.decorView.setRequestedFrameRate(m.refreshRate)
-            }
-        } catch (_: Throwable) {}
         // (v203) وضع «إصلاح اللينك»: أول فيديو يتلقط بيتحط مكان لينك الفيديو القديم بنفس هويته
         repairId = intent?.getStringExtra("repair_id")?.takeIf { it.isNotEmpty() }
         repairUrl = intent?.getStringExtra("repair_url") ?: ""; repairTitle = intent?.getStringExtra("repair_title") ?: ""

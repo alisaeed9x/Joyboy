@@ -574,6 +574,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             })
         }
         page.addView(lv, LinearLayout.LayoutParams(-1, 0, 1f))
+        // (v1857 — بند ١٨) الشريط العايم مايغطّيش آخر كارت: مساحة فاضية تحت القايمة (الكارت بيتسحب فوق الشريط)
+        lv.clipToPadding = false
+        lv.setPadding(lv.paddingLeft, lv.paddingTop, lv.paddingRight, ui.dp(if (DeviceUi.isTv(act)) 8 else 104))
         lv.viewTreeObserver.addOnGlobalLayoutListener { val c = ytCols(); if (lv.numColumns != c) lv.numColumns = c }   // (v467) الأعمدة بتتظبط لو الوضع/الاتجاه اتغيّر
         run {
             var y0 = 0f; var pulling = false; var pd = 0f
