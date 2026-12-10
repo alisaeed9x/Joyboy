@@ -71,7 +71,7 @@ object PlayerRail {
                     col.addView(st); return@runOnUiThread
                 }
                 if (rows.isEmpty()) { st.text = emptyMsg(); st.setOnClickListener(null); col.addView(st); return@runOnUiThread }
-                for (r in rows.take(60)) col.addView(row(act, ui, th, r, dlg), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
+                for (r in rows.take(300)) col.addView(row(act, ui, th, r, dlg), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })   // (v1854) كان بيقف عند ٦٠ صف
             }
         }.apply { isDaemon = true }.start()
         return dlg
@@ -153,8 +153,8 @@ object PlayerRail {
                 if (logged) { val a = YtAccount.listFirst("FEsubscriptions"); anyOk = true; a.items.filter { it.kind == 0 || it.kind == 4 }.forEach { out[it.id] = it } }
             } catch (e: Throwable) { LogStore.err("PlayerRail:subsFeed", e) }
             try { val f = YtRss.feed(YtStore.read(YtStore.SUBS), false, true); anyOk = true; f.items.filter { it.kind == 0 }.forEach { out[it.id] = it } } catch (e: Throwable) { LogStore.err("PlayerRail:rss", e) }
-            val list = out.values.toList()
-            list.distinctBy { it.id }.map { v ->
+            val list = out.values.toList().distinctBy { it.id }.sortedByDescending { it.ts }   // (v1854) الدمج بالتاريخ مش بترتيب المصدر
+            list.map { v ->
                 Row(v.title, listOf(v.channel, YtAge.label(v)).filter { it.isNotBlank() }.joinToString(" · "), v.thumb) { onPick(v) }
             }
         }

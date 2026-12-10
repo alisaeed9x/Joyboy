@@ -14,7 +14,7 @@ object LaunchResume {
     private val MEDIA = Regex("\\.(mp4|m3u8|webm|mkv|mov|m4v)([?#]|$)", RegexOption.IGNORE_CASE)
 
     /** آخر فيديو (يوتيوب · متصفح · محلي) بالأحدث */
-    fun last(ctx: Context): Recent? = try { Recents.merged(ctx, 12).firstOrNull() } catch (_: Throwable) { null }
+    fun last(ctx: Context): Recent? = try { Recents.merged(ctx, 30).firstOrNull { r -> r.posSec > 0.0 || r.durSec > 0.0 || r.subs > 0 || r.uri.isNotEmpty() } } catch (_: Throwable) { null }   // (v1854) صفحات PubHistory بتدخل بتقدّم صفر فمكانت بتنفع «آخر فيديو»
 
     /** الملف المحلي مش موجود أو مش مقروء */
     fun gone(ctx: Context, r: Recent): Boolean {
@@ -23,7 +23,7 @@ object LaunchResume {
         return try {
             when {
                 u.startsWith("file:", true) -> { val p = Uri.parse(u).path; p == null || !File(p).exists() }
-                u.startsWith("content:", true) -> ctx.contentResolver.openAssetFileDescriptor(Uri.parse(u), "r")?.use { true } ?: false
+                u.startsWith("content:", true) -> try { ctx.contentResolver.openAssetFileDescriptor(Uri.parse(u), "r")?.close(); false } catch (_: Throwable) { true }   // (v1854) الشرط كان معكوس: الملف الموجود كان بيتقال عليه «مش موجود»
                 else -> false
             }
         } catch (_: Throwable) { true }
@@ -43,6 +43,12 @@ object LaunchResume {
     }
 
     /** الفيديو ده اتسأل عليه خلاص (محدش اختار) — مش هنسأل تاني */
-    fun skipped(id: String): Boolean = Cfg.str(SKIP_KEY, "") == id
-    fun skip(id: String) { try { Cfg.put(SKIP_KEY, id) } catch (_: Throwable) {} }
+    // (v1854) قايمة صغيرة بدل معرّف واحد — فيديو تاني كان بيمسح اللي قبله فيتسأل عليه تاني كل فتحة
+    fun skipped(id: String): Boolean = Cfg.str(SKIP_KEY, "").split(',').any { it == id }
+    fun skip(id: String) {
+        try {
+            val cur = Cfg.str(SKIP_KEY, "").split(',').filter { it.isNotBlank() && it != id }
+            Cfg.put(SKIP_KEY, (cur + id).takeLast(20).joinToString(","))
+        } catch (_: Throwable) {}
+    }
 }

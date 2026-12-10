@@ -698,7 +698,7 @@ class LibraryUi(
 
     /** (v1842) فيديوهات لسه ماتشافتش (أقل من ٩٢٪) — لزرار «كمّل» في الفولدر */
     private fun unwatchedIn(vs: List<VideoItem>): List<VideoItem> =
-        vs.filter { v -> val r = recMap[v.videoId]; r == null || r.durSec <= 0 || (r.posSec / r.durSec) < 0.92 }
+        vs.filter { v -> val r = recMap[v.videoId]; r == null || r.durSec <= 0 || (r.posSec / r.durSec) < PlayerLogic.DONE_FRAC }   // (v1854) نفس عتبة التطبيق ٩٥٪
 
     // ───────── (v1841) 📈 إحصائيات المشاهدة ─────────
 
@@ -711,7 +711,7 @@ class LibraryUi(
         val now = System.currentTimeMillis()
         val weekAgo = now - 7L * 24 * 3600 * 1000
         val totalSec = rs.sumOf { watchedSec(it) }
-        val doneN = rs.count { it.durSec > 0 && it.posSec / it.durSec >= 0.92 }
+        val doneN = rs.count { it.durSec > 0 && it.posSec / it.durSec >= PlayerLogic.DONE_FRAC }
         val wk = rs.filter { it.ts >= weekAgo }
         val wkSec = wk.sumOf { watchedSec(it) }
         val avgPct = if (rs.isEmpty()) 0 else (rs.sumOf { r -> if (r.durSec > 0) Math.min(100.0, r.posSec / r.durSec * 100.0) else 0.0 } / rs.size).toInt()

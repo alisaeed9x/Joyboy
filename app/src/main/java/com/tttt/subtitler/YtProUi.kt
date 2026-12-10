@@ -2261,7 +2261,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             m.menu.add(0, 20, 16, "📋 انسخ اسم الفيديو")   // (v1824) زي المكتبة: نسخ العنوان بدل كتابته بالإيد
             m.menu.add(0, 21, 17, "📃 ضيف لقائمة تشغيل")   // (v1828) قوائم تشغيل محلية
             val pgN = cur?.items?.count { z -> z.kind == 0 && z.id.length == 11 } ?: 0   // (v1839) حفظ كل فيديوهات الصفحة
-            if (pgN >= 2) m.menu.add(0, 30, 22, "📃 احفظ فيديوهات الصفحة (" + pgN + ") في قايمة")
+            if (pgN >= 2) m.menu.add(0, 30, 22, "📃 احفظ فيديوهات الصفحة المحمّلة (" + pgN + ") في قايمة")
             m.menu.add(0, 18, 14, "🚫 مش مهتم")   // (v1291)
             if (it.channel.isNotBlank()) m.menu.add(0, 19, 15, "🚫 ماتقترحش قناة «" + it.channel.take(20) + "»")   // (v1291)
             if (cur?.tab == 2) m.menu.add(0, 7, 6, "🗑 شيل من السجل")

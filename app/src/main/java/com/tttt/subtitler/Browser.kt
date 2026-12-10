@@ -986,6 +986,19 @@ class BrowserActivity : Activity() {
                 h.post { try { if (!dead) recoverDeadWebView(t, v) } catch (e: Throwable) { LogStore.err("Browser:renderGone", e) } }
                 return true
             }
+            // (v1854) شهادة الموقع غلط: كان التحميل بيتلغي في صمت — دلوقتي رسالة واضحة وخيار
+            override fun onReceivedSslError(v: WebView, hd: android.webkit.SslErrorHandler, e: android.net.http.SslError) {
+                try { LogStore.add("🔒 شهادة غير موثوقة: " + (e.url ?: "")) } catch (_: Throwable) {}
+                try { hideBrowserLoading() } catch (_: Throwable) {}
+                try {
+                    GAlert(this@BrowserActivity).setTitle("🔒 شهادة الموقع غير موثوقة")
+                        .setMessage("الموقع ده شهادته غلط أو منتهية، فمش آمن إننا نكمّل. لو واثق فيه تقدر تكمّل على مسؤوليتك.")
+                        .setPositiveButton("أكمّل على مسؤوليتي") { _, _ -> try { hd.proceed() } catch (_: Throwable) {} }
+                        .setNegativeButton("بلاش") { _, _ -> try { hd.cancel() } catch (_: Throwable) {} }
+                        .setOnCancelListener { try { hd.cancel() } catch (_: Throwable) {} }
+                        .show()
+                } catch (_: Throwable) { try { hd.cancel() } catch (_: Throwable) {} }
+            }
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: android.webkit.WebResourceError) {
                 if (!r.isForMainFrame) return
                 if (t.hold != null) return   // (v401) بوب-أب في الحجر: المهلة هتحكم

@@ -867,7 +867,7 @@ open class PlayerActivity : Activity(), Host {
     private var tvToolsFn: ((View) -> Unit)? = null
     private fun tvSetSpeed(s: Float) {
         speed = s; try { player.setPlaybackSpeed(speed) } catch (_: Throwable) {}
-        Cfg.p.edit().putString("speed", speed.toString()).putString("speed:$vid", speed.toString()).apply()
+        Cfg.p.edit().putString("speed:$vid", speed.toString()).apply()   // (v1854) مفتاح «speed» العام ميت — القراءة من speed:$vid بس
         speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(speed)
     }
     private fun tvCycleSpeed() { tvSetSpeed(PlayerLogic.nextSpeed(speed)) }
@@ -4603,7 +4603,7 @@ open class PlayerActivity : Activity(), Host {
     fun setSpeedFull(f: Float) {
         speed = f.coerceIn(0.25f, 3f)
         try { player.setPlaybackSpeed(speed) } catch (_: Throwable) {}
-        Cfg.p.edit().putString("speed", speed.toString()).putString("speed:$vid", speed.toString()).apply()
+        Cfg.p.edit().putString("speed:$vid", speed.toString()).apply()
         speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(speed)
         giShowFn("⏱ " + PlayerLogic.speedLabel(speed))
     }
@@ -6530,7 +6530,9 @@ open class PlayerActivity : Activity(), Host {
                 else -> null
             }
             if (wantLand != null) {
-                autoRotDone = true   // الاتجاه معروف: مفيش لفّة تانية بعد أول فريم
+                // (v1854) autoRotDone معناه «الاتجاه معروف». لو جاي من extra landscape من مسار مش متأكد منه، نسيب onVideoSizeChanged يصحّح (بورتريه كان بيفتح لاندسكيب)
+                val sizeKnown = intent.getBooleanExtra("handoff", false) && YtHandoff.peek()?.videoSize?.let { vs -> vs.width > 0 && vs.height > 0 } == true
+                if (sizeKnown || !intent.getBooleanExtra("landscape", false)) autoRotDone = true
                 val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 if (wantLand != isLand) { rotLaunch = true; requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT }
             }
@@ -6794,7 +6796,7 @@ open class PlayerActivity : Activity(), Host {
         var ccFsB: TextView? = null
         fun cycleSpeed() {
             speed = PlayerLogic.nextSpeed(speed); player.setPlaybackSpeed(speed)
-            Cfg.p.edit().putString("speed", speed.toString()).putString("speed:$vid", speed.toString()).apply()   // (v469) الدورة كمان بتحفظ لكل فيديو
+            Cfg.p.edit().putString("speed:$vid", speed.toString()).apply()   // (v469) الدورة كمان بتحفظ لكل فيديو
             fsSpeedB?.text = "⏩ " + PlayerLogic.speedLabel(speed)
             spdVisB?.text = PlayerLogic.speedLabel(speed)
             giShow("⏱ " + PlayerLogic.speedLabel(speed), Gravity.CENTER)
@@ -7386,8 +7388,8 @@ open class PlayerActivity : Activity(), Host {
         chromeFrame.addView(fsBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { if (Design.isNew()) setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(6)) else setMargins(0, 0, 0, ui.dp(6)) })
         // (v1844 — بطلب علي) تلات أزرار على أقصى يسار الشاشة، جوه chromeFrame فبتظهر وتختفي مع أزرار المشغّل ومش موجودة في PiP
         // (v1849 — A1) «شاهد أيضاً» بيظهر بس في فيديو يوتيوب أو فيديو من المكتبة ليه إخوات في نفس الفولدر
-        val canSeeAlso = (intent.getStringExtra("ytid")?.length == 11) || (try { libSibs()?.first?.isNotEmpty() == true } catch (_: Throwable) { false })
-        railCol = PlayerRail.build(ui, canSeeAlso, { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
+        railCol = PlayerRail.build(ui, railShouldSeeAlso(), { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
+        try { h.postDelayed({ refreshRail() }, 2500L) } catch (_: Throwable) {}   // (v1854) لو المسح لسه ماوصلش وقت الفتح، الزرار بيتظبط بعد شوية
         chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { setMargins(ui.dp(12), 0, 0, 0) })   // (v1851) نفس هامش شريط أزرار المشغّل
         if (remote) railCol.visibility = View.GONE   // (v1851 — A13) على شاشة التحكم من التلفزيون الأزرار دي بتفتح قوايم وترفض التنفيذ، فمابتظهرش
         // زرار القفل الصغير: بيظهر لما تلمس الشاشة وهي مقفولة
@@ -7664,7 +7666,7 @@ open class PlayerActivity : Activity(), Host {
                 if (spdDrag) {   // (v1845) سيب الصباع = السرعة تثبت على اللي وصلت له
                     spdDrag = false; speed = spdCur.coerceIn(0.25f, 3f)
                     try { player.setPlaybackSpeed(speed) } catch (e: Exception) { LogStore.err("Main:1711", e) }
-                    Cfg.p.edit().putString("speed", speed.toString()).apply()
+                    Cfg.p.edit().putString("speed:$vid", speed.toString()).apply()   // (v1854) السلايدر كان بيحفظ المفتاح العام بس فسرعته بتضيع بعد قفل الفيديو
                     speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(speed)
                     speedBar.visibility = View.GONE
                     say("⏩ السرعة: " + PlayerLogic.speedLabel(speed))
@@ -8972,6 +8974,23 @@ open class PlayerActivity : Activity(), Host {
         buildPlayer(); initEngine()
         notifTitleOv = Recents.titleOf(vid)
         updateTr()
+        refreshRail()   // (v1854) «شاهد أيضاً» يتحدد من الفيديو الجديد مش الأول
+    }
+
+    /** (v1854) هل «شاهد أيضاً» ليه حاجة يعرضها للفيديو الحالي */
+    private fun railShouldSeeAlso(): Boolean = (intent.getStringExtra("ytid")?.length == 11) || (try { libSibs()?.first?.isNotEmpty() == true } catch (_: Throwable) { false })
+    /** (v1854) إعادة بناء أزرار الريل لما الفيديو يتغيّر */
+    private fun refreshRail() {
+        try {
+            if (!::railCol.isInitialized) return
+            val parent = railCol.parent as? android.view.ViewGroup ?: return
+            val idx = parent.indexOfChild(railCol)
+            val lp = railCol.layoutParams
+            parent.removeView(railCol)
+            railCol = PlayerRail.build(ui, railShouldSeeAlso(), { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
+            parent.addView(railCol, idx, lp)
+            if (remote) railCol.visibility = View.GONE
+        } catch (e: Throwable) { LogStore.err("Player:refreshRail", e) }
     }
 
     /** أفقي = ملء الشاشة (شريط الأزرار العلوي + كبسولة التقدم تظهر بلمسة)، رأسي = فيديو فوق والكبسولة وشبكة الأزرار تحت */
@@ -9176,7 +9195,7 @@ open class PlayerActivity : Activity(), Host {
     private fun enterPageFull() {
         if (fullMode) return
         userRot = true
-        val wide = vidW <= 0 || vidH <= 0 || vidW >= vidH
+        val wide = vidW > 0 && vidH > 0 && vidW >= vidH   // (v1854) حجم مجهول ≠ «عريض»: شورتس بورتريه كان بيلف لاندسكيب
         val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (wide && !isLand) {
             pageFullP = false

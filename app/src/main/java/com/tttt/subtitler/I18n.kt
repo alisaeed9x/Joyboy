@@ -160,8 +160,7 @@ object I18n {
     /** نص الواجهة بلغة التطبيق (العربي يرجع زي ما هو). النص الناقص بيتسجّل للترجمة التلقائية (v1598) */
     fun tr(s: String): String {
         val l = code()
-        if (l == "ar" || s.length < 2 || s.length > 200 || !hasArabic(s)) return s
-        if (s.length > 70 && s.any { it in '0'..'9' }) return s
+        if (l == "ar" || s.length < 2 || s.length > 1000 || !hasArabic(s)) return s   // (v1854) الحد كان ٢٠٠ حرف فمعظم رسائل الدايلوج مكنتش بتترجم
         if (LANGS.any { it.second == s }) return s
         dictLook(s, l)?.let { return it }
         load(l)

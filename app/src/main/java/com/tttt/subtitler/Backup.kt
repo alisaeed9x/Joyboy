@@ -15,6 +15,8 @@ object Backup {
     private val QUIET = setOf("stats", "quota", "lock_fails", "lock_until")   // بتتغيّر كتير — ما بتعملش نسخة لوحدها
 
     fun toJson(): String = BackupCodec.encode(Cfg.p.all, System.currentTimeMillis())
+    /** (v1854) تصدير يدوي بملف بيطلع برّه الجهاز في نص عادي: من غير مفاتيح المحركات */
+    fun toJsonPortable(): String = BackupCodec.encode(Cfg.p.all.filterKeys { it !in BackupCodec.SECRET_FIELDS }, System.currentTimeMillis())
 
     /** بيطبّق النسخة على الإعدادات. بيرجّع عدد القيم اللي اتسترجعت. المفاتيح الفاضية في النسخة مابتمسحش مفاتيح موجودة */
     fun apply(json: String): Int {

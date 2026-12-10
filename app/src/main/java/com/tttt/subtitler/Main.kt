@@ -647,7 +647,15 @@ class MainActivity : Activity() {
                 val picked = f.key == "__shuffle__" || f.key == "__sel__" || f.key == "__cont__"
                 if (picked && sorted.size > 1) try {
                     val rest = sorted.drop(1).mapIndexed { i, v -> PlayQueue.Item("q" + System.nanoTime() + "_" + i, v.uri, v.name) }
-                    PlayQueue.setAll(this, rest)
+                    val old = PlayQueue.list(this)
+                    // (v1854) كان بيمسح طابور المستخدم من غير ما يسأل
+                    if (old.isEmpty()) PlayQueue.setAll(this, rest)
+                    else {
+                        val act0 = this
+                        GAlert(this).setTitle("فيه طابور شغّال").setMessage("عندك " + old.size + " فيديو في طابور التشغيل. أستبدله بالقايمة الجديدة؟")
+                            .setPositiveButton("استبدال") { _, _ -> try { PlayQueue.setAll(act0, rest) } catch (_: Throwable) {} }
+                            .setNegativeButton("سيب طابوري", null).show()
+                    }
                 } catch (e: Throwable) { LogStore.err("Main:queue", e) }
                 val tail = if (sorted.size <= 1) "" else if (picked) " بالترتيب اللي اتحدد — التالي بيشتغل لوحده" else if (folders.size == 1) " بالترتيب — التالي بيشتغل لوحده" else " — التالي بيكمّل في نفس فولدر كل فيديو"
                 Notice.show(this, "▶ تشغيل " + sorted.size + " فيديو" + tail, 3200L)
@@ -665,7 +673,7 @@ class MainActivity : Activity() {
         lib.onTrim = { v -> if (!tvItem(v)) ops.trim(v) }   // (v1607)
         lib.onShareMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) ops.shareMany(vs) }
         lib.onPlayWeb = { w -> save(); playWeb(w) }
-        lib.onOpenRecent = { r -> try { val yid = Recents.ytIdOf(r); when { yid != null -> playYt(yid, r.title, false); r.uri.isNotEmpty() -> play("", android.net.Uri.parse(r.uri), true); else -> openLink(r.url) } } catch (e: Throwable) { LogStore.err("Main:allRailOpen", e) } }   // (v1696) رف «الكل» في الميديا
+        lib.onOpenRecent = { r -> try { val yid = Recents.ytIdOf(r); when { yid != null -> playYt(yid, r.title, false); r.uri.isNotEmpty() -> play("", android.net.Uri.parse(r.uri), true); else -> reopenRecentLink(r) } } catch (e: Throwable) { LogStore.err("Main:allRailOpen", e) } }   // (v1854) فيديو المتصفح بهيدرز وصفحة الموقع زي «آخر المشغّلة»   // (v1696) رف «الكل» في الميديا
         saveFn = { save() }
         lib.onYtHistory = { showYtHistory() }   // (v407) شريحة «🕘 سجل يوتيوب» في فولدر المصطادة
         lib.onDelete = { v -> if (!tvItem(v)) ops.delete(v) }
@@ -1169,12 +1177,15 @@ class MainActivity : Activity() {
         if (isFinishing || isDestroyed) return
         val r = LaunchResume.last(this) ?: return
         if (LaunchResume.skipped(r.id)) return
+        // (v1854) ما نفتحش لوحده لو الفيديو خلص (٩٥٪+) أو لسه في أوله — كان بيفتح حتى على ١٠٠٪
+        if (r.durSec > 0.0 && (r.posSec <= 5.0 || r.posSec / r.durSec >= PlayerLogic.DONE_FRAC)) return
         val yid = Recents.ytIdOf(r)
         try {
             when {
                 yid != null -> playYt(yid, r.title, false)
                 r.uri.isNotEmpty() -> if (LaunchResume.gone(this, r)) askMissingLocal(r) else play("", android.net.Uri.parse(r.uri), true)
-                r.url.isNotEmpty() -> openLink(r.url)
+                // (v1854) نفس مسار «آخر المشغّلة»: تقدّم + هيدرز + صفحة الموقع بدل اللينك الخام اللي بيبوظ
+                r.url.isNotEmpty() -> reopenRecentLink(r)
             }
         } catch (e: Throwable) { LogStore.err("Main:resume", e) }
     }
@@ -1382,8 +1393,8 @@ class MainActivity : Activity() {
         if (r == 61) {
             if (c == RESULT_OK) d?.data?.let { u ->
                 try {
-                    contentResolver.openOutputStream(u, "wt")?.use { o -> o.write(Backup.toJson().toByteArray(Charsets.UTF_8)) }
-                    Notice.show(this, "✅ اتحفظت النسخة — احتفظ بيها في مكان آمن (فيها مفاتيحك)", 3600L)
+                    contentResolver.openOutputStream(u, "wt")?.use { o -> o.write(Backup.toJsonPortable().toByteArray(Charsets.UTF_8)) }
+                    Notice.show(this, "✅ اتحفظت النسخة (من غير مفاتيح المحركات — ضيفها بعد الاسترجاع)", 4000L)
                 } catch (e: Throwable) { LogStore.err("Main:backupWrite", e); Notice.show(this, ("⚠ فشل الحفظ: " + (e.message ?: "").take(80)).toString(), 3200L) }
             }
             return
