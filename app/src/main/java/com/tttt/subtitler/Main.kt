@@ -179,12 +179,13 @@ class MainActivity : Activity() {
         val llTok = ui.input("توكن جيتهاب للوج اللايف (fine-grained · صلاحية Contents على ريبو اللوج بس)", Cfg.str("livelog_token", ""))   // (v1719)
         val llRepo = ui.input("ريبو اللوج اللايف (owner/name)", Cfg.str("livelog_repo", "alisaeed9x/joyboy-livelog"))   // (v1719)
         fun flagKey(k: String): String = if (k == "fastmode") EngineRegistry.cfg().key(k) else k   // (v1494) السرعة إعداد المحرك
-        val flags = linkedMapOf("hitiming" to false, "soundtags" to true, "prefine" to true, "fastmode" to false)   // (v458) اتشال من الخريطة: autochars/autopron/autotpl/gapfill (المحرك بيفرضهم شغالين دايمًا من v229 فمفاتيحهم كانت ميتة) وautosrt (مفيش أي كود بيقراه)
+        val flags = linkedMapOf("hitiming" to false, "soundtags" to true, "prefine" to true, "fastmode" to false, "open_trace" to false)   // (v1866) open_trace = بند A   // (v458) اتشال من الخريطة: autochars/autopron/autotpl/gapfill (المحرك بيفرضهم شغالين دايمًا من v229 فمفاتيحهم كانت ميتة) وautosrt (مفيش أي كود بيقراه)
         val flagText = mapOf(
             "prefine" to "تنقيح جزئي أثناء الترجمة: كل مقطع يخلص، الجمل الجديدة (مع 25 جملة قبلها كسياق) بتتبعت بنصها الأصلي وترجمتها للتنقيح وتتصحّح الترجمة الحرفية — على مفاتيح تنقيح مخصوصة (البرنامج بيخصّصها لوحده من قايمة المفاتيح، ومفتاح الصور احتياطي لها) من غير ما ياخد من مفاتيح الترجمة؛ وفي الآخر بيحصل تنقيح كامل واحد",
             "hitiming" to "دقة توقيت أعلى (بيفك الصوت من قبل البداية بـ 3 ثواني — أبطأ شوية)",
             "fastmode" to "⚡ الترجمة السريعة: طلب واحد (تفريغ+ترجمة) بالـ stream — الجمل بتظهر أول ما تتقفل، وأول باتش بيتقسّم 10ث ← 20ث ← 30ث من مكان التشغيل، من غير تسميع مزدوج ولا انتظار تجميع. جودة أقل شوية من الوضع العادي. بيشتغل من أول ترجمة جديدة",
-            "soundtags" to "التقاط الأصوات الخلفية والهمهمات والموسيقى وعرضها كسطر وصف فوق الفيديو")
+            "soundtags" to "التقاط الأصوات الخلفية والهمهمات والموسيقى وعرضها كسطر وصف فوق الفيديو",
+            "open_trace" to "⏱ تتبّع زمن فتح الفيديو في اللوج (تشخيص — سايبه مقفول لو مش بتقيس)")   // (v1866 — بند A)
         val flagViews = flags.map { (k, d) -> ui.switchRow(flagText[k]!!, Cfg.bool(flagKey(k), d)) { } }
         val langs = listOf("مصري", "فصحى")
         val styles = listOf("حرفي", "عائلي")

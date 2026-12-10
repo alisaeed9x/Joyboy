@@ -1114,7 +1114,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun liftFullCtl() {
         val c = fullCtl ?: return
         val lp = c.layoutParams as? LinearLayout.LayoutParams ?: return
-        val m = ui.dp(8) + (try { MtFloat.barTop(act) } catch (_: Throwable) { 0 })
+        // (بند F) كان: 8dp + ارتفاع شريط التنقل كامل (بيطلع ~98dp على الجهاز) فالصف كان بيقف عالي ويسيب فراغ.
+        //   دلوقتي: نفس الحساب بس بسقف 64dp — الصف ينزل تحت ويقرب من شريط التقدّم، ولسه فوق شريط التنقل.
+        val m = minOf(ui.dp(8) + (try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }), ui.dp(64))
         if (lp.bottomMargin != m) { lp.bottomMargin = m; c.layoutParams = lp }
     }
 

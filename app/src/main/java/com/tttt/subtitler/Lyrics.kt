@@ -58,6 +58,11 @@ object LyricsEngine {
     private val trRun = ConcurrentHashMap<String, Boolean>()
     @Volatile var version = 0; private set      // بيزيد مع كل حفظ — الشاشة بتقارنه عشان تعرف تحدّث
 
+    /** (بند 27) أقصى مدة لطلب الكلمات كله قبل ما نقفل برسالة فشل */
+    private const val LYRICS_DEADLINE_MS = 12000L
+    /** (بند 27) بعد كده بنقول للمستخدم إننا بنجرّب مصادر تانية — عشان السبينر مايبقاش شكله واقف */
+    private const val LYRICS_SLOW_MS = 5000L
+
     fun isRunning(t: Track, m: String) = running.containsKey(key(t, m))
     fun trRunning(t: Track) = trRun.containsKey("tr${t.id}_${t.durMs}")
 
@@ -150,7 +155,7 @@ object LyricsEngine {
     private fun httpGet(u: String): String? {
         val c = URL(u).openConnection() as HttpURLConnection
         try {
-            c.connectTimeout = 8000; c.readTimeout = 10000
+            c.connectTimeout = 4000; c.readTimeout = 5000   // (بند 27) مصدر بطيء ماياكلش ميزانية الطلب كله
             c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept", "application/json")
             val code = c.responseCode
             if (code == 404) return null
@@ -436,10 +441,18 @@ object LyricsEngine {
         val app = ctx.applicationContext
         val k = key(t, M_FULL)
         if (running.putIfAbsent(k, true) != null) { onDone(null, "بتتجاب دلوقتي"); return }
+        // (بند 27) سقف زمني للطلب كله: لو المصادر اتأخرت، بنقفل بالرد مرة واحدة بدل سبينر مفتوح للأبد.
+        val once = java.util.concurrent.atomic.AtomicBoolean(false)
+        val ui = android.os.Handler(android.os.Looper.getMainLooper())
+        fun done1(r: LyricsResult?, m: String) { if (once.compareAndSet(false, true)) { try { onDone(r, m) } catch (e: Throwable) { LogStore.err("lyrics-done", e) } } }
+        val wd = Runnable { if (once.compareAndSet(false, true)) { running.remove(k); try { onDone(null, "⏱ المصادر اتأخرت — جرّب تاني") } catch (e: Throwable) { LogStore.err("lyrics-wd", e) } } }
+        ui.postDelayed(wd, LYRICS_DEADLINE_MS)
+        val slow = Runnable { if (!once.get()) { try { onStage("بيدوّر في مصادر تانية…") } catch (e: Throwable) { LogStore.err("lyrics-slow", e) } } }
+        ui.postDelayed(slow, LYRICS_SLOW_MS)
         Thread {
-            try { fetch(app, t, hint, retry, fresh, onStage, onDone, allowAi, ai) }
-            catch (e: Throwable) { LogStore.err("lyrics-fetch", e); onDone(null, "فشل: " + (e.message ?: e.javaClass.simpleName).replace('\n', ' ').take(110)) }
-            finally { running.remove(k) }
+            try { fetch(app, t, hint, retry, fresh, onStage, { r, m -> done1(r, m) }, allowAi, ai) }
+            catch (e: Throwable) { LogStore.err("lyrics-fetch", e); done1(null, "فشل: " + (e.message ?: e.javaClass.simpleName).replace('\n', ' ').take(110)) }
+            finally { running.remove(k); try { ui.removeCallbacks(wd); ui.removeCallbacks(slow) } catch (_: Throwable) {} }
         }.apply { isDaemon = true }.start()
     }
 

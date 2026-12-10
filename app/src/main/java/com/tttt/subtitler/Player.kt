@@ -6514,7 +6514,24 @@ open class PlayerActivity : Activity(), Host {
         say("🔎 مفيش جملة فيها «" + t.take(20) + "»")
     }
     private var rotLaunch = false
+    // (v1866 — بند A) تتبّع زمن فتح الفيديو: من الضغطة لأول فريم + تغيّر حالة المشغّل.
+    //   بيتفعّل بس لما الإعداد المخفي «open_trace» يكون شغّال — مش لوج دايم، ومابيغيّرش أي سلوك.
+    object OpenTrace {
+        @Volatile var on = false
+        @Volatile private var t0 = 0L
+        fun start() {
+            on = try { Cfg.bool("open_trace", false) } catch (_: Throwable) { false }
+            t0 = android.os.SystemClock.elapsedRealtime()
+            if (on) LogStore.add("⏱ فتح: بداية التتبّع")
+        }
+        fun mark(what: String) {
+            if (!on || t0 <= 0L) return
+            try { LogStore.add("⏱ فتح→" + what + " = " + (android.os.SystemClock.elapsedRealtime() - t0) + "ms") } catch (_: Throwable) {}
+        }
+    }
+
     override fun onCreate(b: Bundle?) {
+        OpenTrace.start()   // (v1866 — بند A)
         NetLedger.start(this); NetLog.start(this); NetGate.apply(this)
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && intent.getStringExtra("ytid")?.length == 11 && !DeviceUi.isTv(this)) setTheme(R.style.AppPlayerYt) } catch (_: Throwable) {}   // (v1161) نافذة شفافة: الصفحة الخلفية (الفيد) بتبان وقت سحب التصغير زي يوتيوب
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this)) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)); window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT) } } catch (_: Throwable) {}   // (v1350) تأكيد الشفافية على مستوى النافذة والديكور: ممنوع أي أسود خلف الصفحة في أي مرحلة من السحب (بطلب علي)
@@ -8257,7 +8274,7 @@ open class PlayerActivity : Activity(), Host {
                         try { videoBox.removeView(iv); bm.recycle() } catch (_: Throwable) {} }   // (v1347) إزالة اللقطة فورًا من غير فيد (بطلب علي)
                 }
                 player.exo()?.addListener(object : Player.Listener {
-                    override fun onRenderedFirstFrame() { h.post(rm); try { player.exo()?.removeListener(this) } catch (_: Throwable) {} }
+                    override fun onRenderedFirstFrame() { OpenTrace.mark("أول فريم"); h.post { setBuffering(false); ytBusy(false) }; h.post(rm); try { player.exo()?.removeListener(this) } catch (_: Throwable) {} }   // (v1866 — بند A)
                 })
                 h.postDelayed(rm, 1500L)
             } catch (e: Throwable) { LogStore.err("Player:snap", e) }
@@ -8296,6 +8313,7 @@ open class PlayerActivity : Activity(), Host {
                 if (p && !firstFrame) h.postDelayed({ if (!firstFrame && !isFinishing) log("⚠️ مفيش فريم فيديو اتعرض بعد ٥ ثواني — غالبًا كودك/بروفايل الفيديو مش مدعوم على الجهاز (مثلًا HEVC 10-bit)") }, 5000)
             }
             override fun onPlaybackStateChanged(st: Int) {
+                OpenTrace.mark("حالة=" + when (st) { Player.STATE_IDLE -> "IDLE"; Player.STATE_BUFFERING -> "BUFFERING"; Player.STATE_READY -> "READY"; else -> "ENDED" } + " · pos=" + try { player.currentPosition } catch (_: Throwable) { 0L } + " · buf=" + try { player.bufferedPosition } catch (_: Throwable) { 0L })   // (v1866 — بند A)
                 setBuffering(st == Player.STATE_BUFFERING)
                 if (st != Player.STATE_ENDED) { finishedMark = false; try { EndOverlay.hide() } catch (_: Throwable) {} }   // (v1056)
                 if (st == Player.STATE_READY) h.post { try { maybeEndCheck() } catch (e: Throwable) { LogStore.err("Player:endCheck", e) } }   // (v1056)
@@ -9811,7 +9829,7 @@ open class PlayerActivity : Activity(), Host {
     }
     fun setBuffering(b0: Boolean) {
         val b = b0 && !(DeviceUi.isTv(this) && !tvSrcIsNet())   // (v576) تلفزيون + فيديو محلي: مفيش سبينر ولا مربع (القفز سريع)
-        if (b == buffering && (b || spinners.isEmpty())) return
+        if (b == buffering && b) return   // (بند D/26) الإخفاء لازم ينفّذ دايمًا — الخروج البدري كان بيسيب المؤشر ظاهر
         buffering = b
         // (v925) اللودينج في نص الشاشة بس (centerPlay) — أزرار التشغيل اللي في الشريط فضلت بشكلها العادي
         for (v in listOfNotNull<TextView>(if (::fsPlayB.isInitialized) fsPlayB else null, if (::ctl.isInitialized) ctl.play else null)) {
