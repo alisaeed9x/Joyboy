@@ -3338,6 +3338,10 @@ open class PlayerActivity : Activity(), Host {
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 17f; chipGear.addView(gearB, sq())
             chipGear.addView(ccV, sq()); chipGear.addView(plusB, sq()); chipGear.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(chipGear, LinearLayout.LayoutParams(-2, -2))
+            // (v1864 — بند ٢٥) 🎧 جنب الزرار الأحمر «ترجم»: نفس وظيفة «وضع الصوت» بالظبط (toggleYtMode)
+            val audRowB = b("🎧", 0xFF363636.toInt()) { toggleYtMode() }
+            audRowB.visibility = if (intent.getStringExtra("ytid")?.length == 11) View.VISIBLE else View.GONE
+            row.addView(audRowB, sq())
             row.addView(pz, sq())
             row.addView(cx, sq())
             if (webVid) { row.addView(qBtn(), lp(-2)); row.addView(aBtn(), lp(-2)); row.addView(dlB, sq()) }
@@ -7497,7 +7501,7 @@ open class PlayerActivity : Activity(), Host {
             val tvHide = DeviceUi.isTv(this) || (DeviceUi.isRemote(this) && tvGateClosed())   // (v662) تلفزيون: 👁 و🔄 و⛶ العايمين مش بيظهروا خالص (الوظايف على شريط التحكم و«⋯») — (v636) تلفزيون: 👁 و⛶ مخفيين لحد ما شريط التحكم يظهر
             floatBar.visibility = if (cv && !tvHide && caps().visual) View.VISIBLE else View.GONE   // (v444) البصري في وضع صوت←المحرك بس · (v427) 👁 مابقاش ظاهر طول الوقت: بيظهر مع الشريط (أو في الوضع العادي)
             batchBtn.visibility = if (cv && !tvHide) View.VISIBLE else View.GONE
-            if (::audBtn.isInitialized) audBtn.visibility = if (cv && intent.getStringExtra("ytid")?.length == 11) View.VISIBLE else View.GONE
+            if (::audBtn.isInitialized) audBtn.visibility = View.GONE   // (v1864 — بند ٢٥) 🎧 اتنقل لصف الترجمة جنب الزرار الأحمر
             if (::tvBtn.isInitialized) tvBtn.visibility = if (cv && !remote && !DeviceUi.isTv(this) && TvModeFab.nearby()) View.VISIBLE else View.GONE   // (v619)
             if (::modePill.isInitialized) modePill.visibility = if (cv && intent.getStringExtra("ytid")?.length == 11 && ytAudioUrl() != null) View.VISIBLE else View.GONE   // (v459)
             // (v430) في الشاشة الكاملة 👁 (وجنبه 🔄/🎧) مخفي 100% وبيظهر بس مع باقي أدوات المشغّل (لمسة) بوضوح كامل مش باهت
