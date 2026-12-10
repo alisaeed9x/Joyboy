@@ -6530,6 +6530,26 @@ open class PlayerActivity : Activity(), Host {
         }
     }
 
+    /**
+     * (v1867 — عاجل) المشغّل launchMode=singleTop، وأي «شغّل الفيديو ده» من جوه المشغّل (شاهد أيضاً ·
+     * اشتراكاتك · اكمل المشاهدة) كان بيوصل هنا كـIntent جديد والنسخة الحالية كانت بتتجاهله — فالضغطة
+     * على عنصر أونلاين مكنتش بتعمل أي حاجة، والمحلي كان شغال لأنه بيمشي على swapVideo مش على Intent.
+     */
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        val u = i.getStringExtra("url"); val y = i.getStringExtra("ytid")
+        if (u.isNullOrEmpty() && y.isNullOrEmpty()) { setIntent(i); return }
+        try { setIntent(i) } catch (_: Throwable) {}
+        try {
+            startActivity(Intent(i).setClass(this, javaClass))
+            finish()
+            try { overridePendingTransition(0, 0) } catch (_: Throwable) {}
+        } catch (e: Throwable) {
+            LogStore.err("Player:onNewIntent", e)
+            say("⚠ ماقدرتش أفتح الفيديو — " + (e.message ?: e.javaClass.simpleName).take(60))
+        }
+    }
+
     override fun onCreate(b: Bundle?) {
         OpenTrace.start()   // (v1866 — بند A)
         NetLedger.start(this); NetLog.start(this); NetGate.apply(this)
@@ -9691,17 +9711,17 @@ open class PlayerActivity : Activity(), Host {
         say("⏳ بجيب «" + n.title.take(40) + "»…")
         val ret = intent.getStringExtra("ret") ?: ""; val nosub = intent.getBooleanExtra("nosub", false); val auto = intent.getBooleanExtra("autotr", false)
         Thread {
-            val got = try { MtYt.video(n.id, Cfg.int("yt_maxh", 0)) } catch (_: Throwable) { null }   // (v362)
+            val got = try { MtYt.video(n.id, Cfg.int("yt_maxh", 0)) } catch (e: Throwable) { LogStore.err("Player:playNextYt", e); null }   // (v1867) الفشل يتسجّل مش يتخفي
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 val url = got?.url
-                if (url == null || got == null) { say("ما قدرتش أجيب الفيديو ده — جرّب غيره"); return@runOnUiThread }
-                startActivity(Intent(this, javaClass).pipTask(this).apply {
+                if (url == null || got == null) { LogStore.add("⚠ فتح أونلاين: مفيش رابط للفيديو " + n.id); say("ما قدرتش أجيب الفيديو ده — جرّب غيره"); return@runOnUiThread }
+                try { startActivity(Intent(this, javaClass).pipTask(this).apply {
                     putExtra("url", url); putExtra("aurl", got.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", got.ua)
                     got.qlist.takeIf { it.isNotEmpty() }?.let { putExtra("qlist", it) }
                     putExtra("title", n.title.ifBlank { got.title }); putExtra("ytid", n.id)
                     putExtra("nosub", nosub); putExtra("autotr", auto); putExtra("ret", ret)
-                })
+                }) } catch (e: Throwable) { LogStore.err("Player:playNextYtStart", e); say("⚠ ماقدرتش أفتح المشغّل — " + (e.message ?: e.javaClass.simpleName).take(60)) }
             }
         }.apply { isDaemon = true }.start()
     }
@@ -9846,7 +9866,7 @@ open class PlayerActivity : Activity(), Host {
                 v.text = if (player.isPlaying) "⏸" else "▶"
             }
         }
-        applyChromeFn()
+        try { applyChromeFn() } catch (e: Throwable) { LogStore.err("Player:setBufferingChrome", e) }   // (v1867) أي استثناء في بناء الشريط مايقفلش الشاشة
     }
     private fun paintNotices() {
         if (!::noticeBtn.isInitialized) return
