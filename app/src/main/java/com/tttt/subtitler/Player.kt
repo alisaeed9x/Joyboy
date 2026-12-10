@@ -7406,7 +7406,8 @@ open class PlayerActivity : Activity(), Host {
             addView(colB, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         }
         videoBox.addView(ytBusyV, FrameLayout.LayoutParams(-1, -1))
-        intent.getStringExtra("ytid")?.let { yid ->   // (v378)
+        run {   // (v378) · (v1858 — بند ١٩) الشريط بيتعمل لكل فيديو (حتى المحلي) عشان «شاهد أيضاً» و«اشتراكاتك» ينزلوا فيه
+            val yid = intent.getStringExtra("ytid") ?: ""
             val fsLp = fsBar.layoutParams as FrameLayout.LayoutParams
             nextPanel = NextPanel(this, ui, th, videoBox, yid, { n -> playNextYt(n) },
                 { px -> fsLp.bottomMargin = ui.dp(6) + px; fsBar.layoutParams = fsLp },
@@ -9672,7 +9673,7 @@ open class PlayerActivity : Activity(), Host {
     fun openNextSheet() {
         val cid = intent.getStringExtra("ytid") ?: return
         // (v1855) «شاهد أيضاً» و«التالي» بقوا سطح واحد: لوحة ⏭ التالي اللي تحت الفيديو — مش قايمة تانية بنفس المقترحات
-        nextPanel?.let { p -> p.reveal(); return }
+        nextPanel?.let { p -> p.clearCustom(); p.reveal(); return }   // (v1858 — بند ١٩) «التالي» بيرجّع الشريط لأصله
         YtNext.show(this, ui, th, cid) { n -> playNextYt(n) }
     }
     private fun playNextYt(n: NpItem) {
@@ -9697,21 +9698,46 @@ open class PlayerActivity : Activity(), Host {
     }
 
     // ===== (v1844 — بطلب علي) تلات أزرار على أقصى يسار المشغّل: شاهد أيضاً · اشتراكاتك · اكمل المشاهدة =====
-    /** «شاهد أيضاً»: يوتيوب من نفس مصدر لوحة «التالي»، والمحلي باقي فيديوهات نفس الفولدر */
+    /**
+     * (v1858 — بند ١٩) التلات أزرار بقوا يملّوا شريط «التالي» الأفقي تحت الفيديو — مفيش شاشة كبيرة بتفتح خلاص.
+     * الشريط بيفتح فورًا بحالة «⏳»، وبعدها النتيجة أو رسالة قصيرة لو مفيش حاجة.
+     */
+    private fun stripLoad(label: String, emptyMsg: String, load: () -> List<PlayerRail.Row>?) {
+        val p = nextPanel
+        if (p == null) { Notice.show(this, label + ": مفيش شريط في الفيديو ده", 2400L); return }
+        p.showCustom(label, true, emptyMsg, emptyList())
+        Thread {
+            val rows = try { load() } catch (e: Throwable) { LogStore.err("Player:stripLoad", e); null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val list = rows.orEmpty().map { r ->
+                    NextPanel.Custom(r.title, r.meta, r.thumb, r.durMs / 1000L, r.localUri, r.header) { r.onPick() }
+                }
+                p.showCustom(label, false, if (rows == null) "⚠ ما قدرتش أجيب النتيجة — جرّب تاني" else emptyMsg, list)
+            }
+        }.apply { isDaemon = true }.start()
+    }
+    /** «شاهد أيضاً»: يوتيوب = نفس لوحة «التالي»، والمحلي = باقي فيديوهات نفس الفولدر (بصور مصغّرة وتجميع حلقات) */
     private fun showSeeAlso() {
         val yid = intent.getStringExtra("ytid")
-        if (yid != null && yid.length == 11) { openNextSheet(); return }   // (v1855) نفس لوحة «التالي» بدل قايمة مكررة
+        if (yid != null && yid.length == 11) { openNextSheet(); return }
         val sib = libSibs()
-        if (sib == null) { Notice.show(this, "«شاهد أيضاً»: الفيديو ده مش من مكتبة الجهاز", 2600L); return }
-        PlayerRail.showLocal(this, ui, th, uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
+        if (sib == null) { stripLoad("👀 شاهد أيضاً", "الفيديو ده مش من مكتبة الجهاز") { emptyList() }; return }
+        stripLoad("👀 شاهد أيضاً", "مفيش فيديوهات تانية في نفس الفولدر") {
+            PlayerRail.localRows(uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
+        }
     }
-    /** «اشتراكاتك»: فيديوهات الاشتراكات — بتتفتح في نفس المشغّل */
+    /** «اشتراكاتك»: فيديوهات الاشتراكات — في الشريط، وبتتفتح في نفس المشغّل */
     private fun showSubsSheet() {
-        PlayerRail.showSubs(this, ui, th) { n -> playNextYt(n) }
+        stripLoad("📺 اشتراكاتك", "مفيش اشتراكات تظهر دلوقتي — يمكن مش مسجّل دخول أو النت قطع") {
+            PlayerRail.subsRows { n -> playNextYt(n) }
+        }
     }
     /** «اكمل المشاهدة»: يوتيوب + متصفح + محلي بترتيب آخر مشاهدة */
     private fun showContinueSheet() {
-        PlayerRail.showContinue(this, ui, th, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
+        stripLoad("▶ اكمل المشاهدة", "مفيش حاجة مكملتوهاش — كل اللي بدأته خلص") {
+            PlayerRail.continueRows(this, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
+        }
     }
     /** فتح فيديو من قايمة «اكمل المشاهدة»: يوتيوب بالمعرّف، والملف المحلي بنفس المشغّل، واللينك بمسار اللينك المعتاد */
     private fun openRailRecent(r: Recent) {
