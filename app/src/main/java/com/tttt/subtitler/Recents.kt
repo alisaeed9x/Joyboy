@@ -34,6 +34,7 @@ object Recents {
         try { if (bak.isFile) { val b = bak.readText(); org.json.JSONArray(b.ifEmpty { "[]" }); return parse(b) } } catch (_: Throwable) {}
         return null
     }
+    // (v1853) الكتابة على السجل بقت atomic مع نسخة احتياطية — قفل التطبيق في نص الحفظ مابقاش يمسح السجل
     /** (v1853) كتابة آمنة: ملف مؤقت + rename + نسخة .bak — عشان قفل التطبيق في نص الكتابة ما يمسحش السجل كله */
     fun save(ctx: android.content.Context, l: List<Recent>) {
         val dir = ctx.filesDir
