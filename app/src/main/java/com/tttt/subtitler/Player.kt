@@ -9755,9 +9755,8 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:railRecent", e); Notice.show(this, "ما قدرتش أفتح الفيديو ده", 2600L) }
     }
 
-    @Suppress("DEPRECATION")
     /** (v343) 🎧 حوّل لصوت: بنقفل الفيديو (بيحفظ مكانه) ونفتح نفس الفيديو في مشغّل الموسيقى من نفس المكان */
-    @Suppress("unused")   // (v1863 — بند ٢٥) مفيش نداء ليه من الزرار خلاص؛ سايبينه لحد ما نتأكد إن مفيش مستخدم تاني
+    @Suppress("DEPRECATION", "unused")   // (v1863 — بند ٢٥) مفيش نداء ليه من الزرار خلاص؛ سايبينه لحد ما نتأكد إن مفيش مستخدم تاني
     fun switchToAudio() {
         val id = intent.getStringExtra("ytid") ?: return
         audioHandoff = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
