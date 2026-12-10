@@ -3,6 +3,7 @@
 خطوة كل سطر، الأحدث فوق. الوقت · بيعمل إيه · النتيجة.
 
 ## السيشن الحالية
+- 11:39 · كتبنا ملف الهدف docs/goals/yt-open-speed.md وسطر في HANDOFF تحت «Claude → Instinct» · اتعمل
 - 11:39 · تشخيص بطء فتح فيديو يوتيوب + بطء التحميل في الجودات العالية (فحص كود بس، من غير تشغيل) · شغال
 - 11:39 · قرينا CLAUDE.md + AI_GUIDE.md + HANDOFF.md + STATUS + goals/live · اتعمل
 - 11:39 · اتعقّبنا مسار الفتح: YtWatch.open → YtFast → MtYt.video → getFormatInfo، وفي نفس الوقت NewPipe StreamInfo (details + audioLangs) · اتعمل
