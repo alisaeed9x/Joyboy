@@ -116,6 +116,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
 
     // ===== أغلفة الأغاني (الحالية + اللي على الجنبين) =====
     private val artCache = android.util.LruCache<String, Bitmap>(14)
+    private val metaNow = java.util.concurrent.ConcurrentHashMap<Long, TrackMeta.Meta>()   // (v1855) فنان/ألبوم/غلاف من نفس مصدر الكلمات
     private val artLoading = HashSet<String>()
     private val artNone = HashSet<String>()
     private var curUri: String? = null
@@ -1218,9 +1219,19 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (artCache.get(k) != null || k in artNone || !artLoading.add(k)) return
         val online = !autoBusy.contains(t.id)
         Thread {
-            val b = try { fetchArt(t, online) } catch (_: Throwable) { null }
+            var b = try { fetchArt(t, online) } catch (_: Throwable) { null }
+            var gotMeta = false
+            if (b == null || t.artist.isBlank()) {   // (v1855) مفيش غلاف بالاسم القديم: نفس مصدر الكلمات (فنان/ألبوم) + غلاف من Deezer/iTunes
+                try {
+                    val nm = nameOf(t)
+                    val m = TrackMeta.load(act, t, nm.first, nm.second)
+                    if (m != null) { metaNow[t.id] = m; gotMeta = true }
+                    if (b == null) b = TrackMeta.coverBitmap(act, t)
+                } catch (_: Throwable) {}
+            }
             if (b != null) try { FaceFocus.compute(b) } catch (_: Throwable) {}
             act.runOnUiThread {
+                if (gotMeta) try { refreshNow() } catch (_: Throwable) {}
                 artLoading.remove(k)
                 if (act.isDestroyed || act.isFinishing) return@runOnUiThread
                 if (b != null) artCache.put(k, b) else if (online) artNone.add(k)
@@ -1240,7 +1251,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (fullOn && cur != null && (artCache.get(cur.uri) != null || cur.uri in artNone)) { ensureArt(pv); ensureArt(nx) }
         val cb = cur?.let { artCache.get(it.uri) }
         orb.setArts(pv?.let { artCache.get(it.uri) }, cb, nx?.let { artCache.get(it.uri) }, pv != null, nx != null)
-        if (cb == null) miniArt.setImageResource(R.drawable.no_poster) else miniArt.setImageBitmap(cb)
+        if (cb == null) try { miniArt.setImageBitmap(TrackMeta.letterBitmap(cur?.title ?: "♪", ui.dp(48).coerceAtLeast(24), 0xFF1A1A1A.toInt(), 0xFFE6D8C5.toInt())) } catch (_: Throwable) {} else miniArt.setImageBitmap(cb)
         tint(cb)
         onArt?.invoke()
     }
@@ -1282,9 +1293,19 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val lp = miniFill.layoutParams as FrameLayout.LayoutParams
         lp.width = w; miniFill.layoutParams = lp
     }
+    /** (v1855) اسم الأغنية + سطر «المغني · الألبوم»: من الملف الأول، ولو فاضي من ميتاداتا الأغنية (نفس مصدر الكلمات) */
+    private fun dispName(t: Track?): Pair<String, String> {
+        if (t == null) return "" to ""
+        val nm = nameOf(t)
+        val m = metaNow[t.id] ?: try { TrackMeta.cached(act, t) } catch (_: Throwable) { null }
+        if (m != null) metaNow[t.id] = m
+        val artist = nm.second.ifBlank { m?.artist ?: "" }
+        val alb = m?.album ?: ""
+        return nm.first to listOf(artist, alb).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+    }
     private fun refreshNow() {
         val t = MusicEngine.current
-        val nm = t?.let { nameOf(it) }
+        val nm = t?.let { dispName(it) }
         nowTitle.text = nm?.first ?: ""; nowSub.text = nm?.second ?: ""
         fTitle.text = nm?.first ?: "مفيش حاجة شغّالة"; fArtist.text = nm?.second ?: ""
         orb.initial = (nm?.first ?: "♪").trim().take(1).ifEmpty { "♪" }
@@ -1295,7 +1316,17 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             // (v315) الأغنية اتغيّرت: العملية الجارية على القديمة توقف عند أول فاصل (من غير ما نحرق طلبات)، والجديدة تستنى ثانيتين ونص (لو بتعدّي بسرعة مفيش طلب يتبعت)
             if (curTrackId != -1L && curTrackId != (t?.id ?: -1L)) FastId.abandon(curTrackId)
             curTrackId = t?.id ?: -1L
-            if (t != null) { artNone.remove(t.uri); tintDone = false; scheduleAutoId(t) }
+            if (t != null) {
+                artNone.remove(t.uri); tintDone = false; scheduleAutoId(t)
+                // (v1855) ميتاداتا الأغنية (فنان/ألبوم/غلاف) بتتجاب في الخلفية أول ما الأغنية تتغيّر — للواجهة والإشعار
+                if (metaNow[t.id] == null) Thread {
+                    try {
+                        val nm2 = nameOf(t)
+                        val m = TrackMeta.load(act, t, nm2.first, nm2.second)
+                        if (m != null) { metaNow[t.id] = m; act.runOnUiThread { try { if (MusicEngine.current?.id == t.id) { refreshNow(); onArt?.invoke() } } catch (_: Throwable) {} } }
+                    } catch (_: Throwable) {}
+                }.apply { isDaemon = true }.start()
+            }
             // (v316) أنيميشن تنقّل: الاسم والمغني يدخلوا بفيد + نزلة خفيفة بدل ما يتبدّلوا فجأة
             if (t != null) for (v in listOf<View>(fTitle, fArtist, nowTitle, nowSub)) { v.animate().cancel(); v.alpha = 0f; v.translationY = ui.dp(10).toFloat(); v.animate().alpha(1f).translationY(0f).setDuration(280L).start() }
             if (t == null) { orb.progress = 0f; orb.timeText = "0:00"; miniFillW = -1; updateMiniFill(0f); liveReset() }

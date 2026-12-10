@@ -389,11 +389,15 @@ class MusicService : Service() {
         val playing = MusicEngine.isPlaying
         val dur = MusicEngine.durMs; val pos = MusicEngine.posMs
         val title = t?.title ?: "الموسيقى"
-        val sub = (if (!t?.artist.isNullOrBlank()) t!!.artist + " · " else "") + (if (dur > 0) "${clock(pos)} / ${clock(dur)}" else "")
+        // (v1855 — بطلب علي) الفنان والألبوم من ميتاداتا الأغنية (نفس مصدر الكلمات) لو الملف مفيهوش
+        val meta = try { t?.let { TrackMeta.cached(this, it) } } catch (_: Throwable) { null }
+        val who = listOf(t?.artist ?: "", meta?.artist ?: "").firstOrNull { it.isNotBlank() } ?: ""
+        val alb = meta?.album ?: ""
+        val sub = (if (who.isNotBlank()) who + (if (alb.isNotBlank()) " · " + alb else "") + " · " else "") + (if (dur > 0) "${clock(pos)} / ${clock(dur)}" else "")
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tab", "music"), PendingIntent.FLAG_IMMUTABLE)
         try {
             session?.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, t?.artist ?: "").putLong(MediaMetadata.METADATA_KEY_DURATION, dur.toLong().coerceAtLeast(0)).build())
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, who).putString(MediaMetadata.METADATA_KEY_ALBUM, alb).putLong(MediaMetadata.METADATA_KEY_DURATION, dur.toLong().coerceAtLeast(0)).build())
             session?.setPlaybackState(PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_STOP)
                 .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, pos.toLong(), if (playing) 1f else 0f).build())
@@ -407,6 +411,7 @@ class MusicService : Service() {
             .addAction(act(if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, if (playing) "إيقاف" else "تشغيل", "toggle", 2))
             .addAction(act(android.R.drawable.ic_media_next, "التالي", "next", 3))
             .addAction(act(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق", "close", 4))
+        try { t?.let { TrackMeta.coverBitmap(this, it) }?.let { b.setLargeIcon(it) } } catch (_: Throwable) {}   // (v1855) غلاف الأغنية في الإشعار
         val ms = Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2)
         try { session?.sessionToken?.let { ms.setMediaSession(it) } } catch (_: Throwable) {}
         b.setStyle(ms)

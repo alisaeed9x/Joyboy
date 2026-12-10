@@ -736,6 +736,14 @@ class BrowserActivity : Activity() {
 
         // التبويبات: رجّع المحفوظة (لو مفعّل) وبعدها لو جاي بلينك افتحه في تبويب جديد
         val start = intent?.getStringExtra("start")?.trim() ?: ""
+        // (v1855 — بطلب علي) صفحة فيسبوك: بنرفع الشاشة لأعلى معدل تحديث بتسمح بيه (مفيش تقييد للعرض)
+        if (start.contains("facebook.com", true)) try {
+            val m = windowManager.defaultDisplay.supportedModes.maxByOrNull { it.refreshRate }
+            if (m != null) {
+                val lp = window.attributes; lp.preferredDisplayModeId = m.modeId; window.attributes = lp
+                if (android.os.Build.VERSION.SDK_INT >= 30) window.decorView.setRequestedFrameRate(m.refreshRate)
+            }
+        } catch (_: Throwable) {}
         // (v203) وضع «إصلاح اللينك»: أول فيديو يتلقط بيتحط مكان لينك الفيديو القديم بنفس هويته
         repairId = intent?.getStringExtra("repair_id")?.takeIf { it.isNotEmpty() }
         repairUrl = intent?.getStringExtra("repair_url") ?: ""; repairTitle = intent?.getStringExtra("repair_title") ?: ""
@@ -986,18 +994,24 @@ class BrowserActivity : Activity() {
                 h.post { try { if (!dead) recoverDeadWebView(t, v) } catch (e: Throwable) { LogStore.err("Browser:renderGone", e) } }
                 return true
             }
-            // (v1854) شهادة الموقع غلط: كان التحميل بيتلغي في صمت — دلوقتي رسالة واضحة وخيار
+            // (v1855) شهادة الموقع غلط: الاتصال بيتلغي دايمًا ومفيش أي خيار تجاوز (دليل أندرويد: ممنوع تعرض proceed للشهادة الغلط)،
+            // وبنسيب صفحة خطأ واضحة بدل ما التحميل يتلغي في صمت.
             override fun onReceivedSslError(v: WebView, hd: android.webkit.SslErrorHandler, e: android.net.http.SslError) {
-                try { LogStore.add("🔒 شهادة غير موثوقة: " + (e.url ?: "")) } catch (_: Throwable) {}
+                try { hd.cancel() } catch (_: Throwable) {}
+                try { LogStore.add("🔒 شهادة غير موثوقة — اتلغى التحميل: " + (e.url ?: "")) } catch (_: Throwable) {}
                 try { hideBrowserLoading() } catch (_: Throwable) {}
+                try { Notice.show(this@BrowserActivity, "🔒 شهادة الموقع غير موثوقة — اتلغى التحميل", 4200L) } catch (_: Throwable) {}
                 try {
-                    GAlert(this@BrowserActivity).setTitle("🔒 شهادة الموقع غير موثوقة")
-                        .setMessage("الموقع ده شهادته غلط أو منتهية، فمش آمن إننا نكمّل. لو واثق فيه تقدر تكمّل على مسؤوليتك.")
-                        .setPositiveButton("أكمّل على مسؤوليتي") { _, _ -> try { hd.proceed() } catch (_: Throwable) {} }
-                        .setNegativeButton("بلاش") { _, _ -> try { hd.cancel() } catch (_: Throwable) {} }
-                        .setOnCancelListener { try { hd.cancel() } catch (_: Throwable) {} }
-                        .show()
-                } catch (_: Throwable) { try { hd.cancel() } catch (_: Throwable) {} }
+                    val u = (e.url ?: "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                    val html = "<html dir=rtl><head><meta name=viewport content=\"width=device-width,initial-scale=1\"></head>" +
+                        "<body style=\"margin:0;padding:28px;background:#141418;color:#eee;font-family:sans-serif;text-align:center\">" +
+                        "<div style=\"font-size:44px;margin-top:40px\">🔒</div>" +
+                        "<div style=\"font-size:20px;font-weight:bold;margin-top:14px\">شهادة الموقع غير موثوقة</div>" +
+                        "<div style=\"font-size:15px;color:#bbb;margin-top:12px;line-height:1.7\">شهادة الأمان بتاعة الموقع ده غلط أو منتهية، فاتلغى التحميل لحمايتك.</div>" +
+                        (if (u.isEmpty()) "" else "<div style=\"font-size:12px;color:#888;margin-top:18px;word-break:break-all\">" + u + "</div>") +
+                        "</body></html>"
+                    v.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                } catch (_: Throwable) {}
             }
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: android.webkit.WebResourceError) {
                 if (!r.isForMainFrame) return

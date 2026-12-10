@@ -10,7 +10,7 @@ object PlayerLogic {
     fun nextSpeed(cur: Float): Float { val i = speeds.indexOfFirst { Math.abs(it - cur) < 0.01f }; return speeds[(i + 1) % speeds.size] }
 
     /** (v1845 — بطلب علي) محطات سلايدر السرعة اللي بيتسحب عليه: 0.25× · 0.5× · 1× · 2× · 3× */
-    val SPEED_STOPS = floatArrayOf(1f, 2f, 3f, 0.25f, 0.5f)   // (v1854 — بطلب علي) الترتيب ١ · ٢ · ٣ · ٠٫٢٥ · ٠٫٥
+    val SPEED_STOPS = floatArrayOf(0.25f, 0.5f, 1f, 1.25f, 1.5f, 1.75f, 2f, 3f)   // (v1855 — بطلب علي) ٠٫٢٥ · ٠٫٥ · ١ · ١٫٢٥ · ١٫٥ · ١٫٧٥ · ٢ · ٣
 
     /** أقرب محطة لسرعة [cur] بعد سحب [dx] بكسل، خطوة [stepPx] لكل محطة — منطق نقي (متختبر) */
     fun speedStopAt(cur: Float, dx: Float, stepPx: Float): Float {

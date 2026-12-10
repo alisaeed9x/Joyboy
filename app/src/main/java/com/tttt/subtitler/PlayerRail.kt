@@ -100,17 +100,6 @@ object PlayerRail {
         return row
     }
 
-    /** «شاهد أيضاً» ليوتيوب — نفس مصدر لوحة «التالي» الموجود (مقترحات أو قايمة التشغيل اللي جاي منها) */
-    fun showYtNext(act: Activity, ui: Ui, th: Theme, ytId: String, onPick: (NpItem) -> Unit) {
-        val open = { showYtNext(act, ui, th, ytId, onPick) }
-        sheet(act, ui, th, "👀 شاهد أيضاً", "⏳ بجيب الفيديوهات…", { "مفيش فيديوهات مقترحة للفيديو ده" }, "ما قدرتش أجيب المقترحات — يمكن النت قطع", open) {
-            val r = YtNext.fetch(ytId)
-            r.first.filter { it.id != ytId }.map { v ->
-                Row(v.title, listOf(v.channel, fmtDur(v.dur)).filter { it.isNotBlank() }.joinToString(" · "), v.thumb) { onPick(v) }
-            }
-        }
-    }
-
     /** «شاهد أيضاً» لفيديو محلي — باقي فيديوهات نفس الفولدر */
     fun showLocal(act: Activity, ui: Ui, th: Theme, curUri: String, items: List<VideoItem>, onPick: (VideoItem) -> Unit) {
         sheet(act, ui, th, "👀 شاهد أيضاً", "⏳ بجهّز القايمة…", { "مفيش فيديوهات تانية في نفس الفولدر" }, "ما قدرتش أجهّز القايمة", null) {

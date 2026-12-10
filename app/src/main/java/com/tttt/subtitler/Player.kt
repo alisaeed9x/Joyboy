@@ -9671,6 +9671,8 @@ open class PlayerActivity : Activity(), Host {
     /** (v340) لوحة «التالي»: دوسة على فيديو = يفتح في مشغّل جديد (القديم بيتقفل ويحفظ تقدمه) وبيكمّل نفس وضع الترجمة */
     fun openNextSheet() {
         val cid = intent.getStringExtra("ytid") ?: return
+        // (v1855) «شاهد أيضاً» و«التالي» بقوا سطح واحد: لوحة ⏭ التالي اللي تحت الفيديو — مش قايمة تانية بنفس المقترحات
+        nextPanel?.let { p -> p.reveal(); return }
         YtNext.show(this, ui, th, cid) { n -> playNextYt(n) }
     }
     private fun playNextYt(n: NpItem) {
@@ -9698,7 +9700,7 @@ open class PlayerActivity : Activity(), Host {
     /** «شاهد أيضاً»: يوتيوب من نفس مصدر لوحة «التالي»، والمحلي باقي فيديوهات نفس الفولدر */
     private fun showSeeAlso() {
         val yid = intent.getStringExtra("ytid")
-        if (yid != null && yid.length == 11) { PlayerRail.showYtNext(this, ui, th, yid) { n -> playNextYt(n) }; return }
+        if (yid != null && yid.length == 11) { openNextSheet(); return }   // (v1855) نفس لوحة «التالي» بدل قايمة مكررة
         val sib = libSibs()
         if (sib == null) { Notice.show(this, "«شاهد أيضاً»: الفيديو ده مش من مكتبة الجهاز", 2600L); return }
         PlayerRail.showLocal(this, ui, th, uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }

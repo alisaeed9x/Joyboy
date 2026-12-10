@@ -150,6 +150,10 @@ class LibraryUi(
     private var rootPos = 0
     private var query = ""
     // ===== (v299) التوزيع (ذكي / فولدرات / الكل) + وضع الشبكة =====
+    private val GRID_ON = "☰ قايمة"
+    private val GRID_OFF = "🧩 شبكة"
+    /** (v1855) أنواع الترتيب اللي زرار الترتيب بيلف عليها */
+    private val SORT_CYCLE = listOf(VideoLib.SORT_NAME, VideoLib.SORT_NEW, VideoLib.SORT_OLD, VideoLib.SORT_DUR)
     private val DISTS = listOf("folders" to "📁 فولدرات", "flat" to "🗂 الكل", "smart" to "🧠 تجميع ذكي")   // (v460) الذكي رجع كاختيار من القايمة الجانبية (محرك SmartGroup موجود في buildTree)
     private var nodeIdx: Map<String, FolderItem> = emptyMap()
     private var gridOn: Boolean? = null
@@ -157,8 +161,8 @@ class LibraryUi(
     private var dlgRef: android.app.Dialog? = null   // (v1836) مرجع نافذة المكرر (بتتقفل قبل ما يفتح تأكيد الحذف)
     private lateinit var distBtn: TextView   // (v460) بقى فيلد عشان القايمة الجانبية تزامن أيقونته
     private lateinit var smartBtn: TextView   // (v1597) ⭐ فلاتر/أدوات المكتبة (خلفية قايمة ☰)
+    private lateinit var sortBtn: TextView    // (v1855) زرار الترتيب الواحد: كل دوسة تغيّر النوع والزرار بيقول النوع الحالي
     /** (v1597) أيقونة زرار التقسيم الثلاثي */
-    private fun distIcon(d: String): String = when (d) { "smart" -> "🧠"; "flat" -> "🗂"; else -> "📁" }
     /** (v1597) ضغطة على distBtn: فولدرات ← الكل ← تجميع ذكي */
     private fun cycleDist() { val order = listOf("folders", "flat", "smart"); setDist(order[(order.indexOf(dist()) + 1) % order.size]) }
     // ===== فولدر «المصطادة من الإنترنت» (بلون مميز) + التحديد المتعدد =====
@@ -429,12 +433,32 @@ class LibraryUi(
         val was = grid(); val c = cols()
         val firstItem = if (was) listV.firstVisiblePosition * c else listV.firstVisiblePosition
         gridOn = !was; Cfg.put(K + "lib_grid", if (!was) "1" else "0")
-        gridBtn.text = if (!was) "☰" else "🧩"
+        gridBtn.text = if (!was) GRID_ON else GRID_OFF
         render(); listV.setSelection(if (!was) firstItem / c else firstItem)
     }
 
     private fun hbtn(t: String, f: () -> Unit): TextView = ui.circleBtn(t, false, f).apply {
         textSize = 16f; layoutParams = LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
+    }
+    /** (v1855) زرار بأيقونة + اسم: عرضه الطبيعي، ومفيش قص ولا ضغط مهما ضاقت الشاشة */
+    private fun toolBtn(t: String, f: () -> Unit): TextView = IconTextView(act).apply {
+        text = t; textSize = 12.5f; gravity = Gravity.CENTER; maxLines = 1
+        setTextColor(th.text); setPadding(ui.dp(13), ui.dp(9), ui.dp(13), ui.dp(9))
+        background = ui.box(th.card, th.border, 20)
+        layoutParams = LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) }
+        setOnClickListener { f() }
+    }
+    private fun distLabel(d: String) = DISTS.firstOrNull { it.first == d }?.second ?: DISTS[0].second
+    /** (v1855) دورة الترتيب بطلب علي: الاسم ← الأحدث ← الأقدم ← المدة ← الاسم (الحجم من الضغطة المطوّلة) */
+    private fun cycleSort() {
+        val i = SORT_CYCLE.indexOf(sortKey())
+        setSort(SORT_CYCLE[(i + 1) % SORT_CYCLE.size])
+    }
+    private fun setSort(k: String) {
+        Cfg.put(K + "lib_sort", k)
+        if (::sortBtn.isInitialized) sortBtn.text = VideoLib.sortLabelOf(k)
+        render(); try { listV.setSelection(0) } catch (_: Throwable) {}
+        toastMsg(VideoLib.sortLabelOf(k))
     }
 
     init {
@@ -468,22 +492,18 @@ class LibraryUi(
         // (v932) مربعين المصدر (📺 فيديوهات التلفزيون | 📱 فيديوهات الموبايل) فوق: تحت الهيدر (فيه ⚙️) وفوق صف الترتيب — كانوا تحت خالص فوق الشريط السفلي
         if (!audio) root.addView(srcBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(4)) })
 
-        // (v433) صف واحد بدل اتنين: الترتيب (شيبس) + زرار فولدرات/الكل + زرار الشبكة/القايمة
-        gridBtn = hbtn(if (grid()) "☰" else "🧩") { toggleGrid() }
-        // (v1597) distBtn بقى ثلاثي: فولدرات ← الكل ← تجميع ذكي (ضغطة تلف، مطوّلة قايمة اختيار) — ورث «تجميع ذكي» من قايمة ☰ المشالة
-        distBtn = hbtn(distIcon(dist())) { cycleDist() }
+        // (v1855 — بطلب علي) صف الترتيب بقى زرار واحد بيلف على أنواع الترتيب، وباقي الأزرار بأسماء بدل أيقونات صامتة
+        sortBtn = toolBtn(VideoLib.sortLabelOf(sortKey())) { cycleSort() }
+        sortBtn.setOnLongClickListener { a -> a.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); popup(a, VideoLib.sortLabels.map { p -> p.second to { setSort(p.first) } }); true }
+        distBtn = toolBtn(distLabel(dist())) { cycleDist() }
         distBtn.setOnLongClickListener { a -> a.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); popup(a, DISTS.map { it.second to { setDist(it.first) } }); true }
-        val labels = VideoLib.sortLabels.map { it.second }
-        ui.chipCompact = Design.isNew()
-        val chips = ui.chips(labels, { VideoLib.sortLabelOf(sortKey()) }) { n -> Cfg.put(K + "lib_sort", VideoLib.sortKeyOf(n)); render() }
-        ui.chipCompact = false
-        val toolRow = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
-        toolRow.addView(chips, LinearLayout.LayoutParams(0, -2, 1f))   // (v1853) بدون سكرول أفقي: الشرائط بتلفّ لسطر تاني لو العرض مكفيش
-        // (v1597 — بطلب علي) ⭐ فلاتر المكتبة + الاختصارات اللي كانت في ☰ (آخر المشغّل · رابط · فتح من الملفات)
-        smartBtn = hbtn("⭐") { smartMenu(smartBtn) }
+        smartBtn = toolBtn("⋯ المزيد") { smartMenu(smartBtn) }
         smartBtn.setTextColor(if (smartFilter != null) th.primary else th.text)
-        toolRow.addView(distBtn); toolRow.addView(smartBtn); toolRow.addView(gridBtn)
-        root.addView(toolRow, LinearLayout.LayoutParams(-1, -2))
+        gridBtn = toolBtn(if (grid()) GRID_ON else GRID_OFF) { toggleGrid() }
+        val toolRow = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
+        toolRow.addView(sortBtn); toolRow.addView(distBtn); toolRow.addView(smartBtn); toolRow.addView(gridBtn)
+        // سكرول أفقي بعرض كامل: كل زرار بعرضه الطبيعي — مفيش وزن ولا ضغط ولا زرار بيتقص
+        root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(toolRow) }, LinearLayout.LayoutParams(-1, -2))
 
         // (v337) تقسيم المصطادة (بيظهر جوه فولدر المصطادة بس): الكل / من يوتيوب / من المتصفح
         if (!audio) {
@@ -503,7 +523,7 @@ class LibraryUi(
         if (Design.isNew() && !audio) {
             val defs = listOf("الكل", "فيديو", "موسيقى", "تحميلات")
             var sel = 0
-            val row2 = FlowRow(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }   // (v1853) صف بيلفّ بدل السحب الأفقي
+            val row2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }   // (v1855) صف أفقي عادي — الـFlowRow كان بيلخبط الصف
             val chips2 = ArrayList<android.widget.TextView>()
             defs.forEachIndexed { i, n ->
                 val chip = ui.text(n, 13f, th.text, false).apply {
@@ -523,7 +543,7 @@ class LibraryUi(
             chips2.forEach { c -> row2.addView(c, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) }) }
             chips2[0].background = ui.box(th.primary, th.primary, 18, 1); chips2[0].setTextColor(th.onPrimary)
             chips2.forEachIndexed { j, c -> if (j != 0) { c.background = ui.box(th.card, th.border, 18, 1) } }
-            root.addView(row2, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
+            root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(row2) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
         }
         // (v471) لوحة البداية (أكمل المشاهدة + آخر المضافات + البلاطات) اتشالت بطلب صاحب التطبيق — dashBox ما بقاش بيتعلّق في الواجهة
         if (Design.isNew() && !audio) root.addView(dashBox, LinearLayout.LayoutParams(-1, -2))   // (v1222) الشكل الجديد: كارت «كمّل المشاهدة» فوق القايمة
@@ -668,7 +688,7 @@ class LibraryUi(
     /** (v460) تبديل قسم العرض (فولدرات/الكل/تجميع ذكي) — (v1597) أيقونة ثلاثية */
     private fun setDist(d: String) {
         Cfg.put(K + "lib_dist", d)
-        if (::distBtn.isInitialized) distBtn.text = distIcon(d)
+        if (::distBtn.isInitialized) distBtn.text = distLabel(d)
         curFolder = null; inRecents = false; sel.clear(); render(); listV.setSelection(0)
         toastMsg(DISTS.firstOrNull { it.first == d }?.second ?: d)
     }

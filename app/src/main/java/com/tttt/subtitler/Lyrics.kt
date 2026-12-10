@@ -779,3 +779,141 @@ object Lyrics {
 
     fun text(title: String, lines: List<String>): String = "🎵 «" + title.trim() + "»\n\n" + lines.joinToString("\n")
 }
+
+/**
+ * (v1855 — بطلب علي) ميتاداتا الأغنية: الفنان والألبوم والغلاف.
+ * نفس مصدر الكلمات (LRCLIB) + مصادر مجانية بدون مفتاح (Deezer ← iTunes).
+ * كل حاجة بتتكاش على القرص (JSON + صورة) — الغلاف مش بيتحمّل كل مرة ومش بيستهلك داتا من غير داعي.
+ */
+object TrackMeta {
+    class Meta(val artist: String, val album: String, val art: String)
+
+    private const val UA = "Subtitler/2.55 (Android; music meta)"
+    private val mem = ConcurrentHashMap<String, Meta>()
+    private val busy = ConcurrentHashMap<String, Boolean>()
+
+    private fun dir(ctx: Context) = File(ctx.filesDir, "trackmeta").apply { mkdirs() }
+    fun keyOf(t: Track) = "t" + t.id + "_" + t.durMs
+    fun coverFile(ctx: Context, t: Track) = File(dir(ctx), keyOf(t) + ".jpg")
+
+    /** المحفوظ على الجهاز — أو null لو لسه ما اتجابش */
+    fun cached(ctx: Context, t: Track): Meta? {
+        val k = keyOf(t)
+        mem[k]?.let { return it }
+        return try {
+            val f = File(dir(ctx), k + ".json")
+            if (!f.exists()) null else JSONObject(f.readText()).let { o ->
+                Meta(o.optString("artist", ""), o.optString("album", ""), o.optString("art", "")).also { mem[k] = it }
+            }
+        } catch (_: Throwable) { null }
+    }
+
+    private fun save(ctx: Context, t: Track, m: Meta) {
+        try {
+            File(dir(ctx), keyOf(t) + ".json").writeText(JSONObject().put("artist", m.artist).put("album", m.album).put("art", m.art).toString())
+            mem[keyOf(t)] = m
+        } catch (_: Throwable) {}
+    }
+
+    /** الغلاف محفوظ على القرص (Bitmap) — أو null */
+    fun coverBitmap(ctx: Context, t: Track): android.graphics.Bitmap? = try {
+        val f = coverFile(ctx, t)
+        if (f.exists() && f.length() > 512) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
+    } catch (_: Throwable) { null }
+
+    /** بديل مرتب لما مفيش غلاف: حرف أول الأغنية على لون هادي (مش صورة مكسورة) */
+    fun letterBitmap(title: String, px: Int, bg: Int, fg: Int): android.graphics.Bitmap {
+        val n = px.coerceIn(24, 512)
+        val b = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        c.drawColor(bg)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.color = fg; p.textSize = n * 0.46f; p.textAlign = android.graphics.Paint.Align.CENTER
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        val fm = p.fontMetrics()
+        c.drawText(title.trim().take(1).ifEmpty { "♪" }, n / 2f, n / 2f - (fm.ascent + fm.descent) / 2f, p)
+        return b
+    }
+
+    /** بيجيب الميتاداتا (كاش الأول) — بيتنادى من خيط خلفي */
+    fun load(ctx: Context, t: Track, title: String, artist: String): Meta? {
+        cached(ctx, t)?.let { if (it.artist.isNotBlank() || it.album.isNotBlank() || it.art.isNotBlank()) return it }
+        val k = keyOf(t)
+        if (busy.put(k, true) != null) return cached(ctx, t)
+        try {
+            val m = fetch(title, artist) ?: return null
+            save(ctx, t, m)
+            if (m.art.isNotBlank() && !coverFile(ctx, t).exists()) {
+                try { val by = httpBytes(m.art); if (by != null && by.size > 512) coverFile(ctx, t).writeBytes(by) } catch (_: Throwable) {}
+            }
+            return m
+        } catch (_: Throwable) { return null } finally { busy.remove(k) }
+    }
+
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    private fun httpGet(u: String): String? = try {
+        val c = URL(u).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 6000; c.readTimeout = 8000
+            c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept", "application/json")
+            if (c.responseCode !in 200..299) null else c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally { c.disconnect() }
+    } catch (_: Throwable) { null }
+
+    private fun httpBytes(u: String): ByteArray? = try {
+        val c = URL(u).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 6000; c.readTimeout = 12000
+            c.setRequestProperty("User-Agent", UA)
+            if (c.responseCode !in 200..299) null else c.inputStream.use { it.readBytes() }
+        } finally { c.disconnect() }
+    } catch (_: Throwable) { null }
+
+    /** Deezer (فنان + ألبوم + غلاف في طلب واحد) ← iTunes ← LRCLIB (فنان/ألبوم بس) */
+    private fun fetch(title: String, artist: String): Meta? {
+        if (title.isBlank()) return null
+        val q = (title + " " + artist).trim()
+        httpGet("https://api.deezer.com/search?q=" + enc(q) + "&limit=5")?.let { s ->
+            try {
+                val a = JSONObject(s).optJSONArray("data")
+                if (a != null && a.length() > 0) {
+                    var pick: JSONObject? = null; var best = -1.0
+                    for (i in 0 until a.length()) {
+                        val o = a.getJSONObject(i)
+                        val sc = ArNorm.sim(title, o.optString("title", ""))
+                        if (sc > best) { best = sc; pick = o }
+                    }
+                    val o = pick ?: a.getJSONObject(0)
+                    val ar = o.optJSONObject("artist")?.optString("name", "") ?: ""
+                    val al = o.optJSONObject("album")
+                    val alb = al?.optString("title", "") ?: ""
+                    var art = al?.optString("cover_xl", "") ?: ""
+                    if (art.isBlank()) art = al?.optString("cover_big", "") ?: ""
+                    if (ar.isNotBlank() || alb.isNotBlank() || art.isNotBlank()) return Meta(ar, alb, art)
+                }
+            } catch (_: Throwable) {}
+        }
+        httpGet("https://itunes.apple.com/search?term=" + enc(q) + "&entity=song&limit=3")?.let { s ->
+            try {
+                val a = JSONObject(s).optJSONArray("results")
+                if (a != null && a.length() > 0) {
+                    val o = a.getJSONObject(0)
+                    val art = o.optString("artworkUrl100", "").replace("100x100", "600x600")
+                    val ar = o.optString("artistName", ""); val alb = o.optString("collectionName", "")
+                    if (ar.isNotBlank() || alb.isNotBlank() || art.isNotBlank()) return Meta(ar, alb, art)
+                }
+            } catch (_: Throwable) {}
+        }
+        httpGet("https://lrclib.net/api/search?track_name=" + enc(title) + (if (artist.isNotBlank()) "&artist_name=" + enc(artist) else ""))?.let { s ->
+            try {
+                val a = JSONArray(s)
+                if (a.length() > 0) {
+                    val o = a.getJSONObject(0)
+                    return Meta(o.optString("artistName", ""), o.optString("albumName", ""), "")
+                }
+            } catch (_: Throwable) {}
+        }
+        return null
+    }
+}
