@@ -59,8 +59,8 @@ class VisualMode(
         const val HARD_LIVE_STEP = 2.0  // خطوة الالتقاط الحي في هاردسب بس
         // (v1775 — بطلب علي) الوضع الجديد (شبكات): صورة كل ثانيتين · ٩ صور في شبكة (= ١٨ث) · ٣ شبكات لكل مفتاح (= ٥٤ث) · أقصى ٣ مفاتيح
         const val GRID_STEP = 2.0
-        const val GRID_N = 9
-        const val GRID_CHUNK = 27
+        const val GRID_N = 10          // (v1878 — سبيك علي) 10 فريم في الشبكة
+        const val GRID_CHUNK = 30      // (v1878 — سبيك علي) 30 فريم لكل مفتاح = دقيقة كاملة بخطوة 2ث
         const val GRID_MAX_KEYS = 3
         const val GRID_CELL_MAX = 600   // (v1777) الوضع الجديد: خلية أكبر (كانت 480) عشان الموديل يقيس المكان بدقة
         const val MINUTE_MAX = 120      // (v1747) أقصى فريمات دقيقة واحدة في طابور واحد (خطوة 0.5ث في الالتقاط الحي)
@@ -868,6 +868,14 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
 
     // ───────────────────────── الإرسال (باتش ← مجموعات ← المحرك) ─────────────────────────
 
+    /** (v1878 — سبيك علي) تتبّع الوضع البصري في لوج المشغّل تحت نفس إعداد «open_trace» — خطوات: تجميع · حجم الباتش · الطلب · الرد · مكان الترجمة */
+    private fun trace(step: String, detail: String) {
+        try {
+            if (!PlayerActivity.OpenTrace.on) PlayerActivity.OpenTrace.on = Cfg.bool("open_trace", false)
+            PlayerActivity.OpenTrace.mark("بصري/" + step + " " + detail)
+        } catch (_: Throwable) {}
+    }
+
     private fun flushNow() { while (queueSize() > 0) flush() }
 
     /** ياخد لحد 30 فريم من الطابور ويبعتهم في سلسلة متسلسلة (الباتش التالي بيستنى اللي قبله) */
@@ -912,10 +920,16 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
         val m = minuteOf(batch[0].t)
         status = "👁 دقيقة " + m + " (" + batch.size + " فريم · " + subs.size + " طلب)…"
         if (gridRun) lg("🧩 مقطع " + fx(batch[0].t, 0) + "ث → " + fx(batch[batch.size - 1].t + batch[batch.size - 1].span, 0) + "ث: " + batch.size + " صورة في " + subs.size + " شبكة بمفتاح واحد")
+        if (gridRun) trace("تجميع", batch.size.toString() + " فريم · مدى " + fx(batch[0].t, 0) + "→" + fx(batch[batch.size - 1].t + batch[batch.size - 1].span, 0) + "ث")
+        if (gridRun) trace("الباتش", subs.size.toString() + " شبكة × " + GRID_N + " فريم · مفتاح واحد")
         else lg("🗝 دقيقة " + m + ": " + batch.size + " فريم في " + subs.size + " طلب بمفتاح واحد")
         var held: String? = null
         try {
-            for (sb in subs) { if (!alive(g)) break; held = doSub(sb, g, true, held) }
+            for (sb in subs) {
+                if (!alive(g)) break
+                trace("الطلب", fx(sb[0].t, 0) + "→" + fx(sb[sb.size - 1].t + sb[sb.size - 1].span, 0) + "ث · " + sb.size + " فريم")
+                held = doSub(sb, g, true, held)
+            }
         } catch (_: InterruptedException) {
         } catch (e: Throwable) { lg("⚠ دقيقة " + m + " فشلت: " + (e.message ?: e.javaClass.simpleName).take(100)) }
         finally { held?.let { pool.release(it, restMs) } }
@@ -923,6 +937,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             map.dedupe()
             map.rebuildEvents(Math.round(position() * 4).toInt()) { lg(it) }
             status = "👁 " + sent + " طلب | " + map.boxCount() + " نص"
+            trace("الرد+المكان", map.boxCount().toString() + " نص في الخريطة")
             save(); changed()
         }
         for (f in batch) if (!f.requeued) try { f.bmp.recycle() } catch (_: Throwable) {}
@@ -946,6 +961,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
             map.dedupe()
             map.rebuildEvents(Math.round(position() * 4).toInt()) { lg(it) }
             status = "👁 " + sent + " طلب | " + map.boxCount() + " نص"
+            trace("الرد+المكان", map.boxCount().toString() + " نص في الخريطة")
             save(); changed()
         }
         for (f in batch) if (!f.requeued) try { f.bmp.recycle() } catch (_: Throwable) {}
