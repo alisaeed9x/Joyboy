@@ -1421,7 +1421,7 @@ class LibraryUi(
     private val bgFolder = FolderItem("__bg__", "مجلد الترجمة في الخلفية", "", emptyList())
 
     // ===== صف الفيديو =====
-    private class VH(val iv: ImageView, val dur: TextView, val title: TextView, val meta: TextView, val state: TextView, val card: View, val badge: TextView, val fill: View, val rest: View, val tick: TextView, val dots: TextView, val cb: View, val chip: TextView)
+    private class VH(val iv: ImageView, val dur: TextView, val title: TextView, val meta: TextView, val state: TextView, val card: View, val badge: TextView, val fill: View, val rest: View, val tick: TextView, val dots: TextView, val cb: View, val chip: TextView, val play: View)
 
     private fun newVideoRow(): View {
         val ph = IconTextView(act).apply { text = if (audio) "🎵" else "🎞"; textSize = 24f; gravity = Gravity.CENTER; alpha = 0.45f }
@@ -1449,16 +1449,22 @@ class LibraryUi(
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleRow); addView(meta, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) }); addView(state, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(2) }); addView(vChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
             addView(bar, LinearLayout.LayoutParams(-1, ui.dp(3)).apply { topMargin = ui.dp(5) }) }
         val vDots = dots { }
+        // (v1869) زرار تشغيل/إيقاف الأغنية جوه الصف (الموسيقى بس) — مربوط بمحرك الموسيقى نفسه مش بشكل
+        val vPlay = GlyphBtn(act, "play", 18).apply {
+            visibility = View.GONE; contentDescription = "تشغيل/إيقاف الأغنية"
+            background = ui.box(0x1FFFFFFF, 0x33FFFFFF, 20)
+        }
         val vcb = newCheck()
         val card = LinearLayout(act).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(2), ui.dp(8), ui.dp(4), ui.dp(8)); background = ui.box(th.card, th.border, 12)
             addView(vcb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
             addView(thumb, LinearLayout.LayoutParams(ui.dp(if (audio) 72 else 128), ui.dp(72)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
+            addView(vPlay, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(2) })
             addView(vDots)
         }
         Glass.pressable(card)
-        return FrameLayout(act).apply { setPadding(0, ui.dp(3), 0, ui.dp(3)); addView(card, FrameLayout.LayoutParams(-1, -2)); tag = VH(iv, dur, title, meta, state, card, vBadge, fill, rest, tick, vDots, vcb, vChip) }
+        return FrameLayout(act).apply { setPadding(0, ui.dp(3), 0, ui.dp(3)); addView(card, FrameLayout.LayoutParams(-1, -2)); tag = VH(iv, dur, title, meta, state, card, vBadge, fill, rest, tick, vDots, vcb, vChip, vPlay) }
     }
 
     /** قايمة الفيديو: بتظهر من ⋮ ومن الضغطة المطولة على الفيديو */
@@ -1579,11 +1585,22 @@ class LibraryUi(
         tgtBind(h.chip)
         val on = vi.videoId in sel
         bindCheck(h.cb, on) { toggleSel(vi.videoId) }
-        h.card.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
+        // (v1869) الأغنية النشطة = نفس حالة المحرك المركزي (مش حالة محلية في الصف)
+        val curTrack = MusicEngine.current
+        val nowPlaying = audio && curTrack != null && (curTrack.uri == vi.uri || curTrack.id == vi.id)
+        h.card.background = when { on -> ui.box(th.card, th.primary, 12, 2); nowPlaying -> ui.box(th.surface, th.primary, 12, 2); else -> ui.box(th.card, th.border, 12) }
+        if (audio) {
+            h.play.visibility = View.VISIBLE
+            (h.play as? GlyphBtn)?.set(if (nowPlaying && MusicEngine.isPlaying) "pause" else "play", if (nowPlaying) th.primary else th.text)
+            h.play.setOnClickListener {
+                val c = MusicEngine.current
+                if (c != null && (c.uri == vi.uri || c.id == vi.id)) MusicEngine.toggle()
+                else { markPlayed(vi); playGo(vi) }
+            }
+        } else h.play.visibility = View.GONE
         h.badge.visibility = if (keyOf(vi) in newKeys) View.VISIBLE else View.GONE
         h.dur.text = VideoLib.fmtDur(vi.durMs); h.dur.visibility = if (vi.durMs > 0) View.VISIBLE else View.GONE
         h.meta.text = listOf(if (inHidden || inRecents) vi.folderName else "", vi.artist, VideoLib.fmtSize(vi.size), vi.ext.uppercase(), VideoLib.fmtDate(vi.dateMs)).filter { it.isNotEmpty() }.joinToString(" · ")
-        val nowPlaying = audio && MusicEngine.current?.uri == vi.uri
         h.title.setTextColor(if (nowPlaying) th.primary else th.text)
         val r = recMap[vi.videoId]
         val parts = ArrayList<String>()

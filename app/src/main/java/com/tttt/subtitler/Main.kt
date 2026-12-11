@@ -778,7 +778,7 @@ class MainActivity : Activity() {
             }
             music.onGrant = { requestPermissions(arrayOf(MusicScan.permission()), 12) }
             // (v194) صفحة الموسيقى = نفس كلاس صفحة الفيديوهات: نفس الإعدادات والعمليات (إعادة تسمية/نقل/مشاركة/حذف/تفاصيل) والبوابة بتاعة المخفي
-            music.lib.onSettings = lib.onSettings
+            music.lib.onSettings = { pageSettingsShow?.invoke(PageSettings.MUSIC) }   // (v1869) ⚙️ جوه صفحة الموسيقى = إعدادات الموسيقى نفسها مش الإعدادات العامة
             music.lib.gate = { open -> lk.gate(open) }
             music.lib.onRename = { v -> ops.rename(v) }
             music.lib.onMove = { v -> ops.move(v, music.lib.allFolders()) }
