@@ -176,11 +176,18 @@ jobs:
         run: |
           free -m
           sudo dmesg | grep -i -E "out of memory|killed process" | tail -8 || true
+      # (v1871) اسم الأرتيفاكت ممنوع فيه "/" (upload-artifact@v4 بيرفضه) — فروع <area>/<name> بتفشل هنا. نفس إصلاح eaebf7a.
+      - name: "اسم الأرتيفاكت (تنضيف اسم الفرع)"
+        if: steps.chg.outputs.app == 'true'
+        id: art
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: echo "name=subtitler-$(printf '%s' "$BRANCH" | tr '/' '-')-universal-debug" >> "$GITHUB_OUTPUT"
       - name: Upload APK artifact
         if: steps.chg.outputs.app == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: subtitler-${{ github.ref_name }}-universal-debug
+          name: ${{ steps.art.outputs.name }}
           path: app/build/outputs/apk/debug/*.apk
       - name: Publish Release
         if: success() && steps.chg.outputs.app == 'true'
