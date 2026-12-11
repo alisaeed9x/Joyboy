@@ -5,7 +5,7 @@ var fails = 0
 fun check(n: String, ok: Boolean, d: String = "") { if (ok) println("PASS $n") else { fails++; println("FAIL $n $d") } }
 fun sb(s: Double, e: Double, t: String) = Sub(s, e, "o", t, "male", "unknown", "none", emptyList(), emptyList(), false, false)
 fun main() {
-    check("سرعات دوّارة", PlayerLogic.nextSpeed(1f) == 1.25f && PlayerLogic.nextSpeed(2f) == 0.5f && PlayerLogic.speedLabel(1.5f) == "1.5x" && PlayerLogic.speedLabel(2f) == "2x")
+    check("سرعات دوّارة", PlayerLogic.nextSpeed(1f) == 1.5f && PlayerLogic.nextSpeed(3f) == 0.25f && PlayerLogic.speedLabel(1.5f) == "1.5x" && PlayerLogic.speedLabel(2f) == "2x")
     check("احتواء 16:9 في 1000x1000", PlayerLogic.fitSize(1000, 1000, 1920, 1080, 0).let { it.first == 1000 && it.second in 562..563 })
     check("ملء بالقص", PlayerLogic.fitSize(1000, 1000, 1920, 1080, 1).let { it.second == 1000 && it.first > 1000 })
     check("تمديد", PlayerLogic.fitSize(800, 400, 1920, 1080, 2) == (800 to 400))

@@ -2459,6 +2459,7 @@ open class PlayerActivity : Activity(), Host {
     private fun mediaItemFor(u: Uri): MediaItem = MediaItem.fromUri(u)
     var offsetMs = 0L; var speed = 1f; var fit = 0; var fsFit = 2; var fitFsB: TextView? = null
     var spdDrag = false; var spdCur = 1f   // (v1853) على مستوى الكلاس عشان onPictureInPictureModeChanged يقدر يقفلهم لو دخلنا PiP وسط السحب
+    var boostHeld = false   // (v1882) الضغطة المطوّلة = 2× طول ما الصاباع ماسك — على مستوى الكلاس زي spdDrag
     var ccSync: (() -> Unit)? = null   // (v1138) أي تغيير في ccOn (من أي مكان في الكود) بيحدّث شكل زرار CC
     var ccOn = true
         set(v) { field = v; try { ccSync?.invoke() } catch (_: Throwable) {} }
@@ -4641,7 +4642,7 @@ open class PlayerActivity : Activity(), Host {
         }
         col.addView(sb, LinearLayout.LayoutParams(-1, -2))
         val row = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        for (p in listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)) {
+        for (p in PlayerLogic.speeds) {   // (v1882 — طلب علي) نفس القايمة: ٠٫٢٥ · ٠٫٥ · ١ · ١٫٥ · ٢ · ٣
             row.addView(ui.fsBtn(PlayerLogic.speedLabel(p)) { _ -> setSpeedFull(p); sb.progress = (p * 100 - 25).toInt().coerceIn(0, 275); lbl.text = "⏩ " + PlayerLogic.speedLabel(speed) }.apply { minimumWidth = ui.dp(58) }, ViewGroup.MarginLayoutParams(-2, ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         }
         col.addView(row, LinearLayout.LayoutParams(-1, -2))
@@ -7270,12 +7271,7 @@ open class PlayerActivity : Activity(), Host {
         val leftB = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         val lockB = ui.fsCircle("🔓") { setLock(true) }
         val lockLp = { LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(4) } }
-        fun smallIcon(v: TextView?) {
-            if (v == null) return
-            (v.parent as? ViewGroup)?.removeView(v); v.textSize = 15f; v.setPadding(0, 0, 0, 0)
-            leftB.addView(v, LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)).apply { marginStart = ui.dp(3) })
-        }
-        leftB.addView(lockB, lockLp()); leftB.addView(aiB); smallIcon(lgIcon); smallIcon(audRouteB)
+        sideAdd()
         btnRow.addView(leftB, LinearLayout.LayoutParams(0, -2, 1f))
         val pillBg = { if (Design.isNew()) ui.box(0x00000000, 0x00000000, 24) else ui.box(0xE00F0F12.toInt(), 0x29FFFFFF, 24) }
         val prevB = ui.fsCircle("⏮") { stepOrSeek(-1); showChrome() }.apply { textSize = 20f; background = pillBg() }
@@ -7303,26 +7299,27 @@ open class PlayerActivity : Activity(), Host {
         btnRow.addView(rightB, LinearLayout.LayoutParams(0, -2, 1f))
         fsBar.addView(btnRow, LinearLayout.LayoutParams(-1, ui.dp(72)))
         // (v91) في العرض الواسع (لاندسكيب): ⏱ 📋 📝 CC 💬 بتتنقل للصف السفلي جنب 🔄؛ في الضيق (بورتريت) بتفضل في صفها
-        // (v1873) أدوات الشمال (🔓 · 🗣 · 🌐 · 🎧) بتتكيّف مع العرض: في الضيق بتترتب في صف مستقل تحت التحكّم بمساحة لمس 48dp،
-        // وفي العريض بتفضل جنب ⏮ ▶ ⏭ زي ما هي. السبب: في البورتريه الأربعة كانوا بيدخلوا في عمود بعرض النص فيقعوا على حرف الشاشة
-        // ويتداخلوا مع شريط التقدّم والوقت.
+        // (v1882 — طلب علي) أدوات الشمال (🔓 · 🗣 · 🌐 · 🎧) في صف واحد دايمًا جنب ⏮ ▶ ⏭ بارتفاع لمس 44dp.
+        // الصف المستقل اللي كان في v1873/v1875 اتشال لأنه كان بيزوّد ارتفاع الشريط 54dp ويزقّ شريط التقدّم لفوق.
         val sideNarrow = arrayOfNulls<Boolean>(1)
-        val smallRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         fun narrowNow(): Boolean = try {
             !DeviceUi.isTv(this) && (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT || resources.configuration.screenWidthDp < 420)
         } catch (_: Throwable) { false }
+        // (v1882 — طلب علي) الأربعة في صف الأزرار الطبيعي بارتفاع لمس 44dp (الصف 72dp فمفيش زقّ لشريط التقدّم)
+        fun sideAdd() {
+            val th44 = ui.dp(44)
+            leftB.addView(lockB, LinearLayout.LayoutParams(ui.dp(40), th44).apply { marginEnd = ui.dp(4) })
+            leftB.addView(aiB, LinearLayout.LayoutParams(-2, th44))
+            if (lgIcon != null) leftB.addView(lgIcon, LinearLayout.LayoutParams(ui.dp(40), th44))
+            leftB.addView(audRouteB, LinearLayout.LayoutParams(ui.dp(40), th44))
+        }
         fun placeSideTools(narrow: Boolean) {
             if (sideNarrow[0] == narrow) return
             sideNarrow[0] = narrow
             for (v in listOfNotNull<View>(lockB, aiB, lgIcon, audRouteB)) (v.parent as? ViewGroup)?.removeView(v)   // (v1873) lgIcon ممكن يكون null (مفيش مسارات ترجمة)
-            // (v1875) الأربعة ليهم صفهم الخاص في كل الأحوال: مساحة لمس 48dp مضمونة ومفيش مزاحمة مع ⏮ ▶ ⏭ ولا مع الوقت/شريط التقدّم
-            smallRow.removeAllViews()
-            fun l48(): LinearLayout.LayoutParams = LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
-            smallRow.addView(lockB, l48())
-            smallRow.addView(aiB, LinearLayout.LayoutParams(-2, ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
-            if (lgIcon != null) smallRow.addView(lgIcon, l48())
-            smallRow.addView(audRouteB, l48())
-            if (smallRow.parent == null) fsBar.addView(smallRow, LinearLayout.LayoutParams(-1, ui.dp(52)).apply { topMargin = ui.dp(2) })
+            // (v1882 — طلب علي) الصف المستقل اللي كان بيزوّد 54dp على ارتفاع الشريط اتشال: الأربعة رجعوا في صف أزرار المشغّل
+            // الطبيعي (جنب ⏮ ▶ ⏭) بارتفاع لمس 44dp — الصف نفسه 72dp فالارتفاع مش بيتغيّر وشريط التقدّم بيرجع لمكانه.
+            sideAdd()
             // (v1875) إعادة ربط صريحة: كل زرار على الوظيفة الحقيقية بتاعته، وكل واحد clickable/focusable صريح عشان أي حاوية تانية ما تبلعش اللمسة
             lockB.isClickable = true; lockB.isFocusable = true
             lockB.setOnClickListener { try { setLock(true) } catch (e: Throwable) { LogStore.err("Player:lockTap", e) } }
@@ -7334,7 +7331,7 @@ open class PlayerActivity : Activity(), Host {
             }
             audRouteB.isClickable = true; audRouteB.isFocusable = true
             audRouteB.setOnClickListener { try { AudioBridge.showMenu(this) } catch (e: Throwable) { LogStore.err("Player:audTap", e) } }
-            smallRow.bringToFront()
+            leftB.bringToFront()
         }
         var toolsWide = false
         fun placeTools(wide: Boolean) {
@@ -7647,15 +7644,14 @@ open class PlayerActivity : Activity(), Host {
             override fun onDown(e: MotionEvent): Boolean { scrollLogged = false; hScrub = false; scrubBase = player.currentPosition; dismissPop(); dismissStrip(); return true }
             override fun onLongPress(e: MotionEvent) {
                 if (hScrub || spdDrag) return
-                spdDrag = true; spdBase = speed; spdCur = speed; spdX0 = e.x
-                // (v1853 — B5) في صفحة يوتيوب المصغّرة الشريط بيقعد جوه الفيديو بدل هامش ٧٤ الثابت اللي كان بيطلّع برّه
-                try {
-                    val lp = speedBar.layoutParams as? FrameLayout.LayoutParams
-                    if (lp != null) { val want = if (ytPage && !fullMode) ui.dp(10) else ui.dp(74); if (lp.topMargin != want) { lp.topMargin = want; speedBar.layoutParams = lp } }
-                } catch (_: Throwable) {}
-                speedBar.visibility = View.VISIBLE; paintSpeedBar(spdCur)
+                // (v1882 — طلب علي) الضغطة المطوّلة = 2× طول ما الصاباع ماسك، وأول ما يسيب ترجع 1× (قرار مسجّل في docs/ui-redesign-notes.md).
+                // السلايدر فضل متاح بنفس الطريقة القديمة: ضغطة مطولة + سحب يمين/شمال = سلايدر السرعة.
+                spdBase = speed; spdCur = speed; spdX0 = e.x
+                boostHeld = true
+                try { player.setPlaybackSpeed(2f) } catch (ex: Exception) { LogStore.err("Main:boost", ex) }
+                giShow("2× ⏩", Gravity.CENTER)
                 h.removeCallbacks(hideChrome)
-                log("👆 ضغطة مطولة: سلايدر السرعة")
+                log(if (Math.abs(speed - 2f) < 0.01f) "👆 ضغطة مطولة: السرعة 2× أصلًا — هتفضل 2× وبعد السيبة 1×" else "👆 ضغطة مطولة: 2× مؤقت")
             }
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (ytPage && !fullMode && !pipNow()) { pageCpShow = true; centerPlay.visibility = if (busyShown()) View.GONE else View.VISIBLE; h.removeCallbacks(pageCpHide); h.postDelayed(pageCpHide, 2500L); return true }   // (v1143)
@@ -7771,11 +7767,34 @@ open class PlayerActivity : Activity(), Host {
                     say("⏩ السرعة: " + PlayerLogic.speedLabel(speed))
                     if (!syncing) showChrome()   // (v1851 — B2) الضغطة المطوّلة كانت بتلغي مؤقت إخفاء الشريط ومحدش بيرجّعه، فالأزرار تفضل فوق الفيديو للأبد
                 }
+                if (boostHeld) {   // (v1882 — طلب علي) سيبة الضغطة المطوّلة = السرعة ترجع 1× (مش للسرعة اللي كانت قبلها)
+                    boostHeld = false
+                    if (!spdDrag) {
+                        speed = 1f
+                        try { player.setPlaybackSpeed(1f) } catch (e: Exception) { LogStore.err("Main:boostRel", e) }
+                        speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(1f)
+                        spdVisB?.text = PlayerLogic.speedLabel(1f)
+                        say("⏩ السرعة: " + PlayerLogic.speedLabel(1f))
+                        log("👆 سيبة الضغطة المطوّلة: رجوع 1×")
+                    }
+                }
                 if (hScrub) { hScrub = false; fastSeek(false); player.seekTo(scrubTarget); if (ev.actionMasked == MotionEvent.ACTION_UP && !syncing) showChrome() }
             }
             if (ev.actionMasked == MotionEvent.ACTION_DOWN) { pinchLock = false; pinching = false }
             // (v1850 — بطلب علي) بعد الضغطة المطوّلة: السحب على الفيديو نفسه بيغيّر السرعة حية (مش على الشريط بس).
             // GestureDetector بيبطّل onScroll بعد onLongPress، فالسحب هنا بيتقرأ من اللمس مباشرة.
+            if (boostHeld && !spdDrag && ev.actionMasked == MotionEvent.ACTION_MOVE && Math.abs(ev.x - spdX0) > ui.dp(16)) {
+                // (v1882) سحب وانت ماسك = سلايدر السرعة زي الأول (نرجّع سرعة الأساس الأول وبعدها السلايدر بياخدها)
+                boostHeld = false
+                try { player.setPlaybackSpeed(spdBase) } catch (e: Exception) { LogStore.err("Main:boost2slider", e) }
+                spdDrag = true; spdCur = spdBase
+                try {
+                    val lp = speedBar.layoutParams as? FrameLayout.LayoutParams
+                    if (lp != null) { val want = if (ytPage && !fullMode) ui.dp(10) else ui.dp(74); if (lp.topMargin != want) { lp.topMargin = want; speedBar.layoutParams = lp } }
+                } catch (_: Throwable) {}
+                speedBar.visibility = View.VISIBLE; paintSpeedBar(spdCur)
+                log("👆 ضغطة مطولة + سحب: سلايدر السرعة")
+            }
             if (spdDrag && ev.actionMasked == MotionEvent.ACTION_MOVE) {
                 val step = (resources.displayMetrics.widthPixels / 5f).coerceAtLeast(ui.dp(40).toFloat())
                 val v = PlayerLogic.speedStopAt(spdBase, ev.x - spdX0, step)
@@ -9593,7 +9612,7 @@ open class PlayerActivity : Activity(), Host {
         if (gone) return
         inPip = inPipNow
         if (inPipNow) try { ytDragReset() } catch (_: Throwable) {}   // (v1161)
-        if (inPipNow) try { if (spdDrag) { spdDrag = false; spdCur = speed; speedBar.visibility = View.GONE } } catch (_: Throwable) {}   // (v1853 — B6) الدخول لـPiP وسط الضغطة المطوّلة كان بيسيب الشريط جوه النافذة وأول لمسة بعد الرجوع تتحسب سحب سرعة
+        if (inPipNow) try { if (boostHeld) { boostHeld = false; speed = 1f; try { player.setPlaybackSpeed(1f) } catch (e: Exception) { LogStore.err("Main:pipBoost", e) } }; if (spdDrag) { spdDrag = false; spdCur = speed; speedBar.visibility = View.GONE } } catch (_: Throwable) {}   // (v1853 — B6) الدخول لـPiP وسط الضغطة المطوّلة كان بيسيب الشريط جوه النافذة وأول لمسة بعد الرجوع تتحسب سحب سرعة
         if (inPipNow) { try {
             closeSide(); dismissPopFn()
             h.removeCallbacks(hideChrome); chromeShown = false
