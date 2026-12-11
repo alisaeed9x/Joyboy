@@ -6659,10 +6659,6 @@ open class PlayerActivity : Activity(), Host {
         videoBox.addView(sub, subLp)
         sub.backdrop = sv
         // (v1845 — بطلب علي) ⚙ صغيرة على الجملة المترجمة: بتظهر وتختفي مع أزرار المشغّل، وبتفتح استوديو الترجمة (كل أدوات شكل الترجمة في مكان واحد)
-        subGear = ui.fsCircle("⚙") { try { showChrome(); subStudio() } catch (e: Throwable) { LogStore.err("Player:subGear", e) } }.apply {
-            textSize = 15f; alpha = 0.92f; visibility = View.GONE; contentDescription = "شكل الترجمة"
-        }
-        videoBox.addView(subGear, FrameLayout.LayoutParams(ui.dp(32), ui.dp(32), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(8), ui.dp(12)) })
         st = IconTextView(this).apply { setTextColor(th.primary); textSize = 11f; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)); setShadowLayer(4f, 0f, 0f, Color.BLACK) }
         videoBox.addView(st, FrameLayout.LayoutParams(-2, -2, Gravity.TOP))
         soundTv = IconTextView(this).apply {
@@ -6676,6 +6672,12 @@ open class PlayerActivity : Activity(), Host {
         // (v134) فوق طبقة الإيماءات عشان علامة ⓘ تستقبل اللمس
         videoBox.addView(soundTv, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = ui.dp(28) })
         soundTv.setOnClickListener { showTermCard() }
+        // (v1877 — تقرير علي: ⚙ مش بيعمل حاجة) السبب: ⚙ كانت بتتضاف **قبل** طبقة الإيماءات (gestureLayer) اللي بتتضاف بعدها
+        // وبتملا الشاشة، فكانت بتبلع اللمسة قبل ما توصلها. دلوقتي بتتضاف بعد الطبقة زي بقية الأزرار، وكبرناها لـ44dp للمس.
+        subGear = ui.fsCircle("⚙") { try { showChrome(); subStudio() } catch (e: Throwable) { LogStore.err("Player:subGear", e) } }.apply {
+            textSize = 15f; alpha = 0.92f; visibility = View.GONE; contentDescription = "شكل الترجمة"
+        }
+        videoBox.addView(subGear, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(6), ui.dp(8)) })
         // أزرار عايمة فوق الفيديو: 📋 اللوج (يخفي/يظهر حالة الترجمة) و 👁 بصري
         batchTv = IconTextView(this).apply {
             setTextColor(Color.WHITE); textSize = 10f; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4))
@@ -7467,7 +7469,10 @@ open class PlayerActivity : Activity(), Host {
         chromeFrame.addView(fsBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { if (Design.isNew()) setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(6)) else setMargins(0, 0, 0, ui.dp(6)) })
         // (v1844 — بطلب علي) تلات أزرار على أقصى يسار الشاشة، جوه chromeFrame فبتظهر وتختفي مع أزرار المشغّل ومش موجودة في PiP
         // (v1849 — A1) «شاهد أيضاً» بيظهر بس في فيديو يوتيوب أو فيديو من المكتبة ليه إخوات في نفس الفولدر
-        railCol = PlayerRail.build(ui, railShouldSeeAlso(), { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
+        railCol = PlayerRail.build(ui, railShouldSeeAlso(),
+            { railToggle("see") { showSeeAlso() } },
+            { railToggle("subs") { showSubsSheet() } },
+            { railToggle("cont") { showContinueSheet() } })
         try { h.postDelayed({ refreshRail() }, 2500L) } catch (_: Throwable) {}   // (v1854) لو المسح لسه ماوصلش وقت الفتح، الزرار بيتظبط بعد شوية
         chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { setMargins(ui.dp(12), 0, 0, 0) })   // (v1851) نفس هامش شريط أزرار المشغّل
         if (remote) railCol.visibility = View.GONE   // (v1851 — A13) على شاشة التحكم من التلفزيون الأزرار دي بتفتح قوايم وترفض التنفيذ، فمابتظهرش
@@ -9019,6 +9024,11 @@ open class PlayerActivity : Activity(), Host {
 
     fun stepOrSeek(d: Int) {
         if (remote && TvQueue.active) { TvQueue.step(this, d); showChrome(); return }   // (v658) قايمة «تشغيل على التلفزيون»: ⏮ ⏭ بينقلوا بين فيديوهاتها
+        // (v1877 — طلب علي) يوتيوب: ⏭/⏮ بيتبعوا ترتيب ليستة «فيديوهات قد تعجبك» اللي تحت الفيديو (مش أي طابور تاني).
+        // الفيديو المحلي ووضع الصوت (ytAudioOnly) مالهمش علاقة — بيكمّلوا على مسارهم القديم تحت.
+        if (d != 0 && !ytAudioOnly && (intent.getStringExtra("ytid")?.length == 11)) {
+            try { if (nextPanel?.stepBy(d) == true) { showChrome(); return } } catch (e: Throwable) { LogStore.err("Player:stepByList", e) }
+        }
         run {
             val p = libSibs()
             if (p != null && (p.first.getOrNull(p.second + d) != null || (wrapOn() && p.first.size > 1))) { stepEpisode(d); return }
@@ -9068,6 +9078,17 @@ open class PlayerActivity : Activity(), Host {
         refreshRail()   // (v1854) «شاهد أيضاً» يتحدد من الفيديو الجديد مش الأول
     }
 
+    /** (v1877 — طلب علي) toggle أزرار الريل: نفس الزرار تاني = يقفل الشريط بدل ما يفتحه تاني */
+    private var railOpenKey = ""
+    private fun railToggle(key: String, open: () -> Unit) {
+        if (railOpenKey == key) {
+            railOpenKey = ""
+            try { nextPanel?.clearCustom(); nextPanel?.collapse() } catch (_: Throwable) {}
+            return
+        }
+        railOpenKey = key; open()
+    }
+
     /** (v1854) هل «شاهد أيضاً» ليه حاجة يعرضها للفيديو الحالي */
     private fun railShouldSeeAlso(): Boolean = (intent.getStringExtra("ytid")?.length == 11) || (try { libSibs()?.first?.isNotEmpty() == true } catch (_: Throwable) { false })
     /** (v1854) إعادة بناء أزرار الريل لما الفيديو يتغيّر */
@@ -9078,7 +9099,10 @@ open class PlayerActivity : Activity(), Host {
             val idx = parent.indexOfChild(railCol)
             val lp = railCol.layoutParams
             parent.removeView(railCol)
-            railCol = PlayerRail.build(ui, railShouldSeeAlso(), { showSeeAlso() }, { showSubsSheet() }, { showContinueSheet() })
+            railCol = PlayerRail.build(ui, railShouldSeeAlso(),
+            { railToggle("see") { showSeeAlso() } },
+            { railToggle("subs") { showSubsSheet() } },
+            { railToggle("cont") { showContinueSheet() } })
             parent.addView(railCol, idx, lp)
             if (remote) railCol.visibility = View.GONE
         } catch (e: Throwable) { LogStore.err("Player:refreshRail", e) }

@@ -111,6 +111,22 @@ class NextPanel(
         }.apply { isDaemon = true }.start()
     }
 
+    /** (v1877 — طلب علي) ⏭/⏮ في يوتيوب: التنقل بترتيب ليستة «فيديوهات قد تعجبك» المعروضة نفسها.
+     *  الفيديو الحالي مش في الليستة (أو لسه ما اتحمّلتش) → أول عنصر للقدام وآخر عنصر للخلف. */
+    fun stepBy(d: Int): Boolean {
+        if (curId.length != 11) return false            // الفيديو المحلي/الموسيقى: سلوكهم زي ما هو
+        if (items.isEmpty()) { if (!loaded) load(); return false }
+        val ids = items.map { it.id }
+        val i = ids.indexOf(curId)
+        val pick = if (i >= 0) {
+            var j = i + d
+            while (j in ids.indices && ids[j] == curId) j += d
+            items.getOrNull(j)
+        } else if (d > 0) items.firstOrNull { it.id != curId } else items.lastOrNull { it.id != curId }
+        if (pick == null || pick.id == curId) return false
+        onPick(pick); return true
+    }
+
     /** كروت كاملة: صورة 16:9 (ومدة) + عنوان سطرين + القناة — بحجم يملا الـ40% */
     private fun buildStrip() {
         strip.removeAllViews()
