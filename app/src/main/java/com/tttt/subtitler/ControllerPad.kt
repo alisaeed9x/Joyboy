@@ -515,7 +515,7 @@ object ControllerPad {
                     val statusT = TextView(act).apply { textSize = 11.5f; gravity = Gravity.CENTER_VERTICAL; setSingleLine(); setTextColor(th.muted); setPadding(dp(10), 0, dp(10), 0) }   // (v1316)
                     fun paintSt() {
                         val s = RemoteRouter.status(act)
-                        val dot = when (s) { IrStatus.WIFI_ACTIVE -> 0xFF66BB6A; IrStatus.IR_ACTIVE -> JT.CHAMP; IrStatus.CONNECTING -> 0xFFFFCA28; else -> 0xFFEF5350 }.toInt()
+                        val dot = when (s) { IrStatus.WIFI_ACTIVE -> 0xFF66BB6A; IrStatus.IR_ACTIVE -> JT.CHAMP.toLong(); IrStatus.CONNECTING -> 0xFFFFCA28; else -> 0xFFEF5350 }.toInt()
                         val tg = IrProfiles.target(act)
                         val sp = android.text.SpannableStringBuilder("● ").also { it.setSpan(android.text.style.ForegroundColorSpan(dot), 0, 1, 0) }
                         sp.append(RemoteRouter.statusLabel(act))

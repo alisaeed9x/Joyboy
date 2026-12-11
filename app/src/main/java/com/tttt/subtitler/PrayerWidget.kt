@@ -421,7 +421,7 @@ internal object PrayerCard {
         cv.drawRect(0f, 0f, wDp, hDp, botP)
 
         // ---------- الهيدر ----------
-        rrect(cv, RectF(wDp - pad - ib, pad, wDp - pad, pad + ib), 9f, 0xCC222222, 0x33FFFFFF)
+        rrect(cv, RectF(wDp - pad - ib, pad, wDp - pad, pad + ib), 9f, 0xCC222222.toInt(), 0x33FFFFFF)
         mosque(cv, wDp - pad - ib / 2f, pad + ib / 2f + 1f, ib * 0.62f, WHITE)
         cv.drawText(title, textR, pad + ib * 0.46f, tp)
         pin(cv, textR - 4.5f, pad + ib * 0.80f, 10f, 0xFFFFE9B0.toInt())
@@ -464,7 +464,7 @@ internal object PrayerCard {
 
         // ---------- كارت الصلاة القادمة ----------
         val pr = RectF(px, py0, px + pw, py0 + ph)
-        rrect(cv, pr, 13f, 0xCC171717, 0x40FFFFFF)
+        rrect(cv, pr, 13f, 0xCC171717.toInt(), 0x40FFFFFF)
         val pcx = px + pw / 2f
         val prx = px + pw - 10f
         val f = (ph / 66f).coerceIn(0.72f, 1.5f)
