@@ -7292,9 +7292,35 @@ open class PlayerActivity : Activity(), Host {
         btnRow.addView(rightB, LinearLayout.LayoutParams(0, -2, 1f))
         fsBar.addView(btnRow, LinearLayout.LayoutParams(-1, ui.dp(72)))
         // (v91) في العرض الواسع (لاندسكيب): ⏱ 📋 📝 CC 💬 بتتنقل للصف السفلي جنب 🔄؛ في الضيق (بورتريت) بتفضل في صفها
+        // (v1873) أدوات الشمال (🔓 · 🗣 · 🌐 · 🎧) بتتكيّف مع العرض: في الضيق بتترتب في صف مستقل تحت التحكّم بمساحة لمس 48dp،
+        // وفي العريض بتفضل جنب ⏮ ▶ ⏭ زي ما هي. السبب: في البورتريه الأربعة كانوا بيدخلوا في عمود بعرض النص فيقعوا على حرف الشاشة
+        // ويتداخلوا مع شريط التقدّم والوقت.
+        val sideNarrow = arrayOfNulls<Boolean>(1)
+        val smallRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+        fun narrowNow(): Boolean = try {
+            !DeviceUi.isTv(this) && (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT || resources.configuration.screenWidthDp < 420)
+        } catch (_: Throwable) { false }
+        fun placeSideTools(narrow: Boolean) {
+            if (sideNarrow[0] == narrow) return
+            sideNarrow[0] = narrow
+            for (v in listOf<View>(lockB, aiB, lgIcon, audRouteB)) (v.parent as? ViewGroup)?.removeView(v)
+            if (narrow) {
+                smallRow.removeAllViews()
+                fun l48(): LinearLayout.LayoutParams = LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
+                smallRow.addView(lockB, l48())
+                smallRow.addView(aiB, LinearLayout.LayoutParams(-2, ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
+                smallRow.addView(lgIcon, l48()); smallRow.addView(audRouteB, l48())
+                if (smallRow.parent == null) fsBar.addView(smallRow, LinearLayout.LayoutParams(-1, ui.dp(52)).apply { topMargin = ui.dp(2) })
+            } else {
+                (smallRow.parent as? ViewGroup)?.removeView(smallRow)
+                leftB.addView(lockB, lockLp()); leftB.addView(aiB); smallIcon(lgIcon); smallIcon(audRouteB)
+            }
+        }
         var toolsWide = false
         fun placeTools(wide: Boolean) {
-            if (toolsWide == wide) return; toolsWide = wide
+            val nw = narrowNow()
+            if (toolsWide == wide && sideNarrow[0] == nw) return
+            toolsWide = wide; sideNarrow[0] = null   // (v1873) الدالة دي بتفك كل الأزرار فالسايد لازم يتعاد ترتيبه
             // (v101) كل الأزرار قليلة الاستعمال (☰ 🔤 ⏱ 💬 CC 📋 📝 🔁) في الشريط العلوي جنب عداد الجمل، مفرودة بطوله — والشريط السفلي فيه 🔓 ✨ + ⏮ ▶ ⏭ + أزرار الشاشة بس.
             // 🧰 اتشال: كل اللي فيه موجود في ☰ القائمة / عداد الجمل ▾ / شريحة الترجمة 🔁
             toolBtns.forEach { (it.parent as? ViewGroup)?.removeView(it) }
@@ -7302,7 +7328,7 @@ open class PlayerActivity : Activity(), Host {
             leftB.removeAllViews(); rightB.removeAllViews(); tbRow.removeAllViews()
             // toolBtns = [⏱ توقيت, 📋 لوج, 📝 جمل, CC, 🔁 تكرار, 💬 وضع الترجمة, 🧑 شخصيات]
             fun lp(i: Int) = LinearLayout.LayoutParams(if (i == 0) -2 else ui.dp(38), ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) }
-            leftB.addView(lockB, lockLp()); leftB.addView(aiB); smallIcon(lgIcon); smallIcon(audRouteB)
+            placeSideTools(nw)   // (v1873) الضيق: صف مستقل تحت التحكم · العريض: جنب ⏮ ▶ ⏭
             (noticeBtn.parent as? ViewGroup)?.removeView(noticeBtn)
             if (!Design.isNew()) rightB.addView(noticeBtn, LinearLayout.LayoutParams(-2, ui.dp(34)).apply { marginEnd = ui.dp(8) })
             rightB.addView(pipBarB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
