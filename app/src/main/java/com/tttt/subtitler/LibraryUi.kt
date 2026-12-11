@@ -210,8 +210,8 @@ class LibraryUi(
         text = "→"; textSize = 24f; setTextColor(th.primary); gravity = Gravity.CENTER; visibility = View.GONE
         setPadding(ui.dp(8), 0, ui.dp(12), 0); setOnClickListener { back() }
     }
-    private val titleTv = ui.text(if (audio) "🎵 الموسيقى" else "📁 الفيديوهات", 19f, th.primary, true).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
-    private val subTv = ui.text("", 11f, th.muted).apply { setSingleLine() }
+    private val titleTv = ui.text(if (audio) "🎵 الموسيقى" else "📁 الفيديوهات", 20f, th.primary, true).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
+    private val subTv = ui.text("", 11.5f, th.muted).apply { setSingleLine() }
     private val listV = ListView(act).apply { tag = MtFloat.PAD_OWN }   // (v1868) الحشوة السفلية بتتظبط من applyBottomPad — مش من MtFloat.padScrollers
     // (v1696 — بطلب علي) رف «🕘 الكل» (كل المصادر + المخفي مطموس بقفل) بدل كارت «الفيديوهات المصطادة» — هيدر للقايمة
     private val allRailHost = FrameLayout(act)
@@ -482,7 +482,7 @@ class LibraryUi(
 
     init {
         // الهيدر: العنوان يمين، وأزرار (رابط · فتح من الملفات · إعدادات · ريفريش) — الريفريش في أقصى الشمال
-        val head = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(4)) }
+        val head = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(JT.S3), ui.dp(JT.S4), ui.dp(JT.S1)) }
         head.addView(backV)
         // (v1597 — بطلب علي) زرار ☰ والقايمة الجانبية اتشالوا: محتوياتها اتنقلت — المصادر في srcBar، الفولدرات/الكل/تجميع ذكي في distBtn، الفلاتر والاختصارات في ⭐ تحت
         val tcol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleTv); addView(subTv) }
@@ -1006,32 +1006,33 @@ class LibraryUi(
         val card = LinearLayout(act).apply {
             orientation = if (exp) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))   // (v1247) هامش متساوي ٨dp من الأربع جهات حوالين الصورة
-            val cols = if (th.isLight) intArrayOf(th.card, th.surface) else intArrayOf(Design.mint(0x33), Design.violet(0x33))
-            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, cols).apply { cornerRadius = ui.dp(20).toFloat(); setStroke(ui.dp(1), th.border) }
+            setPadding(ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3))   // (v1872) حشوة من سلّم المسافات — الإطار حوالين الصورة متساوي
+            // (v1872) تدرّج فحمي من الهوية بدل mint/violet — السبيك بيمنع أي لون خارج AMOLED/فحمي/كريمي
+            val cols = if (th.isLight) intArrayOf(th.card, th.surface) else intArrayOf(JT.SURF2, JT.SURF1)
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, cols).apply { cornerRadius = ui.dp(JT.R_LG).toFloat(); setStroke(ui.dp(1), th.border) }
             isClickable = true
             setOnClickListener { markPlayed(hv); playGo(hv) }
         }
-        roundClip(card, 20)
+        roundClip(card, JT.R_LG)
         val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(th.border) }
-        roundClip(iv, 12)   // (v1247) زوايا الصورة مدوّرة (٢٠ − ٨) فالإطار حواليها متساوي
+        roundClip(iv, JT.R_SM)   // (v1872) زوايا الصورة من سلّم الأنصاف
         val info = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(4), ui.dp(8), ui.dp(4)) }
-        info.addView(ui.text("▶ كمّل المشاهدة" + (if (exp) "  ·  وقفت عند " + fmtT(hr.posSec) else ""), 11.5f, th.primary, true))
-        info.addView(ui.text(hv.title, if (exp) 15f else 13.5f, th.text, true).apply { maxLines = if (exp) 2 else 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
+        info.addView(ui.text("▶ كمّل المشاهدة" + (if (exp) "  ·  وقفت عند " + fmtT(hr.posSec) else ""), 12f, th.primary, true))
+        info.addView(ui.text(hv.title, if (exp) 16f else 14.5f, th.text, true).apply { maxLines = if (exp) 2 else 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; background = ui.box(th.border, th.border, 3) }
-        bar.addView(View(act).apply { background = ui.box(th.primary, th.primary, 3) }, LinearLayout.LayoutParams(0, ui.dp(4), hp.toFloat()))
-        bar.addView(View(act), LinearLayout.LayoutParams(0, ui.dp(4), (100 - hp).toFloat()))
-        info.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(4)).apply { topMargin = ui.dp(7) })
+        bar.addView(View(act).apply { background = ui.box(th.primary, th.primary, 3) }, LinearLayout.LayoutParams(0, ui.dp(5), hp.toFloat()))
+        bar.addView(View(act), LinearLayout.LayoutParams(0, ui.dp(5), (100 - hp).toFloat()))
+        info.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(5)).apply { topMargin = ui.dp(JT.S2) })
         if (exp) {
-            card.addView(iv, LinearLayout.LayoutParams(-1, ui.dp(190)))
+            card.addView(iv, LinearLayout.LayoutParams(-1, ui.dp(196)))
             card.addView(info, LinearLayout.LayoutParams(-1, -2))
             loadFrame(hv, hr.posSec, iv)
         } else {
-            card.addView(iv, LinearLayout.LayoutParams(ui.dp(92), ui.dp(64)))
+            card.addView(iv, LinearLayout.LayoutParams(ui.dp(104), ui.dp(72)))
             card.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
             Thumbs.load(act, hv) { b -> if (b != null) iv.setImageBitmap(b) }
         }
-        dashBox.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
+        dashBox.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(JT.S2) })
     }
 
     /** (v469) D3 لوحة البداية: أكمل المشاهدة (من سجل الاستئناف) + آخر المضافات + بلاطات إجراءات سريعة — بتتحدّث بس لما محتواها يتغيّر فعليًا (مفتاح بصمة) عشان التحديث التلقائي كل ١٠ ثوانٍ ما يومضهاش */
@@ -1304,7 +1305,7 @@ class LibraryUi(
     // ===== صف الفولدر =====
     private fun newFolderRow(): View {
         val cb = newCheck()
-        val icon = IconTextView(act).apply { text = "📁"; textSize = 24f; gravity = Gravity.CENTER; background = ui.box(th.surface, th.border, 12) }
+        val icon = IconTextView(act).apply { text = "📁"; textSize = 23f; gravity = Gravity.CENTER; background = ui.box(th.surface, th.border, JT.R_SM) }
         // (v432) صورة أول فيديو/أغنية جوه الفولدر (زي وضع الشبكة) بدل أيقونة 📁 بس — عشان تشوف إيه جواه
         val thumbIv = ImageView(act).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE
@@ -1321,10 +1322,10 @@ class LibraryUi(
         val chev = IconTextView(act).apply { text = "‹"; textSize = 26f; setTextColor(th.muted); gravity = Gravity.CENTER; setPadding(ui.dp(8), 0, ui.dp(4), 0) }
         val fDots = dots { }
         val card = LinearLayout(act).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(10), ui.dp(8), ui.dp(10)); background = ui.box(th.card, th.border, 14)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(11), ui.dp(6), ui.dp(11)); background = ui.box(th.card, th.border, JT.R_MD)
             addView(cb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
-            addView(iconBox, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)))
-            addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(12) })
+            addView(iconBox, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
+            addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(JT.S3) })
             addView(fDots)
             addView(chev)
         }
@@ -1437,8 +1438,8 @@ class LibraryUi(
             addView(dur, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
             addView(tick, FrameLayout.LayoutParams(ui.dp(20), ui.dp(20), Gravity.TOP or Gravity.START).apply { setMargins(ui.dp(4), ui.dp(4), 0, 0) })
         }
-        val title = ui.text("", 14f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
-        val meta = ui.text("", 11f, th.muted).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
+        val title = ui.text("", 14.5f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+        val meta = ui.text("", 11.5f, th.muted).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
         val state = ui.text("", 11f, th.primary).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
         val vBadge = newBadge()
         val vChip = tgtChip()
@@ -1457,9 +1458,9 @@ class LibraryUi(
         }
         val vcb = newCheck()
         val card = LinearLayout(act).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(2), ui.dp(8), ui.dp(4), ui.dp(8)); background = ui.box(th.card, th.border, 12)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(10), ui.dp(6), ui.dp(10)); background = ui.box(th.card, th.border, JT.R_MD)
             addView(vcb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
-            addView(thumb, LinearLayout.LayoutParams(ui.dp(if (audio) 72 else 128), ui.dp(72)))
+            addView(thumb, LinearLayout.LayoutParams(ui.dp(if (audio) 72 else 132), ui.dp(if (audio) 72 else 74)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
             addView(vPlay, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(2) })
             addView(vDots)
