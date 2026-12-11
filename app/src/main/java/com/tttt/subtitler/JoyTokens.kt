@@ -43,7 +43,7 @@ object JT {
     const val M_PAGE = 290            // انتقال صفحة
 
     /** (v1869) إعداد «تقليل الحركة» — لما يتشغّل مدد الحركة تبقى صفر (مفيش حركة غير ضرورية) */
-    fun reduce(): Boolean = try { Cfg.str("ui_reduce_motion", "0") == "1" } catch (_: Throwable) { false }
+    fun reduce(): Boolean = try { Cfg.bool("reduce_motion", false) } catch (_: Throwable) { false }   // نفس مفتاح «تقليل الحركة» الموجود في المظهر (v1409)
 
     /** مدة الحركة الفعلية بعد احترام «تقليل الحركة» */
     fun dur(ms: Int): Long = if (reduce()) 0L else ms.toLong()
