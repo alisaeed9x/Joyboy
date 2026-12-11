@@ -1,0 +1,9 @@
+# id	file	search	replace	test-class	expected-test-method
+M1	app/src/main/java/com/tttt/subtitler/Recents.kt	return "yt:" + it	return "ytx:" + it	devtests.safetytest.RecentsKeyTest	يوتيوب_من_اللينك_بيطلع_مفتاح_معرف_الفيديو
+M2	app/src/main/java/com/tttt/subtitler/Recents.kt	listOf("v", "id", "docid", "vid", "video_id")	listOf("v", "id", "docid", "vid", "video_id", "token")	devtests.safetytest.RecentsKeyTest	لينك_عادي_بيطلع_مفتاح_يو_ار_ال_منظف
+M3	app/src/main/java/com/tttt/subtitler/Recents.kt	return "uri:" + r.uri	return "file:" + r.uri	devtests.safetytest.RecentsKeyTest	الملف_المحلي_بيطلع_مفتاح_يو_ار_اي
+M4	app/src/main/java/com/tttt/subtitler/Sniffer.kt	p.endsWith(".m3u8") -> "HLS"	p.endsWith(".m3u8") -> "M3U8"	devtests.safetytest.SniffKindTest	امتداد_ام_ثري_يو_ثمانية_بيطلع_HLS
+M5	app/src/main/java/com/tttt/subtitler/Sniffer.kt	u.contains("videoplayback") -> "YT"	u.contains("videoplaybackXYZ") -> "YT"	devtests.safetytest.SniffKindTest	رابط_فيديو_بلاي_باك_بيطلع_YT
+M6	app/src/main/java/com/tttt/subtitler/Core.kt	is String -> v == "1" || v.equals("true", true)	is String -> false	devtests.safetytest.CfgCodecTest	بول_من_نص_واحد_صح
+M7	app/src/main/java/com/tttt/subtitler/Core.kt	is Boolean -> if (v) "1" else "0"	is Boolean -> if (v) "true" else "false"	devtests.safetytest.CfgCodecTest	نص_من_بول_بيطلع_واحد_أو_صفر
+M8	app/src/main/java/com/tttt/subtitler/Core.kt	is Number -> v.toInt() != 0	is Number -> v.toInt() > 0	devtests.safetytest.CfgCodecTest	بول_من_رقم_أي_قيمة_غير_الصفر_صح

@@ -1,0 +1,2 @@
+# سجل تنفيذ الطفرات — كل صف بيتكتب لما طفرة تتنفذ فعلًا. ممنوع تسجيل PASS من غير تنفيذ.
+# id	file	sha256_before	sha256_after_mutation	command	exit_code	failed_test	verdict	date	note
