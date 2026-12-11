@@ -148,9 +148,27 @@ object Thumbs {
     }
 
     /** (v295) غلاف أغنية للقايمة: الصورة المدمجة جوه الملف الأول، وبعدها اللي الموبايل فهرسه (cover.jpg…). أوفلاين بالكامل */
+    private fun trackArtFile(ctx: Context, id: Long) = java.io.File(java.io.File(ctx.applicationContext.filesDir, "trackart").apply { mkdirs() }, "$id.jpg")
+    /** غلاف أغنية اتجاب للمشغّل (مدمج/نت/يوتيوب) بيتحفظ على القرص بمعرّف الأغنية عشان صفوف القايمة تعرض نفس الغلاف */
+    fun saveTrackArt(ctx: Context, id: Long, b: Bitmap, uri: String) {
+        try {
+            java.io.FileOutputStream(trackArtFile(ctx, id)).use { b.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            synchronized(failed) { failed.remove(uri) }
+            cache.remove(uri)
+        } catch (e: Throwable) { LogStore.err("Thumbs:saveTrackArt", e) }
+    }
     private fun decodeAudio(ctx: Context, v: VideoItem): Bitmap? {
         // (v298) الأغنية اتعرّف عليها/اتسمّت: الغلاف الحقيقي (اللي المشغّل بيعرضه) بدل الصورة المدمجة (غالبًا لوجو موقع)
         try { SongId.override(v.id)?.let { (tt, aa) -> if (tt.isNotBlank()) Poster.cachedBitmap(ctx, tt, aa)?.let { return it } } } catch (_: Throwable) {}
+        try {   // الغلاف اللي المشغّل جابه للأغنية دي (محفوظ بمعرّفها)
+            val tf = trackArtFile(ctx, v.id)
+            if (tf.exists()) {
+                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(tf.path, o)
+                var ss = 1; while (o.outWidth / ss > 300 || o.outHeight / ss > 300) ss *= 2
+                android.graphics.BitmapFactory.decodeFile(tf.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = ss })?.let { return it }
+            }
+        } catch (_: Throwable) {}
         val u = Uri.parse(v.uri)
         val r = MediaMetadataRetriever()
         try {

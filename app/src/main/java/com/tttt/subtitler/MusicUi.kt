@@ -1233,6 +1233,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 } catch (_: Throwable) {}
             }
             if (b != null) try { FaceFocus.compute(b) } catch (_: Throwable) {}
+            if (b != null) try { Thumbs.saveTrackArt(act, t.id, b, t.uri) } catch (_: Throwable) {}   // نفس الغلاف يظهر في صف الأغنية بالقايمة
             act.runOnUiThread {
                 if (gotMeta) try { refreshNow() } catch (_: Throwable) {}
                 artLoading.remove(k)
