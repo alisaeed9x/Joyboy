@@ -149,6 +149,7 @@ object Thumbs {
 
     /** (v295) غلاف أغنية للقايمة: الصورة المدمجة جوه الملف الأول، وبعدها اللي الموبايل فهرسه (cover.jpg…). أوفلاين بالكامل */
     private fun trackArtFile(ctx: Context, id: Long) = java.io.File(java.io.File(ctx.applicationContext.filesDir, "trackart").apply { mkdirs() }, "$id.jpg")
+    fun hasTrackArt(ctx: Context, id: Long): Boolean = try { trackArtFile(ctx, id).exists() } catch (_: Throwable) { false }
     /** غلاف أغنية اتجاب للمشغّل (مدمج/نت/يوتيوب) بيتحفظ على القرص بمعرّف الأغنية عشان صفوف القايمة تعرض نفس الغلاف */
     fun saveTrackArt(ctx: Context, id: Long, b: Bitmap, uri: String) {
         try {

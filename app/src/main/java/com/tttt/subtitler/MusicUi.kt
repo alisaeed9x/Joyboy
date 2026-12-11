@@ -1243,6 +1243,26 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             }
         }.apply { isDaemon = true }.start()
     }
+    private val artPrefetchOn = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** يجيب أغلفة كل الأغاني اللي لسه مالهاش غلاف محفوظ (بنفس مسار الميني بلاير) في الخلفية: Wi‑Fi بس، طلب كل نص ثانية، ويقف لو الشاشة اتقفلت.
+     *  الأغلفة بتتحفظ في filesDir/trackart (بتفضل بعد تحديث التطبيق)، والأغاني الجديدة بتتجاب في أول مرة تتفتح فيها الموسيقى بعد الإضافة. */
+    private fun prefetchArts() {
+        if (!artPrefetchOn.compareAndSet(false, true)) return
+        Thread {
+            try {
+                val cm = act.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                for (t in allTracks().toList()) {
+                    if (act.isDestroyed || act.isFinishing) break
+                    if (cm == null || cm.isActiveNetworkMetered || cm.activeNetwork == null) break   // داتا موبايل أو مفيش نت: نوقف ونحاول تاني في التحميل الجاي
+                    if (YtAudio.isRemote(t.uri) || Thumbs.hasTrackArt(act, t.id)) continue
+                    val b = try { fetchArt(t, true) } catch (_: Throwable) { null }
+                    if (b != null) Thumbs.saveTrackArt(act, t.id, b, t.uri)
+                    try { Thread.sleep(500L) } catch (_: InterruptedException) { break }
+                }
+            } catch (e: Throwable) { LogStore.err("Music:prefetchArts", e) }
+            finally { artPrefetchOn.set(false) }
+        }.apply { isDaemon = true }.start()
+    }
     private fun forgetArt(t: Track) { artCache.remove(t.uri); artNone.remove(t.uri); tintDone = false }
     /** (v344) الغلاف المحمّل للأغنية (للمشغّل المصغّر العايم) */
     fun artBitmap(t: Track): android.graphics.Bitmap? = artCache.get(t.uri)
@@ -1390,6 +1410,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     /** ريفريش (الزرار فوق أو السحب): يمسح الكاش ويفحص من الأول */
     fun reload(full: Boolean = false) {
         MusicScan.invalidate(); started = true
+        h.postDelayed({ try { prefetchArts() } catch (_: Throwable) {} }, 6000L)   // أغاني اتضافت: نجيب أغلفتها
         if (full) { Thumbs.clear(); lib.showScanning() }
         load()
     }
@@ -1524,6 +1545,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // دلوقتي بتقعد فوق الكروم بالظبط، ونفس الرقم جاي من مالك واحد: MtFloat.chromeBottom.
         lib.useChromeInset = false   // (v1868) الحشوة بقت من liftMini (الكبسولة بتاخد مكانها فوق الكروم)
         miniBar.post { liftMini() }
+        h.postDelayed({ try { prefetchArts() } catch (_: Throwable) {} }, 8000L)   // بعد ما الشاشة تستقر
         try { MtFloat.barOf(act)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> liftMini() } } catch (e: Throwable) { LogStore.err("Music:miniHook", e) }
         root.addView(body, FrameLayout.LayoutParams(-1, -1))
         root.addView(miniBar, FrameLayout.LayoutParams(-1, ui.dp(62), Gravity.BOTTOM).apply { setMargins(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) })   // طبقة فوق القايمة (مش صف تحتها): القايمة بتكمّل ورا الميني بلاير والكروم من غير شريط أسود

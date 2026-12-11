@@ -9664,7 +9664,10 @@ open class PlayerActivity : Activity(), Host {
             val old = Recents.load(this) ?: throw IllegalStateException("recent.json تالف — مش بنكتب فوقه")
             val prev = old.firstOrNull { it.id == vid }
             val ready = ::engine.isInitialized && engineReady
-            val r = Recent(vid, (if (uri == null) intent.getStringExtra("title")?.takeIf { it.isNotBlank() } else null) ?: Recents.titleOf(vid), url ?: "", uri?.toString() ?: "", (if (finishedMark) 0.0 else cur / 1000.0), durMs / 1000.0, if (ready) engine.subs.size else (prev?.subs ?: 0), if (ready) engine.coveredSec() else (prev?.coverSec ?: 0.0), System.currentTimeMillis())
+            // أثناء تبديل الفيديو جوه نفس الشاشة (openYtPageVideo) الـintent بيتغيّر (ytid + title) قبل ما vid يتحدّث — الحفظ التلقائي وقتها كان بيكتب عنوان الفيديو الجديد على الفيديو القديم (عنوانين متكررين في آخر المشغّلة)
+            val intYt = intent.getStringExtra("ytid")?.takeIf { it.length == 11 }
+            val titleFresh = intYt == null || vid == "yt:$intYt"
+            val r = Recent(vid, (if (uri == null && titleFresh) intent.getStringExtra("title")?.takeIf { it.isNotBlank() } else null) ?: Recents.titleOf(vid), url ?: "", uri?.toString() ?: "", (if (finishedMark) 0.0 else cur / 1000.0), durMs / 1000.0, if (ready) engine.subs.size else (prev?.subs ?: 0), if (ready) engine.coveredSec() else (prev?.coverSec ?: 0.0), System.currentTimeMillis())
             Recents.save(this, Recents.upsert(old, r, 300))
             }
             // (v570) لينك مش يوتيوب (جاي من المتصفح): نحفظ مصغّرة من الفيديو الشغّال مرة واحدة عشان تظهر في «آخر المشغّلة» (بس من خيط خلفي — PixelCopy)
