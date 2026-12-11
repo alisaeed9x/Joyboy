@@ -1294,13 +1294,15 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun liftMini() {
         try {
             val chrome = try { MtFloat.chromeBottom(act) } catch (_: Throwable) { 0 }
+            val gearPad = try { PageGear.floatPad(act) } catch (_: Throwable) { 0 }
             val shown = miniBar.visibility == View.VISIBLE
-            val lp = miniBar.layoutParams as? LinearLayout.LayoutParams
-            if (lp != null) {
-                val m = (if (shown) ui.dp(8) + chrome else ui.dp(8))
-                if (lp.bottomMargin != m) { lp.bottomMargin = m; miniBar.layoutParams = lp }
-            }
-            lib.bottomInset = if (shown) ui.dp(10) else chrome
+            // الميني بلاير لازق فوق كبسولة الميديا مباشرة (من غير مكان ⚙️ بينهم)، و⚙️ بتطلع فوقه
+            val m = ui.dp(8) + (chrome - gearPad).coerceAtLeast(0)
+            val lp = miniBar.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null && lp.bottomMargin != m) { lp.bottomMargin = m; miniBar.layoutParams = lp }
+            val gearUp = if (shown) ((m + ui.dp(62) + ui.dp(6)) - ((try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }) + ui.dp(8))).coerceAtLeast(0) else 0
+            try { PageGear.setExtraLift(act, gearUp) } catch (_: Throwable) {}
+            lib.bottomInset = if (shown) m + ui.dp(62) + ui.dp(8) + gearPad else chrome
         } catch (e: Throwable) { LogStore.err("Music:liftMini", e) }
     }
     private fun updateMiniFill(frac: Float) {
@@ -1517,13 +1519,13 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         miniPlay.setOnClickListener { toggle() }
         miniNext.setOnClickListener { step(1) }
         miniBar.setOnClickListener { showFull() }
-        body.addView(miniBar, LinearLayout.LayoutParams(-1, ui.dp(62)).apply { setMargins(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) })
         // (v1868 — بطلب علي) الكبسولة الصغيرة كانت ملزوقة 8dp تحت الصفحة فبتقع ورا الكروم العايم (كبسولة فيديوهات/موسيقى + الشريط السفلي).
         // دلوقتي بتقعد فوق الكروم بالظبط، ونفس الرقم جاي من مالك واحد: MtFloat.chromeBottom.
         lib.useChromeInset = false   // (v1868) الحشوة بقت من liftMini (الكبسولة بتاخد مكانها فوق الكروم)
         miniBar.post { liftMini() }
         try { MtFloat.barOf(act)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> liftMini() } } catch (e: Throwable) { LogStore.err("Music:miniHook", e) }
         root.addView(body, FrameLayout.LayoutParams(-1, -1))
+        root.addView(miniBar, FrameLayout.LayoutParams(-1, ui.dp(62), Gravity.BOTTOM).apply { setMargins(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) })   // طبقة فوق القايمة (مش صف تحتها): القايمة بتكمّل ورا الميني بلاير والكروم من غير شريط أسود
         MusicEngine.loadPrefs()
         // (v342) بوابة المحرك للكلمات: إشعار «أيوه/لا» فوق الشاشة، ولو ما حدش رد خلال 5 ثواني = لا
         LyricsEngine.aiGate = { why ->

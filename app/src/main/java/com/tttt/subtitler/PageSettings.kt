@@ -35,11 +35,14 @@ class PageGear(private val act: Activity, host: FrameLayout, private val anchor:
         /** (v1473) المكتبة في وضع التحديد: الكبسولة تتخبّى عشان متغطّيش شريط أكشنات التحديد اللي بيظهر فوق الشريط السفلي */
         fun selectionMode(act: Activity, on: Boolean) { inst[act]?.let { if (it.selMode != on) { it.selMode = on; it.apply() } } }
         /** (v1473) حشوة إضافية تحت السكرول بقد الكبسولة الظاهرة — آخر عنصر في الليستة يفضل فوقها خالص مش تحتها */
+        /** رفع إضافي للكبسولة ⚙️ (px) — صفحة الموسيقى بتحطها فوق الميني بلاير بدل ما تقعد بينه وبين كبسولة الميديا */
+        fun setExtraLift(act: Activity, px: Int) { inst[act]?.let { if (it.extraLift != px) { it.extraLift = px; it.reposition() } } }
         fun floatPad(act: Activity): Int { val g = inst[act] ?: return 0; return if (g.view.visibility == View.VISIBLE) g.view.height + g.padGap else 0 }
     }
     private var page: String? = null
     private var selMode = false
     private val padGap = ui.dp(12)
+    private var extraLift = 0
     /** بيتخبّى وقت مشغّل الموسيقى الكامل */
     var hidden = false
         set(v) { field = v; apply() }
@@ -80,6 +83,7 @@ class PageGear(private val act: Activity, host: FrameLayout, private val anchor:
             // (v910) الشريط الزجاجي العايم له حشو 6dp + هامش 12dp تحت (والـlift جواه أصلًا): لازم نقعد فوق الزجاج كله مش فوق الأزرار بس، وإلا الكبسولة تستخبّى وراه
             val fb = MtFloat.barTop(act)
             if (fb > 0) bm = fb + ui.dp(8)
+            bm += extraLift
         }
         // (v1049) ألسنة التلفزيون واقفة على الحافة اليمين (عرضها 40dp): لو ظاهرة الكبسولة تبعد عنها أفقيًا
         if (!rail && TvModeFab.edgeTabsShown(act)) rm = maxOf(rm, ui.dp(48))

@@ -337,7 +337,7 @@ class LibraryUi(
             padApplied = v
             listV.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16) + v)
             (resumeBtn.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-                lp.bottomMargin = ui.dp(24) + v; resumeBtn.layoutParams = lp
+                lp.bottomMargin = ui.dp(24) + (if (MtFloat.barOf(act) != null) 0 else bottomInset); resumeBtn.layoutParams = lp   // الرفع فوق الكروم العايم بيتم بـtranslationY من MtFloat (LIFT_TAG) — إضافة ارتفاع الكروم هنا كانت بترفعه مرتين
             }
         } catch (e: Throwable) { LogStore.err("Lib:inset", e) }
     }
@@ -394,6 +394,7 @@ class LibraryUi(
         while (ck != null) { Cfg.put(K + "lib_last_f:" + ck, v.uri); ck = nodeIdx[ck]?.parentKey }   // (v299) زرار الاستكمال جوه فولدرات التوزيع الذكي
     }
     private fun updateResume() {
+        if (audio) { resumeBtn.visibility = View.GONE; return }   // صفحة الموسيقى: زرار «كمّل آخر فيديو» مالوش لازمة هنا
         val cf = curFolder
         // (v1851 — بطلب علي) على الرئيسية: الزرار بيفتح أحدث حاجة اتشغّلت بأي نوع (يوتيوب/متصفح/محلي)،
         // مش آخر ملف محلي. جوه فولدر بيفضل «كمّل آخر فيديو في الفولدر ده» زي ما هو.
