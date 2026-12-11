@@ -39,7 +39,7 @@ object TrSheetUi {
         val sub = if (light) 0xFF746658.toInt() else 0xFF8E8E8E.toInt()
         val chipBg = if (light) 0xFFFFFFFF.toInt() else 0xFF0E0E0E.toInt()
         val track = if (light) 0xFFFFFDF9.toInt() else 0xFF161616.toInt()
-        val toggleOn = if (light) 0xFF8B6B50.toInt() else 0xFF8B7CFF.toInt()
+        val toggleOn = if (light) 0xFF8B6B50.toInt() else JT.CHAMP.toInt()
         val toggleOff = if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
         val handle = if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
     }

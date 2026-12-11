@@ -23,9 +23,9 @@ import org.json.JSONObject
  */
 object TvLookPad {
     private val BG = 0xFF0F1626.toInt()
-    private val CHIP = 0xFF1B2740.toInt()
-    private val CHIP_LINE = 0xFF2E4066.toInt()
-    private val SEL = 0xFF3B8DFF.toInt()
+    private val CHIP = JT.SURF2
+    private val CHIP_LINE = JT.DIVIDER
+    private val SEL = JT.CHAMP
     private val TITLE = 0xFFF5C26B.toInt()
     private val SUB = 0xFFB0BEC5.toInt()
 
@@ -186,7 +186,7 @@ object TvLookPad {
                     body.addView(TextView(act).apply {
                         text = statusMsg; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
                         setPadding(dp(12), dp(10), dp(12), dp(10))
-                        background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(0xFF2B3A5C.toInt()) }
+                        background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(JT.SURF3) }
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
                 }
                 if (s == null) {
@@ -215,7 +215,7 @@ object TvLookPad {
                     // ----- 🖼 الخلفية -----
                     if (sec("wall", "🖼 الخلفية")) {
                         optChips("tv_wall", listOf("auto" to "تلقائي (Bing + صور)", "bing" to "Bing", "picsum" to "صور عشوائية", "off" to "بدون خلفية"), 2)
-                        body.addView(chip("غيّر الخلفية دلوقتي", false, fill = 0xFF2B4B80.toInt()) { send(JSONObject().put("wallnext", true)) },
+                        body.addView(chip("غيّر الخلفية دلوقتي", false, fill = JT.SURF3) { send(JSONObject().put("wallnext", true)) },
                             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
                         label("بتتغيّر كل:")
                         optChips("tv_wall_sec", listOf("30" to "30 ثانية", "60" to "دقيقة", "300" to "5 دقايق", "900" to "15 دقيقة", "3600" to "ساعة", "0" to "ثابتة"), 3)
@@ -291,10 +291,10 @@ object TvLookPad {
                     body.addView(chip(if (syncOn) "🔄 مزامنة إعدادات الموبايل للتلفزيون: شغّالة (دوس تقفلها)" else "⛔ مزامنة إعدادات الموبايل للتلفزيون: مقفولة (دوس تشغّلها)", syncOn) {
                         Cfg.put("tv_sync_off", if (syncOn) "1" else "0"); render()
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-                    body.addView(chip(if (TvEdit.active()) "↩ ارجع لإعدادات الموبايل (بتعدّل التلفزيون دلوقتي)" else "✏️ عدّل إعدادات التلفزيون المشتركة (ترجمة · شكل الترجمة · صوت) على التلفزيون بس", false, fill = 0xFF2B4B80.toInt()) {
+                    body.addView(chip(if (TvEdit.active()) "↩ ارجع لإعدادات الموبايل (بتعدّل التلفزيون دلوقتي)" else "✏️ عدّل إعدادات التلفزيون المشتركة (ترجمة · شكل الترجمة · صوت) على التلفزيون بس", false, fill = JT.SURF3) {
                         d.dismiss(); if (TvEdit.active()) TvEdit.exit(act) else TvEdit.enter(act)
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-                    body.addView(chip("🔧 افتح إعدادات البرنامج على شاشة التلفزيون", false, fill = 0xFF2B4B80.toInt()) { try { RemoteClient.cmd("open_settings") } catch (_: Throwable) {} },
+                    body.addView(chip("🔧 افتح إعدادات البرنامج على شاشة التلفزيون", false, fill = JT.SURF3) { try { RemoteClient.cmd("open_settings") } catch (_: Throwable) {} },
                         LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
                 }
 

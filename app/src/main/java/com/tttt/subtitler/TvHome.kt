@@ -1651,7 +1651,7 @@ class TvActivity : Activity() {
         val px = ui.dp(iconDp())
         return listOf(
             dockItem(builtinIcon("▶", 0xFFE62117.toInt(), px), "يوتيوب", 0xFFE62117.toInt(), { showYtPage() }),
-            dockItem(builtinIcon("🌐", 0xFF2F80ED.toInt(), px), "المتصفح", 0xFF2F80ED.toInt(), { openBrowser() }))
+            dockItem(builtinIcon("🌐", JT.CHAMP.toInt(), px), "المتصفح", JT.CHAMP.toInt(), { openBrowser() }))
     }
 
     private fun pinnedApps(): List<String> = Cfg.str("tv_pin_apps", "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }
@@ -3087,7 +3087,7 @@ class TvActivity : Activity() {
             // (v630) نفس التطبيقات كبيانات خام عشان كل سكِن يرسمها بشكله
             val items = ArrayList<TvAppItem>()
             items.add(TvAppItem("يوتيوب", builtinIcon("▶", 0xFFE62117.toInt(), px), 0xFFE62117.toInt(), { showYtPage() }))
-            items.add(TvAppItem("المتصفح", builtinIcon("🌐", 0xFF2F80ED.toInt(), px), 0xFF2F80ED.toInt(), { openBrowser() }))
+            items.add(TvAppItem("المتصفح", builtinIcon("🌐", JT.CHAMP.toInt(), px), JT.CHAMP.toInt(), { openBrowser() }))
             ess.forEach { ri ->
                 val pkg = ri.activityInfo.packageName
                 var ref: TvAppItem? = null

@@ -236,8 +236,8 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
             if (durSec > 0.0) {   // (v693) علامات الترجمة: تحت الخط أخضر = مترجم، وفوقه كهرماني/أزرق = لسه هيتغيّر / بيتنقّح
                 strip(c, w, cy + th / 2 + 3f * d, 4f * d, cov, 0xFF22C55E.toInt(), 0x33FFFFFF)
                 if (pend.isNotEmpty()) strip(c, w, cy - th / 2 - 7f * d, 3f * d, pend, 0xFFF59E0B.toInt(), null)
-                if (refine.isNotEmpty()) strip(c, w, cy - th / 2 - 7f * d, 3f * d, refine, 0xFF3B82F6.toInt(), null)
-                if (sent.isNotEmpty()) strip(c, w, cy - th / 2 - 11f * d, 3f * d, sent, 0xFF2DA8FF.toInt(), null)   // (دمج v1081)
+                if (refine.isNotEmpty()) strip(c, w, cy - th / 2 - 7f * d, 3f * d, refine, JT.CHAMP.toInt(), null)
+                if (sent.isNotEmpty()) strip(c, w, cy - th / 2 - 11f * d, 3f * d, sent, JT.CHAMP.toInt(), null)   // (دمج v1081)
             }
             if (isFocused) { p.color = Color.WHITE; c.drawCircle((w * frac).coerceIn(th, w - th), cy, 9f * d, p) }
         }

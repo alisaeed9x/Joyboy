@@ -274,7 +274,7 @@ object TvModeFab {
                 }
                 mn.setOnClickListener { layers[a]?.let { setCap(a, it, false) } }
                 val bar = android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 1000; progress = 0; progressTintList = android.content.res.ColorStateList.valueOf(0xFF4FC3F7.toInt())
+                    max = 1000; progress = 0; progressTintList = android.content.res.ColorStateList.valueOf(JT.CREAM.toInt())
                     progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x44FFFFFF)
                 }
                 val tm = TextView(a).apply { setTextColor(0xFFB8BDC9.toInt()); textSize = 10.5f; text = ""; setPadding(dp(a, 8), 0, 0, 0) }
@@ -313,7 +313,7 @@ object TvModeFab {
                 l.capTab = TextView(a).apply {
                     setTextColor(Color.WHITE); textSize = 18f; includeFontPadding = false; gravity = Gravity.CENTER; text = "▶"
                     contentDescription = "المشغّل المصغّر للفيديو على التلفزيون"; elevation = dp(a, 10).toFloat(); visibility = View.GONE
-                    background = tabBg(a, 0xF07B1FA2.toInt())
+                    background = tabBg(a, 0xF0292929.toInt())
                     setOnClickListener { layers[a]?.let { setCap(a, it, true) } }
                 }
             }
@@ -452,7 +452,7 @@ object TvModeFab {
                 list.size > 1 -> "في " + list.size + " تلفزيونات — توصّل"
                 else -> "وضع التلفزيون"
             }
-            l.btn.background = tabBg(a, 0xF01E6BFF.toInt())
+            l.btn.background = tabBg(a, 0xF0292929.toInt())
         }
         // نبضة خفيفة لما يلاقي تلفزيون جديد (بدل نص «توصّل؟» اللي مابقاش ينفع في دايرة)
         if (prompting && !on) { if (l.btn.animation == null) l.btn.startAnimation(ScaleAnimation(1f, 1.2f, 1f, 1.2f, Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply { duration = 550L; repeatCount = Animation.INFINITE; repeatMode = Animation.REVERSE }) }

@@ -356,7 +356,7 @@ internal object PrayerCard {
             val tp0 = Paint(); tp0.shader = LinearGradient(0f, 0f, 0f, hDp, 0x80000000.toInt(), 0xB0000000.toInt(), Shader.TileMode.CLAMP)
             cv.drawRect(0f, 0f, wDp, hDp, tp0)
             val p1 = txt(WHITE, 15f, true, Paint.Align.CENTER)
-            val p2 = txt(0xFFE3E9F5.toInt(), 11.5f, false, Paint.Align.CENTER)
+            val p2 = txt(JT.TEXT, 11.5f, false, Paint.Align.CENTER)
             cv.drawText(RLM + "⚠ ما قدرتش أجيب المواقيت", wDp / 2f, hDp / 2f - 2f, p1)
             cv.drawText(RLM + "اتأكد من النت ودوس على الويدجت", wDp / 2f, hDp / 2f + 16f, p2)
             cv.restore()
@@ -364,7 +364,7 @@ internal object PrayerCard {
         }
 
         // ألوان الثيم
-        val txtMain = if (dark) WHITE else 0xFF1E293B.toInt()
+        val txtMain = if (dark) WHITE else 0xFF241F1A.toInt()
         val txtSub = if (dark) 0xFFCDBFAE.toInt() else 0xFF64748B.toInt()
         val iconCol = if (dark) 0xFFD4B896.toInt() else 0xFF475569.toInt()
         val panelFill = if (dark) 0xE60E1730.toInt() else 0xF5FFFFFF.toInt()
@@ -421,7 +421,7 @@ internal object PrayerCard {
         cv.drawRect(0f, 0f, wDp, hDp, botP)
 
         // ---------- الهيدر ----------
-        rrect(cv, RectF(wDp - pad - ib, pad, wDp - pad, pad + ib), 9f, 0xCC232D3F.toInt(), 0x33FFFFFF)
+        rrect(cv, RectF(wDp - pad - ib, pad, wDp - pad, pad + ib), 9f, 0xCC222222, 0x33FFFFFF)
         mosque(cv, wDp - pad - ib / 2f, pad + ib / 2f + 1f, ib * 0.62f, WHITE)
         cv.drawText(title, textR, pad + ib * 0.46f, tp)
         pin(cv, textR - 4.5f, pad + ib * 0.80f, 10f, 0xFFFFE9B0.toInt())
@@ -464,7 +464,7 @@ internal object PrayerCard {
 
         // ---------- كارت الصلاة القادمة ----------
         val pr = RectF(px, py0, px + pw, py0 + ph)
-        rrect(cv, pr, 13f, 0xCC1B2432.toInt(), 0x40FFFFFF)
+        rrect(cv, pr, 13f, 0xCC171717, 0x40FFFFFF)
         val pcx = px + pw / 2f
         val prx = px + pw - 10f
         val f = (ph / 66f).coerceIn(0.72f, 1.5f)
@@ -483,7 +483,7 @@ internal object PrayerCard {
         val total = totalFor(nameSz)
         var y = py0 + (ph - total) / 2f
         if (showLabel) {
-            val lp = txt(0xFFD5DEEE.toInt(), 10.5f, false, Paint.Align.RIGHT)
+            val lp = txt(JT.TEXT2, 10.5f, false, Paint.Align.RIGHT)
             cv.drawText(RLM + "الصلاة القادمة", prx, y + 10f, lp)
             y += labelH
         }
@@ -497,7 +497,7 @@ internal object PrayerCard {
         val cdTop = y + nameSz * 0.42f
         if (geo != null) { geo.ok = left > 0L; geo.cx = pcx; geo.top = cdTop; geo.leftMs = left; geo.wDp = wDp; geo.hDp = hDp }
         if (showClk) {
-            val cp2 = txt(0xFFE3E9F5.toInt(), clkSz, false, Paint.Align.CENTER)
+            val cp2 = txt(JT.TEXT, clkSz, false, Paint.Align.CENTER)
             fit(cp2, clkS, pw - 16f)
             cv.drawText(clkS, pcx, cdTop + cdH + clkSz * 1.05f, cp2)
         }

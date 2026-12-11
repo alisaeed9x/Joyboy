@@ -120,7 +120,7 @@ object IrCatalogUi {
             val i = idx ?: return
             banner()
             // (v855) الطريقة الأسهل: جرّب أزرار على جهازك وقول «اشتغل» / «ما اشتغلش» — من غير ما تدوّر على ماركة أو أكواد
-            body.addView(kit.btn("🎯 اظبط الريموت بالتجربة (الأسهل)", 0xFF1D4ED8.toInt(), 15f) { try { d.dismiss() } catch (_: Throwable) {}; IrWizardUi.show(act, startKind, replaceId, onDone) }, kit.lpm(-1, kit.dp(56), 0, 0, 0, 4))
+            body.addView(kit.btn("🎯 اظبط الريموت بالتجربة (الأسهل)", JT.CHAMP, 15f) { try { d.dismiss() } catch (_: Throwable) {}; IrWizardUi.show(act, startKind, replaceId, onDone) }, kit.lpm(-1, kit.dp(56), 0, 0, 0, 4))
             body.addView(kit.text("أو اختار بنفسك لو عارف الماركة والموديل:", 11.5f, IrUiKit.MUTED, false, Gravity.CENTER), kit.lpm(-1, -2, 0, 0, 0, 6))
             // اقتراح من ماركة التلفزيون المقترن (من /ping) لو معروفة
             val mfr = IrTv.tvMfr(act)
@@ -138,7 +138,7 @@ object IrCatalogUi {
             grid(listOf(
                 tile("ماركات تانية", "الأكتر ريموتات", IrUiKit.CARD2) { go { brandsScreen("other", "ماركات تانية") } },
                 tile("كل الماركات", "${i.brands("tv").size} ماركة", IrUiKit.CARD2) { go { brandsScreen("all", "كل الماركات") } },
-                tile("🛰 ريسيفر ساتلايت", "${sat.size} ماركة", 0xFF4A3A7C.toInt()) { go { brandsScreen("sat", "🛰 ريسيفر ساتلايت") } }), 104)
+                tile("🛰 ريسيفر ساتلايت", "${sat.size} ماركة", JT.SURF3) { go { brandsScreen("sat", "🛰 ريسيفر ساتلايت") } }), 104)
             val n = IrProfiles.db(act).profiles.size
             body.addView(kit.text(if (n == 0) "لسه مفيش ريموتات محفوظة." else "محفوظ عندك $n ريموت — «📚 ريموتاتي» فوق.", 12f, IrUiKit.MUTED, false, Gravity.CENTER), kit.lpm(-1, -2, 0, 14, 0, 14))
         }

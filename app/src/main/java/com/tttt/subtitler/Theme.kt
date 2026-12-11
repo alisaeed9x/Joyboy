@@ -144,8 +144,8 @@ object Design {
     }
     private fun al(c: Int, a: Int): Int = (a shl 24) or (c and 0x00FFFFFF)
     /** اللون المميّز الأول (فانيلا: نعناعي · ماتيريال: primary بتاع الثيم) بشفافية a (0..255) */
-    fun mint(a: Int): Int = if (isMaterial() || hasAccent()) al(Themes.current().primary, a) else al(0x8B7CFF, a)
-    fun violet(a: Int): Int = if (isMaterial() || hasAccent()) al(Themes.current().accent, a) else al(0xE6D8C5, a)
+    fun mint(a: Int): Int = if (isMaterial() || hasAccent()) al(Themes.current().primary, a) else al(JT.CHAMP, a)   // (v1869) كان بنفسجي 0x8B7CFF — بقى شامبين
+    fun violet(a: Int): Int = if (isMaterial() || hasAccent()) al(Themes.current().accent, a) else al(JT.CREAM, a)   // (v1869) كريمي
 }
 
 object Themes {

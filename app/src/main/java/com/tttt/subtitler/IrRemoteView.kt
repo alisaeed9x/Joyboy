@@ -16,9 +16,9 @@ import android.widget.TextView
  */
 class IrUiKit(val act: Activity) {
     companion object {
-        const val BG = 0xFF0F1830.toInt(); const val CARD = 0xFF14203A.toInt(); const val CARD2 = 0xFF1E2A44.toInt()
-        const val STROKE = 0xFF2B3C60.toInt(); const val BLUE = 0xFF2563EB.toInt(); const val GREEN = 0xFF0F7B4A.toInt()
-        const val RED = 0xFFC62828.toInt(); const val MUTED = 0xFFB8BDC9.toInt(); const val SOFT = 0xFF8FA3C7.toInt(); const val AMBER = 0xFFFFB74D.toInt()
+        const val BG = JT.BG; const val CARD = JT.SURF1; const val CARD2 = JT.SURF2   // (v1869) هوية علي
+        const val STROKE = JT.DIVIDER; const val BLUE = JT.CHAMP; const val GREEN = 0xFF0F7B4A.toInt()
+        const val RED = 0xFFC62828.toInt(); const val MUTED = JT.TEXT2; const val SOFT = 0xFF8A8578.toInt(); const val AMBER = 0xFFFFB74D.toInt()
     }
     val dm = act.resources.displayMetrics
     fun dp(v: Int) = (v * dm.density).toInt()
@@ -61,8 +61,8 @@ object IrRemoteView {
     }
 
     private fun fillOf(k: String): Int = when (k) {
-        "POWER" -> 0xFFC62828.toInt(); "OK", "SEL", "ENTER" -> 0xFF1D4ED8.toInt(); "RED" -> 0xFFD32F2F.toInt(); "GREEN" -> 0xFF2E7D32.toInt()
-        "YELLOW" -> 0xFFF9A825.toInt(); "BLUE" -> 0xFF1565C0.toInt(); else -> 0xFF26324F.toInt()
+        "POWER" -> 0xFFC62828.toInt(); "OK", "SEL", "ENTER" -> JT.CHAMP; "RED" -> 0xFFD32F2F.toInt(); "GREEN" -> 0xFF2E7D32.toInt()
+        "YELLOW" -> 0xFFF9A825.toInt(); "BLUE" -> 0xFF1565C0.toInt(); else -> JT.SURF3
     }
 
     /**
@@ -75,7 +75,7 @@ object IrRemoteView {
         val used = HashSet<String>()
         val body = kit.vbox().apply {
             layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_HORIZONTAL
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1B2540.toInt(), 0xFF0B1226.toInt())).apply { cornerRadius = kit.dp(30).toFloat(); setStroke(kit.dp(2), 0xFF34507A.toInt()) }
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(JT.SURF2, JT.SURF1)).apply { cornerRadius = kit.dp(30).toFloat(); setStroke(kit.dp(2), JT.DIVIDER) }
             setPadding(kit.dp(12), kit.dp(16), kit.dp(12), kit.dp(18))
         }
         val bw = minOf(kit.widthDp - 24, 380)
@@ -118,7 +118,7 @@ object IrRemoteView {
         if (full || listOf("UP", "DOWN", "LEFT", "RIGHT", "OK", "SEL", "ENTER").any { it in keys }) {
             section("التنقل")
             val size = kit.dp(minOf(bw - 24, 250))
-            val ring = FrameLayout(kit.act).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF0F3441.toInt()); setStroke(kit.dp(2), 0xFF2CC4D2.toInt()) } }
+            val ring = FrameLayout(kit.act).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(JT.SURF2); setStroke(kit.dp(2), JT.CHAMP) } }
             val b = size / 3
             fun nav(k: String, gx: Int, gy: Int, grav: Int) {
                 val has = k in keys
@@ -126,7 +126,7 @@ object IrRemoteView {
                 if (has) used.add(k)
                 val v = TextView(kit.act).apply {
                     text = labelOf(k); textSize = 22f; setTextColor(if (has) Color.WHITE else 0x44FFFFFF); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD; includeFontPadding = false; contentDescription = if (has) k else "$k (مش موجود)"
-                    if (has) kit.clickable(this, kit.shape(if (k == "OK" || k == "SEL" || k == "ENTER") 0xFF1D4ED8.toInt() else 0xFF0B2338.toInt(), 28, 0xFF2F6A8C.toInt()))
+                    if (has) kit.clickable(this, kit.shape(if (k == "OK" || k == "SEL" || k == "ENTER") JT.CHAMP else JT.SURF1, 28, JT.DIVIDER))
                     { onKey(this, k) } else background = kit.shape(0x14FFFFFF, 28, 0x14FFFFFF)
                 }
                 ring.addView(v, FrameLayout.LayoutParams(b, b, grav).apply { setMargins(gx * kit.dp(2), gy * kit.dp(2), 0, 0) })
@@ -144,7 +144,7 @@ object IrRemoteView {
             section("الصوت والقنوات")
             val r = kit.hbox().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR }
             fun pill(a: String, bK: String, title: String): View {
-                val col = kit.vbox().apply { gravity = Gravity.CENTER; background = kit.shape(0xFF14203A.toInt(), 26, 0xFF2B3C60.toInt()); setPadding(kit.dp(4), kit.dp(6), kit.dp(4), kit.dp(6)) }
+                val col = kit.vbox().apply { gravity = Gravity.CENTER; background = kit.shape(JT.SURF1, 26, JT.DIVIDER); setPadding(kit.dp(4), kit.dp(6), kit.dp(4), kit.dp(6)) }
                 col.addView(key(a, 54, 18f)); col.addView(kit.text(title, 10f, IrUiKit.SOFT, false, Gravity.CENTER), kit.lp(-2, -2)); col.addView(key(bK, 54, 18f))
                 return col
             }

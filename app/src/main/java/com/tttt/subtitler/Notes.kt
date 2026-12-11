@@ -10,7 +10,7 @@ import android.widget.TextView
 
 /** (v1260) عرض ملاحظات الإصدار: كل بند مرقّم في سطره وعليه كبسولة ملوّنة (ميزة جديدة/ميزة أخضر · تحسين/تعديل أزرق · حذف أحمر · إصلاح برتقالي)، وقسم «ملاحظات» في الآخر. صيغة البند: «1. [إصلاح] النص». (v1328) «ميزة» و«تحسين» بقوا بادجات ملونة زي «إصلاح» بالظبط (بطلب علي) */
 object Notes {
-    private val chips = linkedMapOf("ميزة جديدة" to 0xFF2E9E5B.toInt(), "ميزة" to 0xFF2E9E5B.toInt(), "تعديل" to 0xFF2F7FE0.toInt(), "تحسين" to 0xFF2F7FE0.toInt(), "حذف" to 0xFFD9453D.toInt(), "إصلاح" to 0xFFF08A24.toInt())   // (v1328) كل أنواع البنود بتطلع بادج ملوّن مش «إصلاح» بس
+    private val chips = linkedMapOf("ميزة جديدة" to 0xFF2E9E5B.toInt(), "ميزة" to 0xFF2E9E5B.toInt(), "تعديل" to JT.CHAMP.toInt(), "تحسين" to JT.CHAMP.toInt(), "حذف" to 0xFFD9453D.toInt(), "إصلاح" to 0xFFF08A24.toInt())   // (v1328) كل أنواع البنود بتطلع بادج ملوّن مش «إصلاح» بس
     private val itemRe = Regex("^(\\d+)[.)]\\s+(.*)$")
     private val chipRe = Regex("^\\[([^\\]]+)]\\s*(.*)$")
 

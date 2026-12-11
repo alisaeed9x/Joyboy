@@ -37,7 +37,7 @@ object IrProfilesUi {
             root.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(list) }, kit.lpm(-1, 0, 0, 8, 0, 0, 1f))
             // (v855) الإضافة بالتجربة (اشتغل / ما اشتغلش) أولًا — والكتالوج (ماركة ← موديل) لسه موجود جوّاها وفي الزرار التاني
             root.addView(kit.btn("🎯 إضافة ريموت بالتجربة — تلفزيون", IrUiKit.BLUE, 15f) { IrWizardUi.show(act, "tv") { fill() } }, kit.lpm(-1, kit.dp(48), 0, 6, 0, 0))
-            root.addView(kit.btn("🎯 إضافة ريموت بالتجربة — ريسيفر ساتلايت", 0xFF4A3A7C.toInt(), 15f) { IrWizardUi.show(act, "sat") { fill() } }, kit.lpm(-1, kit.dp(48), 0, 6, 0, 0))
+            root.addView(kit.btn("🎯 إضافة ريموت بالتجربة — ريسيفر ساتلايت", JT.SURF3, 15f) { IrWizardUi.show(act, "sat") { fill() } }, kit.lpm(-1, kit.dp(48), 0, 6, 0, 0))
             root.addView(kit.btn("📚 اختيار بالماركة والموديل", IrUiKit.CARD2, 13f) { IrCatalogUi.show(act, null, "tv") { fill() } }, kit.lpm(-1, kit.dp(42), 0, 6, 0, 0))
             d.setContentView(root)
             d.setOnKeyListener { _, k, e -> if (k == KeyEvent.KEYCODE_BACK && e.action == KeyEvent.ACTION_UP) { close(); true } else false }

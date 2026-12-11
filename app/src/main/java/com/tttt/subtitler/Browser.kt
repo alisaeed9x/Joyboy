@@ -1067,18 +1067,18 @@ class BrowserActivity : Activity() {
         try {
             content.setBackgroundColor(bg)
             topBarV?.setBackgroundColor(if (on) PRIV_BG else 0x00000000)
-            for (b in barBtns) b.setTextColor(if (on) 0xFFF3E5F5.toInt() else th.text)
+            for (b in barBtns) b.setTextColor(if (on) JT.CREAM.toInt() else th.text)
             // (v923) شريط الرابط: كان كلام أسود على بنفسجي — في المخفي نص فاتح وخلفية شفافة فاتحة (وحتى وهو في فوكس)
             if (::addr.isInitialized) {
                 addr.imeOptions = if (on) (EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) else EditorInfo.IME_ACTION_GO   // (v1188) المتخفي: الكيبورد ما يحفظش اللي بتبحث عنه
                 addr.inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI or android.text.InputType.TYPE_CLASS_TEXT or (if (on) android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS else 0)
                 addr.setTextColor(if (on) 0xFFFFFFFF.toInt() else th.text)
-                addr.setHintTextColor(if (on) 0xFFD1B3E0.toInt() else th.muted)
-                addr.highlightColor = if (on) 0x66CE93D8 else addr.highlightColor
-                addr.background = if (on) ui.box(0x33FFFFFF, 0x66E1BEE7, 10) else ui.box(th.surface, th.border, 10)
-                addr.setOnFocusChangeListener { v, f -> v.background = if (privLook) ui.box(0x33FFFFFF, if (f) 0xFFE1BEE7.toInt() else 0x66E1BEE7, 10) else ui.box(th.surface, if (f) th.primary else th.border, 10) }
+                addr.setHintTextColor(if (on) JT.TEXT2.toInt() else th.muted)
+                addr.highlightColor = if (on) 0x66C9AE82 else addr.highlightColor
+                addr.background = if (on) ui.box(0x33FFFFFF, 0x66C9AE82, 10) else ui.box(th.surface, th.border, 10)
+                addr.setOnFocusChangeListener { v, f -> v.background = if (privLook) ui.box(0x33FFFFFF, if (f) JT.CHAMP.toInt() else 0x66C9AE82, 10) else ui.box(th.surface, if (f) th.primary else th.border, 10) }
             }
-            if (::tabsB.isInitialized) tabsB.background = ui.box(0x00000000, if (on) 0xFFE1BEE7.toInt() else th.text, 6)
+            if (::tabsB.isInitialized) tabsB.background = ui.box(0x00000000, if (on) JT.CHAMP.toInt() else th.text, 6)
             gatesNav?.tint(if (on) PRIV_BG else null)
             window.statusBarColor = bg; window.navigationBarColor = bg
             if (android.os.Build.VERSION.SDK_INT >= 23) {
@@ -1112,7 +1112,7 @@ class BrowserActivity : Activity() {
         else if (!t.loaded) { t.loaded = true; if (t.url.isNotBlank()) loadIn(w, t, t.url) }
         showUrl(t.url, true); updateNav(); updateProgress(); updateStar(); refreshTabsCount(); closeFind()
         addr.hint = if (t.priv) "🕶 متخفي — رابط الموقع / كلمة بحث" else "رابط الموقع / كلمة بحث"
-        tabsB.setTextColor(if (t.priv) 0xFFE1BEE7.toInt() else th.text)
+        tabsB.setTextColor(if (t.priv) JT.CHAMP.toInt() else th.text)
         applyPrivLook(t.priv)   // (v848)
         if (t.priv && privLocked) showPrivLock() else hidePrivLock()   // (v1016)
         endPanicCover()
@@ -1257,7 +1257,7 @@ class BrowserActivity : Activity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         col.addView(IconTextView(this).apply { text = "🔒 المتصفح المخفي مقفول"; textSize = 20f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD })
         col.addView(IconTextView(this).apply { text = "شغلك لسه مفتوح زي ما سيبته"; textSize = 13f; setTextColor(0xFFB0B0B0.toInt()); gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, ui.dp(18)) })
-        col.addView(pb("🔓 دخول بالبصمة", 0xFF6A1B9A.toInt()) { privAuth { privLocked = false; hidePrivLock() } })
+        col.addView(pb("🔓 دخول بالبصمة", JT.SURF3.toInt()) { privAuth { privLocked = false; hidePrivLock() } })
         col.addView(pb("🔍 بحث جديد", 0xFF8B6B50.toInt()) { privToGoogle(false) })
         col.addView(pb("🚪 خروج", 0xFFD32F2F.toInt()) { privToGoogle(true) })
         // (v1168) لاندسكيب: الغطا فيه سكرول عشان الأزرار ما تتقطعش
@@ -2667,7 +2667,7 @@ class BrowserActivity : Activity() {
         val acts = listOf(
             Triple("mw", "📱\nمشاهدة", 0xFF2E9E5B.toInt()), Triple("mt", "📱🌐\nبالترجمة", 0xFF8B6B50.toInt()),
             Triple("dl", "⬇\nتحميل", 0xFF455A64.toInt()),
-            Triple("tw", "📺\nمشاهدة", 0xFFE53935.toInt()), Triple("tt", "📺🌐\nبالترجمة", 0xFF7B1FA2.toInt()))
+            Triple("tw", "📺\nمشاهدة", 0xFFE53935.toInt()), Triple("tt", "📺🌐\nبالترجمة", JT.SURF3.toInt()))
         val rad = ui.dp(108).toFloat(); val sz = ui.dp(58)
         acts.forEachIndexed { i, (act, label, fill) ->
             val ang = Math.toRadians(-20.0 - 35.0 * i)
@@ -2839,7 +2839,7 @@ class BrowserActivity : Activity() {
             if (first) badge.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).withEndAction { badge.animate().scaleX(1f).scaleY(1f).setDuration(140).start() }.start()
         } else {
             val first = !badge.found || badge.visibility != View.VISIBLE
-            badge.found = true; badge.glyph = null; badge.count = n; badge.showCount = true; badge.countColor = 0xFF2196F3.toInt(); hint.visibility = View.GONE   // (v852) 🎬 + رقم أزرق (1 · 2 · …) — (v1291) الأزرق بطلب صاحب المشروع
+            badge.found = true; badge.glyph = null; badge.count = n; badge.showCount = true; badge.countColor = JT.CHAMP.toInt(); hint.visibility = View.GONE   // (v852) 🎬 + رقم أزرق (1 · 2 · …) — (v1291) الأزرق بطلب صاحب المشروع
             showBadge()
             if (first) badge.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).withEndAction { badge.animate().scaleX(1f).scaleY(1f).setDuration(140).start() }.start()
         }

@@ -976,11 +976,11 @@ open class PlayerActivity : Activity(), Host {
         else (if (::engine.isInitialized && engine.userPaused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + " · " + subCountNow() + " جملة"
     } catch (_: Throwable) { "▶ ترجم" }
     private fun tvTrColor(): Int = try {
-        if (!engineStarted && sfBusy.isNotEmpty()) 0xFF2A8C8C.toInt()
+        if (!engineStarted && sfBusy.isNotEmpty()) JT.CHAMP.toInt()
         else if (!engineStarted && sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")) 0xFF2E7D32.toInt()
         else if (!engineStarted && hasSoftSubNow()) 0xFF2E7D32.toInt()
-        else if (!engineStarted) (if (trIsTx()) 0xFF2A8C8C.toInt() else 0xFFE53935.toInt())
-        else if (::engine.isInitialized && engine.userPaused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()
+        else if (!engineStarted) (if (trIsTx()) JT.CHAMP.toInt() else 0xFFE53935.toInt())
+        else if (::engine.isInitialized && engine.userPaused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt()
     } catch (_: Throwable) { 0xFFE53935.toInt() }
     /** (v639) لوحة Aa⏱ بتبويبين: 🔤 الشكل (حجم/توقيت/خط/خلفية) · ✨ الذكاء (لهجات/أسلوب/أدوات/شخصيات). يمين/شمال بيبدّل التبويب، ودوسة واحدة على أي أداة بتشغّلها */
     private fun tvSubDialog(startTab: Int = 0) {
@@ -3357,21 +3357,21 @@ open class PlayerActivity : Activity(), Host {
                 chipB.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
                 if (visOn) {
                     LoadUi.set(chipB, "⏳ 👁 " + visual.count + " نص ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
-                    chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
+                    chipB.background = ui.box(JT.CHAMP.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
-                else if (swBusy) { LoadUi.set(chipB, "⏳ بجهّز المحرك… ▾"); chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12); if (Design.isNew()) chipB.setTextColor(Color.WHITE) }   // (v1771)
+                else if (swBusy) { LoadUi.set(chipB, "⏳ بجهّز المحرك… ▾"); chipB.background = ui.box(JT.CHAMP.toInt(), 0x33FFFFFF, 12); if (Design.isNew()) chipB.setTextColor(Color.WHITE) }   // (v1771)
                 else if (!started) {
                     val tx = trIsTx()
                     val soft = hasSoftSubNow()
                     chipB.text = if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) · (v1573 — بند ١) ⚠ سبب آخر توقف مفاجئ
                     val aur = Design.isNew() && !soft && !tx && lastEngErr.isEmpty()
-                    chipB.background = if (lastEngErr.isNotEmpty()) ui.box(0xFFC62828.toInt(), 0x33FFFFFF, 12) else if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color, 0x33FFFFFF, 12)
+                    chipB.background = if (lastEngErr.isNotEmpty()) ui.box(0xFFC62828.toInt(), 0x33FFFFFF, 12) else if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else pl.color, 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 else {
                     LoadUi.set(chipB, (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "% ▾")
-                    chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
+                    chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
                 }
@@ -3400,7 +3400,7 @@ open class PlayerActivity : Activity(), Host {
                 tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
                 LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
                 val aur2 = Design.isNew() && !engineStarted && !visOn && !soft && !tx && lastEngErr.isEmpty()
-                tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) 0xFF2A8C8C.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
+                tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) JT.CHAMP.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 pz2.visibility = if (engineStarted || visOn) View.VISIBLE else View.GONE
@@ -3797,7 +3797,7 @@ open class PlayerActivity : Activity(), Host {
                 val v = if (id == "mlkit" && (try { MlKitTr.packReady("ar") } catch (_: Throwable) { false })) "منزّل" else ""
                 TrRow((if (on) "✓ " else "") + (when (id) { "google" -> "جوجل ترانسليت"; "mlkit" -> "ML Kit"; else -> trShortTr(id) }), TrRouter.statusNote(id), v,
                     badge = when (id) { "google" -> "G"; "mlkit" -> "ML"; else -> "AI" },
-                    badgeColor = when (id) { "google" -> 0xFF4285F4.toInt(); "mlkit" -> 0xFF2E8B7A.toInt(); else -> 0xFF5B6CF0.toInt() },
+                    badgeColor = when (id) { "google" -> JT.CREAM.toInt(); "mlkit" -> 0xFF2E8B7A.toInt(); else -> JT.TEXT2.toInt() },
                     onClick = { TrRouter.set(id, eng); again() })
             }
             val rows = if (eng.isBlank()) rows0 else listOf(TrRow((if (follow) "✓ " else "") + "↩ زي الافتراضي", "يتبع «مترجم التفريغ الافتراضي» من إعدادات الترجمة (" + trShortTr(TrRouter.chosen()) + ")", "", onClick = { TrRouter.set("", eng); again() })) + rows0
@@ -7802,7 +7802,7 @@ open class PlayerActivity : Activity(), Host {
                 if (i >= list.size) {   // (v226) جمل الوضع البصري: شريط أزرق
                     val ve = visList[i - list.size]
                     val vrow = LinearLayout(this@PlayerActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
-                    val vbar = View(this@PlayerActivity).apply { setBackgroundColor(0xFF3B82F6.toInt()) }
+                    val vbar = View(this@PlayerActivity).apply { setBackgroundColor(JT.CHAMP.toInt()) }
                     val vcol = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                     vcol.addView(ui.text("👁 " + PlayerLogic.clock((ve.start * 1000).toLong()), 10f, th.muted))
                     vcol.addView(ui.text(if (ve.translated.isEmpty()) ve.original else ve.translated, 14f, th.text))
@@ -8933,7 +8933,7 @@ open class PlayerActivity : Activity(), Host {
                     setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9)); background = ui.box(th.surface, th.border, 10)
                 }
                 row.addView(ui.text(c.name, 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(ui.text(if (f) "👩 أنثى" else "👨 ذكر", 13f, if (f) 0xFFE0559A.toInt() else 0xFF4F8FE8.toInt(), true))
+                row.addView(ui.text(if (f) "👩 أنثى" else "👨 ذكر", 13f, if (f) 0xFFE0559A.toInt() else JT.CREAM.toInt(), true))
                 col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(5) })
                 if (c.role.isNotBlank()) col.addView(ui.text(c.role, 11f, th.muted).apply { setPadding(ui.dp(12), ui.dp(2), ui.dp(12), 0) })
             }
@@ -10835,7 +10835,7 @@ open class PlayerActivity : Activity(), Host {
             override fun getView(i: Int, cv: View?, parent: ViewGroup): View {
                 val ve = visList[i]
                 val row = LinearLayout(this@PlayerActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
-                val bar = View(this@PlayerActivity).apply { setBackgroundColor(0xFF3B82F6.toInt()) }
+                val bar = View(this@PlayerActivity).apply { setBackgroundColor(JT.CHAMP.toInt()) }
                 val col = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                 col.addView(ui.text("⏱ " + PlayerLogic.clock((ve.start * 1000).toLong()), 10f, th.muted))
                 col.addView(ui.text(if (ve.translated.isEmpty()) ve.original else ve.translated, 14f, th.text))

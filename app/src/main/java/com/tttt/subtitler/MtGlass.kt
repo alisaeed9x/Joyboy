@@ -251,8 +251,10 @@ object MtGlass {
     // شاشات الريموت (ControllerPad/PlayerPad) ألوانها كحلي ثابت — بنحوّل بس الكحلي لزجاج، والألوان الدلالية (أزرق مفعّل/أخضر/أحمر) بتفضل زي ما هي
     private val PAD_FILLS = intArrayOf(
         0xFF0F1830.toInt(), 0xFF14203A.toInt(), 0xFF1B2C47.toInt(), 0xFF1E2F4D.toInt(), 0xE61E2F4D.toInt(),
-        0xFF0B2338.toInt(), 0xFF0C2A44.toInt(), 0xFF0F3441.toInt(), 0xFF1C2A4A.toInt(), 0xFF121C34.toInt(), 0xFF0B1426.toInt())
-    private val PAD_LINES = intArrayOf(0xFF2B3C60.toInt(), 0xFF34507A.toInt(), 0xFF3A5278.toInt(), 0xFF2F6A8C.toInt())
+        0xFF0B2338.toInt(), 0xFF0C2A44.toInt(), 0xFF0F3441.toInt(), 0xFF1C2A4A.toInt(), 0xFF121C34.toInt(), 0xFF0B1426.toInt(),
+        // (v1869 — هوية علي) أسطح Joyboy الجديدة كمان بتتحوّل لزجاج في شاشات الريموت
+        JT.SURF2, JT.SURF3, 0xFF1A1714.toInt(), 0xFF1E1A16.toInt())
+    private val PAD_LINES = intArrayOf(0xFF2B3C60.toInt(), 0xFF34507A.toInt(), 0xFF3A5278.toInt(), 0xFF2F6A8C.toInt(), JT.DIVIDER)
 
     /** تعبئة كحلي ← نفس اللون مرفوع شوية وشبه شفاف (زجاج) */
     fun pf(c: Int): Int =

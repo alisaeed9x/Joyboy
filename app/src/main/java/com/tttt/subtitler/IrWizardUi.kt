@@ -25,9 +25,9 @@ object IrWizardUi {
         try { Screen(act, startKind?.takeIf { it == "tv" || it == "sat" }, replaceId, onDone).open() } catch (e: Throwable) { LogStore.err("IrWizardUi", e) }
     }
 
-    private const val OK_COL = 0xFF2563EB.toInt()     // أزرق (مش أخضر)
+    private const val OK_COL = JT.CHAMP     // أزرق (مش أخضر)
     private const val NO_COL = 0xFF8E3B4E.toInt()     // وردي غامق هادي
-    private const val PRIMARY = 0xFF1D4ED8.toInt()
+    private const val PRIMARY = JT.CHAMP
 
     private fun keyName(k: String) = when (k) {
         "POWER" -> "باور (تشغيل / إيقاف)"; "VOLUP" -> "رفع الصوت"; "VOLDN" -> "خفض الصوت"; "MUTE" -> "كتم"
@@ -102,7 +102,7 @@ object IrWizardUi {
                 body.addView(v, kit.lpm(-1, kit.dp(96), 6, 6, 6, 6))
             }
             big("📺 تلفزيون", "اظبط ريموت للتلفزيون", PRIMARY, "tv")
-            big("🛰 ريسيفر / ساتلايت", "اظبط ريموت للريسيفر", 0xFF4A3A7C.toInt(), "sat")
+            big("🛰 ريسيفر / ساتلايت", "اظبط ريموت للريسيفر", JT.SURF3, "sat")
             body.addView(kit.btn("📚 أنا عارف الماركة والموديل — اختار بنفسي", IrUiKit.CARD2, 13f) { openCatalog() }, kit.lpm(-1, kit.dp(46), 6, 14, 6, 0))
         }
 

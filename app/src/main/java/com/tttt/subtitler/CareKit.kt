@@ -82,7 +82,7 @@ class CareBar(ctx: Context) : View(ctx) {
 object CareColors {
     var OLIVE = 0xFF6B7F3A.toInt(); var CARAMEL = 0xFFC8861A.toInt(); var TERRA = 0xFFC0603A.toInt()
     var COFFEE = 0xFF8A5A3C.toInt(); var SAGE = 0xFF5E9E7A.toInt(); var PLUM = 0xFF8A5A7A.toInt()
-    var SKY = 0xFF4A8FB8.toInt(); var ROSE = 0xFFC2486A.toInt()
+    var SKY = JT.CHAMP.toInt(); var ROSE = 0xFFC2486A.toInt()
 
     private fun shift(base: Int, deg: Float): Int {
         val hsv = FloatArray(3); Color.colorToHSV(base, hsv)

@@ -100,7 +100,7 @@ class FtRadarView(ctx: Context, private val th: Theme) : View(ctx) {
         "audio" -> if (note.isNotEmpty()) note else "سماعة / سبيكر"
         "watch" -> "ساعة"; "periph" -> "كيبورد / ماوس"; else -> "غير معروف"
     }
-    private fun connColor(c: Int): Int = when (c) { 2 -> 0xFF2F80ED.toInt(); 1 -> 0xFF14A38B.toInt(); else -> th.primary }
+    private fun connColor(c: Int): Int = when (c) { 2 -> JT.CHAMP.toInt(); 1 -> 0xFF14A38B.toInt(); else -> th.primary }
     private fun connTag(c: Int): String = when (c) { 2 -> "BT"; 1 -> "QS"; else -> "JB" }
 
     /** (v831) توزيع دوّار متساوي (sunflower) بسعة ثابتة لكل شريحة عدد → الأجهزة مش بتتحط فوق بعض حتى مع 10–30 جهاز */
