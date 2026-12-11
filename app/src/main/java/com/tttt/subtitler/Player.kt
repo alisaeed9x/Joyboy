@@ -7271,6 +7271,14 @@ open class PlayerActivity : Activity(), Host {
         val leftB = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         val lockB = ui.fsCircle("🔓") { setLock(true) }
         val lockLp = { LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(4) } }
+        // (v1882 — طلب علي) الأربعة في صف الأزرار الطبيعي بارتفاع لمس 44dp (الصف 72dp فمفيش زقّ لشريط التقدّم)
+        fun sideAdd() {
+            val th44 = ui.dp(44)
+            leftB.addView(lockB, LinearLayout.LayoutParams(ui.dp(40), th44).apply { marginEnd = ui.dp(4) })
+            leftB.addView(aiB, LinearLayout.LayoutParams(-2, th44))
+            if (lgIcon != null) leftB.addView(lgIcon, LinearLayout.LayoutParams(ui.dp(40), th44))
+            leftB.addView(audRouteB, LinearLayout.LayoutParams(ui.dp(40), th44))
+        }
         sideAdd()
         btnRow.addView(leftB, LinearLayout.LayoutParams(0, -2, 1f))
         val pillBg = { if (Design.isNew()) ui.box(0x00000000, 0x00000000, 24) else ui.box(0xE00F0F12.toInt(), 0x29FFFFFF, 24) }
@@ -7305,14 +7313,6 @@ open class PlayerActivity : Activity(), Host {
         fun narrowNow(): Boolean = try {
             !DeviceUi.isTv(this) && (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT || resources.configuration.screenWidthDp < 420)
         } catch (_: Throwable) { false }
-        // (v1882 — طلب علي) الأربعة في صف الأزرار الطبيعي بارتفاع لمس 44dp (الصف 72dp فمفيش زقّ لشريط التقدّم)
-        fun sideAdd() {
-            val th44 = ui.dp(44)
-            leftB.addView(lockB, LinearLayout.LayoutParams(ui.dp(40), th44).apply { marginEnd = ui.dp(4) })
-            leftB.addView(aiB, LinearLayout.LayoutParams(-2, th44))
-            if (lgIcon != null) leftB.addView(lgIcon, LinearLayout.LayoutParams(ui.dp(40), th44))
-            leftB.addView(audRouteB, LinearLayout.LayoutParams(ui.dp(40), th44))
-        }
         fun placeSideTools(narrow: Boolean) {
             if (sideNarrow[0] == narrow) return
             sideNarrow[0] = narrow
