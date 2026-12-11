@@ -3445,6 +3445,7 @@ open class PlayerActivity : Activity(), Host {
     private lateinit var audBtn: View   // (v343) 🎧 حوّل لصوت
     private lateinit var speedBar: LinearLayout   // (v1845) سلايدر السرعة اللي بيظهر وانت ماسك على الفيديو
     private lateinit var subGear: TextView   // (v1845) ⚙ صغيرة على الجملة المترجمة — بتفتح استوديو الترجمة
+    private var placeRailFn: (() -> Unit)? = null
     private lateinit var railCol: View   // (v1844) تلات أزرار على أقصى يسار الشاشة: شاهد أيضاً · اشتراكاتك · اكمل المشاهدة
     private lateinit var modePill: TextView   // (v459) كبسولة عريضة لليوتيوب: «🎧 وضع الصوت / 🎬 وضع الفيديو» — تبديل جوه المشغّل نفسه · (v467) مكانها بقى جوّه صف الكبسولات جنب 👁 مش عايمة لوحدها
     private var badgeRowRef: LinearLayout? = null   // (v467) صف الكبسولات (🔊/👁/النت) — الكبسولة بتتنقل له أول ما يتبني
@@ -7479,14 +7480,31 @@ open class PlayerActivity : Activity(), Host {
         // (v1881 — سكرين شوت علي) الريل كان متوسّط رأسيًا فكان بيقع فوق صف التقدّم والتوقيت. بقى ملزوق من تحت
         // وعلى ارتفاع شريط التحكّم + 8dp، فالترتيب من تحت لفوق: شريط التحكّم → الريل → باقي الفيديو. مفيش تقاطع في أي وضع.
         chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.BOTTOM).apply { setMargins(ui.dp(12), 0, 0, ui.dp(12)) })
+        var railH = 0   // (v1881) آخر ارتفاع حقيقي للريل — بنستخدمه عشان نحسب لو فيه مساحة فوق الشريط
         val placeRail: () -> Unit = {
             val lp = railCol.layoutParams as? FrameLayout.LayoutParams
-            if (lp != null) {
-                val want = if (fsBar.height > 0) fsBar.height + ui.dp(JT.S2) else 0
-                if (want > 0 && lp.bottomMargin != want) { lp.bottomMargin = want; railCol.layoutParams = lp }
+            if (lp != null && !remote) {
+                if (railCol.visibility == View.VISIBLE) {
+                    val h = if (railCol.height > 0) railCol.height else railCol.measuredHeight
+                    if (h > 0) railH = h
+                }
+                val barH = fsBar.height; val frameH = chromeFrame.height
+                if (railH > 0 && barH > 0 && frameH > 0) {
+                    // المساحة المتاحة فوق الشريط = ارتفاع الإطار − الشريط. الريل لازم يقعد فوق الشريط بفاصل 8dp وميطلعش بره الإطار.
+                    val fits = (frameH - barH - ui.dp(JT.S2)) >= (railH + ui.dp(JT.S2))
+                    if (fits) {
+                        val want = barH + ui.dp(JT.S2)
+                        if (railCol.visibility != View.VISIBLE) railCol.visibility = View.VISIBLE
+                        if (lp.bottomMargin != want) { lp.bottomMargin = want; railCol.layoutParams = lp }
+                    } else if (railCol.visibility == View.VISIBLE) {
+                        railCol.visibility = View.GONE   // إطار قصير أوي (عرضي على شاشة صغيرة): إخفاء أحسن من تقاطع أو خروج بره الشاشة
+                    }
+                }
             }
         }
+        placeRailFn = placeRail
         fsBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeRail() }
+        chromeFrame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeRail() }
         railCol.post { placeRail() }
         if (remote) railCol.visibility = View.GONE   // (v1851 — A13) على شاشة التحكم من التلفزيون الأزرار دي بتفتح قوايم وترفض التنفيذ، فمابتظهرش
         // زرار القفل الصغير: بيظهر لما تلمس الشاشة وهي مقفولة
@@ -9118,6 +9136,7 @@ open class PlayerActivity : Activity(), Host {
             { railToggle("cont") { showContinueSheet() } })
             parent.addView(railCol, idx, lp)
             if (remote) railCol.visibility = View.GONE
+            railCol.post { placeRailFn?.invoke() }
         } catch (e: Throwable) { LogStore.err("Player:refreshRail", e) }
     }
 
