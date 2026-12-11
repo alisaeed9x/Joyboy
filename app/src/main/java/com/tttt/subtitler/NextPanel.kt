@@ -105,7 +105,7 @@ class NextPanel(
      */
     private fun headerH(): Int = ui.dp(4) + ui.dp(18) + ui.dp(26) + ui.dp(2) + ui.dp(4)
     /** (v1882) الهيدر بارتفاع محتواه الحقيقي بدل رقم ثابت */
-    private fun handleWrap() { val lp = handleRow.layoutParams; lp.height = ViewGroup.LayoutParams.WRAP_CONTENT; handleRow.layoutParams = lp }
+    private fun handleWrap() { val lp = handleRow.layoutParams; lp.height = LinearLayout.LayoutParams.WRAP_CONTENT; handleRow.layoutParams = lp }
 
     /** مقفولة: ~3% من ارتفاع المشغّل (بحد أدنى صغير عشان المقبض يتلمس) */
     private fun peekH(): Int = maxOf(ui.dp(16), (host.height * 0.03f).toInt())
