@@ -3281,6 +3281,9 @@ open class PlayerActivity : Activity(), Host {
         var gearRef: TextView? = null
         val gearB = b("⚙", 0xFF363636.toInt()) { gearRef?.let { trSettings(it) } }   // (v1097) T2: إعدادات الترجمة + سلايدر سريع↔دقيق
         gearRef = gearB
+        // (v1875 — طلب علي) ⚙️ مالهاش لازمة قبل ما يبقى فيه ترجمة/وضع بصري: بتظهر بس وقت ما يبقى فيه شغل ترجمة فعلي
+        fun gearShouldShow(): Boolean = try { hasSubsNow() || (::visual.isInitialized && visual.running) } catch (_: Throwable) { false }
+        gearB.visibility = if (gearShouldShow()) View.VISIBLE else View.GONE
         // (v1138) CC إظهار/إخفاء الترجمة — اتنقل هنا جنب زراير الترجمة: منوّر = الترجمة ظاهرة · خط مايل = مخفية
         val ccV = CcToggleView(this).apply {
             background = ui.box(0xFF363636.toInt(), 0x33FFFFFF, if (compact) 8 else 10); isClickable = true; isFocusable = true
@@ -3302,6 +3305,7 @@ open class PlayerActivity : Activity(), Host {
             val n = 0   // (v1746) السوفت صب اتشال
             subB.count = n; subB.off = (uri?.let { SubSel.choice(this, it) == SubSel.NONE } ?: false) || sfHideNative
             subB.visibility = if (n > 0) View.VISIBLE else View.GONE
+            gearB.visibility = if (gearShouldShow()) View.VISIBLE else View.GONE   // (v1875) نفس القاعدة وقت أي تحديث
             ccV.on = ccOn   // (v1138)
             plusB.visibility = View.GONE   // (v1746)
         }
@@ -7304,17 +7308,26 @@ open class PlayerActivity : Activity(), Host {
             if (sideNarrow[0] == narrow) return
             sideNarrow[0] = narrow
             for (v in listOfNotNull<View>(lockB, aiB, lgIcon, audRouteB)) (v.parent as? ViewGroup)?.removeView(v)   // (v1873) lgIcon ممكن يكون null (مفيش مسارات ترجمة)
-            if (narrow) {
-                smallRow.removeAllViews()
-                fun l48(): LinearLayout.LayoutParams = LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
-                smallRow.addView(lockB, l48())
-                smallRow.addView(aiB, LinearLayout.LayoutParams(-2, ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
-                if (lgIcon != null) smallRow.addView(lgIcon, l48()); smallRow.addView(audRouteB, l48())
-                if (smallRow.parent == null) fsBar.addView(smallRow, LinearLayout.LayoutParams(-1, ui.dp(52)).apply { topMargin = ui.dp(2) })
-            } else {
-                (smallRow.parent as? ViewGroup)?.removeView(smallRow)
-                leftB.addView(lockB, lockLp()); leftB.addView(aiB); smallIcon(lgIcon); smallIcon(audRouteB)
+            // (v1875) الأربعة ليهم صفهم الخاص في كل الأحوال: مساحة لمس 48dp مضمونة ومفيش مزاحمة مع ⏮ ▶ ⏭ ولا مع الوقت/شريط التقدّم
+            smallRow.removeAllViews()
+            fun l48(): LinearLayout.LayoutParams = LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
+            smallRow.addView(lockB, l48())
+            smallRow.addView(aiB, LinearLayout.LayoutParams(-2, ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
+            if (lgIcon != null) smallRow.addView(lgIcon, l48())
+            smallRow.addView(audRouteB, l48())
+            if (smallRow.parent == null) fsBar.addView(smallRow, LinearLayout.LayoutParams(-1, ui.dp(52)).apply { topMargin = ui.dp(2) })
+            // (v1875) إعادة ربط صريحة: كل زرار على الوظيفة الحقيقية بتاعته، وكل واحد clickable/focusable صريح عشان أي حاوية تانية ما تبلعش اللمسة
+            lockB.isClickable = true; lockB.isFocusable = true
+            lockB.setOnClickListener { try { setLock(true) } catch (e: Throwable) { LogStore.err("Player:lockTap", e) } }
+            aiB.isClickable = true; aiB.isFocusable = true
+            aiB.setOnClickListener { v -> try { togglePop(v as TextView, gAi, true) } catch (e: Throwable) { LogStore.err("Player:aiTap", e) } }
+            lgIcon?.let { g ->
+                g.isClickable = true; g.isFocusable = true
+                g.setOnClickListener { v -> try { langPopup(v) } catch (e: Throwable) { LogStore.err("Player:langTap", e) } }
             }
+            audRouteB.isClickable = true; audRouteB.isFocusable = true
+            audRouteB.setOnClickListener { try { AudioBridge.showMenu(this) } catch (e: Throwable) { LogStore.err("Player:audTap", e) } }
+            smallRow.bringToFront()
         }
         var toolsWide = false
         fun placeTools(wide: Boolean) {
