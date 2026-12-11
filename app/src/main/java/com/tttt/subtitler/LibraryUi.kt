@@ -1452,7 +1452,7 @@ class LibraryUi(
             addView(bar, LinearLayout.LayoutParams(-1, ui.dp(3)).apply { topMargin = ui.dp(5) }) }
         val vDots = dots { }
         // (v1869) زرار تشغيل/إيقاف الأغنية جوه الصف (الموسيقى بس) — مربوط بمحرك الموسيقى نفسه مش بشكل
-        val vPlay = GlyphBtn(act, "play", 18).apply {
+        val vPlay = GlyphBtn(act, "play", 20).apply {
             visibility = View.GONE; contentDescription = "تشغيل/إيقاف الأغنية"
             background = ui.box(0x1FFFFFFF, 0x33FFFFFF, 20)
         }
@@ -1462,7 +1462,7 @@ class LibraryUi(
             addView(vcb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
             addView(thumb, LinearLayout.LayoutParams(ui.dp(if (audio) 72 else 132), ui.dp(if (audio) 72 else 74)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
-            addView(vPlay, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(2) })
+            addView(vPlay, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginEnd = ui.dp(JT.S1) })   // (v1874) مساحة لمس 44dp لزرار تشغيل الأغنية
             addView(vDots)
         }
         Glass.pressable(card)

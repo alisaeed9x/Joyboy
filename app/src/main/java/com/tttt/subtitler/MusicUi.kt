@@ -154,9 +154,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     // ===== الشريط الصغير (كبسولة زجاجية تحت القايمة، وتقدّم الأغنية كتعبئة فيها) =====
-    private val nowTitle = ui.text("", 14f, Color.WHITE, true).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }
-    private val nowSub = ui.text("", 11f, C_DIM).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }
-    private val miniArt = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.box(0xFF1A1A1A.toInt(), Color.TRANSPARENT, 12); clipToOutline = true }
+    private val nowTitle = ui.text("", 15f, Color.WHITE, true).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }
+    private val nowSub = ui.text("", 11.5f, C_DIM).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }
+    private val miniArt = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.box(0xFF1A1A1A.toInt(), Color.TRANSPARENT, JT.R_SM); clipToOutline = true }
     private val miniFill = View(act).apply { setBackgroundColor(0x40C9AE82) }   // (v1869) شامبين شفاف بدل التركواز
     private val miniPlay = GlyphBtn(act, "play", 22)
     private val miniNext = GlyphBtn(act, "next", 20)
@@ -263,13 +263,13 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         progressTintList = android.content.res.ColorStateList.valueOf(BLUE)
         progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x40FFFFFF)
         thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-        setPadding(ui.dp(14), 0, ui.dp(14), 0)
+        setPadding(ui.dp(JT.S4), 0, ui.dp(JT.S4), 0)
     }
     private val tCur = ui.text("0:00", 12f, 0xCCFFFFFF.toInt()).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER; gravity = Gravity.CENTER }
     private val tTot = ui.text("0:00", 12f, 0xCCFFFFFF.toInt()).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER; gravity = Gravity.CENTER }
     private var seeking = false
     private val lyrBtn = ui.text("📝 إظهار الكلمات", 11.5f, Color.WHITE, true).apply {
-        gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5)); background = ui.box(0x33FFFFFF, 0x55FFFFFF, 20)
+        gravity = Gravity.CENTER; setPadding(ui.dp(JT.S3), ui.dp(7), ui.dp(JT.S3), ui.dp(7)); background = ui.box(0x33FFFFFF, 0x55FFFFFF, 20)
         setOnClickListener { toggleLyrics() }
     }
     private var lyrFontBtn: TextView? = null
@@ -277,8 +277,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private var srcNoteKey = ""
     // ===== (v200) أدوات المشغّل: ⏱ مؤقت النوم · ⏩ السرعة · 📃 التالي =====
     private fun pillBg(on: Boolean) = if (on) ui.box(Glass.alpha(th.primary, 0x44), BLUE, 15) else ui.box(0x22FFFFFF, 0x33FFFFFF, 15)
-    private fun toolPill(t: String, f: () -> Unit) = ui.text(t, 10.5f, Color.WHITE, true).apply {
-        gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(4))
+    private fun toolPill(t: String, f: () -> Unit) = ui.text(t, 11.5f, Color.WHITE, true).apply {
+        gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(ui.dp(JT.S2), ui.dp(7), ui.dp(JT.S2), ui.dp(7))
         background = pillBg(false); setOnClickListener { f() }
     }
     private val bSleep = toolPill("⏱ نوم") { sleepDialog() }
@@ -307,7 +307,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         lastVp = vp
     }
     private fun optRow(label: String, on: Boolean, f: () -> Unit) = ui.text(label, 15f, th.text, on).apply {
-        gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(12))
+        gravity = Gravity.CENTER; setPadding(ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3))
         background = ui.box(if (on) Glass.alpha(th.primary, 0x44) else 0x14808080, if (on) BLUE else th.border, 12); setOnClickListener { f() }
     }
     private fun sleepDialog() {
@@ -615,7 +615,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val lyrPanel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
     private val lyrStatus = ui.text("", 12.5f, 0xFFD8CFC3.toInt()).apply { gravity = Gravity.CENTER; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)) }
-    private val lyrBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(40)) }
+    private val lyrBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(JT.S3), ui.dp(JT.S2), ui.dp(JT.S3), ui.dp(40)) }
     private val lyrScroll = ScrollView(act).apply { overScrollMode = View.OVER_SCROLL_NEVER; isVerticalScrollBarEnabled = false; addView(lyrBox) }
     private val lyrViews = ArrayList<TextView>()
     private val trViews = ArrayList<TextView?>()   // (v250) ترجمة كل سطر (أو null) — بنفس ترتيب lyrViews
@@ -649,11 +649,11 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
 
     private fun buildLyricsPanel() {
         // (v198) صف واحد متحرك أفقيًا فيه كل الأزرار: وضعي الكلمات · التصحيح · الخط والحجم — عشان الكلمات تاخد أكبر مساحة
-        val tools = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2)) }
+        val tools = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S3), ui.dp(JT.S1), ui.dp(JT.S3), ui.dp(JT.S1)) }
         fun fb(t: String, f: () -> Unit) = ui.text(t, 12f, Color.WHITE).apply {
-            gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(11), ui.dp(12), ui.dp(11)); background = ui.box(0x22FFFFFF, 0x33FFFFFF, 10); setOnClickListener { f() }
+            gravity = Gravity.CENTER; minHeight = ui.dp(46); setPadding(ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3)); background = ui.box(0x22FFFFFF, 0x33FFFFFF, JT.R_SM); setOnClickListener { f() }
         }
-        fun add(v: View) { tools.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) }) }
+        fun add(v: View) { tools.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(JT.S2) }) }
         // (v270) أول زرار (أقصى اليمين): ريفريش الاسم والكلمات والبوستر
         add(ui.text("📝 جلب الكلمات", 12.5f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(11), ui.dp(12), ui.dp(11)); background = ui.box(BLUE, BLUE, 10)
