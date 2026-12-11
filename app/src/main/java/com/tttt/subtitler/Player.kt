@@ -7479,17 +7479,15 @@ open class PlayerActivity : Activity(), Host {
         // (v1881 — سكرين شوت علي) الريل كان متوسّط رأسيًا فكان بيقع فوق صف التقدّم والتوقيت. بقى ملزوق من تحت
         // وعلى ارتفاع شريط التحكّم + 8dp، فالترتيب من تحت لفوق: شريط التحكّم → الريل → باقي الفيديو. مفيش تقاطع في أي وضع.
         chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.BOTTOM).apply { setMargins(ui.dp(12), 0, 0, ui.dp(12)) })
-        run {
-            fun placeRail() {
-                try {
-                    val lp = railCol.layoutParams as FrameLayout.LayoutParams
-                    val want = if (fsBar.height > 0) fsBar.height + ui.dp(JT.S2) else 0
-                    if (want > 0 && lp.bottomMargin != want) { lp.bottomMargin = want; railCol.layoutParams = lp }
-                } catch (_: Throwable) {}
+        val placeRail: () -> Unit = {
+            val lp = railCol.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null) {
+                val want = if (fsBar.height > 0) fsBar.height + ui.dp(JT.S2) else 0
+                if (want > 0 && lp.bottomMargin != want) { lp.bottomMargin = want; railCol.layoutParams = lp }
             }
-            fsBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeRail() }
-            railCol.post { placeRail() }
         }
+        fsBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeRail() }
+        railCol.post { placeRail() }
         if (remote) railCol.visibility = View.GONE   // (v1851 — A13) على شاشة التحكم من التلفزيون الأزرار دي بتفتح قوايم وترفض التنفيذ، فمابتظهرش
         // زرار القفل الصغير: بيظهر لما تلمس الشاشة وهي مقفولة
         lockOv = ui.fsCircle("🔒") { setLock(false) }.apply { visibility = View.GONE }
@@ -7573,7 +7571,7 @@ open class PlayerActivity : Activity(), Host {
                         .withEndAction { if (!(fullMode && chromeShown && !pipNow())) chromeFrame.visibility = View.GONE; chromeFrame.alpha = 1f; chromeFrame.translationY = 0f }.start()
                 } else chromeFrame.visibility = View.GONE
             }
-            if (on) { try { val tt = titleWithSummary(); if (topTitle.text.toString() != tt.toString()) topTitle.text = tt; topTitle.visibility = if (tt.isBlank() || (::badgeRowV.isInitialized && badgeRowV.visibility == View.VISIBLE)) View.GONE else View.VISIBLE   // (v1881) البادج ظاهر = مفيش عنوان وراه; fixTopRowFn() } catch (_: Throwable) {} }   // (v330) (v360) + ملخص الإعداد
+            if (on) { try { val tt = titleWithSummary(); if (topTitle.text.toString() != tt.toString()) topTitle.text = tt; topTitle.visibility = if (tt.isBlank() || (::badgeRowV.isInitialized && badgeRowV.visibility == View.VISIBLE)) View.GONE else View.VISIBLE; fixTopRowFn() } catch (_: Throwable) {} }   // (v330) (v360) + ملخص الإعداد
             if (on && !wasOn) { chromeFrame.animate().cancel(); if (ytPage) { chromeFrame.alpha = 1f; chromeFrame.translationY = 0f } else { chromeFrame.alpha = 0f; chromeFrame.translationY = ui.dp(22).toFloat(); chromeFrame.animate().setStartDelay(0L).alpha(1f).translationY(0f).setDuration(Skins.dur(280L)).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start() } }   // (v1347) يوتيوب: ظهور الشريط فوري (بطلب علي)
             else if (!on && !wasOn) { chromeFrame.animate().cancel(); chromeFrame.alpha = 1f; chromeFrame.translationY = 0f }
             centerPlay.visibility = if ((on && !Design.isNew()) || pipNow() || uiLocked || busyShown()) View.GONE else if (on) View.VISIBLE else if (buffering) View.VISIBLE else if (::player.isInitialized && player.isPlaying) View.GONE else View.VISIBLE   // الشريط ظاهر = فيه زرار تشغيل تحت، فمنشيلش الأوسط فوق الترجمة
