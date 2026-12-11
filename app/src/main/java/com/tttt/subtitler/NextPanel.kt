@@ -72,6 +72,13 @@ class NextPanel(
         orientation = LinearLayout.VERTICAL; visibility = View.GONE; isClickable = true
         background = GradientDrawable().apply { setColor(0xF2101014.toInt()); cornerRadii = floatArrayOf(ui.dp(12).toFloat(), ui.dp(12).toFloat(), ui.dp(12).toFloat(), ui.dp(12).toFloat(), 0f, 0f, 0f, 0f); setStroke(ui.dp(1), 0x29FFFFFF) }
     }
+    /** (v1879 — طلب علي) زرار «تحديث» في هيدر الشريط: بيظهر في وضع الكروت الجاهزة بس، وبيعيد تحميل نفس القايمة */
+    var onRefresh: (() -> Unit)? = null
+    private val refreshB = ui.text("🔄 تحديث", 11f, Color.WHITE, true).apply {
+        gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(3))
+        background = ui.box(0x33FFFFFF, 0x44FFFFFF, 12); visibility = View.GONE
+        setOnClickListener { v -> try { (v as android.widget.TextView).text = "🔄…"; onRefresh?.invoke() } catch (_: Throwable) {} }
+    }
     private val handleRow = LinearLayout(act).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
         setOnClickListener { if (st == S.PEEK) expand() else if (st == S.OPEN) collapse() }
@@ -81,6 +88,10 @@ class NextPanel(
         val grab = View(act).apply { background = GradientDrawable().apply { setColor(0xAAFFFFFF.toInt()); cornerRadius = ui.dp(2).toFloat() } }
         handleRow.addView(grab, LinearLayout.LayoutParams(ui.dp(40), ui.dp(4)))
         handleRow.addView(handleTv, LinearLayout.LayoutParams(-1, ui.dp(18)))
+        // (v1879) شريط صغير فيه زرار التحديث — جوّه الهيدر عشان ماياخدش مساحة من الكروت
+        val refreshRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        refreshRow.addView(refreshB, LinearLayout.LayoutParams(-2, ui.dp(24)))
+        handleRow.addView(refreshRow, LinearLayout.LayoutParams(-1, ui.dp(26)))
         root.addView(handleRow, LinearLayout.LayoutParams(-1, peekH()))
         root.addView(stripScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         host.addView(root, FrameLayout.LayoutParams(-1, peekH(), Gravity.BOTTOM))
@@ -145,7 +156,7 @@ class NextPanel(
             val imgBox = FrameLayout(act)
             imgBox.addView(ImageView(act).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK)
-                if (v.thumb.isNotBlank()) try { Glide.with(act).load(v.thumb).into(this) } catch (_: Throwable) {}
+                if (v.thumb.isNotBlank()) try { Glide.with(act).load(v.thumb).override(pw, ph).centerCrop().thumbnail(0.3f).into(this) } catch (_: Throwable) {}   // (v1879) مقاس الكارت بالظبط = decode أخف بكتير
             }, FrameLayout.LayoutParams(pw, ph))
             fmtDur(v.dur).takeIf { it.isNotEmpty() }?.let { d ->
                 imgBox.addView(TextView(act).apply {
@@ -204,12 +215,12 @@ class NextPanel(
             val img = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK) }
             imgBox.addView(img, FrameLayout.LayoutParams(pw, ph))
             if (c.thumb.isNotBlank()) {
-                try { Glide.with(act).load(c.thumb).into(img) } catch (_: Throwable) {}
+                try { Glide.with(act).load(c.thumb).override(pw, ph).centerCrop().thumbnail(0.3f).into(img) } catch (_: Throwable) {}   // (v1879)
             } else if (c.localUri.isNotBlank()) {   // (بند ١٦) فريم من الفيديو المحلي نفسه
                 val u = c.localUri; val d = c.durSec * 1000L
                 Thread {
                     val f = PlayerRail.LocalThumb.get(act, u, d)
-                    if (f.isNotBlank()) act.runOnUiThread { try { Glide.with(act).load(java.io.File(f)).centerCrop().into(img) } catch (_: Throwable) {} }
+                    if (f.isNotBlank()) act.runOnUiThread { try { Glide.with(act).load(java.io.File(f)).override(pw, ph).centerCrop().thumbnail(0.3f).into(img) } catch (_: Throwable) {} }   // (v1879)
                 }.apply { isDaemon = true }.start()
             }
             fmtDur(c.durSec).takeIf { it.isNotEmpty() }?.let { d ->
@@ -244,6 +255,7 @@ class NextPanel(
         if (suppressed) return
         customLoading = loading; customEmpty = emptyMsg; customItems = list
         handleTv.text = label + "  ▾"
+        refreshB.visibility = View.VISIBLE; refreshB.text = "🔄 تحديث"
         if (st == S.HIDDEN) {
             anim?.cancel(); st = S.PEEK; setH(peekH()); root.visibility = View.VISIBLE
             root.alpha = 0f; root.animate().alpha(1f).setDuration(180).start(); lift(peekH())
@@ -252,7 +264,7 @@ class NextPanel(
     }
 
     /** رجع للوضع الأصلي: الشريط بتاع «التالي» تاني */
-    fun clearCustom() { customItems = null; customLoading = false; customEmpty = ""; handleTv.text = "⏭ التالي  ▾" }
+    fun clearCustom() { customItems = null; customLoading = false; customEmpty = ""; handleTv.text = "⏭ التالي  ▾"; refreshB.visibility = View.GONE }
 
     /** (v1844 — بطلب علي) في PiP اللوحة ممنوعة تظهر خالص: بتختفي، ولو الفيديو خلص والنافذة صغيرة مش بتتفتح */
     fun setSuppressed(b: Boolean) {

@@ -9822,17 +9822,22 @@ open class PlayerActivity : Activity(), Host {
     private fun stripLoad(label: String, emptyMsg: String, load: () -> List<PlayerRail.Row>?) {
         val p = nextPanel
         if (p == null) { Notice.show(this, label + ": مفيش شريط في الفيديو ده", 2400L); return }
-        p.showCustom(label, true, emptyMsg, emptyList())
-        Thread {
-            val rows = try { load() } catch (e: Throwable) { LogStore.err("Player:stripLoad", e); null }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                val list = rows.orEmpty().map { r ->
-                    NextPanel.Custom(r.title, r.meta, r.thumb, r.durMs / 1000L, r.localUri, r.header) { r.onPick() }
+        // (v1879 — طلب علي) «🔄 تحديث» في هيدر الشريط بيعيد نفس التحميل ده — كل القوايم بتمر من هنا فالتحديث بيشتغل على أي واحدة
+        fun go() {
+            p.showCustom(label, true, emptyMsg, emptyList())
+            Thread {
+                val rows = try { load() } catch (e: Throwable) { LogStore.err("Player:stripLoad", e); null }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    val list = rows.orEmpty().map { r ->
+                        NextPanel.Custom(r.title, r.meta, r.thumb, r.durMs / 1000L, r.localUri, r.header) { r.onPick() }
+                    }
+                    p.showCustom(label, false, if (rows == null) "⚠ ما قدرتش أجيب النتيجة — جرّب تاني" else emptyMsg, list)
                 }
-                p.showCustom(label, false, if (rows == null) "⚠ ما قدرتش أجيب النتيجة — جرّب تاني" else emptyMsg, list)
-            }
-        }.apply { isDaemon = true }.start()
+            }.apply { isDaemon = true }.start()
+        }
+        p.onRefresh = { try { go() } catch (e: Throwable) { LogStore.err("Player:stripRefresh", e) } }
+        go()
     }
     /** «شاهد أيضاً»: يوتيوب = نفس لوحة «التالي»، والمحلي = باقي فيديوهات نفس الفولدر (بصور مصغّرة وتجميع حلقات) */
     private fun showSeeAlso() {
