@@ -81,6 +81,7 @@ class NextPanel(
     }
     private val handleRow = LinearLayout(act).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        setPadding(0, ui.dp(2), 0, ui.dp(4))   // (v1882) حشو الهيدر: 2dp فوق و4dp تحت (الكروت بتبدأ بعده)
         setOnClickListener { if (st == S.PEEK) expand() else if (st == S.OPEN) collapse() }
     }
 
@@ -97,10 +98,19 @@ class NextPanel(
         host.addView(root, FrameLayout.LayoutParams(-1, peekH(), Gravity.BOTTOM))
     }
 
+    /**
+     * (v1882 — من صورة علي) ارتفاع الهيدر الطبيعي: مقبض 4dp + سطر العنوان 18dp + صف زرار التحديث 26dp + حشو 2dp فوق و4dp تحت = 54dp.
+     * قبل كده كان الهيدر بيتقفل على 22dp واللي جواه 48dp، و`gravity = CENTER` كان بيوزّع الفرق (13dp) فوق وتحت —
+     * فالعنوان طلع بره حدود البانل من فوق وصف التحديث دخل تحت الكروت.
+     */
+    private fun headerH(): Int = ui.dp(4) + ui.dp(18) + ui.dp(26) + ui.dp(2) + ui.dp(4)
+    /** (v1882) الهيدر بارتفاع محتواه الحقيقي بدل رقم ثابت */
+    private fun handleWrap() { val lp = handleRow.layoutParams; lp.height = ViewGroup.LayoutParams.WRAP_CONTENT; handleRow.layoutParams = lp }
+
     /** مقفولة: ~3% من ارتفاع المشغّل (بحد أدنى صغير عشان المقبض يتلمس) */
     private fun peekH(): Int = maxOf(ui.dp(16), (host.height * 0.03f).toInt())
     /** مفتوحة: 40% من ارتفاع المشغّل */
-    private fun openH(): Int = maxOf(ui.dp(120), (host.height * 0.40f).toInt())
+    private fun openH(): Int = maxOf(ui.dp(120), (host.height * 0.40f).toInt(), headerH() + ui.dp(104))   // (v1882) بحد أدنى: هيدر 54dp + كارت كامل — كان 40% بس فالبانل كان بيتقصّ في العرضي
     private fun setH(h: Int) { val lp = root.layoutParams; lp.height = h; root.layoutParams = lp }
     private fun handleH(h: Int) { val lp = handleRow.layoutParams; lp.height = h; handleRow.layoutParams = lp }
     private fun fmtDur(s: Long): String = if (s <= 0) "" else if (s >= 3600) String.format(Locale.US, "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) else String.format(Locale.US, "%d:%02d", s / 60, s % 60)
@@ -142,7 +152,7 @@ class NextPanel(
     private fun buildStrip() {
         strip.removeAllViews()
         if (customItems != null || customLoading || customEmpty.isNotBlank()) { buildCustom(); return }
-        val cardH = openH() - ui.dp(22) - ui.dp(6)
+        val cardH = openH() - headerH() - ui.dp(6)
         val ph = (cardH - ui.dp(54)).coerceAtLeast(ui.dp(48))
         val pw = minOf((ph * 16f / 9f).toInt(), (host.width * 0.62f).toInt().coerceAtLeast(ui.dp(120)))
         for (v in items.filter { it.id != curId }.take(40)) {
@@ -183,7 +193,7 @@ class NextPanel(
 
     /** (v1858 — بند ١٩) كروت النتيجة الجاهزة: صورة (أو فريم من فيديو محلي) + عنوان + سطر + مدة */
     private fun buildCustom() {
-        val cardH = openH() - ui.dp(22) - ui.dp(6)
+        val cardH = openH() - headerH() - ui.dp(6)
         val ph = (cardH - ui.dp(54)).coerceAtLeast(ui.dp(48))
         val pw = minOf((ph * 16f / 9f).toInt(), (host.width * 0.62f).toInt().coerceAtLeast(ui.dp(120)))
         val list = customItems.orEmpty()
@@ -321,7 +331,7 @@ class NextPanel(
         if (st != S.PEEK) return
         st = S.OPEN; hold(true)
         buildStrip()
-        handleTv.visibility = View.VISIBLE; handleH(ui.dp(22)); stripScroll.scrollTo(0, 0); stripScroll.visibility = View.VISIBLE
+        handleTv.visibility = View.VISIBLE; handleWrap(); stripScroll.scrollTo(0, 0); stripScroll.visibility = View.VISIBLE   // (v1882) الهيدر بارتفاعه الطبيعي (54dp) بدل 22dp
         lift(openH())
         animH(openH())
         if (DeviceUi.isTv(act)) strip.post { try { strip.getChildAt(0)?.requestFocus() } catch (_: Throwable) {} }   // (v531) تلفزيون: الفوكس على أول كارت
