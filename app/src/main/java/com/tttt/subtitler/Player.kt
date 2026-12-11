@@ -6703,7 +6703,7 @@ open class PlayerActivity : Activity(), Host {
             textSize = 24f; alpha = REST_A
             if (DeviceUi.isRemote(this@PlayerActivity)) visibility = View.GONE   // (v663) نفس سبب ⛶: مخفي من البداية على التلفزيون
         }
-        videoBox.addView(floatBar, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(120), ui.dp(8), 0) })   // (v95) المكان بيتحسب في placeFloatFn
+        // (v1876 — طلب علي) 👁 بقى في صف التحكّم جنب زرار البوز — مش دايرة عايمة على اليمين
         // (v95) زرار الروتيشن: شاشة بسهمين دايريين زي MX Player — فوق 👁 على طول؛ بيقلب بين الرأسي والأفقي
         rotBtn = ui.fsCircle(Icons.ROT) { flashFloat(rotBtn); toggleFs() }.apply { textSize = 24f; alpha = REST_A }
         videoBox.addView(rotBtn, FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(60), ui.dp(11), 0) })
@@ -6711,7 +6711,7 @@ open class PlayerActivity : Activity(), Host {
         // (v343) 🎧 حوّل لصوت: بيكمّل نفس فيديو يوتيوب في مشغّل الموسيقى من نفس المكان (بيوفّر الداتا) — تحت 👁 على طول
         // (v1863 — بند ٢٥) 🎧 بقى بينفّذ نفس مسار «وضع الصوت» بالظبط (نفس الـhandler) — مسار مشغل الموسيقى القديم اتشال من الزرار
         audBtn = ui.fsCircle(if (ytAudioOnly) "🎧" else "🎬") { toggleYtMode() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
-        videoBox.addView(audBtn, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(174), ui.dp(8), 0) })
+        // (v1876 — طلب علي) 🎬 بقى في صف التحكّم على يمين زرار البوز
         // (v619) 📺 تحت 🎧: ابعت اللي شغّال على الموبايل للتلفزيون القريب (بنفس الثانية). مخفي إلا لو في تلفزيون قريب ومش متصل
         tvBtn = ui.fsCircle("📺") { sendToTv() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE; contentDescription = "كمّل على التلفزيون" }
         videoBox.addView(tvBtn, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(278), ui.dp(8), 0) })
@@ -7280,9 +7280,13 @@ open class PlayerActivity : Activity(), Host {
         fsPlayB.textSize = 30f
         fsPlayB.background = if (Design.isNew()) GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x40FFFFFF); setStroke(ui.dp(1), 0x66FFFFFF) } else GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xE00F0F12.toInt()); setStroke(ui.dp(1), if (MtGlass.on()) 0x40FFFFFF else 0x29FFFFFF) }
         val mid = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER; setPadding(ui.dp(6), 0, ui.dp(6), 0) }
+        // (v1876 — طلب علي) الوضع البصري 👁 على شمال زرار البوز ووضع الفيديو 🎬 على يمينه، بدل العمود العايم على اليمين.
+        // السبب: الاتنين «أوضاع» مش تحكّم نقل، فمكانهم على جنبين زرار التشغيل أوضح من دايرة عايمة فوق بتغطي الفيديو.
+        mid.addView(floatBar, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginEnd = ui.dp(JT.S2) })
         mid.addView(prevB, LinearLayout.LayoutParams(ui.dp(60), ui.dp(44)).apply { marginEnd = ui.dp(8) })
         mid.addView(fsPlayB, LinearLayout.LayoutParams(ui.dp(fsPlayDp()), ui.dp(fsPlayDp())))
         mid.addView(nextB, LinearLayout.LayoutParams(ui.dp(60), ui.dp(44)).apply { marginStart = ui.dp(8) })
+        mid.addView(audBtn, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginStart = ui.dp(JT.S2) })
         btnRow.addView(mid, LinearLayout.LayoutParams(-2, -2))
         val rightB = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         fsBarFs = ui.fsCircle("⤢") { cycleFitNow(); showChrome() }.apply { textSize = 18f }   // (v1019) ⤢ التمديد — نفس أيقونة ووظيفة زرار MeeTube (احتواء ← ملء ← تمديد ← 100%)
@@ -7369,17 +7373,15 @@ open class PlayerActivity : Activity(), Host {
                 val port = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT && !DeviceUi.isTv(this)
                 if (port == tbPortrait) return; tbPortrait = port
                 if (port) {
-                    (floatBar.parent as? ViewGroup)?.removeView(floatBar)
+                    // (v1876) 👁 بقى في صف التحكّم — العمود الرأسي مش بيتحكم فيه
                     (tbRow.parent as? ViewGroup)?.removeView(tbRow)
                     tbRow.orientation = LinearLayout.VERTICAL; tbRow.gravity = Gravity.CENTER_HORIZONTAL
-                    tbRow.addView(floatBar, 0, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
                     tbV.addView(tbRow, FrameLayout.LayoutParams(-2, -2))
                     tb.visibility = View.GONE; tbV.visibility = View.VISIBLE
                 } else {
-                    (floatBar.parent as? ViewGroup)?.removeView(floatBar)
+                    // (v1876) 👁 في صف التحكّم — مفيش إعادة إضافة للطبقة العايمة
                     (tbRow.parent as? ViewGroup)?.removeView(tbRow)
                     tbRow.orientation = LinearLayout.HORIZONTAL
-                    videoBox.addView(floatBar, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(120), ui.dp(8), 0) })
                     tb.addView(tbRow, FrameLayout.LayoutParams(-2, -2))
                     tbV.visibility = View.GONE; tb.visibility = View.VISIBLE
                     placeFloatFn()
@@ -7528,12 +7530,9 @@ open class PlayerActivity : Activity(), Host {
             val rotLp = rotBtn.layoutParams as FrameLayout.LayoutParams
             val eyeTop = if (showRot) top + rotH + gap else top
             if (rotLp.topMargin != top) { rotLp.topMargin = top; rotBtn.layoutParams = rotLp }
-            if (floatBar.parent === videoBox) {   // (v1545) في البورتريه 👁 جوّه العمود الرأسي — مكانه بيتحكم فيه العمود مش هنا
-                val eyeLp = floatBar.layoutParams as FrameLayout.LayoutParams
-                if (eyeLp.topMargin != eyeTop) { eyeLp.topMargin = eyeTop; floatBar.layoutParams = eyeLp }
-            }
-            if (::audBtn.isInitialized) { val al = audBtn.layoutParams as FrameLayout.LayoutParams; val at = eyeTop + ui.dp(52); if (al.topMargin != at) { al.topMargin = at; audBtn.layoutParams = al } }
-            if (::tvBtn.isInitialized) { val tl = tvBtn.layoutParams as FrameLayout.LayoutParams; val tt = eyeTop + ui.dp(52) + (if (::audBtn.isInitialized && audBtn.visibility == View.VISIBLE) ui.dp(52) else 0); if (tl.topMargin != tt) { tl.topMargin = tt; tvBtn.layoutParams = tl } }
+            // (v1876) 👁 و 🎬 بقوا في صف التحكّم — مفيش حساب مكان ليهم هنا خلاص (مكان واحد بيتحكم فيهم: صف التحكّم)
+            // (v1876) 🎬 طلع من الطبقة العايمة فمابقاش بيزحزح 📺 — مكان 📺 بقى على 👁/زرار الروتيشن بس
+            if (::tvBtn.isInitialized) { val tl = tvBtn.layoutParams as FrameLayout.LayoutParams; val tt = eyeTop + ui.dp(52); if (tl.topMargin != tt) { tl.topMargin = tt; tvBtn.layoutParams = tl } }
             // (v1865 — بند ٢٥) كبسولة «وضع الصوت» اتشالت من الشاشة، فمفيش نقل لصف الكبسولات
             val rv = if (showRot) View.VISIBLE else View.GONE
             if (rotBtn.visibility != rv) rotBtn.visibility = rv
