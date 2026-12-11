@@ -7303,13 +7303,13 @@ open class PlayerActivity : Activity(), Host {
         fun placeSideTools(narrow: Boolean) {
             if (sideNarrow[0] == narrow) return
             sideNarrow[0] = narrow
-            for (v in listOf<View>(lockB, aiB, lgIcon, audRouteB)) (v.parent as? ViewGroup)?.removeView(v)
+            for (v in listOfNotNull<View>(lockB, aiB, lgIcon, audRouteB)) (v.parent as? ViewGroup)?.removeView(v)   // (v1873) lgIcon ممكن يكون null (مفيش مسارات ترجمة)
             if (narrow) {
                 smallRow.removeAllViews()
                 fun l48(): LinearLayout.LayoutParams = LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }
                 smallRow.addView(lockB, l48())
                 smallRow.addView(aiB, LinearLayout.LayoutParams(-2, ui.dp(48)).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
-                smallRow.addView(lgIcon, l48()); smallRow.addView(audRouteB, l48())
+                if (lgIcon != null) smallRow.addView(lgIcon, l48()); smallRow.addView(audRouteB, l48())
                 if (smallRow.parent == null) fsBar.addView(smallRow, LinearLayout.LayoutParams(-1, ui.dp(52)).apply { topMargin = ui.dp(2) })
             } else {
                 (smallRow.parent as? ViewGroup)?.removeView(smallRow)
