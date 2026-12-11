@@ -14,7 +14,7 @@ class Theme(val id: String, val name: String, val bg: Int, val surface: Int, val
             val primary: Int, val accent: Int, val text: Int, val muted: Int, val danger: Int, val success: Int) {
     val isLight: Boolean get() = lum(bg) > 0.5
     /** (v1208) فيروزي هادي لحالات التقدّم/المشاهدة (لمسة بس، مش لون مسيطر) */
-    val progress: Int get() = if (isLight) 0xFF3E8E88.toInt() else if (Design.isMaterial() || Design.hasAccent()) primary else if (Design.isNew()) 0xFF8B7CFF.toInt() else 0xFF6CC4BC.toInt()
+    val progress: Int get() = if (isLight) JT.CHAMP else if (Design.hasAccent() || Design.isNew()) primary else JT.CHAMP   // (v1869) مفيش سيان/بنفسجي: التقدّم شامبين أو لون الأكسنت المختار
     /** (v913) لون النص/الأيقونة فوق primary — accent MeeTube أبيض في الداكن وأسود في الفاتح فالنص لازم يتعكس */
     val onPrimary: Int get() = if (lum(primary) > 0.5) 0xFF0F0F0F.toInt() else 0xFFFFFFFF.toInt()
     companion object {
@@ -91,10 +91,11 @@ object Design {
     }
     fun next(): String = order[(order.indexOf(cur()) + 1) % order.size]
     /** (v1250) ألوان مميّزة (بدون أخضر): اسم · فاتح · داكن */
+    // (v1869 — هوية علي) ألوان الأكسنت بقت من عيلة الكريمي/الشامبين والطيني الدافي. مفيش أزرق/بنفسجي/نيون.
     val accents: List<Triple<String, Int, Int>> = listOf(
-        Triple("بنفسجي", 0xFF6B4FD8.toInt(), 0xFF9D8CFF.toInt()), Triple("أزرق", 0xFF2F6FDB.toInt(), 0xFF7FB0FF.toInt()),
-        Triple("وردي", 0xFFC2436F.toInt(), 0xFFFF8FB1.toInt()), Triple("برتقالي", 0xFFD9622B.toInt(), 0xFFFFA066.toInt()),
-        Triple("أحمر", 0xFFC0392B.toInt(), 0xFFFF7A6B.toInt()), Triple("لاتيه", 0xFF8B6B50.toInt(), 0xFFE6D8C5.toInt()))
+        Triple("كريمي", 0xFFB9A47E.toInt(), 0xFFE9D9BE.toInt()), Triple("شامبين", 0xFF9C7F4E.toInt(), 0xFFC9AE82.toInt()),
+        Triple("رملي", 0xFFA98F6A.toInt(), 0xFFD8C3A0.toInt()), Triple("طيني", 0xFFA2563C.toInt(), 0xFFD9806E.toInt()),
+        Triple("زيتوني", 0xFF7C8459.toInt(), 0xFFA9B084.toInt()), Triple("وردي دافي", 0xFF9E6B63.toInt(), 0xFFC9A29B.toInt()))
     /** 0 = لون التصميم الافتراضي · 1.. = من accents (كلاسيك مالوش لون مختار) */
     fun accIdx(): Int = try { if (!isNew()) 0 else (Cfg.str("acc_" + cur(), "").toIntOrNull() ?: 0).coerceIn(0, accents.size) } catch (_: Throwable) { 0 }
     fun hasAccent(): Boolean = accIdx() > 0
@@ -161,30 +162,6 @@ object Themes {
     }
 
     /** (v1248) ماتيريال: ألوان Material You (M3). أندرويد 12+ بياخد الـaccent/السطوح من خلفية الجهاز (ألوان النظام)، وغير كده الألوان الأساسية الثابتة لـM3 (بنفسجي) */
-    private fun materialTheme(night: Boolean): Theme {
-        val c = { h: Long -> (0xFF000000L or h).toInt() }
-        var pri = if (night) c(0xD0BCFF) else c(0x6750A4); var acc = if (night) c(0xCCC2DC) else c(0x625B71)
-        var bg = if (night) c(0x141218) else c(0xFEF7FF); var sur = if (night) c(0x1D1B20) else c(0xF7F2FA); var card = if (night) c(0x211F26) else c(0xECE6F0)
-        var bor = if (night) c(0x49454F) else c(0xCAC4D0); var txt = if (night) c(0xE6E0E9) else c(0x1D1B20); var mut = if (night) c(0xCAC4D0) else c(0x49454F)
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                val x = MtYt.app?.applicationContext
-                if (x != null) {
-                    pri = x.getColor(if (night) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
-                    acc = x.getColor(if (night) android.R.color.system_accent2_200 else android.R.color.system_accent2_600)
-                    bg = x.getColor(if (night) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_10)
-                    sur = x.getColor(if (night) android.R.color.system_neutral1_800 else android.R.color.system_neutral1_50)
-                    card = x.getColor(if (night) android.R.color.system_neutral2_800 else android.R.color.system_neutral2_100)
-                    bor = x.getColor(if (night) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_200)
-                    txt = x.getColor(if (night) android.R.color.system_neutral1_100 else android.R.color.system_neutral1_900)
-                    mut = x.getColor(if (night) android.R.color.system_neutral2_200 else android.R.color.system_neutral2_700)
-                }
-            }
-        } catch (_: Throwable) {}
-        return Theme(if (night) "material_dark" else "material_light", if (night) "ماتيريال داكن" else "ماتيريال فاتح",
-            bg, sur, card, bor, pri, acc, txt, mut, if (night) c(0xF2B8B5) else c(0xB3261E), if (night) c(0xA8DAB5) else c(0x386A20))
-    }
-
     /** الثيم الحالي = ألوان MeeTube للجانب المختار في إعداداته */
     fun current(): Theme {
         val night = MeeRes.night()
@@ -194,9 +171,10 @@ object Themes {
         // (v1205) هوية «Vanilla Studio»: فاتح = Vanilla/Latte/Mocha/Espresso · داكن = AMOLED أسود حقيقي بسطوح رمادية محايدة (v1216، بدل البني) + لمسة Latte.
         // الجانب (فاتح/داكن) لسه من إعداد MeeTube؛ الألوان بس هي اللي بقت دافية.
         val c = { h: Long -> (0xFF000000L or h).toInt() }
-        val t = if (dsg == Design.MATERIAL) materialTheme(night) else if (night) Theme("vanilla_dark", "Vanilla داكن",
-            c(0x000000), c(0x0E0E0E), c(0x161616), c(0x2A2A2A),
-            if (isNew) c(0x8B7CFF) else c(0xE6D8C5), if (isNew) c(0xE6D8C5) else c(0xBDBDBD), if (isNew) c(0xFFFFFF) else c(0xF5F0E7), c(0xA8A8A8), c(0xD9806E), c(0x6FB27C))
+        // (v1869 — هوية علي الواحدة) أسود AMOLED + أسطح فحمية + كريمي/شامبين، في كل الأوضاع (كلاسيك وماتيريال)
+        val t = if (night) Theme(if (dsg == Design.MATERIAL) "material_dark" else "joy_dark", if (dsg == Design.MATERIAL) "ماتيريال داكن" else "Joyboy داكن",
+            JT.BG, JT.SURF1, JT.SURF2, JT.DIVIDER,
+            JT.CREAM, JT.CHAMP, JT.TEXT, JT.TEXT2, JT.DANGER, JT.SUCCESS)
         else Theme("vanilla_light", "Vanilla فاتح",
             c(0xF5F0E7), c(0xFBF8F2), c(0xFFFDF9), c(0xE6D8C5), c(0x8B6B50), c(0x6F6052), c(0x29241F), c(0x6F6052), c(0xB3503F), c(0x3E8E55))
         val ai = Design.accIdx()
