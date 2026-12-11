@@ -29,7 +29,7 @@ object AllRail {
 
     private fun items(act: Activity, hidden: List<WebVid>): List<Item> {
         val out = ArrayList<Item>()
-        val rec = try { Recents.parse(File(act.filesDir, "recent.json").readText()) } catch (_: Throwable) { emptyList() }
+        val rec = try { Recents.loadAll(act) } catch (_: Throwable) { emptyList() }   // (v1868) صف واحد لكل فيديو — مفيش تكرار بنفس الاسم
         for (r in rec) {
             val yid = Recents.ytIdOf(r)
             val src = if (yid != null) 1 else if (r.uri.isNotEmpty()) 0 else 2

@@ -973,14 +973,14 @@ open class PlayerActivity : Activity(), Host {
         else if (!engineStarted && hasSoftSubNow()) "💬 سوفت سب"
         else if (!engineStarted) (if (trIsTx()) "✍ تفريغ" else "▶ ترجم")
         // (v1119) عدّاد الجمل في زرار الترجمة على التلفزيون: «⏳ 19% · 42 جملة»
-        else (if (::engine.isInitialized && engine.userPaused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + " · " + subCountNow() + " جملة" + dotsNow()
+        else (if (::engine.isInitialized && engine.userPaused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + " · " + subCountNow() + " جملة"
     } catch (_: Throwable) { "▶ ترجم" }
     private fun tvTrColor(): Int = try {
-        if (!engineStarted && sfBusy.isNotEmpty()) 0xFF2A8C8C.toInt()
+        if (!engineStarted && sfBusy.isNotEmpty()) JT.CHAMP.toInt()
         else if (!engineStarted && sfDoneUri.isNotEmpty() && sfDoneUri == (uri?.toString() ?: "")) 0xFF2E7D32.toInt()
         else if (!engineStarted && hasSoftSubNow()) 0xFF2E7D32.toInt()
-        else if (!engineStarted) (if (trIsTx()) 0xFF2A8C8C.toInt() else 0xFFE53935.toInt())
-        else if (::engine.isInitialized && engine.userPaused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()
+        else if (!engineStarted) (if (trIsTx()) JT.CHAMP.toInt() else 0xFFE53935.toInt())
+        else if (::engine.isInitialized && engine.userPaused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt()
     } catch (_: Throwable) { 0xFFE53935.toInt() }
     /** (v639) لوحة Aa⏱ بتبويبين: 🔤 الشكل (حجم/توقيت/خط/خلفية) · ✨ الذكاء (لهجات/أسلوب/أدوات/شخصيات). يمين/شمال بيبدّل التبويب، ودوسة واحدة على أي أداة بتشغّلها */
     private fun tvSubDialog(startTab: Int = 0) {
@@ -3356,22 +3356,22 @@ open class PlayerActivity : Activity(), Host {
                 for ((pl, chipB) in chipSet) {
                 chipB.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
                 if (visOn) {
-                    LoadUi.set(chipB, "⏳ 👁 " + visual.count + " نص" + dotsNow() + " ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
-                    chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
+                    LoadUi.set(chipB, "⏳ 👁 " + visual.count + " نص ▾")   // (v1573 — بند ٢) مؤشر شغّال للبصري: عداد النصوص + نقط متحركة زي الصوتي بالظبط
+                    chipB.background = ui.box(JT.CHAMP.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
-                else if (swBusy) { LoadUi.set(chipB, "⏳ بجهّز المحرك… ▾"); chipB.background = ui.box(0xFF2A8C8C.toInt(), 0x33FFFFFF, 12); if (Design.isNew()) chipB.setTextColor(Color.WHITE) }   // (v1771)
+                else if (swBusy) { LoadUi.set(chipB, "⏳ بجهّز المحرك… ▾"); chipB.background = ui.box(JT.CHAMP.toInt(), 0x33FFFFFF, 12); if (Design.isNew()) chipB.setTextColor(Color.WHITE) }   // (v1771)
                 else if (!started) {
                     val tx = trIsTx()
                     val soft = hasSoftSubNow()
                     chipB.text = if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) · (v1573 — بند ١) ⚠ سبب آخر توقف مفاجئ
                     val aur = Design.isNew() && !soft && !tx && lastEngErr.isEmpty()
-                    chipB.background = if (lastEngErr.isNotEmpty()) ui.box(0xFFC62828.toInt(), 0x33FFFFFF, 12) else if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color, 0x33FFFFFF, 12)
+                    chipB.background = if (lastEngErr.isNotEmpty()) ui.box(0xFFC62828.toInt(), 0x33FFFFFF, 12) else if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else pl.color, 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 else {
-                    LoadUi.set(chipB, (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")
-                    chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt(), 0x33FFFFFF, 12)
+                    LoadUi.set(chipB, (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "% ▾")
+                    chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
                 }
@@ -3398,9 +3398,9 @@ open class PlayerActivity : Activity(), Host {
                 val soft = hasSoftSubNow()
                 for ((pl, tr) in trSet) {
                 tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص" + dotsNow() + " ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
+                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
                 val aur2 = Design.isNew() && !engineStarted && !visOn && !soft && !tx && lastEngErr.isEmpty()
-                tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) 0xFF2A8C8C.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) 0xFF2A8C8C.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else 0xFF2A8C8C.toInt()), 0x33FFFFFF, 10)
+                tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) JT.CHAMP.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else pl.color) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 pz2.visibility = if (engineStarted || visOn) View.VISIBLE else View.GONE
@@ -3797,7 +3797,7 @@ open class PlayerActivity : Activity(), Host {
                 val v = if (id == "mlkit" && (try { MlKitTr.packReady("ar") } catch (_: Throwable) { false })) "منزّل" else ""
                 TrRow((if (on) "✓ " else "") + (when (id) { "google" -> "جوجل ترانسليت"; "mlkit" -> "ML Kit"; else -> trShortTr(id) }), TrRouter.statusNote(id), v,
                     badge = when (id) { "google" -> "G"; "mlkit" -> "ML"; else -> "AI" },
-                    badgeColor = when (id) { "google" -> 0xFF4285F4.toInt(); "mlkit" -> 0xFF2E8B7A.toInt(); else -> 0xFF5B6CF0.toInt() },
+                    badgeColor = when (id) { "google" -> JT.CREAM.toInt(); "mlkit" -> 0xFF2E8B7A.toInt(); else -> JT.TEXT2.toInt() },
                     onClick = { TrRouter.set(id, eng); again() })
             }
             val rows = if (eng.isBlank()) rows0 else listOf(TrRow((if (follow) "✓ " else "") + "↩ زي الافتراضي", "يتبع «مترجم التفريغ الافتراضي» من إعدادات الترجمة (" + trShortTr(TrRouter.chosen()) + ")", "", onClick = { TrRouter.set("", eng); again() })) + rows0
@@ -6514,7 +6514,44 @@ open class PlayerActivity : Activity(), Host {
         say("🔎 مفيش جملة فيها «" + t.take(20) + "»")
     }
     private var rotLaunch = false
+    // (v1866 — بند A) تتبّع زمن فتح الفيديو: من الضغطة لأول فريم + تغيّر حالة المشغّل.
+    //   بيتفعّل بس لما الإعداد المخفي «open_trace» يكون شغّال — مش لوج دايم، ومابيغيّرش أي سلوك.
+    object OpenTrace {
+        @Volatile var on = false
+        @Volatile private var t0 = 0L
+        fun start() {
+            on = try { Cfg.bool("open_trace", false) } catch (_: Throwable) { false }
+            t0 = android.os.SystemClock.elapsedRealtime()
+            if (on) LogStore.add("⏱ فتح: بداية التتبّع")
+        }
+        fun mark(what: String) {
+            if (!on || t0 <= 0L) return
+            try { LogStore.add("⏱ فتح→" + what + " = " + (android.os.SystemClock.elapsedRealtime() - t0) + "ms") } catch (_: Throwable) {}
+        }
+    }
+
+    /**
+     * (v1867 — عاجل) المشغّل launchMode=singleTop، وأي «شغّل الفيديو ده» من جوه المشغّل (شاهد أيضاً ·
+     * اشتراكاتك · اكمل المشاهدة) كان بيوصل هنا كـIntent جديد والنسخة الحالية كانت بتتجاهله — فالضغطة
+     * على عنصر أونلاين مكنتش بتعمل أي حاجة، والمحلي كان شغال لأنه بيمشي على swapVideo مش على Intent.
+     */
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        val u = i.getStringExtra("url"); val y = i.getStringExtra("ytid")
+        if (u.isNullOrEmpty() && y.isNullOrEmpty()) { setIntent(i); return }
+        try { setIntent(i) } catch (_: Throwable) {}
+        try {
+            startActivity(Intent(i).setClass(this, javaClass))
+            finish()
+            try { overridePendingTransition(0, 0) } catch (_: Throwable) {}
+        } catch (e: Throwable) {
+            LogStore.err("Player:onNewIntent", e)
+            say("⚠ ماقدرتش أفتح الفيديو — " + (e.message ?: e.javaClass.simpleName).take(60))
+        }
+    }
+
     override fun onCreate(b: Bundle?) {
+        OpenTrace.start()   // (v1866 — بند A)
         NetLedger.start(this); NetLog.start(this); NetGate.apply(this)
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && intent.getStringExtra("ytid")?.length == 11 && !DeviceUi.isTv(this)) setTheme(R.style.AppPlayerYt) } catch (_: Throwable) {}   // (v1161) نافذة شفافة: الصفحة الخلفية (الفيد) بتبان وقت سحب التصغير زي يوتيوب
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this)) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)); window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT) } } catch (_: Throwable) {}   // (v1350) تأكيد الشفافية على مستوى النافذة والديكور: ممنوع أي أسود خلف الصفحة في أي مرحلة من السحب (بطلب علي)
@@ -6668,7 +6705,8 @@ open class PlayerActivity : Activity(), Host {
         videoBox.addView(rotBtn, FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(60), ui.dp(11), 0) })
         rotBtn.visibility = View.GONE   // (v97) زرار الروتيشن العايم اتلغى — الروتيشن في الشريط السفلي بس
         // (v343) 🎧 حوّل لصوت: بيكمّل نفس فيديو يوتيوب في مشغّل الموسيقى من نفس المكان (بيوفّر الداتا) — تحت 👁 على طول
-        audBtn = ui.fsCircle("🎧") { switchToAudio() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
+        // (v1863 — بند ٢٥) 🎧 بقى بينفّذ نفس مسار «وضع الصوت» بالظبط (نفس الـhandler) — مسار مشغل الموسيقى القديم اتشال من الزرار
+        audBtn = ui.fsCircle(if (ytAudioOnly) "🎧" else "🎬") { toggleYtMode() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
         videoBox.addView(audBtn, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(174), ui.dp(8), 0) })
         // (v619) 📺 تحت 🎧: ابعت اللي شغّال على الموبايل للتلفزيون القريب (بنفس الثانية). مخفي إلا لو في تلفزيون قريب ومش متصل
         tvBtn = ui.fsCircle("📺") { sendToTv() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE; contentDescription = "كمّل على التلفزيون" }
@@ -6682,7 +6720,7 @@ open class PlayerActivity : Activity(), Host {
             alpha = 0.92f; visibility = View.GONE
             setOnClickListener { flashFloat(modePill); toggleYtMode() }
         }
-        videoBox.addView(modePill, FrameLayout.LayoutParams(-2, ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(226), ui.dp(8), 0) })
+        // (v1865 — بند ٢٥) كبسولة «وضع الصوت» اتشالت من الشاشة — التوجل بقى زرار 🎧 العايم
         // 🔄 ترجم باتش معين: دايرة عايمة فوق 👁
         batchBtn = ui.fsCircle("🔄") { batchDialog() }.apply { textSize = 20f; alpha = REST_A; translationY = -ui.dp(60).toFloat(); if (DeviceUi.isRemote(this@PlayerActivity)) visibility = View.GONE }
         // (v90) الزرار العايم 🔄 اتشال من الشاشة — «إعادة ترجمة» لسه في 🧰 وفي ☰
@@ -6876,6 +6914,7 @@ open class PlayerActivity : Activity(), Host {
             val n = fs[(fs.indexOfFirst { it.id == cf } + 1) % fs.size]
             Cfg.put("sub_font", n.id); restyle(); v.text = "🔤 " + n.label
         })
+        gText.addView(pd("🔑 حالة مفاتيح المحرك") { Notice.show(this, dotsNow().ifBlank { "مفيش محرك شغّال دلوقتي" }, 4200L) })   // (v1858 — بند ٥) صف الأرقام اتشال من الشاشة ومكانه هنا
         gText.addView(pk("🎨 استوديو الترجمة") { subStudio() })   // (v469) B6: لوحة ستايل كاملة بمعاينة حية
         // (v1845 — بطلب علي) «⏩ سرعة التشغيل…» اتشال من هنا: السرعة بقت في زرار واحد على الشريط + سلايدر الضغطة المطوّلة
         gText.addView(pk("✨ " + entLabel()) { v ->
@@ -7276,9 +7315,8 @@ open class PlayerActivity : Activity(), Host {
             // (v378) 🎙 فصل الصوت و HD و 📃 اتشالوا من الشريط العلوي (الجودة رجعت جنب زرار الترجمة، والتالي بقى لوحة تحت الأزرار)
             // (v221) زرار 🔑 وضع المفاتيح (toolBtns[7]) كان بيتشال هنا ومابيترجّعش — فمكانش بيظهر خالص في الشريط العلوي
             (bgTrB.parent as? ViewGroup)?.removeView(bgTrB); (spdB.parent as? ViewGroup)?.removeView(spdB); (rtB.parent as? ViewGroup)?.removeView(rtB)
-            tbRow.addView(bgTrB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })   // (v1025) 🌙 مكان ☑
-            (toolsB.parent as? ViewGroup)?.removeView(toolsB)
-            tbRow.addView(toolsB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+            // (v1858 — بند ٥) 🌙 ترجمة بالخلفية و🧰 الأدوات اتشالوا من الصف: الاتنين موجودين في قايمة ☰
+            (bgTrB.parent as? ViewGroup)?.removeView(bgTrB); (toolsB.parent as? ViewGroup)?.removeView(toolsB)
             tbRow.addView(menuB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
             textB.minimumWidth = ui.dp(38); textB.setPadding(ui.dp(8), 0, ui.dp(8), 0)
             textAtBottom = false
@@ -7406,7 +7444,8 @@ open class PlayerActivity : Activity(), Host {
             addView(colB, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         }
         videoBox.addView(ytBusyV, FrameLayout.LayoutParams(-1, -1))
-        intent.getStringExtra("ytid")?.let { yid ->   // (v378)
+        run {   // (v378) · (v1858 — بند ١٩) الشريط بيتعمل لكل فيديو (حتى المحلي) عشان «شاهد أيضاً» و«اشتراكاتك» ينزلوا فيه
+            val yid = intent.getStringExtra("ytid") ?: ""
             val fsLp = fsBar.layoutParams as FrameLayout.LayoutParams
             nextPanel = NextPanel(this, ui, th, videoBox, yid, { n -> playNextYt(n) },
                 { px -> fsLp.bottomMargin = ui.dp(6) + px; fsBar.layoutParams = fsLp },
@@ -7436,7 +7475,6 @@ open class PlayerActivity : Activity(), Host {
         fsBtnLp = FrameLayout.LayoutParams(ui.dp(34), ui.dp(34), Gravity.BOTTOM or (if (ytPage) Gravity.RIGHT else Gravity.LEFT))   // (v1143) صفحة يوتيوب: ⛶ يمين
         videoBox.addView(fsBtnV, fsBtnLp)
         // (v95) مكان 👁 والروتيشن: في النص بين الشريط العلوي والشريط السفلي (مش فوق شريحة الترجمة أبدًا)
-        var modePillMoving = false
         placeFloatFn = fn@{
             val bh = videoBox.height; if (bh <= 0) return@fn
             val chromeOn = fullMode && chromeShown && !pipNow()
@@ -7457,17 +7495,7 @@ open class PlayerActivity : Activity(), Host {
             }
             if (::audBtn.isInitialized) { val al = audBtn.layoutParams as FrameLayout.LayoutParams; val at = eyeTop + ui.dp(52); if (al.topMargin != at) { al.topMargin = at; audBtn.layoutParams = al } }
             if (::tvBtn.isInitialized) { val tl = tvBtn.layoutParams as FrameLayout.LayoutParams; val tt = eyeTop + ui.dp(52) + (if (::audBtn.isInitialized && audBtn.visibility == View.VISIBLE) ui.dp(52) else 0); if (tl.topMargin != tt) { tl.topMargin = tt; tvBtn.layoutParams = tl } }
-            if (::modePill.isInitialized) {   // (v467) الكبسولة انتقلت لصف الكبسولات جنب 👁 (طلب صاحب التطبيق: جنب زرار الوضع البصري مش تحته) — فلا حساب مواضع ولا تغطية من زرار الترجمة بعد كده
-                val br = badgeRowRef
-                // (v471) كان بيتنقّل هنا مباشرة وده بيتنادى من مستمعات onLayoutChange → تعديل شجرة الواجهة جوه مرحلة الـ layout = NullPointerException في FrameLayout.layoutChildren (فورس كلوز بعد ثواني من التشغيل). دلوقتي بيتأجّل بـ post بعد ما الـ layout يخلص
-                if (br != null && modePill.parent !== br && !modePillMoving) {
-                    modePillMoving = true
-                    modePill.post {
-                        modePillMoving = false
-                        try { val b2 = badgeRowRef; if (b2 != null && modePill.parent !== b2) { (modePill.parent as? ViewGroup)?.removeView(modePill); b2.addView(modePill, LinearLayout.LayoutParams(-2, ui.dp(34)).apply { marginStart = ui.dp(6) }) } } catch (e: Throwable) { LogStore.err("Player:modePill", e) }
-                    }
-                }
-            }
+            // (v1865 — بند ٢٥) كبسولة «وضع الصوت» اتشالت من الشاشة، فمفيش نقل لصف الكبسولات
             val rv = if (showRot) View.VISIBLE else View.GONE
             if (rotBtn.visibility != rv) rotBtn.visibility = rv
         }
@@ -7495,9 +7523,9 @@ open class PlayerActivity : Activity(), Host {
             val tvHide = DeviceUi.isTv(this) || (DeviceUi.isRemote(this) && tvGateClosed())   // (v662) تلفزيون: 👁 و🔄 و⛶ العايمين مش بيظهروا خالص (الوظايف على شريط التحكم و«⋯») — (v636) تلفزيون: 👁 و⛶ مخفيين لحد ما شريط التحكم يظهر
             floatBar.visibility = if (cv && !tvHide && caps().visual) View.VISIBLE else View.GONE   // (v444) البصري في وضع صوت←المحرك بس · (v427) 👁 مابقاش ظاهر طول الوقت: بيظهر مع الشريط (أو في الوضع العادي)
             batchBtn.visibility = if (cv && !tvHide) View.VISIBLE else View.GONE
-            if (::audBtn.isInitialized) audBtn.visibility = if (cv && intent.getStringExtra("ytid")?.length == 11) View.VISIBLE else View.GONE
+            if (::audBtn.isInitialized) audBtn.visibility = if (cv && intent.getStringExtra("ytid")?.length == 11) View.VISIBLE else View.GONE   // (v1865 — بند ٢٥) 🎧 هو التوجل بتاع وضع الصوت/الفيديو
             if (::tvBtn.isInitialized) tvBtn.visibility = if (cv && !remote && !DeviceUi.isTv(this) && TvModeFab.nearby()) View.VISIBLE else View.GONE   // (v619)
-            if (::modePill.isInitialized) modePill.visibility = if (cv && intent.getStringExtra("ytid")?.length == 11 && ytAudioUrl() != null) View.VISIBLE else View.GONE   // (v459)
+            if (::modePill.isInitialized) modePill.visibility = View.GONE   // (v1865 — بند ٢٥) الكبسولة اتشالت من الشاشة   // (v459)
             // (v430) في الشاشة الكاملة 👁 (وجنبه 🔄/🎧) مخفي 100% وبيظهر بس مع باقي أدوات المشغّل (لمسة) بوضوح كامل مش باهت
             if (fullMode) {
                 floatBar.animate().cancel(); batchBtn.animate().cancel(); floatFades.remove(floatBar)?.let { h.removeCallbacks(it) }
@@ -7591,10 +7619,7 @@ open class PlayerActivity : Activity(), Host {
                     return true
                 }
                 if (Math.abs(dy) < Math.abs(dx)) return false
-                // (v340) سحب لفوق من حرف الفيديو التحتاني = لوحة «التالي» (فيديوهات القايمة / المقترحة) زي يوتيوب
-                if (!scrollLogged && !incognito && intent.getStringExtra("ytid") != null && e1.y > videoBox.height * 0.78f && e1.y - e2.y > ui.dp(56)) {
-                    scrollLogged = true; log("↕ سحب لفوق: التالي"); openNextSheet(); return true
-                }
+                // (v1862 — بند ٢٤) سحب لفوق اللي كان بيفتح لوحة «التالي/اشتراكاتك» اتشال بالكامل — اللوحة بتتفتح بزرارها بس
                 if (ytPage && !fullMode) {   // (v1143) صفحة يوتيوب المصغّرة: سحب لتحت = تصغير (صورة مصغّرة)، ومفيش صوت/سطوع
                     return true   // (v1161) السحب لتحت بقى تفاعلي (ytDragTouch) مش ضغطة واحدة
                 }
@@ -7777,7 +7802,7 @@ open class PlayerActivity : Activity(), Host {
                 if (i >= list.size) {   // (v226) جمل الوضع البصري: شريط أزرق
                     val ve = visList[i - list.size]
                     val vrow = LinearLayout(this@PlayerActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
-                    val vbar = View(this@PlayerActivity).apply { setBackgroundColor(0xFF3B82F6.toInt()) }
+                    val vbar = View(this@PlayerActivity).apply { setBackgroundColor(JT.CHAMP.toInt()) }
                     val vcol = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                     vcol.addView(ui.text("👁 " + PlayerLogic.clock((ve.start * 1000).toLong()), 10f, th.muted))
                     vcol.addView(ui.text(if (ve.translated.isEmpty()) ve.original else ve.translated, 14f, th.text))
@@ -8046,7 +8071,7 @@ open class PlayerActivity : Activity(), Host {
                 }
                 run { val pc = covPct(); if (pc != trPct) { trPct = pc; updateTr() }; val dn = dotsNow(); if (dn != lastDotsShown) { lastDotsShown = dn; updateTr() }; netStallWatch() }
                 val visOnlyRun = ::visual.isInitialized && visual.running && !engineStarted   // (v1573 — بند ١) في «بصري بس» الكبسولة اللي فوق كانت واقفة على «🔊 0% · 0 جملة» لأنها بتقرا من محرك الصوت الموقوف — دلوقتي بتعرض عداد البصري لما يكون هو اللي شغال
-                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص" + dotsNow() + " ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة" + dotsNow() + " ▾", ""); fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
+                if (fullMode) { fsBadge.set(if (visOnlyRun) "👁 " + visual.count + " نص ▾" else "🔊 " + covPct().toString() + "% · " + list.size.toString() + " جملة ▾", ""); fsBadge.setOn((engineStarted && !engine.userPaused) || visOnlyRun, false); netBadge.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal())); applyBadgeAlpha() }   // (v236) نقطة خضراء = فيه ترجمة شغالة (صوت أو بصري)
                 if (fullMode && ::visual.isInitialized) {   // (v431) الجزء البصري المنفصل (👁 + الفاصل) بيظهر لما البصري يشتغل جنب الصوت — في «بصري بس» الكبسولة الأساسية بتعرضه (v1573)
                     val vOn = visual.running && !visOnlyRun; val vv = if (vOn) View.VISIBLE else View.GONE
                     if (visBadge.visibility != vv) visBadge.visibility = vv
@@ -8107,7 +8132,11 @@ open class PlayerActivity : Activity(), Host {
         try { player.exo()?.let { xp -> if (xp.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_VIDEO)) xp.trackSelectionParameters = xp.trackSelectionParameters.buildUpon().setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, false).build() } } catch (_: Throwable) {}
         if (ytAudioOnly) { ytAudioOnly = false; paintModePill() }
     }
-    private fun paintModePill() { if (::modePill.isInitialized) modePill.text = if (ytAudioOnly) "🎬 وضع الفيديو" else "🎧 وضع الصوت" }
+    private fun paintModePill() {
+        if (::modePill.isInitialized) modePill.text = if (ytAudioOnly) "🎬 وضع الفيديو" else "🎧 وضع الصوت"
+        // (v1865 — بند ٢٥) زرار 🎧 العايم هو التوجل: الأيقونة بتعكس الحالة الحالية
+        try { if (::audBtn.isInitialized) (audBtn as? android.widget.TextView)?.text = if (ytAudioOnly) "🎧" else "🎬" } catch (_: Throwable) {}
+    }
 
     /** (v459) تبديل وضع الصوت/الفيديو لفيديو يوتيوب جوه المشغّل نفسه ومن نفس المكان: الصوت بس بيوفّر الداتا،
      *  والرجوع للفيديو بيعيد تشغيل الجودة الحالية بالدمج العادي (switchYt). */
@@ -8218,7 +8247,8 @@ open class PlayerActivity : Activity(), Host {
         } else {
         val castSrc = uri == null && CastCache.isCast(url)   // (v564) فيديو جاي من الموبايل: كاش مؤقت بيتمسح لما تخرج
         // (v1113) فيديو إنترنت عادي (http): كاش دائم + باك-بفر — الرجوع في المتحمّل من القرص مش من النت
-        val netSrc = uri == null && !castSrc && (url?.startsWith("http") == true)
+        if (uri != null) liveSrc = false   // (v1868) ملف محلي = مش بث
+        val netSrc = uri == null && !castSrc && !liveSrc && (url?.startsWith("http") == true)   // (v1868) البث المباشر من غير كاش ديسك (الكاش بيخدم سيجمنتس قديمة = صورة واقفة)
         val factory = if (uri != null) DefaultMediaSourceFactory(this)
         else {
             val f = DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl).apply { if (castSrc) { setConnectTimeoutMs(15_000); setReadTimeoutMs(30_000) } }
@@ -8265,7 +8295,7 @@ open class PlayerActivity : Activity(), Host {
                         try { videoBox.removeView(iv); bm.recycle() } catch (_: Throwable) {} }   // (v1347) إزالة اللقطة فورًا من غير فيد (بطلب علي)
                 }
                 player.exo()?.addListener(object : Player.Listener {
-                    override fun onRenderedFirstFrame() { h.post(rm); try { player.exo()?.removeListener(this) } catch (_: Throwable) {} }
+                    override fun onRenderedFirstFrame() { OpenTrace.mark("أول فريم"); h.post { setBuffering(false); ytBusy(false) }; h.post(rm); try { player.exo()?.removeListener(this) } catch (_: Throwable) {} }   // (v1866 — بند A)
                 })
                 h.postDelayed(rm, 1500L)
             } catch (e: Throwable) { LogStore.err("Player:snap", e) }
@@ -8304,6 +8334,7 @@ open class PlayerActivity : Activity(), Host {
                 if (p && !firstFrame) h.postDelayed({ if (!firstFrame && !isFinishing) log("⚠️ مفيش فريم فيديو اتعرض بعد ٥ ثواني — غالبًا كودك/بروفايل الفيديو مش مدعوم على الجهاز (مثلًا HEVC 10-bit)") }, 5000)
             }
             override fun onPlaybackStateChanged(st: Int) {
+                OpenTrace.mark("حالة=" + when (st) { Player.STATE_IDLE -> "IDLE"; Player.STATE_BUFFERING -> "BUFFERING"; Player.STATE_READY -> "READY"; else -> "ENDED" } + " · pos=" + try { player.currentPosition } catch (_: Throwable) { 0L } + " · buf=" + try { player.bufferedPosition } catch (_: Throwable) { 0L })   // (v1866 — بند A)
                 setBuffering(st == Player.STATE_BUFFERING)
                 if (st != Player.STATE_ENDED) { finishedMark = false; try { EndOverlay.hide() } catch (_: Throwable) {} }   // (v1056)
                 if (st == Player.STATE_READY) h.post { try { maybeEndCheck() } catch (e: Throwable) { LogStore.err("Player:endCheck", e) } }   // (v1056)
@@ -8362,6 +8393,7 @@ open class PlayerActivity : Activity(), Host {
             override fun onPlayerError(e: PlaybackException) {
                 if (pendingYt) return   // (v351)
                 log("❌ خطأ في التشغيل: ${e.errorCodeName} — ${e.cause?.message ?: e.message}")
+                if (liveSrc) { liveFailed(); return }   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
                 if (castRecoverOnce()) return   // (v767) فيديو من الموبايل: يعيد الاتصال ويكمّل من نفس المكان
                 if (refRetryOnce(e)) return   // (v847)
                 if (ytSilentRetryOnce()) return   // (v468) يوتيوب: محاولة صامتة واحدة بستريم فريش قبل أي ديالوج يدوي
@@ -8451,6 +8483,8 @@ open class PlayerActivity : Activity(), Host {
     private var freshOnce = false
     /** (v351) المشغّل بيفتح فورًا بشكله الكامل واللودينج جواه؛ رابط الفيديو بيتجاب في الخلفية وبعدين التشغيل يبدأ في نفس الشاشة */
     @Volatile private var pendingYt = false
+    /** (v1868 — بطلب علي) الفيديو الحالي بث مباشر (رابط HLS): من غير كاش ديسك ومن غير استكمال من مكان قديم */
+    @Volatile private var liveSrc = false
     private var pendTok = 0
     private fun startYtPend(fresh: Boolean = false) {
         val id = intent.getStringExtra("ytid") ?: return
@@ -8475,6 +8509,7 @@ open class PlayerActivity : Activity(), Host {
                     return@runOnUiThread
                 }
                 pendingYt = false
+                liveSrc = got.live   // (v1868) بث مباشر: يتشغّل كـlive من غير كاش ولا استكمال
                 url = u; aurl = got.audio?.takeIf { it.isNotEmpty() }
                 try { ytBusy(true, "⏳ بيبدأ التشغيل…") } catch (_: Throwable) {}
                 try {
@@ -8489,6 +8524,7 @@ open class PlayerActivity : Activity(), Host {
                 try { loud?.release(); loud = null } catch (_: Throwable) {}
                 try { player.release() } catch (_: Throwable) {}
                 buildPlayer(); initEngine()
+                if (got.live) try { Notice.show(this, "🔴 بث مباشر", 2600L) } catch (_: Throwable) {}   // (v1868)
                 try { refreshList(); updateTr() } catch (_: Throwable) {}
                 val autoOk = TrPure.autoStart(autoTr, noSub, askSaved, SourceMode.startPlan().audio, SourceMode.startPlan().visual) { VisualMode.auto() } == TrPure.Auto.AUDIO   // (v1550) الشرط من خطة الوضع
                 if (autoOk) videoBoxRef.post { if (!engineStarted && !isFinishing && !isDestroyed) beginTranslate(auto = true) }
@@ -8657,8 +8693,8 @@ open class PlayerActivity : Activity(), Host {
                 if (switchRebuild) { log("⏯ مكان التشغيل فضل مكانه بعد تبديل المحرك") }   // (v1547) الرجوع لآخر مكان متسجّل كان بيخلّي الفيديو ينط لورا مع كل تبديل
                 else if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
                 else if (noRes) { clearSavedPos(); player.seekTo(0L); cur = 0L; log("⏮ بدأت من جديد") }   // (v1056) الموبايل اختار «ابدأ من جديد»
-                else if (savedPos > 5.0 && !freshOnce) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }
-                else if (uri == null && !freshOnce && rp > 5.0) {
+                else if (savedPos > 5.0 && !freshOnce && !liveSrc) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }   // (v1868) البث المباشر مابيكمّلش من مكان قديم
+                else if (uri == null && !freshOnce && rp > 5.0 && !liveSrc) {
                     // رابط من الإنترنت: لو مفيش مكان وقوف في الترجمة، كمّل من آخر مكان اتفرجت عليه (من السجل)
                     resumeSeek((rp * 1000).toLong()); cur = (rp * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur
                 }
@@ -8760,6 +8796,23 @@ open class PlayerActivity : Activity(), Host {
         val j = org.json.JSONObject().put("vid", vid).put("page", page).put("old", url ?: "").put("ua", hdr["User-Agent"] ?: "").put("title", intent.getStringExtra("title") ?: "")
         BrainBus.post("linkreq", j.toString())
         h.postDelayed({ if (!phoneAck && !isFinishing && !isDestroyed) { phoneAck = true; refreshAsked = false; startLinkRefresh(page) } }, 8000L)
+    }
+    /** (v1868 — بطلب علي) البث المباشر ما اشتغلش: رسالة واضحة + طريقين يتفرّج منهم بدل ما الشاشة تفضل على صورة ستاتيك */
+    private fun liveFailed() {
+        if (isFinishing || isDestroyed) return
+        try { setBuffering(false); ytBusy(false) } catch (_: Throwable) {}
+        try { player.pause() } catch (_: Throwable) {}
+        val id = intent.getStringExtra("ytid") ?: ""
+        val watch = if (id.length == 11) "https://www.youtube.com/watch?v=" + id else (url ?: "")
+        try {
+            GAlert(this).setTitle("🔴 البث المباشر مش بيشتغل هنا")
+                .setMessage("يوتيوب مابيدّيش البث المباشر للفيديو ده بشكل يتشغّل جوه المشغّل. تفتحه من المتصفح وتتفرّج عادي؟")
+                .setPositiveButton("🌐 افتحه في المتصفح") { _, _ ->
+                    try { startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", watch).putExtra("noauto", true)) } catch (_: Throwable) {}
+                    closeNoBg()
+                }
+                .setNegativeButton("إغلاق") { _, _ -> closeNoBg() }.show()
+        } catch (e: Throwable) { LogStore.err("Player:liveFailed", e); say("🔴 البث المباشر مش بيشتغل هنا — افتحه في المتصفح") }
     }
     private fun offerLinkRefresh() {
         if (uri != null || url == null || refreshAsked || isFinishing || isDestroyed) return
@@ -8880,7 +8933,7 @@ open class PlayerActivity : Activity(), Host {
                     setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9)); background = ui.box(th.surface, th.border, 10)
                 }
                 row.addView(ui.text(c.name, 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(ui.text(if (f) "👩 أنثى" else "👨 ذكر", 13f, if (f) 0xFFE0559A.toInt() else 0xFF4F8FE8.toInt(), true))
+                row.addView(ui.text(if (f) "👩 أنثى" else "👨 ذكر", 13f, if (f) 0xFFE0559A.toInt() else JT.CREAM.toInt(), true))
                 col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(5) })
                 if (c.role.isNotBlank()) col.addView(ui.text(c.role, 11f, th.muted).apply { setPadding(ui.dp(12), ui.dp(2), ui.dp(12), 0) })
             }
@@ -9672,7 +9725,7 @@ open class PlayerActivity : Activity(), Host {
     fun openNextSheet() {
         val cid = intent.getStringExtra("ytid") ?: return
         // (v1855) «شاهد أيضاً» و«التالي» بقوا سطح واحد: لوحة ⏭ التالي اللي تحت الفيديو — مش قايمة تانية بنفس المقترحات
-        nextPanel?.let { p -> p.reveal(); return }
+        nextPanel?.let { p -> p.clearCustom(); p.reveal(); return }   // (v1858 — بند ١٩) «التالي» بيرجّع الشريط لأصله
         YtNext.show(this, ui, th, cid) { n -> playNextYt(n) }
     }
     private fun playNextYt(n: NpItem) {
@@ -9681,37 +9734,62 @@ open class PlayerActivity : Activity(), Host {
         say("⏳ بجيب «" + n.title.take(40) + "»…")
         val ret = intent.getStringExtra("ret") ?: ""; val nosub = intent.getBooleanExtra("nosub", false); val auto = intent.getBooleanExtra("autotr", false)
         Thread {
-            val got = try { MtYt.video(n.id, Cfg.int("yt_maxh", 0)) } catch (_: Throwable) { null }   // (v362)
+            val got = try { MtYt.video(n.id, Cfg.int("yt_maxh", 0)) } catch (e: Throwable) { LogStore.err("Player:playNextYt", e); null }   // (v1867) الفشل يتسجّل مش يتخفي
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 val url = got?.url
-                if (url == null || got == null) { say("ما قدرتش أجيب الفيديو ده — جرّب غيره"); return@runOnUiThread }
-                startActivity(Intent(this, javaClass).pipTask(this).apply {
+                if (url == null || got == null) { LogStore.add("⚠ فتح أونلاين: مفيش رابط للفيديو " + n.id); say("ما قدرتش أجيب الفيديو ده — جرّب غيره"); return@runOnUiThread }
+                try { startActivity(Intent(this, javaClass).pipTask(this).apply {
                     putExtra("url", url); putExtra("aurl", got.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", got.ua)
                     got.qlist.takeIf { it.isNotEmpty() }?.let { putExtra("qlist", it) }
                     putExtra("title", n.title.ifBlank { got.title }); putExtra("ytid", n.id)
                     putExtra("nosub", nosub); putExtra("autotr", auto); putExtra("ret", ret)
-                })
+                }) } catch (e: Throwable) { LogStore.err("Player:playNextYtStart", e); say("⚠ ماقدرتش أفتح المشغّل — " + (e.message ?: e.javaClass.simpleName).take(60)) }
             }
         }.apply { isDaemon = true }.start()
     }
 
     // ===== (v1844 — بطلب علي) تلات أزرار على أقصى يسار المشغّل: شاهد أيضاً · اشتراكاتك · اكمل المشاهدة =====
-    /** «شاهد أيضاً»: يوتيوب من نفس مصدر لوحة «التالي»، والمحلي باقي فيديوهات نفس الفولدر */
+    /**
+     * (v1858 — بند ١٩) التلات أزرار بقوا يملّوا شريط «التالي» الأفقي تحت الفيديو — مفيش شاشة كبيرة بتفتح خلاص.
+     * الشريط بيفتح فورًا بحالة «⏳»، وبعدها النتيجة أو رسالة قصيرة لو مفيش حاجة.
+     */
+    private fun stripLoad(label: String, emptyMsg: String, load: () -> List<PlayerRail.Row>?) {
+        val p = nextPanel
+        if (p == null) { Notice.show(this, label + ": مفيش شريط في الفيديو ده", 2400L); return }
+        p.showCustom(label, true, emptyMsg, emptyList())
+        Thread {
+            val rows = try { load() } catch (e: Throwable) { LogStore.err("Player:stripLoad", e); null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val list = rows.orEmpty().map { r ->
+                    NextPanel.Custom(r.title, r.meta, r.thumb, r.durMs / 1000L, r.localUri, r.header) { r.onPick() }
+                }
+                p.showCustom(label, false, if (rows == null) "⚠ ما قدرتش أجيب النتيجة — جرّب تاني" else emptyMsg, list)
+            }
+        }.apply { isDaemon = true }.start()
+    }
+    /** «شاهد أيضاً»: يوتيوب = نفس لوحة «التالي»، والمحلي = باقي فيديوهات نفس الفولدر (بصور مصغّرة وتجميع حلقات) */
     private fun showSeeAlso() {
         val yid = intent.getStringExtra("ytid")
-        if (yid != null && yid.length == 11) { openNextSheet(); return }   // (v1855) نفس لوحة «التالي» بدل قايمة مكررة
+        if (yid != null && yid.length == 11) { openNextSheet(); return }
         val sib = libSibs()
-        if (sib == null) { Notice.show(this, "«شاهد أيضاً»: الفيديو ده مش من مكتبة الجهاز", 2600L); return }
-        PlayerRail.showLocal(this, ui, th, uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
+        if (sib == null) { stripLoad("👀 شاهد أيضاً", "الفيديو ده مش من مكتبة الجهاز") { emptyList() }; return }
+        stripLoad("👀 شاهد أيضاً", "مفيش فيديوهات تانية في نفس الفولدر") {
+            PlayerRail.localRows(uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
+        }
     }
-    /** «اشتراكاتك»: فيديوهات الاشتراكات — بتتفتح في نفس المشغّل */
+    /** «اشتراكاتك»: فيديوهات الاشتراكات — في الشريط، وبتتفتح في نفس المشغّل */
     private fun showSubsSheet() {
-        PlayerRail.showSubs(this, ui, th) { n -> playNextYt(n) }
+        stripLoad("📺 اشتراكاتك", "مفيش اشتراكات تظهر دلوقتي — يمكن مش مسجّل دخول أو النت قطع") {
+            PlayerRail.subsRows { n -> playNextYt(n) }
+        }
     }
     /** «اكمل المشاهدة»: يوتيوب + متصفح + محلي بترتيب آخر مشاهدة */
     private fun showContinueSheet() {
-        PlayerRail.showContinue(this, ui, th, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
+        stripLoad("▶ اكمل المشاهدة", "مفيش حاجة مكملتوهاش — كل اللي بدأته خلص") {
+            PlayerRail.continueRows(this, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
+        }
     }
     /** فتح فيديو من قايمة «اكمل المشاهدة»: يوتيوب بالمعرّف، والملف المحلي بنفس المشغّل، واللينك بمسار اللينك المعتاد */
     private fun openRailRecent(r: Recent) {
@@ -9738,8 +9816,8 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:railRecent", e); Notice.show(this, "ما قدرتش أفتح الفيديو ده", 2600L) }
     }
 
-    @Suppress("DEPRECATION")
     /** (v343) 🎧 حوّل لصوت: بنقفل الفيديو (بيحفظ مكانه) ونفتح نفس الفيديو في مشغّل الموسيقى من نفس المكان */
+    @Suppress("DEPRECATION", "unused")   // (v1863 — بند ٢٥) مفيش نداء ليه من الزرار خلاص؛ سايبينه لحد ما نتأكد إن مفيش مستخدم تاني
     fun switchToAudio() {
         val id = intent.getStringExtra("ytid") ?: return
         audioHandoff = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -9794,7 +9872,7 @@ open class PlayerActivity : Activity(), Host {
     }
     fun setBuffering(b0: Boolean) {
         val b = b0 && !(DeviceUi.isTv(this) && !tvSrcIsNet())   // (v576) تلفزيون + فيديو محلي: مفيش سبينر ولا مربع (القفز سريع)
-        if (b == buffering && (b || spinners.isEmpty())) return
+        if (b == buffering && b) return   // (بند D/26) الإخفاء لازم ينفّذ دايمًا — الخروج البدري كان بيسيب المؤشر ظاهر
         buffering = b
         // (v925) اللودينج في نص الشاشة بس (centerPlay) — أزرار التشغيل اللي في الشريط فضلت بشكلها العادي
         for (v in listOfNotNull<TextView>(if (::fsPlayB.isInitialized) fsPlayB else null, if (::ctl.isInitialized) ctl.play else null)) {
@@ -9811,7 +9889,7 @@ open class PlayerActivity : Activity(), Host {
                 v.text = if (player.isPlaying) "⏸" else "▶"
             }
         }
-        applyChromeFn()
+        try { applyChromeFn() } catch (e: Throwable) { LogStore.err("Player:setBufferingChrome", e) }   // (v1867) أي استثناء في بناء الشريط مايقفلش الشاشة
     }
     private fun paintNotices() {
         if (!::noticeBtn.isInitialized) return
@@ -10757,7 +10835,7 @@ open class PlayerActivity : Activity(), Host {
             override fun getView(i: Int, cv: View?, parent: ViewGroup): View {
                 val ve = visList[i]
                 val row = LinearLayout(this@PlayerActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
-                val bar = View(this@PlayerActivity).apply { setBackgroundColor(0xFF3B82F6.toInt()) }
+                val bar = View(this@PlayerActivity).apply { setBackgroundColor(JT.CHAMP.toInt()) }
                 val col = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                 col.addView(ui.text("⏱ " + PlayerLogic.clock((ve.start * 1000).toLong()), 10f, th.muted))
                 col.addView(ui.text(if (ve.translated.isEmpty()) ve.original else ve.translated, 14f, th.text))

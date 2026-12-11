@@ -212,7 +212,7 @@ class LibraryUi(
     }
     private val titleTv = ui.text(if (audio) "🎵 الموسيقى" else "📁 الفيديوهات", 19f, th.primary, true).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
     private val subTv = ui.text("", 11f, th.muted).apply { setSingleLine() }
-    private val listV = ListView(act)
+    private val listV = ListView(act).apply { tag = MtFloat.PAD_OWN }   // (v1868) الحشوة السفلية بتتظبط من applyBottomPad — مش من MtFloat.padScrollers
     // (v1696 — بطلب علي) رف «🕘 الكل» (كل المصادر + المخفي مطموس بقفل) بدل كارت «الفيديوهات المصطادة» — هيدر للقايمة
     private val allRailHost = FrameLayout(act)
     private var allRailSig = "-"
@@ -257,6 +257,7 @@ class LibraryUi(
             try {
                 // بيشتغل بس والقائمة ظاهرة فعلًا (isShown بيعدّي على ظهور الأب كمان — تبويب تاني = واقف)، ومش وقت سحب/تحديد/مخفي
                 if (mode == "ready" && !refreshing && !inHidden && sel.isEmpty() && root.isShown) onAutoRefresh()
+                applyBottomPad()   // (v1868) شبكة أمان: كبسولة ⚙️ بتظهر وتختفي من غير layout على الشريط
             } catch (_: Throwable) {}
             autoH.postDelayed(this, 10000L)
         }
@@ -321,16 +322,25 @@ class LibraryUi(
     }
     /** (v1851 — بطلب علي) حشوة سفلية بقد الكروم العايم (شريط الميديا + كبسولة ⚙️ + الشريط السفلي): آخر صف يفضل فوقهم مش تحتهم */
     var bottomInset: Int = 0
-        set(v) {
-            if (field == v) return
-            field = v
-            try {
-                listV.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16) + v)
-                (resumeBtn.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-                    lp.bottomMargin = ui.dp(24) + v; resumeBtn.layoutParams = lp
-                }
-            } catch (e: Throwable) { LogStore.err("Lib:inset", e) }
-        }
+        set(v) { if (field != v) { field = v; applyBottomPad() } }
+    /** (v1868 — بطلب علي) مالك واحد للحشوة السفلية: أعلى قيمة بين اللي جاية من برّه (Main) وارتفاع الكروم العايم من MtFloat.
+     *  قبل كده صفحة الفيديوهات كانت بتاخد الحشوة من Main بس، وصفحة الموسيقى (كل الأغاني/آخر المشغّلة) ماكانتش بتاخدها خالص. */
+    private var padApplied = -1
+    /** (v1868) صفحة الموسيقى بتحسب حشوتها بنفسها (الكبسولة الصغيرة بتقعد فوق الكروم وبتاخد مكانها) فبتقفل الحساب التلقائي */
+    var useChromeInset: Boolean = true
+        set(v) { if (field != v) { field = v; applyBottomPad() } }
+    private fun applyBottomPad() {
+        try {
+            val chrome = if (useChromeInset) (try { MtFloat.chromeBottom(act) } catch (_: Throwable) { 0 }) else 0
+            val v = maxOf(bottomInset, chrome)
+            if (v == padApplied) return
+            padApplied = v
+            listV.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16) + v)
+            (resumeBtn.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                lp.bottomMargin = ui.dp(24) + v; resumeBtn.layoutParams = lp
+            }
+        } catch (e: Throwable) { LogStore.err("Lib:inset", e) }
+    }
     private val resumeBtn = IconTextView(act).apply {
         text = "▶"; textSize = 24f; setTextColor(th.onPrimary); gravity = Gravity.CENTER; elevation = ui.dp(8).toFloat(); visibility = View.GONE
         tag = MtFloat.LIFT_TAG   // (v910) الشريط الزجاجي العايم: الدايرة تتزحزح لفوقه بدل ما تستخبّى وراه
@@ -388,10 +398,18 @@ class LibraryUi(
         // (v1851 — بطلب علي) على الرئيسية: الزرار بيفتح أحدث حاجة اتشغّلت بأي نوع (يوتيوب/متصفح/محلي)،
         // مش آخر ملف محلي. جوه فولدر بيفضل «كمّل آخر فيديو في الفولدر ده» زي ما هو.
         if (cf == null && !inHidden) {
-            val newest = try { Recents.parse(File(act.filesDir, "recent.json").readText()).maxByOrNull { it.ts } } catch (_: Throwable) { null }
-            if (newest == null) { resumeBtn.visibility = View.GONE; return }
+            // (v1860 — بند ٢٠) الدايرة البنية بقت هي الطريقة الوحيدة للاستكمال: بتكمّل أحدث حاجة لسه فيها كلام فاضل،
+            // وبتتخبى خالص لو مفيش حاجة نكمّلها (الفيديو خلص · لسه في أوله · الملف المحلي اتمسح · اتسأل عليه قبل كده)
+            val r = try {
+                Recents.merged(act, 30).firstOrNull { x ->
+                    !LaunchResume.skipped(x.id) &&
+                        !(x.uri.isNotEmpty() && LaunchResume.gone(act, x)) &&
+                        (x.durSec <= 0.0 || (x.posSec > 5.0 && x.posSec / x.durSec < PlayerLogic.DONE_FRAC))
+                }
+            } catch (_: Throwable) { null }
+            if (r == null) { resumeBtn.visibility = View.GONE; return }
             resumeBtn.visibility = View.VISIBLE
-            resumeBtn.setOnClickListener { onOpenRecent(newest) }
+            resumeBtn.setOnClickListener { onOpenRecent(r) }
             return
         }
         val target = if (cf == null) Cfg.str(K + "lib_last") else Cfg.str(K + "lib_last_f:$cf")
@@ -575,6 +593,11 @@ class LibraryUi(
         stateBox.addView(stateTv, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(12) })
         stateBox.addView(stateBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(12) })
         val body = FrameLayout(act)
+        // (v1868) أي تغيّر في ارتفاع الكروم العايم (ظهور/اختفاء كبسولة ⚙️ أو زرارين الميديا) يعيد حساب الحشوة السفلية
+        try {
+            MtFloat.barOf(act)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyBottomPad() }
+        } catch (e: Throwable) { LogStore.err("Lib:insetHook", e) }
+        listV.post { applyBottomPad() }
         body.addView(listV, FrameLayout.LayoutParams(-1, -1)); body.addView(stateBox, FrameLayout.LayoutParams(-1, -1))
         body.addView(emptyTv, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         body.addView(ytScroll, FrameLayout.LayoutParams(-1, -1))
@@ -914,6 +937,7 @@ class LibraryUi(
             subTv.text = if (smart && grp.isNotEmpty()) "${grp.size} ${if (audio) "فنان" else "مسلسل"} · ${plain.size} مجلد · ${src.size} $noun" else "${folders.size} مجلد · ${src.size} $noun"
             backV.visibility = View.GONE
         }
+        applyBottomPad()   // (v1868) الحشوة السفلية بتتظبط مع كل رسم (الكروم العايم ممكن يكون اتغيّر: كبسولة ⚙️/الشريط)
         val lvl = if (query.isNotEmpty()) "q" else if (inHidden) "h" else if (inRecents) "r" else if (inWeb) "w" else "f:" + (curFolder ?: "")
         if (lvl != selLevel) { selLevel = lvl; sel.clear() }
         sel.retainAll(selectableKeys().toSet())
@@ -1397,7 +1421,7 @@ class LibraryUi(
     private val bgFolder = FolderItem("__bg__", "مجلد الترجمة في الخلفية", "", emptyList())
 
     // ===== صف الفيديو =====
-    private class VH(val iv: ImageView, val dur: TextView, val title: TextView, val meta: TextView, val state: TextView, val card: View, val badge: TextView, val fill: View, val rest: View, val tick: TextView, val dots: TextView, val cb: View, val chip: TextView)
+    private class VH(val iv: ImageView, val dur: TextView, val title: TextView, val meta: TextView, val state: TextView, val card: View, val badge: TextView, val fill: View, val rest: View, val tick: TextView, val dots: TextView, val cb: View, val chip: TextView, val play: View)
 
     private fun newVideoRow(): View {
         val ph = IconTextView(act).apply { text = if (audio) "🎵" else "🎞"; textSize = 24f; gravity = Gravity.CENTER; alpha = 0.45f }
@@ -1425,16 +1449,22 @@ class LibraryUi(
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleRow); addView(meta, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) }); addView(state, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(2) }); addView(vChip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
             addView(bar, LinearLayout.LayoutParams(-1, ui.dp(3)).apply { topMargin = ui.dp(5) }) }
         val vDots = dots { }
+        // (v1869) زرار تشغيل/إيقاف الأغنية جوه الصف (الموسيقى بس) — مربوط بمحرك الموسيقى نفسه مش بشكل
+        val vPlay = GlyphBtn(act, "play", 18).apply {
+            visibility = View.GONE; contentDescription = "تشغيل/إيقاف الأغنية"
+            background = ui.box(0x1FFFFFFF, 0x33FFFFFF, 20)
+        }
         val vcb = newCheck()
         val card = LinearLayout(act).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(2), ui.dp(8), ui.dp(4), ui.dp(8)); background = ui.box(th.card, th.border, 12)
             addView(vcb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
             addView(thumb, LinearLayout.LayoutParams(ui.dp(if (audio) 72 else 128), ui.dp(72)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
+            addView(vPlay, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(2) })
             addView(vDots)
         }
         Glass.pressable(card)
-        return FrameLayout(act).apply { setPadding(0, ui.dp(3), 0, ui.dp(3)); addView(card, FrameLayout.LayoutParams(-1, -2)); tag = VH(iv, dur, title, meta, state, card, vBadge, fill, rest, tick, vDots, vcb, vChip) }
+        return FrameLayout(act).apply { setPadding(0, ui.dp(3), 0, ui.dp(3)); addView(card, FrameLayout.LayoutParams(-1, -2)); tag = VH(iv, dur, title, meta, state, card, vBadge, fill, rest, tick, vDots, vcb, vChip, vPlay) }
     }
 
     /** قايمة الفيديو: بتظهر من ⋮ ومن الضغطة المطولة على الفيديو */
@@ -1555,11 +1585,22 @@ class LibraryUi(
         tgtBind(h.chip)
         val on = vi.videoId in sel
         bindCheck(h.cb, on) { toggleSel(vi.videoId) }
-        h.card.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
+        // (v1869) الأغنية النشطة = نفس حالة المحرك المركزي (مش حالة محلية في الصف)
+        val curTrack = MusicEngine.current
+        val nowPlaying = audio && curTrack != null && (curTrack.uri == vi.uri || curTrack.id == vi.id)
+        h.card.background = when { on -> ui.box(th.card, th.primary, 12, 2); nowPlaying -> ui.box(th.surface, th.primary, 12, 2); else -> ui.box(th.card, th.border, 12) }
+        if (audio) {
+            h.play.visibility = View.VISIBLE
+            (h.play as? GlyphBtn)?.set(if (nowPlaying && MusicEngine.isPlaying) "pause" else "play", if (nowPlaying) th.primary else th.text)
+            h.play.setOnClickListener {
+                val c = MusicEngine.current
+                if (c != null && (c.uri == vi.uri || c.id == vi.id)) MusicEngine.toggle()
+                else { markPlayed(vi); playGo(vi) }
+            }
+        } else h.play.visibility = View.GONE
         h.badge.visibility = if (keyOf(vi) in newKeys) View.VISIBLE else View.GONE
         h.dur.text = VideoLib.fmtDur(vi.durMs); h.dur.visibility = if (vi.durMs > 0) View.VISIBLE else View.GONE
         h.meta.text = listOf(if (inHidden || inRecents) vi.folderName else "", vi.artist, VideoLib.fmtSize(vi.size), vi.ext.uppercase(), VideoLib.fmtDate(vi.dateMs)).filter { it.isNotEmpty() }.joinToString(" · ")
-        val nowPlaying = audio && MusicEngine.current?.uri == vi.uri
         h.title.setTextColor(if (nowPlaying) th.primary else th.text)
         val r = recMap[vi.videoId]
         val parts = ArrayList<String>()

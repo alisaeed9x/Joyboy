@@ -38,7 +38,7 @@ class NextPanel(
     private var loaded = false
     private var anim: ValueAnimator? = null
 
-    /** بيلقط السحب الرأسي (لفوق = فتح، لتحت = قفل) ويسيب السحب الأفقي للصف */
+    /** بيلقط السحب الرأسي (لتحت = قفل بس — الفتح بالسحب لفوق اتشال في بند ٢٤) ويسيب السحب الأفقي للصف */
     private class VSwipe(c: Context, val onUp: () -> Unit, val onDown: () -> Unit) : LinearLayout(c) {
         private var x0 = 0f; private var y0 = 0f; private var fired = false
         private val slop = ViewConfiguration.get(c).scaledTouchSlop
@@ -68,7 +68,7 @@ class NextPanel(
     private val handleTv = ui.text("⏭ التالي  ▾", 11.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER; visibility = View.GONE }
     private val strip = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(4)) }
     private val stripScroll = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; visibility = View.GONE; addView(strip) }
-    private val root = VSwipe(act, { expand() }, { collapse() }).apply {
+    private val root = VSwipe(act, { /* (v1862 — بند ٢٤) الفتح بالسحب لفوق اتشال — الفتح بزرار «التالي» بس */ }, { collapse() }).apply {
         orientation = LinearLayout.VERTICAL; visibility = View.GONE; isClickable = true
         background = GradientDrawable().apply { setColor(0xF2101014.toInt()); cornerRadii = floatArrayOf(ui.dp(12).toFloat(), ui.dp(12).toFloat(), ui.dp(12).toFloat(), ui.dp(12).toFloat(), 0f, 0f, 0f, 0f); setStroke(ui.dp(1), 0x29FFFFFF) }
     }
@@ -96,6 +96,7 @@ class NextPanel(
 
     private fun load() {
         if (loading || loaded) return
+        if (curId.length != 11) { loaded = true; return }   // (v1858 — بند ١٩) الفيديو المحلي: مفيش «التالي» يوتيوب
         loading = true
         Thread {
             val r = try { YtNext.fetch(curId) } catch (_: Throwable) { null }
@@ -113,6 +114,7 @@ class NextPanel(
     /** كروت كاملة: صورة 16:9 (ومدة) + عنوان سطرين + القناة — بحجم يملا الـ40% */
     private fun buildStrip() {
         strip.removeAllViews()
+        if (customItems != null || customLoading || customEmpty.isNotBlank()) { buildCustom(); return }
         val cardH = openH() - ui.dp(22) - ui.dp(6)
         val ph = (cardH - ui.dp(54)).coerceAtLeast(ui.dp(48))
         val pw = minOf((ph * 16f / 9f).toInt(), (host.width * 0.62f).toInt().coerceAtLeast(ui.dp(120)))
@@ -152,6 +154,90 @@ class NextPanel(
     private var wantOpen = false
     private var suppressed = false
 
+    /** (v1858 — بند ١٩) كروت النتيجة الجاهزة: صورة (أو فريم من فيديو محلي) + عنوان + سطر + مدة */
+    private fun buildCustom() {
+        val cardH = openH() - ui.dp(22) - ui.dp(6)
+        val ph = (cardH - ui.dp(54)).coerceAtLeast(ui.dp(48))
+        val pw = minOf((ph * 16f / 9f).toInt(), (host.width * 0.62f).toInt().coerceAtLeast(ui.dp(120)))
+        val list = customItems.orEmpty()
+        if (list.isEmpty()) {
+            strip.addView(TextView(act).apply {
+                text = if (customLoading) "⏳ بجيب…" else customEmpty.ifBlank { "مفيش حاجة هنا" }
+                textSize = 12.5f; setTextColor(0xFFD6D6DC.toInt()); gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), 0, ui.dp(16), 0)
+            }, LinearLayout.LayoutParams(-2, ph))
+            return
+        }
+        for (c in list) {
+            if (c.header) {
+                strip.addView(TextView(act).apply {
+                    text = c.title; textSize = 11.5f; setTextColor(0xFFFFD479.toInt()); gravity = Gravity.CENTER_VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), 0, ui.dp(12), 0)
+                }, LinearLayout.LayoutParams(-2, ph))
+                continue
+            }
+            val card = LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL
+                setOnClickListener { try { c.onClick() } catch (e: Throwable) { LogStore.err("NextPanel:custom", e) } }
+                if (DeviceUi.isTv(act)) {
+                    isFocusable = true; isClickable = true
+                    setOnFocusChangeListener { vw, f -> vw.setBackgroundColor(if (f) 0x55FFFFFF else 0) }
+                }
+            }
+            val imgBox = FrameLayout(act)
+            val img = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK) }
+            imgBox.addView(img, FrameLayout.LayoutParams(pw, ph))
+            if (c.thumb.isNotBlank()) {
+                try { Glide.with(act).load(c.thumb).into(img) } catch (_: Throwable) {}
+            } else if (c.localUri.isNotBlank()) {   // (بند ١٦) فريم من الفيديو المحلي نفسه
+                val u = c.localUri; val d = c.durSec * 1000L
+                Thread {
+                    val f = PlayerRail.LocalThumb.get(act, u, d)
+                    if (f.isNotBlank()) act.runOnUiThread { try { Glide.with(act).load(java.io.File(f)).centerCrop().into(img) } catch (_: Throwable) {} }
+                }.apply { isDaemon = true }.start()
+            }
+            fmtDur(c.durSec).takeIf { it.isNotEmpty() }?.let { d ->
+                imgBox.addView(TextView(act).apply {
+                    text = d; textSize = 10f; setTextColor(Color.WHITE); setPadding(ui.dp(4), ui.dp(1), ui.dp(4), ui.dp(1))
+                    background = GradientDrawable().apply { setColor(0xCC000000.toInt()); cornerRadius = ui.dp(4).toFloat() }
+                }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(4), ui.dp(4)) })
+            }
+            card.addView(imgBox, LinearLayout.LayoutParams(pw, ph))
+            card.addView(TextView(act).apply {
+                text = c.title; textSize = 11.5f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0)
+            }, LinearLayout.LayoutParams(pw, -2))
+            if (c.sub.isNotBlank()) card.addView(TextView(act).apply {
+                text = c.sub; textSize = 10f; setTextColor(0xFFB0B0B8.toInt()); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), 0, ui.dp(2), 0)
+            }, LinearLayout.LayoutParams(pw, -2))
+            strip.addView(card, LinearLayout.LayoutParams(pw, -2).apply { setMargins(ui.dp(5), ui.dp(2), ui.dp(5), 0) })
+        }
+    }
+
+    /** (v1858 — بند ١٩) نتيجة جاهزة تتعرض في نفس الشريط (شاهد أيضاً / اشتراكاتك / اكمل المشاهدة) */
+    class Custom(val title: String, val sub: String, val thumb: String, val durSec: Long,
+                 val localUri: String = "", val header: Boolean = false, val onClick: () -> Unit = {})
+
+    private var customItems: List<Custom>? = null
+    private var customLoading = false
+    private var customEmpty = ""
+
+    /** (v1858 — بند ١٩) املأ الشريط بنتيجة جاهزة بدل شاشة كبيرة · loading = لسه بيجيب · list فاضية = رسالة قصيرة */
+    fun showCustom(label: String, loading: Boolean, emptyMsg: String, list: List<Custom>) {
+        if (suppressed) return
+        customLoading = loading; customEmpty = emptyMsg; customItems = list
+        handleTv.text = label + "  ▾"
+        if (st == S.HIDDEN) {
+            anim?.cancel(); st = S.PEEK; setH(peekH()); root.visibility = View.VISIBLE
+            root.alpha = 0f; root.animate().alpha(1f).setDuration(180).start(); lift(peekH())
+        }
+        if (st == S.PEEK) expand() else buildStrip()
+    }
+
+    /** رجع للوضع الأصلي: الشريط بتاع «التالي» تاني */
+    fun clearCustom() { customItems = null; customLoading = false; customEmpty = ""; handleTv.text = "⏭ التالي  ▾" }
+
     /** (v1844 — بطلب علي) في PiP اللوحة ممنوعة تظهر خالص: بتختفي، ولو الفيديو خلص والنافذة صغيرة مش بتتفتح */
     fun setSuppressed(b: Boolean) {
         suppressed = b
@@ -177,7 +263,7 @@ class NextPanel(
 
     private fun show() {
         if (suppressed) return
-        if (items.none { it.id != curId }) return
+        if (customItems == null && items.none { it.id != curId }) return
         anim?.cancel(); st = S.PEEK
         stripScroll.visibility = View.GONE; handleTv.visibility = View.GONE; handleH(peekH())
         setH(peekH()); root.visibility = View.VISIBLE

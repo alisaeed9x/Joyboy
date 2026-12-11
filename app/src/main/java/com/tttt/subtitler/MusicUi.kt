@@ -157,7 +157,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val nowTitle = ui.text("", 14f, Color.WHITE, true).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }
     private val nowSub = ui.text("", 11f, C_DIM).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }
     private val miniArt = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.box(0xFF1A1A1A.toInt(), Color.TRANSPARENT, 12); clipToOutline = true }
-    private val miniFill = View(act).apply { setBackgroundColor(0x404DB6AC) }
+    private val miniFill = View(act).apply { setBackgroundColor(0x40C9AE82) }   // (v1869) شامبين شفاف بدل التركواز
     private val miniPlay = GlyphBtn(act, "play", 22)
     private val miniNext = GlyphBtn(act, "next", 20)
     private val miniBar = FrameLayout(act).apply {
@@ -190,12 +190,13 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             return e.rawX >= loc[0] && e.rawX <= loc[0] + v.width && e.rawY >= loc[1] && e.rawY <= loc[1] + v.height
         }
     }.apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; isClickable = true }
-    private val bg = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (Design.isNew()) intArrayOf(0xFF2A2352.toInt(), 0xFF120F24.toInt(), 0xFF07070D.toInt(), BLACK) else intArrayOf(0xFF3A3A3A.toInt(), 0xFF141414.toInt(), 0xFF080808.toInt(), BLACK))   // (v1226) الجديد: أورورا بنفسجي غامق
-    private var bgColor = if (Design.isNew()) 0xFF2A2352.toInt() else 0xFF3A3A3A.toInt()
+    // (v1869 — هوية علي) مفيش أورورا بنفسجي: تدرّج فحمي دافي على أسود AMOLED في كل الأوضاع
+    private val bg = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1E1A16.toInt(), 0xFF121010.toInt(), 0xFF070707.toInt(), BLACK))
+    private var bgColor = 0xFF1E1A16.toInt()   // (v1869) نفس أول لون في التدرّج
     private var bgAnim: ValueAnimator? = null
     private val artBg: android.widget.ImageView by lazy { android.widget.ImageView(act).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; alpha = 0.5f
         if (android.os.Build.VERSION.SDK_INT >= 31) try { setRenderEffect(android.graphics.RenderEffect.createBlurEffect(60f, 60f, android.graphics.Shader.TileMode.CLAMP)) } catch (_: Throwable) {} } }
-    private val orb = OrbView(act).apply { accent = if (Design.isMaterial() || Design.hasAccent()) Design.mint(0xFF) else if (Design.isNew()) 0xFF8B7CFF.toInt() else BLUE }   // (v1226) الجديد: نعناعي
+    private val orb = OrbView(act).apply { accent = if (Design.hasAccent()) Design.mint(0xFF) else JT.CHAMP }   // (v1869) شامبين — مفيش بنفسجي/نعناعي
     private val fTitle = ui.text("مفيش حاجة شغّالة", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
     private val fArtist = ui.text("", 12f, C_DIM).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
     private val idState = ui.text("", 10.5f, C_DIM).apply { gravity = Gravity.CENTER; setSingleLine(); visibility = View.GONE }
@@ -1114,7 +1115,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun liftFullCtl() {
         val c = fullCtl ?: return
         val lp = c.layoutParams as? LinearLayout.LayoutParams ?: return
-        val m = ui.dp(8) + (try { MtFloat.barTop(act) } catch (_: Throwable) { 0 })
+        // (بند F) كان: 8dp + ارتفاع شريط التنقل كامل (بيطلع ~98dp على الجهاز) فالصف كان بيقف عالي ويسيب فراغ.
+        //   دلوقتي: نفس الحساب بس بسقف 64dp — الصف ينزل تحت ويقرب من شريط التقدّم، ولسه فوق شريط التنقل.
+        val m = minOf(ui.dp(8) + (try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }), ui.dp(64))
         if (lp.bottomMargin != m) { lp.bottomMargin = m; c.layoutParams = lp }
     }
 
@@ -1285,7 +1288,21 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         bPlay.set(g); miniPlay.set(g); orb.playing = pl; eq.playing = pl
         paintMode()
     }
-    private fun paintMini() { miniBar.visibility = if (MusicEngine.current == null) View.GONE else View.VISIBLE }
+    private fun paintMini() { miniBar.visibility = if (MusicEngine.current == null) View.GONE else View.VISIBLE; liftMini() }
+    /** (v1868 — بطلب علي) الكبسولة الصغيرة بتترفع فوق الكروم العايم (كبسولة فيديوهات/موسيقى + الشريط السفلي) — الرقم من MtFloat.chromeBottom بس.
+     *  ولما تكون ظاهرة، هي بتحجز مكانها فوق الكروم فالليستة مش محتاجة حشوة الكروم كلها؛ ولما تكون مختفية الليستة بتاخدها. */
+    private fun liftMini() {
+        try {
+            val chrome = try { MtFloat.chromeBottom(act) } catch (_: Throwable) { 0 }
+            val shown = miniBar.visibility == View.VISIBLE
+            val lp = miniBar.layoutParams as? LinearLayout.LayoutParams
+            if (lp != null) {
+                val m = (if (shown) ui.dp(8) + chrome else ui.dp(8))
+                if (lp.bottomMargin != m) { lp.bottomMargin = m; miniBar.layoutParams = lp }
+            }
+            lib.bottomInset = if (shown) ui.dp(10) else chrome
+        } catch (e: Throwable) { LogStore.err("Music:liftMini", e) }
+    }
     private fun updateMiniFill(frac: Float) {
         val w = (miniBar.width * frac.coerceIn(0f, 1f)).toInt()
         if (Math.abs(w - miniFillW) < 2) return
@@ -1351,6 +1368,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             if (fullOn) { lyricsTick(); lyricsPoll(); eq.bind(MusicEngine.sessionId, canEq()) }
         }
         if (fullOn) paintTools()
+        if (!fullOn) liftMini()   // (v1868) شبكة أمان: الكروم العايم بيتغيّر من غير layout (كبسولة ⚙️ بتظهر/تختفي)
         h.postDelayed({ tick() }, if (fullOn) 120L else 300L)
     }
 
@@ -1500,6 +1518,11 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         miniNext.setOnClickListener { step(1) }
         miniBar.setOnClickListener { showFull() }
         body.addView(miniBar, LinearLayout.LayoutParams(-1, ui.dp(62)).apply { setMargins(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) })
+        // (v1868 — بطلب علي) الكبسولة الصغيرة كانت ملزوقة 8dp تحت الصفحة فبتقع ورا الكروم العايم (كبسولة فيديوهات/موسيقى + الشريط السفلي).
+        // دلوقتي بتقعد فوق الكروم بالظبط، ونفس الرقم جاي من مالك واحد: MtFloat.chromeBottom.
+        lib.useChromeInset = false   // (v1868) الحشوة بقت من liftMini (الكبسولة بتاخد مكانها فوق الكروم)
+        miniBar.post { liftMini() }
+        try { MtFloat.barOf(act)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> liftMini() } } catch (e: Throwable) { LogStore.err("Music:miniHook", e) }
         root.addView(body, FrameLayout.LayoutParams(-1, -1))
         MusicEngine.loadPrefs()
         // (v342) بوابة المحرك للكلمات: إشعار «أيوه/لا» فوق الشاشة، ولو ما حدش رد خلال 5 ثواني = لا

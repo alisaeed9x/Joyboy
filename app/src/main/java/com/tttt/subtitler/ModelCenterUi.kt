@@ -35,7 +35,7 @@ import android.widget.ScrollView
  * الألوان بتتشتق من الثيم الحالي (surface/card/text/border + لون القسم) فبتظبط مع كل الثيمات فاتح/داكن/زجاج. ما اتجرّبش على جهاز.
  */
 class ModelCenterUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
-    private val mcBlue = 0xFF2F7BF2.toInt()   // (v1681) الأزرق المعتمد من الرسمة
+    private val mcBlue = JT.CHAMP.toInt()   // (v1681) الأزرق المعتمد من الرسمة
     private val main = Handler(Looper.getMainLooper())
     private val painters = ArrayList<() -> Unit>()
     private var dlg: Dialog? = null
@@ -544,7 +544,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val es = tools.filter { bucket(it) == b && it.id !in attn }
             if (es.isEmpty()) continue
             col.addView(titleRow(titles[b], null), lp(-1, -2, 10))
-            for (e in es.sortedBy { it.approxMb }) col.addView(modelCard(e, e.tint.let { if (it != 0) it else 0xFF7E57C2.toInt() }), lp(-1, -2, 8))
+            for (e in es.sortedBy { it.approxMb }) col.addView(modelCard(e, e.tint.let { if (it != 0) it else JT.CREAM.toInt() }), lp(-1, -2, 8))
         }
     }
 

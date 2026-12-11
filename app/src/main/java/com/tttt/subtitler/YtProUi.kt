@@ -566,7 +566,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             setOnItemLongClickListener { _, v, p, _ -> cur?.list()?.getOrNull(p)?.let { if (it.kind == 3 || it.kind == 4) copy(it.title) else if (it.kind == 5) { } else if (it.id != "act") menu(v, it) }; true }
             setOnScrollListener(object : AbsListView.OnScrollListener {
-                override fun onScrollStateChanged(v: AbsListView?, s: Int) { if (s == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) { prewarmVisible(); try { markHomeViewed() } catch (_: Throwable) {} } }   // (v472)
+                override fun onScrollStateChanged(v: AbsListView?, s: Int) { scrolling = s != AbsListView.OnScrollListener.SCROLL_STATE_IDLE; if (s == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) { prewarmVisible(); try { markHomeViewed() } catch (_: Throwable) {} } }   // (v1861 — بند ٢٣)   // (v472)
                 override fun onScroll(v: AbsListView?, first: Int, vis: Int, total: Int) {
                     if (total > 0 && first + vis >= total - 3) loadMore()
                     if (vis > 0) { val c0 = cur; if (homeSeenFor !== c0) { homeSeenFor = c0; homeSeenMax = -1 }; if (first + vis - 1 > homeSeenMax) homeSeenMax = first + vis - 1 }   // (v1107) أبعد مكان وصلتله في الرئيسية
@@ -574,6 +574,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             })
         }
         page.addView(lv, LinearLayout.LayoutParams(-1, 0, 1f))
+        // (v1857 — بند ١٨) الشريط العايم مايغطّيش آخر كارت: مساحة فاضية تحت القايمة (الكارت بيتسحب فوق الشريط)
+        lv.clipToPadding = false
+        lv.setPadding(lv.paddingLeft, lv.paddingTop, lv.paddingRight, ui.dp(if (DeviceUi.isTv(act)) 8 else 104))
         lv.viewTreeObserver.addOnGlobalLayoutListener { val c = ytCols(); if (lv.numColumns != c) lv.numColumns = c }   // (v467) الأعمدة بتتظبط لو الوضع/الاتجاه اتغيّر
         run {
             var y0 = 0f; var pulling = false; var pd = 0f
@@ -964,9 +967,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     // ───────── (v1291) «أنت»: زي صفحة You في يوتيوب الرسمي — كارت الحساب فوق، أرفف أفقية بالصور (السجل · أكمل · المحفوظات)، وتحتها قوايمك والتحميلات والإعدادات ─────────
     /** (v1476) عمر الفيديو: النص الجاهز، ولو فاضي نحسبه من وقت النشر (ts) لو معروف — كروت الرئيسية/الاشتراكات كانت بتعرض المشاهدات من غير عمر */
-    private val ageRefresh = Runnable { try { adapter.notifyDataSetChanged() } catch (_: Throwable) {} }
+    private val ageRefresh = Runnable { try { if (!scrolling) adapter.notifyDataSetChanged() } catch (_: Throwable) {} }   // (v1861 — بند ٢٣) مفيش rebind كامل وإحنا بنسكرول
+    @Volatile private var scrolling = false   // (v1861 — بند ٢٣) بيتظبط من onScrollStateChanged
     /** (v1478) لو العمر لسه فاضي بعد ts: نجيبه كسولًا من معلومات الفيديو (YtAgeLazy) ونحدّث القايمة مرة واحدة مجمّعة */
-    private fun ageTxt(v: NpItem): String = YtAge.label(v) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) { lv.removeCallbacks(ageRefresh); lv.postDelayed(ageRefresh, 2500L) } } } catch (_: Throwable) {} }   // (v1694) المنطق اتحد في YtAge.label — هنا بس تحديث القايمة المجمّع
+    private fun ageTxt(v: NpItem): String = if (scrolling) YtAge.label(v) else YtAge.label(v) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) { lv.removeCallbacks(ageRefresh); lv.postDelayed(ageRefresh, 2500L) } } } catch (_: Throwable) {} }   // (v1694) المنطق اتحد في YtAge.label — هنا بس تحديث القايمة المجمّع
     private fun yrow(title: String, sub: String, key: String) = NpItem("act", title, sub, "", "", -1L, -1L, "", 2, "yta:$key")
     private val youShelves = LinkedHashMap<String, List<NpItem>>()   // (v1291) بيانات الأرفف الأفقية في «أنت» — kind 6 بتقرا منها بالمفتاح اللي في url
     private fun openYou() {
@@ -1404,7 +1408,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             var n = 0
             for (i in f until minOf(l.size, f + 7)) { val x = l[i]; if (x.kind == 0 && x.id.length == 11) { YtFast.warm(x.id); if (++n >= 4) break } }   // (v1856 — بند ١٤) بنسخّن أول ٤ فيديوهات عشان المشغّل يفتح فورًا
             val sw = act.resources.displayMetrics.widthPixels
-            for (i in (f + 3) until minOf(l.size, f + 9)) { val t = l[i].thumb; if (t.isNotBlank()) Glide.with(act).load(t).centerCrop().override(sw, sw * 9 / 16).preload() }
+            for (i in (f + 3) until minOf(l.size, f + 9)) { val t = l[i].thumb; if (t.isNotBlank()) Glide.with(act).load(t).centerCrop().dontAnimate().override(sw, sw * 9 / 16).preload() }
         } catch (_: Throwable) {}
     }
 
@@ -1710,7 +1714,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         dSave.text = if (YtStore.contains(YtStore.SAVED, v)) "❌ محفوظ" else "🔖 احفظ"
         paintChip(dRel, !st.cMode); paintChip(dCom, st.cMode)
         val tu = d?.thumb?.ifBlank { v.thumb } ?: v.thumb
-        try { if (tu.isNotBlank()) Glide.with(act).load(tu).centerCrop().override(ui.dp(300), ui.dp(170)).into(dThumb) else Glide.with(act).clear(dThumb) } catch (_: Throwable) {}
+        try { if (tu.isNotBlank()) Glide.with(act).load(tu).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(dThumb) else Glide.with(act).clear(dThumb) } catch (_: Throwable) {}
     }
 
     private fun setMode(comments: Boolean) {
@@ -2421,18 +2425,27 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     private fun fillChips(row: LinearLayout, vararg parts: String) {
-        row.removeAllViews()
+        // (v1861 — بند ٢٣) الكبسولات بتتعاد استخدامها: مفيش views جديدة ولا measure/layout لكل صف مع كل سكرول
+        var n = 0
         for (t in parts) {
             val x = t.trim()
             if (x.isEmpty()) continue
-            row.addView(ui.text(x, 10.5f, YtSkin.sub, false).apply {
-                setSingleLine(); ellipsize = TextUtils.TruncateAt.END
-                maxWidth = ui.dp(150)
-                setPadding(ui.dp(7), ui.dp(3), ui.dp(7), ui.dp(3))
-                background = ui.box(0x1F808080, 0x00000000, 10)
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(5) })
+            val tv: TextView = if (n < row.childCount) row.getChildAt(n) as TextView else {
+                val v = ui.text("", 10.5f, YtSkin.sub, false).apply {
+                    setSingleLine(); ellipsize = TextUtils.TruncateAt.END
+                    maxWidth = ui.dp(150)
+                    setPadding(ui.dp(7), ui.dp(3), ui.dp(7), ui.dp(3))
+                    background = ui.box(0x1F808080, 0x00000000, 10)
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                }
+                row.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(5) })
+                v
+            }
+            if (tv.text.toString() != x) tv.text = x
+            if (tv.visibility != View.VISIBLE) tv.visibility = View.VISIBLE
+            n++
         }
+        while (n < row.childCount) { val c = row.getChildAt(n); if (c.visibility != View.GONE) c.visibility = View.GONE; n++ }
     }
 
     private fun makeCard(): Card {
@@ -2626,7 +2639,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 dur.text = d; dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 title.text = vi.title
                 meta.text = YtAge.line(vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1303) ✔ التوثيق
-                try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().into(thumb) else Glide.with(act).clear(thumb) } catch (_: Throwable) {}
+                try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().dontAnimate().into(thumb) else Glide.with(act).clear(thumb) } catch (_: Throwable) {}
                 cell.setOnClickListener { open(vi, cell) }
                 cell.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
                 hd.row.addView(cell, LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) })
@@ -2653,7 +2666,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 fillChips(c.meta, vi.channel, if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
                 val d = if (vi.kind == 0) fmtDur(vi.dur) else if (vi.kind == 2) "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة
                 c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
-                try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().override(ui.dp(300), ui.dp(170)).into(c.thumb) else Glide.with(act).clear(c.thumb) } catch (_: Throwable) {}
+                try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(c.thumb) else Glide.with(act).clear(c.thumb) } catch (_: Throwable) {}
                 c.root.setOnClickListener { if (vi.kind != 3) open(vi, c.root) }
                 c.root.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
             }
@@ -2687,7 +2700,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val id = ids[k]; val info = shortInfo[id]
                 c.visibility = View.VISIBLE
                 hd.titles[k].text = info?.title ?: ""
-                try { Glide.with(act).load("https://i.ytimg.com/vi/$id/hqdefault.jpg").centerCrop().into(hd.imgs[k]) } catch (_: Throwable) {}
+                try { Glide.with(act).load("https://i.ytimg.com/vi/$id/hqdefault.jpg").centerCrop().dontAnimate().into(hd.imgs[k]) } catch (_: Throwable) {}
                 c.setOnClickListener { val s = info ?: shortsQueue().firstOrNull { q -> q.id == id }; if (s != null) play(s, false) else onPlay(id, "", false) }   // (v1103 Y2) ShortsPlayer اتمسح v889 — الشورتس بتتفتح كفيديو عادي (تبويب الشورتس = T5)
                 c.setOnLongClickListener { x -> info?.let { menu(x, it) }; true }
             }
@@ -2729,7 +2742,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 }
             }
             try {
-                if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().override(sw, sw * 9 / 16)
+                if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().dontAnimate().override(sw, sw * 9 / 16)
                     .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(140)).into(c.thumb)
                 else Glide.with(act).clear(c.thumb)
             } catch (_: Throwable) {}
@@ -2797,7 +2810,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (cm) return v
             val d = if (it.kind == 0) fmtDur(it.dur) else if (it.kind == 2 && it.id != "act") "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة على الصورة
             hd.dur.text = d; hd.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
-            try { if (it.thumb.isNotBlank()) Glide.with(act).load(it.thumb).centerCrop().override(ui.dp(300), ui.dp(170)).into(hd.thumb) else Glide.with(act).clear(hd.thumb) } catch (_: Throwable) {}
+            try { if (it.thumb.isNotBlank()) Glide.with(act).load(it.thumb).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(hd.thumb) else Glide.with(act).clear(hd.thumb) } catch (_: Throwable) {}
             return v
         }
     }

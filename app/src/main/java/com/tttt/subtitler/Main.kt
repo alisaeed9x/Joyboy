@@ -127,7 +127,8 @@ class MainActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         TabNav.pendingMain = null   // (v973)
         val t0Boot = android.os.SystemClock.uptimeMillis()   // (v834) قياس زمن onCreate + بداية عدّ السبلاش
-        NetUse.init(); NetGate.apply(this)
+        if (b == null) NetUse.relaunch() else NetUse.init()   // (v1860 — بند ٢١) عدّاد الجلسة بيتصفّر مع كل فتحة للبرنامج
+        NetGate.apply(this)
         // (v834) NetLedger/NetLog بيقروا ملفات JSON (لحد 45 يوم) ويركّبوا ProxySelector: ما ينفعش يعطّلوا أول رسمة — خيط خلفي
         val actBoot = this
         Thread { try { NetLedger.start(actBoot); NetLog.start(actBoot) } catch (_: Throwable) {} }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
@@ -178,12 +179,13 @@ class MainActivity : Activity() {
         val llTok = ui.input("توكن جيتهاب للوج اللايف (fine-grained · صلاحية Contents على ريبو اللوج بس)", Cfg.str("livelog_token", ""))   // (v1719)
         val llRepo = ui.input("ريبو اللوج اللايف (owner/name)", Cfg.str("livelog_repo", "alisaeed9x/joyboy-livelog"))   // (v1719)
         fun flagKey(k: String): String = if (k == "fastmode") EngineRegistry.cfg().key(k) else k   // (v1494) السرعة إعداد المحرك
-        val flags = linkedMapOf("hitiming" to false, "soundtags" to true, "prefine" to true, "fastmode" to false)   // (v458) اتشال من الخريطة: autochars/autopron/autotpl/gapfill (المحرك بيفرضهم شغالين دايمًا من v229 فمفاتيحهم كانت ميتة) وautosrt (مفيش أي كود بيقراه)
+        val flags = linkedMapOf("hitiming" to false, "soundtags" to true, "prefine" to true, "fastmode" to false, "open_trace" to false)   // (v1866) open_trace = بند A   // (v458) اتشال من الخريطة: autochars/autopron/autotpl/gapfill (المحرك بيفرضهم شغالين دايمًا من v229 فمفاتيحهم كانت ميتة) وautosrt (مفيش أي كود بيقراه)
         val flagText = mapOf(
             "prefine" to "تنقيح جزئي أثناء الترجمة: كل مقطع يخلص، الجمل الجديدة (مع 25 جملة قبلها كسياق) بتتبعت بنصها الأصلي وترجمتها للتنقيح وتتصحّح الترجمة الحرفية — على مفاتيح تنقيح مخصوصة (البرنامج بيخصّصها لوحده من قايمة المفاتيح، ومفتاح الصور احتياطي لها) من غير ما ياخد من مفاتيح الترجمة؛ وفي الآخر بيحصل تنقيح كامل واحد",
             "hitiming" to "دقة توقيت أعلى (بيفك الصوت من قبل البداية بـ 3 ثواني — أبطأ شوية)",
             "fastmode" to "⚡ الترجمة السريعة: طلب واحد (تفريغ+ترجمة) بالـ stream — الجمل بتظهر أول ما تتقفل، وأول باتش بيتقسّم 10ث ← 20ث ← 30ث من مكان التشغيل، من غير تسميع مزدوج ولا انتظار تجميع. جودة أقل شوية من الوضع العادي. بيشتغل من أول ترجمة جديدة",
-            "soundtags" to "التقاط الأصوات الخلفية والهمهمات والموسيقى وعرضها كسطر وصف فوق الفيديو")
+            "soundtags" to "التقاط الأصوات الخلفية والهمهمات والموسيقى وعرضها كسطر وصف فوق الفيديو",
+            "open_trace" to "⏱ تتبّع زمن فتح الفيديو في اللوج (تشخيص — سايبه مقفول لو مش بتقيس)")   // (v1866 — بند A)
         val flagViews = flags.map { (k, d) -> ui.switchRow(flagText[k]!!, Cfg.bool(flagKey(k), d)) { } }
         val langs = listOf("مصري", "فصحى")
         val styles = listOf("حرفي", "عائلي")
@@ -588,7 +590,7 @@ class MainActivity : Activity() {
         for (os in otherSects) try { os.refresh() } catch (_: Throwable) {}   // (v1549)
 
         // ===== الشاشة الرئيسية: متصفح فيديوهات الجهاز (فولدرات ← فيديوهات بصور مصغّرة) زي MX Player =====
-        val lib = LibraryUi(this, ui, th, { Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).associateBy { it.id } }) { v ->
+        val lib = LibraryUi(this, ui, th, { Recents.loadAll(this).associateBy { it.id } }) { v ->   // (v1868) من غير صفوف مكرّرة
             save(); playChecked(v)
         }
         libUi = lib
@@ -776,7 +778,7 @@ class MainActivity : Activity() {
             }
             music.onGrant = { requestPermissions(arrayOf(MusicScan.permission()), 12) }
             // (v194) صفحة الموسيقى = نفس كلاس صفحة الفيديوهات: نفس الإعدادات والعمليات (إعادة تسمية/نقل/مشاركة/حذف/تفاصيل) والبوابة بتاعة المخفي
-            music.lib.onSettings = lib.onSettings
+            music.lib.onSettings = { pageSettingsShow?.invoke(PageSettings.MUSIC) }   // (v1869) ⚙️ جوه صفحة الموسيقى = إعدادات الموسيقى نفسها مش الإعدادات العامة
             music.lib.gate = { open -> lk.gate(open) }
             music.lib.onRename = { v -> ops.rename(v) }
             music.lib.onMove = { v -> ops.move(v, music.lib.allFolders()) }
@@ -796,7 +798,7 @@ class MainActivity : Activity() {
             ytUi?.let { return it }
             YtSkin.translucent = tvShellOn
             val yt = YtProUi(this, ui, th,
-                { Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).associateBy { it.id } },
+                { Recents.loadAll(this).associateBy { it.id } },   // (v1868)
                 { id, name, tr -> playYt(id, name, tr) },
                 { u -> save(); NavAnim.set(curTab, 2); startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", u)) },
                 { startActivityForResult(filePicker("*/*", "اختار ملف الاشتراكات", false), 47) },
@@ -864,7 +866,7 @@ class MainActivity : Activity() {
             dv.postDelayed({ if (!isFinishing && !isDestroyed) android.os.Looper.myQueue().addIdleHandler { if (!isFinishing && !isDestroyed) { try { ensureMusic(); musicUi?.ensureLoaded() } catch (e: Throwable) { LogStore.err("Main:prewarmMusic", e) } }; false } }, 1500L)   // (v940) الموسيقى تتبني وتتحمّل ورا الستار بدري
         }
         val tabletShell = DeviceUi.isTablet(this)   // (v462) قشرة التابلت: ريل جانبي زي يوتيوب التابلت بدل الشريط السفلي
-        val nav = BottomNav(this, ui, th, 0, tabletShell) { i -> navPickFn?.invoke(i) }; navPickFn = { i -> if (i == BottomNav.FB) { save(); NavAnim.set(curTab, 2); startActivity(TabNav.front(Intent(this, BrowserActivity::class.java).putExtra("start", BottomNav.FB_URL))) } else if (i >= BottomNav.YT_HOME) { musicReturnTab = -1; val was = curTab == 4; if (!was) showTabFn(4); ytUi?.tapTab(i - BottomNav.YT_HOME, !was) /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); startActivity(TabNav.front(Intent(this, BrowserActivity::class.java))) } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
+        val nav = BottomNav(this, ui, th, 0, tabletShell) { i -> navPickFn?.invoke(i) }; navPickFn = { i -> if (i >= BottomNav.YT_HOME) { musicReturnTab = -1; val was = curTab == 4; if (!was) showTabFn(4); ytUi?.tapTab(i - BottomNav.YT_HOME, !was) /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); startActivity(TabNav.front(Intent(this, BrowserActivity::class.java))) } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
         nav.onHist = { openHistRails() }   // (v1522) زرار السجل في الشريط السفلي (بطلب علي)
         navUi = nav
         nav.onMoreToggle = { o -> pageGearUi?.moreOpen = o }   // (v820)
@@ -916,18 +918,24 @@ class MainActivity : Activity() {
         if (!fromPlayer && !DeviceUi.isTv(this)) {
             val applyLibInset = {
                 try {
-                    val fl = IntArray(2); frame.getLocationInWindow(fl)
-                    var top = Int.MAX_VALUE
-                    for (v in arrayOf<View?>(nav.view, if (msw.view.parent != null) msw.view else null, pageGearUi?.view)) {
-                        if (v == null || v.visibility != View.VISIBLE || v.height <= 0) continue
-                        val l = IntArray(2); v.getLocationInWindow(l); if (l[1] < top) top = l[1]
+                    // (v1868 — بطلب علي) الحشوة السفلية للمكتبة بقت من مالك واحد: MtFloat.chromeBottom (كبسولة الميديا + الشريط + كبسولة ⚙️).
+                    // الشريط العايم بس هو اللي بيغطّي المحتوى؛ لو الشريط صف في التخطيط (مش عايم) الحساب القديم بيتسيب زي ما هو.
+                    if (MtFloat.barOf(this) != null) lib.bottomInset = MtFloat.chromeBottom(this)
+                    else {
+                        val fl = IntArray(2); frame.getLocationInWindow(fl)
+                        var top = Int.MAX_VALUE
+                        for (v in arrayOf<View?>(nav.view, if (msw.view.parent != null) msw.view else null, pageGearUi?.view)) {
+                            if (v == null || v.visibility != View.VISIBLE || v.height <= 0) continue
+                            val l = IntArray(2); v.getLocationInWindow(l); if (l[1] < top) top = l[1]
+                        }
+                        if (top != Int.MAX_VALUE && frame.height > 0) lib.bottomInset = (fl[1] + frame.height - top + ui.dp(8)).coerceIn(ui.dp(8), ui.dp(240))
                     }
-                    if (top != Int.MAX_VALUE && frame.height > 0) lib.bottomInset = (fl[1] + frame.height - top + ui.dp(8)).coerceIn(ui.dp(8), ui.dp(240))
                 } catch (e: Throwable) { LogStore.err("Main:libInset", e) }
             }
             frame.post { applyLibInset() }
             nav.view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }
             msw.view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }
+            MtFloat.barOf(this)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyLibInset() }   // (v1868)
         }
         LegacyMigrations.run(this)   // (v1510) ترحيلات التنظيف القديمة في LegacyMigrations.kt
         if (fromPlayer) {
@@ -973,8 +981,7 @@ class MainActivity : Activity() {
             }
             else if (t0 == "youtube") frame.post { if (intent?.getStringExtra("yt_open") == null) { openYoutube() }; openYtFromIntent(intent) }   // (v880) أيقونة/تايل يوتيوب ← MeeTube
             if (intent?.getBooleanExtra("lib_tv", false) == true) { intent?.removeExtra("lib_tv"); frame.post { libSourceFn?.invoke(true) } }   // (v691) التطبيق ماكانش شغّال: افتح مكتبة التلفزيون
-            // (v1848 — بطلب علي) فتح على آخر فيديو اتفرّج عليه: من اللانشر وبس، ومن غير أي طلب صريح (تبويب/رابط/يوتيوب/تلفزيون)
-            if (b == null && !fromTv && !tvShellOn && intent?.getStringExtra("tab") == null && intent?.getStringExtra("reopen_tab") == null && intent?.getStringExtra("yt_open") == null && intent?.getStringExtra(Links.EX_URL) == null && (intent?.action == null || intent?.action == Intent.ACTION_MAIN) && !DeviceUi.isTv(this)) frame.post { resumeLastVideo() }
+            // (v1859 — بند ٢٠) الفتح التلقائي لآخر فيديو اتشال بالكامل: البرنامج بيفتح على الرئيسية/المكتبة، والاستكمال بقى بس لما علي يدوس زرار «كمّل» (resumeLastVideo لسه موجودة ومستنية الزرار)
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
         // لو مفيش مفتاح المحرك: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
@@ -1173,6 +1180,7 @@ class MainActivity : Activity() {
         openLinkAs(r.url, Links.VIDEO, r.title)
     }
     /** (v1848 — بطلب علي) فتح على آخر فيديو؛ ولو الملف المحلي اتمسح: سؤال بخيارين و٥ ثواني وبعدها القايمة اللي كان فيها */
+    @Suppress("unused")   // (v1859 — بند ٢٠) مفيش نداء تلقائي؛ هيتنادى من زرار «كمّل» اللي علي هيبعت صورته
     private fun resumeLastVideo() {
         if (isFinishing || isDestroyed) return
         val r = LaunchResume.last(this) ?: return

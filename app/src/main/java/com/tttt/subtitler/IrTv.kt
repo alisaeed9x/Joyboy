@@ -287,12 +287,12 @@ object IrTv {
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setBackgroundColor(0xFF0F1830.toInt()); setPadding(dp(10), dp(10), dp(10), dp(10))
+            setBackgroundColor(JT.BG); setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         fun txt(t: String, sp: Float, col: Int = Color.WHITE, bold: Boolean = false) = TextView(act).apply {
             text = t; textSize = sp; setTextColor(col); gravity = Gravity.CENTER; if (bold) typeface = Typeface.DEFAULT_BOLD
         }
-        fun mkBtn(t: String, fill: Int = 0xFF1E2A44.toInt(), sp: Float = 15f, onTap: () -> Unit) = TextView(act).apply {
+        fun mkBtn(t: String, fill: Int = JT.SURF2, sp: Float = 15f, onTap: () -> Unit) = TextView(act).apply {
             text = t; textSize = sp; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD; includeFontPadding = false
             background = GradientDrawable().apply { setColor(fill); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0x44FFFFFF) }
             setOnClickListener { Haptic.tap(it); onTap() }
@@ -300,12 +300,12 @@ object IrTv {
         fun row(vararg v: View) = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; for (x in v) addView(x) }
 
         // الشريط العلوي: رجوع للريموت الأساسي (واي فاي) + العنوان
-        val backB = mkBtn("↩ رجوع للريموت", 0xFF2563EB.toInt(), 14f) { try { d.dismiss() } catch (_: Throwable) {}; onBack() }
+        val backB = mkBtn("↩ رجوع للريموت", JT.CHAMP, 14f) { try { d.dismiss() } catch (_: Throwable) {}; onBack() }
         val titleT = txt(if (kind == "sat") "🛰 الريموت الكامل — ساتلايت" else "📺 الريموت الكامل — تلفزيون", 15f, Color.WHITE, true)
         root.addView(row(backB.also { it.layoutParams = LinearLayout.LayoutParams(dp(140), dp(42)) }, titleT.also { it.layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f) }))
-        val brandB = mkBtn("", 0xFF22304F.toInt(), 13f) {}
-        val modelB = mkBtn("", 0xFF22304F.toInt(), 13f) {}
-        val info = txt("", 12f, 0xFFB8BDC9.toInt())
+        val brandB = mkBtn("", JT.SURF3, 13f) {}
+        val modelB = mkBtn("", JT.SURF3, 13f) {}
+        val info = txt("", 12f, JT.TEXT2)
         root.addView(brandB, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(8) })
         root.addView(modelB, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(4) })
         root.addView(info, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
@@ -322,8 +322,8 @@ object IrTv {
             if (!send(act, r, key)) Notice.show(act, "الزرار ده مش شغّال في الريموت ده", 1500L)
         }
         fun fillOf(k: String): Int = when (k) {
-            "POWER" -> 0xFFC62828.toInt(); "OK" -> 0xFF1D4ED8.toInt(); "RED" -> 0xFFD32F2F.toInt(); "GREEN" -> 0xFF2E7D32.toInt()
-            "YELLOW" -> 0xFFF9A825.toInt(); "BLUE" -> 0xFF1565C0.toInt(); else -> 0xFF1E2A44.toInt()
+            "POWER" -> 0xFFC62828.toInt(); "OK" -> JT.CHAMP; "RED" -> 0xFFD32F2F.toInt(); "GREEN" -> 0xFF2E7D32.toInt()
+            "YELLOW" -> 0xFFF9A825.toInt(); "BLUE" -> 0xFF1565C0.toInt(); else -> JT.SURF2
         }
         fun keyBtn(k: String): TextView {
             val lb = LABELS[k] ?: k.replace('_', ' ').lowercase()
@@ -333,12 +333,12 @@ object IrTv {
             if (k != null && r.keys.containsKey(k)) keyBtn(k).also { it.layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) } }
             else View(act).apply { layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) } }
         fun rowOf(r: Remote, keys: List<String?>) { if (keys.any { it != null && r.keys.containsKey(it) }) body.addView(row(*keys.map { cell(it, r) }.toTypedArray()).also { it.layoutParams = LinearLayout.LayoutParams(-1, -2) }) }
-        fun section(t: String) = body.addView(txt(t, 11f, 0xFF8FA3C7.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        fun section(t: String) = body.addView(txt(t, 11f, 0xFF8A8578.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
         fun rebuild() {
             body.removeAllViews()
             val r = cur()
-            if (r == null) { body.addView(txt("اختار الماركة والريموت من فوق", 14f, 0xFFB8BDC9.toInt()), LinearLayout.LayoutParams(-1, dp(80))); return }
+            if (r == null) { body.addView(txt("اختار الماركة والريموت من فوق", 14f, JT.TEXT2), LinearLayout.LayoutParams(-1, dp(80))); return }
             val used = HashSet<String>()
             fun mark(vararg ks: String?) { for (k in ks) if (k != null) used.add(k) }
             rowOf(r, listOf("POWER", "SRC", "MUTE", "INFO")); mark("POWER", "SRC", "MUTE", "INFO")
@@ -381,7 +381,7 @@ object IrTv {
             val names = list.map { it.name }.toTypedArray()
             GAlert(act).setTitle("الريموت").setItems(names) { _, i -> idx = i; save(act, kind, brand, list[i].name); refresh() }.show()
         }
-        val nextB = mkBtn("⏭ الكود اللي بعده (يجرّب ⏻)", 0xFF7C4DBB.toInt(), 14f) {
+        val nextB = mkBtn("⏭ الكود اللي بعده (يجرّب ⏻)", JT.SURF3, 14f) {
             if (list.isEmpty()) Notice.show(act, "اختار الماركة الأول", 1800L)
             else { idx = (idx + 1) % list.size; save(act, kind, brand, list[idx].name); refresh(); cur()?.let { send(act, it, "POWER") } }
         }
@@ -395,7 +395,7 @@ object IrTv {
             try { d.dismiss() } catch (_: Throwable) {}; onBack()
         }
         root.addView(hyB, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(6) })
-        root.addView(txt("الرئيسية مش بتتاخد: بتفضل رئيسية البرنامج، لأن رئيسية التلفزيون بتفتح جوجل تي في.", 11f, 0xFF8FA3C7.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        root.addView(txt("الرئيسية مش بتتاخد: بتفضل رئيسية البرنامج، لأن رئيسية التلفزيون بتفتح جوجل تي في.", 11f, 0xFF8A8578.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         refresh()
 
         d.setContentView(root)

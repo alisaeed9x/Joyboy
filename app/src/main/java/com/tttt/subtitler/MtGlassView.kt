@@ -92,8 +92,21 @@ object MtFloat {
         if (b.height <= 0 || b.visibility == View.GONE) return 0
         return b.height + ((b.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0)
     }
+    /** (v1868 — بطلب علي) المكان الوحيد لحساب ارتفاع الكروم السفلي العايم: كبسولة فيديوهات/موسيقى + الشريط السفلي + هامشهم + كبسولة ⚙️.
+     *  كل حاجة بتقعد فوق الكروم بتقرأ من هنا: حشو كل الليستات (padScrollers) · المكتبة (LibraryUi.bottomInset) · كبسولة المشغّل الصغيرة في الموسيقى.
+     *  0 = مفيش شريط عايم (الشريط بيبقى صف في التخطيط والمحتوى مش بيتغطّى). */
+    fun chromeBottom(act: Activity): Int {
+        val wrap = bars[act] ?: return 0
+        if (wrap.height <= 0 || wrap.visibility == View.GONE) return 0
+        val d = act.resources.displayMetrics.density
+        val gap = (12 * d).toInt()      // نفس هامش wrap التحتاني في build()
+        val extra = (4 * d).toInt()     // نفس الـ4dp اللي في pad()
+        return wrap.height + gap + extra + PageGear.floatPad(act)
+    }
     /** (v910) أي View متعلّم بالتاج ده (FAB عايم جوه الصفحة) بيتزحزح لفوق بارتفاع الشريط عشان ما يستخباش وراه */
     const val LIFT_TAG = "joy_lift_above_bar"
+    /** (v1868) ليستة بتحسب حشوتها السفلية بنفسها من chromeBottom (المكتبة) — padScrollers ما يلمسهاش عشان مايتضاعفش الحشو */
+    const val PAD_OWN = "joy_pad_own"
     private fun liftFabs(v: View, b: Int) {
         if (v.tag == LIFT_TAG) v.translationY = -b.toFloat()
         if (v is ViewGroup) for (i in 0 until v.childCount) liftFabs(v.getChildAt(i), b)
@@ -105,7 +118,7 @@ object MtFloat {
     private fun padScrollers(v: View, bottom: Int) {
         if (v is ViewGroup) {
             val cn = v.javaClass.name
-            val vertScroll = v !is HorizontalScrollView && (v is AbsListView || v is android.widget.ScrollView || cn.endsWith("ScrollView") || cn.endsWith("RecyclerView"))   // (v924) + ScrollView الأصلي (MaxHeightScroll بتاع الإعدادات اسمه مش بينتهي بـScrollView فكان الحشو بيفوّته)   // (v922) + RecyclerView
+            val vertScroll = v !is HorizontalScrollView && v.tag != PAD_OWN && (v is AbsListView || v is android.widget.ScrollView || cn.endsWith("ScrollView") || cn.endsWith("RecyclerView"))   // (v924) + ScrollView الأصلي (MaxHeightScroll بتاع الإعدادات اسمه مش بينتهي بـScrollView فكان الحشو بيفوّته)   // (v922) + RecyclerView   // (v1868) الليستات اللي بتحسب حشوتها بنفسها بتتخطى
             if (vertScroll) {
                 val old0 = padded[v] ?: 0
                 val old = if (v.paddingBottom >= old0) old0 else 0   // (v922) الصفحة رجّعت الحشو لنفسها (setPadding) = نعيده من الأول
@@ -192,7 +205,7 @@ object MtFloat {
             // (v1597 — بطلب علي) كان بيرجع من غير حاجة لو الارتفاع لسه 0 ← لو مفيش layout تاني حصل الصفحة بتفضل من غير حشو؛ دلوقتي بيعيد جدولة نفسه
             if (wrap.height <= 0) { if (!scheduled) { scheduled = true; fl.postDelayed({ pad() }, 50L) }; return }
             scheduled = false
-            val b = wrap.height + gap + ui.dp(4) + PageGear.floatPad(act)   // (v1473) + كبسولة ⚙️ العايمة: آخر صف يستقر فوقها
+            val b = chromeBottom(act)   // (v1868) حساب واحد للكروم كله (نفس اللي بتقراه المكتبة والكبسولة الصغيرة) · (v1473) + كبسولة ⚙️ العايمة
             // (v910) reserve (المتصفح): ما بنحطّش حشو أسفل الصفحة (كان بيعمل شريط أبيض ورا الشريط الزجاجي فالبلور مابيبانش) — الصفحة بتكمّل تحت الشريط والزجاج بيبلّرها، والمتصفح بيرفع أزراره بنفسه عن طريق onReserve
             if (reserve) onReserve?.invoke(b)
             else padScrollers(paneWrap, b)

@@ -69,16 +69,16 @@ class VertVolume(ctx: Context, private val onChange: (Int) -> Unit) : View(ctx) 
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val tw = w * 0.80f; val x0 = (w - tw) / 2f; val r = tw / 2.4f
-        p.style = Paint.Style.FILL; p.color = 0xFF1E2F4D.toInt()
+        p.style = Paint.Style.FILL; p.color = JT.SURF2.toInt()
         rc.set(x0, 0f, x0 + tw, h); c.drawRoundRect(rc, r, r, p)
         val fh = h * (value / 100f)
         if (fh > 0f) {
-            p.color = if (dragging) 0xFF8FB4FF.toInt() else 0xFF5B8DEF.toInt()
+            p.color = if (dragging) JT.CREAM.toInt() else JT.CHAMP.toInt()
             rc.set(x0, h - fh, x0 + tw, h)
             val rr = minOf(r, fh / 2f)
             c.drawRoundRect(rc, rr, rr, p)
         }
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1f * den; p.color = 0xFF34507A.toInt()
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1f * den; p.color = JT.DIVIDER.toInt()
         rc.set(x0, 0f, x0 + tw, h); c.drawRoundRect(rc, r, r, p)
         p.style = Paint.Style.FILL; p.color = Color.WHITE; p.textAlign = Paint.Align.CENTER
         p.textSize = 20f * den; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -357,7 +357,7 @@ object PlayerPad {
                     body.addView(label("ℹ جوجل بيترجم فصحى بس — اللهجة والأسلوب مع ${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }}", 12.5f, 0xFFFFB74D.toInt(), false), lp(-1, -2).apply { topMargin = dp(10) })
                 }
                 infoCard(body, "🔀 الترجمة هتشتغل على التلفزيون والموبايل مع بعض — أول واحد يخلّص بيتطبّق والتاني بيقف. لو التلفزيون مفيهوش نت الموبايل بيكمّل لوحده.")
-                body.addView(btn("▶ ترجم", 18f, 0xFF4F5BD5.toInt(), 0xFF7C8CF8.toInt()) {
+                body.addView(btn("▶ ترجم", 18f, JT.SURF3.toInt(), JT.CHAMP.toInt()) {
                     if (sfEng != "google" && (EngineRegistry.byId(sfEng)?.keys?.count() ?: 0) == 0) {   // (v705) مفيش مفتاح للمحرك: وقّف وقول على الموبايل — من غير ما يبدّل لمترجم تاني
                         try {
                             GAlert(act).setTitle("⚠ " + (EngineRegistry.byId(sfEng)?.nameAr ?: "") + " لا يحتوي على مفاتيح")
@@ -553,7 +553,7 @@ object PlayerPad {
                     val nm = (i + 1).toString() + ". " + v.name + (if (v.dialect.isNotBlank()) " · " + v.dialect else "") + "\n" + v.count + " جملة" + (if (i == appliedVer) "  ✓ المعروضة" else "")
                     rowBox.addView(label(nm, 13f, 0xFFFFFFFF.toInt(), false).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, lp(0, -2, 1f))
                     rowBox.addView(btn("👁 اعرض", 12f) { applyVer(i); note("👁 اتعرضت: " + v.name); redo() }, lp(dp(78), dp(44)).apply { marginStart = dp(6) })
-                    rowBox.addView(btn("ترجم", 12f, 0xFF4F5BD5.toInt(), 0xFF7C8CF8.toInt()) { close(); sheetVerTr(i) }, lp(dp(64), dp(44)).apply { marginStart = dp(6) })
+                    rowBox.addView(btn("ترجم", 12f, JT.SURF3.toInt(), JT.CHAMP.toInt()) { close(); sheetVerTr(i) }, lp(dp(64), dp(44)).apply { marginStart = dp(6) })
                     body.addView(rowBox, lp(-1, -2).apply { topMargin = dp(8) })
                 }
                 grp(body, "ترجمة جديدة")
@@ -631,7 +631,7 @@ object PlayerPad {
                 wrap.addView(cards, lp(dp(104), -2).apply { marginStart = dp(6) })
                 body.addView(wrap, lp(-1, -2).apply { topMargin = dp(8) })
                 val br = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                br.addView(btn("ابدأ الترجمة", 15f, 0xFF4C8BFF.toInt(), 0xFF7AA8FF.toInt()) { go("mset:begin"); close() }, lp(0, dp(48), 2f).apply { marginEnd = dp(4) })
+                br.addView(btn("ابدأ الترجمة", 15f, JT.SURF3.toInt(), JT.CREAM.toInt()) { go("mset:begin"); close() }, lp(0, dp(48), 2f).apply { marginEnd = dp(4) })
                 br.addView(btn("إغلاق", 14f) { close() }, lp(0, dp(48), 1f))
                 body.addView(br, lp(-1, -2).apply { topMargin = dp(10) })
             }
@@ -640,9 +640,9 @@ object PlayerPad {
             val ttlTv = label("", 14f, 0xFFB0BEC5.toInt(), false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
             var plusTap: () -> Unit = {}   // (v779) بتتملّي بعد تعريف ورقة ➕ الليستة تحت
             val headRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
-            headRow.addView(btn("→ رجوع", 13f, 0xFF2563EB.toInt(), 0xFF5B8DEF.toInt()) { d.dismiss() }, lp(dp(78), dp(44)))   // (v700) زرار رجوع واضح للريموت
+            headRow.addView(btn("→ رجوع", 13f, JT.SURF3.toInt(), JT.CHAMP.toInt()) { d.dismiss() }, lp(dp(78), dp(44)))   // (v700) زرار رجوع واضح للريموت
             headRow.addView(ttlTv, lp(0, -2, 1f).apply { leftMargin = dp(10) })
-            val handoffB = btn("📱", 18f, 0xFF2563EB.toInt(), 0xFF5B8DEF.toInt()) { PlayQueueUi.handoffToPhone(act) { try { d.dismiss() } catch (_: Throwable) {}; try { onLeave?.invoke() } catch (_: Throwable) {} } }.apply { visibility = View.GONE }   // (v694) كمّل الفيديو ده على الموبايل من نفس الثانية
+            val handoffB = btn("📱", 18f, JT.SURF3.toInt(), JT.CHAMP.toInt()) { PlayQueueUi.handoffToPhone(act) { try { d.dismiss() } catch (_: Throwable) {}; try { onLeave?.invoke() } catch (_: Throwable) {} } }.apply { visibility = View.GONE }   // (v694) كمّل الفيديو ده على الموبايل من نفس الثانية
             headRow.addView(handoffB, lp(dp(48), dp(44)).apply { leftMargin = dp(6) })
             headRow.addView(btn("➕", 20f, 0xFF15803D.toInt(), 0xFF4ADE80.toInt()) { plusTap() }, lp(dp(48), dp(44)).apply { leftMargin = dp(6) })   // (v779) ➕ الليستة
             val logTop = btn("📜 لوج", 13f) { sheetLog() }   // (v770) مكان زرار السرعة فوق: لوج التلفزيون (وتشخيص الترجمة 🔬) على الموبايل. السرعة لسه تحت وفي ⚙
@@ -671,7 +671,7 @@ object PlayerPad {
             val ccTop = btn("💬\nالترجمة", 11.5f) { go("cc") }
             val dualTop = btn("🔀\nالعرض", 11.5f) { sheetDual() }
             val verB = btn("🗂\nالنسخ", 11.5f) { sheetVersions() }
-            val addTrB = btn("➕\nإضافة ترجمة", 11.5f, 0xFF4F5BD5.toInt(), 0xFF7C8CF8.toInt()) { sheetSubFile() }
+            val addTrB = btn("➕\nإضافة ترجمة", 11.5f, JT.SURF3.toInt(), JT.CHAMP.toInt()) { sheetSubFile() }
             val subRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             for (b0 in listOf(ccTop, dualTop, verB, addTrB)) { b0.setPadding(dp(2), dp(4), dp(2), dp(4)); subRow.addView(b0, lp(0, if (embedInto != null) dp(48) else dp(62), 1f).apply { marginStart = dp(2); marginEnd = dp(2) }) }
 
@@ -801,10 +801,10 @@ object PlayerPad {
             fun idleBtn(icon: String, t: String, fill: Int, line: Int, tap: () -> Unit): TextView =
                 btn(icon + "\n" + t, if (embedInto != null) 10f else 12.5f, fill, line) { tap() }.apply { if (embedInto != null) setPadding(dp(1), dp(4), dp(1), dp(4)) else setPadding(dp(2), dp(10), dp(2), dp(10)) }
             val idleRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            idleRow.addView(idleBtn("📚", "المكتبة", 0xFF2563EB.toInt(), 0xFF5B8DEF.toInt()) { sheetLib() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+            idleRow.addView(idleBtn("📚", "المكتبة", JT.SURF3.toInt(), JT.CHAMP.toInt()) { sheetLib() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
             idleRow.addView(idleBtn("▶", "يوتيوب", 0xFFD93A36.toInt(), 0xFFFF6F69.toInt()) { ControllerPad.openOnPhone(act, true); leave() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
-            idleRow.addView(idleBtn("🌐", "المتصفح", 0xFF0B8BC4.toInt(), 0xFF38BDF8.toInt()) { ControllerPad.openOnPhone(act, false); leave() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
-            idleRow.addView(idleBtn("🕘", "السجل", 0xFF6D4BB8.toInt(), 0xFF9B7BE6.toInt()) { RecentPicker.show(act) }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })   // (v692) آخر اللي اتشاف على التلفزيون والموبايل مع بعض
+            idleRow.addView(idleBtn("🌐", "المتصفح", JT.SURF3.toInt(), JT.CREAM.toInt()) { ControllerPad.openOnPhone(act, false); leave() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+            idleRow.addView(idleBtn("🕘", "السجل", JT.SURF3.toInt(), JT.CHAMP.toInt()) { RecentPicker.show(act) }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })   // (v692) آخر اللي اتشاف على التلفزيون والموبايل مع بعض
             val idleNote = label("", 12f, cDim, false)
             val idleBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
             idleBox.addView(idleRow, lp(-1, -2)); idleBox.addView(idleNote, lp(-1, -2).apply { topMargin = dp(6) })
@@ -850,7 +850,7 @@ object PlayerPad {
                     btn("📺\nالتلفزيون", 15f) { close(); openLib(true) }), lp(-1, -2).apply { topMargin = dp(8) })
                 body.addView(rowOf(
                     btn("▶\nيوتيوب", 15f, 0xFFD93A36.toInt(), 0xFFFF6F69.toInt()) { close(); ControllerPad.openOnPhone(act, true); leave() },
-                    btn("🌐\nالمتصفح", 15f, 0xFF0B8BC4.toInt(), 0xFF38BDF8.toInt()) { close(); ControllerPad.openOnPhone(act, false); leave() }), lp(-1, -2).apply { topMargin = dp(8) })
+                    btn("🌐\nالمتصفح", 15f, JT.SURF3.toInt(), JT.CREAM.toInt()) { close(); ControllerPad.openOnPhone(act, false); leave() }), lp(-1, -2).apply { topMargin = dp(8) })
                 body.addView(label("في يوتيوب والمتصفح والمكتبة هتلاقي «➕ إضافة للليستة» على كل فيديو.", 12f, cDim, false), lp(-1, -2).apply { topMargin = dp(10) })
             }
             plusTap = { sheetPlus() }
@@ -1068,7 +1068,7 @@ object PlayerPad {
             val pzB = btn("⏸", 17f) { go(if (paused) "tr_resume" else "tr_pause") }
             val cxB = btn("⏹", 17f, 0xFF3B1A22.toInt(), 0xFF7A2B3A.toInt()) { go("tr_cancel") }   // (v759) إلغاء الترجمة خالص (مش مؤقت)
             val wzB = btn("⚙", 18f) { sheetEng() }   // (v762) بتفتح على الموبايل مش التلفزيون
-            val rdB = btn("🔁", 18f, 0xFF6A1B9A.toInt(), 0xFF8E3FC4.toInt()) { go("redo") }
+            val rdB = btn("🔁", 18f, JT.SURF3.toInt(), JT.CHAMP.toInt()) { go("redo") }
             // (v765) 🎞 الجودة جنب ⚙: بتفتح قايمة الجودات (يوتيوب / أي فيديو ليه جودات)؛ لو مفيش جودة بتفضل باهتة ومش شغّالة
             val qkB = btn("🎞", 18f) { if (qList.size > 1) sheetList("🎞 الجودة", qList, qCur, "qset") else if (st.optBoolean("quality", false)) go("quality") else note("مفيش جودات للفيديو ده") }
             val lgB = fillable(btn("🌐", 18f) { sheetAi() }, "*")
@@ -1077,7 +1077,7 @@ object PlayerPad {
             for (b in kotlin.collections.listOf(pzB, cxB, wzB, qkB, rdB)) trRow.addView(b, lp(0, if (embedInto != null) dp(46) else dp(52), 1f).apply { marginStart = dp(6) })
 
             // ── أزرار التحكم ──
-            val playB = btn("▶", 28f, 0xFF2563EB.toInt(), 0xFF3B82F6.toInt()) { go("toggle") }
+            val playB = btn("▶", 28f, JT.SURF3.toInt(), JT.CHAMP.toInt()) { go("toggle") }
             val tr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
             tr.addView(btn("⏮", 22f) { go("prev") }, lp(0, if (embedInto != null) dp(50) else dp(58), 1f).apply { marginEnd = dp(6) })
             tr.addView(btn("⏪ 10", 14f) { go("seek", -10000L) }, lp(0, if (embedInto != null) dp(50) else dp(58), 1f).apply { marginEnd = dp(6) })
@@ -1092,7 +1092,7 @@ object PlayerPad {
             // (v799) الوقتين اتفصلوا بوضوح: «الآن» (اللحظة الحالية) شمال بالأزرق · «المدة» (طول الفيديو) يمين بالكهرماني — كل واحد بكبسولة وعنوان
             fun nowTxt(ms: Long) = "▶ الآن  " + tm(ms)
             fun durTxt(ms: Long) = "⏱ المدة  " + tm(ms)
-            val tPos = label(nowTxt(0L), 13f, 0xFFBFDBFE.toInt(), true).apply { setPadding(dp(10), dp(3), dp(10), dp(3)); background = bg(0xFF12305A.toInt(), 0xFF3B82F6.toInt(), 12f) }
+            val tPos = label(nowTxt(0L), 13f, JT.TEXT.toInt(), true).apply { setPadding(dp(10), dp(3), dp(10), dp(3)); background = bg(JT.SURF2.toInt(), JT.CHAMP.toInt(), 12f) }
             val tDur = label(durTxt(0L), 13f, 0xFFFDE68A.toInt(), true).apply { setPadding(dp(10), dp(3), dp(10), dp(3)); background = bg(0xFF3A2A12.toInt(), 0xFFF59E0B.toInt(), 12f) }
             val thumbs = ScrubThumbs(act)   // (v809) لقطة معاينة فوق الشريط وقت السحب
             bar.onScrub = { f -> val ms = (f * durNow).toLong(); tPos.text = nowTxt(ms); thumbs.update(bar, f, ms) }

@@ -113,7 +113,7 @@ object ToolBox {
     // ── التسجيل في مركز التحميلات ──
     fun attach() {
         try {
-            val tint = 0xFF7E57C2.toInt()
+            val tint = JT.CREAM.toInt()
             ModelDl.register(listOf(
                 ModelDl.Entry(DNZ_ID, GRP, "🧹 تنقية الصوت (GTCRN)", 1,
                     "بينضّف الضوضاء والموسيقى الخلفية قبل الفك المحلي (مونشاين/سينس) — بيحسّن الدقة في الأنمي. محتاج مكتبات التشغيل", "MIT (GTCRN) — حر", "tool-gtcrn",

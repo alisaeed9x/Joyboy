@@ -26,6 +26,21 @@ object NetUse {
         baseTx = TrafficStats.getUidTxBytes(uid).coerceAtLeast(0L)
     }
 
+    /** (v1860 — بند ٢١) فتحة جديدة للبرنامج: عدّاد الجلسة اللي في الشريط السفلي يبدأ من الصفر */
+    @Synchronized fun relaunch() {
+        baseRx = -1L; baseTx = -1L
+        locUp.set(0L); locDown.set(0L); onUp.set(0L); onDown.set(0L); mediaDl.set(0L)
+        init()
+    }
+
+    /** (v1860 — بند ٢١) نص عدّاد الجلسة للشريط السفلي: «٤٨ ميجا»، ولو فوق جيجا «١٫٢ جيجا» */
+    fun sessionText(): String {
+        val b = appTotal().let { if (it > 0L) it else grand() }
+        if (b < 1048576L) return "٠ ميجا"
+        return if (b < 1073741824L) YtAge.digits(String.format(Locale.US, "%.0f", b / 1048576.0)) + " ميجا"
+        else YtAge.digits(String.format(Locale.US, "%.1f", b / 1073741824.0)) + " جيجا"
+    }
+
     /** طلب API: up = اللي اترفع، down = الرد */
     fun api(up: Long, down: Long) {
         NetLedger.explicit("طلبات الترجمة", up, down)

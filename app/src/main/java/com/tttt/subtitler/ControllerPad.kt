@@ -308,7 +308,7 @@ object ControllerPad {
                     background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(c1, c2)).apply { shape = GradientDrawable.RECTANGLE; cornerRadius = MtGlass.pr(dpf(15f)) }
                     if (dim) alpha = 0.6f
                 }
-                box.addView(PadIcon(act, kind, if (dim) 0xFFC9CFE6.toInt() else Color.WHITE), FrameLayout.LayoutParams(dp((ic * 0.6f).toInt()), dp((ic * 0.6f).toInt()), Gravity.CENTER))
+                box.addView(PadIcon(act, kind, if (dim) JT.TEXT2.toInt() else Color.WHITE), FrameLayout.LayoutParams(dp((ic * 0.6f).toInt()), dp((ic * 0.6f).toInt()), Gravity.CENTER))
                 return box
             }
             /** كارت: مربع أيقونة ملوّن 40dp + الاسم تحته (زي الصورة) */
@@ -448,11 +448,11 @@ object ControllerPad {
             // (v799) الدايرة + الأربع أزرار حواليها = مربع واحد بيتحط في نص المساحة الفاضية تحت وبياخدها كلها (مقاسه بيتظبط في fitPad)
             val padHolder = FrameLayout(act).apply { clipChildren = false }
             val padWrap = FrameLayout(act).apply { clipChildren = false }
-            val cBack = cardS("رجوع", "back", 0xFF2563EB.toInt(), 0xFF5B8DEF.toInt(), false, 10.5f, 22) { sendKey("back") }
-            val cHome = cardS("رئيسية\nالبرنامج", "home", 0xFF0FA3B1.toInt(), 0xFF0B7285.toInt(), false, 10.5f, 22) { sendKey("home") }
+            val cBack = cardS("رجوع", "back", JT.SURF3, JT.CHAMP, false, 10.5f, 22) { sendKey("back") }
+            val cHome = cardS("رئيسية\nالبرنامج", "home", JT.SURF3, JT.CHAMP, false, 10.5f, 22) { sendKey("home") }
             val cGear = cardS("بحث صوتي", "mic", 0xFFF59E0B.toInt(), 0xFFD97706.toInt(), false, 10.5f, 22) { startVoice() }   // (v807) مكان «إعدادات التلفزيون»
             // (v855) «آخر المشغّل» كان بيفتح نفس شاشة «🕘 السجل» (مكرر) ← مكانه رئيسية التلفزيون (كانت زرار صغير في صف الحالة)
-            val cRecent = cardS("رئيسية\nالتلفزيون", "home", 0xFF0B7285.toInt(), 0xFF155E75.toInt(), false, 10f, 22) { RemoteRouter.press(act, Cmds.HOME_TV) { m -> say("⚠ $m", 0xFFFFB74D.toInt()) } }
+            val cRecent = cardS("رئيسية\nالتلفزيون", "home", JT.SURF3, JT.SURF2, false, 10f, 22) { RemoteRouter.press(act, Cmds.HOME_TV) { m -> say("⚠ $m", 0xFFFFB74D.toInt()) } }
             padWrap.addView(padBox, FrameLayout.LayoutParams(padSize, padSize, Gravity.CENTER))
             padWrap.addView(cBack, FrameLayout.LayoutParams(cornerW, cornerW, Gravity.BOTTOM or Gravity.RIGHT))
             padWrap.addView(cHome, FrameLayout.LayoutParams(cornerW, cornerW, Gravity.BOTTOM or Gravity.LEFT))
@@ -484,7 +484,7 @@ object ControllerPad {
 
             // ── باقي الأزرار (مكتبة/يوتيوب/متصفح/ترجمة/نص…): كلها فوق، والمنطقة اللي تحت للتنقل (الدايرة) + الصوت ──
             plDispose = PlayerPad.show(act, { d.dismiss() }) { P ->
-                val eyeB = cardS("الوضع\nالبصري", "eye", 0xFF8B5CF6.toInt(), 0xFF6D28D9.toInt(), false, 9.5f, 20) { Thread { try { val n = RemoteClient.player("vsnap")?.optString("note", "") ?: ""; if (n.isNotEmpty()) act.runOnUiThread { Notice.show(act, n, 2200L) } } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() }   // (v799) الرسالة على الموبايل بس
+                val eyeB = cardS("الوضع\nالبصري", "eye", JT.SURF3, JT.CREAM, false, 9.5f, 20) { Thread { try { val n = RemoteClient.player("vsnap")?.optString("note", "") ?: ""; if (n.isNotEmpty()) act.runOnUiThread { Notice.show(act, n, 2200L) } } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() }   // (v799) الرسالة على الموبايل بس
                 val top = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
                 top.addView(sw, android.widget.LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(8) })
                 top.addView(P.logBtn, android.widget.LinearLayout.LayoutParams(dp(66), dp(46)))
@@ -515,7 +515,7 @@ object ControllerPad {
                     val statusT = TextView(act).apply { textSize = 11.5f; gravity = Gravity.CENTER_VERTICAL; setSingleLine(); setTextColor(th.muted); setPadding(dp(10), 0, dp(10), 0) }   // (v1316)
                     fun paintSt() {
                         val s = RemoteRouter.status(act)
-                        val dot = when (s) { IrStatus.WIFI_ACTIVE -> 0xFF66BB6A; IrStatus.IR_ACTIVE -> 0xFF42A5F5; IrStatus.CONNECTING -> 0xFFFFCA28; else -> 0xFFEF5350 }.toInt()
+                        val dot = when (s) { IrStatus.WIFI_ACTIVE -> 0xFF66BB6A; IrStatus.IR_ACTIVE -> JT.CHAMP.toLong(); IrStatus.CONNECTING -> 0xFFFFCA28; else -> 0xFFEF5350 }.toInt()
                         val tg = IrProfiles.target(act)
                         val sp = android.text.SpannableStringBuilder("● ").also { it.setSpan(android.text.style.ForegroundColorSpan(dot), 0, 1, 0) }
                         sp.append(RemoteRouter.statusLabel(act))
@@ -689,7 +689,7 @@ class VolumeBar(ctx: Context, private val onChange: (Int) -> Unit) : View(ctx) {
     private val pBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Themes.current().card }   // (v1316)
     private val pStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = den; color = Themes.current().border }   // (v1316)
     private val pTrack = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = 0x33FFFFFF }
-    private val pFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = 0xFF2F80FF.toInt() }
+    private val pFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = JT.CHAMP }
     private val pKnob = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.WHITE }
     private val pTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; isFakeBoldText = true; textSize = 14f * den }
     private val rect = RectF()

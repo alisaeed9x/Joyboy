@@ -32,7 +32,7 @@ object YtSkin {
     var line = 0x1FFFFFFF
     val red = 0xFFFF0000.toInt()   // شعار يوتيوب بس
     /** (v471) لون التمييز = لون سمة البرنامج (خط التحميل · شريط التقدم · الكبسولة · الأزرار المختارة) */
-    var accent = 0xFF3EA6FF.toInt()
+    var accent = JT.CHAMP.toInt()
     var onAccent = Color.WHITE
     /** (v471) خط العناوين = نفس خط البرنامج (IBM Plex) لو اتحمّل، وإلا الخط المتوسط بتاع النظام */
     var medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -89,8 +89,8 @@ object YtSkin {
     }
 
     fun avatarColor(name: String): Int {
-        val pal = intArrayOf(0xFF5C6BC0.toInt(), 0xFF26A69A.toInt(), 0xFFEF6C00.toInt(), 0xFF8E24AA.toInt(), 0xFF00838F.toInt(),
-            0xFFC2185B.toInt(), 0xFF6D4C41.toInt(), 0xFF3949AB.toInt(), 0xFF546E7A.toInt(), 0xFFD84315.toInt())
+        val pal = intArrayOf(JT.CHAMP.toInt(), 0xFF26A69A.toInt(), 0xFFEF6C00.toInt(), JT.CREAM.toInt(), 0xFF6F5F4A.toInt(),
+            0xFFC2185B.toInt(), 0xFF6D4C41.toInt(), 0xFF8A7250.toInt(), 0xFF546E7A.toInt(), 0xFFD84315.toInt())
         return pal[(name.hashCode() and 0x7fffffff) % pal.size]
     }
 }

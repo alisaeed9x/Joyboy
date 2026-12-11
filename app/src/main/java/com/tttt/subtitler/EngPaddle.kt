@@ -14,7 +14,7 @@ object PaddlePlug : EnginePlug {
     override val nameAr = "قراءة PP-OCR"
     override val visualLabel: String get() = "PP-OCR"
     override val icon = "🧿"
-    override val color: Int get() = 0xFF5E35B1.toInt()
+    override val color: Int get() = JT.CHAMP
     override val modeWav = "p_wav"
     override val modeAac = "p_aac"
     override val modeTxOnly = "p_only"
