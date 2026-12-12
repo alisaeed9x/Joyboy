@@ -3276,7 +3276,9 @@ open class PlayerActivity : Activity(), Host {
         val dlB = b("⬇", 0xFF363636.toInt()) { dlRef?.let { downloadPopup(it) } }
         dlRef = dlB
         if (MtGlass.on() && MtLook.hideDl()) dlB.visibility = View.GONE   // (v899) إعداد MeeTube: إخفاء الزرار
-        val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", pl.color) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
+        // (v1885 — سكرين شوت علي) كبسولة الترجمة خضرا واحدة في صف الأدوات (كانت بلون المحرك فبتطلع حمرا مع جيميناي)
+        val trGreen = 0xFF1DB954.toInt()
+        val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         for ((_, tv) in trSet) { tv.setOnClickListener { trLaneSheet(tv) } }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
         var gearRef: TextView? = null
@@ -3327,7 +3329,7 @@ open class PlayerActivity : Activity(), Host {
         }
         if (compact) {
             // الشريط السفلي: شريحة صغيرة بنسبة الترجمة (⏳ 19%) — دوس عليها تتفرد: إيقاف/استئناف + اللغة، وبتتلم لوحدها بعد 5 ثواني
-            val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", pl.color) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس
+            val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", trGreen) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس · (v1885) أخضر زي صف الأدوات
             for ((_, tv) in chipSet) { tv.setOnClickListener { trLaneSheet(tv) } }
 
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية
@@ -7430,7 +7432,16 @@ open class PlayerActivity : Activity(), Host {
             scaleSide(leftB, avail); scaleSide(rightB, avail)
         }
         fsBar.addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ -> val w = r - l; if (w > 0) fsBar.post { placeTools(true); fitSides(w) } }
-        fsBar.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob -> if (b - t != ob - ot && chromeShown) applyChromeFn() }   // ارتفاع الشريط اتغيّر: ارفع الترجمة فوقه
+        fsBar.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob ->
+            if (b - t != ob - ot) {
+                // (v1885 — سكرين شوت علي) ارتفاع الشريط اتغيّر: الترجمة تفضل فوقه في الحالتين — قبل كده لو الشريط مخفي
+                // وقت التغيير، الهامش ماكانش بيتحدّث فالترجمة تفضل نازلة ورا صف الأزرار/شريط التقدّم.
+                if (chromeShown) applyChromeFn() else try {
+                    val want = (ui.dp(12) + subPosExtra()).coerceAtLeast(0)
+                    if (subLp.bottomMargin != want) { subLp.bottomMargin = want; sub.requestLayout() }
+                } catch (_: Throwable) {}
+            }
+        }
         val chromeFrame = FrameLayout(this).apply { visibility = View.GONE; tag = "chromeFrame" }
         // في الرأسي الصفوف بتلفّ لسطر جديد (FlowRow) — من غير HorizontalScrollView لأنه بيدّي عرض لا نهائي فالصف عمره ما بيلفّ
         // (v330) الصف الفوق: اسم الفيديو (شمال) + كبسولات العدّ (يمين)؛ أزرار المشغّل نزلت درجة تحتهم عشان ما تغطّيش الكبسولات
