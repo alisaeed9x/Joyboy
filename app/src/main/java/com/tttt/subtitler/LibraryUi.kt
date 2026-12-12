@@ -144,7 +144,7 @@ class LibraryUi(
     }
     private var all: List<VideoItem> = emptyList()
     private var curFolder: String? = null
-    private var mode = "scan"            // scan | perm | ready
+    private var mode = "ready"           // perm | ready  · (v1884 — بطلب علي) مفيش وضع «فحص» بياخد الشاشة خلاص
     private var rows: List<Any> = emptyList()
     private var recMap: Map<String, Recent> = emptyMap()
     private var rootPos = 0
@@ -357,21 +357,24 @@ class LibraryUi(
         val r = Runnable { toastTv.animate().translationY(-ui.dp(100).toFloat()).setDuration(300).start() }
         toastRun = r; toastTv.postDelayed(r, 3200)
     }
-    /** مقارنة القايمة القديمة المحفوظة بالجديدة: بيرجّع عدد الفيديوهات المضافة */
-    private fun diff(list: List<VideoItem>): Int {
+    /** مقارنة القايمة القديمة المحفوظة بالجديدة: (عدد المضاف، عدد المتشال).
+     *  (v1884 — بطلب علي) الحذف بقى بيتحسب كمان عشان يظهر مع الإضافة لما نتيجة الفحص الخلفي توصل. */
+    private fun diff(list: List<VideoItem>): Pair<Int, Int> {
         val keys = list.map { keyOf(it) }
-        var added = 0
+        var added = 0; var removed = 0
         try {
             if (knownFile.exists()) {
                 val old = knownFile.readLines().toHashSet()
                 val add = keys.filter { it !in old }
                 added = add.size
+                val now = keys.toHashSet()
+                removed = old.count { it !in now }
                 if (added > 0) { newKeys.addAll(add) }
             }
             newKeys.retainAll(keys.toHashSet())
             knownFile.writeText(keys.joinToString("\n")); newFile.writeText(newKeys.joinToString("\n"))
         } catch (_: Exception) {}
-        return added
+        return added to removed
     }
     private fun endPull() {
         spinner?.cancel(); spinner = null; refreshing = false; ptr.text = "🔄"
@@ -680,7 +683,12 @@ class LibraryUi(
     }
 
     // ===== الحالات =====
-    fun showScanning() { mode = "scan"; render() }
+    /** (v1884 — بطلب علي) مفيش شاشة لودينج: الفحص بيشتغل في الخلفية والقايمة اللي على الشاشة تفضل زي ما هي،
+     *  والجديد/المتشال بيظهر لما النتيجة توصل. لو لسه مفيش أي حاجة معروضة بنعرض القايمة فاضية بحالة عادية. */
+    fun showScanning() {
+        if (mode != "ready") { mode = "ready"; render() }
+        if (all.isEmpty()) { try { subTv.text = "⏳ بفحص التخزين في الخلفية…" } catch (_: Throwable) {} }
+    }
     fun showNoPermission() { mode = "perm"; render() }
     fun showVideos(list: List<VideoItem>) {
         val fp = fingerprint(list)
@@ -688,13 +696,14 @@ class LibraryUi(
         if (mode == "ready" && !userRefresh && fp == contentFp) { all = list; return }
         val keepPos = if (mode == "ready") listV.firstVisiblePosition else -1
         val keepOff = if (keepPos >= 0) (listV.getChildAt(0)?.top ?: 0) else 0
-        val added = diff(list)
+        val (added, removed) = diff(list)
         all = list; contentFp = fp; mode = "ready"; render()
         if (keepPos > 0) try { listV.setSelectionFromTop(keepPos, keepOff) } catch (_: Throwable) {}   // (v468) المحتوى اتغيّر: حافظ على مكان السكرول
+        val what = if (added > 0 && removed > 0) "✨ +$added جديد · −$removed اتشال" else if (added > 0) "✨ +$added $noun جديد" else if (removed > 0) "🗑 −$removed $noun اتشال" else ""
         if (userRefresh) {
             userRefresh = false; endPull(); dropAnim()
-            toastMsg(if (added > 0) "✨ تم إضافة $added $noun جديد" else if (audio) "✅ مفيش أغاني جديدة" else "✅ مفيش فيديوهات جديدة")
-        } else if (added > 0) { toastMsg("✨ تم إضافة $added $noun جديد"); dropAnim() }
+            toastMsg(if (what.isNotEmpty()) what else if (audio) "✅ مفيش أغاني جديدة" else "✅ مفيش فيديوهات جديدة")
+        } else if (what.isNotEmpty()) { toastMsg(what); dropAnim() }
     }
     val hasData: Boolean get() = mode == "ready" && all.isNotEmpty()
 
@@ -885,7 +894,6 @@ class LibraryUi(
         recMap = try { recents() } catch (_: Exception) { emptyMap() }
         val sort = sortKey()
         when (mode) {
-            "scan" -> { setState(true, "⏳ جاري فحص التخزين…", null); return }
             "perm" -> { setState(false, if (audio) "محتاج إذن الوصول لملفات الصوت عشان أعرض الموسيقى اللي على الجهاز." else "محتاج إذن الوصول للفيديوهات عشان أعرض فولدرات الجهاز.", "السماح بالوصول"); return }
         }
         if (all.isEmpty()) { emptyTv.visibility = View.GONE; setState(false, if (audio) "مفيش ملفات صوت اتلاقت على الجهاز.\nلو أغانيك موجودة دوس 🔄 للفحص من جديد." else "مفيش فيديوهات اتلاقت على الجهاز.\nلو فيديوهاتك موجودة دوس 🔄 للفحص من جديد، أو افتح فيديو من 📂.", null); return }

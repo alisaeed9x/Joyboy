@@ -705,7 +705,8 @@ class MainActivity : Activity() {
             val be = libBackend
             if (!be.remote && !VideoScan.hasPermission(this)) { lib.showNoPermission(); return }
             val cached = be.cached()
-            if (cached != null) lib.showVideos(cached) else if (!lib.hasData) lib.showScanning()
+            // (v1884 — بطلب علي) مفيش شاشة لودينج عند الفتح: آخر نتيجة محفوظة تظهر فورًا، ولو مفيش بنعرض القايمة فاضية والفحص في الخلفية
+            lib.showVideos(cached ?: emptyList())
             be.load(this, refresh) { res, err ->
                 if (isDestroyed || isFinishing || be !== libBackend) return@load
                 if (res != null) lib.showVideos(res)

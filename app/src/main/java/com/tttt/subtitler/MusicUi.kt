@@ -1401,7 +1401,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     fun load() {
         if (!MusicScan.hasPermission(act)) { lib.showNoPermission(); return }
         val c = MusicScan.items
-        if (c != null) lib.showVideos(c) else if (!lib.hasData) lib.showScanning()
+        lib.showVideos(c ?: emptyList())   // (v1884 — بطلب علي) آخر نتيجة تظهر فورًا، ومفيش شاشة لودينج؛ الفحص في الخلفية
         Thread {
             val res = try { MusicScan.scan(act); MusicScan.items ?: emptyList() } catch (_: Exception) { emptyList<VideoItem>() }
             act.runOnUiThread { if (!act.isDestroyed && !act.isFinishing) lib.showVideos(res) }
