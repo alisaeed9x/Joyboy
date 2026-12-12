@@ -84,3 +84,5 @@ object RailCache {
         }.apply { isDaemon = true }.start()
     }
 }
+
+// (ci v1885) إعادة بناء الـAPK بعد ما التشغيل السابق تخطّى خطوة البناء لأنه لقى إن التغيير في ملف CHANGES بس.
