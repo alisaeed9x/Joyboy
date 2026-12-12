@@ -135,6 +135,15 @@ object NavSnap : Application.ActivityLifecycleCallbacks {
             // استنى فريمين حقيقيين للشاشة الجديدة (+ مهلة قصيرة) وبعدين فيد frostIn
             Choreographer.getInstance().postFrameCallback {
                 Choreographer.getInstance().postFrameCallback {
+                    // (v1883 — من كلام علي) اختلاف ارتفاع الشريط بين الصفحتين (الميديا 4 خلايا ← يوتيوب 8) كان بيخلي اللقطة
+                    // اللي فوق الشاشة الجديدة تغطّي شريط الأدوات أو تسيب جزء منه مكشوف طول الفيد. قبل الفيد بنظبط الهامش
+                    // على ارتفاع شريط الشاشة الجديدة نفسها بدل ارتفاع شريط الشاشة القديمة.
+                    try {
+                        val nb = barHeight(decor)
+                        if (nb > 0) (iv.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let { lp ->
+                            if (lp.bottomMargin != nb) { lp.bottomMargin = nb; iv.layoutParams = lp }
+                        }
+                    } catch (_: Throwable) {}
                     iv.postDelayed({
                         if (done) return@postDelayed
                         iv.animate().alpha(0f).translationX(-NavAnim.dir * 10f * dens).setDuration(240L).setInterpolator(EASE).withEndAction { finish() }.start()

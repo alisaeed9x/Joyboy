@@ -7469,11 +7469,13 @@ open class PlayerActivity : Activity(), Host {
         chromeFrame.addView(fsBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { if (Design.isNew()) setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(6)) else setMargins(0, 0, 0, ui.dp(6)) })
         // (v1844 — بطلب علي) تلات أزرار على أقصى يسار الشاشة، جوه chromeFrame فبتظهر وتختفي مع أزرار المشغّل ومش موجودة في PiP
         // (v1849 — A1) «شاهد أيضاً» بيظهر بس في فيديو يوتيوب أو فيديو من المكتبة ليه إخوات في نفس الفولدر
-        railCol = PlayerRail.build(ui, railShouldSeeAlso(),
+        railCol = PlayerRail.build(ui, railShouldSeeAlso(), railShouldShowChan(),
             { railToggle("see") { showSeeAlso() } },
+            { railToggle("chan") { showChannelSheet() } },
             { railToggle("subs") { showSubsSheet() } },
             { railToggle("cont") { showContinueSheet() } })
         try { h.postDelayed({ refreshRail() }, 2500L) } catch (_: Throwable) {}   // (v1854) لو المسح لسه ماوصلش وقت الفتح، الزرار بيتظبط بعد شوية
+        try { warmRailCache() } catch (_: Throwable) {}   // (v1883) تحميل استباقي صامت للاشتراكات + فيديوهات القناة
         // (v1881 — سكرين شوت علي) الريل كان متوسّط رأسيًا فكان بيقع فوق صف التقدّم والتوقيت. بقى ملزوق من تحت
         // وعلى ارتفاع شريط التحكّم + 8dp، فالترتيب من تحت لفوق: شريط التحكّم → الريل → باقي الفيديو. مفيش تقاطع في أي وضع.
         chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.BOTTOM).apply { setMargins(ui.dp(12), 0, 0, ui.dp(12)) })
@@ -9139,6 +9141,29 @@ open class PlayerActivity : Activity(), Host {
         railOpenKey = key; open()
     }
 
+    /** (v1883 — طلب علي) الزرار الرابع بيظهر لفيديوهات يوتيوب بس (هو اللي ليه قناة) */
+    private fun railShouldShowChan(): Boolean = intent.getStringExtra("ytid")?.length == 11
+
+    /** (v1883) رابط قناة الفيديو الحالي — بيتجاب مرة واحدة في الخلفية عشان الزرار الرابع يفتح على طول */
+    @Volatile private var curChUrl = ""
+
+    /** (v1883) جهّز كاش «اشتراكاتك» و«فيديوهات القناة» في الخلفية من غير ما يظهروا (بيحترم إعداد موفّر النت) */
+    private fun warmRailCache() {
+        try { RailCache.warmSubs(this) } catch (_: Throwable) {}
+        val vid = intent.getStringExtra("ytid") ?: return
+        if (vid.length != 11) return
+        if (!RailCache.netOk(this)) return
+        Thread {
+            try {
+                if (curChUrl.isBlank()) {
+                    val d = try { YtNp.details(vid) } catch (e: Throwable) { LogStore.err("Player:chDetails", e); null }
+                    if (d != null) curChUrl = d.channelUrl
+                }
+                RailCache.warmChannel(this, vid, curChUrl)
+            } catch (_: Throwable) {}
+        }.apply { isDaemon = true }.start()
+    }
+
     /** (v1854) هل «شاهد أيضاً» ليه حاجة يعرضها للفيديو الحالي */
     private fun railShouldSeeAlso(): Boolean = (intent.getStringExtra("ytid")?.length == 11) || (try { libSibs()?.first?.isNotEmpty() == true } catch (_: Throwable) { false })
     /** (v1854) إعادة بناء أزرار الريل لما الفيديو يتغيّر */
@@ -9149,8 +9174,9 @@ open class PlayerActivity : Activity(), Host {
             val idx = parent.indexOfChild(railCol)
             val lp = railCol.layoutParams
             parent.removeView(railCol)
-            railCol = PlayerRail.build(ui, railShouldSeeAlso(),
+            railCol = PlayerRail.build(ui, railShouldSeeAlso(), railShouldShowChan(),
             { railToggle("see") { showSeeAlso() } },
+            { railToggle("chan") { showChannelSheet() } },
             { railToggle("subs") { showSubsSheet() } },
             { railToggle("cont") { showContinueSheet() } })
             parent.addView(railCol, idx, lp)
@@ -9900,10 +9926,44 @@ open class PlayerActivity : Activity(), Host {
             PlayerRail.localRows(uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
         }
     }
-    /** «اشتراكاتك»: فيديوهات الاشتراكات — في الشريط، وبتتفتح في نفس المشغّل */
+    /** «اشتراكاتك»: فيديوهات الاشتراكات — في الشريط، وبتتفتح في نفس المشغّل.
+     *  (v1883 — طلب علي) لو الكاش الخلفي جاهز بتفتح على طول، والتحديث بيحصل في الخلفية. */
     private fun showSubsSheet() {
-        stripLoad("📺 اشتراكاتك", "مفيش اشتراكات تظهر دلوقتي — يمكن مش مسجّل دخول أو النت قطع") {
+        val empty = "مفيش اشتراكات تظهر دلوقتي — يمكن مش مسجّل دخول أو النت قطع"
+        val cached = RailCache.subs()
+        val p = nextPanel
+        if (cached != null && p != null) {
+            p.onRefresh = { RailCache.warmSubs(this, true) { runOnUiThread { try { showSubsSheet() } catch (_: Throwable) {} } } }
+            p.showCustom("📺 اشتراكاتك", false, empty, PlayerRail.itemRows(cached) { n -> playNextYt(n) })
+            RailCache.warmSubs(this)   // تحديث صامت للكاش — الدوسة الجاية تلاقي الأحدث
+            return
+        }
+        p?.onRefresh = { try { RailCache.warmSubs(this, true); showSubsSheet() } catch (e: Throwable) { LogStore.err("Player:subsRefresh", e) } }
+        stripLoad("📺 اشتراكاتك", empty) {
             PlayerRail.subsRows { n -> playNextYt(n) }
+        }
+    }
+
+    /** (v1883 — طلب علي) الزرار الرابع: فيديوهات من نفس القناة — محمّلة مسبقًا فبتظهر على طول */
+    private fun showChannelSheet() {
+        val vid = intent.getStringExtra("ytid") ?: ""
+        if (vid.length != 11) { Notice.show(this, "فيديوهات القناة لفيديوهات يوتيوب بس", 2200L); return }
+        val empty = "مفيش فيديوهات تانية في القناة"
+        val cached = RailCache.channel(vid)
+        val p = nextPanel
+        if (cached != null && p != null) {
+            p.onRefresh = { RailCache.warmChannel(this, vid, curChUrl, true) { runOnUiThread { try { showChannelSheet() } catch (_: Throwable) {} } } }
+            p.showCustom("🎬 فيديوهات من نفس القناة", false, empty, PlayerRail.itemRows(cached) { n -> playNextYt(n) })
+            RailCache.warmChannel(this, vid, curChUrl)
+            return
+        }
+        p?.onRefresh = { try { RailCache.warmChannel(this, vid, curChUrl, true); showChannelSheet() } catch (e: Throwable) { LogStore.err("Player:chanRefresh", e) } }
+        stripLoad("🎬 فيديوهات من نفس القناة", empty) {
+            if (curChUrl.isBlank()) {
+                val d = try { YtNp.details(vid) } catch (e: Throwable) { LogStore.err("Player:chDetails2", e); null }
+                if (d != null) curChUrl = d.channelUrl
+            }
+            if (curChUrl.isBlank()) null else PlayerRail.itemRows(PlayerRail.channelItems(curChUrl)) { n -> playNextYt(n) }
         }
     }
     /** «اكمل المشاهدة»: يوتيوب + متصفح + محلي بترتيب آخر مشاهدة */

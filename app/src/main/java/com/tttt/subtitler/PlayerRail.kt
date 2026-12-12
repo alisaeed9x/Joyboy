@@ -21,7 +21,7 @@ object PlayerRail {
               val header: Boolean = false, val localUri: String = "", val durMs: Long = 0L, val onPick: () -> Unit)
 
     /** الأزرار: كبسولة صغيرة فوق بعض، بنفس ستايل كبسولة «وضع الصوت» في المشغّل */
-    fun build(ui: Ui, showSee: Boolean, onNext: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {
+    fun build(ui: Ui, showSee: Boolean, showChan: Boolean, onNext: () -> Unit, onChan: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {   // (v1883) + «فيديوهات من نفس القناة»
         val col = LinearLayout(ui.ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -44,7 +44,9 @@ object PlayerRail {
             setOnClickListener { try { f() } catch (e: Throwable) { LogStore.err("PlayerRail:pill", e) } }
         }
         if (showSee) col.addView(pill("👀", "شاهد أيضاً", onNext), LinearLayout.LayoutParams(-2, -2))   // (v1849 — A1) الزرار مابيظهرش غير لما يبقى فيه حاجة يعرضها
-        val top0 = if (showSee) 6 else 0
+        // (v1883 — طلب علي) الزرار الرابع: فيديوهات من نفس القناة — بيتجهّز في الخلفية فبيظهر على طول
+        if (showChan) col.addView(pill("🎬", "فيديوهات من نفس القناة", onChan), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(if (showSee) 6 else 0) })
+        val top0 = if (showSee || showChan) 6 else 0
         col.addView(pill("📺", "اشتراكاتك", onSubs), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top0) })
         col.addView(pill("▶", "اكمل المشاهدة", onCont), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(6) })
         return col
@@ -76,9 +78,28 @@ object PlayerRail {
         return out
     }
 
+    /** (v1883 — طلب علي) صفوف من عناصر جاهزة (اشتراكات أو قناة) — الكاش بيخزّن العناصر بس عشان مفيش لامبدا بتاعة أكتر من شاشة */
+    fun itemRows(items: List<NpItem>, onPick: (NpItem) -> Unit): List<Row> = items.map { v ->
+        Row(v.title, YtAge.line(v.channel, YtAge.label(v)), v.thumb) { onPick(v) }
+    }
+
+    /** (v1883) فيديوهات قناة من رابطها — بيرجّع عناصر خام عشان تتخزّن في الكاش */
+    fun channelItems(chUrl: String): List<NpItem> {
+        if (chUrl.isBlank()) return emptyList()
+        val cid = YtRss.chanId(chUrl) ?: return emptyList()
+        return try { YtRss.channelVideos(cid, chUrl) } catch (e: Throwable) { LogStore.err("PlayerRail:chanVideos", e); emptyList() }
+    }
+
     /** (v1858 — بند ١٩) «اشتراكاتك»: اشتراكات المحرك (MeeTube) + فيد الحساب + RSS — بسقف زمني. null = فشل */
     fun subsRows(onPick: (NpItem) -> Unit): List<Row>? {
-        // (v1851 — A6) المصادر التلاتة بتتدمج مع بعض بدل ما يكونوا بدائل: مصدر قصير مكانش بيغطّي على الباقي
+        val (items, anyOk) = subsItemsRaw()
+        if (items.isEmpty()) return if (anyOk) emptyList() else null
+        return itemRows(items, onPick)
+    }
+
+    /** (v1883 — طلب علي) نفس الجلب بس بيرجّع العناصر نفسها (بدون لامبدا) عشان الكاش الخلفي يخزّنها.
+     *  second = المصادر ردّت فعلًا (حتى لو القايمة فاضية) — نفس تمييز subsRows بين «فاضي» و«فشل». */
+    fun subsItemsRaw(): Pair<List<NpItem>, Boolean> {
         val out = LinkedHashMap<String, NpItem>()
         var logged = false
         var anyOk = false
@@ -90,32 +111,28 @@ object PlayerRail {
                     if (r != null) {
                         anyOk = true
                         r.items.filter { it.kind == 0 }.forEach { out[it.id] = it }
-                        // (v1851 — A4) بتكمّل لآخر الصفحات — كانت بتجيب أول صفحة بس (١٠–١٥ فيديو) وبعدها تقف
                         var guard = 0
                         while (r != null && r.next != null && out.size < 80 && guard++ < 8) {
-                            val nx = try { YtMtFeed.more(r!!.next!!) } catch (e: Throwable) { LogStore.err("PlayerRail:subsMore", e); null } ?: break
+                            val nx = try { YtMtFeed.more(r!!.next!!) } catch (e: Throwable) { LogStore.err("PlayerRail:subsMore2", e); null } ?: break
                             if (nx.items.isEmpty()) break
                             nx.items.filter { it.kind == 0 }.forEach { out[it.id] = it }
                             r = nx
                         }
                     }
                 }
-            } catch (e: Throwable) { LogStore.err("PlayerRail:mtSubs", e) }
+            } catch (e: Throwable) { LogStore.err("PlayerRail:mtSubs2", e) }
             try {
                 if (logged) { val a = YtAccount.listFirst("FEsubscriptions"); anyOk = true; a.items.filter { it.kind == 0 || it.kind == 4 }.forEach { out[it.id] = it } }
-            } catch (e: Throwable) { LogStore.err("PlayerRail:subsFeed", e) }
+            } catch (e: Throwable) { LogStore.err("PlayerRail:subsFeed2", e) }
             try {
                 val f = YtRss.feed(YtStore.read(YtStore.SUBS), false, true)
                 anyOk = true
                 f.items.filter { it.kind == 0 }.forEach { out[it.id] = it }
-            } catch (e: Throwable) { LogStore.err("PlayerRail:rss", e) }
+            } catch (e: Throwable) { LogStore.err("PlayerRail:rss2", e) }
         }
         work.isDaemon = true; work.start()
-        // (v1856 — بند ١٥) سقف زمني: مفيش انتظار لانهائي لما الفيديو محلي والنت معلّق
         try { work.join(7000L) } catch (_: Throwable) {}
-        if (out.isEmpty()) return if (anyOk) emptyList() else null
-        return out.values.toList().distinctBy { it.id }.sortedByDescending { it.ts }   // (v1854) الدمج بالتاريخ مش بترتيب المصدر
-            .map { v -> Row(v.title, YtAge.line(v.channel, YtAge.label(v)), v.thumb) { onPick(v) } }
+        return out.values.toList().distinctBy { it.id }.sortedByDescending { it.ts } to anyOk
     }
 
     /** (v1858 — بند ١٩) «اكمل المشاهدة» — يوتيوب + متصفح + محلي من سجل واحد مرتّب بآخر مشاهدة، والمخلص (٩٥٪+) بيتشال */
