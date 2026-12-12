@@ -9896,6 +9896,11 @@ open class PlayerActivity : Activity(), Host {
      * (v1858 — بند ١٩) التلات أزرار بقوا يملّوا شريط «التالي» الأفقي تحت الفيديو — مفيش شاشة كبيرة بتفتح خلاص.
      * الشريط بيفتح فورًا بحالة «⏳»، وبعدها النتيجة أو رسالة قصيرة لو مفيش حاجة.
      */
+    /** (v1883) صفوف الريل → كروت البانل (نفس التحويل اللي في stripLoad، مكان واحد للاتنين) */
+    private fun railCustom(rows: List<PlayerRail.Row>): List<NextPanel.Custom> = rows.map { r ->
+        NextPanel.Custom(r.title, r.meta, r.thumb, r.durMs / 1000L, r.localUri, r.header) { r.onPick() }
+    }
+
     private fun stripLoad(label: String, emptyMsg: String, load: () -> List<PlayerRail.Row>?) {
         val p = nextPanel
         if (p == null) { Notice.show(this, label + ": مفيش شريط في الفيديو ده", 2400L); return }
@@ -9906,9 +9911,7 @@ open class PlayerActivity : Activity(), Host {
                 val rows = try { load() } catch (e: Throwable) { LogStore.err("Player:stripLoad", e); null }
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    val list = rows.orEmpty().map { r ->
-                        NextPanel.Custom(r.title, r.meta, r.thumb, r.durMs / 1000L, r.localUri, r.header) { r.onPick() }
-                    }
+                    val list = railCustom(rows.orEmpty())
                     p.showCustom(label, false, if (rows == null) "⚠ ما قدرتش أجيب النتيجة — جرّب تاني" else emptyMsg, list)
                 }
             }.apply { isDaemon = true }.start()
@@ -9934,7 +9937,7 @@ open class PlayerActivity : Activity(), Host {
         val p = nextPanel
         if (cached != null && p != null) {
             p.onRefresh = { RailCache.warmSubs(this, true) { runOnUiThread { try { showSubsSheet() } catch (_: Throwable) {} } } }
-            p.showCustom("📺 اشتراكاتك", false, empty, PlayerRail.itemRows(cached) { n -> playNextYt(n) })
+            p.showCustom("📺 اشتراكاتك", false, empty, railCustom(PlayerRail.itemRows(cached) { n -> playNextYt(n) }))
             RailCache.warmSubs(this)   // تحديث صامت للكاش — الدوسة الجاية تلاقي الأحدث
             return
         }
@@ -9953,7 +9956,7 @@ open class PlayerActivity : Activity(), Host {
         val p = nextPanel
         if (cached != null && p != null) {
             p.onRefresh = { RailCache.warmChannel(this, vid, curChUrl, true) { runOnUiThread { try { showChannelSheet() } catch (_: Throwable) {} } } }
-            p.showCustom("🎬 فيديوهات من نفس القناة", false, empty, PlayerRail.itemRows(cached) { n -> playNextYt(n) })
+            p.showCustom("🎬 فيديوهات من نفس القناة", false, empty, railCustom(PlayerRail.itemRows(cached) { n -> playNextYt(n) }))
             RailCache.warmChannel(this, vid, curChUrl)
             return
         }
