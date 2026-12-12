@@ -16,3 +16,6 @@
 - `Player.kt`: `fsBar.addOnLayoutChangeListener` بقى بيعيد حساب `subLp.bottomMargin` لما الشريط يكون مخفي كمان (`ui.dp(12) + subPosExtra()`).
 
 </details>
+
+---
+(ci) إعادة تشغيل: فحص i18n الحي على endpoint جوجل رجع 0/6 في كل اللغات والـAPK كان مبني — إعادة تشغيل مش تعديل كود.
