@@ -7050,6 +7050,8 @@ open class PlayerActivity : Activity(), Host {
         gSub.addView(pk("⏱ تأخير +0.25") { setOff(250) })   // (v468) خطوة ربع ثانية
         // (v1375 — بطلب علي) لوحة ⏱ بقت تقديم/تأخير والعداد بس — أزرار حلقة A-B وشريط التزامن اتشالت من هنا
         // (v103) قايمة ☰ = قايمة منسدلة صغيرة فيها بس الأزرار اللي مش موجودة في المشغّل نفسه
+        val toolMenuSlot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        gTool.addView(toolMenuSlot, LinearLayout.LayoutParams(-1, -2))   // (v1886) مكان صف الأدوات الصغيرة جوّه ☰ (بيتملّى بعد ما الأزرار تتبني)
         gTool.addView(pd("📤 تصدير SRT") { doExport() })
         if (Design.isNew()) gTool.addView(pd("🎧 ابعت الصوت كله (ملف واحد)") { shareFullAudio() })
         gTool.addView(pd("🎧 باتش الصوت للترجمة بره (على الموبايل)") { ghUpload() })   // (v1361) محلي بدل الريبو (بطلب علي)
@@ -7266,7 +7268,11 @@ open class PlayerActivity : Activity(), Host {
             toolR.addView(b, LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
         }
         toolRow.addView(toolR, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
-        fsBar.addView(toolRow, LinearLayout.LayoutParams(-1, ui.dp(36)))
+        // (v1886 — سكرين شوت علي) صف أدوات واحد بس فوق شريط التقدّم: صف الأدوات الصغيرة (⏱ · 📝 · 🔁 · 💬 · 🧑 · A±)
+        // كان بياخد صف كامل فوق صف الترجمة (CC · ⚙ · ترجم) فبيزقّ الاتنين على سطر الترجمة. بقى جوّه قائمة ☰ — نفس الأزرار بنفس الربط.
+        val toolRowHolder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) }
+        toolRowHolder.addView(toolRow, LinearLayout.LayoutParams(-1, ui.dp(36)))
+        try { toolMenuSlot.addView(toolRowHolder, LinearLayout.LayoutParams(-1, -2)) } catch (_: Throwable) {}
         // (v90) شمال: 🔓 ✨ 🧰 جنب بعض · النص: ⏮ ⏯ ⏭ كبار وموزّعين على عرض الشريط · يمين: 🔄(لاندسكيب/بورتريت) ⧉ ⛶ (⛶ على الحافة)
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
         // (v96) ثلاث أعمدة: شمال (وزن 1) | نص (⏮ ▶ ⏭ متسنطرين فعلًا على عرض الشاشة) | يمين (وزن 1) — فالنص دايمًا في نص الشريط بالظبط
