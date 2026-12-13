@@ -121,7 +121,9 @@ class VideoPreviewActivity : ClintActivity() {
             title: String,
             userAgent: String,
             referer: String,
-            cookies: String
+            cookies: String,
+            autoTranslate: Boolean = false,
+            pageUrl: String = ""
         ) {
             // (clint→joyboy) الفيديو الملتقط بيفتح في مشغّل Joyboy مش في مشغّل Clint.
             // بنستخدم اسم الكلاس كنص عشان مفيش اعتماد كومبايل من :clint على :app.
@@ -131,6 +133,12 @@ class VideoPreviewActivity : ClintActivity() {
                 putExtra("title", title)
                 if (userAgent.isNotBlank()) putExtra("ua", userAgent)
                 if (referer.isNotBlank()) putExtra("ref", referer)
+                // (v1892) نفس اللي الأداة القديمة كانت بتبعتّه: الكوكيز + صفحة المصدر + الترجمة التلقائية
+                if (cookies.isNotBlank()) putExtra("cookie", cookies)
+                if (pageUrl.isNotBlank()) putExtra("page", pageUrl)
+                putExtra("autotr", autoTranslate)
+                putExtra("nosub", !autoTranslate)
+                putExtra("ret", "browser")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             val opened = try { context.startActivity(joy); true } catch (_: Throwable) { false }

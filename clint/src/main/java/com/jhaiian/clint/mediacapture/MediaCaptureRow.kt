@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
@@ -222,6 +223,7 @@ internal fun MediaCaptureRow(
     onToggleSelect: () -> Unit = {},
     onLongClick: () -> Unit = {},
     onPreview: (() -> Unit)? = null,
+    onPlayTranslated: (() -> Unit)? = null,
     onPlayWithLucky: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
@@ -348,6 +350,12 @@ internal fun MediaCaptureRow(
                     ListMenuItem(Icons.Filled.PlayCircle, stringResource(R.string.media_capture_menu_play), checked = false) {
                         menuExpanded = false
                         onPreview()
+                    }
+                }
+                if (onPlayTranslated != null) {
+                    ListMenuItem(Icons.Filled.Translate, stringResource(R.string.media_capture_menu_play_translated), checked = false) {
+                        menuExpanded = false
+                        onPlayTranslated()
                     }
                 }
                 if (onPlayWithLucky != null) {
