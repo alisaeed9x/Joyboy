@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Translate
@@ -227,6 +228,7 @@ internal fun MediaCaptureRow(
     onPlayTranslated: (() -> Unit)? = null,
     onSendToTv: (() -> Unit)? = null,
     onPlayWithLucky: (() -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -389,6 +391,12 @@ internal fun MediaCaptureRow(
                 ListMenuItem(Icons.Filled.Share, stringResource(R.string.media_capture_menu_share_link), checked = false) {
                     menuExpanded = false
                     shareDownloadLink(context, media.url)
+                }
+                if (onRemove != null) {
+                    ListMenuItem(Icons.Filled.DeleteOutline, stringResource(R.string.media_capture_menu_remove), checked = false) {
+                        menuExpanded = false
+                        onRemove()
+                    }
                 }
             }
         }
