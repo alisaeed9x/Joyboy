@@ -94,7 +94,7 @@ internal fun MainActivity.joyPlayPageVideo(pausePage: Boolean = false) {
         activity,
         onDirect = { v ->
             if (JoyActions.host?.tvConnected() == true) pendingChoice = v
-            else { pause(); VideoPreviewActivity.startDirect(activity, v.url, v.title, v.headers["User-Agent"].orEmpty(), v.headers["Referer"].orEmpty(), v.headers["Cookie"].orEmpty(), pageUrl = v.headers["Referer"].orEmpty()) }
+            else { pause(); VideoPreviewActivity.startDirect(activity, v.url, v.title, v.headers["User-Agent"].orEmpty(), v.headers["Referer"].orEmpty(), v.headers["Cookie"].orEmpty(), pageUrl = v.headers["Referer"].orEmpty(), extraHeaders = v.headers) }
         },
         onCaptured = { tab, media -> pause(); VideoPreviewActivity.start(activity, tab, media, autoQuality = true) }
     )
@@ -226,7 +226,7 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
             dismissButton = {
                 TextButton(onClick = {
                     pendingChoice = null
-                    VideoPreviewActivity.startDirect(activity, v.url, v.title, v.headers["User-Agent"].orEmpty(), v.headers["Referer"].orEmpty(), v.headers["Cookie"].orEmpty(), pageUrl = v.headers["Referer"].orEmpty())
+                    VideoPreviewActivity.startDirect(activity, v.url, v.title, v.headers["User-Agent"].orEmpty(), v.headers["Referer"].orEmpty(), v.headers["Cookie"].orEmpty(), pageUrl = v.headers["Referer"].orEmpty(), extraHeaders = v.headers)
                 }) { Text("📱 الموبايل") }
             }
         )

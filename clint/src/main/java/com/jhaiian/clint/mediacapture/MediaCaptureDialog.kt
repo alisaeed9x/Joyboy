@@ -232,7 +232,9 @@ fun MediaCaptureDialog(
                         referer = mediaCaptureHeader(o.video, "Referer").ifBlank { o.video.pageUrl },
                         cookies = mediaCaptureCookies(o.video),
                         pageUrl = o.video.pageUrl,
-                        audioUrl = o.audio?.url.orEmpty()
+                        audioUrl = o.audio?.url.orEmpty(),
+                        hls = o.video.format.equals("HLS", true) || o.video.url.contains(".m3u8", true),
+                        extraHeaders = o.video.requestHeaders
                     )
                 }
                 val playExt: (MediaCaptureOption) -> Unit = { o -> openInExternalPlayer(context, o) }   // (v1922) تشغيل في مشغّل خارجي (جوجل/MX/VLC)
@@ -288,7 +290,9 @@ fun MediaCaptureDialog(
                                         referer = mediaCaptureHeader(media, "Referer").ifBlank { media.pageUrl },
                                         cookies = mediaCaptureCookies(media),
                                         autoTranslate = true,
-                                        pageUrl = media.pageUrl
+                                        pageUrl = media.pageUrl,
+                                        hls = media.format.equals("HLS", true) || media.url.contains(".m3u8", true),
+                                        extraHeaders = media.requestHeaders
                                     )
                                 },
                                 onPlayWithLucky = onPlayWithLucky?.let { play -> { play(media, option.audio) } },

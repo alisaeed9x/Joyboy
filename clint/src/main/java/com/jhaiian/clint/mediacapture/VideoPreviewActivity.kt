@@ -121,7 +121,8 @@ class VideoPreviewActivity : ClintActivity() {
                 pageUrl = media.pageUrl,
                 audioUrl = audio?.url.orEmpty(),
                 startMs = startMs,
-                hls = media.format.equals("HLS", true) || media.url.contains(".m3u8", true)
+                hls = media.format.equals("HLS", true) || media.url.contains(".m3u8", true),
+                extraHeaders = media.requestHeaders
             )
         }
 
@@ -136,7 +137,8 @@ class VideoPreviewActivity : ClintActivity() {
             pageUrl: String = "",
             audioUrl: String = "",
             startMs: Long = 0L,
-            hls: Boolean = false
+            hls: Boolean = false,
+            extraHeaders: Map<String, String> = emptyMap()
         ) {
             // (clint→joyboy) الفيديو الملتقط بيفتح في مشغّل Joyboy مش في مشغّل Clint.
             // بنستخدم اسم الكلاس كنص عشان مفيش اعتماد كومبايل من :clint على :app.
@@ -157,6 +159,13 @@ class VideoPreviewActivity : ClintActivity() {
             if (audioUrl.isNotBlank()) joy.putExtra("aurl", audioUrl)
             if (startMs > 0L) joy.putExtra("startms", startMs)
             if (hls) joy.putExtra("hls", true)
+            // (v1923) باقي هيدرز الطلب الأصلي من المتصفح (Origin · Accept · Sec-Fetch-* · X-Requested-With · Authorization…) — Clint نفسه بيبعتها كلها لمشغّله، وكنا بنبعت UA/Referer/Cookie بس
+            try {
+                val skip = setOf("user-agent", "referer", "cookie", "range", "if-range", "if-modified-since", "if-none-match", "accept-encoding", "connection", "content-length", "host", WebProfiles.PROFILE_HEADER.lowercase())
+                val arr = ArrayList<String>()
+                for ((k, v) in extraHeaders) if (k.isNotBlank() && v.isNotBlank() && k.lowercase() !in skip) { arr.add(k); arr.add(v) }
+                if (arr.isNotEmpty()) joy.putExtra("hdrs", arr.toTypedArray())
+            } catch (_: Throwable) {}
             // (v1912) مفيش رجوع لمشغّل Clint
             try { context.startActivity(joy) } catch (e: Throwable) { android.util.Log.e("PlayHandoff", "PlayerActivity", e) }
         }

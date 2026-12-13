@@ -6659,7 +6659,13 @@ open class PlayerActivity : Activity(), Host {
         intent.getStringExtra("ua")?.takeIf { it.isNotEmpty() }?.let { hdr["User-Agent"] = it }
         intent.getStringExtra("ref")?.takeIf { it.isNotEmpty() }?.let { hdr["Referer"] = it }
         // (v976) المشغّلات الخارجية (hls.js) بتبعت Origin مع كل طلب — نفس أصل الـReferer، من غير يوتيوب
-        hdr["Referer"]?.let { r0 -> if (!r0.contains("youtube.com", true) && !r0.contains("youtu.be", true)) Sniff.originOf(r0)?.let { o0 -> hdr["Origin"] = o0 } }
+        // (v1923) باقي هيدرز الطلب الأصلي من المتصفح (Origin · Accept · Sec-Fetch-* · X-Requested-With…): بتتحط الأول، وUA/Referer/Cookie الصريحين أقوى منها
+        try {
+            val ha = intent.getStringArrayExtra("hdrs")
+            if (ha != null) { var k = 0; while (k + 1 < ha.size) { val hk = ha[k]; val hv = ha[k + 1]; k += 2
+                if (hk.isNotBlank() && hv.isNotBlank() && hdr.keys.none { it.equals(hk, true) }) hdr[hk] = hv } }
+        } catch (_: Throwable) {}
+        hdr["Referer"]?.let { r0 -> if (hdr.keys.none { it.equals("Origin", true) } && !r0.contains("youtube.com", true) && !r0.contains("youtu.be", true)) Sniff.originOf(r0)?.let { o0 -> hdr["Origin"] = o0 } }   // (v1923) مايكتبش فوق Origin الملتقط
         intent.getStringExtra("cookie")?.takeIf { it.isNotEmpty() }?.let { hdr["Cookie"] = it }
 
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(th.bg); layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -8921,6 +8927,19 @@ open class PlayerActivity : Activity(), Host {
                 LogStore.add("🔬 فحص الرابط بنفس الهيدرز: HTTP " + code + " · " + ct + " · طول=" + cl + " · بداية المحتوى: " + head + " · هيدرز مبعوتة: " + hs.keys.joinToString(",") + (if (c.url.toString() != u) " · اتحوّل لـ" + c.url.host else ""))
                 c.disconnect()
             } catch (ex: Throwable) { LogStore.add("🔬 فحص الرابط فشل: " + ex.javaClass.simpleName + " " + (ex.message ?: "").take(100)) }
+            // (v1923) نفس الفحص بـOkHttp (نفس عميل مشغّل Clint الأصلي: HTTP/2 وترتيب هيدرز مختلف) — لو ده رجّع فيديو والفحص اللي فوق لأ يبقى المشكلة في عميل الشبكة
+            try {
+                val cl = okhttp3.OkHttpClient.Builder().connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS).readTimeout(8, java.util.concurrent.TimeUnit.SECONDS).build()
+                val rb = okhttp3.Request.Builder().url(u)
+                for ((k, v) in hs) try { rb.header(k, v) } catch (_: Throwable) {}
+                rb.header("Range", "bytes=0-255")
+                cl.newCall(rb.build()).execute().use { r ->
+                    val buf = ByteArray(256)
+                    val n = try { r.body.byteStream().read(buf) } catch (_: Throwable) { -1 }
+                    val head = if (n > 0) String(buf, 0, n, Charsets.ISO_8859_1).map { ch -> if (ch.code in 32..126) ch else '.' }.joinToString("").take(90) else ""
+                    LogStore.add("🔬 نفس الفحص بـOkHttp: HTTP " + r.code + " · " + r.protocol + " · " + (r.header("Content-Type") ?: "?") + " · بداية المحتوى: " + head)
+                }
+            } catch (ex: Throwable) { LogStore.add("🔬 فحص OkHttp فشل: " + ex.javaClass.simpleName + " " + (ex.message ?: "").take(100)) }
         }.apply { isDaemon = true }.start()
     }
 
