@@ -14,6 +14,8 @@ import com.jhaiian.clint.ui.theme.AppThemeHandoff
  */
 internal object ClintDownloadBridge {
     private val adsBlocked = java.util.concurrent.atomic.AtomicInteger()
+    /** مانع الإعلانات شغّال؟ (زرار 🛡 في المتصفح بيقلبه؛ الافتراضي شغّال) */
+    private fun adsEnabled(): Boolean = try { Cfg.bool("web_adblock", true) } catch (_: Throwable) { true }
 
     private fun installActions() {
         com.jhaiian.clint.browser.webview.JoyActions.host = object : com.jhaiian.clint.browser.webview.JoyActions.Host {
@@ -36,6 +38,12 @@ internal object ClintDownloadBridge {
             }
             override fun cast(activity: Activity, url: String, title: String, headers: Map<String, String>): Boolean =
                 try { PlayTarget.force(activity, MediaSpec(url = url, title = title, headers = headers)) } catch (e: Throwable) { LogStore.err("joyCast", e); false }
+            override fun adBlockOn(): Boolean = adsEnabled()
+            override fun toggleAdBlock(): Boolean {
+                val now = !adsEnabled()
+                try { Cfg.put("web_adblock", if (now) "1" else "0") } catch (e: Throwable) { LogStore.err("joyAdBlock", e) }
+                return adsEnabled()
+            }
             override fun usage(): String {
                 val b = NetUse.appTotal()
                 val data = if (b < 0) "—" else String.format(java.util.Locale.US, "%.1f MB", b / 1048576.0)
@@ -81,8 +89,10 @@ internal object ClintDownloadBridge {
         // (v1912) الإعلانات والبوب-أب بقايمة Joyboy · يوتيوب يتفتح عندنا
         val adInit = java.util.concurrent.atomic.AtomicBoolean(false)
         AdHandoff.blocker = AdHandoff.Blocker { ctx, url ->
+            if (!adsEnabled()) false else {
             if (adInit.compareAndSet(false, true)) AdBlock.init(ctx)
             AdBlock.blocked(url).also { if (it) adsBlocked.incrementAndGet() }
+            }
         }
         installActions()
         LinkHandoff.router = LinkHandoff.Router { ctx, url ->

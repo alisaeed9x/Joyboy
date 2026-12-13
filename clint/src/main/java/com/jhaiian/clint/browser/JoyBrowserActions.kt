@@ -155,11 +155,12 @@ private fun Dot(label: String, color: Color, onClick: () -> Unit) {
 internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiState, visible: Boolean) {
     var tv by remember { mutableStateOf(false) }
     var mirror by remember { mutableStateOf(false) }
+    var ads by remember { mutableStateOf(true) }
     var usage by remember { mutableStateOf("") }
 
     LaunchedEffect(visible) {
         while (visible) {
-            JoyActions.host?.let { tv = it.tvConnected(); mirror = it.mirrorOn(); usage = it.usage() }
+            JoyActions.host?.let { tv = it.tvConnected(); mirror = it.mirrorOn(); ads = it.adBlockOn(); usage = it.usage() }
             delay(1500L)
         }
     }
@@ -174,6 +175,13 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
             if (tv || mirror) {
                 Dot("📺", if (mirror) Color(0xFF2E7D32) else Color(0xCC222222)) {
                     activity.tabManager.activeTab?.webView?.let { JoyActions.host?.toggleMirror(it); mirror = JoyActions.host?.mirrorOn() == true }
+                }
+            }
+            Dot("🛡", if (ads) Color(0xFF2E7D32) else Color(0xCC222222)) {
+                JoyActions.host?.let { h ->
+                    ads = h.toggleAdBlock()
+                    Toast.makeText(activity, if (ads) "مانع الإعلانات اشتغل — بحمّل الصفحة تاني" else "مانع الإعلانات اتقفل — بحمّل الصفحة تاني", Toast.LENGTH_SHORT).show()
+                    activity.tabManager.activeTab?.webView?.reload()
                 }
             }
             Dot("🚨", Color(0xFFD32F2F)) { startPanic(activity) }

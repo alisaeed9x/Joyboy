@@ -38,6 +38,8 @@ object JoyActions {
         fun emergency(context: Context)
         fun cast(activity: Activity, url: String, title: String, headers: Map<String, String>): Boolean
         fun usage(): String
+        fun adBlockOn(): Boolean
+        fun toggleAdBlock(): Boolean
         fun openUsage(activity: Activity)
     }
 
