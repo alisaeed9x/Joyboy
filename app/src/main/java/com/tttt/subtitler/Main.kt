@@ -122,7 +122,18 @@ class MainActivity : Activity() {
     private var stripUi: StatusStrip? = null   // (v345) شريط الحالة الموحّد
     private var dockUi: MiniDock? = null   // (v344) المشغّل المصغّر العايم
     /** (v344) «ابحث في المتصفح»: بيفتح المتصفح ببحث جوجل عن النص */
-    private fun webSearch(q: String) { saveCfgFn?.invoke(); NavAnim.set(curTab, 2); startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", "https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8"))) }
+    /** (clint) نقطة فتح المتصفح الواحدة: واجهة Clint Browser جوّه Joyboy (بتحل محل BrowserActivity القديم تدريجيًا). */
+    private fun openClintBrowser(url: String? = null) {
+        try {
+            NavAnim.set(curTab, 2)
+            val cls = "com.jhaiian.clint.browser.MainActivity"
+            val i = if (url.isNullOrBlank()) Intent().setClassName(this, cls)
+                    else Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).setClassName(this, cls)
+            startActivity(TabNav.front(i))
+        } catch (e: Throwable) { LogStore.err("Main:clintBrowser", e) }
+    }
+
+    private fun webSearch(q: String) { saveCfgFn?.invoke(); NavAnim.set(curTab, 2); openClintBrowser("https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8")) }
     private var fabHide = false
     /** (v336) الزرار العايم اتشال؛ الدالة دلوقتي بتحدّث عدّاد زرار «المهام» في الشريط السفلي */
     private fun updateTasksFab() { try { val a = TaskCenter.active(); val t = TaskCenter.total(); val n = if (a > 0) a else t; navUi?.label(5, if (n > 0) "المهام ($n)" else "المهام"); tasksFabUi?.let { it.hidden = fabHide || curTab == 5 } } catch (_: Throwable) {} }
@@ -577,7 +588,7 @@ class MainActivity : Activity() {
             save(); val u = link.text.toString().trim()
             if (u.isEmpty()) Notice.show(this, ("الصق الرابط الأول").toString(), 2300L) else { recentDlg?.dismiss(); openLink(u) }
         }
-        val linkBrowser = ui.button("🌐 افتح المتصفح (لصيد روابط الفيديو)") { save(); recentDlg?.dismiss(); startActivity(Intent(this, BrowserActivity::class.java)) }
+        val linkBrowser = ui.button("🌐 افتح المتصفح (لصيد روابط الفيديو)") { save(); recentDlg?.dismiss(); openClintBrowser() }
         recentDlg = ui.sheet(this, "🔗 رابط · 📼 المحفوظة", listOf<View>(link, linkPlay, linkBrowser,
             ui.text("📼 فيديوهات محفوظة", 13f, th.muted).apply { setPadding(0, ui.dp(10), 0, ui.dp(4)) }, recentBox), false)
         recentDlg!!.setOnShowListener {
@@ -600,7 +611,7 @@ class MainActivity : Activity() {
         lib.onWebSearch = { q -> webSearch(q) }
         lib.onUniSearch = { q -> globalSearch(q) }   // (v469) D4 بحث شامل موسّع (مكتبة + موسيقى + سجل يوتيوب + أقسام الإعدادات)
         lib.onNavTab = { t -> showTabFn(t) }; lib.onOpenDownloads = { openHistRails(1) }   // (v1537) شرائح المفهوم
-        lib.onDash = { a -> when (a) { "yt" -> { openYoutube() }; "music" -> showTabFn(1); "browser" -> { save(); NavAnim.set(curTab, 2); startActivity(Intent(this, BrowserActivity::class.java)) }; "tvfiles" -> startActivity(Intent(this, TvFilesActivity::class.java)); "tvvideos" -> XferUi.browseTv(this) } }   // (v469) D3 بلاطات لوحة البداية · (v607) مركز النقل
+        lib.onDash = { a -> when (a) { "yt" -> { openYoutube() }; "music" -> showTabFn(1); "browser" -> { save(); openClintBrowser() }; "tvfiles" -> startActivity(Intent(this, TvFilesActivity::class.java)); "tvvideos" -> XferUi.browseTv(this) } }   // (v469) D3 بلاطات لوحة البداية · (v607) مركز النقل
         // ===== ترجمة في الخلفية: من ⋮ على الفيديو/الفولدر =====
         fun startBg(vs: List<VideoItem>) {
             ensureKeys {
@@ -803,7 +814,7 @@ class MainActivity : Activity() {
             val yt = YtProUi(this, ui, th,
                 { Recents.loadAll(this).associateBy { it.id } },   // (v1868)
                 { id, name, tr -> playYt(id, name, tr) },
-                { u -> save(); NavAnim.set(curTab, 2); startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", u)) },
+                { u -> save(); openClintBrowser(u) },
                 { startActivityForResult(filePicker("*/*", "اختار ملف الاشتراكات", false), 47) },
                 { n -> playYtAudio(n.id, n.title, n.channel, n.thumb) },
                 { n, a -> ytDownload(n, a) },
@@ -871,7 +882,7 @@ class MainActivity : Activity() {
         val tabletShell = DeviceUi.isTablet(this)   // (v462) قشرة التابلت: ريل جانبي زي يوتيوب التابلت بدل الشريط السفلي
         val nav = BottomNav(this, ui, th, 0, tabletShell) { i -> navPickFn?.invoke(i) }; navPickFn = { i -> if (i >= BottomNav.YT_HOME) { musicReturnTab = -1; val was = curTab == 4; val yi = i - BottomNav.YT_HOME
             // (v1879 — طلب علي) نفس تاب يوتيوب تاني = يقفل يوتيوب ويرجّع لصفحة الميديا (نفس منطق railToggle)
-            if (was && yi == lastYtTab) { lastYtTab = -1; showTabFn(0) } else { lastYtTab = yi; if (!was) showTabFn(4); ytUi?.tapTab(yi, !was) } /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); startActivity(TabNav.front(Intent(this, BrowserActivity::class.java))) } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
+            if (was && yi == lastYtTab) { lastYtTab = -1; showTabFn(0) } else { lastYtTab = yi; if (!was) showTabFn(4); ytUi?.tapTab(yi, !was) } /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); openClintBrowser() } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
         nav.onHist = { openHistRails() }   // (v1522) زرار السجل في الشريط السفلي (بطلب علي)
         navUi = nav
         nav.onMoreToggle = { o -> pageGearUi?.moreOpen = o }   // (v820)
@@ -979,7 +990,7 @@ class MainActivity : Activity() {
                 frame.post { try {
                     // (v1354) مفيش نت وقت التشغيل وصفحة البداية محتاجة نت (يوتيوب/المتصفح): افتح تبويب الفيديوهات بدل شاشة «مفيش اتصال» (بطلب علي)
                     if ((sp == "browser" || sp.startsWith("yt_")) && !netUp()) showTabFn(0) else when (sp) {
-                    "browser" -> { save(); startActivity(TabNav.front(Intent(this, BrowserActivity::class.java))) }
+                    "browser" -> { save(); openClintBrowser() }
                     "music" -> showTabFn(1)
                     "settings" -> settingsShow?.invoke(null)
                     "yt_home", "yt_subs", "yt_me" -> { showTabFn(4); frame.post { try { ytUi?.tapTab(when (sp) { "yt_home" -> 0; "yt_subs" -> 1; else -> 2 }, false) } catch (_: Throwable) {} } }
@@ -1163,7 +1174,7 @@ class MainActivity : Activity() {
         if (u.isBlank() || isFinishing || isDestroyed) return
         val id = Links.ytId(u)
         val k = Links.kind(u)
-        val web = { saveCfgFn?.invoke(); NavAnim.set(curTab, 2); startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", u)) }
+        val web = { saveCfgFn?.invoke(); openClintBrowser(u) }
         when (how) {
             Links.WEB -> web()
             Links.DL -> Links.download(this, u, title)
@@ -1640,7 +1651,7 @@ class MainActivity : Activity() {
                     GAlert(this).setTitle("⚠ ما قدرتش أجيب الفيديو")
                         .setMessage("يوتيوب ما رضيش يدّي لينك للفيديو ده من التطبيق.\n\n" + why)
                         .setPositiveButton("🔁 جرّب تاني") { _, _ -> ytStart(id, title, translate, auto, startMs) }
-                        .setNeutralButton("🌐 افتحه في المتصفح") { _, _ -> startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", YtHistory.watchUrl(id)).putExtra("noauto", true)) }
+                        .setNeutralButton("🌐 افتحه في المتصفح") { _, _ -> openClintBrowser(YtHistory.watchUrl(id)) }
                         .setNegativeButton("إغلاق", null).show()
                     return@runOnUiThread
                 }
