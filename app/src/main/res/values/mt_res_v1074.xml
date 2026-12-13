@@ -12,7 +12,6 @@
     <color name="mobile_color_surface">#FFFFFF</color>
     <color name="transparent">#00FFFFFF</color>
     <dimen name="meetube_sheet_max_width">640dp</dimen>
-    <string name="neon_ring_path" translatable="false">M12,4 A8,8 0 1,1 12,20 A8,8 0 1,1 12,4</string>
     <style name="BrowseWindowAnimation" parent="@android:style/Animation.Activity">
             <item name="android:activityOpenEnterAnimation">@anim/browse_to_front_enter</item>
             <item name="android:activityOpenExitAnimation">@anim/mobile_stay</item>
@@ -57,9 +56,8 @@
             <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_play_still</item>
             <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/mobile_color_background</item>
             <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">0</item>
-            <!-- MEETUBE(loader): every circular spinner is the loader picked in Settings > Customization
-                 (meetubeLoader; Loader applies the pick's overlay to each screen's theme). -->
-            <item name="meetubeLoader">@drawable/avd_neon_ring</item>
+            <!-- (v1903) اللودر بقى شكل واحد: حلقة نقط ويندوز 8.1. أشكال لودر MeeTube (avd_*) اتشالت. -->
+            <item name="meetubeLoader">@drawable/joy_ring_loader</item>
             <item name="android:progressBarStyle">@style/Widget.MeeTube.Loader</item>
             <item name="android:progressBarStyleLarge">@style/Widget.MeeTube.Loader.Large</item>
             <item name="android:progressBarStyleSmall">@style/Widget.MeeTube.Loader.Small</item>
