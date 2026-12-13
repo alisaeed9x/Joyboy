@@ -3,7 +3,6 @@ package com.jhaiian.clint.browser.webview
 import android.net.Uri
 import android.webkit.WebView
 import android.widget.Toast
-import com.jhaiian.clint.browser.JoyActions
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** (v1927) إعلانات بتخطف الصفحة: ضغطة على المشغّل تتحوّل لموقع تاني. القاعدة (والمانع 🚫 شغّال): الخروج لدومين تاني لازم يبقى ضغطة على لينك رايح لنفس الدومين ده */
