@@ -6,6 +6,7 @@ import com.jhaiian.clint.bridge.AdHandoff
 import com.jhaiian.clint.bridge.BridgeLog
 import com.jhaiian.clint.bridge.DataHandoff
 import com.jhaiian.clint.bridge.LinkHandoff
+import com.jhaiian.clint.bridge.PopupHandoff
 import com.jhaiian.clint.bridge.PlayHandoff
 import com.jhaiian.clint.downloads.DownloadHandoff
 
@@ -24,6 +25,28 @@ internal object ClintBridges {
         AdHandoff.impl = { req -> ads(req) }
         DataHandoff.onPage = { page -> NetLedger.web(page.url) }
         DataHandoff.onAdBlocked = { ctx, host -> AdStats.hit(ctx, host) }
+        PopupHandoff.impl = { req -> popup(req) }
+    }
+
+    /**
+     * (v1913 — مرحلة 1ب) قرار النافذة المنبثقة: نفس محرّك PopupGuard اللي المتصفح القديم كان بيستخدمه.
+     * بنغذّيه بسلسلة فيها لينك النافذة، والضغطة، والصفحة اللي فتحتها. الحكم في PopupGuard نفسه.
+     */
+    private fun popup(req: PopupHandoff.Request): Int {
+        val mode = PopupGuard.modeOf(Cfg.str("pop_mode", "ذكي"))
+        val hold = PopupGuard.Hold(
+            openerUrl = req.openerUrl,
+            openerTitle = req.openerTitle,
+            gesture = req.userGesture,
+            touchAgo = req.touchAgoMs
+        )
+        hold.addUrl(req.popupUrl)
+        val v = PopupGuard.verdict(hold, req.popupUrl, mode, true, emptySet())
+        return when (v.action) {
+            PopupGuard.ALLOW -> PopupHandoff.ALLOW
+            PopupGuard.BLOCK -> PopupHandoff.BLOCK
+            else -> PopupHandoff.ASK
+        }
     }
 
     /**

@@ -390,8 +390,28 @@ private fun MainActivity.bindTab(tab: BrowserTab) {
         isCustomJsDialogsEnabled = { isCustomJsDialogsEnabled() },
         onJsDialog = { request -> onJsDialogRequest(request) },
         isFullscreenActive = { uiState.isFullscreen },
-        onNewWindowRequest = { newUrl ->
-            if (!(isActive() && openOutsideLinkScope(newUrl, tab.profileId))) showPopupAlertDialog(newUrl, tab.isIncognito, tab.id)
+        onNewWindowRequest = { newUrl, gesture ->
+            if (!(isActive() && openOutsideLinkScope(newUrl, tab.profileId))) {
+                // (v1913 — مرحلة 1ب) القرار من Joyboy: يفتح · يقفل · يسأل
+                val decision = com.jhaiian.clint.bridge.PopupHandoff.decide(
+                    com.jhaiian.clint.bridge.PopupHandoff.Request(
+                        context = applicationContext,
+                        openerUrl = tab.webView?.url.orEmpty(),
+                        openerTitle = tab.title.orEmpty(),
+                        popupUrl = newUrl,
+                        userGesture = gesture,
+                        // (v1913) مفيش عدّاد لمس في المتصفح: بنبعت 0 ("مش معروف") — إشارة الضغطة هي اللي بتحكم
+                        touchAgoMs = 0L,
+                        site = "MainTabDelegate.onNewWindowRequest"
+                    )
+                )
+                when (decision) {
+                    com.jhaiian.clint.bridge.PopupHandoff.ALLOW ->
+                        openNewTab(isIncognito = tab.isIncognito, url = newUrl, openerTabId = tab.id)
+                    com.jhaiian.clint.bridge.PopupHandoff.BLOCK -> Unit
+                    else -> showPopupAlertDialog(newUrl, tab.isIncognito, tab.id)
+                }
+            }
         }
     )
 }

@@ -26,7 +26,7 @@ class ClintWebChromeClient(
     private val onFullscreenShow: (View, CustomViewCallback) -> Unit = { _, _ -> },
     private val onFullscreenHide: () -> Unit = {},
     private val onFileChooser: (ValueCallback<Array<Uri>>, FileChooserParams) -> Boolean = { _, _ -> false },
-    private val onNewWindowRequest: (String) -> Unit = {},
+    private val onNewWindowRequest: (String, Boolean) -> Unit = { _, _ -> },
     private val isFullscreenActive: () -> Boolean = { false },
     private val onWebPermissionRequest: (PermissionRequest) -> Unit = { it.deny() },
     private val onGeolocationRequest: (String, GeolocationPermissions.Callback) -> Unit = { _, cb -> cb.invoke("", false, false) },
@@ -134,14 +134,14 @@ class ClintWebChromeClient(
             override fun shouldOverrideUrlLoading(wv: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (url != "about:blank") {
-                    onNewWindowRequest(url)
+                    onNewWindowRequest(url, isUserGesture)
                     scheduleRelease()
                 }
                 return true
             }
             override fun onPageStarted(wv: WebView, url: String, favicon: Bitmap?) {
                 if (url != "about:blank") {
-                    onNewWindowRequest(url)
+                    onNewWindowRequest(url, isUserGesture)
                     wv.stopLoading()
                     scheduleRelease()
                 }
