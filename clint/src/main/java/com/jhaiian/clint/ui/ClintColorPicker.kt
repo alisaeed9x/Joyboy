@@ -8,21 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,12 +35,17 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.github.skydoves.colorpicker.compose.BrightnessSlider
-import com.github.skydoves.colorpicker.compose.HsvColorPicker
-import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Locale
+
+// (clint) مشروع Clint الأصلي بيستخدم مكتبة colorpicker-compose المبنية بـKotlin 2.4 (مش متوافقة مع Kotlin المدمج في AGP 9).
+// استبدلناها بمنتقي مدمج (شبكة ألوان + HEX) — نفس الواجهة العامة ClintColorPickerDialog، صفر مكتبات زيادة.
+private val CLINT_PRESET_COLORS = listOf(
+    0xFF000000, 0xFF1A1A1A, 0xFF2D2D2D, 0xFF4A4A4A, 0xFF6E6E6E, 0xFF9E9E9E,
+    0xFFFFFFFF, 0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047, 0xFF00ACC1,
+    0xFF1E88E5, 0xFF3949AB, 0xFF8E24AA, 0xFFD81B60, 0xFF6D4C41, 0xFF00897B
+).map { Color(it) }
 
 private fun colorHexDigits(color: Color): String =
     String.format(Locale.ROOT, "%06X", color.toArgb() and 0xFFFFFF)
@@ -55,17 +57,10 @@ fun ClintColorPickerDialog(
     onPicked: (Color) -> Unit
 ) {
     val colors = LocalClintColors.current
-    val controller = rememberColorPickerController()
-    val selected by controller.selectedColor
+    var selected by remember(initial) { mutableStateOf(initial) }
     var exactColor by remember(initial) { mutableStateOf<Color?>(initial) }
     var hexText by remember(initial) { mutableStateOf(colorHexDigits(initial)) }
-    val current = exactColor ?: if (selected == Color.Transparent) initial else selected.copy(alpha = 1f)
-
-    LaunchedEffect(selected) {
-        if (exactColor == null && selected != Color.Transparent) {
-            hexText = colorHexDigits(selected)
-        }
-    }
+    val current = exactColor ?: selected
 
     fun onHexChanged(raw: String) {
         val digits = raw
@@ -76,14 +71,14 @@ fun ClintColorPickerDialog(
         if (digits.length == 6) {
             val parsed = Color(0xFF000000L or digits.toLong(16))
             exactColor = parsed
-            controller.selectByColor(parsed, fromUser = false)
+            selected = parsed
         }
     }
 
     fun resetToInitial() {
         exactColor = initial
         hexText = colorHexDigits(initial)
-        controller.selectByColor(initial, fromUser = false)
+        selected = initial
     }
 
     ClintPickerDialogShell(
@@ -95,34 +90,23 @@ fun ClintColorPickerDialog(
         expandable = true
     ) { wide ->
         val wheel: @Composable () -> Unit = {
-            Box(
-                Modifier.widthIn(max = if (wide) 240.dp else 280.dp).fillMaxWidth().aspectRatio(1f).padding(8.dp)
-            ) {
-                HsvColorPicker(
-                    modifier = Modifier.fillMaxSize(),
-                    controller = controller,
-                    initialColor = initial,
-                    onColorChanged = { if (it.fromUser) exactColor = null }
-                )
+            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CLINT_PRESET_COLORS.chunked(6).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        row.forEach { c ->
+                            Box(
+                                Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+                                    .background(c)
+                                    .border(2.dp, if (c.toArgb() == current.toArgb()) colors.divider else Color.Transparent, RoundedCornerShape(10.dp))
+                                    .clickable { selected = c; exactColor = c; hexText = colorHexDigits(c) }
+                            )
+                        }
+                    }
+                }
             }
         }
         val controls: @Composable () -> Unit = {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                Text(
-                    stringResource(R.string.color_picker_brightness),
-                    color = colors.secondaryText,
-                    fontSize = 12.sp
-                )
-                BrightnessSlider(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(36.dp),
-                    controller = controller,
-                    borderRadius = 12.dp,
-                    borderSize = 4.dp,
-                    borderColor = colors.divider,
-                    wheelRadius = 10.dp,
-                    initialColor = initial,
-                    onColorChanged = { if (it.fromUser) exactColor = null }
-                )
                 Row(
                     Modifier.fillMaxWidth().padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
