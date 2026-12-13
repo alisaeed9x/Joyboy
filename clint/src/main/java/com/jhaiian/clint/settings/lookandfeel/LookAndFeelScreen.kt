@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
-import com.jhaiian.clint.appicon.AppIcon
 import com.jhaiian.clint.settings.common.RowDivider
 import com.jhaiian.clint.settings.common.SettingsGroup
 import com.jhaiian.clint.settings.common.SettingsRow
@@ -27,7 +26,6 @@ fun LookAndFeelScreen(
     onIntensitySelected: (SurfaceIntensity) -> Unit,
     onWebFollowAppThemeRowClicked: () -> Unit,
     onLanguageSelected: (String) -> Unit,
-    onAppIconSelected: (AppIcon) -> Unit,
     onAddressBarPositionSelected: (String) -> Unit,
     onMenuStyleSelected: (String) -> Unit,
     onScrollHideModeSelected: (String) -> Unit,
@@ -63,9 +61,6 @@ fun LookAndFeelScreen(
                 )
                 LookAndFeelDialog.SURFACE_INTENSITY -> SurfaceIntensityDialog(
                     current = state.intensity, theme = state.theme, accent = state.accent, onSelect = onIntensitySelected, onDismiss = { state.openDialog = null }
-                )
-                LookAndFeelDialog.APP_ICON -> AppIconDialog(
-                    current = state.appIcon, onSelect = onAppIconSelected, onDismiss = { state.openDialog = null }
                 )
                 LookAndFeelDialog.ADDRESS_BAR_POSITION -> AddressBarPositionDialog(
                     current = state.addressBarPosition, theme = state.theme, accent = state.accent, onSelect = onAddressBarPositionSelected, onDismiss = { state.openDialog = null }
@@ -137,12 +132,6 @@ fun LookAndFeelScreen(
                 trailing = { ClintSwitch(checked = state.webFollowAppTheme) }
             )
             RowDivider(colors.divider)
-            SettingsRow(
-                LookAndFeelSettings.APP_ICON,
-                onClick = { state.openDialog = LookAndFeelDialog.APP_ICON },
-                summary = stringResource(state.appIcon.titleRes),
-                trailing = { AppIconPreview(state.appIcon, 28.dp) }
-            )
         }
 
         SettingsGroup(LookAndFeelSettings.ADDRESS_BAR) {

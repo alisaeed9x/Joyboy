@@ -1,13 +1,12 @@
 package com.jhaiian.clint.settings.lookandfeel
 
-import com.jhaiian.clint.appicon.AppIcon
 import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 enum class LookAndFeelDialog {
-    THEME, ACCENT, SURFACE_INTENSITY, APP_ICON, ADDRESS_BAR_POSITION, MENU_STYLE, SCROLL_HIDE_MODE, EXIT_CONFIRMATION, BACK_CLOSE_TAB, POPUP_ALERT_STYLE, LANGUAGE,
+    THEME, ACCENT, SURFACE_INTENSITY, ADDRESS_BAR_POSITION, MENU_STYLE, SCROLL_HIDE_MODE, EXIT_CONFIRMATION, BACK_CLOSE_TAB, POPUP_ALERT_STYLE, LANGUAGE,
     TAB_STRIP_POSITION, TAB_GROUP_BAR_POSITION
 }
 
@@ -17,7 +16,6 @@ class LookAndFeelUiState {
     var intensity by mutableStateOf(SurfaceIntensity.SOFT_TINT)
     var webFollowAppTheme by mutableStateOf(false)
     var language by mutableStateOf("")
-    var appIcon by mutableStateOf(AppIcon.CLASSIC)
 
     var scrollHideMode by mutableStateOf("")
     var addressBarPosition by mutableStateOf("")

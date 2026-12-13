@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.shortcuts.ShortcutSurfaces
 import com.jhaiian.clint.R
-import com.jhaiian.clint.appicon.AppIcon
 import com.jhaiian.clint.settings.lookandfeel.LookAndFeelScreen
 import com.jhaiian.clint.settings.lookandfeel.LookAndFeelUiState
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
@@ -36,7 +35,6 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         theme = prefs[AppearancePrefs.THEME]
         accent = prefs[AppearancePrefs.ACCENT]
         intensity = prefs[AppearancePrefs.INTENSITY]
-        appIcon = AppIcon.current(activity)
         webFollowAppTheme = WebAppearance.followsAppTheme(prefs)
         language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
         scrollHideMode = prefs[ToolbarPrefs.SCROLL_HIDE_MODE]
@@ -210,12 +208,6 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         onIntensitySelected = { newIntensity -> uiState.openDialog = null; activity.captureAndApplySurfaceIntensity(newIntensity) },
         onWebFollowAppThemeRowClicked = ::onWebFollowAppThemeRowClicked,
         onLanguageSelected = { newLanguage -> uiState.openDialog = null; activity.captureAndApplyLanguage(newLanguage) },
-        onAppIconSelected = { icon ->
-            uiState.openDialog = null
-            AppIcon.apply(activity, icon)
-            ShortcutSurfaces.refresh(activity)
-            uiState.appIcon = icon
-        },
         onAddressBarPositionSelected = ::selectAddressBarPosition,
         onMenuStyleSelected = { style ->
             prefs.edit().putString("menu_style", style).apply()

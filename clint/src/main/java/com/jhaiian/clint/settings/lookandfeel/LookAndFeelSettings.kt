@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Web
 import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.material.icons.filled.Workspaces
 import com.jhaiian.clint.R
-import com.jhaiian.clint.appicon.AppIcon
 import com.jhaiian.clint.settings.common.SettingSpec
 import com.jhaiian.clint.settings.common.SettingsGroupSpec
 import com.jhaiian.clint.ui.theme.ACCENT_OPTIONS
@@ -45,10 +44,6 @@ object LookAndFeelSettings {
         )
     )
     val WEB_FOLLOW_APP_THEME = SettingSpec(R.string.pref_web_follow_app_theme_title, Icons.Filled.Web, R.string.pref_web_follow_app_theme_summary)
-    val APP_ICON = SettingSpec(
-        R.string.pref_app_icon_title, Icons.Filled.Apps, R.string.pref_app_icon_summary,
-        AppIcon.entries.map { it.titleRes }
-    )
     val ADDRESS_BAR_POSITION = SettingSpec(
         R.string.pref_address_bar_position_title, Icons.Filled.WebAsset,
         keywords = listOf(R.string.address_bar_position_top, R.string.address_bar_position_bottom, R.string.address_bar_position_split)
@@ -106,7 +101,7 @@ object LookAndFeelSettings {
     val POPUP_QUIVER_GUARD_FIRST = SettingSpec(R.string.pref_popup_quiver_guard_first_title, Icons.Filled.Shield, R.string.pref_popup_quiver_guard_first_summary)
 
     val LANGUAGE = SettingsGroupSpec(R.string.pref_category_language, APP_LANGUAGE)
-    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, THEME, ACCENT, SURFACE_INTENSITY, WEB_FOLLOW_APP_THEME, APP_ICON)
+    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, THEME, ACCENT, SURFACE_INTENSITY, WEB_FOLLOW_APP_THEME)
     val ADDRESS_BAR = SettingsGroupSpec(
         R.string.pref_category_address_bar,
         ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE, SHOW_HOME_BUTTON, HOME_BUTTON_RIGHT, STRIP_URL_SCHEME, TOOLBAR_CUSTOMIZATION

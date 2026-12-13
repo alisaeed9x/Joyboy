@@ -10,7 +10,6 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.glance.appwidget.updateAll
 import com.jhaiian.clint.R
-import com.jhaiian.clint.appicon.AppIcon
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.shortcuts.widget.ShortcutsWidget
 import com.jhaiian.clint.util.LocaleHelper
@@ -53,7 +52,7 @@ object ShortcutSurfaces {
 
     private fun syncLauncherMenu(context: Context) {
         val limit = minOf(MAX_MENU_ITEMS, ShortcutManagerCompat.getMaxShortcutCountPerActivity(context))
-        val activity = AppIcon.current(context).component(context)
+        val activity = android.content.ComponentName(context, MainActivity::class.java)
         val localized = LocaleHelper.wrapContext(context)
         val tabInfos = listOf(
             tabInfo(localized, activity, NEW_TAB_ID, R.string.new_tab, R.drawable.ic_shortcut_new_tab, MainActivity.ACTION_NEW_TAB, 0),
