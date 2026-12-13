@@ -678,13 +678,22 @@ object ClintDownloadManager {
         scheduledStartAtMillis: Long = 0L,
         startPaused: Boolean = false
     ) {
-        // (clint→joyboy) تحميل البث (HLS/DASH) بيتسلّم لمركز تحميلات Joyboy اللي بيعرف ينزّله ويجمّعه
-        DownloadHandoff.sink?.let { sink ->
-            val primary = request.videoUrl ?: request.audioUrl
-            if (!primary.isNullOrBlank() &&
-                sink.submit(context, primary, request.filename, "", request.userAgent, request.referer, request.cookies, request.pageUrl)
-            ) return
-        }
+        // (v1912 — مرحلة 1) تحميل البث (HLS/DASH) بيعدّي على نفس الجسر، ومعه نوع اللينك والصوت المنفصل
+        val primaryUrl = request.videoUrl ?: request.audioUrl
+        if (!primaryUrl.isNullOrBlank() &&
+            DownloadHandoff.submit(
+                DownloadHandoff.Request(
+                    context = context, url = primaryUrl, filename = request.filename, mime = "",
+                    userAgent = request.userAgent, referer = request.referer, cookies = request.cookies,
+                    pageUrl = request.pageUrl,
+                    startPaused = startPaused, scheduledStartAt = scheduledStartAtMillis,
+                    audioUrl = request.audioUrl?.takeIf { request.videoUrl != null },
+                    kind = if (request.format == StreamContainerFormat.DASH) DownloadHandoff.Request.Kind.DASH
+                           else DownloadHandoff.Request.Kind.HLS,
+                    site = "ClintDownloadManager.enqueueStream"
+                )
+            )
+        ) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val effectiveLocationMode = locationMode
             ?: prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
@@ -798,6 +807,16 @@ object ClintDownloadManager {
     }
 
     fun enqueueBlob(context: Context, blob: File, filename: String, mimeType: String, startPaused: Boolean = false) {
+        // (v1912 — مرحلة 1) الـblob بيتسلّم للجسر كمان: لو المركز لسه مش بياخده بيتسجّل ويرجع للمسار القديم
+        val blobBytes = try { blob.readBytes() } catch (_: Throwable) { null }
+        if (blobBytes != null && DownloadHandoff.submit(
+                DownloadHandoff.Request(
+                    context = context, url = "blob:", filename = filename, mime = mimeType,
+                    startPaused = startPaused, blob = blobBytes,
+                    kind = DownloadHandoff.Request.Kind.BLOB, site = "ClintDownloadManager.enqueueBlob"
+                )
+            )
+        ) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val locationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
         val customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
@@ -904,10 +923,16 @@ object ClintDownloadManager {
         startPaused: Boolean = false,
         incognito: Boolean = startedInIncognito()
     ) {
-        // (clint→joyboy) لو التطبيق ركّب جسر مركز التحميلات، التحميل ده بيتسجّل هناك بدل مدير المتصفح
-        DownloadHandoff.sink?.let { sink ->
-            if (sink.submit(context, url, filename, "", userAgent, referer, cookies, pageUrl)) return
-        }
+        // (v1912 — مرحلة 1) كل تحميل مباشر بيعدّي على جسر واحد: مركز تحميلات Joyboy
+        if (DownloadHandoff.submit(
+                DownloadHandoff.Request(
+                    context = context, url = url, filename = filename, mime = "",
+                    userAgent = userAgent, referer = referer, cookies = cookies, pageUrl = pageUrl,
+                    incognito = incognito, startPaused = startPaused, scheduledStartAt = scheduledStartAtMillis,
+                    kind = DownloadHandoff.Request.Kind.DIRECT, site = "ClintDownloadManager.enqueue"
+                )
+            )
+        ) return
         if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
                 enqueue(
                     context, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly,
