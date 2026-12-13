@@ -130,6 +130,22 @@ object Glass {
         }
     }
 
+    /**
+     * (v1899) «أي زرار يتداس عليه يبقى ليه إحساس»: بتمشي على شجرة الشيت/الدايلوج وبتدي كل عنصر بيتداس عليه
+     * نفس ضغطة التطبيق (Glass.pressable → press_3d بتاع MeeTube، أو تصغير/إرجاع لو مش زجاج).
+     * بتتنده مرة واحدة وقت ما الشيت يتحط، فمفيش أي تكلفة بعد كده.
+     */
+    fun pressAll(v: View?) {
+        if (v == null) return
+        if (v is ViewGroup) {
+            if (v.isClickable && v.visibility == View.VISIBLE) pressable(v)   // صف/كارت بيتداس عليه
+            for (i in 0 until v.childCount) pressAll(v.getChildAt(i))
+            return
+        }
+        if (v is android.widget.EditText || v is android.widget.Switch) return
+        if (v.isClickable && v.visibility == View.VISIBLE) pressable(v)
+    }
+
     fun hasEdit(v: View?): Boolean {
         if (v is EditText) return true
         if (v is ViewGroup) for (i in 0 until v.childCount) if (hasEdit(v.getChildAt(i))) return true
@@ -160,6 +176,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
     override fun setContentView(view: View) {
         super.setContentView(view)
         if (!plain) Glass.restyle(view)
+        if (!plain) try { Glass.pressAll(view) } catch (_: Throwable) {}   // (v1899) كل عنصر بيتداس عليه في الشيت ليه إحساس ضغط
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
