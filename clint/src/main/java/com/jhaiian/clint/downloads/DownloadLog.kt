@@ -344,6 +344,8 @@ object DownloadLog {
                         ignoreErrors { files(context, clearId).forEach { it.delete() } }
                         current.done?.complete(Unit)
                     }
+                
+                    else -> Unit   // (clint) Kotlin 2.2 بيطلب فرع شامل
                 }
                 count++
                 message = if (count < BATCH_LIMIT) channel.tryReceive().getOrNull() else null

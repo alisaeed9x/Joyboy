@@ -51,8 +51,10 @@ internal class ContentRangeInfo(val start: Long, val end: Long, val total: Long?
             return ContentRangeInfo(start, end, match.groupValues[3].toLongOrNull())
         }
 
-        fun parseUnsatisfiedTotal(header: String?): Long? =
-            UNSATISFIED.find(header ?: return null)?.groupValues?.get(1)?.toLongOrNull()
+        fun parseUnsatisfiedTotal(header: String?): Long? {   // (clint) Kotlin 2.2 مابيسمحش بـreturn جوه expression body
+            if (header == null) return null
+            return UNSATISFIED.find(header)?.groupValues?.get(1)?.toLongOrNull()
+        }
     }
 }
 
