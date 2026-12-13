@@ -7294,7 +7294,8 @@ open class PlayerActivity : Activity(), Host {
         toolRowHolder.addView(toolRow, LinearLayout.LayoutParams(-1, ui.dp(36)))
         try { toolMenuSlot.addView(toolRowHolder, LinearLayout.LayoutParams(-1, -2)) } catch (_: Throwable) {}
         // (v90) شمال: 🔓 ✨ 🧰 جنب بعض · النص: ⏮ ⏯ ⏭ كبار وموزّعين على عرض الشريط · يمين: 🔄(لاندسكيب/بورتريت) ⧉ ⛶ (⛶ على الحافة)
-        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
+        // (v1917 — طلب علي: نفس تقسيمة المشغّل القديم) FrameLayout بجوانب مطلقة: يمين الشاشة/شمالها ثابتين من غير ما اتجاه الصف يلخبطهم
+        val btnRow = FrameLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR }
         // (v96) ثلاث أعمدة: شمال (وزن 1) | نص (⏮ ▶ ⏭ متسنطرين فعلًا على عرض الشاشة) | يمين (وزن 1) — فالنص دايمًا في نص الشريط بالظبط
         val leftB = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         val lockB = ui.fsCircle("🔓") { setLock(true) }
@@ -7306,13 +7307,12 @@ open class PlayerActivity : Activity(), Host {
         // الصف بيترسم RTL فـ rightB هو اللي بيطلع على الشمال و leftB على اليمين.
         fun sideAdd() {
             val th44 = ui.dp(44)
+            // (v1917) شمال الشاشة: 🔓 🎧 — 🗣 و🌐 اتنقلوا للشريط العلوي (placeTools)
             rightB.addView(lockB, LinearLayout.LayoutParams(ui.dp(40), th44))
-            leftB.addView(aiB, LinearLayout.LayoutParams(-2, th44))
-            if (lgIcon != null) leftB.addView(lgIcon, LinearLayout.LayoutParams(ui.dp(40), th44))
-            leftB.addView(audRouteB, LinearLayout.LayoutParams(ui.dp(40), th44))
+            rightB.addView(audRouteB, LinearLayout.LayoutParams(ui.dp(40), th44).apply { marginStart = ui.dp(4) })
         }
         sideAdd()
-        btnRow.addView(leftB, LinearLayout.LayoutParams(0, -2, 1f))
+        btnRow.addView(leftB, FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT or Gravity.CENTER_VERTICAL))
         val pillBg = { if (Design.isNew()) ui.box(0x00000000, 0x00000000, 24) else ui.box(0xE00F0F12.toInt(), 0x29FFFFFF, 24) }
         val prevB = ui.fsCircle("⏮") { stepOrSeek(-1); showChrome() }.apply { textSize = 20f; background = pillBg() }
         val nextB = ui.fsCircle("⏭") { stepOrSeek(1); showChrome() }.apply { textSize = 20f; background = pillBg() }
@@ -7326,7 +7326,7 @@ open class PlayerActivity : Activity(), Host {
         mid.addView(fsPlayB, LinearLayout.LayoutParams(ui.dp(fsPlayDp()), ui.dp(fsPlayDp())))
         mid.addView(nextB, LinearLayout.LayoutParams(ui.dp(60), ui.dp(44)).apply { marginStart = ui.dp(8) })
         mid.addView(audBtn, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginStart = ui.dp(JT.S2) })
-        btnRow.addView(mid, LinearLayout.LayoutParams(-2, -2))
+        btnRow.addView(mid, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         fsBarFs = ui.fsCircle("⤢") { cycleFitNow(); showChrome() }.apply { textSize = 18f }   // (v1019) ⤢ التمديد — نفس أيقونة ووظيفة زرار MeeTube (احتواء ← ملء ← تمديد ← 100%)
         val rotBarB = ui.fsCircle("⛶") { toggleFs(); showChrome() }.apply { textSize = 18f }   // (v1019) ⛶ الشاشة الكاملة/التدوير — نفس أيقونة زرار MeeTube بالظبط
         val pipBarB = ui.fsCircle("⧉") { enterPip() }
@@ -7335,7 +7335,7 @@ open class PlayerActivity : Activity(), Host {
         leftB.addView(pipBarB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
         leftB.addView(fsBarFs, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(4) })   // (v1019) نفس ترتيب MeeTube: ⤢ ثم ⛶
         leftB.addView(rotBarB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(4) })
-        btnRow.addView(rightB, LinearLayout.LayoutParams(0, -2, 1f))
+        btnRow.addView(rightB, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.CENTER_VERTICAL))
         fsBar.addView(btnRow, LinearLayout.LayoutParams(-1, ui.dp(72)))
         // (v91) في العرض الواسع (لاندسكيب): ⏱ 📋 📝 CC 💬 بتتنقل للصف السفلي جنب 🔄؛ في الضيق (بورتريت) بتفضل في صفها
         // (v1882 — طلب علي) أدوات الشمال (🔓 · 🗣 · 🌐 · 🎧) في صف واحد دايمًا جنب ⏮ ▶ ⏭ بارتفاع لمس 44dp.
@@ -7383,6 +7383,9 @@ open class PlayerActivity : Activity(), Host {
             leftB.addView(fsBarFs, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(4) })   // (v1019) نفس ترتيب MeeTube: ⤢ ثم ⛶
             leftB.addView(rotBarB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(4) })
             // من الشمال لليمين (LTR): 🔁 📋 📝 🔤 ⏱ 💬 CC ☰  ← يعني ☰ على اليمين جنب عداد الجمل
+            // (v1917) 🗣 لهجة و🌐 لغة: كانوا في الشريط السفلي، بقوا أول الشريط العلوي (بنفس الربط)
+            tbRow.addView(aiB, LinearLayout.LayoutParams(-2, ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+            lgIcon?.let { g -> tbRow.addView(g, LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) }) }
             tbRow.addView(toolBtns[4], lp(4)); tbRow.addView(toolBtns[10], lp(4)); tbRow.addView(spdB, lp(1)); tbRow.addView(toolBtns[2], lp(2)); if (Design.isNew()) { tbRow.addView(toolBtns[1], lp(1)) } else tbRow.addView(rtB, lp(6))   // (v1025)
             tbRow.addView(textB, LinearLayout.LayoutParams(-2, ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
             tbRow.addView(toolBtns[0], lp(0)); tbRow.addView(toolBtns[5], lp(5)); // (v1141) 📝 ترجمات الفيديو اتشال من الشريط (الشكل القديم) — القايمة لسه من ☰ → 🗂 ترجمات الفيديو
