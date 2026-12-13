@@ -678,6 +678,13 @@ object ClintDownloadManager {
         scheduledStartAtMillis: Long = 0L,
         startPaused: Boolean = false
     ) {
+        // (clint→joyboy) تحميل البث (HLS/DASH) بيتسلّم لمركز تحميلات Joyboy اللي بيعرف ينزّله ويجمّعه
+        DownloadHandoff.sink?.let { sink ->
+            val primary = request.videoUrl ?: request.audioUrl
+            if (!primary.isNullOrBlank() &&
+                sink.submit(context, primary, request.filename, "", request.userAgent, request.referer, request.cookies, request.pageUrl)
+            ) return
+        }
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val effectiveLocationMode = locationMode
             ?: prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
@@ -897,6 +904,10 @@ object ClintDownloadManager {
         startPaused: Boolean = false,
         incognito: Boolean = startedInIncognito()
     ) {
+        // (clint→joyboy) لو التطبيق ركّب جسر مركز التحميلات، التحميل ده بيتسجّل هناك بدل مدير المتصفح
+        DownloadHandoff.sink?.let { sink ->
+            if (sink.submit(context, url, filename, "", userAgent, referer, cookies, pageUrl)) return
+        }
         if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
                 enqueue(
                     context, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly,

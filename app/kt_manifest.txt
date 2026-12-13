@@ -18,6 +18,7 @@ com/tttt/subtitler/BrainCore.kt
 com/tttt/subtitler/BrainRpc.kt
 com/tttt/subtitler/BrowserOpen.kt
 com/tttt/subtitler/BrowserStore.kt
+com/tttt/subtitler/ClintDownloadBridge.kt
 com/tttt/subtitler/BrowserDl.kt
 com/tttt/subtitler/BtScan.kt
 com/tttt/subtitler/CareApps.kt
