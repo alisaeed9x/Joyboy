@@ -60,7 +60,9 @@ internal fun MainActivity.updateMainContentInsets() {
     val topCollapsed = uiState.topBarFraction > 0f || uiState.topBarAnimating
     val bottomCollapsed = uiState.bottomBarFraction > 0f || uiState.bottomBarAnimating
     val visibleTop = uiState.statusBarInsetPx + if (topCollapsed) 0 else contentBarHeight
-    val visibleBottom = maxOf(if (bottomCollapsed) 0 else uiState.bottomBarFullHeightPx, uiState.systemNavInsetPx)
+    // (v1911) شريط Joyboy السفلي جوه المتصفح: المحتوى لازم يقف فوقه، فوق حافة النظام
+    val handoffBottom = if (uiState.appBarHandoffPx > 0) uiState.appBarHandoffPx + uiState.systemNavInsetPx else 0
+    val visibleBottom = maxOf(if (bottomCollapsed) 0 else uiState.bottomBarFullHeightPx, uiState.systemNavInsetPx, handoffBottom)
     uiState.contentPaddingTopPx = visibleTop
     uiState.contentPaddingBottomPx = visibleBottom
     val find = uiState.find
