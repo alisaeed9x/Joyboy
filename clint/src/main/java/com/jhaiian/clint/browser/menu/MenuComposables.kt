@@ -217,7 +217,6 @@ internal fun BrowserMenuPreview(layout: BrowserMenuLayout, popup: Boolean, modif
         isMediaCaptureEnabled = true,
         isQuiverGuardEnabled = true,
         quiverGuardBlockedCount = 12L,
-        isWebsiteBlockerEnabled = true,
         canCreateShortcut = true,
         canToggleTabMute = true,
         isTabMuted = false,
@@ -323,12 +322,6 @@ private fun menuEntryFor(
             checked = snapshot.page.isQuiverGuardExceptionForSite,
             onClick = actions.onDisableQuiverGuardForSite,
             onLongClick = actions.onOpenQuiverGuardSiteSettings
-        )
-        CustomizableMenuItem.WEBSITE_BLOCKER -> MenuEntryUi(
-            item, item.icon(), label,
-            checked = snapshot.isWebsiteBlockerEnabled,
-            onClick = actions.onWebsiteBlocker,
-            onLongClick = actions.onOpenWebsiteBlockerSettings
         )
         CustomizableMenuItem.BOOKMARKS -> MenuEntryUi(item, item.icon(), label, onClick = actions.onBookmarks)
         CustomizableMenuItem.HISTORY -> MenuEntryUi(item, item.icon(), label, onClick = actions.onHistory)

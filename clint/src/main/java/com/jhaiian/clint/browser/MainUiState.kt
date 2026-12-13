@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
-import com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedRequest
 import com.jhaiian.clint.bookmarks.FolderTreeEntry
 import com.jhaiian.clint.browser.dialogs.ColorPickerRequest
 import com.jhaiian.clint.browser.dialogs.CookiesControlExportRequest
@@ -163,7 +162,6 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var createShortcutRequest by mutableStateOf<CreateShortcutRequest?>(null)
     var favoriteRequest by mutableStateOf<HomeEditRequest?>(null)
     var openInAppRequest by mutableStateOf<OpenInAppRequest?>(null)
-    var websiteBlockedRequest by mutableStateOf<WebsiteBlockedRequest?>(null)
     var parentalGate by mutableStateOf<ParentalGateRequest?>(null)
     var quiverGuardBlockedRequest by mutableStateOf<QuiverGuardBlockedRequest?>(null)
     var translateBarRequest by mutableStateOf<TranslateBarRequest?>(null)

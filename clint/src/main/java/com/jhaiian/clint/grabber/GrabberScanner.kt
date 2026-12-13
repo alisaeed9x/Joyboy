@@ -2,7 +2,6 @@ package com.jhaiian.clint.grabber
 
 import android.content.Context
 import androidx.preference.PreferenceManager
-import com.jhaiian.clint.blocker.WebsiteBlocker
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +98,7 @@ internal class GrabberScanner(context: Context, private val session: GrabberSess
         send(GrabberScanUpdate(files.values.toList(), scanned, queued, finished = true, failed = !loadedAny))
     }.flowOn(Dispatchers.IO)
 
-    private fun isBlocked(host: String): Boolean = WebsiteBlocker.shouldBlock(prefs, host)
+    private fun isBlocked(host: String): Boolean = false
 
     private suspend fun fetch(page: HttpUrl): List<GrabberRawLink>? {
         if (isBlocked(page.host)) return null

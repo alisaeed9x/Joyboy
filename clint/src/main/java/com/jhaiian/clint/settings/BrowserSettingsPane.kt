@@ -12,7 +12,6 @@ import com.jhaiian.clint.settings.browser.BrowserSettingsScreen
 import com.jhaiian.clint.settings.browser.BrowserSettingsUiState
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
-import com.jhaiian.clint.blocker.WebsiteBlockerActivity
 import com.jhaiian.clint.bookmarks.BookmarksActivity
 import com.jhaiian.clint.browser.IncognitoSearchEngineKey
 import com.jhaiian.clint.browser.IncognitoSearchSuggestionsApiKey
@@ -247,9 +246,6 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         onVideoPlayerRowClicked = onVideoPlayerClick,
         onShortcutManagerRowClicked = {
             activity.startActivity(Intent(activity, ShortcutManagerActivity::class.java))
-        },
-        onWebsiteBlockerRowClicked = {
-            activity.startActivity(Intent(activity, WebsiteBlockerActivity::class.java))
         },
         onQuiverGuardRowClicked = {
             activity.startActivity(Intent(activity, QuiverGuardActivity::class.java))

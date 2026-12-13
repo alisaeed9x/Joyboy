@@ -330,7 +330,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         ClintDownloadManager.createNotificationChannel(this)
         ClintDownloadManager.init(this)
         initializeQuiverGuardEngine()
-        initializeWebsiteBlockerEngine()
         installServiceWorkerMediaCapture()
         observeQuiverGuardCounter()
         createWebNotificationChannel()
@@ -606,10 +605,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
     private fun setupBackPressedDispatcher() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (uiState.websiteBlockedRequest != null) {
-                    dismissWebsiteBlockedOverlay()
-                    return
-                }
                 if (uiState.quiverGuardBlockedRequest != null) {
                     dismissQuiverGuardBlockedOverlay()
                     return

@@ -209,16 +209,6 @@ object RestoreManager {
             }
         }
 
-        if (BackupCategory.WEBSITE_BLOCKER in restored) {
-            val compiledArtifactsRestored = manifest.entries.any {
-                it.category == BackupCategory.WEBSITE_BLOCKER.id &&
-                    (it.id == "website_blocker_compiled_engine" || it.id == "website_blocker_compiled_manifest")
-            }
-            if (!compiledArtifactsRestored) {
-                BackupTargets.websiteBlockerCompiledArtifacts(appContext).forEach { it.delete() }
-            }
-        }
-
         if (BackupCategory.SHORTCUTS in restored) {
             relinkShortcutIcons(appContext)
         }

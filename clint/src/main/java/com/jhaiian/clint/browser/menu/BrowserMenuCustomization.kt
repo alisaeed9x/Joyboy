@@ -50,7 +50,6 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     GRABBER("grabber", MenuSection.LIST),
     QUIVER_GUARD("quiver_guard", MenuSection.TOGGLES),
     DISABLE_QUIVER_GUARD_FOR_SITE("disable_quiver_guard_for_site", MenuSection.LIST),
-    WEBSITE_BLOCKER("website_blocker", MenuSection.TOGGLES),
     BOOKMARKS("bookmarks", MenuSection.GRID),
     HISTORY("history", MenuSection.GRID),
     READER_MODE("reader_mode", MenuSection.LIST),
@@ -156,7 +155,6 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.GRABBER -> Icons.Filled.TravelExplore
     CustomizableMenuItem.QUIVER_GUARD -> Icons.Filled.Security
     CustomizableMenuItem.DISABLE_QUIVER_GUARD_FOR_SITE -> Icons.Filled.Security
-    CustomizableMenuItem.WEBSITE_BLOCKER -> Icons.Filled.Shield
     CustomizableMenuItem.BOOKMARKS -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.HISTORY -> Icons.Filled.History
     CustomizableMenuItem.READER_MODE -> Icons.AutoMirrored.Filled.ChromeReaderMode
@@ -183,7 +181,6 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.GRABBER -> R.string.menu_grabber
     CustomizableMenuItem.QUIVER_GUARD -> R.string.menu_quiver_guard
     CustomizableMenuItem.DISABLE_QUIVER_GUARD_FOR_SITE -> R.string.menu_disable_quiver_guard_for_site
-    CustomizableMenuItem.WEBSITE_BLOCKER -> R.string.menu_website_blocker
     CustomizableMenuItem.BOOKMARKS -> R.string.menu_bookmarks
     CustomizableMenuItem.HISTORY -> R.string.menu_history
     CustomizableMenuItem.READER_MODE -> R.string.reader_mode

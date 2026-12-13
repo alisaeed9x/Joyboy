@@ -22,7 +22,6 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.dialogs.HttpAuthRequest
 import com.jhaiian.clint.browser.dialogs.HttpsOnlyRequest
 import com.jhaiian.clint.browser.dialogs.SslWarningRequest
-import com.jhaiian.clint.blocker.WebsiteBlocker
 import com.jhaiian.clint.mediacapture.MediaCaptureDetector
 import com.jhaiian.clint.mediacapture.MediaCaptureStore
 import com.jhaiian.clint.quiver.engine.QuiverGuardWebIntegration
@@ -52,7 +51,6 @@ class ClintWebViewClient(
     private val onPageStartedCallback: (String) -> Unit = {},
     private val onPageFinishedCallback: (String) -> Unit = {},
     private val onTabUrlUpdatedCallback: (WebView, String) -> Unit = { _, _ -> },
-    private val onWebsiteBlockedCallback: (String) -> Unit = {},
     private val getDesktopHeaders: () -> Map<String, String>? = { null },
     private val getTabId: () -> String = { "" },
     private val isCustomHttpAuthEnabled: () -> Boolean = { false },
@@ -63,7 +61,6 @@ class ClintWebViewClient(
     private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {},
     private val onQuiverGuardDocumentBlocked: (String) -> Unit = {},
     private val onLeaveLinkScope: (String) -> Boolean = { false },
-    private val bypassWebsiteBlocker: () -> Boolean = { false }
 ) : WebViewClient() {
 
     private val allowedSslErrors = mutableSetOf<String>()
@@ -495,11 +492,6 @@ class ClintWebViewClient(
         }
 
         DataSaverRequestFilter.intercept(view.context.applicationContext, prefs, request, cachedPageUrl)?.let { return it }
-
-        if (request.isForMainFrame && !bypassWebsiteBlocker() && WebsiteBlocker.shouldBlock(prefs, request.url.host)) {
-            onWebsiteBlockedCallback(request.url.toString())
-            return WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(ByteArray(0)))
-        }
 
         val quiverGuardEnabled = prefs.getBoolean(QuiverGuardWebIntegration.PREF_ENABLED, false)
         if (quiverGuardEnabled) {

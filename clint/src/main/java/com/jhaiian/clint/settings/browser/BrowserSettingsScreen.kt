@@ -28,7 +28,6 @@ fun BrowserSettingsScreen(
     onBackgroundPlaybackRowClicked: () -> Unit,
     onVideoPlayerRowClicked: () -> Unit,
     onShortcutManagerRowClicked: () -> Unit,
-    onWebsiteBlockerRowClicked: () -> Unit,
     onQuiverGuardRowClicked: () -> Unit,
     onIncognitoSearchHistoryRowClicked: () -> Unit,
     onRememberBrowsingModeRowClicked: () -> Unit,
@@ -134,7 +133,6 @@ fun BrowserSettingsScreen(
         }
 
         SettingsGroup(BrowserSettings.PROTECTION) {
-            SettingsRow(BrowserSettings.WEBSITE_BLOCKER, onClick = onWebsiteBlockerRowClicked)
             SettingsRow(BrowserSettings.QUIVER_GUARD, onClick = onQuiverGuardRowClicked)
         }
 

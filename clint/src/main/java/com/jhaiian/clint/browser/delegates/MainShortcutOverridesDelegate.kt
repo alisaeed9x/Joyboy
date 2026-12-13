@@ -61,9 +61,6 @@ internal fun MainActivity.shortcutOrientation(): Int = when (uiState.shortcutOve
     else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 }
 
-internal fun MainActivity.shortcutBypassesWebsiteBlocker(): Boolean =
-    uiState.shortcutOverrides?.websiteBlockerOff == true && !ParentalControls.isProtected(this, ParentalControls.AREA_BLOCKER)
-
 private fun MainActivity.reloadForShortcutDesktopMode() {
     val url = tabManager.activeTab?.webView?.url ?: return
     if (syncDesktopModeForUrl(url)) reloadActiveTabWithHeaders()

@@ -75,7 +75,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
-import com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedOverlay
 import com.jhaiian.clint.bookmarks.MoveToFolderDialog
 import com.jhaiian.clint.browser.dialogs.ColorPickerDialog
 import com.jhaiian.clint.browser.dialogs.CookiesControlDialog
@@ -456,14 +455,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onDismiss = { activity.dismissBookmarkFolderDialog() },
                 onSelect = { folderId -> activity.confirmPendingBookmark(folderId) },
                 title = stringResource(R.string.bookmarks_save_to_title)
-            )
-        }
-        state.websiteBlockedRequest?.let { req ->
-            WebsiteBlockedOverlay(
-                request = req,
-                statusBarPaddingPx = effectiveStatusBarPx,
-                navBarPaddingPx = effectiveNavBarPx,
-                onReturnToPrevious = { activity.dismissWebsiteBlockedOverlay() }
             )
         }
         state.quiverGuardBlockedRequest?.let { req ->

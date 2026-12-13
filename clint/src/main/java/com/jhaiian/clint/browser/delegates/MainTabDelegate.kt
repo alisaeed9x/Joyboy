@@ -364,7 +364,6 @@ private fun MainActivity.bindTab(tab: BrowserTab) {
         onPageStartedCallback = { url -> if (isActive()) onPageStarted(url) },
         onPageFinishedCallback = { url -> if (isActive()) onPageFinished(url) },
         onTabUrlUpdatedCallback = { wv, url -> onTabUrlUpdated(wv, url) },
-        onWebsiteBlockedCallback = { blockedUrl -> onWebsiteBlocked(blockedUrl, tab.url, tab.id) },
         onQuiverGuardDocumentBlocked = { blockedUrl -> onQuiverGuardDocumentBlocked(blockedUrl, tab.id) },
         getDesktopHeaders = { buildRequestHeaders() },
         getTabId = { tab.id },
@@ -374,8 +373,7 @@ private fun MainActivity.bindTab(tab: BrowserTab) {
         isCustomSslWarningEnabled = { isCustomSslWarningEnabled() },
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) },
-        onLeaveLinkScope = { url -> isActive() && openOutsideLinkScope(url, tab.profileId) },
-        bypassWebsiteBlocker = { isActive() && shortcutBypassesWebsiteBlocker() }
+        onLeaveLinkScope = { url -> isActive() && openOutsideLinkScope(url, tab.profileId) }
     )
     tab.webView.webChromeClient = ClintWebChromeClient(
         isActive = isActive,

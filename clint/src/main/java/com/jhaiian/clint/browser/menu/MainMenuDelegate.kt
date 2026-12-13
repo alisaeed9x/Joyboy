@@ -3,8 +3,6 @@ package com.jhaiian.clint.browser.menu
 import android.content.Intent
 import android.net.Uri
 import com.jhaiian.clint.R
-import com.jhaiian.clint.blocker.WebsiteBlocker
-import com.jhaiian.clint.blocker.WebsiteBlockerActivity
 import com.jhaiian.clint.bookmarks.BookmarkManager
 import com.jhaiian.clint.bookmarks.BookmarksActivity
 import com.jhaiian.clint.browser.MainActivity
@@ -88,7 +86,6 @@ internal data class BrowserMenuSnapshot(
     val isMediaCaptureEnabled: Boolean,
     val isQuiverGuardEnabled: Boolean,
     val quiverGuardBlockedCount: Long,
-    val isWebsiteBlockerEnabled: Boolean,
     val canCreateShortcut: Boolean,
     val canToggleTabMute: Boolean,
     val isTabMuted: Boolean,
@@ -134,8 +131,6 @@ internal class BrowserMenuActions(
     val onOpenDataSaverSiteSettings: () -> Unit = {},
     val onDisableDataSaverForSite: () -> Unit = {},
     val onToggleTabMute: () -> Unit = {},
-    val onWebsiteBlocker: () -> Unit = {},
-    val onOpenWebsiteBlockerSettings: () -> Unit = {},
     val onCookiesControl: () -> Unit = {},
     val onTranslate: () -> Unit = {},
     val onOpenTranslationSettings: () -> Unit = {},
@@ -178,7 +173,6 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         isMediaCaptureEnabled = prefs[MediaCapturePrefs.ENABLED],
         isQuiverGuardEnabled = prefs.getBoolean("quiver_guard_enabled", false),
         quiverGuardBlockedCount = tab?.id?.let { BlockedRequestCounter.getTabCount(it) } ?: 0L,
-        isWebsiteBlockerEnabled = prefs[WebsiteBlocker.ENABLED],
         canCreateShortcut = currentUrl.isNotEmpty(),
         canToggleTabMute = wv?.audioState?.let { it.audible || it.muted } == true,
         isTabMuted = wv?.audioState?.muted == true,
@@ -251,8 +245,6 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onOpenDataSaverSiteSettings = { dismiss(); startActivity(Intent(this, DataSaverExceptionActivity::class.java)) },
     onDisableDataSaverForSite = { dismiss(); toggleDataSaverForCurrentSite() },
     onToggleTabMute = { dismiss(); tabManager.activeTab?.let { toggleTabMute(it.id) } },
-    onWebsiteBlocker = { dismiss(); toggleWebsiteBlocker() },
-    onOpenWebsiteBlockerSettings = { dismiss(); startActivity(Intent(this, WebsiteBlockerActivity::class.java)) },
     onCookiesControl = { dismiss(); openCookiesControl() },
     onTranslate = { dismiss(); openTranslatePage() },
     onOpenTranslationSettings = { dismiss(); openTranslationSettings() },
@@ -361,17 +353,6 @@ private fun MainActivity.toggleDataSaverForCurrentSite() {
     }
     applyDataSaverSiteState(tab, currentUrl)
     reloadActiveTabWithHeaders()
-}
-
-private fun MainActivity.toggleWebsiteBlocker() {
-    if (prefs[WebsiteBlocker.ENABLED]) {
-        startActivity(
-            Intent(this, WebsiteBlockerActivity::class.java)
-                .putExtra(WebsiteBlockerActivity.EXTRA_REQUEST_DISABLE, true)
-        )
-    } else {
-        prefs[WebsiteBlocker.ENABLED] = true
-    }
 }
 
 private fun MainActivity.openReaderMode() {

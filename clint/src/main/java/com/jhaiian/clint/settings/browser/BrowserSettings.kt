@@ -43,7 +43,6 @@ object BrowserSettings {
     val FIND_IN_PAGE = SettingSpec(R.string.find_settings_title, Icons.Filled.FindInPage, R.string.find_settings_summary)
     val BOOKMARKS = SettingSpec(R.string.bookmarks_title, Icons.Filled.Bookmark, R.string.bookmarks_settings_summary)
     val SHORTCUT_MANAGER = SettingSpec(R.string.shortcut_manager_title, Icons.AutoMirrored.Filled.AddToHomeScreen, R.string.shortcut_manager_summary)
-    val WEBSITE_BLOCKER = SettingSpec(R.string.website_blocker_title, Icons.Filled.Shield, R.string.website_blocker_settings_summary)
     val QUIVER_GUARD = SettingSpec(R.string.quiver_guard, Icons.Filled.Security, R.string.quiver_guard_description)
     val INCOGNITO_SEARCH_ENGINE = SettingSpec(R.string.incognito_search_engine_title, Icons.Filled.Search)
     val INCOGNITO_SEARCH_SUGGESTIONS_API = SettingSpec(R.string.incognito_search_suggestions_api_title, Icons.AutoMirrored.Filled.ManageSearch)
@@ -61,7 +60,7 @@ object BrowserSettings {
     val TABS = SettingsGroupSpec(R.string.pref_category_tabs, DELETE_INACTIVE_TABS)
     val WEB_CONTENT = SettingsGroupSpec(R.string.pref_category_web_content, JAVASCRIPT, BACKGROUND_PLAYBACK, VIDEO_PLAYER, TRANSLATIONS, FIND_IN_PAGE)
     val TOOLS = SettingsGroupSpec(R.string.pref_category_tools, BOOKMARKS, SHORTCUT_MANAGER)
-    val PROTECTION = SettingsGroupSpec(R.string.pref_category_protection, WEBSITE_BLOCKER, QUIVER_GUARD)
+    val PROTECTION = SettingsGroupSpec(R.string.pref_category_protection, QUIVER_GUARD)
     val INCOGNITO = SettingsGroupSpec(R.string.pref_category_incognito, INCOGNITO_SEARCH_ENGINE, INCOGNITO_SEARCH_SUGGESTIONS_API, INCOGNITO_SEARCH_HISTORY, REMEMBER_BROWSING_MODE)
     val CUSTOM_PROMPTS = SettingsGroupSpec(R.string.pref_category_custom_prompts, CUSTOM_SELECT_MENUS, CUSTOM_DATE_TIME_PICKERS, CUSTOM_COLOR_PICKER, CUSTOM_JS_DIALOGS, CUSTOM_HTTP_AUTH, CUSTOM_SSL_WARNINGS)
 
