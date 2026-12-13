@@ -327,6 +327,19 @@ object MtYt {
                         channelId = cid ?: "", isChannel = true
                     )
                 )
+            } else if (t == 3) {   // MediaItem.TYPE_PLAYLIST
+                val pid = try { m.playlistId } catch (_: Throwable) { null }
+                val title = try { m.title } catch (_: Throwable) { null } ?: continue
+                val sub = try { m.secondTitle?.toString() } catch (_: Throwable) { null } ?: ""
+                val thumb = try { m.cardImageUrl } catch (_: Throwable) { null } ?: ""
+                out.add(
+                    NpItem(
+                        id = pid ?: title, title = title, channel = sub, channelUrl = "",
+                        thumb = thumb, dur = 0L, count = 0L, age = "", kind = 3,
+                        url = if (pid != null) "https://www.youtube.com/playlist?list=$pid" else "",
+                        isPlaylist = true
+                    )
+                )
             } else {
                 toItem(m)?.let { out.add(it) }
             }
