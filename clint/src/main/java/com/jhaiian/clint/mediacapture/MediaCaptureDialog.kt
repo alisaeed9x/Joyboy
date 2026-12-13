@@ -52,6 +52,7 @@ import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.profiles.WebProfiles
 import com.jhaiian.clint.util.formatFileSize
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
@@ -230,6 +231,19 @@ fun MediaCaptureDialog(
                                 onToggleSelect = { toggle(option.key) },
                                 onLongClick = { longPress(option.key) },
                                 onPreview = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) },
+                                onPlayTranslated = {
+                                    onPreviewMediaStarted()
+                                    VideoPreviewActivity.startDirect(
+                                        context = context,
+                                        url = media.url,
+                                        title = mediaCaptureTitle(media),
+                                        userAgent = mediaCaptureHeader(media, "User-Agent"),
+                                        referer = mediaCaptureHeader(media, "Referer").ifBlank { media.pageUrl },
+                                        cookies = mediaCaptureCookies(media),
+                                        autoTranslate = true,
+                                        pageUrl = media.pageUrl
+                                    )
+                                },
                                 onPlayWithLucky = onPlayWithLucky?.let { play -> { play(media, option.audio) } }
                             ) { estimatedBytes, containerExt -> onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
                         }
@@ -321,3 +335,11 @@ fun MediaCaptureDialog(
         }
     }
 }
+
+/** (v1892) هيدر محفوظ مع اللقطة (UA / Referer) — نفس اللي بيتستخدم في التحميل. */
+internal fun mediaCaptureHeader(media: DetectedMedia, name: String): String =
+    media.requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value.orEmpty()
+
+/** (v1892) كوكيز اللقطة عشان الروابط المحمية تفتح في مشغّل Joyboy. */
+internal fun mediaCaptureCookies(media: DetectedMedia): String =
+    runCatching { WebProfiles.cookieForHeaders(media.requestHeaders, media.url) }.getOrDefault("")

@@ -2453,6 +2453,7 @@
     <string name="media_capture_menu_share_link">Share Download Link</string>
     <string name="media_capture_convert_ts_to_mp4">Convert TS to MP4 or AAC</string>
     <string name="media_capture_menu_play">Play</string>
+    <string name="media_capture_menu_play_translated">Watch with translation</string>
     <string name="media_capture_subtitle_preview_title">Subtitle Preview</string>
     <string name="media_capture_subtitle_preview_error">Couldn\u2019t load subtitle.\nPlease check your connection and try again.</string>
     <string name="media_capture_video_preview_title">Video Preview</string>
