@@ -84,7 +84,7 @@ jobs:
           CH=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)
           if [ -n "$CH" ]; then
             APP=false; PLG=false
-            if echo "$CH" | grep -qE '^(app/|meetube/|build\.gradle|settings\.gradle|versions\.gradle|gradle\.properties|gradle/|\.github/workflows/build\.yml)'; then APP=true; fi
+            if echo "$CH" | grep -qE '^(app/|clint/|meetube/|build\.gradle|settings\.gradle|versions\.gradle|gradle\.properties|gradle/|\.github/workflows/build\.yml)'; then APP=true; fi
             if echo "$CH" | grep -qE '^(plugin-aniyomi/|build\.gradle|settings\.gradle|versions\.gradle|gradle\.properties|gradle/)'; then PLG=true; fi
           fi
           echo "app=$APP" >> "$GITHUB_OUTPUT"
