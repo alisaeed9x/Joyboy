@@ -135,6 +135,18 @@ object MtFloat {
     /** (v900) الشريط العايم متاح؟ موبايل بس (مش تابلت/تلفزيون) وأندرويد 12+ — نفس شرط الشاشة الرئيسية */
     fun eligible(act: Activity): Boolean = try { MtGlass.on() && !DeviceUi.isTablet(act) && !DeviceUi.isTv(act) && Build.VERSION.SDK_INT >= 31 } catch (_: Throwable) { false }
 
+    /** نفس كبسولة الشريط العايمة لأي شاشة برّه Main (المتصفح · السجل): زجاج بنفس اللون والهوامش، من غير بلور حي. */
+    fun capsule(act: Activity, th: Theme, ui: Ui, nav: BottomNav): FrameLayout {
+        nav.floatGlass()
+        val bar = MeeGlass.bar(act, th)
+        bar.addView(nav.view, FrameLayout.LayoutParams(-1, -2))
+        return FrameLayout(act).apply {
+            clipToPadding = false
+            setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(12))
+            addView(bar, FrameLayout.LayoutParams(-1, -2))
+        }
+    }
+
     fun attach(act: Activity, th: Theme, ui: Ui, shell: LinearLayout, paneWrap: View, nav: BottomNav, msw: MediaSwitch?) {
         shell.addView(build(act, th, ui, paneWrap, nav, msw), LinearLayout.LayoutParams(-1, 0, 1f))
     }
