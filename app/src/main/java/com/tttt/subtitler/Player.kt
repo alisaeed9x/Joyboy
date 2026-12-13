@@ -8608,10 +8608,23 @@ open class PlayerActivity : Activity(), Host {
         if (uri == null && url == null) { LogStore.add("⚠ Player: اتفتح من غير ملف ولا لينك"); try { Notice.show(this, "⚠ مفيش فيديو يتفتح", 2500L) } catch (_: Throwable) {}; finish(); return }   // (v1485) كراش NPE عند Uri.parse(url!!)
         ytVideoTrackOn(); ytMerged = (uri == null && au != null)   // (v1150)
         if (uri == null && au != null) {
-            val pf = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(cachedDsf(httpDsf ?: DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl)))
-            xp0.setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(pf.createMediaSource(MediaItem.fromUri(Uri.parse(url!!))), pf.createMediaSource(MediaItem.fromUri(Uri.parse(au)))))
+            val dsM = cachedDsf(httpDsf ?: DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl))
+            if (isHlsUrl() || au.contains(".m3u8", true)) {   // (v1931) فيديو HLS + صوت HLS منفصل: لازم HlsMediaSource مش Progressive (كان بيفشل في قراية الحاوية)
+                val hf = androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dsM)
+                xp0.setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(hf.createMediaSource(MediaItem.fromUri(Uri.parse(url!!))), hf.createMediaSource(MediaItem.fromUri(Uri.parse(au)))))
+            } else {
+                val pf = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(dsM)
+                xp0.setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(pf.createMediaSource(MediaItem.fromUri(Uri.parse(url!!))), pf.createMediaSource(MediaItem.fromUri(Uri.parse(au)))))
+            }
         } else xp0.setMediaItem(uri?.let { mediaItemFor(it) } ?: hlsAwareItem(Uri.parse(url!!)))
         xp0.prepare(); xp0.playWhenReady = true
+        // (v1931) لوج بدء التشغيل + مراقب: لو الفيديو لسه مابقاش جاهز بعد 25 ثانية بيتسجّل ويتفحص الرابط (قبل كده التعليق كان بيعدّي من غير أي سطر في اللوج)
+        try { LogStore.add("▶ بدء التشغيل: " + (url ?: "").substringBefore('?').takeLast(80) + " · HLS=" + isHlsUrl() + (if (au != null) " · صوت منفصل" else "") + " · هيدرز: " + hdr.keys.joinToString(",")) } catch (_: Throwable) {}
+        h.postDelayed({
+            try {
+                if (!isFinishing && !isDestroyed && xp0.playbackState != Player.STATE_READY && xp0.playbackState != Player.STATE_ENDED) { LogStore.add("⏳ الفيديو لسه مابقاش جاهز بعد 25 ثانية (حالة " + xp0.playbackState + ") — بفحص الرابط"); probeBody() }
+            } catch (_: Throwable) {}
+        }, 25000L)
     }
 
     // ===== (v139) عزل كل فيديو عن اللي قبله =====

@@ -331,7 +331,8 @@ object TvModeFab {
      */
     private fun attachPhoneCtl(a: Activity) {
         try {
-            if ((a as? PlayerActivity)?.remote == true) { phoneCtl.remove(a)?.let { (it.parent as? ViewGroup)?.removeView(it) }; return }
+            if (a is PlayerActivity) { phoneCtl.remove(a)   // (v1931 — طلب علي) لسان 🎮 مابقاش بيظهر في المشغّل خالص
+               ?.let { (it.parent as? ViewGroup)?.removeView(it) }; return }
             val root = a.findViewById<ViewGroup>(android.R.id.content) as? FrameLayout ?: return
             var v = phoneCtl[a]
             if (v == null) {
