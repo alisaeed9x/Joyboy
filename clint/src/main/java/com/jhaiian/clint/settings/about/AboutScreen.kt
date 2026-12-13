@@ -254,36 +254,6 @@ fun AboutScreen(
             AboutLinkRow(stringResource(AboutSettings.TERMS.title), stringResource(R.string.about_legal_view), colors, onTermsClick)
         }
 
-        AboutCard(stringResource(AboutSettings.COMMUNITY.title), colors) {
-            Text(
-                stringResource(R.string.about_community_discord_text),
-                color = colors.onSurface,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                modifier = Modifier.padding(bottom = 10.dp)
-            )
-            AboutLinkRow(stringResource(R.string.about_community_discord_label), stringResource(R.string.about_community_discord_url), colors, { onLinkClick(DISCORD_URL) })
-            AboutThinDivider(colors.surfaceVariant)
-            AboutLinkRow(stringResource(R.string.about_community_reddit_label), stringResource(R.string.about_community_reddit_url), colors, { onLinkClick(REDDIT_URL) })
-        }
-
-        AboutCard(stringResource(AboutSettings.CONTACT.title), colors) {
-            AboutLinkRow(stringResource(R.string.about_contact_email_label), stringResource(R.string.about_contact_email), colors, { onLinkClick(CONTACT_EMAIL_URL) })
-        }
-
-        AboutCard(stringResource(R.string.about_section_more_apps), colors) {
-            MoreApps.forEachIndexed { index, app ->
-                if (index > 0) AboutThinDivider(colors.surfaceVariant)
-                AboutStandaloneLink(stringResource(app.name), colors) { onLinkClick(app.url) }
-                Text(
-                    stringResource(app.summary),
-                    color = colors.secondaryText,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
-                )
-            }
-        }
-
         AboutCard(stringResource(R.string.about_section_contributors), colors) {
             Text(
                 stringResource(R.string.about_contributors_text),

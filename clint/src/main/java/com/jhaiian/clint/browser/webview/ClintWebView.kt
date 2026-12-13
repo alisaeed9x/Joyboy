@@ -147,6 +147,7 @@ class ClintWebView(context: Context) : WebView(context) {
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
+        JoyActions.host?.scrolled(this)
         scrollListener?.invoke(t, oldt)
     }
 
@@ -199,6 +200,7 @@ class ClintWebView(context: Context) : WebView(context) {
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (parked) return false
+        JoyActions.host?.touch(this, event)
         val shift = touchObserver?.invoke(event) ?: 0f
         if (shift == 0f) return super.dispatchTouchEvent(event)
         event.offsetLocation(0f, shift)

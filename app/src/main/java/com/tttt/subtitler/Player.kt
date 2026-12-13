@@ -438,7 +438,7 @@ open class PlayerActivity : Activity(), Host {
                     val wantLand = bmp.width >= bmp.height
                     runOnUiThread { try {
                         val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        if (wantLand != isLand && (wantLand || !intent.getBooleanExtra("landscape", false))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                     } catch (_: Throwable) {} }
                 }
             }
@@ -461,7 +461,7 @@ open class PlayerActivity : Activity(), Host {
                     autoRotDone = true
                     val wantLand = w >= hh
                     val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    if (wantLand != isLand && (wantLand || !intent.getBooleanExtra("landscape", false))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                 }
             }
             ytBusy(false)
@@ -6571,13 +6571,14 @@ open class PlayerActivity : Activity(), Host {
             val wantLand: Boolean? = when {
                 intent.getBooleanExtra("pip", false) -> null
                 intent.getBooleanExtra("handoff", false) -> YtHandoff.peek()?.videoSize?.let { vs -> if (vs.width > 0 && vs.height > 0) vs.width * vs.pixelWidthHeightRatio >= vs.height else null }
+                localShapeIsLand() != null -> localShapeIsLand()
                 intent.getBooleanExtra("landscape", false) -> true
                 else -> null
             }
             if (wantLand != null) {
                 // (v1854) autoRotDone معناه «الاتجاه معروف». لو جاي من extra landscape من مسار مش متأكد منه، نسيب onVideoSizeChanged يصحّح (بورتريه كان بيفتح لاندسكيب)
                 val sizeKnown = intent.getBooleanExtra("handoff", false) && YtHandoff.peek()?.videoSize?.let { vs -> vs.width > 0 && vs.height > 0 } == true
-                if (sizeKnown || !intent.getBooleanExtra("landscape", false)) autoRotDone = true
+                if (sizeKnown || localShapeIsLand() != null || !intent.getBooleanExtra("landscape", false)) autoRotDone = true
                 val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 if (wantLand != isLand) { rotLaunch = true; requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT }
             }
@@ -8030,7 +8031,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1347) أنيميشن التمدد من القايمة اتلغى بالكامل (بطلب علي): الفتح فوري
         // فيديو اتفتح من فولدرات الجهاز: يشتغل لاندسكيب مباشرة زي MX Player
         // الاتجاه الأولي من شكل الفيديو (من المكتبة) — وبعدها بيتصحح لوحده أول ما الأبعاد الحقيقية تظهر (onVideoSizeChanged)
-        if (intent.getBooleanExtra("landscape", false) && resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (intent.getBooleanExtra("landscape", false) && localShapeIsLand() != false && resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         videoBox.addOnLayoutChangeListener { _, l, t, r, bt, ol, ot, orr, ob -> if (r - l != orr - ol || bt - t != ob - ot) applyFit(sv, videoBox) }
 
         buildPlayer()
@@ -8433,7 +8434,7 @@ open class PlayerActivity : Activity(), Host {
                         autoRotDone = true
                         val wantLand = v.width >= v.height
                         val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        if (wantLand != isLand && (wantLand || !intent.getBooleanExtra("landscape", false))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                     }
                 }
             }
@@ -9245,6 +9246,27 @@ open class PlayerActivity : Activity(), Host {
         return p.first.getOrNull(p.second + 1) != null || (wrapOn() && p.first.size > 1)   // (v531) + اللفّ لأول فيديو
     }
     private var userRot = false
+    private var shapeKey: Uri? = null
+    private var shapeLand: Boolean? = null
+    /** شكل الفيديو المحلي من بياناته (مع دوران التصوير): true عريض · false طولي · null مش معروف (لينك/تلفزيون/فشل). */
+    private fun localShapeIsLand(): Boolean? {
+        val u = intent?.data ?: return null
+        if (u.scheme != "content" && u.scheme != "file") return null
+        if (DeviceUi.forcesLandscape(this)) return null
+        if (u == shapeKey) return shapeLand
+        shapeKey = u; shapeLand = null
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(this, u)
+            fun n(k: Int) = r.extractMetadata(k)?.toIntOrNull() ?: 0
+            val w = n(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+            val hh = n(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+            val rot = n(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+            if (w > 0 && hh > 0) shapeLand = if (rot == 90 || rot == 270) hh >= w else w >= hh
+        } catch (e: Throwable) { LogStore.err("Player:shape", e) }
+        finally { try { r.release() } catch (_: Throwable) {} }
+        return shapeLand
+    }
     private var autoRotDone = false
     private val ytPage: Boolean by lazy {
         intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this) && !remote && intent.getStringExtra("ytid")?.length == 11

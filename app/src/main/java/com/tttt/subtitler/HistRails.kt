@@ -337,7 +337,7 @@ object HistRails {
             try {
                 val navBar = BottomNav(act, ui, th, BottomNav.HIST, false) { i -> try { dlg.dismiss() } catch (_: Throwable) {}; onNav(i) }
                 navBar.onHist = { try { dlg.dismiss() } catch (_: Throwable) {} }
-                root.addView(navBar.view, LinearLayout.LayoutParams(-1, -2))
+                root.addView(MtFloat.capsule(act, th, ui, navBar), LinearLayout.LayoutParams(-1, -2))
             } catch (e: Throwable) { LogStore.err("Hist:bar", e) }
         }
         dlg.setContentView(root)

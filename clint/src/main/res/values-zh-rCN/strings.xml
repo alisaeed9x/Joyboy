@@ -389,7 +389,6 @@
     <string name="support_clint_summary">帮助 Joyboy 浏览器永久保持免费。欢迎向 Joyboy 浏览器开发者提供赞助。</string>
     <string name="support_clint_view_supporters_title">查看赞助者名单</string>
     <string name="support_clint_view_supporters_summary">查看所有支持 Joyboy 浏览器开发的赞助者</string>
-    <string name="support_clint_markdown">## 帮助 Clint 永久保持免费 💜\n\nClint 是一项独立的开源项目，由独立开发者倾力打造。我们坚信每个人都应享有零广告、零付费墙、无功能锁定的高自定义浏览体验。\n\n您的赞助将直接用于支持项目的持续开发、日常维护以及未来功能演进。无论金额大小，每一份支持都弥足珍贵，推助 Clint 走得更远。\n\nClint 将始终保持免费。感谢您伴随我们一同前行。💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">默认浏览器</string>
     <string name="default_browser_none">无</string>
     <string name="look_and_feel">外观与主题</string>

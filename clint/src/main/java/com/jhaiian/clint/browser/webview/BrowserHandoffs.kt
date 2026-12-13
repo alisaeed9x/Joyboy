@@ -1,6 +1,9 @@
 package com.jhaiian.clint.browser.webview
 
+import android.app.Activity
 import android.content.Context
+import android.view.MotionEvent
+import android.webkit.WebView
 
 /** (v1912) حجب الإعلانات والبوب-أب بقايمة Joyboy (المالك في :app) */
 object AdHandoff {
@@ -20,4 +23,24 @@ object LinkHandoff {
 
     @Volatile
     var router: Router? = null
+}
+
+/** أزرار Joyboy جوه المتصفح (طوارئ · مرآة التلفزيون · الداتا · إرسال فيديو) — المالك في :app */
+object JoyActions {
+    interface Host {
+        fun tvConnected(): Boolean
+        fun mirrorOn(): Boolean
+        fun toggleMirror(web: WebView)
+        fun nav(web: WebView, url: String)
+        fun pageDone(url: String)
+        fun scrolled(web: WebView)
+        fun touch(web: WebView, event: MotionEvent)
+        fun emergency(context: Context)
+        fun cast(activity: Activity, url: String, title: String, headers: Map<String, String>): Boolean
+        fun usage(): String
+        fun openUsage(activity: Activity)
+    }
+
+    @Volatile
+    var host: Host? = null
 }

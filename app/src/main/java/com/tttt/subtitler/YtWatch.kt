@@ -907,6 +907,7 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
     private fun playPick(pick: YtPick, autoplay: Boolean, seekMs: Long) {
         lastPick = pick; curPick = pick
         releasePlayer(false)
+        vw = 0; vh = 0   // أبعاد الفيديو اللي فات مابتحكمش على الجديد؛ لحد ما تتعرف التكبير بيبقى عرضي
         try {
             val f = DefaultHttpDataSource.Factory().setUserAgent(pick.ua)
                 .setDefaultRequestProperties(mapOf("Referer" to "https://www.youtube.com/")).setAllowCrossProtocolRedirects(true)

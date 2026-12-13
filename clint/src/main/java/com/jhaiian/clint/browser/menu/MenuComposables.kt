@@ -45,6 +45,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -95,6 +98,9 @@ import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.profiles.WebProfiles
+import com.jhaiian.clint.browser.joyMenuAvailable
+import com.jhaiian.clint.browser.joyMirrorEntryVisible
+import com.jhaiian.clint.browser.joyMirrorOn
 
 @Composable
 internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modifier) {
@@ -385,7 +391,14 @@ private fun BrowserMenuContent(
     val layout = snapshot.layout
     val grid = layout.itemsIn(MenuSection.GRID).mapNotNull { menuEntryFor(it, snapshot, actions) }
     val toggles = layout.itemsIn(MenuSection.TOGGLES).mapNotNull { menuEntryFor(it, snapshot, actions) }
-    val list = layout.itemsIn(MenuSection.LIST).mapNotNull { menuEntryFor(it, snapshot, actions) }
+    val baseList = layout.itemsIn(MenuSection.LIST).mapNotNull { menuEntryFor(it, snapshot, actions) }
+    // بنود Joyboy الاحتياطية (نفس الأزرار العايمة): مش بتظهر في معاينة التخصيص.
+    val joyEntries = if (preview || !joyMenuAvailable()) emptyList<MenuEntryUi>() else buildList<MenuEntryUi> {
+        add(MenuEntryUi(null, Icons.Filled.PlayArrow, "افتح الفيديو في مشغّل Joyboy", enabled = snapshot.isWebPage, onClick = actions.onJoyPlay))
+        if (joyMirrorEntryVisible()) add(MenuEntryUi(null, Icons.Filled.Tv, "مرآة المتصفح على التلفزيون", checked = joyMirrorOn(), onClick = actions.onJoyMirror))
+        add(MenuEntryUi(null, Icons.Filled.Warning, "طوارئ: غطّي الصفحة وامسح السجل", onClick = actions.onJoyPanic))
+    }
+    val list = baseList + joyEntries
     if (popup) {
         PopupMenuLayout(snapshot, actions, grid, toggles, list, modifier)
     } else {

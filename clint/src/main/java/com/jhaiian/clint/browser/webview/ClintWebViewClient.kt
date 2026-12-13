@@ -168,11 +168,13 @@ class ClintWebViewClient(
             it.translator.onPageFinished(url)
             it.detectManifest(url)
         }
+        if (isActive()) JoyActions.host?.pageDone(url)
         if (isActive()) onPageFinishedCallback(url) else view.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
     }
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
         super.doUpdateVisitedHistory(view, url, isReload)
+        if (isActive()) JoyActions.host?.nav(view, url)
         val changed = cachedPageUrl?.substringBefore('#') != url.substringBefore('#')
         cachedPageUrl = url
         quiverGuardPageUrl = url

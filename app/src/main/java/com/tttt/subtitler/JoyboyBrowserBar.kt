@@ -25,7 +25,8 @@ internal object JoyboyBrowserBar {
             null
         } else {
             val th = Themes.current()
-            BottomNav(app, Ui(app, th), th, BROWSER_TAB, false) { i -> app.browserNavPick(i) }.view
+            val ui = Ui(app, th)
+            MtFloat.capsule(app, th, ui, BottomNav(app, ui, th, BROWSER_TAB, false) { i -> app.browserNavPick(i) })
         }
     } catch (t: Throwable) {
         LogStore.err("joyboyBar", t)

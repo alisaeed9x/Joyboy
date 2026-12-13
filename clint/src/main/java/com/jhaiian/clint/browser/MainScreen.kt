@@ -155,6 +155,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         activity.updateMainContentInsets()
     }
 
+    // الصفحة بتكمّل تحت كبسولة Joyboy العايمة (زي باقي التبويبات)؛ الأزرار العايمة فاضلة فوقها بـcontentPaddingBottomPx.
+    val pageBottomPx = (state.contentPaddingBottomPx - state.appBarHandoffPx).coerceAtLeast(0)
+
     val framelessThemeColor = state.framelessThemeColor
     Box(modifier = Modifier.fillMaxSize().background(if (framelessThemeColor != null) Color(framelessThemeColor) else colors.surface)) {
 
@@ -164,7 +167,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             update = { view ->
                 val findTop = if (state.find.open && state.find.barAtTop) state.find.barHeightPx else 0
                 val findBottom = if (state.find.open && !state.find.barAtTop) state.find.barHeightPx else 0
-                view.setPadding(0, state.contentPaddingTopPx + findTop, 0, maxOf(state.contentPaddingBottomPx, state.imeInsetPx) + findBottom)
+                view.setPadding(0, state.contentPaddingTopPx + findTop, 0, maxOf(pageBottomPx, state.imeInsetPx) + findBottom)
             }
         )
 
@@ -176,7 +179,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     .fillMaxSize()
                     .padding(
                         top = with(density) { state.contentPaddingTopPx.toDp() },
-                        bottom = with(density) { state.contentPaddingBottomPx.toDp() }
+                        bottom = with(density) { pageBottomPx.toDp() }
                     )
             )
         }
@@ -196,6 +199,12 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             state = state,
             visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
             modifier = Modifier.align(Alignment.BottomEnd)
+        )
+
+        JoyBrowserActions(
+            activity = activity,
+            state = state,
+            visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen
         )
 
         // (v1911) بار Joyboy السفلي جوه تبويب المتصفح: بيتحط فوق حافة نظام الأندرويد، وارتفاعه بيتزوّد
@@ -376,6 +385,8 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
             VideoPlayerOverlay(state.video, remember { activity.videoPlayerController() })
         }
+        // ▶ فوق طبقة ملء الشاشة (عشان زرار الصفحة العايم بيتغطّى فيها)
+        JoyFullscreenPlay(activity, visible = state.isFullscreen && !state.video.inPip)
 
         AnimatedVisibility(
             visible = tabSwitcherOpen,

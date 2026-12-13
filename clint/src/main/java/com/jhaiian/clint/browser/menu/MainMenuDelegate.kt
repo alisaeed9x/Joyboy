@@ -6,6 +6,9 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.bookmarks.BookmarkManager
 import com.jhaiian.clint.bookmarks.BookmarksActivity
 import com.jhaiian.clint.browser.MainActivity
+import com.jhaiian.clint.browser.joyPlayPageVideo
+import com.jhaiian.clint.browser.joyStartPanic
+import com.jhaiian.clint.browser.joyToggleMirror
 import com.jhaiian.clint.browser.delegates.applyDataSaverSiteState
 import com.jhaiian.clint.browser.delegates.exitClint
 import com.jhaiian.clint.browser.delegates.navGoBack
@@ -134,6 +137,9 @@ internal class BrowserMenuActions(
     val onOpenTranslationSettings: () -> Unit = {},
     val onSiteInfo: () -> Unit = {},
     val onCustomize: () -> Unit = {},
+    val onJoyPlay: () -> Unit = {},
+    val onJoyPanic: () -> Unit = {},
+    val onJoyMirror: () -> Unit = {},
     val onExit: () -> Unit = {}
 )
 
@@ -247,6 +253,9 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onOpenTranslationSettings = { dismiss(); openTranslationSettings() },
     onSiteInfo = { dismiss(); openSiteInfo() },
     onCustomize = { dismiss(); startActivity(Intent(this, MenuCustomizationActivity::class.java)) },
+    onJoyPlay = { dismiss(); joyPlayPageVideo(pausePage = uiState.isFullscreen) },
+    onJoyPanic = { dismiss(); joyStartPanic() },
+    onJoyMirror = { dismiss(); joyToggleMirror() },
     onExit = { dismiss(); exitClint() }
 )
 
