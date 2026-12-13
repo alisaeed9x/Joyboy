@@ -71,30 +71,7 @@ internal object ClintDownloadBridge {
         // (v1911) شريط Joyboy السفلي بيظهر جوه تبويب المتصفح
         try { JoyboyBrowserBar.install() } catch (t: Throwable) { LogStore.err("clintNavBar", t) }
 
-        DownloadHandoff.sink = DownloadHandoff.Sink { ctx, url, name, mime, ua, ref, ck, _, headers, audio, hls, height ->
-            try {
-                if (hls) startHls(ctx.applicationContext, url, name, ua, ref, ck, headers, audio, height)
-                else DmTasks.start(ctx.applicationContext, url, name, mime.ifBlank { null }, ua, ck.ifBlank { null }, ref)
-                true
-            } catch (t: Throwable) {
-                LogStore.err("clintDl", t)
-                false
-            }
-        }
-        // (v1912) تحميل blob (ملف متولّد جوه الصفحة) يظهر في مركز التحميلات
-        DownloadHandoff.blobSink = DownloadHandoff.BlobSink { ctx, blob, name, mime ->
-            try {
-                val app = ctx.applicationContext
-                TaskCenter.add(app, "download", "⬇ $name") { t ->
-                    t.outPath = Downloader.publishFile(app, blob, name, mime.ifBlank { "application/octet-stream" })
-                    Downloader.takeLastOut()?.let { t.outUri = it.first; t.mime = it.second }
-                }
-                true
-            } catch (t: Throwable) {
-                LogStore.err("clintBlob", t)
-                false
-            }
-        }
+        // (v1933) تحميلات المتصفح بتروح لمدير تنزيل Clint نفسه
         // (v1912) الإعلانات والبوب-أب بقايمة Joyboy · يوتيوب يتفتح عندنا
         val adInit = java.util.concurrent.atomic.AtomicBoolean(false)
         AdHandoff.blocker = AdHandoff.Blocker { ctx, url ->
