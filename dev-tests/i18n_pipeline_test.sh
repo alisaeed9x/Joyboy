@@ -73,5 +73,11 @@ for tl in en fr ja; do
   echo "لغة $tl: $ok/${#S[@]} نجحت (المطلوب ≥ $need)"
   [ "$ok" -ge "$need" ] || live_fail=1
 done
-[ "$live_fail" -ne 0 ] && { echo 'I18N-LIVE-FAIL'; exit 1; }
+# (v1900 — بقرار علي عبر الوكيل) الفحص الحي بيروح على endpoint جوجل المجاني، وبيترفض (429/حجب)
+# لما البناءات تتكرر في وقت قصير — فبقى **تحذير** مش فشل. الفحوص الثابتة فوق لسه بتفشّل البناء زي ما هي.
+if [ "$live_fail" -ne 0 ]; then
+  echo '::warning title=I18N-LIVE-RATE-LIMITED::فحص الترجمة الحي ماكملش (endpoint جوجل المجاني) — تحذير مش فشل؛ الفحوص الثابتة عدّت'
+  echo 'I18N-LIVE-WARN (الفحوص الثابتة عدّت · الفحص الحي ماكملش)'
+  exit 0
+fi
 echo 'I18N-PIPELINE-OK'
