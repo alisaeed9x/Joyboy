@@ -84,6 +84,7 @@ fun MediaCaptureDialog(
 
     var previewMedia by remember { mutableStateOf<DetectedMedia?>(null) }
     var selectionMode by remember { mutableStateOf(false) }
+    var action by remember { mutableStateOf<String?>(null) }   // (v1919) null = لسه ما اخترتش «تشغيل/تنزيل» · "play" · "dl"
     val selected = remember { mutableStateListOf<String>() }
 
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -220,7 +221,33 @@ fun MediaCaptureDialog(
                     sizeFilter
                 ) { updateFilter(sizeFilter.copy(enabled = false)) }
             } else {
-                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = 8.dp)) {
+                val showChooser = action == null && !selectionMode && videoOptions.isNotEmpty()
+                val playJoy: (MediaCaptureOption) -> Unit = { o ->
+                    onPreviewMediaStarted()
+                    VideoPreviewActivity.startDirect(
+                        context = context,
+                        url = o.video.url,
+                        title = o.video.label.orEmpty(),
+                        userAgent = mediaCaptureHeader(o.video, "User-Agent"),
+                        referer = mediaCaptureHeader(o.video, "Referer").ifBlank { o.video.pageUrl },
+                        cookies = mediaCaptureCookies(o.video),
+                        pageUrl = o.video.pageUrl,
+                        audioUrl = o.audio?.url.orEmpty()
+                    )
+                }
+                val download1: (MediaCaptureOption) -> Unit = { o -> onDownload(o.video, o.audio, detectedItems, optionEstimatedBytes(o), null) }
+                if (showChooser) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { if (videoOptions.size == 1) playJoy(videoOptions[0]) else action = "play" }, modifier = Modifier.fillMaxWidth()) { Text("▶  تشغيل في Joyboy", fontSize = 16.sp) }
+                        Button(onClick = { if (videoOptions.size == 1) download1(videoOptions[0]) else action = "dl" }, modifier = Modifier.fillMaxWidth()) { Text("⬇  تنزيل", fontSize = 16.sp) }
+                    }
+                } else if (action != null) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (action == "play") "اختار الجودة اللي تشغّلها" else "اختار الجودة اللي تنزّلها", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { action = null }) { Text("رجوع") }
+                    }
+                }
+                if (!showChooser) LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = 8.dp)) {
                     if (videoOptions.isNotEmpty()) {
                         item(key = "header_video") { MediaCaptureSectionHeader(stringResource(R.string.media_capture_section_video)) }
                         items(videoOptions, key = { it.key }) { option ->
@@ -270,7 +297,7 @@ fun MediaCaptureDialog(
                                         listOfNotNull(media.id, option.audio?.id)
                                     )
                                 }
-                            ) { estimatedBytes, containerExt -> onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
+                            ) { estimatedBytes, containerExt -> if (action == "play") playJoy(option) else onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
                     if (audio.isNotEmpty()) {
