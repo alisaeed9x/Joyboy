@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Badge
@@ -52,7 +54,9 @@ internal fun MediaCaptureFab(
         visible = visible && state.isMediaCaptureEnabled,
         enter = fadeIn() + scaleIn(initialScale = 0.6f),
         exit = fadeOut() + scaleOut(targetScale = 0.6f),
-        modifier = modifier.padding(end = 16.dp, bottom = with(density) { bottomPx.toDp() } + 88.dp)
+        // (v1909 — سكرين شوت علي) الزرار كان مربّع بكورنر 16dp (شكل FloatingActionButton الافتراضي) وبيلمس
+        // زرار التحميل الكبير اللي تحته. بقى دايرة زي باقي أزرار Joyboy، واترفع فوق بفاصل واضح (48dp + 96dp).
+        modifier = modifier.padding(end = 16.dp, bottom = with(density) { bottomPx.toDp() } + 96.dp)
     ) {
         BadgedBox(
             badge = {
@@ -61,6 +65,8 @@ internal fun MediaCaptureFab(
         ) {
             FloatingActionButton(
                 onClick = { activity.mountMediaCaptureDialog() },
+                shape = CircleShape,
+                modifier = Modifier.size(48.dp),
                 containerColor = colors.buttonBackground,
                 contentColor = colors.buttonIconTint
             ) {
