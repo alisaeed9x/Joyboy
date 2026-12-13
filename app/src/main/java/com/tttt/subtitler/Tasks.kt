@@ -195,36 +195,7 @@ object TaskCenter {
 
     /** (v1718) بناء شغل تحميل من مصدره المحفوظ (spec JSON) — تحميلات المتصفح بس (dm/job)؛ أي حاجة تانية بترجع null.
      *  بيستخدمه TaskStore.resume (بعد إعادة الفتح) وسجل التحميلات (🔁 إعادة لمهمة مش في القايمة). */
-    fun rebuildDl(app: Context, spec: String): ((TaskItem) -> Unit)? {
-        return try {
-            val o = JSONObject(spec)
-            when (o.optString("k2")) {
-                "dm" -> {
-                    val url = o.optString("url"); if (url.isBlank()) return null
-                    DmTasks.workOf(app.applicationContext, url, o.optString("name").ifBlank { "download" }, o.optString("mime").ifBlank { null }, o.optString("ua"), o.optString("cookie").ifBlank { null }, o.optString("referer"))
-                }
-                "job" -> {
-                    val url = o.optString("url"); if (url.isBlank()) return null
-                    val hd = HashMap<String, String>()
-                    val hj = o.optJSONObject("headers")
-                    if (hj != null) { val ks = hj.keys(); while (ks.hasNext()) { val k = ks.next(); hd[k] = hj.optString(k) } }
-                    val job = Downloader.Job(o.optString("name").ifBlank { "download" }, url, o.optString("audio").ifBlank { null }, o.optBoolean("hls"), o.optInt("targetH", 1), hd, o.optBoolean("audioOnly"))
-                    val appc = app.applicationContext
-                    val w: (TaskItem) -> Unit = { t ->
-                        job.ctl.cancelled = false; job.ctl.paused = false
-                        job.ctl.ext = { t.cancelled }
-                        t.onCancel = { job.ctl.cancelled = true }
-                        t.onPause = { p -> job.ctl.paused = p }
-                        val res = Downloader.run(appc, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; changed() }
-                        if (!res.first) throw java.io.IOException(res.second)
-                        t.msg = ""; t.outPath = res.second
-                    }
-                    w
-                }
-                else -> null
-            }
-        } catch (_: Throwable) { null }
-    }
+    fun rebuildDl(app: Context, spec: String): ((TaskItem) -> Unit)? = null
 
     /** (v147) ⏸ إيقاف مؤقت / ▶ استكمال: التحميل بيستكمل من نفس المكان؛ باقي المهام (ترميز) مفيهاش استكمال فبتتوقف وتبدأ من الأول لما تكمّل.
      *  (v819) ▶ على مهمة فاشلة/موقوفة (⏹) = كمّل من الملف الجزئي */
@@ -286,7 +257,6 @@ object TaskStore {
         if (resumed) return
         resumed = true
         val app = ctx.applicationContext
-        SegDl.sweep(app)   // (v819) مخلفات الكاش القديمة + تحميلات ناقصة عدّى عليها 3 أيام
         // (v1718) رجّع التحميلات المحفوظة كمهام «واقفة» — المستخدم يكمّل أي واحدة بـ ▶ من الأول (مهام من غير spec مش بتتخزن أصلًا)
         try {
             val txt = try { file(app).readText() } catch (_: Throwable) { "" }

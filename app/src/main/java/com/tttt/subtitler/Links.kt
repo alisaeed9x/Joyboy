@@ -86,13 +86,7 @@ object Links {
     }
 
     fun download(act: Activity, u: String, title: String = "") {
-        try {
-            val name = android.webkit.URLUtil.guessFileName(u, null, null)
-            val ua = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-            val ck = try { android.webkit.CookieManager.getInstance().getCookie(u) } catch (_: Throwable) { null }
-            DmTasks.start(act.applicationContext, u, name, null, ua, ck, "")
-            Notice.show(act, "⬇ اتضاف للتحميل — تابعه من المهام: " + name, 2600L)
-        } catch (e: Throwable) { LogStore.err("Links:dl", e); Notice.show(act, "التحميل فشل", 2600L) }
+        Notice.show(act, "التحميل اتشال من التطبيق", 2600L)
     }
 
     /** (v518) يبعت اللينك للتلفزيون المقترن (يوصّل لو مش متصل) ويشتغل هناك */
