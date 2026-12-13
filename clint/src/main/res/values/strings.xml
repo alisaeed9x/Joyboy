@@ -3099,7 +3099,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Shades of a single color that matches your theme</string>
     <string name="accessibility_keep_image_colors_title">Keep image colors</string>
     <string name="accessibility_keep_image_colors_summary">Images and videos keep their original colors while a website color mode is on</string>
-    <string name="lucky_play_with">Play with Lucky</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Watch it in Lucky</string>
     <string name="lucky_prompt_intro">Lucky is a free video player from the same developer as Joyboy, made to work hand in hand with it.</string>
     <string name="lucky_feature_formats_title">Plays almost anything</string>

@@ -1,4 +1,5 @@
 package com.jhaiian.clint.browser.sheets
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -58,7 +59,6 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 import android.content.res.Configuration
 import androidx.compose.material.icons.Icons
 import com.jhaiian.clint.lucky.LuckyHandoff
-import com.jhaiian.clint.lucky.luckyIcon
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.theme.ClintColors
 
@@ -159,7 +159,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
                 dismissAnd { activity.onLinkShare(request.url) }
             }
             if (isVideoLink) {
-                LongPressActionRow(luckyIcon(), stringResource(R.string.lucky_play_with)) {
+                LongPressActionRow(Icons.Filled.PlayArrow, stringResource(R.string.lucky_play_with)) {
                     dismissAnd { activity.onLinkPlayWithLucky(request.url, request.linkText) }
                 }
             }

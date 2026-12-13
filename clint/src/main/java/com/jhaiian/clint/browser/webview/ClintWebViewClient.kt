@@ -197,19 +197,11 @@ class ClintWebViewClient(
             return handleCustomScheme(view, uri)
         }
 
-        if (request.isForMainFrame && !request.isRedirect && request.hasGesture() && onLeaveLinkScope(uri.toString())) return true
-
-        // (v1912 — مرحلة 1) قبل أي فتح صفحة: Joyboy بياخد اللينكات اللي هو مالكها (يوتيوب مثلًا)
-        if (request.isForMainFrame && request.hasGesture() && !request.isRedirect &&
-            com.jhaiian.clint.bridge.LinkHandoff.route(
-                com.jhaiian.clint.bridge.LinkHandoff.Request(
-                    context = view.context.applicationContext,
-                    url = uri.toString(),
-                    userGesture = true,
-                    site = "ClintWebViewClient.shouldOverrideUrlLoading"
-                )
-            )
+        if (request.isForMainFrame && !request.isRedirect && request.hasGesture() &&
+            LinkHandoff.router?.route(view.context, uri.toString()) == true
         ) return true
+
+        if (request.isForMainFrame && !request.isRedirect && request.hasGesture() && onLeaveLinkScope(uri.toString())) return true
 
         if (request.isForMainFrame && request.method.equals("GET", ignoreCase = true)) {
             DataSaverCacheMode.prepare(view.context.applicationContext, prefs, view, uri.toString(), isIncognito())
@@ -504,6 +496,11 @@ class ClintWebViewClient(
         }
 
         DataSaverRequestFilter.intercept(view.context.applicationContext, prefs, request, cachedPageUrl)?.let { return it }
+
+        // (v1912) قايمة إعلانات Joyboy قبل Quiver (الصفحة الرئيسية نفسها مابتتحجبش)
+        if (!request.isForMainFrame && AdHandoff.blocker?.isBlocked(view.context.applicationContext, request.url.toString()) == true) {
+            return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+        }
 
         val quiverGuardEnabled = prefs.getBoolean(QuiverGuardWebIntegration.PREF_ENABLED, false)
         if (quiverGuardEnabled) {

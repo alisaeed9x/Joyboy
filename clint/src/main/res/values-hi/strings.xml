@@ -3065,7 +3065,7 @@
     <string name="accessibility_color_filter_monochrome_desc">आपकी थीम से मेल खाते एक ही रंग के अलग-अलग शेड</string>
     <string name="accessibility_keep_image_colors_title">इमेज के रंग बनाए रखें</string>
     <string name="accessibility_keep_image_colors_summary">वेबसाइट कलर मोड चालू होने पर भी इमेज और वीडियो अपने असली रंगों में दिखेंगे</string>
-    <string name="lucky_play_with">Lucky में चलाएं</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Lucky में देखें</string>
     <string name="lucky_prompt_intro">Lucky एक मुफ़्त वीडियो प्लेयर है, जिसे Joyboy बनाने वाले डेवलपर ने ही बनाया है, ताकि दोनों साथ मिलकर काम करें।</string>
     <string name="lucky_feature_formats_title">लगभग सब कुछ चलाता है</string>

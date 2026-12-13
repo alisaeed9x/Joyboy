@@ -3105,7 +3105,7 @@
     <string name="accessibility_color_filter_monochrome_desc">درجات من لون واحد يتناسب مع مظهرك</string>
     <string name="accessibility_keep_image_colors_title">الإبقاء على ألوان الصور</string>
     <string name="accessibility_keep_image_colors_summary">تحتفظ الصور ومقاطع الفيديو بألوانها الأصلية أثناء تفعيل وضع ألوان المواقع</string>
-    <string name="lucky_play_with">تشغيل في Lucky</string>
+    <string name="lucky_play_with">شاهد</string>
     <string name="lucky_prompt_title">شاهده في Lucky</string>
     <string name="lucky_prompt_intro">‏Lucky مشغّل فيديو مجاني من نفس مطوّر Joyboy، صُمّم ليعمل معه جنبًا إلى جنب.</string>
     <string name="lucky_feature_formats_title">يشغّل كل شيء تقريبًا</string>

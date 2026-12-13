@@ -2981,7 +2981,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Des nuances d\'une seule couleur assortie à votre thème</string>
     <string name="accessibility_keep_image_colors_title">Conserver les couleurs des images</string>
     <string name="accessibility_keep_image_colors_summary">Les images et les vidéos gardent leurs couleurs d\'origine lorsqu\'un mode de couleur est activé</string>
-    <string name="lucky_play_with">Lire avec Lucky</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Regarder dans Lucky</string>
     <string name="lucky_prompt_intro">Lucky est un lecteur vidéo gratuit du même développeur que Joyboy, conçu pour fonctionner main dans la main avec lui.</string>
     <string name="lucky_feature_formats_title">Lit presque tout</string>

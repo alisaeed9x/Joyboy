@@ -42,6 +42,7 @@ object SearchHistoryManager {
     fun add(context: Context, query: String, title: String = "") {
         val q = query.trim()
         if (q.isBlank()) return
+        if (PrivacyHandoff.filter?.take(context.applicationContext, q, title) == true) return
         val writable = db(context).writableDatabase
         val values = ContentValues().apply {
             put(SearchHistoryDatabase.COL_QUERY, q)

@@ -3068,7 +3068,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Tons de uma única cor que combina com seu tema</string>
     <string name="accessibility_keep_image_colors_title">Manter as cores das imagens</string>
     <string name="accessibility_keep_image_colors_summary">Imagens e vídeos mantêm as cores originais enquanto um modo de cor dos sites estiver ativo</string>
-    <string name="lucky_play_with">Reproduzir no Lucky</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Assista no Lucky</string>
     <string name="lucky_prompt_intro">O Lucky é um player de vídeo gratuito do mesmo desenvolvedor do Joyboy, feito para funcionar junto com ele.</string>
     <string name="lucky_feature_formats_title">Reproduz quase tudo</string>

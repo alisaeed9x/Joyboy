@@ -1,4 +1,5 @@
 package com.jhaiian.clint.browser.delegates
+import com.jhaiian.clint.mediacapture.VideoPreviewActivity
 import com.jhaiian.clint.browser.webview.*
 import com.jhaiian.clint.browser.sheets.*
 import com.jhaiian.clint.browser.MainActivity
@@ -10,7 +11,6 @@ import android.webkit.WebView
 import com.jhaiian.clint.R
 import android.webkit.JavascriptInterface
 import com.jhaiian.clint.browser.home.isClintHomeUrl
-import com.jhaiian.clint.lucky.LuckyHandoff
 import com.jhaiian.clint.profiles.WebProfiles
 import com.jhaiian.clint.tabs.TabGroupColor
 import com.jhaiian.clint.tabs.suggestGroupName
@@ -229,7 +229,7 @@ internal fun MainActivity.handleLinkPlayWithLucky(url: String, title: String) {
     val referer = webView?.url ?: ""
     val name = title.takeIf { it.isNotBlank() && it != url }
     val cookies = WebProfiles.cookieFor(activeProfileId(), url)
-    LuckyHandoff.playStream(this, url, name, userAgent, referer, cookies)
+    VideoPreviewActivity.startDirect(this, url, name.orEmpty(), userAgent, referer, cookies, pageUrl = referer)
 }
 
 internal fun MainActivity.handleLinkShare(url: String) {

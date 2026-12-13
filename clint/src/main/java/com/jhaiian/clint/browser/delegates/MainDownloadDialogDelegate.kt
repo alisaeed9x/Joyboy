@@ -27,7 +27,6 @@ import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.downloads.DownloadFileHelper
 import com.jhaiian.clint.downloads.mega.MegaLink
 import com.jhaiian.clint.downloads.sendToExternalDownloadManager
-import com.jhaiian.clint.lucky.LuckyHandoff
 import java.io.File
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.downloads.DownloadManagerAppIds
@@ -109,7 +108,6 @@ internal fun <T> T.mountLinkDownloadDialog(
         initialSpeedLimitAmount = prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT],
         initialSpeedLimitUnit = prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT],
         onPlay = { name -> VideoPreviewActivity.startDirect(this, url, name, userAgent, referer, cookies) },
-        onPlayWithLucky = { name -> LuckyHandoff.playStream(this, url, name, userAgent, referer, cookies) },
         onSubmit = onSubmit
     )
 }

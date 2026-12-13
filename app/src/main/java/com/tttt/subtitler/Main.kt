@@ -155,7 +155,6 @@ class MainActivity : Activity() {
         TabNav.pendingMain = null   // (v973)
         val t0Boot = android.os.SystemClock.uptimeMillis()   // (v834) قياس زمن onCreate + بداية عدّ السبلاش
         if (b == null) NetUse.relaunch() else NetUse.init()   // (v1860 — بند ٢١) عدّاد الجلسة بيتصفّر مع كل فتحة للبرنامج
-        try { ClintDownloadBridge.install() } catch (t: Throwable) { LogStore.err("Main:clintDlBridge", t) }
         live = this   // (v1911) شريط المتصفح بياخد نسخة الشاشة الحيّة   // (v1891) تحميلات المتصفح ← مركز تحميلات Joyboy
         NetGate.apply(this)
         // (v834) NetLedger/NetLog بيقروا ملفات JSON (لحد 45 يوم) ويركّبوا ProxySelector: ما ينفعش يعطّلوا أول رسمة — خيط خلفي

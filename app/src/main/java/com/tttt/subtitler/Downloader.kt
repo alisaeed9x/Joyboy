@@ -421,6 +421,9 @@ object Downloader {
     /** (v472) آخر ملف اتحفظ على الخيط ده (uri + mime) — صفحة المهام بتفتحه بدوسة بعد ما التحميل يخلص */
     private val lastOut = ThreadLocal<Pair<android.net.Uri, String>?>()
     fun takeLastOut(): Pair<android.net.Uri, String>? { val x = lastOut.get(); lastOut.set(null); return x }
+    /** (v1912) حفظ ملف جاهز في التنزيلات (blob المتصفح) */
+    fun publishFile(ctx: Context, f: File, display: String, mime: String): String = publish(ctx, f, safeName(display), mime)
+
     private fun publish(ctx: Context, f: File, display: String, mime: String): String {
         lastOut.set(null)
         if (Build.VERSION.SDK_INT >= 29) {

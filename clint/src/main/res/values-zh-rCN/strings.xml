@@ -2952,7 +2952,7 @@
     <string name="accessibility_color_filter_monochrome_desc">使用与主题相配的单一颜色的不同深浅</string>
     <string name="accessibility_keep_image_colors_title">保留图片颜色</string>
     <string name="accessibility_keep_image_colors_summary">开启网站颜色模式时，图片和视频仍显示原始颜色</string>
-    <string name="lucky_play_with">用 Lucky 播放</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">在 Lucky 中观看</string>
     <string name="lucky_prompt_intro">Lucky 是与 Joyboy 同一位开发者打造的免费视频播放器，两者可以无缝配合。</string>
     <string name="lucky_feature_formats_title">几乎什么都能播</string>

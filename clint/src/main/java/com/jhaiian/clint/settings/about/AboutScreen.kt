@@ -199,8 +199,6 @@ fun AboutScreen(
 
         AboutCard(stringResource(R.string.about_section_about), colors) {
             Text(stringResource(R.string.about_description), color = colors.onSurface, fontSize = 14.sp, lineHeight = 21.sp)
-            AboutThinDivider(colors.surfaceVariant)
-            AboutLinkRow(stringResource(R.string.about_created_by), stringResource(R.string.about_linktree_url), colors, { onLinkClick(AUTHOR_URL) })
         }
 
         AboutCard(stringResource(AboutSettings.VERSION.title), colors) {
