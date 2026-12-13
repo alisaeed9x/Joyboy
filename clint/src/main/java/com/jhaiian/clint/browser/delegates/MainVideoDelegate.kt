@@ -490,9 +490,6 @@ private fun MainActivity.updateCaptureTrackOptions() {
 }
 
 private fun MainActivity.handOffToNativePlayer(videoId: String, audioId: String?, autoQuality: Boolean) {
-    // (v1912 — مرحلة 1) المسار ده لسه بيروح لواجهة المعاينة بتاعة Clint لأن معرّف الفيديو بيتحل
-    // جوه الشاشة نفسها. مسجّل هنا عشان يبقى في قايمة اللي يتقفل في المرحلة اللي بعدها.
-    com.jhaiian.clint.bridge.BridgeLog.fallback("PlayHandoff", "MainVideoDelegate.handOffToNativePlayer", "media-id path")
     val tabId = tabManager.activeTab?.id ?: return
     val position = uiState.video.positionMs
     setVideoPaused(true)

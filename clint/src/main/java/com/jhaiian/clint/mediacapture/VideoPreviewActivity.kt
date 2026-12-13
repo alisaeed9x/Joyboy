@@ -125,22 +125,6 @@ class VideoPreviewActivity : ClintActivity() {
             autoTranslate: Boolean = false,
             pageUrl: String = ""
         ) {
-            // (v1912 — مرحلة 1) القرار بقى على جسر التشغيل: لو Joyboy ركّبه بيفتح المشغّل بتاعه،
-            // ولو لأ (جسر مش مركّب) بنرجع لنفس الـintent القديم بعد ما المسار بيتسجّل في BridgeLog.
-            val handed = com.jhaiian.clint.bridge.PlayHandoff.play(
-                com.jhaiian.clint.bridge.PlayHandoff.Request(
-                    context = context,
-                    url = url,
-                    title = title,
-                    userAgent = userAgent,
-                    referer = referer,
-                    cookies = cookies,
-                    pageUrl = pageUrl,
-                    autoTranslate = autoTranslate,
-                    site = "VideoPreviewActivity.startDirect"
-                )
-            )
-            if (handed) return
             // (clint→joyboy) الفيديو الملتقط بيفتح في مشغّل Joyboy مش في مشغّل Clint.
             // بنستخدم اسم الكلاس كنص عشان مفيش اعتماد كومبايل من :clint على :app.
             val joy = Intent().apply {
