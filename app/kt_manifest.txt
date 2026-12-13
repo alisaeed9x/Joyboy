@@ -16,10 +16,9 @@ com/tttt/subtitler/BottomNav.kt
 com/tttt/subtitler/BrSet.kt
 com/tttt/subtitler/BrainCore.kt
 com/tttt/subtitler/BrainRpc.kt
+com/tttt/subtitler/BrowserDl.kt
 com/tttt/subtitler/BrowserOpen.kt
 com/tttt/subtitler/BrowserStore.kt
-com/tttt/subtitler/ClintDownloadBridge.kt
-com/tttt/subtitler/BrowserDl.kt
 com/tttt/subtitler/BtScan.kt
 com/tttt/subtitler/CareApps.kt
 com/tttt/subtitler/CareAppsUi.kt
@@ -41,6 +40,7 @@ com/tttt/subtitler/CastFg.kt
 com/tttt/subtitler/CastServer.kt
 com/tttt/subtitler/Changelog.kt
 com/tttt/subtitler/CheckLog.kt
+com/tttt/subtitler/ClintDownloadBridge.kt
 com/tttt/subtitler/ClipAudio.kt
 com/tttt/subtitler/ClipHistory.kt
 com/tttt/subtitler/ClipOverlay.kt
@@ -179,6 +179,7 @@ com/tttt/subtitler/Main.kt
 com/tttt/subtitler/Marathon.kt
 com/tttt/subtitler/MediaOps.kt
 com/tttt/subtitler/MediaSwitch.kt
+com/tttt/subtitler/MenuFx.kt
 com/tttt/subtitler/MiniDock.kt
 com/tttt/subtitler/MlKitTr.kt
 com/tttt/subtitler/MobileDataGuard.kt

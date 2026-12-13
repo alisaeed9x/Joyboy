@@ -1088,7 +1088,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val pref = YtLang.pref()
             langs.forEachIndexed { i, l -> m.menu.add(0, i, i, (if (l == pref) "✓ " else "") + "🌐 " + YtLang.name(l, false)) }
             m.setOnMenuItemClickListener { mi -> YtLang.setOverride(vi.id, langs[mi.itemId]); open(vi, c.root); true }
-            m.show()
+            MenuFx.show(m)
         }
     }
 
@@ -2169,25 +2169,25 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             cur?.let { st -> st.typeF = typeMode; st.pos = 0; adapter.set(st.list()); lv.setSelection(0); paintCtl(st) }
             true
         }
-        m.show()
+        MenuFx.show(m)
     }
     private fun sortMenu(anchor: View) {
         val m = PopupMenu(act, anchor)
         sortLabels.forEachIndexed { i, l -> m.menu.add(0, i, i, (if (i == sortMode) "✓ " else "") + l) }
         m.setOnMenuItemClickListener { mi -> sortMode = mi.itemId; cur?.let { st -> applyListPrefs(st); adapter.set(st.list()); paintCtl(st) }; true }
-        m.show()
+        MenuFx.show(m)
     }
     private fun durMenu(anchor: View) {
         val m = PopupMenu(act, anchor)
         durLabels.forEachIndexed { i, l -> m.menu.add(0, i, i, (if (i == pendDurF) "✓ " else "") + l) }
         m.setOnMenuItemClickListener { mi -> pendDurF = mi.itemId; cur?.let { st -> st.q?.let { q -> doSearch(q, st.filter) } }; true }
-        m.show()
+        MenuFx.show(m)
     }
     private fun dateMenu(anchor: View) {
         val m = PopupMenu(act, anchor)
         dateLabels.forEachIndexed { i, l -> m.menu.add(0, i, i, (if (i == pendDateF) "✓ " else "") + l) }
         m.setOnMenuItemClickListener { mi -> pendDateF = mi.itemId; cur?.let { st -> st.q?.let { q -> doSearch(q, st.filter) } }; true }
-        m.show()
+        MenuFx.show(m)
     }
     private fun toggleHideSeen() {
         hideSeen = !hideSeen
@@ -2357,7 +2357,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             true
         }
-        m.show()
+        MenuFx.show(m)
     }
 
     // ───────── رسم ─────────
