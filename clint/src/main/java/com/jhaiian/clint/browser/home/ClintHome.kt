@@ -98,7 +98,6 @@ import kotlinx.coroutines.withContext
 import com.jhaiian.clint.browser.menu.onMenuBookmarks
 import com.jhaiian.clint.browser.menu.onMenuDownloads
 import com.jhaiian.clint.browser.menu.onMenuHistory
-import com.jhaiian.clint.browser.menu.onMenuOpenProfiles
 import com.jhaiian.clint.browser.menu.onMenuSettings
 import android.text.TextUtils
 import android.text.format.DateFormat
@@ -415,7 +414,6 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                 HOMEPAGE_ACTION_HISTORY -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuHistory() }
                 HOMEPAGE_ACTION_DOWNLOADS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuDownloads() }
                 HOMEPAGE_ACTION_SETTINGS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuSettings() }
-                HOMEPAGE_ACTION_PROFILES -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuOpenProfiles() }
                 else -> if (isIncognito) {
                     HomeAction(Icons.Filled.Tab, R.string.home_normal_mode) { activity.switchToTabMode(false) }
                 } else {

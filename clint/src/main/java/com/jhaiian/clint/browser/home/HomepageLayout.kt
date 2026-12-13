@@ -67,7 +67,6 @@ const val HOMEPAGE_ACTION_HISTORY = "history"
 const val HOMEPAGE_ACTION_DOWNLOADS = "downloads"
 const val HOMEPAGE_ACTION_MODE = "mode"
 const val HOMEPAGE_ACTION_SETTINGS = "settings"
-const val HOMEPAGE_ACTION_PROFILES = "profiles"
 
 const val HOMEPAGE_BLOCK_SEARCH = "search"
 const val HOMEPAGE_BLOCK_ACTIONS = "actions"
@@ -84,8 +83,7 @@ val HOMEPAGE_ALL_ACTIONS = listOf(
     HOMEPAGE_ACTION_HISTORY,
     HOMEPAGE_ACTION_DOWNLOADS,
     HOMEPAGE_ACTION_MODE,
-    HOMEPAGE_ACTION_SETTINGS,
-    HOMEPAGE_ACTION_PROFILES
+    HOMEPAGE_ACTION_SETTINGS
 )
 
 val HOMEPAGE_DEFAULT_ACTIONS = listOf(
@@ -265,7 +263,6 @@ fun homepageActionIcon(key: String): ImageVector = when (key) {
     HOMEPAGE_ACTION_HISTORY -> Icons.Filled.History
     HOMEPAGE_ACTION_DOWNLOADS -> Icons.Filled.Download
     HOMEPAGE_ACTION_SETTINGS -> Icons.Filled.Settings
-    HOMEPAGE_ACTION_PROFILES -> Icons.Filled.AccountCircle
     else -> Icons.Filled.VisibilityOff
 }
 
@@ -274,7 +271,6 @@ fun homepageActionLabel(key: String): Int = when (key) {
     HOMEPAGE_ACTION_HISTORY -> R.string.menu_history
     HOMEPAGE_ACTION_DOWNLOADS -> R.string.menu_downloads
     HOMEPAGE_ACTION_SETTINGS -> R.string.settings
-    HOMEPAGE_ACTION_PROFILES -> R.string.profiles_title
     else -> R.string.homepage_action_mode
 }
 

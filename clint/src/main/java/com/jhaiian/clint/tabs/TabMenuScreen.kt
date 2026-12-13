@@ -88,7 +88,6 @@ import androidx.compose.foundation.clickable
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import android.content.Intent
 import androidx.preference.PreferenceManager
-import com.jhaiian.clint.profiles.ProfilePickerDialog
 import com.jhaiian.clint.profiles.ProfileRepository
 
 private val GridEdgePadding = 7.dp
