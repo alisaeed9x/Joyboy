@@ -84,11 +84,10 @@ dependencies {
     implementation("com.google.android.material:material:1.14.0")   // (v909) GlassSwitch بيورّث SwitchMaterial؛ :mobile معرّفها implementation فكان :app مش شايف الـsupertype → "Type mismatch CompoundButton" (نفس materialVersion في constants.gradle)   // حركات الـspring
     implementation("com.github.bumptech.glide:glide:5.0.9")
     implementation("com.google.mlkit:translate:17.0.3")   // (v1695 — بموافقة علي ١٠:٢٨م) مترجم ML Kit الأوفلاين — أول dependency جوجل في التطبيق؛ حزم اللغات ~30MB بتتنزّل يدوي من مركز الموديلات (مش مع الـAPK ومش صامت)
-    implementation("com.google.mlkit:text-recognition:16.0.1")   // (v1761 — بطلب علي) قراءة الهاردسب: لاتيني (مدمج)
-    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
-    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
-    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")   // (v1768 — بطلب علي) قراءة PP-OCR (كشف + تعرّف) على الجهاز؛ الموديلات بتتنزّل من مركز الموديلات، والقواميس صغيرة جوه assets
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")   // (v1761 — بطلب علي) قراءة الهاردسب: لاتيني (مدمج)
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-japanese:16.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.1")
     implementation("io.github.peerless2012:ass-kt:0.5.1")   // (v1804 — بموافقة علي ١٠:٠٩ص) libass للهارد سب المستقل — مقاس: +1.54 ميجا arm64 · +1.34 ميجا armeabi-v7a (الـ.so مضغوطة زي باقي المكتبات)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")   // (v327)
     implementation("com.squareup.okhttp3:okhttp:5.4.0")   // (v869) 4.12→5.4 (نفس نسخة PlayTube)   // (v418) WebSocket لـ Edge TTS (دبلجة عربي)

@@ -197,5 +197,6 @@
         <service android:name=".ClipOverlayService" android:exported="false" android:foregroundServiceType="specialUse" android:stopWithTask="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="clipboard_link_overlay"/>
         </service>
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr,ocr_japanese,ocr_korean,ocr_chinese" />
     </application>
 </manifest>

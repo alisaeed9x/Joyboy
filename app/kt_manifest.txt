@@ -82,8 +82,6 @@ com/tttt/subtitler/EngGemQuota.kt
 com/tttt/subtitler/EngGemSettings.kt
 com/tttt/subtitler/EngGroqApi.kt
 com/tttt/subtitler/EngGroqPlug.kt
-com/tttt/subtitler/EngPaddle.kt
-com/tttt/subtitler/EngPaddleRun.kt
 com/tttt/subtitler/EngSenseVoice.kt
 com/tttt/subtitler/EngineApi.kt
 com/tttt/subtitler/EngineBackend.kt
