@@ -21,7 +21,6 @@ import com.jhaiian.clint.util.set
 import com.jhaiian.clint.browser.menu.MenuPrefs
 import com.jhaiian.clint.browser.delegates.PREF_BACK_RETURN_HOME
 import com.jhaiian.clint.browser.webview.WebAppearance
-import com.jhaiian.clint.customtheme.CustomThemesActivity
 import com.jhaiian.clint.settings.menucustomization.MenuCustomizationActivity
 import com.jhaiian.clint.settings.toolbarcustomization.ToolbarCustomizationActivity
 import com.jhaiian.clint.tabs.TabBarPlacement
@@ -208,9 +207,6 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         state = uiState,
         onThemeSelected = { newTheme -> uiState.openDialog = null; activity.captureAndRecreate(newTheme) },
         onAccentSelected = { newAccent -> uiState.openDialog = null; activity.captureAndApplyAccentColor(newAccent) },
-        onCustomThemesClicked = {
-            activity.startActivity(Intent(activity, CustomThemesActivity::class.java))
-        },
         onIntensitySelected = { newIntensity -> uiState.openDialog = null; activity.captureAndApplySurfaceIntensity(newIntensity) },
         onWebFollowAppThemeRowClicked = ::onWebFollowAppThemeRowClicked,
         onLanguageSelected = { newLanguage -> uiState.openDialog = null; activity.captureAndApplyLanguage(newLanguage) },

@@ -24,7 +24,6 @@ fun LookAndFeelScreen(
     state: LookAndFeelUiState,
     onThemeSelected: (String) -> Unit,
     onAccentSelected: (String) -> Unit,
-    onCustomThemesClicked: () -> Unit,
     onIntensitySelected: (SurfaceIntensity) -> Unit,
     onWebFollowAppThemeRowClicked: () -> Unit,
     onLanguageSelected: (String) -> Unit,
@@ -124,7 +123,6 @@ fun LookAndFeelScreen(
                 }
             )
             RowDivider(colors.divider)
-            SettingsRow(LookAndFeelSettings.CUSTOM_THEMES, onClick = onCustomThemesClicked)
             RowDivider(colors.divider)
             SettingsRow(
                 LookAndFeelSettings.SURFACE_INTENSITY,
