@@ -14,11 +14,14 @@ object MediaCaptureStore {
     private const val MAX_SEEN_URLS = 2048
     private const val MAX_TEMPLATES = 512
     private const val MAX_ITEMS = 256
+    private const val MAX_HIDDEN_ITEMS = 64
 
     private data class TemplateWindow(val windowStartMillis: Long, val count: Int)
 
     private class TabState {
         val items = MutableStateFlow<List<DetectedMedia>>(emptyList())
+        /** (v1898) اللي رفضه الفلتر — متسجّل مش متمسوح، وممكن يتعرض بتدوسة من اللوحة */
+        val hidden = MutableStateFlow<List<DetectedMedia>>(emptyList())
         val seenUrls = LinkedHashSet<String>()
         val templateCounts = ConcurrentHashMap<String, TemplateWindow>()
         val generation = AtomicInteger(0)
@@ -30,6 +33,21 @@ object MediaCaptureStore {
     private fun stateFor(tabId: String): TabState = tabs.getOrPut(tabId) { TabState() }
 
     fun observe(tabId: String): StateFlow<List<DetectedMedia>> = stateFor(tabId).items.asStateFlow()
+
+    /** (v1898) العناصر اللي الفلتر خفاها في التاب ده. */
+    fun observeHidden(tabId: String): StateFlow<List<DetectedMedia>> = stateFor(tabId).hidden.asStateFlow()
+
+    /** (v1898) مسار الإنقاذ: بتعرض اللي اتخفي كله بدل ما يضيع من غير ما حد يشوفه. */
+    fun revealHidden(tabId: String) {
+        val state = tabs[tabId] ?: return
+        val hiddenNow = state.hidden.value
+        if (hiddenNow.isEmpty()) return
+        state.items.update { current ->
+            val room = (MAX_ITEMS - current.size).coerceAtLeast(0)
+            if (room <= 0) current else current + hiddenNow.take(room)
+        }
+        state.hidden.value = emptyList()
+    }
 
     fun countForTab(tabId: String?): Int = if (tabId == null) 0 else tabs[tabId]?.items?.value?.size ?: 0
 
@@ -80,6 +98,17 @@ object MediaCaptureStore {
 
     fun add(tabId: String, media: DetectedMedia): Boolean {
         val state = stateFor(tabId)
+        // (v1898) فلتر الاصطياد: إعلانات/مقاطع صغيرة/لوبات قصيرة بتتحوش في «المخفي» بدل القائمة
+        MediaCaptureFilter.rejectReason(media)?.let {
+            state.hidden.update { current ->
+                when {
+                    current.size >= MAX_HIDDEN_ITEMS -> current
+                    current.any { it.url == media.url } -> current
+                    else -> current + media
+                }
+            }
+            return false
+        }
         val key = dedupeKey(media)
         var added = false
         state.items.update { current ->
@@ -154,6 +183,7 @@ object MediaCaptureStore {
         state.templateCounts.clear()
         state.generation.incrementAndGet()
         state.items.value = emptyList()
+        state.hidden.value = emptyList()
     }
 
     fun removeTab(tabId: String) {

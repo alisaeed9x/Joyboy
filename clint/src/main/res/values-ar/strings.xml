@@ -2451,6 +2451,8 @@
     <string name="media_capture_estimated_size">تقريبًا %1$s</string>
     <string name="media_capture_more_options">خيارات إضافية</string>
     <string name="media_capture_fab">اصطياد الوسائط</string>
+    <string name="media_capture_hidden_notice">%1$d عنصر اتخفى (إعلان أو مقطع صغير)</string>
+    <string name="media_capture_hidden_reveal">اعرضهم</string>
     <string name="media_capture_menu_copy_link">نسخ رابط التنزيل</string>
     <string name="media_capture_menu_share_link">مشاركة رابط التنزيل</string>
     <string name="media_capture_menu_remove">إزالة من القائمة</string>
