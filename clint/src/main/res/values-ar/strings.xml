@@ -1887,6 +1887,8 @@
     <string name="tab_menu_recently_closed">أُغلقت مؤخرًا</string>
     <string name="recently_closed_empty">لا توجد علامات تبويب أُغلقت مؤخرًا</string>
     <string name="recently_closed_clear_all">مسح الكل</string>
+    <string name="home_recent_clear_title">أمسح الصفحات الأخيرة؟</string>
+    <string name="home_recent_clear_message">هيمسح قائمة الصفحات الأخيرة من الرئيسية. أي صفحة تفتحها بعد كده هتظهر تاني.</string>
     <string name="recently_closed_remove_desc">إزالة من القائمة</string>
     <plurals name="tab_menu_closed_duplicates">
         <item quantity="zero">تم إغلاق %1$d علامة تبويب مكررة</item>

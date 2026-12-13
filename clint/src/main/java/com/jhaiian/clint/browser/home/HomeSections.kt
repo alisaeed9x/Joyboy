@@ -26,11 +26,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -234,16 +236,33 @@ internal fun HomeQuickActions(actions: List<HomeAction>) {
 }
 
 @Composable
-internal fun HomeSectionTitle(text: String) {
+internal fun HomeSectionTitle(text: String, action: (@Composable () -> Unit)? = null) {
     val colors = LocalClintColors.current
-    Text(
-        text = text.uppercase(),
-        color = colors.primary,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.sp,
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 10.dp)
-    )
+    if (action == null) {
+        Text(
+            text = text.uppercase(),
+            color = colors.primary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 10.dp)
+        )
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp)
+        ) {
+            Text(
+                text = text.uppercase(),
+                color = colors.primary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp,
+                modifier = Modifier.weight(1f)
+            )
+            action()
+        }
+    }
 }
 
 @Composable
@@ -389,9 +408,44 @@ internal fun HomeTilesSection(
 }
 
 @Composable
-internal fun HomeRecentSection(recent: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>) {
-    HomeSectionTitle(stringResource(R.string.home_recent))
+internal fun HomeRecentSection(
+    recent: List<HomeSite>,
+    onOpen: (HomeSite) -> Unit,
+    menuFor: (HomeSite) -> List<HomeMenuEntry>,
+    onClearAll: (() -> Unit)? = null
+) {
+    val colors = LocalClintColors.current
+    var confirmClear by remember { mutableStateOf(false) }
+    val clearAction: (@Composable () -> Unit)? = if (onClearAll != null) {
+        {
+            TextButton(onClick = { confirmClear = true }) {
+                Text(
+                    text = stringResource(R.string.recently_closed_clear_all),
+                    color = colors.primary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    } else {
+        null
+    }
+    HomeSectionTitle(text = stringResource(R.string.home_recent), action = clearAction)
     HomeRecentCard(sites = recent, onOpen = onOpen, menuFor = menuFor)
+    if (confirmClear && onClearAll != null) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.home_recent_clear_title)) },
+            text = { Text(stringResource(R.string.home_recent_clear_message)) },
+            confirmButton = {
+                TextButton(onClick = { confirmClear = false; onClearAll() }) {
+                    Text(stringResource(R.string.recently_closed_clear_all), color = colors.primary)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
 }
 
 @Composable
