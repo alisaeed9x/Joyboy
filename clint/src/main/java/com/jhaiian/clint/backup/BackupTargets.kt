@@ -18,8 +18,6 @@ import com.jhaiian.clint.shortcuts.ShortcutIconStore
 import com.jhaiian.clint.shortcuts.ShortcutTabDatabase
 import com.jhaiian.clint.tabs.TabDatabase
 import com.jhaiian.clint.tabs.TabThumbnailCache
-import com.jhaiian.clint.userscripts.UserScriptDatabase
-import com.jhaiian.clint.userscripts.UserScriptStore
 import java.io.File
 
 enum class BackupEntryType { DATABASE, PREFS, DIRECTORY }
@@ -37,7 +35,6 @@ object BackupTargets {
     const val LEGACY_DOWNLOAD_PREFS_NAME = "clint_downloads_prefs"
     const val LEGACY_BOOKMARK_PREFS_NAME = "clint_bookmarks"
     const val UPDATE_PREFS_NAME = "update_prefs"
-    const val USER_SCRIPT_GM_PREFS_NAME = UserScriptStore.GM_VALUES_PREFS
     const val PROFILE_COOKIES_ID_PREFIX = "cookies_profile:"
     const val PROFILE_COOKIES_ZIP_PREFIX = "profiles/cookies/"
     private val SAFE_PROFILE_DIR = Regex("[A-Za-z0-9_.\\- ]{1,64}")
@@ -68,8 +65,6 @@ object BackupTargets {
         BackupEntryTarget("downloads_db", BackupCategory.DOWNLOADS, BackupEntryType.DATABASE, "downloads/${DownloadDatabase.DB_NAME}") { it.getDatabasePath(DownloadDatabase.DB_NAME) },
         BackupEntryTarget("downloads_legacy_prefs", BackupCategory.DOWNLOADS, BackupEntryType.PREFS, "downloads/legacy_prefs.xml") { it.prefsFile(LEGACY_DOWNLOAD_PREFS_NAME) },
 
-        BackupEntryTarget("userscripts_db", BackupCategory.USER_SCRIPTS, BackupEntryType.DATABASE, "userscripts/${UserScriptDatabase.DB_NAME}") { it.getDatabasePath(UserScriptDatabase.DB_NAME) },
-        BackupEntryTarget("userscripts_gm_values_prefs", BackupCategory.USER_SCRIPTS, BackupEntryType.PREFS, "userscripts/gm_values.xml") { it.prefsFile(USER_SCRIPT_GM_PREFS_NAME) },
 
         BackupEntryTarget("website_blocker_categories_db", BackupCategory.WEBSITE_BLOCKER, BackupEntryType.DATABASE, "website_blocker/${WebsiteBlockerCategoryDatabase.DB_NAME}") { it.getDatabasePath(WebsiteBlockerCategoryDatabase.DB_NAME) },
         BackupEntryTarget("website_blocker_additional_websites_db", BackupCategory.WEBSITE_BLOCKER, BackupEntryType.DATABASE, "website_blocker/${AdditionalWebsitesDatabase.DB_NAME}") { it.getDatabasePath(AdditionalWebsitesDatabase.DB_NAME) },

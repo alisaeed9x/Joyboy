@@ -31,7 +31,6 @@ fun BrowserSettingsScreen(
     onWebsiteBlockerRowClicked: () -> Unit,
     onQuiverGuardRowClicked: () -> Unit,
     onIncognitoSearchHistoryRowClicked: () -> Unit,
-    onUserScriptsRowClicked: () -> Unit,
     onRememberBrowsingModeRowClicked: () -> Unit,
     onProfilesRowClicked: () -> Unit,
     onCustomSelectMenusRowClicked: () -> Unit,
@@ -128,7 +127,6 @@ fun BrowserSettingsScreen(
             SettingsRow(BrowserSettings.VIDEO_PLAYER, onClick = onVideoPlayerRowClicked)
             SettingsRow(BrowserSettings.TRANSLATIONS, onClick = onTranslationsRowClicked)
             SettingsRow(BrowserSettings.FIND_IN_PAGE, onClick = onFindInPageRowClicked)
-            SettingsRow(BrowserSettings.USER_SCRIPTS, onClick = onUserScriptsRowClicked)
         }
 
         SettingsGroup(BrowserSettings.TOOLS) {

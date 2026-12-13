@@ -26,8 +26,6 @@ import com.jhaiian.clint.mediacapture.MediaScanBridge
 import com.jhaiian.clint.quiver.engine.QuiverGuardWebIntegration
 import com.jhaiian.clint.tabs.BrowserTab
 import com.jhaiian.clint.profiles.WebProfiles
-import com.jhaiian.clint.userscripts.UserScriptBridge
-import com.jhaiian.clint.userscripts.UserScriptEngine
 import com.jhaiian.clint.util.get
 import android.net.Uri
 import android.webkit.WebResourceRequest
@@ -88,7 +86,6 @@ internal fun MainActivity.createWebView(isIncognito: Boolean, profileId: String 
     webView.addJavascriptInterface(BottomNavBridge(), "BottomNavBridge")
     webView.addJavascriptInterface(NotificationBridge(webView), "ClintNotificationBridge")
     webView.addJavascriptInterface(ClipboardBridge(webView), "ClintClipboardBridge")
-    webView.addJavascriptInterface(UserScriptBridge(this, webView), "ClintUserScriptBridge")
     webView.addJavascriptInterface(BlobDownloadBridge(), "BlobDownloadBridge")
     webView.addJavascriptInterface(SelectPickerBridge(webView), "SelectPickerBridge")
     webView.addJavascriptInterface(DateTimePickerBridge(this, webView), "DateTimePickerBridge")
@@ -455,22 +452,6 @@ internal fun MainActivity.toggleDesktopMode() {
     desktopMode.toggle(tab?.webView?.url, tab?.isIncognito == true)
     applyDesktopModeToTabs()
     reloadActiveTabWithHeaders()
-}
-
-internal fun MainActivity.addUserScripts(tab: BrowserTab) {
-    if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-    removeUserScripts(tab)
-    val script = UserScriptEngine.buildCombinedScript(this) ?: return
-    userScriptHandlers[tab.id] = WebViewCompat.addDocumentStartJavaScript(tab.webView, script, setOf("*"))
-}
-
-internal fun MainActivity.removeUserScripts(tab: BrowserTab) {
-    userScriptHandlers.remove(tab.id)?.remove()
-}
-
-internal fun MainActivity.applyUserScripts() {
-    tabManager.tabs.forEach { addUserScripts(it) }
-    tabManager.activeTab?.webView?.reload()
 }
 
 internal fun MainActivity.getHomepageUrl(incognito: Boolean = tabManager.activeTab?.isIncognito == true): String {

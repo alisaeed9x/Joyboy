@@ -46,7 +46,6 @@ import com.jhaiian.clint.tabs.TabStripState
 import com.jhaiian.clint.translation.TranslateBarRequest
 import com.jhaiian.clint.ui.WebPermissionDialogRequest
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
-import com.jhaiian.clint.userscripts.UserScriptInstallPromptRequest
 
 internal data class MegaOffer(val link: MegaLink, val userAgent: String)
 
@@ -165,7 +164,6 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var createShortcutRequest by mutableStateOf<CreateShortcutRequest?>(null)
     var favoriteRequest by mutableStateOf<HomeEditRequest?>(null)
     var openInAppRequest by mutableStateOf<OpenInAppRequest?>(null)
-    var userScriptInstallPromptRequest by mutableStateOf<UserScriptInstallPromptRequest?>(null)
     var websiteBlockedRequest by mutableStateOf<WebsiteBlockedRequest?>(null)
     var parentalGate by mutableStateOf<ParentalGateRequest?>(null)
     var quiverGuardBlockedRequest by mutableStateOf<QuiverGuardBlockedRequest?>(null)

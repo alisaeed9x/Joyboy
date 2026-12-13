@@ -565,20 +565,6 @@
             android:parentActivityName=".blocker.WebsiteBlockerActivity" />
 
         <activity
-            android:name=".userscripts.UserScriptsActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:parentActivityName=".settings.SettingsActivity" />
-
-        <activity
-            android:name=".userscripts.UserScriptEditorActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:parentActivityName=".userscripts.UserScriptsActivity" />
-
-        <activity
             android:name=".settings.menucustomization.MenuCustomizationActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"

@@ -97,7 +97,6 @@ import com.jhaiian.clint.tabs.TabGroupPrefs
 import com.jhaiian.clint.tabs.TabStripPrefs
 import com.jhaiian.clint.translation.PREF_TRANSLATION_SHOW_BUTTON
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
-import com.jhaiian.clint.userscripts.UserScriptState
 import com.jhaiian.clint.util.PREF_STRIP_URL_SCHEME
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
@@ -155,14 +154,12 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
     internal val dataSaverMediaScriptHandlers = mutableMapOf<String, ScriptHandler>()
     internal val dataSaverVideoScriptHandlers = mutableMapOf<String, ScriptHandler>()
     internal val dataSaverScriptBlockHandlers = mutableMapOf<String, ScriptHandler>()
-    internal val userScriptHandlers = mutableMapOf<String, ScriptHandler>()
     internal val backgroundPlaybackScriptHandlers = mutableMapOf<String, ScriptHandler>()
     internal val videoTakeoverScriptHandlers = mutableMapOf<String, ScriptHandler>()
     internal var appliedVideoTakeoverKey: String? = null
     internal var videoPipReceiver: BroadcastReceiver? = null
     internal var fullscreenWebView: WebView? = null
     internal val backgroundPlaybackTracker = BackgroundPlaybackTracker()
-    private var lastUserScriptsDataVersion = 0L
     private var appliedWebAppearance = ""
     internal var webThemeSessionFollow: Boolean? = null
     internal val incognitoWebThemeOverrides = mutableMapOf<String, Boolean>()
@@ -271,7 +268,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             TabGroupPrefs.PREF_SHOW_GROUP_BAR, TabStripPrefs.PREF_SHOW_TAB_STRIP -> updateTabCount()
             TabGroupPrefs.PREF_TAB_GROUPS_ENABLED -> applyTabGroupsSetting()
             TabBarPlacement.PREF_TAB_STRIP_POSITION, TabBarPlacement.PREF_TAB_GROUP_BAR_POSITION -> updateTabBarPositions()
-            "user_scripts_enabled" -> applyUserScripts()
             AccessibilityPrefs.PREF_AUTO_FONT_SIZE,
             AccessibilityPrefs.PREF_FONT_SIZE_PERCENT,
             AccessibilityPrefs.PREF_FORCE_ZOOM,
@@ -321,7 +317,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         tabManager.framelessShortcutIds = ShortcutStore.framelessIds(this)
         ShortcutPinner.migrateLaunchIntents(this)
         ShortcutSurfaces.refresh(this)
-        lastUserScriptsDataVersion = UserScriptState.getDataVersion(this)
         applySystemUiVisibility()
 
         setContent {
@@ -495,11 +490,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         resetBars()
         uiState.homepageRefresh++
         uiState.profileRevision++
-        val currentUserScriptsVersion = UserScriptState.getDataVersion(this)
-        if (currentUserScriptsVersion != lastUserScriptsDataVersion) {
-            lastUserScriptsDataVersion = currentUserScriptsVersion
-            applyUserScripts()
-        }
     }
 
     private fun resumeBrowserTabs() {

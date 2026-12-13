@@ -25,7 +25,6 @@ import com.jhaiian.clint.profiles.ProfilesActivity
 import com.jhaiian.clint.quiver.QuiverGuardActivity
 import com.jhaiian.clint.settings.shortcutmanager.ShortcutManagerActivity
 import com.jhaiian.clint.tabs.InactiveTabsPolicy
-import com.jhaiian.clint.userscripts.UserScriptsActivity
 import com.jhaiian.clint.browser.SearchEngineKey
 import com.jhaiian.clint.browser.SearchSuggestionsApiKey
 import com.jhaiian.clint.browser.searchEngineSetting
@@ -257,9 +256,6 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
             activity.startActivity(Intent(activity, QuiverGuardActivity::class.java))
         },
         onIncognitoSearchHistoryRowClicked = ::onIncognitoSearchHistoryRowClicked,
-        onUserScriptsRowClicked = {
-            activity.startActivity(Intent(activity, UserScriptsActivity::class.java))
-        },
         onRememberBrowsingModeRowClicked = ::onRememberBrowsingModeRowClicked,
         onProfilesRowClicked = {
             activity.startActivity(Intent(activity, ProfilesActivity::class.java))

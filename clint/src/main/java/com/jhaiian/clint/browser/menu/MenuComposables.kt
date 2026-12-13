@@ -215,7 +215,6 @@ internal fun BrowserMenuPreview(layout: BrowserMenuLayout, popup: Boolean, modif
         isDataSaverEnabled = false,
         pendingDownloadCount = 2L,
         isMediaCaptureEnabled = true,
-        isUserScriptsEnabled = true,
         isQuiverGuardEnabled = true,
         quiverGuardBlockedCount = 12L,
         isWebsiteBlockerEnabled = true,
@@ -312,12 +311,6 @@ private fun menuEntryFor(
             item, item.icon(), label,
             enabled = snapshot.isWebPage,
             onClick = actions.onGrabber
-        )
-        CustomizableMenuItem.USER_SCRIPTS -> MenuEntryUi(
-            item, item.icon(), label,
-            checked = snapshot.isUserScriptsEnabled,
-            onClick = actions.onUserScripts,
-            onLongClick = actions.onOpenUserScriptsSettings
         )
         CustomizableMenuItem.QUIVER_GUARD -> MenuEntryUi(
             item, item.icon(), label,

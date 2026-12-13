@@ -119,7 +119,6 @@ import com.jhaiian.clint.tabs.TabStrip
 import com.jhaiian.clint.translation.TranslateBar
 import com.jhaiian.clint.ui.WebPermissionDialog
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
-import com.jhaiian.clint.userscripts.UserScriptInstallPromptDialog
 
 @Composable
 internal fun MainScreen(activity: MainActivity, state: MainUiState) {
@@ -465,9 +464,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             OpenInAppDialog(req) { state.openInAppRequest = null }
         }
         ParentalGateHost(state.parentalGate) { state.parentalGate = null }
-        state.userScriptInstallPromptRequest?.let { req ->
-            UserScriptInstallPromptDialog(req) { state.userScriptInstallPromptRequest = null }
-        }
         if (state.bookmarkFolderDialogOpen) {
             MoveToFolderDialog(
                 tree = state.bookmarkFolderTree,

@@ -56,8 +56,6 @@ import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.ui.theme.AppearancePrefs
 import com.jhaiian.clint.ui.theme.ThemeMode
-import com.jhaiian.clint.userscripts.UserScriptState
-import com.jhaiian.clint.userscripts.UserScriptsActivity
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.ignoreErrors
 import com.jhaiian.clint.util.set
@@ -89,7 +87,6 @@ internal data class BrowserMenuSnapshot(
     val isDataSaverEnabled: Boolean,
     val pendingDownloadCount: Long,
     val isMediaCaptureEnabled: Boolean,
-    val isUserScriptsEnabled: Boolean,
     val isQuiverGuardEnabled: Boolean,
     val quiverGuardBlockedCount: Long,
     val isWebsiteBlockerEnabled: Boolean,
@@ -122,8 +119,6 @@ internal class BrowserMenuActions(
     val onOpenDownloadSettings: () -> Unit = {},
     val onMediaCapture: () -> Unit = {},
     val onGrabber: () -> Unit = {},
-    val onUserScripts: () -> Unit = {},
-    val onOpenUserScriptsSettings: () -> Unit = {},
     val onQuiverGuard: () -> Unit = {},
     val onOpenQuiverGuardSettings: () -> Unit = {},
     val onDisableQuiverGuardForSite: () -> Unit = {},
@@ -184,7 +179,6 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         pendingDownloadCount = ClintDownloadManager.downloadsFlow.value
             .count { it.status in DownloadStatus.RUNNING_OR_QUEUED }.toLong(),
         isMediaCaptureEnabled = prefs[MediaCapturePrefs.ENABLED],
-        isUserScriptsEnabled = UserScriptState.isEnabled(this),
         isQuiverGuardEnabled = prefs.getBoolean("quiver_guard_enabled", false),
         quiverGuardBlockedCount = tab?.id?.let { BlockedRequestCounter.getTabCount(it) } ?: 0L,
         isWebsiteBlockerEnabled = prefs[WebsiteBlocker.ENABLED],
@@ -244,8 +238,6 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onOpenDownloadSettings = { dismiss(); openSettingsPage("download_settings") },
     onMediaCapture = { dismiss(); prefs[MediaCapturePrefs.ENABLED] = !prefs[MediaCapturePrefs.ENABLED] },
     onGrabber = { dismiss(); openGrabber() },
-    onUserScripts = { dismiss(); UserScriptState.setEnabled(this, !UserScriptState.isEnabled(this)) },
-    onOpenUserScriptsSettings = { dismiss(); startActivity(Intent(this, UserScriptsActivity::class.java)) },
     onQuiverGuard = { dismiss(); toggleQuiverGuard() },
     onOpenQuiverGuardSettings = { dismiss(); startActivity(Intent(this, QuiverGuardActivity::class.java)) },
     onDisableQuiverGuardForSite = { dismiss(); toggleQuiverGuardForCurrentSite() },

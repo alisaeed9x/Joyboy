@@ -355,7 +355,6 @@ private fun MainActivity.bindTab(tab: BrowserTab) {
     addSaveDataScript(tab)
     addDoNotTrackScript(tab)
     addDataSaverMediaScript(tab)
-    addUserScripts(tab)
     addBackgroundPlaybackScript(tab)
     addVideoTakeoverScript(tab)
     val isActive = { tabManager.activeTab?.id == tab.id }

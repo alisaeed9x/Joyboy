@@ -21,7 +21,6 @@ import com.jhaiian.clint.bookmarks.Bookmark
 import com.jhaiian.clint.bookmarks.BookmarkManager
 import com.jhaiian.clint.history.HistoryItem
 import com.jhaiian.clint.history.SearchHistoryManager
-import com.jhaiian.clint.userscripts.maybeShowUserScriptInstallPrompt
 import com.jhaiian.clint.ui.theme.AppearancePrefs
 import com.jhaiian.clint.util.get
 import android.content.ClipDescription
@@ -372,7 +371,6 @@ internal fun MainActivity.onTabUrlUpdated(webView: WebView, url: String) {
 }
 
 internal fun MainActivity.onPageStarted(url: String) {
-    if (this.maybeShowUserScriptInstallPrompt(url)) return
     swipeRefreshView.isRefreshing = false
     updateAddressBar(url)
     if (hasWebBottomNav) {
