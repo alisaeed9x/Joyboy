@@ -232,6 +232,18 @@ fun MediaCaptureDialog(
                                 onToggleSelect = { toggle(option.key) },
                                 onLongClick = { longPress(option.key) },
                                 onPreview = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) },
+                                onSendToTv = MediaCaptureHandoff.tv?.let {
+                                    {
+                                        it.send(
+                                            context = context,
+                                            url = media.url,
+                                            title = translatedTitle,
+                                            userAgent = mediaCaptureHeader(media, "User-Agent"),
+                                            referer = mediaCaptureHeader(media, "Referer").ifBlank { media.pageUrl },
+                                            cookies = mediaCaptureCookies(media)
+                                        )
+                                    }
+                                },
                                 onPlayTranslated = {
                                     onPreviewMediaStarted()
                                     VideoPreviewActivity.startDirect(

@@ -2455,6 +2455,7 @@
     <string name="media_capture_convert_ts_to_mp4">تحويل TS إلى MP4 أو AAC</string>
     <string name="media_capture_menu_play">تشغيل</string>
     <string name="media_capture_menu_play_translated">شاهد وترجم</string>
+    <string name="media_capture_menu_tv">تلفزيون</string>
     <string name="media_capture_subtitle_preview_title">معاينة الترجمة</string>
     <string name="media_capture_subtitle_preview_error">تعذّر تحميل الترجمة.\nيرجى التحقق من اتصالك والمحاولة مرة أخرى.</string>
     <string name="media_capture_video_preview_title">معاينة الفيديو</string>
