@@ -1,6 +1,8 @@
 # امتثال GPLv3 بعد دمج Clint Browser
 
 > موديول `:clint` = Clint Browser (https://github.com/jhaiian/ClintBrowser) بترخيص **GPL-3.0**.
+> الكوميت اللي اتعمل منه الـvendor: `a1464ebc6b07ec83045e899e5fc732cf04bd5717` (v1.3.0).
+> ملفات الإسناد الأصلية اتنسخت زي ما هي جوه الموديول: `clint/LICENSE` · `clint/Attribution.md` · `clint/Contributors.md`.
 > من لحظة دخوله في البناء، أي APK فيه `:clint` لازم ينزل ومعه اللي في الملف ده. القائمة دي شرط نشر، مش اختياري.
 
 ## 1) المصدر المطابق لكل APK (Corresponding Source)
