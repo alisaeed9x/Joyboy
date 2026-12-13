@@ -75,6 +75,26 @@ object WebProfiles {
         return if (profileId == DEFAULT_ID) base else base + (PROFILE_HEADER to profileId)
     }
 
+    /** (v1912) مسح الكوكيز وبيانات المواقع من كل البروفايلات — لازم على خيط الواجهة */
+    fun clearAllSiteData() {
+        ignoreErrors {
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            android.webkit.WebStorage.getInstance().deleteAllData()
+        }
+        if (!isSupported()) return
+        ignoreErrors {
+            val store = ProfileStore.getInstance()
+            store.allProfileNames.forEach { name ->
+                store.getProfile(name)?.let { p ->
+                    p.cookieManager.removeAllCookies(null)
+                    p.cookieManager.flush()
+                    p.webStorage.deleteAllData()
+                }
+            }
+        }
+    }
+
     fun flushAll() {
         cookieManagers.values.forEach { ignoreErrors { it.flush() } }
     }

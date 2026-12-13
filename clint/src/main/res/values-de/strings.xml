@@ -2981,7 +2981,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Abstufungen einer einzigen Farbe, passend zu deinem Design</string>
     <string name="accessibility_keep_image_colors_title">Bildfarben beibehalten</string>
     <string name="accessibility_keep_image_colors_summary">Bilder und Videos behalten ihre Originalfarben, solange ein Farbmodus für Websites aktiv ist</string>
-    <string name="lucky_play_with">Mit Lucky abspielen</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">In Lucky ansehen</string>
     <string name="lucky_prompt_intro">Lucky ist ein kostenloser Videoplayer vom selben Entwickler wie Joyboy und arbeitet Hand in Hand mit ihm.</string>
     <string name="lucky_feature_formats_title">Spielt fast alles ab</string>

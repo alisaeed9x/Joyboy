@@ -3070,7 +3070,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Iba\'t ibang shade ng iisang kulay na bagay sa theme mo</string>
     <string name="accessibility_keep_image_colors_title">Panatilihin ang kulay ng mga larawan</string>
     <string name="accessibility_keep_image_colors_summary">Mananatili ang orihinal na kulay ng mga larawan at video habang naka-on ang color mode ng website</string>
-    <string name="lucky_play_with">I-play sa Lucky</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Panoorin sa Lucky</string>
     <string name="lucky_prompt_intro">Ang Lucky ay libreng video player na gawa ng parehong developer ng Joyboy, kaya magkasundo talaga silang dalawa.</string>
     <string name="lucky_feature_formats_title">Halos lahat ay kayang i-play</string>

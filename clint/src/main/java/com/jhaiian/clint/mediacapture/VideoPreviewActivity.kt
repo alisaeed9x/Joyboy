@@ -2,6 +2,7 @@
 
 package com.jhaiian.clint.mediacapture
 
+import com.jhaiian.clint.profiles.WebProfiles
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -105,13 +106,21 @@ class VideoPreviewActivity : ClintActivity() {
             startMs: Long = 0L,
             autoQuality: Boolean = false
         ) {
-            context.startActivity(
-                Intent(context, VideoPreviewActivity::class.java)
-                    .putExtra(EXTRA_TAB_ID, tabId)
-                    .putExtra(EXTRA_MEDIA_ID, mediaId)
-                    .putExtra(EXTRA_AUDIO_MEDIA_ID, audioMediaId)
-                    .putExtra(EXTRA_START_MS, startMs)
-                    .putExtra(EXTRA_AUTO_QUALITY, autoQuality)
+            // (v1912) كل «شاهد» بيروح لمشغّل Joyboy (autoQuality: المشغّل بيختار الجودة بنفسه)
+            val items = MediaCaptureStore.observe(tabId).value
+            val media = items.firstOrNull { it.id == mediaId } ?: return
+            val audio = audioMediaId?.let { id -> items.firstOrNull { it.id == id } }
+            fun header(name: String) = media.requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value.orEmpty()
+            startDirect(
+                context = context,
+                url = media.url,
+                title = media.label ?: media.url.substringBefore('?').substringAfterLast('/'),
+                userAgent = header("User-Agent"),
+                referer = header("Referer").ifBlank { media.pageUrl },
+                cookies = WebProfiles.cookieForHeaders(media.requestHeaders, media.url),
+                pageUrl = media.pageUrl,
+                audioUrl = audio?.url.orEmpty(),
+                startMs = startMs
             )
         }
 
@@ -123,7 +132,9 @@ class VideoPreviewActivity : ClintActivity() {
             referer: String,
             cookies: String,
             autoTranslate: Boolean = false,
-            pageUrl: String = ""
+            pageUrl: String = "",
+            audioUrl: String = "",
+            startMs: Long = 0L
         ) {
             // (clint→joyboy) الفيديو الملتقط بيفتح في مشغّل Joyboy مش في مشغّل Clint.
             // بنستخدم اسم الكلاس كنص عشان مفيش اعتماد كومبايل من :clint على :app.
@@ -141,15 +152,10 @@ class VideoPreviewActivity : ClintActivity() {
                 putExtra("ret", "browser")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            val opened = try { context.startActivity(joy); true } catch (_: Throwable) { false }
-            if (!opened) context.startActivity(
-                Intent(context, VideoPreviewActivity::class.java)
-                    .putExtra(EXTRA_DIRECT_URL, url)
-                    .putExtra(EXTRA_DIRECT_TITLE, title)
-                    .putExtra(EXTRA_DIRECT_USER_AGENT, userAgent)
-                    .putExtra(EXTRA_DIRECT_REFERER, referer)
-                    .putExtra(EXTRA_DIRECT_COOKIES, cookies)
-            )
+            if (audioUrl.isNotBlank()) joy.putExtra("aurl", audioUrl)
+            if (startMs > 0L) joy.putExtra("startms", startMs)
+            // (v1912) مفيش رجوع لمشغّل Clint
+            try { context.startActivity(joy) } catch (e: Throwable) { android.util.Log.e("PlayHandoff", "PlayerActivity", e) }
         }
     }
 

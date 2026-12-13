@@ -2952,7 +2952,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Các sắc độ của một màu duy nhất, hợp với giao diện của bạn</string>
     <string name="accessibility_keep_image_colors_title">Giữ màu của hình ảnh</string>
     <string name="accessibility_keep_image_colors_summary">Hình ảnh và video giữ nguyên màu gốc khi chế độ màu trang web đang bật</string>
-    <string name="lucky_play_with">Phát bằng Lucky</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Xem bằng Lucky</string>
     <string name="lucky_prompt_intro">Lucky là trình phát video miễn phí của cùng nhà phát triển với Joyboy, được làm ra để kết hợp ăn ý với Joyboy.</string>
     <string name="lucky_feature_formats_title">Phát được gần như mọi thứ</string>

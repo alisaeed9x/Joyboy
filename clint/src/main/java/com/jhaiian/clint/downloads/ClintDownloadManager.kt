@@ -679,11 +679,14 @@ object ClintDownloadManager {
         startPaused: Boolean = false
     ) {
         // (clint→joyboy) تحميل البث (HLS/DASH) بيتسلّم لمركز تحميلات Joyboy اللي بيعرف ينزّله ويجمّعه
-        DownloadHandoff.sink?.let { sink ->
-            val primary = request.videoUrl ?: request.audioUrl
-            if (!primary.isNullOrBlank() &&
-                sink.submit(context, primary, request.filename, "", request.userAgent, request.referer, request.cookies, request.pageUrl)
-            ) return
+        // (v1912) المركز بيعرف HLS بملف واحد بس؛ DASH / صوت منفصل / ترجمة / بث مباشر / متوقف / مجدول لسه على مدير المتصفح
+        val video = request.videoUrl
+        if (request.format == StreamContainerFormat.HLS && !video.isNullOrBlank() && request.audioUrl == null &&
+            request.subtitleUrl == null && !request.subtitleOnly && !request.isLive && !startPaused && scheduledStartAtMillis == 0L
+        ) {
+            DownloadHandoff.sink?.let { sink ->
+                if (sink.submit(context, video, request.filename, "", request.userAgent, request.referer, request.cookies, request.pageUrl, request.headers, "", true, videoHeight ?: 0)) return
+            }
         }
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val effectiveLocationMode = locationMode
@@ -798,6 +801,7 @@ object ClintDownloadManager {
     }
 
     fun enqueueBlob(context: Context, blob: File, filename: String, mimeType: String, startPaused: Boolean = false) {
+        if (!startPaused && DownloadHandoff.blobSink?.submit(context, blob, filename, mimeType) == true) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val locationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
         val customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
@@ -905,8 +909,8 @@ object ClintDownloadManager {
         incognito: Boolean = startedInIncognito()
     ) {
         // (clint→joyboy) لو التطبيق ركّب جسر مركز التحميلات، التحميل ده بيتسجّل هناك بدل مدير المتصفح
-        DownloadHandoff.sink?.let { sink ->
-            if (sink.submit(context, url, filename, "", userAgent, referer, cookies, pageUrl)) return
+        if (!startPaused && scheduledStartAtMillis == 0L) DownloadHandoff.sink?.let { sink ->
+            if (sink.submit(context, url, filename, "", userAgent, referer, cookies, pageUrl, emptyMap(), "", false, 0)) return
         }
         if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
                 enqueue(

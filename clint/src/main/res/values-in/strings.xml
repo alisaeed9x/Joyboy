@@ -3036,7 +3036,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Gradasi satu warna yang serasi dengan tema Anda</string>
     <string name="accessibility_keep_image_colors_title">Pertahankan warna gambar</string>
     <string name="accessibility_keep_image_colors_summary">Gambar dan video tetap tampil dengan warna aslinya saat mode warna situs web aktif</string>
-    <string name="lucky_play_with">Putar dengan Lucky</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Tonton di Lucky</string>
     <string name="lucky_prompt_intro">Lucky adalah pemutar video gratis dari pengembang yang sama dengan Joyboy, dibuat untuk bekerja berdampingan dengannya.</string>
     <string name="lucky_feature_formats_title">Memutar hampir semua video</string>

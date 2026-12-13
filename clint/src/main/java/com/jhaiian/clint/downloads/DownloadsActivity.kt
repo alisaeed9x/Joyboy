@@ -44,7 +44,6 @@ import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Context
 import android.webkit.WebSettings
-import com.jhaiian.clint.lucky.LuckyHandoff
 import com.jhaiian.clint.profiles.ActiveProfile
 import com.jhaiian.clint.settings.SettingsActivity
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
@@ -527,7 +526,12 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
             item.contentUri != null -> Uri.parse(item.contentUri)
             else -> null
         } ?: return
-        LuckyHandoff.playFile(this, uri, item.filename.substringBeforeLast('.'), mime)
+        // (v1912) الملف بيتشغّل في مشغّل Joyboy
+        val joy = Intent().setClassName(packageName, "com.tttt.subtitler.PlayerActivity")
+            .setDataAndType(uri, mime)
+            .putExtra("title", item.filename)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { startActivity(joy) }
     }
 
     private fun openBrowserForRefreshLink(item: DownloadItem) {

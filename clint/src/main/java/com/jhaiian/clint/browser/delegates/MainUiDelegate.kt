@@ -1,4 +1,5 @@
 package com.jhaiian.clint.browser.delegates
+import com.jhaiian.clint.browser.webview.LinkHandoff
 import com.jhaiian.clint.browser.find.findSuggestionFor
 import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.webview.WebAppearance
@@ -244,7 +245,7 @@ internal fun MainActivity.onSearchSubmitted(input: String, engine: String? = nul
     if (tabManager.activeTab?.isIncognito != true) {
         Thread { SearchHistoryManager.add(this, trimmed) }.start()
     }
-    loadUrl(target)
+    if (LinkHandoff.router?.route(this, formatUrl(target)) != true) loadUrl(target)
 }
 
 internal fun MainActivity.onSuggestionChosen(query: String) {
@@ -257,7 +258,7 @@ internal fun MainActivity.onSuggestionChosen(query: String) {
     if (tabManager.activeTab?.isIncognito != true) {
         SearchHistoryManager.add(this, query)
     }
-    loadUrl(query)
+    if (LinkHandoff.router?.route(this, formatUrl(query)) != true) loadUrl(query)
 }
 
 private fun MainActivity.setAddressBarText(formatted: String, isBottom: Boolean) {

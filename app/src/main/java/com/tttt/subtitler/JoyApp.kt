@@ -35,6 +35,9 @@ class JoyApp : Application() {
         try { MobileDataGuard.install(this) } catch (_: Throwable) {}   // (v1010) تحذير داتا الموبايل في كل الشاشات
         try { PermAsk.install(this) } catch (_: Throwable) {}   // (v1010) صلاحيات بتتطلب وقت الحاجة بس
         try { I18n.install(this) } catch (_: Throwable) {}   // (v1261) لغة التطبيق
+        // (v1912) جسور المتصفح من أول التطبيق (الأيقونة المستقلة للمتصفح مابتعدّيش على Main)
+        try { ClintDownloadBridge.install() } catch (e: Throwable) { try { LogStore.err("JoyApp:clintBridge", e) } catch (_: Throwable) {} }
+        try { com.jhaiian.clint.ClintBootstrap.init(this) } catch (e: Throwable) { try { LogStore.err("JoyApp:clintBoot", e) } catch (_: Throwable) {} }
         followMeeTubeTheme()
     }
 

@@ -19,9 +19,21 @@ object DownloadHandoff {
             userAgent: String,
             referer: String,
             cookies: String,
-            pageUrl: String
+            pageUrl: String,
+            headers: Map<String, String>,
+            audioUrl: String,
+            hls: Boolean,
+            height: Int
         ): Boolean
     }
+
+    /** (v1912) ملف blob المتحفظ مؤقتًا: true = Joyboy استلمه وهو اللي هيمسحه */
+    fun interface BlobSink {
+        fun submit(context: Context, blob: java.io.File, filename: String, mime: String): Boolean
+    }
+
+    @Volatile
+    var blobSink: BlobSink? = null
 
     @Volatile
     var sink: Sink? = null

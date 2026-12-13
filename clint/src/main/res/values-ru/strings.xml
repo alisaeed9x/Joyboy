@@ -3137,7 +3137,7 @@
     <string name="accessibility_color_filter_monochrome_desc">Оттенки одного цвета в тон вашей теме</string>
     <string name="accessibility_keep_image_colors_title">Сохранять цвета изображений</string>
     <string name="accessibility_keep_image_colors_summary">Изображения и видео остаются в исходных цветах, пока включён цветовой режим сайтов</string>
-    <string name="lucky_play_with">Смотреть в Lucky</string>
+    <string name="lucky_play_with">Watch</string>
     <string name="lucky_prompt_title">Смотрите в Lucky</string>
     <string name="lucky_prompt_intro">Lucky — бесплатный видеоплеер от того же разработчика, что и Joyboy. Они созданы, чтобы работать вместе.</string>
     <string name="lucky_feature_formats_title">Воспроизводит почти всё</string>
