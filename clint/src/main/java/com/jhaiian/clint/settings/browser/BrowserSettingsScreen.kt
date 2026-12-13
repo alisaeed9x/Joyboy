@@ -27,7 +27,6 @@ fun BrowserSettingsScreen(
     onJavascriptRowClicked: () -> Unit,
     onBackgroundPlaybackRowClicked: () -> Unit,
     onVideoPlayerRowClicked: () -> Unit,
-    onShortcutManagerRowClicked: () -> Unit,
     onQuiverGuardRowClicked: () -> Unit,
     onIncognitoSearchHistoryRowClicked: () -> Unit,
     onRememberBrowsingModeRowClicked: () -> Unit,
@@ -129,7 +128,6 @@ fun BrowserSettingsScreen(
 
         SettingsGroup(BrowserSettings.TOOLS) {
             SettingsRow(BrowserSettings.BOOKMARKS, onClick = onBookmarksRowClicked)
-            SettingsRow(BrowserSettings.SHORTCUT_MANAGER, onClick = onShortcutManagerRowClicked)
         }
 
         SettingsGroup(BrowserSettings.PROTECTION) {

@@ -48,7 +48,6 @@ import com.jhaiian.clint.settings.datasaver.DataSaverSiteException
 import com.jhaiian.clint.settings.desktopmode.DesktopModeActivity
 import com.jhaiian.clint.settings.menucustomization.MenuCustomizationActivity
 import com.jhaiian.clint.settings.quiverguardexception.QuiverGuardExceptionActivity
-import com.jhaiian.clint.settings.shortcutmanager.ShortcutManagerActivity
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.ui.theme.AppearancePrefs
@@ -108,7 +107,6 @@ internal class BrowserMenuActions(
     val onOpenInApp: () -> Unit = {},
     val onCreateShortcut: () -> Unit = {},
     val onCreateFavorite: () -> Unit = {},
-    val onOpenShortcutManager: () -> Unit = {},
     val onDownloads: () -> Unit = {},
     val onOpenDownloadSettings: () -> Unit = {},
     val onMediaCapture: () -> Unit = {},
@@ -222,7 +220,6 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onOpenInApp = { dismiss(); openCurrentPageInApp() },
     onCreateShortcut = { dismiss(); requestShortcutForCurrentPage() },
     onCreateFavorite = { dismiss(); openCreateFavorite() },
-    onOpenShortcutManager = { dismiss(); startActivity(Intent(this, ShortcutManagerActivity::class.java)) },
     onDownloads = { dismiss(); onMenuDownloads() },
     onOpenDownloadSettings = { dismiss(); openSettingsPage("download_settings") },
     onMediaCapture = { dismiss(); prefs[MediaCapturePrefs.ENABLED] = !prefs[MediaCapturePrefs.ENABLED] },

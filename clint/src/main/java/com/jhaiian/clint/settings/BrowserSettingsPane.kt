@@ -21,7 +21,6 @@ import com.jhaiian.clint.browser.incognitoSearchSuggestionsApiSetting
 import com.jhaiian.clint.browser.media.BackgroundPlayback
 import com.jhaiian.clint.browser.migrateLegacyCustomEngines
 import com.jhaiian.clint.quiver.QuiverGuardActivity
-import com.jhaiian.clint.settings.shortcutmanager.ShortcutManagerActivity
 import com.jhaiian.clint.tabs.InactiveTabsPolicy
 import com.jhaiian.clint.browser.SearchEngineKey
 import com.jhaiian.clint.browser.SearchSuggestionsApiKey
@@ -244,9 +243,6 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         onJavascriptRowClicked = ::onJavascriptRowClicked,
         onBackgroundPlaybackRowClicked = ::onBackgroundPlaybackRowClicked,
         onVideoPlayerRowClicked = onVideoPlayerClick,
-        onShortcutManagerRowClicked = {
-            activity.startActivity(Intent(activity, ShortcutManagerActivity::class.java))
-        },
         onQuiverGuardRowClicked = {
             activity.startActivity(Intent(activity, QuiverGuardActivity::class.java))
         },

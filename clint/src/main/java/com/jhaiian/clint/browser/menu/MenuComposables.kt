@@ -285,7 +285,6 @@ private fun menuEntryFor(
             item, item.icon(), label,
             enabled = snapshot.canCreateShortcut,
             onClick = actions.onCreateShortcut,
-            onLongClick = actions.onOpenShortcutManager
         )
         CustomizableMenuItem.CREATE_FAVORITE -> MenuEntryUi(
             item, item.icon(), label,
