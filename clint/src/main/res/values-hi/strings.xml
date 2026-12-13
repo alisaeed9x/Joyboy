@@ -746,9 +746,6 @@
     <string name="about_library_bouncycastle_label">Bouncy Castle</string>
     <string name="about_library_bouncycastle_license">Bouncy Castle License ↗</string>
     <string name="about_library_bouncycastle_usage">Argon2id की डेरिवेशन देती है, जिससे आपका बैकअप पासवर्ड एन्क्रिप्शन की में बदला जाता है।</string>
-    <string name="about_library_codeview_label">CodeView</string>
-    <string name="about_library_codeview_license">MIT License ↗</string>
-    <string name="about_library_codeview_usage">यूज़र स्क्रिप्ट कोड एडिटर में सिंटैक्स हाइलाइटिंग और लाइन नंबर देती है।</string>
     <string name="about_library_media3_label">AndroidX Media3</string>
     <string name="about_library_media3_license">Apache License 2.0 ↗</string>
     <string name="about_library_media3_usage">डाउनलोड किए गए वीडियो और ऑडियो ट्रैक को एक ही फ़ाइल में जोड़ने के लिए इस्तेमाल होती है।</string>

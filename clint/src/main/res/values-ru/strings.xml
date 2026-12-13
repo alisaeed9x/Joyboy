@@ -756,9 +756,6 @@
     <string name="about_library_bouncycastle_label">Bouncy Castle</string>
     <string name="about_library_bouncycastle_license">Bouncy Castle License \u2197</string>
     <string name="about_library_bouncycastle_usage">Обеспечивает вывод ключа Argon2id, используемый для преобразования пароля резервной копии в ключ шифрования.</string>
-    <string name="about_library_codeview_label">CodeView</string>
-    <string name="about_library_codeview_license">MIT License \u2197</string>
-    <string name="about_library_codeview_usage">Обеспечивает подсветку синтаксиса и нумерацию строк в редакторе пользовательских скриптов.</string>
     <string name="about_library_media3_label">AndroidX Media3</string>
     <string name="about_library_media3_license">Apache License 2.0 \u2197</string>
     <string name="about_library_media3_usage">Используется для объединения загруженных видео- и аудиодорожек в один файл.</string>

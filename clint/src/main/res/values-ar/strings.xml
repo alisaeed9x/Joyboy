@@ -766,9 +766,6 @@
     <string name="about_library_bouncycastle_label">Bouncy Castle</string>
     <string name="about_library_bouncycastle_license">Bouncy Castle License \u2197</string>
     <string name="about_library_bouncycastle_usage">يوفّر اشتقاق المفاتيح Argon2id المستخدم لتحويل كلمة مرور النسخة الاحتياطية إلى مفتاح تشفير.</string>
-    <string name="about_library_codeview_label">CodeView</string>
-    <string name="about_library_codeview_license">MIT License \u2197</string>
-    <string name="about_library_codeview_usage">يشغّل تمييز الصياغة وأرقام الأسطر في محرر شيفرة النصوص البرمجية للمستخدم.</string>
     <string name="about_library_media3_label">AndroidX Media3</string>
     <string name="about_library_media3_license">Apache License 2.0 \u2197</string>
     <string name="about_library_media3_usage">يُستخدم لدمج مسارات الفيديو والصوت التي تم تنزيلها في ملف واحد.</string>

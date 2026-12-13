@@ -741,9 +741,6 @@
     <string name="about_library_bouncycastle_label">Bouncy Castle</string>
     <string name="about_library_bouncycastle_license">Bouncy Castle License \u2197</string>
     <string name="about_library_bouncycastle_usage">Cung cấp cơ chế sinh khóa Argon2id dùng để biến mật khẩu sao lưu của bạn thành khóa mã hóa.</string>
-    <string name="about_library_codeview_label">CodeView</string>
-    <string name="about_library_codeview_license">MIT License \u2197</string>
-    <string name="about_library_codeview_usage">Vận hành tô sáng cú pháp và số dòng trong trình chỉnh sửa mã tập lệnh người dùng.</string>
     <string name="about_library_media3_label">AndroidX Media3</string>
     <string name="about_library_media3_license">Apache License 2.0 \u2197</string>
     <string name="about_library_media3_usage">Dùng để ghép các luồng video và âm thanh đã tải xuống thành một tệp duy nhất.</string>

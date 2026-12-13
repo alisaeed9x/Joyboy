@@ -741,9 +741,6 @@
     <string name="about_library_bouncycastle_label">Bouncy Castle</string>
     <string name="about_library_bouncycastle_license">Bouncy Castle License \u2197</string>
     <string name="about_library_bouncycastle_usage">提供 Argon2id 密钥派生算法，用于将您的备份密码转换为加密密钥。</string>
-    <string name="about_library_codeview_label">CodeView</string>
-    <string name="about_library_codeview_license">MIT License \u2197</string>
-    <string name="about_library_codeview_usage">为用户脚本代码编辑器提供代码语法高亮和行号显示支持。</string>
     <string name="about_library_media3_label">AndroidX Media3</string>
     <string name="about_library_media3_license">Apache License 2.0 \u2197</string>
     <string name="about_library_media3_usage">用于将下载的音视频轨道重新混流封装为单个文件。</string>
