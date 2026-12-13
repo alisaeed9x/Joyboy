@@ -190,7 +190,9 @@ jobs:
           name: ${{ steps.art.outputs.name }}
           path: app/build/outputs/apk/debug/*.apk
       - name: Publish Release
-        if: success() && steps.chg.outputs.app == 'true'
+        # (v1921) النشر من main بس: أي push لفرع كان بينشر release حقيقي للمستخدمين
+        # (حصل فعلاً: فرع instinct/size-audit-1 نشر build-1424 بالغلط واتمسح).
+        if: success() && steps.chg.outputs.app == 'true' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
