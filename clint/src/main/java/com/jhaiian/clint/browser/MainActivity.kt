@@ -50,7 +50,6 @@ import com.jhaiian.clint.ui.SnackbarHostActivity
 import com.jhaiian.clint.ui.SystemBars
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
-import com.jhaiian.clint.update.UpdateChecker
 import androidx.webkit.ScriptHandler
 import android.animation.ValueAnimator
 import android.app.Activity
@@ -346,13 +345,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
                 != PackageManager.PERMISSION_GRANTED
         ) {
             requestSystemPermission(Manifest.permission.POST_NOTIFICATIONS) {}
-        }
-        if (!isWebApp && !BuildConfig.IS_FOSS && prefs.getBoolean("check_update_on_launch", true)) {
-            val skipOnMetered = prefs.getBoolean("skip_update_on_metered", true)
-            val isBeta = prefs.getBoolean("beta_channel", false)
-            if (!skipOnMetered || !isNetworkMetered()) {
-                UpdateChecker.check(this, isBeta, silent = true)
-            }
         }
         migrateScrollHideMode()
         migrateLegacyTabMenuStyle()

@@ -61,8 +61,6 @@ import com.jhaiian.clint.settings.common.SettingsSearchTarget
 import com.jhaiian.clint.settings.main.MainSettingsScreen
 import com.jhaiian.clint.settings.search.SettingsSearchResults
 import com.jhaiian.clint.settings.search.SettingsSearchToolbar
-import com.jhaiian.clint.settings.supportclint.SupportClintActivity
-import com.jhaiian.clint.ui.DocumentViewer
 import com.jhaiian.clint.ui.OverlayHostActivity
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -214,14 +212,6 @@ private fun SettingsNavHost(activity: SettingsActivity, initialDestination: Sett
     val navigate: (SettingsDestination, String?) -> Unit = { destination, targetTitle ->
         searchTarget = targetTitle?.let { SettingsSearchTarget(it) }
         when {
-            destination == SettingsDestination.SUPPORT_CLINT ->
-                activity.startActivity(Intent(activity, SupportClintActivity::class.java))
-            destination == SettingsDestination.UPDATES && BuildConfig.IS_FOSS ->
-                DocumentViewer.show(
-                    activity,
-                    activity.getString(R.string.document_viewer_changelog_title),
-                    DocumentViewer.CHANGELOG_URL
-                )
             else -> selectedDestination = destination
         }
     }
@@ -373,7 +363,6 @@ private fun SettingsDetailPane(
                     SettingsDestination.DOWNLOADS -> DownloadSettingsPane(activity, onCustomizeClick = { onNavigate(SettingsDestination.DOWNLOAD_APPEARANCE) })
                     SettingsDestination.DOWNLOAD_APPEARANCE -> DownloadAppearancePane(activity)
                     SettingsDestination.BACKUP_RESTORE -> BackupRestorePane(activity)
-                    SettingsDestination.UPDATES -> UpdateSettingsPane(activity)
                     SettingsDestination.MISC -> MiscPane(activity)
                     SettingsDestination.TRANSLATIONS -> TranslationsSettingsPane(activity)
                     SettingsDestination.FIND_IN_PAGE -> FindSettingsPane(activity)
@@ -382,7 +371,6 @@ private fun SettingsDetailPane(
                     SettingsDestination.VIDEO_PLAYER -> VideoPlayerSettingsPane(activity)
                     SettingsDestination.DEBUG -> DebugPane(activity)
                     SettingsDestination.ABOUT -> AboutPane(activity)
-                    SettingsDestination.SUPPORT_CLINT -> Unit
                 }
             }
         }

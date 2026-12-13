@@ -51,15 +51,8 @@ enum class SettingsDestination(
     DOWNLOADS(R.string.download_settings_title, R.string.download_settings_summary, Icons.Filled.Download, SettingsListGroup.DATA),
     DATA_SAVER(R.string.data_saver_title, R.string.data_saver_settings_summary, Icons.Filled.DataSaverOn, SettingsListGroup.DATA),
     BACKUP_RESTORE(R.string.backup_restore_title, R.string.backup_restore_summary, Icons.Filled.SettingsBackupRestore, SettingsListGroup.DATA),
-    UPDATES(
-        if (BuildConfig.IS_FOSS) R.string.view_changelog_title else R.string.pref_updates_title,
-        if (BuildConfig.IS_FOSS) R.string.view_changelog_summary else R.string.pref_updates_summary,
-        if (BuildConfig.IS_FOSS) Icons.Filled.History else Icons.Filled.Update,
-        SettingsListGroup.ADVANCED
-    ),
     MISC(R.string.pref_misc_title, R.string.pref_misc_summary, Icons.Filled.Tune, SettingsListGroup.ADVANCED),
     DEBUG(R.string.debug_title, R.string.debug_summary, Icons.Filled.BugReport, SettingsListGroup.ADVANCED),
-    SUPPORT_CLINT(R.string.support_clint_title, R.string.support_clint_summary, Icons.Filled.VolunteerActivism),
     ABOUT(R.string.about, R.string.about_summary, Icons.Filled.Info, SettingsListGroup.FOOTER, summaryShowsVersion = true),
     TRANSLATIONS(R.string.translation_settings_title, null, Icons.Filled.Translate, parent = BROWSER),
     FIND_IN_PAGE(R.string.find_settings_title, null, Icons.Filled.FindInPage, parent = BROWSER),

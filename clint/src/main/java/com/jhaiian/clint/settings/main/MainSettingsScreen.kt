@@ -44,7 +44,6 @@ fun MainSettingsScreen(
 ) {
     SettingsScreenScaffold {
         SettingsSearchPill(onClick = onSearchClick)
-        SupportClintCard(onClick = { onDestinationClick(SettingsDestination.SUPPORT_CLINT) })
         SettingsListGroup.entries.forEach { group ->
             group.label?.let { SettingsSectionLabel(stringResource(it)) }
             MainSettingsGroup(
@@ -79,55 +78,6 @@ private fun MainSettingsGroup(
                 onClick = { onDestinationClick(destination) }
             )
         }
-    }
-}
-
-@Composable
-private fun SupportClintCard(onClick: () -> Unit) {
-    val colors = LocalClintColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(lerp(colors.cardBackground, colors.primary, 0.16f))
-            .settingsSearchHighlight(stringResource(SettingsDestination.SUPPORT_CLINT.title), colors.primary)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp)
-    ) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(colors.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                SettingsDestination.SUPPORT_CLINT.icon,
-                contentDescription = null,
-                tint = colors.onPrimary,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-            Text(
-                stringResource(SettingsDestination.SUPPORT_CLINT.title),
-                color = colors.onSurface,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                stringResource(R.string.support_clint_summary),
-                color = colors.secondaryText,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = colors.primary,
-            modifier = Modifier.size(24.dp)
-        )
     }
 }
 

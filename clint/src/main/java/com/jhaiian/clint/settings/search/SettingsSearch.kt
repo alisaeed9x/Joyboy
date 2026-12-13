@@ -62,7 +62,6 @@ import com.jhaiian.clint.settings.parental.ParentalSettings
 import com.jhaiian.clint.settings.privacy.PrivacySettings
 import com.jhaiian.clint.settings.site.SiteSettings
 import com.jhaiian.clint.settings.translations.TranslationSettings
-import com.jhaiian.clint.settings.update.UpdateSettings
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -133,8 +132,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     page(context, SettingsDestination.DOWNLOAD_APPEARANCE, DownloadAppearanceSettings.groups)
 
     page(context, SettingsDestination.BACKUP_RESTORE, BackupRestoreSettings.groups)
-
-    if (!BuildConfig.IS_FOSS) page(context, SettingsDestination.UPDATES, UpdateSettings.groups)
 
     page(context, SettingsDestination.TRANSLATIONS, TranslationSettings.groups)
 
