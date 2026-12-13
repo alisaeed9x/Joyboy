@@ -37,7 +37,6 @@ import com.jhaiian.clint.browser.webview.PageState
 import com.jhaiian.clint.browser.desktop.DesktopMode
 import com.jhaiian.clint.downloads.DownloadConflictDialogRequest
 import com.jhaiian.clint.downloads.mega.MegaLink
-import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.quiver.QuiverGuardBlockedRequest
 import com.jhaiian.clint.tabs.TabBarPlacement
 import com.jhaiian.clint.tabs.TabGroupBarState
@@ -162,7 +161,6 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var createShortcutRequest by mutableStateOf<CreateShortcutRequest?>(null)
     var favoriteRequest by mutableStateOf<HomeEditRequest?>(null)
     var openInAppRequest by mutableStateOf<OpenInAppRequest?>(null)
-    var parentalGate by mutableStateOf<ParentalGateRequest?>(null)
     var quiverGuardBlockedRequest by mutableStateOf<QuiverGuardBlockedRequest?>(null)
     var translateBarRequest by mutableStateOf<TranslateBarRequest?>(null)
     var showTranslateButton by mutableStateOf(true)

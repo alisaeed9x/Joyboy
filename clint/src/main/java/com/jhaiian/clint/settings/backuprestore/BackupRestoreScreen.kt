@@ -56,9 +56,6 @@ import com.jhaiian.clint.backup.BackupManager
 import com.jhaiian.clint.backup.RestoreManager
 import com.jhaiian.clint.backup.StageResult
 import com.jhaiian.clint.backup.UnlockResult
-import com.jhaiian.clint.parental.ParentalControls
-import com.jhaiian.clint.parental.ParentalGateHost
-import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.settings.SettingsActivity
 import com.jhaiian.clint.settings.common.RowDivider
 import com.jhaiian.clint.settings.common.SettingsRow
@@ -140,7 +137,6 @@ fun BackupRestorePane(activity: SettingsActivity) {
     val uiState = remember { BackupRestoreUiState() }
 
     var simpleDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
-    var parentalGate by remember { mutableStateOf<ParentalGateRequest?>(null) }
 
     val restoreGateTitle = stringResource(R.string.parental_password_restore_title)
     val restoreGateMessage = stringResource(R.string.parental_password_restore_message)
@@ -352,16 +348,7 @@ fun BackupRestorePane(activity: SettingsActivity) {
                 openDocumentLauncher.launch(arrayOf("*/*"))
             }
         }
-        if (ParentalControls.isProtected(activity, ParentalControls.AREA_RESTORE)) {
-            parentalGate = ParentalGateRequest(
-                title = restoreGateTitle,
-                message = restoreGateMessage,
-                positiveLabel = restoreGateAction,
-                onConfirm = { proceed() }
-            )
-        } else {
-            proceed()
-        }
+                proceed()
     }
 
     fun launchBackupCreation() {
@@ -381,7 +368,6 @@ fun BackupRestorePane(activity: SettingsActivity) {
     SettingsScreenScaffold(
         overlay = {
             ConfirmDialogHost(config = simpleDialog, onDismiss = { simpleDialog = null })
-            ParentalGateHost(parentalGate) { parentalGate = null }
 
             if (uiState.stage.value == BackupRestoreStage.SELECT_BACKUP_CATEGORIES) {
                 BackupCategoryDialog(uiState, onDismiss = { uiState.resetBackupFlow() }, onCreate = { launchBackupCreation() })

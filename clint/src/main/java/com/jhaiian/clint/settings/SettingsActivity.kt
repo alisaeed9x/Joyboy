@@ -73,7 +73,6 @@ import com.jhaiian.clint.settings.browser.SuggestionsSettingsPane
 import com.jhaiian.clint.settings.browser.VideoPlayerSettingsPane
 import com.jhaiian.clint.settings.downloads.DownloadAppearancePane
 import com.jhaiian.clint.settings.find.FindSettingsPane
-import com.jhaiian.clint.settings.parental.ParentalControlsPane
 import com.jhaiian.clint.settings.translations.TranslationsSettingsPane
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
@@ -358,7 +357,6 @@ private fun SettingsDetailPane(
                     )
                     SettingsDestination.PRIVACY -> PrivacySettingsPane(activity)
                     SettingsDestination.SITE_SETTINGS -> SiteSettingsPane(activity)
-                    SettingsDestination.PARENTAL_CONTROLS -> ParentalControlsPane(activity)
                     SettingsDestination.DATA_SAVER -> DataSaverPane(activity)
                     SettingsDestination.DOWNLOADS -> DownloadSettingsPane(activity, onCustomizeClick = { onNavigate(SettingsDestination.DOWNLOAD_APPEARANCE) })
                     SettingsDestination.DOWNLOAD_APPEARANCE -> DownloadAppearancePane(activity)

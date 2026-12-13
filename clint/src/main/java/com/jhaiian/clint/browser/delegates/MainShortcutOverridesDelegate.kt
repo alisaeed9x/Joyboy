@@ -4,7 +4,6 @@ import android.content.pm.ActivityInfo
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.ShortcutRuntime
 import com.jhaiian.clint.browser.webview.WebAccessibility
-import com.jhaiian.clint.parental.ParentalControls
 import com.jhaiian.clint.privacy.PrivacyGuard
 import com.jhaiian.clint.shortcuts.ShortcutLinkScope
 import com.jhaiian.clint.shortcuts.ShortcutOrientation

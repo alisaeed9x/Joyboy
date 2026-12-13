@@ -27,7 +27,6 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.searchEngineFor
 import com.jhaiian.clint.browser.searchQueryUrlFor
 import com.jhaiian.clint.history.SearchHistoryManager
-import com.jhaiian.clint.parental.ParentalControls
 import com.jhaiian.clint.ui.FaviconCache
 import com.jhaiian.clint.util.LocaleHelper
 import kotlinx.coroutines.Dispatchers
@@ -56,13 +55,12 @@ class RecentWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 private suspend fun loadState(context: Context, localized: Context): RecentWidgetState {
-    val locked = ParentalControls.isProtected(context, ParentalControls.AREA_HISTORY)
-    val entries = if (locked) emptyList() else recentEntries(context)
+    val entries = recentEntries(context)
     val icons = loadIcons(entries)
     return RecentWidgetState(
         title = localized.getString(R.string.recent_widget_label),
         items = widgetBookmarks(context, entries, icons),
-        emptyText = localized.getString(if (locked) R.string.recent_widget_locked else R.string.history_empty),
+        emptyText = localized.getString(R.string.history_empty),
         palette = widgetPalette(context)
     )
 }

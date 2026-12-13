@@ -4,7 +4,6 @@ import com.jhaiian.clint.ui.listscreen.SelectionState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ListSortKey
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
@@ -24,5 +23,4 @@ class HistoryUiState : SelectionState<String>() {
 
     var deleteConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
     var clearAllConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
-    var parentalGate by mutableStateOf<ParentalGateRequest?>(null)
 }

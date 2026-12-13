@@ -58,7 +58,6 @@ import com.jhaiian.clint.settings.downloads.DownloadSettings
 import com.jhaiian.clint.settings.find.FindSettings
 import com.jhaiian.clint.settings.lookandfeel.LookAndFeelSettings
 import com.jhaiian.clint.settings.misc.MiscSettings
-import com.jhaiian.clint.settings.parental.ParentalSettings
 import com.jhaiian.clint.settings.privacy.PrivacySettings
 import com.jhaiian.clint.settings.site.SiteSettings
 import com.jhaiian.clint.settings.translations.TranslationSettings
@@ -119,7 +118,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
 
     page(context, SettingsDestination.PRIVACY, PrivacySettings.groups)
 
-    page(context, SettingsDestination.PARENTAL_CONTROLS, ParentalSettings.groups)
 
     page(context, SettingsDestination.SITE_SETTINGS, SiteSettings.groups)
 

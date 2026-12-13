@@ -16,9 +16,6 @@ import android.widget.Toast
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.jhaiian.clint.backup.BackupAuthGate
 import com.jhaiian.clint.browser.webview.ClintAutofill
-import com.jhaiian.clint.parental.ParentalControls
-import com.jhaiian.clint.parental.ParentalGateHost
-import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.privacy.DeleteBrowsingDataActivity
 import com.jhaiian.clint.privacy.PrivacyGuard
 import com.jhaiian.clint.privacy.PrivacyPrefs
@@ -61,25 +58,11 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
         )
     }
 
-    var parentalGate by remember { mutableStateOf<ParentalGateRequest?>(null) }
-
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         uiState.autofillServiceActive = ClintAutofill.hasService(activity)
     }
 
-    fun gateHistoryExit(action: () -> Unit) {
-        ParentalControls.gate(
-            context = activity,
-            area = ParentalControls.AREA_HISTORY,
-            title = activity.getString(R.string.parental_history_title),
-            message = activity.getString(R.string.parental_history_exit_message),
-            positiveLabel = activity.getString(R.string.restore_action_continue),
-            show = { parentalGate = it },
-            action = action
-        )
-    }
-
-    fun toggle(prefKey: String, current: Boolean, apply: (Boolean) -> Unit) {
+        fun toggle(prefKey: String, current: Boolean, apply: (Boolean) -> Unit) {
         val newValue = !current
         prefs.edit().putBoolean(prefKey, newValue).apply()
         apply(newValue)
@@ -96,7 +79,7 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
         onWebRtcProtectionClick = { toggle(PrivacyPrefs.WEBRTC_PROTECTION, uiState.webRtcProtection) { uiState.webRtcProtection = it } },
         onClearOnExitClick = {
             val applyToggle = { toggle(PrivacyPrefs.CLEAR_ON_EXIT, uiState.clearOnExit) { uiState.clearOnExit = it } }
-            if (!uiState.clearOnExit && uiState.clearHistory) gateHistoryExit(applyToggle) else applyToggle()
+            applyToggle()
         },
         onClearOnExitConfirmed = { history, cookies, cache, tabs ->
             val applyChoices = {
@@ -112,7 +95,7 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
                 uiState.clearTabs = tabs
                 uiState.clearOnExitDialogOpen = false
             }
-            if (history && !uiState.clearHistory && uiState.clearOnExit) gateHistoryExit(applyChoices) else applyChoices()
+            applyChoices()
         },
         onAppLockClick = {
             if (!uiState.appLock && !BackupAuthGate.isAuthenticationAvailable(activity)) {
@@ -145,5 +128,4 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
         onHistoryClick = { activity.startActivity(Intent(activity, HistoryActivity::class.java)) },
         onDeleteBrowsingDataClick = { activity.startActivity(Intent(activity, DeleteBrowsingDataActivity::class.java)) }
     )
-    ParentalGateHost(parentalGate) { parentalGate = null }
 }

@@ -104,7 +104,6 @@ import com.jhaiian.clint.browser.video.VideoPlayerOverlay
 import com.jhaiian.clint.browser.webview.OpenInAppDialog
 import com.jhaiian.clint.downloads.DownloadConflictDialog
 import com.jhaiian.clint.downloads.mega.MegaDownloadFab
-import com.jhaiian.clint.parental.ParentalGateHost
 import com.jhaiian.clint.privacy.IncognitoKeyboard
 import com.jhaiian.clint.profiles.ProfileRepository
 import com.jhaiian.clint.quiver.QuiverGuardBlockedOverlay
@@ -448,7 +447,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         state.openInAppRequest?.let { req ->
             OpenInAppDialog(req) { state.openInAppRequest = null }
         }
-        ParentalGateHost(state.parentalGate) { state.parentalGate = null }
         if (state.bookmarkFolderDialogOpen) {
             MoveToFolderDialog(
                 tree = state.bookmarkFolderTree,

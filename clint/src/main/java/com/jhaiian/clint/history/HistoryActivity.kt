@@ -15,9 +15,6 @@ import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.ui.ClintSnackbarHost
 import com.jhaiian.clint.ui.SnackbarHostActivity
 import com.jhaiian.clint.ui.UNDO_SNACKBAR_TIMEOUT_MS
-import com.jhaiian.clint.parental.ParentalControls
-import com.jhaiian.clint.parental.ParentalGateHost
-import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
@@ -74,7 +71,6 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
 
                 ConfirmDialogHost(uiState.deleteConfirm) { uiState.deleteConfirm = null }
                 ConfirmDialogHost(uiState.clearAllConfirm) { uiState.clearAllConfirm = null }
-                ParentalGateHost(uiState.parentalGate) { uiState.parentalGate = null }
                 ClintSnackbarHost(hostState = snackbarHostState)
             }
         }
@@ -105,22 +101,8 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
         finish()
     }
 
-    private fun historyProtected(): Boolean = ParentalControls.isProtected(this, ParentalControls.AREA_HISTORY)
-
-    private fun showHistoryGate(positiveLabel: String, action: () -> Unit) {
-        uiState.parentalGate = ParentalGateRequest(
-            title = getString(R.string.parental_history_title),
-            message = getString(R.string.parental_history_message),
-            positiveLabel = positiveLabel,
-            onConfirm = action
-        )
-    }
-
-    private fun deleteItem(item: HistoryItem) {
-        if (historyProtected()) {
-            showHistoryGate(getString(R.string.history_delete_selected)) { performDeleteItem(item) }
-            return
-        }
+        private fun deleteItem(item: HistoryItem) {
+                performDeleteItem(item)
         performDeleteItem(item)
     }
 
@@ -148,10 +130,6 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
     private fun showDeleteConfirm() {
         val count = uiState.selectedCount
         if (count == 0) return
-        if (historyProtected()) {
-            showHistoryGate(getString(R.string.history_delete_selected)) { deleteSelected() }
-            return
-        }
         uiState.deleteConfirm = ConfirmDialogConfig(
             title = getString(R.string.history_delete_confirm_title),
             message = getString(R.string.history_delete_confirm_message, count),
@@ -175,10 +153,6 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
 
     private fun showClearAllConfirm() {
         if (uiState.items.isEmpty()) return
-        if (historyProtected()) {
-            showHistoryGate(getString(R.string.history_clear_all)) { clearAllHistory() }
-            return
-        }
         uiState.clearAllConfirm = ConfirmDialogConfig(
             title = getString(R.string.history_clear_all),
             message = getString(R.string.history_clear_all_confirm_message),

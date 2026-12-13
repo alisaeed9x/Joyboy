@@ -37,7 +37,6 @@ import com.jhaiian.clint.browser.searchSuggestionsApiFor
 import com.jhaiian.clint.browser.toolbar.ToolbarCustomizationStore
 import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
 import com.jhaiian.clint.customtheme.resolveThemeChrome
-import com.jhaiian.clint.parental.ParentalControls
 import com.jhaiian.clint.privacy.BrowsingDataCleaner
 import com.jhaiian.clint.privacy.IncognitoNotification
 import com.jhaiian.clint.tabs.TabThumbnailCache
@@ -216,15 +215,7 @@ internal fun MainActivity.onSearchQueryChanged(query: String) {
 }
 
 internal fun MainActivity.onSuggestionHistoryDelete(query: String) {
-    ParentalControls.gate(
-        context = this,
-        area = ParentalControls.AREA_HISTORY,
-        title = getString(R.string.parental_history_title),
-        message = getString(R.string.parental_history_message),
-        positiveLabel = getString(R.string.history_delete_selected),
-        show = { uiState.parentalGate = it },
-        action = { deleteSuggestionHistory(query) }
-    )
+        deleteSuggestionHistory(query)
 }
 
 private fun MainActivity.deleteSuggestionHistory(query: String) {

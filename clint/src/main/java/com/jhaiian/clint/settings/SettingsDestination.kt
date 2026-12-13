@@ -47,7 +47,6 @@ enum class SettingsDestination(
     ACCESSIBILITY(R.string.accessibility_title, R.string.accessibility_summary, Icons.Filled.Accessibility, SettingsListGroup.GENERAL),
     PRIVACY(R.string.privacy_settings, R.string.privacy_settings_summary, Icons.Filled.Lock, SettingsListGroup.PRIVACY),
     SITE_SETTINGS(R.string.site_settings, R.string.site_settings_summary, Icons.Filled.WebAsset, SettingsListGroup.PRIVACY),
-    PARENTAL_CONTROLS(R.string.parental_controls_title, R.string.parental_controls_summary, Icons.Filled.SupervisorAccount, SettingsListGroup.PRIVACY),
     DOWNLOADS(R.string.download_settings_title, R.string.download_settings_summary, Icons.Filled.Download, SettingsListGroup.DATA),
     DATA_SAVER(R.string.data_saver_title, R.string.data_saver_settings_summary, Icons.Filled.DataSaverOn, SettingsListGroup.DATA),
     BACKUP_RESTORE(R.string.backup_restore_title, R.string.backup_restore_summary, Icons.Filled.SettingsBackupRestore, SettingsListGroup.DATA),
