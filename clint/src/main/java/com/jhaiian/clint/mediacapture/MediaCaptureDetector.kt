@@ -467,8 +467,7 @@ object MediaCaptureDetector {
             if (MediaCaptureStore.generation(tabId) != generation) return@launch
             val text = requestManifestBody(manifestUrl, headers, pageUrl, useRange = true)
                 ?: requestManifestBody(manifestUrl, headers, pageUrl, useRange = false)
-                ?: return@launch
-            val entries = try {
+            val parsed = if (text == null) emptyList() else try {
                 when (type) {
                     ManifestType.HLS -> MediaManifestParser.parseHls(text, manifestUrl)
                     ManifestType.DASH -> MediaManifestParser.parseDash(text, manifestUrl)
@@ -476,8 +475,20 @@ object MediaCaptureDetector {
             } catch (_: Exception) {
                 emptyList()
             }
+            if (parsed.isEmpty() && type != ManifestType.HLS) return@launch
             val now = System.currentTimeMillis()
             val sanitized = sanitizeHeaders(headers)
+            // (v1930) لو القايمة ماتقرتش (CDN رافض لطلب التطبيق أو التوكن) أو طلعت فاضية: لينك الـHLS نفسه بيتسجّل برضو — المشغّل بيفتحه بهيدرز المتصفح
+            val entries = if (parsed.isEmpty()) listOf(
+                DetectedMedia(
+                    id = UUID.randomUUID().toString(),
+                    url = manifestUrl,
+                    kind = MediaKind.VIDEO,
+                    format = "HLS",
+                    mimeType = "application/vnd.apple.mpegurl",
+                    groupUrl = manifestUrl
+                )
+            ) else parsed
             val prepared = entries.map {
                 it.copy(pageUrl = pageUrl, detectedAtMillis = now, requestHeaders = sanitized)
             }
