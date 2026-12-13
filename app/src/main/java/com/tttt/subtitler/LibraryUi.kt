@@ -1547,6 +1547,7 @@ class LibraryUi(
         }
         h.postDelayed({ if (!dead && dlg.isShowing) dlg.dismiss() }, 12000L)
         dlg.show()
+        try { Glass.enter(dlg) } catch (_: Throwable) {}   // (v1896) المعاينة السريعة بتظهر بحركة الشيتس بدل ما تظهر فجأة
         LogStore.add("👁 معاينة سريعة: " + vi.name)
     }
 

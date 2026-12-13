@@ -267,6 +267,7 @@ object PlayerPad {
                 sheetsOpen += 1
                 sd.setOnDismissListener { sheetsOpen = (sheetsOpen - 1).coerceAtLeast(0) }
                 sd.show()
+                try { Glass.enter(sd) } catch (_: Throwable) {}   // (v1896) نفس حركة كل شيتات Joyboy: فيد + انزلاق خفيف
             }
             /** صفوف شيبس متساوية العرض (من اليمين) */
             fun chipRows(body: LinearLayout, labels: List<String>, per: Int, isOn: (String) -> Boolean, fk: ((String) -> String?)? = null, tap: (String) -> Unit) {
