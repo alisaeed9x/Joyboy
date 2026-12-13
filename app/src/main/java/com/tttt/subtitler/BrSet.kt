@@ -17,7 +17,9 @@ object BrSet {
             ui.button("🍪 امسح الكوكيز وبيانات المواقع (هتتسجّل خروج من المواقع)") {
                 try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush(); WebStorage.getInstance().deleteAllData() } catch (_: Throwable) {}
                 Notice.show(a, "الكوكيز وبيانات المواقع اتمسحت", 2000L) },
-            ui.button("🕘 امسح سجل المتصفح") { BrowserStore.clearHistory(a); PlayTarget.clearTvHistory(a, "browser"); Notice.show(a, "السجل اتمسح", 1800L) })
+            // (v1889) زرار «امسح سجل المتصفح» اتشال: سجل المتصفح القديم مبقاش بيظهر في أي مكان،
+            // والبيانات نفسها لسه على الجهاز (مش بنمسحها هنا) لحد ما علي يقرر.
+
         return listOf(ui.noHint(), data)
     }
 }
