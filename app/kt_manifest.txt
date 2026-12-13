@@ -1,4 +1,5 @@
 com/tttt/subtitler/ActionsWidget.kt
+com/tttt/subtitler/AdStats.kt
 com/tttt/subtitler/AllRail.kt
 com/tttt/subtitler/AppWall.kt
 com/tttt/subtitler/AssSub.kt

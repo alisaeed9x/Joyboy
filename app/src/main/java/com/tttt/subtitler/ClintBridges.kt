@@ -2,7 +2,9 @@ package com.tttt.subtitler
 
 import android.content.Context
 import android.content.Intent
+import com.jhaiian.clint.bridge.AdHandoff
 import com.jhaiian.clint.bridge.BridgeLog
+import com.jhaiian.clint.bridge.DataHandoff
 import com.jhaiian.clint.bridge.LinkHandoff
 import com.jhaiian.clint.bridge.PlayHandoff
 import com.jhaiian.clint.downloads.DownloadHandoff
@@ -19,6 +21,24 @@ internal object ClintBridges {
         PlayHandoff.impl = { req -> play(req) }
         DownloadHandoff.sinkFull = { req -> download(req) }
         LinkHandoff.impl = { req -> route(req) }
+        AdHandoff.impl = { req -> ads(req) }
+        DataHandoff.onPage = { page -> NetLedger.web(page.url) }
+        DataHandoff.onAdBlocked = { ctx, host -> AdStats.hit(ctx, host) }
+    }
+
+    /**
+     * (v1913 — مرحلة 1ب) فحص الإعلانات: منطق التطبيق الموجود (قايمة 224 ألف دومين + متعلَّم + مسارات).
+     * الإطار الرئيسي مايتحجبش أبدًا — بيتسجّل بس، لأن صفحة بيضا أسوأ من إعلان بيعدّي.
+     */
+    private fun ads(req: AdHandoff.Request): Boolean {
+        if (req.isMainFrame) {
+            if (AdBlock.blocked(req.url)) {
+                BridgeLog.fallback("AdHandoff", req.site.ifBlank { "unknown" }, "main-frame not blocked")
+            }
+            return false
+        }
+        AdBlock.init(req.context)
+        return AdBlock.blocked(req.url)
     }
 
     /**

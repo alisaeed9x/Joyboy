@@ -140,6 +140,8 @@ class ClintWebViewClient(
         super.onPageStarted(view, url, favicon)
         cachedPageUrl = url
         quiverGuardPageUrl = url
+        // (v1913 — مرحلة 1ب) محاسبة الداتا: التطبيق بيربط عدّاد الشبكة بالصفحة الحالية
+        com.jhaiian.clint.bridge.DataHandoff.page(view.context.applicationContext, url, "ClintWebViewClient.onPageStarted")
         MediaCaptureStore.updatePageUrl(getTabId(), url)
         pendingHeaderLoad = null
 
@@ -501,6 +503,20 @@ class ClintWebViewClient(
 
         if (prefs[MediaCapturePrefs.ENABLED]) {
             MediaCaptureDetector.onRequestObserved(getTabId(), cachedPageUrl, request)
+        }
+
+        // (v1913 — مرحلة 1ب) حجب الإعلانات قبل أي شغل تقيل: القرار من Joyboy، والموارد الفرعية بس
+        if (com.jhaiian.clint.bridge.AdHandoff.isBlocked(
+                com.jhaiian.clint.bridge.AdHandoff.Request(
+                    context = view.context.applicationContext,
+                    url = request.url.toString(),
+                    isMainFrame = request.isForMainFrame,
+                    site = "ClintWebViewClient.shouldInterceptRequest"
+                )
+            )
+        ) {
+            com.jhaiian.clint.bridge.DataHandoff.adBlocked(view.context.applicationContext, request.url.host.orEmpty())
+            return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
         }
 
         DataSaverRequestFilter.intercept(view.context.applicationContext, prefs, request, cachedPageUrl)?.let { return it }
