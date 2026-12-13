@@ -141,6 +141,7 @@ jobs:
         with:
           name: subtitler-release-signed
           path: signed/*.apk
+          if-no-files-found: error
       - name: "OCR download end-to-end test (v1597)"
         # عطل علي ٩:٠٨م: تنزيل OCR بيفشل في النص. الاختبار بيسحب روابط OCR الخمسة من ToolBox.kt،
         # بيعمل توقف منتصف تنزيل متصنع (٤٠٪) ويكمّل بـRange ويتحقق بايت-بايت + الحد الأدنى. مانع.
