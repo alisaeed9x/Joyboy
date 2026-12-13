@@ -120,7 +120,8 @@ class VideoPreviewActivity : ClintActivity() {
                 cookies = WebProfiles.cookieForHeaders(media.requestHeaders, media.url),
                 pageUrl = media.pageUrl,
                 audioUrl = audio?.url.orEmpty(),
-                startMs = startMs
+                startMs = startMs,
+                hls = media.format.equals("HLS", true) || media.url.contains(".m3u8", true)
             )
         }
 
@@ -134,7 +135,8 @@ class VideoPreviewActivity : ClintActivity() {
             autoTranslate: Boolean = false,
             pageUrl: String = "",
             audioUrl: String = "",
-            startMs: Long = 0L
+            startMs: Long = 0L,
+            hls: Boolean = false
         ) {
             // (clint→joyboy) الفيديو الملتقط بيفتح في مشغّل Joyboy مش في مشغّل Clint.
             // بنستخدم اسم الكلاس كنص عشان مفيش اعتماد كومبايل من :clint على :app.
@@ -154,6 +156,7 @@ class VideoPreviewActivity : ClintActivity() {
             }
             if (audioUrl.isNotBlank()) joy.putExtra("aurl", audioUrl)
             if (startMs > 0L) joy.putExtra("startms", startMs)
+            if (hls) joy.putExtra("hls", true)
             // (v1912) مفيش رجوع لمشغّل Clint
             try { context.startActivity(joy) } catch (e: Throwable) { android.util.Log.e("PlayHandoff", "PlayerActivity", e) }
         }

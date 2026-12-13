@@ -2249,7 +2249,26 @@ open class PlayerActivity : Activity(), Host {
     private var sizeBusy = false
     private var dlRunning = false
     private var dlDlg: android.app.Dialog? = null
-    private fun isHlsUrl(): Boolean = (url ?: "").contains(".m3u8", true)
+    private var forceHls = false
+    /** (v1915) لينك HLS من غير امتداد .m3u8 (زي لينكات CDN): بييجي بعلامة hls من المتصفح، أو بنكتشفه لما التشغيل العادي يفشل في قراية الملف */
+    private fun hlsForced(): Boolean = forceHls || (try { intent.getBooleanExtra("hls", false) } catch (_: Throwable) { false })
+    private fun isHlsUrl(): Boolean = (url ?: "").contains(".m3u8", true) || (uri == null && hlsForced())
+    private fun hlsAwareItem(u: Uri): MediaItem =
+        if (hlsForced() && (u.scheme == "http" || u.scheme == "https")) MediaItem.Builder().setUri(u).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).build()
+        else MediaItem.fromUri(u)
+    private fun hlsSniffRetryOnce(e: PlaybackException): Boolean {
+        val net = url ?: return false
+        if (forceHls || uri != null || !net.startsWith("http", true)) return false
+        if (e.errorCode != PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED && e.errorCode != PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED) return false
+        forceHls = true
+        log("🔁 اللينك من غير امتداد — بجرّبه كـHLS")
+        return try {
+            val xp = player.exo() ?: return false
+            val pos = xp.currentPosition
+            xp.setMediaItem(hlsAwareItem(Uri.parse(net)), pos); xp.prepare(); xp.playWhenReady = true
+            true
+        } catch (t: Throwable) { LogStore.err("Player:hlsSniff", t); false }
+    }
     private fun dlName(): String = (intent.getStringExtra("title")?.takeIf { it.isNotBlank() } ?: Recents.titleOf(vid)).substringBeforeLast('.', "").ifBlank { intent.getStringExtra("title")?.takeIf { it.isNotBlank() } ?: Recents.titleOf(vid) }
 
     /** (v134) حجم الفيديو الحالي: HEAD للينك المباشر/اليوتيوب (صورة+صوت)، وتقدير bitrate×المدة لـ HLS */
@@ -2456,7 +2475,7 @@ open class PlayerActivity : Activity(), Host {
     /** ملف ترجمة جنب الفيديو المحلي (نفس الاسم .srt/.ass/.ssa/.vtt/.ttml، أو name.ar.srt)؛ العربي أولًا */
     private fun findSidecar(u: Uri): java.io.File? = SubSidecar.find(this, u)   // (v676) المنطق اتنقل لـ SubSidecar (CastServer.kt) عشان الموبايل يلاقي نفس ملف الترجمة ويبعته للتلفزيون
     /** (v1746 — قرار علي 1:01ص: السوفت صب اتشال) الفيديو بيتفتح من غير ما نلزق ملف ترجمة جنبه */
-    private fun mediaItemFor(u: Uri): MediaItem = MediaItem.fromUri(u)
+    private fun mediaItemFor(u: Uri): MediaItem = hlsAwareItem(u)
     var offsetMs = 0L; var speed = 1f; var fit = 0; var fsFit = 2; var fitFsB: TextView? = null
     var spdDrag = false; var spdCur = 1f   // (v1853) على مستوى الكلاس عشان onPictureInPictureModeChanged يقدر يقفلهم لو دخلنا PiP وسط السحب
     var boostHeld = false   // (v1882) الضغطة المطوّلة = 2× طول ما الصاباع ماسك — على مستوى الكلاس زي spdDrag
@@ -8511,6 +8530,7 @@ open class PlayerActivity : Activity(), Host {
                 log("❌ خطأ في التشغيل: ${e.errorCodeName} — ${e.cause?.message ?: e.message}")
                 if (liveSrc) { liveFailed(); return }   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
                 if (castRecoverOnce()) return   // (v767) فيديو من الموبايل: يعيد الاتصال ويكمّل من نفس المكان
+                if (hlsSniffRetryOnce(e)) return   // (v1915)
                 if (refRetryOnce(e)) return   // (v847)
                 if (ytSilentRetryOnce()) return   // (v468) يوتيوب: محاولة صامتة واحدة بستريم فريش قبل أي ديالوج يدوي
                 say("خطأ في تشغيل الفيديو — التفاصيل في 📜 اللوجز")
@@ -8538,7 +8558,7 @@ open class PlayerActivity : Activity(), Host {
         if (uri == null && au != null) {
             val pf = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(cachedDsf(httpDsf ?: DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl)))
             xp0.setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(pf.createMediaSource(MediaItem.fromUri(Uri.parse(url!!))), pf.createMediaSource(MediaItem.fromUri(Uri.parse(au)))))
-        } else xp0.setMediaItem(uri?.let { mediaItemFor(it) } ?: MediaItem.fromUri(Uri.parse(url!!)))
+        } else xp0.setMediaItem(uri?.let { mediaItemFor(it) } ?: hlsAwareItem(Uri.parse(url!!)))
         xp0.prepare(); xp0.playWhenReady = true
     }
 
