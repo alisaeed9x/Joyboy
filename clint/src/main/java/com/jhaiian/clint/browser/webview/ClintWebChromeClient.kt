@@ -114,6 +114,10 @@ class ClintWebChromeClient(
         val hijackedFullscreenExit = SystemClock.elapsedRealtime() - fullscreenExitedAtMs < FULLSCREEN_EXIT_POPUP_GUARD_MS
         if (resultMsg == null || isFullscreenActive() || hijackedFullscreenExit) return false
         if (!isUserGesture && JoyActions.host?.popupBlockOn() == true) return false   // (v1920) مانع البوب-أب: نافذة من غير ضغطة منك = ممنوعة
+        if (JoyPopGuard.on()) {   // (v1927) نافذة بضغطة: بتعدّي بس لو لينك حقيقي رايح لنفس الدومين أو نفس الموقع
+            val hit = view.hitTestResult
+            if (hit.type == WebView.HitTestResult.UNKNOWN_TYPE) { JoyPopGuard.tell(view, "نافذة منبثقة"); return false }
+        }
         val helperWebView = WebView(view.context)
         helperWebView.settings.javaScriptEnabled = false
         val mainHandler = Handler(Looper.getMainLooper())
@@ -135,14 +139,14 @@ class ClintWebChromeClient(
             override fun shouldOverrideUrlLoading(wv: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (url != "about:blank") {
-                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true) onNewWindowRequest(url)
+                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true && !JoyPopGuard.hijack(view, url)) onNewWindowRequest(url)
                     scheduleRelease()
                 }
                 return true
             }
             override fun onPageStarted(wv: WebView, url: String, favicon: Bitmap?) {
                 if (url != "about:blank") {
-                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true) onNewWindowRequest(url)
+                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true && !JoyPopGuard.hijack(view, url)) onNewWindowRequest(url)
                     wv.stopLoading()
                     scheduleRelease()
                 }

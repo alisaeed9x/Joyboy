@@ -191,6 +191,16 @@ class ClintWebViewClient(
         val uri = request.url
         val scheme = uri.scheme?.lowercase() ?: return true
 
+        // (v1927) مانع الخطف
+        if (scheme != "http" && scheme != "https" && JoyPopGuard.externalJunk(uri, request.hasGesture())) {
+            JoyPopGuard.tell(view, "فتح تطبيق تاني")
+            return true
+        }
+        if ((scheme == "http" || scheme == "https") && request.isForMainFrame && !request.isRedirect && JoyPopGuard.hijack(view, uri.toString())) {
+            JoyPopGuard.tell(view, "تحويل لـ " + uri.host.orEmpty())
+            return true
+        }
+
         if (scheme == "intent") {
             return handleIntentScheme(view, uri.toString())
         }
