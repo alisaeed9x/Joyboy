@@ -7,7 +7,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 const val SearchEngineKey = "search_engine"
-const val DefaultSearchEngine = "duckduckgo"
+const val DefaultSearchEngine = "google"
 const val CustomSearchEngineNameKey = "custom_search_engine_name"
 const val CustomSearchEngineUrlKey = "custom_search_engine_url"
 const val IncognitoSearchEngineKey = "incognito_search_engine"

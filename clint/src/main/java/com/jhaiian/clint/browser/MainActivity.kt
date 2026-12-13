@@ -294,10 +294,8 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this)
         tabManager.activeProfileId = ActiveProfile.id(this)
-        if (!prefs.getBoolean("setup_complete", false)) {
-            startActivity(Intent(this, SetupActivity::class.java))
-            finish()
-            return
+        if (!prefs.getBoolean("joy_defaults_v1932", false)) {
+            prefs.edit().putBoolean("setup_complete", true).putBoolean("joy_defaults_v1932", true).putString(SearchEngineKey, DefaultSearchEngine).apply()
         }
         if (isWebApp && webAppShortcutId?.let { ShortcutStore.get(this, it) }?.opensAsApp != true) {
             finishAndRemoveTask()

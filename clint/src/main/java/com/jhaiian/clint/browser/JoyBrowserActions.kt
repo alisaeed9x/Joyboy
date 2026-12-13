@@ -46,6 +46,7 @@ import org.json.JSONObject
 
 // الطوارئ: الصفحة بتتغطّى فورًا، والمسح بعد ٥ ثواني لو ما اتعملش تراجع (حتى لو سبت الشاشة).
 private var panicPending by mutableStateOf(false)
+private var wipePending by mutableStateOf(false)
 /** الزراير المدموجة: 🚨 أساسي + سهم؛ السهم بيفتح/يقفل (▶ 📺 🛡 والصياد) */
 internal var joyExpanded by mutableStateOf(false)
 private val panicHandler = Handler(Looper.getMainLooper())
@@ -76,6 +77,19 @@ private fun undoPanic(activity: MainActivity) {
     panicJob = null
     panicPending = false
     activity.tabManager.activeTab?.webView?.onResume()
+}
+
+private fun wipeHistoryAndBookmarks(activity: MainActivity) {
+    val app = activity.applicationContext
+    Thread {
+        val ok = runCatching {
+            com.jhaiian.clint.history.SearchHistoryManager.clearAllProfiles(app)
+            com.jhaiian.clint.bookmarks.BookmarkManager.getAll(app).forEach { com.jhaiian.clint.bookmarks.BookmarkManager.remove(app, it.url) }
+            com.jhaiian.clint.bookmarks.BookmarkManager.getAllFoldersFlat(app).filter { it.parentId == null }
+                .forEach { com.jhaiian.clint.bookmarks.BookmarkManager.deleteFolderRecursive(app, it.id) }
+        }.isSuccess
+        activity.runOnUiThread { Toast.makeText(activity, if (ok) "السجل والمفضلات اتمسحوا" else "المسح ما اكتملش", Toast.LENGTH_SHORT).show() }
+    }.start()
 }
 
 private class PageVideo(val url: String, val title: String, val headers: Map<String, String>)
@@ -186,6 +200,7 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
             AnimatedVisibility(visible = joyExpanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Dot("▶", Color(0xFF3D5AFE)) { activity.joyPlayPageVideo() }
+                    Dot("🗑", Color(0xCC222222)) { wipePending = true }
                     Dot("🛡", if (ads) Color(0xFF3F7FBF) else Color(0xCC222222)) {
                         JoyActions.host?.let { h ->
                             ads = h.toggleAdBlock()
@@ -204,6 +219,16 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
             Dot(if (joyExpanded) "▼" else "▲", Color(0xCC222222)) { joyExpanded = !joyExpanded }
             Dot("🚨", Color(0xFFD32F2F)) { startPanic(activity) }
         }
+    }
+
+    if (wipePending) {
+        AlertDialog(
+            onDismissRequest = { wipePending = false },
+            title = { Text("تمسح السجل والمفضلات؟") },
+            text = { Text("مش هينفع ترجّعهم.") },
+            confirmButton = { TextButton(onClick = { wipePending = false; wipeHistoryAndBookmarks(activity) }) { Text("امسح") } },
+            dismissButton = { TextButton(onClick = { wipePending = false }) { Text("إلغاء") } }
+        )
     }
 
     pendingChoice?.let { v ->
