@@ -144,6 +144,7 @@ object YtCodeLogin {
         d.setContentView(box)
         d.window?.apply { setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)); setLayout((act.resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost(ui.dp(440)), -2) }
         d.show()
+        try { Glass.enter(d) } catch (_: Throwable) {}   // (v1896) نافذة الدخول بتظهر بحركة الشيتس
         if (signedIn()) { setLoading("أنت مسجّل دخول بالفعل ✅"); btnRetry.text = "🔁 سجّل بحساب تاني"; btnRetry.visibility = View.VISIBLE; btnRetry.setOnClickListener { start() } } else start()
     }
 
