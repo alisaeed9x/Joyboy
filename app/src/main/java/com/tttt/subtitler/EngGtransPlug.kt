@@ -14,7 +14,7 @@ object GtransPlug : EnginePlug {
     override val modeWav = "gt_wav"
     override val modeAac = "gt_aac"
     override val modeTxOnly = "gt_only"
-    override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, json = true)
+    override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, audioIn = true, json = true)   // (v1909) audioIn: من غيرها شيت «الصوت» كان بيخبّي المحرك (TrState.isAudioEngine)
     override val speedPresets = emptyList<SpeedPreset>()
     val cfg: EngineCfg = EngineCfg("gtrans")
     val kit = KitKeys(cfg)
