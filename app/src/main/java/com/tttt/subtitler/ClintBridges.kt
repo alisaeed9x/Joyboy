@@ -3,6 +3,7 @@ package com.tttt.subtitler
 import android.content.Context
 import android.content.Intent
 import com.jhaiian.clint.bridge.BridgeLog
+import com.jhaiian.clint.bridge.LinkHandoff
 import com.jhaiian.clint.bridge.PlayHandoff
 import com.jhaiian.clint.downloads.DownloadHandoff
 
@@ -17,6 +18,25 @@ internal object ClintBridges {
     fun install() {
         PlayHandoff.impl = { req -> play(req) }
         DownloadHandoff.sinkFull = { req -> download(req) }
+        LinkHandoff.impl = { req -> route(req) }
+    }
+
+    /**
+     * (مرحلة 1) اللينكات اللي Joyboy مالكها. شرط اليوتيوب هنا هو نفس شرط المتصفح القديم:
+     * لينك فيديو يوتيوب بس (watch/shorts/youtu.be) — مش صفحة يوتيوب الرئيسية ولا البحث.
+     */
+    private fun route(req: LinkHandoff.Request): Boolean {
+        val u = req.url
+        val act = req.context as? android.app.Activity
+        val isYtVideo = YT_VIDEO_RE.containsMatchIn(u)
+        if (!isYtVideo || act == null) return false
+        return try {
+            Links.open(act, u, Links.VIDEO, req.title, "browser")
+            true
+        } catch (t: Throwable) {
+            BridgeLog.fail("LinkHandoff", t)
+            false
+        }
     }
 
     /** تشغيل في مشغّل Joyboy بنفس الـextras اللي مسار الالتقاط بيبعتها. */
@@ -90,6 +110,11 @@ internal object ClintBridges {
         val last = url.substringBefore('#').substringBefore('?').trimEnd('/').substringAfterLast('/')
         return last.ifBlank { "download" }
     }
+
+    private val YT_VIDEO_RE = Regex(
+        "^https?://([a-z0-9-]+\\.)*(youtube\\.com/(watch|shorts|live)|youtu\\.be/)[^\\s]*$",
+        RegexOption.IGNORE_CASE
+    )
 
     /** قايمة مسارات الرجوع اللي اتسجّلت — بتتقرا في تقرير نهاية المرحلة. */
     fun fallbackHits(): List<String> = BridgeLog.hits()

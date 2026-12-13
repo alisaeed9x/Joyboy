@@ -199,6 +199,18 @@ class ClintWebViewClient(
 
         if (request.isForMainFrame && !request.isRedirect && request.hasGesture() && onLeaveLinkScope(uri.toString())) return true
 
+        // (v1912 — مرحلة 1) قبل أي فتح صفحة: Joyboy بياخد اللينكات اللي هو مالكها (يوتيوب مثلًا)
+        if (request.isForMainFrame && request.hasGesture() && !request.isRedirect &&
+            com.jhaiian.clint.bridge.LinkHandoff.route(
+                com.jhaiian.clint.bridge.LinkHandoff.Request(
+                    context = view.context.applicationContext,
+                    url = uri.toString(),
+                    userGesture = true,
+                    site = "ClintWebViewClient.shouldOverrideUrlLoading"
+                )
+            )
+        ) return true
+
         if (request.isForMainFrame && request.method.equals("GET", ignoreCase = true)) {
             DataSaverCacheMode.prepare(view.context.applicationContext, prefs, view, uri.toString(), isIncognito())
         }
