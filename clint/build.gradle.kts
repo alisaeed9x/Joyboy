@@ -8,7 +8,13 @@ plugins {
 
 android {
     namespace = "com.jhaiian.clint"
-    compileSdk = 37
+    // (v1913) نسخة release بتفشل في checkReleaseAarMetadata: Compose 1.13.1 بيطلب 37.1+
+    // وAGP 9 بيفرّق بين 37.0 و37.2 — نفس اللي التطبيق بيعمله بالظبط
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         minSdk = 26
