@@ -96,7 +96,7 @@ object LookAndFeelSettings {
     val POPUP_QUIVER_GUARD_FIRST = SettingSpec(R.string.pref_popup_quiver_guard_first_title, Icons.Filled.Shield, R.string.pref_popup_quiver_guard_first_summary)
 
     val LANGUAGE = SettingsGroupSpec(R.string.pref_category_language, APP_LANGUAGE)
-    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, THEME, ACCENT, SURFACE_INTENSITY, WEB_FOLLOW_APP_THEME)
+    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, ACCENT, SURFACE_INTENSITY, WEB_FOLLOW_APP_THEME)
     val ADDRESS_BAR = SettingsGroupSpec(
         R.string.pref_category_address_bar,
         ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE, SHOW_HOME_BUTTON, HOME_BUTTON_RIGHT, STRIP_URL_SCHEME, TOOLBAR_CUSTOMIZATION
