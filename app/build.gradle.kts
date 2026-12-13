@@ -164,3 +164,4 @@ tasks.withType(Test::class.java).configureEach {
     environment("SUBTITLER_ASSETS", "$projectDir/src/main/assets")
     testLogging { events("failed"); showStandardStreams = true }
 }
+// (v1939) تعليق فقط عشان البيلد يشتغل ويطلع APK (بلا أي تغيير في الإعدادات)
