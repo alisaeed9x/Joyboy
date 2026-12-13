@@ -49,6 +49,12 @@ internal object ClintDownloadBridge {
                 val data = if (b < 0) "—" else String.format(java.util.Locale.US, "%.1f MB", b / 1048576.0)
                 return "📊 $data · 🛡 ${adsBlocked.get()}"
             }
+            override fun popupBlockOn(): Boolean = try { Cfg.bool("web_popupblock", true) } catch (_: Throwable) { true }
+            override fun togglePopupBlock(): Boolean {
+                val now = !popupBlockOn()
+                try { Cfg.put("web_popupblock", if (now) "1" else "0") } catch (e: Throwable) { LogStore.err("joyPopup", e) }
+                return popupBlockOn()
+            }
             override fun liveTranslate(activity: Activity): Boolean = try {
                 activity.startActivity(android.content.Intent(activity, LiveRequestActivity::class.java)); true
             } catch (e: Throwable) { LogStore.err("joyLive", e); false }

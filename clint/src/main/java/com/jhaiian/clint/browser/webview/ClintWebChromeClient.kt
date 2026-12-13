@@ -113,6 +113,7 @@ class ClintWebChromeClient(
     ): Boolean {
         val hijackedFullscreenExit = SystemClock.elapsedRealtime() - fullscreenExitedAtMs < FULLSCREEN_EXIT_POPUP_GUARD_MS
         if (resultMsg == null || isFullscreenActive() || hijackedFullscreenExit) return false
+        if (!isUserGesture && JoyActions.host?.popupBlockOn() == true) return false   // (v1920) مانع البوب-أب: نافذة من غير ضغطة منك = ممنوعة
         val helperWebView = WebView(view.context)
         helperWebView.settings.javaScriptEnabled = false
         val mainHandler = Handler(Looper.getMainLooper())

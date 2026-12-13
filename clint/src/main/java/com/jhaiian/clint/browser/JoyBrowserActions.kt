@@ -167,10 +167,11 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
     var tv by remember { mutableStateOf(false) }
     var mirror by remember { mutableStateOf(false) }
     var ads by remember { mutableStateOf(true) }
+    var pop by remember { mutableStateOf(true) }
 
     LaunchedEffect(visible) {
         while (visible) {
-            JoyActions.host?.let { tv = it.tvConnected(); mirror = it.mirrorOn(); ads = it.adBlockOn() }
+            JoyActions.host?.let { tv = it.tvConnected(); mirror = it.mirrorOn(); ads = it.adBlockOn(); pop = it.popupBlockOn() }
             delay(1500L)
         }
     }
@@ -195,6 +196,12 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
                             ads = h.toggleAdBlock()
                             Toast.makeText(activity, if (ads) "مانع الإعلانات اشتغل — بحمّل الصفحة تاني" else "مانع الإعلانات اتقفل — بحمّل الصفحة تاني", Toast.LENGTH_SHORT).show()
                             activity.tabManager.activeTab?.webView?.reload()
+                        }
+                    }
+                    Dot("🚫", if (pop) Color(0xFF3F7FBF) else Color(0xCC222222)) {
+                        JoyActions.host?.let { h ->
+                            pop = h.togglePopupBlock()
+                            Toast.makeText(activity, if (pop) "مانع البوب-أب اشتغل" else "مانع البوب-أب اتقفل", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }

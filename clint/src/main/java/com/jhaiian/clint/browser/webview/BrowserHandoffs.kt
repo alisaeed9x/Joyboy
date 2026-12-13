@@ -43,6 +43,9 @@ object JoyActions {
         fun openUsage(activity: Activity)
         /** ترجمة حية لصوت الجهاز (اللي فيه صوت عنصر الفيديو اللي شغّال في المتصفح) */
         fun liveTranslate(activity: Activity): Boolean
+        /** مانع النوافذ المنبثقة (window.open من غير ضغطة منك) */
+        fun popupBlockOn(): Boolean
+        fun togglePopupBlock(): Boolean
     }
 
     @Volatile
