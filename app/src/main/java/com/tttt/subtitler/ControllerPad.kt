@@ -674,7 +674,7 @@ object ControllerPad {
                 else Notice.show(act, "📺 مفيش تلفزيون متصل — الفيديو هيتشغّل على الموبايل", 3600L)
             }
             val i = if (youtube) Intent(act, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tab", "youtube")
-                    else Intent().setClassName(act.packageName, "com.jhaiian.clint.browser.MainActivity").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    else Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com")).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             act.startActivity(i)
         } catch (e: Throwable) { LogStore.err("ControllerPad:openOnPhone", e) }
     }

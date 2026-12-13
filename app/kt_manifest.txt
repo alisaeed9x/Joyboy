@@ -40,7 +40,6 @@ com/tttt/subtitler/CastFg.kt
 com/tttt/subtitler/CastServer.kt
 com/tttt/subtitler/Changelog.kt
 com/tttt/subtitler/CheckLog.kt
-com/tttt/subtitler/ClintDownloadBridge.kt
 com/tttt/subtitler/ClipAudio.kt
 com/tttt/subtitler/ClipHistory.kt
 com/tttt/subtitler/ClipOverlay.kt
@@ -138,7 +137,6 @@ com/tttt/subtitler/IrTv.kt
 com/tttt/subtitler/IrWizardCore.kt
 com/tttt/subtitler/IrWizardUi.kt
 com/tttt/subtitler/JoyApp.kt
-com/tttt/subtitler/JoyboyBrowserBar.kt
 com/tttt/subtitler/JoyTokens.kt
 com/tttt/subtitler/Karaoke.kt
 com/tttt/subtitler/KaraokeTool.kt

@@ -66,7 +66,6 @@ android {
         doNotStrip += "**/*.zip.so"; if ("armeabi-v7a" !in joyAbis) excludes += "**/armeabi-v7a/**"; if ("arm64-v8a" !in joyAbis) excludes += "**/arm64-v8a/**"; excludes += listOf("**/x86/**", "**/x86_64/**") }; resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/DEPENDENCIES", "/META-INF/*.version", "/kotlin/**", "/META-INF/*.kotlin_module", "/META-INF/**/*.kotlin_module", "/DebugProbesKt.bin", "/META-INF/maven/**", "/META-INF/proguard/**", "/META-INF/com/android/build/gradle/**") } }   // (v325) NewPipeExtractor
 }
 dependencies {
-    implementation(project(":clint"))   // (clint) Clint Browser كمكتبة (GPL-3.0)
 
     implementation(project(":sharedutils"))   // (v885) أنواع أب MainUIData (DataChangeBase…)
     implementation(project(":mediaserviceinterfaces"))   // (v885)
