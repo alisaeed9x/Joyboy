@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material.icons.filled.Shield
@@ -31,10 +30,6 @@ object LookAndFeelSettings {
     private val TAB_BAR_POSITIONS = listOf(R.string.tab_bar_position_follow, R.string.address_bar_position_top, R.string.address_bar_position_bottom)
 
     val APP_LANGUAGE = SettingSpec(R.string.pref_language_title, Icons.Filled.Translate, keywords = listOf(R.string.language_system))
-    val THEME = SettingSpec(
-        R.string.pref_app_theme_title, Icons.Filled.Palette, R.string.pref_app_theme_summary,
-        listOf(R.string.theme_system, R.string.theme_light, R.string.theme_dark)
-    )
     val ACCENT = SettingSpec(R.string.pref_accent_color_title, Icons.Filled.Brush, keywords = ACCENT_OPTIONS.map { it.titleRes })
     val SURFACE_INTENSITY = SettingSpec(
         R.string.pref_surface_intensity_title, Icons.Filled.Contrast,
@@ -101,7 +96,7 @@ object LookAndFeelSettings {
     val POPUP_QUIVER_GUARD_FIRST = SettingSpec(R.string.pref_popup_quiver_guard_first_title, Icons.Filled.Shield, R.string.pref_popup_quiver_guard_first_summary)
 
     val LANGUAGE = SettingsGroupSpec(R.string.pref_category_language, APP_LANGUAGE)
-    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, THEME, ACCENT, SURFACE_INTENSITY, WEB_FOLLOW_APP_THEME)
+    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, ACCENT, SURFACE_INTENSITY, WEB_FOLLOW_APP_THEME)
     val ADDRESS_BAR = SettingsGroupSpec(
         R.string.pref_category_address_bar,
         ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE, SHOW_HOME_BUTTON, HOME_BUTTON_RIGHT, STRIP_URL_SCHEME, TOOLBAR_CUSTOMIZATION

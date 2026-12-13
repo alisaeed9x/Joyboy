@@ -65,34 +65,6 @@ private fun rememberBgSurface(theme: String, accent: String): Pair<Color, Color>
 }
 
 @Composable
-fun ThemeSelectorDialog(current: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
-    val scrollState = rememberScrollState()
-    ClintDialog(title = stringResource(R.string.pref_app_theme_title), onDismiss = onDismiss, scrollState = scrollState) {
-        data class ThemeOption(val key: String, val titleRes: Int, val descRes: Int, val drawableRes: Int)
-        listOf(
-            ThemeOption("system", R.string.theme_system, R.string.theme_system_desc, R.drawable.theme_swatch_system),
-            ThemeOption("dark", R.string.theme_dark, R.string.theme_dark_desc, R.drawable.theme_swatch_dark),
-            ThemeOption("light", R.string.theme_light, R.string.theme_light_desc, R.drawable.theme_swatch_light)
-        ).forEach { option ->
-            SelectableCard(
-                selected = current == option.key, onClick = { onSelect(option.key) },
-                cardBackground = colors.surfaceVariant, primary = colors.primary,
-                contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
-                modifier = Modifier.scrollToSelection(scrollState, current == option.key)
-            ) {
-                DrawableImage(option.drawableRes, modifier = Modifier.size(44.dp))
-                Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-                    Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-                }
-                CheckSlot(current == option.key, colors.primary)
-            }
-        }
-    }
-}
-
-@Composable
 private fun AccentSectionLabel(text: String) {
     Text(
         text,
