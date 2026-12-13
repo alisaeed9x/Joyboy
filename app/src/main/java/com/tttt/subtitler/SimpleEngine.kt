@@ -26,6 +26,8 @@ abstract class SimpleEngine(
     protected open fun langLock(): Boolean = true
     /** (v1761) false = المحرك مابيعتمدش على الصوت (قراءة هاردسب من الفريمات): أدوات الصوت (تنقية/متكلمين/هلوسة/ترقيم) مابتتطبقش */
     protected open fun audioTools(): Boolean = true
+    /** (v1904) رقم المقطع اللي الحلقة شغّالة عليه دلوقتي (للمحركات اللي بتفرّغ مقاطع جاية بالتوازي أو بتحتفظ بسياق) */
+    @Volatile protected var curChunk = -1
 
     private val store: Store? = store0?.forNs(engId)
     private val lock = Any()
@@ -236,6 +238,7 @@ abstract class SimpleEngine(
         val d = dur()
         synchronized(lock) { inflightC.add(i) }; host.changed()
         try {
+            curChunk = i
             val w = s.wav(cStart(i), cEnd(i, d))
             if (w == null || w.silent) { synchronized(lock) { doneC.add(i); failedC.remove(i) }; if (!sticky && only < 0) cursor = i + 1; persist(); host.changed(); return }
             val t0 = System.currentTimeMillis()
