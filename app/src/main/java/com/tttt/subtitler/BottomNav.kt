@@ -409,7 +409,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private fun startLiveNet(act: Activity) {
         if (NET !in icons.indices) return
         val h = android.os.Handler(android.os.Looper.getMainLooper())
-        labels[NET].textSize = 10f
+        labels[NET].textSize = 9f
         icons[NET].apply {   // الأيقونة بس، من غير كبسولة ولا سهم سرعة
             text = "📶"; textSize = 15f; maxLines = 1; setSingleLine()
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -420,7 +420,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             override fun run() {
                 try {
                     val l = labels[NET]
-                    val t = NetUse.sessionText()
+                    val t = "الداتا " + NetUse.sessionText()
                     if (l.text != t) l.text = t
                 } catch (_: Throwable) {}
                 if (view.isAttachedToWindow) h.postDelayed(this, 1000L)

@@ -49,6 +49,9 @@ internal object ClintDownloadBridge {
                 val data = if (b < 0) "—" else String.format(java.util.Locale.US, "%.1f MB", b / 1048576.0)
                 return "📊 $data · 🛡 ${adsBlocked.get()}"
             }
+            override fun liveTranslate(activity: Activity): Boolean = try {
+                activity.startActivity(android.content.Intent(activity, LiveRequestActivity::class.java)); true
+            } catch (e: Throwable) { LogStore.err("joyLive", e); false }
             override fun openUsage(activity: Activity) {
                 try { val th = Themes.current(); NetStatsUi(activity, Ui(activity, th), th).show() }
                 catch (e: Throwable) { LogStore.err("joyUsage", e); android.widget.Toast.makeText(activity, "ما قدرتش أفتح شاشة الداتا: ${e.message}", android.widget.Toast.LENGTH_LONG).show() }

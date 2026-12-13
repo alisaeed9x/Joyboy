@@ -61,6 +61,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.jhaiian.clint.browser.joyPlayPageVideo
+import com.jhaiian.clint.browser.webview.JoyActions
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -491,6 +495,27 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         horizontalArrangement = Arrangement.End,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        val joyAct = remember(context) { var c: Context? = context; while (c is android.content.ContextWrapper && c !is MainActivity) c = c.baseContext; c as? MainActivity }
+                        if (joyAct != null && JoyActions.host != null) {
+                            Text(
+                                "🌐",
+                                fontSize = 18.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).clickable {
+                                    touchStamp++
+                                    if (JoyActions.host?.liveTranslate(joyAct) != true) showFeedback("ما قدرتش أبدأ الترجمة")
+                                }.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                            Text(
+                                "▶ Joyboy",
+                                color = iconColor,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).clickable {
+                                    touchStamp++
+                                    joyAct.joyPlayPageVideo(pausePage = true)
+                                }.padding(horizontal = 12.dp, vertical = 12.dp)
+                            )
+                        }
                         if (VideoButton.SPEED.key !in hidden) Text(
                             stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
                             color = if (panel == VideoPanel.SPEED) activeColor else iconColor,
@@ -565,9 +590,23 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerSeekBar(
+    style: VideoSeekStyle,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // الفيديو بيمشي من الشمال لليمين حتى لو واجهة التطبيق عربي (RTL) — فالشريط لازم يفضل LTR
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        PlayerSeekBarImpl(style, value, onValueChange, onValueChangeFinished, modifier)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerSeekBarImpl(
     style: VideoSeekStyle,
     value: Float,
     onValueChange: (Float) -> Unit,

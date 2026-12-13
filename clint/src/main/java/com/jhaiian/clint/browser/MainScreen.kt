@@ -190,7 +190,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         MegaDownloadFab(
             activity = activity,
             state = state,
-            visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
+            visible = joyExpanded && !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
             modifier = Modifier.align(Alignment.BottomEnd)
         )
         // (v1897) دايرة الاصطياد العايمة — نقطة الدخول اللي كانت في الأداة القديمة

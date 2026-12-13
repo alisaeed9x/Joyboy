@@ -4,6 +4,11 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.jhaiian.clint.browser.delegates.enterVideoTakeover
 import com.jhaiian.clint.browser.delegates.onTabGroupsChanged
 import com.jhaiian.clint.browser.webview.JoyActions
 import com.jhaiian.clint.mediacapture.MediaCaptureStore
@@ -40,6 +46,8 @@ import org.json.JSONObject
 
 // الطوارئ: الصفحة بتتغطّى فورًا، والمسح بعد ٥ ثواني لو ما اتعملش تراجع (حتى لو سبت الشاشة).
 private var panicPending by mutableStateOf(false)
+/** الزراير المدموجة: 🚨 أساسي + سهم؛ السهم بيفتح/يقفل (▶ 📺 🛡 والصياد) */
+internal var joyExpanded by mutableStateOf(false)
 private val panicHandler = Handler(Looper.getMainLooper())
 private var panicJob: Runnable? = null
 
@@ -110,7 +118,8 @@ function scan(d){try{d.querySelectorAll('video').forEach(function(v){var s=(v.pa
 scan(document);
 var u=best?(best.currentSrc||best.src||''):'';
 if(best&&!u){var s=best.querySelector('source');if(s)u=s.src}
-return {found:!!best,url:u,frames:document.querySelectorAll('iframe').length};
+var live=false;try{live=!!best&&!isFinite(best.duration)}catch(e){}
+return {found:!!best,live:live,url:u,frames:document.querySelectorAll('iframe').length};
 })()"""
 
 /** يدوّر على فيديو الصفحة: لينك مباشر، وإلا أعلى جودة اتلقطت؛ ولو مفيش يقول السبب. */
@@ -124,6 +133,8 @@ private fun findPageVideo(activity: MainActivity, onDirect: (PageVideo) -> Unit,
             .filter { it.kind == MediaKind.VIDEO }
             .maxByOrNull { it.height ?: 0 }
         when {
+            // اللايف: مشغّل Joyboy بيفشل فيه؛ نشغّله على عنصر الفيديو بتاع الصفحة نفسه وعليه أزرار Joyboy (ترجمة حية)
+            j?.optBoolean("live") == true && activity.uiState.video.candidate != null -> activity.enterVideoTakeover(pip = false)
             url.startsWith("http://") || url.startsWith("https://") -> {
                 val h = HashMap<String, String>()
                 web.settings.userAgentString?.let { h["User-Agent"] = it }
@@ -156,11 +167,10 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
     var tv by remember { mutableStateOf(false) }
     var mirror by remember { mutableStateOf(false) }
     var ads by remember { mutableStateOf(true) }
-    var usage by remember { mutableStateOf("") }
 
     LaunchedEffect(visible) {
         while (visible) {
-            JoyActions.host?.let { tv = it.tvConnected(); mirror = it.mirrorOn(); ads = it.adBlockOn(); usage = it.usage() }
+            JoyActions.host?.let { tv = it.tvConnected(); mirror = it.mirrorOn(); ads = it.adBlockOn() }
             delay(1500L)
         }
     }
@@ -169,35 +179,28 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
         val bottom = with(LocalDensity.current) { maxOf(state.contentPaddingBottomPx, state.imeInsetPx).toDp() }
         Column(
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = bottom + 152.dp),
+            horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Dot("▶", Color(0xFF3D5AFE)) { activity.joyPlayPageVideo() }
-            if (tv || mirror) {
-                Dot("📺", if (mirror) Color(0xFF2E7D32) else Color(0xCC222222)) {
-                    activity.tabManager.activeTab?.webView?.let { JoyActions.host?.toggleMirror(it); mirror = JoyActions.host?.mirrorOn() == true }
+            AnimatedVisibility(visible = joyExpanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Dot("▶", Color(0xFF3D5AFE)) { activity.joyPlayPageVideo() }
+                    if (tv || mirror) {
+                        Dot("📺", if (mirror) Color(0xFF3F7FBF) else Color(0xCC222222)) {
+                            activity.tabManager.activeTab?.webView?.let { JoyActions.host?.toggleMirror(it); mirror = JoyActions.host?.mirrorOn() == true }
+                        }
+                    }
+                    Dot("🛡", if (ads) Color(0xFF3F7FBF) else Color(0xCC222222)) {
+                        JoyActions.host?.let { h ->
+                            ads = h.toggleAdBlock()
+                            Toast.makeText(activity, if (ads) "مانع الإعلانات اشتغل — بحمّل الصفحة تاني" else "مانع الإعلانات اتقفل — بحمّل الصفحة تاني", Toast.LENGTH_SHORT).show()
+                            activity.tabManager.activeTab?.webView?.reload()
+                        }
+                    }
                 }
             }
-            Dot("🛡", if (ads) Color(0xFF2E7D32) else Color(0xCC222222)) {
-                JoyActions.host?.let { h ->
-                    ads = h.toggleAdBlock()
-                    Toast.makeText(activity, if (ads) "مانع الإعلانات اشتغل — بحمّل الصفحة تاني" else "مانع الإعلانات اتقفل — بحمّل الصفحة تاني", Toast.LENGTH_SHORT).show()
-                    activity.tabManager.activeTab?.webView?.reload()
-                }
-            }
+            Dot(if (joyExpanded) "▼" else "▲", Color(0xCC222222)) { joyExpanded = !joyExpanded }
             Dot("🚨", Color(0xFFD32F2F)) { startPanic(activity) }
-        }
-        if (usage.isNotEmpty()) {
-            Text(
-                usage,
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, bottom = bottom + 8.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xCC222222))
-                    .clickable { JoyActions.host?.openUsage(activity) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
         }
     }
 
@@ -232,7 +235,7 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
 /** ▶ في ملء شاشة الموقع — بيتحط فوق عرض الفيديو (بعد طبقة ملء الشاشة في MainScreen). */
 @Composable
 internal fun BoxScope.JoyFullscreenPlay(activity: MainActivity, visible: Boolean) {
-    if (!visible || JoyActions.host == null || panicPending) return
+    if (!visible || JoyActions.host == null || panicPending || activity.uiState.video.active) return
     Box(
         Modifier
             .align(Alignment.CenterEnd)

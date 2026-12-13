@@ -8531,6 +8531,7 @@ open class PlayerActivity : Activity(), Host {
             override fun onPlayerError(e: PlaybackException) {
                 if (pendingYt) return   // (v351)
                 log("❌ خطأ في التشغيل: ${e.errorCodeName} — ${e.cause?.message ?: e.message}")
+                try { LogStore.add(failWhy(e)) } catch (_: Throwable) {}   // (v1918) سبب الفشل بالتفصيل
                 if (liveSrc) { liveFailed(); return }   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
                 if (castRecoverOnce()) return   // (v767) فيديو من الموبايل: يعيد الاتصال ويكمّل من نفس المكان
                 if (hlsSniffRetryOnce(e)) return   // (v1915)
@@ -8861,6 +8862,35 @@ open class PlayerActivity : Activity(), Host {
     private var castRecover = 0
     private fun isCastSrc(): Boolean = uri == null && CastCache.isCast(url)
     /** (v847) فيديو من موقع: لو التشغيل فشل بخطأ شبكة/HTTP (غالبًا 403 من فحص الـReferer) نجرّب Referer/Origin تاني (صفحة المتصفح ← أصل الإطار ← أصل اللينك) ونكمّل من نفس المكان. true = لسه بنحاول */
+    /** (v1918) سبب فشل التشغيل: الكود، سلسلة الأسباب، رد السيرفر (HTTP/نوع المحتوى)، نوع الرابط (لايف/HLS/TS)، والهيدرز — من غير توكن ولا باراميترات الرابط */
+    private fun failWhy(e: PlaybackException): String {
+        val sb = StringBuilder("🔎 فشل التشغيل — ${e.errorCodeName} (${e.errorCode})")
+        try {
+            val u = (url ?: uri?.toString()).orEmpty()
+            val parsed = try { android.net.Uri.parse(u) } catch (_: Throwable) { null }
+            val path = parsed?.path.orEmpty()
+            sb.append("\n  الرابط: ${parsed?.host ?: "?"}${if (path.length > 60) "…" + path.takeLast(40) else path}")
+            sb.append("\n  النوع: ").append(when {
+                path.endsWith(".m3u8", true) || u.contains("m3u8", true) -> "HLS"
+                path.endsWith(".ts", true) -> "TS"
+                path.endsWith(".mpd", true) -> "DASH"
+                path.endsWith(".mp4", true) -> "MP4"
+                else -> "غير معروف"
+            }).append(" · لايف=").append(liveSrc)
+        } catch (_: Throwable) {}
+        var t: Throwable? = e.cause; var n = 0
+        while (t != null && n < 5) {
+            sb.append("\n  ← ${t.javaClass.simpleName}: ${t.message?.take(160)}")
+            if (t is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+                sb.append("\n     HTTP ${t.responseCode} ${t.responseMessage.orEmpty()} · content-type=${t.headerFields["Content-Type"]?.firstOrNull() ?: t.headerFields["content-type"]?.firstOrNull() ?: "?"}")
+                sb.append(" · server=${t.headerFields["Server"]?.firstOrNull() ?: "?"}")
+                try { val body = String(t.responseBody, Charsets.UTF_8).take(120).replace('\n', ' '); if (body.isNotBlank()) sb.append("\n     body: ").append(body) } catch (_: Throwable) {}
+            }
+            t = t.cause; n++
+        }
+        return sb.toString()
+    }
+
     private fun refRetryOnce(e: PlaybackException): Boolean {
         if (refTried >= 3 || isFinishing || isDestroyed || remote || uri != null || isCastSrc()) return false
         if (e.errorCode !in 2000..2999) return false

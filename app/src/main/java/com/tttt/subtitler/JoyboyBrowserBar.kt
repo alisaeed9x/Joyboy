@@ -20,13 +20,14 @@ internal object JoyboyBrowserBar {
     }
 
     private fun build(ctx: Context): View? = try {
+        val top = ctx as? android.app.Activity   // (v1918) «المزيد» والداتا يتفتحوا فوق المتصفح مش وراه
         val app = MainActivity.live
         if (app == null || app.isFinishing || app.isDestroyed) {
             null
         } else {
             val th = Themes.current()
             val ui = Ui(app, th)
-            MtFloat.capsule(app, th, ui, BottomNav(app, ui, th, BROWSER_TAB, false) { i -> app.browserNavPick(i) })
+            MtFloat.capsule(app, th, ui, BottomNav(top ?: app, ui, th, BROWSER_TAB, false) { i -> app.browserNavPick(i) })
         }
     } catch (t: Throwable) {
         LogStore.err("joyboyBar", t)

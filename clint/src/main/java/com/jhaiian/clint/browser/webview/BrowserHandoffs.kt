@@ -41,6 +41,8 @@ object JoyActions {
         fun adBlockOn(): Boolean
         fun toggleAdBlock(): Boolean
         fun openUsage(activity: Activity)
+        /** ترجمة حية لصوت الجهاز (اللي فيه صوت عنصر الفيديو اللي شغّال في المتصفح) */
+        fun liveTranslate(activity: Activity): Boolean
     }
 
     @Volatile
