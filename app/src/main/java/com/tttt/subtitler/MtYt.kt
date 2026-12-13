@@ -149,6 +149,27 @@ object MtYt {
         return pm.maxByOrNull { bitrate(it) }
     }
 
+    /** (v1921) ترتيب الكودك على التلفزيون: H.264 الأول (كل الأجهزة بتفكه بالهاردوير)، بعده HEVC، بعده VP9، وAV1 آخر حاجة.
+     *  السبب: AV1/VP9 على بعض التلفزيونات الصوت بيشتغل والصورة سودا (مفيش ديكودر) ولما الجودة بتتغيّر بيجي كودك تاني فالصورة ترجع. */
+    private fun codecRank(f: MediaFormat): Int {
+        val m = (f.mimeType ?: "").lowercase()
+        return when {
+            m.contains("avc") -> 0
+            m.contains("hev") || m.contains("hvc") -> 1
+            m.contains("vp9") || m.contains("vp09") -> 2
+            m.contains("av01") || m.contains("av1") -> 3
+            else -> 1
+        }
+    }
+
+    /** أحسن ملف فيديو لارتفاع واحد: التلفزيون ← أضمن كودك الأول ثم mp4 ثم أعلى بتريت، غير كده زي ما كان (mp4 ثم أعلى بتريت) */
+    private fun pickVideo(g: List<MediaFormat>): MediaFormat? {
+        if (!DeviceUi.realTvCached) return g.filter { isMp4(it) }.ifEmpty { g }.maxByOrNull { bitrate(it) }
+        val best = g.minOfOrNull { codecRank(it) } ?: return null
+        val pool = g.filter { codecRank(it) == best }
+        return pool.filter { isMp4(it) }.ifEmpty { pool }.maxByOrNull { bitrate(it) }
+    }
+
     private class Q(val label: String, val url: String, val audio: String?, val h: Int)
 
     private fun build(fi: MediaItemFormatInfo, maxH: Int): Pair<List<Q>, String?> {
@@ -160,7 +181,7 @@ object MtYt {
         val vids = adaptive.filter { (it.mimeType ?: "").startsWith("video/") && hasUrl(it) && it.height > 0 }
         if (audio != null) {
             for ((h, g) in vids.groupBy { it.height }) {
-                val pick = g.filter { isMp4(it) }.ifEmpty { g }.maxByOrNull { bitrate(it) } ?: continue
+                val pick = pickVideo(g) ?: continue
                 out.add(Q(h.toString() + "p", pick.url, audio.url, h))
             }
         }
