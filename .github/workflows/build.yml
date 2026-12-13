@@ -106,6 +106,41 @@ jobs:
           gradle :app:assembleRelease -x lintVitalRelease --stacktrace --console=plain 2>&1 | tee build-release.log
           echo "== RELEASE sizes:"
           ls -la app/build/outputs/apk/release/ || true
+      # (v1913) توقيع نسخة release بنفس الـkeystore اللي بيوقّع debug — عشان التحديث يتثبّت فوق المثبّت.
+      # المفتاح وكلمات السر من أسرار الريبو (JB_KEYSTORE_B64 / JB_KEY_ALIAS / JB_STORE_PASS / JB_KEY_PASS)،
+      # مش من قيم مكتوبة في ملف البيلد. الأرتيفاكت ده للتجربة على جهاز بس — مش نشر.
+      - name: "Sign release APKs (v1913 — تجربة على جهاز، مش نشر)"
+        if: steps.chg.outputs.app == 'true'
+        env:
+          JB_KEYSTORE_B64: ${{ secrets.JB_KEYSTORE_B64 }}
+          JB_KEY_ALIAS: ${{ secrets.JB_KEY_ALIAS }}
+          JB_STORE_PASS: ${{ secrets.JB_STORE_PASS }}
+          JB_KEY_PASS: ${{ secrets.JB_KEY_PASS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${JB_KEYSTORE_B64:-}" ]; then echo "::error title=NO_KEYSTORE_SECRET::JB_KEYSTORE_B64 فاضي — الأسرار مش متظبطة"; exit 1; fi
+          KS="$RUNNER_TEMP/jb.keystore"
+          printf '%s' "$JB_KEYSTORE_B64" | base64 -d > "$KS"
+          chmod 600 "$KS"
+          APKSIGNER=$(ls "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$APKSIGNER" ]; then APKSIGNER=$(ls /usr/local/lib/android/sdk/build-tools/*/apksigner | sort -V | tail -1); fi
+          echo "apksigner: $APKSIGNER"
+          mkdir -p signed
+          for f in app/build/outputs/apk/release/*.apk; do
+            case "$f" in *unsigned*) out="signed/$(basename "${f/-unsigned/}")";; *) out="signed/$(basename "$f")";; esac
+            "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$JB_KEY_ALIAS" \
+              --ks-pass env:JB_STORE_PASS --key-pass env:JB_KEY_PASS --out "$out" "$f"
+            echo "== signed: $out"
+            "$APKSIGNER" verify --print-certs "$out" | head -4
+            ls -la "$out"
+          done
+          rm -f "$KS"
+      - name: "Upload signed release APK (v1913)"
+        if: steps.chg.outputs.app == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: subtitler-release-signed
+          path: signed/*.apk
       - name: "OCR download end-to-end test (v1597)"
         # عطل علي ٩:٠٨م: تنزيل OCR بيفشل في النص. الاختبار بيسحب روابط OCR الخمسة من ToolBox.kt،
         # بيعمل توقف منتصف تنزيل متصنع (٤٠٪) ويكمّل بـRange ويتحقق بايت-بايت + الحد الأدنى. مانع.
@@ -200,7 +235,8 @@ jobs:
           name: ${{ steps.art.outputs.name }}
           path: app/build/outputs/apk/debug/*.apk
       - name: Publish Release
-        if: success() && steps.chg.outputs.app == 'true'
+        # (v1913) قفل الفرع: أي push لفرع كان بينشر release حقيقي (حصل فعلاً مع instinct/size-audit-1 → build-1424).
+        if: success() && steps.chg.outputs.app == 'true' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
