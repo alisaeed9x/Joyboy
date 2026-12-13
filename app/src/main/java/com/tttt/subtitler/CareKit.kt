@@ -268,7 +268,7 @@ class CarePage(val k: CareKit, val title: String) {
                 i >= BottomNav.YT_HOME && i <= BottomNav.YT_ME -> { dismiss(); main("youtube") }   // (v1105 Y5)
                 i == 0 -> { dismiss(); main("videos") }
                 i == 1 -> { dismiss(); main("music") }
-                i == 2 -> { dismiss(); act.startActivity(android.content.Intent(act, BrowserActivity::class.java)) }
+                i == 2 -> { dismiss(); act.openJoyboyBrowser() }
                 i == 3 -> { dismiss(); act.startActivity(FilesHub.intent(act)) }
                 i == 4 -> { dismiss(); main("youtube") }
                 i == 5 -> { dismiss(); main("tasks") }

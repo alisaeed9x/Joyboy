@@ -53,7 +53,7 @@ object LinkPhone {
             } else {
                 GAlert(a).setTitle("⚠ مالقيتش لينك الفيديو").setMessage("الصفحة ماطلّعتش أي لينك فيديو (غالبًا محمية أو محتاجة ضغطة).\nتفتحها في متصفح الموبايل تصطاد بنفسك وأبعته للتلفزيون؟")
                     .setPositiveButton("نعم") { _, _ ->
-                        a.startActivity(Intent(a, BrowserActivity::class.java).putExtra("start", page).putExtra("noauto", true)
+                        a.openJoyboyBrowser(page)
                             .putExtra("repair_id", vid).putExtra("repair_url", old).putExtra("repair_title", j.optString("title")).putExtra("repair_tv", true))
                     }
                     .setNegativeButton("لا") { _, _ -> cancel(vid) }.show()

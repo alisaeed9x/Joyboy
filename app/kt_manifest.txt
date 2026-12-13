@@ -17,6 +17,7 @@ com/tttt/subtitler/BrSet.kt
 com/tttt/subtitler/BrainCore.kt
 com/tttt/subtitler/BrainRpc.kt
 com/tttt/subtitler/Browser.kt
+com/tttt/subtitler/BrowserOpen.kt
 com/tttt/subtitler/BrowserDl.kt
 com/tttt/subtitler/BrowserSaver.kt
 com/tttt/subtitler/BtScan.kt

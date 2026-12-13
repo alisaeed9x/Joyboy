@@ -3297,7 +3297,7 @@ class TvActivity : Activity() {
             "Bing" -> "https://www.bing.com/search?q="
             else -> "https://www.google.com/search?q="
         }
-        try { startActivity(Intent(this, BrowserActivity::class.java).putExtra("from_tv", true).putExtra("start", base + Uri.encode(q)).putExtra("noauto", true)) }
+        try { openJoyboyBrowser(base + Uri.encode(q)) }
         catch (e: Throwable) { LogStore.err("TvHome:browserSearch", e) }
     }
 
@@ -3526,7 +3526,7 @@ class TvActivity : Activity() {
     // ===== تشغيل وفتح الأقسام =====
     /** (v480 م6) المتصفح بمؤشر الريموت — Back منه بيرجّع للرئيسية */
     private fun openBrowser() {
-        try { startActivity(Intent(this, BrowserActivity::class.java).putExtra("from_tv", true)) } catch (e: Throwable) { LogStore.err("TvHome:browser", e) }
+        try { openJoyboyBrowser() } catch (e: Throwable) { LogStore.err("TvHome:browser", e) }
     }
 
     private fun openMain(tab: String?) {

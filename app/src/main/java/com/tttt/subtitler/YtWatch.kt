@@ -804,7 +804,7 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
     private fun reportVideo() {
         val vid = idOf?.invoke() ?: ""
         if (vid.isEmpty()) return
-        try { act.startActivity(TabNav.front(Intent(act, BrowserActivity::class.java).putExtra("url", "https://www.youtube.com/watch?v=" + vid))) } catch (_: Throwable) {}
+        try { act.openJoyboyBrowser("https://www.youtube.com/watch?v=" + vid) } catch (_: Throwable) {}
         Notice.show(act, "🚩 صفحة الفيديو اتفتحت — من ⋮ اختار «إبلاغ»", 3500L)
     }
 
