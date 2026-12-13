@@ -15,6 +15,8 @@ internal object ClintDownloadBridge {
         AppThemeHandoff.install { MeeRes.night() }
         // (v1911) شريط Joyboy السفلي بيظهر جوه تبويب المتصفح
         try { JoyboyBrowserBar.install() } catch (t: Throwable) { LogStore.err("clintNavBar", t) }
+        // (v1912) جسور التشغيل والتحميل: Joyboy هو اللي بيقرر، وClint واجهة بس
+        try { ClintBridges.install() } catch (t: Throwable) { LogStore.err("clintBridges", t) }
 
         DownloadHandoff.sink = DownloadHandoff.Sink { ctx, url, name, mime, ua, ref, ck, _ ->
             try {
