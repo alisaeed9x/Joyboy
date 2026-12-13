@@ -25,7 +25,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.6.1'
+          gradle-version: '9.9.3'   # (clint) نفس Gradle اللي Clint بيبني بيه
       - name: Swap + resources
         run: |
           sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile || true
@@ -71,7 +71,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.6.1'
+          gradle-version: '9.9.3'   # (clint) نفس Gradle اللي Clint بيبني بيه
       - name: Swap + resources (v877)
         run: |
           free -m; nproc

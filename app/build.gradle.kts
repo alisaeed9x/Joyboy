@@ -19,7 +19,12 @@ android {
         }
     }
     namespace = "com.tttt.subtitler"
-    compileSdk = 37   // (v869) 36→37: مكتبات PlayTube (core 1.19 / compose 2026) محتاجاها
+    // (clint) Compose 1.13.1 بيطلب compileSdk 37.1+ — AGP 9 بقى بيفرّق بين 37.0 و37.2، فبنحدد 37.2 صريح
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     defaultConfig { applicationId = "com.tttt.joyboy"; minSdk = 26; targetSdk = 34; versionCode = (System.getenv("JB_VERSION_CODE")?.toIntOrNull() ?: joyVerNum * 100000); versionName = joyVerName
         // (v1596) versionCode بقى حتمي من رقم النسخة (joyVerNum × 100000) مش من ساعة البناء: ساعة أي جهاز/رانر متقدمة بتسمّم الكود للأبد — كل بيلد CI بعده بيطلع «مش أحدث» والتحديث بيقفل على نفسه (عطل علي ٤:٠١م: المثبّت عنده كوده ≥ 29938412 بتاع 974 فكل الريليزات بتترفض). 1596×100000 = 159.6M أكبر من أي كود زمني معقول (الدقايق من 1970 لحد سنة 2274) ← التحديث بيقبل دايمًا
         // (v656) نفس الـkeystore ← أندرويد يقبل التثبيت فوق الأحدث من غير حذف ولا فقد بيانات
@@ -61,6 +66,8 @@ android {
         doNotStrip += "**/*.zip.so"; if ("armeabi-v7a" !in joyAbis) excludes += "**/armeabi-v7a/**"; if ("arm64-v8a" !in joyAbis) excludes += "**/arm64-v8a/**"; excludes += listOf("**/x86/**", "**/x86_64/**") }; resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/DEPENDENCIES", "/META-INF/*.version", "/kotlin/**", "/META-INF/*.kotlin_module", "/META-INF/**/*.kotlin_module", "/DebugProbesKt.bin", "/META-INF/maven/**", "/META-INF/proguard/**", "/META-INF/com/android/build/gradle/**") } }   // (v325) NewPipeExtractor
 }
 dependencies {
+    implementation(project(":clint"))   // (clint) Clint Browser كمكتبة (GPL-3.0)
+
     implementation(project(":sharedutils"))   // (v885) أنواع أب MainUIData (DataChangeBase…)
     implementation(project(":mediaserviceinterfaces"))   // (v885)
     implementation("androidx.webkit:webkit:1.16.0")   // (v977) VidHook: addDocumentStartJavaScript + addWebMessageListener (نفس webkitVersion في meetube/constants.gradle)
