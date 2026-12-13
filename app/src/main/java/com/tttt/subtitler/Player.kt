@@ -2423,7 +2423,7 @@ open class PlayerActivity : Activity(), Host {
     var uri: Uri? = null
     private var httpDsf: DefaultHttpDataSource.Factory? = null
     /** (v1249) كل مصادر الإنترنت (تبديل الجودة/الصوت، دمج فيديو+صوت يوتيوب) بتعدّي على كاش القرص: الرجوع في الجزء المتحمّل (الخط الأزرق) بيتقرا من الكاش حتى لو النت قطع، مش من الشبكة */
-    private fun cachedDsf(f: androidx.media3.datasource.DataSource.Factory): androidx.media3.datasource.DataSource.Factory = try { NetCache.factory(this, f) } catch (_: Throwable) { f }
+    private fun cachedDsf(f: androidx.media3.datasource.DataSource.Factory): androidx.media3.datasource.DataSource.Factory = TsUnwrap.factory(try { NetCache.factory(this, f) } catch (_: Throwable) { f })
     val hdr = HashMap<String, String>()
     var touching = false
     lateinit var conf: Conf
@@ -8407,7 +8407,7 @@ open class PlayerActivity : Activity(), Host {
                 netSrc -> NetCache.factory(this, f)
                 else -> f
             }
-            DefaultMediaSourceFactory(dsf).apply { if (castSrc) setLoadErrorHandlingPolicy(androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(60)) }   // (v767) فيديو الموبايل: مهلة قراءة 30ث + 60 محاولة (بدل 8ث و3) — الموبايل ممكن يتأخر لما شاشته تتقفل
+            DefaultMediaSourceFactory(if (castSrc) dsf else TsUnwrap.factory(dsf)).apply { if (castSrc) setLoadErrorHandlingPolicy(androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(60)) }   // (v767) فيديو الموبايل: مهلة قراءة 30ث + 60 محاولة (بدل 8ث و3) — الموبايل ممكن يتأخر لما شاشته تتقفل
         }
         // MKV وغيره: لو الديكودر الأول فشل (HEVC / 10-bit) جرّب اللي بعده بدل شاشة سودا
         val rf = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
