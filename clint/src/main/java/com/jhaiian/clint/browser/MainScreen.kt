@@ -114,6 +114,7 @@ import com.jhaiian.clint.tabs.TabGroupColor
 import com.jhaiian.clint.tabs.TabGroupEditorDialog
 import com.jhaiian.clint.tabs.TabStrip
 import com.jhaiian.clint.translation.TranslateBar
+import com.jhaiian.clint.ui.AppBarHandoff
 import com.jhaiian.clint.ui.WebPermissionDialog
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 
@@ -197,6 +198,27 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             modifier = Modifier.align(Alignment.BottomEnd)
         )
 
+        // (v1911) بار Joyboy السفلي جوه تبويب المتصفح: بيتحط فوق حافة نظام الأندرويد، وارتفاعه بيتزوّد
+        // على مساحة المحتوى (contentPaddingBottomPx) فالصفحة وأزرار المتصفح بتقعد فوقه مش تحته.
+        val handoffView = remember { AppBarHandoff.build(activity) }
+        if (handoffView != null && !state.isFullscreen) {
+            AndroidView(
+                factory = { handoffView },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = with(density) { effectiveNavBarPx.toDp() })
+                    .onGloballyPositioned {
+                        // ارتفاع الشريط نفسه (من غير حافة النظام) — هو اللي بيتزوّد على مساحة المحتوى
+                        val h = AppBarHandoff.heightPx
+                        if (h > 0 && h != state.appBarHandoffPx) {
+                            state.appBarHandoffPx = h
+                            activity.updateMainContentInsets()
+                        }
+                    }
+            )
+        }
+
         val openTabSwitcher: () -> Unit = {
             activity.captureActiveTabThumbnail()
             tabSwitcherOpen = true
@@ -226,7 +248,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             BottomNavBar(
                 activity = activity,
                 state = state,
-                navBarPaddingPx = effectiveNavBarPx,
+                navBarPaddingPx = effectiveNavBarPx + state.appBarHandoffPx,
                 onTabCountClick = openTabSwitcher,
                 showTabStrip = !tabStripAtTop,
                 showTabGroupBar = !tabGroupBarAtTop,
@@ -239,7 +261,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             BottomToolbar(
                 activity = activity,
                 state = state,
-                bottomPaddingPx = maxOf(rawImePx, effectiveNavBarPx),
+                bottomPaddingPx = maxOf(rawImePx, effectiveNavBarPx) + state.appBarHandoffPx,
                 onTabCountClick = openTabSwitcher,
                 onOpenTabGroup = openTabGroup,
                 showTabStrip = !tabStripAtTop,

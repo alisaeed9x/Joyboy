@@ -13,6 +13,8 @@ internal object ClintDownloadBridge {
     fun install() {
         // (v1895) ثيم المتصفح يتبع ثيم التطبيق (فاتح/كريمي · داكن/AMOLED) بدل إعداد المتصفح لوحده.
         AppThemeHandoff.install { MeeRes.night() }
+        // (v1911) شريط Joyboy السفلي بيظهر جوه تبويب المتصفح
+        try { JoyboyBrowserBar.install() } catch (t: Throwable) { LogStore.err("clintNavBar", t) }
 
         DownloadHandoff.sink = DownloadHandoff.Sink { ctx, url, name, mime, ua, ref, ck, _ ->
             try {

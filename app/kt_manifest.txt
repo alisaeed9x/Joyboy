@@ -138,6 +138,7 @@ com/tttt/subtitler/IrTv.kt
 com/tttt/subtitler/IrWizardCore.kt
 com/tttt/subtitler/IrWizardUi.kt
 com/tttt/subtitler/JoyApp.kt
+com/tttt/subtitler/JoyboyBrowserBar.kt
 com/tttt/subtitler/JoyTokens.kt
 com/tttt/subtitler/Karaoke.kt
 com/tttt/subtitler/KaraokeTool.kt

@@ -116,6 +116,9 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var hideStatusBar by mutableStateOf(false)
     var hideSystemNavigation by mutableStateOf(false)
 
+    // (v1911) ارتفاع شريط Joyboy السفلي اللي بيرسمه المتصفح جوه التبويب
+    var appBarHandoffPx by mutableIntStateOf(0)
+
     var contentPaddingTopPx by mutableIntStateOf(0)
     var contentPaddingBottomPx by mutableIntStateOf(0)
     var imeInsetPx by mutableIntStateOf(0)

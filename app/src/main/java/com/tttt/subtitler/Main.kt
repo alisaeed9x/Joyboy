@@ -51,6 +51,25 @@ fun filePicker(mime: String, title: String, persist: Boolean): Intent {
 }
 
 class MainActivity : Activity() {
+
+    companion object {
+        /** (v1911) آخر نسخة حيّة من الشاشة الرئيسية — شريط المتصفح بيعرض نفس أزرارها. */
+        @Volatile
+        var live: MainActivity? = null
+            private set
+    }
+
+    /** (v1911) دوسة على تبويب من الشريط اللي جوه المتصفح: ننفّذ نفس اختيار التطبيق ونرجّعه قدام. */
+    fun browserNavPick(i: Int) {
+        try { navPickFn?.invoke(i) } catch (t: Throwable) { LogStore.err("Main:browserNavPick", t) }
+        try {
+            startActivity(
+                android.content.Intent(this, MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            )
+        } catch (t: Throwable) { LogStore.err("Main:browserNavFront", t) }
+    }
+
     lateinit var link: EditText
     private var fromPlayer = false
     private var ytTvMode = false   // (v532) جاي من زرار «يوتيوب» في الريموت: كل فيديو بيسأل «تشغّله على التلفزيون؟» والرجوع بيرجّع للريموت
@@ -136,7 +155,8 @@ class MainActivity : Activity() {
         TabNav.pendingMain = null   // (v973)
         val t0Boot = android.os.SystemClock.uptimeMillis()   // (v834) قياس زمن onCreate + بداية عدّ السبلاش
         if (b == null) NetUse.relaunch() else NetUse.init()   // (v1860 — بند ٢١) عدّاد الجلسة بيتصفّر مع كل فتحة للبرنامج
-        try { ClintDownloadBridge.install() } catch (t: Throwable) { LogStore.err("Main:clintDlBridge", t) }   // (v1891) تحميلات المتصفح ← مركز تحميلات Joyboy
+        try { ClintDownloadBridge.install() } catch (t: Throwable) { LogStore.err("Main:clintDlBridge", t) }
+        live = this   // (v1911) شريط المتصفح بياخد نسخة الشاشة الحيّة   // (v1891) تحميلات المتصفح ← مركز تحميلات Joyboy
         NetGate.apply(this)
         // (v834) NetLedger/NetLog بيقروا ملفات JSON (لحد 45 يوم) ويركّبوا ProxySelector: ما ينفعش يعطّلوا أول رسمة — خيط خلفي
         val actBoot = this
@@ -1986,7 +2006,8 @@ class MainActivity : Activity() {
         stoppedAt = 0L
         if (!fromPlayer && libStarted) libUi?.let { if (it.hasData) it.render() else scanFn() }
     }
-    override fun onDestroy() { try { ytUi?.destroy() } catch (_: Throwable) {}; try { AppWall.detach(this) } catch (_: Throwable) {}; try { TvModeFab.listeners.remove(tvModeSync) } catch (_: Throwable) {}; try { KeysSync.reload = null } catch (_: Throwable) {}; try { dockUi?.detach() } catch (_: Throwable) {}; try { stripUi?.detach() } catch (_: Throwable) {}; try { tasksFabUi?.detach() } catch (_: Throwable) {}; if (!fromPlayer) TaskCenter.listener = null; try { tasksFabUi?.detach() } catch (_: Throwable) {}; try { musicUi?.destroy() } catch (_: Throwable) {}; super.onDestroy() }
+    override fun onDestroy() {
+        if (live === this) live = null; try { ytUi?.destroy() } catch (_: Throwable) {}; try { AppWall.detach(this) } catch (_: Throwable) {}; try { TvModeFab.listeners.remove(tvModeSync) } catch (_: Throwable) {}; try { KeysSync.reload = null } catch (_: Throwable) {}; try { dockUi?.detach() } catch (_: Throwable) {}; try { stripUi?.detach() } catch (_: Throwable) {}; try { tasksFabUi?.detach() } catch (_: Throwable) {}; if (!fromPlayer) TaskCenter.listener = null; try { tasksFabUi?.detach() } catch (_: Throwable) {}; try { musicUi?.destroy() } catch (_: Throwable) {}; super.onDestroy() }
     /** (v327) إشعار فيديو جديد: افتح تفاصيله في بوابة يوتيوب (الدالة بتتركّب أول ما بوابة يوتيوب تتبني؛ showTabFn(4) بتبنيها) */
     private fun openYtFromIntent(i: Intent?) {
         val id = i?.getStringExtra("yt_open") ?: return
