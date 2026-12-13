@@ -15,58 +15,48 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.TextView
 
-/** لودينج على طريقة ويندوز 10/11: 5 نقط بتلف في دايرة — بتتسارع وبتتباطأ ورا بعض */
+/**
+ * (v1901 — بطلب علي) اللودينج الرسمي للتطبيق: حلقة نقط على طريقة ويندوز 8.1.
+ * 6 نقط ثابتة على دايرة، بتلف بسرعة منتظمة، والنقطة اللي لسه طالعة أكبر وأوضح والباقي بيتلاشى وراها.
+ * مفيش أي شكل تاني: اتشال لودر MeeTube (الـAVD) وإعداد اختيار اللودر خلاص.
+ */
 class WinSpinnerDrawable : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private var t = 0f
     private val anim = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 2300; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
+        duration = 1150; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
         addUpdateListener { t = it.animatedValue as Float; invalidateSelf() }
     }
-    /** (v899) لودر MeeTube (AVD) بدل النقط لما MtLook.loaderOn() — الـCallback لازم مرجع قوي (الـDrawable بيمسكه weak) */
-    private var avd: Drawable? = null
-    // (v1300) لودر MeeTube بيتعرض زي ما هو بالظبط زي المعاينة في الإعدادات: من غير تلوين — فلتر SRC_IN كان بيحوّل التصميم كله لقرص مصمت بلون واحد
-    private val avdCb = object : Drawable.Callback {
-        override fun invalidateDrawable(who: Drawable) { invalidateSelf() }
-        override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) { scheduleSelf(what, `when`) }
-        override fun unscheduleDrawable(who: Drawable, what: Runnable) { unscheduleSelf(what) }
-    }
-    private var avdVer = -1
-    /** (v1278) اللودر بيتبدّل فورًا لما تختار شكل تاني (كان بيتخزّن بس، والسبينرات الشغّالة فاضلة بالقديم لحد إعادة الفتح) */
-    private fun ensureAvd(): Boolean {
-        if (!MtLook.loaderOn()) return false
-        if (avd == null || avdVer != MtLook.loaderVer) {
-            try { (avd as? android.graphics.drawable.Animatable)?.stop() } catch (_: Throwable) {}
-            avd = try { MtYt.app?.let { MtLook.newLoader(it) } } catch (_: Throwable) { null }
-            avdVer = MtLook.loaderVer
-            avd?.let { it.callback = avdCb; (it as? android.graphics.drawable.Animatable)?.start() }
-        }
-        return avd != null
-    }
+
+    /** «تقليل الحركة»: بنعرض الحلقة ساكنة بدل ما تلف */
+    private fun still(): Boolean = try { Skins.dur(100L) <= 0L } catch (_: Throwable) { false }
+
     fun start() {
-        if (ensureAvd()) { invalidateSelf(); return }
+        if (still()) { invalidateSelf(); return }
         if (!anim.isStarted) anim.start()
     }
-    fun stop() { anim.cancel(); try { (avd as? android.graphics.drawable.Animatable)?.stop() } catch (_: Throwable) {} }
+
+    fun stop() { anim.cancel() }
 
     override fun draw(c: Canvas) {
+        if (!still() && !anim.isStarted) anim.start()
         val b = bounds
-        if (ensureAvd()) { avd?.let { it.setBounds(b.left, b.top, b.right, b.bottom); it.draw(c); return } }
-        if (!anim.isStarted) anim.start()   // (v1278) اللودر اتقفل وهو شغّال: النقط ترجع تتحرك
         val cx = b.exactCenterX(); val cy = b.exactCenterY()
         val side = minOf(b.width(), b.height()).toFloat()
-        val r = side * 0.30f; val dot = side * 0.055f
-        for (k in 0 until 5) {
-            var x = t - k * 0.075f
+        val r = side * 0.32f
+        val base = side * 0.075f
+        for (k in 0 until 6) {
+            var x = t - k / 6f
             x -= Math.floor(x.toDouble()).toFloat()
-            val e = x * x * (3f - 2f * x)                       // بطيء في الأول والآخر، سريع في النص
-            val ang = Math.toRadians(e * 360.0 - 90.0)
-            paint.alpha = if (x < 0.04f || x > 0.96f) 120 else 255
-            c.drawCircle(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat(), dot, paint)
+            val ang = Math.toRadians(x * 360.0 - 90.0)
+            val lead = 1f - x                                  // النقطة الطالعة أكبر
+            paint.alpha = (60 + (195 * lead)).toInt().coerceIn(0, 255)
+            c.drawCircle(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat(), base * (0.55f + 0.45f * lead), paint)
         }
     }
+
     override fun setAlpha(a: Int) { paint.alpha = a }
-    override fun setColorFilter(f: ColorFilter?) { paint.colorFilter = f; invalidateSelf() }   // (v1300) التلوين للنقط القديمة بس، مش للودر MeeTube
+    override fun setColorFilter(f: ColorFilter?) { paint.colorFilter = f; invalidateSelf() }
     @Suppress("OVERRIDE_DEPRECATION")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
