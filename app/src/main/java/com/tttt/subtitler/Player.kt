@@ -7009,7 +7009,7 @@ open class PlayerActivity : Activity(), Host {
             v.text = "⬛ " + fitNameOf(curFit()); applyFit(sv, videoBox)
         }
         fitFsB = fitB
-        val menuB = IconGlyphButton(this, "menu").apply { background = ui.box(0xE0141418.toInt(), 0x1FFFFFFF, 12); setOnClickListener { togglePop(this, gTool, false) } }
+        val menuB = IconGlyphButton(this, "clipboard").apply { background = ui.box(0xE0141418.toInt(), 0x1FFFFFFF, 12); setOnClickListener { toggleLog() } }
         val bgOnB = IconGlyphButton(this, if (Cfg.bool("ask_bg_exit", true)) "check_box" else "box").apply {
             background = ui.box(0xE0141418.toInt(), 0x1FFFFFFF, 12)
             setOnClickListener {
@@ -7240,7 +7240,7 @@ open class PlayerActivity : Activity(), Host {
         val tbExtra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         fun exAdd(v: View) { tbExtra.addView(v, 0) }
         tbCollapseFn = { }
-        menuB.setOnLongClickListener { giShow("القائمة", Gravity.CENTER); true }
+        menuB.setOnLongClickListener { giShow("اللوج", Gravity.CENTER); true }
         toolsB.setOnLongClickListener { giShow("المزيد", Gravity.CENTER); true }
         tbRow.addView(menuB, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) }); tbAdd(tbExtra)
 

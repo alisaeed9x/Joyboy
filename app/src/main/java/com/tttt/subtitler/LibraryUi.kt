@@ -112,8 +112,6 @@ class LibraryUi(
     var onTvPlay: (List<VideoItem>) -> Unit = {}
     var onDetails: (VideoItem) -> Unit = {}
     var onShare: (VideoItem) -> Unit = {}
-    var onExtractAudio: (VideoItem) -> Unit = {}   // (v1606)
-    var onTrim: (VideoItem) -> Unit = {}   // (v1607)
     var onDelete: (VideoItem) -> Unit = {}
     var onRenameFolder: (FolderItem) -> Unit = {}
     var onDeleteFolder: (FolderItem) -> Unit = {}
@@ -1578,8 +1576,6 @@ class LibraryUi(
         if (inHidden) items += "👁 إظهار الفيديو (يرجع للقايمة)" to { gate { unhideVideo(vi) } }   // (v1314) قفل بالنمط/البصمة
         else {
             items += "🙈 إخفاء الفيديو" to { gate { hideVideo(vi) } }   // (v1314) قفل بالنمط/البصمة
-            items += "🎧 استخراج الصوت (M4A)" to { onExtractAudio(vi) }   // (v1606)
-            items += "✂ قص مقطع من الفيديو" to { onTrim(vi) }   // (v1607)
             items += "✏ إعادة تسمية" to { onRename(vi) }
             items += "📁 نقل" to { onMove(vi) }
         }
