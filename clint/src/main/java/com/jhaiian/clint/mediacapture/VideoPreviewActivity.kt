@@ -123,7 +123,18 @@ class VideoPreviewActivity : ClintActivity() {
             referer: String,
             cookies: String
         ) {
-            context.startActivity(
+            // (clint→joyboy) الفيديو الملتقط بيفتح في مشغّل Joyboy مش في مشغّل Clint.
+            // بنستخدم اسم الكلاس كنص عشان مفيش اعتماد كومبايل من :clint على :app.
+            val joy = Intent().apply {
+                setClassName(context.packageName, "com.tttt.subtitler.PlayerActivity")
+                putExtra("url", url)
+                putExtra("title", title)
+                if (userAgent.isNotBlank()) putExtra("ua", userAgent)
+                if (referer.isNotBlank()) putExtra("ref", referer)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val opened = try { context.startActivity(joy); true } catch (_: Throwable) { false }
+            if (!opened) context.startActivity(
                 Intent(context, VideoPreviewActivity::class.java)
                     .putExtra(EXTRA_DIRECT_URL, url)
                     .putExtra(EXTRA_DIRECT_TITLE, title)
