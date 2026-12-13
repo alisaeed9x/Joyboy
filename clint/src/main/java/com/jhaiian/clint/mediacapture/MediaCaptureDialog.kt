@@ -76,6 +76,7 @@ fun MediaCaptureDialog(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val detectedItems by MediaCaptureStore.observe(tabId).collectAsState()
+    val hiddenItems by MediaCaptureStore.observeHidden(tabId).collectAsState()   // (v1898) اللي الفلتر خفاه
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     var convertTsToMp4 by remember { mutableStateOf(prefs[MediaCapturePrefs.CONVERT_TS_TO_MP4]) }
     var sizeFilter by remember { mutableStateOf(readMediaCaptureSizeFilter(prefs)) }
@@ -208,7 +209,11 @@ fun MediaCaptureDialog(
             if (isYouTube) {
                 MediaCaptureYouTubeState(Modifier.weight(1f, fill = false), onGetYtdlnis)
             } else if (detectedItems.isEmpty()) {
-                MediaCaptureEmptyState()
+                if (hiddenItems.isNotEmpty()) {
+                    MediaCaptureHiddenNotice(hiddenItems.size) { MediaCaptureStore.revealHidden(tabId) }
+                } else {
+                    MediaCaptureEmptyState()
+                }
             } else if (visibleRows == 0) {
                 MediaCaptureAllHiddenState(
                     Modifier.weight(1f, fill = false),

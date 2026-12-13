@@ -320,6 +320,36 @@ internal fun MediaCaptureFilterBanner(filter: MediaCaptureSizeFilter, onShowAll:
 }
 
 @Composable
+/** (v1898) مسار الإنقاذ: كل اللي في الصفحة اتخفي بالفلتر — بنقول كم واحد وبنسمح نعرضهم. */
+internal fun MediaCaptureHiddenNotice(count: Int, onReveal: () -> Unit) {
+    val colors = LocalClintColors.current
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Filled.VideoLibrary,
+            contentDescription = null,
+            tint = colors.secondaryText.copy(alpha = 0.5f),
+            modifier = Modifier.size(40.dp)
+        )
+        Text(
+            stringResource(R.string.media_capture_hidden_notice, count),
+            color = colors.secondaryText,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+        TextButton(onClick = onReveal) {
+            Text(
+                stringResource(R.string.media_capture_hidden_reveal),
+                color = colors.primary,
+                fontSize = 13.sp
+            )
+        }
+    }
+}
+
 internal fun MediaCaptureEmptyState() {
     val colors = LocalClintColors.current
     Column(
