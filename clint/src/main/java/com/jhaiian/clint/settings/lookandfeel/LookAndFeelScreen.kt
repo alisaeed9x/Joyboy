@@ -53,9 +53,6 @@ fun LookAndFeelScreen(
     SettingsScreenScaffold(
         overlay = {
             when (state.openDialog) {
-                LookAndFeelDialog.THEME -> ThemeSelectorDialog(
-                    current = state.theme, onSelect = onThemeSelected, onDismiss = { state.openDialog = null }
-                )
                 LookAndFeelDialog.ACCENT -> AccentColorDialog(
                     current = state.accent, theme = state.theme, onSelect = onAccentSelected, onDismiss = { state.openDialog = null }
                 )
@@ -106,8 +103,6 @@ fun LookAndFeelScreen(
         }
 
         SettingsGroup(LookAndFeelSettings.APPEARANCE) {
-            SettingsRow(LookAndFeelSettings.THEME, onClick = { state.openDialog = LookAndFeelDialog.THEME })
-            RowDivider(colors.divider)
             SettingsRow(
                 LookAndFeelSettings.ACCENT,
                 onClick = { state.openDialog = LookAndFeelDialog.ACCENT },

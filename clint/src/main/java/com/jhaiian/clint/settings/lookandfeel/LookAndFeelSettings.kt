@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material.icons.filled.Shield
@@ -31,10 +30,6 @@ object LookAndFeelSettings {
     private val TAB_BAR_POSITIONS = listOf(R.string.tab_bar_position_follow, R.string.address_bar_position_top, R.string.address_bar_position_bottom)
 
     val APP_LANGUAGE = SettingSpec(R.string.pref_language_title, Icons.Filled.Translate, keywords = listOf(R.string.language_system))
-    val THEME = SettingSpec(
-        R.string.pref_app_theme_title, Icons.Filled.Palette, R.string.pref_app_theme_summary,
-        listOf(R.string.theme_system, R.string.theme_light, R.string.theme_dark)
-    )
     val ACCENT = SettingSpec(R.string.pref_accent_color_title, Icons.Filled.Brush, keywords = ACCENT_OPTIONS.map { it.titleRes })
     val SURFACE_INTENSITY = SettingSpec(
         R.string.pref_surface_intensity_title, Icons.Filled.Contrast,
