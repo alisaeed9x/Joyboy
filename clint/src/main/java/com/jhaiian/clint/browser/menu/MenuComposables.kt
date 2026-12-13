@@ -395,7 +395,6 @@ private fun BrowserMenuContent(
     // بنود Joyboy الاحتياطية (نفس الأزرار العايمة): مش بتظهر في معاينة التخصيص.
     val joyEntries = if (preview || !joyMenuAvailable()) emptyList<MenuEntryUi>() else buildList<MenuEntryUi> {
         add(MenuEntryUi(null, Icons.Filled.PlayArrow, "افتح الفيديو في مشغّل Joyboy", enabled = snapshot.isWebPage, onClick = actions.onJoyPlay))
-        if (joyMirrorEntryVisible()) add(MenuEntryUi(null, Icons.Filled.Tv, "مرآة المتصفح على التلفزيون", checked = joyMirrorOn(), onClick = actions.onJoyMirror))
         add(MenuEntryUi(null, Icons.Filled.Warning, "طوارئ: غطّي الصفحة وامسح السجل", onClick = actions.onJoyPanic))
     }
     val list = baseList + joyEntries

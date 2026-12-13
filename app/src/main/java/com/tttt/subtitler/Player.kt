@@ -6718,17 +6718,7 @@ open class PlayerActivity : Activity(), Host {
         // (v134) فوق طبقة الإيماءات عشان علامة ⓘ تستقبل اللمس
         videoBox.addView(soundTv, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = ui.dp(28) })
         soundTv.setOnClickListener { showTermCard() }
-        // (v1877 — تقرير علي: ⚙ مش بيعمل حاجة) السبب: ⚙ كانت بتتضاف **قبل** طبقة الإيماءات (gestureLayer) اللي بتتضاف بعدها
-        // وبتملا الشاشة، فكانت بتبلع اللمسة قبل ما توصلها. دلوقتي بتتضاف بعد الطبقة زي بقية الأزرار، وكبرناها لـ44dp للمس.
-        subGear = ui.fsCircle("⚙") { try { showChrome(); subStudio() } catch (e: Throwable) { LogStore.err("Player:subGear", e) } }.apply {
-            textSize = 15f; alpha = 0.92f; visibility = View.GONE; contentDescription = "شكل الترجمة"
-        }
-        videoBox.addView(subGear, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(6), ui.dp(8)) })
-        // (v1922) زرار 📜 اللوج ظاهر أقصى يمين الشاشة في المشغّل — بيفتح اللوجز اللي فيها كل اللي حصل في المشغّل (طلبات الشبكة والكودك والأخطاء)
-        val logFab = ui.fsCircle("📜") { try { showChrome(); toggleLog() } catch (e: Throwable) { LogStore.err("Player:logFab", e) } }.apply {
-            textSize = 16f; alpha = 0.85f; contentDescription = "لوج المشغّل"
-        }
-        videoBox.addView(logFab, FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, ui.dp(4), 0) })
+        // (v1929 — طلب علي) أزرار ⚙ (شكل الترجمة) و📜 (اللوج) العايمة على يمين المشغّل اتشالت (اللوج والاستوديو لسه في القوايم)
         // أزرار عايمة فوق الفيديو: 📋 اللوج (يخفي/يظهر حالة الترجمة) و 👁 بصري
         batchTv = IconTextView(this).apply {
             setTextColor(Color.WHITE); textSize = 10f; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4))
@@ -6765,9 +6755,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1863 — بند ٢٥) 🎧 بقى بينفّذ نفس مسار «وضع الصوت» بالظبط (نفس الـhandler) — مسار مشغل الموسيقى القديم اتشال من الزرار
         audBtn = ui.fsCircle(if (ytAudioOnly) "🎧" else "🎬") { toggleYtMode() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE }
         // (v1876 — طلب علي) 🎬 بقى في صف التحكّم على يمين زرار البوز
-        // (v619) 📺 تحت 🎧: ابعت اللي شغّال على الموبايل للتلفزيون القريب (بنفس الثانية). مخفي إلا لو في تلفزيون قريب ومش متصل
-        tvBtn = ui.fsCircle("📺") { sendToTv() }.apply { textSize = 20f; alpha = REST_A; visibility = View.GONE; contentDescription = "كمّل على التلفزيون" }
-        videoBox.addView(tvBtn, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.END or Gravity.TOP).apply { setMargins(0, ui.dp(278), ui.dp(8), 0) })
+        // (v1929 — طلب علي) زرار 📺 «كمّل على التلفزيون» العايم على اليمين اتشال
         TvModeFab.listeners.addIfAbsent(tvNearCb)
         // (v459) كبسولة الوضع العريضة: بتاخد مكان 👁 العايمة (مكانها بيتحسب في placeFloatFn) وبتظهر لفيديوهات يوتيوب بس
         modePill = ui.text("🎧 وضع الصوت", 13.5f, Color.WHITE, true).apply {

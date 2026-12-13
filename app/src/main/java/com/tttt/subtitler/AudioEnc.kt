@@ -38,6 +38,11 @@ object AudioEnc {
 
     fun pack(wav: ByteArray): Packed {
         if (preset() == NORMAL || lossless.get() == true) return Packed(wav, "audio/wav", wav.size)   // نورمال: WAV خام
+        return packAac(wav)
+    }
+
+    /** (v1929) AAC دايمًا حتى لو البريسيت «نورمال» — لمحرك بيرفع الصوت كله (جي ترانس): أصغر وأسرع في الرفع. لو الترميز فشل بيرجع WAV زي pack. */
+    fun packAac(wav: ByteArray): Packed {
         cache[wav]?.let { return it }
         var p: Packed? = null
         if ((fails < 3 || System.currentTimeMillis() - lastFailAt > 60_000L) && isWav(wav)) {   // (v1453) بعد 3 فشل بنوقف دقيقة بس وبعدين نجرّب تاني

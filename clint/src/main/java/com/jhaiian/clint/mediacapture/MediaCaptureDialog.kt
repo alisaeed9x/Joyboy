@@ -70,7 +70,8 @@ fun MediaCaptureDialog(
     onDownloadSelected: (List<MediaCaptureEntry>, List<DetectedMedia>) -> Unit,
     isYouTube: Boolean = false,
     onGetYtdlnis: () -> Unit = {},
-    onPlayWithLucky: ((DetectedMedia, DetectedMedia?) -> Unit)? = null
+    onPlayWithLucky: ((DetectedMedia, DetectedMedia?) -> Unit)? = null,
+    onPlayInBrowser: ((MediaCaptureOption) -> Unit)? = null
 ) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
@@ -244,10 +245,11 @@ fun MediaCaptureDialog(
                         Button(onClick = { if (videoOptions.size == 1) playJoy(videoOptions[0]) else action = "play" }, modifier = Modifier.fillMaxWidth()) { Text("▶  تشغيل في Joyboy", fontSize = 16.sp) }
                         Button(onClick = { if (videoOptions.size == 1) download1(videoOptions[0]) else action = "dl" }, modifier = Modifier.fillMaxWidth()) { Text("⬇  تنزيل", fontSize = 16.sp) }
                         Button(onClick = { if (videoOptions.size == 1) playExt(videoOptions[0]) else action = "ext" }, modifier = Modifier.fillMaxWidth()) { Text("📺  تشغيل في مشغّل خارجي", fontSize = 16.sp) }
+                        if (onPlayInBrowser != null) Button(onClick = { if (videoOptions.size == 1) onPlayInBrowser(videoOptions[0]) else action = "browser" }, modifier = Modifier.fillMaxWidth()) { Text("🌐  تشغيل في مشغّل المتصفح", fontSize = 16.sp) }
                     }
                 } else if (action != null) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (action == "play") "اختار الجودة اللي تشغّلها" else if (action == "ext") "اختار الجودة اللي تفتحها في المشغّل الخارجي" else "اختار الجودة اللي تنزّلها", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(if (action == "play") "اختار الجودة اللي تشغّلها" else if (action == "ext") "اختار الجودة اللي تفتحها في المشغّل الخارجي" else if (action == "browser") "اختار الجودة اللي تشغّلها في مشغّل المتصفح" else "اختار الجودة اللي تنزّلها", fontSize = 14.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = { action = null }) { Text("رجوع") }
                     }
                 }
@@ -303,7 +305,7 @@ fun MediaCaptureDialog(
                                         listOfNotNull(media.id, option.audio?.id)
                                     )
                                 }
-                            ) { estimatedBytes, containerExt -> if (action == "play") playJoy(option) else if (action == "ext") playExt(option) else onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
+                            ) { estimatedBytes, containerExt -> if (action == "play") playJoy(option) else if (action == "ext") playExt(option) else if (action == "browser") onPlayInBrowser?.invoke(option) else onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
                     if (audio.isNotEmpty()) {
@@ -435,4 +437,27 @@ internal fun openInExternalPlayer(context: android.content.Context, o: MediaCapt
     } catch (e: Throwable) {
         android.widget.Toast.makeText(context, "ما لقيتش مشغّل خارجي يفتح اللينك ده", android.widget.Toast.LENGTH_LONG).show()
     }
+}
+
+/** (v1929) صفحة صغيرة فيها <video> عادي: بتشغّل اللقطة في مشغّل الفيديو بتاع المتصفح نفسه (WebView) — مش مشغّل Joyboy ولا الخارجي. الصوت المنفصل (لو فيه) بيتزامن مع الفيديو. */
+internal fun browserPlayerHtml(o: MediaCaptureOption): String {
+    fun js(s: String) = org.json.JSONObject.quote(s).replace("</", "<\\/")
+    val v = js(o.video.url)
+    val a = o.audio?.let { js(it.url) } ?: "null"
+    val title = android.text.TextUtils.htmlEncode(o.video.label.orEmpty())
+    return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>$title</title>
+<style>html,body{margin:0;height:100%;background:#000;color:#ddd;font-family:sans-serif}video{width:100%;height:100%;background:#000}#e{position:fixed;left:8px;right:8px;bottom:70px;text-align:center;font-size:14px;display:none;background:#000a;padding:8px;border-radius:8px}</style></head>
+<body><video id="v" controls autoplay playsinline></video><div id="e"></div>
+<script>
+var V=$v,A=$a,v=document.getElementById('v'),e=document.getElementById('e');
+v.addEventListener('error',function(){e.style.display='block';e.textContent='الفيديو ده مش بيشتغل في مشغّل المتصفح — جرّب مشغّل Joyboy أو الخارجي';});
+if(A){var a=new Audio(A);a.preload='auto';v.muted=true;
+v.addEventListener('play',function(){a.currentTime=v.currentTime;a.play().catch(function(){});});
+v.addEventListener('pause',function(){a.pause();});
+v.addEventListener('seeked',function(){a.currentTime=v.currentTime;});
+v.addEventListener('waiting',function(){a.pause();});
+v.addEventListener('playing',function(){a.currentTime=v.currentTime;a.play().catch(function(){});});
+v.addEventListener('ratechange',function(){a.playbackRate=v.playbackRate;});}
+v.src=V;v.play().catch(function(){});
+</script></body></html>"""
 }

@@ -128,7 +128,9 @@ internal fun MainActivity.createWebView(isIncognito: Boolean, profileId: String 
     WebAppearance.applyDarkMode(webView.settings, prefs, webFollowsAppTheme)
     setupLinkLongPress(webView)
     WebAccessibility.apply(this, webView)
+    webView.addJavascriptInterface(JoyPopFlag, "__joyPop")
     if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+        PageScriptGuard.add(webView, loadJsAsset("joy_popguard.js"), setOf("*"))
         PageScriptGuard.add(webView, loadJsAsset("link_touch_tracker.js"), setOf("*"))
         PageScriptGuard.add(webView, loadJsAsset("image_hit_test.js"), setOf("*"))
         PageScriptGuard.add(webView, loadJsAsset("blob_url_keeper.js"), setOf("*"))

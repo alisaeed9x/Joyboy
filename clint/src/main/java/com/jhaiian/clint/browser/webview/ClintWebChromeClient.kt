@@ -139,14 +139,14 @@ class ClintWebChromeClient(
             override fun shouldOverrideUrlLoading(wv: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (url != "about:blank") {
-                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true && !JoyPopGuard.hijack(view, url)) onNewWindowRequest(url)
+                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true && !JoyPopGuard.hijack(view, url, isUserGesture)) onNewWindowRequest(url)
                     scheduleRelease()
                 }
                 return true
             }
             override fun onPageStarted(wv: WebView, url: String, favicon: Bitmap?) {
                 if (url != "about:blank") {
-                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true && !JoyPopGuard.hijack(view, url)) onNewWindowRequest(url)
+                    if (AdHandoff.blocker?.isBlocked(wv.context.applicationContext, url) != true && !JoyPopGuard.hijack(view, url, isUserGesture)) onNewWindowRequest(url)
                     wv.stopLoading()
                     scheduleRelease()
                 }

@@ -186,11 +186,6 @@ internal fun BoxScope.JoyBrowserActions(activity: MainActivity, state: MainUiSta
             AnimatedVisibility(visible = joyExpanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Dot("▶", Color(0xFF3D5AFE)) { activity.joyPlayPageVideo() }
-                    if (tv || mirror) {
-                        Dot("📺", if (mirror) Color(0xFF3F7FBF) else Color(0xCC222222)) {
-                            activity.tabManager.activeTab?.webView?.let { JoyActions.host?.toggleMirror(it); mirror = JoyActions.host?.mirrorOn() == true }
-                        }
-                    }
                     Dot("🛡", if (ads) Color(0xFF3F7FBF) else Color(0xCC222222)) {
                         JoyActions.host?.let { h ->
                             ads = h.toggleAdBlock()

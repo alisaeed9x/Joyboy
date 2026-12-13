@@ -196,7 +196,7 @@ class ClintWebViewClient(
             JoyPopGuard.tell(view, "فتح تطبيق تاني")
             return true
         }
-        if ((scheme == "http" || scheme == "https") && request.isForMainFrame && !request.isRedirect && JoyPopGuard.hijack(view, uri.toString())) {
+        if ((scheme == "http" || scheme == "https") && request.isForMainFrame && JoyPopGuard.hijack(view, uri.toString(), request.hasGesture(), request.isRedirect)) {
             JoyPopGuard.tell(view, "تحويل لـ " + uri.host.orEmpty())
             return true
         }

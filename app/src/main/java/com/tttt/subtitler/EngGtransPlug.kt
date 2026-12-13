@@ -111,7 +111,7 @@ class GtransEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, hos
             if (w == null || w.silent) return "" to emptyList()
             wv = w.bytes; dv = w.durSec
         }
-        val packed = try { AudioEnc.pack(wv) } catch (_: Throwable) { AudioEnc.Packed(wv, "audio/wav", wv.size) }
+        val packed = try { AudioEnc.packAac(wv) } catch (_: Throwable) { AudioEnc.Packed(wv, "audio/wav", wv.size) }   // (v1929) جي ترانس: صوت AAC دايمًا مش WAV كامل
         val keys = GtransPlug.txKeys()
         if (keys.isEmpty()) throw FatalEngineErr("محرك جي ترانس: مفيش مفتاح")
         val model = GtransPlug.modelName()

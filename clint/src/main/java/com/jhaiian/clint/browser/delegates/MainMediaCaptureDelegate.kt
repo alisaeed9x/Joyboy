@@ -48,6 +48,7 @@ import com.jhaiian.clint.profiles.WebProfiles
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.copyToClipboard
 import com.jhaiian.clint.mediacapture.MediaCapturePrefs
+import com.jhaiian.clint.mediacapture.browserPlayerHtml
 
 internal fun MainActivity.mountMediaCaptureDialog() {
     val tabId = tabManager.activeTab?.id ?: return
@@ -80,6 +81,11 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                 onGetYtdlnis = {
                     overlayContent = null
                     handleLinkOpenInNewTab(YTDLNIS_DOWNLOAD_URL)
+                },
+                onPlayInBrowser = { option ->
+                    overlayContent = null
+                    val base = pageUrl.ifBlank { null }
+                    tabManager.activeTab?.webView?.loadDataWithBaseURL(base, browserPlayerHtml(option), "text/html", "utf-8", base)
                 }
             )
         }

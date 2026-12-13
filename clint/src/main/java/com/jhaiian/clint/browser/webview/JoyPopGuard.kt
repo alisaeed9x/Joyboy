@@ -1,6 +1,8 @@
 package com.jhaiian.clint.browser.webview
 
 import android.net.Uri
+import android.os.SystemClock
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.Toast
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -15,14 +17,19 @@ internal object JoyPopGuard {
 
     private fun domain(url: String?): String? = url?.toHttpUrlOrNull()?.let { it.topPrivateDomain() ?: it.host }
 
-    fun hijack(view: WebView, target: String): Boolean {
+    /** (v1929) آخر تنقّل لدومين تاني بضغطة حقيقية على لينك: التحويلات (لينك مختصر مثلًا) بتعدّي 10 ثواني بعده بس */
+    @Volatile private var userNavAt = 0L
+
+    /** (v1929) الخروج لدومين تاني لازم يبقى ضغطة حقيقية (gesture) على لينك رايح لنفس الدومين. التحويلات من السيرفر بتتمنع إلا بعد ضغطة صحيحة. */
+    fun hijack(view: WebView, target: String, gesture: Boolean, redirect: Boolean = false): Boolean {
         if (!on()) return false
         val from = domain(view.url) ?: return false
         val to = domain(target) ?: return false
         if (AdHandoff.blocker?.isBlocked(view.context.applicationContext, target) == true) return true
         if (from == to || from in trustedFrom || to in trustedTo) return false
+        if (redirect) return SystemClock.elapsedRealtime() - userNavAt > 10_000L
         val hit = view.hitTestResult
-        if (hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE && domain(hit.extra) == to) return false
+        if (gesture && hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE && domain(hit.extra) == to) { userNavAt = SystemClock.elapsedRealtime(); return false }
         return true
     }
 
@@ -39,4 +46,10 @@ internal object JoyPopGuard {
     fun tell(view: WebView, what: String) {
         Toast.makeText(view.context, "🚫 اتمنع: $what", Toast.LENGTH_SHORT).show()
     }
+}
+
+/** (v1929) السكربت joy_popguard.js بيسأل من جوه الصفحة (وأي iframe) هل مانع البوب-أب شغّال */
+internal object JoyPopFlag {
+    @JavascriptInterface
+    fun on(): Boolean = JoyPopGuard.on()
 }
