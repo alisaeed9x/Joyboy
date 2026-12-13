@@ -21,7 +21,7 @@ import java.io.File
 
 /**
  * (v899) مظهر المشغّل من MeeTube — كل الخيارات هنا متوصّلة فعليًا ومحفوظة في Cfg (بتفضل بعد إعادة التشغيل):
- *  • mt_loader        اللودر (8 أنواع من res بتاع MeeTube: avd_*) — بيظهر في كل سبينر Joyboy (WinSpinnerDrawable)
+ *  • (v1901) مفيش اختيار لودر خلاص: لودر MeeTube اتشال، واللودينج الرسمي هو حلقة نقط ويندوز 8.1 (WinSpinnerDrawable)
  *  • progress_glow    توهّج رأس شريط التقدم (GlowProgressBar.Head بتاع MeeTube)
  *  • seek thumb       نقطة / صورة (نفس ملف filesDir/seek_thumb بتاع SeekThumb في MeeTube)
  *  • gest_levels / gest_seek / gest_dbl_ms   إيماءات المشغّل (مستويات الصوت/السطوع · سحب التقديم · مدة الضغطتين)
@@ -30,29 +30,6 @@ import java.io.File
  * كله موبايل/تابلت (MtGlass.on()) — التلفزيون ما بيتلمسش.
  */
 object MtLook {
-    class LoaderDef(val id: String, val name: String, val res: Int)
-    val loaders: List<LoaderDef> by lazy { listOf(
-        LoaderDef("neon", "نيون", R.drawable.avd_neon_ring),
-        LoaderDef("frosted", "مفروست", R.drawable.avd_frosted_ring),
-        LoaderDef("cookie", "كوكي", R.drawable.meetube_loader),
-        LoaderDef("frosted_cookie", "كوكي مفروست", R.drawable.avd_frosted_cookie),
-        LoaderDef("liquid_ring", "حلقة سائلة", R.drawable.avd_liquid_ring),
-        LoaderDef("glass_orb", "كرة زجاج", R.drawable.avd_glass_orb),
-        LoaderDef("morphing_blob", "فقاعة متحوّلة", R.drawable.avd_morphing_blob),
-        LoaderDef("glass_orbit", "مدار زجاجي", R.drawable.avd_glass_orbit)) }
-
-    /** (v1278) بيزيد لما الشكل يتغيّر عشان كل السبينرات تبدّل لودرها فورًا */
-    @Volatile var loaderVer = 0
-    fun loaderId(): String = try { Cfg.str("mt_loader", "neon") } catch (_: Throwable) { "neon" }
-    /** اللودر شغّال بس في وضع الجلاس (موبايل/تابلت)؛ غير كده السبينر القديم */
-    fun loaderOn(): Boolean = try { MtGlass.on() && Cfg.bool("mt_loader_on", true) } catch (_: Throwable) { false }
-
-    /** نسخة جديدة من الـAVD (كل سبينر ليه نسخته عشان الأنيميشن مستقل) */
-    fun newLoader(ctx: Context, id: String = loaderId()): Drawable? = try {
-        val res = (loaders.firstOrNull { it.id == id } ?: loaders[0]).res
-        ctx.getDrawable(res)?.constantState?.newDrawable(ctx.resources)?.mutate()
-    } catch (_: Throwable) { null }
-
     // ---------- توهّج رأس الشريط ----------
     fun glowOn(): Boolean = try { Cfg.bool("progress_glow", true) } catch (_: Throwable) { true }
 
@@ -119,33 +96,6 @@ object MtLook {
     fun hideDl(): Boolean = try { Cfg.bool("hide_btn_dl", false) } catch (_: Throwable) { false }
 
     // ================= واجهة الإعدادات =================
-    fun loaderPicker(ctx: Context, th: Theme): View {
-        val d = ctx.resources.displayMetrics.density
-        val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt()) }
-        val tiles = ArrayList<Pair<String, LinearLayout>>()
-        fun paint() = tiles.forEach { (id, t) ->
-            val on = id == loaderId()
-            t.background = GradientDrawable().apply { cornerRadius = 16 * d; setColor(0xFF0A0A0A.toInt()); setStroke(if (on) (2 * d).toInt() else 1, if (on) th.primary else 0x33FFFFFF) }
-        }
-        for (l in loaders) {
-            val iv = ImageView(ctx).apply { setImageDrawable(newLoader(ctx, l.id)) }
-            val name = TextView(ctx).apply { text = l.name; textSize = 10.5f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER; setSingleLine() }
-            val tile = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding((6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
-                addView(iv, LinearLayout.LayoutParams((52 * d).toInt(), (52 * d).toInt())); addView(name, LinearLayout.LayoutParams(-2, -2))
-                setOnClickListener { Cfg.put("mt_loader", l.id); loaderVer++; paint() }
-            }
-            iv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) { (iv.drawable as? Animatable)?.start() }
-                override fun onViewDetachedFromWindow(v: View) { (iv.drawable as? Animatable)?.stop() }
-            })
-            tiles.add(l.id to tile)
-            row.addView(tile, LinearLayout.LayoutParams(-2, -2).apply { setMargins((4 * d).toInt(), 0, (4 * d).toInt(), 0) })
-        }
-        paint()
-        return HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) }
-    }
-
     fun views(ctx: Context, ui: Ui, th: Theme): List<View> = listOf(
         ui.noHint(),
         ui.text("✨ شريط التقدّم ومقبض السيك", 13f, th.text, true),
@@ -160,9 +110,6 @@ object MtLook {
 
     /** (v1277) قسم «✨ الأنيميشن والمظهر» · (v1390) بقى في تبويب المظهر بس (اتشال من يوتيوب) — كل مفتاح بيتعرض من مكان واحد */
     fun animSection(ctx: Context, ui: Ui, th: Theme): View = ui.section("✨ الأنيميشن والمظهر", true,
-        ui.text("⭕ اللودر (بيظهر في كل لودينج)", 13f, th.text, true),
-        ui.switchRow("استخدم لودر المشغّل (قفله = النقط القديمة)", Cfg.bool("mt_loader_on", true)) { Cfg.put("mt_loader_on", if (it) "1" else "0"); loaderVer++ },
-        loaderPicker(ctx, th),
         ui.switchRow("🎞 حركة فتح/قفل المشغّل (تكبير ناعم + تلاشي)", Cfg.bool("mt_player_anim", true)) { Cfg.put("mt_player_anim", if (it) "1" else "0") },
         ui.switchRow("✨ توهّج رأس شريط التقدّم", glowOn()) { Cfg.put("progress_glow", if (it) "1" else "0") },
         ui.switchRow("🫧 زجاج سائل (Liquid Glass)", try { com.tttt.subtitler.mtui.Glass.isLiquid(ctx) } catch (_: Throwable) { false }) { try { com.tttt.subtitler.mtui.Glass.setLiquid(ctx, it) } catch (_: Throwable) {} },
