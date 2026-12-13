@@ -257,7 +257,14 @@ fun MediaCaptureDialog(
                                         pageUrl = media.pageUrl
                                     )
                                 },
-                                onPlayWithLucky = onPlayWithLucky?.let { play -> { play(media, option.audio) } }
+                                onPlayWithLucky = onPlayWithLucky?.let { play -> { play(media, option.audio) } },
+                                onRemove = {
+                                    selected.remove(option.key)
+                                    MediaCaptureStore.removeAll(
+                                        tabId,
+                                        listOfNotNull(media.id, option.audio?.id)
+                                    )
+                                }
                             ) { estimatedBytes, containerExt -> onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
@@ -271,7 +278,11 @@ fun MediaCaptureDialog(
                                 selected = media.id in selected,
                                 onToggleSelect = { toggle(media.id) },
                                 onLongClick = { longPress(media.id) },
-                                onPreview = { onPreviewMediaStarted(); previewMedia = media }
+                                onPreview = { onPreviewMediaStarted(); previewMedia = media },
+                                onRemove = {
+                                    selected.remove(media.id)
+                                    MediaCaptureStore.remove(tabId, media.id)
+                                }
                             ) { estimatedBytes, containerExt -> onDownload(media, null, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
@@ -285,7 +296,11 @@ fun MediaCaptureDialog(
                                 selected = media.id in selected,
                                 onToggleSelect = { toggle(media.id) },
                                 onLongClick = { longPress(media.id) },
-                                onPreview = { previewMedia = media }
+                                onPreview = { previewMedia = media },
+                                onRemove = {
+                                    selected.remove(media.id)
+                                    MediaCaptureStore.remove(tabId, media.id)
+                                }
                             ) { estimatedBytes, containerExt -> onDownload(media, null, detectedItems, estimatedBytes, containerExt) }
                         }
                     }

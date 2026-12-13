@@ -2452,6 +2452,7 @@
     <string name="media_capture_more_options">خيارات إضافية</string>
     <string name="media_capture_menu_copy_link">نسخ رابط التنزيل</string>
     <string name="media_capture_menu_share_link">مشاركة رابط التنزيل</string>
+    <string name="media_capture_menu_remove">إزالة من القائمة</string>
     <string name="media_capture_convert_ts_to_mp4">تحويل TS إلى MP4 أو AAC</string>
     <string name="media_capture_menu_play">تشغيل</string>
     <string name="media_capture_menu_play_translated">شاهد وترجم</string>

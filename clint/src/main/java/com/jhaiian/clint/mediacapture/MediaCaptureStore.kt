@@ -130,6 +130,20 @@ object MediaCaptureStore {
             media.groupUrl != null &&
             media.url != media.groupUrl
 
+    /** (v1894) حذف عنصر واحد من قائمة الوسائط المكتشفة في التاب ده. */
+    fun remove(tabId: String, mediaId: String) {
+        val state = tabs[tabId] ?: return
+        state.items.update { current -> current.filterNot { it.id == mediaId } }
+    }
+
+    /** (v1894) حذف مجموعة عناصر مرة واحدة (فيديو + مساره الصوتي). */
+    fun removeAll(tabId: String, mediaIds: Collection<String>) {
+        if (mediaIds.isEmpty()) return
+        val state = tabs[tabId] ?: return
+        val ids = mediaIds.toSet()
+        state.items.update { current -> current.filterNot { it.id in ids } }
+    }
+
     fun generation(tabId: String): Int = tabs[tabId]?.generation?.get() ?: -1
 
     fun beginGeneration(tabId: String): Int = stateFor(tabId).generation.get()
