@@ -4,7 +4,8 @@ package com.tttt.subtitler
 class NpItem(val id: String, val title: String, val channel: String, val channelUrl: String, val thumb: String,
              val dur: Long, val count: Long, val age: String, val kind: Int, val url: String, val ts: Long = 0L, var avatar: String = "", val channelId: String = "",
              val chanVerified: Boolean = false,
-             val isChannel: Boolean = false)   // (v1900) نتيجة بحث قناة (مش فيديو)
+             val isChannel: Boolean = false,   // (v1900) نتيجة بحث قناة (مش فيديو)
+             val isPlaylist: Boolean = false)   // (v1904) نتيجة بحث قايمة تشغيل
 
 class YtPick(val url: String, val audio: String?, val ua: String, val title: String, val h: Int, val qlist: String = "", val durMs: Long = 0L)
 

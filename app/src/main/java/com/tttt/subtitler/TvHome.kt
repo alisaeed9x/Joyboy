@@ -2966,6 +2966,22 @@ class TvActivity : Activity() {
             if (v.thumb.isNotBlank()) try { com.bumptech.glide.Glide.with(this).load(v.thumb).centerCrop().into(iv) } catch (_: Throwable) { }
         }, v.title, YtAge.line(v.channel, v.age), -1, false, { openYt(v.id, v.title) })
 
+    /** (v1904) كارت قايمة تشغيل في نتايج البحث: صورتها + اسمها + سطر الميتاداتا، ودوسة تفتح القايمة */
+    private fun ytPlaylistCard(c: NpItem): View = vTile({ iv ->
+            if (c.thumb.isNotBlank()) try { com.bumptech.glide.Glide.with(this).load(c.thumb).centerCrop().into(iv) } catch (_: Throwable) { }
+        }, c.title, if (c.channel.isNotBlank()) c.channel else "قايمة تشغيل", -1, false, { openYtPlaylist(c) })
+
+    /** (v1904) فتح قايمة تشغيل في صفحة يوتيوب الكبيرة */
+    private fun openYtPlaylist(c: NpItem) {
+        val u = c.url.ifBlank { if (c.id.isNotBlank()) "https://www.youtube.com/playlist?list=" + c.id else "" }
+        if (u.isBlank()) { Notice.show(this, "⚠ مش لاقي رابط القايمة", 2000L); return }
+        try {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                .putExtra(Links.EX_URL, u))
+        } catch (e: Throwable) { LogStore.err("TvHome:ytpl", e); Notice.show(this, "⚠ ما قدرتش أفتح القايمة", 2000L) }
+    }
+
     /** (v1900) كارت قناة في نتايج البحث: صورتها الدائرية + اسمها + سطر الميتاداتا، ودوسة تفتح صفحة القناة */
     private fun ytChanCard(c: NpItem): View = vTile({ iv ->
             if (c.thumb.isNotBlank()) try { com.bumptech.glide.Glide.with(this).load(c.thumb).circleCrop().into(iv) } catch (_: Throwable) { }
@@ -3340,11 +3356,16 @@ class TvActivity : Activity() {
                 yh.removeAllViews()
                 if (all == null) { yh.addView(ui.text("⚠ مقدرتش أبحث في يوتيوب — اتأكد من النت", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(6)) }); return@runOnUiThread }
                 val chans = all.filter { it.isChannel }.take(12)
-                val items = all.filter { !it.isChannel }.take(24)
+                val lists = all.filter { it.isPlaylist }.take(12)   // (v1904) قوايم التشغيل في قسم لوحدها
+                val items = all.filter { !it.isChannel && !it.isPlaylist }.take(24)
                 if (all.isEmpty()) { yh.addView(ui.text("مفيش نتايج على يوتيوب لـ «$q»", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(6)) }); return@runOnUiThread }
                 if (chans.isNotEmpty()) {
                     yh.addView(sectionTitle("📺 قنوات"))
                     yh.addView(hrow(chans.map { ytChanCard(it) }))
+                }
+                if (lists.isNotEmpty()) {
+                    yh.addView(sectionTitle("📚 قوايم تشغيل"))
+                    yh.addView(hrow(lists.map { ytPlaylistCard(it) }))
                 }
                 if (items.isNotEmpty()) {
                     yh.addView(sectionTitle("▶ نتايج يوتيوب لـ «$q»"))
