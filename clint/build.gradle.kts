@@ -3,7 +3,7 @@
 // Joyboy بيستضيف واجهته من Activity واحدة، والالتقاط بيروح لمشغّل Joyboy.
 plugins {
     id("com.android.library")
-    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"   // (clint) بيتحل من gradlePluginPortal (settings.pluginManagement)
 }
 
 android {

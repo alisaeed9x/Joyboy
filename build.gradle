@@ -9,8 +9,7 @@ buildscript {
     }
     dependencies {
         // AGP 9.2 فيه كومبايلر كوتلن مدمج — مفيش بلجن kotlin-android منفصل (نفس بناء MeeTube)
-        classpath 'com.android.tools.build:gradle:9.5.3'
-        classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.5.0'   // (clint) بلجن Compose لموديول :clint   // (clint) رفع الـtoolchain لنسخة Clint — خطوة أولى بدون أي ملفات Clint
+        classpath 'com.android.tools.build:gradle:9.5.3'   // (clint) رفع الـtoolchain لنسخة Clint — خطوة أولى بدون أي ملفات Clint
     }
 }
 
