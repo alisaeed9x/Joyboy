@@ -16,9 +16,9 @@ com/tttt/subtitler/BottomNav.kt
 com/tttt/subtitler/BrSet.kt
 com/tttt/subtitler/BrainCore.kt
 com/tttt/subtitler/BrainRpc.kt
-com/tttt/subtitler/Browser.kt
+com/tttt/subtitler/BrowserOpen.kt
+com/tttt/subtitler/BrowserStore.kt
 com/tttt/subtitler/BrowserDl.kt
-com/tttt/subtitler/BrowserSaver.kt
 com/tttt/subtitler/BtScan.kt
 com/tttt/subtitler/CareApps.kt
 com/tttt/subtitler/CareAppsUi.kt

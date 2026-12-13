@@ -124,13 +124,8 @@ class MainActivity : Activity() {
     /** (v344) «ابحث في المتصفح»: بيفتح المتصفح ببحث جوجل عن النص */
     /** (clint) نقطة فتح المتصفح الواحدة: واجهة Clint Browser جوّه Joyboy (بتحل محل BrowserActivity القديم تدريجيًا). */
     private fun openClintBrowser(url: String? = null) {
-        try {
-            NavAnim.set(curTab, 2)
-            val cls = "com.jhaiian.clint.browser.MainActivity"
-            val i = if (url.isNullOrBlank()) Intent().setClassName(this, cls)
-                    else Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).setClassName(this, cls)
-            startActivity(TabNav.front(i))
-        } catch (e: Throwable) { LogStore.err("Main:clintBrowser", e) }
+        try { NavAnim.set(curTab, 2) } catch (_: Throwable) {}
+        openJoyboyBrowser(url)
     }
 
     private fun webSearch(q: String) { saveCfgFn?.invoke(); NavAnim.set(curTab, 2); openClintBrowser("https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8")) }

@@ -1720,8 +1720,7 @@ class LibraryUi(
     private fun repairWeb(w: WebVid) {
         val page = w.page.ifEmpty { if (WebIdent.specific(w.ref)) w.ref else "" }
         if (page.isEmpty()) { webPageLink(w); return }   // مفيش صفحة محفوظة: احفظها الأول
-        act.startActivity(android.content.Intent(act, BrowserActivity::class.java).putExtra("start", page).putExtra("noauto", true)
-            .putExtra("repair_id", w.id).putExtra("repair_url", w.url).putExtra("repair_title", w.title))
+        act.openJoyboyBrowser(page)
     }
     private fun webPageLink(w: WebVid) {
         val clip = try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString()?.trim() ?: "" } catch (_: Exception) { "" }

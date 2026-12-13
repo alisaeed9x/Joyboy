@@ -12,7 +12,7 @@ import android.os.Bundle
 class LaunchBrowserActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        try { startActivity(Intent(this, BrowserActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+        try { openJoyboyBrowser() }
         catch (e: Throwable) { try { LogStore.err("LaunchBrowser", e) } catch (_: Throwable) {} }
         finish()
     }

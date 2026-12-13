@@ -44,7 +44,7 @@ object PopupGuard {
     class Blocked(val url: String, val why: String, val at: Long)
 
     /** نافذة منبثقة في الحجر: لسه ما اتقررش مصيرها */
-    class Hold(val tab: BTab, val openerUrl: String, val openerTitle: String, val gesture: Boolean, val touchAgo: Long) {
+    class Hold(val openerUrl: String, val openerTitle: String, val gesture: Boolean, val touchAgo: Long) {
         val born: Long = SystemClock.uptimeMillis()
         val chain = CopyOnWriteArrayList<String>()
         val sniffed = CopyOnWriteArrayList<String>()

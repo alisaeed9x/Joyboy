@@ -64,7 +64,7 @@ object SubHunt {
     /** فتح متصفح البرنامج على الموقع المختار. deliver بيطبّق الترجمة على الفيديو (true = اتضافت) */
     fun start(act: Activity, i: SubName.Info, site: Int, deliverFn: (SubOnline.Got) -> Boolean) {
         info = i; langs = SubOnline.prefLangs(); deliver = deliverFn; active = true
-        act.startActivity(Intent(act, BrowserActivity::class.java).putExtra("start", searchUrl(site, i)).putExtra("noauto", true))
+        act.openJoyboyBrowser(searchUrl(site, i))
     }
 
     fun stop() { active = false; deliver = null }

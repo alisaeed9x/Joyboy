@@ -146,32 +146,19 @@ object CoSurf {
 
     // ===================== التلفزيون =====================
     fun recv(j: JSONObject) {
-        val b = BrowserActivity.live()
         when (j.optString("op")) {
             "nav" -> {
                 val u = j.optString("url")
                 setCookies(u, j.optString("ck"))   // (v649) نفس جلسة الموبايل قبل ما الصفحة تتفتح
-                if (b != null) b.coNav(u, j.optString("ua"))
-                else TvLink.openJson(JSONObject().put("url", u).put("how", Links.WEB))
-            }
-            "scroll" -> b?.coJs("(function(ry){var d=document.documentElement,b=document.body;" +
-                "var my=Math.max(0,Math.max(d.scrollHeight,b?b.scrollHeight:0)-window.innerHeight);" +
-                "window.scrollTo(window.scrollX,ry*my)})(" + j.optDouble("ry", 0.0) + ")")
-            "tap" -> {
-                val s = j.optString("sel")
-                if (s.isNotEmpty()) b?.coJs("(function(s){var e=document.querySelector(s);if(!e)return;" +
-                    "var o={bubbles:true,cancelable:true,view:window};" +
-                    "['pointerdown','mousedown','pointerup','mouseup'].forEach(function(t){try{e.dispatchEvent(new MouseEvent(t,o))}catch(_){}});" +
-                    "try{e.focus()}catch(_){}e.click()})(" + JSONObject.quote(s) + ")")
+                TvLink.openJson(JSONObject().put("url", u).put("how", Links.WEB))
             }
             "ck" -> {   // (v649) الكوكيز اتغيّرت على الموبايل (بعد تسجيل دخول مثلًا): طبّقها وحدّث الصفحة مرة
                 val u = j.optString("url")
-                if (setCookies(u, j.optString("ck"))) b?.coReload(u)
+                setCookies(u, j.optString("ck"))
             }
-            "end" -> if (b != null) { b.coEnd(); b.coExit(false); TvLink.showTv("home") }   // (v649) الموبايل فصل: لو التلفزيون لسه في المتصفح يخرج للرئيسية
+            "end" -> TvLink.showTv("home")   // (v649) الموبايل فصل: التلفزيون يخرج للرئيسية
             "panic" -> {   // (v649) 🚨 من الموبايل: امسح الموقع وسجل المتصفح/الفيديوهات منه واخرج للرئيسية
-                if (b != null) b.coExit(true)
-                else try { PlayerActivity.remoteAct("close", 0L) } catch (_: Throwable) {}   // (v651) فيديو شغّال (مشغّل البرنامج): اقفله — قبل المسح عشان «آخر المشغّلات» ما تتسجّلش بعده
+                try { PlayerActivity.remoteAct("close", 0L) } catch (_: Throwable) {}   // (v651) فيديو شغّال (مشغّل البرنامج): اقفله — قبل المسح عشان «آخر المشغّلات» ما تتسجّلش بعده
                 TvLink.clearBrowserHist(); TvLink.showTv("home")
             }
         }

@@ -8615,7 +8615,7 @@ open class PlayerActivity : Activity(), Host {
                         .setMessage("يوتيوب ما رضيش يدّي لينك للفيديو ده من التطبيق.\n\n" + why)
                         .setPositiveButton("🔁 جرّب تاني") { _, _ -> startYtPend(true) }
                         .setNeutralButton("🌐 افتحه في المتصفح") { _, _ ->
-                            try { startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", YtHistory.watchUrl(id)).putExtra("noauto", true)) } catch (_: Throwable) {}
+                            try { openJoyboyBrowser(YtHistory.watchUrl(id)) } catch (_: Throwable) {}
                             closeNoBg() }
                         .setNegativeButton("إغلاق") { _, _ -> closeNoBg() }.show()
                     return@runOnUiThread
@@ -8920,7 +8920,7 @@ open class PlayerActivity : Activity(), Host {
             GAlert(this).setTitle("🔴 البث المباشر مش بيشتغل هنا")
                 .setMessage("يوتيوب مابيدّيش البث المباشر للفيديو ده بشكل يتشغّل جوه المشغّل. تفتحه من المتصفح وتتفرّج عادي؟")
                 .setPositiveButton("🌐 افتحه في المتصفح") { _, _ ->
-                    try { startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", watch).putExtra("noauto", true)) } catch (_: Throwable) {}
+                    try { openJoyboyBrowser(watch) } catch (_: Throwable) {}
                     closeNoBg()
                 }
                 .setNegativeButton("إغلاق") { _, _ -> closeNoBg() }.show()
@@ -8949,8 +8949,7 @@ open class PlayerActivity : Activity(), Host {
     private fun repairInBrowser(page: String) {
         val id = vid; val old = url ?: ""; val t = intent.getStringExtra("title") ?: ""
         try { player.pause() } catch (_: Throwable) {}
-        startActivity(Intent(this, BrowserActivity::class.java).putExtra("start", page).putExtra("noauto", true)
-            .putExtra("repair_id", id).putExtra("repair_url", old).putExtra("repair_title", t))
+        openJoyboyBrowser(page)
         finish()
     }
     private fun startLinkRefresh(page: String) {
@@ -10054,7 +10053,7 @@ open class PlayerActivity : Activity(), Host {
         try {
             when (intent.getStringExtra("ret")) {
                 "yt" -> startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tab", "youtube"))
-                "browser" -> startActivity(Intent(this, BrowserActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                "browser" -> openJoyboyBrowser()
                 // (v570) فيديو اتفتح على التلفزيون من الموبايل/صف يوتيوب: الخروج يرجّعك للصفحة اللي كنت فيها (اللي تحت المشغّل)؛ ولو مفيش حاجة تحته (التطبيق ماكانش شغّال) للرئيسية
                 TvDirect.RET -> if (isTaskRoot) startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }

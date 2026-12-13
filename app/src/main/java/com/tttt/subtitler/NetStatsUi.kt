@@ -201,7 +201,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
             when (kind) {
                 "vid" -> openVideo(r)
                 "file" -> openFile(r)
-                else -> { closeAll(); act.startActivity(Intent(act, BrowserActivity::class.java).putExtra("start", r.ref)) }
+                else -> { closeAll(); act.openJoyboyBrowser(r.ref) }
             }
         } catch (e: Throwable) { Notice.show(act, "ما قدرتش أفتحه", 2400L) }
     }

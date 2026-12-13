@@ -375,16 +375,14 @@ object TvLink {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         val a = j.optString("a")
         // (v531) المتصفح قدّامك (أو مفيش مشغّل برنامج) ← الأوامر والحالة على فيديو الصفحة؛ غير كده ← مشغّل البرنامج
-        val useBr = BrowserActivity.live() != null && (top?.get() is BrowserActivity || !PlayerActivity.hasLive())
         if (a != "state" && a.isNotEmpty()) {
             if (dup(j.optString("cid"))) return ok(JSONObject().put("dup", true))
-            val handled = if (useBr) BrowserActivity.remoteAct(a, j.optLong("v")) else PlayerActivity.remoteAct(a, j.optLong("v"))
+            val handled = PlayerActivity.remoteAct(a, j.optLong("v"))
             if (!handled) return ok(JSONObject().put("none", true))
-            if (useBr) try { Thread.sleep(120L) } catch (_: Exception) {}   // الـJS يتنفّذ قبل ما نقرا الحالة
         }
-        val st = (if (useBr) BrowserActivity.remoteState() else PlayerActivity.remoteState()) ?: return ok(JSONObject().put("none", true))
-        val note = if (useBr) "" else PlayerActivity.takeRemoteNote()   // (v799) رسالة الزرار بتتعرض على الموبايل مش التلفزيون
-        val pm = if (useBr) null else PlayerActivity.takePm()   // (v1044) قايمة اختيار تتعرض على الموبايل
+        val st = PlayerActivity.remoteState() ?: return ok(JSONObject().put("none", true))
+        val note = PlayerActivity.takeRemoteNote()   // (v799) رسالة الزرار بتتعرض على الموبايل مش التلفزيون
+        val pm = PlayerActivity.takePm()   // (v1044) قايمة اختيار تتعرض على الموبايل
         return ok(JSONObject().put("st", st).apply { if (note.isNotEmpty()) put("note", note); if (pm != null) put("pm", pm) })
     }
 
