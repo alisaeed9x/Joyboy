@@ -1,6 +1,8 @@
 package com.tttt.subtitler
 
+import android.app.Activity
 import com.jhaiian.clint.downloads.DownloadHandoff
+import com.jhaiian.clint.mediacapture.MediaCaptureHandoff
 
 /**
  * (v1891) تحميلات المتصفح بقت تروح لمركز تحميلات Joyboy (نفس مسار الأداة القديمة):
@@ -14,6 +16,16 @@ internal object ClintDownloadBridge {
                 true
             } catch (t: Throwable) {
                 LogStore.err("clintDl", t)
+                false
+            }
+        }
+        // (v1893) «تلفزيون» في لوحة الالتقاط: نفس مسار الإرسال القديم (Links.sendToTv)
+        MediaCaptureHandoff.tv = MediaCaptureHandoff.TvSink { ctx, url, _, _, _, _ ->
+            try {
+                val act = ctx as? Activity
+                if (act == null) false else { Links.sendToTv(act, url); true }
+            } catch (t: Throwable) {
+                LogStore.err("clintTv", t)
                 false
             }
         }

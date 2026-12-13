@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
@@ -224,6 +225,7 @@ internal fun MediaCaptureRow(
     onLongClick: () -> Unit = {},
     onPreview: (() -> Unit)? = null,
     onPlayTranslated: (() -> Unit)? = null,
+    onSendToTv: (() -> Unit)? = null,
     onPlayWithLucky: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
@@ -356,6 +358,12 @@ internal fun MediaCaptureRow(
                     ListMenuItem(Icons.Filled.Translate, stringResource(R.string.media_capture_menu_play_translated), checked = false) {
                         menuExpanded = false
                         onPlayTranslated()
+                    }
+                }
+                if (onSendToTv != null) {
+                    ListMenuItem(Icons.Filled.Tv, stringResource(R.string.media_capture_menu_tv), checked = false) {
+                        menuExpanded = false
+                        onSendToTv()
                     }
                 }
                 if (onPlayWithLucky != null) {
