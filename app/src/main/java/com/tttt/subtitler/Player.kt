@@ -1920,6 +1920,8 @@ open class PlayerActivity : Activity(), Host {
         }
         if (uiLocked && (ev.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || ev.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || ev.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_MUTE)) return true
         // (v477 م4) تلفزيون: شريط تحكم بنمط MX/VLC. الشريط مخفي: ←/→ تقديم وتأخير · OK/↑/↓/Menu = إظهار الشريط. ظاهر: الأسهم بتتنقل بين الأزرار.
+        // (v1926) صف اقتراحات آخر الفيديو على التلفزيون: أزراره ليها الأولوية على شريط التحكم وعدّاد التالي
+        if (!uiLocked) tvUp?.let { u -> if (u.key(ev)) { if (u.touched || !u.visible) cancelNextUp(); return true } }
         // (v506) عدّاد «الحلقة الجاية»: بالريموت OK = شغّلها دلوقتي، رجوع = ألغي التشغيل التلقائي
         if (nextUpAt > 0L && DeviceUi.isRemote(this) && (ev.keyCode == android.view.KeyEvent.KEYCODE_BACK || ev.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || ev.keyCode == android.view.KeyEvent.KEYCODE_ENTER)) {
             if (ev.action == android.view.KeyEvent.ACTION_DOWN && ev.repeatCount == 0) {
@@ -6240,9 +6242,19 @@ open class PlayerActivity : Activity(), Host {
     /** (v469) B6: رفع الترجمة الإضافي (dp) من استوديو الترجمة — بيتركّب على هامش الأساس جوه applyChromeFn */
     fun subPosExtra(): Int = ui.dp(Cfg.int("sub_posy", 0).coerceIn(-60, 240))   // (v759) سالب = ينزل تحت
 
+    private var tvUp: TvUpNext? = null
+    /** (v1926) تلفزيون + يوتيوب بس: الفيديو المحلي والبث واللوب وPiP برّه */
+    private fun tvUpTick() {
+        val yid = intent.getStringExtra("ytid")
+        if (yid == null || yid.length != 11 || !DeviceUi.isTv(this) || remote || audioOnlyMode || liveSrc || pipNow() || Cfg.str("loop", "0") == "1" || !::videoBoxRef.isInitialized) { tvUp?.hide(); return }
+        if (tvScrubTo >= 0L) return
+        val u = tvUp ?: TvUpNext(this, videoBoxRef) { n -> playNextYt(n) }.also { tvUp = it }
+        u.tick(yid, player.currentPosition, player.duration)
+    }
+
     /** (v469) نداء واحد من حلقة العرض (كل 200ms): حلقة A-B + عدّاد بطاقة التالي + تمييز الفصل الحالي */
     fun v469Tick() {
-        abTick(); nextUpTick(); silSkipTick(); songSkipTick(); shadowTick(); statTick(); loopLnTick()
+        tvUpTick(); abTick(); nextUpTick(); silSkipTick(); songSkipTick(); shadowTick(); statTick(); loopLnTick()
         if (chapters.isNotEmpty() && durMs > 0) {
             val ci = chapters.indexOfLast { it.ms <= cur }
             if (ci != chapCur) { chapCur = ci; chapTicksRef?.invalidate() }
@@ -6267,7 +6279,9 @@ open class PlayerActivity : Activity(), Host {
             nextUpCard = c; c
         }
         nextUpTitleV?.text = "⏭ التالي: " + title.take(46)
+        (card.layoutParams as? FrameLayout.LayoutParams)?.let { lp -> lp.bottomMargin = maxOf(ui.dp(120), (tvUp?.height ?: 0) + ui.dp(8)); card.layoutParams = lp }   // (v1926) فوق صف الاقتراحات
         card.visibility = View.VISIBLE
+        card.bringToFront()
         fadeTo(card, 1f)
     }
     fun cancelNextUp() { nextUpAt = 0L; nextUpGo = null; nextUpCard?.visibility = View.GONE }
@@ -6283,8 +6297,10 @@ open class PlayerActivity : Activity(), Host {
         if (yid != null) {
             val n = try { YtNext.nextAfter(yid) } catch (_: Throwable) { null }
             // (v1844 — بطلب علي) قايمة الفيديوهات التالية بتظهر في آخر الفيديو دايمًا، مش بس لما التشغيل التلقائي شغّال
-            try { nextPanel?.reveal() } catch (_: Throwable) {}
-            if (n != null) {
+            val tvRow = tvUp?.visible == true
+            if (!tvRow) try { nextPanel?.reveal() } catch (_: Throwable) {}
+            // (v1926) صف التلفزيون مفتوح: لو المستخدم بيتنقل فيه، أو التشغيل التلقائي مقفول، مانشغّلش حاجة من نفسنا
+            if (n != null && !(tvRow && (tvUp?.touched == true || Cfg.str("autoplay_next", "1") != "1"))) {
                 if (Cfg.str("autoplay_next", "1") == "1") {
                     // (v531) يوتيوب: يستنى ~20 ثانية (yt_next_delay) وفي الأثناء لوحة الفيديوهات القريبة مفتوحة، وبعدها يشغّل التالي لوحده
                     showNextUp(n.title, Cfg.int("yt_next_delay", 20).coerceIn(3, 120) * 1000L) { playNextYt(n) }

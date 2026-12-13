@@ -415,3 +415,4 @@ com/tttt/subtitler/YtWatch.kt
 com/tttt/subtitler/EngGtransApi.kt
 com/tttt/subtitler/EngGtransPlug.kt
 com/tttt/subtitler/TsUnwrap.kt
+com/tttt/subtitler/TvUpNext.kt
