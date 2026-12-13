@@ -17,10 +17,14 @@ object ThemeMode {
     fun isSystemDark(): Boolean =
         (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    fun isLight(theme: String): Boolean = when (theme) {
-        LIGHT -> true
-        DARK -> false
-        else -> !isSystemDark()
+    fun isLight(theme: String): Boolean {
+        // (v1895) لو التطبيق سجّل مصدر ثيم، المتصفح بيمشي على ثيم التطبيق.
+        AppThemeHandoff.appIsDark()?.let { return !it }
+        return when (theme) {
+            LIGHT -> true
+            DARK -> false
+            else -> !isSystemDark()
+        }
     }
 }
 
@@ -43,8 +47,12 @@ object SystemDarkState {
 }
 
 @Composable
-fun rememberIsLightTheme(theme: String): Boolean = when (theme) {
-    ThemeMode.LIGHT -> true
-    ThemeMode.DARK -> false
-    else -> !SystemDarkState.isDark
+fun rememberIsLightTheme(theme: String): Boolean {
+    // (v1895) نفس القاعدة في الكومبوز: ثيم التطبيق الأول.
+    AppThemeHandoff.appIsDark()?.let { return !it }
+    return when (theme) {
+        ThemeMode.LIGHT -> true
+        ThemeMode.DARK -> false
+        else -> !SystemDarkState.isDark
+    }
 }

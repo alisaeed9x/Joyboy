@@ -3,6 +3,7 @@ package com.tttt.subtitler
 import android.app.Activity
 import com.jhaiian.clint.downloads.DownloadHandoff
 import com.jhaiian.clint.mediacapture.MediaCaptureHandoff
+import com.jhaiian.clint.ui.theme.AppThemeHandoff
 
 /**
  * (v1891) تحميلات المتصفح بقت تروح لمركز تحميلات Joyboy (نفس مسار الأداة القديمة):
@@ -10,6 +11,9 @@ import com.jhaiian.clint.mediacapture.MediaCaptureHandoff
  */
 internal object ClintDownloadBridge {
     fun install() {
+        // (v1895) ثيم المتصفح يتبع ثيم التطبيق (فاتح/كريمي · داكن/AMOLED) بدل إعداد المتصفح لوحده.
+        AppThemeHandoff.install { MeeRes.night() }
+
         DownloadHandoff.sink = DownloadHandoff.Sink { ctx, url, name, mime, ua, ref, ck, _ ->
             try {
                 DmTasks.start(ctx.applicationContext, url, name, mime.ifBlank { null }, ua, ck.ifBlank { null }, ref)
