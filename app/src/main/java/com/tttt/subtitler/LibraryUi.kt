@@ -1721,7 +1721,6 @@ class LibraryUi(
         val page = w.page.ifEmpty { if (WebIdent.specific(w.ref)) w.ref else "" }
         if (page.isEmpty()) { webPageLink(w); return }   // مفيش صفحة محفوظة: احفظها الأول
         act.openJoyboyBrowser(page)
-            .putExtra("repair_id", w.id).putExtra("repair_url", w.url).putExtra("repair_title", w.title))
     }
     private fun webPageLink(w: WebVid) {
         val clip = try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString()?.trim() ?: "" } catch (_: Exception) { "" }

@@ -8950,7 +8950,6 @@ open class PlayerActivity : Activity(), Host {
         val id = vid; val old = url ?: ""; val t = intent.getStringExtra("title") ?: ""
         try { player.pause() } catch (_: Throwable) {}
         openJoyboyBrowser(page)
-            .putExtra("repair_id", id).putExtra("repair_url", old).putExtra("repair_title", t))
         finish()
     }
     private fun startLinkRefresh(page: String) {
