@@ -90,7 +90,6 @@ import android.content.Intent
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.profiles.ProfilePickerDialog
 import com.jhaiian.clint.profiles.ProfileRepository
-import com.jhaiian.clint.profiles.ProfilesActivity
 
 private val GridEdgePadding = 7.dp
 private val CellPadding = 5.dp
@@ -270,21 +269,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 )
             }
         }
-    }
-
-    var showProfilePicker by remember { mutableStateOf(false) }
-    if (showProfilePicker) {
-        ProfilePickerDialog(
-            profiles = remember { ProfileRepository.all(activity) },
-            onPick = { id -> showProfilePicker = false; activity.onSwitchProfile(id); onDismiss() },
-            selectedId = activity.tabManager.activeProfileId,
-            onManage = {
-                showProfilePicker = false
-                activity.startActivity(Intent(activity, ProfilesActivity::class.java))
-                onDismiss()
-            },
-            onDismiss = { showProfilePicker = false }
-        )
     }
 
     if (showRecentlyClosed) {
@@ -557,14 +541,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 },
                 onCollapseAllGroups = { setAllCollapsed(true) },
                 onExpandAllGroups = { setAllCollapsed(false) },
-                onNewProfileTab = {
-                    if (ProfileRepository.all(activity).isEmpty()) {
-                        activity.startActivity(Intent(activity, ProfilesActivity::class.java))
-                        onDismiss()
-                    } else {
-                        showProfilePicker = true
-                    }
-                },
                 onCloseAllTabs = { closeTabs(tabs.filter { !it.isPinned }.map { it.id }) },
                 buttonsAtBottom = buttonsAtBottom,
                 onToggleButtonsAtBottom = {

@@ -41,7 +41,6 @@ object MenuPrefs {
 enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection) {
     NEW_TAB("new_tab", MenuSection.GRID),
     NEW_INCOGNITO_TAB("new_incognito_tab", MenuSection.GRID),
-    NEW_PROFILE_TAB("new_profile_tab", MenuSection.GRID),
     SHARE("share", MenuSection.HIDDEN),
     OPEN_IN_APP("open_in_app", MenuSection.GRID),
     CREATE_SHORTCUT("create_shortcut", MenuSection.GRID),
@@ -148,7 +147,6 @@ data class BrowserMenuLayout(
 fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.NEW_TAB -> Icons.Filled.Add
     CustomizableMenuItem.NEW_INCOGNITO_TAB -> Icons.Filled.VisibilityOff
-    CustomizableMenuItem.NEW_PROFILE_TAB -> Icons.Filled.AccountCircle
     CustomizableMenuItem.SHARE -> Icons.Filled.Share
     CustomizableMenuItem.OPEN_IN_APP -> Icons.AutoMirrored.Filled.OpenInNew
     CustomizableMenuItem.CREATE_SHORTCUT -> Icons.AutoMirrored.Filled.AddToHomeScreen
@@ -176,7 +174,6 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
 fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.NEW_TAB -> R.string.new_tab
     CustomizableMenuItem.NEW_INCOGNITO_TAB -> R.string.new_incognito_tab
-    CustomizableMenuItem.NEW_PROFILE_TAB -> R.string.profiles_switch
     CustomizableMenuItem.SHARE -> R.string.share_url
     CustomizableMenuItem.OPEN_IN_APP -> R.string.menu_open_in_app
     CustomizableMenuItem.CREATE_SHORTCUT -> R.string.menu_create_shortcut

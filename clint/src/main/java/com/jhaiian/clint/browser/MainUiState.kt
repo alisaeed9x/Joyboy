@@ -148,7 +148,6 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var webPermissionDialogRequest by mutableStateOf<WebPermissionDialogRequest?>(null)
     var popupAlertRequest by mutableStateOf<PopupAlertRequest?>(null)
     var refreshLinkDialogRequest by mutableStateOf<RefreshLinkDialogRequest?>(null)
-    var profilePickerOpen by mutableStateOf(false)
     var profileRevision by mutableIntStateOf(0)
     var tabGroupBar by mutableStateOf<TabGroupBarState?>(null)
     var tabMenuFocusGroupId by mutableStateOf<String?>(null)

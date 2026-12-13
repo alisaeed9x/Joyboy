@@ -32,7 +32,6 @@ fun BrowserSettingsScreen(
     onQuiverGuardRowClicked: () -> Unit,
     onIncognitoSearchHistoryRowClicked: () -> Unit,
     onRememberBrowsingModeRowClicked: () -> Unit,
-    onProfilesRowClicked: () -> Unit,
     onCustomSelectMenusRowClicked: () -> Unit,
     onCustomJsDialogsRowClicked: () -> Unit,
     onCustomHttpAuthRowClicked: () -> Unit,
@@ -131,7 +130,6 @@ fun BrowserSettingsScreen(
 
         SettingsGroup(BrowserSettings.TOOLS) {
             SettingsRow(BrowserSettings.BOOKMARKS, onClick = onBookmarksRowClicked)
-            SettingsRow(BrowserSettings.PROFILES, onClick = onProfilesRowClicked)
             SettingsRow(BrowserSettings.SHORTCUT_MANAGER, onClick = onShortcutManagerRowClicked)
         }
 

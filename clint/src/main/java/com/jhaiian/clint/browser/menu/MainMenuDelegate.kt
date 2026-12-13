@@ -40,7 +40,6 @@ import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.downloads.DownloadsActivity
 import com.jhaiian.clint.history.HistoryActivity
 import com.jhaiian.clint.profiles.ProfileRepository
-import com.jhaiian.clint.profiles.ProfilesActivity
 import com.jhaiian.clint.quiver.FilterListDatabase
 import com.jhaiian.clint.quiver.QuiverGuardActivity
 import com.jhaiian.clint.quiver.engine.BlockedRequestCounter
@@ -108,8 +107,6 @@ internal class BrowserMenuActions(
     val onToggleBookmark: () -> Unit = {},
     val onNewTab: () -> Unit = {},
     val onIncognito: () -> Unit = {},
-    val onNewProfileTab: () -> Unit = {},
-    val onOpenProfiles: () -> Unit = {},
     val onShare: () -> Unit = {},
     val onOpenInApp: () -> Unit = {},
     val onCreateShortcut: () -> Unit = {},
@@ -227,8 +224,6 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onToggleBookmark = { dismiss(); navToggleBookmark() },
     onNewTab = { dismiss(); openNewTab(false) },
     onIncognito = { dismiss(); openNewTab(true) },
-    onNewProfileTab = { dismiss(); openNewProfileTab() },
-    onOpenProfiles = { dismiss(); onMenuOpenProfiles() },
     onShare = { dismiss(); onMenuShare() },
     onOpenInApp = { dismiss(); openCurrentPageInApp() },
     onCreateShortcut = { dismiss(); requestShortcutForCurrentPage() },
@@ -266,7 +261,6 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onExit = { dismiss(); exitClint() }
 )
 
-internal fun MainActivity.onMenuOpenProfiles() { startActivity(Intent(this, ProfilesActivity::class.java)) }
 internal fun MainActivity.onMenuDownloads() { startActivity(Intent(this, DownloadsActivity::class.java)) }
 internal fun MainActivity.onMenuBookmarks() { startActivity(Intent(this, BookmarksActivity::class.java)) }
 internal fun MainActivity.onMenuHistory() { startActivity(Intent(this, HistoryActivity::class.java)) }
@@ -284,14 +278,6 @@ internal fun MainActivity.onMenuShare() {
 
 private fun MainActivity.openSettingsPage(page: String) {
     startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN_FRAGMENT, page))
-}
-
-private fun MainActivity.openNewProfileTab() {
-    if (ProfileRepository.all(this).isEmpty()) {
-        startActivity(Intent(this, ProfilesActivity::class.java))
-    } else {
-        uiState.profilePickerOpen = true
-    }
 }
 
 private fun MainActivity.openCurrentPageInApp() {

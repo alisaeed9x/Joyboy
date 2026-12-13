@@ -21,7 +21,6 @@ import com.jhaiian.clint.browser.incognitoSearchEngineSetting
 import com.jhaiian.clint.browser.incognitoSearchSuggestionsApiSetting
 import com.jhaiian.clint.browser.media.BackgroundPlayback
 import com.jhaiian.clint.browser.migrateLegacyCustomEngines
-import com.jhaiian.clint.profiles.ProfilesActivity
 import com.jhaiian.clint.quiver.QuiverGuardActivity
 import com.jhaiian.clint.settings.shortcutmanager.ShortcutManagerActivity
 import com.jhaiian.clint.tabs.InactiveTabsPolicy
@@ -257,9 +256,6 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         },
         onIncognitoSearchHistoryRowClicked = ::onIncognitoSearchHistoryRowClicked,
         onRememberBrowsingModeRowClicked = ::onRememberBrowsingModeRowClicked,
-        onProfilesRowClicked = {
-            activity.startActivity(Intent(activity, ProfilesActivity::class.java))
-        },
         onCustomSelectMenusRowClicked = ::onCustomSelectMenusRowClicked,
         onCustomJsDialogsRowClicked = ::onCustomJsDialogsRowClicked,
         onCustomHttpAuthRowClicked = ::onCustomHttpAuthRowClicked,

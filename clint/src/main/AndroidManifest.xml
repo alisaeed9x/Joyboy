@@ -499,12 +499,6 @@
             android:parentActivityName=".settings.SettingsActivity" />
 
         <activity
-            android:name=".profiles.ProfilesActivity"
-            android:exported="false"
-            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:parentActivityName=".settings.SettingsActivity" />
-
-        <activity
             android:name=".settings.shortcutmanager.ShortcutManagerActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"

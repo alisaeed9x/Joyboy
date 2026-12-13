@@ -34,8 +34,6 @@ fun TabMenuOverflowMenu(
     onNewIncognitoTab: () -> Unit,
     onCloseAllTabs: () -> Unit,
     onSelectTabs: () -> Unit,
-    showProfileTab: Boolean = false,
-    onNewProfileTab: () -> Unit = {},
     onNewTabGroup: (() -> Unit)? = null,
     showGroupBar: Boolean = true,
     onToggleGroupBar: (() -> Unit)? = null,
@@ -62,11 +60,6 @@ fun TabMenuOverflowMenu(
         }
         ListMenuItem(Icons.Filled.VisibilityOff, stringResource(R.string.new_incognito_tab), checked = false) {
             onDismiss(); onNewIncognitoTab()
-        }
-        if (showProfileTab) {
-            ListMenuItem(Icons.Filled.AccountCircle, stringResource(R.string.profiles_switch), checked = false) {
-                onDismiss(); onNewProfileTab()
-            }
         }
         if (onNewTabGroup != null) {
             ListMenuItem(Icons.Filled.CreateNewFolder, stringResource(R.string.tab_group_new), checked = false) {

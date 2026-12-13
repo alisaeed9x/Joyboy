@@ -109,7 +109,6 @@ import com.jhaiian.clint.parental.ParentalGateHost
 import com.jhaiian.clint.privacy.IncognitoKeyboard
 import com.jhaiian.clint.profiles.ProfilePickerDialog
 import com.jhaiian.clint.profiles.ProfileRepository
-import com.jhaiian.clint.profiles.ProfilesActivity
 import com.jhaiian.clint.quiver.QuiverGuardBlockedOverlay
 import com.jhaiian.clint.tabs.TabBarPlacement
 import com.jhaiian.clint.tabs.TabGroupBar
@@ -423,18 +422,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
         state.refreshLinkDialogRequest?.let { req ->
             RefreshLinkDialog(req) { state.refreshLinkDialogRequest = null }
-        }
-        if (state.profilePickerOpen) {
-            ProfilePickerDialog(
-                profiles = remember { ProfileRepository.all(activity) },
-                onPick = { id -> state.profilePickerOpen = false; activity.onSwitchProfile(id) },
-                selectedId = activity.tabManager.activeProfileId,
-                onManage = {
-                    state.profilePickerOpen = false
-                    activity.startActivity(Intent(activity, ProfilesActivity::class.java))
-                },
-                onDismiss = { state.profilePickerOpen = false }
-            )
         }
         state.tabStripNewGroupTabId?.let { tabId ->
             TabGroupEditorDialog(

@@ -81,7 +81,6 @@ import com.jhaiian.clint.browser.menu.MenuTriggerButton
 import com.jhaiian.clint.browser.toolbar.ToolbarButton
 import com.jhaiian.clint.browser.toolbar.searchBarShape
 import com.jhaiian.clint.mediacapture.MediaCaptureStore
-import com.jhaiian.clint.profiles.ProfileToolbarButton
 import com.jhaiian.clint.translation.EmptyPageTranslationState
 import com.jhaiian.clint.util.stripUrlForDisplay
 
@@ -383,9 +382,6 @@ internal fun AddressBarRow(
                             }
                         }
                     }
-                }
-                ToolbarButton.PROFILE -> {
-                    if (!isIncognito) ProfileToolbarButton(activity)
                 }
                 ToolbarButton.TAB_COUNT -> {
                     Box(
