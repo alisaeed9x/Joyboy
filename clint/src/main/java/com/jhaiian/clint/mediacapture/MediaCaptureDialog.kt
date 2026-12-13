@@ -220,6 +220,7 @@ fun MediaCaptureDialog(
                         item(key = "header_video") { MediaCaptureSectionHeader(stringResource(R.string.media_capture_section_video)) }
                         items(videoOptions, key = { it.key }) { option ->
                             val media = option.video
+                            val translatedTitle = mediaCaptureTitle(media)   // (v1892) لازم يتحسب برّه اللامبدا — mediaCaptureTitle @Composable
                             MediaCaptureRow(
                                 media,
                                 onCopyLink,
@@ -236,7 +237,7 @@ fun MediaCaptureDialog(
                                     VideoPreviewActivity.startDirect(
                                         context = context,
                                         url = media.url,
-                                        title = mediaCaptureTitle(media),
+                                        title = translatedTitle,
                                         userAgent = mediaCaptureHeader(media, "User-Agent"),
                                         referer = mediaCaptureHeader(media, "Referer").ifBlank { media.pageUrl },
                                         cookies = mediaCaptureCookies(media),
