@@ -2449,6 +2449,7 @@
     <string name="media_capture_cue_count">%1$d lines</string>
     <string name="media_capture_estimated_size">Est. %1$s</string>
     <string name="media_capture_more_options">More options</string>
+    <string name="media_capture_fab">Media capture</string>
     <string name="media_capture_menu_copy_link">Copy Download Link</string>
     <string name="media_capture_menu_share_link">Share Download Link</string>
     <string name="media_capture_menu_remove">Remove from list</string>

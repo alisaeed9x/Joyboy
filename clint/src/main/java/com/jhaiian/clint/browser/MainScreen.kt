@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jhaiian.clint.R
+import com.jhaiian.clint.mediacapture.MediaCaptureFab
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.browser.find.openFind
 import com.jhaiian.clint.browser.menu.onMenuDownloads
@@ -183,6 +184,13 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             VideoFloatingBar(activity, state)
         }
         MegaDownloadFab(
+            activity = activity,
+            state = state,
+            visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
+            modifier = Modifier.align(Alignment.BottomEnd)
+        )
+        // (v1897) دايرة الاصطياد العايمة — نقطة الدخول اللي كانت في الأداة القديمة
+        MediaCaptureFab(
             activity = activity,
             state = state,
             visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
