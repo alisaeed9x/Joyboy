@@ -540,7 +540,7 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
         val m = PopupMenu(act, anchor)
         ents.forEachIndexed { i, e -> m.menu.add(0, 100 + i, i, (if (i == curEnt) "✓ " else "") + e.label) }
         m.setOnMenuItemClickListener { mi -> pickQuality(mi.itemId - 100); true }
-        m.show()
+        MenuFx.show(m)
     }
     fun audioLangMenu(anchor: View) {
         if (lgs.size < 2) { Notice.show(act, "الفيديو ده مفيهوش لغات صوت تانية", 1800L); return }
@@ -778,7 +778,7 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
             else if (id in 100..199) pickQuality(id - 100) else if (id in 200..299) pickLang(id - 200) else if (id in 300..399) pickAudioQ(id - 300)
             true
         }
-        m.show()
+        MenuFx.show(m)
     }
 
     // (v1304) اقتصاص مقطع: نسخ لينك يبدأ من وقت معيّن · (v1323) زرار «تحميل المقطع» اتشال مع yt-dlp (مفيش ffmpeg يقص سيرفر-سايد)
@@ -813,7 +813,7 @@ class YtPlayerKit(private val act: Activity, private val ui: Ui) : FrameLayout(a
         val m = PopupMenu(act, anchor)
         lgs.forEachIndexed { i, l -> m.menu.add(0, 200 + i, i, (if (i == lgIdx) "✓ " else "") + "🌐 " + l.name) }
         m.setOnMenuItemClickListener { mi -> pickLang(mi.itemId - 200); true }
-        m.show()
+        MenuFx.show(m)
     }
 
     /** لو الجودة الحالية فيديو بصوت مدمج: ننقل لأقرب جودة فيديو-بس (عشان الصوت يتبدّل) */
@@ -1527,7 +1527,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
             }
             true
         }
-        m.show()
+        MenuFx.show(m)
     }
 
     // ───────── عناصر مساعدة ─────────

@@ -134,7 +134,7 @@ class LibraryUi(
         val pm = PopupMenu(act, anchor)
         items.forEachIndexed { i, it -> pm.menu.add(0, i, i, Icons.convert(it.first)) }
         pm.setOnMenuItemClickListener { m -> items[m.itemId].second(); true }
-        pm.show()
+        MenuFx.show(pm)
     }
 
     val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
