@@ -16,7 +16,7 @@ object BrSet {
             ui.text("إعدادات المتصفح (الحماية · الصفحة الرئيسية · محرك البحث · جودة الفيديو) بقت جوّه المتصفح نفسه: افتح المتصفح ← ☰ ← الإعدادات.", 11f, th.muted),
             ui.button("🍪 امسح الكوكيز وبيانات المواقع (هتتسجّل خروج من المواقع)") {
                 try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush(); WebStorage.getInstance().deleteAllData() } catch (_: Throwable) {}
-                Notice.show(a, "الكوكيز وبيانات المواقع اتمسحت", 2000L) },
+                Notice.show(a, "الكوكيز وبيانات المواقع اتمسحت", 2000L) })
             // (v1889) زرار «امسح سجل المتصفح» اتشال: سجل المتصفح القديم مبقاش بيظهر في أي مكان،
             // والبيانات نفسها لسه على الجهاز (مش بنمسحها هنا) لحد ما علي يقرر.
 
