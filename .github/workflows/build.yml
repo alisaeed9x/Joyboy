@@ -100,7 +100,7 @@ jobs:
       - name: "Measure release variant size (v1913)"
         # (v1921) القياس مش على المسار العادي: بيتشغّل بس لو الكوميت فيه [measure-release].
         # كان بياخد 6 دقايق من كل رن ومش بيدّي المستخدم أي حاجة.
-        if: steps.chg.outputs.app == 'true' && contains(github.event.head_commit.message, '[measure-release]')
+        if: steps.chg.outputs.app == 'true' && contains(github.event.head_commit.message, '[release-size]')
         run: |
           set -o pipefail
           # lintVitalRelease مستثنى: قياس حجم بس. الـlint بيمسك مشكلة قديمة في مانيفست التطبيق
@@ -112,7 +112,7 @@ jobs:
       # المفتاح وكلمات السر من أسرار الريبو (JB_KEYSTORE_B64 / JB_KEY_ALIAS / JB_STORE_PASS / JB_KEY_PASS)،
       # مش من قيم مكتوبة في ملف البيلد. الأرتيفاكت ده للتجربة على جهاز بس — مش نشر.
       - name: "Sign release APKs (v1913 — تجربة على جهاز، مش نشر)"
-        if: steps.chg.outputs.app == 'true' && contains(github.event.head_commit.message, '[measure-release]')
+        if: steps.chg.outputs.app == 'true' && contains(github.event.head_commit.message, '[release-size]')
         env:
           JB_KEYSTORE_B64: ${{ secrets.JB_KEYSTORE_B64 }}
           JB_KEY_ALIAS: ${{ secrets.JB_KEY_ALIAS }}
@@ -138,7 +138,7 @@ jobs:
           done
           rm -f "$KS"
       - name: "Upload signed release APK (v1913)"
-        if: steps.chg.outputs.app == 'true' && contains(github.event.head_commit.message, '[measure-release]')
+        if: steps.chg.outputs.app == 'true' && contains(github.event.head_commit.message, '[release-size]')
         uses: actions/upload-artifact@v4
         with:
           name: subtitler-release-signed
