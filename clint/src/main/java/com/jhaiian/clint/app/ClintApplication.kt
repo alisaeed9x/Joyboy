@@ -17,8 +17,6 @@ import com.jhaiian.clint.util.get
 import com.jhaiian.clint.browser.network.NetworkSwitchMonitor
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.privacy.PrivacyGuard
-import com.jhaiian.clint.widget.DownloadsWidgetUpdater
-import com.jhaiian.clint.widget.SearchWidgetUpdater
 import com.jhaiian.clint.quiver.QuiverGuardAutoUpdater
 
 class ClintApplication : Application() {
@@ -39,8 +37,6 @@ class ClintApplication : Application() {
         DataSaverMode.register(this)
         NetworkSwitchMonitor.register(this)
         PrivacyGuard.install(this)
-        SearchWidgetUpdater.install(this)
-        DownloadsWidgetUpdater.install(this)
         ClintDownloadManager.init(this)
         QuiverGuardAutoUpdater.schedule(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
