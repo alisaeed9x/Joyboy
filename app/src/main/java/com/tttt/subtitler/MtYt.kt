@@ -303,6 +303,37 @@ object MtYt {
         catch (e: Throwable) { LogStore.err("MtYt:search", e); emptyList() }
     }
 
+    /**
+     * (v1900) بحث مختلط: يوتيوب بيرجّع فيديوهات + قنوات + قوايم لنفس الكلمة،
+     * و`search` القديم كان بيرمي كل حاجة مش فيديو (toItem بيرجّع null لو مفيش videoId).
+     * دي بتحافظ على الكل، وعلم `isChannel` هو اللي بيفرّقهم في العرض.
+     */
+    fun searchMixed(q: String): List<NpItem> {
+        if (q.isBlank()) return emptyList()
+        val groups = try { boot(); YouTubeServiceManager.instance().contentService.getSearch(q) } catch (e: Throwable) { LogStore.err("MtYt:searchMixed", e); return emptyList() }
+        val out = ArrayList<NpItem>()
+        for (g in groups ?: emptyList()) for (m in g.mediaItems ?: emptyList()) {
+            val t = try { m.type } catch (_: Throwable) { -1 }
+            if (t == 2) {   // MediaItem.TYPE_CHANNEL
+                val cid = try { m.channelId } catch (_: Throwable) { null }
+                val title = try { m.title } catch (_: Throwable) { null } ?: continue
+                val sub = try { m.secondTitle?.toString() } catch (_: Throwable) { null } ?: ""
+                val thumb = try { m.cardImageUrl } catch (_: Throwable) { null } ?: ""
+                out.add(
+                    NpItem(
+                        id = cid ?: title, title = title, channel = sub, channelUrl = "",
+                        thumb = thumb, dur = 0L, count = 0L, age = "", kind = 2,
+                        url = if (cid != null) "https://www.youtube.com/channel/$cid" else "",
+                        channelId = cid ?: "", isChannel = true
+                    )
+                )
+            } else {
+                toItem(m)?.let { out.add(it) }
+            }
+        }
+        return out.distinctBy { it.id }
+    }
+
     /** (v929) حساب MeeTube مسجّل دخول؟ */
     fun signedIn(): Boolean = try { boot(); YouTubeServiceManager.instance().signInService.isSigned() } catch (e: Throwable) { LogStore.err("MtYt:signed", e); false }
 

@@ -2966,6 +2966,22 @@ class TvActivity : Activity() {
             if (v.thumb.isNotBlank()) try { com.bumptech.glide.Glide.with(this).load(v.thumb).centerCrop().into(iv) } catch (_: Throwable) { }
         }, v.title, YtAge.line(v.channel, v.age), -1, false, { openYt(v.id, v.title) })
 
+    /** (v1900) كارت قناة في نتايج البحث: صورتها الدائرية + اسمها + سطر الميتاداتا، ودوسة تفتح صفحة القناة */
+    private fun ytChanCard(c: NpItem): View = vTile({ iv ->
+            if (c.thumb.isNotBlank()) try { com.bumptech.glide.Glide.with(this).load(c.thumb).circleCrop().into(iv) } catch (_: Throwable) { }
+        }, c.title, if (c.channel.isNotBlank()) c.channel else "قناة على يوتيوب", -1, false, { openYtChannel(c) })
+
+    /** (v1900) فتح صفحة القناة في صفحة يوتيوب الكبيرة */
+    private fun openYtChannel(c: NpItem) {
+        val u = c.url.ifBlank { if (c.channelId.isNotBlank()) "https://www.youtube.com/channel/" + c.channelId else "" }
+        if (u.isBlank()) { Notice.show(this, "⚠ مش لاقي رابط القناة", 2000L); return }
+        try {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                .putExtra(Links.EX_URL, u))
+        } catch (e: Throwable) { LogStore.err("TvHome:ytchan", e); Notice.show(this, "⚠ ما قدرتش أفتح القناة", 2000L) }
+    }
+
     /** (v570) فيديو يوتيوب من الرئيسية يشتغل على طول في المشغّل (مش صفحة يوتيوب الكبيرة) وبالخروج ترجع لنفس الصفحة */
     private fun openYt(id: String, title: String = "") {
         try { TvDirect.playYt(this, id, title) }
@@ -3317,14 +3333,23 @@ class TvActivity : Activity() {
         yh.removeAllViews()
         yh.addView(ui.text("⏳ بدوّر في يوتيوب عن «$q»…", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(6)) })
         Thread {
-            val items = try { MtYt.search(q).take(24) } catch (e: Throwable) { LogStore.err("TvHome:ytsearch", e); null }
+            // (v1900) بحث مختلط: يوتيوب بيرجّع قنوات كمان مش فيديوهات بس — والقنوات بتتعرض في صف لوحدها
+            val all = try { MtYt.searchMixed(q) } catch (e: Throwable) { LogStore.err("TvHome:ytsearch", e); null }
             runOnUiThread {
                 if (isDestroyed || my != ytSeq || !inSearch) return@runOnUiThread
                 yh.removeAllViews()
-                if (items == null) { yh.addView(ui.text("⚠ مقدرتش أبحث في يوتيوب — اتأكد من النت", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(6)) }); return@runOnUiThread }
-                if (items.isEmpty()) { yh.addView(ui.text("مفيش نتايج على يوتيوب لـ «$q»", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(6)) }); return@runOnUiThread }
-                yh.addView(sectionTitle("▶ نتايج يوتيوب لـ «$q»"))
-                yh.addView(hrow(items.map { ytCard(it) }))   // (v521) شريط أفقي تتنقل فيه بالأسهم بدل شبكة طويلة
+                if (all == null) { yh.addView(ui.text("⚠ مقدرتش أبحث في يوتيوب — اتأكد من النت", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(6)) }); return@runOnUiThread }
+                val chans = all.filter { it.isChannel }.take(12)
+                val items = all.filter { !it.isChannel }.take(24)
+                if (all.isEmpty()) { yh.addView(ui.text("مفيش نتايج على يوتيوب لـ «$q»", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(6)) }); return@runOnUiThread }
+                if (chans.isNotEmpty()) {
+                    yh.addView(sectionTitle("📺 قنوات"))
+                    yh.addView(hrow(chans.map { ytChanCard(it) }))
+                }
+                if (items.isNotEmpty()) {
+                    yh.addView(sectionTitle("▶ نتايج يوتيوب لـ «$q»"))
+                    yh.addView(hrow(items.map { ytCard(it) }))   // (v521) شريط أفقي تتنقل فيه بالأسهم بدل شبكة طويلة
+                }
             }
         }.start()
     }
