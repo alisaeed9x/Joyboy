@@ -1828,6 +1828,8 @@
     <string name="tab_menu_recently_closed">Recently closed</string>
     <string name="recently_closed_empty">No recently closed tabs</string>
     <string name="recently_closed_clear_all">Clear all</string>
+    <string name="home_recent_clear_title">Clear recent pages?</string>
+    <string name="home_recent_clear_message">Removes the recent pages list from the homepage. Pages you visit later show up again.</string>
     <string name="recently_closed_remove_desc">Remove from list</string>
     <plurals name="tab_menu_closed_duplicates">
         <item quantity="one">Closed %1$d duplicate tab</item>

@@ -444,7 +444,12 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             HomeTilesSection(tiles, columns, isDesktop, iconVersion, openTile, dropTiles, addTile, { tileMenu(it) })
         }
         val recentSection: @Composable () -> Unit = {
-            HomeRecentSection(recentShown, openSite, recentMenu)
+            HomeRecentSection(recentShown, openSite, recentMenu, onClearAll = {
+                scope.launch {
+                    withContext(Dispatchers.IO) { runCatching { SearchHistoryManager.clear(context) } }
+                    recent = loadRecentSites(context)
+                }
+            })
         }
         val visibleWidgets = layout.widgets.filter {
             when (it) {
