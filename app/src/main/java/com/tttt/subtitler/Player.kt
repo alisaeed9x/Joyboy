@@ -7280,6 +7280,7 @@ open class PlayerActivity : Activity(), Host {
         val lockB = ui.fsCircle("🔓") { setLock(true) }
         val lockLp = { LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginEnd = ui.dp(4) } }
         // (v1882 — طلب علي) الأربعة في صف الأزرار الطبيعي بارتفاع لمس 44dp (الصف 72dp فمفيش زقّ لشريط التقدّم)
+        val rightB = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         // (v1906 — مرجع علي المعتمد «دا الصح») صف التحكّم من الشمال لليمين:
         // 🔒 🎧 ⏮ ▶ ⏭ ▲N ⧉ ⤢ ⛶ 🗣 🌐 🎙 — القفل والسمّاعة على الطرف الشمال، والتلاتة بتوع علي (اللهجة/اللغة/الصوت) على الطرف اليمين.
         // الصف بيترسم RTL فـ rightB هو اللي بيطلع على الشمال و leftB على اليمين.
@@ -7306,7 +7307,6 @@ open class PlayerActivity : Activity(), Host {
         mid.addView(nextB, LinearLayout.LayoutParams(ui.dp(60), ui.dp(44)).apply { marginStart = ui.dp(8) })
         mid.addView(audBtn, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginStart = ui.dp(JT.S2) })
         btnRow.addView(mid, LinearLayout.LayoutParams(-2, -2))
-        val rightB = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         fsBarFs = ui.fsCircle("⤢") { cycleFitNow(); showChrome() }.apply { textSize = 18f }   // (v1019) ⤢ التمديد — نفس أيقونة ووظيفة زرار MeeTube (احتواء ← ملء ← تمديد ← 100%)
         val rotBarB = ui.fsCircle("⛶") { toggleFs(); showChrome() }.apply { textSize = 18f }   // (v1019) ⛶ الشاشة الكاملة/التدوير — نفس أيقونة زرار MeeTube بالظبط
         val pipBarB = ui.fsCircle("⧉") { enterPip() }
