@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clint Browser</string>
-    <string name="clint_downloader_label">Clint Downloader</string>
+    <string name="app_name">Joyboy</string>
+    <string name="clint_downloader_label">Joyboy Downloader</string>
     <string name="back">Zurück</string>
     <string name="forward">Vorwärts</string>
     <string name="refresh">Aktualisieren</string>
@@ -60,7 +60,7 @@
     <string name="shortcut_icon_profile_badge_summary">Einen Punkt in der Profilfarbe hinzufügen, damit sich Verknüpfungen zur selben Website in verschiedenen Profilen leicht unterscheiden lassen</string>
     <string name="shortcut_notification_channel_desc">Benachrichtigungen von der Website dieser Verknüpfung</string>
     <string name="shortcut_overrides_title">Eigene Einstellungen</string>
-    <string name="shortcut_overrides_summary">Diese gelten nur, solange diese Verknüpfung geöffnet ist. Alles andere folgt deinen Clint-Einstellungen.</string>
+    <string name="shortcut_overrides_summary">Diese gelten nur, solange diese Verknüpfung geöffnet ist. Alles andere folgt deinen Joyboy-Einstellungen.</string>
     <string name="shortcut_overrides_group_display">Anzeige</string>
     <string name="shortcut_overrides_group_behavior">Verhalten</string>
     <string name="shortcut_overrides_group_privacy">Datenschutz und Blockieren</string>
@@ -121,7 +121,7 @@
     <string name="shortcut_manager_created">%1$s erstellt</string>
     <string name="shortcut_manager_sort_by_created">Erstellungsdatum</string>
     <string name="shortcut_manager_already_pinned">Diese Verknüpfung befindet sich bereits auf deinem Startbildschirm</string>
-    <string name="share_to_web_app_label">Clint-Verknüpfungen</string>
+    <string name="share_to_web_app_label">Joyboy-Verknüpfungen</string>
     <string name="share_to_web_app_title">An Verknüpfung senden</string>
     <string name="share_to_web_app_copied">Text kopiert. Füge ihn in %1$s ein.</string>
     <string name="shortcut_widget_label">Verknüpfungen</string>
@@ -192,9 +192,9 @@
     </plurals>
     <string name="pref_category_custom_prompts">Eigene Browser-Abfragen</string>
     <string name="custom_select_menus_title">Eigene Auswahlmenüs</string>
-    <string name="custom_select_menus_summary">Den eigenen Auswahldialog von Clint Browser für „&lt;select&gt;“-Dropdowns statt des WebView-Standards verwenden.</string>
+    <string name="custom_select_menus_summary">Den eigenen Auswahldialog von Joyboy für „&lt;select&gt;“-Dropdowns statt des WebView-Standards verwenden.</string>
     <string name="custom_js_dialogs_title">Eigene JavaScript-Dialoge</string>
-    <string name="custom_js_dialogs_summary">Die eigenen Dialoge von Clint Browser für alert(), confirm() und prompt() statt des WebView-Standards verwenden.</string>
+    <string name="custom_js_dialogs_summary">Die eigenen Dialoge von Joyboy für alert(), confirm() und prompt() statt des WebView-Standards verwenden.</string>
     <string name="js_dialog_title">%1$s meldet</string>
     <string name="js_before_unload_title">Website verlassen?</string>
     <string name="js_before_unload_message">Deine Änderungen werden möglicherweise nicht gespeichert.</string>
@@ -218,9 +218,9 @@
     <string name="ssl_error_date_invalid">Die Datumsangaben des Zertifikats sind ungültig.</string>
     <string name="ssl_error_invalid">Das Zertifikat ist ungültig.</string>
     <string name="custom_http_auth_title">Eigene Anmeldedialoge</string>
-    <string name="custom_http_auth_summary">Den Anmeldedialog von Clint Browser verwenden, wenn eine Website einen Benutzernamen und ein Passwort verlangt. Wenn aus, werden diese Websites nicht geladen.</string>
+    <string name="custom_http_auth_summary">Den Anmeldedialog von Joyboy verwenden, wenn eine Website einen Benutzernamen und ein Passwort verlangt. Wenn aus, werden diese Websites nicht geladen.</string>
     <string name="custom_ssl_warnings_title">Eigene Sicherheitswarnungen</string>
-    <string name="custom_ssl_warnings_summary">Die Warnung von Clint Browser anzeigen, wenn das Sicherheitszertifikat einer Website ein Problem hat, mit der Möglichkeit fortzufahren. Wenn aus, werden diese Websites blockiert.</string>
+    <string name="custom_ssl_warnings_summary">Die Warnung von Joyboy anzeigen, wenn das Sicherheitszertifikat einer Website ein Problem hat, mit der Möglichkeit fortzufahren. Wenn aus, werden diese Websites blockiert.</string>
     <string name="date_time_picker_select_date">Datum auswählen</string>
     <string name="date_time_picker_select_time">Uhrzeit auswählen</string>
     <string name="date_time_picker_select_month">Monat auswählen</string>
@@ -233,9 +233,9 @@
     <string name="date_time_picker_previous_year">Vorheriges Jahr</string>
     <string name="date_time_picker_next_year">Nächstes Jahr</string>
     <string name="custom_date_time_pickers_title">Eigene Datums- und Zeitauswahl</string>
-    <string name="custom_date_time_pickers_summary">Die eigene Auswahl von Clint Browser für Datums-, Uhrzeit-, Monats- und Wochenfelder statt des WebView-Standards verwenden.</string>
+    <string name="custom_date_time_pickers_summary">Die eigene Auswahl von Joyboy für Datums-, Uhrzeit-, Monats- und Wochenfelder statt des WebView-Standards verwenden.</string>
     <string name="custom_color_picker_title">Eigener Farbwähler</string>
-    <string name="custom_color_picker_summary">Den eigenen Farbwähler von Clint Browser für Farbfelder statt des WebView-Standards verwenden.</string>
+    <string name="custom_color_picker_summary">Den eigenen Farbwähler von Joyboy für Farbfelder statt des WebView-Standards verwenden.</string>
     <string name="color_picker_select_color">Farbe auswählen</string>
     <string name="color_picker_brightness">Helligkeit</string>
     <string name="color_picker_hex_label">Hex-Code</string>
@@ -244,7 +244,7 @@
     <string name="incognito_search_history_summary">Gespeicherten Suchverlauf beim Surfen im Inkognito-Modus als Vorschläge einbeziehen</string>
     <string name="privacy_settings_summary">Cookies, Tracking-Schutz, Nur-HTTPS, App-Sperre und automatisches Ausfüllen</string>
     <string name="remember_browsing_mode_title">Browsing-Modus merken</string>
-    <string name="remember_browsing_mode_summary">Clint im Inkognito- oder im normalen Modus öffnen, je nachdem, was du zuletzt verwendet hast</string>
+    <string name="remember_browsing_mode_summary">Joyboy im Inkognito- oder im normalen Modus öffnen, je nachdem, was du zuletzt verwendet hast</string>
     <string name="incognito_notification_channel_name">Inkognito-Tabs</string>
     <string name="incognito_notification_channel_desc">Wird angezeigt, solange Inkognito-Tabs geöffnet sind, damit du sie mit einem Fingertipp alle schließen kannst</string>
     <string name="incognito_notification_title">Inkognito-Tabs sind geöffnet</string>
@@ -349,7 +349,7 @@
     <string name="suggestions_api_custom_desc">Füge deine eigene Vorschlags-API hinzu</string>
     <string name="suggestions_api_off">Aus</string>
     <string name="suggestions_api_off_desc">Keine Vorschläge aus dem Web</string>
-    <string name="suggestions_google_warning_message">Google erhält jedes Zeichen, das du bei der Suche eingibst, verknüpft mit deinem Konto oder deiner IP-Adresse. Clint Browser kann das nicht verhindern.\n\nFür mehr Datenschutz solltest du weiterhin DuckDuckGo verwenden.</string>
+    <string name="suggestions_google_warning_message">Google erhält jedes Zeichen, das du bei der Suche eingibst, verknüpft mit deinem Konto oder deiner IP-Adresse. Joyboy kann das nicht verhindern.\n\nFür mehr Datenschutz solltest du weiterhin DuckDuckGo verwenden.</string>
     <string name="custom_search_suggestions_api_dialog_title">Benutzerdefinierte API für Suchvorschläge</string>
     <string name="custom_search_suggestions_api_name_hint">Name</string>
     <string name="custom_search_suggestions_api_name_required">Ein Name ist erforderlich</string>
@@ -364,7 +364,7 @@
     <string name="js_warning_message">Viele Funktionen der App benötigen JavaScript, darunter Web-Benachrichtigungen, der Desktop-Modus und der Lesemodus. Außerdem können Websites nicht mehr funktionieren oder falsch dargestellt werden.\n\nMöchtest du es wirklich ausschalten?</string>
     <string name="action_turn_off_anyway">Trotzdem ausschalten</string>
     <string name="google_warning_title">Datenschutzhinweis</string>
-    <string name="google_warning_message">Google erfasst deine Suchdaten und verknüpft sie mit deinem Konto oder deiner IP-Adresse. Clint Browser kann das nicht verhindern.\n\nFür mehr Datenschutz solltest du stattdessen DuckDuckGo oder Brave in Betracht ziehen.</string>
+    <string name="google_warning_message">Google erfasst deine Suchdaten und verknüpft sie mit deinem Konto oder deiner IP-Adresse. Joyboy kann das nicht verhindern.\n\nFür mehr Datenschutz solltest du stattdessen DuckDuckGo oder Brave in Betracht ziehen.</string>
     <string name="use_google_anyway">Google trotzdem verwenden</string>
     <string name="choose_another">Andere wählen</string>
     <string name="new_tab">Neuer Tab</string>
@@ -381,7 +381,7 @@
     <string name="about_section_license">LIZENZ</string>
     <string name="about_section_repository">QUELLCODE</string>
     <string name="about_created_by">Erstellt von</string>
-    <string name="about_description">Ein Open-Source-Android-Browser ohne eigenes Backend und mit unzähligen Funktionen, die typische Browser bieten, dazu eine moderne Oberfläche auf Basis von Material 3.\n\nWir respektieren deine Privatsphäre, deshalb erfasst die App keinerlei Daten. Wir zählen nicht einmal, wie viele aktive Nutzer es gibt. Wir erfassen absolut keine Daten.\n\nClints Ziel ist ein Android-Browser, der mehr kann und dabei schön aussieht und stark anpassbar ist – ohne Werbung und ohne Bezahlschranken. Clint Browser ist völlig kostenlos.</string>
+    <string name="about_description">Ein Open-Source-Android-Browser ohne eigenes Backend und mit unzähligen Funktionen, die typische Browser bieten, dazu eine moderne Oberfläche auf Basis von Material 3.\n\nWir respektieren deine Privatsphäre, deshalb erfasst die App keinerlei Daten. Wir zählen nicht einmal, wie viele aktive Nutzer es gibt. Wir erfassen absolut keine Daten.\n\nJoyboys Ziel ist ein Android-Browser, der mehr kann und dabei schön aussieht und stark anpassbar ist – ohne Werbung und ohne Bezahlschranken. Joyboy ist völlig kostenlos.</string>
     <string name="about_version_info">Version: %1$s (Build %2$d)\nGerätearchitektur: %3$s</string>
     <string name="about_license_text">Der Quellcode dieses Projekts steht unter der GNU General Public License v3.0 (GPLv3).\n\nDie Namen „Clint“ und „Clint Browser“, das Logo, die Screenshots und alle zugehörigen Markenelemente sind Marken oder proprietäres Eigentum des Autors und nicht unter der GPL lizenziert. Für die Verwendung dieser Elemente ist die ausdrückliche Erlaubnis des Autors erforderlich.</string>
     <string name="about_license_link_label">GPL-v3.0-Lizenz ansehen ↗</string>
@@ -390,10 +390,10 @@
     <string name="about_section_keep_android_open">ANDROID OFFEN HALTEN</string>
     <string name="about_keep_android_open_text">Google führt eine verpflichtende Identitätsprüfung für Entwickler ein, die das Sideloading und unabhängige App-Ökosysteme auf Android bedroht, auch Apps wie diese. Erfahre mehr und mach mit.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
-    <string name="support_clint_title">Clint Browser unterstützen</string>
-    <string name="support_clint_summary">Hilf mit, Clint Browser für immer kostenlos zu halten. Überlege, dem Entwickler von Clint Browser etwas zu spenden.</string>
+    <string name="support_clint_title">Joyboy unterstützen</string>
+    <string name="support_clint_summary">Hilf mit, Joyboy für immer kostenlos zu halten. Überlege, dem Entwickler von Joyboy etwas zu spenden.</string>
     <string name="support_clint_view_supporters_title">Aktuelle Unterstützer ansehen</string>
-    <string name="support_clint_view_supporters_summary">Sieh dir alle an, die die Entwicklung von Clint Browser unterstützt haben</string>
+    <string name="support_clint_view_supporters_summary">Sieh dir alle an, die die Entwicklung von Joyboy unterstützt haben</string>
     <string name="support_clint_markdown">## Hilf mit, Clint für immer kostenlos zu halten 💜\n\nClint ist ein unabhängiges Open-Source-Projekt, das von einem einzelnen Entwickler gebaut wird, der überzeugt ist, dass jeder ein anpassbares Surferlebnis verdient – ohne Werbung, Bezahlschranken oder gesperrte Funktionen.\n\nDeine Spenden unterstützen die weitere Entwicklung, Wartung und künftige Verbesserungen. Jeder Beitrag, egal wie klein, bedeutet viel und hilft Clint, weiter voranzukommen.\n\nClint bleibt immer kostenlos. Danke, dass du Teil dieser Reise bist. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Standardbrowser</string>
     <string name="default_browser_none">Keiner</string>
@@ -501,7 +501,7 @@
     <string name="download_manager_title">Download-Manager</string>
     <string name="download_manager_summary">Wähle die App, die neue Downloads verarbeitet</string>
     <string name="download_manager_dialog_title">Download-Manager wählen</string>
-    <string name="download_manager_option_clint">Clint (Standard)</string>
+    <string name="download_manager_option_clint">Joyboy (Standard)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -631,7 +631,7 @@
     <string name="download_appearance_notif_live_title">Live-Updates</string>
     <string name="download_appearance_notif_live_summary">Aktive Downloads als Live-Update in der Statusleiste, auf dem Sperrbildschirm oder in der Insel anzeigen</string>
     <string name="download_appearance_notif_live_blocked_title">In den Systemeinstellungen erlauben</string>
-    <string name="download_appearance_notif_live_blocked_summary">Android blockiert Live-Updates für Clint. Tippe, um die Einstellungen zu öffnen</string>
+    <string name="download_appearance_notif_live_blocked_summary">Android blockiert Live-Updates für Joyboy. Tippe, um die Einstellungen zu öffnen</string>
     <string name="download_dialog_ui_title">Oberfläche</string>
     <string name="download_dialog_ui_standard">Standard</string>
     <string name="download_dialog_ui_standard_desc">Großzügiges Layout mit Abschnittsüberschriften und Beschreibungen</string>
@@ -694,7 +694,7 @@
     <string name="crash_copy">Absturzbericht kopieren</string>
     <string name="crash_delete">Bericht löschen</string>
     <string name="crash_report_title">FEHLERBERICHT EINREICHEN</string>
-    <string name="crash_report_instructions">Hilf mit, Clint Browser zu verbessern, indem du Fehler auf GitHub meldest. Es werden keine Daten automatisch gesendet — du entscheidest, was du teilst.</string>
+    <string name="crash_report_instructions">Hilf mit, Joyboy zu verbessern, indem du Fehler auf GitHub meldest. Es werden keine Daten automatisch gesendet — du entscheidest, was du teilst.</string>
     <string name="crash_steps_title">So reichst du einen Bericht ein</string>
     <string name="crash_step_reproduce">Den Absturz oder Fehler reproduzieren</string>
     <string name="crash_step_expand">Den Absturzeintrag öffnen, um ihn aufzuklappen</string>
@@ -711,13 +711,13 @@
     <string name="about_contact_email">jhaiian@proton.me</string>
     <string name="about_section_contributors">MITWIRKENDE</string>
     <string name="about_section_more_apps">WEITERE APPS DES ENTWICKLERS</string>
-    <string name="about_app_clint_gecko">Clint Gecko</string>
+    <string name="about_app_clint_gecko">Joyboy Gecko</string>
     <string name="about_app_clint_gecko_summary">Android-Browser auf Firefox-Basis mit ADM, Medienerfassung und Erweiterungen.</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">Lokaler Open-Source-Musikplayer mit synchronisierten Songtexten und anpassbaren Designs.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Ein mit Rust entwickelter Android-Videoplayer mit Bewegungsinterpolation.</string>
-    <string name="about_contributors_text">Sieh dir die vollständige Liste aller an, die zu Clint Browser beigetragen haben.</string>
+    <string name="about_contributors_text">Sieh dir die vollständige Liste aller an, die zu Joyboy beigetragen haben.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
     <string name="about_section_libraries">VERWENDETE BIBLIOTHEKEN</string>
     <string name="about_library_androidx_label">AndroidX von Google</string>
@@ -967,7 +967,7 @@
     <string name="download_storage_permission_denied_message">Downloads können ohne Speicherzugriff nicht in deinem Download-Ordner gespeichert werden. Du kannst ihn in den App-Einstellungen erlauben oder in den Download-Einstellungen einen anderen Download-Ordner wählen.</string>
     <string name="voice_search">Sprachsuche</string>
     <string name="voice_search_permission_title">Mikrofonzugriff</string>
-    <string name="voice_search_permission_message">Clint Browser benötigt Mikrofonzugriff, um die Sprachsuche zu verwenden.</string>
+    <string name="voice_search_permission_message">Joyboy benötigt Mikrofonzugriff, um die Sprachsuche zu verwenden.</string>
     <string name="voice_search_not_available">Die Sprachsuche ist auf diesem Gerät nicht verfügbar</string>
     <string name="toast_downloading">%1$s wird heruntergeladen</string>
     <string name="download_added_paused">%1$s zu den Downloads hinzugefügt, pausiert</string>
@@ -976,7 +976,7 @@
     <string name="install_apk_dialog_message">Möchtest du „%1$s“ installieren?\n\nInstalliere APKs nur aus vertrauenswürdigen Quellen.</string>
     <string name="install_apk_dialog_confirm">Installieren</string>
     <string name="install_apk_permission_title">Berechtigung erforderlich</string>
-    <string name="install_apk_permission_message">Um APK-Dateien zu installieren, benötigt Clint Browser die Berechtigung zum Installieren unbekannter Apps. Du wirst zu den Einstellungen weitergeleitet, um sie zu aktivieren.</string>
+    <string name="install_apk_permission_message">Um APK-Dateien zu installieren, benötigt Joyboy die Berechtigung zum Installieren unbekannter Apps. Du wirst zu den Einstellungen weitergeleitet, um sie zu aktivieren.</string>
     <string name="restart_required_title">Neustart erforderlich</string>
     <string name="restart_required_message">Die App muss neu gestartet werden, damit diese Änderung wirksam wird.</string>
     <string name="restart_required_confirm">Jetzt neu starten</string>
@@ -993,7 +993,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s heruntergeladen</string>
     <string name="update_up_to_date_title">Du bist auf dem neuesten Stand</string>
-    <string name="update_up_to_date_message">Clint Browser läuft in der neuesten Version.</string>
+    <string name="update_up_to_date_message">Joyboy läuft in der neuesten Version.</string>
     <string name="update_check_failed_title">Update-Suche fehlgeschlagen</string>
     <string name="update_check_failed_message">Der Update-Server konnte nicht erreicht werden. Bitte überprüfe deine Verbindung und versuche es erneut.</string>
     <string name="download_status_progress">%1$d%%  \u2022  %2$s / %3$s</string>
@@ -1004,7 +1004,7 @@
     <string name="download_info_with_time">%1$s  \u2022  %2$s</string>
     <string name="download_error_unknown">Unbekannter Fehler</string>
     <string name="download_error_playlist_unavailable">Die Video-Playlist konnte nicht abgerufen werden. Sie ist möglicherweise abgelaufen – versuche, die Medien erneut zu erkennen.</string>
-    <string name="download_error_stream_encryption_unsupported">Dieser Stream verwendet die Verschlüsselung %1$s, die Clint nicht entschlüsseln kann.</string>
+    <string name="download_error_stream_encryption_unsupported">Dieser Stream verwendet die Verschlüsselung %1$s, die Joyboy nicht entschlüsseln kann.</string>
     <string name="download_error_stream_key_unavailable">Der zum Entschlüsseln dieses Streams nötige Schlüssel konnte nicht abgerufen werden. Er ist möglicherweise abgelaufen – versuche, die Medien erneut zu erkennen.</string>
     <string name="download_error_link_expired">Der Download-Link ist während der Pause abgelaufen. Starte den Download neu, um einen neuen Link zu erhalten.</string>
     <string name="download_error_connection_stalled">Verbindung hängt: Der Server sendet keine Daten mehr</string>
@@ -1035,7 +1035,7 @@
     <string name="download_eta_minutes">%1$d Min. %2$d s</string>
     <string name="download_eta_minutes_only">%1$d Min.</string>
     <string name="download_eta_hours">%1$d Std. %2$d Min.</string>
-    <string name="download_notification_channel_name">Clint-Downloads</string>
+    <string name="download_notification_channel_name">Joyboy-Downloads</string>
     <string name="download_notification_channel_desc">Fortschritt beim Herunterladen von Dateien</string>
     <string name="download_event_notification_channel_name">Download-Hinweise</string>
     <string name="download_event_notification_channel_desc">Benachrichtigungen für abgeschlossene, fehlgeschlagene und erneut versuchte Downloads</string>
@@ -1063,7 +1063,7 @@
     <string name="download_concurrent_segments_title">Gleichzeitige Segmente</string>
     <string name="download_concurrent_segments_desc">Maximale Anzahl an Video-/Audiosegmenten, die beim Erfassen von HLS- oder DASH-Streams gleichzeitig heruntergeladen werden. Die Engine passt dies automatisch an die Geschwindigkeit an, bis zu diesem Limit.</string>
     <string name="download_setting_auto">Automatisch</string>
-    <string name="download_setting_auto_hint">Schiebe ganz nach rechts für „Automatisch“, dann passt Clint den Wert während des Downloads selbstständig an.</string>
+    <string name="download_setting_auto_hint">Schiebe ganz nach rechts für „Automatisch“, dann passt Joyboy den Wert während des Downloads selbstständig an.</string>
     <string name="downloads_setting_auto_value">Automatisch · %1$s</string>
     <string name="download_response_failed">Diese Datei konnte nicht gespeichert werden</string>
     <string name="download_section_speed_limit">GESCHWINDIGKEITSLIMIT</string>
@@ -1086,7 +1086,7 @@
     <string name="download_resumable_yes">Fortsetzbar: Ja</string>
     <string name="download_resumable_no">Fortsetzbar: Nein</string>
     <string name="setup_default_browser_title">Standardbrowser</string>
-    <string name="setup_default_browser_description">Mach Clint Browser zu deinem Standardbrowser, damit Links aus anderen Apps automatisch hier geöffnet werden. Das ist völlig optional und lässt sich jederzeit in den Einstellungen deines Geräts ändern.</string>
+    <string name="setup_default_browser_description">Mach Joyboy zu deinem Standardbrowser, damit Links aus anderen Apps automatisch hier geöffnet werden. Das ist völlig optional und lässt sich jederzeit in den Einstellungen deines Geräts ändern.</string>
     <string name="setup_default_browser_set_button">Als Standardbrowser festlegen</string>
     <string name="document_viewer_error">Das Dokument konnte nicht geladen werden.\nBitte überprüfe deine Verbindung und versuche es erneut.</string>
     <string name="document_viewer_privacy_policy_title">Datenschutzerklärung</string>
@@ -1203,7 +1203,7 @@
     <string name="accent_copper_desc">Gedämpfte metallische Rotbraun-Töne in der gesamten Oberfläche</string>
     <string name="pref_surface_intensity_title">Flächenintensität</string>
     <string name="pref_app_icon_title">App-Symbol</string>
-    <string name="pref_app_icon_summary">Wähle, wie Clint auf deinem Startbildschirm aussieht</string>
+    <string name="pref_app_icon_summary">Wähle, wie Joyboy auf deinem Startbildschirm aussieht</string>
     <string name="app_icon_dialog_note">Es kann ein paar Sekunden dauern, bis dein Launcher das neue Symbol anzeigt. Manche Launcher entfernen dabei auch die alte Verknüpfung vom Startbildschirm – dann musst du sie neu hinzufügen.</string>
     <string name="app_icon_classic">Klassisch</string>
     <string name="app_icon_daylight">Tageslicht</string>
@@ -1230,7 +1230,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">Tiefschwarze Flächen, nur Schaltflächen und Symbole in der Akzentfarbe</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Reinweiße Flächen, nur Schaltflächen und Symbole in der Akzentfarbe</string>
     <string name="pref_misc_title">Sonstiges</string>
-    <string name="pref_misc_summary">Clint als Standardbrowser festlegen oder den Einrichtungsassistenten erneut ausführen</string>
+    <string name="pref_misc_summary">Joyboy als Standardbrowser festlegen oder den Einrichtungsassistenten erneut ausführen</string>
     <string name="pref_rerun_setup_title">Einrichtungsassistent erneut ausführen</string>
     <string name="pref_rerun_setup_summary">Den ersten Einrichtungsvorgang neu starten</string>
     <string name="rerun_setup_confirm_title">Einrichtungsassistent erneut ausführen?</string>
@@ -1255,7 +1255,7 @@
     <string name="setup_terms_agree">Ich habe die Datenschutzerklärung und die Nutzungsbedingungen gelesen und stimme ihnen zu</string>
     <string name="setup_terms_continue">Zustimmen &amp; fortfahren</string>
     <string name="setup_restore_title">Aus Backup wiederherstellen</string>
-    <string name="setup_restore_subtitle">Du hast ein Clint-Browser-Backup? Stelle es jetzt wieder her, um deine Einstellungen und Daten zurückzuholen, oder überspringe das, um neu einzurichten.</string>
+    <string name="setup_restore_subtitle">Du hast ein Joyboy-Browser-Backup? Stelle es jetzt wieder her, um deine Einstellungen und Daten zurückzuholen, oder überspringe das, um neu einzurichten.</string>
     <string name="setup_restore_card_desc">Wähle eine .clintbackup-Datei von deinem Gerät</string>
     <string name="setup_restore_button">Backup wiederherstellen</string>
     <string name="setup_next">Weiter</string>
@@ -1467,11 +1467,11 @@
     <string name="about_section_legal">RECHTLICHES</string>
     <string name="about_legal_view">Ansehen</string>
     <string name="about_section_community">COMMUNITY</string>
-    <string name="about_community_discord_text">Tritt der offiziellen Clint-Browser-Community auf Discord und Reddit bei, um Feedback zu teilen, Fehler zu melden und dich mit anderen Nutzern auszutauschen.</string>
+    <string name="about_community_discord_text">Tritt der offiziellen Joyboy-Browser-Community auf Discord und Reddit bei, um Feedback zu teilen, Fehler zu melden und dich mit anderen Nutzern auszutauschen.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">reddit.com/r/JoyboyBrowser</string>
     <string name="about_contact_email_label">E-Mail</string>
     <string name="exit_confirmation_title">Beenden bestätigen</string>
     <string name="exit_confirmation_off">Aus</string>
@@ -1491,7 +1491,7 @@
     <string name="back_return_home_title">Zurück öffnet die Startseite</string>
     <string name="back_return_home_summary">Gibt es keine vorherige Seite, öffnet Zurück die Startseite, statt den Browser zu schließen</string>
     <string name="exit_dialog_title">Beenden?</string>
-    <string name="exit_dialog_message">Möchtest du Clint Browser wirklich beenden?</string>
+    <string name="exit_dialog_message">Möchtest du Joyboy wirklich beenden?</string>
     <string name="exit_dialog_confirm">Beenden</string>
     <string name="image_open_in_new_tab">Bild in neuem Tab öffnen</string>
     <string name="image_open_incognito">Bild im Inkognito-Modus öffnen</string>
@@ -1702,7 +1702,7 @@
     <string name="site_info_cookies_desc">Cookies dieser Website anzeigen, exportieren, importieren oder löschen</string>
     <string name="site_info_site_settings_desc">Berechtigungen für alle Websites verwalten</string>
     <string name="battery_opt_rationale_title">Downloads im Hintergrund erlauben</string>
-    <string name="battery_opt_rationale_message">Damit Downloads weiterlaufen, wenn du zu einer anderen App wechselst, erlaube Clint Browser, die Akku-Optimierung zu ignorieren. Andernfalls kann das System aktive Downloads pausieren oder abbrechen, während die App im Hintergrund ist.</string>
+    <string name="battery_opt_rationale_message">Damit Downloads weiterlaufen, wenn du zu einer anderen App wechselst, erlaube Joyboy, die Akku-Optimierung zu ignorieren. Andernfalls kann das System aktive Downloads pausieren oder abbrechen, während die App im Hintergrund ist.</string>
     <string name="download_metered_warning_title">Getaktetes Netzwerk erkannt</string>
     <string name="download_metered_warning_message">„Nur ungemessene Verbindungen“ ist aktiviert, aber du bist mit einem getakteten Netzwerk verbunden. Möchtest du das getaktete Netzwerk für diesen Download verwenden?</string>
     <string name="action_download_anyway">Trotzdem herunterladen</string>
@@ -1713,7 +1713,7 @@
     <string name="download_conflict_update_link">Link aktualisieren</string>
     <string name="download_already_active_title">Wird bereits heruntergeladen</string>
     <string name="download_already_active_message">„%1$s“ wird bereits heruntergeladen. Als separate Datei erneut herunterladen?</string>
-    <string name="download_foreground_notification_title">Clint-Downloads</string>
+    <string name="download_foreground_notification_title">Joyboy-Downloads</string>
     <string name="download_foreground_notification_text">Downloads laufen im Hintergrund</string>
     <plurals name="download_notification_group_summary">
         <item quantity="one">%1$d Download läuft</item>
@@ -1845,7 +1845,7 @@
     <string name="network_restart_engine_title">Browser-Engine neu starten</string>
     <string name="network_restart_engine_summary">Behebt Seiten, die offline bleiben. Deine Tabs werden wiederhergestellt</string>
     <string name="network_restart_confirm_title">Browser-Engine neu starten?</string>
-    <string name="network_restart_confirm_message">Clint wird neu gestartet und stellt deine Tabs wieder her. Das geschieht nicht, solange Inkognito-Tabs, Downloads oder die Wiedergabe im Hintergrund aktiv sind.</string>
+    <string name="network_restart_confirm_message">Joyboy wird neu gestartet und stellt deine Tabs wieder her. Das geschieht nicht, solange Inkognito-Tabs, Downloads oder die Wiedergabe im Hintergrund aktiv sind.</string>
     <string name="network_restart_blocked">Die Browser-Engine kann nicht neu gestartet werden, solange Inkognito-Tabs, Downloads oder die Wiedergabe im Hintergrund aktiv sind</string>
     <string name="quiver_guard">Quiver Guard</string>
     <string name="about_section_attribution">NAMENSNENNUNG</string>
@@ -2082,9 +2082,9 @@
     <string name="restore_password_wrong">Falsches Passwort. Bitte versuche es erneut.</string>
     <string name="restore_action_continue">Weiter</string>
     <string name="restore_invalid_title">Ungültige Sicherungsdatei</string>
-    <string name="restore_invalid_message">Diese Datei ist keine unterstützte Clint-Browser-Sicherung oder sie ist beschädigt.</string>
+    <string name="restore_invalid_message">Diese Datei ist keine unterstützte Joyboy-Browser-Sicherung oder sie ist beschädigt.</string>
     <string name="restore_unsupported_title">Nicht unterstützte Sicherungsversion</string>
-    <string name="restore_unsupported_message">Diese Sicherung wurde mit einer neueren Version von Clint Browser erstellt und kann hier nicht wiederhergestellt werden.</string>
+    <string name="restore_unsupported_message">Diese Sicherung wurde mit einer neueren Version von Joyboy erstellt und kann hier nicht wiederhergestellt werden.</string>
     <string name="restore_generic_error_title">Sicherung konnte nicht geöffnet werden</string>
     <string name="restore_generic_error_message">Beim Lesen der Sicherungsdatei ist etwas schiefgelaufen.</string>
     <string name="restore_select_categories_title">Auswählen, was wiederhergestellt wird</string>
@@ -2092,7 +2092,7 @@
     <string name="restore_confirm_title">Daten wiederherstellen?</string>
     <string name="restore_confirm_message">Beim Wiederherstellen werden deine aktuellen Daten für die ausgewählten Kategorien überschrieben. Das lässt sich nicht rückgängig machen.</string>
     <string name="restore_result_success_title">Wiederherstellung abgeschlossen</string>
-    <string name="restore_result_success_message">Deine Daten wurden wiederhergestellt. Clint Browser muss neu gestartet werden, um die Änderungen zu übernehmen.</string>
+    <string name="restore_result_success_message">Deine Daten wurden wiederhergestellt. Joyboy muss neu gestartet werden, um die Änderungen zu übernehmen.</string>
     <string name="restore_result_partial_note">In dieser Sicherung nicht gefunden: %1$s</string>
     <string name="restore_result_error_title">Wiederherstellung fehlgeschlagen</string>
     <string name="restore_result_error_message">Beim Wiederherstellen deiner Daten ist etwas schiefgelaufen.</string>
@@ -2368,7 +2368,7 @@
     <string name="open_in_app_mode_open_desc">Links ohne Nachfrage in ihrer App öffnen</string>
     <string name="open_in_app_dont_ask_again">Nicht erneut fragen</string>
     <string name="homepage_title">Startseite</string>
-    <string name="homepage_clint">Clint-Startseite</string>
+    <string name="homepage_clint">Joyboy-Startseite</string>
     <string name="homepage_clint_desc">Eine aufgeräumte Startseite mit deinen Favoriten und Verknüpfungen</string>
     <string name="homepage_search_engine">Startseite der Suchmaschine</string>
     <string name="homepage_search_engine_desc">Die Startseite deiner gewählten Suchmaschine öffnen</string>
@@ -2392,13 +2392,13 @@
     <string name="homepage_image_full_brightness_title">Bild in voller Helligkeit</string>
     <string name="homepage_image_full_brightness_summary">Dein Foto unverändert anzeigen, ohne abdunkelnde Überlagerung</string>
     <string name="homepage_show_favorites_title">Favoriten anzeigen</string>
-    <string name="homepage_show_favorites_summary">Deine angehefteten Websites und Ordner auf der Startseite von Clint Browser anzeigen</string>
+    <string name="homepage_show_favorites_summary">Deine angehefteten Websites und Ordner auf der Startseite von Joyboy anzeigen</string>
     <string name="homepage_show_quick_actions_title">Schnellaktionen anzeigen</string>
-    <string name="homepage_show_quick_actions_summary">Deine Schnellaktionsschaltflächen auf der Startseite von Clint Browser anzeigen</string>
+    <string name="homepage_show_quick_actions_summary">Deine Schnellaktionsschaltflächen auf der Startseite von Joyboy anzeigen</string>
     <string name="homepage_show_recent_title">Zuletzt besuchte Websites anzeigen</string>
-    <string name="homepage_show_recent_summary">Kürzlich besuchte Websites auf der Startseite von Clint Browser anzeigen</string>
+    <string name="homepage_show_recent_summary">Kürzlich besuchte Websites auf der Startseite von Joyboy anzeigen</string>
     <string name="homepage_center_content_title">Inhalt zentrieren</string>
-    <string name="homepage_center_content_summary">Den Inhalt der Startseite von Clint Browser auf dem Bildschirm vertikal zentrieren</string>
+    <string name="homepage_center_content_summary">Den Inhalt der Startseite von Joyboy auf dem Bildschirm vertikal zentrieren</string>
     <string name="homepage_image_error">Dieses Bild konnte nicht verwendet werden. Bitte versuche ein anderes.</string>
     <string name="homepage_section_header">Kopfbereich</string>
     <string name="homepage_section_shortcuts">Verknüpfungen und Stil</string>
@@ -2556,7 +2556,7 @@
     <string name="custom_themes_intro">Erstelle ein Design, indem du jede Farbe selbst auswählst. Jedes Design hat eine helle und eine dunkle Palette; es wird die verwendet, die zu deinem App-Design passt.</string>
     <string name="custom_theme_create">Design erstellen</string>
     <string name="custom_theme_empty_title">Noch keine eigenen Designs</string>
-    <string name="custom_theme_empty_message">Erstelle dein erstes Design und lass Clint Browser genau so aussehen, wie du es magst.</string>
+    <string name="custom_theme_empty_message">Erstelle dein erstes Design und lass Joyboy genau so aussehen, wie du es magst.</string>
     <string name="custom_theme_active">In Verwendung</string>
     <string name="custom_theme_tap_to_apply">Tippe, um dieses Design zu verwenden</string>
     <string name="custom_theme_edit">Bearbeiten</string>
@@ -2664,7 +2664,7 @@
     <string name="download_update_link_dialog_audio_label">Audio-Link</string>
     <string name="download_update_link_dialog_segments_mismatch">Diese Playlist stimmt nicht mit dem Original überein (%1$d Segmente gegenüber %2$d)</string>
     <string name="menu_cookies_control">Cookie-Steuerung</string>
-    <string name="menu_exit">Clint beenden</string>
+    <string name="menu_exit">Joyboy beenden</string>
     <string name="cookies_control_title">Cookie-Steuerung</string>
     <string name="cookies_control_cookie_count">Gespeicherte Cookies: %1$d</string>
     <string name="cookies_control_delete_cookies">Cookies löschen</string>
@@ -2807,7 +2807,7 @@
     <string name="mega_error_blocked">MEGA hat den Zugriff auf diesen Link blockiert</string>
     <string name="mega_error_quota">Du hast das Übertragungslimit von MEGA vorerst erreicht. Versuche es später erneut.</string>
     <string name="mega_error_invalid_key">Der Entschlüsselungsschlüssel in diesem Link ist falsch oder unvollständig</string>
-    <string name="mega_error_unsupported">Clint kann diese MEGA-Datei noch nicht herunterladen</string>
+    <string name="mega_error_unsupported">Joyboy kann diese MEGA-Datei noch nicht herunterladen</string>
     <string name="mega_error_busy">MEGA ist gerade ausgelastet. Versuche es gleich noch einmal.</string>
     <string name="mega_error_generic">MEGA konnte diesen Link nicht öffnen (Fehler %d)</string>
     <string name="mega_error_network">MEGA war nicht erreichbar. Überprüfe deine Verbindung und versuche es erneut.</string>
@@ -2882,12 +2882,12 @@
     <string name="video_player_subtitle_failed">Diese Untertitel konnten nicht geladen werden</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">Für Website-Vollbild verwenden</string>
-    <string name="video_player_site_fullscreen_summary">Videos im Clint-Player öffnen, wenn du auf die Vollbild-Schaltfläche einer Website tippst. Wenn aus, wird der Player der Website verwendet, und der Clint-Player öffnet sich nur über die schwebende Video-Schaltfläche</string>
+    <string name="video_player_site_fullscreen_summary">Videos im Joyboy-Player öffnen, wenn du auf die Vollbild-Schaltfläche einer Website tippst. Wenn aus, wird der Player der Website verwendet, und der Joyboy-Player öffnet sich nur über die schwebende Video-Schaltfläche</string>
     <string name="video_player_floating_button_title">Schwebende Video-Buttons</string>
-    <string name="video_player_floating_button_summary">Zeigt Buttons über Videos, um sie im Player von Clint zu öffnen. Der Vollbildmodus von Websites funktioniert auch, wenn das aus ist</string>
+    <string name="video_player_floating_button_summary">Zeigt Buttons über Videos, um sie im Player von Joyboy zu öffnen. Der Vollbildmodus von Websites funktioniert auch, wenn das aus ist</string>
     <string name="video_player_play">Wiedergabe</string>
     <string name="video_player_pause">Pause</string>
-    <string name="custom_tab_open_in_clint">In Clint öffnen</string>
+    <string name="custom_tab_open_in_clint">In Joyboy öffnen</string>
     <string name="menu_find_in_page">Auf Seite suchen</string>
     <string name="find_hint">Auf Seite suchen</string>
     <string name="find_counter">%1$d/%2$d</string>
@@ -2983,19 +2983,19 @@
     <string name="accessibility_keep_image_colors_summary">Bilder und Videos behalten ihre Originalfarben, solange ein Farbmodus für Websites aktiv ist</string>
     <string name="lucky_play_with">Mit Lucky abspielen</string>
     <string name="lucky_prompt_title">In Lucky ansehen</string>
-    <string name="lucky_prompt_intro">Lucky ist ein kostenloser Videoplayer vom selben Entwickler wie Clint und arbeitet Hand in Hand mit ihm.</string>
+    <string name="lucky_prompt_intro">Lucky ist ein kostenloser Videoplayer vom selben Entwickler wie Joyboy und arbeitet Hand in Hand mit ihm.</string>
     <string name="lucky_feature_formats_title">Spielt fast alles ab</string>
     <string name="lucky_feature_formats_summary">Die eigene Engine öffnet HLS- und DASH-Streams und nahezu jedes Videoformat.</string>
     <string name="lucky_feature_picture_title">Beeindruckendes Bild und Ton</string>
     <string name="lucky_feature_picture_summary">Echtes HDR, flüssige Bewegungen und Surround-Sound bis 7.1.</string>
-    <string name="lucky_feature_handoff_title">Macht genau da weiter, wo Clint aufhört</string>
-    <string name="lucky_feature_handoff_summary">Clint übergibt Link, Cookies und Header, damit das Video einfach läuft.</string>
+    <string name="lucky_feature_handoff_title">Macht genau da weiter, wo Joyboy aufhört</string>
+    <string name="lucky_feature_handoff_summary">Joyboy übergibt Link, Cookies und Header, damit das Video einfach läuft.</string>
     <string name="lucky_feature_free_title">Kostenlos und Open Source</string>
     <string name="lucky_feature_free_summary">Keine Werbung, keine Konten, kein Tracking.</string>
     <string name="lucky_prompt_get">Lucky holen</string>
     <string name="lucky_prompt_not_now">Nicht jetzt</string>
     <string name="lucky_update_title">Lucky aktualisieren</string>
-    <string name="lucky_update_message">Deine Lucky-Version kann das noch nicht öffnen. Aktualisiere auf die neueste Version, um Videos direkt aus Clint abzuspielen.</string>
+    <string name="lucky_update_message">Deine Lucky-Version kann das noch nicht öffnen. Aktualisiere auf die neueste Version, um Videos direkt aus Joyboy abzuspielen.</string>
     <string name="lucky_update_action">Lucky aktualisieren</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3026,7 +3026,7 @@
     <string name="grabber_add_paused">Pausiert hinzufügen</string>
     <string name="grabber_already_downloading">Diese Dateien werden bereits heruntergeladen</string>
     <string name="grabber_start_title">Dateien von jeder Seite holen</string>
-    <string name="grabber_start_hint">Gib eine Seitenadresse ein, und Clint findet die Dateien darauf.</string>
+    <string name="grabber_start_hint">Gib eine Seitenadresse ein, und Joyboy findet die Dateien darauf.</string>
     <string name="grabber_start_action">Adresse eingeben</string>
     <string name="grabber_empty_title">Keine Dateien gefunden</string>
     <string name="grabber_empty_hint">Scanne tiefer oder aktiviere mehr Dateitypen.</string>

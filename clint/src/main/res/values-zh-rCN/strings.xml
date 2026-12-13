@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clint 浏览器</string>
-    <string name="clint_downloader_label">Clint 下载器</string>
+    <string name="app_name">Joyboy 浏览器</string>
+    <string name="clint_downloader_label">Joyboy 下载器</string>
     <string name="back">返回</string>
     <string name="forward">前进</string>
     <string name="refresh">刷新</string>
@@ -60,7 +60,7 @@
     <string name="shortcut_icon_profile_badge_summary">添加一个配置文件颜色的圆点，方便区分不同配置文件中同一网站的快捷方式</string>
     <string name="shortcut_notification_channel_desc">来自此快捷方式网站的通知</string>
     <string name="shortcut_overrides_title">单独设置</string>
-    <string name="shortcut_overrides_summary">仅在此快捷方式打开时生效，其余设置沿用 Clint 设置。</string>
+    <string name="shortcut_overrides_summary">仅在此快捷方式打开时生效，其余设置沿用 Joyboy 设置。</string>
     <string name="shortcut_overrides_group_display">显示</string>
     <string name="shortcut_overrides_group_behavior">行为</string>
     <string name="shortcut_overrides_group_privacy">隐私和拦截</string>
@@ -121,7 +121,7 @@
     <string name="shortcut_manager_created">创建于 %1$s</string>
     <string name="shortcut_manager_sort_by_created">创建时间</string>
     <string name="shortcut_manager_already_pinned">该快捷方式已添加到主屏幕</string>
-    <string name="share_to_web_app_label">Clint 快捷方式</string>
+    <string name="share_to_web_app_label">Joyboy 快捷方式</string>
     <string name="share_to_web_app_title">发送到快捷方式</string>
     <string name="share_to_web_app_copied">文本已复制，请粘贴到 %1$s 中。</string>
     <string name="shortcut_widget_label">快捷方式</string>
@@ -187,9 +187,9 @@
     </plurals>
     <string name="pref_category_custom_prompts">自定义提示与弹窗</string>
     <string name="custom_select_menus_title">自定义下拉选择菜单</string>
-    <string name="custom_select_menus_summary">使用 Clint 定制选择器替代系统原生 "&lt;select&gt;" 控件。</string>
+    <string name="custom_select_menus_summary">使用 Joyboy 定制选择器替代系统原生 "&lt;select&gt;" 控件。</string>
     <string name="custom_js_dialogs_title">自定义 JavaScript 对话框</string>
-    <string name="custom_js_dialogs_summary">使用 Clint 现代对话框替换网页原生 alert()、confirm() 和 prompt() 弹窗。</string>
+    <string name="custom_js_dialogs_summary">使用 Joyboy 现代对话框替换网页原生 alert()、confirm() 和 prompt() 弹窗。</string>
     <string name="js_dialog_title">%1$s 显示</string>
     <string name="js_before_unload_title">离开此网站？</string>
     <string name="js_before_unload_message">您所做的更改可能不会被保存。</string>
@@ -228,9 +228,9 @@
     <string name="date_time_picker_previous_year">上一年</string>
     <string name="date_time_picker_next_year">下一年</string>
     <string name="custom_date_time_pickers_title">自定义日期时间选择器</string>
-    <string name="custom_date_time_pickers_summary">网页中日期、时间、月份和周输入字段使用 Clint 定制选择器，替代 WebView 原生样式。</string>
+    <string name="custom_date_time_pickers_summary">网页中日期、时间、月份和周输入字段使用 Joyboy 定制选择器，替代 WebView 原生样式。</string>
     <string name="custom_color_picker_title">自定义取色器</string>
-    <string name="custom_color_picker_summary">网页颜色输入使用 Clint 现代调色盘替代系统默认控件。</string>
+    <string name="custom_color_picker_summary">网页颜色输入使用 Joyboy 现代调色盘替代系统默认控件。</string>
     <string name="color_picker_select_color">选取颜色</string>
     <string name="color_picker_brightness">亮度</string>
     <string name="color_picker_hex_label">十六进制色值</string>
@@ -344,7 +344,7 @@
     <string name="suggestions_api_custom_desc">添加自定义建议 API</string>
     <string name="suggestions_api_off">关闭</string>
     <string name="suggestions_api_off_desc">不显示来自网络的联想建议</string>
-    <string name="suggestions_google_warning_message">在搜索时，Google 会获取您键入的每一个字符，并可能将其与您的帐号或 IP 地址关联。Clint 浏览器对此无法阻止。\n\n为保护隐私，建议继续使用 DuckDuckGo。</string>
+    <string name="suggestions_google_warning_message">在搜索时，Google 会获取您键入的每一个字符，并可能将其与您的帐号或 IP 地址关联。Joyboy 浏览器对此无法阻止。\n\n为保护隐私，建议继续使用 DuckDuckGo。</string>
     <string name="custom_search_suggestions_api_dialog_title">自定义搜索联想建议 API</string>
     <string name="custom_search_suggestions_api_name_hint">名称</string>
     <string name="custom_search_suggestions_api_name_required">名称不能为空</string>
@@ -359,7 +359,7 @@
     <string name="js_warning_message">包括网页通知、电脑版模式和阅读模式在内的诸多浏览器功能均依赖 JavaScript。关闭后部分网站也可能出现异常或排版错乱。\n\n确定要将其关闭吗？</string>
     <string name="action_turn_off_anyway">仍然关闭</string>
     <string name="google_warning_title">隐私提示</string>
-    <string name="google_warning_message">Google 将会收集您的搜索数据，并将其关联至您的账户或 IP 地址。Clint 浏览器无法阻止此类行为。\n\n若注重个人隐私，建议改用 DuckDuckGo 或 Brave。</string>
+    <string name="google_warning_message">Google 将会收集您的搜索数据，并将其关联至您的账户或 IP 地址。Joyboy 浏览器无法阻止此类行为。\n\n若注重个人隐私，建议改用 DuckDuckGo 或 Brave。</string>
     <string name="use_google_anyway">仍然使用 Google</string>
     <string name="choose_another">选择其他引擎</string>
     <string name="new_tab">新建标签页</string>
@@ -376,7 +376,7 @@
     <string name="about_section_license">许可证</string>
     <string name="about_section_repository">源代码</string>
     <string name="about_created_by">作者</string>
-    <string name="about_description">一款完全开源的 Android 浏览器，无需专属后端，具备主流浏览器的丰富功能，并搭载基于 Material 3 设计风格的现代界面。\n\n我们极度尊重您的隐私，应用绝不收集任何个人数据，甚至不会统计活跃用户数量。数据收集量为绝对的零。\n\nClint 的目标是在兼顾出色颜值与高自由度自定义的同时，打造功能更强大的 Android 浏览器，全程无广告、无内购付费墙。Clint 浏览器完全免费供所有人使用。</string>
+    <string name="about_description">一款完全开源的 Android 浏览器，无需专属后端，具备主流浏览器的丰富功能，并搭载基于 Material 3 设计风格的现代界面。\n\n我们极度尊重您的隐私，应用绝不收集任何个人数据，甚至不会统计活跃用户数量。数据收集量为绝对的零。\n\nJoyboy 的目标是在兼顾出色颜值与高自由度自定义的同时，打造功能更强大的 Android 浏览器，全程无广告、无内购付费墙。Joyboy 浏览器完全免费供所有人使用。</string>
     <string name="about_version_info">版本：%1$s（内部版本 %2$d）\n设备架构：%3$s</string>
     <string name="about_license_text">本项目源代码采用 GNU 通用公共许可证第 3 版（GPLv3）授权。\n\n“Clint”与“Clint 浏览器”名称、图标徽标、屏幕截图及所有相关品牌资产均为作者专属所有的专有资产，不属于 GPL 授权范畴。使用上述资产须获得作者的明示许可。</string>
     <string name="about_license_link_label">查看 GPL v3.0 开源协议 \u2197</string>
@@ -385,10 +385,10 @@
     <string name="about_section_keep_android_open">捍卫 Android 开放生态</string>
     <string name="about_keep_android_open_text">Google 正在推行强制性开发者身份验证政策，这严重威胁到了 Android 上的侧载自由以及包括此类应用在内的独立应用生态。了解更多详情并发出您的呼吁。</string>
     <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
-    <string name="support_clint_title">支持 Clint 浏览器</string>
-    <string name="support_clint_summary">帮助 Clint 浏览器永久保持免费。欢迎向 Clint 浏览器开发者提供赞助。</string>
+    <string name="support_clint_title">支持 Joyboy 浏览器</string>
+    <string name="support_clint_summary">帮助 Joyboy 浏览器永久保持免费。欢迎向 Joyboy 浏览器开发者提供赞助。</string>
     <string name="support_clint_view_supporters_title">查看赞助者名单</string>
-    <string name="support_clint_view_supporters_summary">查看所有支持 Clint 浏览器开发的赞助者</string>
+    <string name="support_clint_view_supporters_summary">查看所有支持 Joyboy 浏览器开发的赞助者</string>
     <string name="support_clint_markdown">## 帮助 Clint 永久保持免费 💜\n\nClint 是一项独立的开源项目，由独立开发者倾力打造。我们坚信每个人都应享有零广告、零付费墙、无功能锁定的高自定义浏览体验。\n\n您的赞助将直接用于支持项目的持续开发、日常维护以及未来功能演进。无论金额大小，每一份支持都弥足珍贵，推助 Clint 走得更远。\n\nClint 将始终保持免费。感谢您伴随我们一同前行。💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">默认浏览器</string>
     <string name="default_browser_none">无</string>
@@ -496,7 +496,7 @@
     <string name="download_manager_title">下载管理器</string>
     <string name="download_manager_summary">多线程分块加速、断点续传、计划下载与下载限速</string>
     <string name="download_manager_dialog_title">选择下载管理器</string>
-    <string name="download_manager_option_clint">Clint（默认）</string>
+    <string name="download_manager_option_clint">Joyboy（默认）</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -626,7 +626,7 @@
     <string name="download_appearance_notif_live_title">实时更新</string>
     <string name="download_appearance_notif_live_summary">在状态栏、锁屏或灵动岛中以实时更新的形式显示进行中的下载</string>
     <string name="download_appearance_notif_live_blocked_title">请在系统设置中允许</string>
-    <string name="download_appearance_notif_live_blocked_summary">Android 已阻止 Clint 的实时更新。点按即可打开设置</string>
+    <string name="download_appearance_notif_live_blocked_summary">Android 已阻止 Joyboy 的实时更新。点按即可打开设置</string>
     <string name="download_dialog_ui_title">界面样式</string>
     <string name="download_dialog_ui_standard">标准</string>
     <string name="download_dialog_ui_standard_desc">宽松布局，包含分组标题与详细说明</string>
@@ -689,7 +689,7 @@
     <string name="crash_copy">复制崩溃报告</string>
     <string name="crash_delete">删除</string>
     <string name="crash_report_title">提交反馈报告</string>
-    <string name="crash_report_instructions">在 GitHub 上反馈问题，协助改进 Clint 浏览器。不会自动发送任何数据——由您自主选择分享内容。</string>
+    <string name="crash_report_instructions">在 GitHub 上反馈问题，协助改进 Joyboy 浏览器。不会自动发送任何数据——由您自主选择分享内容。</string>
     <string name="crash_steps_title">如何提交报告</string>
     <string name="crash_step_reproduce">复现崩溃或故障问题</string>
     <string name="crash_step_expand">点击展开崩溃日志条目</string>
@@ -706,13 +706,13 @@
     <string name="about_contact_email">jhaiian@proton.me</string>
     <string name="about_section_contributors">贡献者</string>
     <string name="about_section_more_apps">开发者的更多应用</string>
-    <string name="about_app_clint_gecko">Clint Gecko</string>
+    <string name="about_app_clint_gecko">Joyboy Gecko</string>
     <string name="about_app_clint_gecko_summary">基于 Firefox 的 Android 浏览器，内置 ADM、媒体嗅探抓取和扩展支持。</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">开源本地音乐播放器，支持歌词同步和可自定义的主题。</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">使用 Rust 构建的 Android 视频播放器，支持视频插帧。</string>
-    <string name="about_contributors_text">查看为 Clint 浏览器做出贡献的完整成员名单。</string>
+    <string name="about_contributors_text">查看为 Joyboy 浏览器做出贡献的完整成员名单。</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
     <string name="about_section_libraries">使用的开源库</string>
     <string name="about_library_androidx_label">AndroidX（Google）</string>
@@ -962,7 +962,7 @@
     <string name="download_storage_permission_denied_message">未授予存储空间权限，无法将下载内容保存到“下载”文件夹。你可以在应用设置中开启权限，或在下载设置中选择其他下载文件夹。</string>
     <string name="voice_search">语音搜索</string>
     <string name="voice_search_permission_title">麦克风权限</string>
-    <string name="voice_search_permission_message">Clint 浏览器需要麦克风权限才能使用语音搜索。</string>
+    <string name="voice_search_permission_message">Joyboy 浏览器需要麦克风权限才能使用语音搜索。</string>
     <string name="voice_search_not_available">当前设备不支持语音搜索</string>
     <string name="toast_downloading">正在下载 %1$s</string>
     <string name="download_added_paused">已将 %1$s 添加到下载列表（已暂停）</string>
@@ -971,7 +971,7 @@
     <string name="install_apk_dialog_message">是否安装 "%1$s"？\n\n请务必只从您信任的来源安装应用。</string>
     <string name="install_apk_dialog_confirm">安装</string>
     <string name="install_apk_permission_title">需要权限</string>
-    <string name="install_apk_permission_message">安装 APK 文件需要为 Clint 浏览器授予“安装未知应用”权限。即将前往设置开启。</string>
+    <string name="install_apk_permission_message">安装 APK 文件需要为 Joyboy 浏览器授予“安装未知应用”权限。即将前往设置开启。</string>
     <string name="restart_required_title">需要重启应用</string>
     <string name="restart_required_message">需要重启应用以使更改生效。</string>
     <string name="restart_required_confirm">立即重启</string>
@@ -988,7 +988,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">已下载 %1$s</string>
     <string name="update_up_to_date_title">已是最新版本</string>
-    <string name="update_up_to_date_message">Clint 浏览器当前已是最新版本。</string>
+    <string name="update_up_to_date_message">Joyboy 浏览器当前已是最新版本。</string>
     <string name="update_check_failed_title">检查更新失败</string>
     <string name="update_check_failed_message">无法连接到更新服务器，请检查网络连接后重试。</string>
     <string name="download_status_progress">%1$d%%  \u2022  %2$s / %3$s</string>
@@ -999,7 +999,7 @@
     <string name="download_info_with_time">%1$s  \u2022  %2$s</string>
     <string name="download_error_unknown">未知错误</string>
     <string name="download_error_playlist_unavailable">无法获取视频播放列表。链接可能已失效，请尝试重新嗅探抓取媒体。</string>
-    <string name="download_error_stream_encryption_unsupported">此流媒体采用了 %1$s 加密，Clint 无法解密。</string>
+    <string name="download_error_stream_encryption_unsupported">此流媒体采用了 %1$s 加密，Joyboy 无法解密。</string>
     <string name="download_error_stream_key_unavailable">无法获取解密该流媒体所需的密钥。密钥可能已失效，请尝试重新嗅探抓取媒体。</string>
     <string name="download_error_link_expired">下载链接在暂停期间已失效。请重新开始下载以获取新链接。</string>
     <string name="download_error_connection_stalled">连接卡住了：服务器已停止发送数据</string>
@@ -1030,7 +1030,7 @@
     <string name="download_eta_minutes">%1$d 分 %2$d 秒</string>
     <string name="download_eta_minutes_only">%1$d 分钟</string>
     <string name="download_eta_hours">%1$d 小时 %2$d 分</string>
-    <string name="download_notification_channel_name">Clint 下载</string>
+    <string name="download_notification_channel_name">Joyboy 下载</string>
     <string name="download_notification_channel_desc">文件下载进度</string>
     <string name="download_event_notification_channel_name">下载提醒</string>
     <string name="download_event_notification_channel_desc">下载完成、失败及重试通知</string>
@@ -1058,7 +1058,7 @@
     <string name="download_concurrent_segments_title">并发分片数</string>
     <string name="download_concurrent_segments_desc">在抓取 HLS 或 DASH 流媒体时同时下载的音视频分片最大数量。引擎会根据下载速度在此上限内自动调整。</string>
     <string name="download_setting_auto">自动</string>
-    <string name="download_setting_auto_hint">向右滑至最底端可设为“自动”，Clint 将在下载过程中根据情况自行调整。</string>
+    <string name="download_setting_auto_hint">向右滑至最底端可设为“自动”，Joyboy 将在下载过程中根据情况自行调整。</string>
     <string name="downloads_setting_auto_value">自动 · %1$s</string>
     <string name="download_response_failed">无法保存此文件</string>
     <string name="download_section_speed_limit">速度限制</string>
@@ -1081,7 +1081,7 @@
     <string name="download_resumable_yes">支持断点续传：是</string>
     <string name="download_resumable_no">断点续传：不支持</string>
     <string name="setup_default_browser_title">默认浏览器</string>
-    <string name="setup_default_browser_description">将 Clint 设为默认浏览器，其他应用中的网页链接将自动在此打开。此设置完全自愿，您随时可在系统设置中修改。</string>
+    <string name="setup_default_browser_description">将 Joyboy 设为默认浏览器，其他应用中的网页链接将自动在此打开。此设置完全自愿，您随时可在系统设置中修改。</string>
     <string name="setup_default_browser_set_button">设为默认浏览器</string>
     <string name="document_viewer_error">无法加载文档。\n请检查网络连接后重试。</string>
     <string name="document_viewer_privacy_policy_title">隐私政策</string>
@@ -1198,7 +1198,7 @@
     <string name="accent_copper_desc">全局界面采用沉稳金属红铜色调</string>
     <string name="pref_surface_intensity_title">界面底色饱和度</string>
     <string name="pref_app_icon_title">应用图标</string>
-    <string name="pref_app_icon_summary">选择 Clint 在主屏幕上的外观</string>
+    <string name="pref_app_icon_summary">选择 Joyboy 在主屏幕上的外观</string>
     <string name="app_icon_dialog_note">启动器可能需要几秒钟才会显示新图标。部分启动器还会移除主屏幕上的旧快捷方式，届时需要重新添加。</string>
     <string name="app_icon_classic">经典</string>
     <string name="app_icon_daylight">日光</string>
@@ -1250,7 +1250,7 @@
     <string name="setup_terms_agree">我已阅读并同意《隐私政策》与《服务条款》</string>
     <string name="setup_terms_continue">同意并继续</string>
     <string name="setup_restore_title">从备份中恢复</string>
-    <string name="setup_restore_subtitle">拥有 Clint 浏览器的备份文件？立即恢复以还原您的设置与数据，或作为全新应用开始设置。</string>
+    <string name="setup_restore_subtitle">拥有 Joyboy 浏览器的备份文件？立即恢复以还原您的设置与数据，或作为全新应用开始设置。</string>
     <string name="setup_restore_card_desc">从您的设备中选择 .clintbackup 备份文件</string>
     <string name="setup_restore_button">从备份恢复</string>
     <string name="setup_next">下一步</string>
@@ -1457,11 +1457,11 @@
     <string name="about_section_legal">法律信息</string>
     <string name="about_legal_view">查看</string>
     <string name="about_section_community">社区</string>
-    <string name="about_community_discord_text">加入 Discord 和 Reddit 上的 Clint 浏览器官方社区，分享反馈、报告问题并与其他用户交流。</string>
+    <string name="about_community_discord_text">加入 Discord 和 Reddit 上的 Joyboy 浏览器官方社区，分享反馈、报告问题并与其他用户交流。</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">reddit.com/r/JoyboyBrowser</string>
     <string name="about_contact_email_label">电子邮件</string>
     <string name="exit_confirmation_title">退出确认</string>
     <string name="exit_confirmation_off">关闭</string>
@@ -1481,7 +1481,7 @@
     <string name="back_return_home_title">返回键回到主页</string>
     <string name="back_return_home_summary">没有上一页时，按返回键会打开主页，而不是关闭浏览器</string>
     <string name="exit_dialog_title">退出浏览器？</string>
-    <string name="exit_dialog_message">确定要退出 Clint 浏览器吗？</string>
+    <string name="exit_dialog_message">确定要退出 Joyboy 浏览器吗？</string>
     <string name="exit_dialog_confirm">退出</string>
     <string name="image_open_in_new_tab">在新标签页中打开图片</string>
     <string name="image_open_incognito">在无痕标签页中打开图片</string>
@@ -1688,7 +1688,7 @@
     <string name="site_info_cookies_desc">查看、导出、导入或删除该网站的 Cookie</string>
     <string name="site_info_site_settings_desc">管理所有网站的权限</string>
     <string name="battery_opt_rationale_title">允许后台下载</string>
-    <string name="battery_opt_rationale_message">为确保在切换到其他应用时下载任务仍能继续进行，请允许 Clint 浏览器忽略电池优化。若不开启，当应用转入后台时，系统可能会暂停或中断下载。</string>
+    <string name="battery_opt_rationale_message">为确保在切换到其他应用时下载任务仍能继续进行，请允许 Joyboy 浏览器忽略电池优化。若不开启，当应用转入后台时，系统可能会暂停或中断下载。</string>
     <string name="download_metered_warning_title">检测到按流量计费网络</string>
     <string name="download_metered_warning_message">已开启“仅限非计费网络”，但您当前连接的是按流量计费网络。是否仍使用该网络下载此文件？</string>
     <string name="action_download_anyway">仍要下载</string>
@@ -1699,7 +1699,7 @@
     <string name="download_conflict_update_link">更新下载链接</string>
     <string name="download_already_active_title">正在下载中</string>
     <string name="download_already_active_message">“%1$s”已在下载队列中。是否作为独立文件重新下载？</string>
-    <string name="download_foreground_notification_title">Clint 下载</string>
+    <string name="download_foreground_notification_title">Joyboy 下载</string>
     <string name="download_foreground_notification_text">正在后台下载文件</string>
     <plurals name="download_notification_group_summary">
         <item quantity="other">%1$d 个下载正在进行</item>
@@ -1821,7 +1821,7 @@
     <string name="network_restart_engine_title">重启浏览器引擎</string>
     <string name="network_restart_engine_summary">修复一直处于离线状态的页面。您的标签页会被恢复</string>
     <string name="network_restart_confirm_title">重启浏览器引擎？</string>
-    <string name="network_restart_confirm_message">Clint 将重启并恢复您的标签页。如有无痕标签页、下载或后台播放正在进行，则不会重启。</string>
+    <string name="network_restart_confirm_message">Joyboy 将重启并恢复您的标签页。如有无痕标签页、下载或后台播放正在进行，则不会重启。</string>
     <string name="network_restart_blocked">有无痕标签页、下载或后台播放正在进行，无法重启浏览器引擎</string>
     <string name="quiver_guard">箭袋卫士</string>
     <string name="about_section_attribution">致谢</string>
@@ -2057,9 +2057,9 @@
     <string name="restore_password_wrong">密码错误，请重试。</string>
     <string name="restore_action_continue">继续</string>
     <string name="restore_invalid_title">备份文件无效</string>
-    <string name="restore_invalid_message">此文件不是受支持的 Clint 浏览器备份，或者文件已损坏。</string>
+    <string name="restore_invalid_message">此文件不是受支持的 Joyboy 浏览器备份，或者文件已损坏。</string>
     <string name="restore_unsupported_title">不支持的备份版本</string>
-    <string name="restore_unsupported_message">此备份由较新版本的 Clint 浏览器创建，无法在此版本中恢复。</string>
+    <string name="restore_unsupported_message">此备份由较新版本的 Joyboy 浏览器创建，无法在此版本中恢复。</string>
     <string name="restore_generic_error_title">无法打开备份</string>
     <string name="restore_generic_error_message">读取备份文件时出现错误。</string>
     <string name="restore_select_categories_title">选择要恢复的内容</string>
@@ -2067,7 +2067,7 @@
     <string name="restore_confirm_title">恢复数据？</string>
     <string name="restore_confirm_message">恢复操作将覆盖所选分类的当前数据，此操作无法撤销。</string>
     <string name="restore_result_success_title">恢复完成</string>
-    <string name="restore_result_success_message">您的数据已恢复。Clint 浏览器需要重新启动以应用更改。</string>
+    <string name="restore_result_success_message">您的数据已恢复。Joyboy 浏览器需要重新启动以应用更改。</string>
     <string name="restore_result_partial_note">此备份中未包含：%1$s</string>
     <string name="restore_result_error_title">恢复失败</string>
     <string name="restore_result_error_message">恢复数据时出现错误。</string>
@@ -2343,7 +2343,7 @@
     <string name="open_in_app_mode_open_desc">不经询问直接在对应应用中打开链接</string>
     <string name="open_in_app_dont_ask_again">不再询问</string>
     <string name="homepage_title">主页</string>
-    <string name="homepage_clint">Clint 主页</string>
+    <string name="homepage_clint">Joyboy 主页</string>
     <string name="homepage_clint_desc">集成了书签与桌面快捷方式的纯净起始页</string>
     <string name="homepage_search_engine">搜索引擎主页</string>
     <string name="homepage_search_engine_desc">打开所选搜索引擎的主页</string>
@@ -2367,13 +2367,13 @@
     <string name="homepage_image_full_brightness_title">全亮度背景图</string>
     <string name="homepage_image_full_brightness_summary">按原样显示图片，不叠加暗化遮罩</string>
     <string name="homepage_show_favorites_title">显示常用网站</string>
-    <string name="homepage_show_favorites_summary">在 Clint 浏览器主页上显示固定的网站和文件夹</string>
+    <string name="homepage_show_favorites_summary">在 Joyboy 浏览器主页上显示固定的网站和文件夹</string>
     <string name="homepage_show_quick_actions_title">显示快捷操作</string>
-    <string name="homepage_show_quick_actions_summary">在 Clint 浏览器主页上显示书签、历史记录、下载和无痕模式按钮</string>
+    <string name="homepage_show_quick_actions_summary">在 Joyboy 浏览器主页上显示书签、历史记录、下载和无痕模式按钮</string>
     <string name="homepage_show_recent_title">显示最近访问</string>
-    <string name="homepage_show_recent_summary">在 Clint 浏览器主页上显示最近访问的网站</string>
+    <string name="homepage_show_recent_summary">在 Joyboy 浏览器主页上显示最近访问的网站</string>
     <string name="homepage_center_content_title">主页内容垂直居中</string>
-    <string name="homepage_center_content_summary">使 Clint 浏览器主页内容在屏幕上垂直居中显示</string>
+    <string name="homepage_center_content_summary">使 Joyboy 浏览器主页内容在屏幕上垂直居中显示</string>
     <string name="homepage_image_error">无法使用该图片，请重试其他图片。</string>
     <string name="homepage_section_header">页眉</string>
     <string name="homepage_section_shortcuts">快捷方式与样式</string>
@@ -2531,7 +2531,7 @@
     <string name="custom_themes_intro">完全自主挑选每一种颜色来定制专属主题。每个主题均支持浅色与深色双重调色板，自动匹配当前明暗模式。</string>
     <string name="custom_theme_create">新建主题</string>
     <string name="custom_theme_empty_title">暂无自定义主题</string>
-    <string name="custom_theme_empty_message">创建你的第一个配色方案，让 Clint 浏览器展现专属个性风采。</string>
+    <string name="custom_theme_empty_message">创建你的第一个配色方案，让 Joyboy 浏览器展现专属个性风采。</string>
     <string name="custom_theme_active">使用中</string>
     <string name="custom_theme_tap_to_apply">点击应用此主题</string>
     <string name="custom_theme_edit">编辑</string>
@@ -2639,7 +2639,7 @@
     <string name="download_update_link_dialog_audio_label">音频链接</string>
     <string name="download_update_link_dialog_segments_mismatch">此播放列表与原文件不匹配（分段数：%1$d，原为 %2$d）</string>
     <string name="menu_cookies_control">Cookie 管理</string>
-    <string name="menu_exit">退出 Clint</string>
+    <string name="menu_exit">退出 Joyboy</string>
     <string name="cookies_control_title">Cookie 管理</string>
     <string name="cookies_control_cookie_count">已保存 Cookie：%1$d 个</string>
     <string name="cookies_control_delete_cookies">删除 Cookie</string>
@@ -2781,7 +2781,7 @@
     <string name="mega_error_blocked">MEGA 已封锁此链接的访问请求</string>
     <string name="mega_error_quota">MEGA 免费下载流量配额已耗尽，请稍后再试</string>
     <string name="mega_error_invalid_key">链接中的解密密钥无效或不完整</string>
-    <string name="mega_error_unsupported">Clint 暂不支持下载此类型的 MEGA 资源</string>
+    <string name="mega_error_unsupported">Joyboy 暂不支持下载此类型的 MEGA 资源</string>
     <string name="mega_error_busy">MEGA 服务器当前繁忙，请稍后再试</string>
     <string name="mega_error_generic">MEGA 无法打开此链接（错误代码 %d）</string>
     <string name="mega_error_network">无法连接到 MEGA，请检查网络连接后重试</string>
@@ -2853,12 +2853,12 @@
     <string name="video_player_subtitle_failed">无法加载此字幕</string>
     <string name="video_player_subtitle_source">%1$s（%2$s）</string>
     <string name="video_player_site_fullscreen_title">用于网站全屏</string>
-    <string name="video_player_site_fullscreen_summary">点按网站自带的全屏按钮时，在 Clint 的播放器中打开视频。关闭后将使用网站自己的播放器，只有点按悬浮视频按钮时才会打开 Clint 的播放器</string>
+    <string name="video_player_site_fullscreen_summary">点按网站自带的全屏按钮时，在 Joyboy 的播放器中打开视频。关闭后将使用网站自己的播放器，只有点按悬浮视频按钮时才会打开 Joyboy 的播放器</string>
     <string name="video_player_floating_button_title">视频悬浮按钮</string>
-    <string name="video_player_floating_button_summary">在视频上方显示按钮，用 Clint 播放器打开视频。关闭后，网站全屏功能仍可正常使用</string>
+    <string name="video_player_floating_button_summary">在视频上方显示按钮，用 Joyboy 播放器打开视频。关闭后，网站全屏功能仍可正常使用</string>
     <string name="video_player_play">播放</string>
     <string name="video_player_pause">暂停</string>
-    <string name="custom_tab_open_in_clint">在 Clint 中打开</string>
+    <string name="custom_tab_open_in_clint">在 Joyboy 中打开</string>
     <string name="menu_find_in_page">在页面中查找</string>
     <string name="find_hint">在页面中查找</string>
     <string name="find_counter">%1$d/%2$d</string>
@@ -2954,19 +2954,19 @@
     <string name="accessibility_keep_image_colors_summary">开启网站颜色模式时，图片和视频仍显示原始颜色</string>
     <string name="lucky_play_with">用 Lucky 播放</string>
     <string name="lucky_prompt_title">在 Lucky 中观看</string>
-    <string name="lucky_prompt_intro">Lucky 是与 Clint 同一位开发者打造的免费视频播放器，两者可以无缝配合。</string>
+    <string name="lucky_prompt_intro">Lucky 是与 Joyboy 同一位开发者打造的免费视频播放器，两者可以无缝配合。</string>
     <string name="lucky_feature_formats_title">几乎什么都能播</string>
     <string name="lucky_feature_formats_summary">自研引擎可打开 HLS、DASH 串流以及几乎所有视频格式。</string>
     <string name="lucky_feature_picture_title">画质音效俱佳</string>
     <string name="lucky_feature_picture_summary">真正的 HDR、流畅的动态效果，以及最高 7.1 的环绕声。</string>
-    <string name="lucky_feature_handoff_title">从 Clint 无缝接力</string>
-    <string name="lucky_feature_handoff_summary">Clint 会一并传递链接、Cookie 和请求头，视频直接就能播放。</string>
+    <string name="lucky_feature_handoff_title">从 Joyboy 无缝接力</string>
+    <string name="lucky_feature_handoff_summary">Joyboy 会一并传递链接、Cookie 和请求头，视频直接就能播放。</string>
     <string name="lucky_feature_free_title">免费开源</string>
     <string name="lucky_feature_free_summary">无广告、无需账号、无跟踪。</string>
     <string name="lucky_prompt_get">获取 Lucky</string>
     <string name="lucky_prompt_not_now">以后再说</string>
     <string name="lucky_update_title">更新 Lucky</string>
-    <string name="lucky_update_message">当前版本的 Lucky 还无法打开此内容。请更新到最新版本，即可直接从 Clint 播放视频。</string>
+    <string name="lucky_update_message">当前版本的 Lucky 还无法打开此内容。请更新到最新版本，即可直接从 Joyboy 播放视频。</string>
     <string name="lucky_update_action">更新 Lucky</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -2997,7 +2997,7 @@
     <string name="grabber_add_paused">暂停状态下添加</string>
     <string name="grabber_already_downloading">这些文件已在下载中</string>
     <string name="grabber_start_title">从任意网页获取文件</string>
-    <string name="grabber_start_hint">输入网页地址，Clint 会找出页面上的文件。</string>
+    <string name="grabber_start_hint">输入网页地址，Joyboy 会找出页面上的文件。</string>
     <string name="grabber_start_action">输入地址</string>
     <string name="grabber_empty_title">未找到文件</string>
     <string name="grabber_empty_hint">试试更深层的扫描，或开启更多文件类型。</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clint Browser</string>
-    <string name="clint_downloader_label">Trình tải xuống Clint</string>
+    <string name="app_name">Joyboy</string>
+    <string name="clint_downloader_label">Trình tải xuống Joyboy</string>
     <string name="back">Quay lại</string>
     <string name="forward">Tiến tới</string>
     <string name="refresh">Làm mới</string>
@@ -60,7 +60,7 @@
     <string name="shortcut_icon_profile_badge_summary">Thêm một chấm màu của hồ sơ để dễ phân biệt các lối tắt cùng một trang web ở những hồ sơ khác nhau</string>
     <string name="shortcut_notification_channel_desc">Thông báo từ trang web của lối tắt này</string>
     <string name="shortcut_overrides_title">Cài đặt riêng</string>
-    <string name="shortcut_overrides_summary">Chỉ áp dụng khi lối tắt này đang mở. Mọi thứ khác theo cài đặt Clint của bạn.</string>
+    <string name="shortcut_overrides_summary">Chỉ áp dụng khi lối tắt này đang mở. Mọi thứ khác theo cài đặt Joyboy của bạn.</string>
     <string name="shortcut_overrides_group_display">Hiển thị</string>
     <string name="shortcut_overrides_group_behavior">Hoạt động</string>
     <string name="shortcut_overrides_group_privacy">Quyền riêng tư và chặn</string>
@@ -121,7 +121,7 @@
     <string name="shortcut_manager_created">Đã tạo %1$s</string>
     <string name="shortcut_manager_sort_by_created">Ngày tạo</string>
     <string name="shortcut_manager_already_pinned">Lối tắt này đã có trên màn hình chính của bạn</string>
-    <string name="share_to_web_app_label">Lối tắt Clint</string>
+    <string name="share_to_web_app_label">Lối tắt Joyboy</string>
     <string name="share_to_web_app_title">Gửi tới lối tắt</string>
     <string name="share_to_web_app_copied">Đã sao chép văn bản. Hãy dán vào %1$s.</string>
     <string name="shortcut_widget_label">Lối tắt</string>
@@ -187,9 +187,9 @@
     </plurals>
     <string name="pref_category_custom_prompts">Lời nhắc trình duyệt tùy chỉnh</string>
     <string name="custom_select_menus_title">Menu chọn tùy chỉnh</string>
-    <string name="custom_select_menus_summary">Dùng bộ chọn tùy chỉnh của Clint Browser cho danh sách thả xuống \"&lt;select&gt;\" thay vì mặc định của WebView.</string>
+    <string name="custom_select_menus_summary">Dùng bộ chọn tùy chỉnh của Joyboy cho danh sách thả xuống \"&lt;select&gt;\" thay vì mặc định của WebView.</string>
     <string name="custom_js_dialogs_title">Hộp thoại JavaScript tùy chỉnh</string>
-    <string name="custom_js_dialogs_summary">Dùng hộp thoại tùy chỉnh của Clint Browser cho alert(), confirm() và prompt() thay vì mặc định của WebView.</string>
+    <string name="custom_js_dialogs_summary">Dùng hộp thoại tùy chỉnh của Joyboy cho alert(), confirm() và prompt() thay vì mặc định của WebView.</string>
     <string name="js_dialog_title">%1$s cho biết</string>
     <string name="js_before_unload_title">Rời khỏi trang web?</string>
     <string name="js_before_unload_message">Các thay đổi bạn đã thực hiện có thể không được lưu.</string>
@@ -213,9 +213,9 @@
     <string name="ssl_error_date_invalid">Ngày tháng của chứng chỉ không hợp lệ.</string>
     <string name="ssl_error_invalid">Chứng chỉ không hợp lệ.</string>
     <string name="custom_http_auth_title">Hộp thoại đăng nhập tùy chỉnh</string>
-    <string name="custom_http_auth_summary">Dùng hộp thoại đăng nhập của Clint Browser khi một trang web yêu cầu tên người dùng và mật khẩu. Khi tắt, những trang web đó sẽ không tải được.</string>
+    <string name="custom_http_auth_summary">Dùng hộp thoại đăng nhập của Joyboy khi một trang web yêu cầu tên người dùng và mật khẩu. Khi tắt, những trang web đó sẽ không tải được.</string>
     <string name="custom_ssl_warnings_title">Cảnh báo bảo mật tùy chỉnh</string>
-    <string name="custom_ssl_warnings_summary">Hiện cảnh báo của Clint Browser khi chứng chỉ bảo mật của trang web có vấn đề, kèm tùy chọn tiếp tục. Khi tắt, những trang web đó sẽ bị chặn.</string>
+    <string name="custom_ssl_warnings_summary">Hiện cảnh báo của Joyboy khi chứng chỉ bảo mật của trang web có vấn đề, kèm tùy chọn tiếp tục. Khi tắt, những trang web đó sẽ bị chặn.</string>
     <string name="date_time_picker_select_date">Chọn ngày</string>
     <string name="date_time_picker_select_time">Chọn giờ</string>
     <string name="date_time_picker_select_month">Chọn tháng</string>
@@ -228,9 +228,9 @@
     <string name="date_time_picker_previous_year">Năm trước</string>
     <string name="date_time_picker_next_year">Năm sau</string>
     <string name="custom_date_time_pickers_title">Bộ chọn ngày &amp; giờ tùy chỉnh</string>
-    <string name="custom_date_time_pickers_summary">Dùng bộ chọn tùy chỉnh của Clint Browser cho các trường ngày, giờ, tháng và tuần thay vì mặc định của WebView.</string>
+    <string name="custom_date_time_pickers_summary">Dùng bộ chọn tùy chỉnh của Joyboy cho các trường ngày, giờ, tháng và tuần thay vì mặc định của WebView.</string>
     <string name="custom_color_picker_title">Bộ chọn màu tùy chỉnh</string>
-    <string name="custom_color_picker_summary">Dùng bộ chọn màu tùy chỉnh của Clint Browser cho các trường màu thay vì mặc định của WebView.</string>
+    <string name="custom_color_picker_summary">Dùng bộ chọn màu tùy chỉnh của Joyboy cho các trường màu thay vì mặc định của WebView.</string>
     <string name="color_picker_select_color">Chọn màu</string>
     <string name="color_picker_brightness">Độ sáng</string>
     <string name="color_picker_hex_label">Mã hex</string>
@@ -239,7 +239,7 @@
     <string name="incognito_search_history_summary">Đưa lịch sử tìm kiếm đã lưu vào phần gợi ý khi duyệt web ở chế độ Ẩn danh</string>
     <string name="privacy_settings_summary">Cookie, chống theo dõi, chỉ HTTPS, khóa ứng dụng và tự động điền</string>
     <string name="remember_browsing_mode_title">Ghi nhớ chế độ duyệt web</string>
-    <string name="remember_browsing_mode_summary">Mở lại Clint ở chế độ Ẩn danh hoặc chế độ thường, tùy chế độ bạn dùng gần nhất</string>
+    <string name="remember_browsing_mode_summary">Mở lại Joyboy ở chế độ Ẩn danh hoặc chế độ thường, tùy chế độ bạn dùng gần nhất</string>
     <string name="incognito_notification_channel_name">Thẻ ẩn danh</string>
     <string name="incognito_notification_channel_desc">Hiển thị khi có thẻ Ẩn danh đang mở để bạn đóng tất cả chỉ với một lần chạm</string>
     <string name="incognito_notification_title">Có thẻ Ẩn danh đang mở</string>
@@ -344,7 +344,7 @@
     <string name="suggestions_api_custom_desc">Thêm API gợi ý của riêng bạn</string>
     <string name="suggestions_api_off">Tắt</string>
     <string name="suggestions_api_off_desc">Không có gợi ý từ web</string>
-    <string name="suggestions_google_warning_message">Google sẽ nhận được mọi ký tự bạn gõ khi tìm kiếm, gắn với tài khoản hoặc địa chỉ IP của bạn. Clint Browser không thể ngăn điều này.\n\nĐể riêng tư hơn, hãy tiếp tục dùng DuckDuckGo.</string>
+    <string name="suggestions_google_warning_message">Google sẽ nhận được mọi ký tự bạn gõ khi tìm kiếm, gắn với tài khoản hoặc địa chỉ IP của bạn. Joyboy không thể ngăn điều này.\n\nĐể riêng tư hơn, hãy tiếp tục dùng DuckDuckGo.</string>
     <string name="custom_search_suggestions_api_dialog_title">API gợi ý tìm kiếm tùy chỉnh</string>
     <string name="custom_search_suggestions_api_name_hint">Tên</string>
     <string name="custom_search_suggestions_api_name_required">Bắt buộc nhập tên</string>
@@ -359,7 +359,7 @@
     <string name="js_warning_message">Nhiều tính năng của ứng dụng cần đến JavaScript, bao gồm thông báo web, chế độ máy tính và chế độ đọc. Các trang web cũng có thể bị lỗi hoặc hiển thị không đúng.\n\nBạn có chắc muốn tắt không?</string>
     <string name="action_turn_off_anyway">Vẫn tắt</string>
     <string name="google_warning_title">Thông báo về quyền riêng tư</string>
-    <string name="google_warning_message">Google sẽ thu thập dữ liệu tìm kiếm của bạn và gắn với tài khoản hoặc địa chỉ IP của bạn. Clint Browser không thể ngăn điều này.\n\nĐể riêng tư hơn, hãy cân nhắc dùng DuckDuckGo hoặc Brave.</string>
+    <string name="google_warning_message">Google sẽ thu thập dữ liệu tìm kiếm của bạn và gắn với tài khoản hoặc địa chỉ IP của bạn. Joyboy không thể ngăn điều này.\n\nĐể riêng tư hơn, hãy cân nhắc dùng DuckDuckGo hoặc Brave.</string>
     <string name="use_google_anyway">Vẫn dùng Google</string>
     <string name="choose_another">Chọn công cụ khác</string>
     <string name="new_tab">Thẻ mới</string>
@@ -376,7 +376,7 @@
     <string name="about_section_license">GIẤY PHÉP</string>
     <string name="about_section_repository">MÃ NGUỒN</string>
     <string name="about_created_by">Tạo bởi</string>
-    <string name="about_description">Trình duyệt Android mã nguồn mở không có backend riêng, với vô vàn tính năng mà các trình duyệt thông thường có, đồng thời mang đến giao diện hiện đại xây dựng trên Material 3.\n\nChúng tôi tôn trọng quyền riêng tư của bạn, vì vậy ứng dụng không thu thập bất kỳ loại dữ liệu nào. Chúng tôi thậm chí không đếm có bao nhiêu người dùng đang hoạt động. Chúng tôi hoàn toàn không thu thập dữ liệu nào.\n\nMục tiêu của Clint là tạo ra một trình duyệt Android làm được nhiều hơn, đồng thời đẹp mắt và có khả năng tùy biến cao, không quảng cáo và không tường phí. Clint Browser hoàn toàn miễn phí sử dụng.</string>
+    <string name="about_description">Trình duyệt Android mã nguồn mở không có backend riêng, với vô vàn tính năng mà các trình duyệt thông thường có, đồng thời mang đến giao diện hiện đại xây dựng trên Material 3.\n\nChúng tôi tôn trọng quyền riêng tư của bạn, vì vậy ứng dụng không thu thập bất kỳ loại dữ liệu nào. Chúng tôi thậm chí không đếm có bao nhiêu người dùng đang hoạt động. Chúng tôi hoàn toàn không thu thập dữ liệu nào.\n\nMục tiêu của Joyboy là tạo ra một trình duyệt Android làm được nhiều hơn, đồng thời đẹp mắt và có khả năng tùy biến cao, không quảng cáo và không tường phí. Joyboy hoàn toàn miễn phí sử dụng.</string>
     <string name="about_version_info">Phiên bản: %1$s (bản dựng %2$d)\nKiến trúc thiết bị: %3$s</string>
     <string name="about_license_text">Mã nguồn của dự án này được cấp phép theo Giấy phép Công cộng GNU phiên bản 3.0 (GPLv3).\n\nTên \"Clint\" và \"Clint Browser\", logo, ảnh chụp màn hình và mọi tài sản thương hiệu liên quan là nhãn hiệu hoặc tài sản độc quyền của tác giả và không được cấp phép theo GPL. Việc sử dụng các tài sản này cần có sự cho phép rõ ràng từ tác giả.</string>
     <string name="about_license_link_label">Xem giấy phép GPL v3.0 ↗</string>
@@ -385,10 +385,10 @@
     <string name="about_section_keep_android_open">HÃY GIỮ ANDROID MỞ</string>
     <string name="about_keep_android_open_text">Google đang triển khai yêu cầu xác minh danh tính nhà phát triển bắt buộc, đe dọa việc cài ứng dụng ngoài kho (sideloading) và các hệ sinh thái ứng dụng độc lập trên Android, bao gồm cả những ứng dụng như thế này. Tìm hiểu thêm và lên tiếng cùng chúng tôi.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
-    <string name="support_clint_title">Ủng hộ Clint Browser</string>
-    <string name="support_clint_summary">Hãy giúp Clint Browser luôn miễn phí. Hãy cân nhắc quyên góp cho nhà phát triển Clint Browser.</string>
+    <string name="support_clint_title">Ủng hộ Joyboy</string>
+    <string name="support_clint_summary">Hãy giúp Joyboy luôn miễn phí. Hãy cân nhắc quyên góp cho nhà phát triển Joyboy.</string>
     <string name="support_clint_view_supporters_title">Xem những người ủng hộ hiện tại</string>
-    <string name="support_clint_view_supporters_summary">Xem tất cả những ai đã giúp hỗ trợ quá trình phát triển Clint Browser</string>
+    <string name="support_clint_view_supporters_summary">Xem tất cả những ai đã giúp hỗ trợ quá trình phát triển Joyboy</string>
     <string name="support_clint_markdown">## Hãy giúp Clint luôn miễn phí 💜\n\nClint là một dự án mã nguồn mở độc lập do một nhà phát triển xây dựng, người tin rằng ai cũng xứng đáng có trải nghiệm duyệt web tùy biến được mà không có quảng cáo, tường phí hay tính năng bị khóa.\n\nCác khoản quyên góp của bạn giúp duy trì việc phát triển, bảo trì và cải tiến trong tương lai. Mỗi đóng góp, dù nhỏ đến đâu, đều có ý nghĩa rất lớn và giúp Clint tiếp tục tiến về phía trước.\n\nClint sẽ luôn miễn phí. Cảm ơn bạn đã đồng hành cùng hành trình này. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Trình duyệt mặc định</string>
     <string name="default_browser_none">Không có</string>
@@ -496,7 +496,7 @@
     <string name="download_manager_title">Trình quản lý tải xuống</string>
     <string name="download_manager_summary">Chọn ứng dụng xử lý các lượt tải xuống mới</string>
     <string name="download_manager_dialog_title">Chọn trình quản lý tải xuống</string>
-    <string name="download_manager_option_clint">Clint (Mặc định)</string>
+    <string name="download_manager_option_clint">Joyboy (Mặc định)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -626,7 +626,7 @@
     <string name="download_appearance_notif_live_title">Cập nhật trực tiếp</string>
     <string name="download_appearance_notif_live_summary">Hiện các lượt tải xuống đang chạy dưới dạng cập nhật trực tiếp trên thanh trạng thái, màn hình khóa hoặc đảo</string>
     <string name="download_appearance_notif_live_blocked_title">Cho phép trong cài đặt hệ thống</string>
-    <string name="download_appearance_notif_live_blocked_summary">Android đang chặn cập nhật trực tiếp của Clint. Chạm để mở cài đặt</string>
+    <string name="download_appearance_notif_live_blocked_summary">Android đang chặn cập nhật trực tiếp của Joyboy. Chạm để mở cài đặt</string>
     <string name="download_dialog_ui_title">Giao diện</string>
     <string name="download_dialog_ui_standard">Tiêu chuẩn</string>
     <string name="download_dialog_ui_standard_desc">Bố cục thoáng với tiêu đề phần và mô tả</string>
@@ -689,7 +689,7 @@
     <string name="crash_copy">Sao chép báo cáo sự cố</string>
     <string name="crash_delete">Xóa báo cáo</string>
     <string name="crash_report_title">GỬI BÁO CÁO LỖI</string>
-    <string name="crash_report_instructions">Hãy giúp cải thiện Clint Browser bằng cách báo lỗi trên GitHub. Không có dữ liệu nào được gửi tự động \u2014 bạn tự chọn nội dung muốn chia sẻ.</string>
+    <string name="crash_report_instructions">Hãy giúp cải thiện Joyboy bằng cách báo lỗi trên GitHub. Không có dữ liệu nào được gửi tự động \u2014 bạn tự chọn nội dung muốn chia sẻ.</string>
     <string name="crash_steps_title">Cách gửi báo cáo</string>
     <string name="crash_step_reproduce">Tái hiện sự cố hoặc lỗi</string>
     <string name="crash_step_expand">Mở mục sự cố để mở rộng nó</string>
@@ -706,13 +706,13 @@
     <string name="about_contact_email">jhaiian@proton.me</string>
     <string name="about_section_contributors">NGƯỜI ĐÓNG GÓP</string>
     <string name="about_section_more_apps">THÊM ỨNG DỤNG CỦA NHÀ PHÁT TRIỂN</string>
-    <string name="about_app_clint_gecko">Clint Gecko</string>
+    <string name="about_app_clint_gecko">Joyboy Gecko</string>
     <string name="about_app_clint_gecko_summary">Trình duyệt Android dựa trên Firefox với ADM, thu thập phương tiện và tiện ích mở rộng.</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">Trình phát nhạc cục bộ mã nguồn mở với lời bài hát đồng bộ và chủ đề tùy chỉnh.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Trình phát video Android được xây dựng bằng Rust, có nội suy chuyển động.</string>
-    <string name="about_contributors_text">Xem danh sách đầy đủ những người đã đóng góp cho Clint Browser.</string>
+    <string name="about_contributors_text">Xem danh sách đầy đủ những người đã đóng góp cho Joyboy.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
     <string name="about_section_libraries">THƯ VIỆN ĐƯỢC SỬ DỤNG</string>
     <string name="about_library_androidx_label">AndroidX của Google</string>
@@ -962,7 +962,7 @@
     <string name="download_storage_permission_denied_message">Không thể lưu các lượt tải xuống vào thư mục Tải xuống nếu không có quyền truy cập bộ nhớ. Bạn có thể cho phép trong cài đặt ứng dụng, hoặc chọn thư mục tải xuống khác trong cài đặt tải xuống.</string>
     <string name="voice_search">Tìm kiếm bằng giọng nói</string>
     <string name="voice_search_permission_title">Quyền truy cập micrô</string>
-    <string name="voice_search_permission_message">Clint Browser cần quyền truy cập micrô để dùng tìm kiếm bằng giọng nói.</string>
+    <string name="voice_search_permission_message">Joyboy cần quyền truy cập micrô để dùng tìm kiếm bằng giọng nói.</string>
     <string name="voice_search_not_available">Tìm kiếm bằng giọng nói không khả dụng trên thiết bị này</string>
     <string name="toast_downloading">Đang tải xuống %1$s</string>
     <string name="download_added_paused">Đã thêm %1$s vào Tải xuống, đang tạm dừng</string>
@@ -971,7 +971,7 @@
     <string name="install_apk_dialog_message">Bạn có muốn cài đặt \"%1$s\" không?\n\nChỉ cài đặt APK từ những nguồn bạn tin cậy.</string>
     <string name="install_apk_dialog_confirm">Cài đặt</string>
     <string name="install_apk_permission_title">Cần cấp quyền</string>
-    <string name="install_apk_permission_message">Để cài đặt tệp APK, Clint Browser cần quyền cài đặt ứng dụng không rõ nguồn gốc. Bạn sẽ được chuyển đến Cài đặt để bật quyền này.</string>
+    <string name="install_apk_permission_message">Để cài đặt tệp APK, Joyboy cần quyền cài đặt ứng dụng không rõ nguồn gốc. Bạn sẽ được chuyển đến Cài đặt để bật quyền này.</string>
     <string name="restart_required_title">Cần khởi động lại</string>
     <string name="restart_required_message">Ứng dụng cần khởi động lại để thay đổi này có hiệu lực.</string>
     <string name="restart_required_confirm">Khởi động lại ngay</string>
@@ -988,7 +988,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">Đã tải %1$s</string>
     <string name="update_up_to_date_title">Bạn đang dùng bản mới nhất</string>
-    <string name="update_up_to_date_message">Clint Browser đang chạy phiên bản mới nhất.</string>
+    <string name="update_up_to_date_message">Joyboy đang chạy phiên bản mới nhất.</string>
     <string name="update_check_failed_title">Kiểm tra cập nhật thất bại</string>
     <string name="update_check_failed_message">Không thể kết nối đến máy chủ cập nhật. Vui lòng kiểm tra kết nối và thử lại.</string>
     <string name="download_status_progress">%1$d%%  \u2022  %2$s / %3$s</string>
@@ -999,7 +999,7 @@
     <string name="download_info_with_time">%1$s  \u2022  %2$s</string>
     <string name="download_error_unknown">Lỗi không xác định</string>
     <string name="download_error_playlist_unavailable">Không thể lấy danh sách phát video. Có thể nó đã hết hạn — hãy thử phát hiện lại phương tiện.</string>
-    <string name="download_error_stream_encryption_unsupported">Luồng này dùng mã hóa %1$s mà Clint không thể giải mã.</string>
+    <string name="download_error_stream_encryption_unsupported">Luồng này dùng mã hóa %1$s mà Joyboy không thể giải mã.</string>
     <string name="download_error_stream_key_unavailable">Không lấy được khóa cần để giải mã luồng này. Có thể nó đã hết hạn — hãy thử phát hiện lại phương tiện.</string>
     <string name="download_error_link_expired">Liên kết tải xuống đã hết hạn trong lúc tạm dừng. Hãy khởi động lại lượt tải xuống để lấy liên kết mới.</string>
     <string name="download_error_connection_stalled">Kết nối bị treo: máy chủ đã ngừng gửi dữ liệu</string>
@@ -1030,7 +1030,7 @@
     <string name="download_eta_minutes">%1$d phút %2$d giây</string>
     <string name="download_eta_minutes_only">%1$d phút</string>
     <string name="download_eta_hours">%1$d giờ %2$d phút</string>
-    <string name="download_notification_channel_name">Tải xuống Clint</string>
+    <string name="download_notification_channel_name">Tải xuống Joyboy</string>
     <string name="download_notification_channel_desc">Tiến trình tải tệp</string>
     <string name="download_event_notification_channel_name">Cảnh báo tải xuống</string>
     <string name="download_event_notification_channel_desc">Thông báo cho các lượt tải xuống đã hoàn tất, thất bại và đang thử lại</string>
@@ -1058,7 +1058,7 @@
     <string name="download_concurrent_segments_title">Phân đoạn đồng thời</string>
     <string name="download_concurrent_segments_desc">Số phân đoạn video/âm thanh tối đa được tải cùng lúc khi thu thập luồng HLS hoặc DASH. Công cụ sẽ tự điều chỉnh theo tốc độ, tối đa đến giới hạn này.</string>
     <string name="download_setting_auto">Tự động</string>
-    <string name="download_setting_auto_hint">Kéo hết sang phải để chọn Tự động, Clint sẽ tự điều chỉnh trong lúc tải xuống.</string>
+    <string name="download_setting_auto_hint">Kéo hết sang phải để chọn Tự động, Joyboy sẽ tự điều chỉnh trong lúc tải xuống.</string>
     <string name="downloads_setting_auto_value">Tự động · %1$s</string>
     <string name="download_response_failed">Không thể lưu tệp này</string>
     <string name="download_section_speed_limit">GIỚI HẠN TỐC ĐỘ</string>
@@ -1081,7 +1081,7 @@
     <string name="download_resumable_yes">Tiếp tục được: Có</string>
     <string name="download_resumable_no">Tiếp tục được: Không</string>
     <string name="setup_default_browser_title">Trình duyệt mặc định</string>
-    <string name="setup_default_browser_description">Đặt Clint Browser làm trình duyệt mặc định để các liên kết từ ứng dụng khác tự động mở tại đây. Việc này hoàn toàn không bắt buộc, bạn có thể thay đổi bất cứ lúc nào trong cài đặt thiết bị.</string>
+    <string name="setup_default_browser_description">Đặt Joyboy làm trình duyệt mặc định để các liên kết từ ứng dụng khác tự động mở tại đây. Việc này hoàn toàn không bắt buộc, bạn có thể thay đổi bất cứ lúc nào trong cài đặt thiết bị.</string>
     <string name="setup_default_browser_set_button">Đặt làm trình duyệt mặc định</string>
     <string name="document_viewer_error">Không thể tải tài liệu.\nVui lòng kiểm tra kết nối và thử lại.</string>
     <string name="document_viewer_privacy_policy_title">Chính sách quyền riêng tư</string>
@@ -1198,7 +1198,7 @@
     <string name="accent_copper_desc">Các tông nâu đỏ ánh kim dịu nhẹ trên toàn giao diện</string>
     <string name="pref_surface_intensity_title">Độ đậm bề mặt</string>
     <string name="pref_app_icon_title">Biểu tượng ứng dụng</string>
-    <string name="pref_app_icon_summary">Chọn giao diện của Clint trên màn hình chính</string>
+    <string name="pref_app_icon_summary">Chọn giao diện của Joyboy trên màn hình chính</string>
     <string name="app_icon_dialog_note">Trình khởi chạy có thể mất vài giây để hiển thị biểu tượng mới. Một số trình khởi chạy còn xóa lối tắt cũ khỏi màn hình chính, nên bạn có thể cần thêm lại.</string>
     <string name="app_icon_classic">Cổ điển</string>
     <string name="app_icon_daylight">Ban ngày</string>
@@ -1225,7 +1225,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">Bề mặt đen tuyền, chỉ có nút và biểu tượng mang màu nhấn</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Bề mặt trắng tinh, chỉ có nút và biểu tượng mang màu nhấn</string>
     <string name="pref_misc_title">Khác</string>
-    <string name="pref_misc_summary">Đặt Clint làm trình duyệt mặc định hoặc chạy lại trình hướng dẫn thiết lập</string>
+    <string name="pref_misc_summary">Đặt Joyboy làm trình duyệt mặc định hoặc chạy lại trình hướng dẫn thiết lập</string>
     <string name="pref_rerun_setup_title">Chạy lại trình hướng dẫn thiết lập</string>
     <string name="pref_rerun_setup_summary">Bắt đầu lại quy trình thiết lập ban đầu</string>
     <string name="rerun_setup_confirm_title">Chạy lại trình hướng dẫn thiết lập?</string>
@@ -1250,7 +1250,7 @@
     <string name="setup_terms_agree">Tôi đã đọc và đồng ý với Chính sách quyền riêng tư và Điều khoản dịch vụ</string>
     <string name="setup_terms_continue">Đồng ý &amp; Tiếp tục</string>
     <string name="setup_restore_title">Khôi phục từ bản sao lưu</string>
-    <string name="setup_restore_subtitle">Bạn có bản sao lưu Clint Browser? Hãy khôi phục ngay để lấy lại cài đặt và dữ liệu, hoặc bỏ qua để thiết lập như mới.</string>
+    <string name="setup_restore_subtitle">Bạn có bản sao lưu Joyboy? Hãy khôi phục ngay để lấy lại cài đặt và dữ liệu, hoặc bỏ qua để thiết lập như mới.</string>
     <string name="setup_restore_card_desc">Chọn tệp .clintbackup từ thiết bị của bạn</string>
     <string name="setup_restore_button">Khôi phục bản sao lưu</string>
     <string name="setup_next">Tiếp</string>
@@ -1457,11 +1457,11 @@
     <string name="about_section_legal">PHÁP LÝ</string>
     <string name="about_legal_view">Xem</string>
     <string name="about_section_community">CỘNG ĐỒNG</string>
-    <string name="about_community_discord_text">Tham gia cộng đồng Clint Browser chính thức trên Discord và Reddit để chia sẻ phản hồi, báo lỗi và kết nối với những người dùng khác.</string>
+    <string name="about_community_discord_text">Tham gia cộng đồng Joyboy chính thức trên Discord và Reddit để chia sẻ phản hồi, báo lỗi và kết nối với những người dùng khác.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">reddit.com/r/JoyboyBrowser</string>
     <string name="about_contact_email_label">Email</string>
     <string name="exit_confirmation_title">Xác nhận thoát</string>
     <string name="exit_confirmation_off">Tắt</string>
@@ -1481,7 +1481,7 @@
     <string name="back_return_home_title">Quay lại về trang chủ</string>
     <string name="back_return_home_summary">Khi không còn trang trước, nút Quay lại sẽ mở trang chủ thay vì đóng trình duyệt</string>
     <string name="exit_dialog_title">Thoát?</string>
-    <string name="exit_dialog_message">Bạn có chắc muốn thoát Clint Browser không?</string>
+    <string name="exit_dialog_message">Bạn có chắc muốn thoát Joyboy không?</string>
     <string name="exit_dialog_confirm">Thoát</string>
     <string name="image_open_in_new_tab">Mở ảnh trong thẻ mới</string>
     <string name="image_open_incognito">Mở ảnh ở chế độ ẩn danh</string>
@@ -1688,7 +1688,7 @@
     <string name="site_info_cookies_desc">Xem, xuất, nhập hoặc xóa cookie của trang web này</string>
     <string name="site_info_site_settings_desc">Quản lý quyền cho tất cả trang web</string>
     <string name="battery_opt_rationale_title">Cho phép tải xuống nền</string>
-    <string name="battery_opt_rationale_message">Để các lượt tải xuống tiếp tục chạy khi bạn chuyển sang ứng dụng khác, hãy cho phép Clint Browser bỏ qua tối ưu hóa pin. Nếu không, hệ thống có thể tạm dừng hoặc hủy các lượt tải xuống đang chạy khi ứng dụng ở chế độ nền.</string>
+    <string name="battery_opt_rationale_message">Để các lượt tải xuống tiếp tục chạy khi bạn chuyển sang ứng dụng khác, hãy cho phép Joyboy bỏ qua tối ưu hóa pin. Nếu không, hệ thống có thể tạm dừng hoặc hủy các lượt tải xuống đang chạy khi ứng dụng ở chế độ nền.</string>
     <string name="download_metered_warning_title">Đã phát hiện mạng tính phí theo dung lượng</string>
     <string name="download_metered_warning_message">Tùy chọn Chỉ mạng không giới hạn đang bật, nhưng bạn đang kết nối mạng tính phí theo dung lượng. Bạn có muốn dùng mạng này để tải tệp này không?</string>
     <string name="action_download_anyway">Vẫn tải xuống</string>
@@ -1699,7 +1699,7 @@
     <string name="download_conflict_update_link">Cập nhật liên kết</string>
     <string name="download_already_active_title">Đang tải xuống</string>
     <string name="download_already_active_message">\"%1$s\" đang được tải xuống. Tải lại thành một tệp riêng?</string>
-    <string name="download_foreground_notification_title">Tải xuống Clint</string>
+    <string name="download_foreground_notification_title">Tải xuống Joyboy</string>
     <string name="download_foreground_notification_text">Các lượt tải xuống đang chạy ở chế độ nền</string>
     <plurals name="download_notification_group_summary">
         <item quantity="other">%1$d lượt tải xuống đang diễn ra</item>
@@ -1821,7 +1821,7 @@
     <string name="network_restart_engine_title">Khởi động lại công cụ trình duyệt</string>
     <string name="network_restart_engine_summary">Khắc phục các trang cứ ở trạng thái ngoại tuyến. Các thẻ của bạn sẽ được khôi phục</string>
     <string name="network_restart_confirm_title">Khởi động lại công cụ trình duyệt?</string>
-    <string name="network_restart_confirm_message">Clint sẽ khởi động lại và khôi phục các thẻ của bạn. Việc này sẽ không diễn ra khi có thẻ ẩn danh, lượt tải xuống hoặc phát nền đang hoạt động.</string>
+    <string name="network_restart_confirm_message">Joyboy sẽ khởi động lại và khôi phục các thẻ của bạn. Việc này sẽ không diễn ra khi có thẻ ẩn danh, lượt tải xuống hoặc phát nền đang hoạt động.</string>
     <string name="network_restart_blocked">Không thể khởi động lại công cụ trình duyệt khi có thẻ ẩn danh, lượt tải xuống hoặc phát nền đang hoạt động</string>
     <string name="quiver_guard">Quiver Guard</string>
     <string name="about_section_attribution">GHI CÔNG</string>
@@ -2057,9 +2057,9 @@
     <string name="restore_password_wrong">Mật khẩu không đúng. Vui lòng thử lại.</string>
     <string name="restore_action_continue">Tiếp tục</string>
     <string name="restore_invalid_title">Tệp sao lưu không hợp lệ</string>
-    <string name="restore_invalid_message">Tệp này không phải bản sao lưu Clint Browser được hỗ trợ, hoặc đã bị hỏng.</string>
+    <string name="restore_invalid_message">Tệp này không phải bản sao lưu Joyboy được hỗ trợ, hoặc đã bị hỏng.</string>
     <string name="restore_unsupported_title">Phiên bản sao lưu không được hỗ trợ</string>
-    <string name="restore_unsupported_message">Bản sao lưu này được tạo bằng phiên bản Clint Browser mới hơn và không thể khôi phục tại đây.</string>
+    <string name="restore_unsupported_message">Bản sao lưu này được tạo bằng phiên bản Joyboy mới hơn và không thể khôi phục tại đây.</string>
     <string name="restore_generic_error_title">Không thể mở bản sao lưu</string>
     <string name="restore_generic_error_message">Đã xảy ra lỗi khi đọc tệp sao lưu.</string>
     <string name="restore_select_categories_title">Chọn nội dung cần khôi phục</string>
@@ -2067,7 +2067,7 @@
     <string name="restore_confirm_title">Khôi phục dữ liệu?</string>
     <string name="restore_confirm_message">Việc khôi phục sẽ ghi đè dữ liệu hiện tại của bạn ở các danh mục đã chọn. Không thể hoàn tác thao tác này.</string>
     <string name="restore_result_success_title">Khôi phục hoàn tất</string>
-    <string name="restore_result_success_message">Dữ liệu của bạn đã được khôi phục. Clint Browser cần khởi động lại để áp dụng các thay đổi.</string>
+    <string name="restore_result_success_message">Dữ liệu của bạn đã được khôi phục. Joyboy cần khởi động lại để áp dụng các thay đổi.</string>
     <string name="restore_result_partial_note">Không tìm thấy trong bản sao lưu này: %1$s</string>
     <string name="restore_result_error_title">Khôi phục thất bại</string>
     <string name="restore_result_error_message">Đã xảy ra lỗi khi khôi phục dữ liệu của bạn.</string>
@@ -2343,7 +2343,7 @@
     <string name="open_in_app_mode_open_desc">Mở liên kết trong ứng dụng của chúng mà không hỏi</string>
     <string name="open_in_app_dont_ask_again">Không hỏi lại</string>
     <string name="homepage_title">Trang chủ</string>
-    <string name="homepage_clint">Trang chủ Clint</string>
+    <string name="homepage_clint">Trang chủ Joyboy</string>
     <string name="homepage_clint_desc">Trang bắt đầu gọn gàng với các mục yêu thích và lối tắt của bạn</string>
     <string name="homepage_search_engine">Trang chủ của công cụ tìm kiếm</string>
     <string name="homepage_search_engine_desc">Mở trang chủ của công cụ tìm kiếm bạn đã chọn</string>
@@ -2367,13 +2367,13 @@
     <string name="homepage_image_full_brightness_title">Ảnh hiển thị độ sáng tối đa</string>
     <string name="homepage_image_full_brightness_summary">Hiển thị ảnh của bạn nguyên bản, không có lớp phủ làm tối</string>
     <string name="homepage_show_favorites_title">Hiện mục yêu thích</string>
-    <string name="homepage_show_favorites_summary">Hiển thị các trang web và thư mục đã ghim trên trang chủ Clint Browser</string>
+    <string name="homepage_show_favorites_summary">Hiển thị các trang web và thư mục đã ghim trên trang chủ Joyboy</string>
     <string name="homepage_show_quick_actions_title">Hiện thao tác nhanh</string>
-    <string name="homepage_show_quick_actions_summary">Hiển thị các nút thao tác nhanh trên trang chủ Clint Browser</string>
+    <string name="homepage_show_quick_actions_summary">Hiển thị các nút thao tác nhanh trên trang chủ Joyboy</string>
     <string name="homepage_show_recent_title">Hiện trang đã truy cập gần đây</string>
-    <string name="homepage_show_recent_summary">Hiển thị các trang web bạn truy cập gần đây trên trang chủ Clint Browser</string>
+    <string name="homepage_show_recent_summary">Hiển thị các trang web bạn truy cập gần đây trên trang chủ Joyboy</string>
     <string name="homepage_center_content_title">Căn giữa nội dung</string>
-    <string name="homepage_center_content_summary">Căn giữa theo chiều dọc nội dung trang chủ Clint Browser trên màn hình</string>
+    <string name="homepage_center_content_summary">Căn giữa theo chiều dọc nội dung trang chủ Joyboy trên màn hình</string>
     <string name="homepage_image_error">Không thể dùng ảnh đó. Vui lòng thử ảnh khác.</string>
     <string name="homepage_section_header">Phần đầu</string>
     <string name="homepage_section_shortcuts">Lối tắt và kiểu dáng</string>
@@ -2531,7 +2531,7 @@
     <string name="custom_themes_intro">Tạo chủ đề bằng cách tự chọn từng màu. Mỗi chủ đề có một bảng màu sáng và một bảng màu tối, và bảng khớp với chủ đề ứng dụng của bạn sẽ được dùng.</string>
     <string name="custom_theme_create">Tạo chủ đề</string>
     <string name="custom_theme_empty_title">Chưa có chủ đề tùy chỉnh nào</string>
-    <string name="custom_theme_empty_message">Hãy tạo chủ đề đầu tiên và làm cho Clint Browser trông đúng như ý bạn.</string>
+    <string name="custom_theme_empty_message">Hãy tạo chủ đề đầu tiên và làm cho Joyboy trông đúng như ý bạn.</string>
     <string name="custom_theme_active">Đang dùng</string>
     <string name="custom_theme_tap_to_apply">Chạm để dùng chủ đề này</string>
     <string name="custom_theme_edit">Sửa</string>
@@ -2639,7 +2639,7 @@
     <string name="download_update_link_dialog_audio_label">Liên kết âm thanh</string>
     <string name="download_update_link_dialog_segments_mismatch">Danh sách phát này không khớp với bản gốc (%1$d phân đoạn so với %2$d)</string>
     <string name="menu_cookies_control">Kiểm soát cookie</string>
-    <string name="menu_exit">Thoát Clint</string>
+    <string name="menu_exit">Thoát Joyboy</string>
     <string name="cookies_control_title">Kiểm soát cookie</string>
     <string name="cookies_control_cookie_count">Cookie đã lưu: %1$d</string>
     <string name="cookies_control_delete_cookies">Xóa cookie</string>
@@ -2781,7 +2781,7 @@
     <string name="mega_error_blocked">MEGA đã chặn truy cập vào liên kết này</string>
     <string name="mega_error_quota">Bạn đã đạt giới hạn truyền tải của MEGA trong lúc này. Hãy thử lại sau.</string>
     <string name="mega_error_invalid_key">Khóa giải mã trong liên kết này sai hoặc chưa đầy đủ</string>
-    <string name="mega_error_unsupported">Clint chưa thể tải tệp MEGA này</string>
+    <string name="mega_error_unsupported">Joyboy chưa thể tải tệp MEGA này</string>
     <string name="mega_error_busy">MEGA đang bận. Hãy thử lại sau giây lát.</string>
     <string name="mega_error_generic">MEGA không thể mở liên kết này (lỗi %d)</string>
     <string name="mega_error_network">Không thể kết nối MEGA. Hãy kiểm tra kết nối và thử lại.</string>
@@ -2853,12 +2853,12 @@
     <string name="video_player_subtitle_failed">Không thể tải phụ đề này</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">Dùng cho toàn màn hình của trang web</string>
-    <string name="video_player_site_fullscreen_summary">Mở video trong trình phát của Clint khi bạn chạm vào nút toàn màn hình của chính trang web. Khi tắt, trình phát của trang web được dùng và trình phát của Clint chỉ mở từ nút video nổi</string>
+    <string name="video_player_site_fullscreen_summary">Mở video trong trình phát của Joyboy khi bạn chạm vào nút toàn màn hình của chính trang web. Khi tắt, trình phát của trang web được dùng và trình phát của Joyboy chỉ mở từ nút video nổi</string>
     <string name="video_player_floating_button_title">Nút video nổi</string>
-    <string name="video_player_floating_button_summary">Hiện các nút trên video để mở trong trình phát của Clint. Chế độ toàn màn hình của trang web vẫn hoạt động khi tắt tùy chọn này</string>
+    <string name="video_player_floating_button_summary">Hiện các nút trên video để mở trong trình phát của Joyboy. Chế độ toàn màn hình của trang web vẫn hoạt động khi tắt tùy chọn này</string>
     <string name="video_player_play">Phát</string>
     <string name="video_player_pause">Tạm dừng</string>
-    <string name="custom_tab_open_in_clint">Mở trong Clint</string>
+    <string name="custom_tab_open_in_clint">Mở trong Joyboy</string>
     <string name="menu_find_in_page">Tìm trong trang</string>
     <string name="find_hint">Tìm trong trang</string>
     <string name="find_counter">%1$d/%2$d</string>
@@ -2954,19 +2954,19 @@
     <string name="accessibility_keep_image_colors_summary">Hình ảnh và video giữ nguyên màu gốc khi chế độ màu trang web đang bật</string>
     <string name="lucky_play_with">Phát bằng Lucky</string>
     <string name="lucky_prompt_title">Xem bằng Lucky</string>
-    <string name="lucky_prompt_intro">Lucky là trình phát video miễn phí của cùng nhà phát triển với Clint, được làm ra để kết hợp ăn ý với Clint.</string>
+    <string name="lucky_prompt_intro">Lucky là trình phát video miễn phí của cùng nhà phát triển với Joyboy, được làm ra để kết hợp ăn ý với Joyboy.</string>
     <string name="lucky_feature_formats_title">Phát được gần như mọi thứ</string>
     <string name="lucky_feature_formats_summary">Bộ máy riêng mở được luồng HLS, DASH và hầu hết các định dạng video.</string>
     <string name="lucky_feature_picture_title">Hình ảnh và âm thanh tuyệt đẹp</string>
     <string name="lucky_feature_picture_summary">HDR thực thụ, chuyển động mượt và âm thanh vòm lên tới 7.1.</string>
-    <string name="lucky_feature_handoff_title">Tiếp nối ngay từ Clint</string>
-    <string name="lucky_feature_handoff_summary">Clint gửi kèm liên kết, cookie và header nên video phát ngay.</string>
+    <string name="lucky_feature_handoff_title">Tiếp nối ngay từ Joyboy</string>
+    <string name="lucky_feature_handoff_summary">Joyboy gửi kèm liên kết, cookie và header nên video phát ngay.</string>
     <string name="lucky_feature_free_title">Miễn phí và mã nguồn mở</string>
     <string name="lucky_feature_free_summary">Không quảng cáo, không tài khoản, không theo dõi.</string>
     <string name="lucky_prompt_get">Tải Lucky</string>
     <string name="lucky_prompt_not_now">Để sau</string>
     <string name="lucky_update_title">Cập nhật Lucky</string>
-    <string name="lucky_update_message">Phiên bản Lucky của bạn chưa mở được nội dung này. Hãy cập nhật lên bản mới nhất để phát video ngay từ Clint.</string>
+    <string name="lucky_update_message">Phiên bản Lucky của bạn chưa mở được nội dung này. Hãy cập nhật lên bản mới nhất để phát video ngay từ Joyboy.</string>
     <string name="lucky_update_action">Cập nhật Lucky</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -2997,7 +2997,7 @@
     <string name="grabber_add_paused">Thêm ở trạng thái tạm dừng</string>
     <string name="grabber_already_downloading">Các tệp này đang được tải xuống</string>
     <string name="grabber_start_title">Lấy tệp từ bất kỳ trang nào</string>
-    <string name="grabber_start_hint">Nhập địa chỉ trang và Clint sẽ tìm các tệp trên đó.</string>
+    <string name="grabber_start_hint">Nhập địa chỉ trang và Joyboy sẽ tìm các tệp trên đó.</string>
     <string name="grabber_start_action">Nhập địa chỉ</string>
     <string name="grabber_empty_title">Không tìm thấy tệp nào</string>
     <string name="grabber_empty_hint">Hãy thử quét sâu hơn hoặc bật thêm loại tệp.</string>

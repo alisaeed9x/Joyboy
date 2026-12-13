@@ -163,7 +163,7 @@ fun DebugPane(activity: SettingsActivity) {
     fun copyCrashReport(content: String) {
         val truncated = content.length > MAX_CRASH_CLIP_CHARS
         val clipped = if (truncated) content.take(MAX_CRASH_CLIP_CHARS) + "\n${activity.getString(R.string.crash_log_truncated)}" else content
-        activity.copyToClipboard("Clint Crash Report", clipped, activity.getString(if (truncated) R.string.crash_copied_truncated else R.string.crash_copied))
+        activity.copyToClipboard("Joyboy Crash Report", clipped, activity.getString(if (truncated) R.string.crash_copied_truncated else R.string.crash_copied))
     }
 
     LaunchedEffect(Unit) {

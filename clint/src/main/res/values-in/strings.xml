@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clint Browser</string>
-    <string name="clint_downloader_label">Clint Downloader</string>
+    <string name="app_name">Joyboy</string>
+    <string name="clint_downloader_label">Joyboy Downloader</string>
     <string name="back">Kembali</string>
     <string name="forward">Maju</string>
     <string name="refresh">Muat ulang</string>
@@ -60,7 +60,7 @@
     <string name="shortcut_icon_profile_badge_summary">Tambahkan titik berwarna profil agar pintasan ke situs yang sama di profil berbeda mudah dibedakan</string>
     <string name="shortcut_notification_channel_desc">Notifikasi dari situs pintasan ini</string>
     <string name="shortcut_overrides_title">Setelan khusus</string>
-    <string name="shortcut_overrides_summary">Setelan ini hanya berlaku saat pintasan ini terbuka. Selebihnya mengikuti setelan Clint Anda.</string>
+    <string name="shortcut_overrides_summary">Setelan ini hanya berlaku saat pintasan ini terbuka. Selebihnya mengikuti setelan Joyboy Anda.</string>
     <string name="shortcut_overrides_group_display">Tampilan</string>
     <string name="shortcut_overrides_group_behavior">Perilaku</string>
     <string name="shortcut_overrides_group_privacy">Privasi dan pemblokiran</string>
@@ -121,7 +121,7 @@
     <string name="shortcut_manager_created">Dibuat %1$s</string>
     <string name="shortcut_manager_sort_by_created">Tanggal Dibuat</string>
     <string name="shortcut_manager_already_pinned">Pintasan ini sudah ada di layar utama</string>
-    <string name="share_to_web_app_label">Pintasan Clint</string>
+    <string name="share_to_web_app_label">Pintasan Joyboy</string>
     <string name="share_to_web_app_title">Kirim ke Pintasan</string>
     <string name="share_to_web_app_copied">Teks disalin. Tempelkan di %1$s.</string>
     <string name="shortcut_widget_label">Pintasan</string>
@@ -187,9 +187,9 @@
     </plurals>
     <string name="pref_category_custom_prompts">Prompt Browser Kustom</string>
     <string name="custom_select_menus_title">Menu Pilihan Kustom</string>
-    <string name="custom_select_menus_summary">Gunakan pemilih kustom Clint Browser untuk dropdown \"&lt;select&gt;\", bukan bawaan WebView.</string>
+    <string name="custom_select_menus_summary">Gunakan pemilih kustom Joyboy untuk dropdown \"&lt;select&gt;\", bukan bawaan WebView.</string>
     <string name="custom_js_dialogs_title">Dialog JavaScript Kustom</string>
-    <string name="custom_js_dialogs_summary">Gunakan dialog kustom Clint Browser untuk alert(), confirm(), dan prompt(), bukan bawaan WebView.</string>
+    <string name="custom_js_dialogs_summary">Gunakan dialog kustom Joyboy untuk alert(), confirm(), dan prompt(), bukan bawaan WebView.</string>
     <string name="js_dialog_title">%1$s mengatakan</string>
     <string name="js_before_unload_title">Tinggalkan situs?</string>
     <string name="js_before_unload_message">Perubahan yang Anda buat mungkin tidak tersimpan.</string>
@@ -213,9 +213,9 @@
     <string name="ssl_error_date_invalid">Tanggal pada sertifikat tidak valid.</string>
     <string name="ssl_error_invalid">Sertifikat tidak valid.</string>
     <string name="custom_http_auth_title">Dialog Login Kustom</string>
-    <string name="custom_http_auth_summary">Gunakan dialog login Clint Browser saat situs meminta nama pengguna dan sandi. Jika nonaktif, situs tersebut tidak akan dimuat.</string>
+    <string name="custom_http_auth_summary">Gunakan dialog login Joyboy saat situs meminta nama pengguna dan sandi. Jika nonaktif, situs tersebut tidak akan dimuat.</string>
     <string name="custom_ssl_warnings_title">Peringatan Keamanan Kustom</string>
-    <string name="custom_ssl_warnings_summary">Tampilkan peringatan Clint Browser saat sertifikat keamanan situs bermasalah, dengan opsi untuk tetap melanjutkan. Jika nonaktif, situs tersebut akan diblokir.</string>
+    <string name="custom_ssl_warnings_summary">Tampilkan peringatan Joyboy saat sertifikat keamanan situs bermasalah, dengan opsi untuk tetap melanjutkan. Jika nonaktif, situs tersebut akan diblokir.</string>
     <string name="date_time_picker_select_date">Pilih tanggal</string>
     <string name="date_time_picker_select_time">Pilih waktu</string>
     <string name="date_time_picker_select_month">Pilih bulan</string>
@@ -228,9 +228,9 @@
     <string name="date_time_picker_previous_year">Tahun sebelumnya</string>
     <string name="date_time_picker_next_year">Tahun berikutnya</string>
     <string name="custom_date_time_pickers_title">Pemilih Tanggal &amp; Waktu Kustom</string>
-    <string name="custom_date_time_pickers_summary">Gunakan pemilih kustom Clint Browser untuk kolom tanggal, waktu, bulan, dan minggu, bukan bawaan WebView.</string>
+    <string name="custom_date_time_pickers_summary">Gunakan pemilih kustom Joyboy untuk kolom tanggal, waktu, bulan, dan minggu, bukan bawaan WebView.</string>
     <string name="custom_color_picker_title">Pemilih Warna Kustom</string>
-    <string name="custom_color_picker_summary">Gunakan pemilih warna kustom Clint Browser untuk kolom warna, bukan bawaan WebView.</string>
+    <string name="custom_color_picker_summary">Gunakan pemilih warna kustom Joyboy untuk kolom warna, bukan bawaan WebView.</string>
     <string name="color_picker_select_color">Pilih warna</string>
     <string name="color_picker_brightness">Kecerahan</string>
     <string name="color_picker_hex_label">Kode hex</string>
@@ -239,7 +239,7 @@
     <string name="incognito_search_history_summary">Sertakan histori penelusuran yang tersimpan sebagai saran saat menjelajah dalam Mode Samaran</string>
     <string name="privacy_settings_summary">Cookie, perlindungan pelacakan, khusus HTTPS, kunci aplikasi, dan isi otomatis</string>
     <string name="remember_browsing_mode_title">Ingat mode penjelajahan</string>
-    <string name="remember_browsing_mode_summary">Buka kembali Clint dalam mode Samaran atau biasa, sesuai yang terakhir Anda gunakan</string>
+    <string name="remember_browsing_mode_summary">Buka kembali Joyboy dalam mode Samaran atau biasa, sesuai yang terakhir Anda gunakan</string>
     <string name="incognito_notification_channel_name">Tab Samaran</string>
     <string name="incognito_notification_channel_desc">Muncul saat ada tab Samaran yang terbuka agar Anda bisa menutup semuanya dengan sekali ketuk</string>
     <string name="incognito_notification_title">Ada tab Samaran yang terbuka</string>
@@ -344,7 +344,7 @@
     <string name="suggestions_api_custom_desc">Tambahkan API saran Anda sendiri</string>
     <string name="suggestions_api_off">Nonaktif</string>
     <string name="suggestions_api_off_desc">Tidak ada saran dari web</string>
-    <string name="suggestions_google_warning_message">Google akan menerima setiap karakter yang Anda ketik saat menelusuri, yang dikaitkan dengan akun atau alamat IP Anda. Clint Browser tidak dapat mencegahnya.\n\nUntuk privasi yang lebih baik, tetap gunakan DuckDuckGo.</string>
+    <string name="suggestions_google_warning_message">Google akan menerima setiap karakter yang Anda ketik saat menelusuri, yang dikaitkan dengan akun atau alamat IP Anda. Joyboy tidak dapat mencegahnya.\n\nUntuk privasi yang lebih baik, tetap gunakan DuckDuckGo.</string>
     <string name="custom_search_suggestions_api_dialog_title">API Saran Penelusuran Kustom</string>
     <string name="custom_search_suggestions_api_name_hint">Nama</string>
     <string name="custom_search_suggestions_api_name_required">Nama wajib diisi</string>
@@ -359,7 +359,7 @@
     <string name="js_warning_message">Banyak fitur aplikasi yang bergantung pada JavaScript, termasuk notifikasi web, mode desktop, dan mode baca. Situs juga mungkin rusak atau tampil tidak benar.\n\nYakin ingin menonaktifkannya?</string>
     <string name="action_turn_off_anyway">Tetap nonaktifkan</string>
     <string name="google_warning_title">Pemberitahuan privasi</string>
-    <string name="google_warning_message">Google akan mengumpulkan data penelusuran Anda dan mengaitkannya dengan akun atau alamat IP Anda. Clint Browser tidak dapat mencegahnya.\n\nUntuk privasi yang lebih baik, pertimbangkan DuckDuckGo atau Brave.</string>
+    <string name="google_warning_message">Google akan mengumpulkan data penelusuran Anda dan mengaitkannya dengan akun atau alamat IP Anda. Joyboy tidak dapat mencegahnya.\n\nUntuk privasi yang lebih baik, pertimbangkan DuckDuckGo atau Brave.</string>
     <string name="use_google_anyway">Tetap gunakan Google</string>
     <string name="choose_another">Pilih yang lain</string>
     <string name="new_tab">Tab Baru</string>
@@ -376,7 +376,7 @@
     <string name="about_section_license">LISENSI</string>
     <string name="about_section_repository">KODE SUMBER</string>
     <string name="about_created_by">Dibuat oleh</string>
-    <string name="about_description">Browser Android open source tanpa backend khusus, dengan segudang fitur yang biasa ada di browser lain, serta UI modern berbasis Material 3.\n\nKami menghormati privasi Anda, jadi aplikasi ini tidak mengumpulkan data apa pun. Kami bahkan tidak menghitung jumlah pengguna aktif. Kami sama sekali tidak mengumpulkan data.\n\nTujuan Clint adalah menghadirkan browser Android yang bisa melakukan lebih banyak hal, enak dipandang, dan sangat bisa disesuaikan, tanpa iklan dan tanpa paywall. Clint Browser sepenuhnya gratis.</string>
+    <string name="about_description">Browser Android open source tanpa backend khusus, dengan segudang fitur yang biasa ada di browser lain, serta UI modern berbasis Material 3.\n\nKami menghormati privasi Anda, jadi aplikasi ini tidak mengumpulkan data apa pun. Kami bahkan tidak menghitung jumlah pengguna aktif. Kami sama sekali tidak mengumpulkan data.\n\nTujuan Joyboy adalah menghadirkan browser Android yang bisa melakukan lebih banyak hal, enak dipandang, dan sangat bisa disesuaikan, tanpa iklan dan tanpa paywall. Joyboy sepenuhnya gratis.</string>
     <string name="about_version_info">Versi: %1$s (build %2$d)\nArsitektur perangkat: %3$s</string>
     <string name="about_license_text">Kode sumber proyek ini dilisensikan di bawah GNU General Public License v3.0 (GPLv3).\n\nNama \"Clint\" dan \"Clint Browser\", logo, screenshot, dan semua aset merek terkait merupakan merek dagang atau aset milik pembuat, dan tidak dilisensikan di bawah GPL. Penggunaan aset ini memerlukan izin tertulis dari pembuat.</string>
     <string name="about_license_link_label">Lihat lisensi GPL v3.0 ↗</string>
@@ -385,10 +385,10 @@
     <string name="about_section_keep_android_open">KEEP ANDROID OPEN</string>
     <string name="about_keep_android_open_text">Google mulai mewajibkan verifikasi identitas developer, yang mengancam sideload dan ekosistem aplikasi independen di Android, termasuk aplikasi seperti ini. Pelajari lebih lanjut dan suarakan pendapat Anda.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org ↗</string>
-    <string name="support_clint_title">Dukung Clint Browser</string>
-    <string name="support_clint_summary">Bantu agar Clint Browser tetap gratis selamanya. Pertimbangkan untuk berdonasi kepada developer Clint Browser.</string>
+    <string name="support_clint_title">Dukung Joyboy</string>
+    <string name="support_clint_summary">Bantu agar Joyboy tetap gratis selamanya. Pertimbangkan untuk berdonasi kepada developer Joyboy.</string>
     <string name="support_clint_view_supporters_title">Lihat Pendukung Saat Ini</string>
-    <string name="support_clint_view_supporters_summary">Lihat semua orang yang telah membantu mendukung pengembangan Clint Browser</string>
+    <string name="support_clint_view_supporters_summary">Lihat semua orang yang telah membantu mendukung pengembangan Joyboy</string>
     <string name="support_clint_markdown">## Bantu Clint Tetap Gratis Selamanya 💜\n\nClint adalah proyek open source independen yang dibuat oleh satu developer yang percaya bahwa setiap orang berhak mendapatkan pengalaman menjelajah yang bisa disesuaikan, tanpa iklan, paywall, atau fitur yang dikunci.\n\nDonasi Anda membantu pengembangan, pemeliharaan, dan peningkatan Clint ke depannya. Setiap kontribusi, sekecil apa pun, sangat berarti dan membantu Clint terus berkembang.\n\nClint akan selalu gratis. Terima kasih sudah menjadi bagian dari perjalanan ini. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Browser Default</string>
     <string name="default_browser_none">Tidak ada</string>
@@ -496,7 +496,7 @@
     <string name="download_manager_title">Pengelola Download</string>
     <string name="download_manager_summary">Pilih aplikasi yang menangani download baru</string>
     <string name="download_manager_dialog_title">Pilih pengelola download</string>
-    <string name="download_manager_option_clint">Clint (Default)</string>
+    <string name="download_manager_option_clint">Joyboy (Default)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -626,7 +626,7 @@
     <string name="download_appearance_notif_live_title">Pembaruan live</string>
     <string name="download_appearance_notif_live_summary">Tampilkan download yang sedang berjalan sebagai pembaruan live di bilah status, layar kunci, atau island</string>
     <string name="download_appearance_notif_live_blocked_title">Izinkan di pengaturan sistem</string>
-    <string name="download_appearance_notif_live_blocked_summary">Android memblokir pembaruan live untuk Clint. Ketuk untuk membuka pengaturan</string>
+    <string name="download_appearance_notif_live_blocked_summary">Android memblokir pembaruan live untuk Joyboy. Ketuk untuk membuka pengaturan</string>
     <string name="download_dialog_ui_title">Tampilan</string>
     <string name="download_dialog_ui_standard">Standar</string>
     <string name="download_dialog_ui_standard_desc">Tata letak lega dengan judul bagian dan deskripsi</string>
@@ -689,7 +689,7 @@
     <string name="crash_copy">Salin laporan error</string>
     <string name="crash_delete">Hapus laporan</string>
     <string name="crash_report_title">LAPORKAN BUG</string>
-    <string name="crash_report_instructions">Bantu tingkatkan Clint Browser dengan melaporkan bug di GitHub. Tidak ada data yang dikirim otomatis — Anda yang memilih apa yang ingin dibagikan.</string>
+    <string name="crash_report_instructions">Bantu tingkatkan Joyboy dengan melaporkan bug di GitHub. Tidak ada data yang dikirim otomatis — Anda yang memilih apa yang ingin dibagikan.</string>
     <string name="crash_steps_title">Cara melaporkan</string>
     <string name="crash_step_reproduce">Ulangi langkah yang menyebabkan error atau bug</string>
     <string name="crash_step_expand">Ketuk entri error untuk membukanya</string>
@@ -706,13 +706,13 @@
     <string name="about_contact_email">jhaiian@proton.me</string>
     <string name="about_section_contributors">KONTRIBUTOR</string>
     <string name="about_section_more_apps">APLIKASI LAIN DARI PENGEMBANG</string>
-    <string name="about_app_clint_gecko">Clint Gecko</string>
+    <string name="about_app_clint_gecko">Joyboy Gecko</string>
     <string name="about_app_clint_gecko_summary">Browser Android berbasis Firefox dengan ADM, perekaman media, dan ekstensi.</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">Pemutar musik lokal open source dengan lirik tersinkron dan tema yang dapat disesuaikan.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Pemutar video Android yang dibuat dengan Rust, dengan interpolasi gerak.</string>
-    <string name="about_contributors_text">Lihat daftar lengkap orang-orang yang berkontribusi pada Clint Browser.</string>
+    <string name="about_contributors_text">Lihat daftar lengkap orang-orang yang berkontribusi pada Joyboy.</string>
     <string name="about_contributors_link">Contributors.md ↗</string>
     <string name="about_section_libraries">LIBRARY YANG DIGUNAKAN</string>
     <string name="about_library_androidx_label">AndroidX dari Google</string>
@@ -964,7 +964,7 @@
     <string name="download_storage_permission_denied_message">Download tidak dapat disimpan ke folder Download tanpa akses penyimpanan. Anda bisa mengizinkannya di setelan aplikasi, atau memilih folder download lain di setelan download.</string>
     <string name="voice_search">Penelusuran suara</string>
     <string name="voice_search_permission_title">Akses mikrofon</string>
-    <string name="voice_search_permission_message">Clint Browser memerlukan akses mikrofon untuk menggunakan penelusuran suara.</string>
+    <string name="voice_search_permission_message">Joyboy memerlukan akses mikrofon untuk menggunakan penelusuran suara.</string>
     <string name="voice_search_not_available">Penelusuran suara tidak tersedia di perangkat ini</string>
 
     <string name="toast_downloading">Mendownload %1$s</string>
@@ -975,7 +975,7 @@
     <string name="install_apk_dialog_message">Instal \"%1$s\"?\n\nHanya instal APK dari sumber yang Anda percayai.</string>
     <string name="install_apk_dialog_confirm">Instal</string>
     <string name="install_apk_permission_title">Izin diperlukan</string>
-    <string name="install_apk_permission_message">Untuk menginstal file APK, Clint Browser memerlukan izin untuk menginstal aplikasi tidak dikenal. Anda akan diarahkan ke Setelan untuk mengaktifkannya.</string>
+    <string name="install_apk_permission_message">Untuk menginstal file APK, Joyboy memerlukan izin untuk menginstal aplikasi tidak dikenal. Anda akan diarahkan ke Setelan untuk mengaktifkannya.</string>
 
     <string name="restart_required_title">Perlu dimulai ulang</string>
     <string name="restart_required_message">Aplikasi perlu dimulai ulang agar perubahan ini diterapkan.</string>
@@ -995,7 +995,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s terdownload</string>
     <string name="update_up_to_date_title">Aplikasi Anda sudah terbaru</string>
-    <string name="update_up_to_date_message">Clint Browser sudah menjalankan versi terbaru.</string>
+    <string name="update_up_to_date_message">Joyboy sudah menjalankan versi terbaru.</string>
     <string name="update_check_failed_title">Gagal memeriksa update</string>
     <string name="update_check_failed_message">Tidak dapat menjangkau server update. Periksa koneksi Anda, lalu coba lagi.</string>
 
@@ -1007,7 +1007,7 @@
     <string name="download_info_with_time">%1$s  •  %2$s</string>
     <string name="download_error_unknown">Error tidak diketahui</string>
     <string name="download_error_playlist_unavailable">Tidak dapat mengambil playlist video. Playlist mungkin sudah kedaluwarsa — coba deteksi ulang medianya.</string>
-    <string name="download_error_stream_encryption_unsupported">Stream ini menggunakan enkripsi %1$s yang tidak dapat didekripsi oleh Clint.</string>
+    <string name="download_error_stream_encryption_unsupported">Stream ini menggunakan enkripsi %1$s yang tidak dapat didekripsi oleh Joyboy.</string>
     <string name="download_error_stream_key_unavailable">Tidak dapat memperoleh kunci untuk mendekripsi stream ini. Kunci mungkin sudah kedaluwarsa — coba deteksi ulang medianya.</string>
     <string name="download_error_link_expired">Link download kedaluwarsa saat dijeda. Mulai ulang download untuk mendapatkan link baru.</string>
     <string name="download_error_connection_stalled">Koneksi macet: server berhenti mengirim data</string>
@@ -1038,7 +1038,7 @@
     <string name="download_eta_minutes">%1$d mnt %2$d dtk</string>
     <string name="download_eta_minutes_only">%1$d mnt</string>
     <string name="download_eta_hours">%1$d j %2$d mnt</string>
-    <string name="download_notification_channel_name">Download Clint</string>
+    <string name="download_notification_channel_name">Download Joyboy</string>
     <string name="download_notification_channel_desc">Progres download file</string>
     <string name="download_event_notification_channel_name">Peringatan Download</string>
     <string name="download_event_notification_channel_desc">Notifikasi untuk download yang selesai, gagal, dan sedang dicoba ulang</string>
@@ -1066,7 +1066,7 @@
     <string name="download_concurrent_segments_title">Segmen Bersamaan</string>
     <string name="download_concurrent_segments_desc">Jumlah maksimum segmen video/audio yang didownload bersamaan saat merekam stream HLS atau DASH. Mesin download menyesuaikannya secara otomatis berdasarkan kecepatan, hingga batas ini.</string>
     <string name="download_setting_auto">Otomatis</string>
-    <string name="download_setting_auto_hint">Geser sampai ujung kanan untuk Otomatis, dan Clint akan menyesuaikannya sendiri selama download.</string>
+    <string name="download_setting_auto_hint">Geser sampai ujung kanan untuk Otomatis, dan Joyboy akan menyesuaikannya sendiri selama download.</string>
     <string name="downloads_setting_auto_value">Otomatis · %1$s</string>
     <string name="download_response_failed">Tidak dapat menyimpan file ini</string>
     <string name="download_section_speed_limit">BATAS KECEPATAN</string>
@@ -1090,7 +1090,7 @@
     <string name="download_resumable_no">Dapat dilanjutkan: Tidak</string>
 
     <string name="setup_default_browser_title">Browser Default</string>
-    <string name="setup_default_browser_description">Jadikan Clint Browser sebagai browser default agar link dari aplikasi lain otomatis terbuka di sini. Ini sepenuhnya opsional, dan Anda bisa mengubahnya kapan saja di setelan perangkat.</string>
+    <string name="setup_default_browser_description">Jadikan Joyboy sebagai browser default agar link dari aplikasi lain otomatis terbuka di sini. Ini sepenuhnya opsional, dan Anda bisa mengubahnya kapan saja di setelan perangkat.</string>
     <string name="setup_default_browser_set_button">Jadikan Browser Default</string>
 
     <string name="document_viewer_error">Tidak dapat memuat dokumen.\nPeriksa koneksi Anda, lalu coba lagi.</string>
@@ -1209,7 +1209,7 @@
     <string name="accent_copper_desc">Nuansa cokelat kemerahan metalik yang kalem di seluruh UI</string>
     <string name="pref_surface_intensity_title">Intensitas Permukaan</string>
     <string name="pref_app_icon_title">Ikon Aplikasi</string>
-    <string name="pref_app_icon_summary">Pilih tampilan Clint di layar utama</string>
+    <string name="pref_app_icon_summary">Pilih tampilan Joyboy di layar utama</string>
     <string name="app_icon_dialog_note">Launcher mungkin perlu beberapa detik untuk menampilkan ikon baru. Beberapa launcher juga menghapus pintasan lama dari layar utama, jadi Anda mungkin perlu menambahkannya lagi.</string>
     <string name="app_icon_classic">Klasik</string>
     <string name="app_icon_daylight">Siang Hari</string>
@@ -1236,7 +1236,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">Permukaan hitam pekat, hanya tombol dan ikon yang berwarna aksen</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Permukaan putih bersih, hanya tombol dan ikon yang berwarna aksen</string>
     <string name="pref_misc_title">Lain-lain</string>
-    <string name="pref_misc_summary">Jadikan Clint sebagai browser default atau jalankan ulang wizard penyiapan</string>
+    <string name="pref_misc_summary">Jadikan Joyboy sebagai browser default atau jalankan ulang wizard penyiapan</string>
     <string name="pref_rerun_setup_title">Jalankan Ulang Wizard Penyiapan</string>
     <string name="pref_rerun_setup_summary">Ulangi proses penyiapan awal</string>
     <string name="rerun_setup_confirm_title">Jalankan ulang wizard penyiapan?</string>
@@ -1263,7 +1263,7 @@
     <string name="setup_terms_continue">Setuju &amp; Lanjutkan</string>
 
     <string name="setup_restore_title">Pulihkan dari Cadangan</string>
-    <string name="setup_restore_subtitle">Punya cadangan Clint Browser? Pulihkan sekarang untuk mengembalikan setelan dan data Anda, atau lewati untuk menyiapkan sebagai baru.</string>
+    <string name="setup_restore_subtitle">Punya cadangan Joyboy? Pulihkan sekarang untuk mengembalikan setelan dan data Anda, atau lewati untuk menyiapkan sebagai baru.</string>
     <string name="setup_restore_card_desc">Pilih file .clintbackup dari perangkat Anda</string>
     <string name="setup_restore_button">Pulihkan Cadangan</string>
     <string name="setup_next">Lanjut</string>
@@ -1473,11 +1473,11 @@
     <string name="about_section_legal">HUKUM</string>
     <string name="about_legal_view">Lihat</string>
     <string name="about_section_community">KOMUNITAS</string>
-    <string name="about_community_discord_text">Bergabunglah dengan komunitas resmi Clint Browser di Discord dan Reddit untuk berbagi masukan, melaporkan bug, dan terhubung dengan pengguna lain.</string>
+    <string name="about_community_discord_text">Bergabunglah dengan komunitas resmi Joyboy di Discord dan Reddit untuk berbagi masukan, melaporkan bug, dan terhubung dengan pengguna lain.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">reddit.com/r/JoyboyBrowser</string>
     <string name="about_contact_email_label">Email</string>
 
 
@@ -1499,7 +1499,7 @@
     <string name="back_return_home_title">Kembali ke beranda</string>
     <string name="back_return_home_summary">Jika tidak ada halaman sebelumnya, Kembali akan membuka beranda alih-alih menutup browser</string>
     <string name="exit_dialog_title">Keluar?</string>
-    <string name="exit_dialog_message">Yakin ingin keluar dari Clint Browser?</string>
+    <string name="exit_dialog_message">Yakin ingin keluar dari Joyboy?</string>
     <string name="exit_dialog_confirm">Keluar</string>
 
     <string name="image_open_in_new_tab">Buka gambar di tab baru</string>
@@ -1716,7 +1716,7 @@
     <string name="site_info_site_settings_desc">Kelola izin untuk semua situs</string>
 
     <string name="battery_opt_rationale_title">Izinkan download di latar belakang</string>
-    <string name="battery_opt_rationale_message">Agar download tetap berjalan saat Anda beralih ke aplikasi lain, izinkan Clint Browser mengabaikan pengoptimalan baterai. Tanpa izin ini, sistem mungkin menjeda atau membatalkan download aktif saat aplikasi berada di latar belakang.</string>
+    <string name="battery_opt_rationale_message">Agar download tetap berjalan saat Anda beralih ke aplikasi lain, izinkan Joyboy mengabaikan pengoptimalan baterai. Tanpa izin ini, sistem mungkin menjeda atau membatalkan download aktif saat aplikasi berada di latar belakang.</string>
     <string name="download_metered_warning_title">Jaringan berkuota terdeteksi</string>
     <string name="download_metered_warning_message">Opsi Hanya Jaringan Tanpa Kuota aktif, tetapi Anda terhubung ke jaringan berkuota. Download file ini menggunakan jaringan berkuota?</string>
     <string name="action_download_anyway">Tetap download</string>
@@ -1727,7 +1727,7 @@
     <string name="download_conflict_update_link">Perbarui Link</string>
     <string name="download_already_active_title">Sedang didownload</string>
     <string name="download_already_active_message">\"%1$s\" sedang didownload. Download lagi sebagai file terpisah?</string>
-    <string name="download_foreground_notification_title">Download Clint</string>
+    <string name="download_foreground_notification_title">Download Joyboy</string>
     <string name="download_foreground_notification_text">Download sedang berjalan di latar belakang</string>
     <plurals name="download_notification_group_summary">
         <item quantity="other">%1$d download sedang berlangsung</item>
@@ -1858,7 +1858,7 @@
     <string name="network_restart_engine_title">Mulai ulang mesin browser</string>
     <string name="network_restart_engine_summary">Memperbaiki halaman yang tetap offline. Tab Anda akan dipulihkan</string>
     <string name="network_restart_confirm_title">Mulai ulang mesin browser?</string>
-    <string name="network_restart_confirm_message">Clint akan dimulai ulang dan memulihkan tab Anda. Ini tidak dilakukan selama ada tab samaran, download, atau pemutaran di latar belakang yang aktif.</string>
+    <string name="network_restart_confirm_message">Joyboy akan dimulai ulang dan memulihkan tab Anda. Ini tidak dilakukan selama ada tab samaran, download, atau pemutaran di latar belakang yang aktif.</string>
     <string name="network_restart_blocked">Mesin browser tidak bisa dimulai ulang selama ada tab samaran, download, atau pemutaran di latar belakang yang aktif</string>
 
     <string name="quiver_guard">Quiver Guard</string>
@@ -2131,9 +2131,9 @@
     <string name="restore_action_continue">Lanjutkan</string>
 
     <string name="restore_invalid_title">File Cadangan Tidak Valid</string>
-    <string name="restore_invalid_message">File ini bukan cadangan Clint Browser yang didukung, atau file sudah rusak.</string>
+    <string name="restore_invalid_message">File ini bukan cadangan Joyboy yang didukung, atau file sudah rusak.</string>
     <string name="restore_unsupported_title">Versi Cadangan Tidak Didukung</string>
-    <string name="restore_unsupported_message">Cadangan ini dibuat dengan versi Clint Browser yang lebih baru dan tidak dapat dipulihkan di sini.</string>
+    <string name="restore_unsupported_message">Cadangan ini dibuat dengan versi Joyboy yang lebih baru dan tidak dapat dipulihkan di sini.</string>
     <string name="restore_generic_error_title">Tidak Dapat Membuka Cadangan</string>
     <string name="restore_generic_error_message">Terjadi masalah saat membaca file cadangan.</string>
 
@@ -2144,7 +2144,7 @@
     <string name="restore_confirm_message">Memulihkan akan menimpa data Anda saat ini untuk kategori yang dipilih. Tindakan ini tidak dapat diurungkan.</string>
 
     <string name="restore_result_success_title">Pemulihan Selesai</string>
-    <string name="restore_result_success_message">Data Anda telah dipulihkan. Clint Browser perlu dimulai ulang untuk menerapkan perubahan.</string>
+    <string name="restore_result_success_message">Data Anda telah dipulihkan. Joyboy perlu dimulai ulang untuk menerapkan perubahan.</string>
     <string name="restore_result_partial_note">Tidak ditemukan di cadangan ini: %1$s</string>
     <string name="restore_result_error_title">Pemulihan Gagal</string>
     <string name="restore_result_error_message">Terjadi masalah saat memulihkan data Anda.</string>
@@ -2427,7 +2427,7 @@
     <string name="open_in_app_mode_open_desc">Buka link di aplikasinya tanpa bertanya</string>
     <string name="open_in_app_dont_ask_again">Jangan tanya lagi</string>
     <string name="homepage_title">Halaman Beranda</string>
-    <string name="homepage_clint">Beranda Clint</string>
+    <string name="homepage_clint">Beranda Joyboy</string>
     <string name="homepage_clint_desc">Halaman awal yang bersih dengan favorit dan pintasan Anda</string>
     <string name="homepage_search_engine">Beranda Mesin Telusur</string>
     <string name="homepage_search_engine_desc">Buka halaman beranda mesin telusur pilihan Anda</string>
@@ -2451,13 +2451,13 @@
     <string name="homepage_image_full_brightness_title">Gambar Tanpa Peredupan</string>
     <string name="homepage_image_full_brightness_summary">Tampilkan foto Anda apa adanya, tanpa lapisan peredup</string>
     <string name="homepage_show_favorites_title">Tampilkan Favorit</string>
-    <string name="homepage_show_favorites_summary">Tampilkan situs dan folder yang Anda sematkan di halaman beranda Clint Browser</string>
+    <string name="homepage_show_favorites_summary">Tampilkan situs dan folder yang Anda sematkan di halaman beranda Joyboy</string>
     <string name="homepage_show_quick_actions_title">Tampilkan Tindakan Cepat</string>
-    <string name="homepage_show_quick_actions_summary">Tampilkan tombol aksi cepat Anda di halaman beranda Clint Browser</string>
+    <string name="homepage_show_quick_actions_summary">Tampilkan tombol aksi cepat Anda di halaman beranda Joyboy</string>
     <string name="homepage_show_recent_title">Tampilkan Terakhir Dikunjungi</string>
-    <string name="homepage_show_recent_summary">Tampilkan situs yang baru-baru ini Anda kunjungi di halaman beranda Clint Browser</string>
+    <string name="homepage_show_recent_summary">Tampilkan situs yang baru-baru ini Anda kunjungi di halaman beranda Joyboy</string>
     <string name="homepage_center_content_title">Posisikan Konten di Tengah</string>
-    <string name="homepage_center_content_summary">Posisikan konten halaman beranda Clint Browser di tengah layar secara vertikal</string>
+    <string name="homepage_center_content_summary">Posisikan konten halaman beranda Joyboy di tengah layar secara vertikal</string>
     <string name="homepage_image_error">Gambar tersebut tidak dapat digunakan. Coba gambar lain.</string>
     <string name="homepage_section_header">Header</string>
     <string name="homepage_section_shortcuts">Pintasan dan Gaya</string>
@@ -2615,7 +2615,7 @@
     <string name="custom_themes_intro">Buat tema dengan memilih sendiri setiap warnanya. Setiap tema memiliki palet terang dan gelap, dan palet yang sesuai dengan tema aplikasi Anda yang akan digunakan.</string>
     <string name="custom_theme_create">Buat tema</string>
     <string name="custom_theme_empty_title">Belum ada tema kustom</string>
-    <string name="custom_theme_empty_message">Buat tema pertama Anda dan atur tampilan Clint Browser persis seperti yang Anda suka.</string>
+    <string name="custom_theme_empty_message">Buat tema pertama Anda dan atur tampilan Joyboy persis seperti yang Anda suka.</string>
     <string name="custom_theme_active">Digunakan</string>
     <string name="custom_theme_tap_to_apply">Ketuk untuk menggunakan tema ini</string>
     <string name="custom_theme_edit">Edit</string>
@@ -2723,7 +2723,7 @@
     <string name="download_update_link_dialog_audio_label">Link audio</string>
     <string name="download_update_link_dialog_segments_mismatch">Playlist ini tidak cocok dengan yang asli (%1$d segmen vs %2$d)</string>
     <string name="menu_cookies_control">Kontrol Cookie</string>
-    <string name="menu_exit">Keluar dari Clint</string>
+    <string name="menu_exit">Keluar dari Joyboy</string>
     <string name="cookies_control_title">Kontrol Cookie</string>
     <string name="cookies_control_cookie_count">Cookie tersimpan: %1$d</string>
     <string name="cookies_control_delete_cookies">Hapus cookie</string>
@@ -2865,7 +2865,7 @@
     <string name="mega_error_blocked">MEGA memblokir akses ke link ini</string>
     <string name="mega_error_quota">Batas transfer MEGA Anda sudah habis untuk saat ini. Coba lagi nanti.</string>
     <string name="mega_error_invalid_key">Kunci dekripsi di link ini salah atau tidak lengkap</string>
-    <string name="mega_error_unsupported">Clint belum bisa mendownload file MEGA ini</string>
+    <string name="mega_error_unsupported">Joyboy belum bisa mendownload file MEGA ini</string>
     <string name="mega_error_busy">MEGA sedang sibuk. Coba lagi sebentar lagi.</string>
     <string name="mega_error_generic">MEGA tidak dapat membuka link ini (error %d)</string>
     <string name="mega_error_network">Tidak dapat terhubung ke MEGA. Periksa koneksi Anda, lalu coba lagi.</string>
@@ -2937,12 +2937,12 @@
     <string name="video_player_subtitle_failed">Subtitle ini tidak dapat dimuat</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">Gunakan untuk layar penuh situs</string>
-    <string name="video_player_site_fullscreen_summary">Buka video di pemutar Clint saat Anda mengetuk tombol layar penuh milik situs. Jika nonaktif, pemutar situs yang digunakan dan pemutar Clint hanya terbuka dari tombol video mengambang</string>
+    <string name="video_player_site_fullscreen_summary">Buka video di pemutar Joyboy saat Anda mengetuk tombol layar penuh milik situs. Jika nonaktif, pemutar situs yang digunakan dan pemutar Joyboy hanya terbuka dari tombol video mengambang</string>
     <string name="video_player_floating_button_title">Tombol video mengambang</string>
-    <string name="video_player_floating_button_summary">Tampilkan tombol di atas video untuk membukanya di pemutar Clint. Layar penuh dari situs tetap berfungsi saat opsi ini nonaktif</string>
+    <string name="video_player_floating_button_summary">Tampilkan tombol di atas video untuk membukanya di pemutar Joyboy. Layar penuh dari situs tetap berfungsi saat opsi ini nonaktif</string>
     <string name="video_player_play">Putar</string>
     <string name="video_player_pause">Jeda</string>
-    <string name="custom_tab_open_in_clint">Buka di Clint</string>
+    <string name="custom_tab_open_in_clint">Buka di Joyboy</string>
     <string name="menu_find_in_page">Cari di halaman</string>
     <string name="find_hint">Cari di halaman</string>
     <string name="find_counter">%1$d/%2$d</string>
@@ -3038,19 +3038,19 @@
     <string name="accessibility_keep_image_colors_summary">Gambar dan video tetap tampil dengan warna aslinya saat mode warna situs web aktif</string>
     <string name="lucky_play_with">Putar dengan Lucky</string>
     <string name="lucky_prompt_title">Tonton di Lucky</string>
-    <string name="lucky_prompt_intro">Lucky adalah pemutar video gratis dari pengembang yang sama dengan Clint, dibuat untuk bekerja berdampingan dengannya.</string>
+    <string name="lucky_prompt_intro">Lucky adalah pemutar video gratis dari pengembang yang sama dengan Joyboy, dibuat untuk bekerja berdampingan dengannya.</string>
     <string name="lucky_feature_formats_title">Memutar hampir semua video</string>
     <string name="lucky_feature_formats_summary">Mesinnya sendiri bisa membuka streaming HLS dan DASH serta hampir semua format video.</string>
     <string name="lucky_feature_picture_title">Gambar dan suara memukau</string>
     <string name="lucky_feature_picture_summary">HDR sungguhan, gerakan mulus, dan suara surround hingga 7.1.</string>
-    <string name="lucky_feature_handoff_title">Melanjutkan tepat dari Clint</string>
-    <string name="lucky_feature_handoff_summary">Clint mengirim link, cookie, dan header sekaligus, jadi videonya langsung diputar.</string>
+    <string name="lucky_feature_handoff_title">Melanjutkan tepat dari Joyboy</string>
+    <string name="lucky_feature_handoff_summary">Joyboy mengirim link, cookie, dan header sekaligus, jadi videonya langsung diputar.</string>
     <string name="lucky_feature_free_title">Gratis dan open source</string>
     <string name="lucky_feature_free_summary">Tanpa iklan, tanpa akun, tanpa pelacakan.</string>
     <string name="lucky_prompt_get">Dapatkan Lucky</string>
     <string name="lucky_prompt_not_now">Nanti saja</string>
     <string name="lucky_update_title">Perbarui Lucky</string>
-    <string name="lucky_update_message">Versi Lucky Anda belum bisa membuka ini. Perbarui ke versi terbaru untuk memutar video langsung dari Clint.</string>
+    <string name="lucky_update_message">Versi Lucky Anda belum bisa membuka ini. Perbarui ke versi terbaru untuk memutar video langsung dari Joyboy.</string>
     <string name="lucky_update_action">Perbarui Lucky</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3081,7 +3081,7 @@
     <string name="grabber_add_paused">Tambahkan dalam keadaan dijeda</string>
     <string name="grabber_already_downloading">File ini sudah sedang didownload</string>
     <string name="grabber_start_title">Ambil file dari halaman mana pun</string>
-    <string name="grabber_start_hint">Masukkan alamat halaman dan Clint akan menemukan file di dalamnya.</string>
+    <string name="grabber_start_hint">Masukkan alamat halaman dan Joyboy akan menemukan file di dalamnya.</string>
     <string name="grabber_start_action">Masukkan alamat</string>
     <string name="grabber_empty_title">File tidak ditemukan</string>
     <string name="grabber_empty_hint">Coba pindai lebih dalam atau aktifkan lebih banyak jenis file.</string>

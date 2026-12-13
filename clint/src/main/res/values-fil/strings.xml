@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clint Browser</string>
-    <string name="clint_downloader_label">Clint Downloader</string>
+    <string name="app_name">Joyboy</string>
+    <string name="clint_downloader_label">Joyboy Downloader</string>
     <string name="back">Bumalik</string>
     <string name="forward">Pasulong</string>
     <string name="refresh">I-refresh</string>
@@ -60,7 +60,7 @@
     <string name="shortcut_icon_profile_badge_summary">Maglagay ng tuldok na kulay ng profile para madaling makilala ang mga shortcut ng parehong site sa magkaibang profile</string>
     <string name="shortcut_notification_channel_desc">Mga notification mula sa website ng shortcut na ito</string>
     <string name="shortcut_overrides_title">Sariling settings</string>
-    <string name="shortcut_overrides_summary">Gagana lang ang mga ito habang bukas ang shortcut na ito. Susundin ng iba ang settings mo sa Clint.</string>
+    <string name="shortcut_overrides_summary">Gagana lang ang mga ito habang bukas ang shortcut na ito. Susundin ng iba ang settings mo sa Joyboy.</string>
     <string name="shortcut_overrides_group_display">Display</string>
     <string name="shortcut_overrides_group_behavior">Kilos</string>
     <string name="shortcut_overrides_group_privacy">Privacy at pag-block</string>
@@ -121,7 +121,7 @@
     <string name="shortcut_manager_created">Ginawa: %1$s</string>
     <string name="shortcut_manager_sort_by_created">Petsa ng paggawa</string>
     <string name="shortcut_manager_already_pinned">Nasa home screen mo na ang shortcut na ito</string>
-    <string name="share_to_web_app_label">Mga Shortcut ng Clint</string>
+    <string name="share_to_web_app_label">Mga Shortcut ng Joyboy</string>
     <string name="share_to_web_app_title">Ipadala sa shortcut</string>
     <string name="share_to_web_app_copied">Nakopya ang text. I-paste ito sa %1$s.</string>
     <string name="shortcut_widget_label">Mga Shortcut</string>
@@ -192,9 +192,9 @@
     </plurals>
     <string name="pref_category_custom_prompts">Custom Browser Prompts</string>
     <string name="custom_select_menus_title">Custom Select Menus</string>
-    <string name="custom_select_menus_summary">Gamitin ang custom picker ng Clint Browser para sa mga \"&lt;select&gt;\" dropdown sa halip na ang default ng WebView.</string>
+    <string name="custom_select_menus_summary">Gamitin ang custom picker ng Joyboy para sa mga \"&lt;select&gt;\" dropdown sa halip na ang default ng WebView.</string>
     <string name="custom_js_dialogs_title">Custom JavaScript Dialogs</string>
-    <string name="custom_js_dialogs_summary">Gamitin ang custom na dialog ng Clint Browser para sa alert(), confirm(), at prompt() sa halip na ang default ng WebView.</string>
+    <string name="custom_js_dialogs_summary">Gamitin ang custom na dialog ng Joyboy para sa alert(), confirm(), at prompt() sa halip na ang default ng WebView.</string>
     <string name="js_dialog_title">Mensahe mula sa %1$s</string>
     <string name="js_before_unload_title">Umalis sa site?</string>
     <string name="js_before_unload_message">Maaaring hindi ma-save ang mga pagbabagong ginawa mo.</string>
@@ -218,9 +218,9 @@
     <string name="ssl_error_date_invalid">Hindi valid ang mga petsa ng certificate.</string>
     <string name="ssl_error_invalid">Hindi valid ang certificate.</string>
     <string name="custom_http_auth_title">Custom Login Dialogs</string>
-    <string name="custom_http_auth_summary">Gamitin ang sign-in dialog ng Clint Browser kapag humihingi ang isang website ng username at password. Kapag naka-off, hindi magbubukas ang mga site na iyon.</string>
+    <string name="custom_http_auth_summary">Gamitin ang sign-in dialog ng Joyboy kapag humihingi ang isang website ng username at password. Kapag naka-off, hindi magbubukas ang mga site na iyon.</string>
     <string name="custom_ssl_warnings_title">Custom Security Warnings</string>
-    <string name="custom_ssl_warnings_summary">Ipakita ang babala ng Clint Browser kapag may problema sa security certificate ng isang website, na may opsyong magpatuloy. Kapag naka-off, iba-block ang mga site na iyon.</string>
+    <string name="custom_ssl_warnings_summary">Ipakita ang babala ng Joyboy kapag may problema sa security certificate ng isang website, na may opsyong magpatuloy. Kapag naka-off, iba-block ang mga site na iyon.</string>
     <string name="date_time_picker_select_date">Pumili ng petsa</string>
     <string name="date_time_picker_select_time">Pumili ng oras</string>
     <string name="date_time_picker_select_month">Pumili ng buwan</string>
@@ -233,9 +233,9 @@
     <string name="date_time_picker_previous_year">Nakaraang taon</string>
     <string name="date_time_picker_next_year">Susunod na taon</string>
     <string name="custom_date_time_pickers_title">Custom Date &amp; Time Pickers</string>
-    <string name="custom_date_time_pickers_summary">Gamitin ang mga custom picker ng Clint Browser para sa mga field ng petsa, oras, buwan, at linggo sa halip na ang default ng WebView.</string>
+    <string name="custom_date_time_pickers_summary">Gamitin ang mga custom picker ng Joyboy para sa mga field ng petsa, oras, buwan, at linggo sa halip na ang default ng WebView.</string>
     <string name="custom_color_picker_title">Custom Color Picker</string>
-    <string name="custom_color_picker_summary">Gamitin ang custom color picker ng Clint Browser para sa mga field ng kulay sa halip na ang default ng WebView.</string>
+    <string name="custom_color_picker_summary">Gamitin ang custom color picker ng Joyboy para sa mga field ng kulay sa halip na ang default ng WebView.</string>
     <string name="color_picker_select_color">Pumili ng kulay</string>
     <string name="color_picker_brightness">Liwanag</string>
     <string name="color_picker_hex_label">Hex code</string>
@@ -244,7 +244,7 @@
     <string name="incognito_search_history_summary">Isama ang naka-save mong history ng paghahanap bilang mga suggestion habang nagba-browse sa Incognito</string>
     <string name="privacy_settings_summary">Cookie, tracking protection, HTTPS-only, app lock, at autofill</string>
     <string name="remember_browsing_mode_title">Tandaan ang browsing mode</string>
-    <string name="remember_browsing_mode_summary">Buksan ulit ang Clint sa Incognito o normal na mode, kung alin ang huli mong ginamit</string>
+    <string name="remember_browsing_mode_summary">Buksan ulit ang Joyboy sa Incognito o normal na mode, kung alin ang huli mong ginamit</string>
     <string name="incognito_notification_channel_name">Mga Incognito tab</string>
     <string name="incognito_notification_channel_desc">Lumalabas habang may bukas na Incognito tab para maisara mo lahat sa isang tap</string>
     <string name="incognito_notification_title">May bukas na Incognito tab</string>
@@ -349,7 +349,7 @@
     <string name="suggestions_api_custom_desc">Magdagdag ng sarili mong suggestions API</string>
     <string name="suggestions_api_off">Naka-off</string>
     <string name="suggestions_api_off_desc">Walang suggestion mula sa web</string>
-    <string name="suggestions_google_warning_message">Makikita ng Google ang bawat letrang tina-type mo habang naghahanap, at maiuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Clint Browser.\n\nPara mas protektado ang privacy mo, manatili na lang sa DuckDuckGo.</string>
+    <string name="suggestions_google_warning_message">Makikita ng Google ang bawat letrang tina-type mo habang naghahanap, at maiuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Joyboy.\n\nPara mas protektado ang privacy mo, manatili na lang sa DuckDuckGo.</string>
     <string name="custom_search_suggestions_api_dialog_title">Custom na Search Suggestions API</string>
     <string name="custom_search_suggestions_api_name_hint">Pangalan</string>
     <string name="custom_search_suggestions_api_name_required">Kailangan ng pangalan</string>
@@ -364,7 +364,7 @@
     <string name="js_warning_message">Maraming feature ng app ang umaasa sa JavaScript, gaya ng web notifications, desktop mode, at reader mode. Puwede ring masira o hindi maayos na lumabas ang mga website.\n\nSigurado ka bang gusto mong i-off ito?</string>
     <string name="action_turn_off_anyway">I-off pa rin</string>
     <string name="google_warning_title">Paalala sa privacy</string>
-    <string name="google_warning_message">Kokolektahin ng Google ang search data mo at iuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Clint Browser.\n\nPara mas protektado ang privacy mo, subukan na lang ang DuckDuckGo o Brave.</string>
+    <string name="google_warning_message">Kokolektahin ng Google ang search data mo at iuugnay ito sa account o IP address mo. Hindi ito kayang pigilan ng Joyboy.\n\nPara mas protektado ang privacy mo, subukan na lang ang DuckDuckGo o Brave.</string>
     <string name="use_google_anyway">Gamitin pa rin ang Google</string>
     <string name="choose_another">Pumili ng iba</string>
     <string name="new_tab">Bagong Tab</string>
@@ -381,7 +381,7 @@
     <string name="about_section_license">LISENSYA</string>
     <string name="about_section_repository">SOURCE CODE</string>
     <string name="about_created_by">Ginawa ni</string>
-    <string name="about_description">Open source na Android browser ang Clint Browser na walang sariling backend, pero punong-puno ng features na katulad ng mga karaniwang browser \\u2014 kasabay ng modernong UI na nakabase sa Material 3.\n\nIginagalang namin ang iyong privacy kaya walang anumang data na kinokolekta ang app. Wala man lang kaming binibilang na active users. Talagang zero data ang kinokolekta namin.\n\nLayunin ng Clint Browser na gumawa ng Android browser na mas marami ang kayang gawin, maganda pang tingnan, at lubos na customizable \\u2014 walang ads, walang paywall. Ganap na libre ang Clint Browser.</string>
+    <string name="about_description">Open source na Android browser ang Joyboy na walang sariling backend, pero punong-puno ng features na katulad ng mga karaniwang browser \\u2014 kasabay ng modernong UI na nakabase sa Material 3.\n\nIginagalang namin ang iyong privacy kaya walang anumang data na kinokolekta ang app. Wala man lang kaming binibilang na active users. Talagang zero data ang kinokolekta namin.\n\nLayunin ng Joyboy na gumawa ng Android browser na mas marami ang kayang gawin, maganda pang tingnan, at lubos na customizable \\u2014 walang ads, walang paywall. Ganap na libre ang Joyboy.</string>
     <string name="about_version_info">Bersyon: %1$s (build %2$d)\nDevice architecture: %3$s</string>
     <string name="about_license_text">Ang source code ng proyektong ito ay lisensyado sa ilalim ng GNU General Public License v3.0 (GPLv3).\n\nAng mga pangalang \"Clint\" at \"Clint Browser,\" ang logo, mga screenshot, at lahat ng kaugnay na branding asset ay mga trademark o proprietary asset ng may-akda at hindi sakop ng GPL license. Kailangan ng malinaw na pahintulot mula sa may-akda para magamit ang mga asset na ito.</string>
     <string name="about_license_link_label">Tingnan ang GPL v3.0 license \u2197</string>
@@ -390,10 +390,10 @@
     <string name="about_section_keep_android_open">KEEP ANDROID OPEN</string>
     <string name="about_keep_android_open_text">Ipinapatupad ng Google ang sapilitang pag-verify ng pagkakakilanlan ng mga developer, na banta sa sideloading at sa malayang app ecosystem ng Android, pati na sa mga app na tulad nito. Alamin ang higit pa at iparinig ang boses mo.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
-    <string name="support_clint_title">Suportahan ang Clint Browser</string>
-    <string name="support_clint_summary">Tulungang manatiling libre ang Clint Browser habambuhay. Pag-isipang mag-donate sa developer ng Clint Browser.</string>
+    <string name="support_clint_title">Suportahan ang Joyboy</string>
+    <string name="support_clint_summary">Tulungang manatiling libre ang Joyboy habambuhay. Pag-isipang mag-donate sa developer ng Joyboy.</string>
     <string name="support_clint_view_supporters_title">Tingnan ang mga Kasalukuyang Supporter</string>
-    <string name="support_clint_view_supporters_summary">Tingnan ang lahat ng sumusuporta sa development ng Clint Browser</string>
+    <string name="support_clint_view_supporters_summary">Tingnan ang lahat ng sumusuporta sa development ng Joyboy</string>
     <string name="support_clint_markdown">## Tulungan Mong Manatiling Libre ang Clint Magpakailanman 💜\n\nAng Clint ay isang independent at open-source na proyekto na ginawa ng nag-iisang developer na naniniwalang karapat-dapat ang lahat sa customizable na karanasan sa pagba-browse nang walang ads, paywall, o naka-lock na features.\n\nAng mga donasyon mo ay nakakatulong sa patuloy na development, maintenance, at mga pagpapabuti sa hinaharap. Malaking bagay ang bawat ambag, gaano man kaliit, at nakakatulong itong panatilihing sumusulong ang Clint.\n\nPalaging libre ang Clint. Salamat sa pagiging bahagi ng paglalakbay na ito. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Default na Browser</string>
     <string name="default_browser_none">Wala</string>
@@ -501,7 +501,7 @@
     <string name="download_manager_title">Download Manager</string>
     <string name="download_manager_summary">Piliin kung aling app ang hahawak sa mga bagong download</string>
     <string name="download_manager_dialog_title">Piliin ang download manager</string>
-    <string name="download_manager_option_clint">Clint (Default)</string>
+    <string name="download_manager_option_clint">Joyboy (Default)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -631,7 +631,7 @@
     <string name="download_appearance_notif_live_title">Mga live update</string>
     <string name="download_appearance_notif_live_summary">Ipakita ang mga kasalukuyang download bilang live update sa status bar, lock screen, o island</string>
     <string name="download_appearance_notif_live_blocked_title">Payagan sa mga setting ng system</string>
-    <string name="download_appearance_notif_live_blocked_summary">Hinaharang ng Android ang mga live update ng Clint. I-tap para buksan ang mga setting</string>
+    <string name="download_appearance_notif_live_blocked_summary">Hinaharang ng Android ang mga live update ng Joyboy. I-tap para buksan ang mga setting</string>
     <string name="download_dialog_ui_title">UI</string>
     <string name="download_dialog_ui_standard">Standard</string>
     <string name="download_dialog_ui_standard_desc">Maluwag na layout na may mga heading ng seksyon at paglalarawan</string>
@@ -694,7 +694,7 @@
     <string name="crash_copy">Kopyahin ang crash report</string>
     <string name="crash_delete">Burahin ang report</string>
     <string name="crash_report_title">MAGSUMITE NG BUG REPORT</string>
-    <string name="crash_report_instructions">Tulungang pagandahin ang Clint Browser sa pag-report ng mga bug sa GitHub. Walang data na awtomatikong ipinapadala \u2014 ikaw ang pipili kung ano ang ibabahagi.</string>
+    <string name="crash_report_instructions">Tulungang pagandahin ang Joyboy sa pag-report ng mga bug sa GitHub. Walang data na awtomatikong ipinapadala \u2014 ikaw ang pipili kung ano ang ibabahagi.</string>
     <string name="crash_steps_title">Paano magsumite ng report</string>
     <string name="crash_step_reproduce">I-reproduce ang crash o bug</string>
     <string name="crash_step_expand">Buksan ang crash entry para i-expand ito</string>
@@ -711,13 +711,13 @@
     <string name="about_contact_email">jhaiian@proton.me</string>
     <string name="about_section_contributors">MGA CONTRIBUTOR</string>
     <string name="about_section_more_apps">IBA PANG APP NG DEVELOPER</string>
-    <string name="about_app_clint_gecko">Clint Gecko</string>
+    <string name="about_app_clint_gecko">Joyboy Gecko</string>
     <string name="about_app_clint_gecko_summary">Browser para sa Android na batay sa Firefox, may ADM, media capture, at mga extension.</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">Open-source na local music player na may synced lyrics at napapasadyang mga tema.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Video player para sa Android na gawa sa Rust, may motion interpolation.</string>
-    <string name="about_contributors_text">Tingnan ang kumpletong listahan ng mga taong nag-contribute sa Clint Browser.</string>
+    <string name="about_contributors_text">Tingnan ang kumpletong listahan ng mga taong nag-contribute sa Joyboy.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
     <string name="about_section_libraries">MGA GINAMIT NA LIBRARY</string>
     <string name="about_library_androidx_label">AndroidX by Google</string>
@@ -969,7 +969,7 @@
     <string name="download_storage_permission_denied_message">Hindi ma-save ang mga download sa Downloads folder kung walang access sa storage. Maaari mo itong payagan sa mga setting ng app, o pumili ng ibang download folder sa mga setting ng download.</string>
     <string name="voice_search">Voice search</string>
     <string name="voice_search_permission_title">Access sa microphone</string>
-    <string name="voice_search_permission_message">Kailangan ng Clint Browser ng access sa microphone para gamitin ang voice search.</string>
+    <string name="voice_search_permission_message">Kailangan ng Joyboy ng access sa microphone para gamitin ang voice search.</string>
     <string name="voice_search_not_available">Hindi available ang voice search sa device na ito</string>
 
     <string name="toast_downloading">Dina-download ang %1$s</string>
@@ -980,7 +980,7 @@
     <string name="install_apk_dialog_message">Gusto mo bang i-install ang \"%1$s\"?\n\nMag-install lang ng APK mula sa mga source na pinagkakatiwalaan mo.</string>
     <string name="install_apk_dialog_confirm">I-install</string>
     <string name="install_apk_permission_title">Kailangan ng permission</string>
-    <string name="install_apk_permission_message">Para makapag-install ng APK, kailangan ng Clint Browser ng permission na mag-install ng mga app mula sa hindi kilalang source. Dadalhin ka sa Settings para i-enable ito.</string>
+    <string name="install_apk_permission_message">Para makapag-install ng APK, kailangan ng Joyboy ng permission na mag-install ng mga app mula sa hindi kilalang source. Dadalhin ka sa Settings para i-enable ito.</string>
 
     <string name="restart_required_title">Kailangan ng restart</string>
     <string name="restart_required_message">Kailangang mag-restart ang app para mailapat ang pagbabagong ito.</string>
@@ -1000,7 +1000,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s na-download</string>
     <string name="update_up_to_date_title">Updated ka na</string>
-    <string name="update_up_to_date_message">Pinakabagong bersyon na ng Clint Browser ang gamit mo.</string>
+    <string name="update_up_to_date_message">Pinakabagong bersyon na ng Joyboy ang gamit mo.</string>
     <string name="update_check_failed_title">Nabigong mag-check ng update</string>
     <string name="update_check_failed_message">Hindi makakonekta sa update server. Paki-check ang koneksyon mo at subukan ulit.</string>
 
@@ -1012,7 +1012,7 @@
     <string name="download_info_with_time">%1$s  \u2022  %2$s</string>
     <string name="download_error_unknown">Hindi kilalang error</string>
     <string name="download_error_playlist_unavailable">Hindi makuha ang playlist ng video. Baka expired na ito — subukang i-detect ulit ang media.</string>
-    <string name="download_error_stream_encryption_unsupported">Gumagamit ang stream na ito ng %1$s encryption, na hindi kayang i-decrypt ng Clint.</string>
+    <string name="download_error_stream_encryption_unsupported">Gumagamit ang stream na ito ng %1$s encryption, na hindi kayang i-decrypt ng Joyboy.</string>
     <string name="download_error_stream_key_unavailable">Hindi makuha ang key na kailangan para i-decrypt ang stream na ito. Baka expired na ito — subukang i-detect ulit ang media.</string>
     <string name="download_error_link_expired">Nag-expire ang download link habang naka-pause. I-restart ang download para makakuha ng bagong link.</string>
     <string name="download_error_connection_stalled">Huminto ang koneksyon: hindi na nagpapadala ng data ang server</string>
@@ -1043,7 +1043,7 @@
     <string name="download_eta_minutes">%1$dm %2$ds</string>
     <string name="download_eta_minutes_only">%1$dm</string>
     <string name="download_eta_hours">%1$dh %2$dm</string>
-    <string name="download_notification_channel_name">Mga Download ng Clint</string>
+    <string name="download_notification_channel_name">Mga Download ng Joyboy</string>
     <string name="download_notification_channel_desc">Progress ng pag-download ng file</string>
     <string name="download_event_notification_channel_name">Mga Alerto sa Download</string>
     <string name="download_event_notification_channel_desc">Mga notification kapag natapos, nabigo, o nire-retry ang isang download</string>
@@ -1071,7 +1071,7 @@
     <string name="download_concurrent_segments_title">Sabay-sabay na Segments</string>
     <string name="download_concurrent_segments_desc">Pinakamataas na bilang ng video/audio segments na ida-download nang sabay-sabay kapag kumukuha ng HLS o DASH streams. Awtomatikong inaayos ito ng engine batay sa bilis, hanggang sa limitasyong ito.</string>
     <string name="download_setting_auto">Awtomatiko</string>
-    <string name="download_setting_auto_hint">I-slide hanggang dulo pakanan para sa Awtomatiko, at kusa itong aayusin ng Clint habang nagda-download.</string>
+    <string name="download_setting_auto_hint">I-slide hanggang dulo pakanan para sa Awtomatiko, at kusa itong aayusin ng Joyboy habang nagda-download.</string>
     <string name="downloads_setting_auto_value">Awtomatiko · %1$s</string>
     <string name="download_response_failed">Hindi ma-save ang file na ito</string>
     <string name="download_section_speed_limit">SPEED LIMIT</string>
@@ -1095,7 +1095,7 @@
     <string name="download_resumable_no">Puwedeng ituloy: Hindi</string>
 
     <string name="setup_default_browser_title">Default na Browser</string>
-    <string name="setup_default_browser_description">Gawing default browser mo ang Clint Browser para awtomatikong dito magbukas ang mga link mula sa ibang app. Opsyonal lang ito, puwede mo itong baguhin anumang oras sa settings ng iyong device.</string>
+    <string name="setup_default_browser_description">Gawing default browser mo ang Joyboy para awtomatikong dito magbukas ang mga link mula sa ibang app. Opsyonal lang ito, puwede mo itong baguhin anumang oras sa settings ng iyong device.</string>
     <string name="setup_default_browser_set_button">Itakda bilang Default na Browser</string>
 
     <string name="document_viewer_error">Hindi na-load ang dokumento.\nPaki-check ang iyong koneksyon at subukan ulit.</string>
@@ -1214,7 +1214,7 @@
     <string name="accent_copper_desc">Mahinang makintab na mapula-pulang kayumangging tones sa buong UI</string>
     <string name="pref_surface_intensity_title">Surface Intensity</string>
     <string name="pref_app_icon_title">App Icon</string>
-    <string name="pref_app_icon_summary">Piliin kung ano ang itsura ng Clint sa home screen mo</string>
+    <string name="pref_app_icon_summary">Piliin kung ano ang itsura ng Joyboy sa home screen mo</string>
     <string name="app_icon_dialog_note">Puwedeng abutin nang ilang segundo bago lumabas ang bagong icon sa launcher mo. May mga launcher ding nag-aalis ng lumang shortcut sa home screen, kaya baka kailangan mo itong idagdag ulit.</string>
     <string name="app_icon_classic">Classic</string>
     <string name="app_icon_daylight">Maliwanag</string>
@@ -1241,7 +1241,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">Purong itim na surface, accent color lang sa mga button at icon</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">Purong puting surface, accent color lang sa mga button at icon</string>
     <string name="pref_misc_title">Miscellaneous</string>
-    <string name="pref_misc_summary">Gawing default browser ang Clint o ulitin ang setup wizard</string>
+    <string name="pref_misc_summary">Gawing default browser ang Joyboy o ulitin ang setup wizard</string>
     <string name="pref_rerun_setup_title">Ulitin ang Setup Wizard</string>
     <string name="pref_rerun_setup_summary">Ulitin ang unang setup ng app</string>
     <string name="rerun_setup_confirm_title">Ulitin ang Setup Wizard?</string>
@@ -1268,7 +1268,7 @@
     <string name="setup_terms_continue">Sumang-ayon at Magpatuloy</string>
 
     <string name="setup_restore_title">I-restore mula sa Backup</string>
-    <string name="setup_restore_subtitle">May backup ka ba ng Clint Browser? I-restore ito ngayon para maibalik ang mga setting at data mo, o laktawan para mag-set up mula sa simula.</string>
+    <string name="setup_restore_subtitle">May backup ka ba ng Joyboy? I-restore ito ngayon para maibalik ang mga setting at data mo, o laktawan para mag-set up mula sa simula.</string>
     <string name="setup_restore_card_desc">Pumili ng .clintbackup file mula sa iyong device</string>
     <string name="setup_restore_button">I-restore ang Backup</string>
     <string name="setup_next">Susunod</string>
@@ -1483,11 +1483,11 @@
     <string name="about_section_legal">LEGAL</string>
     <string name="about_legal_view">Tingnan</string>
     <string name="about_section_community">KOMUNIDAD</string>
-    <string name="about_community_discord_text">Sumali sa opisyal na komunidad ng Clint Browser sa Discord at Reddit para magbahagi ng feedback, mag-report ng bug, at makipag-ugnayan sa iba pang user.</string>
+    <string name="about_community_discord_text">Sumali sa opisyal na komunidad ng Joyboy sa Discord at Reddit para magbahagi ng feedback, mag-report ng bug, at makipag-ugnayan sa iba pang user.</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">reddit.com/r/JoyboyBrowser</string>
     <string name="about_contact_email_label">Email</string>
 
 
@@ -1509,7 +1509,7 @@
     <string name="back_return_home_title">Bumalik sa home page</string>
     <string name="back_return_home_summary">Kapag walang naunang page, bubuksan ng Back ang home page sa halip na isara ang browser</string>
     <string name="exit_dialog_title">Mag-exit?</string>
-    <string name="exit_dialog_message">Sigurado ka bang gusto mong mag-exit sa Clint Browser?</string>
+    <string name="exit_dialog_message">Sigurado ka bang gusto mong mag-exit sa Joyboy?</string>
     <string name="exit_dialog_confirm">Mag-exit</string>
 
     <string name="image_open_in_new_tab">Buksan ang larawan sa bagong tab</string>
@@ -1730,7 +1730,7 @@
     <string name="site_info_site_settings_desc">Pamahalaan ang mga permiso ng lahat ng website</string>
 
     <string name="battery_opt_rationale_title">Payagan ang pag-download sa background</string>
-    <string name="battery_opt_rationale_message">Para magpatuloy ang mga download kapag lumipat ka sa ibang app, payagan ang Clint Browser na i-ignore ang battery optimization. Kung hindi, maaaring i-pause o i-cancel ng system ang mga aktibong download habang nasa background ang app.</string>
+    <string name="battery_opt_rationale_message">Para magpatuloy ang mga download kapag lumipat ka sa ibang app, payagan ang Joyboy na i-ignore ang battery optimization. Kung hindi, maaaring i-pause o i-cancel ng system ang mga aktibong download habang nasa background ang app.</string>
     <string name="download_metered_warning_title">May nakitang metered na network</string>
     <string name="download_metered_warning_message">Naka-enable ang \u201cUnmetered lang\u201d, pero nakakonekta ka sa metered na network. Gusto mo bang gamitin ang metered na network para i-download ang file na ito?</string>
     <string name="action_download_anyway">I-download pa rin</string>
@@ -1741,7 +1741,7 @@
     <string name="download_conflict_update_link">I-update ang Link</string>
     <string name="download_already_active_title">Dina-download na</string>
     <string name="download_already_active_message">Dina-download na ang \"%1$s\". I-download ulit ito bilang hiwalay na file?</string>
-    <string name="download_foreground_notification_title">Mga Download ng Clint</string>
+    <string name="download_foreground_notification_title">Mga Download ng Joyboy</string>
     <string name="download_foreground_notification_text">Tumatakbo ang mga download sa background</string>
     <plurals name="download_notification_group_summary">
         <item quantity="other">%1$d download ang isinasagawa</item>
@@ -1873,7 +1873,7 @@
     <string name="network_restart_engine_title">I-restart ang browser engine</string>
     <string name="network_restart_engine_summary">Inaayos ang mga page na nananatiling offline. Maibabalik ang mga tab mo</string>
     <string name="network_restart_confirm_title">I-restart ang browser engine?</string>
-    <string name="network_restart_confirm_message">Magre-restart ang Clint at ibabalik ang mga tab mo. Hindi ito mangyayari habang may bukas na incognito tab, aktibong download, o background playback.</string>
+    <string name="network_restart_confirm_message">Magre-restart ang Joyboy at ibabalik ang mga tab mo. Hindi ito mangyayari habang may bukas na incognito tab, aktibong download, o background playback.</string>
     <string name="network_restart_blocked">Hindi ma-restart ang browser engine habang may incognito tab, aktibong download, o background playback</string>
 
     <string name="quiver_guard">Quiver Guard</string>
@@ -2161,9 +2161,9 @@
     <string name="restore_action_continue">Magpatuloy</string>
 
     <string name="restore_invalid_title">Hindi Wastong Backup File</string>
-    <string name="restore_invalid_message">Hindi ito wastong Clint Browser backup file, o sira ito.</string>
+    <string name="restore_invalid_message">Hindi ito wastong Joyboy backup file, o sira ito.</string>
     <string name="restore_unsupported_title">Hindi Suportadong Bersyon ng Backup</string>
-    <string name="restore_unsupported_message">Ginawa ang backup na ito gamit ang mas bagong bersyon ng Clint Browser at hindi ito maibabalik dito.</string>
+    <string name="restore_unsupported_message">Ginawa ang backup na ito gamit ang mas bagong bersyon ng Joyboy at hindi ito maibabalik dito.</string>
     <string name="restore_generic_error_title">Hindi Mabuksan ang Backup</string>
     <string name="restore_generic_error_message">May naganap na error habang binabasa ang backup file.</string>
 
@@ -2174,7 +2174,7 @@
     <string name="restore_confirm_message">Papalitan ng restore ang kasalukuyan mong data sa mga napiling kategorya. Hindi na ito mababawi.</string>
 
     <string name="restore_result_success_title">Kumpleto na ang Restore</string>
-    <string name="restore_result_success_message">Naibalik na ang data mo. Kailangang mag-restart ng Clint Browser para mailapat ang mga pagbabago.</string>
+    <string name="restore_result_success_message">Naibalik na ang data mo. Kailangang mag-restart ng Joyboy para mailapat ang mga pagbabago.</string>
     <string name="restore_result_partial_note">Hindi nakita sa backup na ito: %1$s</string>
     <string name="restore_result_error_title">Nabigo ang Restore</string>
     <string name="restore_result_error_message">May naganap na error habang ibinabalik ang iyong data.</string>
@@ -2457,7 +2457,7 @@
     <string name="open_in_app_mode_open_desc">Buksan agad ang mga link sa kanilang app nang hindi nagtatanong</string>
     <string name="open_in_app_dont_ask_again">Huwag nang itanong ulit</string>
     <string name="homepage_title">Homepage</string>
-    <string name="homepage_clint">Homepage ng Clint</string>
+    <string name="homepage_clint">Homepage ng Joyboy</string>
     <string name="homepage_clint_desc">Malinis na panimulang pahina na may mga paborito at shortcut mo</string>
     <string name="homepage_search_engine">Homepage ng Search Engine</string>
     <string name="homepage_search_engine_desc">Buksan ang homepage ng napili mong search engine</string>
@@ -2481,13 +2481,13 @@
     <string name="homepage_image_full_brightness_title">Larawan sa Buong Liwanag</string>
     <string name="homepage_image_full_brightness_summary">Ipakita ang larawan mo kung ano talaga ito, nang walang pampadilim na overlay</string>
     <string name="homepage_show_favorites_title">Ipakita ang mga paborito</string>
-    <string name="homepage_show_favorites_summary">Ipakita ang mga naka-pin mong site at folder sa homepage ng Clint Browser</string>
+    <string name="homepage_show_favorites_summary">Ipakita ang mga naka-pin mong site at folder sa homepage ng Joyboy</string>
     <string name="homepage_show_quick_actions_title">Ipakita ang mga mabilisang shortcut</string>
-    <string name="homepage_show_quick_actions_summary">Ipakita ang iyong mga button ng mabilisang aksyon sa homepage ng Clint Browser</string>
+    <string name="homepage_show_quick_actions_summary">Ipakita ang iyong mga button ng mabilisang aksyon sa homepage ng Joyboy</string>
     <string name="homepage_show_recent_title">Ipakita ang kamakailang binisita</string>
-    <string name="homepage_show_recent_summary">Ipakita ang mga site na kamakailan mong binisita sa homepage ng Clint Browser</string>
+    <string name="homepage_show_recent_summary">Ipakita ang mga site na kamakailan mong binisita sa homepage ng Joyboy</string>
     <string name="homepage_center_content_title">I-center ang nilalaman</string>
-    <string name="homepage_center_content_summary">I-center nang patayo ang nilalaman ng homepage ng Clint Browser sa screen</string>
+    <string name="homepage_center_content_summary">I-center nang patayo ang nilalaman ng homepage ng Joyboy sa screen</string>
     <string name="homepage_image_error">Hindi magamit ang larawang iyon. Subukan ang iba.</string>
     <string name="homepage_section_header">Header</string>
     <string name="homepage_section_shortcuts">Mga shortcut at istilo</string>
@@ -2645,7 +2645,7 @@
     <string name="custom_themes_intro">Bumuo ng tema sa pamamagitan ng pagpili ng bawat kulay. May light at dark na palette ang bawat tema, at ang tumutugma sa tema ng app ang gagamitin.</string>
     <string name="custom_theme_create">Gumawa ng tema</string>
     <string name="custom_theme_empty_title">Wala ka pang custom na tema</string>
-    <string name="custom_theme_empty_message">Gawin ang una mong tema at ayusin ang Clint Browser ayon sa gusto mo.</string>
+    <string name="custom_theme_empty_message">Gawin ang una mong tema at ayusin ang Joyboy ayon sa gusto mo.</string>
     <string name="custom_theme_active">Ginagamit</string>
     <string name="custom_theme_tap_to_apply">I-tap para gamitin ang temang ito</string>
     <string name="custom_theme_edit">I-edit</string>
@@ -2753,7 +2753,7 @@
     <string name="download_update_link_dialog_audio_label">Link ng audio</string>
     <string name="download_update_link_dialog_segments_mismatch">Hindi tugma ang playlist na ito sa orihinal (%1$d segment kumpara sa %2$d)</string>
     <string name="menu_cookies_control">Kontrol ng cookie</string>
-    <string name="menu_exit">Lumabas sa Clint</string>
+    <string name="menu_exit">Lumabas sa Joyboy</string>
     <string name="cookies_control_title">Kontrol ng cookie</string>
     <string name="cookies_control_cookie_count">Mga naka-save na cookie: %1$d</string>
     <string name="cookies_control_delete_cookies">Burahin ang mga cookie</string>
@@ -2896,7 +2896,7 @@
     <string name="mega_error_blocked">Hinarangan ng MEGA ang access sa link na ito</string>
     <string name="mega_error_quota">Naabot mo na ang transfer limit ng MEGA sa ngayon. Subukan ulit mamaya.</string>
     <string name="mega_error_invalid_key">Mali o kulang ang decryption key sa link na ito</string>
-    <string name="mega_error_unsupported">Hindi pa kayang i-download ng Clint ang MEGA file na ito</string>
+    <string name="mega_error_unsupported">Hindi pa kayang i-download ng Joyboy ang MEGA file na ito</string>
     <string name="mega_error_busy">Abala ang MEGA ngayon. Subukan ulit maya-maya.</string>
     <string name="mega_error_generic">Hindi mabuksan ng MEGA ang link na ito (error %d)</string>
     <string name="mega_error_network">Hindi maabot ang MEGA. Tingnan ang koneksyon mo at subukan ulit.</string>
@@ -2971,12 +2971,12 @@
     <string name="video_player_subtitle_failed">Hindi ma-load ang subtitle na ito</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">Gamitin sa fullscreen ng website</string>
-    <string name="video_player_site_fullscreen_summary">Buksan ang video sa player ng Clint kapag pinindot mo ang sariling fullscreen button ng website. Kapag naka-off, ang player ng website ang gagamitin at bubukas lang ang player ng Clint mula sa floating na video button</string>
+    <string name="video_player_site_fullscreen_summary">Buksan ang video sa player ng Joyboy kapag pinindot mo ang sariling fullscreen button ng website. Kapag naka-off, ang player ng website ang gagamitin at bubukas lang ang player ng Joyboy mula sa floating na video button</string>
     <string name="video_player_floating_button_title">Floating na video button</string>
-    <string name="video_player_floating_button_summary">Magpakita ng mga button sa ibabaw ng video para buksan ito sa player ng Clint. Gagana pa rin ang fullscreen ng website kahit naka-off ito</string>
+    <string name="video_player_floating_button_summary">Magpakita ng mga button sa ibabaw ng video para buksan ito sa player ng Joyboy. Gagana pa rin ang fullscreen ng website kahit naka-off ito</string>
     <string name="video_player_play">I-play</string>
     <string name="video_player_pause">I-pause</string>
-    <string name="custom_tab_open_in_clint">Buksan sa Clint</string>
+    <string name="custom_tab_open_in_clint">Buksan sa Joyboy</string>
     <string name="menu_find_in_page">Maghanap sa pahina</string>
     <string name="find_hint">Maghanap sa pahina</string>
     <string name="find_counter">%1$d/%2$d</string>
@@ -3072,19 +3072,19 @@
     <string name="accessibility_keep_image_colors_summary">Mananatili ang orihinal na kulay ng mga larawan at video habang naka-on ang color mode ng website</string>
     <string name="lucky_play_with">I-play sa Lucky</string>
     <string name="lucky_prompt_title">Panoorin sa Lucky</string>
-    <string name="lucky_prompt_intro">Ang Lucky ay libreng video player na gawa ng parehong developer ng Clint, kaya magkasundo talaga silang dalawa.</string>
+    <string name="lucky_prompt_intro">Ang Lucky ay libreng video player na gawa ng parehong developer ng Joyboy, kaya magkasundo talaga silang dalawa.</string>
     <string name="lucky_feature_formats_title">Halos lahat ay kayang i-play</string>
     <string name="lucky_feature_formats_summary">May sarili itong engine na kayang magbukas ng HLS at DASH stream at halos lahat ng video format.</string>
     <string name="lucky_feature_picture_title">Napakagandang larawan at tunog</string>
     <string name="lucky_feature_picture_summary">Totoong HDR, makinis na galaw, at surround sound hanggang 7.1.</string>
-    <string name="lucky_feature_handoff_title">Tuloy-tuloy mula sa Clint</string>
-    <string name="lucky_feature_handoff_summary">Ipinapasa ng Clint ang link, cookies, at headers, kaya magpe-play agad ang video.</string>
+    <string name="lucky_feature_handoff_title">Tuloy-tuloy mula sa Joyboy</string>
+    <string name="lucky_feature_handoff_summary">Ipinapasa ng Joyboy ang link, cookies, at headers, kaya magpe-play agad ang video.</string>
     <string name="lucky_feature_free_title">Libre at open source</string>
     <string name="lucky_feature_free_summary">Walang ads, walang account, walang tracking.</string>
     <string name="lucky_prompt_get">Kunin ang Lucky</string>
     <string name="lucky_prompt_not_now">Mamaya na</string>
     <string name="lucky_update_title">I-update ang Lucky</string>
-    <string name="lucky_update_message">Hindi pa ito kayang buksan ng bersyon mo ng Lucky. Mag-update sa pinakabagong bersyon para mag-play ng video direkta mula sa Clint.</string>
+    <string name="lucky_update_message">Hindi pa ito kayang buksan ng bersyon mo ng Lucky. Mag-update sa pinakabagong bersyon para mag-play ng video direkta mula sa Joyboy.</string>
     <string name="lucky_update_action">I-update ang Lucky</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3115,7 +3115,7 @@
     <string name="grabber_add_paused">Idagdag nang naka-pause</string>
     <string name="grabber_already_downloading">Dina-download na ang mga file na ito</string>
     <string name="grabber_start_title">Kunin ang mga file mula sa kahit anong page</string>
-    <string name="grabber_start_hint">Maglagay ng address ng page at hahanapin ng Clint ang mga file doon.</string>
+    <string name="grabber_start_hint">Maglagay ng address ng page at hahanapin ng Joyboy ang mga file doon.</string>
     <string name="grabber_start_action">Maglagay ng address</string>
     <string name="grabber_empty_title">Walang nakitang file</string>
     <string name="grabber_empty_hint">Subukan ang mas malalim na pag-scan o i-on ang iba pang uri ng file.</string>

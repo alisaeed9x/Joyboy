@@ -20,8 +20,18 @@
 2. مانيفست المكتبة: شيل سمات `application` (label/icon/roundIcon/theme/allowBackup/requestLegacyExternalStorage) وشيل `<intent-filter>` بتاعة LAUNCHER، وشيل `WRITE_EXTERNAL_STORAGE` المكرر — عشان الدمج مع Joyboy.
 3. شيل `colorpicker-compose` (مبنية بـKotlin 2.4 مش متوافقة مع Kotlin المدمج في AGP 9) واستبدالها بمنتقي ألوان مدمج في `ui/ClintColorPicker.kt` (نفس الواجهة العامة).
 4. إصلاحات توافق Kotlin 2.2: `when` شامل في `downloads/DownloadLog.kt`، و`return` جوه expression body في `downloads/ParallelDownloader.kt`.
-5. (لاحقًا) شيل شاشات: profiles · parental · userscripts · customtheme · update/donation · appicon · backup · shortcut manager.
-6. (لاحقًا) ربط الالتقاط بمشغّل Joyboy + Activity/نقطة فتح واحدة.
+5. ربط الالتقاط بمشغّل Joyboy: `VideoPreviewActivity.startDirect` بقت بتفتح `com.tttt.subtitler.PlayerActivity` (بـ`setClassName`) وترجع لمعاينة Clint لو فشلت.
+6. نقطة فتح واحدة للمتصفح: `Main.openClintBrowser(url)` في `Main.kt` بدل `BrowserActivity` القديمة (8 مواضع).
+7. **شيل الأسطح الزيادة** (كل واحدة اتبنت واختبرت لوحدها):
+   - شاشات التبرع (supportclint) وشاشات/فحص تحديث التطبيق (update · settings/update) — الحزم والمداخل والمانيفست.
+   - userscripts: الحزمة كلها + صف الإعدادات + توگل القائمة + حقن السكربتات في الـWebView + نسخها الاحتياطي.
+   - profiles: شاشات البروفايلات والمنتقي وزر الشريط ومدخل الإعدادات و«تبويب بروفايل جديد» ومدخل الرئيسية. **البروفايل الضمني الواحد باقي كمفتاح تخزين داخلي** (بتستخدمه صلاحيات المواقع والاختصارات).
+   - customtheme: محرر الثيمات المخصّصة وقائمتها ومعاينتها + صف الإعدادات. محرّك حل الثيم (`resolveCustomPalette` · `resolveThemeChrome`) باقي لأن شريط التطبيق بيستخدمه.
+   - appicon: مبدّل أيقونة التطبيق + 11 `activity-alias` للأيقونات البديلة (الاختصارات بقت على `MainActivity` مباشرة).
+   - مانع المواقع بالفئات (blocker): الحزمة كلها (المحرك · الفئات · صفحة الحجب · المواقع الإضافية) + الإعدادات + توگل القائمة + حجب الـWebView + فحص الـgrabber + النسخ الاحتياطي. **Quiver Guard (حجب الإعلانات/التتبّع) باقي كما هو.**
+   - مدير الاختصارات: شاشات الإدارة والتعديل وإعادة الترتيب والـoverrides. محرر أيقونة «إنشاء اختصار» باقي (بيستخدمه `CreateShortcutDialog`).
+8. البراندنج: اسم المنتج في نصوص الواجهة بقى «Joyboy» (680 نص في 12 لغة)، وشعار Clint (ساعة بنفسجية) اتبدّل بعلامة Joyboy (`ic_clint_logo.xml`). **إشعار حقوق Clint وإشعار العلامات التجارية ولينك المصدر الأصلي في شاشة About اتسابوا زي ما هم بالحرف.**
+9. معرّفات داخلية (أسماء جسور JS · أسماء Threads · وسوم WakeLock) لسه فيها كلمة Clint — مش ظاهرة للمستخدم ومتسيبة عمدًا عشان مفيش داعي نلمس كود شغّال.
 
 ## 4) قبل أي توزيع لعلي
 - [ ] LICENSE (GPL-3.0) موجود في الجذر.

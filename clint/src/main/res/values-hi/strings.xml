@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clint Browser</string>
-    <string name="clint_downloader_label">Clint डाउनलोडर</string>
+    <string name="app_name">Joyboy</string>
+    <string name="clint_downloader_label">Joyboy डाउनलोडर</string>
     <string name="back">पीछे</string>
     <string name="forward">आगे</string>
     <string name="refresh">रीफ़्रेश करें</string>
@@ -60,7 +60,7 @@
     <string name="shortcut_icon_profile_badge_summary">प्रोफ़ाइल के रंग का एक बिंदु जोड़ें, ताकि अलग-अलग प्रोफ़ाइल में एक ही साइट के शॉर्टकट आसानी से पहचाने जा सकें</string>
     <string name="shortcut_notification_channel_desc">इस शॉर्टकट की वेबसाइट से आने वाली सूचनाएं</string>
     <string name="shortcut_overrides_title">अलग सेटिंग</string>
-    <string name="shortcut_overrides_summary">ये सिर्फ़ तब लागू होती हैं जब यह शॉर्टकट खुला हो। बाकी सब आपकी Clint सेटिंग के हिसाब से चलता है।</string>
+    <string name="shortcut_overrides_summary">ये सिर्फ़ तब लागू होती हैं जब यह शॉर्टकट खुला हो। बाकी सब आपकी Joyboy सेटिंग के हिसाब से चलता है।</string>
     <string name="shortcut_overrides_group_display">डिस्प्ले</string>
     <string name="shortcut_overrides_group_behavior">व्यवहार</string>
     <string name="shortcut_overrides_group_privacy">निजता और ब्लॉकिंग</string>
@@ -121,7 +121,7 @@
     <string name="shortcut_manager_created">%1$s को बनाया गया</string>
     <string name="shortcut_manager_sort_by_created">बनाने की तारीख</string>
     <string name="shortcut_manager_already_pinned">यह शॉर्टकट पहले से आपकी होम स्क्रीन पर है</string>
-    <string name="share_to_web_app_label">Clint शॉर्टकट</string>
+    <string name="share_to_web_app_label">Joyboy शॉर्टकट</string>
     <string name="share_to_web_app_title">शॉर्टकट में भेजें</string>
     <string name="share_to_web_app_copied">टेक्स्ट कॉपी हो गया। इसे %1$s में पेस्ट करें।</string>
     <string name="shortcut_widget_label">शॉर्टकट</string>
@@ -192,9 +192,9 @@
     </plurals>
     <string name="pref_category_custom_prompts">कस्टम ब्राउज़र प्रॉम्प्ट</string>
     <string name="custom_select_menus_title">कस्टम सिलेक्ट मेन्यू</string>
-    <string name="custom_select_menus_summary">\"&lt;select&gt;\" ड्रॉपडाउन के लिए WebView के डिफ़ॉल्ट की जगह Clint Browser का कस्टम पिकर इस्तेमाल करें।</string>
+    <string name="custom_select_menus_summary">\"&lt;select&gt;\" ड्रॉपडाउन के लिए WebView के डिफ़ॉल्ट की जगह Joyboy का कस्टम पिकर इस्तेमाल करें।</string>
     <string name="custom_js_dialogs_title">कस्टम JavaScript डायलॉग</string>
-    <string name="custom_js_dialogs_summary">alert(), confirm() और prompt() के लिए WebView के डिफ़ॉल्ट की जगह Clint Browser के कस्टम डायलॉग इस्तेमाल करें।</string>
+    <string name="custom_js_dialogs_summary">alert(), confirm() और prompt() के लिए WebView के डिफ़ॉल्ट की जगह Joyboy के कस्टम डायलॉग इस्तेमाल करें।</string>
     <string name="js_dialog_title">%1$s का कहना है</string>
     <string name="js_before_unload_title">साइट छोड़ें?</string>
     <string name="js_before_unload_message">आपके किए गए बदलाव शायद सेव न हों।</string>
@@ -218,9 +218,9 @@
     <string name="ssl_error_date_invalid">सर्टिफ़िकेट की तारीखें अमान्य हैं।</string>
     <string name="ssl_error_invalid">सर्टिफ़िकेट अमान्य है।</string>
     <string name="custom_http_auth_title">कस्टम लॉगिन डायलॉग</string>
-    <string name="custom_http_auth_summary">जब कोई वेबसाइट यूज़रनेम और पासवर्ड मांगे, तो Clint Browser का साइन-इन डायलॉग इस्तेमाल करें। बंद होने पर ऐसी साइटें लोड नहीं होंगी।</string>
+    <string name="custom_http_auth_summary">जब कोई वेबसाइट यूज़रनेम और पासवर्ड मांगे, तो Joyboy का साइन-इन डायलॉग इस्तेमाल करें। बंद होने पर ऐसी साइटें लोड नहीं होंगी।</string>
     <string name="custom_ssl_warnings_title">कस्टम सुरक्षा चेतावनियां</string>
-    <string name="custom_ssl_warnings_summary">जब किसी वेबसाइट के सुरक्षा सर्टिफ़िकेट में कोई गड़बड़ी हो, तो Clint Browser की चेतावनी दिखाएं और आगे बढ़ने का विकल्प दें। बंद होने पर ऐसी साइटें ब्लॉक कर दी जाती हैं।</string>
+    <string name="custom_ssl_warnings_summary">जब किसी वेबसाइट के सुरक्षा सर्टिफ़िकेट में कोई गड़बड़ी हो, तो Joyboy की चेतावनी दिखाएं और आगे बढ़ने का विकल्प दें। बंद होने पर ऐसी साइटें ब्लॉक कर दी जाती हैं।</string>
     <string name="date_time_picker_select_date">तारीख चुनें</string>
     <string name="date_time_picker_select_time">समय चुनें</string>
     <string name="date_time_picker_select_month">महीना चुनें</string>
@@ -233,9 +233,9 @@
     <string name="date_time_picker_previous_year">पिछला साल</string>
     <string name="date_time_picker_next_year">अगला साल</string>
     <string name="custom_date_time_pickers_title">कस्टम तारीख और समय पिकर</string>
-    <string name="custom_date_time_pickers_summary">तारीख, समय, महीने और हफ़्ते वाले फ़ील्ड के लिए WebView के डिफ़ॉल्ट की जगह Clint Browser के कस्टम पिकर इस्तेमाल करें।</string>
+    <string name="custom_date_time_pickers_summary">तारीख, समय, महीने और हफ़्ते वाले फ़ील्ड के लिए WebView के डिफ़ॉल्ट की जगह Joyboy के कस्टम पिकर इस्तेमाल करें।</string>
     <string name="custom_color_picker_title">कस्टम रंग पिकर</string>
-    <string name="custom_color_picker_summary">रंग वाले फ़ील्ड के लिए WebView के डिफ़ॉल्ट की जगह Clint Browser का कस्टम रंग पिकर इस्तेमाल करें।</string>
+    <string name="custom_color_picker_summary">रंग वाले फ़ील्ड के लिए WebView के डिफ़ॉल्ट की जगह Joyboy का कस्टम रंग पिकर इस्तेमाल करें।</string>
     <string name="color_picker_select_color">रंग चुनें</string>
     <string name="color_picker_brightness">चमक</string>
     <string name="color_picker_hex_label">हेक्स कोड</string>
@@ -244,7 +244,7 @@
     <string name="incognito_search_history_summary">गुप्त मोड में ब्राउज़ करते समय सेव किए गए सर्च इतिहास को सुझावों में शामिल करें</string>
     <string name="privacy_settings_summary">कुकी, ट्रैकिंग से सुरक्षा, सिर्फ़ HTTPS, ऐप लॉक और ऑटोफ़िल</string>
     <string name="remember_browsing_mode_title">ब्राउज़िंग मोड याद रखें</string>
-    <string name="remember_browsing_mode_summary">Clint को उसी मोड में दोबारा खोलें जो आपने आखिरी बार इस्तेमाल किया था, चाहे गुप्त हो या सामान्य</string>
+    <string name="remember_browsing_mode_summary">Joyboy को उसी मोड में दोबारा खोलें जो आपने आखिरी बार इस्तेमाल किया था, चाहे गुप्त हो या सामान्य</string>
     <string name="incognito_notification_channel_name">गुप्त टैब</string>
     <string name="incognito_notification_channel_desc">गुप्त टैब खुले रहने पर दिखता है, ताकि आप एक टैप में सभी को बंद कर सकें</string>
     <string name="incognito_notification_title">गुप्त टैब खुले हैं</string>
@@ -349,7 +349,7 @@
     <string name="suggestions_api_custom_desc">अपना सुझाव API जोड़ें</string>
     <string name="suggestions_api_off">बंद</string>
     <string name="suggestions_api_off_desc">वेब से कोई सुझाव नहीं</string>
-    <string name="suggestions_google_warning_message">सर्च करते समय आप जो भी अक्षर टाइप करेंगे, वह Google को मिलेगा और आपके खाते या IP पते से जोड़ा जाएगा। Clint Browser इसे रोक नहीं सकता।\n\nबेहतर निजता के लिए DuckDuckGo ही इस्तेमाल करते रहें।</string>
+    <string name="suggestions_google_warning_message">सर्च करते समय आप जो भी अक्षर टाइप करेंगे, वह Google को मिलेगा और आपके खाते या IP पते से जोड़ा जाएगा। Joyboy इसे रोक नहीं सकता।\n\nबेहतर निजता के लिए DuckDuckGo ही इस्तेमाल करते रहें।</string>
     <string name="custom_search_suggestions_api_dialog_title">कस्टम सर्च सुझाव API</string>
     <string name="custom_search_suggestions_api_name_hint">नाम</string>
     <string name="custom_search_suggestions_api_name_required">नाम डालना ज़रूरी है</string>
@@ -364,7 +364,7 @@
     <string name="js_warning_message">ऐप की कई सुविधाएं JavaScript पर निर्भर हैं, जैसे वेब सूचनाएं, डेस्कटॉप मोड और रीडर मोड। वेबसाइटें भी ठीक से काम करना बंद कर सकती हैं या गलत तरीके से दिख सकती हैं।\n\nक्या आप वाकई इसे बंद करना चाहते हैं?</string>
     <string name="action_turn_off_anyway">फिर भी बंद करें</string>
     <string name="google_warning_title">निजता सूचना</string>
-    <string name="google_warning_message">Google आपका सर्च डेटा इकट्ठा करेगा और उसे आपके खाते या IP पते से जोड़ेगा। Clint Browser इसे रोक नहीं सकता।\n\nबेहतर निजता के लिए DuckDuckGo या Brave इस्तेमाल करने पर विचार करें।</string>
+    <string name="google_warning_message">Google आपका सर्च डेटा इकट्ठा करेगा और उसे आपके खाते या IP पते से जोड़ेगा। Joyboy इसे रोक नहीं सकता।\n\nबेहतर निजता के लिए DuckDuckGo या Brave इस्तेमाल करने पर विचार करें।</string>
     <string name="use_google_anyway">फिर भी Google इस्तेमाल करें</string>
     <string name="choose_another">दूसरा चुनें</string>
     <string name="new_tab">नया टैब</string>
@@ -381,7 +381,7 @@
     <string name="about_section_license">लाइसेंस</string>
     <string name="about_section_repository">सोर्स कोड</string>
     <string name="about_created_by">निर्माता</string>
-    <string name="about_description">एक ओपन सोर्स Android ब्राउज़र, जिसका कोई अलग बैकएंड नहीं है। इसमें आम ब्राउज़र वाली ढेरों सुविधाएं हैं और साथ ही Material 3 पर बना आधुनिक इंटरफ़ेस भी।\n\nहम आपकी निजता का सम्मान करते हैं, इसलिए यह ऐप किसी भी तरह का डेटा इकट्ठा नहीं करता। हम यह भी नहीं गिनते कि कितने लोग इसे इस्तेमाल कर रहे हैं। हम बिल्कुल भी डेटा इकट्ठा नहीं करते।\n\nClint का मकसद एक ऐसा Android ब्राउज़र बनाना है जो ज़्यादा काम करे, देखने में अच्छा लगे और जिसे अपनी पसंद के मुताबिक बदला जा सके, वह भी बिना विज्ञापनों और बिना पेवॉल के। Clint Browser पूरी तरह मुफ़्त है।</string>
+    <string name="about_description">एक ओपन सोर्स Android ब्राउज़र, जिसका कोई अलग बैकएंड नहीं है। इसमें आम ब्राउज़र वाली ढेरों सुविधाएं हैं और साथ ही Material 3 पर बना आधुनिक इंटरफ़ेस भी।\n\nहम आपकी निजता का सम्मान करते हैं, इसलिए यह ऐप किसी भी तरह का डेटा इकट्ठा नहीं करता। हम यह भी नहीं गिनते कि कितने लोग इसे इस्तेमाल कर रहे हैं। हम बिल्कुल भी डेटा इकट्ठा नहीं करते।\n\nJoyboy का मकसद एक ऐसा Android ब्राउज़र बनाना है जो ज़्यादा काम करे, देखने में अच्छा लगे और जिसे अपनी पसंद के मुताबिक बदला जा सके, वह भी बिना विज्ञापनों और बिना पेवॉल के। Joyboy पूरी तरह मुफ़्त है।</string>
     <string name="about_version_info">वर्शन: %1$s (बिल्ड %2$d)\nडिवाइस आर्किटेक्चर: %3$s</string>
     <string name="about_license_text">इस प्रोजेक्ट का सोर्स कोड GNU General Public License v3.0 (GPLv3) के तहत लाइसेंस किया गया है।\n\n\"Clint\" और \"Clint Browser\" नाम, लोगो, स्क्रीनशॉट और इनसे जुड़े सभी ब्रैंडिंग एसेट लेखक के ट्रेडमार्क या मालिकाना एसेट हैं और GPL के तहत लाइसेंस नहीं किए गए हैं। इन एसेट को इस्तेमाल करने के लिए लेखक की साफ़ अनुमति ज़रूरी है।</string>
     <string name="about_license_link_label">GPL v3.0 लाइसेंस देखें ↗</string>
@@ -390,10 +390,10 @@
     <string name="about_section_keep_android_open">KEEP ANDROID OPEN</string>
     <string name="about_keep_android_open_text">Google डेवलपर की पहचान की पुष्टि को अनिवार्य बना रहा है। इससे Android पर साइडलोडिंग और इस जैसे स्वतंत्र ऐप के इकोसिस्टम को खतरा है। ज़्यादा जानें और अपनी आवाज़ उठाएं।</string>
     <string name="about_keep_android_open_url">keepandroidopen.org ↗</string>
-    <string name="support_clint_title">Clint Browser को सपोर्ट करें</string>
-    <string name="support_clint_summary">Clint Browser को हमेशा मुफ़्त बनाए रखने में मदद करें। Clint Browser के डेवलपर को दान देने पर विचार करें।</string>
+    <string name="support_clint_title">Joyboy को सपोर्ट करें</string>
+    <string name="support_clint_summary">Joyboy को हमेशा मुफ़्त बनाए रखने में मदद करें। Joyboy के डेवलपर को दान देने पर विचार करें।</string>
     <string name="support_clint_view_supporters_title">मौजूदा सपोर्टर देखें</string>
-    <string name="support_clint_view_supporters_summary">उन सभी लोगों को देखें जिन्होंने Clint Browser के डेवलपमेंट में मदद की है</string>
+    <string name="support_clint_view_supporters_summary">उन सभी लोगों को देखें जिन्होंने Joyboy के डेवलपमेंट में मदद की है</string>
     <string name="support_clint_markdown">## Clint को हमेशा मुफ़्त बनाए रखने में मदद करें 💜\n\nClint एक स्वतंत्र, ओपन-सोर्स प्रोजेक्ट है जिसे एक ही डेवलपर ने बनाया है। उनका मानना है कि हर किसी को बिना विज्ञापनों, पेवॉल या लॉक की गई सुविधाओं के, अपनी पसंद के मुताबिक ब्राउज़िंग का अनुभव मिलना चाहिए।\n\nआपका दान आगे के डेवलपमेंट, रखरखाव और भविष्य के सुधारों में मदद करता है। हर योगदान, चाहे कितना भी छोटा हो, बहुत मायने रखता है और Clint को आगे बढ़ाता है।\n\nClint हमेशा मुफ़्त रहेगा। इस सफ़र का हिस्सा बनने के लिए धन्यवाद। 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">डिफ़ॉल्ट ब्राउज़र</string>
     <string name="default_browser_none">कोई नहीं</string>
@@ -501,7 +501,7 @@
     <string name="download_manager_title">डाउनलोड मैनेजर</string>
     <string name="download_manager_summary">चुनें कि नए डाउनलोड कौन-सा ऐप संभाले</string>
     <string name="download_manager_dialog_title">डाउनलोड मैनेजर चुनें</string>
-    <string name="download_manager_option_clint">Clint (डिफ़ॉल्ट)</string>
+    <string name="download_manager_option_clint">Joyboy (डिफ़ॉल्ट)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
@@ -631,7 +631,7 @@
     <string name="download_appearance_notif_live_title">लाइव अपडेट</string>
     <string name="download_appearance_notif_live_summary">चल रहे डाउनलोड को स्टेटस बार, लॉक स्क्रीन या आइलैंड पर लाइव अपडेट के रूप में दिखाएं</string>
     <string name="download_appearance_notif_live_blocked_title">सिस्टम सेटिंग में अनुमति दें</string>
-    <string name="download_appearance_notif_live_blocked_summary">Android ने Clint के लाइव अपडेट रोक रखे हैं। सेटिंग खोलने के लिए टैप करें</string>
+    <string name="download_appearance_notif_live_blocked_summary">Android ने Joyboy के लाइव अपडेट रोक रखे हैं। सेटिंग खोलने के लिए टैप करें</string>
     <string name="download_dialog_ui_title">इंटरफ़ेस</string>
     <string name="download_dialog_ui_standard">सामान्य</string>
     <string name="download_dialog_ui_standard_desc">सेक्शन के शीर्षक और जानकारी के साथ खुला-खुला लेआउट</string>
@@ -694,7 +694,7 @@
     <string name="crash_copy">क्रैश रिपोर्ट कॉपी करें</string>
     <string name="crash_delete">रिपोर्ट मिटाएं</string>
     <string name="crash_report_title">बग रिपोर्ट करें</string>
-    <string name="crash_report_instructions">GitHub पर बग रिपोर्ट करके Clint Browser को बेहतर बनाने में मदद करें। कोई भी डेटा अपने-आप नहीं भेजा जाता — क्या शेयर करना है, यह आप तय करते हैं।</string>
+    <string name="crash_report_instructions">GitHub पर बग रिपोर्ट करके Joyboy को बेहतर बनाने में मदद करें। कोई भी डेटा अपने-आप नहीं भेजा जाता — क्या शेयर करना है, यह आप तय करते हैं।</string>
     <string name="crash_steps_title">रिपोर्ट कैसे करें</string>
     <string name="crash_step_reproduce">क्रैश या बग को दोबारा करके देखें</string>
     <string name="crash_step_expand">क्रैश एंट्री खोलकर उसे बड़ा करें</string>
@@ -711,13 +711,13 @@
     <string name="about_contact_email">jhaiian@proton.me</string>
     <string name="about_section_contributors">योगदानकर्ता</string>
     <string name="about_section_more_apps">डेवलपर के और ऐप्स</string>
-    <string name="about_app_clint_gecko">Clint Gecko</string>
+    <string name="about_app_clint_gecko">Joyboy Gecko</string>
     <string name="about_app_clint_gecko_summary">Firefox पर आधारित Android ब्राउज़र, जिसमें ADM, मीडिया कैप्चर और एक्सटेंशन की सुविधा है.</string>
     <string name="about_app_kate">Kate</string>
     <string name="about_app_kate_summary">ओपन-सोर्स लोकल म्यूज़िक प्लेयर, जिसमें सिंक्ड लिरिक्स और मनचाहे थीम की सुविधा है.</string>
     <string name="about_app_lucky">Lucky</string>
     <string name="about_app_lucky_summary">Rust में बना Android वीडियो प्लेयर, जिसमें मोशन इंटरपोलेशन की सुविधा है.</string>
-    <string name="about_contributors_text">Clint Browser में योगदान देने वाले सभी लोगों की पूरी सूची देखें।</string>
+    <string name="about_contributors_text">Joyboy में योगदान देने वाले सभी लोगों की पूरी सूची देखें।</string>
     <string name="about_contributors_link">Contributors.md ↗</string>
     <string name="about_section_libraries">इस्तेमाल की गई लाइब्रेरी</string>
     <string name="about_library_androidx_label">Google की AndroidX</string>
@@ -969,7 +969,7 @@
     <string name="download_storage_permission_denied_message">स्टोरेज के ऐक्सेस के बिना डाउनलोड आपके Downloads फ़ोल्डर में सेव नहीं हो सकते। आप ऐप सेटिंग में इसकी अनुमति दे सकते हैं या डाउनलोड सेटिंग में कोई दूसरा डाउनलोड फ़ोल्डर चुन सकते हैं।</string>
     <string name="voice_search">बोलकर खोजें</string>
     <string name="voice_search_permission_title">माइक्रोफ़ोन का ऐक्सेस</string>
-    <string name="voice_search_permission_message">बोलकर खोजने के लिए Clint Browser को माइक्रोफ़ोन का ऐक्सेस चाहिए।</string>
+    <string name="voice_search_permission_message">बोलकर खोजने के लिए Joyboy को माइक्रोफ़ोन का ऐक्सेस चाहिए।</string>
     <string name="voice_search_not_available">इस डिवाइस पर बोलकर खोजने की सुविधा उपलब्ध नहीं है</string>
 
     <string name="toast_downloading">%1$s डाउनलोड हो रहा है</string>
@@ -980,7 +980,7 @@
     <string name="install_apk_dialog_message">क्या आप \"%1$s\" इंस्टॉल करना चाहते हैं?\n\nसिर्फ़ भरोसेमंद स्रोतों से मिले APK ही इंस्टॉल करें।</string>
     <string name="install_apk_dialog_confirm">इंस्टॉल करें</string>
     <string name="install_apk_permission_title">अनुमति ज़रूरी है</string>
-    <string name="install_apk_permission_message">APK फ़ाइलें इंस्टॉल करने के लिए Clint Browser को अनजान ऐप इंस्टॉल करने की अनुमति चाहिए। इसे चालू करने के लिए आपको सेटिंग पर ले जाया जाएगा।</string>
+    <string name="install_apk_permission_message">APK फ़ाइलें इंस्टॉल करने के लिए Joyboy को अनजान ऐप इंस्टॉल करने की अनुमति चाहिए। इसे चालू करने के लिए आपको सेटिंग पर ले जाया जाएगा।</string>
 
     <string name="restart_required_title">रीस्टार्ट करना ज़रूरी है</string>
     <string name="restart_required_message">यह बदलाव लागू करने के लिए ऐप को रीस्टार्ट करना होगा।</string>
@@ -1000,7 +1000,7 @@
     <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s डाउनलोड हुआ</string>
     <string name="update_up_to_date_title">आपका ऐप अप-टू-डेट है</string>
-    <string name="update_up_to_date_message">Clint Browser का सबसे नया वर्शन चल रहा है।</string>
+    <string name="update_up_to_date_message">Joyboy का सबसे नया वर्शन चल रहा है।</string>
     <string name="update_check_failed_title">अपडेट की जांच नहीं हो सकी</string>
     <string name="update_check_failed_message">अपडेट सर्वर तक नहीं पहुंचा जा सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।</string>
 
@@ -1012,7 +1012,7 @@
     <string name="download_info_with_time">%1$s  •  %2$s</string>
     <string name="download_error_unknown">अनजान गड़बड़ी</string>
     <string name="download_error_playlist_unavailable">वीडियो प्लेलिस्ट नहीं मिल सकी। हो सकता है कि इसकी समय-सीमा खत्म हो गई हो — मीडिया को फिर से पहचानकर देखें।</string>
-    <string name="download_error_stream_encryption_unsupported">यह स्ट्रीम %1$s एन्क्रिप्शन इस्तेमाल करती है, जिसे Clint डिक्रिप्ट नहीं कर सकता।</string>
+    <string name="download_error_stream_encryption_unsupported">यह स्ट्रीम %1$s एन्क्रिप्शन इस्तेमाल करती है, जिसे Joyboy डिक्रिप्ट नहीं कर सकता।</string>
     <string name="download_error_stream_key_unavailable">इस स्ट्रीम को डिक्रिप्ट करने के लिए ज़रूरी की नहीं मिल सकी। हो सकता है कि इसकी समय-सीमा खत्म हो गई हो — मीडिया को फिर से पहचानकर देखें।</string>
     <string name="download_error_link_expired">रुके रहने के दौरान डाउनलोड लिंक की समय-सीमा खत्म हो गई। नया लिंक पाने के लिए डाउनलोड फिर से शुरू करें।</string>
     <string name="download_error_connection_stalled">कनेक्शन अटक गया: सर्वर ने डेटा भेजना बंद कर दिया</string>
@@ -1043,7 +1043,7 @@
     <string name="download_eta_minutes">%1$d मि॰ %2$d से॰</string>
     <string name="download_eta_minutes_only">%1$d मि.</string>
     <string name="download_eta_hours">%1$d घं॰ %2$d मि॰</string>
-    <string name="download_notification_channel_name">Clint डाउनलोड</string>
+    <string name="download_notification_channel_name">Joyboy डाउनलोड</string>
     <string name="download_notification_channel_desc">फ़ाइल डाउनलोड की प्रगति</string>
     <string name="download_event_notification_channel_name">डाउनलोड अलर्ट</string>
     <string name="download_event_notification_channel_desc">पूरे हुए, फ़ेल हुए और फिर से कोशिश किए जा रहे डाउनलोड की सूचनाएं</string>
@@ -1071,7 +1071,7 @@
     <string name="download_concurrent_segments_title">एक साथ सेगमेंट</string>
     <string name="download_concurrent_segments_desc">HLS या DASH स्ट्रीम कैप्चर करते समय एक साथ ज़्यादा से ज़्यादा कितने वीडियो/ऑडियो सेगमेंट डाउनलोड हों। इंजन स्पीड के हिसाब से इसे इस सीमा तक अपने-आप बदलता रहता है।</string>
     <string name="download_setting_auto">अपने-आप</string>
-    <string name="download_setting_auto_hint">\"अपने-आप\" के लिए स्लाइडर को पूरा दाईं ओर ले जाएं, फिर Clint डाउनलोड के दौरान इसे खुद ही बदलता रहेगा।</string>
+    <string name="download_setting_auto_hint">\"अपने-आप\" के लिए स्लाइडर को पूरा दाईं ओर ले जाएं, फिर Joyboy डाउनलोड के दौरान इसे खुद ही बदलता रहेगा।</string>
     <string name="downloads_setting_auto_value">अपने-आप · %1$s</string>
     <string name="download_response_failed">यह फ़ाइल सेव नहीं हो सकी</string>
     <string name="download_section_speed_limit">स्पीड लिमिट</string>
@@ -1095,7 +1095,7 @@
     <string name="download_resumable_no">फिर से शुरू हो सकता है: नहीं</string>
 
     <string name="setup_default_browser_title">डिफ़ॉल्ट ब्राउज़र</string>
-    <string name="setup_default_browser_description">Clint Browser को अपना डिफ़ॉल्ट ब्राउज़र बनाएं, ताकि दूसरे ऐप के लिंक अपने-आप यहीं खुलें। यह पूरी तरह आपकी मर्ज़ी है, आप इसे कभी भी डिवाइस की सेटिंग में बदल सकते हैं।</string>
+    <string name="setup_default_browser_description">Joyboy को अपना डिफ़ॉल्ट ब्राउज़र बनाएं, ताकि दूसरे ऐप के लिंक अपने-आप यहीं खुलें। यह पूरी तरह आपकी मर्ज़ी है, आप इसे कभी भी डिवाइस की सेटिंग में बदल सकते हैं।</string>
     <string name="setup_default_browser_set_button">डिफ़ॉल्ट ब्राउज़र बनाएं</string>
 
     <string name="document_viewer_error">दस्तावेज़ लोड नहीं हो सका।\nअपना कनेक्शन जांचें और फिर से कोशिश करें।</string>
@@ -1214,7 +1214,7 @@
     <string name="accent_copper_desc">पूरे इंटरफ़ेस में धातु जैसे फीके लाल-भूरे शेड</string>
     <string name="pref_surface_intensity_title">सतह के रंग की गहराई</string>
     <string name="pref_app_icon_title">ऐप आइकन</string>
-    <string name="pref_app_icon_summary">चुनें कि होम स्क्रीन पर Clint कैसा दिखे</string>
+    <string name="pref_app_icon_summary">चुनें कि होम स्क्रीन पर Joyboy कैसा दिखे</string>
     <string name="app_icon_dialog_note">नया आइकन दिखने में लॉन्चर को कुछ सेकंड लग सकते हैं। कुछ लॉन्चर होम स्क्रीन से पुराना शॉर्टकट भी हटा देते हैं, ऐसे में आपको उसे दोबारा जोड़ना पड़ सकता है।</string>
     <string name="app_icon_classic">क्लासिक</string>
     <string name="app_icon_daylight">दिन का उजाला</string>
@@ -1241,7 +1241,7 @@
     <string name="surface_intensity_amoled_no_tint_dark_desc">एकदम काली सतहें, सिर्फ़ बटन और आइकॉन एक्सेंट रंग में</string>
     <string name="surface_intensity_amoled_no_tint_light_desc">एकदम सफ़ेद सतहें, सिर्फ़ बटन और आइकॉन एक्सेंट रंग में</string>
     <string name="pref_misc_title">अन्य</string>
-    <string name="pref_misc_summary">Clint को अपना डिफ़ॉल्ट ब्राउज़र बनाएं या सेटअप विज़र्ड फिर से चलाएं</string>
+    <string name="pref_misc_summary">Joyboy को अपना डिफ़ॉल्ट ब्राउज़र बनाएं या सेटअप विज़र्ड फिर से चलाएं</string>
     <string name="pref_rerun_setup_title">सेटअप विज़र्ड फिर से चलाएं</string>
     <string name="pref_rerun_setup_summary">शुरुआती सेटअप फिर से शुरू करें</string>
     <string name="rerun_setup_confirm_title">सेटअप विज़र्ड फिर से चलाएं?</string>
@@ -1268,7 +1268,7 @@
     <string name="setup_terms_continue">सहमत हैं और जारी रखें</string>
 
     <string name="setup_restore_title">बैकअप से वापस लाएं</string>
-    <string name="setup_restore_subtitle">क्या आपके पास Clint Browser का बैकअप है? अपनी सेटिंग और डेटा वापस पाने के लिए इसे अभी रीस्टोर करें या नए सिरे से सेटअप करने के लिए इसे छोड़ दें।</string>
+    <string name="setup_restore_subtitle">क्या आपके पास Joyboy का बैकअप है? अपनी सेटिंग और डेटा वापस पाने के लिए इसे अभी रीस्टोर करें या नए सिरे से सेटअप करने के लिए इसे छोड़ दें।</string>
     <string name="setup_restore_card_desc">अपने डिवाइस से कोई .clintbackup फ़ाइल चुनें</string>
     <string name="setup_restore_button">बैकअप रीस्टोर करें</string>
     <string name="setup_next">आगे</string>
@@ -1483,11 +1483,11 @@
     <string name="about_section_legal">कानूनी</string>
     <string name="about_legal_view">देखें</string>
     <string name="about_section_community">कम्युनिटी</string>
-    <string name="about_community_discord_text">सुझाव देने, बग रिपोर्ट करने और दूसरे यूज़र से जुड़ने के लिए Discord और Reddit पर Clint Browser की आधिकारिक कम्युनिटी से जुड़ें।</string>
+    <string name="about_community_discord_text">सुझाव देने, बग रिपोर्ट करने और दूसरे यूज़र से जुड़ने के लिए Discord और Reddit पर Joyboy की आधिकारिक कम्युनिटी से जुड़ें।</string>
     <string name="about_community_discord_label">Discord</string>
     <string name="about_community_discord_url">discord.gg/4kUe4yPQ32</string>
     <string name="about_community_reddit_label">Reddit</string>
-    <string name="about_community_reddit_url">reddit.com/r/ClintBrowser</string>
+    <string name="about_community_reddit_url">reddit.com/r/JoyboyBrowser</string>
     <string name="about_contact_email_label">ईमेल</string>
 
 
@@ -1509,7 +1509,7 @@
     <string name="back_return_home_title">बैक से होम पेज पर जाएँ</string>
     <string name="back_return_home_summary">पिछला पेज न होने पर, बैक दबाने से ब्राउज़र बंद होने के बजाय होम पेज खुलता है</string>
     <string name="exit_dialog_title">बाहर निकलें?</string>
-    <string name="exit_dialog_message">क्या आप वाकई Clint Browser से बाहर निकलना चाहते हैं?</string>
+    <string name="exit_dialog_message">क्या आप वाकई Joyboy से बाहर निकलना चाहते हैं?</string>
     <string name="exit_dialog_confirm">बाहर निकलें</string>
 
     <string name="image_open_in_new_tab">इमेज नए टैब में खोलें</string>
@@ -1730,7 +1730,7 @@
     <string name="site_info_site_settings_desc">सभी वेबसाइटों की अनुमतियां मैनेज करें</string>
 
     <string name="battery_opt_rationale_title">बैकग्राउंड में डाउनलोड की अनुमति दें</string>
-    <string name="battery_opt_rationale_message">दूसरे ऐप पर जाने के बाद भी डाउनलोड चलते रहें, इसके लिए Clint Browser को बैटरी ऑप्टिमाइज़ेशन अनदेखा करने की अनुमति दें। इसके बिना, ऐप के बैकग्राउंड में रहने पर सिस्टम चल रहे डाउनलोड को रोक या रद्द कर सकता है।</string>
+    <string name="battery_opt_rationale_message">दूसरे ऐप पर जाने के बाद भी डाउनलोड चलते रहें, इसके लिए Joyboy को बैटरी ऑप्टिमाइज़ेशन अनदेखा करने की अनुमति दें। इसके बिना, ऐप के बैकग्राउंड में रहने पर सिस्टम चल रहे डाउनलोड को रोक या रद्द कर सकता है।</string>
     <string name="download_metered_warning_title">मीटर्ड नेटवर्क मिला</string>
     <string name="download_metered_warning_message">\"सिर्फ़ अनमीटर्ड नेटवर्क पर\" चालू है, लेकिन आप मीटर्ड नेटवर्क से जुड़े हैं। क्या आप यह फ़ाइल मीटर्ड नेटवर्क पर डाउनलोड करना चाहते हैं?</string>
     <string name="action_download_anyway">फिर भी डाउनलोड करें</string>
@@ -1741,7 +1741,7 @@
     <string name="download_conflict_update_link">लिंक अपडेट करें</string>
     <string name="download_already_active_title">पहले से डाउनलोड हो रहा है</string>
     <string name="download_already_active_message">\"%1$s\" पहले से डाउनलोड हो रहा है। क्या इसे अलग फ़ाइल के तौर पर फिर से डाउनलोड करें?</string>
-    <string name="download_foreground_notification_title">Clint डाउनलोड</string>
+    <string name="download_foreground_notification_title">Joyboy डाउनलोड</string>
     <string name="download_foreground_notification_text">डाउनलोड बैकग्राउंड में चल रहे हैं</string>
     <plurals name="download_notification_group_summary">
         <item quantity="one">%1$d डाउनलोड चल रहा है</item>
@@ -1882,7 +1882,7 @@
     <string name="network_restart_engine_title">ब्राउज़र इंजन रीस्टार्ट करें</string>
     <string name="network_restart_engine_summary">ऑफ़लाइन अटके पेज ठीक करता है। आपके टैब वापस खुल जाएंगे</string>
     <string name="network_restart_confirm_title">ब्राउज़र इंजन रीस्टार्ट करें?</string>
-    <string name="network_restart_confirm_message">Clint रीस्टार्ट होगा और आपके टैब वापस खोल देगा। गुप्त टैब, डाउनलोड या बैकग्राउंड प्लेबैक चालू होने पर ऐसा नहीं होगा।</string>
+    <string name="network_restart_confirm_message">Joyboy रीस्टार्ट होगा और आपके टैब वापस खोल देगा। गुप्त टैब, डाउनलोड या बैकग्राउंड प्लेबैक चालू होने पर ऐसा नहीं होगा।</string>
     <string name="network_restart_blocked">गुप्त टैब, डाउनलोड या बैकग्राउंड प्लेबैक चालू होने पर ब्राउज़र इंजन रीस्टार्ट नहीं किया जा सकता</string>
 
     <string name="quiver_guard">Quiver Guard</string>
@@ -2156,9 +2156,9 @@
     <string name="restore_action_continue">जारी रखें</string>
 
     <string name="restore_invalid_title">अमान्य बैकअप फ़ाइल</string>
-    <string name="restore_invalid_message">यह फ़ाइल Clint Browser का समर्थित बैकअप नहीं है या खराब हो गई है।</string>
+    <string name="restore_invalid_message">यह फ़ाइल Joyboy का समर्थित बैकअप नहीं है या खराब हो गई है।</string>
     <string name="restore_unsupported_title">बैकअप का वर्शन समर्थित नहीं है</string>
-    <string name="restore_unsupported_message">यह बैकअप Clint Browser के नए वर्शन से बनाया गया था और यहां रीस्टोर नहीं किया जा सकता।</string>
+    <string name="restore_unsupported_message">यह बैकअप Joyboy के नए वर्शन से बनाया गया था और यहां रीस्टोर नहीं किया जा सकता।</string>
     <string name="restore_generic_error_title">बैकअप नहीं खुल सका</string>
     <string name="restore_generic_error_message">बैकअप फ़ाइल पढ़ते समय कुछ गड़बड़ी हो गई।</string>
 
@@ -2169,7 +2169,7 @@
     <string name="restore_confirm_message">रीस्टोर करने पर चुनी गई कैटगरी का आपका मौजूदा डेटा बदल जाएगा। इसे पहले जैसा नहीं किया जा सकता।</string>
 
     <string name="restore_result_success_title">रीस्टोर पूरा हुआ</string>
-    <string name="restore_result_success_message">आपका डेटा रीस्टोर हो गया है। बदलाव लागू करने के लिए Clint Browser को रीस्टार्ट करना होगा।</string>
+    <string name="restore_result_success_message">आपका डेटा रीस्टोर हो गया है। बदलाव लागू करने के लिए Joyboy को रीस्टार्ट करना होगा।</string>
     <string name="restore_result_partial_note">इस बैकअप में नहीं मिला: %1$s</string>
     <string name="restore_result_error_title">रीस्टोर नहीं हो सका</string>
     <string name="restore_result_error_message">आपका डेटा रीस्टोर करते समय कुछ गड़बड़ी हो गई।</string>
@@ -2452,7 +2452,7 @@
     <string name="open_in_app_mode_open_desc">बिना पूछे लिंक उनके ऐप में खोलें</string>
     <string name="open_in_app_dont_ask_again">मुझसे दोबारा न पूछें</string>
     <string name="homepage_title">होमपेज</string>
-    <string name="homepage_clint">Clint होमपेज</string>
+    <string name="homepage_clint">Joyboy होमपेज</string>
     <string name="homepage_clint_desc">आपके पसंदीदा और शॉर्टकट के साथ एक साफ़-सुथरा शुरुआती पेज</string>
     <string name="homepage_search_engine">सर्च इंजन का होमपेज</string>
     <string name="homepage_search_engine_desc">आपके चुने हुए सर्च इंजन का होमपेज खोलें</string>
@@ -2476,13 +2476,13 @@
     <string name="homepage_image_full_brightness_title">इमेज पूरी चमक में</string>
     <string name="homepage_image_full_brightness_summary">अपनी फ़ोटो बिना धुंधली परत के, जैसी है वैसी ही दिखाएँ</string>
     <string name="homepage_show_favorites_title">पसंदीदा दिखाएं</string>
-    <string name="homepage_show_favorites_summary">Clint Browser के होमपेज पर आपकी पिन की गई साइटें और फ़ोल्डर दिखाएं</string>
+    <string name="homepage_show_favorites_summary">Joyboy के होमपेज पर आपकी पिन की गई साइटें और फ़ोल्डर दिखाएं</string>
     <string name="homepage_show_quick_actions_title">झटपट कार्रवाइयां दिखाएं</string>
-    <string name="homepage_show_quick_actions_summary">Clint Browser के होमपेज पर अपने क्विक एक्शन बटन दिखाएं</string>
+    <string name="homepage_show_quick_actions_summary">Joyboy के होमपेज पर अपने क्विक एक्शन बटन दिखाएं</string>
     <string name="homepage_show_recent_title">हाल में देखी गई साइटें दिखाएं</string>
-    <string name="homepage_show_recent_summary">Clint Browser के होमपेज पर हाल ही में देखी गई साइटें दिखाएं</string>
+    <string name="homepage_show_recent_summary">Joyboy के होमपेज पर हाल ही में देखी गई साइटें दिखाएं</string>
     <string name="homepage_center_content_title">कॉन्टेंट बीच में रखें</string>
-    <string name="homepage_center_content_summary">Clint Browser के होमपेज का कॉन्टेंट स्क्रीन पर ऊपर-नीचे से बीच में रखें</string>
+    <string name="homepage_center_content_summary">Joyboy के होमपेज का कॉन्टेंट स्क्रीन पर ऊपर-नीचे से बीच में रखें</string>
     <string name="homepage_image_error">यह इमेज इस्तेमाल नहीं हो सकी। कृपया कोई दूसरी इमेज चुनें।</string>
     <string name="homepage_section_header">हेडर</string>
     <string name="homepage_section_shortcuts">शॉर्टकट और स्टाइल</string>
@@ -2640,7 +2640,7 @@
     <string name="custom_themes_intro">हर रंग खुद चुनकर एक थीम बनाएं। हर थीम में एक लाइट और एक डार्क पैलेट होता है, और आपकी ऐप थीम से मेल खाने वाला पैलेट इस्तेमाल होता है।</string>
     <string name="custom_theme_create">थीम बनाएं</string>
     <string name="custom_theme_empty_title">अभी कोई कस्टम थीम नहीं है</string>
-    <string name="custom_theme_empty_message">अपनी पहली थीम बनाएं और Clint Browser को ठीक वैसा बनाएं जैसा आप चाहते हैं।</string>
+    <string name="custom_theme_empty_message">अपनी पहली थीम बनाएं और Joyboy को ठीक वैसा बनाएं जैसा आप चाहते हैं।</string>
     <string name="custom_theme_active">इस्तेमाल में</string>
     <string name="custom_theme_tap_to_apply">यह थीम इस्तेमाल करने के लिए टैप करें</string>
     <string name="custom_theme_edit">बदलाव करें</string>
@@ -2748,7 +2748,7 @@
     <string name="download_update_link_dialog_audio_label">ऑडियो लिंक</string>
     <string name="download_update_link_dialog_segments_mismatch">यह प्लेलिस्ट मूल प्लेलिस्ट से मेल नहीं खाती (%1$d बनाम %2$d सेगमेंट)</string>
     <string name="menu_cookies_control">कुकी कंट्रोल</string>
-    <string name="menu_exit">Clint बंद करें</string>
+    <string name="menu_exit">Joyboy बंद करें</string>
     <string name="cookies_control_title">कुकी कंट्रोल</string>
     <string name="cookies_control_cookie_count">सेव की गई कुकी: %1$d</string>
     <string name="cookies_control_delete_cookies">कुकी मिटाएं</string>
@@ -2891,7 +2891,7 @@
     <string name="mega_error_blocked">MEGA ने इस लिंक का ऐक्सेस ब्लॉक कर दिया है</string>
     <string name="mega_error_quota">फ़िलहाल MEGA की ट्रांसफ़र सीमा पूरी हो गई है. बाद में फिर से कोशिश करें.</string>
     <string name="mega_error_invalid_key">इस लिंक में डिक्रिप्शन कुंजी गलत या अधूरी है</string>
-    <string name="mega_error_unsupported">Clint अभी यह MEGA फ़ाइल डाउनलोड नहीं कर सकता</string>
+    <string name="mega_error_unsupported">Joyboy अभी यह MEGA फ़ाइल डाउनलोड नहीं कर सकता</string>
     <string name="mega_error_busy">MEGA अभी व्यस्त है. थोड़ी देर बाद फिर से कोशिश करें.</string>
     <string name="mega_error_generic">MEGA यह लिंक नहीं खोल सका (गड़बड़ी %d)</string>
     <string name="mega_error_network">MEGA से कनेक्ट नहीं हो सका. अपना इंटरनेट कनेक्शन देखें और फिर से कोशिश करें.</string>
@@ -2966,12 +2966,12 @@
     <string name="video_player_subtitle_failed">ये सबटाइटल लोड नहीं हो सके</string>
     <string name="video_player_subtitle_source">%1$s (%2$s)</string>
     <string name="video_player_site_fullscreen_title">वेबसाइट के फ़ुलस्क्रीन में इस्तेमाल करें</string>
-    <string name="video_player_site_fullscreen_summary">वेबसाइट का अपना फ़ुलस्क्रीन बटन दबाने पर वीडियो Clint के प्लेयर में खोलें। बंद होने पर वेबसाइट का प्लेयर चलेगा और Clint का प्लेयर सिर्फ़ फ़्लोटिंग वीडियो बटन से खुलेगा</string>
+    <string name="video_player_site_fullscreen_summary">वेबसाइट का अपना फ़ुलस्क्रीन बटन दबाने पर वीडियो Joyboy के प्लेयर में खोलें। बंद होने पर वेबसाइट का प्लेयर चलेगा और Joyboy का प्लेयर सिर्फ़ फ़्लोटिंग वीडियो बटन से खुलेगा</string>
     <string name="video_player_floating_button_title">फ़्लोटिंग वीडियो बटन</string>
-    <string name="video_player_floating_button_summary">वीडियो के ऊपर बटन दिखाता है ताकि उन्हें Clint के प्लेयर में खोला जा सके। इसे बंद करने पर भी वेबसाइट का फ़ुलस्क्रीन काम करता रहेगा</string>
+    <string name="video_player_floating_button_summary">वीडियो के ऊपर बटन दिखाता है ताकि उन्हें Joyboy के प्लेयर में खोला जा सके। इसे बंद करने पर भी वेबसाइट का फ़ुलस्क्रीन काम करता रहेगा</string>
     <string name="video_player_play">चलाएं</string>
     <string name="video_player_pause">रोकें</string>
-    <string name="custom_tab_open_in_clint">Clint में खोलें</string>
+    <string name="custom_tab_open_in_clint">Joyboy में खोलें</string>
     <string name="menu_find_in_page">पेज में खोजें</string>
     <string name="find_hint">पेज में खोजें</string>
     <string name="find_counter">%1$d/%2$d</string>
@@ -3067,19 +3067,19 @@
     <string name="accessibility_keep_image_colors_summary">वेबसाइट कलर मोड चालू होने पर भी इमेज और वीडियो अपने असली रंगों में दिखेंगे</string>
     <string name="lucky_play_with">Lucky में चलाएं</string>
     <string name="lucky_prompt_title">Lucky में देखें</string>
-    <string name="lucky_prompt_intro">Lucky एक मुफ़्त वीडियो प्लेयर है, जिसे Clint बनाने वाले डेवलपर ने ही बनाया है, ताकि दोनों साथ मिलकर काम करें।</string>
+    <string name="lucky_prompt_intro">Lucky एक मुफ़्त वीडियो प्लेयर है, जिसे Joyboy बनाने वाले डेवलपर ने ही बनाया है, ताकि दोनों साथ मिलकर काम करें।</string>
     <string name="lucky_feature_formats_title">लगभग सब कुछ चलाता है</string>
     <string name="lucky_feature_formats_summary">इसका अपना इंजन HLS और DASH स्ट्रीम और लगभग हर वीडियो फ़ॉर्मैट खोल लेता है।</string>
     <string name="lucky_feature_picture_title">शानदार तस्वीर और आवाज़</string>
     <string name="lucky_feature_picture_summary">असली HDR, स्मूद मोशन और 7.1 तक सराउंड साउंड।</string>
-    <string name="lucky_feature_handoff_title">जहां Clint रुका, वहीं से शुरू</string>
-    <string name="lucky_feature_handoff_summary">Clint लिंक, कुकी और हेडर साथ भेजता है, इसलिए वीडियो सीधे चल जाता है।</string>
+    <string name="lucky_feature_handoff_title">जहां Joyboy रुका, वहीं से शुरू</string>
+    <string name="lucky_feature_handoff_summary">Joyboy लिंक, कुकी और हेडर साथ भेजता है, इसलिए वीडियो सीधे चल जाता है।</string>
     <string name="lucky_feature_free_title">मुफ़्त और ओपन सोर्स</string>
     <string name="lucky_feature_free_summary">न विज्ञापन, न अकाउंट, न ट्रैकिंग।</string>
     <string name="lucky_prompt_get">Lucky पाएं</string>
     <string name="lucky_prompt_not_now">अभी नहीं</string>
     <string name="lucky_update_title">Lucky अपडेट करें</string>
-    <string name="lucky_update_message">आपके Lucky का वर्शन इसे अभी नहीं खोल सकता। Clint से सीधे वीडियो चलाने के लिए इसे नए वर्शन पर अपडेट करें।</string>
+    <string name="lucky_update_message">आपके Lucky का वर्शन इसे अभी नहीं खोल सकता। Joyboy से सीधे वीडियो चलाने के लिए इसे नए वर्शन पर अपडेट करें।</string>
     <string name="lucky_update_action">Lucky अपडेट करें</string>
     <string name="menu_grabber">Grabber</string>
     <string name="grabber_title">Grabber</string>
@@ -3110,7 +3110,7 @@
     <string name="grabber_add_paused">रोककर जोड़ें</string>
     <string name="grabber_already_downloading">ये फ़ाइलें पहले से डाउनलोड हो रही हैं</string>
     <string name="grabber_start_title">किसी भी पेज से फ़ाइलें पाएँ</string>
-    <string name="grabber_start_hint">पेज का पता डालें, Clint उस पर मौजूद फ़ाइलें ढूँढ लेगा।</string>
+    <string name="grabber_start_hint">पेज का पता डालें, Joyboy उस पर मौजूद फ़ाइलें ढूँढ लेगा।</string>
     <string name="grabber_start_action">पता डालें</string>
     <string name="grabber_empty_title">कोई फ़ाइल नहीं मिली</string>
     <string name="grabber_empty_hint">ज़्यादा गहराई से स्कैन करें या और फ़ाइल प्रकार चालू करें।</string>
