@@ -36,18 +36,28 @@ for spec in 'TvSkinSamsung|"samsung"|"Samsung Smart Hub"' 'TvSkinLg|"lg"|"LG web
 done
 pass 'four manufacturer-inspired skins have stable identifiers and names'
 
-for themeId in 'Theme("win11"' 'Theme("win7"'; do
-  grep -Fq "$themeId" "$THEME" || fail "existing Theme $themeId missing"
+# (v907) الثيمات المتعددة اتمسحت: win11/win7 مابقوش كيانات Theme في الكود.
+# اللي بيتحرس دلوقتي هو نفس المعنى اللي البوابة كانت بتحرسه: إنهم مايتحولوش لـSkins،
+# وإن موديل الثيم الواحد لسه شغال (Themes.all ثيم واحد، وbyId بيرجع الحالي).
+for legacy in '"win11"' '"win7"'; do
+  grep -Fq "id = $legacy" "$BRAND" "$SKIN" "$CLASSIC" && fail "legacy Theme $legacy leaked into a Skin entry"
+  grep -Fq "TvSkin$legacy" "$BRAND" "$SKIN" "$CLASSIC" && fail "legacy Theme $legacy leaked into a Skin object"
 done
-pass 'Windows 11 and Windows 7 remain Themes, not Skin entries'
+grep -Fq 'val all: List<Theme> get() = listOf(current())' "$THEME" || fail 'single-theme model changed (Themes.all must stay one theme)'
+grep -Fq 'fun byId(id: String?): Theme = current()' "$THEME" || fail 'legacy byId -> current() fallback removed'
+pass 'Windows 11 / Windows 7 stay retired Themes (never Skin entries); single-theme model intact'
 
 for route in 'TvPage.THEME -> this@TvActivity.lookDialog()' 'TvPage.LAYOUT -> this@TvActivity.lookDialog()' 'TvPage.PRESETS -> this@TvActivity.lookDialog()' 'TvPage.PRESET_MANAGER -> TvPresets.show(skinHost)'; do
   grep -Fq "$route" "$HOME" || fail "route missing: $route"
 done
-grep -Fq 'Opt("🧩 السكنات والسمات"' "$HOME" || fail 'unified Skin & Theme Studio entry missing'
+# (v907) المدخل الموحّد اتسمّى «تخطيط الرئيسية» — نفس الوظيفة: بيفتح lookDialog() ويوري اسم السكن الحالي.
+grep -Fq 'Opt("🧩 تخطيط الرئيسية", { TvSkins.cur().name }, { lookDialog() })' "$HOME" || fail 'unified Skin & Theme Studio entry missing'
 if grep -Fq 'معرض الثيمات' "$HOME"; then fail 'duplicate theme-gallery entry remains in the main appearance screen'; fi
 grep -Fq 'Opt("🧰 التركيبات المحفوظة"' "$HOME" || fail 'saved preset / color-key management entry missing'
-grep -Fq 'private fun themeDialog() { lookDialog() }' "$HOME" || fail 'legacy Theme-only dialog is not redirected to Skin-first flow'
+# (v907) themeDialog() اتشال — المسار القديم TvPage.THEME بقى بيوجّه على lookDialog() مباشرة (متحرس في الـroutes فوق).
+if grep -Fq 'fun themeDialog()' "$HOME"; then fail 'legacy Theme-only dialog came back'; fi
+grep -Fq 'private fun lookDialog() {' "$HOME" || fail 'Skin-first lookDialog() missing'
+grep -Fq 'setTitle("🧩 السكنات")' "$HOME" || fail 'Skin dialog title changed away from the Skin-first studio'
 grep -Fq 'fun themes(h: TvSkinHost): Boolean { h.open(TvPage.LAYOUT); return true }' "$SKIN" || fail 'default legacy Themes route is not Skin-first'
 pass 'Skin-first routing is unified and saved-combination management remains separately accessible'
 
@@ -57,5 +67,5 @@ grep -Fq 'h.open(TvPage.LAYOUT)' "$BRAND" || fail 'brand navigation does not use
 grep -Fq 'TvFolderCard.details(f, h.isSdFolder(f), f.videos.size)' "$BRAND" || fail 'folder details callback missing'
 pass 'home header constraints, Skin-first nav, and folder interaction hooks present'
 
-sh "$ROOT/dev-tests/check_manifest.sh"
+bash "$ROOT/dev-tests/check_manifest.sh"
 pass 'new Kotlin source is included in kt_manifest.txt'
