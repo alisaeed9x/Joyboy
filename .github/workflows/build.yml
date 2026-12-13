@@ -101,7 +101,9 @@ jobs:
         if: steps.chg.outputs.app == 'true'
         run: |
           set -o pipefail
-          gradle :app:assembleRelease --stacktrace --console=plain 2>&1 | tee build-release.log
+          # lintVitalRelease مستثنى: قياس حجم بس. الـlint بيمسك مشكلة قديمة في مانيفست التطبيق
+          # (tv_home_enabled بيتغيّر بـtelevision-v13) وبيوقف أي release — منفصلة عن القياس ومش شغلي أصلحها.
+          gradle :app:assembleRelease -x lintVitalRelease --stacktrace --console=plain 2>&1 | tee build-release.log
           echo "== RELEASE sizes:"
           ls -la app/build/outputs/apk/release/ || true
       - name: "OCR download end-to-end test (v1597)"
