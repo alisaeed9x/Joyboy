@@ -319,8 +319,8 @@ internal fun MediaCaptureFilterBanner(filter: MediaCaptureSizeFilter, onShowAll:
     }
 }
 
-@Composable
 /** (v1898) مسار الإنقاذ: كل اللي في الصفحة اتخفي بالفلتر — بنقول كم واحد وبنسمح نعرضهم. */
+@Composable
 internal fun MediaCaptureHiddenNotice(count: Int, onReveal: () -> Unit) {
     val colors = LocalClintColors.current
     Column(
@@ -350,6 +350,7 @@ internal fun MediaCaptureHiddenNotice(count: Int, onReveal: () -> Unit) {
     }
 }
 
+@Composable
 internal fun MediaCaptureEmptyState() {
     val colors = LocalClintColors.current
     Column(
