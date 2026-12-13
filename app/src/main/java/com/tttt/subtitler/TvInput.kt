@@ -47,7 +47,6 @@ object TvInput {
     fun context(): String = when (TvLink.topActivity()) {
         null -> "other"
         is PlayerActivity -> "player"
-        is BrowserActivity -> "browser"
         is TvActivity -> "home"
         else -> "app"
     }

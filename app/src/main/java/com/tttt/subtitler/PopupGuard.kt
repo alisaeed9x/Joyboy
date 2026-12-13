@@ -41,24 +41,6 @@ object PopupGuard {
     fun modeOf(s: String?): Int = when (s) { "صارم" -> STRICT; "مقفول" -> OFF; else -> SMART }
 
     class Verdict(val action: Int, val score: Int, val why: List<String>)
-    class Blocked(val url: String, val why: String, val at: Long)
-
-    /** نافذة منبثقة في الحجر: لسه ما اتقررش مصيرها */
-    class Hold(val tab: BTab, val openerUrl: String, val openerTitle: String, val gesture: Boolean, val touchAgo: Long) {
-        val born: Long = SystemClock.uptimeMillis()
-        val chain = CopyOnWriteArrayList<String>()
-        val sniffed = CopyOnWriteArrayList<String>()
-        @Volatile var media = false
-        @Volatile var done = false
-        @Volatile var click: JSONObject? = null
-        @Volatile var probe: JSONObject? = null
-        var timer: Runnable? = null
-        fun addUrl(u: String) { if (u.isNotBlank() && !u.startsWith("about:") && chain.lastOrNull() != u) chain.add(u) }
-        fun setClick(r: String?) { click = unq(r) }
-        fun setProbe(r: String?) { probe = unq(r) }
-        fun ageMs(): Long = SystemClock.uptimeMillis() - born
-    }
-
     /** نتيجة evaluateJavascript جاية كـ JSON متغلّف (string جواه JSON) */
     fun unq(r: String?): JSONObject? {
         if (r.isNullOrBlank() || r == "null") return null

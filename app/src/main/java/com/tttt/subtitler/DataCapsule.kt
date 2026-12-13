@@ -242,7 +242,6 @@ object DataCapsule {
 
     fun attach(act: Activity) {
         try {
-            if (act is BrowserActivity) return   // المتصفح عنده عدّاده (BrowserSaver) وبيكتب في نفس DataMeter
             if (try { DeviceUi.isTv(act) } catch (_: Throwable) { false }) return
             detach(curAct)
             DataMeter.ensureLoaded(act)
