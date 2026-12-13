@@ -438,7 +438,7 @@ open class PlayerActivity : Activity(), Host {
                     val wantLand = bmp.width >= bmp.height
                     runOnUiThread { try {
                         val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this@PlayerActivity))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                     } catch (_: Throwable) {} }
                 }
             }
@@ -461,7 +461,7 @@ open class PlayerActivity : Activity(), Host {
                     autoRotDone = true
                     val wantLand = w >= hh
                     val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this@PlayerActivity))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                 }
             }
             ytBusy(false)
@@ -8434,7 +8434,7 @@ open class PlayerActivity : Activity(), Host {
                         autoRotDone = true
                         val wantLand = v.width >= v.height
                         val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this@PlayerActivity))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                     }
                 }
             }
