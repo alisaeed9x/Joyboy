@@ -235,15 +235,17 @@ fun MediaCaptureDialog(
                         audioUrl = o.audio?.url.orEmpty()
                     )
                 }
+                val playExt: (MediaCaptureOption) -> Unit = { o -> openInExternalPlayer(context, o) }   // (v1922) تشغيل في مشغّل خارجي (جوجل/MX/VLC)
                 val download1: (MediaCaptureOption) -> Unit = { o -> onDownload(o.video, o.audio, detectedItems, optionEstimatedBytes(o), null) }
                 if (showChooser) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = { if (videoOptions.size == 1) playJoy(videoOptions[0]) else action = "play" }, modifier = Modifier.fillMaxWidth()) { Text("▶  تشغيل في Joyboy", fontSize = 16.sp) }
                         Button(onClick = { if (videoOptions.size == 1) download1(videoOptions[0]) else action = "dl" }, modifier = Modifier.fillMaxWidth()) { Text("⬇  تنزيل", fontSize = 16.sp) }
+                        Button(onClick = { if (videoOptions.size == 1) playExt(videoOptions[0]) else action = "ext" }, modifier = Modifier.fillMaxWidth()) { Text("📺  تشغيل في مشغّل خارجي", fontSize = 16.sp) }
                     }
                 } else if (action != null) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (action == "play") "اختار الجودة اللي تشغّلها" else "اختار الجودة اللي تنزّلها", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(if (action == "play") "اختار الجودة اللي تشغّلها" else if (action == "ext") "اختار الجودة اللي تفتحها في المشغّل الخارجي" else "اختار الجودة اللي تنزّلها", fontSize = 14.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = { action = null }) { Text("رجوع") }
                     }
                 }
@@ -297,7 +299,7 @@ fun MediaCaptureDialog(
                                         listOfNotNull(media.id, option.audio?.id)
                                     )
                                 }
-                            ) { estimatedBytes, containerExt -> if (action == "play") playJoy(option) else onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
+                            ) { estimatedBytes, containerExt -> if (action == "play") playJoy(option) else if (action == "ext") playExt(option) else onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
                     if (audio.isNotEmpty()) {
@@ -403,3 +405,30 @@ internal fun mediaCaptureHeader(media: DetectedMedia, name: String): String =
 /** (v1892) كوكيز اللقطة عشان الروابط المحمية تفتح في مشغّل Joyboy. */
 internal fun mediaCaptureCookies(media: DetectedMedia): String =
     runCatching { WebProfiles.cookieForHeaders(media.requestHeaders, media.url) }.getOrDefault("")
+
+/** (v1922) يفتح اللقطة في أي مشغّل خارجي (جوجل/MX/VLC) ومعاها الـUser-Agent والـReferer والكوكيز كـheaders (MX وVLC بيقروها) */
+internal fun openInExternalPlayer(context: android.content.Context, o: MediaCaptureOption) {
+    try {
+        val url = o.video.url
+        val ua = mediaCaptureHeader(o.video, "User-Agent")
+        val ref = mediaCaptureHeader(o.video, "Referer").ifBlank { o.video.pageUrl.orEmpty() }
+        val ck = mediaCaptureCookies(o.video)
+        val hdr = ArrayList<String>()
+        if (ua.isNotBlank()) { hdr.add("User-Agent"); hdr.add(ua) }
+        if (ref.isNotBlank()) { hdr.add("Referer"); hdr.add(ref) }
+        if (ck.isNotBlank()) { hdr.add("Cookie"); hdr.add(ck) }
+        val mime = if (url.contains(".m3u8", true)) "application/x-mpegURL" else "video/*"
+        val i = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+            setDataAndType(android.net.Uri.parse(url), mime)
+            putExtra("title", o.video.label.orEmpty())
+            if (hdr.isNotEmpty()) putExtra("headers", hdr.toTypedArray())
+            putExtra("secure_uri", true)
+            if (context !is android.app.Activity) addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val ch = android.content.Intent.createChooser(i, "افتح بـ…")
+        if (context !is android.app.Activity) ch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(ch)
+    } catch (e: Throwable) {
+        android.widget.Toast.makeText(context, "ما لقيتش مشغّل خارجي يفتح اللينك ده", android.widget.Toast.LENGTH_LONG).show()
+    }
+}

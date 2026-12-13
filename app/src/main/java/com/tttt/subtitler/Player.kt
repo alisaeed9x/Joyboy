@@ -6702,6 +6702,11 @@ open class PlayerActivity : Activity(), Host {
             textSize = 15f; alpha = 0.92f; visibility = View.GONE; contentDescription = "شكل الترجمة"
         }
         videoBox.addView(subGear, FrameLayout.LayoutParams(ui.dp(44), ui.dp(44), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(6), ui.dp(8)) })
+        // (v1922) زرار 📜 اللوج ظاهر أقصى يمين الشاشة في المشغّل — بيفتح اللوجز اللي فيها كل اللي حصل في المشغّل (طلبات الشبكة والكودك والأخطاء)
+        val logFab = ui.fsCircle("📜") { try { showChrome(); toggleLog() } catch (e: Throwable) { LogStore.err("Player:logFab", e) } }.apply {
+            textSize = 16f; alpha = 0.85f; contentDescription = "لوج المشغّل"
+        }
+        videoBox.addView(logFab, FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, ui.dp(4), 0) })
         // أزرار عايمة فوق الفيديو: 📋 اللوج (يخفي/يظهر حالة الترجمة) و 👁 بصري
         batchTv = IconTextView(this).apply {
             setTextColor(Color.WHITE); textSize = 10f; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4))
@@ -8532,6 +8537,7 @@ open class PlayerActivity : Activity(), Host {
                 if (pendingYt) return   // (v351)
                 log("❌ خطأ في التشغيل: ${e.errorCodeName} — ${e.cause?.message ?: e.message}")
                 try { LogStore.add(failWhy(e)) } catch (_: Throwable) {}   // (v1918) سبب الفشل بالتفصيل
+                if (e.errorCode in 3000..3999) probeBody()   // (v1922) الحاوية مش مفهومة: نطلب أول بايتات الرابط بنفس الهيدرز ونسجّل السيرفر رجّع إيه (صفحة؟ صورة؟ رفض؟)
                 if (liveSrc) { liveFailed(); return }   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
                 if (castRecoverOnce()) return   // (v767) فيديو من الموبايل: يعيد الاتصال ويكمّل من نفس المكان
                 if (hlsSniffRetryOnce(e)) return   // (v1915)
@@ -8543,6 +8549,38 @@ open class PlayerActivity : Activity(), Host {
         }
         plstRef = plst   // (v1162)
         player.exo()?.addListener(plst)
+        // (v1922) لوج المشغّل الكامل: كل طلب شبكة (أول 8 + كل خطأ بكود الرد والهيدرز) · تغيير الكودك/الجودة · أول فريم · فريمات ساقطة — بيظهر في 📜 اللوجز
+        try {
+            var loadsLogged = 0
+            player.exo()?.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+                override fun onLoadStarted(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo, mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData) {
+                    if (loadsLogged++ < 8) LogStore.add("🌐 طلب (" + (if (mediaLoadData.dataType == C.DATA_TYPE_MEDIA) "ميديا" else if (mediaLoadData.dataType == C.DATA_TYPE_MANIFEST) "مانيفست" else "نوع " + mediaLoadData.dataType) + "): " + loadEventInfo.uri.toString().take(160))
+                }
+                override fun onLoadError(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo, mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData, error: java.io.IOException, wasCanceled: Boolean) {
+                    val hx = error as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
+                    val extra = if (hx != null) " · كود الرد " + hx.responseCode + " · نوع المحتوى=" + (hx.headerFields["Content-Type"]?.firstOrNull() ?: hx.headerFields["content-type"]?.firstOrNull() ?: "?") else ""
+                    LogStore.add("🌐❌ فشل تحميل: " + loadEventInfo.uri.toString().take(160) + " · " + error.javaClass.simpleName + ": " + (error.message ?: "").take(120) + extra)
+                }
+                override fun onVideoInputFormatChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, format: androidx.media3.common.Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
+                    LogStore.add("🎞 الفيديو دلوقتي: " + (format.sampleMimeType ?: "?") + " " + format.width + "x" + format.height + (if (format.codecs != null) " · " + format.codecs else ""))
+                }
+                override fun onAudioInputFormatChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, format: androidx.media3.common.Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
+                    LogStore.add("🔊 الصوت دلوقتي: " + (format.sampleMimeType ?: "?") + " " + format.channelCount + "ch " + format.sampleRate + "Hz")
+                }
+                override fun onVideoCodecError(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, videoCodecError: java.lang.Exception) {
+                    LogStore.add("❌ خطأ ديكودر الفيديو: " + (videoCodecError.message ?: videoCodecError.javaClass.simpleName))
+                }
+                override fun onDroppedVideoFrames(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+                    if (droppedFrames >= 10) LogStore.add("⚠ فريمات اتسقطت: " + droppedFrames + " في " + elapsedMs + "ms")
+                }
+                override fun onRenderedFirstFrame(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) {
+                    LogStore.add("🖼 أول فريم اترسم")
+                }
+                override fun onPlaybackStateChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, state: Int) {
+                    LogStore.add("▶ حالة المشغّل: " + (when (state) { Player.STATE_IDLE -> "idle"; Player.STATE_BUFFERING -> "بيحمّل"; Player.STATE_READY -> "جاهز"; Player.STATE_ENDED -> "خلص"; else -> state.toString() }))
+                }
+            })
+        } catch (e: Throwable) { LogStore.err("Player:analytics", e) }
         if (handedOff) {   // (v406) المشغّل جاهز وشغّال: بنزامن الواجهة (حجم الفيديو/زرار التشغيل/اللودينج) لأن الأحداث دي عدّت قبل ما نسمع
             h.post {
                 try {
@@ -8863,6 +8901,29 @@ open class PlayerActivity : Activity(), Host {
     private fun isCastSrc(): Boolean = uri == null && CastCache.isCast(url)
     /** (v847) فيديو من موقع: لو التشغيل فشل بخطأ شبكة/HTTP (غالبًا 403 من فحص الـReferer) نجرّب Referer/Origin تاني (صفحة المتصفح ← أصل الإطار ← أصل اللينك) ونكمّل من نفس المكان. true = لسه بنحاول */
     /** (v1918) سبب فشل التشغيل: الكود، سلسلة الأسباب، رد السيرفر (HTTP/نوع المحتوى)، نوع الرابط (لايف/HLS/TS)، والهيدرز — من غير توكن ولا باراميترات الرابط */
+    /** (v1922) فحص تشخيصي: GET بـRange 0-255 بنفس هيدرز المشغّل ← كود الرد · نوع المحتوى · بداية المحتوى. بيتسجّل في 📜 اللوجز */
+    private fun probeBody() {
+        val u = url ?: return
+        if (!u.startsWith("http", true)) return
+        val hs = HashMap(hdr)
+        Thread {
+            try {
+                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 8000; c.instanceFollowRedirects = true
+                for ((k, v) in hs) try { c.setRequestProperty(k, v) } catch (_: Throwable) {}
+                c.setRequestProperty("Range", "bytes=0-255")
+                val code = c.responseCode
+                val ct = c.contentType ?: "?"
+                val cl = c.getHeaderField("Content-Length") ?: "?"
+                val st = try { if (code >= 400) c.errorStream else c.inputStream } catch (_: Throwable) { null }
+                val buf = ByteArray(256); val n = try { st?.read(buf) ?: -1 } catch (_: Throwable) { -1 }
+                val head = if (n > 0) String(buf, 0, n, Charsets.ISO_8859_1).map { ch -> if (ch.code in 32..126) ch else '.' }.joinToString("").take(90) else ""
+                LogStore.add("🔬 فحص الرابط بنفس الهيدرز: HTTP " + code + " · " + ct + " · طول=" + cl + " · بداية المحتوى: " + head + " · هيدرز مبعوتة: " + hs.keys.joinToString(",") + (if (c.url.toString() != u) " · اتحوّل لـ" + c.url.host else ""))
+                c.disconnect()
+            } catch (ex: Throwable) { LogStore.add("🔬 فحص الرابط فشل: " + ex.javaClass.simpleName + " " + (ex.message ?: "").take(100)) }
+        }.apply { isDaemon = true }.start()
+    }
+
     private fun failWhy(e: PlaybackException): String {
         val sb = StringBuilder("🔎 فشل التشغيل — ${e.errorCodeName} (${e.errorCode})")
         try {

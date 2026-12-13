@@ -410,24 +410,41 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (NET !in icons.indices) return
         val h = android.os.Handler(android.os.Looper.getMainLooper())
         labels[NET].textSize = 9f
-        icons[NET].apply {   // الأيقونة بس، من غير كبسولة ولا سهم سرعة
-            text = "📶"; textSize = 15f; maxLines = 1; setSingleLine()
-            ellipsize = android.text.TextUtils.TruncateAt.END
+        icons[NET].apply {   // (v1922) فوق: ⇅ + سرعة النت في الثانية (بتتحدّث كل ثانيتين) · تحت: الميجات المستهلكة
+            text = "⇅"; textSize = 10f; maxLines = 1; setSingleLine()
+            ellipsize = null
             background = null
             setTextColor(labels[NET].currentTextColor)
         }
+        val uid = android.os.Process.myUid()
+        var lastB = -1L; var lastAt = 0L
         val r = object : Runnable {
             override fun run() {
                 try {
                     val l = labels[NET]
-                    val t = "الداتا " + NetUse.sessionText()
+                    val t = NetUse.sessionText()   // (v1922) من غير كلمة «الداتا»
                     if (l.text != t) l.text = t
+                    val rx = android.net.TrafficStats.getUidRxBytes(uid); val tx = android.net.TrafficStats.getUidTxBytes(uid)
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    var sp = ""
+                    if (rx >= 0L && tx >= 0L) {
+                        val tot = rx + tx
+                        if (lastB >= 0L && now > lastAt) {
+                            val bps = maxOf(0L, tot - lastB) * 1000.0 / (now - lastAt)
+                            sp = if (bps < 1024.0) String.format(java.util.Locale.US, "%.0fB/s", bps)
+                                 else if (bps < 1048576.0) String.format(java.util.Locale.US, "%.0fK/s", bps / 1024.0)
+                                 else String.format(java.util.Locale.US, "%.1fM/s", bps / 1048576.0)
+                        }
+                        lastB = tot; lastAt = now
+                    }
+                    val st = "⇅ " + (if (sp.isEmpty()) "0B/s" else sp)
+                    if (icons[NET].text.toString() != st) icons[NET].text = st
                 } catch (_: Throwable) {}
-                if (view.isAttachedToWindow) h.postDelayed(this, 1000L)
+                if (view.isAttachedToWindow) h.postDelayed(this, 2000L)
             }
         }
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) { h.removeCallbacks(r); h.post(r) }
+            override fun onViewAttachedToWindow(v: View) { lastB = -1L; h.removeCallbacks(r); h.post(r) }
             override fun onViewDetachedFromWindow(v: View) { h.removeCallbacks(r) }
         })
     }
