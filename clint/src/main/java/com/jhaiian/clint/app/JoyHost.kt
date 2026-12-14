@@ -9,6 +9,7 @@ import android.net.Uri
 import android.webkit.CookieManager
 import com.jhaiian.clint.browser.webview.GenericUserAgent
 import com.jhaiian.clint.mediacapture.DetectedMedia
+import com.jhaiian.clint.mediacapture.download.StreamRequestHeaders
 import com.jhaiian.clint.mediacapture.resolveMediaPreviewUserAgent
 import java.util.Locale
 import android.graphics.Color
@@ -94,7 +95,8 @@ object JoyHost {
     /** (v1943) تشغيل أي لينك فيديو في مشغّل Joyboy (بنفس Referer/UA/Cookie) بدل مشغّل Clint أو Lucky */
     fun playStream(
         c: Context, url: String, title: String?, ua: String, ref: String, cookie: String,
-        audioUrl: String? = null, hls: Boolean = false, page: String = "", translate: Boolean = false
+        audioUrl: String? = null, hls: Boolean = false, page: String = "", translate: Boolean = false,
+        headers: Map<String, String> = emptyMap(), dash: Boolean = false
     ): Boolean {
         if (url.isBlank()) return false
         if (c is Activity) { val h = tvPlay; if (h != null && try { h(c, url, title, ref, ua, cookie, audioUrl, translate) } catch (_: Throwable) { false }) return true }
@@ -103,8 +105,18 @@ object JoyHost {
         if (page.isNotBlank()) i.putExtra("page", page)
         if (!audioUrl.isNullOrBlank()) i.putExtra("aurl", audioUrl)
         if (hls) i.putExtra("hls", true)
+        if (dash) i.putExtra("dash", true)
+        // (v1947) هيدرز الطلب الأصلي زي مشغّل المتصفح بالظبط
+        if (headers.isNotEmpty()) {
+            i.putExtra("hdrs", headers.entries.flatMap { listOf(it.key, it.value) }.toTypedArray()).putExtra("browserhdrs", true)
+        }
         return launch(c, i)
     }
+
+    private val SKIP_HEADERS = setOf(
+        "range", "if-range", "host", "content-length", "connection", "accept-encoding",
+        "if-modified-since", "if-none-match", "transfer-encoding", "upgrade"
+    )
 
     private fun headerOf(media: DetectedMedia, name: String): String =
         media.requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value.orEmpty()
@@ -130,7 +142,12 @@ object JoyHost {
         val ref = headerOf(media, "Referer").ifBlank { media.pageUrl }
         val ck = headerOf(media, "Cookie").ifBlank { try { CookieManager.getInstance().getCookie(url).orEmpty() } catch (_: Throwable) { "" } }
         val name = title?.takeIf { it.isNotBlank() } ?: media.label
-        return playStream(c, url, name, ua, ref, ck, aurl, isHls, media.pageUrl, translate)
+        // (v1947) كل هيدرز الطلب الملقوط (من غير Range وأخواتها لأن المشغّل بيحطها بنفسه)
+        val headers = if (media.requestHeaders.isEmpty()) emptyMap() else try {
+            StreamRequestHeaders.buildMap(url, media.pageUrl, "", "", media.requestHeaders)
+                .filter { (k, v) -> v.isNotBlank() && k.lowercase(Locale.ROOT) !in SKIP_HEADERS && !k.startsWith(":") }
+        } catch (_: Throwable) { emptyMap() }
+        return playStream(c, url, name, ua, ref, ck, aurl, isHls, media.pageUrl, translate, headers, format == "DASH")
     }
 
     /** (v1943) ملف متحمّل (محلي) ← مشغّل Joyboy */

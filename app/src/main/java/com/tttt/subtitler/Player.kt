@@ -2257,6 +2257,7 @@ open class PlayerActivity : Activity(), Host {
     private fun isHlsUrl(): Boolean = (url ?: "").contains(".m3u8", true) || (uri == null && hlsForced())
     private fun hlsAwareItem(u: Uri): MediaItem =
         if (hlsForced() && (u.scheme == "http" || u.scheme == "https")) MediaItem.Builder().setUri(u).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).build()
+        else if (intent.getBooleanExtra("dash", false) && (u.scheme == "http" || u.scheme == "https")) MediaItem.Builder().setUri(u).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_MPD).build()
         else MediaItem.fromUri(u)
     private fun hlsSniffRetryOnce(e: PlaybackException): Boolean {
         val net = url ?: return false
@@ -6681,7 +6682,7 @@ open class PlayerActivity : Activity(), Host {
             if (ha != null) { var k = 0; while (k + 1 < ha.size) { val hk = ha[k]; val hv = ha[k + 1]; k += 2
                 if (hk.isNotBlank() && hv.isNotBlank() && hdr.keys.none { it.equals(hk, true) }) hdr[hk] = hv } }
         } catch (_: Throwable) {}
-        hdr["Referer"]?.let { r0 -> if (hdr.keys.none { it.equals("Origin", true) } && !r0.contains("youtube.com", true) && !r0.contains("youtu.be", true)) Sniff.originOf(r0)?.let { o0 -> hdr["Origin"] = o0 } }   // (v1923) مايكتبش فوق Origin الملتقط
+        if (!intent.getBooleanExtra("browserhdrs", false)) hdr["Referer"]?.let { r0 -> if (hdr.keys.none { it.equals("Origin", true) } && !r0.contains("youtube.com", true) && !r0.contains("youtu.be", true)) Sniff.originOf(r0)?.let { o0 -> hdr["Origin"] = o0 } }   // (v1923) مايكتبش فوق Origin الملتقط
         intent.getStringExtra("cookie")?.takeIf { it.isNotEmpty() }?.let { hdr["Cookie"] = it }
 
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(th.bg); layoutDirection = View.LAYOUT_DIRECTION_RTL }

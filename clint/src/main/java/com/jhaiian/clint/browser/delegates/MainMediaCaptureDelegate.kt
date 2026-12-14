@@ -82,6 +82,9 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                     tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
                     com.jhaiian.clint.app.JoyHost.playMedia(this, media, audio, pageTitle, translate)
                 },
+                onPlayWithLucky = { media, audio ->
+                    LuckyHandoff.playMedia(this, media, audio, pageTitle)
+                },
                 onGetYtdlnis = {
                     overlayContent = null
                     handleLinkOpenInNewTab(YTDLNIS_DOWNLOAD_URL)

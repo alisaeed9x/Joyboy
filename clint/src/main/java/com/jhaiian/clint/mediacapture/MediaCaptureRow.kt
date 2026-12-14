@@ -225,6 +225,7 @@ internal fun MediaCaptureRow(
     onPreview: (() -> Unit)? = null,
     onPlayWithLucky: (() -> Unit)? = null,
     onTranslateJoy: (() -> Unit)? = null,
+    onPlayBrowser: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -243,7 +244,8 @@ internal fun MediaCaptureRow(
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) colors.primary.copy(alpha = 0.14f) else colors.cardBackground)
             .combinedClickable(
-                onClick = { if (selectionMode) onToggleSelect() else onDownload(optionBytes, estimate?.containerExtension) },
+                // (v1947) دوسة على الجودة = قايمة الاختيارات (للفيديو)، والباقي تنزيل زي الأول
+                onClick = { if (selectionMode) onToggleSelect() else if (onPlayBrowser != null) menuExpanded = true else onDownload(optionBytes, estimate?.containerExtension) },
                 onLongClick = onLongClick
             )
             .padding(start = if (selectionMode) 6.dp else 14.dp, end = if (selectionMode) 14.dp else 2.dp, top = 10.dp, bottom = 10.dp),
@@ -359,12 +361,18 @@ internal fun MediaCaptureRow(
                     }
                 }
                 if (onPlayWithLucky != null) {
-                    ListMenuItem(luckyIcon(), stringResource(R.string.lucky_play_with), checked = false) {
+                    ListMenuItem(luckyIcon(), "تشغيل في Lucky", checked = false) {
                         menuExpanded = false
                         onPlayWithLucky()
                     }
                 }
-                ListMenuItem(Icons.Filled.Download, stringResource(R.string.media_capture_download), checked = false) {
+                if (onPlayBrowser != null) {
+                    ListMenuItem(Icons.Filled.PlayCircle, "تشغيل في مشغّل المتصفح", checked = false) {
+                        menuExpanded = false
+                        onPlayBrowser()
+                    }
+                }
+                ListMenuItem(Icons.Filled.Download, "تنزيل", checked = false) {
                     menuExpanded = false
                     onDownload(optionBytes, estimate?.containerExtension)
                 }

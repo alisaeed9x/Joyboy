@@ -54,23 +54,27 @@ object JoyboyBrowserBar {
             setBackgroundColor(0)   // (v1946) الخلفية من الكبسولة
             addView(row, FrameLayout.LayoutParams(-2, -2))
         }
+        // (v1947 — طلب علي) الترتيب من اليمين: قدّام · التقاط · خفي · إعلانات · بوب أب · طوارئ · رجوع · الباقي
         val cells = listOf(
-            Cell("🎞", "التقاط") { ops.openCapture() },                                  // 0
-            Cell("🚨", "طوارئ") { ops.panic() },                                          // 1
-            Cell("◀", "رجوع") { ops.back() },                                             // 2
-            Cell("▶", "قدّام") { ops.forward() },                                         // 3
-            Cell("🕶", "خفي") { ops.toggleIncognito() },                                  // 4
-            Cell("⏻", "خروج") {                                                           // 5
+            Cell("▶", "قدّام") { ops.forward() },                                         // 0
+            Cell("🎞", "التقاط") { ops.openCapture() },                                  // 1
+            Cell("🕶", "خفي") { ops.toggleIncognito() },                                  // 2
+            Cell("🛡", "إعلانات") { ops.toggleAdblock() },                                // 3
+            Cell("🚫", "بوب أب") { ops.togglePopup() },                                   // 4
+            Cell("🚨", "طوارئ") { ops.panic() },                                          // 5
+            Cell("◀", "رجوع") { ops.back() },                                             // 6
+            Cell("🔄", "تحديث") { ops.reload() },                                         // 7
+            Cell("🖥", "ديسكتوب") { ops.toggleDesktop() },                                // 8
+            Cell("📺", "تلفزيون") { TvModeFab.toggle(act) },                              // 9
+            Cell("🔍", "بحث") { ops.find() },                                             // 10
+            Cell("⏻", "خروج") {                                                           // 11
                 android.app.AlertDialog.Builder(act).setTitle("الخروج من البرنامج").setMessage("تقفل Joyboy بالكامل؟")
                     .setPositiveButton("خروج") { _, _ -> ops.exit() }.setNegativeButton("لأ", null).show()
-            },
-            Cell("🛡", "إعلانات") { ops.toggleAdblock() },                                // 6
-            Cell("🚫", "بوب أب") { ops.togglePopup() },                                   // 7
-            Cell("📺", "تلفزيون") { TvModeFab.toggle(act) },                              // 8
-            Cell("🔄", "تحديث") { ops.reload() },                                         // 9
-            Cell("🖥", "ديسكتوب") { ops.toggleDesktop() },                                // 10
-            Cell("🔍", "بحث") { ops.find() }                                              // 11
+            }
         )
+        row.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        scroller.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        scroller.post { scroller.fullScroll(View.FOCUS_RIGHT) }
         val iconV = ArrayList<android.widget.TextView>()
         val labelV = ArrayList<android.widget.TextView>()
         val badges = HashMap<Int, android.widget.TextView>()
@@ -85,11 +89,11 @@ object JoyboyBrowserBar {
             }
             val cell = FrameLayout(act).apply {
                 addView(inner, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-                if (idx == 1) background = GradientDrawable().apply { setColor(Glass.alpha(0xFFE53935.toInt(), 0x33)); cornerRadius = ui.dp(12).toFloat() }
+                if (idx == 5) background = GradientDrawable().apply { setColor(Glass.alpha(0xFFE53935.toInt(), 0x33)); cornerRadius = ui.dp(12).toFloat() }
                 isClickable = true
                 setOnClickListener { try { c.tap() } catch (t: Throwable) { LogStore.err("browserBar:" + c.label, t) } }
             }
-            if (idx == 0 || idx == 7) {
+            if (idx == 1 || idx == 4) {
                 val b = ui.text("", 9f, 0xFFFFFFFF.toInt(), true).apply {
                     gravity = Gravity.CENTER; visibility = View.GONE
                     background = GradientDrawable().apply { setColor(0xFFE53935.toInt()); cornerRadius = ui.dp(8).toFloat() }
@@ -103,19 +107,19 @@ object JoyboyBrowserBar {
         fun mark(i: Int, active: Boolean) { labelV[i].setTextColor(if (active) th.primary else th.text) }
         fun refresh() {
             val n = try { ops.captureCount() } catch (_: Throwable) { 0 }
-            badges[0]?.let { it.visibility = if (n > 0) View.VISIBLE else View.GONE; it.text = n.toString() }
+            badges[1]?.let { it.visibility = if (n > 0) View.VISIBLE else View.GONE; it.text = n.toString() }
             val pb = try { ops.popupBlockedCount() } catch (_: Throwable) { 0 }
-            badges[7]?.let { it.visibility = if (pb > 0) View.VISIBLE else View.GONE; it.text = if (pb > 99) "99+" else pb.toString() }
+            badges[4]?.let { it.visibility = if (pb > 0) View.VISIBLE else View.GONE; it.text = if (pb > 99) "99+" else pb.toString() }
             val bk = try { ops.canGoBack() } catch (_: Throwable) { false }
             val fw = try { ops.canGoForward() } catch (_: Throwable) { false }
-            iconV[2].alpha = if (bk) 1f else 0.35f; iconV[3].alpha = if (fw) 1f else 0.35f
-            labelV[2].alpha = iconV[2].alpha; labelV[3].alpha = iconV[3].alpha
-            mark(0, n > 0)
-            mark(4, try { ops.isIncognito() } catch (_: Throwable) { false })
-            mark(6, try { ops.adblockOn() } catch (_: Throwable) { false })
-            mark(7, try { ops.popupOn() } catch (_: Throwable) { false })
-            mark(8, try { PlayTarget.enabled() } catch (_: Throwable) { false })
-            mark(10, try { ops.isDesktop() } catch (_: Throwable) { false })
+            iconV[6].alpha = if (bk) 1f else 0.35f; iconV[0].alpha = if (fw) 1f else 0.35f
+            labelV[6].alpha = iconV[6].alpha; labelV[0].alpha = iconV[0].alpha
+            mark(1, n > 0)
+            mark(2, try { ops.isIncognito() } catch (_: Throwable) { false })
+            mark(3, try { ops.adblockOn() } catch (_: Throwable) { false })
+            mark(4, try { ops.popupOn() } catch (_: Throwable) { false })
+            mark(9, try { PlayTarget.enabled() } catch (_: Throwable) { false })
+            mark(8, try { ops.isDesktop() } catch (_: Throwable) { false })
         }
         val tick = object : Runnable {
             override fun run() { try { refresh() } catch (_: Throwable) {}; if (row.isAttachedToWindow) row.postDelayed(this, 700L) }

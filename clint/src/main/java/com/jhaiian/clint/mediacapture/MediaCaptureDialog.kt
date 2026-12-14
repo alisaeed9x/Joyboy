@@ -235,7 +235,8 @@ fun MediaCaptureDialog(
                                     if (onPlayJoy != null) onPlayJoy(media, option.audio, false)
                                     else VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id)
                                 },
-                                onPlayWithLucky = if (onPlayJoy != null) null else onPlayWithLucky?.let { play -> { play(media, option.audio) } },
+                                onPlayWithLucky = onPlayWithLucky?.let { play -> { onPreviewMediaStarted(); play(media, option.audio) } },
+                                onPlayBrowser = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) },
                                 onTranslateJoy = onPlayJoy?.let { play -> { onPreviewMediaStarted(); play(media, option.audio, true) } }
                             ) { estimatedBytes, containerExt -> onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
                         }
