@@ -62,7 +62,7 @@ object TvDlRx {
             // — قبل كده كان بيروح لـTaskCenter بس، فمكانش بيبان في مركز التحميل اللي بيفتحه علي.
             try {
                 val f = java.io.File(res.second)
-                if (f.isFile) com.jhaiian.clint.downloads.ClintDownloadManager.enqueueBlob(app, f, nm, "video/*", true)
+                if (f.isFile) com.jhaiian.clint.downloads.ClintDownloadManager.enqueueBlob(app, f, name, "video/*", true)
             } catch (e: Throwable) { LogStore.err("TvDl:enqueueBlob", e) }
             Downloader.takeLastOut()?.let { t.outUri = it.first; t.mime = it.second }
         }

@@ -38,6 +38,24 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
 
     private fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = ui.dp(top) }
 
+    /** (v1963) اللوج العام مقروء من هنا مباشرة */
+    private fun showGeneral() {
+        val body = try { LogStore.currentText(200000) } catch (_: Throwable) { "" }
+        val tv = ui.text(body.ifBlank { "اللوج العام فاضي" }, 11.5f, Themes.current().text).apply { setTextIsSelectable(true) }
+        val sv = ScrollView(act).apply { addView(tv) }
+        ui.sheet(act, "📄 اللوج العام", listOf<View>(sv), fixedH = true).show()
+    }
+
+    /** (v1963) نسخ اللوج العام + هيدر النسخة/الجهاز */
+    private fun copyGeneral() {
+        try {
+            val body = LogStore.header(act) + "\n\n" + LogStore.currentText(200000)
+            (act.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                .setPrimaryClip(android.content.ClipData.newPlainText("log", body))
+            Notice.show(act, "📋 اتنسخ اللوج العام", 1800L)
+        } catch (e: Throwable) { LogStore.err("LogArchiveUi:copyGeneral", e) }
+    }
+
     fun show() {
         val content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = lp(-1, -1) }
         content.addView(summary, lp(-1, -2))
@@ -59,24 +77,6 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         dlg = d
         reload()
         d.show()
-
-    /** (v1963) اللوج العام مقروء من هنا مباشرة */
-    private fun showGeneral() {
-        val body = try { LogStore.currentText(200000) } catch (_: Throwable) { "" }
-        val tv = ui.text(body.ifBlank { "اللوج العام فاضي" }, 11.5f, Themes.current().text).apply { setTextIsSelectable(true) }
-        val sv = ScrollView(act).apply { addView(tv) }
-        ui.sheet(act, "📄 اللوج العام", listOf<View>(sv), fixedH = true).show()
-    }
-
-    /** (v1963) نسخ اللوج العام + هيدر النسخة/الجهاز */
-    private fun copyGeneral() {
-        try {
-            val body = LogStore.header(act) + "\n\n" + LogStore.currentText(200000)
-            (act.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                .setPrimaryClip(android.content.ClipData.newPlainText("log", body))
-            Notice.show(act, "📋 اتنسخ اللوج العام", 1800L)
-        } catch (e: Throwable) { LogStore.err("LogArchiveUi:copyGeneral", e) }
-    }
     }
 
     private fun reload() {
