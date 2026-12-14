@@ -1522,11 +1522,17 @@ class MainActivity : Activity() {
     // هنا بنفضّي كاش الصور بجد. clearMemory لازم يتندّه من خيط الواجهة، و onTrimMemory أصلاً عليه.
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) { try { com.bumptech.glide.Glide.get(applicationContext).clearMemory() } catch (_: Throwable) {} }
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            try { com.bumptech.glide.Glide.get(applicationContext).clearMemory() } catch (_: Throwable) {}
+            // (v1987) نفس اللي بيعمله الـflavor الأصلي بتاع المحرك على ضغط الذاكرة: إفلات رنتايم V8
+            // المحتفظ بيه (كان بيتحجز في MtEngine.boot ومحدش بيفلتّه أبدًا). آمن من أي خيط.
+            try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.releaseSigRuntime() } catch (_: Throwable) {}
+        }
     }
     override fun onLowMemory() {
         super.onLowMemory()
         try { com.bumptech.glide.Glide.get(applicationContext).clearMemory() } catch (_: Throwable) {}
+        try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.releaseSigRuntime() } catch (_: Throwable) {}
     }
     override fun onStop() { super.onStop(); stoppedAt = System.currentTimeMillis(); WebMute.pauseAll(); try { ytUi?.onPause() } catch (_: Throwable) {}; if (ytLoadLaunched) { ytLoadLaunched = false } }   // (v339) المشغّل ظهر فوقنا: شيل صفحة اللودينج
     // (v339) الأكتيفيتي بقت بتتحمّل الدوران بنفسها (من غير إعادة إنشاء) — كانت بتتعمل لها إعادة إنشاء لما المشغّل يلفّ الشاشة فنرجع للفيديوهات بدل يوتيوب
