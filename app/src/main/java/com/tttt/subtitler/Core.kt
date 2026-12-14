@@ -76,23 +76,12 @@ object CfgCodec {
     val BOOLS = setOf("autochars", "autopron", "autotpl", "hitiming", "gapfill", "soundtags", "prefine", "fastmode",   // (v1397) refine2pass اتحذف
         "sub_nobg", "sub_plain", "sub_uni_on", "sub_split_on", "sub_two_lines", "sub_punct")
     val INTS = setOf("chunk", "ahead", "hls_ahead", "atrack", "parallel", "sub_scale", "sub_bgopa", "sub_blur", "sub_aspeed", "sub_dual", "sub_split", "kmode", "nmain", "nback")
-    /** (v1955) مفاتيح بتتخزن Float فعليًا بعد الهجرة — القيم النصية القديمة بتتحوّل مرة واحدة */
-    val FLOATS = setOf("tfab_fx", "tfab_fy", "dock_fy")
-    const val VERSION = 4
+    const val VERSION = 3
     fun bool(v: Any?, d: Boolean): Boolean = when (v) {
         null -> d
         is Boolean -> v
         is String -> v == "1" || v.equals("true", true)
         is Number -> v.toInt() != 0
-        else -> d
-    }
-    /** (v1955) قراءة Float آمنة: أي نوع محفوظ (نص/رقم/منطقي) بيتحوّل، مفيش ClassCastException */
-    fun flt(v: Any?, d: Float): Float = when (v) {
-        null -> d
-        is Float -> v
-        is Number -> v.toFloat()
-        is String -> v.trim().toFloatOrNull() ?: d
-        is Boolean -> if (v) 1f else 0f
         else -> d
     }
     fun int(v: Any?, d: Int): Int = when (v) {
@@ -166,7 +155,6 @@ object Cfg {
         val e = p.edit()
         for (k in CfgCodec.BOOLS) { val v = p.all[k]; if (v is String) e.putBoolean(k, CfgCodec.bool(v, false)) }
         for (k in CfgCodec.INTS) { val v = p.all[k]; if (v is String) v.trim().toIntOrNull()?.let { e.putInt(k, it) } }
-        for (k in CfgCodec.FLOATS) { val v = p.all[k]; if (v is String) v.trim().toFloatOrNull()?.let { e.putFloat(k, it) } }
         // (v999) أسلوب "+18" اتشال: أي قيمة محفوظة بيه — في قناة الأسلوب الحي (tone_style) أو قناة القالب (style) — بتتحوّل للافتراضي الجديد «تلقائي»
         for (k in listOf("tone_style", "style")) { val v = p.all[k]; if (v is String && v == "+18") e.putString(k, "تلقائي") }
         e.putInt("cfgv", CfgCodec.VERSION).apply()
@@ -178,8 +166,6 @@ object Cfg {
     fun bool(k: String, d: Boolean) = CfgCodec.bool(raw(k), d)
     fun keys(k: String) = str(k).lines().map { it.trim() }.filter { it.length > 10 }
     fun int(k: String, d: Int) = CfgCodec.int(raw(k), d)
-    /** (v1955) Float بنفس أمان bool/int — مفيش getFloat خام بعد كده */
-    fun flt(k: String, d: Float) = CfgCodec.flt(raw(k), d)
     /** كتابة بالنوع الصح حسب المفتاح */
     /** (v551) مستمع الكتابة: مشغّل الموبايل في وضع المتحكّم بيستخدمه عشان يبعت الإعدادات المسموحة للتلفزيون */
     @Volatile var onPut: ((String, String) -> Unit)? = null

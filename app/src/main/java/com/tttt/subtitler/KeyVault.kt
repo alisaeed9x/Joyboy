@@ -70,7 +70,7 @@ object KeyVault {
     @Synchronized fun restore(ctx: Context, gate: String = "kv_init"): Boolean {
         try {
             // مرة واحدة بس على كل تثبيت جديد (عشان لو مسحت المفاتيح بنفسك ما ترجعش لوحدها)
-            if (Cfg.bool(gate, false)) return false
+            if (Cfg.p.getBoolean(gate, false)) return false
             if (hasKeys()) { Cfg.p.edit().putBoolean(gate, true).apply(); return false }
             for (f in files(ctx)) {
                 if (!f.isFile) continue

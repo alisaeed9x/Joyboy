@@ -215,17 +215,20 @@ object JoyHost {
     fun wrap(act: Activity, content: View, ops: BrowserOps?, panic: () -> Unit): View {
         val joyBar = try { bar?.invoke(act) } catch (_: Throwable) { null }
         val brBar = try { if (ops != null) browserBar?.invoke(act, ops) else null } catch (_: Throwable) { null }
-        // (v1962) مسار واحد بس: الصفحة بتاخد الشاشة كلها، والشريطين بيطفوا فوقها من تحت.
-        // المسار التاني (عمود: صفحة + شريطين) كان بيطلع الشريطين فوق والصفحة مش باينة لما الإعداد "bottom" — اتشال.
-        val barsBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
+        val addrTop = try { androidx.preference.PreferenceManager.getDefaultSharedPreferences(act).getString("address_bar_position", "top") == "top" } catch (_: Throwable) { true }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        val barsBox = if (addrTop) LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false } else col
+        if (!addrTop) col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
         if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), dp(act, 2), dp(act, 12), dp(act, 6)) })
         if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 8)) })
         val root = FrameLayout(act)
-        val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }
-        val top = if (host != null && host.parent == null) host else { (content.parent as? android.view.ViewGroup)?.removeView(content); content }
-        root.addView(top, FrameLayout.LayoutParams(-1, -1))
-        root.addView(barsBox, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        if (addrTop) {
+            val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }
+            val top = if (host != null && host.parent == null) host else { (content.parent as? android.view.ViewGroup)?.removeView(content); content }
+            root.addView(top, FrameLayout.LayoutParams(-1, -1))
+            root.addView(barsBox, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        } else root.addView(col, FrameLayout.LayoutParams(-1, -1))
         if (brBar != null) return root   // (v1944) الطوارئ جوه شريط المتصفح الجديد
         val sos = TextView(act).apply {
             text = "🚨"; textSize = 19f; gravity = Gravity.CENTER

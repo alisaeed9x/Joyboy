@@ -791,7 +791,7 @@ class MainActivity : Activity() {
                 }
             } catch (_: Throwable) {}
         }
-        val pane = SwipeFrame(this).apply { clipChildren = true; clipToPadding = true }   // (v1956) نفس القاعدة جوه الصفحات
+        val pane = SwipeFrame(this)   // (v654) سويب فيديوهات ↔ موسيقى
         // (v310) صفحة الموسيقى بتتبني أول ما تفتحها بس (كانت بتتبني كلها وقت فتح التطبيق وده كان أكتر حاجة بتبطّأ البداية)
         fun ensureMusic(): MusicUi {
             musicUi?.let { return it }
@@ -857,9 +857,6 @@ class MainActivity : Activity() {
         // (v324) 5 = صفحة المهام: مش في الشريط، بتتفتح من الزرار العايم (الشريط ساعتها مفيهوش بوابة نشطة)
         showTabFn = { i ->
             if (i == 5) { openClintDownloads() } else if (i == 0 || i == 1 || i == 4 || i == 7) {   // (v1941) مركز التحميل = شاشة تحميلات Clint
-                // (v1958) قياس زمن الانتقال لكل تبويب — بيطلع في اللوج قبل أي تحسين
-                TabTiming.begin(when (i) { 0 -> "الميديا"; 1 -> "الموسيقى"; 4 -> "يوتيوب"; 7 -> "الإعدادات"; else -> "تبويب $i" })
-                if (i != curTab) TabTiming.mark("البداية")
                 val prevTab = curTab
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
@@ -872,10 +869,10 @@ class MainActivity : Activity() {
                 stripUi?.hidden = (curTab == 5)   // (v345) في صفحة الموسيقى وبيظهر في الباقي
                 lib.root.visibility = if (i == 0) View.VISIBLE else View.INVISIBLE   // (v940) كل التبويبات متقاسة ورا بعض: التبديل من غير layout تقيل
                 if (i == 1) ensureMusic()
-                if (i == 4) { if (prevTab != 4) YtTiming.start(); TabTiming.mark("قبل ensureYt"); ensureYt(); TabTiming.mark("بعد ensureYt"); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) + (v1962) تتبّع خطوة بخطوة
+                if (i == 4) { if (prevTab != 4) YtTiming.start(); ensureYt(); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) قياس زمن الدخول
                 musicUi?.root?.visibility = if (i == 1) View.VISIBLE else View.INVISIBLE
                 ytUi?.root?.visibility = if (i == 4) View.VISIBLE else View.INVISIBLE
-                if (i == 4) { TabTiming.mark("قبل refresh يوتيوب"); ytUi?.refresh(); ytUi?.tvFocusList(); TabTiming.mark("بعد refresh يوتيوب") } else if (prevTab == 4) ytUi?.onHide()
+                if (i == 4) { ytUi?.refresh(); ytUi?.tvFocusList() } else if (prevTab == 4) ytUi?.onHide()
                 tasksUi.root.visibility = if (i == 5) View.VISIBLE else View.INVISIBLE
                 settingsHostRef?.visibility = if (i == 7) View.VISIBLE else View.INVISIBLE
                 tasksDlgRefresh = if (i == 5) ({ tasksUi.refresh() }) else null
@@ -888,13 +885,10 @@ class MainActivity : Activity() {
                     val target: View? = when (i) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; else -> tasksUi.root }
                     if (target != null && Cfg.bool("anim_tabs", true) && !Cfg.bool("reduce_motion", false)) {   // (v1409) تقليل الحركة بيقفل الانتقالات
                         val dir = if (NavAnim.pos(i) > NavAnim.pos(prevTab)) -1 else 1
-                        TabTiming.mark("بداية الحركة")
                         Motion.tabEnter(target, dir)
                         if (prevView != null && prevView !== target) Motion.tabExit(prevView, -dir) { curTab == prevTab }   // (v621)
                     }   // (v469) D8 مفتاح إيقاف الانتقالات
                     if (Cfg.bool("haptics", true)) try { window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) } catch (_: Throwable) {}   // (v469) D8 اهتزاز لمسي خفيف
-                    TabTiming.mark("بعد التبديل")
-                    window.decorView.postDelayed({ TabTiming.done() }, 320L)   // بعد ما الحركة تخلص
                 }
             }
         }
@@ -910,7 +904,6 @@ class MainActivity : Activity() {
             if (was && yi == lastYtTab) { lastYtTab = -1; showTabFn(0) } else { lastYtTab = yi; if (!was) showTabFn(4); ytUi?.tapTab(yi, !was) } /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); openClintBrowser() } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
         nav.onHist = { openHistRails() }   // (v1522) زرار السجل في الشريط السفلي (بطلب علي)
         navUi = nav
-        try { nav.view.elevation = ui.dp(12).toFloat() } catch (_: Throwable) {}   // (v1956) الشريط العام فوق أي شريط تبويب
         nav.onMoreToggle = { o -> pageGearUi?.moreOpen = o }   // (v820)
         if (!fromPlayer) {
             TaskCenter.listener = { if (!isDestroyed && !isFinishing) { tasksDlgRefresh?.invoke(); runOnUiThread { updateTasksFab() } } }
@@ -934,9 +927,7 @@ class MainActivity : Activity() {
         mediaSw = msw
         pane.enabledSwipe = { !fromPlayer && !tvShellOn && !packageName.endsWith(".lite") && (curTab == 0 || curTab == 1) }
         pane.onSwipe = { musicReturnTab = -1; showTabFn(if (curTab == 0) 1 else 0) }
-        // (v1956) قاعدة واحدة لكل التبويبات: شريط أي تبويب ما يرسمش فوق الشريط العام.
-        // القص على الحاوية بيمنع أي صفحة بتتحرك (translate) إنها تطلع بره مكانها وتغطي الشريط السفلي.
-        val paneWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; clipChildren = true; clipToPadding = true }
+        val paneWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         paneWrap.addView(pane, LinearLayout.LayoutParams(-1, 0, 1f))
         val floatNav = MtGlass.on() && !tabletShell && !fromPlayer && !DeviceUi.isTv(this) && Build.VERSION.SDK_INT >= 31   // (v895) شريط سفلي عايم بزجاج حقيقي (أندرويد 12+)
         if (!floatNav && !packageName.endsWith(".lite") && !DeviceUi.isTv(this)) paneWrap.addView(msw.view, LinearLayout.LayoutParams(-1, -2))   // (v829) زرارين فيديوهات/موسيقى بقوا تحت (فوق الشريط السفلي مباشرة) بدل فوق الصفحة

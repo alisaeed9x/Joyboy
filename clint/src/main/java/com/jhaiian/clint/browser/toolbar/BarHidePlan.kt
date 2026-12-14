@@ -5,8 +5,6 @@ import com.jhaiian.clint.util.StringPref
 import com.jhaiian.clint.util.get
 
 object ToolbarPrefs {
-    // (v1961) رجعنا "top": تغييره لـ"bottom" كان بيحوّل JoyHost.wrap() لمسار تخطيط تاني
-    // (الصفحة + الشريطين في عمود) اللي طلع بيه المتصفح فاضي والشريط فوق — مسار مش مجرّب.
     val ADDRESS_BAR_POSITION = StringPref("address_bar_position", "top")
     val SCROLL_HIDE_MODE = StringPref("scroll_hide_mode", "off")
 

@@ -298,13 +298,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         fullscreenContainerView = FrameLayout(this)
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        // (v1961) التراجع: ترحيل v1956 كان بيحوّل JoyHost.wrap() لمسار "الشريط تحت" اللي طلع بيه المتصفح فاضي.
-        // بنرجّع القيمة "top" مرة واحدة لأي جهاز اتغيّر بالترحيل ده.
-        try {
-            if (!prefs.getBoolean("abp_revert_v1961", false)) {
-                prefs.edit().putString(ToolbarPrefs.ADDRESS_BAR_POSITION.key, "top").putBoolean("abp_revert_v1961", true).apply()
-            }
-        } catch (_: Throwable) {}
         tabManager.activeProfileId = ActiveProfile.id(this)
         if (!prefs.getBoolean("setup_complete", false)) {
             prefs.edit().putString(SearchEngineKey, "google").putBoolean("setup_complete", true).apply()   // (v1941) من غير شاشة الإعداد الأول: جوجل هو المحرك الأساسي
