@@ -13,7 +13,7 @@ import java.util.WeakHashMap
 class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) } } catch (t: Throwable) { LogStore.err("clintBar", t) }   // (v1941) شريط الأدوات في المتصفح
+        try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) }; com.jhaiian.clint.app.JoyHost.browserBar = { a, o -> JoyboyBrowserBar.buildBrowser(a, o) } } catch (t: Throwable) { LogStore.err("clintBar", t) }   // (v1941) شريط الأدوات في المتصفح
         try { com.jhaiian.clint.app.ClintHost.init(this) } catch (t: Throwable) { LogStore.err("clintInit", t) }   // (v1941) تهيئة المتصفح ومدير التحميل
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)
         try { CrashLog.install(this) } catch (_: Throwable) {}   // (v1543) صيّاد الكراش أول سطر في البرنامج: أي موتة بعده بتتكتب في ملف وتتعرض في شاشة الكراش

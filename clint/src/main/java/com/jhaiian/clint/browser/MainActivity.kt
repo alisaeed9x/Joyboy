@@ -334,7 +334,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         }
         // (v1941) شريط Joyboy السفلي + زرار الطوارئ الأحمر حوالين صفحة المتصفح
         if (isWebApp) setContentView(composeRoot)
-        else setContentView(com.jhaiian.clint.app.JoyHost.wrap(this, composeRoot) {
+        else setContentView(com.jhaiian.clint.app.JoyHost.wrap(this, composeRoot, browserOps()) {
             com.jhaiian.clint.app.JoyHost.panic(this@MainActivity, tabManager.activeTab?.webView)
         })
 
@@ -467,6 +467,30 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
                 openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
             }
         }
+    }
+
+    /** (v1944) أوامر شريط المتصفح السفلي (Joyboy) */
+    private fun browserOps(): com.jhaiian.clint.app.JoyHost.BrowserOps = object : com.jhaiian.clint.app.JoyHost.BrowserOps {
+        private fun wv() = tabManager.activeTab?.webView
+        override fun captureCount(): Int {
+            val id = tabManager.activeTab?.id ?: return 0
+            return com.jhaiian.clint.mediacapture.MediaCaptureStore.observe(id).value
+                .filter { it.kind == com.jhaiian.clint.mediacapture.MediaKind.VIDEO }
+                .distinctBy { it.groupUrl ?: it.url }.size
+        }
+        override fun openCapture() { this@MainActivity.mountMediaCaptureDialog() }
+        override fun panic() { com.jhaiian.clint.app.JoyHost.panic(this@MainActivity, wv()) }
+        override fun back() { this@MainActivity.navGoBack() }
+        override fun forward() { this@MainActivity.navGoForward() }
+        override fun canGoBack(): Boolean = wv()?.canGoBack() == true
+        override fun canGoForward(): Boolean = wv()?.canGoForward() == true
+        override fun reload() { wv()?.reload() }
+        override fun isIncognito(): Boolean = tabManager.activeTab?.isIncognito == true
+        override fun toggleIncognito() { this@MainActivity.switchToTabMode(!isIncognito()) }
+        override fun isDesktop(): Boolean = try { desktopMode.enabled } catch (_: Throwable) { false }
+        override fun toggleDesktop() { this@MainActivity.toggleDesktopMode() }
+        override fun find() { this@MainActivity.openFind() }
+        override fun exit() { com.jhaiian.clint.util.ClintExit.run(this@MainActivity) }
     }
 
     private fun newTabModeFrom(intent: Intent): Boolean? = when (intent.action) {

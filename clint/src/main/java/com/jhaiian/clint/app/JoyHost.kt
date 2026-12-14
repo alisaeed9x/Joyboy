@@ -94,18 +94,42 @@ object JoyHost {
         return launch(c, i)
     }
 
+    /** (v1944) أوامر المتصفح اللي شريط المتصفح الجديد بينده عليها (MainActivity هي اللي بتنفّذها) */
+    interface BrowserOps {
+        fun captureCount(): Int
+        fun openCapture()
+        fun panic()
+        fun back()
+        fun forward()
+        fun canGoBack(): Boolean
+        fun canGoForward(): Boolean
+        fun reload()
+        fun isIncognito(): Boolean
+        fun toggleIncognito()
+        fun isDesktop(): Boolean
+        fun toggleDesktop()
+        fun find()
+        fun exit()
+    }
+
+    /** (v1944) شريط خاص بالمتصفح (بنفس ستايل الشريط الأساسي) بيتحط فوق شريط Joyboy */
+    @JvmField var browserBar: ((Activity, BrowserOps) -> View?)? = null
+
     private fun dp(a: Activity, v: Int): Int = (v * a.resources.displayMetrics.density + 0.5f).toInt()
 
     /** بيلف صفحة المتصفح: [المحتوى] فوق [شريط Joyboy] + زرار الطوارئ الأحمر عايم */
-    fun wrap(act: Activity, content: View, panic: () -> Unit): View {
+    fun wrap(act: Activity, content: View, ops: BrowserOps?, panic: () -> Unit): View {
         val joyBar = try { bar?.invoke(act) } catch (_: Throwable) { null }
+        val brBar = try { if (ops != null) browserBar?.invoke(act, ops) else null } catch (_: Throwable) { null }
         val col = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+            if (brBar != null) addView(brBar, LinearLayout.LayoutParams(-1, -2))
             if (joyBar != null) addView(joyBar, LinearLayout.LayoutParams(-1, -2))
         }
         val root = FrameLayout(act)
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        if (brBar != null) return root   // (v1944) الطوارئ جوه شريط المتصفح الجديد
         val sos = TextView(act).apply {
             text = "🚨"; textSize = 19f; gravity = Gravity.CENTER
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#E53935")); setStroke(dp(act, 2), Color.WHITE) }
