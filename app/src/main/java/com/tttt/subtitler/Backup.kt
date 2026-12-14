@@ -74,7 +74,7 @@ object Backup {
         val app = ctx.applicationContext
         if (listener != null) return
         // تثبيت جديد (أو مسح بيانات): نرجّع آخر نسخة تلقائية مرة واحدة قبل ما أي حاجة تتكتب فوقها (استرجاع المفاتيح بيغيّر الإعدادات وكان هيعمل نسخة جديدة فاضية فوق القديمة)
-        if (!Cfg.p.getBoolean("bk_gate", false)) {
+        if (!Cfg.bool("bk_gate", false)) {
             try { readAuto(app)?.let { Backup.apply(it) } } catch (_: Throwable) {}
             try { HistBackup.restore(app) } catch (_: Throwable) {}   // (v1718) ومع الإعدادات: سجل المشاهدة/التحميلات من النسخة الاحتياطية
             // (v498) بيانات مدمجة: لو لسه مفيش مفاتيح (تثبيت جديد من غير نسخة تلقائية) نقرا assets/seed_backup.json لو موجود — مرة واحدة بس

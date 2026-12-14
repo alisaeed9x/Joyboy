@@ -51,7 +51,8 @@ class TasksFab(private val act: Activity, private val parent: FrameLayout, priva
         val w = parent.width; val h = parent.height
         if (w <= 0 || h <= 0) return
         // أول مرة (مفيش مكان متحفظ): ناحية الشمال على ارتفاع ~70% من الشاشة
-        val fx = prefs.getFloat("tfab_fx", 0.02f); val fy = prefs.getFloat("tfab_fy", 0.68f)
+        // (v1955) كان getFloat خام: القيمة لو محفوظة نص (نسخة قديمة/استرجاع نسخة احتياطية) بيرمي ClassCastException وبيوقّع شاشة إعدادات التلفزيون
+        val fx = Cfg.flt("tfab_fx", 0.02f); val fy = Cfg.flt("tfab_fy", 0.68f)
         view.translationX = (fx * (w - size)).coerceIn(0f, (w - size).toFloat())
         view.translationY = (fy * (h - size)).coerceIn(0f, (h - size).toFloat())
         placed = true
