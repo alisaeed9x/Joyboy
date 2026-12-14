@@ -8561,6 +8561,7 @@ open class PlayerActivity : Activity(), Host {
                 if (hlsSniffRetryOnce(e)) return   // (v1915)
                 if (refRetryOnce(e)) return   // (v847)
                 if (ytSilentRetryOnce()) return   // (v468) يوتيوب: محاولة صامتة واحدة بستريم فريش قبل أي ديالوج يدوي
+                if (downloadFallback()) return   // (v1952)
                 say("خطأ في تشغيل الفيديو — التفاصيل في 📜 اللوجز")
                 offerLinkRefresh()
             }
@@ -8628,9 +8629,10 @@ open class PlayerActivity : Activity(), Host {
         xp0.prepare(); xp0.playWhenReady = true
         // (v1931) لوج بدء التشغيل + مراقب: لو الفيديو لسه مابقاش جاهز بعد 25 ثانية بيتسجّل ويتفحص الرابط (قبل كده التعليق كان بيعدّي من غير أي سطر في اللوج)
         try { LogStore.add("▶ بدء التشغيل: " + (url ?: "").substringBefore('?').takeLast(80) + " · HLS=" + isHlsUrl() + (if (au != null) " · صوت منفصل" else "") + " · هيدرز: " + hdr.keys.joinToString(",")) } catch (_: Throwable) {}
+        if (intent.getBooleanExtra("browserhdrs", false)) log("▶ فيديو من المتصفح · HLS=" + isHlsUrl())
         h.postDelayed({
             try {
-                if (!isFinishing && !isDestroyed && xp0.playbackState != Player.STATE_READY && xp0.playbackState != Player.STATE_ENDED) { LogStore.add("⏳ الفيديو لسه مابقاش جاهز بعد 25 ثانية (حالة " + xp0.playbackState + ") — بفحص الرابط"); probeBody() }
+                if (!isFinishing && !isDestroyed && xp0.playbackState != Player.STATE_READY && xp0.playbackState != Player.STATE_ENDED) { LogStore.add("⏳ الفيديو لسه مابقاش جاهز بعد 25 ثانية (حالة " + xp0.playbackState + ") — بفحص الرابط"); log("⏳ الفيديو لسه ما بدأش بعد 25 ثانية"); probeBody(); downloadFallback() }
             } catch (_: Throwable) {}
         }, 25000L)
     }
@@ -9061,6 +9063,40 @@ open class PlayerActivity : Activity(), Host {
         return true
     }
     private var refreshAsked = false
+    private var dlFallbackDone = false
+    /** (v1952) فيديو المتصفح لو ما اشتغلش مباشرة: ينزل بمدير التحميل وبعد ما يخلص يتفتح من الملف. true = بدأ */
+    private fun downloadFallback(): Boolean {
+        val u = url ?: return false
+        if (dlFallbackDone || uri != null || remote || liveSrc || isFinishing || isDestroyed) return false
+        if (!u.startsWith("http", true) || !intent.getBooleanExtra("browserhdrs", false) || intent.getBooleanExtra("dash", false)) return false
+        dlFallbackDone = true
+        val app = applicationContext
+        val job = Downloader.Job(dlName(), u, aurl, isHlsUrl(), 1, HashMap(hdr))
+        log("⬇ (v1952) التشغيل المباشر ما نفعش — بنزّل الفيديو، وهيتفتح لوحده لما يخلص (سيب الشاشة مفتوحة)")
+        say("⬇ التشغيل المباشر ما نفعش — بنزّل الفيديو وهيتفتح لما يخلص")
+        try { player.exo()?.stop() } catch (_: Throwable) {}
+        TaskCenter.add(app, "download", "⬇ " + job.name) { t ->
+            job.ctl.cancelled = false; job.ctl.paused = false
+            job.ctl.ext = { t.cancelled }
+            t.onCancel = { job.ctl.cancelled = true }
+            t.onPause = { p -> job.ctl.paused = p }
+            var last = -10
+            val res = Downloader.run(app, job) { what, pct ->
+                t.pct = pct.coerceIn(0, 99); t.msg = what; TaskCenter.changed()
+                if (pct >= last + 10) { last = pct; runOnUiThread { if (!isFinishing && !isDestroyed) log("⬇ $pct%") } }
+            }
+            if (!res.first) {
+                runOnUiThread { if (!isFinishing && !isDestroyed) { log("❌ التحميل فشل: " + res.second); offerLinkRefresh() } }
+                throw java.io.IOException(res.second)
+            }
+            val out = Downloader.peekLastOut()
+            t.msg = ""; t.outPath = res.second
+            if (out != null) runOnUiThread {
+                if (!isFinishing && !isDestroyed && com.jhaiian.clint.app.JoyHost.playFile(this, out.first, job.name)) finish()
+            }
+        }
+        return true
+    }
     private var refreshTries = 0
     private var phoneTried = false
     @Volatile private var phoneAck = false
