@@ -327,7 +327,7 @@ object DownloadLog {
             var message: Message? = first
             var count = 0
             while (message != null) {
-                when (val current = message) {
+                when (val current = message!!) {
                     is Line -> {
                         if (current.toGlobal) pending.getOrPut(globalFile) { StringBuilder() }.append(current.text).append('\n')
                         if (current.id != GLOBAL_ID) {

@@ -69,7 +69,6 @@ dependencies {
     implementation("com.j256.simplemagic:simplemagic:1.17")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation("io.github.amrdeveloper:codeview:1.3.9")   // محرر سكربتات المستخدم
-    implementation("com.github.skydoves:colorpicker-compose:1.3.0")   // (jitpack — موجود في allprojects)
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")

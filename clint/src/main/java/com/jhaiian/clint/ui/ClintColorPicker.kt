@@ -38,9 +38,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.github.skydoves.colorpicker.compose.BrightnessSlider
-import com.github.skydoves.colorpicker.compose.HsvColorPicker
-import com.github.skydoves.colorpicker.compose.rememberColorPickerController
+import androidx.compose.material3.Slider
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Locale
@@ -55,16 +53,18 @@ fun ClintColorPickerDialog(
     onPicked: (Color) -> Unit
 ) {
     val colors = LocalClintColors.current
-    val controller = rememberColorPickerController()
-    val selected by controller.selectedColor
+    val hsv0 = remember(initial) { FloatArray(3).also { android.graphics.Color.colorToHSV(initial.toArgb(), it) } }
+    var hue by remember(initial) { mutableStateOf(hsv0[0]) }
+    var sat by remember(initial) { mutableStateOf(hsv0[1]) }
+    var vv by remember(initial) { mutableStateOf(hsv0[2]) }
     var exactColor by remember(initial) { mutableStateOf<Color?>(initial) }
     var hexText by remember(initial) { mutableStateOf(colorHexDigits(initial)) }
-    val current = exactColor ?: if (selected == Color.Transparent) initial else selected.copy(alpha = 1f)
+    val current = exactColor ?: Color.hsv(hue.coerceIn(0f, 360f), sat.coerceIn(0f, 1f), vv.coerceIn(0f, 1f))
 
-    LaunchedEffect(selected) {
-        if (exactColor == null && selected != Color.Transparent) {
-            hexText = colorHexDigits(selected)
-        }
+    fun applyHsv(h: Float, s: Float, v: Float) {
+        hue = h; sat = s; vv = v
+        exactColor = null
+        hexText = colorHexDigits(Color.hsv(h.coerceIn(0f, 360f), s.coerceIn(0f, 1f), v.coerceIn(0f, 1f)))
     }
 
     fun onHexChanged(raw: String) {
@@ -76,34 +76,31 @@ fun ClintColorPickerDialog(
         if (digits.length == 6) {
             val parsed = Color(0xFF000000L or digits.toLong(16))
             exactColor = parsed
-            controller.selectByColor(parsed, fromUser = false)
+            val f = FloatArray(3)
+            android.graphics.Color.colorToHSV(parsed.toArgb(), f)
+            hue = f[0]; sat = f[1]; vv = f[2]
         }
     }
 
     fun resetToInitial() {
+        hue = hsv0[0]; sat = hsv0[1]; vv = hsv0[2]
         exactColor = initial
         hexText = colorHexDigits(initial)
-        controller.selectByColor(initial, fromUser = false)
     }
 
     ClintPickerDialogShell(
         onDismiss = onDismiss,
         onConfirm = {
-            onPicked(exactColor ?: selected.copy(alpha = 1f))
+            onPicked(exactColor ?: current)
             onDismiss()
         },
         expandable = true
     ) { wide ->
         val wheel: @Composable () -> Unit = {
-            Box(
-                Modifier.widthIn(max = if (wide) 240.dp else 280.dp).fillMaxWidth().aspectRatio(1f).padding(8.dp)
-            ) {
-                HsvColorPicker(
-                    modifier = Modifier.fillMaxSize(),
-                    controller = controller,
-                    initialColor = initial,
-                    onColorChanged = { if (it.fromUser) exactColor = null }
-                )
+            Column(Modifier.widthIn(max = if (wide) 240.dp else 280.dp).fillMaxWidth().padding(8.dp)) {
+                Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(current))
+                Slider(value = hue, onValueChange = { applyHsv(it, sat, vv) }, valueRange = 0f..360f)
+                Slider(value = sat, onValueChange = { applyHsv(hue, it, vv) }, valueRange = 0f..1f)
             }
         }
         val controls: @Composable () -> Unit = {
@@ -113,15 +110,11 @@ fun ClintColorPickerDialog(
                     color = colors.secondaryText,
                     fontSize = 12.sp
                 )
-                BrightnessSlider(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(36.dp),
-                    controller = controller,
-                    borderRadius = 12.dp,
-                    borderSize = 4.dp,
-                    borderColor = colors.divider,
-                    wheelRadius = 10.dp,
-                    initialColor = initial,
-                    onColorChanged = { if (it.fromUser) exactColor = null }
+                Slider(
+                    value = vv,
+                    onValueChange = { applyHsv(hue, sat, it) },
+                    valueRange = 0f..1f,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -151,6 +144,7 @@ fun ClintColorPickerDialog(
                 }
             }
         }
+
 
         PickerTitle(stringResource(R.string.color_picker_select_color))
         if (wide) {
