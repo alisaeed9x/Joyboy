@@ -15,6 +15,8 @@ class JoyApp : Application() {
         super.onCreate()
         try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) }; com.jhaiian.clint.app.JoyHost.browserBar = { a, o -> JoyboyBrowserBar.buildBrowser(a, o) }
             com.jhaiian.clint.app.JoyHost.log = { m -> LogStore.add(m) }
+            // (v1971) شريط التنقل الأساسي لأي شاشة جوه Clint: نفس BottomNav بتاع الميديا/يوتيوب/المتصفح (مفيش نسخة تانية)
+            com.jhaiian.clint.app.JoyHost.appNavBar = { a, active -> JoyboyBrowserBar.build(a, active) }
             // (v1969) «اعرضه على التلفزيون» في شيت الالتقاط: نفس مسار قايمة الميديا (PlayTarget.force) — مفيش نقل جديد
             com.jhaiian.clint.app.JoyHost.tvShow = { c, url, title, hd ->
                 val a = c as? Activity

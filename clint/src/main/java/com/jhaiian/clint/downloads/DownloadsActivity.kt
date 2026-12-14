@@ -287,11 +287,13 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
         }
     }
 
-    /** (v1970) شريط Joyboy السفلي جوه شاشة التنزيلات (نفس شريط صفحة الميديا، من JoyHost.bar).
-     *  بيتحط في صف مستقل تحت المحتوى — مش عايم فوقه — عشان مايغطّيش «إضافة تنزيل» ولا أيقونة الحافظة في تحت الشمال. */
+    /** (v1970/v1971) شريط التنقل الأساسي بتاع البرنامج (BottomNav: ميديا · ريموت · يوتيوب · متصفح · سجل · نت · المزيد)
+     *  جوه شاشة التنزيلات — نفس المكوّن بالحرف اللي في الميديا/يوتيوب/المتصفح (JoyHost.appNavBar)، مش شريط جديد.
+     *  active = -1: مفيش بوابة متظللة لأن دي شاشة مش تاب. بيتحط في صف مستقل تحت المحتوى — مش عايم فوقه —
+     *  عشان مايغطّيش «إضافة تنزيل» ولا أيقونة الحافظة في تحت الشمال. */
     @Composable
     private fun DownloadsJoyBar() {
-        val barView = remember { com.jhaiian.clint.app.JoyHost.bar?.invoke(this@DownloadsActivity) } ?: return
+        val barView = remember { com.jhaiian.clint.app.JoyHost.appNavBar?.invoke(this@DownloadsActivity, -1) } ?: return
         AndroidView(
             factory = { barView },
             modifier = Modifier

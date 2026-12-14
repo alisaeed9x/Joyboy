@@ -98,6 +98,10 @@ object JoyHost {
     /** (v1945) وضع التلفزيون: لو شغّال التطبيق بيبعت الفيديو للتلفزيون بدل ما يفتحه محلي. (act, url, title, ref, ua, cookie, audioUrl, translate) ← true لو اتبعت */
     @JvmField var tvPlay: ((Activity, String, String?, String, String, String, String?, Boolean) -> Boolean)? = null
 
+    /** (v1971) شريط التنقل الأساسي بتاع البرنامج (BottomNav — نفسه اللي في الميديا/يوتيوب/المتصفح) لأي شاشة جوه Clint.
+     *  (act, active) ← View، أو null. active = -1 يعني مفيش بوابة نشطة. مفيش نسخة تانية من الشريط: ده نفس المكوّن. */
+    @JvmField var appNavBar: ((Activity, Int) -> View?)? = null
+
     /** (v1969) «اعرضه على التلفزيون» من شيت الالتقاط: (context, url, title, headers) ← true لو الإرسال بدأ.
      *  بيروح لنفس مسار الإرسال بتاع قايمة الميديا في التطبيق (PlayTarget) — مفيش أي نقل جديد هنا. */
     @JvmField var tvShow: ((Context, String, String?, Map<String, String>) -> Boolean)? = null

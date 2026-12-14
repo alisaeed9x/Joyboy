@@ -11,9 +11,10 @@ import com.jhaiian.clint.app.JoyHost
 /** (v1941) شريط الأدوات السفلي جوه المتصفح (Clint): نفس شريط الميديا ويوتيوب، والمتصفح هو الخلية النشطة
  *  (v1944) + شريط أدوات المتصفح (buildBrowser) فوقه — (v1945) بقى بيتزحلق وفيه كمان 🛡 مانع الإعلانات · 🚫 مانع النوافذ المنبثقة · 📺 التلفزيون */
 object JoyboyBrowserBar {
-    fun build(act: Activity): View? {
+    /** (v1971) active: بوابة الشريط النشطة — 2 = المتصفح (الافتراضي زي الأول) · -1 = مفيش بوابة نشطة (شاشة التنزيلات) */
+    fun build(act: Activity, active: Int = 2): View? {
         val th = Themes.current(); val ui = Ui(act, th)
-        val nav = BottomNav(act, ui, th, 2) { i ->
+        val nav = BottomNav(act, ui, th, active) { i ->
             if (i != 2) {
                 NavAnim.set(2, i)
                 val tab = when (i) { 0 -> "videos"; 1 -> "music"; 4 -> "youtube"; 7 -> "settings"; BottomNav.HIST -> "hist"; else -> "tasks" }
