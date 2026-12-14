@@ -70,7 +70,8 @@ fun MediaCaptureDialog(
     isYouTube: Boolean = false,
     onGetYtdlnis: () -> Unit = {},
     onPlayWithLucky: ((DetectedMedia, DetectedMedia?) -> Unit)? = null,
-    onPlayJoy: ((DetectedMedia, DetectedMedia?, Boolean) -> Unit)? = null
+    onPlayJoy: ((DetectedMedia, DetectedMedia?, Boolean) -> Unit)? = null,
+    onPlayTv: ((DetectedMedia, DetectedMedia?) -> Unit)? = null   // (v1969) اعرضه على التلفزيون
 ) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
@@ -236,6 +237,7 @@ fun MediaCaptureDialog(
                                     else VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id)
                                 },
                                 onPlayWithLucky = onPlayWithLucky?.let { play -> { onPreviewMediaStarted(); play(media, option.audio) } },
+                                onPlayTv = onPlayTv?.let { play -> { onPreviewMediaStarted(); play(media, option.audio) } },
                                 onPlayBrowser = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) },
                                 onTranslateJoy = onPlayJoy?.let { play -> { onPreviewMediaStarted(); play(media, option.audio, true) } }
                             ) { estimatedBytes, containerExt -> onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }

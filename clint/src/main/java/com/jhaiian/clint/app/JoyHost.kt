@@ -98,6 +98,30 @@ object JoyHost {
     /** (v1945) وضع التلفزيون: لو شغّال التطبيق بيبعت الفيديو للتلفزيون بدل ما يفتحه محلي. (act, url, title, ref, ua, cookie, audioUrl, translate) ← true لو اتبعت */
     @JvmField var tvPlay: ((Activity, String, String?, String, String, String, String?, Boolean) -> Boolean)? = null
 
+    /** (v1969) «اعرضه على التلفزيون» من شيت الالتقاط: (context, url, title, headers) ← true لو الإرسال بدأ.
+     *  بيروح لنفس مسار الإرسال بتاع قايمة الميديا في التطبيق (PlayTarget) — مفيش أي نقل جديد هنا. */
+    @JvmField var tvShow: ((Context, String, String?, Map<String, String>) -> Boolean)? = null
+
+    /** (v1969) فيديو مصطاد ← التلفزيون بنفس Referer/Cookie/UA بتاع الصفحة (زي playMedia). false = البرنامج مسجّلش الربط */
+    fun showOnTv(c: Context, media: DetectedMedia, audio: DetectedMedia?, title: String?): Boolean {
+        val f = tvShow ?: return false
+        val format = media.format.uppercase(Locale.ROOT)
+        val isHls = format == "HLS" || media.isHlsPlaylist
+        // نفس اختيار الرابط اللي في playMedia: DASH/ماستر HLS من غير صوت ← المجموعة، عشان التلفزيون ياخد مسار كامل
+        val url = when {
+            format == "DASH" -> media.groupUrl ?: media.url
+            isHls && media.hasAudio == false -> media.groupUrl ?: media.url
+            else -> media.url
+        }
+        val fallbackAgent = try { GenericUserAgent.resolve(c) } catch (_: Throwable) { "" }
+        val ua = resolveMediaPreviewUserAgent(media, fallbackAgent)
+        val ref = headerOf(media, "Referer").ifBlank { media.pageUrl }
+        val ck = headerOf(media, "Cookie").ifBlank { try { CookieManager.getInstance().getCookie(url).orEmpty() } catch (_: Throwable) { "" } }
+        val name = title?.takeIf { it.isNotBlank() } ?: media.label
+        val hd = mapOf("ref" to ref, "ua" to ua, "cookie" to ck)
+        return try { f(c, url, name, hd) } catch (t: Throwable) { try { log?.invoke("🌐❌ Joyboy: إرسال للتلفزيون فشل — " + t.message) } catch (_: Throwable) {}; false }
+    }
+
     /** (v1943) تشغيل أي لينك فيديو في مشغّل Joyboy (بنفس Referer/UA/Cookie) بدل مشغّل Clint أو Lucky */
     fun playStream(
         c: Context, url: String, title: String?, ua: String, ref: String, cookie: String,

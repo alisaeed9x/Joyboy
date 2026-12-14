@@ -15,6 +15,18 @@ class JoyApp : Application() {
         super.onCreate()
         try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) }; com.jhaiian.clint.app.JoyHost.browserBar = { a, o -> JoyboyBrowserBar.buildBrowser(a, o) }
             com.jhaiian.clint.app.JoyHost.log = { m -> LogStore.add(m) }
+            // (v1969) «اعرضه على التلفزيون» في شيت الالتقاط: نفس مسار قايمة الميديا (PlayTarget.force) — مفيش نقل جديد
+            com.jhaiian.clint.app.JoyHost.tvShow = { c, url, title, hd ->
+                val a = c as? Activity
+                val ready = try { PlayTarget.enabled() || RemoteClient.state == RemoteClient.St.CONNECTED || RemoteClient.lastTv() != null } catch (_: Throwable) { false }
+                if (a == null) false
+                else if (!ready) { Notice.show(a, "📺 مفيش تلفزيون متصل — افتح Joyboy على التلفزيون وخليه على نفس الواي فاي", 4200L); true }
+                else {
+                    val sent = PlayTarget.force(a, MediaSpec(url = url, headers = hd, title = title.orEmpty(), how = Links.VIDEO))
+                    if (!sent) Notice.show(a, "📺 الجهاز ده تلفزيون بالفعل — شغّله من هنا", 3600L)
+                    sent
+                }
+            }
             com.jhaiian.clint.app.JoyHost.tvPlay = { a, url, title, ref, ua, ck, aurl, tr ->
                 if (PlayTarget.enabled()) PlayTarget.force(a, MediaSpec(url = url, audioUrl = aurl, headers = mapOf("ref" to ref, "ua" to ua, "cookie" to ck), title = title.orEmpty(), how = if (tr) Links.VIDEO_TR else Links.VIDEO)) else false
             } } catch (t: Throwable) { LogStore.err("clintBar", t) }   // (v1941) شريط الأدوات في المتصفح

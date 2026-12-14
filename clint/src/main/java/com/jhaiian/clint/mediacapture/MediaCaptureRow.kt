@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -225,6 +226,7 @@ internal fun MediaCaptureRow(
     onPreview: (() -> Unit)? = null,
     onPlayWithLucky: (() -> Unit)? = null,
     onTranslateJoy: (() -> Unit)? = null,
+    onPlayTv: (() -> Unit)? = null,
     onPlayBrowser: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
@@ -364,6 +366,12 @@ internal fun MediaCaptureRow(
                     ListMenuItem(luckyIcon(), "تشغيل في Lucky", checked = false) {
                         menuExpanded = false
                         onPlayWithLucky()
+                    }
+                }
+                if (onPlayTv != null) {   // (v1969) بطلب علي: عرض الفيديو المصطاد على التلفزيون
+                    ListMenuItem(Icons.Filled.Tv, "اعرضه على التلفزيون", checked = false) {
+                        menuExpanded = false
+                        onPlayTv()
                     }
                 }
                 if (onPlayBrowser != null) {
