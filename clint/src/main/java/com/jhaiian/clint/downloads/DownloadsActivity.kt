@@ -270,7 +270,8 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                         onMultiCopyLink = { items -> copyToClipboard("", items.joinToString("\n") { it.url }, getString(R.string.download_menu_link_copied)) },
                         onMultiCopyFilename = { items -> copyToClipboard("", items.joinToString("\n") { it.filename }, getString(R.string.download_menu_filename_copied)) },
                         onMultiCopyPath = { items -> copyToClipboard("", items.joinToString("\n") { pathFor(it) }, getString(R.string.download_menu_path_copied)) },
-                        onSubmitManualDownload = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) }
+                        onSubmitManualDownload = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) },
+                        bottomInsetHandled = true   // (v1972) مساحة الـnavbar بقت في صف شريط التنقل تحت المحتوى
                     )
                     }
                     DownloadsJoyBar()

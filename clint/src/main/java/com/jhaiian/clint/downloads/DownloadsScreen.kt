@@ -90,7 +90,10 @@ fun DownloadsScreen(
     onMultiCopyLink: (List<DownloadItem>) -> Unit,
     onMultiCopyFilename: (List<DownloadItem>) -> Unit,
     onMultiCopyPath: (List<DownloadItem>) -> Unit,
-    onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
+    onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit,
+    // (v1972) شاشة التنزيلات بقت بتحط شريط التنقل في صف تحت المحتوى، فالشريط ده بياخد مساحة الـnavbar بنفسه —
+    //        الزراير العايمة بقت مش محتاجة navigationBarsPadding (كان هيبقى فيه فراغ زيادة فوق الشريط).
+    bottomInsetHandled: Boolean = false
 ) {
     val colors = LocalClintColors.current
     val totalHistory by DownloadSpeedHistory.total.collectAsState()
@@ -215,6 +218,7 @@ fun DownloadsScreen(
 
                 if (state.isInSelectionMode) {
                     SelectionActionBar(
+                        insetHandled = bottomInsetHandled,
                         enabled = selectedItems.isNotEmpty(),
                         onRedownload = { onMultiRedownload(selectedItems) },
                         onCopyLink = { onMultiCopyLink(selectedItems) },
@@ -230,7 +234,7 @@ fun DownloadsScreen(
                     Column(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 20.dp, end = 16.dp)
+                        modifier = Modifier.align(Alignment.BottomEnd).then(if (bottomInsetHandled) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 20.dp, end = 16.dp)
                     ) {
                         FloatingActionButton(
                             onClick = onPasteClick,
@@ -519,6 +523,7 @@ private fun SectionTab(label: String, count: Int, live: Boolean, selected: Boole
 
 @Composable
 private fun SelectionActionBar(
+    insetHandled: Boolean = false,
     enabled: Boolean,
     onRedownload: () -> Unit,
     onCopyLink: () -> Unit,
@@ -530,7 +535,7 @@ private fun SelectionActionBar(
     val colors = LocalClintColors.current
     Row(
         modifier
-            .navigationBarsPadding()
+            .then(if (insetHandled) Modifier else Modifier.navigationBarsPadding())
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
