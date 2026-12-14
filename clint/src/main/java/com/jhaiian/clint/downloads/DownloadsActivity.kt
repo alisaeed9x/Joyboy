@@ -511,6 +511,10 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
             item.contentUri != null -> Uri.parse(item.contentUri)
             else -> return
         }
+        // (v1953) الفيديو والصوت بيتفتحوا في مشغّل Joyboy مش مشغّل السيستم
+        if ((mime.startsWith("video/") || mime.startsWith("audio/") || isPlayableVideoExtension(ext) || ext == "ts") &&
+            com.jhaiian.clint.app.JoyHost.playFile(this, uri, item.filename.substringBeforeLast('.'))
+        ) return
         try {
             startActivity(Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mime)

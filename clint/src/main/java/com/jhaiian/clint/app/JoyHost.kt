@@ -171,8 +171,10 @@ object JoyHost {
 
     /** (v1943) ملف متحمّل (محلي) ← مشغّل Joyboy */
     fun playFile(c: Context, uri: Uri, title: String?): Boolean {
+        // (v1953) أندرويد بيرفض file:// في فتح النشاط ← نحوّله content://
+        val safe = if (uri.scheme == "file") try { androidx.core.content.FileProvider.getUriForFile(c, c.packageName + ".fileprovider", java.io.File(uri.path.orEmpty())) } catch (_: Throwable) { uri } else uri
         val i = playerIntent(c).apply {
-            data = uri
+            data = safe
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             putExtra("title", title.orEmpty())
         }

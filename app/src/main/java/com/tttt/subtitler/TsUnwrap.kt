@@ -33,7 +33,7 @@ class TsUnwrap private constructor(private val up: DataSource, private val skips
             if (want > buf.size) buf = buf.copyOf(want)
             while (!eof && n < want) { val r = up.read(buf, n, want - n); if (r < 0) eof = true else n += r }
         }
-        fill(16)
+        fill(377)   // (v1953) ٣ حزم TS عشان نعرف الملف السليم
         var off = 0
         if (!known(buf, n)) {
             val img = image(buf, n)
@@ -81,6 +81,7 @@ class TsUnwrap private constructor(private val up: DataSource, private val skips
             tag(b, n, 1, "PNG") || tag(b, n, 0, "GIF8") || tag(b, n, 0, "BM") || tag(b, n, 8, "WEBP") ||
                 (n > 2 && b[0] == 0xFF.toByte() && b[1] == 0xD8.toByte())
         private fun known(b: ByteArray, n: Int): Boolean =
+            (n > 376 && b[0] == SYNC && b[188] == SYNC && b[376] == SYNC) ||   // (v1953) TS سليم: كان بيتقص منه أول حزمة (PAT) فالمشغّل مايلاقيش أي مسار
             tag(b, n, 0, "#EXT") || tag(b, n, 0, "ID3") || tag(b, n, 4, "ftyp") || tag(b, n, 4, "styp") || tag(b, n, 4, "moof") ||
                 tag(b, n, 4, "moov") || tag(b, n, 4, "sidx") || tag(b, n, 0, "FLV") || tag(b, n, 0, "OggS") || tag(b, n, 8, "AVI ")
     }
