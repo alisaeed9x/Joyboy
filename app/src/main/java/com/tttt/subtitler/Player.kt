@@ -8018,12 +8018,13 @@ open class PlayerActivity : Activity(), Host {
                 1 -> LogStore.prevText(80000).ifBlank { "مفيش لوج لجلسة سابقة" }
                 2 -> LogStore.crashText().ifBlank { "مفيش كراش متسجّل" }
                 3 -> visLogBody()
+                4 -> LogStore.currentText(200000).ifBlank { "اللوج العام فاضي" }   // (v1962) اللوج العام مقروء من الشاشة
                 else -> synchronized(logBuf) { logBuf.toString() }
             }
             logSv.post { if (m == 0) logSv.fullScroll(View.FOCUS_DOWN) else logSv.scrollTo(0, 0) }
         }
         fun logCopy() {
-            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); 3 -> visLogBody(); else -> LogStore.currentText(150000) }
+            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); 3 -> visLogBody(); 4 -> LogStore.currentText(200000); else -> LogStore.currentText(150000) }
             (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("log", LogStore.header(this) + "\n\n" + body))
             Notice.show(this, ("📋 اللوج اتنسخ").toString(), 2300L)
         }
@@ -8041,6 +8042,7 @@ open class PlayerActivity : Activity(), Host {
         val logRow = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(4)) }
         logRow.addView(logChip("📋 نسخ اللي ظاهر") { logCopy() }); logRow.addView(logChip("🎙 صوتي") { logShow(0) }); logRow.addView(logChip("👁 بصري") { logShow(3) })
         logRow.addView(logChip("🕘 الجلسة اللي فاتت") { logShow(1) }); logRow.addView(logChip("💥 آخر كراش") { logShow(2) })
+        logRow.addView(logChip("📄 اللوج العام") { logShow(4) })   // (v1962) بطلب علي: اللوج العام يتقرا من هنا مباشرة
         logRow.addView(logChip("📦 ZIP لوج+ترجمة") { exportLogZip() })   // (v1195)
         logCol.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(logRow) }, LinearLayout.LayoutParams(-1, -2))
         (batchTv.parent as? android.view.ViewGroup)?.removeView(batchTv)

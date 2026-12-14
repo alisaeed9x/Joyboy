@@ -596,7 +596,11 @@ private fun MainActivity.enqueueMediaCaptureStream(
 ) {
     val isDash = media.format.equals("DASH", true)
     val isAudioPrimary = media.kind == MediaKind.AUDIO
-    val audio = if (!isAudioPrimary) pairedAudio else null
+    // (v1962) لو الاقتران جاي فاضي: ندوّر على مسار صوت من نفس الصفحة في اللي اتلقط.
+    // قبل كده كان الفيديو بيتنزّل لوحده (من غير صوت) والصوت بيتنزّل ملف تاني — ملفين بدل ملف واحد مدموج.
+    val audio = if (!isAudioPrimary) (pairedAudio ?: allItems
+        .filter { it.kind == MediaKind.AUDIO && it.url != media.url }
+        .maxByOrNull { it.bandwidthBitsPerSec ?: 0L }) else null
     val subtitle = pickSoleSubtitle(media, allItems)
     val headers = media.requestHeaders.ifEmpty { audio?.requestHeaders ?: emptyMap() }
 
