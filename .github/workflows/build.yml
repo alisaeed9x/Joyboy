@@ -28,16 +28,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.9.3'   # (clint) نفس Gradle اللي Clint بيبني بيه
-      # (v1981) كاش مخرجات Gradle نفسه (build-cache): كاش setup-gradle مفتاحه فيه رقم الكوميت،
-      # فكل ران بيبدأ بكومبايل من الأول للموديولات اللي ما اتغيّرتش (clint ويوتيوب والبلجن). المفتاح هنا
-      # ثابت على ملفات البناء بس، فالموديول اللي ما اتغيّرش بيتجاب من الكاش بدل ما يتكومبايل.
-      - name: Gradle build cache (v1981)
-        uses: actions/cache@v4
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: gbc-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/build.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            gbc-${{ runner.os }}-
       # (v1984) كاش مجلدات البناء: الكومبايل الـincremental بيعدّي للران اللي بعده (المفتاح بالكوميت + restore-keys
       # على الفرع)، فالموديول اللي ما اتغيّرش بيتخطّى بدل ما يتكومبايل من الأول.
       - name: Module build dirs (v1984)
