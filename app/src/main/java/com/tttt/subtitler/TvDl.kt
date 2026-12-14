@@ -58,6 +58,12 @@ object TvDlRx {
             val res = Downloader.run(app, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; TaskCenter.changed() }
             if (!res.first) throw java.io.IOException(res.second)
             t.msg = ""; t.outPath = res.second
+            // (v1965) الملف النازل من التلفزيون بيتسجّل كمان في مركز التحميل الجديد (ClintDownloadManager)
+            // — قبل كده كان بيروح لـTaskCenter بس، فمكانش بيبان في مركز التحميل اللي بيفتحه علي.
+            try {
+                val f = java.io.File(res.second)
+                if (f.isFile) com.jhaiian.clint.downloads.ClintDownloadManager.enqueueBlob(app, f, nm, "video/*", true)
+            } catch (e: Throwable) { LogStore.err("TvDl:enqueueBlob", e) }
             Downloader.takeLastOut()?.let { t.outUri = it.first; t.mime = it.second }
         }
         TvLink.notice("⬇ بيحمّل على التلفزيون: " + name, 3000L)
@@ -133,9 +139,19 @@ object TvDl {
     }
 
     fun pullFromTv(act: Activity, name: String, uri: String) {
-        val id = uri.substring(5).trim().toLongOrNull()
+        // (v1965) رسائل واضحة بدل الفشل الصامت + فحص شكل الـuri بدل substring أعمى
         val tv = RemoteClient.current
-        if (id == null || tv == null) { Notice.show(act, "⚠ ما قدرتش أحدّد الفيديو على التلفزيون", 3000L); return }
+        if (tv == null) {
+            LogStore.add("📺 تحميل من التلفزيون: مفيش اتصال (RemoteClient.current == null) · uri=" + uri.take(60))
+            Notice.show(act, "⚠ التلفزيون مش متصل — افتح شاشة التلفزيون الأول وجرّب تاني", 4000L)
+            return
+        }
+        val id = if (uri.startsWith("tv://")) uri.substring(5).trim().toLongOrNull() else null
+        if (id == null) {
+            LogStore.add("📺 تحميل من التلفزيون: شكل الـuri مش مفهوم · uri=" + uri.take(80))
+            Notice.show(act, "⚠ رابط الملف من التلفزيون مش مفهوم — حدّث التلفزيون وجرّب تاني", 4000L)
+            return
+        }
         val nm = Xfer.safeName(name.ifBlank { "video" })
         val job = Downloader.Job(nm, "http://" + tv.ip + ":" + tv.port + "/lib/file?id=" + id, null, false, 0, mapOf("X-Token" to tv.token))
         val app = act.applicationContext
