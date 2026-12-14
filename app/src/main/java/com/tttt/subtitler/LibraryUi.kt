@@ -410,9 +410,7 @@ class LibraryUi(
                 }
             } catch (_: Throwable) { null }
             if (r == null) { resumeBtn.visibility = View.GONE; return }
-            // (v1964) بطلب علي: زرار «كمّل آخر فيديو» العايم اتشال من صفحة الفيديوهات
-            resumeBtn.visibility = View.GONE
-            if (true) return
+            resumeBtn.visibility = View.VISIBLE
             resumeBtn.setOnClickListener { onOpenRecent(r) }
             return
         }
