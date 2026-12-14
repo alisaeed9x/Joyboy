@@ -229,7 +229,7 @@ internal fun MainActivity.handleLinkPlayWithLucky(url: String, title: String) {
     val referer = webView?.url ?: ""
     val name = title.takeIf { it.isNotBlank() && it != url }
     val cookies = WebProfiles.cookieFor(activeProfileId(), url)
-    LuckyHandoff.playStream(this, url, name, userAgent, referer, cookies)
+    com.jhaiian.clint.app.JoyHost.playStream(this, url, name, userAgent, referer, cookies)
 }
 
 internal fun MainActivity.handleLinkShare(url: String) {

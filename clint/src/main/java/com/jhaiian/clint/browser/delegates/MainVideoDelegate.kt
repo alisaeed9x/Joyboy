@@ -247,6 +247,7 @@ internal fun MainActivity.enterVideoTakeover(pip: Boolean) {
     val candidate = uiState.video.candidate ?: return
     val webView = tabManager.activeTab?.webView ?: return
     if (isVideoFullscreen()) return
+    if (!pip && handOffTakeoverToJoyboy(webView)) return
     val video = uiState.video
     video.pseudo = true
     video.pipPending = pip
@@ -494,5 +495,28 @@ private fun MainActivity.handOffToNativePlayer(videoId: String, audioId: String?
     val position = uiState.video.positionMs
     setVideoPaused(true)
     exitFullscreen()
+    val all = MediaCaptureStore.observe(tabId).value
+    val picked = all.firstOrNull { it.id == videoId }
+    val pickedAudio = audioId?.let { id -> all.firstOrNull { it.id == id } }
+    if (picked != null && com.jhaiian.clint.app.JoyHost.playMedia(this, picked, pickedAudio, tabManager.activeTab?.title?.takeIf { it.isNotBlank() })) return
     VideoPreviewActivity.start(this, tabId, videoId, audioId, position, autoQuality)
+}
+
+private fun MainActivity.isYouTubePage(): Boolean {
+    val host = runCatching { Uri.parse(tabManager.activeTab?.webView?.url ?: "").host?.lowercase(Locale.ROOT) }.getOrNull() ?: return false
+    return host == "youtu.be" || host == "youtube.com" || host.endsWith(".youtube.com")
+}
+
+/** (v1943) تشغيل فيديو الصفحة: لو المتصفح لقط لينك الفيديو، بيتفتح في مشغّل Joyboy بدل مشغّل المتصفح. لو مفيش لينك ملقوط بيكمّل زي الأول */
+private fun MainActivity.handOffTakeoverToJoyboy(webView: WebView): Boolean {
+    val tab = tabManager.activeTab ?: return false
+    if (isYouTubePage()) return false
+    val all = MediaCaptureStore.observe(tab.id).value
+    val videos = all.filter { it.kind == MediaKind.VIDEO && it.url.isNotBlank() }
+    if (videos.isEmpty()) return false
+    val group = videos.groupBy { it.groupUrl ?: it.url }.values.maxByOrNull { g -> g.maxOf { it.detectedAtMillis } } ?: return false
+    val best = group.maxWithOrNull(compareBy<DetectedMedia> { it.height ?: 0 }.thenBy { it.bandwidthBitsPerSec ?: 0L }) ?: return false
+    val audio = compatibleAudioTracks(best, all).firstOrNull()
+    webView.evaluateJavascript(com.jhaiian.clint.browser.webview.TabMediaControl.PAUSE_SCRIPT, null)
+    return com.jhaiian.clint.app.JoyHost.playMedia(this, best, audio, tab.title?.takeIf { it.isNotBlank() }, false, true)
 }

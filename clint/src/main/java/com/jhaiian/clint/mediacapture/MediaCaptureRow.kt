@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -223,6 +224,7 @@ internal fun MediaCaptureRow(
     onLongClick: () -> Unit = {},
     onPreview: (() -> Unit)? = null,
     onPlayWithLucky: (() -> Unit)? = null,
+    onTranslateJoy: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -345,9 +347,15 @@ internal fun MediaCaptureRow(
                 onDismissRequest = { menuExpanded = false }
             ) {
                 if (onPreview != null) {
-                    ListMenuItem(Icons.Filled.PlayCircle, stringResource(R.string.media_capture_menu_play), checked = false) {
+                    ListMenuItem(Icons.Filled.PlayCircle, if (onTranslateJoy != null) "تشغيل في Joyboy" else stringResource(R.string.media_capture_menu_play), checked = false) {
                         menuExpanded = false
                         onPreview()
+                    }
+                }
+                if (onTranslateJoy != null) {
+                    ListMenuItem(Icons.Filled.Translate, "ترجمة في Joyboy", checked = false) {
+                        menuExpanded = false
+                        onTranslateJoy()
                     }
                 }
                 if (onPlayWithLucky != null) {

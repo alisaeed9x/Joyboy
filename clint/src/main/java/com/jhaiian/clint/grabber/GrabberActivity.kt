@@ -251,7 +251,7 @@ class GrabberActivity : ClintActivity(), SnackbarHostActivity, ConfirmDialogHost
             val cookies = withContext(Dispatchers.IO) {
                 link.url.toHttpUrlOrNull()?.let { session.cookiesFor(it) }.orEmpty()
             }
-            VideoPreviewActivity.startDirect(this@GrabberActivity, link.url, link.name, session.userAgent, referer, cookies)
+            com.jhaiian.clint.app.JoyHost.playStream(this@GrabberActivity, link.url, link.name, session.userAgent, referer, cookies)
         }
     }
 

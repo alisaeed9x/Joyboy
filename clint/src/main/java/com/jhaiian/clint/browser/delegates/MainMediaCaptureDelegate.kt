@@ -78,9 +78,9 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                     downloadMediaCaptureSelection(entries, allItems, pageUrl, pageTitle)
                 },
                 isYouTube = isYouTube,
-                onPlayWithLucky = { media, audio ->
+                onPlayJoy = { media, audio, translate ->
                     tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
-                    LuckyHandoff.playMedia(this, media, audio, pageTitle)
+                    com.jhaiian.clint.app.JoyHost.playMedia(this, media, audio, pageTitle, translate)
                 },
                 onGetYtdlnis = {
                     overlayContent = null

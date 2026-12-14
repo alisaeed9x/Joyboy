@@ -527,7 +527,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
             item.contentUri != null -> Uri.parse(item.contentUri)
             else -> null
         } ?: return
-        LuckyHandoff.playFile(this, uri, item.filename.substringBeforeLast('.'), mime)
+        com.jhaiian.clint.app.JoyHost.playFile(this, uri, item.filename.substringBeforeLast('.'))
     }
 
     private fun openBrowserForRefreshLink(item: DownloadItem) {

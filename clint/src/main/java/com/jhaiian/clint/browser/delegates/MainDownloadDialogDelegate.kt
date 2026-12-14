@@ -108,8 +108,8 @@ internal fun <T> T.mountLinkDownloadDialog(
         initialMultithreadingParts = prefs[DownloadSettingsKeys.MULTITHREADING_PARTS],
         initialSpeedLimitAmount = prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT],
         initialSpeedLimitUnit = prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT],
-        onPlay = { name -> VideoPreviewActivity.startDirect(this, url, name, userAgent, referer, cookies) },
-        onPlayWithLucky = { name -> LuckyHandoff.playStream(this, url, name, userAgent, referer, cookies) },
+        onPlay = { name -> com.jhaiian.clint.app.JoyHost.playStream(this, url, name, userAgent, referer, cookies) },
+        onPlayWithLucky = null,
         onSubmit = onSubmit
     )
 }

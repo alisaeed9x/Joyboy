@@ -3,6 +3,10 @@ package com.tttt.subtitler
 import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import com.jhaiian.clint.mediacapture.download.MediaRemuxer
+import com.jhaiian.clint.mediacapture.download.MuxVerification
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.downloads.DownloadStatus
@@ -35,6 +39,24 @@ internal object JoyDl {
         it.streamSegTotal > 0 -> (it.streamSegDone * 100) / it.streamSegTotal
         it.progressPercent >= 0 -> it.progressPercent
         else -> 0
+    }
+
+    /** (v1943) صورة وصوت منفصلين: بيتدمجوا في ملف واحد (mp4) وملف الصوت بيتشال. لو الدمج فشل بيرجع null والملفين يفضلوا زي ما هم */
+    private fun mergeAv(app: Context, v: DownloadItem, a: DownloadItem, onPct: (String, Int) -> Unit): Res? {
+        val vf = v.file; val af = a.file
+        if (vf == null || af == null || v.contentUri != null || a.contentUri != null || !vf.exists() || !af.exists()) return null
+        val tmp = File(vf.parentFile, ".joymux_" + System.nanoTime() + ".mp4")
+        try {
+            onPct("🔗 بيدمج الصوت مع الصورة", 99)
+            val r = runBlocking { MediaRemuxer.remuxSegments(listOf(listOf(vf), listOf(af)), tmp.absolutePath) }
+            val ok = r.success && tmp.length() > 0L && runBlocking { MediaRemuxer.verify(tmp.absolutePath, true, true) } == MuxVerification.OK
+            if (!ok || !tmp.renameTo(vf)) { tmp.delete(); return null }
+            try { ClintDownloadManager.remove(app, a.id, true) } catch (_: Throwable) {}
+            return Res(true, v.filename, Uri.fromFile(vf), "video/mp4")
+        } catch (_: Throwable) {
+            try { tmp.delete() } catch (_: Throwable) {}
+            return null
+        }
     }
 
     fun run(app: Context, job: Downloader.Job, onPct: (String, Int) -> Unit): Res {
@@ -84,6 +106,7 @@ internal object JoyDl {
             if (bad != null) return Res(false, bad.errorMessage ?: "فشل التحميل")
             if (cur.any { it == null }) return Res(false, "اتشال من مركز التحميل")
             if (cur.all { it!!.status == DownloadStatus.COMPLETE }) {
+                if (!job.audioOnly && cur.size == 2) { val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); if (m != null) return m }
                 val f = cur.first()!!
                 val uri = f.contentUri?.let { try { Uri.parse(it) } catch (_: Throwable) { null } } ?: f.file?.let { Uri.fromFile(it) }
                 val ext = f.filename.substringAfterLast('.', "").lowercase()

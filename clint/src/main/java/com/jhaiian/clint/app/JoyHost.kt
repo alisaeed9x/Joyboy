@@ -1,6 +1,16 @@
 package com.jhaiian.clint.app
 
 import android.app.Activity
+import android.app.UiModeManager
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.webkit.CookieManager
+import com.jhaiian.clint.browser.webview.GenericUserAgent
+import com.jhaiian.clint.mediacapture.DetectedMedia
+import com.jhaiian.clint.mediacapture.resolveMediaPreviewUserAgent
+import java.util.Locale
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -17,6 +27,72 @@ import android.widget.TextView
 object JoyHost {
     @JvmField var bar: ((Activity) -> View?)? = null
     @JvmField var onPanic: ((Activity) -> Unit)? = null
+
+    private const val PLAYER_CLASS = "com.tttt.subtitler.PlayerActivity"
+
+    private fun isTv(c: Context): Boolean = try {
+        (c.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    } catch (_: Throwable) { false }
+
+    private fun playerIntent(c: Context): Intent {
+        val i = Intent().setClassName(c.packageName, PLAYER_CLASS)
+        if (!isTv(c)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        if (c !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return i
+    }
+
+    private fun launch(c: Context, i: Intent): Boolean = try { c.startActivity(i); true } catch (_: Throwable) { false }
+
+    /** (v1943) تشغيل أي لينك فيديو في مشغّل Joyboy (بنفس Referer/UA/Cookie) بدل مشغّل Clint أو Lucky */
+    fun playStream(
+        c: Context, url: String, title: String?, ua: String, ref: String, cookie: String,
+        audioUrl: String? = null, hls: Boolean = false, page: String = "", translate: Boolean = false
+    ): Boolean {
+        if (url.isBlank()) return false
+        val i = playerIntent(c).putExtra("url", url).putExtra("title", title.orEmpty())
+            .putExtra("ref", ref).putExtra("ua", ua).putExtra("cookie", cookie).putExtra("autotr", translate)
+        if (page.isNotBlank()) i.putExtra("page", page)
+        if (!audioUrl.isNullOrBlank()) i.putExtra("aurl", audioUrl)
+        if (hls) i.putExtra("hls", true)
+        return launch(c, i)
+    }
+
+    private fun headerOf(media: DetectedMedia, name: String): String =
+        media.requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value.orEmpty()
+
+    /** (v1943) فيديو مصطاد (وصوت منفصل لو موجود) ← مشغّل Joyboy. preferGroup: لو HLS يفتح الماستر عشان الجودة تتغيّر لوحدها */
+    fun playMedia(
+        c: Context, media: DetectedMedia, audio: DetectedMedia?, title: String?,
+        translate: Boolean = false, preferGroup: Boolean = false
+    ): Boolean {
+        val format = media.format.uppercase(Locale.ROOT)
+        val isHls = format == "HLS" || media.isHlsPlaylist
+        val sepAudio = audio != null && audio.url != media.url
+        var url = media.url
+        var aurl: String? = null
+        when {
+            format == "DASH" -> url = media.groupUrl ?: media.url
+            isHls && preferGroup && media.groupUrl != null -> url = media.groupUrl
+            sepAudio -> aurl = audio?.url
+            isHls && media.hasAudio == false -> url = media.groupUrl ?: media.url
+        }
+        val fallbackAgent = try { GenericUserAgent.resolve(c) } catch (_: Throwable) { "" }
+        val ua = resolveMediaPreviewUserAgent(media, fallbackAgent)
+        val ref = headerOf(media, "Referer").ifBlank { media.pageUrl }
+        val ck = headerOf(media, "Cookie").ifBlank { try { CookieManager.getInstance().getCookie(url).orEmpty() } catch (_: Throwable) { "" } }
+        val name = title?.takeIf { it.isNotBlank() } ?: media.label
+        return playStream(c, url, name, ua, ref, ck, aurl, isHls, media.pageUrl, translate)
+    }
+
+    /** (v1943) ملف متحمّل (محلي) ← مشغّل Joyboy */
+    fun playFile(c: Context, uri: Uri, title: String?): Boolean {
+        val i = playerIntent(c).apply {
+            data = uri
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            putExtra("title", title.orEmpty())
+        }
+        return launch(c, i)
+    }
 
     private fun dp(a: Activity, v: Int): Int = (v * a.resources.displayMetrics.density + 0.5f).toInt()
 
