@@ -330,14 +330,19 @@ object HistRails {
             tabs.add(t); tabRow.addView(t, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
         }
         root.addView(tabRow, LinearLayout.LayoutParams(-1, -2))
-        root.addView(ScrollView(act).apply { addView(body, ViewGroup.LayoutParams(-1, -2)) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        val histScroll = ScrollView(act).apply { addView(body, ViewGroup.LayoutParams(-1, -2)) }
+        val histFrame = FrameLayout(act)   // (v1948) الشريط السفلي بيطفو فوق القايمة (مش صف مصمت تحتها)
+        histFrame.addView(histScroll, FrameLayout.LayoutParams(-1, -1))
+        root.addView(histFrame, LinearLayout.LayoutParams(-1, 0, 1f))
         dlg.setOnDismissListener { renderGen++; mainH.removeCallbacksAndMessages(null) }
         if (onNav != null) {
             // (v1528) الشريط السفلي جوه شاشة السجل: الدايلوج ملء الشاشة كان بيغطّي شريط Main — دوسة أي زرار بتقفل السجل وبتنفّذ نفس التنقّل
             try {
                 val navBar = BottomNav(act, ui, th, BottomNav.HIST, false) { i -> try { dlg.dismiss() } catch (_: Throwable) {}; onNav(i) }
                 navBar.onHist = { try { dlg.dismiss() } catch (_: Throwable) {} }
-                root.addView(MtFloat.capsule(act, th, ui, navBar), LinearLayout.LayoutParams(-1, -2))
+                histScroll.clipToPadding = false
+                histScroll.setPadding(0, 0, 0, ui.dp(96))
+                histFrame.addView(MtFloat.capsule(act, th, ui, navBar), FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             } catch (e: Throwable) { LogStore.err("Hist:bar", e) }
         }
         dlg.setContentView(root)

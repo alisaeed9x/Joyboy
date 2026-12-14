@@ -29,7 +29,7 @@ object JoyboyBrowserBar {
         val r = ui.dp(26).toFloat()
         return FrameLayout(act).apply {
             background = GradientDrawable().apply {
-                setColor(if (MtGlass.on()) MtGlass.barSolid(th) else th.card); cornerRadius = r
+                setColor(if (MtGlass.on()) Glass.alpha(MtGlass.barSolid(th), 0xCC) else th.card); cornerRadius = r   // (v1948) شفاف زجاجي فوق الصفحة
                 setStroke(1, if (MtGlass.on()) MtGlass.rim(th) else th.border)
             }
             clipToOutline = true

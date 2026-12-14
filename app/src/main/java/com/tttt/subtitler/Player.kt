@@ -2426,7 +2426,11 @@ open class PlayerActivity : Activity(), Host {
     var uri: Uri? = null
     private var httpDsf: DefaultHttpDataSource.Factory? = null
     /** (v1249) كل مصادر الإنترنت (تبديل الجودة/الصوت، دمج فيديو+صوت يوتيوب) بتعدّي على كاش القرص: الرجوع في الجزء المتحمّل (الخط الأزرق) بيتقرا من الكاش حتى لو النت قطع، مش من الشبكة */
-    private fun cachedDsf(f: androidx.media3.datasource.DataSource.Factory): androidx.media3.datasource.DataSource.Factory = TsUnwrap.factory(try { NetCache.factory(this, f) } catch (_: Throwable) { f })
+    private fun cachedDsf(f0: androidx.media3.datasource.DataSource.Factory): androidx.media3.datasource.DataSource.Factory {
+        // (v1948) فيديو جاي من المتصفح ← نفس محرّك شبكة Clint الأصلي (OkHttp) بدل HttpURLConnection
+        val f = if (intent.getBooleanExtra("browserhdrs", false)) (try { com.jhaiian.clint.app.JoyHost.okDsf(this, hdr, netStreamTl) } catch (_: Throwable) { null } ?: f0) else f0
+        return TsUnwrap.factory(try { NetCache.factory(this, f) } catch (_: Throwable) { f })
+    }
     val hdr = HashMap<String, String>()
     var touching = false
     lateinit var conf: Conf

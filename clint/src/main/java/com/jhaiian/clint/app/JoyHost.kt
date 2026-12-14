@@ -12,6 +12,7 @@ import com.jhaiian.clint.mediacapture.DetectedMedia
 import com.jhaiian.clint.mediacapture.download.StreamRequestHeaders
 import com.jhaiian.clint.mediacapture.resolveMediaPreviewUserAgent
 import java.util.Locale
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import android.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import android.graphics.drawable.GradientDrawable
@@ -113,6 +114,18 @@ object JoyHost {
         return launch(c, i)
     }
 
+    /** (v1948) نفس محرّك الشبكة اللي مشغّل المتصفح الأصلي بيستخدمه (OkHttp بتاع Clint) عشان الفيديو الملقوط يتحمّل من المواقع اللي بترفض HttpURLConnection.
+     *  بيتنده من Player لما الفيديو جاي من المتصفح (browserhdrs). null = استخدم المصدر العادي. */
+    fun okDsf(c: Context, hdr: Map<String, String>, tl: androidx.media3.datasource.TransferListener?): androidx.media3.datasource.DataSource.Factory? = try {
+        val ua = hdr.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value
+        val rest = hdr.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+        val f = OkHttpDataSource.Factory(com.jhaiian.clint.downloads.ClintDownloadManager.httpClient)
+        if (!ua.isNullOrBlank()) f.setUserAgent(ua)
+        f.setDefaultRequestProperties(rest)
+        if (tl != null) f.setTransferListener(tl)
+        f
+    } catch (_: Throwable) { null }
+
     private val SKIP_HEADERS = setOf(
         "range", "if-range", "host", "content-length", "connection", "accept-encoding",
         "if-modified-since", "if-none-match", "transfer-encoding", "upgrade"
@@ -188,19 +201,23 @@ object JoyHost {
 
     private fun dp(a: Activity, v: Int): Int = (v * a.resources.displayMetrics.density + 0.5f).toInt()
 
-    /** بيلف صفحة المتصفح: [المحتوى] فوق [شريط Joyboy] + زرار الطوارئ الأحمر عايم */
+    /** بيلف صفحة المتصفح: [المحتوى] + شريطين Joyboy + زرار الطوارئ الأحمر عايم.
+     *  (v1948) لو شريط العنوان فوق: الشريطين بيطفوا فوق الصفحة (الصفحة بتعدّي تحتهم) بدل صف مصمت تحتها. غير كده: الصف القديم عشان مايغطّيش أدوات المتصفح. */
     fun wrap(act: Activity, content: View, ops: BrowserOps?, panic: () -> Unit): View {
         val joyBar = try { bar?.invoke(act) } catch (_: Throwable) { null }
         val brBar = try { if (ops != null) browserBar?.invoke(act, ops) else null } catch (_: Throwable) { null }
-        val col = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-            // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
-            if (brBar != null) addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), dp(act, 2), dp(act, 12), dp(act, 6)) })
-            if (joyBar != null) addView(joyBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 8)) })
-        }
+        val addrTop = try { androidx.preference.PreferenceManager.getDefaultSharedPreferences(act).getString("address_bar_position", "top") == "top" } catch (_: Throwable) { true }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        val barsBox = if (addrTop) LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false } else col
+        if (!addrTop) col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
+        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), dp(act, 2), dp(act, 12), dp(act, 6)) })
+        if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 8)) })
         val root = FrameLayout(act)
-        root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        if (addrTop) {
+            root.addView(content, FrameLayout.LayoutParams(-1, -1))
+            root.addView(barsBox, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        } else root.addView(col, FrameLayout.LayoutParams(-1, -1))
         if (brBar != null) return root   // (v1944) الطوارئ جوه شريط المتصفح الجديد
         val sos = TextView(act).apply {
             text = "🚨"; textSize = 19f; gravity = Gravity.CENTER
