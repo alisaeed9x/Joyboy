@@ -903,6 +903,20 @@ class MainActivity : Activity() {
         if (!fromPlayer && !tvShellOn && !DeviceUi.isTv(this) && Cfg.bool("prewarm_tabs", true)) {
             val dv = window.decorView
             dv.postDelayed({ if (!isFinishing && !isDestroyed) android.os.Looper.myQueue().addIdleHandler { if (!isFinishing && !isDestroyed) { try { ensureMusic(); musicUi?.ensureLoaded() } catch (e: Throwable) { LogStore.err("Main:prewarmMusic", e) } }; false } }, 1500L)   // (v940) الموسيقى تتبني وتتحمّل ورا الستار بدري
+            // (v1983) تسخين يوتيوب: بناء الصفحة + أول measure/layout وهي مخفية، عشان الـ279ms اللي كانت بتقع بعد الدوسة
+            // (كانت بتقع مرة واحدة عند أول عرض للصفحة) تتنفّذ في وقت فاضي بدري. الشكل والسلوك زي ما هما.
+            dv.postDelayed({ if (!isFinishing && !isDestroyed) android.os.Looper.myQueue().addIdleHandler { if (!isFinishing && !isDestroyed) {
+                try {
+                    ensureYt()
+                    val y = ytUi?.root
+                    val w = dv.width; val h = dv.height
+                    if (y != null && w > 0 && h > 0 && y.width == 0) {
+                        y.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                            android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+                        y.layout(0, 0, w, h)
+                    }
+                } catch (e: Throwable) { LogStore.err("Main:prewarmYt", e) }
+            }; false } }, 2600L)
         }
         val tabletShell = DeviceUi.isTablet(this)   // (v462) قشرة التابلت: ريل جانبي زي يوتيوب التابلت بدل الشريط السفلي
         val nav = BottomNav(this, ui, th, 0, tabletShell) { i -> navPickFn?.invoke(i) }; navPickFn = { i -> if (i >= BottomNav.YT_HOME) { musicReturnTab = -1; val was = curTab == 4; val yi = i - BottomNav.YT_HOME
@@ -1976,7 +1990,7 @@ class MainActivity : Activity() {
             }
         }
     }
-    override fun onPause() { try { DataCapsule.detach(this) } catch (_: Throwable) {}; super.onPause() }   // (v799) كبسولة الداتا في كل التبويبات
+    override fun onPause() { try { DataCapsule.detach(this) } catch (_: Throwable) {}; try { CheckLog.flush() } catch (_: Throwable) {}; super.onPause() }   // (v799) كبسولة الداتا في كل التبويبات · (v1983) تفريغ طابور اللوج قبل ما الصفحة تختفي
     // (v1132) كبسولة صغيرة في نص الشاشة بدل الصفحة السودة الكاملة (v1071): لودينج + «جاري الانتقال الى المتصفح» — بتتخبّى من onResume لما ترجع
     private var browserLoadingOv: android.view.View? = null
     private fun showBrowserLoading() {

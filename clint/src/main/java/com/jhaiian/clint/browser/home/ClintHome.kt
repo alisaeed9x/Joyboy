@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -68,6 +69,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.AddressBarPosition
 import com.jhaiian.clint.browser.MainActivity
@@ -374,6 +377,8 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             .pointerInput(Unit) {}
     ) {
         bgImage?.let { bitmap ->
+            // (v1983) ارتفاع الصورة بالبكسل — offset{} مش شايف size زي graphicsLayer
+            var bgH by remember { mutableStateOf(0) }
             Image(
                 bitmap = bitmap,
                 contentDescription = null,
@@ -381,13 +386,16 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                 modifier = Modifier
                     .fillMaxSize()
                     .clipToBounds()
+                    .onSizeChanged { if (bgH != it.height) bgH = it.height }
                     .graphicsLayer {
+                        // (v1983) الإزاحة اتنقلت لـoffset{} تحت: قراءة scrollState جوه graphicsLayer كانت بتعمل
+                        // invalidation للطبقة كل حركة سكرول مع صورة مليانة الشاشة (الترايس: setTranslationY = 1202ms jank).
                         alpha = bgAlpha
-                        if (layout.imageParallax) {
-                            scaleX = 1.15f
-                            scaleY = 1.15f
-                            translationY = -(scrollState.value * 0.15f).coerceAtMost(size.height * 0.07f)
-                        }
+                        if (layout.imageParallax) { scaleX = 1.15f; scaleY = 1.15f }
+                    }
+                    .offset {
+                        if (!layout.imageParallax) IntOffset.Zero
+                        else IntOffset(0, -(scrollState.value * 0.15f).coerceAtMost(bgH * 0.07f).toInt())
                     }
             )
             if (!layout.fullBrightness && dimFactor > 0f) {

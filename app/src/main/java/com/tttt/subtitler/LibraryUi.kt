@@ -237,7 +237,8 @@ class LibraryUi(
     // ===== ريفريش بالسحب + NEW + إشعار + زرار استكمال =====
     private val knownFile = File(act.filesDir, if (audio) "known_audio.txt" else "known_videos.txt")
     private val newFile = File(act.filesDir, if (audio) "new_audio.txt" else "new_videos.txt")
-    private var newKeys: MutableSet<String> = try { newFile.readLines().filter { it.isNotEmpty() }.toMutableSet() } catch (_: Exception) { mutableSetOf() }
+    // (v1983) كان بيقرا الملف هنا في الـconstructor على خيط الواجهة — بقى قراءة واحدة في الخلفية.
+    private var newKeys: MutableSet<String> = mutableSetOf()
     private var userRefresh = false
     private var refreshing = false
     // ===== (v468) تحديث تلقائي كل ١٠ ثوانٍ: بصمة المحتوى (عدد + uri/حجم/تعديل كل عنصر) والمؤقّت =====
@@ -265,8 +266,27 @@ class LibraryUi(
     private val ORANGE = th.primary   // (v912) accent = MeeTube
     // ===== المجلد المخفي: إخفاء منطقي بالـ videoId (الملف نفسه ما بيتحركش) =====
     private val hiddenFile = File(act.filesDir, if (audio) "hidden_audio.txt" else "hidden_videos.txt")
-    private val hidden: MutableSet<String> = try { hiddenFile.readLines().filter { it.isNotEmpty() }.toMutableSet() } catch (_: Exception) { mutableSetOf() }
+    // (v1983) نفس الحكاية: قراءة في الخلفية بدل الـconstructor.
+    private val hidden: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private var inHidden = false
+    // (v1983) تحميل ملفات الحالة (الجديد/المخفي/المعروف) مرة واحدة في الخلفية — قبل كده كانوا قراءات متزامنة على خيط الواجهة.
+    @Volatile private var knownKeys: Set<String>? = null
+    @Volatile private var stateLoaded = false
+    private fun loadStateBg(onDone: () -> Unit = {}) {
+        if (stateLoaded) { onDone(); return }
+        Thread {
+            try {
+                val nk = try { newFile.readLines().filter { it.isNotEmpty() }.toMutableSet() } catch (_: Exception) { mutableSetOf<String>() }
+                val hd = try { hiddenFile.readLines().filter { it.isNotEmpty() } } catch (_: Exception) { emptyList<String>() }
+                val kn = try { if (knownFile.exists()) knownFile.readLines().toHashSet() else emptySet<String>() } catch (_: Exception) { emptySet<String>() }
+                newKeys = nk
+                synchronized(hidden) { hidden.clear(); hidden.addAll(hd) }
+                knownKeys = kn
+                stateLoaded = true
+            } catch (_: Throwable) {}
+            try { act.runOnUiThread { onDone() } } catch (_: Throwable) {}
+        }.also { it.isDaemon = true }.start()
+    }
     /** (v295) صفحة الموسيقى: عرض آخر الأغاني المشغّلة بدل الفولدرات */
     private var inRecents = false
     private lateinit var recBtn: TextView
@@ -358,20 +378,25 @@ class LibraryUi(
     /** مقارنة القايمة القديمة المحفوظة بالجديدة: (عدد المضاف، عدد المتشال).
      *  (v1884 — بطلب علي) الحذف بقى بيتحسب كمان عشان يظهر مع الإضافة لما نتيجة الفحص الخلفي توصل. */
     private fun diff(list: List<VideoItem>): Pair<Int, Int> {
+        // (v1983) كان بيقرا knownFile ويكتب ملفين في كل نداء على خيط الواجهة. بقى: الحساب من الذاكرة،
+        // والكتابة على خيط خلفي. أول نداء قبل ما التحميل يخلص بيرجّع 0/0 (زي ما كان بيحصل لو الملف لسه مش موجود).
         val keys = list.map { keyOf(it) }
         var added = 0; var removed = 0
-        try {
-            if (knownFile.exists()) {
-                val old = knownFile.readLines().toHashSet()
-                val add = keys.filter { it !in old }
-                added = add.size
-                val now = keys.toHashSet()
-                removed = old.count { it !in now }
-                if (added > 0) { newKeys.addAll(add) }
-            }
-            newKeys.retainAll(keys.toHashSet())
-            knownFile.writeText(keys.joinToString("\n")); newFile.writeText(newKeys.joinToString("\n"))
-        } catch (_: Exception) {}
+        val old = knownKeys
+        if (old != null) {
+            val add = keys.filter { it !in old }
+            added = add.size
+            val now = keys.toHashSet()
+            removed = old.count { it !in now }
+            if (added > 0) { synchronized(newKeys) { newKeys.addAll(add) } }
+        }
+        synchronized(newKeys) { newKeys.retainAll(keys.toHashSet()) }
+        val snapshotKnown = keys.joinToString("\n")
+        val snapshotNew = synchronized(newKeys) { newKeys.joinToString("\n") }
+        knownKeys = keys.toHashSet()
+        Thread {
+            try { knownFile.writeText(snapshotKnown); newFile.writeText(snapshotNew) } catch (_: Exception) {}
+        }.also { it.isDaemon = true }.start()
         return added to removed
     }
     private fun endPull() {
@@ -482,6 +507,8 @@ class LibraryUi(
     }
 
     init {
+        // (v1983) تحميل ملفات الحالة في الخلفية — مفيش I/O على خيط الواجهة هنا
+        loadStateBg()
         // الهيدر: العنوان يمين، وأزرار (رابط · فتح من الملفات · إعدادات · ريفريش) — الريفريش في أقصى الشمال
         val head = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(JT.S3), ui.dp(JT.S4), ui.dp(JT.S1)) }
         head.addView(backV)

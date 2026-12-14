@@ -57,8 +57,18 @@ private fun migrateLegacyHomepageImage(context: Context) {
     }
 }
 
+// (v1983) الترحيل مرة واحدة على خيط خلفي بدل ما يتنفّذ جوه الـcomposition في كل مرة (كان بيظهر في الترايس
+// كـ migrateLegacyHomepageImage:49/51 + homepageImageDir:31 وهو جوه readHomepageLayout من ClintHome.kt:182).
+@Volatile private var legacyMigrationStarted = false
+internal fun ensureLegacyHomepageMigrated(context: Context) {
+    if (legacyMigrationStarted) return
+    legacyMigrationStarted = true
+    val app = context.applicationContext
+    Thread { try { migrateLegacyHomepageImage(app) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start()
+}
+
 fun readHomepageDesign(context: Context, prefs: SharedPreferences, profileId: String? = null): String {
-    migrateLegacyHomepageImage(context)
+    ensureLegacyHomepageMigrated(context)   // (v1983) بترمي الشغل على خيط خلفي وترجع فورًا
     val raw = prefs.getString(homepageResolvedKey(prefs, PREF_HOMEPAGE_DESIGN, profileId), HOMEPAGE_DESIGN_PLAIN) ?: HOMEPAGE_DESIGN_PLAIN
     return when (raw) {
         HOMEPAGE_DESIGN_GRADIENT, HOMEPAGE_DESIGN_SOLID, HOMEPAGE_DESIGN_CUSTOM_GRADIENT -> raw
@@ -141,7 +151,13 @@ private fun softenBitmap(source: Bitmap, blur: Int): Bitmap {
 
 fun loadHomepageBackground(context: Context, profileId: String? = null, dark: Boolean = false, blur: Int = 0): ImageBitmap? = runCatching {
     val file = resolveHomepageImage(context, profileId, dark) ?: return@runCatching null
-    val decoded = BitmapFactory.decodeFile(file.absolutePath) ?: return@runCatching null
+    // (v1983) كانت بتتفك بالحجم الكامل (لحد 2048px) — دلوقتي بنفك بأصغر حجم يكفي الشاشة (inSampleSize)
+    val dm = context.resources.displayMetrics
+    val need = maxOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true; BitmapFactory.decodeFile(file.absolutePath, this) }
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= need && bounds.outHeight / (sample * 2) >= need) sample *= 2
+    val decoded = BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@runCatching null
     val result = if (blur > 0) softenBitmap(decoded, blur) else decoded
     if (result !== decoded) decoded.recycle()
     result.asImageBitmap()

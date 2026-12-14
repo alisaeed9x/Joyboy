@@ -25,18 +25,24 @@ object Recents {
         return a.toString()
     }
     /** (v1853) قراءة آمنة: null = الملف موجود بس تالف ومفيش نسخة احتياطية صالحة (ساعتها ممنوع نكتب فوقه) */
+    // (v1983) كاش في الذاكرة: كل دوسة كانت بتقرا recent.json (ولو تلف، النسخة الاحتياطية كمان) على خيط الواجهة.
+    @Volatile private var cache: List<Recent>? = null
+    fun invalidate() { cache = null }
+
     fun load(ctx: android.content.Context): List<Recent>? {
+        cache?.let { return it }
         val f = java.io.File(ctx.filesDir, "recent.json")
-        if (!f.isFile) return emptyList()
+        if (!f.isFile) { cache = emptyList(); return emptyList() }
         val txt = try { f.readText() } catch (_: Exception) { "" }
-        try { org.json.JSONArray(txt.ifEmpty { "[]" }); return parse(txt) } catch (_: Throwable) {}
+        try { org.json.JSONArray(txt.ifEmpty { "[]" }); return parse(txt).also { cache = it } } catch (_: Throwable) {}
         val bak = java.io.File(ctx.filesDir, "recent.json.bak")
-        try { if (bak.isFile) { val b = bak.readText(); org.json.JSONArray(b.ifEmpty { "[]" }); return parse(b) } } catch (_: Throwable) {}
-        return null
+        try { if (bak.isFile) { val b = bak.readText(); org.json.JSONArray(b.ifEmpty { "[]" }); return parse(b).also { cache = it } } } catch (_: Throwable) {}
+        return null   // (v1983) تالف فعلاً — مش بنكاشش الفاضي عشان محاولة القراءة الجاية تجرّب تاني
     }
     // (v1853) الكتابة على السجل بقت atomic مع نسخة احتياطية — قفل التطبيق في نص الحفظ مابقاش يمسح السجل
     /** (v1853) كتابة آمنة: ملف مؤقت + rename + نسخة .bak — عشان قفل التطبيق في نص الكتابة ما يمسحش السجل كله */
     fun save(ctx: android.content.Context, l: List<Recent>) {
+        cache = l   // (v1983) الكاش بيتحدّث مع أي كتابة
         val dir = ctx.filesDir
         val f = java.io.File(dir, "recent.json")
         val tmp = java.io.File(dir, "recent.json.tmp")

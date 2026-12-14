@@ -143,8 +143,12 @@ object Cfg {
         DeviceUi.realTvCached = DeviceUi.isRealTv(c)   // (v891) قبل أي قراءة لـ Skins/Themes
         try { p.registerOnSharedPreferenceChangeListener(snapListener) } catch (_: Throwable) {}
         TrWizard.appCtx = c.applicationContext   // (v255) فحص النت لإشعار ترجمة جوجل
-        try { PromptStore.init(c.applicationContext) } catch (e: Throwable) { LogStore.err("Cfg:prompts", e) }   // (v288) البرومبتات المعدّلة
-        try { ModelDl.init(c.applicationContext.filesDir, listOfNotNull(c.applicationContext.externalMediaDirs.firstOrNull()?.let { File(it, "models") })) } catch (e: Throwable) { LogStore.err("Cfg:modeldl", e) }   // (v1532) مركز الموديلات قبل ما المحركات تسجّل موديلاتها
+        // (v1983) كانوا بيتنفّذوا على خيط الواجهة جوه onCreate (قراءة ملفات البرومبتات + .dlstate.json) وده كان جزء من الـ743ms.
+        // بقوا على خيط خلفي فورًا بعد كده — نفس الترتيب، نفس النتيجة، بس مش على خيط الواجهة.
+        Thread {
+            try { PromptStore.init(c.applicationContext) } catch (e: Throwable) { LogStore.err("Cfg:prompts", e) }   // (v288) البرومبتات المعدّلة
+            try { ModelDl.init(c.applicationContext.filesDir, listOfNotNull(c.applicationContext.externalMediaDirs.firstOrNull()?.let { File(it, "models") })) } catch (e: Throwable) { LogStore.err("Cfg:modeldl", e) }   // (v1532) مركز الموديلات
+        }.also { it.isDaemon = true }.start()
         try { CheckLog.init(c.applicationContext) } catch (_: Throwable) {}   // (v1574) تشيك لوج: سجل الفحص التفاعلي
         try { EngineRegistry.attach() } catch (e: Throwable) { LogStore.err("Cfg:engines", e) }
         try { MlKitTr.attach() } catch (e: Throwable) { LogStore.err("Cfg:mlkit", e) }   // (v1695) كروت حزم الترجمة الأوفلاين في مركز الموديلات

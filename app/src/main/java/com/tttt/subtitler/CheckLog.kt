@@ -101,18 +101,58 @@ object CheckLog {
 
     private fun fileFor(topic: String): File = File(dir!!, "checklog-" + Integer.toHexString(topic.hashCode()) + ".jsonl")
 
-    private fun write(topic: String, ln: String) {
-        // (v1960) قاعدة علي: أي حاجة بتتكتب في لوج المشاغل لازم تظهر كمان في اللوج العام.
-        // بنكتب نفس السطر (JSONL) في اللوج العام — مصدر واحد، مفيش نسختين يختلفوا.
-        try { LogStore.add("🧾 " + ln) } catch (_: Throwable) {}
+    // (v1983) كتابة اللوج على خيط خلفي: قبل كده كان كل سطر بيفتح الملف ويكتبه ويقفله على خيط الواجهة
+    // (open/write/close + length() لكل سطر) وده كان بيظهر في ترايس علي كـ CheckLog.write:112/113 بعد كل دوسة.
+    // دلوقتي: طابور في الذاكرة + كاتب واحد على خيط خلفي بيفرّغ كل 300ms، و flush() بتفرّغ الباقي عند onPause.
+    private val q = java.util.concurrent.LinkedBlockingQueue<Pair<String, String>>()
+    @Volatile private var writerOn = false
+
+    private fun ensureWriter() {
+        if (writerOn) return
+        synchronized(lock) {
+            if (writerOn) return
+            writerOn = true
+            Thread {
+                while (true) {
+                    try {
+                        val first = q.take()
+                        val batch = ArrayList<Pair<String, String>>(16); batch.add(first)
+                        q.drainTo(batch, 15)
+                        writeBatch(batch)
+                        try { Thread.sleep(300) } catch (_: Throwable) {}
+                    } catch (_: Throwable) {}
+                }
+            }.also { it.isDaemon = true; it.name = "checklog-writer" }.start()
+        }
+    }
+
+    private fun writeBatch(batch: List<Pair<String, String>>) {
         val d = dir ?: return
         synchronized(lock) {
-            try {
+            for ((topic, ln) in batch) try {
                 val f = fileFor(topic)
                 if (f.length() > MAXF) { try { f.copyTo(File(d, f.name + ".prev"), true) } catch (_: Throwable) {}; f.delete() }
                 FileOutputStream(f, true).use { it.write((ln + "\n").toByteArray(Charsets.UTF_8)) }
             } catch (_: Throwable) {}
         }
+    }
+
+    /** (v1983) تفريغ الطابور فورًا — بيتنده من onPause عشان مفيش سطور تضيع لو العملية اتقتلت */
+    fun flush() {
+        try {
+            val batch = ArrayList<Pair<String, String>>(64)
+            q.drainTo(batch)
+            if (batch.isNotEmpty()) writeBatch(batch)
+        } catch (_: Throwable) {}
+    }
+
+    private fun write(topic: String, ln: String) {
+        // (v1960) قاعدة علي: أي حاجة بتتكتب في لوج المشاغل لازم تظهر كمان في اللوج العام.
+        // بنكتب نفس السطر (JSONL) في اللوج العام — مصدر واحد، مفيش نسختين يختلفوا.
+        try { LogStore.add("🧾 " + ln) } catch (_: Throwable) {}
+        if (dir == null) return
+        ensureWriter()
+        q.offer(topic to ln)   // (v1983) الكتابة الفعلية على خيط الكاتب — مش على خيط الواجهة
         queueLive(ln)
         queueGh(ln)
     }
