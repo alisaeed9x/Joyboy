@@ -14,6 +14,7 @@ class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) }; com.jhaiian.clint.app.JoyHost.browserBar = { a, o -> JoyboyBrowserBar.buildBrowser(a, o) }
+            com.jhaiian.clint.app.JoyHost.log = { m -> LogStore.add(m) }; com.jhaiian.clint.app.JoyHost.glassSource = { a, c, b -> JoyboyBrowserBar.glassHost(a, c, b) }   // (v1948)
             com.jhaiian.clint.app.JoyHost.tvPlay = { a, url, title, ref, ua, ck, aurl, tr ->
                 if (PlayTarget.enabled()) PlayTarget.force(a, MediaSpec(url = url, audioUrl = aurl, headers = mapOf("ref" to ref, "ua" to ua, "cookie" to ck), title = title.orEmpty(), how = if (tr) Links.VIDEO_TR else Links.VIDEO)) else false
             } } catch (t: Throwable) { LogStore.err("clintBar", t) }   // (v1941) شريط الأدوات في المتصفح

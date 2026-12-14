@@ -332,7 +332,9 @@ object HistRails {
         root.addView(tabRow, LinearLayout.LayoutParams(-1, -2))
         val histScroll = ScrollView(act).apply { addView(body, ViewGroup.LayoutParams(-1, -2)) }
         val histFrame = FrameLayout(act)   // (v1948) الشريط السفلي بيطفو فوق القايمة (مش صف مصمت تحتها)
-        histFrame.addView(histScroll, FrameLayout.LayoutParams(-1, -1))
+        val histSrc = JoyGlassSource(act).apply { setBackgroundColor(th.bg) }   // (v1948) مصدر بلور حي للشريط
+        histSrc.addView(histScroll, FrameLayout.LayoutParams(-1, -1))
+        histFrame.addView(histSrc, FrameLayout.LayoutParams(-1, -1))
         root.addView(histFrame, LinearLayout.LayoutParams(-1, 0, 1f))
         dlg.setOnDismissListener { renderGen++; mainH.removeCallbacksAndMessages(null) }
         if (onNav != null) {
@@ -342,7 +344,9 @@ object HistRails {
                 navBar.onHist = { try { dlg.dismiss() } catch (_: Throwable) {} }
                 histScroll.clipToPadding = false
                 histScroll.setPadding(0, 0, 0, ui.dp(96))
-                histFrame.addView(MtFloat.capsule(act, th, ui, navBar), FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+                val histCap = MtFloat.capsule(act, th, ui, navBar)
+                try { (histCap.getChildAt(0) as? com.tttt.subtitler.mtui.GlassView)?.setSource(histSrc) } catch (t: Throwable) { LogStore.err("Hist:glass", t) }
+                histFrame.addView(histCap, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             } catch (e: Throwable) { LogStore.err("Hist:bar", e) }
         }
         dlg.setContentView(root)

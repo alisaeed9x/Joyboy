@@ -21,11 +21,35 @@ object JoyboyBrowserBar {
                 NavAnim.peek(act)
             }
         }
-        return capsule(act, ui, th, nav.view)
+        return capsule(act, ui, th, nav.view, nav)
     }
 
     /** (v1946) كبسولة عايمة زي صفحة الميديا: أطراف مدوّرة + حافة زجاجية + قص المحتوى جوه الكبسولة (من غير خط مسطّح ولا حافة لحافة) */
-    private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View): View {
+    /** (v1948 — بطلب علي) بلور حي حقيقي: كبسولة GlassView بتاع MeeTube (نفس شريط الميديا) والمصدر بيتربط من glassHost. لو مش متاح (تابلت/تلفزيون/أندرويد أقدم) أو اتقفل: الكبسولة الشفافة القديمة. */
+    private fun liveBlur(act: Activity): Boolean = try { MtFloat.eligible(act) && Cfg.bool("browser_live_blur", true) } catch (_: Throwable) { false }
+
+    /** بيلف محتوى المتصفح في مصدر زجاج ويربط كل GlassView في الشريطين بيه. بيرجع null = كمّل من غير بلور */
+    fun glassHost(act: Activity, content: View, bars: List<View>): View? {
+        if (!liveBlur(act)) return null
+        val glasses = ArrayList<com.tttt.subtitler.mtui.GlassView>()
+        fun find(v: View) { if (v is com.tttt.subtitler.mtui.GlassView) glasses.add(v) else if (v is android.view.ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i)) }
+        bars.forEach { find(it) }
+        if (glasses.isEmpty()) return null
+        val src = JoyGlassSource(act)
+        glasses.forEach { g -> try { g.setSource(src) } catch (t: Throwable) { LogStore.err("browserGlass", t) } }
+        src.addView(content, FrameLayout.LayoutParams(-1, -1))
+        return src
+    }
+
+    private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null): View {
+        if (liveBlur(act)) {
+            try {
+                nav?.floatGlass()
+                val g = MeeGlass.bar(act, th)
+                g.addView(inner, FrameLayout.LayoutParams(-1, -2))
+                return g
+            } catch (t: Throwable) { LogStore.err("browserGlass:bar", t); (inner.parent as? android.view.ViewGroup)?.removeView(inner) }
+        }
         val r = ui.dp(26).toFloat()
         return FrameLayout(act).apply {
             background = GradientDrawable().apply {

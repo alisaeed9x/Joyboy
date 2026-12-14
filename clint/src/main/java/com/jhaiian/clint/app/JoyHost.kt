@@ -88,7 +88,12 @@ object JoyHost {
         return i
     }
 
-    private fun launch(c: Context, i: Intent): Boolean = try { c.startActivity(i); true } catch (_: Throwable) { false }
+    /** (v1948) لوج Joyboy (📜) — التطبيق بيسجّل هنا LogStore.add */
+    @JvmField var log: ((String) -> Unit)? = null
+    /** (v1948) بلور حي: (النشاط، المحتوى، الشريطين) ← عنصر بيلف المحتوى في مصدر الزجاج، أو null */
+    @JvmField var glassSource: ((Activity, View, List<View>) -> View?)? = null
+
+    private fun launch(c: Context, i: Intent): Boolean = try { c.startActivity(i); true } catch (t: Throwable) { try { log?.invoke("🌐❌ Joyboy: فتح المشغّل فشل — " + t.javaClass.simpleName + ": " + t.message) } catch (_: Throwable) {}; false }
 
     /** (v1945) وضع التلفزيون: لو شغّال التطبيق بيبعت الفيديو للتلفزيون بدل ما يفتحه محلي. (act, url, title, ref, ua, cookie, audioUrl, translate) ← true لو اتبعت */
     @JvmField var tvPlay: ((Activity, String, String?, String, String, String, String?, Boolean) -> Boolean)? = null
@@ -99,7 +104,8 @@ object JoyHost {
         audioUrl: String? = null, hls: Boolean = false, page: String = "", translate: Boolean = false,
         headers: Map<String, String> = emptyMap(), dash: Boolean = false
     ): Boolean {
-        if (url.isBlank()) return false
+        if (url.isBlank()) { try { log?.invoke("🌐❌ Joyboy: الرابط فاضي") } catch (_: Throwable) {}; return false }
+        try { log?.invoke("🌐 Joyboy ← متصفح: " + (try { Uri.parse(url).host } catch (_: Throwable) { null }) + " · hls=" + hls + " dash=" + dash + " صوت-منفصل=" + !audioUrl.isNullOrBlank() + " · هيدرز=" + headers.keys.joinToString(",")) } catch (_: Throwable) {}
         if (c is Activity) { val h = tvPlay; if (h != null && try { h(c, url, title, ref, ua, cookie, audioUrl, translate) } catch (_: Throwable) { false }) return true }
         val i = playerIntent(c).putExtra("url", url).putExtra("title", title.orEmpty())
             .putExtra("ref", ref).putExtra("ua", ua).putExtra("cookie", cookie).putExtra("autotr", translate)
@@ -215,7 +221,9 @@ object JoyHost {
         if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 8)) })
         val root = FrameLayout(act)
         if (addrTop) {
-            root.addView(content, FrameLayout.LayoutParams(-1, -1))
+            val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }
+            val top = if (host != null && host.parent == null) host else { (content.parent as? android.view.ViewGroup)?.removeView(content); content }
+            root.addView(top, FrameLayout.LayoutParams(-1, -1))
             root.addView(barsBox, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         } else root.addView(col, FrameLayout.LayoutParams(-1, -1))
         if (brBar != null) return root   // (v1944) الطوارئ جوه شريط المتصفح الجديد
