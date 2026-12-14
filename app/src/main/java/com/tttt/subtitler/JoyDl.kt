@@ -41,21 +41,48 @@ internal object JoyDl {
         else -> 0
     }
 
-    /** (v1943) صورة وصوت منفصلين: بيتدمجوا في ملف واحد (mp4) وملف الصوت بيتشال. لو الدمج فشل بيرجع null والملفين يفضلوا زي ما هم */
+    /** (v1944) ملف محلي للعنصر: لو التحميل في مجلد التطبيق بنستخدمه، ولو في مجلد مخصّص (SAF) بننسخه مؤقتًا في الكاش. الثاني = true لو مؤقت */
+    private fun localOf(app: Context, it: DownloadItem, tag: String): Pair<File, Boolean>? {
+        val f = it.file
+        if (f != null && f.exists()) return f to false
+        val u = it.contentUri ?: return null
+        val tmp = File(app.cacheDir, ".joyin_" + tag + "_" + System.nanoTime())
+        val ok = try { app.contentResolver.openInputStream(Uri.parse(u))?.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } } != null } catch (_: Throwable) { false }
+        if (!ok) { tmp.delete(); return null }
+        return tmp to true
+    }
+
+    /** (v1943) صورة وصوت منفصلين: بيتدمجوا في ملف واحد (mp4) وملف الصوت بيتشال. لو الدمج فشل بيرجع null والملفين يفضلوا زي ما هم
+     *  (v1944) بيشتغل كمان لو مكان التحميل مجلد مخصّص */
     private fun mergeAv(app: Context, v: DownloadItem, a: DownloadItem, onPct: (String, Int) -> Unit): Res? {
-        val vf = v.file; val af = a.file
-        if (vf == null || af == null || v.contentUri != null || a.contentUri != null || !vf.exists() || !af.exists()) return null
-        val tmp = File(vf.parentFile, ".joymux_" + System.nanoTime() + ".mp4")
+        val vIn = localOf(app, v, "v") ?: return null
+        val aIn = localOf(app, a, "a")
+        if (aIn == null) { if (vIn.second) vIn.first.delete(); return null }
+        val out = File(app.cacheDir, ".joymux_" + System.nanoTime() + ".mp4")
         try {
             onPct("🔗 بيدمج الصوت مع الصورة", 99)
-            val r = runBlocking { MediaRemuxer.remuxSegments(listOf(listOf(vf), listOf(af)), tmp.absolutePath) }
-            val ok = r.success && tmp.length() > 0L && runBlocking { MediaRemuxer.verify(tmp.absolutePath, true, true) } == MuxVerification.OK
-            if (!ok || !tmp.renameTo(vf)) { tmp.delete(); return null }
+            val r = runBlocking { MediaRemuxer.remuxSegments(listOf(listOf(vIn.first), listOf(aIn.first)), out.absolutePath) }
+            val ok = r.success && out.length() > 0L && runBlocking { MediaRemuxer.verify(out.absolutePath, true, true) } == MuxVerification.OK
+            if (!ok) return null
+            val vf = v.file
+            val uri: Uri
+            if (vf != null && !vIn.second) {
+                if (!out.renameTo(vf)) { out.copyTo(vf, true) }
+                uri = Uri.fromFile(vf)
+            } else {
+                val cu = v.contentUri ?: return null
+                val wrote = app.contentResolver.openOutputStream(Uri.parse(cu), "wt")?.use { o -> out.inputStream().use { it.copyTo(o) } } != null
+                if (!wrote) return null
+                uri = Uri.parse(cu)
+            }
             try { ClintDownloadManager.remove(app, a.id, true) } catch (_: Throwable) {}
-            return Res(true, v.filename, Uri.fromFile(vf), "video/mp4")
+            return Res(true, v.filename, uri, "video/mp4")
         } catch (_: Throwable) {
-            try { tmp.delete() } catch (_: Throwable) {}
             return null
+        } finally {
+            try { out.delete() } catch (_: Throwable) {}
+            if (vIn.second) try { vIn.first.delete() } catch (_: Throwable) {}
+            if (aIn.second) try { aIn.first.delete() } catch (_: Throwable) {}
         }
     }
 
@@ -106,12 +133,13 @@ internal object JoyDl {
             if (bad != null) return Res(false, bad.errorMessage ?: "فشل التحميل")
             if (cur.any { it == null }) return Res(false, "اتشال من مركز التحميل")
             if (cur.all { it!!.status == DownloadStatus.COMPLETE }) {
-                if (!job.audioOnly && cur.size == 2) { val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); if (m != null) return m }
+                var note = ""
+                if (!job.audioOnly && cur.size == 2) { val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); if (m != null) return m; note = " (⚠ الدمج ما نفعش: الصوت في ملف تاني)" }
                 val f = cur.first()!!
                 val uri = f.contentUri?.let { try { Uri.parse(it) } catch (_: Throwable) { null } } ?: f.file?.let { Uri.fromFile(it) }
                 val ext = f.filename.substringAfterLast('.', "").lowercase()
                 val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: (if (job.audioOnly) "audio/*" else "video/*")
-                return Res(true, f.filename, uri, mime)
+                return Res(true, f.filename + note, uri, mime)
             }
             val p = cur.map { pct(it!!) }.average().toInt().coerceIn(0, 99)
             onPct(if (pausedNow) "⏸ واقف مؤقتًا" else "⬇ بيتحمّل في مركز التحميل", p)

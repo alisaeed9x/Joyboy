@@ -43,12 +43,16 @@ object JoyHost {
 
     private fun launch(c: Context, i: Intent): Boolean = try { c.startActivity(i); true } catch (_: Throwable) { false }
 
+    /** (v1945) وضع التلفزيون: لو شغّال التطبيق بيبعت الفيديو للتلفزيون بدل ما يفتحه محلي. (act, url, title, ref, ua, cookie, audioUrl, translate) ← true لو اتبعت */
+    @JvmField var tvPlay: ((Activity, String, String?, String, String, String, String?, Boolean) -> Boolean)? = null
+
     /** (v1943) تشغيل أي لينك فيديو في مشغّل Joyboy (بنفس Referer/UA/Cookie) بدل مشغّل Clint أو Lucky */
     fun playStream(
         c: Context, url: String, title: String?, ua: String, ref: String, cookie: String,
         audioUrl: String? = null, hls: Boolean = false, page: String = "", translate: Boolean = false
     ): Boolean {
         if (url.isBlank()) return false
+        if (c is Activity) { val h = tvPlay; if (h != null && try { h(c, url, title, ref, ua, cookie, audioUrl, translate) } catch (_: Throwable) { false }) return true }
         val i = playerIntent(c).putExtra("url", url).putExtra("title", title.orEmpty())
             .putExtra("ref", ref).putExtra("ua", ua).putExtra("cookie", cookie).putExtra("autotr", translate)
         if (page.isNotBlank()) i.putExtra("page", page)
@@ -110,6 +114,11 @@ object JoyHost {
         fun toggleDesktop()
         fun find()
         fun exit()
+        fun adblockOn(): Boolean
+        fun toggleAdblock()
+        fun popupOn(): Boolean
+        fun togglePopup()
+        fun popupBlockedCount(): Int
     }
 
     /** (v1944) شريط خاص بالمتصفح (بنفس ستايل الشريط الأساسي) بيتحط فوق شريط Joyboy */

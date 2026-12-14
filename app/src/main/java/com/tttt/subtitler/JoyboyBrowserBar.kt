@@ -9,7 +9,7 @@ import android.widget.LinearLayout
 import com.jhaiian.clint.app.JoyHost
 
 /** (v1941) شريط الأدوات السفلي جوه المتصفح (Clint): نفس شريط الميديا ويوتيوب، والمتصفح هو الخلية النشطة
- *  (v1944) + شريط أدوات المتصفح (buildBrowser) فوقه: التقاط الفيديو · طوارئ · رجوع · قدّام · تحديث · تصفح خفي · سطح المكتب · بحث · خروج */
+ *  (v1944) + شريط أدوات المتصفح (buildBrowser) فوقه — (v1945) بقى بيتزحلق وفيه كمان 🛡 مانع الإعلانات · 🚫 مانع النوافذ المنبثقة · 📺 التلفزيون */
 object JoyboyBrowserBar {
     fun build(act: Activity): View? {
         val th = Themes.current(); val ui = Ui(act, th)
@@ -30,27 +30,34 @@ object JoyboyBrowserBar {
         val th = Themes.current(); val ui = Ui(act, th)
         val row = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(if (MtGlass.on()) MtGlass.barSolid(th) else th.card)
             setPadding(ui.dp(2), ui.dp(3), ui.dp(2), ui.dp(3))
+        }
+        val scroller = android.widget.HorizontalScrollView(act).apply {
+            isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
+            setBackgroundColor(if (MtGlass.on()) MtGlass.barSolid(th) else th.card)
+            addView(row, FrameLayout.LayoutParams(-2, -2))
         }
         val line = View(act).apply { setBackgroundColor(if (MtGlass.on()) MtGlass.rim(th) else th.border) }
         val cells = listOf(
-            Cell("🎞", "التقاط") { ops.openCapture() },
-            Cell("🚨", "طوارئ") { ops.panic() },
-            Cell("◀", "رجوع") { ops.back() },
-            Cell("▶", "قدّام") { ops.forward() },
-            Cell("🔄", "تحديث") { ops.reload() },
-            Cell("🕶", "خفي") { ops.toggleIncognito() },
-            Cell("🖥", "ديسكتوب") { ops.toggleDesktop() },
-            Cell("🔍", "بحث") { ops.find() },
-            Cell("⏻", "خروج") {
+            Cell("🎞", "التقاط") { ops.openCapture() },                                  // 0
+            Cell("🚨", "طوارئ") { ops.panic() },                                          // 1
+            Cell("◀", "رجوع") { ops.back() },                                             // 2
+            Cell("▶", "قدّام") { ops.forward() },                                         // 3
+            Cell("🕶", "خفي") { ops.toggleIncognito() },                                  // 4
+            Cell("⏻", "خروج") {                                                           // 5
                 android.app.AlertDialog.Builder(act).setTitle("الخروج من البرنامج").setMessage("تقفل Joyboy بالكامل؟")
                     .setPositiveButton("خروج") { _, _ -> ops.exit() }.setNegativeButton("لأ", null).show()
-            }
+            },
+            Cell("🛡", "إعلانات") { ops.toggleAdblock() },                                // 6
+            Cell("🚫", "بوب أب") { ops.togglePopup() },                                   // 7
+            Cell("📺", "تلفزيون") { TvModeFab.toggle(act) },                              // 8
+            Cell("🔄", "تحديث") { ops.reload() },                                         // 9
+            Cell("🖥", "ديسكتوب") { ops.toggleDesktop() },                                // 10
+            Cell("🔍", "بحث") { ops.find() }                                              // 11
         )
         val iconV = ArrayList<android.widget.TextView>()
         val labelV = ArrayList<android.widget.TextView>()
-        var badge: android.widget.TextView? = null
+        val badges = HashMap<Int, android.widget.TextView>()
         cells.forEachIndexed { idx, c ->
             val ic = ui.text(c.emoji, 18f, th.text, false).apply { gravity = Gravity.CENTER }
             val lb = ui.text(c.label, 9.5f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 1 }
@@ -66,29 +73,33 @@ object JoyboyBrowserBar {
                 isClickable = true
                 setOnClickListener { try { c.tap() } catch (t: Throwable) { LogStore.err("browserBar:" + c.label, t) } }
             }
-            if (idx == 0) {
+            if (idx == 0 || idx == 7) {
                 val b = ui.text("", 9f, 0xFFFFFFFF.toInt(), true).apply {
                     gravity = Gravity.CENTER; visibility = View.GONE
                     background = GradientDrawable().apply { setColor(0xFFE53935.toInt()); cornerRadius = ui.dp(8).toFloat() }
                     setPadding(ui.dp(4), 0, ui.dp(4), 0)
                 }
-                badge = b
+                badges[idx] = b
                 cell.addView(b, FrameLayout.LayoutParams(-2, ui.dp(15), Gravity.TOP or Gravity.END).apply { topMargin = ui.dp(1); rightMargin = ui.dp(4) })
             }
-            row.addView(cell, LinearLayout.LayoutParams(0, ui.dp(46), 1f))
+            row.addView(cell, LinearLayout.LayoutParams(ui.dp(56), ui.dp(46)))
         }
+        fun mark(i: Int, active: Boolean) { labelV[i].setTextColor(if (active) th.primary else th.text) }
         fun refresh() {
             val n = try { ops.captureCount() } catch (_: Throwable) { 0 }
-            badge?.let { it.visibility = if (n > 0) View.VISIBLE else View.GONE; it.text = n.toString() }
+            badges[0]?.let { it.visibility = if (n > 0) View.VISIBLE else View.GONE; it.text = n.toString() }
+            val pb = try { ops.popupBlockedCount() } catch (_: Throwable) { 0 }
+            badges[7]?.let { it.visibility = if (pb > 0) View.VISIBLE else View.GONE; it.text = if (pb > 99) "99+" else pb.toString() }
             val bk = try { ops.canGoBack() } catch (_: Throwable) { false }
             val fw = try { ops.canGoForward() } catch (_: Throwable) { false }
-            val inc = try { ops.isIncognito() } catch (_: Throwable) { false }
-            val dsk = try { ops.isDesktop() } catch (_: Throwable) { false }
             iconV[2].alpha = if (bk) 1f else 0.35f; iconV[3].alpha = if (fw) 1f else 0.35f
             labelV[2].alpha = iconV[2].alpha; labelV[3].alpha = iconV[3].alpha
-            labelV[0].setTextColor(if (n > 0) th.primary else th.text)
-            labelV[5].setTextColor(if (inc) th.primary else th.text)
-            labelV[6].setTextColor(if (dsk) th.primary else th.text)
+            mark(0, n > 0)
+            mark(4, try { ops.isIncognito() } catch (_: Throwable) { false })
+            mark(6, try { ops.adblockOn() } catch (_: Throwable) { false })
+            mark(7, try { ops.popupOn() } catch (_: Throwable) { false })
+            mark(8, try { PlayTarget.enabled() } catch (_: Throwable) { false })
+            mark(10, try { ops.isDesktop() } catch (_: Throwable) { false })
         }
         val tick = object : Runnable {
             override fun run() { try { refresh() } catch (_: Throwable) {}; if (row.isAttachedToWindow) row.postDelayed(this, 700L) }
@@ -100,7 +111,7 @@ object JoyboyBrowserBar {
         return LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             addView(line, LinearLayout.LayoutParams(-1, ui.dp(1)))
-            addView(row, LinearLayout.LayoutParams(-1, -2))
+            addView(scroller, LinearLayout.LayoutParams(-1, -2))
         }
     }
 }

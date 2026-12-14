@@ -338,6 +338,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             com.jhaiian.clint.app.JoyHost.panic(this@MainActivity, tabManager.activeTab?.webView)
         })
 
+        if (!isWebApp) startJoyShieldIfNeeded()
         ClintDownloadManager.createNotificationChannel(this)
         ClintDownloadManager.init(this)
         initializeQuiverGuardEngine()
@@ -491,6 +492,11 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         override fun toggleDesktop() { this@MainActivity.toggleDesktopMode() }
         override fun find() { this@MainActivity.openFind() }
         override fun exit() { com.jhaiian.clint.util.ClintExit.run(this@MainActivity) }
+        override fun adblockOn(): Boolean = com.jhaiian.clint.quiver.JoyShield.adblockOn(this@MainActivity)
+        override fun toggleAdblock() { this@MainActivity.toggleAdblock() }
+        override fun popupOn(): Boolean = com.jhaiian.clint.quiver.JoyShield.popupOn(this@MainActivity)
+        override fun togglePopup() { this@MainActivity.togglePopupShield() }
+        override fun popupBlockedCount(): Int = com.jhaiian.clint.quiver.JoyShield.popupBlocked.get()
     }
 
     private fun newTabModeFrom(intent: Intent): Boolean? = when (intent.action) {

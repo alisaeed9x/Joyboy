@@ -17,16 +17,3 @@
 - `JoyHost.BrowserOps` + `JoyHost.browserBar` + `wrap(act, content, ops, panic)`؛ التنفيذ في `MainActivity.browserOps()` (`mountMediaCaptureDialog` · `navGoBack/Forward` · `switchToTabMode` · `toggleDesktopMode` · `openFind` · `ClintExit.run`).
 - `JoyboyBrowserBar.buildBrowser`: صف أزرار متساوي العرض، تحديث الحالة كل 700ms وهو متصل بالشاشة.
 </details>
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v1944.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyboyBrowserBar.kt
-✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/app/JoyHost.kt
-✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/browser/MainActivity.kt
-✏️ عدّل:   docs/HANDOFF.md
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v1943-run454` (للرجوع: Actions ← Rollback)

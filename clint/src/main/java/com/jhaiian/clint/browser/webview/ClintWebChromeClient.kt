@@ -113,6 +113,10 @@ class ClintWebChromeClient(
     ): Boolean {
         val hijackedFullscreenExit = SystemClock.elapsedRealtime() - fullscreenExitedAtMs < FULLSCREEN_EXIT_POPUP_GUARD_MS
         if (resultMsg == null || isFullscreenActive() || hijackedFullscreenExit) return false
+        if (!isUserGesture && com.jhaiian.clint.quiver.JoyShield.popupOn(view.context)) {
+            com.jhaiian.clint.quiver.JoyShield.popupBlocked.incrementAndGet()
+            return false
+        }
         val helperWebView = WebView(view.context)
         helperWebView.settings.javaScriptEnabled = false
         val mainHandler = Handler(Looper.getMainLooper())

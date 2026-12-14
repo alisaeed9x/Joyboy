@@ -46,6 +46,13 @@ internal class FilterListDatabase(context: Context) :
         db.insert(TABLE, null, cv)
     }
 
+    /** (v1945) الإعداد القوي: بيضيف قوايم إضافية (annoyances · resource abuse · mobile · HaGeZi Pro) وبيفعّل كل القوايم الجاهزة */
+    fun ensureStrongPreset() {
+        val db = writableDatabase
+        for ((name, url) in JOY_EXTRA_FILTER_LISTS) insertBuiltInListIfMissing(db, name, url)
+        db.execSQL("UPDATE $TABLE SET $COL_ENABLED = 1 WHERE $COL_IS_CUSTOM = 0")
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_IS_CUSTOM INTEGER NOT NULL DEFAULT 0")
@@ -284,8 +291,21 @@ internal class FilterListDatabase(context: Context) :
             Pair("AdGuard Annoyances", ADGUARD_ANNOYANCES_URL)
         )
 
+        private const val UBO_ANNOY_OTHERS_URL = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-others.txt"
+        private const val UBO_RESOURCE_ABUSE_URL = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/resource-abuse.txt"
+        private const val UBO_MOBILE_URL = "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-mobile.txt"
+        private const val HAGEZI_PRO_URL = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt"
+
+        private val JOY_EXTRA_FILTER_LISTS = listOf(
+            Pair("uBlock filters – Other annoyances", UBO_ANNOY_OTHERS_URL),
+            Pair("uBlock filters – Resource abuse", UBO_RESOURCE_ABUSE_URL),
+            Pair("uBlock filters – Mobile", UBO_MOBILE_URL),
+            Pair("HaGeZi Multi PRO", HAGEZI_PRO_URL)
+        )
+
         private val TRUSTED_FILTER_LIST_URLS = setOf(
-            UBO_FILTERS_URL, UBO_PRIVACY_URL, UBO_BADWARE_URL, UBO_QUICK_FIXES_URL, UBO_UNBREAK_URL
+            UBO_FILTERS_URL, UBO_PRIVACY_URL, UBO_BADWARE_URL, UBO_QUICK_FIXES_URL, UBO_UNBREAK_URL,
+            UBO_ANNOY_OTHERS_URL, UBO_RESOURCE_ABUSE_URL, UBO_MOBILE_URL
         )
 
         fun isTrusted(filterList: FilterList): Boolean =

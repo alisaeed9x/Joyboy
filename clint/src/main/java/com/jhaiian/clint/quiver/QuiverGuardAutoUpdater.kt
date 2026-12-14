@@ -102,7 +102,7 @@ internal object QuiverGuardAutoUpdater {
         }
     }
 
-    private suspend fun recompile(context: Context, database: FilterListDatabase): Boolean {
+    internal suspend fun recompile(context: Context, database: FilterListDatabase): Boolean {
         val allLists = database.getAllFilterLists()
         val enabledLists = allLists.filter { it.isEnabled && it.isDownloaded }
         val manualDatabase = ManualFilterDatabase(context)
