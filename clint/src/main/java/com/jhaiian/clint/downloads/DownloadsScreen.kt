@@ -68,6 +68,9 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
 
+/** (v1988) مساحة شريط التنقل العايم تحت شاشة التنزيلات */
+internal val LocalBottomBarInset = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
 @Composable
 fun DownloadsScreen(
     state: DownloadsUiState,
@@ -234,7 +237,7 @@ fun DownloadsScreen(
                     Column(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.align(Alignment.BottomEnd).then(if (bottomInsetHandled) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 20.dp, end = 16.dp)
+                        modifier = Modifier.align(Alignment.BottomEnd).then(if (bottomInsetHandled) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 20.dp + LocalBottomBarInset.current, end = 16.dp)
                     ) {
                         FloatingActionButton(
                             onClick = onPasteClick,
@@ -536,6 +539,7 @@ private fun SelectionActionBar(
     Row(
         modifier
             .then(if (insetHandled) Modifier else Modifier.navigationBarsPadding())
+            .padding(bottom = LocalBottomBarInset.current)
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))

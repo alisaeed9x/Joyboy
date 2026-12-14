@@ -345,7 +345,6 @@ object HistRails {
                 histScroll.clipToPadding = false
                 histScroll.setPadding(0, 0, 0, ui.dp(96))
                 val histCap = MtFloat.capsule(act, th, ui, navBar)
-                try { (histCap.getChildAt(0) as? com.tttt.subtitler.mtui.GlassView)?.setSource(histSrc) } catch (t: Throwable) { LogStore.err("Hist:glass", t) }
                 histFrame.addView(histCap, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             } catch (e: Throwable) { LogStore.err("Hist:bar", e) }
         }

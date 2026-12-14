@@ -53,8 +53,19 @@ object MeeGlass {
     }
 
     /** كبسولة الشريط الزجاجية بنفس مقاسات mobile_nav_glass في MeeTube (استدارة 34 · حشو 6 · ظل 6 · tint = meetube_glass_tint) — layout/joy_nav_glass.xml */
-    fun bar(act: Activity, th: Theme): com.tttt.subtitler.mtui.GlassView =
-        android.view.LayoutInflater.from(ctx(act, th)).inflate(R.layout.joy_nav_glass, null) as com.tttt.subtitler.mtui.GlassView
+    /** (v1988 — بطلب علي) كبسولة واحدة لكل الشرايط: شبه شفافة من غير أي بلور (نفس شكل شريط المتصفح والتنزيلات) */
+    fun bar(act: Activity, th: Theme): FrameLayout {
+        val r = 26f * act.resources.displayMetrics.density
+        return FrameLayout(act).apply {
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(Glass.alpha(th.card, Bars.ALPHA)); cornerRadius = r; setStroke(1, MtGlass.rim(th)) }
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
+            }
+            tag = CAPSULE_TAG
+        }
+    }
+    const val CAPSULE_TAG = "joy_capsule"
 
     fun lens(act: Activity, th: Theme): com.tttt.subtitler.mtui.NavLens =
         com.tttt.subtitler.mtui.NavLens(ctx(act, th), null).apply { visibility = View.GONE; elevation = 8f * act.resources.displayMetrics.density }
@@ -67,22 +78,19 @@ object MtFloat {
     private val bars = WeakHashMap<Activity, View>()
     private val roots = WeakHashMap<Activity, FrameLayout>()
     private val pendingRail = WeakHashMap<Activity, Pair<View, FrameLayout.LayoutParams>>()
-    private val pendingRailGlass = WeakHashMap<Activity, com.tttt.subtitler.mtui.GlassView>()
     private const val RAIL_TAG = "joy_yt_rail"
     /** (v1364) ريل يوتيوب (الرئيسية · الاشتراكات · أنا) بيطلع بره مصدر الزجاج على جذر الصفحة، فتقدر كبسولته تبقى GlassView على نفس المصدر بتاع الشريط السفلي = نفس البلور والشفافية حرفيًا (بطلب علي). لما كان جوه المصدر البلور كان بيكرش (v1333) ففضل تنت بس. */
-    fun hoistRail(act: Activity, v: View, lp: FrameLayout.LayoutParams, glass: com.tttt.subtitler.mtui.GlassView?): Boolean {
-        val root = roots[act]
-        if (root == null) { pendingRail[act] = v to lp; if (glass != null) pendingRailGlass[act] = glass; return true }
-        attachRail(act, v, lp, glass)
+    fun hoistRail(act: Activity, v: View, lp: FrameLayout.LayoutParams): Boolean {
+        if (roots[act] == null) { pendingRail[act] = v to lp; return true }
+        attachRail(act, v, lp)
         return true
     }
-    private fun attachRail(act: Activity, v: View, lp: FrameLayout.LayoutParams, glass: com.tttt.subtitler.mtui.GlassView?) {
+    private fun attachRail(act: Activity, v: View, lp: FrameLayout.LayoutParams) {
         val root = roots[act] ?: return
         (v.parent as? ViewGroup)?.removeView(v)
         root.findViewWithTag<View>(RAIL_TAG)?.let { old -> if (old !== v) root.removeView(old) }
         v.tag = RAIL_TAG
         root.addView(v, lp)
-        try { glass?.setSource(sources[act]) } catch (_: Throwable) {}
     }
     /** (v910) الشريط السفلي الزجاجي العايم بتاع الشاشة دي (لو فيه) — عشان الأزرار العايمة (⚙️ الصفحة...) تقعد فوقه بالظبط */
     fun barOf(act: Activity): View? = bars[act]
@@ -99,7 +107,7 @@ object MtFloat {
         val wrap = bars[act] ?: return 0
         if (wrap.height <= 0 || wrap.visibility == View.GONE) return 0
         val d = act.resources.displayMetrics.density
-        val gap = (12 * d).toInt()      // نفس هامش wrap التحتاني في build()
+        val gap = (Bars.GAP_DP * d).toInt()      // نفس هامش wrap التحتاني في build()
         val extra = (4 * d).toInt()     // نفس الـ4dp اللي في pad()
         return wrap.height + gap + extra + PageGear.floatPad(act)
     }
@@ -133,17 +141,17 @@ object MtFloat {
     }
 
     /** (v900) الشريط العايم متاح؟ موبايل بس (مش تابلت/تلفزيون) وأندرويد 12+ — نفس شرط الشاشة الرئيسية */
-    fun eligible(act: Activity): Boolean = try { MtGlass.on() && !DeviceUi.isTablet(act) && !DeviceUi.isTv(act) && Build.VERSION.SDK_INT >= 31 } catch (_: Throwable) { false }
+    fun eligible(act: Activity): Boolean = try { DeviceUi.phoneLike() && !DeviceUi.isTablet(act) && !DeviceUi.isTv(act) } catch (_: Throwable) { false }
 
     /** نفس كبسولة الشريط العايمة لأي شاشة برّه Main (المتصفح · السجل): زجاج بنفس اللون والهوامش، من غير بلور حي. */
     fun capsule(act: Activity, th: Theme, ui: Ui, nav: BottomNav): FrameLayout {
         nav.floatGlass()
         val bar = MeeGlass.bar(act, th)
-        bar.addView(nav.view, FrameLayout.LayoutParams(-1, -2))
+        bar.addView(nav.view, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
         return FrameLayout(act).apply {
             clipToPadding = false
-            setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(12))
-            addView(bar, FrameLayout.LayoutParams(-1, -2))
+            setPadding(ui.dp(Bars.MARGIN_DP), 0, ui.dp(Bars.MARGIN_DP), ui.dp(Bars.GAP_DP))
+            addView(bar, FrameLayout.LayoutParams(-1, ui.dp(Bars.H_DP)))
         }
     }
 
@@ -161,17 +169,15 @@ object MtFloat {
         roots[act] = fl
         // (v923) الرعشة في المتصفح: الزجاج كان بيسجّل الـWebView كلها في RenderNode ويرسمها مرتين كل فريم (مرة للشاشة ومرة للبلور) فالصفحة بترتعش.
         // في المتصفح (reserve) الـWebView بتترسم مباشرة على النافذة والشريط بياخد لون الزجاج من غير بلور حي.
-        if (reserve) src.setSampling(false)
+        src.setSampling(false)   // (v1988) مفيش بلور = مفيش تسجيل للصفحة
         src.addView(paneWrap, FrameLayout.LayoutParams(-1, -1))
         fl.addView(src, FrameLayout.LayoutParams(-1, -1))
         nav.floatGlass()
         val bar = MeeGlass.bar(act, th)   // (v906) GlassView بتاع MeeTube الأصلي
-        bar.setSource(src)
         // (v922) زرارين فيديوهات/موسيقى كانوا جوه نفس كبسولة الشريط فكل أنيميشن (عدسة/اهتزاز/ضغطة) كان بيجري عليهم ويتقل — دلوقتي كبسولة زجاجية لوحدها فوق الشريط، من غير أي أنيميشن للشريط
-        var mswBar: com.tttt.subtitler.mtui.GlassView? = null
+        var mswBar: FrameLayout? = null
         if (msw != null) {
             val mb = MeeGlass.bar(act, th)
-            mb.setSource(src)
             msw.view.setBackgroundColor(0)
             mb.addView(msw.view, FrameLayout.LayoutParams(-1, -2))
             msw.host = mb   // ظهور/اختفاء الكبسولة بيتبع ظهور الزرارين
@@ -179,39 +185,14 @@ object MtFloat {
             mswBar = mb
         }
         val wrap = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-        if (mswBar != null) wrap.addView(mswBar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) })
-        wrap.addView(bar, LinearLayout.LayoutParams(-1, -2))
+        if (mswBar != null) wrap.addView(mswBar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(Bars.GAP_DP) })
+        wrap.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(Bars.H_DP)))
         // (v927) المتصفح: الشريط بنفس شفافية باقي التبويبات (اتشالت الخلفية شبه المعتمة اللي كانت مضافة هنا)
         // if (reserve) wrap.background = ...   // (v923) من غير بلور: خلفية شبه معتمة عشان الصفحة ما تبانش تحت الأزرار
         bars[act] = wrap   // الارتفاع الكلي (كبسولة الميديا + الشريط) — PageSettings/⚙️ بتقعد فوقه كله
-        if (skin) {
-            val groundAurora = MtSkin.aurora(act, th)
-            src.ground = groundAurora
-            groundAurora.addHost(bar)
-            mswBar?.let { groundAurora.addHost(it) }
-            if (MtSkin.animated(act)) groundAurora.start()
-            bar.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) { if (MtSkin.animated(act)) groundAurora.start() }
-                override fun onViewDetachedFromWindow(v: View) { groundAurora.stop() }
-            })
-        }
-        bar.addView(nav.view, FrameLayout.LayoutParams(-1, -2))
-        val gap = ui.dp(12)   // (v906) نفس هوامش MeeTube: 16 جنب · 12 تحت
-        fl.addView(wrap, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(ui.dp(16), 0, ui.dp(16), gap) })
-        // (v922) العدسة والاهتزاز كانوا سبب اللاج الرهيب (بلور حي + ريندر لكل فريم فوق الصفحة كلها): اتقفلوا افتراضيًا. الانزلاقة + قفزة الأيقونة بس.
-        // لو عايزهم تاني: Cfg glass_lens / glass_jiggle = true.
-        val lensOn = Cfg.bool("glass_lens", false) && com.tttt.subtitler.mtui.NavLens.enabled(act)
-        if (lensOn) {
-            val lens = MeeGlass.lens(act, th)
-            fl.addView(lens, FrameLayout.LayoutParams(ui.dp(1), ui.dp(1), Gravity.TOP or Gravity.START))
-            nav.lensHook = { from, to, settled ->
-                val fx = com.tttt.subtitler.mtui.NavLens.centreInBar(from, bar); val tx = com.tttt.subtitler.mtui.NavLens.centreInBar(to, bar)
-                if (Cfg.bool("glass_jiggle", false) && !Cfg.bool("reduce_motion", false)) com.tttt.subtitler.mtui.NavLens.jiggle(bar, if (tx > fx) 1 else -1)   // (v1409) تقليل الحركة بيقفل الاهتزاز
-                if (com.tttt.subtitler.mtui.NavLens.supported(act)) { lens.play(bar, from, to, Runnable { settled() }); true } else false
-            }
-        } else {
-            nav.lensHook = null
-        }
+        bar.addView(nav.view, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
+        fl.addView(wrap, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(ui.dp(Bars.MARGIN_DP), 0, ui.dp(Bars.MARGIN_DP), ui.dp(Bars.GAP_DP)) })
+        nav.lensHook = null
         var scheduled = false
         fun pad() {
             // (v1597 — بطلب علي) كان بيرجع من غير حاجة لو الارتفاع لسه 0 ← لو مفيش layout تاني حصل الصفحة بتفضل من غير حشو؛ دلوقتي بيعيد جدولة نفسه
@@ -231,7 +212,7 @@ object MtFloat {
             }
         })
         fl.viewTreeObserver.addOnGlobalLayoutListener { if (!scheduled) { scheduled = true; if (wrap.height > 0) fl.post { pad() } else fl.postDelayed({ pad() }, 50L) } }
-        pendingRail.remove(act)?.let { (v, lp) -> attachRail(act, v, lp, pendingRailGlass.remove(act)) }
+        pendingRail.remove(act)?.let { (v, lp) -> attachRail(act, v, lp) }
         return fl
     }
 }

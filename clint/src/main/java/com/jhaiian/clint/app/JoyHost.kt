@@ -259,6 +259,16 @@ object JoyHost {
         // (v1979 — بطلب علي) نفس مقاسات Bars بتاع البرنامج (clint مش شايف كلاسات :app): ارتفاع 56dp · جنب 12dp · بين الشريطين 6dp
         if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
         if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
+        // (v1988) نفس مستوى باقي الشاشات: فوق مساحة شريط النظام
+        (joyBar ?: brBar)?.let { low ->
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(low) { v, ins ->
+                val nb = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                    if (lp.bottomMargin != dp(act, 6) + nb) { lp.bottomMargin = dp(act, 6) + nb; v.layoutParams = lp }
+                }
+                ins
+            }
+        }
         val root = FrameLayout(act)
         if (addrTop) {
             val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }

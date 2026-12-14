@@ -315,7 +315,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private val railTabs = ArrayList<Int>()   // (v1582) التاب المقابل لكل خلية ريل (-1 = بحث)
     private val railIcons = ArrayList<IconTextView>()   // (v1364) أيقونات الريل منفصلة زي الشريط السفلي   // (v1323) ليبلات الريل الجانبي الشمال (الرئيسية · الاشتراكات · أنا)
     private var ytRail: View? = null
-    private var railGlass: com.tttt.subtitler.mtui.GlassView? = null
     private val chanRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
     private val chanName: TextView
     private val subBtn: TextView
@@ -650,11 +649,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (!DeviceUi.isTv(act) && !act.packageName.endsWith(".lite")) {
             val rr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
             val railHoist = try { MtFloat.eligible(act) } catch (_: Throwable) { false }   // (v1364) الريل بيطلع بره مصدر الزجاج = نفس شفافية الشريط السفلي بالظبط (بطلب علي)
-            val cap: ViewGroup = if (MtGlass.on()) {
-                val g = if (railHoist) MeeGlass.bar(act, th) else FrameLayout(act)
+            val cap: ViewGroup = if (railHoist) {
+                val g = MeeGlass.bar(act, th)
                 g.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
                 g.addView(rr, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-                if (g is com.tttt.subtitler.mtui.GlassView) railGlass = g
                 g
             } else {
                 rr.background = GradientDrawable().apply { setColor(MtGlass.barSolid(th)); cornerRadius = ui.dp(34).toFloat(); setStroke(ui.dp(1), MtGlass.rim(th)) }
@@ -684,14 +682,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             ytRail = host
             host.visibility = View.GONE   // (v1365 — بطلب علي) الريل لتاب يوتيوب بس: بيظهر مع refresh() ويختفي مع onHide()
             val railLp = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            if (!railHoist || !MtFloat.hoistRail(act, host, railLp, railGlass)) content.addView(host, railLp)
+            if (!railHoist || !MtFloat.hoistRail(act, host, railLp)) content.addView(host, railLp)
             ytDock.onVis = { ytDock.post { railInset() } }
-            // (v1331) زجاج الريل = نفس زجاج شريط الأدوات حرفيًا: بلور حي فوق مصدر الصفحة + نفس التنت وبيتبع سلايدر «الشفافية والبلر»
-            // (v1334) إصلاح الفورس كلوز: الريل جوه مصدر الزجاج نفسه، فالبلور الحي بيسجّل نفسه ويكرش — رجعنا لتنت ثابت بنفس قيمة الشريط حرفيًا (نفس الشفافية، من غير بلور)
-            val paintRail = {
-                if (MtGlass.on()) try { if (cap !is com.tttt.subtitler.mtui.GlassView) cap.background = GradientDrawable().apply { setColor(MtGlass.ak(MeeRes.color("meetube_glass_tint", 0x66FAFAFA, 0x66000000))); cornerRadius = ui.dp(34).toFloat(); setStroke(ui.dp(1), MtGlass.ak(MeeRes.color("meetube_glass_rim", 0x3DFFFFFF, 0x1F000000))) } } catch (_: Throwable) {}
-            }
-            host.post { railInset(); paintRail() }
+            host.post { railInset() }
         }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         navBar = null; navLine = null   // (v472) الشريط السفلي الخاص بيوتيوب اتشال (التبويبات فوق)

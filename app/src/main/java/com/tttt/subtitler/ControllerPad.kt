@@ -497,15 +497,9 @@ object ControllerPad {
                     val nav = BottomNav(act, Ui(act, th), th, BottomNav.REMOTE) { id -> try { d.dismiss() } catch (_: Throwable) {}; onNav.invoke(id) }
                     nav.inRemote = true
                     nav.floatGlass()
-                    if (MtGlass.on()) {
-                        val g = MeeGlass.bar(act, th)
-                        g.addView(nav.view, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-                        g.elevation = dpf(4f)
-                        g
-                    } else nav.view.apply {
-                        background = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = MtGlass.pr(dpf(34f)); setColor(MtGlass.barSolid(th)); setStroke(dp(1), MtGlass.rim(th)) }
-                        elevation = dpf(4f); setPadding(dp(6), dp(6), dp(6), dp(6))
-                    }
+                    val g = MeeGlass.bar(act, th)
+                    g.addView(nav.view, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+                    g
                 } else null
                 col.addView(P.netTop, android.widget.LinearLayout.LayoutParams(-1, dp(16)).apply { bottomMargin = dp(2) })   // (v810) عدّاد النت: سطر صغير لوحده فوق كل حاجة
                 // (v821) ريموت واحد موحّد: صف حالة حي (Wi-Fi فعّال / IR فعّال / جاري الاتصال / الجهاز غير متاح / IR غير مدعوم) + ⏻ + ☰ قايمة + رئيسية التلفزيون.

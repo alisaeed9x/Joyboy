@@ -13,6 +13,10 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -229,8 +233,11 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                 Box {
                     CompositionLocalProvider(LocalDownloadAppearance provides uiState.appearance) {
                     // (v1970) شريط Joyboy في صف لوحده تحت المحتوى: مش بيغطّي «إضافة تنزيل» ولا أيقونة الحافظة العايمة
-                    Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f)) {
+                    // (v1988) الشريط عايم فوق المحتوى (من غير صف وخلفية وراه)، والقوايم والزراير بتاخد حشوة بقدّه
+                    val barInset = if (com.jhaiian.clint.app.JoyHost.appNavBar == null) 0.dp
+                        else 62.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    Box(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalBottomBarInset provides barInset) {
                     DownloadsScreen(
                         state = uiState,
                         allItems = allItems,
@@ -275,7 +282,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                         bottomInsetHandled = true   // (v1972) مساحة الـnavbar بقت في صف شريط التنقل تحت المحتوى
                     )
                     }
-                    DownloadsJoyBar()
+                    Box(Modifier.align(Alignment.BottomCenter)) { DownloadsJoyBar() }
                     }
                     }
                     ConfirmDialogHost(uiState.confirmDialogConfig) { uiState.confirmDialogConfig = null }
@@ -300,9 +307,9 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
             factory = { barView },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)   // (v1979) نفس ارتفاع Bars.H_DP بتاع باقي الشرايط
-                .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .navigationBarsPadding()   // (v1988) الحشو الأول وبعده الارتفاع، وإلا الشريط بيتقص
+                .padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
+                .height(56.dp)
         )
     }
 

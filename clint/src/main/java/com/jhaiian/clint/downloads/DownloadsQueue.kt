@@ -330,7 +330,7 @@ internal fun DownloadsQueueContent(
             columns = GridCells.Adaptive(minSize = 340.dp),
             state = gridState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp)
+            contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp + LocalBottomBarInset.current)
         ) {
             if (showPulse) {
                 item(key = "pulse", span = { GridItemSpan(maxLineSpan) }) {

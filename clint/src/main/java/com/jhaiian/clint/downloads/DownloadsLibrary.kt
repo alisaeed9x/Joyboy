@@ -235,7 +235,7 @@ private fun LibraryMorphList(
                 columns = GridCells.Fixed(geometry.columns),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = sidePadding, end = sidePadding, bottom = LibraryBottomPadding),
+                contentPadding = PaddingValues(start = sidePadding, end = sidePadding, bottom = LibraryBottomPadding + LocalBottomBarInset.current),
                 horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
                 verticalArrangement = Arrangement.spacedBy(style.gridSpacing)
             ) {
