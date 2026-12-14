@@ -58,6 +58,7 @@ class JoyApp : Application() {
         try { com.jhaiian.clint.app.ClintHost.init(this) } catch (t: Throwable) { LogStore.err("clintInit", t) }   // (v1941) تهيئة المتصفح ومدير التحميل
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)
         try { CrashLog.install(this) } catch (_: Throwable) {}   // (v1543) صيّاد الكراش أول سطر في البرنامج: أي موتة بعده بتتكتب في ملف وتتعرض في شاشة الكراش
+        try { CodeTrace.install(this) } catch (_: Throwable) {}   // (v1977) لوج على مستوى الكود: آلي بالكامل (رسائل بطيئة · شاشات · قرص)
         try { CheckLog.install(this) } catch (_: Throwable) {}   // (v1576) تشيك لوج: تسجيل آلي لكل نقرة في كل الشاشات
         try { com.tttt.subtitler.mtui.ThemeMode.init(this) } catch (_: Throwable) {}   // (v1109 Y6b) الثيم بقى في app (كان بيتعمله init جوه MobileMainApplication.boot)
         // (v920) MeeTube هو الأساس: تهيئة فورية — اللانشر هو SplashActivity بتاعته

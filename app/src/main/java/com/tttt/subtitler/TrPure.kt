@@ -161,7 +161,7 @@ object TrPure {
         "yt_acc_sync", "yt_dock", "yt_mini_auto", "yt_np_auth", "yt_pin", "yt_client_ver", "yt_prewarm",       // يوتيوب: حساب/واجهة
         "tr_quota", "tv_mode", "keymodes_ui")
     private val denyPrefix = listOf(
-        "mig_", "eng_", "trp_", "tv_", "tvlink_", "cust_", "skin", "lock_", "lyr_", "mus_", "music_", "ytp_", "perm_", "pip_", "exit_", "seen_", "tip_")
+        "mig_", "eng_", "trp_", "tv_", "tvlink_", "cust_", "skin", "lock_", "lyr_", "mus_", "music_", "ytp_", "perm_", "pip_", "exit_", "codetrace_", "seen_", "tip_")
     private val denyContains = listOf("key", "token", "cookie", "pass", "secret", "hash", "salt", "auth", "session")
     private val flagRe = Regex(".*_v\\d+$")
     /** سبب منع مزامنة المفتاح، أو null لو بيتزامن */

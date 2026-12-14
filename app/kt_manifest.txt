@@ -414,3 +414,4 @@ com/tttt/subtitler/JoyboyBrowserBar.kt
 com/tttt/subtitler/JoyFrost.kt
 com/tttt/subtitler/Prewarm.kt
 com/tttt/subtitler/TabTiming.kt
+com/tttt/subtitler/CodeTrace.kt

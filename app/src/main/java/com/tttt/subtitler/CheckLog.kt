@@ -304,17 +304,22 @@ object CheckLog {
 
     private fun autoTap(act: Activity, x: Float, y: Float, longPress: Boolean) {
         if (!on()) return
-        val label = labelAt(act.window?.decorView ?: return, x, y)
+        val root = act.window?.decorView ?: return
+        val label = labelAt(root, x, y)
+        val code = try { CodeTrace.codeAt(root, x, y) } catch (_: Throwable) { "" }   // (v1977) اسم الكود اللي اتنفّذ
+        try { CodeTrace.tap(label.ifEmpty { "؟" }, code) } catch (_: Throwable) {}
         if (label.isEmpty()) return
         val now = System.currentTimeMillis()
         if (label == lastTapLabel && now - lastTapAt < 400L) return
         lastTapLabel = label; lastTapAt = now
-        write(TOPIC_TAPS, line(TOPIC_TAPS, "tap", "", (if (longPress) "ضغطة مطوّلة: " else "دوسة: ") + label, "في " + act.javaClass.simpleName, "", true))
+        write(TOPIC_TAPS, line(TOPIC_TAPS, "tap", "", (if (longPress) "ضغطة مطوّلة: " else "دوسة: ") + label, "في " + act.javaClass.simpleName + (if (code.isEmpty()) "" else " · كود: " + code), "", true))
     }
 
     /** تعديل إعداد (بيتنادى آليًا من Cfg.put) — القيم الحساسة (مفاتيح/توكنات/كلمات سر) بتتسجل «•••» */
+    private val lastSet = HashMap<String, String>()
     fun set(k: String, v: String) {
         if (!on()) return
+        synchronized(lastSet) { if (lastSet[k] == v) return; lastSet[k] = v }   // (v1977) نفس القيمة تاني مش تعديل: كانت بتزحم اللوج
         val lk = k.lowercase()
         val sensitive = lk.contains("key") || lk.contains("token") || lk.contains("secret") || lk.contains("pass") || lk.contains("cookie")
         val shown = if (sensitive) "•••" else v.take(60)
