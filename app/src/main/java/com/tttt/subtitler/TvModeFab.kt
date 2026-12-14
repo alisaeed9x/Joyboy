@@ -93,6 +93,11 @@ object TvModeFab {
     }
     /** (v764) فتح/تصغير الكبسولة: بتتفرد من الحافة اليمين ناحية الشمال، والتصغير بيرجّعها زرار جنب 🎮 */
     private fun setCap(a: Activity, l: Layer, open: Boolean) {
+        // (v1967) بطلب علي: الكبسولة العايمة بتاعة «اللي شغّال على التلفزيون» (الدايرة ▶ + العنوان + شريط التقدم) اتشالت.
+        // الباد 🎮 والاكتشاف «توصّل؟» زي ما هما — بنخفي الكبسولة ولسانها بس.
+        l.cap?.visibility = View.GONE
+        l.capTab?.visibility = View.GONE
+        if (true) return
         capWanted = open
         val cap = l.cap ?: return; val tab = l.capTab ?: return
         if (PlayTarget.nowTitle == null) { cap.visibility = View.GONE; tab.visibility = View.GONE; return }
