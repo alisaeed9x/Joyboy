@@ -953,7 +953,7 @@ class MainActivity : Activity() {
             frame.addView(shell, FrameLayout.LayoutParams(-1, -1))
         }
         // (v823) كبسولة ⚙️ الصفحة: عايمة بس فوق الصفحة (مش صف) — لازقة فوق الشريط السفلي
-        if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
+        // (v1964) بطلب علي: زرار ⚙️ العايم اتشال من صفحة الفيديوهات (إعدادات الصفحة لسه من «المزيد»)   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
         // أول فتح: syncNav() كانت بتتنادى بس من showTabFn (تبديل تبويب) فشريط «فيديوهات/موسيقى» كان فاضل مخفي (GONE) لحد ما تتنقل وترجع — دلوقتي بنزامنه مرة بعد ما الشاشة تتبني
         frame.post { try { if (!isDestroyed && !isFinishing) syncNav() } catch (e: Throwable) { LogStore.err("Main:firstSyncNav", e) } }
         // (v1851 — بطلب علي) المكتبة بتاخد حشوة سفلية بقد الكروم العايم (الشريط السفلي + زرارين الميديا + كبسولة ⚙️):
