@@ -939,7 +939,9 @@ class MainActivity : Activity() {
         if (!floatNav && !packageName.endsWith(".lite") && !DeviceUi.isTv(this)) paneWrap.addView(msw.view, LinearLayout.LayoutParams(-1, -2))   // (v829) زرارين فيديوهات/موسيقى بقوا تحت (فوق الشريط السفلي مباشرة) بدل فوق الصفحة
         if (tabletShell) { shell.addView(paneWrap, LinearLayout.LayoutParams(0, -1, 1f)); shell.addView(nav.view, LinearLayout.LayoutParams(ui.dp(80), -1)) }
         else if (floatNav) { MtFloat.attach(this, th, ui, shell, paneWrap, nav, if (!packageName.endsWith(".lite")) msw else null) }
-        else { shell.addView(paneWrap, LinearLayout.LayoutParams(-1, 0, 1f)); shell.addView(nav.view, LinearLayout.LayoutParams(-1, -2)) }
+        else { shell.addView(paneWrap, LinearLayout.LayoutParams(-1, 0, 1f))
+            // (v1979 — بطلب علي) شريط الميديا/يوتيوب بنفس مقاسات باقي الشرايط (Bars): ارتفاع 56dp · جنب 12dp · تحت 6dp
+            shell.addView(nav.view, LinearLayout.LayoutParams(-1, ui.dp(Bars.H_DP)).apply { setMargins(ui.dp(Bars.MARGIN_DP), 0, ui.dp(Bars.MARGIN_DP), ui.dp(Bars.GAP_DP)) }) }
         val frame = FrameLayout(this).apply { if (!MtSkin.on()) setBackgroundColor(th.bg); layoutDirection = View.LAYOUT_DIRECTION_LTR }   // (v897) الخلفية المتحركة في الـwindow
         rootFrame = frame   // (v1350)
         tvShellOn = fromTv && !fromPlayer && DeviceUi.isTv(this)

@@ -9,6 +9,15 @@ import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 
+/** (v1979 — بطلب علي) مقاسات موحّدة لكل شرايط التطبيق: الميديا · يوتيوب · المتصفح (الاتنين) · التنزيلات.
+ *  H_DP = 56dp ارتفاع المحتوى · MARGIN_DP = 12dp من الجنب · GAP_DP = 6dp بين أي شريطين فوق بعض · ALPHA = شفافية الخلفية. */
+object Bars {
+    const val H_DP = 56
+    const val MARGIN_DP = 12
+    const val GAP_DP = 6
+    const val ALPHA = 0x8C
+}
+
 /** (v117) شريط البوابات السفلي: 🎞 الفيديوهات · 🎵 الموسيقى · 🌐 المتصفح (v189) · 📂 الملفات (v310) · ▶ يوتيوب (v324) — بيظهر في الشاشة الرئيسية وفي المتصفح والملفات
  *  (v324) «المهام» اتشالت من الشريط وبقت زرار عايم (TasksFab)؛ active = -1 يعني مفيش بوابة نشطة (صفحة المهام مفتوحة)
  *  (v312) مؤشّر بيتزحلق تحت البوابة النشطة + قفزة للأيقونة لما تتفعّل */
@@ -236,7 +245,9 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (glass) Glass.frostSheet(d, box, sheetR, MtGlass.ak(MeeRes.color("meetube_glass_tint", 0x66000000, 0x66FAFAFA)))   // (v915) نفس tint زجاج الشريط (meetube_glass_tint) بدل لون الشيت الكتيم -   // (v910) بلور MeeTube الحقيقي (كان بلور النافذة اللي مش بيبان على أجهزة كتير)
     }
 
-    private fun navBg(): Int = if (MtGlass.on()) MtGlass.barSolid(th) else th.card   // (v893) زجاج MeeTube
+    // (v1979 — بطلب علي) كل الشرايط بنفس الخلفية: شبه شفافة، بدون أي بلور، بنفس قيمة الشفافية (0x8C = 55%).
+    // كان الزجاج بيرجّع barSolid لما MtGlass شغّال وth.card مصمت غير كده — بقى رقم واحد لكل الأربعة.
+    private fun navBg(): Int = Glass.alpha(th.card, Bars.ALPHA)
     private fun navBgD(): android.graphics.drawable.Drawable =
         if (floatMode) android.graphics.drawable.ColorDrawable(0) else android.graphics.drawable.ColorDrawable(navBg())
     /** (v1485) الشريط جوه صفحة الريموت: دوسة «الريموت» ما تفتحش صفحة تانية فوقها */

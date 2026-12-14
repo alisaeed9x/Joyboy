@@ -30,7 +30,10 @@ import kotlin.math.roundToInt
  * التلفزيون ما بيتلمسش: كل فرع جديد في Glass/Ui/Motion/NavAnim/BottomNav متحاوط بـ MtGlass.on() = موبايل/تابلت بس.
  */
 object MtGlass {
-    fun on(): Boolean = try { DeviceUi.phoneLike() } catch (_: Throwable) { false }
+    // (v1979 — بطلب علي) شيل البلور من كل حاجة: الكاردات · الشيتات · الشرايط · والكبسولات.
+    // كل مسار زجاج في Glass/Ui/BottomNav/MtFloat متحوّط بـ MtGlass.on()، فإرجاع false هنا بيرجّع كل حاجة
+    // للشكل المصمت القديم في مكان واحد — مفيش بلور حي ولا لقطة ولا زجاج. (الشكل القديم ده هو اللي كان شغّال قبل v893.)
+    fun on(): Boolean = false
 
     // ===== ألوان الزجاج — بتتقرا من موارد MeeTube نفسها (colors_mobile.xml: values = فاتح · values-night = داكن) =====
     // (v907) كانت أرقام منسوخة؛ دلوقتي المصدر مورد MeeTube (MeeRes) والرقم اللي هنا مجرد fallback لو المورد مش لاقيه.

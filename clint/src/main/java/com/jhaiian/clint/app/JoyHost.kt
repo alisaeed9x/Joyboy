@@ -256,8 +256,9 @@ object JoyHost {
         val barsBox = if (addrTop) LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false } else col
         if (!addrTop) col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
-        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), dp(act, 2), dp(act, 12), dp(act, 6)) })
-        if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 8)) })
+        // (v1979 — بطلب علي) نفس مقاسات Bars بتاع البرنامج (clint مش شايف كلاسات :app): ارتفاع 56dp · جنب 12dp · بين الشريطين 6dp
+        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
+        if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
         val root = FrameLayout(act)
         if (addrTop) {
             val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }

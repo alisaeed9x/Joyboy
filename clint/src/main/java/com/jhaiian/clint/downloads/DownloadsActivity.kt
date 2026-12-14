@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
@@ -299,6 +300,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
             factory = { barView },
             modifier = Modifier
                 .fillMaxWidth()
+                .height(56.dp)   // (v1979) نفس ارتفاع Bars.H_DP بتاع باقي الشرايط
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         )
