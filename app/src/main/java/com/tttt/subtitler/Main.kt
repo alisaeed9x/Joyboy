@@ -857,6 +857,9 @@ class MainActivity : Activity() {
         // (v324) 5 = صفحة المهام: مش في الشريط، بتتفتح من الزرار العايم (الشريط ساعتها مفيهوش بوابة نشطة)
         showTabFn = { i ->
             if (i == 5) { openClintDownloads() } else if (i == 0 || i == 1 || i == 4 || i == 7) {   // (v1941) مركز التحميل = شاشة تحميلات Clint
+                // (v1958) قياس زمن الانتقال لكل تبويب — بيطلع في اللوج قبل أي تحسين
+                TabTiming.begin(when (i) { 0 -> "الميديا"; 1 -> "الموسيقى"; 4 -> "يوتيوب"; 7 -> "الإعدادات"; else -> "تبويب $i" })
+                if (i != curTab) TabTiming.mark("البداية")
                 val prevTab = curTab
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
@@ -889,6 +892,8 @@ class MainActivity : Activity() {
                         if (prevView != null && prevView !== target) Motion.tabExit(prevView, -dir) { curTab == prevTab }   // (v621)
                     }   // (v469) D8 مفتاح إيقاف الانتقالات
                     if (Cfg.bool("haptics", true)) try { window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) } catch (_: Throwable) {}   // (v469) D8 اهتزاز لمسي خفيف
+                    TabTiming.mark("بعد التبديل")
+                    frame.postDelayed({ TabTiming.done() }, 320L)   // بعد ما الحركة تخلص
                 }
             }
         }
