@@ -38,6 +38,17 @@ jobs:
           key: gbc-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/build.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             gbc-${{ runner.os }}-
+      # (v1984) كاش مجلدات البناء: الكومبايل الـincremental بيعدّي للران اللي بعده (المفتاح بالكوميت + restore-keys
+      # على الفرع)، فالموديول اللي ما اتغيّرش بيتخطّى بدل ما يتكومبايل من الأول.
+      - name: Module build dirs (v1984)
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/build
+            clint/build
+          key: gmod-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            gmod-${{ runner.os }}-
       - name: Swap + resources (v877)
         run: |
           free -m; nproc

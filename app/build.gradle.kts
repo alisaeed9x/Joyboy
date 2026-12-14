@@ -51,7 +51,9 @@ android {
         abi {
             isEnable = true
             reset()
-            joyAbis.forEach { include(it) }
+            // (v1984 — قرار علي) split لـarm64 بس: الـarmeabi-v7a كان بيكلّف R8 + تغليف كامل لوحده في كل بناء.
+            // الـuniversal لسه بياخد المكتبات الأصلية للمعماريتين من ndk.abiFilters = joyAbis، فدعم أجهزة 32-bit زي ما هو.
+            include("arm64-v8a")
             isUniversalApk = true
         }
     }
