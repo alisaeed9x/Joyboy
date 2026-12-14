@@ -791,7 +791,7 @@ class MainActivity : Activity() {
                 }
             } catch (_: Throwable) {}
         }
-        val pane = SwipeFrame(this)   // (v654) سويب فيديوهات ↔ موسيقى
+        val pane = SwipeFrame(this).apply { clipChildren = true; clipToPadding = true }   // (v1956) نفس القاعدة جوه الصفحات
         // (v310) صفحة الموسيقى بتتبني أول ما تفتحها بس (كانت بتتبني كلها وقت فتح التطبيق وده كان أكتر حاجة بتبطّأ البداية)
         fun ensureMusic(): MusicUi {
             musicUi?.let { return it }
@@ -904,6 +904,7 @@ class MainActivity : Activity() {
             if (was && yi == lastYtTab) { lastYtTab = -1; showTabFn(0) } else { lastYtTab = yi; if (!was) showTabFn(4); ytUi?.tapTab(yi, !was) } /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); openClintBrowser() } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
         nav.onHist = { openHistRails() }   // (v1522) زرار السجل في الشريط السفلي (بطلب علي)
         navUi = nav
+        try { nav.view.elevation = ui.dp(12).toFloat() } catch (_: Throwable) {}   // (v1956) الشريط العام فوق أي شريط تبويب
         nav.onMoreToggle = { o -> pageGearUi?.moreOpen = o }   // (v820)
         if (!fromPlayer) {
             TaskCenter.listener = { if (!isDestroyed && !isFinishing) { tasksDlgRefresh?.invoke(); runOnUiThread { updateTasksFab() } } }
@@ -927,7 +928,9 @@ class MainActivity : Activity() {
         mediaSw = msw
         pane.enabledSwipe = { !fromPlayer && !tvShellOn && !packageName.endsWith(".lite") && (curTab == 0 || curTab == 1) }
         pane.onSwipe = { musicReturnTab = -1; showTabFn(if (curTab == 0) 1 else 0) }
-        val paneWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
+        // (v1956) قاعدة واحدة لكل التبويبات: شريط أي تبويب ما يرسمش فوق الشريط العام.
+        // القص على الحاوية بيمنع أي صفحة بتتحرك (translate) إنها تطلع بره مكانها وتغطي الشريط السفلي.
+        val paneWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; clipChildren = true; clipToPadding = true }
         paneWrap.addView(pane, LinearLayout.LayoutParams(-1, 0, 1f))
         val floatNav = MtGlass.on() && !tabletShell && !fromPlayer && !DeviceUi.isTv(this) && Build.VERSION.SDK_INT >= 31   // (v895) شريط سفلي عايم بزجاج حقيقي (أندرويد 12+)
         if (!floatNav && !packageName.endsWith(".lite") && !DeviceUi.isTv(this)) paneWrap.addView(msw.view, LinearLayout.LayoutParams(-1, -2))   // (v829) زرارين فيديوهات/موسيقى بقوا تحت (فوق الشريط السفلي مباشرة) بدل فوق الصفحة

@@ -298,6 +298,13 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         fullscreenContainerView = FrameLayout(this)
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        // (v1956) ترحيل مرة واحدة: معالج الإعداد كان بيحفظ "top" افتراضيًا، فالشريط بيفضل فوق حتى بعد ما الافتراضي بقى "bottom".
+        // القيمة بتتغيّر مرة واحدة بس، والإعداد نفسه بيفضل قابل للتغيير من المظهر.
+        try {
+            if (!prefs.getBoolean("abp_bottom_v1956", false)) {
+                prefs.edit().putString(ToolbarPrefs.ADDRESS_BAR_POSITION.key, "bottom").putBoolean("abp_bottom_v1956", true).apply()
+            }
+        } catch (_: Throwable) {}
         tabManager.activeProfileId = ActiveProfile.id(this)
         if (!prefs.getBoolean("setup_complete", false)) {
             prefs.edit().putString(SearchEngineKey, "google").putBoolean("setup_complete", true).apply()   // (v1941) من غير شاشة الإعداد الأول: جوجل هو المحرك الأساسي
