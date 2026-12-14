@@ -2425,10 +2425,13 @@ open class PlayerActivity : Activity(), Host {
     }
     var uri: Uri? = null
     private var httpDsf: DefaultHttpDataSource.Factory? = null
+    /** (v1951) المكان الوحيد لاختيار محرّك الشبكة: فيديو المتصفح ← OkHttp بتاع Clint، وغيره زي ما هو */
+    private fun netBase(f0: androidx.media3.datasource.DataSource.Factory): androidx.media3.datasource.DataSource.Factory =
+        if (intent.getBooleanExtra("browserhdrs", false)) (try { com.jhaiian.clint.app.JoyHost.okDsf(this, hdr, netStreamTl) } catch (_: Throwable) { null } ?: f0) else f0
     /** (v1249) كل مصادر الإنترنت (تبديل الجودة/الصوت، دمج فيديو+صوت يوتيوب) بتعدّي على كاش القرص: الرجوع في الجزء المتحمّل (الخط الأزرق) بيتقرا من الكاش حتى لو النت قطع، مش من الشبكة */
     private fun cachedDsf(f0: androidx.media3.datasource.DataSource.Factory): androidx.media3.datasource.DataSource.Factory {
         // (v1948) فيديو جاي من المتصفح ← نفس محرّك شبكة Clint الأصلي (OkHttp) بدل HttpURLConnection
-        val f = if (intent.getBooleanExtra("browserhdrs", false)) (try { com.jhaiian.clint.app.JoyHost.okDsf(this, hdr, netStreamTl) } catch (_: Throwable) { null } ?: f0) else f0
+        val f = netBase(f0)
         return TsUnwrap.factory(try { NetCache.factory(this, f) } catch (_: Throwable) { f })
     }
     val hdr = HashMap<String, String>()
@@ -8413,8 +8416,8 @@ open class PlayerActivity : Activity(), Host {
             httpDsf = f
             val dsf = when {
                 castSrc -> CastCache.factory(this, f)
-                netSrc -> NetCache.factory(this, f)
-                else -> f
+                netSrc -> NetCache.factory(this, netBase(f))
+                else -> netBase(f)
             }
             DefaultMediaSourceFactory(if (castSrc) dsf else TsUnwrap.factory(dsf)).apply { if (castSrc) setLoadErrorHandlingPolicy(androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(60)) }   // (v767) فيديو الموبايل: مهلة قراءة 30ث + 60 محاولة (بدل 8ث و3) — الموبايل ممكن يتأخر لما شاشته تتقفل
         }
