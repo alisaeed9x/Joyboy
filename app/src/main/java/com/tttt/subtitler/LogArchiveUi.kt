@@ -48,12 +48,35 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
             override fun afterTextChanged(s: Editable?) { query = s?.toString()?.trim() ?: ""; render() }
         })
         content.addView(search, lp(-1, -2, 6))
+        // (v1963) بطلب علي: اللوج العام والنسخ من الشاشة دي نفسها (كانوا في شاشة لوجز المشغّل بس)
+        val logRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        logRow.addView(ui.button("📄 اللوج العام") { showGeneral() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(4) })
+        logRow.addView(ui.button("📋 نسخ اللوج العام") { copyGeneral() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(4) })
+        content.addView(logRow, lp(-1, -2, 4))
         content.addView(ui.button("🗑 مسح كل السجل") { clearAll() }, lp(-1, -2, 4))
         content.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = ui.dp(6) })
         val d = ui.sheet(act, "🗂 سجل اللوجات", listOf<View>(content), fixedH = true)
         dlg = d
         reload()
         d.show()
+
+    /** (v1963) اللوج العام مقروء من هنا مباشرة */
+    private fun showGeneral() {
+        val body = try { LogStore.currentText(200000) } catch (_: Throwable) { "" }
+        val tv = ui.text(body.ifBlank { "اللوج العام فاضي" }, 11.5f, Themes.current().text).apply { setTextIsSelectable(true) }
+        val sv = ScrollView(act).apply { addView(tv) }
+        ui.sheet(act, "📄 اللوج العام", listOf<View>(sv), fixedH = true).show()
+    }
+
+    /** (v1963) نسخ اللوج العام + هيدر النسخة/الجهاز */
+    private fun copyGeneral() {
+        try {
+            val body = LogStore.header(act) + "\n\n" + LogStore.currentText(200000)
+            (act.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                .setPrimaryClip(android.content.ClipData.newPlainText("log", body))
+            Notice.show(act, "📋 اتنسخ اللوج العام", 1800L)
+        } catch (e: Throwable) { LogStore.err("LogArchiveUi:copyGeneral", e) }
+    }
     }
 
     private fun reload() {
