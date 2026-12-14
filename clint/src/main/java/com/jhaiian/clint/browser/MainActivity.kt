@@ -298,11 +298,11 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         fullscreenContainerView = FrameLayout(this)
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        // (v1956) ترحيل مرة واحدة: معالج الإعداد كان بيحفظ "top" افتراضيًا، فالشريط بيفضل فوق حتى بعد ما الافتراضي بقى "bottom".
-        // القيمة بتتغيّر مرة واحدة بس، والإعداد نفسه بيفضل قابل للتغيير من المظهر.
+        // (v1961) التراجع: ترحيل v1956 كان بيحوّل JoyHost.wrap() لمسار "الشريط تحت" اللي طلع بيه المتصفح فاضي.
+        // بنرجّع القيمة "top" مرة واحدة لأي جهاز اتغيّر بالترحيل ده.
         try {
-            if (!prefs.getBoolean("abp_bottom_v1956", false)) {
-                prefs.edit().putString(ToolbarPrefs.ADDRESS_BAR_POSITION.key, "bottom").putBoolean("abp_bottom_v1956", true).apply()
+            if (!prefs.getBoolean("abp_revert_v1961", false)) {
+                prefs.edit().putString(ToolbarPrefs.ADDRESS_BAR_POSITION.key, "top").putBoolean("abp_revert_v1961", true).apply()
             }
         } catch (_: Throwable) {}
         tabManager.activeProfileId = ActiveProfile.id(this)

@@ -63,7 +63,7 @@ internal data class SuggestionItem(
 
 internal class MainUiState(private val desktopMode: DesktopMode) {
 
-    var addressBarPosition by mutableStateOf(AddressBarPosition.BOTTOM)   // (v1956) الافتراضي تحت
+    var addressBarPosition by mutableStateOf(AddressBarPosition.TOP)   // (v1961) رجعنا للأعلى — مسار الأسفل بيفضّي المتصفح
 
     var addressBarTextTop by mutableStateOf("")
     var addressBarTextBottom by mutableStateOf("")
