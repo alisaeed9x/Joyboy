@@ -101,12 +101,17 @@ object TvDl {
         act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) Notice.show(act, msg, 4200L) }
     }
 
+    /** (v1973) المكوّن الواحد لأي اختيار «تلفزيون ولا موبايل؟» في البرنامج: GAlert بنفس الشكل (عنوان + صفّين كبار).
+     *  أي شاشة عندها الاختيار ده لازم تعدّي من هنا — مفيش نسخة تانية عشان ما يحصلش انحراف بينهم. */
+    fun tvChoice(act: Activity, title: CharSequence, tvLabel: CharSequence, phoneLabel: CharSequence, onTv: () -> Unit, onPhone: () -> Unit) {
+        try { GAlert(act).setTitle(title).setItems(arrayOf(tvLabel, phoneLabel)) { _, i -> if (i == 0) onTv() else onPhone() }.show() }
+        catch (e: Throwable) { LogStore.err("TvDl:tvChoice", e); onPhone() }
+    }
+
     /** (v1485) وهو متصل بالتلفزيون: يسأل «تحمّل على التلفزيون ولا على الموبايل؟» قبل منتقي الجودة. مش متصل: ينفّذ الموبايل على طول من غير سؤال */
     fun where(act: Activity, onPhone: () -> Unit, onTv: () -> Unit) {
         if (!ready()) { onPhone(); return }
-        try {
-            GAlert(act).setTitle("⬇ تحمّل فين؟").setItems(arrayOf("📺 على التلفزيون", "📱 على الموبايل")) { _, i -> if (i == 0) onTv() else onPhone() }.show()
-        } catch (e: Throwable) { LogStore.err("TvDl:where", e); onPhone() }
+        tvChoice(act, "⬇ تحمّل فين؟", "📺 على التلفزيون", "📱 على الموبايل", onTv, onPhone)
     }
 
     /** يوتيوب: بيجيب الجودات، ولو أكتر من واحدة بيعرض المنتقي (نفس منتقي التحميل العادي) وبعدين يبعت للتلفزيون */
@@ -133,9 +138,8 @@ object TvDl {
     /** (v1486) من قايمة فيديوهات التلفزيون: «تعرضه على التلفزيون» أو «تحمّله على الموبايل» (التلفزيون لازم يكون محدّث لـ/lib/file) */
     fun tvItemChoice(act: Activity, name: String, uri: String, play: () -> Unit) {
         if (!ready() || !uri.startsWith("tv://", true)) { play(); return }
-        try {
-            GAlert(act).setTitle(name).setItems(arrayOf("📺 تعرضه على التلفزيون", "⬇ تحمّله على الموبايل")) { _, i -> if (i == 0) play() else pullFromTv(act, name, uri) }.show()
-        } catch (e: Throwable) { LogStore.err("TvDl:choice", e); play() }
+        // (v1973) نفس المكوّن الموحّد tvChoice — مفيش نسخة تانية من الشيت ده
+        tvChoice(act, name, "📺 تعرضه على التلفزيون", "⬇ تحمّله على الموبايل", play) { pullFromTv(act, name, uri) }
     }
 
     fun pullFromTv(act: Activity, name: String, uri: String) {

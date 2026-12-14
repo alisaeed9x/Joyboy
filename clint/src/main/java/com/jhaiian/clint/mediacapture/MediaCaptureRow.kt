@@ -1,5 +1,6 @@
 package com.jhaiian.clint.mediacapture
 
+import com.jhaiian.clint.app.JoyHost
 import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.Intent
 import android.net.Uri
@@ -371,7 +372,9 @@ internal fun MediaCaptureRow(
                 if (onPlayTv != null) {   // (v1969) بطلب علي: عرض الفيديو المصطاد على التلفزيون
                     ListMenuItem(Icons.Filled.Tv, "اعرضه على التلفزيون", checked = false) {
                         menuExpanded = false
-                        onPlayTv()
+                        // (v1973) نفس شيت الاختيار بتاع البرنامج (TvDl.tvChoice = GAlert) — مش شكل تاني ولا نسخة تانية
+                        val shown = JoyHost.showTvChoice(context, title, { onPlayTv() }) { onDownload(optionBytes, estimate?.containerExtension) }
+                        if (!shown) onPlayTv()
                     }
                 }
                 if (onPlayBrowser != null) {

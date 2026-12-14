@@ -98,6 +98,14 @@ object JoyHost {
     /** (v1945) وضع التلفزيون: لو شغّال التطبيق بيبعت الفيديو للتلفزيون بدل ما يفتحه محلي. (act, url, title, ref, ua, cookie, audioUrl, translate) ← true لو اتبعت */
     @JvmField var tvPlay: ((Activity, String, String?, String, String, String, String?, Boolean) -> Boolean)? = null
 
+    /** (v1973) شيت الاختيار الموحّد «تلفزيون ولا موبايل؟» بتاع البرنامج (TvDl.tvChoice = GAlert). (context, title, onTv, onPhone) ← true لو اتعرض */
+    @JvmField var tvChoice: ((Context, CharSequence, () -> Unit, () -> Unit) -> Boolean)? = null
+
+    fun showTvChoice(c: Context, title: CharSequence, onTv: () -> Unit, onPhone: () -> Unit): Boolean {
+        val f = tvChoice ?: return false
+        return try { f(c, title, onTv, onPhone) } catch (_: Throwable) { false }
+    }
+
     /** (v1971) شريط التنقل الأساسي بتاع البرنامج (BottomNav — نفسه اللي في الميديا/يوتيوب/المتصفح) لأي شاشة جوه Clint.
      *  (act, active) ← View، أو null. active = -1 يعني مفيش بوابة نشطة. مفيش نسخة تانية من الشريط: ده نفس المكوّن. */
     @JvmField var appNavBar: ((Activity, Int) -> View?)? = null
