@@ -24,7 +24,7 @@ object JoyboyBrowserBar {
         return capsule(act, ui, th, nav.view, nav)
     }
 
-    /** (v1950) كبسولة شفافة ثابتة من غير بلور ولا ظل ولا خلفية وراها: البلور الحي فوق الـWebView كان بيرعّش الصفحة */
+    /** (v1954) كبسولة بلور بلقطة ثابتة (JoyFrost) بدل البلور الحي اللي كان بيرعّش الصفحة (v1950) */
     private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null): View {
         nav?.floatGlass()   // صف الشريط الأساسي من غير خلفيته الصلبة
         val r = ui.dp(26).toFloat()
@@ -37,6 +37,7 @@ object JoyboyBrowserBar {
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
             }
+            addView(JoyFrost(act, Glass.alpha(th.card, 0x55)), FrameLayout.LayoutParams(-1, -1))   // (v1954) البلور وراء الأزرار
             addView(inner, FrameLayout.LayoutParams(-1, -2))
         }
     }

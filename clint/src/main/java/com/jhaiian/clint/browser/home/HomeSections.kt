@@ -389,8 +389,19 @@ internal fun HomeTilesSection(
 }
 
 @Composable
-internal fun HomeRecentSection(recent: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>) {
-    HomeSectionTitle(stringResource(R.string.home_recent))
+internal fun HomeRecentSection(recent: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>, onClear: (() -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.weight(1f)) { HomeSectionTitle(stringResource(R.string.home_recent)) }
+        if (onClear != null) {
+            Text(
+                text = "🗑 مسح",
+                color = LocalClintColors.current.primary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { onClear() }.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+    }
     HomeRecentCard(sites = recent, onOpen = onOpen, menuFor = menuFor)
 }
 

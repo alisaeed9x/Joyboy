@@ -724,6 +724,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (ok) { try { YtMtFeed.markSigned(true) } catch (_: Throwable) {}; act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed && promptBox.visibility == View.VISIBLE) { if (tab == 1) openSubs(true) else openTab(0) } } }
         }.also { it.isDaemon = true; it.start() }
     }
+    /** (v1954) تجهيز مسبق: الرئيسية تتحمّل وهي مخفية، فأول دخول لتاب يوتيوب يلاقيها جاهزة */
+    fun preload() { try { if (cur == null) openTab(landTab()) } catch (t: Throwable) { LogStore.err("YtProUi:preload", t) } }
     fun onHide() { ytRail?.visibility = View.GONE; leftYt = true; YtNotify.clearNew(); try { markHomeViewed() } catch (_: Throwable) {}; hideKb(); sugBox.visibility = View.GONE; watch.pause(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); if (DeviceUi.isTv(act) && navSel == 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {} } }   // (v575) خرجت من الاشتراكات = العدّ من دلوقتي
     /** (v348) Main.onStop: الشورتس تقف لما التطبيق يروح الخلفية أو يظهر المشغّل فوقه (بترجع في refresh() مع onResume) */
     fun onPause() { watch.pause(); ytDock.pause() }

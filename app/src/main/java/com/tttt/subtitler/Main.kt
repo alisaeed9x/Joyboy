@@ -984,6 +984,11 @@ class MainActivity : Activity() {
         RotateHint.attach(this)   // (v823) زرار «لفّ الشاشة» لما اتجاه التليفون يخالف اتجاه التطبيق
         // (v1112) نداء SplashArt.show اتشال من واجهة الموبايل — السبلاش للتلفزيون بس (TvHome)
         try { LogStore.add("⏱ Main.onCreate = " + (android.os.SystemClock.uptimeMillis() - t0Boot) + "ms") } catch (_: Throwable) {}
+        // (v1954 — طلب علي) تجهيز مسبق في الخلفية: المتصفح (Prewarm) + يوتيوب (الواجهة والصفحة الرئيسية بتتبني وهي مخفية)
+        try { if (!DeviceUi.isTv(this)) {
+            Prewarm.run(this)
+            frame.postDelayed({ try { if (!isFinishing && !isDestroyed && curTab != 4 && ytUi == null) ensureYt().preload() } catch (t: Throwable) { LogStore.err("Main:ytPreload", t) } }, 3500L)
+        } } catch (_: Throwable) {}
         // (v469) D2 طبقة الفلتر الدافئ فوق محتوى الشاشة (ما بتمنعش اللمس: View عادية من غير مستمعات، والعناصر العائمة فوقها)
         try { if (Cfg.int("warm", 0) != 0) Cfg.put("warm", "0") } catch (_: Throwable) {}   // (v1280) دفء الشاشة اتشال
         warmView = View(this).apply { isClickable = false; isFocusable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }

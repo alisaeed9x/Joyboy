@@ -160,7 +160,8 @@ internal fun SearchOverlay(
     currentEngine: String = "",
     onSearchWithEngine: (query: String, engine: String) -> Unit = { _, _ -> },
     canPaste: Boolean = false,
-    onPasteAndGo: () -> Unit = {}
+    onPasteAndGo: () -> Unit = {},
+    onClearHistory: (() -> Unit)? = null
 ) {
     val colors = LocalClintColors.current
     val density = LocalDensity.current
@@ -353,6 +354,11 @@ internal fun SearchOverlay(
                     PasteChip(onClick = onPasteAndGo, modifier = Modifier.animateItem())
                 }
             }
+            if (onClearHistory != null && query.isEmpty() && suggestions.any { it.type == SuggestionType.HISTORY }) {
+                item(key = "clear_history") {
+                    ClearHistoryChip(onClick = onClearHistory, modifier = Modifier.animateItem())
+                }
+            }
             if (showFavorites) {
                 item(key = "favorites") {
                     FavoritesGrid(
@@ -487,6 +493,32 @@ private fun PasteChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 color = colors.onSurface,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClearHistoryChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalClintColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = SuggestionContentMaxWidth)
+            .padding(horizontal = 6.dp, vertical = 6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(colors.surfaceVariant)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = "🗑 مسح سجل البحث",
+                color = colors.onSurface,
+                fontSize = 14.sp
             )
         }
     }

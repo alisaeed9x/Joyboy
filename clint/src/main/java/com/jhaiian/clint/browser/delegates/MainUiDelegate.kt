@@ -228,6 +228,26 @@ internal fun MainActivity.onSuggestionHistoryDelete(query: String) {
     )
 }
 
+internal fun MainActivity.onSuggestionHistoryClear() {
+    ParentalControls.gate(
+        context = this,
+        area = ParentalControls.AREA_HISTORY,
+        title = getString(R.string.parental_history_title),
+        message = getString(R.string.parental_history_message),
+        positiveLabel = getString(R.string.history_clear_all),
+        show = { uiState.parentalGate = it },
+        action = { clearSuggestionHistory() }
+    )
+}
+
+private fun MainActivity.clearSuggestionHistory() {
+    val bgHandler = suggestionsBgHandler ?: return
+    bgHandler.post {
+        SearchHistoryManager.clear(this)
+        runOnUiThread { if (uiState.searchOverlayOpen) onSearchQueryChanged(uiState.searchQuery) }
+    }
+}
+
 private fun MainActivity.deleteSuggestionHistory(query: String) {
     val bgHandler = suggestionsBgHandler ?: return
     bgHandler.post {

@@ -411,3 +411,5 @@ com/tttt/subtitler/TsUnwrap.kt
 com/tttt/subtitler/TvUpNext.kt
 com/tttt/subtitler/JoyDl.kt
 com/tttt/subtitler/JoyboyBrowserBar.kt
+com/tttt/subtitler/JoyFrost.kt
+com/tttt/subtitler/Prewarm.kt

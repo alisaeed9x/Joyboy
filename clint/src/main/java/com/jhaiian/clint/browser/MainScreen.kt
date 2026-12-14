@@ -332,6 +332,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     }
                 },
                 onSuggestionDelete = { activity.onSuggestionHistoryDelete(it) },
+                onClearHistory = { activity.onSuggestionHistoryClear() },
                 modifier = Modifier.fillMaxSize(),
                 incognitoKeyboard = state.isIncognito && IncognitoKeyboard.isEnabled(activity),
                 engines = engines,

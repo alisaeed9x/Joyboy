@@ -25,6 +25,16 @@ class JoyApp : Application() {
             h.appAccent = { light -> Themes.browserAccent(light) }
             h.setAppAccent = { l, d -> Themes.setBrowserAccent(l, d) }
             h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url) }
+            h.glassSource = { _, content, bars -> JoyFrost.attach(content, bars); null }   // (v1954) بلور بلقطة ثابتة لكبسولتي المتصفح (بيرجّع null = الصفحة زي ما هي)
+            h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
+                try { PlayerActivity.panicClose() } catch (_: Throwable) {}
+                val app = a.applicationContext
+                Thread {
+                    try { PlayTarget.wipeWatchHistory(app) } catch (e: Throwable) { LogStore.err("panic:watch", e) }
+                    try { BrowserStore.clearHistory(app) } catch (e: Throwable) { LogStore.err("panic:brHist", e) }
+                    try { PlayTarget.clearTvHistory(app, "all") } catch (e: Throwable) { LogStore.err("panic:tv", e) }
+                }.also { it.isDaemon = true }.start()
+            }
         } catch (t: Throwable) { LogStore.err("clintTheme", t) }
         try { com.jhaiian.clint.app.ClintHost.init(this) } catch (t: Throwable) { LogStore.err("clintInit", t) }   // (v1941) تهيئة المتصفح ومدير التحميل
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)

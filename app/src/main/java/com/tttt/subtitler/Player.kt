@@ -8409,6 +8409,7 @@ open class PlayerActivity : Activity(), Host {
         val castSrc = uri == null && CastCache.isCast(url)   // (v564) فيديو جاي من الموبايل: كاش مؤقت بيتمسح لما تخرج
         // (v1113) فيديو إنترنت عادي (http): كاش دائم + باك-بفر — الرجوع في المتحمّل من القرص مش من النت
         if (uri != null) liveSrc = false   // (v1868) ملف محلي = مش بث
+        if (uri == null && intent.getBooleanExtra("live", false)) { liveSrc = true; try { LogStore.add("🔴 بث مباشر من المتصفح — بيتشغّل لايف (من غير كاش ولا تنزيل)") } catch (_: Throwable) {} }   // (v1954)
         val netSrc = uri == null && !castSrc && !liveSrc && (url?.startsWith("http") == true)   // (v1868) البث المباشر من غير كاش ديسك (الكاش بيخدم سيجمنتس قديمة = صورة واقفة)
         val factory = if (uri != null) DefaultMediaSourceFactory(this)
         else {
@@ -8556,7 +8557,14 @@ open class PlayerActivity : Activity(), Host {
                 log("❌ خطأ في التشغيل: ${e.errorCodeName} — ${e.cause?.message ?: e.message}")
                 try { LogStore.add(failWhy(e)) } catch (_: Throwable) {}   // (v1918) سبب الفشل بالتفصيل
                 if (e.errorCode in 3000..3999) probeBody()   // (v1922) الحاوية مش مفهومة: نطلب أول بايتات الرابط بنفس الهيدرز ونسجّل السيرفر رجّع إيه (صفحة؟ صورة؟ رفض؟)
-                if (liveSrc) { liveFailed(); return }   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
+                if (liveSrc) {   // (v1868) بث مباشر: رسالة واضحة بدل صورة واقفة
+                    if (intent.getBooleanExtra("browserhdrs", false)) {   // (v1954) بث جاي من المتصفح: محاولة تانية بالتجديد، وبعدها عرض تجديد اللينك مش رسالة يوتيوب
+                        if (hlsSniffRetryOnce(e) || refRetryOnce(e)) return
+                        say("🔴 البث المباشر وقف أو اللينك انتهى — افتحه تاني من المتصفح")
+                        offerLinkRefresh(); return
+                    }
+                    liveFailed(); return
+                }
                 if (castRecoverOnce()) return   // (v767) فيديو من الموبايل: يعيد الاتصال ويكمّل من نفس المكان
                 if (hlsSniffRetryOnce(e)) return   // (v1915)
                 if (refRetryOnce(e)) return   // (v847)
@@ -9068,6 +9076,7 @@ open class PlayerActivity : Activity(), Host {
     private fun downloadFallback(): Boolean {
         val u = url ?: return false
         if (dlFallbackDone || uri != null || remote || liveSrc || isFinishing || isDestroyed) return false
+        if (try { player.exo()?.isCurrentMediaItemLive == true } catch (_: Throwable) { false }) { liveSrc = true; return false }   // (v1954) البث المباشر ما يتنزّلش (تنزيل لانهائي)
         if (!u.startsWith("http", true) || !intent.getBooleanExtra("browserhdrs", false) || intent.getBooleanExtra("dash", false)) return false
         dlFallbackDone = true
         val app = applicationContext

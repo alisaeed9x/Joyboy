@@ -102,7 +102,7 @@ object JoyHost {
     fun playStream(
         c: Context, url: String, title: String?, ua: String, ref: String, cookie: String,
         audioUrl: String? = null, hls: Boolean = false, page: String = "", translate: Boolean = false,
-        headers: Map<String, String> = emptyMap(), dash: Boolean = false
+        headers: Map<String, String> = emptyMap(), dash: Boolean = false, live: Boolean = false
     ): Boolean {
         if (url.isBlank()) { try { log?.invoke("🌐❌ Joyboy: الرابط فاضي") } catch (_: Throwable) {}; return false }
         try { log?.invoke("🌐 Joyboy ← متصفح: " + (try { Uri.parse(url).host } catch (_: Throwable) { null }) + " · hls=" + hls + " dash=" + dash + " صوت-منفصل=" + !audioUrl.isNullOrBlank() + " · هيدرز=" + headers.keys.joinToString(",")) } catch (_: Throwable) {}
@@ -113,6 +113,7 @@ object JoyHost {
         if (!audioUrl.isNullOrBlank()) i.putExtra("aurl", audioUrl)
         if (hls) i.putExtra("hls", true)
         if (dash) i.putExtra("dash", true)
+        if (live) i.putExtra("live", true)   // (v1954) بث مباشر: المشغّل يشغّله لايف من غير كاش ولا تنزيل
         // (v1947) هيدرز الطلب الأصلي زي مشغّل المتصفح بالظبط
         if (headers.isNotEmpty()) {
             i.putExtra("hdrs", headers.entries.flatMap { listOf(it.key, it.value) }.toTypedArray()).putExtra("browserhdrs", true)
@@ -166,7 +167,7 @@ object JoyHost {
             StreamRequestHeaders.buildMap(url, media.pageUrl, "", "", media.requestHeaders)
                 .filter { (k, v) -> v.isNotBlank() && k.lowercase(Locale.ROOT) !in SKIP_HEADERS && !k.startsWith(":") }
         } catch (_: Throwable) { emptyMap() }
-        return playStream(c, url, name, ua, ref, ck, aurl, isHls, media.pageUrl, translate, headers, format == "DASH")
+        return playStream(c, url, name, ua, ref, ck, aurl, isHls, media.pageUrl, translate, headers, format == "DASH", media.isLive || (isHls && media.durationSeconds == null && media.estimate == null))
     }
 
     /** (v1943) ملف متحمّل (محلي) ← مشغّل Joyboy */
@@ -244,6 +245,8 @@ object JoyHost {
     fun panic(act: Activity, webView: android.webkit.WebView?) {
         try { webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
         try { webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}
+        // (v1954) يمسح سجل البحث + «الأخيرة» في الهوم (كلها من نفس السجل) عشان الهوم تبقى على بياض
+        try { val app = act.applicationContext; Thread { try { com.jhaiian.clint.history.SearchHistoryManager.clearAllProfiles(app) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() } catch (_: Throwable) {}
         try { onPanic?.invoke(act) } catch (_: Throwable) {}
     }
 }
