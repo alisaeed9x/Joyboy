@@ -9335,7 +9335,7 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1854) هل «شاهد أيضاً» ليه حاجة يعرضها للفيديو الحالي */
-    private fun railShouldSeeAlso(): Boolean = (intent.getStringExtra("ytid")?.length == 11) || (try { libSibs()?.first?.isNotEmpty() == true } catch (_: Throwable) { false })
+    private fun railShouldSeeAlso(): Boolean = (intent.getStringExtra("ytid")?.length == 11) || (try { val cu = uri?.toString(); libSibs()?.first?.any { it.uri != cu } == true } catch (_: Throwable) { false })   // (v1946) الفيديو لوحده في الفولدر = مفيش «شاهد أيضاً» (كان بيعدّ الفيديو الحالي نفسه)
     /** (v1854) إعادة بناء أزرار الريل لما الفيديو يتغيّر */
     private fun refreshRail() {
         try {

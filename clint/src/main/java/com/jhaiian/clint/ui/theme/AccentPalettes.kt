@@ -42,8 +42,14 @@ private fun tones(
 
 internal const val DEFAULT_ACCENT = "default"
 internal const val MATERIAL_YOU_ACCENT = "material_you"
+internal const val JOYBOY_ACCENT = "joyboy"   // (v1946) هوية Joyboy: فاتح = كريمي Vanilla/Mocha · داكن = AMOLED أسود + كريمي
 
 internal val ACCENT_PALETTES: Map<String, AccentPalette> = mapOf(
+    "joyboy" to AccentPalette(
+        light = tones(0xFF8B6B50, 0x1A8B6B50, 0xFFFBF8F2, 0xFFF5F0E7, 0xFFE6D8C5, 0xFFFBF8F2, 0xFFF5F0E7, 0xFFE6D8C5, 0xFFE6D8C5, 0xFFFFFDF9),
+        dark = tones(0xFFE9D9BE, 0x33E9D9BE, 0xFF171717, 0xFF000000, 0xFF222222, 0xFF171717, 0xFF000000, 0xFF222222, 0xFF222222, 0xFF171717),
+        darkButton = Color(0xFF8B6B50)
+    ),
     "default" to AccentPalette(
         light = tones(0xFF1A1A1A, 0x1A000000, 0xFFFFFFFF, 0xFFFAFAFA, 0xFFF0F0F0, 0xFFFBFBFB, 0xFFF6F6F6, 0xFFEAEAEA, 0xFFE2E2E2, 0xFFF0F0F0, strong = Surfaces(Color(0xFFF7F7F7), Color(0xFFEFEFEF), Color(0xFFE0E0E0))),
         dark = tones(0xFFE0E0E0, 0x33FFFFFF, 0xFF1E1E1E, 0xFF121212, 0xFF2C2C2C, 0xFF161616, 0xFF141414, 0xFF262626, 0xFF1C1C1C, 0xFF111111, strong = Surfaces(Color(0xFF2A2A2A), Color(0xFF1A1A1A), Color(0xFF383838))),

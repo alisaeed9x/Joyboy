@@ -9,6 +9,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 internal data class ClintResolvedTheme(
     val primary: Color,
@@ -169,7 +170,7 @@ private fun ClintResolvedTheme.withPureMaterialYou(context: Context): ClintResol
 
 internal fun resolveClintTheme(context: Context, theme: String, accent: String, intensity: SurfaceIntensity): ClintResolvedTheme {
     val isLight = ThemeMode.isLight(theme)
-    val neutral = ACCENT_PALETTES.getValue(DEFAULT_ACCENT).tones(isLight)
+    val neutral = ACCENT_PALETTES.getValue(JOYBOY_ACCENT).tones(isLight)   // (v1946) «بدون صبغة» = كريمي/أموليد Joyboy (كان رمادي)
     if (accent == MATERIAL_YOU_ACCENT) {
         val base = materialYouBase(context, isLight)
         return when (intensity) {
@@ -182,7 +183,10 @@ internal fun resolveClintTheme(context: Context, theme: String, accent: String, 
     }
     val palette = ACCENT_PALETTES[accent]
     val tones = palette?.tones(isLight) ?: neutral
-    val base = accentTheme(tones, (palette ?: ACCENT_PALETTES.getValue(DEFAULT_ACCENT)).darkButton, isLight)
+    val base0 = accentTheme(tones, (palette ?: ACCENT_PALETTES.getValue(JOYBOY_ACCENT)).darkButton, isLight)
+    // (v1946) لون البرنامج المختار (من محرك الثيمات أو من البرنامج) بيتطبّق على أكسنت Joyboy
+    val ov = if (accent == JOYBOY_ACCENT) com.jhaiian.clint.app.JoyHost.accentOverride(isLight) else 0
+    val base = if (ov != 0) { val pc = Color(ov); base0.copy(primary = pc, popupCheck = pc, iconTint = pc, buttonBackground = pc, onPrimary = if (pc.luminance() > 0.5f) Color(0xFF0F0F0F) else Color.White) } else base0
     return when {
         intensity == SurfaceIntensity.NO_TINT -> base.withSurfaces(neutral.base)
         intensity == SurfaceIntensity.AMOLED_NO_TINT -> base.withPureSurfaces(null, null)

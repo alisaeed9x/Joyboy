@@ -256,6 +256,7 @@ object ClintDownloadManager {
 
     internal fun onDownloadCompleted(context: Context, item: DownloadItem) {
         scanCompletedFile(context, item)
+        try { com.jhaiian.clint.app.JoyHost.onDownloadDone?.invoke(context, item.filename, item.file, item.contentUri, item.url) } catch (_: Throwable) {}   // (v1946) تحديث البرنامج بيتنزّل من هنا
         DownloadNotificationHelper.showCompleteNotification(context, item)
         if (recordsHistory(context, item.isIncognito)) return
         DownloadLog.i(item.id, "HISTORY") { "Finished download not kept in the list" }

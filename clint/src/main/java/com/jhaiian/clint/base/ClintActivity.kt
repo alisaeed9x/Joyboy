@@ -78,6 +78,7 @@ abstract class ClintActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.jhaiian.clint.app.JoyHost.syncIn(this)   // (v1946) الثيم يتبع البرنامج قبل أي قراءة
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         appliedTheme = prefs[AppearancePrefs.THEME]
         appliedAccent = prefs[AppearancePrefs.ACCENT]
@@ -114,6 +115,7 @@ abstract class ClintActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         openDialogCount = 0
+        com.jhaiian.clint.app.JoyHost.syncIn(this)   // (v1946) لو اتغيّر وضع/لون البرنامج وانت برّه، الشاشة تتبني بالجديد
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val currentTheme = prefs[AppearancePrefs.THEME]
         val currentAccent = prefs[AppearancePrefs.ACCENT]
@@ -143,7 +145,7 @@ abstract class ClintActivity : AppCompatActivity() {
     @Suppress("DEPRECATION")
     private fun applyWindowChrome() {
         val theme = appliedTheme ?: "system"
-        val accent = appliedAccent ?: "material_you"
+        val accent = appliedAccent ?: "joyboy"
         val intensity = appliedIntensity ?: SurfaceIntensity.SOFT_TINT
         if (translucentWindow) {
             window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -165,6 +167,7 @@ abstract class ClintActivity : AppCompatActivity() {
         captureScreenBitmap()
         prefs.edit().putString(AppearancePrefs.THEME.key, newTheme).commit()
         com.jhaiian.clint.app.ClintHost.applyNightMode(this)
+        com.jhaiian.clint.app.JoyHost.themeChanged(newTheme)   // (v1946) تغيير الثيم من المتصفح بيأثر على البرنامج كله
         window.setWindowAnimations(0)
         recreate()
     }
@@ -179,6 +182,7 @@ abstract class ClintActivity : AppCompatActivity() {
         }
         captureScreenBitmap()
         prefs.edit().putString(AppearancePrefs.ACCENT.key, newAccent).commit()
+        com.jhaiian.clint.app.JoyHost.accentChanged(this, newAccent)   // (v1946) تغيير الأكسنت من المتصفح بيأثر على البرنامج كله
         window.setWindowAnimations(0)
         recreate()
     }

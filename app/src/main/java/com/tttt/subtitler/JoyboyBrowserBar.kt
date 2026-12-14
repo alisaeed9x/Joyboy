@@ -21,7 +21,24 @@ object JoyboyBrowserBar {
                 NavAnim.peek(act)
             }
         }
-        return nav.view
+        return capsule(act, ui, th, nav.view)
+    }
+
+    /** (v1946) كبسولة عايمة زي صفحة الميديا: أطراف مدوّرة + حافة زجاجية + قص المحتوى جوه الكبسولة (من غير خط مسطّح ولا حافة لحافة) */
+    private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View): View {
+        val r = ui.dp(26).toFloat()
+        return FrameLayout(act).apply {
+            background = GradientDrawable().apply {
+                setColor(if (MtGlass.on()) MtGlass.barSolid(th) else th.card); cornerRadius = r
+                setStroke(1, if (MtGlass.on()) MtGlass.rim(th) else th.border)
+            }
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
+            }
+            elevation = ui.dp(3).toFloat()
+            addView(inner, FrameLayout.LayoutParams(-1, -2))
+        }
     }
 
     private class Cell(val emoji: String, val label: String, val tap: () -> Unit)
@@ -34,10 +51,9 @@ object JoyboyBrowserBar {
         }
         val scroller = android.widget.HorizontalScrollView(act).apply {
             isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
-            setBackgroundColor(if (MtGlass.on()) MtGlass.barSolid(th) else th.card)
+            setBackgroundColor(0)   // (v1946) الخلفية من الكبسولة
             addView(row, FrameLayout.LayoutParams(-2, -2))
         }
-        val line = View(act).apply { setBackgroundColor(if (MtGlass.on()) MtGlass.rim(th) else th.border) }
         val cells = listOf(
             Cell("🎞", "التقاط") { ops.openCapture() },                                  // 0
             Cell("🚨", "طوارئ") { ops.panic() },                                          // 1
@@ -108,10 +124,6 @@ object JoyboyBrowserBar {
             override fun onViewAttachedToWindow(v: View) { v.post(tick) }
             override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(tick) }
         })
-        return LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(line, LinearLayout.LayoutParams(-1, ui.dp(1)))
-            addView(scroller, LinearLayout.LayoutParams(-1, -2))
-        }
+        return capsule(act, ui, th, scroller)
     }
 }

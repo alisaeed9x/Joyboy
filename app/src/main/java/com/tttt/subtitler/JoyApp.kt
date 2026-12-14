@@ -17,6 +17,14 @@ class JoyApp : Application() {
             com.jhaiian.clint.app.JoyHost.tvPlay = { a, url, title, ref, ua, ck, aurl, tr ->
                 if (PlayTarget.enabled()) PlayTarget.force(a, MediaSpec(url = url, audioUrl = aurl, headers = mapOf("ref" to ref, "ua" to ua, "cookie" to ck), title = title.orEmpty(), how = if (tr) Links.VIDEO_TR else Links.VIDEO)) else false
             } } catch (t: Throwable) { LogStore.err("clintBar", t) }   // (v1941) شريط الأدوات في المتصفح
+        try {   // (v1946) ربط محرك ثيمات المتصفح بالبرنامج + تحميل التحديث عبر مدير التحميل
+            val h = com.jhaiian.clint.app.JoyHost
+            h.appMode = { com.tttt.subtitler.mtui.ThemeMode.peek(this) }
+            h.setAppMode = { m -> com.tttt.subtitler.mtui.ThemeMode.set(this, m) }
+            h.appAccent = { light -> Themes.browserAccent(light) }
+            h.setAppAccent = { l, d -> Themes.setBrowserAccent(l, d) }
+            h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url) }
+        } catch (t: Throwable) { LogStore.err("clintTheme", t) }
         try { com.jhaiian.clint.app.ClintHost.init(this) } catch (t: Throwable) { LogStore.err("clintInit", t) }   // (v1941) تهيئة المتصفح ومدير التحميل
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)
         try { CrashLog.install(this) } catch (_: Throwable) {}   // (v1543) صيّاد الكراش أول سطر في البرنامج: أي موتة بعده بتتكتب في ملف وتتعرض في شاشة الكراش
@@ -54,7 +62,7 @@ class JoyApp : Application() {
             override fun onActivityResumed(a: Activity) {
                 try {
                     if (!a.javaClass.name.startsWith("com.tttt.subtitler")) return
-                    val cur = Themes.current().id
+                    val cur = Themes.current().let { it.id + it.primary }   // (v1946) + لون التمييز
                     val old = seen[a]
                     seen[a] = cur
                     if (old != null && old != cur) a.recreate()

@@ -305,10 +305,51 @@ object Upd {
     }
 
     private fun startVariant(a: Activity, ap: AppInfo, url: String, size: Long, v: String) {
+        if (!DeviceUi.isTv(a)) { viaBrowser(a, ap, url, v); return }   // (v1946) الموبايل: التحديث بيتنزّل من مركز تحميل المتصفح (الباتشة بتاعته) مش من محرك تاني
         val f = appFile(a, ap, v)
         downloadUi(a, "app-" + ap.tag, url, f, size, "⬇ تحديث Joyboy", "v" + verName(a), shortVer(ap.name), { appVerify(a, it) }) { file -> if (DeviceUi.isTv(a)) TvUpdate.install(a, file) else installPrompt(a, ap, file) }
     }
 
+
+    // ───────── (v1946) تحديث البرنامج عبر مدير تحميل المتصفح ─────────
+    private fun apkName(ap: AppInfo, v: String): String = "JoyboyUpd-" + ap.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } + v + ".apk"
+
+    /** بيضيف التحديث في «التنزيلات» بتاعة المتصفح (أو يكمّل المتوقف). لو بيتنزّل أصلًا مابيبدأش تاني — مفيش تنزيلين على بعض */
+    private fun viaBrowser(a: Activity, ap: AppInfo, url: String, v: String) {
+        val ctx = a.applicationContext
+        try {
+            val dm = com.jhaiian.clint.downloads.ClintDownloadManager
+            val ex = dm.downloadsFlow.value.firstOrNull { it.url == url && it.status in com.jhaiian.clint.downloads.DownloadStatus.NOT_FINISHED }
+            if (ex != null) {
+                if (ex.status == com.jhaiian.clint.downloads.DownloadStatus.PAUSED) dm.resume(ctx, ex.id)
+            } else dm.enqueue(ctx, url, apkName(ap, v), "Joyboy", pageUrl = ap.page)
+        } catch (e: Throwable) { LogStore.err("Upd:viaBrowser", e); try { Notice.show(a, "⚠ مقدرتش أضيف التحديث للتنزيلات", 2600L) } catch (_: Throwable) {}; return }
+        try { a.startActivity(android.content.Intent(a, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Upd:openDl", e) }
+    }
+
+    /** بيتنده من مدير تحميل المتصفح لما أي تنزيل يخلص: لو ده ملف التحديث بننسخه مكان الملف الجاهز ونسأل «تثبيت؟» */
+    fun onBrowserDownloadDone(c: Context, name: String, file: File?, uri: String?, url: String) {
+        val m = Regex("^JoyboyUpd-(.+?)(-s)?(?: \\(\\d+\\))?\\.apk$").find(name) ?: return
+        val dest = File(dir(c), "app-" + m.groupValues[1] + m.groupValues[2] + ".apk")
+        Thread {
+            try {
+                val ins = if (file != null && file.isFile) file.inputStream() else if (uri != null) c.contentResolver.openInputStream(android.net.Uri.parse(uri)) else null
+                if (ins == null) return@Thread
+                ins.use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
+                val bad = appVerify(c, dest)
+                if (bad != null) { dest.delete(); main().post { try { com.jhaiian.clint.app.ClintHost.currentActivity?.let { Notice.show(it, "⚠ " + bad, 3200L) } } catch (_: Throwable) {} }; return@Thread }
+                main().post {
+                    try {
+                        val a = com.jhaiian.clint.app.ClintHost.currentActivity ?: return@post
+                        if (a.isFinishing || a.isDestroyed) return@post
+                        val ap = app
+                        if (ap != null) installPrompt(a, ap, dest)
+                        else GAlert(a).setTitle("⬆ التحديث نزل — تثبيت؟").setNegativeButton("لاحقًا", null).setPositiveButton("تثبيت") { _, _ -> TvUpdate.install(a, dest) }.show()
+                    } catch (e: Throwable) { LogStore.err("Upd:browserDone", e) }
+                }
+            } catch (e: Throwable) { LogStore.err("Upd:browserDoneCopy", e) }
+        }.apply { isDaemon = true; start() }
+    }
 
     // ───────── التنزيل القابل للاستكمال ─────────
     class Job(val url: String, val dest: File, val verify: (File) -> String?) {

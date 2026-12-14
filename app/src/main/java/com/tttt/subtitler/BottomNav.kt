@@ -123,6 +123,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (!tvDev) sys.add(MoreItem("📤", "إرسال التحديث للتلفزيون", false) { try { RemoteClient.forcePushFlow(act) } catch (e: Throwable) { LogStore.err("Nav:pushUpd", e) } })   // (v1048) من صفحة «المزيد» مباشرة
         sys.add(MoreItem("🎨", "التصميم: " + Design.label(Design.cur()), false) { try { Design.pick(act) } catch (e: Throwable) { LogStore.err("Nav:design", e) } })   // (v1219) تبديل الشكل جديد/قديم
         sys.add(MoreItem(DEFS[7].first, "الإعدادات", 7 == active) { loggedPick(7) })
+        if (!tvDev) sys.add(MoreItem("🌐", "إعدادات المتصفح", false) { try { collapseMore(); act.startActivity(android.content.Intent(act, com.jhaiian.clint.settings.SettingsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Nav:browserSettings", e) } })   // (v1946) اختصار لإعدادات المتصفح (Clint) من «المزيد»
         return listOf("الأقسام" to secs, "الترجمة" to trl, "تحكم وريموت" to ctl, "النظام والتحديث" to sys)
     }
 

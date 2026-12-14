@@ -128,10 +128,10 @@ object Design {
                 root.addView(ui.text("اللون المميّز لـ" + label(cur()), 12f, th.muted, true).apply { setPadding(0, ui.dp(10), 0, 0) })
                 val night = MeeRes.night(act)
                 val cells = ArrayList<android.view.View>()
-                cells.add(pill("الأصلي", accIdx() == 0, pri) { Cfg.put("acc_" + cur(), "0"); dirty = true; build() })
+                cells.add(pill("الأصلي", accIdx() == 0, pri) { Cfg.put("acc_" + cur(), "0"); Themes.pushAccentToBrowser(act, 0, 0); dirty = true; build() })
                 accents.forEachIndexed { k, a ->
                     val c = if (night) a.third else a.second
-                    cells.add(pill(a.first, accIdx() == k + 1, c) { Cfg.put("acc_" + cur(), (k + 1).toString()); dirty = true; build() })
+                    cells.add(pill(a.first, accIdx() == k + 1, c) { Cfg.put("acc_" + cur(), (k + 1).toString()); Themes.pushAccentToBrowser(act, a.second, a.third); dirty = true; build() })
                 }
                 cells.chunked(3).forEach { ch -> root.addView(row(*(ch + List(3 - ch.size) { android.view.View(act) }).toTypedArray())) }
             }
@@ -167,7 +167,9 @@ object Themes {
         val night = MeeRes.night()
         val n = if (night) 1 else 0
         val dsg = Design.cur(); val isNew = dsg != Design.CLASSIC
-        cached?.let { if (cachedNight == n && cachedNew == dsg + Design.accIdx()) return it }
+        val ovL = browserAccent(true); val ovD = browserAccent(false)   // (v1946) لون التمييز المختار من محرك ثيمات المتصفح
+        val ovKey = "/" + ovL + "/" + ovD
+        cached?.let { if (cachedNight == n && cachedNew == dsg + Design.accIdx() + ovKey) return it }
         // (v1205) هوية «Vanilla Studio»: فاتح = Vanilla/Latte/Mocha/Espresso · داكن = AMOLED أسود حقيقي بسطوح رمادية محايدة (v1216، بدل البني) + لمسة Latte.
         // الجانب (فاتح/داكن) لسه من إعداد MeeTube؛ الألوان بس هي اللي بقت دافية.
         val c = { h: Long -> (0xFF000000L or h).toInt() }
@@ -183,8 +185,24 @@ object Themes {
             val hsv = FloatArray(3); android.graphics.Color.colorToHSV(pri, hsv); hsv[0] = (hsv[0] + 25f) % 360f
             Theme(t.id, t.name, t.bg, t.surface, t.card, t.border, pri, android.graphics.Color.HSVToColor(hsv), t.text, t.muted, t.danger, t.success)
         } else t
-        cached = t2; cachedNight = n; cachedNew = dsg + ai
-        return t2
+        val ov = if (night) ovD else ovL
+        val t3 = if (ov != 0) {
+            val hsv = FloatArray(3); android.graphics.Color.colorToHSV(ov, hsv); hsv[0] = (hsv[0] + 25f) % 360f
+            Theme(t2.id, t2.name, t2.bg, t2.surface, t2.card, t2.border, ov, android.graphics.Color.HSVToColor(hsv), t2.text, t2.muted, t2.danger, t2.success)
+        } else t2
+        cached = t3; cachedNight = n; cachedNew = dsg + ai + ovKey
+        return t3
+    }
+
+    /** (v1946) لون التمييز المختار من محرك ثيمات المتصفح (0 = الأصلي) — فاتح/داكن. بيأثر على البرنامج كله */
+    fun browserAccent(light: Boolean): Int = try { Cfg.str(if (light) "joy_acc_l" else "joy_acc_d", "").toIntOrNull() ?: 0 } catch (_: Throwable) { 0 }
+    fun setBrowserAccent(l: Int, d: Int) { try { Cfg.put("joy_acc_l", l.toString()); Cfg.put("joy_acc_d", d.toString()); cached = null } catch (_: Throwable) {} }
+    /** (v1946) اختيار لون من «تصميم التطبيق»: نفس اللون في المتصفح (الأكسنت joyboy بلون البرنامج) */
+    fun pushAccentToBrowser(ctx: android.content.Context, l: Int, d: Int) {
+        try {
+            setBrowserAccent(l, d)
+            ctx.getSharedPreferences(ctx.packageName + "_preferences", android.content.Context.MODE_PRIVATE).edit().putString("accent_color", "joyboy").commit()
+        } catch (_: Throwable) {}
     }
 
     /** (v907) أي id بيرجّع ثيم MeeTube الحالي — الثيمات المتعددة اتمسحت (الدالة باقية عشان الاستدعاءات القديمة تفضل شغّالة) */

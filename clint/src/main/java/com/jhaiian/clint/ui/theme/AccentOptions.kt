@@ -6,6 +6,7 @@ import com.jhaiian.clint.R
 class AccentOption(val key: String, @StringRes val titleRes: Int, @StringRes val descRes: Int)
 
 val ACCENT_OPTIONS = listOf(
+    AccentOption("joyboy", R.string.accent_joyboy, R.string.accent_joyboy_desc),
     AccentOption("material_you", R.string.accent_material_you, R.string.accent_material_you_desc),
     AccentOption("purple", R.string.accent_purple, R.string.accent_purple_desc),
     AccentOption("deep_purple", R.string.accent_deep_purple, R.string.accent_deep_purple_desc),

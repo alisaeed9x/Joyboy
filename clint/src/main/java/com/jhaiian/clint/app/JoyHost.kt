@@ -12,6 +12,7 @@ import com.jhaiian.clint.mediacapture.DetectedMedia
 import com.jhaiian.clint.mediacapture.resolveMediaPreviewUserAgent
 import java.util.Locale
 import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -27,6 +28,50 @@ import android.widget.TextView
 object JoyHost {
     @JvmField var bar: ((Activity) -> View?)? = null
     @JvmField var onPanic: ((Activity) -> Unit)? = null
+
+
+    // ===== (v1946) ربط محرك ثيمات المتصفح بثيم البرنامج (اتجاهين) =====
+    /** وضع البرنامج: 0 نظام · 1 فاتح · 2 داكن */
+    @JvmField var appMode: (() -> Int)? = null
+    @JvmField var setAppMode: ((Int) -> Unit)? = null
+    /** لون التمييز اللي البرنامج مختاره (0 = الأصلي) للجانب الفاتح/الداكن */
+    @JvmField var appAccent: ((Boolean) -> Int)? = null
+    /** (لون فاتح، لون داكن) — 0,0 = رجّع الأصلي */
+    @JvmField var setAppAccent: ((Int, Int) -> Unit)? = null
+    /** تحميل خلص في مدير تحميل المتصفح: (context, اسم الملف, ملف محلي أو null, uri أو null, الرابط) */
+    @JvmField var onDownloadDone: ((Context, String, java.io.File?, String?, String) -> Unit)? = null
+
+    fun accentOverride(isLight: Boolean): Int = try { appAccent?.invoke(isLight) ?: 0 } catch (_: Throwable) { 0 }
+
+    /** بيتنده في أول كل شاشة متصفح: وضع الثيم يتبع البرنامج، وأول مرة بس الأكسنت = joyboy والصبغة = بدون */
+    fun syncIn(ctx: Context) {
+        val get = appMode ?: return
+        try {
+            val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
+            val e = prefs.edit(); var ch = false
+            val want = when (get()) { 1 -> "light"; 2 -> "dark"; else -> "system" }
+            if (prefs.getString("app_theme", null) != want) { e.putString("app_theme", want); ch = true }
+            if (!prefs.getBoolean("joy_theme_mig_v1946", false)) {
+                e.putBoolean("joy_theme_mig_v1946", true)
+                e.putString("accent_color", "joyboy"); e.putString("surface_intensity", "no_tint"); ch = true
+            }
+            if (ch) { e.commit(); ClintHost.applyNightMode(ctx) }
+        } catch (_: Throwable) {}
+    }
+
+    fun themeChanged(newTheme: String) { try { setAppMode?.invoke(when (newTheme) { "light" -> 1; "dark" -> 2; else -> 0 }) } catch (_: Throwable) {} }
+
+    fun accentChanged(ctx: Context, newAccent: String) {
+        val cb = setAppAccent ?: return
+        try {
+            if (newAccent == "joyboy") { cb(0, 0); return }
+            val inten = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).let { it.getString("surface_intensity", null) }
+                ?.let { k -> com.jhaiian.clint.ui.theme.SurfaceIntensity.entries.firstOrNull { it.key == k } } ?: com.jhaiian.clint.ui.theme.SurfaceIntensity.NO_TINT
+            val l = com.jhaiian.clint.ui.theme.resolveClintColors(ctx, true, newAccent, inten).primary.toArgb()
+            val d = com.jhaiian.clint.ui.theme.resolveClintColors(ctx, false, newAccent, inten).primary.toArgb()
+            cb(l, d)
+        } catch (_: Throwable) {}
+    }
 
     private const val PLAYER_CLASS = "com.tttt.subtitler.PlayerActivity"
 
@@ -133,8 +178,9 @@ object JoyHost {
         val col = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-            if (brBar != null) addView(brBar, LinearLayout.LayoutParams(-1, -2))
-            if (joyBar != null) addView(joyBar, LinearLayout.LayoutParams(-1, -2))
+            // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
+            if (brBar != null) addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), dp(act, 2), dp(act, 12), dp(act, 6)) })
+            if (joyBar != null) addView(joyBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 8)) })
         }
         val root = FrameLayout(act)
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
