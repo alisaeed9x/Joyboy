@@ -33,11 +33,13 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         const val TVB = 19
         /** (v1522) زرار 🕘 «السجل» في الشريط السفلي بين المتصفح وعدّاد النت (بطلب علي): بيفتح شاشة السجل الموحّدة HistRails — مش بوابة ولا بيمسح أيقونة السجل العلوية */
         const val HIST = 20
+        /** (v1976) زرار ⬇ «التحميل» بين السجل والنت: بيفتح مركز التحميل (Clint) مباشرة، وعليه بادج أحمر بعدد التحميلات الشغّالة */
+        const val DL = 21
         /** (v472) «الذكاء» تبويب اتمسح قديمًا — الرقم 6 محجوز عشان ترقيم البوابات ما يتغيّرش، لكن مش بيظهر في أي حته */
         const val DEAD_AI = 6
         /** (v467) ترتيب الشريط بطلب صاحب التطبيق: الفيديوهات ← يوتيوب ← الموسيقى ← المتصفح ← المزيد.
          *  أي بوابة مش في الشريط بتظهر تلقائيًا جوه «المزيد» — فأي إضافة جديدة هتبان من غير تعديل هنا. */
-        val BAR_ORDER = listOf(0, REMOTE, 4, 2, HIST, NET, 8)   // (v1522) «السجل» بين المتصفح والنت   // (v654) 1 (الموسيقى) اتدمجت مع 0 في زرار «ميديا»   // (v1041) «العناية» اتشالت   // (v1303) «الذكاء» اتشال من الشريط
+        val BAR_ORDER = listOf(0, REMOTE, 4, 2, HIST, DL, NET, 8)   // (v1522) «السجل» بين المتصفح والنت   // (v654) 1 (الموسيقى) اتدمجت مع 0 في زرار «ميديا»   // (v1041) «العناية» اتشالت   // (v1303) «الذكاء» اتشال من الشريط
         /** (v475) خلايا يوتيوب الافتراضية (مش بوابات): الرئيسية 9 · الاشتراكات 10 · أنا 11 — بتحل محل خلية «يوتيوب» وانت جواه */
         const val YT_HOME = 9; const val YT_SUBS = 10; const val YT_ME = 11
         /** (v1283) تبويب «الذكاء» (شات المحرك): رقم 17 (6 القديم محجوز ومحذوف) */
@@ -46,7 +48,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val YT_ORDER = listOf(0, YT_HOME, YT_SUBS, YT_ME, 2, HIST, NET, MORE)   // (v1522) «السجل» بين المتصفح والنت هنا كمان  // نسخة كاملة وانت في يوتيوب: الموسيقى والمتصفح بيروحوا لـ«المزيد» · (v829) زرار النت بعد «أنا» (كان قبلها)
         val LITE_ORDER = listOf(YT_HOME, YT_SUBS, 0, YT_ME)           // نسخة اللايت: الرئيسية · الاشتراكات · محلي · أنا
         val DEFS = listOf("🎞" to "الفيديوهات", "🎵" to "الموسيقى", "🌐" to "المتصفح", "🗂" to "المخزن", "▶" to "يوتيوب", "⬇" to "مركز التحميل", "" to "", "⚙️" to "الإعدادات", "⋯" to "المزيد",
-            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون", "🕘" to "السجل")
+            "🏠" to "الرئيسية", "📺" to "الاشتراكات", "👤" to "أنا", "📱" to "الريموت", "📎" to "الكليبورد", "📶" to "", "📡" to "ريموت IR", "🩺" to "العناية", "💞" to "الرئيسية", "🗂" to "الأقسام", "📺" to "تلفزيون", "🕘" to "السجل", "⬇" to "التحميل")   // (v1976) 21 = التحميل
     }
     /** البوابات اللي ورا ⋯ المزيد: أي بوابة مش في الشريط (حاليًا: الملفات 3 · المهام 5 · الذكاء 6 · الإعدادات 7) — الزرار بيتلوّن لما واحدة منهم تبقى هي النشطة */
     private val lite = act.packageName.endsWith(".lite")
@@ -65,7 +67,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         return if (mi < 0) rest + tvCells else rest.subList(0, mi) + tvCells + rest.subList(mi, rest.size)
     }
     private var ytMode = false   // (v1273) تخصيص الشريط
-    private fun normalOrder0(): List<Int> = NORMAL_ORDER.filter { it != REMOTE && !(it == IR && tvDev) }.map { if (it == NET && tvDev) 3 else it }   // (v815) على التلفزيون «المخزن» يفضل مكانه
+    private fun normalOrder0(): List<Int> = NORMAL_ORDER.filter { it != REMOTE && !(it == IR && tvDev) && !(it == DL && tvDev) }.map { if (it == NET && tvDev) 3 else it }   // (v815) على التلفزيون «المخزن» يفضل مكانه
     private fun ytOrder(): List<Int> = YT_ORDER.filter { it != NET || !tvDev }   // (v823) على التلفزيون زرار النت مش في الشريط
     private var order: List<Int> = if (lite) LITE_ORDER else normalOrder()   // (v554) زرار الريموت اتشال: وضع التلفزيون بزرار عايم
     private fun cellOf(a: Int): Int = if (a in order) a else if (a == 1 && !lite && 0 in order) 0 else if (a == 4 && YT_HOME in order) YT_HOME else if ((a == YT_HOME || a == YT_SUBS || a == YT_ME) && 4 in order) 4 else if (lite) (if (a == 7) YT_ME else -1) else MORE
@@ -309,7 +311,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                             else { try { labels[idx].text = NavCustom.pinLabel(pk) } catch (_: Throwable) {} }; try { Notice.show(act, (if (n == true) "✅ شغّال: " else "⛔ مقفول: ") + AdvRows.labelOf(pk), 1800L) } catch (_: Throwable) {}
                         }
                     }
-                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == HIST) { collapseMore(); try { val h = onHist; if (h != null) h() else act.startActivity(TabNav.main(act, "hist")) } catch (e: Throwable) { LogStore.err("Nav:hist", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
+                } else if (idx == MORE) { set(idx); toggleMore(act) } else if (idx == TVB) { try { if (!inRemote) TvModeFab.railTap(act) } catch (e: Throwable) { LogStore.err("Nav:tv", e) } } else if (idx == REMOTE) { if (!inRemote) { set(idx); try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } } } else if (idx == CARE) { set(idx); collapseMore(); try { CareUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:care", e) } } else if (idx == IR) { set(idx); collapseMore(); try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } } else if (idx == HIST) { collapseMore(); try { val h = onHist; if (h != null) h() else act.startActivity(TabNav.main(act, "hist")) } catch (e: Throwable) { LogStore.err("Nav:hist", e) } } else if (idx == DL) { collapseMore(); try { if (act !is com.jhaiian.clint.downloads.DownloadsActivity) act.startActivity(android.content.Intent(act, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Nav:dl", e) } } else if (idx == NET) { collapseMore(); try { NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } } else { collapseMore(); val leaves = act !is MainActivity || idx == 2 || idx == 3 || idx == 4   // (v911) كل اللي بيفتح شاشة تانية (متصفح/مخزن/يوتيوب)؛ التبويبات الداخلية في Main عندها أنيميشنها
                     if (leaves && !rail && cellOf(idx) != cellOf(active) && !navPending) {   // (v911) الشاشات التانية Activity لوحدها: كانت بتتفتح/تتقفل لحظة الدوسة فمفيش عدسة ولا انزلاق ولا ضغطة، والفتح الثقيل كان بيتزامن مع الأنيميشن فيقطّع. دلوقتي الأنيميشن بيخلّص الأول وبعدها الانتقال
                         val prev = active; val inMain = act is MainActivity
                         navPending = true; set(idx)
@@ -404,6 +406,27 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         // (v941) وضع الكبسولة أول مرة تحت الخلية النشطة: الشريط اللي بيتبني في شاشة تانية (متصفح/ملفات/يوتيوب) كان بيسيب الكبسولة على الحافة
         rowLL.post { place(false) }
         startLiveNet(act)
+        startLiveDl()
+    }
+
+    /** (v1976) بادج أحمر على زرار «التحميل» بعدد التحميلات الشغّالة/المنتظرة دلوقتي (بيختفي لما مفيش) — نفس شكل بادج يوتيوب */
+    private fun startLiveDl() {
+        if (DL !in icons.indices) return
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        var last = -1
+        val r = object : Runnable {
+            override fun run() {
+                try {
+                    val n = com.jhaiian.clint.downloads.ClintDownloadManager.downloadsFlow.value.count { it.status in com.jhaiian.clint.downloads.DownloadStatus.RUNNING_OR_QUEUED }
+                    if (n != last) { last = n; badge(DL, n) }
+                } catch (_: Throwable) {}
+                if (view.isAttachedToWindow) h.postDelayed(this, 1000L)
+            }
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { last = -1; h.removeCallbacks(r); h.post(r) }
+            override fun onViewDetachedFromWindow(v: View) { h.removeCallbacks(r) }
+        })
     }
 
     /** (v1860 — بند ٢١) زرار النت بقى عداد استهلاك الجلسة («٤٨ ميجا» · «١٫٢ جيجا») — المربع الأخضر بتاع السرعة وكلمة «النت» اتشالوا */

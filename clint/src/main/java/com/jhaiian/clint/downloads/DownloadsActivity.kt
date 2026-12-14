@@ -294,7 +294,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
      *  عشان مايغطّيش «إضافة تنزيل» ولا أيقونة الحافظة في تحت الشمال. */
     @Composable
     private fun DownloadsJoyBar() {
-        val barView = remember { com.jhaiian.clint.app.JoyHost.appNavBar?.invoke(this@DownloadsActivity, -1) } ?: return
+        val barView = remember { com.jhaiian.clint.app.JoyHost.appNavBar?.invoke(this@DownloadsActivity, 21) } ?: return
         AndroidView(
             factory = { barView },
             modifier = Modifier

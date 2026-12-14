@@ -25,20 +25,19 @@ object JoyboyBrowserBar {
         return capsule(act, ui, th, nav.view, nav)
     }
 
-    /** (v1954) كبسولة بلور بلقطة ثابتة (JoyFrost) بدل البلور الحي اللي كان بيرعّش الصفحة (v1950) */
+    /** (v1976) كبسولة شفافة من غير أي بلور (طبقة JoyFrost اتشالت: كانت بتتمدّد على الشاشة كلها وتطلّع الشريط فوق) */
     private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null): View {
         nav?.floatGlass()   // صف الشريط الأساسي من غير خلفيته الصلبة
         val r = ui.dp(26).toFloat()
         return FrameLayout(act).apply {
             background = GradientDrawable().apply {
-                setColor(Glass.alpha(th.card, 0x99)); cornerRadius = r
+                setColor(Glass.alpha(th.card, 0x8C)); cornerRadius = r
                 setStroke(1, if (MtGlass.on()) MtGlass.rim(th) else th.border)
             }
             clipToOutline = true
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
             }
-            addView(JoyFrost(act, Glass.alpha(th.card, 0x55)), FrameLayout.LayoutParams(-1, -1))   // (v1954) البلور وراء الأزرار
             addView(inner, FrameLayout.LayoutParams(-1, -2))
         }
     }

@@ -44,7 +44,7 @@ class JoyApp : Application() {
             h.appAccent = { light -> Themes.browserAccent(light) }
             h.setAppAccent = { l, d -> Themes.setBrowserAccent(l, d) }
             h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url) }
-            h.glassSource = { _, content, bars -> JoyFrost.attach(content, bars); null }   // (v1954) بلور بلقطة ثابتة لكبسولتي المتصفح (بيرجّع null = الصفحة زي ما هي)
+            h.glassSource = { _, _, _ -> null }   // (v1976) البلور اتشال من كبسولتي المتصفح (null = الصفحة زي ما هي)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerActivity.panicClose() } catch (_: Throwable) {}
                 val app = a.applicationContext

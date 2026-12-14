@@ -13,16 +13,18 @@ object NavCustom {
     const val K_BAR = "nav_bar"; const val K_ORDER = "nav_more_order"; const val K_HIDE = "nav_more_hide"; const val K_EXTRA = "nav_more_extra"; const val K_START = "start_page"; const val K_PIN = "nav_pins"   // (v1305) إعدادات مثبّتة في الشريط (مفاتيح AdvRows)
     /** بلاطة «الإعدادات» ماتتخفّاش في «المزيد» (عشان ماتتقفلش على نفسك) */
     const val PROTECTED = "الإعدادات"
-    const val BAR_MAX = 7   // (v1305 fix) كان 5 والافتراضي 6 — فأي إضافة كانت بتترفض «الشريط ممتلئ» · (v1522) بقى 7 بعد زرار السجل
+    const val BAR_MAX = 8   // (v1305 fix) كان 5 والافتراضي 6 — فأي إضافة كانت بتترفض «الشريط ممتلئ» · (v1522) بقى 7 بعد زرار السجل
     val BAR_OPTS = listOf(Triple("0", "🎞", "ميديا"), Triple("4", "▶", "يوتيوب"), Triple("2", "🌐", "المتصفح"), Triple("12", "📱", "الريموت"),
-        Triple("14", "📶", "النت"), Triple("5", "⬇", "مركز التحميل"), Triple("7", "⚙️", "الإعدادات"), Triple("20", "🕘", "السجل"))   // (v1522) زرار السجل اختيار في التخصيص   // (v1305) «الذكاء» اتشال من الاختيارات (التبويب اتمسح v1303)
+        Triple("14", "📶", "النت"), Triple("5", "⬇", "مركز التحميل"), Triple("7", "⚙️", "الإعدادات"), Triple("20", "🕘", "السجل"), Triple("21", "⬇", "التحميل"))   // (v1522) زرار السجل اختيار في التخصيص   // (v1305) «الذكاء» اتشال من الاختيارات (التبويب اتمسح v1303)
 
     private fun csv(k: String): List<String> = try { Cfg.str(k, "").split(",").map { it.trim() }.filter { it.isNotEmpty() } } catch (_: Throwable) { emptyList() }
     private fun put(k: String, l: List<String>) { try { Cfg.put(k, l.joinToString(",")) } catch (_: Throwable) {} }
     private fun hasBar(): Boolean = csv(K_BAR).isNotEmpty()
-    fun barTokens(): List<String> = withHist(if (hasBar()) csv(K_BAR).filter { it != "-" && it != "17" } else listOf("0", "12", "4", "2", "14"))   // (v1305) شيل 17 (الذكاء) من أي تخصيص قديم
+    fun barTokens(): List<String> = withDl(withHist(if (hasBar()) csv(K_BAR).filter { it != "-" && it != "17" } else listOf("0", "12", "4", "2", "14")))   // (v1305) شيل 17 (الذكاء) من أي تخصيص قديم
     /** (v1522) «السجل» بيتضاف بعد المتصفح في أي شريط مخصّص قديم مفيهوش (بطلب علي) — من غير ما يغيّر باقي اختياراته */
     private fun withHist(t: List<String>): List<String> = if ("20" in t) t else { val i = t.indexOf("2"); if (i < 0) t + "20" else t.subList(0, i + 1) + "20" + t.subList(i + 1, t.size) }
+    /** (v1976) زرار «التحميل» بيتضاف بعد السجل في أي شريط مخصّص قديم مفيهوش — من غير ما يغيّر باقي اختياراته */
+    private fun withDl(t: List<String>): List<String> = if ("21" in t) t else { val i = t.indexOf("20"); if (i < 0) t + "21" else t.subList(0, i + 1) + "21" + t.subList(i + 1, t.size) }
     fun customTabs(): List<String> = barTokens().filter { it.startsWith("s:") }.map { it.substring(2) }
     /** (v1305) الإعدادات المثبّتة في الشريط: مفاتيح Cfg من AdvRows */
     fun pins(): List<String> = barTokens().filter { it.startsWith("p:") }.map { it.substring(2) }
