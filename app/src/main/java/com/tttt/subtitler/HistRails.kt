@@ -350,10 +350,10 @@ object HistRails {
         }
         dlg.setContentView(root)
         render()
-        root.alpha = 0f
+        root.alpha = 0f; root.scaleX = 0.86f; root.scaleY = 0.86f
         TvFocus.attachDialog(act, dlg, th.primary)
         dlg.show()
-        root.animate().alpha(1f).setDuration(160L).start()
+        root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220L).start()
     }
 
     private class TvItem(val id: String, val title: String, val pos: Double, val dur: Double, val ytid: String)

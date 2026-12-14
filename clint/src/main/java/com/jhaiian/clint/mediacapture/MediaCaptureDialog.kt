@@ -1,5 +1,7 @@
 package com.jhaiian.clint.mediacapture
 
+import com.jhaiian.clint.ui.findActivity
+import com.jhaiian.clint.app.JoyHost
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -236,7 +238,13 @@ fun MediaCaptureDialog(
                                     if (onPlayJoy != null) onPlayJoy(media, option.audio, false)
                                     else VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id)
                                 },
-                                onPlayWithLucky = onPlayWithLucky?.let { play -> { onPreviewMediaStarted(); play(media, option.audio) } },
+                                onPlayJoy = onPlayJoy?.let { play -> { onPreviewMediaStarted(); play(media, option.audio, false) } },
+                                onTranslateSettings = onPlayJoy?.let { play -> {
+                                    context.findActivity()?.let { a ->
+                                        JoyHost.trSettings?.invoke(a) { onPreviewMediaStarted(); play(media, option.audio, true) }
+                                    }
+                                    Unit
+                                } },
                                 onPlayTv = onPlayTv?.let { play -> { onPreviewMediaStarted(); play(media, option.audio) } },
                                 onPlayBrowser = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) },
                                 onTranslateJoy = onPlayJoy?.let { play -> { onPreviewMediaStarted(); play(media, option.audio, true) } }

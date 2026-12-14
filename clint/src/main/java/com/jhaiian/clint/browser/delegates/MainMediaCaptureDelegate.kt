@@ -82,16 +82,6 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                     tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
                     com.jhaiian.clint.app.JoyHost.playMedia(this, media, audio, pageTitle, translate)
                 },
-                onPlayWithLucky = { media, audio ->
-                    LuckyHandoff.playMedia(this, media, audio, pageTitle)
-                },
-                onPlayTv = { media, audio ->   // (v1969) نفس مسار الإرسال بتاع قايمة الميديا (PlayTarget)
-                    if (!com.jhaiian.clint.app.JoyHost.showOnTv(this, media, audio, pageTitle)) {
-                        // الربط مش مسجّل (مش المفروض يحصل في Joyboy) — إشعار واضح بدل ما الزرار يعمل حاجة من غير ما يقول
-                        com.jhaiian.clint.app.JoyHost.log?.invoke("🌐❌ اعرضه على التلفزيون: ربط JoyHost.tvShow مش مسجّل")
-                        android.widget.Toast.makeText(this, "📺 اعرضه على التلفزيون مش متاح دلوقتي", android.widget.Toast.LENGTH_LONG).show()
-                    }
-                },
                 onGetYtdlnis = {
                     overlayContent = null
                     handleLinkOpenInNewTab(YTDLNIS_DOWNLOAD_URL)

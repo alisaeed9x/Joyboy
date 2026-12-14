@@ -19,9 +19,8 @@ object NavAnim {
     fun set(from: Int, to: Int) {
         if (from == to) return
         has = true
-        NavSnap.arm()   // (v923) لقطة الشاشة القديمة تفضل لحد ما الجديدة ترسم
         // (v1096) T1: أنيميشن النافذة اتقفل (0,0) — الشريط السفلي جزء من كل نافذة وكان بيترعش معاها. الحركة بقت على لقطة المحتوى بس (NavSnap) والشريط ثابت.
-        enter = 0; exit = 0
+        enter = R.anim.joy_zoom_in; exit = R.anim.act_stay   // (v1989) نفس حركة دخول مركز التحميل في كل الصفحات
         dir = if (pos(to) > pos(from)) 1 else -1
     }
 

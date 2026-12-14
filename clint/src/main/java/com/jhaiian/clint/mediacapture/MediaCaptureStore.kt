@@ -79,6 +79,7 @@ object MediaCaptureStore {
         }
 
     fun add(tabId: String, media: DetectedMedia): Boolean {
+        if (media.kind == MediaKind.SUBTITLE) return false   // (v1989 — بطلب علي) الترجمات مابتتلقطش
         val state = stateFor(tabId)
         val key = dedupeKey(media)
         var added = false

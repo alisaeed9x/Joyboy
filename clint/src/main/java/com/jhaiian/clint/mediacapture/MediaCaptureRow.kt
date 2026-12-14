@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
@@ -229,6 +231,8 @@ internal fun MediaCaptureRow(
     onTranslateJoy: (() -> Unit)? = null,
     onPlayTv: (() -> Unit)? = null,
     onPlayBrowser: (() -> Unit)? = null,
+    onPlayJoy: (() -> Unit)? = null,
+    onTranslateSettings: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -240,6 +244,27 @@ internal fun MediaCaptureRow(
     val chips = details?.chips ?: mediaCaptureInfoChips(media, estimate)
     val title = mediaCaptureTitle(media).let { if (audioName != null) "$it + $audioName" else it }
     var menuExpanded by remember { mutableStateOf(false) }
+    if (menuExpanded && onPlayBrowser != null) {
+        val url = media.url
+        MediaActionSheet(
+            title = title,
+            play = listOfNotNull(
+                onPlayJoy?.let { MediaAction("تشغيل في Joyboy", Icons.Filled.PlayArrow, it) },
+                MediaAction("مشغّل المتصفح", Icons.Filled.PlayCircle, onPlayBrowser),
+                onPlayTv?.let { MediaAction("على التلفزيون", Icons.Filled.Tv, it) }
+            ),
+            translate = listOfNotNull(
+                onTranslateJoy?.let { MediaAction("ترجمة في Joyboy", Icons.Filled.Translate, it) },
+                onTranslateSettings?.let { MediaAction("إعدادات الترجمة", Icons.Filled.Settings, it) }
+            ),
+            download = listOf(
+                MediaAction("تنزيل", Icons.Filled.Download) { onDownload(optionBytes, estimate?.containerExtension) },
+                MediaAction("نسخ الرابط", Icons.Filled.ContentCopy) { onCopyLink(url) },
+                MediaAction("مشاركة الرابط", Icons.Filled.Share) { shareDownloadLink(context, url) }
+            ),
+            onDismiss = { menuExpanded = false }
+        )
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -348,7 +373,7 @@ internal fun MediaCaptureRow(
                 )
             }
             ClintDropdownMenu(
-                expanded = menuExpanded,
+                expanded = menuExpanded && onPlayBrowser == null,
                 onDismissRequest = { menuExpanded = false }
             ) {
                 if (onPreview != null) {

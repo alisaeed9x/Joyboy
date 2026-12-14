@@ -123,8 +123,8 @@ object Motion {
         // (v621) طبقة هاردوير طول الأنيميشن: الصفحة بتتحرك كـ texture واحدة بدل ما الشجرة كلها تتعاد رسمها مع كل فريم (كان ده سبب التهنيج)
         v.animate().cancel()
         v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        v.alpha = 0f; v.translationX = side * dp(v, 28f); v.translationY = 0f
-        v.animate().setStartDelay(0L).alpha(1f).translationX(0f).setDuration(Skins.dur(280L)).setInterpolator(MtGlass.EXPO_OUT)
+        v.alpha = 0f; v.translationX = 0f; v.translationY = 0f; v.scaleX = 0.86f; v.scaleY = 0.86f   // (v1989) تكبير من بعيد بدل الانزلاق
+        v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f).setDuration(Skins.dur(220L)).setInterpolator(MtGlass.EXPO_OUT)
             .withEndAction { v.setLayerType(View.LAYER_TYPE_NONE, null) }.start()
     }
 
@@ -145,7 +145,7 @@ object Motion {
             return
         }
         v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        v.animate().setStartDelay(0L).alpha(0f).translationX(side * dp(v, 18f)).setDuration(Skins.dur(170L)).setInterpolator(ease(DecelerateInterpolator(1.2f)))
+        v.animate().setStartDelay(0L).alpha(0f).setDuration(Skins.dur(90L)).setInterpolator(ease(DecelerateInterpolator(1.2f)))
             .withEndAction {
                 v.setLayerType(View.LAYER_TYPE_NONE, null); v.alpha = 1f; v.translationX = 0f
                 if (!stay()) v.visibility = View.INVISIBLE   // (v940) INVISIBLE: الصفحة تفضل متقاسة وجاهزة

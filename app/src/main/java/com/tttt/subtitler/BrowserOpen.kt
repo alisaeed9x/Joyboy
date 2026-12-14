@@ -11,5 +11,6 @@ internal fun Context.openJoyboyBrowser(url: String? = null) {
         if (!url.isNullOrBlank()) { i.action = Intent.ACTION_VIEW; i.data = Uri.parse(url) }
         if (this !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(i)
+        if (this is android.app.Activity) NavAnim.take(this)
     } catch (e: Throwable) { LogStore.err("openJoyboyBrowser", e) }
 }

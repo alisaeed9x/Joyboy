@@ -34,6 +34,11 @@ class JoyApp : Application() {
                     sent
                 }
             }
+            com.jhaiian.clint.app.JoyHost.trSettings = { a, onStart ->
+                try {
+                    TrWizard.show(a, false) { pl, save, start -> if (save) TrWizard.save(pl); TrWizard.apply(pl); if (start) onStart() }
+                } catch (t: Throwable) { LogStore.err("trSettings:browser", t) }
+            }
             com.jhaiian.clint.app.JoyHost.tvPlay = { a, url, title, ref, ua, ck, aurl, tr ->
                 if (PlayTarget.enabled()) PlayTarget.force(a, MediaSpec(url = url, audioUrl = aurl, headers = mapOf("ref" to ref, "ua" to ua, "cookie" to ck), title = title.orEmpty(), how = if (tr) Links.VIDEO_TR else Links.VIDEO)) else false
             } } catch (t: Throwable) { LogStore.err("clintBar", t) }   // (v1941) شريط الأدوات في المتصفح

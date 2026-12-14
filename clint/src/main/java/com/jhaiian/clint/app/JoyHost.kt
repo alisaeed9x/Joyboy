@@ -112,6 +112,9 @@ object JoyHost {
 
     /** (v1969) «اعرضه على التلفزيون» من شيت الالتقاط: (context, url, title, headers) ← true لو الإرسال بدأ.
      *  بيروح لنفس مسار الإرسال بتاع قايمة الميديا في التطبيق (PlayTarget) — مفيش أي نقل جديد هنا. */
+    /** (v1989) إعدادات الترجمة بتاعة المشغّل؛ onStart بيتنده لما المستخدم يختار «ابدأ» */
+    @JvmField var trSettings: ((Activity, () -> Unit) -> Unit)? = null
+
     @JvmField var tvShow: ((Context, String, String?, Map<String, String>) -> Boolean)? = null
 
     /** (v1969) فيديو مصطاد ← التلفزيون بنفس Referer/Cookie/UA بتاع الصفحة (زي playMedia). false = البرنامج مسجّلش الربط */
