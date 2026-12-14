@@ -16,13 +16,17 @@ object TabTiming {
     fun mark(stage: String) {
         val t = t0
         if (t <= 0L) return
-        try { LogStore.add("⏱ تبويب $cur: $stage +" + (SystemClock.uptimeMillis() - t) + "ms") } catch (_: Throwable) {}
+        val ms = SystemClock.uptimeMillis() - t
+        try { LogStore.add("⏱ تبويب $cur: $stage +" + ms + "ms") } catch (_: Throwable) {}
+        try { CheckLog.check(CheckLog.TOPIC_NAV, "tab_timing", "انتقال", "زمن التبديل", "$cur · $stage · " + ms + "ms", true) } catch (_: Throwable) {}
     }
 
     fun done() {
         val t = t0
         if (t <= 0L) return
-        try { LogStore.add("⏱ تبويب $cur: ظهر = " + (SystemClock.uptimeMillis() - t) + "ms من الضغطة") } catch (_: Throwable) {}
+        val ms = SystemClock.uptimeMillis() - t
+        try { LogStore.add("⏱ تبويب $cur: ظهر = " + ms + "ms من الضغطة") } catch (_: Throwable) {}
+        try { CheckLog.check(CheckLog.TOPIC_NAV, "tab_timing", "انتقال", "الزمن الكلي من الضغطة", "$cur · " + ms + "ms", true) } catch (_: Throwable) {}
         t0 = 0L
     }
 }
