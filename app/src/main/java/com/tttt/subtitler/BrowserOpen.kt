@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 
-/** (v1934) متصفح التطبيق اتشال: اللينكات بتتفتح في متصفح الموبايل */
+/** (v1941) متصفح التطبيق = Clint Browser (موديول :clint). الرابط بيتفتح في تبويب جديد، ومن غير رابط بيفتح صفحته الرئيسية (جوجل). */
 internal fun Context.openJoyboyBrowser(url: String? = null) {
     try {
-        val u = if (url.isNullOrBlank()) "https://www.google.com" else url
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val i = Intent(this, com.jhaiian.clint.browser.MainActivity::class.java)
+        if (!url.isNullOrBlank()) { i.action = Intent.ACTION_VIEW; i.data = Uri.parse(url) }
+        if (this !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(i)
     } catch (e: Throwable) { LogStore.err("openJoyboyBrowser", e) }
 }

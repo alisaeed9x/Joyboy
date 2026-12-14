@@ -40,7 +40,15 @@ object Downloader {
     fun variantBytes(vs: List<Variant>, headers: Map<String, String>): List<Long> = emptyList()
     fun variantLabel(v: Variant, bytes: Long): String = ""
     fun sizeOf(url: String, headers: Map<String, String>): Long = -1L
-    fun run(ctx: Context, job: Job, onPct: (String, Int) -> Unit): Pair<Boolean, String> = false to "التحميل اتشال من التطبيق"
+    /** (v1941) التحميل بقى عن طريق مدير تحميل Clint (JoyDl) — بيتابع التقدم لحد ما يخلص أو يفشل */
+    fun run(ctx: Context, job: Job, onPct: (String, Int) -> Unit): Pair<Boolean, String> {
+        lastOut.set(null)
+        return try {
+            val r = JoyDl.run(ctx.applicationContext, job, onPct)
+            if (r.ok && r.uri != null) lastOut.set(Pair(r.uri, r.mime))
+            r.ok to r.msg
+        } catch (t: Throwable) { LogStore.err("Downloader.run", t); false to ("فشل: " + (t.message ?: t.javaClass.simpleName)) }
+    }
 
     /** دمج ملف صورة وملف صوت (mp4 / m4a) في mp4 واحد */
     private fun mux(v: File, a: File, out: File) {

@@ -147,6 +147,12 @@ class MainActivity : Activity() {
         openJoyboyBrowser(url)
     }
 
+    /** (v1941) مركز التحميل الأساسي: شاشة التحميلات بتاعة Clint */
+    private fun openClintDownloads() {
+        try { saveCfgFn?.invoke() } catch (_: Throwable) {}
+        try { startActivity(Intent(this, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("openClintDownloads", e) }
+    }
+
     private fun webSearch(q: String) { saveCfgFn?.invoke(); NavAnim.set(curTab, 2); openClintBrowser("https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8")) }
     private var fabHide = false
     /** (v336) الزرار العايم اتشال؛ الدالة دلوقتي بتحدّث عدّاد زرار «المهام» في الشريط السفلي */
@@ -850,7 +856,7 @@ class MainActivity : Activity() {
         // (v189) البوابات: 0 الفيديوهات · 1 الموسيقى · 2 المتصفح · 3 الملفات (شاشات لوحدها) · (v324) 4 يوتيوب
         // (v324) 5 = صفحة المهام: مش في الشريط، بتتفتح من الزرار العايم (الشريط ساعتها مفيهوش بوابة نشطة)
         showTabFn = { i ->
-            if (i == 0 || i == 1 || i == 4 || i == 5 || i == 7) {
+            if (i == 5) { openClintDownloads() } else if (i == 0 || i == 1 || i == 4 || i == 7) {   // (v1941) مركز التحميل = شاشة تحميلات Clint
                 val prevTab = curTab
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
