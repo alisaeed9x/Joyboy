@@ -13,6 +13,14 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -219,6 +227,9 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
 
                 Box {
                     CompositionLocalProvider(LocalDownloadAppearance provides uiState.appearance) {
+                    // (v1970) شريط Joyboy في صف لوحده تحت المحتوى: مش بيغطّي «إضافة تنزيل» ولا أيقونة الحافظة العايمة
+                    Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f)) {
                     DownloadsScreen(
                         state = uiState,
                         allItems = allItems,
@@ -262,6 +273,9 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                         onSubmitManualDownload = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) }
                     )
                     }
+                    DownloadsJoyBar()
+                    }
+                    }
                     ConfirmDialogHost(uiState.confirmDialogConfig) { uiState.confirmDialogConfig = null }
                     uiState.conflictDialogRequest?.let { req ->
                         DownloadConflictDialog(req) { uiState.conflictDialogRequest = null }
@@ -271,6 +285,20 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                 }
             }
         }
+    }
+
+    /** (v1970) شريط Joyboy السفلي جوه شاشة التنزيلات (نفس شريط صفحة الميديا، من JoyHost.bar).
+     *  بيتحط في صف مستقل تحت المحتوى — مش عايم فوقه — عشان مايغطّيش «إضافة تنزيل» ولا أيقونة الحافظة في تحت الشمال. */
+    @Composable
+    private fun DownloadsJoyBar() {
+        val barView = remember { com.jhaiian.clint.app.JoyHost.bar?.invoke(this@DownloadsActivity) } ?: return
+        AndroidView(
+            factory = { barView },
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
