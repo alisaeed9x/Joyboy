@@ -893,7 +893,7 @@ class MainActivity : Activity() {
                     }   // (v469) D8 مفتاح إيقاف الانتقالات
                     if (Cfg.bool("haptics", true)) try { window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) } catch (_: Throwable) {}   // (v469) D8 اهتزاز لمسي خفيف
                     TabTiming.mark("بعد التبديل")
-                    frame.postDelayed({ TabTiming.done() }, 320L)   // بعد ما الحركة تخلص
+                    window.decorView.postDelayed({ TabTiming.done() }, 320L)   // بعد ما الحركة تخلص
                 }
             }
         }
