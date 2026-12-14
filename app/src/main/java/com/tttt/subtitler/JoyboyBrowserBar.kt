@@ -1,6 +1,7 @@
 package com.tttt.subtitler
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -15,7 +16,13 @@ object JoyboyBrowserBar {
     fun build(act: Activity, active: Int = 2): View? {
         val th = Themes.current(); val ui = Ui(act, th)
         val nav = BottomNav(act, ui, th, active) { i ->
-            if (i != 2) {
+            if (i == 2) {
+                // (v1978) من أي شاشة تانية (مركز التنزيلات مثلًا) زرار «المتصفح» لازم يرجّع للمتصفح اللي كان مفتوح
+                // بنفس تبويباته — قبل كده كان مابيعملش حاجة (كان مفترض إننا جوه المتصفح أصلاً) فيفضل المستخدم في التنزيلات.
+                if (act !is com.jhaiian.clint.browser.MainActivity) {
+                    try { act.startActivity(TabNav.front(Intent(act, com.jhaiian.clint.browser.MainActivity::class.java))) } catch (e: Throwable) { LogStore.err("browserBar:toBrowser", e) }
+                }
+            } else {
                 NavAnim.set(2, i)
                 val tab = when (i) { 0 -> "videos"; 1 -> "music"; 4 -> "youtube"; 7 -> "settings"; BottomNav.HIST -> "hist"; else -> "tasks" }
                 act.startActivity(TabNav.main(act, tab))
