@@ -511,15 +511,42 @@ object RemoteClient {
         enqueueCmd({ val r = post("/cmd", JSONObject().put("c", c).put("cid", UUID.randomUUID().toString())); done?.invoke(r.first == 200) }, { done?.invoke(false) })
     }
 
+    /** (v1975) نتيجة أمر /open: started = التلفزيون أكّد إنه فتح المشغّل فعلاً (مش مجرد إنه استلم الأمر) */
+    class OpenOutcome(val code: Int, val started: Boolean, val err: String?)
+
     /** @return null لو نجح (والـvisible بتقول لو شاشة اللانشر ظاهرة)، أو رسالة الخطأ */
     fun openLink(url: String, title: String = "", how: String = "", ref: String = "", ua: String = "", cookie: String = "", startMs: Long = 0L, page: String = ""): String? {
+        val o = openLinkFull(url, title, how, ref, ua, cookie, startMs, page)
+        return o.err
+    }
+
+    /** (v1975) نفس openLink بس بترجّع التفاصيل: started=true معناها التلفزيون قال «فتحت المشغّل».
+     *  code=200 و started=false = التلفزيون استلم بس ما أكّدش (نسخة تلفزيون قديمة أو مهلة) — مش نجاح. */
+    fun openLinkFull(url: String, title: String = "", how: String = "", ref: String = "", ua: String = "", cookie: String = "", startMs: Long = 0L, page: String = ""): OpenOutcome {
         val body = JSONObject().put("url", url).put("title", title).put("how", how).put("ref", ref).put("ua", ua).put("cookie", cookie)   // (v533) ref/ua/cookie للينكات المصطادة من المتصفح
         if (startMs != 0L) body.put("startms", startMs)   // (v543) كمّل من نفس المكان
         if (page.isNotBlank()) body.put("page", page)   // (v820) لينك صفحة الفيديو: عشان تحديث اللينك على التلفزيون يلاقيها
         val (c, t) = post("/open", body)
-        if (c == 200) return null
-        if (c == 403) return "اللينك مش مقبول"
-        return if (c < 0) "ما قدرتش أوصل للتلفزيون" else "فشل ($c)"
+        if (c == 200) {
+            val j = try { JSONObject(t) } catch (_: Exception) { null }
+            return OpenOutcome(c, j?.optBoolean("started", false) ?: false, null)
+        }
+        val why = when {
+            c == 403 -> "اللينك مش مقبول"
+            c < 0 -> "ما قدرتش أوصل للتلفزيون"
+            else -> {
+                val j = try { JSONObject(t) } catch (_: Exception) { null }
+                val e = j?.optString("err", "") ?: ""
+                when (e) {
+                    "nf" -> "التلفزيون مش لاقي الفيديو في مكتبته"
+                    "badurl" -> "الرابط مش مقبول على التلفزيون"
+                    "timeout" -> "التلفزيون استلم الأمر بس ما أكّدش التشغيل"
+                    "" -> "فشل ($c)"
+                    else -> "فشل ($c) · $e"
+                }
+            }
+        }
+        return OpenOutcome(c, false, why)
     }
 
 

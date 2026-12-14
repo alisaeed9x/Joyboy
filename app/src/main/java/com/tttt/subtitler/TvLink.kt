@@ -614,14 +614,20 @@ object TvLink {
         val u = j.optString("url").trim()
         var startMs = j.optLong("startms", 0L)   // (v543) كمّل من نفس المكان
         if (startMs < 0L) { startMs = 0L; StartFresh.arm() }   // (v1056) الموبايل اختار «ابدأ من جديد» ← تجاهل التقدّم المحفوظ هنا
+        // (v1975) لوج خطوة بخطوة: اللي وصل التلفزيون فعلاً (من غير توكنات — بنقصّ الرابط)
+        LogStore.add("📺 /open ← " + u.take(180) + " · how=" + j.optString("how").ifBlank { "auto" } + " · title=" + j.optString("title").take(60))
         if (u.startsWith("tv://", true)) return openLocal(u.substring(5).trim(), startMs)   // (v543 م3) فيديو من مكتبة التلفزيون
-        if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) return err(403, "badurl")
+        if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { LogStore.add("📺 /open ✕ رابط مش مقبول: " + u.take(90)); return err(403, "badurl") }
         val title = j.optString("title")
         val visible = top?.get() != null
         val how = j.optString("how").ifBlank { Links.AUTO }   // (v532) video / video_tr / audio / web (الافتراضي auto)
         val lref = j.optString("ref"); val lua = j.optString("ua"); val lck = j.optString("cookie")   // (v533)
         val lpage = j.optString("page")   // (v820)
+        // (v1975) بنستنى نتيجة حقيقية من خيط الواجهة (فتح المشغّل ولا لأ) بدل ما نرجّع 200 على طول — الإشعار على الموبايل بقى يعتمد عليها
+        val out = arrayOfNulls<JSONObject>(1)
+        val latch = java.util.concurrent.CountDownLatch(1)
         h.post {
+            var started = false; var why = ""
             try {
                 val a = top?.get()
                 // (v532) لو التركيز على خانة بحث (كيبورد ظاهر): نشيل التركيز ونقفل الكيبورد الأول، ونفتح من الأكتيفيتي الظاهرة نفسها بدل context التطبيق
@@ -634,17 +640,28 @@ object TvLink {
                     } catch (_: Throwable) {}
                 }
                 // (v570) على التلفزيون: يوتيوب/لينك مصطاد بيفتح المشغّل على طول (من غير صفحة يوتيوب الكبيرة)، والخروج بيرجّع للصفحة اللي كنت فيها
-                if (DeviceUi.isTv(app) && TvDirect.tryOpen(a ?: app, u, how, title, lref, lua, lck, startMs, lpage)) return@post
-                val ni = Intent(a ?: app, MainActivity::class.java)
-                    .addFlags((if (a == null) Intent.FLAG_ACTIVITY_NEW_TASK else 0) or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    .putExtra(Links.EX_URL, u).putExtra(Links.EX_HOW, how).putExtra(Links.EX_TITLE, title)
-                if (lref.isNotEmpty() || lua.isNotEmpty() || lck.isNotEmpty()) ni.putExtra("link_ref", lref).putExtra("link_ua", lua).putExtra("link_cookie", lck)
-                if (lpage.isNotEmpty()) ni.putExtra("link_page", lpage)   // (v820)
-                if (startMs > 0L) ni.putExtra("link_startms", startMs)
-                (a ?: app).startActivity(ni)
-            } catch (e: Throwable) { LogStore.err("TvLink:open", e) }
+                if (DeviceUi.isTv(app) && TvDirect.tryOpen(a ?: app, u, how, title, lref, lua, lck, startMs, lpage)) {
+                    started = true
+                    LogStore.add("📺 /open ✓ TvDirect فتح المشغّل مباشرة · how=" + how + " · cast=" + CastCache.isCast(u))
+                } else {
+                    val ni = Intent(a ?: app, MainActivity::class.java)
+                        .addFlags((if (a == null) Intent.FLAG_ACTIVITY_NEW_TASK else 0) or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra(Links.EX_URL, u).putExtra(Links.EX_HOW, how).putExtra(Links.EX_TITLE, title)
+                    if (lref.isNotEmpty() || lua.isNotEmpty() || lck.isNotEmpty()) ni.putExtra("link_ref", lref).putExtra("link_ua", lua).putExtra("link_cookie", lck)
+                    if (lpage.isNotEmpty()) ni.putExtra("link_page", lpage)   // (v820)
+                    if (startMs > 0L) ni.putExtra("link_startms", startMs)
+                    (a ?: app).startActivity(ni)
+                    started = true
+                    LogStore.add("📺 /open ✓ MainActivity اتفتحت (مسار قديم) · how=" + how)
+                }
+            } catch (e: Throwable) { why = e.javaClass.simpleName + ": " + (e.message ?: ""); LogStore.err("TvLink:open", e) }
+            out[0] = JSONObject().put("started", started).put("visible", visible).apply { if (why.isNotEmpty()) put("why", why) }
+            latch.countDown()
         }
-        return ok(JSONObject().put("visible", visible))
+        try { latch.await(3000, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: Throwable) {}
+        val o = out[0] ?: run { LogStore.add("📺 /open ✕ مهلة: خيط الواجهة مردّش"); return err(409, "timeout") }
+        if (!o.optBoolean("started")) { LogStore.add("📺 /open ✕ ما فتحش: " + o.optString("why")); return HttpRes.json(o.put("ok", false).put("err", "launch").toString(), 409) }
+        return ok(o)
     }
 
     /** (v558) الموبايل مسح سجل المتصفح/يوتيوب عنده ← نمسح المقابل على التلفزيون: آخر المشغّلة (اللينكات بس مش ملفات الجهاز) + السجل العام + سجل المتصفح */
@@ -711,8 +728,13 @@ object TvLink {
 
     /** (v543 م3) tv://<id> ← فيديو من مكتبة التلفزيون نفسه: يفتح المشغّل على ملفه (الترجمة بإيد الشخص، مش أوتوماتيك) */
     private fun openLocal(key: String, startMs: Long): HttpRes {
-        val item = BrainRpc.findVideo(app, key) ?: return err(404, "nf")
+        val item = BrainRpc.findVideo(app, key)
+        // (v1975) لوج: الـid اللي وصل + نتيجة البحث في مكتبة التلفزيون (الاسم والـuri اللي المشغّل هيفتحه)
+        LogStore.add("📺 /open tv://" + key + " · findVideo=" + (item?.let { it.name + " · " + it.uri.take(140) } ?: "مش موجود في مكتبة التلفزيون"))
+        if (item == null) return err(404, "nf")
         val visible = top?.get() != null
+        val res = BooleanArray(1); var why = ""
+        val latch = java.util.concurrent.CountDownLatch(1)
         h.post {
             try {
                 val a = top?.get()
@@ -722,9 +744,17 @@ object TvLink {
                     .putExtra("landscape", item.landscape).putExtra("fresh", false).putExtra("nosub", false).putExtra("autotr", false).putExtra("ask", false)
                 if (startMs > 0L) ni.putExtra("startms", startMs)
                 (a ?: app).startActivity(ni)
-            } catch (e: Throwable) { LogStore.err("TvLink:openLocal", e) }
+                res[0] = true
+                LogStore.add("📺 /open tv://" + key + " ✓ المشغّل اتفتح · uri=" + item.uri.take(140))
+            } catch (e: Throwable) { why = e.javaClass.simpleName + ": " + (e.message ?: ""); LogStore.err("TvLink:openLocal", e) }
+            latch.countDown()
         }
-        return ok(JSONObject().put("visible", visible).put("title", item.title))
+        try { latch.await(3000, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: Throwable) {}
+        if (!res[0]) {
+            LogStore.add("📺 /open tv://" + key + " ✕ ما فتحش: " + why.ifBlank { "مهلة — خيط الواجهة مردّش" })
+            return HttpRes.json(JSONObject().put("ok", false).put("err", "launch").put("why", why).toString(), 409)
+        }
+        return ok(JSONObject().put("visible", visible).put("title", item.title).put("started", true))
     }
 
     private fun typeText(r: HttpReq): HttpRes {

@@ -150,16 +150,24 @@ object PlayTarget {
     private fun send(act: Activity, spec: MediaSpec, target0: String, local: Boolean = false, onSent: (() -> Unit)? = null) {
         Notice.show(act, "📺 بوصّل بالتلفزيون…", 2500L)
         Thread {
+            var started = false   // (v1975) true = التلفزيون أكّد إنه فتح المشغّل فعلاً
             val er: String? = try {
                 if (!RemoteClient.ensureConnected(act, 8000L)) "ما قدرتش أوصل للتلفزيون — اتأكد إنه شغّال وعلى نفس الواي فاي"
                 else {
                     TvSync.pushDisplayNow()   // (v568) إعدادات العرض من الموبايل توصل التلفزيون قبل الفيديو
                     val target = if (local) CastServer.publish(act, spec.uri ?: "", spec.title) else target0
                     if (target == null) "ما قدرتش أجهّز الفيديو للإرسال — اتأكد إن الموبايل على الواي فاي والملف موجود"
-                    else RemoteClient.openLink(
-                    target, spec.title, spec.how,
-                    spec.headers["ref"] ?: "", spec.headers["ua"] ?: "", spec.headers["cookie"] ?: "", spec.startMs
-                    )
+                    else {
+                        // (v1975) لوج واضح: اللي بيتبعت فعلاً للتلفزيون (من غير توكنات) + رد التلفزيون الحقيقي
+                        LogStore.add("📺 ← تلفزيون · محلي=" + local + " · how=" + spec.how.ifBlank { "auto" } + " · " + target.take(180))
+                        val out = RemoteClient.openLinkFull(
+                            target, spec.title, spec.how,
+                            spec.headers["ref"] ?: "", spec.headers["ua"] ?: "", spec.headers["cookie"] ?: "", spec.startMs
+                        )
+                        started = out.started
+                        LogStore.add("📺 → رد التلفزيون · code=" + out.code + " · فتح المشغّل=" + (if (out.started) "أيوه" else "لأ") + (if (out.err != null) " · " + out.err else ""))
+                        out.err
+                    }
                 }
             } catch (e: Throwable) { LogStore.err("PlayTarget:send", e); "حصلت مشكلة" }
             act.runOnUiThread {
@@ -167,7 +175,9 @@ object PlayTarget {
                 if (er == null) {
                     try { onSent?.invoke() } catch (_: Throwable) { }
                     // (v554) مفيش شاشة ريموت/متحكم على الموبايل: الفيديو اشتغل على التلفزيون وبتتحكم من ريموت التلفزيون
-                    Notice.show(act, "📺 اتفتح على التلفزيون" + (if (spec.title.isNotBlank()) " — " + spec.title else ""), 3000L)
+                    // (v1975) الإشعار ما يقولش «اتفتح» غير لما التلفزيون يأكّد التشغيل — غير كده بيقول اتبعت ومستني التأكيد
+                    val suffix = if (spec.title.isNotBlank()) " — " + spec.title else ""
+                    Notice.show(act, if (started) "📺 اتفتح على التلفزيون$suffix" else "📺 اتبعت للتلفزيون — مستني تأكيد التشغيل$suffix", 3200L)
                     TvModeFab.miniReset(spec.startMs.coerceAtLeast(0L)); nowTitle = spec.title.ifBlank { "فيديو على التلفزيون" }; nowSrc = (if (local) spec.uri else (spec.url ?: target0)); nowHeaders = spec.headers; TvModeFab.refresh()   // (v560) كبسولة «اسم ✕» · (v761) بقت مشغّل مصغّر بشريط بيتحرك
                     // (v761) ما بقاش بيفتح صفحة المشغّل على الموبايل — التحكم من الريموت (🎮) أو من المشغّل المصغّر
                 } else {
