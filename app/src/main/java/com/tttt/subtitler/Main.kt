@@ -857,6 +857,9 @@ class MainActivity : Activity() {
         // (v324) 5 = صفحة المهام: مش في الشريط، بتتفتح من الزرار العايم (الشريط ساعتها مفيهوش بوابة نشطة)
         showTabFn = { i ->
             if (i == 5) { openClintDownloads() } else if (i == 0 || i == 1 || i == 4 || i == 7) {   // (v1941) مركز التحميل = شاشة تحميلات Clint
+                // (v1958) قياس زمن الانتقال لكل تبويب — بيطلع في اللوج قبل أي تحسين
+                TabTiming.begin(when (i) { 0 -> "الميديا"; 1 -> "الموسيقى"; 4 -> "يوتيوب"; 7 -> "الإعدادات"; else -> "تبويب $i" })
+                if (i != curTab) TabTiming.mark("البداية")
                 val prevTab = curTab
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
@@ -869,10 +872,10 @@ class MainActivity : Activity() {
                 stripUi?.hidden = (curTab == 5)   // (v345) في صفحة الموسيقى وبيظهر في الباقي
                 lib.root.visibility = if (i == 0) View.VISIBLE else View.INVISIBLE   // (v940) كل التبويبات متقاسة ورا بعض: التبديل من غير layout تقيل
                 if (i == 1) ensureMusic()
-                if (i == 4) { if (prevTab != 4) YtTiming.start(); ensureYt(); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) قياس زمن الدخول
+                if (i == 4) { if (prevTab != 4) YtTiming.start(); TabTiming.mark("قبل ensureYt"); ensureYt(); TabTiming.mark("بعد ensureYt"); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) + (v1962) تتبّع خطوة بخطوة
                 musicUi?.root?.visibility = if (i == 1) View.VISIBLE else View.INVISIBLE
                 ytUi?.root?.visibility = if (i == 4) View.VISIBLE else View.INVISIBLE
-                if (i == 4) { ytUi?.refresh(); ytUi?.tvFocusList() } else if (prevTab == 4) ytUi?.onHide()
+                if (i == 4) { TabTiming.mark("قبل refresh يوتيوب"); ytUi?.refresh(); ytUi?.tvFocusList(); TabTiming.mark("بعد refresh يوتيوب") } else if (prevTab == 4) ytUi?.onHide()
                 tasksUi.root.visibility = if (i == 5) View.VISIBLE else View.INVISIBLE
                 settingsHostRef?.visibility = if (i == 7) View.VISIBLE else View.INVISIBLE
                 tasksDlgRefresh = if (i == 5) ({ tasksUi.refresh() }) else null
@@ -885,10 +888,13 @@ class MainActivity : Activity() {
                     val target: View? = when (i) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; else -> tasksUi.root }
                     if (target != null && Cfg.bool("anim_tabs", true) && !Cfg.bool("reduce_motion", false)) {   // (v1409) تقليل الحركة بيقفل الانتقالات
                         val dir = if (NavAnim.pos(i) > NavAnim.pos(prevTab)) -1 else 1
+                        TabTiming.mark("بداية الحركة")
                         Motion.tabEnter(target, dir)
                         if (prevView != null && prevView !== target) Motion.tabExit(prevView, -dir) { curTab == prevTab }   // (v621)
                     }   // (v469) D8 مفتاح إيقاف الانتقالات
                     if (Cfg.bool("haptics", true)) try { window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) } catch (_: Throwable) {}   // (v469) D8 اهتزاز لمسي خفيف
+                    TabTiming.mark("بعد التبديل")
+                    window.decorView.postDelayed({ TabTiming.done() }, 320L)   // بعد ما الحركة تخلص
                 }
             }
         }

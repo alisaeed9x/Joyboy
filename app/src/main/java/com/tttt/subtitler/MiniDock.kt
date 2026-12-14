@@ -250,8 +250,8 @@ class MiniDock(
         val dw = if (dock.width > 0) dock.width else circle + ui.dp(6)
         val dh = if (dock.height > 0) dock.height else circle + ui.dp(6)
         val m = ui.dp(6)
-        val right = prefs.getBoolean("dock_right", true)
-        val fy = prefs.getFloat("dock_fy", 0.62f)
+        val right = Cfg.bool("dock_right", true)   // (v1955) قراءة آمنة بدل الخام
+        val fy = Cfg.flt("dock_fy", 0.62f)
         val tx = (if (right) w - dw - m else m).coerceAtLeast(0).toFloat()
         val ty = (fy * (h - dh)).coerceIn(0f, (h - dh).coerceAtLeast(0).toFloat())
         if (animate) dock.animate().translationX(tx).translationY(ty).setDuration(180L).start()

@@ -102,6 +102,9 @@ object CheckLog {
     private fun fileFor(topic: String): File = File(dir!!, "checklog-" + Integer.toHexString(topic.hashCode()) + ".jsonl")
 
     private fun write(topic: String, ln: String) {
+        // (v1960) قاعدة علي: أي حاجة بتتكتب في لوج المشاغل لازم تظهر كمان في اللوج العام.
+        // بنكتب نفس السطر (JSONL) في اللوج العام — مصدر واحد، مفيش نسختين يختلفوا.
+        try { LogStore.add("🧾 " + ln) } catch (_: Throwable) {}
         val d = dir ?: return
         synchronized(lock) {
             try {
