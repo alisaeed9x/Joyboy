@@ -746,15 +746,31 @@ object YtStore {
     const val DL = "ytp_dl"          // (v337) التحميلات: url = مكان الملف اللي اتحفظ
     private const val APPIDS = "ytp_appids"   // (v337) الفيديوهات اللي اتشغّلت من صفحة يوتيوب (عشان فولدر المصطادة يفصلها عن اللي من المتصفح)
     fun histOn() = Cfg.str("ytp_hist_on", "1") != "0"
-    fun markApp(id: String) { if (id.isBlank()) return; val l = Cfg.str(APPIDS, "").split(',').filter { it.isNotBlank() && it != id }.toMutableList(); l.add(0, id); Cfg.put(APPIDS, l.take(600).joinToString(",")) }
+    // (v1986) markApp كان بيفصل نص الـ600-id ويعيد بناءه مع كل فيديو يشتغل — بقى فيه كاش للقائمة في الذاكرة.
+    private var appIds: MutableList<String>? = null
+    fun markApp(id: String) {
+        if (id.isBlank()) return
+        val l = appIds ?: Cfg.str(APPIDS, "").split(',').filter { it.isNotBlank() }.toMutableList().also { appIds = it }
+        l.remove(id); l.add(0, id)
+        if (l.size > 600) { val t = l.subList(0, 600).toMutableList(); appIds = t; Cfg.put(APPIDS, t.joinToString(",")) }
+        else Cfg.put(APPIDS, l.joinToString(","))
+    }
     private fun clean(s: String) = s.replace('\n', ' ').replace(SEP, " ")
 
-    fun read(key: String): MutableList<NpItem> = Cfg.str(key, "").lineSequence().filter { it.isNotBlank() }.mapNotNull { l ->
+    // (v1986) read كان بيفك كل سطر ويعمل NpItem من الأول مع كل نداء (34 موضع نداء) — ده اللي ظهر في تريس 1409ms على خيط الواجهة.
+    // بقى كاش في الذاكرة: الفك مرة واحدة لكل مفتاح، وأي write بيحدّث الكاش فورًا فالقراءة اللي بعده بتشوف آخر حاجة.
+    private val mem = HashMap<String, MutableList<NpItem>>()
+    fun read(key: String): MutableList<NpItem> {
+        val c = synchronized(mem) { mem[key] } ?: parse(key).also { p -> synchronized(mem) { mem[key] = p } }
+        synchronized(c) { return c.toMutableList() }
+    }
+    private fun parse(key: String): MutableList<NpItem> = Cfg.str(key, "").lineSequence().filter { it.isNotBlank() }.mapNotNull { l ->
         val p = l.split(SEP)
         if (p.size < 7) null else NpItem(p[0], p[1], p[2], p[3], p[4], p[5].toLongOrNull() ?: -1L, 0L, "", p[6].toIntOrNull() ?: 0, p.getOrElse(7) { "" })
     }.toMutableList()
 
     fun write(key: String, l: List<NpItem>) {
+        val cp = l.toMutableList(); synchronized(mem) { mem[key] = cp }
         Cfg.put(key, l.joinToString("\n") { listOf(it.id, clean(it.title), clean(it.channel), it.channelUrl, it.thumb, it.dur.toString(), it.kind.toString(), it.url).joinToString(SEP) })
     }
 

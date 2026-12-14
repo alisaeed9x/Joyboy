@@ -1518,6 +1518,16 @@ class MainActivity : Activity() {
             try { ytUi?.leaveForPip() } catch (e: Throwable) { LogStore.err("Main:leaveForPip", e) }
         }
     }
+    // (v1986) ذاكرة: لما النظام يطلب مننا نفضّي، كنا بنكتب سطر في اللوج وبس (Player.kt:4451) — مفيش أي نضافة فعلية.
+    // هنا بنفضّي كاش الصور بجد. clearMemory لازم يتندّه من خيط الواجهة، و onTrimMemory أصلاً عليه.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) { try { com.bumptech.glide.Glide.get(applicationContext).clearMemory() } catch (_: Throwable) {} }
+    }
+    override fun onLowMemory() {
+        super.onLowMemory()
+        try { com.bumptech.glide.Glide.get(applicationContext).clearMemory() } catch (_: Throwable) {}
+    }
     override fun onStop() { super.onStop(); stoppedAt = System.currentTimeMillis(); WebMute.pauseAll(); try { ytUi?.onPause() } catch (_: Throwable) {}; if (ytLoadLaunched) { ytLoadLaunched = false } }   // (v339) المشغّل ظهر فوقنا: شيل صفحة اللودينج
     // (v339) الأكتيفيتي بقت بتتحمّل الدوران بنفسها (من غير إعادة إنشاء) — كانت بتتعمل لها إعادة إنشاء لما المشغّل يلفّ الشاشة فنرجع للفيديوهات بدل يوتيوب
     override fun onConfigurationChanged(c: android.content.res.Configuration) {

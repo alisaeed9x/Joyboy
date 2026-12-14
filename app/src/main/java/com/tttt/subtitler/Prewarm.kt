@@ -22,6 +22,9 @@ object Prewarm {
                 try {
                     Looper.myQueue().addIdleHandler {
                         try { android.webkit.WebView(app).destroy() } catch (_: Throwable) {}
+                        // (v1986) ذاكرة: كاش Glide الافتراضي = 25% من largeMemoryClass (التطبيق largeHeap) ومحدش كان بيحدده خالص.
+                        // بنحدده LOW في وقت فاضي (مش في onCreate عشان ما نضيفش وقت للبداية) — نصّ الكاش و pool أصغر، والشكل زي ما هو.
+                        try { com.bumptech.glide.Glide.get(app).setMemoryCategory(com.bumptech.glide.MemoryCategory.LOW) } catch (_: Throwable) {}
                         false
                     }
                 } catch (_: Throwable) {}
