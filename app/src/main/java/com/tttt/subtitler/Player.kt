@@ -9623,6 +9623,9 @@ open class PlayerActivity : Activity(), Host {
     }
 
     private fun wantFull(): Boolean {
+        // (v1957) تلفزيون: الفيديو بياخد الشاشة كلها دايمًا. قبل كده كان بيقع في تخطيط الموبايل
+        // (صندوق بارتفاع 220dp فوق الصفحة) فكان بيطلع صندوق صغير في نص الشاشة من غير شريط تحكم.
+        if (DeviceUi.isTv(this)) return true
         if (!ytPage) return true
         if (pageFullP) return true
         return resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
