@@ -914,6 +914,9 @@ class MainActivity : Activity() {
             // (كانت بتقع مرة واحدة عند أول عرض للصفحة) تتنفّذ في وقت فاضي بدري. الشكل والسلوك زي ما هما.
             dv.postDelayed({ if (!isFinishing && !isDestroyed) android.os.Looper.myQueue().addIdleHandler { if (!isFinishing && !isDestroyed) {
                 try {
+                    // (v1995) تسخين بوابة PO token هنا بدل مؤقّت 4 ثواني أعمى في MtEngine.boot: نفس التكلفة (~891ms على المين)
+                    // بس في وقت فاضي بعد ما الرئيسية ظهرت، ومش بيحصل خالص لو المستخدم مفتحش يوتيوب
+                    try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.warmUpPoTokenGate() } catch (_: Throwable) {}
                     ensureYt()
                     val y = ytUi?.root
                     val w = dv.width; val h = dv.height

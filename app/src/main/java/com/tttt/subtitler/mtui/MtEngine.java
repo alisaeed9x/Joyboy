@@ -77,13 +77,9 @@ public final class MtEngine {
         AppServiceIntCached.setPersistedAppInfoEnabled(true);
         WatchNextGates.setSuggestionsSectionContinuation(true);
 
-        // تسخين بوابة PO token بعد 4 ثواني (نفس الـfallback بتاع الأصل من غير انتظار أول فريم/فتح)
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            try {
-                VideoInfoService.warmUpPoTokenGate();
-            } catch (Throwable ignored) {
-            }
-        }, 4_000L);
+        // (v1995) تسخين بوابة PO token كان بيقع بعد 4 ثواني بالظبط من فتح التطبيق — يعني غالبًا وسط لمس المستخدم
+        // للرئيسية — وبناء محرك الـBotGuard بيقعد على المين ثريد ~891ms (من لوج علي). بقى بيتنادى من تسخين صفحة
+        // يوتيوب في وقت فاضي (Main: prewarm_tabs) بدل مؤقّت أعمى هنا. مفيش تسخين على التلفزيون زي ما كان.
 
         startConnectionPoolEviction(app);
 
