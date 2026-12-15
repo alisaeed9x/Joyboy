@@ -2120,7 +2120,15 @@ class MainActivity : Activity() {
         if (!fromPlayer && !tvShellOn && !DeviceUi.isTv(this)) { moveTaskToBack(true); return }   // (v973) Main هي الجذر: من غير finish عشان متكشفش تبويب شغّال تحتها (متصفح/ملفات/يوتيوب)
         super.onBackPressed()
     }
-    override fun startActivity(i: Intent?) { super.startActivity(i); try { if (tvShellOn) { NavAnim.take(this); overridePendingTransition(0, 0) } else if (i?.getBooleanExtra("handoff", false) == true) { NavAnim.take(this); overridePendingTransition(0, 0) } else if (!NavAnim.take(this)) overridePendingTransition(R.anim.page_in_left, R.anim.act_stay)   // (v2013 — بطلب علي) نفس حركة صفحة الميديا (alpha + ١٢dp) بدل انزلاق الشاشة الكامل } catch (e: Exception) { LogStore.err("Main:720", e) } }
+    override fun startActivity(i: Intent?) {
+        super.startActivity(i)
+        try {
+            if (tvShellOn) { NavAnim.take(this); overridePendingTransition(0, 0) }
+            else if (i?.getBooleanExtra("handoff", false) == true) { NavAnim.take(this); overridePendingTransition(0, 0) }
+            // (v2013 — بطلب علي) نفس حركة صفحة الميديا (alpha + ١٢dp) بدل انزلاق الشاشة الكامل R.anim.act_enter
+            else if (!NavAnim.take(this)) overridePendingTransition(R.anim.page_in_left, R.anim.act_stay)
+        } catch (e: Exception) { LogStore.err("Main:720", e) }
+    }
     override fun finish() { super.finish(); try { if (fromPlayer || tvShellOn) overridePendingTransition(0, 0) else overridePendingTransition(R.anim.act_stay, R.anim.act_exit) } catch (e: Exception) { LogStore.err("Main:721", e) } }
 }
 
