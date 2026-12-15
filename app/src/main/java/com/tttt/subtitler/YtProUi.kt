@@ -1409,6 +1409,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     /** (v472) تسخين استباقي: لما القايمة تقف نجيب روابط أول فيديوهين ظاهرين (خفيف) ونحمّل صور اللي جاي — الفتح بعدها شبه فوري */
+    private val warmed = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())   // (v2026) اللي اتسخن خلاص
+    @Volatile private var warmBusy = 0   // (v2026) كام فيديو بيتسخن دلوقتي — مايتعداش ٤
     private fun prewarmVisible() {
         try {
             if (!Cfg.bool("yt_prewarm", true)) return
@@ -1416,8 +1418,18 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (watch.isOpen || chan.isOpen || st.vid != null) return
             val l = st.list(); if (l.isEmpty()) return
             val f = lv.firstVisiblePosition.coerceAtLeast(0)
+            // (v2026 — بطلب علي) التسخين مايتكررش لنفس الفيديو ومايتكدّسش: كان بيتبعت ٤ فيديوهات مع كل
+            // توقّف سكرول حتى لو اتسخنوا قبل كده، فالطلبات كانت بتتزاحم على المحرك (١.٩-٢.٩ ثانية للطلب).
+            if (warmBusy >= 4) return
             var n = 0
-            for (i in f until minOf(l.size, f + 7)) { val x = l[i]; if (x.kind == 0 && x.id.length == 11) { YtFast.warm(x.id); if (++n >= 4) break } }   // (v1856 — بند ١٤) بنسخّن أول ٤ فيديوهات عشان المشغّل يفتح فورًا
+            for (i in f until minOf(l.size, f + 7)) {
+                val x = l[i]
+                if (x.kind == 0 && x.id.length == 11 && warmed.add(x.id)) {
+                    warmBusy++
+                    try { YtFast.warm(x.id) } finally { warmBusy-- }
+                    if (++n >= 4) break
+                }
+            }
             val sw = act.resources.displayMetrics.widthPixels
             for (i in (f + 3) until minOf(l.size, f + 9)) { val t = l[i].thumb; if (t.isNotBlank()) Glide.with(act).load(t).centerCrop().dontAnimate().override(sw, sw * 9 / 16).preload() }
         } catch (_: Throwable) {}

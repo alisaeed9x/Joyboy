@@ -271,7 +271,17 @@ object YtAccount {
         chans.addAll(r.items.filter { it.kind == 1 })
         var nx = r.next; var pages = 0
         while (nx != null && pages++ < 40) { r = listMore(nx); chans.addAll(r.items.filter { it.kind == 1 }); nx = r.next }
-        LogStore.add("🔎 قنوات الحساب: عناصر=" + r.items.size + " قنوات=" + chans.size)   // (v1479) تشخيص: رد القنوات فاضي ولا الفلتر شالهم
+        // (v2026 — عطل علي: قايمة الاشتراكات ناقصة) المحرك بيرجّع جروب **فاضي مش null** من مسار TV،
+        // فـ`getSubscribedChannelsTV() ?: getSubscribedChannelsWeb()` مابيجربش مسار الويب خالص، وبناخد صفر عناصر.
+        // قبل ما نرجع لتجميع القنوات من الفيد (ناقص بطبيعته)، بنجرب تبويب «الأحدث» اللي بيستخدم استعلام تاني.
+        var path = "main"
+        if (chans.isEmpty()) {
+            try {
+                val r2 = resOf(cs().getSubscribedChannelsByNewContent())
+                if (r2.items.isNotEmpty()) { r = r2; chans.addAll(r2.items.filter { it.kind == 1 }); path = "newContent" }
+            } catch (e: Throwable) { LogStore.add("⚠ قنوات الحساب (الأحدث) فشلت: " + (e.message ?: e.javaClass.simpleName).take(80)) }
+        }
+        LogStore.add("🔎 قنوات الحساب: عناصر=" + r.items.size + " قنوات=" + chans.size + " · مسار=" + path)   // (v1479) تشخيص: رد القنوات فاضي ولا الفلتر شالهم
         if (chans.isEmpty()) {   // (v1479) رد القنوات فاضي والفيد شغال: نجمّع القنوات من فيد الاشتراكات (ناقصة: اللي ليها فيديوهات في الصفحات الأولى بس)
             chans.addAll(feedChannels())
             if (chans.isNotEmpty()) LogStore.add("🩹 قايمة القنوات فاضية — اتجمّع " + chans.size + " قناة من فيد الاشتراكات (مش كاملة)")
