@@ -1020,7 +1020,6 @@ class MainActivity : Activity() {
             return
         }
         setContentView(frame)
-        RotateHint.attach(this)   // (v823) زرار «لفّ الشاشة» لما اتجاه التليفون يخالف اتجاه التطبيق
         // (v1112) نداء SplashArt.show اتشال من واجهة الموبايل — السبلاش للتلفزيون بس (TvHome)
         try { LogStore.add("⏱ Main.onCreate = " + (android.os.SystemClock.uptimeMillis() - t0Boot) + "ms") } catch (_: Throwable) {}
         // (v1954 — طلب علي) تجهيز مسبق في الخلفية: المتصفح (Prewarm) + يوتيوب (الواجهة والصفحة الرئيسية بتتبني وهي مخفية)

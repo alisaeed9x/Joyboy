@@ -43,9 +43,6 @@ Lcom/tttt/subtitler/UiWatchdog;
 HSPLcom/tttt/subtitler/Strict;->**(**)**
 HSPLcom/tttt/subtitler/Strict$**;->**(**)**
 Lcom/tttt/subtitler/Strict;
-HSPLcom/tttt/subtitler/RotateHint;->**(**)**
-HSPLcom/tttt/subtitler/RotateHint$**;->**(**)**
-Lcom/tttt/subtitler/RotateHint;
 HSPLcom/tttt/subtitler/LaunchSplashActivity;->**(**)**
 HSPLcom/tttt/subtitler/LaunchSplashActivity$**;->**(**)**
 Lcom/tttt/subtitler/LaunchSplashActivity;

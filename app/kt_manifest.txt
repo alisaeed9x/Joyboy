@@ -258,7 +258,6 @@ com/tttt/subtitler/RemoteRouter.kt
 com/tttt/subtitler/RemoteService.kt
 com/tttt/subtitler/ResumeAsk.kt
 com/tttt/subtitler/ReverseQuiz.kt
-com/tttt/subtitler/RotateHint.kt
 com/tttt/subtitler/SavedLines.kt
 com/tttt/subtitler/SeekFilmstrip.kt
 com/tttt/subtitler/SendToTv.kt
