@@ -8484,11 +8484,18 @@ open class PlayerActivity : Activity(), Host {
                     vidW = v.width; vidH = v.height; videoBox.post { applyFit(sv, videoBox) }
                     if (hlsH == 0 && qOpts.getOrNull(qCur) == null) setQualLabel(0)
                     // الفيديو يفتح على شكله الحقيقي: طولي → رأسي، عريض → أفقي (مرة واحدة، ومالهاش دعوة لو إنت بدّلت بإيدك)
-                    if (!userRot && !autoRotDone && !pipNow() && !ytPage) {
+                    if (!userRot && !autoRotDone && !pipNow()) {
                         autoRotDone = true
                         val wantLand = v.width >= v.height
-                        val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this@PlayerActivity))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        // (v2008 — إصلاح دوران يوتيوب) وضع «صفحة يوتيوب» كان مستثنى من الدوران التلقائي خالص،
+                        // فأي فيديو 16:9 كان بيفضل طولي والفيديو محبوس في شريط في النص. بقى الفيديو العريض بيفتح
+                        // شاشة كاملة أفقية (نفس مسار زرار ⛶ بالظبط)، والشورتس الطولي بيفضل زي ما هو.
+                        if (ytPage) {
+                            if (wantLand) enterPageFull()
+                        } else {
+                            val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                            if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this@PlayerActivity))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        }
                     }
                 }
             }
