@@ -14,8 +14,9 @@
     </style>
     <!-- (v922) ثيم MainActivity سادة: من غير صورة سبلاش (لا نافذة ولا سبلاش النظام) -->
     <style name="AppMainPlain" parent="AppSplash">
-        <item name="android:windowBackground">@drawable/splash_window</item>
-        <item name="android:windowSplashScreenBackground">@color/splash_bg</item>
+        <!-- (v2011 — إصلاح الفريم الأبيض) نفس سبب values/: splash_bg أبيض نهاري -->
+        <item name="android:windowBackground">@drawable/splash_window_joy</item>
+        <item name="android:windowSplashScreenBackground">@color/joy_splash_bg</item>
     </style>
     <!-- (v1123) ثيم المشغّل: سبلاش النظام أسود وفاضي ومن غير مدة -->
     <style name="AppPlayer" parent="Theme.NewTube">

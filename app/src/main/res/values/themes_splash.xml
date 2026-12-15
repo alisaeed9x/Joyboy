@@ -11,7 +11,9 @@
     </style>
     <!-- (v922) ثيم MainActivity: نافذة سادة (لون الثيم) بدل صورة السبلاش — الدخول من شريط MeeTube/المتصفح/الملفات بقى ينقل على طول من غير ما تظهر صورة (اللانشر بقى MeeTube) -->
     <style name="AppMainPlain" parent="AppSplash">
-        <item name="android:windowBackground">@drawable/splash_window</item>
+        <!-- (v2011 — إصلاح الفريم الأبيض) كانت @drawable/splash_window = أبيض (#FFFFFFFF) في الوضع النهاري،
+             فأول ما MainActivity تفتح النافذة كانت بتترسم بيضا لحد أول فريم حقيقي (ثواني على الأجهزة البطيئة). -->
+        <item name="android:windowBackground">@drawable/splash_window_joy</item>
     </style>
     <!-- (v1123) ثيم المشغّل: نافذة سودا من أول لحظة (كان بياخد ثيم التطبيق فيبان وميض/لون تاني قبل أول فريم وقت الدخول للشاشة الكاملة) -->
     <style name="AppPlayer" parent="Theme.NewTube">

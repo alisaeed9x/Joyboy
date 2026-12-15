@@ -722,6 +722,7 @@ class LibraryUi(
     /** (v1884 — بطلب علي) مفيش شاشة لودينج: الفحص بيشتغل في الخلفية والقايمة اللي على الشاشة تفضل زي ما هي،
      *  والجديد/المتشال بيظهر لما النتيجة توصل. لو لسه مفيش أي حاجة معروضة بنعرض القايمة فاضية بحالة عادية. */
     fun showScanning() {
+        scanning = true
         if (mode != "ready") { mode = "ready"; render() }
         if (all.isEmpty()) {
             try { subTv.text = "⏳ بفحص التخزين في الخلفية…" } catch (_: Throwable) {}
@@ -729,8 +730,18 @@ class LibraryUi(
         }
     }
     fun showNoPermission() { mode = "perm"; render() }
+    /** (v2011) فحص شغّال دلوقتي — بنستخدمه عشان الشاشة تعرض سكلتون بدل «مفيش فيديوهات» */
+    private var scanning = false
     fun showVideos(list: List<VideoItem>) {
+        scanning = false
         skelHide()   // (v1993) النتيجة وصلت
+        // (v2011 — إصلاح «القايمة بتفضى وفيها 275») الفحص الخلفي كان بيرجّع قايمة فاضية في لحظة معيّنة
+        // (ميديا ستور مشغول/صلاحية) فبنمسح اللي معروض ونعرض حالة «مفيش فيديوهات»، وبعدها النتيجة الحقيقية ترجّعهم
+        // ويطلع بادج «275 فيديو جديد». القاعدة الجديدة: نتيجة فاضية **مش** بتمسح قايمة مليانة إلا لو إنت اللي طلبت الفحص.
+        if (list.isEmpty() && all.isNotEmpty() && !userRefresh) {
+            LogStore.add("⚠ فحص رجع فاضي وفضلنا على القايمة الحالية (" + all.size + " عنصر)")
+            return
+        }
         val fp = fingerprint(list)
         // (v468) نفس المحتوى بالظبط (كاش/فحص تلقائي): لا diff ولا render — من غير وميض ولا فقدان مكان السكرول ولا توست مكرر
         if (mode == "ready" && !userRefresh && fp == contentFp) { all = list; return }
@@ -936,7 +947,11 @@ class LibraryUi(
         when (mode) {
             "perm" -> { setState(false, if (audio) "محتاج إذن الوصول لملفات الصوت عشان أعرض الموسيقى اللي على الجهاز." else "محتاج إذن الوصول للفيديوهات عشان أعرض فولدرات الجهاز.", "السماح بالوصول"); return }
         }
-        if (all.isEmpty()) { emptyTv.visibility = View.GONE; setState(false, if (audio) "مفيش ملفات صوت اتلاقت على الجهاز.\nلو أغانيك موجودة دوس 🔄 للفحص من جديد." else "مفيش فيديوهات اتلاقت على الجهاز.\nلو فيديوهاتك موجودة دوس 🔄 للفحص من جديد، أو افتح فيديو من 📂.", null); return }
+        if (all.isEmpty()) {
+            // (v2011) فحص شغّال: سكلتون بدل حالة «مفيش فيديوهات» الكاذبة
+            if (scanning) { emptyTv.visibility = View.GONE; stateBox.visibility = View.GONE; bodyHost?.visibility = View.VISIBLE; listV.visibility = View.VISIBLE; skelShow(); return }
+            emptyTv.visibility = View.GONE; setState(false, if (audio) "مفيش ملفات صوت اتلاقت على الجهاز.\nلو أغانيك موجودة دوس 🔄 للفحص من جديد." else "مفيش فيديوهات اتلاقت على الجهاز.\nلو فيديوهاتك موجودة دوس 🔄 للفحص من جديد، أو افتح فيديو من 📂.", null); return
+        }
         val src = if (inHidden) all.filter { isHidden(it) } + HideBox.items(act).filter { hb -> all.none { it.videoId == hb.videoId } } else visible()   // (v1314) المخفي = المنطقي (القديم) + المنقولين فعليًا لفولدر الإخفاء
         val cf = curFolder
         val inWeb = !inHidden && query.isEmpty() && cf == WEB_KEY
