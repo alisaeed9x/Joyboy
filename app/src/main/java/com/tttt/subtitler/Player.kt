@@ -2499,6 +2499,8 @@ open class PlayerActivity : Activity(), Host {
     lateinit var svRef: android.view.SurfaceView
     @Volatile var visNow = 0.0
     var vidW = 0; var vidH = 0
+    /** (v2013 — عطل علي) ⛶ اتضغط والحجم لسه مجهول: أول ما الحجم يوصل بنكمّل الدوران بدل ما القرار يضيع */
+    @Volatile private var fullWaitSize = false
     lateinit var listView: ListView
     lateinit var counters: TextView
     lateinit var adapter: BaseAdapter
@@ -8484,6 +8486,16 @@ open class PlayerActivity : Activity(), Host {
                     vidW = v.width; vidH = v.height; videoBox.post { applyFit(sv, videoBox) }
                     if (hlsH == 0 && qOpts.getOrNull(qCur) == null) setQualLabel(0)
                     // الفيديو يفتح على شكله الحقيقي: طولي → رأسي، عريض → أفقي (مرة واحدة، ومالهاش دعوة لو إنت بدّلت بإيدك)
+                    // (v2013 — عطل علي: «بضغط الشاشة الكاملة بسرعة الفيديو بيفضل بورتريه») لو ⛶ اتضغط قبل وصول الحجم،
+                    // enterPageFull ماكانش يعرف إن الفيديو عريض ففتح صفحة كاملة بورتريه وبيحط userRot=true، فالبلوك اللي تحت
+                    // (المشروط بـ !userRot) ماكانش بيصحّح. دلوقتي الحجم اللي يوصل بعد كده بيكمّل الدوران.
+                    if (fullWaitSize) {
+                        fullWaitSize = false
+                        if (v.width >= v.height && resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+                            pageFullP = false
+                            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        }
+                    }
                     if (!userRot && !autoRotDone && !pipNow()) {
                         autoRotDone = true
                         val wantLand = v.width >= v.height
@@ -9621,7 +9633,8 @@ open class PlayerActivity : Activity(), Host {
     private fun enterPageFull() {
         if (fullMode) return
         userRot = true
-        val wide = vidW > 0 && vidH > 0 && vidW >= vidH   // (v1854) حجم مجهول ≠ «عريض»: شورتس بورتريه كان بيلف لاندسكيب
+        val known = vidW > 0 && vidH > 0
+        val wide = known && vidW >= vidH   // (v1854) حجم مجهول ≠ «عريض»: شورتس بورتريه كان بيلف لاندسكيب
         val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (wide && !isLand) {
             pageFullP = false
@@ -9629,6 +9642,7 @@ open class PlayerActivity : Activity(), Host {
         } else {
             pageFullP = true
             applyFull(true)
+            if (!known) fullWaitSize = true   // (v2013) الحجم مجهول: نسيب العلم شغّال لحد ما onVideoSizeChanged يجي
         }
     }
 

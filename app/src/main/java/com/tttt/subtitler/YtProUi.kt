@@ -818,9 +818,17 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     /** (v575) تلفزيون: الرئيسية مالهاش صفحة تالية في يوتيوب نفسها — فبنولّد دفعة جديدة (اشتراكات عشوائية + مقترحات) في كل مرة توصل لآخر الصفحة، من غير توقف */
-    private fun homeFirst(r: YtRes, hh: List<NpItem>, ss: List<NpItem>): Pair<YtRes, ((Page) -> YtRes)?> =
-        if (!DeviceUi.isTv(act)) Pair(r, null)
-        else Pair(YtRes(r.items, Page("ytp:home:more")), { _: Page -> val m = YtNp.homeMore(hh, ss); YtRes(m.items, Page("ytp:home:more")) })
+    private fun homeFirst(r: YtRes, hh: List<NpItem>, ss: List<NpItem>): Pair<YtRes, ((Page) -> YtRes)?> {
+        // (v2013 — عطل علي: «الرئيسية بتقف بعد ٤٠-٥٠ فيديو») كان الموبايل بيرجع more = null، وloadMore() بتبدأ بـ
+        // `st.mf() ?: return` فماكانش فيه تحميل تالي خالص — القايمة كانت بتقف عند أول صفحة من المحرك (٤٠-٥٠ فيديو).
+        if (DeviceUi.isTv(act)) return Pair(YtRes(r.items, Page("ytp:home:more")), { _: Page -> val m = YtNp.homeMore(hh, ss); YtRes(m.items, Page("ytp:home:more")) })
+        val more: (Page) -> YtRes = { p ->
+            val x = try { YtMtFeed.more(p, hh) } catch (_: Throwable) { YtRes(emptyList(), null) }
+            // مشي المحرك خلص أو المفتاح مش معروف: نكمّل من مسار الاحتياط بدل ما نوقف
+            if (x.items.isNotEmpty()) x else { val m = YtNp.homeMore(hh, ss); YtRes(m.items, Page("ytp:home:more")) }
+        }
+        return Pair(YtRes(r.items, r.next ?: Page("ytp:home:more")), more)
+    }
 
     // ───────── تنقّل ─────────
     private fun openTab(i: Int) {
