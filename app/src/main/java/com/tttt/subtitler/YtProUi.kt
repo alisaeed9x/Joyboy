@@ -1754,7 +1754,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val st = cur ?: return; val nx = st.nxt() ?: return; val mf = st.mf() ?: return
         if (loadingMore) return
         loadingMore = true
-        try { adapter.setLoading(true) } catch (_: Throwable) {}
+        try { adapter.loadRow(true) } catch (_: Throwable) {}
         val inC = st.cMode
         Thread {
             try {
@@ -1770,9 +1770,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                         if (DeviceUi.isTv(act) && !inC && st.next != null && st.list().size == before && moreEmpty++ < 8) h.postDelayed({ if (cur === st) loadMore() }, 400L) else if (st.list().size != before) moreEmpty = 0
                     }
                     loadingMore = false
-                    try { adapter.setLoading(false) } catch (_: Throwable) {}
+                    try { adapter.loadRow(false) } catch (_: Throwable) {}
                 }
-            } catch (_: Throwable) { act.runOnUiThread { if (inC) st.cn = null else if (!DeviceUi.isTv(act)) st.next = null; loadingMore = false; try { adapter.setLoading(false) } catch (_: Throwable) {} } }   // (v575) تلفزيون: فشل مؤقت ما يوقفش التحميل — بيتعاد مع السكرول الجاي
+            } catch (_: Throwable) { act.runOnUiThread { if (inC) st.cn = null else if (!DeviceUi.isTv(act)) st.next = null; loadingMore = false; try { adapter.loadRow(false) } catch (_: Throwable) {} } }   // (v575) تلفزيون: فشل مؤقت ما يوقفش التحميل — بيتعاد مع السكرول الجاي
         }.start()
     }
 
@@ -2549,7 +2549,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         fun clear() { items = emptyList(); notifyDataSetChanged() }
         /** (v2016 — بطلب علي) صف «جاري تحميل فيديوهات أخرى» تحت القايمة وقت جلب الصفحة اللي بعدها */
         var loading = false
-        fun setLoading(on: Boolean) { if (loading != on) { loading = on; notifyDataSetChanged() } }
+        // (v2016b) الاسم ماينفعش يكون setLoading: الخاصية loading بتولّد setLoading(Z)V وبيحصل تعارض JVM
+        fun loadRow(on: Boolean) { if (loading != on) { loading = on; notifyDataSetChanged() } }
         private fun rows() = if (grid) (items.size + 1) / 2 else items.size
         override fun getCount() = rows() + if (loading && items.isNotEmpty()) 1 else 0
         override fun getItem(p: Int): NpItem = if (grid) items[(p.coerceAtMost(rows() - 1)) * 2] else items[p.coerceAtMost(items.size - 1)]
