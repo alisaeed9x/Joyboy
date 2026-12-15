@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (v2002) دخول النافذة المنبثقة الموحّد: فيد + تكبير من 0.94 (180ms) -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:anim/decelerate_interpolator">
+    <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="180"/>
+    <scale android:fromXScale="0.94" android:toXScale="1" android:fromYScale="0.94" android:toYScale="1" android:pivotX="50%" android:pivotY="50%" android:duration="180"/>
+</set>

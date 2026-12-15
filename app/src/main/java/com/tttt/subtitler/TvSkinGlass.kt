@@ -118,6 +118,7 @@ object TvSkinGlass : TvSkin {
         val a = h.activity; val ui = h.ui; val pal = TvPalette(h.theme)
         val dm = a.resources.displayMetrics
         val dlg = Dialog(a)
+        Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val vids = VideoLib.sortVideos(f.videos, Cfg.str("tv_vid_sort", VideoLib.SORT_NEW))
         // (v642) بعد حذف/إعادة تسمية/شيل من السجل: اقفل النافذة وافتحها تاني بالبيانات الجديدة
@@ -246,6 +247,7 @@ object TvSkinGlass : TvSkin {
     private fun settingsPanel(h: TvSkinHost) {
         val a = h.activity; val ui = h.ui; val pal = TvPalette(h.theme)
         val dlg = Dialog(a)
+        Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val rows = listOf(
             "🧩 السكنات والسمات" to TvPage.LAYOUT, "🔔 الإشعارات" to TvPage.NOTIFICATIONS,

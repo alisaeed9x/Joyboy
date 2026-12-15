@@ -87,6 +87,7 @@ object TvSkinHub : TvSkin {
     private fun quickPanel(h: TvSkinHost) {
         val a = h.activity; val ui = h.ui; val pal = TvPalette(h.theme)
         val dlg = Dialog(a)
+        Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val rows = listOf(
             "🧩 السكنات والسمات" to TvPage.LAYOUT,

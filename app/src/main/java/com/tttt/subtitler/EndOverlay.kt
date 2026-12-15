@@ -91,6 +91,7 @@ object EndOverlay {
                 content = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; addView(starRow); addView(row, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(8); gravity = Gravity.CENTER_HORIZONTAL }) }
             }
             val d = Dialog(a)
+            Glass.unify(d)   // (v2002)
             d.requestWindowFeature(Window.FEATURE_NO_TITLE)
             d.setContentView(content)
             d.window?.apply {

@@ -39,6 +39,7 @@ object YtCodeLogin {
     fun show(act: Activity, ui: Ui, th: Theme, onDone: (Boolean) -> Unit = {}) {
         try { MtYt.ensureBoot() } catch (e: Throwable) { LogStore.err("YtCodeLogin:boot", e) }
         val d = Dialog(act)
+        Glass.unify(d)   // (v2002)
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         var disp: Disposable? = null
         var finished = false

@@ -1562,6 +1562,7 @@ class LibraryUi(
         card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2) })
 
         val dlg = android.app.Dialog(act)
+        Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         dlg.setContentView(card)
         dlg.setCanceledOnTouchOutside(true)

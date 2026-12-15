@@ -59,6 +59,9 @@ object Glass {
         }
     }
 
+    /** (v2002) أي Dialog عادي بياخد نفس حركة دخول/خروج النوافذ الموحّدة (JoyPopupAnim) */
+    fun unify(d: Dialog) { try { d.window?.setWindowAnimations(R.style.JoyPopupAnim) } catch (_: Throwable) {} }
+
     /** (v2000) تعتيم بس — من غير بلور للخلفية (طلب علي: كل حاجة من غير بلور) */
     fun styleWindow(d: Dialog, windowBlur: Boolean = true) {
         val w = d.window ?: return

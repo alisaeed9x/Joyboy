@@ -16,6 +16,7 @@ object LangPicker {
     fun show(a: Activity, title: String, current: String, cancelable: Boolean, onPick: (String) -> Unit) {
         val th = Themes.current(); val ui = Ui(a, th)
         val dlg = Dialog(a)
+        Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val root = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR

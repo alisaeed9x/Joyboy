@@ -985,6 +985,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v639) لوحة Aa⏱ بتبويبين: 🔤 الشكل (حجم/توقيت/خط/خلفية) · ✨ الذكاء (لهجات/أسلوب/أدوات/شخصيات). يمين/شمال بيبدّل التبويب، ودوسة واحدة على أي أداة بتشغّلها */
     private fun tvSubDialog(startTab: Int = 0) {
         val d = android.app.Dialog(this)
+        Glass.unify(d)   // (v2002)
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -3687,6 +3688,7 @@ open class PlayerActivity : Activity(), Host {
     private class ShBtn(val t: String, val fill: Int, val f: () -> Unit)
     private fun shDialog(maxDp: Int = 330, onCancel: () -> Unit = {}, build: (LinearLayout, () -> Unit) -> Unit): android.app.Dialog {
         val dlg = android.app.Dialog(this)
+        Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -7212,6 +7214,7 @@ open class PlayerActivity : Activity(), Host {
         fun openTasksDialog() {
             val tu = TasksUi(this, ui, th)
             val dlg = android.app.Dialog(this)
+            Glass.unify(dlg)   // (v2002)
             dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
             box.addView(ui.button("✕ إغلاق") { dlg.dismiss() }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(8), ui.dp(12), 0) })

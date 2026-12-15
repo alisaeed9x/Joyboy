@@ -233,6 +233,7 @@ object PlayerPad {
             // ── ورقة سفلية عامة: sheet(عنوان) { جسم, إعادة بناء, إغلاق -> ... } ──
             fun sheet(title: String, fill: (LinearLayout, () -> Unit, () -> Unit) -> Unit) {
                 val sd = Dialog(act)
+                Glass.unify(sd)   // (v2002)
                 sd.requestWindowFeature(Window.FEATURE_NO_TITLE)
                 val panel = LinearLayout(act).apply {
                     orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL

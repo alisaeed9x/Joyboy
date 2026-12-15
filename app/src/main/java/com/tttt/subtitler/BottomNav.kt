@@ -190,6 +190,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
 
     private fun moreSheet(act: Activity) {
         val d = android.app.Dialog(act)
+        Glass.unify(d)   // (v2002)
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val cols = if (rail || act.resources.displayMetrics.widthPixels >= ui.dp(600)) 5 else if (Design.isNew()) 3 else 4   // (v991) كانت 4/3 · (v1225) الجديد 3 في الصف
         val glass = MtGlass.on()

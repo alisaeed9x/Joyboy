@@ -58,6 +58,7 @@
             <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">0</item>
             <!-- (v1903) اللودر بقى شكل واحد: حلقة نقط ويندوز 8.1. أشكال لودر MeeTube (avd_*) اتشالت. -->
             <item name="meetubeLoader">@drawable/joy_ring_loader</item>
+            <item name="android:popupMenuStyle">@style/JoyPopupMenu</item>   <!-- (v2002) قوايم PopupMenu بنفس حركة النوافذ -->
             <item name="android:progressBarStyle">@style/Widget.MeeTube.Loader</item>
             <item name="android:progressBarStyleLarge">@style/Widget.MeeTube.Loader.Large</item>
             <item name="android:progressBarStyleSmall">@style/Widget.MeeTube.Loader.Small</item>

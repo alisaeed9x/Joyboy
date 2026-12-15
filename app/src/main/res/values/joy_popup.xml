@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- (v2002 — طلب علي) نوع واحد لكل النوافذ المنبثقة: نفس حركة الدخول والخروج -->
+    <style name="JoyPopupAnim">
+        <item name="android:windowEnterAnimation">@anim/joy_popup_enter</item>
+        <item name="android:windowExitAnimation">@anim/joy_popup_exit</item>
+    </style>
+    <style name="JoyPopupMenu" parent="@android:style/Widget.Material.PopupMenu">
+        <item name="android:popupAnimationStyle">@style/JoyPopupAnim</item>
+    </style>
+</resources>
