@@ -876,7 +876,9 @@ class MainActivity : Activity() {
                 // (v1990 — تصميم علي) الانتقال بيبدأ في نفس فريم الدوسة: الصفحة الجديدة alpha 0 + إزاحة 12dp في اتجاه الحركة،
                 // والخارجة alpha 1→0 بس من غير حركة. الشغل التقيل (بناء/تحديث) بيقع بعد كده تحت الحركة، والسكلتون بيغطي انتظار الداتا.
                 val animOn = Cfg.bool("anim_tabs", true) && !Cfg.bool("reduce_motion", false)   // (v1409) تقليل الحركة بيقفل الانتقالات
-                val side = if (NavAnim.pos(i) > NavAnim.pos(prevTab)) -1 else 1
+                // (v2016 — بطلب علي: «الحركة بتختلف حسب الاتجاه») التبويبات الداخلية كانت بتدخل من يمين أو شمال حسب
+                // اتجاه التنقّل. بقى اتجاه واحد ثابت زي حركة صفحة الميديا، فمفيش اختلاف بين يوتيوب ← متصفح ورجوعه.
+                val side = -1
                 val pageOf: (Int) -> View? = { t -> when (t) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; else -> tasksUi.root } }
                 val target: View? = if (prevTab != i) pageOf(i) else null
                 fun vis(v: View?, on: Boolean) { if (v != null && !(animOn && v === prevView)) v.visibility = if (on) View.VISIBLE else View.INVISIBLE }

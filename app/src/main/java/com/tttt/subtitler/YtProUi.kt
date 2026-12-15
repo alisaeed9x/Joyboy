@@ -1754,6 +1754,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val st = cur ?: return; val nx = st.nxt() ?: return; val mf = st.mf() ?: return
         if (loadingMore) return
         loadingMore = true
+        try { adapter.setLoading(true) } catch (_: Throwable) {}
         val inC = st.cMode
         Thread {
             try {
@@ -1769,8 +1770,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                         if (DeviceUi.isTv(act) && !inC && st.next != null && st.list().size == before && moreEmpty++ < 8) h.postDelayed({ if (cur === st) loadMore() }, 400L) else if (st.list().size != before) moreEmpty = 0
                     }
                     loadingMore = false
+                    try { adapter.setLoading(false) } catch (_: Throwable) {}
                 }
-            } catch (_: Throwable) { act.runOnUiThread { if (inC) st.cn = null else if (!DeviceUi.isTv(act)) st.next = null; loadingMore = false } }   // (v575) تلفزيون: فشل مؤقت ما يوقفش التحميل — بيتعاد مع السكرول الجاي
+            } catch (_: Throwable) { act.runOnUiThread { if (inC) st.cn = null else if (!DeviceUi.isTv(act)) st.next = null; loadingMore = false; try { adapter.setLoading(false) } catch (_: Throwable) {} } }   // (v575) تلفزيون: فشل مؤقت ما يوقفش التحميل — بيتعاد مع السكرول الجاي
         }.start()
     }
 
@@ -2545,11 +2547,15 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         var cards = false  // (v397) كروت يوتيوب
         fun set(l: List<NpItem>) { items = l; notifyDataSetChanged() }
         fun clear() { items = emptyList(); notifyDataSetChanged() }
-        override fun getCount() = if (grid) (items.size + 1) / 2 else items.size
-        override fun getItem(p: Int) = if (grid) items[p * 2] else items[p]
+        /** (v2016 — بطلب علي) صف «جاري تحميل فيديوهات أخرى» تحت القايمة وقت جلب الصفحة اللي بعدها */
+        var loading = false
+        fun setLoading(on: Boolean) { if (loading != on) { loading = on; notifyDataSetChanged() } }
+        private fun rows() = if (grid) (items.size + 1) / 2 else items.size
+        override fun getCount() = rows() + if (loading && items.isNotEmpty()) 1 else 0
+        override fun getItem(p: Int): NpItem = if (grid) items[(p.coerceAtMost(rows() - 1)) * 2] else items[p.coerceAtMost(items.size - 1)]
         override fun getItemId(p: Int) = p.toLong()
-        override fun getViewTypeCount() = 6
-        override fun getItemViewType(p: Int): Int = if (grid) 1 else when (items[p].kind) { 5 -> 3; 6 -> 4; 7 -> 5; else -> if (cards && items[p].kind == 0 && items[p].id != "act") 2 else 0 }
+        override fun getViewTypeCount() = 7
+        override fun getItemViewType(p: Int): Int = if (p >= rows() && loading) 6 else if (grid) 1 else when (items[p].kind) { 5 -> 3; 6 -> 4; 7 -> 5; else -> if (cards && items[p].kind == 0 && items[p].id != "act") 2 else 0 }
         /** (v1291) كارت الحساب في صفحة «أنت» (kind 7): أفاتار + اسم + إيميل + زراير (مزامنة/خروج أو دخول) */
         private inner class YHdrHold(val av: android.widget.TextView, val avImg: ImageView, val name: android.widget.TextView, val sub: android.widget.TextView, val chip1: android.widget.TextView, val chip2: android.widget.TextView)
         private fun youHeaderView(p: Int, cv: View?): View {
@@ -2782,6 +2788,14 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             return v
         }
         override fun getView(p: Int, cv: View?, parent: ViewGroup?): View {
+            // (v2016) صف التحميل — بيتعاد استخدامه زي باقي الصفوف، مفيش views جديدة مع كل سكرول
+            if (p >= rows() && loading) {
+                val tv = (cv as? android.widget.TextView) ?: ui.text("", 13f, YtSkin.sub, true).apply {
+                    gravity = Gravity.CENTER; setPadding(0, ui.dp(18), 0, ui.dp(22))
+                }
+                tv.text = "⏳ جاري تحميل فيديوهات أخرى…"
+                return tv
+            }
             if (grid) return gridView(p, cv)
             if (items[p].kind == 5) return shelfView(p, cv)
             if (items[p].kind == 6) return youShelfView(p, cv)   // (v1291)
