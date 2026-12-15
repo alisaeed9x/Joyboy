@@ -316,6 +316,18 @@ internal object PoTokenProviderImpl : PoTokenProvider {
         webPoTokenVisitorData = null
         webPoTokenStreamingPot = null
     }
+
+    /**
+     * (v1997 — Joyboy) تحرير محرك الـBotGuard (الـWebView) فورًا عند ضغط الذاكرة.
+     * [resetCache] بتفضّي بيانات الزائر والتوكن بس ومابتلمسش الـWebView — والـWebView هو اللي بيمسك
+     * محرك كروم كامل في الذاكرة. دي بتقفله فعلًا على المين ثريد، وأول توكين جديد بيبني واحد تاني لوحده.
+     */
+    fun releaseGenerator() {
+        val g = synchronized(WebPoTokenGenLock) { webPoTokenGenerator.also { webPoTokenGenerator = null } }
+        resetCache()
+        if (g == null) return
+        Handler(Looper.getMainLooper()).post { try { g.close() } catch (_: Throwable) {} }
+    }
 }
 
 /**

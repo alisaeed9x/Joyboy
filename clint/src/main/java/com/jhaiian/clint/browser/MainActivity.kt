@@ -575,6 +575,12 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         onVideoPipModeChanged(isInPictureInPictureMode)
     }
 
+    // (v1997) رجعنا للمتصفح: التابات اللي اتقفلت وهو مش ظاهر بترجع زي ما كانت
+    override fun onStart() {
+        super.onStart()
+        unparkTabs()
+    }
+
     override fun onStop() {
         super.onStop()
         if (isInPictureInPictureMode || uiState.video.inPip) scheduleVideoPipDismissCheck()
@@ -585,6 +591,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         } else {
             saveTabs()
         }
+        parkInactiveTabs()   // (v1997) المتصفح مش ظاهر = نفك ذاكرة التابات الغير نشطة
     }
 
     override fun adjustWindowChrome(chrome: ThemeChrome): ThemeChrome {

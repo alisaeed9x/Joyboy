@@ -918,13 +918,8 @@ class MainActivity : Activity() {
                     // بس في وقت فاضي بعد ما الرئيسية ظهرت، ومش بيحصل خالص لو المستخدم مفتحش يوتيوب
                     try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.warmUpPoTokenGate() } catch (_: Throwable) {}
                     ensureYt()
-                    val y = ytUi?.root
-                    val w = dv.width; val h = dv.height
-                    if (y != null && w > 0 && h > 0 && y.width == 0) {
-                        y.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
-                            android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
-                        y.layout(0, 0, w, h)
-                    }
+                    // (v1997) بناء الشجرة بس — القياس والـlayout بكامل الشاشة اتشالوا: كانوا بيسحبوا صور الكروت
+                    // ويحجزوا ذاكرة زيادة، والمكسب بتاعهم كان بسيط. الصفحة بتتقاس طبيعي أول ما تظهر.
                 } catch (e: Throwable) { LogStore.err("Main:prewarmYt", e) }
             }; false } }, 2600L)
         }
@@ -1537,12 +1532,15 @@ class MainActivity : Activity() {
             // (v1987) نفس اللي بيعمله الـflavor الأصلي بتاع المحرك على ضغط الذاكرة: إفلات رنتايم V8
             // المحتفظ بيه (كان بيتحجز في MtEngine.boot ومحدش بيفلتّه أبدًا). آمن من أي خيط.
             try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.releaseSigRuntime() } catch (_: Throwable) {}
+            // (v1997) محرك الـBotGuard (WebView كامل) بيتقفل عند الضغط — resetCache لوحدها بتفضّي التوكن بس
+            try { com.liskovsoft.youtubeapi.app.YtMemoryBridge.releasePoToken() } catch (_: Throwable) {}
         }
     }
     override fun onLowMemory() {
         super.onLowMemory()
         try { com.bumptech.glide.Glide.get(applicationContext).clearMemory() } catch (_: Throwable) {}
         try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.releaseSigRuntime() } catch (_: Throwable) {}
+        try { com.liskovsoft.youtubeapi.app.YtMemoryBridge.releasePoToken() } catch (_: Throwable) {}
     }
     override fun onStop() { super.onStop(); stoppedAt = System.currentTimeMillis(); WebMute.pauseAll(); try { ytUi?.onPause() } catch (_: Throwable) {}; if (ytLoadLaunched) { ytLoadLaunched = false } }   // (v339) المشغّل ظهر فوقنا: شيل صفحة اللودينج
     // (v339) الأكتيفيتي بقت بتتحمّل الدوران بنفسها (من غير إعادة إنشاء) — كانت بتتعمل لها إعادة إنشاء لما المشغّل يلفّ الشاشة فنرجع للفيديوهات بدل يوتيوب

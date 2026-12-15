@@ -448,3 +448,67 @@ private fun MainActivity.closeTabAndSwitchTo(tab: BrowserTab, targetId: String):
     discardTab(tab)
     return activateTab(targetId)
 }
+
+// ===== (v1997 — طلب علي) تحرير تابات المتصفح وهو مش ظاهر =====
+/** تاب متوقف: بياناته + حالته (saveState) في الذاكرة، والـWebView بتاعه اتقفل وذاكرته اتحررت. */
+internal class ParkedTab(
+    val id: String, val url: String, val title: String, val index: Int,
+    val isIncognito: Boolean, val profileId: String, val groupId: String?,
+    val isPinned: Boolean, val shortcutId: String?, val lastActiveAt: Long,
+    val state: android.os.Bundle?
+)
+
+private val parkedTabs = java.util.WeakHashMap<MainActivity, MutableList<ParkedTab>>()
+
+/**
+ * المتصفح بقى مش ظاهر (فتح فيديو / رجع للتطبيق): كل تاب **غير النشط** بنحفظ حالته بـ`saveState`
+ * ونقفل الـWebView بتاعه — وكل WebView = محرك كروم كامل في الذاكرة. التاب النشط بيفضل عايش.
+ * الرجوع للمتصفح بيرجّع كل التابات زي ما كانت (نفس الصفحة والتاريخ) — [unparkTabs].
+ */
+internal fun MainActivity.parkInactiveTabs() {
+    try {
+        if (isInPictureInPictureMode) return
+        val live = tabManager.tabs
+        if (live.size <= 1) return
+        val list = parkedTabs.getOrPut(this) { mutableListOf() }
+        if (list.isNotEmpty()) return
+        val activeId = tabManager.activeTab?.id
+        val keep = ArrayList<BrowserTab>()
+        live.forEachIndexed { i, t ->
+            if (t.id == activeId || t.isRefreshLinkTab) { keep.add(t); return@forEachIndexed }
+            val b = android.os.Bundle()
+            try { t.webView.saveState(b) } catch (_: Throwable) {}
+            list.add(ParkedTab(t.id, t.restorableUrl ?: t.url, t.title, i, t.isIncognito, t.profileId, t.groupId, t.isPinned, t.shortcutId, t.lastActiveAt, b))
+            try { (t.webView.parent as? ViewGroup)?.removeView(t.webView) } catch (_: Throwable) {}
+            try { t.webView.stopLoading() } catch (_: Throwable) {}
+            try { t.webView.destroy() } catch (_: Throwable) {}
+        }
+        if (list.isEmpty()) return
+        live.clear(); live.addAll(keep)
+        tabManager.activeIndex = keep.indexOfFirst { it.id == activeId }.coerceAtLeast(0)
+        updateTabCount()
+    } catch (_: Throwable) {}
+}
+
+/** رجوع المتصفح: إعادة بناء التابات المتوقفة بنفس المكان، وبـ`restoreState` (الصفحة + تاريخ الرجوع/التقدم).
+ *  لو الاسترجاع فشل لأي سبب: الصفحة بتتفتح من رابطها. */
+internal fun MainActivity.unparkTabs() {
+    val list = parkedTabs.remove(this) ?: return
+    if (list.isEmpty()) return
+    val activeId = tabManager.activeTab?.id
+    for (p in list.sortedBy { it.index }) {
+        try {
+            val wv = createWebView(p.isIncognito, WebProfiles.resolve(this, p.profileId))
+            val tab = BrowserTab(id = p.id, title = p.title, url = p.url, isIncognito = p.isIncognito, shortcutId = p.shortcutId, profileId = p.profileId, groupId = p.groupId, isPinned = p.isPinned, webView = wv)
+            tab.lastActiveAt = p.lastActiveAt
+            tabManager.tabs.add(p.index.coerceIn(0, tabManager.tabs.size), tab)
+            bindTab(tab)
+            val restored = try { if (p.state != null) wv.restoreState(p.state) else null } catch (_: Throwable) { null }
+            if (restored == null) wv.loadUrl(p.url)
+        } catch (_: Throwable) {
+            try { openNewTabSilent(url = p.url, id = p.id, title = p.title, profileId = p.profileId, groupId = p.groupId) } catch (_: Throwable) {}
+        }
+    }
+    if (activeId != null) { val i = tabManager.indexOf(activeId); if (i >= 0) tabManager.activeIndex = i }
+    updateTabCount()
+}

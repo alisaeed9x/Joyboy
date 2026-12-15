@@ -84,6 +84,9 @@ public final class MtEngine {
         startConnectionPoolEviction(app);
 
         Thread preconnect = new Thread(() -> {
+            // (v1997) عميل OkHttp بتاع InnerTube كان بيتبني أول مرة على الخيط اللي بيلمسه — وده كان المين ثريد
+            // وقت فتح فيديو (ظهر في تريس 1004ms مع addOpenPathTimeout). بنبنيه هنا في الخلفية مرة واحدة.
+            try { com.liskovsoft.youtubeapi.app.YtMemoryBridge.warmNet(); } catch (Throwable ignored) {}
             try {
                 RetrofitHelper.warmUpApiConnection("https://www.youtube.com/generate_204");
             } catch (Throwable ignored) {

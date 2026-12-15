@@ -149,42 +149,61 @@ class NextPanel(
     }
 
     /** كروت كاملة: صورة 16:9 (ومدة) + عنوان سطرين + القناة — بحجم يملا الـ40% */
+    /** (v1997 — تصميم/أداء) كارت واحد في الستريب — اتطلّع برّه عشان البناء يتقسّم على أكتر من فريم */
+    private fun addStripCard(v: NpItem, pw: Int, ph: Int) {
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; setOnClickListener { onPick(v) }
+            if (DeviceUi.isTv(act)) {   // (v531) الريموت: الكارت يتفوكس ويتظلّل
+                isFocusable = true; isClickable = true
+                setOnFocusChangeListener { vw, f -> vw.setBackgroundColor(if (f) 0x55FFFFFF else 0) }
+            }
+        }
+        val imgBox = FrameLayout(act)
+        imgBox.addView(ImageView(act).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK)
+            if (v.thumb.isNotBlank()) try { Glide.with(act).load(v.thumb).override(pw, ph).centerCrop().thumbnail(0.3f).into(this) } catch (_: Throwable) {}   // (v1879) مقاس الكارت بالظبط = decode أخف بكتير
+        }, FrameLayout.LayoutParams(pw, ph))
+        fmtDur(v.dur).takeIf { it.isNotEmpty() }?.let { d ->
+            imgBox.addView(TextView(act).apply {
+                text = d; textSize = 10f; setTextColor(Color.WHITE); setPadding(ui.dp(4), ui.dp(1), ui.dp(4), ui.dp(1))
+                background = GradientDrawable().apply { setColor(0xCC000000.toInt()); cornerRadius = ui.dp(4).toFloat() }
+            }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(4), ui.dp(4)) })
+        }
+        card.addView(imgBox, LinearLayout.LayoutParams(pw, ph))
+        card.addView(TextView(act).apply {
+            text = v.title; textSize = 11.5f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0)
+        }, LinearLayout.LayoutParams(pw, -2))
+        if (v.channel.isNotBlank()) card.addView(TextView(act).apply {
+            text = v.channel; textSize = 10f; setTextColor(0xFFB0B0B8.toInt()); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), 0, ui.dp(2), 0)
+        }, LinearLayout.LayoutParams(pw, -2))
+        strip.addView(card, LinearLayout.LayoutParams(pw, -2).apply { setMargins(ui.dp(5), ui.dp(2), ui.dp(5), 0) })
+    }
+
+    /** (v1997) رقم الجيل: أي buildStrip جديد بيلغي الدفعات اللي لسه ما اتنفذتش */
+    private var stripGen = 0
+
     private fun buildStrip() {
         strip.removeAllViews()
         if (customItems != null || customLoading || customEmpty.isNotBlank()) { buildCustom(); return }
         val cardH = openH() - headerH() - ui.dp(6)
         val ph = (cardH - ui.dp(54)).coerceAtLeast(ui.dp(48))
         val pw = minOf((ph * 16f / 9f).toInt(), (host.width * 0.62f).toInt().coerceAtLeast(ui.dp(120)))
-        for (v in items.filter { it.id != curId }.take(40)) {
-            val card = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; setOnClickListener { onPick(v) }
-                if (DeviceUi.isTv(act)) {   // (v531) الريموت: الكارت يتفوكس ويتظلّل
-                    isFocusable = true; isClickable = true
-                    setOnFocusChangeListener { vw, f -> vw.setBackgroundColor(if (f) 0x55FFFFFF else 0) }
-                }
-            }
-            val imgBox = FrameLayout(act)
-            imgBox.addView(ImageView(act).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK)
-                if (v.thumb.isNotBlank()) try { Glide.with(act).load(v.thumb).override(pw, ph).centerCrop().thumbnail(0.3f).into(this) } catch (_: Throwable) {}   // (v1879) مقاس الكارت بالظبط = decode أخف بكتير
-            }, FrameLayout.LayoutParams(pw, ph))
-            fmtDur(v.dur).takeIf { it.isNotEmpty() }?.let { d ->
-                imgBox.addView(TextView(act).apply {
-                    text = d; textSize = 10f; setTextColor(Color.WHITE); setPadding(ui.dp(4), ui.dp(1), ui.dp(4), ui.dp(1))
-                    background = GradientDrawable().apply { setColor(0xCC000000.toInt()); cornerRadius = ui.dp(4).toFloat() }
-                }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, ui.dp(4), ui.dp(4)) })
-            }
-            card.addView(imgBox, LinearLayout.LayoutParams(pw, ph))
-            card.addView(TextView(act).apply {
-                text = v.title; textSize = 11.5f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0)
-            }, LinearLayout.LayoutParams(pw, -2))
-            if (v.channel.isNotBlank()) card.addView(TextView(act).apply {
-                text = v.channel; textSize = 10f; setTextColor(0xFFB0B0B8.toInt()); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), 0, ui.dp(2), 0)
-            }, LinearLayout.LayoutParams(pw, -2))
-            strip.addView(card, LinearLayout.LayoutParams(pw, -2).apply { setMargins(ui.dp(5), ui.dp(2), ui.dp(5), 0) })
+        val list = items.filter { it.id != curId }.take(40)
+        val gen = ++stripGen
+        // (v1997 — أداء) كان 40 كارت (~160 view) بيتبنوا في فريم واحد = 1004ms على المين (كل TextView بتحلّ ستايل الثيم).
+        // بقى: أول 6 في نفس الفريم، والباقي دفعات 6 كل فريم — نفس الشكل والنهاية، بس من غير فريم متجمّد.
+        list.take(6).forEach { addStripCard(it, pw, ph) }
+        val rest = list.drop(6)
+        if (rest.isEmpty()) return
+        fun batch(from: Int) {
+            if (gen != stripGen || act.isFinishing) return
+            rest.drop(from).take(6).forEach { addStripCard(it, pw, ph) }
+            val next = from + 6
+            if (next < rest.size) strip.post { batch(next) }
         }
+        strip.post { batch(0) }
     }
 
     private var chromeOn = false
