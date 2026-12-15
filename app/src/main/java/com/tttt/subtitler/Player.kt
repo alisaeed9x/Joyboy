@@ -6685,6 +6685,8 @@ open class PlayerActivity : Activity(), Host {
                 qOpts = (0 until qa.length()).map { qi -> val o = qa.getJSONObject(qi); YtExtract.Opt(o.optString("l"), o.optString("u"), o.optString("a").ifEmpty { null }, o.optInt("h")) }; parseATracks(sj) }
         } catch (e: Exception) { LogStore.err("Player:qlist", e) }
         qCur = qOpts.indexOfFirst { it.url == url }
+        // (v2030) أول فيديو يوتيوب قبل ما يختار جودة افتراضية: البوب أب بيتأجّل شوية عشان التشغيل يبدأ الأول وما يتوقفش
+        if (curYtId.isNotBlank() && qOpts.size > 1 && !Cfg.bool("ytq_chosen", false) && Cfg.int("yt_maxh", 0) == 0) h.postDelayed({ maybeAskQuality() }, 1200L)
         aurl = intent.getStringExtra("aurl")?.takeIf { it.isNotEmpty() }   // (v118) صوت منفصل ليوتيوب (جودة عالية)
         noSub = intent.getBooleanExtra("nosub", false); askSaved = intent.getBooleanExtra("ask", false); autoTr = intent.getBooleanExtra("autotr", false)
         intent.getStringExtra("ua")?.takeIf { it.isNotEmpty() }?.let { hdr["User-Agent"] = it }
@@ -8361,6 +8363,37 @@ open class PlayerActivity : Activity(), Host {
         if (Cfg.int("yt_maxh", 0) == h) return
         Cfg.put("yt_maxh", h.toString())
         Notice.show(this, ("📌 الجودة الافتراضية لكل الفيديوهات: " + (if (h == 0) "أعلى جودة" else h.toString() + "p")).toString(), 2400L)
+    }
+
+    private var qAskShown = false
+    /** (v2030 — طلب علي) أول مرة يفتح فيديو يوتيوب قبل ما يختار جودة: بوب أب وسط الشاشة يحدّد الجودة الافتراضية.
+     *  «مختارش قبل كده» علامة مستقلة (ytq_chosen) مش القيمة — لأن «أعلى دقة» و«مختارش» كانوا نفس الرقم (yt_maxh = 0). */
+    private fun maybeAskQuality() {
+        try {
+            if (qAskShown) return
+            if (isFinishing || isDestroyed) return
+            if (Cfg.bool("ytq_chosen", false)) return
+            if (Cfg.int("yt_maxh", 0) != 0) return   // الافتراضي مش «أعلى دقة» أصلًا — هو اختار قبل كده
+            if (curYtId.isBlank()) return
+            if (qOpts.size < 2) return
+            qAskShown = true
+            val labels = qOpts.mapIndexed { i, o -> (if (i == qCur) "✓ " else "") + o.label }.toTypedArray()
+            GAlert(this).setTitle("🎞 جودة الفيديو")
+                .setMessage("اختار الجودة الافتراضية.")
+                .setItems(labels) { _, w -> pickQualityOnce(w) }
+                .setNegativeButton("بعدين", null)
+                .show()
+        } catch (t: Throwable) { LogStore.err("Player:qAsk", t) }
+    }
+
+    /** اختيار من بوب أب الجودة: بيتحفظ كافتراضي لكل الفيديوهات (yt_maxh) وبيتطبّق على الفيديو الحالي من نفس المكان */
+    private fun pickQualityOnce(i: Int) {
+        try {
+            val o = qOpts.getOrNull(i) ?: return
+            Cfg.put("ytq_chosen", "true")
+            Cfg.put("yt_maxh", (if (o.h > 0) o.h else 0).toString())
+            if (i != qCur) switchYt(i, true) else Notice.show(this, "🎞 الجودة الافتراضية: " + o.label, 2200L)
+        } catch (t: Throwable) { LogStore.err("Player:pickQOnce", t) }
     }
 
     /** (v1320) جلب موديلات المفتاح من جوجل واختيار واحد بيتطبّق على كل المفاتيح — نفس زرار الإعدادات (تغيير يدوي بس، مفيش fallback) */
