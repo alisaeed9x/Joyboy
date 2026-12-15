@@ -121,6 +121,8 @@ object Motion {
     /** (v1990 — تصميم علي) انتقال الصفحات: الداخلة alpha 0→1 + إزاحة 12dp في اتجاه الحركة · الخارجة alpha 1→0 بس (مفيش حركة) · 160ms · من غير أي تكبير. */
     const val PAGE_MS = 160L
     private val PAGE_EASE = PathInterpolator(0f, 0f, 0.2f, 1f)
+    /** نفس المنحنى متاح لباقي الحركات (ظهور البنود) — (v1991) */
+    val PAGE_EASE_PUB: android.animation.TimeInterpolator get() = PAGE_EASE
 
     /** بتتحط قبل أي شغل تقيل: الصفحة الجديدة ظاهرة بالاسم بس alpha صفر + إزاحة — كده أول فريم يقدر يرسم فورًا من غير ما يستنى layout ولا داتا */
     fun pagePrepare(v: View, side: Int) {
@@ -154,11 +156,12 @@ object Motion {
 
     /** قوايم ListView: كل صف بيدخل بتأخير بسيط عن اللي قبله (بيشتغل مرة عند الجدولة بس، مش مع كل سكرول) */
     fun listAnim(lv: ViewGroup) {
+        // (v1991 — تصميم علي) 200ms لكل بند · 20ms بين البند واللي بعده (0.1 × 200) · ارتفاع 8dp · العناصر الظاهرة بس
         val set = AnimationSet(true)
         set.addAnimation(AlphaAnimation(0f, 1f))
-        set.addAnimation(TranslateAnimation(Animation.RELATIVE_TO_SELF, 0f, Animation.RELATIVE_TO_SELF, 0f, Animation.RELATIVE_TO_SELF, 0.35f, Animation.RELATIVE_TO_SELF, 0f))
-        set.duration = Skins.dur(320L)
-        set.interpolator = MtGlass.EXPO_OUT   // (v1203)
+        set.addAnimation(TranslateAnimation(0f, 0f, 8f * lv.resources.displayMetrics.density, 0f))
+        set.duration = Skins.dur(200L)
+        set.interpolator = PAGE_EASE
         lv.layoutAnimation = LayoutAnimationController(set, 0.1f)
     }
 

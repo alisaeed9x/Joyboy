@@ -279,6 +279,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v467) يوتيوب بيحترم وضع الواجهة: تابلت/تلفزيون/لاندسكيب = شبكة أعمدة، مش قايمة موبايل ممدودة */
     private fun ytCols(): Int = when { DeviceUi.isTv(act) -> 3; DeviceUi.isTablet(act) -> 2; act.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE -> 2; else -> 1 }
     private val lv = GridView(act)
+    /** (v1991 — تصميم علي) مضيف القايمة: بيسمح للسكلتون الرمادي يغطي القايمة بس (مش شريط الأدوات ولا الشريط السفلي) */
+    private val listHost = FrameLayout(act).apply { addView(lv, FrameLayout.LayoutParams(-1, -1)) }
+    private var skel: View? = null   // (v1991) السكلتون الظاهر حاليًا
     /** (v477) عرض كارت الفيديو: على التلفزيون عرض العمود (4 أعمدة)، وعلى الباقي عرض الشاشة زي ما كان */
     private fun cardW(): Int {
         val sw = act.resources.displayMetrics.widthPixels
@@ -572,7 +575,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 }
             })
         }
-        page.addView(lv, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(listHost, LinearLayout.LayoutParams(-1, 0, 1f))   // (v1991) lv جوه listHost
         // (v1857 — بند ١٨) الشريط العايم مايغطّيش آخر كارت: مساحة فاضية تحت القايمة (الكارت بيتسحب فوق الشريط)
         lv.clipToPadding = false
         lv.setPadding(lv.paddingLeft, lv.paddingTop, lv.paddingRight, ui.dp(if (DeviceUi.isTv(act)) 8 else 104))
@@ -1346,6 +1349,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             bind(s0); bgLine(true)
         } else {
             status("⏳ …", null); adapter.clear(); chanRow.visibility = View.GONE; filterRow.visibility = View.GONE; detailBox.visibility = View.GONE; subsRow.visibility = View.GONE
+            skelShow()   // (v1991) مفيش كاش → سكلتون رمادي ساكن بدل شاشة فاضية لحد ما الداتا توصل
         }
         Thread {
             try {
@@ -1408,6 +1412,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     private fun bind(st: St) {
+        skelHide()   // (v1991) الداتا وصلت
         cur = st; statusTv.visibility = View.GONE; spin(false); hidePrompt()
         if (st.items.isNotEmpty()) YtTiming.done("أول قايمة (تاب " + st.tab + "، " + st.items.size + " عنصر)")   // (v1476)
         st.typeF = if (st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null) typeMode else 0   // (v864)
@@ -1778,7 +1783,18 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
     }
 
+    /** (v1991) السكلتون: رمادي ساكن، بيتشال أول ما أي داتا/نص/خطأ يوصل. كلب أمان 3 ثواني عشان ما يعلّقش لو مسار نادر نسي ينضّفه */
+    private fun skelShow() {
+        try {
+            skelHide()
+            skel = Skeleton.show(listHost, 6, YtSkin.bg)
+            h.postDelayed({ skelHide() }, 3000L)
+        } catch (_: Throwable) {}
+    }
+    private fun skelHide() { val v = skel; skel = null; Skeleton.hide(v) }
+
     private fun status(t: String, onTap: (() -> Unit)? = null) {
+        skelHide()   // (v1991) أي حالة نص/خطأ معناها إن مفيش انتظار داتا → السكلتون يتشال
         hidePrompt()
         retry = onTap
         if (t.startsWith("⏳")) { statusTv.visibility = View.GONE; spin(true) }   // (v337) لودينج بدل النص
@@ -2708,9 +2724,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val sw = cardW()
             val vi = items[p]
             v.animate().cancel()
-            if (animRows && p < 4) {
-                v.alpha = 0f; v.translationY = ui.dp(14).toFloat()
-                v.animate().alpha(1f).translationY(0f).setStartDelay(p * 28L).setDuration(Skins.dur(200L)).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
+            if (animRows && p < 6) {   // (v1991 — تصميم علي) 20ms بين الكروت · 200ms للكارت · ارتفاع 8dp · آخر بند بيخلص عند 300ms
+                v.alpha = 0f; v.translationY = ui.dp(8).toFloat()
+                v.animate().alpha(1f).translationY(0f).setStartDelay(p * 20L).setDuration(Skins.dur(200L)).setInterpolator(Motion.PAGE_EASE_PUB).start()
             } else { v.alpha = 1f; v.translationY = 0f }
             c.title.text = vi.title
             c.newB.visibility = if (YtNotify.isNew(vi.id)) View.VISIBLE else View.GONE   // (v1144)
@@ -2780,9 +2796,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val it = items[p]
             // (v354) أنيميشن سلس: لو الصف لسه بيظهر من عرض جديد (أول 9 صفوف) بيدخل fade + slide بتتابع، غير كده بيتصفّر من أي أنيميشن قديم
             v.animate().cancel()
-            if (animRows && p < 9) {
-                v.alpha = 0f; v.translationY = ui.dp(22).toFloat()
-                v.animate().alpha(1f).translationY(0f).setStartDelay(p * 38L).setDuration(Skins.dur(300L)).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
+            if (animRows && p < 6) {   // (v1991 — تصميم علي) نفس السبيك: 20ms · 200ms · 8dp · إجمالي 300ms
+                v.alpha = 0f; v.translationY = ui.dp(8).toFloat()
+                v.animate().alpha(1f).translationY(0f).setStartDelay(p * 20L).setDuration(Skins.dur(200L)).setInterpolator(Motion.PAGE_EASE_PUB).start()
             } else { v.alpha = 1f; v.translationY = 0f }
             hd.title.text = it.title
             val cm = it.kind == 3 || it.kind == 4 || it.id == "act"
