@@ -48,7 +48,7 @@ class JoyApp : Application() {
             h.setAppMode = { m -> com.tttt.subtitler.mtui.ThemeMode.set(this, m) }
             h.appAccent = { light -> Themes.browserAccent(light) }
             h.setAppAccent = { l, d -> Themes.setBrowserAccent(l, d) }
-            h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url); NativeLibs.onBrowserDownloadDone(c, name, file, uri, url) }
+            h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url); NativeLibs.onBrowserDownloadDone(c, name, file, uri, url); ModelDl.onCenterDone(c, name, file, uri, url) }
             h.glassSource = { _, _, _ -> null }   // (v1976) البلور اتشال من كبسولتي المتصفح (null = الصفحة زي ما هي)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerActivity.panicClose() } catch (_: Throwable) {}
@@ -65,6 +65,7 @@ class JoyApp : Application() {
         try { com.jhaiian.clint.app.ClintHost.init(this) } catch (t: Throwable) { LogStore.err("clintInit", t) }   // (v1941) تهيئة المتصفح ومدير التحميل
         try {   // (v2006) المكتبات النيتف (J2V8 + ML Kit Translate): بوابة التحميل بالمسار + تنزيل تلقائي على Wi-Fi لو ناقصة
             NativeLibs.init(this)
+            ModelDl.attach(this)   // (v2007 م5) تنزيل الموديلات عبر مركز التحميلات
             com.liskovsoft.googlecommon.common.js.V8Gate.loader = object : com.liskovsoft.googlecommon.common.js.V8Gate.Loader { override fun ensure(): Boolean = NativeLibs.use("j2v8") }
             NativeLibs.autoStart(this)
         } catch (t: Throwable) { LogStore.err("nativeLibs:init", t) }

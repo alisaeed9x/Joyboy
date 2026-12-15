@@ -47,8 +47,12 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     // (v1695 — بطلب علي) حزم ML Kit مش ملفات بتتنزّل من رابط: التنزيل/الحالة/الحذف بينادي ML Kit SDK جوه MlKitTr — والمركز هو المكان الوحيد ليها
     private fun isMlkit(e: ModelDl.Entry): Boolean = e.id.startsWith(MlKitTr.ENTRY_PREFIX)
     private fun eReady(e: ModelDl.Entry): Boolean = if (isMlkit(e)) MlKitTr.packReady(MlKitTr.langOf(e.id)) else ModelDl.ready(e) != null
+    /** (v2007 م5 — قرار علي ٥) أي تنزيل موديل من المركز بيتفتح له مركز التحميلات */
+    private fun openDownloads(id: String) {
+        try { if (ModelDl.viaCenter(id)) act.startActivity(android.content.Intent(act, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (t: Throwable) { LogStore.err("ModelCenter:openDl", t) }
+    }
     private fun eStart(e: ModelDl.Entry) {
-        if (!isMlkit(e)) { ModelDl.start(e); return }   // (v1695) ممر لمركبة التنزيل العادية — ما كانش فيه recursion
+        if (!isMlkit(e)) { ModelDl.start(e); openDownloads(e.id); return }   // (v1695) ممر لمركبة التنزيل العادية — ما كانش فيه recursion
         val lang = MlKitTr.langOf(e.id)
         Notice.show(act, "📦 بينزّل حزمة " + MlKitTr.langName(lang) + " (~30MB)…", 3000L)
         MlKitTr.downloadPack(lang) { ok, err ->
@@ -296,7 +300,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 GAlert(act).setTitle("🔁 إعادة تحميل")
                     .setMessage("«" + e.label + "» هيتمسح من الجهاز ويتنزّل من الأول من النت — مفيد لو الموديل مش شغال كويس.")
                     .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("أعد التحميل") { _, _ -> CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 إعادة تحميل · " + e.label, "الملفات تتمسح وتتنزّل من الأول"); if (isMlkit(e)) eStart(e) else ModelDl.reload(e) }
+                    .setPositiveButton("أعد التحميل") { _, _ -> CheckLog.tap(CheckLog.TOPIC_MODELS, "🔁 إعادة تحميل · " + e.label, "الملفات تتمسح وتتنزّل من الأول"); if (isMlkit(e)) eStart(e) else { ModelDl.reload(e); openDownloads(e.id) } }
                     .show()
             }
             if (st.error.isNotEmpty() || st.paused || (!ready && have > 0)) act0(pill("🔁 من الأول", 0) {}) { confirmRestart(e) }
@@ -328,7 +332,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             GAlert(act).setTitle("🔁 من الأول")
                 .setMessage("تنزيل «" + e.label + "» من الصفر؟ الجزء المتحمّل هيتمسح ويبدأ من الأول — ده بيحل تعليق النسبة.")
                 .setNegativeButton("إلغاء", null)
-                .setPositiveButton("من الأول") { _, _ -> ModelDl.restart(e.id) }
+                .setPositiveButton("من الأول") { _, _ -> ModelDl.restart(e.id); openDownloads(e.id) }
                 .show()
         } catch (t: Throwable) { LogStore.err("ModelCenter:restart", t) }
     }
@@ -338,7 +342,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             GAlert(act).setTitle("⬆ تحديث")
                 .setMessage("فيه نسخة أحدث من «" + e.label + "» على السيرفر. تنزّلها دلوقتي؟ النسخة الحالية هتتبدل بالجديدة.")
                 .setNegativeButton("لأ", null)
-                .setPositiveButton("حدّث") { _, _ -> ModelDl.update(e) }
+                .setPositiveButton("حدّث") { _, _ -> ModelDl.update(e); openDownloads(e.id) }
                 .show()
         } catch (t: Throwable) { LogStore.err("ModelCenter:upd", t) }
     }

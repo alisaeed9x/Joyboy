@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 
 /**
  * (v1780 — قرار علي) أي حاجة مش منزّلة (حزمة ML Kit، موديل محرك على الجهاز…): نافذة صغيرة في نص الشاشة
- * «مش متنزّلة» + زرار تنزيل بينزّل في مكانه بصمت (من غير ما يروح مركز الموديلات) + دايرة % جنبه بتختفي لما يخلص. لو فشل بيظهر إنه فشل.
+ * «مش متنزّلة» + زرار تنزيل بينزّل عبر مركز التحميلات (v2007 م5) والتقدم بيظهر هنا برضه (من غير ما يروح مركز الموديلات) + دايرة % جنبه بتختفي لما يخلص. لو فشل بيظهر إنه فشل.
  * عامة: ما بتسمّيش أي محرك — كل محرك بيدّيها عناصره (جاهزة؟ · ابدأ).
  */
 object InPlaceDl {
@@ -66,7 +66,7 @@ object InPlaceDl {
             }
             btn.setOnClickListener {
                 if (running) return@setOnClickListener
-                running = true; title.text = "$name بتتنزّل…"; ring.pct = 0; ring.visibility = View.VISIBLE
+                running = true; title.text = "$name بتتنزّل… (تلاقيها في مركز التحميلات)"; ring.pct = 0; ring.visibility = View.VISIBLE
                 items.forEach { it.started = false; it.err = "" }
                 h.removeCallbacks(tick); h.post(tick)
             }

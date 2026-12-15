@@ -1,5 +1,8 @@
 package com.tttt.subtitler
 
+import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.DownloadItem
+import com.jhaiian.clint.downloads.DownloadStatus
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -96,16 +99,18 @@ object ModelDl {
     fun isReady(id: String): Boolean = byId(id)?.let { ready(it) != null } ?: false
     fun sizeOnDisk(e: Entry): Long = dir(e).listFiles()?.sumOf { it.length() } ?: 0L
     fun delete(e: Entry) {   // (v1573) الحذف بيمسح الحالة المحفوظة كمان
+        cancelCenter(e)   // (v2007 م5) لو لسه ماشي في مركز التحميلات يتلغي
         try { dir(e).deleteRecursively() } catch (_: Throwable) {}
         val st = state(e.id); st.error = ""; st.done = 0; st.total = 0; st.paused = false; st.updAvail = false
         synchronized(psLock) { try { psObj.optJSONObject("entries")?.remove(e.id) } catch (_: Throwable) {} }
         savePs(true); fire()
     }
 
-    fun cancel(id: String) { state(id).cancel = true }
+    fun cancel(id: String) { state(id).cancel = true; byId(id)?.let { cancelCenter(it) } }
 
     /** (v1573 — بند ٥) إيقاف مؤقت: التنزيل يقف والجزء المتحمّل (.part) بيفضل — «استكمال» (start) بيكمّل من مكانه */
-    fun pause(id: String) { val st = state(id); st.cancel = true; if (!st.running) { st.paused = true; savePs(true); fire() }
+    fun pause(id: String) { val st = state(id); if (id in centerIds) { byId(id)?.let { pauseCenter(it) }; return }   // (v2007 م5) تنزيل مركز التحميلات: المراقب بيحدّث الحالة
+        st.cancel = true; if (!st.running) { st.paused = true; savePs(true); fire() }
         try { val e = byId(id); CheckLog.check(CheckLog.TOPIC_MODELS, "model.pause", "⏸ إيقاف مؤقت" + (if (e != null) " · " + e.label else ""), "التنزيل يقف والجزء المنزّل يتحفظ", if (st.paused || st.cancel) "اتوقف والجزء محفوظ" else "لسه شغّال", st.paused || st.cancel) } catch (_: Throwable) {}   // (v1574) تشيك لوج
     }
 
@@ -113,6 +118,7 @@ object ModelDl {
     fun restart(id: String) {
         val e = byId(id) ?: return
         val st = state(id)
+        cancelCenter(e)   // (v2007 م5) نلغي تنزيل مركز التحميلات الحالي (لو فيه) قبل ما نمسح الأجزاء
         if (st.running) { st.cancel = true; var w = 0; while (st.running && w++ < 50) try { Thread.sleep(100L) } catch (_: InterruptedException) {} }
         try { dir(e).listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() } } catch (_: Throwable) {}
         st.done = 0; st.total = 0; st.error = ""; st.paused = false
@@ -257,7 +263,192 @@ object ModelDl {
         c.disconnect(); t
     } catch (_: Throwable) { 0L }
 
+    /** (v2007 م5) الباب الوحيد لبدء تنزيل موديل: بيتنزّل عبر مدير التحميل (بيظهر في مركز التحميلات)، ولو مدير التحميل مش جاهز بيرجع للتنزيل المباشر القديم */
     fun start(e: Entry) {
+        val st = state(e.id)
+        if (st.running) return
+        if (ready(e) != null) { st.error = ""; st.paused = false; st.updAvail = false; savePs(true); fire(); return }
+        if (!startViaCenter(e)) startDirect(e)
+    }
+
+    /** هل تنزيل الموديل ده ماشي في مركز التحميلات دلوقتي؟ (الواجهة بتفتح مركز التحميلات بس لو true) */
+    fun viaCenter(id: String): Boolean = id in centerIds
+
+    // ─────────────── (v2007 م5) التنزيل عبر مركز التحميلات ───────────────
+    // كل جزء من الموديل = تنزيل في ClintDownloadManager باسم JoyboyModel-<معرّف>__<رقم الجزء>__<اسم الجزء>. لما يخلص، onCenterDone ينسخه لمجلد الموديل
+    // (تحقق الحجم/البصمة ← rename ← فك zip لو لازم). حالة الواجهة (done/total/bps/error) بتتحدّث من مراقب بيقرا downloadsFlow.
+    private const val CENTER_PREFIX = "JoyboyModel-"
+    @Volatile private var appCtx: android.content.Context? = null
+    private val centerIds: MutableSet<String> = java.util.concurrent.CopyOnWriteArraySet()
+    private val centerT0 = ConcurrentHashMap<String, Long>()
+    private val centerInstalling: MutableSet<String> = java.util.concurrent.CopyOnWriteArraySet()
+    @Volatile private var monitor: Thread? = null
+
+    /** بيتنده مرة من JoyApp: بدونه التنزيل بيرجع للمسار المباشر القديم */
+    fun attach(c: android.content.Context) { appCtx = c.applicationContext }
+
+    private fun centerName(e: Entry, i: Int, p: Part): String = CENTER_PREFIX + e.id + "__" + i + "__" + p.name
+    private fun partOk(d: File, p: Part): Boolean { val f = File(d, p.name); return f.isFile && f.length() >= p.minBytes }
+
+    /** أحدث عنصر في مدير التحميل للجزء ده (النشط، أو اللي اتبدأ بعد بداية المحاولة الحالية) */
+    private fun centerItem(items: List<DownloadItem>, p: Part, t0: Long): DownloadItem? =
+        items.filter { it.url == p.url && (it.status in DownloadStatus.NOT_FINISHED || it.startedAt >= t0 - 1500L) }.maxByOrNull { it.startedAt }
+
+    private fun startViaCenter(e: Entry): Boolean {
+        val c = appCtx ?: return false
+        val st = state(e.id)
+        try {
+            val d = dir(e); d.mkdirs()
+            val need = e.parts.withIndex().filter { iv -> !partOk(d, iv.value) }
+            if (need.isEmpty()) return false
+            val now = System.currentTimeMillis()
+            st.running = true; st.cancel = false; st.error = ""; st.done = 0; st.total = 0; st.bps = 0; st.paused = false; st.updAvail = false
+            centerT0[e.id] = now; centerIds.add(e.id)
+            val items = ClintDownloadManager.downloadsFlow.value
+            for (iv in need) {
+                val p = iv.value
+                val ex = items.firstOrNull { it.url == p.url && it.status in DownloadStatus.NOT_FINISHED }
+                if (ex != null) { if (ex.status == DownloadStatus.PAUSED) ClintDownloadManager.resume(c, ex.id) }
+                else ClintDownloadManager.enqueue(c, p.url, centerName(e, iv.index, p), "Joyboy")
+            }
+            savePs(true); fire()
+            try { CheckLog.tap(CheckLog.TOPIC_MODELS, "⬇ بدء تنزيل (مركز التحميلات) · " + e.label, "التنزيل بيظهر في مركز التحميلات") } catch (_: Throwable) {}
+            startMonitor()
+            return true
+        } catch (t: Throwable) {
+            LogStore.err("ModelDl:center:" + e.id, t)
+            centerIds.remove(e.id); st.running = false
+            return false
+        }
+    }
+
+    private fun startMonitor() {
+        if (monitor?.isAlive == true) return
+        monitor = Thread {
+            while (centerIds.isNotEmpty()) {
+                try { centerTick() } catch (t: Throwable) { LogStore.err("ModelDl:monitor", t) }
+                try { Thread.sleep(900L) } catch (_: InterruptedException) { break }
+            }
+        }.apply { isDaemon = true; name = "modeldl-center-monitor" }.also { it.start() }
+    }
+
+    private fun centerTick() {
+        val c = appCtx ?: return
+        val items = ClintDownloadManager.downloadsFlow.value
+        val now = System.currentTimeMillis()
+        for (id in centerIds.toList()) {
+            val e = byId(id); val st = state(id)
+            if (e == null) { centerIds.remove(id); continue }
+            val d = dir(e)
+            val t0 = centerT0[id] ?: now
+            var done = 0L; var total = 0L; var bps = 0L
+            var err = ""; var active = 0; var paused = 0; var gone = 0
+            for ((i, p) in e.parts.withIndex()) {
+                if (partOk(d, p)) { val l = File(d, p.name).length(); done += l; total += l; continue }
+                val it0 = centerItem(items, p, t0)
+                if (it0 == null) { if (now - t0 > 4000L) gone++ else active++; continue }
+                done += it0.bytesDownloaded.coerceAtLeast(0L)
+                total += if (it0.totalBytes > 0) it0.totalBytes else maxOf(p.minBytes, (e.approxMb.toLong() * 1048576L) / e.parts.size)
+                bps += it0.speedBytesPerSec
+                when (it0.status) {
+                    DownloadStatus.FAILED -> err = (it0.errorMessage ?: "فشل التنزيل").take(120)
+                    DownloadStatus.PAUSED -> paused++
+                    DownloadStatus.COMPLETE -> {
+                        active++
+                        val key = id + "#" + i
+                        if (it0.completedAt > 0 && now - it0.completedAt > 4000L && centerInstalling.add(key)) {   // onDownloadDone ما اتنادش/فات: نثبّت بإيدينا
+                            val f0 = it0.file; val u0 = it0.contentUri
+                            Thread { try { installPart(c, e, p, f0, u0) } finally { centerInstalling.remove(key) } }.apply { isDaemon = true }.start()
+                        }
+                    }
+                    else -> active++
+                }
+            }
+            when {
+                err.isNotBlank() -> { st.error = err; st.running = false; st.bps = 0; centerIds.remove(id); savePs(true); try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.dl", "⬇ تنزيل " + e.label, "يكتمل ويكون جاهز", "فشل: " + err, false) } catch (_: Throwable) {} }
+                active == 0 && paused == 0 && gone > 0 -> { st.running = false; st.paused = true; st.bps = 0; centerIds.remove(id); savePs(true) }   // اتلغى من مركز التحميلات
+                active == 0 && paused > 0 -> { st.running = false; st.paused = true; st.bps = 0; savePs() }
+                else -> { st.running = true; st.paused = false; st.error = ""; st.total = maxOf(st.total, total); st.done = maxOf(st.done, done); st.bps = bps; savePs() }
+            }
+            fire()
+        }
+    }
+
+    /** بيتنده من مدير التحميل لما أي تنزيل يخلص (JoyApp.onDownloadDone): لو جزء موديل بنثبّته */
+    fun onCenterDone(c: android.content.Context, name: String, file: File?, uri: String?, url: String) {
+        if (!name.startsWith(CENTER_PREFIX)) return
+        val m = Regex("^" + Regex.escape(CENTER_PREFIX) + "(.+?)__(\\d+)__(.+?)(?: \\(\\d+\\))?$").find(name) ?: return
+        val e = byId(m.groupValues[1]) ?: return
+        val p = e.parts.firstOrNull { it.url == url } ?: e.parts.getOrNull(m.groupValues[2].toIntOrNull() ?: -1) ?: return
+        val key = e.id + "#" + e.parts.indexOf(p)
+        if (!centerInstalling.add(key)) return
+        Thread { try { installPart(c.applicationContext, e, p, file, uri) } finally { centerInstalling.remove(key) } }.apply { isDaemon = true; this.name = "modeldl-install" }.start()
+    }
+
+    /** نسخ الملف المنزّل لمجلد الموديل ← تحقق ← rename ← لو كل الأجزاء وصلت نكمّل (فك zip + الحالة) */
+    private fun installPart(c: android.content.Context, e: Entry, p: Part, file: File?, uri: String?) {
+        val st = state(e.id)
+        try {
+            val d = dir(e); d.mkdirs()
+            if (!partOk(d, p)) {
+                val dst = File(d, p.name); val tmp = File(d, p.name + ".part")
+                val ins = if (file != null && file.isFile) file.inputStream() else if (uri != null) c.contentResolver.openInputStream(android.net.Uri.parse(uri)) else null
+                if (ins == null) throw java.io.IOException("الملف المنزّل مش موجود (" + p.name + ")")
+                tmp.delete()
+                ins.use { i -> FileOutputStream(tmp).use { o -> i.copyTo(o, 65536) } }
+                if (tmp.length() < p.minBytes) { val n = tmp.length(); tmp.delete(); throw java.io.IOException("الملف ناقص (" + p.name + ": " + n + "/" + p.minBytes + ") — جرّب «من الأول»") }
+                if (p.sha256.isNotBlank() && !sha256Of(tmp).equals(p.sha256, true)) { tmp.delete(); throw java.io.IOException("بصمة " + p.name + " مش مطابقة — جرّب «من الأول»") }
+                if (dst.exists()) dst.delete()
+                if (!tmp.renameTo(dst)) throw java.io.IOException("فشل حفظ " + p.name)
+            }
+            try { if (file != null && file.isFile) file.delete() else if (uri != null) c.contentResolver.delete(android.net.Uri.parse(uri), null, null) } catch (_: Throwable) {}
+            finishCenter(e)
+        } catch (t: Throwable) {
+            st.error = (t.message ?: t.javaClass.simpleName).take(120); st.running = false; st.bps = 0
+            centerIds.remove(e.id); savePs(true); fire()
+            LogStore.err("ModelDl:install:" + e.id, t)
+        }
+    }
+
+    @Synchronized private fun finishCenter(e: Entry) {
+        val st = state(e.id); val d = dir(e)
+        if (e.parts.any { !partOk(d, it) }) { fire(); return }   // لسه أجزاء بتتنزّل
+        try {
+            for (p in e.parts) if (p.unzip) { val zf = File(d, p.name); if (zf.isFile) try { unzipInto(zf, d) } catch (t: Throwable) { throw java.io.IOException("فك ضغط " + p.name + " فشل: " + (t.message ?: "").take(60)) } }
+            try { d.listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() } } catch (_: Throwable) {}
+            val meta = org.json.JSONObject()
+            for (p in e.parts) meta.put(p.name, org.json.JSONObject().put("size", File(d, p.name).length()))
+            psPutMeta(e.id, meta)
+            val sum = e.parts.sumOf { File(d, it.name).length() }
+            st.error = ""; st.paused = false; st.running = false; st.bps = 0; st.total = sum; st.done = sum
+            centerIds.remove(e.id)
+            savePs(true)
+            try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.dl", "⬇ تنزيل " + e.label, "يكتمل ويكون جاهز", "اكتمل ✔", true) } catch (_: Throwable) {}
+        } catch (t: Throwable) { st.error = (t.message ?: t.javaClass.simpleName).take(120); st.running = false; centerIds.remove(e.id); savePs(true); LogStore.err("ModelDl:finish:" + e.id, t) }
+        fire()
+    }
+
+    /** يلغي تنزيلات الموديل في مركز التحميلات (حذف/من الأول) */
+    private fun cancelCenter(e: Entry) {
+        val c = appCtx ?: return
+        val was = centerIds.remove(e.id)
+        try {
+            val items = ClintDownloadManager.downloadsFlow.value
+            for (p in e.parts) items.filter { it.url == p.url && it.status in DownloadStatus.NOT_FINISHED }.forEach { ClintDownloadManager.remove(c, it.id, true) }
+        } catch (t: Throwable) { LogStore.err("ModelDl:cancelCenter", t) }
+        if (was) { val st = state(e.id); st.running = false; st.bps = 0 }
+    }
+
+    /** إيقاف مؤقت لتنزيل ماشي في مركز التحميلات */
+    private fun pauseCenter(e: Entry) {
+        val c = appCtx ?: return
+        try {
+            val items = ClintDownloadManager.downloadsFlow.value
+            for (p in e.parts) items.filter { it.url == p.url && it.status in DownloadStatus.ACTIVELY_WORKING + DownloadStatus.QUEUED }.forEach { ClintDownloadManager.pauseByUser(c, it.id) }
+        } catch (t: Throwable) { LogStore.err("ModelDl:pauseCenter", t) }
+    }
+
+    private fun startDirect(e: Entry) {
         val st = state(e.id)
         if (st.running) return
         if (ready(e) != null) { st.error = ""; st.paused = false; st.updAvail = false; savePs(true); fire(); return }   // (v1573 — بند ٤) منزّل وسليم = مفيش حاجة تتعمل — كان بيصفر التقدم ويبدأ من جديد فيبان «رجع لـ 0%»
