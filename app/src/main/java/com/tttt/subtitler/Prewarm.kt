@@ -15,6 +15,14 @@ object Prewarm {
         Thread {
             try { Class.forName("com.jhaiian.clint.browser.MainActivity", false, app.classLoader) } catch (_: Throwable) {}
             try { com.jhaiian.clint.history.SearchHistoryManager.getRecent(app) } catch (_: Throwable) {}
+            // (v2001) تسخين الخطوط: أول رسم Compose (مركز التحميل) كان بيستنى 800ms في getTypefaceNative على الواجهة
+            try {
+                val p = android.graphics.Paint()
+                for (w in intArrayOf(400, 500, 600, 700)) {
+                    p.typeface = if (android.os.Build.VERSION.SDK_INT >= 28) android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, w, false) else android.graphics.Typeface.DEFAULT
+                    p.textSize = 16f; p.measureText("ابحث باسم الفيديو Abc 0123")
+                }
+            } catch (_: Throwable) {}
         }.also { it.isDaemon = true; it.priority = Thread.MIN_PRIORITY }.start()
         try {
             act.window.decorView.postDelayed({

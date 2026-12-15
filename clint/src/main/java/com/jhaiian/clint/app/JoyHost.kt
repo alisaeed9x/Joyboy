@@ -30,6 +30,8 @@ import android.widget.TextView
 object JoyHost {
     @JvmField var bar: ((Activity) -> View?)? = null
     @JvmField var onPanic: ((Activity) -> Unit)? = null
+    /** (v2001) موقع الصفحة اللي كانت مفتوحة لحظة الضغط على 🚨 — بيتحسب قبل الرجوع لجوجل وبيتقرا في onPanic (فاضي = اتعامل كأنه كل المواقع) */
+    @JvmField @Volatile var panicHost: String = ""
 
 
     // ===== (v1946) ربط محرك ثيمات المتصفح بثيم البرنامج (اتجاهين) =====
@@ -296,6 +298,7 @@ object JoyHost {
 
     /** زرار الطوارئ: وقّف أي ميديا في الصفحة، ارجع لجوجل، وبلّغ Joyboy */
     fun panic(act: Activity, webView: android.webkit.WebView?) {
+        panicHost = try { android.net.Uri.parse(webView?.url ?: "").host ?: "" } catch (_: Throwable) { "" }
         try { webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
         try { webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}
         // (v1954) يمسح سجل البحث + «الأخيرة» في الهوم (كلها من نفس السجل) عشان الهوم تبقى على بياض

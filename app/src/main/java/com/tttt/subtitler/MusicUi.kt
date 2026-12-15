@@ -195,7 +195,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private var bgColor = 0xFF1E1A16.toInt()   // (v1869) نفس أول لون في التدرّج
     private var bgAnim: ValueAnimator? = null
     private val artBg: android.widget.ImageView by lazy { android.widget.ImageView(act).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; alpha = 0.5f
-        if (android.os.Build.VERSION.SDK_INT >= 31) try { setRenderEffect(android.graphics.RenderEffect.createBlurEffect(60f, 60f, android.graphics.Shader.TileMode.CLAMP)) } catch (_: Throwable) {} } }
+        if (android.os.Build.VERSION.SDK_INT < 0) try { setRenderEffect(android.graphics.RenderEffect.createBlurEffect(60f, 60f, android.graphics.Shader.TileMode.CLAMP)) } catch (_: Throwable) {} } }
     private val orb = OrbView(act).apply { accent = if (Design.hasAccent()) Design.mint(0xFF) else JT.CHAMP }   // (v1869) شامبين — مفيش بنفسجي/نعناعي
     private val fTitle = ui.text("مفيش حاجة شغّالة", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
     private val fArtist = ui.text("", 12f, C_DIM).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }

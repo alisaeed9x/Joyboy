@@ -1157,10 +1157,11 @@ class LibraryUi(
 
     private fun setState(busy: Boolean, msg: String, btn: String?) {
         titleTv.text = if (audio) "🎵 الموسيقى" else "📁 الفيديوهات"; subTv.text = ""; backV.visibility = View.GONE
-        emptyTv.visibility = View.GONE; listV.visibility = View.GONE; stateBox.visibility = View.VISIBLE
-        stateBar.visibility = if (busy) View.VISIBLE else View.GONE
+        emptyTv.visibility = View.GONE; listV.visibility = View.GONE
+        stateBox.visibility = if (busy) View.GONE else View.VISIBLE   // (v2001 — طلب علي) مفيش صفحة لودنج (سبينر + مستطيل): الهيكل الرمادي بس لحد ما القايمة تيجي
+        stateBar.visibility = View.GONE
         stateTv.text = if (LoadUi.isLoad(msg)) LoadUi.strip(msg) else msg   // اللودينج فوق = بدل ⏳
-        stateBtn.visibility = if (btn != null) View.VISIBLE else View.GONE
+        stateBtn.visibility = if (btn != null && btn.isNotEmpty()) View.VISIBLE else View.GONE
         if (btn != null) stateBtn.text = btn
     }
 

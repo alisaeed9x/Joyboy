@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Closing screen fades away, revealing the screen beneath (in-task close transition). -->
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:anim/accelerate_interpolator">
-    <alpha
-        android:fromAlpha="1.0"
-        android:toAlpha="0.0"
-        android:duration="160" />
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:anim/accelerate_interpolator">
+    <!-- (v2001) خروج موحّد 120ms -->
+    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="120"/>
 </set>

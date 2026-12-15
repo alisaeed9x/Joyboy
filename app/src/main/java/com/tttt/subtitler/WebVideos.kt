@@ -66,6 +66,20 @@ object WebVideos {
         try { thumbFile(ctx, id).delete() } catch (_: Exception) {}
     }
 
+    /** (v2001) الزرار الأحمر 🚨: يمسح الفيديوهات المصطادة من الموقع الحالي (حتى المخفية) + صورها. host فاضي = كل المصطادة. بيرجّع العدد */
+    fun wipeByHost(ctx: Context, host: String): Int = synchronized(lock) {
+        val l = parse(try { file(ctx).readText() } catch (_: Exception) { "" })
+        val h = host.trim().lowercase().removePrefix("www.")
+        fun hostOf(u: String): String = try { (android.net.Uri.parse(u).host ?: "").lowercase().removePrefix("www.") } catch (_: Throwable) { "" }
+        fun same(a: String): Boolean = a.isNotEmpty() && (a == h || a.endsWith("." + h) || h.endsWith("." + a))
+        val hit = if (h.isEmpty()) l else l.filter { same(hostOf(it.url)) || same(hostOf(it.ref)) || same(hostOf(it.page)) }
+        if (hit.isEmpty()) return@synchronized 0
+        val ids = hit.map { it.id }.toSet()
+        write(ctx, l.filter { it.id !in ids })
+        ids.forEach { try { thumbFile(ctx, it).delete() } catch (_: Exception) {} }
+        ids.size
+    }
+
     /** (v157) مسح مجموعة من السجل مرة واحدة (الترجمة المحفوظة مش بتتمسح) */
     fun removeMany(ctx: Context, ids: Set<String>) = synchronized(lock) {
         if (ids.isEmpty()) return@synchronized

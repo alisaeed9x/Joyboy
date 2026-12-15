@@ -53,7 +53,9 @@ class JoyApp : Application() {
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerActivity.panicClose() } catch (_: Throwable) {}
                 val app = a.applicationContext
+                val panicHost = h.panicHost
                 Thread {
+                    try { WebVideos.wipeByHost(app, panicHost) } catch (e: Throwable) { LogStore.err("panic:webVideos", e) }   // (v2001) فيديوهات الموقع المصطادة (سجل الميديا) + صورها
                     try { PlayTarget.wipeWatchHistory(app) } catch (e: Throwable) { LogStore.err("panic:watch", e) }
                     try { BrowserStore.clearHistory(app) } catch (e: Throwable) { LogStore.err("panic:brHist", e) }
                     try { PlayTarget.clearTvHistory(app, "all") } catch (e: Throwable) { LogStore.err("panic:tv", e) }
