@@ -148,6 +148,9 @@ object JoyHost {
         if (c is Activity) { val h = tvPlay; if (h != null && try { h(c, url, title, ref, ua, cookie, audioUrl, translate) } catch (_: Throwable) { false }) return true }
         val i = playerIntent(c).putExtra("url", url).putExtra("title", title.orEmpty())
             .putExtra("ref", ref).putExtra("ua", ua).putExtra("cookie", cookie).putExtra("autotr", translate)
+            // (v1996 — إصلاح رجوع زر النظام) المشغّل بيتفتح في Task لوحده (NEW_DOCUMENT) — من غير العلامة دي
+            // `Player.returnToOrigin()` مكانش بيعرف يرجّع المتصفح، فالتاسك بتاع المشغّل كان بيتقفل والتطبيق يطلع بره.
+            .putExtra("ret", "browser")
         if (page.isNotBlank()) i.putExtra("page", page)
         if (!audioUrl.isNullOrBlank()) i.putExtra("aurl", audioUrl)
         if (hls) i.putExtra("hls", true)
