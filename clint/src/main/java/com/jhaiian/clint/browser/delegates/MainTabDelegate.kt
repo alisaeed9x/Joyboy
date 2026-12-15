@@ -469,24 +469,28 @@ internal fun MainActivity.parkInactiveTabs() {
     try {
         if (isInPictureInPictureMode) return
         val live = tabManager.tabs
-        if (live.size <= 1) return
+        if (live.size <= 2) return   // (v1998) أقل من 3 تابات: مفيش حاجة تستاهل المخاطرة
         val list = parkedTabs.getOrPut(this) { mutableListOf() }
         if (list.isNotEmpty()) return
         val activeId = tabManager.activeTab?.id
+        // (v1998 — قرار علي) بنسيب **تابين** شغّالين: النشط + اللي قبله (آخر واحد اتستخدم)، ونوقف الباقي بس.
+        val secondId = live.filter { it.id != activeId && !it.isRefreshLinkTab }.maxByOrNull { it.lastActiveAt }?.id
         val keep = ArrayList<BrowserTab>()
         live.forEachIndexed { i, t ->
-            if (t.id == activeId || t.isRefreshLinkTab) { keep.add(t); return@forEachIndexed }
+            if (t.id == activeId || t.id == secondId || t.isRefreshLinkTab) { keep.add(t); return@forEachIndexed }
             val b = android.os.Bundle()
             try { t.webView.saveState(b) } catch (_: Throwable) {}
             list.add(ParkedTab(t.id, t.restorableUrl ?: t.url, t.title, i, t.isIncognito, t.profileId, t.groupId, t.isPinned, t.shortcutId, t.lastActiveAt, b))
             try { (t.webView.parent as? ViewGroup)?.removeView(t.webView) } catch (_: Throwable) {}
             try { t.webView.stopLoading() } catch (_: Throwable) {}
             try { t.webView.destroy() } catch (_: Throwable) {}
+            jlog("🧠 تاب متوقف: " + t.id.take(8) + " · " + (t.restorableUrl ?: "").take(60))
         }
         if (list.isEmpty()) return
         live.clear(); live.addAll(keep)
         tabManager.activeIndex = keep.indexOfFirst { it.id == activeId }.coerceAtLeast(0)
         updateTabCount()
+        jlog("🧠 المتصفح: وقفت " + list.size + " تاب · فضل " + keep.size + " شغّالين (النشط + اللي قبله)")
     } catch (_: Throwable) {}
 }
 
@@ -496,6 +500,7 @@ internal fun MainActivity.unparkTabs() {
     val list = parkedTabs.remove(this) ?: return
     if (list.isEmpty()) return
     val activeId = tabManager.activeTab?.id
+    var okCount = 0; var failCount = 0
     for (p in list.sortedBy { it.index }) {
         try {
             val wv = createWebView(p.isIncognito, WebProfiles.resolve(this, p.profileId))
@@ -505,10 +510,20 @@ internal fun MainActivity.unparkTabs() {
             bindTab(tab)
             val restored = try { if (p.state != null) wv.restoreState(p.state) else null } catch (_: Throwable) { null }
             if (restored == null) wv.loadUrl(p.url)
-        } catch (_: Throwable) {
+            if (restored != null) okCount++ else failCount++
+            jlog("🧠 تاب رجع: " + p.id.take(8) + " · restoreState=" + (if (restored != null) "نجح" else "فشل→فتحت الرابط") + " · " + p.url.take(60))
+        } catch (e: Throwable) {
+            failCount++
+            jlog("🧠 تاب رجع بالفشل: " + p.id.take(8) + " · " + (e.javaClass.simpleName) + " → تاب جديد بالرابط")
             try { openNewTabSilent(url = p.url, id = p.id, title = p.title, profileId = p.profileId, groupId = p.groupId) } catch (_: Throwable) {}
         }
     }
     if (activeId != null) { val i = tabManager.indexOf(activeId); if (i >= 0) tabManager.activeIndex = i }
     updateTabCount()
+    jlog("🧠 المتصفح: رجّعت " + list.size + " تاب · استرجاع كامل " + okCount + " · بالرابط " + failCount)
+}
+
+/** (v1998) لوج التابات المتوقفة — بيروح للوج البرنامج نفسه (📜) عشان اللوج الجاي يقول بالأرقام إيه اللي حصل */
+private fun jlog(m: String) {
+    try { com.jhaiian.clint.app.JoyHost.log?.invoke(m) } catch (_: Throwable) {}
 }
