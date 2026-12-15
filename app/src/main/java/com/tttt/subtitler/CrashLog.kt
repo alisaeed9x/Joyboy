@@ -63,7 +63,10 @@ object CrashLog {
     }
     /** (v1543) فيه كراش متسجّل ولم يتعرض؟ (ملف التتبّع بس — الخروج غير الطبيعي بيتعرض من showIfAny زي ما هو) */
     fun hasPending(c: Context): Boolean = try { file(c).exists() } catch (_: Throwable) { false }
+    private var checkedOnce = false   // (v2000) الفحص مرة واحدة في الجلسة: كان بيقرا ملفات وبيسأل النظام عن سبب الخروج في كل onResume (قرص + binder على الواجهة)
     fun showIfAny(a: Activity) {
+        if (checkedOnce) return
+        checkedOnce = true
         var crash = ""
         val f = file(a)
         if (f.exists()) {

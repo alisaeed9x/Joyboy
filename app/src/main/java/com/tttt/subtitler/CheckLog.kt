@@ -138,11 +138,11 @@ object CheckLog {
     }
 
     /** (v1983) تفريغ الطابور فورًا — بيتنده من onPause عشان مفيش سطور تضيع لو العملية اتقتلت */
-    fun flush() {
+    fun flush() {   // (v2000) على خيط خلفي: كان بيكتب ملف على الخيط الرئيسي في كل onPause (قرص على الواجهة وقت الانتقال)
         try {
             val batch = ArrayList<Pair<String, String>>(64)
             q.drainTo(batch)
-            if (batch.isNotEmpty()) writeBatch(batch)
+            if (batch.isNotEmpty()) Thread { writeBatch(batch) }.also { it.isDaemon = true }.start()
         } catch (_: Throwable) {}
     }
 

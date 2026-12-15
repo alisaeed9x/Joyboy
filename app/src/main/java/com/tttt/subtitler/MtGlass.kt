@@ -156,7 +156,7 @@ object MtGlass {
     const val ENTER_MS = 300L      // سطح داخل (شيت بينزلق لفوق)
     const val EXIT_MS = 200L       // سطح خارج
     const val FADE_OUT_MS = 90L
-    const val FROST_MS = 320L      // صفحة بتطلع من زجاج مثلّج (تبديل تبويب)
+    const val FROST_MS = 220L      // صفحة بتطلع من زجاج مثلّج (تبديل تبويب)
     const val POP_MS = 260L
     private const val FROST_BLUR_DP = 14f
 
@@ -178,28 +178,12 @@ object MtGlass {
      * (frostIn) الصفحة بتظهر وهي طالعة من زجاج مثلّج: فيد + بلور بيصفى على الـGPU (أندرويد 12+؛ الأقدم فيد بس).
      * البلور بيتشال في الآخر فمفيش تكلفة بعد كده. dx = انزلاقة أفقية خفيفة (اتجاه التبويب).
      */
-    fun frostIn(v: View, dx: Float = 0f) {
-        if (dx == 0f) { com.tttt.subtitler.mtui.Motion.frostIn(v); return }   // (v909) Motion.frostIn الأصلي (فيد + بلور بيصفى)
+    fun frostIn(v: View, dx: Float = 0f) {   // (v2000 — طلب علي) من غير بلور: فيد + انزلاقة أفقية خفيفة بس (كان البلور بيرسم الصفحة كلها فيقطّع)
         v.animate().cancel()
         frosting.remove(v)?.cancel()
+        try { v.setRenderEffect(null) } catch (_: Throwable) {}
         v.alpha = 0f; v.translationX = dx
         v.animate().setStartDelay(0L).alpha(1f).translationX(0f).setDuration(Skins.dur(FROST_MS)).setInterpolator(EMPHASIZED_DECELERATE).withLayer().start()
-        if (Build.VERSION.SDK_INT < 31) return
-        val radius = FROST_BLUR_DP * v.resources.displayMetrics.density
-        val frost = ValueAnimator.ofFloat(radius, 0f)
-        frost.duration = Skins.dur(FROST_MS); frost.interpolator = EMPHASIZED_DECELERATE
-        frost.addUpdateListener { a ->
-            val r = a.animatedValue as Float
-            try { v.setRenderEffect(if (r < 0.5f) null else RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)) } catch (_: Throwable) {}
-        }
-        frost.addListener(object : AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: Animator) {   // بعد cancel() كمان
-                try { v.setRenderEffect(null) } catch (_: Throwable) {}
-                if (frosting[v] === animation) frosting.remove(v)
-            }
-        })
-        frosting[v] = frost
-        frost.start()
     }
 
     // ===== ضغطة «press_3d»: بتغوص وهي مضغوطة وبترجع بنطّة فوق مكانها =====

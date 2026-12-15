@@ -1014,7 +1014,7 @@ class MainActivity : Activity() {
         // (v1954 — طلب علي) تجهيز مسبق في الخلفية: المتصفح (Prewarm) + يوتيوب (الواجهة والصفحة الرئيسية بتتبني وهي مخفية)
         try { if (!DeviceUi.isTv(this)) {
             Prewarm.run(this)
-            frame.postDelayed({ try { if (!isFinishing && !isDestroyed && curTab != 4 && ytUi == null) ensureYt().preload() } catch (t: Throwable) { LogStore.err("Main:ytPreload", t) } }, 3500L)
+            frame.postDelayed({ android.os.Looper.myQueue().addIdleHandler { try { if (!isFinishing && !isDestroyed && curTab != 4 && ytUi == null) ensureYt().preload() } catch (t: Throwable) { LogStore.err("Main:ytPreload", t) }; false } }, 3500L)   // (v2000) في وقت فاضي مش بمؤقّت أعمى — كان بيصطدم بالدوسة
         } } catch (_: Throwable) {}
         // (v469) D2 طبقة الفلتر الدافئ فوق محتوى الشاشة (ما بتمنعش اللمس: View عادية من غير مستمعات، والعناصر العائمة فوقها)
         try { if (Cfg.int("warm", 0) != 0) Cfg.put("warm", "0") } catch (_: Throwable) {}   // (v1280) دفء الشاشة اتشال

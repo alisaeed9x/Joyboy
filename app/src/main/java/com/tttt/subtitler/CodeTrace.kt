@@ -53,6 +53,33 @@ object CodeTrace {
     /** بيتنادى من CheckLog.autoTap: آخر دوسة + الكود اللي اتنفّذ */
     fun tap(label: String, code: String) {
         tapLabel = label; tapCode = code; tapAt = SystemClock.uptimeMillis()
+        try { startSettle(label, tapAt) } catch (_: Throwable) {}
+    }
+
+    /**
+     * (v2000 — تنبيه علي) «ظهر» مش معناها «اشتغل»: الصفحة ممكن تظهر وبعدها ثانيتين تلاتة وهي لسه بتتحمّل وتهنّج.
+     * بنقيس لحد ما الواجهة تستقر فعلًا = ١٥ فريم ورا بعض كل واحد ≤ 40ms، ونسجّل «✅ استقرت بعد Xms من دوسة …» (لو أطول من 300ms).
+     */
+    private var settleSeq = 0
+    private fun startSettle(label: String, t0: Long) {
+        val seq = ++settleSeq
+        val ch = android.view.Choreographer.getInstance()
+        var last = 0L; var good = 0; var goodSince = 0L
+        ch.postFrameCallback(object : android.view.Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (seq != settleSeq) return
+                val now = SystemClock.uptimeMillis()
+                if (last != 0L) { if (now - last <= 40L) { if (good == 0) goodSince = last; good++ } else good = 0 }
+                last = now
+                if (good >= 15) {
+                    val took = goodSince - t0
+                    if (took >= 300L) log("✅ استقرت الواجهة (قابلة للاستخدام) بعد " + took + "ms من " + label)
+                    return
+                }
+                if (now - t0 > 12000L) { log("⚠ الواجهة ما استقرتش في 12 ثانية بعد " + label); return }
+                ch.postFrameCallback(this)
+            }
+        })
     }
 
     /** أعمق View ظاهر تحت النقطة، وبعدين أول واحد فوقه ليه listener للدوس ← اسم كلاس الـlistener (اسم الكود) */
@@ -100,6 +127,7 @@ object CodeTrace {
     fun install(app: Application) {
         if (!started.compareAndSet(false, true)) return
         if (!on()) return
+        try { startSettle("بداية التشغيل", android.os.Process.getStartUptimeMillis()) } catch (_: Throwable) {}
         try { hookLooper() } catch (_: Throwable) {}
         try { hookLifecycle(app) } catch (_: Throwable) {}
         try { if (Cfg.bool("codetrace_strict", true)) hookStrict() } catch (_: Throwable) {}

@@ -47,29 +47,22 @@ object Glass {
         if (MtGlass.on()) MtGlass.primary(th, radiusPx * 2f)   // (v893) كبسولة بلمعة
         else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(th.primary, blend(th.primary, Color.BLACK, 0.22f))).apply { cornerRadius = radiusPx }
 
-    /** أي نافذة جذرها له خلفية مدوّرة (box) بيتحوّل لزجاجي — بيتنده تلقائي من GDialog */
+    /** (v2000 — طلب علي) كل النوافذ المنبثقة نوع واحد: كارت صلب (من غير زجاج ولا بلور) بنفس الزوايا والحد */
     fun restyle(v: View) {
         val bg = v.background as? GradientDrawable ?: return
         val r0 = try { bg.cornerRadius } catch (_: Throwable) { 0f }
         if (r0 < 1f) return
         val th = theme(); val d = v.resources.displayMetrics.density
-        if (MtGlass.on()) { v.background = MtGlass.sheetBg(th, MtGlass.radPx(r0, d), d); return }   // (v893) شيت زجاجي: سطح شبه شفاف + لمعة + حافة مضيئة
-        v.background = drawable(th, r0, maxOf(1, d.toInt()), if (th.isLight) th.border else alpha(Color.WHITE, 0x2E), 0xF2)
+        v.background = GradientDrawable().apply {
+            setColor(th.card or 0xFF000000.toInt()); cornerRadius = r0
+            setStroke(maxOf(1, d.toInt()), if (th.isLight) th.border else alpha(Color.WHITE, 0x24))
+        }
     }
 
-    /** تعتيم خفيف + بلور للخلفية (أندرويد 12+). على الأقدم: تعتيم بس */
-    fun styleWindow(d: Dialog, windowBlur: Boolean = true) {   // (v910) windowBlur=false: الشيت بيبلّر نفسه بـSheetGlass فمش محتاجين بلور النافذة كلها
+    /** (v2000) تعتيم بس — من غير بلور للخلفية (طلب علي: كل حاجة من غير بلور) */
+    fun styleWindow(d: Dialog, windowBlur: Boolean = true) {
         val w = d.window ?: return
-        try {
-            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            if (MtGlass.on()) {   // (v893) MeeTube: تعتيم خفيف + بلور تقيل ورا الشيت
-                w.setDimAmount(0.32f)
-                if (windowBlur && (d !is GDialog || d.frostTarget == null)) { if (Build.VERSION.SDK_INT >= 31) { w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND); val lp0 = w.attributes; lp0.blurBehindRadius = (30f * MtGlass.blurScale() + 0.5f).toInt().coerceIn(1, 80); w.attributes = lp0 } }   // (v905) الشيت المثلّج بيبلّر نفسه والصفحة تفضل حادّة؛ بلور النافذة كلها للدايلوجات التانية · (v1312) نصف القطر بيتبع سلايدر «الشفافية والبلر»
-                return
-            }
-            w.setDimAmount(0.40f)
-            if (Build.VERSION.SDK_INT >= 31) { w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND); val lp = w.attributes; lp.blurBehindRadius = 26; w.attributes = lp }
-        } catch (_: Throwable) {}
+        try { w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); w.setDimAmount(0.40f) } catch (_: Throwable) {}
     }
 
     private fun content(d: Dialog): View? = d.window?.decorView?.findViewById(android.R.id.content)
@@ -83,7 +76,7 @@ object Glass {
 
     /** (v910) بلور MeeTube الحقيقي (SheetGlass.frost: نسخة مبلّرة من الصفحة اللي تحت + tint + حافة) لأي شيت Dialog عادي (مش GDialog). target = اللوح اللي بيتبلّر */
     fun frostSheet(d: Dialog, target: View, cornerPx: Float, tint: Int = 0) {   // (v915) tint: 0 = لون الشيت الافتراضي · غير كده = لون زجاج مخصوص (زجاج الشريط)
-        if (!MtGlass.on()) return
+        if (Build.VERSION.SDK_INT >= 0) return   // (v2000) بلور الشيتات اتلغى
         try {
             val host = hostWindowOf(d.context) ?: return
             if (tint != 0) com.tttt.subtitler.mtui.SheetGlass.frost(target, host, cornerPx, tint)
@@ -91,31 +84,19 @@ object Glass {
         } catch (_: Throwable) {}
     }
 
+    /** (v2000) حركة واحدة لكل النوافذ المنبثقة: فيد + تكبير من 0.94 (180ms) — من غير انزلاق ولا اختلاف بين شيت ودايلوج */
     fun enter(d: Dialog) {
         val c = content(d) ?: return
-        val g = d.window?.attributes?.gravity ?: 0
-        val bottom = ((g and Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM)
-        val dens = c.resources.displayMetrics.density
-        if (MtGlass.on()) {   // (v893) MeeTube: الشيت بينزلق لفوق/النافذة بتكبر بمنحنى emphasized-decelerate
-            c.animate().cancel()
-            c.alpha = 0f; c.scaleX = if (bottom) 1f else 0.92f; c.scaleY = if (bottom) 1f else 0.92f; c.translationY = (if (bottom) 72f else 16f) * dens
-            c.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(Skins.dur(MtGlass.ENTER_MS)).setInterpolator(MtGlass.EMPHASIZED_DECELERATE).start()
-            return
-        }
         c.animate().cancel()
-        c.alpha = 0f; c.scaleX = 0.93f; c.scaleY = 0.93f; c.translationY = (if (bottom) 56f else 14f) * dens
-        c.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(240L).setInterpolator(DecelerateInterpolator(1.6f)).start()
+        c.alpha = 0f; c.scaleX = 0.94f; c.scaleY = 0.94f; c.translationY = 0f
+        c.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Skins.dur(180L)).setInterpolator(DecelerateInterpolator(1.6f)).start()
     }
 
     fun exit(d: Dialog, done: () -> Unit) {
         val c = content(d)
         if (c == null) { done(); return }
         c.animate().cancel()
-        if (MtGlass.on()) {   // (v893) خروج: بيتسارع ويتلاشى
-            c.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).translationY(12f * c.resources.displayMetrics.density).setDuration(Skins.dur(MtGlass.EXIT_MS)).setInterpolator(MtGlass.EMPHASIZED_ACCELERATE).withEndAction { done() }.start()
-            return
-        }
-        c.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { done() }.start()
+        c.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).setDuration(Skins.dur(120L)).withEndAction { done() }.start()
     }
 
     /** تأثير ضغطة: بيصغّر العنصر وهو مضغوط ويرجّعه بنطّة خفيفة. مابيعترضش الـ click */
@@ -323,7 +304,7 @@ class GAlert(private val ctx: Context) {
             }
             root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
         }
-        if (MtGlass.on() && !tvk) { d.frostTarget = root; d.frostCorner = ui.dp(MtGlass.rad(22)).toFloat() }   // (v905) SheetFrost
+        if (Build.VERSION.SDK_INT < 0 && MtGlass.on() && !tvk) { d.frostTarget = root; d.frostCorner = ui.dp(MtGlass.rad(22)).toFloat() }   // (v905) SheetFrost
         d.setContentView(root)
         d.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))

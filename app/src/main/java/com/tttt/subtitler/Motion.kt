@@ -76,7 +76,7 @@ object Motion {
 
     /** (v1203) بلور بيصفى مع الدخول (أندرويد 12+ وموبايل/تابلت بس؛ غير كده مفيش أثر). بيتشال في الآخر فمفيش تكلفة بعد كده. */
     fun blurIn(v: View, dur: Long = 360L, delay: Long = 0L, radiusDp: Float = 7f) {
-        if (Build.VERSION.SDK_INT < 31 || !MtGlass.on()) return
+        if (Build.VERSION.SDK_INT >= 0) return   // (v2000) البلور اتلغى من كل الحركات
         blurring.remove(v)?.cancel()
         val r0 = radiusDp * v.resources.displayMetrics.density
         val a = ValueAnimator.ofFloat(r0, 0f)
