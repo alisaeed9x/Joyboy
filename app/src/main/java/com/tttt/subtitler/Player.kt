@@ -9880,7 +9880,20 @@ open class PlayerActivity : Activity(), Host {
     fun doExport() { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "application/x-subrip"; putExtra(Intent.EXTRA_TITLE, "subtitles.srt") }, 7) }
     fun doImport() { startActivityForResult(filePicker("*/*", "اختار ملف SRT", false), 9) }
     fun doOpen() { startActivityForResult(filePicker("video/*", "اختار فيديو", true), 8) }
-    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); if (gone) return; try { tbOrientFn() } catch (_: Throwable) {}   // (v1545) عمود/صف حسب الاتجاه
+    /** (v2015) آخر اتجاه معروف — بنستخدمه عشان نعرف إن ده تغيير حقيقي ونشغّل انتقال الدوران مرة واحدة */
+    private var lastLandCfg: Boolean? = null
+    override fun onConfigurationChanged(c: Configuration) {
+        super.onConfigurationChanged(c)
+        if (gone) return
+        try { tbOrientFn() } catch (_: Throwable) {}
+        // (v2015 — بطلب علي) طولي ← أفقي (والعكس) بقى بتلاشي + تصغير بسيط بدل القطع الفوري، بنفس عيلة حركة الصفحات
+        val land = c.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val prev = lastLandCfg
+        lastLandCfg = land
+        if (prev != land) {   // أول تغيير اتجاه كمان بيتحرك (prev = null) — أول ما onCreate يشتغل مفيش نداء هنا
+            try { Motion.rotCross(if (::videoBoxRef.isInitialized) videoBoxRef else null) } catch (_: Throwable) {}
+            try { if (!::svRef.isInitialized) Motion.rotCross(window.decorView) } catch (_: Throwable) {}
+        }   // (v1545) عمود/صف حسب الاتجاه
         if (!pipNow()) applyFull(wantFull()); if (remote) { rmFrameForce = true; try { h.postDelayed({ redrawLastRemoteFrame() }, 250L) } catch (_: Throwable) {} } }
     override fun onPictureInPictureModeChanged(inPipNow: Boolean, c: Configuration) {
         super.onPictureInPictureModeChanged(inPipNow, c)

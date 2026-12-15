@@ -141,6 +141,26 @@ object Motion {
             .withEndAction { try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {} }.start()
     }
 
+    /**
+     * (v2015 — بطلب علي) دوران الشاشة (طولي ↔ أفقي) كان بيحصل كقطع فوري. ده انتقال قصير بنفس عيلة حركة الصفحات:
+     * تلاشي + تصغير بسيط بيرجع لحجمه، 200ms، بنفس المنحنى. مفيش دوران مصفوفة ومفيش شغل على خيط الواجهة غير الأنيميشن نفسه.
+     */
+    fun rotCross(v: View?) {
+        if (v == null) return
+        try {
+            v.animate().cancel(); cancelSprings(v)
+            v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            v.alpha = 0.55f
+            v.scaleX = 0.94f; v.scaleY = 0.94f
+            v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(Skins.dur(ROT_MS)).setInterpolator(PAGE_EASE)
+                .withEndAction { try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {} }.start()
+        } catch (_: Throwable) {}
+    }
+
+    /** (v2015) مدة انتقال الدوران — أطول شوية من صفحة عادية عشان العين تلحق التغيير */
+    const val ROT_MS = 200L
+
     /** الصفحة اللي خرجت: تلاشي بس من غير أي حركة. done() = لسه المفروض تبقى ظاهرة؟ */
     fun pageOut(v: View, done: () -> Boolean) {
         v.animate().cancel()
