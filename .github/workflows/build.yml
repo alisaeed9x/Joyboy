@@ -47,16 +47,14 @@ jobs:
       - name: Detect what changed (v1257)
         id: chg
         run: |
-          APP=true; PLG=true
+          APP=true
           CH=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)
           if [ -n "$CH" ]; then
-            APP=false; PLG=false
+            APP=false
             if echo "$CH" | grep -qE '^(app/|clint/|meetube/|build\.gradle|settings\.gradle|versions\.gradle|gradle\.properties|gradle/|\.github/workflows/build\.yml)'; then APP=true; fi
-            if echo "$CH" | grep -qE '^(plugin-aniyomi/|build\.gradle|settings\.gradle|versions\.gradle|gradle\.properties|gradle/)'; then PLG=true; fi
           fi
           echo "app=$APP" >> "$GITHUB_OUTPUT"
-          echo "plugin=$PLG" >> "$GITHUB_OUTPUT"
-          echo "changed: app=$APP plugin=$PLG"
+          echo "changed: app=$APP"
       - name: "Build Debug APKs (v1302 - ABI splits + universal)"
         if: steps.chg.outputs.app == 'true'
         run: |
@@ -197,41 +195,6 @@ jobs:
           # تنضيف: آخر 30 ريليز بيلد بس
           gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("build-"))][30:][].tagName' \
             | while read -r t; do gh release delete "$t" --cleanup-tag --yes; done
-      - name: Build plugin APK (v1257)
-        id: pb
-        if: ${{ !cancelled() && steps.chg.outputs.plugin == 'true' }}
-        run: |
-          set -o pipefail
-          export JB_PLUGIN_VC=$(( $(date +%s) / 60 ))
-          export JB_PLUGIN_VN="1.${{ github.run_number }}"
-          echo "JB_PLUGIN_VC=$JB_PLUGIN_VC" >> "$GITHUB_ENV"
-          echo "JB_PLUGIN_VN=$JB_PLUGIN_VN" >> "$GITHUB_ENV"
-          gradle :plugin-aniyomi:assembleDebug --stacktrace --console=plain 2>&1 | tee build-plugin.log
-      - name: Report plugin build errors (annotation)
-        if: ${{ failure() && steps.pb.outcome == 'failure' }}
-        run: |
-          [ -f build-plugin.log ] || exit 0
-          { grep -E '^e: |error:|FAILED|What went wrong|Execution failed|Could not|Unresolved|AAPT|Exception' build-plugin.log | head -60; echo '--- tail ---'; tail -40 build-plugin.log; } > err-plugin.txt
-          MSG=$(python3 -c "s=open('err-plugin.txt',encoding='utf-8',errors='replace').read()[:14000]; print(s.replace('%','%25').replace('\r','%0D').replace('\n','%0A'))")
-          echo "::error title=PLUGIN_BUILD_FAILED::$MSG"
-      - name: Publish plugin release (v1257)
-        if: ${{ !cancelled() && steps.pb.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          APK=plugin-aniyomi/build/outputs/apk/debug/plugin-aniyomi-debug.apk
-          test -f "$APK"
-          cp "$APK" aniyomi-plugin.apk
-          SHA=$(sha256sum aniyomi-plugin.apk | cut -d' ' -f1)
-          URL="https://github.com/${{ github.repository }}/releases/download/plugin-aniyomi/aniyomi-plugin.apk"
-          printf '{"versionCode":%s,"versionName":"%s","sha256":"%s","url":"%s"}\n' "$JB_PLUGIN_VC" "$JB_PLUGIN_VN" "$SHA" "$URL" > plugin.json
-          gh release delete plugin-aniyomi --cleanup-tag --yes || true
-          gh release create plugin-aniyomi aniyomi-plugin.apk plugin.json \
-            --target "${{ github.sha }}" \
-            --title "Joyboy plugin: Aniyomi engine v${JB_PLUGIN_VN}" \
-            --notes "Plugin APK for Joyboy (installed from the Plugins page). Not an app update." \
-            --latest=false
 
   detekt:
     # (v1819 — قرار علي ٢:١٠م) detekt للتقرير بس: جوب مستقل + continue-on-error، مش بيوقف البيلد ولا الريليز
