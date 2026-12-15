@@ -120,7 +120,9 @@ object YtAge {
         if (v.ts > 0L) return ageOf(v.ts)
         val t = try { YtAgeLazy.tsOf(v.id) } catch (_: Throwable) { 0L }
         if (t > 0L) return ageOf(t)
-        if (v.id.length == 11) try { YtAgeLazy.want(v.id, v.channelId.ifBlank { try { YtRss.chanId(v.channelUrl) ?: "" } catch (_: Throwable) { "" } }) { try { onLate() } catch (_: Throwable) {} } } catch (_: Throwable) {}
+        // (v2022 — بطلب علي) اتشال الجلب الكسول لصف-بصف: كل صف كان بيعمل نداء محرك/شبكة، والصفحة المليانة
+        // كانت بتغرق المحرك اللي تحميل القايمة محتاجه. كبسولة ناقصة أهون من تطبيق متلخبط. التواريخ بقت
+        // تتجاب دفعة واحدة لكل قناة في الصفحة (YtAgeLazy.fillPage) — والباقي بيفضل من غير عمر.
         return ""
     }
 }

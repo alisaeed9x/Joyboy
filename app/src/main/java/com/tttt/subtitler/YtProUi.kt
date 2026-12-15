@@ -973,10 +973,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     // ───────── (v1291) «أنت»: زي صفحة You في يوتيوب الرسمي — كارت الحساب فوق، أرفف أفقية بالصور (السجل · أكمل · المحفوظات)، وتحتها قوايمك والتحميلات والإعدادات ─────────
     /** (v1476) عمر الفيديو: النص الجاهز، ولو فاضي نحسبه من وقت النشر (ts) لو معروف — كروت الرئيسية/الاشتراكات كانت بتعرض المشاهدات من غير عمر */
-    private val ageRefresh = Runnable { try { if (!scrolling) adapter.notifyDataSetChanged() } catch (_: Throwable) {} }   // (v1861 — بند ٢٣) مفيش rebind كامل وإحنا بنسكرول
     @Volatile private var scrolling = false   // (v1861 — بند ٢٣) بيتظبط من onScrollStateChanged
     /** (v1478) لو العمر لسه فاضي بعد ts: نجيبه كسولًا من معلومات الفيديو (YtAgeLazy) ونحدّث القايمة مرة واحدة مجمّعة */
-    private fun ageTxt(v: NpItem): String = if (scrolling) YtAge.label(v) else YtAge.label(v) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed) { lv.removeCallbacks(ageRefresh); lv.postDelayed(ageRefresh, 2500L) } } } catch (_: Throwable) {} }   // (v1694) المنطق اتحد في YtAge.label — هنا بس تحديث القايمة المجمّع
+    private fun ageTxt(v: NpItem): String = YtAge.label(v)   // (v2022) من غير جلب كسول صف-بصف — التواريخ بتتعبّى في YtAgeLazy.fillPage
     private fun yrow(title: String, sub: String, key: String) = NpItem("act", title, sub, "", "", -1L, -1L, "", 2, "yta:$key")
     private val youShelves = LinkedHashMap<String, List<NpItem>>()   // (v1291) بيانات الأرفف الأفقية في «أنت» — kind 6 بتقرا منها بالمفتاح اللي في url
     private fun openYou() {
