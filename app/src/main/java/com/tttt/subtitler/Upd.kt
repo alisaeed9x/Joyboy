@@ -161,10 +161,7 @@ object Upd {
             val remote = UpdateSheet.verParts(name)
             if (apk.isNotBlank() && remote.isNotEmpty() && ver.isNotBlank() && UpdateSheet.isNewer(remote, UpdateSheet.verParts(ver))) {
                 val notes = UpdateSheet.cumulative(ver).ifBlank { UpdateSheet.clean(j.optString("body")) }.ifBlank { "مفيش ملاحظات للنسخة دي." }
-                app = AppInfo(name, tag, apk, size, notes, j.optString("html_url", "https://github.com/alisaeed9x/Joyboy/releases/latest")).also { ai ->
-                    val sm = UpdateSheet.pickSmallAsset(j.optJSONArray("assets"))
-                    if (sm.first.isNotBlank() && sm.first != apk) { ai.altUrl = sm.first; ai.altSize = sm.second }
-                }
+                app = AppInfo(name, tag, apk, size, notes, j.optString("html_url", "https://github.com/alisaeed9x/Joyboy/releases/latest"))
             } else app = null
             lastOk = true
             saveCache(a)   // (v1572) فحص ناجح: حالة «فيه تحديث/مفيش» بتتثبّت — الكارت مايختفيش إلا لو السيرفر نفسه قال مفيش أحدث
@@ -289,18 +286,7 @@ object Upd {
         val ap = app ?: return
         val rf = readyFile(a, ap)
         if (rf != null) { TvUpdate.install(a, rf); return }
-        // (v1704 — طلب علي) الموبايل: يختار بين العامة (للتلفزيون) والصغيرة (معمارية الجهاز) بالأحجام؛ التلفزيون بياخد العامة على طول
-        if (ap.altUrl.isNotBlank() && !DeviceUi.isTv(a)) {
-            val ex = listOf(appFile(a, ap), appFile(a, ap, "-s")).firstOrNull { (dir(a).listFiles() ?: emptyArray()).any { x -> x.name.startsWith(it.name + ".") } }
-            if (ex == null) {
-                GAlert(a).setTitle("⬇ اختار نسخة التحديث")
-                    .setMessage("• موبايل (أصغر): " + mb(ap.altSize) + "\n• عامة (للتلفزيون وكل الأجهزة): " + mb(ap.size))
-                    .setPositiveButton("موبايل " + mb(ap.altSize)) { _, _ -> startVariant(a, ap, ap.altUrl, ap.altSize, "-s") }
-                    .setNegativeButton("عامة " + mb(ap.size)) { _, _ -> startVariant(a, ap, ap.url, ap.size, "") }.show()
-                return
-            }
-            if (ex.name.endsWith("-s.apk")) { startVariant(a, ap, ap.altUrl, ap.altSize, "-s"); return }
-        }
+        // (v2005 — قرار علي) نسخة universal واحدة بس: مفيش سؤال «اختار النسخة»
         startVariant(a, ap, ap.url, ap.size, "")
     }
 

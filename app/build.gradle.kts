@@ -51,9 +51,8 @@ android {
         abi {
             isEnable = true
             reset()
-            // (v1984 — قرار علي) split لـarm64 بس: الـarmeabi-v7a كان بيكلّف R8 + تغليف كامل لوحده في كل بناء.
-            // الـuniversal لسه بياخد المكتبات الأصلية للمعماريتين من ndk.abiFilters = joyAbis، فدعم أجهزة 32-bit زي ما هو.
-            include("arm64-v8a")
+            // (v2005 — قرار علي) نسخة universal واحدة بس في كل ريليز: مفيش include لأي معمارية، فالـAGP بيطلّع الـuniversal لوحدها (app-universal-debug.apk) والـbuild.yml بيسمّيها -universal زي ما هو.
+            // المكتبات الأصلية للمعماريتين لسه جاية من ndk.abiFilters = joyAbis، فدعم أجهزة 32-bit زي ما هو.
             isUniversalApk = true
         }
     }
