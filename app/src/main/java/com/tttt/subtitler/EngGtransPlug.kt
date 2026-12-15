@@ -23,6 +23,8 @@ object GtransPlug : EnginePlug {
     override val keyHint: String get() = "AIza… مفتاح (مجاني من aistudio.google.com)"
     override val keysHintTr: String get() = "كل مفتاح بياخد مقطع تفريغ، وآخر مفتاح (أو مفاتيح الترجمة المنفصلة) بيترجم"
     override val netHost: String get() = "generativelanguage.googleapis.com"
+    /** (v2029) خزنة المفاتيح: مفاتيح جي ترانس تتخزن وتترجع زي مفاتيح جيميناي بالظبط — قبل كده ما كانتش في خريطة الخزنة فكانت بتضيع مع مسح بيانات التطبيق */
+    override val syncKeyFields = mapOf("gtrans_keys" to "e.gtrans.keys", "gtrans_tkeys" to "e.gtrans.tkeys")
     override fun modelName(): String = cfg.str("model", GtransApi.ASR_MODEL).trim().ifEmpty { GtransApi.ASR_MODEL }
     override val modelDefault: String get() = GtransApi.ASR_MODEL
     override fun modelNote(): String = "🧠 تفريغ: " + modelName() + " · ترجمة: " + cfg.str("tr_model", GtransApi.TR_MODEL).ifBlank { GtransApi.TR_MODEL }
