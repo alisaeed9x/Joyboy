@@ -147,6 +147,7 @@ com/tttt/subtitler/KaraokeTool.kt
 com/tttt/subtitler/KeepAliveService.kt
 com/tttt/subtitler/KeyStatus.kt
 com/tttt/subtitler/KeyVault.kt
+com/tttt/subtitler/KeysSource.kt
 com/tttt/subtitler/LaneKeys.kt
 com/tttt/subtitler/LangPicker.kt
 com/tttt/subtitler/LaunchResume.kt
