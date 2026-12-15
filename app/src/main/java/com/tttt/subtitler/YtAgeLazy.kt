@@ -13,10 +13,10 @@ import java.util.concurrent.TimeUnit
 object YtAgeLazy {
     private val ts = ConcurrentHashMap<String, Long>()
     private val asked = ConcurrentHashMap.newKeySet<String>()
-    // (v2017 — عطل علي: كبسولة العمر ناقصة في الرئيسية والاشتراكات) الرئيسية/الاشتراكات بتبني ٤٠+ صف في مرة واحدة،
-    // وكل صف بيطلب تاريخه. الطابور كان ٢٤ و٢ خيوط، فمعظم الطلبات كانت بترفض (RejectedExecutionException) والصف يفضل
-    // من غير عمر خالص. وسّعنا الطابور والخيوط، وبنعيد المحاولة بدل ما نسيب الصف فاضي للأبد.
-    private val ex = ThreadPoolExecutor(3, 3, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(96)) { r -> Thread(r, "yt-age").also { it.isDaemon = true } }
+    // (v2021 — تراجع عن v2017) توسيع الطابور لـ٩٦ كان غلط: الرئيسية المليانة بتبعت طلب لكل صف في نفس اللحظة،
+    // فالطابور الواسع خلّى ~٩٩ طلب محرك/شبكة شغّالين مع بعض على نفس المحرك اللي تحميل الرئيسية محتاجه.
+    // رجعنا ٢ خيوط و٢٤ في الطابور (الزيادة تترفض زي الأول)، والحل الصح هو الدفعات (v2023) مش طابور أوسع.
+    private val ex = ThreadPoolExecutor(2, 2, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(24)) { r -> Thread(r, "yt-age").also { it.isDaemon = true } }
 
     @Volatile private var t0 = 0L
     fun tsOf(id: String): Long = ts[id] ?: 0L
