@@ -58,7 +58,7 @@ object IrTv {
     }
 
     private fun loadFile(c: Context, asset: String, kind: String, out: ArrayList<Remote>) {
-        try { c.assets.open(asset).bufferedReader(Charsets.UTF_8).useLines { seq -> parseInto(seq, kind, out) } }
+        try { (BigAssets.open(c, asset) ?: throw java.io.FileNotFoundException(asset)).bufferedReader(Charsets.UTF_8).useLines { seq -> parseInto(seq, kind, out) } }
         catch (e: Throwable) { LogStore.err("IrTv:db:" + asset, e) }
     }
 

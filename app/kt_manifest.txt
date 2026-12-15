@@ -10,6 +10,7 @@ com/tttt/subtitler/Backup.kt
 com/tttt/subtitler/BackupCodec.kt
 com/tttt/subtitler/BatchExport.kt
 com/tttt/subtitler/BgTranslate.kt
+com/tttt/subtitler/BigAssets.kt
 com/tttt/subtitler/Blur.kt
 com/tttt/subtitler/BootReceiver.kt
 com/tttt/subtitler/BottomNav.kt
@@ -97,6 +98,7 @@ com/tttt/subtitler/EqView.kt
 com/tttt/subtitler/ExtrasFlags.kt
 com/tttt/subtitler/FastId.kt
 com/tttt/subtitler/FileManager.kt
+com/tttt/subtitler/FirstRun.kt
 com/tttt/subtitler/FlashDeck.kt
 com/tttt/subtitler/FlowRow.kt
 com/tttt/subtitler/FtCrypto.kt
@@ -199,6 +201,7 @@ com/tttt/subtitler/MtYt.kt
 com/tttt/subtitler/MusicService.kt
 com/tttt/subtitler/MusicUi.kt
 com/tttt/subtitler/MusicWidget.kt
+com/tttt/subtitler/NativeLibs.kt
 com/tttt/subtitler/NavAnim.kt
 com/tttt/subtitler/NavCustom.kt
 com/tttt/subtitler/NavOrigin.kt
@@ -416,4 +419,3 @@ com/tttt/subtitler/YtThumbBtns.kt
 com/tttt/subtitler/YtTiming.kt
 com/tttt/subtitler/YtTopBar.kt
 com/tttt/subtitler/YtWatch.kt
-com/tttt/subtitler/NativeLibs.kt

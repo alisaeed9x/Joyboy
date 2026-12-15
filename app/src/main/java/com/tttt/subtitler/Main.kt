@@ -906,6 +906,8 @@ class MainActivity : Activity() {
             }
         }
         musicOpenFn = { showTabFn(1); musicUi?.showFull() }   // (v337)
+        // (v2009 — طلب علي) أول تشغيل: شاشة تنزيل الملفات الكبيرة اللي بقت برّه الـAPK (بتظهر بس لو فيه ناقص)
+        if (!DeviceUi.isTv(this)) try { window.decorView.postDelayed({ if (!isFinishing && !isDestroyed) FirstRun.maybeShow(this) }, 1200L) } catch (_: Throwable) {}
         // (v621) تسخين: صفحتي يوتيوب والموسيقى بتتبنوا وإنت فاضي بعد ما الشاشة تظهر، بدل ما يتبنوا وقت الدوسة على التبويب (أول فتح كان بيهنّج)
         if (!fromPlayer && !tvShellOn && !DeviceUi.isTv(this) && Cfg.bool("prewarm_tabs", true)) {
             val dv = window.decorView

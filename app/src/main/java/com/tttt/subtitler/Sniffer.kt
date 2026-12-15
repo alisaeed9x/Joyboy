@@ -180,7 +180,9 @@ object AdBlock {
         Thread {
             try {
                 val s = HashSet<String>(100000)
-                ctx.assets.open("ad_hosts.txt").bufferedReader().forEachLine { val h = it.trim(); if (h.isNotEmpty()) s.add(h) }
+                // (v2009) الملف بقى بيتنزّل أول تشغيل (BigAssets) — لو مش موجود بنشتغل بالقايمة المدمجة الصغيرة فوق
+                val ins = BigAssets.open(ctx, "ad_hosts.txt") ?: throw java.io.FileNotFoundException("ad_hosts.txt مش موجود")
+                ins.bufferedReader().forEachLine { val h = it.trim(); if (h.isNotEmpty()) s.add(h) }
                 easy = s
                 LogStore.add("🛡 مانع الإعلانات: اتحمّلت " + s.size + " دومين (EasyList + HaGeZi)")
             } catch (e: Throwable) { LogStore.err("AdBlock:init", e) }
