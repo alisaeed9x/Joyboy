@@ -1005,6 +1005,24 @@ object YtChanId {
         m[url] = cid
         Cfg.put(KEY, m.entries.toList().takeLast(300).joinToString("\n") { it.key + "=" + it.value })
     }
+    /** (v1994) نفس الحلّ بس متزامن — بيتنده من خيط خلفي (قايمة «فيديوهات من نفس القناة» كانت بترجع فاضية
+     *  لأن chanId بيرجّع null لروابط @handle اللي ما اتحلّتش قبل كده، ومحدش كان بينادي resolve خالص). */
+    fun resolveNow(url: String): String? {
+        YtRss.chanId(url)?.let { return it }
+        var cid: String? = null
+        try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 10000
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            val html = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            c.disconnect()
+            cid = Regex("\"channelId\":\"(UC[A-Za-z0-9_-]{22})\"").find(html)?.groupValues?.get(1)
+                ?: Regex("/channel/(UC[A-Za-z0-9_-]{22})").find(html)?.groupValues?.get(1)
+        } catch (_: Throwable) {}
+        if (cid == null) { try { cid = YtRss.chanId(YtNp.channelFull(url).url) } catch (_: Throwable) {} }
+        if (cid != null) put(url, cid!!)
+        return cid
+    }
     /** حلّ معرّف القناة في الخلفية (من صفحة القناة أو NewPipe) وتخزينه */
     fun resolve(url: String, cb: (String?) -> Unit = {}) {
         YtRss.chanId(url)?.let { cb(it); return }

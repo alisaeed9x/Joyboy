@@ -33,6 +33,8 @@ object NotifState {
     @Volatile var ytid = ""
     @Volatile var uri = ""
     @Volatile var url = ""
+    // (v1994 — طلب علي) الفيديو ده يوتيوب بجد (مصدر المحرك) ولا محلي/متصفح/تلفزيون؟ — بيتنقل مع الإشعار عشان الدوسة تفتح بنفس الحالة
+    @Volatile var ytsrc = false
 }
 
 /**
@@ -160,6 +162,7 @@ class KeepAliveService : Service() {
         val timeTxt = if (st.durMs > 0) "${clock(st.posMs)} / ${clock(st.durMs)}" else clock(st.posMs)
         val openI = Intent(this, PlayerActivity::class.java).addFlags(if (!DeviceUi.isTv(this)) Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT else Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         if (st.ytid.length == 11) openI.putExtra("ytid", st.ytid)
+        if (st.ytsrc) openI.putExtra("ytsrc", true)   // (v1994)
         if (st.uri.isNotEmpty()) openI.data = android.net.Uri.parse(st.uri)
         if (st.url.isNotEmpty()) openI.putExtra("url", st.url)
         if (st.title.isNotBlank()) openI.putExtra("title", st.title)

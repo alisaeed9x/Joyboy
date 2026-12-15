@@ -85,9 +85,15 @@ object PlayerRail {
 
     /** (v1883) فيديوهات قناة من رابطها — بيرجّع عناصر خام عشان تتخزّن في الكاش */
     fun channelItems(chUrl: String): List<NpItem> {
-        if (chUrl.isBlank()) return emptyList()
-        val cid = YtRss.chanId(chUrl) ?: return emptyList()
-        return try { YtRss.channelVideos(cid, chUrl) } catch (e: Throwable) { LogStore.err("PlayerRail:chanVideos", e); emptyList() }
+        if (chUrl.isBlank()) { LogStore.add("🎬 القناة: مفيش رابط قناة للفيديو"); return emptyList() }
+        // (v1994) كان `YtRss.chanId(chUrl) ?: return emptyList()` — رابط @handle مش متحلّ = قايمة فاضية بصمت.
+        val cid = YtRss.chanId(chUrl) ?: YtChanId.resolveNow(chUrl)
+        if (cid == null) { LogStore.add("🎬 القناة: معرّف القناة مش معروف لـ " + chUrl.take(60)); return emptyList() }
+        return try {
+            val l = YtRss.channelVideos(cid, chUrl)
+            if (l.isEmpty()) LogStore.add("🎬 القناة: جلب فاضي لـ " + cid.take(10))
+            l
+        } catch (e: Throwable) { LogStore.err("PlayerRail:chanVideos", e); emptyList() }
     }
 
     /** (v1858 — بند ١٩) «اشتراكاتك»: اشتراكات المحرك (MeeTube) + فيد الحساب + RSS — بسقف زمني. null = فشل */

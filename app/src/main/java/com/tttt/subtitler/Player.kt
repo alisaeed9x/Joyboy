@@ -2648,6 +2648,7 @@ open class PlayerActivity : Activity(), Host {
             st.trPct = if (durMs > 0 && ::engine.isInitialized) covPct() else (fastTr?.takeIf { it.total > 0 }?.pct ?: 0)
             // (v1853) الإشعار بيشيل هوية الفيديو عشان الدوسة عليه تفتح نفس الفيديو مش مشغّل فاضي
             st.ytid = intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: ""
+            st.ytsrc = curYtId.length == 11   // (v1994)
             st.uri = try { uri?.toString() ?: "" } catch (_: Throwable) { "" }
             st.url = try { url ?: "" } catch (_: Throwable) { "" }
             KeepAliveService.refresh()
@@ -6662,6 +6663,8 @@ open class PlayerActivity : Activity(), Host {
             }
         } catch (_: Throwable) {}
         uri = intent.data; url = intent.getStringExtra("url")
+        // (v1994 — طلب علي) بنحدّد نوع المصدر من علامة صريحة بتحطها مسارات يوتيوب بس، مش من وجود ytid
+        curYtId = if (intent.getBooleanExtra("ytsrc", false)) (intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: "") else ""
         // (v736) الملف اللي بيتشغّل هو ملف تحميل لسه شغّال؟ (دوسة «تتفرج على اللي اتحمّل» في المهام)
         try {
             val pth = uri?.takeIf { it.scheme == "file" }?.path
@@ -9340,6 +9343,7 @@ open class PlayerActivity : Activity(), Host {
         try { loud?.release(); loud = null } catch (_: Throwable) {}
         try { player.release() } catch (e: Exception) { LogStore.err("Main:2167", e) }
         uri = newUri; url = null; aurl = null; hdr.clear()
+        curYtId = ""   // (v1994) بقى فيديو محلي: مفيش قناة
         cur = 0L; durMs = 0L; vidW = 0; vidH = 0; curIdx = -2; curKey = ""; dirty = true
         nativeCue = ""; sfHideNative = false; textPicked = false; natShown = false; natLast = ""; diagCueN = 0; diagCueLast = ""; diagN = 0; preferNative = false; sfLive = ""; sfLiveCache.clear(); sfLiveAsk.clear()
         sfShown = false; sfOffKey = ""
@@ -9367,15 +9371,19 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1883 — طلب علي) الزرار الرابع بيظهر لفيديوهات يوتيوب بس (هو اللي ليه قناة) */
-    private fun railShouldShowChan(): Boolean = intent.getStringExtra("ytid")?.length == 11
+    private fun railShouldShowChan(): Boolean = curYtId.length == 11
 
     /** (v1883) رابط قناة الفيديو الحالي — بيتجاب مرة واحدة في الخلفية عشان الزرار الرابع يفتح على طول */
     @Volatile private var curChUrl = ""
+    /** (v1994 — طلب علي) الفيديو اللي شغّال دلوقتي هو فيديو يوتيوب من المحرك؟
+     *  كان الفحص على `intent.getStringExtra("ytid")` — وده extra مابيتشالش أبدًا لما المشغّل يبدّل لمحلي (swapVideo)
+     *  أو لما المتصفح/التلفزيون يفتحوا بمسار فيه ytid، فالزرار كان بيظهر في المكان الغلط. */
+    @Volatile private var curYtId = ""
 
     /** (v1883) جهّز كاش «اشتراكاتك» و«فيديوهات القناة» في الخلفية من غير ما يظهروا (بيحترم إعداد موفّر النت) */
     private fun warmRailCache() {
         try { RailCache.warmSubs(this) } catch (_: Throwable) {}
-        val vid = intent.getStringExtra("ytid") ?: return
+        val vid = curYtId
         if (vid.length != 11) return
         if (!RailCache.netOk(this)) return
         Thread {
@@ -9390,7 +9398,9 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v1854) هل «شاهد أيضاً» ليه حاجة يعرضها للفيديو الحالي */
-    private fun railShouldSeeAlso(): Boolean = (intent.getStringExtra("ytid")?.length == 11) || (try { val cu = uri?.toString(); libSibs()?.first?.any { it.uri != cu } == true } catch (_: Throwable) { false })   // (v1946) الفيديو لوحده في الفولدر = مفيش «شاهد أيضاً» (كان بيعدّ الفيديو الحالي نفسه)
+    // (v1994 — طلب علي) «شاهد أيضاً» بقى بنفس قاعدة «من نفس القناة»: فيديو يوتيوب بس. (ملاحظة: ده بيغيّر سلوك v1849
+    // اللي كان بيعرض باقي فيديوهات الفولدر للفيديو المحلي — علي طلب إخفاء الأزرار دي لغير اليوتيوب.)
+    private fun railShouldSeeAlso(): Boolean = curYtId.length == 11
     /** (v1854) إعادة بناء أزرار الريل لما الفيديو يتغيّر */
     private fun refreshRail() {
         try {
@@ -9739,6 +9749,7 @@ open class PlayerActivity : Activity(), Host {
         try { loud?.release(); loud = null } catch (_: Throwable) {}
         try { player.release() } catch (_: Throwable) {}
         intent.putExtra("ytid", v.id); intent.putExtra("title", v.title); intent.putExtra("ytchan", v.channel); intent.putExtra("ytchanurl", v.channelUrl)
+        intent.putExtra("ytsrc", true); curYtId = v.id; curChUrl = v.channelUrl.ifBlank { curChUrl }   // (v1994) ده يوتيوب بجد
         intent.putExtra("ytthumb", v.thumb); intent.putExtra("ytav", v.avatar); intent.putExtra("ytcid", v.channelId); intent.putExtra("ytcount", v.count)
         intent.putExtra("ytage", v.age); intent.putExtra("ytdur", v.dur); intent.putExtra("ytpend", true); intent.putExtra("handoff", false)
         try { YtHistory.add(this, v.id, v.title) } catch (_: Throwable) {}
@@ -10133,7 +10144,7 @@ open class PlayerActivity : Activity(), Host {
                 try { startActivity(Intent(this, javaClass).pipTask(this).apply {
                     putExtra("url", url); putExtra("aurl", got.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", got.ua)
                     got.qlist.takeIf { it.isNotEmpty() }?.let { putExtra("qlist", it) }
-                    putExtra("title", n.title.ifBlank { got.title }); putExtra("ytid", n.id)
+                    putExtra("title", n.title.ifBlank { got.title }); putExtra("ytid", n.id); putExtra("ytsrc", true)   // (v1994) مصدر يوتيوب
                     putExtra("nosub", nosub); putExtra("autotr", auto); putExtra("ret", ret)
                 }) } catch (e: Throwable) { LogStore.err("Player:playNextYtStart", e); say("⚠ ماقدرتش أفتح المشغّل — " + (e.message ?: e.javaClass.simpleName).take(60)) }
             }
@@ -10198,7 +10209,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v1883 — طلب علي) الزرار الرابع: فيديوهات من نفس القناة — محمّلة مسبقًا فبتظهر على طول */
     private fun showChannelSheet() {
-        val vid = intent.getStringExtra("ytid") ?: ""
+        val vid = curYtId
         if (vid.length != 11) { Notice.show(this, "فيديوهات القناة لفيديوهات يوتيوب بس", 2200L); return }
         val empty = "مفيش فيديوهات تانية في القناة"
         val cached = RailCache.channel(vid)

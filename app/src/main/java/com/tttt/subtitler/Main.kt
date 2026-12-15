@@ -1646,7 +1646,7 @@ class MainActivity : Activity() {
                 if (toPage && pgItem != null) { putExtra("ytpage", true); putExtra("ytchan", pgItem.channel); putExtra("ytchanurl", pgItem.channelUrl); putExtra("ytthumb", pgItem.thumb); putExtra("ytav", pgItem.avatar); putExtra("ytcid", pgItem.channelId); putExtra("ytcount", pgItem.count); putExtra("ytage", pgItem.age); putExtra("ytdur", pgItem.dur) }
                 putExtra("url", handoff.url); putExtra("aurl", handoff.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", handoff.ua)
                 if (handoff.qlist.isNotEmpty()) putExtra("qlist", handoff.qlist)
-                putExtra("title", title.ifBlank { handoff.title }); putExtra("ytid", id)
+                putExtra("title", title.ifBlank { handoff.title }); putExtra("ytid", id); putExtra("ytsrc", true)   // (v1994) مصدر يوتيوب
                 putExtra("nosub", !translate); putExtra("autotr", auto); putExtra("ret", ret); if (startMs > 0L) putExtra("startms", startMs)
                 // (v606) الخروج من التطبيق: المشغّل يدخل PiP أول ما يفتح
                 if (YtHandoff.pipNext) {
@@ -1660,7 +1660,7 @@ class MainActivity : Activity() {
         if (ytPipF?.expandIfPlaying(id) == true) return   // (v1356) نفس الفيديو الشغّال في الـPiP: كبّره بدل مشغّل جديد من الصفر (بطلب علي)
         ytPipF?.dismissIfPlayingOther(id)   // (v1356)
         startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
-            putExtra("ytpend", true); putExtra("ytid", id); putExtra("title", title)
+            putExtra("ytpend", true); putExtra("ytid", id); putExtra("title", title); putExtra("ytsrc", true)   // (v1994)
             putExtra("ref", "https://www.youtube.com/")
             putExtra("nosub", !translate); putExtra("autotr", auto); putExtra("ret", ret); if (startMs > 0L) putExtra("startms", startMs)
         })
@@ -1674,7 +1674,7 @@ class MainActivity : Activity() {
         val ret = if (curTab == 4) "yt" else ""
         val pi = Intent(this, PlayerYtActivity::class.java).apply {   // (v1351) صفحة يوتيوب بتتفتح بالنسخة الشفافة من المشغّل (ثيم المانيفست الشفاف بيخلّي الفيد ظاهر وراها وقت السحب) — التاسك نفسه زي v1346 (بطلب علي) صفحة يوتيوب بتفتح في نفس تاسك Main (من غير NEW_DOCUMENT): النافذة الشفافة بتكشف الفيد الحقيقي وراها وقت الفتح والسحب زي يوتيوب — التاسك المنفصل كان بيخلّي اللي وراها سواد (بطلب علي)
             putExtra("ytpend", true)
-            putExtra("ytid", v.id)
+            putExtra("ytid", v.id); putExtra("ytsrc", true)   // (v1994)
             putExtra("title", v.title)
             putExtra("ref", "https://www.youtube.com/")
             if (try { YtHandoff.peek() != null } catch (_: Throwable) { false }) putExtra("handoff", true)   // (v1422) رجوع من الـPiP: نفس المشغّل الشغّال يتسلّم للصفحة من غير إعادة تحميل
@@ -1709,7 +1709,7 @@ class MainActivity : Activity() {
                     startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
                         putExtra("url", np.url); putExtra("aurl", np.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", np.ua)
                         if (np.qlist.isNotEmpty()) putExtra("qlist", np.qlist)
-                        putExtra("title", title.ifBlank { np.title }); putExtra("ytid", id)
+                        putExtra("title", title.ifBlank { np.title }); putExtra("ytid", id); putExtra("ytsrc", true)   // (v1994)
                         putExtra("nosub", !translate); putExtra("autotr", auto); putExtra("ret", ret); if (startMs > 0L) putExtra("startms", startMs)
                     })
                     return@runOnUiThread
@@ -1728,7 +1728,7 @@ class MainActivity : Activity() {
                 ytLoadLaunched = true
                 startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
                     putExtra("url", best.url); putExtra("aurl", best.audio ?: ""); putExtra("qlist", best.optsJson()); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", best.ua)
-                    putExtra("title", ttl); putExtra("ytid", id)
+                    putExtra("title", ttl); putExtra("ytid", id); putExtra("ytsrc", true)   // (v1994)
                     putExtra("nosub", !translate); putExtra("autotr", auto); putExtra("ret", ret); if (startMs > 0L) putExtra("startms", startMs)
                 })
             }
