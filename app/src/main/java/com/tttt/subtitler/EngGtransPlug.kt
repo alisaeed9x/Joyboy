@@ -2,8 +2,8 @@ package com.tttt.subtitler
 
 /**
  * (v1904) 🎙 محرك G-Trans: تفريغ بموديل التفريغ المخصوص (صوت ← جمل بتوقيتها ومتكلميها) + ترجمة بسياق كل اللي فات.
- * مستقل بالكامل: مفاتيحه e.gtrans.keys (تفريغ) وe.gtrans.tkeys (ترجمة، اختياري) وموديلاته e.gtrans.model / e.gtrans.tr_model.
- * توزيع المفاتيح: كل مفتاح بياخد مقطع تفريغ لوحده (بالتوازي)، ومفتاح واحد للترجمة (آخر مفتاح لو مفيش مفاتيح ترجمة منفصلة).
+ * (v2031 — طلب علي) مفاتيحه هي قايمة مفاتيح جيميناي نفسها (نفس الـAPI ونفس الهيدر ونفس الكوتة): مفيش e.gtrans.keys ولا tkeys.
+ * توزيع المفاتيح: كل مفتاح بياخد مقطع تفريغ لوحده (بالتوازي)، والترجمة بتلف على نفس القايمة. موديلاته e.gtrans.model / e.gtrans.tr_model.
  * مفيش رجوع صامت لأي محرك تاني: أي فشل بيظهر في اللوج بوسم [gtrans]. ما اتجرّبش على جهاز.
  */
 object GtransPlug : EnginePlug {
@@ -17,24 +17,27 @@ object GtransPlug : EnginePlug {
     override val caps = EngineCaps(dialect = true, tone = true, translates = true, transcribeOnly = true, audioIn = true, json = true)   // (v1909) audioIn: من غيرها شيت «الصوت» كان بيخبّي المحرك (TrState.isAudioEngine)
     override val speedPresets = emptyList<SpeedPreset>()
     val cfg: EngineCfg = EngineCfg("gtrans")
-    val kit = KitKeys(cfg)
-    val tkit = KitKeys(cfg, "tkeys")   // مفاتيح الترجمة المنفصلة — فاضية = آخر مفتاح من مفاتيح التفريغ
+    /** (v2031 — طلب علي) مفاتيح جي ترانس هي نفس مفاتيح جيميناي: نفس الـAPI (generativelanguage) ونفس الهيدر x-goog-api-key
+     *  ونفس الكوتة — قايمة واحدة وتوزيع واحد. مفيش خانة مفاتيح خاصة بجي ترانس ولا تخزين تاني (الخزنة والنسخة الاحتياطية بيجوا مع قايمة جيميناي). */
+    val kit: EngineKeys = object : EngineKeys {
+        override fun all(): List<String> = GemKeys.all()
+        override fun add(k: String): Boolean = GemPlug.keys.add(k)
+        override fun summary(): String = GemPlug.keys.summary()
+        override fun roles(): Triple<List<String>, List<String>, List<String>> = GemKeys.roles()
+    }
     override val keys: EngineKeys = kit
-    override val keyHint: String get() = "AIza… مفتاح (مجاني من aistudio.google.com)"
-    override val keysHintTr: String get() = "كل مفتاح بياخد مقطع تفريغ، وآخر مفتاح (أو مفاتيح الترجمة المنفصلة) بيترجم"
+    override val keyHint: String get() = "مفاتيح جيميناي نفسها (AIza… مجانية من aistudio.google.com)"
+    override val keysHintTr: String get() = "بيستخدم قايمة مفاتيح جيميناي: كل مفتاح بياخد مقطع تفريغ، وآخر مفتاح بيترجم"
     override val netHost: String get() = "generativelanguage.googleapis.com"
-    /** (v2029) خزنة المفاتيح: مفاتيح جي ترانس تتخزن وتترجع زي مفاتيح جيميناي بالظبط — قبل كده ما كانتش في خريطة الخزنة فكانت بتضيع مع مسح بيانات التطبيق */
-    override val syncKeyFields = mapOf("gtrans_keys" to "e.gtrans.keys", "gtrans_tkeys" to "e.gtrans.tkeys")
     override fun modelName(): String = cfg.str("model", GtransApi.ASR_MODEL).trim().ifEmpty { GtransApi.ASR_MODEL }
     override val modelDefault: String get() = GtransApi.ASR_MODEL
     override fun modelNote(): String = "🧠 تفريغ: " + modelName() + " · ترجمة: " + cfg.str("tr_model", GtransApi.TR_MODEL).ifBlank { GtransApi.TR_MODEL }
     override fun keysReady(): Boolean = kit.count() > 0
     override fun engineLabel(c: Conf): String = "جي ترانس"
 
-    /** مفاتيح التفريغ: كلهم لو فيه مفاتيح ترجمة منفصلة أو مفتاح واحد بس، وإلا كلهم ما عدا آخر واحد */
-    fun txKeys(): List<String> { val a = kit.list(); return if (tkit.count() > 0 || a.size < 2) a else a.dropLast(1) }
-    /** مفاتيح الترجمة: المنفصلة لو موجودة، وإلا آخر مفتاح (أو الوحيد) */
-    fun trKeys(): List<String> { val t = tkit.list(); if (t.isNotEmpty()) return t; val a = kit.list(); return if (a.size >= 2) listOf(a.last()) else a }
+    /** (v2031) كل مفاتيح جيميناي بتشتغل في التفريغ والترجمة — نفس القايمة ونفس التوزيع، مفيش مفاتيح ترجمة منفصلة */
+    fun txKeys(): List<String> = GemKeys.all()
+    fun trKeys(): List<String> = GemKeys.all()
 
     override val choices = listOf(
         EngineChoice("batch", "⏱ طول المقطع", "كل مقطع بيتبعت للتفريغ مرة واحدة (الحد الأقصى للطلب ٣٠ دقيقة)", "المقطع الأطول = طلبات أقل لكن بياخد رام أكتر وأول ترجمة بتتأخر. ٢٢ دقيقة ونص = ٧٥٪ من الحد", 3,
@@ -46,12 +49,10 @@ object GtransPlug : EnginePlug {
             listOf("كل اللي فات من الأول", "آخر ٥٠٠ جملة", "من غير سياق"), listOf("الكل", "٥٠٠", "بدون"),
             listOf("🧩 السياق: كل اللي فات", "🧩 السياق: آخر ٥٠٠ جملة", "🧩 السياق: من غير سياق"), needsTranslate = true))
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GtransSettings(act, ui, th)
-    override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean {
-        if (keysReady()) return false
-        KitKeyAsk.ask(act, this, kit, "محرك جي ترانس محتاج مفتاح (مجاني من aistudio.google.com). حط أكتر من مفتاح من إعدادات المحرك: كل مفتاح بياخد مقطع، وآخر مفتاح بيترجم.", onSaved); return true
-    }
-    override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) { if (!needKey(act, onDone)) onDone() }
-    override fun keyGuide(act: android.app.Activity, onKey: (String) -> Unit) { KitKeyAsk.ask(act, this, kit, "الصق المفتاح (AIza…).") { onKey(kit.list().lastOrNull() ?: "") } }
+    /** (v2031) المفتاح المطلوب هو مفتاح جيميناي — نفس نافذة إضافة مفتاح جيميناي، مفيش سؤال ولا خانة خاصة بجي ترانس */
+    override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = GemPlug.needKey(act, onSaved)
+    override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = GemPlug.ensureKeys(act, onDone)
+    override fun keyGuide(act: android.app.Activity, onKey: (String) -> Unit) = GemPlug.keyGuide(act, onKey)
     override fun createSession(a: EngineSessionArgs): EngineBackend = GtransEngine(a.conf, a.openSource, a.store, a.host)
 }
 
@@ -71,7 +72,7 @@ class GtransEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, hos
 
     override fun chunkSec(): Int = when (cfg.int("batch", 3)) { 0 -> 300; 1 -> 600; 2 -> 900; else -> 1350 }
     override fun audioTools(): Boolean = false   // الموديل بيرقّم ويفصل المتكلمين بنفسه — أدوات الصوت المحلية مابتتطبقش
-    override fun notReady(): String? = if (GtransPlug.kit.count() == 0) "محرك جي ترانس: مفيش مفتاح — حطّه من إعدادات المحرك" else null
+    override fun notReady(): String? = if (GtransPlug.kit.count() == 0) "محرك جي ترانس: مفيش مفاتيح جيميناي — ضيفها من إعدادات محرك جيميناي" else null
     override fun onClose() { dead = true; try { synchronized(extractLock) { pre?.close(); pre = null } } catch (_: Throwable) {} }
 
     override fun redoAll(keep: Boolean) { slots.clear(); synchronized(hist) { hist.clear() }; super.redoAll(keep) }
@@ -115,7 +116,7 @@ class GtransEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, hos
         }
         val packed = try { AudioEnc.packAac(wv) } catch (_: Throwable) { AudioEnc.Packed(wv, "audio/wav", wv.size) }   // (v1929) جي ترانس: صوت AAC دايمًا مش WAV كامل
         val keys = GtransPlug.txKeys()
-        if (keys.isEmpty()) throw FatalEngineErr("محرك جي ترانس: مفيش مفتاح")
+        if (keys.isEmpty()) throw FatalEngineErr("محرك جي ترانس: مفيش مفاتيح جيميناي")
         val model = GtransPlug.modelName()
         val speakers = cfg.int("speakers", 0) == 0
         var last: Exception? = null
@@ -182,7 +183,7 @@ class GtransEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, hos
         val d = dialect.ifBlank { try { TrWizard.dialectWanted() } catch (_: Throwable) { "" } }
         val model = cfg.str("tr_model", GtransApi.TR_MODEL).trim().ifEmpty { GtransApi.TR_MODEL }
         val keys = GtransPlug.trKeys()
-        if (keys.isEmpty()) throw FatalEngineErr("محرك جي ترانس: مفيش مفتاح ترجمة")
+        if (keys.isEmpty()) throw FatalEngineErr("محرك جي ترانس: مفيش مفاتيح جيميناي للترجمة")
         val i = curChunk.coerceAtLeast(0)
         val mode = cfg.int("context", 0)
         var base: List<Pair<String, String?>> = emptyList()
@@ -214,30 +215,26 @@ class GtransEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, hos
 /** قسم إعدادات جي ترانس: مفاتيح التفريغ + مفاتيح الترجمة (اختياري) + اسم موديل التفريغ والترجمة يدوي */
 class GtransSettings(act: android.app.Activity, ui: Ui, th: Theme) : EngineSettingsUi {
     private val cfg = GtransPlug.cfg
-    private val keysIn = ui.input("مفاتيح جوجل (مفتاح في كل سطر) — كل مفتاح بياخد مقطع تفريغ، وآخر مفتاح بيترجم", cfg.str("keys", ""), 3)
-    private val tkeysIn = ui.input("مفاتيح الترجمة (اختياري — لو اتحطت بتترجم بيها بدل آخر مفتاح فوق)", cfg.str("tkeys", ""), 2)
     private val modelIn = ui.input("اسم موديل التفريغ (متقدم)", cfg.str("model", GtransApi.ASR_MODEL), 1)
     private val trIn = ui.input("اسم موديل الترجمة (متقدم)", cfg.str("tr_model", GtransApi.TR_MODEL), 1)
     // ما يتحفظش إلا اللي المستخدم لمّسه فعلًا — حماية من مسح المفاتيح بحفظ تلقائي
     private val dirtyF = HashSet<android.widget.EditText>()
     private var loadingF = false
     private fun trackF(et: android.widget.EditText) { et.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(s: android.text.Editable?) { if (!loadingF) dirtyF.add(et) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} }) }
-    init { trackF(keysIn); trackF(tkeysIn); trackF(modelIn); trackF(trIn) }
+    init { trackF(modelIn); trackF(trIn) }
     override val modelSection: android.view.View = ui.section("🎙 جي ترانس — الموديلات", false,
         ui.text("التفريغ بموديل التفريغ المخصوص من جوجل (جمل بتوقيتها وتمييز متكلمين)، والترجمة بموديل نص منفصل.", 12f, th.muted, false),
         ui.text("موديل التفريغ (صوت ← جمل):", 13f, th.text, true),
         ui.chips(GtransApi.ASR_MODELS, { modelIn.text.toString() }) { n -> modelIn.setText(n) }, modelIn,
         ui.text("موديل الترجمة (نص ← نص):", 13f, th.text, true),
         ui.chips(GtransApi.TR_MODELS, { trIn.text.toString() }) { n -> trIn.setText(n) }, trIn)
+    /** (v2031) مفيش خانة مفاتيح هنا: المحرك بيشتغل على قايمة مفاتيح جيميناي نفسها */
     override val keyTabViews: List<android.view.View> = listOf(ui.section("🎙 جي ترانس", false,
-        ui.text("تفريغ بجمل وتوقيت ومتكلمين + ترجمة بسياق. المفاتيح مجانية من aistudio.google.com. على المجاني جوجل بتستخدم المحتوى لتحسين منتجاتها.", 12f, th.muted, false), keysIn,
-        ui.text("التوزيع: كل مفتاح بياخد مقطع تفريغ بالتوازي، وآخر مفتاح بيترجم. لو حطيت مفاتيح ترجمة منفصلة تحت، كل المفاتيح فوق بتفرّغ وهي بتترجم. ملحوظة: حدود جوجل بتتحسب لكل مشروع مش لكل مفتاح، فالمفاتيح من مشاريع مختلفة هي اللي بتوسّع الكوتة.", 12f, th.muted, false), tkeysIn))
+        ui.text("بيستخدم مفاتيح جيميناي نفسها — مفيش مفاتيح خاصة بجي ترانس. ضيف مفاتيحك من إعدادات محرك جيميناي، وكل مفتاح بياخد مقطع تفريغ بالتوازي وآخر مفتاح بيترجم.", 12f, th.muted, false)))
     override fun save(e: android.content.SharedPreferences.Editor) {
-        if (dirtyF.contains(keysIn)) e.putString(cfg.key("keys"), keysIn.text.toString().trim())
-        if (dirtyF.contains(tkeysIn)) e.putString(cfg.key("tkeys"), tkeysIn.text.toString().trim())
         if (dirtyF.contains(modelIn)) e.putString(cfg.key("model"), modelIn.text.toString().trim().ifBlank { GtransApi.ASR_MODEL })
         if (dirtyF.contains(trIn)) e.putString(cfg.key("tr_model"), trIn.text.toString().trim().ifBlank { GtransApi.TR_MODEL })
     }
     override fun refresh() {}
-    override fun reload() { loadingF = true; keysIn.setText(cfg.str("keys", "")); tkeysIn.setText(cfg.str("tkeys", "")); modelIn.setText(cfg.str("model", GtransApi.ASR_MODEL)); trIn.setText(cfg.str("tr_model", GtransApi.TR_MODEL)); loadingF = false; dirtyF.clear() }
+    override fun reload() { loadingF = true; modelIn.setText(cfg.str("model", GtransApi.ASR_MODEL)); trIn.setText(cfg.str("tr_model", GtransApi.TR_MODEL)); loadingF = false; dirtyF.clear() }
 }
