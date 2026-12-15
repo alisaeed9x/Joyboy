@@ -20,10 +20,11 @@ object GtransPlug : EnginePlug {
     /** (v2031 — طلب علي) مفاتيح جي ترانس هي نفس مفاتيح جيميناي: نفس الـAPI (generativelanguage) ونفس الهيدر x-goog-api-key
      *  ونفس الكوتة — قايمة واحدة وتوزيع واحد. مفيش خانة مفاتيح خاصة بجي ترانس ولا تخزين تاني (الخزنة والنسخة الاحتياطية بيجوا مع قايمة جيميناي). */
     val kit: EngineKeys = object : EngineKeys {
-        override fun all(): List<String> = GemKeys.all()
-        override fun add(k: String): Boolean = GemPlug.keys.add(k)
-        override fun summary(): String = GemPlug.keys.summary()
-        override fun roles(): Triple<List<String>, List<String>, List<String>> = GemKeys.roles()
+        private fun src(): EngineKeys? = KeysSource.get(id)   // (v2032) القايمة بتيجي بالحقن من EngineList — المحرك ده مايعرفش مين صاحبها
+        override fun all(): List<String> = src()?.all() ?: emptyList()
+        override fun add(k: String): Boolean = src()?.add(k) ?: false
+        override fun summary(): String = src()?.summary() ?: ""
+        override fun roles(): Triple<List<String>, List<String>, List<String>> = src()?.roles() ?: Triple(all(), emptyList(), emptyList())
     }
     override val keys: EngineKeys = kit
     override val keyHint: String get() = "مفاتيح جيميناي نفسها (AIza… مجانية من aistudio.google.com)"
@@ -36,8 +37,8 @@ object GtransPlug : EnginePlug {
     override fun engineLabel(c: Conf): String = "جي ترانس"
 
     /** (v2031) كل مفاتيح جيميناي بتشتغل في التفريغ والترجمة — نفس القايمة ونفس التوزيع، مفيش مفاتيح ترجمة منفصلة */
-    fun txKeys(): List<String> = GemKeys.all()
-    fun trKeys(): List<String> = GemKeys.all()
+    fun txKeys(): List<String> = kit.all()
+    fun trKeys(): List<String> = kit.all()
 
     override val choices = listOf(
         EngineChoice("batch", "⏱ طول المقطع", "كل مقطع بيتبعت للتفريغ مرة واحدة (الحد الأقصى للطلب ٣٠ دقيقة)", "المقطع الأطول = طلبات أقل لكن بياخد رام أكتر وأول ترجمة بتتأخر. ٢٢ دقيقة ونص = ٧٥٪ من الحد", 3,
@@ -49,10 +50,11 @@ object GtransPlug : EnginePlug {
             listOf("كل اللي فات من الأول", "آخر ٥٠٠ جملة", "من غير سياق"), listOf("الكل", "٥٠٠", "بدون"),
             listOf("🧩 السياق: كل اللي فات", "🧩 السياق: آخر ٥٠٠ جملة", "🧩 السياق: من غير سياق"), needsTranslate = true))
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi = GtransSettings(act, ui, th)
-    /** (v2031) المفتاح المطلوب هو مفتاح جيميناي — نفس نافذة إضافة مفتاح جيميناي، مفيش سؤال ولا خانة خاصة بجي ترانس */
-    override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = GemPlug.needKey(act, onSaved)
-    override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = GemPlug.ensureKeys(act, onDone)
-    override fun keyGuide(act: android.app.Activity, onKey: (String) -> Unit) = GemPlug.keyGuide(act, onKey)
+    /** (v2032) مفيش سؤال مفتاح خاص بجي ترانس ومفيش سؤال جديد خالص: القايمة بتيجي من المحرك اللي بيحقنها،
+     *  ولو فاضية الرسالة بتظهر في اللوج (notReady) بدل ما نفتح برومبت (قاعدة علي: مفيش برومبتات جديدة). */
+    override fun needKey(act: android.app.Activity, onSaved: () -> Unit): Boolean = false
+    override fun ensureKeys(act: android.app.Activity, onDone: () -> Unit) = onDone()
+    override fun keyGuide(act: android.app.Activity, onKey: (String) -> Unit) {}
     override fun createSession(a: EngineSessionArgs): EngineBackend = GtransEngine(a.conf, a.openSource, a.store, a.host)
 }
 

@@ -17,4 +17,8 @@ object EngineList {
     }
     /** المحرك التجريبي مخفي: بيظهر بس لما dev_engines = 1 */
     val ALL: List<EnginePlug> get() = if (Cfg.bool("dev_engines", false)) BASE + EchoPlug else BASE
+
+    /** (v2032 — طلب علي) جي ترانس بيشتغل على قايمة مفاتيح جيميناي نفسها: نفس الـAPI ونفس الهيدر ونفس الكوتة.
+     *  الحقن هنا (مش جوه ملف المحرك) عشان بوابة فصل المحركات تفضل شغالة: Eng*.kt مايذكرش محرك تاني. */
+    init { try { KeysSource.put("gtrans", GemPlug.keys) } catch (_: Throwable) {} }
 }
