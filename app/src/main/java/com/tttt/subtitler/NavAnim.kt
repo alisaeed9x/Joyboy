@@ -7,8 +7,6 @@ import android.app.Activity
  * الشريط السفلي RTL: رقم أكبر = ناحية الشمال، فالشاشة الجديدة بتدخل من الشمال والقديمة بتروح يمين (والعكس).
  */
 object NavAnim {
-    private var enter = 0
-    private var exit = 0
     private var has = false
     /** (v1096) اتجاه الحركة لـNavSnap: +1 الجديدة جاية من الشمال · -1 من اليمين */
     @Volatile var dir = 1
@@ -20,12 +18,12 @@ object NavAnim {
         if (from == to) return
         has = true
         // (v1096) T1: أنيميشن النافذة اتقفل (0,0) — الشريط السفلي جزء من كل نافذة وكان بيترعش معاها. الحركة بقت على لقطة المحتوى بس (NavSnap) والشريط ثابت.
-        enter = R.anim.joy_zoom_in; exit = R.anim.act_stay   // (v1989) نفس حركة دخول مركز التحميل في كل الصفحات
         dir = if (pos(to) > pos(from)) 1 else -1
     }
 
     /** (v1990 — تصميم علي) انتقال الشاشات اللي أكتيفيتي لوحدها (المتصفح · التحميلات): نفس السبيك — الداخلة alpha + 12dp من ناحية الحركة، والخارجة تلاشي بس. */
-    private fun inAnim(): Int = if (dir > 0) R.anim.page_in_left else R.anim.page_in_right
+    // (v2014 — بطلب علي) حركة دخول واحدة لكل الصفحات: تلاشي + ١٢dp من ناحية واحدة. مفيش اتجاهين ومفيش انزلاق شاشة.
+    private fun inAnim(): Int = R.anim.page_in_left
 
     /** (v321) بتطبّق الانتقال فورًا من غير ما تمسحه — بتتنده بعد startActivity مباشرة (قبل finish) عشان الشاشة الجديدة هي اللي تاخده */
     fun peek(act: Activity) {

@@ -170,7 +170,7 @@ class FileManagerActivity : Activity() {
     override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(TvScale.wrap(newBase)) }
     private var stripUi: StatusStrip? = null   // (v345)
     private var dockUi: MiniDock? = null   // (v344)
-    override fun finish() { super.finish(); try { if (!NavAnim.take(this)) overridePendingTransition(R.anim.act_stay, R.anim.act_exit) } catch (e: Exception) { LogStore.err("Fm:finish", e) } }
+    override fun finish() { super.finish(); try { if (!NavAnim.take(this)) overridePendingTransition(R.anim.act_stay, R.anim.page_out) } catch (e: Exception) { LogStore.err("Fm:finish", e) } }
 
     private lateinit var th: Theme
     private lateinit var ui: Ui

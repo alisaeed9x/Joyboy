@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- (v1990) الصفحة الداخلة: alpha 0→1 + إزاحة 12dp من اليمين، 160ms، من غير تكبير -->
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@anim/page_ease"
-    android:fillAfter="true">
-    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="160" />
-    <translate android:fromXDelta="12dp" android:toXDelta="0dp" android:duration="160" />
-</set>

@@ -2125,7 +2125,7 @@ class MainActivity : Activity() {
         try {
             if (tvShellOn) { NavAnim.take(this); overridePendingTransition(0, 0) }
             else if (i?.getBooleanExtra("handoff", false) == true) { NavAnim.take(this); overridePendingTransition(0, 0) }
-            // (v2013 — بطلب علي) نفس حركة صفحة الميديا (alpha + ١٢dp) بدل انزلاق الشاشة الكامل R.anim.act_enter
+            // (v2013 — بطلب علي) نفس حركة صفحة الميديا (alpha + ١٢dp) بدل انزلاق الشاشة الكامل (act_enter اتشال في v2014)
             else if (!NavAnim.take(this)) overridePendingTransition(R.anim.page_in_left, R.anim.act_stay)
         } catch (e: Exception) { LogStore.err("Main:720", e) }
     }
