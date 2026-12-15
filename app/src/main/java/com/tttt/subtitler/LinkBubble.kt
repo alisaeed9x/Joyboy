@@ -45,6 +45,7 @@ object LinkHub {
     }
 
     fun show(ctx: Context, wm: WindowManager, type: Int, links: List<String>, red: Boolean) {
+        if (links.isEmpty()) return   // (v2034) مفيش لينك صالح = مفيش دايرة خالص (كانت بتظهر وتلف للأبد على قايمة فاضية)
         main.post {
             try {
                 cur?.close(false)
@@ -160,6 +161,7 @@ class LinkBubble(
     private fun baseY(): Int = (ctx.resources.displayMetrics.heightPixels * 0.40f).toInt()
 
     fun start() {
+        if (links.isEmpty()) { closed = true; onClosed?.invoke(); return }   // (v2034) مفيش حاجة نعرضها: منعملش دايرة أصلًا
         orb.count = links.size
         if (red) { orb.accent = 0xFFE53935.toInt(); orb.glyph = "▶" }
         btns.orientation = LinearLayout.VERTICAL; btns.layoutDirection = View.LAYOUT_DIRECTION_LTR; btns.visibility = View.GONE
@@ -174,7 +176,7 @@ class LinkBubble(
         addBtn("افتح في متصفح Joyboy", "🧭", 0xFF6F5640.toInt(), Color.WHITE, "web")
         addBtn("إلغاء", "✕", 0xFF757575.toInt(), Color.WHITE, "cancel")
         orb.setOnClickListener {
-            val u = links[idx]
+            val u = links.getOrNull(idx) ?: run { close(true); return@setOnClickListener }
             val r = synchronized(results) { results[u] }
             close(true)
             onOpen(if (r == null) "web" else "orb", r, u)
@@ -266,7 +268,7 @@ class LinkBubble(
     }
 
     private fun sync() {
-        val u = links[idx]
+        val u = links.getOrNull(idx) ?: return   // (v2034) حماية: القايمة ممكن تكون فاضية — كانت بترمي IndexOutOfBounds جوه التيكر
         val r = synchronized(results) { results[u] }
         val fin = synchronized(results) { u in doneSet }
         if (fin) {
@@ -282,11 +284,13 @@ class LinkBubble(
     private fun tick() {
         if (closed) return
         orb.elapsed = (System.currentTimeMillis() - t0).toFloat() / life
-        sync()
+        // (v2034) أي استثناء جوه التيكر كان بيقتل إعادة الجدولة ويسيب الدايرة بتلف للأبد: بقى بيقفل بدل ما يموت في صمت
+        try { sync() } catch (e: Throwable) { LogStore.err("LinkBubble:sync", e); close(true); return }
         if (closed) return
+        if (System.currentTimeMillis() - tIdx >= 26_000L) { close(true); return }   // سقف زمني مطلق مستقل عن العدّاد
         if (orb.elapsed >= 1f) {
-            val fin = synchronized(results) { links[idx] in doneSet }
-            if (fin || System.currentTimeMillis() - tIdx >= 26_000L) { close(true); return }
+            val fin = synchronized(results) { links.getOrNull(idx)?.let { it in doneSet } ?: true }
+            if (fin) { close(true); return }
             t0 = System.currentTimeMillis() - (life * 0.97).toLong()   // لسه بيفحص: كمّل استنى (لحد 26 ثانية)
         }
         main.postDelayed(ticker, 80L)
@@ -295,6 +299,7 @@ class LinkBubble(
     fun close(animate: Boolean) {
         if (closed) return
         closed = true
+        orb.spinning = false   // (v2034) الحركة تقف مع الإغلاق — مفيش حاجة تفضل تلف بعد ما الدايرة تختفي
         main.removeCallbacks(ticker)
         onClosed?.invoke()
         if (animate) {

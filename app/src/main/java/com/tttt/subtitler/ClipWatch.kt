@@ -362,6 +362,7 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
     lateinit var ticker: Runnable
     fun close() {
         if (closed) return; closed = true
+        orb.spinning = false   // (v2034) الحركة تقف مع الإغلاق
         main.removeCallbacks(ticker); ClipWatch.busy = false
         col.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(200).withEndAction { try { root.removeView(col) } catch (_: Throwable) {} }.start()
         main.postDelayed({ try { root.removeView(col) } catch (_: Throwable) {} }, 400L)   // (v1584) ضمان: لو أنيميشن الإخفاء اتلغى (سباق مع lift) الدايرة تتشال برضه — removeView على مش موجودة no-op
@@ -409,7 +410,7 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
         col.animate().translationY(root.height * 0.58f).setDuration(200).start()
     }
     fun sync() {
-        val u = links[idx]
+        val u = links.getOrNull(idx) ?: return   // (v2034) حماية: قايمة فاضية كانت بترمي IndexOutOfBounds جوه التيكر
         val r = synchronized(results) { results[u] }
         val fin = synchronized(results) { u in doneSet }
         if (fin) {
@@ -428,17 +429,19 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
         if (closed) return@Runnable
         if (isFinishing || isDestroyed) { close(); return@Runnable }
         orb.elapsed = (System.currentTimeMillis() - t0).toFloat() / life
-        sync()
+        // (v2034) أي استثناء جوه التيكر كان بيقتل إعادة الجدولة ويسيب الدايرة بتلف للأبد: بقى بيقفل بدل ما يموت في صمت
+        try { sync() } catch (e: Throwable) { LogStore.err("ClipWatch:sync", e); close(); return@Runnable }
+        if (System.currentTimeMillis() - tIdx >= 26_000L) { close(); return@Runnable }   // سقف زمني مطلق مستقل عن العدّاد
         if (orb.elapsed >= 1f) {
-            val fin = synchronized(results) { links[idx] in doneSet }
-            if (fin || System.currentTimeMillis() - tIdx >= 26_000L) { close(); return@Runnable }
+            val fin = synchronized(results) { links.getOrNull(idx)?.let { it in doneSet } ?: true }
+            if (fin) { close(); return@Runnable }
             t0 = System.currentTimeMillis() - (life * 0.97).toLong()   // (v708) لسه بيفحص اللينك في الخلفية: كمّل استنى (لحد 26 ثانية)
         }
         main.postDelayed(ticker, 80L)
     }
     main.postDelayed(ticker, 80L)
     orb.setOnClickListener {
-        val u = links[idx]
+        val u = links.getOrNull(idx) ?: run { close(); return@setOnClickListener }
         val r = synchronized(results) { results[u] }
         close()
         onPlay(r ?: ClipVideo(u, u, null, "", "WEB"))   // لسه مش معروف/مفيش فيديو ثابت: playClip بيفتح شاشة الصيد (أو يوتيوب)
