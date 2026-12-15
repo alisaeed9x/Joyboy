@@ -13,7 +13,10 @@ import java.util.concurrent.TimeUnit
 object YtAgeLazy {
     private val ts = ConcurrentHashMap<String, Long>()
     private val asked = ConcurrentHashMap.newKeySet<String>()
-    private val ex = ThreadPoolExecutor(2, 2, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(24)) { r -> Thread(r, "yt-age").also { it.isDaemon = true } }
+    // (v2017 — عطل علي: كبسولة العمر ناقصة في الرئيسية والاشتراكات) الرئيسية/الاشتراكات بتبني ٤٠+ صف في مرة واحدة،
+    // وكل صف بيطلب تاريخه. الطابور كان ٢٤ و٢ خيوط، فمعظم الطلبات كانت بترفض (RejectedExecutionException) والصف يفضل
+    // من غير عمر خالص. وسّعنا الطابور والخيوط، وبنعيد المحاولة بدل ما نسيب الصف فاضي للأبد.
+    private val ex = ThreadPoolExecutor(3, 3, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(96)) { r -> Thread(r, "yt-age").also { it.isDaemon = true } }
 
     @Volatile private var t0 = 0L
     fun tsOf(id: String): Long = ts[id] ?: 0L
@@ -37,7 +40,7 @@ object YtAgeLazy {
                     if (t > 0L) { ts[id] = t; onDone() }
                 } catch (_: Throwable) {}
             }
-        } catch (_: RejectedExecutionException) { asked.remove(id) }
+        } catch (_: RejectedExecutionException) { asked.remove(id) }   // (v2017) الطابور مليان: بنشيل الـid من «اتطلب» فالصف يعيد الطلب في الرسمة الجاية بدل ما يفضل من غير تاريخ
     }
 
     private fun parse(s: String?): Long {
