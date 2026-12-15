@@ -1425,6 +1425,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
 
     private fun bind(st: St) {
         skelHide()   // (v1991) الداتا وصلت
+        // (v2023) تواريخ الصفحة دفعة واحدة لكل قناة (مش طلب لكل صف)، وبعدها تحديث واحد للقايمة
+        if (st.tab == 0 || st.tab == 1) try { YtAgeLazy.fillPage(st.items) { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed && !scrolling) adapter.notifyDataSetChanged() } } catch (_: Throwable) {} } } catch (_: Throwable) {}
         cur = st; statusTv.visibility = View.GONE; spin(false); hidePrompt()
         if (st.items.isNotEmpty()) YtTiming.done("أول قايمة (تاب " + st.tab + "، " + st.items.size + " عنصر)")   // (v1476)
         st.typeF = if (st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null) typeMode else 0   // (v864)

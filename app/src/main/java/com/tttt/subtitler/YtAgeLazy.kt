@@ -43,6 +43,32 @@ object YtAgeLazy {
         } catch (_: RejectedExecutionException) { asked.remove(id) }   // (v2017) الطابور مليان: بنشيل الـid من «اتطلب» فالصف يعيد الطلب في الرسمة الجاية بدل ما يفضل من غير تاريخ
     }
 
+    /**
+     * (v2023 — بطلب علي) التواريخ دفعة واحدة لكل قناة في الصفحة: بدل طلب لكل صف (اللي كان بيغرق المحرك)،
+     * بنجمع القنوات اللي في الصفحة (بحد أقصى [MAX_CHANS]) ونضرب `YtRss.channelVideos` مرة لكل قناة على خيط واحد.
+     * اللي مابنجبلوش تاريخ بيفضل من غير كبسولة — مقصود.
+     */
+    fun fillPage(items: List<NpItem>, onDone: () -> Unit) {
+        try {
+            if (items.isEmpty()) return
+            val need = items.filter { it.ts <= 0L && it.age.isBlank() && it.channelId.startsWith("UC") && ts[it.id] == null }
+            if (need.isEmpty()) return
+            val chans = need.map { it.channelId }.distinct().take(MAX_CHANS)
+            Thread {
+                var got = false
+                for (cid in chans) {
+                    try {
+                        val l = YtRss.channelVideos(cid, "https://www.youtube.com/channel/" + cid)
+                        for (x in l) if (x.ts > 0L && ts.putIfAbsent(x.id, x.ts) == null) got = true
+                    } catch (_: Throwable) {}
+                }
+                if (got) try { onDone() } catch (_: Throwable) {}
+            }.apply { isDaemon = true; name = "yt-age-page" }.start()
+        } catch (_: Throwable) {}
+    }
+
+    private const val MAX_CHANS = 6
+
     private fun parse(s: String?): Long {
         val d = s?.trim().orEmpty()
         if (d.length < 10) return 0L
