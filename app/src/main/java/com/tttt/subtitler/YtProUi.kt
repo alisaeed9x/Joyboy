@@ -281,7 +281,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private val lv = GridView(act)
     /** (v1991 — تصميم علي) مضيف القايمة: بيسمح للسكلتون الرمادي يغطي القايمة بس (مش شريط الأدوات ولا الشريط السفلي) */
     private val listHost = FrameLayout(act).apply { addView(lv, FrameLayout.LayoutParams(-1, -1)) }
-    private var skel: View? = null   // (v1991) السكلتون الظاهر حاليًا
     /** (v477) عرض كارت الفيديو: على التلفزيون عرض العمود (4 أعمدة)، وعلى الباقي عرض الشاشة زي ما كان */
     private fun cardW(): Int {
         val sw = act.resources.displayMetrics.widthPixels
@@ -1360,7 +1359,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val keep = cur?.items?.isNotEmpty() == true && cur?.tab == tab
             if (!keep) {
                 status("⏳ …", null); adapter.clear(); chanRow.visibility = View.GONE; filterRow.visibility = View.GONE; detailBox.visibility = View.GONE; subsRow.visibility = View.GONE
-                skelShow()   // (v1991) مفيش كاش → سكلتون رمادي ساكن بدل شاشة فاضية لحد ما الداتا توصل
             }
         }
         Thread {
@@ -1436,7 +1434,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     private fun bind(st: St) {
-        skelHide()   // (v1991) الداتا وصلت
+        skelHide()   // (v2027) الداتا وصلت → السكلتون الوحيد يتشال
         cur = st; statusTv.visibility = View.GONE; spin(false); hidePrompt()
         if (st.items.isNotEmpty()) YtTiming.done("أول قايمة (تاب " + st.tab + "، " + st.items.size + " عنصر)")   // (v1476)
         st.typeF = if (st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null) typeMode else 0   // (v864)
@@ -1829,17 +1827,12 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     /** (v1991) السكلتون: رمادي ساكن، بيتشال أول ما أي داتا/نص/خطأ يوصل. كلب أمان 3 ثواني عشان ما يعلّقش لو مسار نادر نسي ينضّفه */
-    private fun skelShow() {
-        try {
-            skelHide()
-            skel = Skeleton.show(listHost, 6, YtSkin.bg)
-            h.postDelayed({ skelHide() }, 3000L)
-        } catch (_: Throwable) {}
-    }
-    private fun skelHide() { val v = skel; skel = null; Skeleton.hide(v) }
+    // (v2027 — عطل علي: سكلتونين فوق بعض) السكلتون التاني (Skeleton.show بـ٩٦×٥٤) اتشال. فضل واحد بس:
+    // skelBox/skelBuild (كروت ١٥٠×٨٦ بنفس مقاس الكارت النهائي) اللي spin() بيظهره.
+    private fun skelHide() { try { skelBox.visibility = View.GONE; skelAnim.cancel() } catch (_: Throwable) {} }
 
     private fun status(t: String, onTap: (() -> Unit)? = null) {
-        skelHide()   // (v1991) أي حالة نص/خطأ معناها إن مفيش انتظار داتا → السكلتون يتشال
+        skelHide()   // (v2027) أي حالة نص/خطأ معناها إن مفيش انتظار داتا
         hidePrompt()
         retry = onTap
         if (t.startsWith("⏳")) { statusTv.visibility = View.GONE; spin(true) }   // (v337) لودينج بدل النص
