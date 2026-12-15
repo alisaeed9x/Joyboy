@@ -106,13 +106,14 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     // (v407) الخط الأزرق الرفيع فوق (تحميل صفحة أو تحديث خلفي) + كبسولة «⬆ فيديوهات جديدة» لما التحديث الخلفي يجيب جديد وإنت نازل في القايمة
     private val topLine = YtTopLine(act)
     private var loadBusy = false
+    @Volatile private var pullBusy = false   // (v2028) ريفريش بالسحب شغّال — مؤشر ptr هو الوحيد اللي بيظهر
     private var bgBusy = false
     private val lineWatch = Runnable { loadBusy = false; bgBusy = false; updateLine() }
     private fun updateLine() {
         h.removeCallbacks(lineWatch)
         topLine.stop()   // (v1107) الخط الأزرق اللي فوق اتشال — بدله دايرة التحميل الدايرية (نفس لودينج البرنامج)
         if (loadBusy || bgBusy) h.postDelayed(lineWatch, 40_000L)
-        val showPtr = bgBusy && !loadBusy && spinBox.visibility != View.VISIBLE
+        val showPtr = (bgBusy || pullBusy) && !loadBusy && spinBox.visibility != View.VISIBLE   // (v2028) الريفريش بالسحب ليه مؤشره
         ptr.animate().cancel()
         if (showPtr) { ptr.rotation = 0f; ptrDr.start(); ptr.animate().alpha(1f).translationY(ui.dp(10).toFloat()).setDuration(Skins.dur(180L)).start() }
         else ptr.animate().alpha(0f).translationY(-ui.dp(50).toFloat()).setDuration(Skins.dur(160L)).withEndAction { ptrDr.stop() }.start()
@@ -253,9 +254,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         elevation = ui.dp(6).toFloat(); alpha = 0f; translationY = -ui.dp(50).toFloat()
         addView(View(act).apply { foreground = ptrDr }, FrameLayout.LayoutParams(ui.dp(26), ui.dp(26), Gravity.CENTER))
     }
-    private fun endPull() {
+    /** (v2028 — عطل علي: «بسحب لتحديث ومفيش أي حاجة بتظهر») keep=true معناه إن ده ريفريش فعلاً، فالمؤشر يفضل شغّال */
+    private fun endPull(keep: Boolean = false) {
         lv.animate().translationY(0f).setDuration(250).start()
-        if (!(bgBusy || loadBusy)) ptr.animate().alpha(0f).translationY(-ui.dp(50).toFloat()).setDuration(250).start()
+        if (!keep && !(bgBusy || loadBusy || pullBusy)) ptr.animate().alpha(0f).translationY(-ui.dp(50).toFloat()).setDuration(250).start()
     }
     private fun pullRefresh() {
         when (cur?.tab) {
@@ -605,7 +607,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                         if (pulling) {
                             pulling = false
                             val go = pd >= thr && e.actionMasked == MotionEvent.ACTION_UP
-                            endPull()
+                            // (v2028) endPull كان بيعمل fade للمؤشر في نفس فريم ما الريفريش بيبدأ، فماكانش بيبان خالص
+                            if (go) { pullBusy = true; updateLine() }
+                            endPull(go)
                             if (go) pullRefresh()
                             true
                         } else false
@@ -1435,6 +1439,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
 
     private fun bind(st: St) {
         skelHide()   // (v2027) الداتا وصلت → السكلتون الوحيد يتشال
+        pullBusy = false; updateLine()   // (v2028) الريفريش خلص
         cur = st; statusTv.visibility = View.GONE; spin(false); hidePrompt()
         if (st.items.isNotEmpty()) YtTiming.done("أول قايمة (تاب " + st.tab + "، " + st.items.size + " عنصر)")   // (v1476)
         st.typeF = if (st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null) typeMode else 0   // (v864)
