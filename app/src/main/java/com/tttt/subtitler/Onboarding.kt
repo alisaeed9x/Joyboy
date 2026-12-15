@@ -54,6 +54,8 @@ object Onboarding {
         val views = mutableListOf<View>(
             ui.text(if (force) "🔑 الترجمة محتاجة مفتاح" else "👋 أهلاً بيك في Joyboy", 18f, th.text, true),
             ui.text(if (force) "ضيف مفتاح ${EngineRegistry.nm} ودوس حفظ — والترجمة هتبدأ لوحدها." else "عشان الترجمة تشتغل محتاج مفتاح ${EngineRegistry.nm} واحد على الأقل.", 13.5f, th.text),
+            // (v2010 — طلب علي) مكان المفتاح باين في نفس الشيت (مش مستخبي في الـhint بس)
+            ui.text("🔗 " + EngineRegistry.current().keyHint, 12.5f, th.muted),
             gem,
             ui.button("💾 حفظ وابدأ", true) {
                 val mk = gem.text.toString().trim()
