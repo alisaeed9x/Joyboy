@@ -17,6 +17,7 @@ import android.view.animation.AnimationSet
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LayoutAnimationController
 import android.view.animation.TranslateAnimation
+import android.view.animation.PathInterpolator
 import java.util.WeakHashMap
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
@@ -117,38 +118,37 @@ object Motion {
         for (i in 0 until n) fadeSlideIn(group.getChildAt(i), 0f, 14f * d, 360L, i * step, blur = i < 5)
     }
 
-    /** تبديل تبويب: الصفحة الجديدة بتنزلق من جنب الاتجاه (side = -1 من الشمال، 1 من اليمين) */
-    fun tabEnter(v: View, side: Int) {
-        if (MtGlass.on()) { MtGlass.frostIn(v, side * dp(v, 14f)); return }   // (v893) الصفحة بتطلع من زجاج مثلّج (frostIn) بدل الانزلاق
-        // (v621) طبقة هاردوير طول الأنيميشن: الصفحة بتتحرك كـ texture واحدة بدل ما الشجرة كلها تتعاد رسمها مع كل فريم (كان ده سبب التهنيج)
-        v.animate().cancel()
+    /** (v1990 — تصميم علي) انتقال الصفحات: الداخلة alpha 0→1 + إزاحة 12dp في اتجاه الحركة · الخارجة alpha 1→0 بس (مفيش حركة) · 160ms · من غير أي تكبير. */
+    const val PAGE_MS = 160L
+    private val PAGE_EASE = PathInterpolator(0f, 0f, 0.2f, 1f)
+
+    /** بتتحط قبل أي شغل تقيل: الصفحة الجديدة ظاهرة بالاسم بس alpha صفر + إزاحة — كده أول فريم يقدر يرسم فورًا من غير ما يستنى layout ولا داتا */
+    fun pagePrepare(v: View, side: Int) {
+        v.animate().cancel(); cancelSprings(v)
         v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        v.alpha = 0f; v.translationX = 0f; v.translationY = 0f; v.scaleX = 0.86f; v.scaleY = 0.86f   // (v1989) تكبير من بعيد بدل الانزلاق
-        v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f).setDuration(Skins.dur(220L)).setInterpolator(MtGlass.EXPO_OUT)
-            .withEndAction { v.setLayerType(View.LAYER_TYPE_NONE, null) }.start()
+        v.visibility = View.VISIBLE
+        v.alpha = 0f
+        v.translationX = side * dp(v, 12f)
+        v.scaleX = 1f; v.scaleY = 1f
     }
 
-    /** (v621) الصفحة اللي خرجت: بتتلاشى وتنزلق شوية في عكس اتجاه الدخول وبعدين تتخفي. stay() = لسه المفروض تبقى ظاهرة؟ */
-    fun tabExit(v: View, side: Int, stay: () -> Boolean) {
+    /** الحركة نفسها — بتتنادى في نفس فريم الدوسة عشان ما تستناش أول layout ولا الداتا */
+    fun pageIn(v: View, side: Int) {
+        v.animate().setStartDelay(0L).alpha(1f).translationX(0f)
+            .setDuration(Skins.dur(PAGE_MS)).setInterpolator(PAGE_EASE)
+            .withEndAction { try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {} }.start()
+    }
+
+    /** الصفحة اللي خرجت: تلاشي بس من غير أي حركة. done() = لسه المفروض تبقى ظاهرة؟ */
+    fun pageOut(v: View, done: () -> Boolean) {
         v.animate().cancel()
         v.visibility = View.VISIBLE
-        if (MtGlass.on()) {   // (v893) خروج سريع: فيد 90ms
-            v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            v.animate().setStartDelay(0L).alpha(0f).translationX(side * dp(v, 8f)).setDuration(Skins.dur(MtGlass.FADE_OUT_MS)).setInterpolator(MtGlass.STANDARD)
-                .withEndAction {
-                    v.setLayerType(View.LAYER_TYPE_NONE, null)
-                    v.alpha = 1f
-                    v.translationX = 0f
-                    // (v940) INVISIBLE: الصفحة تفضل متقاسة وجاهزة
-                    if (!stay()) v.visibility = View.INVISIBLE
-                }.start()
-            return
-        }
         v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        v.animate().setStartDelay(0L).alpha(0f).setDuration(Skins.dur(90L)).setInterpolator(ease(DecelerateInterpolator(1.2f)))
+        v.animate().setStartDelay(0L).alpha(0f).setDuration(Skins.dur(PAGE_MS)).setInterpolator(PAGE_EASE)
             .withEndAction {
-                v.setLayerType(View.LAYER_TYPE_NONE, null); v.alpha = 1f; v.translationX = 0f
-                if (!stay()) v.visibility = View.INVISIBLE   // (v940) INVISIBLE: الصفحة تفضل متقاسة وجاهزة
+                try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {}
+                v.alpha = 1f; v.translationX = 0f
+                if (!done()) v.visibility = View.INVISIBLE   // (v940) INVISIBLE: الصفحة تفضل متقاسة وجاهزة
             }.start()
     }
 

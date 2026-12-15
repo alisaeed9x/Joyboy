@@ -150,6 +150,7 @@ class MainActivity : Activity() {
     /** (v1941) مركز التحميل الأساسي: شاشة التحميلات بتاعة Clint */
     private fun openClintDownloads() {
         try { saveCfgFn?.invoke() } catch (_: Throwable) {}
+        try { NavAnim.set(curTab, 5) } catch (_: Throwable) {}   // (v1990) انتقال التحميلات: نفس سبيك الصفحات
         try { startActivity(Intent(this, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("openClintDownloads", e) }
     }
 
@@ -870,28 +871,34 @@ class MainActivity : Activity() {
                 NetLedger.tab(when (i) { 0 -> "فيديوهات"; 1, 4 -> "يوتيوب"; 5 -> "مركز التحميل"; 7 -> "الإعدادات"; else -> "تبويب $i" })
                 dockUi?.refresh()   // (v344) المشغّل المصغّر بيختفي
                 stripUi?.hidden = (curTab == 5)   // (v345) في صفحة الموسيقى وبيظهر في الباقي
-                lib.root.visibility = if (i == 0) View.VISIBLE else View.INVISIBLE   // (v940) كل التبويبات متقاسة ورا بعض: التبديل من غير layout تقيل
+                // (v1990 — تصميم علي) الانتقال بيبدأ في نفس فريم الدوسة: الصفحة الجديدة alpha 0 + إزاحة 12dp في اتجاه الحركة،
+                // والخارجة alpha 1→0 بس من غير حركة. الشغل التقيل (بناء/تحديث) بيقع بعد كده تحت الحركة، والسكلتون بيغطي انتظار الداتا.
+                val animOn = Cfg.bool("anim_tabs", true) && !Cfg.bool("reduce_motion", false)   // (v1409) تقليل الحركة بيقفل الانتقالات
+                val side = if (NavAnim.pos(i) > NavAnim.pos(prevTab)) -1 else 1
+                val pageOf: (Int) -> View? = { t -> when (t) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; else -> tasksUi.root } }
+                val target: View? = if (prevTab != i) pageOf(i) else null
+                fun vis(v: View?, on: Boolean) { if (v != null && !(animOn && v === prevView)) v.visibility = if (on) View.VISIBLE else View.INVISIBLE }
+                vis(lib.root, i == 0)   // (v940) كل التبويبات متقاسة ورا بعض: التبديل من غير layout تقيل
+                vis(musicUi?.root, i == 1)
+                vis(ytUi?.root, i == 4)
+                vis(tasksUi.root, i == 5)
+                vis(settingsHostRef, i == 7)
+                if (target != null && animOn) {   // (v469) D8 مفتاح إيقاف الانتقالات
+                    Motion.pagePrepare(target, side)
+                    if (prevView != null && prevView !== target) Motion.pageOut(prevView) { curTab == prevTab }   // (v621)
+                    Motion.pageIn(target, side)
+                    TabTiming.mark("بداية الحركة")
+                }
                 if (i == 1) ensureMusic()
                 if (i == 4) { if (prevTab != 4) YtTiming.start(); TabTiming.mark("قبل ensureYt"); ensureYt(); TabTiming.mark("بعد ensureYt"); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) + (v1962) تتبّع خطوة بخطوة
-                musicUi?.root?.visibility = if (i == 1) View.VISIBLE else View.INVISIBLE
-                ytUi?.root?.visibility = if (i == 4) View.VISIBLE else View.INVISIBLE
                 if (i == 4) { TabTiming.mark("قبل refresh يوتيوب"); ytUi?.refresh(); ytUi?.tvFocusList(); TabTiming.mark("بعد refresh يوتيوب") } else if (prevTab == 4) ytUi?.onHide()
-                tasksUi.root.visibility = if (i == 5) View.VISIBLE else View.INVISIBLE
-                settingsHostRef?.visibility = if (i == 7) View.VISIBLE else View.INVISIBLE
                 tasksDlgRefresh = if (i == 5) ({ tasksUi.refresh() }) else null
                 syncNav()   // (v475)
                 if (i == 1) { musicUi?.ensureLoaded(); musicUi?.applyNavTint() } else setNavTint(null)
                 if (i == 5) tasksUi.refresh()
                 updateTasksFab()
                 pageGearUi?.sync(i)   // (v820) ⚙️ الصفحة: بيظهر في الفيديوهات/الموسيقى/المهام بس
-                if (prevTab != i) {   // (v312) الصفحة الجديدة بتنزلق من ناحية اتجاه الانتقال (الشريط RTL: رقم أكبر = شمال)
-                    val target: View? = when (i) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; else -> tasksUi.root }
-                    if (target != null && Cfg.bool("anim_tabs", true) && !Cfg.bool("reduce_motion", false)) {   // (v1409) تقليل الحركة بيقفل الانتقالات
-                        val dir = if (NavAnim.pos(i) > NavAnim.pos(prevTab)) -1 else 1
-                        TabTiming.mark("بداية الحركة")
-                        Motion.tabEnter(target, dir)
-                        if (prevView != null && prevView !== target) Motion.tabExit(prevView, -dir) { curTab == prevTab }   // (v621)
-                    }   // (v469) D8 مفتاح إيقاف الانتقالات
+                if (prevTab != i) {
                     if (Cfg.bool("haptics", true)) try { window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) } catch (_: Throwable) {}   // (v469) D8 اهتزاز لمسي خفيف
                     TabTiming.mark("بعد التبديل")
                     window.decorView.postDelayed({ TabTiming.done() }, 320L)   // بعد ما الحركة تخلص

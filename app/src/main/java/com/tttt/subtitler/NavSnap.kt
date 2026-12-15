@@ -32,7 +32,7 @@ object NavSnap : Application.ActivityLifecycleCallbacks {
     private var shotBarPx = 0      // (v1096) ارتفاع الشريط السفلي (بكسل كامل) في الشاشة القديمة وقت اللقطة
     private var shotDecorH = 0
     private var from: WeakReference<Activity>? = null
-    private val EASE = PathInterpolator(0.2f, 0f, 0f, 1f)
+    private val EASE = PathInterpolator(0f, 0f, 0.2f, 1f)   // (v1990 — تصميم علي) cubic-bezier(0.00, 0.00, 0.20, 1.00)
 
     /** بيتنده من NavAnim.set لما انتقال تبويب يبدأ — اللقطة بتتاخد في الثانيتين الجايين بس */
     private var cur: WeakReference<Activity>? = null
@@ -146,7 +146,7 @@ object NavSnap : Application.ActivityLifecycleCallbacks {
                     } catch (_: Throwable) {}
                     iv.postDelayed({
                         if (done) return@postDelayed
-                        iv.animate().alpha(0f).translationX(-NavAnim.dir * 10f * dens).setDuration(240L).setInterpolator(EASE).withEndAction { finish() }.start()
+                        iv.animate().alpha(0f).setDuration(160L).setInterpolator(EASE).withEndAction { finish() }.start()   // (v1990) الخارجة: تلاشي بس، مفيش حركة
                     }, 70L)
                 }
             }

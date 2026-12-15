@@ -24,17 +24,20 @@ object NavAnim {
         dir = if (pos(to) > pos(from)) 1 else -1
     }
 
+    /** (v1990 — تصميم علي) انتقال الشاشات اللي أكتيفيتي لوحدها (المتصفح · التحميلات): نفس السبيك — الداخلة alpha + 12dp من ناحية الحركة، والخارجة تلاشي بس. */
+    private fun inAnim(): Int = if (dir > 0) R.anim.page_in_left else R.anim.page_in_right
+
     /** (v321) بتطبّق الانتقال فورًا من غير ما تمسحه — بتتنده بعد startActivity مباشرة (قبل finish) عشان الشاشة الجديدة هي اللي تاخده */
     fun peek(act: Activity) {
         if (!has) return
-        try { act.overridePendingTransition(enter, exit) } catch (_: Throwable) {}
+        try { act.overridePendingTransition(inAnim(), R.anim.page_out) } catch (_: Throwable) {}
     }
 
     /** بتتنده بعد startActivity/finish؛ true لو طبّقت الانتقال الاتجاهي */
     fun take(act: Activity): Boolean {
         if (!has) return false
         has = false
-        try { act.overridePendingTransition(enter, exit) } catch (_: Throwable) {}
+        try { act.overridePendingTransition(inAnim(), R.anim.page_out) } catch (_: Throwable) {}
         return true
     }
 }
