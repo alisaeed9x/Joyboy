@@ -29,6 +29,13 @@ object FirstRun {
     /** بيتنده من Main.onCreate — مابيفتحش أي حاجة، بيبدأ التنزيل في الخلفية لو فيه ناقص */
     fun maybeShow(a: Activity) {
         if (a.isFinishing || a.isDestroyed) return
+        // (v2020 — عطل علي: بعد مسح الداتا مفيش أي حاجة بتقول إن فيه تنزيل شغّال) الإشعار هو السطح الوحيد،
+        // ولازم إذن الإشعارات (أندرويد 13+). بنطلبه مرة واحدة، مش بنستنى رد، ومابنمنعش أي حاجة.
+        try {
+            if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                a.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 32812)
+            }
+        } catch (_: Throwable) {}
         start(a.applicationContext)
     }
 

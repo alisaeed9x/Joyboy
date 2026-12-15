@@ -1785,8 +1785,27 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         acts.forEachIndexed { k, a -> promptBox.addView(ui.button(a.first, k == 0) { a.second() }, LinearLayout.LayoutParams(-1, -2)) }
         lv.visibility = View.GONE; promptBox.visibility = View.VISIBLE
     }
+    /** (v2020) محرك يوتيوب محتاج مكتبة j2v8 اللي بقت تتنزّل أول تشغيل — بنقولها بالحجم بدل «مفيش فيديوهات» الكاذبة */
+    private fun engineDownloading(): Boolean = try { !NativeLibs.presentId("j2v8") } catch (_: Throwable) { false }
+    private var engineWatch = false
+    /** (v2020) أول ما المكتبة تنزّل الصفحة تتحدّث لوحدها — مش محتاج يلمس أي حاجة */
+    private fun watchEngine() {
+        if (engineWatch) return
+        engineWatch = true
+        try { NativeLibs.addListener { try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed && !engineDownloading() && (cur?.items?.isEmpty() != false)) openTab(cur?.tab ?: 0) } } catch (_: Throwable) {} } } catch (_: Throwable) {}
+    }
     /** الرئيسية/الاشتراكات رجعت فاضية أو فشلت: لو مش مسجّل ← تسجيل الدخول، لو مسجّل ولسه ما اتزامنش ← مزامنة. why = سبب الفشل لو فيه */
     private fun emptyPrompt(tab: Int, why: String?) {
+        // (v2020 — عطل علي: بعد مسح الداتا يوتيوب بيبقى فاضي/مش بيرد) المحرك نفسه لسه بيتنزّل: نقولها صريحة بالحجم
+        // ونسيب زرار إعادة محاولة، وأول ما الملف يوصل الصفحة بتتحدّث لوحدها (watchEngine) — مفيش شاشة يتعلّق فيها.
+        if (engineDownloading()) {
+            watchEngine()
+            val mb = try { NativeLibs.ALL.firstOrNull { it.id == "j2v8" }?.mb ?: 7 } catch (_: Throwable) { 7 }
+            val left = try { val c = act.applicationContext; NativeLibs.ALL.filter { !NativeLibs.present(c, it) }.sumOf { it.mb } } catch (_: Throwable) { mb }
+            showPrompt("⏳ محرك يوتيوب لسه بيتنزّل (" + left + " ميجا فاضلة).\nالصفحة هتشتغل لوحدها أول ما التنزيل يخلص — مفيش داعي تعمل حاجة.",
+                "↻ إعادة المحاولة" to { openTab(tab) })
+            return
+        }
         val pre = if (why.isNullOrBlank()) "" else "⚠ " + why.take(140) + "\n\n"
         if (!YtAccount.loggedIn()) {
             val m = if (tab == 1) "مش مسجّل دخول في يوتيوب.\nسجّل دخولك عشان تظهرلك اشتراكاتك." else "مش مسجّل دخول في يوتيوب.\nسجّل دخولك عشان الرئيسية تظهرلك فيديوهات على ذوقك."

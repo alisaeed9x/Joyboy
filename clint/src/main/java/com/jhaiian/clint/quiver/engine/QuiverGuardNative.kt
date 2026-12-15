@@ -1,6 +1,7 @@
 package com.jhaiian.clint.quiver.engine
 
-internal object QuiverGuardNative {
+// (v2020) كان internal — والتطبيق (موديول app) محتاج يوصّله عشان يحطّ محمّل NativeLibs، فبقى عام
+object QuiverGuardNative {
 
     /**
      * (v2018 — تصغير الـAPK) مكتبة adblockrust بقت برّه الـAPK وبتتنزّل أول تشغيل (NativeLibs).

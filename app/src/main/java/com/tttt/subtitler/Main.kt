@@ -899,7 +899,8 @@ class MainActivity : Activity() {
                     TabTiming.mark("بداية الحركة")
                 }
                 if (i == 1) ensureMusic()
-                if (i == 4) { if (prevTab != 4) YtTiming.start(); TabTiming.mark("قبل ensureYt"); ensureYt(); TabTiming.mark("بعد ensureYt"); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) + (v1962) تتبّع خطوة بخطوة
+                // (v2020) بناء صفحة يوتيوب في try/catch: فشل البناء (مكتبة/محرك ناقص) مايبقاش كراش ولا شاشة ميتة
+                if (i == 4) { if (prevTab != 4) YtTiming.start(); TabTiming.mark("قبل ensureYt"); try { ensureYt() } catch (e: Throwable) { LogStore.err("Main:ensureYt", e) }; TabTiming.mark("بعد ensureYt"); YtTiming.mark("بناء واجهة يوتيوب") }   // (v1103 Y2) + (v1476) + (v1962) تتبّع خطوة بخطوة
                 if (i == 4) { TabTiming.mark("قبل refresh يوتيوب"); ytUi?.refresh(); ytUi?.tvFocusList(); TabTiming.mark("بعد refresh يوتيوب") } else if (prevTab == 4) ytUi?.onHide()
                 tasksDlgRefresh = if (i == 5) ({ tasksUi.refresh() }) else null
                 syncNav()   // (v475)
