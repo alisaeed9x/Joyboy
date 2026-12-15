@@ -63,6 +63,11 @@ object QuiverGuardCompiler {
     ) {
         val startedAt = System.currentTimeMillis()
         emit(CompileEvent.Progress(CompileProgress(0, inputs.size, CompileStage.PREPARING, null, 0L)))
+        // (v2018) نفس حارس preload: مفيش نداء native قبل ما المكتبة تكون محمّلة
+        if (!QuiverGuardNative.isReady()) {
+            emit(CompileEvent.Completed(CompileResult.Failure("The ad-blocking engine is still downloading.", null)))
+            return
+        }
 
         val builder = QuiverGuardNative.nativeNewFilterSetBuilder()
         if (builder == 0L) {

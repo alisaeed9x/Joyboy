@@ -2,8 +2,24 @@ package com.jhaiian.clint.quiver.engine
 
 internal object QuiverGuardNative {
 
-    init {
-        System.loadLibrary("adblockrust")
+    /**
+     * (v2018 — تصغير الـAPK) مكتبة adblockrust بقت برّه الـAPK وبتتنزّل أول تشغيل (NativeLibs).
+     * التطبيق بيحط هنا المحمّل بتاعه (`NativeLibs.use("adblockrust")`)؛ لو null بنرجع للطريقة القديمة.
+     * مفيش `init` بيتحمّل تلقائي: أول لمسة للمكتبة قبل ما تنزّل مكانتش تكسر أي حاجة، بنرجّع false بس.
+     */
+    @Volatile var loader: (() -> Boolean)? = null
+
+    @Volatile private var ready = false
+
+    /** true لو المكتبة النيتف محمّلة. بتعيد المحاولة كل مرة لحد ما تنجح (التنزيل ممكن يخلص بعد أول لمسة) */
+    fun isReady(): Boolean {
+        if (ready) return true
+        val ok = try {
+            val l = loader
+            if (l != null) l() else { System.loadLibrary("adblockrust"); true }
+        } catch (_: Throwable) { false }
+        if (ok) ready = true
+        return ok
     }
 
     @JvmStatic

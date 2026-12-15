@@ -67,6 +67,9 @@ class JoyApp : Application() {
             NativeLibs.init(this)
             ModelDl.attach(this)   // (v2007 م5) تنزيل الموديلات عبر مركز التحميلات
             com.liskovsoft.googlecommon.common.js.V8Gate.loader = object : com.liskovsoft.googlecommon.common.js.V8Gate.Loader { override fun ensure(): Boolean = NativeLibs.use("j2v8") }
+            // (v2018) مكتبة مانع الإعلانات بقت برّه الـAPK: المحمّل بتاعها من NativeLibs. قبل التنزيل بترجّع false
+            // وQuiverGuardEngine.preload بيرجع FAILED بهدوء (مفيش كراش ومفيش حجب)، وأول ما تنزّل بتتحمّل وتشتغل.
+            com.jhaiian.clint.quiver.engine.QuiverGuardNative.loader = { NativeLibs.use("adblockrust") }
             NativeLibs.autoStart(this)
         } catch (t: Throwable) { LogStore.err("nativeLibs:init", t) }
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)

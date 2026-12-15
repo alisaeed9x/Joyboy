@@ -41,6 +41,9 @@ object QuiverGuardEngine {
 
     fun preload(context: Context): PreloadResult {
         if (isLoaded) return PreloadResult.LOADED
+        // (v2018) المكتبة النيتف لسه ما اتنزّلتش: FAILED من غير أي نداء native (كان بيكسر بـUnsatisfiedLinkError).
+        // مابنخزّنهاش في lastFailure، فأول ما التنزيل يخلص المحاولة الجاية بتنجح.
+        if (!QuiverGuardNative.isReady()) return PreloadResult.FAILED
         val file = QuiverGuardPaths.databaseFile(context)
         if (!file.exists()) return PreloadResult.NO_DATABASE
         return synchronized(loadLock) {
