@@ -44,7 +44,7 @@ internal class V8Wrapper {
     private fun initRuntime() {
         if (v8Runtime != null)
             return
-        v8Runtime = V8.createV8Runtime()
+        v8Runtime = com.liskovsoft.googlecommon.common.js.V8Gate.create()
     }
 
     fun shutdownRuntime() {

@@ -145,6 +145,11 @@ object MlKitTr {
         for (need in listOf(src, dstLang).distinct()) {
             if (!packReady(need)) { log("⚠ ML Kit: حزمة «" + langName(need) + "» مش منزّلة — نزّلها من مركز الموديلات ← ترجمة أوفلاين"); return texts.map { null } }
         }
+        if (!NativeLibs.use("mlkit_translate")) {   // (v2006) المكتبة النيتف مش متنزّلة: مفيش fallback صامت
+            log("⚠ ML Kit: محرك الترجمة الأوفلاين مش متنزّل — نزّله من مركز الموديلات")
+            try { NativeLibs.promptIfMissing("mlkit_translate") } catch (_: Throwable) {}
+            return texts.map { null }
+        }
         val client = try {
             com.google.mlkit.nl.translate.Translation.getClient(
                 com.google.mlkit.nl.translate.TranslatorOptions.Builder()

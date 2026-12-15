@@ -64,7 +64,7 @@ android {
     androidResources { localeFilters += listOf("ar", "en") }
     packaging { jniLibs { useLegacyPackaging = true
         // (v1309) مكتبات yt-dlp المدمجة (libffmpeg.zip.so وأشباهها) ملفات zip مش ELF — من غير doNotStrip الـllvm-strip بيكسر البيلد
-        doNotStrip += "**/*.zip.so"; if ("armeabi-v7a" !in joyAbis) excludes += "**/armeabi-v7a/**"; if ("arm64-v8a" !in joyAbis) excludes += "**/arm64-v8a/**"; excludes += listOf("**/x86/**", "**/x86_64/**") }; resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/DEPENDENCIES", "/META-INF/*.version", "/kotlin/**", "/META-INF/*.kotlin_module", "/META-INF/**/*.kotlin_module", "/DebugProbesKt.bin", "/META-INF/maven/**", "/META-INF/proguard/**", "/META-INF/com/android/build/gradle/**") } }   // (v325) NewPipeExtractor
+        doNotStrip += "**/*.zip.so"; if ("armeabi-v7a" !in joyAbis) excludes += "**/armeabi-v7a/**"; if ("arm64-v8a" !in joyAbis) excludes += "**/arm64-v8a/**"; excludes += listOf("**/x86/**", "**/x86_64/**", "**/libtranslate_jni.so", "**/libj2v8.so") }   // (v2006 — قرار علي) J2V8 + ML Kit Translate النيتف برّه الـAPK: بتتنزّل بعد التثبيت (NativeLibs). الرجوع = شيل السطرين; resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/DEPENDENCIES", "/META-INF/*.version", "/kotlin/**", "/META-INF/*.kotlin_module", "/META-INF/**/*.kotlin_module", "/DebugProbesKt.bin", "/META-INF/maven/**", "/META-INF/proguard/**", "/META-INF/com/android/build/gradle/**") } }   // (v325) NewPipeExtractor
 }
 dependencies {
 

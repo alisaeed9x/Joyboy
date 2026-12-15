@@ -81,7 +81,7 @@ public final class V8Runtime {
 
         try {
             if (mRuntime == null) {
-                mRuntime = V8.createV8Runtime();
+                mRuntime = V8Gate.create();
             }
             mRuntime.getLocker().acquire(); // Possible 'Invalid V8 thread access' errors
             result = mRuntime.executeStringScript(source);
@@ -102,7 +102,7 @@ public final class V8Runtime {
         String result;
 
         try {
-            runtime = V8.createV8Runtime();
+            runtime = V8Gate.create();
             result = runtime.executeStringScript(source);
         } finally {
             if (runtime != null) {
@@ -121,7 +121,7 @@ public final class V8Runtime {
         String result = null;
 
         try {
-            runtime = V8.createV8Runtime();
+            runtime = V8Gate.create();
             for (String source : sources) {
                 try {
                     result = runtime.executeStringScript(source);

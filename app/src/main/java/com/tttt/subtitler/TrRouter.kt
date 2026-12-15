@@ -26,6 +26,7 @@ object TrRouter {
     /** eng فاضي = الافتراضي العام · id فاضي مع eng = رجّع المحرك يتبع الافتراضي */
     fun set(id: String, eng: String = "") {
         if (eng.isBlank()) Cfg.put(CFG_KEY, id) else Cfg.put(engKey(eng), id)
+        if (id == "mlkit") try { NativeLibs.promptIfMissing("mlkit_translate") } catch (_: Throwable) {}   // (v2006) «المحرك مش متنزّل، تحمّله؟»
         LogStore.add("🌍 مترجم التفريغ" + (if (eng.isBlank()) " (الافتراضي)" else " ($eng)") + ": " + (if (id.isBlank()) "زي الافتراضي" else label(id)))
     }
 
@@ -45,7 +46,7 @@ object TrRouter {
 
     /** ملاحظة حالة الاختيار في السؤال (مثلًا: حزمة ML Kit مش منزّلة) */
     fun statusNote(id: String): String = when (id) {
-        "mlkit" -> if (MlKitTr.packReady("ar")) "أوفلاين · الحزم جاهزة" else "أوفلاين · ⚠ حزمة العربي مش منزّلة — من مركز الموديلات"
+        "mlkit" -> if (!NativeLibs.presentId("mlkit_translate")) "أوفلاين · محرك الترجمة مش متنزّل (من مركز الموديلات)" else if (MlKitTr.packReady("ar")) "أوفلاين · الحزم جاهزة" else "أوفلاين · ⚠ حزمة العربي مش منزّلة — من مركز الموديلات"
         "google" -> "أونلاين · من غير مفتاح · فصحى"
         else -> "أونلاين · بمفاتيحك — أدق بالسياق"
     }

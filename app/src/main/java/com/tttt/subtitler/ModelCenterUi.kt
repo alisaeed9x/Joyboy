@@ -529,7 +529,34 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         return bar
     }
 
+    /** (v2006) كارت مكتبة نيتف: الحالة + زرار تحميل (بيتنزّل في مركز التحميلات). ضغطة مطوّلة = spike الاختبار بالمسار */
+    private fun libCard(l: NativeLibs.Lib): View {
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 16) }
+        val txt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        txt.addView(ui.text(l.nameAr, 13f, th.text, true))
+        val sub = ui.text("", 10.5f, th.muted)
+        txt.addView(sub, lp(-2, -2, 2))
+        row.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
+        val holder = LinearLayout(act)
+        row.addView(holder, LinearLayout.LayoutParams(-2, -2))
+        row.setOnLongClickListener { NativeLibs.spike(act); true }
+        fun paint() {
+            val c = act.applicationContext
+            holder.removeAllViews()
+            val green = 0xFF2E9E6B.toInt()
+            when (NativeLibs.status(c, l)) {
+                0 -> { sub.text = (if (NativeLibs.bundled(c, l)) "مدمجة في البرنامج · " else "متنزّلة · ") + l.ver; holder.addView(stPill("جاهزة ✓", blend(th.card, green, 0.18f), green, null)) }
+                1 -> { sub.text = "بتتنزّل في مركز التحميلات…"; holder.addView(stPill("بتتنزّل", blend(th.card, mcBlue, 0.15f), mcBlue, null)) }
+                else -> { sub.text = "حوالي " + l.mb + " MB · مش متنزّلة"; holder.addView(pill("تحميل", 0) { NativeLibs.download(act, l, false, act) }) }
+            }
+        }
+        painters.add { paint() }; paint()
+        return row
+    }
+
     private fun toolsBody(col: LinearLayout, attn: Set<String>) {
+        col.addView(titleRow("🧱 المكتبات (محركات نيتف)", null), lp(-1, -2, 6))
+        for (l in NativeLibs.ALL) col.addView(libCard(l), lp(-1, -2, 8))
         val titles = listOf("🔥 الترجمة المحروقة", "🎵 أدوات الصوت", "📝 أدوات التفريغ", "🧩 أدوات أخرى")
         fun bucket(e: ModelDl.Entry) = when {
             e.tool == "burned" -> 0
@@ -624,8 +651,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         try { ModelDl.checkUpdates(force = false, null) } catch (_: Throwable) {}   // فحص تلقائي هادي في الخلفية (كل ٦ ساعات)
         val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)
         dlg = d
-        ModelDl.addListener(listener)
-        d.setOnDismissListener { ModelDl.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null }
+        ModelDl.addListener(listener); NativeLibs.addListener(listener)
+        d.setOnDismissListener { ModelDl.removeListener(listener); NativeLibs.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null }
         d.show()
         // (v1601) أول فتح: تلاشي القائمة كلها مرة واحدة — بعد ظهور الشيت واتصال الڤيو فقط (وإلا ممكن يفضل شفاف)
         content.post {

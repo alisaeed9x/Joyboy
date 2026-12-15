@@ -48,7 +48,7 @@ class JoyApp : Application() {
             h.setAppMode = { m -> com.tttt.subtitler.mtui.ThemeMode.set(this, m) }
             h.appAccent = { light -> Themes.browserAccent(light) }
             h.setAppAccent = { l, d -> Themes.setBrowserAccent(l, d) }
-            h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url) }
+            h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url); NativeLibs.onBrowserDownloadDone(c, name, file, uri, url) }
             h.glassSource = { _, _, _ -> null }   // (v1976) البلور اتشال من كبسولتي المتصفح (null = الصفحة زي ما هي)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerActivity.panicClose() } catch (_: Throwable) {}
@@ -63,6 +63,11 @@ class JoyApp : Application() {
             }
         } catch (t: Throwable) { LogStore.err("clintTheme", t) }
         try { com.jhaiian.clint.app.ClintHost.init(this) } catch (t: Throwable) { LogStore.err("clintInit", t) }   // (v1941) تهيئة المتصفح ومدير التحميل
+        try {   // (v2006) المكتبات النيتف (J2V8 + ML Kit Translate): بوابة التحميل بالمسار + تنزيل تلقائي على Wi-Fi لو ناقصة
+            NativeLibs.init(this)
+            com.liskovsoft.googlecommon.common.js.V8Gate.loader = object : com.liskovsoft.googlecommon.common.js.V8Gate.Loader { override fun ensure(): Boolean = NativeLibs.use("j2v8") }
+            NativeLibs.autoStart(this)
+        } catch (t: Throwable) { LogStore.err("nativeLibs:init", t) }
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)
         try { CrashLog.install(this) } catch (_: Throwable) {}   // (v1543) صيّاد الكراش أول سطر في البرنامج: أي موتة بعده بتتكتب في ملف وتتعرض في شاشة الكراش
         try { CodeTrace.install(this) } catch (_: Throwable) {}   // (v1977) لوج على مستوى الكود: آلي بالكامل (رسائل بطيئة · شاشات · قرص)
