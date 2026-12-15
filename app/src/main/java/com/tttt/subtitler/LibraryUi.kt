@@ -377,6 +377,15 @@ class LibraryUi(
     }
     /** مقارنة القايمة القديمة المحفوظة بالجديدة: (عدد المضاف، عدد المتشال).
      *  (v1884 — بطلب علي) الحذف بقى بيتحسب كمان عشان يظهر مع الإضافة لما نتيجة الفحص الخلفي توصل. */
+    /** (v1993 — تصميم علي) سكلتون رمادي ساكن وقت فحص التخزين؛ بيتشال أول ما أي نتيجة توصل أو بعد 4 ثواني كلب أمان */
+    private var skel: View? = null
+    private fun skelShow() {
+        if (skel != null) return
+        skel = Skeleton.show(body, 8, th.bg)
+        try { body.postDelayed({ skelHide() }, 4000L) } catch (_: Throwable) {}
+    }
+    private fun skelHide() { val v = skel; skel = null; Skeleton.hide(v) }
+
     private fun diff(list: List<VideoItem>): Pair<Int, Int> {
         // (v1983) كان بيقرا knownFile ويكتب ملفين في كل نداء على خيط الواجهة. بقى: الحساب من الذاكرة،
         // والكتابة على خيط خلفي. أول نداء قبل ما التحميل يخلص بيرجّع 0/0 (زي ما كان بيحصل لو الملف لسه مش موجود).
@@ -712,10 +721,14 @@ class LibraryUi(
      *  والجديد/المتشال بيظهر لما النتيجة توصل. لو لسه مفيش أي حاجة معروضة بنعرض القايمة فاضية بحالة عادية. */
     fun showScanning() {
         if (mode != "ready") { mode = "ready"; render() }
-        if (all.isEmpty()) { try { subTv.text = "⏳ بفحص التخزين في الخلفية…" } catch (_: Throwable) {} }
+        if (all.isEmpty()) {
+            try { subTv.text = "⏳ بفحص التخزين في الخلفية…" } catch (_: Throwable) {}
+            skelShow()   // (v1993 — تصميم علي) هيكل رمادي ساكن مكان الشاشة الفاضية لحد ما الفحص يخلص
+        }
     }
     fun showNoPermission() { mode = "perm"; render() }
     fun showVideos(list: List<VideoItem>) {
+        skelHide()   // (v1993) النتيجة وصلت
         val fp = fingerprint(list)
         // (v468) نفس المحتوى بالظبط (كاش/فحص تلقائي): لا diff ولا render — من غير وميض ولا فقدان مكان السكرول ولا توست مكرر
         if (mode == "ready" && !userRefresh && fp == contentFp) { all = list; return }
