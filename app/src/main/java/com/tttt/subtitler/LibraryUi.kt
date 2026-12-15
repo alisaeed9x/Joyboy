@@ -379,10 +379,12 @@ class LibraryUi(
      *  (v1884 — بطلب علي) الحذف بقى بيتحسب كمان عشان يظهر مع الإضافة لما نتيجة الفحص الخلفي توصل. */
     /** (v1993 — تصميم علي) سكلتون رمادي ساكن وقت فحص التخزين؛ بيتشال أول ما أي نتيجة توصل أو بعد 4 ثواني كلب أمان */
     private var skel: View? = null
+    private var bodyHost: FrameLayout? = null   // (v1999) الحاوية اللي السكلتون بيركب فيها (body كان local جوه دالة البناء)
     private fun skelShow() {
         if (skel != null) return
-        skel = Skeleton.show(body, 8, th.bg)
-        try { body.postDelayed({ skelHide() }, 4000L) } catch (_: Throwable) {}
+        val host = bodyHost ?: return
+        skel = Skeleton.show(host, 8, th.bg)
+        try { host.postDelayed({ skelHide() }, 4000L) } catch (_: Throwable) {}
     }
     private fun skelHide() { val v = skel; skel = null; Skeleton.hide(v) }
 
@@ -630,7 +632,7 @@ class LibraryUi(
         stateBox.addView(stateBar, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
         stateBox.addView(stateTv, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(12) })
         stateBox.addView(stateBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(12) })
-        val body = FrameLayout(act)
+        val body = FrameLayout(act); bodyHost = body
         // (v1868) أي تغيّر في ارتفاع الكروم العايم (ظهور/اختفاء كبسولة ⚙️ أو زرارين الميديا) يعيد حساب الحشوة السفلية
         try {
             MtFloat.barOf(act)?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyBottomPad() }
