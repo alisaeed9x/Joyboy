@@ -289,10 +289,26 @@ object MtYt {
         return -1L
     }
 
+    /**
+     * (v2025 — عطل علي: كبسولة العمر ناقصة في الرئيسية والاشتراكات · الكود ده بتاعنا مش بتاع MeeTube)
+     * السبب: في شكل «tile» بتاع الرئيسية، التاريخ مش حقل لوحده — `Metadata` في المحرك بيرجّع
+     * `getPublishedTime() = null` بنص التعليق «views and dates is combined»، وبيلزق المشاهدات والتاريخ
+     * في سطر واحد بمسافة (`ServiceHelper.combineItems(" ", …)`) فبيطلع «١٣٧ ألف مشاهدة قبل ٣ أيام» كجزء واحد.
+     * المطابقة القديمة كانت بتشترط إن الجزء **يبدأ** بـ«قبل/منذ» أو يطابق نمط إنجليزي كامل، فكانت بتفشل.
+     * هنا بنستخرج الجزء الخاص بالعمر من جوه السطر — وبنقبل بس اللي شكله عمر فعلاً، وإلا نرجّع فاضي.
+     */
+    private val ageEnRe = Regex("(\\d+\\s+(?:second|minute|hour|day|week|month|year)s?\\s+ago)", RegexOption.IGNORE_CASE)
+    private val ageArRe = Regex("((?:قبل|منذ)\\s+(?:[^\\d]{0,12}\\d+[^\\d]{0,14}|يومين|ساعتين|دقيقتين|شهرين|سنتين|أسبوعين))")
+    private val ageArUnit = Regex("ثانية|ثواني|دقيقة|دقائق|ساعة|ساعات|يوم|أيام|أسبوع|أسابيع|شهر|شهور|سنة|سنين|ساعتين|يومين|شهرين|سنتين|أسبوعين")
+
     private fun ageSeg(parts: List<String>): String {
         for (p in parts.asReversed()) {
             val a = relToArabic(p)
             if (a != null) return a
+            // (v2025) العمر ملزوق بالمشاهدات في نفس الجزء: نطلّعه لوحده
+            ageEnRe.find(p)?.let { m -> relToArabic(m.groupValues[1])?.let { return it } }
+            val ar = ageArRe.find(p)?.groupValues?.get(1)?.trim()
+            if (ar != null && ageArUnit.containsMatchIn(ar)) return ar.replaceFirst("قبل", "من").replaceFirst("منذ", "من")
         }
         return ""
     }
