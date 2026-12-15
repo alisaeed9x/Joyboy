@@ -198,10 +198,17 @@ object Upd {
     private fun decide(a: Activity) {
         val ap = app ?: return
         if (MobileDataGuard.blocking(a)) return   // (v1339) تحذير الداتا في الوش: البوب أب يستنى «إكمال بالداتا»
-        if (a.isFinishing || a.isDestroyed || promptedTag == ap.tag) return
+        if (a.isFinishing || a.isDestroyed) return
         val f = readyFile(a, ap) ?: appFile(a, ap)
+        // (v2012 — عطل علي: التحميل بيوصل ١٠٠٪ ومفيش سؤال تثبيت) الملف الجاهز بيتسأل عليه **قبل** فحص promptedTag.
+        // السبب: promptedTag بيتحط لحظة ما التنزيل يبدأ، والتنزيل بيخلص والتطبيق في الخلفية فالإشعار بيضيع
+        // (ClintHost.currentActivity = null في Upd.onBrowserDownloadDone)، وبعدها كل رجوع للتطبيق كان بيتجاهل الملف الجاهز للأبد.
+        if (!DeviceUi.isTv(a) && appReady(a, f)) {
+            if (openKind == "install") return
+            promptedTag = ap.tag; installPrompt(a, ap, f); return
+        }
+        if (promptedTag == ap.tag) return
         if (DeviceUi.isTv(a)) { promptedTag = ap.tag; tvAsk(a, ap); return }   // (v1477) التلفزيون بيسأل بنفسه: نعم / لاحقًا، وبيختفي بعد ٧ ثواني
-        if (appReady(a, f)) { promptedTag = ap.tag; installPrompt(a, ap, f); return }
         if (Cfg.str("upd_skip") == ap.tag) return
         promptedTag = ap.tag
         if (autoOn()) startApp(a) else offerPrompt(a, ap)   // (v1357) إعداد «واي فاي بس» اتحذف مع المسار القديم — التنزيل التلقائي اختيارك من المفتاح الجديد (بطلب علي)

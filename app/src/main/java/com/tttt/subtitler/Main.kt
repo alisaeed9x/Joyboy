@@ -758,8 +758,8 @@ class MainActivity : Activity() {
                     libBackend = if (tv) TvLibrary else LocalLibrary
                     lib.backend = libBackend
                     lib.resetNav()
-                    if (tv) { TvLibrary.invalidate(); lib.showScanning(); doScan(true) }
-                    else { lib.showScanning(); doScan() }
+                    if (tv) { TvLibrary.invalidate(); lib.clearList(); lib.showScanning(); doScan(true) }   // (v2012) القايمة القديمة تتشال قبل فحص التلفزيون
+                    else { lib.clearList(); lib.showScanning(); doScan() }
                 }
             }
         }

@@ -711,9 +711,14 @@ class LibraryUi(
                 setOnClickListener { if (backend.remote != tv) onSource(tv) }
                 tag = tv
             }
-            val bTv = srcBox("📺 فيديوهات التلفزيون", true); val bPh = srcBox("📱 فيديوهات الموبايل", false)
-            srcBar.addView(bTv, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { marginEnd = ui.dp(5) })
-            srcBar.addView(bPh, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { marginStart = ui.dp(5) })
+            // (v2012 — بطلب علي) مربع التلفزيون مابيتعرضش لو مفيش تلفزيون مقترن أو التلفزيون طلع مفيش فيه فيديوهات
+            val hasTv = try { RemoteClient.lastTv() != null && !TvLibrary.empty } catch (_: Throwable) { false }
+            val bPh = srcBox("📱 فيديوهات الموبايل", false)
+            if (hasTv) {
+                val bTv = srcBox("📺 فيديوهات التلفزيون", true)
+                srcBar.addView(bTv, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { marginEnd = ui.dp(5) })
+                srcBar.addView(bPh, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { marginStart = ui.dp(5) })
+            } else srcBar.addView(bPh, LinearLayout.LayoutParams(-1, ui.dp(44)))
         }
         startAuto()   // (v468) بداية مؤقّت التحديث التلقائي (١٠ ثوانٍ)
     }
@@ -730,6 +735,9 @@ class LibraryUi(
         }
     }
     fun showNoPermission() { mode = "perm"; render() }
+    /** (v2012 — بطلب علي) تبديل المصدر (موبايل ↔ تلفزيون): القايمة القديمة تتشال.
+     *  كان resetNav بيمسح الفولدر والبحث بس، ففيديوهات الموبايل كانت تفضل معروضة تحت اسم التلفزيون لو التلفزيون فاضي. */
+    fun clearList() { all = emptyList(); contentFp = Long.MIN_VALUE; scanning = true; render() }
     /** (v2011) فحص شغّال دلوقتي — بنستخدمه عشان الشاشة تعرض سكلتون بدل «مفيش فيديوهات» */
     private var scanning = false
     fun showVideos(list: List<VideoItem>) {

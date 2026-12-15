@@ -61,6 +61,8 @@ object LocalLibrary : LibraryBackend {
 /** مكتبة التلفزيون: فولدرات التلفزيون وفيديوهاته متحوّلة لـVideoItem (uri = tv://id) */
 object TvLibrary : LibraryBackend {
     @Volatile private var cache: List<VideoItem>? = null
+    /** (v2012) آخر فحص للتلفزيون طلع مفيش فيه فيديوهات — الواجهة بتخبّي مربع التلفزيون وقتها */
+    @Volatile var empty = false
 
     override val remote: Boolean = true
 
@@ -69,7 +71,7 @@ object TvLibrary : LibraryBackend {
     override fun load(ctx: Context, refresh: Boolean, cb: (List<VideoItem>?, String?) -> Unit) {
         RemoteLibrary.folders(ctx, refresh) { folders, err ->
             if (folders == null) { cb(null, err ?: "حصلت مشكلة"); return@folders }
-            if (folders.isEmpty()) { cache = emptyList(); cb(emptyList(), null); return@folders }
+            if (folders.isEmpty()) { cache = emptyList(); empty = true; cb(emptyList(), null); return@folders }
             val out = ArrayList<VideoItem>()
             var left = folders.size
             var firstErr: String? = null
@@ -83,7 +85,7 @@ object TvLibrary : LibraryBackend {
                     left--
                     if (left == 0) {
                         if (out.isEmpty() && firstErr != null) cb(null, firstErr)
-                        else { val res = out.toList(); cache = res; cb(res, null) }
+                        else { val res = out.toList(); cache = res; empty = res.isEmpty(); cb(res, null) }
                     }
                 }
             }

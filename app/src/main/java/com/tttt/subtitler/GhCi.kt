@@ -1,10 +1,7 @@
 package com.tttt.subtitler
 
 import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
@@ -37,7 +34,6 @@ import java.util.zip.ZipFile
  */
 object GhCi {
     const val DEF_REPO = "alisaeed9x/Joyboy"
-    private const val CH = "gh_ci"
     private const val JOB = 32710
     private const val N_FAIL = 32711
     private const val UA = "Joyboy-App"
@@ -178,7 +174,8 @@ object GhCi {
             try { val lf = fetchLog(c, f.id); sum = summary(lf);  } catch (e: Throwable) { LogStore.add("GhCi: تنزيل اللوج مسبقًا فشل — " + explain(e)) }
         }
         val body = if (sum.isNotBlank()) sum else if (token().isBlank()) "افتح «مركز التحديث» وحمّل اللوج" else "افتح البرنامج وحمّل اللوج"
-        notify(c, N_FAIL, "⚠ ورك فلو فشل: " + f.name + " #" + f.num, body.lines().firstOrNull() ?: body, body, true)
+        // (v2012 — بطلب علي) مفيش إشعار على الموبايل لما ورك فلو يفشل. الفشل بيتسجّل في اللوج وبيبان في «مركز التحديث» بس.
+        LogStore.add("GhCi: ورك فلو فشل — " + f.name + " #" + f.num + " · " + (body.lines().firstOrNull() ?: ""))
         return f
     }
 
@@ -310,21 +307,6 @@ object GhCi {
                 try { tick(app) } catch (_: Throwable) {}
             }.apply { isDaemon = true; start() }
         } catch (e: Throwable) { LogStore.err("GhCi:fg", e) }
-    }
-
-    private fun notify(c: Context, id: Int, title: String, text: String, big: String, error: Boolean) {
-        if (!Cfg.bool("gh_notify", true)) return   // (v864) من إعدادات مركز التحديث
-        try {
-            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "فشل بيلد GitHub / تحديث البرنامج", NotificationManager.IMPORTANCE_HIGH))
-            val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            val pi = PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val nb = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CH) else @Suppress("DEPRECATION") Notification.Builder(c)
-            nb.setSmallIcon(if (error) android.R.drawable.stat_notify_error else android.R.drawable.stat_sys_download_done)
-                .setContentTitle(title).setContentText(text).setContentIntent(pi).setAutoCancel(true)
-            if (big.isNotBlank()) nb.setStyle(Notification.BigTextStyle().bigText(big))
-            nm.notify(id, nb.build())
-        } catch (e: Throwable) { LogStore.err("GhCi:notify", e) }
     }
 }
 

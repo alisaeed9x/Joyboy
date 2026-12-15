@@ -15,7 +15,8 @@ object Bars {
     const val H_DP = 56
     const val MARGIN_DP = 12
     const val GAP_DP = 6
-    const val ALPHA = 0x8C
+    // (v2012 — بطلب علي) الشرايط مصمتة 100%: كان 0x8C (55%) وده اللي كان بيخلي اللي وراها يبان.
+    const val ALPHA = 0xFF
 }
 
 /** (v117) شريط البوابات السفلي: 🎞 الفيديوهات · 🎵 الموسيقى · 🌐 المتصفح (v189) · 📂 الملفات (v310) · ▶ يوتيوب (v324) — بيظهر في الشاشة الرئيسية وفي المتصفح والملفات
@@ -246,7 +247,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (glass) Glass.frostSheet(d, box, sheetR, MtGlass.ak(MeeRes.color("meetube_glass_tint", 0x66000000, 0x66FAFAFA)))   // (v915) نفس tint زجاج الشريط (meetube_glass_tint) بدل لون الشيت الكتيم -   // (v910) بلور MeeTube الحقيقي (كان بلور النافذة اللي مش بيبان على أجهزة كتير)
     }
 
-    // (v1979 — بطلب علي) كل الشرايط بنفس الخلفية: شبه شفافة، بدون أي بلور، بنفس قيمة الشفافية (0x8C = 55%).
+    // (v1979) كل الشرايط بنفس الخلفية، بدون أي بلور. (v2012 — بطلب علي) الشفافية بقت 0xFF = مصمت تمامًا.
     // كان الزجاج بيرجّع barSolid لما MtGlass شغّال وth.card مصمت غير كده — بقى رقم واحد لكل الأربعة.
     private fun navBg(): Int = Glass.alpha(th.card, Bars.ALPHA)
     private fun navBgD(): android.graphics.drawable.Drawable =

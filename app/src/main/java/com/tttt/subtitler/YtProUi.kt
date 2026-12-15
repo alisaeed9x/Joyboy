@@ -1348,8 +1348,13 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val s0 = St(title, tab, ArrayList(snapL), null, null, chUrl, chName, q, filter)
             bind(s0); bgLine(true)
         } else {
-            status("⏳ …", null); adapter.clear(); chanRow.visibility = View.GONE; filterRow.visibility = View.GONE; detailBox.visibility = View.GONE; subsRow.visibility = View.GONE
-            skelShow()   // (v1991) مفيش كاش → سكلتون رمادي ساكن بدل شاشة فاضية لحد ما الداتا توصل
+            // (v2012 — عطل علي: «مؤشر تحميل بيظهر لما أخرج من البرنامج وأرجع») لو الصفحة فيها محتوى معروض لنفس التاب
+            // مابنمسحوش ومابنعرضش لودر: التحديث بيحصل في الخلفية والقايمة تفضل زي ما هي لحد ما النتيجة توصل.
+            val keep = cur?.items?.isNotEmpty() == true && cur?.tab == tab
+            if (!keep) {
+                status("⏳ …", null); adapter.clear(); chanRow.visibility = View.GONE; filterRow.visibility = View.GONE; detailBox.visibility = View.GONE; subsRow.visibility = View.GONE
+                skelShow()   // (v1991) مفيش كاش → سكلتون رمادي ساكن بدل شاشة فاضية لحد ما الداتا توصل
+            }
         }
         Thread {
             try {

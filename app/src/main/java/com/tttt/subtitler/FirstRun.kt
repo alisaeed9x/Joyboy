@@ -1,81 +1,80 @@
 package com.tttt.subtitler
 
 import android.app.Activity
-import android.app.Dialog
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.TextView
 
 /**
- * (v2009 — طلب علي) شاشة أول تشغيل: بتعرض اللي محتاج يتنزّل (ملفات كبيرة برّه الـAPK) وبتنزّلهم،
- * وكل بند بياخد ✓ لما يخلص و⏳ وهو بيتنزّل، والشاشة بتقفل لوحدها لما كلهم يخلصوا. بتظهر **مرة واحدة بس**
- * (لما يكون فيه حاجة ناقصة)، ولو المستخدم قفلها بتفضل الناقص يتنزّل في الخلفية والقرّاء بيشتغلوا بالنسخة المدمجة/الصغيرة.
+ * (v2009) الملفات الكبيرة ([BigAssets]) والمكتبات ([NativeLibs]) بتتنزّل أول تشغيل بدل ما تبقى جوه الـAPK.
+ *
+ * (v2012 — بطلب علي) مفيش شاشة بتقف في الوش: التنزيل بيجري في الخلفية لوحده، ولما يخلص كله
+ * بيوصل إشعار واحد بس. كان فيه دايلوج مش بيتقفل بلمسة برّه (كان بيقفل التطبيق لحد ما ينزّل ١٣ ميجا).
  */
 object FirstRun {
-    private var dlg: Dialog? = null
+    private const val CH = "first_run"
+    private const val N_ID = 32712
+    private const val MAX_CHECKS = 100          // كلب أمان: ١٠٠ فحص × ٣ ثواني ≈ ٥ دقايق
     private val h = Handler(Looper.getMainLooper())
 
+    @Volatile private var started = false
+    @Volatile private var finished = false
+
+    /** بيتنده من Main.onCreate — مابيفتحش أي حاجة، بيبدأ التنزيل في الخلفية لو فيه ناقص */
     fun maybeShow(a: Activity) {
         if (a.isFinishing || a.isDestroyed) return
-        val c = a.applicationContext
-        val miss = try { BigAssets.missing(c) + NativeLibs.ALL.filter { !NativeLibs.present(c, it) } } catch (_: Throwable) { return }
-        if (miss.isEmpty()) return
-        try { show(a) } catch (t: Throwable) { LogStore.err("FirstRun:show", t) }
+        start(a.applicationContext)
     }
 
-    private fun row(a: Activity, ui: Ui, th: Theme, name: String, mb: Int): Pair<LinearLayout, TextView> {
-        val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, ui.dp(9), 0, ui.dp(9)) }
-        val ic = ui.text("⏳", 16f, th.text).apply { minWidth = ui.dp(28) }
-        val t = ui.text(name + "  ·  ~" + mb + " MB", 13f, th.text).apply { maxLines = 2 }
-        r.addView(ic); r.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
-        return r to ic
+    /** ينزّل الناقص في الخلفية. آمن يتنده كذا مرة — بيشتغل مرة واحدة. */
+    fun start(c: Context) {
+        val app = c.applicationContext
+        val missA = try { BigAssets.missing(app) } catch (_: Throwable) { return }
+        val missL = try { NativeLibs.ALL.filter { !NativeLibs.present(app, it) } } catch (_: Throwable) { emptyList() }
+        if (missA.isEmpty() && missL.isEmpty()) { finished = true; return }
+        if (started) return
+        started = true
+        LogStore.add("FirstRun: تنزيل في الخلفية — " + missA.size + " ملف كبير + " + missL.size + " مكتبة")
+        for (l in missL) try { NativeLibs.download(app, l) } catch (e: Throwable) { LogStore.err("FirstRun:lib", e) }
+        try { BigAssets.downloadMissing(app, {}, {}) } catch (e: Throwable) { LogStore.err("FirstRun:assets", e) }
+        watch(app, 0)
     }
 
-    private fun show(a: Activity) {
-        val th = Themes.current(); val ui = Ui(a, th)
-        val c = a.applicationContext
-        val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14))
-            background = GradientDrawable().apply { setColor(th.bg); cornerRadius = ui.dp(18).toFloat() }
-        }
-        col.addView(ui.text("⬇ تجهيز أول تشغيل", 17f, th.text, true))
-        col.addView(ui.text("الحاجات دي كانت جوه التطبيق وأخدت مساحة كبيرة — بقت تتنزّل مرة واحدة بس وبعدها بتفضل.", 12.5f, th.muted).apply { setPadding(0, ui.dp(6), 0, ui.dp(8)) })
+    /** الملفات بتنزّل على خيوط مختلفة، فبنسأل كل شوية بدل ما نعتمد على كولباك واحد */
+    private fun watch(app: Context, n: Int) {
+        h.postDelayed({
+            if (finished) return@postDelayed
+            if (allReady(app)) { finished = true; notifyDone(app); return@postDelayed }
+            if (n >= MAX_CHECKS) { LogStore.add("FirstRun: التنزيل لسه ماخلصش بعد ٥ دقايق — هيكمّل لما تفتح تاني"); started = false; return@postDelayed }
+            watch(app, n + 1)
+        }, 3000L)
+    }
 
-        val rows = ArrayList<Pair<BigAssets.A, TextView>>()
-        for (x in BigAssets.ALL) { val (r, ic) = row(a, ui, th, x.nameAr, x.mb); col.addView(r); rows.add(x to ic) }
-        val nrows = ArrayList<Pair<NativeLibs.Lib, TextView>>()
-        for (l in NativeLibs.ALL) { val (r, ic) = row(a, ui, th, l.nameAr, l.mb); col.addView(r); nrows.add(l to ic) }
+    private fun allReady(c: Context): Boolean {
+        val a = try { BigAssets.missing(c).isEmpty() } catch (_: Throwable) { true }
+        val l = try { NativeLibs.ALL.all { NativeLibs.present(c, it) } } catch (_: Throwable) { true }
+        return a && l
+    }
 
-        val pct = ui.text("", 12f, th.muted).apply { setPadding(0, ui.dp(6), 0, 0) }
-        col.addView(pct)
-
-        val d = Dialog(a, android.R.style.Theme_Translucent_NoTitleBar).apply {
-            setCanceledOnTouchOutside(false)
-            setContentView(col, ViewGroup.LayoutParams(-1, -2))
-        }
-        dlg = d
-        try { d.show() } catch (_: Throwable) {}
-
-        var done = false
-        fun refresh() {
-            if (done) return
-            var okN = 0; var all = 0
-            for ((x, ic) in rows) { all++; if (BigAssets.present(c, x)) { ic.text = "✓"; ic.setTextColor(0xFF4CD964.toInt()); okN++ } else ic.text = "⏳" }
-            for ((l, ic) in nrows) { all++; if (NativeLibs.present(c, l)) { ic.text = "✓"; ic.setTextColor(0xFF4CD964.toInt()); okN++ } else ic.text = "⏳" }
-            pct.text = "$okN / $all"
-            if (okN >= all) { done = true; try { d.dismiss() } catch (_: Throwable) {}; try { Notice.show(a, "✅ كل حاجة جاهزة", 1800L) } catch (_: Throwable) {} }
-        }
-        refresh()
-        BigAssets.downloadMissing(c, { refresh() }, { refresh() })
-        // كلب أمان: تحديث كل 700ms لحد ما يخلص كله
-        val tick = object : Runnable { override fun run() { refresh(); if (!done) h.postDelayed(this, 700L) } }
-        h.postDelayed(tick, 700L)
+    private fun notifyDone(c: Context) {
+        LogStore.add("FirstRun: كل الملفات جاهزة")
+        try {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "تجهيز أول تشغيل", NotificationManager.IMPORTANCE_DEFAULT))
+            val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val pi = PendingIntent.getActivity(c, N_ID, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val nb = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CH) else @Suppress("DEPRECATION") Notification.Builder(c)
+            nb.setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("✅ كل حاجة جاهزة")
+                .setContentText("التنزيل اللي في الخلفية خلص — مانع الإعلانات وأكواد الريموت شغالين.")
+                .setContentIntent(pi).setAutoCancel(true)
+            nm.notify(N_ID, nb.build())
+        } catch (e: Throwable) { LogStore.err("FirstRun:notify", e) }
     }
 }
