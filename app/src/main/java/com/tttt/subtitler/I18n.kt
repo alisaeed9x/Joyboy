@@ -224,17 +224,20 @@ object I18n {
             val o = JSONObject(c.assets.open("i18n_en.json").bufferedReader().readText())
             val m = HashMap<String, String>()
             val it = o.keys(); while (it.hasNext()) { val k = it.next(); m[k] = o.getString(k) }
-            templates = m.filterKeys { it.contains("{}") }.map { (k, v) -> Regex(k.split("{}").joinToString("(.*?)") { Regex.escape(it) }, RegexOption.DOT_MATCHES_ALL) to v }
+            templates = m.filterKeys { it.contains("{}") }.map { (k, v) -> Regex(k.split("{}").joinToString("(.*?)") { Regex.escape(it) }, RegexOption.DOT_MATCHES_ALL) to v }.sortedByDescending { it.first.pattern.length }
             parts = m.filterKeys { !it.contains("{}") && it.length >= 4 }.toList().sortedByDescending { it.first.length }
             pack = m
         } catch (_: Throwable) {}
     }
-    private fun bundled(s: String): String? {
+    private val done = java.util.concurrent.ConcurrentHashMap<String, String>()   // (v2054) نتيجة كل نص بتتحسب مرة واحدة (حتى لو مفيش)
+    private fun bundled(s: String): String? = done.getOrPut(s) { match(s) ?: "" }.ifEmpty { null }
+    private fun match(s: String): String? {
         pack[s]?.let { return it }
         for ((re, v) in templates) {
             val g = re.matchEntire(s)?.groupValues ?: continue
             var i = 1
-            return v.split("{}").reduce { a, b -> val x = g.getOrElse(i++) { "" }; a + (pack[x] ?: x) + b }
+            val out = v.split("{}").reduce { a, b -> val x = g.getOrElse(i++) { "" }; a + (pack[x] ?: x) + b }
+            if (!hasArabic(out)) return out
         }
         var r = s
         for ((k, v) in parts) if (r.contains(k)) r = r.replace(k, v)
