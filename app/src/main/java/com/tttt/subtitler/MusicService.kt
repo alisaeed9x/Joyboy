@@ -394,7 +394,7 @@ class MusicService : Service() {
         val who = listOf(t?.artist ?: "", meta?.artist ?: "").firstOrNull { it.isNotBlank() } ?: ""
         val alb = meta?.album ?: ""
         val sub = (if (who.isNotBlank()) who + (if (alb.isNotBlank()) " · " + alb else "") + " · " else "") + (if (dur > 0) "${clock(pos)} / ${clock(dur)}" else "")
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tab", "music"), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra("tab", "music"), PendingIntent.FLAG_IMMUTABLE)
         try {
             session?.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, who).putString(MediaMetadata.METADATA_KEY_ALBUM, alb).putLong(MediaMetadata.METADATA_KEY_DURATION, dur.toLong().coerceAtLeast(0)).build())

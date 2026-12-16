@@ -9,6 +9,7 @@ internal fun Context.openJoyboyBrowser(url: String? = null) {
     try {
         val i = Intent(this, com.jhaiian.clint.browser.MainActivity::class.java)
         if (!url.isNullOrBlank()) { i.action = Intent.ACTION_VIEW; i.data = Uri.parse(url) }
+        i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)   // (v2040) المتصفح الحي يترفع قدّام بدل ما يتبني تاني
         if (this !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(i)
         if (this is android.app.Activity) NavAnim.take(this)

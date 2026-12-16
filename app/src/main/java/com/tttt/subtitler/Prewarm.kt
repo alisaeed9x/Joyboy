@@ -15,6 +15,16 @@ object Prewarm {
         Thread {
             try { Class.forName("com.jhaiian.clint.browser.MainActivity", false, app.classLoader) } catch (_: Throwable) {}
             try { com.jhaiian.clint.history.SearchHistoryManager.getRecent(app) } catch (_: Throwable) {}
+            // (v2040) قراءات القرص اللي كانت بتحصل على الواجهة وقت فتح المتصفح/يوتيوب: بنقراها هنا مرة في الخلفية فتبقى في الذاكرة
+            try {
+                val dir = java.io.File(app.applicationInfo.dataDir, "shared_prefs")
+                dir.list()?.filter { it.endsWith(".xml") }?.forEach { n -> try { app.getSharedPreferences(n.removeSuffix(".xml"), android.content.Context.MODE_PRIVATE).all } catch (_: Throwable) {} }
+            } catch (_: Throwable) {}
+            try { com.jhaiian.clint.shortcuts.ShortcutStore.framelessIds(app) } catch (_: Throwable) {}
+            try { com.jhaiian.clint.bookmarks.BookmarkManager.isBookmarked(app, "") } catch (_: Throwable) {}
+            try { com.jhaiian.clint.profiles.ProfileRepository.all(app) } catch (_: Throwable) {}
+            try { WebVideos.load(app) } catch (_: Throwable) {}
+            try { for (t in 0..3) YtSnap.load(app, t) } catch (_: Throwable) {}
             // (v2001) تسخين الخطوط: أول رسم Compose (مركز التحميل) كان بيستنى 800ms في getTypefaceNative على الواجهة
             try {
                 val p = android.graphics.Paint()

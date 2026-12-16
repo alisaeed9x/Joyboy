@@ -148,7 +148,7 @@ object WidgetHub {
         rv.setOnClickPendingIntent(iPrev, bc(c, TasksWidget.PREV, 21))
         rv.setOnClickPendingIntent(iNext, bc(c, TasksWidget.NEXT, 22))
         val open = PendingIntent.getActivity(c, 23,
-            Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         rv.setOnClickPendingIntent(iBody, open)
         mgr.updateAppWidget(ids, rv)
     }

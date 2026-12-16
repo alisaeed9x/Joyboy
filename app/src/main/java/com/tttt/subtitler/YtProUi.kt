@@ -843,14 +843,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val hh = YtStore.read(YtStore.HIST); var ss = YtStore.read(YtStore.SUBS)
                 // (v1104 Y3) الرئيسية من محرك MeeTube (حساب الكود): كل الفيديوهات + تحميل مفتوح. فاضية/فشلت ← المسار القديم تحت زي ما هو
                 // (v1332) العرض الفوري قبل أي تشغيل للمحرك: usable() بيشغّل المحرك وبياخد ثواني — الكاش يتفحص الأول
-                if (YtMtFeed.usableCached()) {
-                    val seenH = hh.map { it.id }.toHashSet()
-                    val stH = YtMtFeed.homeStale()?.let { c0 -> YtRes(c0.filter { x -> x.id !in seenH }, null) }?.takeIf { it.items.size >= 6 }
-                    if (stH != null) {
-                        if (YtMtFeed.refreshHomeAsync(hh)) act.runOnUiThread { bgLine(true) }
-                        return@load homeFirst(stH, hh, ss)
-                    }
-                }
+                // (v2040 — طلب علي) مفيش عرض لنسخة قديمة: سكيلتون لحد ما الفيديوهات الجديدة توصل
                 YtTiming.mark("الرئيسية: بعد فحص الكاش")   // (v1476)
                 if (YtMtFeed.usable()) {
                     val m = try { YtMtFeed.home(hh) } catch (e: Throwable) { LogStore.err("YtProUi:mtHome", e); null }
@@ -864,7 +857,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 if (YtAccount.loggedIn()) YtAccount.syncAsync()   // (v390) مزامنة تلقائية في الخلفية في كل دخول للرئيسية (نجحت الرئيسية ولا فشلت)، مش بس بعد الفشل
                 // (v407) أي رئيسية محفوظة (حتى لو قديمة، أو من الملف بعد قفل البرنامج) بتتعرض فورًا، والتحديث في الخلفية وبعدها كبسولة «فيديوهات جديدة»
                 val seenIds = hh.map { it.id }.toHashSet()
-                val cached = YtNp.homeStale()?.let { c0 -> YtRes(c0.items.filter { x -> x.id !in seenIds }, null) }?.takeIf { it.items.size >= 6 }
+                val cached: YtRes? = null   // (v2040) مفيش عرض لنسخة قديمة — سكيلتون لحد ما الفيديوهات توصل
                 if (cached != null) {
                     if (YtNp.homeAgeMs() > 90_000L && YtNp.refreshHomeAsync(hh, ss)) act.runOnUiThread { bgLine(true) }
                     homeFirst(cached, hh, ss)
@@ -1346,7 +1339,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val prev = cur; val prevPos = lv.firstVisiblePosition
         retry = { load(title, tab, chUrl, chName, q, filter, push, showChan, durF, dateF, liveF, job) }   // (v1303) إعادة المحاولة بقت بتحافظ على الفلاتر
         // (v472) الرئيسية والاشتراكات بتفتح فورًا من آخر نسخة سليمة (قرص) من غير شاشة فاضية؛ التحديث في الخلفية، ولو فشل/رجع فاضي النسخة القديمة بتفضل
-        val snap: List<NpItem>? = if (!push && chUrl == null && q == null && (tab == 0 || tab == 1)) {
+        val snap: List<NpItem>? = if (false && !push && chUrl == null && q == null && (tab == 0 || tab == 1)) {   // (v2040) متعطّل: سكيلتون بدل نسخة الجلسة القديمة
             try {
                 if (tab == 1) YtSnap.load(act, 1)
                 else { val seen = YtStore.read(YtStore.HIST).map { it.id }.toHashSet(); (if (YtMtFeed.usableCached()) YtMtFeed.homeStale() else YtNp.homeStale()?.items)?.filter { it.id !in seen }?.takeIf { it.size >= 6 } }
