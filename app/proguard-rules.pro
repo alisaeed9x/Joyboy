@@ -105,3 +105,8 @@
 # ONNX Runtime (v1768 قراءة PP-OCR): الجسر JNI بينادي كلاسات ai.onnxruntime بالاسم
 -keep class ai.onnxruntime.** { *; }
 -dontwarn ai.onnxruntime.**
+
+# Flutter (add-to-app AAR)
+-keep class io.flutter.** { *; }
+-dontwarn io.flutter.**
+-dontwarn com.google.android.play.core.**

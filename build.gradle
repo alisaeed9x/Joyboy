@@ -18,6 +18,9 @@ allprojects {
         google()
         mavenCentral()
         maven { url = uri('https://jitpack.io') }
+        // صفحات Flutter (AAR بيتبني قبل التطبيق من joy_flutter)
+        maven { url = uri("$rootDir/joy_flutter/build/host/outputs/repo") }
+        maven { url = uri('https://storage.googleapis.com/download.flutter.io') }
     }
     configurations.all {
         resolutionStrategy.force 'com.squareup.okhttp3:okhttp:' + okhttpVersion

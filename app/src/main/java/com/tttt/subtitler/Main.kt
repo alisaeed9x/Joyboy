@@ -840,11 +840,7 @@ class MainActivity : Activity() {
                 { startActivityForResult(filePicker("*/*", "اختار ملف الاشتراكات", false), 47) },
                 { n -> playYtAudio(n.id, n.title, n.channel, n.thumb) },
                 { n, a -> ytDownload(n, a) },
-                onPlayAt = { id, name, tr, ms, pk -> playYt(id, name, tr, tr, ms, pk) }, onOpenPage = { v, ms, r, td -> ytStartPage(v, ms, r, td) }, extDock = ensureYtPip(), onHistRails = { HistRails.show(this, ui, th, { kind, src, ref, title -> when {
-                    src == "youtube" -> playYt(ref, title, false)
-                    src == "local" -> play("", android.net.Uri.parse(ref), true)
-                    else -> openLink(ref)
-                } }, if (DeviceUi.isTv(this)) null else navPickFn) })   // (v1350) الـPiP العايمة المشتركة
+                onPlayAt = { id, name, tr, ms, pk -> playYt(id, name, tr, tr, ms, pk) }, onOpenPage = { v, ms, r, td -> ytStartPage(v, ms, r, td) }, extDock = ensureYtPip(), onHistRails = { openHistRails() })   // (v1350) الـPiP العايمة المشتركة
             ytUi = yt; yt.root.visibility = View.INVISIBLE; yt.onTab = { syncNav() }
             pane.addView(yt.root, 1, FrameLayout.LayoutParams(-1, -1))
             pane.addView(yt.busyView, FrameLayout.LayoutParams(-1, -1))
@@ -1957,11 +1953,12 @@ class MainActivity : Activity() {
     private var saveFn: () -> Unit = {}   // (v407) save() دالة محلية في onCreate — بنمسكها هنا
     fun showYtHistory() { try { showTabFn(4); ytUi?.tapTab(BottomNav.YT_ME - BottomNav.YT_HOME, false) } catch (e: Throwable) { LogStore.err("Main:ytHist", e) } }   // (v1105 Y5) سجل يوتيوب = تبويب «أنت»
     /** (v1522) شاشة السجل الموحّدة (بطلب علي): نفس شاشة زرار السجل العلوي — ميديا/يوتيوب/متصفح بتتشغّل من مكانها */
-    fun openHistRails(page0: Int = 0) { try { val th = Themes.current(); HistRails.show(this, Ui(this, th), th, { kind, src, ref, title -> when {
+    fun openHistRails(page0: Int = 0) { try { val th = Themes.current(); val histOpen: (String, String, String, String) -> Unit = { kind, src, ref, title -> when {
         src == "youtube" -> playYt(ref, title, false)
         src == "local" -> play("", android.net.Uri.parse(ref), true)
         else -> openLink(ref)
-    } }, if (DeviceUi.isTv(this)) null else navPickFn, page0) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
+    } }; val histNav = if (DeviceUi.isTv(this)) null else navPickFn
+        if (!JoyFlutterHistory.open(this, page0, histOpen, histNav)) HistRails.show(this, Ui(this, th), th, histOpen, histNav, page0) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
     private fun tvToLauncher(show: String) {
         try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", show)); finish() }
         catch (_: Throwable) { showTabFn(0) }

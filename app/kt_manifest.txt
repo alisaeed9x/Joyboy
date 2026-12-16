@@ -120,6 +120,7 @@ com/tttt/subtitler/Glass.kt
 com/tttt/subtitler/Haptic.kt
 com/tttt/subtitler/HideBox.kt
 com/tttt/subtitler/HistRails.kt
+com/tttt/subtitler/JoyFlutterHistory.kt
 com/tttt/subtitler/HtmlUi.kt
 com/tttt/subtitler/HybridVis.kt
 com/tttt/subtitler/I18n.kt
