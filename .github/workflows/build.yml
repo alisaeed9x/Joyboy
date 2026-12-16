@@ -51,10 +51,24 @@ jobs:
           CH=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)
           if [ -n "$CH" ]; then
             APP=false
-            if echo "$CH" | grep -qE '^(app/|clint/|meetube/|build\.gradle|settings\.gradle|versions\.gradle|gradle\.properties|gradle/|\.github/workflows/build\.yml)'; then APP=true; fi
+            if echo "$CH" | grep -qE '^(app/|clint/|joy_flutter/|meetube/|build\.gradle|settings\.gradle|versions\.gradle|gradle\.properties|gradle/|\.github/workflows/build\.yml)'; then APP=true; fi
           fi
           echo "app=$APP" >> "$GITHUB_OUTPUT"
           echo "changed: app=$APP"
+      # صفحات Flutter: بتتبني AAR لوحدها (Gradle بتاع Flutter منفصل عن AGP بتاع التطبيق)
+      - name: Flutter SDK
+        if: steps.chg.outputs.app == 'true' && hashFiles('joy_flutter/pubspec.yaml') != ''
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: true
+      - name: Build Flutter AAR
+        if: steps.chg.outputs.app == 'true' && hashFiles('joy_flutter/pubspec.yaml') != ''
+        working-directory: joy_flutter
+        run: |
+          set -o pipefail
+          { flutter pub get && flutter build aar --no-debug --no-profile; } 2>&1 | tee ../build.log
       - name: "Build Debug APKs (v1302 - ABI splits + universal)"
         if: steps.chg.outputs.app == 'true'
         run: |
