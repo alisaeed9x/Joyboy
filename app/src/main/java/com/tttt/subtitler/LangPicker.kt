@@ -13,7 +13,7 @@ import android.widget.ScrollView
 /** (v1270) شاشة اختيار لغة مرتبة: قايمة صفوف بأسماء اللغات بلغتها الأصلية، المختار عليه ✓، وخيار تلقائي فوق. */
 object LangPicker {
     /** current: كود اللغة أو "auto". onPick بيستلم الكود أو "auto". */
-    fun show(a: Activity, title: String, current: String, cancelable: Boolean, onPick: (String) -> Unit) {
+    fun show(a: Activity, title: String, current: String, cancelable: Boolean, appOnly: Boolean = false, onPick: (String) -> Unit) {
         val th = Themes.current(); val ui = Ui(a, th)
         val dlg = Dialog(a)
         Glass.unify(dlg)   // (v2002)
@@ -41,7 +41,7 @@ object LangPicker {
             list.addView(r, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
         }
         row("auto", "🌐 Auto", I18n.nameOf(I18n.systemCode()))
-        for ((c, n) in I18n.LANGS) row(c, n, c)
+        for ((c, n) in I18n.LANGS.filter { !appOnly || it.first == "ar" || it.first == "en" }) row(c, n, c)
         val sv = ScrollView(a).apply { addView(list, ViewGroup.LayoutParams(-1, -2)) }
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
         if (cancelable) root.addView(ui.button("✕") { try { dlg.dismiss() } catch (_: Throwable) {} }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
@@ -56,10 +56,10 @@ object LangPicker {
     }
 
     /** صف واحد للإعدادات: بيوري اللغة الحالية ويفتح الشاشة عند الضغط. */
-    fun settingRow(a: Activity, ui: Ui, title: String, current: () -> String, onPick: (String) -> Unit): View {
+    fun settingRow(a: Activity, ui: Ui, title: String, current: () -> String, appOnly: Boolean = false, onPick: (String) -> Unit): View {
         fun label(): String { val c = current(); return if (c == "auto") "🌐 Auto · " + I18n.nameOf(I18n.systemCode()) else I18n.nameOf(c) }
         val b = ui.button(label() + "  ▾") { }
-        b.setOnClickListener { show(a, title, current(), true) { c -> onPick(c); try { b.text = label() + "  ▾" } catch (_: Throwable) {} } }
+        b.setOnClickListener { show(a, title, current(), true, appOnly) { c -> onPick(c); try { b.text = label() + "  ▾" } catch (_: Throwable) {} } }
         return b
     }
 }

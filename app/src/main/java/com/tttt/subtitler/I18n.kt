@@ -41,10 +41,10 @@ object I18n {
     fun systemCode(): String {
         val c = Locale.getDefault().language.lowercase()
         val k = when (c) { "iw" -> "he"; "in" -> "id"; else -> c }
-        return if (LANGS.any { it.first == k }) k else "en"
+        return if (k == "ar") "ar" else "en"
     }
     fun setting(): String = try { Cfg.str("app_lang", "auto") } catch (_: Throwable) { "auto" }
-    fun code(): String { val s = setting(); return if (s == "auto" || LANGS.none { it.first == s }) systemCode() else s }
+    fun code(): String { val s = setting(); return if (s == "ar" || s == "en") s else systemCode() }
     fun nameOf(c: String): String = LANGS.firstOrNull { it.first == c }?.second ?: c
     /** كلمة "Language" بلغة السيستم دايمًا */
     fun languageWord(): String = WORD[systemCode()] ?: "Language"
@@ -214,6 +214,43 @@ object I18n {
         }.apply { isDaemon = true; name = "i18n-tr" }.start()
     }
 
+    private fun source(c: android.content.Context): List<String> = try {
+        val a = JSONArray(c.assets.open("i18n_src.json").bufferedReader().readText()); List(a.length()) { a.getString(it) }
+    } catch (_: Throwable) { emptyList() }
+    @Volatile private var total = 0
+    @Volatile private var packOn = false
+    fun packProgress(c: android.content.Context): Pair<Int, Int> {
+        if (total == 0) total = source(c).size
+        load("en"); return synchronized(this) { minOf(mem.size, total) to total }
+    }
+    fun prefetch(c: android.content.Context) {
+        if (code() != "en" || packOn) return
+        packOn = true
+        Thread {
+            try {
+                load("en")
+                val todo = source(c).filter { synchronized(this) { !mem.containsKey(it) } }
+                for (b in todo.chunked(40)) {
+                    if (code() != "en") break
+                    val r = GFreeTr.translate(b, tl = "en", sl = "auto")
+                    synchronized(this) { for (i in b.indices) r.getOrNull(i)?.let { if (it.isNotBlank()) mem[b[i]] = it } }
+                    save("en"); Thread.sleep(400L)
+                }
+                main.post { refreshAll() }
+            } catch (t: Throwable) { LogStore.err("I18n:pack", t) } finally { packOn = false }
+        }.apply { isDaemon = true }.start()
+    }
+
+    fun watchDialog(d: android.app.Dialog) {
+        val root = d.window?.decorView ?: return
+        var posted = false
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            if (code() == "ar" || posted) return@addOnGlobalLayoutListener
+            posted = true
+            main.postDelayed({ posted = false; try { sweep(root) } catch (_: Throwable) {} }, 200L)
+        }
+    }
+
     /** بيتنده من IconTextView.setText */
     fun hook(v: TextView, t: CharSequence?): CharSequence? {
         if (t == null || inHook) return t
@@ -275,7 +312,7 @@ object I18n {
         try { Cfg.ensure(a); if (Cfg.str("lang_chosen", "") == "1") return } catch (_: Throwable) { return }
         if (a !is MainActivity) return
         try {
-            LangPicker.show(a, languageWord(), "auto", false) { c ->
+            LangPicker.show(a, languageWord(), "auto", false, true) { c ->
                 if (c == "auto") { Cfg.put("app_lang", "auto"); Cfg.put("lang_chosen", "1") } else setAppLang(c)
                 a.recreate()
             }
@@ -290,6 +327,7 @@ object I18n {
             override fun onActivityResumed(x: Activity) {
                 try { Cfg.ensure(x) } catch (_: Throwable) {}
                 apply(x); firstRun(x)
+                if (x is MainActivity) prefetch(x.applicationContext)
             }
             override fun onActivityPaused(x: Activity) {}
             override fun onActivityStopped(x: Activity) {}

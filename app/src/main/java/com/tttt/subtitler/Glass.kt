@@ -148,6 +148,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         private val showing = java.util.concurrent.CopyOnWriteArrayList<GDialog>()
     }
     var onBack: (() -> Boolean)? = null
+    override fun onStart() { super.onStart(); try { I18n.watchDialog(this) } catch (_: Throwable) {} }
     var plain = false
     private var closing = false
     private var seq = 0

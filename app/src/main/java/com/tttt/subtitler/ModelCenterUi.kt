@@ -621,6 +621,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         }
         painters.add { paintHead() }
         paintHead()
+        col.addView(Startup.card(act, ui, th), lp(-1, -2, 8))
         col.addView(storageCard(), lp(-1, -2, 8))
         col.addView(checkButton(), lp(-1, ui.dp(46), 4))
         // (v1681) شريط «يحتاج انتباه»: تحديث متاح أو خطأ — مرة واحدة فوق التابين، من غير تكرار جوه التاب

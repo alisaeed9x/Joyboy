@@ -135,6 +135,9 @@ object FontStore {
         return try { Typeface.createFromAsset(c.assets, "fonts/$fn") } catch (_: Exception) { null }
     }
 
+    fun missing(c: Context): Int = remote.keys.count { !File(File(c.filesDir, "fonts"), it).isFile }
+    fun reset(c: Context) { for (n in remote.keys) File(File(c.filesDir, "fonts"), n).delete() }
+
     /** ينزّل الناقص على خيط خلفي. لو النت فاصل بيتعاد المحاولة المرة الجاية. */
     fun sync(c: Context) {
         val dir = File(c.filesDir, "fonts")

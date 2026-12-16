@@ -286,6 +286,7 @@ com/tttt/subtitler/StatsChart.kt
 com/tttt/subtitler/StatsUi.kt
 com/tttt/subtitler/StatusStrip.kt
 com/tttt/subtitler/StemCore.kt
+com/tttt/subtitler/Startup.kt
 com/tttt/subtitler/Store.kt
 com/tttt/subtitler/StreamHunt.kt
 com/tttt/subtitler/Strict.kt

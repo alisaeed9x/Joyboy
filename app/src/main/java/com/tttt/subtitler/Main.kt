@@ -553,7 +553,7 @@ class MainActivity : Activity() {
             // ===== ⚙️ عام (v1393): اللغة (منقولة من تبويب اللغة الملغى) · الخلفية والتشغيل · التحديثات · الأمان والنسخ (منقولة من تبويب الأمان الملغى) · سجل اللوجات (منقول من تبويبه الملغى) =====
             tab("more", { listOfNotNull<View>(
                 ui.section("🌐 اللغة", true,
-                    LangPicker.settingRow(this, ui, I18n.languageWord(), { I18n.setting() }) { c ->
+                    LangPicker.settingRow(this, ui, I18n.languageWord(), { I18n.setting() }, true) { c ->
                         if (c == "auto") { Cfg.put("app_lang", "auto"); Cfg.put("lang_chosen", "1") } else I18n.setAppLang(c)
                         recreate() },
                     LangPicker.settingRow(this, ui, "🗣 لغة الترجمة (مستقلة عن لغة التطبيق)", { Cfg.str("tr_lang", "auto") }) { c -> I18n.setTranslationLang(c) }),
@@ -1063,7 +1063,8 @@ class MainActivity : Activity() {
         }
         intent?.getStringExtra("reopen_tab")?.let { t -> intent?.removeExtra("reopen_tab"); frame.post { if (!isFinishing && !isDestroyed) settingsShow?.invoke(t) } }
         // لو مفيش مفتاح المحرك: القايمة بتظهر مباشرة أول البرنامج، وبعدها الفحص
-        frame.post { permFlow { ensureKeysSoft { sect?.reload(); for (os in otherSects) try { os.reload() } catch (_: Throwable) {}; doScan() } } }   // (v1549)
+        Startup.pending = true
+        frame.post { if (Startup.langChosen()) permFlow { ensureKeysSoft { sect?.reload(); for (os in otherSects) try { os.reload() } catch (_: Throwable) {}; doScan(); Startup.finish(this) { startupPopups() } } } }   // (v1549)
         try { TvSync.install(this) } catch (_: Throwable) {}
         // (v727) «وضع الواجهة» القديم اتشال من الموبايل: نرجّعه للأصلي من غير مزامنة   // (v568) مزامنة الإعدادات للتلفزيون من أي شاشة
         frame.post { handleLinkIntent(intent) }; frame.post { handleExternal(intent) }; frame.post { handleClipBubbleIntent(intent) }
@@ -2045,6 +2046,14 @@ class MainActivity : Activity() {
         } catch (_: Throwable) {}
     }
 
+    private fun startupPopups() {
+        if (fromPlayer) return
+        CrashLog.showIfAny(this)
+        Upd.onChange = { updateUpdBadge() }; updateUpdBadge(); Upd.onOpen(this)
+        GhCi.onForeground(this)
+        UpdateSheet.whatsNew(this)
+    }
+
     override fun onResume() {
         super.onResume()
         try {   // (v1162) صفحة يوتيوب اتصغّرت لدوك: خد المشغّل الشغّال وحطّه في الدوك السفلي (لو مش في تبويب يوتيوب: اقفله)
@@ -2055,17 +2064,17 @@ class MainActivity : Activity() {
             }
         } catch (e: Throwable) { LogStore.err("Main:ytDockTake", e) }
         try { hideBrowserLoading() } catch (_: Throwable) {}   // (دمج v1071)
-        try { UpdateSheet.whatsNew(this) } catch (_: Throwable) {}   // (v1221) إيه الجديد أول فتح بعد التحديث
+        if (!Startup.pending) try { UpdateSheet.whatsNew(this) } catch (_: Throwable) {}   // (v1221) إيه الجديد أول فتح بعد التحديث
         TabNav.pendingMain?.let { t -> TabNav.pendingMain = null; try { onNewIntent(Intent().putExtra("tab", t)) } catch (e: Throwable) { LogStore.err("Main:pendingTab", e) } }   // (v973) REORDER_TO_FRONT من غير onNewIntent
         try { DataCapsule.attach(this) } catch (_: Throwable) {}   // (v799)
         try { tvModeSeen = PlayTarget.enabled(); TvModeFab.listeners.addIfAbsent(tvModeSync) } catch (_: Throwable) {}
         if (!fromPlayer) { updateYtBadge(); ytBackgroundSync(); try { if (!(curTab == 4 && (ytUi?.currentTab ?: 0) == 1)) YtNotify.mtPeek(this) } catch (_: Throwable) {} }   // (v1107)
         if (!fromPlayer) try { ytUi?.onAppResume() } catch (_: Throwable) {}   // (v1106) صفحة «سجّل دخولك» ما تفضلش ظاهرة بعد ما الدخول يتم
         // الرجوع من المشغّل أو من إعدادات الإذن: حدّث العرض (تقدم الترجمة) أو أعد الفحص
-        if (!fromPlayer) CrashLog.showIfAny(this)
+        if (!fromPlayer && !Startup.pending) CrashLog.showIfAny(this)
         if (!fromPlayer) ClipOverlay.ensure(this)   // (v735) مراقب الكليبورد بإذن العرض فوق التطبيقات (بيشتغل لوحده أول ما الإذن يتفعّل)
-        if (!fromPlayer) { Upd.onChange = { updateUpdBadge() }; updateUpdBadge(); Upd.onOpen(this) }   // (v1259) فحص التحديث عند كل فتح + البادج
-        if (!fromPlayer) GhCi.onForeground(this)   // (v856) فشل ورك فلو GitHub ← إشعار + تحميل اللوج · تحديث جاهز ← تثبيت
+        if (!fromPlayer && !Startup.pending) { Upd.onChange = { updateUpdBadge() }; updateUpdBadge(); Upd.onOpen(this) }   // (v1259) فحص التحديث عند كل فتح + البادج
+        if (!fromPlayer && !Startup.pending) GhCi.onForeground(this)   // (v856) فشل ورك فلو GitHub ← إشعار + تحميل اللوج · تحديث جاهز ← تثبيت
         // المخفي بيتقفل تاني لو التطبيق قعد في الخلفية أكتر من دقيقة
         if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 60_000) { libUi?.relock(); musicUi?.lib?.relock() }
         stoppedAt = 0L
