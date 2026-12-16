@@ -15,6 +15,7 @@ class JoyApp : Application() {
         super.onCreate()
         try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) }; com.jhaiian.clint.app.JoyHost.browserBar = { a, o -> JoyboyBrowserBar.buildBrowser(a, o) }
             com.jhaiian.clint.app.JoyHost.log = { m -> LogStore.add(m) }
+            com.jhaiian.clint.app.JoyHost.pageExit = { a -> try { a.overridePendingTransition(R.anim.page_in_left, R.anim.page_out) } catch (_: Throwable) {} }   // (v2039)
             // (v1973) شيت «تلفزيون ولا موبايل؟» الموحّد لأي شاشة جوه Clint — نفس TvDl.tvChoice اللي الميديا بتستخدمه
             com.jhaiian.clint.app.JoyHost.tvChoice = { c, title, onTv, onPhone ->
                 val a = c as? Activity

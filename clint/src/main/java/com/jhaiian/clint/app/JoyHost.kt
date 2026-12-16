@@ -92,6 +92,8 @@ object JoyHost {
 
     /** (v1948) لوج Joyboy (📜) — التطبيق بيسجّل هنا LogStore.add */
     @JvmField var log: ((String) -> Unit)? = null
+    /** (v2039) انتقال خروج المتصفح: التطبيق بيطبّق حركة الصفحات الموحّدة بعد finish (المتصفح بقى في نفس التاسك مش تاسك لوحده) */
+    @JvmField var pageExit: ((Activity) -> Unit)? = null
     /** (v1948) بلور حي: (النشاط، المحتوى، الشريطين) ← عنصر بيلف المحتوى في مصدر الزجاج، أو null */
     @JvmField var glassSource: ((Activity, View, List<View>) -> View?)? = null
 

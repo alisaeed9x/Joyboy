@@ -127,6 +127,11 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
 
     internal open val isWebApp: Boolean get() = false
 
+    override fun finish() {
+        super.finish()
+        if (!isWebApp) { try { com.jhaiian.clint.app.JoyHost.pageExit?.invoke(this) } catch (_: Throwable) {} }   // (v2039)
+    }
+
     internal var refreshLinkSession: RefreshLinkSession? = null
 
     internal val desktopMode = DesktopMode(SitePermissionDesktopChoices(this))
