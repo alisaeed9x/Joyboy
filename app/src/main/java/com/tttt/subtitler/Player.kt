@@ -9809,7 +9809,7 @@ open class PlayerActivity : Activity(), Host {
     }
     /** (v429) الدوران بين البورتريه والشاشة الكاملة كان بيبان «نتشة»: الشاشة بتلف بأنيميشن النظام والسطح بيتمدّد لحظة بمقاس قديم. كروس-فيد بيخفي ده */
     private fun smoothRotation() {
-        try { val ra = if (ytRotAnimOn()) 2 else 1; val a = window.attributes; if (a.rotationAnimation != ra) { a.rotationAnimation = ra; window.attributes = a } } catch (_: Throwable) {}   // 1 = CROSSFADE · (v1125) 2 = JUMPCUT لما حركة تدوير الفيديو بتاعتنا شغّالة (يوتيوب)
+        try { val ra = if (ytRotAnimOn()) 0 else 1; val a = window.attributes; if (a.rotationAnimation != ra) { a.rotationAnimation = ra; window.attributes = a } } catch (_: Throwable) {}   // 1 = CROSSFADE · (v2036) 0 = ROTATE (دوران النظام الأصلي زي Skipii) لجلسات يوتيوب بدل JUMPCUT · (v1125 قديم) 2 = JUMPCUT لما حركة تدوير الفيديو بتاعتنا شغّالة (يوتيوب)
     }
     /** (v1125) حركة «تدوير عنصر الفيديو» زي يوتيوب: بتتطبّق على جلسات يوتيوب بس، ومقفولة لو player_rot_anim=0 */
     private fun ytRotAnimOn(): Boolean = try { intent.getStringExtra("ytid") != null && Cfg.str("player_rot_anim", "1") != "0" } catch (_: Throwable) { false }
@@ -9824,6 +9824,7 @@ open class PlayerActivity : Activity(), Host {
                 if (rot == lastDispRot) return@addOnLayoutChangeListener
                 val prev = lastDispRot; lastDispRot = rot
                 val nw = r - l; val nh = b - t; val ow = or2 - ol; val oh = ob - ot
+                if (ytRotAnimOn()) return@addOnLayoutChangeListener   // (v2036) دوران النظام (ROTATE) هو الأنيميشن الوحيد في يوتيوب — من غير لف تاني فوقه
                 if (ow <= 0 || oh <= 0 || nw <= 0 || nh <= 0 || !ytRotAnimOn() || remote || gone || pipNow()) return@addOnLayoutChangeListener
                 val d = -((((rot - prev) * 90) % 360 + 540) % 360 - 180)   // الصورة اللي كانت لازقة في الجهاز بتبان مدوّرة عكس لفّة الجهاز
                 if (kotlin.math.abs(d) != 90) return@addOnLayoutChangeListener
@@ -9923,7 +9924,7 @@ open class PlayerActivity : Activity(), Host {
         val land = c.orientation == Configuration.ORIENTATION_LANDSCAPE
         val prev = lastLandCfg
         lastLandCfg = land
-        if (prev != land) {   // أول تغيير اتجاه كمان بيتحرك (prev = null) — أول ما onCreate يشتغل مفيش نداء هنا
+        if (prev != land && !ytRotAnimOn()) {   // (v2036) جلسات يوتيوب: دوران النظام بدل rotCross · أول تغيير اتجاه كمان بيتحرك (prev = null) — أول ما onCreate يشتغل مفيش نداء هنا
             try { Motion.rotCross(if (::videoBoxRef.isInitialized) videoBoxRef else null) } catch (_: Throwable) {}
             try { if (!::svRef.isInitialized) Motion.rotCross(window.decorView) } catch (_: Throwable) {}
         }   // (v1545) عمود/صف حسب الاتجاه
