@@ -35,7 +35,7 @@ internal fun MainActivity.performPendingEngineRestart(foreground: Boolean = true
     val request = NetworkSwitchMonitor.restartRequest
     if (request == NetworkSwitchMonitor.RestartRequest.NONE || !foreground) return
     NetworkSwitchMonitor.restartRequest = NetworkSwitchMonitor.RestartRequest.NONE
-    if (request == NetworkSwitchMonitor.RestartRequest.AUTO && !NetworkSwitchMonitor.isAutoRecoveryEnabled(prefs)) return
+    if (request == NetworkSwitchMonitor.RestartRequest.AUTO) return   // Joyboy: إعادة المحرك التلقائية كانت بتقتل التطبيق كله
     if (engineRestartBlocked()) {
         if (request == NetworkSwitchMonitor.RestartRequest.MANUAL) {
             showClintSnackbar(getString(R.string.network_restart_blocked))
