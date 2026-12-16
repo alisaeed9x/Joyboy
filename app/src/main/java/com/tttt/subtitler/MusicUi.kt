@@ -564,12 +564,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun lyrTfFor(f: FontOpt): Typeface {
         lyrTfCache[f.id]?.let { return it }
         var tf: Typeface? = null
-        f.file?.let { fn ->
-            try { tf = Typeface.Builder(act.assets, "fonts/$fn").setFontVariationSettings("'wght' ${f.weight}").build() } catch (_: Throwable) {}
-            if (tf == null) try { tf = Typeface.createFromAsset(act.assets, "fonts/$fn") } catch (_: Throwable) {}
-        }
+        f.file?.let { fn -> tf = FontStore.load(act, fn, f.weight) }
         val out = tf ?: Typeface.create(if (f.serif) "serif" else "sans-serif", Typeface.BOLD)
-        lyrTfCache[f.id] = out
+        if (tf != null || f.file == null) lyrTfCache[f.id] = out
         return out
     }
     private fun lyrTf(): Typeface = lyrTfFor(fontOpt())

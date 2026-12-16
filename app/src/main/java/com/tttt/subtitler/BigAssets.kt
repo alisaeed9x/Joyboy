@@ -2,6 +2,7 @@ package com.tttt.subtitler
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import java.io.File
@@ -92,4 +93,66 @@ object BigAssets {
     }
 
     fun totalMb(c: Context): Int = missing(c).sumOf { it.mb }
+}
+
+/** (v2050) الخطوط برّه الـAPK: Cairo وIBM Plex بس مدمجين، والباقي بيتنزّل في الخلفية لـ`filesDir/fonts`. */
+object FontStore {
+    private val bundled = setOf("cairo.ttf", "ibm_plex.ttf")
+    private const val BASE = "https://raw.githubusercontent.com/alisaeed9x/Joyboy/1a3588a4f8bae7a6efa51faf4f5d214f1d87ebf2/app/src/main/assets/fonts/"
+    private val running = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val remote: Map<String, String> = mapOf(
+        "almarai.ttf" to "5a27c0335fb86512c8a9fce4afdfb54d9bf22b21077702bae8ce7b1dc665fca6",
+        "amiri.ttf" to "0c7ce4c081c691fece2cef08994a6503dc2edc0ae5ce6a6c9ebe11098abf1e21",
+        "aref_ruqaa.ttf" to "824749357a2770e6cd9d1cbd8b24b14dc91465d0a83d7485101c6c93a7589acf",
+        "changa.ttf" to "64124e8e4c08ff873698c2549a9e410a961cfc10537cf48f9b5a8b869f2b382c",
+        "el_messiri.ttf" to "b14f456353aa1d3e127d8e8f8afa6a199c0f0af18b63f15d6bdc0805daf9aaf7",
+        "harmattan.ttf" to "b29f6f0091b79f752013c5e0a1e608034d3a04940f779cf92ef2f98373cdb2f8",
+        "jomhuria.ttf" to "b58fb58cb5ba1059a9f95a261c9078daf44d19f91c26d4f041ddbc4d4b87d204",
+        "katibeh.ttf" to "8f13c22d864d997a52aaa70baea36b133425135eb0f5e42573376113426e92e9",
+        "lalezar.ttf" to "239dd57895afd7bf2a0ef6e867a9daa73b9ed38cb322359555d23ff030141145",
+        "lateef.ttf" to "a8ab9d69e8b793fa612712b6e16db6681efe9ce23a48d38b33b1775e704191d6",
+        "mada.ttf" to "d471809edabf1319d00f3f4d52cdaa904137ca24c14a99f042cb45e0bf62d974",
+        "marhey.ttf" to "28ab0d9b45cb0e3fd13aa29e2bd59950ad05f9da0ed5781521d9c09a135a7450",
+        "mirza.ttf" to "845e89bd50ad0daeacfb7055e1cca08d9795a7ee89540e30af565e2470401875",
+        "noto_kufi.ttf" to "27343e169ff1ea8521dc6fe898da8029e62df31b8cf3bcc4897ce5db6d2c0aa7",
+        "noto_naskh.ttf" to "f3134a5df9046a545ac66cbc54668b9df278a73561147ef58bea2c1747773de8",
+        "noto_sans_arabic.ttf" to "5ee57918223d58ffc45d55a476f4fbadb7724f6c5021026b872e2bfd6511e6a8",
+        "readex_pro.ttf" to "65d8bdbdf97bc5d514740bdfbddb98ae23681435134bbfa33c6cba65ce22637c",
+        "reem_kufi.ttf" to "d417a105e4caee4a3d606818b382ef45b72c32c933d641acce0120228ac4a3cf",
+        "scheherazade.ttf" to "cc6b40c13db51359bde99cf91b5a9a3af512e702141808773beffbcad615560b",
+        "tajawal.ttf" to "047b9285b8930b5182baabd6c0c9c4a3863db898b935960f5e6171c9be318c4d"
+    )
+
+    /** null = الخط لسه ما نزلش (المنادي بيستخدم خط النظام ومايخزّنوش في الكاش) */
+    fun load(c: Context, fn: String, wght: Int): Typeface? {
+        val f = File(File(c.filesDir, "fonts"), fn)
+        if (f.isFile) {
+            try { Typeface.Builder(f).setFontVariationSettings("'wght' $wght").build()?.let { return it } } catch (_: Exception) {}
+            return try { Typeface.createFromFile(f) } catch (_: Exception) { null }
+        }
+        if (fn !in bundled) { sync(c.applicationContext); return null }
+        try { Typeface.Builder(c.assets, "fonts/$fn").setFontVariationSettings("'wght' $wght").build()?.let { return it } } catch (_: Exception) {}
+        return try { Typeface.createFromAsset(c.assets, "fonts/$fn") } catch (_: Exception) { null }
+    }
+
+    /** ينزّل الناقص على خيط خلفي. لو النت فاصل بيتعاد المحاولة المرة الجاية. */
+    fun sync(c: Context) {
+        val dir = File(c.filesDir, "fonts")
+        if (remote.keys.all { File(dir, it).isFile } || !running.compareAndSet(false, true)) return
+        Thread {
+            try {
+                dir.mkdirs()
+                for ((name, sha) in remote) {
+                    val dst = File(dir, name)
+                    if (dst.isFile) continue
+                    val tmp = File(dir, "$name.part")
+                    val cn = java.net.URL(BASE + name).openConnection()
+                    cn.connectTimeout = 15000; cn.readTimeout = 30000
+                    cn.getInputStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                    val got = MessageDigest.getInstance("SHA-256").digest(tmp.readBytes()).joinToString("") { "%02x".format(it) }
+                    if (got == sha) tmp.renameTo(dst) else tmp.delete()
+                }
+            } catch (t: Throwable) { LogStore.err("FontStore", t) } finally { running.set(false) }
+        }.apply { isDaemon = true }.start()
+    }
 }

@@ -131,12 +131,9 @@ class SubtitleView(ctx: Context) : View(ctx) {
         val key = (f.file ?: f.id) + "@" + wt
         tfCache[key]?.let { return it }
         var tf: Typeface? = null
-        f.file?.let { fn ->
-            try { tf = Typeface.Builder(context.assets, "fonts/$fn").setFontVariationSettings("'wght' $wt").build() } catch (_: Exception) {}
-            if (tf == null) try { tf = Typeface.createFromAsset(context.assets, "fonts/$fn") } catch (_: Exception) {}
-        }
+        f.file?.let { fn -> tf = FontStore.load(context, fn, wt) }
         val out = tf ?: Typeface.create(if (f.serif) "serif" else "sans-serif", Typeface.BOLD)
-        tfCache[key] = out
+        if (tf != null || f.file == null) tfCache[key] = out
         return out
     }
     /** حافة الخلفية الناعمة (بديل الـ backdrop blur اللي مش ممكن فوق SurfaceView) */

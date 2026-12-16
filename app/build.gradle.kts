@@ -33,7 +33,7 @@ android {
     }
     // (v2009 — طلب علي) الملفات النصية الكبيرة برّه الـAPK: بتتنزّل أول تشغيل (BigAssets) من مجلد big-assets/ في الريبو.
     // الملفات لسه في app/src/main/assets (عشان اختبارات IR بتقراها) بس مش بتتحزم في الـAPK.
-    androidResources { ignoreAssetsPattern = "ad_hosts.txt:irdb_tv.txt:irdb_tv_mi.txt:irdb_sat.txt" }
+    androidResources { ignoreAssetsPattern = "ad_hosts.txt:irdb_tv.txt:irdb_tv_mi.txt:irdb_sat.txt:almarai.ttf:amiri.ttf:aref_ruqaa.ttf:changa.ttf:el_messiri.ttf:harmattan.ttf:jomhuria.ttf:katibeh.ttf:lalezar.ttf:lateef.ttf:mada.ttf:marhey.ttf:mirza.ttf:noto_kufi.ttf:noto_naskh.ttf:noto_sans_arabic.ttf:readex_pro.ttf:reem_kufi.ttf:scheherazade.ttf:tajawal.ttf" }
     lint { checkReleaseBuilds = false }   // (v2048) lintVital بيشتغل لما debug يبقى مش debuggable وبيوقّع البيلد
     buildTypes {
         release {
