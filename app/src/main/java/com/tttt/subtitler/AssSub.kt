@@ -30,6 +30,7 @@ object AssSub {
     private var rh = 0
     private var key = ""
     private var fontFamily = FONT_NAME
+    private var asked = false   // (v2051) سؤال تنزيل libass مرة واحدة
     private var nextTryAt = 0L   // (v1809) بعد فشل، بنستنى ٣ ثواني قبل ما نحاول تاني — مش محاولة فاشلة كل فريم
 
     @Volatile
@@ -69,6 +70,14 @@ object AssSub {
 
     private fun ensureLib(): Ass? {
         lib?.let { return it }
+        // (v2051) لازم قبل أي لمس لكلاس Ass: لو libass ناقصة الكلاس بيفشل للأبد طول العملية
+        if (!NativeLibs.use("ass")) {
+            failed = true
+            reason = "مكتبة libass لسه ما نزلتش — رجعنا للرسم القديم"
+            nextTryAt = android.os.SystemClock.uptimeMillis() + 3000L
+            if (!asked) { asked = true; try { NativeLibs.promptIfMissing("ass") } catch (_: Throwable) {} }
+            return null
+        }
         return try {
             // (v1814) مفيش خط عربي في النظام = الهارد سب مش هيرسم عربي صح: نفشل بوضوح ونرجع للرسم القديم بدل مربعات فاضية
             val ff = fontFile()

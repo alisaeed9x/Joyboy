@@ -29,6 +29,9 @@ object NativeLibs {
             "45cdbfea3b8053188f95e34b1dbd439c127e0b88e3a04ed9ae9637dc7f41cfe0", "e6791b3178465ae3580f295da9bbb9cef2ad1ebe23711707f14641ed46bf39ab"),
         Lib("adblockrust", "محرك مانع الإعلانات (adblockrust)", "1", "adblockrust", 3,
             "48e36a4e674426431ad6134c537443f4f355c90d7baa8a75d0e7304b2b84e9db", "47f413f48ee2b1ca7bcb6b2ae69cd0c2f777ab6d6a3edf0eac37908ea61ed449"),
+        // (v2051) libass للهارد سب: بتتحمّل بالمسار قبل ما libasskt تتحمّل، فالربط بيتم بالـsoname من غير hook
+        Lib("ass", "مكتبة الهارد سب (libass)", "0.5.1", "ass", 2,
+            "f13e8a925ddaa73074105f9af89123b2206edbe4b502d748a6217a261dc62df4", "6eb179372a0e849fc874cda33d28c0ea1870e335c1142e200233d18134f42935"),
     )
     fun byId(id: String): Lib? = ALL.firstOrNull { it.id == id }
 

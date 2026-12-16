@@ -701,7 +701,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     // (v621) كان refresh() بيعمل notifyDataSetChanged + يمسح كاش الـrecents (قراءة ملف على الـUI thread) في نفس لحظة بداية الأنيميشن ← تهنيج. دلوقتي بعد ما الانزلاق يخلص
     private val softRefresh = Runnable { recMemoAt = 0L; try { adapter.notifyDataSetChanged() } catch (_: Throwable) {} }
     /** (v1246) فيه فيديوهات جديدة (العدّاد الأحمر) ← الاشتراكات · مفيش ← الرئيسية */
-    private fun landTab(): Int = 1   // (v1422 — بطلب علي) يوتيوب يفتح على الاشتراكات دايمًا (كان الرئيسية إلا لو في عدّاد جديد)
+    private fun landTab(): Int = 0   // (v2051 — بطلب علي) يوتيوب يفتح على الرئيسية (كان الاشتراكات من v1422)
     private var leftYt = false   // (v1107)
     fun refresh() {
         ytRail?.visibility = View.VISIBLE   // (v1365) تاب يوتيوب ظاهر = الريل يظهر
