@@ -50,6 +50,13 @@ object ClipWatch {
     fun extract(t: String): List<String> =
         URL_RX.findAll(t).map { it.value.trimEnd('.', ',', ')', ']', '}', '!', '؟', '،', ';') }.filter { it.length > 10 }.distinct().take(5).toList()
 
+    /** (v2046) صورة مصغّرة سريعة للينك يوتيوب من i.ytimg.com — من غير أي مكتبة جديدة، وبتلحق الـ٥ ثواني */
+    private val YT_ID = Regex("(?:[?&]v=|youtu\\.be/|/shorts/|/embed/|/live/)([A-Za-z0-9_-]{11})")
+    fun thumbFast(u: String): Bitmap? = try {
+        val id = YT_ID.find(u)?.groupValues?.get(1)
+        if (id.isNullOrEmpty()) null else bitmap("https://i.ytimg.com/vi/" + id + "/hqdefault.jpg")
+    } catch (_: Throwable) { null }
+
     fun markSeen(ctx: Context, text: String) { try { ctx.getSharedPreferences("p", 0).edit().putString("clip_seen", text.trim()).apply() } catch (_: Throwable) {} }
     fun isSeen(ctx: Context, text: String) = try { ctx.getSharedPreferences("p", 0).getString("clip_seen", "") == text.trim() } catch (_: Throwable) { false }
 
@@ -344,21 +351,25 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
 
     val d = resources.displayMetrics.density
     val size = (64 * d).toInt()
+    val sizeX = (72 * d).toInt()
     val main = Handler(Looper.getMainLooper())
-    var life = 10_000L
+    val life = 5_000L   // (v2046 — طلب علي) الدايرة بتعيش ٥ ثواني، والساعة دي هي اللي بتقفلها — مفيش مؤقّت تاني
     val orb = ClipOrb(this).apply { count = links.size }
-    // (v708) العمود: الدايرة فوق، وتحتها دواير الأزرار (تلفزيون · تحميل · شاهد وترجم · شاهد · إلغاء) لما يتلقط فيديو
-    val btns = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; visibility = View.GONE }
-    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; elevation = 10 * d; alpha = 0f }
-    col.addView(orb, LinearLayout.LayoutParams(size, size).apply { gravity = Gravity.END })
-    col.addView(btns, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
+    // (v2046 — شكل A) الدواير حوالين الدايرة (٣ شمال و٢ يمين) مش تحتها: العمود بقى صف أفقي، والصف كله بيتزحزح شمال عند الفتح
+    val leftCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
+    val rightCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
+    val col = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; elevation = 10 * d; alpha = 0f }
+    col.addView(leftCol, LinearLayout.LayoutParams(-2, -2))
+    col.addView(orb, LinearLayout.LayoutParams(size, size).apply { marginStart = (6 * d).toInt(); marginEnd = (6 * d).toInt() })
+    col.addView(rightCol, LinearLayout.LayoutParams(-2, -2))
     root.addView(col, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.RIGHT).apply { rightMargin = (10 * d).toInt() })
     root.post {
         col.translationY = (root.height * 0.58f).coerceAtLeast(0f)
         col.scaleX = 0.4f; col.scaleY = 0.4f; col.pivotX = col.width.toFloat(); col.pivotY = 0f
         col.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start()
     }
-    var idx = 0; var t0 = System.currentTimeMillis(); var closed = false; var tIdx = t0; var revealed = false
+    var idx = 0; var t0 = System.currentTimeMillis(); var closed = false; var revealed = false
+    var deadline = t0 + life
     lateinit var ticker: Runnable
     fun close() {
         if (closed) return; closed = true
@@ -367,47 +378,53 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
         col.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(200).withEndAction { try { root.removeView(col) } catch (_: Throwable) {} }.start()
         main.postDelayed({ try { root.removeView(col) } catch (_: Throwable) {} }, 400L)   // (v1584) ضمان: لو أنيميشن الإخفاء اتلغى (سباق مع lift) الدايرة تتشال برضه — removeView على مش موجودة no-op
     }
-    fun lift() {   // لو الأزرار هتعدّي أسفل الشاشة: ارفع العمود لفوق
+    fun lift() {   // (v2046) الصف بيتزحزح ٥٦dp شمال وهو مفتوح (الدواير حوالين الدايرة) وبيرجع مكانه وهو مقفول — أنيميشن واحد للاتنين
         col.post {
             val y = minOf(root.height * 0.58f, root.height - col.height - 96 * d).coerceAtLeast(24 * d)
-            col.animate().translationY(y).setDuration(220).start()
+            col.animate().translationX(if (revealed) -(56 * d) else 0f).translationY(y).setDuration(220).start()
         }
     }
     val bs = (46 * d).toInt()
-    fun addBtn(label: String, glyph: String, fill: Int, gc: Int, act: String) {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; alpha = 0f }
-        val tv = TextView(this).apply {
-            this.text = label; setTextColor(Color.WHITE); textSize = 12f; typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setPadding((10 * d).toInt(), (5 * d).toInt(), (10 * d).toInt(), (5 * d).toInt())
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xCC101418.toInt()); cornerRadius = 14 * d }
-        }
-        row.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * d).toInt() })
-        row.addView(ClipDot(this, glyph, fill, gc), LinearLayout.LayoutParams(bs, bs))
-        row.setOnClickListener {
-            val r = synchronized(results) { results[links[idx]] }
+    /** (v2046) الدواير بقيت دواير بس (٤٦dp) من غير ليبل جنبها — الاسم بيظهر بالضغط المطوّل */
+    fun addDot(label: String, glyph: String, fill: Int, gc: Int, act: String, into: LinearLayout) {
+        val dot = ClipDot(this, glyph, fill, gc).apply { alpha = 0f; contentDescription = label }
+        dot.setOnClickListener {
+            val u = links.getOrNull(idx) ?: run { close(); return@setOnClickListener }
+            val r = synchronized(results) { results[u] }
             close()
             if (act != "cancel" && r != null) onAct(act, r)
         }
-        btns.addView(row, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END; topMargin = (8 * d).toInt() })
+        dot.setOnLongClickListener { try { Notice.show(this, label, 1300L) } catch (_: Throwable) {}; true }
+        into.addView(dot, LinearLayout.LayoutParams(bs, bs).apply { topMargin = (5 * d).toInt(); bottomMargin = (5 * d).toInt() })
     }
-    addBtn("مشاهدة ع التلفزيون", "📺", 0xFFE53935.toInt(), Color.WHITE, "tv")
-    addBtn("تحميل", "⬇", 0xFF8B6B50.toInt(), Color.WHITE, "dl")
-    addBtn("مشاهدة وترجمة", "🌐", 0xFF34C759.toInt(), Color.WHITE, "tr")
-    addBtn("مشاهدة بس", "▶", 0xFFFFC107.toInt(), 0xFF202020.toInt(), "watch")
-    addBtn("إلغاء", "✕", 0xFF757575.toInt(), Color.WHITE, "cancel")
+    addDot("مشاهدة ع التلفزيون", "📺", 0xFFE53935.toInt(), Color.WHITE, "tv", leftCol)
+    addDot("تحميل", "⬇", 0xFF8B6B50.toInt(), Color.WHITE, "dl", leftCol)
+    addDot("مشاهدة وترجمة", "🌐", 0xFF34C759.toInt(), Color.WHITE, "tr", leftCol)
+    addDot("مشاهدة بس", "▶", 0xFFFFC107.toInt(), 0xFF202020.toInt(), "watch", rightCol)
+    addDot("إلغاء", "✕", 0xFF757575.toInt(), Color.WHITE, "cancel", rightCol)
+    /** (v2046 — شكل A) الفتح: الدواير تطلع حوالين الدايرة (٣ شمال · ٢ يمين)، الدايرة تكبر ٦٤←٧٢، والصف كله يزحزح ٥٦dp شمال */
     fun reveal() {
         if (revealed) return; revealed = true
-        life = 12_000L; t0 = System.currentTimeMillis()   // (v1584) كانت ٣٠ ثانية — طويلة جدًا فكانت باينة كأن الدايرة علقت
-        btns.visibility = View.VISIBLE
-        for (i in 0 until btns.childCount) { val v = btns.getChildAt(i); v.translationY = -10 * d; v.animate().alpha(1f).translationY(0f).setStartDelay(60L * i).setDuration(180).start() }
+        t0 = System.currentTimeMillis(); deadline = t0 + life   // نافذة ٥ ثواني جديدة من لحظة الفتح — نفس الساعة الوحيدة
+        leftCol.visibility = View.VISIBLE; rightCol.visibility = View.VISIBLE
+        var n = 0
+        for (c in listOf(leftCol, rightCol)) for (i in 0 until c.childCount) {
+            val v = c.getChildAt(i); v.translationX = (8 * d) * (if (c === leftCol) -1 else 1)
+            v.animate().alpha(1f).translationX(0f).setStartDelay(45L * n).setDuration(160).start(); n++
+        }
+        try {
+            orb.layoutParams = LinearLayout.LayoutParams(sizeX, sizeX).apply { marginStart = (6 * d).toInt(); marginEnd = (6 * d).toInt() }
+            orb.requestLayout()
+        } catch (_: Throwable) {}
         lift()
     }
     fun unreveal() {
         if (!revealed) return; revealed = false
-        life = 10_000L
-        btns.visibility = View.GONE
-        for (i in 0 until btns.childCount) btns.getChildAt(i).alpha = 0f
-        col.animate().translationY(root.height * 0.58f).setDuration(200).start()
+        leftCol.visibility = View.GONE; rightCol.visibility = View.GONE
+        for (c in listOf(leftCol, rightCol)) for (i in 0 until c.childCount) c.getChildAt(i).alpha = 0f
+        try { orb.layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = (6 * d).toInt(); marginEnd = (6 * d).toInt() }; orb.requestLayout() } catch (_: Throwable) {}
+        lift()
+        t0 = System.currentTimeMillis(); deadline = t0 + life
     }
     fun sync() {
         val u = links.getOrNull(idx) ?: return   // (v2034) حماية: قايمة فاضية كانت بترمي IndexOutOfBounds جوه التيكر
@@ -417,10 +434,10 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
             orb.spinning = false   // (v1584) الفحص خلص: النقطة تثبت — مفيش «رعشة» بعد النهاية
             orb.found = r != null
             if (r?.thumb != null && orb.thumb !== r.thumb) orb.thumb = r.thumb
-            if (r == null && !revealed) {   // (v1584) مفيش فيديو: علامة متصفح ثابتة وقفل تلقائي بعد ١.٥ ثانية من اكتمال الفحص (كانت بتستنى نهاية العدّاد كله)
+            if (r == null && !revealed) {   // مفيش فيديو: علامة متصفح، والساعة تتقصّر لـ١.٥ ثانية من اكتمال الفحص
                 orb.glyph = "🧭"
-                val left = life - (System.currentTimeMillis() - t0)
-                if (left > 1_500L) t0 = System.currentTimeMillis() - (life - 1_500L)
+                val now = System.currentTimeMillis()
+                if (deadline - now > 1_500L) deadline = now + 1_500L
             }
         }
         if (fin && r != null) reveal()
@@ -428,26 +445,30 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
     ticker = Runnable {
         if (closed) return@Runnable
         if (isFinishing || isDestroyed) { close(); return@Runnable }
-        orb.elapsed = (System.currentTimeMillis() - t0).toFloat() / life
+        val now = System.currentTimeMillis()
+        // (v2046) الساعة الوحيدة: ٥ ثواني من الظهور (أو من الفتح) وبعدها تقفل — مفيش استثناء ومفيش مؤقّت تاني
+        if (now >= deadline) { close(); return@Runnable }
+        orb.elapsed = ((now - t0).toFloat() / life).coerceIn(0f, 1f)
         // (v2034) أي استثناء جوه التيكر كان بيقتل إعادة الجدولة ويسيب الدايرة بتلف للأبد: بقى بيقفل بدل ما يموت في صمت
         try { sync() } catch (e: Throwable) { LogStore.err("ClipWatch:sync", e); close(); return@Runnable }
-        if (System.currentTimeMillis() - tIdx >= 26_000L) { close(); return@Runnable }   // سقف زمني مطلق مستقل عن العدّاد
-        if (orb.elapsed >= 1f) {
-            val fin = synchronized(results) { links.getOrNull(idx)?.let { it in doneSet } ?: true }
-            if (fin) { close(); return@Runnable }
-            t0 = System.currentTimeMillis() - (life * 0.97).toLong()   // (v708) لسه بيفحص اللينك في الخلفية: كمّل استنى (لحد 26 ثانية)
-        }
-        main.postDelayed(ticker, 80L)
+        main.postDelayed(ticker, 60L)
     }
+    // (v2046) صورة الفيديو فورًا من i.ytimg.com للينكات يوتيوب — أسرع بكتير من مسار الـWebView فبتلحق الـ٥ ثواني
+    Thread {
+        val b = try { ClipWatch.thumbFast(links.getOrNull(0) ?: "") } catch (_: Throwable) { null }
+        if (b != null) main.post { try { if (!closed) { orb.thumb = b; orb.spinning = false } } catch (_: Throwable) {} }
+    }.apply { isDaemon = true }.start()
     main.postDelayed(ticker, 80L)
     orb.setOnClickListener {
+        // (v2046 — طلب علي) دوسة على الدايرة بتفتحها (الدواير حوالينها)؛ دوسة تانية على الدايرة بتفتح الفيديو
+        if (!revealed) { reveal(); return@setOnClickListener }
         val u = links.getOrNull(idx) ?: run { close(); return@setOnClickListener }
         val r = synchronized(results) { results[u] }
         close()
         onPlay(r ?: ClipVideo(u, u, null, "", "WEB"))   // لسه مش معروف/مفيش فيديو ثابت: playClip بيفتح شاشة الصيد (أو يوتيوب)
     }
     orb.setOnLongClickListener {
-        if (idx + 1 < links.size) { unreveal(); idx++; tIdx = System.currentTimeMillis(); orb.count = links.size - idx; orb.thumb = null; orb.found = false; orb.glyph = null; orb.spinning = true; t0 = System.currentTimeMillis(); orb.elapsed = 0f; sync() } else close()
+        if (idx + 1 < links.size) { unreveal(); idx++; orb.count = links.size - idx; orb.thumb = null; orb.found = false; orb.glyph = null; orb.spinning = true; t0 = System.currentTimeMillis(); deadline = t0 + life; orb.elapsed = 0f; sync() } else close()
         true
     }
 }
