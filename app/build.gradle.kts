@@ -44,7 +44,7 @@ android {
         }
         // (v1028) الـCI بيبني assembleDebug (مش release) — وdebug كان من غير R8/تصغير موارد خالص، وده سبب إن الـAPK 60MB.
         // دلوقتي debug بيتصغّر زي release (نفس القواعد). لو البيلد/التشغيل باظ بسبب R8: joyMinify=false في gradle.properties.
-        debug { isMinifyEnabled = joyMinify; isShrinkResources = joyMinify; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") }
+        debug { isDebuggable = false; isMinifyEnabled = joyMinify; isShrinkResources = joyMinify; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") }
     }
     // (v460) تقسيم حسب المعمارية: الـ APK الواحد كان شايل مكتبات arm64 + armeabi-v7a مع بعض (~100MB).
     // دلوقتي كل معمارية ليها APK لوحده (اللي هتنزّله لجهازك هو اللي فيه arm64-v8a في اسمه — أصغر بكتير)،

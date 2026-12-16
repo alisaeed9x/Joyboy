@@ -1021,9 +1021,8 @@ class MainActivity : Activity() {
         // (v1954 — طلب علي) تجهيز مسبق في الخلفية: المتصفح (Prewarm) + يوتيوب (الواجهة والصفحة الرئيسية بتتبني وهي مخفية)
         try { if (!DeviceUi.isTv(this)) {
             Prewarm.run(this)
-            if (!fromPlayer && b == null && !tvShellOn && intent?.action == Intent.ACTION_MAIN && intent?.getStringExtra("tab") == null)
-                Prewarm.splash(this, th.bg, { if (curTab != 4 && ytUi == null) ensureYt().preload() }, { lib.firstShown })
-            else window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(th.bg))   // (v2044) مفيش شاشة لودنج: النافذة سادة بلون الثيم على طول
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(th.bg))   // (v2047) مفيش شاشة لودنج: النافذة سادة بلون الثيم من أول فريم
+            if (!fromPlayer && b == null && !tvShellOn) Prewarm.warm(this)
             frame.postDelayed({ android.os.Looper.myQueue().addIdleHandler { try { if (!isFinishing && !isDestroyed && curTab != 4 && ytUi == null) ensureYt().preload() } catch (t: Throwable) { LogStore.err("Main:ytPreload", t) }; false } }, 3500L)   // (v2000) في وقت فاضي مش بمؤقّت أعمى — كان بيصطدم بالدوسة
         } } catch (_: Throwable) {}
         // (v469) D2 طبقة الفلتر الدافئ فوق محتوى الشاشة (ما بتمنعش اللمس: View عادية من غير مستمعات، والعناصر العائمة فوقها)
@@ -1035,7 +1034,6 @@ class MainActivity : Activity() {
         
         stripUi = StatusStrip(this, frame, ui, th) { showTabFn(5) }   // (v345)
         tasksFabUi = TasksFab(this, frame, ui) { showTasksDialog() }   // (v420) عايم: بيظهر وقت المهام الشغّالة بس
-        if (!fromPlayer && b == null && !tvShellOn) { frame.alpha = 0f; frame.animate().setStartDelay(0L).alpha(1f).setDuration(160L).start() }   // (v312) بدل السبلاش: ظهور ناعم سريع
         if (!fromPlayer) {   // (v310) أيقونة «الموسيقى» في اللانشر (alias) أو رجوع من المتصفح/الملفات لتبويب معيّن
             val cn = intent?.component?.className ?: ""
             // (v339) لو الأكتيفيتي اتعمل لها إعادة إنشاء (النظام قتلها وإنت في المشغّل): ارجع لنفس البوابة مش للفيديوهات

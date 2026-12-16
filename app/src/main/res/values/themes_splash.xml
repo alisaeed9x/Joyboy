@@ -15,9 +15,9 @@
              فأول ما MainActivity تفتح النافذة كانت بتترسم بيضا لحد أول فريم حقيقي (ثواني على الأجهزة البطيئة). -->
         <item name="android:windowBackground">@drawable/splash_window_joy</item>
     </style>
-    <!-- (v2044) ثيم MainActivity بس: نافذة بصورة Joyboy الصغيرة بدل البني السادة -->
+    <!-- (v2047) ثيم MainActivity: نافذة سادة بلون الثيم (صورة اللودنج اتشالت) -->
     <style name="AppMainLaunch" parent="AppMainPlain">
-        <item name="android:windowBackground">@drawable/splash_window_main</item>
+        <item name="android:windowBackground">@drawable/splash_window_joy</item>
     </style>
     <!-- (v1123) ثيم المشغّل: نافذة سودا من أول لحظة (كان بياخد ثيم التطبيق فيبان وميض/لون تاني قبل أول فريم وقت الدخول للشاشة الكاملة) -->
     <style name="AppPlayer" parent="Theme.NewTube">
