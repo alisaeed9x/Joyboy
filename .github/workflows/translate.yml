@@ -1,0 +1,31 @@
+name: Translate UI
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/translate.yml']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/i18n_build.py
+      - name: commit and build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet app/src/main/assets/i18n_en.json && exit 0
+          cp app/src/main/assets/i18n_en.json /tmp/en.json
+          git config user.name github-actions; git config user.email actions@github.com
+          git fetch --depth 1 origin main && git reset --hard FETCH_HEAD
+          cp /tmp/en.json app/src/main/assets/i18n_en.json
+          V=$(ls CHANGES_v*.md | sed 's/[^0-9]//g' | sort -n | tail -1); V=$((V+1))
+          read TOTAL LEFT < /tmp/i18n_sum
+          printf '# Joyboy v%s — ترجمة الإنجليزي جوه البرنامج\n\n> **الترجمة آلية وما اتجرّبتش على جهاز.**\n\n## ✨ جديد\n- %s نص إنجليزي جوه البرنامج (فاضل %s).\n' $V $TOTAL $LEFT > CHANGES_v$V.md
+          { printf 'v%s (%s) — ترجمة الإنجليزي جوه البرنامج\n\n' $V $(date +%F); cat STATUS.txt; } > /tmp/s && cp /tmp/s STATUS.txt
+          git add app/src/main/assets/i18n_en.json CHANGES_v$V.md STATUS.txt
+          git commit -m "v$V: bundled English UI"; git push
+          gh workflow run build.yml
