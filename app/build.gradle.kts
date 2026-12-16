@@ -34,6 +34,7 @@ android {
     // (v2009 — طلب علي) الملفات النصية الكبيرة برّه الـAPK: بتتنزّل أول تشغيل (BigAssets) من مجلد big-assets/ في الريبو.
     // الملفات لسه في app/src/main/assets (عشان اختبارات IR بتقراها) بس مش بتتحزم في الـAPK.
     androidResources { ignoreAssetsPattern = "ad_hosts.txt:irdb_tv.txt:irdb_tv_mi.txt:irdb_sat.txt" }
+    lint { checkReleaseBuilds = false }   // (v2048) lintVital بيشتغل لما debug يبقى مش debuggable وبيوقّع البيلد
     buildTypes {
         release {
             // (v458) R8 + تصغير الموارد: الـ APK كان بيطلع من غير أي تصغير. القواعد محافظة جدًا
