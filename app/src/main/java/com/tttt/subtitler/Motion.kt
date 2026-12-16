@@ -34,13 +34,8 @@ object Motion {
     /** (v445) ظهور القوايم المنسدلة: فيد + تكبير خفيف + انزلاق ناحية الزرار */
     fun popIn(v: View, up: Boolean) {
         v.animate().cancel()
-        if (MtGlass.on()) {   // (v893)
-            v.alpha = 0f; v.scaleX = 0.94f; v.scaleY = 0.94f; v.translationY = dp(v, if (up) 12f else -12f)
-            v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(Skins.dur(MtGlass.ENTER_MS)).setInterpolator(MtGlass.EMPHASIZED_DECELERATE).start()
-            return
-        }
-        v.alpha = 0f; v.scaleX = 0.94f; v.scaleY = 0.94f; v.translationY = dp(v, if (up) 12f else -12f)
-        v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(Skins.dur(220L)).setInterpolator(DecelerateInterpolator(1.7f)).start()
+        v.alpha = 0f; v.scaleX = 0.86f; v.scaleY = 0.86f; v.translationY = dp(v, if (up) 14f else -14f)   // (v2037) ارتداد موحّد
+        v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(Skins.dur(320L)).setInterpolator(BOUNCE).start()
     }
 
     /** نطّة: العنصر بيكبر من حجم أصغر بارتداد خفيف (اختيار chip، ظهور زرار عائم، تبديل سويتش) */
@@ -99,7 +94,7 @@ object Motion {
     fun fadeSlideIn(v: View, dx: Float = 0f, dy: Float = 0f, dur: Long = 320L, delay: Long = 0L, blur: Boolean = false) {
         v.animate().cancel()
         v.alpha = 0f; v.translationX = dx; v.translationY = dy
-        v.animate().setStartDelay(delay).alpha(1f).translationX(0f).translationY(0f).setDuration(Skins.dur(dur)).setInterpolator(MtGlass.EXPO_OUT).start()   // (v1203) expo-out
+        v.animate().setStartDelay(delay).alpha(1f).translationX(0f).translationY(0f).setDuration(Skins.dur(dur)).setInterpolator(BOUNCE).start()   // (v2037) ارتداد موحّد
         if (blur) blurIn(v, dur, delay)
     }
 
@@ -118,7 +113,48 @@ object Motion {
         for (i in 0 until n) fadeSlideIn(group.getChildAt(i), 0f, 14f * d, 360L, i * step, blur = i < 5)
     }
 
-    /** (v1990 — تصميم علي) انتقال الصفحات: الداخلة alpha 0→1 + إزاحة 12dp في اتجاه الحركة · الخارجة alpha 1→0 بس (مفيش حركة) · 160ms · من غير أي تكبير. */
+    /**
+     * (v2037 — طلب علي) لغة حركة واحدة بارتداد لكل البرنامج، بمنحنى Skipii: cubic-bezier(0.35, 0, 0.15, 1.12) —
+     * بداية بطيئة وتجاوز خفيف واستقرار. فتح 480ms · قفل 380ms. أي حاجة بتظهر (صفحة/نافذة/قايمة/بند) بتستخدمه.
+     */
+    @JvmField val BOUNCE: android.view.animation.Interpolator = PathInterpolator(0.35f, 0f, 0.15f, 1.12f)
+    /** قفل من غير ارتداد (التجاوز في القفل بيبان كأنه خطأ) */
+    @JvmField val BOUNCE_CLOSE: android.view.animation.Interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+    const val BOUNCE_IN_MS = 480L
+    const val BOUNCE_OUT_MS = 380L
+    const val PAGE_BOUNCE_MS = 440L
+
+    /** (v2037) صفحة بتكبر من مكان الكارت المضغوط (أو من تحت لو المكان مجهول) بارتداد — فتح صفحة فيديو يوتيوب */
+    fun morphIn(v: View, src: android.graphics.Rect?) {
+        v.animate().cancel()
+        v.alpha = 0f; v.scaleX = 0.6f; v.scaleY = 0.6f; v.translationY = 0f
+        fun go() {
+            try {
+                val loc = IntArray(2); v.getLocationOnScreen(loc)
+                v.pivotX = if (src != null) (src.exactCenterX() - loc[0]).coerceIn(0f, v.width.toFloat()) else v.width / 2f
+                v.pivotY = if (src != null) (src.exactCenterY() - loc[1]).coerceIn(0f, v.height.toFloat()) else v.height.toFloat()
+            } catch (_: Throwable) {}
+            v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f).setDuration(Skins.dur(BOUNCE_IN_MS)).setInterpolator(BOUNCE).start()
+        }
+        if (v.width > 0) go() else v.post { go() }
+    }
+
+    /** (v2037) قفل صفحة الفيديو: بتصغر وتتلاشى ناحية تحت (ناحية المشغّل المصغّر) 380ms */
+    fun morphOut(v: View, done: () -> Unit) {
+        v.animate().cancel()
+        try { v.pivotX = v.width / 2f; v.pivotY = v.height.toFloat() } catch (_: Throwable) {}
+        v.animate().setStartDelay(0L).alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(Skins.dur(BOUNCE_OUT_MS)).setInterpolator(BOUNCE_CLOSE)
+            .withEndAction { try { done() } finally { v.scaleX = 1f; v.scaleY = 1f; v.alpha = 1f } }.start()
+    }
+
+    /** (v2037) تبديل المحتوى (فيديو تاني من القايمة اللي تحت): المحتوى الجديد بيطلع بارتداد */
+    fun bounceSwap(v: View) {
+        v.animate().cancel()
+        v.alpha = 0f; v.scaleX = 0.96f; v.scaleY = 0.96f; v.translationY = dp(v, 28f)
+        v.animate().setStartDelay(0L).alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(Skins.dur(420L)).setInterpolator(BOUNCE).start()
+    }
+
+    /** (v1990 — تصميم علي) انتقال الصفحات — اتغيّر في v2037 لارتداد (طلب علي): دخول من تحت بتكبير + ارتداد، خروج تلاشي + تصغير خفيف. */
     const val PAGE_MS = 160L
     private val PAGE_EASE = PathInterpolator(0f, 0f, 0.2f, 1f)
     /** نفس المنحنى متاح لباقي الحركات (ظهور البنود) — (v1991) */
@@ -130,14 +166,14 @@ object Motion {
         v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         v.visibility = View.VISIBLE
         v.alpha = 0f
-        v.translationX = side * dp(v, 12f)
-        v.scaleX = 1f; v.scaleY = 1f
+        v.translationX = 0f; v.translationY = dp(v, 24f)   // (v2037) من تحت مش من الجنب
+        v.scaleX = 0.93f; v.scaleY = 0.93f
     }
 
     /** الحركة نفسها — بتتنادى في نفس فريم الدوسة عشان ما تستناش أول layout ولا الداتا */
     fun pageIn(v: View, side: Int) {
-        v.animate().setStartDelay(0L).alpha(1f).translationX(0f)
-            .setDuration(Skins.dur(PAGE_MS)).setInterpolator(PAGE_EASE)
+        v.animate().setStartDelay(0L).alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setDuration(Skins.dur(PAGE_BOUNCE_MS)).setInterpolator(BOUNCE)
             .withEndAction { try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {} }.start()
     }
 
@@ -166,22 +202,23 @@ object Motion {
         v.animate().cancel()
         v.visibility = View.VISIBLE
         v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        v.animate().setStartDelay(0L).alpha(0f).setDuration(Skins.dur(PAGE_MS)).setInterpolator(PAGE_EASE)
+        v.animate().setStartDelay(0L).alpha(0f).scaleX(0.97f).scaleY(0.97f).setDuration(Skins.dur(PAGE_MS)).setInterpolator(PAGE_EASE)
             .withEndAction {
                 try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {}
-                v.alpha = 1f; v.translationX = 0f
+                v.alpha = 1f; v.translationX = 0f; v.translationY = 0f; v.scaleX = 1f; v.scaleY = 1f
                 if (!done()) v.visibility = View.INVISIBLE   // (v940) INVISIBLE: الصفحة تفضل متقاسة وجاهزة
             }.start()
     }
 
     /** قوايم ListView: كل صف بيدخل بتأخير بسيط عن اللي قبله (بيشتغل مرة عند الجدولة بس، مش مع كل سكرول) */
     fun listAnim(lv: ViewGroup) {
-        // (v1991 — تصميم علي) 200ms لكل بند · 20ms بين البند واللي بعده (0.1 × 200) · ارتفاع 8dp · العناصر الظاهرة بس
+        // (v2037 — طلب علي) كل بند بيدخل بارتداد: ارتفاع 20dp + تكبير من 0.92 · 380ms · 38ms بين البند واللي بعده
         val set = AnimationSet(true)
         set.addAnimation(AlphaAnimation(0f, 1f))
-        set.addAnimation(TranslateAnimation(0f, 0f, 8f * lv.resources.displayMetrics.density, 0f))
-        set.duration = Skins.dur(200L)
-        set.interpolator = PAGE_EASE
+        set.addAnimation(android.view.animation.ScaleAnimation(0.92f, 1f, 0.92f, 1f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f))
+        set.addAnimation(TranslateAnimation(0f, 0f, 20f * lv.resources.displayMetrics.density, 0f))
+        set.duration = Skins.dur(380L)
+        set.interpolator = BOUNCE
         lv.layoutAnimation = LayoutAnimationController(set, 0.1f)
     }
 

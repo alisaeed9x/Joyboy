@@ -91,15 +91,15 @@ object Glass {
     fun enter(d: Dialog) {
         val c = content(d) ?: return
         c.animate().cancel()
-        c.alpha = 0f; c.scaleX = 0.94f; c.scaleY = 0.94f; c.translationY = 0f
-        c.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Skins.dur(180L)).setInterpolator(DecelerateInterpolator(1.6f)).start()
+        c.alpha = 0f; c.scaleX = 0.82f; c.scaleY = 0.82f; c.translationY = 0f
+        c.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Skins.dur(340L)).setInterpolator(Motion.BOUNCE).start()   // (v2037) ارتداد موحّد
     }
 
     fun exit(d: Dialog, done: () -> Unit) {
         val c = content(d)
         if (c == null) { done(); return }
         c.animate().cancel()
-        c.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).setDuration(Skins.dur(120L)).withEndAction { done() }.start()
+        c.animate().alpha(0f).scaleX(0.92f).scaleY(0.92f).setDuration(Skins.dur(180L)).setInterpolator(Motion.BOUNCE_CLOSE).withEndAction { done() }.start()
     }
 
     /** تأثير ضغطة: بيصغّر العنصر وهو مضغوط ويرجّعه بنطّة خفيفة. مابيعترضش الـ click */

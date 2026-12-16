@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- (v1990) الصفحة الداخلة: alpha 0→1 + إزاحة 12dp من الشمال، 160ms، من غير تكبير -->
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@anim/page_ease"
-    android:fillAfter="true">
-    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="160" />
-    <translate android:fromXDelta="-12dp" android:toXDelta="0dp" android:duration="160" />
+<!-- (v2037) الصفحة الداخلة: تكبير من 0.93 + صعود خفيف + ارتداد (460ms) — من غير إزاحة أفقية -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@interpolator/joy_bounce" android:fillAfter="true">
+    <alpha android:fromAlpha="0.0" android:toAlpha="1.0" android:duration="300"/>
+    <scale android:fromXScale="0.93" android:toXScale="1.0" android:fromYScale="0.93" android:toYScale="1.0" android:pivotX="50%" android:pivotY="50%" android:duration="460"/>
+    <translate android:fromYDelta="3%p" android:toYDelta="0" android:duration="460"/>
 </set>

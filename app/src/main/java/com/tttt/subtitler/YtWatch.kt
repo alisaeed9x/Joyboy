@@ -1662,6 +1662,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         val wasOpen = visibility == View.VISIBLE && !closing
         closing = false
         animate().cancel(); kit.animate().cancel(); tail.animate().cancel()
+        scaleX = 1f; scaleY = 1f; translationY = 0f; body.animate().cancel(); body.scaleX = 1f; body.scaleY = 1f; body.translationY = 0f   // (v2037) نظّف أي حركة قفل اتقطعت
         gen++; val my = gen
         item = v; det = null; comments = false; cLoaded = false; cNextKey = null; cTopKey = null; cNewKey = null; cNewest = false; cCountStr = ""; cReplyTo = null; cEdit.hint = "اكتب تعليق…"; cItems = ArrayList(); cTotal = -1; relShown = 20
         liked = likedSet().contains(v.id); likeCount = -1L; dislikeN = -1L; metaBase = ""; lastSkipFrom = -1L; sbBar?.visibility = View.GONE; cEdit.setText(""); composer.visibility = View.GONE; tabCom.text = "💬 تعليقات"; kit.seek.marks = FloatArray(0)   // (v1295)
@@ -1674,10 +1675,10 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         if (!wasOpen) {
             from = src
             host.state(true)
-            visibility = View.VISIBLE   // (v1347) فتح الصفحة فوري من غير حركات ثقيلة (بطلب علي)
-            alpha = 0f; animate().alpha(1f).setDuration(Skins.dur(160L)).start()   // (v1360) فيد خفيف 160ms عند الفتح (بطلب علي: أنيميشن بسيط من غير لاج)
+            visibility = View.VISIBLE
+            if (tv) { alpha = 0f; animate().alpha(1f).setDuration(Skins.dur(160L)).start() } else Motion.morphIn(this, src)   // (v2037 — طلب علي) الصفحة بتكبر من مكان الكارت بارتداد (منحنى Skipii 480ms)
         }
-        else { body.animate().cancel(); body.alpha = 1f }
+        else { body.animate().cancel(); body.alpha = 1f; if (!tv) Motion.bounceSwap(body) }   // (v2037) فيديو تاني من القايمة: المحتوى بيطلع بارتداد
         // (v471) الفيديو والتفاصيل بقوا على خيطين منفصلين: قبل كده المشغّل كان بيستنى NewPipe يخلّص كل التفاصيل (3-8 ثواني) قبل ما يبدأ يجيب الرابط،
         // وكمان كان بيمشي في الطريق البطيء بس. دلوقتي الرابط بيتجاب من نفس السباق السريع بتاع المشغّل الكامل (YtExtract + NewPipe + كاش) والتفاصيل تظهر لما تجهز.
         if (!embedded) Thread {
@@ -1729,9 +1730,9 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
             visibility = View.GONE; closing = false
             kit.release(); kit.animate().cancel(); tail.animate().cancel()
             kit.scaleX = 1f; kit.scaleY = 1f; kit.translationX = 0f; kit.translationY = 0f; kit.alpha = 1f
-            tail.translationY = 0f; tail.alpha = 1f; alpha = 1f
+            tail.translationY = 0f; tail.alpha = 1f; alpha = 1f; scaleX = 1f; scaleY = 1f
         }
-        finish()   // (v1347) القفل فوري دايمًا مهما كانت قيمة animated (بطلب علي: «مفيش انيميشن واحد يفضل»)
+        if (animated && !tv) Motion.morphOut(this) { finish() } else finish()   // (v2037 — طلب علي) القفل بيصغّر الصفحة ناحية المشغّل المصغّر 380ms (كان فوري من v1347)
     }
 
     // ───────── المحتوى ─────────

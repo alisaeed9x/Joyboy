@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:anim/accelerate_interpolator">
-    <!-- (v2001) خروج موحّد: فيد 120ms (كان فيد + نزول 200ms) -->
-    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="120"/>
+<!-- (v2037) خروج الشاشة: تلاشي + تصغير خفيف -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@anim/page_ease">
+    <alpha android:fromAlpha="1.0" android:toAlpha="0.0" android:duration="180"/>
+    <scale android:fromXScale="1.0" android:toXScale="0.97" android:fromYScale="1.0" android:toYScale="0.97" android:pivotX="50%" android:pivotY="50%" android:duration="180"/>
 </set>
