@@ -734,13 +734,16 @@ class LibraryUi(
             skelShow()   // (v1993 — تصميم علي) هيكل رمادي ساكن مكان الشاشة الفاضية لحد ما الفحص يخلص
         }
     }
-    fun showNoPermission() { mode = "perm"; render() }
+    /** (v2044) أول نتيجة وصلت (فيديوهات أو قايمة فاضية أو طلب صلاحية): شاشة اللودنج تقفل بعدها */
+    @Volatile var firstShown = false
+    fun showNoPermission() { firstShown = true; mode = "perm"; render() }
     /** (v2012 — بطلب علي) تبديل المصدر (موبايل ↔ تلفزيون): القايمة القديمة تتشال.
      *  كان resetNav بيمسح الفولدر والبحث بس، ففيديوهات الموبايل كانت تفضل معروضة تحت اسم التلفزيون لو التلفزيون فاضي. */
     fun clearList() { all = emptyList(); contentFp = Long.MIN_VALUE; scanning = true; render() }
     /** (v2011) فحص شغّال دلوقتي — بنستخدمه عشان الشاشة تعرض سكلتون بدل «مفيش فيديوهات» */
     private var scanning = false
     fun showVideos(list: List<VideoItem>) {
+        firstShown = true
         // (v2013 — عطل علي، فيديو ١٣ ثانية) الحارس القديم كان بيسيب مسار الريفريش يمسح القايمة: userRefresh بيبقى true
         // والكاش بيبقى null بعد invalidate() فـMain بتبعت قايمة فاضية. القاعدة الجديدة: **أي** قايمة فاضية بترجع
         // والقايمة المعروضة مليانة = مابنمسحش حاجة، مهما كان المسار. والجهاز الفاضي فعلًا لسه بياخد حالة «مفيش فيديوهات».

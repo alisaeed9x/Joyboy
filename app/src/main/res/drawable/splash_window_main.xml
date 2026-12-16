@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (v2044) خلفية نافذة MainActivity وقت الفتح: صورة Joyboy الصغيرة (≈25KB) فوق البني — بتغطّي الشاشة السودا/البنية لحد ما الواجهة تترسم -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="@color/joy_splash_bg"/></shape></item>
+    <item><bitmap android:src="@drawable/splash_joy_small" android:gravity="fill"/></item>
+</layer-list>

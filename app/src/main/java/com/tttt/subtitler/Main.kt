@@ -1022,7 +1022,8 @@ class MainActivity : Activity() {
         try { if (!DeviceUi.isTv(this)) {
             Prewarm.run(this)
             if (!fromPlayer && b == null && !tvShellOn && intent?.action == Intent.ACTION_MAIN && intent?.getStringExtra("tab") == null)
-                Prewarm.splash(this, th.bg, th.text) { if (curTab != 4 && ytUi == null) ensureYt().preload() }
+                Prewarm.splash(this, th.bg, { if (curTab != 4 && ytUi == null) ensureYt().preload() }, { lib.firstShown })
+            else window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(th.bg))   // (v2044) مفيش شاشة لودنج: النافذة سادة بلون الثيم على طول
             frame.postDelayed({ android.os.Looper.myQueue().addIdleHandler { try { if (!isFinishing && !isDestroyed && curTab != 4 && ytUi == null) ensureYt().preload() } catch (t: Throwable) { LogStore.err("Main:ytPreload", t) }; false } }, 3500L)   // (v2000) في وقت فاضي مش بمؤقّت أعمى — كان بيصطدم بالدوسة
         } } catch (_: Throwable) {}
         // (v469) D2 طبقة الفلتر الدافئ فوق محتوى الشاشة (ما بتمنعش اللمس: View عادية من غير مستمعات، والعناصر العائمة فوقها)

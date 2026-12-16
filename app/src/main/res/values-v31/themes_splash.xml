@@ -18,6 +18,10 @@
         <item name="android:windowBackground">@drawable/splash_window_joy</item>
         <item name="android:windowSplashScreenBackground">@color/joy_splash_bg</item>
     </style>
+    <!-- (v2044) ثيم MainActivity بس: نافذة بصورة Joyboy الصغيرة بدل البني السادة -->
+    <style name="AppMainLaunch" parent="AppMainPlain">
+        <item name="android:windowBackground">@drawable/splash_window_main</item>
+    </style>
     <!-- (v1123) ثيم المشغّل: سبلاش النظام أسود وفاضي ومن غير مدة -->
     <style name="AppPlayer" parent="Theme.NewTube">
         <item name="android:windowBackground">@android:color/black</item>
