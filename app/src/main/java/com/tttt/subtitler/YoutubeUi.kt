@@ -31,6 +31,7 @@ class YtItem(val id: String, val title: String, val ts: Long, val chan: String =
 /** سجل فيديوهات يوتيوب (yt_history.json): بيتسجل من المتصفح ومن بوابة يوتيوب، والمعرّف بيتحوّل للينك قابل للنسخ */
 object YtHistory {
     private val lock = Any()
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
     private const val MAX = 600   // (v407) سجل يوتيوب المنفصل: 600 بدل 300
     private fun file(ctx: Context) = File(ctx.filesDir, "yt_history.json")
     fun watchUrl(id: String) = "https://www.youtube.com/watch?v=$id"
@@ -56,13 +57,13 @@ object YtHistory {
     fun add(ctx: Context, id: String, title: String, chan: String = "", audio: Boolean = false) {
         if (id.length != 11) return
         try { if (!YtStore.histOn()) return } catch (_: Throwable) {}
-        synchronized(lock) {
+        io.execute { synchronized(lock) {
             val l = read(ctx)
             val old = l.firstOrNull { it.id == id }
             val t = title.trim().ifEmpty { old?.title ?: "" }
             val c = chan.trim().ifEmpty { old?.chan ?: "" }
             write(ctx, listOf(YtItem(id, t, System.currentTimeMillis(), c, audio)) + l.filter { it.id != id })
-        }
+        } }
     }
 
     fun remove(ctx: Context, id: String) { synchronized(lock) { write(ctx, read(ctx).filter { it.id != id }) } }

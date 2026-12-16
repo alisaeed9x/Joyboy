@@ -136,7 +136,7 @@ object JoyboyBrowserBar {
             mark(8, try { ops.isDesktop() } catch (_: Throwable) { false })
         }
         val tick = object : Runnable {
-            override fun run() { try { refresh() } catch (_: Throwable) {}; if (row.isAttachedToWindow) row.postDelayed(this, 700L) }
+            override fun run() { try { if (row.windowVisibility == View.VISIBLE) refresh() } catch (_: Throwable) {}; if (row.isAttachedToWindow) row.postDelayed(this, 700L) }
         }
         row.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) { v.post(tick) }

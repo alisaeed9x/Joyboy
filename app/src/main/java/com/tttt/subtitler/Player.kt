@@ -11495,6 +11495,7 @@ open class PlayerActivity : Activity(), Host {
 
     override fun onDestroy() {
         try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
+        try { ytWatch?.dispose() } catch (_: Throwable) {}   // (v2042)
         if (gone) { super.onDestroy(); return }
         try { TvModeFab.listeners.remove(tvNearCb) } catch (_: Throwable) {}
         try { KeysSync.confChanged = null } catch (_: Throwable) {}   // (v1603)

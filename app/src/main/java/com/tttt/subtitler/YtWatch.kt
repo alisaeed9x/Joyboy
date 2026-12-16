@@ -1185,6 +1185,9 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     var seekOnOpenMs = 0L
     private val hh2 = Handler(Looper.getMainLooper())
     private val sbHide = Runnable { sbBar?.visibility = View.GONE }
+    /** (v2042) الشاشة اللي فيها الصفحة اتقفلت: وقّف العدّادات من غير حفظ (كانت بتفضل شغّالة للأبد وتكتب مكان قديم) */
+    fun dispose() { gen++; closing = true; hh2.removeCallbacks(pageTick); hh2.removeCallbacks(sbHide) }
+
     private val pageTick: Runnable = object : Runnable {
         override fun run() {
             hh2.postDelayed(this, 500L)
@@ -2059,11 +2062,17 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         override fun onVideoSizeChanged(v: androidx.media3.common.VideoSize) { vw = (v.width * v.pixelWidthHeightRatio).toInt(); vh = v.height; fit() }
         override fun onPlayerError(e: PlaybackException) { LogStore.err("YtDock", e); Notice.show(act, "⚠ الفيديو وقف — دوس عليه يفتحه في المشغّل", 2600L) }
     }
+    private var savedAt = 0L
+    private fun saveProg(p: ExoPlayer) {
+        savedAt = System.currentTimeMillis()
+        try { val d = p.duration; if (d > 0 && p.currentPosition > 0) YtProg.save(vid, p.currentPosition, d, ttl, curItem?.thumb ?: "") } catch (_: Throwable) {}
+    }
     private val tick = object : Runnable {
         override fun run() {
             val p = exo ?: return
             val d = p.duration
             if (d > 0) prog.scaleX = (p.currentPosition.toFloat() / d.toFloat()).coerceIn(0f, 1f)
+            if (p.isPlaying && System.currentTimeMillis() - savedAt > 4000L) saveProg(p)
             hh.postDelayed(this, 500L)
         }
     }
@@ -2287,6 +2296,7 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
     private fun expand() {
         val p = exo ?: return; val pk = pick ?: return
         val pos = p.currentPosition
+        saveProg(p)
         try { p.removeListener(listener) } catch (_: Throwable) {}
         hh.removeCallbacks(tick); exo = null
         p.playWhenReady = true
@@ -2325,6 +2335,7 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         hh.removeCallbacks(tick)
         val p = exo; exo = null
         if (p != null) {
+            saveProg(p)
             try { p.removeListener(listener) } catch (_: Throwable) {}
             try { p.release() } catch (_: Throwable) {}
         }

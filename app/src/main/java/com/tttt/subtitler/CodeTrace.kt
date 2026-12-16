@@ -143,7 +143,7 @@ object CodeTrace {
                 val ms = (System.nanoTime() - startNs) / 1_000_000L
                 if (ms >= SLOW_MS && startNs > 0L) {
                     val clean = what.removePrefix(">>>>> Dispatching to ").replace(Regex("\\{[0-9a-f]+\\}"), "").replace("com.tttt.subtitler.", "").trim().take(160)
-                    log("🐢 رسالة على الخيط الرئيسي خدت " + ms + "ms · " + clean + ctx())
+                    log(if (ms > 60_000L) "💤 التطبيق كان متجمّد في الخلفية " + ms + "ms" else "🐢 رسالة على الخيط الرئيسي خدت " + ms + "ms · " + clean + ctx())
                 }
             }
         })

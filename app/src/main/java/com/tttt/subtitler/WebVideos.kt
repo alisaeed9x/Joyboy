@@ -38,11 +38,21 @@ object WebVideos {
         return a.toString()
     }
 
+    private var cacheKey = ""
+    private var cache: List<WebVid> = emptyList()
+
+    /** (v2042) الملف مابيتقريش تاني إلا لو اتغيّر */
     fun load(ctx: Context): List<WebVid> = synchronized(lock) {
-        parse(try { file(ctx).readText() } catch (_: Exception) { "" }).sortedByDescending { it.ts }
+        val f = file(ctx)
+        val k = "" + f.lastModified() + ":" + f.length()
+        if (k != cacheKey) {
+            cache = parse(try { f.readText() } catch (_: Exception) { "" }).sortedByDescending { it.ts }
+            cacheKey = k
+        }
+        cache
     }
 
-    private fun write(ctx: Context, l: List<WebVid>) { try { file(ctx).writeText(toJson(l.sortedByDescending { it.ts }.take(MAX))) } catch (_: Exception) {} }
+    private fun write(ctx: Context, l: List<WebVid>) { cacheKey = ""; try { file(ctx).writeText(toJson(l.sortedByDescending { it.ts }.take(MAX))) } catch (_: Exception) {} }
 
     /** تسجيل فيديو اتفتح: لو موجود قبل كده بيحتفظ باسمه ويحدّث الرابط والهيدرز (الكوكيز بتتجدد) */
     fun register(ctx: Context, id: String, url: String, ref: String, ua: String, cookie: String, title0: String, kind: String, named0: Boolean = false, page: String = "", hidden0: Boolean = false): WebVid = synchronized(lock) {
