@@ -2647,10 +2647,15 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val key = it.url.removePrefix("ythshelf:")
             hd.label.text = it.title
             hd.all.setOnClickListener { when (key) { "hist" -> showLocal(2, true); "saved" -> showLocal(3, true); else -> showContinue() } }
+            // (v2041) الصف ده كان بيتبني من الصفر (لحد 40 قناة) كل ما يرجع يظهر في السكرول = تقطيع صفحة الاشتراكات
+            val sig = key + ":" + youShelves[key].orEmpty().joinToString("|") { s -> s.id + s.channelUrl + s.title }
+            if (key == "subs" && hd.row.tag == sig) return v
+            hd.row.tag = sig
             hd.row.removeAllViews()
             if (key == "subs") {   // (v1291) شريط الاشتراكات: دواير قنوات بالصورة والاسم — دوسة تفتح القناة
                 hd.all.visibility = View.GONE
-                for (vi in youShelves[key].orEmpty()) {
+                val all = youShelves[key].orEmpty()
+                fun addChannel(vi: NpItem) {
                     val letter = ui.text("", 18f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
                     val avImg = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
                     val avBox = FrameLayout(act)
@@ -2671,6 +2676,14 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                     cell.setOnLongClickListener { x -> menu(x, vi); true }
                     hd.row.addView(cell, LinearLayout.LayoutParams(ui.dp(64), -2).apply { marginEnd = ui.dp(6) })
                 }
+                // أول 7 قنوات (اللي باينين) دلوقتي، والباقي على دفعات بين الفريمات
+                fun addFrom(start: Int) {
+                    if (hd.row.tag != sig) return
+                    val end = minOf(all.size, start + if (start == 0) 7 else 4)
+                    for (k in start until end) addChannel(all[k])
+                    if (end < all.size) hd.row.postOnAnimation { if (hd.row.childCount == end) addFrom(end) }
+                }
+                addFrom(0)
                 return v
             }
             hd.all.visibility = View.VISIBLE

@@ -572,6 +572,14 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     /** (v897) عدسة MeeTube: (من خلية · لخلية · لما العدسة تهدى) ← true لو العدسة شغّالة (الكبسولة بتستنى وتظهر بعدها) · false = زحلقة عادية */
     var lensHook: ((View, View, () -> Unit) -> Boolean)? = null
 
+    /** (v2041) رجّع المؤشر لتبويب الشاشة نفسها فورًا من غير حركة (الشاشات الحيّة بتحتفظ بآخر دوسة) */
+    fun snapTo(i: Int) {
+        active = i; paint()
+        indicator.animate().cancel(); Motion.cancelSprings(indicator); capAnim?.cancel(); moving = false
+        indicator.scaleX = 1f; indicator.scaleY = 1f; indicator.alpha = 1f
+        place(false)
+    }
+
     fun set(i: Int) {
         val before = cellOf(active)
         val changed = cellOf(i) != before

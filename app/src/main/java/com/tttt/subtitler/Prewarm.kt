@@ -8,6 +8,36 @@ import android.os.Looper
 object Prewarm {
     @Volatile private var done = false
 
+    /** (v2041) شاشة تجهيز قصيرة أول فتح: التقيل اللي لازم يتعمل على الواجهة (WebView · Compose · يوتيوب) بيتعمل وهي مغطّياه */
+    fun splash(act: Activity, bg: Int, fg: Int, youtube: () -> Unit) {
+        val root = act.window.decorView as? android.view.ViewGroup ?: return
+        val tv = android.widget.TextView(act).apply {
+            text = "Joyboy\nبنجهّز…"; textSize = 20f; gravity = android.view.Gravity.CENTER
+            setTextColor(fg); setBackgroundColor(bg); isClickable = true
+        }
+        root.addView(tv, android.view.ViewGroup.LayoutParams(-1, -1))
+        var closed = false
+        fun close() {
+            if (closed) return
+            closed = true
+            tv.isClickable = false
+            tv.animate().alpha(0f).setDuration(160L).start()
+            tv.postDelayed({ root.removeView(tv) }, 220L)
+        }
+        fun alive() = !act.isFinishing && !act.isDestroyed
+        tv.postDelayed({
+            if (alive()) try { android.webkit.WebView(act.applicationContext).destroy() } catch (_: Throwable) {}
+            tv.postDelayed({
+                if (alive()) try { com.jhaiian.clint.app.ComposeWarm.run(act) } catch (e: Throwable) { LogStore.err("Prewarm:compose", e) }
+                tv.postDelayed({
+                    if (alive()) try { youtube() } catch (e: Throwable) { LogStore.err("Prewarm:yt", e) }
+                    tv.postDelayed({ close() }, 150L)
+                }, 350L)
+            }, 50L)
+        }, 200L)
+        tv.postDelayed({ close() }, 4000L)
+    }
+
     fun run(act: Activity) {
         if (done) return
         done = true

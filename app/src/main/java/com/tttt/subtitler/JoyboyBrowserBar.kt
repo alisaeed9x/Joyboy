@@ -29,6 +29,12 @@ object JoyboyBrowserBar {
                 NavAnim.peek(act)
             }
         }
+        // (v2041) الشاشة بقت بتفضل حيّة: لما ترجعلها المؤشر كان لسه واقف على التبويب اللي دوسته (يوتيوب مثلًا)
+        val refocus = android.view.ViewTreeObserver.OnWindowFocusChangeListener { has -> if (has) nav.snapTo(active) else nav.view.postDelayed({ nav.snapTo(active) }, 450L) }
+        nav.view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { v.viewTreeObserver.addOnWindowFocusChangeListener(refocus) }
+            override fun onViewDetachedFromWindow(v: View) { v.viewTreeObserver.removeOnWindowFocusChangeListener(refocus) }
+        })
         return capsule(act, ui, th, nav.view, nav)
     }
 
