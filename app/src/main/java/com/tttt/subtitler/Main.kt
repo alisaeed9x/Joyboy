@@ -1959,7 +1959,7 @@ class MainActivity : Activity() {
         src == "local" -> play("", android.net.Uri.parse(ref), true)
         else -> openLink(ref)
     } }; val histNav = if (DeviceUi.isTv(this)) null else navPickFn
-        if (!JoyFlutterHistory.open(this, page0, histOpen, histNav)) HistRails.show(this, Ui(this, th), th, histOpen, histNav, page0) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
+        HistRails.show(this, Ui(this, th), th, histOpen, histNav, page0) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
     private fun tvToLauncher(show: String) {
         try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", show)); finish() }
         catch (_: Throwable) { showTabFn(0) }

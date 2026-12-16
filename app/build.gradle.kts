@@ -72,7 +72,6 @@ android {
 }
 dependencies {
 
-    implementation("com.tttt.joyflutter:flutter_release:1.0")   // صفحات Flutter (joy_flutter)
     implementation(project(":clint"))   // (v1941) المتصفح + مدير التحميل
     implementation(project(":sharedutils"))   // (v885) أنواع أب MainUIData (DataChangeBase…)
     implementation(project(":mediaserviceinterfaces"))   // (v885)
