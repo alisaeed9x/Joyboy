@@ -321,7 +321,7 @@ object ControllerPad {
                 val tv = TextView(act).apply {
                     text = label; textSize = fs; setTextColor(if (dashed) th.muted else th.text); gravity = Gravity.CENTER   // (v1316)
                     typeface = android.graphics.Typeface.DEFAULT_BOLD; includeFontPadding = false; maxLines = if (ic < 40) 2 else 1
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    layoutDirection = com.tttt.subtitler.I18n.pageDir
                 }
                 cd.addView(tv, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (ic < 40) dp(3) else dp(8) })
                 bind(cd, repeat, fire)
@@ -370,7 +370,7 @@ object ControllerPad {
             }
             fun tab(txt: String) = TextView(act).apply {
                 text = txt; textSize = 13.5f; gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD; maxLines = 1
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                layoutDirection = com.tttt.subtitler.I18n.pageDir
             }
             val tabTouch = tab("لوحة اللمس"); val tabDpad = tab("أزرار الاتجاهات")
             sw.addView(tabTouch, android.widget.LinearLayout.LayoutParams(0, -1, 1f))
@@ -561,7 +561,7 @@ object ControllerPad {
                 col.addView(P.info, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
                 // (v806) 6 أزرار في صف واحد: تحكم ترجمة · ترجمة ظاهرة/مخفية · العرض (ترجمة فقط…) · النسخ · إضافة ترجمة · الوضع البصري
                 run {
-                    val six = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; isBaselineAligned = false }
+                    val six = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isBaselineAligned = false }
                     val kids = ArrayList<View>()
                     (P.sub as? android.view.ViewGroup)?.let { g -> for (i in 0 until g.childCount) kids.add(g.getChildAt(i)); g.removeAllViews() }
                     val cells = ArrayList<View>(); cells.add(P.studio); cells.addAll(kids); cells.add(eyeB)
@@ -783,7 +783,7 @@ object RecentPicker {
             head.addView(close, LinearLayout.LayoutParams(dp(40), dp(40)))
             head.addView(TextView(act).apply {
                 text = "🕘 آخر المشغّل"; textSize = 19f; setTextColor(th.text); gravity = Gravity.CENTER   // (v1316)
-                typeface = android.graphics.Typeface.DEFAULT_BOLD; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                typeface = android.graphics.Typeface.DEFAULT_BOLD; layoutDirection = com.tttt.subtitler.I18n.pageDir
             }, LinearLayout.LayoutParams(0, -2, 1f))
             head.addView(View(act), LinearLayout.LayoutParams(dp(40), dp(40)))   // توازن مع ✕
             root.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -798,10 +798,10 @@ object RecentPicker {
                 }
                 box.addView(TextView(act).apply {
                     text = title; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, dp(7), 0, dp(7))
+                    layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, dp(7), 0, dp(7))
                     background = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dpf(12f); setColor(color) }
                 }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
-                val status = TextView(act).apply { textSize = 13f; setTextColor(0xFFB0BEC5.toInt()); gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(4), dp(10), dp(4), dp(10)) }
+                val status = TextView(act).apply { textSize = 13f; setTextColor(0xFFB0BEC5.toInt()); gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(dp(4), dp(10), dp(4), dp(10)) }
                 val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
                 list.addView(status, LinearLayout.LayoutParams(-1, -2))
                 val sv = ScrollView(act).apply { isFillViewport = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(list, FrameLayout.LayoutParams(-1, -2)) }
@@ -843,7 +843,7 @@ object RecentPicker {
 
             fun row(itm: Item, onTap: () -> Unit): View {
                 val r = LinearLayout(act).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                    orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                     background = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dpf(12f); setColor(MtGlass.pf(th.surface)) }   // (v1316)
                     setPadding(dp(6), dp(6), dp(8), dp(6))
                     setOnClickListener { Haptic.tap(this); try { onTap() } catch (e: Throwable) { LogStore.err("RecentPicker:tap", e) } }

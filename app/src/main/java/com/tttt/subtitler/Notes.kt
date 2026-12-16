@@ -74,7 +74,7 @@ object Notes {
     }
 
     fun render(a: Activity, ui: Ui, th: Theme, text: String): View {
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val secs = ArrayList<Sec>()
         var cur: Sec? = null
         for (raw in norm(text)) {   // (v1318)
@@ -93,16 +93,16 @@ object Notes {
         val named = secs.filter { it.items.isNotEmpty() }.map { if (it.name.isEmpty()) Sec(CHANGES_SEC).also { g -> g.items.addAll(it.items) } else it }
         val ordered = named.filter { it.name != CHANGES_SEC && !it.name.contains("ملاحظات") } + named.filter { it.name.contains("ملاحظات") } + named.filter { it.name == CHANGES_SEC }
         if (ordered.isEmpty()) return TextView(a).apply { this.text = "مفيش تفاصيل للمستخدم في النسخة دي."; textSize = 14f; setTextColor(th.muted); setPadding(0, ui.dp(10), 0, 0) }
-        val bar = FlowRow(a).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val body0 = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val bar = FlowRow(a).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val body0 = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val btns = ArrayList<LinearLayout>()
         fun showSec(s: Sec) {
             body0.removeAllViews()
             var n = 0
             for ((lab, body) in s.items) {
                 n++
-                val item = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                val top = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+                val item = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                val top = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
                 top.addView(ui.text("$n.", 14f, th.muted, true).apply { setPadding(0, 0, ui.dp(8), 0) })
                 if (lab.isNotEmpty()) top.addView(TextView(a).apply {
                     this.text = lab; textSize = 11.5f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD); includeFontPadding = false
@@ -120,7 +120,7 @@ object Notes {
             }
         }
         ordered.forEachIndexed { i, s ->
-            val btn = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(12), ui.dp(7), ui.dp(8), ui.dp(7)) }
+            val btn = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(12), ui.dp(7), ui.dp(8), ui.dp(7)) }
             btn.addView(ui.text(s.name, 14f, th.text, true).apply { setPadding(0, 0, ui.dp(8), 0) })
             btn.addView(TextView(a).apply {
                 this.text = s.items.size.toString(); textSize = 12f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD); includeFontPadding = false

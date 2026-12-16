@@ -102,7 +102,7 @@ object Design {
     /** (v1250) صفحة التصميم: التصاميم التلاتة + فاتح/داكن/تلقائي + لون مميّز للتصميم المختار. التغييرات بتتحفظ وبتتطبّق بزرار «تطبيق» أو بقفل الصفحة */
     fun pick(act: android.app.Activity) {
         val ui = Ui(act, Themes.current()); val th = ui.th
-        val root = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(6)); layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL }
+        val root = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(6)); layoutDirection = com.tttt.subtitler.I18n.pageDir }
         var dirty = false
         fun pill(t: String, on: Boolean, col: Int, click: () -> Unit): android.view.View = ui.text(t, 13f, if (on) 0xFFFFFFFF.toInt() else th.text, true).apply {
             gravity = android.view.Gravity.CENTER; setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9))
@@ -110,7 +110,7 @@ object Design {
             setOnClickListener { click() }
         }
         fun row(vararg v: android.view.View): android.widget.LinearLayout = android.widget.LinearLayout(act).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+            orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             for (x in v) addView(x, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         }
         fun build() {

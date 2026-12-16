@@ -77,7 +77,7 @@ object TvUpdate {
             }
         }
         return LinearLayout(a).apply {
-            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER
             setPadding(0, (10 * d).toInt(), 0, (6 * d).toInt())
             addView(box("الحالية", oldName, th.danger))
             addView(arrow, LinearLayout.LayoutParams((56 * d).toInt(), (40 * d).toInt()).apply { setMargins((6 * d).toInt(), 0, (6 * d).toInt(), 0) })
@@ -143,7 +143,7 @@ object TvUpdate {
             textSize = 16f
             setTextColor(Themes.byId(Cfg.str("theme", "mx")).text)
             LoadUi.set(this, "⏳ بتواصل مع الموبايل…")
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             val p = (16 * a.resources.displayMetrics.density).toInt(); setPadding(p, p, p, p)
         }
         // (v531) شريط تقدّم حقيقي تحت النسبة والميجات (قبل كده كان نص بس)
@@ -153,7 +153,7 @@ object TvUpdate {
             try { progressTintList = android.content.res.ColorStateList.valueOf(Themes.byId(Cfg.str("theme", "mx")).primary) } catch (_: Throwable) {}
         }
         val boxV = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             // (v680) من كذا لكذا: إصدار + رقم التحديث الحاليين على التلفزيون ← الجديدين اللي جايين من الموبايل
             try { addView(flowView(a, verLabel(LinkVer.name(a), LinkVer.code(a)), verLabel(o.vname, o.ver)), LinearLayout.LayoutParams(-1, -2).apply { setMargins((12 * dd).toInt(), (6 * dd).toInt(), (12 * dd).toInt(), 0) }) } catch (_: Throwable) {}
             addView(tv, LinearLayout.LayoutParams(-1, -2))
@@ -176,13 +176,13 @@ object TvUpdate {
                 if (finished) return
                 val big = try { TvFocus.onCtx(a) } catch (_: Throwable) { false }
                 val th = Themes.byId(Cfg.str("theme", "mx"))
-                val t = TextView(a).apply { text = "⬇ التحديث…"; textSize = if (big) 16f else 13f; setTextColor(th.text); gravity = Gravity.CENTER; maxLines = 1; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val t = TextView(a).apply { text = "⬇ التحديث…"; textSize = if (big) 16f else 13f; setTextColor(th.text); gravity = Gravity.CENTER; maxLines = 1; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 val b = android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
                     max = 1000; isIndeterminate = bar.isIndeterminate; progress = bar.progress
                     try { progressTintList = android.content.res.ColorStateList.valueOf(th.primary) } catch (_: Throwable) {}
                 }
                 val inner = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                     val ph = (14 * dd).toInt(); val pv = (7 * dd).toInt(); setPadding(ph, pv, ph, pv)
                     background = GradientDrawable().apply { setColor((th.card and 0x00FFFFFF) or 0xF2000000.toInt()); cornerRadius = 22 * dd; setStroke((1 * dd).toInt(), th.primary) }
                     addView(t, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
@@ -325,7 +325,7 @@ object TvLinkUi {
             val th = Themes.byId(Cfg.str("theme", "mx")); val ui = Ui(a, th)
             val code = TvLink.newCode()
             val col = LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8))
             }
             val addr = TvLink.address()

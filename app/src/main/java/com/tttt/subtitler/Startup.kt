@@ -19,7 +19,7 @@ object Startup {
                 if (!a.hasWindowFocus()) { v.postDelayed(this, 500L); return }   // فيه نافذة لسه مفتوحة
                 if (Cfg.str("fr_page", "") != "1") {
                     Cfg.put("fr_page", "1")
-                    try { Cfg.put("wn_seen", a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "") } catch (_: Throwable) {}
+                    try { val pi = a.packageManager.getPackageInfo(a.packageName, 0); if (pi.firstInstallTime == pi.lastUpdateTime) Cfg.put("wn_seen", pi.versionName ?: "") } catch (_: Throwable) {}
                     if (!DeviceUi.isTv(a) && !ready(a)) {
                         try { val th = Themes.current(); ModelCenterUi(a, Ui(a, th), th).show() } catch (e: Throwable) { LogStore.err("Startup:page", e) }
                         v.postDelayed(this, 700L); return
@@ -61,12 +61,6 @@ object Startup {
             redo.add(fonts)
             val fm = FontStore.missing(a)
             row(t("الخطوط الإضافية", "Extra fonts"), if (fm == 0) ok else no + " " + fm, fonts)
-            if (I18n.code() != "ar") {
-                val (done, all) = I18n.packProgress(a)
-                val f = { I18n.prefetch(a.applicationContext) }
-                redo.add(f)
-                row("English interface pack", "$done / $all", f)
-            }
             col.addView(ui.button(t("🔄 إعادة تحميل الكل", "🔄 Re-download all"), true) { for (f in redo) f(); paint() })
         }
         paint()

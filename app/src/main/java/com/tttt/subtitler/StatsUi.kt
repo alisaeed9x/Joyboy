@@ -15,7 +15,7 @@ class StatsUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun line(t: String) = ui.text(t, 13f, th.text).apply { setPadding(0, ui.dp(2), 0, ui.dp(2)) }
 
     fun show() {
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val d1 = Stats.range(1); val d7 = Stats.range(7); val d30 = Stats.range(30)
         col.addView(head("⏱ اللي اترجم"))
         col.addView(line("النهارده: ${mins(d1.sec)}   ·   آخر 7 أيام: ${mins(d7.sec)}   ·   آخر 30 يوم: ${mins(d30.sec)}"))

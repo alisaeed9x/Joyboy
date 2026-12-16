@@ -44,12 +44,12 @@ object UpdateSheet {
         val th = Themes.current()
         val ui = Ui(a, th)
         val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
         }
         val title = ui.text("⬆ آخر نسخة", 17f, th.text, true)
         val notes = ui.text("بنجيب التغييرات...", 13f, th.text)
-        val notesBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val notesBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         notesBox.addView(notes)
         col.addView(title)
         col.addView(notesBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
@@ -188,7 +188,7 @@ object UpdateSheet {
                         val th = Themes.current()
                         val ui = Ui(a, th)
                         val col = LinearLayout(a).apply {
-                            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
                         }
                         col.addView(ui.text("✨ إيه الجديد في $name", 17f, th.text, true))

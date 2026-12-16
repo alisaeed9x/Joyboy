@@ -34,7 +34,7 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
             return out
         }
         fun keyRows(title: String, src: EditText, label: String): LinearLayout {
-            val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
             var loading = false
             var addRowL: (String) -> Unit = {}
@@ -67,8 +67,8 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
                         override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
                     })
                 }
-                val wrap = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                val row = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+                val wrap = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
                 val del = IconTextView(act).apply { text = "✕"; textSize = 16f; setTextColor(th.muted); gravity = Gravity.CENTER; setPadding(ui.dp(12), 0, ui.dp(4), 0)
                     setOnClickListener { list.removeView(wrap); if (list.childCount == 0) addRowL(""); sync(); refreshDups() } }
                 row.addView(et, LinearLayout.LayoutParams(0, ui.dp(48), 1f)); row.addView(del)
@@ -138,7 +138,7 @@ class GemSettings(val act: Activity, val ui: Ui, val th: Theme) : EngineSettings
         // ===== (v149) اختبار سرعة رد الـ AI من الإعدادات — زي لوج الباتشات في المشغّل: كل مفتاح × كل موديل + زمن الرد والأسرع =====
         class SpRes(val keyNo: Int, val model: String, val ms: Long, val ok: Boolean, val note: String)
         val speedOut = ui.text("", 12f, th.text).apply {
-            typeface = android.graphics.Typeface.MONOSPACE; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            typeface = android.graphics.Typeface.MONOSPACE; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, th.border, 8); visibility = View.GONE
         }
         var speedWinner: String? = null

@@ -164,8 +164,8 @@ object TrWizard {
         val ui = Ui(act, th)
         val dlg = GDialog(act)
         val title = ui.text("", 17f, th.primary, true)
-        val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val foot = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val foot = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val hist = ArrayList<() -> Unit>()
         var viaModes = false   // (v360) الإعداد جه من الأوضاع المبسّطة (وإلا tr_mode_id بيتفضّى عشان الملخص ما يكدبش)
         val engineAtOpen = EngineRegistry.current().id   // (v1550) إصلاح ربط: تغيير المحرك جوه الشاشة مابيتحفظش غير بإتمام الاختيار
@@ -227,7 +227,7 @@ object TrWizard {
 
         fun opt(t: String, d: String, on: Boolean, f: () -> Unit) {
             val item = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(14), ui.dp(11), ui.dp(14), ui.dp(11))
                 background = ui.box(if (on) ((th.primary and 0x00FFFFFF) or 0x33000000) else th.surface, if (on) th.primary else th.border, 14)
             }
@@ -481,11 +481,11 @@ object TrWizard {
             val pr = probe[pk]
             val sub = sub0 + (if (probing.contains(pk)) "\n🧪 ⏳ بيجرّب…" else if (pr != null) "\n🧪 " + (if (pr.first) "✅ " else "❌ ") + pr.second else "")
             val item = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10)); background = ui.box(th.surface, th.border, 14)
                 alpha = if (locked) 0.6f else 1f
             }
-            val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+            val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
             head.addView(ui.text("$num $title", 12f, th.muted, true), LinearLayout.LayoutParams(0, -2, 1f))
             head.addView(ui.text("🧪", 14f, th.text).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(4)); setOnClickListener { runProbe(pk) } })
             head.addView(ui.text(if (locked) "🔒 $lock" else "تغيير ›", 12f, th.primary, true))
@@ -497,17 +497,17 @@ object TrWizard {
         }
 
         /** (v297) الكروت ① ② ③ جنب بعض في صف واحد (بالترتيب من اليمين للشمال) بدل ما كانت تحت بعض */
-        var cardsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        var cardsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun miniCard(num: String, title: String, value: String, sub0: String, lock: String, pk: String, f: () -> Unit) {
             val locked = lock.isNotEmpty()
             val pr = probe[pk]
             val sub = sub0 + (if (probing.contains(pk)) "\n🧪 ⏳" else if (pr != null) "\n🧪 " + (if (pr.first) "✅ " else "❌ ") + pr.second else "")
             val item = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)); background = ui.box(th.surface, th.border, 14)
                 alpha = if (locked) 0.6f else 1f
             }
-            val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+            val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
             head.addView(ui.text("$num $title", 12f, th.primary, true), LinearLayout.LayoutParams(0, -2, 1f))
             head.addView(ui.text("🧪", 13f, th.text).apply { setPadding(ui.dp(6), ui.dp(2), ui.dp(2), ui.dp(2)); setOnClickListener { runProbe(pk) } })
             item.addView(head)
@@ -538,15 +538,15 @@ object TrWizard {
             val auto = Cfg.str("tr_quota", "auto") == "auto"
             note("اختار بريست جاهز على حسب كوتا ${EngineRegistry.nm} عندك، أو اظبط الكروت بنفسك. عندك " + EngineRegistry.current().keys.count() + " مفتاح ${EngineRegistry.nm}.")
             // تقسيمة الكوتا
-            val seg = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val seg = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             seg.addView(pill("🔥 هاي كوتا", hi && !auto) { Cfg.put("tr_quota", "high"); lastQp = ""; stepHub() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
             seg.addView(pill("🪫 لو كوتا", !hi && !auto) { Cfg.put("tr_quota", "low"); lastQp = ""; stepHub() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
             seg.addView(pill("🔄 تلقائي" + if (auto) (if (hi) " (هاي)" else " (لو)") else "", auto) { Cfg.put("tr_quota", "auto"); lastQp = ""; stepHub() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
             body.addView(seg, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
             // البريستات
             val list = rankQp(qpresets(hi))   // (v287) مترتبة بالجاهزية
-            val hs = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val hs = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             for (q in list) row.addView(pill(q.label, q.id == lastQp) { applyQp(q) }, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
             hs.addView(row)
             body.addView(hs, LinearLayout.LayoutParams(-1, -2))
@@ -557,7 +557,7 @@ object TrWizard {
                 setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box((th.primary and 0x00FFFFFF) or 0x1A000000, th.border, 12)
             }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) })
             // الكروت
-            cardsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            cardsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             miniCard("①", "تفريغ", srcName(),
                 (if (tr == "none") "💸 كوتا ${EngineRegistry.nm} (تفريغ بس — أقل من الترجمة)" else "💸💸 كوتا ${EngineRegistry.nm} عالية (الصوت كله بيتبعت له)"), "", "1") { go { stepCardStt() } }
             miniCard("②", "ترجمة", trName(), if (tr == "none") "النص الأصلي بيظهر من غير ترجمة" else "مدمج مع ① — ${EngineRegistry.nm} بيسمع ويترجم في طلب واحد", "", "2") { go { stepCardTr() } }
@@ -617,7 +617,7 @@ object TrWizard {
         fun start() {
             val dm = act.resources.displayMetrics
             val root = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(12)); background = ui.box(th.card, th.border, 22)
             }
             root.addView(title, LinearLayout.LayoutParams(-1, -2))

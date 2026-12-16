@@ -11,7 +11,7 @@ import android.widget.TextView
 
 /** (v1038) «مركز التحميل»: كل التحميلات (فيديو · صوت · متصفح · نقل من/إلى التلفزيون) بتقدّمها وإيقاف/استكمال/إلغاء/إعادة. أدوات القص والصوت والـGIF والضغط والترجمة الثابتة وقايمة ترجمة الخلفية اتشالت من الصفحة دي (الترجمة في 📚 مكتبة الترجمات) */
 class TasksUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
-    val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
+    val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
     private val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16)) }
     private val taskList = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
     private val empty = ui.text("مفيش تحميلات لسه.\nأي تحميل (⬇) من المشغّل أو المتصفح أو التلفزيون بيظهر هنا، وتقدر توقّفه وتكمّله وتفتح الملف بعد ما يخلص.", 14f, th.muted).apply { gravity = Gravity.CENTER; setPadding(ui.dp(24), ui.dp(60), ui.dp(24), 0) }
@@ -25,7 +25,7 @@ class TasksUi(private val act: Activity, private val ui: Ui, private val th: The
 
     // (v1198) المهام + مركز التحميل = صفحة واحدة: طابور ترجمة الخلفية فوق التحميلات
     private val bgq = QueueUi(act, ui, th)
-    private val bgSec = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE }
+    private val bgSec = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE }
     private val sumTv = ui.text("", 12f, th.primary, true).apply { setPadding(ui.dp(16), 0, ui.dp(12), ui.dp(2)); visibility = View.GONE }
     private class Row(val card: LinearLayout, val title: TextView, val status: TextView, val bar: ProgressBar, val btns: LinearLayout)
     private val rows = HashMap<Int, Row>()
@@ -39,12 +39,12 @@ class TasksUi(private val act: Activity, private val ui: Ui, private val th: The
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
         // (v819) إجمالي السرعة + أزرار «الكل» + عدد مسارات التحميل (تحميل الملف الواحد بأكتر من اتصال زي IDM)
         root.addView(sumTv, LinearLayout.LayoutParams(-1, -2))
-        val bulk = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(2)) }
+        val bulk = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(2)) }
         act4(bulk, "⏸ وقّف الكل", true) { TaskCenter.pauseAll() }
         act4(bulk, "▶ كمّل الكل", true) { TaskCenter.resumeAll() }
         act4(bulk, "🔁 أعد الفاشل", true) { TaskCenter.retryFailed() }
         root.addView(bulk, LinearLayout.LayoutParams(-1, -2))
-        val connRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(16), ui.dp(2), ui.dp(12), ui.dp(2)) }
+        val connRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(16), ui.dp(2), ui.dp(12), ui.dp(2)) }
         connRow.addView(ui.text("🧵 مسارات التحميل", 12f, th.muted, true), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(8) })
         val cv = listOf("1", "2", "4", "6", "8")
         connRow.addView(ui.chips(cv, { Cfg.int("dl_conns", 4).coerceIn(1, 8).toString().let { if (it in cv) it else "4" } }) { n -> Cfg.put("dl_conns", n) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -96,7 +96,7 @@ class TasksUi(private val act: Activity, private val ui: Ui, private val th: The
         val bar = ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progressTintList = android.content.res.ColorStateList.valueOf(th.primary)
         }
-        val btns = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val btns = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         card.addView(title); card.addView(status); card.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(8))); card.addView(btns)
         return Row(card, title, status, bar, btns)
     }
@@ -123,7 +123,7 @@ class TasksUi(private val act: Activity, private val ui: Ui, private val th: The
         r.btns.orientation = LinearLayout.VERTICAL
         val live = t.state == 0 || t.state == 1 || t.state == 6
         val isPaused = t.state == 6 || (t.state == 1 && t.paused)
-        val four = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val four = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         // (v819) فاشلة/موقوفة (⏹) ← ▶ استكمال من الملف الجزئي · ✕ على الشغّالة = إلغاء ومسح الجزئي وتفضل «اتلغت» عشان تعيدها · على المنتهية = شيل
         val canResume = (t.state == 3 || t.state == 5) && t.workKeep != null
         act4(four, if (isPaused || canResume) "▶ استكمال" else "⏸ مؤقت", live || canResume) { if (canResume) TaskCenter.pause(t, false) else TaskCenter.pause(t, !isPaused) }
@@ -132,12 +132,12 @@ class TasksUi(private val act: Activity, private val ui: Ui, private val th: The
         act4(four, if (t.state == 3 || t.state == 5) "🔁 من الأول" else "🔁 إعادة", t.workKeep != null) { TaskCenter.retry(t) }
         r.btns.addView(four, LinearLayout.LayoutParams(-1, -2))
         if (playPart) {
-            val one = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val one = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             act4(one, "▶ شغّل اللي اتحمّل لحد دلوقتي", true) { openOut(t) }
             r.btns.addView(one, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2) })
         }
         if (t.state == 2) {
-            val two = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val two = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             if (t.outUri != null) { act4(two, "▶ فتح", true) { openOut(t) }; act4(two, "📤 مشاركة", true) { open(t, true) } }
             act4(two, "🗑 حذف", true) { TaskCenter.remove(t) }
             r.btns.addView(two, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2) })

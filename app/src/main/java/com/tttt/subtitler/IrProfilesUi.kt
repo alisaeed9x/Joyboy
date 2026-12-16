@@ -27,7 +27,7 @@ object IrProfilesUi {
         lateinit var list: LinearLayout
 
         fun open() {
-            val root = kit.vbox().apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(10)) }
+            val root = kit.vbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(10)) }
             val top = kit.hbox(Gravity.CENTER_VERTICAL)
             top.addView(kit.btn("→", IrUiKit.CARD2, 18f) { close() }, kit.lp(kit.dp(48), kit.dp(44)))
             top.addView(kit.text("📚 ريموتات IR المحفوظة", 17f, Color.WHITE, true).apply { setPadding(kit.dp(10), 0, kit.dp(10), 0) }, kit.lp(0, kit.dp(44), 1f))
@@ -62,7 +62,7 @@ object IrProfilesUi {
             val sub = kindLabel(p.kind) + " · " + p.brand + " · " + p.remote + (if (rem == null) " · ⚠ مش في القاعدة" else " · ${IrProfiles.keysOf(act, p).size} زرار") +
                 (if (isMain) " · 📶 مربوط بالتلفزيون" else "") + (if (p.remap.isNotEmpty() || p.custom.isNotEmpty()) " · معدّل" else "")
             c.addView(kit.text(sub, 11.5f, IrUiKit.MUTED))
-            val r = kit.hbox().apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val r = kit.hbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
             fun a(t: String, f: () -> Unit) = r.addView(kit.btn(t, IrUiKit.CARD2, 12f, f), kit.lpm(0, kit.dp(40), 2, 6, 2, 0, 1f))
             a(if (isTarget) "✓ مختار" else "اختيار") { IrProfiles.setTarget(act, if (isMain) "" else p.id); fill() }
             a("🎛 اختبار") { test(p) }
@@ -77,7 +77,7 @@ object IrProfilesUi {
         /** اختبار: نفس المعاينة الواقعية بأكواد البروفايل (بتشمل التعديلات اليدوية) */
         fun test(p: IrProfile) {
             val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-            val root = kit.vbox().apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(10)) }
+            val root = kit.vbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(10)) }
             root.addView(kit.btn("→ رجوع", IrUiKit.CARD2, 14f) { dlg.dismiss() }, kit.lp(-1, kit.dp(44)))
             root.addView(kit.text(p.name, 15f, Color.WHITE, true, Gravity.CENTER), kit.lpm(-1, -2, 0, 6, 0, 2))
             val info = kit.text("اضغط زرار لتجربته", 12f, IrUiKit.MUTED, false, Gravity.CENTER)

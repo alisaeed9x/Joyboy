@@ -97,7 +97,7 @@ object TvFolderCard {
 
         val row = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6))
         }
 
@@ -119,7 +119,7 @@ object TvFolderCard {
         // عمود النص: مسافة ثابتة من الناحيتين (ناحية الصورة وناحية الحافة) — ده اللي كان ناقص
         val col = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(14), 0, ui.dp(14), 0)
         }
         fun TextView.fit(maxL: Int) {

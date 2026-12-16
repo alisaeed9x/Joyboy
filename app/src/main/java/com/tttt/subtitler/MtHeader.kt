@@ -16,7 +16,7 @@ import android.widget.TextView
 object MtHeader {
     fun bar(act: Activity, ui: Ui, th: Theme, title: String, sub: String = "", onBack: (() -> Unit)? = null, right: View? = null): LinearLayout {
         val hd = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6))
         }
         if (onBack != null) {

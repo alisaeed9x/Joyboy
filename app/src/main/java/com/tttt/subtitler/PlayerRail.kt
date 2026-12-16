@@ -24,7 +24,7 @@ object PlayerRail {
     fun build(ui: Ui, showSee: Boolean, showChan: Boolean, onNext: () -> Unit, onChan: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {   // (v1883) + «فيديوهات من نفس القناة»
         val col = LinearLayout(ui.ctx).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             gravity = Gravity.START
         }
         // (v1851 — بطلب علي) بنفس شكل ومساحة أزرار المشغّل: أيقونة + نص، نفس الحجم والحدّ والحشو، وكلها بنفس العرض
@@ -32,7 +32,7 @@ object PlayerRail {
             gravity = Gravity.CENTER_VERTICAL or Gravity.START; includeFontPadding = false
             setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9))
             background = ui.box(0xCC242832.toInt(), 0x33FFFFFF, 20)
-            alpha = 0.96f; minWidth = ui.dp(132); layoutDirection = View.LAYOUT_DIRECTION_RTL
+            alpha = 0.96f; minWidth = ui.dp(132); layoutDirection = com.tttt.subtitler.I18n.pageDir
             // (v1853 — A14) على التلفزيون/الريموت: الكبسولة لازم تبقى قابلة للتركيز بالـD-pad وإلا تبان ومش تتضغط
             isFocusable = true
             setOnFocusChangeListener { v, has ->

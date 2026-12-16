@@ -74,7 +74,7 @@ class TvUpNext(private val act: Activity, private val host: FrameLayout, private
             }, LinearLayout.LayoutParams(w, ih))
             card.addView(TextView(act).apply {
                 text = v.title; textSize = 12f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
-                layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, dp(3), 0, 0)
+                layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, dp(3), 0, 0)
             }, LinearLayout.LayoutParams(w, -2))
             row.addView(card, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(3), 0, dp(3), 0) })
             cards.add(card)

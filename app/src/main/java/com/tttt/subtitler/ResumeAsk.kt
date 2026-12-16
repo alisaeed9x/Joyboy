@@ -70,7 +70,7 @@ object ResumeAsk {
             fun px(v: Int) = (v * dd).toInt()
             fun btn(label: String, main: Boolean, onClick: () -> Unit): TextView = TextView(a).apply {
                 text = label; textSize = if (big) 18f else 15f; gravity = Gravity.CENTER
-                isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                isFocusable = true; isClickable = true; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(px(16), px(if (big) 12 else 9), px(16), px(if (big) 12 else 9))
                 fun paint(f: Boolean) {
                     background = GradientDrawable().apply { cornerRadius = px(14).toFloat(); setColor(if (f || main) th.primary else th.card); setStroke(px(2), th.primary) }
@@ -83,7 +83,7 @@ object ResumeAsk {
             val bResume = btn("▶ كمّل من " + PlayerLogic.clock(posMs) + "  ($left)", true) { finish(true) }
             val bFresh = btn("⏮ من الأول", false) { finish(false) }
             val root = LinearLayout(a).apply {
-                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                 setPadding(px(10), px(8), px(10), px(8))
                 background = GradientDrawable().apply { cornerRadius = px(22).toFloat(); setColor(0xE6141414.toInt()); setStroke(px(1), th.primary) }
                 addView(bResume, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = px(8) })

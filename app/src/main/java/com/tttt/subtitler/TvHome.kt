@@ -290,7 +290,7 @@ class TvActivity : Activity() {
         glowDrawable = GradientDrawable().apply { gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = ui.dp(640).toFloat(); setGradientCenter(0.5f, 0.55f); colors = intArrayOf(0x00000000, 0x00000000) }
         rootF.addView(View(this).apply { background = glowDrawable; isFocusable = false; isClickable = false }, FrameLayout.LayoutParams(-1, -1))
         compactUi = resources.configuration.screenWidthDp < 720
-        val rootCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val rootCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         rootCol.addView(topBar(), LinearLayout.LayoutParams(-1, -2))
         val scroll = object : ScrollView(this) {
             // (v496) اللانشر بيحرّك الصفحة بنفسه بسلاسة (alignScroll) بدل القفز الافتراضي
@@ -298,7 +298,7 @@ class TvActivity : Activity() {
         }.apply { isVerticalScrollBarEnabled = false }
         scrollV = scroll
         content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             if (compactUi) setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(80)) else setPadding(ui.dp(34), ui.dp(2), ui.dp(34), ui.dp(80))
             clipChildren = false
         }
@@ -306,7 +306,7 @@ class TvActivity : Activity() {
         rootCol.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val rb0 = railBox
         val body: View = if (compactUi && rb0 != null) LinearLayout(this).apply {   // (v530) رجعت لشكل v525: كبسولة تابات فوق على الشاشة الواسعة، والريل الجانبي على الضيقة بس
-            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             addView(ScrollView(this@TvActivity).apply { isVerticalScrollBarEnabled = false; addView(rb0) }, LinearLayout.LayoutParams(ui.dp(if (compactUi) 62 else 76), -1))
             addView(rootCol, LinearLayout.LayoutParams(0, -1, 1f))
         } else rootCol
@@ -327,7 +327,7 @@ class TvActivity : Activity() {
             setPadding(ui.dp(64), ui.dp(36), ui.dp(64), ui.dp(32))
             background = GradientDrawable().apply { setColor(0x99000000.toInt()); cornerRadius = ui.dp(36).toFloat() }
         }
-        saverPray = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE; setPadding(0, 0, 0, ui.dp(14)) }
+        saverPray = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE; setPadding(0, 0, 0, ui.dp(14)) }
         saverCol.addView(saverPray, LinearLayout.LayoutParams(-2, -2))
         saverCol.addView(saverClock, LinearLayout.LayoutParams(-2, -2))
         saverCol.addView(saverDate, LinearLayout.LayoutParams(-2, -2))
@@ -560,13 +560,13 @@ class TvActivity : Activity() {
 
     private fun topBar(): View {
         val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             if (compactUi) setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(4)) else setPadding(ui.dp(32), ui.dp(18), ui.dp(32), ui.dp(8))
             clipChildren = false
         }
         // 1) كبسولة البحث (بتتوسّع لما التركيز يدخلها، ومعاها 🎤 و📱)
         val sb = TvOwnLinear(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(16), ui.dp(2), ui.dp(8), ui.dp(2)); background = capsuleBg(28)
         }
         searchBox = sb
@@ -593,7 +593,7 @@ class TvActivity : Activity() {
         // (v570) البحث الصوتي بقى زرار منفصل (كبسولة لوحده) جنب مربع البحث وظاهر دايمًا؛ زرار 📱 اتشال
         val mic = roundBtn("🎤", "بحث صوتي", 38) { startVoice { q -> et.setText(q); et.setSelection(et.text.length) } }
         val micWrap = LinearLayout(this).apply {
-            gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)); background = capsuleBg(30)
         }
         micWrap.addView(mic)
@@ -628,7 +628,7 @@ class TvActivity : Activity() {
         }
         // 3) كبسولة الأزرار الدائرية: إعدادات البرنامج · المزيد (الإعدادات/التطبيقات/المشغّل الافتراضي/إلغاء التثبيت…)
         val rb = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = capsuleBg(30)
         }
         rb.addView(roundBtn("🔧", "إعدادات البرنامج", 42) { guardPin { openMain("settings") } })
@@ -1028,7 +1028,7 @@ class TvActivity : Activity() {
     /** الخطوة 1: «دوس على الزرار» — بنستني أول زرار يتداس في الريموت (الأسهم/OK/رجوع بيشتغلوا عادي عشان تقدر تلغي) */
     private fun captureKey() {
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(22), ui.dp(18), ui.dp(22), ui.dp(16)); background = ui.box(th.card, th.border, 22)
         }
         root.addView(ui.text("🎮 دوس على زرار الريموت", 20f, th.primary, true))
@@ -1418,7 +1418,7 @@ class TvActivity : Activity() {
         // (v511) الاسم تحت الكارت دايمًا (كل الكروت). الفولدر: الاسم في نص الكارت دايمًا بخط كبير وتظليل على قد الاسم.
         // الفيديو: الاسم تحته دايمًا + نفس الاسم في نص الكارت المتركّز بس (بيختفي من اللي ماتركّزش).
         val cap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(10), ui.dp(9), ui.dp(10), 0)
         }
         if (!folder) cap.addView(ui.text(title, 13f, Color.WHITE, true).apply { maxLines = 2 })
@@ -1428,7 +1428,7 @@ class TvActivity : Activity() {
             val scrim = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0xB3000000.toInt(), 0xF2000000.toInt())) }
             t.inner.addView(scrim, FrameLayout.LayoutParams(-1, ui.dp(hDp * 64 / 100), Gravity.BOTTOM))
             val txt = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(11), 0, ui.dp(11), ui.dp(if (pct >= 0) 9 else 7))
             }
             val nameTv = ui.text(title, 13.5f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setShadowLayer(6f, 0f, 1f, Color.BLACK) }
@@ -1473,11 +1473,11 @@ class TvActivity : Activity() {
     private fun listRow(thumb: (ImageView) -> Unit, title: String, sub: String, onClick: () -> Unit, onLong: (() -> Unit)? = null): View {
         val t = TvTileView(this, 12)
         t.inner.setBackgroundColor(0x99000000.toInt())
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val iv = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(th.border) }
         row.addView(iv, LinearLayout.LayoutParams(ui.dp(128), ui.dp(72)).apply { setMargins(ui.dp(6), 0, ui.dp(6), 0) })
         thumb(iv)
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
         col.addView(ui.text(title, 17f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
         if (sub.isNotBlank()) col.addView(ui.text(sub, 12.5f, 0xFFB8C0D4.toInt()).apply { maxLines = 1; setPadding(0, ui.dp(3), 0, 0) })
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
@@ -1897,7 +1897,7 @@ class TvActivity : Activity() {
 
     private fun renderPrayer(body: LinearLayout, res: PrayerRes?) {
         body.removeAllViews()
-        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(10), 0, ui.dp(20)) }
+        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(10), 0, ui.dp(20)) }
         actions.addView(pill("🔄 حدّث الموقع") { showPrayer(true) })
         actions.addView(pill("📐 طريقة الحساب") { prayerMethodDialog() })
         actions.addView(pill("→ الرئيسية") { showHome() })
@@ -1914,7 +1914,7 @@ class TvActivity : Activity() {
         prayerNextAt = nextAt
         val nextAr = PRAY_NAMES.first { it.first == nextKey }.second
         val big = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(30), ui.dp(22), ui.dp(30), ui.dp(22)); background = ui.box(0x99000000.toInt(), 0x33FFFFFF, 24)
         }
         big.addView(ui.text("الصلاة الجاية: $nextAr", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
@@ -1988,7 +1988,7 @@ class TvActivity : Activity() {
         saverPray.addView(ui.text("🕌 متبقي على صلاة $nextAr", 22f, 0xFFE8EBF4.toInt(), true).apply { gravity = Gravity.CENTER })
         val cd = ui.text("--:--:--", 40f, 0xFFFFD27A.toInt(), true).apply { gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR; textDirection = View.TEXT_DIRECTION_LTR; setPadding(0, ui.dp(2), 0, ui.dp(8)) }
         saverPray.addView(cd); saverCdTv = cd
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for ((k, ar) in PRAY_NAMES) {
             val isNext = k == nextKey
             val colV = LinearLayout(this).apply {
@@ -2280,13 +2280,13 @@ class TvActivity : Activity() {
             "lg" to "LG webOS — كروت مميزات · دوك تطبيقات زجاجي",
             "tcl" to "TCL / Google TV — كبسولة تابات · هيرو بنقط · صور 16:9 · دواير",
             "xiaomi" to "Xiaomi — سايدبار بتسميات · حائط بوسترات · شبكة تطبيقات")
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
         fun gap(v: View) { col.addView(v, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(4)) }) }
         var curRow: View? = null
         for (sk in skins) {
             // (v681) معاينة مصغّرة لترتيب السكن جنب اسمه
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                 setPadding(ui.dp(8), ui.dp(8), ui.dp(10), ui.dp(8))
                 background = ui.box(if (sk.id == cur) (th.primary and 0x00FFFFFF) or 0x33000000 else th.surface, if (sk.id == cur) th.primary else th.border, 12)
                 isFocusable = true; isClickable = true
@@ -2325,7 +2325,7 @@ class TvActivity : Activity() {
         Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
 
     private fun hrow(items: List<View>): View {
-        val inner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
+        val inner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
         items.forEach { inner.addView(it) }
         return HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; clipChildren = false; clipToPadding = false; addView(inner) }
     }
@@ -2333,7 +2333,7 @@ class TvActivity : Activity() {
     private fun sectionTitle(t: String): View {
         val sp = t.indexOf(' ')
         val hasIcon = t.isNotEmpty() && t.codePointAt(0) >= 0x2190 && sp in 1..4
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(28), 0, ui.dp(6)) }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(28), 0, ui.dp(6)) }
         if (hasIcon) {
             val badge = FrameLayout(this).apply { background = ovalBg(0x26FFFFFF) }
             badge.addView(ui.text(t.substring(0, sp), 14f, fg).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
@@ -2343,7 +2343,7 @@ class TvActivity : Activity() {
         row.addView(ui.text(if (hasIcon) t.substring(sp + 1) else t, 22f, titleInk, true).apply { setShadowLayer(8f, 0f, 2f, Color.BLACK) })
         return row
     }
-    private fun host(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false }
+    private fun host(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
 
     /** (v690) صورة عنصر في «آخر المشغّلة»: من مكتبة الفحص لو موجود فيها؛ وإلا الصورة المحفوظة أو لقطة من الفيديو نفسه (الملفات اللي من برا المكتبة كانت بتفضل من غير صورة) */
     private fun recentThumb(r: Recent, iv: android.widget.ImageView, vi0: VideoItem? = null) {
@@ -2367,7 +2367,7 @@ class TvActivity : Activity() {
         val recs = recents().take(40)
         if (recs.isEmpty()) return
         val byUri = lastScan.associateBy { it.uri }
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
         head.addView(sectionTitle("🕘 آخر الفيديوهات المشغّلة"), LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(clearHistChip(), LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(10), ui.dp(22), ui.dp(10), 0) })
         hh.addView(head, LinearLayout.LayoutParams(-1, -2))
@@ -2403,7 +2403,7 @@ class TvActivity : Activity() {
     private fun gridInto(parent: LinearLayout, cards: List<View>, perRow: Int) {
         var k = 0
         while (k < cards.size) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
             for (c in cards.subList(k, minOf(k + perRow, cards.size))) row.addView(c)
             parent.addView(row, LinearLayout.LayoutParams(-1, -2))
             k += perRow
@@ -2571,7 +2571,7 @@ class TvActivity : Activity() {
 
     /** (v581) عنوان صف + زرار صغير جنبه (ترتيب / تحديث) */
     private fun titleWithBtn(t: String, btn: String, onClick: () -> Unit): LinearLayout {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
         row.addView(sectionTitle(t))
         row.addView(pill(btn) { onClick() }.apply { setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8)) },
             LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(14), ui.dp(24), ui.dp(6), 0) })
@@ -2634,7 +2634,7 @@ class TvActivity : Activity() {
         foldersHost = fh
         fh.removeAllViews()
         val label = if (kind == "sd") "الفلاشة" else if (kind == "all") "الفيديوهات" else "الذاكرة الداخلية"
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(4)) }
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(4)) }
         head.addView(pill("→ رجوع") { if (openFolder != null) closeFolder() else showHome(true, true) }.apply { setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9)); tag = "stor:back" })
         val et = EditText(this).apply {
             setText(storageQuery); setSingleLine(); textSize = 16f; setTextColor(th.text); setHintTextColor(th.muted)
@@ -2705,7 +2705,7 @@ class TvActivity : Activity() {
     private fun fillVideosPage(fh: LinearLayout, focus: Boolean) {
         foldersHost = fh
         fh.removeAllViews()
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(2)) }
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(2)) }
         head.addView(ui.text("🎬 الفيديوهات", 20f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(pill("⇅ ترتيب") { sortMenu(fh) }.apply { setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9)) })
         fh.addView(head, LinearLayout.LayoutParams(-1, -2))
@@ -2720,7 +2720,7 @@ class TvActivity : Activity() {
         val cards = groups.take(120).mapIndexed { i, f -> miniFolder(f, i == 0) }
         var k = 0
         while (k < cards.size) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false }
             for (j in 0 until perRow) {
                 val cc = cards.getOrNull(k + j)
                 if (cc != null) row.addView(cc, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
@@ -2918,7 +2918,7 @@ class TvActivity : Activity() {
         if (next.isEmpty()) { loadMoreYt(col); return }
         var i = 0
         while (i < next.size) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
             for (j in 0 until cols) {
                 val v = next.getOrNull(i + j)
                 val lp = LinearLayout.LayoutParams(0, if (v != null) -2 else 1, 1f).apply { setMargins(ui.dp(5), ui.dp(5), ui.dp(5), ui.dp(5)) }
@@ -2937,7 +2937,7 @@ class TvActivity : Activity() {
     private fun ytListItem(v: NpItem, col: LinearLayout, row: LinearLayout): View {
         val t = TvTileView(this, 12).styled(TvSkins.cur().tokens, th.primary)
         t.inner.background = GradientDrawable().apply { setColor((th.surface and 0x00FFFFFF) or 0xCC000000.toInt()); cornerRadius = ui.dp(12).toFloat(); setStroke(ui.dp(1), if (Theme.lum(th.bg) < 0.35f) 0x77FFFFFF else 0x66000000) }
-        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)) }
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)) }
         val box = FrameLayout(this).apply {
             setBackgroundColor(th.border); clipToOutline = true
             outlineProvider = object : android.view.ViewOutlineProvider() {

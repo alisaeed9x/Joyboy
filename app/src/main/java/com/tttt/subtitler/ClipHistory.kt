@@ -96,7 +96,7 @@ object ClipHistory {
     /** شاشة السجل: بحث · لمسة = انسخ تاني · ضغطة طويلة = احذف العنصر */
     fun show(act: Activity, ui: Ui, th: Theme) {
         val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
+        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
         val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
         val fmt = SimpleDateFormat("d/M/yyyy  hh:mm:ss a", Locale.US)
         var q = ""

@@ -23,7 +23,7 @@ import android.widget.TextView
  */
 class CareCleanUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
     private val pal = CarePalette.of(th)
-    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     private val h = Handler(Looper.getMainLooper())
     @Volatile private var cancel = false
     private var cacheC: List<CareClean.Cand>? = null
@@ -70,11 +70,11 @@ class CareCleanUi(private val act: Activity, private val ui: Ui, private val th:
             contentDescription = "تحديد " + c.file.name
             setOnCheckedChangeListener { _, on -> if (on) sel.add(c.file.path) else sel.remove(c.file.path); updateSummary() }
         }
-        val t = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val t = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         t.addView(ui.text(c.file.name, 12f, pal.text, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE })
         t.addView(ui.text((c.file.parent ?: "") + (if (c.cat != CareClean.CAT_EMPTY) "  ·  ${sz(c.size)}" else ""), 10f, pal.muted).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE })
         return LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             addView(cb); addView(t, LinearLayout.LayoutParams(0, -2, 1f))
             setOnClickListener { cb.isChecked = !cb.isChecked }
         }
@@ -109,7 +109,7 @@ class CareCleanUi(private val act: Activity, private val ui: Ui, private val th:
 
         // 1) كاش التطبيق
         val cc = cacheC
-        val cacheBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val cacheBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         cacheBox.addView(ui.text("🗂 كاش Joyboy القديم", 14f, pal.text, true))
         cacheBox.addView(ui.text(
             if (cc == null) "بحسب…" else if (cc.isEmpty()) "مفيش ملفات كاش أقدم من يوم."
@@ -120,7 +120,7 @@ class CareCleanUi(private val act: Activity, private val ui: Ui, private val th:
         add(box(cacheBox), 8)
 
         // 2) ملفات التخزين
-        val sb = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val sb = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         sb.addView(ui.text("💾 ملفات التخزين", 14f, pal.text, true))
         if (!hasAll()) {
             sb.addView(ui.text("فحص الملفات محتاج إذن «الوصول لكل الملفات» (الإذن معلن في التطبيق للمدير بتاع الملفات، وإنت اللي بتمنحه من إعدادات النظام). من غيره مقدرش أفحص غير كاش Joyboy.", 12f, pal.text), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })

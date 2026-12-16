@@ -86,8 +86,8 @@ object JoyboyBrowserBar {
                     .setPositiveButton("خروج") { _, _ -> ops.exit() }.setNegativeButton("لأ", null).show()
             }
         )
-        row.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        scroller.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        row.layoutDirection = com.tttt.subtitler.I18n.pageDir
+        scroller.layoutDirection = com.tttt.subtitler.I18n.pageDir
         scroller.post { scroller.fullScroll(View.FOCUS_RIGHT) }
         val iconV = ArrayList<android.widget.TextView>()
         val labelV = ArrayList<android.widget.TextView>()

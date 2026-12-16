@@ -27,7 +27,7 @@ object PromptsUi {
         val read: (String) -> String = { p -> raw(assetRoot + p) }   // (v1517) R1: جذر assets بيجي من المحرك المالك للمحرر
         var lang = Cfg.str("lang", "فصحى")
         var style = Cfg.str("style", "تلقائي")
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val dlg = ui.sheet(act, "📝 البرومبتات", listOf(box), false)
 
         fun collapsible(title: String, note: String, body: View): View {
@@ -53,7 +53,7 @@ object PromptsUi {
         fun row(e: PEntry): View {
             val mod = PromptStore.has(e.key)
             val r = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
                 background = ui.box(th.surface, if (mod) th.primary else th.border, 12)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) }

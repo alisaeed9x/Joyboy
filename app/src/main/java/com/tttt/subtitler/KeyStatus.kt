@@ -75,7 +75,7 @@ object KeyStatus {
     fun show(act: Activity, ui: Ui, th: Theme, onChange: (() -> Unit)? = null) {
         try { dlg?.dismiss() } catch (_: Throwable) {}
         val ks = keys()
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         box.addView(ui.text("الموديل: " + model(), 12.5f, th.muted).apply { setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(6)) })
         if (ks.isEmpty()) box.addView(ui.text("🔴 مفيش مفاتيح. ضيفها من خانات المفاتيح فوق.", 13.5f, th.text))
         for (i in ks.indices) {

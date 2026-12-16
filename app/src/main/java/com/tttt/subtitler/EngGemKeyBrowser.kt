@@ -45,7 +45,7 @@ fun Activity.showKeyBrowser(onKey: (String) -> Unit) {
     cm.addPrimaryClipChangedListener(listener)
 
     val bar = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+        orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(th.card); setPadding(ui.dp(10), ui.dp(6), ui.dp(6), ui.dp(6))
     }
     bar.addView(ui.text("🔑 اعمل المفتاح وانسخه — هلقطه وأحفظه لوحدي", 13f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))

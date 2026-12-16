@@ -988,12 +988,12 @@ open class PlayerActivity : Activity(), Host {
         Glass.unify(d)   // (v2002)
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(26), ui.dp(18), ui.dp(26), ui.dp(18)); background = ui.box(0xF2181B20.toInt(), 0x33FFFFFF, 20)
         }
         val engOk = ::engine.isInitialized && engineStarted
         val aiWhy = when { !engOk -> "ابدأ الترجمة الأول"; !caps().dialect -> "الوضع ده مفيهوش لهجات"; else -> "" }
-        val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER }
+        val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER }
         val bodyHolder = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false }
         val tabViews = ArrayList<TextView>()
         fun btn(t: String, sp: Float = 18f, on: Boolean = true, f: (TextView) -> Unit): TextView = TextView(this).apply {
@@ -1019,7 +1019,7 @@ open class PlayerActivity : Activity(), Host {
         }
 
         fun buildLook(): View {
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_HORIZONTAL }
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_HORIZONTAL }
             stepLine(col, { "🔤 حجم الترجمة: " + Cfg.int("sub_scale", 100) + "%" }, { tvSubScale(-10) }, { tvSubScale(10) })
             stepLine(col, { String.format("⏱ توقيت الترجمة: %+.2f ث", offsetMs / 1000.0) }, { tvSubShift(-250L) }, { tvSubShift(250L) })
             stepLine(col, {
@@ -1039,10 +1039,10 @@ open class PlayerActivity : Activity(), Host {
         }
 
         fun buildAi(): View {
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_HORIZONTAL }
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_HORIZONTAL }
             if (aiWhy.isNotEmpty()) { col.addView(note("⚠ $aiWhy"), LinearLayout.LayoutParams(-2, -2)) }
             val on = aiWhy.isEmpty()
-            fun flow() = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            fun flow() = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
             fun guard(f: () -> Unit): (TextView) -> Unit = { _ -> if (!on) say("✨ $aiWhy") else f() }
             // اللهجات: دوسة واحدة تحوّل
             val curL = Cfg.str("conv_dialect", "").ifBlank { "فصحى" }
@@ -1858,15 +1858,15 @@ open class PlayerActivity : Activity(), Host {
             val decor = window.decorView as? android.view.ViewGroup ?: return
             if (trPanel == null) {
                 val panel = android.widget.LinearLayout(this).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                     setBackgroundColor(0xF2141210.toInt()); setPadding(trDp(12), trDp(12), trDp(12), trDp(12)); elevation = trDp(12).toFloat()
                 }
-                val head = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val head = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 head.addView(android.widget.TextView(this).apply { text = "📜 نص الترجمة"; textSize = 15f; setTextColor(0xFFFFB340.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD) }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
                 head.addView(android.widget.TextView(this).apply { text = "✕"; textSize = 16f; setTextColor(0xFFFFFFFF.toInt()); setPadding(trDp(10), trDp(4), trDp(10), trDp(4)); setOnClickListener { trToggle() } })
                 panel.addView(head)
                 val sc = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false }
-                val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 sc.addView(box); panel.addView(sc, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
                 decor.addView(panel, android.widget.FrameLayout.LayoutParams(trDp(360), -1, Gravity.END))
                 trPanel = panel; trScroll = sc; trListBox = box
@@ -2360,7 +2360,7 @@ open class PlayerActivity : Activity(), Host {
         val u0 = url ?: return
         val hs = HashMap(hdr); val nm = dlName()
         val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2))
         }
         var toTv = false   // (v1484) «تحميل على التلفزيون»: بيظهر وهو متصل بتلفزيون (والمشغّل مش ريموت)
@@ -2962,7 +2962,7 @@ open class PlayerActivity : Activity(), Host {
             fun textRows(plug: EnginePlug): List<TrRow> = try { plug.textSettings.filter { plug.textVisible(it.key) }.map { ts ->
                 TrRow(ts.title, ts.hint, plug.textVal(ts.key).ifEmpty { ts.placeholder }, onClick = {
                     val dv = GDialog(this); dv.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-                    val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
+                    val bx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
                     bx.addView(ui.text(ts.title, 15f, th.primary, true))
                     val et = shField(ts.placeholder, plug.textVal(ts.key))
                     bx.addView(et, LinearLayout.LayoutParams(-1, -2))
@@ -3293,8 +3293,8 @@ open class PlayerActivity : Activity(), Host {
     /** صف الأزرار: [▶ ترجمة] (أحمر) قبل البداية — وبعد الضغط يختفي ويظهر مكانه [⏸ إيقاف مؤقت] [▶ إلغاء الإيقاف] */
     private fun makeTrRow(compact: Boolean): ViewGroup {
         // (v144) الشريط السفلي: صف بيلفّ لوحده (FlowRow) والعلامة جواه — مفيش عمود رأسي ولا عرض ثابت يخلي الأزرار تتقص أو الشريحة تعلق
-        val row: ViewGroup = if (compact) FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            else LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER }
+        val row: ViewGroup = if (compact) FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            else LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER }
         fun b(t: String, fill: Int, f: () -> Unit) = IconTextView(this).apply {
             text = t; textSize = if (compact) 12f else 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
             setPadding(ui.dp(if (compact) 10 else 8), 0, ui.dp(if (compact) 10 else 8), 0)
@@ -3373,7 +3373,7 @@ open class PlayerActivity : Activity(), Host {
             val cx = stopBtn(8)   // (v741) مربع أبيض مرسوم باليد جوه الأحمر (كان بيختفي)
             for ((_, tv) in chipSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
             // (v1097) T2: «ترجم/النسبة» و⚙ جوه حاوية واحدة — الصف بيلفّ (FlowRow) فمنع ⚙ إنه ينزل سطر لوحده لما نص الشريحة يطول وهي شغّالة
-            val chipGear = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val chipGear = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             for ((_, tv) in chipSet) chipGear.addView(tv, lp(-2))   // (v415) (v1532) زرار «ترجم» لكل محرك — واحد بس ظاهر
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 17f; chipGear.addView(gearB, sq())
             chipGear.addView(ccV, sq()); chipGear.addView(plusB, sq()); chipGear.addView(subB, sq())   // (v1137) (v1138) CC
@@ -3465,7 +3465,7 @@ open class PlayerActivity : Activity(), Host {
             paintQual()
             return row
         }
-        val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_HORIZONTAL }
+        val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_HORIZONTAL }
         wrap.addView(badge, LinearLayout.LayoutParams(-2, -2).apply { setMargins(0, ui.dp(2), 0, 0) })
         wrap.addView(row, LinearLayout.LayoutParams(-1, -2))
         paintQual()
@@ -3508,11 +3508,11 @@ open class PlayerActivity : Activity(), Host {
             selTv.text = "المختار: باتش ${sel + 1}  (${fmtMS(bl[sel.coerceIn(0, bl.size - 1)].start)})"
         }
         val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(10)); background = glassPanelBg(); elevation = ui.dp(10).toFloat()
             isClickable = true
         }
-        val head = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val head = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         head.addView(ui.text("🔄 ترجم باتش معين", 14f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(IconTextView(this).apply { text = "✕"; textSize = 18f; setTextColor(Color.WHITE); setPadding(ui.dp(10), ui.dp(2), ui.dp(4), ui.dp(2)); setOnClickListener { closeBatchPanel() } })
         col.addView(head)
@@ -3523,12 +3523,12 @@ open class PlayerActivity : Activity(), Host {
         col.addView(kb)
         col.addView(shBtn("🔁 ترجم من الأول خالص", SH_BLUE) { startFresh(redoKeep) }, LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) })
         col.addView(ui.text("📍 دوس على الباتش يوديك له، وبعدين اختار ابدأ", 11f, th.muted))
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         var curRow: View? = null
         for (b in bl) {
             val i = b.idx
             val row = LinearLayout(this).apply {
-                layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7))
+                layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7))
                 addView(IconTextView(this@PlayerActivity).apply { text = "📍"; textSize = 16f; setPadding(0, 0, ui.dp(8), 0) })
                 addView(ui.text("باتش ${i + 1} · ${fmtMS(b.start)}–${fmtMS(b.end)} ${b.mark}" + (if (b.count > 0) " · ${b.count} جملة" else "") + (if (i == curC) "  ◀ هنا" else ""), 12f, th.text, i == curC), LinearLayout.LayoutParams(0, -2, 1f))
                 setOnClickListener { sel = i; try { player.seekTo((engine.chunkStartSec(i) * 1000).toLong()) } catch (e: Exception) { LogStore.err("Main:985", e) }; paint() }
@@ -3603,20 +3603,20 @@ open class PlayerActivity : Activity(), Host {
         return v
     }
     private fun shHead(title: String, sub: String = ""): View = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(6))
         addView(ui.text(title, 14f, Color.WHITE, true))
         if (sub.isNotBlank()) addView(ui.text(sub, 11.5f, 0xFF9AA0A6.toInt()).apply { setPadding(0, ui.dp(2), 0, 0) })
     }
     private fun shSection(t: String): View = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         addView(View(this@PlayerActivity).apply { setBackgroundColor(0x22FFFFFF) }, LinearLayout.LayoutParams(-1, 1).apply { setMargins(ui.dp(8), ui.dp(8), ui.dp(8), 0) })
         addView(ui.text(t, 11.5f, 0xFF9AA0A6.toInt(), true).apply { setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(2)) })
     }
     private fun shNote(t: String, warn: Boolean = false): View = ui.text((if (warn) "⚠ " else "") + t, 11f, if (warn) 0xFFFFB74D.toInt() else 0xFF9AA0A6.toInt()).apply { setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(4)) }
     /** صف: العنوان يمين، القيمة الحالية (اختياري) وسهم ‹ شمال */
     private fun shRow(title: String, value: String = "", chev: Boolean = false, warn: Boolean = false, f: () -> Unit): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(0x14FFFFFF, 0x22FFFFFF, 12)
         addView(ui.text(title, 13.5f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
         if (value.isNotBlank()) addView(ui.text(value, 12f, if (warn) 0xFFFFB74D.toInt() else 0xFF9AA0A6.toInt()).apply { setPadding(ui.dp(8), 0, 0, 0) })
@@ -3631,7 +3631,7 @@ open class PlayerActivity : Activity(), Host {
         tvRing(this)
     }
     private fun shDuo(a: View, b: View): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         val lp = { LinearLayout.LayoutParams(0, ui.dp(46), 1f).apply { setMargins(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) } }
         addView(a, lp()); addView(b, lp())
         layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -3643,11 +3643,11 @@ open class PlayerActivity : Activity(), Host {
         tvRing(this)
     }
     private fun shChipLp() = ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) }
-    private fun shFlow() = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private fun shFlow() = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
     /** بيعرض الشيت فوق/تحت الزرار حسب المساحة (مكان واحد لكل القوايم). onDismiss بيتنادى بالنافذة عشان صاحبها يفضّي مرجعه */
     // (v999 ملاحظة 5) footer = صف ثابت برّه السكرول (زي صف «طبّق» في اللهجة والأسلوب) — بيتقاس وبيتخصم من الارتفاع المتاح؛ null = زي الأول بالظبط
     private fun showSheet(anchor: View, col: LinearLayout, maxDp: Int, tag: String, footer: View? = null, onDismiss: (android.widget.PopupWindow) -> Unit): android.widget.PopupWindow {
-        col.orientation = LinearLayout.VERTICAL; col.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        col.orientation = LinearLayout.VERTICAL; col.layoutDirection = com.tttt.subtitler.I18n.pageDir
         col.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
         // (v999 ملاحظة 5) مع فوتر: الخلفية على الحاوية الخارجية بس (لو فضلت على العمود كمان هيبقى فيه خط فاصل + استدارة في نص النافذة)
         if (footer == null) col.background = glassPanelBg()
@@ -3669,7 +3669,7 @@ open class PlayerActivity : Activity(), Host {
         } else {
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                layoutDirection = com.tttt.subtitler.I18n.pageDir
                 background = glassPanelBg()
                 addView(scroll, LinearLayout.LayoutParams(-1, (popH - footH).coerceAtLeast(ui.dp(40))))
                 addView(footer, LinearLayout.LayoutParams(-1, -2))
@@ -3693,7 +3693,7 @@ open class PlayerActivity : Activity(), Host {
         Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)); background = glassPanelBg()
         }
         var done = false
@@ -3721,7 +3721,7 @@ open class PlayerActivity : Activity(), Host {
         }
     private fun shField(hint: String, value: String): android.widget.EditText = android.widget.EditText(this).apply {
         this.hint = hint; setText(value); setSingleLine(true); textSize = 13f
-        setTextColor(Color.WHITE); setHintTextColor(0xFF7F8790.toInt()); layoutDirection = View.LAYOUT_DIRECTION_RTL
+        setTextColor(Color.WHITE); setHintTextColor(0xFF7F8790.toInt()); layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(0x1AFFFFFF, 0x33FFFFFF, 10)
         layoutParams = LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(ui.dp(4), ui.dp(3), ui.dp(4), ui.dp(3)) }
         tvRing(this)   // (v749)
@@ -4433,15 +4433,15 @@ open class PlayerActivity : Activity(), Host {
         if (miniLog != null) { closeMiniLog(); return }
         val tv = IconTextView(this).apply {
             setTextColor(Color.WHITE); textSize = 11f; typeface = android.graphics.Typeface.MONOSPACE
-            setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)); layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)); layoutDirection = com.tttt.subtitler.I18n.pageDir
             text = batchStyled().ifBlank { "مفيش باتشات لسه — دوس ▶ ترجمة" }
         }
         miniLogTv = tv
         val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; isClickable = true
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isClickable = true
             background = ui.box(0xEE101418.toInt(), 0x33FFFFFF, 12)
         }
-        val head = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(4), ui.dp(2)) }
+        val head = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(4), ui.dp(2)) }
         head.addView(ui.text("📋 الباتشات — بيترجم دلوقتي", 12f, th.primary, true), LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(IconTextView(this).apply { text = "✕"; textSize = 16f; setTextColor(Color.WHITE); setPadding(ui.dp(10), ui.dp(2), ui.dp(8), ui.dp(2)); setOnClickListener { closeMiniLog() } })
         col.addView(head)
@@ -4665,7 +4665,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v469) B3: لوحة السرعة الكاملة — منزلق 0.25×–3× + أزرار جاهزة */
     fun speedPanel() {
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(12)) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(12)) }
         val lbl = ui.text("⏩ " + PlayerLogic.speedLabel(speed), 16f, th.primary, true).apply { gravity = Gravity.CENTER }
         col.addView(lbl, LinearLayout.LayoutParams(-1, -2))
         val sb = SeekBar(this).apply { layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR;
@@ -4677,7 +4677,7 @@ open class PlayerActivity : Activity(), Host {
             })
         }
         col.addView(sb, LinearLayout.LayoutParams(-1, -2))
-        val row = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for (p in PlayerLogic.speeds) {   // (v1882 — طلب علي) نفس القايمة: ٠٫٢٥ · ٠٫٥ · ١ · ١٫٥ · ٢ · ٣
             row.addView(ui.fsBtn(PlayerLogic.speedLabel(p)) { _ -> setSpeedFull(p); sb.progress = (p * 100 - 25).toInt().coerceIn(0, 275); lbl.text = "⏩ " + PlayerLogic.speedLabel(speed) }.apply { minimumWidth = ui.dp(58) }, ViewGroup.MarginLayoutParams(-2, ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         }
@@ -6232,7 +6232,7 @@ open class PlayerActivity : Activity(), Host {
             rcPmList("📑 فصول الفيديو (${chapters.size})", chapters.map { c -> ("⏱ " + PlayerLogic.clock(c.ms) + "  ·  " + c.title) to { try { player.seekTo(c.ms); player.play() } catch (_: Throwable) {}; Unit } })
             return
         }
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
         var dlg: android.app.Dialog? = null
         for (c in chapters) {
             col.addView(ui.fsBtn("⏱ " + PlayerLogic.clock(c.ms) + "  ·  " + c.title) { _ -> dlg?.dismiss(); try { player.seekTo(c.ms); player.play() } catch (_: Throwable) {} }.apply { minimumWidth = ui.dp(220) })
@@ -6281,7 +6281,7 @@ open class PlayerActivity : Activity(), Host {
         nextUpGo = go; nextUpAt = System.currentTimeMillis() + delayMs
         val card = nextUpCard ?: run {
             val c = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10)); background = ui.box(0xE61A1C22.toInt(), 0x33FFFFFF, 14); alpha = REST_A
                 val t1 = ui.text("", 13f, Color.WHITE, true); nextUpTitleV = t1; addView(t1)
                 val t2 = ui.text("", 11f, 0xFFE6D8C5.toInt()); nextUpCountV = t2; addView(t2)
@@ -6472,7 +6472,7 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v469) B6+B7: استوديو الترجمة — لوحة كاملة بمعاينة حية: حجم/لون/عتامة/هالة/موضع/خط/وضع مزدوج، وكلها بتتحفظ في Cfg */
     fun subStudio() {
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(12)) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(12)) }
         fun lbl(t: String) = ui.text(t, 12f, th.muted).apply { setPadding(0, ui.dp(9), 0, ui.dp(2)) }
         fun apply() { restyleFn(); curIdx = -2 }
         val prev = ui.text("الترجمة بالعربي — معاينة حية", 15f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)); background = ui.box(0xFF000000.toInt(), 0x33FFFFFF, 10) }
@@ -6492,7 +6492,7 @@ open class PlayerActivity : Activity(), Host {
             }) }
         col.addView(sizeSb, LinearLayout.LayoutParams(-1, -2))
         col.addView(lbl("🎨 لون النص الموحّد (أو سيبه لألوان المتحدثين)"))
-        val colorRow = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val colorRow = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val palette = listOf("#FFFFFF" to "أبيض", "#FFE600" to "أصفر", "#FF9F1C" to "برتقالي", "#00CFFF" to "سماوي", "#AEE2FF" to "أزرق فاتح", "#FBC9E0" to "وردي", "#CE93D8" to "بنفسجي", "#FFAB91" to "مرجاني")
         for ((hex, name) in palette) {
             val chip = ui.text("   ", 14f, Color.WHITE).apply {
@@ -6528,14 +6528,14 @@ open class PlayerActivity : Activity(), Host {
             }) }
         col.addView(posSb, LinearLayout.LayoutParams(-1, -2))
         col.addView(lbl("🔤 نوع الخط ونمطه"))
-        val fontRow = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val fontRow = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for (f in SubStyle.fonts.take(10)) fontRow.addView(ui.fsBtn(f.label) { _ -> Cfg.put("sub_font", f.id); apply(); say("🔤 الخط: " + f.label) }, ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         col.addView(fontRow, LinearLayout.LayoutParams(-1, -2))
-        val styleRow = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val styleRow = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for ((sid, sname) in SubStyle.fontStyles) styleRow.addView(ui.fsBtn(sname) { _ -> Cfg.put("sub_fontstyle", sid); apply() }, ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         col.addView(styleRow, LinearLayout.LayoutParams(-1, -2))
         col.addView(lbl("💬 الترجمة المزدوجة (الأصلي + الترجمة معًا)"))
-        val dualRow = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val dualRow = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for ((did, dname) in listOf(0 to "فردي", 1 to "مزدوج: ترجمة فوق", 4 to "مزدوج: أصلي فوق", 3 to "الأصلي فقط")) dualRow.addView(ui.fsBtn((if (Cfg.int("sub_dual", 0) == did) "✓ " else "") + dname) { _ -> Cfg.put("sub_dual", did.toString()); apply(); say("💬 وضع الترجمة: " + dname) }, ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         col.addView(dualRow, LinearLayout.LayoutParams(-1, -2))
         paintPrev()
@@ -6701,7 +6701,7 @@ open class PlayerActivity : Activity(), Host {
         if (!intent.getBooleanExtra("browserhdrs", false)) hdr["Referer"]?.let { r0 -> if (hdr.keys.none { it.equals("Origin", true) } && !r0.contains("youtube.com", true) && !r0.contains("youtu.be", true)) Sniff.originOf(r0)?.let { o0 -> hdr["Origin"] = o0 } }   // (v1923) مايكتبش فوق Origin الملتقط
         intent.getStringExtra("cookie")?.takeIf { it.isNotEmpty() }?.let { hdr["Cookie"] = it }
 
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(th.bg); layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(th.bg); layoutDirection = com.tttt.subtitler.I18n.pageDir }
         ytPageRef = page   // (v1161)
         val videoBox = FrameLayout(this).apply { background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = ui.dp(14).toFloat() }; clipToOutline = true; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         videoBoxRef = videoBox
@@ -6715,7 +6715,7 @@ open class PlayerActivity : Activity(), Host {
         videoBox.addView(sv, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         // (v1845 — بطلب علي) خلفية الترجمة المترجمة بقت blur حقيقي للفيديو اللي وراها افتراضيًا (كانت لون سادة لحد ما حد يفتح الاستوديو ويحرّك السلايدر)
         if (Cfg.str("sub_blur_default2", "") != "1") { if (Cfg.str("sub_blur", "").isEmpty()) Cfg.put("sub_blur", "8"); Cfg.put("sub_blur_default2", "1") }   // (v1851 — B8) الترحيل مابيلمسش قيمة ظبطها المستخدم بنفسه
-        sub = SubtitleView(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; style = SubStyle.load { k, d -> Cfg.str(k, d) } }
+        sub = SubtitleView(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; style = SubStyle.load { k, d -> Cfg.str(k, d) } }
         val subLp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = ui.dp(12) }
         visOv = VisualOverlay(this); videoBox.addView(visOv, FrameLayout.LayoutParams(-1, -1))
         visOv.area = { if (sv.width > 0 && sv.height > 0) android.graphics.RectF(sv.left.toFloat(), sv.top.toFloat(), sv.right.toFloat(), sv.bottom.toFloat()) else android.graphics.RectF(0f, 0f, videoBox.width.toFloat(), videoBox.height.toFloat()) }
@@ -6726,7 +6726,7 @@ open class PlayerActivity : Activity(), Host {
         videoBox.addView(st, FrameLayout.LayoutParams(-2, -2, Gravity.TOP))
         soundTv = IconTextView(this).apply {
             setTextColor(0xFFE8EAED.toInt()); textSize = 13f; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.ITALIC)
-            gravity = Gravity.CENTER; maxLines = 2; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER; maxLines = 2; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(4)); background = ui.box(0x99000000.toInt(), 0x00000000, 14); visibility = View.GONE
         }
         // طبقة إيماءات شفافة فوق الفيديو والترجمة وتحت كل الأزرار (لازم تتضاف قبل درج اللوج وزرار 👁 وإلا بتبلع لمسهم)
@@ -6740,7 +6740,7 @@ open class PlayerActivity : Activity(), Host {
         batchTv = IconTextView(this).apply {
             setTextColor(Color.WHITE); textSize = 10f; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4))
             background = GradientDrawable().apply { setColor(0x99000000.toInt()); cornerRadius = ui.dp(8).toFloat() }
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; typeface = android.graphics.Typeface.MONOSPACE
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; typeface = android.graphics.Typeface.MONOSPACE
             setOnClickListener { toggleLog() }
         }
         // درج اللوج: اللوج + لسان صغير في نص حافته. الضغط على اللسان بيدخّل اللوج أقصى الشمال ويفرده تاني
@@ -6804,7 +6804,7 @@ open class PlayerActivity : Activity(), Host {
         // (v213) شريط حالة الوضع البصري: تحت شريط الباتش الفاشل (probDrawer) ومكان الكلام اللي كان بيظهر إشعارات. بيظهر بس والوضع البصري شغّال
         visBar = IconTextView(this).apply {
             setTextColor(0xFFE8EAED.toInt()); textSize = 10f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(ui.dp(8), ui.dp(3), ui.dp(8), ui.dp(3)); layoutDirection = View.LAYOUT_DIRECTION_RTL; alpha = 0.85f
+            setPadding(ui.dp(8), ui.dp(3), ui.dp(8), ui.dp(3)); layoutDirection = com.tttt.subtitler.I18n.pageDir; alpha = 0.85f
             background = GradientDrawable().apply { setColor(0x99000000.toInt()); cornerRadius = ui.dp(8).toFloat() }
             maxWidth = ui.dp(230); visibility = View.GONE
         }
@@ -6922,7 +6922,7 @@ open class PlayerActivity : Activity(), Host {
         fun after(keep: Boolean) { if (!keep) dismissPop(); showChrome(); if (popup != null) h.removeCallbacks(hideChrome) }
         fun pk(t: String, f: (TextView) -> Unit): TextView = ui.fsBtn(t) { v -> f(v); after(true) }.apply { minimumWidth = ui.dp(150); if (DeviceUi.isRemote(this@PlayerActivity)) { isFocusable = true; tvRing(this) } }   // (v803) أزرار قايمة النص قابلة للتركيز بالريموت
         fun pd(t: String, f: (TextView) -> Unit): TextView = ui.fsBtn(t) { v -> f(v); after(false) }.apply { minimumWidth = ui.dp(150); isFocusable = true; tvRing(this) }
-        fun gCol() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)); background = glassPanelBg() }
+        fun gCol() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)); background = glassPanelBg() }
         val gText = gCol(); val gAi = gCol(); val gTool = gCol()
         // الأزرار العلوية في صف واحد بس (في الرأسي الصف بيتسحب أفقيًا لو الأزرار أكتر من العرض بدل ما تنزل لسطر تاني)
         // الترتيب من اليمين: CC ← احتواء ← القائمة ← الجمل ← النص ← لهجة ← أدوات (كل زرار بيتضاف على يسار اللي قبله)
@@ -7102,7 +7102,7 @@ open class PlayerActivity : Activity(), Host {
         gSub.addView(pk("⏱ تأخير +0.25") { setOff(250) })   // (v468) خطوة ربع ثانية
         // (v1375 — بطلب علي) لوحة ⏱ بقت تقديم/تأخير والعداد بس — أزرار حلقة A-B وشريط التزامن اتشالت من هنا
         // (v103) قايمة ☰ = قايمة منسدلة صغيرة فيها بس الأزرار اللي مش موجودة في المشغّل نفسه
-        val toolMenuSlot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val toolMenuSlot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         gTool.addView(toolMenuSlot, LinearLayout.LayoutParams(-1, -2))   // (v1886) مكان صف الأدوات الصغيرة جوّه ☰ (بيتملّى بعد ما الأزرار تتبني)
         gTool.addView(pd("📤 تصدير SRT") { doExport() })
         if (Design.isNew()) gTool.addView(pd("🎧 ابعت الصوت كله (ملف واحد)") { shareFullAudio() })
@@ -7220,7 +7220,7 @@ open class PlayerActivity : Activity(), Host {
             val dlg = android.app.Dialog(this)
             Glass.unify(dlg)   // (v2002)
             dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
             box.addView(ui.button("✕ إغلاق") { dlg.dismiss() }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(8), ui.dp(12), 0) })
             box.addView(tu.root, LinearLayout.LayoutParams(-1, 0, 1f))
             dlg.setContentView(box)
@@ -7289,7 +7289,7 @@ open class PlayerActivity : Activity(), Host {
         timeRow.addView(fsDu, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
         // صف تحت (فوق شريط الوقت، فوق القفل): A− A+ | ⏱ توقيت | ترجمة (إيقاف/استئناف + اللغة). بيلفّ لسطر تاني لو الشاشة ضيقة
         // الصف ده بيبدأ من اليمين: شريحة الترجمة بس (حجم الترجمة والتوقيت اتنقلوا لزرار Aa فوق)
-        val auxRow = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val auxRow = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         auxRow.addView(makeTrRow(true))
         val lgIcon = trLgB   // (v224) هيتحطوا جنب 🗣 في الشريط السفلي
         if (!Design.isNew()) fsBar.addView(auxRow, LinearLayout.LayoutParams(-1, -2))
@@ -7323,7 +7323,7 @@ open class PlayerActivity : Activity(), Host {
         toolRow.addView(toolR, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
         // (v1886 — سكرين شوت علي) صف أدوات واحد بس فوق شريط التقدّم: صف الأدوات الصغيرة (⏱ · 📝 · 🔁 · 💬 · 🧑 · A±)
         // كان بياخد صف كامل فوق صف الترجمة (CC · ⚙ · ترجم) فبيزقّ الاتنين على سطر الترجمة. بقى جوّه قائمة ☰ — نفس الأزرار بنفس الربط.
-        val toolRowHolder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) }
+        val toolRowHolder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) }
         toolRowHolder.addView(toolRow, LinearLayout.LayoutParams(-1, ui.dp(36)))
         try { toolMenuSlot.addView(toolRowHolder, LinearLayout.LayoutParams(-1, -2)) } catch (_: Throwable) {}
         // (v90) شمال: 🔓 ✨ 🧰 جنب بعض · النص: ⏮ ⏯ ⏭ كبار وموزّعين على عرض الشريط · يمين: 🔄(لاندسكيب/بورتريت) ⧉ ⛶ (⛶ على الحافة)
@@ -7972,7 +7972,7 @@ open class PlayerActivity : Activity(), Host {
             override fun getView(i: Int, cv: View?, parent: ViewGroup): View {
                 if (i >= list.size) {   // (v226) جمل الوضع البصري: شريط أزرق
                     val ve = visList[i - list.size]
-                    val vrow = LinearLayout(this@PlayerActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
+                    val vrow = LinearLayout(this@PlayerActivity).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
                     val vbar = View(this@PlayerActivity).apply { setBackgroundColor(JT.CHAMP.toInt()) }
                     val vcol = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                     vcol.addView(ui.text("👁 " + PlayerLogic.clock((ve.start * 1000).toLong()), 10f, th.muted))
@@ -7982,7 +7982,7 @@ open class PlayerActivity : Activity(), Host {
                     return vrow
                 }
                 val q = list[i]
-                val row = LinearLayout(this@PlayerActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
+                val row = LinearLayout(this@PlayerActivity).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
                 val bar = View(this@PlayerActivity).apply { setBackgroundColor(0x55FFFFFF) }   // (v1199) من غير لون الجنس
                 val col = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                 col.addView(ui.text(PlayerLogic.clock((q.start * 1000).toLong()), 10f, th.muted))
@@ -8004,10 +8004,10 @@ open class PlayerActivity : Activity(), Host {
             setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7)); background = ui.box(th.surface, th.border, 8)
             setOnClickListener { copySentences() }
         }
-        val sentCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = LinearLayout.LayoutParams(-1, -1) }
+        val sentCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = LinearLayout.LayoutParams(-1, -1) }
         sentCol.addView(copyChip, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(6) })
         // (v469) B8: صف بحث داخل النص (يقفز ويسييك لتالي جملة مطابقة) + مفتاح المتابعة التلقائية للجملة الحالية
-        val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val searchEt = android.widget.EditText(this).apply { hint = "🔎 ابحث في النص…"; setSingleLine(true); textSize = 13f; setTextColor(th.text); setHintTextColor(th.muted); setPadding(ui.dp(10), 0, ui.dp(10), 0); background = ui.box(th.surface, th.border, 8) }
         searchRow.addView(searchEt, LinearLayout.LayoutParams(0, ui.dp(40), 1f))
         searchRow.addView(ui.button("🔎 التالي") { sentSearch(searchEt.text.toString()) }, LinearLayout.LayoutParams(-2, ui.dp(40)).apply { marginStart = ui.dp(6) })
@@ -8017,7 +8017,7 @@ open class PlayerActivity : Activity(), Host {
         sentCol.addView(listView, LinearLayout.LayoutParams(-1, 0, 1f))
         sentDlg = ui.sheet(this, "📝 الجمل", listOf<View>(sentCol), true, frac = 0.5f)
         sentDlg.setOnShowListener { updVis(); adapter.notifyDataSetChanged() }
-        val logCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = LinearLayout.LayoutParams(-1, -1) }
+        val logCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = LinearLayout.LayoutParams(-1, -1) }
         fun logChip(t: String, f: () -> Unit) = IconTextView(this).apply {
             text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; minHeight = ui.dp(44); setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 8)
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6); topMargin = ui.dp(4) }; setOnClickListener { f() }
@@ -8049,7 +8049,7 @@ open class PlayerActivity : Activity(), Host {
                 setOnClickListener { logShow(1); logCopy() }
             }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), ui.dp(4), ui.dp(8), 0) })
         }
-        val logRow = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(4)) }
+        val logRow = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(4)) }
         logRow.addView(logChip("📋 نسخ اللي ظاهر") { logCopy() }); logRow.addView(logChip("🎙 صوتي") { logShow(0) }); logRow.addView(logChip("👁 بصري") { logShow(3) })
         logRow.addView(logChip("🕘 الجلسة اللي فاتت") { logShow(1) }); logRow.addView(logChip("💥 آخر كراش") { logShow(2) })
         logRow.addView(logChip("📄 اللوج العام") { logShow(4) })   // (v1962) بطلب علي: اللوج العام يتقرا من هنا مباشرة
@@ -8064,11 +8064,11 @@ open class PlayerActivity : Activity(), Host {
         mem = ui.memRow()
 
         // (v103) القايمة الجانبية اتشالت: ☰ بقت قايمة منسدلة (gTool)
-        val extrasCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(20)) }
+        val extrasCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(2), 0, ui.dp(20)) }
         extrasCol.addView(ctl.root)
         extrasCol.addView(makeTrRow(false), LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(16), ui.dp(8), ui.dp(16), 0) })
         val pRow = LinearLayout(this).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             addView(ui.button("🔄 إعادة ترجمة") { batchDialog() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(4) })
             addView(ui.button("🌙 ترجمة بالخلفية") { translateInBackground() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(4) })
         }
@@ -9261,7 +9261,7 @@ open class PlayerActivity : Activity(), Host {
         if (charsDlg?.isShowing == true) { charsDlg?.dismiss(); return }
         if (!::engine.isInitialized) { Notice.show(this, "المحرك لسه بيحمّل — جرّب كمان لحظة", 2300L); return }
         val eng = engine
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val d = ui.sheet(this, "🧑 الشخصيات", listOf<View>(col), false, onClose = { charsDlg = null })
         charsDlg = d
         var busy = false
@@ -9272,7 +9272,7 @@ open class PlayerActivity : Activity(), Host {
             for (c in list) {
                 val f = c.gender == "female"
                 val row = LinearLayout(this).apply {
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                    layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                     setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9)); background = ui.box(th.surface, th.border, 10)
                 }
                 row.addView(ui.text(c.name, 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -10390,7 +10390,7 @@ open class PlayerActivity : Activity(), Host {
         noticePop?.let { if (it.isShowing) { it.dismiss(); noticePop = null; return } }
         val dm = resources.displayMetrics
         val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(2)); background = ui.box(0x99141418.toInt(), 0x22FFFFFF, 12)
         }
         val items = NoticeLog.list()
@@ -10939,11 +10939,11 @@ open class PlayerActivity : Activity(), Host {
             return
         }
         val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)); background = glassPanelBg()
         }
         // (v134) الشكل بقى صفوف أفقية: اللهجات جنب بعض · تحتها الأسلوب والشدة · تحتها أزرار التطبيق (كانت عمود طويل)
-        fun flow() = FlowRow(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        fun flow() = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun cLp() = ViewGroup.MarginLayoutParams(-2, ui.dp(34)).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) }
         fun lbl(t: String) = ui.text(t, 11f, 0xFF9AA0A6.toInt()).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), 0, ui.dp(4), 0) }
         col.addView(shHead("🌐 اللهجة والأسلوب", "اللهجة بتتطبّق على الباتشات الجاية"))
@@ -11053,7 +11053,7 @@ open class PlayerActivity : Activity(), Host {
         }
         val changed = diffs.count { it.kind == 0 }; val onlyA = diffs.count { it.kind == 1 }; val onlyB = diffs.count { it.kind == 2 }
         LogStore.add("🔀 مقارنة «" + na + "» و«" + nb + "»: " + changed + " متغيّرة · " + onlyA + " في الأولى بس · " + onlyB + " في التانية بس · " + same + " متطابقة")
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun line(t: String, sz: Float, c: Int, bold: Boolean = false) = ui.text(t, sz, c, bold).apply { setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4)) }
         col.addView(line("الأولى: " + na, 13f, th.muted))
         col.addView(line("التانية: " + nb, 13f, th.muted))
@@ -11106,7 +11106,7 @@ open class PlayerActivity : Activity(), Host {
 
     fun versionsDialog() {
         val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
         box.addView(ui.text("🗂 ترجمات الفيديو (نسخ محفوظة في الجلسة)", 16f, th.primary, true))
         box.addView(ui.noHint())
         box.addView(ui.button("💾 احفظ النسخة الحالية") { engine.saveVersion("نسخة " + fmtMs(player.currentPosition).substring(3)); d.dismiss(); versionsDialog() })
@@ -11123,7 +11123,7 @@ open class PlayerActivity : Activity(), Host {
 
     fun sfTranslationsDialog(anchor: View) {
         val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
         box.addView(ui.text("📝 ترجمات الفيديو", 16f, th.primary, true))
         box.addView(ui.noHint())
         val u = uri?.toString() ?: ""
@@ -11185,7 +11185,7 @@ open class PlayerActivity : Activity(), Host {
         engine.recap(player.currentPosition / 1000.0, { m -> runOnUiThread { giShowFn(m) } }) { txt ->
             runOnUiThread {
                 val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-                val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
+                val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
                 box.addView(ui.text("📜 ذكّرني بالأحداث", 16f, th.primary, true))
                 box.addView(ui.text(txt, 14f, th.text).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)); setTextIsSelectable(true) })
                 box.addView(ui.button("تمام") { d.dismiss() })
@@ -11281,8 +11281,8 @@ open class PlayerActivity : Activity(), Host {
     fun visualDialog() {
         val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
 
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 18) }
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val title = ui.text("👁 الوضع البصري", 15f, th.primary, true)
         fun chip(t: String, f: () -> Unit) = IconTextView(this).apply {
             text = t; textSize = 12.5f; gravity = Gravity.CENTER; setTextColor(th.text); minHeight = ui.dp(34)
@@ -11314,7 +11314,7 @@ open class PlayerActivity : Activity(), Host {
             override fun getItemId(i: Int) = i.toLong()
             override fun getView(i: Int, cv: View?, parent: ViewGroup): View {
                 val ve = visList[i]
-                val row = LinearLayout(this@PlayerActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
+                val row = LinearLayout(this@PlayerActivity).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
                 val bar = View(this@PlayerActivity).apply { setBackgroundColor(JT.CHAMP.toInt()) }
                 val col = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                 col.addView(ui.text("⏱ " + PlayerLogic.clock((ve.start * 1000).toLong()), 10f, th.muted))
@@ -11355,7 +11355,7 @@ open class PlayerActivity : Activity(), Host {
     /** القايمة الكبيرة القديمة (إعادة من الأول / من مكان التشغيل / لقطة / سجل / مسح) — بتتفتح من «⋯» جوه اللوحة الصغيرة */
     fun visualOptionsDialog() {
         val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
         box.addView(ui.text("👁 الوضع البصري", 17f, th.primary, true))
         box.addView(ui.noHint())
 
@@ -11391,7 +11391,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v206) سجل الوضع البصري: جدول الترجمات (من→إلى) + أحداث الظهور/التمديد/الرجوع/الاختفاء، مع نسخ */
     fun visualLogDialog() {
         val d = GDialog(this); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 18) }
         box.addView(ui.text("📜 سجل الوضع البصري", 17f, th.primary, true))
         val body = "🗺 الترجمات (" + visual.count + "):\n" + visual.tableText() + "\n\n🧬 الأحداث:\n" + visual.eventsText()
         box.addView(ui.text(body, 12f, th.text))

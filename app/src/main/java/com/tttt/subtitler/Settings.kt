@@ -91,10 +91,10 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val dm = act.resources.displayMetrics
         root = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12)); background = ui.box(th.card, th.border, 18)
         }
-        val head = LinearLayout(act).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, 0, 0, ui.dp(6)) }
+        val head = LinearLayout(act).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, 0, 0, ui.dp(6)) }
         backTv = IconTextView(act).apply {
             text = "→"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(th.primary); visibility = View.GONE
             setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10)); background = ui.box(th.surface, th.border, 20)
@@ -107,7 +107,7 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         head.addView(IconTextView(act).apply { text = "✕"; textSize = 18f; setTextColor(th.muted); setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); setOnClickListener { embedClose?.invoke() ?: dialog.dismiss() } })
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
         // (v1014) 🔎 بحث في كل الإعدادات (مطابقة مرنة: تشكيل/همزات/ال/غلطات إملائية بسيطة/مرادفات)
-        searchPage = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        searchPage = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val sEt = ui.input("🔎 ابحث عن أي إعداد…  (مثلًا: مشغل · صوت · بطارية)", "")
         searchEt = sEt
         sEt.addTextChangedListener(object : android.text.TextWatcher {
@@ -125,14 +125,14 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         if (preview != null) { previewBox.addView(preview); previewBox.visibility = View.GONE; root.addView(previewBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) }) }
 
         // صفحة القايمة الرئيسية
-        listPage.apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        listPage.apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         // (v370) الأقسام صفوف على طريقة MX Player (أيقونة · عنوان · وصف) بدل المربعات — نفس الشكل في الصفحة الكاملة وفي الدايلوج
         var lastGroup = ""
         tabs.forEachIndexed { i, t ->
             if (t.group.isNotBlank() && t.group != lastGroup) {
                 lastGroup = t.group
                 if (tabs.map { it.group }.distinct().size > 1 && tabs.count { x -> x.group == t.group } > 1) {   // (v454) عنوان المجموعة بشريط لون جنبه · (v459) مجموعة من قسم واحد مالهاش عنوان (كان بيكرر اسم القسم نفسه)
-                    val hd = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(16), ui.dp(6), ui.dp(4)) }
+                    val hd = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(16), ui.dp(6), ui.dp(4)) }
                     hd.addView(View(act).apply { background = ui.box(th.primary, th.primary, 3) }, LinearLayout.LayoutParams(ui.dp(4), ui.dp(16)).apply { marginEnd = ui.dp(8) })
                     hd.addView(ui.text(t.group, 13.5f, th.primary, true), LinearLayout.LayoutParams(0, -2, 1f))
                     listPage.addView(hd, LinearLayout.LayoutParams(-1, -2))
@@ -140,7 +140,7 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
                 }
             }
             val row = LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(12), ui.dp(if (tvMode) 15 else 12), ui.dp(12), ui.dp(if (tvMode) 15 else 12)); background = ui.box(th.surface, th.border, 16)
                 Glass.pressable(this)
                 setOnClickListener { directEntry = false; select(i) }
@@ -151,7 +151,7 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
                 text = iconOf(t.label); textSize = 20f; gravity = Gravity.CENTER
                 background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor((th.primary and 0x00FFFFFF) or (0x26 shl 24)) }
             }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
-            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             col.addView(ui.text(nameOf(t.label), if (tvMode) 17f else 15.5f, th.text, true))
             // (v927) وصف القسم اتشال (نص شارح)
             row.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(6) })
@@ -160,14 +160,14 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
             listPage.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(4)) })
         }
 
-        val frame = LinearLayout(act).apply { orientation = if (split) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val frame = LinearLayout(act).apply { orientation = if (split) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         frameV = frame
         frame.addView(listPage, if (split) LinearLayout.LayoutParams(ui.dp(if (tvMode) 360 else 300), -2) else LinearLayout.LayoutParams(-1, -2))
-        bodyCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        bodyCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         splitHint = ui.text("👈 اختار قسم من القايمة", 14f, th.muted).apply { setPadding(ui.dp(16), ui.dp(24), ui.dp(16), ui.dp(24)) }
         if (split) bodyCol.addView(splitHint)
         tabs.forEach { t ->
-            val b = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE }
+            val b = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE }
             bodies.add(b); bodyCol.addView(b, LinearLayout.LayoutParams(-1, -2))
         }
         frame.addView(bodyCol, if (split) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-1, -2))
@@ -629,7 +629,7 @@ object AdvRows {
                 }
             }
             out.add(LinearLayout(ui.ctx).apply {
-                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = android.view.Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = android.view.Gravity.CENTER_VERTICAL
                 addView(rowV, LinearLayout.LayoutParams(0, -2, 1f)); addView(pin, LinearLayout.LayoutParams(-2, -2))
             })
         }

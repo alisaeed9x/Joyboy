@@ -160,7 +160,7 @@ object PlayerPad {
             fun label(t: String, sp: Float, col: Int = Color.WHITE, bold: Boolean = true): TextView = IconTextView(act).apply {
                 text = t; textSize = sp; setTextColor(col); gravity = Gravity.CENTER; includeFontPadding = false
                 if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                layoutDirection = com.tttt.subtitler.I18n.pageDir
             }
             fun btn(t: String, sp: Float = 14f, fill: Int = cCard, stroke: Int = cLine, tap: (TextView) -> Unit): TextView = label(t, sp, if (Theme.lum(fill) > 0.55) 0xFF1A1A1A.toInt() else Color.WHITE).apply {   // (v1327) لون النص على قدر لون الزرار
                 background = bg(fill, stroke, 14f); setPadding(dp(6), dp(8), dp(6), dp(8)); isClickable = true
@@ -236,7 +236,7 @@ object PlayerPad {
                 Glass.unify(sd)   // (v2002)
                 sd.requestWindowFeature(Window.FEATURE_NO_TITLE)
                 val panel = LinearLayout(act).apply {
-                    orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                     setPadding(dp(16), dp(14), dp(16), dp(20))
                     background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(MtGlass.pf(th.card), MtGlass.pf(th.surface))).apply {
                         shape = GradientDrawable.RECTANGLE
@@ -246,7 +246,7 @@ object PlayerPad {
                 }
                 panel.addView(View(act).apply { background = pill(MtGlass.ps(th.border), 3f) }, lp(dp(42), dp(5)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12) })
                 panel.addView(label(title, 18f, th.text), lp(-1, -2).apply { bottomMargin = dp(2) })
-                val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 // (v999 ملاحظة 5) السكرول بار بقى ظاهر عشان المستخدم يعرف إن فيه أزرار تحت (زي «▶ ترجم» و«🔁 طبّق…»)
                 val scroll = MaxHeightScroll(act, (dm.heightPixels * 0.72f).toInt()).apply { isVerticalScrollBarEnabled = true; addView(body) }
                 panel.addView(scroll, lp(-1, -2))
@@ -275,7 +275,7 @@ object PlayerPad {
                 var row: LinearLayout? = null
                 labels.forEachIndexed { i, l ->
                     if (i % per == 0) {
-                        row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                        row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                         body.addView(row, lp(-1, -2).apply { topMargin = dp(8) })
                     }
                     val on = isOn(l)
@@ -292,7 +292,7 @@ object PlayerPad {
                 body.addView(btn(t, 15f) { tap() }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }, lp(-1, dp(52)).apply { topMargin = dp(8) })
             }
             fun grp(body: LinearLayout, t: String) {
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
                 row.addView(View(act).apply { background = pill(cOnLine) }, lp(dp(4), dp(14)))
                 row.addView(label(t, 12.5f, cDim).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, lp(0, -2, 1f).apply { marginStart = dp(8) })
                 body.addView(row, lp(-1, -2).apply { topMargin = dp(14) })
@@ -307,11 +307,11 @@ object PlayerPad {
                 val raw = if (logSrc == 0) LinkSession.logLines().joinToString("\n") else LogStore.lastLines(LogStore.currentText(), 400)
                 val lines = raw.lines().filter { it.isNotBlank() && (!logDiag || it.contains("🔬") || it.contains("Player:tick") || it.contains("⚠") || it.contains("❌")) }.takeLast(150)
                 val txt = lines.joinToString("\n")
-                val r1 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val r1 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 r1.addView(btn("📺 التلفزيون", 14f, if (logSrc == 0) cOn else cCard, if (logSrc == 0) cOnLine else cLine) { logSrc = 0; redo() }, lp(0, dp(46), 1f).apply { marginEnd = dp(4) })
                 r1.addView(btn("📱 الموبايل", 14f, if (logSrc == 1) cOn else cCard, if (logSrc == 1) cOnLine else cLine) { logSrc = 1; redo() }, lp(0, dp(46), 1f).apply { marginStart = dp(4) })
                 body.addView(r1, lp(-1, -2).apply { topMargin = dp(10) })
-                val r2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val r2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 r2.addView(btn("🔬 تشخيص بس", 13f, if (logDiag) cOn else cCard, if (logDiag) cOnLine else cLine) { logDiag = !logDiag; redo() }, lp(0, dp(46), 1f).apply { marginEnd = dp(4) })
                 r2.addView(btn("🔄 تحديث", 13f) { redo() }, lp(0, dp(46), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                 r2.addView(btn("📋 نسخ", 13f) {
@@ -520,7 +520,7 @@ object PlayerPad {
                 seekRow("📏 حجم الخط", 140, s0.optInt("scale", 100) - 60, { p -> (p + 60).toString() + "%" }) { p -> pvScale = p + 60; paintPv(); cfgSet("sub_scale", (p + 60).toString()) }
                 grp(body, "🎨 لون النص")
                 val pal = kotlin.collections.listOf("#FFFFFF" to "أبيض", "#FFE600" to "أصفر", "#FF9F1C" to "برتقالي", "#00CFFF" to "سماوي", "#AEE2FF" to "أزرق فاتح", "#FBC9E0" to "وردي", "#CE93D8" to "بنفسجي", "#FFAB91" to "مرجاني")
-                val prow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val prow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 for ((hex, nm) in pal) prow.addView(btn("", 12f, Color.parseColor(hex), 0x66FFFFFF) { pvCol = Color.parseColor(hex); paintPv(); cfgSet("sub_uni_color", hex); note("🎨 " + nm) }, lp(0, dp(40), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
                 body.addView(prow, lp(-1, -2).apply { topMargin = dp(6) })
                 opt(body, "🎭 ألوان المتحدثين (بدل لون موحّد)") { pvCol = Color.WHITE; paintPv(); cfgSet("sub_uni_on", "0"); note("🎭 ألوان المتحدثين") }
@@ -551,7 +551,7 @@ object PlayerPad {
                 infoCard(body, "كل نسخة ترجمة اتحفظت (سوفت صب · ${st.optString("ms_eng", "").ifBlank { EngineRegistry.nm }} · جوجل …). «👁 اعرض» بيطبّقها على الفيديو، و«ترجم» بيطبّقها وبعدين يترجم بالمحرك اللي تختاره.")
                 if (vs.isEmpty()) infoCard(body, "مفيش نسخ محفوظة لسه — بتتحفظ لوحدها قبل أي ترجمة أو تبديل (مثلًا «قبل ترجمة جوجل»).", 0xFFFFD9A0.toInt(), 0xFF3A2A14.toInt(), 0xFF8A6A2A.toInt())
                 for ((i, v) in vs.withIndex()) {
-                    val rowBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; background = bg(cCard, if (i == appliedVer) cOnLine else cLine, 14f); setPadding(dp(10), dp(6), dp(6), dp(6)) }
+                    val rowBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; background = bg(cCard, if (i == appliedVer) cOnLine else cLine, 14f); setPadding(dp(10), dp(6), dp(6), dp(6)) }
                     val nm = (i + 1).toString() + ". " + v.name + (if (v.dialect.isNotBlank()) " · " + v.dialect else "") + "\n" + v.count + " جملة" + (if (i == appliedVer) "  ✓ المعروضة" else "")
                     rowBox.addView(label(nm, 13f, 0xFFFFFFFF.toInt(), false).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, lp(0, -2, 1f))
                     rowBox.addView(btn("👁 اعرض", 12f) { applyVer(i); note("👁 اتعرضت: " + v.name); redo() }, lp(dp(78), dp(44)).apply { marginStart = dp(6) })
@@ -593,8 +593,8 @@ object PlayerPad {
                 val mode = eoMode ?: t2.optInt("mode", 1)
                 val tx = mode == 0
                 val audio = t2.optBoolean("audio", true)
-                val wrap = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-                val panel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; background = bg(cCard, cOnLine, 16f); setPadding(dp(6), dp(6), dp(6), dp(10)) }
+                val wrap = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                val panel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = bg(cCard, cOnLine, 16f); setPadding(dp(6), dp(6), dp(6), dp(10)) }
                 if (audio && t2.optBoolean("spdOn", false)) {
                     grp(panel, "السرعة")
                     val sp = eoSpd ?: t2.optInt("spd", 1); val sn = kotlin.collections.listOf("سريع", "متوازن", "دقيق")
@@ -624,7 +624,7 @@ object PlayerPad {
                 }
                 val kok = t2.optBoolean("kok", true)
                 panel.addView(label(if (kok) "المفاتيح: ✅ " + t2.optString("ksum", "") else "⚠ مفيش مفتاح للمحرك ده — ضيفه من 🔑 المفاتيح على التلفزيون", 12.5f, if (kok) cDim else 0xFFFFB74D.toInt(), false), lp(-1, -2).apply { topMargin = dp(10) })
-                val cards = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val cards = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 t2.optJSONArray("engs")?.let { ea -> for (i in 0 until ea.length()) {
                     val e = ea.getJSONObject(i); val id = e.optString("id"); val on = id == sel
                     cards.addView(btn(e.optString("n"), 13f, if (on) cOn else cCard, if (on) cOnLine else cLine) { if (!on) { eoSel = id; eoMode = null; eoSpd = null; eoDia = null; eoMdl = null; mset("eng:$id") } }, lp(-1, dp(44)).apply { topMargin = dp(4) })
@@ -632,7 +632,7 @@ object PlayerPad {
                 wrap.addView(panel, lp(0, -2, 1f))
                 wrap.addView(cards, lp(dp(104), -2).apply { marginStart = dp(6) })
                 body.addView(wrap, lp(-1, -2).apply { topMargin = dp(8) })
-                val br = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val br = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 br.addView(btn("ابدأ الترجمة", 15f, JT.SURF3.toInt(), JT.CREAM.toInt()) { go("mset:begin"); close() }, lp(0, dp(48), 2f).apply { marginEnd = dp(4) })
                 br.addView(btn("إغلاق", 14f) { close() }, lp(0, dp(48), 1f))
                 body.addView(br, lp(-1, -2).apply { topMargin = dp(10) })
@@ -665,7 +665,7 @@ object PlayerPad {
             val netTop = label("", 10.5f, cDim, false).apply { gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false }   // (v810) عدّاد النت: استهلاك الفيديو الشغّال (التلفزيون + الموبايل) والنهارده
             val netLine = label("", 11f, cDim, false).apply { maxLines = 3; setPadding(dp(8), dp(2), dp(8), dp(2)) }   // (v759) بدل كبسولة 🌐 النت: عدّاد استهلاك نت الترجمة (التلفزيون + الموبايل)
             val capMode = cap("🎧") { go("ytmode") }
-            val capRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER }
+            val capRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER }
             capRow.addView(capVis, lp(-2, dp(34)).apply { marginStart = dp(3); marginEnd = dp(3) })
             capRow.addView(capMode, lp(-2, dp(34)).apply { marginStart = dp(3); marginEnd = dp(3) })
 
@@ -674,7 +674,7 @@ object PlayerPad {
             val dualTop = btn("🔀\nالعرض", 11.5f) { sheetDual() }
             val verB = btn("🗂\nالنسخ", 11.5f) { sheetVersions() }
             val addTrB = btn("➕\nإضافة ترجمة", 11.5f, JT.SURF3.toInt(), JT.CHAMP.toInt()) { sheetSubFile() }
-            val subRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val subRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             for (b0 in listOf(ccTop, dualTop, verB, addTrB)) { b0.setPadding(dp(2), dp(4), dp(2), dp(4)); subRow.addView(b0, lp(0, if (embedInto != null) dp(48) else dp(62), 1f).apply { marginStart = dp(2); marginEnd = dp(2) }) }
 
             // ── السرعة · اللهجة وإعدادات الترجمة ──
@@ -684,7 +684,7 @@ object PlayerPad {
             quick.addView(aiB, lp(0, dp(52), 1f))   // (v712) السرعة فوق جنب 🕘 — شلت المكرر هنا
 
             // ── تابات الإعدادات: 🔤 نص · ⏱ تزامن · 🗣 ذكاء · 🧰 أدوات ──
-            fun newBody(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE }
+            fun newBody(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE }
             fun stepRow(body: LinearLayout, minus: () -> Unit, plus: () -> Unit): TextView {
                 val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; background = bg(cCard, cLine, 16f) }
                 val v = label("", 13f, th.text).apply { maxLines = 1 }
@@ -698,7 +698,7 @@ object PlayerPad {
                 var gr: LinearLayout? = null
                 cs.forEachIndexed { i, c ->
                     if (i % per == 0) {
-                        gr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                        gr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                         body.addView(gr, lp(-1, -2).apply { topMargin = dp(6) })
                     }
                     gr?.addView(c, lp(0, dp(h), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
@@ -770,7 +770,7 @@ object PlayerPad {
                 bodies.forEachIndexed { k, b -> b.visibility = if (k == i) View.VISIBLE else View.GONE }
                 tabBtns.forEachIndexed { k, b -> b.background = bg(if (k == i) cOn else cCard, if (k == i) cOnLine else cLine, 12f); b.setTextColor(if (k == i) (if (Theme.lum(th.primary) > 0.6) 0xFF111111.toInt() else Color.WHITE) else th.text) }
             }
-            val tabBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val tabBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             tabNames.forEachIndexed { k, n ->
                 val tb = btn(n, 11.5f) { selectTab(k) }.apply { setPadding(dp(2), dp(6), dp(2), dp(6)) }
                 tabBtns.add(tb); tabBar.addView(tb, lp(0, if (embedInto != null) dp(34) else dp(38), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
@@ -794,7 +794,7 @@ object PlayerPad {
             }
             fun sheetLib() = sheet("📚 المكتبة") { body, _, close ->
                 body.addView(label("اختار تفتح المكتبة على أنهي شاشة", 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(4) })
-                val pr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val pr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 pr.addView(btn("📺\nشاشة التلفزيون", 15f, cOn, cOnLine) { close(); openLib(true) }, lp(0, dp(96), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                 pr.addView(btn("📱\nشاشة الموبايل", 15f) { close(); openLib(false) }, lp(0, dp(96), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                 body.addView(pr, lp(-1, -2).apply { topMargin = dp(12) })
@@ -802,7 +802,7 @@ object PlayerPad {
             val idleH = if (embedInto != null) dp(50) else dp(104)   // (v787) في الصفحة الموحّدة الكروت أصغر
             fun idleBtn(icon: String, t: String, fill: Int, line: Int, tap: () -> Unit): TextView =
                 btn(icon + "\n" + t, if (embedInto != null) 10f else 12.5f, fill, line) { tap() }.apply { if (embedInto != null) setPadding(dp(1), dp(4), dp(1), dp(4)) else setPadding(dp(2), dp(10), dp(2), dp(10)) }
-            val idleRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val idleRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             idleRow.addView(idleBtn("📚", "المكتبة", JT.SURF3.toInt(), JT.CHAMP.toInt()) { sheetLib() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
             idleRow.addView(idleBtn("▶", "يوتيوب", 0xFFD93A36.toInt(), 0xFFFF6F69.toInt()) { ControllerPad.openOnPhone(act, true); leave() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
             idleRow.addView(idleBtn("🌐", "المتصفح", JT.SURF3.toInt(), JT.CREAM.toInt()) { ControllerPad.openOnPhone(act, false); leave() }, lp(0, idleH, 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
@@ -843,7 +843,7 @@ object PlayerPad {
                 body.addView(btn("➕  إضافة الفيديو الشغّال للليستة", 15f) { close(); queueCurOnTv() }, lp(-1, dp(54)).apply { topMargin = dp(8) })
                 body.addView(label("➕ إضافة فيديوهات من:", 13f, cDim, false), lp(-1, -2).apply { topMargin = dp(14) })
                 fun rowOf(a: TextView, b: TextView) = LinearLayout(act).apply {
-                    orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; layoutDirection = com.tttt.subtitler.I18n.pageDir
                     addView(a, lp(0, dp(78), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                     addView(b, lp(0, dp(78), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                 }

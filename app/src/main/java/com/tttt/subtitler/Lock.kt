@@ -98,7 +98,7 @@ class LockUi(private val act: Activity, private val ui: Ui, private val th: Them
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         d.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val root = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14)); background = ui.box(th.card, th.border, 18)
         }
         val t = ui.text(title, 17f, th.primary, true).apply { gravity = Gravity.CENTER }
@@ -107,7 +107,7 @@ class LockUi(private val act: Activity, private val ui: Ui, private val th: Them
         root.addView(t, LinearLayout.LayoutParams(-1, -2))
         root.addView(h, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
         root.addView(pv, LinearLayout.LayoutParams(ui.dp(260), ui.dp(260)).apply { topMargin = ui.dp(10) })
-        val row = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER }
+        val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER }
         (extra + ("إلغاء" to { d.dismiss() })).forEach { (label, f) ->
             row.addView(ui.text(label, 13f, th.text).apply {
                 setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9)); background = ui.box(th.surface, th.border, 10); setOnClickListener { f() }

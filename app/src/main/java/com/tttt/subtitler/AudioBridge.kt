@@ -239,7 +239,7 @@ object AudioBridge {
             }
         }.create()
         d.show()
-        try { d.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL } catch (_: Throwable) {}
+        try { d.window?.decorView?.layoutDirection = com.tttt.subtitler.I18n.pageDir } catch (_: Throwable) {}
     }
 
     private fun showLatency(act: Activity) {
@@ -265,7 +265,7 @@ object AudioBridge {
             .setPositiveButton("حفظ") { _, _ -> try { Cfg.put("ab_lat_ms", (sb.progress + 20).toString()) } catch (_: Throwable) {} }
             .setNegativeButton("إلغاء", null).create()
         d.show()
-        try { d.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL } catch (_: Throwable) {}
+        try { d.window?.decorView?.layoutDirection = com.tttt.subtitler.I18n.pageDir } catch (_: Throwable) {}
     }
 }
 

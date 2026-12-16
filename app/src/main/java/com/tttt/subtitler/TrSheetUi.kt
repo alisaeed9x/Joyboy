@@ -51,7 +51,7 @@ object TrSheetUi {
     }
     private fun tv(a: Activity, t: String, sp: Float, color: Int, bold: Boolean = false): TextView = TextView(a).apply {
         text = t; textSize = sp; setTextColor(color); includeFontPadding = false
-        layoutDirection = View.LAYOUT_DIRECTION_RTL; textDirection = View.TEXT_DIRECTION_RTL; gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        layoutDirection = com.tttt.subtitler.I18n.pageDir; textDirection = View.TEXT_DIRECTION_RTL; gravity = Gravity.START or Gravity.CENTER_VERTICAL
         if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
     }
 
@@ -62,7 +62,7 @@ object TrSheetUi {
         Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val root = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(dp(a, 17), dp(a, 10), dp(a, 17), dp(a, 17))
             background = GradientDrawable().apply { setColor(p.sheet); val r = dp(a, 28).toFloat(); cornerRadii = if (popup) floatArrayOf(r, r, r, r, r, r, r, r) else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }   // (v1780) popup = كل الأركان مدوّرة في نص الشاشة
         }
@@ -75,7 +75,7 @@ object TrSheetUi {
             if (pg.sub.isNotBlank()) root.addView(tv(a, pg.sub, 12f, p.sub), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 12) })
             if (pg.tabs.isNotEmpty()) {
                 val track = LinearLayout(a).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5))
+                    orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5))
                     background = shape(p.track, p.border, dp(a, 18).toFloat(), 1, a)
                 }
                 pg.tabs.forEachIndexed { i, l ->
@@ -92,7 +92,7 @@ object TrSheetUi {
             }
             if (pg.chips.isNotEmpty() && pg.chipsTitle.isNotEmpty()) {
                 val box = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14))
+                    orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14))
                     background = shape(p.card, p.border, dp(a, 20).toFloat(), 1, a)
                 }
                 box.addView(tv(a, pg.chipsTitle, 14f, p.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 10) })
@@ -102,7 +102,7 @@ object TrSheetUi {
             for (rows in pg.cards) {
                 if (rows.isEmpty()) continue
                 val card = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(a, 16), dp(a, 4), dp(a, 16), dp(a, 4))
+                    orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(dp(a, 16), dp(a, 4), dp(a, 16), dp(a, 4))
                     background = shape(p.card, p.border, dp(a, 20).toFloat(), 1, a)
                 }
                 rows.forEachIndexed { i, r ->
@@ -127,7 +127,7 @@ object TrSheetUi {
             }
             if (pg.split.isNotEmpty()) {   // (v1781 — بطلب علي) صف أزرار مقسوم نصين: الأول (يمين في RTL) رئيسي والتاني (شمال) إلغاء/رجوع
                 val danger = 0xFFB5503C.toInt().let { if (p.light) it else 0xFFD9735F.toInt() }
-                val srow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val srow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 pg.split.forEachIndexed { i, b ->
                     srow.addView(tv(a, b.label, 15f, when (b.kind) { 0 -> p.onAccent; 2 -> danger; else -> p.text }, b.kind != 1).apply {
                         gravity = Gravity.CENTER
@@ -159,7 +159,7 @@ object TrSheetUi {
     }
 
     private fun chipStack(a: Activity, p: P, chips: List<TrChip>): View = LinearLayout(a).apply {
-        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         chips.forEach { c ->
             addView(tv(a, c.label, 14f, if (c.on) p.onAccent else p.text, c.on).apply {
                 gravity = Gravity.CENTER; setPadding(dp(a, 16), 0, dp(a, 16), 0)
@@ -169,8 +169,8 @@ object TrSheetUi {
         }
     }
     private fun chipRow(a: Activity, p: P, chips: List<TrChip>): View = HorizontalScrollView(a).apply {
-        isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; overScrollMode = View.OVER_SCROLL_NEVER
-        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; overScrollMode = View.OVER_SCROLL_NEVER
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         chips.forEach { c ->
             row.addView(tv(a, c.label, 13f, if (c.on) p.onAccent else p.text, c.on).apply {
                 gravity = Gravity.CENTER; setPadding(dp(a, 16), 0, dp(a, 16), 0)
@@ -182,12 +182,12 @@ object TrSheetUi {
     }
 
     private fun rowView(a: Activity, p: P, r: TrRow): View = LinearLayout(a).apply {
-        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+        orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
         setPadding(0, dp(a, 12), 0, dp(a, 12)); minimumHeight = dp(a, 56)
         if (r.badge.isNotEmpty()) addView(tv(a, r.badge, 13f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER; background = shape(r.badgeColor, 0, dp(a, 10).toFloat())
         }, LinearLayout.LayoutParams(dp(a, 40), dp(a, 40)).apply { marginEnd = dp(a, 12) })
-        val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         txt.addView(tv(a, r.title, if (r.head) 16f else 15f, p.text, r.head))
         if (r.sub.isNotEmpty()) txt.addView(tv(a, r.sub, 12f, p.sub).apply { setLineSpacing(0f, 1.15f) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(a, 3) })
         addView(txt, LinearLayout.LayoutParams(0, -2, 1f))

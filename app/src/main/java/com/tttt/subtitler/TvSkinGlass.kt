@@ -73,7 +73,7 @@ object TvSkinGlass : TvSkin {
         val t = TvTileView(a, tokens.radiusCard).styled(tokens, pal.primary)
         t.inner.background = pane(pal.dark, ui.dp(tokens.radiusCard).toFloat(), false, ui.dp(1))
         val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(10))
         }
         val stack = FrameLayout(a)
@@ -133,7 +133,7 @@ object TvSkinGlass : TvSkin {
         val page = cols * (36 / cols + 1)
 
         val root = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(12))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 if (pal.dark) intArrayOf(0xF0262C3C.toInt(), 0xF0121620.toInt()) else intArrayOf(0xF8FFFFFF.toInt(), 0xF0EEF1F6.toInt())).apply {
@@ -141,8 +141,8 @@ object TvSkinGlass : TvSkin {
             }
         }
         // الراس: الاسم + العدد والحجم + إغلاق
-        val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) }
-        val titles = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) }
+        val titles = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         titles.addView(ui.text("📁 " + f.name, tokens.textTitle + 4f, pal.fg, true).apply {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_FIRST_STRONG; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         })
@@ -157,7 +157,7 @@ object TvSkinGlass : TvSkin {
         root.addView(head)
 
         // الشبكة (بتتحمّل على دفعات عشان الفولدرات الكبيرة)
-        val grid = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false; setPadding(0, ui.dp(4), 0, ui.dp(8)) }
+        val grid = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false; setPadding(0, ui.dp(4), 0, ui.dp(8)) }
         root.addView(ScrollView(a).apply { addView(grid); isVerticalScrollBarEnabled = false; clipChildren = false; clipToPadding = false }, LinearLayout.LayoutParams(-1, 0, 1f))
         var shown = 0
         var firstNew: View? = null
@@ -166,7 +166,7 @@ object TvSkinGlass : TvSkin {
             var k = shown
             firstNew = null
             while (k < end) {
-                val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
+                val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
                 for (j in 0 until cols) {
                     val v = if (k + j < end) vids[k + j] else null
                     val lp = LinearLayout.LayoutParams(0, if (v != null) -2 else 1, 1f).apply { setMargins(ui.dp(5), ui.dp(5), ui.dp(5), ui.dp(5)) }
@@ -205,7 +205,7 @@ object TvSkinGlass : TvSkin {
         val a = h.activity; val ui = h.ui
         val t = TvTileView(a, tokens.radiusCard - 4).styled(tokens, pal.primary)
         t.inner.background = pane(pal.dark, ui.dp(tokens.radiusCard - 4).toFloat(), false, ui.dp(1))
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)) }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)) }
         val box = FrameLayout(a).apply {
             setBackgroundColor(pal.border); clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
@@ -253,7 +253,7 @@ object TvSkinGlass : TvSkin {
             "🧩 السكنات والسمات" to TvPage.LAYOUT, "🔔 الإشعارات" to TvPage.NOTIFICATIONS,
             "🖼 الخلفية" to TvPage.WALLPAPER, "🎛 كل إعدادات المظهر" to TvPage.APPEARANCE)
         val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(18), ui.dp(18), ui.dp(18), ui.dp(18))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (pal.dark) intArrayOf(0xE62A3040.toInt(), 0xE6141824.toInt()) else intArrayOf(0xF2FFFFFF.toInt(), 0xE6F2F4F8.toInt())).apply {
                 cornerRadius = ui.dp(tokens.radiusCard + 6).toFloat(); setStroke(ui.dp(1), if (pal.dark) 0x66FFFFFF else 0x33000000)
@@ -275,7 +275,7 @@ object TvSkinGlass : TvSkin {
                 setOnClickListener { dlg.dismiss(); h.open(page) }
             }
             if (first == null) first = tv
-            if (idx % 3 == 0) { rowLL = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }; col.addView(rowLL, LinearLayout.LayoutParams(-1, -2)) }
+            if (idx % 3 == 0) { rowLL = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }; col.addView(rowLL, LinearLayout.LayoutParams(-1, -2)) }
             rowLL?.addView(tv, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         }
         dlg.setContentView(ScrollView(a).apply { addView(col); isFillViewport = false })
@@ -300,11 +300,11 @@ object TvSkinGlass : TvSkin {
             c.addView(TvSkinHub.tabStrip(h, 1, tokens, true))
             val items = try { NoticeLog.list() } catch (_: Throwable) { emptyList() }
             val sheet = LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false
                 setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
                 background = pane(pal.dark, ui.dp(tokens.radiusCard + 6).toFloat(), false, ui.dp(1))
             }
-            val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) }
+            val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) }
             head.addView(ui.text("🔔 الإشعارات", tokens.textTitle + 4f, pal.fg, true), LinearLayout.LayoutParams(0, -2, 1f))
             if (items.isNotEmpty()) {
                 val clear = TvOwnLinear(a).apply { gravity = Gravity.CENTER; isFocusable = true; isClickable = true; setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8)); tag = "glass:clear" }
@@ -323,7 +323,7 @@ object TvSkinGlass : TvSkin {
                     val t = TvTileView(a, tokens.radiusCard - 4).styled(tokens, pal.primary)
                     t.inner.background = pane(pal.dark, ui.dp(tokens.radiusCard - 4).toFloat(), false, ui.dp(1))
                     if (first) { t.tag = "skin:first"; first = false }
-                    val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12)) }
+                    val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12)) }
                     row.addView(ui.text("🔔", tokens.textTitle, pal.primary).apply { setPadding(0, 0, ui.dp(12), 0) })
                     row.addView(ui.text(n.msg, tokens.textTitle, pal.fg).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_FIRST_STRONG; textAlignment = View.TEXT_ALIGNMENT_VIEW_START }, LinearLayout.LayoutParams(0, -2, 1f))
                     row.addView(ui.text(TvSkinHub.ago(n.at), tokens.textCaption + 1f, pal.fgSub).apply { setPadding(ui.dp(12), 0, 0, 0) })
@@ -344,16 +344,16 @@ object TvSkinGlass : TvSkin {
     private fun preview(h: TvSkinHost, th: Theme): View {
         val a = h.activity; val ui = h.ui
         val root = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(18), ui.dp(14), ui.dp(18), ui.dp(14))
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(18), ui.dp(14), ui.dp(18), ui.dp(14))
             background = GradientDrawable().apply { setColor(th.bg); cornerRadius = ui.dp(tokens.radiusCard).toFloat(); setStroke(ui.dp(1), th.border) }
         }
         fun rect(fill: Int, r: Int, stroke: Int = Color.TRANSPARENT) = GradientDrawable().apply { setColor(fill); cornerRadius = ui.dp(r).toFloat(); setStroke(ui.dp(1), stroke) }
-        val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; background = rect(th.surface, 18, th.border); setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(6)) }
+        val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = rect(th.surface, 18, th.border); setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(6)) }
         for ((i, tab) in listOf("🏠").withIndex()) {
             bar.addView(ui.text(tab, 13f, if (i == 0) th.primary else th.muted, i == 0).apply { setPadding(0, 0, ui.dp(14), 0) })
         }
         root.addView(bar, LinearLayout.LayoutParams(-1, -2))
-        val ban = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; background = rect(th.card, 16, th.border); setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
+        val ban = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = rect(th.card, 16, th.border); setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
         ban.addView(View(a).apply { background = rect(th.border, 12) }, LinearLayout.LayoutParams(ui.dp(110), ui.dp(62)))
         val tx = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), 0, 0, 0) }
         tx.addView(ui.text("▶ كمّل المشاهدة", 12f, th.primary, true))
@@ -363,7 +363,7 @@ object TvSkinGlass : TvSkin {
         tx.addView(pb, LinearLayout.LayoutParams(-1, ui.dp(5)).apply { topMargin = ui.dp(8) })
         ban.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(ban, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
-        val cards = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val cards = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for (k in 0 until 3) cards.addView(View(a).apply { background = rect(if (k == 0) th.accent else th.card, 12, th.border) }, LinearLayout.LayoutParams(0, ui.dp(46), 1f).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
         root.addView(cards, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         return root
@@ -377,10 +377,10 @@ object TvSkinGlass : TvSkin {
     // ===== هياكل التحميل =====
     override fun homeSkeleton(h: TvSkinHost): View? {
         val a = h.activity; val ui = h.ui; val pal = TvPalette(h.theme)
-        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
         val anims = ArrayList<ObjectAnimator>()
         for (i in 0 until 3) {
-            val box = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; background = pane(pal.dark, ui.dp(tokens.radiusCard).toFloat(), false, ui.dp(1)); setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
+            val box = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; background = pane(pal.dark, ui.dp(tokens.radiusCard).toFloat(), false, ui.dp(1)); setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
             box.addView(View(a).apply { background = GradientDrawable().apply { setColor(if (pal.dark) 0x33FFFFFF else 0x22000000); cornerRadius = ui.dp(tokens.radiusThumb).toFloat() } }, LinearLayout.LayoutParams(ui.dp(124), ui.dp(70)))
             row.addView(box, LinearLayout.LayoutParams(ui.dp(330), ui.dp(100)).apply { setMargins(ui.dp(5), ui.dp(5), ui.dp(5), ui.dp(5)) })
             anims.add(ObjectAnimator.ofFloat(box, "alpha", 1f, 0.45f).apply { duration = 800L + i * 140L; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE })

@@ -84,8 +84,8 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     private val refs = HashMap<String, Refs>()
 
     private val summary = ui.text("", 12f, th.muted)
-    private val chipHost = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-    private val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val chipHost = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+    private val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
 
     // ===================== مكوّنات صغيرة =====================
     private fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = ui.dp(top) }
@@ -159,7 +159,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
 
     // ===================== الشاشة =====================
     fun show() {
-        val content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = lp(-1, -1) }
+        val content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = lp(-1, -1) }
         content.addView(summary, lp(-1, -2))
         content.addView(pill("➕ أضف فيديو للترجمة في الخلفية", primary = true) {
             VidPick.pick(act) { l ->
@@ -185,7 +185,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
             }
         })
         content.addView(search)
-        content.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(chipHost) }, lp(-1, -2, 4))
+        content.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(chipHost) }, lp(-1, -2, 4))
         val sc = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }
         content.addView(sc, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = ui.dp(6) })
         shown = true
@@ -261,7 +261,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     private fun empty(): View = LinearLayout(act).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(ui.dp(20), ui.dp(30), ui.dp(20), ui.dp(30))
         addView(ui.text("📚", 40f, th.muted).apply { gravity = Gravity.CENTER })
         val none = all.isEmpty()
@@ -288,19 +288,19 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun card(x: TrLib.Item): View {
         val col = stColor(x.state)
         val c = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
             background = ui.box(th.card, th.border, 16)
             isClickable = true; Glass.pressable(this); setOnClickListener { showLines(x) }
         }
         // رأس: الاسم + ⚙ + ⋯
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         head.addView(ui.text(x.title, 14.5f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(iconPill("⚙") { settings(x) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
         head.addView(iconPill("⋯") { menu(x) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
         c.addView(head, lp(-1, -2))
         // الحالة + النسبة
-        val st = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val st = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val status = ui.text(stLabel(x), 12.5f, col, true)
         val pct = ui.text(TrLib.fmtPct(x), 15f, col, true)
         st.addView(status, LinearLayout.LayoutParams(0, -2, 1f)); st.addView(pct)
@@ -315,7 +315,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         refs[x.id] = Refs(pct, bar, sub, status)
         // اللهجة · الأسلوب · الشدة
         val m = x.meta
-        val tags = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val tags = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         if (m != null && m.engine.isNotBlank()) {
             tags.addView(tag("🗣 " + m.dialect, th.text), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) })
             tags.addView(tag("🎭 " + TrLib.displayStyle(m.style), th.text), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) })
@@ -327,7 +327,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         if (m != null && m.hasOverride)
             c.addView(ui.text("✎ إعدادات متقدمة هتتطبق على الاستكمال/الإعادة: " + overrideText(m), 10.5f, th.primary).apply { maxLines = 2 }, lp(-1, -2, 4))
         // الأزرار
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun add(v: View) = row.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
         when (x.state) {
             "running" -> { add(pill("⏸ إيقاف مؤقت") { BgJobs.pause(x.id); later() }); add(pill("■ إيقاف", danger = true) { BgJobs.stop(x.id); Notice.show(act, "اتوقفت — اللي اترجم محفوظ وتقدر تكمّل", 2400L); later() }) }
@@ -461,7 +461,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         val glob = "زي العامة"
         var d = m?.ovDialect ?: ""; var st = m?.ovStyle ?: ""; var sg = m?.ovStrength ?: ""; var md = m?.ovModel ?: ""
         fun lbl(v: String) = v.ifBlank { glob }
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(ui.text(x.title, 13.5f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
         val rec = if (m == null || m.engine.isBlank()) "غير مسجّل (ترجمة قديمة)" else (m.dialect + " · " + TrLib.displayStyle(m.style) + " · " + m.strength + "\n" + m.engine)
         col.addView(ui.text("المسجّل وقت الترجمة: " + rec, 11f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(2)) })
@@ -494,18 +494,18 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         val sv = TrLib.loadSaved(act, x.id)
         if (sv == null || sv.subs.isEmpty()) { Notice.show(act, "مفيش أسطر مترجمة لسه في الفيديو ده", 2600L); return }
         val local = sv.subs.toMutableList()
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = lp(-1, -1) }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = lp(-1, -1) }
         val q = ui.input("🔍 دوّر في الأصل أو الترجمة", "")
         val cnt = ui.text("", 11f, th.muted).apply { setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(4)) }
-        val rows = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val rows = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(q); col.addView(cnt)
         col.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(rows) }, LinearLayout.LayoutParams(-1, 0, 1f))
         lateinit var fill: () -> Unit
         fun lineRow(i: Int, s: Sub): View = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9)); background = ui.box(th.card, th.border, 12)
             addView(ui.text(fmtT(s.start), 11f, th.muted, true).apply { minWidth = ui.dp(46) })
-            val t = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val t = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             t.addView(ui.text(s.translated.ifBlank { "—" }, 13.5f, th.text, true))
             if (s.original.isNotBlank()) t.addView(ui.text(s.original, 11f, th.muted).apply { setPadding(0, ui.dp(2), 0, 0) })
             addView(t, LinearLayout.LayoutParams(0, -2, 1f))

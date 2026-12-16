@@ -70,16 +70,16 @@ object AllRail {
               openRecent: (Recent) -> Unit, openHidden: (WebVid) -> Unit, onChanged: () -> Unit): View? {
         val list = items(act, hidden)
         if (list.isEmpty()) return null
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(6), 0, ui.dp(8)) }
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(6), 0, ui.dp(8)) }
         val cw = ui.dp(150); val chh = cw * 9 / 16
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val sc = HorizontalScrollView(act).apply {
             isHorizontalScrollBarEnabled = false; tag = SwipeFrame.NO_SWIPE   // السحب الأفقي هنا مش بيبدّل لتاب الموسيقى
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(row, FrameLayout.LayoutParams(-2, -2))
         }
         // (v1758 — بطلب علي) عنوان الرف + زرار «🗑 مسح السجل»
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         head.addView(ui.text("🕘 آخر المشغّلة", 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         val clr = ui.text("🗑 مسح السجل", 12f, th.muted, true).apply {
             setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)); foreground = YtSkin.ripple(true)
@@ -121,10 +121,10 @@ object AllRail {
         if (m.durSec > 0.0) parts.add(shortMin(m.durSec))
         if (m.src == 0) { val sz = try { m.recent?.let { sizeOf(act, it.uri) } ?: 0L } catch (_: Throwable) { 0L }; if (sz > 0L) parts.add(VideoLib.fmtSize(sz)) }
         val mt = ui.text(parts.joinToString(" · "), 12f, th.muted, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-        val metaRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val metaRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         metaRow.addView(mt, LinearLayout.LayoutParams(0, -2, 1f))
         metaRow.addView(ui.text(icon(m.src), 13f, th.muted, false), LinearLayout.LayoutParams(-2, -2))
-        val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; foreground = YtSkin.ripple(true) }
+        val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; foreground = YtSkin.ripple(true) }
         cell.addView(tbox, LinearLayout.LayoutParams(cw, chh))
         cell.addView(tt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
         cell.addView(metaRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(1) })

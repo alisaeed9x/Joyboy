@@ -101,8 +101,8 @@ object MusicScan {
  *  دوسة على أغنية (أو على الشريط) بتفتح المشغّل الكامل: الدايرة الزجاجية (OrbView) بقوس تقدّم الأغنية، والكلمات الحيّة فوقها، وأزرار التحكم تحت.
  *  الصوت/التضخيم والتعرّف والبوستر والريفريش والكلمات الكاملة كلها في قايمة ⋮ فوق. */
 class MusicUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
-    val root = FrameLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
-    private val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    val root = FrameLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
+    private val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     var onGrant: () -> Unit = {}
     private val h = Handler(Looper.getMainLooper())
 
@@ -363,7 +363,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             col.removeAllViews()
             if (pls.isEmpty()) col.addView(ui.text("مفيش قوائم لسه — اعمل أول قائمة من الزرار اللي تحت، وبعدين ➕ ضيف لها أغاني", 13f, th.muted).apply { setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10)) })
             for (pl in pls) {
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, th.border, 12) }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, th.border, 12) }
                 val c = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
                 c.addView(ui.text("🎶 " + pl.name, 14.5f, th.text, true)); c.addView(ui.text(pl.ids.size.toString() + " أغنية", 11f, th.muted))
                 row.addView(c, LinearLayout.LayoutParams(0, -2, 1f))
@@ -610,7 +610,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private val liveStatus = ui.text("", 12f, 0xB3FFFFFF.toInt()).apply { textDirection = View.TEXT_DIRECTION_FIRST_STRONG; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }
     private val liveBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.BOTTOM; minimumHeight = ui.dp(120); setPadding(ui.dp(22), ui.dp(4), ui.dp(22), ui.dp(10)) }
     private val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-    private val lyrPanel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val lyrPanel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     private val lyrStatus = ui.text("", 12.5f, 0xFFD8CFC3.toInt()).apply { gravity = Gravity.CENTER; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)) }
     private val lyrBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(JT.S3), ui.dp(JT.S2), ui.dp(JT.S3), ui.dp(40)) }
     private val lyrScroll = ScrollView(act).apply { overScrollMode = View.OVER_SCROLL_NEVER; isVerticalScrollBarEnabled = false; addView(lyrBox) }
@@ -646,7 +646,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
 
     private fun buildLyricsPanel() {
         // (v198) صف واحد متحرك أفقيًا فيه كل الأزرار: وضعي الكلمات · التصحيح · الخط والحجم — عشان الكلمات تاخد أكبر مساحة
-        val tools = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S3), ui.dp(JT.S1), ui.dp(JT.S3), ui.dp(JT.S1)) }
+        val tools = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S3), ui.dp(JT.S1), ui.dp(JT.S3), ui.dp(JT.S1)) }
         fun fb(t: String, f: () -> Unit) = ui.text(t, 12f, Color.WHITE).apply {
             gravity = Gravity.CENTER; minHeight = ui.dp(46); setPadding(ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3)); background = ui.box(0x22FFFFFF, 0x33FFFFFF, JT.R_SM); setOnClickListener { f() }
         }
@@ -665,7 +665,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         srcBtn = fb("🔀 المصدر") { cycleVersion() }.apply { setOnLongClickListener { versionsDialog(); true } }; add(srcBtn!!)
         val fbtn = fb("🔤 خط وحجم") { fontDialog() }; lyrFontBtn = fbtn; add(fbtn)
         add(fb("⋯ المزيد") { moreSheet() })
-        val hs = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(tools) }
+        val hs = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(tools) }
         lyrPanel.addView(hs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
         lyrPanel.addView(lyrStatus, LinearLayout.LayoutParams(-1, -2))
         lyrScroll.apply { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(ui.dp(46)) }
@@ -991,7 +991,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v241) اسم الأغنية + زرار الكلمات + أدوات (نوم/سرعة/التالي) في عمود، وسلايدر الصوت الطولي جنب زرار الكلمات على اليمين
         val infoCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         infoCol.addView(titleRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2); bottomMargin = ui.dp(2) })
-        val toolsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), 0, ui.dp(12), 0) }
+        val toolsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), 0, ui.dp(12), 0) }
         for (p in listOf<View>(bSleep, bSpeed, bQueue)) toolsRow.addView(p, LinearLayout.LayoutParams(0, ui.dp(30), 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
         infoCol.addView(toolsRow, LinearLayout.LayoutParams(-1, ui.dp(34)).apply { topMargin = ui.dp(2) })
         // (v302) سلايدر الصوت اتشال: الصوت بزراري الفوليوم (0–200%)
@@ -1522,7 +1522,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     init {
         // الجسم: صفحة الفيديوهات-بتاعة-الصوت فوق + الكبسولة الصغيرة تحت
         // (v469) D10 شريط قوائم التشغيل فوق مكتبة الموسيقى
-        val plBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), 0) }
+        val plBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(6), ui.dp(12), 0) }
         plBar.addView(ui.button("🎶 قوائم التشغيل") { playlistsDialog() }, LinearLayout.LayoutParams(0, -2, 1f))
         body.addView(plBar, LinearLayout.LayoutParams(-1, -2))
         body.addView(lib.root, LinearLayout.LayoutParams(-1, 0, 1f))

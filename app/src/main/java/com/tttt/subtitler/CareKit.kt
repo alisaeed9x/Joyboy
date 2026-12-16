@@ -115,8 +115,8 @@ class CareKit(val act: Activity, val ui: Ui, val th: Theme) {
     fun t(s: String, sp: Float = 14f, color: Int = pal.text, bold: Boolean = false): TextView = ui.text(s, sp, color, bold).apply {
         textDirection = View.TEXT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
     }
-    fun col(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-    fun rowH(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+    fun col(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+    fun rowH(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
     fun add(p: LinearLayout, v: View, top: Int = 0, w: Int = -1, h: Int = -2) { p.addView(v, LinearLayout.LayoutParams(w, h).apply { topMargin = dp(top) }) }
 
     fun toast(s: String) { try { Toast.makeText(act, s, Toast.LENGTH_SHORT).show() } catch (_: Throwable) {} }
@@ -185,12 +185,12 @@ class CareKit(val act: Activity, val ui: Ui, val th: Theme) {
     fun chipsRow(vararg chips: View): View {
         val r = rowH()
         for ((i, c) in chips.withIndex()) r.addView(c, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = dp(8) })
-        return HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(r) }
+        return HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(r) }
     }
 
     fun searchField(hint: String, value: String, onChange: (String) -> Unit): EditText = EditText(act).apply {
         this.hint = hint; setText(value); setSingleLine(); textSize = 14f
-        setTextColor(pal.text); setHintTextColor(pal.muted); layoutDirection = View.LAYOUT_DIRECTION_RTL
+        setTextColor(pal.text); setHintTextColor(pal.muted); layoutDirection = com.tttt.subtitler.I18n.pageDir
         textDirection = View.TEXT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         background = fill(pal.surface, 16); setPadding(dp(16), dp(12), dp(16), dp(12))
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH

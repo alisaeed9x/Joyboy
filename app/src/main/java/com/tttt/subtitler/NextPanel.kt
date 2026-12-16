@@ -90,7 +90,7 @@ class NextPanel(
         handleRow.addView(grab, LinearLayout.LayoutParams(ui.dp(40), ui.dp(4)))
         handleRow.addView(handleTv, LinearLayout.LayoutParams(-1, ui.dp(18)))
         // (v1879) شريط صغير فيه زرار التحديث — جوّه الهيدر عشان ماياخدش مساحة من الكروت
-        val refreshRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val refreshRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         refreshRow.addView(refreshB, LinearLayout.LayoutParams(-2, ui.dp(24)))
         handleRow.addView(refreshRow, LinearLayout.LayoutParams(-1, ui.dp(26)))
         root.addView(handleRow, LinearLayout.LayoutParams(-1, peekH()))
@@ -172,11 +172,11 @@ class NextPanel(
         card.addView(imgBox, LinearLayout.LayoutParams(pw, ph))
         card.addView(TextView(act).apply {
             text = v.title; textSize = 11.5f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0)
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0)
         }, LinearLayout.LayoutParams(pw, -2))
         if (v.channel.isNotBlank()) card.addView(TextView(act).apply {
             text = v.channel; textSize = 10f; setTextColor(0xFFB0B0B8.toInt()); setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), 0, ui.dp(2), 0)
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), 0, ui.dp(2), 0)
         }, LinearLayout.LayoutParams(pw, -2))
         strip.addView(card, LinearLayout.LayoutParams(pw, -2).apply { setMargins(ui.dp(5), ui.dp(2), ui.dp(5), 0) })
     }
@@ -220,7 +220,7 @@ class NextPanel(
             strip.addView(TextView(act).apply {
                 text = if (customLoading) "⏳ بجيب…" else customEmpty.ifBlank { "مفيش حاجة هنا" }
                 textSize = 12.5f; setTextColor(0xFFD6D6DC.toInt()); gravity = Gravity.CENTER_VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), 0, ui.dp(16), 0)
+                layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), 0, ui.dp(16), 0)
             }, LinearLayout.LayoutParams(-2, ph))
             return
         }
@@ -228,7 +228,7 @@ class NextPanel(
             if (c.header) {
                 strip.addView(TextView(act).apply {
                     text = c.title; textSize = 11.5f; setTextColor(0xFFFFD479.toInt()); gravity = Gravity.CENTER_VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), 0, ui.dp(12), 0)
+                    layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), 0, ui.dp(12), 0)
                 }, LinearLayout.LayoutParams(-2, ph))
                 continue
             }
@@ -261,11 +261,11 @@ class NextPanel(
             card.addView(imgBox, LinearLayout.LayoutParams(pw, ph))
             card.addView(TextView(act).apply {
                 text = c.title; textSize = 11.5f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0)
+                layoutDirection = com.tttt.subtitler.I18n.pageDir; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0)
             }, LinearLayout.LayoutParams(pw, -2))
             if (c.sub.isNotBlank()) card.addView(TextView(act).apply {
                 text = c.sub; textSize = 10f; setTextColor(0xFFB0B0B8.toInt()); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutDirection = View.LAYOUT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), 0, ui.dp(2), 0)
+                layoutDirection = com.tttt.subtitler.I18n.pageDir; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; setPadding(ui.dp(2), 0, ui.dp(2), 0)
             }, LinearLayout.LayoutParams(pw, -2))
             strip.addView(card, LinearLayout.LayoutParams(pw, -2).apply { setMargins(ui.dp(5), ui.dp(2), ui.dp(5), 0) })
         }

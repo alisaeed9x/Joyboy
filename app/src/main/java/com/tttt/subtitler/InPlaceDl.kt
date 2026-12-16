@@ -24,12 +24,12 @@ object InPlaceDl {
             val th = Themes.current(); val ui = Ui(act, th)
             val d = GDialog(act); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
             val box = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14)); background = ui.box(th.card, th.border, 20)
             }
             val title = ui.text("$name مش متنزّلة", 15f, th.text, true).apply { gravity = Gravity.CENTER }
             box.addView(title)
-            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
             val btn = IconTextView(act).apply {
                 text = "⬇ نزّل"; textSize = 14f; setTextColor(Color.BLACK); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
                 background = ui.box(th.primary, th.border, 12)

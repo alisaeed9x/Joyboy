@@ -250,7 +250,7 @@ async function up(){
     /** picks فاضية = استقبال بس (من الآيفون للموبايل)؛ فيها ملفات = إرسال للآيفون + استقبال */
     fun showDialog(act: Activity, ui: Ui, th: Theme, picks: List<FtPick>) {
         val url = start(act, picks)
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8)) }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_HORIZONTAL; setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8)) }
         val status = ui.text("", 13.5f, th.primary, true).apply { setPadding(0, ui.dp(8), 0, 0) }
         if (url.isEmpty()) {
             col.addView(ui.text("⚠ مفيش شبكة محلية — شغّل الواي فاي (أو الهوت سبوت) ووصّل الآيفون بنفس الشبكة، وبعدين افتح النافذة تاني.", 15f, th.text))

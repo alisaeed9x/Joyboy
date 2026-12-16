@@ -20,7 +20,7 @@ object GhCiUi {
         val ui = Ui(a, th)
         val h = android.os.Handler(android.os.Looper.getMainLooper())
         val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
         }
         fun onUi(f: () -> Unit) { a.runOnUiThread { try { f() } catch (_: Throwable) {} } }
@@ -28,17 +28,17 @@ object GhCiUi {
         var tvInd: TextView? = null
 
         // ───── آخر 3 بيلدات + ريفريش صغير ─────
-        val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         head.addView(ui.text("آخر 3 بيلدات", 13f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         val refresh = ui.text("🔄", 17f, th.primary, true).apply { setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4)) }
         head.addView(refresh, LinearLayout.LayoutParams(-2, -2))
         col.addView(Upd.centerViews(a, ui, th), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) })   // (v1259)
         col.addView(head, LinearLayout.LayoutParams(-1, -2))
-        val runBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val runBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(runBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
 
         fun runLine(r: GhCi.Run): View {
-            val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(3), 0, ui.dp(3)) }
+            val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(3), 0, ui.dp(3)) }
             val failed = GhCi.isFailed(r)
             val ic = when { r.status != "completed" -> "⏳"; r.conclusion == "success" -> "✅"; failed -> "❌"; r.conclusion == "cancelled" -> "⛔"; else -> "⚪" }
             val tv = ui.text(ic + " #" + r.num + " · " + r.name + " · " + YtAge.ageOf(r.startedMs), 12f, if (failed) th.text else th.muted)
@@ -64,7 +64,7 @@ object GhCiUi {
 
         // ───── زرار + مؤشّر حالته تحته ─────
         fun block(label: String, primary: Boolean, f: () -> Unit): TextView {
-            val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val ind = ui.text("", 11.5f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(3), 0, 0) }
             box.addView(ui.button(label, primary) { f() }, LinearLayout.LayoutParams(-1, -2))
             box.addView(ind, LinearLayout.LayoutParams(-1, -2))
@@ -104,7 +104,7 @@ object GhCiUi {
             paintTv()
         }
         // (v1271) فحص التحديث: زرار صغير فوق في الشاشة + سطر حالة جنبه (بدل الزرار الكبير تحت)
-        val topRow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val topRow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         appInd = ui.text("", 12f, th.muted).apply { setPadding(0, ui.dp(2), ui.dp(8), ui.dp(2)) }
         val chk = ui.text("🔍 فحص", 12f, if (th.isLight) android.graphics.Color.WHITE else android.graphics.Color.BLACK, true).apply {
             background = ui.box(th.primary, th.primary, 14); setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5))

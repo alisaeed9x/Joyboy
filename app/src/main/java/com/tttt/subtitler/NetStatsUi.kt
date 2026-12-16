@@ -54,7 +54,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
     private val cVideo get() = th.primary
     private val cFile = 0xFF22C55E.toInt()
     private val cPage = 0xFFF59E0B.toInt()
-    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
 
     private fun f(b: Long) = NetUse.fmt(b)
     private fun rangeName() = when (days) { 1 -> "النهارده"; 7 -> "آخر 7 أيام"; else -> "الكل (45 يوم)" }
@@ -67,7 +67,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
     }
 
     private fun chipRow(vararg chips: View): View {
-        val inner = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val inner = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for (c in chips) inner.addView(c, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) })
         return HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(inner) }
     }
@@ -113,13 +113,13 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
         add(bigWrap, 10)
 
         // واي فاي / داتا الموبايل (الداتا بالأحمر لو اتستهلك منها)
-        val split = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER }
+        val split = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER }
         split.addView(ui.text("📶 واي فاي  " + f(tot.wifi()), 13f, th.text, true), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(18) })
         split.addView(ui.text("📱 داتا  " + f(tot.mobile()), 13f, if (tot.mobile() > 0L) th.danger else th.muted, true))
         add(split, 6)
 
         // الدواير التلاتة
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBaselineAligned(false) }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBaselineAligned(false) }
         val specs = listOf(Triple("vid", "🎞 فيديوهات", cVideo), Triple("file", "📄 ملفات", cFile), Triple("page", "🖥 صفحات", cPage))
         for ((i, sp) in specs.withIndex()) {
             row.addView(catColumn(sp.first, sp.second, sp.third, cats[i], denom), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
@@ -140,7 +140,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
 
     /** عمود قسم واحد: دايرة بالحجم + النسبة، تحتها أكبر عنصر (بيتفتح بالدوس) و«عرض الكل» */
     private fun catColumn(kind: String, name: String, color: Int, r: NetLedger.Row, denom: Float): View {
-        val c = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val c = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val share = r.total() / denom
         val (v, u) = vu(r.total())
         val rg = ring(floatArrayOf(share), intArrayOf(color), 96, 9, v, 15f, u)
@@ -151,7 +151,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
 
         val top = items(kind).firstOrNull()
         val card = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7)); background = ui.box(th.surface, th.border, 10)
         }
         val lbl = when (kind) { "vid" -> "أكبر فيديو"; "file" -> "أكبر ملف"; else -> "أكبر صفحة" }
@@ -173,13 +173,13 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
 
     /** قايمة أكبر 20 عنصر في القسم — كل واحد بيتفتح بالدوس */
     private fun showList(kind: String, name: String, color: Int) {
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val list = items(kind)
         box.addView(ui.text(name + " — " + rangeName() + "  (" + f(list.fold(0L) { a, r -> a + r.total() }) + ")", 13f, th.primary, true))
         if (list.isEmpty()) box.addView(ui.text("مفيش استهلاك مسجّل في المدى ده لسه.", 12f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
         for (r in list.take(20)) {
             val rowV = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, th.border, 10)
             }
             rowV.addView(ui.text(cleanName(r.name), 13f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })

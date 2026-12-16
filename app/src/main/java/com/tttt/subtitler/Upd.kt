@@ -228,7 +228,7 @@ object Upd {
 
     private fun offerPrompt(a: Activity, ap: AppInfo) {
         val th = Themes.current(); val ui = Ui(a, th)
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
         col.addView(TvUpdate.flowView(a, "v" + verName(a), shortVer(ap.name)))
         if (ap.size > 0) col.addView(ui.text("حجم التحديث: " + mb(ap.size), 13f, th.muted))
         // (v1829) تحذير: نسخة قديمة بحزمة تانية على نفس الجهاز = التحديث مش هيوصل للقديمة
@@ -277,7 +277,7 @@ object Upd {
                 }.also { it.isDaemon = true }.start()
             }
             val th = Themes.current(); val ui = Ui(a, th)
-            val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
+            val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
             col.addView(TvUpdate.flowView(a, "v" + verName(a), shortVer(ap.name)))
             col.addView(ui.text("التحديث منزّل وجاهز، مش هيتنزّل تاني.", 13f, th.muted))
             val d = GAlert(a).setTitle("⬆ فيه تحديث، تثبيت؟").setView(col)
@@ -546,7 +546,7 @@ object Upd {
         if (j.total <= 0L) j.total = totalHint
         if (j.finished && dest.isFile) { onDone(dest); return }
         val th = Themes.current(); val ui = Ui(a, th); val hh = main()
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
         col.addView(TvUpdate.flowView(a, curName, newName))
         val st = ui.text("", 15f, th.text, true)
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -554,7 +554,7 @@ object Upd {
             try { progressTintList = android.content.res.ColorStateList.valueOf(th.primary) } catch (_: Throwable) {}
         }
         val info = ui.text("", 12.5f, th.muted)
-        val btns = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val btns = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(st, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         col.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(12)).apply { topMargin = ui.dp(8) })
         col.addView(info, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
@@ -620,14 +620,14 @@ object Upd {
 
     /** كتلة مركز التحديث (بتتحط في الشكلين): مفتاح «تحديث تلقائي» + حالة التحديث + زرار تحديث البرنامج */
     fun centerViews(a: Activity, ui: Ui, th: Theme): View {
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         if (DeviceUi.isTv(a)) return col
         col.addView(ui.text("📜 سجل التغييرات", 12.5f, if (th.isLight) android.graphics.Color.WHITE else android.graphics.Color.BLACK, true).apply {
             background = ui.box(th.primary, th.primary, 14); setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5)); gravity = android.view.Gravity.CENTER
             setOnClickListener { try { Changelog.show(a) } catch (e: Throwable) { LogStore.err("Upd:chlog", e) } }
         }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(6) })
         col.addView(ui.switchRow("🔄 تحديث تلقائي (ينزّل لوحده ويسأل تثبّت؟)", autoOn()) { v -> Cfg.put("upd_auto", if (v) "1" else "0") })
-        val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(box)
         fun render() {
             box.removeAllViews()

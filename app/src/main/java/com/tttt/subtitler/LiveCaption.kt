@@ -268,7 +268,7 @@ class LiveCaptionService : Service() {
         wm = w
         val t = TextView(this)
         t.setTextColor(Color.WHITE); t.textSize = 18f; t.gravity = Gravity.CENTER; t.maxLines = 4
-        t.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        t.layoutDirection = com.tttt.subtitler.I18n.pageDir
         t.setShadowLayer(4f, 0f, 0f, Color.BLACK)
         val d = resources.displayMetrics.density
         t.setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())

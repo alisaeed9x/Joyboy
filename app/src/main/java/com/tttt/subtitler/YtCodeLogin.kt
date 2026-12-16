@@ -50,7 +50,7 @@ object YtCodeLogin {
         val watching = java.util.concurrent.atomic.AtomicBoolean(false)
 
         val box = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14))
             background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(18).toFloat() }
         }

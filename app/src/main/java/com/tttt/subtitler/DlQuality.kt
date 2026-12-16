@@ -32,7 +32,7 @@ object DlQuality {
     fun show(act: Activity, title: String, opts: List<Opt>, onAudio: (() -> Unit)? = null, onPick: (Opt) -> Unit) {
         if (act.isFinishing || act.isDestroyed) return
         val th = Themes.current(); val ui = Ui(act, th)
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         var d: Dialog? = null
         box.addView(ui.text("اختار الجودة اللي عايز تحمّل بيها", 12f, th.muted).apply { setPadding(0, 0, 0, ui.dp(6)) })
         for ((i, o) in opts.withIndex()) box.addView(ui.button(o.label, i == 0) { d?.dismiss(); onPick(o) })

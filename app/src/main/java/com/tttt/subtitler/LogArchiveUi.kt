@@ -30,7 +30,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
     private val main = Handler(Looper.getMainLooper())
     private val amber = 0xFFF59E0B.toInt()
     private val fmt = SimpleDateFormat("yyyy-MM-dd  HH:mm", Locale.US)
-    private val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val listCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     private val summary: TextView = ui.text("", 12f, th.muted)
     private var dlg: Dialog? = null
     private var all: List<LogArchive.Meta> = emptyList()
@@ -57,7 +57,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
     }
 
     fun show() {
-        val content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = lp(-1, -1) }
+        val content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = lp(-1, -1) }
         content.addView(summary, lp(-1, -2))
         val search = ui.input("🔍 دوّر باسم الفيديو", "")
         search.addTextChangedListener(object : TextWatcher {
@@ -67,7 +67,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         })
         content.addView(search, lp(-1, -2, 6))
         // (v1963) بطلب علي: اللوج العام والنسخ من الشاشة دي نفسها (كانوا في شاشة لوجز المشغّل بس)
-        val logRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val logRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         logRow.addView(ui.button("📄 اللوج العام") { showGeneral() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(4) })
         logRow.addView(ui.button("📋 نسخ اللوج العام") { copyGeneral() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(4) })
         content.addView(logRow, lp(-1, -2, 4))
@@ -109,21 +109,21 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
 
     private fun card(m: LogArchive.Meta): View {
         val c = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 16)
         }
-        val top = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val top = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.box(th.surface, th.border, 10); clipToOutline = true }
         top.addView(iv, LinearLayout.LayoutParams(ui.dp(112), ui.dp(64)))
         loadThumb(m, iv)
-        val info = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val info = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         info.addView(ui.text(m.title.ifBlank { "فيديو" }, 14f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
         info.addView(ui.text("🕒 " + fmt.format(Date(m.ts)), 11.5f, th.muted), lp(-2, -2, 3))
         if (m.noTranslation) info.addView(ui.text("⚠ ما طلعش مع ترجمة", 12.5f, amber, true), lp(-2, -2, 3))
         else info.addView(ui.text("💬 ${m.translated} جملة مترجمة من ${m.subs}", 12f, th.primary, true), lp(-2, -2, 3))
         top.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
         c.addView(top, lp(-1, -2))
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun add(v: View, w: Float) = row.addView(v, LinearLayout.LayoutParams(0, -2, w).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
         add(ui.button(if (m.noTranslation) "▶ شغّل (من غير ترجمة)" else "▶ شغّل بالترجمة دي", true) { play(m) }, 2f)
         add(ui.button("📜 اللوج") { showLog(m) }, 1f)
@@ -174,7 +174,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
                 val sc = ScrollView(act).apply { addView(tv) }
                 val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutParams = lp(-1, -1) }
                 col.addView(sc, LinearLayout.LayoutParams(-1, 0, 1f))
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 row.addView(ui.button("📋 نسخ اللوج") {
                     try { (act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("log", head.toString() + body)); Notice.show(act, "📋 اتنسخ", 1600L) } catch (_: Throwable) {}
                 }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(4) })

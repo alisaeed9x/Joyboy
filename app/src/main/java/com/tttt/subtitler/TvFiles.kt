@@ -79,7 +79,7 @@ class TvFilesActivity : Activity() {
 
     private fun build() {
         val pad = ui.dp(12)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg); setPadding(pad, pad, pad, ui.dp(8)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg); setPadding(pad, pad, pad, ui.dp(8)) }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val tc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         tc.addView(ui.text("📺 ملفات التلفزيون", 20f, th.primary, true))
@@ -105,7 +105,7 @@ class TvFilesActivity : Activity() {
             setOnItemLongClickListener { _, _, p, _ -> menu(p); true }
         }
         root.addView(list, lp(-1, 0, 1f))
-        bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE; setPadding(0, ui.dp(6), 0, 0) }
+        bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE; setPadding(0, ui.dp(6), 0, 0) }
         root.addView(bar, lp(-1, -2))
         setContentView(root)
     }
@@ -250,7 +250,7 @@ class TvFilesActivity : Activity() {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             val it = items[position]
             val row = (convertView as? LinearLayout) ?: LinearLayout(this@TvFilesActivity).apply {
-                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                 setPadding(ui.dp(8), ui.dp(9), ui.dp(4), ui.dp(9))
                 val chk = ui.text("", 20f, th.primary); chk.tag = "chk"
                 val ic = ui.text("", 24f, th.text); ic.tag = "ic"

@@ -202,7 +202,7 @@ class TransferActivity : Activity() {
     private fun buildUi() {
         val pad = ui.dp(if (tvMode) 28 else 12)
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg)
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg)
             setPadding(pad, ui.dp(if (tvMode) 20 else 12), pad, ui.dp(8))
         }
         // العنوان
@@ -224,7 +224,7 @@ class TransferActivity : Activity() {
             val tTxt = ui.text("", 14.5f, th.text, true).apply { maxLines = 2 }
             val tSub = ui.text("", 12f, th.muted).apply { maxLines = 3 }
             radarTxt = tTxt; radarSub = tSub
-            val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             btns.addView(pill("📡 ابحث", true) { scan() }, lp(-2, -2).apply { setMargins(0, 0, ui.dp(6), 0) })
             val off = pill("⏏ قطع", false) { try { RemoteClient.disconnect(this) } catch (_: Throwable) {}; refreshRadar() }
             radarOff = off
@@ -232,7 +232,7 @@ class TransferActivity : Activity() {
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(tTxt); col.addView(tSub, lp(-2, -2).apply { topMargin = ui.dp(2) }); col.addView(btns, lp(-2, -2).apply { topMargin = ui.dp(8) })
             val card = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                 background = ui.box(th.card, th.border, 14); setPadding(ui.dp(8), ui.dp(6), ui.dp(10), ui.dp(6))
             }
             card.addView(rv, lp(ui.dp(150), ui.dp(150)))
@@ -240,10 +240,10 @@ class TransferActivity : Activity() {
             root.addView(card, lp(-1, -2).apply { topMargin = ui.dp(8) })
         }
         // التابات الرئيسية
-        tabsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        tabsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         root.addView(tabsBox, lp(-1, -2).apply { topMargin = ui.dp(8) })
         // التصنيفات
-        catBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        catBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(catBox, FrameLayout.LayoutParams(-2, -2)) }
         root.addView(hs, lp(-1, -2).apply { topMargin = ui.dp(6) })
         // معلومات + صلاحية
@@ -267,7 +267,7 @@ class TransferActivity : Activity() {
         }
         root.addView(list, lp(-1, 0, 1f))
         // الأزرار
-        actionsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        actionsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val ahs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(actionsBox, FrameLayout.LayoutParams(-2, -2)) }
         root.addView(ahs, lp(-1, -2).apply { topMargin = ui.dp(6) })
         setContentView(root)
@@ -795,7 +795,7 @@ class TransferActivity : Activity() {
         val t2: TextView = ui.text("", if (tvMode) 14f else 11.5f, th.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
         var key = ""
         init {
-            orientation = HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+            orientation = HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             setPadding(ui.dp(8), ui.dp(if (tvMode) 10 else 7), ui.dp(8), ui.dp(if (tvMode) 10 else 7))
             val sz = ui.dp(if (tvMode) 64 else 48)
             val box = FrameLayout(this@TransferActivity).apply { background = ui.box(th.surface, th.border, 8) }
@@ -828,7 +828,7 @@ class TransferActivity : Activity() {
         val title: TextView = ui.text("", if (tvMode) 17f else 14f, th.primary, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
         var group = ""
         init {
-            orientation = HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+            orientation = HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             setPadding(ui.dp(4), ui.dp(6), ui.dp(8), ui.dp(2))
             addView(chk)
             addView(arrow, LayoutParams(ui.dp(22), -2))
@@ -883,7 +883,7 @@ class TransferActivity : Activity() {
 
     private inner class GridRowView : LinearLayout(this@TransferActivity) {
         val cells = ArrayList<CellView>()
-        init { orientation = HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(2), ui.dp(1), ui.dp(2), ui.dp(1)) }
+        init { orientation = HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(2), ui.dp(1), ui.dp(2), ui.dp(1)) }
         fun bind(rs: List<Row>) {
             val cols = gridCols()
             while (cells.size < cols) { val c = CellView(); cells.add(c); addView(c, LayoutParams(0, -2, 1f)) }

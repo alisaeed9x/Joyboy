@@ -32,7 +32,7 @@ fun Activity.gemKeyGuide(onKey: (String) -> Unit) {
     val d = GDialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE)
     var auto = false
     val box = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16)); background = ui.box(th.card, th.border, 18)
     }
     box.addView(ui.text("❓ إزاي أجيب مفتاح Gemini؟", 17f, th.primary, true))
@@ -127,7 +127,7 @@ fun Activity.gemNeedVKey(onSaved: () -> Unit, force: Boolean = false): Boolean {
         val th = Themes.current(); val ui = Ui(this, th)
         val d = GDialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14)); background = ui.box(th.card, th.border, 20)
         }
         box.addView(ui.text("🖥 مفتاح الشاشة", 16f, th.primary, true))

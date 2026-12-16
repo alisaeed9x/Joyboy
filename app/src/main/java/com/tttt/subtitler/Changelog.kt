@@ -56,8 +56,8 @@ object Changelog {
 
     fun show(a: Activity) {
         val th = Themes.current(); val ui = Ui(a, th)
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) }
-        val nav = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) }
+        val nav = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun chip(t: String) = ui.text(t, 13f, if (th.isLight) android.graphics.Color.WHITE else android.graphics.Color.BLACK, true).apply {
             background = ui.box(th.primary, th.primary, 14); setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6)); gravity = Gravity.CENTER
         }
@@ -66,7 +66,7 @@ object Changelog {
         nav.addView(older, LinearLayout.LayoutParams(-2, -2))
         nav.addView(head, LinearLayout.LayoutParams(0, -2, 1f))
         nav.addView(newer, LinearLayout.LayoutParams(-2, -2))
-        val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(nav, LinearLayout.LayoutParams(-1, -2))
         col.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         val rels = ArrayList<Rel>()

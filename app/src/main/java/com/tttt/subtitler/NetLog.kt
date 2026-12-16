@@ -297,7 +297,7 @@ object NetLog {
 
     fun show(act: Activity, ui: Ui, th: Theme) {
         var range = 1
-        val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(12)) }
+        val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(12)) }
         lateinit var render: () -> Unit
         render = {
             body.removeAllViews()

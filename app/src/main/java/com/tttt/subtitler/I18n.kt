@@ -163,6 +163,7 @@ object I18n {
         if (l == "ar" || s.length < 2 || s.length > 1000 || !hasArabic(s)) return s   // (v1854) الحد كان ٢٠٠ حرف فمعظم رسائل الدايلوج مكنتش بتترجم
         if (LANGS.any { it.second == s }) return s
         dictLook(s, l)?.let { return it }
+        if (l == "en") bundled(s)?.let { return it }
         load(l)
         synchronized(this) {
             val v = mem[s]
@@ -214,32 +215,34 @@ object I18n {
         }.apply { isDaemon = true; name = "i18n-tr" }.start()
     }
 
-    private fun source(c: android.content.Context): List<String> = try {
-        val a = JSONArray(c.assets.open("i18n_src.json").bufferedReader().readText()); List(a.length()) { a.getString(it) }
-    } catch (_: Throwable) { emptyList() }
-    @Volatile private var total = 0
-    @Volatile private var packOn = false
-    fun packProgress(c: android.content.Context): Pair<Int, Int> {
-        if (total == 0) total = source(c).size
-        load("en"); return synchronized(this) { minOf(mem.size, total) to total }
+    // (v2053) قاموس إنجليزي مدمج (assets/i18n_en.json): مطابقة كاملة، ثم قوالب {}، ثم أجزاء الجملة
+    @Volatile private var pack: Map<String, String> = emptyMap()
+    private var templates: List<Pair<Regex, String>> = emptyList()
+    private var parts: List<Pair<String, String>> = emptyList()
+    private fun loadPack(c: android.content.Context) {
+        try {
+            val o = JSONObject(c.assets.open("i18n_en.json").bufferedReader().readText())
+            val m = HashMap<String, String>()
+            val it = o.keys(); while (it.hasNext()) { val k = it.next(); m[k] = o.getString(k) }
+            templates = m.filterKeys { it.contains("{}") }.map { (k, v) -> Regex(k.split("{}").joinToString("(.*?)") { Regex.escape(it) }, RegexOption.DOT_MATCHES_ALL) to v }
+            parts = m.filterKeys { !it.contains("{}") && it.length >= 4 }.toList().sortedByDescending { it.first.length }
+            pack = m
+        } catch (_: Throwable) {}
     }
-    fun prefetch(c: android.content.Context) {
-        if (code() != "en" || packOn) return
-        packOn = true
-        Thread {
-            try {
-                load("en")
-                val todo = source(c).filter { synchronized(this) { !mem.containsKey(it) } }
-                for (b in todo.chunked(40)) {
-                    if (code() != "en") break
-                    val r = GFreeTr.translate(b, tl = "en", sl = "auto")
-                    synchronized(this) { for (i in b.indices) r.getOrNull(i)?.let { if (it.isNotBlank()) mem[b[i]] = it } }
-                    save("en"); Thread.sleep(400L)
-                }
-                main.post { refreshAll() }
-            } catch (t: Throwable) { LogStore.err("I18n:pack", t) } finally { packOn = false }
-        }.apply { isDaemon = true }.start()
+    private fun bundled(s: String): String? {
+        pack[s]?.let { return it }
+        for ((re, v) in templates) {
+            val g = re.matchEntire(s)?.groupValues ?: continue
+            var i = 1
+            return v.split("{}").reduce { a, b -> val x = g.getOrElse(i++) { "" }; a + (pack[x] ?: x) + b }
+        }
+        var r = s
+        for ((k, v) in parts) if (r.contains(k)) r = r.replace(k, v)
+        return if (r != s && !hasArabic(r)) r else null
     }
+
+    /** اتجاه الصفحات حسب لغة التطبيق */
+    val pageDir: Int get() = if (isRtl()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 
     fun watchDialog(d: android.app.Dialog) {
         val root = d.window?.decorView ?: return
@@ -321,13 +324,13 @@ object I18n {
 
     fun install(app: Application) {
         dir = app.filesDir
+        loadPack(app)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(x: Activity, b: Bundle?) {}
             override fun onActivityStarted(x: Activity) {}
             override fun onActivityResumed(x: Activity) {
                 try { Cfg.ensure(x) } catch (_: Throwable) {}
                 apply(x); firstRun(x)
-                if (x is MainActivity) prefetch(x.applicationContext)
             }
             override fun onActivityPaused(x: Activity) {}
             override fun onActivityStopped(x: Activity) {}

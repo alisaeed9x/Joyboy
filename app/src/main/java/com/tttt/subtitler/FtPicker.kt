@@ -108,7 +108,7 @@ class FtPicker(
     }
 
     init {
-        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(pill("→", false) { onBack() }, lp(-2, -2).apply { marginEnd = ui.dp(8) })
         head.addView(ui.text(title, if (tv) 24f else 19f, th.primary, true), lp(0, -2, 1f))
@@ -156,7 +156,7 @@ class FtPicker(
 
         barInfo = ui.text("", if (tv) 16f else 13f, th.text, true).apply { setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(2)) }
         root.addView(barInfo, lp(-1, -2))
-        val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE }
+        val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE }
         sendBar = bar
         val red = IconTextView(act).apply {
             text = "📤 إرسال"; textSize = if (tv) 19f else 16f; gravity = Gravity.CENTER; maxLines = 1; isFocusable = true; isClickable = true
@@ -494,13 +494,13 @@ class FtPicker(
         var cur: PItem? = null
 
         init {
-            orientation = HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+            orientation = HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6))
             val sz = ui.dp(if (tv) 60 else 50)
             box.background = ui.box(th.surface, th.border, 8)
             box.addView(img, FrameLayout.LayoutParams(-1, -1)); box.addView(ico, FrameLayout.LayoutParams(-1, -1))
             addView(box, LinearLayout.LayoutParams(sz, sz))
-            val col = LinearLayout(act).apply { orientation = VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val col = LinearLayout(act).apply { orientation = VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             col.addView(title); col.addView(sub)
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10); marginEnd = ui.dp(6) })
             addView(chk, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
@@ -592,7 +592,7 @@ class FtPicker(
     private inner class GridRow : LinearLayout(act) {
         val cells = ArrayList<Cell>()
         init {
-            orientation = HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2))
             for (i in 0 until cols) { val c = Cell(); cells.add(c); addView(c, LayoutParams(0, -2, 1f)) }
         }

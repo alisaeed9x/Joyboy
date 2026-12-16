@@ -42,7 +42,7 @@ object EndOverlay {
             fun act(go: () -> Unit) { hide(); try { go() } catch (e: Throwable) { LogStore.err("EndOverlay:act", e) } }
             fun btn(label: String, onClick: () -> Unit): TextView = TextView(a).apply {
                 text = label; textSize = if (big) 20f else 16f; gravity = Gravity.CENTER
-                isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                isFocusable = true; isClickable = true; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(px(if (big) 26 else 16), px(if (big) 18 else 13), px(if (big) 26 else 16), px(if (big) 18 else 13))
                 fun paint(f: Boolean) {
                     background = GradientDrawable().apply { cornerRadius = px(16).toFloat(); setColor(if (f) th.primary else th.card); setStroke(px(2), th.primary) }

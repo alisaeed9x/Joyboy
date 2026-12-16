@@ -132,18 +132,18 @@ object PlayQueueUi {
         var tvCount = -1
 
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar)
-        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(BG); setPadding(dp(14), dp(14), dp(14), dp(10)) }
+        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(BG); setPadding(dp(14), dp(14), dp(14), dp(10)) }
         fun tv(t: String, sp: Float, c: Int = Color.WHITE, bold: Boolean = false) = TextView(act).apply {
             text = t; textSize = sp; setTextColor(c); gravity = Gravity.CENTER; if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
         fun bg(fill: Int, stroke: Int, r: Int) = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dp(r).toFloat(); setColor(fill); setStroke(dp(1), stroke) }
 
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         head.addView(tv("📋 الليستة", 19f, Color.WHITE, true).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(tv("✕", 20f, DIM).apply { background = bg(CARD, LINE, 20); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
 
-        val tabs = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val tabs = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val tabTv = tv("", 14f, Color.WHITE, true); val tabPh = tv("", 14f, Color.WHITE, true)
         if (!isTv) {
             tabs.addView(tabTv, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(4) })
@@ -153,11 +153,11 @@ object PlayQueueUi {
         val note = tv("", 12f, DIM).apply { gravity = Gravity.START }
         root.addView(note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
-        val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(list, ViewGroup.LayoutParams(-1, -2)) }
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(4) })
 
-        val foot = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val foot = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val clearB = tv("🗑 مسح الكل", 15f, Color.WHITE, true).apply { background = bg(0xFF3A1A20.toInt(), RED, 14) }
         foot.addView(clearB, LinearLayout.LayoutParams(0, dp(50), 1f))
         root.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
@@ -206,7 +206,7 @@ object PlayQueueUi {
             } else {
                 val gap = dp(6); val rowH = dp(62)
                 for ((i, q) in items.withIndex()) {
-                    val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; background = bg(CARD, LINE, 14); setPadding(dp(4), 0, dp(4), 0) }
+                    val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = bg(CARD, LINE, 14); setPadding(dp(4), 0, dp(4), 0) }
                     val handle = tv("☰", 22f, DIM)
                     val ttl = tv((i + 1).toString() + ". " + q.title.ifBlank { short(q.ref) }, 14f, Color.WHITE).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(6), 0, dp(6), 0) }
                     val play = tv("▶", 20f, ACC).apply { setOnClickListener { playNow(q) } }

@@ -125,7 +125,7 @@ object Links {
         val u = url.trim()
         if (u.isEmpty()) return
         val k = kind(u)
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         box.addView(ui.text(u, 11f, ui.th.muted).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; layoutDirection = View.LAYOUT_DIRECTION_LTR; textDirection = View.TEXT_DIRECTION_LTR })
         lateinit var d: Dialog
         fun go(how: String) { d.dismiss(); before(); open(act, u, how, title, ret) }

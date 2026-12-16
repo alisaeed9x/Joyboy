@@ -67,10 +67,10 @@ private class ManufacturerTvSkin(
         val a = h.activity; val ui = h.ui; val pal = p(h)
         val row = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(18), ui.dp(14), ui.dp(18), ui.dp(8))
         }
-        val titles = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val titles = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         titles.addView(ui.text(title, tokens.textTitle + 7f, pal.fg, true))
         titles.addView(ui.text(subtitle, tokens.textCaption + 1f, pal.fgSub).apply {
             maxLines = 2; setPadding(0, ui.dp(3), 0, 0)
@@ -104,7 +104,7 @@ private class ManufacturerTvSkin(
         }
         val card = TvTileView(a, tokens.radiusCard).styled(tokens, pal.primary)
         card.inner.background = shape(h, pal.cardFill, tokens.radiusCard, pal.outline)
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val imageBox = FrameLayout(a).apply { setBackgroundColor(pal.border); clipChildren = true }
         val image = ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         val placeholder = ui.text(f.icon.ifBlank { "📁" }, 30f, pal.fg).apply { gravity = Gravity.CENTER }

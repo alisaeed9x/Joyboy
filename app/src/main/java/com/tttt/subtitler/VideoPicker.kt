@@ -30,7 +30,7 @@ object VideoPicker {
         val d = GDialog(act)
         var all: List<VideoItem> = VideoScan.cache.orEmpty()
         var q = ""
-        val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val info = ui.text("", 12f, th.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)) }
         var scanning = all.isEmpty()
 
@@ -38,12 +38,12 @@ object VideoPicker {
             val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(0xFF1B1B1F.toInt()); tag = v.uri }
             val c = Thumbs.peek(v)
             if (c != null) iv.setImageBitmap(c) else Thumbs.load(act, v) { b -> if (b != null && iv.tag == v.uri) iv.setImageBitmap(b) }
-            val txt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val txt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             txt.addView(ui.text(v.title, 14f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
             val meta = listOf(v.folderName, if (v.durMs > 0) VideoLib.fmtDur(v.durMs) else "", VideoLib.fmtSize(v.size)).filter { it.isNotEmpty() }.joinToString(" · ")
             txt.addView(ui.text(meta, 11f, th.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
             val r = LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                 setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8)); background = ui.box(th.surface, th.border, 12)
             }
             r.addView(iv, LinearLayout.LayoutParams(ui.dp(96), ui.dp(54)))
@@ -73,14 +73,14 @@ object VideoPicker {
         })
 
         val box = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(12)); background = ui.box(th.card, th.border, 18)
         }
         box.addView(ui.text(title, 17f, th.primary, true))
         box.addView(search)
         box.addView(info)
         box.addView(ScrollView(act).apply { addView(list); overScrollMode = View.OVER_SCROLL_NEVER }, LinearLayout.LayoutParams(-1, 0, 1f))
-        val btns = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val btns = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         btns.addView(ui.button("📂 من مدير الملفات") { d.dismiss(); onFiles() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(4) })
         btns.addView(ui.button("إغلاق") { d.dismiss() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(4) })
         box.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })

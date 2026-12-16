@@ -76,7 +76,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     private val skinInit = YtSkin.init(th, act)   // (v471) ألوان وخط يوتيوب بقوا من سمة البرنامج نفسها (كانت ألوان يوتيوب الثابتة)
-    val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(YtSkin.bg); layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(YtSkin.bg); layoutDirection = com.tttt.subtitler.I18n.pageDir }
     private val h = Handler(Looper.getMainLooper())
     // (v337) لودينج ويندوز (نفس اللي في المشغّل) بدل «⏳ …» وقت البحث/التحميل، وطبقة لودينج فوق الصفحة وقت جلب رابط الفيديو
     private val spinDr = WinSpinnerDrawable().apply { setColorFilter(PorterDuffColorFilter(th.primary, PorterDuff.Mode.SRC_IN)) }
@@ -88,11 +88,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         addView(ui.text("جاري التحميل…", 12f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(8), 0, 0) }, LinearLayout.LayoutParams(-2, -2))
     }
     // (v1304) Shimmer skeleton: كروت رمادية وامضة بشكل القايمة وقت التحميل (زي يوتيوب) ورا اللودر
-    private val skelBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; setBackgroundColor(YtSkin.bg); layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), 0) }
+    private val skelBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; setBackgroundColor(YtSkin.bg); layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), 0) }
     private val skelAnim = android.animation.ValueAnimator.ofFloat(0.45f, 1f).apply { duration = 750; repeatMode = android.animation.ValueAnimator.REVERSE; repeatCount = android.animation.ValueAnimator.INFINITE; addUpdateListener { skelBox.alpha = it.animatedValue as Float } }
     private fun skelBuild() {
         for (r in 0 until 6) {
-            val rowV = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val rowV = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             rowV.addView(View(act).apply { background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(10).toFloat() } }, LinearLayout.LayoutParams(ui.dp(150), ui.dp(86)))
             val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), 0, 0) }
             col.addView(View(act).apply { background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(7).toFloat() } }, LinearLayout.LayoutParams(-1, ui.dp(14)).apply { marginEnd = ui.dp(48) })
@@ -301,7 +301,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private val search: EditText
     private val sugBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
     // (v348) شريط يوتيوب السفلي + الشورتس: page = كل الشاشة القديمة (بحث/قوايم)، shortsHost = صفحة الشورتس فوقها
-    private val page = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val page = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     private var navSel = 0
     private lateinit var topTitle: TextView
     private lateinit var bellBadge: TextView   // (v1304) عدّاد الإشعارات غير المقروءة على الجرس
@@ -363,8 +363,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private var ctlLive: TextView? = null   // (v1303) شريحة فلتر المباشر
 
     // (v397) شريط يوتيوب العلوي (شعار + أيقونات) وشريط البحث وشرائح الرئيسية
-    private val appBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(YtSkin.bg) }
-    private val searchBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE; setBackgroundColor(YtSkin.bg) }
+    private val appBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(YtSkin.bg) }
+    private val searchBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE; setBackgroundColor(YtSkin.bg) }
     private var searchTyping = false
     private val HOME_CHIPS = listOf("الكل" to "", "الرائج" to "mt:trending", "موسيقى" to "mt:music", "ألعاب" to "mt:gaming", "أخبار" to "mt:news", "رياضة" to "mt:sports", "مباشر" to "mt:live")   // (v1298) شرائح أقسام حقيقية من محرك MeeTube (مع رجوع للبحث لو المحرك مش متاح)
     private val chipViews = ArrayList<TextView>()
@@ -391,7 +391,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v479 م5) تلفزيون: زرار 🎤 بحث صوتي (RecognizerIntent) جنب البحث — الكتابة بلوحة مفاتيح النظام زي ما هي
         fun micBtn(): TextView = TextView(act).apply { text = "🎤"; textSize = 20f; gravity = Gravity.CENTER; foreground = YtSkin.ripple(true); contentDescription = "بحث صوتي"; setOnClickListener { startVoice() } }
         // (v472) تبويبات يوتيوب (الرئيسية · الاشتراكات · أنت) بقت في الصف العلوي نفسه مع البحث والإعدادات — مفيش شريط سفلي تاني فوق شريط البرنامج
-        val tabsBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val tabsBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val tabCells = arrayOfNulls<View>(3)
         listOf("الرئيسية", "الاشتراكات", "أنت").forEachIndexed { i, name ->
             val lab = TextView(act).apply { text = name; textSize = 14.5f; gravity = Gravity.CENTER; setSingleLine(); includeFontPadding = false; typeface = YtSkin.medium }
@@ -427,7 +427,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         page.addView(searchBar, LinearLayout.LayoutParams(-1, -2))
         page.addView(sugBox, LinearLayout.LayoutParams(-1, -2))
         // (v397) شرائح الرئيسية (الكل · موسيقى · ألعاب …): الضغط على شريحة بيبدّل فيد الرئيسية من غير ما تسيب الصفحة
-        val chipRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) }
+        val chipRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) }
         HOME_CHIPS.forEachIndexed { i, (label, term) ->
             val tv = TextView(act).apply {
                 text = label; textSize = 14f; gravity = Gravity.CENTER; includeFontPadding = false; setSingleLine()
@@ -475,7 +475,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         try { YtNotify.schedule(act) } catch (_: Throwable) {}
 
         // فلاتر نتايج البحث
-        filterRow.setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(6)); filterRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        filterRow.setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(6)); filterRow.layoutDirection = com.tttt.subtitler.I18n.pageDir
         FILTERS.forEach { (k, n) ->
             val tv = ui.text(n, 12f, th.text).apply {
                 gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5)); tag = k
@@ -494,7 +494,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         page.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) }, LinearLayout.LayoutParams(-1, -2))
 
         // (v469) صف التحكم في القوايم: ترتيب · إخفاء المُشاهَد · (للبحث) مدة/تاريخ الرفع
-        val ctl = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(6)) }
+        val ctl = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(6)) }
         fun ctlChip(onClick: (View) -> Unit): TextView = ui.text("", 12f, th.text).apply { gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5)); setOnClickListener { v -> onClick(v) }; paintChip(this, false) }
         ctlType = ctlChip { v -> typeMenu(v) }
         ctlSort = ctlChip { v -> sortMenu(v) }
@@ -516,7 +516,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         dMeta = ui.text("", 11f, th.muted).apply { maxLines = 2 }
         val tcol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
         tcol.addView(dTitle, LinearLayout.LayoutParams(-1, -2)); tcol.addView(dMeta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
-        val r1 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val r1 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         r1.addView(tbox, LinearLayout.LayoutParams(ui.dp(130), ui.dp(73))); r1.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f))
         dChan = ui.text("", 13f, th.primary, true).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.END; setPadding(0, ui.dp(8), 0, ui.dp(4))
             setOnClickListener { cur?.det?.let { d -> openChannel(d.channelUrl, d.channel) } } }
@@ -526,14 +526,14 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val bTr = chip("🌐 شغّل وترجم") { playCur(true) }
         dSave = chip("🔖 احفظ") { saveCur() }
         val bCopy = chip("📋") { cur?.let { st -> copy(YtNp.watchUrl(st.vid?.id ?: "")) } }
-        val btns = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val btns = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         listOf(bPlay, bTr, dSave, bCopy).forEach { b -> btns.addView(b, LinearLayout.LayoutParams(0, -2, if (b === bCopy) 0.5f else 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }) }
         dDesc = ui.text("", 12f, th.muted).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setPadding(0, ui.dp(8), 0, ui.dp(6))
             setOnClickListener { maxLines = if (maxLines == 3) 40 else 3 } }
         dRel = chip("📑 مقترحات") { setMode(false) }
         dCom = chip("💬 تعليقات") { setMode(true) }
         if (DeviceUi.isTv(act)) dCom.visibility = View.GONE
-        val seg = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val seg = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         listOf(dRel, dCom).forEach { b -> seg.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) }) }
         detailBox.addView(r1, LinearLayout.LayoutParams(-1, -2)); detailBox.addView(dChan, LinearLayout.LayoutParams(-1, -2))
         detailBox.addView(btns, LinearLayout.LayoutParams(-1, -2)); detailBox.addView(dDesc, LinearLayout.LayoutParams(-1, -2)); detailBox.addView(seg, LinearLayout.LayoutParams(-1, -2))
@@ -653,7 +653,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
 
         // (v1327) ريل تبويبات يوتيوب (الرئيسية · الاشتراكات · أنا) نزل تحت فوق الشريط الأساسي وبقى كبسولة جلاسي زيه بالظبط، وبيترفع فوق الدوك لما فيديو يتصغّر (بطلب علي). التلفزيون عنده تبويباته فوق واللايت خلاياه تحت زي ما هما
         if (!DeviceUi.isTv(act) && !act.packageName.endsWith(".lite")) {
-            val rr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val rr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val railHoist = try { MtFloat.eligible(act) } catch (_: Throwable) { false }   // (v1364) الريل بيطلع بره مصدر الزجاج = نفس شفافية الشريط السفلي بالظبط (بطلب علي)
             val cap: ViewGroup = if (railHoist) {
                 val g = MeeGlass.bar(act, th)
@@ -1580,7 +1580,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v1119) الشيت بيفتح فورًا (لودينج جواه) — كان مستني كل الروابط + كل الـHEAD ورا بعض (تقيل: لحد ٥ث لكل واحد) وبعدين يظهر.
         // الصفوف بتظهر أول ما الجودات توصل، والأحجام بتتكتب في كل صف لوحدها لما توصل (بالتوازي).
         val th = Glass.theme(); val u = Ui(act, th)
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val loadTv = u.text("⏳ بجيب الجودات…", 15f, th.text).apply { gravity = Gravity.CENTER; setPadding(0, u.dp(22), 0, u.dp(22)) }
         col.addView(loadTv, LinearLayout.LayoutParams(-1, -2))
         val dlg = GAlert(act).setTitle("⬇ اختار جودة التحميل").setView(col).setNegativeButton("إلغاء", null).show()
@@ -1847,7 +1847,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (l.isEmpty()) { sugBox.visibility = View.GONE; return }
         sugBox.removeAllViews()
         l.forEach { s ->
-            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.card) }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.card) }
             row.addView(ui.text("🕘  $s", 14f, th.text).apply { setPadding(ui.dp(18), ui.dp(10), ui.dp(8), ui.dp(10)); setOnClickListener { doSearch(s) } }, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(ui.text("✕", 15f, th.muted).apply { setPadding(ui.dp(14), ui.dp(10), ui.dp(18), ui.dp(10)); setOnClickListener { val x = shRead(); x.removeAll { it == s }; shWrite(x); showHistory() } }, LinearLayout.LayoutParams(-2, -2))
             sugBox.addView(row, LinearLayout.LayoutParams(-1, -2))
@@ -2467,7 +2467,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v397) كارت فيديو زي يوتيوب: صورة بعرض الشاشة 16:9 (مدة + شريط استكمال) + أفاتار القناة + العنوان + «القناة · المشاهدات · الوقت» + ⋮ */
     /** (v1856 — بند ١٢) كبسولات الميتاداتا: كل معلومة في كبسولة لوحدها (قناة · مشاهدات · تاريخ) بدل سطر واحد ملخبط */
     private fun chipRow(): LinearLayout = LinearLayout(act).apply {
-        orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         gravity = Gravity.CENTER_VERTICAL
     }
 
@@ -2483,7 +2483,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                     maxWidth = ui.dp(150)
                     setPadding(ui.dp(7), ui.dp(3), ui.dp(7), ui.dp(3))
                     background = ui.box(0x1F808080, 0x00000000, 10)
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    layoutDirection = com.tttt.subtitler.I18n.pageDir
                 }
                 row.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(5) })
                 v
@@ -2533,13 +2533,13 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         val more = YtIcon(act, "more").apply { foreground = YtSkin.ripple(true); glyph = 0.8f; contentDescription = "المزيد"; if (DeviceUi.isRemote(act)) visibility = View.GONE }   // (v521) تلفزيون: ⋮ بتاعة اللمس اتشالت (Menu بالريموت)
         val info = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.TOP
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.TOP
             setPadding(ui.dp(4), ui.dp(12), ui.dp(12), ui.dp(16))
         }
         info.addView(avBox, LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)).apply { marginEnd = ui.dp(12) })
         info.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         info.addView(more, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)))
-        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         root.addView(box, LinearLayout.LayoutParams(-1, sw * 9 / 16))
         root.addView(info, LinearLayout.LayoutParams(-1, -2))
         return Card(root, thumb, dur, prog, av, avImg, title, meta, more, dub, tb.dl, tb.aud, newB)
@@ -2555,7 +2555,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         box.addView(dur, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
         val title = ui.text("", 13f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         val meta = chipRow()   // (v1856) كبسولات: قناة · مشاهدات · تاريخ
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(box, LinearLayout.LayoutParams(-1, cw * 9 / 16))
         col.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
         col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
@@ -2591,7 +2591,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val sub = ui.text("", 12f, th.muted).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
                 val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
                 col.addView(name, LinearLayout.LayoutParams(-1, -2)); col.addView(sub, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2) })
-                val top = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+                val top = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
                 top.addView(avBox, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)).apply { marginEnd = ui.dp(14) })
                 top.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
                 fun chip() = ui.text("", 13f, YtSkin.accent, true).apply {
@@ -2600,9 +2600,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                     foreground = YtSkin.ripple(true)
                 }
                 val chip1 = chip(); val chip2 = chip()
-                val chips = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val chips = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 chips.addView(chip1, LinearLayout.LayoutParams(-2, -2)); chips.addView(chip2, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
-                val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)) }
+                val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)) }
                 box.addView(top, LinearLayout.LayoutParams(-1, -2)); box.addView(chips, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(10) })
                 hd = YHdrHold(av, avImg, name, sub, chip1, chip2); box.tag = hd; v = box
             } else { v = cv; hd = cv.tag as YHdrHold }
@@ -2634,12 +2634,12 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (cv == null) {
                 val label = ui.text("", 15f, th.text, true)
                 val all = ui.text("عرض الكل", 13f, YtSkin.accent, true).apply { setPadding(ui.dp(8), ui.dp(4), ui.dp(2), ui.dp(4)); foreground = YtSkin.ripple(true) }
-                val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+                val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
                 head.addView(label, LinearLayout.LayoutParams(0, -2, 1f)); head.addView(all, LinearLayout.LayoutParams(-2, -2))
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 // (v1292) FrameLayout.LayoutParams — كوتلن مابيشوفش الكلاسات المتداخلة من الكلاس الابن
                 val scroll = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(row, FrameLayout.LayoutParams(-2, -2)) }
-                val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(10)) }
+                val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(10)) }
                 box.addView(head, LinearLayout.LayoutParams(-1, -2)); box.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
                 hd = YShelfHold(label, all, row); box.tag = hd; v = box
             } else { v = cv; hd = cv.tag as YShelfHold }
@@ -2696,7 +2696,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 tbox.addView(dur, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
                 val title = ui.text("", 11.5f, th.text, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
                 val meta = ui.text("", 10f, th.muted, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-                val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; foreground = YtSkin.ripple(true) }
+                val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; foreground = YtSkin.ripple(true) }
                 cell.addView(tbox, LinearLayout.LayoutParams(cw, chh))
                 cell.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
                 cell.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(1) })
@@ -2714,7 +2714,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         private fun gridView(p: Int, cv: View?): View {
             val row: LinearLayout
             if (cv == null) {
-                row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(10)) }
+                row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(10)) }
                 val a = makeCell(); val b = makeCell()
                 row.addView(a.root, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(5), 0, ui.dp(5), 0) })
                 row.addView(b.root, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(5), 0, ui.dp(5), 0) })
@@ -2746,7 +2746,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val pad = ui.dp(10); val gap = ui.dp(6)
                 val cw = (sw - 2 * pad - 3 * gap) / 4; val chh = cw * 16 / 9
                 val label = ui.text("🩳 شورتس", 14f, th.text, true).apply { setPadding(ui.dp(2), 0, ui.dp(2), ui.dp(6)) }
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 val cells = Array(4) { FrameLayout(act).apply { background = GradientDrawable().apply { cornerRadius = ui.dp(10).toFloat(); setColor(th.surface) }; clipToOutline = true } }
                 val imgs = Array(4) { ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP } }
                 val titles: Array<TextView> = Array(4) { ui.text("", 10.5f, Color.WHITE, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(5), ui.dp(16), ui.dp(5), ui.dp(5)); background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0xCC000000.toInt())) } }
@@ -2755,7 +2755,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                     cells[k].addView(titles[k], FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
                     row.addView(cells[k], LinearLayout.LayoutParams(cw, chh).apply { if (k < 3) marginEnd = gap })
                 }
-                val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(pad, ui.dp(8), pad, ui.dp(10)); addView(label); addView(row) }
+                val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(pad, ui.dp(8), pad, ui.dp(10)); addView(label); addView(row) }
                 hd = ShelfHold(label, cells, imgs, titles); box.tag = hd; v = box
             } else { v = cv; hd = cv.tag as ShelfHold }
             val ids = items[p].url.removePrefix("ytshelf:").split(",").filter { x -> x.isNotBlank() }
@@ -2848,7 +2848,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val meta = chipRow()   // (v1856) كبسولات: قناة · مشاهدات · تاريخ
                 val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), 0, ui.dp(10), 0); gravity = Gravity.CENTER_VERTICAL }
                 col.addView(title, LinearLayout.LayoutParams(-1, -2)); col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
                 row.addView(box, LinearLayout.LayoutParams(ui.dp(150), ui.dp(85)))
                 row.addView(col, LinearLayout.LayoutParams(0, ui.dp(85), 1f))
                 // (v472) 🎧 صوت بس · ⬇ تحميل بقوا فوق الصورة نفسها (كانوا على الجنب)

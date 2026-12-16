@@ -197,19 +197,19 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val glass = MtGlass.on()
         val sheetR = ui.dp(28).toFloat()
         val box = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(14))
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(14))
             // (v910) زجاج: لوح عايم بحواف مدوّرة كلها (زي شريط MeeTube) — بلور MeeTube الحقيقي (SheetGlass.frost) بيتحط عليه بعد العرض؛ اللون هنا مؤقت (من غير حافة عشان ما تتكررش)
             background = if (glass) GradientDrawable().apply { setColor(MtGlass.sheet(th)); cornerRadius = sheetR }
                 else GradientDrawable().apply { setColor(th.surface); cornerRadii = floatArrayOf(ui.dp(20).toFloat(), ui.dp(20).toFloat(), ui.dp(20).toFloat(), ui.dp(20).toFloat(), 0f, 0f, 0f, 0f) }
         }
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(4)) }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(4)) }
         head.addView(ui.text("كل الأقسام والميزات", 16f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         val x = ui.text("✕", 18f, th.muted, true).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(4), ui.dp(4)); isClickable = true }
         Glass.pressable(x)
         x.setOnClickListener { d.dismiss() }
         head.addView(x, LinearLayout.LayoutParams(-2, -2))
         box.addView(head, LinearLayout.LayoutParams(-1, -2))
-        val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         for ((title, tiles) in customGroups(act)) {
             if (tiles.isEmpty()) continue
             inner.addView(ui.text(title, 12.5f, th.muted, true).apply { setPadding(ui.dp(6), ui.dp(12), ui.dp(6), ui.dp(2)) }, LinearLayout.LayoutParams(-1, -2))
@@ -222,7 +222,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                 chunks.add(tiles.subList(at, at + take)); at += take
             }
             for (chunk in chunks) {
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 inner.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
                 for (t in chunk) row.addView(tileView(act, t) { d.dismiss() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
             }
@@ -230,7 +230,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val sc = android.widget.ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(inner) }
         box.addView(sc, LinearLayout.LayoutParams(-1, -2))
         if (glass) {   // (v910) هوامش 12dp من الجنب والتحت: اللوح عايم زي الشريط (الركن السفلي مدوّر مش مقصوص)
-            val wrap = FrameLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(12)) }
+            val wrap = FrameLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(12)) }
             wrap.addView(box, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             d.setContentView(wrap)
         } else d.setContentView(box)
@@ -283,7 +283,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     init {
         val line = View(act).apply { setBackgroundColor(if (MtGlass.on()) MtGlass.rim(th) else th.border) }
         val row = LinearLayout(act).apply {
-            orientation = if (rail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+            orientation = if (rail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             background = navBgD()
         }
         // (v336) الأرقام ثابتة (0 فيديوهات · 1 موسيقى · 2 متصفح · 3 ملفات · 4 يوتيوب · 5 مهام) لكن ترتيب العرض: يوتيوب قبل الملفات، والمهام رجعت زرار في الشريط
@@ -396,7 +396,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             view.addView(line, LinearLayout.LayoutParams(-1, ui.dp(1)))
             // (v608) الصف التاني (المزيد): ارتفاعه 0 وهو مقفول؛ بيطلع لفوق فوق الصف الأساسي وهو مفتوح
             val host = FrameLayout(act).apply { clipChildren = true; setBackgroundColor(navBg()) }
-            val sc = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; overScrollMode = View.OVER_SCROLL_NEVER }
+            val sc = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; overScrollMode = View.OVER_SCROLL_NEVER }
             val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
             if (!tvDev) {   // (v612) زرار عريض فوق صف «المزيد»: إرسال التحديث للتلفزيون
                 val upd = ui.text("📤  إرسال التحديث للتلفزيون", 15f, th.primary, true).apply { gravity = Gravity.CENTER; setSingleLine() }

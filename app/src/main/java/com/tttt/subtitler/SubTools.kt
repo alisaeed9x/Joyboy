@@ -270,7 +270,7 @@ class SubToolsUi(private val act: Activity, private val ui: Ui, private val th: 
 
     fun show() {
         pendingUi = java.lang.ref.WeakReference(this)
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         info = ui.text("اختار ملف SRT من جهازك", 13f, th.muted).apply { setPadding(0, dp(8), 0, dp(2)) }
         col.addView(info)
         prog = ui.text("", 12.5f, th.primary, true)

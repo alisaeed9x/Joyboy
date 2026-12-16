@@ -207,17 +207,17 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     // ── (v1600) كارت موديل — صف واحد بشكل التصميم المعتمد: أيقونة + نصوص + بيل حالة ──
     private fun modelCard(e: ModelDl.Entry, tint: Int): View {
         val card = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
             background = ui.box(th.card, th.border, 18)
             minimumHeight = ui.dp(84)
         }
         val (emoji, name) = splitLabel(e.label)
         val updStrip = chip("⬆ تحديث متاح", 0xFFF2A323.toInt(), 0xFF3A2A05.toInt())
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         row.addView(cardIcon(e, tint, emoji), LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
         val txtCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), 0, 0, 0) }
-        val nameRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val nameRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         nameRow.addView(ui.text(name, 13.5f, th.text, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
         val cStar = ui.text("⭐", 11f, th.text)
         nameRow.addView(cStar, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
@@ -279,10 +279,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun details(e: ModelDl.Entry, tint: Int) {
         try {
             val (emoji, name) = splitLabel(e.label)
-            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
+            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
             col.addView(ui.text(e.note, 12.5f, th.text), lp(-1, -2, 2))
             col.addView(ui.text("~" + e.approxMb + "MB · " + e.license + (ModelDl.versionInfo(e)?.let { " · نسخة " + it } ?: ""), 11f, th.muted), lp(-1, -2, 6))
-            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             col.addView(row, lp(-1, -2, 6))
             val d = GAlert(act).setTitle(emoji + " " + name).setView(col).show()
             fun act0(v: View, f: () -> Unit) { row.addView(v, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) }); v.setOnClickListener { d.dismiss(); f() } }
@@ -384,11 +384,11 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     // ── (v1600) كارت المساحة بشكل التصميم المعتمد: أيقونة + «إدارة التخزين» + شريط تقدم ──
     private fun storageCard(): View {
         val box = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
             background = ui.box(th.card, th.border, 22)
         }
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         val line1 = ui.text("", 13.5f, th.text, true)
         val line2 = ui.text("", 10.5f, th.muted)
@@ -451,7 +451,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val (emoji, name0) = splitLabel(e.label)
         val name = (if (e.sub.isNotBlank()) name0.substringAfterLast(' ') else name0) + (if (e.star) " ⭐" else "")
         val tile = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(3), ui.dp(10), ui.dp(3), ui.dp(8))
             background = ui.box(th.card, th.border, 16)
         }
@@ -490,7 +490,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     private fun titleRow(title: String, sum: ((android.widget.TextView) -> Unit)?): View {
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
         head.addView(ui.text(title, 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         if (sum != null) {
             val t = ui.text("", 11f, th.muted)
@@ -502,10 +502,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     /** قسم لغة: عنوان + شبكة تايلز (٢ في الصف زي الـmockup) */
     private fun tileSec(s: Sec, shown: List<ModelDl.Entry>, all: List<ModelDl.Entry>): View {
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         col.addView(titleRow(s.name) { t -> val (txt, c) = secSummary(Sec(s.key, s.name, s.tint, s.order, all)); t.text = txt; t.setTextColor(c) })
         for (r in shown.sortedBy { it.approxMb }.chunked(2)) {
-            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             for (e in r) row.addView(modelTile(e, s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
             repeat(2 - r.size) { row.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) }) }
             col.addView(row, lp(-1, -2, 8))
@@ -515,7 +515,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     private fun tabsBar(): View {
         val bar = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = ui.box(th.card, th.border, 16)
         }
         val names = listOf("🎙 المحركات", "🧰 الأدوات الذكية")
@@ -535,7 +535,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     /** (v2006) كارت مكتبة نيتف: الحالة + زرار تحميل (بيتنزّل في مركز التحميلات). ضغطة مطوّلة = spike الاختبار بالمسار */
     private fun libCard(l: NativeLibs.Lib): View {
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 16) }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 16) }
         val txt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         txt.addView(ui.text(l.nameAr, 13f, th.text, true))
         val sub = ui.text("", 10.5f, th.muted)
@@ -590,9 +590,9 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     private fun buildPage() {
         painters.clear()
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)) }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)) }
         // (v1600) رأس الصفحة: الماسكوت + وصف + باتش عدد التحديثات
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(2)) }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(2)) }
         val headCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         headCol.addView(ui.text("المحركات والإضافات المحلية", 11.5f, th.muted))
         val updBadge = chip("⬆ ٠ تحديث", 0xFFE5484D.toInt(), 0xFFFFFFFF.toInt())
@@ -651,7 +651,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     fun show() {
         scroll = null
-        content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; layoutParams = LinearLayout.LayoutParams(-1, -1) }
+        content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = LinearLayout.LayoutParams(-1, -1) }
         buildPage()
         try { ModelDl.checkUpdates(force = false, null) } catch (_: Throwable) {}   // فحص تلقائي هادي في الخلفية (كل ٦ ساعات)
         val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)

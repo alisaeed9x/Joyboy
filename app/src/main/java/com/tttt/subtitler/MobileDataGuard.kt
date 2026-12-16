@@ -247,7 +247,7 @@ object MobileDataGuard {
         val root = FrameLayout(act).apply {
             setBackgroundColor(Color.argb(244, 20, 8, 10))
             isClickable = true; isFocusable = true; isFocusableInTouchMode = true
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             elevation = dp(200).toFloat()
             setOnApplyWindowInsetsListener { v, i -> v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i }
             setOnKeyListener { _, k, _ -> k == KeyEvent.KEYCODE_BACK }   // الرجوع ما يقفلش التحذير

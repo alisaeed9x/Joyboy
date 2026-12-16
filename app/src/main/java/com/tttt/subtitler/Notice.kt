@@ -116,7 +116,7 @@ object Notice {
 
             // كبسولة على قد الكلام بس (زي إشعارات سامسونج): بتنزل من فوق في النص وبتطلع تاني
             val pill = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 background = if (tv) tvCapsule(look, dp(radius).toFloat(), dp(2)) else ui.box(th.card, th.border, 20)
                 setPadding(dp(padH), dp(padV), dp(padH), dp(padV))
                 if (tv) elevation = dp(14).toFloat()
@@ -128,7 +128,7 @@ object Notice {
             }
             // (v614) على التلفزيون: كل حاجة في الكبسولة على صف واحد (الكلام + أزرار نعم/لا جنبه)، والحجم ثابت — الكلام الطويل بيتحرك (marquee) ينساب جوه الكبسولة بدل ما تكبر أو تنزل سطر
             val asking = yes != null && no != null
-            val rowTv = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val rowTv = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val msgTv = IconTextView(act).apply {
                 textSize = msgSize; setTextColor(if (tv) look.fg else th.text)
                 LoadUi.set(this, if (msg.trimStart().startsWith("🔄")) "⏳" + msg.trimStart().removePrefix("🔄") else msg)   // (v1122) «🔄 بجيب…» برضه لودينج (مش زرار)
@@ -182,7 +182,7 @@ object Notice {
                     rowTv.addView(chip(yes, true) { finish(onYes) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(16) })
                     rowTv.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
                 } else {
-                    val row = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER; setPadding(0, dp(7), 0, dp(6)) }
+                    val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER; setPadding(0, dp(7), 0, dp(6)) }
                     row.addView(chip(yes, true) { finish(onYes) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
                     row.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(-2, -2))
                     pill.addView(row, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
@@ -296,7 +296,7 @@ object SendPill {
             }
         }
         val root = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(dp(18), dp(10), dp(18), dp(12)); elevation = dp(12).toFloat()
             background = android.graphics.drawable.GradientDrawable().apply { setColor(0xF00F0F0F.toInt()); setStroke(dp(1), 0x66D4B896); cornerRadius = dp(22).toFloat() }
             addView(title, LinearLayout.LayoutParams(-1, -2))

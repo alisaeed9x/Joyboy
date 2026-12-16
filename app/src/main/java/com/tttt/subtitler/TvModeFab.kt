@@ -274,7 +274,7 @@ object TvModeFab {
                 val pp = TextView(a).apply { text = "⏸"; setTextColor(Color.WHITE); textSize = 17f; gravity = Gravity.CENTER; setPadding(dp(a, 14), dp(a, 6), dp(a, 4), dp(a, 6)); contentDescription = "إيقاف / تشغيل على التلفزيون" }
                 val mn = TextView(a).apply { text = "›"; setTextColor(Color.WHITE); textSize = 24f; typeface = android.graphics.Typeface.DEFAULT_BOLD; includeFontPadding = false; gravity = Gravity.CENTER; setPadding(dp(a, 10), dp(a, 4), dp(a, 6), dp(a, 4)); contentDescription = "تصغير المشغّل المصغّر" }   // (v764)
                 val row = LinearLayout(a).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                    orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                     addView(mn); addView(pp); addView(tt); addView(xx)
                 }
                 mn.setOnClickListener { layers[a]?.let { setCap(a, it, false) } }
@@ -596,7 +596,7 @@ object TvModeFab {
             picker?.dismiss()
             val paired = try { RemoteClient.pairedList().map { it.id }.toSet() } catch (_: Throwable) { emptySet() }
             val box = LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 background = pill(a, 0xF2232838.toInt()).apply { cornerRadius = dp(a, 16).toFloat() }
                 setPadding(dp(a, 6), dp(a, 8), dp(a, 6), dp(a, 8))
             }

@@ -244,7 +244,7 @@ class GAlert(private val ctx: Context) {
         val tvk = TvFocus.onCtx(ctx)   // (v477 م3) تلفزيون: خطوط أكبر ونافذة أعرض
         val d = GDialog(ctx)
         val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14)); background = if (MtGlass.on() && !tvk) MtGlass.sheetBg(th, ui.dp(MtGlass.rad(22)).toFloat(), dm.density) else ui.box(th.card, th.border, 22)   // (v901) دايلوج زجاجي
         }
         title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 18f, th.primary, true), LinearLayout.LayoutParams(-1, -2)) }
@@ -261,7 +261,7 @@ class GAlert(private val ctx: Context) {
         }
         var itemsCol: LinearLayout? = null
         items?.let { arr ->
-            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
                 val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = ui.box(th.surface, th.border, 12) }
                 Glass.pressable(tv)
@@ -274,7 +274,7 @@ class GAlert(private val ctx: Context) {
         }
         multiItems?.let { arr ->
             val st = multiChecked ?: BooleanArray(arr.size)
-            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
                 val tv = ui.text((if (st[i]) "☑ " else "☐ ") + s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = ui.box(th.surface, th.border, 12) }
                 Glass.pressable(tv)
@@ -293,7 +293,7 @@ class GAlert(private val ctx: Context) {
         neu?.let { btns.add(Triple(it, neuCb, DialogInterface.BUTTON_NEUTRAL)) }
         neg?.let { btns.add(Triple(it, negCb, DialogInterface.BUTTON_NEGATIVE)) }
         if (btns.isNotEmpty()) {
-            val row = LinearLayout(ctx).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+            val row = LinearLayout(ctx).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
             for ((t, cb, which) in btns) {
                 val main = which == DialogInterface.BUTTON_POSITIVE
                 val b = IconTextView(ctx).apply {

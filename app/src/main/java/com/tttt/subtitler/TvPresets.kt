@@ -173,15 +173,15 @@ object TvPresets {
             })
             c.addView(holder, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)) })
 
-            val strip = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(8)) }
+            val strip = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(8)) }
             var firstTagged = false
             for (p in presets) {
                 val th = Themes.byId(p.theme)
                 val chip = TvTileView(a, tk.radiusCard - 6).styled(tk, pal.primary)
                 chip.inner.setBackgroundColor(th.bg)
                 if (!firstTagged && same(p, cur)) { chip.tag = "skin:first"; firstTagged = true }
-                val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)) }
-                val dots = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+                val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)) }
+                val dots = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
                 for (colr in listOf(th.primary, th.accent, th.surface)) dots.addView(View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(colr); setStroke(ui.dp(1), th.border) } }, LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)).apply { marginEnd = ui.dp(6) })
                 val badges = TvColorKey.values().filter { bound(it) == p.id }.joinToString("") { keyDot(it) }
                 if (badges.isNotEmpty()) dots.addView(ui.text(badges, 12f, th.text), LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(4) })
@@ -205,7 +205,7 @@ object TvPresets {
             c.addView(HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; clipChildren = false; clipToPadding = false; addView(strip) })
 
             // صف الأفعال
-            val acts = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(8)) }
+            val acts = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(8)) }
             fun act(label: String, f: () -> Unit) {
                 val t = TvTileView(a, tk.radiusCard - 6).styled(tk, pal.primary)
                 t.inner.background = GradientDrawable().apply { setColor(pal.cardFill); setStroke(ui.dp(1), pal.border) }
@@ -270,11 +270,11 @@ object TvPresets {
             setColor(fill); cornerRadius = ui.dp(r).toFloat(); if (stroke != Color.TRANSPARENT) setStroke(ui.dp(sw), stroke)
         }
         val root = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12)); background = rect(th.bg, tk.radiusCard + 6, th.border)
         }
         // شريط التابات + أيقونات الباك
-        val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val tabs = listOf("🏠 الرئيسية", "🔔 الإشعارات", "🎨 السمات")
         for ((i, t) in tabs.withIndex()) bar.addView(ui.text(t, tk.textBody, if (i == 0) pal.onPrimary else pal.fg, true).apply {
             setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(6)); background = rect(if (i == 0) pal.primary else pal.cardFill, tk.radiusPill)
@@ -283,9 +283,9 @@ object TvPresets {
         for (g in listOf("🏠", "🔔", "🎨", "⚙")) bar.addView(ui.text(g, 20f, th.text).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)).apply { marginStart = ui.dp(6) })
         root.addView(bar)
         // بانر «كمّل»
-        val ban = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)); background = rect(pal.cardFill, tk.radiusCard, th.border) }
+        val ban = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)); background = rect(pal.cardFill, tk.radiusCard, th.border) }
         ban.addView(View(a).apply { background = rect(th.accent, tk.radiusThumb) }, LinearLayout.LayoutParams(ui.dp(92), ui.dp(52)))
-        val tx = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), 0, ui.dp(12), 0) }
+        val tx = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), 0, ui.dp(12), 0) }
         tx.addView(ui.text("▶ كمّل من حيث وقفت", tk.textBody + 1f, pal.fg, true))
         val track = FrameLayout(a).apply { background = rect(th.border, 3) }
         track.addView(View(a).apply { background = rect(th.primary, 3) }, FrameLayout.LayoutParams(ui.dp(120), ui.dp(5)))
@@ -293,7 +293,7 @@ object TvPresets {
         ban.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(ban, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         // كروت فولدر (الوسطانية متركّزة بأسلوب تركيز السكِن)
-        val cards = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
+        val cards = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
         for (k in 0 until 3) {
             val focused = k == 1
             val card = FrameLayout(a).apply {

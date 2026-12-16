@@ -28,11 +28,11 @@ object UniSearch {
         val h = Handler(Looper.getMainLooper())
         var tok = 0
         lateinit var dlg: AlertDialog
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(12)) }
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(12)) }
         val scroll = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(box) }
         val et = EditText(act).apply {
             hint = "🔎 دوّر في فيديوهاتك وموسيقاك ويوتيوب"; textSize = 14f; setSingleLine(); setTextColor(th.text); setHintTextColor(th.muted)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL or Gravity.START
             setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10)); background = ui.box(th.card, th.border, 14)
             setText(q0)
         }

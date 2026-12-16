@@ -288,7 +288,7 @@ class FileManagerActivity : Activity() {
         }
 
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setBackgroundColor(th.bg); if (tvMode) setPadding(ui.dp(16), ui.dp(20), ui.dp(24), ui.dp(12)) else setPadding(0, ui.dp(28), 0, 0)
         }
 
@@ -314,7 +314,7 @@ class FileManagerActivity : Activity() {
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
 
         // (v391) شريط التبويبات
-        tabsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
+        tabsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
         if (!tvMode) root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabsRow) }, LinearLayout.LayoutParams(-1, -2))   // (v517) التبويبات مش للتلفزيون
 
         // بحث داخل المجلد (أو في كل المجلدات الفرعية لو البحث العميق شغّال)
@@ -334,7 +334,7 @@ class FileManagerActivity : Activity() {
         root.addView(searchEt, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), 0) })
 
         // اختصارات الأماكن + المجلدات المثبّتة
-        chipsRow = LinearLayout(this).apply { orientation = if (tvMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)) }
+        chipsRow = LinearLayout(this).apply { orientation = if (tvMode) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4)) }
         buildChips()
         val chipsScroll: ViewGroup = if (tvMode) android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFillViewport = false; addView(chipsRow) }
             else HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipsRow) }
@@ -348,7 +348,7 @@ class FileManagerActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; weightSum = 1f; setBackgroundColor(th.border)
             addView(storFill, LinearLayout.LayoutParams(0, -1, 0f))
         }
-        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(4), 0, ui.dp(12), 0) }
+        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(4), 0, ui.dp(12), 0) }
         if (tvMode) {   // (v517) القايمة الجانبية: الرئيسية · الأماكن والمثبّتات · المساحة
             side.addView(ui.text("📂 الملفات", 22f, th.text, true).apply { setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(10)) })
             side.addView(chip("🏠 الرئيسية") { if (!TvFocus.goHome(this)) finish() }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(8)) })
@@ -471,7 +471,7 @@ class FileManagerActivity : Activity() {
         // (v324) زرار المهام العايم (دايرة حمراء بالعدد) فوق القايمة؛ دوسة عليه بتفتح صفحة المهام في الرئيسية
         val host = FrameLayout(this)
         if (tvMode) {
-            val shell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg); setPadding(ui.dp(16), ui.dp(20), 0, ui.dp(12)) }
+            val shell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg); setPadding(ui.dp(16), ui.dp(20), 0, ui.dp(12)) }
             root.setPadding(ui.dp(8), 0, ui.dp(8), 0)
             shell.addView(side, LinearLayout.LayoutParams(ui.dp(280), -1))
             shell.addView(root, LinearLayout.LayoutParams(0, -1, 1f))
@@ -692,7 +692,7 @@ class FileManagerActivity : Activity() {
                 h.info = ui.text("", if (tvMode) 14f else 11f, th.muted).apply { setSingleLine(); ellipsize = TextUtils.TruncateAt.START }
                 val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; addView(h.name); addView(h.info) }
                 row = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                    orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                     if (tvMode) setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) else setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
                     addView(box, LinearLayout.LayoutParams(ui.dp(if (tvMode) 60 else 44), ui.dp(if (tvMode) 60 else 44)))
                     addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(10), 0, 0, 0) })
@@ -728,7 +728,7 @@ class FileManagerActivity : Activity() {
     private var detailFile: File? = null
     private fun buildDetailPane(host: FrameLayout) {
         val pane = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE
             setBackgroundColor(th.card); setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16)); elevation = ui.dp(10).toFloat()
         }
         val nm = ui.text("", 16f, th.text, true); detailName = nm; pane.addView(nm)

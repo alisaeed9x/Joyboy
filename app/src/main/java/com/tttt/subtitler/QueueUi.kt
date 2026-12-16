@@ -11,7 +11,7 @@ import android.widget.TextView
 /** مجلد الترجمة في الخلفية: الفيديوهات بالترتيب (اللي فوق بيترجم الأول)، وكل مستني ليه ⬆ فوق · ⬇ تحت · ⏫ أول واحد · ▶ ابدأ دلوقتي */
 class QueueUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
     private var dlg: Dialog? = null
-    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     private var sig = ""
     val showing: Boolean get() = dlg?.isShowing == true
     /** (v1198) محتوى الطابور بيتضمّن جوه صفحة المهام */
@@ -35,7 +35,7 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
         sig = s
         col.removeAllViews()
         val jobs = BgJobs.jobs.toList()
-        val top = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val top = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         top.addView(chip(if (BgJobs.allPaused()) "▶ استئناف الكل" else "⏸ إيقاف الكل مؤقتًا") { if (BgJobs.allPaused()) BgJobs.resumeAll(act) else BgJobs.pauseAll() }); top.addView(chip("✕ إلغاء الكل") { BgJobs.stopAll() }); top.addView(chip("🧹 مسح المنتهي") { BgJobs.clearFinished() })
         top.addView(chip("📊 الاستهلاك") { StatsUi(act, ui, th).show() }); top.addView(chip("📶 الداتا") { NetStatsUi(act, ui, th).show() })
         col.addView(top, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
@@ -47,8 +47,8 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
             val fill = View(act).apply { setBackgroundColor(th.primary) }; val rest = View(act)
             val bar = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; background = ui.box(th.border, android.graphics.Color.TRANSPARENT, 2); clipToOutline = true
                 addView(fill, LinearLayout.LayoutParams(0, -1, j.pct.coerceIn(0, 100).toFloat())); addView(rest, LinearLayout.LayoutParams(0, -1, (100 - j.pct).coerceIn(0, 100).toFloat())) }
-            val btns = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            val btnsScroll = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(btns) }
+            val btns = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            val btnsScroll = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(btns) }
             if (j.active) {
                 btns.addView(chip(if (j.paused) "▶ كمّل" else "⏸ إيقاف مؤقت") { if (j.paused) BgJobs.resume(act, j.vid) else BgJobs.pause(j.vid) })
                 if (j.state == "queued") {
@@ -62,7 +62,7 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             btns.addView(chip("✕ إزالة") { BgJobs.remove(j) })
             val card = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 12)
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 12)
                 addView(title); addView(st, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
                 addView(bar, LinearLayout.LayoutParams(-1, ui.dp(4)).apply { topMargin = ui.dp(6) })
                 addView(btnsScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })

@@ -55,7 +55,7 @@ object IrWizardUi {
         var autoInfo: TextView? = null
 
         fun open() {
-            val root = kit.vbox().apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(6)) }
+            val root = kit.vbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(6)) }
             val top = kit.hbox(Gravity.CENTER_VERTICAL)
             top.addView(kit.btn("→", IrUiKit.CARD2, 18f) { backFn() }, kit.lp(kit.dp(48), kit.dp(44)))
             titleT = kit.text("🎯 اظبط الريموت بالتجربة", 17f, Color.WHITE, true).apply { setPadding(kit.dp(10), 0, kit.dp(10), 0) }
@@ -117,7 +117,7 @@ object IrWizardUi {
 
         fun chips(names: List<String>, onTap: (String) -> Unit) {
             for (chunk in names.chunked(3)) {
-                val r = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val r = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 for (n in chunk) r.addView(kit.btn(n, IrUiKit.CARD2, 14f) { onTap(n) }, kit.lpm(0, kit.dp(46), 3, 3, 3, 3, 1f))
                 for (i in chunk.size until 3) r.addView(View(act), kit.lpm(0, kit.dp(46), 3, 3, 3, 3, 1f))
                 body.addView(r, kit.lp(-1, -2))
@@ -203,11 +203,11 @@ object IrWizardUi {
             kit.clickable(big, kit.shape(PRIMARY, 28, 0x66FFFFFF)) { sendProbe(p) }
             body.addView(big, kit.lpm(-1, kit.dp(150), 36, 6, 36, 6))
             note(IrWizardCore.hint(p.key) + " (تقدر تدوسه أكتر من مرة)", IrUiKit.MUTED, 12.5f, 2, 12)
-            val ans = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val ans = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
             ans.addView(kit.btn("👍 اشتغل", OK_COL, 18f) { answer(true) }, kit.lpm(0, kit.dp(66), 4, 0, 4, 0, 1f))
             ans.addView(kit.btn("👎 ما اشتغلش", NO_COL, 18f) { answer(false) }, kit.lpm(0, kit.dp(66), 4, 0, 4, 0, 1f))
             body.addView(ans, kit.lp(-1, -2))
-            val aux = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val aux = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
             aux.addView(kit.btn("⏭ جرّب زرار تاني", IrUiKit.CARD2, 13f) {
                 if (c.skipKey()) probeScreen() else Notice.show(act, "مفيش زرار تاني نجرّبه دلوقتي", 1800L)
             }, kit.lpm(0, kit.dp(44), 4, 12, 4, 0, 1f))

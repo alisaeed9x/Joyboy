@@ -143,7 +143,7 @@ object TvWifi {
         try {
             val th = Themes.byId(Cfg.str("theme", "mx")); val ui = Ui(a, th)
             val col = LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8))
             }
             val w = wm(a)

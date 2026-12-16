@@ -27,8 +27,8 @@ object HistRails {
 
     fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null, page0: Int = 0) {   // (v1537) page0: يفتح على تاب التحميلات مباشرة لو 1
         val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
-        val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
+        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
+        val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
         var page = page0.coerceIn(0, 1)
         val tabs = ArrayList<TextView>()
         val cw = ui.dp(150)
@@ -99,7 +99,7 @@ object HistRails {
             }
             val tt = ui.text(title, 11.5f, th.text, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
             val mt = ui.text(meta, 10f, if (bad) th.danger else th.muted, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setHorizontallyScrolling(false); setPadding(0, 0, 0, ui.dp(2)) }
-            val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; foreground = YtSkin.ripple(true) }
+            val cell = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; foreground = YtSkin.ripple(true) }
             cell.addView(tbox, LinearLayout.LayoutParams(cw, chh))
             cell.addView(tt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
             cell.addView(mt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(1) })
@@ -114,10 +114,10 @@ object HistRails {
 
         /** (v1528) الكروت بتتبني على دفعات 8 بعد ما الشاشة تظهر — بناء مئات الكروت (4 رفوف × 60) مرة واحدة على خيط الواجهة كان بيهنّج فتح الشاشة */
         fun rail(label: String, total: Int, empty: String, make: (Int) -> View): View {
-            val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(8), 0, ui.dp(8)) }
+            val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(8), 0, ui.dp(8)) }
             box.addView(ui.text(label + (if (total > 0) "  ($total)" else ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2))
             if (total <= 0) { box.addView(ui.text(empty, 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }); return box }
-            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val sc = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(row, FrameLayout.LayoutParams(-2, -2)) }
             box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
             val gen = renderGen
@@ -177,7 +177,7 @@ object HistRails {
             body.addView(ui.text("فيديوهات المتصفح المخفي مش بتتسجّل هنا. الفيديو اللي خلصت مشاهدته بيظهر «من الأول».", 11f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
             val connected = try { RemoteClient.state == RemoteClient.St.CONNECTED } catch (_: Throwable) { false }
             if (connected) {
-                val slot = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val slot = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 slot.addView(ui.text("📺 التلفزيون: بجيب القايمة…", 12f, th.muted).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) })
                 body.addView(slot, 4, LinearLayout.LayoutParams(-1, -2))
                 Thread {
@@ -312,7 +312,7 @@ object HistRails {
             body.animate().alpha(1f).setDuration(150L).start()
         }
 
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(14), ui.dp(8), ui.dp(6)) }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(14), ui.dp(8), ui.dp(6)) }
         head.addView(ui.text("🕘 السجل", 19f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(ui.text("🗑 مسح", 12f, th.muted, true).apply {
             setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
@@ -324,7 +324,7 @@ object HistRails {
         head.addView(ui.text("✕", 18f, th.text, true).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); setOnClickListener { dlg.dismiss() } })
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
 
-        val tabRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(4)) }
+        val tabRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(4)) }
         listOf("🎬 المشاهدة" to 0, "⬇ التحميلات" to 1).forEach { (n, k) ->
             val t = ui.text(n, 13f, th.text, true).apply { gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8)); setOnClickListener { if (page != k) { page = k; render() } } }
             tabs.add(t); tabRow.addView(t, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })

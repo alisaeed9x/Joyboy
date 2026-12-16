@@ -79,12 +79,12 @@ object NavCustom {
 
     /** catalog: (مفتاح البلاطة، إيموجي، اسم) لكل بلاطات «المزيد» الأصلية */
     fun views(act: Activity, ui: Ui, th: Theme, catalog: List<Triple<String, String, String>>): List<View> {
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun sb(t: String, f: () -> Unit) = ui.text(t, 13f, th.primary, true).apply {
             setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)); gravity = Gravity.CENTER; background = ui.box(th.card, th.border, 10); setOnClickListener { f() }
         }
         fun row(emoji: String, text: String, dim: Boolean, vararg btns: View): View = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); alpha = if (dim) 0.5f else 1f
             addView(ui.text(emoji + "  " + text, 14f, th.text, false), LinearLayout.LayoutParams(0, -2, 1f))
             for (b in btns) addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })

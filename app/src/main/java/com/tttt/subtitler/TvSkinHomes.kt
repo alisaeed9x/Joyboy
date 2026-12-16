@@ -54,7 +54,7 @@ object TvHomeLayouts {
 
     private fun box(h: TvSkinHost, vertical: Boolean): LinearLayout = LinearLayout(h.activity).apply {
         orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layoutDirection = com.tttt.subtitler.I18n.pageDir
         clipChildren = false; clipToPadding = false
     }
 

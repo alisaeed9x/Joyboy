@@ -358,7 +358,7 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
             val body = L.joinToString("\n\n") { it.first + ":\n" + it.second }
             act.runOnUiThread {
                 if (act.isDestroyed) return@runOnUiThread
-                val tv = IconTextView(act).apply { this.text = body; textSize = 13f; setTextColor(th.text); setTextIsSelectable(true); layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(20), ui.dp(10), ui.dp(20), ui.dp(10)) }
+                val tv = IconTextView(act).apply { this.text = body; textSize = 13f; setTextColor(th.text); setTextIsSelectable(true); layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(20), ui.dp(10), ui.dp(20), ui.dp(10)) }
                 GAlert(act).setTitle("ℹ تفاصيل الملف").setView(ScrollView(act).apply { addView(tv) })
                     .setPositiveButton("تمام", null)
                     .setNeutralButton("نسخ المسار") { _, _ ->

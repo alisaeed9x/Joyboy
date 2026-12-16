@@ -72,7 +72,7 @@ object YtNext {
                     val img = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK) }
                     if (v.thumb.isNotBlank()) try { Glide.with(act).load(v.thumb).into(img) } catch (_: Throwable) {}
                     row.addView(img, LinearLayout.LayoutParams(ui.dp(112), ui.dp(63)))
-                    val tc = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), 0, 0, 0) }
+                    val tc = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, 0, 0) }
                     tc.addView(ui.text((if (on) "▶ " else "") + v.title, 13.5f, th.text, on).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
                     tc.addView(ui.text(YtAge.line(v.channel, fmtDur(v.dur)), 11.5f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
                     row.addView(tc, LinearLayout.LayoutParams(0, -2, 1f))

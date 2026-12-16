@@ -99,7 +99,7 @@ class LibraryUi(
     }
     private fun smartName(): String = when (smartFilter) { "fav" -> "⭐ المفضلة"; "unwatched" -> "🆕 غير مُشاهَد"; "progress" -> "▶ قيد المشاهدة"; "top" -> "🌟 المقيّمة عاليًا"; else -> "" }
     // (v469) D3 لوحة البداية: بتتبني في updateDash() وبتتعلّق في الـ root تحت صف البحث
-    private val dashBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(4)) }
+    private val dashBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(4)) }
     private var dashKey = Int.MIN_VALUE
     var onShareMany: (List<VideoItem>) -> Unit = {}
     var onPlayWeb: (WebVid) -> Unit = {}
@@ -135,9 +135,9 @@ class LibraryUi(
         MenuFx.show(pm)
     }
 
-    val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(th.bg) }
+    val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
     /** (v658) شريط أزرار سريعة تحت وقت التحديد: تلفزيون · إرسال · تسمية · نقل · حذف */
-    private val selBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)); setBackgroundColor(th.surface); visibility = View.GONE
+    private val selBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)); setBackgroundColor(th.surface); visibility = View.GONE
         tag = MtFloat.LIFT_TAG   // (v1473) شريط أكشنات التحديد يتزحزح فوق الشريط الزجاجي العايم بدل ما يستخبّى تحته — والليستة مبطّنة أصلًا بنفس الارتفاع فآخر صف بيفضل فوقه
     }
     private var all: List<VideoItem> = emptyList()
@@ -170,7 +170,7 @@ class LibraryUi(
     private var webList: List<WebVid> = emptyList()
     private var webSrc = 0                       // (v337) فولدر المصطادة: 0 الكل · 1 من يوتيوب (اللي اتشغّل من صفحة يوتيوب) · 2 من المتصفح/اللينكات
     private var srcRow: View? = null
-    private val srcBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE }
+    private val srcBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE }
     /** (v565) المربعين السفليين: ظاهرين في وضع التلفزيون بس، والمصدر الحالي ملوّن */
     fun updateSourceBar() {
         try {
@@ -194,7 +194,7 @@ class LibraryUi(
     private val webThumbs = object : android.util.LruCache<String, android.graphics.Bitmap>(8 * 1024) { override fun sizeOf(k: String, v: android.graphics.Bitmap) = v.byteCount / 1024 }   // (v458) كاش بالحجم (KB) بدل عدد صور كاملة الحجم
     private val searchEt = EditText(act).apply {
         hint = if (audio) "🔍 ابحث باسم الأغنية أو الفنان" else "🔍 ابحث باسم الفيديو"; textSize = 14f; setSingleLine(); setTextColor(th.text); setHintTextColor(th.muted)
-        layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL or Gravity.START
         setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8)); background = ui.box(th.card, th.border, 14)
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
         addTextChangedListener(object : TextWatcher {
@@ -521,7 +521,7 @@ class LibraryUi(
         // (v1983) تحميل ملفات الحالة في الخلفية — مفيش I/O على خيط الواجهة هنا
         loadStateBg()
         // الهيدر: العنوان يمين، وأزرار (رابط · فتح من الملفات · إعدادات · ريفريش) — الريفريش في أقصى الشمال
-        val head = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(JT.S3), ui.dp(JT.S4), ui.dp(JT.S1)) }
+        val head = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S4), ui.dp(JT.S3), ui.dp(JT.S4), ui.dp(JT.S1)) }
         head.addView(backV)
         // (v1597 — بطلب علي) زرار ☰ والقايمة الجانبية اتشالوا: محتوياتها اتنقلت — المصادر في srcBar، الفولدرات/الكل/تجميع ذكي في distBtn، الفلاتر والاختصارات في ⭐ تحت
         val tcol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; addView(titleTv); addView(subTv) }
@@ -558,15 +558,15 @@ class LibraryUi(
         smartBtn = toolBtn("⋯ المزيد") { smartMenu(smartBtn) }
         smartBtn.setTextColor(if (smartFilter != null) th.primary else th.text)
         gridBtn = toolBtn(if (grid()) GRID_ON else GRID_OFF) { toggleGrid() }
-        val toolRow = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
+        val toolRow = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2)) }
         toolRow.addView(sortBtn); toolRow.addView(distBtn); toolRow.addView(smartBtn); toolRow.addView(gridBtn)
         // سكرول أفقي بعرض كامل: كل زرار بعرضه الطبيعي — مفيش وزن ولا ضغط ولا زرار بيتقص
-        root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(toolRow) }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(toolRow) }, LinearLayout.LayoutParams(-1, -2))
 
         // (v337) تقسيم المصطادة (بيظهر جوه فولدر المصطادة بس): الكل / من يوتيوب / من المتصفح
         if (!audio) {
             val srcChips = ui.chips(WEB_SRC, { WEB_SRC[webSrc] }) { n -> if (n == YT_HIST) { onYtHistory() } else if (n == WEB_HID) { gate { webSrc = 4; secure(true); render(); listV.setSelection(0) } } else { if (webSrc == 4) secure(false); webSrc = WEB_SRC.indexOf(n).coerceAtLeast(0); render(); listV.setSelection(0) } }
-            val sr = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(8), 0, ui.dp(8), 0); addView(srcChips); visibility = View.GONE }
+            val sr = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), 0, ui.dp(8), 0); addView(srcChips); visibility = View.GONE }
             srcRow = sr; root.addView(sr, LinearLayout.LayoutParams(-1, -2))
         }
         // (v345) بحث شامل: 🔎 جنب الخانة بيفتح بحث واحد في الفيديوهات والموسيقى ويوتيوب
@@ -574,14 +574,14 @@ class LibraryUi(
             gravity = Gravity.CENTER; background = ui.box(th.card, th.border, 14)
             setOnClickListener { onUniSearch?.invoke(searchEt.text.toString().trim()) }
         }
-        val sRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val sRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         sRow.addView(searchEt, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(sRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(2)) })
         // (v1537) مفهوم التصميم الجديد: شرائح «الكل · فيديو · موسيقى · تحميلات» تحت البحث — التصميم الجديد بس
         if (Design.isNew() && !audio) {
             val defs = listOf("الكل", "فيديو", "موسيقى", "تحميلات")
             var sel = 0
-            val row2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }   // (v1855) صف أفقي عادي — الـFlowRow كان بيلخبط الصف
+            val row2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }   // (v1855) صف أفقي عادي — الـFlowRow كان بيلخبط الصف
             val chips2 = ArrayList<android.widget.TextView>()
             defs.forEachIndexed { i, n ->
                 val chip = ui.text(n, 13f, th.text, false).apply {
@@ -601,7 +601,7 @@ class LibraryUi(
             chips2.forEach { c -> row2.addView(c, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) }) }
             chips2[0].background = ui.box(th.primary, th.primary, 18, 1); chips2[0].setTextColor(th.onPrimary)
             chips2.forEachIndexed { j, c -> if (j != 0) { c.background = ui.box(th.card, th.border, 18, 1) } }
-            root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_RTL; addView(row2) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
+            root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(row2) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
         }
         // (v471) لوحة البداية (أكمل المشاهدة + آخر المضافات + البلاطات) اتشالت بطلب صاحب التطبيق — dashBox ما بقاش بيتعلّق في الواجهة
         if (Design.isNew() && !audio) root.addView(dashBox, LinearLayout.LayoutParams(-1, -2))   // (v1222) الشكل الجديد: كارت «كمّل المشاهدة» فوق القايمة
@@ -609,7 +609,7 @@ class LibraryUi(
         listV.apply {
             divider = null; dividerHeight = 0; setSelector(android.R.color.transparent); isVerticalScrollBarEnabled = false
             setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16)); clipToPadding = false; cacheColorHint = Color.TRANSPARENT
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             Motion.listAnim(this)
             if (!audio) addHeaderView(allRailHost, null, false)   // (v1696) لازم قبل الـadapter
             adapter = object : BaseAdapter() {
@@ -1078,7 +1078,7 @@ class LibraryUi(
         dashBox.removeAllViews()
         val exp = heroExpanded
         val card = LinearLayout(act).apply {
-            orientation = if (exp) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = if (exp) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             gravity = Gravity.CENTER_VERTICAL
             setPadding(ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3))   // (v1872) حشوة من سلّم المسافات — الإطار حوالين الصورة متساوي
             // (v1872) تدرّج فحمي من الهوية بدل mint/violet — السبيك بيمنع أي لون خارج AMOLED/فحمي/كريمي
@@ -1090,7 +1090,7 @@ class LibraryUi(
         roundClip(card, JT.R_LG)
         val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(th.border) }
         roundClip(iv, JT.R_SM)   // (v1872) زوايا الصورة من سلّم الأنصاف
-        val info = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(4), ui.dp(8), ui.dp(4)) }
+        val info = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(4), ui.dp(8), ui.dp(4)) }
         info.addView(ui.text("▶ كمّل المشاهدة" + (if (exp) "  ·  وقفت عند " + fmtT(hr.posSec) else ""), 12f, th.primary, true))
         info.addView(ui.text(hv.title, if (exp) 16f else 14.5f, th.text, true).apply { maxLines = if (exp) 2 else 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
         val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; background = ui.box(th.border, th.border, 3) }
@@ -1128,7 +1128,7 @@ class LibraryUi(
         if (cont.isNotEmpty()) {
             dashBox.addView(ui.text("▶ أكمل المشاهدة", 12f, th.muted, true))
             val hs = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false }
-            val hr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val hr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             cont.forEach { (v, _, pc) ->
                 val chip = ui.text("▶ " + v.title + " · $pc%", 12.5f, th.text, true).apply {
                     setSingleLine(); ellipsize = TextUtils.TruncateAt.END; maxWidth = ui.dp(210)
@@ -1150,7 +1150,7 @@ class LibraryUi(
                 dashBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(4) })
             }
         }
-        val tiles = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val tiles = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun tile(t: String, f: () -> Unit) {
             val b = ui.text(t, 13f, th.primary, true).apply { gravity = Gravity.CENTER; setPadding(ui.dp(6), ui.dp(11), ui.dp(6), ui.dp(11)); background = ui.box(th.surface, th.primary, 12); setOnClickListener { f() } }
             tiles.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(4), ui.dp(3), ui.dp(2)) })
@@ -1162,7 +1162,7 @@ class LibraryUi(
         // (v1048) بلاطة «📤 نقل» اتشالت
         dashBox.addView(tiles, LinearLayout.LayoutParams(-1, -2))
         // (v610) مربعات كبيرة: تصفح الملفات · ملفات التلفزيون · فيديوهات التلفزيون
-        val squares = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val squares = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun square(emoji: String, t: String, key: String) {
             val col = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(8))
@@ -1241,7 +1241,7 @@ class LibraryUi(
         }
         val trow = LinearLayout(act).apply { gravity = Gravity.CENTER_VERTICAL; addView(title, LinearLayout.LayoutParams(0, -2, 1f)); addView(dts, LinearLayout.LayoutParams(-2, -2)) }
         val root = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(6)); background = ui.box(th.card, th.border, 12)
             addView(thumb, LinearLayout.LayoutParams(-1, thumbH))
             addView(trow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
@@ -1254,7 +1254,7 @@ class LibraryUi(
     }
 
     private fun newGridRow(n: Int): View {
-        val row = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, ui.dp(4), 0, ui.dp(4)) }
+        val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(4), 0, ui.dp(4)) }
         val cells = ArrayList<GC>()
         for (k in 0 until n) {
             val c = newGridCell(n)
@@ -1397,7 +1397,7 @@ class LibraryUi(
         val chev = IconTextView(act).apply { text = "‹"; textSize = 26f; setTextColor(th.muted); gravity = Gravity.CENTER; setPadding(ui.dp(8), 0, ui.dp(4), 0) }
         val fDots = dots { }
         val card = LinearLayout(act).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(11), ui.dp(6), ui.dp(11)); background = ui.box(th.card, th.border, JT.R_MD)
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(11), ui.dp(6), ui.dp(11)); background = ui.box(th.card, th.border, JT.R_MD)
             addView(cb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
             addView(iconBox, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(JT.S3) })
@@ -1533,7 +1533,7 @@ class LibraryUi(
         }
         val vcb = newCheck()
         val card = LinearLayout(act).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(10), ui.dp(6), ui.dp(10)); background = ui.box(th.card, th.border, JT.R_MD)
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(10), ui.dp(6), ui.dp(10)); background = ui.box(th.card, th.border, JT.R_MD)
             addView(vcb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
             addView(thumb, LinearLayout.LayoutParams(ui.dp(if (audio) 72 else 132), ui.dp(if (audio) 72 else 74)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
@@ -1801,7 +1801,7 @@ class LibraryUi(
             }.setNegativeButton("إلغاء", null).show()
     }
     private fun webRename(w: WebVid) {
-        val et = EditText(act).apply { setText(w.title); setSelection(text.length); layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12)) }
+        val et = EditText(act).apply { setText(w.title); setSelection(text.length); layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12)) }
         GAlert(act).setTitle("✏ اسم الفيديو").setView(et)
             .setPositiveButton("حفظ") { _, _ ->
                 val t = et.text.toString().trim()

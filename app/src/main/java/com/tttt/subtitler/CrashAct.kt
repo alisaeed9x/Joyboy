@@ -20,7 +20,7 @@ class CrashAct : Activity() {
         super.onCreate(b)
         val f = java.io.File(filesDir, "last_crash.txt")
         val txt = try { if (f.exists()) f.readText() else "" } catch (_: Throwable) { "" }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK); setPadding(32, 64, 32, 32); layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK); setPadding(32, 64, 32, 32); layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val title = TextView(this).apply { text = "⚠ Joyboy قفل المرة اللي فاتت — السبب تحت: انسخه وابعته"; setTextColor(Color.WHITE); textSize = 17f; gravity = Gravity.CENTER }
         val body = TextView(this).apply {
             text = if (txt.isBlank()) "مفيش تتبّع اتسجّل — الموتة غالبًا أصلية (native) قبل ما صيّاد الكراش يلحق، بص على joyboy-crash.txt في التنزيلات لو موجود" else txt

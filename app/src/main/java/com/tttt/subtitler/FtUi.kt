@@ -86,7 +86,7 @@ class FileTransferActivity : Activity() {
         FtIdentity.init(this); FtStore.init(this)
         FtPeers.start(this)
         val pad = ui.dp(if (tvMode) 28 else 12)
-        val root = FrameLayout(this).apply { setBackgroundColor(th.bg); layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(pad, ui.dp(if (tvMode) 20 else 12), pad, ui.dp(8)) }
+        val root = FrameLayout(this).apply { setBackgroundColor(th.bg); layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(pad, ui.dp(if (tvMode) 20 else 12), pad, ui.dp(8)) }
         content = FrameLayout(this)
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         if (tvMode) setContentView(root)
@@ -218,7 +218,7 @@ class FileTransferActivity : Activity() {
 
     private fun header(title: String, sub: String = "", right: View? = null): LinearLayout {
         if (MtGlass.on() && !tvMode) return MtHeader.bar(this, ui, th, title, sub, if (stack.size > 1) ({ pop() }) else null, right)   // (v909) هيدر MeeTube
-        val hd = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val hd = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         if (stack.size > 1) hd.addView(btn("→") { pop() }, lp(-2, -2).apply { marginEnd = ui.dp(8) })
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(ui.text(title, if (tvMode) 26f else 20f, th.primary, true))
@@ -230,7 +230,7 @@ class FileTransferActivity : Activity() {
 
     private fun scroll(inner: View): ScrollView = ScrollView(this).apply { isFillViewport = false; addView(inner, FrameLayout.LayoutParams(-1, -2)) }
 
-    private fun col(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private fun col(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
 
     private fun listSelector(): StateListDrawable {
         val hi = ui.box(th.surface, th.accent, 12, 2)
@@ -294,7 +294,7 @@ class FileTransferActivity : Activity() {
             text = "📲"; textSize = if (tvMode) 30f else 26f; gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(th.primary, th.accent)).apply { cornerRadius = ui.dp(16).toFloat() }
         }
-        val hd = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val hd = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         hd.addView(logo, lp(ui.dp(if (tvMode) 64 else 54), ui.dp(if (tvMode) 64 else 54)).apply { marginEnd = ui.dp(10) })
         val tc = col()
         tc.addView(ui.text("مركز إرسال واستقبال البيانات", if (tvMode) 28f else 20f, th.text, true))
@@ -336,7 +336,7 @@ class FileTransferActivity : Activity() {
         val per = if (tvMode) 4 else 2
         var rowL: LinearLayout? = null
         for ((i, c) in cards.withIndex()) {
-            if (i % per == 0) { rowL = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }; body.addView(rowL, lp(-1, -2).apply { topMargin = ui.dp(10) }) }
+            if (i % per == 0) { rowL = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }; body.addView(rowL, lp(-1, -2).apply { topMargin = ui.dp(10) }) }
             val cv = col().apply { setPadding(ui.dp(12), ui.dp(18), ui.dp(12), ui.dp(16)); gravity = Gravity.CENTER_HORIZONTAL; minimumHeight = ui.dp(if (tvMode) 190 else 160) }
             cv.addView(TextView(this).apply { text = c.icon; textSize = if (tvMode) 40f else 36f; gravity = Gravity.CENTER })
             cv.addView(ui.text(c.title, if (tvMode) 19f else 15.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(3)) })
@@ -355,7 +355,7 @@ class FileTransferActivity : Activity() {
         }
         if (cards.size % per != 0 && !tvMode) rowL?.addView(View(this), lp(0, 1, 1f))
 
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         bar.addView(btn("🕘 سجل النقل") { go("history") { buildHistory() } }, lp(0, -2, 1f).apply { marginEnd = ui.dp(4) })
         bar.addView(btn("🪪 الاسم والأجهزة") { go("settings") { buildSettings() } }, lp(0, -2, 1f))
         body.addView(bar, lp(-1, -2).apply { topMargin = ui.dp(14) })
@@ -445,7 +445,7 @@ class FileTransferActivity : Activity() {
                 val sub = ui.text("", if (tvMode) 14f else 11.5f, th.muted)
                 val badge = ui.text("", if (tvMode) 13f else 11f, th.primary, true)
                 val c = col(); c.addView(name); c.addView(sub)
-                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(8), ui.dp(12), ui.dp(8)) }
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(8), ui.dp(12), ui.dp(8)) }
                 r.addView(g); r.addView(c, lp(0, -2, 1f).apply { marginStart = ui.dp(10); marginEnd = ui.dp(6) }); r.addView(badge)
                 styleFocus(r, th.card, 14)
                 val pid = p.id
@@ -592,7 +592,7 @@ class FileTransferActivity : Activity() {
         val lst = col()
         btList = lst
         root.addView(scroll(lst), lp(-1, 0, 1f))
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         bar.addView(btn("⚙ إعدادات البلوتوث") { btSettings() }, lp(0, -2, 1f).apply { marginEnd = ui.dp(4) })
         bar.addView(btn("👁 خلّي جهازي ظاهر") { btDiscoverable() }, lp(0, -2, 1f))
         root.addView(bar, lp(-1, -2).apply { topMargin = ui.dp(8) })
@@ -622,7 +622,7 @@ class FileTransferActivity : Activity() {
             val sub = ui.text(FtIdentity.typeLabel(p.type) + (if (p.btNote.isNotEmpty()) " (" + p.btNote + ")" else "") + " · " + (if (p.btBonded) "متزاوج ✓" else "مش متزاوج"), 11.5f, th.muted)
             val badge = ui.text(if (p.btBonded) "✓" else "🔗 اقتران", 12f, th.primary, true)
             val c = col(); c.addView(name); c.addView(sub)
-            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(10), ui.dp(8), ui.dp(12), ui.dp(8)) }
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(8), ui.dp(12), ui.dp(8)) }
             r.addView(g); r.addView(c, lp(0, -2, 1f).apply { marginStart = ui.dp(10); marginEnd = ui.dp(6) }); r.addView(badge)
             styleFocus(r, th.card, 14)
             r.setOnClickListener { btPageTap(p) }
@@ -813,7 +813,7 @@ class FileTransferActivity : Activity() {
         root.addView(header("📥 طلب استقبال", "من «" + s.peerName + "»"))
         val body = col()
         val total = s.files.sumOf { it.size }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)); background = ui.box(th.card, th.border, 14) }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)); background = ui.box(th.card, th.border, 14) }
         top.addView(chip(s.peerType, if (tvMode) 64 else 52))
         val tc = col()
         tc.addView(ui.text(s.peerName, if (tvMode) 21f else 17f, th.text, true))
@@ -844,7 +844,7 @@ class FileTransferActivity : Activity() {
         body.addView(ui.chips(listOf(l0, l1), { if (s.saveMode == 0) l0 else l1 }, { s.saveMode = if (it == l0) 0 else 1 }))
         body.addView(ui.switchRow("🤝 ثق في الجهاز ده (استقبال تلقائي منه بعد كده لو فعّلت الإعداد)", s.trustAfter) { s.trustAfter = it })
         root.addView(scroll(body), lp(-1, 0, 1f))
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         bar.addView(btn("✅ قبول الكل", true) { for (f in s.files) f.accepted = true; s.decision = 1; FtHub.changed() }, lp(0, -2, 1f).apply { marginEnd = ui.dp(4) })
         bar.addView(btn("✔ قبول المحدد") { if (s.acceptedFiles.isEmpty()) Notice.show(this, "اختار ملف واحد على الأقل", 2000L) else { s.decision = 1; FtHub.changed() } }, lp(0, -2, 1f).apply { marginEnd = ui.dp(4) })
         bar.addView(btn("⛔ رفض") { s.decision = 2; FtHub.changed(); pop() }, lp(0, -2, 1f))
@@ -891,7 +891,7 @@ class FileTransferActivity : Activity() {
             }
         }
         root.addView(lv, lp(-1, 0, 1f).apply { topMargin = ui.dp(6) })
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         root.addView(bar, lp(-1, -2).apply { topMargin = ui.dp(6) })
         var lastStatus = -1
         fun buttons() {
@@ -997,7 +997,7 @@ class FileTransferActivity : Activity() {
         backHook = { if (cur.isNotEmpty()) { load(parent); true } else false }
         root.addView(lv, lp(-1, 0, 1f))
         root.addView(bottom)
-        val bt = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val bt = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         bt.addView(btn("⬇ نزّل المحدد", true) { downloadFromTv(p, sel.values.toList()) }, lp(0, -2, 1.4f).apply { marginEnd = ui.dp(4) })
         bt.addView(btn("✕ إلغاء التحديد") { sel.clear(); (lv.adapter as BaseAdapter).notifyDataSetChanged(); bar() }, lp(0, -2, 1f))
         root.addView(bt, lp(-1, -2).apply { topMargin = ui.dp(4) })
@@ -1040,8 +1040,8 @@ class FileTransferActivity : Activity() {
     private fun buildHistory(): View {
         val root = col()
         root.addView(header("🕘 سجل النقل", "الملفات اللي اتبعتت واللي اتستلمت"))
-        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val flt = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val flt = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         root.addView(tabs, lp(-1, -2).apply { topMargin = ui.dp(8) })
         root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(flt, FrameLayout.LayoutParams(-2, -2)) }, lp(-1, -2).apply { topMargin = ui.dp(6) })
         val empty = ui.text("", if (tvMode) 16f else 13f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(16), 0, ui.dp(16)) }
@@ -1129,7 +1129,7 @@ class FileTransferActivity : Activity() {
         card.addView(ui.text("🪪 بصمة هويتك: $fp", if (tvMode) 14f else 11.5f, th.muted).apply { setPadding(0, ui.dp(6), 0, 0) })
         card.addView(ui.text("الاسم بيتحفظ تلقائي. مفيش أسماء أشخاص ولا أرقام موبايل بتتاخد.", if (tvMode) 14f else 11.5f, th.muted).apply { setPadding(0, ui.dp(4), 0, 0) })
         body.addView(card, lp(-1, -2).apply { topMargin = ui.dp(8) })
-        val r1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val r1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         r1.addView(btn("✏ تعديل الاسم") {
             val et = ui.input("اسم الجهاز", FtIdentity.name())
             GAlert(this).setTitle("✏ اسم الجهاز").setView(et)

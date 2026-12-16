@@ -269,7 +269,7 @@ class TransBadge(ctx: Context, th: Theme, plain: Boolean = false) : LinearLayout
     private val cnt = IconTextView(ctx).apply { textSize = 9f; setTextColor(0xB3FFFFFF.toInt()); includeFontPadding = false; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = (190 * ctx.resources.displayMetrics.density).toInt() }
     private val dot = View(ctx).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFFFF3B30.toInt()) }; visibility = View.GONE }
     init {
-        orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding((7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
         if (!plain) background = GradientDrawable().apply { setColor(0xE0141418.toInt()); cornerRadius = (if (MtGlass.on()) 12 else 9) * d; setStroke((1 * d).toInt().coerceAtLeast(1), if (MtGlass.on()) 0x2EFFFFFF else 0x1FFFFFFF) }
         val col = LinearLayout(ctx).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; addView(pct, LayoutParams(-2, -2)); addView(cnt, LayoutParams(-2, -2)) }   // (v330) wrap_content: match_parent كان بيخلّي TextView ما يطلبش قياس جديد لما الرقم يكبر
@@ -368,10 +368,10 @@ fun Ui.gridBtn(icon: String, label: String, f: () -> Unit): LinearLayout = Linea
 
 /** شبكة أزرار: 6 أعمدة زي .tools-row (الخانات الفاضية بتتملى بفراغ عشان العرض يفضل ثابت) */
 fun Ui.grid(items: List<View>, cols: Int = 6): LinearLayout {
-    val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     val m = gap25()
     items.chunked(cols).forEach { rowItems ->
-        val row = LinearLayout(ctx).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(ctx).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         rowItems.forEach { row.addView(it) }
         for (i in rowItems.size until cols) row.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(m, 0, m, 0) })
         col.addView(row, LinearLayout.LayoutParams(-1, -2))
@@ -386,13 +386,13 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
     // (v999 ملاحظة 5) footer = أزرار ثابتة برّه السكرول (زي «💾 حفظ» في إعدادات الترجمة) — بتفضل ظاهرة حتى لو الجسم أطول من الشاشة
     val d = GDialog(act)
     d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-    val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     views.forEach { body.addView(it) }
-    val head = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, 0, 0, dp(8)) }
+    val head = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, 0, 0, dp(8)) }
     head.addView(text(title, 17f, th.primary, true), LinearLayout.LayoutParams(0, -2, 1f))
     head.addView(IconTextView(ctx).apply { text = "✕"; textSize = 18f; setTextColor(th.muted); setPadding(dp(10), dp(4), dp(10), dp(4)); setOnClickListener { d.dismiss() } })
     val root = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+        orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(dp(14), dp(12), dp(14), dp(14)); background = box(th.card, th.border, 18)
     }
     root.addView(head, LinearLayout.LayoutParams(-1, -2))
@@ -410,7 +410,7 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
     if (footer.isNotEmpty()) {
         val foot = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(0, dp(8), 0, 0)
         }
         footer.forEach { foot.addView(it) }
@@ -536,7 +536,7 @@ fun Ui.controls(): Ctl {
     val cc = ic("CC").apply { textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
     val exp = ic("📤"); val rot = ic("▯")
     val pill = LinearLayout(ctx).apply {
-        layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+        layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(8), dp(12), dp(8))
         background = if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), dp(40).toFloat(), ctx.resources.displayMetrics.density) else GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(th.card, th.surface)).apply { cornerRadius = dp(40).toFloat(); setStroke(dp(1), th.border) }
         elevation = dp(2).toFloat()
@@ -545,7 +545,7 @@ fun Ui.controls(): Ctl {
     pill.addView(vol, LinearLayout.LayoutParams(0, -2, 1f))
     pill.addView(cc); pill.addView(exp); pill.addView(rot)
 
-    val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(16), 0, dp(16), 0) }
+    val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(dp(16), 0, dp(16), 0) }
     root.addView(prog, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
     root.addView(timeRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
     root.addView(pill, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
@@ -561,10 +561,10 @@ fun Ui.memRow(): MemRow {
     val ramTv = text("🧠 رام: —", 10f, th.muted); val cacheTv = text("💾 كاش الفيديو: —", 10f, th.muted)
     val ramBar = bar(); val cacheBar = bar()
     fun item(tv: TextView, b: ProgressBar) = LinearLayout(ctx).apply {
-        layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+        layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
         addView(tv); addView(b, LinearLayout.LayoutParams(dp(46), dp(5)).apply { marginStart = dp(4) })
     }
-    val row = LinearLayout(ctx).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(5), dp(12), dp(5)) }
+    val row = LinearLayout(ctx).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(5), dp(12), dp(5)) }
     row.addView(item(ramTv, ramBar), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
     row.addView(item(cacheTv, cacheBar), LinearLayout.LayoutParams(-2, -2))
     val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(th.card) }

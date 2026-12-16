@@ -107,7 +107,7 @@ class MiniDock(
         for (k in i + 1 until minOf(q.size, i + 1 + 40)) {
             val t = q[k]
             val r = ui.text((k - i).toString() + ".  " + t.title + (if (t.artist.isBlank()) "" else "  —  " + t.artist), 12.5f, Color.WHITE).apply {
-                setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
                 setOnClickListener { bump(); MusicEngine.play(act, MusicEngine.queue, k) }
             }
@@ -201,7 +201,7 @@ class MiniDock(
         volRow.addView(View(act), LinearLayout.LayoutParams(ui.dp(34), 1))
         panel.addView(seekRow, LinearLayout.LayoutParams(-1, -2))
         panel.addView(volRow, LinearLayout.LayoutParams(-1, -2))
-        panel.addView(ui.text("الأغاني اللي جاية", 11f, muted, true).apply { setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(2)); layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.START }, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(ui.text("الأغاني اللي جاية", 11f, muted, true).apply { setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(2)); layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.START }, LinearLayout.LayoutParams(-1, -2))
         panel.addView(queueScroll, LinearLayout.LayoutParams(-1, -2))
         dock.addView(panel, LinearLayout.LayoutParams(ui.dp(304), -2))
         noIntercept(seek); noIntercept(volBar); noIntercept(queueScroll)

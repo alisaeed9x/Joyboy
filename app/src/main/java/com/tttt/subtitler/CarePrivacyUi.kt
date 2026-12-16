@@ -14,7 +14,7 @@ import android.widget.LinearLayout
  */
 class CarePrivacyUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
     private val pal = CarePalette.of(th)
-    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
     private var recs: List<AppRec>? = null
     private var withSystem = false
 
@@ -59,7 +59,7 @@ class CarePrivacyUi(private val act: Activity, private val ui: Ui, private val t
             val rows = ArrayList<View>()
             if (grant.isEmpty()) rows.add(ui.text("مفيش تطبيق ممنوح له الإذن ده.", 12f, pal.muted))
             for (r in grant.take(60)) {
-                val t = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val t = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 t.addView(ui.text(r.label + (if (r.system) "  ⚙" else ""), 12f, pal.text, true).apply { maxLines = 1 })
                 t.addView(ui.text(CarePerm.granted(r, g).joinToString(" · ") { CarePerm.short(it) }, 10f, pal.muted).apply { maxLines = 2 })
                 rows.add(t.also { it.setPadding(0, ui.dp(3), 0, ui.dp(3)) })

@@ -39,7 +39,7 @@ object TvSkinHub : TvSkin {
         val a = h.activity; val ui = h.ui; val pal = TvPalette(h.theme)
         val row = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false
             setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(4))
         }
         // (v614) بوابة واحدة بس: 🏠 أيقونة من غير كلمة. «الإشعارات» و«السمات» اتشالوا من التابات (لسه بيتفتحوا من اللوحة السريعة / قايمة التصميم)
@@ -94,7 +94,7 @@ object TvSkinHub : TvSkin {
             "🖼 الخلفية" to TvPage.WALLPAPER,
             "🎛 كل إعدادات المظهر" to TvPage.APPEARANCE)
         val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(16), ui.dp(18), ui.dp(16), ui.dp(18))
             background = ui.box(pal.bg, pal.border, 0)
         }
@@ -116,7 +116,7 @@ object TvSkinHub : TvSkin {
                 setOnClickListener { dlg.dismiss(); h.open(page) }
             }
             if (first == null) first = tv
-            if (idx % 2 == 0) { rowLL = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }; col.addView(rowLL, LinearLayout.LayoutParams(-1, -2)) }
+            if (idx % 2 == 0) { rowLL = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }; col.addView(rowLL, LinearLayout.LayoutParams(-1, -2)) }
             rowLL?.addView(tv, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         }
         dlg.setContentView(ScrollView(a).apply { addView(col); isFillViewport = true })
@@ -141,7 +141,7 @@ object TvSkinHub : TvSkin {
             val a = h.activity; val ui = h.ui; val pal = TvPalette(h.theme)
             c.addView(tabStrip(h, 1))
             val items = try { NoticeLog.list() } catch (_: Throwable) { emptyList() }
-            val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(6)) }
+            val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(6)) }
             head.addView(ui.text("🔔 الإشعارات", tokens.textTitle + 5f, pal.fg, true), LinearLayout.LayoutParams(0, -2, 1f))
             if (items.isNotEmpty()) {
                 val clear = TvOwnLinear(a).apply {
@@ -172,7 +172,7 @@ object TvSkinHub : TvSkin {
                 if (first) { t.tag = "skin:first"; first = false }
                 val row = LinearLayout(a).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
+                    layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
                 }
                 row.addView(ui.text("🔔", tokens.textTitle, pal.primary).apply { setPadding(0, 0, ui.dp(12), 0) })
                 row.addView(ui.text(n.msg, tokens.textTitle, pal.fg).apply {
@@ -207,10 +207,10 @@ object TvSkinHub : TvSkin {
     // ===== هياكل التحميل =====
     override fun homeSkeleton(h: TvSkinHost): View? {
         val a = h.activity; val ui = h.ui; val pal = TvPalette(h.theme)
-        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) }
         val anims = ArrayList<android.animation.ObjectAnimator>()
         for (i in 0 until 3) {
-            val box = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; background = ui.box(pal.cardFill, Color.TRANSPARENT, tokens.radiusCard); setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
+            val box = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; background = ui.box(pal.cardFill, Color.TRANSPARENT, tokens.radiusCard); setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
             box.addView(View(a).apply { background = ui.box(pal.border, Color.TRANSPARENT, tokens.radiusThumb) }, LinearLayout.LayoutParams(ui.dp(124), ui.dp(70)))
             val lines = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), 0, 0, 0) }
             lines.addView(View(a).apply { background = ui.box(pal.border, Color.TRANSPARENT, 6) }, LinearLayout.LayoutParams(ui.dp(120), ui.dp(14)))
@@ -237,7 +237,7 @@ object TvSkinHub : TvSkin {
             TvEmpty.NO_NOTIFICATIONS -> Triple("🔔", "مفيش إشعارات", "أي إشعار بيظهر في التطبيق هيتسجّل هنا")
         }
         val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(24), ui.dp(26), ui.dp(24), ui.dp(26)); background = ui.box(pal.cardFill, pal.border, tokens.radiusCard + 4)
         }
         col.addView(ui.text(icon, 44f, pal.fg).apply { gravity = Gravity.CENTER })

@@ -193,7 +193,7 @@ class MainActivity : Activity() {
         uiRef = ui   // (v1350)
         applyBars(th)
         TvFocus.attach(this, th.primary)   // (v477) حلقة تركيز الريموت (تلفزيون بس)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(32), 0, ui.dp(110)); layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(32), 0, ui.dp(110)); layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
         val sect = EngineRegistry.current().settingsSection(this, ui, th)   // (v1505) قسم المفاتيح والموديل بتاع المحرك
         // (v1549) أقسام باقي المحركات اللي ليها مفاتيح — تبويب 🔑 بيعرض كل المحركات مكدّسين مش المحرك الحالي بس
         val otherSects = EngineList.ALL.filter { it.needsKey && it.id != EngineRegistry.current().id }.mapNotNull { p -> try { p.settingsSection(this, ui, th) } catch (e: Throwable) { LogStore.err("Main:engSect", e); null } }
@@ -294,14 +294,14 @@ class MainActivity : Activity() {
         // ===== الواجهة بشكل نسخة الـ HTML: دوائر علوية + كارت فيديو + كبسولة + شبكة أزرار + زرار الترجمة =====
         var recentDlg: android.app.Dialog? = null
         val recentFile = File(filesDir, "recent.json")
-        val recentBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val recentBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun uriOk(u: String): Boolean = try { contentResolver.openInputStream(Uri.parse(u))?.close(); true } catch (_: Exception) { false }
         fun rebuildRecents() {
             recentBox.removeAllViews()
             val recents = Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" })
             if (recents.isEmpty()) { recentBox.addView(ui.text("مفيش فيديوهات محفوظة لسه", 13f, th.muted)); return }
             recents.forEach { r ->
-                val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 info.addView(ui.text(r.title, 14f, th.text, true))
                 info.addView(ui.noHint())
                 val del = IconTextView(this).apply {
@@ -312,7 +312,7 @@ class MainActivity : Activity() {
                     }
                 }
                 val row = LinearLayout(this).apply {
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL
+                    layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
                     setPadding(ui.dp(10), ui.dp(8), ui.dp(4), ui.dp(8)); background = ui.box(th.surface, th.border, 8)
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(4), 0, ui.dp(4)) }
                     addView(info, LinearLayout.LayoutParams(0, -2, 1f)); addView(del)
@@ -1114,7 +1114,7 @@ class MainActivity : Activity() {
     // (v468) اتحذفت قايمة «افتحه إزاي؟» الميتة — لينكات يوتيوب بتفتح مباشرة من v467
     class StyleParts(val holder: View, val fonts: List<View>, val anim: List<View>, val look: List<View>)
     private fun styleParts(ui: Ui, th: Theme): StyleParts {
-        val prev = SubtitleView(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val prev = SubtitleView(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val demo = Sub(0.0, 5.0, "I met Ahmed in Cairo yesterday and we talked for hours about everything", "قابلت أحمد في القاهرة امبارح واتكلمنا ساعات عن كل حاجة في الدنيا",
             "female", "unknown", "none", listOf("أحمد"), listOf("القاهرة"), false, false, -1, "", false, "", false, "I met Ahmed in Cairo yesterday")
         val holder = FrameLayout(this).apply { setBackgroundColor(0xFF0F0F0F.toInt()); setPadding(0, ui.dp(30), 0, ui.dp(10)); addView(prev, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)) }
@@ -1396,8 +1396,8 @@ class MainActivity : Activity() {
         val thx = Themes.current()
         val dens = resources.displayMetrics.density
         fun px(n: Int) = (n * dens).toInt()
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(px(14), px(12), px(14), px(10)); setBackgroundColor(thx.bg) }
-        val et = android.widget.EditText(this).apply { hint = "🔎 دوّر في المكتبة وسجل يوتيوب والإعدادات"; textSize = 15f; setSingleLine(); setText(q0); setTextColor(thx.text); setHintTextColor(thx.muted); layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(px(14), px(12), px(14), px(10)); setBackgroundColor(thx.bg) }
+        val et = android.widget.EditText(this).apply { hint = "🔎 دوّر في المكتبة وسجل يوتيوب والإعدادات"; textSize = 15f; setSingleLine(); setText(q0); setTextColor(thx.text); setHintTextColor(thx.muted); layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sv = android.widget.ScrollView(this).apply { addView(box); isVerticalScrollBarEnabled = false }
         col.addView(et, LinearLayout.LayoutParams(-1, -2)); col.addView(sv, LinearLayout.LayoutParams(-1, (resources.displayMetrics.heightPixels * 0.55f).toInt()).apply { topMargin = px(8) })

@@ -37,11 +37,11 @@ object LaneKeys {
             var answered = false
             fun fin(v: Boolean) { if (answered) return; answered = true; try { d.dismiss() } catch (_: Throwable) {}; onAns(v) }
             val box = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(14)); background = ui.box(th.card, th.border, 20)
             }
             box.addView(ui.text(q, 15f, th.text, true).apply { gravity = Gravity.CENTER })
-            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             fun pill(t: String, bg: Int, fg: Int, f: () -> Unit) = IconTextView(act).apply {
                 text = t; textSize = 14f; setTextColor(fg); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
                 background = ui.box(bg, th.border, 12); setOnClickListener { f() }

@@ -44,7 +44,7 @@ object IrCatalogUi {
         val hw = IrTv.available(act)
 
         fun open() {
-            val root = kit.vbox().apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(6)) }
+            val root = kit.vbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(6)) }
             val top = kit.hbox(Gravity.CENTER_VERTICAL)
             top.addView(kit.btn("→", IrUiKit.CARD2, 18f) { back() }, kit.lp(kit.dp(48), kit.dp(44)))
             titleT = kit.text("📡 ريموت IR", 17f, Color.WHITE, true).apply { setPadding(kit.dp(10), 0, kit.dp(10), 0) }
@@ -101,7 +101,7 @@ object IrCatalogUi {
         fun grid(items: List<View>, minDp: Int) {
             val cols = (kit.widthDp / minDp).coerceIn(2, 6)
             for (chunk in items.chunked(cols)) {
-                val r = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val r = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 for (v in chunk) r.addView(v, kit.lpm(0, kit.dp(74), 4, 4, 4, 4, 1f))
                 for (i in chunk.size until cols) r.addView(View(act), kit.lpm(0, kit.dp(74), 4, 4, 4, 4, 1f))
                 body.addView(r, kit.lp(-1, -2))

@@ -43,11 +43,11 @@ object TvLookPad {
             var statusMsg = "بتّصل بالتلفزيون…"
             var render: () -> Unit = {}
 
-            val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setBackgroundColor(BG) }
+            val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(BG) }
 
             // ----- الهيدر -----
             val head = LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(dp(16), dp(14), dp(16), dp(10))
             }
             head.addView(TextView(act).apply {
@@ -61,7 +61,7 @@ object TvLookPad {
             root.addView(head, LinearLayout.LayoutParams(-1, -2))
 
             val body = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(dp(16), dp(4), dp(16), dp(28))
             }
             val sc = ScrollView(act).apply { isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER; addView(body, FrameLayout.LayoutParams(-1, -2)) }
@@ -83,10 +83,10 @@ object TvLookPad {
                 }
 
             fun grid(items: List<View>, perRow: Int): View {
-                val g = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                val g = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 var i = 0
                 while (i < items.size) {
-                    val r = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+                    val r = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                     for (k in 0 until perRow) {
                         val v = items.getOrNull(i + k) ?: View(act)
                         r.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })

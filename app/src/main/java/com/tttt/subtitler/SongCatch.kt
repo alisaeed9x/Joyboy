@@ -351,11 +351,11 @@ class SongCatchService : Service() {
         val w = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         wm = w
         val c = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(dp(12), dp(8), dp(12), dp(10))
             background = GradientDrawable().apply { setColor(0xEB101018.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0x40FFFFFF) }
         }
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val h = TextView(this).apply { setTextColor(Color.WHITE); textSize = 14.5f; setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; text = "🎧 بسمع الأغاني…" }
         val mb = TextView(this).apply { setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; setPadding(dp(10), 0, dp(10), 0); text = "⌃"; setOnClickListener { expand(!expanded) } }
         val sb = TextView(this).apply { setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(4), 0); text = "⏹"; setOnClickListener { stopSelf() } }
