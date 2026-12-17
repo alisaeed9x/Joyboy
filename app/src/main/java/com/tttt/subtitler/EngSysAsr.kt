@@ -135,6 +135,7 @@ class SysAsrEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, hos
         }
         val errs = pieces.filter { it.text.isBlank() && it.err > 0 }.map { it.err }.distinct()
         if (out.isEmpty() && errs.any { it == 12 || it == 13 || it == 5 }) throw FatalEngineErr("خدمة التعرّف رفضت اللغة ($tag) — موديلها مش موجود أو اللغة مش مدعومة (كود $errs)")
+        log(SysAsr.diag(pieces))
         log("🎙 تعرّف النظام: " + pieces.size + " فترة كلام ← " + out.size + " جملة · " + (System.currentTimeMillis() - t0) / 1000 + "ث" + (if (errs.isNotEmpty()) " · أكواد خطأ: $errs" else ""))
         return tag.substringBefore('-') to out
     }

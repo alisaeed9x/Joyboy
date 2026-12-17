@@ -36,7 +36,11 @@ object SysAsr {
     @Volatile private var busy = false
 
     /** فترة كلام: s/e بالثواني نسبة لبداية الصوت، والنص أو كود الخطأ بعد التفريغ */
-    class Piece(val s: Double, val e: Double) { @Volatile var text = ""; @Volatile var err = 0 }
+    class Piece(val s: Double, val e: Double) {
+        @Volatile var text = ""; @Volatile var err = 0
+        /** تشخيص: مستوى الصوت المتبعت (0..1) · الخدمة سمعت بداية كلام؟ · أعلى RMS سمعته (dB) · نص جزئي · الزمن */
+        @Volatile var feed = 0.0; @Volatile var began = false; @Volatile var rms = -100f; @Volatile var partial = ""; @Volatile var ms = 0L
+    }
     /** نتيجة فحص دعم لغة: منزّلة على الجهاز؟ قابلة للتنزيل؟ متاحة أونلاين؟ err = الفحص نفسه فشل */
     class Sup(val installed: Boolean, val downloadable: Boolean, val online: Boolean, val err: Boolean = false)
 
@@ -138,9 +142,23 @@ object SysAsr {
             val i1 = minOf(wav.size, 44 + (sg.e * RATE).toInt() * 2)
             val f = File(dir, "seg$k.pcm")
             f.outputStream().use { it.write(wav, i0, maxOf(0, i1 - i0)) }
+            try {
+                var sq = 0.0; var n = 0; var o = i0
+                while (o + 1 < i1) { val v = ((wav[o + 1].toInt() shl 8) or (wav[o].toInt() and 0xFF)).toShort().toInt() / 32768.0; sq += v * v; n++; o += 2 }
+                sg.feed = if (n > 0) Math.sqrt(sq / n) else 0.0
+            } catch (_: Throwable) {}
             out.add(f)
         }
         return dir to out
+    }
+
+    /** سطر تشخيص: هل الخدمة سمعت الصوت المتبعت ولا لأ */
+    fun diag(pieces: List<Piece>): String {
+        if (pieces.isEmpty()) return ""
+        val began = pieces.count { it.began }
+        val feed = pieces.maxOf { it.feed }
+        val rms = pieces.maxOf { it.rms }
+        return "🔎 تشخيص: الخدمة سمعت كلام في $began من ${pieces.size} فترة · أعلى مستوى صوت اتبعت ${"%.3f".format(feed)} · أعلى RMS سمعته الخدمة ${"%.1f".format(rms)}dB · نص جزئي في ${pieces.count { it.partial.isNotBlank() }}"
     }
 
     /** يفرّغ WAV 16k مونو (من خيط خلفي): بيحجز الخيط لحد ما كل الفترات تخلص. بيرجّع الفترات بنصوصها/أكواد أخطائها */
@@ -166,6 +184,7 @@ object SysAsr {
         private var pfd: ParcelFileDescriptor? = null
         private var i = -1
         private var settled = false
+        private var t0p = 0L
         @Volatile private var dead = false
         private val timeout = Runnable { settle("", -1) }
 
@@ -187,7 +206,7 @@ object SysAsr {
             closePfd(); h.removeCallbacks(timeout)
             i++
             if (i >= pieces.size) { end(); return }
-            settled = false
+            settled = false; t0p = System.currentTimeMillis()
             try {
                 pfd = ParcelFileDescriptor.open(files[i], ParcelFileDescriptor.MODE_READ_ONLY)
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -195,6 +214,7 @@ object SysAsr {
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
                     .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, onDevice)
                     .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     .putExtra("android.speech.extra.AUDIO_SOURCE", pfd)
                     .putExtra("android.speech.extra.AUDIO_SOURCE_SAMPLING_RATE", RATE)
                     .putExtra("android.speech.extra.AUDIO_SOURCE_CHANNEL_COUNT", 1)
@@ -207,7 +227,12 @@ object SysAsr {
         private fun settle(text: String, err: Int) {
             if (settled || dead) return
             settled = true
-            if (i in pieces.indices) { pieces[i].text = text; pieces[i].err = err }
+            if (i in pieces.indices) {
+                val p = pieces[i]
+                p.ms = System.currentTimeMillis() - t0p
+                p.text = if (text.isBlank() && p.partial.isNotBlank()) p.partial else text   // نص جزئي أحسن من لا شيء
+                p.err = err
+            }
             try { sr?.cancel() } catch (_: Throwable) {}
             h.post { next() }
         }
@@ -215,11 +240,11 @@ object SysAsr {
         override fun onResults(results: Bundle?) { settle(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: "", 0) }
         override fun onError(error: Int) { settle("", error) }
         override fun onReadyForSpeech(params: Bundle?) {}
-        override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBeginningOfSpeech() { pieces.getOrNull(i)?.began = true }
+        override fun onRmsChanged(rmsdB: Float) { pieces.getOrNull(i)?.let { if (rmsdB > it.rms) it.rms = rmsdB } }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
-        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onPartialResults(partialResults: Bundle?) { val t = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""; if (t.isNotBlank()) pieces.getOrNull(i)?.partial = t }
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
 
@@ -291,7 +316,8 @@ object SysAsr {
                 .append(PlayerLogic.srtTime(((base + sg.e) * 1000).toLong())).append('\n')
                 .append(sg.text).append("\n\n")
         }
-        val head = "طلع نص في $ok من ${pieces.size} مقطع · الوقت الكلي ${"%.1f".format(secs)} ثانية" + (if (errs.isNotEmpty()) " · أكواد خطأ: $errs" else "")
+        val dg = diag(pieces)
+        val head = "طلع نص في $ok من ${pieces.size} مقطع · الوقت الكلي ${"%.1f".format(secs)} ثانية" + (if (errs.isNotEmpty()) " · أكواد خطأ: $errs" else "") + "\n" + dg
         val body = if (sb.isEmpty()) head + "\n\n(مفيش نص — لو الكود 12 أو 13 يبقى موديل اللغة مش موجود على الجهاز)" else head + "\n\n" + sb
         try {
             android.app.AlertDialog.Builder(act).setTitle("تجربة التفريغ بخدمة النظام").setMessage(body)
