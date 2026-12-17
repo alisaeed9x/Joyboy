@@ -81,6 +81,7 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                 onPlayJoy = { media, audio, translate ->
                     tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
                     com.jhaiian.clint.app.JoyHost.playMedia(this, media, audio, pageTitle, translate)
+                    overlayContent = null   // (v2062) شاشة الالتقاط تتقفل أول ما المشغّل يفتح: الرجوع من المشغّل يوصّل للصفحة على طول
                 },
                 onGetYtdlnis = {
                     overlayContent = null

@@ -308,7 +308,7 @@ object JoyHost {
     fun panic(act: Activity, webView: android.webkit.WebView?) {
         panicHost = try { android.net.Uri.parse(webView?.url ?: "").host ?: "" } catch (_: Throwable) { "" }
         try { webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
-        try { webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}
+        try { if (webView is com.jhaiian.clint.browser.webview.ClintWebView) webView.loadUrlReplacingHistory("https://www.google.com") else webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}   // (v2062) جوجل يبقى أول وآخر صفحة في السجل: الرجوع مايرجّعش للموقع القديم
         panicWipe(act)
     }
 
