@@ -1685,6 +1685,7 @@ open class PlayerActivity : Activity(), Host {
         add("📝 ترجمات الفيديو (قديم + جديد)") { sfTranslationsDialog(anchor) }
         add("🎧 باتش الصوت للترجمة بره (على الموبايل)") { ghUpload() }   // (v1361) محلي بدل الريبو: فصل الصوت + برومبت في التنزيلات (بطلب علي)
         add("📋 نسخ برومبت باتش الصوت") { GhAudio.copyLast(this) }
+        add("🧪 تجربة: تفريغ 30 ثانية بخدمة النظام") { sysAsrTest() }   // (v2066) تجربة مؤقتة
         if (tr) {
             add("🔄 إعادة / تقدم الباتشات") { batchDialog() }
             add("⚙ إعدادات الترجمة") { trSettings(anchor) }
@@ -7108,6 +7109,7 @@ open class PlayerActivity : Activity(), Host {
         if (Design.isNew()) gTool.addView(pd("🎧 ابعت الصوت كله (ملف واحد)") { shareFullAudio() })
         gTool.addView(pd("🎧 باتش الصوت للترجمة بره (على الموبايل)") { ghUpload() })   // (v1361) محلي بدل الريبو (بطلب علي)
         gTool.addView(pd("📋 نسخ برومبت باتش الصوت") { GhAudio.copyLast(this) })
+        gTool.addView(pd("🧪 تجربة: تفريغ 30 ثانية بخدمة النظام") { sysAsrTest() })   // (v2066) تجربة مؤقتة
         gTool.addView(pd("📥 استيراد ملف ترجمة (بيترجم فورًا)") { doImport() })
         // (v1822) ميزات المشغّل الجديدة: الانتقال لوقت · قفل اللمس · لقطة من الفيديو
         gTool.addView(pd("⏱ روح لوقت معيّن") {
@@ -10557,6 +10559,14 @@ open class PlayerActivity : Activity(), Host {
         if (u == null && su == null) { say("افتح الفيديو الأول"); return }
         val t = try { Recents.titleOf(vid).substringBeforeLast('.', Recents.titleOf(vid)) } catch (_: Throwable) { "video" }
         GhAudio.start(this, u, su, HashMap(hdr), t, durMs)
+    }
+
+    /** (v2066) تجربة مؤقتة: تفريغ 30 ثانية من مكان التشغيل بخدمة التعرّف على الكلام المدمجة في النظام */
+    fun sysAsrTest() {
+        val u = uri; val su = aurl ?: url
+        if (u == null && su == null) { say("افتح الفيديو الأول"); return }
+        val pos = try { player.currentPosition.coerceAtLeast(0L) } catch (_: Throwable) { 0L }
+        SysAsr.test(this, u, su, HashMap(hdr), pos)
     }
 
     /** (v1195) ZIP «اللوج + الترجمة»: اللوج كامل + الأصل لوحده + الترجمة الناتجة لوحدها (Download/Joyboy_Logs) */

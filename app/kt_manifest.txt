@@ -420,3 +420,4 @@ com/tttt/subtitler/YtThumbBtns.kt
 com/tttt/subtitler/YtTiming.kt
 com/tttt/subtitler/YtTopBar.kt
 com/tttt/subtitler/YtWatch.kt
+com/tttt/subtitler/SysAsr.kt
