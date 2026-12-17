@@ -1684,7 +1684,6 @@ open class PlayerActivity : Activity(), Host {
         if (hasSubs) add("📝 الجمل المترجمة") { try { if (::sentDlg.isInitialized) sentDlg.show() } catch (_: Throwable) {} }
         add("📝 ترجمات الفيديو (قديم + جديد)") { sfTranslationsDialog(anchor) }
         add("🎧 باتش الصوت للترجمة بره (على الموبايل)") { ghUpload() }   // (v1361) محلي بدل الريبو: فصل الصوت + برومبت في التنزيلات (بطلب علي)
-        add("🎧 ابعت جزء من الصوت لـ Gemini (من مكاني)") { sendAudioPart() }   // (v2064)
         add("📋 نسخ برومبت باتش الصوت") { GhAudio.copyLast(this) }
         if (tr) {
             add("🔄 إعادة / تقدم الباتشات") { batchDialog() }
@@ -7108,7 +7107,6 @@ open class PlayerActivity : Activity(), Host {
         gTool.addView(pd("📤 تصدير SRT") { doExport() })
         if (Design.isNew()) gTool.addView(pd("🎧 ابعت الصوت كله (ملف واحد)") { shareFullAudio() })
         gTool.addView(pd("🎧 باتش الصوت للترجمة بره (على الموبايل)") { ghUpload() })   // (v1361) محلي بدل الريبو (بطلب علي)
-        gTool.addView(pd("🎧 ابعت جزء من الصوت لـ Gemini (من مكاني)") { sendAudioPart() })   // (v2064)
         gTool.addView(pd("📋 نسخ برومبت باتش الصوت") { GhAudio.copyLast(this) })
         gTool.addView(pd("📥 استيراد ملف ترجمة (بيترجم فورًا)") { doImport() })
         // (v1822) ميزات المشغّل الجديدة: الانتقال لوقت · قفل اللمس · لقطة من الفيديو
@@ -10559,19 +10557,6 @@ open class PlayerActivity : Activity(), Host {
         if (u == null && su == null) { say("افتح الفيديو الأول"); return }
         val t = try { Recents.titleOf(vid).substringBeforeLast('.', Recents.titleOf(vid)) } catch (_: Throwable) { "video" }
         GhAudio.start(this, u, su, HashMap(hdr), t, durMs)
-    }
-
-    /** (v2064 — بطلب علي) «ابعت جزء من الصوت لـ Gemini»: من مكانك الحالي لمدة بتختارها، من غير ما تنزّل الصوت وترفعه بإيدك */
-    fun sendAudioPart() {
-        val u = uri; val su = aurl ?: url
-        if (u == null && su == null) { say("افتح الفيديو الأول"); return }
-        val t = try { Recents.titleOf(vid).substringBeforeLast('.', Recents.titleOf(vid)) } catch (_: Throwable) { "video" }
-        val from = try { player.currentPosition.coerceAtLeast(0L) } catch (_: Throwable) { 0L }
-        val mins = intArrayOf(3, 5, 10, 20)
-        val labels = mins.map { "🎧 " + it + " دقايق من مكاني الحالي" }.toTypedArray()
-        GAlert(this).setTitle("🎧 ابعت جزء من الصوت لـ Gemini").setItems(labels) { _, w ->
-            if (w in mins.indices) GhAudio.sendPart(this, u, su, HashMap(hdr), t, from, mins[w], durMs) { m -> say(m) }
-        }.show()
     }
 
     /** (v1195) ZIP «اللوج + الترجمة»: اللوج كامل + الأصل لوحده + الترجمة الناتجة لوحدها (Download/Joyboy_Logs) */

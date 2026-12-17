@@ -94,7 +94,7 @@ object GhAudio {
     }
 
     /** (v1365 — بطلب علي) برومبت قصير وواضح بدل بلوكات المحرك الكتير: لغة الترجمة + لغة الفيديو بس؛ ولو لغة الفيديو «auto» بنضيف بلوك تحليل الصوت وتحديد اللغة تلقائيًا عشان الـAI يترجم من الصوت مباشرة. */
-    private fun simpleInstructions(act: Activity, partFromSec: Double = -1.0, partToSec: Double = -1.0): String {
+    private fun simpleInstructions(act: Activity): String {
         Cfg.init(act)
         val target = Cfg.str("lang", "فصحى").ifBlank { "فصحى" }
         val video = Cfg.str("tr_lang", "auto")
@@ -105,72 +105,10 @@ object GhAudio {
         } else {
             sb.append("- لغة الفيديو: ").append(try { I18n.nameOf(video) } catch (_: Throwable) { video }).append(".\n")
         }
-        if (partFromSec >= 0.0) {
-            sb.append("- الملف ده مقطع من الفيديو مش الفيديو كله: بيبدأ من ").append(srtT(partFromSec)).append(" وبينتهي عند ").append(srtT(partToSec)).append(" في الفيديو الأصلي. اسمعه كله وترجمه، وارجعلي ملف SRT واحد توقيته على توقيت الفيديو الأصلي (يعني أول جملة توقيتها قريب من ").append(srtT(partFromSec)).append(" مش من الصفر).\n")
-        } else {
-            sb.append("- اسمع الملف كله وترجمه، وارجعلي ملف SRT واحد توقيته على توقيت الفيديو من الصفر.\n")
-        }
+        sb.append("- اسمع الملف كله وترجمه، وارجعلي ملف SRT واحد توقيته على توقيت الفيديو من الصفر.\n")
         sb.append("- صيغة SRT سليمة: رقم متسلسل + توقيت بصيغة 00:00:00,000 --> 00:00:00,000 + سطر الترجمة.\n")
         sb.append("- الترجمة طبيعية ومناسبة للمشاهدة، والسطر ميطولش (حوالي 42 حرف، سطرين كحد أقصى).\n")
         return sb.toString()
-    }
-
-    private fun srtT(sec: Double): String {
-        val ms = (sec * 1000.0).toLong().coerceAtLeast(0L)
-        return String.format(Locale.US, "%02d:%02d:%02d,%03d", ms / 3600000L, (ms / 60000L) % 60L, (ms / 1000L) % 60L, ms % 1000L)
-    }
-
-    private const val GEMINI_PKG = "com.google.android.apps.bard"
-    private var partBusy = false
-
-    /** (v2064 — بطلب علي) مقطع صوت من مكانك الحالي لمدة معيّنة (مش الفيديو كله) + برومبت ترجمة، ويتبعت لتطبيق Gemini على طول من غير حفظ ولا رفع بإيدك. الصوت بيتسحب من الرابط الأونلاين نفسه (المقطع المطلوب بس). */
-    fun sendPart(act: Activity, uri: Uri?, url: String?, hdr: Map<String, String>, title: String, fromMs: Long, lenMin: Int, durMs: Long, say: (String) -> Unit) {
-        if (partBusy) { say("⏳ لسه بجهّز مقطع صوت"); return }
-        val fromSec = (fromMs / 1000.0).coerceAtLeast(0.0)
-        var toSec = fromSec + lenMin * 60.0
-        if (durMs > 0L) toSec = minOf(toSec, durMs / 1000.0)
-        if (toSec - fromSec < 3.0) { say("المقطع قصير جدًا — اتحرّك لورا وجرّب تاني"); return }
-        partBusy = true
-        say("🎧 بسحب مقطع الصوت (" + srtT(fromSec).substringBefore(',') + " ← " + srtT(toSec).substringBefore(',') + ")…")
-        val to = toSec
-        Thread {
-            try {
-                var lastP = -20
-                val f = FullAudio.extractRange(act.applicationContext, uri, url, hdr, title, fromSec, to) { p -> if (p >= lastP + 25) { lastP = p; act.runOnUiThread { say("🎧 تجهيز المقطع " + p + "%") } } }
-                val prompt = "ترجملي صوت المقطع ده وابعتلي ملف ترجمة SRT بالتوقيتات.\nالفيديو: " + title + "\n\n===== تعليمات الترجمة =====\n" + simpleInstructions(act, fromSec, to)
-                Cfg.put("gh_last_prompt", prompt)
-                LogStore.add("🎧 مقطع صوت: " + f.name + " · " + (f.length() / 1024) + "KB · " + srtT(fromSec) + " → " + srtT(to))
-                act.runOnUiThread {
-                    partBusy = false
-                    if (act.isDestroyed) return@runOnUiThread
-                    copy(act, prompt)
-                    sendToGemini(act, f, prompt, say)
-                }
-            } catch (e: Throwable) {
-                if (e !is IOException) LogStore.err("GhAudio:part", e)
-                LogStore.add("🎧 مقطع صوت: فشل — " + (e.message ?: e.javaClass.simpleName))
-                act.runOnUiThread { partBusy = false; say("❌ " + (e.message ?: "فشل سحب المقطع").take(120)) }
-            }
-        }.apply { isDaemon = true; name = "gh-audio-part" }.start()
-    }
-
-    /** يفتح تطبيق Gemini مباشرة بالمقطع + البرومبت. لو مش متثبّت أو مابيقبلش الصوت: نافذة المشاركة العادية (والبرومبت أصلًا منسوخ). */
-    private fun sendToGemini(act: Activity, f: File, prompt: String, say: (String) -> Unit) {
-        try {
-            val au = androidx.core.content.FileProvider.getUriForFile(act, act.packageName + ".fmprov", f)
-            val mime = if (f.name.endsWith(".opus")) "audio/ogg" else "audio/mp4"
-            val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType(mime)
-                .putExtra(android.content.Intent.EXTRA_STREAM, au)
-                .putExtra(android.content.Intent.EXTRA_TEXT, prompt)
-                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            try {
-                act.startActivity(android.content.Intent(i).setPackage(GEMINI_PKG))
-                say("✅ المقطع اتبعت لـ Gemini (" + (f.length() / 1024) + "KB) — والبرومبت منسوخ كمان")
-            } catch (_: android.content.ActivityNotFoundException) {
-                act.startActivity(android.content.Intent.createChooser(i, "ابعت المقطع لـ Gemini"))
-                say("📤 اختار Gemini من القايمة — والبرومبت منسوخ")
-            }
-        } catch (e: Throwable) { LogStore.err("GhAudio:gemini", e); say("⚠ تعذّر فتح المشاركة") }
     }
 
     private fun copy(ctx: Context, text: String) {
@@ -218,17 +156,6 @@ object FullAudio {
      *  من إعدادات الترجمة يرمّز Opus 24k (أدق للترجمة وأصغر، لكن أبطأ — كوديك سوفتوير). لو أي ترميز فشل:
      *  رجوع تلقائي للنسخ الخام القديم (remux) — الميزة مستحيل تبوظ.
      *  (v1362 — بطلب علي: «الصوت طالع m4a وحجمه كبير») كان أول ترميز Opus. */
-    /** (v2064) مقطع من fromSec لـ toSec بس كملف AAC صغير — الـextractor بيقرا من الرابط الأونلاين المجال المطلوب بس (seek) من غير تنزيل الفيديو. */
-    fun extractRange(ctx: Context, uri: Uri?, url: String?, hdr: Map<String, String>, title: String, fromSec: Double, toSec: Double, onPct: (Int) -> Unit = {}): File {
-        val dir = File(ctx.cacheDir, "share_audio").also { it.mkdirs() }
-        dir.listFiles()?.forEach { try { it.delete() } catch (_: Throwable) {} }
-        val safe = title.replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_').take(30).ifBlank { "audio" }
-        val f = File(dir, safe + "-part.m4a")
-        transcode(ctx, uri, url, hdr, f, false, onPct, (fromSec * 1_000_000.0).toLong(), (toSec * 1_000_000.0).toLong())
-        if (f.length() < 1024L) throw IOException("مقطع الصوت طلع فاضي")
-        return f
-    }
-
     /** مدة مسار الصوت بالثواني (0 لو مجهولة) */
     fun durationSec(ctx: Context, uri: Uri?, url: String?, hdr: Map<String, String>): Double {
         val ex = MediaExtractor()
