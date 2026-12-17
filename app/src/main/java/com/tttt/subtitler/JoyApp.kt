@@ -11,8 +11,10 @@ import java.util.WeakHashMap
  * عشان شاشة الدخول (لانشر) هي SplashActivity بتاعته فلازم يكون جاهز قبل أي شاشة.
  */
 class JoyApp : Application() {
+    companion object { @Volatile var inst: Application? = null }   // (v2067) Context للتطبيق للمحركات اللي مالهاش Activity (تعرّف النظام)
     override fun onCreate() {
         super.onCreate()
+        inst = this
         try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) }; com.jhaiian.clint.app.JoyHost.browserBar = { a, o -> JoyboyBrowserBar.buildBrowser(a, o) }
             com.jhaiian.clint.app.JoyHost.log = { m -> LogStore.add(m) }
             com.jhaiian.clint.app.JoyHost.pageExit = { a -> try { a.overridePendingTransition(R.anim.page_in_left, R.anim.page_out) } catch (_: Throwable) {} }   // (v2039)

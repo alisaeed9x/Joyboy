@@ -12,6 +12,7 @@ object EngineList {
         try { l.add(GroqPlug) } catch (_: Throwable) {}
         try { l.add(FrameTextPlug) } catch (_: Throwable) {}   // (v1761) قراءة الهاردسب بـ ML Kit (بديل OCR) — ترجمتها عبر TrRouter
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
+        try { if (SysAsrPlug.available()) l.add(SysAsrPlug) } catch (_: Throwable) {}   // (v2067) تعرّف النظام: خدمة التعرّف المدمجة في أندرويد 13+، مجاني من غير مفتاح
         try { l.add(GtransPlug) } catch (_: Throwable) {}   // (v1904) جي ترانس: تفريغ بموديل التفريغ المخصوص + ترجمة بسياق
         l
     }

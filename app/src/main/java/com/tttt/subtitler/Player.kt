@@ -10566,7 +10566,7 @@ open class PlayerActivity : Activity(), Host {
         val u = uri; val su = aurl ?: url
         if (u == null && su == null) { say("افتح الفيديو الأول"); return }
         val pos = try { player.currentPosition.coerceAtLeast(0L) } catch (_: Throwable) { 0L }
-        SysAsr.test(this, u, su, HashMap(hdr), pos)
+        SysAsr.testHere(this, u, su, HashMap(hdr), pos)
     }
 
     /** (v1195) ZIP «اللوج + الترجمة»: اللوج كامل + الأصل لوحده + الترجمة الناتجة لوحدها (Download/Joyboy_Logs) */
