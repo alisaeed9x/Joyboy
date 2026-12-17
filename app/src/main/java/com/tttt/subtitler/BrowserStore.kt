@@ -81,6 +81,7 @@ object BrowserStore {
     fun addHistory(c: Context, url: String, title: String) {
         if (skip(url)) return
         addTo(c, history(c), "br_history.json", url, title)
+        try { HistBackup.tick(c) } catch (_: Throwable) {}   // (v2059) سجل المتصفح بيتحفظ في النسخة الاحتياطية
     }
     fun setTitle(c: Context, url: String, title: String) {
         if (skip(url) || title.isBlank()) return
@@ -129,7 +130,7 @@ object BrowserStore {
         h.sortByDescending { it.time }; p.sortByDescending { it.time }
         save(c, "br_history.json", h); save(c, "br_privacy.json", p)
     }
-    fun clearHistory(c: Context) { history(c).clear(); save(c, "br_history.json", history(c)) }
+    fun clearHistory(c: Context) { history(c).clear(); save(c, "br_history.json", history(c)); try { HistBackup.force(c) } catch (_: Throwable) {} }
 
     fun bookmarks(c: Context): ArrayList<Entry> = marks ?: load(c, "br_bookmarks.json").also { marks = it }
     fun isMarked(c: Context, url: String) = bookmarks(c).any { it.url == url }

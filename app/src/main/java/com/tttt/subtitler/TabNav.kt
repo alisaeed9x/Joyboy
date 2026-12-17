@@ -13,6 +13,9 @@ object TabNav {
     /** تبويب Main (videos/music/tasks/settings) المطلوب — لو onNewIntent ما اتناداش (REORDER على بعض الأجهزة) Main.onResume بينفّذه */
     @Volatile var pendingMain: String? = null
 
+    /** (v2059) فيديو اتدوس عليه من «السجل» وهو مفتوح فوق المتصفح: [المصدر، المرجع، العنوان] — Main.onResume بيشغّله (من غير ما نفتح Main قبل السجل) */
+    @Volatile var pendingHistOpen: Array<String>? = null
+
     fun front(i: Intent): Intent = i.addFlags(F)
 
     fun main(ctx: android.content.Context, tab: String): Intent {

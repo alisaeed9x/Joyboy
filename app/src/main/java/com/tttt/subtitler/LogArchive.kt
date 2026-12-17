@@ -107,6 +107,7 @@ object LogArchive {
             while (list.size > MAX_RUNS) { val x = list.removeAt(list.size - 1); File(dir(c), x.id + ".json").delete() }
             writeIndex(c, list)
         }
+        try { HistBackup.tick(c) } catch (_: Throwable) {}   // (v2059) اللوجات بتتحفظ في النسخة الاحتياطية زي الإعدادات
     }
 
     // ===================== القراءة =====================
@@ -154,11 +155,13 @@ object LogArchive {
                 writeIndex(c, readIndex(c).filter { it.id != id })
             } catch (e: Throwable) { LogStore.err("LogArchive:delete", e) }
         }
+        try { HistBackup.force(c) } catch (_: Throwable) {}   // (v2059)
     }
 
     fun deleteAll(c: Context): Int = synchronized(lock) {
         var n = 0
         try { dir(c).listFiles()?.forEach { if (it.isFile && it.delete()) n++ } } catch (e: Throwable) { LogStore.err("LogArchive:clear", e) }
+        try { HistBackup.force(c) } catch (_: Throwable) {}   // (v2059) المسح لازم يمسح النسخة الاحتياطية كمان
         n
     }
 }

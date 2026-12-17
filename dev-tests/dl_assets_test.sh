@@ -7,16 +7,19 @@ cd "$(dirname "$0")/.."
 RES=app/src/main/res/drawable-nodpi
 fail=0
 for f in mc_moon mc_sakura mc_equalizer mc_abc mc_ocr mc_storage mc_mic mc_karaoke mc_punct mc_vad mc_mascot mc_empty; do
-  p="$RES/$f.png"
-  if [ ! -f "$p" ]; then echo "MISSING $p"; fail=1; continue; fi
-  head -c8 "$p" | grep -q $'\x89PNG' || { echo "NOT-PNG $p"; fail=1; }
+  p="$RES/$f.png"; [ -f "$p" ] || p="$RES/$f.webp"   # (v2059) البيلد بيشيل الـPNG لو فيه WebP بنفس الاسم (pruneDupRes)
+  if [ ! -f "$p" ]; then echo "MISSING $RES/$f.(png|webp)"; fail=1; continue; fi
+  case "$p" in
+    *.png) head -c8 "$p" | grep -q $'\x89PNG' || { echo "NOT-PNG $p"; fail=1; } ;;
+    *.webp) head -c12 "$p" | grep -q 'WEBP' || { echo "NOT-WEBP $p"; fail=1; } ;;
+  esac
   sz=$(stat -c%s "$p")
   case "$f" in mc_mascot|mc_empty) lim=307200;; *) lim=61440;; esac
   [ "$sz" -le "$lim" ] || { echo "TOO-BIG $p ${sz}>${lim}"; fail=1; }
 done
 for r in $(grep -o 'R\.drawable\.mc_[a-z_]*' app/src/main/java/com/tttt/subtitler/ModelCenterUi.kt | sed 's/.*\.//' | sort -u); do
-  [ -f "$RES/$r.png" ] || { echo "CODE-REF-MISSING $r"; fail=1; }
+  [ -f "$RES/$r.png" ] || [ -f "$RES/$r.webp" ] || { echo "CODE-REF-MISSING $r"; fail=1; }
 done
 n=$(find app/src/main/res -name '*.svg' | wc -l)
 [ "$n" -eq 0 ] || { echo "SVG-FOUND $n"; fail=1; }
-if [ "$fail" -eq 0 ]; then echo "OK dl assets (12 PNG, refs resolve, no SVG, sizes in budget)"; else echo "FAIL dl assets"; exit 1; fi
+if [ "$fail" -eq 0 ]; then echo "OK dl assets (12 PNG/WebP, refs resolve, no SVG, sizes in budget)"; else echo "FAIL dl assets"; exit 1; fi

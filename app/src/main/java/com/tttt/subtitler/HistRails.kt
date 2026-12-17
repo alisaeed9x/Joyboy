@@ -2,7 +2,6 @@ package com.tttt.subtitler
 
 import android.app.Activity
 import android.app.Dialog
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
@@ -14,30 +13,22 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import com.bumptech.glide.Glide
 import java.io.File
 
 /**
- * (v1480) صفحة «السجل» بالرفوف (نفس شكل رفوف صفحة «أنت» في يوتيوب): صفحتين — المشاهدة والتحميلات.
+ * (v1480) صفحة «السجل» بالرفوف (نفس شكل رفوف صفحة «أنت» في يوتيوب). (v2059) تاب «التحميلات» اتشال من هنا — التحميلات في شاشة التحميل بتاعة المتصفح بس (مصدر واحد).
  * المشاهدة: الكل · ميديا · يوتيوب · متصفح (مش المخفي) · تلفزيون (بس لو متصل). كل كارت: صورة + الاسم تحته + شريط نسبة المشاهدة.
  */
 object HistRails {
-    private const val CAP = 60
+    private const val CAP = 30   // (v2059) كان 60 × 4 رفوف = مئات الكروت بتتبني مرة واحدة وبتهنّج
 
-    fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null, page0: Int = 0) {   // (v1537) page0: يفتح على تاب التحميلات مباشرة لو 1
+    fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null, @Suppress("UNUSED_PARAMETER") page0: Int = 0) {   // (v2059) page0 متساب للتوافق بس
         val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
         val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
-        var page = page0.coerceIn(0, 1)
-        val tabs = ArrayList<TextView>()
         val cw = ui.dp(150)
         val chh = cw * 9 / 16
-
-        fun chip(tv: TextView, on: Boolean) {
-            tv.setTextColor(if (on) th.onPrimary else th.text)
-            tv.background = GradientDrawable().apply { setColor(if (on) th.primary else th.surface); cornerRadius = ui.dp(16).toFloat() }
-        }
 
         fun ago(ts: Long): String {
             if (ts <= 0L) return ""
@@ -112,7 +103,7 @@ object HistRails {
         var renderGen = 0   // (v1528) جيل الرسم: دفعات قديمة بتقف لو اتعمل render جديد
         val mainH = android.os.Handler(android.os.Looper.getMainLooper())
 
-        /** (v1528) الكروت بتتبني على دفعات 8 بعد ما الشاشة تظهر — بناء مئات الكروت (4 رفوف × 60) مرة واحدة على خيط الواجهة كان بيهنّج فتح الشاشة */
+        /** (v1528) الكروت بتتبني على دفعات 4 (v2059) بعد ما الشاشة تظهر — بناء مئات الكروت (4 رفوف × 60) مرة واحدة على خيط الواجهة كان بيهنّج فتح الشاشة */
         fun rail(label: String, total: Int, empty: String, make: (Int) -> View): View {
             val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(8), 0, ui.dp(8)) }
             box.addView(ui.text(label + (if (total > 0) "  ($total)" else ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2))
@@ -125,7 +116,7 @@ object HistRails {
             val step = object : Runnable { override fun run() {
                 if (gen != renderGen || !dlg.isShowing) return
                 var n = 0
-                while (next < total && n < 8) { try { row.addView(make(next), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) }) } catch (_: Throwable) {}; next++; n++ }
+                while (next < total && n < 4) { try { row.addView(make(next), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) }) } catch (_: Throwable) {}; next++; n++ }
                 if (next < total) mainH.postDelayed(this, 16L)
             } }
             mainH.post(step)
@@ -193,7 +184,7 @@ object HistRails {
                     } catch (e: Throwable) { LogStore.err("HistRails:tv", e) }
                     val res = cards
                     act.runOnUiThread {
-                        if (!dlg.isShowing || page != 0) return@runOnUiThread
+                        if (!dlg.isShowing) return@runOnUiThread
                         slot.removeAllViews()
                         if (res == null) { slot.addView(ui.text("📺 ما قدرتش أجيب قايمة التلفزيون", 12f, th.muted).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) }); return@runOnUiThread }
                         val cs = res.take(CAP).map { x ->
@@ -219,95 +210,10 @@ object HistRails {
             }
         }
 
-        fun isVideo(r: DlRec): Boolean {
-            val n = (r.title + " " + r.path + " " + r.uri).lowercase()
-            return r.mime.startsWith("video/") || Regex("\\.(mp4|mkv|webm|mov|avi|m4v|3gp|ts)(\\b|$)").containsMatchIn(n)
-        }
-        fun isAudio(r: DlRec): Boolean {
-            val n = (r.title + " " + r.path + " " + r.uri).lowercase()
-            return r.mime.startsWith("audio/") || Regex("\\.(mp3|m4a|aac|opus|ogg|wav|flac)(\\b|$)").containsMatchIn(n)
-        }
-        fun uriOf(r: DlRec): String = if (r.uri.isNotEmpty()) r.uri else if (r.path.isNotEmpty()) "file://" + r.path else ""
-
-        fun sizeTxt(b: Long): String = when {
-            b <= 0L -> ""
-            b >= 1073741824L -> String.format(java.util.Locale.US, "%.1f GB", b / 1073741824.0)
-            b >= 1048576L -> String.format(java.util.Locale.US, "%.1f MB", b / 1048576.0)
-            else -> (b / 1024L).toString() + " KB"
-        }
-
-        fun openDl(r: DlRec) {
-            if (!r.ok) { Notice.show(act, r.msg.ifBlank { "التحميل ده فشل" }, 2600L); return }
-            val u = uriOf(r)
-            if (u.isEmpty() || !DlHistory.exists(act, r)) { Notice.show(act, "الملف اتمسح أو اتنقل من مكانه", 2400L); return }
-            if (isVideo(r)) { dlg.dismiss(); onOpen("v", "local", u, r.title); return }
-            try {
-                val i = Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse(u), r.mime.ifEmpty { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                act.startActivity(i)
-            } catch (_: Throwable) { Notice.show(act, "مفيش تطبيق يفتح الملف ده", 2400L) }
-        }
-
-        fun shareDl(r: DlRec) {
-            val u = uriOf(r)
-            if (!u.startsWith("content:")) { Notice.show(act, "المشاركة متاحة للملفات اللي في معرض الجهاز بس", 2600L); return }
-            try {
-                val i = Intent(Intent.ACTION_SEND).setType(r.mime.ifEmpty { "*/*" }).putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                act.startActivity(Intent.createChooser(i, "مشاركة"))
-            } catch (_: Throwable) { Notice.show(act, "ما قدرتش أشارك الملف", 2400L) }
-        }
-
-        fun retryDl(r: DlRec) {
-            val id = r.key.split(":").getOrNull(1)?.toIntOrNull()
-            val t = TaskCenter.items.firstOrNull { it.id == id && it.state == 3 && it.title.contains(r.title) }
-            if (t != null) { TaskCenter.retry(t); Notice.show(act, "🔁 بدأت إعادة المحاولة", 1800L); return }
-            // (v1718) المهمة مش في القايمة (فشلت/اتوقفت قبل ما التطبيق يتقفل): ابنيها من مصدرها المحفوظ وشغّلها
-            val w = if (r.src.isNotBlank()) TaskCenter.rebuildDl(act.applicationContext, r.src) else null
-            if (w != null) {
-                TaskCenter.add(act.applicationContext, r.kind, "⬇ " + r.title, r.src, w)
-                Notice.show(act, "🔁 بدأت إعادة التحميل", 1800L)
-            } else Notice.show(act, "الإعادة مش متاحة للتحميل ده — نزّله من مكانه تاني", 2800L)
-        }
-
-        fun dlCard(r: DlRec): View {
-            val vid = isVideo(r); val aud = isAudio(r)
-            val emoji = if (r.ok) { if (vid) "🎬" else if (aud) "🎧" else "📦" } else if (r.msg.contains("واقف") || r.msg.contains("اتوقف")) "⏸" else "⚠"
-            val meta = if (r.ok) listOf(sizeTxt(r.size), ago(r.ts)).filter { it.isNotEmpty() }.joinToString(" · ")
-                       else (if (r.msg.isBlank()) "فشل" else r.msg.take(48))
-            return card(r.title, meta, "", -1, emoji, !r.ok, { iv ->
-                if (r.ok && vid) {
-                    val u = uriOf(r)
-                    if (u.isNotEmpty()) {
-                        val rc = Recent("dl:" + u, r.title, "", u, 0.0, 0.0, 0, 0.0, r.ts)
-                        LinkThumb.forRecent(act, rc) { b -> try { iv.setImageBitmap(b) } catch (_: Throwable) {} }
-                    }
-                }
-            }, { openDl(r) }, {
-                val items = ArrayList<Pair<String, () -> Unit>>()
-                if (r.ok) { items.add("▶ فتح" to { openDl(r) }); items.add("📤 مشاركة" to { shareDl(r) }) } else items.add("🔁 إعادة المحاولة" to { retryDl(r) })
-                items.add("🗑 شيله من السجل" to { DlHistory.remove(act, r.key); render() })
-                if (r.ok) items.add("❌ مسح الملف من الجهاز كمان" to { confirm("مسح الملف", "هيتمسح «" + r.title + "» من الجهاز نهائيًا.") { DlHistory.deleteFile(act, r); DlHistory.remove(act, r.key); render() } })
-                menu(r.title, items)
-            })
-        }
-
-        fun renderDl() {
-            val all = DlHistory.list(act)
-            val ok = all.filter { it.ok }
-            val allC = all.take(CAP); val vidC = ok.filter { isVideo(it) }.take(CAP); val audC = ok.filter { isAudio(it) && !isVideo(it) }.take(CAP); val fileC = ok.filter { !isVideo(it) && !isAudio(it) }.take(CAP)   // (v1528)
-            body.addView(rail("⬇ الكل", allC.size, "لسه مفيش تحميلات اتسجّلت") { i -> dlCard(allC[i]) }, LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("🎬 فيديو", vidC.size, "مفيش فيديوهات متحمّلة") { i -> dlCard(vidC[i]) }, LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("🎧 صوت", audC.size, "مفيش صوتيات متحمّلة") { i -> dlCard(audC[i]) }, LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("📦 ملفات", fileC.size, "مفيش ملفات تانية") { i -> dlCard(fileC[i]) }, LinearLayout.LayoutParams(-1, -2))
-            val bad = all.filter { !it.ok }.take(CAP)
-            if (bad.isNotEmpty()) body.addView(rail("⏸ واقفة / فشلت", bad.size, "") { i -> dlCard(bad[i]) }, LinearLayout.LayoutParams(-1, -2))
-            body.addView(ui.text("السجل بيبدأ من إصدار v1480: التحميلات القديمة مش فيه. ضغطة طويلة على أي كارت = خيارات.", 11f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
-        }
-
         render = {
             renderGen++   // (v1528) وقّف دفعات الرسم القديمة
             body.removeAllViews()
-            tabs.forEachIndexed { i, t -> chip(t, i == page) }
-            if (page == 0) renderWatch() else renderDl()
+            renderWatch()
             body.alpha = 0f
             body.animate().alpha(1f).setDuration(150L).start()
         }
@@ -317,19 +223,12 @@ object HistRails {
         head.addView(ui.text("🗑 مسح", 12f, th.muted, true).apply {
             setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
             setOnClickListener {
-                if (page == 0) confirm("🗑 مسح سجل المشاهدة", "هيتمسح سجل آخر المشغّلة كله (مش بيمس الملفات).") { Recents.clearAll(act); render() }
-                else confirm("🗑 مسح سجل التحميلات", "هيتمسح السجل بس، الملفات المتحمّلة هتفضل على الجهاز.") { DlHistory.clear(act); render() }
+                confirm("🗑 مسح سجل المشاهدة", "هيتمسح سجل آخر المشغّلة كله (مش بيمس الملفات).") { Recents.clearAll(act); render() }
             }
         })
         head.addView(ui.text("✕", 18f, th.text, true).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); setOnClickListener { dlg.dismiss() } })
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
 
-        val tabRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(4)) }
-        listOf("🎬 المشاهدة" to 0, "⬇ التحميلات" to 1).forEach { (n, k) ->
-            val t = ui.text(n, 13f, th.text, true).apply { gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8)); setOnClickListener { if (page != k) { page = k; render() } } }
-            tabs.add(t); tabRow.addView(t, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
-        }
-        root.addView(tabRow, LinearLayout.LayoutParams(-1, -2))
         val histScroll = ScrollView(act).apply { addView(body, ViewGroup.LayoutParams(-1, -2)) }
         val histFrame = FrameLayout(act)   // (v1948) الشريط السفلي بيطفو فوق القايمة (مش صف مصمت تحتها)
         val histSrc = JoyGlassSource(act).apply { setBackgroundColor(th.bg) }   // (v1948) مصدر بلور حي للشريط

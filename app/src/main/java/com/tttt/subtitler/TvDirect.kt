@@ -81,6 +81,8 @@ object TvDirect {
  */
 object LinkThumb {
     private val tried = HashSet<String>()
+    /** (v2059) خيوط محدودة (3) لفك الصور — كل كارت في السجل كان بيفتح Thread لوحده (مئات الخيوط مع بعض = تهنيج) */
+    private val pool = java.util.concurrent.Executors.newFixedThreadPool(3) { r -> Thread(r).also { it.isDaemon = true } }
 
     private fun mainHandler() = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -98,10 +100,10 @@ object LinkThumb {
             if (f.exists() && f.length() > 0L) {
                 // (v1389) فك الصورة على خيط خلفية — decodeFile كان بيحصل على خيط الواجهة لكل كارت ويعلّق سجل اللوجات عند الفتح (⛔ الواجهة واقفة)
                 iv.tag = r.id
-                Thread {
+                pool.execute {
                     val b = try { BitmapFactory.decodeFile(f.absolutePath) } catch (_: Throwable) { null }
                     if (b != null) mainHandler().post { try { if (iv.tag == r.id) iv.setImageBitmap(b) } catch (_: Throwable) {} }
-                }.also { it.isDaemon = true }.start()
+                }
             }
         } catch (e: Throwable) { LogStore.err("LinkThumb:into", e) }
     }
@@ -122,18 +124,18 @@ object LinkThumb {
     fun forRecent(ctx: Context, r: Recent, onBitmap: (Bitmap) -> Unit) {
         val app = ctx.applicationContext
         // (v1389) قراءة الصورة المحفوظة على خيط خلفية — decodeFile على خيط الواجهة لكل كارت كان بيعلّق فتح سجل اللوجات (⛔ الواجهة واقفة)
-        Thread {
+        pool.execute {
             val hh = mainHandler()
             val pre = saved(app, r.id)
-            if (pre != null) { hh.post { onBitmap(pre) }; return@Thread }
-            if (r.uri.isEmpty()) return@Thread
+            if (pre != null) { hh.post { onBitmap(pre) }; return@execute }
+            if (r.uri.isEmpty()) return@execute
             Thumbs.load(app, asItem(r)) { b ->
                 if (b != null) {
                     hh.post { onBitmap(b) }   // ضمان عقد v690: الكولباك دايمًا على خيط الواجهة حتى من كاش Thumbs
                     Thread { try { persist(app, r.id, b) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start()
                 }
             }
-        }.also { it.isDaemon = true }.start()
+        }
     }
 
     private fun persist(ctx: Context, id: String, b: Bitmap) {

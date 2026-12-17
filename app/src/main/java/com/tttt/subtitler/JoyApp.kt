@@ -60,6 +60,8 @@ class JoyApp : Application() {
                     try { PlayTarget.wipeWatchHistory(app) } catch (e: Throwable) { LogStore.err("panic:watch", e) }
                     try { BrowserStore.clearHistory(app) } catch (e: Throwable) { LogStore.err("panic:brHist", e) }
                     try { PlayTarget.clearTvHistory(app, "all") } catch (e: Throwable) { LogStore.err("panic:tv", e) }
+                    try { LogArchive.deleteAll(app) } catch (e: Throwable) { LogStore.err("panic:logs", e) }   // (v2059) سجل اللوجات (تشغيلات الفيديوهات) كان بيفضل بعد الطوارئ
+                    try { Thread.sleep(1500L); LogArchive.deleteAll(app); HistBackup.force(app) } catch (e: Throwable) { LogStore.err("panic:backup", e) }   // (v2059) تشغيلة المشغّل المقفول بتتحفظ متأخر؛ والنسخة الاحتياطية بتتكتب من الفاضي
                 }.also { it.isDaemon = true }.start()
             }
         } catch (t: Throwable) { LogStore.err("clintTheme", t) }

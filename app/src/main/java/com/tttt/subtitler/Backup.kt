@@ -98,16 +98,23 @@ object Backup {
  * الإعدادات والمفاتيح مش هنا — دي شغلانة Backup الأساسية. ما اتجرّبش على جهاز.
  */
 object HistBackup {
-    private val FILES = listOf("recent.json", "web_videos.json", "yt_feed.json", "yt_history.json", "dl_history.json")
+    private val FILES = listOf("recent.json", "web_videos.json", "yt_feed.json", "yt_history.json", "dl_history.json", "br_history.json")   // (v2059) + سجل المتصفح
     private const val NAME = "joyboy-hist.json"
     private val REL = android.os.Environment.DIRECTORY_DOCUMENTS + "/JoyboyBackup/"
     @Volatile private var lastAt = 0L
 
-    /** نسخة كل ٥ دقايق كحد أقصى — بتتنادى مع كتابة السجلات (تقدم المشاهدة/تغيير مهام التحميل) */
-    fun tick(ctx: Context) {
+    /** نسخة كل دقيقتين كحد أقصى (minGap) — بتتنادى مع كتابة السجلات (تقدم المشاهدة/تغيير مهام التحميل/اللوجات) */
+    fun tick(ctx: Context, minGap: Long = 120_000L) {
         val now = System.currentTimeMillis()
-        if (now - lastAt < 300_000L) return
+        if (now - lastAt < minGap) return
         lastAt = now
+        val app = ctx.applicationContext
+        Thread { try { writeNow(app) } catch (_: Throwable) {} }.also { it.isDaemon = true; it.name = "hist-backup" }.start()
+    }
+
+    /** (v2059) نسخة فورية من غير تأخير — بعد أي مسح (🚨 الطوارئ / مسح السجل / مسح اللوجات) عشان النسخة القديمة ما ترجعش بعد تثبيت جديد */
+    fun force(ctx: Context) {
+        lastAt = System.currentTimeMillis()
         val app = ctx.applicationContext
         Thread { try { writeNow(app) } catch (_: Throwable) {} }.also { it.isDaemon = true; it.name = "hist-backup" }.start()
     }
@@ -118,11 +125,40 @@ object HistBackup {
         val fs = org.json.JSONObject()
         for (n in FILES) try { val f = File(ctx.filesDir, n); if (f.isFile && f.length() in 1..2_000_000L) fs.put(n, f.readText()) } catch (_: Throwable) {}
         j.put("files", fs)
+        // (v2059) سجل اللوجات (logarc): الأحدث الأول لحد ٣ ميجا — الفهرس بيتكتب بالتشغيلات اللي دخلت بس
+        val la = org.json.JSONObject()
+        try {
+            val d = File(ctx.filesDir, "logarc")
+            val idx = File(d, "index.json")
+            if (idx.isFile && idx.length() > 2) {
+                val metas = org.json.JSONArray(idx.readText(Charsets.UTF_8))
+                val kept = org.json.JSONArray()
+                var total = 0L
+                for (i in 0 until metas.length()) {
+                    val m = metas.optJSONObject(i) ?: continue
+                    val id = m.optString("id")
+                    val rf = File(d, "$id.json")
+                    if (id.isEmpty() || !rf.isFile) continue
+                    if (rf.length() > 400_000L || total + rf.length() > 3_000_000L) continue
+                    la.put("$id.json", rf.readText(Charsets.UTF_8)); total += rf.length(); kept.put(m)
+                }
+                if (kept.length() > 0) la.put("index.json", kept.toString())
+            }
+        } catch (_: Throwable) {}
+        j.put("logarc", la)
+        // (v2059) سجل البحث في المتصفح (كلينت) للبروفايل الحالي — بنفس الشكل: بيرجع بعد تثبيت جديد لو فاضي
+        try {
+            val sh = org.json.JSONArray()
+            for (h in com.jhaiian.clint.history.SearchHistoryManager.getAll(ctx).take(300)) sh.put(org.json.JSONArray().put(h.query).put(h.title).put(h.timestamp))
+            j.put("sh", sh)
+        } catch (_: Throwable) {}
         return j.toString()
     }
 
     private fun writeNow(ctx: Context) {
         val bytes = toJson(ctx).toByteArray(Charsets.UTF_8)
+        // (v2059) نسخة في Android/media/<الحزمة> (نفس مكان نسخة المفاتيح والإعدادات): بتفضل بعد مسح التطبيق من غير صلاحيات، وده المكان اللي بنقرا منه الأول
+        try { ctx.externalMediaDirs?.firstOrNull { it != null }?.let { File(it, "hist_backup.json").writeBytes(bytes) } } catch (_: Throwable) {}
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             val cr = ctx.contentResolver
             val col = android.provider.MediaStore.Files.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -149,6 +185,10 @@ object HistBackup {
     }
 
     private fun read(ctx: Context): String? {
+        try {
+            val own = ctx.externalMediaDirs?.firstOrNull { it != null }?.let { File(it, "hist_backup.json") }
+            if (own != null && own.isFile && own.length() > 2L) return own.readText(Charsets.UTF_8)
+        } catch (_: Throwable) {}
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             val cr = ctx.contentResolver
             val col = android.provider.MediaStore.Files.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -168,7 +208,8 @@ object HistBackup {
     fun restore(ctx: Context) {
         try {
             val txt = read(ctx) ?: return
-            val fs = org.json.JSONObject(txt).optJSONObject("files") ?: return
+            val root = org.json.JSONObject(txt)
+            val fs = root.optJSONObject("files") ?: org.json.JSONObject()
             var n = 0
             for (name in FILES) {
                 val content = fs.optString(name, "")
@@ -177,6 +218,39 @@ object HistBackup {
                 if (f.isFile && f.length() > 4) continue   // فيه سجل محلي — ما نكتبش فوقه
                 try { f.writeText(content); n++ } catch (_: Throwable) {}
             }
+            // (v2059) سجل اللوجات: بيرجع لو مفيش فهرس محلي
+            try {
+                val la = root.optJSONObject("logarc")
+                val d = File(ctx.filesDir, "logarc")
+                val idx = File(d, "index.json")
+                if (la != null && la.length() > 0 && !(idx.isFile && idx.length() > 4L)) {
+                    d.mkdirs()
+                    var m = 0
+                    val ks = la.keys()
+                    while (ks.hasNext()) {
+                        val k = ks.next()
+                        if (!Regex("[A-Za-z0-9_.-]+\\.json").matches(k) || k.contains("..")) continue
+                        val c = la.optString(k, "")
+                        if (c.isEmpty()) continue
+                        try { File(d, k).writeText(c, Charsets.UTF_8); m++ } catch (_: Throwable) {}
+                    }
+                    if (m > 0) n++
+                }
+            } catch (_: Throwable) {}
+            // (v2059) سجل البحث في المتصفح: بيرجع لو فاضي محليًا
+            try {
+                val sh = root.optJSONArray("sh")
+                if (sh != null && sh.length() > 0 && com.jhaiian.clint.history.SearchHistoryManager.getAll(ctx).isEmpty()) {
+                    var m = 0
+                    for (i in sh.length() - 1 downTo 0) {
+                        val a = sh.optJSONArray(i) ?: continue
+                        val q = a.optString(0, "")
+                        if (q.isBlank()) continue
+                        com.jhaiian.clint.history.SearchHistoryManager.restore(ctx, com.jhaiian.clint.history.HistoryItem(q, a.optString(1, ""), a.optLong(2, 0L))); m++
+                    }
+                    if (m > 0) n++
+                }
+            } catch (_: Throwable) {}
             if (n > 0) {
                 LogStore.add("📦 استرجاع تلقائي بعد تثبيت جديد: رجعنا $n ملفات سجل من النسخة الاحتياطية")
                 try { Notice.show(ctx, "📦 رجّعنا سجل المشاهدة والتحميلات من النسخة الاحتياطية", 3000L) } catch (_: Throwable) {}
