@@ -340,7 +340,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         // (v1941) شريط Joyboy السفلي + زرار الطوارئ الأحمر حوالين صفحة المتصفح
         if (isWebApp) setContentView(composeRoot)
         else setContentView(com.jhaiian.clint.app.JoyHost.wrap(this, composeRoot, browserOps()) {
-            com.jhaiian.clint.app.JoyHost.panic(this@MainActivity, tabManager.activeTab?.webView)
+            this@MainActivity.panicSession()
         })
 
         if (!isWebApp) startJoyShieldIfNeeded()
@@ -475,6 +475,23 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         }
     }
 
+    /** (v2056) 🚨 الطوارئ الكاملة: يقفل كل التبويبات (مش اللي قدّام بس)، يمسح سجل البحث وبيانات الصفحات والتبويبات المقفولة، ويفتح جوجل في تبويب جديد */
+    fun panicSession() {
+        if (isWebApp) { com.jhaiian.clint.app.JoyHost.panic(this, tabManager.activeTab?.webView); return }
+        try { tabManager.tabs.toList().forEach { t -> try { t.webView.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}; try { com.jhaiian.clint.mediacapture.MediaCaptureStore.clearForTab(t.id) } catch (_: Throwable) {} } } catch (_: Throwable) {}
+        try { com.jhaiian.clint.history.SearchHistoryManager.clearAllProfiles(applicationContext) } catch (_: Throwable) {}
+        val ids = try { tabManager.previews().map { it.id } } catch (_: Throwable) { emptyList() }
+        ids.forEach { try { onTabClosed(it) } catch (_: Throwable) {} }
+        try { onTabGroupsChanged() } catch (_: Throwable) {}
+        try { com.jhaiian.clint.tabs.TabSessionManager.clearClosedAsync(applicationContext) } catch (_: Throwable) {}
+        try { android.webkit.WebStorage.getInstance().deleteAllData() } catch (_: Throwable) {}
+        try { android.webkit.WebViewDatabase.getInstance(applicationContext).clearFormData() } catch (_: Throwable) {}
+        val wv = tabManager.activeTab?.webView
+        try { wv?.clearFormData(); wv?.clearCache(true); wv?.clearHistory() } catch (_: Throwable) {}
+        com.jhaiian.clint.app.JoyHost.panic(this, wv)
+        Handler(Looper.getMainLooper()).postDelayed({ try { com.jhaiian.clint.app.JoyHost.panicWipe(this) } catch (_: Throwable) {} }, 3000L)
+    }
+
     /** (v1944) أوامر شريط المتصفح السفلي (Joyboy) */
     private fun browserOps(): com.jhaiian.clint.app.JoyHost.BrowserOps = object : com.jhaiian.clint.app.JoyHost.BrowserOps {
         private fun wv() = tabManager.activeTab?.webView
@@ -485,7 +502,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
                 .distinctBy { it.groupUrl ?: it.url }.size
         }
         override fun openCapture() { this@MainActivity.mountMediaCaptureDialog() }
-        override fun panic() { com.jhaiian.clint.app.JoyHost.panic(this@MainActivity, wv()) }
+        override fun panic() { this@MainActivity.panicSession() }
         override fun back() { this@MainActivity.navGoBack() }
         override fun forward() { this@MainActivity.navGoForward() }
         override fun canGoBack(): Boolean = wv()?.canGoBack() == true

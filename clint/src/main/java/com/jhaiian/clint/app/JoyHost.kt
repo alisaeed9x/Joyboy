@@ -303,7 +303,11 @@ object JoyHost {
         panicHost = try { android.net.Uri.parse(webView?.url ?: "").host ?: "" } catch (_: Throwable) { "" }
         try { webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
         try { webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}
-        // (v1954) يمسح سجل البحث + «الأخيرة» في الهوم (كلها من نفس السجل) عشان الهوم تبقى على بياض
+        panicWipe(act)
+    }
+
+    /** (v2056) مسح الطوارئ لوحده: سجل البحث + «الأخيرة» في الهوم + فيديوهات الميديا والسجل. بيتنده تاني بعد ثواني عشان أي حاجة اتسجّلت متأخر */
+    fun panicWipe(act: Activity) {
         try { val app = act.applicationContext; Thread { try { com.jhaiian.clint.history.SearchHistoryManager.clearAllProfiles(app) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() } catch (_: Throwable) {}
         try { onPanic?.invoke(act) } catch (_: Throwable) {}
     }
