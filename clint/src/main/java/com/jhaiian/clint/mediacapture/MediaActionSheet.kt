@@ -37,7 +37,6 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 
 internal class MediaAction(val label: String, val icon: ImageVector, val run: () -> Unit)
 
-internal class MediaAction(val label: String, val icon: ImageVector, val run: () -> Unit)
 
 /** (v2063) قايمة «اختيارات تانية» لجودة واحدة: كل قسم تحته الأوامر المدعومة فعلًا بس. */
 @OptIn(ExperimentalMaterial3Api::class)
