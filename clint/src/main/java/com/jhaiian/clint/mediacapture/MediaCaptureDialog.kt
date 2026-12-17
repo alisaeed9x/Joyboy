@@ -32,6 +32,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,11 +74,17 @@ fun MediaCaptureDialog(
     onGetYtdlnis: () -> Unit = {},
     onPlayWithLucky: ((DetectedMedia, DetectedMedia?) -> Unit)? = null,
     onPlayJoy: ((DetectedMedia, DetectedMedia?, Boolean) -> Unit)? = null,
-    onPlayTv: ((DetectedMedia, DetectedMedia?) -> Unit)? = null   // (v1969) اعرضه على التلفزيون
+    onPlayTv: ((DetectedMedia, DetectedMedia?) -> Unit)? = null,   // (v1969) اعرضه على التلفزيون
+    pageUrl: String = "",
+    pageTitle: String = "",
+    posterUrl: String? = null
 ) {
-    val colors = LocalClintColors.current
+    val baseColors = LocalClintColors.current
+    val colors = remember(baseColors) { mediaSheetColors(baseColors) }
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    val videoState = remember { MediaVideoState() }
+    var infoOption by remember { mutableStateOf<MediaCaptureOption?>(null) }
     val detectedItems by MediaCaptureStore.observe(tabId).collectAsState()
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     var convertTsToMp4 by remember { mutableStateOf(prefs[MediaCapturePrefs.CONVERT_TS_TO_MP4]) }
@@ -153,6 +160,7 @@ fun MediaCaptureDialog(
         else -> stringResource(R.string.media_capture_count_label, detectedItems.size)
     }
 
+    CompositionLocalProvider(LocalClintColors provides colors) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -219,36 +227,58 @@ fun MediaCaptureDialog(
                 ) { updateFilter(sizeFilter.copy(enabled = false)) }
             } else {
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = 8.dp)) {
-                    if (videoOptions.isNotEmpty()) {
-                        item(key = "header_video") { MediaCaptureSectionHeader(stringResource(R.string.media_capture_section_video)) }
-                        items(videoOptions, key = { it.key }) { option ->
-                            val media = option.video
-                            MediaCaptureRow(
-                                media,
-                                onCopyLink,
-                                audio = option.audio,
-                                audioOrdinal = option.audioOrdinal,
-                                isBest = option.key == bestKey,
+                    val cards = buildVideoCards(videoOptions, detectedItems)
+                    if (cards.isNotEmpty()) {
+                        items(cards, key = { "card_" + it.key }) { card ->
+                            MediaVideoCard(
+                                card = card,
+                                single = cards.size == 1,
+                                pageTitle = pageTitle,
+                                pageUrl = pageUrl,
+                                posterUrl = posterUrl,
+                                state = videoState,
+                                bestKey = bestKey,
                                 selectionMode = selectionMode,
-                                selected = option.key in selected,
-                                onToggleSelect = { toggle(option.key) },
-                                onLongClick = { longPress(option.key) },
-                                onPreview = {
+                                selectedKeys = selected,
+                                onToggleSelect = toggle,
+                                onLongClick = longPress,
+                                onWatch = { option ->
                                     onPreviewMediaStarted()
-                                    if (onPlayJoy != null) onPlayJoy(media, option.audio, false)
-                                    else VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id)
+                                    if (onPlayJoy != null) onPlayJoy(option.video, option.audio, false)
+                                    else VideoPreviewActivity.start(context, tabId, option.video.id, option.audio?.id)
                                 },
-                                onPlayJoy = onPlayJoy?.let { play -> { onPreviewMediaStarted(); play(media, option.audio, false) } },
-                                onTranslateSettings = onPlayJoy?.let { play -> {
+                                onBrowserPlay = { option ->
+                                    onPreviewMediaStarted()
+                                    VideoPreviewActivity.start(context, tabId, option.video.id, option.audio?.id)
+                                },
+                                onTranslate = onPlayJoy?.let { play -> { option: MediaCaptureOption ->
+                                    onPreviewMediaStarted(); play(option.video, option.audio, true)
+                                } },
+                                onTranslateSettings = onPlayJoy?.let { play -> { option: MediaCaptureOption ->
                                     context.findActivity()?.let { a ->
-                                        JoyHost.trSettings?.invoke(a) { onPreviewMediaStarted(); play(media, option.audio, true) }
+                                        JoyHost.trSettings?.invoke(a) { onPreviewMediaStarted(); play(option.video, option.audio, true) }
                                     }
                                     Unit
                                 } },
-                                onPlayTv = onPlayTv?.let { play -> { onPreviewMediaStarted(); play(media, option.audio) } },
-                                onPlayBrowser = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) },
-                                onTranslateJoy = onPlayJoy?.let { play -> { onPreviewMediaStarted(); play(media, option.audio, true) } }
-                            ) { estimatedBytes, containerExt -> onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
+                                onPlayTv = onPlayTv?.let { play -> { option: MediaCaptureOption ->
+                                    onPreviewMediaStarted(); play(option.video, option.audio)
+                                } },
+                                onDownload = { option ->
+                                    onDownload(option.video, option.audio, detectedItems, optionEstimatedBytes(option), option.video.estimate?.containerExtension)
+                                },
+                                onCopyLink = onCopyLink,
+                                onInfo = { infoOption = it }
+                            )
+                        }
+                        item(key = "other_options") {
+                            MediaOtherOptions(
+                                cards = cards,
+                                pageTitle = pageTitle,
+                                pageUrl = pageUrl,
+                                state = videoState,
+                                onCopyLink = onCopyLink,
+                                onInfo = { infoOption = it }
+                            )
                         }
                     }
                     if (audio.isNotEmpty()) {
@@ -325,6 +355,7 @@ fun MediaCaptureDialog(
             }
         }
     }
+    infoOption?.let { MediaInfoDialog(it, pageTitle) { infoOption = null } }
     previewMedia?.let { target ->
         when (target.kind) {
             MediaKind.AUDIO -> AudioPreviewDialog(
@@ -336,5 +367,6 @@ fun MediaCaptureDialog(
                 onDismiss = { previewMedia = null }
             )
         }
+    }
     }
 }

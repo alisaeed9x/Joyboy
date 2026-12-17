@@ -1,6 +1,5 @@
 package com.jhaiian.clint.mediacapture
 
-import com.jhaiian.clint.app.JoyHost
 import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.Intent
 import android.net.Uri
@@ -23,13 +22,9 @@ import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,7 +52,6 @@ import com.jhaiian.clint.util.formatFileSize
 import com.jhaiian.clint.util.ignoreErrors
 import java.util.Locale
 import android.content.Context
-import com.jhaiian.clint.lucky.luckyIcon
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
 
@@ -207,7 +201,7 @@ private fun MediaInfoChipView(chip: MediaInfoChip) {
     )
 }
 
-private fun shareDownloadLink(context: Context, url: String) {
+internal fun shareDownloadLink(context: Context, url: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, url)
@@ -227,12 +221,6 @@ internal fun MediaCaptureRow(
     onToggleSelect: () -> Unit = {},
     onLongClick: () -> Unit = {},
     onPreview: (() -> Unit)? = null,
-    onPlayWithLucky: (() -> Unit)? = null,
-    onTranslateJoy: (() -> Unit)? = null,
-    onPlayTv: (() -> Unit)? = null,
-    onPlayBrowser: (() -> Unit)? = null,
-    onPlayJoy: (() -> Unit)? = null,
-    onTranslateSettings: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -244,27 +232,6 @@ internal fun MediaCaptureRow(
     val chips = details?.chips ?: mediaCaptureInfoChips(media, estimate)
     val title = mediaCaptureTitle(media).let { if (audioName != null) "$it + $audioName" else it }
     var menuExpanded by remember { mutableStateOf(false) }
-    if (menuExpanded && onPlayBrowser != null) {
-        val url = media.url
-        MediaActionSheet(
-            title = title,
-            play = listOfNotNull(
-                onPlayJoy?.let { MediaAction("تشغيل في Joyboy", Icons.Filled.PlayArrow, it) },
-                MediaAction("مشغّل المتصفح", Icons.Filled.PlayCircle, onPlayBrowser),
-                onPlayTv?.let { MediaAction("على التلفزيون", Icons.Filled.Tv, it) }
-            ),
-            translate = listOfNotNull(
-                onTranslateJoy?.let { MediaAction("ترجمة في Joyboy", Icons.Filled.Translate, it) },
-                onTranslateSettings?.let { MediaAction("إعدادات الترجمة", Icons.Filled.Settings, it) }
-            ),
-            download = listOf(
-                MediaAction("تنزيل", Icons.Filled.Download) { onDownload(optionBytes, estimate?.containerExtension) },
-                MediaAction("نسخ الرابط", Icons.Filled.ContentCopy) { onCopyLink(url) },
-                MediaAction("مشاركة الرابط", Icons.Filled.Share) { shareDownloadLink(context, url) }
-            ),
-            onDismiss = { menuExpanded = false }
-        )
-    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -272,8 +239,7 @@ internal fun MediaCaptureRow(
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) colors.primary.copy(alpha = 0.14f) else colors.cardBackground)
             .combinedClickable(
-                // (v1947) دوسة على الجودة = قايمة الاختيارات (للفيديو)، والباقي تنزيل زي الأول
-                onClick = { if (selectionMode) onToggleSelect() else if (onPlayBrowser != null) menuExpanded = true else onDownload(optionBytes, estimate?.containerExtension) },
+                onClick = { if (selectionMode) onToggleSelect() else onDownload(optionBytes, estimate?.containerExtension) },
                 onLongClick = onLongClick
             )
             .padding(start = if (selectionMode) 6.dp else 14.dp, end = if (selectionMode) 14.dp else 2.dp, top = 10.dp, bottom = 10.dp),
@@ -373,42 +339,16 @@ internal fun MediaCaptureRow(
                 )
             }
             ClintDropdownMenu(
-                expanded = menuExpanded && onPlayBrowser == null,
+                expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false }
             ) {
                 if (onPreview != null) {
-                    ListMenuItem(Icons.Filled.PlayCircle, if (onTranslateJoy != null) "تشغيل في Joyboy" else stringResource(R.string.media_capture_menu_play), checked = false) {
+                    ListMenuItem(Icons.Filled.PlayCircle, stringResource(R.string.media_capture_menu_play), checked = false) {
                         menuExpanded = false
                         onPreview()
                     }
                 }
-                if (onTranslateJoy != null) {
-                    ListMenuItem(Icons.Filled.Translate, "ترجمة في Joyboy", checked = false) {
-                        menuExpanded = false
-                        onTranslateJoy()
-                    }
-                }
-                if (onPlayWithLucky != null) {
-                    ListMenuItem(luckyIcon(), "تشغيل في Lucky", checked = false) {
-                        menuExpanded = false
-                        onPlayWithLucky()
-                    }
-                }
-                if (onPlayTv != null) {   // (v1969) بطلب علي: عرض الفيديو المصطاد على التلفزيون
-                    ListMenuItem(Icons.Filled.Tv, "اعرضه على التلفزيون", checked = false) {
-                        menuExpanded = false
-                        // (v1973) نفس شيت الاختيار بتاع البرنامج (TvDl.tvChoice = GAlert) — مش شكل تاني ولا نسخة تانية
-                        val shown = JoyHost.showTvChoice(context, title, { onPlayTv() }) { onDownload(optionBytes, estimate?.containerExtension) }
-                        if (!shown) onPlayTv()
-                    }
-                }
-                if (onPlayBrowser != null) {
-                    ListMenuItem(Icons.Filled.PlayCircle, "تشغيل في مشغّل المتصفح", checked = false) {
-                        menuExpanded = false
-                        onPlayBrowser()
-                    }
-                }
-                ListMenuItem(Icons.Filled.Download, "تنزيل", checked = false) {
+                ListMenuItem(Icons.Filled.Download, stringResource(R.string.mv_download), checked = false) {
                     menuExpanded = false
                     onDownload(optionBytes, estimate?.containerExtension)
                 }

@@ -1,5 +1,6 @@
 package com.jhaiian.clint.browser.delegates
 
+import androidx.compose.runtime.mutableStateOf
 import android.os.Build
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -61,6 +62,12 @@ internal fun MainActivity.mountMediaCaptureDialog() {
         null
     )
 
+    val posterUrl = mutableStateOf<String?>(null)
+    tabManager.activeTab?.webView?.evaluateJavascript(
+        "(function(){var v=document.querySelector('video[poster]');if(v&&v.poster)return v.poster;" +
+            "var m=document.querySelector('meta[property=\\\"og:image\\\"]');return m?new URL(m.content,location.href).href:null})()"
+    ) { raw -> posterUrl.value = runCatching { org.json.JSONTokener(raw).nextValue() as? String }.getOrNull() }
+
     overlayContent = {
         ClintComposeTheme {
             MediaCaptureDialog(
@@ -78,6 +85,9 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                     downloadMediaCaptureSelection(entries, allItems, pageUrl, pageTitle)
                 },
                 isYouTube = isYouTube,
+                pageUrl = pageUrl,
+                pageTitle = pageTitle,
+                posterUrl = posterUrl.value,
                 onPlayJoy = { media, audio, translate ->
                     tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
                     com.jhaiian.clint.app.JoyHost.playMedia(this, media, audio, pageTitle, translate)
