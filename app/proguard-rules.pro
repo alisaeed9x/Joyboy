@@ -6,7 +6,11 @@
 # (v1181b) تقليص كود التطبيق نفسه: R8 بيشيل الكلاسات/الدوال اللي مفيش حد بيستدعيها، من غير تغيير أسماء (-dontobfuscate) عشان
 # اللوج وأسماء الكلاسات (SharedPreferences/Intent/JNI/Reflection) تفضل زي ما هي. لو حاجة وقعت: ارجع السطرين القديمين
 #   -keep class com.tttt.subtitler.** { *; }   و   -keepclassmembers class com.tttt.subtitler.** { *; }
--dontobfuscate
+# (v2058 — طلب علي) تغيير أسماء الكلاسات/الدوال (R8 obfuscation) لكود التطبيق بس (com.tttt.subtitler + com.jhaiian.clint) — بيصغّر الـdex.
+#   كل المكتبات التانية بتفضل بأسماءها زي ما هي (انعكاس بالاسم في NewPipe/ML Kit/Rhino/dnsjava/bouncycastle…).
+#   للرجوع للقديم: joyObf=false في gradle.properties (بيضيف -dontobfuscate من proguard-noobf.pro).
+-keepnames class !com.tttt.subtitler.**, !com.jhaiian.clint.**, ** { *; }
+-keepattributes SourceFile,LineNumberTable
 -keepclasseswithmembers class com.tttt.subtitler.** { native <methods>; }
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
 -keepclassmembers enum com.tttt.subtitler.** { *; }

@@ -1,4 +1,4 @@
--keep class com.jhaiian.clint.** { *; }
+-keep,allowobfuscation class com.jhaiian.clint.** { *; }   # (v2058) كان -keep بس؛ الأسماء بتتغيّر دلوقتي (الكلاسات لسه ما بتتشالش) — مع joyObf=false بيتجاهل
 -keepattributes SourceFile,LineNumberTable
 -keep class android.webkit.** { *; }
 -dontwarn okhttp3.**
