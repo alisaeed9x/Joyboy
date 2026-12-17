@@ -32,6 +32,9 @@ object JoyHost {
     @JvmField var onPanic: ((Activity) -> Unit)? = null
     /** (v2001) موقع الصفحة اللي كانت مفتوحة لحظة الضغط على 🚨 — بيتحسب قبل الرجوع لجوجل وبيتقرا في onPanic (فاضي = اتعامل كأنه كل المواقع) */
     @JvmField @Volatile var panicHost: String = ""
+    /** (v2056) بيتركّب في wrap: بيخفي/يظهر شريطين Joyboy والزرار العايم لما فيديو الموقع يدخل/يخرج من ملء الشاشة */
+    @JvmField var fullscreenHook: ((Boolean) -> Unit)? = null
+    fun setFullscreen(on: Boolean) { try { fullscreenHook?.invoke(on) } catch (_: Throwable) {} }
 
 
     // ===== (v1946) ربط محرك ثيمات المتصفح بثيم البرنامج (اتجاهين) =====
@@ -261,6 +264,8 @@ object JoyHost {
     fun wrap(act: Activity, content: View, ops: BrowserOps?, panic: () -> Unit): View {
         val joyBar = try { bar?.invoke(act) } catch (_: Throwable) { null }
         val brBar = try { if (ops != null) browserBar?.invoke(act, ops) else null } catch (_: Throwable) { null }
+        var sosV: View? = null
+        fullscreenHook = { on -> val vis = if (on) View.GONE else View.VISIBLE; brBar?.visibility = vis; joyBar?.visibility = vis; sosV?.visibility = vis }
         val addrTop = try { androidx.preference.PreferenceManager.getDefaultSharedPreferences(act).getString("address_bar_position", "top") == "top" } catch (_: Throwable) { true }
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         val barsBox = if (addrTop) LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false } else col
@@ -294,6 +299,7 @@ object JoyHost {
             contentDescription = "طوارئ"
             setOnClickListener { try { panic() } catch (_: Throwable) {} }
         }
+        sosV = sos
         root.addView(sos, FrameLayout.LayoutParams(dp(act, 44), dp(act, 44), Gravity.END or Gravity.CENTER_VERTICAL).apply { rightMargin = dp(act, 10); topMargin = dp(act, 150) })
         return root
     }

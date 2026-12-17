@@ -21,6 +21,7 @@ internal fun MainActivity.onShowCustomView(view: View, callback: WebChromeClient
         ViewGroup.LayoutParams.MATCH_PARENT
     ))
     uiState.isFullscreen = true
+    com.jhaiian.clint.app.JoyHost.setFullscreen(true)
     val ctrl = WindowCompat.getInsetsController(window, window.decorView)
     ctrl.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
     ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -51,6 +52,7 @@ internal fun MainActivity.exitFullscreen() {
     fullscreenView?.let { fullscreenContainerView.removeView(it) }
     fullscreenView = null
     uiState.isFullscreen = false
+    com.jhaiian.clint.app.JoyHost.setFullscreen(false)
     onVideoTakeoverEnded()
     resetBars()
     val ctrl = WindowCompat.getInsetsController(window, window.decorView)

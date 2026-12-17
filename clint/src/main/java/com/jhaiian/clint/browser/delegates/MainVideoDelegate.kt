@@ -253,6 +253,7 @@ internal fun MainActivity.enterVideoTakeover(pip: Boolean) {
     video.pipPending = pip
     fullscreenWebView = webView
     uiState.isFullscreen = true
+    com.jhaiian.clint.app.JoyHost.setFullscreen(true)
     updateMainContentInsets()
     val controller = WindowCompat.getInsetsController(window, window.decorView)
     controller.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
