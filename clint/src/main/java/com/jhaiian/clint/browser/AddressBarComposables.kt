@@ -339,7 +339,7 @@ internal fun AddressBarRow(
         activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
             when (button) {
                 ToolbarButton.MEDIA_CAPTURE -> {
-                    if (isMediaCaptureEnabled) {
+                    if (false && isMediaCaptureEnabled) {   // (v2079 — طلب علي) علامة الميديا اتشالت من شريط العنوان: الالتقاط بقى من زرار «التقاط» في شريط أدوات المتصفح
                         Box(
                             modifier = Modifier
                                 .padding(start = 10.dp)
