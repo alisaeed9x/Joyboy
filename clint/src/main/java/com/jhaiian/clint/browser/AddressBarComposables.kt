@@ -164,7 +164,8 @@ internal fun AddressBarRow(
         }
     }
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (activity.uiState.toolbarLayout.compact) 3.dp else 6.dp),
+        modifier = if (isBottomBar && !activity.isWebApp) modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 6.dp)   // (v2080) كبسولة بنفس عرض شريط الأدوات
+            else modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (activity.uiState.toolbarLayout.compact) 3.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isIncognito) {
@@ -180,10 +181,10 @@ internal fun AddressBarRow(
         }
         Surface(
             color = colors.addressBarColor,
-            shape = searchBarShape(activity.uiState.toolbarLayout.searchShape),
+            shape = if (isBottomBar && !activity.isWebApp) RoundedCornerShape(26.dp) else searchBarShape(activity.uiState.toolbarLayout.searchShape),
             modifier = Modifier
                 .weight(1f)
-                .height(if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
+                .height(if (isBottomBar && !activity.isWebApp) 38.dp else if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
                 .combinedClickable(
                     onClick = onAddressBarClick,
                     onLongClick = {

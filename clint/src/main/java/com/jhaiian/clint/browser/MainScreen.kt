@@ -52,6 +52,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -135,6 +139,10 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
     LaunchedEffect(rawStatusBarPx) {
         if (rawStatusBarPx > 0) state.cachedStatusBarInsetPx = rawStatusBarPx
     }
+    val backdropArgb = colors.surface.toArgb()
+    androidx.compose.runtime.SideEffect {   // (v2080) ورا الشريطين لون الصفحة بدل الأسود
+        if (!activity.isWebApp) try { activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(backdropArgb)) } catch (_: Throwable) {}
+    }
     LaunchedEffect(rawNavBarPx) {
         if (rawNavBarPx > 0) state.navBarInsetPx = rawNavBarPx
     }
@@ -148,7 +156,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         rawStatusBarPx.takeIf { it > 0 } ?: state.cachedStatusBarInsetPx
     }
     val effectiveNavBarPx = if (hideSystemNavigation) 0 else state.navBarInsetPx
-    val systemNavPx = if (hideSystemNavigation || state.isFullscreen) 0 else rawNavBarPx
+    val systemNavPx = if (hideSystemNavigation || state.isFullscreen || !activity.isWebApp) 0 else rawNavBarPx   // (v2080) شريطين Joyboy بياخدوا مساحة النظام
     LaunchedEffect(systemNavPx) {
         state.systemNavInsetPx = systemNavPx
         activity.updateMainContentInsets()
@@ -236,7 +244,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             BottomToolbar(
                 activity = activity,
                 state = state,
-                bottomPaddingPx = maxOf(rawImePx, effectiveNavBarPx),
+                bottomPaddingPx = if (activity.isWebApp) maxOf(rawImePx, effectiveNavBarPx) else rawImePx,   // (v2080) بدون مساحة النظام المكررة
                 onTabCountClick = openTabSwitcher,
                 onOpenTabGroup = openTabGroup,
                 showTabStrip = !tabStripAtTop,
@@ -741,7 +749,7 @@ private fun BottomToolbar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx }
+            .graphicsLayer { translationY = state.bottomBarFraction * (state.bottomBarFullHeightPx - (if (activity.isWebApp) 0f else with(density) { 18.dp.toPx() })).coerceAtLeast(0f) }   // (v2080) المقبض يفضل ظاهر لما الشريط يتخفي
             .onGloballyPositioned { coordinates ->
                 val h = coordinates.size.height
                 if (h > 0 && state.bottomBarFullHeightPx != h) {
@@ -752,6 +760,7 @@ private fun BottomToolbar(
             .background(colors.surface)
             .padding(bottom = with(density) { bottomPaddingPx.toDp() })
     ) {
+        if (!activity.isWebApp) BarsHandle(activity, state)
         PageLoadProgress(state)
         if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -776,6 +785,27 @@ private fun BottomToolbar(
             isBottomBar = true
         )
         if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
+    }
+}
+
+/** (v2080) مقبض إخفاء/إظهار الشريطين: فوق شريط العنوان (اللينك) مباشرة */
+@Composable
+private fun BarsHandle(activity: MainActivity, state: MainUiState) {
+    val colors = LocalClintColors.current
+    val hidden = state.bottomBarFraction >= 0.5f
+    Box(modifier = Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .width(56.dp).height(16.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.addressBarColor)
+                .clickable {
+                    val hide = !(state.bottomBarFraction >= 0.5f)
+                    try { com.jhaiian.clint.app.JoyHost.toolbarHidden?.invoke(hide) } catch (_: Throwable) {}
+                    activity.setBarsHidden(hide)
+                },
+            contentAlignment = Alignment.Center
+        ) { Text(text = if (hidden) "⌃" else "⌄", color = colors.iconTint, fontSize = 12.sp) }
     }
 }
 

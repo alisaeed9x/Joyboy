@@ -34,6 +34,8 @@ object JoyHost {
     @JvmField @Volatile var panicHost: String = ""
     /** (v2056) بيتركّب في wrap: بيخفي/يظهر شريطين Joyboy والزرار العايم لما فيديو الموقع يدخل/يخرج من ملء الشاشة */
     @JvmField var fullscreenHook: ((Boolean) -> Unit)? = null
+    /** (v2080) المقبض اتنقل لـCompose فوق شريط العنوان: بيبلّغ هنا يخفي/يظهر شريط أدوات المتصفح */
+    @JvmField var toolbarHidden: ((Boolean) -> Unit)? = null
     fun setFullscreen(on: Boolean) { try { fullscreenHook?.invoke(on) } catch (_: Throwable) {} }
 
 
@@ -283,7 +285,8 @@ object JoyHost {
         val barsBox = if (addrTop) LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false } else col
         if (!addrTop) col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         // (v2078 — طلب علي) مقبض صغير فوق شريط أدوات المتصفح: بيخفي/يظهر شريط الأدوات وشريط العنوان (اللينك) مع بعض
-        if (brBar != null && setAddrHidden != null) {
+        toolbarHidden = { h -> try { brBar?.visibility = if (h) View.GONE else View.VISIBLE } catch (_: Throwable) {} }
+        if (brBar != null && setAddrHidden != null && addrTop) {   // (v2080) لو العنوان تحت المقبض في Compose فوقه
             var hid = false
             val pill = TextView(act).apply {
                 text = "⌄"; textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#E6D8C5"))
