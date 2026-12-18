@@ -494,6 +494,9 @@ internal fun MainActivity.parkInactiveTabs() {
     } catch (_: Throwable) {}
 }
 
+/** (v2075) 🚨 الطوارئ: فضّي التابات المتوقفة في الذاكرة عشان ماترجعش لما ترجع للمتصفح */
+internal fun MainActivity.dropParkedTabs() { try { parkedTabs.remove(this) } catch (_: Throwable) {} }
+
 /** رجوع المتصفح: إعادة بناء التابات المتوقفة بنفس المكان، وبـ`restoreState` (الصفحة + تاريخ الرجوع/التقدم).
  *  لو الاسترجاع فشل لأي سبب: الصفحة بتتفتح من رابطها. */
 internal fun MainActivity.unparkTabs() {
