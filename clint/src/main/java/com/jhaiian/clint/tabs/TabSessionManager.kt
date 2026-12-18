@@ -160,6 +160,12 @@ object TabSessionManager {
         db(context).writableDatabase.delete(TabDatabase.CLOSED_TABLE, null, null)
     }
 
+    /** (v2072) نفس deleteClosedSince بس في طابور الكتابة: بيتنفّذ بعد أي تبويب لسه بيتسجّل كمقفول */
+    fun deleteClosedSinceAsync(context: Context, since: Long) {
+        val appContext = context.applicationContext
+        writer.execute { ignoreErrors { deleteClosedSince(appContext, since) } }
+    }
+
     fun deleteClosedSince(context: Context, since: Long) {
         db(context).writableDatabase.delete(
             TabDatabase.CLOSED_TABLE,

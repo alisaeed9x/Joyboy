@@ -158,6 +158,19 @@ object LogArchive {
         try { HistBackup.force(c) } catch (_: Throwable) {}   // (v2059)
     }
 
+    /** (v2072) 🚨 الطوارئ: امسح تشغيلات اللوجات من وقت since (الجلسة دي) وسيب القديم */
+    fun deleteSince(c: Context, since: Long): Int = synchronized(lock) {
+        var n = 0
+        try {
+            val all = readIndex(c)
+            val hit = all.filter { it.ts >= since }
+            hit.forEach { try { if (File(dir(c), it.id + ".json").delete()) n++ } catch (_: Throwable) {} }
+            if (hit.isNotEmpty()) writeIndex(c, all.filter { it.ts < since })
+        } catch (e: Throwable) { LogStore.err("LogArchive:deleteSince", e) }
+        try { HistBackup.force(c) } catch (_: Throwable) {}
+        n
+    }
+
     fun deleteAll(c: Context): Int = synchronized(lock) {
         var n = 0
         try { dir(c).listFiles()?.forEach { if (it.isFile && it.delete()) n++ } } catch (e: Throwable) { LogStore.err("LogArchive:clear", e) }

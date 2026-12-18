@@ -90,6 +90,17 @@ object WebVideos {
         ids.size
     }
 
+    /** (v2072) 🚨 الطوارئ: امسح الفيديوهات المصطادة من وقت since (الجلسة دي) + صورها، وسيب القديم */
+    fun wipeSince(ctx: Context, since: Long): Int = synchronized(lock) {
+        val l = parse(try { file(ctx).readText() } catch (_: Exception) { "" })
+        val hit = l.filter { it.ts >= since }
+        if (hit.isEmpty()) return@synchronized 0
+        val ids = hit.map { it.id }.toSet()
+        write(ctx, l.filter { it.id !in ids })
+        ids.forEach { try { thumbFile(ctx, it).delete() } catch (_: Exception) {} }
+        ids.size
+    }
+
     /** (v157) مسح مجموعة من السجل مرة واحدة (الترجمة المحفوظة مش بتتمسح) */
     fun removeMany(ctx: Context, ids: Set<String>) = synchronized(lock) {
         if (ids.isEmpty()) return@synchronized

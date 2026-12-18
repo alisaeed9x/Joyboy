@@ -48,5 +48,7 @@ object PubHistory {
     @Synchronized fun remove(x: PubItem) { val l = read(); if (l.removeAll { it.kind == x.kind && it.src == x.src && it.ref == x.ref }) write(l) }
     /** src = null: كل أقسام النوع ده */
     @Synchronized fun clear(kind: String, src: String?) { write(read().filter { !(it.kind == kind && (src == null || it.src == src)) }) }
+    /** (v2072) مسح اللي اتسجّل من وقت since (الجلسة دي) من كل الأنواع */
+    @Synchronized fun clearSince(since: Long) { write(read().filter { it.ts < since }) }
     @Synchronized fun clearAll() { Cfg.put(KEY, "") }
 }

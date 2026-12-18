@@ -131,6 +131,14 @@ object PlayTarget {
         try { WebVideos.removeMany(ctx, WebVideos.load(ctx).map { it.id }.toSet()) } catch (e: Throwable) { LogStore.err("PlayTarget:wipeWeb", e) }
     }
 
+    /** (v2072) 🚨 الطوارئ: نفس wipeWatchHistory بس للجلسة دي بس (من وقت since) */
+    fun wipeWatchHistorySince(ctx: android.content.Context, since: Long) {
+        try { Recents.clearSince(ctx, since) } catch (e: Throwable) { LogStore.err("PlayTarget:wipeRecentsSince", e) }
+        try { PubHistory.clearSince(since) } catch (e: Throwable) { LogStore.err("PlayTarget:wipePubSince", e) }
+        try { YtHistory.clearSince(ctx, since) } catch (e: Throwable) { LogStore.err("PlayTarget:wipeYtSince", e) }
+        try { WebVideos.wipeSince(ctx, since) } catch (e: Throwable) { LogStore.err("PlayTarget:wipeWebSince", e) }
+    }
+
     /**
      * (v558) مسح سجل على التلفزيون (تطبيق التلفزيون منفصل عن الموبايل فبنبعتله أمر /clear). what = "browser" | "yt".
      * بيشتغل في وضع التلفزيون بس (لازم يكون متصل)، من غير ما يعطّل الواجهة.

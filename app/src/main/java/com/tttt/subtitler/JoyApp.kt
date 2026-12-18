@@ -52,18 +52,19 @@ class JoyApp : Application() {
             h.appAccent = { light -> Themes.browserAccent(light) }
             h.setAppAccent = { l, d -> Themes.setBrowserAccent(l, d) }
             h.onDownloadDone = { c, name, file, uri, url -> Upd.onBrowserDownloadDone(c, name, file, uri, url); NativeLibs.onBrowserDownloadDone(c, name, file, uri, url); ModelDl.onCenterDone(c, name, file, uri, url) }
+            h.openAppSettings = { a ->   // (v2072) «الإعدادات» جوه المتصفح بتفتح إعدادات Joyboy (قسم المتصفح الجديد) بدل شاشة كلينت اللي كانت مابتفتحش
+                try { NavAnim.set(2, 7); a.startActivity(TabNav.main(a, "settings")); NavAnim.peek(a) } catch (t: Throwable) { LogStore.err("browser:openSettings", t); throw t }
+            }
             h.glassSource = { _, _, _ -> null }   // (v1976) البلور اتشال من كبسولتي المتصفح (null = الصفحة زي ما هي)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerActivity.panicClose() } catch (_: Throwable) {}
                 val app = a.applicationContext
-                val panicHost = h.panicHost
+                val since = h.sessionStartMs   // (v2072) الجلسة دي بس: من ساعة ما دخلت البرنامج
                 Thread {
-                    try { WebVideos.wipeByHost(app, panicHost) } catch (e: Throwable) { LogStore.err("panic:webVideos", e) }   // (v2001) فيديوهات الموقع المصطادة (سجل الميديا) + صورها
-                    try { PlayTarget.wipeWatchHistory(app) } catch (e: Throwable) { LogStore.err("panic:watch", e) }
-                    try { BrowserStore.clearHistory(app) } catch (e: Throwable) { LogStore.err("panic:brHist", e) }
-                    try { PlayTarget.clearTvHistory(app, "all") } catch (e: Throwable) { LogStore.err("panic:tv", e) }
-                    try { LogArchive.deleteAll(app) } catch (e: Throwable) { LogStore.err("panic:logs", e) }   // (v2059) سجل اللوجات (تشغيلات الفيديوهات) كان بيفضل بعد الطوارئ
-                    try { Thread.sleep(1500L); LogArchive.deleteAll(app); HistBackup.force(app) } catch (e: Throwable) { LogStore.err("panic:backup", e) }   // (v2059) تشغيلة المشغّل المقفول بتتحفظ متأخر؛ والنسخة الاحتياطية بتتكتب من الفاضي
+                    try { PlayTarget.wipeWatchHistorySince(app, since) } catch (e: Throwable) { LogStore.err("panic:watch", e) }   // آخر المشغّلة + سجل المشاهدة + يوتيوب + فيديوهات الموقع المصطادة (وصورها) اللي اتسجّلت في الجلسة
+                    try { BrowserStore.clearHistorySince(app, since) } catch (e: Throwable) { LogStore.err("panic:brHist", e) }
+                    try { LogArchive.deleteSince(app, since) } catch (e: Throwable) { LogStore.err("panic:logs", e) }   // (v2059) سجل اللوجات (تشغيلات الفيديوهات) بتاع الجلسة دي
+                    try { Thread.sleep(1500L); PlayTarget.wipeWatchHistorySince(app, since); LogArchive.deleteSince(app, since); HistBackup.force(app) } catch (e: Throwable) { LogStore.err("panic:backup", e) }   // تشغيلة المشغّل المقفول بتتحفظ متأخر   // (v2059) تشغيلة المشغّل المقفول بتتحفظ متأخر؛ والنسخة الاحتياطية بتتكتب من الفاضي
                 }.also { it.isDaemon = true }.start()
             }
         } catch (t: Throwable) { LogStore.err("clintTheme", t) }

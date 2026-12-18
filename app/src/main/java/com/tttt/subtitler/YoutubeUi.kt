@@ -68,5 +68,7 @@ object YtHistory {
 
     fun remove(ctx: Context, id: String) { synchronized(lock) { write(ctx, read(ctx).filter { it.id != id }) } }
     fun clear(ctx: Context) { synchronized(lock) { try { file(ctx).delete() } catch (_: Exception) {} } }
+    /** (v2072) 🚨 الطوارئ: امسح اللي اتشاف من وقت since بس */
+    fun clearSince(ctx: Context, since: Long) { synchronized(lock) { val l = read(ctx); val keep = l.filter { it.ts < since }; if (keep.size != l.size) write(ctx, keep) } }
 }
 

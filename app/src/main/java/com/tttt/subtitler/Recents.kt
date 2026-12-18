@@ -126,6 +126,13 @@ object Recents {
         synchronized(ioLock) { try { save(ctx, emptyList()) } catch (e: Exception) { LogStore.err("Recents:clearAll", e) } }
         try { HistBackup.force(ctx) } catch (_: Throwable) {}   // (v2059) المسح لازم يمسح النسخة الاحتياطية كمان
     }
+    /** (v2072) 🚨 الطوارئ: امسح اللي اتشغّل من وقت since (الجلسة دي) وسيب القديم */
+    fun clearSince(ctx: android.content.Context, since: Long) {
+        synchronized(ioLock) {
+            try { val l = load(ctx); if (l != null) save(ctx, l.filter { it.ts < since }) } catch (e: Exception) { LogStore.err("Recents:clearSince", e) }
+        }
+        try { HistBackup.force(ctx) } catch (_: Throwable) {}
+    }
     /** (v558) شيل اللي يطابق الشرط (مثلًا فيديوهات المتصفح/يوتيوب = اللي ليها url ومالهاش uri) */
     fun dropWhere(ctx: android.content.Context, pred: (Recent) -> Boolean) {
         synchronized(ioLock) {

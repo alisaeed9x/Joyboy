@@ -252,7 +252,19 @@ object JoyHost {
         fun popupOn(): Boolean
         fun togglePopup()
         fun popupBlockedCount(): Int
+        /** (v2072) تبويب جديد (عادي أو خفي حسب الوضع الحالي) */
+        fun newTab()
+        /** (v2072) إعدادات المتصفح */
+        fun openSettings()
     }
+
+    /** (v2072) بداية الجلسة = وقت تشغيل العملية (من ساعة ما دخلت البرنامج). 🚨 الطوارئ بتمسح اللي اتسجّل بعده بس */
+    @JvmField val sessionStartMs: Long = try {
+        System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime())
+    } catch (_: Throwable) { System.currentTimeMillis() }
+
+    /** (v2072) بيفتح شاشة إعدادات المتصفح الجديدة جوه Joyboy (بيتسجّل من JoyApp) */
+    @JvmField var openAppSettings: ((Activity) -> Unit)? = null
 
     /** (v1944) شريط خاص بالمتصفح (بنفس ستايل الشريط الأساسي) بيتحط فوق شريط Joyboy */
     @JvmField var browserBar: ((Activity, BrowserOps) -> View?)? = null
@@ -272,7 +284,7 @@ object JoyHost {
         if (!addrTop) col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
         // (v1979 — بطلب علي) نفس مقاسات Bars بتاع البرنامج (clint مش شايف كلاسات :app): ارتفاع 56dp · جنب 12dp · بين الشريطين 6dp
-        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
+        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
         if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
         // (v1988) نفس مستوى باقي الشاشات: فوق مساحة شريط النظام
         (joyBar ?: brBar)?.let { low ->
@@ -314,7 +326,7 @@ object JoyHost {
 
     /** (v2056) مسح الطوارئ لوحده: سجل البحث + «الأخيرة» في الهوم + فيديوهات الميديا والسجل. بيتنده تاني بعد ثواني عشان أي حاجة اتسجّلت متأخر */
     fun panicWipe(act: Activity) {
-        try { val app = act.applicationContext; Thread { try { com.jhaiian.clint.history.SearchHistoryManager.clearAllProfiles(app) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() } catch (_: Throwable) {}
+        try { val app = act.applicationContext; Thread { try { com.jhaiian.clint.history.SearchHistoryManager.deleteSince(app, sessionStartMs) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() } catch (_: Throwable) {}
         try { onPanic?.invoke(act) } catch (_: Throwable) {}
     }
 }

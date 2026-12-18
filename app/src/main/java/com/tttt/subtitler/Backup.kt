@@ -98,7 +98,9 @@ object Backup {
  * الإعدادات والمفاتيح مش هنا — دي شغلانة Backup الأساسية. ما اتجرّبش على جهاز.
  */
 object HistBackup {
-    private val FILES = listOf("recent.json", "web_videos.json", "yt_feed.json", "yt_history.json", "dl_history.json", "br_history.json")   // (v2059) + سجل المتصفح
+    private val FILES = listOf("recent.json", "web_videos.json", "yt_feed.json", "yt_history.json", "dl_history.json", "br_history.json",   // (v2059) + سجل المتصفح
+        // (v2072) باقي الحاجات اللي كانت بتضيع مع تبديل النسخة: مفضلة/بيانات الصفحات القديمة · قوائم المشاهدة · إحصائيات المشاهدة · علامات وتكرارات الفيديو · الجمل المحفوظة · قاموس الكلمات والبطاقات · مكتبة الترجمة · سجل الفتوى
+        "br_bookmarks.json", "watch_queue.json", "watch_stats.json", "video_marks.json", "video_loops.json", "saved_lines.json", "wordbook.json", "srs_deck.json", "trlib.json", "ft_history.json")
     private const val NAME = "joyboy-hist.json"
     private val REL = android.os.Environment.DIRECTORY_DOCUMENTS + "/JoyboyBackup/"
     @Volatile private var lastAt = 0L
@@ -117,6 +119,28 @@ object HistBackup {
         lastAt = System.currentTimeMillis()
         val app = ctx.applicationContext
         Thread { try { writeNow(app) } catch (_: Throwable) {} }.also { it.isDaemon = true; it.name = "hist-backup" }.start()
+    }
+
+    private val SECRET_KEY = Regex("pass|token|secret|api_?key|credential", RegexOption.IGNORE_CASE)
+    private fun clintPrefs(ctx: Context) = ctx.getSharedPreferences(ctx.packageName + "_preferences", Context.MODE_PRIVATE)
+
+    /** (v2072) كل إعدادات المتصفح (كلينت) بأنواعها، من غير أي مفتاح اسمه فيه كلمة سر/توكن */
+    private fun clintPrefsJson(ctx: Context): org.json.JSONObject {
+        val o = org.json.JSONObject()
+        for ((k, v) in clintPrefs(ctx).all) {
+            if (SECRET_KEY.containsMatchIn(k)) continue
+            val a: org.json.JSONArray = when (v) {
+                is Boolean -> org.json.JSONArray().put("b").put(v)
+                is Int -> org.json.JSONArray().put("i").put(v)
+                is Long -> org.json.JSONArray().put("l").put(v)
+                is Float -> org.json.JSONArray().put("f").put(v.toDouble())
+                is String -> org.json.JSONArray().put("s").put(v)
+                is Set<*> -> org.json.JSONArray().put("set").put(org.json.JSONArray(v.map { it.toString() }))
+                else -> continue
+            }
+            o.put(k, a)
+        }
+        return o
     }
 
     private fun toJson(ctx: Context): String {
@@ -152,6 +176,12 @@ object HistBackup {
             for (h in com.jhaiian.clint.history.SearchHistoryManager.getAll(ctx).take(300)) sh.put(org.json.JSONArray().put(h.query).put(h.title).put(h.timestamp))
             j.put("sh", sh)
         } catch (_: Throwable) {}
+        // (v2072) مفضلة المتصفح (كلينت) + إعدادات المتصفح (الصفحة الرئيسية · محرك البحث · الحماية · …) — كانت بتضيع مع تبديل النسخة
+        try {
+            val bms = com.jhaiian.clint.bookmarks.BookmarkManager.getAll(ctx)
+            if (bms.isNotEmpty()) j.put("bm", com.jhaiian.clint.bookmarks.BookmarksHtmlFormat.export(com.jhaiian.clint.bookmarks.BookmarkManager.getAllFoldersFlat(ctx), bms))
+        } catch (_: Throwable) {}
+        try { j.put("cp", clintPrefsJson(ctx)) } catch (_: Throwable) {}
         return j.toString()
     }
 
@@ -249,6 +279,37 @@ object HistBackup {
                         com.jhaiian.clint.history.SearchHistoryManager.restore(ctx, com.jhaiian.clint.history.HistoryItem(q, a.optString(1, ""), a.optLong(2, 0L))); m++
                     }
                     if (m > 0) n++
+                }
+            } catch (_: Throwable) {}
+            // (v2072) مفضلة المتصفح: بترجع لو فاضية محليًا
+            try {
+                val bm = root.optString("bm", "")
+                if (bm.isNotEmpty() && com.jhaiian.clint.bookmarks.BookmarkManager.getAll(ctx).isEmpty()) {
+                    if (com.jhaiian.clint.bookmarks.BookmarksHtmlFormat.import(ctx, bm, null) > 0) n++
+                }
+            } catch (_: Throwable) {}
+            // (v2072) إعدادات المتصفح (كلينت): بتتطبّق مرة واحدة بعد تثبيت جديد (جوه بوابة bk_gate) وبتغلب القيم الافتراضية اللي لسه متكتبة
+            try {
+                val cp = root.optJSONObject("cp")
+                if (cp != null && cp.length() > 0) {
+                    val ed = clintPrefs(ctx).edit(); var m = 0
+                    val ks = cp.keys()
+                    while (ks.hasNext()) {
+                        val k = ks.next()
+                        if (SECRET_KEY.containsMatchIn(k)) continue
+                        val a = cp.optJSONArray(k) ?: continue
+                        when (a.optString(0)) {
+                            "b" -> ed.putBoolean(k, a.optBoolean(1))
+                            "i" -> ed.putInt(k, a.optInt(1))
+                            "l" -> ed.putLong(k, a.optLong(1))
+                            "f" -> ed.putFloat(k, a.optDouble(1).toFloat())
+                            "s" -> ed.putString(k, a.optString(1))
+                            "set" -> { val arr = a.optJSONArray(1) ?: continue; ed.putStringSet(k, (0 until arr.length()).map { arr.optString(it) }.toSet()) }
+                            else -> continue
+                        }
+                        m++
+                    }
+                    ed.apply(); if (m > 0) n++
                 }
             } catch (_: Throwable) {}
             if (n > 0) {

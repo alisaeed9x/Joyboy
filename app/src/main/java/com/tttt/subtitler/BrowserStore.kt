@@ -130,6 +130,8 @@ object BrowserStore {
         h.sortByDescending { it.time }; p.sortByDescending { it.time }
         save(c, "br_history.json", h); save(c, "br_privacy.json", p)
     }
+    /** (v2072) 🚨 الطوارئ: امسح الصفحات اللي اتفتحت من وقت since بس */
+    fun clearHistorySince(c: Context, since: Long) { history(c).removeAll { it.time >= since }; save(c, "br_history.json", history(c)); try { HistBackup.force(c) } catch (_: Throwable) {} }
     fun clearHistory(c: Context) { history(c).clear(); save(c, "br_history.json", history(c)); try { HistBackup.force(c) } catch (_: Throwable) {} }
 
     fun bookmarks(c: Context): ArrayList<Entry> = marks ?: load(c, "br_bookmarks.json").also { marks = it }

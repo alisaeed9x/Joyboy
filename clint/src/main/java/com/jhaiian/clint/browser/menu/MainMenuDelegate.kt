@@ -278,7 +278,12 @@ internal fun MainActivity.onMenuOpenProfiles() { startActivity(Intent(this, Prof
 internal fun MainActivity.onMenuDownloads() { startActivity(Intent(this, DownloadsActivity::class.java)) }
 internal fun MainActivity.onMenuBookmarks() { startActivity(Intent(this, BookmarksActivity::class.java)) }
 internal fun MainActivity.onMenuHistory() { startActivity(Intent(this, HistoryActivity::class.java)) }
-internal fun MainActivity.onMenuSettings() { startActivity(Intent(this, SettingsActivity::class.java)) }
+internal fun MainActivity.onMenuSettings() {
+    // (v2072) إعدادات المتصفح الجديدة جوه Joyboy أولًا؛ لو مش متسجّلة نفتح شاشة كلينت القديمة
+    val h = com.jhaiian.clint.app.JoyHost.openAppSettings
+    if (h != null) { try { h(this); return } catch (_: Throwable) {} }
+    startActivity(Intent(this, SettingsActivity::class.java))
+}
 
 internal fun MainActivity.onMenuShare() {
     val shareUrl = tabManager.activeTab?.webView?.url

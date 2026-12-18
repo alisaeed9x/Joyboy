@@ -2,6 +2,7 @@ package com.jhaiian.clint.browser
 import com.jhaiian.clint.browser.network.NetworkSwitchMonitor
 import com.jhaiian.clint.settings.datasaver.DataSaverMode
 import com.jhaiian.clint.browser.delegates.*
+import com.jhaiian.clint.browser.menu.onMenuSettings
 import com.jhaiian.clint.browser.find.*
 import com.jhaiian.clint.browser.sheets.*
 import com.jhaiian.clint.browser.suggestions.*
@@ -479,12 +480,11 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
     fun panicSession() {
         if (isWebApp) { com.jhaiian.clint.app.JoyHost.panic(this, tabManager.activeTab?.webView); return }
         try { tabManager.tabs.toList().forEach { t -> try { t.webView.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}; try { com.jhaiian.clint.mediacapture.MediaCaptureStore.clearForTab(t.id) } catch (_: Throwable) {} } } catch (_: Throwable) {}
-        try { com.jhaiian.clint.history.SearchHistoryManager.clearAllProfiles(applicationContext) } catch (_: Throwable) {}
+        try { com.jhaiian.clint.history.SearchHistoryManager.deleteSince(applicationContext, com.jhaiian.clint.app.JoyHost.sessionStartMs) } catch (_: Throwable) {}   // (v2072) سجل الجلسة دي بس
         val ids = try { tabManager.previews().map { it.id } } catch (_: Throwable) { emptyList() }
         ids.forEach { try { onTabClosed(it) } catch (_: Throwable) {} }
         try { onTabGroupsChanged() } catch (_: Throwable) {}
-        try { com.jhaiian.clint.tabs.TabSessionManager.clearClosedAsync(applicationContext) } catch (_: Throwable) {}
-        try { android.webkit.WebStorage.getInstance().deleteAllData() } catch (_: Throwable) {}
+        try { com.jhaiian.clint.tabs.TabSessionManager.deleteClosedSinceAsync(applicationContext, com.jhaiian.clint.app.JoyHost.sessionStartMs) } catch (_: Throwable) {}   // (v2072) المقفولة في الجلسة دي بس
         try { android.webkit.WebViewDatabase.getInstance(applicationContext).clearFormData() } catch (_: Throwable) {}
         val wv = tabManager.activeTab?.webView
         try { wv?.clearFormData(); wv?.clearCache(true); wv?.clearHistory() } catch (_: Throwable) {}
@@ -519,6 +519,11 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         override fun popupOn(): Boolean = com.jhaiian.clint.quiver.JoyShield.popupOn(this@MainActivity)
         override fun togglePopup() { this@MainActivity.togglePopupShield() }
         override fun popupBlockedCount(): Int = com.jhaiian.clint.quiver.JoyShield.popupBlocked.get()
+        override fun newTab() { try { this@MainActivity.openNewTab(isIncognito = isIncognito()) } catch (_: Throwable) {} }
+        override fun openSettings() {
+            try { com.jhaiian.clint.app.JoyHost.openAppSettings?.invoke(this@MainActivity) ?: this@MainActivity.onMenuSettings() }
+            catch (_: Throwable) { try { this@MainActivity.onMenuSettings() } catch (_: Throwable) {} }
+        }
     }
 
     private fun newTabModeFrom(intent: Intent): Boolean? = when (intent.action) {
