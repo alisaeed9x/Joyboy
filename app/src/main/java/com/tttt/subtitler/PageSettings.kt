@@ -16,9 +16,9 @@ object PageSettings {
 
     /** الصفحة ← أقسام الإعدادات اللي بتأثر عليها. قسم واحد بس = بيتفتح على طول من غير قايمة */
     private val SECTIONS = mapOf(
-        VIDEOS to listOf("general", "keys", "look", "more"),   // (v1393) الترجمة (وفيها التفريغ والموديل والوضع البصري بعد الدمج) · المفاتيح · شكل الترجمة · عام
+        VIDEOS to listOf("general", "engines", "keys", "look", "player", "history"),   // (v1393) الترجمة (وفيها التفريغ والموديل والوضع البصري بعد الدمج) · المفاتيح · شكل الترجمة · عام
         MUSIC to listOf("music"),                                                          // الكلمات · شكل الكلمات · فحص الأغاني
-        TASKS to listOf("more", "general"))                                                // (v1393) الطابور والبطارية · الموديل وطول المقطع (جوه تبويب الترجمة بعد الدمج)
+        TASKS to listOf("update", "more", "general", "engines"))                                                // (v1393) الطابور والبطارية · الموديل وطول المقطع (جوه تبويب الترجمة بعد الدمج)
 
     private val TITLES = mapOf(VIDEOS to "⚙️ إعدادات الفيديوهات", MUSIC to "⚙️ إعدادات الموسيقى", TASKS to "⚙️ إعدادات مركز التحميل", BROWSER to "⚙️ إعدادات المتصفح")
 

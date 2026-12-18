@@ -196,7 +196,8 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(32), 0, ui.dp(110)); layoutDirection = com.tttt.subtitler.I18n.pageDir; clipChildren = false; clipToPadding = false }
         val sect = EngineRegistry.current().settingsSection(this, ui, th)   // (v1505) قسم المفاتيح والموديل بتاع المحرك
         // (v1549) أقسام باقي المحركات اللي ليها مفاتيح — تبويب 🔑 بيعرض كل المحركات مكدّسين مش المحرك الحالي بس
-        val otherSects = EngineList.ALL.filter { it.needsKey && it.id != EngineRegistry.current().id }.mapNotNull { p -> try { p.settingsSection(this, ui, th) } catch (e: Throwable) { LogStore.err("Main:engSect", e); null } }
+        val engPairs: List<Pair<EnginePlug, EngineSettingsUi>> = EngineList.ALL.filter { it.id != EngineRegistry.current().id }.mapNotNull { p -> try { p.settingsSection(this, ui, th)?.let { s -> p to s } } catch (e: Throwable) { LogStore.err("Main:engSect", e); null } }   // (v2070) كل المحركات (مش اللي ليها مفاتيح بس) — تبويب «المحركات» بيعرض إعدادات كل محرك
+        val otherSects = engPairs.map { it.second }
         fun sectsAll(): List<EngineSettingsUi> = listOfNotNull(sect) + otherSects
         var chunkSec = Cfg.int("chunk", 45).coerceIn(10, 600)
         // (v184) طول المقطع بقى أزرار ثابتة (30 / 60 / 90 / 120) بدل السلايدر — قيمة قديمة مش في الأزرار بتظهر على أقرب زرار ومابتتغيّرش إلا لو دوست
@@ -283,14 +284,9 @@ class MainActivity : Activity() {
                 ui.switchRow("📺 الاشتراكات من فيد حسابي الرسمي (أسرع وبلغتك)", Cfg.bool("yt_subs_official", true)) { Cfg.put("yt_subs_official", if (it) "1" else "0") },
                 ui.switchRow("🔄 الاشتراك يتسجّل على حسابي كمان", YtSubscribe.syncOn()) { Cfg.put("yt_acc_sync", if (it) "1" else "0") },
                 ui.text("تغيير اللغة بيحدّث الرئيسية من جديد.", 12f, th.muted)),
-            ui.section("🔔 الإشعارات والسجل", false,
+            ui.section("🔔 الإشعارات", false,   // (v2070) السجل ومسح البيانات اتنقلوا لقسم «🕘 السجل»
                 ui.switchRow("🔔 إشعارات الفيديوهات الجديدة من اشتراكاتي", YtNotify.enabled()) { YtNotify.setEnabled(this, it) },
-                ui.button("🔔 رجّع إشعارات كل القنوات") { Cfg.put("ytp_notif_off", ""); Notice.show(this, "🔔 رجعت إشعارات كل القنوات", 2200L) },
-                ui.switchRow("🕘 حفظ سجل المشاهدة", YtStore.histOn()) { on -> Cfg.put("ytp_hist_on", if (on) "1" else "0") },
-                ui.button("🕘 سجل يوتيوب") { settingsDlg0?.dialog?.dismiss(); showYtHistory() }),
-            ui.section("🗑 مسح البيانات", false,
-                ui.button("🗑 مسح السجل") { YtStore.write(YtStore.HIST, emptyList()); PlayTarget.clearTvHistory(this, "yt"); Notice.show(this, "🗑 السجل اتمسح", 1800L) },
-                ui.button("🗑 مسح سجل التحميلات") { YtStore.write(YtStore.DL, emptyList()); Notice.show(this, "🗑 سجل التحميلات اتمسح", 1800L) })) }
+                ui.button("🔔 رجّع إشعارات كل القنوات") { Cfg.put("ytp_notif_off", ""); Notice.show(this, "🔔 رجعت إشعارات كل القنوات", 2200L) })) }
         // ===== الواجهة بشكل نسخة الـ HTML: دوائر علوية + كارت فيديو + كبسولة + شبكة أزرار + زرار الترجمة =====
         var recentDlg: android.app.Dialog? = null
         val recentFile = File(filesDir, "recent.json")
@@ -416,10 +412,6 @@ class MainActivity : Activity() {
                     ui.noHint(),
                     ui.switchRow("كمّل ترجمة باقي الفيديو بعد ما توصل لمكان التشغيل (بيرجع للأول لو فيه جزء ناقص)", Cfg.bool("keepgoing", true)) { Cfg.put("keepgoing", if (it) "1" else "0") },
                     *fl("fastmode", "prefine")),
-                *listOfNotNull<View>(sect?.modelSection).toTypedArray(),
-                ui.section("👁 محرك الوضع البصري", false, visAutoChips,   // (v1393) منقول من «الموديل والأداء»
-                    ui.slider("المسافة اللي الوضع البصري بيفحصها قدّام مكان التشغيل", Cfg.int("vis_ahead", 180).coerceIn(30, 900), 30, 900, "ث") { Cfg.put("vis_ahead", it.toString()) },
-                    ui.noHint()),
                 ui.section("⚙ محرك الترجمة والتفريغ", true,   // (v1402) موكاب المرحلة C — شيبس الترجمة (نص ← عربي) اتفصلت من قسم التفريغ لمكانها في آخر التبويب
                     ui.text("الترجمة (نص ← عربي):", 12f, th.muted),
                     ui.chips(listOf("☁ ${EngineRegistry.nm}", "🚫 بدون ترجمة"), { if (TrProfile.uiMode() == TrProfile.TX) "🚫 بدون ترجمة" else "☁ ${EngineRegistry.nm}" }) { n ->
@@ -435,7 +427,31 @@ class MainActivity : Activity() {
             tab("keys", { run {   // (v1549) كل المحركات اللي ليها مفاتيح مكدّسين — المحرك الحالي الأول
                 val out = ArrayList<View>()
                 sect?.let { out.addAll(it.keyTabViews) }
-                for (os in otherSects) out.addAll(os.keyTabViews)
+                for ((p, os) in engPairs) if (p.needsKey) out.addAll(os.keyTabViews)
+                out
+            } }),
+            // ===== 🧠 المحركات (v2070): إعدادات كل محرك لوحده، متقسّمة حسب الوضع (بصري · صوتي · هجين) =====
+            tab("engines", { run {
+                val out = ArrayList<View>()
+                val cur = EngineRegistry.current()
+                val all: List<Pair<EnginePlug, EngineSettingsUi>> = listOfNotNull(sect?.let { cur to it }) + engPairs
+                fun grp(title: String, note: String, pick: (EnginePlug) -> Boolean, extra: List<View>) {
+                    val mine = all.filter { pick(it.first) }
+                    if (mine.isEmpty() && extra.isEmpty()) return
+                    out.add(ui.text(title, 15f, th.primary, true).apply { setPadding(0, ui.dp(10), 0, ui.dp(2)) })
+                    out.add(ui.text(note, 12f, th.muted))
+                    for (e in extra) out.add(e)
+                    for ((p, s) in mine) {
+                        out.add(ui.text("• " + p.nameAr + (if (p.id == cur.id) "  (الحالي)" else ""), 13f, th.text, true).apply { setPadding(0, ui.dp(8), 0, 0) })
+                        out.add(s.modelSection)
+                    }
+                }
+                grp("👁 الوضع البصري", "الترجمة من صورة الشاشة (الهاردسب والجمل المطبوعة). كل محرك بإعداداته.", { it.caps.visual && !it.caps.audioIn },
+                    listOf(ui.section("👁 فحص الوضع البصري", false, visAutoChips,
+                        ui.slider("المسافة اللي الوضع البصري بيفحصها قدّام مكان التشغيل", Cfg.int("vis_ahead", 180).coerceIn(30, 900), 30, 900, "ث") { Cfg.put("vis_ahead", it.toString()) },
+                        ui.noHint())))
+                grp("🔊 الوضع الصوتي", "التفريغ والترجمة من الصوت. كل محرك بموديلاته وإعداداته.", { !it.caps.visual }, emptyList())
+                grp("🔀 الوضع الهجين", "محركات بتجمع الصوت والصورة مع بعض.", { it.caps.visual && it.caps.audioIn }, emptyList())
                 out
             } }),
             tab("youtube", ytSettingsViews),
@@ -551,19 +567,9 @@ class MainActivity : Activity() {
                 ui.section("🧩 تخصيص البلاطات", false, *(try { NavCustom.views(this, ui, th, navUi?.catalog(this) ?: emptyList()) } catch (e: Throwable) { LogStore.err("Main:navcust", e); listOf<View>(ui.noHint()) }).toTypedArray())) }),   // (v1393) تبويب «تخصيص البلاطات» اتدمج هنا كقسم,
 
             // ===== ⚙️ عام (v1393): اللغة (منقولة من تبويب اللغة الملغى) · الخلفية والتشغيل · التحديثات · الأمان والنسخ (منقولة من تبويب الأمان الملغى) · سجل اللوجات (منقول من تبويبه الملغى) =====
-            tab("more", { listOfNotNull<View>(
-                ui.section("🌐 اللغة", true,
-                    LangPicker.settingRow(this, ui, I18n.languageWord(), { I18n.setting() }, true) { c ->
-                        if (c == "auto") { Cfg.put("app_lang", "auto"); Cfg.put("lang_chosen", "1") } else I18n.setAppLang(c)
-                        recreate() },
-                    LangPicker.settingRow(this, ui, "🗣 لغة الترجمة (مستقلة عن لغة التطبيق)", { Cfg.str("tr_lang", "auto") }) { c -> I18n.setTranslationLang(c) }),
-                ui.section("⬇ الخلفية والتشغيل", true,   // (v1410) موكاب المرحلة C: «التشغيل» و«البطارية» اتدمجوا في قسم واحد
-                    ui.switchRow("كمّل الطابور تلقائيًا بعد إعادة تشغيل الجهاز", Cfg.bool("bg_autostart", true)) { Cfg.put("bg_autostart", if (it) "1" else "0") },
-                    ui.button("🔋 استثناء من توفير البطارية (عشان الترجمة متقفلش في الخلفية)") { requestBatteryExemption() },
-                    ui.button("⚙ السماح بالتشغيل التلقائي / الخلفية للتطبيق") { openAutoStartSettings() },
-                    ui.noHint(),
-                    ui.button("📋 افتح مجلد الترجمة في الخلفية") { settingsDlg0?.dialog?.dismiss(); qui0?.show() }),
-                ui.section("🔄 التحديثات", false,
+            // ===== 🔄 مركز التحديث (v2070): منقول من «عام» =====
+            tab("update", { listOfNotNull<View>(
+                ui.section("🔄 التحديثات", true,
                     ui.switchRow("🔄 تحديث تلقائي (ينزّل لوحده ويسأل تثبّت؟)", Upd.autoOn()) { v -> Cfg.put("upd_auto", if (v) "1" else "0") },
                     ui.switchRow("🔔 راقب فشل الورك فلوهات", Cfg.bool("gh_watch", true)) { v -> Cfg.put("gh_watch", if (v) "1" else "0"); GhCi.schedule(this); recreate() },   // (v1394) الأب الشرطي — منقول من مركز التحديث، recreate عشان الأبناء يظهروا/يتخبّوا فورًا
                     *(if (Cfg.bool("gh_watch", true)) arrayOf<View>(   // (v1410) موكاب المرحلة C — أبناء المراقبة جوه نفس القسم بدل قسم منفصل (قيمهم محفوظة لما الأب يتقفل)
@@ -572,22 +578,14 @@ class MainActivity : Activity() {
                         ui.slider("⏱ فترة فحص بيلدات GitHub (بالدقائق)", Cfg.int("gh_every", 30).coerceIn(15, 720), 15, 720, "د") { Cfg.put("gh_every", it.toString()) },   // (v1410) اتنقل من ذيل «إعدادات إضافية»
                         *(if (!DeviceUi.isTv(this)) arrayOf<View>(ui.switchRow("📺 ابعت التحديث للتلفزيون أول ما يتصل", Cfg.bool("gh_tv_auto", true)) { Cfg.put("gh_tv_auto", if (it) "1" else "0") }) else arrayOf())) else arrayOf()),
                     ui.button("🔄 افتح مركز التحديث (تحديث البرنامج · لوج الفشل · تحديث التلفزيون)", true) { try { if (Design.isNew()) UpdateSheet.show(this) else GhCiUi.show(this) } catch (e: Throwable) { LogStore.err("Main:upd", e) } }),   // (v1393) نفس مدخل «مركز التحديث» الموجود في الشريط
-                ui.section("🔒 الأمان", false, lockStatus,
-                    ui.noHint(),
-                    ui.button("🔑 تعيين / تغيير النمط") { lk.change { refreshLock() } }, bioBtn,
-                    ui.button("🗑 إزالة القفل") { lk.remove { refreshLock() } },
-                    ui.noHint()),
-                ui.section("💾 نسخة احتياطية (مفاتيح · إعدادات · ثيم)", false,
-                    ui.noHint(),
-                    ui.text(Backup.autoTime(this).let { t -> if (t > 0) "آخر نسخة تلقائية: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(t)) else "لسه مفيش نسخة تلقائية" }, 12f, th.text),
-                    ui.button("💾 احفظ نسخة في ملف") { backupToFile() },
-                    ui.button("📂 استرجع من ملف") { backupFromFile() },
-                    ui.button("♻ استرجع آخر نسخة تلقائية") { restoreAuto() },
-                    ui.button("💾 نسخة شاملة (إعدادات + سجل المشاهدة)") { fullToFile() },
-                    ui.button("📂 استرجع نسخة شاملة") { fullFromFile() }),
-                ui.section("🌐 الشبكة", false,
-                    ui.switchRow("واي فاي بس: كل نت التطبيق (تشغيل · تحميل · API) على الواي فاي — مفيش داتا موبايل خالص", Cfg.bool("wifi_only", false)) { NetGate.set(this, it) },
-                    ui.noHint()),
+            ) }),
+            // ===== 🕘 السجل (v2070): سجل يوتيوب (منقول من يوتيوب) · سجل اللوجات · التشيك لوج (منقولين من «عام») =====
+            tab("history", { listOfNotNull<View>(
+                ui.section("🕘 سجل يوتيوب", true,
+                    ui.switchRow("🕘 حفظ سجل المشاهدة", YtStore.histOn()) { on -> Cfg.put("ytp_hist_on", if (on) "1" else "0") },
+                    ui.button("🕘 افتح سجل يوتيوب") { settingsDlg0?.dialog?.dismiss(); showYtHistory() },
+                    ui.button("🗑 مسح السجل") { YtStore.write(YtStore.HIST, emptyList()); PlayTarget.clearTvHistory(this, "yt"); Notice.show(this, "🗑 السجل اتمسح", 1800L) },
+                    ui.button("🗑 مسح سجل التحميلات") { YtStore.write(YtStore.DL, emptyList()); Notice.show(this, "🗑 سجل التحميلات اتمسح", 1800L) }),
                 ui.section("🗂 سجل اللوجات", false,
                     ui.noHint(),
                     ui.text("كل مرة بتفتح فيديو (أو بتترجمه من الأول وجديد) بيتحفظ لوج جديد كنسخة مستقلة، معاه الجمل المترجمة اللي طلعت وقتها — حتى لو خرجت ودخلت على نفس الفيديو أو فيديو تاني. لو ما طلعتش ترجمة بيتكتب «ما طلعش مع ترجمة».", 12f, th.muted),
@@ -603,7 +601,37 @@ class MainActivity : Activity() {
                     llRepo,
                     ui.button("⬇ حمّل التشيك لوج", true) { CheckLog.download(this) },
                     ui.button("📤 صدّر التشيك لوج", true) { CheckLog.export(this) },
-                    ui.button("🗑 امسح التشيك لوج") { CheckLog.clear() })) })), sp.holder) { save(); for (s2 in sectsAll()) s2.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية · (v1574) قسم تشيك لوج
+                    ui.button("🗑 امسح التشيك لوج") { CheckLog.clear() })
+            ) }),
+            tab("more", { listOfNotNull<View>(
+                ui.section("🌐 اللغة", true,
+                    LangPicker.settingRow(this, ui, I18n.languageWord(), { I18n.setting() }, true) { c ->
+                        if (c == "auto") { Cfg.put("app_lang", "auto"); Cfg.put("lang_chosen", "1") } else I18n.setAppLang(c)
+                        recreate() },
+                    LangPicker.settingRow(this, ui, "🗣 لغة الترجمة (مستقلة عن لغة التطبيق)", { Cfg.str("tr_lang", "auto") }) { c -> I18n.setTranslationLang(c) }),
+                ui.section("⬇ الخلفية والتشغيل", true,   // (v1410) موكاب المرحلة C: «التشغيل» و«البطارية» اتدمجوا في قسم واحد
+                    ui.switchRow("كمّل الطابور تلقائيًا بعد إعادة تشغيل الجهاز", Cfg.bool("bg_autostart", true)) { Cfg.put("bg_autostart", if (it) "1" else "0") },
+                    ui.button("🔋 استثناء من توفير البطارية (عشان الترجمة متقفلش في الخلفية)") { requestBatteryExemption() },
+                    ui.button("⚙ السماح بالتشغيل التلقائي / الخلفية للتطبيق") { openAutoStartSettings() },
+                    ui.noHint(),
+                    ui.button("📋 افتح مجلد الترجمة في الخلفية") { settingsDlg0?.dialog?.dismiss(); qui0?.show() }),
+                ui.section("🔒 الأمان", false, lockStatus,
+                    ui.noHint(),
+                    ui.button("🔑 تعيين / تغيير النمط") { lk.change { refreshLock() } }, bioBtn,
+                    ui.button("🗑 إزالة القفل") { lk.remove { refreshLock() } },
+                    ui.noHint()),
+                ui.section("💾 نسخة احتياطية (مفاتيح · إعدادات · ثيم)", false,
+                    ui.noHint(),
+                    ui.text(Backup.autoTime(this).let { t -> if (t > 0) "آخر نسخة تلقائية: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(t)) else "لسه مفيش نسخة تلقائية" }, 12f, th.text),
+                    ui.button("💾 احفظ نسخة في ملف") { backupToFile() },
+                    ui.button("📂 استرجع من ملف") { backupFromFile() },
+                    ui.button("♻ استرجع آخر نسخة تلقائية") { restoreAuto() },
+                    ui.button("💾 نسخة شاملة (إعدادات + سجل المشاهدة)") { fullToFile() },
+                    ui.button("📂 استرجع نسخة شاملة") { fullFromFile() }),
+                ui.section("🌐 الشبكة", false,
+                    ui.switchRow("واي فاي بس: كل نت التطبيق (تشغيل · تحميل · API) على الواي فاي — مفيش داتا موبايل خالص", Cfg.bool("wifi_only", false)) { NetGate.set(this, it) },
+                    ui.noHint())
+) })), sp.holder) { save(); for (s2 in sectsAll()) s2.refresh(); if (fromPlayer) finish() }   // (v458) الترجمة الحية · (v1574) قسم تشيك لوج
         // رابط مباشر + المحفوظة (نافذة سفلية): حقل الرابط بيتحط هنا
         link.hint = "الصق أي لينك: فيديو مباشر / يوتيوب / صفحة فيها فيديو"; link.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val linkPlay = ui.button("▶ شغّل / اصطد الرابط", true) {
