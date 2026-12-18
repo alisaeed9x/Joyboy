@@ -46,14 +46,23 @@ object YtDlTask {
         val nm = n.title.ifBlank { n.id }
         TaskCenter.add(app.applicationContext, "download", (if (audioOnly) "🎧 " else "⬇ ") + nm) { t ->
             t.msg = "بجهّز…"; TaskCenter.changed()
-            val hs = mapOf("User-Agent" to ua, "Referer" to "https://www.youtube.com/")
-            val job = if (audioOnly) Downloader.Job(nm, url, null, false, 1, hs, true)
-                      else Downloader.Job(nm, url, audio?.takeIf { it.isNotBlank() }, url.contains(".m3u8", true), h, hs)
-            job.ctl.cancelled = false; job.ctl.paused = false
-            job.ctl.ext = { t.cancelled }
-            t.onCancel = { job.ctl.cancelled = true }
-            t.onPause = { pz -> job.ctl.paused = pz }
-            val res = Downloader.run(app.applicationContext, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; TaskCenter.changed() }
+            var res: Pair<Boolean, String> = Pair(false, "")
+            var u = url; var au = audio; var uag = ua
+            for (att in 0..2) {   // (v2076) 403 = الرابط اتقفل: نبلّغ المحرك ونجيب رابط من مصدر تاني (لحد 3 مرات)
+                val hs = mapOf("User-Agent" to uag, "Referer" to "https://www.youtube.com/")
+                val job = if (audioOnly) Downloader.Job(nm, u, null, false, 1, hs, true)
+                          else Downloader.Job(nm, u, au?.takeIf { it.isNotBlank() }, u.contains(".m3u8", true), h, hs)
+                job.ctl.cancelled = false; job.ctl.paused = false
+                job.ctl.ext = { t.cancelled }
+                t.onCancel = { job.ctl.cancelled = true }
+                t.onPause = { pz -> job.ctl.paused = pz }
+                res = Downloader.run(app.applicationContext, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; TaskCenter.changed() }
+                if (res.first || t.cancelled || att == 2 || !res.second.contains("403")) break
+                t.msg = "الرابط اتقفل (403) — بجرّب مصدر تاني…"; TaskCenter.changed()
+                MtYt.mediaForbidden(n.id)
+                val np = (if (audioOnly) MtYt.audio(n.id) else MtYt.pick(n.id, h.coerceAtLeast(0))) ?: break
+                u = np.url; au = np.audio; uag = np.ua
+            }
             if (!res.first) throw java.io.IOException(res.second)
             t.msg = ""; t.outPath = res.second
             Downloader.takeLastOut()?.let { t.outUri = it.first; t.mime = it.second }

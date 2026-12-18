@@ -244,6 +244,13 @@ object MtYt {
         return YtPick(g.url, g.audio, g.ua, g.title, h, g.qlist, dur)
     }
 
+    /** (v2076) سيرفر الميديا رجّع 403 للرابط (غالبًا طريق TV للحساب المسجّل بيدّي رابط من غير PO token): بنبلّغ المحرك يحرق الطريق ده ويجرّب عميل تاني، ونمسح كاش الفيديو عشان الرابط الجاي يتجاب فريش */
+    fun mediaForbidden(id: String) {
+        try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.instance().markCurrentPlaybackRouteForbidden() } catch (_: Throwable) {}
+        try { YouTubeServiceManager.instance().applyNoPlaybackFix() } catch (_: Throwable) {}
+        cache.remove(id)
+    }
+
     fun watchUrl(id: String) = "https://www.youtube.com/watch?v=$id"
 
     private val relRe = Regex("^(\\d+)\\s+(second|minute|hour|day|week|month|year)s?\\s+ago$", RegexOption.IGNORE_CASE)

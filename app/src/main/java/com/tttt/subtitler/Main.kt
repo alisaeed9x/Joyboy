@@ -1859,15 +1859,21 @@ class MainActivity : Activity() {
         val nm = n.title.ifBlank { n.id } + (if (!audioOnly && maxH > 0) " [${maxH}p]" else "")
         TaskCenter.add(app, "download", (if (audioOnly) "🎧 " else "⬇ ") + nm) { t ->
             t.msg = "بجيب الرابط…"; TaskCenter.changed()
-            val p = (if (audioOnly) MtYt.audio(n.id) else MtYt.pick(n.id, maxH.coerceAtLeast(0))) ?: throw java.io.IOException("ما قدرتش أجيب رابط التحميل")
-            val hs = mapOf("User-Agent" to p.ua, "Referer" to "https://www.youtube.com/")
-            val job = if (audioOnly) Downloader.Job(nm, p.url, null, false, 1, hs, true)
-                      else Downloader.Job(nm, p.url, p.audio, p.url.contains(".m3u8", true), p.h, hs)
-            job.ctl.cancelled = false; job.ctl.paused = false
-            job.ctl.ext = { t.cancelled }
-            t.onCancel = { job.ctl.cancelled = true }
-            t.onPause = { pz -> job.ctl.paused = pz }
-            val res = Downloader.run(app, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; TaskCenter.changed() }
+            var res: Pair<Boolean, String> = Pair(false, "")
+            for (att in 0..2) {   // (v2076) 403 = الرابط اتقفل: نبلّغ المحرك ونجيب رابط من مصدر تاني (لحد 3 مرات)
+                val p = (if (audioOnly) MtYt.audio(n.id) else MtYt.pick(n.id, maxH.coerceAtLeast(0))) ?: throw java.io.IOException("ما قدرتش أجيب رابط التحميل")
+                val hs = mapOf("User-Agent" to p.ua, "Referer" to "https://www.youtube.com/")
+                val job = if (audioOnly) Downloader.Job(nm, p.url, null, false, 1, hs, true)
+                          else Downloader.Job(nm, p.url, p.audio, p.url.contains(".m3u8", true), p.h, hs)
+                job.ctl.cancelled = false; job.ctl.paused = false
+                job.ctl.ext = { t.cancelled }
+                t.onCancel = { job.ctl.cancelled = true }
+                t.onPause = { pz -> job.ctl.paused = pz }
+                res = Downloader.run(app, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; TaskCenter.changed() }
+                if (res.first || t.cancelled || att == 2 || !res.second.contains("403")) break
+                t.msg = "الرابط اتقفل (403) — بجرّب مصدر تاني…"; TaskCenter.changed()
+                MtYt.mediaForbidden(n.id)
+            }
             if (!res.first) throw java.io.IOException(res.second)
             t.msg = ""; t.outPath = res.second
             Downloader.takeLastOut()?.let { t.outUri = it.first; t.mime = it.second }   // (v472) دوسة على المهمة الخالصة تفتح الفيديو

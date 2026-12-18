@@ -130,7 +130,10 @@ internal object JoyDl {
             }
             val cur = ids.map { ClintDownloadManager.findItem(it) }
             val bad = cur.firstOrNull { it?.status == DownloadStatus.FAILED }
-            if (bad != null) return Res(false, bad.errorMessage ?: "فشل التحميل")
+            if (bad != null) {
+                if ((bad.errorMessage ?: "").contains("403")) for (id in ids) try { ClintDownloadManager.remove(app, id, true) } catch (_: Throwable) {}   // (v2076) الرابط ميت: إعادة محاولة Clint بنفس الرابط هتفشل تاني
+                return Res(false, bad.errorMessage ?: "فشل التحميل")
+            }
             if (cur.any { it == null }) return Res(false, "اتشال من مركز التحميل")
             if (cur.all { it!!.status == DownloadStatus.COMPLETE }) {
                 var note = ""
