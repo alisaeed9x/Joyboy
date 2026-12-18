@@ -6670,6 +6670,7 @@ open class PlayerActivity : Activity(), Host {
         uri = intent.data; url = intent.getStringExtra("url")
         // (v1994 — طلب علي) بنحدّد نوع المصدر من علامة صريحة بتحطها مسارات يوتيوب بس، مش من وجود ytid
         curYtId = if (intent.getBooleanExtra("ytsrc", false)) (intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: "") else ""
+        YtNow.bind(this) { curYtId }   // (v2069) المحركات تعرف فيديو اليوتيوب الحالي من غير ما تعرف المشغّل
         // (v736) الملف اللي بيتشغّل هو ملف تحميل لسه شغّال؟ (دوسة «تتفرج على اللي اتحمّل» في المهام)
         try {
             val pth = uri?.takeIf { it.scheme == "file" }?.path
@@ -11504,6 +11505,7 @@ open class PlayerActivity : Activity(), Host {
     }
 
     override fun onDestroy() {
+        YtNow.unbind(this)
         try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
         try { ytWatch?.dispose() } catch (_: Throwable) {}   // (v2042)
         if (gone) { super.onDestroy(); return }

@@ -313,7 +313,7 @@ object TrWizard {
             val cur = TrWizard.summaryLine()
             note(if (cur.isBlank()) "اختار وضع." else "الحالي: $cur")
             sec("🔌 المحرك")
-            for (pl in EngineRegistry.ALL) opt(pl.icon + " " + pl.nameAr, if (pl.needsKey) "محتاج مفتاح ونت" else "من غير مفاتيح", pl.id == EngineRegistry.current().id) {
+            for (pl in EngineRegistry.ALL.filter { it.pickable() || it.id == EngineRegistry.current().id }) opt(pl.icon + " " + pl.nameAr, if (pl.needsKey) "محتاج مفتاح ونت" else "من غير مفاتيح", pl.id == EngineRegistry.current().id) {
                 if (pl.id != EngineRegistry.current().id) { TrState.setEngine(pl.id, TrState.Origin.USER); mId = pl.modeWav; if (!pl.caps.imageIn) mSrc = SourceMode.AUDIO }   // (v1550) المصدر مابيرجعش صوتي إلا لو المحرك الجديد مابيدعمش البصري
                 stepModes()
             }

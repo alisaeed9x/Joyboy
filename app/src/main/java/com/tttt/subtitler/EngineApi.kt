@@ -236,6 +236,8 @@ interface EnginePlug {
     fun isOwnMode(id: String): Boolean = id == modeWav || id == modeAac
     fun audioModeName(id: String): String = if (id == modeWav) "WAV" else "AAC"
     fun label(): String = icon + " " + nameAr
+    /** (v2069) يظهر في اختيار المحرك؟ (الافتراضي دايمًا — محرك اليوتيوب بيظهر لما فيديو يوتيوب يكون مفتوح بس) */
+    fun pickable(): Boolean = true
 }
 
 /** (R7) مضيف الجلسة بيوسم كل سطر لوج بـ [id] المحرك المختار (من غير تكرار لو الوسم موجود) */

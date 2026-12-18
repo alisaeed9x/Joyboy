@@ -422,3 +422,5 @@ com/tttt/subtitler/YtTopBar.kt
 com/tttt/subtitler/YtWatch.kt
 com/tttt/subtitler/SysAsr.kt
 com/tttt/subtitler/EngSysAsr.kt
+com/tttt/subtitler/EngYt.kt
+com/tttt/subtitler/YtNow.kt
