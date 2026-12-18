@@ -626,6 +626,17 @@ object YtNp {
         return YtRes(uniq.values.toList(), null)
     }
 
+    /** (v2077) رئيسية عامة من غير حساب: بحث شائع بلغة وبلد الموبايل (NewPipe متهيّأ بـYtLocale.gl). مفيش نداء API جديد — بحث عادي. */
+    fun guestHome(): YtRes {
+        init()
+        val qs = if (YtLocale.hl() == "ar") listOf("ترند", "الأكثر مشاهدة") else listOf("trending", "most viewed")
+        val out = LinkedHashMap<String, NpItem>()
+        for (q in qs) {
+            try { for (x in searchFirst(q, "videos").items) if (x.kind == 0) out.putIfAbsent(x.id, x) } catch (e: Throwable) { LogStore.err("YtNp:guest:" + q, e) }
+        }
+        return YtRes(out.values.toList(), null)
+    }
+
     fun home(hist: List<NpItem>, subs: List<NpItem> = emptyList()): YtRes {
         init()
         homeBusy = true
@@ -717,6 +728,9 @@ object YtNp {
             }
             if (partial.items.isEmpty() && YtAccount.loggedIn()) {   // (v389) آخر بديل: رئيسية حسابك الرسمية
                 try { val v = YtAccount.listFirst("FEwhat_to_watch").items.filter { it.kind == 0 }; if (v.isNotEmpty()) partial = YtRes(v, null) } catch (_: Throwable) {}
+            }
+            if (partial.items.isEmpty() && subs.isEmpty() && hist.isEmpty()) {   // (v2077 — طلب علي) من غير تسجيل دخول ومن غير سجل: رئيسية عامة لبلد الموبايل بدل شاشة «سجّل دخولك»
+                try { val g = guestHome(); if (g.items.isNotEmpty()) partial = g } catch (e: Throwable) { LogStore.err("YtNp:guestHome", e) }
             }
             val stillBusy = fastTh.isAlive || deepTh.isAlive || simTh.isAlive || ths.any { it.isAlive }
             LogStore.add("⏱ يوتيوب الرئيسية: " + (System.currentTimeMillis() - t0) + "ms · " + partial.items.size + " فيديو" + (if (stillBusy) " (الباقي بيكمّل في الخلفية)" else ""))

@@ -57,6 +57,9 @@ object YtMtFeed {
         return v
     }
 
+    /** (v2077 — طلب علي) الرئيسية والأقسام شغّالة من غير تسجيل دخول: يكفي إن المحرك مفعّل ومكتبته (J2V8) موجودة. من غير ما نشغّل المحرك. */
+    fun guestOk(): Boolean = enabled() && (try { NativeLibs.presentId("j2v8") } catch (_: Throwable) { false })
+
     /** نفس usable() من غير ما نشغّل المحرك (آمنة على خيط الواجهة) — آخر قيمة معروفة */
     fun usableCached(): Boolean = enabled() && signedVal
 
@@ -83,7 +86,7 @@ object YtMtFeed {
 
     /** (v1298) قسم حقيقي من يوتيوب (رائج/موسيقى/أخبار/ألعاب/رياضة/مباشر) من محرك MeeTube. null = فشل/فاضي ← YtProUi بيرجع للبحث. من خيط خلفي. */
     fun section(kind: String, hist: List<NpItem>): YtRes? {
-        if (!usable()) return null
+        if (!usable() && !guestOk()) return null
         val seen = hist.map { it.id }.toHashSet()
         return try {
             MtYt.ensureBoot()

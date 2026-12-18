@@ -112,6 +112,7 @@ com/tttt/subtitler/FtUi.kt
 com/tttt/subtitler/FtViews.kt
 com/tttt/subtitler/FtWeb.kt
 com/tttt/subtitler/FtXfer.kt
+com/tttt/subtitler/FrQueue.kt
 com/tttt/subtitler/GFreeTr.kt
 com/tttt/subtitler/GhAudio.kt
 com/tttt/subtitler/GhCi.kt

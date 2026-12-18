@@ -892,6 +892,7 @@ class MainActivity : Activity() {
                 // الصفحة كانت بتتبني في آخر الدالة (ensureYt تحت)، فساعتها ytUi لسه null: vis(ytUi?.root, true) مامعلهاش
                 // حاجة، وvis(lib.root, false) بتتخطى لأن prevView === lib.root (شرط الحركة). النتيجة: صفحة الميديا تفضل
                 // ظاهرة وصفحة يوتيوب تفضل INVISIBLE. الحل: نبني صفحة يوتيوب قبل ما نحسب prevView/target.
+                if (i == 4) try { FrQueue.ensure(applicationContext, "lib:j2v8") } catch (_: Throwable) {}   // (v2077) مكتبة يوتيوب لو ناقصة: أول الطابور
                 if (i == 4 && ytUi == null) try { ensureYt() } catch (e: Throwable) { LogStore.err("Main:ensureYtEarly", e) }
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab

@@ -845,7 +845,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 // (v1332) العرض الفوري قبل أي تشغيل للمحرك: usable() بيشغّل المحرك وبياخد ثواني — الكاش يتفحص الأول
                 // (v2040 — طلب علي) مفيش عرض لنسخة قديمة: سكيلتون لحد ما الفيديوهات الجديدة توصل
                 YtTiming.mark("الرئيسية: بعد فحص الكاش")   // (v1476)
-                if (YtMtFeed.usable()) {
+                if (YtMtFeed.usable() || YtMtFeed.guestOk()) {   // (v2077) من غير تسجيل دخول كمان
                     val m = try { YtMtFeed.home(hh) } catch (e: Throwable) { LogStore.err("YtProUi:mtHome", e); null }
                     if (m != null) {
                         val shown = HashSet<String>(); m.items.forEach { shown.add(it.id) }
@@ -1807,17 +1807,19 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         // ونسيب زرار إعادة محاولة، وأول ما الملف يوصل الصفحة بتتحدّث لوحدها (watchEngine) — مفيش شاشة يتعلّق فيها.
         if (engineDownloading()) {
             watchEngine()
-            val mb = try { NativeLibs.ALL.firstOrNull { it.id == "j2v8" }?.mb ?: 7 } catch (_: Throwable) { 7 }
-            val left = try { val c = act.applicationContext; NativeLibs.ALL.filter { !NativeLibs.present(c, it) }.sumOf { it.mb } } catch (_: Throwable) { mb }
-            showPrompt("⏳ محرك يوتيوب لسه بيتنزّل (" + left + " ميجا فاضلة).\nالصفحة هتشتغل لوحدها أول ما التنزيل يخلص — مفيش داعي تعمل حاجة.",
-                "↻ إعادة المحاولة" to { openTab(tab) })
+            // (v2077 — طلب علي) نقول صريح إن مكتبة يوتيوب لسه ما نزلتش وفاضل فيها كام، والتنزيل بيتحرّك لأول الطابور
+            try { FrQueue.ensure(act.applicationContext, "lib:j2v8") } catch (_: Throwable) {}
+            val failed = try { FrQueue.isFailed("lib:j2v8") } catch (_: Throwable) { false }
+            showPrompt(FrQueue.ytLibMessage(),
+                (if (failed) "⬇ تحميل تاني" else "↻ إعادة المحاولة") to { if (failed) { try { FrQueue.retry(act.applicationContext, "lib:j2v8") } catch (_: Throwable) {} }; openTab(tab) })
             return
         }
         val pre = if (why.isNullOrBlank()) "" else "⚠ " + why.take(140) + "\n\n"
         if (!YtAccount.loggedIn()) {
-            val m = if (tab == 1) "مش مسجّل دخول في يوتيوب.\nسجّل دخولك عشان تظهرلك اشتراكاتك." else "مش مسجّل دخول في يوتيوب.\nسجّل دخولك عشان الرئيسية تظهرلك فيديوهات على ذوقك."
-            if (tab == 1) showPrompt(pre + m, "🔐 تسجيل الدخول" to { startLogin() }, "📥 استورد ملف اشتراكات" to { onImport() }, "↻ إعادة المحاولة" to { openTab(tab) })
-            else showPrompt(pre + m, "🔐 تسجيل الدخول" to { startLogin() }, "↻ إعادة المحاولة" to { openTab(tab) })
+            // (v2077) من غير تسجيل دخول: الرئيسية والبحث والمشاهدة شغّالين، والتسجيل اختياري (للاشتراكات والتوصيات على ذوقك)
+            val m = if (tab == 1) "مفيش اشتراكات لسه.\nاشترك في أي قناة من صفحتها، أو استورد ملف اشتراكات — أو سجّل دخولك لو عايز اشتراكات حسابك." else "مفيش فيديوهات ظهرت دلوقتي — اتأكد إن النت شغّال وجرّب تاني.\nتسجيل الدخول اختياري (للتوصيات على ذوقك)."
+            if (tab == 1) showPrompt(pre + m, "📥 استورد ملف اشتراكات" to { onImport() }, "🔐 تسجيل الدخول (اختياري)" to { startLogin() }, "↻ إعادة المحاولة" to { openTab(tab) })
+            else showPrompt(pre + m, "↻ إعادة المحاولة" to { openTab(tab) }, "🔐 تسجيل الدخول (اختياري)" to { startLogin() })
         } else {
             val m = if (tab == 1) "الاشتراكات لسه ما اتزامنتش مع حسابك." else "الرئيسية فاضية لحد ما حسابك يتزامن."
             showPrompt(pre + m, "🔄 مزامنة الآن" to { syncNow() }, "↻ إعادة المحاولة" to { openTab(tab) })

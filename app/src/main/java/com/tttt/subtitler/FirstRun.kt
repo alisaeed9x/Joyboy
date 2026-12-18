@@ -43,8 +43,8 @@ object FirstRun {
         if (started) return
         started = true
         LogStore.add("FirstRun: تنزيل في الخلفية — " + missA.size + " ملف كبير + " + missL.size + " مكتبة")
-        for (l in missL) try { NativeLibs.download(app, l) } catch (e: Throwable) { LogStore.err("FirstRun:lib", e) }
-        try { BigAssets.downloadMissing(app, {}, {}) } catch (e: Throwable) { LogStore.err("FirstRun:assets", e) }
+        // (v2077) طابور واحد بالتتابع (J2V8 الأول) والشريط اللي فوق بيعرض التقدّم — مفيش تنزيل بالتوازي
+        try { FrQueue.start(app) } catch (e: Throwable) { LogStore.err("FirstRun:queue", e) }
         watch(app, 0)
     }
 

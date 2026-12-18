@@ -63,7 +63,7 @@ object NativeLibs {
     fun presentId(id: String): Boolean { val c = ctx ?: return true; val l = byId(id) ?: return true; return present(c, l) }
     private fun active(l: Lib) = try { ClintDownloadManager.downloadsFlow.value.firstOrNull { it.url == urlOf(l) && it.status in DownloadStatus.NOT_FINISHED } } catch (_: Throwable) { null }
     /** 0 = جاهزة · 1 = بتتنزّل · 2 = مش متنزّلة */
-    fun status(c: Context, l: Lib): Int = if (present(c, l)) 0 else if (active(l) != null) 1 else 2
+    fun status(c: Context, l: Lib): Int = if (present(c, l)) 0 else if (active(l) != null || FrQueue.isActive("lib:" + l.id)) 1 else 2
 
     private fun sha256(f: File): String {
         val md = MessageDigest.getInstance("SHA-256")
@@ -132,30 +132,43 @@ object NativeLibs {
     // ───────── التنزيل (عبر مدير تحميل المتصفح = بيظهر في مركز التحميلات) ─────────
     private fun metered(c: Context): Boolean = try { (c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered } catch (_: Throwable) { true }
 
-    /** بيضيف التنزيل في مركز التحميلات (أو يكمّل المتوقف). open = يفتح مركز التحميلات */
+    /** (v2077) كل التنزيلات بتعدّي على طابور FrQueue (واحد ورا واحد + شريط التقدّم فوق الشاشات). المعاملات القديمة متساب للتوافق وبس. */
     fun download(c: Context, l: Lib, unmeteredOnly: Boolean = false, open: Activity? = null) {
-        val app = c.applicationContext
-        try {
-            val ex = active(l)
-            if (ex != null) { if (ex.status == DownloadStatus.PAUSED) ClintDownloadManager.resume(app, ex.id) }
-            else ClintDownloadManager.enqueue(app, urlOf(l), fileNameOf(l), "Joyboy", unmeteredOnly = unmeteredOnly)
-        } catch (e: Throwable) { LogStore.err("NativeLibs:enqueue", e); return }
+        try { FrQueue.retry(c, "lib:" + l.id) } catch (e: Throwable) { LogStore.err("NativeLibs:enqueue", e); return }
         changed()
-        if (open != null) try { open.startActivity(android.content.Intent(open, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("NativeLibs:openDl", e) }
+    }
+
+    /** (v2077) تنزيل مباشر بالتقدّم (HttpURLConnection) ← تحقق وفك وتثبيت ← تحميل في نفس اللحظة. بيتنده من FrQueue بس، على خيط خلفي. */
+    fun fetchDirect(c: Context, l: Lib, prog: (Long, Long) -> Unit): Boolean {
+        val app = c.applicationContext
+        val tmp = File(app.cacheDir, fileNameOf(l) + ".part")
+        var ok = false
+        try {
+            tmp.delete()
+            val cn = java.net.URL(urlOf(l)).openConnection() as java.net.HttpURLConnection
+            cn.connectTimeout = 15000; cn.readTimeout = 30000
+            val code = cn.responseCode
+            if (code !in 200..299) { LogStore.add("⚠ مكتبة " + l.nameAr + ": السيرفر رد " + code); return false }
+            val total = cn.contentLengthLong
+            var n = 0L
+            cn.inputStream.use { i -> tmp.outputStream().use { o ->
+                val b = ByteArray(32 * 1024)
+                while (true) { val r = i.read(b); if (r < 0) break; o.write(b, 0, r); n += r; prog(n, total) }
+            } }
+            ok = tmp.inputStream().use { install(app, l, it) }
+            if (ok) load(app, l)
+        } catch (e: Throwable) { LogStore.err("NativeLibs:fetch:" + l.id, e); ok = false }
+        finally { try { tmp.delete() } catch (_: Throwable) {} }
+        Cfg.put(FAIL_KEY + l.id, if (ok) "0" else ((Cfg.str(FAIL_KEY + l.id, "0").toIntOrNull() ?: 0) + 1).toString())
+        Handler(Looper.getMainLooper()).post { changed() }
+        return ok
     }
 
     /** تلقائي بعد التثبيت/التحديث: لو المكتبة ناقصة وفيه Wi-Fi ينزّلها في الخلفية. على الداتا مفيش تنزيل تلقائي — بيسأل لما الميزة تتفتح. */
     fun autoStart(c: Context) {
         Thread {
             try { Thread.sleep(8000L) } catch (_: InterruptedException) {}
-            for (l in ALL) {
-                try {
-                    if (present(c, l)) continue
-                    if ((Cfg.str(FAIL_KEY + l.id, "0").toIntOrNull() ?: 0) >= 2) continue
-                    if (metered(c)) continue
-                    download(c, l, true)
-                } catch (e: Throwable) { LogStore.err("NativeLibs:auto", e) }
-            }
+            try { FrQueue.start(c, true) } catch (e: Throwable) { LogStore.err("NativeLibs:auto", e) }
         }.also { it.isDaemon = true }.start()
     }
 
@@ -209,15 +222,15 @@ object NativeLibs {
         val l = byId(id) ?: return
         val a = try { com.jhaiian.clint.app.ClintHost.currentActivity } catch (_: Throwable) { null } ?: return
         if (a.isFinishing || a.isDestroyed) return
-        if (present(a.applicationContext, l) || active(l) != null) return
+        if (present(a.applicationContext, l) || active(l) != null || FrQueue.isActive("lib:" + l.id)) return
         Handler(Looper.getMainLooper()).post { askDownload(a, l) }
     }
 
     fun askDownload(a: Activity, l: Lib) {
         try {
             GAlert(a).setTitle("⬇ " + l.nameAr)
-                .setMessage("المكتبة مش متنزّلة (حوالي " + l.mb + " MB، مرة واحدة وبتفضل بعد التحديث). تحمّلها؟ التنزيل بيتفتح في مركز التحميلات.")
-                .setPositiveButton("تحميل") { _, _ -> download(a, l, false, a) }
+                .setMessage("المكتبة مش متنزّلة (حوالي " + l.mb + " MB، مرة واحدة وبتفضل بعد التحديث). تحمّلها؟ التقدّم بيظهر في الشريط اللي فوق.")
+                .setPositiveButton("تحميل") { _, _ -> download(a, l, false, null) }
                 .setNegativeButton("لاحقًا") { _, _ -> }.show()
         } catch (e: Throwable) { LogStore.err("NativeLibs:ask", e) }
     }

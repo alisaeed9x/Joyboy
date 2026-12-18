@@ -73,7 +73,16 @@ object MtYt {
 
     fun clearCache() { cache.clear() }
 
-    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it) } }   // (v1111 Y6d) كان MobileMainApplication.boot
+    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it); applyCountry() } }
+
+    @Volatile private var glSet = ""
+    /** (v2077) بلد المحرك = بلد الموبايل (YtLocale.gl) عشان الرئيسية/الرائج من غير تسجيل دخول تطلع لبلدك */
+    private fun applyCountry() {
+        try {
+            val g = YtLocale.gl()
+            if (g != glSet) { com.liskovsoft.googlecommon.common.locale.LocaleManager.instance().setCountry(g); glSet = g }
+        } catch (_: Throwable) {}
+    }   // (v1111 Y6d) كان MobileMainApplication.boot
 
     /** (v1104 Y4) خدمة العناصر (لايك/اشتراك) — من خيط خلفي */
     fun itemSvc() = service()

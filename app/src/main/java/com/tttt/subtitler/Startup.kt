@@ -33,38 +33,28 @@ object Startup {
 
     private fun ready(a: Activity) = BigAssets.missing(a).isEmpty() && NativeLibs.ALL.all { NativeLibs.present(a, it) } && FontStore.missing(a) == 0
 
-    /** كارت «تحميلات أول تشغيل» في مركز الموديلات */
+    /** كارت «تحميلات أول تشغيل» في مركز الموديلات — (v2077) الحالة من طابور FrQueue والتنزيل بالتتابع */
     fun card(a: Activity, ui: Ui, th: Theme): View {
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = ui.box(th.card, th.border, 16); setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)) }
         fun paint() {
             col.removeAllViews()
             col.addView(ui.text(t("📥 تحميلات أول تشغيل", "📥 First-run downloads"), 14f, th.text, true))
-            fun row(name: String, state: String, again: () -> Unit) {
-                col.addView(ui.text(name + " — " + state, 12f, th.text))
-                col.addView(ui.button(t("🔄 إعادة تحميل", "🔄 Re-download"), false) { again(); paint() })
+            val ok = t("جاهز ✓", "Ready ✓"); val no = t("ناقص", "Missing"); val bad = t("فشل", "Failed"); val wait = t("مستني دوره", "Queued")
+            val keys = ArrayList<String>()
+            fun row(key: String, name: String, ready: Boolean) {
+                keys.add(key)
+                val pct = FrQueue.percentOf(key)
+                val st = if (ready) ok else if (FrQueue.isFailed(key)) bad else if (pct >= 0) (if (pct > 0) pct.toString() + "%" else wait) else no
+                col.addView(ui.text(name + " — " + st, 12f, th.text))
+                col.addView(ui.button(t("🔄 إعادة تحميل", "🔄 Re-download"), false) { FrQueue.redo(a.applicationContext, key); paint() })
             }
-            val ok = t("جاهز ✓", "Ready ✓"); val run = t("بيتنزّل…", "Downloading…"); val no = t("ناقص", "Missing")
-            val redo = ArrayList<() -> Unit>()
-            for (x in BigAssets.ALL) {
-                val f = { BigAssets.file(a, x.name).delete(); BigAssets.downloadMissing(a.applicationContext) }
-                redo.add(f)
-                val st = BigAssets.status(a, x)
-                row(t(x.nameAr, x.name), if (st == 0) ok else if (st == 1) run else no, f)
-            }
-            for (l in NativeLibs.ALL) {
-                val f = { NativeLibs.delete(a, l); if (!NativeLibs.present(a, l)) NativeLibs.download(a, l) }
-                redo.add(f)
-                val st = NativeLibs.status(a, l)
-                row(t(l.nameAr, l.id), if (st == 0) ok else if (st == 1) run else no, f)
-            }
-            val fonts = { FontStore.reset(a); FontStore.sync(a.applicationContext) }
-            redo.add(fonts)
-            val fm = FontStore.missing(a)
-            row(t("الخطوط الإضافية", "Extra fonts"), if (fm == 0) ok else no + " " + fm, fonts)
-            col.addView(ui.button(t("🔄 إعادة تحميل الكل", "🔄 Re-download all"), true) { for (f in redo) f(); paint() })
+            for (x in BigAssets.ALL) row("asset:" + x.name, t(x.nameAr, x.name), BigAssets.present(a, x))
+            for (l in NativeLibs.ALL) row("lib:" + l.id, t(l.nameAr, l.id), NativeLibs.present(a, l))
+            row("fonts", t("الخطوط الإضافية", "Extra fonts"), FontStore.missing(a) == 0)
+            col.addView(ui.button(t("🔄 إعادة تحميل الكل", "🔄 Re-download all"), true) { for (k in keys) FrQueue.redo(a.applicationContext, k); paint() })
         }
         paint()
-        col.postDelayed(object : Runnable { override fun run() { if (col.isAttachedToWindow) { paint(); col.postDelayed(this, 3000L) } } }, 3000L)
+        col.postDelayed(object : Runnable { override fun run() { if (col.isAttachedToWindow) { paint(); col.postDelayed(this, 1500L) } } }, 1500L)
         return col
     }
 }

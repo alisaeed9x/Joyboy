@@ -76,6 +76,7 @@ class JoyApp : Application() {
             // (v2018) مكتبة مانع الإعلانات بقت برّه الـAPK: المحمّل بتاعها من NativeLibs. قبل التنزيل بترجّع false
             // وQuiverGuardEngine.preload بيرجع FAILED بهدوء (مفيش كراش ومفيش حجب)، وأول ما تنزّل بتتحمّل وتشتغل.
             com.jhaiian.clint.quiver.engine.QuiverGuardNative.loader = { NativeLibs.use("adblockrust") }
+            FrQueue.install(this)   // (v2077) شريط تقدّم التنزيل فوق كل الشاشات
             NativeLibs.autoStart(this)
         } catch (t: Throwable) { LogStore.err("nativeLibs:init", t) }
         try { MlKitTr.appCtx = this } catch (_: Throwable) {}   // (v1705)

@@ -3,8 +3,6 @@ package com.tttt.subtitler
 import android.app.Activity
 import android.content.Context
 import android.graphics.Typeface
-import android.os.Handler
-import android.os.Looper
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
@@ -54,7 +52,7 @@ object BigAssets {
     }
 
     /** ينزّل ملف واحد: gzip من الريبو → فك → ملف مؤقت → بصمة → مكانه النهائي. true = بقى جاهز */
-    private fun fetch(c: Context, a: A): Boolean {
+    fun fetchOne(c: Context, a: A, prog: (Long, Long) -> Unit = { _, _ -> }): Boolean {
         if (present(c, a)) return true
         if (!busy.add(a.name)) return false
         val tmp = File(root(c), a.name + ".part")
@@ -62,8 +60,15 @@ object BigAssets {
             root(c).mkdirs()
             val cn = java.net.URL(BASE + a.name + ".gz").openConnection()
             cn.connectTimeout = 15000; cn.readTimeout = 60000
+            val total = cn.contentLengthLong
+            var cnt = 0L
             cn.getInputStream().use { raw ->
-                GZIPInputStream(raw).use { gz -> tmp.outputStream().use { out -> gz.copyTo(out, 64 * 1024) } }
+                // (v2077) عدّاد بايتات الملف المضغوط (اللي بينزل فعلًا) عشان نسبة التقدّم
+                val counting = object : java.io.FilterInputStream(raw) {
+                    override fun read(): Int { val r = super.read(); if (r >= 0) { cnt++; prog(cnt, total) }; return r }
+                    override fun read(b: ByteArray, off: Int, len: Int): Int { val r = super.read(b, off, len); if (r > 0) { cnt += r; prog(cnt, total) }; return r }
+                }
+                GZIPInputStream(counting).use { gz -> tmp.outputStream().use { out -> gz.copyTo(out, 64 * 1024) } }
             }
             val ok = sha256(tmp).equals(a.sha, true)
             if (ok) {
@@ -84,12 +89,9 @@ object BigAssets {
         } finally { busy.remove(a.name) }
     }
 
-    /** ينزّل كل الناقص على خيط خلفي، وبعد كل ملف بينادي onTick عشان الشاشة تتحدّث */
+    /** (v2077) كل الناقص بيعدّي على طابور FrQueue (واحد ورا واحد). الكولباكات القديمة مابقتش بتتنده (الشريط فوق بيعرض التقدّم). */
     fun downloadMissing(c: Context, onTick: () -> Unit = {}, onDone: () -> Unit = {}) {
-        Thread {
-            for (a in missing(c)) { fetch(c, a); try { Handler(Looper.getMainLooper()).post { onTick() } } catch (_: Throwable) {} }
-            try { Handler(Looper.getMainLooper()).post { onDone() } } catch (_: Throwable) {}
-        }.apply { isDaemon = true }.start()
+        for (a in missing(c)) try { FrQueue.retry(c, "asset:" + a.name) } catch (_: Throwable) {}
     }
 
     fun totalMb(c: Context): Int = missing(c).sumOf { it.mb }
@@ -138,24 +140,36 @@ object FontStore {
     fun missing(c: Context): Int = remote.keys.count { !File(File(c.filesDir, "fonts"), it).isFile }
     fun reset(c: Context) { for (n in remote.keys) File(File(c.filesDir, "fonts"), n).delete() }
 
-    /** ينزّل الناقص على خيط خلفي. لو النت فاصل بيتعاد المحاولة المرة الجاية. */
+    /** (v2077) بيحط الخطوط الناقصة في طابور FrQueue (آخر الطابور). آمن يتنده كتير (من load) — لو في الطابور أو فشل قبل كده مابيعملش حاجة. */
     fun sync(c: Context) {
+        if (missing(c) == 0) return
+        try { FrQueue.ensure(c, "fonts") } catch (_: Throwable) {}
+    }
+
+    /** (v2077) بينزّل كل الخطوط الناقصة واحد ورا واحد من خيط الطابور. prog(بايتات نزلت, تقدير الإجمالي). false = في خط فشل (الباقي اتجرّب). */
+    fun fetchAll(c: Context, prog: (Long, Long) -> Unit): Boolean {
+        if (!running.compareAndSet(false, true)) return false
         val dir = File(c.filesDir, "fonts")
-        if (remote.keys.all { File(dir, it).isFile } || !running.compareAndSet(false, true)) return
-        Thread {
-            try {
-                dir.mkdirs()
-                for ((name, sha) in remote) {
-                    val dst = File(dir, name)
-                    if (dst.isFile) continue
+        var allOk = true
+        try {
+            dir.mkdirs()
+            val todo = remote.entries.filter { !File(dir, it.key).isFile }
+            var got = 0L
+            val est = (todo.size * 330L * 1024L).coerceAtLeast(1L)   // تقدير لحد ما الأحجام الفعلية تتعرف
+            for ((name, sha) in todo) {
+                try {
                     val tmp = File(dir, "$name.part")
                     val cn = java.net.URL(BASE + name).openConnection()
                     cn.connectTimeout = 15000; cn.readTimeout = 30000
-                    cn.getInputStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
-                    val got = MessageDigest.getInstance("SHA-256").digest(tmp.readBytes()).joinToString("") { "%02x".format(it) }
-                    if (got == sha) tmp.renameTo(dst) else tmp.delete()
-                }
-            } catch (t: Throwable) { LogStore.err("FontStore", t) } finally { running.set(false) }
-        }.apply { isDaemon = true }.start()
+                    cn.getInputStream().use { i -> tmp.outputStream().use { o ->
+                        val b = ByteArray(32 * 1024)
+                        while (true) { val r = i.read(b); if (r < 0) break; o.write(b, 0, r); got += r; prog(got, maxOf(est, got + 1L)) }
+                    } }
+                    val h = MessageDigest.getInstance("SHA-256").digest(tmp.readBytes()).joinToString("") { "%02x".format(it) }
+                    if (h == sha) tmp.renameTo(File(dir, name)) else { tmp.delete(); allOk = false }
+                } catch (t: Throwable) { LogStore.err("FontStore:" + name, t); allOk = false }
+            }
+        } catch (t: Throwable) { LogStore.err("FontStore", t); allOk = false } finally { running.set(false) }
+        return allOk && missing(c) == 0
     }
 }
