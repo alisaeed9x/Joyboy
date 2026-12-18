@@ -72,6 +72,11 @@ internal fun MainActivity.updateMainContentInsets() {
     swipeRefreshView.isEnabled = plan == null || hiddenFraction(plan) < 1f
 }
 
+/** (v2078) مقبض الإخفاء/الإظهار: شريط العنوان (فوق أو تحت) بيتخفي/بيرجع مع شريط أدوات المتصفح */
+internal fun MainActivity.setBarsHidden(hidden: Boolean) {
+    if (hidden) animateBars(1f, top = true, bottom = true, animated = true) else showBars(animated = true)
+}
+
 internal fun MainActivity.showBars(animated: Boolean) = animateBars(0f, top = true, bottom = true, animated = animated)
 
 internal fun MainActivity.resetBars() {

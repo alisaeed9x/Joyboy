@@ -41,7 +41,8 @@ object YtPlug : EnginePlug {
     /** بيظهر في اختيار المحرك لما فيديو يوتيوب يكون مفتوح بس */
     override fun pickable(): Boolean = YtNow.isYoutube()
 
-    val models = listOf("gemini-3-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-latest")
+    // (v2078 — عطل علي: 404 «models/gemini-3-flash is not found») الاسم الصح بتاع جيميناي 3 فلاش هو gemini-3-flash-preview. الافتراضي بقى الاسم المتحرك gemini-flash-latest (مابيتشالش)
+    val models = listOf("gemini-flash-latest", "gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
     override val modelDefault: String get() = models[0]
     override fun modelName(): String = models.getOrNull(cfg.int("model", 0)) ?: models[0]
     override fun modelNote(): String = "🧠 " + modelName() + " · رابط اليوتيوب مباشرة (فيديوهات عامة بس)"

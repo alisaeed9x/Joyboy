@@ -16,7 +16,7 @@ object GtransApi {
     const val ASR_MODEL = "gemini-3.5-transcribe"
     const val TR_MODEL = "gemini-flash-lite-latest"
     val ASR_MODELS = listOf(ASR_MODEL)
-    val TR_MODELS = listOf(TR_MODEL, "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash")
+    val TR_MODELS = listOf(TR_MODEL, "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview")
 
     /** كلمة مفرّغة بتوقيتها (ثواني نسبة لبداية الصوت المرفوع) والمتكلم لو متاح */
     class Word(val text: String, val start: Double, val end: Double, val spk: String)

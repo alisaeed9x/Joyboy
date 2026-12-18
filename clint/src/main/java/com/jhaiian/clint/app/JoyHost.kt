@@ -273,7 +273,7 @@ object JoyHost {
 
     /** بيلف صفحة المتصفح: [المحتوى] + شريطين Joyboy + زرار الطوارئ الأحمر عايم.
      *  (v1948) لو شريط العنوان فوق: الشريطين بيطفوا فوق الصفحة (الصفحة بتعدّي تحتهم) بدل صف مصمت تحتها. غير كده: الصف القديم عشان مايغطّيش أدوات المتصفح. */
-    fun wrap(act: Activity, content: View, ops: BrowserOps?, panic: () -> Unit): View {
+    fun wrap(act: Activity, content: View, ops: BrowserOps?, setAddrHidden: ((Boolean) -> Unit)? = null, panic: () -> Unit): View {
         val joyBar = try { bar?.invoke(act) } catch (_: Throwable) { null }
         val brBar = try { if (ops != null) browserBar?.invoke(act, ops) else null } catch (_: Throwable) { null }
         var sosV: View? = null
@@ -282,6 +282,23 @@ object JoyHost {
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         val barsBox = if (addrTop) LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false } else col
         if (!addrTop) col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        // (v2078 — طلب علي) مقبض صغير فوق شريط أدوات المتصفح: بيخفي/يظهر شريط الأدوات وشريط العنوان (اللينك) مع بعض
+        if (brBar != null && setAddrHidden != null) {
+            var hid = false
+            val pill = TextView(act).apply {
+                text = "⌄"; textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#E6D8C5"))
+                background = GradientDrawable().apply { setColor(Color.parseColor("#F2161616")); setStroke(dp(act, 1), Color.parseColor("#2A2A2A")); cornerRadius = dp(act, 10).toFloat() }
+                contentDescription = "إخفاء/إظهار الشريطين"
+                setOnClickListener {
+                    hid = !hid
+                    brBar.visibility = if (hid) View.GONE else View.VISIBLE
+                    text = if (hid) "⌃" else "⌄"
+                    try { setAddrHidden(hid) } catch (_: Throwable) {}
+                }
+            }
+            val box = FrameLayout(act).apply { addView(pill, FrameLayout.LayoutParams(dp(act, 64), dp(act, 20), Gravity.CENTER)) }
+            barsBox.addView(box, LinearLayout.LayoutParams(-1, dp(act, 22)))
+        }
         // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
         // (v1979 — بطلب علي) نفس مقاسات Bars بتاع البرنامج (clint مش شايف كلاسات :app): ارتفاع 56dp · جنب 12dp · بين الشريطين 6dp
         if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })

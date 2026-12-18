@@ -40,12 +40,12 @@ object JoyboyBrowserBar {
     }
 
     /** (v1976) كبسولة شفافة من غير أي بلور (طبقة JoyFrost اتشالت: كانت بتتمدّد على الشاشة كلها وتطلّع الشريط فوق) */
-    private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null): View {
+    private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null, fill: Int = 0x8C): View {
         nav?.floatGlass()   // صف الشريط الأساسي من غير خلفيته الصلبة
         val r = ui.dp(26).toFloat()
         return FrameLayout(act).apply {
             background = GradientDrawable().apply {
-                setColor(Glass.alpha(th.card, 0x8C)); cornerRadius = r
+                setColor(Glass.alpha(th.card, fill)); cornerRadius = r
                 setStroke(1, if (MtGlass.on()) MtGlass.rim(th) else th.border)
             }
             clipToOutline = true
@@ -92,18 +92,18 @@ object JoyboyBrowserBar {
         )
         val byId = cells.associateBy { it.id }
         val dir = com.tttt.subtitler.I18n.pageDir
-        val cw = ui.dp(56); val ch = ui.dp(46)
+        val cw = ui.dp(46); val ch = ui.dp(34)   // (v2078 — طلب علي) أصغر: أيقونات بس من غير كتابة
 
         fun makeCell(c: Cell, onClick: () -> Unit): CellV {
-            val ic = ui.text(c.emoji, 18f, th.text, false).apply { gravity = Gravity.CENTER }
-            val lb = ui.text(c.label, 9.5f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+            val ic = ui.text(c.emoji, 17f, th.text, false).apply { gravity = Gravity.CENTER }
+            val lb = ui.text(c.label, 9.5f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 1; visibility = View.GONE }   // الكتابة مخفية (الأيقونة بس)
             val inner = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 addView(ic, LinearLayout.LayoutParams(-2, -2)); addView(lb, LinearLayout.LayoutParams(-2, -2))
             }
             val root = FrameLayout(act).apply {
                 addView(inner, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-                isClickable = true
+                isClickable = true; contentDescription = c.label
                 setOnClickListener { tryTap(c.label, onClick) }
             }
             return CellV(c, root, ic, lb)
@@ -122,37 +122,26 @@ object JoyboyBrowserBar {
         // (v2072 — طلب علي) الطوارئ زرار لوحده ثابت في أول الشريط (مش جوه السكرول) عشان تدوس عليه بسرعة
         val panic = makeCell(Cell("panic", "🚨", "طوارئ") { ops.panic() }) { ops.panic() }
         panic.root.background = GradientDrawable().apply { setColor(Glass.alpha(0xFFE53935.toInt(), 0x44)); cornerRadius = ui.dp(12).toFloat() }
-        var expanded = false
-        val more = makeCell(Cell("more", "⋯", "المزيد") {}) { expanded = !expanded; relayoutRef?.invoke() }
         val reorder = makeCell(Cell("reorder", "⇅", "ترتيب") {}) { showReorder(act, th, ui, cells) { relayoutRef?.invoke() } }
 
-        val host = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = dir }
-        val scroller = host   // (v2072) مفيش سكرول أفقي: «المزيد» بيفرد الأزرار على صفوف تحت بعض
-        var lastCols = 0
-        fun cols(): Int { val w = host.width; return if (w <= 0) 6 else ((w - ui.dp(4)) / cw).coerceIn(4, 12) }
+        // (v2078 — طلب علي) صف واحد: الطوارئ ثابتة في الأول، والباقي سكرول أفقي زي زمان (مفيش «المزيد/أقل»)
+        val host = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = dir; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
+        val strip = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = dir }
+        val hs = android.widget.HorizontalScrollView(act).apply {
+            isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; layoutDirection = dir
+            addView(strip, FrameLayout.LayoutParams(-2, -1))
+        }
+        val scroller = host
         fun relayout() {
-            val c = cols(); lastCols = c
-            val all = ArrayList<CellV>().apply { add(panic); addAll(views.values); add(more); add(reorder) }
+            val all = ArrayList<CellV>().apply { add(panic); addAll(views.values); add(reorder) }
             all.forEach { (it.root.parent as? ViewGroup)?.removeView(it.root) }
-            host.removeAllViews()
-            fun newRow(): LinearLayout = LinearLayout(act).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = dir
-                setPadding(ui.dp(2), ui.dp(3), ui.dp(2), ui.dp(3))
-            }.also { host.addView(it, LinearLayout.LayoutParams(-1, -2)) }
-            val ord = savedOrder().mapNotNull { views[it] }
-            val slots1 = (c - 2).coerceAtLeast(1)
-            var row = newRow()
-            row.addView(panic.root, LinearLayout.LayoutParams(cw, ch))
-            ord.take(slots1).forEach { row.addView(it.root, LinearLayout.LayoutParams(cw, ch)) }
-            more.icon.text = if (expanded) "▲" else "⋯"; more.label.text = if (expanded) "أقل" else "المزيد"
-            row.addView(more.root, LinearLayout.LayoutParams(cw, ch))
-            if (expanded) {
-                val rest = ord.drop(slots1) + reorder
-                rest.chunked(c).forEach { chunk -> row = newRow(); chunk.forEach { row.addView(it.root, LinearLayout.LayoutParams(cw, ch)) } }
-            }
+            host.removeAllViews(); strip.removeAllViews()
+            host.addView(panic.root, LinearLayout.LayoutParams(cw, ch))
+            host.addView(hs, LinearLayout.LayoutParams(0, ch, 1f))
+            savedOrder().mapNotNull { views[it] }.forEach { strip.addView(it.root, LinearLayout.LayoutParams(cw, ch)) }
+            strip.addView(reorder.root, LinearLayout.LayoutParams(cw, ch))
         }
         relayoutRef = { try { relayout() } catch (t: Throwable) { LogStore.err("browserBar:relayout", t) } }
-        host.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (cols() != lastCols) host.post { relayoutRef?.invoke() } }
         relayout()
 
         fun lit(id: String, on: Boolean) {
@@ -185,7 +174,7 @@ object JoyboyBrowserBar {
             override fun onViewAttachedToWindow(v: View) { v.post(tick) }
             override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(tick) }
         })
-        return capsule(act, ui, th, scroller)
+        return capsule(act, ui, th, scroller, null, 0xFF)   // معتم (مش شفاف)
     }
 
     /** (v2072) بيتركّب في buildBrowser: بيعيد رسم الصفوف بعد فرد/لمّ «المزيد» أو تغيير الترتيب */

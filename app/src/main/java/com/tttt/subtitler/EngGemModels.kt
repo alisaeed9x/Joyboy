@@ -9,7 +9,7 @@ object Models {
     const val OLD_ALIAS = "gemini-flash-lite-latest"
     /** القايمة موديل واحد بس؛ أي موديل تاني بيتختار من «جلب كل الموديلات» أو بيتكتب يدوي */
     val builtin = listOf(ModelInfo(DEFAULT, "Gemini Flash-Lite (latest) — الموديل الواحد الثابت لكل الترجمة والتنقيح"))
-    val quota = mapOf(DEFAULT to 1000, OLD_ALIAS to 1000, "gemini-3.1-flash-lite" to 1000, "gemini-2.5-flash-lite" to 1500, "gemini-3-flash" to 1500,
+    val quota = mapOf(DEFAULT to 1000, OLD_ALIAS to 1000, "gemini-3.1-flash-lite" to 1000, "gemini-2.5-flash-lite" to 1500, "gemini-3-flash" to 1500, "gemini-3-flash-preview" to 1500,
         "gemini-2.5-flash" to 1500, "gemini-3.5-flash" to 250, "gemini-2.5-pro" to 50)
     /** (v227) موديل بديل لما الأساسي يرجّع 503 ورا بعض */
     /** (v1242) بطلب صاحب التطبيق (واتساب): موديل واحد flash-lite-latest لكل المفاتيح، والاحتياطي في المفاتيح مش في تغيير الموديل. false = مفيش تبديل موديل */

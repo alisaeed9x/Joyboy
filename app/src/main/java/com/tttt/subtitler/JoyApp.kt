@@ -15,6 +15,11 @@ class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         inst = this
+        // (v2078 — طلب علي) شريط العنوان تحت (فوق شريطي الأدوات) كافتراضي — مرة واحدة بس؛ لو غيّرته بعدها من الإعدادات بيفضل زي ما اخترت
+        try {
+            val sp = getSharedPreferences(packageName + "_preferences", MODE_PRIVATE)
+            if (!sp.getBoolean("joy_addr_bottom_2078", false)) sp.edit().putString("address_bar_position", "bottom").putBoolean("joy_addr_bottom_2078", true).apply()
+        } catch (_: Throwable) {}
         try { com.jhaiian.clint.app.JoyHost.bar = { a -> JoyboyBrowserBar.build(a) }; com.jhaiian.clint.app.JoyHost.browserBar = { a, o -> JoyboyBrowserBar.buildBrowser(a, o) }
             com.jhaiian.clint.app.JoyHost.log = { m -> LogStore.add(m) }
             com.jhaiian.clint.app.JoyHost.pageExit = { a -> try { a.overridePendingTransition(R.anim.page_in_left, R.anim.page_out) } catch (_: Throwable) {} }   // (v2039)
