@@ -489,7 +489,9 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         val wv = tabManager.activeTab?.webView
         try { wv?.clearFormData(); wv?.clearCache(true); wv?.clearHistory() } catch (_: Throwable) {}
         com.jhaiian.clint.app.JoyHost.panic(this, wv)
-        Handler(Looper.getMainLooper()).postDelayed({ try { com.jhaiian.clint.app.JoyHost.panicWipe(this) } catch (_: Throwable) {} }, 3000L)
+        // (v2073) الجلسة المحفوظة لازم تتكتب من جديد على طول (جوجل بس) — كانت بتفضل فيها الصفحة القديمة فالموقع يرجع لما تفتح البرنامج تاني
+        try { tabManager.activeTab?.pendingUrl = "https://www.google.com"; saveTabs(blocking = true) } catch (_: Throwable) {}
+        Handler(Looper.getMainLooper()).postDelayed({ try { com.jhaiian.clint.app.JoyHost.panicWipe(this) } catch (_: Throwable) {}; try { saveTabs(blocking = true) } catch (_: Throwable) {} }, 3000L)
     }
 
     /** (v1944) أوامر شريط المتصفح السفلي (Joyboy) */
