@@ -219,6 +219,18 @@ object NetLog {
 
     fun recentEvents(n: Int): List<Ev> = synchronized(lock) { events.toList().takeLast(n).reversed() }
 
+    /** (v2086) 🚨: أسماء المواقع (صفحات/فيديوهات) في اتصالات الجلسة بتتبدّل بـ«فيديو مخفي» — الأعداد بتفضل */
+    fun redactSince(since: Long) {
+        synchronized(lock) {
+            for (mm in days.values) for (s in mm.values) if (s.last >= since) { val n = s.hosts.values.sum(); s.hosts.clear(); if (n > 0) s.hosts["فيديو مخفي"] = n }
+            val keep = events.map { if (it.t >= since) Ev(it.t, "فيديو مخفي", it.who) else it }
+            events.clear(); events.addAll(keep)
+            lastWebHost = ""
+            dirty = true
+        }
+        try { save() } catch (_: Throwable) {}
+    }
+
     fun clear() {
         synchronized(lock) { days.clear(); events.clear(); recent.clear(); dirty = true }
         try { save() } catch (_: Throwable) {}

@@ -52,6 +52,16 @@ object DlHistory {
     }
 
     fun remove(ctx: Context, key: String) { synchronized(lock) { write(ctx, read(ctx).filter { it.key != key }) } }
+    /** (v2086) 🚨: امسح تحميلات الجلسة (من since) من السجل + الملفات نفسها لو متحمّلة */
+    fun wipeSince(ctx: Context, since: Long) {
+        synchronized(lock) {
+            val l = read(ctx)
+            val hit = l.filter { it.ts >= since }
+            if (hit.isEmpty()) return
+            for (r in hit) deleteFile(ctx, r)
+            write(ctx, l.filter { it.ts < since })
+        }
+    }
     fun clear(ctx: Context) { synchronized(lock) { write(ctx, emptyList()) } }
     /** الفايل لسه موجود؟ (مسار مباشر أو content uri بيتفتح) */
     fun exists(ctx: Context, r: DlRec): Boolean = try {

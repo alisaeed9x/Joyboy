@@ -394,6 +394,7 @@ object JoyHost {
     /** (v2056) مسح الطوارئ لوحده: سجل البحث + «الأخيرة» في الهوم + فيديوهات الميديا والسجل. بيتنده تاني بعد ثواني عشان أي حاجة اتسجّلت متأخر */
     fun panicWipe(act: Activity) {
         try { val app = act.applicationContext; Thread { try { com.jhaiian.clint.history.SearchHistoryManager.deleteSince(app, sessionStartMs) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() } catch (_: Throwable) {}
+        try { com.jhaiian.clint.downloads.ClintDownloadManager.wipeSince(act.applicationContext, sessionStartMs) } catch (_: Throwable) {}   // (v2086) تحميلات الجلسة + ملفاتها
         try { onPanic?.invoke(act) } catch (_: Throwable) {}
     }
 }

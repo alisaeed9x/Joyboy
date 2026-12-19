@@ -14,6 +14,7 @@ object VidStats {
         val days = HashMap<String, Long>()   // yyyy-MM-dd ← ثواني
         val vids = HashMap<String, Long>()   // مفتاح الفيديو ← ثواني
         val titles = HashMap<String, String>()
+        val seen = HashMap<String, Long>()   // (v2086) مفتاح الفيديو ← آخر مرة اتشاف (عشان 🚨 تمسح فيديوهات الجلسة)
     }
 
     private var loaded = false
@@ -72,7 +73,9 @@ object VidStats {
         val d = JSONObject(); for ((k, v) in st.days) d.put(k, v)
         val v = JSONObject(); for ((k, s) in st.vids) v.put(k, s)
         val t = JSONObject(); for ((k, s) in st.titles) t.put(k, s)
-        return o.put("days", d).put("vids", v).put("titles", t).toString()
+        o.put("days", d).put("vids", v).put("titles", t)
+        if (st.seen.isNotEmpty()) { val sn = JSONObject(); for ((k, s) in st.seen) sn.put(k, s); o.put("seen", sn) }
+        return o.toString()
     }
 
     fun fromJson(txt: String, st: Store) {
@@ -80,6 +83,7 @@ object VidStats {
         val d = o.optJSONObject("days"); if (d != null) for (k in d.keys()) st.days[k] = d.optLong(k)
         val v = o.optJSONObject("vids"); if (v != null) for (k in v.keys()) st.vids[k] = v.optLong(k)
         val t = o.optJSONObject("titles"); if (t != null) for (k in t.keys()) st.titles[k] = t.optString(k)
+        val sn = o.optJSONObject("seen"); if (sn != null) for (k in sn.keys()) st.seen[k] = sn.optLong(k)
     }
 
     @Synchronized private fun load(ctx: Context) {
@@ -92,6 +96,16 @@ object VidStats {
         if (sec <= 0) return
         load(ctx)
         addSec(st, dayKey(Calendar.getInstance()), key, title, sec)
+        st.seen[key] = System.currentTimeMillis()
+        try { file(ctx).writeText(toJson(st), Charsets.UTF_8) } catch (e: Throwable) { LogStore.err("VidStats:save", e) }
+    }
+
+    /** (v2086) 🚨: امسح فيديوهات الجلسة (من since) من الإحصائيات — العنوان والمفتاح؛ مجاميع الأيام بتفضل أرقام بس */
+    @Synchronized fun wipeSince(ctx: Context, since: Long) {
+        load(ctx)
+        val ks = st.seen.filter { it.value >= since }.keys.toList()
+        if (ks.isEmpty()) return
+        for (k in ks) { st.vids.remove(k); st.titles.remove(k); st.seen.remove(k) }
         try { file(ctx).writeText(toJson(st), Charsets.UTF_8) } catch (e: Throwable) { LogStore.err("VidStats:save", e) }
     }
 

@@ -1074,6 +1074,12 @@ object ClintDownloadManager {
         }
     }
 
+    /** (v2086) 🚨: امسح تحميلات الجلسة (من since) من القايمة وقاعدة البيانات مع ملفاتها */
+    fun wipeSince(context: Context, since: Long) {
+        val hit = downloadsFlow.value.filter { (if (it.startedAt > 0L) it.startedAt else it.queueOrder) >= since }
+        for (d in hit) { try { remove(context, d.id, deleteFile = true) } catch (_: Throwable) {} }
+    }
+
     fun clearCompleted() {
         var cleared: List<DownloadItem> = emptyList()
         _downloads.update { list ->

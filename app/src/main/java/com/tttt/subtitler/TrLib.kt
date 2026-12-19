@@ -106,6 +106,24 @@ object TrLib {
         } catch (e: Throwable) { LogStore.err("TrLib:ov", e) }
     }
 
+    /** (v2086) 🚨: امسح بيانات ترجمة فيديوهات الجلسة (من since): الاسم/الإعدادات + تقدّم الأسطر. لازم يتنادى قبل مسح آخر المشغّلة */
+    fun wipeSince(c: Context, since: Long) {
+        try {
+            val ids = HashSet<String>()
+            try { for (r in Recents.parse(File(c.filesDir, "recent.json").readText())) if (r.ts >= since) ids.add(r.id) } catch (_: Exception) {}
+            synchronized(lock) {
+                val m = load(c)
+                for (x in m.values) if (x.ts >= since) ids.add(x.id)
+                for (id in ids) {
+                    m.remove(id)
+                    try { progressFile(c, id).delete() } catch (_: Throwable) {}
+                    try { File(File(c.filesDir, "progress"), Store.keyFor(id) + ".json.bad").delete() } catch (_: Throwable) {}
+                }
+                if (ids.isNotEmpty()) flush(c)
+            }
+        } catch (e: Throwable) { LogStore.err("TrLib:wipeSince", e) }
+    }
+
     fun forget(c: Context, id: String) {
         try { synchronized(lock) { if (load(c).remove(id) != null) flush(c) } } catch (_: Throwable) {}
     }
