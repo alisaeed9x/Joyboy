@@ -330,6 +330,31 @@ object NetLedger {
     /** يوم بيوم (الأحدث أول) */
     fun perDay(days: Int): List<Row> = rows("day", days).sortedByDescending { it.name }
 
+    const val HIDDEN_PREFIX = "🚫"
+    private const val HIDDEN_VID = "🚫 فيديو من الصفحة المخفية"
+    private const val HIDDEN_PAGE = "🚫 صفحة مخفية"
+    private const val HIDDEN_FILE = "🚫 ملف محذوف"
+
+    /** (v2085) 🚨 الطوارئ: الأرقام بتفضل (الإجمالي والواي فاي/الداتا)، بس أسماء وروابط فيديوهات/صفحات/ملفات الجلسة (من since) بتتبدّل باسم عام ومن غير رابط — فمفيش اسم ولا حاجة تتفتح */
+    fun redactSince(since: Long) {
+        synchronized(lock) {
+            val out = HashMap<String, Rec>()
+            for ((k, r) in recs) {
+                val hit = (r.kind == "vid" || r.kind == "page" || r.kind == "file") && r.last >= since
+                if (!hit) { out[k] = r; continue }
+                val nn = when (r.kind) { "vid" -> HIDDEN_VID; "page" -> HIDDEN_PAGE; else -> HIDDEN_FILE }
+                val t = out.getOrPut(r.kind + "|" + r.day + "|" + nn) { Rec(r.kind, nn, r.day) }
+                for (i in 0..2) { t.dn[i] += r.dn[i]; t.up[i] += r.up[i] }
+                if (t.first == 0L || (r.first in 1 until t.first)) t.first = r.first
+                if (r.last > t.last) t.last = r.last
+            }
+            recs.clear(); recs.putAll(out)
+            synchronized(videos) { videos.clear() }
+            dirty = true
+        }
+        try { save() } catch (_: Throwable) {}
+    }
+
     fun clear() {
         synchronized(lock) { recs.clear(); dirty = true }
         try { save() } catch (_: Throwable) {}

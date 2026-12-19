@@ -358,6 +358,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
 
     // ===================== فتح العنصر (زي ما كان) =====================
     private fun openItem(kind: String, r: NetLedger.Row) {
+        if (r.name.startsWith(NetLedger.HIDDEN_PREFIX)) { Notice.show(act, "ده اتحذف من السجل", 2200L); return }
         if (r.ref.isBlank()) { Notice.show(act, "مفيش مرجع محفوظ للعنصر ده (استهلاك قديم قبل الإصدار ده)", 2800L); return }
         try {
             when (kind) {

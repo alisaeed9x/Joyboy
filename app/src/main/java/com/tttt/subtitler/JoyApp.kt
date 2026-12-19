@@ -66,10 +66,11 @@ class JoyApp : Application() {
                 val app = a.applicationContext
                 val since = h.sessionStartMs   // (v2072) الجلسة دي بس: من ساعة ما دخلت البرنامج
                 Thread {
-                    try { PlayTarget.wipeWatchHistorySince(app, since) } catch (e: Throwable) { LogStore.err("panic:watch", e) }   // آخر المشغّلة + سجل المشاهدة + يوتيوب + فيديوهات الموقع المصطادة (وصورها) اللي اتسجّلت في الجلسة
+                    try { PlayTarget.wipeWatchHistorySince(app, since) } catch (e: Throwable) { LogStore.err("panic:watch", e) }
+                    try { NetLedger.redactSince(since) } catch (e: Throwable) { LogStore.err("panic:net", e) }   // (v2085) سجل الاستهلاك: أسماء الفيديوهات/الصفحات/الملفات تتبدّل باسم عام   // آخر المشغّلة + سجل المشاهدة + يوتيوب + فيديوهات الموقع المصطادة (وصورها) اللي اتسجّلت في الجلسة
                     try { BrowserStore.clearHistorySince(app, since) } catch (e: Throwable) { LogStore.err("panic:brHist", e) }
                     try { LogArchive.deleteSince(app, since) } catch (e: Throwable) { LogStore.err("panic:logs", e) }   // (v2059) سجل اللوجات (تشغيلات الفيديوهات) بتاع الجلسة دي
-                    try { Thread.sleep(1500L); PlayTarget.wipeWatchHistorySince(app, since); LogArchive.deleteSince(app, since); HistBackup.force(app) } catch (e: Throwable) { LogStore.err("panic:backup", e) }   // تشغيلة المشغّل المقفول بتتحفظ متأخر   // (v2059) تشغيلة المشغّل المقفول بتتحفظ متأخر؛ والنسخة الاحتياطية بتتكتب من الفاضي
+                    try { Thread.sleep(1500L); PlayTarget.wipeWatchHistorySince(app, since); NetLedger.redactSince(since); LogArchive.deleteSince(app, since); HistBackup.force(app) } catch (e: Throwable) { LogStore.err("panic:backup", e) }   // تشغيلة المشغّل المقفول بتتحفظ متأخر   // (v2059) تشغيلة المشغّل المقفول بتتحفظ متأخر؛ والنسخة الاحتياطية بتتكتب من الفاضي
                 }.also { it.isDaemon = true }.start()
             }
         } catch (t: Throwable) { LogStore.err("clintTheme", t) }
