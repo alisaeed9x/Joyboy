@@ -86,6 +86,7 @@ com/tttt/subtitler/EngGroqApi.kt
 com/tttt/subtitler/EngGroqPlug.kt
 com/tttt/subtitler/EngGtransApi.kt
 com/tttt/subtitler/EngGtransPlug.kt
+com/tttt/subtitler/EngArasr.kt
 com/tttt/subtitler/EngSenseVoice.kt
 com/tttt/subtitler/EngineApi.kt
 com/tttt/subtitler/EngineBackend.kt

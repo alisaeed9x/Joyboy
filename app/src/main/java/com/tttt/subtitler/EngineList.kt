@@ -7,11 +7,12 @@ package com.tttt.subtitler
 object EngineList {
     /** كل المحركات المركّبة */
     val BASE: List<EnginePlug> by lazy {   // (v1543) كل محرك بيتهيأ لوحده جوه صيد: محرك ميت مايوقفش الباقي ولا فتح البرنامج
-        val l = ArrayList<EnginePlug>(6)
+        val l = ArrayList<EnginePlug>(7)
         try { l.add(GemPlug) } catch (_: Throwable) {}
         try { l.add(GroqPlug) } catch (_: Throwable) {}
         try { l.add(FrameTextPlug) } catch (_: Throwable) {}   // (v1761) قراءة الهاردسب بـ ML Kit (بديل OCR) — ترجمتها عبر TrRouter
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
+        try { if (ArasrPlug.available()) l.add(ArasrPlug) } catch (_: Throwable) {}   // (v2103) تفريغ عربي بلهجات على الجهاز: Drone مصري + Whisper-small لهجات، بيتنزّلوا من المركز
         try { if (SysAsrPlug.available()) l.add(SysAsrPlug) } catch (_: Throwable) {}   // (v2067) تعرّف النظام: خدمة التعرّف المدمجة في أندرويد 13+، مجاني من غير مفتاح
         try { l.add(GtransPlug) } catch (_: Throwable) {}
         l

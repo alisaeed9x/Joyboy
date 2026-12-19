@@ -262,6 +262,73 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_SvLib_nRun(
     return env->NewStringUTF(out.c_str());
 }
 
+// ═══════════════════ (v2103) محرك التفريغ العربي (ArLib): نفس الجسر ونفس المكتبات المنزّلة، بإعداد transducer/whisper ═══════════════════
+// kind: 1 = NeMo transducer (m1 encoder · m2 decoder · m3 joiner — موديل Drone) · 2 = Whisper (m1 encoder · m2 decoder). التشغيل/التحرير/التقدم/الخطأ بنفس دوال SvLib.
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_ArLib_nLoad(
+        JNIEnv *env, jclass, jstring libDir, jint kind, jstring m1, jstring m2, jstring m3, jstring tokens, jstring vadPath, jstring lang, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    auto grab = [&](jstring js) -> std::string {
+        if (!js) return std::string();
+        const char *c = env->GetStringUTFChars(js, nullptr);
+        std::string r = c ? c : "";
+        if (c) env->ReleaseStringUTFChars(js, c);
+        return r;
+    };
+    std::string dir = grab(libDir), p1 = grab(m1), p2 = grab(m2), p3 = grab(m3), tp = grab(tokens), vp = grab(vadPath), lp = grab(lang);
+    if (!loadApi(dir)) { LOGI("loadApi failed: %s", g_err.c_str()); return 0; }
+
+    SherpaOnnxOfflineRecognizerConfig rc;
+    memset(&rc, 0, sizeof(rc));
+    rc.feat_config.sample_rate = 16000;
+    rc.feat_config.feature_dim = 80;
+    rc.model_config.tokens = tp.c_str();
+    rc.model_config.num_threads = threads > 0 ? threads : 2;
+    rc.model_config.provider = "cpu";
+    if (kind == 1) {
+        rc.model_config.transducer.encoder = p1.c_str();
+        rc.model_config.transducer.decoder = p2.c_str();
+        rc.model_config.transducer.joiner = p3.c_str();
+        rc.model_config.model_type = "nemo_transducer";
+    } else if (kind == 2) {
+        rc.model_config.whisper.encoder = p1.c_str();
+        rc.model_config.whisper.decoder = p2.c_str();
+        rc.model_config.whisper.language = lp.empty() ? "ar" : lp.c_str();
+        rc.model_config.whisper.task = "transcribe";
+        rc.model_config.whisper.tail_paddings = -1;
+    } else {
+        g_err = "نوع موديل غير معروف";
+        return 0;
+    }
+    rc.decoding_method = "greedy_search";
+    const SherpaOnnxOfflineRecognizer *rec = pCreateRec(&rc);
+    if (!rec) { g_err = "إنشاء المتعرّف فشل (موديل تالف أو رام ناقصة أو مكتبة قديمة)"; return 0; }
+
+    const SherpaOnnxVoiceActivityDetector *vad = nullptr;
+    if (!vp.empty()) {
+        SherpaOnnxVadModelConfig vc;
+        memset(&vc, 0, sizeof(vc));
+        vc.silero_vad.model = vp.c_str();
+        vc.silero_vad.threshold = 0.5f;
+        vc.silero_vad.min_silence_duration = 0.5f;
+        vc.silero_vad.min_speech_duration = 0.25f;
+        vc.silero_vad.window_size = 512;
+        vc.silero_vad.max_speech_duration = 20.0f;
+        vc.sample_rate = 16000;
+        vc.num_threads = 1;
+        vc.provider = "cpu";
+        vad = pCreateVad(&vc, 30.0f);
+        if (!vad) LOGI("VAD create failed — شغال من غير تقطيع صمتي");
+    }
+    SvCtx *c = new SvCtx();
+    c->rec = rec; c->vad = vad;
+    LOGI("ArLib loaded kind=%d (vad=%d)", (int) kind, vad ? 1 : 0);
+    return (jlong) (intptr_t) c;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_ArLib_nFree(JNIEnv *env, jclass k, jlong h) { Java_com_tttt_subtitler_SvLib_nFree(env, k, h); }
+extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_ArLib_nRun(JNIEnv *env, jclass k, jlong h, jfloatArray pcm) { return Java_com_tttt_subtitler_SvLib_nRun(env, k, h, pcm); }
+extern "C" JNIEXPORT jint JNICALL Java_com_tttt_subtitler_ArLib_nProgress(JNIEnv *env, jclass k) { return Java_com_tttt_subtitler_SvLib_nProgress(env, k); }
+extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_ArLib_nLastErr(JNIEnv *env, jclass k) { return Java_com_tttt_subtitler_SvLib_nLastErr(env, k); }
+
 // ── (v1585 — فويس علي) كشف اللغة: whisper-tiny عبر SpokenLanguageIdentification من نفس المكتبة ──
 extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_LidLib_nLoad(
         JNIEnv *env, jclass, jstring libDir, jstring encoder, jstring decoder, jint threads) {
