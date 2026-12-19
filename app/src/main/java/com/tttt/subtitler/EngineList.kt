@@ -14,7 +14,6 @@ object EngineList {
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
         try { if (SysAsrPlug.available()) l.add(SysAsrPlug) } catch (_: Throwable) {}   // (v2067) تعرّف النظام: خدمة التعرّف المدمجة في أندرويد 13+، مجاني من غير مفتاح
         try { l.add(GtransPlug) } catch (_: Throwable) {}
-        try { l.add(YtPlug) } catch (_: Throwable) {}   // (v2069) محرك اليوتيوب: بيبعت رابط الفيديو لجوجل — بيظهر لما فيديو يوتيوب يكون مفتوح   // (v1904) جي ترانس: تفريغ بموديل التفريغ المخصوص + ترجمة بسياق
         l
     }
     /** المحرك التجريبي مخفي: بيظهر بس لما dev_engines = 1 */
@@ -22,5 +21,5 @@ object EngineList {
 
     /** (v2032 — طلب علي) جي ترانس بيشتغل على قايمة مفاتيح جيميناي نفسها: نفس الـAPI ونفس الهيدر ونفس الكوتة.
      *  الحقن هنا (مش جوه ملف المحرك) عشان بوابة فصل المحركات تفضل شغالة: Eng*.kt مايذكرش محرك تاني. */
-    init { try { KeysSource.put("gtrans", GemPlug.keys); KeysSource.put("ytgem", GemPlug.keys) } catch (_: Throwable) {} }
+    init { try { KeysSource.put("gtrans", GemPlug.keys) } catch (_: Throwable) {} }
 }
