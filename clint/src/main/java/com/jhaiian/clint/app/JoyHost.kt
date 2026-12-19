@@ -432,7 +432,7 @@ object JoyHost {
             val am = act.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return
             val mine = act.taskId
             for (t in am.appTasks) {
-                val id = try { t.taskInfo.id } catch (_: Throwable) { -1 }
+                val id = try { t.taskInfo?.id ?: -1 } catch (_: Throwable) { -1 }
                 if (id != -1 && id != mine) { try { t.finishAndRemoveTask() } catch (_: Throwable) {} }
             }
         } catch (_: Throwable) {}

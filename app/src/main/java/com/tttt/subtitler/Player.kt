@@ -2227,6 +2227,8 @@ open class PlayerActivity : Activity(), Host {
     /** (v134) عدد الجودات المتاحة للفيديو: يوتيوب (قايمة الجودات) أو مسارات HLS/DASH بارتفاعات مختلفة */
     private fun qualCount(): Int {
         if (qOpts.size > 1) return qOpts.size
+        val altN = ((intent?.getStringArrayExtra("alts")?.size) ?: 0) / 3   // (v2096) جودات الفيديو الملقوط من المتصفح: كانت مش بتتعدّ فالزرار يبان «جودة واحدة» أحمر ومخفي
+        if (altN > 1) return altN
         return try {
             val hs = HashSet<Int>()
             for (g in (player.exo()?.currentTracks?.groups ?: emptyList<androidx.media3.common.Tracks.Group>())) if (g.type == androidx.media3.common.C.TRACK_TYPE_VIDEO)
@@ -7055,7 +7057,7 @@ open class PlayerActivity : Activity(), Host {
             }
             if (qOpts.size > 1) {
                 for ((qi, o) in qOpts.withIndex()) gQ.addView(pd((if (qi == qCur) "✓ " else "") + o.label) { switchYt(qi) })
-            } else {
+            } else if (gQ.childCount == 0) {   // (v2096) لو جودات المتصفح ظاهرة مانكرّرش مسارات المشغّل جنبها
                 val tg = ArrayList<Triple<Int, androidx.media3.common.Tracks.Group, Int>>()
                 for (g in (player.exo()?.currentTracks?.groups ?: emptyList<androidx.media3.common.Tracks.Group>())) if (g.type == androidx.media3.common.C.TRACK_TYPE_VIDEO)
                     for (ti in 0 until g.length) if (g.isTrackSupported(ti)) tg.add(Triple(g.getTrackFormat(ti).height, g, ti))
