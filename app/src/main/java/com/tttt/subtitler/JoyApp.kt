@@ -61,6 +61,7 @@ class JoyApp : Application() {
                 try { NavAnim.set(2, 7); a.startActivity(TabNav.main(a, "settings")); NavAnim.peek(a) } catch (t: Throwable) { LogStore.err("browser:openSettings", t); throw t }
             }
             h.glassSource = { _, _, _ -> null }   // (v1976) البلور اتشال من كبسولتي المتصفح (null = الصفحة زي ما هي)
+            try { h.loadSessionAnchor(this) } catch (_: Throwable) {}   // (v2094) مرساة الجلسة بتفضل بعد إعادة تشغيل التطبيق
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerActivity.panicClose() } catch (_: Throwable) {}
                 val app = a.applicationContext

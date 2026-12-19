@@ -291,10 +291,40 @@ object JoyHost {
         fun openSettings()
     }
 
-    /** (v2072) بداية الجلسة = وقت تشغيل العملية (من ساعة ما دخلت البرنامج). 🚨 الطوارئ بتمسح اللي اتسجّل بعده بس */
-    @JvmField val sessionStartMs: Long = try {
+    /** (v2094) بداية الجلسة اللي الطوارئ 🚨 بيمسح منها = آخر مرة اتدوس فيها الأحمر (متخزّنة على القرص). قبل كده كانت وقت تشغيل العملية فقط، فأي فيديو اتشاف قبل إعادة تشغيل التطبيق (تحديث/قفل) كان بيفضل بعد الأحمر. أول مرة بتبدأ من وقت تشغيل العملية */
+    @Volatile @JvmField var sessionStartMs: Long = try {
         System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime())
     } catch (_: Throwable) { System.currentTimeMillis() }
+
+    private const val ANCHOR_PREFS = "joy_panic_anchor"
+    /** (v2094) بيتنده من JoyApp أول ما التطبيق يشتغل: بيرجّع المرساة المحفوظة (لو أقدم من العملية الحالية) */
+    fun loadSessionAnchor(ctx: android.content.Context) {
+        try {
+            val sp = ctx.applicationContext.getSharedPreferences(ANCHOR_PREFS, android.content.Context.MODE_PRIVATE)
+            val saved = sp.getLong("since", 0L)
+            if (saved in 1L until sessionStartMs) sessionStartMs = saved
+            else if (saved <= 0L) sp.edit().putLong("since", sessionStartMs).apply()
+        } catch (_: Throwable) {}
+    }
+    /** (v2094) بعد ما مسحات الطوارئ تخلص: المرساة الجديدة = لحظة الضغط */
+    private fun commitSessionAnchor(ctx: android.content.Context, ms: Long) {
+        try {
+            sessionStartMs = ms
+            ctx.applicationContext.getSharedPreferences(ANCHOR_PREFS, android.content.Context.MODE_PRIVATE).edit().putLong("since", ms).apply()
+        } catch (_: Throwable) {}
+    }
+    /** (v2094) آخر عمليات البحث اللي جوجل بيحفظها جوه صفحته (تخزين الموقع) مش في سجل كلينت — بنمسح تخزين مواقع جوجل بس */
+    private fun clearGoogleWebData(webView: android.webkit.WebView?) {
+        val ws = try { android.webkit.WebStorage.getInstance() } catch (_: Throwable) { return }
+        val origins = LinkedHashSet<String>()
+        origins.add("https://www.google.com"); origins.add("https://google.com")
+        try {
+            val u = android.net.Uri.parse(webView?.url ?: "")
+            val host = u.host ?: ""
+            if (host.contains("google.")) origins.add((u.scheme ?: "https") + "://" + host)
+        } catch (_: Throwable) {}
+        for (o in origins) { try { ws.deleteOrigin(o) } catch (_: Throwable) {} }
+    }
 
     /** (v2072) بيفتح شاشة إعدادات المتصفح الجديدة جوه Joyboy (بيتسجّل من JoyApp) */
     @JvmField var openAppSettings: ((Activity) -> Unit)? = null
@@ -385,6 +415,9 @@ object JoyHost {
 
     /** زرار الطوارئ: وقّف أي ميديا في الصفحة، ارجع لجوجل، وبلّغ Joyboy */
     fun panic(act: Activity, webView: android.webkit.WebView?) {
+        val pressMs = System.currentTimeMillis()
+        try { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ commitSessionAnchor(act, pressMs) }, 7000L) } catch (_: Throwable) {}   // (v2094) المسحات المتأخرة (+1.5ث/+3ث) لسه بتستخدم المرساة القديمة، وبعدها المرساة تتحرّك للحظة الضغط
+        try { clearGoogleWebData(webView) } catch (_: Throwable) {}
         panicHost = try { android.net.Uri.parse(webView?.url ?: "").host ?: "" } catch (_: Throwable) { "" }
         try { webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
         try { if (webView is com.jhaiian.clint.browser.webview.ClintWebView) webView.loadUrlReplacingHistory("https://www.google.com") else webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}   // (v2062) جوجل يبقى أول وآخر صفحة في السجل: الرجوع مايرجّعش للموقع القديم
@@ -393,6 +426,7 @@ object JoyHost {
 
     /** (v2056) مسح الطوارئ لوحده: سجل البحث + «الأخيرة» في الهوم + فيديوهات الميديا والسجل. بيتنده تاني بعد ثواني عشان أي حاجة اتسجّلت متأخر */
     fun panicWipe(act: Activity) {
+        try { clearGoogleWebData(null) } catch (_: Throwable) {}   // (v2094)
         try { val app = act.applicationContext; Thread { try { com.jhaiian.clint.history.SearchHistoryManager.deleteSince(app, sessionStartMs) } catch (_: Throwable) {} }.also { it.isDaemon = true }.start() } catch (_: Throwable) {}
         try { com.jhaiian.clint.downloads.ClintDownloadManager.wipeSince(act.applicationContext, sessionStartMs) } catch (_: Throwable) {}   // (v2086) تحميلات الجلسة + ملفاتها
         try { onPanic?.invoke(act) } catch (_: Throwable) {}
