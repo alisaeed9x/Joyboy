@@ -224,6 +224,7 @@ object MtYt {
         val hls0 = try { fi.hlsManifestUrl } catch (_: Throwable) { null }
         if (live && !hls0.isNullOrEmpty()) return Got(hls0, null, ua, title, "", "MeeTube·Live", live = true)
         val (qs, _) = build(fi, maxH)
+        try { for (q in qs) { NetCache.bindStable(q.url, stableKey(id, q.url)); q.audio?.takeIf { it.isNotEmpty() }?.let { a -> NetCache.bindStable(a, stableKey(id, a)) } } } catch (_: Throwable) {}   // (v2100) كل الجودات (مش الأعلى بس): تبديل الجودة كان بيكتب الكاش بمفتاح اللينك وبيضيع بعد القفل
         val top = if (DeviceUi.realTvCached) TvQ.pickFrom(qs.map { it.h }).let { h -> qs.firstOrNull { it.h == h } ?: qs.firstOrNull() } else qs.firstOrNull()   // (v1163)
         if (top != null) {
             val g = Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube", live)
@@ -238,7 +239,7 @@ object MtYt {
     /** (v2099) مفتاح كاش ثابت لملف يوتيوب: الفيديو + itag (+ xtags لمسارات الصوت المتعددة) — مش اللينك */
     private fun stableKey(id: String, url: String): String {
         val u = android.net.Uri.parse(url)
-        return "yt:" + id + ":" + (u.getQueryParameter("itag") ?: "x") + ":" + (u.getQueryParameter("xtags") ?: "")
+        return "yt:" + id + ":" + (u.getQueryParameter("itag") ?: "x") + ":" + (u.getQueryParameter("xtags") ?: "") + ":" + (u.getQueryParameter("clen") ?: "")   // (v2100) + الحجم: نفس الـitag من عميل تاني ممكن يبقى ملف مختلف — ماينفعش يتخلط في كاش واحد
     }
     private fun bindKeys(id: String, g: Got) {
         if (g.live) return
@@ -260,9 +261,19 @@ object MtYt {
         val ctx = app ?: return null
         val s = offPrefs()?.getString(id, null) ?: return null
         val o = JSONObject(s)
-        val g = Got(o.getString("u"), o.optString("a").ifEmpty { null }, o.optString("ua"), o.optString("ti"), o.optString("q"), "MeeTube·Cache")
-        bindKeys(id, g)
-        if (NetCache.cachedStable(ctx, stableKey(id, g.url)) >= 256L * 1024) g else null
+        val ql = o.optString("q")
+        val cands = ArrayList<Pair<String, String?>>()   // (فيديو، صوت)
+        cands.add(Pair(o.getString("u"), o.optString("a").ifEmpty { null }))
+        try { val qa = JSONArray(ql); for (i in 0 until qa.length()) { val q = qa.getJSONObject(i); val u = q.optString("u"); if (u.isNotEmpty() && cands.none { c -> c.first == u }) cands.add(Pair(u, q.optString("a").ifEmpty { null })) } } catch (_: Throwable) {}
+        var best: Pair<String, String?>? = null; var bestN = 0L
+        for (c in cands) {   // (v2100) أي جودة اتحمّل منها جزء — مش الأعلى بس
+            val k = stableKey(id, c.first)
+            NetCache.bindStable(c.first, k)
+            c.second?.let { a -> NetCache.bindStable(a, stableKey(id, a)) }
+            val n = NetCache.cachedStable(ctx, k)
+            if (n >= 256L * 1024 && n > bestN) { best = c; bestN = n }
+        }
+        best?.let { c -> Got(c.first, c.second, o.optString("ua"), o.optString("ti"), ql, "MeeTube·Cache") }
     } catch (_: Throwable) { null }
     /** (v2099) الطوارئ: مسح النسخ المحفوظة (روابط/عناوين الفيديوهات) */
     fun wipeOffline() { try { offPrefs()?.edit()?.clear()?.apply() } catch (_: Throwable) {} }
