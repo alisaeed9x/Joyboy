@@ -1,0 +1,126 @@
+# سجل ملفات البيانات — الصيغة: الاسم | الحالة | ملاحظة
+# WIPED = الزرار الأحمر بيمسحه · NOT_VIDEO = مفيهوش أثر فيديو · GENERIC = لاحقة · TODO = ممكن فيه أثر ولسه ما اتأكدناش/ما اتمسحش
+.bin | GENERIC | لاحقة — راجع الاستخدام
+.db | GENERIC | لاحقة — راجع الاستخدام
+.dlstate.json | GENERIC | لاحقة — راجع الاستخدام
+.json | GENERIC | لاحقة — راجع الاستخدام
+.prompt.txt | GENERIC | لاحقة — راجع الاستخدام
+.report.txt | GENERIC | لاحقة — راجع الاستخدام
+.txt | GENERIC | لاحقة — راجع الاستخدام
+/pack.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+01_log_current_session.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+02_log_previous_session.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+03_log_older_session.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+03_log_this_video_run.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+11_original.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+21_translation.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+30_side_by_side.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+31_translation_by_batch.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+ad_hosts.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+additional_websites.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+additional_websites.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+analyze_chars.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+av_cache.json | TODO | يوتيوب
+batches.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+bg_queue.json | TODO | طابور ترجمة
+bookmarks_backup.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+br_bookmarks.json | TODO | مفضلة (قرّر)
+br_history.json | WIPED | BrowserStore.clearHistorySince
+br_priv_session.bin | TODO | جلسة خاصة
+br_privacy.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+br_tabs.json | WIPED | saveTabs بعد الطوارئ (جوجل بس)
+clint-download-log.txt | TODO | لوج التحميل
+clint_bookmarks.db | TODO | مفضلة (قرّر)
+clint_downloads.db | WIPED | ClintDownloadManager.wipeSince (+الملفات)
+clint_profiles.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+clint_search_history.db | WIPED | SearchHistoryManager.deleteSince
+clint_shortcut_tabs.db | TODO | تابات الاختصارات
+clint_shortcuts.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+clint_site_permissions.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+clint_tabs.db | WIPED | panicSession يقفل كل التابات + TabSessionManager.deleteClosedSinceAsync
+clip_history.json | TODO | تاريخ مقاطع
+ctx.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+dl_history.json | WIPED | DlHistory.wipeSince (+الملف)
+engine.dat | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+ft_history.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+hidden_audio.txt | TODO | قايمة صوتيات
+hidden_videos.txt | TODO | قايمة فيديوهات المكتبة
+hidebox_map.txt | TODO | صندوق الإخفاء
+hist_backup.json | WIPED | HistBackup.force
+home_tiles.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+i18n_en.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+index.json | WIPED | LogArchive.deleteSince
+info.json | TODO | صور التحميلات
+irdb_sat.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+irdb_tv.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+irdb_tv_mi.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+joyboy-crash.txt | TODO | لوج كراش
+joyboy-hist.json | TODO | نسخة سجل
+joyboy-presets.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+known_audio.txt | TODO | قايمة صوتيات
+known_videos.txt | TODO | قايمة فيديوهات المكتبة
+last_crash.txt | TODO | لوج كراش
+last_crash_seen.txt | TODO | لوج كراش
+lib_cache_videos.json | TODO | كاش مكتبة الفيديو
+manifest.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+manual_filter_rules.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+models.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+netledger.json | WIPED | NetLedger.redactSince
+netlog.json | WIPED | NetLog.redactSince
+new_audio.txt | TODO | قايمة صوتيات
+new_videos.txt | TODO | قايمة فيديوهات المكتبة
+pack.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prev2_log.txt | TODO | لوج
+prev3_log.txt | TODO | لوج
+prev_log.txt | TODO | لوج
+prompts/_pack.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/analyze_chars.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/ctx.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/index.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/pronoun_fix.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/roster_base.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/roster_chars.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/roster_gloss.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/tpl_translate.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+prompts/xxx.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+pronoun_fix.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+quiver_guard.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+quiver_guard_engine.dat | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+quiver_guard_manifest.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+quiver_guard_manual_filter.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+recent.json | WIPED | TrLib.wipeSince
+roster_base.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+roster_chars.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+roster_gloss.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+saved_lines.json | TODO | جمل محفوظة من الفيديوهات
+seed_backup.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+sentences.txt | TODO | جمل
+session_log.txt | TODO | لوج الجلسة (روابط)
+settings_backup.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+settings_backup.prev.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+srs_deck.json | TODO | جمل من الفيديوهات
+srt_written.txt | TODO | ملفات ترجمة
+tasks_pending.json | TODO | مهام
+tokens.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+tpl_translate.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+translation_by_batch.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+trcache_v469.json | TODO | كاش الترجمة (نص الفيديو)
+trlib.json | WIPED | TrLib.wipeSince
+user_scripts.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+video_loops.json | TODO | مقاطع متكررة لفيديوهات
+video_marks.json | TODO | علامات على الفيديوهات
+wasm.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+watch_queue.json | TODO | طابور مشاهدة
+watch_stats.json | WIPED | VidStats.wipeSince
+web_videos.json | WIPED | PlayTarget.wipeWatchHistorySince → WebVideos.wipeSince
+website_blocker/engine.dat | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+website_blocker/manifest.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+website_blocker_categories.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+wordbook.json | TODO | كلمات من الفيديوهات
+yt_feed.json | TODO | فيد يوتيوب
+yt_history.json | TODO | سجل يوتيوب
+yt_home.json | TODO | يوتيوب
+yt_mt_home.json | TODO | يوتيوب
+yt_rss2.json | TODO | يوتيوب
+yt_rss_v.json | TODO | يوتيوب
+yt_snap_1.json | TODO | يوتيوب

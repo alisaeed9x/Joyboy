@@ -113,3 +113,6 @@
 - (v1744) سؤال نقطة البدء مالكه الوحيد سؤال الباب جوه `startTranslation` (دايالوج `trMainClick` المكرر اتشال). `tr_src` بيتسجّل بمصدره من `TrState.setSource(src, from)`. ممنوع طلبات شبكة تلقائية عند بناء صف الإعدادات (`KeyStatus` بيختبر بإجراء المستخدم بس). حارس OCR له أرضية `ocr_guard_floor` في Cfg — بعد تعطيل سابق التهيئة تبدأ بالوضع الآمن.
 
 - (v1759) OCR اتمسح بقرار علي (كود + واجهة + مكتبات ML Kit للتعرّف + النيتف). ML Kit Translate فاضل. أسماء OCR في dev-tests/deleted_features.txt ممنوع ترجع. مترجم التفريغ لكل محرك: `TrRouter.chosen(engId)` / `set(id, engId)` / `translate(..., eng)`.
+
+## 🚨 زرار الطوارئ الأحمر — قاعدة إلزامية (v2090)
+أي تعديل بيسجّل فيديو/رابط/اسم/صورة/ترجمة لازم يتطبّق عليه `docs/PANIC_RULES.md` (اقراه): تسجيل الملف في `dev-tests/panic_registry.txt` وتشغيل `bash dev-tests/check_panic_traces.sh`، وإن الطوارئ تمسح الأثر ده من كل مكان.
