@@ -1,8 +1,12 @@
 package com.tttt.subtitler
 
 import android.content.Context
+import androidx.media3.common.C
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
@@ -77,7 +81,7 @@ object NetCache {
             val d = File(ctx.cacheDir, DIR); d.mkdirs()
             SimpleCache(d, LeastRecentlyUsedCacheEvictor(MAX_BYTES), StandaloneDatabaseProvider(ctx.applicationContext)).also { cache = it }
         }
-        return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(upstream)
+        return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(YtChunkFactory(upstream))   // (v2098) يوتيوب: طلبات مقطّعة بدل طلب واحد مفتوح (يمنع السلو ستارت)
             .setCacheKeyFactory(androidx.media3.datasource.cache.CacheKeyFactory { spec -> aliasMap[spec.uri.toString()] ?: (spec.key ?: spec.uri.toString()) })
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
@@ -99,9 +103,88 @@ object NetCache {
 
     /** تحميل أعمق + باك-بفر 60ث: الرجوع في الأجزاء المتحملة (الخط الأزرق) بييجي من القرص فورًا من غير نت */
     fun loadControl(): DefaultLoadControl = DefaultLoadControl.Builder()
-        .setBufferDurationsMs(30_000, 120_000, 2_500, 5_000)
+        .setBufferDurationsMs(45_000, 180_000, 1_500, 3_000)   // (v2098) تحميل أعمق قدّام + بدء/استئناف أسرع بعد التقديم
         .setBackBuffer(60_000, false)
-        .setTargetBufferBytes(64 * 1024 * 1024)
+        .setTargetBufferBytes(96 * 1024 * 1024)
         .setPrioritizeTimeOverSizeThresholds(false)
         .build()
+}
+
+/**
+ * (v2098) يوتيوب (googlevideo/videoplayback) بيبطّأ أي طلب واحد مفتوح بعد أول ثواني («السلو ستارت»)، وكل تقديم في الفيديو بيبدأ طلب مفتوح جديد بنفس البطء.
+ * هنا بنكسر الطلب المفتوح لطلبات صغيرة بـRange (أول واحد 2MB وبعده 8MB) — كل طلب بيجي بسرعة كاملة، فالتحميل قدّام والتقديم أسرع.
+ * أي رابط مش videoplayback بيعدّي زي ما هو. بيتحط تحت الكاش فالكاش والمفتاح ما بيتأثروش.
+ */
+class YtChunkFactory(private val f: DataSource.Factory) : DataSource.Factory {
+    override fun createDataSource(): DataSource = YtChunkDataSource(f.createDataSource())
+}
+
+class YtChunkDataSource(private val up: DataSource) : DataSource {
+    private var spec: DataSpec? = null
+    private var chunked = false
+    private var first = true
+    private var pos = 0L
+    private var end = -1L        // نهاية الطلب الأصلي (مطلقة)، -1 = مجهولة
+    private var chunkEnd = 0L    // نهاية الجزء المفتوح دلوقتي
+    private var upOpen = false
+
+    override fun addTransferListener(transferListener: TransferListener) { up.addTransferListener(transferListener) }
+
+    override fun open(dataSpec: DataSpec): Long {
+        val u = dataSpec.uri
+        chunked = (u.host ?: "").contains("googlevideo.com") && (u.path ?: "").contains("videoplayback") &&
+            dataSpec.httpMethod == DataSpec.HTTP_METHOD_GET && (dataSpec.length == C.LENGTH_UNSET.toLong() || dataSpec.length > FIRST)
+        if (!chunked) { upOpen = true; return up.open(dataSpec) }
+        spec = dataSpec
+        pos = dataSpec.position
+        end = if (dataSpec.length == C.LENGTH_UNSET.toLong()) -1L else dataSpec.position + dataSpec.length
+        first = true
+        openChunk()
+        if (end < 0) {
+            val total = totalFromHeaders()
+            if (total > 0L) end = total
+        }
+        return if (end >= 0) end - dataSpec.position else C.LENGTH_UNSET.toLong()
+    }
+
+    private fun totalFromHeaders(): Long = try {
+        val h = up.responseHeaders
+        val cr = h.entries.firstOrNull { it.key.equals("Content-Range", true) }?.value?.firstOrNull() ?: ""
+        cr.substringAfter('/', "").trim().toLongOrNull() ?: -1L
+    } catch (_: Throwable) { -1L }
+
+    private fun openChunk() {
+        val s = spec!!
+        val want = if (first) FIRST else CHUNK
+        val left = if (end >= 0) end - pos else Long.MAX_VALUE
+        val len = minOf(want, left)
+        up.open(s.buildUpon().setPosition(pos).setLength(len).build())
+        upOpen = true
+        chunkEnd = pos + len
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (!chunked) return up.read(buffer, offset, length)
+        if (length == 0) return 0
+        while (true) {
+            val n = up.read(buffer, offset, length)
+            if (n != C.RESULT_END_OF_INPUT) { pos += n; return n }
+            if (pos < chunkEnd) return C.RESULT_END_OF_INPUT   // الملف خلص قبل نهاية الجزء المطلوب
+            if (end >= 0 && pos >= end) return C.RESULT_END_OF_INPUT
+            try { up.close() } catch (_: Throwable) {}
+            upOpen = false
+            first = false
+            try { openChunk() }
+            catch (e: HttpDataSource.InvalidResponseCodeException) { if (e.responseCode == 416) return C.RESULT_END_OF_INPUT else throw e }   // بعد آخر بايت بالظبط
+        }
+    }
+
+    override fun getUri(): android.net.Uri? = up.uri
+    override fun getResponseHeaders(): Map<String, List<String>> = up.responseHeaders
+    override fun close() { try { if (upOpen) up.close() } finally { upOpen = false } }
+
+    companion object {
+        private const val FIRST = 2L * 1024 * 1024
+        private const val CHUNK = 8L * 1024 * 1024
+    }
 }
