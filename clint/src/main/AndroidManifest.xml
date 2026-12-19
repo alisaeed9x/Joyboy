@@ -226,6 +226,7 @@
         <activity
             android:name=".customtab.CustomTabActivity"
             android:exported="false"
+            android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:windowSoftInputMode="stateHidden|adjustResize" />
 

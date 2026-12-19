@@ -64,9 +64,69 @@ fun trackLanguageName(rawLabel: String?, rawLanguage: String?): String? {
 fun mediaVideoKey(media: DetectedMedia): String = media.groupUrl ?: media.id
 
 /** (v2084) عدد الفيديوهات الفعلية الظاهرة بعد فلتر الحجم (مش عدد الجودات ولا القطع الصغيرة) */
-fun visibleVideoCount(items: List<DetectedMedia>, minBytes: Long): Int {
+fun visibleVideoCount(rawItems: List<DetectedMedia>, minBytes: Long): Int {
+    val items = mergeSameVideoGroups(rawItems)
     val video = items.filter { it.kind == MediaKind.VIDEO }
     return buildVideoOptions(video, items).filter { optionPassesMinSize(it, minBytes) }.map { mediaVideoKey(it.video) }.distinct().size
+}
+
+/**
+ * (v2088) نفس الفيديو اتلقط مرتين (ماستر تاني بنفس المدة والجودات، غالبًا برابط/توكن مختلف) فكان بيظهر كارتين.
+ * هنا المالك الوحيد لقرار «ده نفس الفيديو»: مجموعتين على نفس الصفحة، مدتهم متقاربة (ثانية ونص)، وفيهم ارتفاع جودة مشترك ← مجموعة واحدة.
+ * الجودات المكررة بتتشال، والجودات الزيادة بتتضم للمجموعة الأكبر. الصوت بيتحوّل للمجموعة الأكبر لو مفيهاش صوت.
+ */
+fun mergeSameVideoGroups(items: List<DetectedMedia>): List<DetectedMedia> {
+    val videos = items.filter { it.kind == MediaKind.VIDEO && it.groupUrl != null }
+    if (videos.size < 2) return items
+    val groups = LinkedHashMap<String, MutableList<DetectedMedia>>()
+    for (v in videos) groups.getOrPut(v.groupUrl.orEmpty()) { mutableListOf() }.add(v)
+    if (groups.size < 2) return items
+    fun durOf(list: List<DetectedMedia>): Double? = list.firstNotNullOfOrNull { m -> m.durationSeconds?.takeIf { d -> d > 0.0 } }
+    fun heightsOf(list: List<DetectedMedia>): Set<Int> = list.mapNotNull { m -> m.height?.takeIf { h -> h > 0 } }.toSet()
+    val ordered = groups.entries.sortedWith(
+        compareByDescending<Map.Entry<String, MutableList<DetectedMedia>>> { e -> e.value.size }
+            .thenBy { e -> e.value.minOf { m -> m.detectedAtMillis } }
+    )
+    val canonKeys = ArrayList<String>()
+    val target = HashMap<String, String>()
+    for (g in ordered) {
+        val gd = durOf(g.value)
+        val gh = heightsOf(g.value)
+        var hitKey: String? = null
+        if (gd != null && gh.isNotEmpty()) {
+            for (ck in canonKeys) {
+                val cl = groups.getValue(ck)
+                val cd = durOf(cl)
+                if (cd != null && kotlin.math.abs(cd - gd) <= 1.5 && cl.first().pageUrl == g.value.first().pageUrl && heightsOf(cl).any { h -> h in gh }) { hitKey = ck; break }
+            }
+        }
+        if (hitKey == null) canonKeys.add(g.key) else target[g.key] = hitKey
+    }
+    if (target.isEmpty()) return items
+    val knownHeights = HashMap<String, MutableSet<Int>>()
+    for (ck in canonKeys) knownHeights[ck] = heightsOf(groups.getValue(ck)).toMutableSet()
+    val targetKeys: Set<String> = target.values.toSet()
+    val audioInTarget = HashSet<String>()
+    for (m in items) {
+        val mg = m.groupUrl
+        if (m.kind == MediaKind.AUDIO && mg != null && mg in targetKeys) audioInTarget.add(mg)
+    }
+    val out = ArrayList<DetectedMedia>(items.size)
+    for (m in items) {
+        val g = m.groupUrl
+        val to = if (g == null) null else target[g]
+        if (g == null || to == null) { out.add(m); continue }
+        if (m.kind == MediaKind.VIDEO) {
+            val h = m.height?.takeIf { x -> x > 0 }
+            val seen = knownHeights.getValue(to)
+            if (h == null || seen.add(h)) out.add(m.copy(groupUrl = to))
+        } else if (m.kind == MediaKind.AUDIO) {
+            if (to !in audioInTarget) out.add(m.copy(groupUrl = to))
+        } else {
+            out.add(m)
+        }
+    }
+    return out
 }
 
 /** (v2084) جودات الفيديو اللي اتفتح في مشغّل Joyboy: الشاشة بتحطها قبل التشغيل وJoyHost.playMedia بيستهلكها مرة واحدة */
