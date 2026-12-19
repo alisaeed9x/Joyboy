@@ -601,15 +601,15 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = ui.box(th.card, th.border, 18)
         }
-        val names = listOf("🎙 المحركات", "🧰 الأدوات الذكية")
+        val names = listOf("🎙 المحركات", "🧰 الأدوات الذكية", "🧱 أساسيات")
         for (i in names.indices) {
             val on = tab == i
             val t = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 background = if (on) ui.box(blend(th.card, mcBlue, 0.18f), blend(th.border, mcBlue, 0.5f), 14) else null
             }
-            t.addView(ui.text(names[i], 13.5f, if (on) mcBlue else th.muted, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(6)) }, LinearLayout.LayoutParams(-2, -2))
-            t.addView(View(act).apply { background = if (on) ui.box(mcBlue, mcBlue, 2) else null }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(3)).apply { bottomMargin = ui.dp(5) })   // مؤشر سفلي للتبويب المختار
+            t.addView(ui.text(names[i], 12.5f, if (on) mcBlue else th.muted, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(6)) }, LinearLayout.LayoutParams(-2, -2))
+            t.addView(View(act).apply { background = if (on) ui.box(mcBlue, mcBlue, 2) else null }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(3)).apply { bottomMargin = ui.dp(5) })   // مؤشر سفلي للتبويب المختار
             pressFx(t)
             t.setOnClickListener { if (tab != i) { tab = i; buildPage(); scroll?.post { scroll?.scrollTo(0, tabsAnchor?.top ?: 0) } } }
             bar.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
@@ -644,12 +644,6 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     private fun toolsBody(col: LinearLayout, attn: Set<String>) {
-        col.addView(groupCard("t:libs", "🧱 المكتبات (محركات نيتف)", null) { body ->
-            NativeLibs.ALL.forEachIndexed { i, l ->
-                if (i > 0) body.addView(divider(), LinearLayout.LayoutParams(-1, ui.dp(1)).apply { marginStart = ui.dp(10); marginEnd = ui.dp(10) })
-                body.addView(libCard(l, true), lp(-1, -2))
-            }
-        }, lp(-1, -2, 10))
         val titles = listOf("🔥 الترجمة المحروقة", "🎵 أدوات الصوت", "📝 أدوات التفريغ", "🧩 أدوات أخرى")
         fun bucket(e: ModelDl.Entry) = when {
             e.tool == "burned" -> 0
@@ -680,6 +674,110 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 if (tiles) addTiles(body, shown, s.tint) else addRows(body, shown.sortedBy { it.approxMb }) { s.tint }
             }, lp(-1, -2, 10))
         }
+    }
+
+    // ── (v2083) تاب «أساسيات»: تحميلات أول تشغيل (ملفات + مكتبات نيتف + خطوط) بنفس شكل صفوف الأدوات ──
+    private class Basic(val key: String, val name: String, val note: String, val mb: Int, val emoji: String, val libId: String, val ready: () -> Boolean)
+
+    private fun basicList(): List<Basic> {
+        val l = ArrayList<Basic>()
+        for (x in BigAssets.ALL) l.add(Basic("asset:" + x.name, x.nameAr, "ملف بيانات محلي", x.mb, if (x.name.startsWith("irdb")) "📡" else "🛡", "") { BigAssets.present(act, x) })
+        for (x in NativeLibs.ALL) l.add(Basic("lib:" + x.id, x.nameAr, "مكتبة نيتف · نسخة " + x.ver, x.mb, "🧱", x.id) { NativeLibs.present(act, x) })
+        l.add(Basic("fonts", "الخطوط الإضافية", "خطوط الترجمة والعرض", 0, "🔠", "") { FontStore.missing(act) == 0 })
+        return l
+    }
+
+    private fun basicRow(b: Basic): View {
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
+            setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)); minimumHeight = ui.dp(76)
+        }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        row.addView(ui.text(b.emoji, 20f, th.text).apply {
+            gravity = Gravity.CENTER; background = ui.box(blend(th.card, mcBlue, 0.30f), blend(th.border, mcBlue, 0.6f), 12)
+        }, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
+        val txtCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(10), 0, 0, 0) }
+        txtCol.addView(ui.text(b.name, 13.5f, th.text, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
+        txtCol.addView(ui.text(b.note, 10.5f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, lp(-1, -2, 1))
+        val meta = ui.text("", 10f, th.muted).apply { setSingleLine() }
+        txtCol.addView(meta, lp(-1, -2, 1))
+        row.addView(txtCol, LinearLayout.LayoutParams(0, -2, 1f))
+        val stCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        row.addView(stCol, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
+        card.addView(row)
+        val bar = Bar(act, prog, 6)
+        fun paint() {
+            val ready = try { b.ready() } catch (_: Throwable) { false }
+            val pct = FrQueue.percentOf(b.key)
+            val failed = FrQueue.isFailed(b.key)
+            meta.text = (if (b.mb > 0) "~" + b.mb + "MB" else "") + (if (failed && pct < 0) (if (b.mb > 0) " · " else "") + "⚠ فشل التنزيل" else "")
+            meta.setTextColor(if (failed && pct < 0) th.danger else th.muted)
+            stCol.removeAllViews(); txtCol.removeView(bar)
+            when {
+                pct >= 0 -> {
+                    stCol.addView(ui.text(if (pct > 0) pct.toString() + "%" else "في الدور", 12f, th.text, true))
+                    stCol.addView(ui.text("جارٍ التنزيل", 9f, th.muted), lp(-2, -2, 1))
+                    bar.pct = pct; bar.invalidate(); txtCol.addView(bar, lp(-1, -2, 5))
+                }
+                ready -> stCol.addView(stPill("✔ جاهز", blend(th.card, th.success, 0.20f), th.success, null))
+                failed -> stCol.addView(stPill("↻ إعادة المحاولة", blend(th.card, th.danger, 0.12f), th.danger) { FrQueue.retry(act.applicationContext, b.key); paint() })
+                else -> stCol.addView(goldBtn("⬇ تنزيل") { FrQueue.retry(act.applicationContext, b.key); paint() })
+            }
+        }
+        pressFx(card)
+        card.setOnClickListener { basicDetails(b) }
+        if (b.libId.isNotEmpty()) card.setOnLongClickListener { try { NativeLibs.spike(act) } catch (_: Throwable) {}; true }   // (v2006) ضغطة مطوّلة = spike الاختبار زي الأول
+        painters.add { paint() }
+        paint()
+        return card
+    }
+
+    private fun basicDetails(b: Basic) {
+        try {
+            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10)) }
+            col.addView(ui.text(b.note + (if (b.mb > 0) " · ~" + b.mb + "MB" else ""), 12.5f, th.text), lp(-1, -2, 2))
+            val d = GAlert(act).setTitle(b.emoji + " " + b.name).setView(col).show()
+            if (b.ready()) {
+                val v = pill("🔁 إعادة تحميل", 0) {}
+                col.addView(v, lp(-2, -2, 8))
+                v.setOnClickListener {
+                    d.dismiss()
+                    GAlert(act).setTitle("🔁 إعادة تحميل")
+                        .setMessage("«" + b.name + "» هيتمسح من الجهاز ويتنزّل من الأول من النت.")
+                        .setNegativeButton("إلغاء", null)
+                        .setPositiveButton("أعد التحميل") { _, _ -> FrQueue.redo(act.applicationContext, b.key) }
+                        .show()
+                }
+            }
+        } catch (t: Throwable) { LogStore.err("ModelCenter:basicDetails", t) }
+    }
+
+    private fun basicsBody(col: LinearLayout) {
+        val list = basicList()
+        col.addView(groupCard("b:first", "📥 تحميلات أول تشغيل", {
+            val n = list.count { try { it.ready() } catch (_: Throwable) { false } }
+            if (list.any { FrQueue.percentOf(it.key) >= 0 }) "بينزّل الآن" to th.text
+            else if (n == list.size) "جاهز $n من ${list.size}" to th.success
+            else "منزّل $n من ${list.size}" to th.muted
+        }) { body ->
+            list.forEachIndexed { i, b ->
+                if (i > 0) body.addView(divider(), LinearLayout.LayoutParams(-1, ui.dp(1)).apply { marginStart = ui.dp(10); marginEnd = ui.dp(10) })
+                body.addView(basicRow(b), lp(-1, -2))
+            }
+            val acts = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            acts.addView(goldBtn("⬇ تنزيل الناقص") {
+                for (b in list) { val ok = try { b.ready() } catch (_: Throwable) { false }; if (!ok && FrQueue.percentOf(b.key) < 0) FrQueue.retry(act.applicationContext, b.key) }
+                for (p in painters) try { p() } catch (_: Throwable) {}
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) })
+            acts.addView(pill("🔁 إعادة تحميل الكل", 0) {
+                GAlert(act).setTitle("🔁 إعادة تحميل الكل")
+                    .setMessage("كل ملفات ومكتبات أول تشغيل هتتمسح وتتنزّل من الأول بالتتابع. متأكد؟")
+                    .setNegativeButton("إلغاء", null)
+                    .setPositiveButton("أعد التحميل") { _, _ -> for (b in list) FrQueue.redo(act.applicationContext, b.key) }
+                    .show()
+            })
+            body.addView(acts, lp(-1, -2, 8))
+        }, lp(-1, -2, 10))
     }
 
     private fun buildPage() {
@@ -715,7 +813,6 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         }
         painters.add { paintHead() }
         paintHead()
-        col.addView(Startup.card(act, ui, th), lp(-1, -2, 8))
         col.addView(storageCard(), lp(-1, -2, 8))
         col.addView(checkButton(), lp(-1, ui.dp(50), 8))
         // (v1681) شريط «يحتاج انتباه»: تحديث متاح أو خطأ — مرة واحدة فوق التابين، من غير تكرار جوه التاب
@@ -728,7 +825,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         }
         painters.add { val k = ModelDl.all().filter { needsAttn(it) }.map { it.id }.sorted().joinToString("|"); if (k != attnKey) { attnKey = k; main.post { try { buildPage() } catch (_: Throwable) {} } } }
         col.addView(tabsBar(), lp(-1, -2, 12))
-        if (tab == 0) enginesBody(col, attn) else toolsBody(col, attn)
+        if (tab == 0) enginesBody(col, attn) else if (tab == 1) toolsBody(col, attn) else basicsBody(col)
         if (ModelDl.all().isEmpty()) {
             col.addView(ImageView(act).apply { setImageResource(R.drawable.mc_empty); scaleType = ImageView.ScaleType.FIT_CENTER },
                 LinearLayout.LayoutParams(ui.dp(180), ui.dp(180)).apply { topMargin = ui.dp(14); gravity = Gravity.CENTER_HORIZONTAL })
@@ -752,6 +849,15 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         if (keepY > 0) sv.post { sv.scrollTo(0, keepY) }
     }
 
+    // (v2083) تحديث تاب «أساسيات» كل ثانية (طابور FrQueue مالوش listener)
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (dlg?.isShowing != true) return
+            if (tab == 2) for (p in painters) try { p() } catch (_: Throwable) {}
+            main.postDelayed(this, 1000L)
+        }
+    }
+
     fun show() {
         scroll = null
         content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = LinearLayout.LayoutParams(-1, -1) }
@@ -760,8 +866,9 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)
         dlg = d
         ModelDl.addListener(listener); NativeLibs.addListener(listener)
-        d.setOnDismissListener { ModelDl.removeListener(listener); NativeLibs.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null; spinAnim?.cancel(); spinAnim = null }
+        d.setOnDismissListener { ModelDl.removeListener(listener); NativeLibs.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null; spinAnim?.cancel(); spinAnim = null; main.removeCallbacks(ticker) }
         d.show()
+        main.postDelayed(ticker, 1000L)
         // (v1601) أول فتح: تلاشي القائمة كلها مرة واحدة — بعد ظهور الشيت واتصال الڤيو فقط (وإلا ممكن يفضل شفاف)
         content.post {
             if (content.isAttachedToWindow) {
