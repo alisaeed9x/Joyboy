@@ -7043,6 +7043,16 @@ open class PlayerActivity : Activity(), Host {
         val gQ = gCol(); qualCol = gQ
         fun fillQ(): Boolean {
             gQ.removeAllViews()
+            // (v2084) جودات الفيديو الملقوط من المتصفح: تبديل جوه المشغّل بنفس المكان
+            val altArr = intent.getStringArrayExtra("alts")
+            if (altArr != null && altArr.size >= 6) {
+                var k = 0
+                while (k + 2 < altArr.size) {
+                    val lb = altArr[k]; val au = altArr[k + 1]; val aa = altArr[k + 2]; k += 3
+                    val on = au == url && aa.ifEmpty { null } == aurl
+                    gQ.addView(pd((if (on) "✓ " else "") + lb) { if (!on) switchAlt(au, aa) })
+                }
+            }
             if (qOpts.size > 1) {
                 for ((qi, o) in qOpts.withIndex()) gQ.addView(pd((if (qi == qCur) "✓ " else "") + o.label) { switchYt(qi) })
             } else {
@@ -8275,6 +8285,17 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v118) تبديل جودة يوتيوب في نفس المكان من غير ما التشغيل يتقطع كتير. الجودة بتتحفظ للفيديوهات الجاية (داتا أقل) */
+    /** (v2084) تبديل جودة فيديو ملقوط: نفس المشغّل بالرابط الجديد ويكمّل من نفس الثانية */
+    private fun switchAlt(u: String, a: String) {
+        try {
+            val pos = try { player.currentPosition } catch (_: Throwable) { cur }
+            val ni = Intent(intent).putExtra("url", u).putExtra("aurl", a).putExtra("startms", pos).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            startActivity(ni)
+            try { overridePendingTransition(0, 0) } catch (_: Throwable) {}
+            finish()
+        } catch (e: Throwable) { LogStore.err("Player:switchAlt", e); Notice.show(this, "تعذّر تبديل الجودة", 2200L) }
+    }
+
     private fun switchYt(i: Int, force: Boolean = false) {
         val o = qOpts.getOrNull(i) ?: return
         if (i == qCur && !force) return

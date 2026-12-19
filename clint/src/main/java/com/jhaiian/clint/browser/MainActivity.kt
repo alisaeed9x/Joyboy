@@ -507,9 +507,10 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         private fun wv() = tabManager.activeTab?.webView
         override fun captureCount(): Int {
             val id = tabManager.activeTab?.id ?: return 0
-            return com.jhaiian.clint.mediacapture.MediaCaptureStore.observe(id).value
-                .filter { it.kind == com.jhaiian.clint.mediacapture.MediaKind.VIDEO }
-                .distinctBy { it.groupUrl ?: it.url }.size
+            // (v2084) نفس عدّ شاشة الوسائط: فيديوهات فعلية بعد فلتر الحجم (قبل كده كان بيعدّ كل القطع الصغيرة: 43 بدل 3)
+            val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
+            val minBytes = com.jhaiian.clint.mediacapture.mediaCaptureMinBytes(com.jhaiian.clint.mediacapture.readMediaCaptureSizeFilter(prefs), prefs)
+            return com.jhaiian.clint.mediacapture.visibleVideoCount(com.jhaiian.clint.mediacapture.MediaCaptureStore.observe(id).value, minBytes)
         }
         override fun openCapture() { this@MainActivity.mountMediaCaptureDialog() }
         override fun panic() { this@MainActivity.panicSession() }

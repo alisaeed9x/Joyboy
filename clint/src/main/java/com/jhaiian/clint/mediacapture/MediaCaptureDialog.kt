@@ -118,8 +118,10 @@ fun MediaCaptureDialog(
     }
     val videoOptions = remember(allVideoOptions, minBytes) { allVideoOptions.filter { optionPassesMinSize(it, minBytes) } }
     val audio = remember(allAudio, minBytes) { allAudio.filter { mediaPassesMinSize(it, minBytes) } }
-    val totalRows = allVideoOptions.size + allAudio.size + subtitles.size
-    val visibleRows = videoOptions.size + audio.size + subtitles.size
+    // (v2084) العدّ بالفيديوهات الفعلية (كارت لكل فيديو) مش بعدد الجودات
+    val totalRows = allVideoOptions.map { mediaVideoKey(it.video) }.distinct().size + allAudio.size + subtitles.size
+    val visibleRows = videoOptions.map { mediaVideoKey(it.video) }.distinct().size + audio.size + subtitles.size
+    fun siblingsOf(o: MediaCaptureOption) = videoOptions.filter { mediaVideoKey(it.video) == mediaVideoKey(o.video) }
     val hiddenRows = totalRows - visibleRows
     val bestKey = remember(videoOptions) {
         val bestVideo = sortMediaCapture(videoOptions.map { it.video }.distinctBy { it.id }, MediaCaptureSort.QUALITY).firstOrNull()
@@ -156,8 +158,8 @@ fun MediaCaptureDialog(
             }
         }
         detectedItems.isEmpty() -> stringResource(R.string.media_capture_scanning)
-        hiddenRows > 0 -> stringResource(R.string.media_capture_showing_count, visibleRows, totalRows)
-        else -> stringResource(R.string.media_capture_count_label, detectedItems.size)
+        hiddenRows > 0 -> stringResource(R.string.media_capture_visible_hidden, visibleRows, hiddenRows)
+        else -> stringResource(R.string.media_capture_count_label, totalRows)
     }
 
     CompositionLocalProvider(LocalClintColors provides colors) {
@@ -244,7 +246,7 @@ fun MediaCaptureDialog(
                                 onLongClick = longPress,
                                 onWatch = { option ->
                                     onPreviewMediaStarted()
-                                    if (onPlayJoy != null) onPlayJoy(option.video, option.audio, false)
+                                    if (onPlayJoy != null) { MediaPlayAlts.pending = siblingsOf(option); onPlayJoy(option.video, option.audio, false) }
                                     else VideoPreviewActivity.start(context, tabId, option.video.id, option.audio?.id)
                                 },
                                 onBrowserPlay = { option ->
@@ -252,11 +254,11 @@ fun MediaCaptureDialog(
                                     VideoPreviewActivity.start(context, tabId, option.video.id, option.audio?.id)
                                 },
                                 onTranslate = onPlayJoy?.let { play -> { option: MediaCaptureOption ->
-                                    onPreviewMediaStarted(); play(option.video, option.audio, true)
+                                    onPreviewMediaStarted(); MediaPlayAlts.pending = siblingsOf(option); play(option.video, option.audio, true)
                                 } },
                                 onTranslateSettings = onPlayJoy?.let { play -> { option: MediaCaptureOption ->
                                     context.findActivity()?.let { a ->
-                                        JoyHost.trSettings?.invoke(a) { onPreviewMediaStarted(); play(option.video, option.audio, true) }
+                                        JoyHost.trSettings?.invoke(a) { onPreviewMediaStarted(); MediaPlayAlts.pending = siblingsOf(option); play(option.video, option.audio, true) }
                                     }
                                     Unit
                                 } },

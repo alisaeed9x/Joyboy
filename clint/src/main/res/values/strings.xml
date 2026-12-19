@@ -3222,4 +3222,5 @@
     <string name="mv_url_shared">Shared main link only</string>
     <string name="mv_direct_file">Direct file</string>
     <string name="mv_live">Live</string>
+    <string name="media_capture_visible_hidden">%1$d shown · %2$d hidden by the size filter</string>
 </resources>

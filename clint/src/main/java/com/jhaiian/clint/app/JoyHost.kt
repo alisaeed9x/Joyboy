@@ -156,7 +156,7 @@ object JoyHost {
     fun playStream(
         c: Context, url: String, title: String?, ua: String, ref: String, cookie: String,
         audioUrl: String? = null, hls: Boolean = false, page: String = "", translate: Boolean = false,
-        headers: Map<String, String> = emptyMap(), dash: Boolean = false, live: Boolean = false
+        headers: Map<String, String> = emptyMap(), dash: Boolean = false, live: Boolean = false, alts: Array<String>? = null
     ): Boolean {
         if (url.isBlank()) { try { log?.invoke("🌐❌ Joyboy: الرابط فاضي") } catch (_: Throwable) {}; return false }
         try { log?.invoke("🌐 Joyboy ← متصفح: " + (try { Uri.parse(url).host } catch (_: Throwable) { null }) + " · hls=" + hls + " dash=" + dash + " صوت-منفصل=" + !audioUrl.isNullOrBlank() + " · هيدرز=" + headers.keys.joinToString(",")) } catch (_: Throwable) {}
@@ -170,6 +170,7 @@ object JoyHost {
         if (!audioUrl.isNullOrBlank()) i.putExtra("aurl", audioUrl)
         if (hls) i.putExtra("hls", true)
         if (dash) i.putExtra("dash", true)
+        if (alts != null) i.putExtra("alts", alts)   // (v2084) [اسم الجودة, رابط, رابط صوت]×N
         if (live) i.putExtra("live", true)   // (v1954) بث مباشر: المشغّل يشغّله لايف من غير كاش ولا تنزيل
         // (v1947) هيدرز الطلب الأصلي زي مشغّل المتصفح بالظبط
         if (headers.isNotEmpty()) {
@@ -224,7 +225,31 @@ object JoyHost {
             StreamRequestHeaders.buildMap(url, media.pageUrl, "", "", media.requestHeaders)
                 .filter { (k, v) -> v.isNotBlank() && k.lowercase(Locale.ROOT) !in SKIP_HEADERS && !k.startsWith(":") }
         } catch (_: Throwable) { emptyMap() }
-        return playStream(c, url, name, ua, ref, ck, aurl, isHls, media.pageUrl, translate, headers, format == "DASH", media.isLive || (isHls && media.durationSeconds == null && media.estimate == null))
+        // (v2084) جودات نفس الفيديو (من شاشة الوسائط) ← المشغّل يبدّل بينهم جوه المشغّل من غير رجوع
+        val sib = com.jhaiian.clint.mediacapture.MediaPlayAlts.pending
+        com.jhaiian.clint.mediacapture.MediaPlayAlts.pending = emptyList()
+        fun resolve(m: DetectedMedia, a: DetectedMedia?): Pair<String, String> {
+            val f = m.format.uppercase(Locale.ROOT); val h = f == "HLS" || m.isHlsPlaylist; val sp = a != null && a.url != m.url
+            return when {
+                f == "DASH" -> (m.groupUrl ?: m.url) to ""
+                h && preferGroup && m.groupUrl != null -> (m.groupUrl ?: m.url) to ""
+                sp -> m.url to (a?.url ?: "")
+                h && m.hasAudio == false -> (m.groupUrl ?: m.url) to ""
+                else -> m.url to ""
+            }
+        }
+        val alts = ArrayList<String>()
+        try {
+            val seen = HashSet<String>()
+            for (o in sib) {
+                val (u, au) = resolve(o.video, o.audio)
+                if (!seen.add(u + "|" + au)) continue
+                val q = com.jhaiian.clint.mediacapture.mediaQualityName(o.video) ?: "؟"
+                val sz = com.jhaiian.clint.mediacapture.optionEstimatedBytes(o)?.takeIf { it > 0L }?.let { " · ≈" + com.jhaiian.clint.util.formatFileSize(it) }.orEmpty()
+                alts.add(q + sz); alts.add(u); alts.add(au)
+            }
+        } catch (_: Throwable) { alts.clear() }
+        return playStream(c, url, name, ua, ref, ck, aurl, isHls, media.pageUrl, translate, headers, format == "DASH", media.isLive || (isHls && media.durationSeconds == null && media.estimate == null), if (alts.size >= 6) alts.toTypedArray() else null)
     }
 
     /** (v1943) ملف متحمّل (محلي) ← مشغّل Joyboy */

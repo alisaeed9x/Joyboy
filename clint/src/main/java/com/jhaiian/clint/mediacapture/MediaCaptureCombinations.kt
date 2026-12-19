@@ -59,3 +59,17 @@ fun trackLanguageName(rawLabel: String?, rawLanguage: String?): String? {
         else -> "$languageName ($label)"
     }
 }
+
+/** (v2084) مفتاح الفيديو الواحد (كارت): رابط القايمة الرئيسية وإلا رقم العنصر */
+fun mediaVideoKey(media: DetectedMedia): String = media.groupUrl ?: media.id
+
+/** (v2084) عدد الفيديوهات الفعلية الظاهرة بعد فلتر الحجم (مش عدد الجودات ولا القطع الصغيرة) */
+fun visibleVideoCount(items: List<DetectedMedia>, minBytes: Long): Int {
+    val video = items.filter { it.kind == MediaKind.VIDEO }
+    return buildVideoOptions(video, items).filter { optionPassesMinSize(it, minBytes) }.map { mediaVideoKey(it.video) }.distinct().size
+}
+
+/** (v2084) جودات الفيديو اللي اتفتح في مشغّل Joyboy: الشاشة بتحطها قبل التشغيل وJoyHost.playMedia بيستهلكها مرة واحدة */
+object MediaPlayAlts {
+    @Volatile var pending: List<MediaCaptureOption> = emptyList()
+}

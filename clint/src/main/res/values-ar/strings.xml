@@ -3224,4 +3224,5 @@
     <string name="mv_url_shared">رابط رئيسي مشترك بس</string>
     <string name="mv_direct_file">ملف مباشر</string>
     <string name="mv_live">بث مباشر</string>
+    <string name="media_capture_visible_hidden">%1$d ظاهر · %2$d مخفي بفلتر الحجم</string>
 </resources>
