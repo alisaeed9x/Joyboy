@@ -414,13 +414,13 @@ object JoyHost {
     }
 
     /** زرار الطوارئ: وقّف أي ميديا في الصفحة، ارجع لجوجل، وبلّغ Joyboy */
-    fun panic(act: Activity, webView: android.webkit.WebView?) {
+    fun panic(act: Activity, webView: android.webkit.WebView?, landUrl: String = "https://www.google.com") {
         val pressMs = System.currentTimeMillis()
         try { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ commitSessionAnchor(act, pressMs) }, 7000L) } catch (_: Throwable) {}   // (v2094) المسحات المتأخرة (+1.5ث/+3ث) لسه بتستخدم المرساة القديمة، وبعدها المرساة تتحرّك للحظة الضغط
         try { clearGoogleWebData(webView) } catch (_: Throwable) {}
         panicHost = try { android.net.Uri.parse(webView?.url ?: "").host ?: "" } catch (_: Throwable) { "" }
         try { webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
-        try { if (webView is com.jhaiian.clint.browser.webview.ClintWebView) webView.loadUrlReplacingHistory("https://www.google.com") else webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}   // (v2062) جوجل يبقى أول وآخر صفحة في السجل: الرجوع مايرجّعش للموقع القديم
+        try { if (webView is com.jhaiian.clint.browser.webview.ClintWebView) webView.loadUrlReplacingHistory(landUrl) else webView?.loadUrl(landUrl) } catch (_: Throwable) {}   // (v2062) جوجل يبقى أول وآخر صفحة في السجل: الرجوع مايرجّعش للموقع القديم
         panicWipe(act)
         closeOtherTasks(act)
     }

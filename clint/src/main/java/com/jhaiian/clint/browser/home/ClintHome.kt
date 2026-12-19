@@ -468,10 +468,11 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                 else -> downloadsActive
             }
         }
+        val actionsOnTop = !isDesktop && showQuickActions   // (v2097) أزرار الإشارات/السجل/التنزيلات/التصفح المخفي فوق الأيقونة
         val blocks = layout.sectionOrder.filter {
             when (it) {
                 HOMEPAGE_BLOCK_SEARCH -> true
-                HOMEPAGE_BLOCK_ACTIONS -> showQuickActions
+                HOMEPAGE_BLOCK_ACTIONS -> showQuickActions && !actionsOnTop
                 HOMEPAGE_BLOCK_FAVORITES -> !isIncognito && showFavorites
                 HOMEPAGE_BLOCK_RECENT -> !isIncognito && showRecent
                 else -> !isIncognito && visibleWidgets.isNotEmpty()
@@ -554,6 +555,10 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                 ) {
                     if (centered) Spacer(Modifier.height(16.dp))
                     if (!centered) Spacer(Modifier.height(if (isDesktop) (if (compact) 16.dp else 56.dp) else (if (compact) 12.dp else 40.dp)))
+                    if (actionsOnTop) {
+                        HomeQuickActions(actions)
+                        Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
+                    }
                     if (showHero) {
                         if (isDesktop) {
                             HomeDesktopHero(

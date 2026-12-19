@@ -324,7 +324,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 suggestions = state.suggestions,
                 statusBarPaddingPx = effectiveStatusBarPx,
                 display = remember { readSuggestionDisplay(activity.prefs) },
-                navBarPaddingPx = effectiveNavBarPx,
+                navBarPaddingPx = if (activity.isWebApp) effectiveNavBarPx else maxOf(effectiveNavBarPx, state.joyBarsPx),   // (v2097) لما الكيبورد تنزل كبسولتين Joyboy بترجع — خلّي خانة البحث فوقهم مش تحتهم
                 onQueryChange = { activity.onSearchQueryChanged(it) },
                 onSubmit = { activity.onSearchSubmitted(it) },
                 onVoiceSearch = { activity.handleVoiceSearchTap() },

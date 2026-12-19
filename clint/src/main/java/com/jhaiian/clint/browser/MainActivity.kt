@@ -480,7 +480,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         }
     }
 
-    /** (v2056) 🚨 الطوارئ الكاملة: يقفل كل التبويبات (مش اللي قدّام بس)، يمسح سجل البحث وبيانات الصفحات والتبويبات المقفولة، ويفتح جوجل في تبويب جديد */
+    /** (v2056) 🚨 الطوارئ الكاملة: يقفل كل التبويبات (مش اللي قدّام بس)، يمسح سجل البحث وبيانات الصفحات والتبويبات المقفولة، ويرجّع صفحة الهوم (v2097؛ كان جوجل) */
     fun panicSession() {
         if (isWebApp) { com.jhaiian.clint.app.JoyHost.panic(this, tabManager.activeTab?.webView); return }
         try { tabManager.tabs.toList().forEach { t -> try { t.webView.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}; try { com.jhaiian.clint.mediacapture.MediaCaptureStore.clearForTab(t.id) } catch (_: Throwable) {} } } catch (_: Throwable) {}
@@ -493,12 +493,14 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         try { android.webkit.WebViewDatabase.getInstance(applicationContext).clearFormData() } catch (_: Throwable) {}
         val wv = tabManager.activeTab?.webView
         try { wv?.clearFormData(); wv?.clearCache(true); wv?.clearHistory() } catch (_: Throwable) {}
-        com.jhaiian.clint.app.JoyHost.panic(this, wv)
+        val panicHome = try { getHomepageUrl(false) } catch (_: Throwable) { "https://www.google.com" }   // (v2097) الأحمر يرجّع صفحة الهوم (زي زرار الهوم) مش جوجل
+        try { tabManager.activeTab?.url = panicHome; uiState.isHomePage = com.jhaiian.clint.browser.home.isClintHomeUrl(panicHome) } catch (_: Throwable) {}
+        com.jhaiian.clint.app.JoyHost.panic(this, wv, panicHome)
         // (v2073) الجلسة المحفوظة لازم تتكتب من جديد على طول (جوجل بس) — كانت بتفضل فيها الصفحة القديمة فالموقع يرجع لما تفتح البرنامج تاني
-        try { tabManager.activeTab?.pendingUrl = "https://www.google.com"; saveTabs(blocking = true) } catch (_: Throwable) {}
+        try { tabManager.activeTab?.pendingUrl = panicHome; saveTabs(blocking = true) } catch (_: Throwable) {}
         Handler(Looper.getMainLooper()).postDelayed({ try { com.jhaiian.clint.app.JoyHost.panicWipe(this) } catch (_: Throwable) {}
             // (v2075) تأكيد: لو التاب النشط مش على جوجل (رجع للصفحة القديمة لأي سبب) نحمّل جوجل تاني، وقبلها نفضّي أي تابات مركونة
-            try { dropParkedTabs(); val w = tabManager.activeTab?.webView; if (w != null && w.url?.contains("google.") != true) w.loadUrl("https://www.google.com") } catch (_: Throwable) {}
+            try { dropParkedTabs(); val w = tabManager.activeTab?.webView; if (w != null && w.url?.substringBefore('#')?.trimEnd('/') != panicHome.substringBefore('#').trimEnd('/')) { tabManager.activeTab?.url = panicHome; uiState.isHomePage = com.jhaiian.clint.browser.home.isClintHomeUrl(panicHome); w.loadUrl(panicHome) } } catch (_: Throwable) {}
             try { saveTabs(blocking = true) } catch (_: Throwable) {} }, 3000L)
     }
 
