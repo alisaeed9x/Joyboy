@@ -36,6 +36,8 @@ import android.widget.ScrollView
  */
 class ModelCenterUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
     private val mcBlue = JT.CHAMP.toInt()   // (v1681) الأزرق المعتمد من الرسمة
+    private val prog: Int get() = th.progress   // (v2081) لون التقدّم من الثيم
+    private val dark = 0xFF1F1A12.toInt()
     private val main = Handler(Looper.getMainLooper())
     private val painters = ArrayList<() -> Unit>()
     private var dlg: Dialog? = null
@@ -98,7 +100,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             p.strokeWidth = sw
             p.color = blend(th.card, th.border, 0.9f); cv.drawArc(r, 0f, 360f, false, p)
             if (ready) { p.color = th.success; cv.drawArc(r, 0f, 360f, false, p) }
-            else if (pct >= 0) { p.color = mcBlue; cv.drawArc(r, -90f, 360f * pct.coerceIn(0, 100) / 100f, false, p) }
+            else if (pct >= 0) { p.color = prog; cv.drawArc(r, -90f, 360f * pct.coerceIn(0, 100) / 100f, false, p) }
             tp.color = th.text; tp.textSize = ui.dp(if (pct >= 0 && !ready) 12 else 13).toFloat()
             cv.drawText(if (pct >= 0 && !ready) "$pct%" else abbr, w / 2, h / 2 + tp.textSize / 3f, tp)
         }
@@ -111,7 +113,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     /** شريط تقدّم رفيع جوه الكارت */
-    private inner class Bar(ctx: android.content.Context, private val tint: Int) : View(ctx) {
+    private inner class Bar(ctx: android.content.Context, private val tint: Int, private val hDp: Int = 8) : View(ctx) {
         var pct = 0
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val r = RectF()
@@ -121,7 +123,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val fw = w * pct.coerceIn(0, 100) / 100f
             if (fw > h / 2) { p.color = if (tint != 0) tint else mcBlue; r.set(w - fw, 0f, w, h); cv.drawRoundRect(r, h / 2, h / 2, p) }
         }
-        override fun onMeasure(wm: Int, hm: Int) { super.onMeasure(wm, hm); setMeasuredDimension(MeasureSpec.getSize(wm), ui.dp(8)) }
+        override fun onMeasure(wm: Int, hm: Int) { super.onMeasure(wm, hm); setMeasuredDimension(MeasureSpec.getSize(wm), ui.dp(hDp)) }
     }
 
     private fun pill(t: String, filled: Int, f: () -> Unit): View {
@@ -176,6 +178,22 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         }
     }
 
+    /** (v2081) زرار رئيسي دهبي مليان («تنزيل» / «استكمال») */
+    private fun goldBtn(t: String, f: () -> Unit): View = ui.text(t, 11.5f, dark, true).apply {
+        gravity = Gravity.CENTER; setPadding(ui.dp(14), ui.dp(7), ui.dp(14), ui.dp(7))
+        background = ui.box(mcBlue, mcBlue, 14)
+        pressFx(this); setOnClickListener { f() }
+    }
+
+    /** (v2081) زرار دايري صغير (إيقاف مؤقت) */
+    private fun circleBtn(t: String, f: () -> Unit): View = ui.text(t, 15f, th.text, true).apply {
+        gravity = Gravity.CENTER
+        background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(blend(th.card, th.border, 0.5f)); setStroke(ui.dp(1), th.border) }
+        pressFx(this); setOnClickListener { f() }
+    }
+
+    private fun divider(): View = View(act).apply { setBackgroundColor(blend(th.card, th.border, 0.7f)) }
+
     private fun stPill(t: String, bg: Int, fg: Int, f: (() -> Unit)?): View = ui.text(t, 10.5f, fg, true).apply {
         gravity = Gravity.CENTER; setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5))
         background = ui.box(bg, fg, 11)
@@ -205,12 +223,12 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     // ── (v1600) كارت موديل — صف واحد بشكل التصميم المعتمد: أيقونة + نصوص + بيل حالة ──
-    private fun modelCard(e: ModelDl.Entry, tint: Int): View {
+    private fun modelCard(e: ModelDl.Entry, tint: Int, inGroup: Boolean = false): View {
         val card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
-            background = ui.box(th.card, th.border, 18)
-            minimumHeight = ui.dp(84)
+            if (inGroup) setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) else background = ui.box(th.card, th.border, 18)   // (v2081) جوه مجموعة: من غير إطار خاص
+            minimumHeight = ui.dp(if (inGroup) 76 else 84)
         }
         val (emoji, name) = splitLabel(e.label)
         val updStrip = chip("⬆ تحديث متاح", 0xFFF2A323.toInt(), 0xFF3A2A05.toInt())
@@ -230,8 +248,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         row.addView(stCol, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
         card.addView(row)
         card.addView(updStrip, lp(-2, -2, 6))
-        val bar = Bar(act, tint)
-        val barLp = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }
+        val bar = Bar(act, prog, 6)
         fun paint() {
             val st = ModelDl.state(e.id)
             val ready = eReady(e)
@@ -243,14 +260,15 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             meta.setTextColor(if (st.error.isNotEmpty() && !st.running) th.danger else th.muted)
             val errNow = st.error.isNotEmpty() && !st.running; meta.setSingleLine(!errNow); if (errNow) meta.maxLines = 3; meta.ellipsize = android.text.TextUtils.TruncateAt.END
             stCol.removeAllViews()
-            card.removeView(bar)
+            txtCol.removeView(bar)
             when {
                 st.running -> {
                     val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
-                    if (isMlkit(e)) stCol.addView(stPill("⏳ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue, null))   // (v1719) تنزيل الـSDK مالوش إيقاف مؤقت
-                    else stCol.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
-                    stCol.addView(ui.text(if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—", 9f, th.muted), lp(-2, -2, 3))
-                    bar.pct = pct; bar.invalidate(); card.addView(bar, barLp)
+                    if (isMlkit(e)) stCol.addView(stPill("⏳ " + pct + "٪", blend(th.card, prog, 0.10f), prog, null))   // (v1719) تنزيل الـSDK مالوش إيقاف مؤقت
+                    else stCol.addView(circleBtn("⏸") { ModelDl.pause(e.id) }, LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)))   // (v2081) إيقاف مؤقت دايري
+                    stCol.addView(ui.text(pct.toString() + "%", 12f, th.text, true), lp(-2, -2, 2))
+                    stCol.addView(ui.text(if (st.bps > 0) ModelDl.fmtMb(st.bps) + "/ث" else "—", 9f, th.muted), lp(-2, -2, 1))
+                    bar.pct = pct; bar.invalidate(); txtCol.addView(bar, lp(-1, -2, 5))   // (v2081) الشريط جوه عمود النص زي التصميم
                 }
                 ready -> {
                     stCol.addView(stPill("✔ جاهز", blend(th.card, th.success, 0.20f), th.success, null))
@@ -261,9 +279,9 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                         stCol.addView(stPill(if (on) "🟢 شغّال" else "⚪ مقفول", blend(th.card, th.border, 0.5f), th.muted) { tg.set(!tg.get()); paint() }, lp(-2, -2, 4))
                     }
                 }
-                st.error.isNotEmpty() -> stCol.addView(stPill("⚠ خطأ — أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { eStart(e) })
-                st.paused || have > 0 -> stCol.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { eStart(e) })
-                else -> stCol.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { eStart(e) })
+                st.error.isNotEmpty() -> stCol.addView(stPill("↻ إعادة المحاولة", blend(th.card, th.danger, 0.12f), th.danger) { eStart(e) })
+                st.paused || have > 0 -> stCol.addView(goldBtn("▶ استكمال") { eStart(e) })
+                else -> stCol.addView(goldBtn("⬇ تنزيل") { eStart(e) })
             }
         }
         val openDetails = { details(e, tint) }
@@ -394,7 +412,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val line2 = ui.text("", 10.5f, th.muted)
         col.addView(line1); col.addView(line2, lp(-1, -2, 2))
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        val manage = chip("🗂 إدارة التخزين", blend(th.card, mcBlue, 0.10f), mcBlue)
+        val manage = ui.text("🧹 إدارة التخزين", 11.5f, dark, true).apply {
+            gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); background = ui.box(mcBlue, mcBlue, 14)
+        }
+        pressFx(manage)
         manage.setOnClickListener {
             try { act.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }
             catch (_: Throwable) { try { Notice.show(act, "افتح إعدادات النظام ← التخزين", 2000L) } catch (_: Throwable) {} }
@@ -402,38 +423,62 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         row.addView(manage, LinearLayout.LayoutParams(-2, -2))
         row.addView(ImageView(act).apply { setImageResource(R.drawable.mc_storage); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(8) })
         box.addView(row)
-        val bar = Bar(act, mcBlue)
+        val bar = Bar(act, mcBlue, 6)
+        val pctTv = ui.text("", 12f, th.text, true)
         fun paint() {
             try {
                 val used = ModelDl.all().sumOf { ModelDl.sizeOnDisk(it) }
                 val fs = StatFs(act.filesDir.absolutePath)
                 line1.text = ModelDl.fmtMb(used) + " من " + ModelDl.fmtMb(fs.totalBytes)
                 line2.text = "متاح ~" + ModelDl.fmtMb(fs.availableBytes) + " · التنزيل بيكمّل من مكانه"
-                bar.pct = (used * 100L / fs.totalBytes.coerceAtLeast(1)).toInt().coerceIn(1, 100); bar.invalidate()
+                bar.pct = (used * 100L / fs.totalBytes.coerceAtLeast(1)).toInt().coerceIn(1, 100); bar.invalidate(); pctTv.text = ((used * 100L / fs.totalBytes.coerceAtLeast(1)).toInt().coerceIn(0, 100)).toString() + "%"
             } catch (_: Throwable) {}
         }
         painters.add { paint() }
         paint()
-        box.addView(bar, lp(-1, -2, 8))
+        val barRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        barRow.addView(bar, LinearLayout.LayoutParams(0, -2, 1f))
+        barRow.addView(pctTv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(10) })
+        box.addView(barRow, lp(-1, -2, 8))
+        paint()
         return box
     }
 
-    // ── (v1600) زرار «فحص التحديثات» العريض ──
+    // ── (v2081) زرار «فحص التحديثات»: دهبي عريض، دوّار صغير جواه أثناء الفحص، وبعدها عدد التحديثات ──
+    private var spinAnim: ValueAnimator? = null
+
     private fun checkButton(): View {
-        val b = ui.text("🔎 فحص التحديثات", 13.5f, 0xFFFFFFFF.toInt(), true).apply {
-            gravity = Gravity.CENTER
-            background = ui.box(mcBlue, mcBlue, 14)
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = ui.box(mcBlue, mcBlue, 16) }
+        val icon = ui.text("⟳", 18f, dark, true).apply { gravity = Gravity.CENTER }
+        val label = ui.text("فحص التحديثات", 14f, dark, true)
+        row.addView(icon, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(8) })
+        row.addView(label, LinearLayout.LayoutParams(-2, -2))
+        var resultTxt: String? = null
+        fun paint() {
+            val busy = ModelDl.updChecking
+            label.text = if (busy) "جارٍ الفحص…" else (resultTxt ?: "فحص التحديثات")
+            if (busy) {
+                if (spinAnim == null) spinAnim = ValueAnimator.ofFloat(0f, 360f).apply {
+                    duration = 900; repeatCount = ValueAnimator.INFINITE; interpolator = android.view.animation.LinearInterpolator()
+                    addUpdateListener { icon.rotation = it.animatedValue as Float }
+                    start()
+                }
+            } else { spinAnim?.cancel(); spinAnim = null; icon.rotation = 0f }
         }
-        pressFx(b)
-        b.setOnClickListener {
+        pressFx(row)
+        row.setOnClickListener {
             if (ModelDl.updChecking) return@setOnClickListener
-            try { Notice.show(act, "🔎 بيفحص التحديثات…", 1500L) } catch (_: Throwable) {}
+            resultTxt = null
             ModelDl.checkUpdates(force = true) { n -> main.post {
-                try { Notice.show(act, if (n > 0) "⬆ فيه تحديث متاح — هتلاقي شارة «تحديث» على الموديل" else "✅ كل الموديلات المنزّلة محدّثة", 2600L) } catch (_: Throwable) {}
+                resultTxt = if (n > 0) "فيه " + n + " تحديث متاح" else "كل المحركات محدّثة"
+                try { paint() } catch (_: Throwable) {}
                 try { CheckLog.check(CheckLog.TOPIC_MODELS, "model.updcheck", "🔎 فحص التحديثات", "يكشف التحديثات المتاحة", if (n > 0) "فيه " + n + " تحديث" else "مفيش تحديثات", true) } catch (_: Throwable) {}
             } }
+            paint()
         }
-        return b
+        painters.add { paint() }
+        paint()
+        return row
     }
 
     // ── قسم قابل للطي ──
@@ -472,14 +517,14 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             when {
                 st.running -> {
                     val pct = if (st.total > 0) (st.done * 100L / st.total).toInt().coerceIn(0, 99) else 0
-                    if (isMlkit(e)) stBox.addView(stPill("⏳ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue, null))   // (v1719) تنزيل الـSDK مالوش إيقاف مؤقت
-                    else stBox.addView(stPill("⏸ " + pct + "٪", blend(th.card, mcBlue, 0.10f), mcBlue) { ModelDl.pause(e.id) })
+                    if (isMlkit(e)) stBox.addView(stPill("⏳ " + pct + "٪", blend(th.card, prog, 0.10f), prog, null))   // (v1719) تنزيل الـSDK مالوش إيقاف مؤقت
+                    else stBox.addView(stPill("⏸ " + pct + "٪", blend(th.card, prog, 0.10f), prog) { ModelDl.pause(e.id) })
                 }
                 ready && st.updAvail -> stBox.addView(stPill("⬆ حدّث", blend(th.card, 0xFFF2A323.toInt(), 0.18f), 0xFFE08A00.toInt()) { confirmUpdate(e) })
                 ready -> stBox.addView(stPill("✔ جاهز", blend(th.card, th.success, 0.20f), th.success, null))
-                st.error.isNotEmpty() -> stBox.addView(stPill("⚠ أكمّل", blend(th.card, th.danger, 0.12f), th.danger) { eStart(e) })
-                st.paused || have > 0 -> stBox.addView(stPill("▶ استكمال", mcBlue, 0xFFFFFFFF.toInt()) { eStart(e) })
-                else -> stBox.addView(stPill("⬇ تحميل", blend(th.card, mcBlue, 0.10f), mcBlue) { eStart(e) })
+                st.error.isNotEmpty() -> stBox.addView(stPill("↻ إعادة المحاولة", blend(th.card, th.danger, 0.12f), th.danger) { eStart(e) })
+                st.paused || have > 0 -> stBox.addView(goldBtn("▶ استكمال") { eStart(e) })
+                else -> stBox.addView(goldBtn("⬇ تنزيل") { eStart(e) })
             }
         }
         pressFx(tile)
@@ -500,31 +545,71 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         return head
     }
 
-    /** قسم لغة: عنوان + شبكة تايلز (٢ في الصف زي الـmockup) */
-    private fun tileSec(s: Sec, shown: List<ModelDl.Entry>, all: List<ModelDl.Entry>): View {
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        col.addView(titleRow(s.name) { t -> val (txt, c) = secSummary(Sec(s.key, s.name, s.tint, s.order, all)); t.text = txt; t.setTextColor(c) })
+    /** (v2081) تايلز ٢ في الصف جوه جسم المجموعة (حزم متعددة اللغات) */
+    private fun addTiles(body: LinearLayout, shown: List<ModelDl.Entry>, tint: Int) {
         for (r in shown.sortedBy { it.approxMb }.chunked(2)) {
             val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-            for (e in r) row.addView(modelTile(e, s.tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
-            repeat(2 - r.size) { row.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) }) }
-            col.addView(row, lp(-1, -2, 8))
+            for (e in r) row.addView(modelTile(e, tint), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
+            repeat(2 - r.size) { row.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) }) }
+            body.addView(row, lp(-1, -2, 6))
         }
-        return col
+    }
+
+    /** (v2081) مجموعة قابلة للطي: عنوان + ملخص + سهم؛ الطي بتغيير ارتفاع وشفافية من غير إعادة بناء الصفحة */
+    private fun groupCard(key: String, title: String, summary: (() -> Pair<String, Int>)?, fill: (LinearLayout) -> Unit): View {
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
+            background = ui.box(th.card, th.border, 20); setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6))
+        }
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(8)) }
+        head.addView(ui.text(title, 14f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val sumTv = ui.text("", 10.5f, th.muted)
+        head.addView(sumTv, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(10) })
+        val chev = ui.text("⌃", 15f, th.muted, true)
+        head.addView(chev, LinearLayout.LayoutParams(-2, -2))
+        card.addView(head)
+        val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        fill(body)
+        card.addView(body)
+        fun applyOpen(open: Boolean) { body.visibility = if (open) View.VISIBLE else View.GONE; chev.text = if (open) "⌃" else "⌄" }
+        applyOpen(key !in collapsed)
+        pressFx(head)
+        head.setOnClickListener {
+            android.transition.TransitionManager.beginDelayedTransition(card, android.transition.AutoTransition().setDuration(180))
+            val open = body.visibility != View.VISIBLE
+            if (open) collapsed.remove(key) else collapsed.add(key)
+            try { Cfg.put("mcc_coll", collapsed.joinToString("|")) } catch (_: Throwable) {}
+            applyOpen(open)
+        }
+        if (summary != null) {
+            fun ps() { val (t, c) = summary(); sumTv.text = t; sumTv.setTextColor(c) }
+            painters.add { ps() }; ps()
+        }
+        return card
+    }
+
+    /** صفوف موديلات جوه جسم مجموعة، بينها فواصل رفيعة */
+    private fun addRows(body: LinearLayout, es: List<ModelDl.Entry>, tintOf: (ModelDl.Entry) -> Int) {
+        es.forEachIndexed { i, e ->
+            if (i > 0) body.addView(divider(), LinearLayout.LayoutParams(-1, ui.dp(1)).apply { marginStart = ui.dp(10); marginEnd = ui.dp(10) })
+            body.addView(modelCard(e, tintOf(e), true), lp(-1, -2))
+        }
     }
 
     private fun tabsBar(): View {
         val bar = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = ui.box(th.card, th.border, 16)
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = ui.box(th.card, th.border, 18)
         }
         val names = listOf("🎙 المحركات", "🧰 الأدوات الذكية")
         for (i in names.indices) {
             val on = tab == i
-            val t = ui.text(names[i], 13.5f, if (on) 0xFFFFFFFF.toInt() else th.muted, true).apply {
-                gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(10))
-                background = if (on) ui.box(mcBlue, mcBlue, 12) else null
+            val t = LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                background = if (on) ui.box(blend(th.card, mcBlue, 0.18f), blend(th.border, mcBlue, 0.5f), 14) else null
             }
+            t.addView(ui.text(names[i], 13.5f, if (on) mcBlue else th.muted, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(6)) }, LinearLayout.LayoutParams(-2, -2))
+            t.addView(View(act).apply { background = if (on) ui.box(mcBlue, mcBlue, 2) else null }, LinearLayout.LayoutParams(ui.dp(56), ui.dp(3)).apply { bottomMargin = ui.dp(5) })   // مؤشر سفلي للتبويب المختار
             pressFx(t)
             t.setOnClickListener { if (tab != i) { tab = i; buildPage(); scroll?.post { scroll?.scrollTo(0, tabsAnchor?.top ?: 0) } } }
             bar.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
@@ -534,8 +619,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     /** (v2006) كارت مكتبة نيتف: الحالة + زرار تحميل (بيتنزّل في مركز التحميلات). ضغطة مطوّلة = spike الاختبار بالمسار */
-    private fun libCard(l: NativeLibs.Lib): View {
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 16) }
+    private fun libCard(l: NativeLibs.Lib, inGroup: Boolean = false): View {
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); if (!inGroup) background = ui.box(th.card, th.border, 16) }
         val txt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         txt.addView(ui.text(l.nameAr, 13f, th.text, true))
         val sub = ui.text("", 10.5f, th.muted)
@@ -550,8 +635,8 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val green = 0xFF2E9E6B.toInt()
             when (NativeLibs.status(c, l)) {
                 0 -> { sub.text = (if (NativeLibs.bundled(c, l)) "مدمجة في البرنامج · " else "متنزّلة · ") + l.ver; holder.addView(stPill("جاهزة ✓", blend(th.card, green, 0.18f), green, null)) }
-                1 -> { sub.text = "بتتنزّل في مركز التحميلات…"; holder.addView(stPill("بتتنزّل", blend(th.card, mcBlue, 0.15f), mcBlue, null)) }
-                else -> { sub.text = "حوالي " + l.mb + " MB · مش متنزّلة"; holder.addView(pill("تحميل", 0) { NativeLibs.download(act, l, false, act) }) }
+                1 -> { sub.text = "بتتنزّل في مركز التحميلات…"; holder.addView(stPill("بتتنزّل", blend(th.card, prog, 0.15f), prog, null)) }
+                else -> { sub.text = "حوالي " + l.mb + " MB · مش متنزّلة"; holder.addView(goldBtn("⬇ تنزيل") { NativeLibs.download(act, l, false, act) }) }
             }
         }
         painters.add { paint() }; paint()
@@ -559,8 +644,12 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     }
 
     private fun toolsBody(col: LinearLayout, attn: Set<String>) {
-        col.addView(titleRow("🧱 المكتبات (محركات نيتف)", null), lp(-1, -2, 6))
-        for (l in NativeLibs.ALL) col.addView(libCard(l), lp(-1, -2, 8))
+        col.addView(groupCard("t:libs", "🧱 المكتبات (محركات نيتف)", null) { body ->
+            NativeLibs.ALL.forEachIndexed { i, l ->
+                if (i > 0) body.addView(divider(), LinearLayout.LayoutParams(-1, ui.dp(1)).apply { marginStart = ui.dp(10); marginEnd = ui.dp(10) })
+                body.addView(libCard(l, true), lp(-1, -2))
+            }
+        }, lp(-1, -2, 10))
         val titles = listOf("🔥 الترجمة المحروقة", "🎵 أدوات الصوت", "📝 أدوات التفريغ", "🧩 أدوات أخرى")
         fun bucket(e: ModelDl.Entry) = when {
             e.tool == "burned" -> 0
@@ -574,8 +663,10 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         for (b in 0..3) {
             val es = tools.filter { bucket(it) == b && it.id !in attn }
             if (es.isEmpty()) continue
-            col.addView(titleRow(titles[b], null), lp(-1, -2, 10))
-            for (e in es.sortedBy { it.approxMb }) col.addView(modelCard(e, e.tint.let { if (it != 0) it else JT.CREAM.toInt() }), lp(-1, -2, 8))
+            val all = tools.filter { bucket(it) == b }
+            col.addView(groupCard("t:" + b, titles[b], { secSummary(Sec("t:" + b, titles[b], 0, b, all)) }) { body ->
+                addRows(body, es.sortedBy { it.approxMb }) { e -> e.tint.let { if (it != 0) it else JT.CREAM.toInt() } }
+            }, lp(-1, -2, 10))
         }
     }
 
@@ -584,26 +675,29 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val all = s.entries.filter { !isToolEntry(it) }
             val shown = all.filter { it.id !in attn }
             if (shown.isEmpty()) continue
-            col.addView(tileSec(s, shown, all), lp(-1, -2, 10))
+            val tiles = shown.size >= 2 && (s.name.contains("متعدد") || shown.all { it.langs.contains(",") })   // حزم اللغات المتعددة: تايلز مستقلة، كل واحدة بزرارها
+            col.addView(groupCard(s.key, s.name, { secSummary(Sec(s.key, s.name, s.tint, s.order, all)) }) { body ->
+                if (tiles) addTiles(body, shown, s.tint) else addRows(body, shown.sortedBy { it.approxMb }) { s.tint }
+            }, lp(-1, -2, 10))
         }
     }
 
     private fun buildPage() {
         painters.clear()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(8)) }
-        // (v1600) رأس الصفحة: الماسكوت + وصف + باتش عدد التحديثات
+        // (v2081) رأس الصفحة بشكل التصميم: «Joyboy ▶» + «مركز التحميلات» + باتش التحديثات، والماسكوت على الجنب
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(2)) }
         val headCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-        headCol.addView(ui.text("المحركات والإضافات المحلية", 11.5f, th.muted))
+        headCol.addView(ui.text("Joyboy ▶", 26f, th.text, true))
+        headCol.addView(ui.text("مركز التحميلات", 15f, mcBlue, true), lp(-2, -2, 1))
         val updBadge = chip("⬆ ٠ تحديث", 0xFFE5484D.toInt(), 0xFFFFFFFF.toInt())
-        headCol.addView(updBadge, lp(-2, -2, 4))
+        headCol.addView(updBadge, lp(-2, -2, 6))
         head.addView(headCol, LinearLayout.LayoutParams(0, -2, 1f))
         val mascotV = ImageView(act).apply {
             setImageResource(R.drawable.mc_mascot); scaleType = ImageView.ScaleType.FIT_CENTER
-            background = ui.box(th.card, th.border, 16)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO   // زينة — مش محتوى
         }
-        head.addView(mascotV, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)))
+        head.addView(mascotV, LinearLayout.LayoutParams(ui.dp(84), ui.dp(84)))
         mascotAnim?.cancel()
         mascotAnim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 2400; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
@@ -623,7 +717,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         paintHead()
         col.addView(Startup.card(act, ui, th), lp(-1, -2, 8))
         col.addView(storageCard(), lp(-1, -2, 8))
-        col.addView(checkButton(), lp(-1, ui.dp(46), 4))
+        col.addView(checkButton(), lp(-1, ui.dp(50), 8))
         // (v1681) شريط «يحتاج انتباه»: تحديث متاح أو خطأ — مرة واحدة فوق التابين، من غير تكرار جوه التاب
         val attnList = ModelDl.all().filter { needsAttn(it) }
         val attn = attnList.map { it.id }.toSet()
@@ -640,7 +734,16 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 LinearLayout.LayoutParams(ui.dp(180), ui.dp(180)).apply { topMargin = ui.dp(14); gravity = Gravity.CENTER_HORIZONTAL })
             col.addView(ui.text("مفيش موديلات متاحة على الجهاز ده.", 13f, th.text).apply { gravity = Gravity.CENTER }, lp(-1, -2, 10))
         }
-        col.addView(ui.text("دوس الكارت = التفاصيل الكاملة وكل الأفعال · وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted), lp(-1, -2, 10))
+        val hint = ui.text("دوس الكارت = التفاصيل الكاملة وكل الأفعال · وبعد التنزيل اختار الموديل من إعدادات المحرك", 11f, th.muted)
+        val okRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        okRow.addView(ui.text("✔ كل المحركات محدّثة وجاهزة", 12.5f, th.success, true))
+        col.addView(hint, lp(-1, -2, 10)); col.addView(okRow, lp(-1, -2, 10))
+        fun paintFoot() {
+            val all = try { ModelDl.all() } catch (_: Throwable) { emptyList() }
+            val ok = all.isNotEmpty() && all.all { eReady(it) && !ModelDl.state(it.id).updAvail && ModelDl.state(it.id).error.isEmpty() && !ModelDl.state(it.id).running }
+            okRow.visibility = if (ok) View.VISIBLE else View.GONE; hint.visibility = if (ok) View.GONE else View.VISIBLE
+        }
+        painters.add { paintFoot() }; paintFoot()
         content.removeAllViews()
         val keepY = scroll?.scrollY ?: 0
         val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(col) }
@@ -657,7 +760,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)
         dlg = d
         ModelDl.addListener(listener); NativeLibs.addListener(listener)
-        d.setOnDismissListener { ModelDl.removeListener(listener); NativeLibs.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null }
+        d.setOnDismissListener { ModelDl.removeListener(listener); NativeLibs.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null; spinAnim?.cancel(); spinAnim = null }
         d.show()
         // (v1601) أول فتح: تلاشي القائمة كلها مرة واحدة — بعد ظهور الشيت واتصال الڤيو فقط (وإلا ممكن يفضل شفاف)
         content.post {
