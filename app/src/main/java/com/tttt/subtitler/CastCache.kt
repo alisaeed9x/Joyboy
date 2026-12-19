@@ -56,13 +56,30 @@ object NetCache {
     private const val DIR = "net_cache"
     private const val MAX_BYTES = 1024L * 1024 * 1024
     @Volatile private var cache: SimpleCache? = null
+    private val aliasMap = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** (v2091) لينك الفيديو اتجدّد (توكن جديد): الأجزاء المتحمّلة باللينك القديم تفضل شغّالة — مفتاح الكاش للجديد = مفتاح القديم */
+    fun alias(newUrl: String, oldUrl: String) { if (newUrl != oldUrl) aliasMap[newUrl] = aliasMap[oldUrl] ?: oldUrl }
+
+    /** (v2091) حجم كاش الفيديو على القرص */
+    fun sizeBytes(ctx: Context): Long = try { File(ctx.cacheDir, DIR).walkTopDown().filter { it.isFile }.sumOf { it.length() } } catch (_: Throwable) { 0L }
+
+    /** (v2091) مسح كاش الفيديو كله (من مركز التنزيلات) */
+    @Synchronized fun clear(ctx: Context) {
+        try { cache?.release() } catch (_: Throwable) {}
+        cache = null
+        aliasMap.clear()
+        try { File(ctx.cacheDir, DIR).deleteRecursively() } catch (_: Throwable) {}
+    }
 
     @Synchronized fun factory(ctx: Context, upstream: DataSource.Factory): DataSource.Factory {
         val c = cache ?: run {
             val d = File(ctx.cacheDir, DIR); d.mkdirs()
             SimpleCache(d, LeastRecentlyUsedCacheEvictor(MAX_BYTES), StandaloneDatabaseProvider(ctx.applicationContext)).also { cache = it }
         }
-        return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(upstream).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(upstream)
+            .setCacheKeyFactory(androidx.media3.datasource.cache.CacheKeyFactory { spec -> aliasMap[spec.uri.toString()] ?: (spec.key ?: spec.uri.toString()) })
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 
     /** (v1469) كام بايت متخزّن في الكاش لرابط معيّن من نقطة معيّنة (0 لو مفيش) — الترجمة بتسأل عشان ماتحسبش اللي اتقرا من الديسك على إنه نت */

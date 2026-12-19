@@ -175,6 +175,11 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
             GAlert(act).setMessage("تصفّر كل سجل الاستهلاك؟").setPositiveButton("تصفير") { _, _ -> NetLedger.clear(); render() }.setNegativeButton("لا", null).show()
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(8) })
         mgmt.addView(two, lp(-1, -2, 8))
+        val cb = try { NetCache.sizeBytes(act) } catch (_: Throwable) { 0L }
+        mgmt.addView(flatBtn("🧹 كاش الفيديو (أجزاء متحمّلة تتفتح من غير نت): " + f(cb) + " — دوس للمسح", cardFill, th.danger, th.danger) {
+            GAlert(act).setMessage("تمسح كاش الفيديوهات؟ الأجزاء المتحمّلة هتتحمّل تاني من النت لما تفتحها. اقفل أي فيديو شغّال الأول.")
+                .setPositiveButton("مسح") { _, _ -> try { NetCache.clear(act) } catch (_: Throwable) {}; render() }.setNegativeButton("لا", null).show()
+        }, lp(-1, -2, 8))
         add(sectionTitle("⚙ إدارة"), 14)
         add(mgmt, 6)
     }

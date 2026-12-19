@@ -33,7 +33,7 @@ try{var h=document.documentElement.innerHTML.split('\\/').join('/');var m=h.matc
 return JSON.stringify(o)})()"""
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun run(act: Activity, page: String, oldUrl: String, ua: String, timeoutMs: Long = 25000L, onDone: (Res?) -> Unit) {
+    fun run(act: Activity, page: String, oldUrl: String, ua: String, timeoutMs: Long = 25000L, oldSize: Long = 0L, oldDurMs: Long = 0L, onDone: (Res?) -> Unit) {   // (v2091) oldSize/oldDurMs: بصمة الفيديو القديم — أي لينك بنفس الحجم/الطول يتعتبر هو
         val h = Handler(Looper.getMainLooper())
         val found = ArrayList<String>()
         val oldKey = Sniff.key(oldUrl)
@@ -42,6 +42,9 @@ return JSON.stringify(o)})()"""
         val stemOk = oldStem.length > 8 && !Regex("(master|index|playlist|chunklist|manifest|stream|video|file|source)\\.(m3u8|mp4|mpd|webm)").matches(oldStem)
         var soft = false
         var done = false
+        var matched: String? = null
+        var probes = 0
+        val meta = oldSize > 0L || oldDurMs > 0L
         val wv = try { WebView(act) } catch (_: Throwable) { onDone(null); return }
         WebMute.register(wv); WebMute.mute(wv)
         val host = try { act.findViewById<ViewGroup>(android.R.id.content) } catch (_: Throwable) { null }
@@ -51,7 +54,8 @@ return JSON.stringify(o)})()"""
             h.removeCallbacksAndMessages(null)
             // (v142) نفس الفيديو = نفس اللينك، أو نفس الهيكل بجودة تانية (الأقرب لجودتنا)، أو نفس اسم الملف من غير رقم الجودة
             fun dist(u: String) = Math.abs(Sniff.heightOf(u) - oldH)
-            val same = found.firstOrNull { Sniff.key(it) == oldKey }
+            val same = matched
+                ?: found.firstOrNull { Sniff.key(it) == oldKey }
                 ?: found.filter { Sniff.skeleton(it) == oldSkel }.minByOrNull { dist(it) }
                 ?: (if (stemOk) found.filter { Sniff.nameOf(Sniff.skeleton(it)).lowercase() == oldStem }.minByOrNull { dist(it) } else null)
             val pick = same ?: found.firstOrNull()
@@ -66,6 +70,19 @@ return JSON.stringify(o)})()"""
             val u = Sniff.accept(raw) ?: return
             if (found.contains(u)) return
             found.add(u)
+            if (meta && matched == null && probes < 8) {   // (v2091) نفحص كل لينك جديد: نفس الحجم/الطول = نفس الفيديو حتى لو اللينك مختلف
+                probes++
+                val uaX = try { wv.settings.userAgentString ?: "" } catch (_: Throwable) { "" }
+                Thread {
+                    val ck = try { CookieManager.getInstance().getCookie(u) ?: "" } catch (_: Throwable) { "" }
+                    val hd = HashMap<String, String>()
+                    if (uaX.isNotEmpty()) hd["User-Agent"] = uaX
+                    hd["Referer"] = page
+                    if (ck.isNotEmpty()) hd["Cookie"] = ck
+                    val p = WebResume.probe(u, hd)
+                    if (WebResume.same(p, oldSize, oldDurMs)) h.post { if (matched == null && !done) { matched = u; finish() } }
+                }.apply { isDaemon = true }.start()
+            }
             if (Sniff.key(u) == oldKey) h.postDelayed({ finish() }, 500)   // لقينا نفس الفيديو: مفيش داعي نستنى أكتر
             else if (!soft && (Sniff.skeleton(u) == oldSkel)) { soft = true; h.postDelayed({ finish() }, 6000) }   // نفس الفيديو بجودة تانية: نستنى شوية لو الجودة بتاعتنا لسه جاية
         }

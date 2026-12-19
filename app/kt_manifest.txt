@@ -391,6 +391,7 @@ com/tttt/subtitler/WallSources.kt
 com/tttt/subtitler/WebIdent.kt
 com/tttt/subtitler/WebMute.kt
 com/tttt/subtitler/WebVideos.kt
+com/tttt/subtitler/WebResume.kt
 com/tttt/subtitler/WeeklyCard.kt
 com/tttt/subtitler/Widgets.kt
 com/tttt/subtitler/WordBook.kt

@@ -8587,6 +8587,7 @@ open class PlayerActivity : Activity(), Host {
                 if (st == Player.STATE_READY) { ytBusy(false); castRecover = 0 }   // (v362) · (v767)
                 else if (st == Player.STATE_BUFFERING && !firstFrame && intent.getStringExtra("ytid") != null) ytBusy(true, "⏳ بيحمّل الفيديو…")
                 if (st == Player.STATE_READY) h.postDelayed({ checkIdentityDuration() }, 1500)
+                if (st == Player.STATE_READY) h.postDelayed({ try { webReadyNote() } catch (_: Throwable) {} }, 2500)   // (v2091)
                 // (v97) الفيديو خلص: لو اللوب شغّال يعيد من الأول، وإلا يروح للحلقة اللي بعدها (لو في)
                 if (st == Player.STATE_ENDED && !isFinishing) {
                     markFinished()   // (v1056) الفيديو المخلّص يتفتح من الأول
@@ -8719,6 +8720,10 @@ open class PlayerActivity : Activity(), Host {
             }
         } else xp0.setMediaItem(uri?.let { mediaItemFor(it) } ?: hlsAwareItem(Uri.parse(url!!)))
         xp0.prepare(); xp0.playWhenReady = true
+        // (v2091) كمّل المشاهدة من النت: لو الفيديو ماقامش بعد 10 ثواني نصطاده من صفحته في الخلفية بالتوازي مع المحاولة الحالية
+        if (uri == null && url?.startsWith("http") == true && !liveSrc && !incognito && (intent.getStringExtra("ytid") ?: "").isEmpty()) h.postDelayed({
+            try { if (!isFinishing && !isDestroyed && xp0.playbackState != Player.STATE_READY && xp0.playbackState != Player.STATE_ENDED) silentRecapture() } catch (_: Throwable) {}
+        }, 10000L)
         // (v1931) لوج بدء التشغيل + مراقب: لو الفيديو لسه مابقاش جاهز بعد 25 ثانية بيتسجّل ويتفحص الرابط (قبل كده التعليق كان بيعدّي من غير أي سطر في اللوج)
         try { LogStore.add("▶ بدء التشغيل: " + (url ?: "").substringBefore('?').takeLast(80) + " · HLS=" + isHlsUrl() + (if (au != null) " · صوت منفصل" else "") + " · هيدرز: " + hdr.keys.joinToString(",")) } catch (_: Throwable) {}
         if (intent.getBooleanExtra("browserhdrs", false)) log("▶ فيديو من المتصفح · HLS=" + isHlsUrl())
@@ -9208,10 +9213,53 @@ open class PlayerActivity : Activity(), Host {
         openJoyboyBrowser(page)
         finish()
     }
+    @Volatile private var webKnownOld = false
+    private var silentTried = false
+    private var recaptured = false
+    private var oldOkNoticed = false
+    private var metaSaved = false
+    /** (v2091) الفيديو اشتغل: لو كان محفوظ قبل كده يبقى اللينك القديم لسه شغّال (إشعار)، ونحفظ بصمته (الحجم/الطول) لمطابقة لينك جديد بعدين */
+    private fun webReadyNote() {
+        if (isFinishing || isDestroyed || uri != null || url == null || incognito) return
+        val x = player.exo() ?: return
+        if (x.playbackState != Player.STATE_READY) return
+        if (webKnownOld && !recaptured && !oldOkNoticed) { oldOkNoticed = true; Notice.show(this, "✓ اللينك القديم لسه شغّال — كمّلنا على طول", 2800L) }
+        if (metaSaved || durMs <= 0L || liveSrc) return
+        metaSaved = true
+        val appCtx = applicationContext; val id = vid; val u = url ?: return; val d = durMs; val hs = HashMap(hdr)
+        Thread {
+            val n = if (WebResume.isHls(u)) -1L else WebResume.sizeOf(u, hs)
+            WebVideos.update(appCtx, id) { it.copy(size = if (n > 0L) n else it.size, durMs = d) }
+        }.apply { isDaemon = true }.start()
+    }
+    /** (v2091) الفيديو ماقامش بعد 10 ثواني: فتح صفحته في الخلفية واصطياد لينك بنفس الحجم/الطول وتشغيله من نفس المكان — من غير ديالوجات */
+    private fun silentRecapture() {
+        if (silentTried || uri != null || url == null || isFinishing || isDestroyed) return
+        silentTried = true
+        val appCtx = applicationContext; val id = vid; val old = url ?: return; val ua = hdr["User-Agent"] ?: ""
+        Thread {
+            val w = WebVideos.find(appCtx, id)
+            val ex = intent.getStringExtra("page") ?: ""
+            val cands = listOf(w?.page ?: "", ex, hdr["Referer"] ?: "", w?.ref ?: "")
+            val page = cands.firstOrNull { WebIdent.specific(it) } ?: cands.firstOrNull { it.startsWith("http") } ?: ""
+            val sz = w?.size ?: 0L; val dm = w?.durMs ?: 0L
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !page.startsWith("http")) return@runOnUiThread
+                LogStore.add("🔎 الفيديو لسه ماقامش بعد 10 ثواني — بصطاده من صفحته في الخلفية (بنفس الحجم/الطول): " + page.take(80))
+                LinkRefresh.run(this, page, old, ua, 30000L, sz, dm) { r ->
+                    if (isFinishing || isDestroyed) return@run
+                    val st = try { player.exo()?.playbackState } catch (_: Throwable) { null }
+                    if (st == Player.STATE_READY) return@run
+                    if (r != null && r.same) { recaptured = true; applyNewLink(r); Notice.show(this, "✓ لقيت لينك جديد للفيديو وكمّلت", 2800L) }
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
     private fun startLinkRefresh(page: String) {
         val old = url ?: return
         Notice.show(this, "⏳ بجيب لينك الفيديو من الصفحة…", 4000L)
-        LinkRefresh.run(this, page, old, hdr["User-Agent"] ?: "") { r ->
+        val wm = try { WebVideos.find(applicationContext, vid) } catch (_: Throwable) { null }   // (v2091) بصمة الفيديو (الحجم/الطول) لمطابقة اللينك الجديد
+        LinkRefresh.run(this, page, old, hdr["User-Agent"] ?: "", 25000L, wm?.size ?: 0L, wm?.durMs ?: 0L) { r ->
             if (isFinishing || isDestroyed) return@run
             refreshAsked = false
             if (r != null && r.same) {
@@ -9234,6 +9282,7 @@ open class PlayerActivity : Activity(), Host {
         }
     }
     private fun applyNewLink(r: LinkRefresh.Res) {
+        try { url?.let { NetCache.alias(r.url, it) } } catch (_: Throwable) {}   // (v2091) الأجزاء المتحمّلة باللينك القديم تفضل متاحة
         url = r.url
         if (r.cookie.isNotEmpty()) hdr["Cookie"] = r.cookie
         spec?.let { sp -> if (aurl == null) sp.url = r.url; if (r.cookie.isNotEmpty()) sp.hdr["Cookie"] = r.cookie }
@@ -9256,7 +9305,7 @@ open class PlayerActivity : Activity(), Host {
         val kind = if (u.contains("videoplayback")) "YT" else Sniff.kindOf(u)
         val pageX = intent.getStringExtra("page") ?: ""
         val page = if (WebIdent.specific(pageX)) pageX else if (WebIdent.specific(ref)) ref else ""   // (v750) صفحة التاب الأصلية أولًا · (v142) صفحة الفيديو بتتحفظ لوحدها (من الصفحة اللي اتصاد منها) عشان تحديث اللينك يشتغل من غير ما تدخلها بإيدك
-        Thread { WebVideos.register(appCtx, id, u, ref, ua, ck, t0, kind, siteTitle != null, page, hiddenSite) }.apply { isDaemon = true }.start()
+        Thread { webKnownOld = try { WebVideos.find(appCtx, id) != null } catch (_: Throwable) { false }; WebVideos.register(appCtx, id, u, ref, ua, ck, t0, kind, siteTitle != null, page, hiddenSite) }.apply { isDaemon = true }.start()
         h.postDelayed({ webSnap() }, 9000)
     }
     private fun webSnap() {
