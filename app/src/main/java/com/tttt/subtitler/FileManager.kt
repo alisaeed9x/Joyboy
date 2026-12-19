@@ -904,6 +904,19 @@ class FileManagerActivity : Activity() {
                     putExtra("landscape", e in FmUtil.VIDEO); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
                 }
                 startActivity(pi)   // (v1105 Y5)
+            } else if (external && e in FmUtil.VIDEO) {
+                val view = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(FmUtil.uriFor(this@FileManagerActivity, f), FmUtil.mime(f)); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                fun joy(label: String): android.content.Intent {
+                    val pi = Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+                        data = Uri.fromFile(f); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        putExtra("landscape", true); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
+                    }
+                    return android.content.pm.LabeledIntent(pi, packageName, label, 0)
+                }
+                val chooser = Intent.createChooser(view, "افتح بـ…").putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(joy("★ A  Joyboy"), joy("Joyboy")))
+                startActivity(chooser)
             } else {
                 startActivity(Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(FmUtil.uriFor(this@FileManagerActivity, f), FmUtil.mime(f)); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -64,11 +64,12 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
     private val cMusic = 0xFF34D399.toInt()
     private val cFile = 0xFFA78BFA.toInt()
     private val cPage = 0xFFF59E0B.toInt()
-    private val gold get() = if (night) 0xFFF5B83D.toInt() else 0xFFB7791F.toInt()
-    private val txt get() = if (night) 0xFFF5F0E7.toInt() else th.text
-    private val cardFill get() = if (night) 0xFF101B3A.toInt() else th.card
-    private val cardStroke get() = if (night) 0xFF22336B.toInt() else th.border
-    private val trackC get() = if (night) 0xFF1B2A55.toInt() else th.border
+    private val gold get() = th.primary
+    private val txt get() = th.text
+    private val cardFill get() = th.card
+    private val cardStroke get() = th.border
+    private val trackC get() = th.border
+    private val onGold get() = if (night) th.bg else 0xFFFFFFFF.toInt()
     private val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
 
     private fun f(b: Long) = NetUse.fmt(b)
@@ -128,7 +129,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
         val c = kindColor(kind)
         val tile = LinearLayout(act).apply {
             gravity = Gravity.CENTER
-            background = solid(if (night) 0xFF0B1330.toInt() else th.surface, c, 12)
+            background = solid(th.surface, c, 12)
             addView(ui.text(kindIcon(kind), sp, c, true))
         }
         tile.layoutParams = LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp))
@@ -139,7 +140,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
     private fun render() {
         col.removeAllViews()
         col.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(12))
-        col.background = if (night) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF0D1838.toInt(), 0xFF070D20.toInt())).apply { cornerRadius = ui.dp(16).toFloat() } else null
+        col.background = null
 
         val tot = NetLedger.totalOf(days)
         val cats = NetLedger.catRows(days)
@@ -165,7 +166,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
 
         val wo = NetGate.enabled(act)
         val mgmt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        mgmt.addView(flatBtn(if (wo) "🔒 إدارة الاستهلاك: واي فاي بس شغّال — دوس للسماح بداتا الموبايل" else "🔓 إدارة الاستهلاك: واي فاي بس واقف — دوس لمنع داتا الموبايل", gold, if (night) 0xFF0B1330.toInt() else 0xFFFFFFFF.toInt(), gold) {
+        mgmt.addView(flatBtn(if (wo) "🔒 إدارة الاستهلاك: واي فاي بس شغّال — دوس للسماح بداتا الموبايل" else "🔓 إدارة الاستهلاك: واي فاي بس واقف — دوس لمنع داتا الموبايل", gold, onGold, gold) {
             NetGate.set(act, !wo); render()
         }, lp(-1, -2))
         val two = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
@@ -212,7 +213,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
         val r = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = solid(cardFill, cardStroke, 12); setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) }
         fun tab(t: String, d: Int) {
             val on = days == d
-            r.addView(ui.text(t, 13f, if (on) (if (night) 0xFF0B1330.toInt() else 0xFFFFFFFF.toInt()) else txt, on).apply {
+            r.addView(ui.text(t, 13f, if (on) (onGold) else txt, on).apply {
                 gravity = Gravity.CENTER; minHeight = ui.dp(40)
                 background = if (on) solid(gold, gold, 10) else null
                 isClickable = true; setOnClickListener { days = d; render() }
@@ -322,7 +323,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
         val wo = NetGate.enabled(act)
         box.addView(ui.text(if (wo) "واي فاي بس: شغّال — داتا الموبايل ممنوعة على البرنامج." else "واي فاي بس: واقف — البرنامج مسموح له بداتا الموبايل.", 12f, th.muted), lp(-1, -2))
         var dlg: Dialog? = null
-        box.addView(flatBtn(if (wo) "🔒 السماح بداتا الموبايل" else "🔓 منع داتا الموبايل", gold, if (night) 0xFF0B1330.toInt() else 0xFFFFFFFF.toInt(), gold) {
+        box.addView(flatBtn(if (wo) "🔒 السماح بداتا الموبايل" else "🔓 منع داتا الموبايل", gold, onGold, gold) {
             NetGate.set(act, !wo); try { dlg?.dismiss() } catch (_: Throwable) {}; render()
         }, lp(-1, -2, 10))
         box.addView(flatBtn("📡 لوج النت", cardFill, txt, cardStroke) { try { NetLog.show(act, ui, th) } catch (_: Throwable) {} }, lp(-1, -2, 8))
