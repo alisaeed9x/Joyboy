@@ -43,6 +43,7 @@ object JoyboyBrowserBar {
     private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null, fill: Int = 0x8C): View {
         nav?.floatGlass()   // صف الشريط الأساسي من غير خلفيته الصلبة
         val r = ui.dp(26).toFloat()
+        try { JoyHost.capsuleFill = Glass.alpha(th.card, 0x8C); JoyHost.capsuleStroke = if (MtGlass.on()) MtGlass.rim(th) else th.border } catch (_: Throwable) {}   // (v2081) كبسولة العنوان بنفس لون كبسولتين الأدوات
         return FrameLayout(act).apply {
             background = GradientDrawable().apply {
                 setColor(Glass.alpha(th.card, fill)); cornerRadius = r

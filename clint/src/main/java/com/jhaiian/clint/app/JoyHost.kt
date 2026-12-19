@@ -36,6 +36,12 @@ object JoyHost {
     @JvmField var fullscreenHook: ((Boolean) -> Unit)? = null
     /** (v2080) المقبض اتنقل لـCompose فوق شريط العنوان: بيبلّغ هنا يخفي/يظهر شريط أدوات المتصفح */
     @JvmField var toolbarHidden: ((Boolean) -> Unit)? = null
+    /** (v2081) العنوان تحت: الكبسولتين عايمين فوق الصفحة (من غير صف أسود)؛ ارتفاعهم بيتبلّغ لـCompose عشان كبسولة العنوان تقعد فوقهم */
+    @JvmField @Volatile var floatingBottom: Boolean = false
+    @JvmField var onBarsHeight: ((Int) -> Unit)? = null
+    /** (v2081) ألوان كبسولات Joyboy عشان كبسولة العنوان تبقى شبههم */
+    @JvmField @Volatile var capsuleFill: Int = 0x8C202124.toInt()
+    @JvmField @Volatile var capsuleStroke: Int = 0x33FFFFFF
     fun setFullscreen(on: Boolean) { try { fullscreenHook?.invoke(on) } catch (_: Throwable) {} }
 
 
@@ -279,14 +285,22 @@ object JoyHost {
         val joyBar = try { bar?.invoke(act) } catch (_: Throwable) { null }
         val brBar = try { if (ops != null) browserBar?.invoke(act, ops) else null } catch (_: Throwable) { null }
         var sosV: View? = null
-        fullscreenHook = { on -> val vis = if (on) View.GONE else View.VISIBLE; brBar?.visibility = vis; joyBar?.visibility = vis; sosV?.visibility = vis }
+        var fs = false; var imeUp = false; var userHid = false
         val addrTop = try { androidx.preference.PreferenceManager.getDefaultSharedPreferences(act).getString("address_bar_position", "top") == "top" } catch (_: Throwable) { true }
-        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-        val barsBox = if (addrTop) LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false } else col
-        if (!addrTop) col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        // (v2081) الكبسولتين بتتخبّى مع الكيبورد (كانت بتحجز ~340px فراغ فوقه) ومع ملء الشاشة ومع زرار الإخفاء
+        fun applyVis() {
+            val base = fs || imeUp
+            brBar?.visibility = if (base || userHid) View.GONE else View.VISIBLE
+            joyBar?.visibility = if (base || (userHid && !addrTop)) View.GONE else View.VISIBLE
+            sosV?.visibility = if (fs) View.GONE else View.VISIBLE
+        }
+        fullscreenHook = { on -> fs = on; applyVis() }
+        floatingBottom = !addrTop && (brBar != null || joyBar != null)
+        // (v2081 — طلب علي) كل الكبسولات عايمة فوق الصفحة (فوق وتحت) من غير صف أسود ورا
+        val barsBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
         // (v2078 — طلب علي) مقبض صغير فوق شريط أدوات المتصفح: بيخفي/يظهر شريط الأدوات وشريط العنوان (اللينك) مع بعض
-        toolbarHidden = { h -> try { brBar?.visibility = if (h) View.GONE else View.VISIBLE } catch (_: Throwable) {} }
-        if (brBar != null && setAddrHidden != null && addrTop) {   // (v2080) لو العنوان تحت المقبض في Compose فوقه
+        toolbarHidden = { h -> userHid = h; applyVis() }
+        if (brBar != null && setAddrHidden != null && addrTop) {   // (v2080) لو العنوان تحت زرار الإخفاء جوه كبسولة العنوان (Compose)
             var hid = false
             val pill = TextView(act).apply {
                 text = "⌄"; textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#E6D8C5"))
@@ -294,7 +308,7 @@ object JoyHost {
                 contentDescription = "إخفاء/إظهار الشريطين"
                 setOnClickListener {
                     hid = !hid
-                    brBar.visibility = if (hid) View.GONE else View.VISIBLE
+                    userHid = hid; applyVis()
                     text = if (hid) "⌃" else "⌄"
                     try { setAddrHidden(hid) } catch (_: Throwable) {}
                 }
@@ -317,12 +331,20 @@ object JoyHost {
             }
         }
         val root = FrameLayout(act)
-        if (addrTop) {
-            val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }
-            val top = if (host != null && host.parent == null) host else { (content.parent as? android.view.ViewGroup)?.removeView(content); content }
-            root.addView(top, FrameLayout.LayoutParams(-1, -1))
-            root.addView(barsBox, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
-        } else root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }
+        val top = if (host != null && host.parent == null) host else { (content.parent as? android.view.ViewGroup)?.removeView(content); content }
+        root.addView(top, FrameLayout.LayoutParams(-1, -1))
+        root.addView(barsBox, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, ins ->
+            val up = ins.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())
+            if (up != imeUp) { imeUp = up; applyVis() }
+            ins
+        }
+        var lastH = -1
+        barsBox.addOnLayoutChangeListener { _, _, t, _, b, _, _, _, _ ->
+            val h = if (floatingBottom) (b - t).coerceAtLeast(0) else 0
+            if (h != lastH) { lastH = h; try { onBarsHeight?.invoke(h) } catch (_: Throwable) {} }
+        }
         if (brBar != null) return root   // (v1944) الطوارئ جوه شريط المتصفح الجديد
         val sos = TextView(act).apply {
             text = "🚨"; textSize = 19f; gravity = Gravity.CENTER

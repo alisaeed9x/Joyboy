@@ -112,6 +112,10 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
 
     var topBarFullHeightPx by mutableIntStateOf(0)
     var bottomBarFullHeightPx by mutableIntStateOf(0)
+    /** (v2081) ارتفاع كبسولتين Joyboy العايمين تحت (0 لو متخبّيين: كيبورد/ملء شاشة/زرار الإخفاء) */
+    var joyBarsPx by mutableIntStateOf(0)
+    /** (v2081) زرار الإخفاء جوه كبسولة العنوان: كبسولتين الأدوات متخبّيين */
+    var joyBarsHidden by mutableStateOf(false)
     var statusBarInsetPx by mutableIntStateOf(0)
     var cachedStatusBarInsetPx by mutableIntStateOf(0)
     var navBarInsetPx by mutableIntStateOf(0)

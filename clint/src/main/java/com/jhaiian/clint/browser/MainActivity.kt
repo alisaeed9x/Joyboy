@@ -340,9 +340,13 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         }
         // (v1941) شريط Joyboy السفلي + زرار الطوارئ الأحمر حوالين صفحة المتصفح
         if (isWebApp) setContentView(composeRoot)
-        else setContentView(com.jhaiian.clint.app.JoyHost.wrap(this, composeRoot, browserOps(), { h -> this@MainActivity.setBarsHidden(h) }) {
-            this@MainActivity.panicSession()
-        })
+        else {
+            uiState.joyBarsHidden = false
+            com.jhaiian.clint.app.JoyHost.onBarsHeight = { h -> uiState.joyBarsPx = h }
+            setContentView(com.jhaiian.clint.app.JoyHost.wrap(this, composeRoot, browserOps(), { h -> this@MainActivity.setBarsHidden(h) }) {
+                this@MainActivity.panicSession()
+            })
+        }
 
         if (!isWebApp) startJoyShieldIfNeeded()
         ClintDownloadManager.createNotificationChannel(this)

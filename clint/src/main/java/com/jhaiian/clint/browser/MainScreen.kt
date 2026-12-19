@@ -244,7 +244,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             BottomToolbar(
                 activity = activity,
                 state = state,
-                bottomPaddingPx = if (activity.isWebApp) maxOf(rawImePx, effectiveNavBarPx) else rawImePx,   // (v2080) بدون مساحة النظام المكررة
+                bottomPaddingPx = if (activity.isWebApp) maxOf(rawImePx, effectiveNavBarPx) else maxOf(rawImePx, if (state.joyBarsPx > 0) state.joyBarsPx else effectiveNavBarPx),   // (v2081) فوق كبسولتين Joyboy العايمين؛ لو متخبّيين: فوق الكيبورد/شريط النظام
                 onTabCountClick = openTabSwitcher,
                 onOpenTabGroup = openTabGroup,
                 showTabStrip = !tabStripAtTop,
@@ -746,21 +746,21 @@ private fun BottomToolbar(
 ) {
     val colors = LocalClintColors.current
     val density = LocalDensity.current
+    val floating = !activity.isWebApp   // (v2081) كبسولة عايمة من غير خلفية صلبة ورا
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { translationY = state.bottomBarFraction * (state.bottomBarFullHeightPx - (if (activity.isWebApp) 0f else with(density) { 18.dp.toPx() })).coerceAtLeast(0f) }   // (v2080) المقبض يفضل ظاهر لما الشريط يتخفي
+            .graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx }
             .onGloballyPositioned { coordinates ->
-                val h = coordinates.size.height
-                if (h > 0 && state.bottomBarFullHeightPx != h) {
+                val h = if (floating) 0 else coordinates.size.height
+                if (coordinates.size.height > 0 && state.bottomBarFullHeightPx != h) {
                     state.bottomBarFullHeightPx = h
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .then(if (floating) Modifier else Modifier.background(colors.surface))
             .padding(bottom = with(density) { bottomPaddingPx.toDp() })
     ) {
-        if (!activity.isWebApp) BarsHandle(activity, state)
         PageLoadProgress(state)
         if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -785,27 +785,6 @@ private fun BottomToolbar(
             isBottomBar = true
         )
         if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
-    }
-}
-
-/** (v2080) مقبض إخفاء/إظهار الشريطين: فوق شريط العنوان (اللينك) مباشرة */
-@Composable
-private fun BarsHandle(activity: MainActivity, state: MainUiState) {
-    val colors = LocalClintColors.current
-    val hidden = state.bottomBarFraction >= 0.5f
-    Box(modifier = Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .width(56.dp).height(16.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.addressBarColor)
-                .clickable {
-                    val hide = !(state.bottomBarFraction >= 0.5f)
-                    try { com.jhaiian.clint.app.JoyHost.toolbarHidden?.invoke(hide) } catch (_: Throwable) {}
-                    activity.setBarsHidden(hide)
-                },
-            contentAlignment = Alignment.Center
-        ) { Text(text = if (hidden) "⌃" else "⌄", color = colors.iconTint, fontSize = 12.sp) }
     }
 }
 

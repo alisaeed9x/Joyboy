@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -164,8 +165,13 @@ internal fun AddressBarRow(
         }
     }
     Row(
-        modifier = if (isBottomBar && !activity.isWebApp) modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 6.dp)   // (v2080) كبسولة بنفس عرض شريط الأدوات
-            else modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (activity.uiState.toolbarLayout.compact) 3.dp else 6.dp),
+        modifier = if (isBottomBar && !activity.isWebApp) {   // (v2081 — طلب علي) الصف كله (⋮ · الرقم · اللينك · الهوم) جوه كبسولة واحدة شبه كبسولتين الأدوات، وورا الكبسولة شفاف
+            val capShape = RoundedCornerShape(26.dp)
+            modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp).fillMaxWidth().clip(capShape)
+                .background(Color(com.jhaiian.clint.app.JoyHost.capsuleFill))
+                .border(1.dp, Color(com.jhaiian.clint.app.JoyHost.capsuleStroke), capShape)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        } else modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (activity.uiState.toolbarLayout.compact) 3.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isIncognito) {
@@ -414,6 +420,18 @@ internal fun AddressBarRow(
                     }
                 }
                 ToolbarButton.MENU -> {
+                    if (isBottomBar && !activity.isWebApp) {   // (v2081 — طلب علي) زرار إخفاء/إظهار كبسولتين الأدوات: بين زرار عدد التبويبات والتلات نقط
+                        val hid = activity.uiState.joyBarsHidden
+                        Box(
+                            modifier = Modifier.padding(start = 6.dp).size(width = 30.dp, height = 34.dp).clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    val h = !activity.uiState.joyBarsHidden
+                                    activity.uiState.joyBarsHidden = h
+                                    try { com.jhaiian.clint.app.JoyHost.toolbarHidden?.invoke(h) } catch (_: Throwable) {}
+                                },
+                            contentAlignment = Alignment.Center
+                        ) { Text(text = if (hid) "⌃" else "⌄", color = colors.iconTint, fontSize = 17.sp) }
+                    }
                     Box(modifier = Modifier.padding(start = 4.dp).size(40.dp), contentAlignment = Alignment.Center) {
                         MenuTriggerButton(activity)
                     }
