@@ -422,6 +422,20 @@ object JoyHost {
         try { webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
         try { if (webView is com.jhaiian.clint.browser.webview.ClintWebView) webView.loadUrlReplacingHistory("https://www.google.com") else webView?.loadUrl("https://www.google.com") } catch (_: Throwable) {}   // (v2062) جوجل يبقى أول وآخر صفحة في السجل: الرجوع مايرجّعش للموقع القديم
         panicWipe(act)
+        closeOtherTasks(act)
+    }
+
+    /** (v2095) الأحمر يقفل أي Task تاني للتطبيق (مشغّل فيديو في تاسك لوحده / نسخة متصفح قديمة) — كان بيفضل كارت في Recents بصفحة الفيديو القديمة */
+    @Suppress("DEPRECATION")
+    private fun closeOtherTasks(act: Activity) {
+        try {
+            val am = act.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return
+            val mine = act.taskId
+            for (t in am.appTasks) {
+                val id = try { t.taskInfo.id } catch (_: Throwable) { -1 }
+                if (id != -1 && id != mine) { try { t.finishAndRemoveTask() } catch (_: Throwable) {} }
+            }
+        } catch (_: Throwable) {}
     }
 
     /** (v2056) مسح الطوارئ لوحده: سجل البحث + «الأخيرة» في الهوم + فيديوهات الميديا والسجل. بيتنده تاني بعد ثواني عشان أي حاجة اتسجّلت متأخر */

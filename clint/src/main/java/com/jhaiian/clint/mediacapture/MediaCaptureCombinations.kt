@@ -75,6 +75,8 @@ fun visibleVideoCount(rawItems: List<DetectedMedia>, minBytes: Long): Int {
  * هنا المالك الوحيد لقرار «ده نفس الفيديو»: مجموعتين على نفس الصفحة، مدتهم متقاربة (ثانية ونص)، وفيهم ارتفاع جودة مشترك ← مجموعة واحدة.
  * الجودات المكررة بتتشال، والجودات الزيادة بتتضم للمجموعة الأكبر. الصوت بيتحوّل للمجموعة الأكبر لو مفيهاش صوت.
  */
+private fun samePage(a: String?, b: String?): Boolean = a != null && b != null && a.substringBefore('#') == b.substringBefore('#')
+
 fun mergeSameVideoGroups(items: List<DetectedMedia>): List<DetectedMedia> {
     val videos = items.filter { it.kind == MediaKind.VIDEO && it.groupUrl != null }
     if (videos.size < 2) return items
@@ -91,13 +93,12 @@ fun mergeSameVideoGroups(items: List<DetectedMedia>): List<DetectedMedia> {
     val target = HashMap<String, String>()
     for (g in ordered) {
         val gd = durOf(g.value)
-        val gh = heightsOf(g.value)
         var hitKey: String? = null
-        if (gd != null && gh.isNotEmpty()) {
+        if (gd != null && gd >= 20.0) {   // (v2095) نفس الصفحة + نفس المدة (±1.5ث) كفاية — شرط «ارتفاع مشترك» كان بيسيب ملفات الـmp4 (ارتفاعها مجهول) كروت منفصلة
             for (ck in canonKeys) {
                 val cl = groups.getValue(ck)
                 val cd = durOf(cl)
-                if (cd != null && kotlin.math.abs(cd - gd) <= 1.5 && cl.first().pageUrl == g.value.first().pageUrl && heightsOf(cl).any { h -> h in gh }) { hitKey = ck; break }
+                if (cd != null && kotlin.math.abs(cd - gd) <= 1.5 && samePage(cl.first().pageUrl, g.value.first().pageUrl)) { hitKey = ck; break }
             }
         }
         if (hitKey == null) canonKeys.add(g.key) else target[g.key] = hitKey
@@ -112,6 +113,7 @@ fun mergeSameVideoGroups(items: List<DetectedMedia>): List<DetectedMedia> {
         if (m.kind == MediaKind.AUDIO && mg != null && mg in targetKeys) audioInTarget.add(mg)
     }
     val out = ArrayList<DetectedMedia>(items.size)
+    val seenUrls = HashSet<String>()
     for (m in items) {
         val g = m.groupUrl
         val to = if (g == null) null else target[g]
@@ -119,6 +121,7 @@ fun mergeSameVideoGroups(items: List<DetectedMedia>): List<DetectedMedia> {
         if (m.kind == MediaKind.VIDEO) {
             val h = m.height?.takeIf { x -> x > 0 }
             val seen = knownHeights.getValue(to)
+            if (!seenUrls.add(m.url)) continue   // (v2095) نفس الرابط بالظبط مايتكررش
             if (h == null || seen.add(h)) out.add(m.copy(groupUrl = to))
         } else if (m.kind == MediaKind.AUDIO) {
             if (to !in audioInTarget) out.add(m.copy(groupUrl = to))
