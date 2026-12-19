@@ -225,11 +225,47 @@ object MtYt {
         if (live && !hls0.isNullOrEmpty()) return Got(hls0, null, ua, title, "", "MeeTube·Live", live = true)
         val (qs, _) = build(fi, maxH)
         val top = if (DeviceUi.realTvCached) TvQ.pickFrom(qs.map { it.h }).let { h -> qs.firstOrNull { it.h == h } ?: qs.firstOrNull() } else qs.firstOrNull()   // (v1163)
-        if (top != null) return Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube", live)
+        if (top != null) {
+            val g = Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube", live)
+            try { bindKeys(id, g); saveOffline(id, g) } catch (_: Throwable) {}   // (v2099) مفتاح كاش ثابت + نسخة محفوظة للتشغيل أوفلاين
+            return g
+        }
         if (!hls0.isNullOrEmpty()) return Got(hls0, null, ua, title, "", "MeeTube·HLS", live)
         lastWhy = if (live) "البث المباشر مش بيدّي رابط HLS من التطبيق" else if (fi.containsSabrFormats()) "الفيديو ده SABR بس (من غير روابط مباشرة)" else "مفيش روابط مباشرة للفيديو"
         return null
     }
+
+    /** (v2099) مفتاح كاش ثابت لملف يوتيوب: الفيديو + itag (+ xtags لمسارات الصوت المتعددة) — مش اللينك */
+    private fun stableKey(id: String, url: String): String {
+        val u = android.net.Uri.parse(url)
+        return "yt:" + id + ":" + (u.getQueryParameter("itag") ?: "x") + ":" + (u.getQueryParameter("xtags") ?: "")
+    }
+    private fun bindKeys(id: String, g: Got) {
+        if (g.live) return
+        NetCache.bindStable(g.url, stableKey(id, g.url))
+        g.audio?.takeIf { it.isNotEmpty() }?.let { NetCache.bindStable(it, stableKey(id, it)) }
+    }
+    private fun offPrefs() = app?.getSharedPreferences("yt_off_v1", android.content.Context.MODE_PRIVATE)
+    private fun saveOffline(id: String, g: Got) {
+        if (g.live) return
+        val p = offPrefs() ?: return
+        val o = JSONObject().put("t", System.currentTimeMillis()).put("u", g.url).put("a", g.audio ?: "").put("ua", g.ua).put("ti", g.title).put("q", g.qlist)
+        val ed = p.edit().putString(id, o.toString())
+        val all = p.all
+        if (all.size > 30) all.entries.sortedBy { e -> try { JSONObject(e.value as String).optLong("t") } catch (_: Throwable) { 0L } }.take(all.size - 30).forEach { e -> ed.remove(e.key) }
+        ed.apply()
+    }
+    /** (v2099) الفيديو اللي اتشغّل قبل كده وليه جزء في الكاش: بيتشغّل من القرص حتى من غير نت (اللينك القديم + مفتاح الكاش الثابت). null لو مفيش كاش كفاية */
+    fun offline(id: String): Got? = try {
+        val ctx = app ?: return null
+        val s = offPrefs()?.getString(id, null) ?: return null
+        val o = JSONObject(s)
+        val g = Got(o.getString("u"), o.optString("a").ifEmpty { null }, o.optString("ua"), o.optString("ti"), o.optString("q"), "MeeTube·Cache")
+        bindKeys(id, g)
+        if (NetCache.cachedStable(ctx, stableKey(id, g.url)) >= 256L * 1024) g else null
+    } catch (_: Throwable) { null }
+    /** (v2099) الطوارئ: مسح النسخ المحفوظة (روابط/عناوين الفيديوهات) */
+    fun wipeOffline() { try { offPrefs()?.edit()?.clear()?.apply() } catch (_: Throwable) {} }
 
     /** رابط الصوت بس (m4a) */
     fun audio(id: String, @Suppress("UNUSED_PARAMETER") maxH: Int = 0): YtPick? {

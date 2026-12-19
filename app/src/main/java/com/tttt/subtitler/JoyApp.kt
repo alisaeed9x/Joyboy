@@ -68,6 +68,7 @@ class JoyApp : Application() {
                 val since = h.sessionStartMs   // (v2072) الجلسة دي بس: من ساعة ما دخلت البرنامج
                 Thread {
                     try { TrLib.wipeSince(app, since) } catch (e: Throwable) { LogStore.err("panic:trlib", e) }   // (v2086) قبل مسح آخر المشغّلة (بياخد منها أرقام فيديوهات الجلسة)
+                    try { MtYt.wipeOffline(); NetCache.clear(app) } catch (e: Throwable) { LogStore.err("panic:ytcache", e) }   // (v2099) نسخ يوتيوب المحفوظة + كاش الفيديو على القرص
                     try { VidStats.wipeSince(app, since); DlHistory.wipeSince(app, since); NetLog.redactSince(since) } catch (e: Throwable) { LogStore.err("panic:stats", e) }   // (v2086) إحصائيات المشاهدة + سجل التحميلات + لوج النت
                     try { PlayTarget.wipeWatchHistorySince(app, since) } catch (e: Throwable) { LogStore.err("panic:watch", e) }
                     try { NetLedger.redactSince(since) } catch (e: Throwable) { LogStore.err("panic:net", e) }   // (v2085) سجل الاستهلاك: أسماء الفيديوهات/الصفحات/الملفات تتبدّل باسم عام   // آخر المشغّلة + سجل المشاهدة + يوتيوب + فيديوهات الموقع المصطادة (وصورها) اللي اتسجّلت في الجلسة

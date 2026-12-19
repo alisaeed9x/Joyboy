@@ -8801,7 +8801,7 @@ open class PlayerActivity : Activity(), Host {
         val tok = ++pendTok
         h.post { try { setBuffering(true); ytBusy(true, "⏳ بجيب الفيديو…") } catch (_: Throwable) {} }
         Thread {
-            val got = try { MtYt.video(id, Cfg.int("yt_maxh", 0), fresh) } catch (_: Throwable) { null }   // (v362) YtExtract + NewPipe بالتوازي
+            val got = (try { MtYt.video(id, Cfg.int("yt_maxh", 0), fresh) } catch (_: Throwable) { null }) ?: (if (fresh) MtYt.offline(id)?.also { LogStore.add("📦 مفيش لينك جديد — تشغيل من الكاش المحفوظ") } else null)   // (v362) + (v2099) أوفلاين من الكاش
             runOnUiThread {
                 if (tok != pendTok || isFinishing || isDestroyed || !pendingYt) return@runOnUiThread
                 val u = got?.url

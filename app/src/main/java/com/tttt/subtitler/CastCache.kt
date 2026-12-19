@@ -61,6 +61,13 @@ object NetCache {
     private const val MAX_BYTES = 1024L * 1024 * 1024
     @Volatile private var cache: SimpleCache? = null
     private val aliasMap = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val stableMap = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** (v2099) مفتاح كاش ثابت للفيديو (يوتيوب: معرّف الفيديو + itag) بدل اللينك — اللينك بيتغيّر كل مرة (توكن/انتهاء) فكان الكاش بيضيع بعد قفل التطبيق */
+    fun bindStable(url: String, key: String) { stableMap[url] = key }
+
+    /** (v2099) كام بايت متخزّن من أول الفيديو بالمفتاح الثابت (لقرار التشغيل أوفلاين) */
+    fun cachedStable(ctx: Context, key: String): Long = try { cachedBytes(ctx, key, 0L, 64L * 1024 * 1024) } catch (_: Throwable) { 0L }
 
     /** (v2091) لينك الفيديو اتجدّد (توكن جديد): الأجزاء المتحمّلة باللينك القديم تفضل شغّالة — مفتاح الكاش للجديد = مفتاح القديم */
     fun alias(newUrl: String, oldUrl: String) { if (newUrl != oldUrl) aliasMap[newUrl] = aliasMap[oldUrl] ?: oldUrl }
@@ -82,7 +89,7 @@ object NetCache {
             SimpleCache(d, LeastRecentlyUsedCacheEvictor(MAX_BYTES), StandaloneDatabaseProvider(ctx.applicationContext)).also { cache = it }
         }
         return CacheDataSource.Factory().setCache(c).setUpstreamDataSourceFactory(YtChunkFactory(upstream))   // (v2098) يوتيوب: طلبات مقطّعة بدل طلب واحد مفتوح (يمنع السلو ستارت)
-            .setCacheKeyFactory(androidx.media3.datasource.cache.CacheKeyFactory { spec -> aliasMap[spec.uri.toString()] ?: (spec.key ?: spec.uri.toString()) })
+            .setCacheKeyFactory(androidx.media3.datasource.cache.CacheKeyFactory { spec -> aliasMap[spec.uri.toString()] ?: stableMap[spec.uri.toString()] ?: (spec.key ?: spec.uri.toString()) })
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 

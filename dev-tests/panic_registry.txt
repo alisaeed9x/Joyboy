@@ -124,3 +124,5 @@ yt_mt_home.json | TODO | يوتيوب
 yt_rss2.json | TODO | يوتيوب
 yt_rss_v.json | TODO | يوتيوب
 yt_snap_1.json | TODO | يوتيوب
+yt_off_v1 | WIPED | نسخ لينك/عنوان يوتيوب للتشغيل أوفلاين — MtYt.wipeOffline من JoyApp.onPanic (v2099)
+net_cache | WIPED | كاش فيديو القرص — NetCache.clear من JoyApp.onPanic (v2099)
