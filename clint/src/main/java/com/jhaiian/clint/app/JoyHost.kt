@@ -334,6 +334,16 @@ object JoyHost {
             if (isSearchOrigin("https://" + host)) origins.add((u.scheme ?: "https") + "://" + host)
         } catch (_: Throwable) {}
         for (o in origins) { try { ws.deleteOrigin(o) } catch (_: Throwable) {} }
+        try {   // (v2109) كوكيز التخصيص بتاعة محركات البحث (اللي بتطلّع الاقتراحات القديمة) — من غير ما نلمس كوكيز تسجيل الدخول
+            val cm = android.webkit.CookieManager.getInstance()
+            val names = listOf("NID", "1P_JAR", "AEC", "ANID", "DV", "OTZ", "SIDCC")
+            for (o in origins) {
+                val host = o.substringAfter("://")
+                val bare = host.removePrefix("www.")
+                for (nm in names) for (dom in listOf(bare, "." + bare, host)) { try { cm.setCookie(o + "/", nm + "=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Domain=" + dom) } catch (_: Throwable) {} }
+            }
+            cm.flush()
+        } catch (_: Throwable) {}
         try {
             ws.getOrigins { m ->
                 try { for (k in (m as? Map<*, *>)?.keys ?: emptySet<Any?>()) { val o = k as? String ?: continue; if (isSearchOrigin(o)) { try { ws.deleteOrigin(o) } catch (_: Throwable) {} } } } catch (_: Throwable) {}

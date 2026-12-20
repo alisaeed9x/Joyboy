@@ -272,7 +272,7 @@ object Upd {
             val saveKey = "upd_saved_" + ap.tag
             if (Cfg.str(saveKey, "") != "1") {
                 Thread {
-                    val pth = copyToDownloads(a.applicationContext, f, "Joyboy-" + ap.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } + ".apk")
+                    val pth = copyToDownloads(a.applicationContext, f, "Joyboy-" + verFile(ap) + ".apk")
                     if (pth.isNotEmpty()) { Cfg.put(saveKey, "1"); a.runOnUiThread { try { Notice.show(a, "📁 نسخة من التحديث في: " + pth, 3200L) } catch (_: Throwable) {} } }
                 }.also { it.isDaemon = true }.start()
             }
@@ -305,7 +305,8 @@ object Upd {
 
 
     // ───────── (v1946) تحديث البرنامج عبر مدير تحميل المتصفح ─────────
-    private fun apkName(ap: AppInfo, v: String): String = "JoyboyUpd-" + ap.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } + v + ".apk"
+    private fun verFile(ap: AppInfo): String = shortVer(ap.name).filter { it.isLetterOrDigit() || it == '.' || it == '-' }   // (v2109) اسم الملف برقم النسخة مش رقم البيلد
+    private fun apkName(ap: AppInfo, v: String): String = "JoyboyUpd-" + verFile(ap) + v + ".apk"
 
     /** بيضيف التحديث في «التنزيلات» بتاعة المتصفح (أو يكمّل المتوقف). لو بيتنزّل أصلًا مابيبدأش تاني — مفيش تنزيلين على بعض */
     private fun viaBrowser(a: Activity, ap: AppInfo, url: String, v: String) {
@@ -323,7 +324,8 @@ object Upd {
     /** بيتنده من مدير تحميل المتصفح لما أي تنزيل يخلص: لو ده ملف التحديث بننسخه مكان الملف الجاهز ونسأل «تثبيت؟» */
     fun onBrowserDownloadDone(c: Context, name: String, file: File?, uri: String?, url: String) {
         val m = Regex("^JoyboyUpd-(.+?)(-s)?(?: \\(\\d+\\))?\\.apk$").find(name) ?: return
-        val dest = File(dir(c), "app-" + m.groupValues[1] + m.groupValues[2] + ".apk")
+        val cur = app; val seg = if (cur != null && m.groupValues[1] == verFile(cur)) cur.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } else m.groupValues[1]   // (v2109) رقم النسخة في الاسم ← رجوع لتاج الملف الجاهز
+        val dest = File(dir(c), "app-" + seg + m.groupValues[2] + ".apk")
         Thread {
             try {
                 val ins = if (file != null && file.isFile) file.inputStream() else if (uri != null) c.contentResolver.openInputStream(android.net.Uri.parse(uri)) else null
@@ -634,7 +636,7 @@ object Upd {
             val ap = app
             if (ap != null) {
                 val ready = readyFile(a, ap) != null
-                box.addView(ui.button((if (ready) "✅ تثبيت التحديث (منزّل): " else "⬆ تحديث Joyboy: ") + ap.name + (if (!ready && ap.size > 0) "  (" + mb(ap.size) + ")" else ""), true) { startApp(a) })
+                box.addView(ui.button((if (ready) "✅ تثبيت التحديث (منزّل): " else "⬆ تحديث Joyboy: ") + shortVer(ap.name) + (if (!ready && ap.size > 0) "  (" + mb(ap.size) + ")" else ""), true) { startApp(a) })
                 return
             }
             when {

@@ -7626,6 +7626,20 @@ open class PlayerActivity : Activity(), Host {
         fsBtnV = ui.fsCircle("⛶") { toggleFs(); showChrome() }.apply { if (DeviceUi.isRemote(this@PlayerActivity)) visibility = View.GONE }   // (v663) تلفزيون/تابلت: مخفي من أول لحظة (كان بيظهر لحد أول OK على الريموت لأن applyChromeFn ماكانتش بتتنادى قبلها)
         fsBtnLp = FrameLayout.LayoutParams(ui.dp(34), ui.dp(34), Gravity.BOTTOM or (if (ytPage) Gravity.RIGHT else Gravity.LEFT))   // (v1143) صفحة يوتيوب: ⛶ يمين
         videoBox.addView(fsBtnV, fsBtnLp)
+        if (ytPage) {   // (v2109 — بطلب علي) شريط تقدّم في صفحة الفيديو جنب ⛶: الوقت الحالي شمال والمدة يمين، وبيتسحب من غير شاشة كاملة
+            val pEl = ui.text("0:00", 11f, 0xFFFFFFFF.toInt(), true); val pDu = ui.text("0:00", 11f, 0xFFFFFFFF.toInt(), true)
+            val pSk = SeekBar(this).apply { layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR; max = 1000; progress = 0
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) { if (fromUser && durMs > 0) pEl.text = PlayerLogic.clock(durMs * p / 1000L) }
+                    override fun onStartTrackingTouch(sb: SeekBar?) { pageSeeking = true }
+                    override fun onStopTrackingTouch(sb: SeekBar?) { try { if (durMs > 0) player.seekTo(durMs * (sb?.progress ?: 0) / 1000L) } catch (_: Throwable) {}; pageSeeking = false }
+                })
+            }
+            val pRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(10), 0, ui.dp(2), 0) }
+            pRow.addView(pEl, LinearLayout.LayoutParams(-2, -2)); pRow.addView(pSk, LinearLayout.LayoutParams(0, ui.dp(30), 1f)); pRow.addView(pDu, LinearLayout.LayoutParams(-2, -2))
+            videoBox.addView(pRow, FrameLayout.LayoutParams(-1, ui.dp(34), Gravity.BOTTOM).apply { rightMargin = ui.dp(48); bottomMargin = ui.dp(4) })
+            pageSeekRow = pRow; pageSeekBar = pSk; pageSeekEl = pEl; pageSeekDu = pDu
+        }
         // (v95) مكان 👁 والروتيشن: في النص بين الشريط العلوي والشريط السفلي (مش فوق شريحة الترجمة أبدًا)
         placeFloatFn = fn@{
             val bh = videoBox.height; if (bh <= 0) return@fn
@@ -7688,6 +7702,7 @@ open class PlayerActivity : Activity(), Host {
             miniBar.visibility = if (!on && !pipNow()) View.VISIBLE else View.GONE
             updateTrChip(); applyBadgeAlpha()   // (v323) العدّادات بتظهر مع أزرار المشغّل بس
             fsBtnV.visibility = if (!fullMode && !tvHide) View.VISIBLE else View.GONE   // في الشاشة الكاملة ⛶ جوه الشريط السفلي
+            pageSeekRow?.visibility = if (ytPage && !fullMode && !pipNow()) View.VISIBLE else View.GONE   // (v2109)
             if (DeviceUi.isTv(this)) { fsBtnV.visibility = View.GONE; floatBar.visibility = View.GONE; batchBtn.visibility = View.GONE; rotBtn.visibility = View.GONE }   // (v664) تلفزيون: الزراري العايمة دي ممنوعة نهائيًا مهما حصل
             val subOldBm = subLp.bottomMargin
             subLp.bottomMargin = ((if (on) maxOf(ui.dp(128), fsBar.height + ui.dp(12)) else ui.dp(12)) + subPosExtra()).coerceAtLeast(0)
@@ -8149,6 +8164,7 @@ open class PlayerActivity : Activity(), Host {
                 val tEl = PlayerLogic.clock(cur)
                 val tDu = if (showRemain && durMs > 0) "-" + PlayerLogic.clock((durMs - cur).coerceAtLeast(0L)) else PlayerLogic.clock(durMs)
                 if (fullMode) { fsEl.text = tEl; fsDu.text = tDu } else { ctl.tEl.text = tEl; ctl.tDur.text = tDu }
+                if (ytPage && !fullMode && !pageSeeking) { try { pageSeekEl?.text = tEl; pageSeekDu?.text = PlayerLogic.clock(durMs); if (durMs > 0) pageSeekBar?.progress = (cur * 1000L / durMs).toInt().coerceIn(0, 1000) } catch (_: Throwable) {} }   // (v2109)
                 val now = System.currentTimeMillis()
                 if (now - lastNotifAt >= 1000) { lastNotifAt = now; pushNotif() }
                 if (dirty && now - lastRefresh > 1000) { dirty = false; lastRefresh = now; refreshList(); curIdx = -2 }
@@ -8546,7 +8562,7 @@ open class PlayerActivity : Activity(), Host {
                         // فأي فيديو 16:9 كان بيفضل طولي والفيديو محبوس في شريط في النص. بقى الفيديو العريض بيفتح
                         // شاشة كاملة أفقية (نفس مسار زرار ⛶ بالظبط)، والشورتس الطولي بيفضل زي ما هو.
                         if (ytPage) {
-                            if (wantLand) enterPageFull()
+                            // (v2109 — بطلب علي) صفحة الفيديو بورتريه دايمًا؛ الشاشة الكاملة بزرار ⛶ بس (اتشال الدخول التلقائي بتاع v2008)
                         } else {
                             val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                             if (wantLand != isLand && (wantLand || !DeviceUi.forcesLandscape(this@PlayerActivity))) requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -9567,6 +9583,7 @@ open class PlayerActivity : Activity(), Host {
         intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this) && !remote && intent.getStringExtra("ytid")?.length == 11
     }
     private var pageFullP = false
+    private var pageSeekRow: LinearLayout? = null; private var pageSeekBar: SeekBar? = null; private var pageSeekEl: TextView? = null; private var pageSeekDu: TextView? = null; private var pageSeeking = false   // (v2109) شريط تقدّم صفحة الفيديو
     private var pageCpShow = false   // (v1143) لمسة على الفيديو في وضع الصفحة = يظهر ⏸/▶ ٢.٥ث
     private val pageCpHide = Runnable { pageCpShow = false; try { if (ytPage && !fullMode && !buffering && player.isPlaying) centerPlay.visibility = View.GONE } catch (_: Throwable) {} }
     private var ytWatch: YtWatchPage? = null

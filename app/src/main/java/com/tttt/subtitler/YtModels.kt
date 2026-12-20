@@ -25,6 +25,7 @@ object YtAge {
         return sb.toString()
     }
 
+    private val isoRe = Regex("^\\d{4}-\\d{2}-\\d{2}")
     private val relRe = Regex("^(?:Streamed\\s+)?(\\d+)\\s+(second|minute|hour|day|week|month|year)s?\\s+ago$", RegexOption.IGNORE_CASE)
 
     /** (v1855) إنجليزي ← عربي: «2 days ago» ← «قبل يومين» · والعربي بيفضل زي ما هو بأرقام عربية */
@@ -32,6 +33,7 @@ object YtAge {
         val t = raw.trim()
         if (t.isEmpty()) return ""
         if (t.startsWith("منذ") || t.startsWith("قبل")) return digits(t)
+        if (isoRe.containsMatchIn(t)) { try { val ts = if (t.contains('T')) java.time.OffsetDateTime.parse(t).toInstant().toEpochMilli() else java.time.LocalDate.parse(t.take(10)).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(); val g = ageOf(ts); if (g.isNotEmpty()) return g } catch (_: Throwable) {} }   // (v2109) تاريخ ISO خام ← عمر نسبي
         val m = relRe.find(t) ?: return digits(t)
         val n = m.groupValues[1].toLongOrNull() ?: return digits(t)
         if (m.groupValues[2].equals("second", true)) return "الآن"
@@ -73,7 +75,7 @@ object YtAge {
 
     /** (v1855) سطر ميتاداتا واحد: القناة · المشاهدات · العمر — ترتيب ثابت وبادئة RTL تمنع قلب الكلام اللاتيني */
     fun line(vararg parts: String): String {
-        val fixed = parts.map { p -> if (p.isNotBlank() && relRe.containsMatchIn(p.trim())) ar(p) else p }
+        val fixed = parts.map { p -> if (p.isNotBlank() && (relRe.containsMatchIn(p.trim()) || isoRe.containsMatchIn(p.trim()))) ar(p) else p }
         val body = fixed.filter { it.isNotBlank() }.joinToString(" · ")
         return if (body.isEmpty()) "" else "\u200F" + body
     }
