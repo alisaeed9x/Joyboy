@@ -158,7 +158,8 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun sigOf(l: List<TrLib.Item>) = l.joinToString("|") { it.id + ":" + it.state }
 
     // ===================== الشاشة =====================
-    fun show() {
+    /** (v2117) محتوى الشاشة من غير نافذة — TrHubUi بيحطه في تبويب جنب سجل اللوجات */
+    fun content(): View {
         val content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = lp(-1, -1) }
         content.addView(summary, lp(-1, -2))
         content.addView(pill("➕ أضف فيديو للترجمة في الخلفية", primary = true) {
@@ -188,18 +189,26 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         content.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(chipHost) }, lp(-1, -2, 4))
         val sc = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }
         content.addView(sc, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = ui.dp(6) })
+        return content
+    }
+
+    fun attach(d: Dialog) {
         shown = true
-        val d = ui.sheet(act, "📚 مكتبة الترجمات", listOf<View>(content), fixedH = true, onClose = { stop() })
         dlg = d
         render(true)
-        d.show()
         val t = object : Runnable { override fun run() { if (!shown) return; try { liveRefresh() } catch (_: Throwable) {}; main.postDelayed(this, 1000L) } }
         tick = t; main.postDelayed(t, 1000L)
     }
 
+    fun show() {
+        val c = content()
+        val d = ui.sheet(act, "📚 مكتبة الترجمات", listOf<View>(c), fixedH = true, onClose = { stop() })
+        attach(d); d.show()
+    }
+
     private var dlg: Dialog? = null
 
-    private fun stop() { shown = false; tick?.let { main.removeCallbacks(it) }; tick = null; searchTok++ }
+    fun stop() { shown = false; tick?.let { main.removeCallbacks(it) }; tick = null; searchTok++ }
 
     private fun runContentSearch(q: String) {
         val tok = ++searchTok

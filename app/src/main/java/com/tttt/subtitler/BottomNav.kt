@@ -116,11 +116,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         // (v861) ترتيب جديد: كل مجموعة مضبوطة على 3 في الصف، والأيقونات مش مكرّرة
         val secs = ArrayList<MoreItem>()
         for (id in listOf(0, 4, 2, 1, 5)) secs.add(MoreItem(DEFS[id].first, if (id == 0) "الفيديوهات" else DEFS[id].second, id == active) { loggedPick(id) })   // (v1303) «الذكاء» اتشال: فيديوهات · يوتيوب · متصفح · موسيقى · مخزن · مهام
-        val trl = ArrayList<MoreItem>()
-        // (v1037) «الاستوديو» اتمسح خالص — بس «📚 مكتبة الترجمات» (من v990) فضلت لأنها مستقلة (مش جزء منه)
-        if (!tvDev) trl.add(MoreItem("📚", "مكتبة الترجمات", false) { try { TrLibUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:trlib", e) } })
-        if (!tvDev) trl.add(MoreItem("🗂", "سجل اللوجات", false) { try { LogArchiveUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:logarc", e) } })
-        if (!tvDev) trl.add(MoreItem("📝", "أدوات ملفات الترجمة", false) { try { collapseMore(); SubToolsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:subtools", e) } })   // (v1605)
+        // (v2117 — طلب علي) «مكتبة الترجمات» + «سجل اللوجات» اتدمجوا في بلاطة واحدة (شاشة بتبويبين)، و«أدوات ملفات الترجمة» اتشالت
+        if (!tvDev) secs.add(MoreItem("📚", "مكتبة الترجمات", false) { try { TrHubUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:trlib", e) } })
         val ctl = ArrayList<MoreItem>()
         if (!tvDev && !lite) ctl.add(MoreItem("📱", "الريموت", false) { try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } })
         if (!tvDev) ctl.add(MoreItem("📡", "ريموت IR", false) { try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } })
@@ -136,7 +133,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         sys.add(MoreItem("🎨", "التصميم: " + Design.label(Design.cur()), false) { try { Design.pick(act) } catch (e: Throwable) { LogStore.err("Nav:design", e) } })   // (v1219) تبديل الشكل جديد/قديم
         sys.add(MoreItem(DEFS[7].first, "الإعدادات", 7 == active) { loggedPick(7) })
         if (!tvDev) sys.add(MoreItem("🌐", "إعدادات المتصفح", false) { try { collapseMore(); act.startActivity(android.content.Intent(act, com.jhaiian.clint.settings.SettingsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Nav:browserSettings", e) } })   // (v1946) اختصار لإعدادات المتصفح (Clint) من «المزيد»
-        return listOf("الأقسام" to secs, "الترجمة" to trl, "تحكم وريموت" to ctl, "النظام والتحديث" to sys)
+        return listOf("الأقسام" to secs, "تحكم وريموت" to ctl, "النظام والتحديث" to sys)
     }
 
     private fun keyOf(m: MoreItem): String = m.label.substringBefore(":")

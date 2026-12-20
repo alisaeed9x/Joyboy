@@ -56,7 +56,8 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         } catch (e: Throwable) { LogStore.err("LogArchiveUi:copyGeneral", e) }
     }
 
-    fun show() {
+    /** (v2117) محتوى الشاشة من غير نافذة — TrHubUi بيحطه في تبويب جنب مكتبة الترجمات */
+    fun content(): View {
         val content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = lp(-1, -1) }
         content.addView(summary, lp(-1, -2))
         val search = ui.input("🔍 دوّر باسم الفيديو", "")
@@ -73,10 +74,15 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         content.addView(logRow, lp(-1, -2, 4))
         content.addView(ui.button("🗑 مسح كل السجل") { clearAll() }, lp(-1, -2, 4))
         content.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = ui.dp(6) })
-        val d = ui.sheet(act, "🗂 سجل اللوجات", listOf<View>(content), fixedH = true)
-        dlg = d
-        reload()
-        d.show()
+        return content
+    }
+
+    fun attach(d: Dialog) { dlg = d; reload() }
+
+    fun show() {
+        val c = content()
+        val d = ui.sheet(act, "🗂 سجل اللوجات", listOf<View>(c), fixedH = true)
+        attach(d); d.show()
     }
 
     private fun reload() {

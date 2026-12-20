@@ -366,7 +366,15 @@ class BgService : Service() {
         }
         runner.join(6000)
         engine.awaitStopped(3000)
-        try { engine.saveNow() } catch (e: Exception) { LogStore.err("BgTranslate:save", e) }   // (v139) الإنجن بيتقفل نهائيًا عند الإيقاف: احفظ آخر حالة بإيدك
+        try { engine.saveNow() } catch (e: Exception) { LogStore.err("BgTranslate:save", e) }
+        // (v2117 — طلب علي) الترجمة في الخلفية بتتسجّل في سجل اللوجات برضه (أي محرك، الجديد زي القديم) — كانت بتتسجّل من المشغّل بس
+        try {
+            if (engine.subs.isNotEmpty()) {
+                val ar = LogArchive.start(app, job.vid, job.title, job.uri ?: "", job.url ?: "")
+                LogArchive.append(ar, "🌙 ترجمة في الخلفية — " + TrLib.engineLabel(conf) + " — " + engine.subs.size + " جملة (" + LogArchive.translatedCount(engine.subs) + " مترجمة)")
+                LogArchive.save(app, ar, engine.subs)
+            }
+        } catch (e: Throwable) { LogStore.err("BgTranslate:archive", e) }   // (v139) الإنجن بيتقفل نهائيًا عند الإيقاف: احفظ آخر حالة بإيدك
         job.covered = engine.coveredSec(); job.dur = engine.durationSec().takeIf { it > 0 } ?: job.dur
         Recents.saveProgress(app, job.vid, job.title, job.url ?: "", job.uri ?: "", job.dur, engine.subs.size, job.covered)
         when {
