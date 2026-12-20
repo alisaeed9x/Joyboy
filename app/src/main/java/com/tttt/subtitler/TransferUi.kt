@@ -707,7 +707,7 @@ class TransferActivity : Activity() {
         val e = f.extension.lowercase()
         try {
             if (e in FmUtil.VIDEO || e in FmUtil.AUDIO) {
-                startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+                startActivity(PlayerLauncher.intent(this).pipTask(this).apply {
                     data = Uri.fromFile(f); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     putExtra("landscape", e in FmUtil.VIDEO); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
                 })

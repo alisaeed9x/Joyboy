@@ -899,7 +899,7 @@ class FileManagerActivity : Activity() {
         if (!external && e in FmUtil.AUDIO) { Links.playAudioHere(this, Uri.fromFile(f).toString(), f.nameWithoutExtension); toast("🎵 " + f.name); return }
         try {
             if (!external && (e in FmUtil.VIDEO || e in FmUtil.AUDIO)) {
-                val pi = Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+                val pi = PlayerLauncher.intent(this).pipTask(this).apply {
                     data = Uri.fromFile(f); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     putExtra("landscape", e in FmUtil.VIDEO); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
                 }
@@ -909,7 +909,7 @@ class FileManagerActivity : Activity() {
                     setDataAndType(FmUtil.uriFor(this@FileManagerActivity, f), FmUtil.mime(f)); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 fun joy(label: String): android.content.Intent {
-                    val pi = Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+                    val pi = PlayerLauncher.intent(this).pipTask(this).apply {
                         data = Uri.fromFile(f); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         putExtra("landscape", true); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
                     }

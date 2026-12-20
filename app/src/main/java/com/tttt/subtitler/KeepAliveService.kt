@@ -160,7 +160,7 @@ class KeepAliveService : Service() {
         val title = st.title.ifBlank { "Subtitler" }
         val trTxt = when (st.trState) { 1 -> "الترجمة ${st.trPct}%"; 2 -> "الترجمة موقوفة ${st.trPct}%"; else -> "الترجمة ماابتدتش" }
         val timeTxt = if (st.durMs > 0) "${clock(st.posMs)} / ${clock(st.durMs)}" else clock(st.posMs)
-        val openI = Intent(this, PlayerActivity::class.java).addFlags(if (!DeviceUi.isTv(this)) Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT else Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        val openI = PlayerLauncher.intent(this).addFlags(if (!DeviceUi.isTv(this)) Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT else Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         if (st.ytid.length == 11) openI.putExtra("ytid", st.ytid)
         if (st.ytsrc) openI.putExtra("ytsrc", true)   // (v1994)
         if (st.uri.isNotEmpty()) openI.data = android.net.Uri.parse(st.uri)

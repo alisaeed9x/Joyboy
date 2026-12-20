@@ -165,7 +165,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
             when {
                 m.uri.isNotBlank() -> {
                     dlg?.dismiss()
-                    act.startActivity(Intent(act, PlayerActivity::class.java).pipTask(act).apply {
+                    act.startActivity(PlayerLauncher.intent(act).pipTask(act).apply {
                         data = Uri.parse(m.uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         putExtra("landscape", true); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
                         putExtra("logarc", m.id)

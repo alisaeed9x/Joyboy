@@ -103,7 +103,7 @@ object PlayQueue {
             val base = if (ctx is Activity) 0 else Intent.FLAG_ACTIVITY_NEW_TASK
             if (local) {
                 val u = if (ref.startsWith("/")) Uri.fromFile(java.io.File(ref)) else Uri.parse(ref)
-                ctx.startActivity(Intent(ctx, PlayerActivity::class.java).addFlags(base or Intent.FLAG_GRANT_READ_URI_PERMISSION).setData(u)
+                ctx.startActivity(PlayerLauncher.intent(ctx).addFlags(base or Intent.FLAG_GRANT_READ_URI_PERMISSION).setData(u)
                     .putExtra("landscape", true).putExtra("fresh", false).putExtra("nosub", false).putExtra("autotr", false).putExtra("ask", false)
                     .apply { if (startMs > 0L) putExtra("startms", startMs) })
                 true

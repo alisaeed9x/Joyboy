@@ -438,3 +438,8 @@ com/tttt/subtitler/NsfwNet.kt
 com/tttt/subtitler/SafeFolder.kt
 com/tttt/subtitler/SafeFolderUi.kt
 com/tttt/subtitler/ProtBlur.kt
+com/tttt/subtitler/PlayerPlug.kt
+com/tttt/subtitler/PlyClassicPlug.kt
+com/tttt/subtitler/PlayerList.kt
+com/tttt/subtitler/PlayerRegistry.kt
+com/tttt/subtitler/PlayerLauncher.kt

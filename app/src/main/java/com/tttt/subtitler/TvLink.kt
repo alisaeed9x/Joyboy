@@ -712,7 +712,7 @@ object TvLink {
             rc.uri.isNotEmpty() -> h.post {
                 try {
                     val a = top?.get()
-                    val ni = Intent(a ?: app, PlayerActivity::class.java)
+                    val ni = PlayerLauncher.intent(a ?: app)
                         .addFlags((if (a == null) Intent.FLAG_ACTIVITY_NEW_TASK else 0) or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         .setData(android.net.Uri.parse(rc.uri))
                         .putExtra("landscape", true).putExtra("fresh", false).putExtra("nosub", false).putExtra("autotr", false).putExtra("ask", false)
@@ -738,7 +738,7 @@ object TvLink {
         h.post {
             try {
                 val a = top?.get()
-                val ni = Intent(a ?: app, PlayerActivity::class.java)
+                val ni = PlayerLauncher.intent(a ?: app)
                     .addFlags((if (a == null) Intent.FLAG_ACTIVITY_NEW_TASK else 0) or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     .setData(android.net.Uri.parse(item.uri))
                     .putExtra("landscape", item.landscape).putExtra("fresh", false).putExtra("nosub", false).putExtra("autotr", false).putExtra("ask", false)

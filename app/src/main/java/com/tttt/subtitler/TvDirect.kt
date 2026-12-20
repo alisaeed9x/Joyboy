@@ -20,7 +20,7 @@ import java.io.File
 object TvDirect {
     const val RET = "tv"
 
-    private fun base(ctx: Context): Intent = Intent(ctx, PlayerActivity::class.java).apply {
+    private fun base(ctx: Context): Intent = PlayerLauncher.intent(ctx).apply {
         if (ctx !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         putExtra("ret", RET); putExtra("fresh", false)
     }

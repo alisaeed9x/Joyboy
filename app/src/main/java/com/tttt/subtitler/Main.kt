@@ -1364,7 +1364,7 @@ class MainActivity : Activity() {
         // (v564) فيديو جاي من موبايل (tvcast=1): شغّله على طول بكاش مؤقت (من غير ترجمة/مفاتيح)
         if (CastCache.isCast(u)) {
             try { musicUi?.pause() } catch (_: Throwable) {}
-            startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).putExtra("url", u).putExtra("title", t).putExtra("nosub", true).putExtra("landscape", true).putExtra("fresh", false))
+            startActivity(PlayerLauncher.intent(this).pipTask(this).putExtra("url", u).putExtra("title", t).putExtra("nosub", true).putExtra("landscape", true).putExtra("fresh", false))
             return
         }
         // (v680) باقي المسار المحلي (على الموبايل) — اتحوّل لدالة عشان نافذة «تلفزيون ولا موبايل» تقدر تكمّل بيه
@@ -1378,7 +1378,7 @@ class MainActivity : Activity() {
         if ((lref.isNotEmpty() || lua.isNotEmpty() || lck.isNotEmpty()) && Links.ytId(u) == null && (how == Links.VIDEO || how == Links.AUTO)) {
             // (v533) فيديو مصطاد من المتصفح (لينك مباشر محتاج Referer/Cookie): نشغّله فرجة بنفس الهيدرز
             try { musicUi?.pause() } catch (_: Throwable) {}
-            startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).putExtra("url", u).putExtra("ref", lref).putExtra("ua", lua).putExtra("cookie", lck).putExtra("title", t).putExtra("nosub", true).putExtra("landscape", false).putExtra("fresh", false).putExtra("ask", false).apply { if (lpage.isNotEmpty()) putExtra("page", lpage) })
+            startActivity(PlayerLauncher.intent(this).pipTask(this).putExtra("url", u).putExtra("ref", lref).putExtra("ua", lua).putExtra("cookie", lck).putExtra("title", t).putExtra("nosub", true).putExtra("landscape", false).putExtra("fresh", false).putExtra("ask", false).apply { if (lpage.isNotEmpty()) putExtra("page", lpage) })
             return
         }
         openLinkAs(u, how, t, r)
@@ -1420,7 +1420,7 @@ class MainActivity : Activity() {
         play("", Uri.parse(v.uri), v.landscape, false, false, !BgJobs.isActive(v.videoId))
     }
     fun startPlayerNow(u: String, uri: Uri?, landscape: Boolean = uri != null, fresh: Boolean = false, noSub: Boolean = false, ask: Boolean = false, ret: String = "") {
-        val pi = Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+        val pi = PlayerLauncher.intent(this).pipTask(this).apply {
             if (uri != null) { data = uri; addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) } else putExtra("url", u)
             putExtra("landscape", landscape); putExtra("fresh", fresh); putExtra("nosub", noSub); putExtra("ask", ask)
             if (ret.isNotEmpty()) putExtra("ret", ret)   // (v417) الرجوع من المشغّل لنفس الشاشة (متصفح/يوتيوب)
@@ -1614,7 +1614,7 @@ class MainActivity : Activity() {
         // (v543 م4) وضع التلفزيون: الفيديو المصطاد بيتبعت للتلفزيون بنفس الهيدرز (Referer/UA/Cookie)
         if (PlayTarget.open(this, MediaSpec(url = w.url, headers = mapOf("ref" to w.ref, "ua" to w.ua, "cookie" to w.cookie), title = w.title, how = Links.VIDEO), { playWeb(w) })) return
         ensureKeys {
-            startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+            startActivity(PlayerLauncher.intent(this).pipTask(this).apply {
                 putExtra("url", w.url); putExtra("ref", w.ref); putExtra("ua", w.ua); putExtra("cookie", w.cookie)
                 if (w.page.isNotEmpty()) putExtra("page", w.page)   // (v750)
                 putExtra("title", w.title); putExtra("autotr", false)   // (v157) الترجمة بإيدك بس: زرار «ترجمة» في المشغّل
@@ -1691,7 +1691,7 @@ class MainActivity : Activity() {
         if (handoff != null) {   // (v406) المشغّل المصغّر اتسلّم (YtHandoff): المشغّل الكامل بياخده شغّال من غير ما يجيب الرابط ويحمّل من الأول
             val pgItem = YtHandoff.pageItem; YtHandoff.pageItem = null   // (v1162) التكبير من الدوك = يرجع صفحة المشاهدة
             val toPage = pgItem != null && pgItem.id == id && !YtHandoff.pipNext && !DeviceUi.isTv(this)
-            startActivity(Intent(this, if (toPage) PlayerYtActivity::class.java else PlayerActivity::class.java).let { i0 -> if (toPage) i0 else i0.pipTask(this) }.apply {   // (v1351) صفحة المشاهدة بتتفتح بالنسخة الشفافة (PlayerYtActivity) عشان الفيد يفضل ظاهر ورا السحب (بطلب علي)   // (v1346) الرجوع لصفحة المشاهدة من الدوك: نفس تاسك Main عشان السحب يكشف الفيد مش سواد
+            startActivity((if (toPage) Intent(this, PlayerYtActivity::class.java) else PlayerLauncher.intent(this)).let { i0 -> if (toPage) i0 else i0.pipTask(this) }.apply {   // (v1351) صفحة المشاهدة بتتفتح بالنسخة الشفافة (PlayerYtActivity) عشان الفيد يفضل ظاهر ورا السحب (بطلب علي)   // (v1346) الرجوع لصفحة المشاهدة من الدوك: نفس تاسك Main عشان السحب يكشف الفيد مش سواد
                 putExtra("handoff", true)
                 if (toPage && pgItem != null) { putExtra("ytpage", true); putExtra("ytchan", pgItem.channel); putExtra("ytchanurl", pgItem.channelUrl); putExtra("ytthumb", pgItem.thumb); putExtra("ytav", pgItem.avatar); putExtra("ytcid", pgItem.channelId); putExtra("ytcount", pgItem.count); putExtra("ytage", pgItem.age); putExtra("ytdur", pgItem.dur) }
                 putExtra("url", handoff.url); putExtra("aurl", handoff.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", handoff.ua)
@@ -1709,7 +1709,7 @@ class MainActivity : Activity() {
         }
         if (ytPipF?.expandIfPlaying(id) == true) return   // (v1356) نفس الفيديو الشغّال في الـPiP: كبّره بدل مشغّل جديد من الصفر (بطلب علي)
         ytPipF?.dismissIfPlayingOther(id)   // (v1356)
-        startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+        startActivity(PlayerLauncher.intent(this).pipTask(this).apply {
             putExtra("ytpend", true); putExtra("ytid", id); putExtra("title", title); putExtra("ytsrc", true)   // (v1994)
             putExtra("ref", "https://www.youtube.com/")
             putExtra("nosub", !translate); putExtra("autotr", auto); putExtra("ret", ret); if (startMs > 0L) putExtra("startms", startMs)
@@ -1756,7 +1756,7 @@ class MainActivity : Activity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (best == null && np != null) {
                     ytLoadLaunched = true
-                    startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+                    startActivity(PlayerLauncher.intent(this).pipTask(this).apply {
                         putExtra("url", np.url); putExtra("aurl", np.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", np.ua)
                         if (np.qlist.isNotEmpty()) putExtra("qlist", np.qlist)
                         putExtra("title", title.ifBlank { np.title }); putExtra("ytid", id); putExtra("ytsrc", true)   // (v1994)
@@ -1776,7 +1776,7 @@ class MainActivity : Activity() {
                 }
                 val ttl = title.ifBlank { best.title }
                 ytLoadLaunched = true
-                startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply {
+                startActivity(PlayerLauncher.intent(this).pipTask(this).apply {
                     putExtra("url", best.url); putExtra("aurl", best.audio ?: ""); putExtra("qlist", best.optsJson()); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", best.ua)
                     putExtra("title", ttl); putExtra("ytid", id); putExtra("ytsrc", true)   // (v1994)
                     putExtra("nosub", !translate); putExtra("autotr", auto); putExtra("ret", ret); if (startMs > 0L) putExtra("startms", startMs)
@@ -1910,7 +1910,7 @@ class MainActivity : Activity() {
     fun playClip(c: ClipVideo) {
         fun go(u: String, ref: String, ua: String) {
             if (ref.isEmpty() && ua.isEmpty()) { play(u, null); return }
-            ensureKeys { startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply { putExtra("url", u); putExtra("ref", ref); putExtra("ua", ua) }) }
+            ensureKeys { startActivity(PlayerLauncher.intent(this).pipTask(this).apply { putExtra("url", u); putExtra("ref", ref); putExtra("ua", ua) }) }
         }
         if (c.playUrl.isNotEmpty()) { go(c.playUrl, c.ref, c.ua); return }
         val id = YtExtract.videoId(c.url)
@@ -1945,7 +1945,7 @@ class MainActivity : Activity() {
     private fun clipPlay(c: ClipVideo, noSub: Boolean) {
         val u = c.playUrl
         if (c.ref.isEmpty() && c.ua.isEmpty()) { play(u, null, false, false, noSub); return }
-        val go = { startActivity(Intent(this, PlayerActivity::class.java).pipTask(this).apply { putExtra("url", u); putExtra("ref", c.ref); putExtra("ua", c.ua); putExtra("title", c.title); putExtra("nosub", noSub); putExtra("autotr", !noSub) }) }
+        val go = { startActivity(PlayerLauncher.intent(this).pipTask(this).apply { putExtra("url", u); putExtra("ref", c.ref); putExtra("ua", c.ua); putExtra("title", c.title); putExtra("nosub", noSub); putExtra("autotr", !noSub) }) }
         if (noSub) go() else ensureKeys { go() }
     }
     /** (v708) تحميل فيديو مباشر (mp4/HLS) — مهمة في تبويب «المهام» زي تحميل المتصفح */

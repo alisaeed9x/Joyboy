@@ -3587,7 +3587,7 @@ class TvActivity : Activity() {
 
     private fun playFile(uriStr: String, landscape: Boolean) {
         try {
-            startActivity(Intent(this, PlayerActivity::class.java).apply {
+            startActivity(PlayerLauncher.intent(this).apply {
                 data = Uri.parse(uriStr); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 putExtra("landscape", landscape); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
             })

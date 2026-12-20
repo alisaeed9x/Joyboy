@@ -23,7 +23,7 @@ object TvWatchNext {
                 val cr = ctx.contentResolver
                 try { cr.delete(uri, TvContract.BaseTvColumns.COLUMN_PACKAGE_NAME + "=?", arrayOf(ctx.packageName)) } catch (_: Exception) {}
                 for (r in recents) {
-                    val play = Intent(ctx, PlayerActivity::class.java).apply {
+                    val play = PlayerLauncher.intent(ctx).apply {
                         data = Uri.parse(r.uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         putExtra("landscape", true); putExtra("fresh", false); putExtra("nosub", false); putExtra("ask", false)
                     }
