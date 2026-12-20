@@ -1126,6 +1126,15 @@ class MainActivity : Activity() {
     }
     private fun handleExternal(i: Intent?) {
         if (i == null || isFinishing || isDestroyed) return
+        // (v2114 — طلب علي) «تشغيل بواسطة» من مدير الملفات: فيديو محلي (content:// أو file://) ← مشغّل Joyboy مباشرة
+        if (i.action == Intent.ACTION_VIEW) {
+            val d = i.data; val sc = d?.scheme ?: ""
+            if (d != null && (sc == "content" || sc == "file") && (i.type ?: "").lowercase().startsWith("video/")) {
+                i.action = null
+                try { play("", d, true, false, false, true) } catch (e: Throwable) { LogStore.err("Main:viewLocal", e) }
+                return
+            }
+        }
         val raw = when (i.action) { Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT) ?: ""; Intent.ACTION_VIEW -> i.dataString ?: ""; else -> return }
         val url = Regex("https?://\\S+").find(raw)?.value ?: return
         // (v1176) Joyboy كمشغّل فيديو للنظام: ACTION_VIEW بنوع فيديو/HLS على رابط http(s) ← المشغّل الحالي مباشرة (من غير ما نلمس Player)
