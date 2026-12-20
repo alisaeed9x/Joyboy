@@ -319,17 +319,26 @@ object JoyHost {
     }
     /** (v2105) الاسترجاع بيرجّع المرساة لبداية الجلسة الأصلية (عشان الأحمر بعده يمسحها كمان) */
     fun setSessionAnchor(ctx: android.content.Context, ms: Long) { commitSessionAnchor(ctx, ms) }
-    /** (v2094) آخر عمليات البحث اللي جوجل بيحفظها جوه صفحته (تخزين الموقع) مش في سجل كلينت — بنمسح تخزين مواقع جوجل بس */
+    /** (v2108) نطاقات محركات البحث (جوجل بكل دومينات الدول زي google.com.eg، بينج، دك دك جو، ياهو، ياندكس، بريف…) */
+    private val SEARCH_HOST = Regex("(^|\\.)(google\\.[a-z.]+|bing\\.com|duckduckgo\\.com|yahoo\\.com|yandex\\.[a-z.]+|search\\.brave\\.com|ecosia\\.org|startpage\\.com|qwant\\.com)$")
+    private fun isSearchOrigin(o: String): Boolean = try { SEARCH_HOST.containsMatchIn((android.net.Uri.parse(o).host ?: "").lowercase()) } catch (_: Throwable) { false }
+    /** (v2094) آخر عمليات البحث اللي المحرك بيحفظها جوه صفحته (تخزين الموقع) مش في سجل كلينت.
+     *  (v2108) بقت بتمسح تخزين كل محركات البحث (مش google.com بس) — بنعدّي على كل الأصول المحفوظة فعلًا وبنمسح اللي نطاقه محرك بحث. من غير ما نلمس الكوكيز فتسجيل الدخول بيفضل */
     private fun clearGoogleWebData(webView: android.webkit.WebView?) {
         val ws = try { android.webkit.WebStorage.getInstance() } catch (_: Throwable) { return }
         val origins = LinkedHashSet<String>()
-        origins.add("https://www.google.com"); origins.add("https://google.com")
+        for (h in listOf("google.com", "www.google.com", "google.com.eg", "www.google.com.eg", "bing.com", "www.bing.com", "duckduckgo.com", "search.yahoo.com", "yandex.com", "search.brave.com")) origins.add("https://" + h)
         try {
             val u = android.net.Uri.parse(webView?.url ?: "")
             val host = u.host ?: ""
-            if (host.contains("google.")) origins.add((u.scheme ?: "https") + "://" + host)
+            if (isSearchOrigin("https://" + host)) origins.add((u.scheme ?: "https") + "://" + host)
         } catch (_: Throwable) {}
         for (o in origins) { try { ws.deleteOrigin(o) } catch (_: Throwable) {} }
+        try {
+            ws.getOrigins { m ->
+                try { for (k in (m as? Map<*, *>)?.keys ?: emptySet<Any?>()) { val o = k as? String ?: continue; if (isSearchOrigin(o)) { try { ws.deleteOrigin(o) } catch (_: Throwable) {} } } } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) {}
     }
 
     /** (v2072) بيفتح شاشة إعدادات المتصفح الجديدة جوه Joyboy (بيتسجّل من JoyApp) */
