@@ -84,7 +84,7 @@ object Protected {
 
     // ───── القرار اليدوي (هاشات بس) ─────
     private fun sp() = app?.getSharedPreferences("prot_manual", Context.MODE_PRIVATE)
-    private fun hk(key: String): String = try {
+    fun hk(key: String): String = try {
         MessageDigest.getInstance("SHA-256").digest(("joyboy-prot|" + key).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }.take(24)
     } catch (_: Throwable) { key.hashCode().toString() }
 
@@ -122,14 +122,14 @@ object Protected {
 
     /** true = المحتوى ده محمي (القرار اليدوي أقوى، وإلا أي إشارة من: الاسم · دومين الصفحة · دومين رابط الفيديو) */
     fun check(title: String, url: String, uri: String, id: String = ""): Boolean =
-        try { manualFor(id, url, uri) ?: auto(title, url, uri) } catch (_: Throwable) { false }
+        try { manualFor(id, url, uri) ?: (auto(title, url, uri) || ProtImage.hit(id, uri, url)) } catch (_: Throwable) { false }   // (v2120) الإشارة التالتة: الصورة
 
     /** للعرض: هل نخبّي الفيديو ده دلوقتي؟ (الإعداد شغّال + محمي) */
     fun hide(title: String, url: String, uri: String, id: String = ""): Boolean = on() && check(title, url, uri, id)
     fun hide(r: Recent): Boolean = hide(r.title, r.url, r.uri, r.id)
 
     // ───── الفيديوهات المحلية (من الميديا ستور) ─────
-    fun checkLocal(v: VideoItem): Boolean = try { manual(v.videoId) ?: textHit(v.name) } catch (_: Throwable) { false }
+    fun checkLocal(v: VideoItem): Boolean = try { manual(v.videoId) ?: (textHit(v.name) || ProtImage.hit(v.videoId)) } catch (_: Throwable) { false }
 
     /** بيشيل المحمي من قايمة الفحص، ولو النقل مسموح (إعداد + إذن «كل الملفات») بيبعته للفولدر الآمن في الخلفية */
     fun filterLocal(ctx: Context, list: List<VideoItem>): List<VideoItem> {

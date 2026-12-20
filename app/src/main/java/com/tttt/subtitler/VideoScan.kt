@@ -119,6 +119,7 @@ object VideoScan {
         } catch (_: Exception) {}
         val shown = try { Protected.filterLocal(ctx, out) } catch (_: Throwable) { out }   // (v2119) المحمي بالاسم بيتشال من القايمة ويتنقل للفولدر الآمن
         cache = shown
+        try { ProtImage.kick(ctx, shown) } catch (_: Throwable) {}   // (v2120) فحص صور الفيديوهات في الخلفية (لو الموديل منزّل)
         saveDisk(ctx, shown)   // (v1572) آخر حالة بتتحفظ — الفتح الجاي بيبدأ بيها فورًا
         return shown
     }
@@ -134,6 +135,8 @@ object Thumbs {
     private val main = Handler(Looper.getMainLooper())
 
     fun peek(v: VideoItem): Bitmap? = cache.get(v.uri)
+    /** (v2120) لقطة الفيديو للفحص (كشف الصور) — من الكاش لو موجودة وإلا بتتفك على الخيط الحالي (خلفي) */
+    fun frame(ctx: Context, v: VideoItem): Bitmap? = cache.get(v.uri) ?: decode(ctx.applicationContext, v)
     fun clear() { cache.evictAll(); synchronized(failed) { failed.clear() } }
 
     /** بيحمّل في الخلفية وبينادي onDone على الـ UI thread (null لو مفيش صورة) */

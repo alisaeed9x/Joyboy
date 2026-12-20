@@ -127,3 +127,4 @@
 الفيديوهات المحلية المخالفة بالاسم: `VideoScan.scan` ← `Protected.filterLocal` ← `SafeFolder.enqueue` (نسخ + تحقق + مسح الأصل) في `filesDir/.sf`. الفتح: 5 دوسات على المتصفح ← `VaultPin` ← `SafeFolderUi.afterPin`.
 أي شاشة جديدة بتعرض فيديوهات لازم تفلتر بـ`Protected.hide(title, url, uri, id)`. أي مسار مفتوح من `/.sf/` بيتعتبر محمي تلقائيًا. الأحمر مابيمسحش الفولدر الآمن (ملفات المستخدم). التفاصيل والمتبقي: `JOYBOY_PROTECTED_CONTENT_PLAN.md`.
 
+(v2120) الإشارة التالتة (الصورة): `ProtImage.kt` + `NsfwNet.kt` (موديل GantMan بكوتلن نقي، بيتنزّل من مركز الموديلات `prot-img`، من غير runtime نيتف). `Protected.check` بيسأل `ProtImage.hit(id, uri, url)` والمحلي `ProtImage.hit(videoId)`؛ الحكم هاشات بس في `prot_img`. التشغيل من `VideoScan.scan` ← `ProtImage.kick`. التحويل: `tools/nsfw_export.py`. ما تضيفش runtime نيتف للصور من غير موافقة علي.
