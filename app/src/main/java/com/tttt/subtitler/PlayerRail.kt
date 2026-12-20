@@ -20,19 +20,22 @@ object PlayerRail {
     class Row(val title: String, val meta: String, val thumb: String,
               val header: Boolean = false, val localUri: String = "", val durMs: Long = 0L, val onPick: () -> Unit)
 
-    /** الأزرار: كبسولة صغيرة فوق بعض، بنفس ستايل كبسولة «وضع الصوت» في المشغّل */
-    fun build(ui: Ui, showSee: Boolean, showChan: Boolean, onNext: () -> Unit, onChan: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {   // (v1883) + «فيديوهات من نفس القناة»
+    /** الأزرار: شبكة 2×2 (v2106 — طلب علي): صف فوق «شاهد أيضاً» + «اكمل المشاهدة»، وصف تحت «اشتراكاتك» + «فيديوهات القناة».
+     *  الأول في كل صف على اليمين (RTL). لو زرار مش ظاهر بيتساب مكانه فاضي عشان الأعمدة تفضل متحاذية. */
+    fun build(ui: Ui, showSee: Boolean, showChan: Boolean, onNext: () -> Unit, onChan: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {
         val col = LinearLayout(ui.ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = com.tttt.subtitler.I18n.pageDir
             gravity = Gravity.START
         }
-        // (v1851 — بطلب علي) بنفس شكل ومساحة أزرار المشغّل: أيقونة + نص، نفس الحجم والحدّ والحشو، وكلها بنفس العرض
-        fun pill(icon: String, label: String, f: () -> Unit): TextView = ui.text(icon + "  " + label, 13f, Color.WHITE, true).apply {
+        val cellW = ui.dp(118)
+        // بنفس شكل أزرار المشغّل بس أصغر: أيقونة + نص، حدّ وحشو أقل عشان اتنين جنب بعض ما ياخدوش مساحة كبيرة
+        fun pill(icon: String, label: String, f: () -> Unit): TextView = ui.text(icon + " " + label, 12f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER_VERTICAL or Gravity.START; includeFontPadding = false
-            setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9))
+            maxLines = 1
+            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
             background = ui.box(0xCC242832.toInt(), 0x33FFFFFF, 20)
-            alpha = 0.96f; minWidth = ui.dp(132); layoutDirection = com.tttt.subtitler.I18n.pageDir
+            alpha = 0.96f; minWidth = cellW; layoutDirection = com.tttt.subtitler.I18n.pageDir
             // (v1853 — A14) على التلفزيون/الريموت: الكبسولة لازم تبقى قابلة للتركيز بالـD-pad وإلا تبان ومش تتضغط
             isFocusable = true
             setOnFocusChangeListener { v, has ->
@@ -43,12 +46,16 @@ object PlayerRail {
             }
             setOnClickListener { try { f() } catch (e: Throwable) { LogStore.err("PlayerRail:pill", e) } }
         }
-        if (showSee) col.addView(pill("👀", "شاهد أيضاً", onNext), LinearLayout.LayoutParams(-2, -2))   // (v1849 — A1) الزرار مابيظهرش غير لما يبقى فيه حاجة يعرضها
-        // (v1883 — طلب علي) الزرار الرابع: فيديوهات من نفس القناة — بيتجهّز في الخلفية فبيظهر على طول
-        if (showChan) col.addView(pill("🎬", "فيديوهات من نفس القناة", onChan), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(if (showSee) 6 else 0) })
-        val top0 = if (showSee || showChan) 6 else 0
-        col.addView(pill("📺", "اشتراكاتك", onSubs), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top0) })
-        col.addView(pill("▶", "اكمل المشاهدة", onCont), LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(6) })
+        fun gap(): View = View(ui.ctx).apply { minimumWidth = cellW }
+        fun row(first: View?, second: View?, top: Int) {
+            val r = LinearLayout(ui.ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            r.addView(first ?: gap(), LinearLayout.LayoutParams(-2, -2))
+            r.addView(second ?: gap(), LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
+            col.addView(r, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top) })
+        }
+        // (v1849 — A1) «شاهد أيضاً» مابيظهرش غير لما يبقى فيه حاجة يعرضها · (v1883) «فيديوهات القناة» لفيديوهات يوتيوب بس
+        row(if (showSee) pill("👀", "شاهد أيضاً", onNext) else null, pill("▶", "اكمل المشاهدة", onCont), 0)
+        row(pill("📺", "اشتراكاتك", onSubs), if (showChan) pill("🎬", "فيديوهات القناة", onChan) else null, 6)
         return col
     }
 
@@ -86,14 +93,23 @@ object PlayerRail {
     /** (v1883) فيديوهات قناة من رابطها — بيرجّع عناصر خام عشان تتخزّن في الكاش */
     fun channelItems(chUrl: String): List<NpItem> {
         if (chUrl.isBlank()) { LogStore.add("🎬 القناة: مفيش رابط قناة للفيديو"); return emptyList() }
-        // (v1994) كان `YtRss.chanId(chUrl) ?: return emptyList()` — رابط @handle مش متحلّ = قايمة فاضية بصمت.
-        val cid = YtRss.chanId(chUrl) ?: YtChanId.resolveNow(chUrl)
-        if (cid == null) { LogStore.add("🎬 القناة: معرّف القناة مش معروف لـ " + chUrl.take(60)); return emptyList() }
+        // (v2106 — طلب علي) «فيديوهات القناة» كانت فاضية دايمًا: RSS يوتيوب بيفشل/بيرجع فاضي كتير، وماكانش فيه بديل.
+        // دلوقتي: 1) RSS الخفيف  2) لو فاضي أو فشل → صفحة القناة نفسها (NewPipe) بدل ما نسيب القايمة فاضية
+        var cid: String? = null
+        try { cid = YtRss.chanId(chUrl) ?: YtChanId.resolveNow(chUrl) } catch (e: Throwable) { LogStore.err("PlayerRail:chanId", e) }
+        if (cid != null) {
+            try {
+                val l = YtRss.channelVideos(cid, chUrl).filter { it.kind == 0 }
+                if (l.isNotEmpty()) return l
+                LogStore.add("🎬 القناة: RSS فاضي لـ " + cid.take(10) + " — بجرّب صفحة القناة")
+            } catch (e: Throwable) { LogStore.err("PlayerRail:chanRss", e) }
+        } else LogStore.add("🎬 القناة: معرّف القناة مش معروف لـ " + chUrl.take(60) + " — بجرّب صفحة القناة")
         return try {
-            val l = YtRss.channelVideos(cid, chUrl)
-            if (l.isEmpty()) LogStore.add("🎬 القناة: جلب فاضي لـ " + cid.take(10))
+            val url = if (cid != null) "https://www.youtube.com/channel/" + cid else chUrl
+            val l = YtNp.channel(url).first.items.filter { it.kind == 0 }.take(40)
+            if (l.isEmpty()) LogStore.add("🎬 القناة: صفحة القناة رجعت فاضية لـ " + url.take(60))
             l
-        } catch (e: Throwable) { LogStore.err("PlayerRail:chanVideos", e); emptyList() }
+        } catch (e: Throwable) { LogStore.err("PlayerRail:chanPage", e); emptyList() }
     }
 
     /** (v1858 — بند ١٩) «اشتراكاتك»: اشتراكات المحرك (MeeTube) + فيد الحساب + RSS — بسقف زمني. null = فشل */

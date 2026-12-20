@@ -2093,7 +2093,6 @@ open class PlayerActivity : Activity(), Host {
     private lateinit var leftCol: LinearLayout
     /** الأزرار العايمة وإنت بتتفرج: شبه شفافة (75% شفافية)، ولما تدوس عليها بتبقى 100% وبترجع شفافة لما تتقفل */
     private val REST_A = 0.25f
-    private val PROB_A = 0.45f
     private fun fadeTo(v: View, a: Float) { try { v.animate().alpha(a).setDuration(180).start() } catch (e: Exception) { LogStore.err("Main:744", e) } }
     private val floatFades = HashMap<View, Runnable>()
     private fun flashFloat(v: View, ms: Long = 3500L) {
@@ -2741,7 +2740,6 @@ open class PlayerActivity : Activity(), Host {
     var tbCollapseFn: () -> Unit = {}
     var trPct = 0   // نسبة الترجمة (بتتحدّث كل 200ms) — للشريحة الصغيرة في الشريط السفلي
     private val logAuto = Runnable { if (logOn) toggleLog() }     // لوحة الباتشات بتتلم لوحدها
-    private val probAuto = Runnable { if (probOn) toggleProb() }  // كبسولة الباتش الفاشل بتتلم لوحدها
     fun updateTr() { applyModeCaps(); trUpdaters.forEach { try { it() } catch (e: Exception) { LogStore.err("Main:866", e) } } }
     // (v552) سوفت صب: لما تدوس «ترجم» (المحرك/ويسبر/أي محرك) والفيديو فيه ترجمة جاهزة، بنسألك تترجمها بدل الصوت وتختار المسار — بدل زرار «ترجمة السوفت صب» القديم
     /** (v638) سطر بيشرح خطة الترجمة بالمحرك حسب عدد المفاتيح اللي عندك */
@@ -6791,21 +6789,7 @@ open class PlayerActivity : Activity(), Host {
         batchBtn = ui.fsCircle("🔄") { batchDialog() }.apply { textSize = 20f; alpha = REST_A; translationY = -ui.dp(60).toFloat(); if (DeviceUi.isRemote(this@PlayerActivity)) visibility = View.GONE }
         // (v90) الزرار العايم 🔄 اتشال من الشاشة — «إعادة ترجمة» لسه في 🧰 وفي ☰
         // (v90) كبسولة «▶ ترجمة» الحمرا على الشمال اتشالت — زرار ▶ ترجمة الوحيد في الشريط السفلي
-        // كبسولة جانبية للباتشات الفاشلة (زي اللوج): مخفية خالص لحد ما باتش يفشل، وبعدها بيظهر لسان ⚠ على الحافة الشمال — دوس عليه يفرد الكبسولة ودوس تاني يلمّها
-        probBar = IconTextView(this).apply {
-            textSize = 11f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5)); background = ui.box(0xE6B71C1C.toInt(), 0x33FFFFFF, 12)
-            setOnClickListener { askRetryProblem() }
-        }
-        probHandle = IconTextView(this).apply {
-            text = "⚠"; textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = ui.box(0xE6B71C1C.toInt(), 0x33FFFFFF, 8); alpha = PROB_A; setOnClickListener { toggleProb() }
-        }
-        probDrawer = LinearLayout(this).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
-            addView(probBar, LinearLayout.LayoutParams(-2, -2)); addView(probHandle, LinearLayout.LayoutParams(ui.dp(26), ui.dp(40)).apply { marginStart = ui.dp(2) }) }
-        probBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (!probOn) probDrawer.translationX = -(probBar.width + ui.dp(2)).toFloat() }
-        leftCol.addView(probDrawer, 0, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(4) })
-        // (v213) شريط حالة الوضع البصري: تحت شريط الباتش الفاشل (probDrawer) ومكان الكلام اللي كان بيظهر إشعارات. بيظهر بس والوضع البصري شغّال
+        // (v213) شريط حالة الوضع البصري: ومكان الكلام اللي كان بيظهر إشعارات. بيظهر بس والوضع البصري شغّال
         visBar = IconTextView(this).apply {
             setTextColor(0xFFE8EAED.toInt()); textSize = 10f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(ui.dp(8), ui.dp(3), ui.dp(8), ui.dp(3)); layoutDirection = com.tttt.subtitler.I18n.pageDir; alpha = 0.85f
@@ -8250,7 +8234,6 @@ open class PlayerActivity : Activity(), Host {
                     lastBatch = now
                     val bs = batchStyled(); val bl = bs.toString()
                     if (bl != lastBatchTxt) { lastBatchTxt = bl; batchTv.text = bs; miniLogTv?.text = if (bl.isBlank()) "مفيش باتشات لسه" else bs }
-                    updateProblems()
                 }
                 if (now - lastBeat > 20000) { lastBeat = now; LogStore.add("💓 ${LogStore.heapLine()} · ${if (player.isPlaying) "بيشتغل" else "واقف"} @${fmtMs(cur)} · مترجم ${(engine.coveredSec() / 60).toInt()}د · ${engine.subs.size} جملة") }
                 run {   // (v1573 — بند ١/٩) المحرك لو وقف بخطأ كان بيحصل في صمت كامل: الزرار يفضل «⏳» للأبد وعداد الجمل واقف — دلوقتي السبب بيظهر في إشعار وعلى الزرار نفسه، والزرار بيرجع لحالة البدء
@@ -10014,7 +9997,7 @@ open class PlayerActivity : Activity(), Host {
         if (inPipNow) { try {
             closeSide(); dismissPopFn()
             h.removeCallbacks(hideChrome); chromeShown = false
-            extras.visibility = View.GONE; st.visibility = View.GONE; floatBar.visibility = View.GONE; rotBtn.visibility = View.GONE; batchBtn.visibility = View.GONE; trChipV?.visibility = View.GONE; closeBatchPanel(); closeMiniLog(); probDrawer.visibility = View.GONE; logDrawer.visibility = View.GONE; logHandle.visibility = View.GONE
+            extras.visibility = View.GONE; st.visibility = View.GONE; floatBar.visibility = View.GONE; rotBtn.visibility = View.GONE; batchBtn.visibility = View.GONE; trChipV?.visibility = View.GONE; closeBatchPanel(); closeMiniLog(); logDrawer.visibility = View.GONE; logHandle.visibility = View.GONE
             fsOnly.forEach { it.visibility = View.GONE }; centerPlay.visibility = View.GONE
             if (::audBtn.isInitialized) audBtn.visibility = View.GONE   // (v1853) زرار 🎧 مابيظهرش في النافذة الصغيرة
             if (::tvBtn.isInitialized) tvBtn.visibility = View.GONE
@@ -10319,7 +10302,7 @@ open class PlayerActivity : Activity(), Host {
         }
     }
 
-    /** (v1883 — طلب علي) الزرار الرابع: فيديوهات من نفس القناة — محمّلة مسبقًا فبتظهر على طول */
+    /** (v1883 — طلب علي) الزرار الرابع: فيديوهات القناة — محمّلة مسبقًا فبتظهر على طول */
     private fun showChannelSheet() {
         val vid = curYtId
         if (vid.length != 11) { Notice.show(this, "فيديوهات القناة لفيديوهات يوتيوب بس", 2200L); return }
@@ -10328,12 +10311,12 @@ open class PlayerActivity : Activity(), Host {
         val p = nextPanel
         if (cached != null && p != null) {
             p.onRefresh = { RailCache.warmChannel(this, vid, curChUrl, true) { runOnUiThread { try { showChannelSheet() } catch (_: Throwable) {} } } }
-            p.showCustom("🎬 فيديوهات من نفس القناة", false, empty, railCustom(PlayerRail.itemRows(cached) { n -> playNextYt(n) }))
+            p.showCustom("🎬 فيديوهات القناة", false, empty, railCustom(PlayerRail.itemRows(cached) { n -> playNextYt(n) }))
             RailCache.warmChannel(this, vid, curChUrl)
             return
         }
         p?.onRefresh = { try { RailCache.warmChannel(this, vid, curChUrl, true); showChannelSheet() } catch (e: Throwable) { LogStore.err("Player:chanRefresh", e) } }
-        stripLoad("🎬 فيديوهات من نفس القناة", empty) {
+        stripLoad("🎬 فيديوهات القناة", empty) {
             if (curChUrl.isBlank()) {
                 val d = try { YtNp.details(vid) } catch (e: Throwable) { LogStore.err("Player:chDetails2", e); null }
                 if (d != null) curChUrl = d.channelUrl
@@ -11056,42 +11039,6 @@ open class PlayerActivity : Activity(), Host {
             shBtn("🔁 طبّق من هنا للآخر", SH_BLUE) { langPop?.dismiss(); runTool("أسلوب " + curStyle(), toneInstr(), false) },
             shBtn("🔁 طبّق على الفيديو كله", SH_GRAY) { langPop?.dismiss(); runTool("أسلوب " + curStyle(), toneInstr(), true) })
         langPop = showSheet(anchor, col, 430, "langPopup", footer = applyRow) { pw -> if (langPop === pw) langPop = null }
-    }
-
-    /** كبسولة جانبية: باتش ما اترجمش / رجع ناقص + إعادة على المفاتيح الاحتياطية. مخفية لحد ما يحصل فشل */
-    lateinit var probBar: TextView
-    lateinit var probHandle: TextView
-    lateinit var probDrawer: LinearLayout
-    private var probOn = false
-    private var probIdx = -1
-    fun toggleProb() {
-        probOn = !probOn
-        if (ytPage) { probDrawer.animate().cancel(); probDrawer.translationX = if (probOn) 0f else -(probBar.width + ui.dp(2)).toFloat() } else probDrawer.animate().translationX(if (probOn) 0f else -(probBar.width + ui.dp(2)).toFloat()).setDuration(220).start()   // (v1347) يوتيوب: فوري (بطلب علي)
-        probHandle.text = if (probOn) "◂" else "⚠"
-        fadeTo(probHandle, if (probOn) 1f else PROB_A)
-        h.removeCallbacks(probAuto); if (probOn) h.postDelayed(probAuto, 8000)
-    }
-    fun updateProblems() {
-        val p = try { engine.problems() } catch (_: Exception) { emptyList() }
-        if (p.isEmpty() || pipNow()) {
-            probIdx = -1
-            if (probDrawer.visibility != View.GONE) { probDrawer.visibility = View.GONE; probOn = false; probHandle.text = "⚠" }
-            return
-        }
-        val b = p[0]; probIdx = b.idx
-        val what = if (b.mark == "❌") "ما اترجمش" else "رجع ناقص"
-        probBar.text = "باتش ${b.idx + 1} $what" + (if (p.size > 1) " (+${p.size - 1})" else "") + " · 🔁 إعادة؟"
-        if (probDrawer.visibility != View.VISIBLE) {
-            probDrawer.visibility = View.VISIBLE; probOn = false; probHandle.text = "⚠"
-            probDrawer.post { probDrawer.translationX = -(probBar.width + ui.dp(2)).toFloat() }
-        }
-    }
-    /** زرار الباتش الفاشل: من غير سؤال — بيعيد على طول وإشعار صغير (والإعادة التلقائية شغالة لوحدها كمان) */
-    fun askRetryProblem() {
-        val i = probIdx; if (i < 0) return
-        val n = try { engine.retryProblems() } catch (_: Exception) { 0 }
-        if (probOn) toggleProb()
-        if (n > 0) Notice.show(this, if (n == 1) "🔁 بعيد ترجمة باتش ${i + 1}" else "🔁 بعيد ترجمة $n باتش", 2200L)
     }
 
     /** يرجّع نسخة محفوظة ويظبط لهجة الترجمة الجاية على لهجتها */
