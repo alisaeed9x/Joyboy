@@ -56,6 +56,7 @@ grep -q 'listOf<Any>(webFolder)' "$SRC/LibraryUi.kt" 2>/dev/null && RED=$(printf
 
 bash dev-tests/check_player_door.sh || RED=$(printf '%s\n%s\n' "$RED" "بوابة باب المشغّل فشلت (شوف اللي فوق)")   # (v2124)
 bash dev-tests/check_player_hub.sh || RED=$(printf '%s\n%s\n' "$RED" "بوابة PlayerHub فشلت (شوف اللي فوق)")   # (v2125)
+bash dev-tests/check_player_matrix.sh || RED=$(printf '%s\n%s\n' "$RED" "بوابة مصفوفة المشغّل فشلت (شوف اللي فوق)")   # (v2128)
 
 if [ -n "$RED" ]; then
   printf '%s\n' "❌ بوابة التوصيل:"

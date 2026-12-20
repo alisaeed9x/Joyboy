@@ -12,4 +12,10 @@ object PlayerRegistry {
         val want = try { Cfg.str("player_id", "") } catch (_: Throwable) { "" }
         return l.firstOrNull { it.id == want } ?: l.first()
     }
+
+    /** (v2128) المشغّل المختار لو بيدعم القدرة دي، وإلا الأساسي (أول واحد في القايمة) */
+    fun chosenFor(cap: String): PlayerPlug {
+        val c = chosen()
+        return if (cap in c.caps) c else all.first()
+    }
 }

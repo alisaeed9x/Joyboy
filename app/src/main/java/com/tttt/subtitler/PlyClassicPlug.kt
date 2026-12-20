@@ -8,6 +8,8 @@ object ClassicPlayerPlug : PlayerPlug {
     override val nameAr = "المشغّل الأساسي"
     override val icon = "▶"
     override val activityClass: Class<out Activity> = PlayerActivity::class.java
+    override val caps: Set<String> = PlayerCaps.ALL
+    override val slots: List<String> = PlayerSlots.ALL
     override val control: PlayerControl = ClassicPlayerControl
 }
 

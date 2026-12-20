@@ -445,3 +445,5 @@ com/tttt/subtitler/PlayerRegistry.kt
 com/tttt/subtitler/PlayerLauncher.kt
 com/tttt/subtitler/PlayerHub.kt
 com/tttt/subtitler/PlaySession.kt
+com/tttt/subtitler/JoyKitButtons.kt
+com/tttt/subtitler/PlayersUi.kt
