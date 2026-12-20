@@ -8290,11 +8290,20 @@ open class PlayerActivity : Activity(), Host {
     /** (v2084) تبديل جودة فيديو ملقوط: نفس المشغّل بالرابط الجديد ويكمّل من نفس الثانية */
     private fun switchAlt(u: String, a: String) {
         try {
-            val pos = try { player.currentPosition } catch (_: Throwable) { cur }
-            val ni = Intent(intent).putExtra("url", u).putExtra("aurl", a).putExtra("startms", pos).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
-            startActivity(ni)
-            try { overridePendingTransition(0, 0) } catch (_: Throwable) {}
-            finish()
+            val xp = player.exo()
+            if (xp == null) { Notice.show(this, "تعذّر تبديل الجودة", 2200L); return }
+            // (v2110 — عطل علي: «بيخرج من الفيديو ويرجع يدخل») التبديل بقى جوه نفس المشغّل: مصدر جديد من نفس المكان من غير ما الشاشة تتقفل وتتفتح
+            val pos = try { player.currentPosition } catch (_: Throwable) { cur }; val play = player.playWhenReady
+            val f = cachedDsf(httpDsf ?: DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl))
+            val au = a.ifEmpty { null }
+            val src = if (au != null) { val pf = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(f)
+                androidx.media3.exoplayer.source.MergingMediaSource(pf.createMediaSource(MediaItem.fromUri(Uri.parse(u))), pf.createMediaSource(MediaItem.fromUri(Uri.parse(au)))) }
+            else DefaultMediaSourceFactory(f).createMediaSource(MediaItem.fromUri(Uri.parse(u)))
+            ytVideoTrackOn(); ytMerged = au != null
+            url = u; aurl = au; intent.putExtra("url", u).putExtra("aurl", a).putExtra("startms", pos)   // ✓ في القايمة وإعادة بناء الشاشة (تدوير) على الجودة الجديدة
+            xp.setMediaSource(src, pos); xp.prepare(); player.playWhenReady = play
+            sizeTxt = ""; refreshSize()
+            Notice.show(this, "🎞 الجودة اتبدّلت", 1600L)
         } catch (e: Throwable) { LogStore.err("Player:switchAlt", e); Notice.show(this, "تعذّر تبديل الجودة", 2200L) }
     }
 
@@ -9496,7 +9505,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v1854) هل «شاهد أيضاً» ليه حاجة يعرضها للفيديو الحالي */
     // (v1994 — طلب علي) «شاهد أيضاً» بقى بنفس قاعدة «من نفس القناة»: فيديو يوتيوب بس. (ملاحظة: ده بيغيّر سلوك v1849
     // اللي كان بيعرض باقي فيديوهات الفولدر للفيديو المحلي — علي طلب إخفاء الأزرار دي لغير اليوتيوب.)
-    private fun railShouldSeeAlso(): Boolean = curYtId.length == 11
+    private fun railShouldSeeAlso(): Boolean = true   // (v2110 — طلب علي) «شاهد أيضاً» لكل فيديو: يوتيوب (لوحة التالي) · ملتقط/محلي (يوتيوب + نفس الفولدر)
     /** (v1854) إعادة بناء أزرار الريل لما الفيديو يتغيّر */
     private fun refreshRail() {
         try {
@@ -10296,10 +10305,15 @@ open class PlayerActivity : Activity(), Host {
     private fun showSeeAlso() {
         val yid = intent.getStringExtra("ytid")
         if (yid != null && yid.length == 11) { openNextSheet(); return }
-        val sib = libSibs()
-        if (sib == null) { stripLoad("👀 شاهد أيضاً", "الفيديو ده مش من مكتبة الجهاز") { emptyList() }; return }
-        stripLoad("👀 شاهد أيضاً", "مفيش فيديوهات تانية في نفس الفولدر") {
-            PlayerRail.localRows(uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
+        stripLoad("👀 شاهد أيضاً", "مفيش حاجة تتعرض دلوقتي — يمكن مش مسجّل دخول أو النت قطع") {   // (v2110)
+            val out = ArrayList<PlayerRail.Row>()
+            libSibs()?.let { sib ->
+                val loc = PlayerRail.localRows(uri?.toString() ?: "", sib.first) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) }
+                if (loc.isNotEmpty()) { out.add(PlayerRail.Row("📁 من نفس الفولدر", "", "", true) { }); out.addAll(loc) }
+            }
+            val yt = PlayerRail.seeAlsoYt { n -> playNextYt(n) }
+            if (yt.isNotEmpty()) { out.add(PlayerRail.Row("📺 من يوتيوب", "", "", true) { }); out.addAll(yt) }
+            out
         }
     }
     /** «اشتراكاتك»: فيديوهات الاشتراكات — في الشريط، وبتتفتح في نفس المشغّل.

@@ -112,6 +112,12 @@ object PlayerRail {
         } catch (e: Throwable) { LogStore.err("PlayerRail:chanPage", e); emptyList() }
     }
 
+    /** (v2110 — طلب علي) «شاهد أيضاً» للفيديو الملتقط من المتصفح أو المحلي: عناصر يوتيوب (من قنوات اشتراكاتك بترتيب عشوائي) */
+    fun seeAlsoYt(onPick: (NpItem) -> Unit): List<Row> {
+        val (items, _) = subsItemsRaw()
+        return itemRows(items.filter { it.kind == 0 }.shuffled().take(30), onPick)
+    }
+
     /** (v1858 — بند ١٩) «اشتراكاتك»: اشتراكات المحرك (MeeTube) + فيد الحساب + RSS — بسقف زمني. null = فشل */
     fun subsRows(onPick: (NpItem) -> Unit): List<Row>? {
         val (items, anyOk) = subsItemsRaw()
