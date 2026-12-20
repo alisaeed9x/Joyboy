@@ -437,3 +437,4 @@ com/tttt/subtitler/ProtImage.kt
 com/tttt/subtitler/NsfwNet.kt
 com/tttt/subtitler/SafeFolder.kt
 com/tttt/subtitler/SafeFolderUi.kt
+com/tttt/subtitler/ProtBlur.kt

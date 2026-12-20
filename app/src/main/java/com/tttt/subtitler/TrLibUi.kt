@@ -237,7 +237,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
                 else -> true
             }
         }
-        if (q.length >= 1) l = l.filter { x -> x.title.lowercase().contains(q) || (q.length >= 2 && (hits[x.id] ?: 0) > 0) }
+        if (q.length >= 1) l = l.filter { x -> !isProt(x) && (x.title.lowercase().contains(q) || (q.length >= 2 && (hits[x.id] ?: 0) > 0)) }   // (v2121) المحمي مابيتلاقيش بالبحث
         return when (sortBy) {
             "name" -> l.sortedBy { it.title.lowercase() }
             "pct" -> l.sortedByDescending { it.pct }
@@ -248,7 +248,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun sortLabel() = when (sortBy) { "name" -> "↕ الاسم"; "pct" -> "↕ النسبة"; else -> "↕ الأحدث" }
 
     private fun render(animate: Boolean) {
-        all = TrLib.items(act)
+        all = TrLib.items(act, ProtBlur.on())   // (v2121) المحمي بيتعرض مطموس
         lastSig = sigOf(all)
         refs.clear()
         val a = all.count { it.active }; val p = all.count { it.state == "partial" }; val dn = all.count { it.state == "done" }
@@ -279,7 +279,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     private fun liveRefresh() {
-        val cur = TrLib.items(act)
+        val cur = TrLib.items(act, ProtBlur.on())
         if (sigOf(cur) != lastSig) { render(false); return }
         all = cur
         for (x in cur) {
@@ -294,19 +294,24 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun later() { main.postDelayed({ if (shown) render(false) }, 350L) }
 
     // ===================== الكارت =====================
+    /** (v2121) محمي؟ الاسم الحقيقي مابيتعرضش والفتح بالرقم السري */
+    private fun isProt(x: TrLib.Item): Boolean = ProtBlur.masked(x.title, x.url, x.uri, x.id)
+    private fun guard(prot: Boolean, f: () -> Unit) { if (prot) ProtBlur.gate(act, f) else f() }
+
     private fun card(x: TrLib.Item): View {
         val col = stColor(x.state)
+        val prot = isProt(x)
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
             background = ui.box(th.card, th.border, 16)
-            isClickable = true; Glass.pressable(this); setOnClickListener { showLines(x) }
+            isClickable = true; Glass.pressable(this); setOnClickListener { guard(prot) { showLines(x) } }
         }
         // رأس: الاسم + ⚙ + ⋯
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        head.addView(ui.text(x.title, 14.5f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(iconPill("⚙") { settings(x) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
-        head.addView(iconPill("⋯") { menu(x) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
+        head.addView(ui.text(if (prot) ProtBlur.LABEL else x.title, 14.5f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(iconPill("⚙") { guard(prot) { settings(x) } }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
+        head.addView(iconPill("⋯") { guard(prot) { menu(x) } }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
         c.addView(head, lp(-1, -2))
         // الحالة + النسبة
         val st = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }

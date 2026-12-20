@@ -11,10 +11,15 @@ import java.util.WeakHashMap
  * عشان شاشة الدخول (لانشر) هي SplashActivity بتاعته فلازم يكون جاهز قبل أي شاشة.
  */
 class JoyApp : Application() {
+    private fun isMainProc(): Boolean = try {
+        val n = if (android.os.Build.VERSION.SDK_INT >= 28) Application.getProcessName() else java.io.File("/proc/self/cmdline").readText().trim('\u0000', ' ')
+        n == null || n == packageName
+    } catch (_: Throwable) { true }
     companion object { @Volatile var inst: Application? = null }   // (v2067) Context للتطبيق للمحركات اللي مالهاش Activity (تعرّف النظام)
     override fun onCreate() {
         super.onCreate()
         inst = this
+        try { if (isMainProc()) PanicVault.applyPending(this) } catch (_: Throwable) {}   // (v2121) 🔐 استرجاع الجلسة المعلّق: لازم قبل أي حاجة تفتح الملفات أو الداتابيز
         // (v2078 — طلب علي) شريط العنوان تحت (فوق شريطي الأدوات) كافتراضي — مرة واحدة بس؛ لو غيّرته بعدها من الإعدادات بيفضل زي ما اخترت
         try {
             val sp = getSharedPreferences(packageName + "_preferences", MODE_PRIVATE)

@@ -21,7 +21,7 @@ object PanicVault {
     /** (v2116) + فولدرات تقدّم المحركات الجديدة (progress-*) */
     private fun dirsNow(ctx: Context): List<String> = DIRS + ProgressDirs.names(ctx).filter { it !in DIRS }
     private val DBS = listOf("clint_search_history.db", "clint_tabs.db")
-    private val SUF = listOf("", "-wal", "-shm")
+    private val SUF = listOf("", "-wal")   // (v2121) من غير -shm: ملف الفهرس ده بيتبني من جديد، ونسخة قديمة منه مع WAL جديد بتبوّظ الداتابيز
     /** ملفات بتتمسح بالكامل بعد الطوارئ (لوجات + كاشات مشتقة من الفيديوهات) — مفيهاش بيانات بيكتبها المستخدم */
     private val SWEEP = listOf(
         "session_log.txt", "prev_log.txt", "prev2_log.txt", "prev3_log.txt", "last_crash.txt", "last_crash_seen.txt", "joyboy-crash.txt", "clint-download-log.txt",
@@ -80,20 +80,26 @@ object PanicVault {
             for (n in FILES) { val s = File(fd, n); val t = File(ctx.filesDir, n); if (s.isFile) s.copyTo(t, true) else t.delete() }
             for (d in (dirsNow(ctx) + (fd.list()?.filter { it.startsWith("progress-") } ?: emptyList())).distinct()) { val t = File(ctx.filesDir, d); t.deleteRecursively(); val s = File(fd, d); if (s.isDirectory) s.copyRecursively(t, true) }
             val db = File(r, "d")
-            for (n in DBS) for (x in SUF) { val t = File(ctx.getDatabasePath(n).path + x); val s = File(db, n + x); if (s.isFile) s.copyTo(t, true) else t.delete() }
+            for (n in DBS) {
+                for (x in SUF) { val t = File(ctx.getDatabasePath(n).path + x); val s = File(db, n + x); if (s.isFile) s.copyTo(t, true) else t.delete() }
+                try { File(ctx.getDatabasePath(n).path + "-shm").delete() } catch (_: Throwable) {}
+            }
         } catch (e: Throwable) { LogStore.err("vault:restore", e); return -1L }
         try { r.deleteRecursively() } catch (_: Throwable) {}
         return since
     }
 
-    /** استرجاع الجلسة المحفوظة + إعادة تشغيل التطبيق (الذاكرة والداتابيز لازم يتحمّلوا من الأول) */
+    private const val ANCHOR_PREFS = "joy_panic_anchor"
+
+    /** (v2121) الاسترجاع بقى على مرحلتين: هنا بنعلّم «استرجاع معلّق» ونعيد تشغيل العملية، والنسخ الفعلي بيحصل في أول لحظة من التشغيل الجديد (applyPending) قبل ما أي داتابيز أو ملف يتفتح.
+     *  قبل كده كان بيكتب فوق clint_tabs.db وهي مفتوحة والتطبيق شغّال، فالمتصفح كان بيكرّش (SQLite على ملف اتبدّل من تحته). */
     fun restoreAndRestart(act: Activity) {
         val app = act.applicationContext
         Thread {
-            val since = restore(app)
+            val since = vaultSince(app)
+            val ok = since > 0L && try { File(root(app), "pending").writeText(since.toString()); true } catch (e: Throwable) { LogStore.err("vault:stage", e); false }
             Handler(Looper.getMainLooper()).post {
-                if (since <= 0L) { try { android.widget.Toast.makeText(app, "ما اتعملش", android.widget.Toast.LENGTH_SHORT).show() } catch (_: Throwable) {}; return@post }
-                try { com.jhaiian.clint.app.JoyHost.setSessionAnchor(app, since) } catch (_: Throwable) {}
+                if (!ok) { try { android.widget.Toast.makeText(app, "ما اتعملش", android.widget.Toast.LENGTH_SHORT).show() } catch (_: Throwable) {}; return@post }
                 try {
                     val i = app.packageManager.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     if (i != null) app.startActivity(i)
@@ -101,5 +107,16 @@ object PanicVault {
                 Handler(Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 400L)
             }
         }.also { it.isDaemon = true }.start()
+    }
+
+    /** بيتنده من JoyApp.onCreate أول سطر (العملية الرئيسية بس): لو فيه استرجاع معلّق بينفّذه قبل ما أي حاجة تفتح الملفات أو الداتابيز */
+    fun applyPending(ctx: Context) {
+        try {
+            if (!File(root(ctx), "pending").isFile) return
+            val since = restore(ctx)   // بيمسح المخزن بعد النجاح
+            if (since > 0L) {
+                try { ctx.getSharedPreferences(ANCHOR_PREFS, Context.MODE_PRIVATE).edit().putLong("since", since).commit() } catch (_: Throwable) {}   // المرساة ترجع لبداية الجلسة الأصلية (commit عشان loadSessionAnchor بعده على طول)
+            } else { try { File(root(ctx), "pending").delete() } catch (_: Throwable) {} }
+        } catch (e: Throwable) { LogStore.err("vault:apply", e); try { File(root(ctx), "pending").delete() } catch (_: Throwable) {} }
     }
 }

@@ -22,19 +22,21 @@ object AllRail {
     private const val CAP = 40
 
     private class Item(val key: String, val title: String, val src: Int, val durSec: Double, val pct: Int, val ts: Long,
-                       val recent: Recent?, val web: WebVid?)
+                       val recent: Recent?, val web: WebVid?, val prot: Boolean = false)
 
     /** بصمة المحتوى: لو ما اتغيّرتش مابنعيدش بناء الرف */
     fun signature(act: Activity, hidden: List<WebVid>): String = try { items(act, hidden).joinToString("|") { it.key + ":" + it.pct } } catch (_: Throwable) { "" }
 
     private fun items(act: Activity, hidden: List<WebVid>): List<Item> {
         val out = ArrayList<Item>()
-        val rec = try { Recents.loadAll(act) } catch (_: Throwable) { emptyList() }   // (v1868) صف واحد لكل فيديو — مفيش تكرار بنفس الاسم
+        val rec = try { Recents.loadAll(act, ProtBlur.on()) } catch (_: Throwable) { emptyList() }   // (v1868) صف واحد لكل فيديو — مفيش تكرار بنفس الاسم
         for (r in rec) {
             val yid = Recents.ytIdOf(r)
             val src = if (yid != null) 1 else if (r.uri.isNotEmpty()) 0 else 2
             val pct = if (r.durSec > 0.0 && r.posSec > 0.0) (r.posSec * 100.0 / r.durSec).toInt().coerceIn(0, 100) else 0
-            out.add(Item("r" + r.id, r.title.ifBlank { Recents.titleOf(r.id) }, src, r.durSec, pct, r.ts, r, null))
+            val ttl = r.title.ifBlank { Recents.titleOf(r.id) }
+            val prot = ProtBlur.masked(ttl, r.url, r.uri, r.id)   // (v2121) محمي ← مطموس + رقم سري
+            out.add(Item("r" + r.id, if (prot) ProtBlur.LABEL else ttl, src, r.durSec, pct, r.ts, r, null, prot))
         }
         for (w in hidden) out.add(Item("h" + w.id, w.title, 3, 0.0, 0, w.ts, null, w))
         return out.sortedByDescending { it.ts }.take(CAP)
@@ -104,9 +106,9 @@ object AllRail {
             background = GradientDrawable().apply { cornerRadius = ui.dp(14).toFloat(); setColor(if (hid) 0xFF2A2A33.toInt() else th.surface) }
         }
         val thumb = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        val ph = ui.text(if (hid) "🔒" else icon(m.src), 26f, th.muted, false).apply { gravity = Gravity.CENTER }
+        val ph = ui.text(if (hid || m.prot) "🔒" else icon(m.src), 26f, th.muted, false).apply { gravity = Gravity.CENTER }
         tbox.addView(ph, FrameLayout.LayoutParams(-1, -1))
-        if (!hid) { tbox.addView(thumb, FrameLayout.LayoutParams(-1, -1)); try { m.recent?.let { r -> LinkThumb.into(act, r, thumb) } } catch (_: Throwable) {} }
+        if (!hid) { tbox.addView(thumb, FrameLayout.LayoutParams(-1, -1)); try { m.recent?.let { r -> if (!m.prot) LinkThumb.into(act, r, thumb) else if (ProtBlur.canBlur) { LinkThumb.into(act, r, thumb); ProtBlur.obscure(thumb) } } } catch (_: Throwable) {} }   // (v2121) المحمي: بلور (أندرويد 12+) أو بلاطة 🔒 من غير صورة
         if (m.pct > 0) {
             val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; setBackgroundColor(0x55FFFFFF) }
             bar.addView(View(act).apply { setBackgroundColor(YtSkin.accent) }, LinearLayout.LayoutParams(0, -1, m.pct.toFloat()))
@@ -132,7 +134,7 @@ object AllRail {
         cell.setOnClickListener {
             val w = m.web; val r = m.recent
             if (w != null) gate { openHidden(w) }   // المخفي: القفل الأول، بعدين الفتح
-            else if (r != null) openRecent(r)
+            else if (r != null) { if (m.prot) ProtBlur.gate(act) { openRecent(r) } else openRecent(r) }
         }
         // (v1758 — بطلب علي) ضغطة مطولة = شيل من السجل (المخفي ما بيتشالش من هنا)
         cell.setOnLongClickListener { v ->

@@ -87,7 +87,7 @@ object Recents {
         return out
     }
     /** (v1868) قراءة السجل منظّف من التكرار — للعرض (رف آخر المشغّلة · صفحة آخر المشغّل) */
-    fun loadAll(ctx: android.content.Context): List<Recent> = dedupe(load(ctx) ?: emptyList()).filter { !Protected.hide(it) }   // (v2118) المحمي متخبّي
+    fun loadAll(ctx: android.content.Context, keepProtected: Boolean = false): List<Recent> = dedupe(load(ctx) ?: emptyList()).let { l -> if (keepProtected) l else l.filter { !Protected.hide(it) } }   // (v2118) المحمي متخبّي · (v2121) keepProtected = الشاشات اللي بتعرضه مطموس (ProtBlur)
 
     val ioLock = Any()   // (v664) عام: المشغّل بيكتب recent.json بنفس القفل عشان مايحصلش تداخل مع حفظ الخلفية
     /** تحديث تقدم فيديو من الخلفية: بيحافظ على مكان الوقوف القديم ومابيخبّيش باقي الفيديوهات (حد أقصى 300) */

@@ -87,7 +87,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
 
     private fun reload() {
         Thread {
-            val l = try { LogArchive.list(act) } catch (e: Throwable) { LogStore.err("LogArchiveUi:list", e); emptyList() }
+            val l = try { LogArchive.list(act, ProtBlur.on()) } catch (e: Throwable) { LogStore.err("LogArchiveUi:list", e); emptyList() }
             act.runOnUiThread { all = l; render() }
         }.apply { isDaemon = true }.start()
     }
@@ -98,7 +98,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         val gen = ++renderGen   // (v1528)
         listCol.removeAllViews()
         val q = query
-        val shown = if (q.length >= 1) all.filter { it.title.contains(q, true) } else all
+        val shown = if (q.length >= 1) all.filter { !isProt(it) && it.title.contains(q, true) } else all   // (v2121) المحمي مابيتلاقيش بالبحث
         summary.text = if (all.isEmpty()) "لسه مفيش لوجات — أول ما تفتح فيديو وتترجمه هتتسجّل هنا لوحدها."
         else "${all.size} لوج محفوظ" + (if (shown.size != all.size) " · ظاهر ${shown.size}" else "") + " — كل لوج نسخة مستقلة بترجماته"
         // (v1528) الكروت بتتبني على دفعات 10 — بناء كل اللوجات (لحد 300) مرة واحدة على خيط الواجهة كان بيهنّج فتح الشاشة وكل حرف بحث
@@ -113,7 +113,12 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         main.post(step)
     }
 
+    /** (v2121) محمي؟ مطموس + الفتح بالرقم السري */
+    private fun isProt(m: LogArchive.Meta): Boolean = ProtBlur.masked(m.title, m.url, m.uri, m.vid)
+
     private fun card(m: LogArchive.Meta): View {
+        val prot = isProt(m)
+        fun g(f: () -> Unit) { if (prot) ProtBlur.gate(act, f) else f() }
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 16)
@@ -121,9 +126,9 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         val top = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.box(th.surface, th.border, 10); clipToOutline = true }
         top.addView(iv, LinearLayout.LayoutParams(ui.dp(112), ui.dp(64)))
-        loadThumb(m, iv)
+        loadThumb(m, iv, prot)
         val info = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        info.addView(ui.text(m.title.ifBlank { "فيديو" }, 14f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+        info.addView(ui.text(if (prot) ProtBlur.LABEL else m.title.ifBlank { "فيديو" }, 14f, th.text, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
         info.addView(ui.text("🕒 " + fmt.format(Date(m.ts)), 11.5f, th.muted), lp(-2, -2, 3))
         if (m.noTranslation) info.addView(ui.text("⚠ ما طلعش مع ترجمة", 12.5f, amber, true), lp(-2, -2, 3))
         else info.addView(ui.text("💬 ${m.translated} جملة مترجمة من ${m.subs}", 12f, th.primary, true), lp(-2, -2, 3))
@@ -131,17 +136,23 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         c.addView(top, lp(-1, -2))
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun add(v: View, w: Float) = row.addView(v, LinearLayout.LayoutParams(0, -2, w).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
-        add(ui.button(if (m.noTranslation) "▶ شغّل (من غير ترجمة)" else "▶ شغّل بالترجمة دي", true) { play(m) }, 2f)
-        add(ui.button("📜 اللوج") { showLog(m) }, 1f)
-        add(ui.button("🗑") { del(m) }, 0.6f)
+        add(ui.button(if (m.noTranslation) "▶ شغّل (من غير ترجمة)" else "▶ شغّل بالترجمة دي", true) { g { play(m) } }, 2f)
+        add(ui.button("📜 اللوج") { g { showLog(m) } }, 1f)
+        add(ui.button("🗑") { g { del(m) } }, 0.6f)
         c.addView(row, lp(-1, -2, 10))
         return c
     }
 
     /** الصورة: يوتيوب ← صورته · غير كده ← الصورة المحفوظة أو لقطة من الفيديو نفسه (لو لسه موجود) */
-    private fun loadThumb(m: LogArchive.Meta, iv: ImageView) {
+    private fun loadThumb(m: LogArchive.Meta, iv: ImageView, prot: Boolean = false) {
         try {
             val r = Recent(m.vid, m.title, m.url, m.uri, 0.0, 0.0, 0, 0.0, m.ts)
+            if (prot) {   // (v2121) بلور (أندرويد 12+) أو موزاييك للأقدم؛ ولو مفيش Bitmap مفيش صورة
+                if (ProtBlur.canBlur) ProtBlur.obscure(iv)
+                if (Recents.ytIdOf(r) != null) { if (ProtBlur.canBlur) LinkThumb.into(act, r, iv) }
+                else LinkThumb.forRecent(act, r) { b -> if (ProtBlur.canBlur) iv.setImageBitmap(b) else ProtBlur.mosaic(b)?.let { iv.setImageBitmap(it) } }
+                return
+            }
             if (Recents.ytIdOf(r) != null) LinkThumb.into(act, r, iv)
             else LinkThumb.forRecent(act, r) { b -> iv.setImageBitmap(b) }
         } catch (e: Throwable) { LogStore.err("LogArchiveUi:thumb", e) }

@@ -128,3 +128,5 @@
 أي شاشة جديدة بتعرض فيديوهات لازم تفلتر بـ`Protected.hide(title, url, uri, id)`. أي مسار مفتوح من `/.sf/` بيتعتبر محمي تلقائيًا. الأحمر مابيمسحش الفولدر الآمن (ملفات المستخدم). التفاصيل والمتبقي: `JOYBOY_PROTECTED_CONTENT_PLAN.md`.
 
 (v2120) الإشارة التالتة (الصورة): `ProtImage.kt` + `NsfwNet.kt` (موديل GantMan بكوتلن نقي، بيتنزّل من مركز الموديلات `prot-img`، من غير runtime نيتف). `Protected.check` بيسأل `ProtImage.hit(id, uri, url)` والمحلي `ProtImage.hit(videoId)`؛ الحكم هاشات بس في `prot_img`. التشغيل من `VideoScan.scan` ← `ProtImage.kick`. التحويل: `tools/nsfw_export.py`. ما تضيفش runtime نيتف للصور من غير موافقة علي.
+
+(v2121) العرض المطموس: `ProtBlur.kt` (`masked` · `obscure` · `mosaic` · `gate`)، إعداد `prot_blur`. الشاشات اللي بتعرضه مطموس (آخر المشاهدات `AllRail` · `TrLibUi` · `LogArchiveUi`) بتنده `Recents.loadAll/TrLib.items/LogArchive.list` بـ`keepProtected = ProtBlur.on()` وأي فتح بيعدّي على `ProtBlur.gate`. باقي الشاشات لسه بتخبّي. استرجاع الجلسة بعد الأحمر بقى معلّق: `PanicVault.restoreAndRestart` بيعلّم و`PanicVault.applyPending` بينفّذ أول `JoyApp.onCreate` — ممنوع تكتب فوق ملفات أو داتابيز مفتوحة والتطبيق شغّال.

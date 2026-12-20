@@ -52,7 +52,7 @@ object ProtImage {
         try { val e = sp()?.edit() ?: return; for (k in keys) if (k.isNotBlank()) e.putInt(Protected.hk(k), v); e.apply() } catch (_: Throwable) {}
     }
 
-    private class Job(val keys: List<String>, val item: VideoItem?, val uri: String)
+    private class Job(val keys: List<String>, val item: VideoItem?, val uri: String, val file: File? = null)   // (v2121) file = ثامبنيل محفوظة لفيديو ويب
 
     /** بيتنده بعد فحص المكتبة: يفحص اللي لسه ماتحكمش عليه (بحد أقصى لكل دورة) في خيط خلفي */
     fun kick(ctx: Context, local: List<VideoItem>) {
@@ -69,10 +69,25 @@ object ProtImage {
                 for (r in Recents.load(a) ?: emptyList()) {
                     if (jobs.size >= MAX_PASS) break
                     val u = r.uri
+                    if (u.isBlank() && Recents.ytIdOf(r) == null) {   // (v2121) فيديو ويب من المتصفح: بنفحص لقطته المحفوظة (لو اتحفظت)
+                        val f = LinkThumb.fileFor(a, r.id)
+                        val ks = listOf(r.id, r.url).filter { it.isNotBlank() }
+                        if (f.isFile && f.length() > 0L && ks.none { verdict(it) >= 0 } && ks.none { Protected.manual(it) != null }) jobs.add(Job(ks, null, "", f))
+                        continue
+                    }
                     if (u.isBlank() || u.startsWith("http", true) || u.contains("/.sf/")) continue
                     val ks = listOf(r.id, u, r.url).filter { it.isNotBlank() }
                     if (ks.any { verdict(it) >= 0 } || ks.any { Protected.manual(it) != null }) continue
                     jobs.add(Job(ks, null, u))
+                }
+            } catch (_: Throwable) {}
+            try {   // (v2121) الفيديوهات المصطادة من المتصفح (web_videos): لقطتها المصغّرة
+                for (w in WebVideos.load(a)) {
+                    if (jobs.size >= MAX_PASS) break
+                    val f = WebVideos.thumbFile(a, w.id)
+                    val ks = listOf(w.id, w.url).filter { it.isNotBlank() }
+                    if (!f.isFile || f.length() <= 0L || ks.any { verdict(it) >= 0 } || ks.any { Protected.manual(it) != null }) continue
+                    jobs.add(Job(ks, null, "", f))
                 }
             } catch (_: Throwable) {}
             if (jobs.isEmpty() || !running.compareAndSet(false, true)) return
@@ -89,7 +104,7 @@ object ProtImage {
         val hits = ArrayList<VideoItem>()
         for (j in jobs) {
             if (!on()) break
-            val bmp = try { if (j.item != null) Thumbs.frame(ctx, j.item) else frameOfUri(ctx, j.uri) } catch (_: Throwable) { null }
+            val bmp = try { if (j.file != null) android.graphics.BitmapFactory.decodeFile(j.file.path) else if (j.item != null) Thumbs.frame(ctx, j.item) else frameOfUri(ctx, j.uri) } catch (_: Throwable) { null }
             if (bmp == null) { put(j.keys, 2); continue }
             val bad = try { classify(net, bmp) } catch (t: Throwable) { LogStore.err("ProtImage:run", t); null }
             if (bad == null) continue

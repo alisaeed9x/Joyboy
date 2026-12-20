@@ -970,7 +970,7 @@ class LibraryUi(
         if (!audio && !inHidden && query.isEmpty() && (cf == null || inWeb)) WebVideos.load(act).let { all0 ->
             // (v467) بطلب صاحب التطبيق: أي فيديو مصطاد من موقع اتحظر بعد الاصطياد بيختفي من القايمة العادية وبيروح «المخفي من الإنترنت» (المقفول بالقفل/البصمة) — ولو الحظر اتشال بيرجع لوحده
             val fromBlocked = { w: WebVid -> try { SiteBlock.keyOf(w.page.ifEmpty { w.ref })?.let { k -> SiteBlock.has(act, k) } == true } catch (_: Throwable) { false } }
-            webList = all0.filter { !it.hidden && !fromBlocked(it) }; webHidList = all0.filter { it.hidden || fromBlocked(it) } }
+            webList = all0.filter { !it.hidden && !fromBlocked(it) && !Protected.hide(it.title, it.page.ifEmpty { it.ref }, it.url, it.id) }; webHidList = all0.filter { it.hidden || fromBlocked(it) } }
         refreshAllRail(!audio && !inHidden && query.isEmpty() && cf == null && mode == "ready")   // (v1696)
         val folders = buildTree(src)
         val folder = if (!inHidden && cf != null && !inWeb) nodeIdx[cf] else null

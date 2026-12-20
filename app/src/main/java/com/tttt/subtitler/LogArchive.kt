@@ -130,7 +130,7 @@ object LogArchive {
     }
 
     /** الأحدث الأول */
-    fun list(c: Context): List<Meta> = synchronized(lock) { readIndex(c).filter { !Protected.hide(it.title, it.url, it.uri, it.id) }.sortedByDescending { it.ts } }   // (v2118) المحمي متخبّي
+    fun list(c: Context, keepProtected: Boolean = false): List<Meta> = synchronized(lock) { readIndex(c).filter { keepProtected || !Protected.hide(it.title, it.url, it.uri, it.vid) }.sortedByDescending { it.ts } }   // (v2118) المحمي متخبّي · (v2121) مفتاح الفيديو vid (زي القرار اليدوي) + keepProtected للعرض المطموسي
 
     fun read(c: Context, id: String): Entry? {
         synchronized(lock) {
