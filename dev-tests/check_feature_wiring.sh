@@ -35,8 +35,8 @@ N=$(grep -c 'startGateAsk' "$SRC/Player.kt" 2>/dev/null || echo 0)
 NS=$(grep -c 'startTranslation(' "$SRC/Player.kt" 2>/dev/null || echo 0)
 [ "$NS" -ge 5 ] || RED=$(printf '%s\n%s\n' "$RED" "باب البدء الوحيد startTranslation مش مستخدم في أغلفة البدء (اتلاقت $NS مرة، المطلوب 5+)")
 # (v1735 — المرحلة 4أ) لقطة الإعدادات من مكان واحد: Cfg.snapshot ممنوع في Player.kt بره refreshConf
-NC=$(grep -c 'Cfg\.snapshot()' "$SRC/Player.kt" 2>/dev/null || echo 0)
-[ "$NC" -le 1 ] || RED=$(printf '%s\n%s\n' "$RED" "Cfg.snapshot() متكررة في Player.kt ($NC مرة) — لازم من refreshConf بس")
+NC=$(grep -c 'Cfg\.snapshot()' "$SRC/Player.kt" 2>/dev/null); NC=${NC:-0}
+[ "$NC" -eq 0 ] || RED=$(printf '%s\n%s\n' "$RED" "Cfg.snapshot() في Player.kt ($NC مرة) — لازم من PlaySession.refresh (عن طريق refreshConf) بس")   # (v2126)
 
 
 # (v1738 — المرحلة 5ب) حرّاس المالك الواحد (مفاتيح لها مالك، دوال متكررة، تدقيق مفاتيح Cfg)

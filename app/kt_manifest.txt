@@ -444,3 +444,4 @@ com/tttt/subtitler/PlayerList.kt
 com/tttt/subtitler/PlayerRegistry.kt
 com/tttt/subtitler/PlayerLauncher.kt
 com/tttt/subtitler/PlayerHub.kt
+com/tttt/subtitler/PlaySession.kt

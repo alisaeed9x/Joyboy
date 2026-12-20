@@ -2439,7 +2439,7 @@ open class PlayerActivity : Activity(), Host {
     }
     val hdr = HashMap<String, String>()
     var touching = false
-    lateinit var conf: Conf
+    val conf: Conf get() = PlaySession.conf()   // (v2126 — 3أ) لقطة الإعدادات عند الجلسة مش عند الشاشة
     // قايمة الجمل (نسخة مرتبة + مصفوفات للبحث الثنائي)
     var list: List<Sub> = emptyList()
     var starts = LongArray(0); var ends = LongArray(0)
@@ -4092,10 +4092,9 @@ open class PlayerActivity : Activity(), Host {
     private fun liveConf() { refreshConf("liveConf", toEngine = true, toFast = true) }
 
     /** (v1735 — المرحلة 4أ) المكان الوحيد اللي بيبني لقطة الإعدادات (Cfg.snapshot) ويحطها في conf، واختياريًا بيطبّقها على المحرك الشغّال والترجمة السريعة. كل النسخ المتفرقة القديمة بقت تنادي هنا */
-    @Volatile private var confAt = 0L
     private fun refreshConf(tag: String, toEngine: Boolean = false, toFast: Boolean = false): Boolean {
         try {
-            val nc = Cfg.snapshot(); conf = nc; confAt = android.os.SystemClock.uptimeMillis()
+            val nc = PlaySession.refresh()
             if (toEngine && ::engine.isInitialized) engine.applyConf(nc)
             if (toFast) try { fastTr?.applyConf(nc) } catch (_: Throwable) {}
             return true
@@ -11351,7 +11350,7 @@ open class PlayerActivity : Activity(), Host {
     private var visSayAt = 0L
     /** (v330) الوضع البصري كان بياخد نسخة الإعدادات القديمة (conf) من وقت فتح المشغّل → مفتاح ضفته بعدها ما كانش بيشوفه فالحلقة بتقف فورًا. دلوقتي نسخة جديدة كل ~1.5 ثانية (من غير ما نلمس conf بتاعة المحرك) */
     private fun visConfNow(): Conf {
-        if (android.os.SystemClock.uptimeMillis() - confAt > 1500L) refreshConf("visTimed")
+        if (PlaySession.ageMs() > 1500L) refreshConf("visTimed")
         return conf
     }
     private lateinit var visBar: TextView
