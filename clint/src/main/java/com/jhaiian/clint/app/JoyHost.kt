@@ -30,6 +30,10 @@ import android.widget.TextView
 object JoyHost {
     @JvmField var bar: ((Activity) -> View?)? = null
     @JvmField var onPanic: ((Activity) -> Unit)? = null
+    /** (v2105) 🔐 قبل أي مسح للطوارئ (نسخة الجلسة للمخزن) · هل فيه نسخة محفوظة · استرجاعها */
+    @JvmField var beforePanic: ((Activity) -> Unit)? = null
+    @JvmField var vaultAvailable: (() -> Boolean)? = null
+    @JvmField var vaultRestore: ((Activity) -> Unit)? = null
     /** (v2001) موقع الصفحة اللي كانت مفتوحة لحظة الضغط على 🚨 — بيتحسب قبل الرجوع لجوجل وبيتقرا في onPanic (فاضي = اتعامل كأنه كل المواقع) */
     @JvmField @Volatile var panicHost: String = ""
     /** (v2056) بيتركّب في wrap: بيخفي/يظهر شريطين Joyboy والزرار العايم لما فيديو الموقع يدخل/يخرج من ملء الشاشة */
@@ -313,6 +317,8 @@ object JoyHost {
             ctx.applicationContext.getSharedPreferences(ANCHOR_PREFS, android.content.Context.MODE_PRIVATE).edit().putLong("since", ms).apply()
         } catch (_: Throwable) {}
     }
+    /** (v2105) الاسترجاع بيرجّع المرساة لبداية الجلسة الأصلية (عشان الأحمر بعده يمسحها كمان) */
+    fun setSessionAnchor(ctx: android.content.Context, ms: Long) { commitSessionAnchor(ctx, ms) }
     /** (v2094) آخر عمليات البحث اللي جوجل بيحفظها جوه صفحته (تخزين الموقع) مش في سجل كلينت — بنمسح تخزين مواقع جوجل بس */
     private fun clearGoogleWebData(webView: android.webkit.WebView?) {
         val ws = try { android.webkit.WebStorage.getInstance() } catch (_: Throwable) { return }
@@ -415,6 +421,7 @@ object JoyHost {
 
     /** زرار الطوارئ: وقّف أي ميديا في الصفحة، ارجع لجوجل، وبلّغ Joyboy */
     fun panic(act: Activity, webView: android.webkit.WebView?, landUrl: String = "https://www.google.com") {
+        try { beforePanic?.invoke(act) } catch (_: Throwable) {}   // (v2105)
         val pressMs = System.currentTimeMillis()
         try { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ commitSessionAnchor(act, pressMs) }, 7000L) } catch (_: Throwable) {}   // (v2094) المسحات المتأخرة (+1.5ث/+3ث) لسه بتستخدم المرساة القديمة، وبعدها المرساة تتحرّك للحظة الضغط
         try { clearGoogleWebData(webView) } catch (_: Throwable) {}

@@ -1,0 +1,103 @@
+package com.tttt.subtitler
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import java.io.File
+
+/**
+ * (v2105) 🔐 مخزن «آخر جلسة قبل الأحمر» — مواصفاته في docs/PANIC_RULES.md.
+ * الإعداد pv_on (الافتراضي مقفول): لو مقفول مفيش أي نسخة بتتحفظ والمخزن بيتمسح.
+ * قبل مسح الطوارئ بنسخ بيانات الجلسة (سجلات الفيديو/المشاهدة/الترجمة + سجل البحث والتابات) في filesDir/.pv،
+ * والاسترجاع بيرجّعها ويرجّع مرساة الجلسة لوقتها الأصلي (عشان الأحمر التاني يمسحها هي كمان) ويعيد تشغيل التطبيق.
+ * مش بيحفظ: ملفات التحميل نفسها (الأحمر بيمسحها).
+ */
+object PanicVault {
+    private const val KEY_ON = "pv_on"
+    private val FILES = listOf("trlib.json", "recent.json", "watch_stats.json", "dl_history.json", "netlog.json", "netledger.json", "web_videos.json", "br_history.json", "hist_backup.json")
+    private val DIRS = listOf("progress", "webthumbs", "logarc")
+    private val DBS = listOf("clint_search_history.db", "clint_tabs.db")
+    private val SUF = listOf("", "-wal", "-shm")
+    /** ملفات بتتمسح بالكامل بعد الطوارئ (لوجات + كاشات مشتقة من الفيديوهات) — مفيهاش بيانات بيكتبها المستخدم */
+    private val SWEEP = listOf(
+        "session_log.txt", "prev_log.txt", "prev2_log.txt", "prev3_log.txt", "last_crash.txt", "last_crash_seen.txt", "joyboy-crash.txt", "clint-download-log.txt",
+        "trcache_v469.json", "lib_cache_videos.json", "srt_written.txt", "clip_history.json",
+        "av_cache.json", "yt_history.json", "yt_snap_1.json", "yt_home.json", "yt_mt_home.json", "yt_rss2.json", "yt_rss_v.json", "yt_feed.json")
+
+    private fun root(ctx: Context) = File(ctx.filesDir, ".pv")
+    fun enabled(): Boolean = try { Cfg.bool(KEY_ON, false) } catch (_: Throwable) { false }
+
+    private fun vaultSince(ctx: Context): Long = try { File(root(ctx), "meta").readText().lines().firstOrNull()?.trim()?.toLongOrNull() ?: -1L } catch (_: Throwable) { -1L }
+
+    /** فيه نسخة محفوظة والميزة شغّالة؟ (لو الميزة اتقفلت المخزن بيتمسح هنا) */
+    fun available(ctx: Context): Boolean {
+        if (!enabled()) { try { if (root(ctx).exists()) root(ctx).deleteRecursively() } catch (_: Throwable) {}; return false }
+        return vaultSince(ctx) > 0L
+    }
+
+    private fun hasActivity(ctx: Context, since: Long): Boolean {
+        val all = ArrayList<File>()
+        for (n in FILES) all.add(File(ctx.filesDir, n))
+        for (d in DIRS) File(ctx.filesDir, d).listFiles()?.let { all.addAll(it) }
+        return all.any { it.exists() && it.lastModified() > since + 10_000L }
+    }
+
+    /** قبل مسح الطوارئ: احفظ نسخة من الجلسة (لو فيه نشاط جديد ومحفوظش قبل كده — الأحمر المتكرر مايكتبش فوق النسخة بحاجة فاضية) */
+    @Synchronized fun snapshot(ctx: Context, since: Long) {
+        if (!available(ctx) && !enabled()) return
+        if (vaultSince(ctx) == since) return
+        if (!hasActivity(ctx, since)) return
+        val tmp = File(ctx.filesDir, ".pv_tmp")
+        try {
+            tmp.deleteRecursively(); tmp.mkdirs()
+            val fd = File(tmp, "f"); fd.mkdirs()
+            for (n in FILES) { val s = File(ctx.filesDir, n); if (s.isFile) s.copyTo(File(fd, n), true) }
+            for (d in DIRS) { val s = File(ctx.filesDir, d); if (s.isDirectory) s.copyRecursively(File(fd, d), true) }
+            val db = File(tmp, "d"); db.mkdirs()
+            for (n in DBS) for (x in SUF) { val s = File(ctx.getDatabasePath(n).path + x); if (s.isFile) s.copyTo(File(db, n + x), true) }
+            File(tmp, "meta").writeText(since.toString() + "\n" + System.currentTimeMillis())
+            root(ctx).deleteRecursively()
+            tmp.renameTo(root(ctx))
+        } catch (e: Throwable) { try { tmp.deleteRecursively() } catch (_: Throwable) {}; LogStore.err("vault:snap", e) }
+    }
+
+    /** بعد الطوارئ: امسح اللوجات والكاشات المشتقة (مش بيتأثر بالإعداد) */
+    fun sweep(ctx: Context) {
+        for (n in SWEEP) for (d in listOf(ctx.filesDir, ctx.cacheDir)) { try { File(d, n).delete() } catch (_: Throwable) {} }
+    }
+
+    /** بيرجّع وقت بداية الجلسة الأصلي أو -1 لو فشل */
+    private fun restore(ctx: Context): Long {
+        val r = root(ctx)
+        val since = vaultSince(ctx)
+        if (since <= 0L) return -1L
+        try {
+            val fd = File(r, "f")
+            for (n in FILES) { val s = File(fd, n); val t = File(ctx.filesDir, n); if (s.isFile) s.copyTo(t, true) else t.delete() }
+            for (d in DIRS) { val t = File(ctx.filesDir, d); t.deleteRecursively(); val s = File(fd, d); if (s.isDirectory) s.copyRecursively(t, true) }
+            val db = File(r, "d")
+            for (n in DBS) for (x in SUF) { val t = File(ctx.getDatabasePath(n).path + x); val s = File(db, n + x); if (s.isFile) s.copyTo(t, true) else t.delete() }
+        } catch (e: Throwable) { LogStore.err("vault:restore", e); return -1L }
+        try { r.deleteRecursively() } catch (_: Throwable) {}
+        return since
+    }
+
+    /** استرجاع الجلسة المحفوظة + إعادة تشغيل التطبيق (الذاكرة والداتابيز لازم يتحمّلوا من الأول) */
+    fun restoreAndRestart(act: Activity) {
+        val app = act.applicationContext
+        Thread {
+            val since = restore(app)
+            Handler(Looper.getMainLooper()).post {
+                if (since <= 0L) { try { android.widget.Toast.makeText(app, "ما اتعملش", android.widget.Toast.LENGTH_SHORT).show() } catch (_: Throwable) {}; return@post }
+                try { com.jhaiian.clint.app.JoyHost.setSessionAnchor(app, since) } catch (_: Throwable) {}
+                try {
+                    val i = app.packageManager.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    if (i != null) app.startActivity(i)
+                } catch (_: Throwable) {}
+                Handler(Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 400L)
+            }
+        }.also { it.isDaemon = true }.start()
+    }
+}

@@ -20,7 +20,7 @@ ad_hosts.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — 
 additional_websites.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 additional_websites.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 analyze_chars.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
-av_cache.json | TODO | يوتيوب
+av_cache.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 batches.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 bg_queue.json | TODO | طابور ترجمة
 bookmarks_backup.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
@@ -29,7 +29,7 @@ br_history.json | WIPED | BrowserStore.clearHistorySince
 br_priv_session.bin | TODO | جلسة خاصة
 br_privacy.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 br_tabs.json | WIPED | saveTabs بعد الطوارئ (جوجل بس)
-clint-download-log.txt | TODO | لوج التحميل
+clint-download-log.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 clint_bookmarks.db | TODO | مفضلة (قرّر)
 clint_downloads.db | WIPED | ClintDownloadManager.wipeSince (+الملفات)
 clint_profiles.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
@@ -38,7 +38,7 @@ clint_shortcut_tabs.db | TODO | تابات الاختصارات
 clint_shortcuts.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 clint_site_permissions.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 clint_tabs.db | WIPED | panicSession يقفل كل التابات + TabSessionManager.deleteClosedSinceAsync
-clip_history.json | TODO | تاريخ مقاطع
+clip_history.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 ctx.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 dl_history.json | WIPED | DlHistory.wipeSince (+الملف)
 engine.dat | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
@@ -54,14 +54,14 @@ info.json | TODO | صور التحميلات
 irdb_sat.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 irdb_tv.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 irdb_tv_mi.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
-joyboy-crash.txt | TODO | لوج كراش
+joyboy-crash.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 joyboy-hist.json | TODO | نسخة سجل
 joyboy-presets.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 known_audio.txt | TODO | قايمة صوتيات
 known_videos.txt | TODO | قايمة فيديوهات المكتبة
-last_crash.txt | TODO | لوج كراش
-last_crash_seen.txt | TODO | لوج كراش
-lib_cache_videos.json | TODO | كاش مكتبة الفيديو
+last_crash.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+last_crash_seen.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+lib_cache_videos.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 manifest.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 manual_filter_rules.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 models.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
@@ -70,9 +70,9 @@ netlog.json | WIPED | NetLog.redactSince
 new_audio.txt | TODO | قايمة صوتيات
 new_videos.txt | TODO | قايمة فيديوهات المكتبة
 pack.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
-prev2_log.txt | TODO | لوج
-prev3_log.txt | TODO | لوج
-prev_log.txt | TODO | لوج
+prev2_log.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+prev3_log.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+prev_log.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 prompts/_pack.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 prompts/analyze_chars.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 prompts/ctx.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
@@ -95,16 +95,16 @@ roster_gloss.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب 
 saved_lines.json | TODO | جمل محفوظة من الفيديوهات
 seed_backup.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 sentences.txt | TODO | جمل
-session_log.txt | TODO | لوج الجلسة (روابط)
+session_log.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 settings_backup.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 settings_backup.prev.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 srs_deck.json | TODO | جمل من الفيديوهات
-srt_written.txt | TODO | ملفات ترجمة
+srt_written.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 tasks_pending.json | TODO | مهام
 tokens.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 tpl_translate.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 translation_by_batch.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
-trcache_v469.json | TODO | كاش الترجمة (نص الفيديو)
+trcache_v469.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 trlib.json | WIPED | TrLib.wipeSince
 user_scripts.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 video_loops.json | TODO | مقاطع متكررة لفيديوهات
@@ -117,12 +117,12 @@ website_blocker/engine.dat | NOT_VIDEO | إعدادات/موارد/ترجمة/ب
 website_blocker/manifest.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 website_blocker_categories.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 wordbook.json | TODO | كلمات من الفيديوهات
-yt_feed.json | TODO | فيد يوتيوب
-yt_history.json | TODO | سجل يوتيوب
-yt_home.json | TODO | يوتيوب
-yt_mt_home.json | TODO | يوتيوب
-yt_rss2.json | TODO | يوتيوب
-yt_rss_v.json | TODO | يوتيوب
-yt_snap_1.json | TODO | يوتيوب
+yt_feed.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+yt_history.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+yt_home.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+yt_mt_home.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+yt_rss2.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+yt_rss_v.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+yt_snap_1.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 yt_off_v1 | WIPED | نسخ لينك/عنوان يوتيوب للتشغيل أوفلاين — MtYt.wipeOffline من JoyApp.onPanic (v2099)
 net_cache | WIPED | كاش فيديو القرص — NetCache.clear من JoyApp.onPanic (v2099)
