@@ -11602,7 +11602,7 @@ open class PlayerActivity : Activity(), Host {
         try { mirror?.release() } catch (_: Throwable) {}; mirror = null   // (v570)
         retireEngine()
         if (!handedOff && !remote) try { engine.saveNow() } catch (e: Exception) { LogStore.err("Main:2593", e) }
-        if (incognito && isFinishing) try { File(File(filesDir, "progress"), Store.keyFor(vid) + ".json").delete() } catch (_: Throwable) {}   // (v124) المتخفي: الترجمة المحفوظة بتتمسح أول ما تقفل
+        if (incognito && isFinishing) try { ProgressDirs.deleteAll(this, vid) } catch (_: Throwable) {}   // (v124) المتخفي: الترجمة المحفوظة بتتمسح أول ما تقفل
         if (dockedAway) { try { loud?.release(); loud = null } catch (_: Throwable) {} } else player.release()   // (v1162) المشغّل اتسلّم للدوك السفلي: ما نقفلوش
         // (v564) فيديو الموبايل على التلفزيون: امسح الكاش أول ما نخرج (لو مفيش مشغّل تاني بيستخدمه)
         try { castSubFile?.delete() } catch (_: Throwable) {}   // (v676)

@@ -224,6 +224,7 @@ com/tttt/subtitler/OrbPlayer.kt
 com/tttt/subtitler/PageScan.kt
 com/tttt/subtitler/PageSettings.kt
 com/tttt/subtitler/PanicVault.kt
+com/tttt/subtitler/ProgressDirs.kt
 com/tttt/subtitler/PermAsk.kt
 com/tttt/subtitler/PipSubBar.kt
 com/tttt/subtitler/Pipe.kt

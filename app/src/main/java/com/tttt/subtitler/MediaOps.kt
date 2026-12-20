@@ -117,9 +117,10 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
     private fun migrateProgress(v: VideoItem, newName: String) {
         try {
             val oldId = v.videoId; val newId = "f:$newName:${v.size}"
-            val dir = File(act.filesDir, "progress")
-            val o = File(dir, Store.keyFor(oldId) + ".json"); val n = File(dir, Store.keyFor(newId) + ".json")
-            if (o.exists() && !n.exists()) o.renameTo(n)
+            for (dir in ProgressDirs.dirs(act)) {
+                val o = File(dir, Store.keyFor(oldId) + ".json"); val n = File(dir, Store.keyFor(newId) + ".json")
+                if (o.exists() && !n.exists()) o.renameTo(n)
+            }
             Recents.rename(act, oldId, newId, Recents.titleOf(newId))
         } catch (e: Exception) { LogStore.err("MediaOps:114", e) }
     }
@@ -179,7 +180,7 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
                 val uris = f.videos.map { Uri.parse(it.uri) }
                 val cleanup = {
                     for (v in f.videos) {
-                        try { File(File(act.filesDir, "progress"), Store.keyFor(v.videoId) + ".json").delete() } catch (e: Exception) { LogStore.err("MediaOps:170", e) }
+                        try { ProgressDirs.deleteAll(act, v.videoId) } catch (e: Exception) { LogStore.err("MediaOps:170", e) }
                         Recents.drop(act, v.videoId)
                     }
                     toast("🗑 اتمسح الفولدر"); onChanged()
@@ -295,7 +296,7 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
             .setPositiveButton("احذف") { _, _ ->
                 val uri = Uri.parse(v.uri)
                 val cleanup = {
-                    try { File(File(act.filesDir, "progress"), Store.keyFor(v.videoId) + ".json").delete() } catch (e: Exception) { LogStore.err("MediaOps:244", e) }
+                    try { ProgressDirs.deleteAll(act, v.videoId) } catch (e: Exception) { LogStore.err("MediaOps:244", e) }
                     Recents.drop(act, v.videoId)
                     toast("🗑 اتمسح"); onChanged()
                 }

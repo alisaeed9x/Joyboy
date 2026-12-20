@@ -116,8 +116,7 @@ object TrLib {
                 for (x in m.values) if (x.ts >= since) ids.add(x.id)
                 for (id in ids) {
                     m.remove(id)
-                    try { progressFile(c, id).delete() } catch (_: Throwable) {}
-                    try { File(File(c.filesDir, "progress"), Store.keyFor(id) + ".json.bad").delete() } catch (_: Throwable) {}
+                    try { ProgressDirs.deleteAll(c, id) } catch (_: Throwable) {}
                 }
                 if (ids.isNotEmpty()) flush(c)
             }
@@ -203,18 +202,17 @@ object TrLib {
         return BgJobs.enqueue(c.applicationContext, BgJob(i.id, i.title, uri, url, HashMap()), why)
     }
 
-    private fun progressFile(c: Context, id: String) = File(File(c.filesDir, "progress"), Store.keyFor(id) + ".json")
+    private fun progressFile(c: Context, id: String) = ProgressDirs.find(c, id) ?: File(File(c.filesDir, "progress"), Store.keyFor(id) + ".json")
 
     /** Store.load() بيغيّر Extras.mainNames (عام) — بنرجّعها عشان فتح ترجمة فيديو تاني ما يلخبطش المشغّل الشغّال */
     fun loadSaved(c: Context, id: String): Saved? {
         val keep = Extras.mainNames
-        return try { Store(File(c.filesDir, "progress"), Store.keyFor(id)).load() } catch (_: Throwable) { null } finally { Extras.mainNames = keep }
+        return try { Store(progressFile(c, id).parentFile ?: File(c.filesDir, "progress"), Store.keyFor(id)).load() } catch (_: Throwable) { null } finally { Extras.mainNames = keep }
     }
 
     /** مسح تقدم الترجمة (الأسطر) بس — ملف الـSRT اللي جنب الفيديو بيفضل زي ما هو */
     fun wipe(c: Context, i: Item) {
-        try { progressFile(c, i.id).delete() } catch (_: Throwable) {}
-        try { File(File(c.filesDir, "progress"), Store.keyFor(i.id) + ".json.bad").delete() } catch (_: Throwable) {}
+        try { ProgressDirs.deleteAll(c, i.id) } catch (_: Throwable) {}
         Recents.saveProgress(c.applicationContext, i.id, i.title, i.url, i.uri, i.durSec, 0, 0.0)
     }
 
@@ -257,7 +255,7 @@ object TrLib {
             if (index !in sv.subs.indices) return false
             val subs = sv.subs.toMutableList()
             subs[index] = subs[index].copy(translated = newText)
-            Store(File(c.filesDir, "progress"), Store.keyFor(id)).save(Saved(sv.chunkSec, sv.srcLang, sv.detDone, subs, sv.done, sv.failed,
+            Store(progressFile(c, id).parentFile ?: File(c.filesDir, "progress"), Store.keyFor(id)).save(Saved(sv.chunkSec, sv.srcLang, sv.detDone, subs, sv.done, sv.failed,
                 sv.chars, sv.gloss, sv.tpl, sv.pos, sv.charsTried, sv.bounds, sv.gapTried, sv.imp))
             true
         } catch (e: Throwable) { LogStore.err("TrLib:edit", e); false }

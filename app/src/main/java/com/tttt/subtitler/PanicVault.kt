@@ -18,6 +18,8 @@ object PanicVault {
     private const val KEY_ON = "pv_on"
     private val FILES = listOf("trlib.json", "recent.json", "watch_stats.json", "dl_history.json", "netlog.json", "netledger.json", "web_videos.json", "br_history.json", "hist_backup.json")
     private val DIRS = listOf("progress", "webthumbs", "logarc")
+    /** (v2116) + فولدرات تقدّم المحركات الجديدة (progress-*) */
+    private fun dirsNow(ctx: Context): List<String> = DIRS + ProgressDirs.names(ctx).filter { it !in DIRS }
     private val DBS = listOf("clint_search_history.db", "clint_tabs.db")
     private val SUF = listOf("", "-wal", "-shm")
     /** ملفات بتتمسح بالكامل بعد الطوارئ (لوجات + كاشات مشتقة من الفيديوهات) — مفيهاش بيانات بيكتبها المستخدم */
@@ -40,7 +42,7 @@ object PanicVault {
     private fun hasActivity(ctx: Context, since: Long): Boolean {
         val all = ArrayList<File>()
         for (n in FILES) all.add(File(ctx.filesDir, n))
-        for (d in DIRS) File(ctx.filesDir, d).listFiles()?.let { all.addAll(it) }
+        for (d in dirsNow(ctx)) File(ctx.filesDir, d).listFiles()?.let { all.addAll(it) }
         return all.any { it.exists() && it.lastModified() > since + 10_000L }
     }
 
@@ -54,7 +56,7 @@ object PanicVault {
             tmp.deleteRecursively(); tmp.mkdirs()
             val fd = File(tmp, "f"); fd.mkdirs()
             for (n in FILES) { val s = File(ctx.filesDir, n); if (s.isFile) s.copyTo(File(fd, n), true) }
-            for (d in DIRS) { val s = File(ctx.filesDir, d); if (s.isDirectory) s.copyRecursively(File(fd, d), true) }
+            for (d in dirsNow(ctx)) { val s = File(ctx.filesDir, d); if (s.isDirectory) s.copyRecursively(File(fd, d), true) }
             val db = File(tmp, "d"); db.mkdirs()
             for (n in DBS) for (x in SUF) { val s = File(ctx.getDatabasePath(n).path + x); if (s.isFile) s.copyTo(File(db, n + x), true) }
             File(tmp, "meta").writeText(since.toString() + "\n" + System.currentTimeMillis())
@@ -76,7 +78,7 @@ object PanicVault {
         try {
             val fd = File(r, "f")
             for (n in FILES) { val s = File(fd, n); val t = File(ctx.filesDir, n); if (s.isFile) s.copyTo(t, true) else t.delete() }
-            for (d in DIRS) { val t = File(ctx.filesDir, d); t.deleteRecursively(); val s = File(fd, d); if (s.isDirectory) s.copyRecursively(t, true) }
+            for (d in (dirsNow(ctx) + (fd.list()?.filter { it.startsWith("progress-") } ?: emptyList())).distinct()) { val t = File(ctx.filesDir, d); t.deleteRecursively(); val s = File(fd, d); if (s.isDirectory) s.copyRecursively(t, true) }
             val db = File(r, "d")
             for (n in DBS) for (x in SUF) { val t = File(ctx.getDatabasePath(n).path + x); val s = File(db, n + x); if (s.isFile) s.copyTo(t, true) else t.delete() }
         } catch (e: Throwable) { LogStore.err("vault:restore", e); return -1L }
