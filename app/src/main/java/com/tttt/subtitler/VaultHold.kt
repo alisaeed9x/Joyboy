@@ -69,8 +69,8 @@ object VaultHold {
         try { Haptic.tap(v, true) } catch (_: Throwable) {}
         VaultPin.open(act) {
             val avail = try { PanicVault.available(act.applicationContext) } catch (_: Throwable) { false }
-            if (avail) { try { PanicVault.restoreAndRestart(act) } catch (e: Throwable) { LogStore.err("vault:pin", e) } }
-            else try { Notice.show(act, "مفيش جلسة محفوظة — لازم 🔐 يكون شغّال في إعدادات المتصفح قبل الأحمر", 3500L) } catch (_: Throwable) {}
+            // (v2119 — طلب علي) الرقم الصح بيفتح الفولدر الآمن؛ ولو فيه جلسة محفوظة للأحمر بيسأل (فولدر آمن / استرجاع)
+            SafeFolderUi.afterPin(act, avail) { try { PanicVault.restoreAndRestart(act) } catch (e: Throwable) { LogStore.err("vault:pin", e) } }
         }
     }
 

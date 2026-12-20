@@ -1,15 +1,21 @@
 package com.tttt.subtitler
 
+import android.content.Context
 import android.net.Uri
+import java.security.MessageDigest
 
 /**
- * (v2118 — طلب علي) 🔒 المحتوى المحمي (للكبار/المخالف) — الباتش الأول: كشف بالاسم والدومين بس (من غير ذكاء صناعي).
- * أي إشارة تكفي لوحدها: اسم الفيديو · دومين صفحة المصدر · دومين رابط الفيديو. الفيديو المحمي بيتخفى من آخر المشاهدات والسجل ومكتبة الترجمات وسجل اللوجات.
- * القوايم هنا «بذرة» صغيرة؛ قوايم UT1/LDNOOBW الكاملة (والصور) في باتشات جاية — راجع JOYBOY_PROTECTED_CONTENT_PLAN.md.
- * بيتحسب وقت القراءة (مفيش علامة متخزّنة) فمفيش أثر بيانات يتمسح بالأحمر. الإعداد `prot_on` (افتراضي شغّال).
+ * (v2118/v2119 — طلب علي) 🔒 المحتوى المحمي (للكبار/المخالف). أي إشارة تكفي لوحدها: اسم الفيديو · دومين صفحة المصدر · دومين رابط الفيديو.
+ * (v2119) القوايم الكاملة (UT1 + LDNOOBW) بتتنزّل من مركز الموديلات (ProtLists) وبتتضاف للبذرة اللي هنا. القرار اليدوي («مش محمي» / «احميه») أقوى من الكشف التلقائي.
+ * الفيديوهات المحلية المخالفة بالاسم بتتنقل أوتوماتيك للفولدر الآمن (SafeFolder) ويتفتح بالرقم السري (VaultPin).
+ * الكشف بيتحسب وقت القراءة؛ القرار اليدوي متخزّن كهاشات بس (من غير أسماء ولا روابط). الإعدادات: `prot_on` · `prot_move`.
  */
 object Protected {
+    @Volatile private var app: Context? = null
+    fun attach(c: Context) { app = c.applicationContext }
+
     fun on(): Boolean = try { Cfg.bool("prot_on", true) } catch (_: Throwable) { true }
+    fun moveOn(): Boolean = try { Cfg.bool("prot_move", true) } catch (_: Throwable) { true }
 
     private val DOMAINS = hashSetOf(
         "camsoda.com", "chaturbate.com", "stripchat.com", "bongacams.com", "cam4.com", "livejasmin.com", "myfreecams.com", "camwhores.tv",
@@ -28,6 +34,7 @@ object Protected {
     )
     /** جُمل مركّبة بتتطابق كنص متتالي بعد التطبيع */
     private val PHRASES = listOf("sex tape", "adult video", "adult only", "افلام سكس", "فيلم سكس", "افلام اباحية", "فيديو اباحي")
+    private val PH by lazy { PHRASES.map { normalize(it) } }
 
     /** تطبيع: lowercase + شيل التشكيل والتطويل + توحيد الهمزات والياء والتاء المربوطة + أي رمز ← مسافة */
     fun normalize(s: String): String {
@@ -57,27 +64,80 @@ object Protected {
         if (TLDS.any { host.endsWith(it) }) return true
         var h = host
         while (true) {
-            if (h in DOMAINS) return true
+            if (h in DOMAINS || ProtLists.hasDomain(h)) return true
             val i = h.indexOf('.'); if (i < 0 || h.indexOf('.', i + 1) < 0) return false
             h = h.substring(i + 1)
         }
     }
 
+    /** كلمة قوية (البذرة) أو جملة مركّبة = كفاية. كلمات LDNOOBW الكاملة «ضعيفة»: لازم اتنين مختلفين في نفس الاسم (عشان Sex Education وأمثالها ما تتخبّاش) */
     fun textHit(text: String): Boolean {
         if (text.isBlank()) return false
         val n = normalize(text)
         if (n.isEmpty()) return false
-        for (t in n.split(' ')) if (t in WORDS) return true
+        val toks = n.split(' ')
+        for (t in toks) if (t in WORDS) return true
         val padded = " $n "
-        return PHRASES.any { padded.contains(" " + normalize(it) + " ") }
+        if (PH.any { padded.contains(" $it ") }) return true
+        return ProtLists.weakHits(toks, padded) >= 2
     }
 
-    /** true = المحتوى ده محمي (أي إشارة من: الاسم · دومين الصفحة · دومين رابط الفيديو) */
-    fun check(title: String, url: String, uri: String): Boolean = try {
-        textHit(title) || domainHit(hostOf(url)) || domainHit(hostOf(uri))
+    // ───── القرار اليدوي (هاشات بس) ─────
+    private fun sp() = app?.getSharedPreferences("prot_manual", Context.MODE_PRIVATE)
+    private fun hk(key: String): String = try {
+        MessageDigest.getInstance("SHA-256").digest(("joyboy-prot|" + key).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }.take(24)
+    } catch (_: Throwable) { key.hashCode().toString() }
+
+    /** true = حماية يدوية · false = «مش محمي» يدوي · null = من غير قرار يدوي */
+    fun manual(key: String): Boolean? = try {
+        val s = sp(); val k = hk(key)
+        if (s != null && key.isNotBlank() && s.contains(k)) s.getBoolean(k, false) else null
+    } catch (_: Throwable) { null }
+
+    fun setManual(key: String, v: Boolean?) {
+        try {
+            if (key.isBlank()) return
+            val e = sp()?.edit() ?: return
+            val k = hk(key)
+            if (v == null) e.remove(k) else e.putBoolean(k, v)
+            e.apply()
+        } catch (_: Throwable) {}
+    }
+
+    /** نفس الفيديو ممكن يتعرف بـid أو uri أو url حسب الشاشة، فبنسجّل القرار اليدوي على التلاتة */
+    fun setManualFor(id: String, url: String, uri: String, v: Boolean?) {
+        for (k in listOf(id, uri, url)) if (k.isNotBlank()) setManual(k, v)
+    }
+    private fun manualFor(id: String, url: String, uri: String): Boolean? {
+        for (k in listOf(id, uri, url)) if (k.isNotBlank()) manual(k)?.let { return it }
+        return null
+    }
+
+    // ───── الكشف ─────
+    /** الكشف التلقائي بس (من غير القرار اليدوي) */
+    fun auto(title: String, url: String, uri: String): Boolean = try {
+        if (url.contains("/.sf/") || uri.contains("/.sf/")) true   // أي حاجة مفتوحة من الفولدر الآمن
+        else textHit(title) || domainHit(hostOf(url)) || domainHit(hostOf(uri))
     } catch (_: Throwable) { false }
 
+    /** true = المحتوى ده محمي (القرار اليدوي أقوى، وإلا أي إشارة من: الاسم · دومين الصفحة · دومين رابط الفيديو) */
+    fun check(title: String, url: String, uri: String, id: String = ""): Boolean =
+        try { manualFor(id, url, uri) ?: auto(title, url, uri) } catch (_: Throwable) { false }
+
     /** للعرض: هل نخبّي الفيديو ده دلوقتي؟ (الإعداد شغّال + محمي) */
-    fun hide(title: String, url: String, uri: String): Boolean = on() && check(title, url, uri)
-    fun hide(r: Recent): Boolean = hide(r.title, r.url, r.uri)
+    fun hide(title: String, url: String, uri: String, id: String = ""): Boolean = on() && check(title, url, uri, id)
+    fun hide(r: Recent): Boolean = hide(r.title, r.url, r.uri, r.id)
+
+    // ───── الفيديوهات المحلية (من الميديا ستور) ─────
+    fun checkLocal(v: VideoItem): Boolean = try { manual(v.videoId) ?: textHit(v.name) } catch (_: Throwable) { false }
+
+    /** بيشيل المحمي من قايمة الفحص، ولو النقل مسموح (إعداد + إذن «كل الملفات») بيبعته للفولدر الآمن في الخلفية */
+    fun filterLocal(ctx: Context, list: List<VideoItem>): List<VideoItem> {
+        if (!on()) return list
+        val hit = ArrayList<VideoItem>()
+        val keep = ArrayList<VideoItem>(list.size)
+        for (v in list) if (checkLocal(v)) hit.add(v) else keep.add(v)
+        if (hit.isNotEmpty() && moveOn() && SafeFolder.canMove()) SafeFolder.enqueue(ctx, hit)
+        return keep
+    }
 }

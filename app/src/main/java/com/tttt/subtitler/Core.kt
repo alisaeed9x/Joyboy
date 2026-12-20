@@ -152,6 +152,7 @@ object Cfg {
         try { CheckLog.init(c.applicationContext) } catch (_: Throwable) {}   // (v1574) تشيك لوج: سجل الفحص التفاعلي
         try { EngineRegistry.attach() } catch (e: Throwable) { LogStore.err("Cfg:engines", e) }
         try { MlKitTr.attach() } catch (e: Throwable) { LogStore.err("Cfg:mlkit", e) }   // (v1695) كروت حزم الترجمة الأوفلاين في مركز الموديلات
+        try { Protected.attach(c.applicationContext); ProtLists.attach() } catch (e: Throwable) { LogStore.err("Cfg:prot", e) }   // (v2119) قوايم المحتوى المحمي في مركز الموديلات
         try { ToolBox.attach() } catch (e: Throwable) { LogStore.err("Cfg:tools", e) }   // (v1586) أدوات المركز: تنقية/ترقيم/متكلمين   // (v1585) موديل كشف اللغة في المركز (مش محرك)   // (v1536) فشل تسجيل أي محرك ما يوقفش التطبيق   // (v1497) كل محرك بيربط حالته (كوتة · هجرات الموديل) من عنده
         Stats.load = { p.getString("stats", "") ?: "" }
         Stats.save = { p.edit().putString("stats", it).apply() }

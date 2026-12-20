@@ -117,9 +117,10 @@ object VideoScan {
                 }
             }
         } catch (_: Exception) {}
-        cache = out
-        saveDisk(ctx, out)   // (v1572) آخر حالة بتتحفظ — الفتح الجاي بيبدأ بيها فورًا
-        return out
+        val shown = try { Protected.filterLocal(ctx, out) } catch (_: Throwable) { out }   // (v2119) المحمي بالاسم بيتشال من القايمة ويتنقل للفولدر الآمن
+        cache = shown
+        saveDisk(ctx, shown)   // (v1572) آخر حالة بتتحفظ — الفتح الجاي بيبدأ بيها فورًا
+        return shown
     }
 }
 

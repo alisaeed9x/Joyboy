@@ -432,3 +432,6 @@ com/tttt/subtitler/YtThumbBtns.kt
 com/tttt/subtitler/YtTiming.kt
 com/tttt/subtitler/YtTopBar.kt
 com/tttt/subtitler/YtWatch.kt
+com/tttt/subtitler/ProtLists.kt
+com/tttt/subtitler/SafeFolder.kt
+com/tttt/subtitler/SafeFolderUi.kt

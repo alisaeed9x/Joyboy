@@ -126,3 +126,7 @@ yt_rss_v.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 yt_snap_1.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 yt_off_v1 | WIPED | نسخ لينك/عنوان يوتيوب للتشغيل أوفلاين — MtYt.wipeOffline من JoyApp.onPanic (v2099)
 net_cache | WIPED | كاش فيديو القرص — NetCache.clear من JoyApp.onPanic (v2099)
+sf_meta.json | NOT_VIDEO | v2119 الفولدر الآمن — ملفات المستخدم المنقولة (مش أثر جلسة)؛ الأحمر مابيمسحش الفولدر ده
+ldn_ar.txt | NOT_VIDEO | v2119 قايمة كلمات عامة (LDNOOBW)
+ldn_en.txt | NOT_VIDEO | v2119 قايمة كلمات عامة (LDNOOBW)
+prot_manual | NOT_VIDEO | v2119 قرار «محمي/مش محمي» اليدوي — هاشات بس من غير أسماء ولا روابط
