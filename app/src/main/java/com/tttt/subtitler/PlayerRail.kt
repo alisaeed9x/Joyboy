@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
@@ -20,22 +21,26 @@ object PlayerRail {
     class Row(val title: String, val meta: String, val thumb: String,
               val header: Boolean = false, val localUri: String = "", val durMs: Long = 0L, val onPick: () -> Unit)
 
+    /** (v2113) حالة الريل: الأزرار بترتيبها + الوضع الحالي. mode 0 = أيقونة+اسم كامل (2×2) · 1 = أيقونة+اسم مختصر (2×2) · 2 = أيقونات بس في صف واحد */
+    private class Holder(val ui: Ui, val col: LinearLayout, val see: TextView?, val cont: TextView, val subs: TextView, val chan: TextView?) { var mode = -1 }
+
     /** الأزرار: شبكة 2×2 (v2106 — طلب علي): صف فوق «شاهد أيضاً» + «اكمل المشاهدة»، وصف تحت «اشتراكاتك» + «فيديوهات القناة».
-     *  الأول في كل صف على اليمين (RTL). لو زرار مش ظاهر بيتساب مكانه فاضي عشان الأعمدة تفضل متحاذية. */
+     *  الأول في كل صف على اليمين (RTL). لو زرار مش ظاهر بيتساب مكانه فاضي عشان الأعمدة تفضل متحاذية.
+     *  (v2113 — طلب علي) المساحة الضيقة: اسم مختصر ← أيقونات بس (setMode) بدل ما الأزرار تختفي. */
     fun build(ui: Ui, showSee: Boolean, showChan: Boolean, onNext: () -> Unit, onChan: () -> Unit, onSubs: () -> Unit, onCont: () -> Unit): LinearLayout {
         val col = LinearLayout(ui.ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = com.tttt.subtitler.I18n.pageDir
             gravity = Gravity.START
         }
-        val cellW = ui.dp(118)
         // بنفس شكل أزرار المشغّل بس أصغر: أيقونة + نص، حدّ وحشو أقل عشان اتنين جنب بعض ما ياخدوش مساحة كبيرة
-        fun pill(icon: String, label: String, f: () -> Unit): TextView = ui.text(icon + " " + label, 12f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START; includeFontPadding = false
+        fun pill(icon: String, full: String, short: String, f: () -> Unit): TextView = ui.text(icon + " " + full, 12f, Color.WHITE, true).apply {
+            tag = arrayOf(icon, full, short)
+            gravity = Gravity.CENTER; includeFontPadding = false
             maxLines = 1
             setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
             background = ui.box(0xCC242832.toInt(), 0x33FFFFFF, 20)
-            alpha = 0.96f; minWidth = cellW; layoutDirection = com.tttt.subtitler.I18n.pageDir
+            alpha = 0.96f; minWidth = ui.dp(118); layoutDirection = com.tttt.subtitler.I18n.pageDir
             // (v1853 — A14) على التلفزيون/الريموت: الكبسولة لازم تبقى قابلة للتركيز بالـD-pad وإلا تبان ومش تتضغط
             isFocusable = true
             setOnFocusChangeListener { v, has ->
@@ -46,17 +51,56 @@ object PlayerRail {
             }
             setOnClickListener { try { f() } catch (e: Throwable) { LogStore.err("PlayerRail:pill", e) } }
         }
+        // (v1849 — A1) «شاهد أيضاً» مابيظهرش غير لما يبقى فيه حاجة يعرضها · (v1883) «فيديوهات القناة» لفيديوهات يوتيوب بس
+        // (v2113) الأسماء المختصرة: شاهد · أكمل · اشتراكات · قناة
+        val see = if (showSee) pill("👀", "شاهد أيضاً", "شاهد", onNext) else null
+        val cont = pill("▶", "اكمل المشاهدة", "أكمل", onCont)
+        val subs = pill("📺", "اشتراكاتك", "اشتراكات", onSubs)
+        val chan = if (showChan) pill("🎬", "فيديوهات القناة", "قناة", onChan) else null
+        col.tag = Holder(ui, col, see, cont, subs, chan)
+        setMode(col, 0)
+        return col
+    }
+
+    /** (v2113 — طلب علي) غيّر شكل الريل حسب المساحة: 0 كامل · 1 اسم مختصر · 2 أيقونات بس في صف واحد. بيرجّع true لو الوضع اتغيّر */
+    fun setMode(col: View, mode: Int): Boolean {
+        val h = col.tag as? Holder ?: return false
+        if (h.mode == mode) return false
+        h.mode = mode
+        val ui = h.ui
+        val c = h.col
+        c.removeAllViews()
+        fun style(t: TextView?) {
+            if (t == null) return
+            val a = t.tag as Array<*>
+            val icon = a[0] as String; val full = a[1] as String; val short = a[2] as String
+            when (mode) {
+                0 -> { t.text = icon + " " + full; t.minWidth = ui.dp(118); t.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)) }
+                1 -> { t.text = icon + " " + short; t.minWidth = ui.dp(84); t.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
+                else -> { t.text = icon; t.minWidth = ui.dp(40); t.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
+            }
+            (t.parent as? ViewGroup)?.removeView(t)
+        }
+        listOf(h.see, h.cont, h.subs, h.chan).forEach { style(it) }
+        val cellW = if (mode == 0) ui.dp(118) else ui.dp(84)
         fun gap(): View = View(ui.ctx).apply { minimumWidth = cellW }
         fun row(first: View?, second: View?, top: Int) {
             val r = LinearLayout(ui.ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             r.addView(first ?: gap(), LinearLayout.LayoutParams(-2, -2))
             r.addView(second ?: gap(), LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
-            col.addView(r, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top) })
+            c.addView(r, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(top) })
         }
-        // (v1849 — A1) «شاهد أيضاً» مابيظهرش غير لما يبقى فيه حاجة يعرضها · (v1883) «فيديوهات القناة» لفيديوهات يوتيوب بس
-        row(if (showSee) pill("👀", "شاهد أيضاً", onNext) else null, pill("▶", "اكمل المشاهدة", onCont), 0)
-        row(pill("📺", "اشتراكاتك", onSubs), if (showChan) pill("🎬", "فيديوهات القناة", onChan) else null, 6)
-        return col
+        if (mode < 2) {
+            row(h.see, h.cont, 0)
+            row(h.subs, h.chan, 6)
+        } else {
+            val r = LinearLayout(ui.ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            listOf(h.see, h.cont, h.subs, h.chan).filterNotNull().forEachIndexed { i, t ->
+                r.addView(t, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = ui.dp(6) })
+            }
+            c.addView(r, LinearLayout.LayoutParams(-2, -2))
+        }
+        return true
     }
 
     /** (v1858 — بند ١٩) «شاهد أيضاً» للمحتوى المحلي: باقي فيديوهات نفس الفولدر، والحلقات المتتالية بتتجمّع في مجموعات */

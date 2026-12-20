@@ -379,6 +379,7 @@ com/tttt/subtitler/Upd.kt
 com/tttt/subtitler/UpdDlService.kt
 com/tttt/subtitler/UpdateSheet.kt
 com/tttt/subtitler/VaultHold.kt
+com/tttt/subtitler/VaultPin.kt
 com/tttt/subtitler/VidHook.kt
 com/tttt/subtitler/VidInfo.kt
 com/tttt/subtitler/VidLoops.kt

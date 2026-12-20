@@ -7557,29 +7557,41 @@ open class PlayerActivity : Activity(), Host {
         // وعلى ارتفاع شريط التحكّم + 8dp، فالترتيب من تحت لفوق: شريط التحكّم → الريل → باقي الفيديو. مفيش تقاطع في أي وضع.
         chromeFrame.addView(railCol, FrameLayout.LayoutParams(-2, -2, Gravity.LEFT or Gravity.BOTTOM).apply { setMargins(ui.dp(12), 0, 0, ui.dp(12)) })
         var railH = 0   // (v1881) آخر ارتفاع حقيقي للريل — بنستخدمه عشان نحسب لو فيه مساحة فوق الشريط
+        // (v2113 — طلب علي) الأزرار ما بتختفيش: لو المساحة ضيقة الاسم بيتختصر (قناة · شاهد · اشتراكات · أكمل) وبعده أيقونات بس في صف واحد.
+        // بنقيس ارتفاع كل وضع مرة واحدة لكل ريل، ونختار أول وضع يدخل — من غير ما نبدّل الأوضاع في كل لَيَوت (عشان ما يحصلش لوب).
+        val modeH = IntArray(3) { -1 }
+        var modeOwner: View? = null
+        var modeAvail = Int.MIN_VALUE
         val placeRail: () -> Unit = {
             val lp = railCol.layoutParams as? FrameLayout.LayoutParams
             if (lp != null && !remote) {
-                if (railCol.visibility == View.VISIBLE) {
-                    val h = if (railCol.height > 0) railCol.height else railCol.measuredHeight
-                    if (h > 0) railH = h
-                }
                 val barH = fsBar.height; val frameH = chromeFrame.height
-                if (railH > 0 && barH > 0 && frameH > 0) {
-                    // المساحة المتاحة فوق الشريط = ارتفاع الإطار − الشريط. الريل لازم يقعد فوق الشريط بفاصل 8dp وميطلعش بره الإطار.
-                    // (v2112) لو الشبكة 2×2 مش داخلة: بنصغّرها (حد أدنى 0.72) بدل ما نخبّيها خالص؛ لو برضو مش داخلة بنخبّيها ونسجّل السبب في اللوج
+                if (barH > 0 && frameH > 0) {
                     val gap = ui.dp(JT.S2)
-                    val fits = (frameH - barH - gap) >= (railH + gap)
-                    val sc = if (fits) 1f else ((frameH - barH - gap - gap).toFloat() / railH).coerceAtMost(1f)
-                    if (fits || sc >= 0.72f) {
+                    val avail = frameH - barH - gap - gap
+                    if (modeOwner !== railCol) { modeOwner = railCol; modeAvail = Int.MIN_VALUE; for (i in 0..2) modeH[i] = -1 }
+                    if (avail != modeAvail) {
+                        modeAvail = avail
+                        val unspec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                        var pick = 2
+                        for (m in 0..2) {
+                            if (modeH[m] < 0) { PlayerRail.setMode(railCol, m); railCol.measure(unspec, unspec); modeH[m] = railCol.measuredHeight }
+                            if (modeH[m] <= avail) { pick = m; break }
+                        }
+                        PlayerRail.setMode(railCol, pick)
+                    }
+                    railCol.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                    railH = railCol.measuredHeight
+                    if (railH > 0 && avail >= ui.dp(24)) {
+                        val sc = if (railH <= avail) 1f else (avail.toFloat() / railH).coerceIn(0.6f, 1f)
                         val want = barH + gap
                         if (railCol.visibility != View.VISIBLE) railCol.visibility = View.VISIBLE
                         railCol.pivotX = 0f; railCol.pivotY = railH.toFloat()
                         if (railCol.scaleX != sc) { railCol.scaleX = sc; railCol.scaleY = sc }
                         if (lp.bottomMargin != want) { lp.bottomMargin = want; railCol.layoutParams = lp }
                     } else if (railCol.visibility == View.VISIBLE) {
-                        railCol.visibility = View.GONE   // إطار قصير أوي: إخفاء أحسن من تقاطع أو خروج بره الشاشة
-                        try { LogStore.add("👀 أزرار «شاهد أيضاً/اشتراكاتك» اتخبّت: مفيش مكان (إطار=$frameH شريط=$barH ريل=$railH)") } catch (_: Throwable) {}
+                        railCol.visibility = View.GONE   // إطار قصير أوي (أقل من 24dp): إخفاء أحسن من تقاطع
+                        try { LogStore.add("👀 أزرار «شاهد أيضاً/اشتراكاتك» اتخبّت: مفيش مكان (إطار=$frameH شريط=$barH)") } catch (_: Throwable) {}
                     }
                 }
             }

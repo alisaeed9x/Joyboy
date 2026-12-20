@@ -20,7 +20,8 @@ object VaultHold {
     private var fired = false
     private var dx = 0f
     private var dy = 0f
-    private var taps = 0; private var lastTap = 0L; private var moved = false   // (v2109) ٥ دوسات سريعة ورا بعض (كل واحدة خلال ثانية من اللي قبلها)
+    private var moved = false
+    private val tapTimes = LongArray(5); private var tapN = 0   // (v2113) ٥ دوسات في أقل من ٣ ثواني (من أول دوسة لآخر دوسة) ← شاشة النمباد
 
     /** بتتنادى من dispatchTouchEvent بتاع خلية المتصفح — مابتستهلكش اللمسة */
     fun watch(v: View, ev: MotionEvent, act: Activity) {
@@ -34,7 +35,7 @@ object VaultHold {
             }
             MotionEvent.ACTION_MOVE -> {
                 val slop = ViewConfiguration.get(act).scaledTouchSlop * 2
-                if (Math.abs(ev.rawX - dx) > slop || Math.abs(ev.rawY - dy) > slop) { moved = true; taps = 0 }
+                if (Math.abs(ev.rawX - dx) > slop || Math.abs(ev.rawY - dy) > slop) { moved = true; tapN = 0 }
                 if (run != null && moved) cancel(v)
             }
             MotionEvent.ACTION_UP -> {
@@ -42,11 +43,12 @@ object VaultHold {
                 cancel(v)
                 if (!wasHold && !moved) {
                     val now = android.os.SystemClock.uptimeMillis()
-                    taps = if (now - lastTap <= 1000L) taps + 1 else 1; lastTap = now
-                    if (taps >= 5) {
-                        taps = 0
-                        val avail = try { PanicVault.available(act.applicationContext) } catch (_: Throwable) { false }
-                        if (avail) fire(v, act)
+                    // (v2113) نخزّن آخر 5 دوسات؛ لو الفرق بين أولهم وآخرهم أقل من 3 ثواني يفتح النمباد (من غير شرط إن فيه نسخة محفوظة، عشان يبان إن الدوسات اتحسبت)
+                    if (tapN > 0 && now - tapTimes[(tapN - 1) % 5] > 3000L) tapN = 0
+                    tapTimes[tapN % 5] = now; tapN++
+                    if (tapN >= 5) {
+                        val first = tapTimes[tapN % 5]   // أقدم واحدة من الخمسة (الحلقة اتلفّت)
+                        if (now - first <= 3000L) { tapN = 0; openPin(v, act) }
                     }
                 }
             }
@@ -61,6 +63,16 @@ object VaultHold {
     }
 
     private fun cancel(v: View) { run?.let { try { v.removeCallbacks(it) } catch (_: Throwable) {} }; run = null }
+
+    /** (v2113 — طلب علي) نمباد الرقم السري: الرقم الصح = نفس استرجاع الدوسة المطوّلة من غير بصمة */
+    private fun openPin(v: View, act: Activity) {
+        try { Haptic.tap(v, true) } catch (_: Throwable) {}
+        VaultPin.open(act) {
+            val avail = try { PanicVault.available(act.applicationContext) } catch (_: Throwable) { false }
+            if (avail) { try { PanicVault.restoreAndRestart(act) } catch (e: Throwable) { LogStore.err("vault:pin", e) } }
+            else try { Notice.show(act, "مفيش جلسة محفوظة — لازم 🔐 يكون شغّال في إعدادات المتصفح قبل الأحمر", 3500L) } catch (_: Throwable) {}
+        }
+    }
 
     private fun fire(v: View, act: Activity) {
         try { Haptic.tap(v, true) } catch (_: Throwable) {}
