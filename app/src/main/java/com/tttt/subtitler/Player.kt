@@ -9306,7 +9306,8 @@ open class PlayerActivity : Activity(), Host {
         val t0 = siteTitle ?: Sniff.nameOf(u)
         val kind = if (u.contains("videoplayback")) "YT" else Sniff.kindOf(u)
         val pageX = intent.getStringExtra("page") ?: ""
-        val page = if (WebIdent.specific(pageX)) pageX else if (WebIdent.specific(ref)) ref else ""   // (v750) صفحة التاب الأصلية أولًا · (v142) صفحة الفيديو بتتحفظ لوحدها (من الصفحة اللي اتصاد منها) عشان تحديث اللينك يشتغل من غير ما تدخلها بإيدك
+        val ytId = if (curYtId.length == 11) curYtId else (intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: "")
+        val page = if (ytId.isNotEmpty()) "https://www.youtube.com/watch?v=" + ytId else if (WebIdent.specific(pageX)) pageX else if (WebIdent.specific(ref)) ref else ""   // (v750) صفحة التاب الأصلية أولًا · (v142) صفحة الفيديو بتتحفظ لوحدها (من الصفحة اللي اتصاد منها) عشان تحديث اللينك يشتغل من غير ما تدخلها بإيدك
         Thread { webKnownOld = try { WebVideos.find(appCtx, id) != null } catch (_: Throwable) { false }; WebVideos.register(appCtx, id, u, ref, ua, ck, t0, kind, siteTitle != null, page, hiddenSite) }.apply { isDaemon = true }.start()
         h.postDelayed({ webSnap() }, 9000)
     }
