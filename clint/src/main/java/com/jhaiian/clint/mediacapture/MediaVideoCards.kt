@@ -97,6 +97,17 @@ internal data class MediaVideoCardData(val key: String, val number: Int, val opt
 
 private fun videoKey(media: DetectedMedia): String = media.groupUrl ?: media.id
 
+/** (v2111) وزن الكارت للترتيب: الحجم المقدّر (أو المدة × معدل البت لو الحجم مجهول) — الفيديو الكبير الأول والإعلان القصير آخر القايمة */
+internal fun cardWeight(c: MediaVideoCardData): Long = c.options.maxOfOrNull { o ->
+    optionEstimatedBytes(o) ?: run {
+        val dur = o.video.durationSeconds ?: 0.0
+        val bw = o.video.bandwidthBitsPerSec ?: 0L
+        (dur * bw / 8.0).toLong()
+    }
+} ?: 0L
+
+internal fun cardDuration(c: MediaVideoCardData): Double = c.options.maxOfOrNull { it.video.durationSeconds ?: 0.0 } ?: 0.0
+
 internal fun buildVideoCards(options: List<MediaCaptureOption>, detected: List<DetectedMedia>): List<MediaVideoCardData> {
     val order = detected.filter { it.kind == MediaKind.VIDEO }.map { videoKey(it) }.distinct()
     return options.groupBy { videoKey(it.video) }.map { (key, list) -> MediaVideoCardData(key, order.indexOf(key) + 1, list) }

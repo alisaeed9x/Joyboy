@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -316,6 +317,25 @@ internal fun MediaCaptureFilterBanner(filter: MediaCaptureSizeFilter, onShowAll:
         TextButton(onClick = onShowAll) {
             Text(stringResource(R.string.media_capture_filter_show_all), color = colors.primary, fontSize = 12.sp)
         }
+    }
+}
+
+/** (v2111) الصفحة لسه بتتفحص: لودنج واضح بدل رسالة «مفيش وسائط» الكاذبة */
+@Composable
+internal fun MediaCaptureScanningState() {
+    val colors = LocalClintColors.current
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(color = colors.primary, trackColor = colors.surfaceVariant, modifier = Modifier.size(36.dp))
+        Text(
+            stringResource(R.string.media_capture_scanning),
+            color = colors.secondaryText,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp)
+        )
     }
 }
 

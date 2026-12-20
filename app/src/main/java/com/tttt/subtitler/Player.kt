@@ -2702,6 +2702,7 @@ open class PlayerActivity : Activity(), Host {
     lateinit var resumeTv: TextView
     private var resumePending = false
     private var handedOff = false
+    private var handoffQuietUntil = 0L   // (v2111) بعد التكبير من الصورة الصغيرة: مفيش لودنج لأول ثانية ونص (المشغّل شغّال أصلًا — التبديل بين السطحين بيعمل وقفة لحظية)
     @Volatile private var ffShown = false
     private var stallWatch: VideoStallWatch? = null   // (v1483) مراقب الصورة الواقفة والصوت شغّال
     /** (v1483) استئناف من موضع محفوظ: seek لأقرب keyframe بدل EXACT (الـEXACT بيفك تشفير فريمات كتير على ديكودر التلفزيون الضعيف والصورة بتسود والصوت ماشي)، وبعد 4 ثواني يرجع EXACT */
@@ -8480,6 +8481,7 @@ open class PlayerActivity : Activity(), Host {
         // (v1113) التسليم رجع بعد ما اتشال في v888 — بدونه التكبير كان بيبني مشغّل جديد ويحمّل الفيديو من الأول
         val ho = if (intent.getBooleanExtra("handoff", false) && uri == null) YtHandoff.take() else null
         handedOff = ho != null
+        if (ho != null) handoffQuietUntil = System.currentTimeMillis() + 1500L
         if (ho != null) {
             httpDsf = DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl)
             player = LocalPlayback(ho)
@@ -8788,6 +8790,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v377) طبقة «بيحمّل الفيديو» ظاهرة (ليها سبينر خاص بيها) — زرار التشغيل الأوسط ماينفعش يعرض سبينر تاني فوقها */
     private fun busyShown(): Boolean = ytBusyV?.visibility == View.VISIBLE
     private fun ytBusy(on: Boolean, msg0: String = "") {
+        if (on && System.currentTimeMillis() < handoffQuietUntil) return   // (v2111) تسليم من الدوك: المشغّل محمّل أصلًا
         val msg = LoadUi.strip(msg0)   // (v1122) اللودينج المتحرك فوق النص بالفعل — من غير إيموجي ⏳
         val v = ytBusyV ?: return
         if (on) {
@@ -10442,7 +10445,9 @@ open class PlayerActivity : Activity(), Host {
         return url != null || uri?.scheme?.startsWith("http") == true
     }
     fun setBuffering(b0: Boolean) {
-        val b = b0 && !(DeviceUi.isTv(this) && !tvSrcIsNet())   // (v576) تلفزيون + فيديو محلي: مفيش سبينر ولا مربع (القفز سريع)
+        val quiet = b0 && System.currentTimeMillis() < handoffQuietUntil
+        if (quiet) h.postDelayed({ try { if (!isFinishing && !isDestroyed) setBuffering(player.playbackState == Player.STATE_BUFFERING) } catch (_: Throwable) {} }, 1600L)   // (v2111) لو لسه بيحمّل بعد الهدوء = لودنج حقيقي
+        val b = b0 && !quiet && !(DeviceUi.isTv(this) && !tvSrcIsNet())   // (v576) تلفزيون + فيديو محلي: مفيش سبينر ولا مربع (القفز سريع)
         if (b == buffering && b) return   // (بند D/26) الإخفاء لازم ينفّذ دايمًا — الخروج البدري كان بيسيب المؤشر ظاهر
         buffering = b
         // (v925) اللودينج في نص الشاشة بس (centerPlay) — أزرار التشغيل اللي في الشريط فضلت بشكلها العادي

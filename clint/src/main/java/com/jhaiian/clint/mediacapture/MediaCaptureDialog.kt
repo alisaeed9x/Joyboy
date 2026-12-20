@@ -33,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -105,6 +107,9 @@ fun MediaCaptureDialog(
     val sheetState = rememberClintSheetState()
 
     val sortMode = MediaCaptureSortState.mode
+    // (v2111) أول 8 ثواني من فتح الشاشة = لسه بندوّر (الفيديو الكبير بيتلقط متأخر عن الإعلانات الصغيرة): لودنج، وبعدها بس «مفيش وسائط»
+    var scanElapsed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(8000L); scanElapsed = true }
     val minBytes = remember(sizeFilter) { mediaCaptureMinBytes(sizeFilter, prefs) }
     val allVideoOptions = remember(detectedItems, sortMode) {
         val video = sortMediaCapture(detectedItems.filter { it.kind == MediaKind.VIDEO }, sortMode)
@@ -197,6 +202,9 @@ fun MediaCaptureDialog(
                 onToggleSettings = { settingsOpen = !settingsOpen }
             )
             HorizontalDivider(color = colors.popupStroke)
+            if (!isYouTube && !scanElapsed) {
+                LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.primary, trackColor = colors.divider)
+            }
             if (!isYouTube) {
                 AnimatedVisibility(visible = settingsOpen) {
                     Column {
@@ -222,7 +230,7 @@ fun MediaCaptureDialog(
             if (isYouTube) {
                 MediaCaptureYouTubeState(Modifier.weight(1f, fill = false), onGetYtdlnis)
             } else if (detectedItems.isEmpty()) {
-                MediaCaptureEmptyState()
+                if (!scanElapsed) MediaCaptureScanningState() else MediaCaptureEmptyState()
             } else if (visibleRows == 0) {
                 MediaCaptureAllHiddenState(
                     Modifier.weight(1f, fill = false),
@@ -230,7 +238,11 @@ fun MediaCaptureDialog(
                 ) { updateFilter(sizeFilter.copy(enabled = false)) }
             } else {
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = 8.dp)) {
-                    val cards = buildVideoCards(videoOptions, detectedItems)
+                    val cards0 = buildVideoCards(videoOptions, detectedItems)
+                    // (v2111) الترتيب الافتراضي: الفيديو الكبير الأول (مش اللي اتلقط أول) — باقي أنواع الترتيب زي ما هي
+                    val cards = if (sortMode == MediaCaptureSort.QUALITY) {
+                        cards0.sortedWith(compareByDescending<MediaVideoCardData> { cardWeight(it) }.thenByDescending { cardDuration(it) })
+                    } else cards0
                     if (cards.isNotEmpty()) {
                         items(cards, key = { "card_" + it.key }) { card ->
                             MediaVideoCard(
