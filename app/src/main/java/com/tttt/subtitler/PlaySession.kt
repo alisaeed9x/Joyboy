@@ -22,3 +22,22 @@ object PlaySession {
     /** عمر اللقطة بالمللي ثانية (كبير جدًا لو لسه مفيش لقطة) */
     fun ageMs(): Long = if (snap == null) Long.MAX_VALUE else android.os.SystemClock.uptimeMillis() - at
 }
+
+/**
+ * (v2127 — مرحلة 3ب) حالة الجمل الحالية (القايمة ومصفوفات البحث الثنائي وفصل الحوار عن الأصوات والجملة الظاهرة).
+ * كلاس مستقل عن شاشة المشغّل: الشاشة بتمسك نسخة منه وبتقرا وتكتب فيه، فمسك النسخة دي لمشغّل تاني (تسليم عند التبديل — مرحلة 11) بقى ممكن.
+ */
+class SentenceState {
+    @Volatile var list: List<Sub> = emptyList()
+    @Volatile var starts = LongArray(0)
+    @Volatile var ends = LongArray(0)
+    @Volatile var spMap = IntArray(0)
+    @Volatile var spStarts = LongArray(0)
+    @Volatile var spEnds = LongArray(0)
+    @Volatile var sdMap = IntArray(0)
+    @Volatile var sdStarts = LongArray(0)
+    @Volatile var sdEnds = LongArray(0)
+    @Volatile var curIdx = -1
+    @Volatile var curKey = ""
+    @Volatile var lastRefresh = 0L
+}

@@ -43,6 +43,7 @@ import android.util.Rational
 
 /** مشغّل الفيديو والترجمة (اتنقل من Main.kt في v100 — من غير أي تغيير في الكود) */
 open class PlayerActivity : Activity(), Host {
+    val ss = SentenceState()   // (v2127 — 3ب) حالة الجمل: أول عضو في الكلاس عشان أي خاصية تقراها تلاقيها جاهزة
     @Volatile private var panicShut = false   // (v1016) 🚨 قفل المشغّل: ماتحفظش في آخر المشغّلة
     private var gone = false   // (v923) (v1105 Y5: مفيش تحويل لمشغّل ميتيوب — بيفضل false)
     // (v507) ريزوليوشن ديناميك لوضع التلفزيون
@@ -2441,14 +2442,37 @@ open class PlayerActivity : Activity(), Host {
     var touching = false
     val conf: Conf get() = PlaySession.conf()   // (v2126 — 3أ) لقطة الإعدادات عند الجلسة مش عند الشاشة
     // قايمة الجمل (نسخة مرتبة + مصفوفات للبحث الثنائي)
-    var list: List<Sub> = emptyList()
-    var starts = LongArray(0); var ends = LongArray(0)
+    var list: List<Sub>
+        get() = ss.list
+        set(v) { ss.list = v }
+    var starts: LongArray
+        get() = ss.starts
+        set(v) { ss.starts = v }
+    var ends: LongArray
+        get() = ss.ends
+        set(v) { ss.ends = v }
     private var hideTicks = 0
     private val seenKeys = HashSet<String>(); private val warnedKeys = HashSet<String>(); private var lastChkT = -1L
     private fun sentKey(q: Sub) = "${q.start}|${q.end}|${q.translated.hashCode()}"
     // الحوار والأصوات الخلفية بيتفصلوا: الحوار تحت، وصف الصوت (همهمة/موسيقى…) فوق الفيديو
-    var spMap = IntArray(0); var spStarts = LongArray(0); var spEnds = LongArray(0)
-    var sdMap = IntArray(0); var sdStarts = LongArray(0); var sdEnds = LongArray(0)
+    var spMap: IntArray
+        get() = ss.spMap
+        set(v) { ss.spMap = v }
+    var spStarts: LongArray
+        get() = ss.spStarts
+        set(v) { ss.spStarts = v }
+    var spEnds: LongArray
+        get() = ss.spEnds
+        set(v) { ss.spEnds = v }
+    var sdMap: IntArray
+        get() = ss.sdMap
+        set(v) { ss.sdMap = v }
+    var sdStarts: LongArray
+        get() = ss.sdStarts
+        set(v) { ss.sdStarts = v }
+    var sdEnds: LongArray
+        get() = ss.sdEnds
+        set(v) { ss.sdEnds = v }
     lateinit var soundTv: TextView; var soundKey = ""
     var termFull = ""   // (v134) شرح المصطلح الظاهر فوق دلوقتي (بصيغة «المصطلح»: الشرح)
     private fun termName(t: String): String { val a = t.indexOf('«'); val b = t.indexOf('»'); return if (a >= 0 && b > a) t.substring(a + 1, b).trim() else t.trim().take(24) }
@@ -2464,7 +2488,15 @@ open class PlayerActivity : Activity(), Host {
             .setOnCancelListener { resume() }
             .show()
     }
-    var curIdx = -1; var curKey = ""; var lastRefresh = 0L
+    var curIdx: Int
+        get() = ss.curIdx
+        set(v) { ss.curIdx = v }
+    var curKey: String
+        get() = ss.curKey
+        set(v) { ss.curKey = v }
+    var lastRefresh: Long
+        get() = ss.lastRefresh
+        set(v) { ss.lastRefresh = v }
     // (v515) ترجمة الفيديو الأصلية (سوفت صب جوه الملف أو ملف ترجمة جنبه): بتظهر بنفس ستايل المشغّل بلون أبيض لما مفيش ترجمة من المحرك
     @Volatile private var nativeCue = ""
     /** (v762) ترجمة ملف الترجمة (سوفت/هارد) خلصت واتطبّقت: مسار الترجمة الأصلي بتاع الفيديو/الملف المرفق يتقفل خالص ومايظهرش — اللي يظهر ترجمة البرنامج بس. بيتفتح تاني لو اخترت مسار أصلي بإيدك أو ترجمة لحظية */
