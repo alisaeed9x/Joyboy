@@ -87,7 +87,7 @@ object Recents {
         return out
     }
     /** (v1868) قراءة السجل منظّف من التكرار — للعرض (رف آخر المشغّلة · صفحة آخر المشغّل) */
-    fun loadAll(ctx: android.content.Context): List<Recent> = dedupe(load(ctx) ?: emptyList())
+    fun loadAll(ctx: android.content.Context): List<Recent> = dedupe(load(ctx) ?: emptyList()).filter { !Protected.hide(it) }   // (v2118) المحمي متخبّي
 
     val ioLock = Any()   // (v664) عام: المشغّل بيكتب recent.json بنفس القفل عشان مايحصلش تداخل مع حفظ الخلفية
     /** تحديث تقدم فيديو من الخلفية: بيحافظ على مكان الوقوف القديم ومابيخبّيش باقي الفيديوهات (حد أقصى 300) */
@@ -157,7 +157,7 @@ object Recents {
                 seen.add(if (src == "youtube") "yt:" + ref else ref); out.add(r)
             }
         } catch (_: Throwable) {}
-        return out.sortedByDescending { it.ts }.take(max)
+        return out.filter { !Protected.hide(it) }.sortedByDescending { it.ts }.take(max)   // (v2118) المحمي متخبّي
     }
 
     fun titleOf(videoId: String): String {

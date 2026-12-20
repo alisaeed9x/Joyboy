@@ -236,6 +236,7 @@ com/tttt/subtitler/Player.kt
 com/tttt/subtitler/PlayerLogic.kt
 com/tttt/subtitler/PlayerPad.kt
 com/tttt/subtitler/PlayerRail.kt
+com/tttt/subtitler/Protected.kt
 com/tttt/subtitler/PlugKit.kt
 com/tttt/subtitler/PopupGuard.kt
 com/tttt/subtitler/Poster.kt

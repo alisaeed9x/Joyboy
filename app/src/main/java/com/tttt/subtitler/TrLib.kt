@@ -152,6 +152,7 @@ object TrLib {
         for (r in rec) {
             val j = BgJobs.find(r.id)
             if (r.subs <= 0 && r.coverSec <= 0.0 && j == null) continue
+            if (Protected.hide(r.title.ifBlank { Recents.titleOf(r.id) }, r.url, r.uri)) continue   // (v2118) محتوى محمي
             seen.add(r.id)
             out.add(Item(r.id, r.title.ifBlank { Recents.titleOf(r.id) }, r.uri, r.url, r.durSec, r.subs, r.coverSec, r.ts, meta(c, r.id), j))
         }
