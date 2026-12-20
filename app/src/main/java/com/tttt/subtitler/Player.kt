@@ -6619,6 +6619,7 @@ open class PlayerActivity : Activity(), Host {
         try {
             val wantLand: Boolean? = when {
                 intent.getBooleanExtra("pip", false) -> null
+                intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this) -> null   // (v2107) صفحة الفيديو بتفتح بورتريه دايمًا — التكبير من الدوك كان بيلفّها لاندسكيب (شاشة كاملة) لو الفيديو عريض
                 intent.getBooleanExtra("handoff", false) -> YtHandoff.peek()?.videoSize?.let { vs -> if (vs.width > 0 && vs.height > 0) vs.width * vs.pixelWidthHeightRatio >= vs.height else null }
                 localShapeIsLand() != null -> localShapeIsLand()
                 intent.getBooleanExtra("landscape", false) -> true

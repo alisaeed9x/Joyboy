@@ -295,7 +295,13 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             val lab = ui.text(if (lite && idx == 0) "محلي" else if (!lite && idx == 0) "ميديا" else d.second, 11f, th.muted, true).apply {
                 gravity = Gravity.CENTER; maxLines = 1; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
             }
-            val cell = LinearLayout(act).apply {
+            val cell = (if (idx == 2) object : LinearLayout(act) {   // (v2107) دوسة 5 ثواني على «المتصفح» = استرجاع آخر جلسة قبل الأحمر
+                override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+                    try { VaultHold.watch(this, ev, act) } catch (_: Throwable) {}
+                    if (VaultHold.swallowUp(ev)) ev.action = android.view.MotionEvent.ACTION_CANCEL
+                    return super.dispatchTouchEvent(ev)
+                }
+            } else LinearLayout(act)).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, ui.dp(3), 0, ui.dp(2))
                 val bdg = android.widget.TextView(act).apply {
                     textSize = 8.5f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; includeFontPadding = false

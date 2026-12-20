@@ -653,7 +653,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             e.id.contains("punct") || e.id == "lid-model" -> 2
             else -> 3
         }
-        val tools = ModelDl.all().filter { isToolEntry(it) }
+        val tools = ModelDl.all().filter { isToolEntry(it) && !isMlkit(it) }
         for (b in 0..3) {
             val es = tools.filter { bucket(it) == b && it.id !in attn }
             if (es.isEmpty()) continue
@@ -662,6 +662,42 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
                 addRows(body, es.sortedBy { it.approxMb }) { e -> e.tint.let { if (it != 0) it else JT.CREAM.toInt() } }
             }, lp(-1, -2, 10))
         }
+        mlkitGroup(col)
+    }
+
+    /** (v2107) ترجمة أوفلاين ML Kit: بيظهر 3 لغات بس (عربي · إنجليزي · ياباني) + اللي نزّلته أو بيتنزّل — الباقي (59 لغة) بمربع بحث */
+    private fun mlkitGroup(col: LinearLayout) {
+        val ml = ModelDl.all().filter { isMlkit(it) }
+        if (ml.isEmpty()) return
+        val order = { e: ModelDl.Entry -> MlKitTr.LANGS.indexOfFirst { it.first == MlKitTr.langOf(e.id) }.let { if (it < 0) 999 else it } }
+        val summ = { if (ml.any { ModelDl.state(it.id).running }) ("بينزّل الآن" to th.text) else { val n = ml.count { eReady(it) }; ("منزّل " + n + " من " + ml.size) to (if (n > 0) th.success else th.muted) } }
+        col.addView(groupCard("t:ml", "🌍 ترجمة أوفلاين (ML Kit)", summ) { body ->
+            val box = ui.input("🔎 دوّر على لغة (فرنسي · French · fr …)", "")
+            val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+            val hint = ui.text("", 10.5f, th.muted, false)
+            fun fill(q: String) {
+                list.removeAllViews()
+                val qq = q.trim().lowercase()
+                val shown = if (qq.isEmpty()) ml.filter { MlKitTr.langOf(it.id) in MlKitTr.TOP || eReady(it) || ModelDl.state(it.id).running }
+                else ml.filter { val c = MlKitTr.langOf(it.id); c.lowercase() == qq || c.lowercase().startsWith(qq) || MlKitTr.langName(c).contains(qq) || java.util.Locale(c).getDisplayLanguage(java.util.Locale.ENGLISH).lowercase().contains(qq) || java.util.Locale(c).getDisplayLanguage(java.util.Locale("ar")).contains(qq) }
+                hint.text = if (qq.isEmpty()) "ظاهر: عربي · إنجليزي · ياباني + اللي نزّلته. باقي اللغات (" + (ml.size - MlKitTr.TOP.size) + ") اكتب اسمها فوق." else if (shown.isEmpty()) "مفيش لغة بالاسم ده" else shown.size.toString() + " لغة"
+                addRows(list, shown.sortedBy { order(it) }) { e -> e.tint.let { if (it != 0) it else JT.CREAM.toInt() } }
+            }
+            var pending: Runnable? = null
+            box.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    pending?.let { box.removeCallbacks(it) }
+                    val r = Runnable { try { fill(s?.toString().orEmpty()) } catch (_: Throwable) {} }
+                    pending = r; box.postDelayed(r, 250L)
+                }
+            })
+            body.addView(box, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(10), ui.dp(8), ui.dp(10), 0) })
+            body.addView(hint, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(4)) })
+            body.addView(list, lp(-1, -2))
+            fill("")
+        }, lp(-1, -2, 10))
     }
 
     private fun enginesBody(col: LinearLayout, attn: Set<String>) {

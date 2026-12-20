@@ -11,12 +11,20 @@ object MlKitTr {
     private const val CFG_PACK = "mlkit.pack."      // + lang = "1" لما التنزيل ينجح
     private const val MB_PER_PACK = 30              // رقم جوجل الرسمي: «Language models are around 30MB»
 
-    /** اللغات المعروضة في المركز: عربي/إنجليزي الأول (طلب علي)، والباقي من «لغة تانية» */
+    /** كل لغات ML Kit للترجمة (59): أهم 3 الأول (عربي · إنجليزي · ياباني) والباقي بيظهر في المركز بالبحث بس */
+    val TOP = listOf("ar", "en", "ja")
     val LANGS = listOf(
-        "ar" to "العربي", "en" to "الإنجليزي",
-        "ja" to "الياباني", "ko" to "الكوري", "zh" to "الصيني",
-        "fr" to "الفرنسي", "de" to "الألماني", "es" to "الإسباني",
+        "ar" to "العربي", "en" to "الإنجليزي", "ja" to "الياباني",
+        "ko" to "الكوري", "zh" to "الصيني", "fr" to "الفرنسي", "de" to "الألماني", "es" to "الإسباني",
         "tr" to "التركي", "ru" to "الروسي", "it" to "الإيطالي", "pt" to "البرتغالي", "hi" to "الهندي", "id" to "الإندونيسي",
+        "af" to "الأفريقانية", "sq" to "الألباني", "be" to "البيلاروسي", "bg" to "البلغاري", "bn" to "البنغالي", "ca" to "الكتالاني",
+        "hr" to "الكرواتي", "cs" to "التشيكي", "da" to "الدنماركي", "nl" to "الهولندي", "eo" to "الإسبرانتو", "et" to "الإستوني",
+        "fi" to "الفنلندي", "gl" to "الجاليكي", "ka" to "الجورجي", "el" to "اليوناني", "gu" to "الغوجاراتي", "ht" to "الكريولية الهايتية",
+        "he" to "العبري", "hu" to "المجري", "is" to "الأيسلندي", "ga" to "الأيرلندي", "kn" to "الكانادا", "lt" to "الليتواني",
+        "lv" to "اللاتفي", "mk" to "المقدوني", "mr" to "الماراثي", "ms" to "الماليزي", "mt" to "المالطي", "no" to "النرويجي",
+        "fa" to "الفارسي", "pl" to "البولندي", "ro" to "الروماني", "sk" to "السلوفاكي", "sl" to "السلوفيني", "sv" to "السويدي",
+        "sw" to "السواحيلي", "tl" to "التاغالوغ", "ta" to "التاميلي", "te" to "التيلوغو", "th" to "التايلاندي", "uk" to "الأوكراني",
+        "ur" to "الأردي", "vi" to "الفيتنامي", "cy" to "الويلزي",
     )
     fun langName(code: String): String = LANGS.firstOrNull { it.first == code }?.second ?: code
     fun langOf(entryId: String): String = entryId.removePrefix(ENTRY_PREFIX)

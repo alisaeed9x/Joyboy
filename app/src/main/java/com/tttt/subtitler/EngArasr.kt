@@ -17,8 +17,8 @@ object ArLib {
 
 /**
  * (v2103) 🎙 محرك التفريغ العربي بلهجات على الجهاز (sherpa-onnx): موديلين اختياريين بيتنزّلوا من مركز الموديلات زي باقي الإضافات —
- * ① Drone Transcripter 4 Mini (مصري، سريع) ② Whisper-small dialectal v2 (13 لهجة، أبطأ). الـAPK مابيزيدش: الجسر الأصلي الصغير موجود أصلًا،
- * والمكتبات والموديلات بتتنزّل اختياري. من غير مفاتيح ولا نت. مفاتيحه e.arasr.*. ما اتجرّبش على جهاز.
+ * Drone Transcripter 4 Mini (مصري، سريع) (Whisper-small اتشال في v2107). الـAPK مابيزيدش: الجسر الأصلي الصغير موجود أصلًا،
+ * والمكتبات والموديل بيتنزّلوا اختياري. من غير مفاتيح ولا نت. مفاتيحه e.arasr.*. ما اتجرّبش على جهاز.
  */
 object ArasrPlug : EnginePlug {
     override val id = "arasr"
@@ -44,42 +44,30 @@ object ArasrPlug : EnginePlug {
 
     const val LIBS_ID = "arasr-libs"
     const val DRONE_ID = "arasr-drone"
-    const val WHISPER_ID = "arasr-whisper"
     const val VAD_ID = "arasr-vad"
     const val VAD_FILE = "silero_vad.onnx"
     const val TOKENS_FILE = "tokens.txt"
     private const val LIBS_URL = "https://github.com/alisaeed9x/Joyboy/releases/download/plugins-v1/"
     private const val DRONE_URL = "https://huggingface.co/AbdelrhmanX2/drone-transcripter-4-mini/resolve/main/onnx/"
-    private const val WHISPER_URL = "https://huggingface.co/pantinor/sherpa-whisper-small-arabic-dialectal-v2/resolve/main/"
     private const val VAD_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
     const val DRONE_LICENSE = "CC-BY-4.0 — Drone Academy (AbdelrhmanX2/drone-transcripter-4-mini)، متعدّل من NVIDIA FastConformer Arabic (CC-BY-4.0)"
-    const val WHISPER_LICENSE = "Apache-2.0 — OpenAI Whisper small، فاين-تيون oddadmix (whisper-small-arabic-dialectal-v2)، تحويل sherpa-onnx بواسطة pantinor"
     const val LIBS_LICENSE = "Apache-2.0 (sherpa-onnx / onnxruntime) — حر"
 
-    /** اختيار الموديل: 0 = Drone (مصري، سريع) · 1 = Whisper-small dialectal (13 لهجة) */
-    fun modelPick(): Int = cfg.int("model", 0).coerceIn(0, 1)
-    private fun pickId(): String = if (modelPick() == 1) WHISPER_ID else DRONE_ID
+    private fun pickId(): String = DRONE_ID
 
     fun libsDir(): File? = ModelDl.byId(LIBS_ID)?.let { ModelDl.ready(it) }
     fun modelDir(): File? = ModelDl.byId(pickId())?.let { ModelDl.ready(it) }
     fun vadFile(): File? = ModelDl.byId(VAD_ID)?.let { ModelDl.ready(it) }?.let { File(it, VAD_FILE) }
 
     override fun modelMissing(): Boolean = available() && (libsDir() == null || modelDir() == null)
-    override fun modelName(): String = if (modelPick() == 1) "Whisper-small لهجات (~376MB + مكتبات ~27MB)" else "Drone Transcripter 4 Mini مصري (~120MB + مكتبات ~27MB)"
+    override fun modelName(): String = "Drone Transcripter 4 Mini مصري (~120MB + مكتبات ~27MB)"
     override fun localModelItems(): List<Pair<String, Boolean>> = listOf(
         "🇪🇬 Drone مصري سريع (~120MB)" to (ModelDl.isReady(DRONE_ID)),
-        "🌍 Whisper-small لهجات (~376MB)" to (ModelDl.isReady(WHISPER_ID)),
         "⚙ مكتبات التشغيل (" + (if (deviceAbi() == "arm64-v8a") "~27" else "~19") + "MB)" to (libsDir() != null))
     override fun needModel(act: android.app.Activity): Boolean {
         if (!modelMissing()) return false
         return KitModelAsk.ask(act, "تفريغ عربي (لهجات)", listOf(LIBS_ID, pickId()).filter { !ModelDl.isReady(it) })
     }
-
-    override val choices = listOf(
-        EngineChoice("model", "🎙 الموديل", "Drone: مصري وسريع (حوالي 115 مليون بارامتر) — ممتاز على المحاضرات والكلام الواضح",
-            "Whisper-small لهجات: 13 لهجة عربية بس أبطأ وأتقل — الموديل اللي مش منزّل بتنزّله من «المزيد ← مركز الموديلات»", 0,
-            listOf("Drone — مصري سريع", "Whisper-small — كل اللهجات"), listOf("Drone", "Whisper"),
-            listOf("🎙 الموديل: Drone — مصري سريع", "🎙 الموديل: Whisper-small — كل اللهجات")))
 
     override fun settingsSection(act: android.app.Activity, ui: Ui, th: Theme): EngineSettingsUi =
         KitLocalSettings(act, ui, th, this, "🎙 تفريغ عربي (لهجات)", "تفريغ على الجهاز للعربي بلهجاته من غير نت ولا مفاتيح. الموديلات والمكتبات بتتنزّل اختياري من مركز الموديلات فحجم البرنامج نفسه مايزيدش. Drone بيطلّع النص من غير علامات ترقيم.")
@@ -88,7 +76,7 @@ object ArasrPlug : EnginePlug {
         val abi = deviceAbi() ?: return
         try {
             val libsMb = if (abi == "arm64-v8a") 27 else 19
-            val secD = "تفريغ على الجهاز للعربي بلهجاته — Drone (مصري سريع) أو Whisper-small (كل اللهجات)"
+            val secD = "تفريغ على الجهاز للعربي — Drone (مصري سريع)"
             val sec = "🇪🇬 تفريغ عربي (لهجات)"
             val g = "🎙 تفريغ عربي (لهجات — على الجهاز)"
             ModelDl.register(listOf(
@@ -106,13 +94,6 @@ object ArasrPlug : EnginePlug {
                         ModelDl.Part(DRONE_URL + "joiner.int8.onnx", "joiner.int8.onnx", 100_000L),
                         ModelDl.Part(DRONE_URL + "tokens.txt", TOKENS_FILE, 5_000L)),
                     41, color, "", true, sec, secD, langs = "ar", stage = "asr"),
-                ModelDl.Entry(WHISPER_ID, g, "🌍 Whisper-small لهجات عربية (13 لهجة)", 376,
-                    "Whisper-small متدرّب على 13 لهجة عربية — أبطأ وأتقل من Drone بس بيغطي اللهجات التانية", WHISPER_LICENSE, "arasr-whisper",
-                    listOf(
-                        ModelDl.Part(WHISPER_URL + "encoder.int8.onnx", "encoder.int8.onnx", 50_000_000L),
-                        ModelDl.Part(WHISPER_URL + "decoder.int8.onnx", "decoder.int8.onnx", 100_000_000L),
-                        ModelDl.Part(WHISPER_URL + "tokens.txt", TOKENS_FILE, 100_000L)),
-                    41, color, "", false, sec, secD, langs = "ar", stage = "asr"),
                 ModelDl.Entry(VAD_ID, g, "🔇 كاشف الصمت (VAD)", 3,
                     "ملف صغير بيقطّع الكلام عن الصمت والموسيقى — أسرع وأدق. بيتنزّل لوحده", "MIT (Silero) — حر", "arasr-vad",
                     listOf(ModelDl.Part(VAD_URL, VAD_FILE, 500_000L)),
@@ -157,14 +138,12 @@ class ArasrEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host
             ModelDl.byId(ArasrPlug.VAD_ID)?.let { if (!ModelDl.state(it.id).running) ModelDl.start(it) }
             vadPath = ArasrPlug.vadFile()?.path ?: ""
         }
-        val whisper = ArasrPlug.modelPick() == 1
         val thr = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 4)
-        val nm = if (whisper) "Whisper-small" else "Drone"
+        val nm = "Drone"
         val t0 = System.currentTimeMillis()
         log("🎙 بدأ التفريغ ($nm): " + "%.0f".format(durSec) + "ث صوت · " + thr + " خيوط")
         val tok = File(mdir, ArasrPlug.TOKENS_FILE).path
-        val c = if (whisper) ctx(libs.path, 2, File(mdir, "encoder.int8.onnx").path, File(mdir, "decoder.int8.onnx").path, "", tok, vadPath, thr)
-                else ctx(libs.path, 1, File(mdir, "encoder.int8.onnx").path, File(mdir, "decoder.int8.onnx").path, File(mdir, "joiner.int8.onnx").path, tok, vadPath, thr)
+        val c = ctx(libs.path, 1, File(mdir, "encoder.int8.onnx").path, File(mdir, "decoder.int8.onnx").path, File(mdir, "joiner.int8.onnx").path, tok, vadPath, thr)
         val hb = java.util.concurrent.atomic.AtomicBoolean(false)
         Thread { try { while (!hb.get()) { Thread.sleep(20_000L); if (hb.get()) break; log("🎙 لسه بيفرّغ · تقدم " + ArLib.nProgress() + "٪") } } catch (_: Throwable) {} }.apply { isDaemon = true; start() }
         val raw = try { ArLib.nRun(c, pcm) } finally { hb.set(true) }

@@ -514,7 +514,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             val minBytes = com.jhaiian.clint.mediacapture.mediaCaptureMinBytes(com.jhaiian.clint.mediacapture.readMediaCaptureSizeFilter(prefs), prefs)
             return com.jhaiian.clint.mediacapture.visibleVideoCount(com.jhaiian.clint.mediacapture.MediaCaptureStore.observe(id).value, minBytes)
         }
-        override fun openCapture() { if (this@MainActivity.vaultTap()) return; this@MainActivity.mountMediaCaptureDialog() }   // (v2105)
+        override fun openCapture() { this@MainActivity.mountMediaCaptureDialog() }
         override fun panic() { this@MainActivity.panicSession() }
         override fun back() { this@MainActivity.navGoBack() }
         override fun forward() { this@MainActivity.navGoForward() }
