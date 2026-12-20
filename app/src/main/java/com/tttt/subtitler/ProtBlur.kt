@@ -28,6 +28,9 @@ object ProtBlur {
         try { if (Build.VERSION.SDK_INT >= 31) iv.setRenderEffect(RenderEffect.createBlurEffect(30f, 30f, Shader.TileMode.CLAMP)) } catch (_: Throwable) {}
     }
 
+    /** بيشيل البلور (الصفوف بتتعاد استخدامها: لازم عنصر عادي مايرثش بلور عنصر محمي) */
+    fun clear(iv: ImageView) { try { if (Build.VERSION.SDK_INT >= 31) iv.setRenderEffect(null) } catch (_: Throwable) {} }
+
     /** البديل للأقدم: موزاييك (الصورة بتتصغّر لـ10 بكسل عرض وبتتكبّر من غير تنعيم). null لو الصورة مش مناسبة */
     fun mosaic(b: Bitmap): Bitmap? = try {
         val w = 10; val h = (b.height * (w.toFloat() / b.width.coerceAtLeast(1))).toInt().coerceAtLeast(2)

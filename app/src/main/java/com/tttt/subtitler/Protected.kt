@@ -132,12 +132,17 @@ object Protected {
     fun checkLocal(v: VideoItem): Boolean = try { manual(v.videoId) ?: (textHit(v.name) || ProtImage.hit(v.videoId)) } catch (_: Throwable) { false }
 
     /** بيشيل المحمي من قايمة الفحص، ولو النقل مسموح (إعداد + إذن «كل الملفات») بيبعته للفولدر الآمن في الخلفية */
+    /** (v2121) المحمي اللي فضل على الجهاز (من غير نقل) — المكتبة بتعرضه مطموس بالرقم السري (ProtBlur). فاضية لو النقل شغّال */
+    @Volatile var lastHits: List<VideoItem> = emptyList()
+
     fun filterLocal(ctx: Context, list: List<VideoItem>): List<VideoItem> {
-        if (!on()) return list
+        if (!on()) { lastHits = emptyList(); return list }
         val hit = ArrayList<VideoItem>()
         val keep = ArrayList<VideoItem>(list.size)
         for (v in list) if (checkLocal(v)) hit.add(v) else keep.add(v)
-        if (hit.isNotEmpty() && moveOn() && SafeFolder.canMove()) SafeFolder.enqueue(ctx, hit)
+        val moving = hit.isNotEmpty() && moveOn() && SafeFolder.canMove()
+        if (moving) SafeFolder.enqueue(ctx, hit)
+        lastHits = if (moving) emptyList() else hit
         return keep
     }
 }

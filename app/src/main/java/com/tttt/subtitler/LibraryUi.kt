@@ -309,6 +309,9 @@ class LibraryUi(
     }
     private fun saveHidden() { try { hiddenFile.writeText(hidden.joinToString("\n")) } catch (_: Exception) {} }
     private fun isHidden(v: VideoItem) = v.videoId in hidden
+    /** (v2121) المحمي اللي فضل على الجهاز: بيظهر آخر القايمة مطموس وبيتفتح بالرقم السري (مش داخل البحث ولا المجموعات الذكية) */
+    private fun protRows(): List<VideoItem> = if (audio) emptyList() else try { if (ProtBlur.on()) Protected.lastHits else emptyList() } catch (_: Throwable) { emptyList() }
+    private fun isProtV(v: VideoItem): Boolean = try { val h = Protected.lastHits; h.isNotEmpty() && ProtBlur.on() && h.any { it.videoId == v.videoId } } catch (_: Throwable) { false }
     private fun visible(): List<VideoItem> = all.filter { !isHidden(it) }
     /** فتح المجلد المخفي بيعدّي على البوابة دي (المرحلة 3 هتحط فيها النمط/البصمة) */
     var gate: (open: () -> Unit) -> Unit = { it() }
@@ -1000,14 +1003,14 @@ class LibraryUi(
             titleTv.text = (if (folder.icon.isNotEmpty()) folder.icon + " " else "📂 ") + folder.name; subTv.text = "${folder.videos.size} $noun · ${VideoLib.fmtSize(folder.totalSize)}"; backV.visibility = View.VISIBLE
         } else if (dist() == "flat") {
             val head0: List<Any> = if (audio) emptyList() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())
-            rows = head0 + VideoLib.sortVideos(src, sort)
+            rows = head0 + VideoLib.sortVideos(src, sort) + protRows()
             titleTv.text = if (audio) "🗂 كل الأغاني" else "🗂 كل الفيديوهات"; subTv.text = "${src.size} $noun · ${VideoLib.fmtSize(src.sumOf { it.size })}"; backV.visibility = View.GONE
         } else {
             // (v432) التوزيع الذكي: المسلسلات/الفنانين المجمّعين الأول (مرتّبين لوحدهم) وبعدهم الفولدرات العادية — مش مخلوطين بالأبجدية
             val smart = dist() == "smart"
             val (grp, plain) = if (smart) folders.partition { it.virtual } else Pair(emptyList<FolderItem>(), folders)
             val ordered = VideoLib.sortFolders(grp, sort) + VideoLib.sortFolders(plain, sort)
-            rows = (if (audio) emptyList<Any>() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + ordered
+            rows = (if (audio) emptyList<Any>() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + ordered + protRows()
             titleTv.text = if (audio) "🎵 الموسيقى" else "📁 الفيديوهات"
             subTv.text = if (smart && grp.isNotEmpty()) "${grp.size} ${if (audio) "فنان" else "مسلسل"} · ${plain.size} مجلد · ${src.size} $noun" else "${folders.size} مجلد · ${src.size} $noun"
             backV.visibility = View.GONE
@@ -1358,6 +1361,13 @@ class LibraryUi(
         c.dots.setOnClickListener { x -> videoMenu(x, vi, false) }
         c.root.setOnLongClickListener { cc -> cc.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); if (sel.isNotEmpty()) toggleSel(vi.videoId) else videoMenu(c.dots, vi, true); true }
         c.root.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); playGo(vi) } } }   // (v1486)
+        if (isProtV(vi)) {   // (v2121) محمي: مطموس + رقم سري قبل أي فتح أو قايمة
+            c.title.text = ProtBlur.LABEL; c.sub.text = ""
+            if (ProtBlur.canBlur) ProtBlur.obscure(c.iv) else { c.iv.tag = "prot"; c.iv.setImageDrawable(null); backend.peekThumb(vi)?.let { b -> ProtBlur.mosaic(b)?.let { m -> c.iv.setImageBitmap(m) } } }
+            c.dots.setOnClickListener { x -> ProtBlur.gate(act) { videoMenu(x, vi, false) } }
+            c.root.setOnLongClickListener { _ -> if (sel.isNotEmpty()) toggleSel(vi.videoId) else ProtBlur.gate(act) { videoMenu(c.dots, vi, true) }; true }
+            c.root.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else ProtBlur.gate(act) { markPlayed(vi); playGo(vi) } }
+        } else ProtBlur.clear(c.iv)
     }
 
     private fun bindGridWeb(c: GC, w: WebVid) {
@@ -1704,6 +1714,13 @@ class LibraryUi(
             else backend.thumb(act, vi, audio) { b -> if (b != null && h.iv.tag == vi.uri) h.iv.setImageBitmap(b) }
         }
         h.card.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else { TvDl.tvItemChoice(act, vi.title.ifBlank { vi.name }, vi.uri) { markPlayed(vi); playGo(vi) } } }   // (v1486)
+        if (isProtV(vi)) {   // (v2121) محمي: مطموس + رقم سري قبل أي فتح أو قايمة
+            h.title.text = ProtBlur.LABEL; h.meta.text = ""
+            if (ProtBlur.canBlur) ProtBlur.obscure(h.iv) else { h.iv.tag = "prot"; h.iv.setImageDrawable(null); backend.peekThumb(vi)?.let { b -> ProtBlur.mosaic(b)?.let { m -> h.iv.setImageBitmap(m) } } }
+            h.dots.setOnClickListener { x -> ProtBlur.gate(act) { videoMenu(x, vi, false) } }
+            h.card.setOnLongClickListener { _ -> if (sel.isNotEmpty()) toggleSel(vi.videoId) else ProtBlur.gate(act) { videoMenu(h.dots, vi, true) }; true }
+            h.card.setOnClickListener { if (sel.isNotEmpty()) toggleSel(vi.videoId) else ProtBlur.gate(act) { markPlayed(vi); playGo(vi) } }
+        } else ProtBlur.clear(h.iv)
     }
 
     // ===== صف فيديو مصطاد (بإطار لافندر) =====
