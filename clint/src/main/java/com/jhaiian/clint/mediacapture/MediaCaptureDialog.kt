@@ -241,7 +241,7 @@ fun MediaCaptureDialog(
                     val cards0 = buildVideoCards(videoOptions, detectedItems)
                     // (v2111) الترتيب الافتراضي: الفيديو الكبير الأول (مش اللي اتلقط أول) — باقي أنواع الترتيب زي ما هي
                     val cards = if (sortMode == MediaCaptureSort.QUALITY) {
-                        cards0.sortedWith(compareByDescending<MediaVideoCardData> { cardWeight(it) }.thenByDescending { cardDuration(it) })
+                        cards0.sortedWith(compareByDescending<MediaVideoCardData> { cardWeight(it) }.thenByDescending { cardSortDuration(it) })
                     } else cards0
                     if (cards.isNotEmpty()) {
                         items(cards, key = { "card_" + it.key }) { card ->

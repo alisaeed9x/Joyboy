@@ -106,7 +106,7 @@ internal fun cardWeight(c: MediaVideoCardData): Long = c.options.maxOfOrNull { o
     }
 } ?: 0L
 
-internal fun cardDuration(c: MediaVideoCardData): Double = c.options.maxOfOrNull { it.video.durationSeconds ?: 0.0 } ?: 0.0
+internal fun cardSortDuration(c: MediaVideoCardData): Double = c.options.maxOfOrNull { it.video.durationSeconds ?: 0.0 } ?: 0.0
 
 internal fun buildVideoCards(options: List<MediaCaptureOption>, detected: List<DetectedMedia>): List<MediaVideoCardData> {
     val order = detected.filter { it.kind == MediaKind.VIDEO }.map { videoKey(it) }.distinct()
