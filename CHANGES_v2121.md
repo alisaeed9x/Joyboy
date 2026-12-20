@@ -14,7 +14,7 @@
 
 ## ⚠️ خد بالك
 - **Falconsai (50 ميجا) ما اتعملش:** مفيش وصول لموقع الموديل من بيئة الشغل، ومحتاج runtime نيتف كمان (ممنوع من غير موافقتك).
-- يوتيوب مابيتفحصش بالصورة (لقطته على النت)؛ الاسم والدومين بس.
+- يوتيوب بيتفحص بالصورة كمان، لكن على واي فاي أو نت غير محدود بس.
 - لقطة الويب لازم تكون اتحفظت قبل كده (بتتحفظ لما تفتح الفيديو في المشغّل).
 - البلور في مكتبة الفيديوهات المحلية والتلفزيون ما اتعملش: المحلي المخالف بيتنقل للفولدر الآمن أو بيتخبّى.
 
@@ -26,27 +26,3 @@
 - `Settings.kt`: `prot_blur`. `kt_manifest.txt`: `ProtBlur.kt`.
 - الأحمر (docs/PANIC_RULES.md): مفيش أثر جديد (الحكم هاشات في `prot_img` زي ما هو).
 </details>
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-✏️ عدّل:   AI_GUIDE.md
-➕ أضاف:  CHANGES_v2121.md
-✏️ عدّل:   JOYBOY_PROTECTED_CONTENT_PLAN.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/kt_manifest.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/AllRail.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LibraryUi.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogArchive.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogArchiveUi.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PanicVault.kt
-➕ أضاف:  app/src/main/java/com/tttt/subtitler/ProtBlur.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ProtImage.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Recents.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Settings.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLib.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLibUi.kt
-✏️ عدّل:   docs/PANIC_RULES.md
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v2120-run562` (للرجوع: Actions ← Rollback)

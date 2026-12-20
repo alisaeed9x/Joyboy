@@ -52,7 +52,7 @@ object ProtImage {
         try { val e = sp()?.edit() ?: return; for (k in keys) if (k.isNotBlank()) e.putInt(Protected.hk(k), v); e.apply() } catch (_: Throwable) {}
     }
 
-    private class Job(val keys: List<String>, val item: VideoItem?, val uri: String, val file: File? = null)   // (v2121) file = ثامبنيل محفوظة لفيديو ويب
+    private class Job(val keys: List<String>, val item: VideoItem?, val uri: String, val file: File? = null, val remote: String = "")   // (v2121) file = ثامبنيل محفوظة لفيديو ويب
 
     /** بيتنده بعد فحص المكتبة: يفحص اللي لسه ماتحكمش عليه (بحد أقصى لكل دورة) في خيط خلفي */
     fun kick(ctx: Context, local: List<VideoItem>) {
@@ -69,6 +69,11 @@ object ProtImage {
                 for (r in Recents.load(a) ?: emptyList()) {
                     if (jobs.size >= MAX_PASS) break
                     val u = r.uri
+                    val yid = Recents.ytIdOf(r)
+                    if (yid != null) {   // (v2121) يوتيوب: بنفحص الثامبنيل من النت (على واي فاي/غير محدود بس)
+                        if (okNet(a) && verdict(r.id) < 0 && Protected.manual(r.id) == null) jobs.add(Job(listOf(r.id), null, "", null, LinkThumb.ytThumb(yid)))
+                        continue
+                    }
                     if (u.isBlank() && Recents.ytIdOf(r) == null) {   // (v2121) فيديو ويب من المتصفح: بنفحص لقطته المحفوظة (لو اتحفظت)
                         val f = LinkThumb.fileFor(a, r.id)
                         val ks = listOf(r.id, r.url).filter { it.isNotBlank() }
@@ -104,7 +109,7 @@ object ProtImage {
         val hits = ArrayList<VideoItem>()
         for (j in jobs) {
             if (!on()) break
-            val bmp = try { if (j.file != null) android.graphics.BitmapFactory.decodeFile(j.file.path) else if (j.item != null) Thumbs.frame(ctx, j.item) else frameOfUri(ctx, j.uri) } catch (_: Throwable) { null }
+            val bmp = try { if (j.remote.isNotEmpty()) fetch(j.remote) else if (j.file != null) android.graphics.BitmapFactory.decodeFile(j.file.path) else if (j.item != null) Thumbs.frame(ctx, j.item) else frameOfUri(ctx, j.uri) } catch (_: Throwable) { null }
             if (bmp == null) { put(j.keys, 2); continue }
             val bad = try { classify(net, bmp) } catch (t: Throwable) { LogStore.err("ProtImage:run", t); null }
             if (bad == null) continue
@@ -114,6 +119,17 @@ object ProtImage {
         }
         if (hits.isNotEmpty() && Protected.moveOn() && SafeFolder.canMove()) try { SafeFolder.enqueue(ctx, hits) } catch (t: Throwable) { LogStore.err("ProtImage:move", t) }
     }
+
+    private fun okNet(c: Context): Boolean = try {
+        val cm = c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        cm.activeNetworkInfo?.isConnected == true && !cm.isActiveNetworkMetered
+    } catch (_: Throwable) { false }
+
+    private fun fetch(u: String): Bitmap? = try {
+        val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 6000; c.readTimeout = 6000
+        try { c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) } } finally { c.disconnect() }
+    } catch (_: Throwable) { null }
 
     private fun thr(k: String, d: Float): Float = try { Cfg.str(k, d.toString()).trim().toFloatOrNull()?.coerceIn(0.05f, 1f) ?: d } catch (_: Throwable) { d }
 
