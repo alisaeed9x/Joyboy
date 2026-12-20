@@ -7567,13 +7567,19 @@ open class PlayerActivity : Activity(), Host {
                 val barH = fsBar.height; val frameH = chromeFrame.height
                 if (railH > 0 && barH > 0 && frameH > 0) {
                     // المساحة المتاحة فوق الشريط = ارتفاع الإطار − الشريط. الريل لازم يقعد فوق الشريط بفاصل 8dp وميطلعش بره الإطار.
-                    val fits = (frameH - barH - ui.dp(JT.S2)) >= (railH + ui.dp(JT.S2))
-                    if (fits) {
-                        val want = barH + ui.dp(JT.S2)
+                    // (v2112) لو الشبكة 2×2 مش داخلة: بنصغّرها (حد أدنى 0.72) بدل ما نخبّيها خالص؛ لو برضو مش داخلة بنخبّيها ونسجّل السبب في اللوج
+                    val gap = ui.dp(JT.S2)
+                    val fits = (frameH - barH - gap) >= (railH + gap)
+                    val sc = if (fits) 1f else ((frameH - barH - gap - gap).toFloat() / railH).coerceAtMost(1f)
+                    if (fits || sc >= 0.72f) {
+                        val want = barH + gap
                         if (railCol.visibility != View.VISIBLE) railCol.visibility = View.VISIBLE
+                        railCol.pivotX = 0f; railCol.pivotY = railH.toFloat()
+                        if (railCol.scaleX != sc) { railCol.scaleX = sc; railCol.scaleY = sc }
                         if (lp.bottomMargin != want) { lp.bottomMargin = want; railCol.layoutParams = lp }
                     } else if (railCol.visibility == View.VISIBLE) {
-                        railCol.visibility = View.GONE   // إطار قصير أوي (عرضي على شاشة صغيرة): إخفاء أحسن من تقاطع أو خروج بره الشاشة
+                        railCol.visibility = View.GONE   // إطار قصير أوي: إخفاء أحسن من تقاطع أو خروج بره الشاشة
+                        try { LogStore.add("👀 أزرار «شاهد أيضاً/اشتراكاتك» اتخبّت: مفيش مكان (إطار=$frameH شريط=$barH ريل=$railH)") } catch (_: Throwable) {}
                     }
                 }
             }
