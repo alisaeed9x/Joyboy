@@ -871,8 +871,7 @@ text_hex: لون النص hex | opacity_pct: شفافية الخلفية 0-100 |
     /** (v1878 — سبيك علي) تتبّع الوضع البصري في لوج المشغّل تحت نفس إعداد «open_trace» — خطوات: تجميع · حجم الباتش · الطلب · الرد · مكان الترجمة */
     private fun trace(step: String, detail: String) {
         try {
-            if (!PlayerActivity.OpenTrace.on) PlayerActivity.OpenTrace.on = Cfg.bool("open_trace", false)
-            PlayerActivity.OpenTrace.mark("بصري/" + step + " " + detail)
+            PlayerHub.traceMark("بصري/" + step + " " + detail)
         } catch (_: Throwable) {}
     }
 

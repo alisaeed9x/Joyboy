@@ -9,13 +9,14 @@ import java.util.concurrent.ConcurrentHashMap
  * على التلفزيون بس؛ على الموبايل والمتحكم البعيد ملوش أثر. ما اتجرّبش على جهاز.
  */
 object TvFreeze {
-    private val rows = ConcurrentHashMap<PlayerActivity, LongArray>()   // [آخر موضع, آخر تغيير, آخر سيك]
+    private class Row(val pl: () -> PlaybackBackend, val r: LongArray)   // r = [آخر موضع, آخر تغيير, آخر سيك]
+    private val rows = ConcurrentHashMap<android.app.Activity, Row>()
     @Volatile private var started = false
 
-    fun watch(a: PlayerActivity) {
+    fun watch(a: android.app.Activity, pl: () -> PlaybackBackend) {
         try {
             if (!DeviceUi.isTv(a)) return
-            rows[a] = longArrayOf(-1L, System.currentTimeMillis(), 0L)
+            rows[a] = Row(pl, longArrayOf(-1L, System.currentTimeMillis(), 0L))
             if (started) return
             started = true
             Thread {
@@ -24,10 +25,10 @@ object TvFreeze {
                     val now = System.currentTimeMillis()
                     val it = rows.entries.iterator()
                     while (it.hasNext()) {
-                        val e = it.next(); val a = e.key; val r = e.value
+                        val e = it.next(); val a = e.key; val r = e.value.r
                         if (a.isFinishing || a.isDestroyed) { it.remove(); continue }
                         try {
-                            val p = a.player
+                            val p = e.value.pl()
                             if (p.isRemote || !p.isPlaying || p.playbackState != Player.STATE_READY) { r[0] = -1L; r[1] = now; continue }
                             val pos = p.currentPosition
                             if (pos == r[0]) {

@@ -71,7 +71,7 @@ class JoyApp : Application() {
             h.vaultRestore = { a -> try { PanicVault.restoreAndRestart(a) } catch (e: Throwable) { LogStore.err("vault:restore", e) } }
             try { h.loadSessionAnchor(this) } catch (_: Throwable) {}   // (v2094) مرساة الجلسة بتفضل بعد إعادة تشغيل التطبيق
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
-                try { PlayerActivity.panicClose() } catch (_: Throwable) {}
+                try { PlayerHub.panicClose() } catch (_: Throwable) {}
                 val app = a.applicationContext
                 val since = h.sessionStartMs   // (v2072) الجلسة دي بس: من ساعة ما دخلت البرنامج
                 Thread {

@@ -71,7 +71,7 @@ object TvDirect {
 
     /** فيديو تاني كان شغّال: نقفله عشان الخروج من الجديد مايرجّعش للقديم */
     private fun closeOldPlayer(ctx: Context) {
-        try { (ctx as? PlayerActivity)?.let { if (!it.remote) it.finish() } } catch (_: Throwable) {}
+        try { PlayerHub.finishIfLocal(ctx) } catch (_: Throwable) {}
     }
 }
 

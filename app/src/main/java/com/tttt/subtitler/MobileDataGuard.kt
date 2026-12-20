@@ -165,7 +165,7 @@ object MobileDataGuard {
 
     // ===================== الإيقاف المؤقت والاستكمال =====================
     private fun pauseEverything() {
-        try { pausedJoy = PlayerActivity.pauseForGuard() } catch (_: Throwable) {}
+        try { pausedJoy = PlayerHub.pauseForGuard() } catch (_: Throwable) {}
         try { pausedWeb = WebMute.pauseMarked() } catch (_: Throwable) {}
         try {
             val run = TaskCenter.items.toList().filter { (it.state == 1 && !it.paused) || it.state == 0 }
@@ -178,7 +178,7 @@ object MobileDataGuard {
 
     private fun resumeEverything() {
         val a = app
-        try { if (pausedJoy) PlayerActivity.resumeForGuard() } catch (_: Throwable) {}
+        try { if (pausedJoy) PlayerHub.resumeForGuard() } catch (_: Throwable) {}
         try { if (pausedWeb) WebMute.resumeMarked() } catch (_: Throwable) {}
         try {
             pausedTasks.forEach { t -> try { if (t.state == 6 || (t.state == 1 && t.paused) || t.state == 3 || t.state == 5) TaskCenter.pause(t, false) } catch (_: Throwable) {} }

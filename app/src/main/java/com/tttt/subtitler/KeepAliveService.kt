@@ -71,10 +71,10 @@ object TvVolume {
 
 /** جسر بين الإشعار والمشغّل: الأوامر (السابق/التالي/تشغيل/سيك/ترجمة/خروج) بتروح للمشغّل الحي */
 object PlayerRemote {
-    @Volatile var act: WeakReference<PlayerActivity>? = null
+    @Volatile var act: WeakReference<android.app.Activity>? = null   // (v2125) أي مشغّل — التكلّم عن طريق PlayerHub
     fun send(cmd: String, arg: Long = 0L) {
         val a = act?.get()
-        if (a != null) a.remote(cmd, arg) else LinkSession.notifCmd(cmd, arg)
+        if (a != null) PlayerHub.sendCmd(a, cmd, arg) else LinkSession.notifCmd(cmd, arg)
     }
 }
 
@@ -134,7 +134,7 @@ class KeepAliveService : Service() {
         val s = session ?: return
         try {
             val pa = PlayerRemote.act?.get()
-            val toTv = RemoteClient.state == RemoteClient.St.CONNECTED && (if (pa != null) pa.remote else LinkSession.mirror.live)
+            val toTv = RemoteClient.state == RemoteClient.St.CONNECTED && (if (pa != null) PlayerHub.isRemoteMode(pa) else LinkSession.mirror.live)
             if (toTv) {
                 val v = TvVolume.current().coerceIn(0, 100)
                 val cur = volProv

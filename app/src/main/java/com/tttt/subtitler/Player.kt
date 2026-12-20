@@ -6645,7 +6645,7 @@ open class PlayerActivity : Activity(), Host {
             liveList.add(java.lang.ref.WeakReference(this))
         }
         UiWatchdog.start()
-        TvFreeze.watch(this)
+        TvFreeze.watch(this) { player }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Cfg.init(this); CrashLog.install(this); try { TrProfile.restore() } catch (_: Throwable) {}; refreshConf("onCreate")
         KeysSync.confChanged = { h.post { if (refreshConf("keysConf", toEngine = true)) LogStore.add("🔑 مفاتيح وصلت بالمزامنة — اتطبّقت على المحرك الشغّال") } }   // (v1603)   // (v1098) T3: الإعدادات المحفوظة بتتطبّق قبل لقطة الإعدادات

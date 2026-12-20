@@ -443,3 +443,4 @@ com/tttt/subtitler/PlyClassicPlug.kt
 com/tttt/subtitler/PlayerList.kt
 com/tttt/subtitler/PlayerRegistry.kt
 com/tttt/subtitler/PlayerLauncher.kt
+com/tttt/subtitler/PlayerHub.kt

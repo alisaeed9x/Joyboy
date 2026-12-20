@@ -55,6 +55,7 @@ grep -q 'hitsNoSwipe' "$SRC/MediaSwitch.kt" 2>/dev/null || RED=$(printf '%s\n%s\
 grep -q 'listOf<Any>(webFolder)' "$SRC/LibraryUi.kt" 2>/dev/null && RED=$(printf '%s\n%s\n' "$RED" "كارت «الفيديوهات المصطادة» رجع في صف الميديا (اتشال بطلب علي)")
 
 bash dev-tests/check_player_door.sh || RED=$(printf '%s\n%s\n' "$RED" "بوابة باب المشغّل فشلت (شوف اللي فوق)")   # (v2124)
+bash dev-tests/check_player_hub.sh || RED=$(printf '%s\n%s\n' "$RED" "بوابة PlayerHub فشلت (شوف اللي فوق)")   # (v2125)
 
 if [ -n "$RED" ]; then
   printf '%s\n' "❌ بوابة التوصيل:"

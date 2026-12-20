@@ -192,7 +192,7 @@ object TvXfer {
 
     /** الملف اللي المشغّل شغّاله دلوقتي (لو محلي) — للسماعة الخاصة */
     fun fileCur(app: Context, r: HttpReq): HttpRes {
-        val u = PlayerActivity.curUri() ?: return err(404, "nf")
+        val u = PlayerHub.curUri() ?: return err(404, "nf")
         if (u.scheme == "http" || u.scheme == "https") return err(404, "remote")
         val sz = Xfer.sizeOf(app, u)
         if (sz <= 0L) return err(404, "nf")

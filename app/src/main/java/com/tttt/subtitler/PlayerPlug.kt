@@ -12,5 +12,6 @@ interface PlayerPlug {
     val nameAr: String
     val icon: String
     val activityClass: Class<out Activity>
+    val control: PlayerControl   // (v2125 — مرحلة 2) الوصلة الحيّة: التلفزيون/Brain/الطوارئ/الحارس/الإشعار بيكلّموها عن طريق PlayerHub بس
     fun available(): Boolean = true
 }

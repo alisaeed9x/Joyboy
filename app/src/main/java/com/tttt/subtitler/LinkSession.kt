@@ -145,7 +145,7 @@ object LinkSession {
 
     private fun mirrorNotif(app: Context) {
         try {
-            if (!PlayTarget.enabled() || PlayerActivity.hasLive()) return
+            if (!PlayTarget.enabled() || PlayerHub.hasLive()) return
             val st = mirror.st
             val title = st.optString("title", "")
             if (title != notifTitle) { notifTitle = title; notifMuted = false }

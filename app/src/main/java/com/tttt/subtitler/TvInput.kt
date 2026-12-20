@@ -44,11 +44,14 @@ object TvInput {
     private var lastNeed = 0L
 
     /** إيه اللي ظاهر على التلفزيون دلوقتي — الموبايل بيغيّر لوحة الأزرار على أساسه */
-    fun context(): String = when (TvLink.topActivity()) {
-        null -> "other"
-        is PlayerActivity -> "player"
-        is TvActivity -> "home"
-        else -> "app"
+    fun context(): String {
+        val top = TvLink.topActivity()
+        return when {
+            top == null -> "other"
+            PlayerHub.isPlayer(top) -> "player"
+            top is TvActivity -> "home"
+            else -> "app"
+        }
     }
 
     // ===== الأزرار =====
@@ -88,14 +91,14 @@ object TvInput {
             "recents" -> { if (!TvAccess.global(AccessibilityService.GLOBAL_ACTION_RECENTS)) needAccess(); return }
             "ff", "rew" -> {
                 // مشغّلنا: يمين/شمال = تقديم/ترجيع 10 ثواني. غيره: زراير الميديا
-                if (a is PlayerActivity) { inject(if (k == "ff") KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT); return }
+                if (PlayerHub.isPlayer(a)) { inject(if (k == "ff") KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT); return }
                 mediaKey(code); return
             }
             "next", "prev" -> { mediaKey(code); return }
             // (v669) تشغيل / إيقاف مؤقت (منفصلين): مشغّلنا ← الموسيقى بتاعتنا ← أي تطبيق تاني بزراير الميديا
             "play", "pause" -> {
                 val want = (k == "play")
-                if (PlayerActivity.brain(if (want) "play" else "pause", org.json.JSONObject()) != null) return
+                if (PlayerHub.brain(if (want) "play" else "pause", org.json.JSONObject()) != null) return
                 if (a != null) { if (want) { if (!MusicEngine.isPlaying) MusicEngine.resume() } else { if (MusicEngine.isPlaying) MusicEngine.pause() }; return }
                 mediaKey(code); return
             }

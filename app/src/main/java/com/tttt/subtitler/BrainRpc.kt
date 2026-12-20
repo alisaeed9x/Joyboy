@@ -61,7 +61,7 @@ object BrainRpc {
             } else if (op == "load") {
                 if (TvLink.openJson(args)) JSONObject().put("ok", true) else JSONObject().put("ok", false).put("err", "badurl")
             } else {
-                val res = PlayerActivity.brain(op, args)
+                val res = PlayerHub.brain(op, args)
                 if (res != null) {
                     JSONObject().put("ok", true).put("res", res)
                 } else {
@@ -85,12 +85,12 @@ object BrainRpc {
         val wait = (r.query["wait"]?.toLongOrNull() ?: 0L).coerceIn(0L, 25000L)
         val ver = if (BrainBus.ver > since) BrainBus.ver else BrainBus.await(since, wait)
         BrainBus.lastSync = System.currentTimeMillis()
-        val st = if (PlayerActivity.hasLive()) {   // (v1105 Y5) اتشال فرع MtTvPlayer
+        val st = if (PlayerHub.hasLive()) {   // (v1105 Y5) اتشال فرع MtTvPlayer
             try { JSONObject(BrainBus.stateJson) } catch (_: Throwable) { JSONObject() }
         } else {
             JSONObject()
         }
-        val out = JSONObject().put("ver", ver).put("st", st).put("live", PlayerActivity.hasLive()).put("ctl", BrainBus.owner.isOwner(r.header("x-token"), System.currentTimeMillis()))
+        val out = JSONObject().put("ver", ver).put("st", st).put("live", PlayerHub.hasLive()).put("ctl", BrainBus.owner.isOwner(r.header("x-token"), System.currentTimeMillis()))
             .put("events", BrainBus.eventsSince(since))
             .put("tasks", try { JSONArray(BrainBus.tasksJson) } catch (_: Throwable) { JSONArray() })
             .put("eng", try { JSONObject(BrainBus.engineJson) } catch (_: Throwable) { JSONObject() })
@@ -105,7 +105,7 @@ object BrainRpc {
     fun frame(r: HttpReq): HttpRes {
         val w = (r.query["w"]?.toIntOrNull() ?: 480).coerceIn(160, 960)
         val q = r.query["q"]?.toIntOrNull() ?: 60
-        val b = synchronized(frameLock) { PlayerActivity.brainFrame(w, q) } ?: return HttpRes(204)
+        val b = synchronized(frameLock) { PlayerHub.brainFrame(w, q) } ?: return HttpRes(204)
         return HttpRes(200, "image/jpeg", b)
     }
 
@@ -191,7 +191,7 @@ object BrainRpc {
             var n = 0
             val ks = set.keys()
             while (ks.hasNext()) { val k = ks.next(); if (allowed(k)) { Cfg.put(k, set.optString(k)); n++ } }
-            if (n > 0) try { PlayerActivity.brain("conf.reload", JSONObject()) } catch (e: Throwable) { LogStore.err("BrainRpc:cfg", e) }
+            if (n > 0) try { PlayerHub.brain("conf.reload", JSONObject()) } catch (e: Throwable) { LogStore.err("BrainRpc:cfg", e) }
             return jok(JSONObject().put("n", n))
         }
         val o = JSONObject()

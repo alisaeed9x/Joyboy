@@ -185,7 +185,7 @@ object TvModeFab {
                     TvUpdate.cleanMsg?.let { m -> TvUpdate.cleanMsg = null; Notice.show(act, m, 4000L) }   // (v563) نتيجة تنضيف ملفات التحديث القديمة (على التلفزيون كمان)
                     try { if (DeviceUi.isTv(act)) OldPkg.warnIfAny(act) } catch (_: Throwable) {}   // (v1829) نسخة قديمة بحزمة تانية = سبب إن التحديث مش بيوصل
                     if (skip(act)) {
-                        if (act is PlayerActivity && !(try { DeviceUi.isTv(act) } catch (_: Throwable) { true })) { startPoll(); startNowWatch(); attachPhoneCtl(act) }   // (v619) مشغّل الموبايل: البحث شغّال عشان زرار 📺 بتاعه (v662) + 🎮 عايم لو التلفزيون شغّال حاجة
+                        if (PlayerHub.isPlayer(act) && !(try { DeviceUi.isTv(act) } catch (_: Throwable) { true })) { startPoll(); startNowWatch(); attachPhoneCtl(act) }   // (v619) مشغّل الموبايل: البحث شغّال عشان زرار 📺 بتاعه (v662) + 🎮 عايم لو التلفزيون شغّال حاجة
                         return
                     }
                     attach(act); startPoll(); startNowWatch()
@@ -201,7 +201,7 @@ object TvModeFab {
     }
 
     private fun skip(a: Activity): Boolean = try {
-        DeviceUi.isTv(a) || a is TvActivity || a is PlayerActivity || a is LaunchRemoteActivity || a is SendToTvActivity
+        DeviceUi.isTv(a) || a is TvActivity || PlayerHub.isPlayer(a) || a is LaunchRemoteActivity || a is SendToTvActivity
     } catch (_: Throwable) { true }
 
     /** (v619) في تلفزيون قريب (اتلقط) ومفيش اتصال دلوقتي — مشغّل الفيديو بيظهر بيه زرار 📺 مع الشريط */
@@ -336,7 +336,7 @@ object TvModeFab {
      */
     private fun attachPhoneCtl(a: Activity) {
         try {
-            if (a is PlayerActivity) { phoneCtl.remove(a)   // (v1931 — طلب علي) لسان 🎮 مابقاش بيظهر في المشغّل خالص
+            if (PlayerHub.isPlayer(a)) { phoneCtl.remove(a)   // (v1931 — طلب علي) لسان 🎮 مابقاش بيظهر في المشغّل خالص
                ?.let { (it.parent as? ViewGroup)?.removeView(it) }; return }
             val root = a.findViewById<ViewGroup>(android.R.id.content) as? FrameLayout ?: return
             var v = phoneCtl[a]

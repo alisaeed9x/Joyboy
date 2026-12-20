@@ -158,7 +158,7 @@ object CoSurf {
             }
             "end" -> TvLink.showTv("home")   // (v649) الموبايل فصل: التلفزيون يخرج للرئيسية
             "panic" -> {   // (v649) 🚨 من الموبايل: امسح الموقع وسجل المتصفح/الفيديوهات منه واخرج للرئيسية
-                try { PlayerActivity.remoteAct("close", 0L) } catch (_: Throwable) {}   // (v651) فيديو شغّال (مشغّل البرنامج): اقفله — قبل المسح عشان «آخر المشغّلات» ما تتسجّلش بعده
+                try { PlayerHub.remoteAct("close", 0L) } catch (_: Throwable) {}   // (v651) فيديو شغّال (مشغّل البرنامج): اقفله — قبل المسح عشان «آخر المشغّلات» ما تتسجّلش بعده
                 TvLink.clearBrowserHist(); TvLink.showTv("home")
             }
         }
