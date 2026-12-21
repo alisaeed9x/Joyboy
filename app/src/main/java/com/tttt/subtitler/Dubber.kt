@@ -290,7 +290,7 @@ class Dubber(
         val sp = speakers[s.speakerId] ?: DubSpeaker(s.speakerId ?: "main", voiceIndex = 0)
         val f = File(d, s.id + ".wav")
         if (f.isFile && f.length() > 1024L && s.generatedAudioId == null) {
-            val (rate, _c, ms) = Wav.info(f)
+            val (rate, _c, ms) = DubWav.info(f)
             if (ms > 0) {
                 s.generatedAudioId = f.absolutePath; s.audioDurMs = ms; s.playbackRate = 1f; s.status = DubSegStatus.READY
                 readyCount++; markDone(s); return

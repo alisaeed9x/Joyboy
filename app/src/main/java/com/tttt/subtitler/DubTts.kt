@@ -38,7 +38,7 @@ object TvLib {
 }
 
 /** WAV صغير: كتابة PCM 16-bit وقراءة الترويسة (مدة/معدل) — من غير أي مكتبة */
-object Wav {
+object DubWav {
     fun write(f: File, pcm: FloatArray, rate: Int, peakTarget: Float = 0.95f): Boolean {
         if (pcm.isEmpty() || rate <= 0) return false
         var peak = 0f
@@ -227,7 +227,7 @@ class TinyVocaTts : DubTtsPlugin {
             LogStore.add("🎙 دبلجة: ✗ توليد فشل — " + lastError.take(160))
             return null
         }
-        if (!Wav.write(out, pcm, rate)) { lastError = "كتابة ملف الصوت فشلت"; return null }
+        if (!DubWav.write(out, pcm, rate)) { lastError = "كتابة ملف الصوت فشلت"; return null }
         val ms = pcm.size * 1000L / rate
         LogStore.add("🎙 دبلجة: جملة صوت " + (ms / 1000.0).toString().take(4) + "ث · صوت " + vi + " · " + (System.currentTimeMillis() - t0) + "م.ث")
         return DubAsset("", out.absolutePath, ms, rate, sp.id, "tinyvoca", "tiny-voca-arabic-v2.1")
@@ -308,7 +308,7 @@ class AndroidTts(private val act: Activity) : DubTtsPlugin {
             if (r != TextToSpeech.SUCCESS) { lastError = "الموبايل رفض تحويل النص لملف (code=" + r + ")"; return null }
             latch.await(25, TimeUnit.SECONDS)
             if (err[0] != null) { lastError = err[0] ?: ""; return null }
-            val (rate, _ch, ms) = Wav.info(out)
+            val (rate, _ch, ms) = DubWav.info(out)
             if (rate <= 0 || ms <= 0) { lastError = "ملف الصوت الاحتياطي مش مفهوم"; return null }
             DubAsset("", out.absolutePath, ms, rate, sp.id, "android", "")
         } catch (e: Throwable) {
