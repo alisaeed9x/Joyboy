@@ -13,8 +13,6 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.devson.nvplayerlite.NvLayout
-import com.devson.nvplayerlite.NvPlaced
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -185,7 +183,8 @@ object JoyLayout {
     fun occupant(cur: List<LPos>, col: Int, row: Int, except: String = ""): LPos? =
         cur.firstOrNull { p -> p.id != except && p.row == row && col >= p.col && col < p.col + (item(p.id)?.span ?: 1) }
 
-    /** اللي المشغّل بيعرضه (بيتنده من وصلة المشغّل) */
+    /** (v2160) شبكة الأزرار اللي المشغّل بيعرضها — التطبيق هو المالك.
+     *  الاتنين دول كانوا في موديول nvplayer واتشالوا في v2137، فبقوا هنا في التطبيق. */
     fun forPlayer(player: String): NvLayout = NvLayout(COLS, ROWS, load(player).map { NvPlaced(it.id, it.col, it.row, item(it.id)?.span ?: 1) })
 }
 
@@ -302,3 +301,9 @@ class JoyLayoutEditor(private val act: Activity, private val ui: Ui, private val
             }.setNegativeButton("إلغاء", null).show()
     }
 }
+
+/** (v2160) خانة في شبكة أزرار المشغّل */
+class NvPlaced(val id: String, val col: Int, val row: Int, val span: Int)
+
+/** (v2160) شبكة أزرار المشغّل زي ما التطبيق بيبعتها للمشغّل */
+class NvLayout(val cols: Int, val rows: Int, val items: List<NvPlaced>)
