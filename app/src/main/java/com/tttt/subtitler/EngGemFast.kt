@@ -686,6 +686,7 @@ class GemFastTr(
         sb.append("Translate each numbered subtitle line into $lang.$d Keep the meaning and a natural spoken subtitle style; do not merge or split lines. ")
         if (SongHint.on()) sb.append("These lines are song lyrics: translate them as natural poetic lines (the meaning, not word by word). ")
         sb.append(GENDER_TR)
+        sb.append(DubSet.promptBlock())
         val known = nameG.entries.take(20).joinToString(", ") { "${it.key}=${it.value}" }
         if (known.isNotEmpty()) sb.append("Already known from other parts of this video (name=gender): $known. ")
         sb.append("Return ONLY a JSON array of exactly ${lines.size} objects, in the same order, no markdown. Each object: {\"s\":\"m|f|p|?\",\"a\":\"m|f|p|?\",\"t\":\"the translation\",\"n\":\"optional names\"} — decide s and a FIRST, then write t.\n\n")

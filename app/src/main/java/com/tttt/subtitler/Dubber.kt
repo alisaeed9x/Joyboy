@@ -94,6 +94,7 @@ class Dubber(
         readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
         curPos = try { player()?.currentPosition ?: 0L } catch (_: Throwable) { 0L }
         on = true
+        DubSet.live = true
         val my = ++epoch
         DubSet.setLastOn(true)
         LogStore.add("🎙 دبلجة: بدأت · " + DubSet.summary())
@@ -108,6 +109,7 @@ class Dubber(
     fun stop() {
         if (!on) return
         on = false
+        DubSet.live = false
         epoch++
         DubSet.setLastOn(false)
         main.removeCallbacks(ticker)
@@ -155,6 +157,9 @@ class Dubber(
             if (s.isSound || s.isSong) continue
             val src = s.original.trim().ifBlank { s.translated.trim() }
             if (src.isBlank()) continue
+            // لسه ما اترجمتش؟ نستنى الترجمة بدل ما ننطق اللغة الأصلية
+            val arabic: String? = s.translated.trim().takeIf { hasAr(it) } ?: s.original.trim().takeIf { hasAr(it) }
+            if (arabic == null && !DubSet.retranslate()) continue
             val start = (s.start * 1000.0).toLong().coerceAtLeast(0L)
             val end = (s.end * 1000.0).toLong().let { if (it > start) it else start + 900L }
             val key = "s" + start + "-" + Integer.toHexString((src + "|" + s.translated).hashCode())
@@ -165,10 +170,12 @@ class Dubber(
                 startMs = start,
                 endMs = end,
                 sourceText = src,
-                translatedText = s.translated.trim().ifBlank { null },
+                translatedText = arabic,
                 speakerId = speakerKey(s),
                 overlapGroup = if (s.overlap) "g" + (start / 1000L) else null
             )
+            seg.emotion = s.emotion.trim().lowercase()
+            if (arabic != null && !DubSet.retranslate() && diacritized(arabic)) seg.diacritizedText = arabic
             val g = s.gender.trim().lowercase()
             val hint = when {
                 g.startsWith("f") || g.startsWith("أنث") || g.startsWith("انث") || g.startsWith("مؤنث") -> "f"
@@ -179,7 +186,34 @@ class Dubber(
             cache[key] = seg
             out.add(seg)
         }
+        out.sortBy { it.startMs }
         return out
+    }
+
+    private fun hasAr(t: String): Boolean = t.any { it in '\u0621'..'\u064A' }
+
+    /** النص جاي مشكول من برومبت الدبلجة؟ (حركة لكل ٣ حروف على الأقل) */
+    private fun diacritized(t: String): Boolean {
+        val letters = t.count { it in '\u0621'..'\u064A' }
+        val marks = t.count { it in '\u064B'..'\u0652' }
+        return letters > 0 && marks * 3 >= letters
+    }
+
+    /** الحالة الشعورية ← (سرعة، طبقة، مدى الطبقة، علو) */
+    private fun mood(e: String): FloatArray = when (e) {
+        "happy" -> floatArrayOf(1.04f, 0.06f, 1.20f, 0.95f)
+        "excited" -> floatArrayOf(1.10f, 0.09f, 1.35f, 1f)
+        "sad" -> floatArrayOf(0.90f, -0.07f, 0.75f, 0.80f)
+        "cry" -> floatArrayOf(0.88f, 0.04f, 1.25f, 0.80f)
+        "angry" -> floatArrayOf(1.08f, -0.04f, 1.35f, 1f)
+        "shout" -> floatArrayOf(1.06f, 0.11f, 1.40f, 1f)
+        "fear" -> floatArrayOf(1.10f, 0.08f, 1.20f, 0.90f)
+        "surprise" -> floatArrayOf(1.02f, 0.11f, 1.45f, 0.95f)
+        "whisper" -> floatArrayOf(0.94f, -0.02f, 0.65f, 0.50f)
+        "tender" -> floatArrayOf(0.93f, 0.01f, 0.90f, 0.75f)
+        "sarcastic" -> floatArrayOf(0.94f, -0.02f, 1.30f, 0.90f)
+        "serious" -> floatArrayOf(0.96f, -0.05f, 0.80f, 0.90f)
+        else -> floatArrayOf(1f, 0f, 1f, 0.90f)
     }
 
     /** هوية المتحدث: بصمة الصوت ← الاسم ← وسم المتكلم ← الجنس. مش بنخلط النوع بالهوية (القسم ٤) */
@@ -355,7 +389,12 @@ class Dubber(
         val engine = tts ?: return
         val d = dir ?: return
         val sp = synchronized(lock) { speakers[s.speakerId ?: "main"] } ?: DubSpeaker(s.speakerId ?: "main", voiceIndex = 0)
-        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id
+        val md = mood(s.emotion)
+        s.gain = md[3]
+        val voice = sp.copyOf()
+        voice.pitch += md[1]
+        voice.pitchRange *= md[2]
+        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + "-f2" + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
         if (f.isFile && f.length() > 1024L) {
             val (rate, _c, ms) = DubWav.info(f)
@@ -364,8 +403,8 @@ class Dubber(
                 readyCount++; markDone(s); return
             }
         }
-        var speed = 1f
-        var asset = try { engine.synth(s.spoken, sp, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
+        var speed = md[0]
+        var asset = try { engine.synth(s.spoken, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
         if (asset == null) {
             s.status = DubSegStatus.FAILED; s.error = engine.lastError.take(120); failCount++
             return
@@ -373,9 +412,9 @@ class Dubber(
         // مدة أطول من نافذة الجملة: نرفع السرعة في حدود الجودة قبل ما نمد النافذة (القسم ٥)
         val win = s.windowMs
         if (asset.durationMs > win + 120 && win > 400) {
-            val need = (asset.durationMs.toFloat() / win).coerceIn(1.05f, 1.45f)
+            val need = (speed * asset.durationMs.toFloat() / win).coerceIn(1.05f, 1.45f)
             val f2 = File(d, base + "-f.wav")
-            val fast = try { engine.synth(s.spoken, sp, need, f2) } catch (_: Throwable) { null }
+            val fast = try { engine.synth(s.spoken, voice, need, f2) } catch (_: Throwable) { null }
             if (fast != null && fast.durationMs < asset.durationMs) {
                 asset = fast; speed = need
                 try { f.delete() } catch (_: Throwable) {}
@@ -414,7 +453,7 @@ class Dubber(
         val p = player() ?: return
         curPos = p.currentPosition
         if (!p.isPlaying) {
-            if (voices.isNotEmpty()) { stopVoices(); spoken.clear() }
+            if (voices.isNotEmpty()) { for (v in voices) spoken.remove(v.segId); stopVoices() }
             try { sepBed?.pause() } catch (_: Throwable) {}
             restoreVolume(p)
             lastPos = -1L
@@ -425,14 +464,19 @@ class Dubber(
             // قفزة في الفيديو (seek): ممنوع يفضل صوت قديم
             stopVoices()
             spoken.clear()
+            lastPos = -1L
         }
+        // بداية/قفزة/رجوع من الوقف: الجمل اللي وقتها خلص ماتتعادش
+        if (lastPos < 0) for (s in segs) if (s.startMs + s.windowMs < pos) spoken.add(s.id)
         lastPos = pos
         var speaking = false
         for (s in segs) {
             if (s.status != DubSegStatus.READY) continue
             val path = s.generatedAudioId ?: continue
-            val end = s.startMs + maxOf(s.windowMs, s.audioDurMs)
+            val end = s.startMs + maxOf(s.windowMs, s.audioDurMs) + 4000L   // مهلة للجملة المتأخرة
             if (pos < s.startMs || pos >= end) continue
+            // الجملة تستنى اللي قبلها تخلص، إلا لو المتكلمين فعلاً فوق بعض
+            if (s.overlapGroup == null && !spoken.contains(s.id) && voices.any { try { it.mp.isPlaying } catch (_: Throwable) { false } }) continue
             if (spoken.contains(s.id)) { if (voices.any { it.segId == s.id }) speaking = true; continue }
             if (voices.size >= 3) continue
             if (startVoice(s, path)) { spoken.add(s.id); speaking = true }

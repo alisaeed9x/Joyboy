@@ -2857,6 +2857,12 @@ open class PlayerActivity : Activity(), Host {
         override fun laneStop(lane: String) { this@PlayerActivity.laneStop(lane) }
         override fun laneToggle(lane: String, on: Boolean) { this@PlayerActivity.laneToggle(lane, on) }
         override fun laneStartFlow(lanes: List<String>, closeMain: () -> Unit) { this@PlayerActivity.laneStartFlow(lanes, closeMain) }
+        override val hasDub: Boolean get() = dubber != null
+        override fun dubActive(): Boolean = dubber?.on == true
+        override fun dubStatus(): String = dubber?.status() ?: ""
+        override fun dubStart() { if (dubber?.on != true) dubToggle() }
+        override fun dubStop() { if (dubber?.on == true) dubToggle() }
+        override fun dubSettings() { dubber?.openSettings() }
         override fun laneRefreshTitle() { this@PlayerActivity.laneRefreshTitle() }
         override fun loadEng(k: String) { this@PlayerActivity.loadEng(k) }
         override fun engSync() { this@PlayerActivity.engSync() }
@@ -3222,7 +3228,7 @@ open class PlayerActivity : Activity(), Host {
     /** تشغيل/إيقاف الدبلجة من زرار الترجمة نفسه — مفيش زرار تاني ومفيش باب تشغيل جديد */
     private fun dubToggle() {
         val started = dubber?.toggle() == true
-        val needTr = try { !engineStarted && !(::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone()) } catch (_: Throwable) { true }
+        val needTr = try { (engineStarted && engine.userPaused) || !engineStarted && !(::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone()) } catch (_: Throwable) { true }
         if (started && needTr) beginTranslate()   // زرار «دبلج» هو زرار «ترجم»: بيشغّل الترجمة من الباب الوحيد
         try { updateTr() } catch (_: Throwable) {}
     }
@@ -3254,7 +3260,7 @@ open class PlayerActivity : Activity(), Host {
         // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
         for ((pl, tv) in trSet) {
             tv.setOnClickListener { if (dubArmed(pl.id)) dubToggle() else trLaneSheet(tv) }
-            tv.setOnLongClickListener { dubber?.openSettings(); true }
+            tv.setOnLongClickListener { if (dubArmed(pl.id)) trLaneSheet(tv) else dubber?.openSettings(); true }
         }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
         var gearRef: TextView? = null
@@ -3308,7 +3314,7 @@ open class PlayerActivity : Activity(), Host {
             val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس · (v1885) أخضر زي صف الأدوات · (v2156) الكلمة بتتبع المحرك
             for ((pl, tv) in chipSet) {
                 tv.setOnClickListener { if (dubArmed(pl.id)) dubToggle() else trLaneSheet(tv) }
-                tv.setOnLongClickListener { dubber?.openSettings(); true }
+                tv.setOnLongClickListener { if (dubArmed(pl.id)) trLaneSheet(tv) else dubber?.openSettings(); true }
             }
 
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية

@@ -231,7 +231,7 @@ object GtransApi {
             "Keep the meaning, tone, names and numbers; never merge or split items; do not explain. " +
             "The input is a JSON object {\"context\": [...], \"items\": [{\"i\": index, \"t\": text}]}. " +
             "\"context\" is everything said earlier in the same video, in order (each entry has the original \"o\" and, when already translated, \"t\"). Use it ONLY to keep names, pronouns, gender, terminology and tone consistent with what was already translated — never output context entries. " +
-            "Reply with ONLY a JSON array of objects {\"i\": index, \"t\": translation} for every item in \"items\", using the same i values."
+            "Reply with ONLY a JSON array of objects {\"i\": index, \"t\": translation} for every item in \"items\", using the same i values." + DubSet.promptBlock()
         val c = JSONArray()
         for ((o, t) in ctx) { val e = JSONObject().put("o", o); if (!t.isNullOrBlank()) e.put("t", t); c.put(e) }
         val items = JSONArray()

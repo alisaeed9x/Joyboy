@@ -169,16 +169,17 @@ object DubArabic {
         val norm = normalize(text)
         if (norm.isEmpty()) return emptyList()
         val re = Regex("([" + PAUSE_PUNCT + "]+)")
-        val parts = re.split(norm)
-        val out = ArrayList<Pair<String, String>>()
-        var i = 0
-        while (i < parts.size) {
-            val ph = parts[i].trim()
-            val pu = if (i + 1 < parts.size) parts[i + 1].firstOrNull()?.toString() ?: "" else ""
+        // Kotlin split مابيرجّعش الفواصل نفسها (عكس بايثون) — كان كل عبارة تانية بتتحسب «علامة» وتترمي
+        var from = 0
+        for (m in re.findAll(norm)) {
+            val ph = norm.substring(from, m.range.first).trim()
+            val pu = m.value.take(1)
             if (ph.isNotEmpty()) out.add(ph to pu)
-            else if (pu.isNotEmpty() && out.isNotEmpty()) out[out.size - 1] = out[out.size - 1].first to (out[out.size - 1].second.ifEmpty { pu })
-            i += 2
+            else if (out.isNotEmpty() && out[out.size - 1].second.isEmpty()) out[out.size - 1] = out[out.size - 1].first to pu
+            from = m.range.last + 1
         }
+        val rest = norm.substring(from).trim()
+        if (rest.isNotEmpty()) out.add(rest to "")
         return out
     }
 

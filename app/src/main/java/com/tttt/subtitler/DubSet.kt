@@ -14,6 +14,16 @@ import java.security.MessageDigest
  *  - مكتبة الشخصيات بتتخزن بالهاش بس (مفيش رابط ولا اسم فيديو في الإعدادات) — الخصوصية والقسم ٤.
  */
 object DubSet {
+    /** الدبلجة شغالة دلوقتي (ذاكرة بس) — برومبت الترجمة بيقراها */
+    @Volatile var live = false
+
+    /** إضافة على برومبت الترجمة وقت الدبلجة: تشكيل كامل + متكلم لكل سطر + الحالة الشعورية */
+    fun promptBlock(): String = if (!live) "" else "\n\nDUBBING MODE (the translation will be spoken aloud by voice actors):\n" +
+        "- If the target language is Arabic, write every translation value with FULL tashkeel (harakat, sukun, shadda, tanween) on every word. Never add tashkeel to the original text.\n" +
+        "- Use clear, complete sentences that are easy to say, punctuated (، . ؟ !), short enough to be spoken inside their time window.\n" +
+        "- One speaker per subtitle. Never put two people's words in one line. When people overlap, output separate subtitles with their own times, overlap=true and a different speaker_tag.\n" +
+        "- start and end must tightly fit the words of that speaker.\n" +
+        "- Where an emotion field is requested, say HOW it is spoken, exactly one of: neutral, happy, excited, sad, cry, angry, shout, fear, surprise, whisper, tender, sarcastic, serious (this list replaces any earlier list).\n"
     // ===== مفاتيح الإعدادات =====
     private const val K_MODE = "dub_mode"          // online | offline
     private const val K_TRANS = "dub_trans"        // معرّف محرك الترجمة (فاضي = المحرك الحالي)

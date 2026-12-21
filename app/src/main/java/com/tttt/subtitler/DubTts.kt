@@ -210,17 +210,48 @@ class TinyVocaTts : DubTtsPlugin {
         if (x != 0L) try { TvLib.nFree(x) } catch (_: Throwable) {}
     }
 
+    /** تقسيم النص الطويل على حدود الكلمات (ويفضّل بعد علامة وقف) */
+    private fun pieces(t: String): List<String> {
+        if (t.length <= 220) return listOf(t)
+        val out = ArrayList<String>()
+        val sb = StringBuilder()
+        for (w in t.split(Regex("\\s+"))) {
+            if (sb.isNotEmpty() && sb.length + w.length > 220) { out.add(sb.toString()); sb.setLength(0) }
+            if (sb.isNotEmpty()) sb.append(' ')
+            sb.append(w)
+            if (sb.length > 120 && w.isNotEmpty() && w.last() in "،.؟!؛,?;:") { out.add(sb.toString()); sb.setLength(0) }
+        }
+        if (sb.isNotEmpty()) out.add(sb.toString())
+        return out
+    }
+
+    private fun join(list: List<FloatArray>, gap: Int): FloatArray? {
+        if (list.isEmpty()) return null
+        if (list.size == 1) return list[0]
+        val all = FloatArray(list.sumOf { it.size } + gap * (list.size - 1))
+        var at = 0
+        for (p in list) { p.copyInto(all, at); at += p.size + gap }
+        return all
+    }
+
     override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
         lastError = ""
         val clean = text.trim()
         if (clean.isEmpty()) { lastError = "نص فاضي"; return null }
-        val ph = DubArabic.phonemize(clean) ?: run { lastError = "مفيش حاجة تتنطق في الجملة"; return null }
-        if (ph.size > DubArabic.MAX_TOKENS) { lastError = "الجملة أطول من حد الموديل (" + ph.size + " رمز)"; return null }
+        val phs = pieces(clean).mapNotNull { DubArabic.phonemize(it) }
+        if (phs.isEmpty()) { lastError = "مفيش حاجة تتنطق في الجملة"; return null }
+        if (phs.any { it.size > DubArabic.MAX_TOKENS }) { lastError = "الجملة أطول من حد الموديل"; return null }
         if (!open()) return null
         val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
         val t0 = System.currentTimeMillis()
         val pcm = try {
-            TvLib.nGen(h, ph.ids, ph.stress, vi, speed.coerceIn(0.6f, 1.6f), sp.pitch, sp.pitchRange.coerceIn(0.5f, 1.6f))
+            val got = ArrayList<FloatArray>()
+            for (ph in phs) {
+                val one = TvLib.nGen(h, ph.ids, ph.stress, vi, speed.coerceIn(0.6f, 1.6f), sp.pitch, sp.pitchRange.coerceIn(0.5f, 1.6f))
+                if (one == null || one.isEmpty()) { got.clear(); break }
+                got.add(one)
+            }
+            join(got, rate / 12)
         } catch (e: Throwable) { LogStore.err("TinyVoca:gen", e); null }
         if (pcm == null || pcm.isEmpty()) {
             lastError = try { TvLib.nLastErr() } catch (_: Throwable) { "" }.ifBlank { "التوليد رجّع صوت فاضي" }

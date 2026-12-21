@@ -69,13 +69,14 @@ class LlmTashkeel : DubTashkPlugin {
             sb.append("قواعد: ما تغيّرش ولا كلمة ولا حرف ولا رقم، ما تضيفش شرح، ما تحطش ترقيم أسطر، ")
             sb.append("ورجّع نفس عدد الأسطر بالترتيب — سطر واحد لكل سطر داخل.\n\n")
             for (l in lines) sb.append(l).append('\n')
-            val res = try {
-                llm.call(keys[0], LlmReq(sb.toString(), maxTokens = 2048, temp = 0.0))
-            } catch (e: Throwable) {
-                report("⚠ التشكيل: " + (e.message ?: e.javaClass.simpleName).take(100))
-                break
+            var text = ""
+            for (key in keys.take(4)) {
+                text = try { llm.call(key, LlmReq(sb.toString(), maxTokens = 8192, temp = 0.0)).text }
+                catch (e: Throwable) { report("⚠ التشكيل: " + (e.message ?: e.javaClass.simpleName).take(100)); "" }
+                if (text.isNotBlank()) break
             }
-            val got = res.text.lines().map { clean(it) }.filter { it.isNotBlank() }
+            if (text.isBlank()) break
+            val got = text.lines().map { clean(it) }.filter { it.isNotBlank() && !it.startsWith("```") }
             if (got.size != lines.size) {
                 report("⚠ التشكيل رجّع " + got.size + " سطر بدل " + lines.size + " — الدفعة دي سيبتها زي ما هي")
                 continue

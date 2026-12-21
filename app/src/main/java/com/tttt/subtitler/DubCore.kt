@@ -40,7 +40,8 @@ class DubSeg(
     var audioDurMs: Long = 0L,
     /** سرعة التوليد اللي استخدمناها عشان الجملة تدخل في نافذتها */
     var playbackRate: Float = 1f,
-    var gain: Float = 1f
+    var gain: Float = 1f,
+    var emotion: String = ""
 ) {
     val windowMs: Long get() = (endMs - startMs).coerceAtLeast(250L)
     val spoken: String get() = (diacritizedText ?: translatedText ?: "").trim()

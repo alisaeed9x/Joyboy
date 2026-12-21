@@ -51,6 +51,13 @@ interface TrLaneHost {
     fun appliedCount(): Int
     fun clearMarks()
     fun ring(v: View)
+    // الدبلجة: المشغّل اللي مش موصّلها بيسيب الافتراضي
+    val hasDub: Boolean get() = false
+    fun dubActive(): Boolean = false
+    fun dubStatus(): String = ""
+    fun dubStart() {}
+    fun dubStop() {}
+    fun dubSettings() {}
 }
 
 /** المحركات المتاحة لكل مسار — قرار واحد لكل المشغّلات */
@@ -208,7 +215,13 @@ class TrLaneUi(private val host: TrLaneHost) {
                 else if (anyRun) sp.add(TrBtn("⏸ وقّف الكل", 1) { for (ln in listOf(A, V)) if (host.laneRunning(ln)) host.lanePause(ln); again() })
                 else if (anyPaused) sp.add(TrBtn("▶ كمّل الكل", 0) { closeSheet(); h.post { for (ln in listOf(A, V)) if (host.lanePaused(ln)) host.laneStart(ln) } })
                 sp.add(TrBtn(if (anyRun || anyPaused) "إغلاق" else "إلغاء", 1) { closeSheet() })
-                TrPage(title = "الترجمة", cards = listOf(laneCard(A), laneCard(V)), split = sp)
+                val dubRows = ArrayList<TrRow>()
+                if (host.hasDub) {
+                    val dOn = host.dubActive()
+                    dubRows.add(TrRow("🎙 الدبلجة", if (dOn) host.dubStatus() else "دوسة واحدة: بيترجم ويدبلج لوحده", toggle = dOn, onClick = { if (dOn) { host.dubStop(); again() } else { closeSheet(); h.post { host.dubStart() } } }))
+                    dubRows.add(TrRow("⚙ أدوات الدبلجة", "الصوت · التشكيل · الشخصيات · المزامنة", onClick = { closeSheet(); h.post { host.dubSettings() } }))
+                }
+                TrPage(title = if (host.hasDub) "صوت وصورة ودبلجة" else "الترجمة", cards = listOf(laneCard(A), laneCard(V), dubRows).filter { it.isNotEmpty() }, split = sp)
             }
         }, onDismiss = { host.laneOpen = ""; host.laneAskFor = ""; host.laneDlg = null; try { onClosed?.invoke() } catch (_: Throwable) {} }, popup = true)
         host.laneDlg = dlg; host.readyDlg = dlg

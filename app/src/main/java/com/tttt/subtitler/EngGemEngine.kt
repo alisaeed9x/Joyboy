@@ -1658,7 +1658,7 @@ class Engine(
     private val dialConf = ConcurrentHashMap<String, Conf>()
     /** (v742) كل طلب صوت لجيميناي بياخد بلوك «دقة السماع» في الآخر (لغات غير الإنجليزي بتتسمع غلط كتير بالصوت المضغوط) */
     private fun buildPrompt(durSec: Double, start: Double, strict: Boolean = false, chunk: Int = -1, hole: Boolean = false, holeNear: Boolean = false, tx: Boolean = false): String =
-        buildPromptCore(durSec, start, strict, chunk, hole, holeNear, tx) + (if (lightOn(chunk, hole, tx) || !blk("listen")) "" else listenBlock()) + (if (easternSrc() && !hole) easternBlock() else "") + songBlockLogged(tx)   // (v1097) T2 الخفيف من غير بلوك دقة السماع الطويل
+        buildPromptCore(durSec, start, strict, chunk, hole, holeNear, tx) + (if (lightOn(chunk, hole, tx) || !blk("listen")) "" else listenBlock()) + (if (easternSrc() && !hole) easternBlock() else "") + songBlockLogged(tx) + (if (tx) "" else DubSet.promptBlock())   // (v1097) T2 الخفيف من غير بلوك دقة السماع الطويل
 
     /** (v1171) 🎵 وضع الأغاني: بلوك آخر البرومبت (غنا = كلام حتى فوق الموسيقى + كلمات مرجعية من LRCLIB) — واللوج بيقول مرة واحدة ليه اشتغل */
     @Volatile private var songLogged = ""
@@ -2102,7 +2102,7 @@ class Engine(
                 val first = items.first().start
                 val before = synchronized(lock) { subs.filter { it.start < first && it.translated.isNotBlank() && !(it.isSound && (it.original.startsWith("📖") || it.original.startsWith("💡"))) }.takeLast(20) }   // (v425) الترانسكريبشن القديم + ترجمته (من غير سطور الشرح)
                 val after = tHold.values.filter { it.i > lastIdx }.sortedBy { it.i }.flatMap { it.fresh }.take(6)
-                val prompt = toneB() + ModePrompts.translate(pb, c, items, before, after, effectiveChars(), effectiveGloss(), langBad > 0) + promptExtras(before.lastOrNull()?.let { it.original.trim() + " ← " + it.translated.trim() } ?: "", after.firstOrNull()?.original?.trim() ?: "")   // (v469) A1 سياق صريح + A2/A3/A4
+                val prompt = toneB() + ModePrompts.translate(pb, c, items, before, after, effectiveChars(), effectiveGloss(), langBad > 0) + promptExtras(before.lastOrNull()?.let { it.original.trim() + " ← " + it.translated.trim() } ?: "", after.firstOrNull()?.original?.trim() ?: "") + DubSet.promptBlock()   // (v469) A1 سياق صريح + A2/A3/A4
                 var reply: JSONObject? = null
                 var attempts = 0; var net = 0; var bad = 0
                 while (running && !isClosed && reply == null && attempts++ < 6) {
@@ -2327,7 +2327,7 @@ class Engine(
                     val full = flatAll.size <= CTX_FULL_MAX
                     val lo = if (full) 0 else (base - CTX_WINDOW).coerceAtLeast(0)
                     val hi = if (full) flatAll.size else (base + flat.size + CTX_WINDOW).coerceAtMost(flatAll.size)
-                    val prompt = toneB() + ModePrompts.contextual(pb, c, flatAll.subList(lo, hi), lo, missing.map { base + it }, items, doneTr, effectiveChars(), effectiveGloss(), pn + 1, parts.size, langBad > 0, beforeMax = 20) + promptExtras(withCtx = false)   // (v469) A2/A3/A4 (السياق الكامل موجود أصلًا في الوضع ده)
+                    val prompt = toneB() + ModePrompts.contextual(pb, c, flatAll.subList(lo, hi), lo, missing.map { base + it }, items, doneTr, effectiveChars(), effectiveGloss(), pn + 1, parts.size, langBad > 0, beforeMax = 20) + promptExtras(withCtx = false) + DubSet.promptBlock()   // (v469) A2/A3/A4 (السياق الكامل موجود أصلًا في الوضع ده)
                     val rep0 = askJson(prompt, (items.size * 90).coerceIn(4096, 32768), tp, "ترجمة سياقية")
                     if (rep0 == null) break
                     val rep = rep0
@@ -3261,7 +3261,7 @@ class Engine(
         for (round in 0 until 2) {
             val missing = raw.indices.filter { out[it] == null }
             if (missing.isEmpty()) break
-            val prompt = toneB() + ModePrompts.translate(pb, c, missing.map { raw[it] }, before, after, effectiveChars(), effectiveGloss(), round > 0)
+            val prompt = toneB() + ModePrompts.translate(pb, c, missing.map { raw[it] }, before, after, effectiveChars(), effectiveGloss(), round > 0) + DubSet.promptBlock()
             val rr2 = Api.generate(curModel(), key, prompt, null, maxTokens = (missing.size * 150).coerceIn(2048, 8192), temp = 0.2, tuning = tuning)
             val jj = if (rr2.text.isBlank()) null else Parse.json(rr2.text)
             if (jj != null) for ((ix, pr) in TParse.translations(jj, missing.size)) out[missing[ix]] = pr
