@@ -3,12 +3,8 @@ package com.tttt.subtitler
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
-import android.graphics.Typeface
 import android.net.Uri
-import android.util.TypedValue
 import android.widget.ArrayAdapter
-import android.widget.ScrollView
-import android.widget.TextView
 import com.devson.nvplayerlite.NvLive
 import com.devson.nvplayerlite.NvTrApi
 import com.devson.nvplayerlite.NvTrSnap
@@ -74,6 +70,25 @@ object NvTrImpl : NvTrApi {
         try { TrLaneUi(LiteHost(act, src, title, hdr)).show() } catch (e: Throwable) { LogStore.err("NvTr:sheet", e) }
     }
 
+    override fun start(act: Activity, src: String, title: String, hdr: Map<String, String>) { go(act, src, title, hdr) }
+
+    override fun badgeView(ctx: Context): android.view.View? = android.widget.LinearLayout(ctx).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR; gravity = android.view.Gravity.CENTER_VERTICAL
+        val gap = (6 * ctx.resources.displayMetrics.density).toInt()
+        addView(TransBadge(ctx, Themes.current()), android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = gap })
+        addView(NetBadge(ctx), android.widget.LinearLayout.LayoutParams(-2, -2))
+    }
+
+    override fun badgeShow(v: android.view.View, act: Activity, src: String, title: String, hdr: Map<String, String>) {
+        val row = v as? android.widget.LinearLayout ?: return
+        val tr = row.getChildAt(0) as? TransBadge ?: return
+        val s = snap(src)
+        tr.set("🔊 " + s.pct + "% · " + s.sentences + " جملة ▾", "")
+        tr.setOn(s.running && !s.paused, false)
+        tr.setOnClickListener { settings(act, src, title, hdr) }
+        (row.getChildAt(1) as? NetBadge)?.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal()))
+    }
+
     /** المشغّل الخفيف: مسار الصوت بس، وشغله على محرك الخلفية */
     private class LiteHost(override val act: Activity, val src: String, val title: String, val hdr: Map<String, String>) : TrLaneHost {
         private fun job(): BgJob? = BgJobs.find(NvTrImpl.vidOf(act.applicationContext, src))
@@ -129,10 +144,6 @@ object NvTrImpl : NvTrApi {
         bar.invalidate()
     }
 
-    override fun netInfo(act: Activity) {
-        Notice.show(act, "📶 استهلاك النت في الجلسة: " + (try { NetUse.sessionText() } catch (_: Throwable) { "—" }), 2600L)
-    }
-
     private fun mmss(sec: Double): String {
         val t = sec.toInt().coerceAtLeast(0)
         return String.format(java.util.Locale.US, "%d:%02d", t / 60, t % 60)
@@ -152,18 +163,8 @@ object NvTrImpl : NvTrApi {
             .show()
     }
 
+    // (v2139) نفس شاشة «اللوج العام» بتاعة البرنامج
     override fun log(act: Activity) {
-        val f = File(act.applicationContext.filesDir, "session_log.txt")
-        val txt = try { if (f.exists()) f.readText(Charsets.UTF_8).let { if (it.length > 12000) it.takeLast(12000) else it } else "" } catch (_: Throwable) { "" }
-        val tv = TextView(act).apply {
-            text = txt.ifBlank { "اللوج فاضي" }
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            typeface = Typeface.MONOSPACE
-            setTextIsSelectable(true)
-            setPadding(24, 16, 24, 16)
-        }
-        val sv = ScrollView(act).apply { addView(tv) }
-        AlertDialog.Builder(act).setTitle("📜 اللوج").setView(sv).setNegativeButton("إغلاق", null).show()
-        sv.post { sv.fullScroll(android.view.View.FOCUS_DOWN) }
+        try { val th = Themes.current(); LogArchiveUi(act, Ui(act, th), th).showGeneral() } catch (e: Throwable) { LogStore.err("NvTr:log", e) }
     }
 }

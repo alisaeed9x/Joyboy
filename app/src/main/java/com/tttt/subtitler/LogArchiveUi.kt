@@ -39,7 +39,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
     private fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = ui.dp(top) }
 
     /** (v1963) اللوج العام مقروء من هنا مباشرة */
-    private fun showGeneral() {
+    fun showGeneral() {
         val body = try { LogStore.currentText(200000) } catch (_: Throwable) { "" }
         val tv = ui.text(body.ifBlank { "اللوج العام فاضي" }, 11.5f, Themes.current().text).apply { setTextIsSelectable(true) }
         val sv = ScrollView(act).apply { addView(tv) }

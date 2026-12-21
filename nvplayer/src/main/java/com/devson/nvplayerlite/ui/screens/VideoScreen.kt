@@ -977,6 +977,20 @@ fun VideoScreen(
             }
         }
 
+        // (Joyboy v2139) الشكل الحديث ما كانش بيرسم زرار فك القفل — ظاهر طول ما الشاشة مقفولة
+        if (useModernStyle && isLocked && !isActivityInPip) {
+            androidx.compose.material3.IconButton(
+                onClick = { isLocked = false; viewModel.showControlsAndDelayHide() },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 16.dp)
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.CircleShape)
+            ) {
+                androidx.compose.material3.Text("🔒", fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp))
+            }
+        }
+
         // (Joyboy v2130) أزرار الترجمة + الجملة المترجمة
         if (!isActivityInPip) {
             NvTrLayer(

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.offset
@@ -51,13 +49,17 @@ interface NvTrApi {
     /** (v2137) الجمل الخضرا على شريط التقدّم — نفس رسم المشغّل الأساسي */
     fun marksView(ctx: Context): android.view.View?
     fun marksShow(v: android.view.View, src: String, durMs: Long)
+    /** (v2139) بدء مباشر من غير شيت (الترجمة التلقائية) */
+    fun start(act: Activity, src: String, title: String, hdr: Map<String, String>)
+    /** (v2139) كبسولة الترجمة والنت — نفس بتوع المشغّل الأساسي */
+    fun badgeView(ctx: Context): android.view.View?
+    fun badgeShow(v: android.view.View, act: Activity, src: String, title: String, hdr: Map<String, String>)
     fun stop(src: String)
     fun pause(src: String)
     fun resume(act: Activity, src: String)
     fun settings(act: Activity, src: String, title: String, hdr: Map<String, String>)
     fun sentences(act: Activity, src: String)
     fun log(act: Activity)
-    fun netInfo(act: Activity)
 }
 
 object NvTr {
@@ -108,27 +110,17 @@ fun BoxScope.NvTrLayer(
         val s = snap
         if (controlsVisible && s != null) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(top = 64.dp, start = 12.dp)
-                    .fillMaxWidth(0.66f)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 64.dp, start = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 fun act(): Activity? = ctx.findActivity()
-                if (!s.running) {
-                    TrChip("▶ ترجم", true) { act()?.let { a -> api.settings(a, src, title, NvHttp.forUrl(src) ?: emptyMap()) } }
-                } else {
-                    if (s.paused) TrChip("▶ كمّل", true) { act()?.let { a -> api.resume(a, src) } }
-                    else TrChip("⏸ مؤقت", false) { api.pause(src) }
-                    TrChip("⏹ وقف", false) { api.stop(src) }
-                }
-                TrChip("⚙", false) { act()?.let { a -> api.settings(a, src, title, NvHttp.forUrl(src) ?: emptyMap()) } }
-                TrChip("💬 " + s.translated + "/" + s.sentences, false) { act()?.let { a -> api.sentences(a, src) } }
-                if (s.net.isNotEmpty()) TrChip("📶 " + s.net, false) { act()?.let { a -> api.netInfo(a) } }
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { c -> (try { api.badgeView(c) } catch (_: Throwable) { null }) ?: android.view.View(c) },
+                    update = { v -> snap; act()?.let { a -> try { api.badgeShow(v, a, src, title, NvHttp.forUrl(src) ?: emptyMap()) } catch (_: Throwable) {} } }
+                )
+                TrChip("💬", false) { act()?.let { a -> api.sentences(a, src) } }
                 TrChip("📜", false) { act()?.let { a -> api.log(a) } }
-                if (s.running) TrChip(s.pct.toString() + "%", false) { }
             }
         }
     }
