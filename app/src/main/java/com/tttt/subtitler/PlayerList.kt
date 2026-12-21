@@ -5,8 +5,8 @@ package com.tttt.subtitler
  * إضافة/إزالة/إخفاء مشغّل = تعديل الملف ده بس؛ PlayerRegistry مابيذكرش اسم أي مشغّل.
  */
 object PlayerList {
-    /** (v2129) المشغّل الافتراضي لما إعداد player_id مايكونش اتحدد (بيتغيّر من 🎬 المشغّلات) */
-    const val DEFAULT_ID = "nvlite"
+    /** (v2151) المشغّل الافتراضي هو الأساسي، ومشغّل تاني ما يبقاش الافتراضي إلا لما المستخدم يختاره بإيده من 🎬 المشغّلات (بيتخزن في player_id) */
+    const val DEFAULT_ID = "classic"
 
     val BASE: List<PlayerPlug> by lazy {
         val l = ArrayList<PlayerPlug>(4)

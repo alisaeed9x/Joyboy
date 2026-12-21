@@ -388,7 +388,7 @@ class MainActivity : Activity() {
         lateinit var settingsDlg: TabbedDialog
         fun tab(id: String, content: () -> List<View>, preview: Boolean = false) = TabDef(id, SettingsTabs.label(id), { content() + AdvRows.forTab(ui, id) { rid -> settingsDlg.reloadTab(settingsDlg.tabs.indexOfFirst { it.id == rid }) } }, preview, SettingsTabs.sub(id), SettingsTabs.group(id))
         settingsDlg = TabbedDialog(this, ui, if (Cfg.tvOv != null) "📺 إعدادات التلفزيون المشتركة (مش الموبايل)" else "⚙️ الإعدادات", listOf(
-            tab("players", { listOf<View>(PlayersUi(this, ui, th).panel { id -> settingsDlg.select(settingsDlg.tabs.indexOfFirst { it.id == id }.coerceAtLeast(0)) }) }),   // (v2136) أول قسم: المشغّلات وإعدادات كل مشغّل
+            tab("players", { try { listOf<View>(PlayersUi(this, ui, th).panel { id -> settingsDlg.select(settingsDlg.tabs.indexOfFirst { it.id == id }.coerceAtLeast(0)) }) } catch (_: Throwable) { listOf<View>(ui.text("⚠ قسم المشغّلات ما اتفتحش — باقي الإعدادات شغّالة", 14f, th.muted)) } }),   // (v2136) أول قسم: المشغّلات وإعدادات كل مشغّل
             // ===== 🗣 الترجمة (v1393 — بطلب علي، المرحلة C): الخطة + اللهجة والأسلوب + اللغة الأساسية + البرومبتات + المسرد + محرك الترجمة والتفريغ (منقول من «التفريغ والصوت») + الموديل والأداء (منقول من «الموديل والأداء») =====
             tab("general", { listOfNotNull<View>(
                 ui.noHint(),
