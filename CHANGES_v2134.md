@@ -13,12 +13,3 @@
 
 - `MainTabDelegate.restoreTabs`: `try/catch` حوالين `openNewTabSilent` لكل تاب + `jlog` بالعدد والذاكرة والفشل، و`return false` لو `tabManager.tabs` فاضي بعد الحلقة.
 </details>
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v2134.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/browser/delegates/MainTabDelegate.kt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v2133-run576` (للرجوع: Actions ← Rollback)

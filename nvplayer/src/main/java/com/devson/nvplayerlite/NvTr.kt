@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -66,7 +68,13 @@ private fun Context.findActivity(): Activity? {
 
 /** أزرار الترجمة (بدء · إعداد · إيقاف · إيقاف مؤقت · الجمل + عدّادها · النت · اللوج) + الجملة المترجمة على الفيديو */
 @Composable
-fun BoxScope.NvTrLayer(positionMs: () -> Long, controlsVisible: Boolean, src: String, title: String) {
+fun BoxScope.NvTrLayer(
+    positionMs: () -> Long, controlsVisible: Boolean, src: String, title: String,
+    // (v2135) نفس إعدادات شكل الترجمة بتاعة المشغّل (حجم · لون · خلفية · خط · عريض · مكان) بتتطبّق على جملة المحرك
+    textSizeScale: Float = 1f, bgStyle: Int = 1,
+    font: com.devson.nvplayerlite.repository.SubtitleFont = com.devson.nvplayerlite.repository.SubtitleFont.DEFAULT,
+    bold: Boolean = false, textColor: Color = Color.White, verticalOffsetFraction: Float = 0f
+) {
     val api = NvTr.api ?: return
     if (src.isEmpty()) return
     val ctx = LocalContext.current
@@ -83,14 +91,24 @@ fun BoxScope.NvTrLayer(positionMs: () -> Long, controlsVisible: Boolean, src: St
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val c = cue
         if (!c.isNullOrBlank()) {
+            val bg = when (bgStyle) { 1 -> Color(0x80000000); 2 -> Color.Black; else -> Color.Transparent }
+            val fam = when (font) {
+                com.devson.nvplayerlite.repository.SubtitleFont.MONOSPACE -> androidx.compose.ui.text.font.FontFamily.Monospace
+                com.devson.nvplayerlite.repository.SubtitleFont.SANS_SERIF -> androidx.compose.ui.text.font.FontFamily.SansSerif
+                com.devson.nvplayerlite.repository.SubtitleFont.SERIF -> androidx.compose.ui.text.font.FontFamily.Serif
+                else -> androidx.compose.ui.text.font.FontFamily.Default
+            }
+            val upDp = (verticalOffsetFraction * androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp).dp
             Text(
-                text = c, color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center,
+                text = c, color = if (textColor == Color.Unspecified) Color.White else textColor,
+                fontSize = (16 * textSizeScale).sp, fontFamily = fam,
+                fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = 24.dp, end = 24.dp, bottom = if (controlsVisible) 120.dp else 40.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xAA000000))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .padding(start = 24.dp, end = 24.dp, bottom = (if (controlsVisible) 120.dp else 40.dp) + upDp)
+                    .background(bg, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
         val s = snap

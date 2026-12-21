@@ -74,12 +74,12 @@ data class PlaybackSettings(
     val doubleTapAction: DoubleTapAction = DoubleTapAction.BOTH,
     val topLeftControls: String = "BACK_ARROW,VIDEO_TITLE",
     val topRightControls: String = "DECODER,SUBTITLES,AUDIO_TRACK,MORE_OPTIONS",
-    val bottomLeftControls: String = "LOCK_CONTROLS,PICTURE_IN_PICTURE",
-    val bottomRightControls: String = "ASPECT_RATIO,SCREEN_ROTATION",
+    val bottomLeftControls: String = "ASPECT_RATIO,SCREEN_ROTATION",   // (v2135) الاستريتش والتدوير يمين (الواجهة RTL)
+    val bottomRightControls: String = "LOCK_CONTROLS,PICTURE_IN_PICTURE",
     val portraitTopLeftControls: String = "BACK_ARROW,VIDEO_TITLE",
     val portraitTopRightControls: String = "SUBTITLES,AUDIO_TRACK,MORE_OPTIONS",
     val portraitBottomControls: String = "DECODER,ASPECT_RATIO,SCREEN_ROTATION,LOCK_CONTROLS,PICTURE_IN_PICTURE",
-    val isBottomLayoutEnabled: Boolean = false,
+    val isBottomLayoutEnabled: Boolean = true,   // (v2135) أزرار التشغيل تحت شريط التقدّم
     val showControlGradients: Boolean = true,
     val showNextPrevButtons: Boolean = true,
     val aspectMode: AspectMode = AspectMode.FIT,
@@ -205,7 +205,7 @@ class PlaybackSettingsRepository(private val context: Context) {
 
             PlaybackSettings(
                 seekDurationSeconds = preferences[PreferencesKeys.SEEK_DURATION] ?: 10,
-                seekBarStyle = preferences[PreferencesKeys.SEEK_BAR_STYLE] ?: "DEFAULT",
+                seekBarStyle = preferences[PreferencesKeys.SEEK_BAR_STYLE] ?: "THICK",   // (v2135) شريط أسمك وأحلى بلون ثيم التطبيق
                 controlIconSize = preferences[PreferencesKeys.CONTROL_ICON_SIZE] ?: "MEDIUM",
                 autoPlayEnabled = preferences[PreferencesKeys.AUTO_PLAY] ?: false,
                 showSeekButtons = preferences[PreferencesKeys.SHOW_SEEK_BUTTONS] ?: true,
@@ -243,12 +243,12 @@ class PlaybackSettingsRepository(private val context: Context) {
                 doubleTapAction = try { DoubleTapAction.valueOf(preferences[PreferencesKeys.DOUBLE_TAP_ACTION] ?: DoubleTapAction.BOTH.name) } catch (e: Exception) { DoubleTapAction.BOTH },
                 topLeftControls = preferences[PreferencesKeys.TOP_LEFT_CONTROLS] ?: "BACK_ARROW,VIDEO_TITLE",
                 topRightControls = preferences[PreferencesKeys.TOP_RIGHT_CONTROLS] ?: "DECODER,SUBTITLES,AUDIO_TRACK,MORE_OPTIONS",
-                bottomLeftControls = preferences[PreferencesKeys.BOTTOM_LEFT_CONTROLS] ?: "LOCK_CONTROLS,PICTURE_IN_PICTURE",
-                bottomRightControls = preferences[PreferencesKeys.BOTTOM_RIGHT_CONTROLS] ?: "ASPECT_RATIO,SCREEN_ROTATION",
+                bottomLeftControls = preferences[PreferencesKeys.BOTTOM_LEFT_CONTROLS] ?: "ASPECT_RATIO,SCREEN_ROTATION",
+                bottomRightControls = preferences[PreferencesKeys.BOTTOM_RIGHT_CONTROLS] ?: "LOCK_CONTROLS,PICTURE_IN_PICTURE",
                 portraitTopLeftControls = preferences[PreferencesKeys.PORTRAIT_TOP_LEFT_CONTROLS] ?: "BACK_ARROW,VIDEO_TITLE",
                 portraitTopRightControls = preferences[PreferencesKeys.PORTRAIT_TOP_RIGHT_CONTROLS] ?: "SUBTITLES,AUDIO_TRACK,MORE_OPTIONS",
                 portraitBottomControls = preferences[PreferencesKeys.PORTRAIT_BOTTOM_CONTROLS] ?: "DECODER,ASPECT_RATIO,SCREEN_ROTATION,LOCK_CONTROLS,PICTURE_IN_PICTURE",
-                isBottomLayoutEnabled = preferences[PreferencesKeys.IS_BOTTOM_LAYOUT_ENABLED] ?: false,
+                isBottomLayoutEnabled = preferences[PreferencesKeys.IS_BOTTOM_LAYOUT_ENABLED] ?: true,
                 showControlGradients = preferences[PreferencesKeys.SHOW_CONTROL_GRADIENTS] ?: true,
                 showNextPrevButtons = preferences[PreferencesKeys.SHOW_NEXT_PREV_BUTTONS] ?: true,
                 aspectMode = try { AspectMode.valueOf(preferences[PreferencesKeys.ASPECT_MODE] ?: AspectMode.FIT.name) } catch (e: Exception) { AspectMode.FIT },

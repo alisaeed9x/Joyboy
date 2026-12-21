@@ -50,6 +50,9 @@ object NvLiteControl : PlayerControl {
 object NvLiteBridge {
     fun install() {
         com.devson.nvplayerlite.NvTr.api = NvTrImpl   // (v2130) ترجمة Lite
+        com.devson.nvplayerlite.NvAppTheme.provider = {   // (v2135) مشغّل Lite بيتبع ثيم التطبيق
+            try { val t = Themes.current(); intArrayOf(if (t.isLight) 0 else 1, t.primary, t.bg, t.surface, t.card, t.text, t.muted) } catch (_: Throwable) { null }
+        }
         NvHost.resolveYoutube = { id ->
             MtYt.video(id, Cfg.int("yt_maxh", 0))?.let { NvHost.Resolved(it.url, it.audio, it.ua, it.title) }
         }

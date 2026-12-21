@@ -16,19 +16,3 @@
 - `AltsStore.kt` جديد (`alts.json`، آخر 100 مجموعة): `Player.onCreate` بيحفظ `alts` لو جت، وإلا بيدوّر عليها بلينك الفيديو ويحطها في `intent`. `alts.json` في `PanicVault.SWEEP` و`panic_registry`.
 - `PanicVault.applyPending`: سطر لوج متأخر ثانيتين بنتيجة الاسترجاع.
 </details>
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-✏️ عدّل:   CHANGES_v2132.md
-➕ أضاف:  CHANGES_v2133.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/kt_manifest.txt
-➕ أضاف:  app/src/main/java/com/tttt/subtitler/AltsStore.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PanicVault.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/VaultHold.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/VaultPin.kt
-✏️ عدّل:   dev-tests/panic_registry.txt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v2132-run575` (للرجوع: Actions ← Rollback)

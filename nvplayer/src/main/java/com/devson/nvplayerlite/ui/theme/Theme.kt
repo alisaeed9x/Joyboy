@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,8 @@ fun NosvedPlayerTheme(
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
-    val darkTheme  = forceDark ?: systemDark
+    val app = com.devson.nvplayerlite.NvAppTheme.get()   // (v2135) ثيم التطبيق
+    val darkTheme  = if (app != null) app[0] == 1 else (forceDark ?: systemDark)
 
     val baseColorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -45,8 +47,19 @@ fun NosvedPlayerTheme(
         else      -> palette.lightScheme()
     }
 
-    val colorScheme = if (darkTheme && isAmoledTheme) {
+    val themedScheme = if (app != null) {
+        val pri = Color(app[1]); val txt = Color(app[5]); val mut = Color(app[6])
         baseColorScheme.copy(
+            primary = pri, onPrimary = if (pri.luminance() > 0.5f) Color(0xFF0F0F0F) else Color.White,
+            background = Color(app[2]), surface = Color(app[3]), surfaceVariant = Color(app[4]),
+            surfaceContainerLowest = Color(app[2]), surfaceContainerLow = Color(app[3]), surfaceContainer = Color(app[3]),
+            surfaceContainerHigh = Color(app[4]), surfaceContainerHighest = Color(app[4]),
+            onBackground = txt, onSurface = txt, onSurfaceVariant = mut
+        )
+    } else baseColorScheme
+
+    val colorScheme = if (darkTheme && isAmoledTheme && app == null) {
+        themedScheme.copy(
             background = Color.Black,
             surface = Color.Black,
             surfaceVariant = Color.Black,
@@ -57,7 +70,7 @@ fun NosvedPlayerTheme(
             surfaceContainerHighest = Color(0xFF181818)
         )
     } else {
-        baseColorScheme
+        themedScheme
     }
 
     val view = LocalView.current

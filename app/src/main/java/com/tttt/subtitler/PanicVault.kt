@@ -100,11 +100,23 @@ object PanicVault {
             val ok = since > 0L && try { File(root(app), "pending").writeText(since.toString()); true } catch (e: Throwable) { LogStore.err("vault:stage", e); false }
             Handler(Looper.getMainLooper()).post {
                 if (!ok) { try { android.widget.Toast.makeText(app, "ما اتعملش", android.widget.Toast.LENGTH_SHORT).show() } catch (_: Throwable) {}; return@post }
+                // (v2135) إعادة التشغيل بعملية وسيطة (RestartAct في :restart) بتقتل الرئيسية وتفتح التطبيق بنفسها؛ لو فشلت: الطريقة القديمة
+                var viaPhoenix = false
                 try {
-                    val i = app.packageManager.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    if (i != null) app.startActivity(i)
-                } catch (_: Throwable) {}
-                Handler(Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 400L)
+                    val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)
+                    if (launch != null) {
+                        val r = Intent(app, RestartAct::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            .putExtra("next", launch).putExtra("pid", android.os.Process.myPid())
+                        app.startActivity(r); viaPhoenix = true
+                    }
+                } catch (e: Throwable) { LogStore.err("vault:phoenix", e) }
+                if (!viaPhoenix) {
+                    try {
+                        val i = app.packageManager.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        if (i != null) app.startActivity(i)
+                    } catch (_: Throwable) {}
+                    Handler(Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 400L)
+                }
             }
         }.also { it.isDaemon = true }.start()
     }

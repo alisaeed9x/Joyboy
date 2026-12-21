@@ -450,3 +450,4 @@ com/tttt/subtitler/PlayersUi.kt
 com/tttt/subtitler/PlyNvPlug.kt
 com/tttt/subtitler/PlyNvTr.kt
 com/tttt/subtitler/AltsStore.kt
+com/tttt/subtitler/RestartAct.kt
