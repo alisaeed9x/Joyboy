@@ -82,6 +82,7 @@ class LibraryUi(
     var onBgStop: (VideoItem) -> Unit = {}
     var onBgFolder: (FolderItem) -> Unit = {}
     var onQueue: () -> Unit = {}
+    var onTrLib: () -> Unit = {}   // (v2142) كارت «الترجمة في الخلفية» بيفتح مكتبة الترجمات
     var onDash: ((String) -> Unit)? = null   // (v469) D3 بلاطات لوحة البداية (يوتيوب/موسيقى/متصفح) — بيوصّلها Main
     // (v469) D6 مكتبة ذكية: مفضلة + تقييم نجوم لكل عنصر (بيتحفظوا في Cfg) ومرشّح «مجموعة ذكية» بيتركّب على العرض الحالي
     private var favs: MutableSet<String> = Cfg.str(K + "lib_favs", "").split('\n').filter { it.isNotBlank() }.toMutableSet()
@@ -1307,7 +1308,7 @@ class LibraryUi(
                 c.title.text = "🌙 الترجمة في الخلفية"
                 c.sub.text = "${BgJobs.jobs.count { it.active }} في الطابور" + (if (run != null) " · ${run.pct}%" else "")
                 c.root.background = ui.box(th.card, th.border, 12)
-                c.root.setOnClickListener { onQueue() }
+                c.root.setOnClickListener { onTrLib() }
             }
             c.root.setOnLongClickListener(null)
             return
@@ -1445,7 +1446,7 @@ class LibraryUi(
             (t[4] as TextView).visibility = View.GONE
             t[5].visibility = View.GONE; t[6].visibility = View.GONE
             t[3].background = ui.box(th.card, th.border, 14)
-            t[3].setOnClickListener { onQueue() }
+            t[3].setOnClickListener { onTrLib() }
             t[3].setOnLongClickListener(null)
             return
         }

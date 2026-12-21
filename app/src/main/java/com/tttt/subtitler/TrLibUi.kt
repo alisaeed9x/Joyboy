@@ -305,7 +305,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
             background = ui.box(th.card, th.border, 16)
-            isClickable = true; Glass.pressable(this); setOnClickListener { guard(prot) { showLines(x) } }
+            isClickable = true; Glass.pressable(this); setOnClickListener { guard(prot) { openVideo(x) } }
         }
         // رأس: الاسم + ⚙ + ⋯
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }

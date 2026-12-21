@@ -751,6 +751,7 @@ class MainActivity : Activity() {
         dismissSettings = { try { settingsDlg.dialog.dismiss() } catch (_: Throwable) {} }
         // رجّع الطابور المحفوظ (لو التطبيق اتقفل/اتمسح) وكمّل الترجمة
         if (!fromPlayer && BgJobs.restore(this) > 0) { BgService.start(this); libUi?.refreshRows() }
+        lib.onTrLib = { try { val t0 = Themes.current(); TrLibUi(this, Ui(this, t0), t0).show() } catch (e: Throwable) { LogStore.err("Main:trlib", e) } }   // (v2142)
         lib.onQueue = { showTasksDialog() }   // (v1198) المهام + طابور الترجمة صفحة واحدة
         try { TaskStore.resume(this) } catch (_: Throwable) {}   // (v457) كمّل مهام الترميز اللي اتقطعت
         BgJobs.onChange = { runOnUiThread { if (!isDestroyed) { libUi?.refreshRows(); if (qui.showing) qui.refresh(); TaskCenter.changed(); updateTasksFab() } } }
