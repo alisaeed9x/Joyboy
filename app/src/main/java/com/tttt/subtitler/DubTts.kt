@@ -368,3 +368,87 @@ class AndroidTts(private val act: Activity) : DubTtsPlugin {
         }
     }
 }
+
+/**
+ * صوت Gemini TTS (سحابي): النص + الإحساس كتعليمات أداء، والرد WAV 24kHz.
+ * بيلف على مفاتيح جيميناي، واللي ياخد 429 بيرتاح دقيقة.
+ */
+class GeminiTts(override val id: String) : DubTtsPlugin {
+    companion object {
+        const val LITE = "gtts-lite"
+        const val FULL = "gtts"
+        fun isGemini(id: String) = id == LITE || id == FULL
+        fun nameOf(id: String) = if (id == FULL) "صوت جيميناي (تمثيل أقوى)" else "صوت جيميناي (سريع)"
+        /** بترتيب أصوات الدبلجة: زوجي أنثى · فردي ذكر */
+        private val VOICES = listOf("Kore", "Puck", "Leda", "Charon", "Aoede", "Fenrir", "Sulafat", "Orus")
+    }
+    override val label = nameOf(id)
+    override val caps = DubCaps(languages = listOf("ar"), offline = false, streaming = false, overlap = true, ramMb = 0)
+    private val model = if (id == FULL) "gemini-3.8-flash-tts" else "gemini-3.8-flash-lite-tts"
+    /** الإحساس للجملة الجاية (بيتظبط من خيط التوليد الواحد قبل synth) */
+    @Volatile var style = ""
+    @Volatile override var lastError = ""
+        private set
+    private val cool = HashMap<String, Long>()
+
+    private fun keys(): List<String> = try { EngineRegistry.byId("gemini")?.llm?.keys().orEmpty().filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
+    override fun ready(): Boolean = keys().isNotEmpty()
+    override fun whyNot(): String = if (ready()) "" else "مفيش مفتاح جيميناي"
+    override fun open(): Boolean { if (!ready()) { lastError = whyNot(); return false }; return true }
+    override fun close() {}
+
+    override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
+        lastError = ""
+        val part = org.json.JSONObject().put("text", text.trim())
+        if (style.isNotBlank() && style != "neutral") part.put("speech_metadata", org.json.JSONObject().put("style", style))
+        val voice = VOICES[if (sp.voiceIndex in 0..7) sp.voiceIndex else 0]
+        val body = org.json.JSONObject()
+            .put("contents", org.json.JSONArray().put(org.json.JSONObject().put("role", "user").put("parts", org.json.JSONArray().put(part))))
+            .put("generationConfig", org.json.JSONObject()
+                .put("responseModalities", org.json.JSONArray().put("AUDIO"))
+                .put("speechConfig", org.json.JSONObject().put("voiceConfig", org.json.JSONObject().put("voice", voice))))
+            .toString().toByteArray(Charsets.UTF_8)
+        // محاولتين: لو كل المفاتيح مستنية الحد، نستنى لحد أقرب واحد يفتح
+        for (round in 0..1) {
+            val all = keys()
+            val now = System.currentTimeMillis()
+            val free = all.filter { (cool[it] ?: 0L) <= now }
+            if (free.isEmpty()) {
+                if (all.isEmpty() || round == 1) break
+                val wait = (all.minOf { cool[it] ?: now } - now).coerceIn(1000L, 60_000L)
+                LogStore.add("🎙 دبلجة: حد صوت جيميناي — مستني " + (wait / 1000) + "ث")
+                try { Thread.sleep(wait) } catch (_: Throwable) { return null }
+                continue
+            }
+            for (key in free) {
+                var c: java.net.HttpURLConnection? = null
+                try {
+                    c = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent").openConnection() as java.net.HttpURLConnection
+                    c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 60000
+                    c.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    c.setRequestProperty("x-goog-api-key", key)
+                    c.outputStream.use { it.write(body) }
+                    val code = c.responseCode
+                    if (code != 200) {
+                        lastError = "صوت جيميناي: HTTP " + code
+                        if (code == 429) cool[key] = System.currentTimeMillis() + 60_000L
+                        LogStore.add("🎙 دبلجة: ✗ " + lastError)
+                        continue
+                    }
+                    val txt = c.inputStream.bufferedReader().use { it.readText() }
+                    val data = org.json.JSONObject(txt).getJSONArray("candidates").getJSONObject(0).getJSONObject("content")
+                        .getJSONArray("parts").getJSONObject(0).getJSONObject("inlineData").getString("data")
+                    out.parentFile?.mkdirs()
+                    out.writeBytes(android.util.Base64.decode(data, android.util.Base64.DEFAULT))
+                    val (rate, _, ms) = DubWav.info(out)
+                    if (rate <= 0 || ms <= 0) { lastError = "صوت جيميناي رجّع ملف مش مفهوم"; return null }
+                    return DubAsset("", out.absolutePath, ms, rate, sp.id, id, model)
+                } catch (e: Throwable) {
+                    lastError = "صوت جيميناي: " + (e.message ?: e.javaClass.simpleName).take(100)
+                    LogStore.add("🎙 دبلجة: ✗ " + lastError)
+                } finally { try { c?.disconnect() } catch (_: Throwable) {} }
+            }
+        }
+        return null
+    }
+}

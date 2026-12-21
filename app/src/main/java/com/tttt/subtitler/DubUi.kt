@@ -80,14 +80,15 @@ object DubUi {
 
         // ===== الصوت =====
         title("محرك الصوت")
-        val tinyReady = try { DubModels.ready(DubSet.tts()) } catch (_: Throwable) { false }
+        val cloud = GeminiTts.isGemini(DubSet.tts())
+        val tinyReady = cloud || try { DubModels.ready(DubSet.tts()) } catch (_: Throwable) { false }
         val phoneVoice = DubSet.tts() == DubSet.TTS_ANDROID
-        val cur = if (phoneVoice) "صوت الموبايل" else DubModels.variant(DubSet.tts()).name
+        val cur = DubSet.ttsName(DubSet.tts())
         row("الصوت الحالي: " + cur + " ▾",
-            if (phoneVoice || tinyReady) "دوس تختار محرك تاني" else "مش متنزّل — الدبلجة بتشتغل بصوت الموبايل مؤقتًا",
+            if (cloud) "سحابي — محتاج نت وبيستهلك من مفاتيح جيميناي" else if (phoneVoice || tinyReady) "دوس تختار محرك تاني" else "مش متنزّل — الدبلجة بتشتغل بصوت الموبايل مؤقتًا",
             tap = {
-                val ids = DubModels.VARIANTS.map { it.id } + DubSet.TTS_ANDROID
-                val names = DubModels.VARIANTS.map { it.name + (if (DubModels.ready(it.id)) " · جاهز" else " · ⬇") } + "صوت الموبايل"
+                val ids = listOf(GeminiTts.LITE, GeminiTts.FULL) + DubModels.VARIANTS.map { it.id } + DubSet.TTS_ANDROID
+                val names = ids.map { DubSet.ttsName(it) + (if (DubModels.VARIANTS.any { v -> v.id == it }) (if (DubModels.ready(it)) " · جاهز" else " · ⬇") else "") }
                 AlertDialog.Builder(act).setTitle("محرك الصوت (يتطبّق من أول تشغيل جديد للدبلجة)")
                     .setItems(names.toTypedArray()) { _, i -> DubSet.setTts(ids[i]); rebuild() }
                     .setNegativeButton("إلغاء", null).show()

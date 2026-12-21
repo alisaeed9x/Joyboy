@@ -62,7 +62,17 @@ object DubSet {
     fun setTashkeel(v: String) { Cfg.put(K_TASHK, if (v == TASHK_NONE) TASHK_NONE else TASHK_CLOUD) }
 
     fun tts(): String = Cfg.str(K_TTS, TTS_TINY).ifBlank { TTS_TINY }
-    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
+
+    fun ttsName(id: String): String = when {
+        id == TTS_ANDROID -> "صوت الموبايل"
+        GeminiTts.isGemini(id) -> GeminiTts.nameOf(id)
+        else -> DubModels.variant(id).name
+    }
+
+    /** آخر تبويب في شيت المشغّل: ترجمة ولا دبلجة */
+    fun uiDub(): Boolean = Cfg.str("dub_ui", "0") == "1"
+    fun setUiDub(on: Boolean) { Cfg.put("dub_ui", if (on) "1" else "0") }
 
     fun sep(): String = Cfg.str(K_SEP, SEP_DUCK).ifBlank { SEP_DUCK }
     fun setSep(v: String) { Cfg.put(K_SEP, if (v == SEP_MODEL) SEP_MODEL else SEP_DUCK) }
@@ -156,7 +166,7 @@ object DubSet {
 
     /** وصف قصير لسطر الحالة في شيت الدبلجة */
     fun summary(): String {
-        val ttsName = if (tts() == TTS_ANDROID) "صوت الموبايل (احتياطي)" else DubModels.variant(tts()).name
+        val ttsName = ttsName(tts())
         val tk = if (tashkeel() == TASHK_CLOUD) "تشكيل سحابي" else "من غير تشكيل"
         val tr = EngineRegistry.byId(transId())?.nameAr ?: EngineRegistry.current().nameAr
         return ttsName + " · " + tk + " · " + tr

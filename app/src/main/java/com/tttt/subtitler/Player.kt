@@ -2860,7 +2860,15 @@ open class PlayerActivity : Activity(), Host {
         override val hasDub: Boolean get() = dubber != null
         override fun dubActive(): Boolean = dubber?.on == true
         override fun dubStatus(): String = dubber?.status() ?: ""
-        override fun dubStart() { if (dubber?.on != true) dubToggle() }
+        override fun dubStart() {
+            if (dubber?.on == true) return
+            // دبلجة بس: الصوت مصدر الكلام، وقراءة الشاشة بتتقفل لوحدها
+            if (!TrState.laneOn(TrPure.AUDIO)) this@PlayerActivity.laneToggle(TrPure.AUDIO, true)
+            if (TrState.laneOn(TrPure.VISUAL)) this@PlayerActivity.laneToggle(TrPure.VISUAL, false)
+            dubToggle()
+        }
+        override fun dubSubs(): Boolean = ccOn
+        override fun dubSubsToggle() { ccToggleFn() }
         override fun dubStop() { if (dubber?.on == true) dubToggle() }
         override fun dubSettings() { dubber?.openSettings() }
         override fun laneRefreshTitle() { this@PlayerActivity.laneRefreshTitle() }

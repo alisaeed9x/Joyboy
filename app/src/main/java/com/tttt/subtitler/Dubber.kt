@@ -175,7 +175,7 @@ class Dubber(
         val path = s.generatedAudioId ?: return
         synchronized(lock) {
             index.put(s.id + "|" + engineId, org.json.JSONObject().put("f", File(path).name).put("d", s.spoken)
-                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()))
+                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()).put("sp", s.playSpeed.toDouble()))
             writeIndex()
         }
     }
@@ -199,6 +199,7 @@ class Dubber(
         s.generatedAudioId = f.absolutePath
         s.audioDurMs = o.optLong("ms")
         s.gain = o.optDouble("g", 0.9).toFloat()
+        s.playSpeed = o.optDouble("sp", 1.0).toFloat()
         s.status = DubSegStatus.READY
         markDone(s)
         return true
@@ -315,14 +316,14 @@ class Dubber(
         tashk = if (DubSet.tashkeel() == DubSet.TASHK_CLOUD) LlmTashkeel() else NoTashkeel()
         LogStore.add("🎙 دبلجة: الترجمة = " + (trans?.label ?: "-") + " · التشكيل = " + (tashk?.label ?: "-"))
         // الصوت: Tiny-Voca أساسي، والاحتياطي بيتفتح لو ملفاته مش موجودة وبإعلان صريح
-        val want: DubTtsPlugin = if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else TinyVocaTts(DubSet.tts())
+        val want: DubTtsPlugin = if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
         tts = if (want.ready()) want else {
             val why = want.whyNot()
             LogStore.add("🎙 دبلجة: ⚠ " + want.label + " مش جاهز (" + why + ") — بستخدم صوت الموبايل مؤقتًا (مش المحرك الأساسي)")
-            Notice.show(act, "Tiny-Voca مش متنزّل — الدبلجة شغالة بصوت الموبايل مؤقتًا", 4000L)
+            Notice.show(act, want.label + " مش جاهز — الدبلجة بصوت الموبايل مؤقتًا", 4000L)
             AndroidTts(act)
         }
         LogStore.add("🎙 دبلجة: الصوت = " + (tts?.label ?: "-"))
@@ -346,7 +347,8 @@ class Dubber(
                 loadSpeakers(all)
                 val pos = curPos
                 val todo = all.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED }
-                val batch = (todo.filter { it.endMs >= pos } + todo.filter { it.endMs < pos }).take(8)
+                val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 90_000L }.take(4)
+                    else (todo.filter { it.endMs >= pos } + todo.filter { it.endMs < pos }).take(8)
                 if (batch.isEmpty()) {
                     if (all.isEmpty() && waitedFrom > 0L && System.currentTimeMillis() - waitedFrom > 60000L) {
                         waitedFrom = 0L
@@ -372,7 +374,7 @@ class Dubber(
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
                     if (s.status == DubSegStatus.READY) streak = 0 else streak++
-                    if (streak >= 3 && tts is TinyVocaTts) {
+                    if (streak >= 3 && (tts is TinyVocaTts || tts is GeminiTts)) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
                         for (x in segs) if (x.status == DubSegStatus.FAILED) x.status = DubSegStatus.PENDING
                         streak = 0
@@ -394,7 +396,7 @@ class Dubber(
     private fun openTts(): Boolean {
         val e = tts ?: return false
         if (e.open()) return true
-        if (e is TinyVocaTts) {
+        if (e is TinyVocaTts || e is GeminiTts) {
             fallbackAndroid(e.lastError)
             if (tts?.open() == true) return true
         }
@@ -406,11 +408,13 @@ class Dubber(
 
     /** احتياطي معلن لو Tiny-Voca مااشتغلش على الجهاز */
     private fun fallbackAndroid(why: String) {
-        LogStore.add("🎙 دبلجة: ⚠ Tiny-Voca مااشتغلش (" + why.take(160) + ") — هكمّل بصوت الموبايل")
         val old = tts
-        tts = AndroidTts(act)
+        // صوت جيميناي وقف؟ نجرّب صوت على الجهاز لو متنزّل قبل صوت الموبايل
+        val next: DubTtsPlugin = if (old is GeminiTts && DubModels.ready()) TinyVocaTts() else AndroidTts(act)
+        tts = next
+        LogStore.add("🎙 دبلجة: ⚠ " + (old?.label ?: "") + " مااشتغلش (" + why.take(160) + ") — هكمّل بـ" + next.label)
         try { old?.close() } catch (_: Throwable) {}
-        main.post { Notice.show(act, "Tiny-Voca مااشتغلش — مكمّل بصوت الموبايل (ابعت اللوج)", 4500L) }
+        main.post { Notice.show(act, (old?.label ?: "الصوت") + " مااشتغلش — مكمّل بـ" + next.label, 4500L) }
     }
 
     private fun stageTranslate(batch: List<DubSeg>) {
@@ -459,6 +463,9 @@ class Dubber(
             }
         }
         var speed = md[0]
+        val cloud = engine as? GeminiTts
+        if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
+        s.playSpeed = 1f
         var asset = try { engine.synth(s.spoken, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
         if (asset == null) {
             s.status = DubSegStatus.FAILED; s.error = engine.lastError.take(120); failCount++
@@ -466,7 +473,9 @@ class Dubber(
         }
         // مدة أطول من نافذة الجملة: نرفع السرعة في حدود الجودة قبل ما نمد النافذة (القسم ٥)
         val win = s.windowMs
-        if (asset.durationMs > win + 120 && win > 400) {
+        if (cloud != null) {
+            if (win > 400 && asset.durationMs > win + 120) s.playSpeed = (asset.durationMs.toFloat() / win).coerceIn(1f, 1.35f)
+        } else if (asset.durationMs > win + 120 && win > 400) {
             val need = (speed * asset.durationMs.toFloat() / win).coerceIn(1.05f, 1.45f)
             val f2 = File(d, base + "-f.wav")
             val fast = try { engine.synth(s.spoken, voice, need, f2) } catch (_: Throwable) { null }
@@ -663,6 +672,7 @@ class Dubber(
             mp.setVolume(s.gain, s.gain)
             mp.setOnCompletionListener { m -> try { m.release() } catch (_: Throwable) {} }
             mp.start()
+            if (s.playSpeed > 1.01f) try { mp.playbackParams = mp.playbackParams.setSpeed(s.playSpeed) } catch (_: Throwable) {}
             voices.add(Voice(s.id, mp))
             true
         } catch (e: Throwable) {
