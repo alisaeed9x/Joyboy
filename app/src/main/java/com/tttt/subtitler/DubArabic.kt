@@ -170,6 +170,7 @@ object DubArabic {
         if (norm.isEmpty()) return emptyList()
         val re = Regex("([" + PAUSE_PUNCT + "]+)")
         // Kotlin split مابيرجّعش الفواصل نفسها (عكس بايثون) — كان كل عبارة تانية بتتحسب «علامة» وتترمي
+        val out = ArrayList<Pair<String, String>>()
         var from = 0
         for (m in re.findAll(norm)) {
             val ph = norm.substring(from, m.range.first).trim()

@@ -81,10 +81,10 @@ object DubUi {
         // ===== الصوت =====
         title("محرك الصوت")
         val tinyReady = try { DubModels.ready(DubSet.tts()) } catch (_: Throwable) { false }
-        val android = DubSet.tts() == DubSet.TTS_ANDROID
-        val cur = if (android) "صوت الموبايل" else DubModels.variant(DubSet.tts()).name
+        val phoneVoice = DubSet.tts() == DubSet.TTS_ANDROID
+        val cur = if (phoneVoice) "صوت الموبايل" else DubModels.variant(DubSet.tts()).name
         row("الصوت الحالي: " + cur + " ▾",
-            if (android || tinyReady) "دوس تختار محرك تاني" else "مش متنزّل — الدبلجة بتشتغل بصوت الموبايل مؤقتًا",
+            if (phoneVoice || tinyReady) "دوس تختار محرك تاني" else "مش متنزّل — الدبلجة بتشتغل بصوت الموبايل مؤقتًا",
             tap = {
                 val ids = DubModels.VARIANTS.map { it.id } + DubSet.TTS_ANDROID
                 val names = DubModels.VARIANTS.map { it.name + (if (DubModels.ready(it.id)) " · جاهز" else " · ⬇") } + "صوت الموبايل"
@@ -92,7 +92,7 @@ object DubUi {
                     .setItems(names.toTypedArray()) { _, i -> DubSet.setTts(ids[i]); rebuild() }
                     .setNegativeButton("إلغاء", null).show()
             })
-        if (!android && !tinyReady) row("⬇ نزّل موديل " + cur, "من المصدر الرسمي مع تحقق SHA-256 — يفتح مركز الموديلات", tap = {
+        if (!phoneVoice && !tinyReady) row("⬇ نزّل موديل " + cur, "من المصدر الرسمي مع تحقق SHA-256 — يفتح مركز الموديلات", tap = {
             try {
                 val ids = listOf(DubModels.LIBS_ID, DubModels.variant(DubSet.tts()).entryId).filter { !ModelDl.isReady(it) }
                 KitModelAsk.after = { act.runOnUiThread { rebuild() } }
