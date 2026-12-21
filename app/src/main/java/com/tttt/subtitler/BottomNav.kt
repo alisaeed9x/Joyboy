@@ -117,8 +117,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val secs = ArrayList<MoreItem>()
         for (id in listOf(0, 4, 2, 1, 5)) secs.add(MoreItem(DEFS[id].first, if (id == 0) "الفيديوهات" else DEFS[id].second, id == active) { loggedPick(id) })   // (v1303) «الذكاء» اتشال: فيديوهات · يوتيوب · متصفح · موسيقى · مخزن · مهام
         // (v2117 — طلب علي) «مكتبة الترجمات» + «سجل اللوجات» اتدمجوا في بلاطة واحدة (شاشة بتبويبين)، و«أدوات ملفات الترجمة» اتشالت
-        if (!tvDev) secs.add(MoreItem("📚", "مكتبة الترجمات", false) { try { TrHubUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:trlib", e) } })
-        if (!tvDev) secs.add(MoreItem("🎬", "المشغّلات", false) { try { PlayersUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:players", e) } })   // (v2128)
+        if (!tvDev) secs.add(MoreItem("📚", "مكتبة الترجمات", false) { try { TrLibUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:trlib", e) } })
+        if (!tvDev) secs.add(MoreItem("🗂", "سجل اللوجات", false) { try { LogArchiveUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:logs", e) } })   // (v2138) مكان «المشغّلات» (بقت أول الإعدادات)
         val ctl = ArrayList<MoreItem>()
         if (!tvDev && !lite) ctl.add(MoreItem("📱", "الريموت", false) { try { ControllerPad.show(act, null) { navId -> set(navId); collapseMore(); loggedPick(navId) } } catch (e: Throwable) { LogStore.err("Nav:remote", e) } })
         if (!tvDev) ctl.add(MoreItem("📡", "ريموت IR", false) { try { IrCatalogUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:ir", e) } })
