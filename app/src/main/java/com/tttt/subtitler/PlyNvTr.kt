@@ -198,6 +198,23 @@ object NvTrImpl : NvTrApi {
         } catch (e: Throwable) { LogStore.err("NvTr:copy", e); Notice.show(act, "⚠ النسخ فشل — النص كبير", 2200L) }
     }
 
+    override fun icon(id: String): String = JoyLayout.item(id)?.icon ?: "?"
+
+    /** (v2144) أزرار منطقها برّه Player.kt */
+    override fun action(id: String, act: Activity, src: String, title: String, hdr: Map<String, String>) {
+        try {
+            when (id) {
+                "engine", "dialect", "keys" -> settings(act, src, title, hdr)   // الصفوف دي جوه شيت الترجمة المشترك
+                "versions" -> { val th = Themes.current(); TrLibUi(act, Ui(act, th), th).show() }
+                "export_srt" -> {
+                    val app = act.applicationContext
+                    val txt = TrLib.srtText(app, vidOf(app, src))
+                    if (txt == null) Notice.show(act, "مفيش ترجمة محفوظة للفيديو ده", 2200L) else copy(act, txt)
+                }
+            }
+        } catch (e: Throwable) { LogStore.err("NvTr:action:" + id, e) }
+    }
+
     override fun log(act: Activity) {
         val f = File(act.applicationContext.filesDir, "session_log.txt")
         val all = try { if (f.exists()) f.readText(Charsets.UTF_8).takeLast(150000) else "" } catch (_: Throwable) { "" }

@@ -65,6 +65,9 @@ interface NvTrApi {
     fun settings(act: Activity, src: String, title: String, hdr: Map<String, String>)
     fun sentences(act: Activity, src: String)
     fun log(act: Activity)
+    /** (v2144) أي زرار تاني من الكتالوج: التطبيق بيدّي الإيموجي وبينفّذ */
+    fun icon(id: String): String
+    fun action(id: String, act: Activity, src: String, title: String, hdr: Map<String, String>)
 }
 
 /** (v2141) زرار متحط في خانة: col/row من الشمال لفوق، span = عدد الخانات عرضًا */
@@ -152,6 +155,7 @@ fun BoxScope.NvTrLayer(
                                         update = { v -> snap; act()?.let { a -> try { api.capShow(v, kind, a, src, title, hdr) } catch (_: Throwable) {} } }
                                     )
                                 }
+                                else -> TrChip(api.icon(p.id), false) { act()?.let { a -> api.action(p.id, a, src, title, hdr) } }
                             }
                         }
                     }
