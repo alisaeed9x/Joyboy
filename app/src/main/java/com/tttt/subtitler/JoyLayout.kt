@@ -36,20 +36,20 @@ object JoyLayout {
     /** (v2143) الكتالوج الكامل لأزرار Joyboy (متولّد من PLAYER_BUTTONS_CATALOG.md). st: ready = شغّال على الشبكة · wire/native/player/unknown = لسه مش متوصّل */
     val CATS: List<Pair<String, String>> = listOf("display" to "عرض الشاشة", "audio" to "الصوت والسرعة", "nav" to "التنقّل والمحتوى", "marks" to "علامات وتقييم", "loop" to "تكرار", "learn" to "تعلّم", "trrun" to "الترجمة: تشغيل", "trset" to "الترجمة: إعدادات ومظهر", "trfiles" to "الترجمة: ملفات ونسخ", "dl" to "تحميل واتصال")
     val ITEMS: List<LItem> = listOf(
-        LItem("rotate", "🔄", "تدوير الشاشة", 1, "display", "native"),
-        LItem("fit", "📐", "حجم الفيديو", 1, "display", "native"),
-        LItem("lock", "🔒", "قفل التحكّم", 1, "display", "native"),
-        LItem("pip", "🪟", "صورة داخل صورة", 1, "display", "native"),
-        LItem("vinfo", "ℹ️", "معلومات الفيديو", 1, "display", "native"),
+        LItem("rotate", "🔄", "تدوير الشاشة", 1, "display", "ready"),
+        LItem("fit", "📐", "حجم الفيديو", 1, "display", "ready"),
+        LItem("lock", "🔒", "قفل التحكّم", 1, "display", "ready"),
+        LItem("pip", "🪟", "صورة داخل صورة", 1, "display", "ready"),
+        LItem("vinfo", "ℹ️", "معلومات الفيديو", 1, "display", "ready"),
         LItem("snap", "📸", "لقطة", 1, "display", "player"),
         LItem("frame_next", "➡️", "إطار للأمام", 1, "display", "player"),
         LItem("frame_prev", "⬅️", "إطار للوراء", 1, "display", "player"),
         LItem("visual", "👁", "الوضع البصري", 1, "display", "player"),
-        LItem("cc", "🔠", "CC / ملفات الترجمة", 1, "display", "native"),
+        LItem("cc", "🔠", "CC / ملفات الترجمة", 1, "display", "ready"),
         LItem("quality", "🎞", "الجودة", 1, "display", "player"),
-        LItem("speed", "⚡", "السرعة", 1, "audio", "native"),
-        LItem("atracks", "🎚", "مسارات الصوت", 1, "audio", "native"),
-        LItem("boost", "🔊", "تضخيم الصوت", 1, "audio", "unknown"),
+        LItem("speed", "⚡", "السرعة", 1, "audio", "ready"),
+        LItem("atracks", "🎚", "مسارات الصوت", 1, "audio", "ready"),
+        LItem("boost", "🔊", "تضخيم الصوت", 1, "audio", "ready"),
         LItem("sleep", "😴", "مؤقت النوم", 1, "audio", "unknown"),
         LItem("audio_route", "📻", "مسار الصوت (تلفزيون / موبايل)", 1, "audio", "wire"),
         LItem("audio_q", "🔈", "جودة الصوت المرفوع", 1, "audio", "player"),
@@ -64,9 +64,9 @@ object JoyLayout {
         LItem("subs", "📺", "اشتراكاتك", 1, "nav", "player"),
         LItem("channel", "🎬", "فيديوهات القناة", 1, "nav", "player"),
         LItem("folder_eps", "📂", "حلقات الفولدر", 1, "nav", "player"),
-        LItem("up_next", "📃", "الفيديوهات الجاية", 1, "nav", "native"),
+        LItem("up_next", "📃", "الفيديوهات الجاية", 1, "nav", "ready"),
         LItem("auto_next", "♾", "التالي تلقائي", 1, "nav", "unknown"),
-        LItem("chapters", "📑", "فصول الفيديو", 1, "nav", "unknown"),
+        LItem("chapters", "📑", "فصول الفيديو", 1, "nav", "ready"),
         LItem("watchlist", "🗒", "قايمة المشاهدة", 1, "nav", "unknown"),
         LItem("watch_later", "🛋", "شوفها بعدين", 1, "nav", "unknown"),
         LItem("add_list", "➕", "إضافة للليستة", 1, "nav", "unknown"),
@@ -101,7 +101,7 @@ object JoyLayout {
         LItem("cap_net", "📶", "كبسولة النت", 2, "trrun", "ready"),
         LItem("sentences", "💬", "الجمل", 1, "trrun", "ready"),
         LItem("log", "📜", "اللوج", 1, "trrun", "ready"),
-        LItem("bg_tr", "🌙", "ترجمة بالخلفية", 1, "trrun", "wire"),
+        LItem("bg_tr", "🌙", "ترجمة بالخلفية", 1, "trrun", "ready"),
         LItem("batches", "🧱", "الباتشات", 1, "trrun", "wire"),
         LItem("chars", "🎭", "الشخصيات", 1, "trrun", "wire"),
         LItem("engine", "⚙", "المحرك", 1, "trrun", "ready"),
@@ -130,7 +130,7 @@ object JoyLayout {
         LItem("cast", "📡", "كاست", 1, "dl", "wire"),
         LItem("notif", "🔔", "الإشعارات", 1, "dl", "unknown"),
         LItem("full_menu", "☰", "القائمة الكاملة", 1, "dl", "player"),
-        LItem("player_settings", "⚙️", "إعدادات المشغّل", 1, "dl", "native")
+        LItem("player_settings", "⚙️", "إعدادات المشغّل", 1, "dl", "ready")
     )
     fun stLabel(st: String): String = when (st) { "ready" -> "شغّال"; "wire" -> "منطقه برّه Player.kt — محتاج وصلة بس"; "native" -> "موجود في المشغّل نفسه — محتاج ينتقل من شريطه"; "player" -> "جوه Player.kt — لازم يتفصل الأول"; else -> "ما اتأكدتش — محتاج فحص" }
 

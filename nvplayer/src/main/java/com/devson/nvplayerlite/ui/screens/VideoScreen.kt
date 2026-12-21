@@ -998,7 +998,35 @@ fun VideoScreen(
                 controlsVisible = controlsVisible && !isLocked && !isAnySideSheetVisible,
                 src = currentVideo?.uri ?: "",
                 title = currentVideo?.title ?: "",
-                verticalOffsetFraction = subtitleVerticalOffset
+                verticalOffsetFraction = subtitleVerticalOffset,
+                onNative = { id ->
+                    var done = true
+                    when (id) {
+                        "rotate" -> {
+                            val m = activity?.requestedOrientation
+                            val land = m == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE || m == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                            activity?.requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        }
+                        "fit" -> Toast.makeText(context, viewModel.toggleResizeMode(), Toast.LENGTH_SHORT).show()
+                        "lock" -> isLocked = true
+                        "pip" -> onTriggerPip()
+                        "vinfo" -> showInfoSheet = true
+                        "cc" -> showSubtitleSettingsSideSheet = true
+                        "speed", "player_settings" -> showPlayerSettingsSideSheet = true
+                        "atracks" -> showAudioSettingsSideSheet = true
+                        "up_next" -> showQueueSheet = true
+                        "chapters" -> showChaptersSideSheet = true
+                        "boost" -> {
+                            val on = !isAudioBoostEnabled
+                            viewModel.toggleAudioBoost(on)
+                            settingsViewModel.updateAudioBoosterEnabled(on)
+                            Toast.makeText(context, if (on) "🔊 التضخيم شغّال" else "🔈 التضخيم متوقف", Toast.LENGTH_SHORT).show()
+                        }
+                        else -> done = false
+                    }
+                    if (done) viewModel.showControlsAndDelayHide()
+                    done
+                }
             )
         }
     }

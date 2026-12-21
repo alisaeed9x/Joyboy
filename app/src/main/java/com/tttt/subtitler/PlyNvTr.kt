@@ -205,6 +205,7 @@ object NvTrImpl : NvTrApi {
         try {
             when (id) {
                 "engine", "dialect", "keys" -> settings(act, src, title, hdr)   // الصفوف دي جوه شيت الترجمة المشترك
+                "bg_tr" -> start(act, src, title, hdr)
                 "versions" -> { val th = Themes.current(); TrLibUi(act, Ui(act, th), th).show() }
                 "export_srt" -> {
                     val app = act.applicationContext

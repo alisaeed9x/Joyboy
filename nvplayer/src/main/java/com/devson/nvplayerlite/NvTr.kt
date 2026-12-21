@@ -90,7 +90,9 @@ private fun Context.findActivity(): Activity? {
 fun BoxScope.NvTrLayer(
     positionMs: () -> Long, controlsVisible: Boolean, src: String, title: String,
     // (v2136) شكل وأنيميشن الجملة مشترك مع المشغّل الأساسي (إعدادات «شكل الترجمة»)؛ مكانها الرأسي بس خاص بالمشغّل
-    verticalOffsetFraction: Float = 0f
+    verticalOffsetFraction: Float = 0f,
+    // (v2145) أزرار المشغّل نفسه: true = المشغّل نفّذها
+    onNative: (String) -> Boolean = { false }
 ) {
     val api = NvTr.api ?: return
     if (src.isEmpty()) return
@@ -155,7 +157,7 @@ fun BoxScope.NvTrLayer(
                                         update = { v -> snap; act()?.let { a -> try { api.capShow(v, kind, a, src, title, hdr) } catch (_: Throwable) {} } }
                                     )
                                 }
-                                else -> TrChip(api.icon(p.id), false) { act()?.let { a -> api.action(p.id, a, src, title, hdr) } }
+                                else -> TrChip(api.icon(p.id), false) { if (!onNative(p.id)) act()?.let { a -> api.action(p.id, a, src, title, hdr) } }
                             }
                         }
                     }
