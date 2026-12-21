@@ -5,7 +5,16 @@ package com.tttt.subtitler
  * مابيذكرش اسم أي مشغّل — البوابة dev-tests/check_player_door.sh بتتأكد.
  */
 object PlayerRegistry {
-    val all: List<PlayerPlug> get() = PlayerList.BASE.filter { try { it.available() } catch (_: Throwable) { false } }
+    /** (v2150) على التلفزيون المشغّل الأساسي (أول واحد) هو الوحيد: باقي المشغّلات ما بتظهرش ولا بتتفتح (مفيش فيها تحكّم ريموت) */
+    private fun tvOnly(): Boolean = try {
+        val m = DeviceUi.pref()
+        m == DeviceUi.TV || (m == DeviceUi.AUTO && DeviceUi.realTvCached)
+    } catch (_: Throwable) { false }
+
+    val all: List<PlayerPlug> get() {
+        val l = PlayerList.BASE.filter { try { it.available() } catch (_: Throwable) { false } }
+        return if (tvOnly() && l.isNotEmpty()) listOf(l.first()) else l
+    }
 
     fun chosen(): PlayerPlug {
         val l = all
