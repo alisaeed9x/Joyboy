@@ -280,7 +280,7 @@ class TrLaneUi(private val host: TrLaneHost) {
         setTextColor(Color.WHITE); setHintTextColor(0xFF7F8790.toInt()); layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(0x1AFFFFFF, 0x33FFFFFF, 10)
         layoutParams = LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(ui.dp(4), ui.dp(3), ui.dp(4), ui.dp(3)) }
-        host.ring(act)   // (v749)
+        host.ring(this)   // (v749)
     }
 
     /** صفحة 7: اختيار مصدر الترجمة الموحّد — بيتبني من TrRouter؛ نفس الاختيار بيتكرر في كل مكان فيه مترجم */

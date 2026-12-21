@@ -32,6 +32,7 @@ class BgJob(val vid: String, val title: String, val uri: String?, val url: Strin
     /** وقف مؤقت عشان فيديو تاني يبدأ الأول: الفيديو ده يرجع للطابور بعده بدل ما يتحسب «اتوقف» */
     @Volatile var requeue = false
     @Volatile var paused = false
+    @Volatile var fresh = false   // (v2140) «من الأول»: القديم بيتحفظ نسخة وبعدين يترجم من 00:00
     @Volatile var engine: EngineBackend? = null
     val active: Boolean get() = state == "queued" || state == "running"
 }
@@ -345,6 +346,7 @@ class BgService : Service() {
         var ok = false
         engine.onFinished = { r -> ok = r }
         savedPos = engine.load()
+        if (job.fresh) { job.fresh = false; try { engine.redoAll(true) } catch (e: Throwable) { LogStore.err("BgTranslate:fresh", e) } }
         val startCover = engine.coveredSec(); val t0 = System.currentTimeMillis(); var lastRec = 0L
         var lastPausedSeen = job.paused
         val runner = Thread { engine.run() }.apply { isDaemon = true; start() }

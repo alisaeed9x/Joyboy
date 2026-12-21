@@ -62,7 +62,8 @@ object NvTrImpl : NvTrApi {
         try { val ns = SubStyle.load { k, d -> Cfg.str(k, d) }; if (ns != sv.style) sv.style = ns } catch (_: Throwable) {}   // نفس إعدادات «شكل الترجمة»؛ بتتبدّل بس لو اتغيّرت
         val t = posMs / 1000.0
         val hit = subs.filter { it.start <= t && t <= it.end && (it.translated.isNotBlank() || it.original.isNotBlank()) }
-        sv.show(hit.firstOrNull(), hit)
+        val shown = if (TrProfile.mode() == TrProfile.TX) hit.map { if (it.original.isBlank()) it else it.copy(translated = "( " + it.original + " )") } else hit
+        sv.show(shown.firstOrNull(), shown)
     }
 
     // (v2137) «ترجم» و⚙ بيفتحوا نفس شيت المشغّل الأساسي (TrLaneUi)
@@ -99,18 +100,46 @@ object NvTrImpl : NvTrApi {
         override val visCount: Int get() = 0
         override fun laneRunning(lane: String): Boolean = on(lane) && job()?.let { it.active && !it.paused } == true
         override fun lanePaused(lane: String): Boolean = on(lane) && job()?.let { it.active && it.paused } == true
-        override fun laneChangedLive(lane: String): Boolean = false
-        override fun laneHasOld(lane: String): Boolean = false
-        override fun positionMs(): Long = 0L
+        private fun vid(): String = NvTrImpl.vidOf(act.applicationContext, src)
+        override fun laneChangedLive(lane: String): Boolean {
+            val old = NvTrImpl.snaps[vid()] ?: return false
+            return (laneRunning(lane) || lanePaused(lane)) && old != TrState.laneSnapshot(lane)
+        }
+        override fun markSnap(lane: String) { NvTrImpl.snaps[vid()] = TrState.laneSnapshot(lane) }
+        override fun laneHasOld(lane: String): Boolean = on(lane) && NvTrImpl.subsOf(act.applicationContext, vid(), job()).isNotEmpty()
+        override fun positionMs(): Long = try { NvLive.act?.posNow() ?: 0L } catch (_: Throwable) { 0L }
         override fun laneToggle(lane: String, on: Boolean) { TrState.setLane(lane, on); if (!on) laneStop(lane, null) }
         override fun laneStart(lane: String, fresh: Boolean, keepAudio: Boolean) {
-            if (lanePaused(lane)) BgJobs.resume(act.applicationContext, NvTrImpl.vidOf(act.applicationContext, src)) else NvTrImpl.go(act, src, title, hdr)
+            if (!fresh && lanePaused(lane)) { BgJobs.resume(act.applicationContext, vid()); return }
+            markSnap(lane)
+            if (fresh && job()?.active == true) laneStop(lane) { NvTrImpl.go(act, src, title, hdr, true) }
+            else NvTrImpl.go(act, src, title, hdr, fresh)
         }
-        override fun lanePause(lane: String) { BgJobs.pause(NvTrImpl.vidOf(act.applicationContext, src)) }
-        override fun laneStop(lane: String, then: (() -> Unit)?) { BgJobs.stop(NvTrImpl.vidOf(act.applicationContext, src)); then?.invoke() }
+        override fun lanePause(lane: String) { BgJobs.pause(vid()) }
+        override fun laneStop(lane: String, then: (() -> Unit)?) {
+            val id = vid()
+            if (then == null) { BgJobs.stop(id); return }
+            Thread {   // الإيقاف بياخد وقت لحد ما التقدّم يتحفظ
+                val done = BgJobs.stopAndWait(id, 8000L)
+                act.runOnUiThread { if (done) then() else Notice.show(act, "الترجمة لسه بتقف — جرّب تاني", 2600L) }
+            }.start()
+        }
+        /** تغيير اللهجة / «تفريغ بس» وهي شغّالة: بيسري على الجمل الجاية */
+        override fun liveApply(kind: String, prevMode: Int, prevDia: String) {
+            val e = job()?.engine ?: return
+            try {
+                val tx = TrProfile.mode() == TrProfile.TX
+                e.transOnly = tx; e.origView = tx
+                if (!tx) e.setDialect(if (TrProfile.mode() == TrProfile.DIA) TrProfile.dialect() else "")
+            } catch (t: Throwable) { LogStore.err("NvTr:live", t) }
+        }
+        override fun curEngDia(): String = job()?.engine?.convDialect?.ifBlank { "فصحى" } ?: ""
+        override fun engSync() { try { job()?.engine?.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
     }
 
-    private fun go(act: Activity, src: String, title: String, hdr: Map<String, String>) {
+    private val snaps = HashMap<String, String>()
+
+    private fun go(act: Activity, src: String, title: String, hdr: Map<String, String>, fresh: Boolean = false) {
         val app = act.applicationContext
         val blk = try { EngineRegistry.startBlockReason() } catch (_: Throwable) { null }
         if (blk != null) {
@@ -122,8 +151,8 @@ object NvTrImpl : NvTrApi {
         val w = aud ?: w0
         val vid = vidOf(app, src)
         val old = BgJobs.find(vid)
-        val ok = if (old != null && old.state == "stopped") BgJobs.resumeStopped(app, old)
-        else BgJobs.enqueue(app, BgJob(vid, title, u, w, HashMap(hdr)), "مشغّل Lite")
+        val ok = if (!fresh && old != null && old.state == "stopped") BgJobs.resumeStopped(app, old)
+        else BgJobs.enqueue(app, BgJob(vid, title, u, w, HashMap(hdr)).also { it.fresh = fresh }, "مشغّل Lite")
         Notice.show(act, if (ok) "🌐 الترجمة بدأت" else "الترجمة شغّالة بالفعل", 2200L)
     }
 
@@ -159,12 +188,33 @@ object NvTrImpl : NvTrApi {
         AlertDialog.Builder(act)
             .setTitle("💬 الجمل (" + LogArchive.translatedCount(subs) + " مترجمة من " + subs.size + ")")
             .setAdapter(ad) { _, i -> try { NvLive.act?.seekNow((subs[i].start * 1000).toLong()) } catch (_: Throwable) {} }
+            .setNeutralButton("📋 نسخ كل الترجمات") { _, _ -> copy(act, rows.joinToString("\n")) }
             .setNegativeButton("إغلاق", null)
             .show()
     }
 
-    // (v2139) نفس شاشة «اللوج العام» بتاعة البرنامج
+    private fun copy(act: Activity, text: String) {
+        try {
+            val cm = act.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Joyboy", text))
+            Notice.show(act, "📋 اتنسخ", 1600L)
+        } catch (e: Throwable) { LogStore.err("NvTr:copy", e); Notice.show(act, "⚠ النسخ فشل — النص كبير", 2200L) }
+    }
+
     override fun log(act: Activity) {
-        try { val th = Themes.current(); LogArchiveUi(act, Ui(act, th), th).showGeneral() } catch (e: Throwable) { LogStore.err("NvTr:log", e) }
+        val f = File(act.applicationContext.filesDir, "session_log.txt")
+        val all = try { if (f.exists()) f.readText(Charsets.UTF_8).takeLast(150000) else "" } catch (_: Throwable) { "" }
+        val tv = android.widget.TextView(act).apply {
+            text = all.takeLast(12000).ifBlank { "اللوج فاضي" }
+            textSize = 11f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(24, 16, 24, 16)
+        }
+        val sv = android.widget.ScrollView(act).apply { addView(tv) }
+        AlertDialog.Builder(act).setTitle("📜 اللوج").setView(sv)
+            .setNeutralButton("📋 نسخ اللوج") { _, _ -> copy(act, all) }
+            .setNegativeButton("إغلاق", null).show()
+        sv.post { sv.fullScroll(android.view.View.FOCUS_DOWN) }
     }
 }

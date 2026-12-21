@@ -200,6 +200,7 @@ class NvLiteActivity : ComponentActivity() {
     fun resumeNow() { vm?.resumeVideo() }
     fun uriNow(): String? = vm?.currentVideo?.value?.uri
     fun audioNow(): String? = vm?.currentVideo?.value?.audioUri
+    fun posNow(): Long = try { vm?.playerInstance?.value?.currentPosition ?: 0L } catch (_: Throwable) { 0L }
     fun seekNow(ms: Long) { try { vm?.playerInstance?.value?.seekTo(ms) } catch (_: Throwable) {} }
     fun closeNow(): Boolean { try { vm?.stopVideo() } catch (_: Throwable) {}; finish(); return true }
 
