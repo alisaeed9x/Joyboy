@@ -194,6 +194,7 @@ class NvLiteActivity : ComponentActivity() {
     fun pauseNow(): Boolean { val v = vm ?: return false; val was = v.playingIntent.value; v.pauseVideo(); return was }
     fun resumeNow() { vm?.resumeVideo() }
     fun uriNow(): String? = vm?.currentVideo?.value?.uri
+    fun seekNow(ms: Long) { try { vm?.playerInstance?.value?.seekTo(ms) } catch (_: Throwable) {} }
     fun closeNow(): Boolean { try { vm?.stopVideo() } catch (_: Throwable) {}; finish(); return true }
 
     companion object {

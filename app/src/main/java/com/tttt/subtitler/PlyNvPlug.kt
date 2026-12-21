@@ -17,7 +17,7 @@ object NvLitePlug : PlayerPlug {
     override val icon = "🎬"
     override val activityClass: Class<out Activity> = NvLiteActivity::class.java
     override val caps: Set<String> = setOf(PlayerCaps.URL, PlayerCaps.LOCAL, PlayerCaps.HLS, PlayerCaps.LIVE, PlayerCaps.YOUTUBE, PlayerCaps.PIP)
-    override val slots: List<String> = emptyList()   // أزرار Joyboy لسه مش متركّبة جوه Lite
+    override val slots: List<String> = listOf(PlayerSlots.TOP, PlayerSlots.OVERLAY)   // (v2130) أزرار الترجمة فوق + الجملة على الفيديو
     override val control: PlayerControl = NvLiteControl
 }
 
@@ -49,6 +49,7 @@ object NvLiteControl : PlayerControl {
 /** يتنده من JoyApp.onCreate: جسر المشغّل الجديد ← يوتيوب (MtYt) + الرجوع للأساسي */
 object NvLiteBridge {
     fun install() {
+        com.devson.nvplayerlite.NvTr.api = NvTrImpl   // (v2130) ترجمة Lite
         NvHost.resolveYoutube = { id ->
             MtYt.video(id, Cfg.int("yt_maxh", 0))?.let { NvHost.Resolved(it.url, it.audio, it.ua, it.title) }
         }

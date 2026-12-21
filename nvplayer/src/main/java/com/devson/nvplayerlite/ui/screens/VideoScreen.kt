@@ -975,6 +975,16 @@ fun VideoScreen(
                 )
             }
         }
+
+        // (Joyboy v2130) أزرار الترجمة + الجملة المترجمة
+        if (!isActivityInPip) {
+            com.devson.nvplayerlite.NvTrLayer(
+                positionMs = { player?.currentPosition ?: 0L },
+                controlsVisible = controlsVisible && !isLocked && !isAnySideSheetVisible,
+                src = currentVideo?.uri ?: "",
+                title = currentVideo?.title ?: ""
+            )
+        }
     }
 }
 
