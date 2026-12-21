@@ -133,3 +133,8 @@
 (v2120) الإشارة التالتة (الصورة): `ProtImage.kt` + `NsfwNet.kt` (موديل GantMan بكوتلن نقي، بيتنزّل من مركز الموديلات `prot-img`، من غير runtime نيتف). `Protected.check` بيسأل `ProtImage.hit(id, uri, url)` والمحلي `ProtImage.hit(videoId)`؛ الحكم هاشات بس في `prot_img`. التشغيل من `VideoScan.scan` ← `ProtImage.kick`. التحويل: `tools/nsfw_export.py`. ما تضيفش runtime نيتف للصور من غير موافقة علي.
 
 (v2121) العرض المطموس: `ProtBlur.kt` (`masked` · `obscure` · `mosaic` · `gate`)، إعداد `prot_blur`. الشاشات اللي بتعرضه مطموس (آخر المشاهدات `AllRail` · `TrLibUi` · `LogArchiveUi`) بتنده `Recents.loadAll/TrLib.items/LogArchive.list` بـ`keepProtected = ProtBlur.on()` وأي فتح بيعدّي على `ProtBlur.gate`. باقي الشاشات لسه بتخبّي. استرجاع الجلسة بعد الأحمر بقى معلّق: `PanicVault.restoreAndRestart` بيعلّم و`PanicVault.applyPending` بينفّذ أول `JoyApp.onCreate` — ممنوع تكتب فوق ملفات أو داتابيز مفتوحة والتطبيق شغّال.
+
+## 🧩 كتالوج أزرار Joyboy لأي مشغّل (v2143)
+كل أزرار Joyboy معرّفة في جدول واحد: `JoyLayout.ITEMS` (الكود) ونسخته المقروءة `PLAYER_BUTTONS_CATALOG.md`. المستخدم بيضيفهم على أي مشغّل من الإعدادات ← «🎬 المشغّلات» ← «+». الأزرار اللي st بتاعها مش `ready` لسه ما اتوصّلتش وما بتتضافش.
+- ممنوع تكتب زرار جديد جوه مشغّل بشكل خاص بيه. سجّله في `JoyLayout.ITEMS` وفي الكتالوج (الاتنين لازم يتطابقوا) ووصّله من وصلة المشغّل (زي `NvTrApi`).
+- ممنوع توصّل زرار منطقه جوه `Player.kt` (حالة `player`): انقل المنطق لكلاس مستقل الأول، بعدين وصّله. الهدف إن مسح `Player.kt` مايكسرش أي مشغّل تاني.

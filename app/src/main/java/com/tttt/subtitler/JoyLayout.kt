@@ -19,7 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** (v2141) زرار من أزرار Joyboy بيتركّب على شبكة المشغّل. span = عدد الخانات اللي بياخدها عرضًا (الكبسولات أكتر من خانة) */
-class LItem(val id: String, val icon: String, val label: String, val span: Int)
+class LItem(val id: String, val icon: String, val label: String, val span: Int, val cat: String = "", val st: String = "ready")
 
 /** (v2141) خانة في الشبكة */
 class LPos(val id: String, val col: Int, val row: Int)
@@ -33,15 +33,106 @@ object JoyLayout {
     const val COLS = 8
     const val ROWS = 5
 
+    /** (v2143) الكتالوج الكامل لأزرار Joyboy (متولّد من PLAYER_BUTTONS_CATALOG.md). st: ready = شغّال على الشبكة · wire/native/player/unknown = لسه مش متوصّل */
+    val CATS: List<Pair<String, String>> = listOf("display" to "عرض الشاشة", "audio" to "الصوت والسرعة", "nav" to "التنقّل والمحتوى", "marks" to "علامات وتقييم", "loop" to "تكرار", "learn" to "تعلّم", "trrun" to "الترجمة: تشغيل", "trset" to "الترجمة: إعدادات ومظهر", "trfiles" to "الترجمة: ملفات ونسخ", "dl" to "تحميل واتصال")
     val ITEMS: List<LItem> = listOf(
-        LItem("translate", "🌐", "ترجم (ابدأ / إيقاف مؤقت)", 2),
-        LItem("tr_settings", "🎛", "إعدادات الترجمة", 1),
-        LItem("tr_stop", "⏹", "وقف الترجمة", 1),
-        LItem("sentences", "💬", "الجمل", 1),
-        LItem("log", "📜", "اللوج", 1),
-        LItem("cap_count", "🔊", "كبسولة النسبة وعدد الجمل", 3),
-        LItem("cap_net", "🌐", "كبسولة النت", 2)
+        LItem("rotate", "🔄", "تدوير الشاشة", 1, "display", "native"),
+        LItem("fit", "📐", "حجم الفيديو", 1, "display", "native"),
+        LItem("lock", "🔒", "قفل التحكّم", 1, "display", "native"),
+        LItem("pip", "🪟", "صورة داخل صورة", 1, "display", "native"),
+        LItem("vinfo", "ℹ️", "معلومات الفيديو", 1, "display", "native"),
+        LItem("snap", "📸", "لقطة", 1, "display", "player"),
+        LItem("frame_next", "➡️", "إطار للأمام", 1, "display", "player"),
+        LItem("frame_prev", "⬅️", "إطار للوراء", 1, "display", "player"),
+        LItem("visual", "👁", "الوضع البصري", 1, "display", "player"),
+        LItem("cc", "🔠", "CC / ملفات الترجمة", 1, "display", "native"),
+        LItem("quality", "🎞", "الجودة", 1, "display", "player"),
+        LItem("speed", "⚡", "السرعة", 1, "audio", "native"),
+        LItem("atracks", "🎚", "مسارات الصوت", 1, "audio", "native"),
+        LItem("boost", "🔊", "تضخيم الصوت", 1, "audio", "unknown"),
+        LItem("sleep", "😴", "مؤقت النوم", 1, "audio", "unknown"),
+        LItem("audio_route", "📻", "مسار الصوت (تلفزيون / موبايل)", 1, "audio", "wire"),
+        LItem("audio_q", "🔈", "جودة الصوت المرفوع", 1, "audio", "player"),
+        LItem("listen", "🎧", "وضع الاستماع", 1, "audio", "player"),
+        LItem("slow_sent", "🐢", "الجملة ببطء", 1, "audio", "player"),
+        LItem("vocal_sep", "🎙", "فصل صوت الكلام", 1, "audio", "unknown"),
+        LItem("karaoke", "🎤", "كاريوكي", 1, "audio", "wire"),
+        LItem("skip_silence", "🤫", "تخطّي الصمت", 1, "audio", "unknown"),
+        LItem("skip_songs", "🎶", "تخطّي الأغاني", 1, "audio", "unknown"),
+        LItem("see_also", "👀", "شاهد أيضاً", 1, "nav", "player"),
+        LItem("cont", "🕘", "أكمل المشاهدة", 1, "nav", "player"),
+        LItem("subs", "📺", "اشتراكاتك", 1, "nav", "player"),
+        LItem("channel", "🎬", "فيديوهات القناة", 1, "nav", "player"),
+        LItem("folder_eps", "📂", "حلقات الفولدر", 1, "nav", "player"),
+        LItem("up_next", "📃", "الفيديوهات الجاية", 1, "nav", "native"),
+        LItem("auto_next", "♾", "التالي تلقائي", 1, "nav", "unknown"),
+        LItem("chapters", "📑", "فصول الفيديو", 1, "nav", "unknown"),
+        LItem("watchlist", "🗒", "قايمة المشاهدة", 1, "nav", "unknown"),
+        LItem("watch_later", "🛋", "شوفها بعدين", 1, "nav", "unknown"),
+        LItem("add_list", "➕", "إضافة للليستة", 1, "nav", "unknown"),
+        LItem("list", "🗃", "الليستة", 1, "nav", "unknown"),
+        LItem("open_file", "📁", "فتح فيديو", 1, "nav", "unknown"),
+        LItem("goto_time", "🎯", "روح لوقت معيّن", 1, "nav", "unknown"),
+        LItem("skip_intro", "🚀", "تخطّي المقدمة", 1, "nav", "unknown"),
+        LItem("mark_here", "🔖", "علامة هنا", 1, "marks", "unknown"),
+        LItem("marks", "🏷", "علامات الفيديو", 1, "marks", "unknown"),
+        LItem("rate", "⭐", "قيّم الفيديو", 1, "marks", "unknown"),
+        LItem("stats", "📊", "إحصائيات المشاهدة", 1, "marks", "unknown"),
+        LItem("ab_a", "🅰", "بداية حلقة A-B", 1, "loop", "player"),
+        LItem("ab_b", "🅱", "نهاية حلقة A-B", 1, "loop", "player"),
+        LItem("ab_save", "🧷", "احفظ الحلقة", 1, "loop", "player"),
+        LItem("ab_saved", "🎒", "حلقاتي المحفوظة", 1, "loop", "player"),
+        LItem("loop_sent", "🔁", "كرّر الجملة", 1, "loop", "player"),
+        LItem("loop_video", "🔂", "تكرار الفيديو", 1, "loop", "player"),
+        LItem("learn_tools", "🎓", "أدوات التعلّم", 1, "learn", "unknown"),
+        LItem("quiz_listen", "👂", "اختبار السماع", 1, "learn", "unknown"),
+        LItem("dictation", "✍️", "تمرين الإملاء", 1, "learn", "unknown"),
+        LItem("sent_puzzle", "🧩", "لغز الجملة", 1, "learn", "unknown"),
+        LItem("quiz_tr", "🈯", "اختبار الترجمة", 1, "learn", "unknown"),
+        LItem("new_words", "🆕", "كلمات جديدة", 1, "learn", "unknown"),
+        LItem("marathon", "🏃", "ماراثون المراجعة", 1, "learn", "unknown"),
+        LItem("review_today", "📅", "مراجعة اليوم", 1, "learn", "unknown"),
+        LItem("save_sent", "📌", "احفظ الجملة", 1, "learn", "unknown"),
+        LItem("saved_sents", "📚", "الجمل المحفوظة", 1, "learn", "unknown"),
+        LItem("lyrics", "🎼", "كلمات الأغاني", 1, "learn", "unknown"),
+        LItem("translate", "🌐", "ترجم (ابدأ / إيقاف مؤقت)", 2, "trrun", "ready"),
+        LItem("tr_stop", "⏹", "وقف الترجمة", 1, "trrun", "ready"),
+        LItem("cap_count", "🔊", "كبسولة النسبة وعدد الجمل", 3, "trrun", "ready"),
+        LItem("cap_net", "📶", "كبسولة النت", 2, "trrun", "ready"),
+        LItem("sentences", "💬", "الجمل", 1, "trrun", "ready"),
+        LItem("log", "📜", "اللوج", 1, "trrun", "ready"),
+        LItem("bg_tr", "🌙", "ترجمة بالخلفية", 1, "trrun", "wire"),
+        LItem("batches", "🧱", "الباتشات", 1, "trrun", "wire"),
+        LItem("chars", "🎭", "الشخصيات", 1, "trrun", "wire"),
+        LItem("engine", "⚙", "المحرك", 1, "trrun", "wire"),
+        LItem("keys", "🔑", "مفاتيح المحرك", 1, "trrun", "wire"),
+        LItem("tr_settings", "🎛", "إعدادات الترجمة", 1, "trset", "ready"),
+        LItem("dialect", "🗣", "اللهجة", 1, "trset", "wire"),
+        LItem("preset", "🧰", "بريست الترجمة", 1, "trset", "unknown"),
+        LItem("sub_look", "🔤", "شكل وتوقيت الترجمة", 1, "trset", "wire"),
+        LItem("studio", "🎨", "استوديو الترجمة", 1, "trset", "unknown"),
+        LItem("sync", "⏱", "تزامن التوقيت", 1, "trset", "wire"),
+        LItem("gaps", "🕳", "سد الفجوات", 1, "trset", "unknown"),
+        LItem("med_terms", "🩺", "نبذة المصطلحات الطبية", 1, "trset", "unknown"),
+        LItem("versions", "🗂", "النسخ وترجمات الفيديو", 1, "trfiles", "wire"),
+        LItem("save_ver", "💾", "احفظ النسخة", 1, "trfiles", "unknown"),
+        LItem("compare", "⚖️", "قارن نسختين", 1, "trfiles", "unknown"),
+        LItem("export_srt", "📤", "تصدير SRT", 1, "trfiles", "wire"),
+        LItem("orig_srt", "📄", "النص الأصلي SRT", 1, "trfiles", "player"),
+        LItem("import_tr", "📥", "استيراد ترجمة", 1, "trfiles", "unknown"),
+        LItem("copy_video", "📋", "انسخ نص الفيديو", 1, "trfiles", "unknown"),
+        LItem("copy_sent", "📝", "انسخ الجملة", 1, "trfiles", "unknown"),
+        LItem("share_sent", "🔗", "شارك الجملة", 1, "trfiles", "unknown"),
+        LItem("search_tr", "🔍", "ابحث في الترجمة", 1, "trfiles", "unknown"),
+        LItem("read_mode", "📖", "وضع القراءة", 1, "trfiles", "unknown"),
+        LItem("download", "⬇️", "مركز التحميل", 1, "dl", "wire"),
+        LItem("send_tv", "🖥", "ابعت للتلفزيون", 1, "dl", "unknown"),
+        LItem("cast", "📡", "كاست", 1, "dl", "wire"),
+        LItem("notif", "🔔", "الإشعارات", 1, "dl", "unknown"),
+        LItem("full_menu", "☰", "القائمة الكاملة", 1, "dl", "player"),
+        LItem("player_settings", "⚙️", "إعدادات المشغّل", 1, "dl", "native")
     )
+    fun stLabel(st: String): String = when (st) { "ready" -> "شغّال"; "wire" -> "منطقه برّه Player.kt — محتاج وصلة بس"; "native" -> "موجود في المشغّل نفسه — محتاج ينتقل من شريطه"; "player" -> "جوه Player.kt — لازم يتفصل الأول"; else -> "ما اتأكدتش — محتاج فحص" }
 
     /** التركيبة الافتراضية (بتتغيّر لما علي يبعت تصدير شكله) */
     const val DEFAULT_JSON = "{\"v\":1,\"items\":[{\"id\":\"cap_count\",\"c\":3,\"r\":0},{\"id\":\"cap_net\",\"c\":6,\"r\":0},{\"id\":\"translate\",\"c\":0,\"r\":1},{\"id\":\"tr_settings\",\"c\":2,\"r\":1},{\"id\":\"sentences\",\"c\":3,\"r\":1},{\"id\":\"log\",\"c\":4,\"r\":1}]}"
@@ -74,7 +165,7 @@ object JoyLayout {
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val id = o.optString("id"); val c = o.optInt("c", -1); val r = o.optInt("r", -1)
-            if (item(id) == null || out.any { it.id == id }) continue
+            if (item(id)?.st != "ready" || out.any { it.id == id }) continue
             if (fits(out, id, c, r)) out.add(LPos(id, c, r))
         }
         return out
@@ -161,11 +252,22 @@ class JoyLayoutEditor(private val act: Activity, private val ui: Ui, private val
             else android.widget.Toast.makeText(act, "مش هيتحط هنا — مكان ضيّق أو محجوز", android.widget.Toast.LENGTH_SHORT).show()
             done(); return
         }
-        val free = JoyLayout.ITEMS.filter { i -> list.none { it.id == i.id } && JoyLayout.fits(list, i.id, c, r) }
-        if (free.isEmpty()) { android.widget.Toast.makeText(act, "مفيش زرار يناسب الخانة دي", android.widget.Toast.LENGTH_SHORT).show(); return }
-        AlertDialog.Builder(act).setTitle("إضافة زرار")
-            .setItems(free.map { it.icon + " " + it.label }.toTypedArray()) { _, i -> JoyLayout.save(player, list + LPos(free[i].id, c, r)); done() }
+        AlertDialog.Builder(act).setTitle("إضافة زرار — اختار القسم")
+            .setItems(JoyLayout.CATS.map { (id, t) -> t + "  (" + JoyLayout.ITEMS.count { it.cat == id && it.st == "ready" } + "/" + JoyLayout.ITEMS.count { it.cat == id } + ")" }.toTypedArray()) { _, ci -> pickItem(list, c, r, JoyLayout.CATS[ci].first, done) }
             .setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun pickItem(list: List<LPos>, c: Int, r: Int, cat: String, done: () -> Unit) {
+        val its = JoyLayout.ITEMS.filter { it.cat == cat }
+        val labels = its.map { i -> (if (i.st != "ready") "🔒 " else if (list.any { it.id == i.id }) "✔ " else "") + i.icon + " " + i.label + (if (i.st != "ready") "  — " + JoyLayout.stLabel(i.st) else "") }
+        AlertDialog.Builder(act).setTitle(JoyLayout.CATS.firstOrNull { it.first == cat }?.second ?: "")
+            .setItems(labels.toTypedArray()) { _, i ->
+                val x = its[i]
+                if (x.st != "ready") android.widget.Toast.makeText(act, "لسه مش متوصّل: " + JoyLayout.stLabel(x.st), android.widget.Toast.LENGTH_LONG).show()
+                else if (list.any { it.id == x.id }) android.widget.Toast.makeText(act, "الزرار ده موجود في مكان تاني — شيله الأول", android.widget.Toast.LENGTH_LONG).show()
+                else if (!JoyLayout.fits(list, x.id, c, r)) android.widget.Toast.makeText(act, "مش هيتحط هنا — مكان ضيّق أو محجوز", android.widget.Toast.LENGTH_LONG).show()
+                else { JoyLayout.save(player, list + LPos(x.id, c, r)); done() }
+            }.setNegativeButton("رجوع") { _, _ -> pickAt(list, c, r, done) }.show()
     }
 
     private fun editItem(p: LPos, done: () -> Unit) {
