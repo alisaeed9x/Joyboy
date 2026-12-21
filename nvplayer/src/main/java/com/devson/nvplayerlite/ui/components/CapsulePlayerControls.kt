@@ -792,7 +792,7 @@ fun CapsulePlayerControls(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .height(52.dp)
                     )
 
                     Spacer(modifier = Modifier.width(12.dp))

@@ -67,6 +67,8 @@ class DualProgress(ctx: Context, val th: Theme) : View(ctx) {
     var big = false
     /** (v104) شريط رفيع جدًا دايم تحت الفيديو: 3 خطوط (برتقالي/تقدم/أخضر) من غير لمس */
     var thin = false
+    /** (v2137) نقط/شرايط الجمل الخضرا بس (بتتركّب تحت شريط أي مشغّل تاني) */
+    var marksOnly = false
     var onSeek: ((Float) -> Unit)? = null
     /** أثناء السحب (قبل رفع الصباع): الفيديو بيتحرك معاك */
     var onScrub: ((Float) -> Unit)? = null
@@ -180,6 +182,7 @@ class DualProgress(ctx: Context, val th: Theme) : View(ctx) {
     override fun onDraw(c: Canvas) {
         val w = width.toFloat()
         p.style = Paint.Style.FILL; p.shader = null
+        if (marksOnly) { strip(c, w, 0f, height.toFloat(), cov, 0xFF22C55E.toInt(), null); return }
         if (thin) {   // (v107) الارتفاع نسبة من الفيديو (2.5%): 3 خطوط متساوية
             val hh = height / 3f
             if (buf.isNotEmpty()) strip(c, w, 0f, hh, buf, 0xFF7FD1C8.toInt(), null)
@@ -248,7 +251,7 @@ class DualProgress(ctx: Context, val th: Theme) : View(ctx) {
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (thin) return false
+        if (thin || marksOnly) return false
         if (width <= 0) return true
         val f = (e.x / width).coerceIn(0f, 1f)
         when (e.action) {

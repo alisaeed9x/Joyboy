@@ -69,12 +69,30 @@ object NvTrImpl : NvTrApi {
         sv.show(hit.firstOrNull(), hit)
     }
 
-    override fun start(act: Activity, src: String, title: String, hdr: Map<String, String>) {
-        if (!TrWizard.saved()) {
-            TrWizard.show(act, false) { _, _, start -> if (start) go(act, src, title, hdr) }
-            return
+    // (v2137) «ترجم» و⚙ بيفتحوا نفس شيت المشغّل الأساسي (TrLaneUi)
+    override fun settings(act: Activity, src: String, title: String, hdr: Map<String, String>) {
+        try { TrLaneUi(LiteHost(act, src, title, hdr)).show() } catch (e: Throwable) { LogStore.err("NvTr:sheet", e) }
+    }
+
+    /** المشغّل الخفيف: مسار الصوت بس، وشغله على محرك الخلفية */
+    private class LiteHost(override val act: Activity, val src: String, val title: String, val hdr: Map<String, String>) : TrLaneHost {
+        private fun job(): BgJob? = BgJobs.find(NvTrImpl.vidOf(act.applicationContext, src))
+        private fun on(lane: String) = lane == TrPure.AUDIO
+        override val lanes: List<String> get() = listOf(TrPure.AUDIO)
+        override val engineStarted: Boolean get() = job()?.active == true
+        override val trPct: Int get() = job()?.pct ?: 0
+        override val visCount: Int get() = 0
+        override fun laneRunning(lane: String): Boolean = on(lane) && job()?.let { it.active && !it.paused } == true
+        override fun lanePaused(lane: String): Boolean = on(lane) && job()?.let { it.active && it.paused } == true
+        override fun laneChangedLive(lane: String): Boolean = false
+        override fun laneHasOld(lane: String): Boolean = false
+        override fun positionMs(): Long = 0L
+        override fun laneToggle(lane: String, on: Boolean) { TrState.setLane(lane, on); if (!on) laneStop(lane, null) }
+        override fun laneStart(lane: String, fresh: Boolean, keepAudio: Boolean) {
+            if (lanePaused(lane)) BgJobs.resume(act.applicationContext, NvTrImpl.vidOf(act.applicationContext, src)) else NvTrImpl.go(act, src, title, hdr)
         }
-        go(act, src, title, hdr)
+        override fun lanePause(lane: String) { BgJobs.pause(NvTrImpl.vidOf(act.applicationContext, src)) }
+        override fun laneStop(lane: String, then: (() -> Unit)?) { BgJobs.stop(NvTrImpl.vidOf(act.applicationContext, src)); then?.invoke() }
     }
 
     private fun go(act: Activity, src: String, title: String, hdr: Map<String, String>) {
@@ -98,8 +116,17 @@ object NvTrImpl : NvTrApi {
     override fun pause(src: String) { val app = JoyApp.inst ?: return; BgJobs.pause(vidOf(app, src)) }
     override fun resume(act: Activity, src: String) { BgJobs.resume(act.applicationContext, vidOf(act.applicationContext, src)) }
 
-    override fun settings(act: Activity) {
-        try { TrWizard.show(act, true) { _, _, _ -> } } catch (e: Throwable) { LogStore.err("NvTr:settings", e) }
+    override fun marksView(ctx: Context): android.view.View? =
+        DualProgress(ctx, Themes.current()).apply { marksOnly = true }
+
+    override fun marksShow(v: android.view.View, src: String, durMs: Long) {
+        val bar = v as? DualProgress ?: return
+        val app = JoyApp.inst ?: return
+        if (durMs <= 0L) return
+        val vid = vidOf(app, src)
+        bar.durSec = durMs / 1000.0
+        bar.cov = Coverage.spans(subsOf(app, vid, BgJobs.find(vid)), 2.0)
+        bar.invalidate()
     }
 
     override fun netInfo(act: Activity) {

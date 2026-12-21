@@ -39,8 +39,29 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/** (Joyboy v2137) الشريط + شرايط الجمل الخضرا المشتركة تحته */
 @Composable
 fun CustomSeekbar(
+    position: Float = 0f,
+    duration: Float,
+    onSeek: (Float, Boolean) -> Unit,
+    onDraggingChanged: (Boolean) -> Unit,
+    seekbarStyle: String = "standard",
+    isPaused: Boolean = false,
+    bufferedDuration: Float = 0f,
+    positionProvider: (() -> Float)? = null,
+    bufferedDurationProvider: (() -> Float)? = null,
+    modifier: Modifier = Modifier
+) {
+    val dur by androidx.compose.runtime.rememberUpdatedState(duration)
+    androidx.compose.foundation.layout.Column(modifier = modifier) {
+        SeekbarCore(position, duration, onSeek, onDraggingChanged, seekbarStyle, isPaused, bufferedDuration, positionProvider, bufferedDurationProvider, Modifier.fillMaxWidth())
+        com.devson.nvplayerlite.NvTrMarks({ dur.toLong() }, Modifier.fillMaxWidth().height(4.dp))
+    }
+}
+
+@Composable
+private fun SeekbarCore(
     position: Float = 0f,
     duration: Float,
     onSeek: (Float, Boolean) -> Unit,

@@ -48,11 +48,13 @@ interface NvTrApi {
     /** (v2136) الجملة بنفس شكل وأنيميشن المشغّل الأساسي (SubtitleView) — التطبيق بيبنيها والمشغّل بيعرضها بس */
     fun subView(ctx: Context): android.view.View?
     fun subShow(v: android.view.View, src: String, posMs: Long)
-    fun start(act: Activity, src: String, title: String, hdr: Map<String, String>)
+    /** (v2137) الجمل الخضرا على شريط التقدّم — نفس رسم المشغّل الأساسي */
+    fun marksView(ctx: Context): android.view.View?
+    fun marksShow(v: android.view.View, src: String, durMs: Long)
     fun stop(src: String)
     fun pause(src: String)
     fun resume(act: Activity, src: String)
-    fun settings(act: Activity)
+    fun settings(act: Activity, src: String, title: String, hdr: Map<String, String>)
     fun sentences(act: Activity, src: String)
     fun log(act: Activity)
     fun netInfo(act: Activity)
@@ -60,6 +62,7 @@ interface NvTrApi {
 
 object NvTr {
     @Volatile var api: NvTrApi? = null
+    @Volatile var src: String = ""
 }
 
 private fun Context.findActivity(): Activity? {
@@ -81,6 +84,7 @@ fun BoxScope.NvTrLayer(
     var snap by remember(src) { mutableStateOf<NvTrSnap?>(null) }
     var subV by remember(src) { mutableStateOf<android.view.View?>(null) }
     LaunchedEffect(src) {
+        NvTr.src = src
         while (true) {
             snap = try { api.snap(src) } catch (_: Throwable) { null }
             val v = subV
@@ -114,13 +118,13 @@ fun BoxScope.NvTrLayer(
             ) {
                 fun act(): Activity? = ctx.findActivity()
                 if (!s.running) {
-                    TrChip("▶ ترجم", true) { act()?.let { a -> api.start(a, src, title, NvHttp.forUrl(src) ?: emptyMap()) } }
+                    TrChip("▶ ترجم", true) { act()?.let { a -> api.settings(a, src, title, NvHttp.forUrl(src) ?: emptyMap()) } }
                 } else {
                     if (s.paused) TrChip("▶ كمّل", true) { act()?.let { a -> api.resume(a, src) } }
                     else TrChip("⏸ مؤقت", false) { api.pause(src) }
                     TrChip("⏹ وقف", false) { api.stop(src) }
                 }
-                TrChip("⚙", false) { act()?.let { a -> api.settings(a) } }
+                TrChip("⚙", false) { act()?.let { a -> api.settings(a, src, title, NvHttp.forUrl(src) ?: emptyMap()) } }
                 TrChip("💬 " + s.translated + "/" + s.sentences, false) { act()?.let { a -> api.sentences(a, src) } }
                 if (s.net.isNotEmpty()) TrChip("📶 " + s.net, false) { act()?.let { a -> api.netInfo(a) } }
                 TrChip("📜", false) { act()?.let { a -> api.log(a) } }
@@ -128,6 +132,24 @@ fun BoxScope.NvTrLayer(
             }
         }
     }
+}
+
+/** (v2137) شرايط الجمل الخضرا تحت شريط التقدّم */
+@Composable
+fun NvTrMarks(durationMs: () -> Long, modifier: Modifier = Modifier) {
+    val api = NvTr.api ?: return
+    var view by remember { mutableStateOf<android.view.View?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val v = view
+            if (v != null && NvTr.src.isNotEmpty()) try { api.marksShow(v, NvTr.src, durationMs()) } catch (_: Throwable) {}
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { c -> ((try { api.marksView(c) } catch (_: Throwable) { null }) ?: android.view.View(c)).also { view = it } },
+        modifier = modifier
+    )
 }
 
 @Composable
