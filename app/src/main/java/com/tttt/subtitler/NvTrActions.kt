@@ -56,7 +56,48 @@ object NvTrActions {
             }.setNegativeButton("إلغاء", null).show()
     }
 
-    fun run(id: String, a: Activity, src: String, title: String, subs: () -> List<Sub>): Boolean {
+    // (v2147) التكرار: حلقة A-B أو الجملة الحالية. بتقف لوحدها لو الفيديو اتغيّر أو المشغّل اتقفل
+    private val h = android.os.Handler(android.os.Looper.getMainLooper())
+    private var loopSrc = ""; private var abA = -1L; private var abB = -1L
+    private var lnA = -1L; private var lnB = -1L; private var lnLeft = 0
+    private val tick = object : Runnable {
+        override fun run() {
+            if (NvLive.act == null || com.devson.nvplayerlite.NvTr.src != loopSrc) { reset(); return }
+            val p = pos()
+            if (lnLeft > 0) {
+                if (p >= lnB) { val (left, back) = LoopLine.onCross(lnLeft); lnLeft = left; if (back) seek(lnA) }
+            } else if (abA >= 0 && abB > abA) { if (p >= abB) seek(abA) }
+            else return
+            h.postDelayed(this, 200L)
+        }
+    }
+    private fun reset() { h.removeCallbacks(tick); abA = -1L; abB = -1L; lnLeft = 0 }
+    private fun watch() { h.removeCallbacks(tick); h.post(tick) }
+    private fun bind(src: String) { if (loopSrc != src) { reset(); loopSrc = src } }
+
+    private var sleeper: Runnable? = null
+    private fun sleep(a: Activity) {
+        val mins = listOf(0, 10, 20, 30, 45, 60, 90)
+        pick(a, "😴 مؤقت النوم", mins.map { if (it == 0) "إلغاء المؤقت" else "بعد $it دقيقة" }) { i ->
+            sleeper?.let { h.removeCallbacks(it) }; sleeper = null
+            if (mins[i] == 0) say(a, "المؤقت اتلغى")
+            else { val r = Runnable { sleeper = null; try { NvLive.act?.pauseNow() } catch (_: Throwable) {} }; sleeper = r; h.postDelayed(r, mins[i] * 60_000L); say(a, "😴 هيقف بعد " + mins[i] + " دقيقة") }
+        }
+    }
+
+    private var slowBack: Runnable? = null
+    private var slowPrev = 1f
+    private fun slow(a: Activity, s: Sub) {
+        val act = NvLive.act ?: return
+        slowBack?.let { h.removeCallbacks(it); act.setSpeedNow(slowPrev) }
+        slowPrev = act.speedNow()
+        val sp = (slowPrev * 0.65f).coerceIn(0.5f, 1.0f)
+        seek((s.start * 1000).toLong()); act.setSpeedNow(sp); act.resumeNow()
+        val r = Runnable { slowBack = null; NvLive.act?.setSpeedNow(slowPrev) }
+        slowBack = r; h.postDelayed(r, ((s.end - s.start) * 1000 / sp).toLong().coerceIn(800L, 20_000L))
+    }
+
+    fun run(id: String, a: Activity, src: String, title: String, vid: () -> String, subs: () -> List<Sub>): Boolean {
         val app = a.applicationContext
         when (id) {
             "mark_here" -> {
@@ -108,6 +149,47 @@ object NvTrActions {
                 if (l.isEmpty()) say(a, "مفيش ترجمة على الفيديو ده") else clip(a, l.joinToString("\n") { text(it) })
             }
             "search_tr" -> { val l = subs(); if (l.isEmpty()) say(a, "مفيش ترجمة على الفيديو ده") else search(a, l) }
+            "ab_a" -> {
+                bind(src); lnLeft = 0
+                if (abA >= 0 && abB > abA) { reset(); say(a, "✖ الحلقة اتلغت") }
+                else { abA = pos(); abB = -1L; say(a, "🅰 " + PlayerLogic.clock(abA)) }
+            }
+            "ab_b" -> {
+                bind(src); val p = pos()
+                if (abA < 0 || p <= abA) say(a, "عيّن نقطة أ الأول")
+                else { lnLeft = 0; abB = p; say(a, "🔁 " + PlayerLogic.clock(abA) + " ← " + PlayerLogic.clock(abB) + " · دوس 🅰 تاني للإلغاء"); watch() }
+            }
+            "ab_save" -> {
+                bind(src)
+                if (abA < 0 || abB <= abA) say(a, "عيّن أ و ب الأول")
+                else {
+                    val label = lineAt(subs(), abA)?.let { text(it) }?.take(60) ?: "حلقة"
+                    VidLoops.add(app, src, VidLoops.Loop(abA, abB, label, System.currentTimeMillis())); say(a, "🧷 الحلقة اتحفظت")
+                }
+            }
+            "ab_saved" -> {
+                val l = VidLoops.all(app, src)
+                if (l.isEmpty()) say(a, "مفيش حلقات محفوظة للفيديو ده")
+                else pick(a, "🎒 حلقاتي المحفوظة", l.map { PlayerLogic.clock(it.a) + " ← " + PlayerLogic.clock(it.b) + "  " + it.label }) { i ->
+                    bind(src); lnLeft = 0; abA = l[i].a; abB = l[i].b; seek(abA); watch()
+                }
+            }
+            "loop_sent" -> {
+                bind(src)
+                if (lnLeft > 0) { lnLeft = 0; say(a, "✖ تكرار الجملة اتلغى") }
+                else {
+                    val s = lineAt(subs(), pos())
+                    if (s == null) say(a, "مفيش جملة ظاهرة دلوقتي")
+                    else { lnA = (s.start * 1000).toLong(); lnB = (s.end * 1000).toLong(); lnLeft = LoopLine.REPS; seek(lnA); say(a, "🔁 الجملة هتتكرر " + LoopLine.REPS + " مرات"); watch() }
+                }
+            }
+            "slow_sent" -> { val s = lineAt(subs(), pos()); if (s == null) say(a, "قف على جملة الأول") else slow(a, s) }
+            "sleep" -> sleep(a)
+            "rate" -> {
+                val key = vid()
+                val cur = LibRate.get(app, key)
+                pick(a, "⭐ قيّم الفيديو", (0..5).map { (if (it == cur) "✓ " else "") + if (it == 0) "من غير تقييم" else "★".repeat(it) }) { i -> LibRate.set(app, key, i); say(a, "⭐ اتحفظ") }
+            }
             else -> return false
         }
         return true

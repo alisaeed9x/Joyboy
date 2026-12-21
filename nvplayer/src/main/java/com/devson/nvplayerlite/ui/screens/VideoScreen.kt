@@ -1027,6 +1027,15 @@ fun VideoScreen(
                             viewModel.setAutoPlayEnabled(on)
                             Toast.makeText(context, if (on) "♾ التالي تلقائي شغّال" else "♾ التالي تلقائي متوقف", Toast.LENGTH_SHORT).show()
                         }
+                        "loop_video" -> player?.let { p ->
+                            val on = p.repeatMode != androidx.media3.common.Player.REPEAT_MODE_ONE
+                            p.repeatMode = if (on) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF
+                            Toast.makeText(context, if (on) "🔂 تكرار الفيديو شغّال" else "🔂 تكرار الفيديو متوقف", Toast.LENGTH_SHORT).show()
+                        }
+                        "frame_next", "frame_prev" -> player?.let { p ->
+                            viewModel.pauseVideo()
+                            p.seekTo((p.currentPosition + if (id == "frame_next") 42L else -42L).coerceAtLeast(0L))
+                        }
                         else -> done = false
                     }
                     if (done) viewModel.showControlsAndDelayHide()

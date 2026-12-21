@@ -198,6 +198,8 @@ class NvLiteActivity : ComponentActivity() {
     fun toggleNow(): Boolean { val v = vm ?: return false; if (v.playingIntent.value) v.pauseVideo() else v.resumeVideo(); return true }
     fun pauseNow(): Boolean { val v = vm ?: return false; val was = v.playingIntent.value; v.pauseVideo(); return was }
     fun resumeNow() { vm?.resumeVideo() }
+    fun speedNow(): Float = try { vm?.playerInstance?.value?.playbackParameters?.speed ?: 1f } catch (_: Throwable) { 1f }
+    fun setSpeedNow(s: Float) { try { vm?.playerInstance?.value?.setPlaybackSpeed(s) } catch (_: Throwable) {} }
     fun uriNow(): String? = vm?.currentVideo?.value?.uri
     fun audioNow(): String? = vm?.currentVideo?.value?.audioUri
     fun posNow(): Long = try { vm?.playerInstance?.value?.currentPosition ?: 0L } catch (_: Throwable) { 0L }
