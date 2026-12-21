@@ -99,6 +99,7 @@ class NvLiteActivity : ComponentActivity() {
         val ytid = i.getStringExtra("ytid").orEmpty()
         val url0 = i.getStringExtra("url").orEmpty().ifEmpty { i.data?.toString().orEmpty() }
         val startMs = i.getLongExtra("startms", 0L)
+        val auto = i.getBooleanExtra("autotr", false)
         var title = i.getStringExtra("title").orEmpty()
         if (url0.isEmpty() && ytid.isEmpty()) { finish(); return }
 
@@ -115,25 +116,29 @@ class NvLiteActivity : ComponentActivity() {
             Thread {
                 val got = try { r(ytid) } catch (_: Throwable) { null }
                 runOnUiThread {
-                    if (got == null || !got.audio.isNullOrEmpty()) { classic(i) }   // صوت منفصل (DASH) مش مدعوم في Lite دلوقتي
+                    if (got == null) { classic(i) }
                     else {
-                        if (got.ua.isNotEmpty()) NvHttp.set(got.url, mapOf("User-Agent" to got.ua))
-                        play(got.url, title.ifEmpty { got.title }, startMs, "YouTube")
+                        if (got.ua.isNotEmpty()) {
+                            NvHttp.set(got.url, mapOf("User-Agent" to got.ua))
+                            if (!got.audio.isNullOrEmpty()) NvHttp.set(got.audio, mapOf("User-Agent" to got.ua))
+                        }
+                        play(got.url, title.ifEmpty { got.title }, startMs, "YouTube", got.audio?.takeIf { it.isNotEmpty() }, auto)
                     }
                 }
             }.start()
             return
         }
-        if (!i.getStringExtra("aurl").isNullOrEmpty() || i.getBooleanExtra("autotr", false)) { classic(i); return }   // صوت منفصل أو ترجمة تلقائية = المشغّل الأساسي
-        if (hdr.isNotEmpty()) NvHttp.set(url0, hdr)
+        val aurl = i.getStringExtra("aurl")?.takeIf { it.isNotEmpty() }
+        if (hdr.isNotEmpty()) { NvHttp.set(url0, hdr); if (aurl != null) NvHttp.set(aurl, hdr) }
         val isNet = url0.startsWith("http://") || url0.startsWith("https://")
         if (title.isEmpty()) title = Uri.parse(url0).lastPathSegment?.takeIf { it.isNotBlank() } ?: if (isNet) "Network Stream" else "Video"
-        play(url0, title, startMs, if (isNet) "Network Stream" else "External")
+        play(url0, title, startMs, if (isNet) "Network Stream" else "External", aurl, auto)
     }
 
-    private fun play(url: String, title: String, startMs: Long, folder: String) {
-        val v = Video(uri = url, title = title, folderName = folder, path = url)
+    private fun play(url: String, title: String, startMs: Long, folder: String, audio: String? = null, auto: Boolean = false) {
+        val v = Video(uri = url, title = title, folderName = folder, path = url, audioUri = audio)
         vm?.playVideo(v, emptyList(), startMs)
+        if (auto) window.decorView.postDelayed({ try { NvTr.api?.start(this, url, title, NvHttp.forUrl(url) ?: emptyMap()) } catch (_: Throwable) {} }, 700L)   // (v2131) ترجمة تلقائية
     }
 
     fun enterPipMode(w: Int = 0, h: Int = 0) {
@@ -194,6 +199,7 @@ class NvLiteActivity : ComponentActivity() {
     fun pauseNow(): Boolean { val v = vm ?: return false; val was = v.playingIntent.value; v.pauseVideo(); return was }
     fun resumeNow() { vm?.resumeVideo() }
     fun uriNow(): String? = vm?.currentVideo?.value?.uri
+    fun audioNow(): String? = vm?.currentVideo?.value?.audioUri
     fun seekNow(ms: Long) { try { vm?.playerInstance?.value?.seekTo(ms) } catch (_: Throwable) {} }
     fun closeNow(): Boolean { try { vm?.stopVideo() } catch (_: Throwable) {}; finish(); return true }
 

@@ -1140,7 +1140,12 @@ class PlayerManager(private val context: Context) {
 
         val dsFactory = dataSourceFactory ?: androidx.media3.datasource.DefaultDataSource.Factory(context)
 
-        if (isHls) {
+        if (!video.audioUri.isNullOrEmpty()) {
+            val vSrc = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(dsFactory).createMediaSource(mediaItem)
+            val aSrc = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(dsFactory).createMediaSource(MediaItem.fromUri(video.audioUri))
+            val merged = androidx.media3.exoplayer.source.MergingMediaSource(vSrc, aSrc)
+            if (startPositionMs > 0L) player.setMediaSource(merged, startPositionMs) else player.setMediaSource(merged)
+        } else if (isHls) {
             val hlsSource = androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dsFactory)
                 .setAllowChunklessPreparation(false)
                 .setExtractorFactory(

@@ -16,7 +16,7 @@ object NvLitePlug : PlayerPlug {
     override val nameAr = "مشغّل Lite (Nosved)"
     override val icon = "🎬"
     override val activityClass: Class<out Activity> = NvLiteActivity::class.java
-    override val caps: Set<String> = setOf(PlayerCaps.URL, PlayerCaps.LOCAL, PlayerCaps.HLS, PlayerCaps.LIVE, PlayerCaps.YOUTUBE, PlayerCaps.PIP)
+    override val caps: Set<String> = setOf(PlayerCaps.URL, PlayerCaps.LOCAL, PlayerCaps.HLS, PlayerCaps.LIVE, PlayerCaps.YOUTUBE, PlayerCaps.PIP, PlayerCaps.TR_AUDIO)
     override val slots: List<String> = listOf(PlayerSlots.TOP, PlayerSlots.OVERLAY)   // (v2130) أزرار الترجمة فوق + الجملة على الفيديو
     override val control: PlayerControl = NvLiteControl
 }

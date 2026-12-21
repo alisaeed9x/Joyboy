@@ -26,7 +26,9 @@ data class Video(
     /** Wall-clock epoch millis of when this video was last played (for "Played X Ago"). */
     val lastPlayedAt: Long? = null,
     val status: String? = null,
-    val dateExpires: Long? = null
+    val dateExpires: Long? = null,
+    /** (Joyboy v2131) لينك صوت منفصل (يوتيوب DASH) بيتدمج مع الصورة */
+    val audioUri: String? = null
 )
 
 fun List<Video>.applySort(field: SortField, direction: SortDirection): List<Video> {

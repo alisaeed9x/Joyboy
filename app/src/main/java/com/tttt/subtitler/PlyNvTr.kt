@@ -82,7 +82,9 @@ object NvTrImpl : NvTrApi {
             Notice.show(act, if (blk == "key") "مفيش مفاتيح ${EngineRegistry.nm}" else "موديل ${EngineRegistry.nm} مش منزّل — نزّله من مركز الموديلات", 3200L)
             return
         }
-        val (u, w) = split(src)
+        val (u, w0) = split(src)
+        val aud = try { NvLive.act?.audioNow() } catch (_: Throwable) { null }   // (v2131) يوتيوب بصوت منفصل: التفريغ من لينك الصوت
+        val w = aud ?: w0
         val vid = vidOf(app, src)
         val old = BgJobs.find(vid)
         val ok = if (old != null && old.state == "stopped") BgJobs.resumeStopped(app, old)
