@@ -3188,6 +3188,14 @@ open class PlayerActivity : Activity(), Host {
         // (v1885 — سكرين شوت علي) كبسولة الترجمة خضرا واحدة في صف الأدوات (كانت بلون المحرك فبتطلع حمرا مع جيميناي)
         val trGreen = 0xFF1DB954.toInt()
         val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
+        dubber?.release()
+        dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() })
+        val dubB = b("🎙 دبلج", 0xFF363636.toInt()) { }
+        dubB.setOnClickListener {
+            val started = dubber?.toggle() == true
+            dubB.text = if (started) "⏹ دبلجة" else "🎙 دبلج"
+            if (started && !hasSubsNow()) say("الدبلجة مستنية الترجمة — دوس «ترجم»")
+        }
         for ((_, tv) in trSet) { tv.setOnClickListener { trLaneSheet(tv) } }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
         var gearRef: TextView? = null
@@ -3252,6 +3260,7 @@ open class PlayerActivity : Activity(), Host {
             val chipGear = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             for ((_, tv) in chipSet) chipGear.addView(tv, lp(-2))   // (v415) (v1532) زرار «ترجم» لكل محرك — واحد بس ظاهر
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 17f; chipGear.addView(gearB, sq())
+            chipGear.addView(dubB, lp(-2))
             chipGear.addView(ccV, sq()); chipGear.addView(plusB, sq()); chipGear.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(chipGear, LinearLayout.LayoutParams(-2, -2))
             row.addView(pz, sq())
@@ -3300,6 +3309,7 @@ open class PlayerActivity : Activity(), Host {
             val cx2 = stopBtn(10)   // (v741)
             for ((_, tv) in trSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
             for ((_, tv) in trSet) row.addView(tv, lp(0).apply { width = 0; weight = 3.6f })   // (v415) (v1532) زرار لكل محرك
+            row.addView(dubB, lp(-2))
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 19f; row.addView(gearB, sq())   // (v1097) T2
             row.addView(ccV, sq()); row.addView(plusB, sq()); row.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(pz2, sq())
@@ -8012,6 +8022,7 @@ open class PlayerActivity : Activity(), Host {
                 val sentSegs = allSentSegs()   // (دمج v1081) أزرق = اتبعت ولسه ما رجعش — في كل الأوضاع (سريع · ٧٥/٢٥ · الأدق · متوازن)
                 pr.sent = sentSegs
                 pr.durSec = durMs / 1000.0; pr.cov = segCov; pr.pend = segPend; pr.refine = refSegs; pr.vis = segVis; pr.buf = if (onlineSrc) ArrayList(bufSegs) else partBuf
+                pr.dub = dubber?.marks() ?: emptyList(); miniBar.dub = pr.dub
                 pr.invalidate()
                 if (miniBar.visibility == View.VISIBLE) { miniBar.played = frac; miniBar.durSec = durMs / 1000.0; miniBar.cov = segCov; miniBar.sent = sentSegs; miniBar.pend = segPend; miniBar.refine = refSegs; miniBar.vis = segVis; miniBar.buf = pr.buf; miniBar.invalidate() }
                 val tEl = PlayerLogic.clock(cur)
@@ -11385,8 +11396,11 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:toTv", e) }
     }
 
+    private var dubber: Dubber? = null
+
     override fun onDestroy() {
         YtNow.unbind(this)
+        try { dubber?.release() } catch (_: Throwable) {}
         try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
         try { ytWatch?.dispose() } catch (_: Throwable) {}   // (v2042)
         if (gone) { super.onDestroy(); return }

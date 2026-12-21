@@ -69,6 +69,15 @@ class DualProgress(ctx: Context, val th: Theme) : View(ctx) {
     var thin = false
     /** (v2137) نقط/شرايط الجمل الخضرا بس (بتتركّب تحت شريط أي مشغّل تاني) */
     var marksOnly = false
+    /** (v2154) الجمل المدبلجة — نقط حمرا فوق الشريط */
+    var dub: List<DoubleArray> = emptyList()
+    override fun draw(c: Canvas) {
+        super.draw(c)
+        if (durSec <= 0.0 || dub.isEmpty()) return
+        p.shader = null; p.style = Paint.Style.FILL; p.color = 0xFFEF4444.toInt()
+        val r = minOf(2.5f * d, height / 4f)
+        for (s in dub) c.drawCircle((width * (s[0] / durSec)).toFloat().coerceIn(r, maxOf(r, width - r)), height / 2f - minOf(7f * d, height / 2f - r), r, p)
+    }
     var onSeek: ((Float) -> Unit)? = null
     /** أثناء السحب (قبل رفع الصباع): الفيديو بيتحرك معاك */
     var onScrub: ((Float) -> Unit)? = null
