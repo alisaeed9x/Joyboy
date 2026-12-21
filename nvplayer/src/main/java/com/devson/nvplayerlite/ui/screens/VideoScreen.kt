@@ -1036,6 +1036,11 @@ fun VideoScreen(
                             viewModel.pauseVideo()
                             p.seekTo((p.currentPosition + if (id == "frame_next") 42L else -42L).coerceAtLeast(0L))
                         }
+                        "skip_silence" -> player?.let { p ->
+                            val on = !p.skipSilenceEnabled
+                            p.skipSilenceEnabled = on
+                            Toast.makeText(context, if (on) "🤫 تخطّي الصمت شغّال" else "🤫 تخطّي الصمت متوقف", Toast.LENGTH_SHORT).show()
+                        }
                         else -> done = false
                     }
                     if (done) viewModel.showControlsAndDelayHide()

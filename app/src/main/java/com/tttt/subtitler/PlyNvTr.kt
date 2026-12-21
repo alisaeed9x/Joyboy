@@ -60,7 +60,8 @@ object NvTrImpl : NvTrApi {
         val vid = vidOf(app, src)
         val subs = subsOf(app, vid, BgJobs.find(vid))
         try { val ns = SubStyle.load { k, d -> Cfg.str(k, d) }; if (ns != sv.style) sv.style = ns } catch (_: Throwable) {}   // نفس إعدادات «شكل الترجمة»؛ بتتبدّل بس لو اتغيّرت
-        val t = posMs / 1000.0
+        val t = (posMs - NvTrActions.offset(vid)) / 1000.0   // (v2148) تزامن التوقيت
+        if (Cfg.str("songskip", "0") == "1") SongSkip.skipTarget(subs, t)?.let { try { NvLive.act?.seekNow((it * 1000).toLong() + NvTrActions.offset(vid)) } catch (_: Throwable) {} }
         val hit = subs.filter { it.start <= t && t <= it.end && (it.translated.isNotBlank() || it.original.isNotBlank()) }
         val shown = if (TrProfile.mode() == TrProfile.TX) hit.map { if (it.original.isBlank()) it else it.copy(translated = "( " + it.original + " )") } else hit
         sv.show(shown.firstOrNull(), shown)

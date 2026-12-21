@@ -87,22 +87,58 @@ object NvTrActions {
 
     private var slowBack: Runnable? = null
     private var slowPrev = 1f
-    private fun slow(a: Activity, s: Sub) {
+    private fun slow(a: Activity, s: Sub, off: Long) {
         val act = NvLive.act ?: return
         slowBack?.let { h.removeCallbacks(it); act.setSpeedNow(slowPrev) }
         slowPrev = act.speedNow()
         val sp = (slowPrev * 0.65f).coerceIn(0.5f, 1.0f)
-        seek((s.start * 1000).toLong()); act.setSpeedNow(sp); act.resumeNow()
+        seek((s.start * 1000).toLong() + off); act.setSpeedNow(sp); act.resumeNow()
         val r = Runnable { slowBack = null; NvLive.act?.setSpeedNow(slowPrev) }
         slowBack = r; h.postDelayed(r, ((s.end - s.start) * 1000 / sp).toLong().coerceIn(800L, 20_000L))
     }
 
+    fun offset(vid: String): Long = (Cfg.str("sub_offset_ms:$vid", "0").toLongOrNull() ?: 0L).coerceIn(-10000L, 10000L)
+
+    private fun sync(a: Activity, vid: String) {
+        val steps = listOf(-1000L, -250L, 250L, 1000L)
+        val now = offset(vid)
+        val rows = steps.map { String.format(java.util.Locale.US, "%+.2f ث", it / 1000.0) } + "صفّر"
+        pick(a, "⏱ التزامن: " + String.format(java.util.Locale.US, "%+.2f ث", now / 1000.0), rows) { i ->
+            val v = if (i < steps.size) (now + steps[i]).coerceIn(-10000L, 10000L) else 0L
+            Cfg.put("sub_offset_ms:$vid", v.toString())
+            sync(a, vid)
+        }
+    }
+
+    private fun reader(a: Activity, subs: List<Sub>) {
+        val tv = android.widget.TextView(a).apply {
+            text = subs.joinToString("\n\n") { PlayerLogic.clock((it.start * 1000).toLong()) + "\n" + text(it) }
+            textSize = 17f; setTextIsSelectable(true); setPadding(32, 16, 32, 16)
+        }
+        AlertDialog.Builder(a).setTitle("📖 وضع القراءة").setView(android.widget.ScrollView(a).apply { addView(tv) }).setNegativeButton("إغلاق", null).show()
+    }
+
+    private fun continueList(a: Activity) {
+        val l = Recents.loadAll(a.applicationContext)
+            .map { it to it.uri.ifBlank { it.url } }
+            .filter { (_, ref) -> ref.isNotBlank() && !ref.contains("youtube.com") && !ref.contains("youtu.be") }
+            .take(30)
+        if (l.isEmpty()) { say(a, "مفيش فيديوهات تتكمّل"); return }
+        pick(a, "🕘 أكمل المشاهدة", l.map { (r, _) -> r.title.ifBlank { Recents.titleOf(r.id) } + "\n" + PlayerLogic.clock((r.posSec * 1000).toLong()) }) { i ->
+            val (r, ref) = l[i]
+            a.startActivity(Intent(a, a.javaClass).putExtra("url", ref).putExtra("title", r.title).putExtra("startms", (r.posSec * 1000).toLong())
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        }
+    }
+
     fun run(id: String, a: Activity, src: String, title: String, vid: () -> String, subs: () -> List<Sub>): Boolean {
         val app = a.applicationContext
+        val off = if (id in setOf("mark_here", "copy_sent", "share_sent", "save_sent", "loop_sent", "slow_sent", "ab_save")) offset(vid()) else 0L
+        fun now(): Sub? = lineAt(subs(), pos() - off)
         when (id) {
             "mark_here" -> {
                 val ms = pos()
-                val label = lineAt(subs(), ms)?.let { text(it) }?.take(80)
+                val label = lineAt(subs(), ms - off)?.let { text(it) }?.take(80)
                 VidMarks.add(app, src, VidMarks.Mark(ms, if (label.isNullOrBlank()) "علامة" else label, System.currentTimeMillis()))
                 say(a, "🔖 علامة اتحفظت عند " + PlayerLogic.clock(ms))
             }
@@ -112,7 +148,7 @@ object NvTrActions {
                 else pick(a, "🏷 علامات الفيديو", l.map { PlayerLogic.clock(it.ms) + "  " + it.label }) { i -> seek(l[i].ms) }
             }
             "save_sent" -> {
-                val s = lineAt(subs(), pos())
+                val s = now()
                 if (s == null || s.original.isBlank()) say(a, "قف على جملة الأول")
                 else { SavedLines.add(app, src, title, (s.start * 1000).toLong(), s.original.trim(), s.translated.trim()); say(a, "📌 الجملة اتحفظت") }
             }
@@ -140,7 +176,7 @@ object NvTrActions {
             }
             "copy_sent", "share_sent" -> {
                 val ms = pos()
-                val s = lineAt(subs(), ms)
+                val s = lineAt(subs(), ms - off)
                 if (s == null) say(a, "مفيش جملة ظاهرة دلوقتي")
                 else { val t = ClipText.build(s.translated, s.original, title, ms); if (id == "share_sent") send(a, t) else clip(a, t) }
             }
@@ -163,7 +199,7 @@ object NvTrActions {
                 bind(src)
                 if (abA < 0 || abB <= abA) say(a, "عيّن أ و ب الأول")
                 else {
-                    val label = lineAt(subs(), abA)?.let { text(it) }?.take(60) ?: "حلقة"
+                    val label = lineAt(subs(), abA - off)?.let { text(it) }?.take(60) ?: "حلقة"
                     VidLoops.add(app, src, VidLoops.Loop(abA, abB, label, System.currentTimeMillis())); say(a, "🧷 الحلقة اتحفظت")
                 }
             }
@@ -178,17 +214,25 @@ object NvTrActions {
                 bind(src)
                 if (lnLeft > 0) { lnLeft = 0; say(a, "✖ تكرار الجملة اتلغى") }
                 else {
-                    val s = lineAt(subs(), pos())
+                    val s = now()
                     if (s == null) say(a, "مفيش جملة ظاهرة دلوقتي")
-                    else { lnA = (s.start * 1000).toLong(); lnB = (s.end * 1000).toLong(); lnLeft = LoopLine.REPS; seek(lnA); say(a, "🔁 الجملة هتتكرر " + LoopLine.REPS + " مرات"); watch() }
+                    else { lnA = (s.start * 1000).toLong() + off; lnB = (s.end * 1000).toLong() + off; lnLeft = LoopLine.REPS; seek(lnA); say(a, "🔁 الجملة هتتكرر " + LoopLine.REPS + " مرات"); watch() }
                 }
             }
-            "slow_sent" -> { val s = lineAt(subs(), pos()); if (s == null) say(a, "قف على جملة الأول") else slow(a, s) }
+            "slow_sent" -> { val s = now(); if (s == null) say(a, "قف على جملة الأول") else slow(a, s, off) }
             "sleep" -> sleep(a)
             "rate" -> {
                 val key = vid()
                 val cur = LibRate.get(app, key)
                 pick(a, "⭐ قيّم الفيديو", (0..5).map { (if (it == cur) "✓ " else "") + if (it == 0) "من غير تقييم" else "★".repeat(it) }) { i -> LibRate.set(app, key, i); say(a, "⭐ اتحفظ") }
+            }
+            "sync" -> sync(a, vid())
+            "read_mode" -> { val l = subs(); if (l.isEmpty()) say(a, "مفيش ترجمة على الفيديو ده") else reader(a, l) }
+            "cont" -> continueList(a)
+            "skip_songs" -> {
+                val on = Cfg.str("songskip", "0") != "1"
+                Cfg.put("songskip", if (on) "1" else "0")
+                say(a, if (on) "🎶 تخطّي الأغاني شغّال (للترجمة المعلّمة الأغاني)" else "🎶 تخطّي الأغاني متوقف")
             }
             else -> return false
         }
