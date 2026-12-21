@@ -71,6 +71,12 @@ object DubSet {
     fun lastOn(): Boolean = Cfg.str(K_ON, "0") == "1"
     fun setLastOn(on: Boolean) { Cfg.put(K_ON, if (on) "1" else "0") }
 
+    // ===== (v2156 — تصحيح علي) الدبلجة على زرار الترجمة نفسه =====
+    private const val K_ARM = "dub_arm_"
+    /** الدبلجة مفعّلة على المحرك ده؟ الزرار بيكتب «دبلج» ويشغّل الدبلجة بدل ما يفتح شيت الترجمة */
+    fun armed(engineId: String): Boolean = engineId.isNotBlank() && Cfg.str(K_ARM + engineId, "0") == "1"
+    fun setArmed(engineId: String, on: Boolean) { if (engineId.isNotBlank()) Cfg.put(K_ARM + engineId, if (on) "1" else "0") }
+
     // ===== مكتبة الشخصيات =====
     /** مفتاح ثابت للفيديو من غير تخزين رابطه/اسمه: أول ١٦ حرف من SHA-256 */
     fun videoKey(raw: String): String {

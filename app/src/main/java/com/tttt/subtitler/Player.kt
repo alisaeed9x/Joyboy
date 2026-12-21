@@ -3166,6 +3166,16 @@ open class PlayerActivity : Activity(), Host {
     }
     /** (v427) فيه محرك شغّال أو ترجمة موجودة؟ (الإعادة ملهاش معنى قبل كده) */
     private fun hasSubsNow(): Boolean = try { ::engine.isInitialized && (engineStarted || engine.subs.isNotEmpty()) } catch (_: Throwable) { false }
+
+    /** (v2156 — تصحيح علي) الدبلجة مفعّلة على المحرك ده؟ زرار الترجمة نفسه بيكتب «دبلج» ويشغّل الدبلجة */
+    private fun dubArmed(id: String): Boolean = try { DubSet.armed(id) } catch (_: Throwable) { false }
+
+    /** تشغيل/إيقاف الدبلجة من زرار الترجمة نفسه — مفيش زرار تاني ومفيش باب تشغيل جديد */
+    private fun dubToggle() {
+        val started = dubber?.toggle() == true
+        if (started && !hasSubsNow()) say("الدبلجة مستنية الترجمة — شغّل الترجمة الأول")
+        try { updateTr() } catch (_: Throwable) {}
+    }
     /** صف الأزرار: [▶ ترجمة] (أحمر) قبل البداية — وبعد الضغط يختفي ويظهر مكانه [⏸ إيقاف مؤقت] [▶ إلغاء الإيقاف] */
     private fun makeTrRow(compact: Boolean): ViewGroup {
         // (v144) الشريط السفلي: صف بيلفّ لوحده (FlowRow) والعلامة جواه — مفيش عمود رأسي ولا عرض ثابت يخلي الأزرار تتقص أو الشريحة تعلق
@@ -3187,18 +3197,16 @@ open class PlayerActivity : Activity(), Host {
         if (MtGlass.on() && MtLook.hideDl()) dlB.visibility = View.GONE   // (v899) إعداد MeeTube: إخفاء الزرار
         // (v1885 — سكرين شوت علي) كبسولة الترجمة خضرا واحدة في صف الأدوات (كانت بلون المحرك فبتطلع حمرا مع جيميناي)
         val trGreen = 0xFF1DB954.toInt()
-        val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
+        val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         dubber?.release()
         dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { uri?.toString() ?: url ?: intent.getStringExtra("ytid") ?: "" })
-        val dubB = b("🎙 دبلج", 0xFF363636.toInt()) { }
-        dubB.setOnClickListener {
-            val started = dubber?.toggle() == true
-            dubB.text = if (started) "⏹ دبلجة" else "🎙 دبلج"
-            if (started && !hasSubsNow()) say("الدبلجة مستنية الترجمة — دوس «ترجم»")
+        // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة — مفيش زرار دبلجة لوحده.
+        // كلمة الزرار بتتبع المحرك: محرك مفعّل عليه الدبلجة بيكتب «دبلج» ويشغّل الدبلجة، وغيره «ترجم» ويفتح شيت الترجمة.
+        // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة (الصوت/الترجمة/التشكيل/الشخصيات/خفض الصوت).
+        for ((pl, tv) in trSet) {
+            tv.setOnClickListener { if (dubArmed(pl.id)) dubToggle() else trLaneSheet(tv) }
+            tv.setOnLongClickListener { dubber?.openSettings(); true }
         }
-        // (v2155) ضغطة مطوّلة = إعدادات الدبلجة (الصوت/الترجمة/التشكيل/الشخصيات/خفض الصوت)
-        dubB.setOnLongClickListener { dubber?.openSettings(); true }
-        for ((_, tv) in trSet) { tv.setOnClickListener { trLaneSheet(tv) } }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
         var gearRef: TextView? = null
         val gearB = b("⚙", 0xFF363636.toInt()) { gearRef?.let { trSettings(it) } }   // (v1097) T2: إعدادات الترجمة + سلايدر سريع↔دقيق
@@ -3248,8 +3256,11 @@ open class PlayerActivity : Activity(), Host {
         }
         if (compact) {
             // الشريط السفلي: شريحة صغيرة بنسبة الترجمة (⏳ 19%) — دوس عليها تتفرد: إيقاف/استئناف + اللغة، وبتتلم لوحدها بعد 5 ثواني
-            val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", trGreen) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس · (v1885) أخضر زي صف الأدوات
-            for ((_, tv) in chipSet) { tv.setOnClickListener { trLaneSheet(tv) } }
+            val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس · (v1885) أخضر زي صف الأدوات · (v2156) الكلمة بتتبع المحرك
+            for ((pl, tv) in chipSet) {
+                tv.setOnClickListener { if (dubArmed(pl.id)) dubToggle() else trLaneSheet(tv) }
+                tv.setOnLongClickListener { dubber?.openSettings(); true }
+            }
 
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية
             val pz = PausePlayView(this).apply { playing = true; background = ui.box(0xFF454545.toInt(), 0x33FFFFFF, 8); isClickable = true; isFocusable = true; contentDescription = "إيقاف مؤقت للترجمة"
@@ -3262,7 +3273,6 @@ open class PlayerActivity : Activity(), Host {
             val chipGear = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             for ((_, tv) in chipSet) chipGear.addView(tv, lp(-2))   // (v415) (v1532) زرار «ترجم» لكل محرك — واحد بس ظاهر
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 17f; chipGear.addView(gearB, sq())
-            chipGear.addView(dubB, lp(-2))
             chipGear.addView(ccV, sq()); chipGear.addView(plusB, sq()); chipGear.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(chipGear, LinearLayout.LayoutParams(-2, -2))
             row.addView(pz, sq())
@@ -3291,7 +3301,7 @@ open class PlayerActivity : Activity(), Host {
                 else if (!started) {
                     val tx = trIsTx()
                     val soft = hasSoftSubNow()
-                    chipB.text = if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) · (v1573 — بند ١) ⚠ سبب آخر توقف مفاجئ
+                    chipB.text = if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else if (dubArmed(pl.id)) (if (dubber?.on == true) "⏹ دبلجة · " else "▶ دبلج · ") else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) · (v1573 — بند ١) ⚠ سبب آخر توقف مفاجئ
                     val aur = Design.isNew() && !soft && !tx && lastEngErr.isEmpty()
                     chipB.background = if (lastEngErr.isNotEmpty()) ui.box(0xFFC62828.toInt(), 0x33FFFFFF, 12) else if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else pl.color, 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
@@ -3311,7 +3321,6 @@ open class PlayerActivity : Activity(), Host {
             val cx2 = stopBtn(10)   // (v741)
             for ((_, tv) in trSet) tidy(tv); dlB.setPadding(0, 0, 0, 0)
             for ((_, tv) in trSet) row.addView(tv, lp(0).apply { width = 0; weight = 3.6f })   // (v415) (v1532) زرار لكل محرك
-            row.addView(dubB, lp(-2))
             gearB.setPadding(0, 0, 0, 0); gearB.textSize = 19f; row.addView(gearB, sq())   // (v1097) T2
             row.addView(ccV, sq()); row.addView(plusB, sq()); row.addView(subB, sq())   // (v1137) (v1138) CC
             row.addView(pz2, sq())
@@ -3326,7 +3335,7 @@ open class PlayerActivity : Activity(), Host {
                 val soft = hasSoftSubNow()
                 for ((pl, tr) in trSet) {
                 tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
+                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else if (dubArmed(pl.id)) (if (dubber?.on == true) "⏹ دبلجة · " else "▶ دبلج · ") else "▶ ترجم · ") + modeShort() + " ▾") else (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
                 val aur2 = Design.isNew() && !engineStarted && !visOn && !soft && !tx && lastEngErr.isEmpty()
                 tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) JT.CHAMP.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else 0xFF1DB954.toInt()) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)

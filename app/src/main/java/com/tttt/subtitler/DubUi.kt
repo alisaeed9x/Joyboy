@@ -72,6 +72,10 @@ object DubUi {
 
         title("🎙 الدبلجة")
         row("الحالة: " + dub.status(), "الوضع: " + (if (DubSet.mode() == DubSet.MODE_ONLINE) "Online" else "Offline") + " · " + DubSet.summary())
+        val curEng = EngineRegistry.current()
+        row((if (DubSet.armed(curEng.id)) "☑" else "☐") + " زرار الترجمة يعمل دبلجة (" + curEng.nameAr + ")",
+            "الزرار واحد: مفعّل = بيكتب «دبلج» ويشغّل الدبلجة · مقفول = بيكتب «ترجم» ويفتح الترجمة",
+            tap = { DubSet.setArmed(curEng.id, !DubSet.armed(curEng.id)); rebuild() })
 
         // ===== الصوت =====
         title("محرك الصوت")
