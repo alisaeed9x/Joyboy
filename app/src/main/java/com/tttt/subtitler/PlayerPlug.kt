@@ -19,8 +19,6 @@ interface PlayerPlug {
     /** (v2136) قسم إعدادات المشغّل ده جوه شاشة الإعدادات (id تبويب) لو ليه، وإلا ملاحظة بتتعرض في «المشغّلات» */
     val settingsTab: String? get() = null
     val settingsNote: String get() = ""
-    /** (v2141) true = المشغّل بيركّب أزرار Joyboy على شبكة (JoyLayout) فالمستخدم بيحطها بإيده في «المشغّلات» */
-    val gridLayout: Boolean get() = false
     val control: PlayerControl   // (v2125 — مرحلة 2) الوصلة الحيّة: التلفزيون/Brain/الطوارئ/الحارس/الإشعار بيكلّموها عن طريق PlayerHub بس
     fun available(): Boolean = true
 }

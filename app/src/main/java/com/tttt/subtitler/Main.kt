@@ -388,7 +388,7 @@ class MainActivity : Activity() {
         lateinit var settingsDlg: TabbedDialog
         fun tab(id: String, content: () -> List<View>, preview: Boolean = false) = TabDef(id, SettingsTabs.label(id), { content() + AdvRows.forTab(ui, id) { rid -> settingsDlg.reloadTab(settingsDlg.tabs.indexOfFirst { it.id == rid }) } }, preview, SettingsTabs.sub(id), SettingsTabs.group(id))
         settingsDlg = TabbedDialog(this, ui, if (Cfg.tvOv != null) "📺 إعدادات التلفزيون المشتركة (مش الموبايل)" else "⚙️ الإعدادات", listOf(
-            tab("players", { try { listOf<View>(PlayersUi(this, ui, th).panel { id -> settingsDlg.select(settingsDlg.tabs.indexOfFirst { it.id == id }.coerceAtLeast(0)) }) } catch (_: Throwable) { listOf<View>(ui.text("⚠ قسم المشغّلات ما اتفتحش — باقي الإعدادات شغّالة", 14f, th.muted)) } }),   // (v2136) أول قسم: المشغّلات وإعدادات كل مشغّل
+            tab("players", { listOf<View>(PlayersUi(this, ui, th).panel { id -> settingsDlg.select(settingsDlg.tabs.indexOfFirst { it.id == id }.coerceAtLeast(0)) }) }),   // (v2136) أول قسم: المشغّلات وإعدادات كل مشغّل
             // ===== 🗣 الترجمة (v1393 — بطلب علي، المرحلة C): الخطة + اللهجة والأسلوب + اللغة الأساسية + البرومبتات + المسرد + محرك الترجمة والتفريغ (منقول من «التفريغ والصوت») + الموديل والأداء (منقول من «الموديل والأداء») =====
             tab("general", { listOfNotNull<View>(
                 ui.noHint(),
@@ -591,7 +591,7 @@ class MainActivity : Activity() {
                     ui.noHint(),
                     ui.text("كل مرة بتفتح فيديو (أو بتترجمه من الأول وجديد) بيتحفظ لوج جديد كنسخة مستقلة، معاه الجمل المترجمة اللي طلعت وقتها — حتى لو خرجت ودخلت على نفس الفيديو أو فيديو تاني. لو ما طلعتش ترجمة بيتكتب «ما طلعش مع ترجمة».", 12f, th.muted),
                     ui.switchRow("سجّل اللوجات تلقائيًا", Cfg.bool("logarc_on", true)) { Cfg.put("logarc_on", if (it) "1" else "0") },
-                    ui.button("🗂 افتح سجل اللوجات", true) { LogArchiveUi(this, ui, th).show() }),
+                    ui.button("🗂 افتح سجل اللوجات", true) { TrHubUi(this, ui, th).show(1) }),
                 ui.section("📋 تشيك لوج", false,
                     ui.noHint(),
                     ui.text("سجل فحص تفاعلي: كل دوسة زرار أو حدث مهم بيتسجل — الزرار، المتوقع منه، اللي حصل فعلًا (✅/❌)، مع لوج فرعي لكل تجربة (بصري · تحميلات · مشغّل · تنقّل). صدّره وابعته بعد أي جلسة تجربة عشان يترفع على الريبو ويتقارن بتاريخ النسخ: هل الإصلاح اتصلح بجد؟ هل حاجة تانية باظت؟", 12f, th.muted),
@@ -744,14 +744,13 @@ class MainActivity : Activity() {
         lib.onRenameFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.renameFolder(f) }
         lib.onDeleteFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.deleteFolder(f) }
         lib.onDetails = { v -> if (!tvItem(v)) ops.details(v, Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).firstOrNull { it.id == v.videoId }) }
-        val qui = QueueUi(this, ui, th); queueUi = qui; qui0 = qui; settingsDlg0 = settingsDlg; settingsShow = { t -> try { for (s2 in sectsAll()) try { s2.reload() } catch (_: Throwable) {}; settingsDlg.setFilter(null); if (fromPlayer) settingsDlg.show(t) else { showTabFn(7); settingsDlg.showEmbedded(t) } } catch (e: Throwable) { LogStore.err("Main:settingsShow", e) } }
+        val qui = QueueUi(this, ui, th); queueUi = qui; qui0 = qui; settingsDlg0 = settingsDlg; settingsShow = { t -> for (s2 in sectsAll()) try { s2.reload() } catch (_: Throwable) {}; settingsDlg.setFilter(null); if (fromPlayer) settingsDlg.show(t) else { showTabFn(7); settingsDlg.showEmbedded(t) } }
         // (v820) إعدادات الصفحة: نفس صفحة الإعدادات بس مفلترة على أقسام الصفحة (PageSettings) — الشاملة بتفضل زي ما هي (settingsShow بتشيل الفلتر)
         pageSettingsShow = { pg -> if (!fromPlayer) { settingsDlg.setFilter(PageSettings.sections(pg), PageSettings.title(pg)); showTabFn(7); settingsDlg.showEmbedded(null) } }
         settingsBack = { settingsDlg.back() }
         dismissSettings = { try { settingsDlg.dialog.dismiss() } catch (_: Throwable) {} }
         // رجّع الطابور المحفوظ (لو التطبيق اتقفل/اتمسح) وكمّل الترجمة
         if (!fromPlayer && BgJobs.restore(this) > 0) { BgService.start(this); libUi?.refreshRows() }
-        lib.onTrLib = { try { val t0 = Themes.current(); TrLibUi(this, Ui(this, t0), t0).show() } catch (e: Throwable) { LogStore.err("Main:trlib", e) } }   // (v2142)
         lib.onQueue = { showTasksDialog() }   // (v1198) المهام + طابور الترجمة صفحة واحدة
         try { TaskStore.resume(this) } catch (_: Throwable) {}   // (v457) كمّل مهام الترميز اللي اتقطعت
         BgJobs.onChange = { runOnUiThread { if (!isDestroyed) { libUi?.refreshRows(); if (qui.showing) qui.refresh(); TaskCenter.changed(); updateTasksFab() } } }

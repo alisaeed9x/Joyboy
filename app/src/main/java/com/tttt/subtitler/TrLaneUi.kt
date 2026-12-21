@@ -1,6 +1,7 @@
 package com.tttt.subtitler
 
 import android.app.Activity
+import android.app.Dialog
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
@@ -8,158 +9,96 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 
-/** (v2137) اللي بيختلف من مشغّل للتاني بس. شكل الشيت وقوايمه في TrLaneUi ومشترك */
+/**
+ * (v2137) واجهة إعدادات الترجمة المشتركة (شيت «الترجمة»: مساري 🎧 الصوت / 🖥 الشاشة + إعدادات المحرك + الأدوات + مترجم التفريغ + الموديلات).
+ * كانت جوه Player.kt؛ دلوقتي أي مشغّل بيدّي TrLaneHost (حالة التشغيل بس) والشكل والإعدادات واحدة للكل — مشغّل جديد = host جديد، من غير نسخة تانية من الشيت.
+ */
 interface TrLaneHost {
     val act: Activity
-    val lanes: List<String>
+    val th: Theme
+    val ui: Ui
+    var laneOpen: String
+    var laneAskFor: String
+    var laneDlg: Dialog?
+    var readyDlg: Dialog?
+    var trAnchor: View?
     val engineStarted: Boolean
     val trPct: Int
-    val visCount: Int
+    fun say(m: String)
+    fun readyDlgGuard(): Boolean
+    fun laneEngine(lane: String): EnginePlug?
+    fun laneEngines(lane: String): List<EnginePlug>
     fun laneRunning(lane: String): Boolean
     fun lanePaused(lane: String): Boolean
     fun laneChangedLive(lane: String): Boolean
-    fun laneHasOld(lane: String): Boolean
-    fun laneToggle(lane: String, on: Boolean)
-    fun laneStart(lane: String, fresh: Boolean, keepAudio: Boolean)
     fun lanePause(lane: String)
-    fun laneStop(lane: String, then: (() -> Unit)?)
-    fun markSnap(lane: String) {}
-    fun positionMs(): Long
-    fun refreshTitle() {}
-    fun updateTr() {}
-    fun engSync() {}
-    fun curEngDia(): String = ""
-    fun liveApply(kind: String, prevMode: Int, prevDia: String) {}
-    fun loadEng(id: String) { TrState.loadEngineMemory(id) }
-    fun syncSession() {}
-    fun setSpeed(st: Int) { TrState.setSpeedLive(st); try { TrProfile.save() } catch (_: Throwable) {} }
-    fun visualScopeChanged() {}
-    fun marks(): Int = 0
-    fun clearMarks() {}
-    fun canOpen(): Boolean = true
-    fun opened(dlg: android.app.Dialog) {}
-    fun ring(v: View) {}
+    fun laneStart(lane: String)
+    fun laneStop(lane: String)
+    fun laneToggle(lane: String, on: Boolean)
+    fun laneStartFlow(lanes: List<String>, closeMain: () -> Unit)
+    fun laneRefreshTitle()
+    fun loadEng(k: String)
+    fun engSync()
+    fun updateTr()
+    fun trLiveApply(kind: String, prevMode: Int, prevDia: String)
+    fun curEngDia(): String
+    fun syncSessionToEngine()
+    fun setSpeedSt(st: Int)
+    fun speedNow(): Pipe.Speed
+    fun visualScopeChanged()
+    fun touchSubs()
+    fun visualCountLabel(): String
+    fun appliedCount(): Int
+    fun clearMarks()
+    fun ring(v: View)
 }
 
-/** (v2137) شيت الترجمة وقوايمه الفرعية — نسخة واحدة لكل المشغّلات */
+/** المحركات المتاحة لكل مسار — قرار واحد لكل المشغّلات */
+object TrLanes {
+    fun engines(lane: String, tv: Boolean): List<EnginePlug> = try { EngineRegistry.enginesFor(tv).filter { if (lane == TrPure.VISUAL) it.caps.imageIn else TrState.isAudioEngine(it) } } catch (_: Throwable) { emptyList() }
+    fun engine(lane: String, tv: Boolean): EnginePlug? = try { if (lane == TrPure.VISUAL) (EngineRegistry.vision()?.plug ?: engines(lane, tv).firstOrNull()) else (EngineRegistry.current().takeIf { TrState.isAudioEngine(it) } ?: engines(lane, tv).firstOrNull()) } catch (_: Throwable) { null }
+}
+
 class TrLaneUi(private val host: TrLaneHost) {
     private val act: Activity get() = host.act
-    private val th: Theme get() = Themes.current()
-    private val ui: Ui get() = Ui(act, th)
+    private val th: Theme get() = host.th
+    private val ui: Ui get() = host.ui
     private val h = Handler(Looper.getMainLooper())
-    private var laneAskFor = ""
-    private var laneOpen = ""
-    private var laneDlg: android.app.Dialog? = null
 
-    companion object {
-        fun engines(a: Activity, lane: String): List<EnginePlug> = try { EngineRegistry.enginesFor(DeviceUi.isTv(a)).filter { if (lane == TrPure.VISUAL) it.caps.imageIn else TrState.isAudioEngine(it) } } catch (_: Throwable) { emptyList() }
-        fun engine(a: Activity, lane: String): EnginePlug? = try { if (lane == TrPure.VISUAL) (EngineRegistry.vision()?.plug ?: engines(a, lane).firstOrNull()) else (EngineRegistry.current().takeIf { TrState.isAudioEngine(it) } ?: engines(a, lane).firstOrNull()) } catch (_: Throwable) { null }
-        fun shortTr(id: String): String = when (id) { "google" -> "جوجل"; "mlkit" -> "ML Kit"; else -> try { EngineRegistry.byId(id)?.nameAr ?: id } catch (_: Throwable) { id } }
+    fun trShortTr(id: String): String = when (id) { "google" -> "جوجل"; "mlkit" -> "ML Kit"; else -> try { EngineRegistry.byId(id)?.nameAr ?: id } catch (_: Throwable) { id } }
+
+    fun shField(hint: String, value: String): android.widget.EditText = android.widget.EditText(act).apply {
+        this.hint = hint; setText(value); setSingleLine(true); textSize = 13f
+        setTextColor(Color.WHITE); setHintTextColor(0xFF7F8790.toInt()); layoutDirection = com.tttt.subtitler.I18n.pageDir
+        setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(0x1AFFFFFF, 0x33FFFFFF, 10)
+        layoutParams = LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(ui.dp(4), ui.dp(3), ui.dp(4), ui.dp(3)) }
+        host.ring(this)
     }
 
-    private fun fmtMs(ms: Long): String = String.format("%02d:%02d:%02d", ms / 3600000, ms / 60000 % 60, ms / 1000 % 60)
-    private val engineStarted: Boolean get() = host.engineStarted
-    private val trPct: Int get() = host.trPct
-    private fun say(m: String) { act.runOnUiThread { Notice.show(act, m, 2300L) } }
-    private fun laneEngines(lane: String): List<EnginePlug> = engines(act, lane)
-    private fun laneEngine(lane: String): EnginePlug? = engine(act, lane)
-    private fun trShortTr(id: String): String = shortTr(id)
-    private fun laneRunning(lane: String): Boolean = host.laneRunning(lane)
-    private fun lanePaused(lane: String): Boolean = host.lanePaused(lane)
-    private fun laneChangedLive(lane: String): Boolean = host.laneChangedLive(lane)
-    private fun laneHasOld(lane: String): Boolean = host.laneHasOld(lane)
-    private fun laneToggle(lane: String, on: Boolean) { host.laneToggle(lane, on) }
-    private fun laneStart(lane: String, fresh: Boolean = false, keepAudio: Boolean = false) { host.laneStart(lane, fresh, keepAudio) }
-    private fun lanePause(lane: String) { host.lanePause(lane) }
-    private fun laneStop(lane: String, then: (() -> Unit)? = null) { host.laneStop(lane, then) }
-    private fun laneRefreshTitle() { host.refreshTitle() }
-    private fun updateTr() { host.updateTr() }
-    private fun engSync() { host.engSync() }
-    private fun curEngDia(): String = host.curEngDia()
-    private fun trLiveApply(kind: String, prevMode: Int, prevDia: String = "") { host.liveApply(kind, prevMode, prevDia) }
-    private fun loadEng(k: String) { host.loadEng(k) }
-    private fun syncSessionToEngine() { host.syncSession() }
-    private fun speedNow(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
-    private fun setSpeedSt(st: Int) { host.setSpeed(st) }
-    private fun visualScopeChanged() { host.visualScopeChanged() }
-
-    /** (v1781 — بطلب علي) «ابدأ» من تحت: لو في ترجمة قديمة أو الفيديو مش في الأول بيسأل في نافذة منبثقة (كمّل / من الأول) لكل مسار، وبعدين بيبدأ */
-    private fun laneStartFlow(lanes: List<String>, closeMain: () -> Unit) {
-        val pos0 = try { host.positionMs() } catch (_: Throwable) { 0L }
-        val ask = lanes.filter { laneChangedLive(it) || laneHasOld(it) || pos0 > 5_000L }
-        fun go(fresh: Map<String, Boolean>) {
-            val both = lanes.size > 1
-            for ((k, ln) in lanes.withIndex()) {
-                val fr = fresh[ln] == true
-                val run: () -> Unit = {
-                    if (laneChangedLive(ln)) { if (fr) laneStop(ln) { if (!act.isFinishing && !act.isDestroyed) laneStart(ln, true, both) } else host.markSnap(ln) }   // (v1784 — تدقيق 1) الابدأ بعد ما الإلغاء يخلص فعلًا مش قبله
-                    else laneStart(ln, fr, both)
-                }
-                if (k == 0) run() else h.postDelayed({ if (!act.isFinishing && !act.isDestroyed) run() else LogStore.add("🚦 طبّق: اتخطّت إعادة تشغيل المسار التاني — المشغل اتقفل") }, 700L * k)   // (v1784 — تدقيق 9)
-            }
-        }
-        if (ask.isEmpty()) { closeMain(); h.post { go(emptyMap()) }; return }
-        val sel = HashMap<String, Boolean>()
-        lateinit var pd: android.app.Dialog
-        pd = TrSheetUi.show(act, th.isLight, { again ->
-            val cards = ArrayList<List<TrRow>>()
-            for (ln in ask) {
-                val fr = sel[ln] == true
-                val chg = laneChangedLive(ln)
-                val rows = ArrayList<TrRow>()
-                rows.add(TrRow((if (ln == TrPure.VISUAL) "🖥 الشاشة" else "🎧 الصوت") + " — " + (laneEngine(ln)?.nameAr ?: "—"), if (chg) "الإعدادات اتغيّرت وهي شغّالة" else "", head = true))
-                rows.add(TrRow(if (chg) "كمّل زي ما هو" else "▶ كمّل", if (ln == TrPure.VISUAL) "من مكان التشغيل " + fmtMs(pos0) + " — اللي اتقرا قبل كده بيتخطّى" else "من أول جزء ناقص — اللي اتترجم قبل كده بيتخطّى", if (!fr) "✓" else "", onClick = { sel[ln] = false; again() }))
-                rows.add(TrRow(if (chg) "🔁 طبّق من الأول" else "🔁 من الأول", if (ln == TrPure.VISUAL) "يمسح نتايج الشاشة ويبدأ من مكان التشغيل " + fmtMs(pos0) else "القديم بيتحفظ في 🗂 وبيبدأ من 00:00", if (fr) "✓" else "", onClick = { sel[ln] = true; again() }))
-                cards.add(rows)
-            }
-            TrPage(title = "ابدأ الترجمة", sub = "الفيديو واقف عند " + fmtMs(pos0), cards = cards, split = listOf(
-                TrBtn("▶ ابدأ", 0) { val snap = HashMap(sel); try { pd.dismiss() } catch (_: Throwable) {}; closeMain(); h.post { go(snap) } },
-                TrBtn("إلغاء", 1) { try { pd.dismiss() } catch (_: Throwable) {} }))
-        }, popup = true)
-    }
-
-    /** موديل المسار البصري: قايمة موديلات المحرك بمفتاح البصري ← «زي الصوت» أو موديل منفصل (نافذة في نص الشاشة) */
-    private fun visualModelPick(plug: EnginePlug, back: () -> Unit) {
-        val k = try { plug.vkeys().firstOrNull() } catch (_: Throwable) { null }
-        if (k == null) { say("ضيف مفتاح للشاشة الأول"); back(); return }
-        Thread {
-            try {
-                val sorted = plug.listModels(k)
-                act.runOnUiThread {
-                    if (act.isFinishing || act.isDestroyed) return@runOnUiThread
-                    val cur = plug.visualModel()
-                    val ids = listOf("") + sorted.map { it.id }
-                    val labels = ids.map { (if (it == cur) "✓ " else "") + (if (it.isEmpty()) "زي الصوت" else it) }.toTypedArray()
-                    GAlert(act).setItems(labels) { _, which -> plug.setVisualModel(ids[which]); say("🖥 " + (if (ids[which].isEmpty()) "زي الصوت" else ids[which])); back() }
-                        .setNegativeButton("إلغاء") { _, _ -> back() }.show()
-                }
-            } catch (e: Exception) { act.runOnUiThread { say("⚠ فشل جلب الموديلات"); back() } }
-        }.apply { isDaemon = true }.start()
-    }
-
-    fun show(onClosed: (() -> Unit)? = null) {
-        try { if (laneDlg?.isShowing == true) { laneDlg?.dismiss(); return } } catch (_: Throwable) {}
-        if (!host.canOpen()) return
+    fun show(anchor: View, onClosed: (() -> Unit)? = null) {
+        host.trAnchor = anchor
+        try { if (host.laneDlg?.isShowing == true) { host.laneDlg?.dismiss(); return } } catch (_: Throwable) {}
+        if (!host.readyDlgGuard()) return
         lateinit var dlg: android.app.Dialog
         fun closeSheet() { try { dlg.dismiss() } catch (_: Throwable) {} }
         fun paintSave() { try { TrProfile.save() } catch (_: Throwable) {} }
         fun selectEng(kind: String, origin: TrState.Origin = TrState.Origin.USER) {
             if (origin == TrState.Origin.USER && EngineRegistry.current().id == kind) return   // (v1752) نفس المحرك: مفيش كتابة إعدادات ولا إعادة بناء (كل ضغطة كانت ٤٠-٦٠ كتابة)
-            TrState.setEngine(kind, origin).let { b -> say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1711 — مراجع علي ٧) الرسالة حسب نوع المحرك
-            loadEng(kind)
-            if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); engSync() }
-            try { if (!engineStarted) syncSessionToEngine() else LogStore.add("🔁 المحرك اتبدّل والترجمة شغّالة — التبديل عند البدء الجاي (بوابة البدء بتسأل)") } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1711 — مراجع علي ٢) ممنوع هدم جلسة شغّالة من دوسة تاب
-            try { updateTr() } catch (_: Throwable) {}
+            TrState.setEngine(kind, origin).let { b -> host.say(b.label() + if (b.caps.audioIn || b.caps.onDevice || b.caps.cloudAsr) " بيفرّغ الصوت" else " 👁 بيقرا من الصورة") }   // (v1711 — مراجع علي ٧) الرسالة حسب نوع المحرك
+            host.loadEng(kind)
+            if (EngineRegistry.current().caps.dialect.not() && TrProfile.uiMode() == TrProfile.DIA) { TrProfile.setMode(TrProfile.MSA); host.engSync() }
+            try { if (!host.engineStarted) host.syncSessionToEngine() else LogStore.add("🔁 المحرك اتبدّل والترجمة شغّالة — التبديل عند البدء الجاي (بوابة البدء بتسأل)") } catch (e: Throwable) { LogStore.err("Player:syncEng", e) }   // (v1711 — مراجع علي ٢) ممنوع هدم جلسة شغّالة من دوسة تاب
+            try { host.updateTr() } catch (_: Throwable) {}
             paintSave()
         }
         val A = TrPure.AUDIO; val V = TrPure.VISUAL
         dlg = TrSheetUi.show(act, th.isLight, { again ->
             fun keysRow(plug: EnginePlug): TrRow = TrRow("المفاتيح", if (plug.keysReady()) plug.keys.summary() else "⚠ مفيش مفتاح للمحرك ده",
-                onClick = { val miss = try { plug.needKey(act) { h.post { again() } } } catch (_: Throwable) { false }; if (!miss) say("🔑 تعديل المفاتيح من «الإعدادات ← المفاتيح»") })
+                onClick = { val miss = try { plug.needKey(act) { h.post { again() } } } catch (_: Throwable) { false }; if (!miss) host.say("🔑 تعديل المفاتيح من «الإعدادات ← المفاتيح»") })
             fun toggleRows(plug: EnginePlug): List<TrRow> = try { if (plug.visualScopes.isNotEmpty()) emptyList() else plug.toggles.map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); LogStore.add("🔀 خانة «" + tg.title + "» بقت " + (if (try { plug.toggleOn(tg.key) } catch (_: Throwable) { false }) "☑ شغّالة" else "☐ مقفولة")); again() }) } } catch (_: Throwable) { emptyList() }   // (v1744) التغيير بيتسجّل
             fun choiceRows(plug: EnginePlug): List<TrRow> = try { plug.choices.filter { it.labels.isNotEmpty() }.map { c ->
                 val cur = EngineRegistry.choiceValue(c)
-                TrRow(c.title, c.labels.joinToString(" · "), c.labels[cur], onClick = { EngineRegistry.setChoice(c.key, (cur + 1) % c.labels.size)?.let { m -> say(m) }; again() })
+                TrRow(c.title, c.labels.joinToString(" · "), c.labels[cur], onClick = { EngineRegistry.setChoice(c.key, (cur + 1) % c.labels.size)?.let { m -> host.say(m) }; again() })
             } } catch (_: Throwable) { emptyList() }
             fun textRows(plug: EnginePlug): List<TrRow> = try { plug.textSettings.filter { plug.textVisible(it.key) }.map { ts ->
                 TrRow(ts.title, ts.hint, plug.textVal(ts.key).ifEmpty { ts.placeholder }, onClick = {
@@ -175,8 +114,8 @@ class TrLaneUi(private val host: TrLaneHost) {
             fun speedRow(plug: EnginePlug): List<TrRow> {
                 if (plug.speedPresets.isEmpty() || !SourceMode.startPlan().audio) return emptyList()
                 val names = listOf("سريع", "متوازن", "دقيق")
-                val cur = when (speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
-                return listOf(TrRow("السرعة", names.joinToString(" · "), names[cur], onClick = { val n = (cur + 1) % 3; TrState.rememberSpeed(plug.id, n); setSpeedSt(n); if (engineStarted) say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }))
+                val cur = when (host.speedNow()) { Pipe.Speed.FAST -> 0; Pipe.Speed.BALANCED -> 1; else -> 2 }
+                return listOf(TrRow("السرعة", names.joinToString(" · "), names[cur], onClick = { val n = (cur + 1) % 3; TrState.rememberSpeed(plug.id, n); host.setSpeedSt(n); if (host.engineStarted) host.say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }))
             }
             fun dialectRow(plug: EnginePlug): List<TrRow> {
                 if (!plug.caps.dialect) return emptyList()
@@ -185,9 +124,9 @@ class TrLaneUi(private val host: TrLaneHost) {
                 val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"
                 return listOf(TrRow("اللهجة", ds.joinToString(" · "), if (tx) "—" else cd, onClick = {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
-                    TrState.rememberDialect(plug.id, dl); val pd = curEngDia(); val pm = TrProfile.uiMode()
+                    TrState.rememberDialect(plug.id, dl); val pd = host.curEngDia(); val pm = TrProfile.uiMode()
                     TrState.applyDialectChoice(dl)
-                    engSync(); updateTr(); trLiveApply("dia", pm, pd); paintSave(); again()
+                    host.engSync(); host.updateTr(); host.trLiveApply("dia", pm, pd); paintSave(); again()
                 }))
             }
             fun modelRows(plug: EnginePlug): List<TrRow> {
@@ -199,59 +138,59 @@ class TrLaneUi(private val host: TrLaneHost) {
                     out.add(TrRow("الموديل", items.joinToString(" · ") { it.first }, lb + (if (ok) " · منزّل" else " · ⬇"), onClick = {
                         val ready = items.withIndex().filter { it.value.second }.map { it.index }
                         if (ready.isEmpty()) { try { KitModelAsk.after = { again() }; if (!plug.needModel(act)) KitModelAsk.after = null } catch (_: Throwable) {} }   // (v1784 — تدقيق 5)
-                        else { val nx = ready.firstOrNull { it > curM } ?: ready[0]; EngineRegistry.setChoice("model", nx)?.let { m -> say(m) }; again() }
+                        else { val nx = ready.firstOrNull { it > curM } ?: ready[0]; EngineRegistry.setChoice("model", nx)?.let { m -> host.say(m) }; again() }
                     }))
                 } else if (plug.hasModelChoice) out.add(TrRow("الموديل", "اختيار من قايمة المحرك", try { plug.modelName() } catch (_: Throwable) { "" }, onClick = { closeSheet(); h.post { modelsPick() } }))
                 return out
             }
             fun offboardRow(plug: EnginePlug): List<TrRow> =
-                if (plug.caps.usesRouter) listOf(TrRow("مترجم التفريغ", "جوجل · جيميناي · ML Kit — لمحرك ده بس", trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), onClick = { closeSheet(); h.post { trTranslatorSheet(plug.id) { h.post { show(onClosed) } } } })) else emptyList()
+                if (plug.caps.usesRouter) listOf(TrRow("مترجم التفريغ", "جوجل · جيميناي · ML Kit — لمحرك ده بس", trShortTr(TrRouter.chosen(plug.id)) + (if (TrRouter.hasOwn(plug.id)) "" else " (افتراضي)"), onClick = { closeSheet(); h.post { trTranslatorSheet(plug.id) { h.post { show(anchor, onClosed) } } } })) else emptyList()
 
             fun vkeysRow(plug: EnginePlug): TrRow = TrRow("المفاتيح", if (plug.vkeysReady()) plug.vkeysSummary() else "⚠ مفيش مفتاح", onClick = { try { plug.addVKey(act) { h.post { again() } } } catch (_: Throwable) {} })
-            fun vmodelRow(plug: EnginePlug): List<TrRow> = if (!plug.hasModelChoice) emptyList() else listOf(TrRow("الموديل", "", plug.visualModel().ifEmpty { "زي الصوت" }, onClick = { closeSheet(); h.post { visualModelPick(plug) { h.post { show(onClosed) } } } }))
+            fun vmodelRow(plug: EnginePlug): List<TrRow> = if (!plug.hasModelChoice) emptyList() else listOf(TrRow("الموديل", "", plug.visualModel().ifEmpty { "زي الصوت" }, onClick = { closeSheet(); h.post { visualModelPick(plug) { h.post { show(anchor, onClosed) } } } }))
             fun laneCard(lane: String): List<TrRow> {   // (v1781 — بطلب علي) الكارت: تشغيل/إيقاف المسار + حالته + إعداداته. البدء وسؤال «كمّل ولا من الأول» بقوا تحت وفي نافذة منبثقة
                 val rows = ArrayList<TrRow>()
                 val on = TrState.laneOn(lane)
-                rows.add(TrRow(if (lane == V) "🖥 الشاشة" else "🎧 الصوت", if (on) (laneEngine(lane)?.nameAr ?: "—") else "", toggle = on, onClick = { laneToggle(lane, !on); again() }))
+                rows.add(TrRow(if (lane == V) "🖥 الشاشة" else "🎧 الصوت", if (on) (host.laneEngine(lane)?.nameAr ?: "—") else "", toggle = on, onClick = { host.laneToggle(lane, !on); again() }))
                 if (!on) return rows
-                val live = laneRunning(lane) || lanePaused(lane)
+                val live = host.laneRunning(lane) || host.lanePaused(lane)
                 if (live) {
-                    rows.add(TrRow(if (lanePaused(lane)) "⏸ واقفة مؤقتًا" else "● شغّالة", value = if (lane == A) trPct.toString() + "%" else (try { host.visCount.toString() + " نص" } catch (_: Throwable) { "" })))
-                    if (laneChangedLive(lane)) rows.add(TrRow("⚠ الإعدادات اتغيّرت", "دوس «طبّق» تحت عشان تتطبّق"))
-                    if (lanePaused(lane)) rows.add(TrRow("▶ كمّل", onClick = { closeSheet(); h.post { laneStart(lane) } }))
-                    else rows.add(TrRow("⏸ وقّف مؤقت", onClick = { lanePause(lane); again() }))
-                    rows.add(TrRow("⏹ إلغاء", onClick = { laneStop(lane); again() }))
+                    rows.add(TrRow(if (host.lanePaused(lane)) "⏸ واقفة مؤقتًا" else "● شغّالة", value = if (lane == A) host.trPct.toString() + "%" else host.visualCountLabel()))
+                    if (host.laneChangedLive(lane)) rows.add(TrRow("⚠ الإعدادات اتغيّرت", "دوس «طبّق» تحت عشان تتطبّق"))
+                    if (host.lanePaused(lane)) rows.add(TrRow("▶ كمّل", onClick = { closeSheet(); h.post { host.laneStart(lane) } }))
+                    else rows.add(TrRow("⏸ وقّف مؤقت", onClick = { host.lanePause(lane); again() }))
+                    rows.add(TrRow("⏹ إلغاء", onClick = { host.laneStop(lane); again() }))
                 }
-                rows.add(TrRow("⚙ إعدادات", onClick = { laneOpen = lane; again() }))
+                rows.add(TrRow("⚙ إعدادات", onClick = { host.laneOpen = lane; again() }))
                 return rows
             }
-            val anyRun = laneRunning(A) || laneRunning(V)
-            val anyPaused = lanePaused(A) || lanePaused(V)
-            if (laneOpen == A) {
+            val anyRun = host.laneRunning(A) || host.laneRunning(V)
+            val anyPaused = host.lanePaused(A) || host.lanePaused(V)
+            if (host.laneOpen == A) {
                 // ===== إعدادات المسار الصوتي =====
-                val plug = laneEngine(A) ?: EngineRegistry.current()
-                val chips = laneEngines(A).map { e -> TrChip(e.nameAr, e.id == plug.id) { if (e.id != plug.id) { selectEng(e.id); again() } } }
+                val plug = host.laneEngine(A) ?: EngineRegistry.current()
+                val chips = host.laneEngines(A).map { e -> TrChip(e.nameAr, e.id == plug.id) { if (e.id != plug.id) { selectEng(e.id); again() } } }
                 val rows = ArrayList<TrRow>()
                 if (plug.needsKey) rows.add(keysRow(plug))
                 rows.addAll(modelRows(plug)); rows.addAll(speedRow(plug)); rows.addAll(dialectRow(plug)); rows.addAll(choiceRows(plug)); rows.addAll(offboardRow(plug))
                 val tx = TrProfile.uiMode() == TrProfile.TX
-                rows.add(TrRow("تفريغ بس", "", toggle = tx, onClick = { val pm = TrProfile.uiMode(); val pd = curEngDia(); TrProfile.setMode(if (tx) TrProfile.MSA else TrProfile.TX); engSync(); updateTr(); trLiveApply("mode", pm, pd); paintSave(); again() }))
+                rows.add(TrRow("تفريغ بس", "", toggle = tx, onClick = { val pm = TrProfile.uiMode(); val pd = host.curEngDia(); TrProfile.setMode(if (tx) TrProfile.MSA else TrProfile.TX); host.engSync(); host.updateTr(); host.trLiveApply("mode", pm, pd); paintSave(); again() }))
                 rows.addAll(toggleRows(plug)); rows.addAll(textRows(plug))
                 val tl = try { ToolBox.status(plug.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
                 val songOn = Cfg.str("songskip", "0") == "1"
                 val extra = ArrayList<TrRow>()
                 extra.add(TrRow("أدوات ذكية", "", if (tl.isEmpty()) "—" else tl.count { it.ok }.toString() + " من " + tl.size, onClick = { closeSheet(); h.post { trToolsSheet(plug) } }))
                 extra.add(TrRow("وضع الأغاني", "", toggle = songOn, onClick = { Cfg.put("songskip", if (songOn) "0" else "1"); again() }))
-                if (host.marks() > 0) extra.add(TrRow("( ) شيل الأقواس", "", host.marks().toString(), onClick = { host.clearMarks(); again() }))
-                TrPage(title = "🎧 الصوت", chips = chips, cards = listOf(rows, extra), btns = listOf(TrBtn("رجوع", 1) { laneOpen = ""; again() }))
-            } else if (laneOpen == V) {
+                if (host.appliedCount() > 0) extra.add(TrRow("( ) شيل الأقواس", "", host.appliedCount().toString(), onClick = { host.clearMarks(); host.touchSubs(); again() }))
+                TrPage(title = "🎧 الصوت", chips = chips, cards = listOf(rows, extra), btns = listOf(TrBtn("رجوع", 1) { host.laneOpen = ""; again() }))
+            } else if (host.laneOpen == V) {
                 // ===== إعدادات المسار البصري =====
-                val ve = laneEngine(V)
-                val chips = laneEngines(V).map { e -> TrChip(e.visualLabel, ve != null && e.id == ve.id) { if (ve == null || e.id != ve.id) { TrState.setHyV(e.id); say("🖥 " + e.nameAr); laneRefreshTitle(); again() } } }
+                val ve = host.laneEngine(V)
+                val chips = host.laneEngines(V).map { e -> TrChip(e.visualLabel, ve != null && e.id == ve.id) { if (ve == null || e.id != ve.id) { TrState.setHyV(e.id); host.say("🖥 " + e.nameAr); host.laneRefreshTitle(); again() } } }
                 val rows = ArrayList<TrRow>()
                 if (ve != null) {
                     if (ve.visualModes.isNotEmpty()) { val vm = ve.visualMode(); rows.add(TrRow("وضع القراءة", "", ve.visualModes.getOrElse(vm) { "" }, onClick = { ve.setVisualMode((vm + 1) % ve.visualModes.size); again() })) }
-                    if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("الخيار", "", ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); visualScopeChanged(); again() })) }
+                    if (ve.visualScopes.isNotEmpty()) { val vs = ve.visualScope(); rows.add(TrRow("الخيار", "", ve.visualScopes.getOrElse(vs) { "" }, onClick = { val nv = (vs + 1) % ve.visualScopes.size; ve.setVisualScope(nv); LogStore.add("🔀 خيار القراءة البصرية اتغيّر ← " + ve.visualScopes.getOrElse(nv) { "" }); host.visualScopeChanged(); again() })) }
                     rows.add(TrRow("🔥 شكل الهارد سب", if (AssSub.failed) "⚠️ رجعت للرسم القديم: " + AssSub.reason.ifBlank { "سبب غير معروف" } else "سطور ASS جاهزة من libass (تشكيل عربي وظل) — للهارد سب بس", value = if (!AssSub.on()) "مقفول" else if (AssSub.failed) "رجعت للقديم" else "شغّال", onClick = { val nv = if (AssSub.on()) "0" else "1"; Cfg.put("ass_hard", nv); LogStore.add("🔥 شكل الهارد سب (libass): " + (if (nv == "1") "شغّال" else "مقفول")); again() }))   // (v1804)
                     if (ve.needsKey) rows.add(vkeysRow(ve))
                     rows.addAll(vmodelRow(ve))
@@ -260,30 +199,21 @@ class TrLaneUi(private val host: TrLaneHost) {
                     val tlV = try { ToolBox.status(ve.id).filter { it.applies && it.key !in ToolBox.AUDIO_ONLY } } catch (_: Throwable) { emptyList() }
                     if (tlV.isNotEmpty()) rows.add(TrRow("أدوات ذكية", "", tlV.count { it.ok }.toString() + " من " + tlV.size, onClick = { closeSheet(); h.post { trToolsSheet(ve, true) } }))
                 }
-                TrPage(title = "🖥 الشاشة", chips = chips, cards = listOf(rows), btns = listOf(TrBtn("رجوع", 1) { laneOpen = ""; again() }))
+                TrPage(title = "🖥 الشاشة", chips = chips, cards = listOf(rows), btns = listOf(TrBtn("رجوع", 1) { host.laneOpen = ""; again() }))
             } else {
-                val needs = listOf(A, V).filter { TrState.laneOn(it) && (!(laneRunning(it) || lanePaused(it)) || laneChangedLive(it)) }
-                val anyChg = listOf(A, V).any { TrState.laneOn(it) && laneChangedLive(it) }
+                val needs = listOf(A, V).filter { TrState.laneOn(it) && (!(host.laneRunning(it) || host.lanePaused(it)) || host.laneChangedLive(it)) }
+                val anyChg = listOf(A, V).any { TrState.laneOn(it) && host.laneChangedLive(it) }
                 val sp = ArrayList<TrBtn>()   // (v1781 — بطلب علي) تحت: «ابدأ» يمين و«إلغاء» شمال، نص ونص
-                if (needs.isNotEmpty()) sp.add(TrBtn(if (anyChg) "▶ طبّق" else "▶ ابدأ", 0) { laneStartFlow(needs) { closeSheet() } })
-                else if (anyRun) sp.add(TrBtn("⏸ وقّف الكل", 1) { for (ln in listOf(A, V)) if (laneRunning(ln)) lanePause(ln); again() })
-                else if (anyPaused) sp.add(TrBtn("▶ كمّل الكل", 0) { closeSheet(); h.post { for (ln in listOf(A, V)) if (lanePaused(ln)) laneStart(ln) } })
+                if (needs.isNotEmpty()) sp.add(TrBtn(if (anyChg) "▶ طبّق" else "▶ ابدأ", 0) { host.laneStartFlow(needs) { closeSheet() } })
+                else if (anyRun) sp.add(TrBtn("⏸ وقّف الكل", 1) { for (ln in listOf(A, V)) if (host.laneRunning(ln)) host.lanePause(ln); again() })
+                else if (anyPaused) sp.add(TrBtn("▶ كمّل الكل", 0) { closeSheet(); h.post { for (ln in listOf(A, V)) if (host.lanePaused(ln)) host.laneStart(ln) } })
                 sp.add(TrBtn(if (anyRun || anyPaused) "إغلاق" else "إلغاء", 1) { closeSheet() })
-                TrPage(title = "الترجمة", cards = host.lanes.map { laneCard(it) }, split = sp)
+                TrPage(title = "الترجمة", cards = listOf(laneCard(A), laneCard(V)), split = sp)
             }
-        }, onDismiss = { laneOpen = ""; laneAskFor = ""; laneDlg = null; try { onClosed?.invoke() } catch (_: Throwable) {} }, popup = true)
-        laneDlg = dlg; host.opened(dlg)
+        }, onDismiss = { host.laneOpen = ""; host.laneAskFor = ""; host.laneDlg = null; try { onClosed?.invoke() } catch (_: Throwable) {} }, popup = true)
+        host.laneDlg = dlg; host.readyDlg = dlg
     }
 
-    private fun shField(hint: String, value: String): android.widget.EditText = android.widget.EditText(act).apply {
-        this.hint = hint; setText(value); setSingleLine(true); textSize = 13f
-        setTextColor(Color.WHITE); setHintTextColor(0xFF7F8790.toInt()); layoutDirection = com.tttt.subtitler.I18n.pageDir
-        setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(0x1AFFFFFF, 0x33FFFFFF, 10)
-        layoutParams = LinearLayout.LayoutParams(-1, ui.dp(44)).apply { setMargins(ui.dp(4), ui.dp(3), ui.dp(4), ui.dp(3)) }
-        host.ring(this)   // (v749)
-    }
-
-    /** صفحة 7: اختيار مصدر الترجمة الموحّد — بيتبني من TrRouter؛ نفس الاختيار بيتكرر في كل مكان فيه مترجم */
     fun trTranslatorSheet(eng: String = "", onDone: () -> Unit) {
         lateinit var dlg: android.app.Dialog
         dlg = TrSheetUi.show(act, th.isLight, { again ->
@@ -304,7 +234,6 @@ class TrLaneUi(private val host: TrLaneHost) {
         }, onDismiss = { onDone() })
     }
 
-    /** صفحة 10: أدوات ذكية — بس اللي بتشتغل مع المحرك المختار */
     fun trToolsSheet(plug: EnginePlug, visual: Boolean = false) {
         lateinit var dlg: android.app.Dialog
         dlg = TrSheetUi.show(act, th.isLight, { again ->
@@ -321,8 +250,25 @@ class TrLaneUi(private val host: TrLaneHost) {
         })
     }
 
-    /** (v1320) جلب موديلات المفتاح من جوجل واختيار واحد بيتطبّق على كل المفاتيح — نفس زرار الإعدادات (تغيير يدوي بس، مفيش fallback) */
-    private fun modelsPick() {
+    fun visualModelPick(plug: EnginePlug, back: () -> Unit) {
+        val k = try { plug.vkeys().firstOrNull() } catch (_: Throwable) { null }
+        if (k == null) { host.say("ضيف مفتاح للشاشة الأول"); back(); return }
+        Thread {
+            try {
+                val sorted = plug.listModels(k)
+                act.runOnUiThread {
+                    if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                    val cur = plug.visualModel()
+                    val ids = listOf("") + sorted.map { it.id }
+                    val labels = ids.map { (if (it == cur) "✓ " else "") + (if (it.isEmpty()) "زي الصوت" else it) }.toTypedArray()
+                    GAlert(act).setItems(labels) { _, which -> plug.setVisualModel(ids[which]); host.say("🖥 " + (if (ids[which].isEmpty()) "زي الصوت" else ids[which])); back() }
+                        .setNegativeButton("إلغاء") { _, _ -> back() }.show()
+                }
+            } catch (e: Exception) { act.runOnUiThread { host.say("⚠ فشل جلب الموديلات"); back() } }
+        }.apply { isDaemon = true }.start()
+    }
+
+    fun modelsPick() {
         val plug = EngineRegistry.current()
         if (!plug.hasModelChoice) { Notice.show(act, "المحرك ده مفيهوش اختيار موديل", 2300L); return }
         val k = try { plug.keys.all().filter { it.isNotBlank() }.firstOrNull() } catch (_: Throwable) { null }
