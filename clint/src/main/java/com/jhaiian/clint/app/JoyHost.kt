@@ -93,13 +93,15 @@ object JoyHost {
     }
 
     private const val PLAYER_CLASS = "com.tttt.subtitler.PlayerActivity"
+    /** (v2136) اسم أكتيفيتي المشغّل المختار في إعدادات «المشغّلات» (التطبيق بيسجّله)؛ من غيره بيفتح الأساسي */
+    @JvmField var playerClass: (() -> String)? = null
 
     private fun isTv(c: Context): Boolean = try {
         (c.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
     } catch (_: Throwable) { false }
 
     private fun playerIntent(c: Context): Intent {
-        val i = Intent().setClassName(c.packageName, PLAYER_CLASS)
+        val i = Intent().setClassName(c.packageName, try { playerClass?.invoke()?.takeIf { it.isNotEmpty() } } catch (_: Throwable) { null } ?: PLAYER_CLASS)
         if (!isTv(c)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         if (c !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return i

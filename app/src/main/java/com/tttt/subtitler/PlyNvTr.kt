@@ -55,16 +55,18 @@ object NvTrImpl : NvTrApi {
         return NvTrSnap(j != null && j.active, j?.paused == true, j?.pct ?: 0, subs.size, LogArchive.translatedCount(subs), net, j?.err ?: "")
     }
 
-    override fun cueAt(src: String, posMs: Long): String? {
-        val app = JoyApp.inst ?: return null
+    override fun subView(ctx: Context): android.view.View? =
+        SubtitleView(ctx).apply { layoutDirection = I18n.pageDir; style = SubStyle.load { k, d -> Cfg.str(k, d) } }
+
+    override fun subShow(v: android.view.View, src: String, posMs: Long) {
+        val sv = v as? SubtitleView ?: return
+        val app = JoyApp.inst ?: return
         val vid = vidOf(app, src)
         val subs = subsOf(app, vid, BgJobs.find(vid))
-        if (subs.isEmpty()) return null
+        try { val ns = SubStyle.load { k, d -> Cfg.str(k, d) }; if (ns != sv.style) sv.style = ns } catch (_: Throwable) {}   // نفس إعدادات «شكل الترجمة»؛ بتتبدّل بس لو اتغيّرت
         val t = posMs / 1000.0
-        for (s in subs) {
-            if (s.start <= t && t <= s.end) return s.translated.ifBlank { s.original }.takeIf { it.isNotBlank() }
-        }
-        return null
+        val hit = subs.filter { it.start <= t && t <= it.end && (it.translated.isNotBlank() || it.original.isNotBlank()) }
+        sv.show(hit.firstOrNull(), hit)
     }
 
     override fun start(act: Activity, src: String, title: String, hdr: Map<String, String>) {

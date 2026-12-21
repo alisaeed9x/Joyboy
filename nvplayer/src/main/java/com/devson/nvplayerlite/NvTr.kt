@@ -45,7 +45,9 @@ class NvTrSnap(
 /** (Joyboy v2130) وصلة الترجمة: التطبيق بيسجّل تنفيذها في NvTr.api، والمشغّل بيعرض الأزرار والترجمة بس */
 interface NvTrApi {
     fun snap(src: String): NvTrSnap
-    fun cueAt(src: String, posMs: Long): String?
+    /** (v2136) الجملة بنفس شكل وأنيميشن المشغّل الأساسي (SubtitleView) — التطبيق بيبنيها والمشغّل بيعرضها بس */
+    fun subView(ctx: Context): android.view.View?
+    fun subShow(v: android.view.View, src: String, posMs: Long)
     fun start(act: Activity, src: String, title: String, hdr: Map<String, String>)
     fun stop(src: String)
     fun pause(src: String)
@@ -70,47 +72,35 @@ private fun Context.findActivity(): Activity? {
 @Composable
 fun BoxScope.NvTrLayer(
     positionMs: () -> Long, controlsVisible: Boolean, src: String, title: String,
-    // (v2135) نفس إعدادات شكل الترجمة بتاعة المشغّل (حجم · لون · خلفية · خط · عريض · مكان) بتتطبّق على جملة المحرك
-    textSizeScale: Float = 1f, bgStyle: Int = 1,
-    font: com.devson.nvplayerlite.repository.SubtitleFont = com.devson.nvplayerlite.repository.SubtitleFont.DEFAULT,
-    bold: Boolean = false, textColor: Color = Color.White, verticalOffsetFraction: Float = 0f
+    // (v2136) شكل وأنيميشن الجملة مشترك مع المشغّل الأساسي (إعدادات «شكل الترجمة»)؛ مكانها الرأسي بس خاص بالمشغّل
+    verticalOffsetFraction: Float = 0f
 ) {
     val api = NvTr.api ?: return
     if (src.isEmpty()) return
     val ctx = LocalContext.current
     var snap by remember(src) { mutableStateOf<NvTrSnap?>(null) }
-    var cue by remember(src) { mutableStateOf<String?>(null) }
+    var subV by remember(src) { mutableStateOf<android.view.View?>(null) }
     LaunchedEffect(src) {
         while (true) {
             snap = try { api.snap(src) } catch (_: Throwable) { null }
-            cue = try { api.cueAt(src, positionMs()) } catch (_: Throwable) { null }
-            kotlinx.coroutines.delay(400)
+            val v = subV
+            if (v != null) try { api.subShow(v, src, positionMs()) } catch (_: Throwable) {}
+            kotlinx.coroutines.delay(250)
         }
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        val c = cue
-        if (!c.isNullOrBlank()) {
-            val bg = when (bgStyle) { 1 -> Color(0x80000000); 2 -> Color.Black; else -> Color.Transparent }
-            val fam = when (font) {
-                com.devson.nvplayerlite.repository.SubtitleFont.MONOSPACE -> androidx.compose.ui.text.font.FontFamily.Monospace
-                com.devson.nvplayerlite.repository.SubtitleFont.SANS_SERIF -> androidx.compose.ui.text.font.FontFamily.SansSerif
-                com.devson.nvplayerlite.repository.SubtitleFont.SERIF -> androidx.compose.ui.text.font.FontFamily.Serif
-                else -> androidx.compose.ui.text.font.FontFamily.Default
-            }
-            val upDp = (verticalOffsetFraction * androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp).dp
-            Text(
-                text = c, color = if (textColor == Color.Unspecified) Color.White else textColor,
-                fontSize = (16 * textSizeScale).sp, fontFamily = fam,
-                fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 24.dp, end = 24.dp, bottom = (if (controlsVisible) 120.dp else 40.dp) + upDp)
-                    .background(bg, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
-        }
+        val upDp = (verticalOffsetFraction * LocalConfiguration.current.screenHeightDp).dp
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { c ->
+                val vv = try { api.subView(c) } catch (_: Throwable) { null }
+                (vv ?: android.view.View(c)).also { subV = it }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = (if (controlsVisible) 120.dp else 40.dp) + upDp)
+        )
         val s = snap
         if (controlsVisible && s != null) {
             Row(

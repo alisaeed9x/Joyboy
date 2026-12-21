@@ -14,6 +14,11 @@ interface PlayerPlug {
     val activityClass: Class<out Activity>
     val caps: Set<String>   // (v2128) اللي المشغّل بيدعمه (PlayerCaps) — اللي مش معلن بيتحوّل تلقائي للأساسي
     val slots: List<String>   // (v2128) أماكن تركيب أزرار Joyboy في المشغّل ده (PlayerSlots)
+    /** (v2136) أكتيفيتي «صفحة المشاهدة» (فيديو فوق وصفحة يوتيوب تحته) لو المشغّل بيدعمها، وإلا null ويوتيوب بيفتح في المشغّل نفسه */
+    val ytPageClass: Class<out Activity>? get() = null
+    /** (v2136) قسم إعدادات المشغّل ده جوه شاشة الإعدادات (id تبويب) لو ليه، وإلا ملاحظة بتتعرض في «المشغّلات» */
+    val settingsTab: String? get() = null
+    val settingsNote: String get() = ""
     val control: PlayerControl   // (v2125 — مرحلة 2) الوصلة الحيّة: التلفزيون/Brain/الطوارئ/الحارس/الإشعار بيكلّموها عن طريق PlayerHub بس
     fun available(): Boolean = true
 }

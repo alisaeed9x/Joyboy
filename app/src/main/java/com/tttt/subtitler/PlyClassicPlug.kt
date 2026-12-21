@@ -10,6 +10,8 @@ object ClassicPlayerPlug : PlayerPlug {
     override val activityClass: Class<out Activity> = PlayerActivity::class.java
     override val caps: Set<String> = PlayerCaps.ALL
     override val slots: List<String> = PlayerSlots.ALL
+    override val ytPageClass: Class<out Activity>? get() = PlayerYtActivity::class.java
+    override val settingsTab: String? get() = "player"
     override val control: PlayerControl = ClassicPlayerControl
 }
 

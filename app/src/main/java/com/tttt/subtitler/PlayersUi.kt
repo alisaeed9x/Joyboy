@@ -5,20 +5,21 @@ import android.view.View
 import android.widget.LinearLayout
 
 /**
- * (v2128 — مرحلة 10) شاشة «🎬 المشغّلات» تحت «المزيد»: اختيار المشغّل الافتراضي + تخصيص مكان كل زرار من أزرار Joyboy لكل مشغّل.
- * مابتذكرش اسم أي مشغّل — بتقرا PlayerRegistry.all.
+ * (v2128 — مرحلة 10) شاشة «🎬 المشغّلات»: اختيار المشغّل الافتراضي + تخصيص مكان كل زرار من أزرار Joyboy لكل مشغّل.
+ * (v2136) بقت أول قسم في الإعدادات (panel) وكمان بتتفتح من «المزيد» (show). مابتذكرش اسم أي مشغّل — بتقرا PlayerRegistry.all.
  */
 class PlayersUi(private val act: Activity, private val ui: Ui, private val th: Theme) {
     private var editing: String = ""
 
-    fun show() {
+    /** openTab: بيفتح قسم تاني من الإعدادات (null لما الشاشة مش جوه الإعدادات) */
+    fun panel(openTab: ((String) -> Unit)? = null): View {
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun render() {
             col.removeAllViews()
             val all = PlayerRegistry.all
             val cur = PlayerRegistry.chosen()
             if (editing.isEmpty() || all.none { it.id == editing }) editing = cur.id
-            col.addView(ui.text("المشغّل الافتراضي", 15f, th.text, true))
+            col.addView(ui.text("المشغّل الافتراضي (يوتيوب · المتصفح · الملفات · التحميلات)", 15f, th.text, true))
             for (p in all) {
                 val on = p.id == cur.id
                 col.addView(ui.button((if (on) "✅ " else "") + p.icon + " " + p.nameAr, on) {
@@ -26,14 +27,19 @@ class PlayersUi(private val act: Activity, private val ui: Ui, private val th: T
                     editing = p.id; render()
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
             }
-            col.addView(ui.text("أزرار Joyboy في: " + (all.firstOrNull { it.id == editing }?.nameAr ?: ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
+            col.addView(ui.text("إعدادات: " + (all.firstOrNull { it.id == editing }?.nameAr ?: ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
             if (all.size > 1) {
                 val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
                 for (p in all) row.addView(ui.button(p.icon + " " + p.nameAr, p.id == editing) { editing = p.id; render() }, LinearLayout.LayoutParams(0, -2, 1f))
                 col.addView(row)
             }
             val plug = all.firstOrNull { it.id == editing } ?: cur
-            col.addView(ui.text("المشغّل الأساسي شكله ثابت حاليًا — التخصيص بيسري على المشغّلات الجديدة اللي بتركّب الأزرار.", 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4); bottomMargin = ui.dp(6) })
+            if (openTab != null) {
+                col.addView(ui.button("🔤 شكل الترجمة وأنيميشنها — مشترك لكل المشغّلات ›") { openTab("look") }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+                plug.settingsTab?.let { t -> col.addView(ui.button(plug.icon + " إعدادات " + plug.nameAr + " ›") { openTab(t) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) }) }
+            }
+            if (plug.settingsNote.isNotEmpty()) col.addView(ui.text(plug.settingsNote, 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
+            col.addView(ui.text("أماكن أزرار Joyboy في " + plug.nameAr + " (المشغّل الأساسي شكله ثابت حاليًا — التخصيص بيسري على المشغّلات اللي بتركّب الأزرار).", 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8); bottomMargin = ui.dp(6) })
             for (b in JoyKit.BUTTONS) {
                 val s = JoyKit.slotOf(plug.id, b)
                 col.addView(ui.button(b.icon + " " + b.label + " — " + PlayerSlots.label(s)) {
@@ -46,7 +52,11 @@ class PlayersUi(private val act: Activity, private val ui: Ui, private val th: T
             col.addView(ui.button("↩ رجّع الأماكن الافتراضية") { JoyKit.reset(plug.id); render() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
         }
         render()
-        val d = ui.sheet(act, "🎬 المشغّلات", listOf<View>(col))
+        return col
+    }
+
+    fun show() {
+        val d = ui.sheet(act, "🎬 المشغّلات", listOf<View>(panel()))
         d.show()
     }
 }

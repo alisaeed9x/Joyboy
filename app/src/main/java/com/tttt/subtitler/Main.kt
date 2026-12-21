@@ -388,6 +388,7 @@ class MainActivity : Activity() {
         lateinit var settingsDlg: TabbedDialog
         fun tab(id: String, content: () -> List<View>, preview: Boolean = false) = TabDef(id, SettingsTabs.label(id), { content() + AdvRows.forTab(ui, id) { rid -> settingsDlg.reloadTab(settingsDlg.tabs.indexOfFirst { it.id == rid }) } }, preview, SettingsTabs.sub(id), SettingsTabs.group(id))
         settingsDlg = TabbedDialog(this, ui, if (Cfg.tvOv != null) "📺 إعدادات التلفزيون المشتركة (مش الموبايل)" else "⚙️ الإعدادات", listOf(
+            tab("players", { listOf<View>(PlayersUi(this, ui, th).panel { id -> settingsDlg.select(settingsDlg.tabs.indexOfFirst { it.id == id }.coerceAtLeast(0)) }) }),   // (v2136) أول قسم: المشغّلات وإعدادات كل مشغّل
             // ===== 🗣 الترجمة (v1393 — بطلب علي، المرحلة C): الخطة + اللهجة والأسلوب + اللغة الأساسية + البرومبتات + المسرد + محرك الترجمة والتفريغ (منقول من «التفريغ والصوت») + الموديل والأداء (منقول من «الموديل والأداء») =====
             tab("general", { listOfNotNull<View>(
                 ui.noHint(),
@@ -1690,8 +1691,9 @@ class MainActivity : Activity() {
         val ret = if (retOv.isNotEmpty()) retOv else if (curTab == 4) "yt" else ""
         if (handoff != null) {   // (v406) المشغّل المصغّر اتسلّم (YtHandoff): المشغّل الكامل بياخده شغّال من غير ما يجيب الرابط ويحمّل من الأول
             val pgItem = YtHandoff.pageItem; YtHandoff.pageItem = null   // (v1162) التكبير من الدوك = يرجع صفحة المشاهدة
-            val toPage = pgItem != null && pgItem.id == id && !YtHandoff.pipNext && !DeviceUi.isTv(this)
-            startActivity((if (toPage) Intent(this, PlayerYtActivity::class.java) else PlayerLauncher.intent(this)).let { i0 -> if (toPage) i0 else i0.pipTask(this) }.apply {   // (v1351) صفحة المشاهدة بتتفتح بالنسخة الشفافة (PlayerYtActivity) عشان الفيد يفضل ظاهر ورا السحب (بطلب علي)   // (v1346) الرجوع لصفحة المشاهدة من الدوك: نفس تاسك Main عشان السحب يكشف الفيد مش سواد
+            val pageCls = PlayerRegistry.chosen().ytPageClass   // (v2136) المشغّل المختار هو اللي بيتفتح؛ صفحة المشاهدة للأساسي بس
+            val toPage = pageCls != null && pgItem != null && pgItem.id == id && !YtHandoff.pipNext && !DeviceUi.isTv(this)
+            startActivity((if (toPage && pageCls != null) Intent(this, pageCls) else PlayerLauncher.intent(this)).let { i0 -> if (toPage) i0 else i0.pipTask(this) }.apply {   // (v1351) صفحة المشاهدة بتتفتح بالنسخة الشفافة (PlayerYtActivity) عشان الفيد يفضل ظاهر ورا السحب (بطلب علي)   // (v1346) الرجوع لصفحة المشاهدة من الدوك: نفس تاسك Main عشان السحب يكشف الفيد مش سواد
                 putExtra("handoff", true)
                 if (toPage && pgItem != null) { putExtra("ytpage", true); putExtra("ytchan", pgItem.channel); putExtra("ytchanurl", pgItem.channelUrl); putExtra("ytthumb", pgItem.thumb); putExtra("ytav", pgItem.avatar); putExtra("ytcid", pgItem.channelId); putExtra("ytcount", pgItem.count); putExtra("ytage", pgItem.age); putExtra("ytdur", pgItem.dur) }
                 putExtra("url", handoff.url); putExtra("aurl", handoff.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", handoff.ua)
@@ -1720,9 +1722,10 @@ class MainActivity : Activity() {
         ytLoadLaunched = true
         if (ytPipF?.expandIfPlaying(v.id) == true) return   // (v1356) نفس الفيديو الشغّال في الـPiP: كبّر المشغّل القائم بدل صفحة جديدة بسبينر (بطلب علي)
         ytPipF?.dismissIfPlayingOther(v.id)   // (v1356) فيديو مختلف بيتفتح: اقفل الـPiP القديم (بطلب علي)
+        if (PlayerRegistry.chosen().ytPageClass == null) { if (curTab != 4) showTabFn(4); ytStart(v.id, v.title, false, false, startMs); return }   // (v2136) المشغّل المختار من غير صفحة مشاهدة: يفتح فيه على طول
         if (curTab != 4) showTabFn(4)   // (v1343) صفحة الفيديو بتتسحب لتحت وتكشف اللي وراها — يبقى دايمًا قايمة يوتيوب مش تبويب تاني (بطلب علي)
         val ret = if (curTab == 4) "yt" else ""
-        val pi = Intent(this, PlayerYtActivity::class.java).apply {   // (v1351) صفحة يوتيوب بتتفتح بالنسخة الشفافة من المشغّل (ثيم المانيفست الشفاف بيخلّي الفيد ظاهر وراها وقت السحب) — التاسك نفسه زي v1346 (بطلب علي) صفحة يوتيوب بتفتح في نفس تاسك Main (من غير NEW_DOCUMENT): النافذة الشفافة بتكشف الفيد الحقيقي وراها وقت الفتح والسحب زي يوتيوب — التاسك المنفصل كان بيخلّي اللي وراها سواد (بطلب علي)
+        val pi = Intent(this, PlayerRegistry.chosen().ytPageClass ?: PlayerYtActivity::class.java).apply {   // (v1351) صفحة يوتيوب بتتفتح بالنسخة الشفافة من المشغّل (ثيم المانيفست الشفاف بيخلّي الفيد ظاهر وراها وقت السحب) — التاسك نفسه زي v1346 (بطلب علي) صفحة يوتيوب بتفتح في نفس تاسك Main (من غير NEW_DOCUMENT): النافذة الشفافة بتكشف الفيد الحقيقي وراها وقت الفتح والسحب زي يوتيوب — التاسك المنفصل كان بيخلّي اللي وراها سواد (بطلب علي)
             putExtra("ytpend", true)
             putExtra("ytid", v.id); putExtra("ytsrc", true)   // (v1994)
             putExtra("title", v.title)

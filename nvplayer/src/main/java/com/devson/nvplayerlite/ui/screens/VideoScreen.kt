@@ -984,11 +984,6 @@ fun VideoScreen(
                 controlsVisible = controlsVisible && !isLocked && !isAnySideSheetVisible,
                 src = currentVideo?.uri ?: "",
                 title = currentVideo?.title ?: "",
-                textSizeScale = subtitleTextSizeScale,
-                bgStyle = playbackSettings.subtitleBgStyle,
-                font = playbackSettings.subtitleFont,
-                bold = playbackSettings.isSubtitleBold,
-                textColor = Color(playbackSettings.subtitleTextColor),
                 verticalOffsetFraction = subtitleVerticalOffset
             )
         }

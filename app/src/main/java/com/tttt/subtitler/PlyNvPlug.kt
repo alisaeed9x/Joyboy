@@ -19,6 +19,7 @@ object NvLitePlug : PlayerPlug {
     override val caps: Set<String> = setOf(PlayerCaps.URL, PlayerCaps.LOCAL, PlayerCaps.HLS, PlayerCaps.LIVE, PlayerCaps.YOUTUBE, PlayerCaps.PIP, PlayerCaps.TR_AUDIO)
     override val slots: List<String> = listOf(PlayerSlots.TOP, PlayerSlots.OVERLAY)   // (v2130) أزرار الترجمة فوق + الجملة على الفيديو
     override val control: PlayerControl = NvLiteControl
+    override val settingsNote: String get() = "إعدادات Lite الخاصة (الثيم · شريط التقدّم · الأزرار · التشغيل) من ⚙ جوه المشغّل نفسه. شكل الترجمة نفسه من «شكل الترجمة» المشترك."
 }
 
 object NvLiteControl : PlayerControl {
