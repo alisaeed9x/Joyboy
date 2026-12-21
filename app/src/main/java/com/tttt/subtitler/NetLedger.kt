@@ -174,7 +174,7 @@ object NetLedger {
         val r = resumedName ?: return NO_PAGE
         return when (r) {
             "MainActivity" -> "🏠 الرئيسية" + (tabName?.let { " — $it" } ?: "")
-            "PlayerActivity" -> "🎬 المشغّل"
+            "PlayerActivity", "NvLiteActivity" -> "🎬 المشغّل"
             "BrowserActivity" -> "🌐 المتصفح" + (webHost?.let { " — $it" } ?: "")
             "LaunchBrowserActivity" -> "🌐 المتصفح"
             "LaunchYoutubeActivity" -> "▶ يوتيوب"

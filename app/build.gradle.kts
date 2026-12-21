@@ -74,6 +74,7 @@ android {
 dependencies {
 
     implementation(project(":clint"))   // (v1941) المتصفح + مدير التحميل
+    implementation(project(":nvplayer"))   // (v2129) مشغّل Lite (MIT)
     implementation(project(":sharedutils"))   // (v885) أنواع أب MainUIData (DataChangeBase…)
     implementation(project(":mediaserviceinterfaces"))   // (v885)
     implementation("androidx.webkit:webkit:1.16.0")   // (v977) VidHook: addDocumentStartJavaScript + addWebMessageListener (نفس webkitVersion في meetube/constants.gradle)

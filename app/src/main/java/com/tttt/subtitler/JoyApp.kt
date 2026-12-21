@@ -19,6 +19,7 @@ class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         inst = this
+        try { NvLiteBridge.install() } catch (_: Throwable) {}   // (v2129) جسر مشغّل Lite
         try { if (isMainProc()) PanicVault.applyPending(this) } catch (_: Throwable) {}   // (v2121) 🔐 استرجاع الجلسة المعلّق: لازم قبل أي حاجة تفتح الملفات أو الداتابيز
         // (v2078 — طلب علي) شريط العنوان تحت (فوق شريطي الأدوات) كافتراضي — مرة واحدة بس؛ لو غيّرته بعدها من الإعدادات بيفضل زي ما اخترت
         try {

@@ -9,7 +9,7 @@ object PlayerRegistry {
 
     fun chosen(): PlayerPlug {
         val l = all
-        val want = try { Cfg.str("player_id", "") } catch (_: Throwable) { "" }
+        val want = try { Cfg.str("player_id", "").ifEmpty { PlayerList.DEFAULT_ID } } catch (_: Throwable) { PlayerList.DEFAULT_ID }
         return l.firstOrNull { it.id == want } ?: l.first()
     }
 
