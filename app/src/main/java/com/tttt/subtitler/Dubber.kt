@@ -22,7 +22,9 @@ class Dubber(
     private val player: () -> PlaybackBackend?,
     private val subs: () -> List<Sub>,
     /** مفتاح الفيديو (رابط/معرّف) — بيتحوّل لهاش قبل التخزين، مفيش رابط بيتحفظ */
-    private val vidKey: () -> String = { "" }
+    private val vidKey: () -> String = { "" },
+    /** (v2163) مسار الفيديو/الصوت اللي بنفصل منه الصوت — فاضي = مفيش فصل، خفض بس */
+    private val srcPath: () -> String = { "" }
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -49,6 +51,11 @@ class Dubber(
     @Volatile private var startedAt = 0L
     private var dir: File? = null
     private var vkey = "novideo"
+
+    // (v2163) فصل الصوت الحقيقي: مسار الخلفية لو الفصل نفع + سرير موسيقى بيتشغّل تحت الدبلجة
+    private var sepBed: MediaPlayer? = null
+    @Volatile private var sepOk = false
+    @Volatile private var sepNote = ""
 
     /** مشغّلات صوت المقاطع (MediaPlayer لكل مقطع — مفيش QUEUE_FLUSH) */
     private class Voice(val segId: String, val mp: MediaPlayer)
@@ -91,6 +98,7 @@ class Dubber(
         DubSet.setLastOn(true)
         LogStore.add("🎙 دبلجة: بدأت · " + DubSet.summary())
         pickEngines()
+        startSeparation()
         work = Thread { runPipeline(my) }.apply { isDaemon = true; name = "dub-pipeline" }
         work?.start()
         main.post(ticker)
@@ -104,6 +112,9 @@ class Dubber(
         DubSet.setLastOn(false)
         main.removeCallbacks(ticker)
         stopVoices()
+        try { sepBed?.stop() } catch (_: Throwable) {}
+        try { sepBed?.release() } catch (_: Throwable) {}
+        sepBed = null
         restoreVolume()
         LogStore.add("🎙 دبلجة: وقفت · اتدبلج " + readyCount + "/" + segs.size)
         saveSpeakersNow()
@@ -404,6 +415,7 @@ class Dubber(
         curPos = p.currentPosition
         if (!p.isPlaying) {
             if (voices.isNotEmpty()) { stopVoices(); spoken.clear() }
+            try { sepBed?.pause() } catch (_: Throwable) {}
             restoreVolume(p)
             lastPos = -1L
             return
@@ -432,7 +444,115 @@ class Dubber(
             val alive = try { v.mp.isPlaying } catch (_: Throwable) { false }
             if (!alive) { try { v.mp.release() } catch (_: Throwable) {}; it.remove() } else speaking = true
         }
-        if (speaking) duck(p) else restoreVolume(p)
+        // (v2163) فصل حقيقي: الخلفية بتشتغل لوحدها وصوت الفيديو الأصلي بيتكتم — مش خفض
+        if (sepOk) {
+            val bed = ensureBed(pos)
+            if (bed != null) { try { p.volume = 0f } catch (_: Throwable) {} }
+            else { if (speaking) duck(p) else restoreVolume(p) }
+        } else if (speaking) duck(p) else restoreVolume(p)
+    }
+
+    /** (v2163) سرير الخلفية: بيتشغّل من مكان الفيديو وبيتزامن معاه لو فارق أكتر من ٠.٩ث */
+    private fun ensureBed(pos: Long): MediaPlayer? {
+        val d = dir ?: return null
+        val f = File(d, DubSep.BG)
+        if (!f.isFile || f.length() < 1024L) return null
+        var mp = sepBed
+        if (mp == null) {
+            mp = try {
+                MediaPlayer().apply {
+                    setDataSource(f.absolutePath)
+                    isLooping = true
+                    prepare()
+                    seekTo(pos.toInt().coerceAtLeast(0))
+                    start()
+                }
+            } catch (e: Throwable) { LogStore.err("Dub:bed", e); null }
+            sepBed = mp
+            return mp
+        }
+        val cur = try { mp.currentPosition.toLong() } catch (_: Throwable) { -1L }
+        if (cur >= 0 && kotlin.math.abs(cur - pos) > 900) try { mp.seekTo(pos.toInt().coerceAtLeast(0)) } catch (_: Throwable) {}
+        try { if (!mp.isPlaying) mp.start() } catch (_: Throwable) {}
+        return mp
+    }
+
+    // ═══════════════════ فصل الصوت (v2163) ═══════════════════
+    /** بيبدأ في الخلفية مع بداية الدبلجة — الترجمة والتوليد بيكمّلوا في نفس الوقت (القسم ٥) */
+    private fun startSeparation() {
+        if (DubSet.sep() != DubSet.SEP_MODEL) { sepNote = "خفض بس"; sepOk = false; DubSet.setSepState(vkey, ""); return }
+        val d = dir ?: return
+        val path = try { srcPath() } catch (_: Throwable) { "" }
+        if (path.isBlank()) { sepNote = "مفيش مسار للفيديو"; DubSet.setSepState(vkey, "fail"); LogStore.add("🎙 دبلجة: فصل الصوت متاح بس مفيش مسار للفيديو — خفض بس"); return }
+        val p = DubSep(act)
+        if (!p.ready()) {
+            sepNote = p.whyNot(); DubSet.setSepState(vkey, "fail")
+            LogStore.add("🎙 دبلجة: فصل الصوت مش جاهز (" + p.whyNot() + ") — خفض بس")
+            return
+        }
+        Thread {
+            val ok = try { p.separate(path, d, { m -> LogStore.add("🎚 " + m) }) } catch (e: Throwable) { LogStore.err("Dub:sep", e); false }
+            sepOk = ok
+            sepNote = if (ok) "فصل حقيقي" else "خفض بس"
+            DubSet.setSepState(vkey, if (ok) "ok" else "weak")
+            LogStore.add("🎙 دبلجة: " + (if (ok) "فصل الصوت تم — الخلفية لوحدها والدبلجة فوقها" else "الفصل ما نفعش — خفض صوت الفيديو بس (التطبيق مش بيدّعي فصل)"))
+        }.apply { isDaemon = true; name = "dub-sep" }.start()
+    }
+
+    /** سطر حالة الفصل للعرض في الإعدادات */
+    fun sepStatus(): String = when {
+        DubSet.sep() != DubSet.SEP_MODEL -> "خفض بس (Ducking)"
+        sepOk -> "فصل حقيقي — الخلفية لوحدها"
+        sepNote.isNotBlank() -> "خفض بس — " + sepNote
+        DubSet.sepState(vkey) == "ok" -> "فصل حقيقي (متخزّن من مرة قبل كده)"
+        DubSet.sepState(vkey) == "weak" -> "خفض بس — الفصل كان ضعيف المرة اللي فاتت"
+        else -> "مستني بداية الدبلجة"
+    }
+
+    // ═══════════════════ دمج وفصل المتكلمين (v2163) ═══════════════════
+    /** جمل شخصية معيّنة — للعرض والاختيار في الإعدادات */
+    fun segsOf(speakerId: String): List<DubSeg> = segs.filter { it.speakerId == speakerId }
+
+    /** دمج شخصيتين: كل جمل «from» تروح لـ«into» بصوتها هي — الهوية المدمجة هي اللي بتحدد الصوت */
+    fun mergeSpeakers(from: String, into: String) {
+        synchronized(lock) {
+        if (from == into || from.isBlank() || into.isBlank()) return@synchronized
+        val keep = speakers[into] ?: speakers[from] ?: return@synchronized
+        val moved = ArrayList<DubSeg>()
+        for (s in segs) if (s.speakerId == from) { s.speakerId = into; s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
+        speakers.remove(from)
+        speakers[into] = keep
+        try { DubSet.saveSpeakers(vkey, speakers.values) } catch (_: Throwable) {}
+        LogStore.add("🎙 دبلجة: دمج «" + from + "» في «" + into + "» · " + moved.size + " جملة · الصوت " + keep.voiceIndex)
+        regenSegs(moved)
+        Unit
+        }
+    }
+
+    /** فصل جمل من شخصية لشخصية جديدة بصوت ثابت جديد */
+    fun splitSpeaker(from: String, segIds: List<String>): String {
+        return synchronized(lock) {
+        if (segIds.isEmpty()) return@synchronized ""
+        val base = (from.ifBlank { "main" }) + "-b"
+        var id = base
+        var n = 2
+        while (speakers.containsKey(id)) { id = base + n; n++ }
+        val used = HashSet<Int>()
+        for ((_, sp) in speakers) if (sp.voiceIndex in 0..7) used.add(sp.voiceIndex)
+        val pick = assignVoice(used, false)
+        speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, rate = 1f)
+        val moved = ArrayList<DubSeg>()
+        for (s in segs) if (segIds.contains(s.id)) { s.speakerId = id; s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
+        try { DubSet.saveSpeakers(vkey, speakers.values) } catch (_: Throwable) {}
+        LogStore.add("🎙 دبلجة: فصل " + moved.size + " جملة من «" + from + "» لشخصية «" + id + "» بصوت " + pick)
+        regenSegs(moved)
+        id
+        }
+    }
+
+    /** إعادة توليد الجمل المتأثرة بس — خط التوليد الواحد بياخدها في لفته الجاية */
+    private fun regenSegs(list: List<DubSeg>) {
+        for (s in list) reset(s)
     }
 
     private fun startVoice(s: DubSeg, path: String): Boolean {

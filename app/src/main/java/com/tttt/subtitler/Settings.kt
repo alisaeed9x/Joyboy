@@ -48,13 +48,7 @@ object SettingsTabs {
 /** (v836) المحتوى lazy: [build] بتتنده أول مرة القسم يتفتح بس (قبل كده كل الأقسام كانت بتتبني مع فتح التطبيق). */
 class TabDef(val id: String, val label: String, private val build: () -> List<View>, val preview: Boolean = false, val sub: String = "", val group: String = "") {
     private var built: List<View>? = null
-    val content: List<View> get() = built ?: safeBuild().also { built = it }
-    /** (v2152) قسم إعدادات بيفشل يتبني ما يقفلش البرنامج: بيتسجّل في اللوج باسم القسم وتظهر رسالة مكانه */
-    private fun safeBuild(): List<View> = try { build() } catch (e: Throwable) {
-        try { LogStore.err("Settings:tab:" + id, e) } catch (_: Throwable) {}
-        val c = JoyApp.inst
-        if (c == null) emptyList() else listOf<View>(android.widget.TextView(c).apply { text = "⚠ القسم ده ما اتفتحش (" + label + ") — اتسجّل في اللوج"; setTextColor(0xFFCCCCCC.toInt()); textSize = 14f; setPadding(24, 24, 24, 24) })
-    }
+    val content: List<View> get() = built ?: build().also { built = it }
     /** (v1824) يمسح الكاش عشان القسم يتبني من جديد بعد ما إعداداته اتغيّرت برمجيًا («رجّع الافتراضي») */
     fun invalidate() { built = null }
 }

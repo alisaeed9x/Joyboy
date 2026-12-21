@@ -2832,11 +2832,54 @@ open class PlayerActivity : Activity(), Host {
         fun answered(): StartReq = StartReq(source, auto, door, redo, cleared, true, hy)
     }
     // ===================== (v1780 — قرار علي) شاشة الترجمة الموحدة: مساران مستقلان 🎧 الصوت / 🖥 الشاشة — popup في نص الشاشة =====================
+    private val laneUi by lazy { TrLaneUi(laneHost) }
+    /** (v2137) وصلة المشغّل الأساسي بشيت الترجمة المشترك: بتقرا حالة التشغيل بس وبتنده نفس الدوال القديمة */
+    private val laneHost = object : TrLaneHost {
+        override val act: android.app.Activity get() = this@PlayerActivity
+        override val th: Theme get() = this@PlayerActivity.th
+        override val ui: Ui get() = this@PlayerActivity.ui
+        override var laneOpen: String get() = this@PlayerActivity.laneOpen; set(v) { this@PlayerActivity.laneOpen = v }
+        override var laneAskFor: String get() = this@PlayerActivity.laneAskFor; set(v) { this@PlayerActivity.laneAskFor = v }
+        override var laneDlg: android.app.Dialog? get() = this@PlayerActivity.laneDlg; set(v) { this@PlayerActivity.laneDlg = v }
+        override var readyDlg: android.app.Dialog? get() = this@PlayerActivity.readyDlg; set(v) { this@PlayerActivity.readyDlg = v }
+        override var trAnchor: View? get() = this@PlayerActivity.trAnchor; set(v) { this@PlayerActivity.trAnchor = v }
+        override val engineStarted: Boolean get() = this@PlayerActivity.engineStarted
+        override val trPct: Int get() = this@PlayerActivity.trPct
+        override fun say(m: String) { this@PlayerActivity.say(m) }
+        override fun readyDlgGuard(): Boolean = this@PlayerActivity.readyDlgGuard()
+        override fun laneEngine(lane: String): EnginePlug? = this@PlayerActivity.laneEngine(lane)
+        override fun laneEngines(lane: String): List<EnginePlug> = this@PlayerActivity.laneEngines(lane)
+        override fun laneRunning(lane: String): Boolean = this@PlayerActivity.laneRunning(lane)
+        override fun lanePaused(lane: String): Boolean = this@PlayerActivity.lanePaused(lane)
+        override fun laneChangedLive(lane: String): Boolean = this@PlayerActivity.laneChangedLive(lane)
+        override fun lanePause(lane: String) { this@PlayerActivity.lanePause(lane) }
+        override fun laneStart(lane: String) { this@PlayerActivity.laneStart(lane) }
+        override fun laneStop(lane: String) { this@PlayerActivity.laneStop(lane) }
+        override fun laneToggle(lane: String, on: Boolean) { this@PlayerActivity.laneToggle(lane, on) }
+        override fun laneStartFlow(lanes: List<String>, closeMain: () -> Unit) { this@PlayerActivity.laneStartFlow(lanes, closeMain) }
+        override fun laneRefreshTitle() { this@PlayerActivity.laneRefreshTitle() }
+        override fun loadEng(k: String) { this@PlayerActivity.loadEng(k) }
+        override fun engSync() { this@PlayerActivity.engSync() }
+        override fun updateTr() { this@PlayerActivity.updateTr() }
+        override fun trLiveApply(kind: String, prevMode: Int, prevDia: String) { this@PlayerActivity.trLiveApply(kind, prevMode, prevDia) }
+        override fun curEngDia(): String = this@PlayerActivity.curEngDia()
+        override fun syncSessionToEngine() { this@PlayerActivity.syncSessionToEngine() }
+        override fun setSpeedSt(st: Int) { this@PlayerActivity.setSpeedSt(st) }
+        override fun speedNow(): Pipe.Speed = this@PlayerActivity.speedNow()
+        override fun visualScopeChanged() { this@PlayerActivity.visualScopeChanged() }
+        override fun touchSubs() { this@PlayerActivity.touchSubs() }
+        override fun visualCountLabel(): String = try { this@PlayerActivity.visual.count.toString() + " نص" } catch (_: Throwable) { "" }
+        override fun appliedCount(): Int = try { if (!this@PlayerActivity.remote) this@PlayerActivity.engine.appliedCount() else 0 } catch (_: Throwable) { 0 }
+        override fun clearMarks() { try { this@PlayerActivity.engine.clearMarks() } catch (_: Throwable) {} }
+        override fun ring(v: View) { tvRing(v) }
+    }
     private val laneStartSnap = HashMap<String, String>()
     private var laneAskFor = ""
+    private var laneOpen = ""
+    private var laneDlg: android.app.Dialog? = null
 
-    private fun laneEngines(lane: String): List<EnginePlug> = TrLaneUi.engines(this, lane)
-    private fun laneEngine(lane: String): EnginePlug? = TrLaneUi.engine(this, lane)
+    private fun laneEngines(lane: String): List<EnginePlug> = TrLanes.engines(lane, DeviceUi.isTv(this))
+    private fun laneEngine(lane: String): EnginePlug? = TrLanes.engine(lane, DeviceUi.isTv(this))
     private fun laneRunning(lane: String): Boolean = try { if (lane == TrPure.VISUAL) (::visual.isInitialized && visual.running && !visual.paused) else (::engine.isInitialized && engineStarted && !engine.userPaused) } catch (_: Throwable) { false }
     private fun lanePaused(lane: String): Boolean = try { if (lane == TrPure.VISUAL) (::visual.isInitialized && visual.running && visual.paused) else (::engine.isInitialized && engineStarted && engine.userPaused) } catch (_: Throwable) { false }
     /** سطر «الوضع الحالي» تحت اسم الفيديو في أقصى الشمال */
@@ -2913,41 +2956,44 @@ open class PlayerActivity : Activity(), Host {
             else visLog("▶ 🎧 الصوت بدأ · المحرك: " + eng + " · " + (if (fresh) "من الأول 00:00 (القديم اتحفظ في 🗂)" else "كمّل من أول جزء ناقص") + " · التشغيل واقف عند " + fmtMs(pos) + " (" + sec + ")")
         } catch (_: Throwable) {}
     }
-
-    // (v2137) الشيت وقوايمه في TrLaneUi المشترك؛ هنا تنفيذ المشغّل الأساسي بس
-    private val laneHost = object : TrLaneHost {
-        override val act: Activity get() = this@PlayerActivity
-        override val lanes: List<String> get() = listOf(TrPure.AUDIO, TrPure.VISUAL)
-        override val engineStarted: Boolean get() = this@PlayerActivity.engineStarted
-        override val trPct: Int get() = this@PlayerActivity.trPct
-        override val visCount: Int get() = try { visual.count } catch (_: Throwable) { 0 }
-        override fun laneRunning(lane: String): Boolean = this@PlayerActivity.laneRunning(lane)
-        override fun lanePaused(lane: String): Boolean = this@PlayerActivity.lanePaused(lane)
-        override fun laneChangedLive(lane: String): Boolean = this@PlayerActivity.laneChangedLive(lane)
-        override fun laneHasOld(lane: String): Boolean = this@PlayerActivity.laneHasOld(lane)
-        override fun laneToggle(lane: String, on: Boolean) { this@PlayerActivity.laneToggle(lane, on) }
-        override fun laneStart(lane: String, fresh: Boolean, keepAudio: Boolean) { this@PlayerActivity.laneStart(lane, fresh, keepAudio) }
-        override fun lanePause(lane: String) { this@PlayerActivity.lanePause(lane) }
-        override fun laneStop(lane: String, then: (() -> Unit)?) { this@PlayerActivity.laneStop(lane, then) }
-        override fun markSnap(lane: String) { laneStartSnap[lane] = TrState.laneSnapshot(lane) }
-        override fun positionMs(): Long = try { player.currentPosition } catch (_: Throwable) { 0L }
-        override fun refreshTitle() { laneRefreshTitle() }
-        override fun updateTr() { this@PlayerActivity.updateTr() }
-        override fun engSync() { this@PlayerActivity.engSync() }
-        override fun curEngDia(): String = this@PlayerActivity.curEngDia()
-        override fun liveApply(kind: String, prevMode: Int, prevDia: String) { trLiveApply(kind, prevMode, prevDia) }
-        override fun loadEng(id: String) { this@PlayerActivity.loadEng(id) }
-        override fun syncSession() { syncSessionToEngine() }
-        override fun setSpeed(st: Int) { setSpeedSt(st) }
-        override fun visualScopeChanged() { this@PlayerActivity.visualScopeChanged() }
-        override fun marks(): Int = if (::engine.isInitialized && !remote) engine.appliedCount() else 0
-        override fun clearMarks() { engine.clearMarks(); touchSubs() }
-        override fun canOpen(): Boolean = readyDlgGuard()
-        override fun opened(dlg: android.app.Dialog) { readyDlg = dlg }
-        override fun ring(v: View) { tvRing(v) }
+    /** (v1781 — بطلب علي) «ابدأ» من تحت: لو في ترجمة قديمة أو الفيديو مش في الأول بيسأل في نافذة منبثقة (كمّل / من الأول) لكل مسار، وبعدين بيبدأ */
+    private fun laneStartFlow(lanes: List<String>, closeMain: () -> Unit) {
+        val pos0 = try { player.currentPosition } catch (_: Throwable) { 0L }
+        val ask = lanes.filter { laneChangedLive(it) || laneHasOld(it) || pos0 > 5_000L }
+        fun go(fresh: Map<String, Boolean>) {
+            val both = lanes.size > 1
+            for ((k, ln) in lanes.withIndex()) {
+                val fr = fresh[ln] == true
+                val run: () -> Unit = {
+                    if (laneChangedLive(ln)) { if (fr) laneStop(ln) { if (!isFinishing && !isDestroyed) laneStart(ln, true, both) } else laneStartSnap[ln] = TrState.laneSnapshot(ln) }   // (v1784 — تدقيق 1) الابدأ بعد ما الإلغاء يخلص فعلًا مش قبله
+                    else laneStart(ln, fr, both)
+                }
+                if (k == 0) run() else h.postDelayed({ if (!isFinishing && !isDestroyed) run() else LogStore.add("🚦 طبّق: اتخطّت إعادة تشغيل المسار التاني — المشغل اتقفل") }, 700L * k)   // (v1784 — تدقيق 9)
+            }
+        }
+        if (ask.isEmpty()) { closeMain(); h.post { go(emptyMap()) }; return }
+        val sel = HashMap<String, Boolean>()
+        lateinit var pd: android.app.Dialog
+        pd = TrSheetUi.show(this, th.isLight, { again ->
+            val cards = ArrayList<List<TrRow>>()
+            for (ln in ask) {
+                val fr = sel[ln] == true
+                val chg = laneChangedLive(ln)
+                val rows = ArrayList<TrRow>()
+                rows.add(TrRow((if (ln == TrPure.VISUAL) "🖥 الشاشة" else "🎧 الصوت") + " — " + (laneEngine(ln)?.nameAr ?: "—"), if (chg) "الإعدادات اتغيّرت وهي شغّالة" else "", head = true))
+                rows.add(TrRow(if (chg) "كمّل زي ما هو" else "▶ كمّل", if (ln == TrPure.VISUAL) "من مكان التشغيل " + fmtMs(pos0) + " — اللي اتقرا قبل كده بيتخطّى" else "من أول جزء ناقص — اللي اتترجم قبل كده بيتخطّى", if (!fr) "✓" else "", onClick = { sel[ln] = false; again() }))
+                rows.add(TrRow(if (chg) "🔁 طبّق من الأول" else "🔁 من الأول", if (ln == TrPure.VISUAL) "يمسح نتايج الشاشة ويبدأ من مكان التشغيل " + fmtMs(pos0) else "القديم بيتحفظ في 🗂 وبيبدأ من 00:00", if (fr) "✓" else "", onClick = { sel[ln] = true; again() }))
+                cards.add(rows)
+            }
+            TrPage(title = "ابدأ الترجمة", sub = "الفيديو واقف عند " + fmtMs(pos0), cards = cards, split = listOf(
+                TrBtn("▶ ابدأ", 0) { val snap = HashMap(sel); try { pd.dismiss() } catch (_: Throwable) {}; closeMain(); h.post { go(snap) } },
+                TrBtn("إلغاء", 1) { try { pd.dismiss() } catch (_: Throwable) {} }))
+        }, popup = true)
     }
-    private val laneUi = TrLaneUi(laneHost)
-    private fun trLaneSheet(anchor: View, onClosed: (() -> Unit)? = null) { trAnchor = anchor; laneUi.show(onClosed) }
+    /** موديل المسار البصري: قايمة موديلات المحرك بمفتاح البصري ← «زي الصوت» أو موديل منفصل (نافذة في نص الشاشة) */
+    private fun visualModelPick(plug: EnginePlug, back: () -> Unit) = laneUi.visualModelPick(plug, back)
+
+    private fun trLaneSheet(anchor: View, onClosed: (() -> Unit)? = null) { laneUi.show(anchor, onClosed) }   // (v2137) الشيت اتنقل لـTrLaneUi (مشترك مع كل المشغّلات)
 
     /** (v1741 — 6أ) إعادة من الأول من أي مكان: الباب بيفحص الأول وبعدين بيمسح ويبدأ */
     private fun startFresh(keep: Boolean = true, note: String = "🔄 بترجم من الأول…") { startTranslation(StartReq(SourceMode.get(), false, StartDoor.BUTTON, Redo(RedoKind.ALL, 0, keep, note))) }
@@ -3167,6 +3213,9 @@ open class PlayerActivity : Activity(), Host {
     /** (v427) فيه محرك شغّال أو ترجمة موجودة؟ (الإعادة ملهاش معنى قبل كده) */
     private fun hasSubsNow(): Boolean = try { ::engine.isInitialized && (engineStarted || engine.subs.isNotEmpty()) } catch (_: Throwable) { false }
 
+    /** (v2162) خط الدبلجة. رجع هنا بعد ما اتبهدل في v2137 — من غيره مفيش حاجة بتعمل Dubber أصلًا. */
+    private var dubber: Dubber? = null
+
     /** (v2156 — تصحيح علي) الدبلجة مفعّلة على المحرك ده؟ زرار الترجمة نفسه بيكتب «دبلج» ويشغّل الدبلجة */
     private fun dubArmed(id: String): Boolean = try { DubSet.armed(id) } catch (_: Throwable) { false }
 
@@ -3200,14 +3249,13 @@ open class PlayerActivity : Activity(), Host {
         val trGreen = 0xFF1DB954.toInt()
         val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         dubber?.release()
-        dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { uri?.toString() ?: url ?: intent.getStringExtra("ytid") ?: "" })
-        // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة — مفيش زرار دبلجة لوحده.
-        // كلمة الزرار بتتبع المحرك: محرك مفعّل عليه الدبلجة بيكتب «دبلج» ويشغّل الدبلجة، وغيره «ترجم» ويفتح شيت الترجمة.
-        // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة (الصوت/الترجمة/التشكيل/الشخصيات/خفض الصوت).
+        dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { uri?.toString() ?: url ?: intent.getStringExtra("ytid") ?: "" }, { uri?.toString() ?: "" })
+        // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.
+        // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
         for ((pl, tv) in trSet) {
             tv.setOnClickListener { if (dubArmed(pl.id)) dubToggle() else trLaneSheet(tv) }
             tv.setOnLongClickListener { dubber?.openSettings(); true }
-        }
+        }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
         var gearRef: TextView? = null
         val gearB = b("⚙", 0xFF363636.toInt()) { gearRef?.let { trSettings(it) } }   // (v1097) T2: إعدادات الترجمة + سلايدر سريع↔دقيق
@@ -3617,6 +3665,7 @@ open class PlayerActivity : Activity(), Host {
             if (msg.isNotBlank()) col.addView(ui.text(msg, 12.5f, 0xFFD0D4D9.toInt()).apply { setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(10)); setLineSpacing(0f, 1.15f) })
             for (bt in btns) col.addView(shBtn(bt.t, bt.fill) { close(); bt.f() }, LinearLayout.LayoutParams(-1, ui.dp(46)).apply { setMargins(ui.dp(4), ui.dp(3), ui.dp(4), ui.dp(3)) })
         }
+    private fun shField(hint: String, value: String): android.widget.EditText = laneUi.shField(hint, value)
     /** (v741) زرار ⏹ مرسوم باليد (مربع أبيض على الأحمر) — مش بيعتمد على باك الأيقونات اللي كان بيطلّعه فاضي */
     private fun stopBtn(radius: Int): View = StopSquareView(this).apply {
         background = ui.box(0xFFB71C1C.toInt(), 0x33FFFFFF, radius); isClickable = true; isFocusable = true
@@ -3716,8 +3765,10 @@ open class PlayerActivity : Activity(), Host {
     }
 
     // ===================== (v1697 — بطلب علي ١٠:٥٩م) شيت الترجمة بالطول بشكل صفحات الـmockup =====================
-    private fun trShortTr(id: String): String = TrLaneUi.shortTr(id)
+    private fun trShortTr(id: String): String = laneUi.trShortTr(id)
 
+    /** صفحة 7: اختيار مصدر الترجمة الموحّد — بيتبني من TrRouter؛ نفس الاختيار بيتكرر في كل مكان فيه مترجم */
+    private fun trTranslatorSheet(eng: String = "", onDone: () -> Unit) = laneUi.trTranslatorSheet(eng, onDone)
 
     /** صفحة 13: الإعدادات · الترجمة — الافتراضيات اللي بتتسبق الشيت */
     private fun trSettingsDefaultsSheet() {
@@ -3736,7 +3787,7 @@ open class PlayerActivity : Activity(), Host {
                     if (audioEngs.isNotEmpty()) { val i = audioEngs.indexOfFirst { it.id == cur.id }; val b = TrState.setEngine(audioEngs[(i + 1) % audioEngs.size].id, TrState.Origin.DEFAULTS); loadEng(b.id); try { TrProfile.save() } catch (_: Throwable) {}; try { if (!engineStarted) syncSessionToEngine() } catch (_: Throwable) {}; try { updateTr() } catch (_: Throwable) {}; again() }   // (v1711 — مراجع علي ١٠) الافتراضي بيثبت: بروفايل + جلسة + لهجة المحرك
                 }),
                 TrRow("القسم الافتراضي", secNames.joinToString(" · "), secNames[secIx], onClick = { val k = secKeys[(secIx + 1) % 2]; TrState.setSection(k); again() }),   // (v1730 — 2a) تبديل القسم من TrState بس
-                TrRow("مترجم التفريغ الافتراضي", "", trShortTr(TrRouter.chosen()), onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { laneUi.trTranslatorSheet { h.post { trSettingsDefaultsSheet() } } } }),
+                TrRow("مترجم التفريغ الافتراضي", "", trShortTr(TrRouter.chosen()), onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trTranslatorSheet { h.post { trSettingsDefaultsSheet() } } } }),
                 TrRow("ترجمة النص المفرغ", "مونشاين · سينس فويس", if (TrRouter.autoTranslate()) "تلقائي" else "تفريغ بس", onClick = { TrRouter.setAutoTranslate(!TrRouter.autoTranslate()); again() }),   // (v1755)
                 TrRow("اللهجة", ds.joinToString(" · "), cd, onClick = {
                     val dl = ds[(ds.indexOf(cd).coerceAtLeast(0) + 1) % ds.size]
@@ -3745,7 +3796,7 @@ open class PlayerActivity : Activity(), Host {
                     engSync()
                     try { TrProfile.save() } catch (_: Throwable) {}; again()
                 }),
-                TrRow("أدوات ذكية", if (tl.isEmpty()) "" else tl.count { it.ok }.toString() + " من " + tl.size + " شغّالة", "فتح", onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { laneUi.trToolsSheet(cur) } }),
+                TrRow("أدوات ذكية", if (tl.isEmpty()) "" else tl.count { it.ok }.toString() + " من " + tl.size + " شغّالة", "فتح", onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { trToolsSheet(cur) } }),
                 TrRow("مركز الموديلات", "", "فتح", onClick = { try { dlg.dismiss() } catch (_: Throwable) {}; h.post { try { ModelCenterUi(this, Ui(this, th), th).show() } catch (_: Throwable) {} } })
             ), listOf(
                 TrRow("الألوان", head = true),
@@ -3754,6 +3805,8 @@ open class PlayerActivity : Activity(), Host {
         })
     }
 
+    /** صفحة 10: أدوات ذكية — بس اللي بتشتغل مع المحرك المختار */
+    private fun trToolsSheet(plug: EnginePlug, visual: Boolean = false) = laneUi.trToolsSheet(plug, visual)
 
     /** (v1432) شاشة «المحرك والترجمة»: كروت المحركات + لوحة تنزل + لاندسكيب · (v1470) الشكل القديم اتحذف بالكامل */
     private fun trSettings(anchor: View, onClosed: (() -> Unit)? = null) = trSettingsV2(anchor, onClosed)
@@ -3957,6 +4010,7 @@ open class PlayerActivity : Activity(), Host {
     /** (v762) أوامر ورقة ⚙ إعدادات الترجمة اللي على الموبايل — بتتطبّق هنا من غير ما تفتح أي قايمة على شاشة التلفزيون */
     // (v1732 — المرحلة 2c) مساعدات السرعة/اللهجة: نسخة واحدة (كانت ٤ نسخ: شيت طولي + أفقي + صف الافتراضيات + الريموت). المنطق في TrState
     private fun engSync() { try { if (::engine.isInitialized) engine.convDialect = Cfg.str("conv_dialect", "") } catch (_: Throwable) {} }
+    private fun speedNow(): Pipe.Speed = try { Pipe.speedOf(EngineRegistry.cfg().bool("fastmode", false), EngineRegistry.cfg().bool("tr_bal", false)) } catch (_: Throwable) { Pipe.Speed.BALANCED }
     private fun setSpeedSt(st: Int) { TrState.setSpeedLive(st); try { updateTr() } catch (_: Throwable) {}; try { TrProfile.save() } catch (_: Throwable) {} }
     private fun loadEng(k: String) {
         val r = TrState.loadEngineMemory(k)
@@ -8034,7 +8088,6 @@ open class PlayerActivity : Activity(), Host {
                 val sentSegs = allSentSegs()   // (دمج v1081) أزرق = اتبعت ولسه ما رجعش — في كل الأوضاع (سريع · ٧٥/٢٥ · الأدق · متوازن)
                 pr.sent = sentSegs
                 pr.durSec = durMs / 1000.0; pr.cov = segCov; pr.pend = segPend; pr.refine = refSegs; pr.vis = segVis; pr.buf = if (onlineSrc) ArrayList(bufSegs) else partBuf
-                pr.dub = dubber?.marks() ?: emptyList(); miniBar.dub = pr.dub
                 pr.invalidate()
                 if (miniBar.visibility == View.VISIBLE) { miniBar.played = frac; miniBar.durSec = durMs / 1000.0; miniBar.cov = segCov; miniBar.sent = sentSegs; miniBar.pend = segPend; miniBar.refine = refSegs; miniBar.vis = segVis; miniBar.buf = pr.buf; miniBar.invalidate() }
                 val tEl = PlayerLogic.clock(cur)
@@ -8307,6 +8360,8 @@ open class PlayerActivity : Activity(), Host {
         } catch (t: Throwable) { LogStore.err("Player:pickQOnce", t) }
     }
 
+    /** (v1320) جلب موديلات المفتاح من جوجل واختيار واحد بيتطبّق على كل المفاتيح — نفس زرار الإعدادات (تغيير يدوي بس، مفيش fallback) */
+    private fun modelsPick() = laneUi.modelsPick()
 
     private fun hlsAuto() {
         hlsH = 0
@@ -11408,11 +11463,9 @@ open class PlayerActivity : Activity(), Host {
         } catch (e: Throwable) { LogStore.err("Player:toTv", e) }
     }
 
-    private var dubber: Dubber? = null
-
     override fun onDestroy() {
+        try { dubber?.release() } catch (_: Throwable) {}   // (v2162) الدبلجة تقفل مع المشغّل
         YtNow.unbind(this)
-        try { dubber?.release() } catch (_: Throwable) {}
         try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
         try { ytWatch?.dispose() } catch (_: Throwable) {}   // (v2042)
         if (gone) { super.onDestroy(); return }

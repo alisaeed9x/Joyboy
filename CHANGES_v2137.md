@@ -1,34 +1,19 @@
-# Joyboy v2137 — شيت الترجمة والنقط الخضرا بقوا مشتركين بين المشغّلين (فوق v2136)
+# Joyboy v2137 — شيت إعدادات الترجمة مشترك بين كل المشغّلات
 
-> **ما اتعملش compile ولا اتجرّب على جهاز.**
+> **ما اتعملش compile ولا اتجرّب على جهاز.** مبني فوق v2136.
 
 ## ✨ جديد
-- **مشغّل Lite:** دوسة «ترجم» أو ⚙ بتفتح نفس شيت الترجمة بتاع المشغّل الأساسي وقوايمه (المحرك · الموديل · اللهجة · مترجم التفريغ · الأدوات).
-- **الجمل الخضرا تحت شريط التقدّم** بقت في Lite بنفس رسم الأساسي.
+- **قايمة إعدادات الترجمة (🎧 الصوت / 🖥 الشاشة · المحركات · المفاتيح · الموديل · السرعة · اللهجة · الأدوات الذكية · مترجم التفريغ · وضع الأغاني)** بقت كود واحد (`TrLaneUi`) بدل ما كانت جوه المشغّل الأساسي. المشغّل الأساسي وLite بيفتحوا **نفس الشيت بنفس الشكل والإعدادات**؛ أي مشغّل جديد يديها «host» صغير بس.
+- زرار ⚙ في Lite بيفتح الشيت ده بدل الـWizard القديم.
 
-## ⚠️ خد بالك
-- Lite فيه مسار الصوت بس (مفيش ترجمة شاشة)، ومفيش فيه «من الأول».
-- قايمة الجمل واللوج وشكل صف الأزرار في Lite لسه مختلفين عن الأساسي.
-- جرّب الشيت في المشغّل الأساسي كمان، لأن كوده اتنقل لملف مشترك.
+## ⚠️ لسه
+- **النقط الخضرا بتاعة الجمل على شريط التقدّم في Lite:** ما لقيتش كودها في المشغّل الأساسي بشكل واضح، فما اتعملتش (محتاجة توضيح منك: دي نقط الفصول الصفرا؟ ولا حاجة تانية؟).
+- **المسار البصري (قراءة الشاشة) في Lite:** مش متاح — الشيت بيقول كده لو اتفعّل.
 
 <details><summary>التفاصيل التقنية</summary>
 
-- `TrLaneUi` + `TrLaneHost` (ملف جديد): الشيت و`laneStartFlow` و`trTranslatorSheet` و`trToolsSheet` و`modelsPick` و`visualModelPick` اتنقلوا من `Player`. أي مشغّل جديد بينفّذ `TrLaneHost` بس.
-- `NvTrImpl.LiteHost` · `NvTrApi.settings/marksView/marksShow` · `NvTrMarks` جوه `CustomSeekbar` · `DualProgress.marksOnly`.
+- `TrLaneUi.kt` (جديد): `TrLaneHost` (واجهة حالة التشغيل) · `TrLanes` (محركات كل مسار) · `TrLaneUi` (الشيت + trTranslatorSheet/trToolsSheet/visualModelPick/modelsPick/shField/trShortTr) — نقل حرفي من `Player.kt` مع بادئة `host.`.
+- `Player.kt`: الدوال القديمة بقت تفويض لـ`laneUi`؛ `laneHost` (object) بينده نفس دوال Player الخاصة.
+- `PlyNvLane.kt` (جديد): `NvLaneHost` — الحالة من `BgJobs`، والباقي no-op.
+- `NvTrApi.settings(act, src, title, hdr)`.
 </details>
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v2137.md
-✏️ عدّل:   STATUS.txt
-✏️ عدّل:   app/kt_manifest.txt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/HtmlUi.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
-✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlyNvTr.kt
-➕ أضاف:  app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
-✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/NvTr.kt
-✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/ui/components/CapsulePlayerControls.kt
-✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/ui/components/CustomSeekbar.kt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v2136-run579` (للرجوع: Actions ← Rollback)

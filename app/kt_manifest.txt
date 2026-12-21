@@ -451,6 +451,7 @@ com/tttt/subtitler/PlyNvTr.kt
 com/tttt/subtitler/AltsStore.kt
 com/tttt/subtitler/RestartAct.kt
 com/tttt/subtitler/TrLaneUi.kt
+com/tttt/subtitler/PlyNvLane.kt
 com/tttt/subtitler/JoyLayout.kt
 com/tttt/subtitler/NvTrActions.kt
 com/tttt/subtitler/Dubber.kt
@@ -460,3 +461,4 @@ com/tttt/subtitler/DubSet.kt
 com/tttt/subtitler/DubTrans.kt
 com/tttt/subtitler/DubTts.kt
 com/tttt/subtitler/DubUi.kt
+com/tttt/subtitler/DubSep.kt
