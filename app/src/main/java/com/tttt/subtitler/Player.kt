@@ -6701,6 +6701,11 @@ open class PlayerActivity : Activity(), Host {
             }
         } catch (_: Throwable) {}
         uri = intent.data; url = intent.getStringExtra("url")
+        try {   // (v2133) جودات الفيديو الملقوط: نحفظها وقت الفتح؛ ولو الفتح جه من غير جودات (رجوع/إشعار/آخر المشاهدات) نرجّعها
+            val ia = intent.getStringArrayExtra("alts")
+            if (ia != null && ia.size >= 6) AltsStore.save(ia)
+            else { val u0 = url ?: intent.data?.toString(); if (!u0.isNullOrEmpty()) AltsStore.get(u0)?.let { intent.putExtra("alts", it) } }
+        } catch (_: Throwable) {}
         // (v1994 — طلب علي) بنحدّد نوع المصدر من علامة صريحة بتحطها مسارات يوتيوب بس، مش من وجود ytid
         curYtId = if (intent.getBooleanExtra("ytsrc", false)) (intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: "") else ""
         YtNow.bind(this) { curYtId }   // (v2069) المحركات تعرف فيديو اليوتيوب الحالي من غير ما تعرف المشغّل

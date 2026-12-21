@@ -13,16 +13,3 @@
 - `ModernStylePlayerControls` و`PlayerControls.FlatSeekBar`: اتشال `thumb`/`track` المخصّصين من `Slider` (التوقيع اتغيّر في material3 الجديد)، والألوان الحمرا لسه بـ`SliderDefaults.colors`.
 - `VideoScreen`: `NvTrLayer` دالة امتداد على `BoxScope` → import + نداء من غير مسار الباكدج.
 </details>
-
-
-## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
-```
-➕ أضاف:  CHANGES_v2132.md
-✏️ عدّل:   STATUS.txt
-➕ أضاف:  nvplayer/src/main/java/com/devson/nvplayerlite/repository/ViewSettingsRepository.kt
-✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/ui/components/MediaTracksBottomSheet.kt
-✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/ui/components/ModernStylePlayerControls.kt
-✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/ui/components/PlayerControls.kt
-✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/ui/screens/VideoScreen.kt
-```
-🔙 نسخة احتياطية قبل التعديل: `backup-v2131-run574` (للرجوع: Actions ← Rollback)

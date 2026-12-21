@@ -39,11 +39,26 @@ object VaultPin {
     private const val CHANGE_NEW = 3
 
     /** يفتح النمباد. onOk بيتنادى لما الرقم يتأكد (أو يتحفظ أول مرة). */
-    fun open(act: Activity, onOk: () -> Unit) {
+    fun open(act: Activity, onOk: () -> Unit) = open(act, null, onOk)
+
+    /** (v2133 — طلب علي) ignore = مستطيل (زرار المتصفح): الدوس عليه والنمباد مفتوح مايقفلش الشاشة. أي دوسة تانية برّه الشاشة بتقفلها. */
+    fun open(act: Activity, ignore: android.graphics.Rect?, onOk: () -> Unit) {
         try {
             val th = Themes.current()
             val ui = Ui(act, th)
-            val d = Dialog(act)
+            val d = object : Dialog(act) {
+                override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                    try {
+                        val r = ignore
+                        val a = event.actionMasked
+                        if (r != null && (a == android.view.MotionEvent.ACTION_DOWN || a == android.view.MotionEvent.ACTION_OUTSIDE)) {
+                            val loc = IntArray(2); window?.decorView?.getLocationOnScreen(loc)
+                            if (r.contains((event.x + loc[0]).toInt(), (event.y + loc[1]).toInt()) || r.contains(event.rawX.toInt(), event.rawY.toInt())) return true
+                        }
+                    } catch (_: Throwable) {}
+                    return super.onTouchEvent(event)
+                }
+            }
             Glass.unify(d)
             d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
             var mode = if (isSet(act)) ENTER else SET_FIRST

@@ -67,7 +67,8 @@ object VaultHold {
     /** (v2113 — طلب علي) نمباد الرقم السري: الرقم الصح = نفس استرجاع الدوسة المطوّلة من غير بصمة */
     private fun openPin(v: View, act: Activity) {
         try { Haptic.tap(v, true) } catch (_: Throwable) {}
-        VaultPin.open(act) {
+        val rect = try { val l = IntArray(2); v.getLocationOnScreen(l); val p = 12; android.graphics.Rect(l[0] - p, l[1] - p, l[0] + v.width + p, l[1] + v.height + p) } catch (_: Throwable) { null }   // (v2133) دوسة تانية على زرار المتصفح مابتقفلش النمباد
+        VaultPin.open(act, rect) {
             val avail = try { PanicVault.available(act.applicationContext) } catch (_: Throwable) { false }
             // (v2119 — طلب علي) الرقم الصح بيفتح الفولدر الآمن؛ ولو فيه جلسة محفوظة للأحمر بيسأل (فولدر آمن / استرجاع)
             SafeFolderUi.afterPin(act, avail) { try { PanicVault.restoreAndRestart(act) } catch (e: Throwable) { LogStore.err("vault:pin", e) } }

@@ -26,7 +26,7 @@ object PanicVault {
     private val SWEEP = listOf(
         "session_log.txt", "prev_log.txt", "prev2_log.txt", "prev3_log.txt", "last_crash.txt", "last_crash_seen.txt", "joyboy-crash.txt", "clint-download-log.txt",
         "trcache_v469.json", "lib_cache_videos.json", "srt_written.txt", "clip_history.json",
-        "av_cache.json", "yt_history.json", "yt_snap_1.json", "yt_home.json", "yt_mt_home.json", "yt_rss2.json", "yt_rss_v.json", "yt_feed.json")
+        "alts.json", "av_cache.json", "yt_history.json", "yt_snap_1.json", "yt_home.json", "yt_mt_home.json", "yt_rss2.json", "yt_rss_v.json", "yt_feed.json")
 
     private fun root(ctx: Context) = File(ctx.filesDir, ".pv")
     fun enabled(): Boolean = try { Cfg.bool(KEY_ON, false) } catch (_: Throwable) { false }
@@ -114,6 +114,8 @@ object PanicVault {
         try {
             if (!File(root(ctx), "pending").isFile) return
             val since = restore(ctx)   // بيمسح المخزن بعد النجاح
+            val msg = if (since > 0L) "🔐 استرجاع الجلسة اتطبّق أول التشغيل" else "🔐 استرجاع الجلسة فشل (restore رجّعت $since)"
+            try { Handler(Looper.getMainLooper()).postDelayed({ try { LogStore.add(msg) } catch (_: Throwable) {} }, 2500L) } catch (_: Throwable) {}   // يظهر في لوج الجلسة عشان نعرف الاسترجاع حصل ولا لأ
             if (since > 0L) {
                 try { ctx.getSharedPreferences(ANCHOR_PREFS, Context.MODE_PRIVATE).edit().putLong("since", since).commit() } catch (_: Throwable) {}   // المرساة ترجع لبداية الجلسة الأصلية (commit عشان loadSessionAnchor بعده على طول)
             } else { try { File(root(ctx), "pending").delete() } catch (_: Throwable) {} }
