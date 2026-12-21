@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,9 +54,11 @@ interface NvTrApi {
     fun marksShow(v: android.view.View, src: String, durMs: Long)
     /** (v2139) بدء مباشر من غير شيت (الترجمة التلقائية) */
     fun start(act: Activity, src: String, title: String, hdr: Map<String, String>)
-    /** (v2139) كبسولة الترجمة والنت — نفس بتوع المشغّل الأساسي */
-    fun badgeView(ctx: Context): android.view.View?
-    fun badgeShow(v: android.view.View, act: Activity, src: String, title: String, hdr: Map<String, String>)
+    /** (v2141) الكبسولة (kind = count | net) — نفس بتوع المشغّل الأساسي. كل كبسولة زرار مستقل بيتحط في مكانه من الشبكة */
+    fun capView(ctx: Context, kind: String): android.view.View?
+    fun capShow(v: android.view.View, kind: String, act: Activity, src: String, title: String, hdr: Map<String, String>)
+    /** (v2141) شبكة الأزرار اللي المستخدم اختارها (التطبيق هو المالك) */
+    fun layout(): NvLayout
     fun stop(src: String)
     fun pause(src: String)
     fun resume(act: Activity, src: String)
@@ -61,6 +66,10 @@ interface NvTrApi {
     fun sentences(act: Activity, src: String)
     fun log(act: Activity)
 }
+
+/** (v2141) زرار متحط في خانة: col/row من الشمال لفوق، span = عدد الخانات عرضًا */
+class NvPlaced(val id: String, val col: Int, val row: Int, val span: Int)
+class NvLayout(val cols: Int, val rows: Int, val items: List<NvPlaced>)
 
 object NvTr {
     @Volatile var api: NvTrApi? = null
@@ -85,10 +94,12 @@ fun BoxScope.NvTrLayer(
     val ctx = LocalContext.current
     var snap by remember(src) { mutableStateOf<NvTrSnap?>(null) }
     var subV by remember(src) { mutableStateOf<android.view.View?>(null) }
+    var lay by remember(src) { mutableStateOf<NvLayout?>(null) }
     LaunchedEffect(src) {
         NvTr.src = src
         while (true) {
             snap = try { api.snap(src) } catch (_: Throwable) { null }
+            lay = try { api.layout() } catch (_: Throwable) { null }
             val v = subV
             if (v != null) try { api.subShow(v, src, positionMs()) } catch (_: Throwable) {}
             kotlinx.coroutines.delay(250)
@@ -108,19 +119,43 @@ fun BoxScope.NvTrLayer(
                 .padding(bottom = (if (controlsVisible) 120.dp else 40.dp) + upDp)
         )
         val s = snap
-        if (controlsVisible && s != null) {
-            Row(
-                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(top = 64.dp, start = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                fun act(): Activity? = ctx.findActivity()
-                androidx.compose.ui.viewinterop.AndroidView(
-                    factory = { c -> (try { api.badgeView(c) } catch (_: Throwable) { null }) ?: android.view.View(c) },
-                    update = { v -> snap; act()?.let { a -> try { api.badgeShow(v, a, src, title, NvHttp.forUrl(src) ?: emptyMap()) } catch (_: Throwable) {} } }
-                )
-                TrChip("💬", false) { act()?.let { a -> api.sentences(a, src) } }
-                TrChip("📜", false) { act()?.let { a -> api.log(a) } }
+        val lo = lay
+        if (controlsVisible && s != null && lo != null) {
+            fun act(): Activity? = ctx.findActivity()
+            val hdr = NvHttp.forUrl(src) ?: emptyMap()
+            // (v2141) كل زرار في خانته من الشبكة (LTR ثابت) — الخانات الفاضية مابتاخدش لمس
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                BoxWithConstraints(Modifier.matchParentSize()) {
+                    val cw = maxWidth / lo.cols
+                    val rh = maxHeight / lo.rows
+                    for (p in lo.items) {
+                        Box(
+                            modifier = Modifier.absoluteOffset(x = cw * p.col, y = rh * p.row).width(cw * p.span).height(rh),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            when (p.id) {
+                                "translate" -> TrChip(if (s.running && !s.paused) "⏸ ترجمة" else if (s.paused) "▶ كمّل" else "🌐 ترجم", s.running) {
+                                    act()?.let { a ->
+                                        if (!s.running && !s.paused) api.start(a, src, title, hdr)
+                                        else if (s.paused) api.resume(a, src)
+                                        else api.pause(src)
+                                    }
+                                }
+                                "tr_settings" -> TrChip("🎛", false) { act()?.let { a -> api.settings(a, src, title, hdr) } }
+                                "tr_stop" -> TrChip("⏹", false) { api.stop(src) }
+                                "sentences" -> TrChip("💬", false) { act()?.let { a -> api.sentences(a, src) } }
+                                "log" -> TrChip("📜", false) { act()?.let { a -> api.log(a) } }
+                                "cap_count", "cap_net" -> {
+                                    val kind = if (p.id == "cap_net") "net" else "count"
+                                    androidx.compose.ui.viewinterop.AndroidView(
+                                        factory = { c -> (try { api.capView(c, kind) } catch (_: Throwable) { null }) ?: android.view.View(c) },
+                                        update = { v -> snap; act()?.let { a -> try { api.capShow(v, kind, a, src, title, hdr) } catch (_: Throwable) {} } }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

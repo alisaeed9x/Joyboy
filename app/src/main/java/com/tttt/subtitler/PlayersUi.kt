@@ -18,8 +18,8 @@ class PlayersUi(private val act: Activity, private val ui: Ui, private val th: T
             col.removeAllViews()
             val all = PlayerRegistry.all
             val cur = PlayerRegistry.chosen()
-            if (editing.isEmpty() || all.none { it.id == editing }) editing = cur.id
-            col.addView(ui.text("المشغّل الافتراضي (يوتيوب · المتصفح · الملفات · التحميلات)", 15f, th.text, true))
+            editing = cur.id   // (v2141) اختيار واحد بس: المشغّل اللي بتختاره هو اللي بيشتغل وهو اللي بتتعدّل إعداداته تحته
+            col.addView(ui.text("اختار المشغّل (يوتيوب · المتصفح · الملفات · التحميلات) — وإعداداته بتظهر تحته", 15f, th.text, true))
             for (p in all) {
                 val on = p.id == cur.id
                 col.addView(ui.button((if (on) "✅ " else "") + p.icon + " " + p.nameAr, on) {
@@ -28,17 +28,17 @@ class PlayersUi(private val act: Activity, private val ui: Ui, private val th: T
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
             }
             col.addView(ui.text("إعدادات: " + (all.firstOrNull { it.id == editing }?.nameAr ?: ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
-            if (all.size > 1) {
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
-                for (p in all) row.addView(ui.button(p.icon + " " + p.nameAr, p.id == editing) { editing = p.id; render() }, LinearLayout.LayoutParams(0, -2, 1f))
-                col.addView(row)
-            }
             val plug = all.firstOrNull { it.id == editing } ?: cur
             if (openTab != null) {
                 col.addView(ui.button("🔤 شكل الترجمة وأنيميشنها — مشترك لكل المشغّلات ›") { openTab("look") }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
                 plug.settingsTab?.let { t -> col.addView(ui.button(plug.icon + " إعدادات " + plug.nameAr + " ›") { openTab(t) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) }) }
             }
             if (plug.settingsNote.isNotEmpty()) col.addView(ui.text(plug.settingsNote, 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
+            if (plug.gridLayout) {
+                col.addView(ui.text("🧩 أماكن أزرار Joyboy في " + plug.nameAr, 15f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
+                col.addView(JoyLayoutEditor(act, ui, th, plug.id).panel(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
+                return
+            }
             col.addView(ui.text("أماكن أزرار Joyboy في " + plug.nameAr + " (المشغّل الأساسي شكله ثابت حاليًا — التخصيص بيسري على المشغّلات اللي بتركّب الأزرار).", 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8); bottomMargin = ui.dp(6) })
             for (b in JoyKit.BUTTONS) {
                 val s = JoyKit.slotOf(plug.id, b)

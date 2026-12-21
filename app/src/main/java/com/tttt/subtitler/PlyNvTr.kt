@@ -73,22 +73,19 @@ object NvTrImpl : NvTrApi {
 
     override fun start(act: Activity, src: String, title: String, hdr: Map<String, String>) { go(act, src, title, hdr) }
 
-    override fun badgeView(ctx: Context): android.view.View? = android.widget.LinearLayout(ctx).apply {
-        orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR; gravity = android.view.Gravity.CENTER_VERTICAL
-        val gap = (6 * ctx.resources.displayMetrics.density).toInt()
-        addView(TransBadge(ctx, Themes.current()), android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = gap })
-        addView(NetBadge(ctx), android.widget.LinearLayout.LayoutParams(-2, -2))
+    override fun capView(ctx: Context, kind: String): android.view.View? =
+        if (kind == "net") NetBadge(ctx) else TransBadge(ctx, Themes.current())
+
+    override fun capShow(v: android.view.View, kind: String, act: Activity, src: String, title: String, hdr: Map<String, String>) {
+        val s = snap(src)
+        if (v is TransBadge) {
+            v.set("🔊 " + s.pct + "% · " + s.sentences + " جملة ▾", "")
+            v.setOn(s.running && !s.paused, false)
+            v.setOnClickListener { settings(act, src, title, hdr) }
+        } else if (v is NetBadge) v.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal()))
     }
 
-    override fun badgeShow(v: android.view.View, act: Activity, src: String, title: String, hdr: Map<String, String>) {
-        val row = v as? android.widget.LinearLayout ?: return
-        val tr = row.getChildAt(0) as? TransBadge ?: return
-        val s = snap(src)
-        tr.set("🔊 " + s.pct + "% · " + s.sentences + " جملة ▾", "")
-        tr.setOn(s.running && !s.paused, false)
-        tr.setOnClickListener { settings(act, src, title, hdr) }
-        (row.getChildAt(1) as? NetBadge)?.set(NetUse.fmt(NetUse.localTotal()), NetUse.fmt(NetUse.onlineTotal()))
-    }
+    override fun layout(): com.devson.nvplayerlite.NvLayout = JoyLayout.forPlayer(NvLitePlug.id)
 
     /** المشغّل الخفيف: مسار الصوت بس، وشغله على محرك الخلفية */
     private class LiteHost(override val act: Activity, val src: String, val title: String, val hdr: Map<String, String>) : TrLaneHost {
