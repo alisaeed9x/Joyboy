@@ -34,6 +34,9 @@ object NativeLibs {
             "f13e8a925ddaa73074105f9af89123b2206edbe4b502d748a6217a261dc62df4", "6eb179372a0e849fc874cda33d28c0ea1870e335c1142e200233d18134f42935"),
     )
     fun byId(id: String): Lib? = ALL.firstOrNull { it.id == id }
+    /** (v2153) على التلفزيون: الترجمة الأوفلاين (ML Kit) والهارد سب (libass) مش مطلوبين — التلفزيون أونلاين بس. اللي بيتنزّل: يوتيوب (J2V8) ومانع الإعلانات */
+    private val TV_SKIP = setOf("mlkit_translate", "ass")
+    fun wanted(): List<Lib> = if (DeviceUi.tvNow()) ALL.filter { it.id !in TV_SKIP } else ALL
 
     private const val BASE = "https://raw.githubusercontent.com/alisaeed9x/Joyboy/main/native-libs/"
     private const val NAME_PREFIX = "JoyboyLib-"

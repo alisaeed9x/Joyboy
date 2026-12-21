@@ -104,8 +104,9 @@ fun Activity.gemNeedKey(onSaved: () -> Unit): Boolean {
     Cfg.init(this)
     if (TrWizard.hasKeys()) return false
     // (v1102) تلفزيون متوصّل بيه ريموت موبايل: الكتابة بالريموت صعبة — مفيش شاشة على التلفزيون؛ المفتاح بيتحط من الموبايل وبيتبعت
-    if (try { DeviceUi.isTv(this) && TvLink.remoteList().any { it.alive() } } catch (_: Throwable) { false }) {
-        runOnUiThread { Notice.show(this, "☁ جيميناي محتاج مفتاح — ضيفه من الموبايل وهيتبعت للتلفزيون", 4000L) }
+    if (DeviceUi.isTv(this)) {
+        val linked = try { TvLink.remoteList().any { it.alive() } } catch (_: Throwable) { false }   // (v2153) التلفزيون ما بيفتحش شاشة مفتاح أبدًا
+        runOnUiThread { Notice.show(this, if (linked) "☁ جيميناي محتاج مفتاح — ضيفه من الموبايل وهيتبعت للتلفزيون" else "🔑 مفيش مفتاح — وصّل التلفزيون بالموبايل وادخل المفتاح فيه", 4500L) }
         return true
     }
     runOnUiThread {
@@ -122,6 +123,7 @@ fun Activity.gemNeedKey(onSaved: () -> Unit): Boolean {
 fun Activity.gemNeedVKey(onSaved: () -> Unit, force: Boolean = false): Boolean {
     Cfg.init(this)
     if (!force && GemKeys.visualAll().isNotEmpty()) return false
+    if (DeviceUi.isTv(this)) { runOnUiThread { Notice.show(this, "🔑 مفيش مفتاح — وصّل التلفزيون بالموبايل وادخل المفتاح فيه", 4500L) }; return true }   // (v2153)
     runOnUiThread {
         if (isFinishing || isDestroyed) return@runOnUiThread
         val th = Themes.current(); val ui = Ui(this, th)

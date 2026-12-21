@@ -34,6 +34,8 @@ object Onboarding {
     fun ask(act: Activity, force: Boolean, onDone: () -> Unit) {
         try {
             if (act.isFinishing || act.isDestroyed) { onDone(); return }
+            // (v2153) التلفزيون: مفيش شاشة مفتاح — المفتاح بيتدخل من الموبايل. أول التشغيل بيعدّي بهدوء، والترجمة الواقفة على مفتاح بتظهر رسالة
+            if (DeviceUi.isTv(act)) { if (EngineRegistry.current().keys.all().isNotEmpty()) { onDone(); return }; if (force) { Notice.show(act, "🔑 مفيش مفتاح — وصّل التلفزيون بالموبايل وادخل المفتاح فيه", 4500L) } else { onDone() }; return }
             if (EngineRegistry.current().keys.all().isNotEmpty()) { onDone(); return }
             if (!force && Cfg.str("key_later", "0") == "1") { onDone(); return }   // (v356) قال «بعدين» قبل كده: منزعجوش
             close()

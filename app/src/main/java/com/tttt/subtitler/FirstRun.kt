@@ -38,7 +38,7 @@ object FirstRun {
     fun start(c: Context) {
         val app = c.applicationContext
         val missA = try { BigAssets.missing(app) } catch (_: Throwable) { return }
-        val missL = try { NativeLibs.ALL.filter { !NativeLibs.present(app, it) } } catch (_: Throwable) { emptyList() }
+        val missL = try { NativeLibs.wanted().filter { !NativeLibs.present(app, it) } } catch (_: Throwable) { emptyList() }
         if (missA.isEmpty() && missL.isEmpty()) { finished = true; return }
         if (started) return
         started = true
@@ -60,7 +60,7 @@ object FirstRun {
 
     private fun allReady(c: Context): Boolean {
         val a = try { BigAssets.missing(c).isEmpty() } catch (_: Throwable) { true }
-        val l = try { NativeLibs.ALL.all { NativeLibs.present(c, it) } } catch (_: Throwable) { true }
+        val l = try { NativeLibs.wanted().all { NativeLibs.present(c, it) } } catch (_: Throwable) { true }
         return a && l
     }
 

@@ -31,7 +31,7 @@ object Startup {
         }, 600L)
     }
 
-    private fun ready(a: Activity) = BigAssets.missing(a).isEmpty() && NativeLibs.ALL.all { NativeLibs.present(a, it) } && FontStore.missing(a) == 0
+    private fun ready(a: Activity) = BigAssets.missing(a).isEmpty() && NativeLibs.wanted().all { NativeLibs.present(a, it) } && FontStore.missing(a) == 0
 
     /** كارت «تحميلات أول تشغيل» في مركز الموديلات — (v2077) الحالة من طابور FrQueue والتنزيل بالتتابع */
     fun card(a: Activity, ui: Ui, th: Theme): View {
@@ -48,8 +48,8 @@ object Startup {
                 col.addView(ui.text(name + " — " + st, 12f, th.text))
                 col.addView(ui.button(t("🔄 إعادة تحميل", "🔄 Re-download"), false) { FrQueue.redo(a.applicationContext, key); paint() })
             }
-            for (x in BigAssets.ALL) row("asset:" + x.name, t(x.nameAr, x.name), BigAssets.present(a, x))
-            for (l in NativeLibs.ALL) row("lib:" + l.id, t(l.nameAr, l.id), NativeLibs.present(a, l))
+            for (x in BigAssets.wanted()) row("asset:" + x.name, t(x.nameAr, x.name), BigAssets.present(a, x))
+            for (l in NativeLibs.wanted()) row("lib:" + l.id, t(l.nameAr, l.id), NativeLibs.present(a, l))
             row("fonts", t("الخطوط الإضافية", "Extra fonts"), FontStore.missing(a) == 0)
             col.addView(ui.button(t("🔄 إعادة تحميل الكل", "🔄 Re-download all"), true) { for (k in keys) FrQueue.redo(a.applicationContext, k); paint() })
         }

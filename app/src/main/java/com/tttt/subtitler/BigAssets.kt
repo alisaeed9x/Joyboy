@@ -36,7 +36,10 @@ object BigAssets {
 
     /** 0 = جاهز · 1 = بيتنزّل · 2 = ناقص */
     fun status(c: Context, a: A): Int = if (present(c, a)) 0 else if (busy.contains(a.name)) 1 else 2
-    fun missing(c: Context): List<A> = ALL.filter { !present(c, it) }
+    /** (v2153) على التلفزيون أكواد ريموت IR مش مطلوبة (التلفزيون مابيبعتش IR) — بتتنزّل على الموبايل بس */
+    private val TV_SKIP = setOf("irdb_tv_mi.txt", "irdb_sat.txt", "irdb_tv.txt")
+    fun wanted(): List<A> = if (DeviceUi.tvNow()) ALL.filter { it.name !in TV_SKIP } else ALL
+    fun missing(c: Context): List<A> = wanted().filter { !present(c, it) }
 
     /** القراءة: الملف المنزّل الأول، وبعده النسخة المدمجة لو لسه موجودة. null = مفيش حاجة (الميزة بتتعطّل بهدوء) */
     fun open(c: Context, name: String): InputStream? {

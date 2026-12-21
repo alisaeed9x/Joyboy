@@ -35,6 +35,7 @@ class KitSettings(val act: Activity, val ui: Ui, val th: Theme, private val cfg:
 /** نافذة طلب مفتاح بسيطة: بتطلب مفتاح واحد وتحفظه في مساحة المحرك */
 object KitKeyAsk {
     fun ask(act: Activity, plug: EnginePlug, keys: KitKeys, help: String, onSaved: () -> Unit) {
+        if (DeviceUi.isTv(act)) { Notice.show(act, "🔑 مفيش مفتاح — وصّل التلفزيون بالموبايل وادخل المفتاح فيه", 4500L); return }   // (v2153) المفتاح بيتدخل من الموبايل
         val th = Themes.current(); val ui = Ui(act, th)
         val et: EditText = ui.input(plug.keyHint, "", 1)
         GAlert(act).setTitle("🔑 " + plug.keysTitle).setMessage(help).setView(et)

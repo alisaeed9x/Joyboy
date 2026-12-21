@@ -75,7 +75,7 @@ object FrQueue {
     } catch (_: Throwable) { true }
 
     private fun allKeys(): List<String> =
-        NativeLibs.ALL.map { "lib:" + it.id } + BigAssets.ALL.map { "asset:" + it.name } + listOf("fonts")
+        NativeLibs.wanted().map { "lib:" + it.id } + BigAssets.wanted().map { "asset:" + it.name } + listOf("fonts")
 
     // ───────── API ─────────
     fun install(a: Application) {

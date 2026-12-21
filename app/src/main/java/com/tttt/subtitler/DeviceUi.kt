@@ -34,6 +34,9 @@ object DeviceUi {
 
     fun isTv(ctx: Context): Boolean = mode(ctx) == TV
 
+    /** (v2153) تلفزيون دلوقتي من غير Context (من اختيار المستخدم أو الجهاز الحقيقي) */
+    fun tvNow(): Boolean = try { val m = pref(); m == TV || (m == AUTO && realTvCached) } catch (_: Throwable) { false }
+
     /** (v891) اتحسبت مرة واحدة في Cfg.init — عشان الكود اللي مالوش Context (Skins/Themes) يعرف هو على تلفزيون حقيقي ولا لأ */
     @Volatile var realTvCached: Boolean = false
 
