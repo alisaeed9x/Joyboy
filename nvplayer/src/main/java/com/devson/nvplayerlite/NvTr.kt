@@ -60,6 +60,15 @@ interface NvTrApi {
 
 object NvTr {
     @Volatile var api: NvTrApi? = null
+    // (v2158) الفيديو الحالي — التطبيق بيقراها عشان يعرف لو الفيديو اتغيّر (زرار التكرار)
+    @Volatile var src: String = ""
+}
+
+/** (v2158) شرايط الجمل الخضرا تحت شريط التقدّم في مشغّل Lite — الـAPI مابقاش بيوفّر marksView (اتشال في v2137)،
+ *  فالمكان بيفضل محجوز بنفس الارتفاع من غير رسم لحد ما الشرايط ترجع من ناحية التطبيق. */
+@Composable
+fun NvTrMarks(durationMs: () -> Long, modifier: Modifier = Modifier) {
+    Box(modifier = modifier)
 }
 
 private fun Context.findActivity(): Activity? {
@@ -81,6 +90,7 @@ fun BoxScope.NvTrLayer(
     var snap by remember(src) { mutableStateOf<NvTrSnap?>(null) }
     var subV by remember(src) { mutableStateOf<android.view.View?>(null) }
     LaunchedEffect(src) {
+        NvTr.src = src
         while (true) {
             snap = try { api.snap(src) } catch (_: Throwable) { null }
             val v = subV
