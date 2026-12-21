@@ -23,3 +23,22 @@
 - `VideoScreen`: شيل بارامترات الحجم/الخلفية/الخط/العريض/اللون الخاصة بـLite من نداء `NvTrLayer`.
 - حارس `check_decision_owners` بيشتكي من `joy_acc_d`/`joy_acc_l` — قديم وموجود قبل النسخة دي، ما اتلمسش.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2136.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayerPlug.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayersUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlyClassicPlug.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlyNvPlug.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlyNvTr.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Settings.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/app/JoyHost.kt
+✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/NvTr.kt
+✏️ عدّل:   nvplayer/src/main/java/com/devson/nvplayerlite/ui/screens/VideoScreen.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2135-run578` (للرجوع: Actions ← Rollback)

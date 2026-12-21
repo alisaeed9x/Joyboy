@@ -30,7 +30,7 @@ object DubUi {
             })
         }
 
-        fun row(main: String, sub: String = "", tap: (() -> Unit)? = null): TextView {
+        fun row(main: String, sub: String = "", tap: (() -> Unit)? = null) {
             val v = TextView(act).apply {
                 text = if (sub.isBlank()) main else main + "\n" + sub
                 textSize = 14f
@@ -43,7 +43,6 @@ object DubUi {
                 }
             }
             box.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
-            return v
         }
 
         fun seeker(label: String, value: Int, max: Int, onChange: (Int) -> Unit) {
@@ -95,7 +94,7 @@ object DubUi {
         row("جرّب الصوت", "بيولّد جملة واحدة بالصوت المخصص لأول شخصية", tap = {
             val first = dub.speakerList().firstOrNull()
             if (first == null) Notice.show(act, "شغّل الدبلجة الأول عشان الشخصيات تتعرف", 2500L)
-            else { dub.regen("s0"); Notice.show(act, "بيجرّب صوت «" + first.id + "»", 2000L) }
+            else { dub.regen(first.id); Notice.show(act, "بيجرّب صوت «" + first.id + "»", 2000L) }
         })
 
         // ===== الترجمة =====
@@ -126,20 +125,7 @@ object DubUi {
         title("الصوت الأصلي والمزامنة")
         seeker("خفض صوت الفيديو وقت الكلام", DubSet.duckPct(), 90) { DubSet.setDuckPct(it) }
         seeker("مرونة المزامنة", DubSet.syncFlex(), 100) { DubSet.setSyncFlex(it) }
-        // (v2163) فصل الصوت الحقيقي: vocals/background بنفس موديل مركز الموديلات، والخفض هو الاحتياطي المعلن
-        val sepOn = DubSet.sep() == DubSet.SEP_MODEL
-        val sepReady = try { DubSep(act).ready() } catch (_: Throwable) { false }
-        row("فصل الصوت: " + (if (sepOn) "فصل حقيقي (كلام/خلفية)" else "خفض بس (Ducking)"),
-            when {
-                sepOn && !sepReady -> "الموديل مش منزّل — هيشتغل خفض بس لحد ما تنزّله"
-                sepOn -> "بيبدأ مع الدبلجة في الخلفية · لو ضعف يرجع للخفض والتطبيق يقول كده"
-                else -> "خفض صوت الفيديو وقت الكلام — من غير فصل. الفصل الحقيقي متاح بمفتاح"
-            },
-            tap = { DubSet.setSep(if (sepOn) DubSet.SEP_DUCK else DubSet.SEP_MODEL); rebuild() })
-        if (sepOn && !sepReady) row("⬇ نزّل موديل فصل الصوت (≈٢٨ ميجا)", "نفس موديل فصل الصوت الموجود في مركز الموديلات — MIT", tap = {
-            try { KaraokeTool.startDownload(); Notice.show(act, "بيتنزّل في مركز التحميلات", 2400L) } catch (_: Throwable) {}
-        })
-        row("حالة الفصل: " + dub.sepStatus(), "الفصل بيشتغل على الفيديو كله مرة واحدة — فيديو أطول من ١٢ دقيقة بيرجع للخفض")
+        row("فصل الصوت: Ducking", "خفض صوت الفيديو أثناء الكلام. الفصل الحقيقي (vocals/background) لسه مش منزّل — والتطبيق مايدّعيش إنه بيفصل")
 
         // ===== الشخصيات =====
         title("الشخصيات وأصواتها")
@@ -147,36 +133,12 @@ object DubUi {
         if (sps.isEmpty()) row("لسه مفيش شخصيات", "شغّل الدبلجة مرة عشان تتعرّف على المتكلمين")
         for (sp in sps) {
             val vn = DubArabic.VOICES.getOrNull(sp.voiceIndex)?.let { it.first + " — " + it.second } ?: "?"
-            val rv = row("«" + sp.id + "» ← " + vn, "الصوت ثابت لكل جمل الشخصية — اضغط تغيير · ضغطة مطوّلة: دمج أو فصل", tap = {
+            row("«" + sp.id + "» ← " + vn, "الصوت ثابت لكل جمل الشخصية — اضغط تغيير", tap = {
                 val items = DubArabic.VOICES.map { it.first + " — " + it.second }.toTypedArray()
                 AlertDialog.Builder(act).setTitle("صوت «" + sp.id + "»")
                     .setItems(items) { _, i -> dub.setVoice(sp.id, i); rebuild() }
                     .setNegativeButton("إلغاء", null).show()
             })
-            // (v2163) تصحيح يدوي لهوية المتكلم: دمج شخصية اتقسمت غلط، أو فصل شخصيتين اتدمجوا غلط
-            rv.setOnLongClickListener {
-                AlertDialog.Builder(act).setTitle("«" + sp.id + "»")
-                    .setItems(arrayOf("دمج مع شخصية تانية", "افصل جمل منها لشخصية جديدة")) { _, which ->
-                        if (which == 0) {
-                            val others = sps.filter { it.id != sp.id }
-                            if (others.isEmpty()) { Notice.show(act, "مفيش شخصية تانية تدمج معاها", 2400L); return@setItems }
-                            AlertDialog.Builder(act).setTitle("دمج «" + sp.id + "» في…")
-                                .setItems(others.map { it.id }.toTypedArray()) { _, k ->
-                                    dub.mergeSpeakers(sp.id, others[k].id); rebuild()
-                                }.setNegativeButton("إلغاء", null).show()
-                        } else {
-                            val list = dub.segsOf(sp.id)
-                            if (list.isEmpty()) { Notice.show(act, "مفيش جمل للشخصية دي لسه", 2400L); return@setItems }
-                            val labels = list.map { i -> PlayerLogic.clock(i.startMs) + " — " + i.spoken.take(28) }.toTypedArray()
-                            AlertDialog.Builder(act).setTitle("افصل من هنا لآخر الفيديو")
-                                .setItems(labels) { _, k ->
-                                    val ids = list.drop(k).map { it.id }
-                                    dub.splitSpeaker(sp.id, ids); rebuild()
-                                }.setNegativeButton("إلغاء", null).show()
-                        }
-                    }.setNegativeButton("إلغاء", null).show()
-                true
-            }
         }
 
         title("الوضع")

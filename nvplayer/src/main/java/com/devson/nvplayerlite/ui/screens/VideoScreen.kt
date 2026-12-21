@@ -977,6 +977,20 @@ fun VideoScreen(
             }
         }
 
+        // (Joyboy v2139) الشكل الحديث ما كانش بيرسم زرار فك القفل — ظاهر طول ما الشاشة مقفولة
+        if (useModernStyle && isLocked && !isActivityInPip) {
+            androidx.compose.material3.IconButton(
+                onClick = { isLocked = false; viewModel.showControlsAndDelayHide() },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 16.dp)
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.CircleShape)
+            ) {
+                androidx.compose.material3.Text("🔒", fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp))
+            }
+        }
+
         // (Joyboy v2130) أزرار الترجمة + الجملة المترجمة
         if (!isActivityInPip) {
             NvTrLayer(
@@ -984,7 +998,54 @@ fun VideoScreen(
                 controlsVisible = controlsVisible && !isLocked && !isAnySideSheetVisible,
                 src = currentVideo?.uri ?: "",
                 title = currentVideo?.title ?: "",
-                verticalOffsetFraction = subtitleVerticalOffset
+                verticalOffsetFraction = subtitleVerticalOffset,
+                onNative = { id ->
+                    var done = true
+                    when (id) {
+                        "rotate" -> {
+                            val m = activity?.requestedOrientation
+                            val land = m == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE || m == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                            activity?.requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        }
+                        "fit" -> Toast.makeText(context, viewModel.toggleResizeMode(), Toast.LENGTH_SHORT).show()
+                        "lock" -> isLocked = true
+                        "pip" -> onTriggerPip()
+                        "vinfo" -> showInfoSheet = true
+                        "cc" -> showSubtitleSettingsSideSheet = true
+                        "speed", "player_settings" -> showPlayerSettingsSideSheet = true
+                        "atracks" -> showAudioSettingsSideSheet = true
+                        "up_next" -> showQueueSheet = true
+                        "chapters" -> showChaptersSideSheet = true
+                        "boost" -> {
+                            val on = !isAudioBoostEnabled
+                            viewModel.toggleAudioBoost(on)
+                            settingsViewModel.updateAudioBoosterEnabled(on)
+                            Toast.makeText(context, if (on) "🔊 التضخيم شغّال" else "🔈 التضخيم متوقف", Toast.LENGTH_SHORT).show()
+                        }
+                        "auto_next" -> {
+                            val on = !autoPlayEnabled
+                            viewModel.setAutoPlayEnabled(on)
+                            Toast.makeText(context, if (on) "♾ التالي تلقائي شغّال" else "♾ التالي تلقائي متوقف", Toast.LENGTH_SHORT).show()
+                        }
+                        "loop_video" -> player?.let { p ->
+                            val on = p.repeatMode != androidx.media3.common.Player.REPEAT_MODE_ONE
+                            p.repeatMode = if (on) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF
+                            Toast.makeText(context, if (on) "🔂 تكرار الفيديو شغّال" else "🔂 تكرار الفيديو متوقف", Toast.LENGTH_SHORT).show()
+                        }
+                        "frame_next", "frame_prev" -> player?.let { p ->
+                            viewModel.pauseVideo()
+                            p.seekTo((p.currentPosition + if (id == "frame_next") 42L else -42L).coerceAtLeast(0L))
+                        }
+                        "skip_silence" -> player?.let { p ->
+                            val on = !p.skipSilenceEnabled
+                            p.skipSilenceEnabled = on
+                            Toast.makeText(context, if (on) "🤫 تخطّي الصمت شغّال" else "🤫 تخطّي الصمت متوقف", Toast.LENGTH_SHORT).show()
+                        }
+                        else -> done = false
+                    }
+                    if (done) viewModel.showControlsAndDelayHide()
+                    done
+                }
             )
         }
     }
