@@ -764,34 +764,7 @@ private fun FlatSeekBar(
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         valueRange = valueRange,
-        modifier = modifier,
-        thumb = { Spacer(modifier = Modifier.size(1.dp)) },
-        track = { sliderState ->
-            val rawFraction = (sliderState.value - valueRange.start) /
-                    (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.001f)
-            val safeFraction = if (rawFraction.isNaN()) 0f else rawFraction.coerceIn(0f, 1f)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.3f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(safeFraction.coerceAtLeast(0.001f))
-                            .height(3.dp)
-                            .background(Color.White)
-                    )
-                }
-            }
-        }
+        modifier = modifier
     )
 }
 

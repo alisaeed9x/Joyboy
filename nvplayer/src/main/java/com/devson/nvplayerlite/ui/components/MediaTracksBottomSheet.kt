@@ -509,7 +509,7 @@ private fun SubtitleSheetContent(
                                 readOnly = true,
                                 label = { Text("Text Encoding") },
                                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = encodingExpanded) },
-                                modifier = Modifier.fillMaxWidth().menuAnchor()
+                                modifier = Modifier.fillMaxWidth().menuAnchor(androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                             )
                             ExposedDropdownMenu(
                                 expanded = encodingExpanded,

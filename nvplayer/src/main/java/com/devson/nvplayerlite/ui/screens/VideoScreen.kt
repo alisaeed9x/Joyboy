@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import com.devson.nvplayerlite.NvTrLayer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -978,7 +979,7 @@ fun VideoScreen(
 
         // (Joyboy v2130) أزرار الترجمة + الجملة المترجمة
         if (!isActivityInPip) {
-            com.devson.nvplayerlite.NvTrLayer(
+            NvTrLayer(
                 positionMs = { player?.currentPosition ?: 0L },
                 controlsVisible = controlsVisible && !isLocked && !isAnySideSheetVisible,
                 src = currentVideo?.uri ?: "",

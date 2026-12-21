@@ -628,40 +628,7 @@ private fun YtSeekBar(
             thumbColor = Color(0xFFFF0000),
             activeTrackColor = Color(0xFFFF0000),
             inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-        ),
-        thumb = {
-            Box(
-                modifier = Modifier
-                    .size(if (isDragging || isSeeking) 18.dp else 14.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFF0000))
-            )
-        },
-        track = { sliderState ->
-            val rawFraction = ((sliderState.value - 0f) / safeDuration)
-            val safeFraction = if (rawFraction.isNaN()) 0f else rawFraction.coerceIn(0f, 1f)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.3f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(safeFraction.coerceAtLeast(0.001f))
-                            .height(4.dp)
-                            .background(Color(0xFFFF0000))
-                    )
-                }
-            }
-        }
+        )
     )
 }
 
