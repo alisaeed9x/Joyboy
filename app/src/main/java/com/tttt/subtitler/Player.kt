@@ -3248,7 +3248,7 @@ open class PlayerActivity : Activity(), Host {
         val trGreen = 0xFF1DB954.toInt()
         val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         dubber?.release()
-        dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { uri?.toString() ?: url ?: intent.getStringExtra("ytid") ?: "" })
+        dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { uri?.toString() ?: url ?: intent.getStringExtra("ytid") ?: "" }, { uri?.toString() ?: "" })
         // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.
         // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
         for ((pl, tv) in trSet) {

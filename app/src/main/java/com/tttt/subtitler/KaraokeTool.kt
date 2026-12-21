@@ -22,7 +22,7 @@ object KaraokeTool {
     const val KARA_ID = "tool-kara"
     const val MODEL_FILE = "UVR_MDXNET_KARA.onnx"
     const val MODEL_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/UVR_MDXNET_KARA.onnx"
-    private const val RATE = 44100
+    const val RATE = 44100
     private const val MAX_SEC = 12 * 60
 
     @Volatile private var hSep = 0L
@@ -117,7 +117,7 @@ object KaraokeTool {
     }
 
     /** فك الصوت ستيريو float متداخل [L R L R …] بريت ٤٤.١k. بيرمي IOException برسالة مفهومة للمستخدم */
-    private fun decodeStereo(ctx: Context, uri: Uri, onPct: (Int) -> Unit, cancelled: () -> Boolean): FloatArray {
+    fun decodeStereo(ctx: Context, uri: Uri, onPct: (Int) -> Unit, cancelled: () -> Boolean): FloatArray {
         var ex: MediaExtractor? = null; var codec: MediaCodec? = null
         try {
             ex = MediaExtractor(); ex.setDataSource(ctx, uri, null)

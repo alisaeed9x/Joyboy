@@ -57,6 +57,11 @@ object DubSet {
     fun sep(): String = Cfg.str(K_SEP, SEP_DUCK).ifBlank { SEP_DUCK }
     fun setSep(v: String) { Cfg.put(K_SEP, if (v == SEP_MODEL) SEP_MODEL else SEP_DUCK) }
 
+    // (v2163) حالة الفصل الحقيقي لكل فيديو: ok | weak | fail | فاضي — عشان ما نعيدش محاولة فاشلة كل مرة
+    private const val K_SEPST = "dub_sepstate_"
+    fun sepState(vk: String): String = if (vk.isBlank()) "" else Cfg.str(K_SEPST + vk, "")
+    fun setSepState(vk: String, v: String) { if (vk.isNotBlank()) Cfg.put(K_SEPST + vk, v) }
+
     /** مستوى صوت الفيديو وقت الكلام (٪ من مستواه الأصلي). الافتراضي ١٥٪ زي النسخة الأولى. */
     fun duckPct(): Int = Cfg.int(K_DUCK, 15).coerceIn(0, 90)
     fun setDuckPct(v: Int) { Cfg.put(K_DUCK, v.coerceIn(0, 90).toString()) }
