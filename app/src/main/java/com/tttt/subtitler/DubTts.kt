@@ -121,6 +121,15 @@ object DubModels {
 
     private fun abi(): String = if (android.os.Process.is64Bit()) "arm64-v8a" else "armeabi-v7a"
 
+    /** بدايل Tiny-Voca من نفس العيلة: نفس المدخلات ونفس ترتيب الأصوات التمانية */
+    class Variant(val id: String, val entryId: String, val name: String, val repo: String, val mb: Int, val minBytes: Long)
+    val VARIANTS = listOf(
+        Variant("tinyvoca", MODEL_ID, "Tiny-Voca v2.1", "tiny-voca-arabic-v2.1", 22, 21_000_000L),
+        Variant("microvoca", "dub_tts_microvoca", "Micro-Voca (أخف)", "micro-voca-arabic", 12, 8_000_000L),
+        Variant("nanovoca", "dub_tts_nanovoca", "Nano-Voca (أخف كمان)", "nano-voca-arabic", 8, 3_000_000L)
+    )
+    fun variant(id: String): Variant = VARIANTS.firstOrNull { it.id == id } ?: VARIANTS[0]
+
     @Volatile private var done = false
 
     fun attach() {
@@ -148,19 +157,30 @@ object DubModels {
                     ),
                     45, 0xFF6D4C41.toInt(), "", true, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")
             ))
+            ModelDl.register(VARIANTS.drop(1).map { v ->
+                val base = "https://huggingface.co/oddadmix/" + v.repo + "/resolve/main/"
+                ModelDl.Entry(v.entryId, "🎙 دبلجة عربية (Tiny-Voca)", "🎙 " + v.name, v.mb,
+                    "بديل أصغر وأسرع من Tiny-Voca — نفس الأصوات التمانية", LICENSE, "dub-" + v.id,
+                    listOf(
+                        ModelDl.Part(base + "onnx/model.onnx", "model.onnx", v.minBytes),
+                        ModelDl.Part(base + "onnx/model.json", "model.json", 500L),
+                        ModelDl.Part(base + "config.json", "config.json", 100L)
+                    ),
+                    45, 0xFF6D4C41.toInt(), "", false, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")
+            })
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
     }
 
     fun libsDir(): File? = ModelDl.byId(LIBS_ID)?.let { ModelDl.ready(it) }
-    fun modelDir(): File? = ModelDl.byId(MODEL_ID)?.let { ModelDl.ready(it) }
+    fun modelDir(id: String = "tinyvoca"): File? = ModelDl.byId(variant(id).entryId)?.let { ModelDl.ready(it) }
 
     /** ملفات الموديل جاهزة ومتحققة؟ (البصمة بتتحقق وقت التنزيل في ModelDl) */
-    fun ready(): Boolean = libsDir() != null && modelDir() != null
+    fun ready(id: String = "tinyvoca"): Boolean = libsDir() != null && modelDir(id) != null
 
-    fun whyNot(): String = when {
+    fun whyNot(id: String = "tinyvoca"): String = when {
         !TvLib.ensure() -> "جسر الصوت مش متاح على الجهاز"
         libsDir() == null -> "مكتبة التشغيل مش متنزّلة — من «المزيد ← مركز الموديلات»"
-        modelDir() == null -> "موديل Tiny-Voca مش متنزّل — من «المزيد ← مركز الموديلات»"
+        modelDir(id) == null -> "موديل " + variant(id).name + " مش متنزّل — من «المزيد ← مركز الموديلات»"
         else -> ""
     }
 }
@@ -170,9 +190,8 @@ object DubModels {
  * القسم ٣.٤ من الخطة: قرار ثابت لكل شخصية (voiceIndex) + سرعة/طبقة محفوظة، والمدخلات tokens/stress.
  * المحرك مش بديل ولا احتياطي — ده المحرك الأساسي؛ Android TTS بيتفتح بس لو ملفاته مش موجودة (وبإعلان واضح).
  */
-class TinyVocaTts : DubTtsPlugin {
-    override val id = "tinyvoca"
-    override val label = "Tiny-Voca عربي (على الجهاز)"
+class TinyVocaTts(override val id: String = "tinyvoca") : DubTtsPlugin {
+    override val label = DubModels.variant(id).name + " (على الجهاز)"
     override val caps = DubCaps(languages = listOf("ar"), offline = true, streaming = false, overlap = true, ramMb = 120)
 
     @Volatile private var h = 0L
@@ -180,14 +199,14 @@ class TinyVocaTts : DubTtsPlugin {
     @Volatile override var lastError = ""
         private set
 
-    override fun ready(): Boolean = DubModels.ready()
+    override fun ready(): Boolean = DubModels.ready(id)
 
-    override fun whyNot(): String = DubModels.whyNot()
+    override fun whyNot(): String = DubModels.whyNot(id)
 
     override fun open(): Boolean {
         if (h != 0L) return true
-        val libs = DubModels.libsDir() ?: run { lastError = DubModels.whyNot(); return false }
-        val md = DubModels.modelDir() ?: run { lastError = DubModels.whyNot(); return false }
+        val libs = DubModels.libsDir() ?: run { lastError = DubModels.whyNot(id); return false }
+        val md = DubModels.modelDir(id) ?: run { lastError = DubModels.whyNot(id); return false }
         val model = File(md, "model.onnx")
         if (!model.isFile) { lastError = "ملف الموديل مش موجود"; return false }
         if (!TvLib.ensure()) { lastError = "جسر الصوت (svbridge) مش اتحمّل على الجهاز"; return false }
@@ -261,7 +280,7 @@ class TinyVocaTts : DubTtsPlugin {
         if (!DubWav.write(out, pcm, rate)) { lastError = "كتابة ملف الصوت فشلت"; return null }
         val ms = pcm.size * 1000L / rate
         LogStore.add("🎙 دبلجة: جملة صوت " + (ms / 1000.0).toString().take(4) + "ث · صوت " + vi + " · " + (System.currentTimeMillis() - t0) + "م.ث")
-        return DubAsset("", out.absolutePath, ms, rate, sp.id, "tinyvoca", "tiny-voca-arabic-v2.1")
+        return DubAsset("", out.absolutePath, ms, rate, sp.id, id, DubModels.variant(id).repo)
     }
 }
 

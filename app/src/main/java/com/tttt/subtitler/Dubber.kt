@@ -90,6 +90,7 @@ class Dubber(
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
         cache.clear(); genderMap.clear(); spoken.clear()
+        loadIndex()
         segs = emptyList()
         readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
         curPos = try { player()?.currentPosition ?: 0L } catch (_: Throwable) { 0L }
@@ -137,6 +138,7 @@ class Dubber(
     }
 
     private fun reset(s: DubSeg) {
+        forget(s.id)
         s.generatedAudioId?.let { try { File(it).delete() } catch (_: Throwable) {} }
         s.generatedAudioId = null; s.audioDurMs = 0L
         if (s.status == DubSegStatus.READY) { readyCount = (readyCount - 1).coerceAtLeast(0) }
@@ -148,6 +150,58 @@ class Dubber(
     fun regen(speakerId: String) {
         val s = segs.firstOrNull { it.speakerId == speakerId } ?: return
         reset(s)
+    }
+
+    // ═══════════════════ الدبلجة المحفوظة مع الفيديو ═══════════════════
+    // فهرس في نفس مجلد الفيديو (filesDir — بيعيش بعد تحديث التطبيق): الجملة + المحرك ← ملف الصوت والنص المشكول
+    private var index = org.json.JSONObject()
+
+    private fun loadIndex() {
+        synchronized(lock) {
+            index = try { org.json.JSONObject(File(dir, "index.json").readText()) } catch (_: Throwable) { org.json.JSONObject() }
+        }
+    }
+
+    private fun writeIndex() {
+        val d = dir ?: return
+        try {
+            val tmp = File(d, "index.tmp")
+            tmp.writeText(index.toString())
+            tmp.renameTo(File(d, "index.json"))
+        } catch (e: Throwable) { LogStore.err("Dub:index", e) }
+    }
+
+    private fun remember(s: DubSeg, engineId: String) {
+        val path = s.generatedAudioId ?: return
+        synchronized(lock) {
+            index.put(s.id + "|" + engineId, org.json.JSONObject().put("f", File(path).name).put("d", s.spoken)
+                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()))
+            writeIndex()
+        }
+    }
+
+    private fun forget(segId: String) {
+        synchronized(lock) {
+            val gone = index.keys().asSequence().filter { it.startsWith(segId + "|") }.toList()
+            if (gone.isEmpty()) return@synchronized
+            for (k in gone) index.remove(k)
+            writeIndex()
+        }
+    }
+
+    /** الجملة دي متدبلجة قبل كده؟ ترجع جاهزة من غير توليد ولا طلب تشكيل */
+    private fun restore(s: DubSeg): Boolean {
+        val d = dir ?: return false
+        val o = synchronized(lock) { index.optJSONObject(s.id + "|" + DubSet.tts()) ?: index.optJSONObject(s.id + "|" + (tts?.id ?: "")) } ?: return false
+        val f = File(d, o.optString("f"))
+        if (!f.isFile || f.length() < 1024L) return false
+        s.diacritizedText = o.optString("d")
+        s.generatedAudioId = f.absolutePath
+        s.audioDurMs = o.optLong("ms")
+        s.gain = o.optDouble("g", 0.9).toFloat()
+        s.status = DubSegStatus.READY
+        markDone(s)
+        return true
     }
 
     // ═══════════════════ بناء المقاطع ═══════════════════
@@ -183,6 +237,7 @@ class Dubber(
                 else -> ""
             }
             if (hint.isNotEmpty() && !genderMap.containsKey(seg.speakerId ?: "main")) genderMap[seg.speakerId ?: "main"] = hint
+            restore(seg)
             cache[key] = seg
             out.add(seg)
         }
@@ -260,7 +315,7 @@ class Dubber(
         tashk = if (DubSet.tashkeel() == DubSet.TASHK_CLOUD) LlmTashkeel() else NoTashkeel()
         LogStore.add("🎙 دبلجة: الترجمة = " + (trans?.label ?: "-") + " · التشكيل = " + (tashk?.label ?: "-"))
         // الصوت: Tiny-Voca أساسي، والاحتياطي بيتفتح لو ملفاته مش موجودة وبإعلان صريح
-        val want: DubTtsPlugin = if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else TinyVocaTts()
+        val want: DubTtsPlugin = if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
@@ -282,7 +337,6 @@ class Dubber(
         var streak = 0
         var saidDone = false
         var waitedFrom = System.currentTimeMillis()
-        if (!openTts()) return
         while (on && my == epoch) {
             try {
                 val all = buildSegments(try { subs() } catch (_: Throwable) { emptyList<Sub>() })
@@ -311,6 +365,7 @@ class Dubber(
                 stageTranslate(batch)
                 if (!on || my != epoch) break
                 stageTashkeel(batch)
+                if (!openTts()) return
                 for (s in batch) {
                     if (!on || my != epoch) break
                     if (kotlin.math.abs(curPos - pos) > 20000L) break   // المستخدم نط: نرتّب من جديد
@@ -400,7 +455,7 @@ class Dubber(
             val (rate, _c, ms) = DubWav.info(f)
             if (ms > 0) {
                 s.generatedAudioId = f.absolutePath; s.audioDurMs = ms; s.playbackRate = 1f; s.status = DubSegStatus.READY
-                readyCount++; markDone(s); return
+                readyCount++; markDone(s); remember(s, engine.id); return
             }
         }
         var speed = md[0]
@@ -428,6 +483,7 @@ class Dubber(
         s.status = DubSegStatus.READY
         readyCount++
         markDone(s)
+        remember(s, engine.id)
         if (firstAudioAt == 0L) {
             firstAudioAt = System.currentTimeMillis()
             LogStore.add("🎙 دبلجة: أول جملة صوت بعد " + ((firstAudioAt - startedAt) / 1000.0).toString().take(5) + "ث من البداية")
@@ -563,7 +619,7 @@ class Dubber(
         if (from == into || from.isBlank() || into.isBlank()) return@synchronized
         val keep = speakers[into] ?: speakers[from] ?: return@synchronized
         val moved = ArrayList<DubSeg>()
-        for (s in segs) if (s.speakerId == from) { s.speakerId = into; s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
+        for (s in segs) if (s.speakerId == from) { s.speakerId = into; forget(s.id); s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
         speakers.remove(from)
         speakers[into] = keep
         try { DubSet.saveSpeakers(vkey, speakers.values) } catch (_: Throwable) {}
@@ -586,7 +642,7 @@ class Dubber(
         val pick = assignVoice(used, false)
         speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, rate = 1f)
         val moved = ArrayList<DubSeg>()
-        for (s in segs) if (segIds.contains(s.id)) { s.speakerId = id; s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
+        for (s in segs) if (segIds.contains(s.id)) { s.speakerId = id; forget(s.id); s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
         try { DubSet.saveSpeakers(vkey, speakers.values) } catch (_: Throwable) {}
         LogStore.add("🎙 دبلجة: فصل " + moved.size + " جملة من «" + from + "» لشخصية «" + id + "» بصوت " + pick)
         regenSegs(moved)
