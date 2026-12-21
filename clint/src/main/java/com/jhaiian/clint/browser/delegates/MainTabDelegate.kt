@@ -118,9 +118,19 @@ internal fun MainActivity.restoreTabs(): Boolean {
             .filter { it.id in referencedGroupIds }
             .forEach { tabManager.restoreGroup(it) }
     }
+    // (v2134) لوج + حماية لكل تاب: أي تاب بيفشل مايوقّعش الاسترجاع كله، والسبب بيظهر في لوج الجلسة
+    try { val rt = Runtime.getRuntime(); jlog("🧠 استرجاع التابات: " + savedTabs.size + " تاب · ذاكرة " + ((rt.totalMemory() - rt.freeMemory()) / 1048576) + "MB من " + (rt.maxMemory() / 1048576) + "MB") } catch (_: Throwable) {}
+    var failedTabs = 0
     savedTabs.forEachIndexed { index, saved ->
-        openNewTabSilent(saved.url, saved.tabId, saved.shortcutId, deferLoad = index != activeIndex, title = saved.title, profileId = saved.profileId, groupId = saved.groupId.takeIf { groupsEnabled }, isPinned = saved.isPinned)
+        try {
+            openNewTabSilent(saved.url, saved.tabId, saved.shortcutId, deferLoad = index != activeIndex, title = saved.title, profileId = saved.profileId, groupId = saved.groupId.takeIf { groupsEnabled }, isPinned = saved.isPinned)
+        } catch (e: Throwable) {
+            failedTabs++
+            try { jlog("⚠ تاب ما اتفتحش: " + saved.url.take(60) + " · " + e.javaClass.simpleName + ": " + (e.message ?: "").take(80)) } catch (_: Throwable) {}
+        }
     }
+    if (failedTabs > 0) try { jlog("⚠ تابات فشلت في الاسترجاع: " + failedTabs + " من " + savedTabs.size) } catch (_: Throwable) {}
+    if (tabManager.tabs.isEmpty()) return false
     tabManager.pruneEmptyGroups()
     val activeTabId = savedTabs[activeIndex].tabId
     tabManager.switchTo(tabManager.indexOf(activeTabId).coerceAtLeast(0))
