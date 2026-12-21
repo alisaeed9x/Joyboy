@@ -1022,6 +1022,11 @@ fun VideoScreen(
                             settingsViewModel.updateAudioBoosterEnabled(on)
                             Toast.makeText(context, if (on) "🔊 التضخيم شغّال" else "🔈 التضخيم متوقف", Toast.LENGTH_SHORT).show()
                         }
+                        "auto_next" -> {
+                            val on = !autoPlayEnabled
+                            viewModel.setAutoPlayEnabled(on)
+                            Toast.makeText(context, if (on) "♾ التالي تلقائي شغّال" else "♾ التالي تلقائي متوقف", Toast.LENGTH_SHORT).show()
+                        }
                         else -> done = false
                     }
                     if (done) viewModel.showControlsAndDelayHide()

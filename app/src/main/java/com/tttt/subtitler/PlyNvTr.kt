@@ -203,6 +203,8 @@ object NvTrImpl : NvTrApi {
     /** (v2144) أزرار منطقها برّه Player.kt */
     override fun action(id: String, act: Activity, src: String, title: String, hdr: Map<String, String>) {
         try {
+            val app0 = act.applicationContext
+            if (NvTrActions.run(id, act, src, title) { val v = vidOf(app0, src); subsOf(app0, v, BgJobs.find(v)) }) return
             when (id) {
                 "engine", "dialect", "keys" -> settings(act, src, title, hdr)   // الصفوف دي جوه شيت الترجمة المشترك
                 "bg_tr" -> start(act, src, title, hdr)

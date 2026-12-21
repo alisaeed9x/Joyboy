@@ -452,3 +452,4 @@ com/tttt/subtitler/AltsStore.kt
 com/tttt/subtitler/RestartAct.kt
 com/tttt/subtitler/TrLaneUi.kt
 com/tttt/subtitler/JoyLayout.kt
+com/tttt/subtitler/NvTrActions.kt
