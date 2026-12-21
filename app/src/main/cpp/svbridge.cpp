@@ -761,3 +761,154 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_SepLib_nRun(JNI
     pDestroySepOut(out);
     return res;
 }
+
+// ═══════════════════ (v2155) Tiny-Voca: جلسة ONNX Runtime مباشرة ═══════════════════
+// موديل tiny-voca-arabic-v2.1 مش Piper/VITS زي TtsLib: مدخلاته tokens/stress/voice/speed/pitch_shift/pitch_range
+// ومخرجاته audio + durations. فمحتاج جلسة ONNX خام. نفس libonnxruntime.so اللي بتنزّلها محركات التفريغ المحلي
+// (loadApi فوق بتفتحها) — مفيش مكتبة جديدة ولا تعديل في CMake ولا في حجم الـAPK.
+// الاسم مرتبط بأسماء دوال Kotlin في TvLib — مايتغيّرش.
+static const OrtApi *g_tvApi = nullptr;
+static void *g_tvLib = nullptr;
+static std::mutex g_tvMu;
+static std::string g_tvErr;
+
+struct TvCtx {
+    OrtEnv *env = nullptr;
+    OrtSession *sess = nullptr;
+    OrtMemoryInfo *mem = nullptr;
+};
+
+static std::string tvMsg(OrtStatus *st) {
+    if (!st || !g_tvApi) return "";
+    const char *m = g_tvApi->GetErrorMessage(st);
+    return m ? std::string(m) : std::string("");
+}
+
+static bool tvApi(const std::string &dir) {
+    if (g_tvApi) return true;
+    if (!g_tvLib) {
+        std::string p = dir + "/libonnxruntime.so";
+        g_tvLib = dlopen(p.c_str(), RTLD_NOW | RTLD_GLOBAL);
+        if (!g_tvLib) { const char *e = dlerror(); g_tvErr = std::string("فشل فتح libonnxruntime: ") + (e ? e : ""); return false; }
+    }
+    typedef const OrtApiBase *(*FnBase)();
+    FnBase base = (FnBase) dlsym(g_tvLib, "OrtGetApiBase");
+    if (!base) { g_tvErr = "OrtGetApiBase مش موجود في المكتبة المنزّلة"; return false; }
+    const OrtApiBase *b = base();
+    // المكتبة المنزّلة ممكن تكون أقدم من الهيدر: نجرّب من إصدار الهيدر لتحت لحد أول إصدار مدعوم
+    for (uint32_t v = ORT_API_VERSION; v >= 15 && !g_tvApi; v--) g_tvApi = b->GetApi(v);
+    if (!g_tvApi) { g_tvErr = "إصدار ONNX Runtime المنزّل أقدم من اللازم"; return false; }
+    return true;
+}
+
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_TvLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring model, jint threads) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(model, nullptr);
+    std::string dir = d ? d : "", mp = m ? m : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(model, m);
+    if (mp.empty()) { g_tvErr = "مسار الموديل فاضي"; return 0; }
+    if (!tvApi(dir)) return 0;
+    TvCtx *c = new TvCtx();
+    OrtStatus *st = g_tvApi->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "joyboy-dub", &c->env);
+    if (st) { g_tvErr = "إنشاء بيئة ONNX فشل: " + tvMsg(st); g_tvApi->ReleaseStatus(st); delete c; return 0; }
+    OrtSessionOptions *o = nullptr;
+    st = g_tvApi->CreateSessionOptions(&o);
+    if (st) { g_tvErr = "إعدادات الجلسة فشلت: " + tvMsg(st); g_tvApi->ReleaseStatus(st); g_tvApi->ReleaseEnv(c->env); delete c; return 0; }
+    g_tvApi->SetIntraOpNumThreads(o, threads > 0 ? threads : 2);
+    g_tvApi->SetSessionGraphOptimizationLevel(o, ORT_ENABLE_ALL);
+    st = g_tvApi->CreateSession(c->env, mp.c_str(), o, &c->sess);
+    g_tvApi->ReleaseSessionOptions(o);
+    if (st) {
+        g_tvErr = "تحميل الموديل فشل: " + tvMsg(st);
+        g_tvApi->ReleaseStatus(st);
+        g_tvApi->ReleaseEnv(c->env);
+        delete c;
+        return 0;
+    }
+    st = g_tvApi->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &c->mem);
+    if (st) { g_tvErr = "ذاكرة ONNX فشلت: " + tvMsg(st); g_tvApi->ReleaseStatus(st); g_tvApi->ReleaseSession(c->sess); g_tvApi->ReleaseEnv(c->env); delete c; return 0; }
+    return (jlong) (intptr_t) c;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_TvLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    if (!c) return;
+    if (g_tvApi) {
+        if (c->mem) g_tvApi->ReleaseMemoryInfo(c->mem);
+        if (c->sess) g_tvApi->ReleaseSession(c->sess);
+        if (c->env) g_tvApi->ReleaseEnv(c->env);
+    }
+    delete c;
+}
+
+/** معدل العينات الثابت للموديل (onnx/model.json: sample_rate = 24000) */
+extern "C" JNIEXPORT jint JNICALL Java_com_tttt_subtitler_TvLib_nRate(JNIEnv *, jclass, jlong h) {
+    return h ? 24000 : 0;
+}
+
+extern "C" JNIEXPORT jstring JNICALL Java_com_tttt_subtitler_TvLib_nLastErr(JNIEnv *env, jclass) {
+    return env->NewStringUTF(g_tvErr.c_str());
+}
+
+/** tokens/stress: [N] int64 · voice: واحد · speed/pitch_shift/pitch_range: عوام. الناتج: عينات الصوت 24kHz */
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nGen(JNIEnv *env, jclass, jlong h, jlongArray tokens, jlongArray stress, jint voice, jfloat speed, jfloat pitchShift, jfloat pitchRange) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    if (!c || !c->sess || !c->mem || !g_tvApi) { g_tvErr = "الجلسة مش مفتوحة"; return nullptr; }
+    jsize n = env->GetArrayLength(tokens);
+    if (n <= 0 || n > 4000) { g_tvErr = "طول الرموز غير صالح"; return nullptr; }
+    std::vector<int64_t> tok((size_t) n, 0), str((size_t) n, 0);
+    env->GetLongArrayRegion(tokens, 0, n, (jlong *) tok.data());
+    if (env->GetArrayLength(stress) == n) env->GetLongArrayRegion(stress, 0, n, (jlong *) str.data());
+    const int64_t dims[2] = {1, (int64_t) n};
+    const int64_t dimOne[1] = {1};
+    int64_t vi = (int64_t) voice;
+    float sp = speed, ps = pitchShift, pr = pitchRange;
+    OrtValue *vTok = nullptr, *vStr = nullptr, *vVoice = nullptr, *vSp = nullptr, *vPs = nullptr, *vPr = nullptr;
+    OrtStatus *st = nullptr;
+    size_t bytes = (size_t) n * sizeof(int64_t);
+    st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, tok.data(), bytes, dims, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vTok);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, str.data(), bytes, dims, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vStr);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &vi, sizeof(int64_t), dimOne, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vVoice);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &sp, sizeof(float), dimOne, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &vSp);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &ps, sizeof(float), dimOne, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &vPs);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &pr, sizeof(float), dimOne, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &vPr);
+    if (st) {
+        g_tvErr = "تجهيز مدخلات الموديل فشل: " + tvMsg(st);
+        g_tvApi->ReleaseStatus(st);
+        if (vTok) g_tvApi->ReleaseValue(vTok);
+        if (vStr) g_tvApi->ReleaseValue(vStr);
+        if (vVoice) g_tvApi->ReleaseValue(vVoice);
+        if (vSp) g_tvApi->ReleaseValue(vSp);
+        if (vPs) g_tvApi->ReleaseValue(vPs);
+        if (vPr) g_tvApi->ReleaseValue(vPr);
+        return nullptr;
+    }
+    const char *inNames[6] = {"tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"};
+    const OrtValue *ins[6] = {vTok, vStr, vVoice, vSp, vPs, vPr};
+    const char *outNames[1] = {"audio"};
+    OrtValue *out = nullptr;
+    st = g_tvApi->Run(c->sess, nullptr, inNames, ins, 6, outNames, 1, &out);
+    g_tvApi->ReleaseValue(vTok); g_tvApi->ReleaseValue(vStr); g_tvApi->ReleaseValue(vVoice);
+    g_tvApi->ReleaseValue(vSp); g_tvApi->ReleaseValue(vPs); g_tvApi->ReleaseValue(vPr);
+    if (st) { g_tvErr = "التوليد فشل: " + tvMsg(st); g_tvApi->ReleaseStatus(st); return nullptr; }
+    jfloatArray res = nullptr;
+    OrtTensorTypeAndShapeInfo *info = nullptr;
+    st = g_tvApi->GetTensorTypeAndShape(out, &info);
+    if (!st && info) {
+        size_t cnt = 0;
+        if (!g_tvApi->GetTensorShapeElementCount(info, &cnt)) {
+            void *raw = nullptr;
+            if (!g_tvApi->GetTensorMutableData(out, &raw) && raw && cnt > 0) {
+                res = env->NewFloatArray((jsize) cnt);
+                if (res) env->SetFloatArrayRegion(res, 0, (jsize) cnt, (const jfloat *) raw);
+            }
+        }
+        g_tvApi->ReleaseTensorTypeAndShapeInfo(info);
+    } else if (st) { g_tvErr = "قراءة ناتج الموديل فشلت: " + tvMsg(st); g_tvApi->ReleaseStatus(st); }
+    g_tvApi->ReleaseValue(out);
+    if (!res) g_tvErr = g_tvErr.empty() ? "الموديل رجّع صوت فاضي" : g_tvErr;
+    return res;
+}

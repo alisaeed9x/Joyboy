@@ -17,7 +17,7 @@ import java.io.File
 object PanicVault {
     private const val KEY_ON = "pv_on"
     private val FILES = listOf("trlib.json", "recent.json", "watch_stats.json", "dl_history.json", "netlog.json", "netledger.json", "web_videos.json", "br_history.json", "hist_backup.json")
-    private val DIRS = listOf("progress", "webthumbs", "logarc")
+    private val DIRS = listOf("progress", "webthumbs", "logarc", "dub")   // (v2155) dub = كاش صوت الدبلجة (مشتق من الفيديو)
     /** (v2116) + فولدرات تقدّم المحركات الجديدة (progress-*) */
     private fun dirsNow(ctx: Context): List<String> = DIRS + ProgressDirs.names(ctx).filter { it !in DIRS }
     private val DBS = listOf("clint_search_history.db", "clint_tabs.db")

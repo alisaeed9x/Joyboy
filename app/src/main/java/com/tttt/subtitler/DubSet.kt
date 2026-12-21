@@ -1,0 +1,143 @@
+package com.tttt.subtitler
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+
+/**
+ * (v2155) المالك الوحيد لإعدادات الدبلجة ومكتبة الشخصيات — خطة الدبلجة v1.1 القسم ٢ و١١.
+ *
+ * قواعد المشروع اللي بنمشي عليها هنا:
+ *  - مفتاح واحد = مالك واحد: كل مفاتيح dub_* بتتكتب وتتقرا من المكان ده بس (مفيش Cfg.put لدبلجة برّه الملف).
+ *  - قرار المزامنة: إعدادات الدبلجة ما بتتزامنش مع التلفزيون (التلفزيون مالوش دبلجة) وما بتدخلش البروفايل —
+ *    يعني مفيش إضافة في TrPure.syncDenyReason ولا في TrProfile، ومفيش مفتاح جديد بيتكتب من غير ما يتقرا.
+ *  - مكتبة الشخصيات بتتخزن بالهاش بس (مفيش رابط ولا اسم فيديو في الإعدادات) — الخصوصية والقسم ٤.
+ */
+object DubSet {
+    // ===== مفاتيح الإعدادات =====
+    private const val K_MODE = "dub_mode"          // online | offline
+    private const val K_TRANS = "dub_trans"        // معرّف محرك الترجمة (فاضي = المحرك الحالي)
+    private const val K_RETRANS = "dub_retrans"    // 0 = استخدم المترجم الموجود في الجمل، 1 = ترجم تاني بالمحرك المختار
+    private const val K_TASHK = "dub_tashkeel"     // cloud | none
+    private const val K_TTS = "dub_tts"            // tinyvoca | android
+    private const val K_SEP = "dub_sep"            // duck | model
+    private const val K_DUCK = "dub_duck"          // نسبة صوت الفيديو وقت الكلام (0–100)
+    private const val K_SYNC = "dub_sync"          // مرونة المزامنة (0–100): قد إيه نسمح بمد النافذة
+    private const val K_STYLE = "dub_style"        // فصحى | مصري
+    private const val K_SPK = "dub_spk"            // مكتبة الشخصيات (هاش الفيديو ← الأصوات)
+    private const val K_ON = "dub_on"              // آخر حالة للزرار (معلومة عرض بس)
+
+    const val MODE_ONLINE = "online"
+    const val MODE_OFFLINE = "offline"
+    const val TASHK_CLOUD = "cloud"
+    const val TASHK_NONE = "none"
+    const val TTS_TINY = "tinyvoca"
+    const val TTS_ANDROID = "android"
+    const val SEP_DUCK = "duck"
+    const val SEP_MODEL = "model"
+
+    // ===== قراءة =====
+    fun mode(): String = Cfg.str(K_MODE, MODE_ONLINE).ifBlank { MODE_ONLINE }
+    fun setMode(v: String) { Cfg.put(K_MODE, if (v == MODE_OFFLINE) MODE_OFFLINE else MODE_ONLINE) }
+
+    /** محرك الترجمة المختار: معرّف محرك مسجّل، وفاضي = المحرك الحالي (نفس اختيار الترجمة بتاع المستخدم) */
+    fun transId(): String = Cfg.str(K_TRANS, "")
+    fun setTransId(id: String) { Cfg.put(K_TRANS, id) }
+
+    /** هل نعيد ترجمة الجمل بالمحرك المختار حتى لو المشغّل عنده ترجمة جاهزة؟ (0 = نستخدم الموجود) */
+    fun retranslate(): Boolean = Cfg.str(K_RETRANS, "0") == "1"
+    fun setRetranslate(on: Boolean) { Cfg.put(K_RETRANS, if (on) "1" else "0") }
+
+    fun tashkeel(): String = Cfg.str(K_TASHK, TASHK_CLOUD).ifBlank { TASHK_CLOUD }
+    fun setTashkeel(v: String) { Cfg.put(K_TASHK, if (v == TASHK_NONE) TASHK_NONE else TASHK_CLOUD) }
+
+    fun tts(): String = Cfg.str(K_TTS, TTS_TINY).ifBlank { TTS_TINY }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID) TTS_ANDROID else TTS_TINY) }
+
+    fun sep(): String = Cfg.str(K_SEP, SEP_DUCK).ifBlank { SEP_DUCK }
+    fun setSep(v: String) { Cfg.put(K_SEP, if (v == SEP_MODEL) SEP_MODEL else SEP_DUCK) }
+
+    /** مستوى صوت الفيديو وقت الكلام (٪ من مستواه الأصلي). الافتراضي ١٥٪ زي النسخة الأولى. */
+    fun duckPct(): Int = Cfg.int(K_DUCK, 15).coerceIn(0, 90)
+    fun setDuckPct(v: Int) { Cfg.put(K_DUCK, v.coerceIn(0, 90).toString()) }
+
+    /** مرونة المزامنة: 0 = التزم بنافذة الجملة، 100 = اسمح بمد النافذة على الصمت المجاور */
+    fun syncFlex(): Int = Cfg.int(K_SYNC, 60).coerceIn(0, 100)
+    fun setSyncFlex(v: Int) { Cfg.put(K_SYNC, v.coerceIn(0, 100).toString()) }
+
+    fun style(): String = Cfg.str(K_STYLE, "فصحى").ifBlank { "فصحى" }
+    fun setStyle(v: String) { Cfg.put(K_STYLE, v.ifBlank { "فصحى" }) }
+
+    fun lastOn(): Boolean = Cfg.str(K_ON, "0") == "1"
+    fun setLastOn(on: Boolean) { Cfg.put(K_ON, if (on) "1" else "0") }
+
+    // ===== مكتبة الشخصيات =====
+    /** مفتاح ثابت للفيديو من غير تخزين رابطه/اسمه: أول ١٦ حرف من SHA-256 */
+    fun videoKey(raw: String): String {
+        if (raw.isBlank()) return "novideo"
+        return try {
+            val d = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+            d.joinToString("") { "%02x".format(it) }.take(16)
+        } catch (_: Throwable) { "novideo" }
+    }
+
+    /** الشخصيات المحفوظة للفيديو ده (نسخة نقدر نعدّلها) */
+    fun speakers(vk: String): MutableMap<String, DubSpeaker> {
+        val out = LinkedHashMap<String, DubSpeaker>()
+        try {
+            val all = JSONObject(Cfg.str(K_SPK, "{}"))
+            val arr = all.optJSONArray(vk) ?: return out
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val id = o.optString("id", "")
+                if (id.isBlank()) continue
+                out[id] = DubSpeaker(
+                    id = id,
+                    voiceId = o.optString("voiceId", "").ifBlank { null },
+                    voiceIndex = o.optInt("voiceIndex", -1),
+                    genderHint = o.optString("genderHint", "").ifBlank { null },
+                    pitch = o.optDouble("pitch", 0.0).toFloat(),
+                    rate = o.optDouble("rate", 1.0).toFloat(),
+                    pitchRange = o.optDouble("pitchRange", 1.0).toFloat(),
+                    confidence = o.optDouble("confidence", 0.0).toFloat()
+                )
+            }
+        } catch (_: Throwable) {}
+        return out
+    }
+
+    /** حفظ الشخصيات: بيمسح أي فيديو تاني لو المفتاح طويل — بس بيسيب آخر ٢٠ فيديو بس (مفيش نمو بلا حد) */
+    fun saveSpeakers(vk: String, list: Collection<DubSpeaker>) {
+        try {
+            val all = try { JSONObject(Cfg.str(K_SPK, "{}")) } catch (_: Throwable) { JSONObject() }
+            val arr = JSONArray()
+            for (s in list) {
+                arr.put(JSONObject().apply {
+                    put("id", s.id)
+                    put("voiceId", s.voiceId ?: "")
+                    put("voiceIndex", s.voiceIndex)
+                    put("genderHint", s.genderHint ?: "")
+                    put("pitch", s.pitch.toDouble())
+                    put("rate", s.rate.toDouble())
+                    put("pitchRange", s.pitchRange.toDouble())
+                    put("confidence", s.confidence.toDouble())
+                })
+            }
+            all.put(vk, arr)
+            // حد أقصى ٢٠ فيديو: الأقدم بيتشال
+            if (all.length() > 20) {
+                val keys = all.keys().asSequence().toList()
+                for (k in keys.take(all.length() - 20)) all.remove(k)
+            }
+            Cfg.put(K_SPK, all.toString())
+        } catch (e: Throwable) { LogStore.err("DubSet:saveSpeakers", e) }
+    }
+
+    /** وصف قصير لسطر الحالة في شيت الدبلجة */
+    fun summary(): String {
+        val ttsName = if (tts() == TTS_TINY) "Tiny-Voca" else "صوت الموبايل (احتياطي)"
+        val tk = if (tashkeel() == TASHK_CLOUD) "تشكيل سحابي" else "من غير تشكيل"
+        val tr = EngineRegistry.byId(transId())?.nameAr ?: EngineRegistry.current().nameAr
+        return ttsName + " · " + tk + " · " + tr
+    }
+}

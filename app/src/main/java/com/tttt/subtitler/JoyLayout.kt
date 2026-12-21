@@ -96,6 +96,7 @@ object JoyLayout {
         LItem("saved_sents", "📚", "الجمل المحفوظة", 1, "learn", "ready"),
         LItem("lyrics", "🎼", "كلمات الأغاني", 1, "learn", "unknown"),
         LItem("translate", "🌐", "ترجم (ابدأ / إيقاف مؤقت)", 2, "trrun", "ready"),
+        LItem("dub", "🎙", "دبلجة (تشغيل / إيقاف)", 2, "trrun", "ready"),
         LItem("tr_stop", "⏹", "وقف الترجمة", 1, "trrun", "ready"),
         LItem("cap_count", "🔊", "كبسولة النسبة وعدد الجمل", 3, "trrun", "ready"),
         LItem("cap_net", "📶", "كبسولة النت", 2, "trrun", "ready"),

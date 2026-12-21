@@ -1,0 +1,320 @@
+package com.tttt.subtitler
+
+import android.app.Activity
+import android.content.Context
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.io.File
+import java.io.FileOutputStream
+import java.io.RandomAccessFile
+import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * (v2155) جسر Tiny-Voca — دالة JNI صغيرة جوه نفس المكتبة الأصلية svbridge (مفيش مكتبة جديدة ومفيش Gradle).
+ * الموديل مش Piper/VITS زي جسر القراءة الصوتية القديم، فبيحتاج جلسة ONNX Runtime مباشرة: tokens/stress/voice/speed/pitch_shift/pitch_range.
+ * المكتبة المنزّلة libonnxruntime.so هي نفسها اللي بتنزّلها محركات التفريغ المحلي — مفيش تحميل زيادة.
+ * الاسم مرتبط بأسماء دوال C++ — مايتغيّرش.
+ */
+object TvLib {
+    @Volatile var loaded = false
+        private set
+    @Volatile private var tried = false
+
+    /** التحميل كسول ومأجّل: ممنوع يحصل وقت فتح التطبيق */
+    @Synchronized fun ensure(): Boolean {
+        if (!tried) { tried = true; try { System.loadLibrary("svbridge"); loaded = true } catch (_: Throwable) { loaded = false } }
+        return loaded
+    }
+
+    @JvmStatic external fun nLoad(libDir: String, model: String, threads: Int): Long
+    @JvmStatic external fun nFree(h: Long)
+    @JvmStatic external fun nRate(h: Long): Int
+    @JvmStatic external fun nGen(h: Long, tokens: LongArray, stress: LongArray, voice: Int, speed: Float, pitchShift: Float, pitchRange: Float): FloatArray?
+    @JvmStatic external fun nLastErr(): String
+}
+
+/** WAV صغير: كتابة PCM 16-bit وقراءة الترويسة (مدة/معدل) — من غير أي مكتبة */
+object Wav {
+    fun write(f: File, pcm: FloatArray, rate: Int, peakTarget: Float = 0.95f): Boolean {
+        if (pcm.isEmpty() || rate <= 0) return false
+        var peak = 0f
+        for (v in pcm) { val a = if (v < 0) -v else v; if (a > peak) peak = a }
+        val gain = if (peak > 0.0001f) peakTarget / peak else 1f
+        return try {
+            f.parentFile?.mkdirs()
+            FileOutputStream(f).use { o ->
+                val data = pcm.size * 2
+                fun le32(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF); o.write((v shr 16) and 0xFF); o.write((v shr 24) and 0xFF) }
+                fun le16(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF) }
+                o.write("RIFF".toByteArray()); le32(36 + data); o.write("WAVE".toByteArray())
+                o.write("fmt ".toByteArray()); le32(16); le16(1); le16(1); le32(rate); le32(rate * 2); le16(2); le16(16)
+                o.write("data".toByteArray()); le32(data)
+                val buf = ByteArray(4096); var n = 0
+                for (v in pcm) {
+                    val s = (v * gain * 32767f).toInt().coerceIn(-32768, 32767)
+                    buf[n++] = (s and 0xFF).toByte()
+                    buf[n++] = ((s shr 8) and 0xFF).toByte()
+                    if (n >= buf.size) { o.write(buf, 0, n); n = 0 }
+                }
+                if (n > 0) o.write(buf, 0, n)
+            }
+            true
+        } catch (e: Throwable) { LogStore.err("Wav:write", e); false }
+    }
+
+    /** (معدل العينات, القنوات, المدة بالمللي) — 0,0,0 لو الملف مش مفهوم */
+    fun info(f: File): Triple<Int, Int, Long> {
+        if (!f.isFile || f.length() < 44) return Triple(0, 0, 0L)
+        return try {
+            RandomAccessFile(f, "r").use { r ->
+                val hdr = ByteArray(12); r.readFully(hdr)
+                if (String(hdr, 0, 4) != "RIFF") return Triple(0, 0, 0L)
+                var rate = 0; var ch = 0; var bits = 16
+                var dataLen = 0L
+                var pos = 12L
+                val len = r.length()
+                while (pos + 8 <= len) {
+                    r.seek(pos)
+                    val id = ByteArray(4); r.readFully(id)
+                    val sz = r.readInt().let { ((it and 0xFF) shl 24) or ((it shr 8 and 0xFF) shl 16) or ((it shr 16 and 0xFF) shl 8) or (it ushr 24 and 0xFF) }
+                    val name = String(id)
+                    if (name == "fmt ") {
+                        val b = ByteArray(16); r.readFully(b)
+                        ch = ((b[2].toInt() and 0xFF) or ((b[3].toInt() and 0xFF) shl 8))
+                        rate = (b[4].toInt() and 0xFF) or ((b[5].toInt() and 0xFF) shl 8) or ((b[6].toInt() and 0xFF) shl 16) or ((b[7].toInt() and 0xFF) shl 24)
+                        bits = ((b[14].toInt() and 0xFF) or ((b[15].toInt() and 0xFF) shl 8))
+                    } else if (name == "data") {
+                        dataLen = if (sz > 0) sz.toLong() else (len - pos - 8)
+                        break
+                    }
+                    pos += 8 + sz + (sz and 1)
+                }
+                val bytesPerSec = (rate.toLong() * ch.coerceAtLeast(1) * (bits / 8).coerceAtLeast(1))
+                val ms = if (bytesPerSec > 0) dataLen * 1000L / bytesPerSec else 0L
+                Triple(rate, ch, ms)
+            }
+        } catch (_: Throwable) { Triple(0, 0, 0L) }
+    }
+}
+
+/**
+ * (v2155) موديل Tiny-Voca Arabic v2.1 في مركز الموديلات — بطاقة حقيقية بروابط وبصمات SHA-256.
+ * المصدر الرسمي: https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1 (Apache-2.0).
+ * البصمات دي محسوبة من الملفات نفسها المنشورة على المصدر (مش من الخطة).
+ */
+object DubModels {
+    const val LIBS_ID = "dub_tts_libs"
+    const val MODEL_ID = "dub_tts_tinyvoca"
+
+    private const val LIBS_URL = "https://github.com/alisaeed9x/Joyboy/releases/download/plugins-v1/"
+    private const val HF = "https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1/resolve/main/"
+    const val LICENSE = "Apache-2.0 (tiny-voca-arabic v2.1 / ONNX Runtime) — حر"
+
+    private const val SHA_MODEL = "5e4d26c9188345142080dd84f1382678e8ec066798bdf36607a42ad23ab2d1ca"
+    private const val SHA_MODEL_JSON = "e622c35c3a872633b6655da174fd20fc26572816f321678c3c379d9f8031a984"
+    private const val SHA_CONFIG = "22359e75b39a748363bc2ec6e06a3c59193239cb7683b76bcd80f0d56657f848"
+    private const val SHA_LICENSE = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+    private fun abi(): String = if (android.os.Process.is64Bit()) "arm64-v8a" else "armeabi-v7a"
+
+    @Volatile private var done = false
+
+    fun attach() {
+        if (done) return
+        done = true
+        try {
+            val abi = abi()
+            val secD = "دبلجة: صوت عربي على الجهاز (Tiny-Voca)"
+            ModelDl.register(listOf(
+                ModelDl.Entry(LIBS_ID, "🎙 دبلجة عربية (Tiny-Voca)", "⚙ مكتبة التشغيل ($abi)", if (abi == "arm64-v8a") 15 else 11,
+                    "مكتبة ONNX Runtime اللي بتشغّل موديل الصوت — نفس المكتبة اللي محركات التفريغ المحلي بتستخدمها", LICENSE, "dub-libs",
+                    listOf(ModelDl.Part(LIBS_URL + "libonnxruntime." + abi + ".so", "libonnxruntime.so", 10_000_000L)),
+                    45, 0xFF6D4C41.toInt(), "", false, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "runtime"),
+                ModelDl.Entry(MODEL_ID, "🎙 دبلجة عربية (Tiny-Voca)", "🎙 موديل Tiny-Voca Arabic v2.1", 22,
+                    "٨ أصوات عربية فصحى (٤ أنماط × ذكر/أنثى) — ٢٤ كيلوهرتز، بيشتغل على الجهاز من غير نت", LICENSE, "dub-tinyvoca",
+                    listOf(
+                        ModelDl.Part(HF + "onnx/model.onnx", "model.onnx", 21_000_000L, false, SHA_MODEL),
+                        ModelDl.Part(HF + "onnx/model.json", "model.json", 500L, false, SHA_MODEL_JSON),
+                        ModelDl.Part(HF + "config.json", "config.json", 300L, false, SHA_CONFIG),
+                        ModelDl.Part(HF + "LICENSE", "LICENSE", 5000L, false, SHA_LICENSE),
+                        // ملفات الواجهة العربية المصدرية — للتدقيق على الجهاز (الكود المشغّل نسخة Kotlin في DubArabic.kt)
+                        ModelDl.Part(HF + "code/arabic_frontend.py", "arabic_frontend.py", 8000L),
+                        ModelDl.Part(HF + "code/text.py", "text.py", 3000L),
+                        ModelDl.Part(HF + "code/numbers.py", "numbers.py", 1500L)
+                    ),
+                    45, 0xFF6D4C41.toInt(), "", true, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")
+            ))
+        } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
+    }
+
+    fun libsDir(): File? = ModelDl.byId(LIBS_ID)?.let { ModelDl.ready(it) }
+    fun modelDir(): File? = ModelDl.byId(MODEL_ID)?.let { ModelDl.ready(it) }
+
+    /** ملفات الموديل جاهزة ومتحققة؟ (البصمة بتتحقق وقت التنزيل في ModelDl) */
+    fun ready(): Boolean = libsDir() != null && modelDir() != null
+
+    fun whyNot(): String = when {
+        !TvLib.ensure() -> "جسر الصوت مش متاح على الجهاز"
+        libsDir() == null -> "مكتبة التشغيل مش متنزّلة — من «المزيد ← مركز الموديلات»"
+        modelDir() == null -> "موديل Tiny-Voca مش متنزّل — من «المزيد ← مركز الموديلات»"
+        else -> ""
+    }
+}
+
+/**
+ * (v2155) محرك الصوت الأساسي المعتمد: Tiny-Voca Arabic v2.1 على الجهاز.
+ * القسم ٣.٤ من الخطة: قرار ثابت لكل شخصية (voiceIndex) + سرعة/طبقة محفوظة، والمدخلات tokens/stress.
+ * المحرك مش بديل ولا احتياطي — ده المحرك الأساسي؛ Android TTS بيتفتح بس لو ملفاته مش موجودة (وبإعلان واضح).
+ */
+class TinyVocaTts : DubTtsPlugin {
+    override val id = "tinyvoca"
+    override val label = "Tiny-Voca عربي (على الجهاز)"
+    override val caps = DubCaps(languages = listOf("ar"), offline = true, streaming = false, overlap = true, ramMb = 120)
+
+    @Volatile private var h = 0L
+    @Volatile private var rate = 24000
+    @Volatile override var lastError = ""
+        private set
+
+    override fun ready(): Boolean = DubModels.ready()
+
+    override fun whyNot(): String = DubModels.whyNot()
+
+    override fun open(): Boolean {
+        if (h != 0L) return true
+        val libs = DubModels.libsDir() ?: run { lastError = DubModels.whyNot(); return false }
+        val md = DubModels.modelDir() ?: run { lastError = DubModels.whyNot(); return false }
+        val model = File(md, "model.onnx")
+        if (!model.isFile) { lastError = "ملف الموديل مش موجود"; return false }
+        if (!TvLib.ensure()) { lastError = "جسر الصوت (svbridge) مش اتحمّل على الجهاز"; return false }
+        val t0 = System.currentTimeMillis()
+        val hh = try { TvLib.nLoad(libs.absolutePath, model.absolutePath, 2) } catch (e: Throwable) { LogStore.err("TinyVoca:load", e); 0L }
+        if (hh == 0L) {
+            val err = try { TvLib.nLastErr() } catch (_: Throwable) { "" }
+            lastError = if (err.isBlank()) "تحميل الموديل فشل" else err.take(240)
+            LogStore.add("🎙 دبلجة: ✗ Tiny-Voca مش اتحمّل — " + lastError)
+            return false
+        }
+        h = hh
+        rate = try { TvLib.nRate(hh).let { if (it > 0) it else 24000 } } catch (_: Throwable) { 24000 }
+        LogStore.add("🎙 دبلجة: Tiny-Voca جاهز (" + rate + " هرتز · " + (System.currentTimeMillis() - t0) + "م.ث)")
+        return true
+    }
+
+    override fun close() {
+        val x = h; h = 0L
+        if (x != 0L) try { TvLib.nFree(x) } catch (_: Throwable) {}
+    }
+
+    override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
+        lastError = ""
+        val clean = text.trim()
+        if (clean.isEmpty()) { lastError = "نص فاضي"; return null }
+        val ph = DubArabic.phonemize(clean) ?: run { lastError = "مفيش حاجة تتنطق في الجملة"; return null }
+        if (ph.size > DubArabic.MAX_TOKENS) { lastError = "الجملة أطول من حد الموديل (" + ph.size + " رمز)"; return null }
+        if (!open()) return null
+        val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
+        val t0 = System.currentTimeMillis()
+        val pcm = try {
+            TvLib.nGen(h, ph.ids, ph.stress, vi, speed.coerceIn(0.6f, 1.6f), sp.pitch, sp.pitchRange.coerceIn(0.5f, 1.6f))
+        } catch (e: Throwable) { LogStore.err("TinyVoca:gen", e); null }
+        if (pcm == null || pcm.isEmpty()) {
+            lastError = try { TvLib.nLastErr() } catch (_: Throwable) { "" }.ifBlank { "التوليد رجّع صوت فاضي" }
+            LogStore.add("🎙 دبلجة: ✗ توليد فشل — " + lastError.take(160))
+            return null
+        }
+        if (!Wav.write(out, pcm, rate)) { lastError = "كتابة ملف الصوت فشلت"; return null }
+        val ms = pcm.size * 1000L / rate
+        LogStore.add("🎙 دبلجة: جملة صوت " + (ms / 1000.0).toString().take(4) + "ث · صوت " + vi + " · " + (System.currentTimeMillis() - t0) + "م.ث")
+        return DubAsset("", out.absolutePath, ms, rate, sp.id, "tinyvoca", "tiny-voca-arabic-v2.1")
+    }
+}
+
+/**
+ * (v2155) احتياطي معلن: صوت أندرويد العربي. مش المحرك الأساسي ومش بديل صامت —
+ * بيتفتح بس لو ملفات Tiny-Voca مش متنزّلة، والتطبيق بيقول كده في اللوج وفي سطر الحالة (القسم ٣.١.٦).
+ */
+class AndroidTts(private val act: Activity) : DubTtsPlugin {
+    override val id = "android"
+    override val label = "صوت الموبايل العربي (احتياطي)"
+    override val caps = DubCaps(languages = listOf("ar"), offline = true, streaming = false, overlap = true, ramMb = 40)
+
+    private var tts: TextToSpeech? = null
+    @Volatile private var ok = false
+    @Volatile override var lastError = ""
+        private set
+    private val n = AtomicInteger(0)
+
+    override fun ready(): Boolean = true
+    override fun whyNot(): String = ""
+
+    override fun open(): Boolean {
+        if (tts != null && ok) return true
+        val latch = CountDownLatch(1)
+        try {
+            val made = TextToSpeech(act.applicationContext) { _ -> latch.countDown() }
+            tts = made
+            latch.await(12, TimeUnit.SECONDS)
+            // اللغة بتتظبط بعد ما التهيئة تخلص (الاستدعاء جاي من خيط تاني، فالاعتماد على ترتيب الكولباك مش أمان)
+            val lang = try { made.setLanguage(Locale("ar")) } catch (_: Throwable) { TextToSpeech.LANG_NOT_SUPPORTED }
+            ok = lang >= TextToSpeech.LANG_AVAILABLE
+        } catch (e: Throwable) { LogStore.err("AndroidTts:open", e) }
+        if (!ok) {
+            lastError = "مفيش صوت عربي على الموبايل — نزّله من إعدادات «تحويل النص لكلام»"
+            return false
+        }
+        try {
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) {}
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String?) {}
+            })
+        } catch (_: Throwable) {}
+        return true
+    }
+
+    override fun close() { try { tts?.shutdown() } catch (_: Throwable) {}; tts = null; ok = false }
+
+    override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
+        lastError = ""
+        if (text.isBlank()) { lastError = "نص فاضي"; return null }
+        if (!open()) return null
+        val t = tts ?: run { lastError = "محرك الصوت مش جاهز"; return null }
+        return try {
+            out.parentFile?.mkdirs()
+            try { if (out.exists()) out.delete() } catch (_: Throwable) {}
+            val id = "dub" + n.incrementAndGet()
+            val latch = CountDownLatch(1)
+            val err = arrayOfNulls<String>(1)
+            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(uid: String?) {}
+                override fun onDone(uid: String?) { latch.countDown() }
+                @Deprecated("Deprecated in Java")
+                override fun onError(uid: String?) { err[0] = "خطأ في النطق"; latch.countDown() }
+                override fun onError(uid: String?, errorCode: Int) { err[0] = "خطأ " + errorCode; latch.countDown() }
+            })
+            // طبقة مختلفة لكل شخصية عشان الأصوات تفضل متمايزة في الوضع الاحتياطي
+            val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
+            t.setPitch((0.82f + (vi % 4) * 0.12f).coerceIn(0.6f, 1.6f))
+            t.setSpeechRate(speed.coerceIn(0.6f, 1.6f))
+            val params = Bundle()
+            params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f)
+            val r = t.synthesizeToFile(text, params, out, id)
+            if (r != TextToSpeech.SUCCESS) { lastError = "الموبايل رفض تحويل النص لملف (code=" + r + ")"; return null }
+            latch.await(25, TimeUnit.SECONDS)
+            if (err[0] != null) { lastError = err[0] ?: ""; return null }
+            val (rate, _ch, ms) = Wav.info(out)
+            if (rate <= 0 || ms <= 0) { lastError = "ملف الصوت الاحتياطي مش مفهوم"; return null }
+            DubAsset("", out.absolutePath, ms, rate, sp.id, "android", "")
+        } catch (e: Throwable) {
+            lastError = (e.message ?: e.javaClass.simpleName).take(120)
+            LogStore.err("AndroidTts:synth", e)
+            null
+        }
+    }
+}

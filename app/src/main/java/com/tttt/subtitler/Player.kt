@@ -3189,13 +3189,15 @@ open class PlayerActivity : Activity(), Host {
         val trGreen = 0xFF1DB954.toInt()
         val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b("▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         dubber?.release()
-        dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() })
+        dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { uri?.toString() ?: url ?: intent.getStringExtra("ytid") ?: "" })
         val dubB = b("🎙 دبلج", 0xFF363636.toInt()) { }
         dubB.setOnClickListener {
             val started = dubber?.toggle() == true
             dubB.text = if (started) "⏹ دبلجة" else "🎙 دبلج"
             if (started && !hasSubsNow()) say("الدبلجة مستنية الترجمة — دوس «ترجم»")
         }
+        // (v2155) ضغطة مطوّلة = إعدادات الدبلجة (الصوت/الترجمة/التشكيل/الشخصيات/خفض الصوت)
+        dubB.setOnLongClickListener { dubber?.openSettings(); true }
         for ((_, tv) in trSet) { tv.setOnClickListener { trLaneSheet(tv) } }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
         var gearRef: TextView? = null
