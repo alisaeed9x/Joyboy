@@ -131,10 +131,64 @@ object NvTrActions {
         }
     }
 
-    fun run(id: String, a: Activity, src: String, title: String, vid: () -> String, subs: () -> List<Sub>): Boolean {
+    // (v2149) أزرار المحرك: شغّالة على محرك الخلفية بتاع الفيديو
+    private val ENGINE_IDS = setOf("batches", "gaps", "save_ver", "compare")
+
+    private fun batches(a: Activity, e: EngineBackend) {
+        val l = e.batches()
+        if (l.isEmpty()) { say(a, "الباتشات لسه ما اتحسبتش"); return }
+        pick(a, "🧱 الباتشات — دوس على واحد تعيد ترجمته", l.map { it.mark + "  " + (it.idx + 1) + " · " + PlayerLogic.clock((it.start * 1000).toLong()) + " ← " + PlayerLogic.clock((it.end * 1000).toLong()) + " · " + it.count + " جملة" }) { i ->
+            AlertDialog.Builder(a).setMessage("تعيد ترجمة الباتش " + (l[i].idx + 1) + "؟")
+                .setPositiveButton("أعد") { _, _ -> e.redoOnly(l[i].idx, true); say(a, "🔁 الباتش هيتعاد") }.setNegativeButton("إلغاء", null).show()
+        }
+    }
+
+    private fun compare(a: Activity, e: EngineBackend) {
+        val vs = e.versions.toList()
+        if (vs.isEmpty()) { say(a, "احفظ نسخة الأول من «💾»"); return }
+        val names = listOf("الحالية") + vs.map { "🗂 " + it.name }
+        val all = listOf(e.subs.toList()) + vs.map { it.subs }
+        pick(a, "⚖️ النسخة الأولى", names) { x ->
+            pick(a, "⚖️ النسخة التانية", names) { y ->
+                val other = all[y]
+                // نفس قاعدة المشغّل الأساسي: الجملة اللي بدايتها في حدود ثانية هي نفسها
+                val diff = all[x].mapNotNull { s -> val o = other.firstOrNull { Math.abs(it.start - s.start) <= 1.0 }; if (o == null || o.translated.trim() != s.translated.trim()) s to (o?.translated ?: "—") else null }
+                if (diff.isEmpty()) say(a, "مفيش فروق في جمل النسخة الأولى")
+                else pick(a, "⚖️ " + diff.size + " فرق", diff.map { (s, o) -> PlayerLogic.clock((s.start * 1000).toLong()) + "  " + s.translated + "\n→ " + o }) { i -> seek((diff[i].first.start * 1000).toLong()) }
+            }
+        }
+    }
+
+    private fun preset(a: Activity) {
+        val l = TrPresets.all.filter { it.id != TrPresets.HARD_ID }
+        val last = Cfg.str("preset_last", "")
+        pick(a, "🧰 بريست الترجمة", l.map { (if (it.id == last) "✓ " else "") + it.icon + " " + it.name }) { i ->
+            TrPresets.apply(l[i]); say(a, l[i].name + " — هيتطبّق مع بداية الترجمة الجاية")
+        }
+    }
+
+    fun run(id: String, a: Activity, src: String, title: String, vid: () -> String, eng: () -> EngineBackend?, subs: () -> List<Sub>): Boolean {
         val app = a.applicationContext
         val off = if (id in setOf("mark_here", "copy_sent", "share_sent", "save_sent", "loop_sent", "slow_sent", "ab_save")) offset(vid()) else 0L
         fun now(): Sub? = lineAt(subs(), pos() - off)
+        if (id in ENGINE_IDS) {
+            val e = eng()
+            if (e == null) { say(a, "دوس «ترجم» الأول — الزرار ده بيشتغل مع المحرك"); return true }
+            when (id) {
+                "batches" -> batches(a, e)
+                "gaps" -> {
+                    val n = e.failedCount()
+                    if (n == 0 && !e.paused) say(a, "🕳 مفيش مقاطع فاشلة دلوقتي")
+                    else { e.retryFailed(); e.paused = false; say(a, "🕳 بحاول في المقاطع الفاشلة (" + n + ")") }
+                }
+                "save_ver" -> {
+                    if (e.subs.isEmpty()) say(a, "مفيش جمل تتحفظ")
+                    else { e.saveVersion("يدوي " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())); e.saveNow(); say(a, "💾 النسخة اتحفظت") }
+                }
+                "compare" -> compare(a, e)
+            }
+            return true
+        }
         when (id) {
             "mark_here" -> {
                 val ms = pos()
@@ -233,6 +287,17 @@ object NvTrActions {
                 val on = Cfg.str("songskip", "0") != "1"
                 Cfg.put("songskip", if (on) "1" else "0")
                 say(a, if (on) "🎶 تخطّي الأغاني شغّال (للترجمة المعلّمة الأغاني)" else "🎶 تخطّي الأغاني متوقف")
+            }
+            "preset" -> preset(a)
+            "chars" -> {
+                val l = eng()?.charactersNow() ?: ProgressDirs.find(app, vid())?.let { f -> Store(f.parentFile ?: java.io.File(app.filesDir, "progress"), Store.keyFor(vid())).load()?.chars } ?: emptyList()
+                if (l.isEmpty()) say(a, "لسه مفيش شخصيات متحددة للفيديو ده")
+                else pick(a, "🎭 الشخصيات", l.map { it.name + " — " + it.gender + " · " + it.role }) { }
+            }
+            "orig_srt" -> {
+                val l = subs()
+                if (l.none { it.original.isNotBlank() }) say(a, "مفيش نص أصلي محفوظ")
+                else clip(a, PlayerLogic.toSrtOriginal(l, offset(vid())))
             }
             else -> return false
         }
