@@ -16,6 +16,24 @@ import android.widget.TextView
 
 /** (v1543) شاشة كراش مستقلة وخفيفة جدًا (من غير أي مكتبات التطبيق): بتتفتح بعد موتة قبل الواجهة — السبب كنص قابل للتحديد + نسخ + مشاركة + زرار يفتح التطبيق. ما اتجرّبش على جهاز. */
 class CrashAct : Activity() {
+    private val autoH = android.os.Handler(android.os.Looper.getMainLooper())
+    private var opened = false
+    private val autoOpen = Runnable { openApp() }
+    /** (v2152) بيفتح التطبيق؛ نسخة التتبّع بتتحفظ في last_crash_seen.txt عشان الشاشة ما تتكررش */
+    private fun openApp() {
+        if (opened) return
+        opened = true
+        try { autoH.removeCallbacks(autoOpen) } catch (_: Throwable) {}
+        val f = java.io.File(filesDir, "last_crash.txt")
+        try { if (f.exists()) f.copyTo(java.io.File(filesDir, "last_crash_seen.txt"), true) } catch (_: Throwable) {}
+        try { f.delete() } catch (_: Throwable) {}
+        try { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) } catch (_: Throwable) {}
+        finish()
+    }
+    /** (v2152) أي لمسة أو ضغطة زرار ريموت بتوقّف العدّاد: لو ما لمستش حاجة 10 ثواني يفتح التطبيق لوحده */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean { try { autoH.removeCallbacks(autoOpen) } catch (_: Throwable) {}; return super.dispatchTouchEvent(ev) }
+    override fun dispatchKeyEvent(ev: android.view.KeyEvent): Boolean { try { autoH.removeCallbacks(autoOpen) } catch (_: Throwable) {}; return super.dispatchKeyEvent(ev) }
+    override fun onDestroy() { try { autoH.removeCallbacks(autoOpen) } catch (_: Throwable) {}; super.onDestroy() }
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         val f = java.io.File(filesDir, "last_crash.txt")
@@ -30,10 +48,11 @@ class CrashAct : Activity() {
         fun btn(t: String, fn: () -> Unit) = Button(this).apply { text = t; setOnClickListener { try { fn() } catch (_: Throwable) {} } }
         row.addView(btn("📋 نسخ") { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("crash", txt)) })
         row.addView(btn("📤 مشاركة") { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, txt) }, "ابعت اللوج")) })
-        row.addView(btn("▶ فتح التطبيق") { try { f.delete() } catch (_: Throwable) {}; try { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) } catch (_: Throwable) {}; finish() })
+        row.addView(btn("▶ فتح التطبيق") { openApp() })
         root.addView(title, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 24 })
         root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16 })
         root.addView(ScrollView(this).apply { addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        try { autoH.postDelayed(autoOpen, 10000L) } catch (_: Throwable) {}
     }
 }

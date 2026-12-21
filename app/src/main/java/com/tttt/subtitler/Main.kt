@@ -744,7 +744,7 @@ class MainActivity : Activity() {
         lib.onRenameFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.renameFolder(f) }
         lib.onDeleteFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.deleteFolder(f) }
         lib.onDetails = { v -> if (!tvItem(v)) ops.details(v, Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).firstOrNull { it.id == v.videoId }) }
-        val qui = QueueUi(this, ui, th); queueUi = qui; qui0 = qui; settingsDlg0 = settingsDlg; settingsShow = { t -> for (s2 in sectsAll()) try { s2.reload() } catch (_: Throwable) {}; settingsDlg.setFilter(null); if (fromPlayer) settingsDlg.show(t) else { showTabFn(7); settingsDlg.showEmbedded(t) } }
+        val qui = QueueUi(this, ui, th); queueUi = qui; qui0 = qui; settingsDlg0 = settingsDlg; settingsShow = { t -> try { for (s2 in sectsAll()) try { s2.reload() } catch (_: Throwable) {}; settingsDlg.setFilter(null); if (fromPlayer) settingsDlg.show(t) else { showTabFn(7); settingsDlg.showEmbedded(t) } } catch (e: Throwable) { LogStore.err("Main:settingsShow", e) } }
         // (v820) إعدادات الصفحة: نفس صفحة الإعدادات بس مفلترة على أقسام الصفحة (PageSettings) — الشاملة بتفضل زي ما هي (settingsShow بتشيل الفلتر)
         pageSettingsShow = { pg -> if (!fromPlayer) { settingsDlg.setFilter(PageSettings.sections(pg), PageSettings.title(pg)); showTabFn(7); settingsDlg.showEmbedded(null) } }
         settingsBack = { settingsDlg.back() }
