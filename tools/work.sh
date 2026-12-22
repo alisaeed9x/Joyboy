@@ -11,13 +11,31 @@ empty_note() { mkdir -p docs; printf '# الشغل الحالي\nالحالة: �
 save() {
   [ "$(git branch --show-current)" = work ] || die "لازم تكون على فرع work"
   git add -A || die "add فشل"
+  if git diff --cached -U0 | grep -qE '^\+.*(github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,})'; then
+    git reset -q; die "فيه توكن مكتوب في ملف! شيله وبعدين اعمل save (مفيش حاجة اترفعت)"
+  fi
   git diff --cached --quiet || "${G[@]}" commit -qm "work: $1 [skip ci]" || die "commit فشل"
   "${G[@]}" push -q origin work || die "الرفع فشل — صلّحه قبل ما تكمّل"
 }
 sync_main() {
   "${G[@]}" fetch -q origin || die "fetch فشل"
   local opt=(); idle && opt=(-X theirs)   # مفيش شغل مفتوح: نسخة main هي الصح
-  "${G[@]}" merge -q --no-edit "${opt[@]}" origin/main || die "تعارض مع main: حلّه، وبعدين: bash tools/work.sh save 'دمج main'"
+  git log --format=%s HEAD..origin/main | grep -q '^rollback to' && ! idle && echo "⚠️ علي عمل Rollback على main والمهمة لسه مفتوحة: اسأله قبل ما ترجّع أي كود اترفع قبل كده."
+  if ! "${G[@]}" merge -q --no-edit "${opt[@]}" origin/main; then
+    # ملفات CHANGES: نسخة main هي الصح (الـworkflow بيزوّد عليها)
+    git diff --name-only --diff-filter=U | grep -E '^CHANGES_v[0-9]+\.md$' | while read -r f; do git checkout -q --theirs -- "$f" && git add -- "$f"; done
+    [ -z "$(git diff --name-only --diff-filter=U)" ] && "${G[@]}" commit -q --no-edit || die "تعارض مع main: حلّه، وبعدين: bash tools/work.sh save 'دمج main'"
+  fi
+}
+patch_no() { grep -m1 -oE '^آخر patch: v[0-9]+' docs/WORK.md 2>/dev/null | grep -oE '[0-9]+'; }
+applied() { [ -n "$(git log origin/main --format=%h -E --grep="^v[0-9]+: apply patch.* patch-v$1\.zip" -1)" ]; }
+# مفيش مهمة مفتوحة والـpatch الأخير اتطبّق: work يبقى نسخة من main (عشان Rollback مايترجعش فيه)
+mirror_main() {
+  local n; n=$(patch_no)
+  [ -n "$n" ] && idle && applied "$n" || return 0
+  local keep; keep=$(cat docs/WORK.md)
+  git rm -rq . && git checkout origin/main -- . || die "مزامنة main فشلت"
+  mkdir -p docs; printf '%s\n' "$keep" > docs/WORK.md
 }
 # الفحوصات: بنمنع الأخطاء الجديدة بس (main نفسه فيه أخطاء قديمة)
 errs() { ( cd "$1" && for f in check_feature_wiring check_panic_traces; do [ -f dev-tests/$f.sh ] && bash dev-tests/$f.sh 2>&1; done ) | grep -E '❌|^[[:space:]]+-' | LC_ALL=C sort -u; }
@@ -30,10 +48,10 @@ gates() {
 $new"
 }
 last_patch() {
-  local n; n=$(grep -m1 -oE '^آخر patch: v[0-9]+' docs/WORK.md 2>/dev/null | grep -oE '[0-9]+')
-  [ -n "$n" ] || return 0
-  if git cat-file -e "origin/main:CHANGES_v$n.md" 2>/dev/null; then echo "ℹ️ v$n اتطبّق على main. نجاح البيلد ما اتأكدش: لو علي قال وقع، صلّحه."
-  else echo "⚠️ v$n اترفع ولسه ما اتطبّقش على main — قول لعلي يبص على Actions."; fi
+  local n; n=$(patch_no); [ -n "$n" ] || return 0
+  if ! applied "$n"; then echo "⚠️ v$n اترفع ولسه ما اتطبّقش على main — قول لعلي يبص على Actions."
+  elif git cat-file -e "origin/main:CHANGES_v$n.md" 2>/dev/null; then echo "ℹ️ v$n اتطبّق على main. نجاح البيلد ما اتأكدش: لو علي قال وقع، صلّحه."
+  else echo "↩️ v$n اترجع (Rollback). ماترجّعش كوده غير لو علي طلب."; fi
 }
 case "$1" in
   start)
@@ -43,6 +61,7 @@ case "$1" in
     if git rev-parse -q --verify origin/work >/dev/null; then git checkout -q -B work origin/work
     else git checkout -q -B work origin/main; fi || die "checkout فشل"
     sync_main
+    mirror_main
     [ -f docs/WORK.md ] || empty_note
     save "بداية جلسة"; cat docs/WORK.md; last_patch ;;
   save) save "${2:-تعديل}"; echo "اترفع ✔" ;;
