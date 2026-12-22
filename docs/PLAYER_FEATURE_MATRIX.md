@@ -608,3 +608,6 @@
 | `ytSilentRetryOnce` | 4 · PlaybackFactory |
 | `ytTryDock` | 4 · PlaybackFactory |
 | `ytVideoTrackOn` | 4 · PlaybackFactory |
+| `compactPanel` | Classic-only (يتصنّف في مرحلته) |
+| `dubArmed` | Classic-only (يتصنّف في مرحلته) |
+| `dubToggle` | Classic-only (يتصنّف في مرحلته) |
