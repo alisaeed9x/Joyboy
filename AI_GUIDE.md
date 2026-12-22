@@ -15,6 +15,14 @@
 4. اقرا السطور المطلوبة بس (`sed -n '120,180p' file`). **ممنوع** تعرض `STATUS.txt` أو `MAP.md` أو `SYMBOLS.txt` أو قايمة `CHANGES_*` كاملين.
 5. مع كل patch حدّث `docs/OPEN.md`. `MAP/SYMBOLS/STATE/FUNC_LOG` بيتحدّثوا لوحدهم — ماتبعتهمش في الـpatch.
 
+## 🔴 التسجيل اللايف (إلزامي — الليميت ممكن يخلص في أي لحظة)
+1. `git clone --depth 1 -b work <repo>`. لو الفرع مش موجود: اسحب main واعمل `git checkout -b work`.
+2. لو فيه `docs/LIVE.md`: `tail -n 60 docs/LIVE.md` وكمّل من آخر خطوة. ماتعيدش اللي اتعمل.
+3. أول سطر: `GH_TOKEN=... bash tools/live.sh note "طلب علي: <بالنص>"`.
+4. **كل** أمر فحص أو تعديل: `GH_TOKEN=... bash tools/live.sh run "بعمل إيه" 'الأمر'`.
+5. نتيجة بحث الويب أو أي استنتاج: `tools/live.sh note "..."` فورًا.
+6. لما المهمة تخلص: ارفع patch على main (من غير `docs/LIVE.md`)، وبعدين امسح فرع work.
+
 ## خريطة المشروع
 - `app/src/main/java/com/tttt/subtitler/` — كود التطبيق كله (حوالي 370 ملف). الأسماء بتدل على الوظيفة (`Browser.kt` المتصفح، `Downloader.kt` التحميل، `Engine.kt` الترجمة، `Care*.kt` الصيانة، وهكذا).
 - `app/src/main/assets/` و`res/` — أصول وموارد.
