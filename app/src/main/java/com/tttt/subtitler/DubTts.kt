@@ -400,7 +400,7 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
         private set
     private val cool = HashMap<String, Long>()
 
-    private fun keys(): List<String> = try { EngineRegistry.byId("gemini")?.llm?.keys().orEmpty().filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
+    private fun keys(): List<String> = try { EngineRegistry.ALL.flatMap { it.dubSpeechKeys() }.filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
     override fun ready(): Boolean = keys().isNotEmpty()
     override fun whyNot(): String = if (ready()) "" else "مفيش مفتاح جيميناي"
     override fun open(): Boolean { if (!ready()) { lastError = whyNot(); return false }; return true }

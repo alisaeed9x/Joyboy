@@ -169,6 +169,8 @@ interface EnginePlug {
     val defaultKeyMode: Int get() = 0
     /** مكالمات الميزات الجانبية (null = المحرك مالوش دعم نصي → الميزة بتقول كده بدل ما تروح لمحرك تاني، R6) */
     val llm: EngineLlm? get() = null
+    /** (v2173) مفاتيح صوت الدبلجة السحابي — المحرك اللي بيقدّم الصوت بس هو اللي بيرجّعها */
+    fun dubSpeechKeys(): List<String> = emptyList()
     /** (v1519) W2: كتالوج برومبتات المحرك لشاشة البرومبتات (فاضي = المحرك مالوش برومبتات قابلة للتعديل) */
     fun promptLangs(): List<String> = emptyList()
     fun promptStyles(): List<String> = emptyList()

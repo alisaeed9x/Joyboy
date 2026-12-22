@@ -13,6 +13,7 @@ object GemPlug : EnginePlug {
     override val modeTxOnly = "ai_only"
     override val caps = EngineCaps(dialect = true, tone = true, visual = true, translates = true, transcribeOnly = true, balanced = true, fileTranslate = true, audioIn = true, imageIn = true, search = true, json = true, audioTools = true)
     override val llm: EngineLlm = GemLlm
+    override fun dubSpeechKeys(): List<String> = GemLlm.keys()
     override fun promptLangs() = EngGemCatalog.langs   // (v1519) W2: كتالوج البرومبتات من ملف المحرك
     override fun promptStyles() = EngGemCatalog.styles
     override fun promptTemplates(readAsset: (String) -> String, lang: String, style: String) = EngGemCatalog.templates(readAsset, lang, style)
