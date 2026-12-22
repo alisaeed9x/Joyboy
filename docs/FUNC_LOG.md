@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2180
+- `JoyApp.kt` — عدّل: onCreate
+- `Main.kt` — عدّل: syncNav
+- `MtYt.kt` — عدّل: build, video
+- `MusicService.kt` — عدّل: onEnded, play, resume, run, seekTo
+- `MusicUi.kt` — أضاف: collapseFull
+- `Sniffer.kt` — عدّل: fetchPick
+
 ## v2179
 - `DubUi.kt` — عدّل: open
 - `Dubber.kt` — أضاف: changeEngine, speakable | عدّل: runPipeline, speakTo, start

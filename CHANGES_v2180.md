@@ -13,3 +13,17 @@
 <details><summary>التفاصيل التقنية</summary>
 MtYt.build/video، Sniffer.fetchPick، JoyApp (ytq_fix2180)، MusicEngine (stallTick/onEnded)، MusicUi.collapseFull، Main.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2180.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MtYt.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Sniffer.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2179-run622` (للرجوع: Actions ← Rollback)
