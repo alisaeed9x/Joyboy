@@ -37,7 +37,9 @@ last_patch() {
 }
 case "$1" in
   start)
-    "${G[@]}" fetch -q origin || die "fetch فشل"
+    # حتى لو الـclone كان --depth 1: هات كل الفروع والتاريخ، وإلا فرع work مايتشافش
+    [ "$(git rev-parse --is-shallow-repository)" = true ] && { "${G[@]}" fetch -q --unshallow --filter=blob:none origin || die "fetch التاريخ فشل"; }
+    "${G[@]}" fetch -q origin '+refs/heads/*:refs/remotes/origin/*' || die "fetch فشل"
     if git rev-parse -q --verify origin/work >/dev/null; then git checkout -q -B work origin/work
     else git checkout -q -B work origin/main; fi || die "checkout فشل"
     sync_main
