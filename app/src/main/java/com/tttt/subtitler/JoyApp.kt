@@ -87,7 +87,7 @@ class JoyApp : Application() {
                     try { SentenceTrace.wipeAll() } catch (_: Throwable) {}
                     try { LogArchive.deleteSince(app, since) } catch (e: Throwable) { LogStore.err("panic:logs", e) }   // (v2059) سجل اللوجات (تشغيلات الفيديوهات) بتاع الجلسة دي
                     try { DubDiar.wipeSince(app, since) } catch (e: Throwable) { LogStore.err("panic:dub", e) }   // (v2172) صوت الدبلجة + عيّنات المتكلمين
-                    try { PanicVault.sweep(app) } catch (e: Throwable) { LogStore.err("panic:sweep", e) }   // (v2105) لوجات وكاشات مشتقة من الفيديوهات بتتمسح بالكامل
+                    try { PanicVault.sweep(app, since) } catch (e: Throwable) { LogStore.err("panic:sweep", e) }   // (v2105) لوجات وكاشات مشتقة من الفيديوهات بتتمسح بالكامل
                     try { Thread.sleep(1500L); TrLib.wipeSince(app, since); VidStats.wipeSince(app, since); DlHistory.wipeSince(app, since); NetLog.redactSince(since); PlayTarget.wipeWatchHistorySince(app, since); NetLedger.redactSince(since); LogArchive.deleteSince(app, since); HistBackup.force(app) } catch (e: Throwable) { LogStore.err("panic:backup", e) }   // تشغيلة المشغّل المقفول بتتحفظ متأخر   // (v2059) تشغيلة المشغّل المقفول بتتحفظ متأخر؛ والنسخة الاحتياطية بتتكتب من الفاضي
                 }.also { it.isDaemon = true }.start()
             }
@@ -130,6 +130,31 @@ class JoyApp : Application() {
         try { I18n.install(this) } catch (_: Throwable) {}   // (v1261) لغة التطبيق
         // (v1912) جسور المتصفح من أول التطبيق (الأيقونة المستقلة للمتصفح مابتعدّيش على Main)
         followMeeTubeTheme()
+        trackSession()
+    }
+
+    /** (v2184) «الجلسة» اللي الأحمر بيمسحها: غبت عن التطبيق أكتر من دقيقة أو قفلته = اللي بعدها جلسة جديدة */
+    private fun trackSession() {
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            private var started = 0
+            private var alive = 0
+            private var leftAt = 0L
+            private var closed = false
+            private fun enter() {
+                if (started > 0) return
+                if (closed || (leftAt > 0L && android.os.SystemClock.elapsedRealtime() - leftAt > 60_000L)) {
+                    try { com.jhaiian.clint.app.JoyHost.newSession(this@JoyApp) } catch (_: Throwable) {}
+                }
+                closed = false; leftAt = 0L
+            }
+            override fun onActivityCreated(a: Activity, b: Bundle?) { enter(); alive++ }
+            override fun onActivityStarted(a: Activity) { enter(); started++ }
+            override fun onActivityStopped(a: Activity) { if (started > 0) started--; if (started == 0) leftAt = android.os.SystemClock.elapsedRealtime() }
+            override fun onActivityDestroyed(a: Activity) { if (alive > 0) alive--; if (alive == 0 && a.isFinishing) closed = true }
+            override fun onActivityResumed(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+        })
     }
 
     /**

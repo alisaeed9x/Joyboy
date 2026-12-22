@@ -89,6 +89,8 @@ object ClipHistory {
         } catch (_: Throwable) { Notice.show(act, "ما قدرتش أفتح المصدر", 1500L) }
     }
 
+    /** (v2184) 🚨 امسح المنسوخ من وقت since بس */
+    fun clearSince(ctx: Context, since: Long) { synchronized(lock) { val l = load(ctx); if (l.removeAll { it.ts >= since }) save(ctx, l) } }
     fun list(ctx: Context): List<Item> = synchronized(lock) { ArrayList(load(ctx)) }
     fun remove(ctx: Context, it: Item) { synchronized(lock) { val l = load(ctx); l.removeAll { x -> x.text == it.text && x.ts == it.ts }; save(ctx, l) } }
     fun clear(ctx: Context) { synchronized(lock) { val l = load(ctx); l.clear(); save(ctx, l) } }

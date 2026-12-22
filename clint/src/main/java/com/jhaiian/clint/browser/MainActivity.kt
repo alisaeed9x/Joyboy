@@ -512,10 +512,26 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
 
     private fun panicSessionNow() {
         if (isWebApp) { com.jhaiian.clint.app.JoyHost.panic(this, tabManager.activeTab?.webView); return }
+        val since = com.jhaiian.clint.app.JoyHost.sessionStartMs
+        // (v2184) نسخة الاسترجاع الأول، قبل أي مسح: التابات تتكتب على القرص وبعدين تتنسخ
+        try { unparkTabs() } catch (_: Throwable) {}
+        try { com.jhaiian.clint.tabs.TabSessionManager.awaitPendingWrites(); saveTabs(blocking = true) } catch (_: Throwable) {}
+        com.jhaiian.clint.app.JoyHost.browserActivity = try {
+            val home = getHomepageUrl(false)
+            tabManager.tabs.any { t -> val u = t.restorableUrl ?: t.url; !t.isIncognito && t.lastActiveAt >= since && u.isNotEmpty() && u != home && !com.jhaiian.clint.browser.home.isClintHomeUrl(u) } ||
+                com.jhaiian.clint.history.SearchHistoryManager.getSince(applicationContext, since).isNotEmpty()
+        } catch (_: Throwable) { true }
+        try { com.jhaiian.clint.app.JoyHost.beforePanic?.invoke(this) } catch (_: Throwable) {}
         try { tabManager.tabs.toList().forEach { t -> try { t.webView.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}; try { com.jhaiian.clint.mediacapture.MediaCaptureStore.clearForTab(t.id) } catch (_: Throwable) {} } } catch (_: Throwable) {}
         try { com.jhaiian.clint.history.SearchHistoryManager.deleteSince(applicationContext, com.jhaiian.clint.app.JoyHost.sessionStartMs) } catch (_: Throwable) {}   // (v2072) سجل الجلسة دي بس
-        try { dropParkedTabs() } catch (_: Throwable) {}   // (v2075) التابات المركونة في الذاكرة بترجع لما ترجع للمتصفح — لازم تتفضّى قبل القفل
-        val ids = try { tabManager.previews().map { it.id } } catch (_: Throwable) { emptyList() }
+        // (v2184) تابات الجلسة دي بس (+ اللي قدّامك والخفي)؛ القديمة بتفضل
+        val ids = try {
+            val activeId = tabManager.activeTab?.id
+            val mine = tabManager.tabs.filter { it.isIncognito || it.id == activeId || it.lastActiveAt >= since }.map { it.id }.toSet()
+            val visible = tabManager.previews().map { it.id }
+            if (visible.any { it !in mine }) openNewTab(false, profileId = WebProfiles.DEFAULT_ID)   // تاب رئيسية جديد عشان ماننطش على صفحة قديمة
+            visible.filter { it in mine }
+        } catch (_: Throwable) { emptyList<String>() }
         ids.forEach { try { onTabClosed(it) } catch (_: Throwable) {} }
         try { onTabGroupsChanged() } catch (_: Throwable) {}
         try { com.jhaiian.clint.tabs.TabSessionManager.deleteClosedSinceAsync(applicationContext, com.jhaiian.clint.app.JoyHost.sessionStartMs) } catch (_: Throwable) {}   // (v2072) المقفولة في الجلسة دي بس
@@ -524,12 +540,12 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         try { wv?.clearFormData(); wv?.clearCache(true); wv?.clearHistory() } catch (_: Throwable) {}
         val panicHome = try { getHomepageUrl(false) } catch (_: Throwable) { "https://www.google.com" }   // (v2097) الأحمر يرجّع صفحة الهوم (زي زرار الهوم) مش جوجل
         try { tabManager.activeTab?.url = panicHome; uiState.isHomePage = com.jhaiian.clint.browser.home.isClintHomeUrl(panicHome) } catch (_: Throwable) {}
-        com.jhaiian.clint.app.JoyHost.panic(this, wv, panicHome)
+        com.jhaiian.clint.app.JoyHost.panic(this, wv, panicHome, snapshot = false)
         // (v2073) الجلسة المحفوظة لازم تتكتب من جديد على طول (جوجل بس) — كانت بتفضل فيها الصفحة القديمة فالموقع يرجع لما تفتح البرنامج تاني
         try { tabManager.activeTab?.pendingUrl = panicHome; saveTabs(blocking = true) } catch (_: Throwable) {}
         Handler(Looper.getMainLooper()).postDelayed({ try { com.jhaiian.clint.app.JoyHost.panicWipe(this) } catch (_: Throwable) {}
             // (v2075) تأكيد: لو التاب النشط مش على جوجل (رجع للصفحة القديمة لأي سبب) نحمّل جوجل تاني، وقبلها نفضّي أي تابات مركونة
-            try { dropParkedTabs(); val w = tabManager.activeTab?.webView; if (w != null && w.url?.substringBefore('#')?.trimEnd('/') != panicHome.substringBefore('#').trimEnd('/')) { tabManager.activeTab?.url = panicHome; uiState.isHomePage = com.jhaiian.clint.browser.home.isClintHomeUrl(panicHome); w.loadUrl(panicHome) } } catch (_: Throwable) {}
+            try { val w = tabManager.activeTab?.webView; if (w != null && w.url?.substringBefore('#')?.trimEnd('/') != panicHome.substringBefore('#').trimEnd('/')) { tabManager.activeTab?.url = panicHome; uiState.isHomePage = com.jhaiian.clint.browser.home.isClintHomeUrl(panicHome); w.loadUrl(panicHome) } } catch (_: Throwable) {}
             try { saveTabs(blocking = true) } catch (_: Throwable) {} }, 3000L)
     }
 
