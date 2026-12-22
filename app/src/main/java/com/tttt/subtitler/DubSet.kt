@@ -62,13 +62,25 @@ object DubSet {
     fun setTashkeel(v: String) { Cfg.put(K_TASHK, if (v == TASHK_NONE) TASHK_NONE else TASHK_CLOUD) }
 
     fun tts(): String = Cfg.str(K_TTS, TTS_TINY).ifBlank { TTS_TINY }
-    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == MmsTts.ID || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == MmsTts.ID || v == SupertonicTts.ID || v == FastPitchTts.ID || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
 
     fun ttsName(id: String): String = when {
         id == TTS_ANDROID -> "صوت الموبايل"
         GeminiTts.isGemini(id) -> GeminiTts.nameOf(id)
         id == MmsTts.ID -> MmsTts.NAME
+        id == SupertonicTts.ID -> SupertonicTts.NAME
+        id == FastPitchTts.ID -> FastPitchTts.NAME
         else -> DubModels.variant(id).name
+    }
+
+    /** اسم صوت الشخصية رقم vi حسب المحرك المختار */
+    fun voiceName(vi: Int): String {
+        if (vi !in 0..7) return "?"
+        return when (tts()) {
+            SupertonicTts.ID -> SupertonicTts.voiceName(vi)
+            FastPitchTts.ID -> FastPitchTts.voiceName(vi)
+            else -> DubArabic.VOICES[vi].let { it.first + " — " + it.second }
+        }
     }
 
     /** آخر تبويب في شيت المشغّل: ترجمة ولا دبلجة */

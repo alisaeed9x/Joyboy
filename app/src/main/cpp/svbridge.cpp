@@ -912,3 +912,165 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nGen(JNIE
     if (!res) g_tvErr = g_tvErr.empty() ? "الموديل رجّع صوت فاضي" : g_tvErr;
     return res;
 }
+
+// ═══════════════════ (v2171) Supertonic 3 (عربي) عبر sherpa-onnx — نفس المكتبات المنزّلة ═══════════════════
+typedef const SherpaOnnxGeneratedAudio *(*FnTtsGenCfg)(const SherpaOnnxOfflineTts *, const char *, const SherpaOnnxGenerationConfig *, SherpaOnnxGeneratedAudioProgressCallbackWithArg, void *);
+static FnTtsGenCfg pTtsGenCfg = nullptr;
+
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_StLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring modelDir, jint threads) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(modelDir, nullptr);
+    std::string dir = d ? d : "", md = m ? m : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(modelDir, m);
+    if (!loadApi(dir)) return 0;
+    if (!toolSyms(4) || !sym(g_api, "SherpaOnnxOfflineTtsGenerateWithConfig", (void **) &pTtsGenCfg)) {
+        g_err = "المكتبة المنزّلة أقدم من اللازم — حدّث «مكتبات التشغيل»"; return 0;
+    }
+    std::string dp = md + "/duration_predictor.int8.onnx", te = md + "/text_encoder.int8.onnx";
+    std::string ve = md + "/vector_estimator.int8.onnx", vo = md + "/vocoder.int8.onnx";
+    std::string js = md + "/tts.json", ui = md + "/unicode_indexer.bin", vs = md + "/voice.bin";
+    SherpaOnnxOfflineTtsConfig c; memset(&c, 0, sizeof(c));
+    c.model.supertonic.duration_predictor = dp.c_str();
+    c.model.supertonic.text_encoder = te.c_str();
+    c.model.supertonic.vector_estimator = ve.c_str();
+    c.model.supertonic.vocoder = vo.c_str();
+    c.model.supertonic.tts_json = js.c_str();
+    c.model.supertonic.unicode_indexer = ui.c_str();
+    c.model.supertonic.voice_style = vs.c_str();
+    c.model.num_threads = threads > 0 ? threads : 2;
+    c.model.provider = "cpu";
+    c.max_num_sentences = 1;
+    const SherpaOnnxOfflineTts *tts = pCreateTts(&c);
+    if (!tts) { g_err = "تحميل Supertonic فشل (ملف تالف أو رام ناقصة)"; return 0; }
+    return (jlong) (intptr_t) tts;
+}
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_StLib_nGen(JNIEnv *env, jclass, jlong h, jstring text, jint sid, jfloat speed, jint steps) {
+    const SherpaOnnxOfflineTts *tts = (const SherpaOnnxOfflineTts *) (intptr_t) h;
+    if (!tts || !pTtsGenCfg) return nullptr;
+    const char *t = env->GetStringUTFChars(text, nullptr);
+    if (!t) return nullptr;
+    SherpaOnnxGenerationConfig g; memset(&g, 0, sizeof(g));
+    g.silence_scale = 0.2f;
+    g.speed = speed > 0.2f ? speed : 1.0f;
+    g.sid = sid;
+    g.num_steps = steps > 0 ? steps : 5;
+    g.extra = "{\"lang\": \"ar\"}";
+    const SherpaOnnxGeneratedAudio *a = pTtsGenCfg(tts, t, &g, nullptr, nullptr);
+    env->ReleaseStringUTFChars(text, t);
+    if (!a || !a->samples || a->n <= 0) { if (a) pDestroyTtsAudio(a); return nullptr; }
+    jfloatArray out = env->NewFloatArray(a->n);
+    if (out) env->SetFloatArrayRegion(out, 0, a->n, a->samples);
+    pDestroyTtsAudio(a);
+    return out;
+}
+
+// ═══════════════════ (v2171) FastPitch + HiFi-GAN (nipponjo) بجلسات ONNX Runtime مباشرة ═══════════════════
+struct FpCtx {
+    OrtEnv *env = nullptr;
+    OrtSession *mel = nullptr, *voc = nullptr;
+    OrtMemoryInfo *mem = nullptr;
+};
+
+static bool fpOk(OrtStatus *st, const char *what) {
+    if (!st) return true;
+    g_tvErr = std::string(what) + ": " + tvMsg(st);
+    g_tvApi->ReleaseStatus(st);
+    return false;
+}
+
+static void fpFree(FpCtx *c) {
+    if (!c) return;
+    if (c->mem) g_tvApi->ReleaseMemoryInfo(c->mem);
+    if (c->voc) g_tvApi->ReleaseSession(c->voc);
+    if (c->mel) g_tvApi->ReleaseSession(c->mel);
+    if (c->env) g_tvApi->ReleaseEnv(c->env);
+    delete c;
+}
+
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_FpLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring mel, jstring voc, jint threads) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    const char *d = env->GetStringUTFChars(libDir, nullptr);
+    const char *m = env->GetStringUTFChars(mel, nullptr);
+    const char *v = env->GetStringUTFChars(voc, nullptr);
+    std::string dir = d ? d : "", mp = m ? m : "", vp = v ? v : "";
+    env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(mel, m); env->ReleaseStringUTFChars(voc, v);
+    if (!tvApi(dir)) return 0;
+    FpCtx *c = new FpCtx();
+    if (!fpOk(g_tvApi->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "joyboy-fp", &c->env), "بيئة ONNX")) { fpFree(c); return 0; }
+    OrtSessionOptions *o = nullptr;
+    if (!fpOk(g_tvApi->CreateSessionOptions(&o), "إعدادات الجلسة")) { fpFree(c); return 0; }
+    g_tvApi->SetIntraOpNumThreads(o, threads > 0 ? threads : 2);
+    g_tvApi->SetSessionGraphOptimizationLevel(o, ORT_ENABLE_ALL);
+    bool ok = fpOk(g_tvApi->CreateSession(c->env, mp.c_str(), o, &c->mel), "تحميل FastPitch")
+           && fpOk(g_tvApi->CreateSession(c->env, vp.c_str(), o, &c->voc), "تحميل HiFi-GAN")
+           && fpOk(g_tvApi->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &c->mem), "ذاكرة ONNX");
+    g_tvApi->ReleaseSessionOptions(o);
+    if (!ok) { fpFree(c); return 0; }
+    return (jlong) (intptr_t) c;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_FpLib_nFree(JNIEnv *, jclass, jlong h) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    if (h && g_tvApi) fpFree((FpCtx *) (intptr_t) h);
+}
+
+/** tokens [1,N] → mel (FastPitch) → موجة 22050 هرتز (HiFi-GAN) */
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_FpLib_nGen(JNIEnv *env, jclass, jlong h, jlongArray tokens, jint speaker, jfloat pace, jfloat pitchMul, jfloat pitchAdd) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    FpCtx *c = (FpCtx *) (intptr_t) h;
+    if (!c || !g_tvApi) { g_tvErr = "الجلسة مش مفتوحة"; return nullptr; }
+    jsize n = env->GetArrayLength(tokens);
+    if (n <= 0 || n > 4000) { g_tvErr = "طول الرموز غير صالح"; return nullptr; }
+    std::vector<int64_t> tok((size_t) n, 0);
+    env->GetLongArrayRegion(tokens, 0, n, (jlong *) tok.data());
+    const int64_t dims[2] = {1, (int64_t) n};
+    const int64_t one[1] = {1};
+    int32_t spk = speaker;
+    float pc = pace, pm = pitchMul, pa = pitchAdd;
+    OrtValue *in[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+    OrtValue *mel = nullptr, *wav = nullptr;
+    jfloatArray res = nullptr;
+    bool ok = fpOk(g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, tok.data(), (size_t) n * sizeof(int64_t), dims, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &in[0]), "مدخلات")
+        && fpOk(g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &pc, sizeof(float), one, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[1]), "مدخلات")
+        && fpOk(g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &spk, sizeof(int32_t), one, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32, &in[2]), "مدخلات")
+        && fpOk(g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &pm, sizeof(float), one, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[3]), "مدخلات")
+        && fpOk(g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &pa, sizeof(float), one, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[4]), "مدخلات");
+    if (ok) {
+        const char *names[5] = {"token_ids", "pace", "speaker", "pitch_mul", "pitch_add"};
+        OrtAllocator *al = nullptr;
+        char *melName = nullptr;
+        ok = fpOk(g_tvApi->GetAllocatorWithDefaultOptions(&al), "ذاكرة")
+          && fpOk(g_tvApi->SessionGetOutputName(c->mel, 0, al, &melName), "اسم المخرج");
+        if (ok) {
+            const char *outs[1] = {melName};
+            ok = fpOk(g_tvApi->Run(c->mel, nullptr, names, (const OrtValue *const *) in, 5, outs, 1, &mel), "FastPitch");
+        }
+        if (melName) al->Free(al, melName);
+        char *wavName = nullptr;
+        if (ok) ok = fpOk(g_tvApi->SessionGetOutputName(c->voc, 0, al, &wavName), "اسم المخرج");
+        if (ok) {
+            const char *vin[1] = {"input"};
+            const char *vout[1] = {wavName};
+            const OrtValue *vv[1] = {mel};
+            ok = fpOk(g_tvApi->Run(c->voc, nullptr, vin, vv, 1, vout, 1, &wav), "HiFi-GAN");
+        }
+        if (wavName) al->Free(al, wavName);
+    }
+    if (ok && wav) {
+        OrtTensorTypeAndShapeInfo *info = nullptr;
+        if (fpOk(g_tvApi->GetTensorTypeAndShape(wav, &info), "الناتج") && info) {
+            size_t cnt = 0;
+            void *raw = nullptr;
+            if (fpOk(g_tvApi->GetTensorShapeElementCount(info, &cnt), "الناتج") && fpOk(g_tvApi->GetTensorMutableData(wav, &raw), "الناتج") && raw && cnt > 0) {
+                res = env->NewFloatArray((jsize) cnt);
+                if (res) env->SetFloatArrayRegion(res, 0, (jsize) cnt, (const jfloat *) raw);
+            }
+            g_tvApi->ReleaseTensorTypeAndShapeInfo(info);
+        }
+    }
+    for (int i = 0; i < 5; i++) if (in[i]) g_tvApi->ReleaseValue(in[i]);
+    if (mel) g_tvApi->ReleaseValue(mel);
+    if (wav) g_tvApi->ReleaseValue(wav);
+    return res;
+}

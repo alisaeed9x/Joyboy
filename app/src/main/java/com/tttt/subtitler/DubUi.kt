@@ -79,26 +79,33 @@ object DubUi {
             tap = { DubSet.setArmed(curEng.id, !DubSet.armed(curEng.id)); rebuild() })
 
         // ===== الصوت =====
-        title("محرك الصوت")
-        val cloud = GeminiTts.isGemini(DubSet.tts())
-        val mms = DubSet.tts() == MmsTts.ID
-        val tinyReady = cloud || try { if (mms) MmsTts.ready() else DubModels.ready(DubSet.tts()) } catch (_: Throwable) { false }
-        val phoneVoice = DubSet.tts() == DubSet.TTS_ANDROID
-        val cur = DubSet.ttsName(DubSet.tts())
-        row("الصوت الحالي: " + cur + " ▾",
-            if (cloud) "سحابي — محتاج نت وبيستهلك من مفاتيح جيميناي" else if (phoneVoice || tinyReady) "دوس تختار محرك تاني" else "مش متنزّل — الدبلجة بتشتغل بصوت الموبايل مؤقتًا",
-            tap = {
-                val ids = listOf(GeminiTts.LITE, GeminiTts.FULL) + MmsTts.ID + DubModels.VARIANTS.map { it.id } + DubSet.TTS_ANDROID
-                val names = ids.map { DubSet.ttsName(it) + (if (it == MmsTts.ID) (if (MmsTts.ready()) " · جاهز" else " · ⬇") else "") + (if (DubModels.VARIANTS.any { v -> v.id == it }) (if (DubModels.ready(it)) " · جاهز" else " · ⬇") else "") }
-                AlertDialog.Builder(act).setTitle("محرك الصوت (يتطبّق من أول تشغيل جديد للدبلجة)")
-                    .setItems(names.toTypedArray()) { _, i -> DubSet.setTts(ids[i]); rebuild() }
-                    .setNegativeButton("إلغاء", null).show()
-            })
-        if (!phoneVoice && !tinyReady) row("⬇ نزّل موديل " + cur, "من المصدر الرسمي مع تحقق SHA-256 — يفتح مركز الموديلات", tap = {
+        title("المدبلج (اختار بدوسة — بيتبدّل حتى والدبلجة شغالة)")
+        val selected = DubSet.tts()
+        val engines = listOf(SupertonicTts.ID, FastPitchTts.ID) + DubModels.VARIANTS.map { it.id } +
+            listOf(GeminiTts.LITE, GeminiTts.FULL, MmsTts.ID, DubSet.TTS_ANDROID)
+        fun isReady(id: String): Boolean = try {
+            when {
+                id == DubSet.TTS_ANDROID || GeminiTts.isGemini(id) -> true
+                id == SupertonicTts.ID -> SupertonicTts.ready()
+                id == FastPitchTts.ID -> FastPitchTts.ready()
+                id == MmsTts.ID -> MmsTts.ready()
+                else -> DubModels.ready(id)
+            }
+        } catch (_: Throwable) { false }
+        for (id in engines) {
+            val note = if (GeminiTts.isGemini(id)) "محتاج نت" else if (isReady(id)) "جاهز" else "⬇ محتاج تنزيل"
+            row((if (id == selected) "◉ " else "○ ") + DubSet.ttsName(id) + " · " + note, tap = { DubSet.setTts(id); rebuild() })
+        }
+        if (!isReady(selected)) row("⬇ نزّل " + DubSet.ttsName(selected), "لحد ما ينزل الدبلجة بصوت الموبايل", tap = {
             try {
-                val ids = (if (mms) listOf(SensePlug.LIBS_ID, MmsTts.ENTRY_ID) else listOf(DubModels.LIBS_ID, DubModels.variant(DubSet.tts()).entryId)).filter { !ModelDl.isReady(it) }
+                val need = when (selected) {
+                    SupertonicTts.ID -> listOf(SensePlug.LIBS_ID, DubMoreModels.ST_ID)
+                    FastPitchTts.ID -> listOf(DubModels.LIBS_ID, DubMoreModels.FP_ID)
+                    MmsTts.ID -> listOf(SensePlug.LIBS_ID, MmsTts.ENTRY_ID)
+                    else -> listOf(DubModels.LIBS_ID, DubModels.variant(selected).entryId)
+                }.filter { !ModelDl.isReady(it) }
                 KitModelAsk.after = { act.runOnUiThread { rebuild() } }
-                if (!KitModelAsk.ask(act, "Tiny-Voca", ids)) KitModelAsk.after = null
+                if (!KitModelAsk.ask(act, DubSet.ttsName(selected), need)) KitModelAsk.after = null
             } catch (e: Throwable) { LogStore.err("DubUi:model", e) }
         })
         row("جرّب الصوت", "بيولّد جملة واحدة بالصوت المخصص لأول شخصية", tap = {
@@ -155,9 +162,9 @@ object DubUi {
         val sps = dub.speakerList()
         if (sps.isEmpty()) row("لسه مفيش شخصيات", "شغّل الدبلجة مرة عشان تتعرّف على المتكلمين")
         for (sp in sps) {
-            val vn = DubArabic.VOICES.getOrNull(sp.voiceIndex)?.let { it.first + " — " + it.second } ?: "?"
+            val vn = DubSet.voiceName(sp.voiceIndex)
             val rv = row("«" + sp.id + "» ← " + vn, "الصوت ثابت لكل جمل الشخصية — اضغط تغيير · ضغطة مطوّلة: دمج أو فصل", tap = {
-                val items = DubArabic.VOICES.map { it.first + " — " + it.second }.toTypedArray()
+                val items = Array(8) { DubSet.voiceName(it) }
                 AlertDialog.Builder(act).setTitle("صوت «" + sp.id + "»")
                     .setItems(items) { _, i -> dub.setVoice(sp.id, i); rebuild() }
                     .setNegativeButton("إلغاء", null).show()
@@ -189,7 +196,7 @@ object DubUi {
         }
 
         title("الوضع")
-        row("Online", "ترجمة سحابية + Tiny-Voca على الجهاز — ده الوضع الشغال دلوقتي")
+        row("Online", "ترجمة سحابية + صوت على الجهاز — ده الوضع الشغال دلوقتي")
         row("Offline", "مش متاح في الإصدار ده — محتاج ASR وترجمة محلية، والخط متصمم يستقبلهم بعدين")
 
         val scroll = android.widget.ScrollView(act).apply { addView(box) }

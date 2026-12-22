@@ -42,6 +42,8 @@ class Dubber(
     @Volatile private var epoch = 0
     @Volatile private var curPos = 0L
     private var tts: DubTtsPlugin? = null
+    /** الصوت المطلوب في الإعدادات وقت آخر اختيار — لو اتغيّر والدبلجة شغالة بنبدّل */
+    @Volatile private var wantId = ""
     private var trans: DubTransPlugin? = null
     private var tashk: DubTashkPlugin? = null
     private var work: Thread? = null
@@ -317,14 +319,15 @@ class Dubber(
         tashk = if (DubSet.tashkeel() == DubSet.TASHK_CLOUD) LlmTashkeel() else NoTashkeel()
         LogStore.add("🎙 دبلجة: الترجمة = " + (trans?.label ?: "-") + " · التشكيل = " + (tashk?.label ?: "-"))
         // الصوت: Tiny-Voca أساسي، والاحتياطي بيتفتح لو ملفاته مش موجودة وبإعلان صريح
-        val want: DubTtsPlugin = if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else if (DubSet.tts() == MmsTts.ID) MmsTts() else TinyVocaTts(DubSet.tts())
+        wantId = DubSet.tts()
+        val want: DubTtsPlugin = if (DubSet.tts() == SupertonicTts.ID) SupertonicTts() else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else if (DubSet.tts() == MmsTts.ID) MmsTts() else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
         tts = if (want.ready()) want else {
             val why = want.whyNot()
             LogStore.add("🎙 دبلجة: ⚠ " + want.label + " مش جاهز (" + why + ") — بستخدم صوت الموبايل مؤقتًا (مش المحرك الأساسي)")
-            Notice.show(act, want.label + " مش جاهز — الدبلجة بصوت الموبايل مؤقتًا", 4000L)
+            main.post { Notice.show(act, want.label + " مش جاهز — الدبلجة بصوت الموبايل مؤقتًا", 4000L) }
             AndroidTts(act)
         }
         LogStore.add("🎙 دبلجة: الصوت = " + (tts?.label ?: "-"))
@@ -341,6 +344,7 @@ class Dubber(
         var waitedFrom = System.currentTimeMillis()
         while (on && my == epoch) {
             try {
+                if (DubSet.tts() != wantId) { switchVoice(); saidDone = false; streak = 0 }
                 val all = buildSegments(try { subs() } catch (_: Throwable) { emptyList<Sub>() })
                 segs = all
                 readyCount = all.count { it.status == DubSegStatus.READY }
@@ -371,11 +375,12 @@ class Dubber(
                 if (!openTts()) return
                 for (s in batch) {
                     if (!on || my != epoch) break
+                    if (DubSet.tts() != wantId) break
                     if (kotlin.math.abs(curPos - pos) > 20000L) break   // المستخدم نط: نرتّب من جديد
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
                     if (s.status == DubSegStatus.READY) streak = 0 else streak++
-                    if (streak >= 3 && (tts is TinyVocaTts || tts is GeminiTts || tts is MmsTts)) {
+                    if (streak >= 3 && tts !is AndroidTts) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
                         for (x in segs) if (x.status == DubSegStatus.FAILED) x.status = DubSegStatus.PENDING
                         streak = 0
@@ -394,10 +399,24 @@ class Dubber(
         saveSpeakersNow()
     }
 
+    /** تبديل المدبلج والدبلجة شغالة: كل الجمل تتولّد بالصوت الجديد (أو ترجع من المحفوظ بيه) */
+    private fun switchVoice() {
+        pickEngines()
+        readyCount = 0; failCount = 0
+        for (s in cache.values) {
+            s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING
+            s.gain = 1f; s.playSpeed = 1f; s.playPitch = 1f
+            restore(s)
+            if (s.status == DubSegStatus.READY) readyCount++
+        }
+        main.post { stopVoices(); spoken.clear() }
+        LogStore.add("🎙 دبلجة: اتبدّل الصوت → " + (tts?.label ?: "-"))
+    }
+
     private fun openTts(): Boolean {
         val e = tts ?: return false
         if (e.open()) return true
-        if (e is TinyVocaTts || e is GeminiTts || e is MmsTts) {
+        if (e !is AndroidTts) {
             fallbackAndroid(e.lastError)
             if (tts?.open() == true) return true
         }

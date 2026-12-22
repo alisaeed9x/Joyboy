@@ -457,6 +457,8 @@ com/tttt/subtitler/NvTrActions.kt
 com/tttt/subtitler/Dubber.kt
 com/tttt/subtitler/DubArabic.kt
 com/tttt/subtitler/DubCore.kt
+com/tttt/subtitler/DubEngines.kt
+com/tttt/subtitler/DubPhon.kt
 com/tttt/subtitler/DubSet.kt
 com/tttt/subtitler/DubTrans.kt
 com/tttt/subtitler/DubTts.kt

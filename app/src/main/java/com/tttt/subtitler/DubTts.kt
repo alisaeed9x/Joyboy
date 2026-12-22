@@ -176,6 +176,7 @@ object DubModels {
                     ModelDl.Part(mmsUrl + "tokens.txt", "tokens.txt", 50L)
                 ),
                 45, 0xFF6D4C41.toInt(), "", false, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")))
+            DubMoreModels.attach()
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
     }
 
