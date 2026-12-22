@@ -14,3 +14,17 @@
 <details><summary>التفاصيل التقنية</summary>
 JoyApp.trackSession، JoyHost (newSession/loadSessionAnchor/browserActivity)، MainActivity.panicSessionNow، PanicVault، ClipHistory.clearSince.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2184.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ClipHistory.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PanicVault.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/app/JoyHost.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/browser/MainActivity.kt
+✏️ عدّل:   docs/HANDOFF.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2183-run626` (للرجوع: Actions ← Rollback)

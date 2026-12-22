@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2184** — Joyboy v2184 — الأحمر يمسح الجلسة دي بس، والاسترجاع يرجّع الصفحات (فوق v2183)
+  - ملفات: ClipHistory.kt, JoyApp.kt, PanicVault.kt, JoyHost.kt, MainActivity.kt
 - **v2183** — Joyboy v2183 — زرار الطوارئ بيستجيب فورًا (فوق v2182)
   - ملفات: JoyApp.kt, JoyHost.kt, MainActivity.kt
 - **v2182** — Joyboy v2182 — سجل الجمل والدبلجة جوه لوج المشغل (فوق v2181)
@@ -19,8 +21,6 @@
   - ملفات: DubUi.kt, Dubber.kt
 - **v2175** — Joyboy v2175 — إصلاحات الدبلجة السريعة (فوق v2174)
   - ملفات: Dubber.kt, Player.kt
-- **v2174** — Joyboy v2174 — دبلجة من غير نت: تشكيل وترجمة على الموبايل (فوق v2173)
-  - ملفات: DubOffline.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
