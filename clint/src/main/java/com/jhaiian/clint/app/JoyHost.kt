@@ -309,9 +309,10 @@ object JoyHost {
     fun loadSessionAnchor(ctx: android.content.Context) {
         try {
             val sp = ctx.applicationContext.getSharedPreferences(ANCHOR_PREFS, android.content.Context.MODE_PRIVATE)
+            // (v2184) الجلسة = من آخر دخول. المرساة المحفوظة بتتقري بس بعد استرجاع (keep) عشان الأحمر يمسح اللي رجع
             val saved = sp.getLong("since", 0L)
-            if (saved in 1L until sessionStartMs) sessionStartMs = saved
-            else if (saved <= 0L) sp.edit().putLong("since", sessionStartMs).apply()
+            if (sp.getBoolean("keep", false) && saved in 1L until sessionStartMs) sessionStartMs = saved
+            sp.edit().remove("keep").putLong("since", sessionStartMs).apply()
         } catch (_: Throwable) {}
     }
     /** (v2094) بعد ما مسحات الطوارئ تخلص: المرساة الجديدة = لحظة الضغط */
@@ -321,6 +322,10 @@ object JoyHost {
             ctx.applicationContext.getSharedPreferences(ANCHOR_PREFS, android.content.Context.MODE_PRIVATE).edit().putLong("since", ms).apply()
         } catch (_: Throwable) {}
     }
+    /** (v2184) رجوع للتطبيق بعد غياب = جلسة جديدة */
+    fun newSession(ctx: android.content.Context) { commitSessionAnchor(ctx, System.currentTimeMillis()) }
+    /** (v2184) المتصفح فيه صفحات/بحث من الجلسة دي؟ (نسخة الاسترجاع بتعتمد عليه) */
+    @Volatile @JvmField var browserActivity: Boolean = false
     /** (v2105) الاسترجاع بيرجّع المرساة لبداية الجلسة الأصلية (عشان الأحمر بعده يمسحها كمان) */
     fun setSessionAnchor(ctx: android.content.Context, ms: Long) { commitSessionAnchor(ctx, ms) }
     /** (v2108) نطاقات محركات البحث (جوجل بكل دومينات الدول زي google.com.eg، بينج، دك دك جو، ياهو، ياندكس، بريف…) */
@@ -443,8 +448,8 @@ object JoyHost {
     }
 
     /** زرار الطوارئ: وقّف أي ميديا في الصفحة، ارجع لجوجل، وبلّغ Joyboy */
-    fun panic(act: Activity, webView: android.webkit.WebView?, landUrl: String = "https://www.google.com") {
-        try { beforePanic?.invoke(act) } catch (_: Throwable) {}   // (v2105)
+    fun panic(act: Activity, webView: android.webkit.WebView?, landUrl: String = "https://www.google.com", snapshot: Boolean = true) {
+        if (snapshot) try { beforePanic?.invoke(act) } catch (_: Throwable) {}   // (v2105)
         val pressMs = System.currentTimeMillis()
         try { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ commitSessionAnchor(act, pressMs) }, 7000L) } catch (_: Throwable) {}   // (v2094) المسحات المتأخرة (+1.5ث/+3ث) لسه بتستخدم المرساة القديمة، وبعدها المرساة تتحرّك للحظة الضغط
         try { clearGoogleWebData(webView) } catch (_: Throwable) {}

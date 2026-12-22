@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2184
+- `ClipHistory.kt` — أضاف: clearSince
+- `JoyApp.kt` — أضاف: enter, trackSession | عدّل: onActivityCreated, onActivityDestroyed, onActivityPaused, onActivityResumed, onActivitySaveInstanceState, onActivityStarted, onActivityStopped, onCreate
+- `PanicVault.kt` — عدّل: applyPending, hasActivity, restore, snapshot, sweep
+
 ## v2183
 - `JoyApp.kt` — عدّل: onCreate
 

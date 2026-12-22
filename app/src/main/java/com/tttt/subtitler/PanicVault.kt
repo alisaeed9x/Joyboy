@@ -25,8 +25,8 @@ object PanicVault {
     /** ملفات بتتمسح بالكامل بعد الطوارئ (لوجات + كاشات مشتقة من الفيديوهات) — مفيهاش بيانات بيكتبها المستخدم */
     private val SWEEP = listOf(
         "session_log.txt", "prev_log.txt", "prev2_log.txt", "prev3_log.txt", "last_crash.txt", "last_crash_seen.txt", "joyboy-crash.txt", "clint-download-log.txt",
-        "trcache_v469.json", "lib_cache_videos.json", "srt_written.txt", "clip_history.json",
-        "alts.json", "av_cache.json", "yt_history.json", "yt_snap_1.json", "yt_home.json", "yt_mt_home.json", "yt_rss2.json", "yt_rss_v.json", "yt_feed.json")
+        "trcache_v469.json", "lib_cache_videos.json", "srt_written.txt", 
+        "alts.json", "av_cache.json", "yt_snap_1.json", "yt_home.json", "yt_mt_home.json", "yt_rss2.json", "yt_rss_v.json", "yt_feed.json")
 
     private fun root(ctx: Context) = File(ctx.filesDir, ".pv")
     fun enabled(): Boolean = try { Cfg.bool(KEY_ON, false) } catch (_: Throwable) { false }
@@ -41,7 +41,7 @@ object PanicVault {
 
     private fun hasActivity(ctx: Context, since: Long): Boolean {
         val all = ArrayList<File>()
-        for (n in FILES) all.add(File(ctx.filesDir, n))
+        for (n in FILES) if (n != "netlog.json" && n != "netledger.json") all.add(File(ctx.filesDir, n))   // (v2184) لوجات النت بتتكتب طول الوقت ومش «نشاط»
         for (d in dirsNow(ctx)) File(ctx.filesDir, d).listFiles()?.let { all.addAll(it) }
         return all.any { it.exists() && it.lastModified() > since + 10_000L }
     }
@@ -50,7 +50,8 @@ object PanicVault {
     @Synchronized fun snapshot(ctx: Context, since: Long) {
         if (!available(ctx) && !enabled()) return
         if (vaultSince(ctx) == since) return
-        if (!hasActivity(ctx, since)) return
+        if (!com.jhaiian.clint.app.JoyHost.browserActivity && !hasActivity(ctx, since)) return
+        com.jhaiian.clint.app.JoyHost.browserActivity = false
         val tmp = File(ctx.filesDir, ".pv_tmp")
         try {
             tmp.deleteRecursively(); tmp.mkdirs()
@@ -66,7 +67,10 @@ object PanicVault {
     }
 
     /** بعد الطوارئ: امسح اللوجات والكاشات المشتقة (مش بيتأثر بالإعداد) */
-    fun sweep(ctx: Context) {
+    fun sweep(ctx: Context, since: Long) {
+        // (v2184) السجلات دي ليها وقت: امسح الجلسة دي بس
+        try { YtHistory.clearSince(ctx, since) } catch (_: Throwable) {}
+        try { ClipHistory.clearSince(ctx, since) } catch (_: Throwable) {}
         for (n in SWEEP) for (d in listOf(ctx.filesDir, ctx.cacheDir)) { try { File(d, n).delete() } catch (_: Throwable) {} }
     }
 
@@ -82,7 +86,7 @@ object PanicVault {
             val db = File(r, "d")
             for (n in DBS) {
                 for (x in SUF) { val t = File(ctx.getDatabasePath(n).path + x); val s = File(db, n + x); if (s.isFile) s.copyTo(t, true) else t.delete() }
-                try { File(ctx.getDatabasePath(n).path + "-shm").delete() } catch (_: Throwable) {}
+                try { File(ctx.getDatabasePath(n).path + "-shm").delete(); File(ctx.getDatabasePath(n).path + "-journal").delete() } catch (_: Throwable) {}
             }
         } catch (e: Throwable) { LogStore.err("vault:restore", e); return -1L }
         try { r.deleteRecursively() } catch (_: Throwable) {}
@@ -129,7 +133,7 @@ object PanicVault {
             val msg = if (since > 0L) "🔐 استرجاع الجلسة اتطبّق أول التشغيل" else "🔐 استرجاع الجلسة فشل (restore رجّعت $since)"
             try { Handler(Looper.getMainLooper()).postDelayed({ try { LogStore.add(msg) } catch (_: Throwable) {} }, 2500L) } catch (_: Throwable) {}   // يظهر في لوج الجلسة عشان نعرف الاسترجاع حصل ولا لأ
             if (since > 0L) {
-                try { ctx.getSharedPreferences(ANCHOR_PREFS, Context.MODE_PRIVATE).edit().putLong("since", since).commit() } catch (_: Throwable) {}   // المرساة ترجع لبداية الجلسة الأصلية (commit عشان loadSessionAnchor بعده على طول)
+                try { ctx.getSharedPreferences(ANCHOR_PREFS, Context.MODE_PRIVATE).edit().putLong("since", since).putBoolean("keep", true).commit() } catch (_: Throwable) {}   // المرساة ترجع لبداية الجلسة الأصلية (commit عشان loadSessionAnchor بعده على طول)
             } else { try { File(root(ctx), "pending").delete() } catch (_: Throwable) {} }
         } catch (e: Throwable) { LogStore.err("vault:apply", e); try { File(root(ctx), "pending").delete() } catch (_: Throwable) {} }
     }
