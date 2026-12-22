@@ -84,6 +84,7 @@ class JoyApp : Application() {
                     try { NetLedger.redactSince(since) } catch (e: Throwable) { LogStore.err("panic:net", e) }   // (v2085) سجل الاستهلاك: أسماء الفيديوهات/الصفحات/الملفات تتبدّل باسم عام   // آخر المشغّلة + سجل المشاهدة + يوتيوب + فيديوهات الموقع المصطادة (وصورها) اللي اتسجّلت في الجلسة
                     try { BrowserStore.clearHistorySince(app, since) } catch (e: Throwable) { LogStore.err("panic:brHist", e) }
                     try { LogArchive.deleteSince(app, since) } catch (e: Throwable) { LogStore.err("panic:logs", e) }   // (v2059) سجل اللوجات (تشغيلات الفيديوهات) بتاع الجلسة دي
+                    try { DubDiar.wipeSince(app, since) } catch (e: Throwable) { LogStore.err("panic:dub", e) }   // (v2172) صوت الدبلجة + عيّنات المتكلمين
                     try { PanicVault.sweep(app) } catch (e: Throwable) { LogStore.err("panic:sweep", e) }   // (v2105) لوجات وكاشات مشتقة من الفيديوهات بتتمسح بالكامل
                     try { Thread.sleep(1500L); TrLib.wipeSince(app, since); VidStats.wipeSince(app, since); DlHistory.wipeSince(app, since); NetLog.redactSince(since); PlayTarget.wipeWatchHistorySince(app, since); NetLedger.redactSince(since); LogArchive.deleteSince(app, since); HistBackup.force(app) } catch (e: Throwable) { LogStore.err("panic:backup", e) }   // تشغيلة المشغّل المقفول بتتحفظ متأخر   // (v2059) تشغيلة المشغّل المقفول بتتحفظ متأخر؛ والنسخة الاحتياطية بتتكتب من الفاضي
                 }.also { it.isDaemon = true }.start()

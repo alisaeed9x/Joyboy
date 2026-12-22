@@ -135,3 +135,4 @@ alts.json | WIPED | جودات الفيديو الملقوط (لينكات) — 
 model.json | NOT_VIDEO | ملف موديل Tiny-Voca — إعدادات/رموز، مفيهوش أثر فيديو
 config.json | NOT_VIDEO | ملف موديل Tiny-Voca — إعدادات، مفيهوش أثر فيديو
 onnx/model.json | NOT_VIDEO | مسار داخل رابط تنزيل موديل Tiny-Voca (Hugging Face) — مفيهوش أثر فيديو
+diar.json | WIPED | v2172 توقيتات المتكلمين + عيّنات أصواتهم في filesDir/dub — DubDiar.wipeSince من JoyApp.onPanic

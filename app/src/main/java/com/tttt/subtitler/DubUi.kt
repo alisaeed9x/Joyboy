@@ -116,15 +116,35 @@ object DubUi {
 
         // ===== الترجمة =====
         title("الترجمة")
-        row("المحرك: " + (EngineRegistry.byId(DubSet.transId())?.nameAr ?: "المحرك الحالي (" + EngineRegistry.current().nameAr + ")"),
+        row("المحرك: " + DubSet.transName(),
             "جيميناي هو الافتراضي — تقدر تبدّله لأي محرك بمفاتيح من غير كود", tap = {
                 val list = EngineRegistry.ALL.filter { it.llm != null && it.caps.translates }
-                if (list.isEmpty()) { Notice.show(act, "مفيش محرك ترجمة مسجّل", 2500L); return@row }
-                val names = list.map { it.nameAr }.toTypedArray()
+                val names = (list.map { it.nameAr } + XaiDubTrans.NAME).toTypedArray()
                 AlertDialog.Builder(act).setTitle("محرك ترجمة الدبلجة")
-                    .setItems(names) { _, i -> DubSet.setTransId(list[i].id); rebuild() }
+                    .setItems(names) { _, i ->
+                        if (i < list.size) DubSet.setTransId(list[i].id)
+                        else {
+                            // Grok بيترجم هنا بس، فلازم «أعيد ترجمة الجمل» تبقى مفعّلة
+                            DubSet.setTransId(XaiDubTrans.ID); DubSet.setRetranslate(true)
+                            if (DubSet.xaiKey().isBlank()) Notice.show(act, "ضيف مفتاح xAI من السطر اللي تحت", 3000L)
+                        }
+                        rebuild()
+                    }
                     .setNegativeButton("إلغاء", null).show()
             })
+        fun ask(head: String, cur: String, save: (String) -> Unit) {
+            val input = android.widget.EditText(act).apply { setText(cur); setSingleLine(true) }
+            AlertDialog.Builder(act).setTitle(head).setView(input)
+                .setPositiveButton("حفظ") { _, _ -> save(input.text.toString()); rebuild() }
+                .setNegativeButton("إلغاء", null).show()
+        }
+        if (DubSet.transId() == XaiDubTrans.ID) {
+            val k = DubSet.xaiKey()
+            row("مفتاح xAI: " + (if (k.isBlank()) "مش متسجّل — دوس وحطّه" else "…" + k.takeLast(4)),
+                "من console.x.ai — ده غير مفتاح «جروك» (Groq) · بيتطبّق من تشغيل الدبلجة الجاي",
+                tap = { ask("مفتاح xAI", k) { DubSet.setXaiKey(it) } })
+            row("موديل Grok: " + DubSet.xaiModel(), "سيبه فاضي للافتراضي", tap = { ask("موديل Grok", DubSet.xaiModel()) { DubSet.setXaiModel(it) } })
+        }
         row((if (DubSet.retranslate()) "☑" else "☐") + " أعيد ترجمة الجمل بالمحرك المختار",
             "مقفول = نستخدم الترجمة اللي في المشغّل زي ما هي (أسرع)", tap = { DubSet.setRetranslate(!DubSet.retranslate()); rebuild() })
         row("اللهجة: " + DubSet.style(), "فصحى افتراضي — مصري متاح", tap = {
@@ -156,6 +176,21 @@ object DubUi {
             try { KaraokeTool.startDownload(); Notice.show(act, "بيتنزّل في مركز التحميلات", 2400L) } catch (_: Throwable) {}
         })
         row("حالة الفصل: " + dub.sepStatus(), "الفصل بيشتغل على الفيديو كله مرة واحدة — فيديو أطول من ١٢ دقيقة بيرجع للخفض")
+
+        // ===== تحديد المتكلمين (v2172) =====
+        title("تحديد المتكلمين")
+        val diaOn = DubSet.diar()
+        val diaWhy = ToolBox.diaWhyNot()
+        row((if (diaOn) "☑" else "☐") + " اعرف كل شخص من صوته",
+            if (diaWhy.isEmpty()) "على الموبايل · بيتطبّق من تشغيل الدبلجة الجاي" else diaWhy + " — لحد ما ينزل بنفرّق بالاسم/راجل وست",
+            tap = { DubSet.setDiar(!diaOn); rebuild() })
+        if (diaOn && diaWhy.isNotEmpty()) row("⬇ نزّل موديل المتكلمين", "", tap = {
+            try {
+                val need = listOf(SensePlug.LIBS_ID, ToolBox.DIA_ID).filter { !ModelDl.isReady(it) }
+                KitModelAsk.after = { act.runOnUiThread { rebuild() } }
+                if (!KitModelAsk.ask(act, "تحديد المتكلمين", need)) KitModelAsk.after = null
+            } catch (e: Throwable) { LogStore.err("DubUi:diar", e) }
+        })
 
         // ===== الشخصيات =====
         title("الشخصيات وأصواتها")

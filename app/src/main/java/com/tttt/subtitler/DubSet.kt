@@ -46,6 +46,19 @@ object DubSet {
     const val SEP_DUCK = "duck"
     const val SEP_MODEL = "model"
 
+    // (v2172) تحديد المتكلمين + مفتاح وموديل Grok (xAI)
+    private const val K_DIA = "dub_dia"
+    private const val K_XKEY = "dub_xai_key"
+    private const val K_XMODEL = "dub_xai_model"
+    fun diar(): Boolean = Cfg.str(K_DIA, "1") == "1"
+    fun setDiar(on: Boolean) { Cfg.put(K_DIA, if (on) "1" else "0") }
+    fun xaiKey(): String = Cfg.str(K_XKEY, "").trim()
+    fun setXaiKey(v: String) { Cfg.put(K_XKEY, v.trim()) }
+    fun xaiModel(): String = Cfg.str(K_XMODEL, "").trim().ifBlank { XaiDubTrans.MODEL }
+    fun setXaiModel(v: String) { Cfg.put(K_XMODEL, v.trim()) }
+    fun transName(): String = if (transId() == XaiDubTrans.ID) XaiDubTrans.NAME
+        else EngineRegistry.byId(transId())?.nameAr ?: ("المحرك الحالي (" + EngineRegistry.current().nameAr + ")")
+
     // ===== قراءة =====
     fun mode(): String = Cfg.str(K_MODE, MODE_ONLINE).ifBlank { MODE_ONLINE }
     fun setMode(v: String) { Cfg.put(K_MODE, if (v == MODE_OFFLINE) MODE_OFFLINE else MODE_ONLINE) }
@@ -181,7 +194,7 @@ object DubSet {
     fun summary(): String {
         val ttsName = ttsName(tts())
         val tk = if (tashkeel() == TASHK_CLOUD) "تشكيل سحابي" else "من غير تشكيل"
-        val tr = EngineRegistry.byId(transId())?.nameAr ?: EngineRegistry.current().nameAr
+        val tr = if (transId() == XaiDubTrans.ID) XaiDubTrans.NAME else EngineRegistry.byId(transId())?.nameAr ?: EngineRegistry.current().nameAr
         return ttsName + " · " + tk + " · " + tr
     }
 }

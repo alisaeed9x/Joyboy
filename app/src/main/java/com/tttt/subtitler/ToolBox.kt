@@ -80,6 +80,18 @@ object ToolBox {
         hDia = try { DiaLib.nLoad(ld, File(md, "seg.int8.onnx").absolutePath, File(md, "wespeaker_resnet34_LM.onnx").absolutePath, 1) } catch (_: Throwable) { 0L }
         return hDia
     }
+    /** (v2172) للدبلجة: سبب إن تقسيم المتكلمين مش جاهز، أو فاضي لو جاهز */
+    fun diaWhyNot(): String = when {
+        !libsReady() -> "مكتبات التشغيل مش منزّلة"
+        ready(DIA_ID) == null -> "موديل المتكلمين مش منزّل"
+        else -> ""
+    }
+    /** (v2172) تشغيل التقسيم على PCM مونو 16k. null لو المحرك مافتحش */
+    fun diaRun(pcm: FloatArray): String? {
+        val h = diaHandle()
+        if (h == 0L) return null
+        return synchronized(DiaLib) { DiaLib.nRun(h, pcm) }
+    }
     @Synchronized private fun vadHandle(): Long {
         if (hVad != 0L) return hVad
         val ld = libsPath() ?: return 0L
@@ -283,7 +295,7 @@ object ToolBox {
         val pcm = AsrClean.pcm(wav) ?: return segs
         val h = diaHandle()
         if (h == 0L) return segs
-        val raw = try { DiaLib.nRun(h, pcm) } catch (_: Throwable) { "" }
+        val raw = try { synchronized(DiaLib) { DiaLib.nRun(h, pcm) } } catch (_: Throwable) { "" }
         val lines = raw.split("\n").filter { it.isNotBlank() }
         if (lines.size < 2) return segs
         mark("diar")

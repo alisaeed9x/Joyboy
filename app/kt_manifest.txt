@@ -464,3 +464,5 @@ com/tttt/subtitler/DubTrans.kt
 com/tttt/subtitler/DubTts.kt
 com/tttt/subtitler/DubUi.kt
 com/tttt/subtitler/DubSep.kt
+com/tttt/subtitler/DubDiar.kt
+com/tttt/subtitler/DubGrok.kt
