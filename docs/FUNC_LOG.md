@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2181
+- `Main.kt` — عدّل: onCreate
+- `MusicService.kt` — أضاف: skipBad | عدّل: applySpeed, onEnded, openPlayer, peekRandom, run, toggle
+
 ## v2180
 - `JoyApp.kt` — عدّل: onCreate
 - `Main.kt` — عدّل: syncNav

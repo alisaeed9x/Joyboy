@@ -91,6 +91,8 @@ object MusicEngine {
     private fun applySpeed() {
         val m = mp ?: return
         if (!ready) return
+        // (v2181) السرعة العادية: ما نلمسش playbackParams (على بعض الأجهزة بتمنع إشارة نهاية الأغنية)
+        try { if (speed == 1f && m.playbackParams.speed == 1f) return } catch (_: Throwable) {}
         try { val pp = m.playbackParams; pp.setSpeed(speed); pp.setPitch(1f); m.playbackParams = pp } catch (e: Throwable) { LogStore.err("music-speed", e) }
     }
 
@@ -102,12 +104,17 @@ object MusicEngine {
                 setWakeMode(ctx, android.os.PowerManager.PARTIAL_WAKE_LOCK)
                 val yh = if (YtAudio.isRemote(uri.toString())) YtAudio.headersFor(uri.toString()) else null   // (v337) ستريم يوتيوب: بهيدرز
                 if (yh != null && yh.isNotEmpty()) setDataSource(ctx, uri, yh) else setDataSource(ctx, uri)
-                setOnPreparedListener { ready = true; applyVol(); if (startMs > 0) { try { it.seekTo(startMs) } catch (_: Throwable) {} }; if (wantPlay) { try { it.start() } catch (_: Throwable) {}; applySpeed() }; changed() }
-                setOnCompletionListener { onEnded() }
-                setOnErrorListener { _, _, _ -> ready = false; main.post { if (YtAudio.isRemote(t.uri)) ytFailed(t) else if (queue.size > 1) step(1) }; true }
+                setOnPreparedListener { ready = true; errRow = 0; applyVol(); if (startMs > 0) { try { it.seekTo(startMs) } catch (_: Throwable) {} }; if (wantPlay) { try { it.start() } catch (_: Throwable) {}; applySpeed() }; changed() }
+                setOnCompletionListener { p -> if (p === mp) onEnded() }
+                setOnErrorListener { p, what, extra -> if (p === mp) { ready = false; LogStore.add("🎵 خطأ تشغيل $what/$extra"); main.post { if (YtAudio.isRemote(t.uri)) ytFailed(t) else skipBad() } }; true }
                 prepareAsync()
             }
-        } catch (e: Exception) { LogStore.err("music-play", e) }
+        } catch (e: Exception) { LogStore.err("music-play", e); release(); main.post { if (YtAudio.isRemote(t.uri)) ytFailed(t) else skipBad() } }
+    }
+    /** (v2181) ملف بايظ/ممسوح: نعدّي للي بعده، ولو كل القايمة بايظة نقف */
+    private fun skipBad() {
+        errRow++
+        if (queue.size > 1 && errRow < queue.size) step(1) else { errRow = 0; wantPlay = false; changed() }
     }
 
     // (v193) الصوت: 0..100 صوت عادي · 100..200 تضخيم (LoudnessEnhancer لحد +15dB) — نفس فكرة مشغّل الفيديو
@@ -210,8 +217,9 @@ object MusicEngine {
     private fun peekRandom(): Int {
         if (queue.size <= 1) return 0
         if (pendingNext in queue.indices && pendingNext != idx) return pendingNext
-        var n = rnd.nextInt(queue.size)
-        if (n == idx) n = (n + 1) % queue.size
+        val recent = HashSet(history.takeLast(queue.size / 2)).apply { add(idx) }
+        val pool = queue.indices.filter { it !in recent }.ifEmpty { queue.indices.filter { it != idx } }
+        val n = pool[rnd.nextInt(pool.size)]
         pendingNext = n
         return n
     }
@@ -239,17 +247,20 @@ object MusicEngine {
     private var stallOn = false
     private var endedNow = false
     private var endSince = 0L
+    private var endPos = -1
+    private var errRow = 0
     private val stallTick = object : Runnable {
         override fun run() {
             try {
                 val t = current
                 val p = posMs
                 val d = durMs
-                // (v2180) آخر الأغنية مش «تجمّد بث»: كان بيعيد جلب الأغنية اللي خلصت ويلغي جلب اللي بعدها
-                if (t != null && wantPlay && ready && !endedNow && d > 0 && p >= d - 2500 && !isPlaying) {
+                // (v2181) «الأغنية خلصت» مابتوصلش من المشغّل على بعض الأجهزة: بنكتشفها بنفسنا (وقف لوحده، أو الموضع ثابت في الآخر)
+                if (t != null && wantPlay && ready && !endedNow && p > 0 && (!isPlaying || (d > 0 && p >= d - 1500 && p == endPos))) {
                     if (endSince == 0L) endSince = System.currentTimeMillis()
-                    else if (System.currentTimeMillis() - endSince > 3000L) { endSince = 0L; onEnded() }   // «خلصت» ماوصلتش من المشغّل
+                    else if (System.currentTimeMillis() - endSince > 2500L) { endSince = 0L; LogStore.add("🎵 الأغنية وقفت في $p/$d من غير إشارة نهاية"); onEnded() }
                 } else endSince = 0L
+                endPos = p
                 if (t != null && wantPlay && ready && !endedNow && YtAudio.isRemote(t.uri) && (d <= 0 || p < d - 2500)) {
                     if (p == stallPos) {
                         if (stallSince == 0L) stallSince = System.currentTimeMillis()
@@ -301,6 +312,7 @@ object MusicEngine {
         if (queue.isEmpty()) return
         if (endedNow) return
         endedNow = true
+        LogStore.add("🎵 خلصت ${idx + 1}/${queue.size} · تكرار=$mode · عشوائي=$shuffle")
         // (v2180) المشغّل بيسيب قفل الصحيان لما الأغنية تخلص: بنمسكه لحد ما اللي بعدها يتجاب (الشاشة مقفولة)
         try { (a.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:next").acquire(30_000L) } catch (_: Throwable) {}
         if (sleepEndOfTrack) { sleepEndOfTrack = false; wantPlay = false; try { mp?.seekTo(0) } catch (_: Throwable) {}; changed(); return }   // (v200) مؤقت النوم: آخر الأغنية
@@ -313,7 +325,7 @@ object MusicEngine {
             else -> if (idx + 1 in queue.indices) play(a, queue, idx + 1) else { wantPlay = false; try { mp?.pause(); mp?.seekTo(0) } catch (_: Throwable) {}; changed() }
         }
     }
-    fun toggle() { if (isPlaying) pause() else resume() }
+    fun toggle() { if (isPlaying || (wantPlay && !ready && mp != null)) pause() else resume() }
     fun resume() {
         val cu = current
         if (cu != null && YtAudio.isRemote(cu.uri) && ytBroken) { ytBroken = false; wantPlay = true; if (ytStep?.invoke(0) == true) { changed(); return } }   // (v341) الرابط خلص/فشل: ▶ بيجيب رابط جديد
