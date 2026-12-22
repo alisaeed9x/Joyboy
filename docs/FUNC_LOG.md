@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2178
+- `DubDiar.kt` — عدّل: run
+- `Dubber.kt` — عدّل: resolveSpeaker, start
+
 ## v2177
 - `DubUi.kt` — عدّل: card, open, row, seeker, showTab, title
 - `Player.kt` — عدّل: dubSettings

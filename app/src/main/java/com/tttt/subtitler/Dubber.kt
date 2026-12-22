@@ -115,7 +115,7 @@ class Dubber(
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
-        cache.clear(); genderMap.clear(); spoken.clear(); resolved.clear(); genderVotes.clear(); sepOk = false
+        waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); resolved.clear(); genderVotes.clear(); sepOk = false
         loadIndex()
         segs = emptyList()
         readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
@@ -295,6 +295,9 @@ class Dubber(
     }
 
     /** هوية الجملة: من تحديد المتكلمين لو شغال (وبتستنى دفعتها)، وإلا من بيانات الترجمة */
+    private val waitSince = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    @Volatile private var diarSlowSaid = false
+
     private fun resolveSpeaker(seg: DubSeg, s: Sub) {
         if (seg.id in resolved) return
         val g0 = s.gender.trim().lowercase()
@@ -305,8 +308,16 @@ class Dubber(
         }
         val di = diar?.takeIf { it.active }
         var real = false
-        if (di != null) {
-            if (!di.covered(seg.startMs, seg.endMs)) return
+        var useDi = di != null
+        if (di != null && !di.covered(seg.startMs, seg.endMs)) {
+            // (v2178) تحديد المتكلمين ممكن يتأخر أو يعلّق على أول دفعة — الدبلجة ماتستناهوش أكتر من ١٠ ثواني للجملة
+            val now = System.currentTimeMillis()
+            val t0 = waitSince.getOrPut(seg.id) { now }
+            if (now - t0 < 10_000L) return
+            useDi = false
+            if (!diarSlowSaid) { diarSlowSaid = true; LogStore.add("🎙 دبلجة: ⚠ تحديد المتكلمين بطيء (" + di.note + ") — الجمل اللي مستنياه بتتدبلج بالاسم/راجل وست") }
+        }
+        if (di != null && useDi) {
             val id = di.speakerFor(seg.id, seg.startMs, seg.endMs)
             if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = genderKey(speakerKey(s), hint0)
         } else seg.speakerId = genderKey(speakerKey(s), hint0)
