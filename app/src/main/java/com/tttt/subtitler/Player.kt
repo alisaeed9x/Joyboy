@@ -2634,6 +2634,7 @@ open class PlayerActivity : Activity(), Host {
     private var sentTab = 0   // (v2185) 0 = المترجمة · 1 = المدبلجة
     private var dubList: List<DubSeg> = emptyList()
     private var sentTabsUpd: () -> Unit = {}
+    private var sentTabSec = 0L
 
     /** (v2185) لوحة صغيرة للجمل واللوج: أفقي على جنب · رأسي تحت. بتتنده من onShow (اللي بيحل محل ضبط المقاس بتاع Ui.sheet) */
     private fun compactPanel(d: android.app.Dialog) {
@@ -8258,7 +8259,6 @@ open class PlayerActivity : Activity(), Host {
                     sub.show(shown, gs)
                     if (pipNow()) pipOv?.set(if (shown == null) "" else sub.style.mainText(shown))
                     if (sentDlg.isShowing) { updVis(); adapter.notifyDataSetChanged() }
-                    if (sentDlg.isShowing) sentTabsUpd()
                     if (idx >= 0 && sentDlg.isShowing && !listView.isPressed && sentFollow) listView.smoothScrollToPositionFromTop(idx, ui.dp(30))   // (v469) المتابعة بقت اختيارية
                 }
                 // حارس العرض: جملة المفروض ظاهرة (curIdx >= 0) بس الـview مخفي أو ارتفاعه صفر → نرجّعه ونسجّل في اللوج
@@ -8298,6 +8298,7 @@ open class PlayerActivity : Activity(), Host {
                     if (sentDiv.visibility != vv) sentDiv.visibility = vv
                     if (vOn) visBadge.set("👁 " + visual.count, "")
                 }   // (v358) كبسولة واحدة للصوتي والبصري: من غير نقطة ولا كلمة شغّال/واقف ولا فاصل — الحالة من الدايرة الحمراء
+                if (sentDlg.isShowing && now / 1000L != sentTabSec) { sentTabSec = now / 1000L; sentTabsUpd() }   // (v2185) تبويب المدبلجة بيتحدّث كل ثانية
                 if (now - lastMem > 4000) { lastMem = now; if (!fullMode) mem.update(this@PlayerActivity) }
                 run { val ct = "جمل ${list.size} · 👁 ${visList.size} · تغطية ${covPct()}% · فجوات ${engine.failedCount()} · ${EngineRegistry.current().quotaText(conf.model)} · ${NetUse.sessionLine()}"; if (ct != lastCountersTxt) { lastCountersTxt = ct; counters.text = ct } }   // (v458) كانت بتتكتب وتتقاس 5 مرات/ثانية حتى لو ما اتغيّرتش
                 if (logDlg.isShowing && logMode == 0) {
