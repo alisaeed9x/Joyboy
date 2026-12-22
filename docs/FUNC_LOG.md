@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2182
+- `Dubber.kt` — أضاف: engineName | عدّل: start, startVoice, step, stopVoices
+- `JoyApp.kt` — عدّل: onCreate
+- `LogArchive.kt` — تعديل بره الدوال
+- `Player.kt` — عدّل: logCopy, logShow, makeTrRow, onCreate, onDestroy, run
+- `PlyNvTr.kt` — عدّل: log, subShow
+- `SentenceTrace.kt` — أضاف: checkWipe, clear, close, dubEnd, dubMissed, dubStart, emit, keyOf, sec, shown, t, text, tick, wipeAll
+- `SubtitleView.kt` — عدّل: show
+
 ## v2181
 - `Main.kt` — عدّل: onCreate
 - `MusicService.kt` — أضاف: skipBad | عدّل: applySpeed, onEnded, openPlayer, peekRandom, run, toggle

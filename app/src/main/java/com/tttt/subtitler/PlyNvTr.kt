@@ -20,6 +20,7 @@ import java.io.File
  */
 object NvTrImpl : NvTrApi {
     private var cSrc = ""; private var cVid = ""
+    private val trace = SentenceTrace("المشغل الجديد (Lite)")
     private var cSubs: List<Sub> = emptyList(); private var cSubsVid = ""; private var cSubsAt = 0L
 
     private fun split(src: String): Pair<String?, String?> =
@@ -66,6 +67,8 @@ object NvTrImpl : NvTrApi {
         try { val ns = SubStyle.load { k, d -> Cfg.str(k, d) }; if (ns != sv.style) sv.style = ns } catch (_: Throwable) {}   // نفس إعدادات «شكل الترجمة»؛ بتتبدّل بس لو اتغيّرت
         val t = posMs / 1000.0
         val hit = subs.filter { it.start <= t && t <= it.end && (it.translated.isNotBlank() || it.original.isNotBlank()) }
+        trace.tick(posMs, true, subs, vid, 0L, true)
+        sv.onShown = { trace.shown(it, posMs) }
         sv.show(hit.firstOrNull(), hit)
     }
 
@@ -129,7 +132,7 @@ object NvTrImpl : NvTrApi {
         val f = File(act.applicationContext.filesDir, "session_log.txt")
         val txt = try { if (f.exists()) f.readText(Charsets.UTF_8).let { if (it.length > 12000) it.takeLast(12000) else it } else "" } catch (_: Throwable) { "" }
         val tv = TextView(act).apply {
-            text = txt.ifBlank { "اللوج فاضي" }
+            text = trace.text() + "\n\n──── اللوج العام ────\n" + txt.ifBlank { "اللوج فاضي" }
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             typeface = Typeface.MONOSPACE
             setTextIsSelectable(true)

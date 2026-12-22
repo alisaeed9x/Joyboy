@@ -43,6 +43,8 @@ class SubtitleView(ctx: Context) : View(ctx) {
     private fun emoKind() = ""
     /** متحدثين في نفس الوقت: كل سطر بلونه (ذكر/أنثى/موحّد) */
     private var lines: List<Sub> = emptyList()
+    /** (v2182) للسجل: الجمل اللي على الشاشة دلوقتي */
+    var onShown: ((List<Sub>) -> Unit)? = null
     // ===== blur حقيقي للي ورا الصندوق =====
     private val bdHandler = Handler(Looper.getMainLooper())
     private val bdPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -111,6 +113,7 @@ class SubtitleView(ctx: Context) : View(ctx) {
         val same = (s === sub || (s != null && sub != null && s.start == sub!!.start && s.translated == sub!!.translated && s.original == sub!!.original)) && shownStyle === style
         if (same) return
         shownStyle = style
+        onShown?.invoke(if (s == null) emptyList() else if (group.isNotEmpty()) group else listOf(s))
         sub = s; lines = if (group.size > 1) group else emptyList()
         if (s == null) { main = null; sec = null; animator.cancel(); emoAnim.cancel(); visibility = INVISIBLE; startBackdrop(); invalidate(); return }
         visibility = if (suppressed) GONE else VISIBLE; relayout(); startBackdrop()

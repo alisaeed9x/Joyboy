@@ -455,6 +455,7 @@ com/tttt/subtitler/PlyNvLane.kt
 com/tttt/subtitler/JoyLayout.kt
 com/tttt/subtitler/NvTrActions.kt
 com/tttt/subtitler/Dubber.kt
+com/tttt/subtitler/SentenceTrace.kt
 com/tttt/subtitler/DubArabic.kt
 com/tttt/subtitler/DubCore.kt
 com/tttt/subtitler/DubEngines.kt
