@@ -3230,6 +3230,16 @@ open class PlayerActivity : Activity(), Host {
 
     /** (v2162) خط الدبلجة. رجع هنا بعد ما اتبهدل في v2137 — من غيره مفيش حاجة بتعمل Dubber أصلًا. */
     private var dubber: Dubber? = null
+    /** (v2182) سجل الجمل والدبلجة */
+    private val sentTrace = SentenceTrace("المشغل الأساسي") { x -> LogArchive.append(arcRun, x) }
+    private val sentTick = object : Runnable {
+        override fun run() {
+            try {
+                if (::player.isInitialized && ::engine.isInitialized) sentTrace.tick(player.currentPosition, player.isPlaying, engine.subs.toList(), vid, offsetMs.toLong(), ccOn)
+            } catch (_: Throwable) {}
+            h.postDelayed(this, 250L)
+        }
+    }
 
     /** (v2156 — تصحيح علي) الدبلجة مفعّلة على المحرك ده؟ زرار الترجمة نفسه بيكتب «دبلج» ويشغّل الدبلجة */
     private fun dubArmed(id: String): Boolean = try { DubSet.armed(id) } catch (_: Throwable) { false }
@@ -3265,6 +3275,7 @@ open class PlayerActivity : Activity(), Host {
         val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         dubber?.release()
         dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { vid.ifBlank { uri?.toString() ?: intent.getStringExtra("ytid") ?: url ?: "" } }, { uri?.toString() ?: "" }, { aurl ?: url }, { hdr })
+        dubber?.trace = sentTrace
         // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.
         // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
         for ((pl, tv) in trSet) {
@@ -6645,6 +6656,8 @@ open class PlayerActivity : Activity(), Host {
         // (v1845 — بطلب علي) خلفية الترجمة المترجمة بقت blur حقيقي للفيديو اللي وراها افتراضيًا (كانت لون سادة لحد ما حد يفتح الاستوديو ويحرّك السلايدر)
         if (Cfg.str("sub_blur_default2", "") != "1") { if (Cfg.str("sub_blur", "").isEmpty()) Cfg.put("sub_blur", "8"); Cfg.put("sub_blur_default2", "1") }   // (v1851 — B8) الترحيل مابيلمسش قيمة ظبطها المستخدم بنفسه
         sub = SubtitleView(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; style = SubStyle.load { k, d -> Cfg.str(k, d) } }
+        sub.onShown = { l -> try { sentTrace.shown(l, player.currentPosition) } catch (_: Throwable) {} }
+        h.removeCallbacks(sentTick); h.post(sentTick)
         val subLp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = ui.dp(12) }
         visOv = VisualOverlay(this); videoBox.addView(visOv, FrameLayout.LayoutParams(-1, -1))
         visOv.area = { if (sv.width > 0 && sv.height > 0) android.graphics.RectF(sv.left.toFloat(), sv.top.toFloat(), sv.right.toFloat(), sv.bottom.toFloat()) else android.graphics.RectF(0f, 0f, videoBox.width.toFloat(), videoBox.height.toFloat()) }
@@ -7987,13 +8000,14 @@ open class PlayerActivity : Activity(), Host {
                 1 -> LogStore.prevText(80000).ifBlank { "مفيش لوج لجلسة سابقة" }
                 2 -> LogStore.crashText().ifBlank { "مفيش كراش متسجّل" }
                 3 -> visLogBody()
+                5 -> sentTrace.text()
                 4 -> LogStore.currentText(200000).ifBlank { "اللوج العام فاضي" }   // (v1962) اللوج العام مقروء من الشاشة
                 else -> synchronized(logBuf) { logBuf.toString() }
             }
             logSv.post { if (m == 0) logSv.fullScroll(View.FOCUS_DOWN) else logSv.scrollTo(0, 0) }
         }
         fun logCopy() {
-            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); 3 -> visLogBody(); 4 -> LogStore.currentText(200000); else -> LogStore.currentText(150000) }
+            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); 3 -> visLogBody(); 4 -> LogStore.currentText(200000); 5 -> sentTrace.text(); else -> LogStore.currentText(150000) }
             (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("log", LogStore.header(this) + "\n\n" + body))
             Notice.show(this, ("📋 اللوج اتنسخ").toString(), 2300L)
         }
@@ -8009,7 +8023,7 @@ open class PlayerActivity : Activity(), Host {
             }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), ui.dp(4), ui.dp(8), 0) })
         }
         val logRow = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(4)) }
-        logRow.addView(logChip("📋 نسخ اللي ظاهر") { logCopy() }); logRow.addView(logChip("🎙 صوتي") { logShow(0) }); logRow.addView(logChip("👁 بصري") { logShow(3) })
+        logRow.addView(logChip("🗣 الجمل والدبلجة") { logShow(5) }); logRow.addView(logChip("📋 نسخ اللي ظاهر") { logCopy() }); logRow.addView(logChip("🎙 صوتي") { logShow(0) }); logRow.addView(logChip("👁 بصري") { logShow(3) })
         logRow.addView(logChip("🕘 الجلسة اللي فاتت") { logShow(1) }); logRow.addView(logChip("💥 آخر كراش") { logShow(2) })
         logRow.addView(logChip("📄 اللوج العام") { logShow(4) })   // (v1962) بطلب علي: اللوج العام يتقرا من هنا مباشرة
         logRow.addView(logChip("📦 ZIP لوج+ترجمة") { exportLogZip() })   // (v1195)
@@ -11483,6 +11497,7 @@ open class PlayerActivity : Activity(), Host {
     }
 
     override fun onDestroy() {
+        h.removeCallbacks(sentTick)
         try { dubber?.release() } catch (_: Throwable) {}   // (v2162) الدبلجة تقفل مع المشغّل
         YtNow.unbind(this)
         try { stallWatch?.stop(); stallWatch = null } catch (_: Throwable) {}
