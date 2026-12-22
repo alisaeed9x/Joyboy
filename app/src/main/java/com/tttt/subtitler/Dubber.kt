@@ -42,6 +42,23 @@ class Dubber(
     /** مقاطع الخط بمفتاح ثابت — بتتحدّث مع وصول جمل جديدة من الترجمة */
     private val cache = java.util.concurrent.ConcurrentHashMap<String, DubSeg>()
     @Volatile private var epoch = 0
+    /** (v2179) «ابدأ من مكاني»: الجمل قبل الموضع ده مابتتعادش لحد ما ترجع لها */
+    @Volatile private var minMs = 0L
+
+    /** تبديل محرك الصوت: لو الدبلجة شغّالة بنسأل (إعادة من الأول | من مكاني)، وإلا بيتبدّل على طول */
+    fun changeEngine(newId: String, then: () -> Unit) {
+        if (!on || newId == DubSet.tts()) { DubSet.setTts(newId); then(); return }
+        val pos = curPos
+        val dlg = android.app.AlertDialog.Builder(act).setTitle("تبديل صوت الدبلجة → " + DubSet.ttsName(newId))
+            .setItems(arrayOf("🔁 إعادة الدبلجة من الأول (الترجمة زي ما هي)", "▶ ابدأ من المكان اللي أنا فيه", "إلغاء")) { _, w ->
+                when (w) {
+                    0 -> { minMs = 0L; DubSet.setTts(newId); LogStore.add("🎙 دبلجة: تبديل الصوت ← إعادة من الأول"); then() }
+                    1 -> { minMs = pos; DubSet.setTts(newId); LogStore.add("🎙 دبلجة: تبديل الصوت ← من " + (pos / 1000) + "ث"); then() }
+                    else -> then()
+                }
+            }.create()
+        dlg.show()
+    }
     @Volatile private var curPos = 0L
     private var tts: DubTtsPlugin? = null
     /** الصوت المطلوب في الإعدادات وقت آخر اختيار — لو اتغيّر والدبلجة شغالة بنبدّل */
@@ -115,7 +132,7 @@ class Dubber(
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
-        waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); resolved.clear(); genderVotes.clear(); sepOk = false
+        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); resolved.clear(); genderVotes.clear(); sepOk = false
         loadIndex()
         segs = emptyList()
         readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
@@ -453,7 +470,8 @@ class Dubber(
                 // المحفوظ من مرة قبل كده بيرجع بعد ما صوت الشخصية يتحدد
                 if (diar?.active == true) for (s in known) if (s.status == DubSegStatus.PENDING && restore(s)) readyCount++
                 val pos = curPos
-                val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED }
+                if (minMs > 0L && curPos + 1500L < minMs) minMs = 0L   // رجع لورا: كمّل الدبلجة من الأول
+                val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.endMs >= minMs }
                 val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 90_000L }.take(4)
                     else (todo.filter { it.endMs >= pos } + todo.filter { it.endMs < pos }).take(8)
                 if (batch.isEmpty()) {
@@ -567,6 +585,9 @@ class Dubber(
     }
 
     /** توليد صوت مقطع واحد + قياس مدته + ضبط السرعة لو أطول من نافذته */
+    /** (v2179) محركات الجهاز كانت بتنطق النقط والفواصل والأقواس — بنشيل أي علامة غير حروف/تشكيل/أرقام */
+    private fun speakable(t: String): String = t.replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]+"), " ").replace(Regex("\\s+"), " ").trim().ifEmpty { t }
+
     private fun speakTo(s: DubSeg) {
         val engine = tts ?: return
         val d = dir ?: return
@@ -576,7 +597,7 @@ class Dubber(
         val voice = sp.copyOf()
         voice.pitch += md[1]
         voice.pitchRange *= md[2]
-        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + "-f2" + s.emotion.filter { it in 'a'..'z' }
+        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + "-f3" + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
         if (f.isFile && f.length() > 1024L) {
             val (rate, _c, ms) = DubWav.info(f)
@@ -590,7 +611,8 @@ class Dubber(
         if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
         s.playSpeed = 1f
         s.playPitch = if (engine is MmsTts) ((if (sp.voiceIndex % 2 == 0) 1.22f else 1f - 0.03f * (sp.voiceIndex / 2)) * (1f + md[1])) else 1f
-        var asset = try { engine.synth(s.spoken, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
+        val say = if (cloud != null) s.spoken else speakable(s.spoken)
+        var asset = try { engine.synth(say, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
         if (asset == null) {
             s.status = DubSegStatus.FAILED; s.error = engine.lastError.take(120); failCount++
             return
@@ -602,7 +624,7 @@ class Dubber(
         } else if (asset.durationMs > win + 120 && win > 400) {
             val need = (speed * asset.durationMs.toFloat() / win).coerceIn(1.05f, 1.45f)
             val f2 = File(d, base + "-f.wav")
-            val fast = try { engine.synth(s.spoken, voice, need, f2) } catch (_: Throwable) { null }
+            val fast = try { engine.synth(say, voice, need, f2) } catch (_: Throwable) { null }
             if (fast != null && fast.durationMs < asset.durationMs) {
                 asset = fast; speed = need
                 try { f.delete() } catch (_: Throwable) {}

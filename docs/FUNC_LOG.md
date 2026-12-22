@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2179
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: changeEngine, speakable | عدّل: runPipeline, speakTo, start
+- `Player.kt` — عدّل: initEngine
+
 ## v2178
 - `DubDiar.kt` — عدّل: run
 - `Dubber.kt` — عدّل: resolveSpeaker, start
