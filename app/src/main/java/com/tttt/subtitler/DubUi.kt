@@ -21,16 +21,25 @@ object DubUi {
         fun dp(v: Int) = (v * d).toInt()
         // (v2176) خمس صفحات بتبويبات بدل شاشة طويلة واحدة
         val tabNames = listOf("⚙ عام", "🔊 الصوت", "🌐 الترجمة", "🎚 المكساج", "👥 الشخصيات")
-        val pages = List(tabNames.size) { LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(28)) } }
+        val pages = List(tabNames.size) { LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(14)) } }
         var box = pages[0]
-        fun card(r: Int = 12) = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(r).toFloat(); setColor(0x14FFFFFF) }
+        // (v2177) نفس ألوان شيت إعدادات الترجمة (TrSheetUi)
+        val cSheet = if (light) 0xFFE1DEDA.toInt() else 0xFF151516.toInt()
+        val cCard = if (light) 0xFFFBF8F2.toInt() else 0xFF0E0E0E.toInt()
+        val cBorder = if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
+        val cAccent = if (light) 0xFF8B6B50.toInt() else 0xFFE6D8C5.toInt()
+        val cOnAccent = if (light) 0xFFFFFFFF.toInt() else 0xFF1A1A1A.toInt()
+        val cText = if (light) 0xFF2B2420.toInt() else 0xFFF2F2F2.toInt()
+        val cSub = if (light) 0xFF746658.toInt() else 0xFF8E8E8E.toInt()
+        val cTrack = if (light) 0xFFFFFDF9.toInt() else 0xFF161616.toInt()
+        fun card(r: Int = 16) = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(r).toFloat(); setColor(cCard); setStroke(dp(1), cBorder) }
 
         fun title(t: String) {
             box.addView(TextView(act).apply {
                 text = t
                 textSize = 13f
-                setTextColor(0xFFE0A370.toInt())
-                setPadding(dp(4), dp(18), 0, dp(4))
+                setTextColor(cSub)
+                setPadding(dp(6), dp(16), 0, dp(4))
             })
         }
 
@@ -38,7 +47,7 @@ object DubUi {
             val v = TextView(act).apply {
                 text = if (sub.isBlank()) main else main + "\n" + sub
                 textSize = 14f
-                setTextColor(0xFFEDEDED.toInt())
+                setTextColor(cText)
                 setPadding(dp(14), dp(11), dp(14), dp(11))
                 background = card()
                 if (tap != null) {
@@ -54,7 +63,7 @@ object DubUi {
             val tv = TextView(act).apply {
                 text = label + ": " + value + "%"
                 textSize = 14f
-                setTextColor(0xFFEDEDED.toInt())
+                setTextColor(cText)
                 setPadding(dp(14), dp(10), dp(14), 0)
                 background = card()
             }
@@ -101,7 +110,7 @@ object DubUi {
         } catch (_: Throwable) { false }
         for (id in engines) {
             val note = if (GeminiTts.isGemini(id)) "محتاج نت" else if (isReady(id)) "جاهز" else "⬇ محتاج تنزيل"
-            row((if (id == selected) "◉ " else "○ ") + DubSet.ttsName(id) + " · " + note, tap = { DubSet.setTts(id); rebuild() })
+            row((if (id == selected) "◉ " else "○ ") + DubSet.ttsName(id) + " · " + note, tap = { dub.changeEngine(id) { rebuild() } })
         }
         if (!isReady(selected)) row("⬇ نزّل " + DubSet.ttsName(selected), "لحد ما ينزل الدبلجة بصوت الموبايل", tap = {
             try {
@@ -266,42 +275,51 @@ object DubUi {
             }
         }
 
-        val scroll = android.widget.ScrollView(act)
+        val scroll = android.widget.ScrollView(act).apply { isVerticalScrollBarEnabled = false }
         val tabViews = ArrayList<TextView>()
         fun showTab(i: Int) {
             tabSel = i
             scroll.removeAllViews(); scroll.addView(pages[i]); scroll.scrollTo(0, 0)
             for ((k, t) in tabViews.withIndex()) {
-                t.setTextColor(if (k == i) 0xFF1B1410.toInt() else 0xFFDDDDDD.toInt())
-                t.background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (k == i) 0xFFE0A370.toInt() else 0x1AFFFFFF) }
+                t.setTextColor(if (k == i) cOnAccent else cSub)
+                t.typeface = if (k == i) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+                t.background = if (k == i) android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(cAccent) } else null
             }
         }
-        val tabRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(10), dp(4), dp(10), dp(8)) }
-        for ((k, n) in tabNames.withIndex()) {
-            val t = TextView(act).apply { text = n; textSize = 14f; setPadding(dp(14), dp(8), dp(14), dp(8)); setOnClickListener { showTab(k) } }
-            tabViews.add(t)
-            tabRow.addView(t, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        val track = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL; setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(cTrack); setStroke(dp(1), cBorder) }
         }
-        val head = LinearLayout(act).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(12), dp(8), dp(4))
-            addView(TextView(act).apply { text = "🎙 إعدادات الدبلجة"; textSize = 18f; setTextColor(Color.WHITE) }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(TextView(act).apply { text = "✕"; textSize = 20f; setTextColor(Color.WHITE); setPadding(dp(14), dp(6), dp(14), dp(6)); setOnClickListener { try { dialog?.dismiss() } catch (_: Throwable) {} } })
+        for ((k, n) in tabNames.withIndex()) {
+            val t = TextView(act).apply { text = n; textSize = 13f; gravity = android.view.Gravity.CENTER; setPadding(dp(12), 0, dp(12), 0); setOnClickListener { showTab(k) } }
+            tabViews.add(t); track.addView(t, LinearLayout.LayoutParams(-2, dp(40)))
         }
         val root = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF14110F.toInt())
-            addView(head); addView(android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(tabRow) })
+            orientation = LinearLayout.VERTICAL; setPadding(dp(17), dp(10), dp(17), dp(17))
+            background = android.graphics.drawable.GradientDrawable().apply { val r = dp(28).toFloat(); setColor(cSheet); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
+            addView(android.view.View(act).apply { background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(cBorder) } }, LinearLayout.LayoutParams(dp(36), dp(4)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL; bottomMargin = dp(14) })
+            addView(TextView(act).apply { text = "🎙 إعدادات الدبلجة"; textSize = 17f; setTextColor(cText); typeface = android.graphics.Typeface.DEFAULT_BOLD }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+            addView(android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(track) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         showTab(tabSel.coerceIn(0, tabNames.size - 1))
-        dialog = AlertDialog.Builder(act).setView(root).create()
-        dialog?.setOnDismissListener { dialog = null }
-        try {
-            dialog?.show()
-            dialog?.window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-            dialog?.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF14110F.toInt()))
-        } catch (e: Throwable) { LogStore.err("DubUi:show", e) }
+        val dlg = android.app.Dialog(act)
+        try { Glass.unify(dlg) } catch (_: Throwable) {}
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        dlg.setContentView(root)
+        dlg.setOnDismissListener { if (dialog === dlg) dialog = null }
+        dialog = dlg
+        dlg.window?.let { w ->
+            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+            w.setGravity(android.view.Gravity.BOTTOM)
+            w.setLayout(minOf(act.resources.displayMetrics.widthPixels, dp(520)), (act.resources.displayMetrics.heightPixels * 0.82f).toInt())
+            w.setDimAmount(0.55f)
+        }
+        try { if (!act.isFinishing && !act.isDestroyed) dlg.show() } catch (e: Throwable) { LogStore.err("DubUi:show", e) }
     }
 
     private var tabSel = 0
-    @Volatile private var dialog: AlertDialog? = null
+    @Volatile private var dialog: android.app.Dialog? = null
+    /** (v2177) بيتظبط من المشغّل قبل الفتح عشان الشيت يمشي مع وضع الفاتح/الغامق */
+    @JvmField var light = false
 }

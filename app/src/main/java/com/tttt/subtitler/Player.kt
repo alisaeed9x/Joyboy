@@ -2871,7 +2871,7 @@ open class PlayerActivity : Activity(), Host {
         override fun dubSubs(): Boolean = ccOn
         override fun dubSubsToggle() { ccToggleFn() }
         override fun dubStop() { if (dubber?.on == true) dubToggle() }
-        override fun dubSettings() { dubber?.openSettings() }
+        override fun dubSettings() { DubUi.light = th.isLight; dubber?.openSettings() }
         override fun laneRefreshTitle() { this@PlayerActivity.laneRefreshTitle() }
         override fun loadEng(k: String) { this@PlayerActivity.loadEng(k) }
         override fun engSync() { this@PlayerActivity.engSync() }
@@ -8908,7 +8908,10 @@ open class PlayerActivity : Activity(), Host {
             val switchRebuild = engineSwitchRebuild; engineSwitchRebuild = false   // (v1547) تبديل محرك: المستخدم جاوب على سؤال الترجمة المحفوظة لما فتح الفيديو — مفيش سؤال تاني
             val cancelRb = cancelRebuild; cancelRebuild = false   // (v1745) العلامة بتتقري وتتصفّر هنا (الخيط ده بيشتغل بعد رجوع initEngine)
             // (v1745 — قرار علي 12:00ص) مفيش استكمال لترجمات سابقة: كل دخول = أول مرة. المحفوظ بيتحمّل بس لو (أ) مهمة خلفية علي طلبها أو (ب) إعادة بناء جوه نفس الجلسة بعد ما الترجمة اشتغلت فيها (إلغاء/تبديل محرك)
-            val useSaved = wasBg || (try { Cfg.str("bg_req:" + vidNow, "") == "1" } catch (_: Throwable) { false }) || ((switchRebuild || cancelRb) && sessTr)
+            // (v2179) فيديو اتدبلج قبل كده: الترجمة المحفوظة بترجع، لأن الصوت المدبلج المحفوظ مربوط بجملها
+            val dubSaved = try { File(File(filesDir, "dub"), DubSet.videoKey(vidNow.ifBlank { uri?.toString() ?: intent.getStringExtra("ytid") ?: url ?: "" })).list()?.any { it.endsWith(".wav") } == true } catch (_: Throwable) { false }
+            if (dubSaved) log("🎙 فيه دبلجة محفوظة للفيديو ده — برجّع ترجمته")
+            val useSaved = dubSaved || wasBg || (try { Cfg.str("bg_req:" + vidNow, "") == "1" } catch (_: Throwable) { false }) || ((switchRebuild || cancelRb) && sessTr)
             if (!useSaved) log("🆕 الترجمة الصوتية بتبدأ نضيفة — مفيش استكمال لترجمة سابقة" + (if (::visual.isInitialized && visual.count > 0) " · البصري: فيه " + visual.count + " نتيجة محفوظة من قبل (هتتسأل تكمّل ولا تمسح)" else ""))
             val savedPos0 = if (!useSaved) 0.0 else try { eng.load() } catch (e: Throwable) { LogStore.err("Player:load", e); 0.0 }
             val viewLog = logArcPlay

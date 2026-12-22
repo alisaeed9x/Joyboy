@@ -97,6 +97,7 @@ class DubDiar(
                     (cur until total).firstOrNull { !done.contains(it) } ?: (0 until cur).firstOrNull { !done.contains(it) }
                 } ?: break
                 val t0 = System.currentTimeMillis()
+                log("تحديد المتكلمين: بدأ دفعة " + (w + 1) + "/" + total)
                 try {
                     window(w, dur, voc, log)
                     errors = 0

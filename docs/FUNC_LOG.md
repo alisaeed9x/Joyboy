@@ -1,5 +1,18 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2179
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: changeEngine, speakable | عدّل: runPipeline, speakTo, start
+- `Player.kt` — عدّل: initEngine
+
+## v2178
+- `DubDiar.kt` — عدّل: run
+- `Dubber.kt` — عدّل: resolveSpeaker, start
+
+## v2177
+- `DubUi.kt` — عدّل: card, open, row, seeker, showTab, title
+- `Player.kt` — عدّل: dubSettings
+
 ## v2176
 - `DubUi.kt` — أضاف: card, showTab | عدّل: open, row, seeker, title
 - `Dubber.kt` — أضاف: genderKey | عدّل: resolveSpeaker
