@@ -271,3 +271,43 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_FpLib_nGen(JNIE
     if (wav) g_tvApi->ReleaseValue(wav);
     return res;
 }
+
+// ═══════════════════ (v2174) libtashkeel: تشكيل عربي على الجهاز ═══════════════════
+// المدخلات char_inputs/diac_inputs (1×n) و input_lengths (1)، والناتج predictions (uint8).
+extern "C" JNIEXPORT jbyteArray JNICALL Java_com_tttt_subtitler_TkLib_nRun(JNIEnv *env, jclass, jlong h, jlongArray chars, jlongArray hints) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    if (!c || !c->sess || !c->mem || !g_tvApi) { g_tvErr = "الجلسة مش مفتوحة"; return nullptr; }
+    jsize n = env->GetArrayLength(chars);
+    if (n <= 0 || n > 4000 || env->GetArrayLength(hints) != n) { g_tvErr = "طول النص غير صالح"; return nullptr; }
+    std::vector<int64_t> a((size_t) n, 0), b((size_t) n, 0);
+    env->GetLongArrayRegion(chars, 0, n, (jlong *) a.data());
+    env->GetLongArrayRegion(hints, 0, n, (jlong *) b.data());
+    int64_t len = (int64_t) n;
+    const int64_t dims[2] = {1, len};
+    const int64_t dimOne[1] = {1};
+    size_t bytes = (size_t) n * sizeof(int64_t);
+    OrtValue *va = nullptr, *vb = nullptr, *vl = nullptr, *out = nullptr;
+    OrtStatus *st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, a.data(), bytes, dims, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &va);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, b.data(), bytes, dims, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vb);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &len, sizeof(int64_t), dimOne, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vl);
+    if (!st) {
+        const char *inNames[3] = {"char_inputs", "diac_inputs", "input_lengths"};
+        const OrtValue *ins[3] = {va, vb, vl};
+        const char *outNames[1] = {"predictions"};
+        st = g_tvApi->Run(c->sess, nullptr, inNames, ins, 3, outNames, 1, &out);
+    }
+    if (va) g_tvApi->ReleaseValue(va);
+    if (vb) g_tvApi->ReleaseValue(vb);
+    if (vl) g_tvApi->ReleaseValue(vl);
+    if (st) { g_tvErr = "التشكيل فشل: " + tvMsg(st); g_tvApi->ReleaseStatus(st); return nullptr; }
+    jbyteArray res = nullptr;
+    void *raw = nullptr;
+    st = g_tvApi->GetTensorMutableData(out, &raw);
+    if (!st && raw) {
+        res = env->NewByteArray(n);
+        if (res) env->SetByteArrayRegion(res, 0, n, (const jbyte *) raw);
+    } else if (st) { g_tvErr = "قراءة ناتج التشكيل فشلت: " + tvMsg(st); g_tvApi->ReleaseStatus(st); }
+    g_tvApi->ReleaseValue(out);
+    return res;
+}

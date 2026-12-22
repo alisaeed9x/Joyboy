@@ -41,6 +41,7 @@ object DubSet {
     const val MODE_OFFLINE = "offline"
     const val TASHK_CLOUD = "cloud"
     const val TASHK_NONE = "none"
+    const val TASHK_LOCAL = "local"
     const val TTS_TINY = "tinyvoca"
     const val TTS_ANDROID = "android"
     const val SEP_DUCK = "duck"
@@ -56,7 +57,8 @@ object DubSet {
     fun setXaiKey(v: String) { Cfg.put(K_XKEY, v.trim()) }
     fun xaiModel(): String = Cfg.str(K_XMODEL, "").trim().ifBlank { XaiDubTrans.MODEL }
     fun setXaiModel(v: String) { Cfg.put(K_XMODEL, v.trim()) }
-    fun transName(): String = if (transId() == XaiDubTrans.ID) XaiDubTrans.NAME
+    fun transName(): String = if (offline()) MlKitDubTrans.NAME
+        else if (transId() == XaiDubTrans.ID) XaiDubTrans.NAME
         else EngineRegistry.byId(transId())?.nameAr ?: ("المحرك الحالي (" + EngineRegistry.current().nameAr + ")")
 
     // ===== قراءة =====
@@ -72,7 +74,13 @@ object DubSet {
     fun setRetranslate(on: Boolean) { Cfg.put(K_RETRANS, if (on) "1" else "0") }
 
     fun tashkeel(): String = Cfg.str(K_TASHK, TASHK_CLOUD).ifBlank { TASHK_CLOUD }
-    fun setTashkeel(v: String) { Cfg.put(K_TASHK, if (v == TASHK_NONE) TASHK_NONE else TASHK_CLOUD) }
+    fun setTashkeel(v: String) { Cfg.put(K_TASHK, if (v == TASHK_NONE || v == TASHK_LOCAL) v else TASHK_CLOUD) }
+
+    /** (v2174) وضع «من غير نت»: بيغلب اختيار المترجم والتشكيل السحابي من غير ما يمسحهم */
+    fun offline(): Boolean = mode() == MODE_OFFLINE
+    fun tashkeelNow(): String = if (offline() && tashkeel() == TASHK_CLOUD) TASHK_LOCAL else tashkeel()
+    /** من غير نت: الترجمة العربي الجاهزة بتتساب زي ما هي، وML Kit للي مش متترجم بس */
+    fun redoTr(): Boolean = retranslate() && !offline()
 
     fun tts(): String = Cfg.str(K_TTS, TTS_TINY).ifBlank { TTS_TINY }
     fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == MmsTts.ID || v == SupertonicTts.ID || v == FastPitchTts.ID || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
@@ -193,8 +201,8 @@ object DubSet {
     /** وصف قصير لسطر الحالة في شيت الدبلجة */
     fun summary(): String {
         val ttsName = ttsName(tts())
-        val tk = if (tashkeel() == TASHK_CLOUD) "تشكيل سحابي" else "من غير تشكيل"
-        val tr = if (transId() == XaiDubTrans.ID) XaiDubTrans.NAME else EngineRegistry.byId(transId())?.nameAr ?: EngineRegistry.current().nameAr
+        val tk = when (tashkeelNow()) { TASHK_CLOUD -> "تشكيل سحابي"; TASHK_LOCAL -> "تشكيل على الجهاز"; else -> "من غير تشكيل" }
+        val tr = transName()
         return ttsName + " · " + tk + " · " + tr
     }
 }

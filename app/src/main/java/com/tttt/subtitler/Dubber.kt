@@ -254,7 +254,7 @@ class Dubber(
             if (src.isBlank()) continue
             // لسه ما اترجمتش؟ نستنى الترجمة بدل ما ننطق اللغة الأصلية
             val arabic: String? = s.translated.trim().takeIf { hasAr(it) } ?: s.original.trim().takeIf { hasAr(it) }
-            if (arabic == null && !DubSet.retranslate()) continue
+            if (arabic == null && !DubSet.retranslate() && !DubSet.offline()) continue
             val start = (s.start * 1000.0).toLong().coerceAtLeast(0L)
             val end = (s.end * 1000.0).toLong().let { if (it > start) it else start + 900L }
             val key = "s" + start + "-" + Integer.toHexString((src + "|" + s.translated).hashCode())
@@ -270,7 +270,7 @@ class Dubber(
                 overlapGroup = if (s.overlap) "g" + (start / 1000L) else null
             )
             seg.emotion = s.emotion.trim().lowercase()
-            if (arabic != null && !DubSet.retranslate() && diacritized(arabic)) seg.diacritizedText = arabic
+            if (arabic != null && !DubSet.redoTr() && diacritized(arabic)) seg.diacritizedText = arabic
             cache[key] = seg
             resolveSpeaker(seg, s)
             out.add(seg)
@@ -373,13 +373,17 @@ class Dubber(
     private fun pickEngines() {
         // الترجمة: محرك مسجّل واحد بس — مفيش تبديل صامت (القسم ٣.٢)
         val tid = DubSet.transId().ifBlank { EngineRegistry.current().id }
-        trans = if (tid == XaiDubTrans.ID) XaiDubTrans() else EngineDubTrans(tid)
+        trans = if (DubSet.offline()) MlKitDubTrans() else if (tid == XaiDubTrans.ID) XaiDubTrans() else EngineDubTrans(tid)
         // التشكيل: مرحلة مستقلة
-        tashk = if (DubSet.tashkeel() == DubSet.TASHK_CLOUD) LlmTashkeel() else NoTashkeel()
+        tashk = when (DubSet.tashkeelNow()) { DubSet.TASHK_CLOUD -> LlmTashkeel(); DubSet.TASHK_LOCAL -> LocalTashkeel(); else -> NoTashkeel() }
         LogStore.add("🎙 دبلجة: الترجمة = " + (trans?.label ?: "-") + " · التشكيل = " + (tashk?.label ?: "-"))
         // الصوت: Tiny-Voca أساسي، والاحتياطي بيتفتح لو ملفاته مش موجودة وبإعلان صريح
         wantId = DubSet.tts()
-        val want: DubTtsPlugin = if (DubSet.tts() == SupertonicTts.ID) SupertonicTts() else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else if (DubSet.tts() == MmsTts.ID) MmsTts() else TinyVocaTts(DubSet.tts())
+        // من غير نت وصوت سحابي مختار: أول صوت جاهز على الجهاز، وإلا صوت الموبايل (ومعلن في اللوج)
+        val want: DubTtsPlugin = if (DubSet.offline() && GeminiTts.isGemini(DubSet.tts())) {
+            LogStore.add("🎙 دبلجة: صوت جيميناي محتاج نت — بستخدم صوت على الجهاز")
+            if (SupertonicTts.ready()) SupertonicTts() else if (DubModels.ready()) TinyVocaTts() else AndroidTts(act)
+        } else if (DubSet.tts() == SupertonicTts.ID) SupertonicTts() else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else if (DubSet.tts() == MmsTts.ID) MmsTts() else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
@@ -502,7 +506,7 @@ class Dubber(
 
     private fun stageTranslate(batch: List<DubSeg>) {
         val tr = trans ?: return
-        val redo = DubSet.retranslate()
+        val redo = DubSet.redoTr()
         val todo = batch.filter { it.status == DubSegStatus.PENDING && it.diacritizedText == null && (redo || it.translatedText.isNullOrBlank()) }
         if (todo.isEmpty()) return
         val t = System.currentTimeMillis()

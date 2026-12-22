@@ -177,6 +177,7 @@ object DubModels {
                 ),
                 45, 0xFF6D4C41.toInt(), "", false, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")))
             DubMoreModels.attach()
+            DubTkModel.attach()
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
     }
 

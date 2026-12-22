@@ -114,6 +114,19 @@ object DubUi {
             else { dub.regen(first.id); Notice.show(act, "بيجرّب صوت «" + first.id + "»", 2000L) }
         })
 
+        // ===== من غير نت (v2174) =====
+        title("من غير نت")
+        row((if (DubSet.offline()) "☑" else "☐") + " دبلجة من غير نت",
+            "ترجمة ML Kit وتشكيل على الجهاز · بيتطبّق من تشغيل الدبلجة الجاي", tap = {
+                DubSet.setMode(if (DubSet.offline()) DubSet.MODE_ONLINE else DubSet.MODE_OFFLINE); rebuild()
+            })
+        if (DubSet.offline()) {
+            val asr = EngineRegistry.current()
+            row((if (asr.caps.onDevice) "✔ " else "⚠ ") + "التفريغ: " + asr.nameAr,
+                if (asr.caps.onDevice) "على الجهاز — شغّل الترجمة وبعدين الدبلجة" else "ده محتاج نت — غيّر محرك الترجمة لسينس فويس (أو افتح ملف ترجمة جاهز)")
+            row("الترجمة: ML Kit", "لو الجمل مش عربي نزّل حزمة اللغة الأصلية وحزمة العربي من مركز الموديلات")
+        }
+
         // ===== الترجمة =====
         title("الترجمة")
         row("المحرك: " + DubSet.transName(),
@@ -153,10 +166,22 @@ object DubUi {
 
         // ===== التشكيل =====
         title("التشكيل")
-        row("التشكيل: " + (if (DubSet.tashkeel() == DubSet.TASHK_CLOUD) "بمحرك النص (سحابي)" else "مقفول"),
-            "مرحلة مستقلة — بيسيب النص الأصلي والمشكول مع بعض", tap = {
-                DubSet.setTashkeel(if (DubSet.tashkeel() == DubSet.TASHK_CLOUD) DubSet.TASHK_NONE else DubSet.TASHK_CLOUD); rebuild()
+        val tkNow = DubSet.tashkeelNow()
+        row("التشكيل: " + (if (tkNow == DubSet.TASHK_CLOUD) "بمحرك النص (سحابي)" else if (tkNow == DubSet.TASHK_LOCAL) "على الجهاز" else "مقفول"),
+            "دوس للتبديل: سحابي ← على الجهاز ← مقفول", tap = {
+                DubSet.setTashkeel(when (tkNow) {
+                    DubSet.TASHK_CLOUD -> DubSet.TASHK_LOCAL
+                    DubSet.TASHK_LOCAL -> DubSet.TASHK_NONE
+                    else -> if (DubSet.offline()) DubSet.TASHK_LOCAL else DubSet.TASHK_CLOUD
+                }); rebuild()
             })
+        if (tkNow == DubSet.TASHK_LOCAL && !DubTkModel.ready()) row("⬇ نزّل موديل التشكيل (٥ ميجا)", DubTkModel.whyNot(), tap = {
+            try {
+                val need = listOfNotNull(if (DubTkModel.libs() == null) DubModels.LIBS_ID else null, DubTkModel.ID).filter { !ModelDl.isReady(it) }
+                KitModelAsk.after = { act.runOnUiThread { rebuild() } }
+                if (!KitModelAsk.ask(act, "تشكيل على الجهاز", need)) KitModelAsk.after = null
+            } catch (e: Throwable) { LogStore.err("Dub:tashkeelDl", e) }
+        })
 
         // ===== المكساج =====
         title("الصوت الأصلي والمزامنة")
