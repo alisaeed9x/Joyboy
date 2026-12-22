@@ -27,6 +27,11 @@ jobs:
           git ls-files -z | grep -zv '^\.github/' | xargs -0 git rm -q -f --
           git checkout "$TAG" -- . ':(exclude).github'
           git rm -q -f --ignore-unmatch -- patches/*.zip
+          # ملفات نظام الشغل تفضل بآخر نسخة حتى لو الرجوع لنسخة أقدم منها
+          for f in tools/work.sh tools/gen_map.py AI_GUIDE.md CLAUDE.md docs/rules docs/OPEN.md docs/FUNC_LOG.md; do
+            git cat-file -e "HEAD:$f" 2>/dev/null && git checkout HEAD -- "$f"
+          done
+          python3 tools/gen_map.py && git add docs || echo "::warning::gen_map failed"
           git config user.name "patch-bot"
           git config user.email "patch-bot@users.noreply.github.com"
           git commit -m "rollback to $TAG" || { echo "مفيش فرق"; exit 0; }
