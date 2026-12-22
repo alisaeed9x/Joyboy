@@ -7,7 +7,7 @@
 ## الخطة (علّم اللي خلص)
 - [x] لوج ظهور/اختفاء الجمل
 - [x] لوج الدبلجة + ملخص
-- [ ] CHANGES_v2182 + patch
+- [x] CHANGES_v2182 + patch
 
 ## لقيت / قررت
 - SentenceTrace.kt جديد: hook في SubtitleView.show (كلاسيك+Nv)، وأحداث الصوت من Dubber.step. نص الجمل ما يتكتبش في LogStore (الأحمر): بافر في الذاكرة + LogArchive بس.
