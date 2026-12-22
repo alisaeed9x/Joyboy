@@ -1142,6 +1142,12 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     /** يقفل المشغّل الكامل من بره (مثلًا لو جلب الصوت فشل) */
     fun closeFull() { if (fullOn) hideFull() }
+    /** (v2180) الخروج من الصفحة: المشغّل الكامل بيتصغّر من غير ما يرجّع لأي تبويب، والأغنية مكمّلة */
+    fun collapseFull() {
+        if (!fullOn || ytLoading) return
+        val c = onFullClosed; onFullClosed = null
+        try { hideFull() } finally { onFullClosed = c }
+    }
     private fun hideFull() {
         val wasLoading = ytLoading
         if (wasLoading) endYtLoading()

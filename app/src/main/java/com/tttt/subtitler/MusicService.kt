@@ -197,7 +197,7 @@ object MusicEngine {
         syncSys()
         if (!fromHistory && queue === q && idx in q.indices && idx != i) { history.add(idx); if (history.size > 50) history.removeAt(0) }
         if (queue !== q) history.clear()
-        queue = q; idx = i; ready = false; wantPlay = true; pendingNext = -1; ytBroken = false
+        queue = q; idx = i; ready = false; endedNow = false; endSince = 0L; wantPlay = true; pendingNext = -1; ytBroken = false
         if (!stallOn) { stallOn = true; stallPos = -1; stallSince = 0L; stallResumes = 0; main.postDelayed(stallTick, 1000L) }   // (v1309)
         release()
         MusicService.start(ctx.applicationContext)
@@ -237,12 +237,20 @@ object MusicEngine {
     private var stallSince = 0L
     private var stallResumes = 0
     private var stallOn = false
+    private var endedNow = false
+    private var endSince = 0L
     private val stallTick = object : Runnable {
         override fun run() {
             try {
                 val t = current
-                if (t != null && wantPlay && ready && YtAudio.isRemote(t.uri)) {
-                    val p = posMs
+                val p = posMs
+                val d = durMs
+                // (v2180) آخر الأغنية مش «تجمّد بث»: كان بيعيد جلب الأغنية اللي خلصت ويلغي جلب اللي بعدها
+                if (t != null && wantPlay && ready && !endedNow && d > 0 && p >= d - 2500 && !isPlaying) {
+                    if (endSince == 0L) endSince = System.currentTimeMillis()
+                    else if (System.currentTimeMillis() - endSince > 3000L) { endSince = 0L; onEnded() }   // «خلصت» ماوصلتش من المشغّل
+                } else endSince = 0L
+                if (t != null && wantPlay && ready && !endedNow && YtAudio.isRemote(t.uri) && (d <= 0 || p < d - 2500)) {
                     if (p == stallPos) {
                         if (stallSince == 0L) stallSince = System.currentTimeMillis()
                         else if (System.currentTimeMillis() - stallSince > 6000L) {
@@ -291,11 +299,15 @@ object MusicEngine {
     private fun onEnded() {
         val a = app ?: return
         if (queue.isEmpty()) return
+        if (endedNow) return
+        endedNow = true
+        // (v2180) المشغّل بيسيب قفل الصحيان لما الأغنية تخلص: بنمسكه لحد ما اللي بعدها يتجاب (الشاشة مقفولة)
+        try { (a.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:next").acquire(30_000L) } catch (_: Throwable) {}
         if (sleepEndOfTrack) { sleepEndOfTrack = false; wantPlay = false; try { mp?.seekTo(0) } catch (_: Throwable) {}; changed(); return }   // (v200) مؤقت النوم: آخر الأغنية
         val cu = current
         if (mode != 2 && cu != null && YtAudio.isRemote(cu.uri) && ytStep?.invoke(1) == true) return   // (v341) صوت يوتيوب: كمّل على الفيديو التالي
         when {
-            mode == 2 -> { try { mp?.seekTo(0); mp?.start() } catch (_: Throwable) {}; changed() }
+            mode == 2 -> { endedNow = false; try { mp?.seekTo(0); mp?.start() } catch (_: Throwable) {}; changed() }
             shuffle -> play(a, queue, randomOther())
             mode == 1 -> play(a, queue, if (idx + 1 in queue.indices) idx + 1 else 0)
             else -> if (idx + 1 in queue.indices) play(a, queue, idx + 1) else { wantPlay = false; try { mp?.pause(); mp?.seekTo(0) } catch (_: Throwable) {}; changed() }
@@ -307,12 +319,12 @@ object MusicEngine {
         if (cu != null && YtAudio.isRemote(cu.uri) && ytBroken) { ytBroken = false; wantPlay = true; if (ytStep?.invoke(0) == true) { changed(); return } }   // (v341) الرابط خلص/فشل: ▶ بيجيب رابط جديد
         val m = mp
         if (m == null) { app?.let { if (queue.isNotEmpty()) play(it, queue, idx.coerceAtLeast(0)) }; return }
-        wantPlay = true; gainFocus()
+        wantPlay = true; endedNow = false; gainFocus()
         if (ready) { try { m.start() } catch (_: Throwable) {}; applySpeed() }
         changed()
     }
     fun pause() { saveYtPos(true); wantPlay = false; try { if (mp?.isPlaying == true) mp?.pause() } catch (_: Throwable) {}; changed() }
-    fun seekTo(ms: Int) { if (ready) try { mp?.seekTo(ms) } catch (_: Throwable) {}; changed() }
+    fun seekTo(ms: Int) { endedNow = false; if (ready) try { mp?.seekTo(ms) } catch (_: Throwable) {}; changed() }
     private fun release() { try { loud?.release() } catch (_: Throwable) {}; loud = null; try { mp?.release() } catch (_: Throwable) {}; mp = null; ready = false }
     /** إيقاف نهائي (زرار ✕ في الإشعار) */
     fun stopAll() {

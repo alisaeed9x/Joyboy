@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2180** — Joyboy v2180 — جودة يوتيوب، الأغنية اللي بعدها، وشريط الميديا (فوق v2179)
+  - ملفات: JoyApp.kt, Main.kt, MtYt.kt, MusicService.kt, MusicUi.kt, Sniffer.kt
 - **v2179** — Joyboy v2179 — تبديل محرك الدبلجة + علامات النطق + رجوع الترجمة (فوق v2178)
   - ملفات: DubUi.kt, Dubber.kt, Player.kt
 - **v2178** — Joyboy v2178 — الدبلجة ما تستناش تحديد المتكلمين (فوق v2177)
@@ -19,8 +21,6 @@
   - ملفات: DubDiar.kt, DubGrok.kt, DubSet.kt, DubUi.kt, Dubber.kt, JoyApp.kt, Player.kt, ToolBox.kt
 - **v2171** — Joyboy v2171 — مدبلجين جداد: Supertonic 3 وFastPitch، والتبديل بدوسة (فوق v2170)
   - ملفات: DubEngines.kt, DubPhon.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, TrLaneUi.kt
-- **v2170** — Joyboy v2170 — صوت دبلجة أوفلاين تاني: MMS عربي (فوق v2169)
-  - ملفات: DubCore.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

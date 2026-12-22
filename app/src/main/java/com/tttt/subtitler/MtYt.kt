@@ -203,7 +203,8 @@ object MtYt {
         out.sortByDescending { it.h }
         // (v1163) التلفزيون: القايمة (اللي بتتختار منها بإيدك) سقفها 720 ثابت — مفيش 1080/2K/4K خالص. الجودة اللي بيفتح بيها لوحده في video() (TvQ.auto)
         val capH = if (DeviceUi.realTvCached) TvQ.HARD else maxH
-        val capped = if (capH > 0) out.filter { it.h <= capH }.ifEmpty { out.takeLast(1) } else out
+        // (v2180) الموبايل: القايمة كاملة دايمًا — yt_maxh بيحدد جودة البداية بس (كان بيقص القايمة فاللي يختار 144 مرة يتحبس عليها)
+        val capped = if (capH > 0 && DeviceUi.realTvCached) out.filter { it.h <= capH }.ifEmpty { out.takeLast(1) } else out
         return Pair(capped, audio?.url)
     }
 
@@ -225,7 +226,8 @@ object MtYt {
         if (live && !hls0.isNullOrEmpty()) return Got(hls0, null, ua, title, "", "MeeTube·Live", live = true)
         val (qs, _) = build(fi, maxH)
         try { for (q in qs) { NetCache.bindStable(q.url, stableKey(id, q.url)); q.audio?.takeIf { it.isNotEmpty() }?.let { a -> NetCache.bindStable(a, stableKey(id, a)) } } } catch (_: Throwable) {}   // (v2100) كل الجودات (مش الأعلى بس): تبديل الجودة كان بيكتب الكاش بمفتاح اللينك وبيضيع بعد القفل
-        val top = if (DeviceUi.realTvCached) TvQ.pickFrom(qs.map { it.h }).let { h -> qs.firstOrNull { it.h == h } ?: qs.firstOrNull() } else qs.firstOrNull()   // (v1163)
+        val top = if (DeviceUi.realTvCached) TvQ.pickFrom(qs.map { it.h }).let { h -> qs.firstOrNull { it.h == h } ?: qs.firstOrNull() } else if (maxH > 0) qs.firstOrNull { it.h <= maxH } ?: qs.lastOrNull() else qs.firstOrNull()   // (v1163)(v2180)
+        LogStore.add("🎞 $id جودات: " + qs.joinToString("/") { it.h.toString() } + " · البداية " + (top?.h ?: 0))
         if (top != null) {
             val g = Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube", live)
             try { bindKeys(id, g); saveOffline(id, g) } catch (_: Throwable) {}   // (v2099) مفتاح كاش ثابت + نسخة محفوظة للتشغيل أوفلاين

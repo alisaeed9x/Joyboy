@@ -116,6 +116,8 @@ class JoyApp : Application() {
         try { com.tttt.subtitler.mtui.PlayerTrace.sink = com.tttt.subtitler.mtui.PlayerTrace.Sink { l -> try { LogStore.add(l) } catch (_: Throwable) {} } } catch (_: Throwable) {}   // (v952)
         try { com.tttt.subtitler.mtui.PlayerTrace.install(this) } catch (_: Throwable) {}   // (v1110 Y6c) كان بيتعمل جوه MobileMainApplication.onCreate (النسخة القديمة)
         try { MtYt.app = this } catch (_: Throwable) {}   // (v1543) عزل التهيئة
+        // (v2180) مرة واحدة: اللي اتحبس على 144 يرجع «أعلى جودة»
+        try { Cfg.ensure(this); if (!Cfg.bool("ytq_fix2180", false)) { if (Cfg.int("yt_maxh", 0) in 1..144) Cfg.put("yt_maxh", "0"); Cfg.put("ytq_fix2180", "true") } } catch (_: Throwable) {}
         try { NavOrigin.install(this) } catch (_: Throwable) {}   // (v1006) آخر صفحة — للرجوع من الفيديو
         try { NavSnap.install(this) } catch (_: Throwable) {}   // (v923) انتقال موحّد بين الشاشات (لقطة + فيد)
         try { MtFeed.install(this) } catch (_: Throwable) {}   // (v1105 Y5) كان جوه MtTvRoute: متابعة الشاشة الظاهرة لطلب دخول يوتيوب من التلفزيون

@@ -313,7 +313,7 @@ object YtExtract {
         val g = MtYt.video(id, maxH, fresh) ?: return null
         val opts = ArrayList<Opt>()
         try { val qa = JSONArray(g.qlist); for (i in 0 until qa.length()) { val o = qa.getJSONObject(i); opts.add(Opt(o.optString("l"), o.optString("u"), o.optString("a").ifEmpty { null }, o.optInt("h"))) } } catch (_: Throwable) {}
-        val label = if (g.by.endsWith("HLS")) "HLS" else (opts.firstOrNull()?.label ?: "")
+        val label = if (g.by.endsWith("HLS")) "HLS" else ((opts.firstOrNull { it.url == g.url } ?: opts.firstOrNull())?.label ?: "")
         return Pick(g.url, g.audio, g.title, g.ua, label, opts).also { it.tag = "MeeTube" }
     }
 

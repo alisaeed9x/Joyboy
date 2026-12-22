@@ -896,6 +896,7 @@ class MainActivity : Activity() {
                 if (i == 4) try { FrQueue.ensure(applicationContext, "lib:j2v8") } catch (_: Throwable) {}   // (v2077) مكتبة يوتيوب لو ناقصة: أول الطابور
                 if (i == 4 && ytUi == null) try { ensureYt() } catch (e: Throwable) { LogStore.err("Main:ensureYtEarly", e) }
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
+                if (prevTab == 1 && i != 1) { musicReturnTab = -1; musicUi?.collapseFull() }   // (v2180) الرجوع للميديا يلاقي شريط فيديوهات/موسيقى
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
                 if (i == 7 && prevTab != 7) tabBeforeSettings = prevTab
                 if (prevTab == 7 && i != 7) { try { save(); for (s2 in sectsAll()) s2.refresh() } catch (_: Throwable) {} }   // (v1549)
@@ -962,7 +963,7 @@ class MainActivity : Activity() {
             }; false } }, 2600L)
         }
         val tabletShell = DeviceUi.isTablet(this)   // (v462) قشرة التابلت: ريل جانبي زي يوتيوب التابلت بدل الشريط السفلي
-        val nav = BottomNav(this, ui, th, 0, tabletShell) { i -> navPickFn?.invoke(i) }; navPickFn = { i -> if (i >= BottomNav.YT_HOME) { musicReturnTab = -1; val was = curTab == 4; val yi = i - BottomNav.YT_HOME
+        val nav = BottomNav(this, ui, th, 0, tabletShell) { i -> navPickFn?.invoke(i) }; navPickFn = { i -> musicUi?.collapseFull(); if (i >= BottomNav.YT_HOME) { musicReturnTab = -1; val was = curTab == 4; val yi = i - BottomNav.YT_HOME
             // (v1879 — طلب علي) نفس تاب يوتيوب تاني = يقفل يوتيوب ويرجّع لصفحة الميديا (نفس منطق railToggle)
             if (was && yi == lastYtTab) { lastYtTab = -1; showTabFn(0) } else { lastYtTab = yi; if (!was) showTabFn(4); ytUi?.tapTab(yi, !was) } /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); openClintBrowser() } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
         nav.onHist = { openHistRails() }   // (v1522) زرار السجل في الشريط السفلي (بطلب علي)
@@ -2042,7 +2043,7 @@ class MainActivity : Activity() {
         val n = navUi ?: return
         val liteApp = packageName.endsWith(".lite")
         n.mode(curTab == 4)
-        mediaSw?.show(if (!fullPlayerOpen && !liteApp && !fromPlayer && !tvShellOn && (curTab == 0 || curTab == 1)) curTab else -1)   // (v654) + (v1309) مخفية والمشغّل الكامل مفتوح
+        mediaSw?.show(if (!(fullPlayerOpen && curTab == 1) && !liteApp && !fromPlayer && !tvShellOn && (curTab == 0 || curTab == 1)) curTab else -1)   // (v654) + (v1309) مخفية والمشغّل الكامل مفتوح
         n.set(if (curTab == 4) BottomNav.YT_HOME + (ytUi?.currentTab ?: 0).coerceIn(0, 2) else if (liteApp && curTab == 7) BottomNav.YT_ME else curTab)   // (v1103 Y2)
     }
     fun openSettingsRoot() { try { settingsShow?.invoke(null) } catch (_: Throwable) {} }
