@@ -481,7 +481,36 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
     }
 
     /** (v2056) 🚨 الطوارئ الكاملة: يقفل كل التبويبات (مش اللي قدّام بس)، يمسح سجل البحث وبيانات الصفحات والتبويبات المقفولة، ويرجّع صفحة الهوم (v2097؛ كان جوجل) */
+    private var panicPending = false
+
+    /** (v2183) الأحمر يبان فورًا: ستارة + وقف الميديا وقفل المشغّل، وبعد ما الفريم يترسم يشتغل المسح التقيل (كان كله على خيط الشاشة فالتأثير بيتأخر) */
     fun panicSession() {
+        if (panicPending) return
+        panicPending = true
+        var cover: View? = null
+        try {
+            val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val v = View(this)
+            v.setBackgroundColor(if (night) 0xFF000000.toInt() else 0xFFF5F0E7.toInt())
+            v.isClickable = true
+            v.elevation = 100f * resources.displayMetrics.density
+            (window.decorView as android.view.ViewGroup).addView(v, android.view.ViewGroup.LayoutParams(-1, -1))
+            cover = v
+        } catch (_: Throwable) {}
+        try { tabManager.activeTab?.webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}
+        try { com.jhaiian.clint.app.JoyHost.panicQuick?.invoke() } catch (_: Throwable) {}
+        val main = Handler(Looper.getMainLooper())
+        main.postDelayed({
+            try { panicSessionNow() } finally {
+                main.postDelayed({
+                    try { cover?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) } } catch (_: Throwable) {}
+                    panicPending = false
+                }, 500L)
+            }
+        }, 50L)
+    }
+
+    private fun panicSessionNow() {
         if (isWebApp) { com.jhaiian.clint.app.JoyHost.panic(this, tabManager.activeTab?.webView); return }
         try { tabManager.tabs.toList().forEach { t -> try { t.webView.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null) } catch (_: Throwable) {}; try { com.jhaiian.clint.mediacapture.MediaCaptureStore.clearForTab(t.id) } catch (_: Throwable) {} } } catch (_: Throwable) {}
         try { com.jhaiian.clint.history.SearchHistoryManager.deleteSince(applicationContext, com.jhaiian.clint.app.JoyHost.sessionStartMs) } catch (_: Throwable) {}   // (v2072) سجل الجلسة دي بس

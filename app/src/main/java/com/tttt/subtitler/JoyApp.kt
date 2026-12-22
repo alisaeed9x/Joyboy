@@ -72,6 +72,7 @@ class JoyApp : Application() {
             h.vaultAvailable = { try { PanicVault.available(this) } catch (_: Throwable) { false } }
             h.vaultRestore = { a -> try { PanicVault.restoreAndRestart(a) } catch (e: Throwable) { LogStore.err("vault:restore", e) } }
             try { h.loadSessionAnchor(this) } catch (_: Throwable) {}   // (v2094) مرساة الجلسة بتفضل بعد إعادة تشغيل التطبيق
+            h.panicQuick = { try { PlayerHub.panicClose() } catch (_: Throwable) {} }   // (v2183)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerHub.panicClose() } catch (_: Throwable) {}
                 val app = a.applicationContext

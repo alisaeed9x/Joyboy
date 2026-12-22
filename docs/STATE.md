@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2183** — Joyboy v2183 — زرار الطوارئ بيستجيب فورًا (فوق v2182)
+  - ملفات: JoyApp.kt, JoyHost.kt, MainActivity.kt
 - **v2182** — Joyboy v2182 — سجل الجمل والدبلجة جوه لوج المشغل (فوق v2181)
   - ملفات: Dubber.kt, JoyApp.kt, LogArchive.kt, Player.kt, PlyNvTr.kt, SentenceTrace.kt, SubtitleView.kt
 - **v2181** — Joyboy v2181 — منطق مشغل الموسيقى، وعرض الجودة الافتراضية (فوق v2180)
@@ -19,8 +21,6 @@
   - ملفات: Dubber.kt, Player.kt
 - **v2174** — Joyboy v2174 — دبلجة من غير نت: تشكيل وترجمة على الموبايل (فوق v2173)
   - ملفات: DubOffline.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
-- **v2173** — Joyboy v2173 — إصلاح تجهيز النسخة (فوق v2172)
-  - ملفات: DubTts.kt, EngGemPlug.kt, EngineApi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

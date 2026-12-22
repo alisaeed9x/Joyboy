@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2183
+- `JoyApp.kt` — عدّل: onCreate
+
 ## v2182
 - `Dubber.kt` — أضاف: engineName | عدّل: start, startVoice, step, stopVoices
 - `JoyApp.kt` — عدّل: onCreate
