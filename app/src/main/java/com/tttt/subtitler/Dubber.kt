@@ -175,7 +175,7 @@ class Dubber(
         val path = s.generatedAudioId ?: return
         synchronized(lock) {
             index.put(s.id + "|" + engineId, org.json.JSONObject().put("f", File(path).name).put("d", s.spoken)
-                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()).put("sp", s.playSpeed.toDouble()))
+                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()).put("sp", s.playSpeed.toDouble()).put("pt", s.playPitch.toDouble()))
             writeIndex()
         }
     }
@@ -200,6 +200,7 @@ class Dubber(
         s.audioDurMs = o.optLong("ms")
         s.gain = o.optDouble("g", 0.9).toFloat()
         s.playSpeed = o.optDouble("sp", 1.0).toFloat()
+        s.playPitch = o.optDouble("pt", 1.0).toFloat()
         s.status = DubSegStatus.READY
         markDone(s)
         return true
@@ -316,7 +317,7 @@ class Dubber(
         tashk = if (DubSet.tashkeel() == DubSet.TASHK_CLOUD) LlmTashkeel() else NoTashkeel()
         LogStore.add("🎙 دبلجة: الترجمة = " + (trans?.label ?: "-") + " · التشكيل = " + (tashk?.label ?: "-"))
         // الصوت: Tiny-Voca أساسي، والاحتياطي بيتفتح لو ملفاته مش موجودة وبإعلان صريح
-        val want: DubTtsPlugin = if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
+        val want: DubTtsPlugin = if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else if (DubSet.tts() == MmsTts.ID) MmsTts() else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
@@ -374,7 +375,7 @@ class Dubber(
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
                     if (s.status == DubSegStatus.READY) streak = 0 else streak++
-                    if (streak >= 3 && (tts is TinyVocaTts || tts is GeminiTts)) {
+                    if (streak >= 3 && (tts is TinyVocaTts || tts is GeminiTts || tts is MmsTts)) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
                         for (x in segs) if (x.status == DubSegStatus.FAILED) x.status = DubSegStatus.PENDING
                         streak = 0
@@ -396,7 +397,7 @@ class Dubber(
     private fun openTts(): Boolean {
         val e = tts ?: return false
         if (e.open()) return true
-        if (e is TinyVocaTts || e is GeminiTts) {
+        if (e is TinyVocaTts || e is GeminiTts || e is MmsTts) {
             fallbackAndroid(e.lastError)
             if (tts?.open() == true) return true
         }
@@ -466,6 +467,7 @@ class Dubber(
         val cloud = engine as? GeminiTts
         if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
         s.playSpeed = 1f
+        s.playPitch = if (engine is MmsTts) ((if (sp.voiceIndex % 2 == 0) 1.22f else 1f - 0.03f * (sp.voiceIndex / 2)) * (1f + md[1])) else 1f
         var asset = try { engine.synth(s.spoken, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
         if (asset == null) {
             s.status = DubSegStatus.FAILED; s.error = engine.lastError.take(120); failCount++
@@ -672,7 +674,8 @@ class Dubber(
             mp.setVolume(s.gain, s.gain)
             mp.setOnCompletionListener { m -> try { m.release() } catch (_: Throwable) {} }
             mp.start()
-            if (s.playSpeed > 1.01f) try { mp.playbackParams = mp.playbackParams.setSpeed(s.playSpeed) } catch (_: Throwable) {}
+            if (s.playSpeed > 1.01f || s.playPitch < 0.99f || s.playPitch > 1.01f)
+                try { mp.playbackParams = mp.playbackParams.setSpeed(s.playSpeed).setPitch(s.playPitch) } catch (_: Throwable) {}
             voices.add(Voice(s.id, mp))
             true
         } catch (e: Throwable) {

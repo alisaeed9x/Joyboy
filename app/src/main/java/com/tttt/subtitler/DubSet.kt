@@ -62,11 +62,12 @@ object DubSet {
     fun setTashkeel(v: String) { Cfg.put(K_TASHK, if (v == TASHK_NONE) TASHK_NONE else TASHK_CLOUD) }
 
     fun tts(): String = Cfg.str(K_TTS, TTS_TINY).ifBlank { TTS_TINY }
-    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == MmsTts.ID || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
 
     fun ttsName(id: String): String = when {
         id == TTS_ANDROID -> "صوت الموبايل"
         GeminiTts.isGemini(id) -> GeminiTts.nameOf(id)
+        id == MmsTts.ID -> MmsTts.NAME
         else -> DubModels.variant(id).name
     }
 

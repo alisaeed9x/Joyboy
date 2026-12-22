@@ -81,21 +81,22 @@ object DubUi {
         // ===== الصوت =====
         title("محرك الصوت")
         val cloud = GeminiTts.isGemini(DubSet.tts())
-        val tinyReady = cloud || try { DubModels.ready(DubSet.tts()) } catch (_: Throwable) { false }
+        val mms = DubSet.tts() == MmsTts.ID
+        val tinyReady = cloud || try { if (mms) MmsTts.ready() else DubModels.ready(DubSet.tts()) } catch (_: Throwable) { false }
         val phoneVoice = DubSet.tts() == DubSet.TTS_ANDROID
         val cur = DubSet.ttsName(DubSet.tts())
         row("الصوت الحالي: " + cur + " ▾",
             if (cloud) "سحابي — محتاج نت وبيستهلك من مفاتيح جيميناي" else if (phoneVoice || tinyReady) "دوس تختار محرك تاني" else "مش متنزّل — الدبلجة بتشتغل بصوت الموبايل مؤقتًا",
             tap = {
-                val ids = listOf(GeminiTts.LITE, GeminiTts.FULL) + DubModels.VARIANTS.map { it.id } + DubSet.TTS_ANDROID
-                val names = ids.map { DubSet.ttsName(it) + (if (DubModels.VARIANTS.any { v -> v.id == it }) (if (DubModels.ready(it)) " · جاهز" else " · ⬇") else "") }
+                val ids = listOf(GeminiTts.LITE, GeminiTts.FULL) + MmsTts.ID + DubModels.VARIANTS.map { it.id } + DubSet.TTS_ANDROID
+                val names = ids.map { DubSet.ttsName(it) + (if (it == MmsTts.ID) (if (MmsTts.ready()) " · جاهز" else " · ⬇") else "") + (if (DubModels.VARIANTS.any { v -> v.id == it }) (if (DubModels.ready(it)) " · جاهز" else " · ⬇") else "") }
                 AlertDialog.Builder(act).setTitle("محرك الصوت (يتطبّق من أول تشغيل جديد للدبلجة)")
                     .setItems(names.toTypedArray()) { _, i -> DubSet.setTts(ids[i]); rebuild() }
                     .setNegativeButton("إلغاء", null).show()
             })
         if (!phoneVoice && !tinyReady) row("⬇ نزّل موديل " + cur, "من المصدر الرسمي مع تحقق SHA-256 — يفتح مركز الموديلات", tap = {
             try {
-                val ids = listOf(DubModels.LIBS_ID, DubModels.variant(DubSet.tts()).entryId).filter { !ModelDl.isReady(it) }
+                val ids = (if (mms) listOf(SensePlug.LIBS_ID, MmsTts.ENTRY_ID) else listOf(DubModels.LIBS_ID, DubModels.variant(DubSet.tts()).entryId)).filter { !ModelDl.isReady(it) }
                 KitModelAsk.after = { act.runOnUiThread { rebuild() } }
                 if (!KitModelAsk.ask(act, "Tiny-Voca", ids)) KitModelAsk.after = null
             } catch (e: Throwable) { LogStore.err("DubUi:model", e) }
