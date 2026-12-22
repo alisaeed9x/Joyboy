@@ -2871,7 +2871,7 @@ open class PlayerActivity : Activity(), Host {
         override fun dubSubs(): Boolean = ccOn
         override fun dubSubsToggle() { ccToggleFn() }
         override fun dubStop() { if (dubber?.on == true) dubToggle() }
-        override fun dubSettings() { dubber?.openSettings() }
+        override fun dubSettings() { DubUi.light = th.isLight; dubber?.openSettings() }
         override fun laneRefreshTitle() { this@PlayerActivity.laneRefreshTitle() }
         override fun loadEng(k: String) { this@PlayerActivity.loadEng(k) }
         override fun engSync() { this@PlayerActivity.engSync() }
