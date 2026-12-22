@@ -89,6 +89,12 @@ class Dubber(
     private val voices = ArrayList<Voice>()
     private val spoken = HashSet<String>()
     private var lastPos = -1L
+    /** (v2182) سجل الجمل والدبلجة */
+    var trace: SentenceTrace? = null
+    private val heard = HashSet<String>()
+    private var trLast = -1L
+    private var trFrom = 0L
+    private fun engineName(): String = tts?.label ?: "-"
     private var volSaved = -1f
     private var volNow = -1f
 
@@ -132,7 +138,7 @@ class Dubber(
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
-        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); resolved.clear(); genderVotes.clear(); sepOk = false
+        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); sepOk = false
         loadIndex()
         segs = emptyList()
         readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
@@ -664,7 +670,7 @@ class Dubber(
         val p = player() ?: return
         curPos = p.currentPosition
         if (!p.isPlaying) {
-            if (voices.isNotEmpty()) { for (v in voices) spoken.remove(v.segId); stopVoices() }
+            if (voices.isNotEmpty()) { for (v in voices) spoken.remove(v.segId); stopVoices("إيقاف مؤقت") }
             try { sepBed?.pause() } catch (_: Throwable) {}
             restoreVolume(p)
             lastPos = -1L
@@ -673,7 +679,7 @@ class Dubber(
         val pos = p.currentPosition
         if (lastPos >= 0 && kotlin.math.abs(pos - lastPos) > 1200) {
             // قفزة في الفيديو (seek): ممنوع يفضل صوت قديم
-            stopVoices()
+            stopVoices("قفزة في الفيديو", lastPos)
             spoken.clear()
             lastPos = -1L
         }
@@ -681,6 +687,17 @@ class Dubber(
         // (v2175) من غير clear القديم كانت الجملة اللي اتخطيتها تفضل «اتنطقت» وماتتعادش بعد الرجوع لها (خصوصًا لو الـseek حصل وهو واقف)
         if (lastPos < 0) { spoken.clear(); for (s in segs) if (s.startMs + s.windowMs < pos) spoken.add(s.id) }
         lastPos = pos
+        // (v2182) جملة فات آخر ميعاد ليها من غير ما تتنطق
+        if (trLast < 0 || pos < trLast - 300 || pos - trLast > 1500) { trFrom = pos; heard.clear() }
+        else for (s in segs) {
+            val lim = s.startMs + maxOf(s.windowMs, s.audioDurMs) + 4000L
+            if (lim <= trLast || lim > pos || s.startMs < trFrom - 200 || s.id in heard) continue
+            trace?.dubMissed(s.startMs, s.windowMs, s.sourceText, s.spoken, engineName(),
+                if (s.status == DubSegStatus.READY) "الجمل اللي قبلها أخدت وقتها"
+                else if (s.status == DubSegStatus.FAILED) "توليد الصوت فشل " + s.error
+                else "الصوت ما كانش جاهز في وقتها")
+        }
+        trLast = pos
         var speaking = false
         for (s in segs) {
             if (s.status != DubSegStatus.READY) continue
@@ -698,7 +715,7 @@ class Dubber(
         while (it.hasNext()) {
             val v = it.next()
             val alive = try { v.mp.isPlaying } catch (_: Throwable) { false }
-            if (!alive) { try { v.mp.release() } catch (_: Throwable) {}; it.remove() } else speaking = true
+            if (!alive) { trace?.dubEnd(v.segId, pos); try { v.mp.release() } catch (_: Throwable) {}; it.remove() } else speaking = true
         }
         // (v2163) فصل حقيقي: الخلفية بتشتغل لوحدها وصوت الفيديو الأصلي بيتكتم — مش خفض
         if (sepOk) {
@@ -827,15 +844,20 @@ class Dubber(
             if (s.playSpeed > 1.01f || s.playPitch < 0.99f || s.playPitch > 1.01f)
                 try { mp.playbackParams = mp.playbackParams.setSpeed(s.playSpeed).setPitch(s.playPitch) } catch (_: Throwable) {}
             voices.add(Voice(s.id, mp))
+            heard.add(s.id)
+            val ps = if (s.playSpeed > 1.01f) s.playSpeed else 1f
+            trace?.dubStart(s.id, s.startMs, s.windowMs, (s.audioDurMs / ps).toLong(), s.playbackRate * ps, s.sourceText, s.translatedText ?: "", s.spoken, engineName(), curPos)
             true
         } catch (e: Throwable) {
+            heard.add(s.id); trace?.dubMissed(s.startMs, s.windowMs, s.sourceText, s.spoken, engineName(), "تشغيل المقطع فشل")
             spoken.add(s.id)   // ممنوع نحاول تاني كل ٨٠ مللي — مقطع واحد بايظ مايقفلش الخط
             LogStore.add("🎙 دبلجة: ✗ تشغيل مقطع فشل — " + (e.message ?: "").take(90))
             false
         }
     }
 
-    private fun stopVoices() {
+    private fun stopVoices(why: String = "الدبلجة وقفت", at: Long = curPos) {
+        for (v in voices) { trace?.dubEnd(v.segId, at, why) }
         for (v in voices) { try { v.mp.stop() } catch (_: Throwable) {}; try { v.mp.release() } catch (_: Throwable) {} }
         voices.clear()
     }
