@@ -15,3 +15,13 @@
 <details><summary>التفاصيل التقنية</summary>
 MusicEngine: stallTick (مراقب النهاية)، applySpeed، openPlayer/skipBad، peekRandom، toggle. Main: ytQ/ytQv.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2181.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2180-run623` (للرجوع: Actions ← Rollback)
