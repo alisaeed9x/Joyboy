@@ -68,6 +68,9 @@ jobs:
           } >> "CHANGES_v${VER}.md"
           git add "CHANGES_v${VER}.md"
 
+          # 4) تحديث خريطة الكود (لو فشلت ما توقفش الـpatch)
+          python3 tools/gen_map.py --ver "$VER" --base HEAD && git add docs || echo "::warning::gen_map failed"
+
           git config user.name "patch-bot"
           git config user.email "patch-bot@users.noreply.github.com"
           git commit -m "v${VER}: apply patch${NAMES}"
