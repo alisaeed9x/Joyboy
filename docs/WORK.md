@@ -10,7 +10,9 @@
 - [ ] CHANGES_v2182 + patch
 
 ## لقيت / قررت
+- SentenceTrace.kt جديد: hook في SubtitleView.show (كلاسيك+Nv)، وأحداث الصوت من Dubber.step. نص الجمل ما يتكتبش في LogStore (الأحمر): بافر في الذاكرة + LogArchive بس.
 
 ## الخطوة الجاية
+اكتب SentenceTrace.kt ثم وصّله.
 
 آخر patch: v2181

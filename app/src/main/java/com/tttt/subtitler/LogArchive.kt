@@ -28,7 +28,7 @@ object LogArchive {
 
     class Entry(val meta: Meta, val log: String, val subs: List<Sub>)
 
-    private const val MAX_LOG = 120_000
+    private const val MAX_LOG = 400_000
     private const val MAX_RUNS = 300
     private val lock = Any()
     private val seq = AtomicInteger(0)
