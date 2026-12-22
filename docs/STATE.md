@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2182** — Joyboy v2182 — سجل الجمل والدبلجة جوه لوج المشغل (فوق v2181)
+  - ملفات: Dubber.kt, JoyApp.kt, LogArchive.kt, Player.kt, PlyNvTr.kt, SentenceTrace.kt, SubtitleView.kt
 - **v2181** — Joyboy v2181 — منطق مشغل الموسيقى، وعرض الجودة الافتراضية (فوق v2180)
   - ملفات: Main.kt, MusicService.kt
 - **v2180** — Joyboy v2180 — جودة يوتيوب، الأغنية اللي بعدها، وشريط الميديا (فوق v2179)
@@ -19,8 +21,6 @@
   - ملفات: DubOffline.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
 - **v2173** — Joyboy v2173 — إصلاح تجهيز النسخة (فوق v2172)
   - ملفات: DubTts.kt, EngGemPlug.kt, EngineApi.kt
-- **v2172** — Joyboy v2172 — كل شخص بصوته الحقيقي، وترجمة Grok للدبلجة (فوق v2171)
-  - ملفات: DubDiar.kt, DubGrok.kt, DubSet.kt, DubUi.kt, Dubber.kt, JoyApp.kt, Player.kt, ToolBox.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

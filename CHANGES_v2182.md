@@ -17,3 +17,19 @@
 <details><summary>التفاصيل التقنية</summary>
 SentenceTrace (جديد)، SubtitleView.onShown، Player، PlyNvTr، Dubber، LogArchive.MAX_LOG، JoyApp.onPanic.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2182.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogArchive.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlyNvTr.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/SentenceTrace.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/SubtitleView.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2181-run624` (للرجوع: Actions ← Rollback)
