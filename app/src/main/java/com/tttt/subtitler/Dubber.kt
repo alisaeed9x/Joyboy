@@ -101,6 +101,9 @@ class Dubber(
     /** (v2175) نقط الشريط = كل جملة صوتها جاهز (مش بس اللي اتنطقت) — فتفضل ظاهرة بعد الرجوع والتخطي */
     fun marks(): List<DoubleArray> = segs.filter { it.status == DubSegStatus.READY }.map { doubleArrayOf(it.startMs / 1000.0, it.endMs / 1000.0) }
 
+    /** (v2185) الجمل اللي صوتها جاهز (لتبويب «المدبلجة») */
+    fun readySegs(): List<DubSeg> = segs.filter { it.status == DubSegStatus.READY }
+
     /** (v2175) قايمة الجمل المدبلجة — لمسة على جملة تنقلك لمكانها */
     fun openList() {
         val ready = segs.filter { it.status == DubSegStatus.READY }

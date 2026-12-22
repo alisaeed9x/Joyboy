@@ -2631,6 +2631,27 @@ open class PlayerActivity : Activity(), Host {
     lateinit var fsDu: TextView
     lateinit var fsPlayB: TextView
     lateinit var sentDlg: android.app.Dialog
+    private var sentTab = 0   // (v2185) 0 = المترجمة · 1 = المدبلجة
+    private var dubList: List<DubSeg> = emptyList()
+    private var sentTabsUpd: () -> Unit = {}
+    private var sentTabSec = 0L
+
+    /** (v2185) لوحة صغيرة للجمل واللوج: أفقي على جنب · رأسي تحت. بتتنده من onShow (اللي بيحل محل ضبط المقاس بتاع Ui.sheet) */
+    private fun compactPanel(d: android.app.Dialog) {
+        try {
+            val root = d.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
+            root.getChildAt(1).layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            root.background = ui.box(th.card, th.border, 18)
+            val m = resources.displayMetrics
+            val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val w = d.window ?: return
+            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            w.setGravity(if (land) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.BOTTOM)
+            if (land) w.setLayout((m.widthPixels * 0.46f).toInt().coerceAtLeast(ui.dp(340)).coerceAtMost(m.widthPixels), (m.heightPixels * 0.86f).toInt())
+            else w.setLayout(-1, (m.heightPixels * 0.6f).toInt())
+        } catch (e: Throwable) { LogStore.err("Player:panel", e) }
+    }
     lateinit var logDlg: android.app.Dialog
     var chromeShown = false
     var fsOnly: List<View> = emptyList()
@@ -7977,7 +7998,24 @@ open class PlayerActivity : Activity(), Host {
             setOnClickListener { copySentences() }
         }
         val sentCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = LinearLayout.LayoutParams(-1, -1) }
-        sentCol.addView(copyChip, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ui.dp(6) })
+        // (v2185) تبويبين: المترجمة · المدبلجة (المدبلجة بتظهر والدبلجة شغالة بس)
+        fun tabChip(t: String) = IconTextView(this).apply { text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7)) }
+        val trTabB = tabChip("💬 المترجمة"); val dubTabB = tabChip("🎙 المدبلجة")
+        val topRow = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
+        topRow.addView(trTabB, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) })
+        topRow.addView(dubTabB, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) })
+        copyChip.text = "📋 نسخ"
+        copyChip.setOnClickListener {
+            if (sentTab != 1) copySentences()
+            else if (dubList.isEmpty()) Notice.show(this, "مفيش جمل لسه", 2300L)
+            else {
+                val txt = dubList.joinToString("\n\n") { s -> PlayerLogic.clock(s.startMs) + " – " + PlayerLogic.clock(s.endMs) + "\n" + s.sourceText + "\n" + s.spoken }.take(250_000)
+                (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("dub", txt))
+                Notice.show(this, "📋 اتنسخ", 2000L)
+            }
+        }
+        topRow.addView(copyChip, LinearLayout.LayoutParams(-2, -2))
+        sentCol.addView(topRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
         // (v469) B8: صف بحث داخل النص (يقفز ويسييك لتالي جملة مطابقة) + مفتاح المتابعة التلقائية للجملة الحالية
         val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val searchEt = android.widget.EditText(this).apply { hint = "🔎 ابحث في النص…"; setSingleLine(true); textSize = 13f; setTextColor(th.text); setHintTextColor(th.muted); setPadding(ui.dp(10), 0, ui.dp(10), 0); background = ui.box(th.surface, th.border, 8) }
@@ -7987,15 +8025,49 @@ open class PlayerActivity : Activity(), Host {
         searchRow.addView(followCb, LinearLayout.LayoutParams(-2, ui.dp(40)).apply { marginStart = ui.dp(6) })
         sentCol.addView(searchRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
         sentCol.addView(listView, LinearLayout.LayoutParams(-1, 0, 1f))
+        val dubAdapter = object : BaseAdapter() {
+            override fun getCount() = dubList.size
+            override fun getItem(i: Int): Any = dubList[i]
+            override fun getItemId(i: Int) = i.toLong()
+            override fun getView(i: Int, cv: View?, parent: ViewGroup): View {
+                val s = dubList[i]
+                val col = LinearLayout(this@PlayerActivity).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
+                col.addView(ui.text(PlayerLogic.clock(s.startMs) + " · 🎙 " + String.format(java.util.Locale.US, "%.1f", s.audioDurMs / 1000.0) + "ث", 10f, th.muted))
+                col.addView(ui.text(s.spoken, 14f, th.text))
+                if (s.sourceText.isNotBlank() && s.sourceText != s.spoken) col.addView(ui.text(s.sourceText, 11f, th.muted))
+                return col
+            }
+        }
+        val dubView = ListView(this).apply {
+            this.adapter = dubAdapter; divider = android.graphics.drawable.ColorDrawable(th.border); dividerHeight = 1; visibility = View.GONE
+            setOnItemClickListener { _, _, i, _ -> dubList.getOrNull(i)?.let { player.seekTo(it.startMs) } }
+        }
+        sentCol.addView(dubView, LinearLayout.LayoutParams(-1, 0, 1f))
+        sentTabsUpd = {
+            val dubOn = dubber?.on == true
+            if (!dubOn) sentTab = 0
+            dubTabB.visibility = if (dubOn) View.VISIBLE else View.GONE
+            trTabB.background = ui.box(th.surface, if (sentTab == 0) th.primary else th.border, 8)
+            dubTabB.background = ui.box(th.surface, if (sentTab == 1) th.primary else th.border, 8)
+            listView.visibility = if (sentTab == 0) View.VISIBLE else View.GONE
+            dubView.visibility = if (sentTab == 1) View.VISIBLE else View.GONE
+            searchRow.visibility = if (sentTab == 0) View.VISIBLE else View.GONE
+            val l = if (sentTab == 1) dubber?.readySegs().orEmpty() else emptyList()
+            if (l != dubList) { dubList = l; dubAdapter.notifyDataSetChanged() }
+        }
+        trTabB.setOnClickListener { sentTab = 0; sentTabsUpd() }
+        dubTabB.setOnClickListener { sentTab = 1; sentTabsUpd() }
         sentDlg = ui.sheet(this, "📝 الجمل", listOf<View>(sentCol), true, frac = 0.5f)
-        sentDlg.setOnShowListener { updVis(); adapter.notifyDataSetChanged() }
+        sentDlg.setOnShowListener { compactPanel(sentDlg); updVis(); adapter.notifyDataSetChanged(); sentTabsUpd() }
         val logCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = LinearLayout.LayoutParams(-1, -1) }
         fun logChip(t: String, f: () -> Unit) = IconTextView(this).apply {
             text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; minHeight = ui.dp(44); setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 8)
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6); topMargin = ui.dp(4) }; setOnClickListener { f() }
         }
+        var batchWrap: View? = null
         fun logShow(m: Int) {
             logMode = m; lastLogLen = -1
+            batchWrap?.visibility = if (m == 5) View.GONE else View.VISIBLE
             logTv.text = when (m) {
                 1 -> LogStore.prevText(80000).ifBlank { "مفيش لوج لجلسة سابقة" }
                 2 -> LogStore.crashText().ifBlank { "مفيش كراش متسجّل" }
@@ -8030,10 +8102,12 @@ open class PlayerActivity : Activity(), Host {
         logCol.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(logRow) }, LinearLayout.LayoutParams(-1, -2))
         (batchTv.parent as? android.view.ViewGroup)?.removeView(batchTv)
         batchTv.setOnClickListener(null); batchTv.isClickable = false; batchTv.setTextIsSelectable(true)
-        logCol.addView(MaxHeightScroll(this, (resources.displayMetrics.heightPixels * 0.14f).toInt()).apply { addView(batchTv, FrameLayout.LayoutParams(-1, -2)) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), 0, ui.dp(8), ui.dp(6)) })
+        val bw = MaxHeightScroll(this, (resources.displayMetrics.heightPixels * 0.14f).toInt()).apply { addView(batchTv, FrameLayout.LayoutParams(-1, -2)) }
+        batchWrap = bw
+        logCol.addView(bw, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), 0, ui.dp(8), ui.dp(6)) })
         logSv.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f); logCol.addView(logSv)
         logDlg = ui.sheet(this, "📜 اللوجز", listOf<View>(logCol), true, frac = 0.45f)
-        logDlg.setOnShowListener { logShow(0) }
+        logDlg.setOnShowListener { compactPanel(logDlg); logShow(0) }
         mem = ui.memRow()
 
         // (v103) القايمة الجانبية اتشالت: ☰ بقت قايمة منسدلة (gTool)
@@ -8224,6 +8298,7 @@ open class PlayerActivity : Activity(), Host {
                     if (sentDiv.visibility != vv) sentDiv.visibility = vv
                     if (vOn) visBadge.set("👁 " + visual.count, "")
                 }   // (v358) كبسولة واحدة للصوتي والبصري: من غير نقطة ولا كلمة شغّال/واقف ولا فاصل — الحالة من الدايرة الحمراء
+                if (sentDlg.isShowing && now / 1000L != sentTabSec) { sentTabSec = now / 1000L; sentTabsUpd() }   // (v2185) تبويب المدبلجة بيتحدّث كل ثانية
                 if (now - lastMem > 4000) { lastMem = now; if (!fullMode) mem.update(this@PlayerActivity) }
                 run { val ct = "جمل ${list.size} · 👁 ${visList.size} · تغطية ${covPct()}% · فجوات ${engine.failedCount()} · ${EngineRegistry.current().quotaText(conf.model)} · ${NetUse.sessionLine()}"; if (ct != lastCountersTxt) { lastCountersTxt = ct; counters.text = ct } }   // (v458) كانت بتتكتب وتتقاس 5 مرات/ثانية حتى لو ما اتغيّرتش
                 if (logDlg.isShowing && logMode == 0) {
