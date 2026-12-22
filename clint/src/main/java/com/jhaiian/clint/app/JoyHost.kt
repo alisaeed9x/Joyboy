@@ -30,6 +30,8 @@ import android.widget.TextView
 object JoyHost {
     @JvmField var bar: ((Activity) -> View?)? = null
     @JvmField var onPanic: ((Activity) -> Unit)? = null
+    /** (v2183) أول حاجة لحظة الضغط على 🚨 (سريعة بس): قفل المشغّل */
+    @JvmField var panicQuick: (() -> Unit)? = null
     /** (v2105) 🔐 قبل أي مسح للطوارئ (نسخة الجلسة للمخزن) · هل فيه نسخة محفوظة · استرجاعها */
     @JvmField var beforePanic: ((Activity) -> Unit)? = null
     @JvmField var vaultAvailable: (() -> Boolean)? = null
