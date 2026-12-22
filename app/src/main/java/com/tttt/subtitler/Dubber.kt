@@ -75,7 +75,22 @@ class Dubber(
     private var volSaved = -1f
     private var volNow = -1f
 
-    fun marks(): List<DoubleArray> = synchronized(lock) { ArrayList(doneMarks) }
+    /** (v2175) نقط الشريط = كل جملة صوتها جاهز (مش بس اللي اتنطقت) — فتفضل ظاهرة بعد الرجوع والتخطي */
+    fun marks(): List<DoubleArray> = segs.filter { it.status == DubSegStatus.READY }.map { doubleArrayOf(it.startMs / 1000.0, it.endMs / 1000.0) }
+
+    /** (v2175) قايمة الجمل المدبلجة — لمسة على جملة تنقلك لمكانها */
+    fun openList() {
+        val ready = segs.filter { it.status == DubSegStatus.READY }
+        val box = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(24, 16, 24, 16) }
+        val dlg = android.app.AlertDialog.Builder(act).setTitle("🎙 الجمل المدبلجة (" + ready.size + ")").setView(android.widget.ScrollView(act).apply { addView(box) }).setNegativeButton("قفل", null).create()
+        if (ready.isEmpty()) box.addView(android.widget.TextView(act).apply { text = "لسه مفيش جمل اتدبلجت — دوس «دبلج» وانتظر الباتش الأول."; textSize = 15f; setPadding(0, 16, 0, 16) })
+        for (s in ready) box.addView(android.widget.TextView(act).apply {
+            val t = s.startMs / 1000
+            text = String.format("%d:%02d  %s", t / 60, t % 60, s.spoken.take(140)); textSize = 15f; setPadding(0, 14, 0, 14)
+            setOnClickListener { try { player()?.seekTo(s.startMs) } catch (_: Throwable) {}; dlg.dismiss() }
+        })
+        dlg.show()
+    }
 
     /** سطر حالة قصير للشيت واللوج */
     fun status(): String {
@@ -620,7 +635,8 @@ class Dubber(
             lastPos = -1L
         }
         // بداية/قفزة/رجوع من الوقف: الجمل اللي وقتها خلص ماتتعادش
-        if (lastPos < 0) for (s in segs) if (s.startMs + s.windowMs < pos) spoken.add(s.id)
+        // (v2175) من غير clear القديم كانت الجملة اللي اتخطيتها تفضل «اتنطقت» وماتتعادش بعد الرجوع لها (خصوصًا لو الـseek حصل وهو واقف)
+        if (lastPos < 0) { spoken.clear(); for (s in segs) if (s.startMs + s.windowMs < pos) spoken.add(s.id) }
         lastPos = pos
         var speaking = false
         for (s in segs) {

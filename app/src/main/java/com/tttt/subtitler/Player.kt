@@ -1683,6 +1683,7 @@ open class PlayerActivity : Activity(), Host {
         netEntries { l, a -> add(l, a) }   // (v746) جلب ترجمة أونلاين + متصفح + ضبط توقيت
         add("🔤⏱ شكل وتوقيت الترجمة") { tvSubDialog() }
         if (hasSubs) add("📝 الجمل المترجمة") { try { if (::sentDlg.isInitialized) sentDlg.show() } catch (_: Throwable) {} }
+        if (dubber != null) add("🎙 الجمل المدبلجة") { dubber?.openList() }
         add("📝 ترجمات الفيديو (قديم + جديد)") { sfTranslationsDialog(anchor) }
         add("🎧 باتش الصوت للترجمة بره (على الموبايل)") { ghUpload() }   // (v1361) محلي بدل الريبو: فصل الصوت + برومبت في التنزيلات (بطلب علي)
         add("📋 نسخ برومبت باتش الصوت") { GhAudio.copyLast(this) }
@@ -8101,9 +8102,9 @@ open class PlayerActivity : Activity(), Host {
                 val refSegs = engine.refiningSegs
                 val sentSegs = allSentSegs()   // (دمج v1081) أزرق = اتبعت ولسه ما رجعش — في كل الأوضاع (سريع · ٧٥/٢٥ · الأدق · متوازن)
                 pr.sent = sentSegs
-                pr.durSec = durMs / 1000.0; pr.cov = segCov; pr.pend = segPend; pr.refine = refSegs; pr.vis = segVis; pr.buf = if (onlineSrc) ArrayList(bufSegs) else partBuf
+                pr.durSec = durMs / 1000.0; pr.dub = dubber?.marks() ?: emptyList(); pr.cov = segCov; pr.pend = segPend; pr.refine = refSegs; pr.vis = segVis; pr.buf = if (onlineSrc) ArrayList(bufSegs) else partBuf
                 pr.invalidate()
-                if (miniBar.visibility == View.VISIBLE) { miniBar.played = frac; miniBar.durSec = durMs / 1000.0; miniBar.cov = segCov; miniBar.sent = sentSegs; miniBar.pend = segPend; miniBar.refine = refSegs; miniBar.vis = segVis; miniBar.buf = pr.buf; miniBar.invalidate() }
+                if (miniBar.visibility == View.VISIBLE) { miniBar.played = frac; miniBar.durSec = durMs / 1000.0; miniBar.dub = pr.dub; miniBar.cov = segCov; miniBar.sent = sentSegs; miniBar.pend = segPend; miniBar.refine = refSegs; miniBar.vis = segVis; miniBar.buf = pr.buf; miniBar.invalidate() }
                 val tEl = PlayerLogic.clock(cur)
                 val tDu = if (showRemain && durMs > 0) "-" + PlayerLogic.clock((durMs - cur).coerceAtLeast(0L)) else PlayerLogic.clock(durMs)
                 if (fullMode) { fsEl.text = tEl; fsDu.text = tDu } else { ctl.tEl.text = tEl; ctl.tDur.text = tDu }
@@ -11158,6 +11159,7 @@ open class PlayerActivity : Activity(), Host {
             }
         } catch (e: Throwable) { LogStore.err("Player:sfTrans", e) }
         box.addView(ui.button("📝 الجمل المترجمة") { d.dismiss(); try { if (::sentDlg.isInitialized) sentDlg.show() } catch (_: Throwable) {} })
+        if (dubber != null) box.addView(ui.button("🎙 الجمل المدبلجة") { d.dismiss(); dubber?.openList() })
         d.setContentView(android.widget.ScrollView(this).apply { addView(box) })
         d.window?.apply { setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)); setLayout((resources.displayMetrics.widthPixels * 0.94f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT) }
         ui.fullPage(d)
