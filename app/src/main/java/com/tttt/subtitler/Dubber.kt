@@ -297,13 +297,19 @@ class Dubber(
     /** هوية الجملة: من تحديد المتكلمين لو شغال (وبتستنى دفعتها)، وإلا من بيانات الترجمة */
     private fun resolveSpeaker(seg: DubSeg, s: Sub) {
         if (seg.id in resolved) return
+        val g0 = s.gender.trim().lowercase()
+        val hint0 = when {
+            g0.startsWith("f") || g0.startsWith("أنث") || g0.startsWith("انث") || g0.startsWith("مؤنث") -> "f"
+            g0.startsWith("m") || g0.startsWith("ذكر") -> "m"
+            else -> ""
+        }
         val di = diar?.takeIf { it.active }
         var real = false
         if (di != null) {
             if (!di.covered(seg.startMs, seg.endMs)) return
             val id = di.speakerFor(seg.id, seg.startMs, seg.endMs)
-            if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = speakerKey(s)
-        } else seg.speakerId = speakerKey(s)
+            if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = genderKey(speakerKey(s), hint0)
+        } else seg.speakerId = genderKey(speakerKey(s), hint0)
         val g = s.gender.trim().lowercase()
         val hint = when {
             g.startsWith("f") || g.startsWith("أنث") || g.startsWith("انث") || g.startsWith("مؤنث") -> "f"
@@ -317,7 +323,7 @@ class Dubber(
                 val v = genderVotes.getOrPut(sid) { IntArray(2) }
                 v[if (hint == "f") 0 else 1]++
                 genderMap[sid] = if (v[0] > v[1]) "f" else "m"
-            } else if (!genderMap.containsKey(sid)) genderMap[sid] = hint
+            } else genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
         }
         resolved.add(seg.id)
         if (seg.status != DubSegStatus.READY && diar?.active != true) restore(seg)
@@ -354,6 +360,10 @@ class Dubber(
         val k = s.voice.ifBlank { s.speakerName }.ifBlank { s.speakerTag }.ifBlank { s.gender }
         return if (k.isBlank()) "main" else k.take(40)
     }
+
+    /** (v2176) وسوم جيميناي (A/B/S1…) بتتغيّر من باتش للتاني: نفس الوسم ممكن يبقى راجل في باتش وست في اللي بعده.
+     *  فالنوع بيتضاف للهوية، وكده الست عمرها ما تاخد صوت راجل والعكس مهما اتبدّل الوسم. */
+    private fun genderKey(k: String, g: String): String = if (g.isEmpty()) k else k.take(36) + (if (g == "f") "·ست" else "·راجل")
 
     private fun genderOf(key: String): String = genderMap[key] ?: ""
 

@@ -19,14 +19,18 @@ object DubUi {
     fun open(act: Activity, dub: Dubber) {
         val d = act.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(10), dp(18), dp(6)) }
+        // (v2176) خمس صفحات بتبويبات بدل شاشة طويلة واحدة
+        val tabNames = listOf("⚙ عام", "🔊 الصوت", "🌐 الترجمة", "🎚 المكساج", "👥 الشخصيات")
+        val pages = List(tabNames.size) { LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(28)) } }
+        var box = pages[0]
+        fun card(r: Int = 12) = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(r).toFloat(); setColor(0x14FFFFFF) }
 
         fun title(t: String) {
             box.addView(TextView(act).apply {
                 text = t
-                textSize = 12f
-                setTextColor(0xFF8B6B50.toInt())
-                setPadding(0, dp(12), 0, dp(2))
+                textSize = 13f
+                setTextColor(0xFFE0A370.toInt())
+                setPadding(dp(4), dp(18), 0, dp(4))
             })
         }
 
@@ -35,11 +39,11 @@ object DubUi {
                 text = if (sub.isBlank()) main else main + "\n" + sub
                 textSize = 14f
                 setTextColor(0xFFEDEDED.toInt())
-                setPadding(dp(6), dp(9), dp(6), dp(9))
+                setPadding(dp(14), dp(11), dp(14), dp(11))
+                background = card()
                 if (tap != null) {
                     setOnClickListener { tap() }
                     isClickable = true
-                    setBackgroundColor(0x14FFFFFF)
                 }
             }
             box.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
@@ -51,9 +55,10 @@ object DubUi {
                 text = label + ": " + value + "%"
                 textSize = 14f
                 setTextColor(0xFFEDEDED.toInt())
-                setPadding(dp(6), dp(8), dp(6), 0)
+                setPadding(dp(14), dp(10), dp(14), 0)
+                background = card()
             }
-            box.addView(tv)
+            box.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
             box.addView(SeekBar(act).apply {
                 this.max = max
                 progress = value
@@ -71,6 +76,7 @@ object DubUi {
             open(act, dub)
         }
 
+        box = pages[0]
         title("🎙 الدبلجة")
         row("الحالة: " + dub.status(), "الوضع: " + (if (DubSet.mode() == DubSet.MODE_ONLINE) "Online" else "Offline") + " · " + DubSet.summary())
         val curEng = EngineRegistry.current()
@@ -79,6 +85,7 @@ object DubUi {
             tap = { DubSet.setArmed(curEng.id, !DubSet.armed(curEng.id)); rebuild() })
 
         // ===== الصوت =====
+        box = pages[1]
         title("المدبلج (اختار بدوسة — بيتبدّل حتى والدبلجة شغالة)")
         val selected = DubSet.tts()
         val engines = listOf(SupertonicTts.ID, FastPitchTts.ID) + DubModels.VARIANTS.map { it.id } +
@@ -115,6 +122,7 @@ object DubUi {
         })
 
         // ===== من غير نت (v2174) =====
+        box = pages[0]
         title("من غير نت")
         row((if (DubSet.offline()) "☑" else "☐") + " دبلجة من غير نت",
             "ترجمة ML Kit وتشكيل على الجهاز · بيتطبّق من تشغيل الدبلجة الجاي", tap = {
@@ -128,6 +136,7 @@ object DubUi {
         }
 
         // ===== الترجمة =====
+        box = pages[2]
         title("الترجمة")
         row("المحرك: " + DubSet.transName(),
             "جيميناي هو الافتراضي — تقدر تبدّله لأي محرك بمفاتيح من غير كود", tap = {
@@ -184,6 +193,7 @@ object DubUi {
         })
 
         // ===== المكساج =====
+        box = pages[3]
         title("الصوت الأصلي والمزامنة")
         seeker("خفض صوت الفيديو وقت الكلام", DubSet.duckPct(), 90) { DubSet.setDuckPct(it) }
         seeker("مرونة المزامنة", DubSet.syncFlex(), 100) { DubSet.setSyncFlex(it) }
@@ -203,6 +213,7 @@ object DubUi {
         row("حالة الفصل: " + dub.sepStatus(), "الفصل بيشتغل على الفيديو كله مرة واحدة — فيديو أطول من ١٢ دقيقة بيرجع للخفض")
 
         // ===== تحديد المتكلمين (v2172) =====
+        box = pages[4]
         title("تحديد المتكلمين")
         val diaOn = DubSet.diar()
         val diaWhy = ToolBox.diaWhyNot()
@@ -255,18 +266,42 @@ object DubUi {
             }
         }
 
-        title("الوضع")
-        row("Online", "ترجمة سحابية + صوت على الجهاز — ده الوضع الشغال دلوقتي")
-        row("Offline", "مش متاح في الإصدار ده — محتاج ASR وترجمة محلية، والخط متصمم يستقبلهم بعدين")
-
-        val scroll = android.widget.ScrollView(act).apply { addView(box) }
-        dialog = AlertDialog.Builder(act)
-            .setView(scroll)
-            .setPositiveButton("تمام", null)
-            .create()
+        val scroll = android.widget.ScrollView(act)
+        val tabViews = ArrayList<TextView>()
+        fun showTab(i: Int) {
+            tabSel = i
+            scroll.removeAllViews(); scroll.addView(pages[i]); scroll.scrollTo(0, 0)
+            for ((k, t) in tabViews.withIndex()) {
+                t.setTextColor(if (k == i) 0xFF1B1410.toInt() else 0xFFDDDDDD.toInt())
+                t.background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (k == i) 0xFFE0A370.toInt() else 0x1AFFFFFF) }
+            }
+        }
+        val tabRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(10), dp(4), dp(10), dp(8)) }
+        for ((k, n) in tabNames.withIndex()) {
+            val t = TextView(act).apply { text = n; textSize = 14f; setPadding(dp(14), dp(8), dp(14), dp(8)); setOnClickListener { showTab(k) } }
+            tabViews.add(t)
+            tabRow.addView(t, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        }
+        val head = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(12), dp(8), dp(4))
+            addView(TextView(act).apply { text = "🎙 إعدادات الدبلجة"; textSize = 18f; setTextColor(Color.WHITE) }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(act).apply { text = "✕"; textSize = 20f; setTextColor(Color.WHITE); setPadding(dp(14), dp(6), dp(14), dp(6)); setOnClickListener { try { dialog?.dismiss() } catch (_: Throwable) {} } })
+        }
+        val root = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF14110F.toInt())
+            addView(head); addView(android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(tabRow) })
+            addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        showTab(tabSel.coerceIn(0, tabNames.size - 1))
+        dialog = AlertDialog.Builder(act).setView(root).create()
         dialog?.setOnDismissListener { dialog = null }
-        try { dialog?.show() } catch (e: Throwable) { LogStore.err("DubUi:show", e) }
+        try {
+            dialog?.show()
+            dialog?.window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+            dialog?.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF14110F.toInt()))
+        } catch (e: Throwable) { LogStore.err("DubUi:show", e) }
     }
 
+    private var tabSel = 0
     @Volatile private var dialog: AlertDialog? = null
 }
