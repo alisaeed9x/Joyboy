@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2191
+- `DubSet.kt` — أضاف: setShorten, shorten
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: shortenText | عدّل: speakTo
+
 ## v2189
 - `JoyApp.kt` — عدّل: onCreate
 
