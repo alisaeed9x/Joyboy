@@ -1243,7 +1243,7 @@ DubSet.kt:213 summary
 DubTrans.kt:17 translate
 DubTrans.kt:49 clean
 DubTrans.kt:58 tashkeel
-DubTrans.kt:104 tashkeel
+DubTrans.kt:105 tashkeel
 DubTts.kt:28 ensure
 DubTts.kt:33 nLoad
 DubTts.kt:34 nFree
@@ -1310,8 +1310,8 @@ DubUi.kt:77 onStartTrackingTouch
 DubUi.kt:78 onStopTrackingTouch
 DubUi.kt:83 rebuild
 DubUi.kt:102 isReady
-DubUi.kt:172 ask
-DubUi.kt:308 showTab
+DubUi.kt:179 ask
+DubUi.kt:312 showTab
 Dubber.kt:49 changeEngine
 Dubber.kt:96 voweledAt
 Dubber.kt:99 engineName

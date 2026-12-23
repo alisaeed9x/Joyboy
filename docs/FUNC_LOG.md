@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2200
+- `DubTrans.kt` — عدّل: tashkeel
+- `DubUi.kt` — عدّل: open
+
 ## v2199
 - `DubEngines.kt` — أضاف: isSt | عدّل: synth
 - `DubSet.kt` — عدّل: setTts, ttsName, voiceName
