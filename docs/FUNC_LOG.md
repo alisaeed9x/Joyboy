@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2196
+- `Dubber.kt` — عدّل: speakTo
+
 ## v2195
 - `DubEngines.kt` — عدّل: synth
 - `DubTts.kt` — عدّل: synth

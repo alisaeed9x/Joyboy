@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2196** — Joyboy v2196 — طبقة الصوت مع الإحساس (فوق v2195)
+  - ملفات: Dubber.kt
 - **v2195** — Joyboy v2195 — الجمل المتداخلة في الدبلجة تتقال مع بعض (فوق v2194)
   - ملفات: DubEngines.kt, DubTts.kt, Dubber.kt
 - **v2194** — Joyboy v2194 — إصلاحات الدبلجة ومشاعر ونوع من الصوت (فوق v2193)
@@ -18,8 +20,6 @@
   - ملفات: DubSet.kt, DubUi.kt, Dubber.kt, PlaybackBackend.kt
 - **v2187** — Joyboy v2187 — الأسامي بلغة التطبيق في القنوات والسجل وآخر المشغّلة (فوق v2186)
   - ملفات: MtYt.kt, PanicVault.kt, Recents.kt, YoutubeUi.kt, YtAccount.kt, YtNp.kt, YtTitles.kt
-- **v2186** — Joyboy v2186 — أسامي يوتيوب بلغة التطبيق (فوق v2185)
-  - ملفات: MtYt.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
