@@ -38,7 +38,7 @@ clint_shortcut_tabs.db | TODO | تابات الاختصارات
 clint_shortcuts.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 clint_site_permissions.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 clint_tabs.db | WIPED | panicSession يقفل كل التابات + TabSessionManager.deleteClosedSinceAsync
-clip_history.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+clip_history.json | WIPED | ClipHistory.clearSince من PanicVault.sweep (الجلسة بس)
 ctx.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 dl_history.json | WIPED | DlHistory.wipeSince (+الملف)
 engine.dat | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
@@ -118,6 +118,7 @@ website_blocker/manifest.json | NOT_VIDEO | إعدادات/موارد/ترجمة
 website_blocker_categories.db | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 wordbook.json | TODO | كلمات من الفيديوهات
 yt_feed.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+yt_titles.json | WIPED | YtTitles.clear من PanicVault.sweep
 yt_history.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 yt_home.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 yt_mt_home.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
