@@ -468,4 +468,5 @@ com/tttt/subtitler/DubUi.kt
 com/tttt/subtitler/DubSep.kt
 com/tttt/subtitler/DubDiar.kt
 com/tttt/subtitler/DubGrok.kt
+com/tttt/subtitler/DubLive.kt
 com/tttt/subtitler/DubOffline.kt
