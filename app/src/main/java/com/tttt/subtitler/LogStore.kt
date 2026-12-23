@@ -19,9 +19,9 @@ object LogStore {
     private var out: FileOutputStream? = null
     private var size = 0L
     private const val MAX = 400_000L
-    // (v2205) اللوج العام: ملف واحد بيكمّل عبر الجلسات والتحديثات، والزرار الأحمر مابيمسحوش (عشان كده بيتكتب من غير روابط ولا أسماء ملفات)
+    // (v2205) اللوج العام: ملف واحد بيكمّل عبر الجلسات والتحديثات، والزرار الأحمر مابيمسحوش ولا بيشيل منه حاجة (طلب علي)
     private const val GENERAL = "general_log.txt"
-    private const val GENERAL_MAX = 2_000_000L
+    private const val GENERAL_MAX = 10_000_000L
     private var gen: FileOutputStream? = null
     private var genSize = 0L
     private val genFmt = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US)
@@ -87,7 +87,7 @@ object LogStore {
                             try {
                                 for (line in buf) { val b = (fmt.format(Date(line.first)) + "  " + line.second + "\n").toByteArray(Charsets.UTF_8); o.write(b); size += b.size }
                                 o.flush()
-                                for (line in buf) writeGeneral(genFmt.format(Date(line.first)) + "  " + scrub(line.second) + "\n")
+                                for (line in buf) writeGeneral(genFmt.format(Date(line.first)) + "  " + line.second + "\n")
                                 if (size > MAX) trim()
                             } catch (_: Exception) {}
                         }
@@ -160,24 +160,19 @@ object LogStore {
         try { gen = FileOutputStream(f, true) } catch (_: Exception) {}
     }
 
-    private val urlRe = Regex("(?i)\\b(https?|content|file|magnet|rtmp|rtsp):[^\\s\"]+")
-    private val pathRe = Regex("/(storage|sdcard|data)/[^\"»\\n]+")
-    private val mediaRe = Regex("(?i)\\.(mp4|mkv|webm|m3u8|mpd|ts|mov|avi|mp3|m4a|wav|srt|vtt|ass)\\b")
-    private val jsonRe = Regex("\"(title|url|video|file|path)\"\\s*:\\s*\"(\\\\.|[^\"\\\\])*\"")
-    private val quoteRe = Regex("«[^»]{21,}»")
-
-    private fun scrub(s: String): String {
-        var t = jsonRe.replace(s) { "\"" + it.groupValues[1] + "\":\"…\"" }
-        t = pathRe.replace(urlRe.replace(t, "[رابط]"), "[مسار]")
-        t = quoteRe.replace(t, "«…»")
-        val m = mediaRe.find(t) ?: return t
-        val cut = t.substring(0, m.range.first).indexOfAny(charArrayOf(':', '·', '«', '=', '←'))
-        return (if (cut >= 0) t.substring(0, cut + 1) else "") + " [اسم ملف محذوف]"
-    }
-
     fun generalText(max: Int = 200_000): String {
         val d = dir ?: return ""
-        return synchronized(lock) { tail(File(d, GENERAL), max) }
+        return synchronized(lock) {
+            try {
+                // بنقرا آخر الملف بس (الحرف العربي ٢ بايت) بدل ما نحمّل الملف كله
+                java.io.RandomAccessFile(File(d, GENERAL), "r").use { r ->
+                    val n = minOf(r.length(), max * 2L)
+                    r.seek(r.length() - n)
+                    val b = ByteArray(n.toInt()); r.readFully(b)
+                    String(b, Charsets.UTF_8).takeLast(max)
+                }
+            } catch (_: Exception) { "" }
+        }
     }
 
     private fun tail(f: File, max: Int): String = try { if (f.exists()) f.readText(Charsets.UTF_8).let { if (it.length > max) it.takeLast(max) else it } else "" } catch (_: Exception) { "" }

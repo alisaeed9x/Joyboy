@@ -131,21 +131,27 @@ object YtMtFeed {
     private val avWait = ConcurrentHashMap<String, MutableList<(String) -> Unit>>()
     fun avatarAsync(c: android.content.Context, key: String, cb: (String) -> Unit) {
         if (key.isBlank()) return
-        val cid0 = if (key.startsWith("UC") && key.length == 24) key else YtRss.chanId(key)
-        if (cid0 != null) { val hit = avCache[cid0]; if (!hit.isNullOrBlank()) { cb(hit); return } }
+        val byVideo = key.startsWith("v:")   // (v2206) فيديو من غير بيانات قناة
+        val cid0 = if (byVideo) null else if (key.startsWith("UC") && key.length == 24) key else YtRss.chanId(key)
         val wk = cid0 ?: key
+        val hit0 = avCache[wk]
+        if (!hit0.isNullOrBlank()) { cb(hit0); return }
+        if (avNegHit(wk)) return
         // (v1147) كل الكروت اللي من نفس القناة بتستنى نفس الجلب وكلها بتاخد اللوجو (قبل كده أول كارت بس كان بياخده والباقي بيتجاهل)
         synchronized(avWait) {
             val l = avWait[wk]
             if (l != null) { l.add(cb); return }
             avWait[wk] = mutableListOf(cb)
         }
-        Thread {
+        avPool.execute {
             var got: String? = null
             try {
                 try { attach(c) } catch (_: Throwable) {}
                 var cid: String? = cid0
-                if (cid == null) {   // (v1147) @handle من غير معرّف محفوظ: نحلّه الأول (قبل كده كان بيقف هنا من غير لوجو)
+                if (cid == null && byVideo) {
+                    val page = channelOfVideo(key.substring(2))
+                    if (page != null) cid = YtChanId.resolveNow(page)
+                } else if (cid == null) {   // (v1147) @handle من غير معرّف محفوظ: نحلّه الأول (قبل كده كان بيقف هنا من غير لوجو)
                     val latch = java.util.concurrent.CountDownLatch(1)
                     var r: String? = null
                     try { YtChanId.resolve(key) { x -> r = x; latch.countDown() } } catch (_: Throwable) { latch.countDown() }
@@ -156,15 +162,32 @@ object YtMtFeed {
                     val sm = YouTubeServiceManager.instance().contentService
                     var u: String? = avCache[cid]
                     if (u.isNullOrBlank()) u = try { sm.subscribedChannelAvatars?.get(cid) } catch (_: Throwable) { null }
-                    if (u.isNullOrBlank() && !avNegHit(cid)) { u = try { sm.getChannelAvatarUrl(cid) } catch (_: Throwable) { null }; if (u.isNullOrBlank()) avNeg[cid] = System.currentTimeMillis() }
+                    if (u.isNullOrBlank()) u = try { sm.getChannelAvatarUrl(cid) } catch (_: Throwable) { null }
+                    // (v2206) المصدر الأول بتاع قنوات الموسيقى وبيفشل في قنوات كتير: نجرّب نفس مصدر صفحة القناة
+                    if (u.isNullOrBlank()) u = try { YtNp.channelFull("https://www.youtube.com/channel/" + cid).avatar } catch (_: Throwable) { null }
                     if (!u.isNullOrBlank()) { avPut(cid, u); got = u }
                 }
             } catch (_: Throwable) {}
             val ws = synchronized(avWait) { avWait.remove(wk) }
             val g = got
-            if (!g.isNullOrBlank() && ws != null) for (w in ws) { try { w(g) } catch (_: Throwable) {} }
-        }.apply { isDaemon = true; start() }
+            if (g.isNullOrBlank()) avNeg[wk] = System.currentTimeMillis()
+            else {
+                avPut(wk, g)
+                if (ws != null) for (w in ws) { try { w(g) } catch (_: Throwable) {} }
+            }
+        }
     }
+
+    private val avPool = java.util.concurrent.Executors.newFixedThreadPool(3) { r -> Thread(r, "yt-avatar").apply { isDaemon = true } }
+
+    /** (v2206) رابط قناة الفيديو من oEmbed (طلب صغير من غير مفتاح) */
+    private fun channelOfVideo(id: String): String? = try {
+        val c = java.net.URL("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=" + id).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 8000
+        val s = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        c.disconnect()
+        org.json.JSONObject(s).optString("author_url").ifBlank { null }
+    } catch (_: Throwable) { null }
 
     private fun fillAvatars(items: List<NpItem>) {
         if (items.isEmpty()) return
