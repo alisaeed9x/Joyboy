@@ -510,8 +510,8 @@ class Dubber(
         // من غير نت وصوت سحابي مختار: أول صوت جاهز على الجهاز، وإلا صوت الموبايل (ومعلن في اللوج)
         val want: DubTtsPlugin = if (DubSet.offline() && GeminiTts.isGemini(DubSet.tts())) {
             LogStore.add("🎙 دبلجة: صوت جيميناي محتاج نت — بستخدم صوت على الجهاز")
-            if (SupertonicTts.ready()) SupertonicTts() else if (DubModels.ready()) TinyVocaTts() else AndroidTts(act)
-        } else if (SupertonicTts.isSt(DubSet.tts())) SupertonicTts(DubSet.tts() == SupertonicTts.FAST_ID) else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else if (DubSet.tts() == MmsTts.ID) MmsTts() else TinyVocaTts(DubSet.tts())
+            if (DubModels.ready()) TinyVocaTts() else AndroidTts(act)
+        } else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
@@ -691,10 +691,9 @@ class Dubber(
         voice.pitchRange *= md[2]
         val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + "-f3" + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
-        // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. Supertonic وFastPitch بيعلّوا/يوطّوا مع الإحساس وقت التشغيل
+        // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. FastPitch بيعلّى/يوطّوا مع الإحساس وقت التشغيل
         s.playPitch = when (engine) {
-            is MmsTts -> (if (sp.voiceIndex % 2 == 0) 1.22f else 1f - 0.03f * (sp.voiceIndex / 2)) * (1f + md[1])
-            is SupertonicTts, is FastPitchTts -> 1f + md[1]
+            is FastPitchTts -> 1f + md[1]
             else -> 1f
         }
         if (f.isFile && f.length() > 1024L) {
