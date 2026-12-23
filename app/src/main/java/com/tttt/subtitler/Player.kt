@@ -6274,7 +6274,7 @@ open class PlayerActivity : Activity(), Host {
                 if (Cfg.str("autoplay_next", "1") == "1") {
                     // (v531) يوتيوب: يستنى ~20 ثانية (yt_next_delay) وفي الأثناء لوحة الفيديوهات القريبة مفتوحة، وبعدها يشغّل التالي لوحده
                     showNextUp(n.title, Cfg.int("yt_next_delay", 20).coerceIn(3, 120) * 1000L) { playNextYt(n) }
-                } else playNextYt(n)
+                }   // (v2211) مقفول = مانشغّلش حاجة من نفسنا
             }
             return
         }
@@ -6292,7 +6292,6 @@ open class PlayerActivity : Activity(), Host {
             }
         }
         if (!hasNextEpisode()) { endButtons(); return }
-        if (Cfg.str("autoplay_next", "1") != "1") { stepEpisode(1); return }
         endButtons()   // (v1056) ⏮ السابق · 🔄 إعادة · ⏭ التالي (التالي بعد ٥ ثواني لوحده) بدل كارت «التالي بعد…»
     }
 
@@ -6343,7 +6342,7 @@ open class PlayerActivity : Activity(), Host {
         val hasN = p != null && (p.first.getOrNull(p.second + 1) != null || wrap)
         val hasP = p != null && (p.first.getOrNull(p.second - 1) != null || wrap)
         val vid = try { videoId() } catch (_: Throwable) { "" }
-        EndOverlay.show(this, hasP, hasN, 5,
+        EndOverlay.show(this, hasP, hasN, if (Cfg.str("autoplay_next", "1") == "1") 5 else 0,
             { stepEpisode(-1) },
             { try { player.seekTo(0L); player.play() } catch (_: Throwable) {} },
             { stepEpisode(1) },
@@ -9427,6 +9426,8 @@ open class PlayerActivity : Activity(), Host {
 
     fun stepOrSeek(d: Int) {
         if (remote && TvQueue.active) { TvQueue.step(this, d); showChrome(); return }   // (v658) قايمة «تشغيل على التلفزيون»: ⏮ ⏭ بينقلوا بين فيديوهاتها
+        // (v2211) فيه قايمة مختارة/ليستة؟ ⏭ يمشي عليها زي نهاية الفيديو، مش على ترتيب الفولدر
+        if (d > 0 && !remote && intent.getStringExtra("ytid") == null && PlayQueue.hasNext(this) && PlayQueue.playNext(this)) { h.postDelayed({ if (!isFinishing) finish() }, 700L); return }
         // (v1877 — طلب علي) يوتيوب: ⏭/⏮ بيتبعوا ترتيب ليستة «فيديوهات قد تعجبك» اللي تحت الفيديو (مش أي طابور تاني).
         // الفيديو المحلي ووضع الصوت (ytAudioOnly) مالهمش علاقة — بيكمّلوا على مسارهم القديم تحت.
         if (d != 0 && !ytAudioOnly && (intent.getStringExtra("ytid")?.length == 11)) {
