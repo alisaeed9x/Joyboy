@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2199** — Joyboy v2199 — Supertonic سريع ودقيق (فوق v2198)
+  - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt
 - **v2198** — Joyboy v2198 — تثبيت صوت الشخصية (فوق v2197)
   - ملفات: Dubber.kt
 - **v2197** — Joyboy v2197 — تكملة سجل الجمل والدبلجة (فوق v2196)
@@ -18,8 +20,6 @@
 - **v2191** — Joyboy v2191 — اختصار الجمل الطويلة في الدبلجة (فوق v2190)
   - ملفات: DubSet.kt, DubUi.kt, Dubber.kt
 - **v2190** — Joyboy v2190 — إصلاح تجهيز النسخة (فوق v2189)
-- **v2189** — Joyboy v2189 — إصلاح كراش التنزيلات (فوق v2188)
-  - ملفات: JoyApp.kt, DownloadScheduleMonitor.kt, QuiverGuardAutoUpdater.kt, ClintExit.kt, ClintWork.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

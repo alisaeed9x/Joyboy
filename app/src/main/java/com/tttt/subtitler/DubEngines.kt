@@ -53,17 +53,21 @@ object DubMoreModels {
 }
 
 /** (v2171) Supertonic 3: أصوات 0–4 حريمي و5–9 رجالي */
-class SupertonicTts : DubTtsPlugin {
+class SupertonicTts(private val fast: Boolean = false) : DubTtsPlugin {
     companion object {
         const val ID = "supertonic"
-        const val NAME = "Supertonic 3"
+        const val NAME = "Supertonic 3 دقيق (بطيء)"
+        /** (v2199) نفس الموديل بخطوتين توليد بدل خمسة */
+        const val FAST_ID = "supertonic_fast"
+        const val FAST_NAME = "Supertonic 3 سريع"
+        fun isSt(id: String) = id == ID || id == FAST_ID
         /** رقم صوت الشخصية (زوجي أنثى · فردي ذكر) ← رقم صوت الموديل */
         private val SID = intArrayOf(0, 5, 1, 6, 2, 7, 3, 8)
         fun voiceName(vi: Int): String = (if (vi % 2 == 0) "أنثى " else "ذكر ") + (vi / 2 + 1)
         fun ready(): Boolean = SensePlug.libsDir() != null && DubMoreModels.dir(DubMoreModels.ST_ID) != null
     }
-    override val id = ID
-    override val label = NAME
+    override val id = if (fast) FAST_ID else ID
+    override val label = if (fast) FAST_NAME else NAME
     override val caps = DubCaps(languages = listOf("ar"), offline = true, streaming = false, overlap = true, ramMb = 450)
     private var h = 0L
     @Volatile override var lastError = ""
@@ -92,12 +96,12 @@ class SupertonicTts : DubTtsPlugin {
         if (text.isBlank()) { lastError = "نص فاضي"; return null }
         if (!open()) return null
         val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
-        val pcm = try { StLib.nGen(h, text.trim(), SID[vi], speed.coerceIn(0.6f, 1.6f), 5) } catch (e: Throwable) { LogStore.err("Supertonic:gen", e); null }
+        val pcm = try { StLib.nGen(h, text.trim(), SID[vi], speed.coerceIn(0.6f, 1.6f), if (fast) 2 else 5) } catch (e: Throwable) { LogStore.err("Supertonic:gen", e); null }
         if (pcm == null || pcm.isEmpty()) { lastError = "Supertonic ماطلّعش صوت للجملة"; return null }
         val rate = try { TtsLib.nRate(h) } catch (_: Throwable) { 44100 }
         out.parentFile?.mkdirs()
         if (rate <= 0 || !DubWav.write(out, pcm, rate)) { lastError = "كتابة ملف الصوت فشلت"; return null }
-        return DubAsset("", out.absolutePath, pcm.size * 1000L / rate, rate, sp.id, ID, "supertonic-3")
+        return DubAsset("", out.absolutePath, pcm.size * 1000L / rate, rate, sp.id, id, "supertonic-3")
     }
 
     @Synchronized override fun close() {
