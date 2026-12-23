@@ -139,12 +139,13 @@ class Dubber(
     fun status(): String {
         val t = tts ?: return "الدبلجة متوقفة"
         val list = segs
+        val done = readyCount + list.count { it.status == DubSegStatus.SKIPPED }   // (v2208)
         return when {
             !on -> "الدبلجة متوقفة"
             list.isEmpty() -> "مستنية الترجمة"
             diar?.active == true && readyCount == 0 && list.none { it.id in resolved } -> "بيحدد المتكلمين… " + (diar?.note ?: "")
             failCount > 0 && readyCount == 0 -> "تعذّر — شوف اللوج"
-            readyCount < list.size -> "جاري التوليد " + readyCount + "/" + list.size + " · " + t.label
+            done < list.size -> "جاري التوليد " + done + "/" + list.size + " · " + t.label
             else -> "جاهزة · " + list.size + " جملة · " + t.label
         }
     }
@@ -547,7 +548,7 @@ class Dubber(
                 if (diar?.active == true) for (s in known) if (s.status == DubSegStatus.PENDING && restore(s)) readyCount++
                 val pos = curPos
                 if (minMs > 0L && curPos + 1500L < minMs) minMs = 0L   // رجع لورا: كمّل الدبلجة من الأول
-                val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.endMs >= minMs }
+                val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.status != DubSegStatus.SKIPPED && it.endMs >= minMs }
                 val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 240_000L }.take(8)
                     else (todo.filter { it.endMs >= pos } + todo.filter { it.endMs < pos }).take(8)
                 if (batch.isEmpty()) {
@@ -581,7 +582,7 @@ class Dubber(
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
                     if (s.status == DubSegStatus.READY) made++
-                    if (s.status == DubSegStatus.READY) streak = 0 else streak++
+                    if (s.status == DubSegStatus.READY || s.status == DubSegStatus.SKIPPED) streak = 0 else streak++
                     if (streak >= 3 && tts !is AndroidTts) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
                         for (x in segs) if (x.status == DubSegStatus.FAILED) x.status = DubSegStatus.PENDING
@@ -821,7 +822,7 @@ class Dubber(
         if (trLast < 0 || pos < trLast - 300 || pos - trLast > 1500) { trFrom = pos; heard.clear() }
         else for (s in segs) {
             val lim = s.startMs + maxOf(s.windowMs, s.audioDurMs) + 4000L
-            if (lim <= trLast || lim > pos || s.startMs < trFrom - 200 || s.id in heard) continue
+            if (lim <= trLast || lim > pos || s.startMs < trFrom - 200 || s.id in heard || s.status == DubSegStatus.SKIPPED) continue
             trace?.dubMissed(s.startMs, s.windowMs, s.sourceText, s.spoken, engineName(),
                 if (s.status == DubSegStatus.READY) "الجمل اللي قبلها أخدت وقتها"
                 else if (s.status == DubSegStatus.FAILED) "توليد الصوت فشل " + s.error
