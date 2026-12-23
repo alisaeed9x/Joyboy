@@ -15,6 +15,6 @@
 - الإصلاح: (١) Main يبعت الرابط (ytStart handoff) ✔ (٢) Player.buildPlayer + initEngine: علم keptLive من غير seek، وفصله عن handedOff (بتاع ترجمة الخلفية).
 
 ## الخطوة الجاية
-تعديل Player.kt (buildPlayer ثم initEngine).
+تعديل Player.kt: buildPlayer خلص، فاضل سطر البافرنج وبلوك الاستئناف في initEngine.
 
 آخر patch: v2206

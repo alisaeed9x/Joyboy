@@ -2756,6 +2756,8 @@ open class PlayerActivity : Activity(), Host {
     lateinit var resumeTv: TextView
     private var resumePending = false
     private var handedOff = false
+    /** (v2207) المشغّل متسلّم شغّال من الصورة الصغيرة: مكانه صح فممنوع seek استئناف. منفصل عن handedOff (ترجمة الخلفية) */
+    private var keptLive = false
     private var handoffQuietUntil = 0L   // (v2111) بعد التكبير من الصورة الصغيرة: مفيش لودنج لأول ثانية ونص (المشغّل شغّال أصلًا — التبديل بين السطحين بيعمل وقفة لحظية)
     @Volatile private var ffShown = false
     private var stallWatch: VideoStallWatch? = null   // (v1483) مراقب الصورة الواقفة والصوت شغّال
@@ -8487,7 +8489,8 @@ open class PlayerActivity : Activity(), Host {
         // (v406) تكبير من المشغّل المصغّر في يوتيوب: بناخد نفس المشغّل (شغّال ومحمّل) بدل ما نبني واحد جديد ونحمّل من الأول
         // (v1113) التسليم رجع بعد ما اتشال في v888 — بدونه التكبير كان بيبني مشغّل جديد ويحمّل الفيديو من الأول
         val ho = if (intent.getBooleanExtra("handoff", false) && uri == null) YtHandoff.take() else null
-        handedOff = ho != null
+        handedOff = false
+        keptLive = ho != null
         if (ho != null) handoffQuietUntil = System.currentTimeMillis() + 1500L
         if (ho != null) {
             httpDsf = DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl)
@@ -8713,7 +8716,8 @@ open class PlayerActivity : Activity(), Host {
                 }
             })
         } catch (e: Throwable) { LogStore.err("Player:analytics", e) }
-        if (handedOff) {   // (v406) المشغّل جاهز وشغّال: بنزامن الواجهة (حجم الفيديو/زرار التشغيل/اللودينج) لأن الأحداث دي عدّت قبل ما نسمع
+        if (ho != null) {   // (v406) المشغّل جاهز وشغّال: بنزامن الواجهة (حجم الفيديو/زرار التشغيل/اللودينج) لأن الأحداث دي عدّت قبل ما نسمع
+            ytMerged = (uri == null && aurl != null)   // (v2207)
             h.post {
                 try {
                     player.exo()?.let { plst.onVideoSizeChanged(it.videoSize) }
