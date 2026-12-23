@@ -35,6 +35,8 @@ object ToolBox {
     const val DNZ_ID = "tool-gtcrn"
     const val PNC_ID = "tool-punct"
     const val DIA_ID = "tool-diar"
+    const val DIA_ERES = "tool-diar-eres2net"   // (v2192) موديلات بصمة أقوى للتجربة — التقسيم نفسه من DIA_ID
+    const val DIA_TITAN = "tool-diar-titanet"
     private const val GRP = "🧰 أدوات ذكية (تحسين الترجمة والصوت)"
     private const val SEC = "🧰 أدوات ذكية"
     private const val SEC_D = "تحسينات اختيارية للترجمة والصوت — كل واحدة بتتنزّل لوحدها وبتشتغل من غير نت"
@@ -77,7 +79,9 @@ object ToolBox {
         val ld = libsPath() ?: return 0L
         val md = ready(DIA_ID) ?: return 0L
         if (!DiaLib.ensure()) return 0L
-        hDia = try { DiaLib.nLoad(ld, File(md, "seg.int8.onnx").absolutePath, File(md, "wespeaker_resnet34_LM.onnx").absolutePath, 1) } catch (_: Throwable) { 0L }
+        val emb = diaEmbActive()
+        val ed = ready(diaEmbId(emb)) ?: md
+        hDia = try { DiaLib.nLoad(ld, File(md, "seg.int8.onnx").absolutePath, File(ed, diaEmbFile(emb)).absolutePath, 1) } catch (_: Throwable) { 0L }
         return hDia
     }
     /** (v2172) للدبلجة: سبب إن تقسيم المتكلمين مش جاهز، أو فاضي لو جاهز */
@@ -86,11 +90,26 @@ object ToolBox {
         ready(DIA_ID) == null -> "موديل المتكلمين مش منزّل"
         else -> ""
     }
+    fun diaEmbId(v: String): String = when (v) { "eres2net" -> DIA_ERES; "titanet" -> DIA_TITAN; else -> DIA_ID }
+    private fun diaEmbFile(v: String): String = when (v) { "eres2net" -> "eres2net_en.onnx"; "titanet" -> "titanet_large_en.onnx"; else -> "wespeaker_resnet34_LM.onnx" }
+    fun diaEmbChosen(): String = Cfg.str("dia_emb", "wespeaker").ifBlank { "wespeaker" }
+    /** الموديل اللي هيشتغل فعلاً: المختار لو نازل، وإلا WeSpeaker */
+    fun diaEmbActive(): String = diaEmbChosen().let { if (it != "wespeaker" && ready(diaEmbId(it)) != null) it else "wespeaker" }
+    fun setDiaEmb(v: String) { Cfg.put("dia_emb", v); freeDia() }
+    /** المقبض بيتقفل بس والتقسيم مش شغال (نفس قفل diaRun) */
+    fun freeDia() {
+        synchronized(DiaLib) {
+            val h = hDia
+            if (h != 0L) { hDia = 0L; try { DiaLib.nFree(h) } catch (_: Throwable) {} }
+        }
+    }
+
     /** (v2172) تشغيل التقسيم على PCM مونو 16k. null لو المحرك مافتحش */
     fun diaRun(pcm: FloatArray): String? {
-        val h = diaHandle()
-        if (h == 0L) return null
-        return synchronized(DiaLib) { DiaLib.nRun(h, pcm) }
+        return synchronized(DiaLib) {
+            val h = diaHandle()
+            if (h == 0L) null else DiaLib.nRun(h, pcm)
+        }
     }
     @Synchronized private fun vadHandle(): Long {
         if (hVad != 0L) return hVad
@@ -140,6 +159,14 @@ object ToolBox {
                     listOf(
                         ModelDl.Part("https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx", "seg.int8.onnx", 1_400_000L),
                         ModelDl.Part("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34_LM.onnx", "wespeaker_resnet34_LM.onnx", 26_000_000L)),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "diar"),
+                ModelDl.Entry(DIA_ERES, GRP, "🧬 بصمة صوت ERes2Net (أقوى)", 26,
+                    "تجربة: بصمة أقوى لتفريق المتكلمين — محتاج كمان «تقسيم المتكلمين»", "Apache-2.0 (sherpa-onnx speaker models)", DIA_ERES,
+                    listOf(ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx", "eres2net_en.onnx", 26_000_000L, false, "c4947caf150b8502fdd75bbe4089b971ab1ec42e90ee3ba547faca2cde44d9ee")),
+                    45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "diar"),
+                ModelDl.Entry(DIA_TITAN, GRP, "🧬 بصمة صوت TitaNet-Large (الأتقل)", 97,
+                    "تجربة: أكبر وأبطأ — محتاج كمان «تقسيم المتكلمين»", "Apache-2.0 (sherpa-onnx speaker models)", DIA_TITAN,
+                    listOf(ModelDl.Part("https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_large.onnx", "titanet_large_en.onnx", 101_000_000L, false, "d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77")),
                     45, tint, "", false, SEC, SEC_D, tool = "audio", stage = "diar"),
                 ModelDl.Entry(KaraokeTool.KARA_ID, GRP, "🎤 كاريوكي — فصل الصوت عن الموسيقى", 29,
                     "بيشيل صوت المطرب ويسيب الموسيقى (أو يطلّع الصوت بس) لأي أغنية على جهازك — من قايمة 🎙 في المشغّل. محتاج مكتبات التشغيل", "MIT (UVR — بنسب لـ UVR وفريقه) — حر", KaraokeTool.KARA_ID,

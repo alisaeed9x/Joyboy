@@ -242,6 +242,22 @@ object DubUi {
             } catch (e: Throwable) { LogStore.err("DubUi:diar", e) }
         })
 
+        // (v2192) تجربة موديل بصمة أقوى
+        if (diaOn) {
+            title("موديل بصمة الصوت (تجربة)")
+            for ((v, name) in listOf("wespeaker" to "WeSpeaker (الحالي)", "eres2net" to "ERes2Net · 26 ميجا", "titanet" to "TitaNet-Large · 97 ميجا (أبطأ)")) {
+                val got = v == "wespeaker" || ModelDl.isReady(ToolBox.diaEmbId(v))
+                row((if (ToolBox.diaEmbChosen() == v) "● " else "○ ") + name, if (got) "بيتطبّق من تشغيل الدبلجة الجاي" else "اضغط للتنزيل", tap = {
+                    ToolBox.setDiaEmb(v)
+                    if (!got) try {
+                        KitModelAsk.after = { act.runOnUiThread { rebuild() } }
+                        if (!KitModelAsk.ask(act, name, listOf(ToolBox.diaEmbId(v)))) KitModelAsk.after = null
+                    } catch (e: Throwable) { LogStore.err("DubUi:diaEmb", e) }
+                    rebuild()
+                })
+            }
+        }
+
         // ===== الشخصيات =====
         title("الشخصيات وأصواتها")
         val sps = dub.speakerList()
