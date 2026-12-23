@@ -14,6 +14,8 @@ class ApiErr(val code: Int, val raw: String) : Exception("[$code] $raw")
 
 /** (v1515) R5: سياق المحاولة لجلسة واحدة — تعلّم سقف التوكنز ومستوى التفكير والموديلات المتعطّلة. كل جلسة بتبني نسختها ومفيش مشاركة بين جلستين */
 class GemTuning {
+    /** (v2210) لغة صعبة السماع (ياباني/كوري/صيني…): طلبات الصوت بتاخد تفكير أعلى شوية */
+    @Volatile var deepListen = false
     val thinkVar = java.util.concurrent.ConcurrentHashMap<String, Int>()
     val tokenCap = java.util.concurrent.ConcurrentHashMap<String, Int>()
     val deadModels: java.util.concurrent.ConcurrentHashMap.KeySetView<String, Boolean> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -95,12 +97,12 @@ object Api {
      * الترجمة مش محتاجاه، فبنقفله (أو بنخليه في الحد الأدنى). لو الموديل رفض الصيغة (400 فيها thinking) بنجرّب الصيغة التانية وبعدين من غيرها،
      * وبنفتكر اللي نفع لكل موديل.
      */
-    private fun thinkCfg(model: String, v: Int): String {
+    private fun thinkCfg(model: String, v: Int, deep: Boolean): String {
         val m = model.lowercase()
         val three = m.contains("gemini-3") || m.contains("latest")
         val pro = m.contains("pro")
-        val level = ",\"thinkingConfig\":{\"thinkingLevel\":\"" + (if (pro) "low" else "minimal") + "\"}"
-        val budget = ",\"thinkingConfig\":{\"thinkingBudget\":" + (if (pro) 128 else 0) + "}"
+        val level = ",\"thinkingConfig\":{\"thinkingLevel\":\"" + (if (pro || deep) "low" else "minimal") + "\"}"
+        val budget = ",\"thinkingConfig\":{\"thinkingBudget\":" + (if (deep) 1024 else if (pro) 128 else 0) + "}"
         return when (v) { 0 -> if (three) level else budget; 1 -> if (three) budget else level; else -> "" }
     }
 
@@ -157,7 +159,7 @@ object Api {
         var mt = mt0
         while (true) {
             try {
-                return generateOnce(model, key, prompt, wav, mt, temp, json, search, thinkCfg(model, v))
+                return generateOnce(model, key, prompt, wav, mt, temp, json, search, thinkCfg(model, v, wav != null && tuning.deepListen))
             }
             catch (e: ApiErr) {
                 val r = e.raw
@@ -184,7 +186,7 @@ object Api {
         try {
             Quota.hit(model); Stats.req(model, key)
             val mt = minOf(maxTokens, tuning.tokenCap[model] ?: Int.MAX_VALUE)
-            val r = try { streamOnce(model, key, prompt, wav, mt, temp, thinkCfg(model, tuning.thinkVar[model] ?: 0), onText, t0, first) }
+            val r = try { streamOnce(model, key, prompt, wav, mt, temp, thinkCfg(model, tuning.thinkVar[model] ?: 0, wav != null && tuning.deepListen), onText, t0, first) }
             catch (e: ApiErr) { if (e.code == 400) return generate(model, key, prompt, wav, maxTokens, temp, true, false, tuning) else throw e }
             LogStore.eng(GemPlug.id, "🌐 #$n ✅ ⚡ أول جزء بعد ${first[0]}ms · الرد كامل ${r.text.length}حرف في ${System.currentTimeMillis() - t0}ms" + (if (r.finish.isNotEmpty() && r.finish != "STOP") " (${r.finish})" else ""))
             return r
