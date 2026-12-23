@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2202
+- `Dubber.kt` — عدّل: buildSegments
+
 ## v2201
 - `DubLive.kt` — أضاف: closeSession, connect, drop, fail, onClosing, onFailure, onMessage, onOpen, play, receive, restart, run, start, stop, window
 - `DubSet.kt` — أضاف: liveDirect, liveDirectOn, setLiveDirect
