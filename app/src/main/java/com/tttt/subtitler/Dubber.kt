@@ -622,6 +622,12 @@ class Dubber(
         val engine = tts ?: return
         val d = dir ?: return
         val sp = synchronized(lock) { speakers[s.speakerId ?: "main"] } ?: DubSpeaker(s.speakerId ?: "main", voiceIndex = 0)
+        // (v2194) المشاعر من الأصل: الجملة اللي من غير إحساس وصوتها عالي/واطي أوي (على الكلام المعزول بس)
+        val di = diar
+        if (di != null && di.isolated && (s.emotion.isBlank() || s.emotion == "neutral")) {
+            val l = di.loudness(s.startMs, s.endMs)
+            if (l > 1.7f) s.emotion = "shout" else if (l < 0.45f) s.emotion = "whisper"
+        }
         val md = mood(s.emotion)
         s.gain = md[3]
         val voice = sp.copyOf()
@@ -948,7 +954,9 @@ class Dubber(
             val mp = MediaPlayer()
             mp.setDataSource(path)
             mp.prepare()
-            val dv = s.gain * DubSet.dubVol() / 100f
+            // (v2194) علو الدبلجة بيمشي مع علو الأصل
+            val loud = (diar?.loudness(s.startMs, s.endMs) ?: 1f).coerceIn(0.6f, 1.25f)
+            val dv = (s.gain * loud * DubSet.dubVol() / 100f).coerceIn(0f, 1f)
             mp.setVolume(dv, dv)
             mp.setOnCompletionListener { m -> try { m.release() } catch (_: Throwable) {} }
             mp.start()
