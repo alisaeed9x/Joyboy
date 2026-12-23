@@ -3297,6 +3297,7 @@ open class PlayerActivity : Activity(), Host {
         dubber?.release()
         dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { vid.ifBlank { uri?.toString() ?: intent.getStringExtra("ytid") ?: url ?: "" } }, { uri?.toString() ?: "" }, { aurl ?: url }, { hdr })
         dubber?.trace = sentTrace
+        sentTrace.voweled = { ms -> dubber?.voweledAt(ms) }
         // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.
         // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
         for ((pl, tv) in trSet) {

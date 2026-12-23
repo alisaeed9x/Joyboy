@@ -93,6 +93,7 @@ class Dubber(
     /** (v2182) سجل الجمل والدبلجة */
     var trace: SentenceTrace? = null
     private val heard = HashSet<String>()
+    fun voweledAt(startMs: Long): String? = segs.firstOrNull { it.startMs == startMs }?.diacritizedText
     private var trLast = -1L
     private var trFrom = 0L
     private fun engineName(): String = tts?.label ?: "-"
@@ -992,8 +993,8 @@ class Dubber(
             applyRate(mp, s.fitSpeed, s.playPitch)
             voices.add(Voice(s.id, mp))
             heard.add(s.id)
-            val ps = (if (s.fitSpeed > 1.01f) s.fitSpeed else 1f) * videoSpeed
-            trace?.dubStart(s.id, s.startMs, s.windowMs, (s.audioDurMs / ps).toLong(), s.playbackRate * ps, s.sourceText, s.translatedText ?: "", s.spoken, engineName(), curPos)
+            val ps = if (s.fitSpeed > 1.01f) s.fitSpeed else 1f   // (v2197) المدة بتوقيت الفيديو عشان تتقارن بوقت الجملة حتى على 2x
+            trace?.dubStart(s.id, s.startMs, s.windowMs, (s.audioDurMs / ps).toLong(), s.playbackRate * ps * videoSpeed, s.sourceText, s.translatedText ?: "", s.spoken, engineName(), curPos)
             true
         } catch (e: Throwable) {
             heard.add(s.id); trace?.dubMissed(s.startMs, s.windowMs, s.sourceText, s.spoken, engineName(), "تشغيل المقطع فشل")

@@ -16,6 +16,9 @@ class SentenceTrace(private val playerName: String, private val sink: (String) -
     private class Shown(var s: Sub, val at: Long, val off: Long)
     private class Said(val startMs: Long, val winMs: Long, val audioMs: Long, val at: Long, val head: String, val body: String)
 
+    /** (v2197) الترجمة المشكّلة للجملة لو خط الدبلجة شكّلها */
+    var voweled: (Long) -> String? = { null }
+
     private val buf = StringBuilder()
     private val active = LinkedHashMap<String, Shown>()
     private val speaking = HashMap<String, Said>()
@@ -67,7 +70,8 @@ class SentenceTrace(private val playerName: String, private val sink: (String) -
         val late = a.at - st
         emit("💬 [" + playerName + "] ظهرت " + t(a.at) + " ← اختفت " + t(end) + " (" + sec(end - a.at) + ") · وقتها " + t(st) + "–" + t(en) +
             (if (late > 700L) " · ⏰ متأخرة " + sec(late) else "") +
-            "\n   الأصل: " + a.s.original + "\n   الترجمة: " + a.s.translated)
+            "\n   الأصل: " + a.s.original + "\n   الترجمة: " + a.s.translated +
+            (voweled((a.s.start * 1000).toLong())?.takeIf { it.isNotBlank() && it != a.s.translated }?.let { "\n   بالتشكيل: " + it } ?: ""))
     }
 
     /** بيتنده دوريًا: بيكتشف الجمل اللي وقتها عدّى من غير ما تظهر */
