@@ -17,3 +17,19 @@
 <details><summary>التفاصيل التقنية</summary>
 LogStore (general_log.txt، scrub، generalText) · Player / LogArchiveUi / PlyNvTr / BatchExport · panic_registry و PANIC_RULES.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2205.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BatchExport.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogArchiveUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogStore.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlyNvTr.kt
+✏️ عدّل:   dev-tests/panic_registry.txt
+✏️ عدّل:   docs/OPEN.md
+✏️ عدّل:   docs/PANIC_RULES.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2204-run648` (للرجوع: Actions ← Rollback)

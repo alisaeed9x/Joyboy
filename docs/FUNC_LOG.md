@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2205
+- `BatchExport.kt` — عدّل: run
+- `LogArchiveUi.kt` — عدّل: copyGeneral, showGeneral
+- `LogStore.kt` — أضاف: generalText, openGeneral, scrub, trimGeneral, writeGeneral | عدّل: init, startWriter
+- `Player.kt` — عدّل: logCopy, logShow
+- `PlyNvTr.kt` — عدّل: log
+
 ## v2204
 - `Dubber.kt` — عدّل: start, stop
 - `EngGemEngine.kt` — عدّل: run
