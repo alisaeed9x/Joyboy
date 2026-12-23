@@ -145,6 +145,12 @@ object DubUi {
             row("الترجمة: ML Kit", "لو الجمل مش عربي نزّل حزمة اللغة الأصلية وحزمة العربي من مركز الموديلات")
         }
 
+        if (GeminiTts.isGemini(DubSet.tts()) && !DubSet.offline()) {
+            row((if (DubSet.liveDirectOn()) "☑" else "☐") + " ⚡ دبلجة مباشرة من غير انتظار الترجمة",
+                "صوت الفيديو يروح لجيميناي ويرجع مدبلج بعد ثواني. بيتطبّق لما توقف الدبلجة وتشغّلها تاني",
+                tap = { DubSet.setLiveDirect(!DubSet.liveDirectOn()); rebuild() })
+        }
+
         // ===== الترجمة =====
         box = pages[2]
         title("الترجمة")

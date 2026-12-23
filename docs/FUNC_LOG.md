@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2201
+- `DubLive.kt` — أضاف: closeSession, connect, drop, fail, onClosing, onFailure, onMessage, onOpen, play, receive, restart, run, start, stop, window
+- `DubSet.kt` — أضاف: liveDirect, liveDirectOn, setLiveDirect
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: startLive | عدّل: start, stop
+
 ## v2200
 - `DubTrans.kt` — عدّل: tashkeel
 - `DubUi.kt` — عدّل: open

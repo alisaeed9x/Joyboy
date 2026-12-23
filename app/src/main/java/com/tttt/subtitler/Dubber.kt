@@ -66,6 +66,21 @@ class Dubber(
     private var trans: DubTransPlugin? = null
     private var tashk: DubTashkPlugin? = null
     private var work: Thread? = null
+    private var live: DubLive? = null
+    private var liveFailed = false
+
+    private fun startLive() {
+        val path = try { srcPath() } catch (_: Throwable) { "" }
+        val l = DubLive(act, player, path, try { srcUrl() } catch (_: Throwable) { null }, try { HashMap(srcHdr()) } catch (_: Throwable) { HashMap<String, String>() }) { why ->
+            stop()
+            liveFailed = true
+            Notice.show(act, "الدبلجة المباشرة: " + why + " — رجعنا للعادية", 4000L)
+            start()
+        }
+        live = l
+        l.start()
+        Notice.show(act, "⚡ بدأت الدبلجة المباشرة", 2200L)
+    }
     @Volatile private var readyCount = 0
     @Volatile private var failCount = 0
     @Volatile private var firstAudioAt = 0L
@@ -153,6 +168,7 @@ class Dubber(
         val my = ++epoch
         DubSet.setLastOn(true)
         LogStore.add("🎙 دبلجة: بدأت · " + DubSet.summary())
+        if (DubSet.liveDirect() && !liveFailed) { startLive(); return }
         pickEngines()
         val d = dir
         diar = if (DubSet.diar() && d != null) {
@@ -189,6 +205,9 @@ class Dubber(
         epoch++
         DubSet.setLastOn(false)
         main.removeCallbacks(ticker)
+        live?.stop()
+        live = null
+        liveFailed = false
         stopVoices()
         try { sepBed?.stop() } catch (_: Throwable) {}
         try { sepBed?.release() } catch (_: Throwable) {}
