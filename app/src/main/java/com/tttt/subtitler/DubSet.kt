@@ -126,6 +126,10 @@ object DubSet {
     fun bgVol(): Int = Cfg.int("dub_bg_vol", 100).coerceIn(0, 100)
     fun setBgVol(v: Int) { Cfg.put("dub_bg_vol", v.coerceIn(0, 100).toString()) }
 
+    /** (v2191) الجملة اللي مش داخلة في وقتها تتختصر بمحرك النص (مقفول افتراضيًا: طلب زيادة لكل جملة طويلة) */
+    fun shorten(): Boolean = Cfg.str("dub_shorten", "0") == "1"
+    fun setShorten(on: Boolean) { Cfg.put("dub_shorten", if (on) "1" else "0") }
+
     /** مرونة المزامنة: 0 = التزم بنافذة الجملة، 100 = اسمح بمد النافذة على الصمت المجاور */
     fun syncFlex(): Int = Cfg.int(K_SYNC, 60).coerceIn(0, 100)
     fun setSyncFlex(v: Int) { Cfg.put(K_SYNC, v.coerceIn(0, 100).toString()) }
