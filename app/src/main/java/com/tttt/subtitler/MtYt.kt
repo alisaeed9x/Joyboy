@@ -234,7 +234,7 @@ object MtYt {
     fun video(id: String, maxH: Int, fresh: Boolean = false): Got? {
         val fi = info(id, fresh) ?: return null
         val ua = uaFor(fi)
-        val title = fi.title ?: ""
+        val title = YtTitles.of(id, fi.title ?: "")
         // (v1868 — بطلب علي) البث المباشر: روابط الفورمات العادية بتدّي أول جزء من البث بس، فالمشغّل كان بيقف على صورة ستاتيك.
         // البث بيتشغّل من hlsManifestUrl (ExoPlayer بيفهمه كـlive) وبيتعلم live عشان المشغّل ما يعملوش كاش ديسك ولا استكمال من مكان قديم.
         val live = try { fi.isLive() } catch (_: Throwable) { false }
@@ -401,6 +401,7 @@ object MtYt {
         val parts = sub.split(" • ", "·", "•").map { it.trim() }.filter { it.isNotEmpty() }
         val thumb = m.cardImageUrl?.takeIf { it.isNotBlank() } ?: "https://i.ytimg.com/vi/$vid/mqdefault.jpg"
         val age = YtAge.ar(m.productionDate?.takeIf { it.isNotBlank() } ?: ageSeg(parts).takeIf { it.isNotBlank() } ?: YtAge.ageOf(m.publishedDate.coerceAtLeast(0L)))   // (v1855) العمر الإنجليزي بيتحوّل عربي من مكان واحد
+        YtTitles.remember(vid, m.title ?: "")
         return NpItem(vid, m.title ?: "", parts.firstOrNull() ?: "", "", thumb, (m.durationMs / 1000L).coerceAtLeast(0L), viewsSeg(parts),
             age, 0, watchUrl(vid), m.publishedDate.coerceAtLeast(0L), channelId = m.channelId ?: "")
     }

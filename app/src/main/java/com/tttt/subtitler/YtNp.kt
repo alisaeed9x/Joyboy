@@ -188,7 +188,7 @@ object YtNp {
             // (v351) الشورتس مش بتظهر خالص: رابط /shorts/ أو مدة ≤ 60 ثانية
             if (id.isEmpty() || (!YtBackends.shortsAsVideos() && (i.url.contains("/shorts/") || i.duration in 1L..60L))) null else {   // (v793) الشورتس تظهر كفيديوهات عادية
                 val ts = try { i.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L } catch (_: Throwable) { 0L }
-                NpItem(id, i.name ?: "", i.uploaderName ?: "", i.uploaderUrl ?: "", thumb(i), if (try { i.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM } catch (_: Throwable) { false }) -2L else i.duration, i.viewCount,
+                NpItem(id, YtTitles.of(id, i.name ?: ""), i.uploaderName ?: "", i.uploaderUrl ?: "", thumb(i), if (try { i.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM } catch (_: Throwable) { false }) -2L else i.duration, i.viewCount,
                     i.textualUploadDate ?: "", 0, if (i.url.contains("/shorts/")) watchUrl(id) else i.url, ts, avatarOf(i), chanVerified = (callAny(i, "isUploaderVerified") as? Boolean) ?: false)   // (v1303) ✔
             }
         }
@@ -286,14 +286,20 @@ object YtNp {
     }
     private fun countOk(l: List<NpItem>, durF: Int, dateF: Int, liveF: Boolean = false) = applyF(l, durF, dateF, liveF).size
 
+    private fun ucOf(u: String?): String = Regex("UC[\\w-]{22}").find(u ?: "")?.value ?: ""
+    private fun titles(cid: String, live: Boolean, token: String?): String? =
+        if (cid.isEmpty() || YtLocale.hl() == "en") null else try { YtAccount.channelTitles(cid, live, token) } catch (_: Throwable) { null }
+
     fun channel(url: String): NpChan {
         YtBackends.alt()?.let { b -> try { b.channel(url)?.let { return it } } catch (_: Throwable) {} }   // (v793)
         init()
         val ci = ChannelInfo.getInfo(YT, url)
         val tab = ci.tabs.firstOrNull { it.contentFilters.contains("videos") } ?: ci.tabs.first()
+        val cid = ucOf(ci.url)
+        var tok = titles(cid, false, null)
         val ti = ChannelTabInfo.getInfo(YT, tab)
         val first = YtRes(ti.relatedItems.mapNotNull { conv(it) }, if (ti.hasNextPage()) ti.nextPage else null)
-        return NpChan(ci.name ?: "", first) { p -> res(ChannelTabInfo.getMoreItems(YT, tab, p)) }
+        return NpChan(ci.name ?: "", first) { p -> tok?.let { tok = titles(cid, false, it) }; res(ChannelTabInfo.getMoreItems(YT, tab, p)) }
     }
 
     // ───────── (v403) صفحة القناة + تعليقات بالردود ─────────
@@ -328,9 +334,11 @@ object YtNp {
         val av = imgUrl(callAny(ci, "getAvatars")); val bn = imgUrl(callAny(ci, "getBanners"))
         val load = { key: String ->
             val h = byKey[key] ?: byKey.values.first()
+            val withTitles = key == "videos" || key == "livestreams"
+            var tok = if (withTitles) titles(ucOf(ci.url), key == "livestreams", null) else null   // (v2187) قبل conv
             val ti = ChannelTabInfo.getInfo(YT, h)
             val first = YtRes(ti.relatedItems.mapNotNull { conv(it) }, if (ti.hasNextPage()) ti.nextPage else null)
-            Pair(first, { p: Page -> res(ChannelTabInfo.getMoreItems(YT, h, p)) })
+            Pair(first, { p: Page -> tok?.let { tok = titles(ucOf(ci.url), key == "livestreams", it) }; res(ChannelTabInfo.getMoreItems(YT, h, p)) })
         }
         return NpChanFull(ci.url ?: url, ci.name ?: "", av, bn, subs, desc, ver, tabs, load)
     }

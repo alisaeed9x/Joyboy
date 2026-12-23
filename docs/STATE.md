@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2187** — Joyboy v2187 — الأسامي بلغة التطبيق في القنوات والسجل وآخر المشغّلة (فوق v2186)
+  - ملفات: MtYt.kt, PanicVault.kt, Recents.kt, YoutubeUi.kt, YtAccount.kt, YtNp.kt, YtTitles.kt
 - **v2186** — Joyboy v2186 — أسامي يوتيوب بلغة التطبيق (فوق v2185)
   - ملفات: MtYt.kt
 - **v2185** — Joyboy v2185 — صفحة الجمل واللوج صغيرين، وتبويب للجمل المدبلجة (فوق v2184)
@@ -19,8 +21,6 @@
   - ملفات: DubUi.kt, Dubber.kt, Player.kt
 - **v2178** — Joyboy v2178 — الدبلجة ما تستناش تحديد المتكلمين (فوق v2177)
   - ملفات: DubDiar.kt, Dubber.kt
-- **v2177** — Joyboy v2177 — إعدادات الدبلجة بنفس شكل شيت الترجمة (فوق v2176)
-  - ملفات: DubUi.kt, Player.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
