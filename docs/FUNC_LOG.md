@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2193
+- `DubCore.kt` — تعديل بره الدوال
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: fitRate | عدّل: startVoice, step
+
 ## v2192
 - `DubDiar.kt` — عدّل: load, run, save
 - `DubUi.kt` — عدّل: open
