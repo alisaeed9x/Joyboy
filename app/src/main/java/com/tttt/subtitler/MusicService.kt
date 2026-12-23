@@ -272,6 +272,22 @@ object MusicEngine {
         changed()
         return true
     }
+    /** (v2212) شيل (to = -1) أو حرّك أغنية في القايمة وهي شغّالة — الشغّالة نفسها ماتتشالش */
+    fun editQueue(from: Int, to: Int): Boolean {
+        if (from !in queue.indices || idx !in queue.indices) return false
+        if (to == -1 && from == idx) return false
+        if (to != -1 && to !in queue.indices) return false
+        val order = ArrayList<Int>(queue.indices.toList())
+        order.removeAt(from)
+        if (to != -1) order.add(to, from)
+        val old = queue
+        val h = history.map { order.indexOf(it) }.filter { it >= 0 }
+        history.clear(); history.addAll(h)
+        queue = order.map { old[it] }
+        idx = order.indexOf(idx); pendingNext = -1
+        changed()
+        return true
+    }
     private fun peekRandom(): Int {
         if (queue.size <= 1) return 0
         if (pendingNext in queue.indices && pendingNext != idx) return pendingNext
