@@ -201,6 +201,7 @@ abstract class SimpleEngine(
         if (running) { paused = false; stopFlag = false; return }
         running = true; stoppedFlag = false; stopFlag = false; closed = false
         ToolBox.impactReset()   // (v1694 — بطلب علي) تصفير عدادات التأثير مع بداية كل رن
+        ModelReport.translation(engId) { host.log(it) }
         try {
             val nr = notReady()
             if (nr != null) { fatal = nr; host.log("⛔ " + nr); host.notice(nr); onFinished?.invoke(false); return }

@@ -43,6 +43,7 @@ object ToolBox {
     private val cfg = EngineCfg("tools")
     private val main = Handler(Looper.getMainLooper())
 
+    fun halfiltOn(): Boolean = cfg.bool("halfilt", true)
     fun punctOn(): Boolean = cfg.bool("punct", true)
     fun dnzOn(): Boolean = cfg.bool("dnz", false)
     fun diarOn(): Boolean = cfg.bool("diar", false)
@@ -249,6 +250,7 @@ object ToolBox {
         var changed = false
         if (dnzOn() && (capsOf(engId)?.let { it.onDevice || it.audioTools } == true) && ready(DNZ_ID) != null) {
             val h = dnzHandle()
+            if (h == 0L) log("🧹 تنقية GTCRN: ⚠ الموديل مااتحمّلش — المقطع من غير تنقية")
             if (h != 0L) {
                 val out = try { DnzLib.nRun(h, pcm) } catch (_: Throwable) { null }
                 if (out != null && out.size > 1600) { pcm = out; changed = true; mark("dnz"); impAdd("dnz", 1); log("🧹 تنقية GTCRN: اتطبّقت على المقطع (${"%.1f".format(pcm.size / 16000.0)} ث)") }
@@ -321,10 +323,10 @@ object ToolBox {
         if (!diarOn() || segs.isEmpty() || capsOf(engId)?.onDevice != true || ready(DIA_ID) == null) return segs
         val pcm = AsrClean.pcm(wav) ?: return segs
         val h = diaHandle()
-        if (h == 0L) return segs
+        if (h == 0L) { log("👥 متكلمين: ⚠ الموديل مااتحمّلش — المقطع من غير تقسيم"); return segs }
         val raw = try { synchronized(DiaLib) { DiaLib.nRun(h, pcm) } } catch (_: Throwable) { "" }
         val lines = raw.split("\n").filter { it.isNotBlank() }
-        if (lines.size < 2) return segs
+        if (lines.size < 2) { log("👥 متكلمين: اشتغل ومالقاش تقسيم في المقطع ده"); return segs }
         mark("diar")
         val nspk = lines[0].toIntOrNull() ?: 0
         data class DSeg(val s: Double, val e: Double, val spk: Int)

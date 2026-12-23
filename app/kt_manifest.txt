@@ -470,3 +470,4 @@ com/tttt/subtitler/DubDiar.kt
 com/tttt/subtitler/DubGrok.kt
 com/tttt/subtitler/DubLive.kt
 com/tttt/subtitler/DubOffline.kt
+com/tttt/subtitler/ModelReport.kt

@@ -159,6 +159,7 @@ class Dubber(
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
         minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); sepOk = false
+        ModelReport.dub { LogStore.add(it) }
         loadIndex()
         segs = emptyList()
         manySaid = false; readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
@@ -214,6 +215,7 @@ class Dubber(
         sepBed = null
         restoreVolume()
         LogStore.add("🎙 دبلجة: وقفت · اتدبلج " + readyCount + "/" + segs.size)
+        LogStore.add("🧩 الموديلات: ملخص الدبلجة — جمل اتحدد متكلمها ببصمة الصوت " + segs.count { it.speakerId?.startsWith("dia") == true } + "/" + segs.size + " · الفصل: " + sepStatus())
         saveSpeakersNow()
     }
 
