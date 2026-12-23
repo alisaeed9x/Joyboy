@@ -173,8 +173,8 @@ class Dubber(
         val di = diar ?: return
         val d = dir ?: return
         Thread {
-            while (sepRunning && on && my == epoch) { try { Thread.sleep(500L) } catch (_: Throwable) { return@Thread } }
-            val voc = if (DubSet.sep() == DubSet.SEP_MODEL) File(d, DubSep.VOC) else null
+            // (v2194) ما بنستناش الفصل: لو الكلام المعزول جاهز من قبل بنستخدمه، وإلا صوت الفيديو
+            val voc = if (DubSet.sep() == DubSet.SEP_MODEL && !sepRunning) File(d, DubSep.VOC) else null
             di.run({ on && my == epoch }, { curPos }, voc, { m -> LogStore.add("👥 " + m) })
             if (!di.active && on && my == epoch) main.post { Notice.show(act, "تحديد المتكلمين مش متاح: " + di.note, 4000L) }
         }.apply { isDaemon = true; name = "dub-diar" }.start()
