@@ -14,7 +14,7 @@ object ModelReport {
             val pnc = ToolBox.punctOn() && text
             val dia = ToolBox.diarOn() && local
             val emb = ToolBox.diaEmbId(ToolBox.diaEmbActive())
-            val halu = local && Cfg.bool("halfilt", true)
+            val halu = local && ToolBox.halfiltOn()
             report("ترجمة (محرك $engId)", log) { id ->
                 when {
                     id == "sense-libs2" -> use(engId == "sense" || dnz || pnc || dia, "مكتبة تشغيل", "مفيش حاجة محتاجاها في التشغيلة دي")

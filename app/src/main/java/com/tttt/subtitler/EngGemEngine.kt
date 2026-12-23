@@ -907,6 +907,7 @@ class Engine(
         Api.onSlow = { m -> try { host.status(m) } catch (_: Throwable) {} }   // (v468) مؤشر «باتش بيحاول» في شريط الحالة
         NetWait.reset()
         ToolBox.impactReset()   // (v1694 — بطلب علي) تصفير عدادات تأثير الأدوات مع بداية كل رن
+        ModelReport.translation("gemini") { host.log(it) }
         engineStartMs = System.currentTimeMillis()   // (v1354) قياس زمن أول باتش من ضغطة الزرار
         val netSink = object : NetWait.Sink {   // (v1101) إشعار واحد لما النت يقع وواحد لما يرجع
             override fun netDown() { host.log("📵 النت واقع — الترجمة واقفة (مفيش فشل ولا تكرار)"); host.notice("📵 النت واقع — الترجمة واقفة وهتكمّل لوحدها لما يرجع") }
