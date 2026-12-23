@@ -540,6 +540,8 @@ class Dubber(
                 if (DubSet.tts() != wantId) { switchVoice(); saidDone = false; streak = 0 }
                 val all = buildSegments(try { subs() } catch (_: Throwable) { emptyList<Sub>() })
                 segs = all
+                // (v2209) دفعة ترجمة رجعت قبل اللي قبلها: تحديد المتكلمين يروح لها بدل ما يمشي بالترتيب
+                diar?.want(all.filter { it.id !in resolved && it.endMs >= curPos }.map { it.startMs to it.endMs })
                 readyCount = all.count { it.status == DubSegStatus.READY }
                 failCount = all.count { it.status == DubSegStatus.FAILED }
                 val known = all.filter { it.id in resolved }

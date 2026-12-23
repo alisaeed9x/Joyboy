@@ -143,7 +143,7 @@ object DubUi {
 
         if (GeminiTts.isGemini(DubSet.tts()) && !DubSet.offline()) {
             row((if (DubSet.liveDirectOn()) "☑" else "☐") + " ⚡ دبلجة مباشرة من غير انتظار الترجمة",
-                "صوت الفيديو يروح لجيميناي ويرجع مدبلج بعد ثواني. بيتطبّق لما توقف الدبلجة وتشغّلها تاني",
+                "⚠ جيميناي هنا بيختار الأصوات بنفسه: ممكن يبدّل راجل وست. سيبه مقفول لو عايز أصوات ثابتة. بيتطبّق لما توقف الدبلجة وتشغّلها تاني",
                 tap = { DubSet.setLiveDirect(!DubSet.liveDirectOn()); rebuild() })
         }
 
