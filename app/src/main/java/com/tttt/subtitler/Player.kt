@@ -8147,7 +8147,7 @@ open class PlayerActivity : Activity(), Host {
         freshOnce = intent.getBooleanExtra("fresh", false)
         initEngine()
         UiWatchdog.arm()   // (v1547) بناء المشغّل خلص — مراقب التجميد يبدأ يبلّغ من هنا
-        if (!remote && !pendingYt && !handedOff) try { setBuffering(true) } catch (_: Throwable) {}
+        if (!remote && !pendingYt && !keptLive) try { setBuffering(true) } catch (_: Throwable) {}
         if (pendingYt) startYtPend()   // (v351)
         if (Build.VERSION.SDK_INT >= 33) { try { requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7) } catch (e: Exception) { LogStore.err("Main:1892", e) } }
         PlayerRemote.act = java.lang.ref.WeakReference(this)
@@ -9027,6 +9027,7 @@ open class PlayerActivity : Activity(), Host {
                 if (startMs > 0L) intent.removeExtra("startms")   // (v351) بيتستهلك مرة واحدة
                 val noRes = noResPending; noResPending = false   // (v1056)
                 if (switchRebuild) { log("⏯ مكان التشغيل فضل مكانه بعد تبديل المحرك") }   // (v1547) الرجوع لآخر مكان متسجّل كان بيخلّي الفيديو ينط لورا مع كل تبديل
+                else if (keptLive) { keptLive = false; cur = player.currentPosition; log("▶ كمّل من غير ما يرجع (تكبير من الصورة الصغيرة)") }   // (v2207) resumeSeek كانت بترجّع ١٠ث
                 else if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
                 else if (noRes) { clearSavedPos(); player.seekTo(0L); cur = 0L; log("⏮ بدأت من جديد") }   // (v1056) الموبايل اختار «ابدأ من جديد»
                 else if (savedPos > 5.0 && !freshOnce && !liveSrc) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }   // (v1868) البث المباشر مابيكمّلش من مكان قديم
