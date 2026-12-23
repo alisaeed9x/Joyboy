@@ -11,3 +11,12 @@
 <details><summary>التفاصيل التقنية</summary>
 DownloadNotificationHelper.showCompleteNotification: تخطّي الملفات اللي اسمها JoyboyUpd-.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2203.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/downloads/DownloadNotificationHelper.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2202-run646` (للرجوع: Actions ← Rollback)

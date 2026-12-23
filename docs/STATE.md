@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2203** — Joyboy v2203 — من غير إشعار «اكتمل التنزيل» للتحديث (فوق v2202)
+  - ملفات: DownloadNotificationHelper.kt
 - **v2202** — Joyboy v2202 — التحديثات المتأخرة وصلت (فوق v2201)
   - ملفات: Dubber.kt
 - **v2201** — Joyboy v2201 — دبلجة مباشرة بجيميناي (فوق v2200)
@@ -19,8 +21,6 @@
   - ملفات: DubEngines.kt, DubTts.kt, Dubber.kt
 - **v2194** — Joyboy v2194 — إصلاحات الدبلجة ومشاعر ونوع من الصوت (فوق v2193)
   - ملفات: DubDiar.kt, DubSep.kt, DubTrans.kt, DubUi.kt, Dubber.kt, KaraokeTool.kt
-- **v2193** — Joyboy v2193 — توقيت جمل الدبلجة وإعدادات أنضف (فوق v2192)
-  - ملفات: DubCore.kt, DubUi.kt, Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
