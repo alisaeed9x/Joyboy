@@ -294,6 +294,7 @@ class Dubber(
     // ═══════════════════ بناء المقاطع ═══════════════════
     private fun buildSegments(list: List<Sub>): List<DubSeg> {
         val out = ArrayList<DubSeg>()
+        val keys = HashSet<String>()
         for (s in list) {
             if (s.isSound || s.isSong) continue
             val src = s.original.trim().ifBlank { s.translated.trim() }
@@ -303,7 +304,9 @@ class Dubber(
             if (arabic == null && !DubSet.retranslate() && !DubSet.offline()) continue
             val start = (s.start * 1000.0).toLong().coerceAtLeast(0L)
             val end = (s.end * 1000.0).toLong().let { if (it > start) it else start + 900L }
-            val key = "s" + start + "-" + Integer.toHexString((src + "|" + s.translated).hashCode())
+            var key = "s" + start + "-" + Integer.toHexString((src + "|" + s.translated).hashCode())
+            // (v2195) اتنين بيقولوا نفس الكلمة في نفس اللحظة = جملتين مش واحدة
+            while (!keys.add(key)) key += "-2"
             val old = cache[key]
             if (old != null) { resolveSpeaker(old, s); out.add(old); continue }
             val seg = DubSeg(
@@ -357,6 +360,11 @@ class Dubber(
             g.startsWith("f") || g.startsWith("أنث") || g.startsWith("انث") || g.startsWith("مؤنث") -> "f"
             g.startsWith("m") || g.startsWith("ذكر") -> "m"
             else -> ""
+        }
+        // (v2195) تحديد المتكلمين إدى الجملتين المتداخلتين نفس الشخص؟ علامة الترجمة إنهم اتنين بتكسب
+        if (real && s.overlap && cache.values.any { it !== seg && it.id in resolved && it.speakerId == seg.speakerId && it.startMs < seg.endMs && seg.startMs < it.endMs }) {
+            val alt = genderKey(speakerKey(s), hint0)
+            if (alt != seg.speakerId) { seg.speakerId = alt; real = false }
         }
         val sid = seg.speakerId ?: "main"
         val heardG = if (real) di!!.genderOf(sid) else ""
