@@ -417,6 +417,7 @@ com/tttt/subtitler/YtFallback.kt
 com/tttt/subtitler/YtFast.kt
 com/tttt/subtitler/YtFeedStore.kt
 com/tttt/subtitler/YtLocale.kt
+com/tttt/subtitler/YtTitles.kt
 com/tttt/subtitler/YtModels.kt
 com/tttt/subtitler/YtMtFeed.kt
 com/tttt/subtitler/YtNext.kt
