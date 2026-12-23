@@ -66,9 +66,9 @@ class LlmTashkeel : DubTashkPlugin {
             val lines = batch.map { it.translatedText?.trim().orEmpty() }
             val sb = StringBuilder()
             sb.append("شكّل النص العربي الجاي تشكيلاً كاملاً (حركات على كل حرف).\n")
-            sb.append("قواعد: ما تغيّرش ولا كلمة ولا حرف ولا رقم، ما تضيفش شرح، ما تحطش ترقيم أسطر، ")
-            sb.append("ورجّع نفس عدد الأسطر بالترتيب — سطر واحد لكل سطر داخل.\n\n")
-            for (l in lines) sb.append(l).append('\n')
+            sb.append("قواعد: ما تغيّرش ولا كلمة ولا حرف ولا رقم، ما تضيفش شرح، ")
+            sb.append("ورجّع كل سطر برقمه بنفس الشكل «رقم| النص» — سطر واحد لكل سطر داخل.\n\n")
+            for ((k, l) in lines.withIndex()) sb.append(k + 1).append("| ").append(l.replace('\n', ' ')).append('\n')
             var text = ""
             for (key in keys.take(4)) {
                 text = try { llm.call(key, LlmReq(sb.toString(), maxTokens = 8192, temp = 0.0)).text }
@@ -76,13 +76,15 @@ class LlmTashkeel : DubTashkPlugin {
                 if (text.isNotBlank()) break
             }
             if (text.isBlank()) break
-            val got = text.lines().map { clean(it) }.filter { it.isNotBlank() && !it.startsWith("```") }
-            if (got.size != lines.size) {
-                report("⚠ التشكيل رجّع " + got.size + " سطر بدل " + lines.size + " — الدفعة دي سيبتها زي ما هي")
-                continue
-            }
+            // (v2194) كل سطر برقمه: لو سطر ناقص بيتساب هو بس، مش الدفعة كلها
+            val rows = text.lines().map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("```") }
+            val numbered = Regex("^([0-9٠-٩]{1,3})\\s*\\|\\s*(.*)$")
+            val byNum = HashMap<Int, String>()
+            for (r in rows) numbered.find(r)?.let { m -> m.groupValues[1].toIntOrNull()?.let { byNum[it - 1] = m.groupValues[2].trim() } }
+            if (byNum.isEmpty() && rows.size == lines.size) rows.forEachIndexed { i, r -> byNum[i] = clean(r) }
+            if (byNum.size < lines.size) report("⚠ التشكيل رجّع " + byNum.size + " سطر من " + lines.size)
             for ((i, s) in batch.withIndex()) {
-                val d = got[i]
+                val d = byNum[i] ?: continue
                 // لو الموديل رجّع نفس النص من غير حركات، مانسجّلش نجاح كاذب
                 if (d.isNotBlank()) { s.diacritizedText = d; if (d != lines[i]) ok++ }
             }
