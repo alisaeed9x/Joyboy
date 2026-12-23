@@ -23,3 +23,18 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber (savedRate، step، startSeparation)، DubSep (على أجزاء)، KaraokeTool.decodeStereo، DubDiar (loudness، genderOf)، DubTrans (تشكيل مرقّم)، DubUi.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2194.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubDiar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubSep.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTrans.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/KaraokeTool.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2193-run637` (للرجوع: Actions ← Rollback)
