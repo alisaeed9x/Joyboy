@@ -150,6 +150,13 @@ object DubUi {
         title("الترجمة")
         if (DubSet.offline()) row("من غير نت: الترجمة بـ ML Kit", "اختيارات المحرك واللهجة بتظهر لما تقفل «دبلجة من غير نت»")
         else {
+            // (v2200) الهيار ظاهر دايمًا: بيغيّر لهجة مترجم المشغّل (برومبت الترجمة) ولهجة ترجمة الدبلجة
+            row("لهجة الدبلجة: " + DubSet.style(), "دوس للتبديل فصحى ↔ مصري — بتتطبّق على الترجمة الجاية. للجمل المترجمة قبل كده علّم «أعيد ترجمة الجمل»", tap = {
+                val v = if (DubSet.style() == "فصحى") "مصري" else "فصحى"
+                DubSet.setStyle(v)
+                try { TrProfile.applyDialect(if (v == "فصحى") "" else v) } catch (e: Throwable) { LogStore.err("DubUi:dialect", e) }
+                rebuild()
+            })
             row((if (DubSet.retranslate()) "☑" else "☐") + " أعيد ترجمة الجمل بالمحرك المختار",
                 "مقفول = نستخدم الترجمة اللي في المشغّل زي ما هي (أسرع)", tap = { DubSet.setRetranslate(!DubSet.retranslate()); rebuild() })
             if (DubSet.retranslate()) {
@@ -182,9 +189,6 @@ object DubUi {
                         tap = { ask("مفتاح xAI", k) { DubSet.setXaiKey(it) } })
                     row("موديل Grok: " + DubSet.xaiModel(), "سيبه فاضي للافتراضي", tap = { ask("موديل Grok", DubSet.xaiModel()) { DubSet.setXaiModel(it) } })
                 }
-                row("اللهجة: " + DubSet.style(), "فصحى افتراضي — مصري متاح", tap = {
-                    DubSet.setStyle(if (DubSet.style() == "فصحى") "مصري" else "فصحى"); rebuild()
-                })
             }
         }
 
