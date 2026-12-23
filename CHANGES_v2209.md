@@ -16,3 +16,16 @@
 <details><summary>التفاصيل التقنية</summary>
 DubTts.GeminiTts: من غير speech_metadata، وسطر لوج بالصوت. Dubber.restore: فحص sid/vi دايمًا، وكاش جيميناي -f4. assignVoice: نفس النوع. DubDiar.want.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2209.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubDiar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2208-run652` (للرجوع: Actions ← Rollback)

@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2209
+- `DubDiar.kt` — أضاف: want | عدّل: run
+- `DubTts.kt` — عدّل: synth
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — عدّل: assignVoice, resolveSpeaker, restore, runPipeline, speakTo
+
 ## v2208
 - `DubCore.kt` — تعديل بره الدوال
 - `DubEngines.kt` — عدّل: attach, close, nGen, nLoad, open, ready, synth, voiceName, whyNot | حذف: isSt, p
