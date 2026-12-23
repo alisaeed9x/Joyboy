@@ -434,8 +434,11 @@ class Dubber(
     /** (v2198) من غير تحديد متكلمين: الاسم لو معروف، وإلا صوت ثابت للراجل وصوت للست.
      *  أرقام وسوم الترجمة (1، 2، A…) بتتغيّر من باتش للتاني فكانت بتدّي نفس الشخص كذا صوت. */
     private fun fallbackKey(s: Sub, g: String): String {
-        val name = s.voice.ifBlank { s.speakerName }.trim()
+        // (v2210) الاسم أولًا. أكواد البصمة: V# ثابتة بس بيتضاف لها النوع، و new# بتتغيّر كل دفعة فمابتتحسبش شخصية
+        val name = s.speakerName.trim()
         if (name.isNotBlank()) return name.take(40)
+        val code = s.voice.trim()
+        if (code.isNotBlank() && !code.startsWith("new", true)) return genderKey(code.take(40), g)
         val tag = s.speakerTag.trim().lowercase()
         val base = when {
             tag in DEVICE_TAGS -> tag
@@ -538,6 +541,7 @@ class Dubber(
         var streak = 0
         var saidDone = false
         var waitedFrom = System.currentTimeMillis()
+        var limitWaits = 0
         while (on && my == epoch) {
             try {
                 if (DubSet.tts() != wantId) { switchVoice(); saidDone = false; streak = 0 }
@@ -586,7 +590,15 @@ class Dubber(
                     if (kotlin.math.abs(curPos - pos) > 20000L) break   // المستخدم نط: نرتّب من جديد
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
-                    if (s.status == DubSegStatus.READY) made++
+                    // (v2210) حد جيميناي (429) مؤقت: نستنى ونعيد بنفس الصوت بدل ما نقلب لصوت تاني
+                    if (s.status == DubSegStatus.FAILED && tts is GeminiTts && limitWaits < 10 && (tts?.lastError ?: "").let { it.isEmpty() || it.contains("429") }) {
+                        limitWaits++
+                        s.status = DubSegStatus.PENDING; failCount--
+                        LogStore.add("🎙 دبلجة: حد صوت جيميناي — مستني ٢٠ث من غير تغيير الصوت")
+                        Thread.sleep(20_000L)
+                        break
+                    }
+                    if (s.status == DubSegStatus.READY) { made++; limitWaits = 0 }
                     if (s.status == DubSegStatus.READY || s.status == DubSegStatus.SKIPPED) streak = 0 else streak++
                     if (streak >= 3 && tts !is AndroidTts) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
