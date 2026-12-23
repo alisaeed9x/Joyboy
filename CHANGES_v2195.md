@@ -13,3 +13,15 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber (together، buildSegments، resolveSpeaker، step)، DubEngines، DubTts.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2195.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubEngines.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2194-run638` (للرجوع: Actions ← Rollback)
