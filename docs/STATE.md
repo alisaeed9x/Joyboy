@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2213** — Joyboy v2213 — فحص الزراير: إرسال الملفات والتأكيد قبل المسح (فوق v2212)
+  - ملفات: BrSet.kt, FileManager.kt, Glass.kt, Main.kt, Player.kt, QueueUi.kt, StatsUi.kt
 - **v2212** — Joyboy v2212 — قايمة الأغاني بقت بتفضل، وأفعال أكتر ومشاركة متعددة (فوق v2211)
   - ملفات: JoyApp.kt, LibraryUi.kt, Lyrics.kt, MusicService.kt, MusicUi.kt, DownloadItemSheet.kt, DownloadsActivity.kt, DownloadsScreen.kt
 - **v2211** — Joyboy v2211 — التنقل بين الفيديوهات والأغاني، والتحديد المتعدد (فوق v2210)
@@ -19,8 +21,6 @@
   - ملفات: BatchExport.kt, LogArchiveUi.kt, LogStore.kt, Player.kt, PlyNvTr.kt
 - **v2204** — Joyboy v2204 — اللوج بيقولك أنهي موديل شغّال (فوق v2203)
   - ملفات: Dubber.kt, EngGemEngine.kt, ModelReport.kt, SimpleEngine.kt, ToolBox.kt
-- **v2203** — Joyboy v2203 — من غير إشعار «اكتمل التنزيل» للتحديث (فوق v2202)
-  - ملفات: DownloadNotificationHelper.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

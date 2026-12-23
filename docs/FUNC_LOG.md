@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2213
+- `BrSet.kt` — عدّل: views
+- `FileManager.kt` — عدّل: onCreate, refresh, tvItemMenu | حذف: sendSelToFt
+- `Glass.kt` — أضاف: sureAsk
+- `Main.kt` — تعديل بره الدوال
+- `Player.kt` — عدّل: karaokeMenu, voiceMenu
+- `QueueUi.kt` — عدّل: refresh
+- `StatsUi.kt` — عدّل: show
+
 ## v2212
 - `JoyApp.kt` — عدّل: onCreate
 - `LibraryUi.kt` — عدّل: selMenu
