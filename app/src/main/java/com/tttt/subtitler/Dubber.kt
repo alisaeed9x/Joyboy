@@ -705,7 +705,7 @@ class Dubber(
         }
         var speed = md[0]
         val cloud = engine as? GeminiTts
-        if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
+        if (cloud != null) { s.gain = 1f; speed = 1f }
         s.playSpeed = 1f
         val say = if (cloud != null) spokenWords else speakable(spokenWords)
         var asset = try { engine.synth(say, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
