@@ -336,7 +336,7 @@ class Dubber(
                 endMs = end,
                 sourceText = src,
                 translatedText = arabic,
-                speakerId = speakerKey(s),
+                speakerId = fallbackKey(s, ""),
                 overlapGroup = if (s.overlap) "g" + (start / 1000L) else null
             )
             seg.emotion = s.emotion.trim().lowercase()
