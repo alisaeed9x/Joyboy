@@ -279,7 +279,8 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                         onMultiCopyFilename = { items -> copyToClipboard("", items.joinToString("\n") { it.filename }, getString(R.string.download_menu_filename_copied)) },
                         onMultiCopyPath = { items -> copyToClipboard("", items.joinToString("\n") { pathFor(it) }, getString(R.string.download_menu_path_copied)) },
                         onSubmitManualDownload = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) },
-                        bottomInsetHandled = true   // (v1972) مساحة الـnavbar بقت في صف شريط التنقل تحت المحتوى
+                        bottomInsetHandled = true,   // (v1972) مساحة الـnavbar بقت في صف شريط التنقل تحت المحتوى
+                        onMultiShare = { items -> shareFiles(items) }
                     )
                     }
                     Box(Modifier.align(Alignment.BottomCenter)) { DownloadsJoyBar() }
@@ -486,6 +487,32 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }, item.filename))
+        } catch (_: Exception) {}
+    }
+
+    private fun shareFiles(items: List<DownloadItem>) {
+        val uris = ArrayList<Uri>()
+        val mimes = HashSet<String>()
+        items.forEach { item ->
+            val uri = try {
+                when {
+                    item.file != null -> FileProvider.getUriForFile(this, "$packageName.fileprovider", item.file)
+                    item.contentUri != null -> Uri.parse(item.contentUri)
+                    else -> null
+                }
+            } catch (_: Exception) { null } ?: return@forEach
+            uris.add(uri)
+            val ext = item.filename.substringAfterLast('.').lowercase()
+            mimes.add((MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*").substringBefore('/'))
+        }
+        if (uris.isEmpty()) return
+        try {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = if (mimes.size == 1) mimes.first() + "/*" else "*/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }, getString(R.string.download_menu_share)))
+            uiState.exitSelectionMode()
         } catch (_: Exception) {}
     }
 

@@ -1926,7 +1926,9 @@ class LibraryUi(
     private fun selMenu(anchor: View) {
         val ws = selWebs()
         if (ws.isNotEmpty()) {
-            popup(anchor, listOf("🗑 مسح المحدد من السجل (${ws.size})" to { webClearSelected(ws) }, "☑ تحديد الكل" to { selectAll() }, "🗑 مسح كل الفيديوهات المصطادة" to { webClearAll() }))
+            popup(anchor, listOf("📤 مشاركة الروابط (${ws.size})" to {
+                try { act.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, ws.joinToString("\n\n") { it.title + "\n" + it.url }), "مشاركة")) } catch (_: Exception) { toastMsg("ماقدرتش أشارك") }
+            }, "🗑 مسح المحدد من السجل (${ws.size})" to { webClearSelected(ws) }, "☑ تحديد الكل" to { selectAll() }, "🗑 مسح كل الفيديوهات المصطادة" to { webClearAll() }))
             return
         }
         val fs = selFolders(); val vs = selVideos()

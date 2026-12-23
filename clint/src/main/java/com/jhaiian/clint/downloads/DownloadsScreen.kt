@@ -96,7 +96,8 @@ fun DownloadsScreen(
     onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit,
     // (v1972) شاشة التنزيلات بقت بتحط شريط التنقل في صف تحت المحتوى، فالشريط ده بياخد مساحة الـnavbar بنفسه —
     //        الزراير العايمة بقت مش محتاجة navigationBarsPadding (كان هيبقى فيه فراغ زيادة فوق الشريط).
-    bottomInsetHandled: Boolean = false
+    bottomInsetHandled: Boolean = false,
+    onMultiShare: (List<DownloadItem>) -> Unit = {}
 ) {
     val colors = LocalClintColors.current
     val totalHistory by DownloadSpeedHistory.total.collectAsState()
@@ -283,7 +284,8 @@ fun DownloadsScreen(
             onCopyName = { onMultiCopyFilename(selectedItems) },
             onCopyPath = { onMultiCopyPath(selectedItems) },
             onDelete = { onDeleteSelectedClick(selectedItems) },
-            onDismiss = { state.selectionSheetOpen = false }
+            onDismiss = { state.selectionSheetOpen = false },
+            onShare = { onMultiShare(selectedItems) }
         )
     } else if (state.selectionSheetOpen) {
         LaunchedEffect(Unit) { state.selectionSheetOpen = false }
