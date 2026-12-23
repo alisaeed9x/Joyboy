@@ -109,6 +109,7 @@ object DubUi {
             }
         } catch (_: Throwable) { false }
         for (id in engines) {
+            if (DubSet.offline() && GeminiTts.isGemini(id)) continue
             val note = if (GeminiTts.isGemini(id)) "محتاج نت" else if (isReady(id)) "جاهز" else "⬇ محتاج تنزيل"
             row((if (id == selected) "◉ " else "○ ") + DubSet.ttsName(id) + " · " + note, tap = { dub.changeEngine(id) { rebuild() } })
         }
@@ -147,40 +148,45 @@ object DubUi {
         // ===== الترجمة =====
         box = pages[2]
         title("الترجمة")
-        row("المحرك: " + DubSet.transName(),
-            "جيميناي هو الافتراضي — تقدر تبدّله لأي محرك بمفاتيح من غير كود", tap = {
-                val list = EngineRegistry.ALL.filter { it.llm != null && it.caps.translates }
-                val names = (list.map { it.nameAr } + XaiDubTrans.NAME).toTypedArray()
-                AlertDialog.Builder(act).setTitle("محرك ترجمة الدبلجة")
-                    .setItems(names) { _, i ->
-                        if (i < list.size) DubSet.setTransId(list[i].id)
-                        else {
-                            // Grok بيترجم هنا بس، فلازم «أعيد ترجمة الجمل» تبقى مفعّلة
-                            DubSet.setTransId(XaiDubTrans.ID); DubSet.setRetranslate(true)
-                            if (DubSet.xaiKey().isBlank()) Notice.show(act, "ضيف مفتاح xAI من السطر اللي تحت", 3000L)
-                        }
-                        rebuild()
-                    }
-                    .setNegativeButton("إلغاء", null).show()
-            })
-        fun ask(head: String, cur: String, save: (String) -> Unit) {
-            val input = android.widget.EditText(act).apply { setText(cur); setSingleLine(true) }
-            AlertDialog.Builder(act).setTitle(head).setView(input)
-                .setPositiveButton("حفظ") { _, _ -> save(input.text.toString()); rebuild() }
-                .setNegativeButton("إلغاء", null).show()
+        if (DubSet.offline()) row("من غير نت: الترجمة بـ ML Kit", "اختيارات المحرك واللهجة بتظهر لما تقفل «دبلجة من غير نت»")
+        else {
+            row((if (DubSet.retranslate()) "☑" else "☐") + " أعيد ترجمة الجمل بالمحرك المختار",
+                "مقفول = نستخدم الترجمة اللي في المشغّل زي ما هي (أسرع)", tap = { DubSet.setRetranslate(!DubSet.retranslate()); rebuild() })
+            if (DubSet.retranslate()) {
+                row("المحرك: " + DubSet.transName(),
+                    "جيميناي هو الافتراضي — تقدر تبدّله لأي محرك بمفاتيح من غير كود", tap = {
+                        val list = EngineRegistry.ALL.filter { it.llm != null && it.caps.translates }
+                        val names = (list.map { it.nameAr } + XaiDubTrans.NAME).toTypedArray()
+                        AlertDialog.Builder(act).setTitle("محرك ترجمة الدبلجة")
+                            .setItems(names) { _, i ->
+                                if (i < list.size) DubSet.setTransId(list[i].id)
+                                else {
+                                    // Grok بيترجم هنا بس، فلازم «أعيد ترجمة الجمل» تبقى مفعّلة
+                                    DubSet.setTransId(XaiDubTrans.ID); DubSet.setRetranslate(true)
+                                    if (DubSet.xaiKey().isBlank()) Notice.show(act, "ضيف مفتاح xAI من السطر اللي تحت", 3000L)
+                                }
+                                rebuild()
+                            }
+                            .setNegativeButton("إلغاء", null).show()
+                    })
+                fun ask(head: String, cur: String, save: (String) -> Unit) {
+                    val input = android.widget.EditText(act).apply { setText(cur); setSingleLine(true) }
+                    AlertDialog.Builder(act).setTitle(head).setView(input)
+                        .setPositiveButton("حفظ") { _, _ -> save(input.text.toString()); rebuild() }
+                        .setNegativeButton("إلغاء", null).show()
+                }
+                if (DubSet.transId() == XaiDubTrans.ID) {
+                    val k = DubSet.xaiKey()
+                    row("مفتاح xAI: " + (if (k.isBlank()) "مش متسجّل — دوس وحطّه" else "…" + k.takeLast(4)),
+                        "من console.x.ai — ده غير مفتاح «جروك» (Groq) · بيتطبّق من تشغيل الدبلجة الجاي",
+                        tap = { ask("مفتاح xAI", k) { DubSet.setXaiKey(it) } })
+                    row("موديل Grok: " + DubSet.xaiModel(), "سيبه فاضي للافتراضي", tap = { ask("موديل Grok", DubSet.xaiModel()) { DubSet.setXaiModel(it) } })
+                }
+                row("اللهجة: " + DubSet.style(), "فصحى افتراضي — مصري متاح", tap = {
+                    DubSet.setStyle(if (DubSet.style() == "فصحى") "مصري" else "فصحى"); rebuild()
+                })
+            }
         }
-        if (DubSet.transId() == XaiDubTrans.ID) {
-            val k = DubSet.xaiKey()
-            row("مفتاح xAI: " + (if (k.isBlank()) "مش متسجّل — دوس وحطّه" else "…" + k.takeLast(4)),
-                "من console.x.ai — ده غير مفتاح «جروك» (Groq) · بيتطبّق من تشغيل الدبلجة الجاي",
-                tap = { ask("مفتاح xAI", k) { DubSet.setXaiKey(it) } })
-            row("موديل Grok: " + DubSet.xaiModel(), "سيبه فاضي للافتراضي", tap = { ask("موديل Grok", DubSet.xaiModel()) { DubSet.setXaiModel(it) } })
-        }
-        row((if (DubSet.retranslate()) "☑" else "☐") + " أعيد ترجمة الجمل بالمحرك المختار",
-            "مقفول = نستخدم الترجمة اللي في المشغّل زي ما هي (أسرع)", tap = { DubSet.setRetranslate(!DubSet.retranslate()); rebuild() })
-        row("اللهجة: " + DubSet.style(), "فصحى افتراضي — مصري متاح", tap = {
-            DubSet.setStyle(if (DubSet.style() == "فصحى") "مصري" else "فصحى"); rebuild()
-        })
 
         // ===== التشكيل =====
         title("التشكيل")
@@ -206,14 +212,14 @@ object DubUi {
         title("الصوت الأصلي والمزامنة")
         seeker("خفض صوت الفيديو وقت الكلام", DubSet.duckPct(), 90) { DubSet.setDuckPct(it) }
         seeker("مرونة المزامنة", DubSet.syncFlex(), 100) { DubSet.setSyncFlex(it) }
-        row((if (DubSet.shorten()) "☑" else "☐") + " اختصر الجمل الطويلة", "لو الجملة مش داخلة في وقتها حتى بعد التسريع، محرك النص يصيغها أقصر · طلب زيادة لكل جملة طويلة", tap = {
+        if (!DubSet.offline()) row((if (DubSet.shorten()) "☑" else "☐") + " اختصر الجمل الطويلة", "لو الجملة مش داخلة في وقتها حتى بعد التسريع، محرك النص يصيغها أقصر · طلب زيادة لكل جملة طويلة", tap = {
             DubSet.setShorten(!DubSet.shorten()); rebuild()
         })
         seeker("صوت الدبلجة", DubSet.dubVol(), 100) { DubSet.setDubVol(it) }
-        seeker("صوت الخلفية (مع الفصل الحقيقي)", DubSet.bgVol(), 100) { DubSet.setBgVol(it) }
         // (v2163) فصل الصوت الحقيقي: vocals/background بنفس موديل مركز الموديلات، والخفض هو الاحتياطي المعلن
         val sepOn = DubSet.sep() == DubSet.SEP_MODEL
         val sepReady = try { DubSep(act).ready() } catch (_: Throwable) { false }
+        if (sepOn) seeker("صوت الخلفية", DubSet.bgVol(), 100) { DubSet.setBgVol(it) }
         row("فصل الصوت: " + (if (sepOn) "فصل حقيقي (كلام/خلفية)" else "خفض بس (Ducking)"),
             when {
                 sepOn && !sepReady -> "الموديل مش منزّل — هيشتغل خفض بس لحد ما تنزّله"
@@ -224,7 +230,7 @@ object DubUi {
         if (sepOn && !sepReady) row("⬇ نزّل موديل فصل الصوت (≈٢٨ ميجا)", "نفس موديل فصل الصوت الموجود في مركز الموديلات — MIT", tap = {
             try { KaraokeTool.startDownload(); Notice.show(act, "بيتنزّل في مركز التحميلات", 2400L) } catch (_: Throwable) {}
         })
-        row("حالة الفصل: " + dub.sepStatus(), "الفصل بيشتغل على الفيديو كله مرة واحدة — فيديو أطول من ١٢ دقيقة بيرجع للخفض")
+        if (sepOn) row("حالة الفصل: " + dub.sepStatus(), "الفصل بيشتغل على الفيديو كله مرة واحدة — فيديو أطول من ١٢ دقيقة بيرجع للخفض")
 
         // ===== تحديد المتكلمين (v2172) =====
         box = pages[4]
