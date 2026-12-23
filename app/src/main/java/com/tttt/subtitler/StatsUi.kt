@@ -51,7 +51,7 @@ class StatsUi(private val act: Activity, private val ui: Ui, private val th: The
             col.addView(line("${q.model}:  اتستخدم $used من $total  ·  فاضل حوالي ${maxOf(0, total - used)}"))
         }
         col.addView(ui.noHint().apply { setPadding(0, ui.dp(6), 0, 0) })
-        col.addView(ui.button("🗑 تصفير الإحصائيات") { Stats.reset(); Notice.show(act, ("اتصفّرت").toString(), 2300L) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
+        col.addView(ui.button("🗑 تصفير الإحصائيات") { sureAsk(act, "تصفّر كل الإحصائيات؟", "صفّر") { Stats.reset(); Notice.show(act, ("اتصفّرت").toString(), 2300L) } }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
         ui.sheet(act, "📊 إحصائية الاستهلاك", listOf<View>(col)).show()
     }
 }

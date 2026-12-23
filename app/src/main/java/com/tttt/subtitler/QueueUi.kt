@@ -36,7 +36,7 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
         col.removeAllViews()
         val jobs = BgJobs.jobs.toList()
         val top = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        top.addView(chip(if (BgJobs.allPaused()) "▶ استئناف الكل" else "⏸ إيقاف الكل مؤقتًا") { if (BgJobs.allPaused()) BgJobs.resumeAll(act) else BgJobs.pauseAll() }); top.addView(chip("✕ إلغاء الكل") { BgJobs.stopAll() }); top.addView(chip("🧹 مسح المنتهي") { BgJobs.clearFinished() })
+        top.addView(chip(if (BgJobs.allPaused()) "▶ استئناف الكل" else "⏸ إيقاف الكل مؤقتًا") { if (BgJobs.allPaused()) BgJobs.resumeAll(act) else BgJobs.pauseAll() }); top.addView(chip("✕ إلغاء الكل") { sureAsk(act, "تلغي كل الترجمات اللي شغّالة ومستنية؟", "إلغاء الكل") { BgJobs.stopAll() } }); top.addView(chip("🧹 مسح المنتهي") { BgJobs.clearFinished() })
         top.addView(chip("📊 الاستهلاك") { StatsUi(act, ui, th).show() }); top.addView(chip("📶 الداتا") { NetStatsUi(act, ui, th).show() })
         col.addView(top, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
         if (jobs.isEmpty()) { col.addView(ui.noHint().apply { setPadding(0, ui.dp(16), 0, ui.dp(16)) }); return }
