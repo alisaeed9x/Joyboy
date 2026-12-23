@@ -2030,7 +2030,11 @@ class MainActivity : Activity() {
         // (v1422 — بطلب علي) زرار تكبير الـPiP الجوّانية بيرجّع لصفحة الفيديو (الفيديو فوق + الاقتراحات والكومنتات تحت) مش المشغّل الكامل؛ الـPiP السيستم بره البرنامج زي ما هو
         val pip = YtDock(this, u) { id, t, pos, pk ->
             val pi = try { YtHandoff.pageItem } catch (_: Throwable) { null }
-            if (pi != null && pi.id == id) ytStartPage(pi, pos) else playYt(id, t, false, false, pos, pk)
+            if (pk == null && pi != null && pi.id == id) ytStartPage(pi, pos)
+            else if (pi != null && pi.id == id) {   // (v2207) التكبير: نفس المشغّل الشغّال برابطه — ytStartPage كانت بتجيب رابط جديد وتحمّل من الأول
+                if (PlayerRegistry.chosen().ytPageClass != null && curTab != 4) showTabFn(4)
+                ytStart(id, t, false, false, pos, pk)
+            } else playYt(id, t, false, false, pos, pk)
         }
         fr.addView(pip, FrameLayout.LayoutParams(u.dp(150), u.dp(114), Gravity.BOTTOM or Gravity.END).apply { marginEnd = u.dp(10) })
         ytPipF = pip
