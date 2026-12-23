@@ -2898,13 +2898,12 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             hd.dur.text = d; hd.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
             val pic0 = if (isCh) it.avatar.ifBlank { it.thumb } else it.thumb
             val pic = if (pic0.startsWith("//")) "https:" + pic0 else pic0
-            hd.thumb.tag = null
             try { if (pic.isNotBlank()) Glide.with(act).load(pic).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(hd.thumb) else Glide.with(act).clear(hd.thumb) } catch (_: Throwable) {}
             if (isCh && pic.isBlank()) {
                 val item = it
                 YtMtFeed.avatarAsync(act, item.channelId.ifBlank { item.channelUrl.ifBlank { item.url } }) { u ->
                     item.avatar = u
-                    act.runOnUiThread { try { notifyDataSetChanged() } catch (_: Throwable) {} }
+                    act.window.decorView.post { try { notifyDataSetChanged() } catch (_: Throwable) {} }
                 }
             }
             return v
