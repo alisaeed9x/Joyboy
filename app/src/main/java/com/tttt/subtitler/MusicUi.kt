@@ -347,13 +347,25 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val tracks = allTracks(); if (tracks.isEmpty()) { quiet("مفيش أغاني على الجهاز", 2000L); return }
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         var dlg: android.app.Dialog? = null
-        for (t in tracks.take(300)) {
+        fun addRow(t: Track) {
             val label = t.title + if (t.artist.isNotBlank()) " — " + t.artist else ""
             val r = ui.text((if (t.id in pl.ids) "✓ " else "＋ ") + label, 13.5f, if (t.id in pl.ids) th.primary else th.text).apply { setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)) }
             r.setOnClickListener { if (t.id in pl.ids) pl.ids.remove(t.id) else pl.ids.add(t.id); save(); r.text = (if (t.id in pl.ids) "✓ " else "＋ ") + label; r.setTextColor(if (t.id in pl.ids) th.primary else th.text) }
             col.addView(r)
         }
+        // (v2212) كل الأغاني، على دفعات عشان الشاشة ماتتجمدش
+        fun addFrom(start: Int) {
+            val end = minOf(start + 150, tracks.size)
+            for (k in start until end) addRow(tracks[k])
+            if (end < tracks.size) col.post { if (dlg?.isShowing == true) addFrom(end) }
+        }
+        col.post { addFrom(0) }
         dlg = ui.sheet(act, "➕ أغاني «" + pl.name + "»", listOf<View>(ScrollView(act).apply { addView(col) }, ui.button("✔ خلاص", true) { dlg?.dismiss(); done() })); dlg.show()
+    }
+    private fun confirmDo(msg: String, ok: String, go: () -> Unit) {
+        var d: android.app.Dialog? = null
+        val tv = ui.text(msg, 14f, th.text).apply { setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(12)) }
+        d = ui.sheet(act, "تأكيد", listOf<View>(tv, ui.button(ok, true) { d?.dismiss(); go() }, ui.button("إلغاء") { d?.dismiss() })); d.show()
     }
     private fun playlistsDialog() {
         val pls = loadPls()
@@ -372,7 +384,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 row.addView(tb("🔀") { dlg?.dismiss(); playPl(pl, true) })
                 row.addView(tb("➕") { plPickTracks(pl, { savePls(pls) }, { rebuild() }) })
                 row.addView(tb("✏") { plNamePrompt("✏ إعادة تسمية القائمة", pl.name) { n -> pl.name = n; savePls(pls); rebuild() } })
-                row.addView(tb("🗑") { pls.remove(pl); savePls(pls); rebuild() })
+                row.addView(tb("🗑") { confirmDo("تمسح قايمة «" + pl.name + "»؟ الأغاني نفسها مش هتتمسح.", "🗑 امسح القايمة") { pls.remove(pl); savePls(pls); rebuild() } })
                 col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
             }
             col.addView(ui.button("➕ قائمة جديدة", true) { plNamePrompt("🎶 قائمة جديدة", "") { n -> pls.add(Pl(n, ArrayList())); savePls(pls); rebuild() } })
