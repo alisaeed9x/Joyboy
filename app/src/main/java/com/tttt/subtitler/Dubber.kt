@@ -143,7 +143,7 @@ class Dubber(
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
-        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); sepOk = false
+        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); sepOk = false
         loadIndex()
         segs = emptyList()
         manySaid = false; readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
@@ -349,14 +349,15 @@ class Dubber(
             // (v2178) تحديد المتكلمين ممكن يتأخر أو يعلّق على أول دفعة — الدبلجة ماتستناهوش أكتر من ١٠ ثواني للجملة
             val now = System.currentTimeMillis()
             val t0 = waitSince.getOrPut(seg.id) { now }
-            if (now - t0 < 10_000L) return
+            // (v2198) جملة لسه بعيدة عن التشغيل: نستنى تحديد المتكلمين بدل ما ناخد صوت مؤقت يتغيّر بعدين
+            if (now - t0 < 10_000L || seg.startMs > curPos + 20_000L) return
             useDi = false
             if (!diarSlowSaid) { diarSlowSaid = true; LogStore.add("🎙 دبلجة: ⚠ تحديد المتكلمين بطيء (" + di.note + ") — الجمل اللي مستنياه بتتدبلج بالاسم/راجل وست") }
         }
         if (di != null && useDi) {
             val id = di.speakerFor(seg.id, seg.startMs, seg.endMs)
-            if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = genderKey(speakerKey(s), hint0)
-        } else seg.speakerId = genderKey(speakerKey(s), hint0)
+            if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = fallbackKey(s, hint0)
+        } else seg.speakerId = fallbackKey(s, hint0)
         val g = s.gender.trim().lowercase()
         val hint = when {
             g.startsWith("f") || g.startsWith("أنث") || g.startsWith("انث") || g.startsWith("مؤنث") -> "f"
@@ -365,7 +366,7 @@ class Dubber(
         }
         // (v2195) تحديد المتكلمين إدى الجملتين المتداخلتين نفس الشخص؟ علامة الترجمة إنهم اتنين بتكسب
         if (real && s.overlap && cache.values.any { it !== seg && it.id in resolved && it.speakerId == seg.speakerId && it.startMs < seg.endMs && seg.startMs < it.endMs }) {
-            val alt = genderKey(speakerKey(s), hint0)
+            val alt = fallbackKey(s, hint0)
             if (alt != seg.speakerId) { seg.speakerId = alt; real = false }
         }
         val sid = seg.speakerId ?: "main"
@@ -410,9 +411,27 @@ class Dubber(
     }
 
     /** هوية المتحدث: بصمة الصوت ← الاسم ← وسم المتكلم ← الجنس. مش بنخلط النوع بالهوية (القسم ٤) */
-    private fun speakerKey(s: Sub): String {
-        val k = s.voice.ifBlank { s.speakerName }.ifBlank { s.speakerTag }.ifBlank { s.gender }
-        return if (k.isBlank()) "main" else k.take(40)
+    /** (v2198) من غير تحديد متكلمين: الاسم لو معروف، وإلا صوت ثابت للراجل وصوت للست.
+     *  أرقام وسوم الترجمة (1، 2، A…) بتتغيّر من باتش للتاني فكانت بتدّي نفس الشخص كذا صوت. */
+    private fun fallbackKey(s: Sub, g: String): String {
+        val name = s.voice.ifBlank { s.speakerName }.trim()
+        if (name.isNotBlank()) return name.take(40)
+        val tag = s.speakerTag.trim().lowercase()
+        val base = when {
+            tag in DEVICE_TAGS -> tag
+            s.overlap && tag.isNotBlank() -> "o$tag"   // متكلمين فوق بعض: لازم يفضلوا صوتين
+            else -> "main"
+        }
+        return genderKey(base, g)
+    }
+    private val DEVICE_TAGS = setOf("tv", "radio", "phone", "mic", "intercom", "loudspeaker", "crowd")
+    private val inherited = HashSet<String>()
+
+    /** أول متكلم حقيقي من كل نوع بياخد نفس الصوت المؤقت اللي كان شغال، عشان الصوت ما يتغيّرش في النص */
+    private fun inheritVoice(g: String): Int? {
+        val k = when (g) { "f" -> "main·ست"; "m" -> "main·راجل"; else -> return null }
+        val v = speakers[k]?.voiceIndex ?: return null
+        return if (v in 0..7 && inherited.add(k)) v else null
     }
 
     /** (v2176) وسوم جيميناي (A/B/S1…) بتتغيّر من باتش للتاني: نفس الوسم ممكن يبقى راجل في باتش وست في اللي بعده.
@@ -440,7 +459,7 @@ class Dubber(
                     LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من ٨ — الأصوات هتتكرر")
                     main.post { Notice.show(act, "الشخصيات أكتر من ٨ أصوات — فيه أصوات هتتكرر (تقدر تعدّلها من إعدادات الدبلجة)", 4500L) }
                 }
-                val pick = assignVoice(used, g == "f")
+                val pick = (if (id.startsWith("dia")) inheritVoice(g) else null) ?: assignVoice(used, g == "f")
                 speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = g.ifBlank { null }, rate = 1f)
                 LogStore.add("🎙 دبلجة: شخصية «" + id + "» ← صوت " + pick + " (" + (DubArabic.VOICES.getOrNull(pick)?.second ?: "?") + ")")
             }

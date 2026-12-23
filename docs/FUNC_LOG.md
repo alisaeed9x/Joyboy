@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2198
+- `Dubber.kt` — أضاف: fallbackKey, inheritVoice | عدّل: loadSpeakers, resolveSpeaker, start | حذف: speakerKey
+
 ## v2197
 - `Dubber.kt` — أضاف: voweledAt | عدّل: startVoice
 - `Player.kt` — عدّل: makeTrRow

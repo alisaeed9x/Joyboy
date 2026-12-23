@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2198** — Joyboy v2198 — تثبيت صوت الشخصية (فوق v2197)
+  - ملفات: Dubber.kt
 - **v2197** — Joyboy v2197 — تكملة سجل الجمل والدبلجة (فوق v2196)
   - ملفات: Dubber.kt, Player.kt, SentenceTrace.kt
 - **v2196** — Joyboy v2196 — طبقة الصوت مع الإحساس (فوق v2195)
@@ -18,8 +20,6 @@
 - **v2190** — Joyboy v2190 — إصلاح تجهيز النسخة (فوق v2189)
 - **v2189** — Joyboy v2189 — إصلاح كراش التنزيلات (فوق v2188)
   - ملفات: JoyApp.kt, DownloadScheduleMonitor.kt, QuiverGuardAutoUpdater.kt, ClintExit.kt, ClintWork.kt
-- **v2188** — Joyboy v2188 — تحسينات سريعة للدبلجة (فوق v2187)
-  - ملفات: DubSet.kt, DubUi.kt, Dubber.kt, PlaybackBackend.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
