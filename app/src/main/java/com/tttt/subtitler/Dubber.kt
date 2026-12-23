@@ -205,6 +205,9 @@ class Dubber(
         epoch++
         DubSet.setLastOn(false)
         main.removeCallbacks(ticker)
+        live?.stop()
+        live = null
+        liveFailed = false
         stopVoices()
         try { sepBed?.stop() } catch (_: Throwable) {}
         try { sepBed?.release() } catch (_: Throwable) {}
