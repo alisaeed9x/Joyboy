@@ -168,14 +168,6 @@ object DubModels {
                     ),
                     45, 0xFF6D4C41.toInt(), "", false, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")
             })
-            val mmsUrl = "https://huggingface.co/willwade/mms-tts-multilingual-models-onnx/resolve/main/ara/"
-            ModelDl.register(listOf(ModelDl.Entry(MmsTts.ENTRY_ID, "🎙 دبلجة عربية (Tiny-Voca)", "🎙 " + MmsTts.NAME, 145,
-                "صوت عربي أوفلاين من Meta (ترخيص غير تجاري) — محتاج كمان مكتبات تشغيل سينس فويس", "CC-BY-NC-4.0", "dub-mms-ara",
-                listOf(
-                    ModelDl.Part(mmsUrl + "model.onnx", "model.onnx", 30_000_000L),
-                    ModelDl.Part(mmsUrl + "tokens.txt", "tokens.txt", 50L)
-                ),
-                45, 0xFF6D4C41.toInt(), "", false, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")))
             DubMoreModels.attach()
             DubTkModel.attach()
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
@@ -471,57 +463,3 @@ object TtsLib {
     @JvmStatic external fun nGen(h: Long, text: String, speed: Float): FloatArray?
 }
 
-/**
- * صوت أوفلاين تاني (مش من عيلة Voca): Meta MMS عربي — VITS بيقرا الحروف مباشرة، صوت راجل واحد 16kHz.
- * بيشتغل بمكتبات sherpa-onnx بتاعة سينس فويس. أصوات الشخصيات بتتفرّق بطبقة الصوت وقت التشغيل.
- */
-class MmsTts : DubTtsPlugin {
-    companion object {
-        const val ID = "mms"
-        const val NAME = "MMS عربي (أوفلاين)"
-        const val ENTRY_ID = "dub_tts_mms_ara"
-        fun modelDir(): File? = ModelDl.byId(ENTRY_ID)?.let { ModelDl.ready(it) }
-        fun ready(): Boolean = SensePlug.libsDir() != null && modelDir() != null
-    }
-    override val id = ID
-    override val label = NAME
-    override val caps = DubCaps(languages = listOf("ar"), offline = true, streaming = false, overlap = true, ramMb = 300)
-    private var h = 0L
-    @Volatile override var lastError = ""
-        private set
-
-    override fun ready(): Boolean = Companion.ready()
-    override fun whyNot(): String = when {
-        SensePlug.libsDir() == null -> "مكتبات التشغيل مش متنزّلة"
-        modelDir() == null -> "موديل MMS العربي مش متنزّل"
-        else -> ""
-    }
-
-    @Synchronized override fun open(): Boolean {
-        if (h != 0L) return true
-        val libs = SensePlug.libsDir()
-        val md = modelDir()
-        if (libs == null || md == null) { lastError = whyNot(); return false }
-        if (!SvLib.ensure()) { lastError = "جسر الصوت مش متاح على الجهاز ده"; return false }
-        h = try { TtsLib.nLoad(libs.absolutePath, File(md, "model.onnx").absolutePath, File(md, "tokens.txt").absolutePath, "", 2) }
-            catch (e: Throwable) { LogStore.err("Mms:load", e); 0L }
-        if (h == 0L) lastError = try { SvLib.nLastErr() } catch (_: Throwable) { "فشل تحميل موديل MMS" }
-        return h != 0L
-    }
-
-    @Synchronized override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
-        lastError = ""
-        if (!open()) return null
-        val pcm = try { TtsLib.nGen(h, text.trim(), speed.coerceIn(0.6f, 1.6f)) } catch (e: Throwable) { LogStore.err("Mms:gen", e); null }
-        if (pcm == null || pcm.isEmpty()) { lastError = "MMS ماطلّعش صوت للجملة"; return null }
-        val rate = try { TtsLib.nRate(h) } catch (_: Throwable) { 16000 }
-        out.parentFile?.mkdirs()
-        if (rate <= 0 || !DubWav.write(out, pcm, rate)) { lastError = "كتابة ملف الصوت فشلت"; return null }
-        val ms = pcm.size * 1000L / rate
-        return DubAsset("", out.absolutePath, ms, rate, sp.id, ID, "mms-tts-ara")
-    }
-
-    @Synchronized override fun close() {
-        if (h != 0L) { try { TtsLib.nFree(h) } catch (_: Throwable) {}; h = 0L }
-    }
-}
