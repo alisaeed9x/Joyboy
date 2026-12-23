@@ -51,7 +51,7 @@ object ModelDl {
     @Volatile private var legacyRoots: List<File> = emptyList()
 
     /** base = مجلد التطبيق الداخلي. extra = أماكن قديمة للموديلات (بتتنقل لمكان المركز مرة واحدة) */
-    fun init(base: File, extra: List<File> = emptyList()) { root = File(base, "models"); root?.mkdirs(); legacyRoots = listOf(base) + extra; loadPs() }   // (v1573) استرجاع الحالة المحفوظة
+    fun init(base: File, extra: List<File> = emptyList()) { root = File(base, "models"); root?.mkdirs(); legacyRoots = listOf(base) + extra; loadPs(); Thread { for (n in listOf("dub-supertonic3", "dub-mms-ara")) try { root?.let { File(it, n).deleteRecursively() } } catch (_: Throwable) {} }.start() }   // (v1573) استرجاع الحالة المحفوظة
 
     /** ينقل موديلات متنزّلة قبل كده (من أماكن قديمة: <مكان>/<اسم مجلد>/<ملف>) لمكان المركز في الخلفية، لو لسه مش موجودة. pairs = (معرّف، اسم الملف) */
     fun adopt(pairs: List<Pair<String, String>>, subDirs: List<String>) {
