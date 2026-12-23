@@ -493,8 +493,8 @@ class Dubber(
     private fun assignVoice(used: MutableSet<Int>, female: Boolean): Int {
         val order = if (female) listOf(0, 2, 4, 6) else listOf(1, 3, 5, 7)
         for (v in order) if (!used.contains(v)) { used.add(v); return v }
-        for (v in 0..7) if (!used.contains(v)) { used.add(v); return v }
-        return used.size % 8
+        // (v2209) الأصوات خلصت: نكرر صوت من نفس النوع — الأنثى ماتاخدش صوت ذكر أبدًا
+        return order[used.size % order.size]
     }
 
     // ═══════════════════ اختيار المحركات ═══════════════════
