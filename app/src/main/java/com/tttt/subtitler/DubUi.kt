@@ -206,6 +206,9 @@ object DubUi {
         title("الصوت الأصلي والمزامنة")
         seeker("خفض صوت الفيديو وقت الكلام", DubSet.duckPct(), 90) { DubSet.setDuckPct(it) }
         seeker("مرونة المزامنة", DubSet.syncFlex(), 100) { DubSet.setSyncFlex(it) }
+        row((if (DubSet.shorten()) "☑" else "☐") + " اختصر الجمل الطويلة", "لو الجملة مش داخلة في وقتها حتى بعد التسريع، محرك النص يصيغها أقصر · طلب زيادة لكل جملة طويلة", tap = {
+            DubSet.setShorten(!DubSet.shorten()); rebuild()
+        })
         seeker("صوت الدبلجة", DubSet.dubVol(), 100) { DubSet.setDubVol(it) }
         seeker("صوت الخلفية (مع الفصل الحقيقي)", DubSet.bgVol(), 100) { DubSet.setBgVol(it) }
         // (v2163) فصل الصوت الحقيقي: vocals/background بنفس موديل مركز الموديلات، والخفض هو الاحتياطي المعلن

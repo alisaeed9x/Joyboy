@@ -657,6 +657,21 @@ class Dubber(
                 asset = DubAsset(asset.segmentId, f.absolutePath, asset.durationMs, asset.sampleRate, asset.speakerId, asset.providerId, asset.modelId)
             } else try { f2.delete() } catch (_: Throwable) {}
         }
+        // (v2191) لسه أطول من وقتها: صيغة أقصر بنفس المعنى (اختياري من الإعدادات)
+        val fit = if (cloud != null) (win * 1.35f).toLong() else win + 400
+        if (DubSet.shorten() && win > 400 && asset.durationMs > fit) {
+            val short = shortenText(s.spoken, win.toFloat() * (if (cloud != null) 1.2f else 1f) / asset.durationMs)
+            if (short != null) {
+                val f3 = File(d, base + "-s.wav")
+                val a3 = try { engine.synth(if (cloud != null) short else speakable(short), voice, speed, f3) } catch (e: Throwable) { LogStore.err("Dub:short", e); null }
+                if (a3 != null && a3.durationMs < asset.durationMs) {
+                    LogStore.add("🎙 دبلجة: اتختصرت جملة " + sec(asset.durationMs) + " ← " + sec(a3.durationMs) + " (وقتها " + sec(win) + ")")
+                    try { File(asset.localPath).delete() } catch (_: Throwable) {}
+                    asset = a3; s.diacritizedText = short
+                    if (cloud != null) s.playSpeed = (a3.durationMs.toFloat() / win).coerceIn(1f, 1.35f)
+                } else try { f3.delete() } catch (_: Throwable) {}
+            }
+        }
         s.generatedAudioId = asset.localPath
         s.audioDurMs = asset.durationMs
         s.playbackRate = speed
@@ -668,6 +683,22 @@ class Dubber(
             firstAudioAt = System.currentTimeMillis()
             LogStore.add("🎙 دبلجة: أول جملة صوت بعد " + ((firstAudioAt - startedAt) / 1000.0).toString().take(5) + "ث من البداية")
         }
+    }
+
+    /** (v2191) صيغة أقصر من محرك النص. null = مقدرناش (بنسيب الأصلية) */
+    private fun shortenText(text: String, ratio: Float): String? {
+        val llm = try { EngineRegistry.llm() } catch (_: Throwable) { null } ?: return null
+        val keys = try { llm.keys() } catch (_: Throwable) { emptyList() }
+        val pct = (ratio * 100).toInt().coerceIn(45, 85)
+        val prompt = "اختصر الجملة العربية الجاية لحوالي " + pct + "٪ من طولها عشان تتقال في وقت أقل. " +
+            "حافظ على المعنى واللهجة والأسماء والأرقام، وشكّلها زي الأصل، ورجّع الجملة بس في سطر واحد من غير شرح.\n\n" + text
+        for (key in keys.take(2)) {
+            val out = try { llm.call(key, LlmReq(prompt, maxTokens = 2048, temp = 0.3)).text }
+                catch (e: Throwable) { LogStore.add("🎙 دبلجة: ⚠ الاختصار — " + (e.message ?: "").take(90)); "" }
+            val line = out.lines().map { it.trim() }.firstOrNull { it.isNotBlank() && !it.startsWith("```") } ?: continue
+            return line.takeIf { it.length < text.length }
+        }
+        return null
     }
 
     private fun markDone(s: DubSeg) {
