@@ -146,7 +146,7 @@ class FastPitchTts : DubTtsPlugin {
         if (ids.size < 3) { lastError = "مفيش حاجة تتنطق في الجملة"; return null }
         if (!open()) return null
         val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
-        val pcm = try { FpLib.nGen(h, ids, SPK[vi], speed.coerceIn(0.6f, 1.6f), 1f, 0f) } catch (e: Throwable) { LogStore.err("FastPitch:gen", e); null }
+        val pcm = try { FpLib.nGen(h, ids, SPK[vi], speed.coerceIn(0.6f, 1.6f), if (vi >= 4) 0.9f else 1f, 0f) } catch (e: Throwable) { LogStore.err("FastPitch:gen", e); null }
         if (pcm == null || pcm.isEmpty()) { lastError = try { TvLib.nLastErr() } catch (_: Throwable) { "" }.ifBlank { "FastPitch ماطلّعش صوت" }; return null }
         out.parentFile?.mkdirs()
         if (!DubWav.write(out, pcm, 22050)) { lastError = "كتابة ملف الصوت فشلت"; return null }

@@ -360,7 +360,7 @@ class AndroidTts(private val act: Activity) : DubTtsPlugin {
             })
             // طبقة مختلفة لكل شخصية عشان الأصوات تفضل متمايزة في الوضع الاحتياطي
             val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
-            t.setPitch((0.82f + (vi % 4) * 0.12f).coerceIn(0.6f, 1.6f))
+            t.setPitch(floatArrayOf(1.25f, 0.85f, 1.12f, 0.95f, 1.38f, 0.75f, 1.18f, 0.90f)[vi])   // (v2195) زوجي أنثى عالي · فردي ذكر أوطى
             t.setSpeechRate(speed.coerceIn(0.6f, 1.6f))
             val params = Bundle()
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f)
