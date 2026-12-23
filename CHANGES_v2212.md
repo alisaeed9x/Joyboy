@@ -19,3 +19,20 @@
 <details><summary>التفاصيل التقنية</summary>
 MusicEngine: saveQueue, restoreQueue, wipeQueue, editQueue. MusicUi: queueItemMenu, addToPlaylist, confirmDo, plPickTracks, moreSheet. Lyrics.fetch. DownloadsActivity.shareFiles, DownloadsSelectionSheet, LibraryUi.selMenu.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2212.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LibraryUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Lyrics.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/downloads/DownloadItemSheet.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/downloads/DownloadsActivity.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/downloads/DownloadsScreen.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2211-run655` (للرجوع: Actions ← Rollback)
