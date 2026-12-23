@@ -249,7 +249,7 @@ class Dubber(
         synchronized(lock) {
             index.put(s.id + "|" + engineId, org.json.JSONObject().put("f", File(path).name).put("d", s.spoken)
                 .put("sid", s.speakerId ?: "main").put("vi", speakers[s.speakerId ?: "main"]?.voiceIndex ?: -1)
-                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()).put("sp", s.playSpeed.toDouble()).put("pt", s.playPitch.toDouble()))
+                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()).put("sp", s.playSpeed.toDouble()).put("pt", s.playPitch.toDouble()).put("rt", s.playbackRate.toDouble()))
             writeIndex()
         }
     }
@@ -262,6 +262,10 @@ class Dubber(
             writeIndex()
         }
     }
+
+    /** (v2194) سرعة التوليد المحفوظة. المقاطع القديمة مالهاش «rt»: أصوات الجهاز بنفترض إنها متسرّعة على الآخر */
+    private fun savedRate(o: org.json.JSONObject?, engineId: String): Float =
+        o?.optDouble("rt", Double.NaN)?.takeIf { !it.isNaN() }?.toFloat() ?: if (GeminiTts.isGemini(engineId)) 1f else 1.45f
 
     /** الجملة دي متدبلجة قبل كده؟ ترجع جاهزة من غير توليد ولا طلب تشكيل */
     private fun restore(s: DubSeg): Boolean {
@@ -281,6 +285,7 @@ class Dubber(
         s.gain = o.optDouble("g", 0.9).toFloat()
         s.playSpeed = o.optDouble("sp", 1.0).toFloat()
         s.playPitch = o.optDouble("pt", 1.0).toFloat()
+        s.playbackRate = savedRate(o, DubSet.tts())
         s.status = DubSegStatus.READY
         markDone(s)
         return true
@@ -627,7 +632,7 @@ class Dubber(
         if (f.isFile && f.length() > 1024L) {
             val (rate, _c, ms) = DubWav.info(f)
             if (ms > 0) {
-                s.generatedAudioId = f.absolutePath; s.audioDurMs = ms; s.playbackRate = 1f; s.status = DubSegStatus.READY
+                s.generatedAudioId = f.absolutePath; s.audioDurMs = ms; s.playbackRate = savedRate(synchronized(lock) { index.optJSONObject(s.id + "|" + engine.id) }, engine.id); s.status = DubSegStatus.READY
                 readyCount++; markDone(s); remember(s, engine.id); return
             }
         }
