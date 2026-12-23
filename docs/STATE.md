@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2189** — Joyboy v2189 — إصلاح كراش التنزيلات (فوق v2188)
+  - ملفات: JoyApp.kt, DownloadScheduleMonitor.kt, QuiverGuardAutoUpdater.kt, ClintExit.kt, ClintWork.kt
 - **v2188** — Joyboy v2188 — تحسينات سريعة للدبلجة (فوق v2187)
   - ملفات: DubSet.kt, DubUi.kt, Dubber.kt, PlaybackBackend.kt
 - **v2187** — Joyboy v2187 — الأسامي بلغة التطبيق في القنوات والسجل وآخر المشغّلة (فوق v2186)
@@ -19,8 +21,6 @@
   - ملفات: Main.kt, MusicService.kt
 - **v2180** — Joyboy v2180 — جودة يوتيوب، الأغنية اللي بعدها، وشريط الميديا (فوق v2179)
   - ملفات: JoyApp.kt, Main.kt, MtYt.kt, MusicService.kt, MusicUi.kt, Sniffer.kt
-- **v2179** — Joyboy v2179 — تبديل محرك الدبلجة + علامات النطق + رجوع الترجمة (فوق v2178)
-  - ملفات: DubUi.kt, Dubber.kt, Player.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
