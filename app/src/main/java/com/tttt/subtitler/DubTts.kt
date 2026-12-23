@@ -401,8 +401,8 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
         lastError = ""
         val part = org.json.JSONObject().put("text", text.trim())
         // (v2209) من غير style: كلام الإحساس مع كل جملة كان بيغيّر هوية الصوت (توثيق Gemini 3.8 TTS بيحذّر من ده)
-        LogStore.add("🎙 دبلجة: جيميناي «" + sp.id + "» ← " + voice + (if ((sp.voiceIndex % 2) == 0) " (أنثى)" else " (ذكر)"))
         val voice = VOICES[if (sp.voiceIndex in 0..7) sp.voiceIndex else 0]
+        LogStore.add("🎙 دبلجة: جيميناي «" + sp.id + "» ← " + voice + (if ((sp.voiceIndex % 2) == 0) " (أنثى)" else " (ذكر)"))
         val body = org.json.JSONObject()
             .put("contents", org.json.JSONArray().put(org.json.JSONObject().put("role", "user").put("parts", org.json.JSONArray().put(part))))
             .put("generationConfig", org.json.JSONObject()

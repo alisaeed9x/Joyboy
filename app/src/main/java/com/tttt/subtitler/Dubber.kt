@@ -297,12 +297,12 @@ class Dubber(
         val o = synchronized(lock) { index.optJSONObject(s.id + "|" + DubSet.tts()) ?: index.optJSONObject(s.id + "|" + (tts?.id ?: "")) } ?: return false
         val f = File(d, o.optString("f"))
         if (!f.isFile || f.length() < 1024L) return false
-        // مع المتكلمين الحقيقيين: المحفوظ يرجع بس لو لنفس الشخصية ونفس صوتها
-        if (diar?.active == true) {
-            val sid = s.speakerId ?: "main"
-            val vi = synchronized(lock) { speakers[sid]?.voiceIndex }
-            if (o.optString("sid") != sid || vi == null || o.optInt("vi", -1) != vi) return false
-        }
+        // (v2209) المحفوظ يرجع بس لو لنفس الشخصية ونفس صوتها (بتحديد متكلمين أو من غيره)
+        val sid = s.speakerId ?: "main"
+        val vi = synchronized(lock) { speakers[sid]?.voiceIndex }
+        if (o.optString("sid") != sid || vi == null || o.optInt("vi", -1) != vi) return false
+        // (v2209) صوت جيميناي القديم (اتعمل بطبقة إحساس بتغيّر الصوت) يتولّد من جديد
+        if (f.name.contains("-gtts") && !f.name.contains("-f4")) return false
         if (DubVocal.words(o.optString("d")).isBlank()) return false   // (v2208) صوت «ممم» متحفظ من قبل
         s.diacritizedText = o.optString("d")
         s.generatedAudioId = f.absolutePath
@@ -404,7 +404,6 @@ class Dubber(
             } else genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
         }
         resolved.add(seg.id)
-        if (seg.status != DubSegStatus.READY && diar?.active != true) restore(seg)
     }
 
     private fun hasAr(t: String): Boolean = t.any { it in '\u0621'..'\u064A' }
@@ -547,7 +546,7 @@ class Dubber(
                 val known = all.filter { it.id in resolved }
                 loadSpeakers(known)
                 // المحفوظ من مرة قبل كده بيرجع بعد ما صوت الشخصية يتحدد
-                if (diar?.active == true) for (s in known) if (s.status == DubSegStatus.PENDING && restore(s)) readyCount++
+                for (s in known) if (s.status == DubSegStatus.PENDING && restore(s)) readyCount++
                 val pos = curPos
                 if (minMs > 0L && curPos + 1500L < minMs) minMs = 0L   // رجع لورا: كمّل الدبلجة من الأول
                 val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.status != DubSegStatus.SKIPPED && it.endMs >= minMs }
@@ -691,7 +690,7 @@ class Dubber(
         val voice = sp.copyOf()
         voice.pitch += md[1]
         voice.pitchRange *= md[2]
-        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + "-f3" + s.emotion.filter { it in 'a'..'z' }
+        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + (if (engine is GeminiTts) "-f4" else "-f3") + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
         // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. FastPitch بيعلّى/يوطّوا مع الإحساس وقت التشغيل
         s.playPitch = when (engine) {
