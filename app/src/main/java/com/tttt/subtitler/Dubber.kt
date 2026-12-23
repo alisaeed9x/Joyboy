@@ -825,6 +825,11 @@ class Dubber(
         sepRunning = false
         if (DubSet.sep() != DubSet.SEP_MODEL) { sepNote = "خفض بس"; sepOk = false; DubSet.setSepState(vkey, ""); return }
         val d = dir ?: return
+        if (File(d, DubSep.BG).length() > 1024L && File(d, DubSep.VOC).length() > 1024L) {
+            sepOk = true; sepNote = "فصل حقيقي"
+            LogStore.add("🎙 دبلجة: الفصل محفوظ من قبل — مش هيتعاد")
+            return
+        }
         val path = try { srcPath() } catch (_: Throwable) { "" }
         if (path.isBlank()) { sepNote = "مفيش مسار للفيديو"; DubSet.setSepState(vkey, "fail"); LogStore.add("🎙 دبلجة: فصل الصوت متاح بس مفيش مسار للفيديو — خفض بس"); return }
         val p = DubSep(act)
