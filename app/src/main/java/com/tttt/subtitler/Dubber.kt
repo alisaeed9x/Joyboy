@@ -495,7 +495,7 @@ class Dubber(
                 val pos = curPos
                 if (minMs > 0L && curPos + 1500L < minMs) minMs = 0L   // رجع لورا: كمّل الدبلجة من الأول
                 val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.endMs >= minMs }
-                val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 90_000L }.take(4)
+                val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 240_000L }.take(8)
                     else (todo.filter { it.endMs >= pos } + todo.filter { it.endMs < pos }).take(8)
                 if (batch.isEmpty()) {
                     if (all.isEmpty() && waitedFrom > 0L && System.currentTimeMillis() - waitedFrom > 60000L) {
