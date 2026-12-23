@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2207
+- `Main.kt` — عدّل: ensureYtPip
+- `Player.kt` — عدّل: buildPlayer, initEngine
+
 ## v2206
 - `BatchExport.kt` — عدّل: run
 - `LogStore.kt` — عدّل: generalText, startWriter | حذف: scrub

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2207** — Joyboy v2207 — تكبير فيديو يوتيوب من غير ما يرجع لورا (فوق v2206)
+  - ملفات: Main.kt, Player.kt
 - **v2206** — Joyboy v2206 — صور قنوات يوتيوب، واللوج العام كامل (فوق v2205)
   - ملفات: BatchExport.kt, LogStore.kt, YtMtFeed.kt, YtProUi.kt
 - **v2205** — Joyboy v2205 — اللوج العام مابقاش بيتمسح (فوق v2204)
@@ -19,8 +21,6 @@
   - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt
 - **v2198** — Joyboy v2198 — تثبيت صوت الشخصية (فوق v2197)
   - ملفات: Dubber.kt
-- **v2197** — Joyboy v2197 — تكملة سجل الجمل والدبلجة (فوق v2196)
-  - ملفات: Dubber.kt, Player.kt, SentenceTrace.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
