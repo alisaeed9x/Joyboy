@@ -17,3 +17,17 @@
 <details><summary>التفاصيل التقنية</summary>
 DubLive.kt جديد (gemini-4-live-translate عن طريق WebSocket). Dubber.startLive و DubSet.liveDirect.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2201.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/DubLive.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubSet.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2200-run644` (للرجوع: Actions ← Rollback)
