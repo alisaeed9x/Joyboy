@@ -831,16 +831,21 @@ class Dubber(
             return
         }
         val path = try { srcPath() } catch (_: Throwable) { "" }
-        if (path.isBlank()) { sepNote = "مفيش مسار للفيديو"; DubSet.setSepState(vkey, "fail"); LogStore.add("🎙 دبلجة: فصل الصوت متاح بس مفيش مسار للفيديو — خفض بس"); return }
+        if (path.isBlank() && srcUrl().isNullOrBlank()) { sepNote = "مفيش مسار للفيديو"; DubSet.setSepState(vkey, "fail"); LogStore.add("🎙 دبلجة: فصل الصوت متاح بس مفيش مسار للفيديو — خفض بس"); return }
         val p = DubSep(act)
         if (!p.ready()) {
             sepNote = p.whyNot(); DubSet.setSepState(vkey, "fail")
             LogStore.add("🎙 دبلجة: فصل الصوت مش جاهز (" + p.whyNot() + ") — خفض بس")
             return
         }
+        p.url = try { srcUrl() } catch (_: Throwable) { null }
+        p.hdr = try { HashMap(srcHdr()) } catch (_: Throwable) { HashMap<String, String>() }
+        val cur = epoch
+        p.alive = { on && cur == epoch }
         sepRunning = true
         Thread {
             val ok = try { p.separate(path, d, { m -> LogStore.add("🎚 " + m) }) } catch (e: Throwable) { LogStore.err("Dub:sep", e); false }
+            if (cur != epoch) return@Thread   // الدبلجة اتقفلت أو اتبدّل الفيديو
             sepOk = ok
             sepRunning = false
             sepNote = if (ok) "فصل حقيقي" else "خفض بس"
