@@ -2793,7 +2793,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val fr = if (rec != null && rec.durSec > 0.0) (rec.posSec / rec.durSec).coerceIn(0.0, 1.0) else 0.0
             if (fr > 0.01) { c.prog.layoutParams.width = (sw * fr).toInt(); c.prog.requestLayout(); c.prog.visibility = View.VISIBLE } else c.prog.visibility = View.GONE
             val nm = vi.channel.trim()
-            c.av.text = if (nm.isEmpty()) "▶" else nm.substring(0, nm.offsetByCodePoints(0, 1)).uppercase(Locale.getDefault())
+            c.av.text = nm.firstOrNull { it.isLetterOrDigit() }?.toString()?.uppercase(Locale.getDefault()) ?: "▶"   // (v2206) علامات الاتجاه المخفية كانت بتطلع دايرة فاضية
             c.av.visibility = View.VISIBLE   // (v1343) الكارت بيتعاد تدويره — الحرف يرجع ظاهر لحد ما الصورة توصل
             c.av.background = GradientDrawable().apply { setShape(GradientDrawable.OVAL); setColor(YtSkin.avatarColor(nm)) }
             if (vi.avatar.isNotBlank()) {
@@ -2803,7 +2803,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 c.avImg.visibility = View.GONE
                 try { Glide.with(act).clear(c.avImg) } catch (_: Throwable) {}
                 // (v1144) لوجو القناة ناقص (RSS/بحث/مقترحات) ← نجيبه في الخلفية ونحطه
-                YtMtFeed.avatarAsync(act, vi.channelId.ifBlank { vi.channelUrl }) { u ->
+                YtMtFeed.avatarAsync(act, vi.channelId.ifBlank { vi.channelUrl }.ifBlank { if (vi.id.length == 11) "v:" + vi.id else "" }) { u ->
                     vi.avatar = u
                     act.runOnUiThread { try { if (items.getOrNull(p) === vi && c.title.text.toString() == vi.title) glideAvatar(u, 72, c.avImg, c.av) } catch (_: Throwable) {} }   // (v1343)
                 }
@@ -2882,10 +2882,31 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 2 -> fillChips(hd.meta, if (it.id == "act") it.channel else "📃 قايمة", if (it.id != "act") it.channel else "", if (it.count >= 0) YtAge.num(it.count) + " فيديو" else "")
                 else -> fillChips(hd.meta, "📃 قايمة", it.channel, if (it.count >= 0) YtAge.num(it.count) + " فيديو" else "")
             }
+            // (v2206) القناة دايرة مش مربع فيديو (الصف بيتعاد استخدامه: لازم نرجّعه للمستطيل)
+            val isCh = it.kind == 1
+            val blp = hd.box.layoutParams as LinearLayout.LayoutParams
+            blp.width = if (isCh) ui.dp(85) else ui.dp(150)
+            blp.marginStart = if (isCh) ui.dp(32) else 0
+            blp.marginEnd = if (isCh) ui.dp(33) else 0
+            hd.box.layoutParams = blp
+            hd.box.outlineProvider = if (isCh) object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) { outline.setOval(0, 0, view.width, view.height) }
+            } else android.view.ViewOutlineProvider.BACKGROUND
+            hd.box.clipToOutline = isCh
             if (cm) return v
             val d = if (it.kind == 0) fmtDur(it.dur) else if (it.kind == 2 && it.id != "act") "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة على الصورة
             hd.dur.text = d; hd.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
-            try { if (it.thumb.isNotBlank()) Glide.with(act).load(it.thumb).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(hd.thumb) else Glide.with(act).clear(hd.thumb) } catch (_: Throwable) {}
+            val pic0 = if (isCh) it.avatar.ifBlank { it.thumb } else it.thumb
+            val pic = if (pic0.startsWith("//")) "https:" + pic0 else pic0
+            hd.thumb.tag = null
+            try { if (pic.isNotBlank()) Glide.with(act).load(pic).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(hd.thumb) else Glide.with(act).clear(hd.thumb) } catch (_: Throwable) {}
+            if (isCh && pic.isBlank()) {
+                val item = it
+                YtMtFeed.avatarAsync(act, item.channelId.ifBlank { item.channelUrl.ifBlank { item.url } }) { u ->
+                    item.avatar = u
+                    act.runOnUiThread { try { notifyDataSetChanged() } catch (_: Throwable) {} }
+                }
+            }
             return v
         }
     }
