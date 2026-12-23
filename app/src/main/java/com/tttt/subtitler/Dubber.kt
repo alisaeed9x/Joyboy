@@ -394,15 +394,13 @@ class Dubber(
         }
         val sid = seg.speakerId ?: "main"
         val heardG = if (real) di!!.genderOf(sid) else ""
-        if (heardG.isNotEmpty()) genderMap[sid] = heardG   // (v2194) الصوت نفسه أصدق من تخمين الترجمة
-        else if (hint.isNotEmpty()) {
-            if (real) {
-                // النوع بأغلبية جمل المتكلم
-                val v = genderVotes.getOrPut(sid) { IntArray(2) }
-                v[if (hint == "f") 0 else 1]++
-                genderMap[sid] = if (v[0] > v[1]) "f" else "m"
-            } else genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
-        }
+        if (real) {
+            // (v2210) أغلبية اللي المترجم سمعه هي الأساس. طبقة الصوت لوحدها كانت بتقلب الراجل اللي صوته عالي ست، فبقت للتعادل بس
+            val v = genderVotes.getOrPut(sid) { IntArray(2) }
+            if (hint.isNotEmpty()) v[if (hint == "f") 0 else 1]++
+            val g2 = if (v[0] > v[1]) "f" else if (v[1] > v[0]) "m" else heardG
+            if (g2.isNotEmpty()) genderMap[sid] = g2
+        } else if (hint.isNotEmpty()) genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
         resolved.add(seg.id)
     }
 
@@ -474,8 +472,14 @@ class Dubber(
             for (s in list) {
                 val id = s.speakerId ?: "main"
                 val prev = speakers[id]
-                if (prev != null && prev.voiceIndex in 0..7) continue
                 val g = genderOf(id)
+                if (prev != null && prev.voiceIndex in 0..7) {
+                    // (v2210) الصوت اتحدد قبل ما النوع يبان (أو طلع غلط): يتصلّح، إلا لو المستخدم اختاره بإيده
+                    if (g.isEmpty() || !id.startsWith("dia") || prev.genderHint == "manual" || (prev.voiceIndex % 2 == 0) == (g == "f")) continue
+                    val v = genderVotes[id]
+                    if (prev.genderHint != null && (v == null || kotlin.math.abs(v[0] - v[1]) < 2)) continue
+                    for (x in list) if (x.speakerId == id) reset(x)
+                }
                 if (used.size >= 8 && !manySaid) {
                     manySaid = true
                     LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من ٨ — الأصوات هتتكرر")
@@ -975,7 +979,7 @@ class Dubber(
         val used = HashSet<Int>()
         for ((_, sp) in speakers) if (sp.voiceIndex in 0..7) used.add(sp.voiceIndex)
         val pick = assignVoice(used, false)
-        speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, rate = 1f)
+        speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = "manual", rate = 1f)
         val moved = ArrayList<DubSeg>()
         for (s in segs) if (segIds.contains(s.id)) { s.speakerId = id; forget(s.id); s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
         diar?.override(moved.map { it.id }, id)
@@ -1087,6 +1091,7 @@ class Dubber(
         val sp = synchronized(lock) { speakers[speakerId] } ?: return
         sp.voiceIndex = voiceIndex.coerceIn(0, 7)
         sp.voiceId = DubArabic.VOICES.getOrNull(sp.voiceIndex)?.first
+        sp.genderHint = "manual"
         saveSpeakersNow()
         LogStore.add("🎙 دبلجة: صوت «" + speakerId + "» ← " + sp.voiceIndex + " (" + (sp.voiceId ?: "") + ")")
         if (!on) return

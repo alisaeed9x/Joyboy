@@ -417,7 +417,7 @@ class DubDiar(
         private const val SR = 16000
         private const val WIN = 90.0
         private const val PER_WIN = 900   // ١٠٠ مللي × ٩٠ث
-        private const val MIN_NEW = 1.5   // أقل كلام (ثانية) عشان نعتبره شخصية جديدة
+        private const val MIN_NEW = 3.0   // أقل كلام (ثانية) عشان نعتبره شخصية جديدة
         const val FILE = "diar.json"
 
         /** 🚨 الزرار الأحمر: أي مجلد دبلجة اتلمس في الجلسة دي بيتمسح (صوت مولّد + عيّنات أصوات + فهرس) */
