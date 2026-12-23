@@ -12,3 +12,16 @@
 <details><summary>التفاصيل التقنية</summary>
 PlaybackBackend.playbackSpeed، Dubber، DubSet.dubVol/bgVol، DubUi.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2188.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubSet.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlaybackBackend.kt
+✏️ عدّل:   docs/HANDOFF.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2187-run630` (للرجوع: Actions ← Rollback)

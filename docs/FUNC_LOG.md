@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2188
+- `DubSet.kt` — أضاف: bgVol, dubVol, setBgVol, setDubVol
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: applyRate, preview, sec | عدّل: loadSpeakers, runPipeline, start, startVoice, step
+- `PlaybackBackend.kt` — تعديل بره الدوال
+
 ## v2187
 - `MtYt.kt` — عدّل: toItem, video
 - `PanicVault.kt` — عدّل: sweep
