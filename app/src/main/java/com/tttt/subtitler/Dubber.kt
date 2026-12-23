@@ -139,12 +139,13 @@ class Dubber(
     fun status(): String {
         val t = tts ?: return "الدبلجة متوقفة"
         val list = segs
+        val done = readyCount + list.count { it.status == DubSegStatus.SKIPPED }   // (v2208)
         return when {
             !on -> "الدبلجة متوقفة"
             list.isEmpty() -> "مستنية الترجمة"
             diar?.active == true && readyCount == 0 && list.none { it.id in resolved } -> "بيحدد المتكلمين… " + (diar?.note ?: "")
             failCount > 0 && readyCount == 0 -> "تعذّر — شوف اللوج"
-            readyCount < list.size -> "جاري التوليد " + readyCount + "/" + list.size + " · " + t.label
+            done < list.size -> "جاري التوليد " + done + "/" + list.size + " · " + t.label
             else -> "جاهزة · " + list.size + " جملة · " + t.label
         }
     }
@@ -302,6 +303,7 @@ class Dubber(
             val vi = synchronized(lock) { speakers[sid]?.voiceIndex }
             if (o.optString("sid") != sid || vi == null || o.optInt("vi", -1) != vi) return false
         }
+        if (DubVocal.words(o.optString("d")).isBlank()) return false   // (v2208) صوت «ممم» متحفظ من قبل
         s.diacritizedText = o.optString("d")
         s.generatedAudioId = f.absolutePath
         s.audioDurMs = o.optLong("ms")
@@ -508,8 +510,8 @@ class Dubber(
         // من غير نت وصوت سحابي مختار: أول صوت جاهز على الجهاز، وإلا صوت الموبايل (ومعلن في اللوج)
         val want: DubTtsPlugin = if (DubSet.offline() && GeminiTts.isGemini(DubSet.tts())) {
             LogStore.add("🎙 دبلجة: صوت جيميناي محتاج نت — بستخدم صوت على الجهاز")
-            if (SupertonicTts.ready()) SupertonicTts() else if (DubModels.ready()) TinyVocaTts() else AndroidTts(act)
-        } else if (SupertonicTts.isSt(DubSet.tts())) SupertonicTts(DubSet.tts() == SupertonicTts.FAST_ID) else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else if (DubSet.tts() == MmsTts.ID) MmsTts() else TinyVocaTts(DubSet.tts())
+            if (DubModels.ready()) TinyVocaTts() else AndroidTts(act)
+        } else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
@@ -546,7 +548,7 @@ class Dubber(
                 if (diar?.active == true) for (s in known) if (s.status == DubSegStatus.PENDING && restore(s)) readyCount++
                 val pos = curPos
                 if (minMs > 0L && curPos + 1500L < minMs) minMs = 0L   // رجع لورا: كمّل الدبلجة من الأول
-                val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.endMs >= minMs }
+                val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.status != DubSegStatus.SKIPPED && it.endMs >= minMs }
                 val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 240_000L }.take(8)
                     else (todo.filter { it.endMs >= pos } + todo.filter { it.endMs < pos }).take(8)
                 if (batch.isEmpty()) {
@@ -580,7 +582,7 @@ class Dubber(
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
                     if (s.status == DubSegStatus.READY) made++
-                    if (s.status == DubSegStatus.READY) streak = 0 else streak++
+                    if (s.status == DubSegStatus.READY || s.status == DubSegStatus.SKIPPED) streak = 0 else streak++
                     if (streak >= 3 && tts !is AndroidTts) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
                         for (x in segs) if (x.status == DubSegStatus.FAILED) x.status = DubSegStatus.PENDING
@@ -673,6 +675,8 @@ class Dubber(
     private fun speakTo(s: DubSeg) {
         val engine = tts ?: return
         val d = dir ?: return
+        val spokenWords = DubVocal.words(s.spoken)   // (v2208)
+        if (spokenWords.isBlank()) { s.status = DubSegStatus.SKIPPED; return }
         val sp = synchronized(lock) { speakers[s.speakerId ?: "main"] } ?: DubSpeaker(s.speakerId ?: "main", voiceIndex = 0)
         // (v2194) المشاعر من الأصل: الجملة اللي من غير إحساس وصوتها عالي/واطي أوي (على الكلام المعزول بس)
         val di = diar
@@ -687,10 +691,9 @@ class Dubber(
         voice.pitchRange *= md[2]
         val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + "-f3" + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
-        // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. Supertonic وFastPitch بيعلّوا/يوطّوا مع الإحساس وقت التشغيل
+        // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. FastPitch بيعلّى/يوطّوا مع الإحساس وقت التشغيل
         s.playPitch = when (engine) {
-            is MmsTts -> (if (sp.voiceIndex % 2 == 0) 1.22f else 1f - 0.03f * (sp.voiceIndex / 2)) * (1f + md[1])
-            is SupertonicTts, is FastPitchTts -> 1f + md[1]
+            is FastPitchTts -> 1f + md[1]
             else -> 1f
         }
         if (f.isFile && f.length() > 1024L) {
@@ -704,7 +707,7 @@ class Dubber(
         val cloud = engine as? GeminiTts
         if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
         s.playSpeed = 1f
-        val say = if (cloud != null) s.spoken else speakable(s.spoken)
+        val say = if (cloud != null) spokenWords else speakable(spokenWords)
         var asset = try { engine.synth(say, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
         if (asset == null) {
             s.status = DubSegStatus.FAILED; s.error = engine.lastError.take(120); failCount++
@@ -728,7 +731,7 @@ class Dubber(
         // (v2191) لسه أطول من وقتها: صيغة أقصر بنفس المعنى (اختياري من الإعدادات)
         val fit = if (cloud != null) (win * 1.35f).toLong() else win + 400
         if (DubSet.shorten() && win > 400 && asset.durationMs > fit) {
-            val short = shortenText(s.spoken, win.toFloat() * (if (cloud != null) 1.2f else 1f) / asset.durationMs)
+            val short = shortenText(spokenWords, win.toFloat() * (if (cloud != null) 1.2f else 1f) / asset.durationMs)
             if (short != null) {
                 val f3 = File(d, base + "-s.wav")
                 val a3 = try { engine.synth(if (cloud != null) short else speakable(short), voice, speed, f3) } catch (e: Throwable) { LogStore.err("Dub:short", e); null }
@@ -818,7 +821,7 @@ class Dubber(
         if (trLast < 0 || pos < trLast - 300 || pos - trLast > 1500) { trFrom = pos; heard.clear() }
         else for (s in segs) {
             val lim = s.startMs + maxOf(s.windowMs, s.audioDurMs) + 4000L
-            if (lim <= trLast || lim > pos || s.startMs < trFrom - 200 || s.id in heard) continue
+            if (lim <= trLast || lim > pos || s.startMs < trFrom - 200 || s.id in heard || s.status == DubSegStatus.SKIPPED) continue
             trace?.dubMissed(s.startMs, s.windowMs, s.sourceText, s.spoken, engineName(),
                 if (s.status == DubSegStatus.READY) "الجمل اللي قبلها أخدت وقتها"
                 else if (s.status == DubSegStatus.FAILED) "توليد الصوت فشل " + s.error

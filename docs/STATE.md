@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2208** — Joyboy v2208 — أصوات «ممم» بصوت الأصل، وشيل Supertonic وMMS (فوق v2207)
+  - ملفات: DubCore.kt, DubEngines.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVocal.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
 - **v2207** — Joyboy v2207 — تكبير فيديو يوتيوب من غير ما يرجع لورا (فوق v2206)
   - ملفات: Main.kt, Player.kt
 - **v2206** — Joyboy v2206 — صور قنوات يوتيوب، واللوج العام كامل (فوق v2205)
@@ -19,8 +21,6 @@
   - ملفات: DubTrans.kt, DubUi.kt
 - **v2199** — Joyboy v2199 — Supertonic سريع ودقيق (فوق v2198)
   - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt
-- **v2198** — Joyboy v2198 — تثبيت صوت الشخصية (فوق v2197)
-  - ملفات: Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
