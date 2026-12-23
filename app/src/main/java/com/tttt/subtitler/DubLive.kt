@@ -90,4 +90,44 @@ class DubLive(
         track = null
         try { t?.pause(); t?.flush(); t?.release() } catch (_: Throwable) {}
     }
+
+    private fun run(my: Int) {
+        val keys = try { EngineRegistry.ALL.flatMap { it.dubSpeechKeys() }.filter { it.isNotBlank() } } catch (_: Throwable) { emptyList<String>() }
+        var tries = 0
+        var k = 0
+        var sentMs = posMs
+        var buf = ByteArray(0)
+        var off = 0
+        while (on && my == gen) {
+            if (!ready) {
+                if (keys.isEmpty()) { fail("مفيش مفتاح جيميناي"); return }
+                if (tries++ > 5) { fail("الاتصال بجيميناي ما نفعش"); return }
+                dead = false
+                connect(my, keys[k % keys.size])
+                var waited = 0
+                while (on && my == gen && !ready && !dead && waited < 80) { Thread.sleep(100); waited++ }
+                if (!ready) {
+                    try { ws?.cancel() } catch (_: Throwable) {}
+                    if (useStyle) useStyle = false else k++
+                    continue
+                }
+                tries = 0
+            }
+            if (!playing || sentMs > posMs + 1500L) { Thread.sleep(50); continue }
+            if (off >= buf.size) {
+                buf = try { window(my, sentMs) } catch (e: Throwable) {
+                    if (on && my == gen) { LogStore.err("DubLive:decode", e); fail("مقدرتش أقرا صوت الفيديو ده") }
+                    return
+                }
+                off = 0
+                if (buf.isEmpty()) { Thread.sleep(500); continue }
+            }
+            val n = Math.min(3200, buf.size - off)
+            val audio = JSONObject().put("mimeType", "audio/pcm;rate=16000").put("data", Base64.encodeToString(buf, off, n, Base64.NO_WRAP))
+            if (ws?.send(JSONObject().put("realtimeInput", JSONObject().put("audio", audio)).toString()) != true) { ready = false; continue }
+            off += n
+            sentMs += n / 32L
+            Thread.sleep(20)
+        }
+    }
 }
