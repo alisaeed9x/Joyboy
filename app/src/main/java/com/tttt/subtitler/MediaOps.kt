@@ -269,9 +269,15 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
 
 
 
+    /** (v2211) نوع المشاركة من الملفات نفسها: الأغاني ماتتبعتش على إنها فيديو */
+    private fun shareType(vs: List<VideoItem>): String {
+        val kinds = vs.map { v -> (try { act.contentResolver.getType(Uri.parse(v.uri)) } catch (_: Exception) { null })?.substringBefore('/') ?: "video" }.distinct()
+        return if (kinds.size == 1) kinds[0] + "/*" else "*/*"
+    }
+
     fun share(v: VideoItem) {
         try {
-            act.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/*").putExtra(Intent.EXTRA_STREAM, Uri.parse(v.uri))
+            act.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(shareType(listOf(v))).putExtra(Intent.EXTRA_STREAM, Uri.parse(v.uri))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "مشاركة الفيديو"))
         } catch (_: Exception) { toast("ماقدرتش أشارك الملف ده") }
     }
@@ -281,7 +287,7 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
         if (vs.isEmpty()) return
         if (vs.size == 1) { share(vs[0]); return }
         try {
-            val si = Intent(Intent.ACTION_SEND_MULTIPLE).setType("video/*")
+            val si = Intent(Intent.ACTION_SEND_MULTIPLE).setType(shareType(vs))
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(vs.map { v -> Uri.parse(v.uri) }))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             act.startActivity(Intent.createChooser(si, "مشاركة ${vs.size} فيديو"))

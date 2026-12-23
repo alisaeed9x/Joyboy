@@ -531,6 +531,15 @@ class ClintWebViewClient(
         return super.shouldInterceptRequest(view, request)
     }
 
+    // (v2211) لو محرك عرض الصفحة وقع (ذاكرة) من غير المعالجة دي التطبيق كله بيقفل — نبني الشاشة من جديد والتابات بترجع
+    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+        var c: Context? = view.context
+        while (c != null && c !is Activity) c = (c as? android.content.ContextWrapper)?.baseContext
+        val a = c as? Activity ?: return true
+        Handler(Looper.getMainLooper()).post { if (!a.isFinishing && !a.isDestroyed) a.recreate() }
+        return true
+    }
+
     override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String?) {
         if (!isCustomHttpAuthEnabled() || !isActive()) {
             handler.cancel()

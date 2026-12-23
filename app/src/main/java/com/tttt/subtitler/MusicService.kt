@@ -177,7 +177,7 @@ object MusicEngine {
     private val focusListener = AudioManager.OnAudioFocusChangeListener { c ->
         when (c) {
             AudioManager.AUDIOFOCUS_LOSS -> { resumeOnFocus = false; pause() }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { resumeOnFocus = isPlaying; pause() }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { val was = isPlaying; pause(); resumeOnFocus = was }
             AudioManager.AUDIOFOCUS_GAIN -> if (resumeOnFocus) { resumeOnFocus = false; resume() }
         }
     }
@@ -213,6 +213,19 @@ object MusicEngine {
         try { if (!YtAudio.isRemote(t.uri)) { RecentSongs.add(t.uri); PubHistory.add("a", "music", t.title, t.uri) } } catch (_: Throwable) {}   // (v337) روابط يوتيوب مؤقتة: مش بتتسجّل في «آخر المشغّل»
         openPlayer(ctx.applicationContext, t, startMs)   // (v343) startMs: تحويل فيديو→صوت يكمّل من نفس المكان
         changed()
+    }
+    /** (v2211) ضيف أغنية للقايمة الشغّالة: next = بعد الحالية على طول. false = مفيش حاجة شغّالة */
+    fun enqueue(t: Track, next: Boolean): Boolean {
+        if (idx !in queue.indices) return false
+        val l = ArrayList(queue)
+        if (next) {
+            val at = idx + 1
+            l.add(at, t)
+            for (i in history.indices) if (history[i] >= at) history[i] = history[i] + 1
+            queue = l; pendingNext = at
+        } else { l.add(t); queue = l; pendingNext = -1 }
+        changed()
+        return true
     }
     private fun peekRandom(): Int {
         if (queue.size <= 1) return 0
@@ -335,7 +348,7 @@ object MusicEngine {
         if (ready) { try { m.start() } catch (_: Throwable) {}; applySpeed() }
         changed()
     }
-    fun pause() { saveYtPos(true); wantPlay = false; try { if (mp?.isPlaying == true) mp?.pause() } catch (_: Throwable) {}; changed() }
+    fun pause() { resumeOnFocus = false; saveYtPos(true); wantPlay = false; try { if (mp?.isPlaying == true) mp?.pause() } catch (_: Throwable) {}; changed() }
     fun seekTo(ms: Int) { endedNow = false; if (ready) try { mp?.seekTo(ms) } catch (_: Throwable) {}; changed() }
     private fun release() { try { loud?.release() } catch (_: Throwable) {}; loud = null; try { mp?.release() } catch (_: Throwable) {}; mp = null; ready = false }
     /** إيقاف نهائي (زرار ✕ في الإشعار) */

@@ -1476,6 +1476,7 @@ class LibraryUi(
     }
     /** قايمة الفولدر (⋮ أو ضغطة مطولة): نفس أفعال قايمة الفيديو بس على الفولدر كله */
     private fun folderMenu(anchor: View, f: FolderItem, withSel: Boolean) {
+        if (!withSel && sel.isNotEmpty()) { selMenu(anchor); return }
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (withSel) { items += "☑ تحديد" to { toggleSel(f.key) }; items += "☑ تحديد الكل" to { selectAll() } }
         if (audio) { items += "▶ تشغيل الفولدر (${f.videos.size})" to { onPlayFolder(f) }; items += (if (artRows()) "🖼 صور الأغاني: شغّالة (قفل)" else "🖼 صور الأغاني: مقفولة (تشغيل)") to { toggleArtRows() } }
@@ -1631,6 +1632,7 @@ class LibraryUi(
     }
 
     private fun videoMenu(anchor: View, vi: VideoItem, withSel: Boolean) {
+        if (!withSel && sel.isNotEmpty()) { selMenu(anchor); return }   // (v2211) وقت التحديد ⋮ بتشتغل على كل المحدد
         val bj = bgJob(vi); val running = bj != null && bj.active
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (withSel) { items += "☑ تحديد" to { toggleSel(vi.videoId) }; items += "☑ تحديد الكل" to { selectAll() } }
@@ -1642,7 +1644,10 @@ class LibraryUi(
             items += "📺 تشغيل على التلفزيون" to { if (!PlayTarget.force(act, MediaSpec(uri = vi.uri, title = vi.title))) Notice.show(act, "📺 ما اتبعتش للتلفزيون", 3000L) }
             items += "⬇📺 إرسال للتلفزيون (يفضل هناك)" to { TvDl.local(act, vi.uri, vi.name) }
         }
-        items += "➕ إضافة للليستة" to { PlayQueueUi.add(act, vi.uri, vi.title) }   // (v694)
+        if (audio) {   // (v2211) الأغاني بتروح لطابور مشغّل الموسيقى نفسه
+            items += "⏭ شغّلها بعد الحالية" to { queueSong(vi, true) }
+            items += "➕ آخر قايمة التشغيل" to { queueSong(vi, false) }
+        } else items += "➕ إضافة للليستة" to { PlayQueueUi.add(act, vi.uri, vi.title) }   // (v694)
         items += "📋 نسخ اسم الفيديو" to {   // (v1822) نسخ الاسم بدل ما تكتبه بالإيد
             try { (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("name", vi.title)); toastMsg("📋 اتنسخ الاسم") } catch (_: Exception) {}
         }
@@ -1826,6 +1831,17 @@ class LibraryUi(
                 if (t.isNotEmpty()) { WebVideos.update(act, w.id) { it.copy(title = t, named = true) }; render() }
             }.setNegativeButton("إلغاء", null).show()
     }
+    private fun queueSong(vi: VideoItem, next: Boolean) {
+        val t = MusicScan.trackFor(vi) ?: run { toastMsg("الأغنية دي مش موجودة في الفحص — دوس 🔄"); return }
+        if (MusicEngine.enqueue(t, next)) toastMsg(if (next) "⏭ هتشتغل بعد الحالية" else "➕ اتضافت لآخر القايمة") else playGo(vi)
+    }
+    private fun copyNames(l: List<VideoItem>) {
+        try {
+            (act.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("names", l.joinToString("\n") { it.title }))
+            toastMsg("📋 اتنسخ " + l.size + " اسم")
+        } catch (e: Exception) { LogStore.err("LibraryUi:copyNames", e) }
+    }
+
     // ===== التحديد المتعدد =====
     private fun newCheck(): FrameLayout {
         val tv = IconTextView(act).apply { textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD) }
@@ -1871,7 +1887,7 @@ class LibraryUi(
     /** (v658) بيتبني من جديد مع كل تغيير في التحديد: الأزرار بتتغيّر حسب المحدد (فيديو واحد = تسمية · فولدر = من غير نقل/تسمية) */
     private fun applySelBar() {
         val fs = selFolders(); val vs = selVideos()
-        val vids = if (fs.isNotEmpty()) fs.flatMap { it.videos } else vs
+        val vids = (fs.flatMap { it.videos } + vs).distinctBy { it.videoId }   // (v2211) فولدرات وملفات مع بعض
         val show = sel.isNotEmpty() && selWebs().isEmpty() && !backend.remote && !inHidden && vids.isNotEmpty()
         selBar.removeAllViews()
         selBar.visibility = if (show) View.VISIBLE else View.GONE
@@ -1882,6 +1898,8 @@ class LibraryUi(
         add("▶", "تشغيل", th.primary) { val l = vids; clearSel(); onPlayFolder(FolderItem("__sel__", "المحدد (" + l.size + ")", "", l)) }   // (v1842) كان للموسيقى بس
         if (fs.isEmpty() && vs.size == 1) add("✏", "تسمية", th.text) { val v = vs[0]; clearSel(); onRename(v) }
         if (fs.isEmpty()) add("📁", "نقل", th.text) { val l = vs; clearSel(); onMoveMany(l) }
+        add("📤", "مشاركة", th.text) { val l = vids; clearSel(); onShareMany(l) }   // (v2211)
+        add("📋", "نسخ", th.text) { val l = vids; clearSel(); copyNames(l) }
         add("🗑", "حذف", th.danger) { clearSel(); onDeleteFolder(synth) }
     }
     private fun hideMany(vs: List<VideoItem>) {
@@ -1912,7 +1930,7 @@ class LibraryUi(
             return
         }
         val fs = selFolders(); val vs = selVideos()
-        val vids = if (fs.isNotEmpty()) fs.flatMap { it.videos } else vs
+        val vids = (fs.flatMap { it.videos } + vs).distinctBy { it.videoId }   // (v2211) فولدرات وملفات مع بعض
         if (vids.isEmpty()) return
         val synth = FolderItem("__sel__", if (fs.isNotEmpty()) "المحدد (${fs.size} فولدر)" else "المحدد (${vs.size} فيديو)", "", vids)
         val items = ArrayList<Pair<String, () -> Unit>>()
@@ -1926,7 +1944,8 @@ class LibraryUi(
             items += "📁 نقل" to { clearSel(); onMove(vs[0]) }
         }
         items += "ℹ تفاصيل" to { if (fs.isEmpty() && vs.size == 1) { clearSel(); onDetails(vs[0]) } else selDetails(vids, fs.size) }
-        if (fs.isEmpty()) items += "📤 مشاركة" to { clearSel(); onShareMany(vids) }
+        items += "📤 مشاركة" to { clearSel(); onShareMany(vids) }
+        items += "📋 نسخ الأسماء" to { clearSel(); copyNames(vids) }
         items += "🗑 مسح المحدد" to { clearSel(); onDeleteFolder(synth) }
         popup(anchor, items)
     }

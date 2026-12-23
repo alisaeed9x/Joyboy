@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2211
+- `LibraryUi.kt` — أضاف: copyNames, queueSong | عدّل: applySelBar, folderMenu, selMenu, videoMenu
+- `MediaOps.kt` — أضاف: shareType | عدّل: share, shareMany
+- `MusicService.kt` — أضاف: enqueue | عدّل: pause
+- `Player.kt` — عدّل: endButtons, stepOrSeek, v469AutoNext
+
 ## v2210
 - `Core.kt` — أضاف: rejoinSplit
 - `DubDiar.kt` — تعديل بره الدوال

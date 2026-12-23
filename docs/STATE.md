@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2211** — Joyboy v2211 — التنقل بين الفيديوهات والأغاني، والتحديد المتعدد (فوق v2210)
+  - ملفات: LibraryUi.kt, MediaOps.kt, MusicService.kt, Player.kt, ClintWebViewClient.kt
 - **v2210** — Joyboy v2210 — صوت ونوع أثبت في الدبلجة، وجمل ياباني من غير تقطيع (فوق v2209)
   - ملفات: Core.kt, DubDiar.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
 - **v2209** — Joyboy v2209 — ثبات أصوات جيميناي في الدبلجة (فوق v2208)
@@ -19,8 +21,6 @@
   - ملفات: DownloadNotificationHelper.kt
 - **v2202** — Joyboy v2202 — التحديثات المتأخرة وصلت (فوق v2201)
   - ملفات: Dubber.kt
-- **v2201** — Joyboy v2201 — دبلجة مباشرة بجيميناي (فوق v2200)
-  - ملفات: DubLive.kt, DubSet.kt, DubUi.kt, Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
