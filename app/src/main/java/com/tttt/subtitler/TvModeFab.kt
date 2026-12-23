@@ -524,7 +524,8 @@ object TvModeFab {
     private fun onWifi(c: Context): Boolean = try {
         val cm = c.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-        caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+        // (v2214) الموبايل فاتح هوت سبوت: الشبكة النشطة داتا بس التلفزيون واصل على الشبكة المحلية
+        (caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) || Lan.hasLocal()
     } catch (_: Throwable) { true }
 
     @Synchronized private fun startPoll() {

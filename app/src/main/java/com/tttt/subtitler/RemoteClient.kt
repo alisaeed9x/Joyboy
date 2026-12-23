@@ -27,6 +27,35 @@ import java.util.concurrent.TimeUnit
  *  اكتشاف تلقائي (عنوان محفوظ ← بحث UDP ← مسح الشبكة) · اقتران (بكود 5 أرقام يظهر على التلفزيون) ·
  *  اتصال بنبضة كل 4 ثواني وإعادة اتصال تلقائية · أوامر (صوت/تشغيل) · إرسال لينك/نص/مفاتيح المحرك · عرض تحديث (الموبايل بيوزّع الـAPK بتاعه).
  */
+/** (v2214) عناوين الشبكة المحلية بس — من غير داتا الموبايل والـVPN. واجهة الهوت سبوت اسمها ap0/swlan0 مش wlan */
+object Lan {
+    private val LOCAL = listOf("wlan", "eth", "ap", "swlan", "softap", "wl", "rndis", "usb", "bt-pan")
+    private val NEVER = listOf("rmnet", "ccmni", "pdp", "wwan", "tun", "ppp", "v4-", "clat", "rev_rmnet", "r_rmnet", "dummy", "ipsec", "seth", "sit", "lo")
+    private fun scan(): Pair<List<String>, List<String>> {
+        val good = ArrayList<String>(); val other = ArrayList<String>()
+        try {
+            val ifs = NetworkInterface.getNetworkInterfaces()
+            while (ifs != null && ifs.hasMoreElements()) {
+                val ni = ifs.nextElement()
+                val nm = (ni.name ?: "").lowercase()
+                if (NEVER.any { nm.startsWith(it) }) continue
+                val addrs = ni.inetAddresses
+                while (addrs.hasMoreElements()) {
+                    val a = addrs.nextElement()
+                    if (a.isLoopbackAddress || a !is java.net.Inet4Address || !a.isSiteLocalAddress) continue
+                    val ip = a.hostAddress ?: continue
+                    if (LOCAL.any { nm.startsWith(it) }) good.add(ip) else other.add(ip)
+                }
+            }
+        } catch (_: Exception) {}
+        return good to other
+    }
+    fun ips(): List<String> { val (g, o) = scan(); return g + o }
+    fun ip(): String = ips().firstOrNull() ?: ""
+    /** فيه واي فاي أو هوت سبوت شغّال */
+    fun hasLocal(): Boolean = scan().first.isNotEmpty()
+}
+
 object RemoteClient {
     class Tv(val id: String, var name: String, var ip: String, var port: Int, var token: String)
     class Found(val id: String, val name: String, val ip: String, val port: Int, val ver: Long, val needCode: Boolean)
@@ -144,25 +173,7 @@ object RemoteClient {
     }
 
     // ===== عناوين الشبكة =====
-    private fun lanIp(): String {
-        var fallback = ""
-        try {
-            val ifs = NetworkInterface.getNetworkInterfaces()
-            while (ifs.hasMoreElements()) {
-                val ni = ifs.nextElement()
-                val nm = ni.name ?: ""
-                val addrs = ni.inetAddresses
-                while (addrs.hasMoreElements()) {
-                    val a = addrs.nextElement()
-                    if (a.isLoopbackAddress || a !is java.net.Inet4Address || !a.isSiteLocalAddress) continue
-                    val ip = a.hostAddress ?: continue
-                    if (nm.startsWith("wlan") || nm.startsWith("eth")) return ip
-                    if (fallback.isEmpty()) fallback = ip
-                }
-            }
-        } catch (_: Exception) {}
-        return if (fallback.isNotEmpty()) fallback else TypeServer.ip()
-    }
+    private fun lanIp(): String = Lan.ip()
 
     /** عنوان الموبايل اللي التلفزيون يقدر يوصله (نفس الشبكة الفرعية) */
     internal fun ipTowards(tvIp: String): String {
@@ -193,8 +204,9 @@ object RemoteClient {
     fun discover(ms: Long = 4000L): List<Found> {
         val found = ConcurrentHashMap<String, Found>()
         val t0 = System.currentTimeMillis()
-        val myIp = lanIp()
-        val base = myIp.substringBeforeLast('.', "")
+        // (v2214) كل الشبكات المحلية: الواي فاي و/أو الهوت سبوت بتاع الموبايل
+        val myIps = Lan.ips()
+        val bases = myIps.map { it.substringBeforeLast('.', "") }.filter { it.isNotEmpty() }.distinct()
         val udp = Thread {
             var s: DatagramSocket? = null
             try {
@@ -203,7 +215,7 @@ object RemoteClient {
                 val msg = "SUBTV?".toByteArray(Charsets.UTF_8)
                 val targets = ArrayList<InetAddress>()
                 try { targets.add(InetAddress.getByName("255.255.255.255")) } catch (_: Exception) {}
-                if (base.isNotEmpty()) try { targets.add(InetAddress.getByName("$base.255")) } catch (_: Exception) {}
+                for (base in bases) try { targets.add(InetAddress.getByName("$base.255")) } catch (_: Exception) {}
                 val buf = ByteArray(1024)
                 var lastSend = 0L
                 while (System.currentTimeMillis() - t0 < ms) {
@@ -221,11 +233,11 @@ object RemoteClient {
         udp.isDaemon = true; udp.start()
         // لو البث ما لقاش حاجة في 1.2 ثانية: مسح الشبكة /24 (بيشتغل حتى لو الراوتر بيمنع البث)
         while (System.currentTimeMillis() - t0 < 1200 && found.isEmpty()) try { Thread.sleep(100) } catch (_: InterruptedException) {}
-        if (found.isEmpty() && base.isNotEmpty()) {
-            val ex = Executors.newFixedThreadPool(40)
-            for (i in 1..254) {
+        if (found.isEmpty() && bases.isNotEmpty()) {
+            val ex = Executors.newFixedThreadPool(40 * bases.size.coerceAtMost(3))
+            for (i in 1..254) for (base in bases) {
                 val ip = "$base.$i"
-                if (ip == myIp) continue
+                if (ip in myIps) continue
                 ex.execute {
                     if (found.isNotEmpty()) return@execute
                     val (c, t) = call(ip, TvLink.PORT, "/hello", null, "", 450)

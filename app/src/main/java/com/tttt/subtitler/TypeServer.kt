@@ -2,8 +2,6 @@ package com.tttt.subtitler
 
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.net.Inet4Address
-import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
@@ -71,19 +69,7 @@ object TypeServer {
         } catch (_: Exception) {}
     }
 
-    fun ip(): String {
-        try {
-            val ifs = NetworkInterface.getNetworkInterfaces()
-            while (ifs.hasMoreElements()) {
-                val addrs = ifs.nextElement().inetAddresses
-                while (addrs.hasMoreElements()) {
-                    val a = addrs.nextElement()
-                    if (!a.isLoopbackAddress && a is Inet4Address && a.isSiteLocalAddress) return a.hostAddress ?: ""
-                }
-            }
-        } catch (_: Exception) {}
-        return ""
-    }
+    fun ip(): String = Lan.ip()
 
     fun url(): String { val i = ip(); return if (i.isEmpty()) "" else "http://$i:$PORT" }
 }
