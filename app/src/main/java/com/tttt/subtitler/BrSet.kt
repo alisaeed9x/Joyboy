@@ -27,13 +27,13 @@ object BrSet {
             ui.button("⚙ كل إعدادات المتصفح") { openClint(a, null) },
             ui.button("🔒 الخصوصية والمواقع") { openClint(a, "site_settings") },
             ui.button("⬇ إعدادات التنزيل") { openClint(a, "download_settings") },
-            ui.button("🍪 امسح الكوكيز وبيانات المواقع (هتتسجّل خروج من المواقع)") {
+            ui.button("🍪 امسح الكوكيز وبيانات المواقع (هتتسجّل خروج من المواقع)") { sureAsk(a, "هتتسجّل خروج من كل المواقع. تكمّل؟", "امسح") {
                 try {
                     android.webkit.CookieManager.getInstance().apply { removeAllCookies(null); flush() }
                     android.webkit.WebStorage.getInstance().deleteAllData()
                     Notice.show(a, "الكوكيز وبيانات المواقع اتمسحت", 2000L)
                 } catch (t: Throwable) { LogStore.err("BrSet:cookies", t); Notice.show(a, "ما قدرتش أمسح الكوكيز", 2000L) }
-            })
+            } })
         return listOf(ui.noHint(), data)
     }
 }

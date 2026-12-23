@@ -10787,7 +10787,7 @@ open class PlayerActivity : Activity(), Host {
             }
             if (!VoiceClean.busy && !VoiceClean.downloading()) {
                 for (m in VoiceClean.models) if (m.file != VoiceClean.model().file) items.add("⚙ المحرك: " + m.label + " — " + m.note to { VoiceClean.setModel(m.file); say("⚙ المحرك: " + m.label) })
-                if (ready != null) items.add("🗑 امسح كل الصوت المفصول" to { stopVoice(); VoiceClean.deleteAll(this); say("🗑 اتمسح") })
+                if (ready != null) items.add("🗑 امسح كل الصوت المفصول" to { sureAsk(this, "تمسح كل الصوت المفصول؟", "امسح") { stopVoice(); VoiceClean.deleteAll(this); say("🗑 اتمسح") } })
             }
             items.add("🎤 كاريوكي — الموسيقى من غير صوت (أو الصوت بس)" to { karaokeMenu() })
             if (RcCapture.active) { rcPmList("🎙 فصل صوت الكلام", items); return }   // (v1051) على الموبايل
@@ -10813,7 +10813,7 @@ open class PlayerActivity : Activity(), Host {
                     items.add("🎤 شغّل الكاريوكي (الموسيقى بس)" to { startKara(inst) })
                     val voc = KaraokeTool.vocFile(this, u)
                     if (voc.isFile && voc.length() > 1000) items.add("🗣 شغّل الصوت بس (من غير موسيقى)" to { startKara(voc) })
-                    items.add("🗑 امسح نسخ الكاريوكي" to { stopVoice(); KaraokeTool.deleteAll(this); say("🗑 اتمسحت") })
+                    items.add("🗑 امسح نسخ الكاريوكي" to { sureAsk(this, "تمسح كل نسخ الكاريوكي؟", "امسح") { stopVoice(); KaraokeTool.deleteAll(this); say("🗑 اتمسحت") } })
                 }
                 else -> items.add("🎤 ابدأ فصل الكاريوكي" to { startKaraJob(u) })
             }

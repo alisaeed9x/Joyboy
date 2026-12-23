@@ -346,3 +346,8 @@ object RcCapture {
     class Item(val title: String, val labels: List<String>, val cb: android.content.DialogInterface.OnClickListener?)
     val noopDi = object : android.content.DialogInterface { override fun cancel() {}; override fun dismiss() {} }
 }
+
+/** (v2213) سؤال تأكيد واحد قبل أي مسح أو إلغاء جماعي */
+fun sureAsk(ctx: android.content.Context, msg: String, yes: String, go: () -> Unit) {
+    GAlert(ctx).setTitle("تأكيد").setMessage(msg).setPositiveButton(yes) { _, _ -> go() }.setNegativeButton("إلغاء", null).show()
+}
