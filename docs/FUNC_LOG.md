@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2204
+- `Dubber.kt` — عدّل: start, stop
+- `EngGemEngine.kt` — عدّل: run
+- `ModelReport.kt` — أضاف: dub, other, report, translation, use
+- `SimpleEngine.kt` — عدّل: run
+- `ToolBox.kt` — أضاف: halfiltOn | عدّل: preAsr, tagSpeakers
+
 ## v2202
 - `Dubber.kt` — عدّل: buildSegments
 

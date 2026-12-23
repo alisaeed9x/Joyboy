@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2204** — Joyboy v2204 — اللوج بيقولك أنهي موديل شغّال (فوق v2203)
+  - ملفات: Dubber.kt, EngGemEngine.kt, ModelReport.kt, SimpleEngine.kt, ToolBox.kt
 - **v2203** — Joyboy v2203 — من غير إشعار «اكتمل التنزيل» للتحديث (فوق v2202)
   - ملفات: DownloadNotificationHelper.kt
 - **v2202** — Joyboy v2202 — التحديثات المتأخرة وصلت (فوق v2201)
@@ -19,8 +21,6 @@
   - ملفات: Dubber.kt
 - **v2195** — Joyboy v2195 — الجمل المتداخلة في الدبلجة تتقال مع بعض (فوق v2194)
   - ملفات: DubEngines.kt, DubTts.kt, Dubber.kt
-- **v2194** — Joyboy v2194 — إصلاحات الدبلجة ومشاعر ونوع من الصوت (فوق v2193)
-  - ملفات: DubDiar.kt, DubSep.kt, DubTrans.kt, DubUi.kt, Dubber.kt, KaraokeTool.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

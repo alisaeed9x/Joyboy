@@ -14,3 +14,18 @@
 <details><summary>التفاصيل التقنية</summary>
 ModelReport.kt (جديد) · SimpleEngine / EngGemEngine / Dubber (ربط) · ToolBox (halfiltOn + سطور الفشل).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2204.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemEngine.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/ModelReport.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/SimpleEngine.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ToolBox.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2203-run647` (للرجوع: Actions ← Rollback)
