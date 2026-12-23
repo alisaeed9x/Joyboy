@@ -781,8 +781,14 @@ class Dubber(
         if (sepOk) {
             val bed = ensureBed(pos)
             if (bed != null) {
-                try { val b = DubSet.bgVol() / 100f; bed.setVolume(b, b); applyRate(bed, 1f, 1f) } catch (_: Throwable) {}
-                try { p.volume = 0f } catch (_: Throwable) {}
+                // (v2194) الأصل بيتكتم وقت الجمل المدبلجة بس — الأغاني والجمل اللي لسه ما جهزتش بتتسمع
+                val need = speaking || segs.any { it.status == DubSegStatus.READY && pos >= it.startMs - 150L && pos <= it.endMs }
+                try { val b = if (need) DubSet.bgVol() / 100f else 0f; bed.setVolume(b, b); applyRate(bed, 1f, 1f) } catch (_: Throwable) {}
+                if (need) {
+                    if (volSaved < 0f) volSaved = try { p.volume } catch (_: Throwable) { 1f }
+                    volNow = 0f
+                    try { p.volume = 0f } catch (_: Throwable) {}
+                } else restoreVolume(p)
             }
             else { if (speaking) duck(p) else restoreVolume(p) }
         } else if (speaking) duck(p) else restoreVolume(p)
