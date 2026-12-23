@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2199
+- `DubEngines.kt` — أضاف: isSt | عدّل: synth
+- `DubSet.kt` — عدّل: setTts, ttsName, voiceName
+- `DubUi.kt` — عدّل: isReady, open
+- `Dubber.kt` — عدّل: pickEngines
+
 ## v2198
 - `Dubber.kt` — أضاف: fallbackKey, inheritVoice | عدّل: loadSpeakers, resolveSpeaker, start | حذف: speakerKey
 
