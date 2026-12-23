@@ -137,3 +137,5 @@ model.json | NOT_VIDEO | ملف موديل Tiny-Voca — إعدادات/رموز
 config.json | NOT_VIDEO | ملف موديل Tiny-Voca — إعدادات، مفيهوش أثر فيديو
 onnx/model.json | NOT_VIDEO | مسار داخل رابط تنزيل موديل Tiny-Voca (Hugging Face) — مفيهوش أثر فيديو
 diar.json | WIPED | v2172 توقيتات المتكلمين + عيّنات أصواتهم في filesDir/dub — DubDiar.wipeSince من JoyApp.onPanic
+general_log.txt | NOT_VIDEO | اللوج العام — بيفضل بعد الأحمر بطلب علي (v2205)، الروابط وأسماء الملفات بتتشال قبل الكتابة (LogStore.scrub)
+00_log_general.txt | NOT_VIDEO | نسخة اللوج العام في التصدير

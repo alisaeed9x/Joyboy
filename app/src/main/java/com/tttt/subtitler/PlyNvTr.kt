@@ -129,7 +129,7 @@ object NvTrImpl : NvTrApi {
     }
 
     override fun log(act: Activity) {
-        val f = File(act.applicationContext.filesDir, "session_log.txt")
+        val f = File(act.applicationContext.filesDir, "general_log.txt")
         val txt = try { if (f.exists()) f.readText(Charsets.UTF_8).let { if (it.length > 12000) it.takeLast(12000) else it } else "" } catch (_: Throwable) { "" }
         val tv = TextView(act).apply {
             text = trace.text() + "\n\n──── اللوج العام ────\n" + txt.ifBlank { "اللوج فاضي" }
