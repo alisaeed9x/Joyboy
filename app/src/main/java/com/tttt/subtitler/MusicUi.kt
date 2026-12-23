@@ -367,6 +367,18 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val tv = ui.text(msg, 14f, th.text).apply { setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(12)) }
         d = ui.sheet(act, "تأكيد", listOf<View>(tv, ui.button(ok, true) { d?.dismiss(); go() }, ui.button("إلغاء") { d?.dismiss() })); d.show()
     }
+    private fun addToPlaylist(t: Track) {
+        val pls = loadPls()
+        var d: android.app.Dialog? = null
+        fun put(pl: Pl) {
+            if (t.id !in pl.ids) pl.ids.add(t.id)
+            savePls(pls); d?.dismiss(); quiet("✓ اتضافت لـ «" + pl.name + "»", 1800L)
+        }
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        for (pl in pls) col.addView(ui.button((if (t.id in pl.ids) "✓ " else "🎶 ") + pl.name) { put(pl) })
+        col.addView(ui.button("➕ قائمة جديدة", true) { plNamePrompt("🎶 قائمة جديدة", "") { n -> val pl = Pl(n, ArrayList()); pls.add(pl); put(pl) } })
+        d = ui.sheet(act, "➕ ضيف لقايمة", listOf<View>(ScrollView(act).apply { addView(col) })); d.show()
+    }
     private fun playlistsDialog() {
         val pls = loadPls()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
@@ -406,13 +418,30 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9))
                 background = ui.box(if (on) Glass.alpha(th.primary, 0x44) else 0x14808080, if (on) BLUE else th.border, 12)
                 setOnClickListener { MusicEngine.play(act, q, i); dlg?.dismiss() }
+                setOnLongClickListener { dlg?.dismiss(); queueItemMenu(i, nm.first); true }
             }
             row.addView(ui.text((if (on) "▶ " else "") + nm.first, 14.5f, th.text, on).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
             if (nm.second.isNotBlank()) row.addView(ui.text(nm.second, 12f, th.muted).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END })
             col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
         }
+        col.addView(ui.text("ضغطة مطوّلة على أغنية: ترتيب أو شيل", 11.5f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, 0) })
         if (to < q.size) col.addView(ui.text("… و " + (q.size - to) + " أغنية كمان", 12f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, 0) })
         dlg = ui.sheet(act, "📃 التالي في القايمة", listOf<View>(col)); dlg.show()
+    }
+    private fun queueItemMenu(i: Int, title: String) {
+        var d: android.app.Dialog? = null
+        val cur = MusicEngine.idx
+        val rows = ArrayList<View>()
+        fun add(label: String, to: Int) { rows.add(ui.button(label) { d?.dismiss(); MusicEngine.editQueue(i, to); queueDialog() }) }
+        if (i > 0) add("⬆ لفوق", i - 1)
+        if (i < MusicEngine.queue.size - 1) add("⬇ لتحت", i + 1)
+        if (i != cur) {
+            val next = if (i < cur) cur else cur + 1
+            if (next != i && next < MusicEngine.queue.size) add("⏭ خليها اللي بعد الحالية", next)
+            add("✕ شيلها من القايمة", -1)
+        }
+        if (rows.isEmpty()) { queueDialog(); return }
+        d = ui.sheet(act, title, rows); d.show()
     }
     /** (v200) سحب لتحت من الشريط العلوي = قفل المشغّل الكامل */
     private fun attachSwipeDown(handle: View) {
@@ -1108,6 +1137,16 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         head("🎵 الأغنية")
         YtAudio.itemOf(MusicEngine.current)?.let { yi -> item("⬇ تحميل الصوت (من يوتيوب)") { onYtDownload?.invoke(yi) } }
+        MusicEngine.current?.let { t ->
+            if (!YtAudio.isRemote(t.uri)) {
+                val v = MusicScan.items?.firstOrNull { it.uri == t.uri }
+                item("➕ ضيف لقايمة تشغيل") { addToPlaylist(t) }
+                if (v != null) {
+                    item("📤 مشاركة") { lib.onShare?.invoke(v) }
+                    item("🗑 حذف من الجهاز") { lib.onDelete?.invoke(v) }
+                }
+            }
+        }
         dlg = ui.sheet(act, "⋮ المزيد", listOf<View>(col)); dlg.show()
     }
     private val repeatNames = arrayOf("➡️ تشغيل بالترتيب (من غير تكرار)", "🔁 تكرار الكل", "🔂 تكرار الأغنية دي")
