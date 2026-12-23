@@ -22,7 +22,7 @@ object ClintExit {
         val app = context.applicationContext
         PrivacyGuard.markExitClearPending(app)
         DownloadLifecycle.suspendAll(app)
-        WorkManager.getInstance(app).cancelAllWork()
+        com.jhaiian.clint.util.ClintWork.get(app).cancelAllWork()
         app.getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
         Handler(Looper.getMainLooper()).postDelayed({ terminate(app) }, KILL_DELAY_MS)
     }

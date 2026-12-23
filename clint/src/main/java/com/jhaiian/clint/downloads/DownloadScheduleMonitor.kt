@@ -53,7 +53,7 @@ internal object DownloadScheduleMonitor {
     }
 
     fun scheduleNextCheck(context: Context) {
-        val workManager = WorkManager.getInstance(context)
+        val workManager = com.jhaiian.clint.util.ClintWork.get(context)
         if (!isEnabled(context)) {
             workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
             return
