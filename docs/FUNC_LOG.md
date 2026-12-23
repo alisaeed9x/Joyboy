@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2212
+- `JoyApp.kt` — عدّل: onCreate
+- `LibraryUi.kt` — عدّل: selMenu
+- `Lyrics.kt` — عدّل: fetch
+- `MusicService.kt` — أضاف: editQueue, restoreQueue, saveQueue, wipeQueue | عدّل: changed, play, resume, run, seekTo, stopAll
+- `MusicUi.kt` — أضاف: addFrom, addRow, addToPlaylist, confirmDo, put, queueItemMenu | عدّل: add, moreSheet, plPickTracks, playlistsDialog, queueDialog, rebuild
+
 ## v2211
 - `LibraryUi.kt` — أضاف: copyNames, queueSong | عدّل: applySelBar, folderMenu, selMenu, videoMenu
 - `MediaOps.kt` — أضاف: shareType | عدّل: share, shareMany

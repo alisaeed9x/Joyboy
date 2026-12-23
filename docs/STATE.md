@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2212** — Joyboy v2212 — قايمة الأغاني بقت بتفضل، وأفعال أكتر ومشاركة متعددة (فوق v2211)
+  - ملفات: JoyApp.kt, LibraryUi.kt, Lyrics.kt, MusicService.kt, MusicUi.kt, DownloadItemSheet.kt, DownloadsActivity.kt, DownloadsScreen.kt
 - **v2211** — Joyboy v2211 — التنقل بين الفيديوهات والأغاني، والتحديد المتعدد (فوق v2210)
   - ملفات: LibraryUi.kt, MediaOps.kt, MusicService.kt, Player.kt, ClintWebViewClient.kt
 - **v2210** — Joyboy v2210 — صوت ونوع أثبت في الدبلجة، وجمل ياباني من غير تقطيع (فوق v2209)
@@ -19,8 +21,6 @@
   - ملفات: Dubber.kt, EngGemEngine.kt, ModelReport.kt, SimpleEngine.kt, ToolBox.kt
 - **v2203** — Joyboy v2203 — من غير إشعار «اكتمل التنزيل» للتحديث (فوق v2202)
   - ملفات: DownloadNotificationHelper.kt
-- **v2202** — Joyboy v2202 — التحديثات المتأخرة وصلت (فوق v2201)
-  - ملفات: Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

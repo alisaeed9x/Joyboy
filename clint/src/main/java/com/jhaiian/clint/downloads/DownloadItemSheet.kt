@@ -255,12 +255,14 @@ internal fun DownloadsSelectionSheet(
     onCopyName: () -> Unit,
     onCopyPath: () -> Unit,
     onDelete: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onShare: () -> Unit = {}
 ) {
     val colors = LocalClintColors.current
     val sheetState = rememberClintSheetState()
     fun dismissThen(action: () -> Unit): () -> Unit = { onDismiss(); action() }
     val actions = listOf(
+        SheetAction(stringResource(R.string.download_menu_share), Icons.Filled.Share, dismissThen(onShare)),
         SheetAction(stringResource(R.string.downloads_sheet_redownload), Icons.Filled.Refresh, dismissThen(onRedownload)),
         SheetAction(stringResource(R.string.downloads_sheet_copy_link), Icons.Filled.Link, dismissThen(onCopyLink)),
         SheetAction(stringResource(R.string.downloads_sheet_copy_name), Icons.Filled.ContentCopy, dismissThen(onCopyName)),

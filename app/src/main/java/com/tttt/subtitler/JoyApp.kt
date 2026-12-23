@@ -75,6 +75,7 @@ class JoyApp : Application() {
             h.panicQuick = { try { PlayerHub.panicClose() } catch (_: Throwable) {} }   // (v2183)
             h.onPanic = { a ->   // (v1954) 🚨 الطوارئ: اقفل المشغّل + امسح آخر الفيديوهات والصفحات (سجل البحث بيتمسح من جهة المتصفح)
                 try { PlayerHub.panicClose() } catch (_: Throwable) {}
+                try { MusicEngine.wipeQueue() } catch (_: Throwable) {}   // (v2212) قايمة الأغاني المحفوظة (ممكن فيها صوت فيديو)
                 val app = a.applicationContext
                 val since = h.sessionStartMs   // (v2072) الجلسة دي بس: من ساعة ما دخلت البرنامج
                 Thread {
