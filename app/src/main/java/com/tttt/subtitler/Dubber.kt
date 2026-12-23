@@ -646,6 +646,12 @@ class Dubber(
         voice.pitchRange *= md[2]
         val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + "-f3" + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
+        // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. Supertonic وFastPitch بيعلّوا/يوطّوا مع الإحساس وقت التشغيل
+        s.playPitch = when (engine) {
+            is MmsTts -> (if (sp.voiceIndex % 2 == 0) 1.22f else 1f - 0.03f * (sp.voiceIndex / 2)) * (1f + md[1])
+            is SupertonicTts, is FastPitchTts -> 1f + md[1]
+            else -> 1f
+        }
         if (f.isFile && f.length() > 1024L) {
             val (rate, _c, ms) = DubWav.info(f)
             if (ms > 0) {
@@ -657,7 +663,6 @@ class Dubber(
         val cloud = engine as? GeminiTts
         if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
         s.playSpeed = 1f
-        s.playPitch = if (engine is MmsTts) ((if (sp.voiceIndex % 2 == 0) 1.22f else 1f - 0.03f * (sp.voiceIndex / 2)) * (1f + md[1])) else 1f
         val say = if (cloud != null) s.spoken else speakable(s.spoken)
         var asset = try { engine.synth(say, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
         if (asset == null) {
