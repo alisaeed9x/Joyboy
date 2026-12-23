@@ -619,6 +619,8 @@ object LyricsEngine {
         }
         if (b == null) {
             if (!x.answered) { onDone(null, "مفيش اتصال بالمصدر (" + x.lastErr.take(60) + ") — جرّب تاني"); return }
+            // فيه مصدر ما ردّش (نت قطع/مهلة): ما نحفظش «ما لقيتش»
+            if (x.lastErr.isNotBlank()) { onDone(null, "في مصدر ما ردّش — جرّب تاني لما النت يثبت"); return }
             save(app, t, M_FULL, LyricsResult(name, by, emptyList(), true, 1, 1, emptySet(), "", emptyList(), true, "lrclib"))
             val tail = if (aiMsg.isNotBlank()) " · ${EngineRegistry.nm}: $aiMsg" else ""
             onDone(null, (if (retry) "ما لقيتش نتيجة تانية — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي" else "ما لقيتش الأغنية دي (LRCLIB + Musixmatch + YouTube Music + مصدر احتياطي) — جرّب 🎼 نسخ بديلة أو ✍ كلمات يدوي") + tail)
