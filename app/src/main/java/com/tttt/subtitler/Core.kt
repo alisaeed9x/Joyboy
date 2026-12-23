@@ -727,4 +727,18 @@ object Subs {
         return if (res.size <= 1) listOf(s) else res
     }
     fun readabilityAll(l: List<Sub>): List<Sub> = l.flatMap { readability(it) }
+
+    private val CJK = Regex("[\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF]")
+    /** (v2210) نسخ محفوظة قديمة اتقطّعت فيها الجملة حتت والأصل الياباني/الصيني/الكوري متكرر على كل حتة — بتتلزق تاني */
+    fun rejoinSplit(l: List<Sub>): List<Sub> {
+        val out = ArrayList<Sub>()
+        for (s in l) {
+            val p = out.lastOrNull()
+            if (p != null && !s.isSound && !s.isSong && p.original == s.original && CJK.containsMatchIn(s.original) &&
+                p.chunk == s.chunk && p.speakerTag == s.speakerTag && Math.abs(s.start - p.end) <= 0.05 && s.end - p.start <= 20.0) {
+                out[out.size - 1] = p.copy(end = s.end, translated = (p.translated + " " + s.translated).trim())
+            } else out.add(s)
+        }
+        return out
+    }
 }

@@ -874,7 +874,7 @@ class Engine(
     fun load(): Double {
         val s = store?.load() ?: return 0.0
         synchronized(lock) {
-            subs = Subs.unifyOverlaps(Subs.dedup((if (s.chunkSec == conf.chunkSec) s.subs else s.subs.map { it.copy(chunk = -1) }).map { Subs.collapseSelfRepeat(it) }))
+            subs = Subs.unifyOverlaps(Subs.dedup((if (s.chunkSec == conf.chunkSec) s.subs else s.subs.map { it.copy(chunk = -1) }).let { Subs.rejoinSplit(it) }.map { Subs.collapseSelfRepeat(it) }))
             if (s.subs.isNotEmpty()) { for (r in s.done) done.add(r[0], r[1]) }
             else if (s.done.isNotEmpty()) host.log("♻ التقدم المحفوظ فيه دقايق «مخلّصة» من غير ولا جملة — هتتعاد الترجمة من الأول (v263)")
             if (s.subs.isNotEmpty()) for (r in s.failed) failed[Math.round(r[0] / ch).toInt()] = MAX_FAILS   // (v1447) مفيش جمل محفوظة ← الفشل القديم مبيترجعش
@@ -1411,6 +1411,7 @@ class Engine(
         val canSplit = fastStep && !GemPlug.overload.busy() && rampStep == 0 && w.durSec >= 16.0 && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
+        tuning.deepListen = easternSrc()   // (v2210)
         val tx = transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
         while (running && tries++ < maxTries) {
             if (claimed.contains(i)) return   // نسخة تانية من الباتش ده خلصت وطُبّقت قبلنا
@@ -3322,7 +3323,7 @@ class Engine(
         if (isClosed && !force) return   // خيط متأخر من إنجن اتقفل: ممنوع يكتب
         val saved = synchronized(lock) {
             val fr = failed.filter { it.value >= MAX_FAILS }.keys.sorted().map { doubleArrayOf(cStart(it), cStart(it + 1)) }
-            Saved(conf.chunkSec, srcLang, detDone, Subs.readabilityAll(subs), done.list(), fr, chars.toList(), gloss.toList(), synchronized(tplCache) { HashMap(tplCache) }, host.position(), autoCharsAttempts, HashMap(bounds), gapTried.list().filter { !gapFailed.covers(it[0], it[1]) }, imported)   // (v1527) الفاشل ما يتحفظش كـ«اتجرّب»   // (v469) A9: محسّن قراءة (≤42 حرف/سطر) على نسخة الحفظ بس — حالة الذاكرة ما بتتغيّرش
+            Saved(conf.chunkSec, srcLang, detDone, subs.toList(), done.list(), fr, chars.toList(), gloss.toList(), synchronized(tplCache) { HashMap(tplCache) }, host.position(), autoCharsAttempts, HashMap(bounds), gapTried.list().filter { !gapFailed.covers(it[0], it[1]) }, imported)   // (v1527) الفاشل ما يتحفظش كـ«اتجرّب»   // (v469) A9: محسّن قراءة (≤42 حرف/سطر) على نسخة الحفظ بس — حالة الذاكرة ما بتتغيّرش
         }
         try { st.save(saved) } catch (e: Exception) { warnUser("save", "⚠ مقدرتش أحفظ تقدّم الترجمة — راجع مساحة التخزين، ممكن تضيع لو التطبيق اتقفل"); host.log("⚠ تعذر حفظ التقدم: " + (e.message ?: "").take(80)) }
     }

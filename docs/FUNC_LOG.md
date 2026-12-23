@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2210
+- `Core.kt` — أضاف: rejoinSplit
+- `DubDiar.kt` — تعديل بره الدوال
+- `Dubber.kt` — عدّل: fallbackKey, loadSpeakers, resolveSpeaker, runPipeline, setVoice, splitSpeaker
+- `EngGemApi.kt` — عدّل: generateInner, generateStream, thinkCfg
+- `EngGemEngine.kt` — عدّل: doPersist, load, send
+
 ## v2209
 - `DubDiar.kt` — أضاف: want | عدّل: run
 - `DubTts.kt` — عدّل: synth

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2210** — Joyboy v2210 — صوت ونوع أثبت في الدبلجة، وجمل ياباني من غير تقطيع (فوق v2209)
+  - ملفات: Core.kt, DubDiar.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
 - **v2209** — Joyboy v2209 — ثبات أصوات جيميناي في الدبلجة (فوق v2208)
   - ملفات: DubDiar.kt, DubTts.kt, DubUi.kt, Dubber.kt
 - **v2208** — Joyboy v2208 — أصوات «ممم» بصوت الأصل، وشيل Supertonic وMMS (فوق v2207)
@@ -19,8 +21,6 @@
   - ملفات: Dubber.kt
 - **v2201** — Joyboy v2201 — دبلجة مباشرة بجيميناي (فوق v2200)
   - ملفات: DubLive.kt, DubSet.kt, DubUi.kt, Dubber.kt
-- **v2200** — Joyboy v2200 — لهجة الدبلجة (فوق v2199)
-  - ملفات: DubTrans.kt, DubUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -394,15 +394,13 @@ class Dubber(
         }
         val sid = seg.speakerId ?: "main"
         val heardG = if (real) di!!.genderOf(sid) else ""
-        if (heardG.isNotEmpty()) genderMap[sid] = heardG   // (v2194) الصوت نفسه أصدق من تخمين الترجمة
-        else if (hint.isNotEmpty()) {
-            if (real) {
-                // النوع بأغلبية جمل المتكلم
-                val v = genderVotes.getOrPut(sid) { IntArray(2) }
-                v[if (hint == "f") 0 else 1]++
-                genderMap[sid] = if (v[0] > v[1]) "f" else "m"
-            } else genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
-        }
+        if (real) {
+            // (v2210) أغلبية اللي المترجم سمعه هي الأساس. طبقة الصوت لوحدها كانت بتقلب الراجل اللي صوته عالي ست، فبقت للتعادل بس
+            val v = genderVotes.getOrPut(sid) { IntArray(2) }
+            if (hint.isNotEmpty()) v[if (hint == "f") 0 else 1]++
+            val g2 = if (v[0] > v[1]) "f" else if (v[1] > v[0]) "m" else heardG
+            if (g2.isNotEmpty()) genderMap[sid] = g2
+        } else if (hint.isNotEmpty()) genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
         resolved.add(seg.id)
     }
 
@@ -436,8 +434,11 @@ class Dubber(
     /** (v2198) من غير تحديد متكلمين: الاسم لو معروف، وإلا صوت ثابت للراجل وصوت للست.
      *  أرقام وسوم الترجمة (1، 2، A…) بتتغيّر من باتش للتاني فكانت بتدّي نفس الشخص كذا صوت. */
     private fun fallbackKey(s: Sub, g: String): String {
-        val name = s.voice.ifBlank { s.speakerName }.trim()
+        // (v2210) الاسم أولًا. أكواد البصمة: V# ثابتة بس بيتضاف لها النوع، و new# بتتغيّر كل دفعة فمابتتحسبش شخصية
+        val name = s.speakerName.trim()
         if (name.isNotBlank()) return name.take(40)
+        val code = s.voice.trim()
+        if (code.isNotBlank() && !code.startsWith("new", true)) return genderKey(code.take(40), g)
         val tag = s.speakerTag.trim().lowercase()
         val base = when {
             tag in DEVICE_TAGS -> tag
@@ -474,8 +475,14 @@ class Dubber(
             for (s in list) {
                 val id = s.speakerId ?: "main"
                 val prev = speakers[id]
-                if (prev != null && prev.voiceIndex in 0..7) continue
                 val g = genderOf(id)
+                if (prev != null && prev.voiceIndex in 0..7) {
+                    // (v2210) الصوت اتحدد قبل ما النوع يبان (أو طلع غلط): يتصلّح، إلا لو المستخدم اختاره بإيده
+                    if (g.isEmpty() || !id.startsWith("dia") || prev.genderHint == "manual" || (prev.voiceIndex % 2 == 0) == (g == "f")) continue
+                    val v = genderVotes[id]
+                    if (prev.genderHint != null && (v == null || kotlin.math.abs(v[0] - v[1]) < 2)) continue
+                    for (x in list) if (x.speakerId == id) reset(x)
+                }
                 if (used.size >= 8 && !manySaid) {
                     manySaid = true
                     LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من ٨ — الأصوات هتتكرر")
@@ -534,6 +541,7 @@ class Dubber(
         var streak = 0
         var saidDone = false
         var waitedFrom = System.currentTimeMillis()
+        var limitWaits = 0
         while (on && my == epoch) {
             try {
                 if (DubSet.tts() != wantId) { switchVoice(); saidDone = false; streak = 0 }
@@ -582,7 +590,15 @@ class Dubber(
                     if (kotlin.math.abs(curPos - pos) > 20000L) break   // المستخدم نط: نرتّب من جديد
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
-                    if (s.status == DubSegStatus.READY) made++
+                    // (v2210) حد جيميناي (429) مؤقت: نستنى ونعيد بنفس الصوت بدل ما نقلب لصوت تاني
+                    if (s.status == DubSegStatus.FAILED && tts is GeminiTts && limitWaits < 10 && (tts?.lastError ?: "").let { it.isEmpty() || it.contains("429") }) {
+                        limitWaits++
+                        s.status = DubSegStatus.PENDING; failCount--
+                        LogStore.add("🎙 دبلجة: حد صوت جيميناي — مستني ٢٠ث من غير تغيير الصوت")
+                        Thread.sleep(20_000L)
+                        break
+                    }
+                    if (s.status == DubSegStatus.READY) { made++; limitWaits = 0 }
                     if (s.status == DubSegStatus.READY || s.status == DubSegStatus.SKIPPED) streak = 0 else streak++
                     if (streak >= 3 && tts !is AndroidTts) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
@@ -975,7 +991,7 @@ class Dubber(
         val used = HashSet<Int>()
         for ((_, sp) in speakers) if (sp.voiceIndex in 0..7) used.add(sp.voiceIndex)
         val pick = assignVoice(used, false)
-        speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, rate = 1f)
+        speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = "manual", rate = 1f)
         val moved = ArrayList<DubSeg>()
         for (s in segs) if (segIds.contains(s.id)) { s.speakerId = id; forget(s.id); s.generatedAudioId = null; s.audioDurMs = 0L; s.status = DubSegStatus.PENDING; moved.add(s) }
         diar?.override(moved.map { it.id }, id)
@@ -1087,6 +1103,7 @@ class Dubber(
         val sp = synchronized(lock) { speakers[speakerId] } ?: return
         sp.voiceIndex = voiceIndex.coerceIn(0, 7)
         sp.voiceId = DubArabic.VOICES.getOrNull(sp.voiceIndex)?.first
+        sp.genderHint = "manual"
         saveSpeakersNow()
         LogStore.add("🎙 دبلجة: صوت «" + speakerId + "» ← " + sp.voiceIndex + " (" + (sp.voiceId ?: "") + ")")
         if (!on) return
