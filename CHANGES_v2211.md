@@ -18,3 +18,18 @@
 <details><summary>التفاصيل التقنية</summary>
 Player: v469AutoNext, endButtons, stepOrSeek. MusicEngine.enqueue وresumeOnFocus. LibraryUi: selMenu/applySelBar. MediaOps.shareType. ClintWebViewClient.onRenderProcessGone.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2211.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LibraryUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MediaOps.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/browser/webview/ClintWebViewClient.kt
+➕ أضاف:  docs/AUDIT_logic.md
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2210-run654` (للرجوع: Actions ← Rollback)
