@@ -71,6 +71,7 @@ object PanicVault {
         // (v2184) السجلات دي ليها وقت: امسح الجلسة دي بس
         try { YtHistory.clearSince(ctx, since) } catch (_: Throwable) {}
         try { ClipHistory.clearSince(ctx, since) } catch (_: Throwable) {}
+        YtTitles.clear()
         for (n in SWEEP) for (d in listOf(ctx.filesDir, ctx.cacheDir)) { try { File(d, n).delete() } catch (_: Throwable) {} }
     }
 

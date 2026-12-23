@@ -125,6 +125,20 @@ object YtAccount {
     }
 
 
+    /** (v2187) أسامي فيديوهات القناة بلغة التطبيق (parse بيسجّلها في YtTitles). بيرجّع توكن الصفحة الجاية */
+    fun channelTitles(channelId: String, live: Boolean, token: String?): String? {
+        val b = JSONObject().put("context", ctx())
+        if (token != null) b.put("continuation", token)
+        else b.put("browseId", channelId).put("params", if (live) "EgdzdHJlYW1z8gYECgJ6AA==" else "EgZ2aWRlb3PyBgQKAjoA")
+        return parse(postLite("browse", b)).next
+    }
+
+    /** (v2187) اسم فيديو واحد بلغة التطبيق (للسجل القديم) */
+    fun localTitle(videoId: String) {
+        val j = postLite("next", JSONObject().put("context", ctx()).put("videoId", videoId))
+        walk(j) { k, o -> if (k == "videoPrimaryInfoRenderer") YtTitles.remember(videoId, txt(o.optJSONObject("title"))) }
+    }
+
     /** (v471) فيديوهات مقترحة لفيديو من ردّ next الخفيف (بدل StreamInfo الكامل) */
     fun relatedLite(videoId: String): List<NpItem> {
         val j = postLite("next", JSONObject().put("context", ctx()).put("videoId", videoId))
@@ -398,7 +412,7 @@ object YtAccount {
         return if (id.startsWith("UC")) "https://www.youtube.com/channel/$id" else ""
     }
     private fun vid(id: String, title: String, ch: String, chUrl: String, dur: Long, age: String) =
-        NpItem(id, title, ch, chUrl, "https://i.ytimg.com/vi/$id/mqdefault.jpg", dur, -1L, age, 0, YtNp.watchUrl(id))
+        NpItem(id.also { YtTitles.remember(it, title) }, title, ch, chUrl, "https://i.ytimg.com/vi/$id/mqdefault.jpg", dur, -1L, age, 0, YtNp.watchUrl(id))
 
     /** (v863) معرّفات الشورتس اللي اتشافت في آخر تحليل (الفيد الرسمي بيطلّعها كفيديو عادي لو مدتها فوق 60 ثانية) */
     val shorts: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet<String>())

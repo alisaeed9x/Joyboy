@@ -51,7 +51,10 @@ object YtHistory {
         } catch (e: Exception) { LogStore.err("YtHistory", e) }
     }
 
-    fun load(ctx: Context): List<YtItem> = synchronized(lock) { read(ctx).sortedByDescending { it.ts } }
+    fun load(ctx: Context): List<YtItem> = synchronized(lock) { read(ctx).sortedByDescending { it.ts } }.let { l ->
+        YtTitles.resolve(l.take(30).map { it.id })
+        l.map { YtItem(it.id, YtTitles.of(it.id, it.title), it.ts, it.chan, it.audio) }
+    }
 
     /** نفس الفيديو بيطلع فوق، وبيحتفظ باسمه/قناته القديمة لو الجديدة فاضية. (v407) بيحترم مفتاح «حفظ سجل المشاهدة» */
     fun add(ctx: Context, id: String, title: String, chan: String = "", audio: Boolean = false) {
@@ -60,7 +63,7 @@ object YtHistory {
         io.execute { synchronized(lock) {
             val l = read(ctx)
             val old = l.firstOrNull { it.id == id }
-            val t = title.trim().ifEmpty { old?.title ?: "" }
+            val t = YtTitles.of(id, title.trim().ifEmpty { old?.title ?: "" })
             val c = chan.trim().ifEmpty { old?.chan ?: "" }
             write(ctx, listOf(YtItem(id, t, System.currentTimeMillis(), c, audio)) + l.filter { it.id != id })
         } }

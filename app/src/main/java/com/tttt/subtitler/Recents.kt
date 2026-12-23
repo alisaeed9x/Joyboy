@@ -87,7 +87,17 @@ object Recents {
         return out
     }
     /** (v1868) قراءة السجل منظّف من التكرار — للعرض (رف آخر المشغّلة · صفحة آخر المشغّل) */
-    fun loadAll(ctx: android.content.Context, keepProtected: Boolean = false): List<Recent> = dedupe(load(ctx) ?: emptyList()).let { l -> if (keepProtected) l else l.filter { !Protected.hide(it) } }   // (v2118) المحمي متخبّي · (v2121) keepProtected = الشاشات اللي بتعرضه مطموس (ProtBlur)
+    fun loadAll(ctx: android.content.Context, keepProtected: Boolean = false): List<Recent> = dedupe(load(ctx) ?: emptyList()).let { l -> if (keepProtected) l else l.filter { !Protected.hide(it) } }
+        .let { l -> localized(l) }   // (v2118) المحمي متخبّي · (v2121) keepProtected = الشاشات اللي بتعرضه مطموس (ProtBlur)
+
+    /** (v2187) أسامي يوتيوب بلغة التطبيق (للعرض بس، بعد فلتر المحمي) */
+    private fun localized(l: List<Recent>): List<Recent> {
+        YtTitles.resolve(l.take(30).mapNotNull { ytIdOf(it) })
+        return l.map { r ->
+            val t = ytIdOf(r)?.let { YtTitles.of(it, r.title) } ?: r.title
+            if (t == r.title) r else Recent(r.id, t, r.url, r.uri, r.posSec, r.durSec, r.subs, r.coverSec, r.ts)
+        }
+    }
 
     val ioLock = Any()   // (v664) عام: المشغّل بيكتب recent.json بنفس القفل عشان مايحصلش تداخل مع حفظ الخلفية
     /** تحديث تقدم فيديو من الخلفية: بيحافظ على مكان الوقوف القديم ومابيخبّيش باقي الفيديوهات (حد أقصى 300) */
