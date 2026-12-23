@@ -89,6 +89,7 @@ class Dubber(
     private val voices = ArrayList<Voice>()
     private val spoken = HashSet<String>()
     private var lastPos = -1L
+    private var pausedAt = -1L   // (v2195)
     /** (v2182) سجل الجمل والدبلجة */
     var trace: SentenceTrace? = null
     private val heard = HashSet<String>()
@@ -744,6 +745,7 @@ class Dubber(
             if (voices.isNotEmpty()) { for (v in voices) spoken.remove(v.segId); stopVoices("إيقاف مؤقت") }
             try { sepBed?.pause() } catch (_: Throwable) {}
             restoreVolume(p)
+            if (lastPos >= 0) pausedAt = lastPos
             lastPos = -1L
             return
         }
@@ -761,6 +763,9 @@ class Dubber(
         }
         // بداية/قفزة/رجوع من الوقف: الجمل اللي وقتها خلص ماتتعادش
         // (v2175) من غير clear القديم كانت الجملة اللي اتخطيتها تفضل «اتنطقت» وماتتعادش بعد الرجوع لها (خصوصًا لو الـseek حصل وهو واقف)
+        // رجوع من الإيقاف في نفس المكان: اللي اتقال ما يتعادش (الجمل المقطوعة بس)
+        if (lastPos < 0 && pausedAt >= 0 && kotlin.math.abs(pos - pausedAt) < 600) lastPos = pos
+        pausedAt = -1L
         if (lastPos < 0) { spoken.clear(); for (s in segs) if (s.startMs + s.windowMs < pos) spoken.add(s.id) }
         lastPos = pos
         // (v2182) جملة فات آخر ميعاد ليها من غير ما تتنطق
