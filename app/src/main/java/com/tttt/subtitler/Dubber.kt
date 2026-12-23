@@ -730,7 +730,7 @@ class Dubber(
         val vs = p.playbackSpeed
         if (kotlin.math.abs(vs - videoSpeed) > 0.01f) {   // (v2188) السرعة اتغيّرت في نص جملة
             videoSpeed = vs
-            for (v in voices) segs.firstOrNull { it.id == v.segId }?.let { x -> try { applyRate(v.mp, x.playSpeed, x.playPitch) } catch (_: Throwable) {} }
+            for (v in voices) segs.firstOrNull { it.id == v.segId }?.let { x -> try { applyRate(v.mp, x.fitSpeed, x.playPitch) } catch (_: Throwable) {} }
         }
         if (lastPos >= 0 && kotlin.math.abs(pos - lastPos) > 1200) {
             // قفزة في الفيديو (seek): ممنوع يفضل صوت قديم
@@ -910,6 +910,18 @@ class Dubber(
         } catch (e: Throwable) { LogStore.err("Dub:preview", e); false }
     }
 
+    /** (v2193) وقت الجملة = من بدايتها لنهايتها، و«مرونة المزامنة» بتحدد تاخد قد إيه من السكوت اللي بعدها */
+    private fun fitRate(s: DubSeg): Float {
+        val base = if (s.playSpeed > 1.01f) s.playSpeed else 1f
+        val next = segs.firstOrNull { it.startMs > s.startMs + 100L && it.startMs >= s.endMs - 200L }?.startMs
+        val gap = if (next != null) (next - s.endMs).coerceAtLeast(0L) else 1500L
+        val slotEnd = s.endMs + gap * DubSet.syncFlex() / 100L
+        val remain = slotEnd - curPos   // لو بدأت متأخر بتسرّع أكتر عشان تلحق
+        val max = (1.6f / s.playbackRate.coerceAtLeast(1f)).coerceAtLeast(base)
+        if (remain <= 0L) return max
+        return (s.audioDurMs.toFloat() / remain).coerceIn(base, max)
+    }
+
     private fun startVoice(s: DubSeg, path: String): Boolean {
         return try {
             val mp = MediaPlayer()
@@ -919,10 +931,11 @@ class Dubber(
             mp.setVolume(dv, dv)
             mp.setOnCompletionListener { m -> try { m.release() } catch (_: Throwable) {} }
             mp.start()
-            applyRate(mp, s.playSpeed, s.playPitch)
+            s.fitSpeed = fitRate(s)
+            applyRate(mp, s.fitSpeed, s.playPitch)
             voices.add(Voice(s.id, mp))
             heard.add(s.id)
-            val ps = (if (s.playSpeed > 1.01f) s.playSpeed else 1f) * videoSpeed
+            val ps = (if (s.fitSpeed > 1.01f) s.fitSpeed else 1f) * videoSpeed
             trace?.dubStart(s.id, s.startMs, s.windowMs, (s.audioDurMs / ps).toLong(), s.playbackRate * ps, s.sourceText, s.translatedText ?: "", s.spoken, engineName(), curPos)
             true
         } catch (e: Throwable) {

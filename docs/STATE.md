@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2193** — Joyboy v2193 — توقيت جمل الدبلجة وإعدادات أنضف (فوق v2192)
+  - ملفات: DubCore.kt, DubUi.kt, Dubber.kt
 - **v2192** — Joyboy v2192 — تجربة موديل بصمة صوت أقوى (فوق v2191)
   - ملفات: DubDiar.kt, DubUi.kt, ToolBox.kt
 - **v2191** — Joyboy v2191 — اختصار الجمل الطويلة في الدبلجة (فوق v2190)
@@ -18,8 +20,6 @@
   - ملفات: Dubber.kt, Player.kt
 - **v2184** — Joyboy v2184 — الأحمر يمسح الجلسة دي بس، والاسترجاع يرجّع الصفحات (فوق v2183)
   - ملفات: ClipHistory.kt, JoyApp.kt, PanicVault.kt, JoyHost.kt, MainActivity.kt
-- **v2183** — Joyboy v2183 — زرار الطوارئ بيستجيب فورًا (فوق v2182)
-  - ملفات: JoyApp.kt, JoyHost.kt, MainActivity.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

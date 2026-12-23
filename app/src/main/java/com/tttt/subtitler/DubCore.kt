@@ -44,7 +44,9 @@ class DubSeg(
     var emotion: String = "",
     /** تسريع وقت التشغيل (للأصوات السحابية بدل إعادة طلب التوليد) */
     var playSpeed: Float = 1f,
-    var playPitch: Float = 1f
+    var playPitch: Float = 1f,
+    /** (v2193) سرعة التشغيل الفعلية عشان الجملة تخلص قبل ميعاد اللي بعدها */
+    var fitSpeed: Float = 1f
 ) {
     val windowMs: Long get() = (endMs - startMs).coerceAtLeast(250L)
     val spoken: String get() = (diacritizedText ?: translatedText ?: "").trim()
