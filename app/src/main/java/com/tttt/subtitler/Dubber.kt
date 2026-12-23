@@ -89,6 +89,7 @@ class Dubber(
     private val voices = ArrayList<Voice>()
     private val spoken = HashSet<String>()
     private var lastPos = -1L
+    private var pausedAt = -1L   // (v2195)
     /** (v2182) سجل الجمل والدبلجة */
     var trace: SentenceTrace? = null
     private val heard = HashSet<String>()
@@ -294,6 +295,7 @@ class Dubber(
     // ═══════════════════ بناء المقاطع ═══════════════════
     private fun buildSegments(list: List<Sub>): List<DubSeg> {
         val out = ArrayList<DubSeg>()
+        val keys = HashSet<String>()
         for (s in list) {
             if (s.isSound || s.isSong) continue
             val src = s.original.trim().ifBlank { s.translated.trim() }
@@ -303,7 +305,9 @@ class Dubber(
             if (arabic == null && !DubSet.retranslate() && !DubSet.offline()) continue
             val start = (s.start * 1000.0).toLong().coerceAtLeast(0L)
             val end = (s.end * 1000.0).toLong().let { if (it > start) it else start + 900L }
-            val key = "s" + start + "-" + Integer.toHexString((src + "|" + s.translated).hashCode())
+            var key = "s" + start + "-" + Integer.toHexString((src + "|" + s.translated).hashCode())
+            // (v2195) اتنين بيقولوا نفس الكلمة في نفس اللحظة = جملتين مش واحدة
+            while (!keys.add(key)) key += "-2"
             val old = cache[key]
             if (old != null) { resolveSpeaker(old, s); out.add(old); continue }
             val seg = DubSeg(
@@ -357,6 +361,11 @@ class Dubber(
             g.startsWith("f") || g.startsWith("أنث") || g.startsWith("انث") || g.startsWith("مؤنث") -> "f"
             g.startsWith("m") || g.startsWith("ذكر") -> "m"
             else -> ""
+        }
+        // (v2195) تحديد المتكلمين إدى الجملتين المتداخلتين نفس الشخص؟ علامة الترجمة إنهم اتنين بتكسب
+        if (real && s.overlap && cache.values.any { it !== seg && it.id in resolved && it.speakerId == seg.speakerId && it.startMs < seg.endMs && seg.startMs < it.endMs }) {
+            val alt = genderKey(speakerKey(s), hint0)
+            if (alt != seg.speakerId) { seg.speakerId = alt; real = false }
         }
         val sid = seg.speakerId ?: "main"
         val heardG = if (real) di!!.genderOf(sid) else ""
@@ -736,6 +745,7 @@ class Dubber(
             if (voices.isNotEmpty()) { for (v in voices) spoken.remove(v.segId); stopVoices("إيقاف مؤقت") }
             try { sepBed?.pause() } catch (_: Throwable) {}
             restoreVolume(p)
+            if (lastPos >= 0) pausedAt = lastPos
             lastPos = -1L
             return
         }
@@ -753,6 +763,9 @@ class Dubber(
         }
         // بداية/قفزة/رجوع من الوقف: الجمل اللي وقتها خلص ماتتعادش
         // (v2175) من غير clear القديم كانت الجملة اللي اتخطيتها تفضل «اتنطقت» وماتتعادش بعد الرجوع لها (خصوصًا لو الـseek حصل وهو واقف)
+        // رجوع من الإيقاف في نفس المكان: اللي اتقال ما يتعادش (الجمل المقطوعة بس)
+        if (lastPos < 0 && pausedAt >= 0 && kotlin.math.abs(pos - pausedAt) < 600) lastPos = pos
+        pausedAt = -1L
         if (lastPos < 0) { spoken.clear(); for (s in segs) if (s.startMs + s.windowMs < pos) spoken.add(s.id) }
         lastPos = pos
         // (v2182) جملة فات آخر ميعاد ليها من غير ما تتنطق
@@ -773,7 +786,7 @@ class Dubber(
             val end = s.startMs + maxOf(s.windowMs, s.audioDurMs) + 4000L   // مهلة للجملة المتأخرة
             if (pos < s.startMs || pos >= end) continue
             // الجملة تستنى اللي قبلها تخلص، إلا لو المتكلمين فعلاً فوق بعض
-            if (s.overlapGroup == null && !spoken.contains(s.id) && voices.any { try { it.mp.isPlaying } catch (_: Throwable) { false } }) continue
+            if (!spoken.contains(s.id) && voices.any { v -> (try { v.mp.isPlaying } catch (_: Throwable) { false }) && !together(s, v.segId) }) continue
             if (spoken.contains(s.id)) { if (voices.any { it.segId == s.id }) speaking = true; continue }
             if (voices.size >= 3) continue
             if (startVoice(s, path)) { spoken.add(s.id); speaking = true }
@@ -800,6 +813,14 @@ class Dubber(
             }
             else { if (speaking) duck(p) else restoreVolume(p) }
         } else if (speaking) duck(p) else restoreVolume(p)
+    }
+
+    /** (v2195) متكلمين فوق بعض في الأصل؟ (بالتوقيت، مش بعلامة الترجمة بس) = الصوتين يشتغلوا مع بعض */
+    private fun together(s: DubSeg, otherId: String): Boolean {
+        val x = segs.firstOrNull { it.id == otherId } ?: return false
+        val flagged = s.overlapGroup != null || x.overlapGroup != null
+        val margin = if (flagged) 0L else 250L   // تلامس بسيط في التوقيت مش تداخل
+        return s.startMs < x.endMs - margin && x.startMs < s.endMs - margin && (flagged || s.speakerId != x.speakerId)
     }
 
     /** (v2163) سرير الخلفية: بيتشغّل من مكان الفيديو وبيتزامن معاه لو فارق أكتر من ٠.٩ث */

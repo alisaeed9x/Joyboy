@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2195
+- `DubEngines.kt` — عدّل: synth
+- `DubTts.kt` — عدّل: synth
+- `Dubber.kt` — أضاف: together | عدّل: buildSegments, resolveSpeaker, step
+
 ## v2194
 - `DubDiar.kt` — أضاف: genderOf, loudness, measure, pitches, updateMedian | عدّل: load, run, save, window
 - `DubSep.kt` — أضاف: duration, header, writePcm | عدّل: separate | حذف: le16, le32, pctOf, writeWav
