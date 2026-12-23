@@ -131,6 +131,7 @@ class JoyApp : Application() {
         // (v1912) جسور المتصفح من أول التطبيق (الأيقونة المستقلة للمتصفح مابتعدّيش على Main)
         followMeeTubeTheme()
         trackSession()
+        try { com.jhaiian.clint.util.ClintWork.ensure(this) } catch (e: Throwable) { LogStore.err("JoyApp:work", e) }   // (v2189) كراش التنزيلات
     }
 
     /** (v2184) «الجلسة» اللي الأحمر بيمسحها: غبت عن التطبيق أكتر من دقيقة أو قفلته = اللي بعدها جلسة جديدة */

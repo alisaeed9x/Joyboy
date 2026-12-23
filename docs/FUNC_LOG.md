@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2189
+- `JoyApp.kt` — عدّل: onCreate
+
 ## v2188
 - `DubSet.kt` — أضاف: bgVol, dubVol, setBgVol, setDubVol
 - `DubUi.kt` — عدّل: open
