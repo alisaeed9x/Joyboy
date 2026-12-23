@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2185
+- `Dubber.kt` — أضاف: readySegs
+- `Player.kt` — أضاف: compactPanel, tabChip | عدّل: getCount, getItem, getItemId, getView, logShow, run
+
 ## v2184
 - `ClipHistory.kt` — أضاف: clearSince
 - `JoyApp.kt` — أضاف: enter, trackSession | عدّل: onActivityCreated, onActivityDestroyed, onActivityPaused, onActivityResumed, onActivitySaveInstanceState, onActivityStarted, onActivityStopped, onCreate

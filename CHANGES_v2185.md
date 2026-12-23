@@ -11,3 +11,15 @@
 <details><summary>التفاصيل التقنية</summary>
 Player.compactPanel / sentTabsUpd، Dubber.readySegs.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2185.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   docs/HANDOFF.md
+✏️ عدّل:   docs/PLAYER_FEATURE_MATRIX.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2184-run627` (للرجوع: Actions ← Rollback)
