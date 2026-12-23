@@ -130,4 +130,28 @@ class DubLive(
             Thread.sleep(20)
         }
     }
+
+    /** ١٠ ثواني من صوت الفيديو كـ PCM 16k مونو */
+    private fun window(my: Int, fromMs: Long): ByteArray {
+        val from = fromMs / 1000.0
+        val local = path.isNotBlank()
+        var pcm = KaraokeTool.decodeStereo(act.applicationContext, if (local) Uri.parse(path) else Uri.EMPTY,
+            {}, { !on || my != gen }, if (local) null else url, hdr, from, from + 10.0)
+        val want = 44100 * 2 * 10
+        // الـ seek بيرجع لأقرب نقطة قبل المطلوب: نشيل الزيادة من الأول
+        if (pcm.size > want + 44100) pcm = pcm.copyOfRange(pcm.size - want, pcm.size)
+        val frames = pcm.size / 2
+        val n = (frames * 16000L / 44100L).toInt()
+        val out = ByteArray(n * 2)
+        for (i in 0 until n) {
+            val a = (i * 44100L / 16000L).toInt()
+            val b = Math.min(((i + 1) * 44100L / 16000L).toInt(), frames)
+            var sum = 0f
+            for (j in a until b) sum += (pcm[2 * j] + pcm[2 * j + 1]) / 2f
+            val v = (sum / Math.max(b - a, 1) * 32767f).toInt().coerceIn(-32768, 32767)
+            out[2 * i] = (v and 255).toByte()
+            out[2 * i + 1] = ((v shr 8) and 255).toByte()
+        }
+        return out
+    }
 }
