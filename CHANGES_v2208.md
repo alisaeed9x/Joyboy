@@ -18,3 +18,23 @@
 <details><summary>التفاصيل التقنية</summary>
 DubVocal.kt جديد · DubSegStatus.SKIPPED · حذف SupertonicTts وMmsTts وStLib وبطاقاتهم · ModelDl.init بيمسح dub-supertonic3 وdub-mms-ara.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2208.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubCore.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubEngines.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubSet.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/DubVocal.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ModelDl.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ModelReport.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2207-run651` (للرجوع: Actions ← Rollback)

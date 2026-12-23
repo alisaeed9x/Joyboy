@@ -1,5 +1,17 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2208
+- `DubCore.kt` — تعديل بره الدوال
+- `DubEngines.kt` — عدّل: attach, close, nGen, nLoad, open, ready, synth, voiceName, whyNot | حذف: isSt, p
+- `DubSet.kt` — عدّل: setTts, tts, ttsName, voiceName
+- `DubTts.kt` — عدّل: attach, close, modelDir, open, ready, synth, whyNot
+- `DubUi.kt` — عدّل: isReady, open
+- `DubVocal.kt` — أضاف: isSound, words
+- `Dubber.kt` — عدّل: pickEngines, restore, runPipeline, speakTo, status, step
+- `ModelDl.kt` — عدّل: init
+- `ModelReport.kt` — عدّل: dub
+- `TrLaneUi.kt` — عدّل: show
+
 ## v2207
 - `Main.kt` — عدّل: ensureYtPip
 - `Player.kt` — عدّل: buildPlayer, initEngine
