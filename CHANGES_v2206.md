@@ -17,3 +17,18 @@
 <details><summary>التفاصيل التقنية</summary>
 YtMtFeed.avatarAsync (oEmbed للفيديو من غير channelId، ChannelInfo كبديل، ٣ خيوط) · YtProUi (أول حرف، دايرة للقناة) · LogStore (شيل scrub).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2206.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BatchExport.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/LogStore.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtMtFeed.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtProUi.kt
+✏️ عدّل:   dev-tests/panic_registry.txt
+✏️ عدّل:   docs/OPEN.md
+✏️ عدّل:   docs/PANIC_RULES.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2205-run649` (للرجوع: Actions ← Rollback)

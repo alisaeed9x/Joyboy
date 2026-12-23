@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2206** — Joyboy v2206 — صور قنوات يوتيوب، واللوج العام كامل (فوق v2205)
+  - ملفات: BatchExport.kt, LogStore.kt, YtMtFeed.kt, YtProUi.kt
 - **v2205** — Joyboy v2205 — اللوج العام مابقاش بيتمسح (فوق v2204)
   - ملفات: BatchExport.kt, LogArchiveUi.kt, LogStore.kt, Player.kt, PlyNvTr.kt
 - **v2204** — Joyboy v2204 — اللوج بيقولك أنهي موديل شغّال (فوق v2203)
@@ -19,8 +21,6 @@
   - ملفات: Dubber.kt
 - **v2197** — Joyboy v2197 — تكملة سجل الجمل والدبلجة (فوق v2196)
   - ملفات: Dubber.kt, Player.kt, SentenceTrace.kt
-- **v2196** — Joyboy v2196 — طبقة الصوت مع الإحساس (فوق v2195)
-  - ملفات: Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

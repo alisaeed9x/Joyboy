@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2206
+- `BatchExport.kt` — عدّل: run
+- `LogStore.kt` — عدّل: generalText, startWriter | حذف: scrub
+- `YtMtFeed.kt` — أضاف: channelOfVideo | عدّل: avatarAsync
+- `YtProUi.kt` — أضاف: getOutline | عدّل: cardView, getView
+
 ## v2205
 - `BatchExport.kt` — عدّل: run
 - `LogArchiveUi.kt` — عدّل: copyGeneral, showGeneral
