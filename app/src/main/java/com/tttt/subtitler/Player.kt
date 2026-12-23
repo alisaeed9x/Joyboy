@@ -2756,6 +2756,8 @@ open class PlayerActivity : Activity(), Host {
     lateinit var resumeTv: TextView
     private var resumePending = false
     private var handedOff = false
+    /** (v2207) المشغّل متسلّم شغّال من الصورة الصغيرة: مكانه صح فممنوع seek استئناف. منفصل عن handedOff (ترجمة الخلفية) */
+    private var keptLive = false
     private var handoffQuietUntil = 0L   // (v2111) بعد التكبير من الصورة الصغيرة: مفيش لودنج لأول ثانية ونص (المشغّل شغّال أصلًا — التبديل بين السطحين بيعمل وقفة لحظية)
     @Volatile private var ffShown = false
     private var stallWatch: VideoStallWatch? = null   // (v1483) مراقب الصورة الواقفة والصوت شغّال
@@ -8145,7 +8147,7 @@ open class PlayerActivity : Activity(), Host {
         freshOnce = intent.getBooleanExtra("fresh", false)
         initEngine()
         UiWatchdog.arm()   // (v1547) بناء المشغّل خلص — مراقب التجميد يبدأ يبلّغ من هنا
-        if (!remote && !pendingYt && !handedOff) try { setBuffering(true) } catch (_: Throwable) {}
+        if (!remote && !pendingYt && !keptLive) try { setBuffering(true) } catch (_: Throwable) {}
         if (pendingYt) startYtPend()   // (v351)
         if (Build.VERSION.SDK_INT >= 33) { try { requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7) } catch (e: Exception) { LogStore.err("Main:1892", e) } }
         PlayerRemote.act = java.lang.ref.WeakReference(this)
@@ -8487,7 +8489,8 @@ open class PlayerActivity : Activity(), Host {
         // (v406) تكبير من المشغّل المصغّر في يوتيوب: بناخد نفس المشغّل (شغّال ومحمّل) بدل ما نبني واحد جديد ونحمّل من الأول
         // (v1113) التسليم رجع بعد ما اتشال في v888 — بدونه التكبير كان بيبني مشغّل جديد ويحمّل الفيديو من الأول
         val ho = if (intent.getBooleanExtra("handoff", false) && uri == null) YtHandoff.take() else null
-        handedOff = ho != null
+        handedOff = false
+        keptLive = ho != null
         if (ho != null) handoffQuietUntil = System.currentTimeMillis() + 1500L
         if (ho != null) {
             httpDsf = DefaultHttpDataSource.Factory().setDefaultRequestProperties(hdr).setAllowCrossProtocolRedirects(true).setTransferListener(netStreamTl)
@@ -8713,7 +8716,8 @@ open class PlayerActivity : Activity(), Host {
                 }
             })
         } catch (e: Throwable) { LogStore.err("Player:analytics", e) }
-        if (handedOff) {   // (v406) المشغّل جاهز وشغّال: بنزامن الواجهة (حجم الفيديو/زرار التشغيل/اللودينج) لأن الأحداث دي عدّت قبل ما نسمع
+        if (ho != null) {   // (v406) المشغّل جاهز وشغّال: بنزامن الواجهة (حجم الفيديو/زرار التشغيل/اللودينج) لأن الأحداث دي عدّت قبل ما نسمع
+            ytMerged = (uri == null && aurl != null)   // (v2207)
             h.post {
                 try {
                     player.exo()?.let { plst.onVideoSizeChanged(it.videoSize) }
@@ -9023,6 +9027,7 @@ open class PlayerActivity : Activity(), Host {
                 if (startMs > 0L) intent.removeExtra("startms")   // (v351) بيتستهلك مرة واحدة
                 val noRes = noResPending; noResPending = false   // (v1056)
                 if (switchRebuild) { log("⏯ مكان التشغيل فضل مكانه بعد تبديل المحرك") }   // (v1547) الرجوع لآخر مكان متسجّل كان بيخلّي الفيديو ينط لورا مع كل تبديل
+                else if (keptLive) { keptLive = false; cur = player.currentPosition; log("▶ كمّل من غير ما يرجع (تكبير من الصورة الصغيرة)") }   // (v2207) resumeSeek كانت بترجّع ١٠ث
                 else if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
                 else if (noRes) { clearSavedPos(); player.seekTo(0L); cur = 0L; log("⏮ بدأت من جديد") }   // (v1056) الموبايل اختار «ابدأ من جديد»
                 else if (savedPos > 5.0 && !freshOnce && !liveSrc) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }   // (v1868) البث المباشر مابيكمّلش من مكان قديم
