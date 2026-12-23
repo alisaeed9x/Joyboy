@@ -35,6 +35,7 @@ class DubDiar(
     private var next = 1
     private val env = HashMap<Int, IntArray>()   // (v2194) دفعة ← علو الصوت كل ١٠٠ مللي (×10000)
     private var median = 0
+    private val f0 = HashMap<String, ArrayList<Int>>()   // (v2194) متكلم ← طبقة صوت مقاطعه (هرتز)
     /** (v2194) العلو متقاس على الكلام المعزول (من غير موسيقى)؟ */
     @Volatile var isolated = false
         private set
@@ -91,6 +92,37 @@ class DubDiar(
     private fun updateMedian() {
         val all = env.values.flatMap { a -> a.filter { it > 50 } }.sorted()
         median = if (all.isEmpty()) 0 else all[all.size / 2]
+    }
+
+    /** (v2194) النوع من طبقة الصوت: "f" / "m"، وفاضي لو مش واضح (الحكم ساعتها للترجمة) */
+    fun genderOf(spk: String): String = synchronized(lock) {
+        val all = f0.entries.filter { resolveAlias(it.key) == spk }.flatMap { it.value }.sorted()
+        if (all.size < 5) "" else all[all.size / 2].let { if (it > 175) "f" else if (it < 150) "m" else "" }
+    }
+
+    /** طبقة الصوت بالارتباط الذاتي على شرايح ٦٤ مللي (٧٠–٤٠٠ هرتز). بنقيس لحد ٢٠ شريحة من المقطع */
+    private fun pitches(x: FloatArray, a: Int, b: Int): List<Int> {
+        val out = ArrayList<Int>()
+        val size = 1024; val span = 768
+        var at = a
+        while (at + size <= b && out.size < 20) {
+            var e0 = 0.0
+            for (i in 0 until span) e0 += x[at + i] * x[at + i]
+            if (e0 / span > 0.0001) {
+                val c = DoubleArray(229)
+                for (lag in 40..228) {
+                    var num = 0.0; var el = 0.0
+                    for (i in 0 until span) { num += x[at + i] * x[at + i + lag]; el += x[at + i + lag] * x[at + i + lag] }
+                    c[lag] = if (el > 0.0) num / kotlin.math.sqrt(e0 * el) else 0.0
+                }
+                var best = 0.0
+                for (lag in 41..227) if (c[lag] > best && c[lag] >= c[lag - 1] && c[lag] >= c[lag + 1]) best = c[lag]
+                // أول قمة قريبة من الأعلى = الطبقة الأساسية (مش نصها)
+                if (best > 0.5) (41..227).firstOrNull { c[it] >= best * 0.9 && c[it] >= c[it - 1] && c[it] >= c[it + 1] }?.let { out.add(SR / it) }
+            }
+            at += size
+        }
+        return out
     }
 
     private fun gap(a: Double, b: Double, t: Turn): Double = maxOf(t.s - b, a - t.e, 0.0)
@@ -218,6 +250,11 @@ class DubDiar(
                     ?: inBody.filter { map.containsKey(it.third) }.minByOrNull { kotlin.math.abs(it.first - r.first) }?.let { map[it.third] }
                     ?: continue
                 turns.add(Turn(r.first, r.second, id))
+                val list = f0.getOrPut(id) { ArrayList() }
+                if (list.size < 80) {
+                    val a = ((r.first - from) * SR).toInt().coerceIn(0, body.size)
+                    list.addAll(pitches(body, a, ((r.second - from) * SR).toInt().coerceIn(a, body.size)))
+                }
             }
             done.add(w)
             // عيّنة لكل متكلم جديد (أو عيّنته قصيرة): أطول مقاطعه لحد ٦ ثواني
@@ -353,6 +390,7 @@ class DubDiar(
             o.optJSONObject("ov")?.let { m -> for (k in m.keys()) override_[k] = m.getString(k) }
             o.optJSONObject("env")?.let { m -> for (k in m.keys()) { val a = m.getJSONArray(k); env[k.toInt()] = IntArray(a.length()) { a.getInt(it) } } }
             updateMedian()
+            o.optJSONObject("f0")?.let { m -> for (k in m.keys()) { val a = m.getJSONArray(k); f0[k] = ArrayList(List(a.length()) { a.getInt(it) }) } }
             o.optJSONObject("alias")?.let { m -> for (k in m.keys()) alias[k] = m.getString(k) }
         } catch (e: Throwable) { LogStore.err("Dub:diarLoad", e) }
     }
@@ -364,6 +402,7 @@ class DubDiar(
             o.put("turns", JSONArray().apply { for (t in turns) put(JSONArray().put(t.s).put(t.e).put(t.spk)) })
             o.put("ov", JSONObject().apply { for ((k, v) in override_) put(k, v) })
             o.put("env", JSONObject().apply { for ((k, v) in env) put(k.toString(), JSONArray().apply { for (x in v) put(x) }) })
+            o.put("f0", JSONObject().apply { for ((k, v) in f0) put(k, JSONArray().apply { for (x in v) put(x) }) })
             o.put("alias", JSONObject().apply { for ((k, v) in alias) put(k, v) })
             File(dir, FILE).writeText(o.toString())
         } catch (e: Throwable) { LogStore.err("Dub:diarSave", e) }

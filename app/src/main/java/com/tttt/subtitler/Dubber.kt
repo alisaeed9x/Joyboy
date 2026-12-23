@@ -359,7 +359,9 @@ class Dubber(
             else -> ""
         }
         val sid = seg.speakerId ?: "main"
-        if (hint.isNotEmpty()) {
+        val heardG = if (real) di!!.genderOf(sid) else ""
+        if (heardG.isNotEmpty()) genderMap[sid] = heardG   // (v2194) الصوت نفسه أصدق من تخمين الترجمة
+        else if (hint.isNotEmpty()) {
             if (real) {
                 // النوع بأغلبية جمل المتكلم
                 val v = genderVotes.getOrPut(sid) { IntArray(2) }
