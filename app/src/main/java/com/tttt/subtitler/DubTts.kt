@@ -387,8 +387,6 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
     override val label = nameOf(id)
     override val caps = DubCaps(languages = listOf("ar"), offline = false, streaming = false, overlap = true, ramMb = 0)
     private val model = if (id == FULL) "gemini-3.8-flash-tts" else "gemini-3.8-flash-lite-tts"
-    /** الإحساس للجملة الجاية (بيتظبط من خيط التوليد الواحد قبل synth) */
-    @Volatile var style = ""
     @Volatile override var lastError = ""
         private set
     private val cool = HashMap<String, Long>()
@@ -402,8 +400,9 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
     override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
         lastError = ""
         val part = org.json.JSONObject().put("text", text.trim())
-        if (style.isNotBlank() && style != "neutral") part.put("speech_metadata", org.json.JSONObject().put("style", style))
+        // (v2209) من غير style: كلام الإحساس مع كل جملة كان بيغيّر هوية الصوت (توثيق Gemini 3.8 TTS بيحذّر من ده)
         val voice = VOICES[if (sp.voiceIndex in 0..7) sp.voiceIndex else 0]
+        LogStore.add("🎙 دبلجة: جيميناي «" + sp.id + "» ← " + voice + (if ((sp.voiceIndex % 2) == 0) " (أنثى)" else " (ذكر)"))
         val body = org.json.JSONObject()
             .put("contents", org.json.JSONArray().put(org.json.JSONObject().put("role", "user").put("parts", org.json.JSONArray().put(part))))
             .put("generationConfig", org.json.JSONObject()

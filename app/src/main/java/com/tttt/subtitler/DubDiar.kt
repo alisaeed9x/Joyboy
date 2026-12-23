@@ -30,6 +30,10 @@ class DubDiar(
     private val lock = Any()
     private val turns = ArrayList<Turn>()
     private val done = HashSet<Int>()
+    /** (v2209) دفعات فيها جمل مترجمة مستنية — بتتعمل الأول */
+    @Volatile private var wanted: Set<Int> = emptySet()
+
+    fun want(timesMs: List<Pair<Long, Long>>) { wanted = timesMs.map { ((it.first + it.second) / 2000.0 / WIN).toInt() }.toSet() }
     private val override_ = HashMap<String, String>()   // رقم الجملة ← متكلم (فصل يدوي)
     private val alias = HashMap<String, String>()       // متكلم ← متكلم (دمج يدوي)
     private var next = 1
@@ -160,7 +164,8 @@ class DubDiar(
             while (alive()) {
                 val cur = (posMs() / 1000.0 / WIN).toInt().coerceIn(0, total - 1)
                 val w = synchronized(lock) {
-                    (cur until total).firstOrNull { !done.contains(it) } ?: (0 until cur).firstOrNull { !done.contains(it) }
+                    (cur until total).firstOrNull { it in wanted && !done.contains(it) }
+                        ?: (cur until total).firstOrNull { !done.contains(it) } ?: (0 until cur).firstOrNull { !done.contains(it) }
                 } ?: break
                 val t0 = System.currentTimeMillis()
                 log("تحديد المتكلمين: بدأ دفعة " + (w + 1) + "/" + total)
