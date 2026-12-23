@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2194
+- `DubDiar.kt` — أضاف: genderOf, loudness, measure, pitches, updateMedian | عدّل: load, run, save, window
+- `DubSep.kt` — أضاف: duration, header, writePcm | عدّل: separate | حذف: le16, le32, pctOf, writeWav
+- `DubTrans.kt` — عدّل: tashkeel
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: savedRate | عدّل: remember, resolveSpeaker, restore, runPipeline, speakTo, startDiar, startSeparation, startVoice, step
+- `KaraokeTool.kt` — عدّل: decodeStereo
+
 ## v2193
 - `DubCore.kt` — تعديل بره الدوال
 - `DubUi.kt` — عدّل: open

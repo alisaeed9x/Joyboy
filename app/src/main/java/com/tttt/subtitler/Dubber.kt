@@ -173,8 +173,8 @@ class Dubber(
         val di = diar ?: return
         val d = dir ?: return
         Thread {
-            while (sepRunning && on && my == epoch) { try { Thread.sleep(500L) } catch (_: Throwable) { return@Thread } }
-            val voc = if (DubSet.sep() == DubSet.SEP_MODEL) File(d, DubSep.VOC) else null
+            // (v2194) ما بنستناش الفصل: لو الكلام المعزول جاهز من قبل بنستخدمه، وإلا صوت الفيديو
+            val voc = if (DubSet.sep() == DubSet.SEP_MODEL && !sepRunning) File(d, DubSep.VOC) else null
             di.run({ on && my == epoch }, { curPos }, voc, { m -> LogStore.add("👥 " + m) })
             if (!di.active && on && my == epoch) main.post { Notice.show(act, "تحديد المتكلمين مش متاح: " + di.note, 4000L) }
         }.apply { isDaemon = true; name = "dub-diar" }.start()
@@ -249,7 +249,7 @@ class Dubber(
         synchronized(lock) {
             index.put(s.id + "|" + engineId, org.json.JSONObject().put("f", File(path).name).put("d", s.spoken)
                 .put("sid", s.speakerId ?: "main").put("vi", speakers[s.speakerId ?: "main"]?.voiceIndex ?: -1)
-                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()).put("sp", s.playSpeed.toDouble()).put("pt", s.playPitch.toDouble()))
+                .put("ms", s.audioDurMs).put("g", s.gain.toDouble()).put("sp", s.playSpeed.toDouble()).put("pt", s.playPitch.toDouble()).put("rt", s.playbackRate.toDouble()))
             writeIndex()
         }
     }
@@ -262,6 +262,10 @@ class Dubber(
             writeIndex()
         }
     }
+
+    /** (v2194) سرعة التوليد المحفوظة. المقاطع القديمة مالهاش «rt»: أصوات الجهاز بنفترض إنها متسرّعة على الآخر */
+    private fun savedRate(o: org.json.JSONObject?, engineId: String): Float =
+        o?.optDouble("rt", Double.NaN)?.takeIf { !it.isNaN() }?.toFloat() ?: if (GeminiTts.isGemini(engineId)) 1f else 1.45f
 
     /** الجملة دي متدبلجة قبل كده؟ ترجع جاهزة من غير توليد ولا طلب تشكيل */
     private fun restore(s: DubSeg): Boolean {
@@ -281,6 +285,7 @@ class Dubber(
         s.gain = o.optDouble("g", 0.9).toFloat()
         s.playSpeed = o.optDouble("sp", 1.0).toFloat()
         s.playPitch = o.optDouble("pt", 1.0).toFloat()
+        s.playbackRate = savedRate(o, DubSet.tts())
         s.status = DubSegStatus.READY
         markDone(s)
         return true
@@ -354,7 +359,9 @@ class Dubber(
             else -> ""
         }
         val sid = seg.speakerId ?: "main"
-        if (hint.isNotEmpty()) {
+        val heardG = if (real) di!!.genderOf(sid) else ""
+        if (heardG.isNotEmpty()) genderMap[sid] = heardG   // (v2194) الصوت نفسه أصدق من تخمين الترجمة
+        else if (hint.isNotEmpty()) {
             if (real) {
                 // النوع بأغلبية جمل المتكلم
                 val v = genderVotes.getOrPut(sid) { IntArray(2) }
@@ -490,7 +497,7 @@ class Dubber(
                 val pos = curPos
                 if (minMs > 0L && curPos + 1500L < minMs) minMs = 0L   // رجع لورا: كمّل الدبلجة من الأول
                 val todo = known.filter { it.status != DubSegStatus.READY && it.status != DubSegStatus.FAILED && it.endMs >= minMs }
-                val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 90_000L }.take(4)
+                val batch = if (tts is GeminiTts) todo.filter { it.endMs >= pos && it.startMs < pos + 240_000L }.take(8)
                     else (todo.filter { it.endMs >= pos } + todo.filter { it.endMs < pos }).take(8)
                 if (batch.isEmpty()) {
                     if (all.isEmpty() && waitedFrom > 0L && System.currentTimeMillis() - waitedFrom > 60000L) {
@@ -617,6 +624,12 @@ class Dubber(
         val engine = tts ?: return
         val d = dir ?: return
         val sp = synchronized(lock) { speakers[s.speakerId ?: "main"] } ?: DubSpeaker(s.speakerId ?: "main", voiceIndex = 0)
+        // (v2194) المشاعر من الأصل: الجملة اللي من غير إحساس وصوتها عالي/واطي أوي (على الكلام المعزول بس)
+        val di = diar
+        if (di != null && di.isolated && (s.emotion.isBlank() || s.emotion == "neutral")) {
+            val l = di.loudness(s.startMs, s.endMs)
+            if (l > 1.7f) s.emotion = "shout" else if (l < 0.45f) s.emotion = "whisper"
+        }
         val md = mood(s.emotion)
         s.gain = md[3]
         val voice = sp.copyOf()
@@ -627,7 +640,7 @@ class Dubber(
         if (f.isFile && f.length() > 1024L) {
             val (rate, _c, ms) = DubWav.info(f)
             if (ms > 0) {
-                s.generatedAudioId = f.absolutePath; s.audioDurMs = ms; s.playbackRate = 1f; s.status = DubSegStatus.READY
+                s.generatedAudioId = f.absolutePath; s.audioDurMs = ms; s.playbackRate = savedRate(synchronized(lock) { index.optJSONObject(s.id + "|" + engine.id) }, engine.id); s.status = DubSegStatus.READY
                 readyCount++; markDone(s); remember(s, engine.id); return
             }
         }
@@ -776,8 +789,14 @@ class Dubber(
         if (sepOk) {
             val bed = ensureBed(pos)
             if (bed != null) {
-                try { val b = DubSet.bgVol() / 100f; bed.setVolume(b, b); applyRate(bed, 1f, 1f) } catch (_: Throwable) {}
-                try { p.volume = 0f } catch (_: Throwable) {}
+                // (v2194) الأصل بيتكتم وقت الجمل المدبلجة بس — الأغاني والجمل اللي لسه ما جهزتش بتتسمع
+                val need = speaking || segs.any { it.status == DubSegStatus.READY && pos >= it.startMs - 150L && pos <= it.endMs }
+                try { val b = if (need) DubSet.bgVol() / 100f else 0f; bed.setVolume(b, b); applyRate(bed, 1f, 1f) } catch (_: Throwable) {}
+                if (need) {
+                    if (volSaved < 0f) volSaved = try { p.volume } catch (_: Throwable) { 1f }
+                    volNow = 0f
+                    try { p.volume = 0f } catch (_: Throwable) {}
+                } else restoreVolume(p)
             }
             else { if (speaking) duck(p) else restoreVolume(p) }
         } else if (speaking) duck(p) else restoreVolume(p)
@@ -814,17 +833,27 @@ class Dubber(
         sepRunning = false
         if (DubSet.sep() != DubSet.SEP_MODEL) { sepNote = "خفض بس"; sepOk = false; DubSet.setSepState(vkey, ""); return }
         val d = dir ?: return
+        if (File(d, DubSep.BG).length() > 1024L && File(d, DubSep.VOC).length() > 1024L) {
+            sepOk = true; sepNote = "فصل حقيقي"
+            LogStore.add("🎙 دبلجة: الفصل محفوظ من قبل — مش هيتعاد")
+            return
+        }
         val path = try { srcPath() } catch (_: Throwable) { "" }
-        if (path.isBlank()) { sepNote = "مفيش مسار للفيديو"; DubSet.setSepState(vkey, "fail"); LogStore.add("🎙 دبلجة: فصل الصوت متاح بس مفيش مسار للفيديو — خفض بس"); return }
+        if (path.isBlank() && srcUrl().isNullOrBlank()) { sepNote = "مفيش مسار للفيديو"; DubSet.setSepState(vkey, "fail"); LogStore.add("🎙 دبلجة: فصل الصوت متاح بس مفيش مسار للفيديو — خفض بس"); return }
         val p = DubSep(act)
         if (!p.ready()) {
             sepNote = p.whyNot(); DubSet.setSepState(vkey, "fail")
             LogStore.add("🎙 دبلجة: فصل الصوت مش جاهز (" + p.whyNot() + ") — خفض بس")
             return
         }
+        p.url = try { srcUrl() } catch (_: Throwable) { null }
+        p.hdr = try { HashMap(srcHdr()) } catch (_: Throwable) { HashMap<String, String>() }
+        val cur = epoch
+        p.alive = { on && cur == epoch }
         sepRunning = true
         Thread {
             val ok = try { p.separate(path, d, { m -> LogStore.add("🎚 " + m) }) } catch (e: Throwable) { LogStore.err("Dub:sep", e); false }
+            if (cur != epoch) return@Thread   // الدبلجة اتقفلت أو اتبدّل الفيديو
             sepOk = ok
             sepRunning = false
             sepNote = if (ok) "فصل حقيقي" else "خفض بس"
@@ -927,7 +956,9 @@ class Dubber(
             val mp = MediaPlayer()
             mp.setDataSource(path)
             mp.prepare()
-            val dv = s.gain * DubSet.dubVol() / 100f
+            // (v2194) علو الدبلجة بيمشي مع علو الأصل
+            val loud = (diar?.loudness(s.startMs, s.endMs) ?: 1f).coerceIn(0.6f, 1.25f)
+            val dv = (s.gain * loud * DubSet.dubVol() / 100f).coerceIn(0f, 1f)
             mp.setVolume(dv, dv)
             mp.setOnCompletionListener { m -> try { m.release() } catch (_: Throwable) {} }
             mp.start()

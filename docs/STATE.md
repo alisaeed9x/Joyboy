@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2194** — Joyboy v2194 — إصلاحات الدبلجة ومشاعر ونوع من الصوت (فوق v2193)
+  - ملفات: DubDiar.kt, DubSep.kt, DubTrans.kt, DubUi.kt, Dubber.kt, KaraokeTool.kt
 - **v2193** — Joyboy v2193 — توقيت جمل الدبلجة وإعدادات أنضف (فوق v2192)
   - ملفات: DubCore.kt, DubUi.kt, Dubber.kt
 - **v2192** — Joyboy v2192 — تجربة موديل بصمة صوت أقوى (فوق v2191)
@@ -18,8 +20,6 @@
   - ملفات: MtYt.kt
 - **v2185** — Joyboy v2185 — صفحة الجمل واللوج صغيرين، وتبويب للجمل المدبلجة (فوق v2184)
   - ملفات: Dubber.kt, Player.kt
-- **v2184** — Joyboy v2184 — الأحمر يمسح الجلسة دي بس، والاسترجاع يرجّع الصفحات (فوق v2183)
-  - ملفات: ClipHistory.kt, JoyApp.kt, PanicVault.kt, JoyHost.kt, MainActivity.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

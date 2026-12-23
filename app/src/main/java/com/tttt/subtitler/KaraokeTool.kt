@@ -117,21 +117,23 @@ object KaraokeTool {
     }
 
     /** فك الصوت ستيريو float متداخل [L R L R …] بريت ٤٤.١k. بيرمي IOException برسالة مفهومة للمستخدم */
-    fun decodeStereo(ctx: Context, uri: Uri, onPct: (Int) -> Unit, cancelled: () -> Boolean): FloatArray {
+    fun decodeStereo(ctx: Context, uri: Uri, onPct: (Int) -> Unit, cancelled: () -> Boolean,
+                     url: String? = null, hdr: Map<String, String> = emptyMap(), fromSec: Double = 0.0, toSec: Double = -1.0): FloatArray {
         var ex: MediaExtractor? = null; var codec: MediaCodec? = null
         try {
-            ex = MediaExtractor(); ex.setDataSource(ctx, uri, null)
+            ex = MediaExtractor(); if (url != null) ex.setDataSource(url, hdr) else ex.setDataSource(ctx, uri, null)
             var ti = -1; var fmt: MediaFormat? = null
             for (i in 0 until ex.trackCount) { val f = ex.getTrackFormat(i); if ((f.getString(MediaFormat.KEY_MIME) ?: "").startsWith("audio/")) { ti = i; fmt = f; break } }
             if (ti < 0 || fmt == null) throw IOException("ملقيتش مسار صوت في الملف")
             ex.selectTrack(ti)
+            if (fromSec > 0.0) ex.seekTo((fromSec * 1_000_000).toLong(), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
             codec.configure(fmt, null, null, 0); codec.start()
             var sr = if (fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE) else RATE
             var ch = if (fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
             var enc = 2
             val durUs = if (fmt.containsKey(MediaFormat.KEY_DURATION)) fmt.getLong(MediaFormat.KEY_DURATION) else 0L
-            if (durUs > MAX_SEC * 1_000_000L) throw IOException("الأغنية أطول من " + (MAX_SEC / 60) + " دقيقة — المعالجة على الجهاز محدودة")
+            if (toSec < 0 && durUs > MAX_SEC * 1_000_000L) throw IOException("الأغنية أطول من " + (MAX_SEC / 60) + " دقيقة — المعالجة على الجهاز محدودة")
             val chunks = ArrayList<FloatArray>(); var total = 0
             var rs: StemResampler? = null
             var started = false
@@ -149,7 +151,7 @@ object KaraokeTool {
                     if (ib >= 0) {
                         val buf = codec.getInputBuffer(ib)!!
                         val n = ex.readSampleData(buf, 0)
-                        if (n < 0) { codec.queueInputBuffer(ib, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
+                        if (n < 0 || (toSec > 0.0 && ex.sampleTime >= (toSec * 1_000_000).toLong())) { codec.queueInputBuffer(ib, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
                         else { codec.queueInputBuffer(ib, 0, n, ex.sampleTime, 0); ex.advance() }
                     }
                 }

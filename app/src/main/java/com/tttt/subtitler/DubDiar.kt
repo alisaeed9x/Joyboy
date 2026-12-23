@@ -33,6 +33,12 @@ class DubDiar(
     private val override_ = HashMap<String, String>()   // رقم الجملة ← متكلم (فصل يدوي)
     private val alias = HashMap<String, String>()       // متكلم ← متكلم (دمج يدوي)
     private var next = 1
+    private val env = HashMap<Int, IntArray>()   // (v2194) دفعة ← علو الصوت كل ١٠٠ مللي (×10000)
+    private var median = 0
+    private val f0 = HashMap<String, ArrayList<Int>>()   // (v2194) متكلم ← طبقة صوت مقاطعه (هرتز)
+    /** (v2194) العلو متقاس على الكلام المعزول (من غير موسيقى)؟ */
+    @Volatile var isolated = false
+        private set
     @Volatile private var total = 0                     // عدد الدفعات (0 = لسه ما اتحسبش)
     @Volatile var active = true
         private set
@@ -62,6 +68,63 @@ class DubDiar(
         best?.let { resolveAlias(it) }
     }
 
+    /** (v2194) علو الأصل في وقت الجملة مقارنة بمتوسط الكلام في الفيديو. 1 = عادي أو مش معروف */
+    fun loudness(startMs: Long, endMs: Long): Float = synchronized(lock) {
+        if (median <= 0) return@synchronized 1f
+        var sum = 0.0; var n = 0
+        for (i in (startMs / 100L).toInt()..(endMs / 100L).toInt()) {
+            val v = env[i / PER_WIN]?.getOrNull(i % PER_WIN) ?: continue
+            if (v > median / 4) { sum += v; n++ }   // السكوت ما يتحسبش
+        }
+        if (n == 0) 1f else (sum / n / median).toFloat()
+    }
+
+    private fun measure(w: Int, body: FloatArray) {
+        val step = SR / 10
+        val out = IntArray(body.size / step) { k ->
+            var acc = 0.0
+            for (i in k * step until (k + 1) * step) acc += body[i] * body[i]
+            (kotlin.math.sqrt(acc / step) * 10000).toInt()
+        }
+        synchronized(lock) { env[w] = out; updateMedian() }
+    }
+
+    private fun updateMedian() {
+        val all = env.values.flatMap { a -> a.filter { it > 50 } }.sorted()
+        median = if (all.isEmpty()) 0 else all[all.size / 2]
+    }
+
+    /** (v2194) النوع من طبقة الصوت: "f" / "m"، وفاضي لو مش واضح (الحكم ساعتها للترجمة) */
+    fun genderOf(spk: String): String = synchronized(lock) {
+        val all = f0.entries.filter { resolveAlias(it.key) == spk }.flatMap { it.value }.sorted()
+        if (all.size < 5) "" else all[all.size / 2].let { if (it > 175) "f" else if (it < 150) "m" else "" }
+    }
+
+    /** طبقة الصوت بالارتباط الذاتي على شرايح ٦٤ مللي (٧٠–٤٠٠ هرتز). بنقيس لحد ٢٠ شريحة من المقطع */
+    private fun pitches(x: FloatArray, a: Int, b: Int): List<Int> {
+        val out = ArrayList<Int>()
+        val size = 1024; val span = 768
+        var at = a
+        while (at + size <= b && out.size < 20) {
+            var e0 = 0.0
+            for (i in 0 until span) e0 += x[at + i] * x[at + i]
+            if (e0 / span > 0.0001) {
+                val c = DoubleArray(229)
+                for (lag in 40..228) {
+                    var num = 0.0; var el = 0.0
+                    for (i in 0 until span) { num += x[at + i] * x[at + i + lag]; el += x[at + i + lag] * x[at + i + lag] }
+                    c[lag] = if (el > 0.0) num / kotlin.math.sqrt(e0 * el) else 0.0
+                }
+                var best = 0.0
+                for (lag in 41..227) if (c[lag] > best && c[lag] >= c[lag - 1] && c[lag] >= c[lag + 1]) best = c[lag]
+                // أول قمة قريبة من الأعلى = الطبقة الأساسية (مش نصها)
+                if (best > 0.5) (41..227).firstOrNull { c[it] >= best * 0.9 && c[it] >= c[it - 1] && c[it] >= c[it + 1] }?.let { out.add(SR / it) }
+            }
+            at += size
+        }
+        return out
+    }
+
     private fun gap(a: Double, b: Double, t: Turn): Double = maxOf(t.s - b, a - t.e, 0.0)
 
     private fun resolveAlias(id: String): String {
@@ -86,6 +149,7 @@ class DubDiar(
             val why = ToolBox.diaWhyNot()
             if (why.isNotEmpty()) { fail(why, log); return }
             val voc = vocals?.takeIf { it.isFile && it.length() > 1024L }
+            isolated = voc != null
             val dur = if (voc != null) wavDuration(voc) else mediaDuration()
             if (dur <= 0.0) { fail("مش قادر أقرا صوت الفيديو", log); return }
             total = kotlin.math.ceil(dur / WIN).toInt().coerceAtLeast(1)
@@ -133,6 +197,7 @@ class DubDiar(
         val to = minOf(dur, from + WIN)
         val body = if (to - from < 1.0) FloatArray(0) else if (voc != null) readWav(voc, from, to) else readMedia(from, to)
         if (body.size < SR) { synchronized(lock) { done.add(w); save() }; return }
+        measure(w, body)
 
         // العيّنات المحفوظة قدّام الدفعة
         val refs = ArrayList<Pair<String, FloatArray>>()
@@ -185,6 +250,11 @@ class DubDiar(
                     ?: inBody.filter { map.containsKey(it.third) }.minByOrNull { kotlin.math.abs(it.first - r.first) }?.let { map[it.third] }
                     ?: continue
                 turns.add(Turn(r.first, r.second, id))
+                val list = f0.getOrPut(id) { ArrayList() }
+                if (list.size < 80) {
+                    val a = ((r.first - from) * SR).toInt().coerceIn(0, body.size)
+                    list.addAll(pitches(body, a, ((r.second - from) * SR).toInt().coerceIn(a, body.size)))
+                }
             }
             done.add(w)
             // عيّنة لكل متكلم جديد (أو عيّنته قصيرة): أطول مقاطعه لحد ٦ ثواني
@@ -318,6 +388,9 @@ class DubDiar(
                 for (i in 0 until a.length()) { val t = a.getJSONArray(i); turns.add(Turn(t.getDouble(0), t.getDouble(1), t.getString(2))) }
             }
             o.optJSONObject("ov")?.let { m -> for (k in m.keys()) override_[k] = m.getString(k) }
+            o.optJSONObject("env")?.let { m -> for (k in m.keys()) { val a = m.getJSONArray(k); env[k.toInt()] = IntArray(a.length()) { a.getInt(it) } } }
+            updateMedian()
+            o.optJSONObject("f0")?.let { m -> for (k in m.keys()) { val a = m.getJSONArray(k); f0[k] = ArrayList(List(a.length()) { a.getInt(it) }) } }
             o.optJSONObject("alias")?.let { m -> for (k in m.keys()) alias[k] = m.getString(k) }
         } catch (e: Throwable) { LogStore.err("Dub:diarLoad", e) }
     }
@@ -328,6 +401,8 @@ class DubDiar(
             o.put("done", JSONArray().apply { for (d in done) put(d) })
             o.put("turns", JSONArray().apply { for (t in turns) put(JSONArray().put(t.s).put(t.e).put(t.spk)) })
             o.put("ov", JSONObject().apply { for ((k, v) in override_) put(k, v) })
+            o.put("env", JSONObject().apply { for ((k, v) in env) put(k.toString(), JSONArray().apply { for (x in v) put(x) }) })
+            o.put("f0", JSONObject().apply { for ((k, v) in f0) put(k, JSONArray().apply { for (x in v) put(x) }) })
             o.put("alias", JSONObject().apply { for ((k, v) in alias) put(k, v) })
             File(dir, FILE).writeText(o.toString())
         } catch (e: Throwable) { LogStore.err("Dub:diarSave", e) }
@@ -336,6 +411,7 @@ class DubDiar(
     companion object {
         private const val SR = 16000
         private const val WIN = 90.0
+        private const val PER_WIN = 900   // ١٠٠ مللي × ٩٠ث
         private const val MIN_NEW = 1.5   // أقل كلام (ثانية) عشان نعتبره شخصية جديدة
         const val FILE = "diar.json"
 
