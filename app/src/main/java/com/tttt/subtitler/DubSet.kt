@@ -82,6 +82,10 @@ object DubSet {
     /** من غير نت: الترجمة العربي الجاهزة بتتساب زي ما هي، وML Kit للي مش متترجم بس */
     fun redoTr(): Boolean = retranslate() && !offline()
 
+    fun liveDirectOn(): Boolean = Cfg.str("dub_live_direct", "") == "1"
+    fun setLiveDirect(v: Boolean) { Cfg.put("dub_live_direct", if (v) "1" else "0") }
+    fun liveDirect(): Boolean = liveDirectOn() && GeminiTts.isGemini(tts()) && !offline()
+
     fun tts(): String = Cfg.str(K_TTS, TTS_TINY).ifBlank { TTS_TINY }
     fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == MmsTts.ID || SupertonicTts.isSt(v) || v == FastPitchTts.ID || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
 
