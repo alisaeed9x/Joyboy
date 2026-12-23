@@ -302,6 +302,7 @@ class Dubber(
             val vi = synchronized(lock) { speakers[sid]?.voiceIndex }
             if (o.optString("sid") != sid || vi == null || o.optInt("vi", -1) != vi) return false
         }
+        if (DubVocal.words(o.optString("d")).isBlank()) return false   // (v2208) صوت «ممم» متحفظ من قبل
         s.diacritizedText = o.optString("d")
         s.generatedAudioId = f.absolutePath
         s.audioDurMs = o.optLong("ms")
@@ -673,6 +674,8 @@ class Dubber(
     private fun speakTo(s: DubSeg) {
         val engine = tts ?: return
         val d = dir ?: return
+        val spokenWords = DubVocal.words(s.spoken)   // (v2208)
+        if (spokenWords.isBlank()) { s.status = DubSegStatus.SKIPPED; return }
         val sp = synchronized(lock) { speakers[s.speakerId ?: "main"] } ?: DubSpeaker(s.speakerId ?: "main", voiceIndex = 0)
         // (v2194) المشاعر من الأصل: الجملة اللي من غير إحساس وصوتها عالي/واطي أوي (على الكلام المعزول بس)
         val di = diar
@@ -704,7 +707,7 @@ class Dubber(
         val cloud = engine as? GeminiTts
         if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
         s.playSpeed = 1f
-        val say = if (cloud != null) s.spoken else speakable(s.spoken)
+        val say = if (cloud != null) spokenWords else speakable(spokenWords)
         var asset = try { engine.synth(say, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
         if (asset == null) {
             s.status = DubSegStatus.FAILED; s.error = engine.lastError.take(120); failCount++
@@ -728,7 +731,7 @@ class Dubber(
         // (v2191) لسه أطول من وقتها: صيغة أقصر بنفس المعنى (اختياري من الإعدادات)
         val fit = if (cloud != null) (win * 1.35f).toLong() else win + 400
         if (DubSet.shorten() && win > 400 && asset.durationMs > fit) {
-            val short = shortenText(s.spoken, win.toFloat() * (if (cloud != null) 1.2f else 1f) / asset.durationMs)
+            val short = shortenText(spokenWords, win.toFloat() * (if (cloud != null) 1.2f else 1f) / asset.durationMs)
             if (short != null) {
                 val f3 = File(d, base + "-s.wav")
                 val a3 = try { engine.synth(if (cloud != null) short else speakable(short), voice, speed, f3) } catch (e: Throwable) { LogStore.err("Dub:short", e); null }

@@ -9,7 +9,7 @@ import java.io.File
  */
 
 /** حالة المقطع في الخط */
-enum class DubSegStatus { PENDING, TRANSLATING, TRANSLATED, TASHKEEL, READY, FAILED }
+enum class DubSegStatus { PENDING, TRANSLATING, TRANSLATED, TASHKEEL, READY, FAILED, SKIPPED }
 
 /** مراحل الخط — للعرض في الحالة واللوج */
 enum class DubStage(val label: String) {
