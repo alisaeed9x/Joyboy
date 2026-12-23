@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2187
+- `MtYt.kt` — عدّل: toItem, video
+- `PanicVault.kt` — عدّل: sweep
+- `Recents.kt` — أضاف: localized | عدّل: loadAll
+- `YoutubeUi.kt` — عدّل: add, load
+- `YtAccount.kt` — أضاف: channelTitles, localTitle | عدّل: vid
+- `YtNp.kt` — أضاف: titles, ucOf | عدّل: channel, channelFull, conv
+- `YtTitles.kt` — أضاف: clear, ensure, file, of, remember, resolve, save
+
 ## v2186
 - `MtYt.kt` — أضاف: applyLocale, dropOldLangCache | عدّل: boot | حذف: applyCountry
 
