@@ -773,7 +773,7 @@ class Dubber(
             val end = s.startMs + maxOf(s.windowMs, s.audioDurMs) + 4000L   // مهلة للجملة المتأخرة
             if (pos < s.startMs || pos >= end) continue
             // الجملة تستنى اللي قبلها تخلص، إلا لو المتكلمين فعلاً فوق بعض
-            if (s.overlapGroup == null && !spoken.contains(s.id) && voices.any { try { it.mp.isPlaying } catch (_: Throwable) { false } }) continue
+            if (!spoken.contains(s.id) && voices.any { v -> (try { v.mp.isPlaying } catch (_: Throwable) { false }) && !together(s, v.segId) }) continue
             if (spoken.contains(s.id)) { if (voices.any { it.segId == s.id }) speaking = true; continue }
             if (voices.size >= 3) continue
             if (startVoice(s, path)) { spoken.add(s.id); speaking = true }
@@ -800,6 +800,14 @@ class Dubber(
             }
             else { if (speaking) duck(p) else restoreVolume(p) }
         } else if (speaking) duck(p) else restoreVolume(p)
+    }
+
+    /** (v2195) متكلمين فوق بعض في الأصل؟ (بالتوقيت، مش بعلامة الترجمة بس) = الصوتين يشتغلوا مع بعض */
+    private fun together(s: DubSeg, otherId: String): Boolean {
+        val x = segs.firstOrNull { it.id == otherId } ?: return false
+        val flagged = s.overlapGroup != null || x.overlapGroup != null
+        val margin = if (flagged) 0L else 250L   // تلامس بسيط في التوقيت مش تداخل
+        return s.startMs < x.endMs - margin && x.startMs < s.endMs - margin && (flagged || s.speakerId != x.speakerId)
     }
 
     /** (v2163) سرير الخلفية: بيتشغّل من مكان الفيديو وبيتزامن معاه لو فارق أكتر من ٠.٩ث */
