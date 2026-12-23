@@ -154,4 +154,28 @@ class DubLive(
         }
         return out
     }
+
+    private fun connect(my: Int, key: String) {
+        val req = Request.Builder()
+            .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
+            .header("x-goog-api-key", key).build()
+        ws = client.newWebSocket(req, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                val gc = JSONObject()
+                    .put("responseModalities", JSONArray().put("AUDIO"))
+                    .put("translationConfig", JSONObject().put("targetLanguageCode", "ar").put("echoTargetLanguage", false))
+                val setup = JSONObject().put("model", "models/gemini-4-live-translate").put("generationConfig", gc)
+                if (useStyle) {
+                    val say = if (DubSet.style() == "مصري") "Translate into Egyptian colloquial Arabic and speak with an Egyptian accent."
+                        else "Translate into Modern Standard Arabic."
+                    setup.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", say))))
+                }
+                webSocket.send(JSONObject().put("setup", setup).toString())
+            }
+            override fun onMessage(webSocket: WebSocket, text: String) { receive(my, text) }
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) { receive(my, bytes.utf8()) }
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { drop(my, "closed $code"); webSocket.close(1000, null) }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { drop(my, "fail " + (response?.code ?: t.javaClass.simpleName)) }
+        })
+    }
 }
