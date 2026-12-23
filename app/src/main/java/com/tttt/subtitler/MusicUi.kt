@@ -1553,6 +1553,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         root.addView(body, FrameLayout.LayoutParams(-1, -1))
         root.addView(miniBar, FrameLayout.LayoutParams(-1, ui.dp(62), Gravity.BOTTOM).apply { setMargins(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(8)) })   // طبقة فوق القايمة (مش صف تحتها): القايمة بتكمّل ورا الميني بلاير والكروم من غير شريط أسود
         MusicEngine.loadPrefs()
+        MusicEngine.restoreQueue(act)
         // (v342) بوابة المحرك للكلمات: إشعار «أيوه/لا» فوق الشاشة، ولو ما حدش رد خلال 5 ثواني = لا
         LyricsEngine.aiGate = { why ->
             val latch = java.util.concurrent.CountDownLatch(1); val ans = java.util.concurrent.atomic.AtomicBoolean(false)

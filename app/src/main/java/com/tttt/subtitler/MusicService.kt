@@ -157,7 +157,7 @@ object MusicEngine {
     val current: Track? get() = queue.getOrNull(idx)
     val sessionId: Int get() = try { mp?.audioSessionId ?: 0 } catch (_: Throwable) { 0 }
     val isPlaying: Boolean get() = try { mp?.isPlaying == true } catch (_: Throwable) { false }
-    val posMs: Int get() = try { if (ready) mp?.currentPosition ?: 0 else 0 } catch (_: Throwable) { 0 }
+    val posMs: Int get() = try { if (ready) mp?.currentPosition ?: 0 else if (mp == null) resumeMs else 0 } catch (_: Throwable) { 0 }
     val durMs: Int get() = try { if (ready) mp?.duration ?: 0 else (current?.durMs ?: 0L).toInt() } catch (_: Throwable) { 0 }
 
     /** (v351) مكان الوقوف الفعلي لصوت يوتيوب: بيتحفظ بنفس مفتاح مشغّل الفيديو (lastpos) عشان لما تفتح الفيديو تاني يكمّل من هنا مش من قبل ما تخرج */
@@ -172,7 +172,7 @@ object MusicEngine {
             Cfg.p.edit().putString("lastpos", "yt:" + id + "\t" + p).apply()
         } catch (_: Throwable) {}
     }
-    private fun changed() { saveYtPos(); main.post { for (l in listeners) { try { l() } catch (_: Throwable) {} }; MusicService.refresh() } }
+    private fun changed() { saveYtPos(); saveQueue(); main.post { for (l in listeners) { try { l() } catch (_: Throwable) {} }; MusicService.refresh() } }
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { c ->
         when (c) {
@@ -197,6 +197,51 @@ object MusicEngine {
         focusReq = null
     }
 
+    // (v2212) القايمة ومكان الوقوف بيتحفظوا عشان يرجعوا بعد قفل التطبيق (روابط يوتيوب المؤقتة لأ)
+    private var resumeMs = 0
+    private var savedQ: List<Track>? = null
+    private var lastQSave = 0L
+    private fun saveQueue(force: Boolean = true) {
+        try {
+            val now = System.currentTimeMillis()
+            if (!force && now - lastQSave < 3000L) return
+            val q = queue; val t = q.getOrNull(idx) ?: return
+            if (YtAudio.isRemote(t.uri)) return
+            val e = Cfg.p.edit()
+            if (q !== savedQ) {
+                val a = org.json.JSONArray()
+                for (x in q) if (!YtAudio.isRemote(x.uri)) a.put(org.json.JSONObject().put("i", x.id).put("u", x.uri).put("t", x.title).put("a", x.artist).put("d", x.durMs).put("k", x.folderKey).put("n", x.folderName))
+                e.putString("mus_queue", a.toString()); savedQ = q
+            }
+            val at = q.take(idx).count { !YtAudio.isRemote(it.uri) }
+            e.putString("mus_queue_at", at.toString() + "\t" + (if (ready) posMs else resumeMs)).apply()
+            lastQSave = now
+        } catch (_: Throwable) {}
+    }
+    /** يرجّع آخر قايمة محفوظة من غير ما يشغّلها */
+    fun restoreQueue(ctx: Context) {
+        if (queue.isNotEmpty()) return
+        try {
+            app = ctx.applicationContext
+            val a = org.json.JSONArray(Cfg.str("mus_queue", "[]"))
+            val l = ArrayList<Track>()
+            for (i in 0 until a.length()) { val o = a.getJSONObject(i); l.add(Track(o.getLong("i"), o.getString("u"), o.optString("t"), o.optString("a"), o.optLong("d"), o.optString("k"), o.optString("n"))) }
+            if (l.isEmpty()) return
+            val at = Cfg.str("mus_queue_at", "0\t0").split('\t')
+            queue = l; savedQ = l
+            idx = (at.getOrNull(0)?.toIntOrNull() ?: 0).coerceIn(0, l.size - 1)
+            resumeMs = at.getOrNull(1)?.toIntOrNull() ?: 0
+            changed()
+        } catch (_: Throwable) {}
+    }
+    /** الزرار الأحمر: وقّف وامسح القايمة المحفوظة */
+    fun wipeQueue() {
+        main.post {
+            stopAll()
+            try { savedQ = null; resumeMs = 0; Cfg.p.edit().remove("mus_queue").remove("mus_queue_at").apply() } catch (_: Throwable) {}
+        }
+    }
+
     fun play(ctx: Context, q: List<Track>, i: Int, fromHistory: Boolean = false, startMs: Int = 0) {
         if (i !in q.indices) return
         app = ctx.applicationContext
@@ -204,7 +249,7 @@ object MusicEngine {
         syncSys()
         if (!fromHistory && queue === q && idx in q.indices && idx != i) { history.add(idx); if (history.size > 50) history.removeAt(0) }
         if (queue !== q) history.clear()
-        queue = q; idx = i; ready = false; endedNow = false; endSince = 0L; wantPlay = true; pendingNext = -1; ytBroken = false
+        queue = q; idx = i; resumeMs = startMs; ready = false; endedNow = false; endSince = 0L; wantPlay = true; pendingNext = -1; ytBroken = false
         if (!stallOn) { stallOn = true; stallPos = -1; stallSince = 0L; stallResumes = 0; main.postDelayed(stallTick, 1000L) }   // (v1309)
         release()
         MusicService.start(ctx.applicationContext)
@@ -267,6 +312,7 @@ object MusicEngine {
             try {
                 val t = current
                 val p = posMs
+                if (wantPlay && ready) saveQueue(false)
                 val d = durMs
                 // (v2181) «الأغنية خلصت» مابتوصلش من المشغّل على بعض الأجهزة: بنكتشفها بنفسنا (وقف لوحده، أو الموضع ثابت في الآخر)
                 if (t != null && wantPlay && ready && !endedNow && p > 0 && (!isPlaying || (d > 0 && p >= d - 1500 && p == endPos))) {
@@ -343,18 +389,18 @@ object MusicEngine {
         val cu = current
         if (cu != null && YtAudio.isRemote(cu.uri) && ytBroken) { ytBroken = false; wantPlay = true; if (ytStep?.invoke(0) == true) { changed(); return } }   // (v341) الرابط خلص/فشل: ▶ بيجيب رابط جديد
         val m = mp
-        if (m == null) { app?.let { if (queue.isNotEmpty()) play(it, queue, idx.coerceAtLeast(0)) }; return }
+        if (m == null) { app?.let { if (queue.isNotEmpty()) play(it, queue, idx.coerceAtLeast(0), startMs = resumeMs) }; return }
         wantPlay = true; endedNow = false; gainFocus()
         if (ready) { try { m.start() } catch (_: Throwable) {}; applySpeed() }
         changed()
     }
     fun pause() { resumeOnFocus = false; saveYtPos(true); wantPlay = false; try { if (mp?.isPlaying == true) mp?.pause() } catch (_: Throwable) {}; changed() }
-    fun seekTo(ms: Int) { endedNow = false; if (ready) try { mp?.seekTo(ms) } catch (_: Throwable) {}; changed() }
+    fun seekTo(ms: Int) { endedNow = false; if (mp == null) resumeMs = ms; if (ready) try { mp?.seekTo(ms) } catch (_: Throwable) {}; changed() }
     private fun release() { try { loud?.release() } catch (_: Throwable) {}; loud = null; try { mp?.release() } catch (_: Throwable) {}; mp = null; ready = false }
     /** إيقاف نهائي (زرار ✕ في الإشعار) */
     fun stopAll() {
         sleepAtMs = 0L; sleepEndOfTrack = false; main.removeCallbacks(sleepTick)
-        saveYtPos(true)
+        saveYtPos(true); saveQueue()
         wantPlay = false; release(); dropFocus(); queue = emptyList(); idx = -1
         app?.let { MusicService.stop(it) }
         changed()
