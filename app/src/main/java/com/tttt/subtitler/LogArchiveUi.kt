@@ -40,16 +40,17 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
 
     /** (v1963) اللوج العام مقروء من هنا مباشرة */
     fun showGeneral() {
-        val body = try { LogStore.currentText(200000) } catch (_: Throwable) { "" }
+        val body = try { LogStore.generalText() } catch (_: Throwable) { "" }
         val tv = ui.text(body.ifBlank { "اللوج العام فاضي" }, 11.5f, Themes.current().text).apply { setTextIsSelectable(true) }
         val sv = ScrollView(act).apply { addView(tv) }
         ui.sheet(act, "📄 اللوج العام", listOf<View>(sv), fixedH = true).show()
+        sv.post { sv.fullScroll(View.FOCUS_DOWN) }   // الأحدث تحت
     }
 
     /** (v1963) نسخ اللوج العام + هيدر النسخة/الجهاز */
     private fun copyGeneral() {
         try {
-            val body = LogStore.header(act) + "\n\n" + LogStore.currentText(200000)
+            val body = LogStore.header(act) + "\n\n" + LogStore.generalText()
             (act.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                 .setPrimaryClip(android.content.ClipData.newPlainText("log", body))
             Notice.show(act, "📋 اتنسخ اللوج العام", 1800L)

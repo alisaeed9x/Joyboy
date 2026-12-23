@@ -8074,13 +8074,13 @@ open class PlayerActivity : Activity(), Host {
                 2 -> LogStore.crashText().ifBlank { "مفيش كراش متسجّل" }
                 3 -> visLogBody()
                 5 -> sentTrace.text()
-                4 -> LogStore.currentText(200000).ifBlank { "اللوج العام فاضي" }   // (v1962) اللوج العام مقروء من الشاشة
+                4 -> LogStore.generalText().ifBlank { "اللوج العام فاضي" }   // (v1962) اللوج العام مقروء من الشاشة
                 else -> synchronized(logBuf) { logBuf.toString() }
             }
-            logSv.post { if (m == 0) logSv.fullScroll(View.FOCUS_DOWN) else logSv.scrollTo(0, 0) }
+            logSv.post { if (m == 0 || m == 4) logSv.fullScroll(View.FOCUS_DOWN) else logSv.scrollTo(0, 0) }
         }
         fun logCopy() {
-            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); 3 -> visLogBody(); 4 -> LogStore.currentText(200000); 5 -> sentTrace.text(); else -> LogStore.currentText(150000) }
+            val body = when (logMode) { 1 -> LogStore.prevText(150000); 2 -> LogStore.crashText(); 3 -> visLogBody(); 4 -> LogStore.generalText(); 5 -> sentTrace.text(); else -> LogStore.currentText(150000) }
             (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("log", LogStore.header(this) + "\n\n" + body))
             Notice.show(this, ("📋 اللوج اتنسخ").toString(), 2300L)
         }

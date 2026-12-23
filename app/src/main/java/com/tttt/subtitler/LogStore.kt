@@ -19,6 +19,12 @@ object LogStore {
     private var out: FileOutputStream? = null
     private var size = 0L
     private const val MAX = 400_000L
+    // (v2205) اللوج العام: ملف واحد بيكمّل عبر الجلسات والتحديثات، والزرار الأحمر مابيمسحوش (عشان كده بيتكتب من غير روابط ولا أسماء ملفات)
+    private const val GENERAL = "general_log.txt"
+    private const val GENERAL_MAX = 2_000_000L
+    private var gen: FileOutputStream? = null
+    private var genSize = 0L
+    private val genFmt = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US)
     private val fmt = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     fun init(c: Context) {
@@ -32,6 +38,7 @@ object LogStore {
             try { if (pf.exists() && pf.length() > 0) pf.copyTo(p2, true) } catch (_: Exception) {}
             try { if (cf.exists() && cf.length() > 0) cf.copyTo(pf, true) } catch (_: Exception) {}
             try { out = FileOutputStream(cf, false); size = 0 } catch (_: Exception) {}
+            openGeneral(c.applicationContext, d)
             add("🚀 جلسة جديدة · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
         }
     }
@@ -80,6 +87,7 @@ object LogStore {
                             try {
                                 for (line in buf) { val b = (fmt.format(Date(line.first)) + "  " + line.second + "\n").toByteArray(Charsets.UTF_8); o.write(b); size += b.size }
                                 o.flush()
+                                for (line in buf) writeGeneral(genFmt.format(Date(line.first)) + "  " + scrub(line.second) + "\n")
                                 if (size > MAX) trim()
                             } catch (_: Exception) {}
                         }
@@ -112,6 +120,64 @@ object LogStore {
             val keep = all.copyOfRange((from + 1).coerceAtMost(all.size), all.size)
             out = FileOutputStream(cf, false); out!!.write(keep); out!!.flush(); size = keep.size.toLong()
         } catch (_: Exception) { try { out = FileOutputStream(cf, true) } catch (_: Exception) {} }
+    }
+
+    private fun openGeneral(c: Context, d: File) {
+        try {
+            val f = File(d, GENERAL)
+            gen = FileOutputStream(f, true); genSize = f.length()
+            val p = c.getSharedPreferences("joy_log", Context.MODE_PRIVATE)
+            val n = p.getInt("session", 0) + 1
+            val v = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?" } catch (_: Exception) { "?" }
+            val old = p.getString("ver", null)
+            p.edit().putInt("session", n).putString("ver", v).apply()
+            val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
+            writeGeneral("\n════════ جلسة رقم $n · $date · نسخة $v ════════\n")
+            if (old != null && old != v) writeGeneral("⬆ البرنامج اتحدّث: من $old إلى $v\n")
+        } catch (_: Throwable) {}
+    }
+
+    private fun writeGeneral(s: String) {
+        try {
+            val o = gen ?: return
+            val b = s.toByteArray(Charsets.UTF_8); o.write(b); o.flush(); genSize += b.size
+            if (genSize > GENERAL_MAX) trimGeneral()
+        } catch (_: Exception) {}
+    }
+
+    /** بيشيل أقدم نص من اللوج العام لما يكبر */
+    private fun trimGeneral() {
+        val d = dir ?: return
+        val f = File(d, GENERAL)
+        try {
+            gen?.close()
+            val all = f.readBytes()
+            var from = (all.size - (GENERAL_MAX / 2).toInt()).coerceAtLeast(0)
+            while (from < all.size && all[from] != '\n'.code.toByte()) from++
+            val keep = all.copyOfRange((from + 1).coerceAtMost(all.size), all.size)
+            f.writeBytes(keep); genSize = keep.size.toLong()
+        } catch (_: Exception) {}
+        try { gen = FileOutputStream(f, true) } catch (_: Exception) {}
+    }
+
+    private val urlRe = Regex("(?i)\\b(https?|content|file|magnet|rtmp|rtsp):[^\\s\"]+")
+    private val pathRe = Regex("/(storage|sdcard|data)/[^\"»\\n]+")
+    private val mediaRe = Regex("(?i)\\.(mp4|mkv|webm|m3u8|mpd|ts|mov|avi|mp3|m4a|wav|srt|vtt|ass)\\b")
+    private val jsonRe = Regex("\"(title|url|video|file|path)\"\\s*:\\s*\"(\\\\.|[^\"\\\\])*\"")
+    private val quoteRe = Regex("«[^»]{21,}»")
+
+    private fun scrub(s: String): String {
+        var t = jsonRe.replace(s) { "\"" + it.groupValues[1] + "\":\"…\"" }
+        t = pathRe.replace(urlRe.replace(t, "[رابط]"), "[مسار]")
+        t = quoteRe.replace(t, "«…»")
+        val m = mediaRe.find(t) ?: return t
+        val cut = t.substring(0, m.range.first).indexOfAny(charArrayOf(':', '·', '«', '=', '←'))
+        return (if (cut >= 0) t.substring(0, cut + 1) else "") + " [اسم ملف محذوف]"
+    }
+
+    fun generalText(max: Int = 200_000): String {
+        val d = dir ?: return ""
+        return synchronized(lock) { tail(File(d, GENERAL), max) }
     }
 
     private fun tail(f: File, max: Int): String = try { if (f.exists()) f.readText(Charsets.UTF_8).let { if (it.length > max) it.takeLast(max) else it } else "" } catch (_: Exception) { "" }
