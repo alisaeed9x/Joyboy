@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2197
+- `Dubber.kt` — أضاف: voweledAt | عدّل: startVoice
+- `Player.kt` — عدّل: makeTrRow
+- `SentenceTrace.kt` — عدّل: close
+
 ## v2196
 - `Dubber.kt` — عدّل: speakTo
 
