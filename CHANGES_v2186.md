@@ -12,3 +12,13 @@
 <details><summary>التفاصيل التقنية</summary>
 MtYt.applyLocale / dropOldLangCache.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2186.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MtYt.kt
+✏️ عدّل:   docs/HANDOFF.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2185-run628` (للرجوع: Actions ← Rollback)

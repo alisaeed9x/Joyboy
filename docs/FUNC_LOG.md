@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2186
+- `MtYt.kt` — أضاف: applyLocale, dropOldLangCache | عدّل: boot | حذف: applyCountry
+
 ## v2185
 - `Dubber.kt` — أضاف: readySegs
 - `Player.kt` — أضاف: compactPanel, tabChip | عدّل: getCount, getItem, getItemId, getView, logShow, run
