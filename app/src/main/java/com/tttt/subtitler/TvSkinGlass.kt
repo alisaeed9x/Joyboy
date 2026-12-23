@@ -328,7 +328,7 @@ object TvSkinGlass : TvSkin {
                     row.addView(ui.text(n.msg, tokens.textTitle, pal.fg).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_FIRST_STRONG; textAlignment = View.TEXT_ALIGNMENT_VIEW_START }, LinearLayout.LayoutParams(0, -2, 1f))
                     row.addView(ui.text(TvSkinHub.ago(n.at), tokens.textCaption + 1f, pal.fgSub).apply { setPadding(ui.dp(12), 0, 0, 0) })
                     t.inner.addView(row, FrameLayout.LayoutParams(-1, -2))
-                    t.setOnClickListener { }
+                    t.setOnClickListener { GAlert(a).setTitle("🔔 الإشعار").setMessage(n.msg).setPositiveButton("تمام", null).show() }
                     sheet.addView(t, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
                 }
             }

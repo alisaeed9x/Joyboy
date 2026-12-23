@@ -86,7 +86,17 @@ object Links {
     }
 
     fun download(act: Activity, u: String, title: String = "") {
-        Notice.show(act, "التحميل اتشال من التطبيق", 2600L)
+        // (v2214) لينك فيديو/صوت مباشر يروح لمدير التنزيلات؛ غير كده بيتفتح في المتصفح ويتحمّل من هناك
+        val k = kind(u)
+        if ((k == Kind.VIDEO || k == Kind.AUDIO) && u.startsWith("http")) {
+            try {
+                val ext = if (k == Kind.AUDIO) "m4a" else "mp4"
+                val last = Uri.parse(u).lastPathSegment ?: ""
+                val name = if (title.isNotBlank()) title.replace('/', ' ') + "." + ext else last.ifBlank { "joyboy." + ext }
+                com.jhaiian.clint.downloads.ClintDownloadManager.enqueue(act.applicationContext, u, name, android.webkit.WebSettings.getDefaultUserAgent(act), "", "", pageUrl = "")
+                Notice.show(act, "⬇ اتضاف لمركز التحميل", 2200L)
+            } catch (e: Throwable) { LogStore.err("Links:dl", e); Notice.show(act, "⚠ ما قدرتش أبدأ التحميل", 2600L) }
+        } else (act as? MainActivity)?.openLinkAs(u, WEB)
     }
 
     /** (v518) يبعت اللينك للتلفزيون المقترن (يوصّل لو مش متصل) ويشتغل هناك */

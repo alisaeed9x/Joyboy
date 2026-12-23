@@ -180,7 +180,7 @@ object TvSkinHub : TvSkin {
                 }, LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(ui.text(ago(n.at), tokens.textCaption + 1f, pal.fgSub).apply { setPadding(ui.dp(12), 0, 0, 0) })
                 t.inner.addView(row, FrameLayout.LayoutParams(-1, -2))
-                t.setOnClickListener { }
+                t.setOnClickListener { GAlert(a).setTitle("🔔 الإشعار").setMessage(n.msg).setPositiveButton("تمام", null).show() }
                 c.addView(t, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4)) })
             }
             c.addView(View(a), LinearLayout.LayoutParams(-1, ui.dp(24)))

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2214** — Joyboy v2214 — ريموت التلفزيون على هوت سبوت الموبايل (فوق v2213)
+  - ملفات: Links.kt, RemoteClient.kt, TvModeFab.kt, TvSkinGlass.kt, TvSkinHub.kt, TypeServer.kt
 - **v2213** — Joyboy v2213 — فحص الزراير: إرسال الملفات والتأكيد قبل المسح (فوق v2212)
   - ملفات: BrSet.kt, FileManager.kt, Glass.kt, Main.kt, Player.kt, QueueUi.kt, StatsUi.kt
 - **v2212** — Joyboy v2212 — قايمة الأغاني بقت بتفضل، وأفعال أكتر ومشاركة متعددة (فوق v2211)
@@ -19,8 +21,6 @@
   - ملفات: BatchExport.kt, LogStore.kt, YtMtFeed.kt, YtProUi.kt
 - **v2205** — Joyboy v2205 — اللوج العام مابقاش بيتمسح (فوق v2204)
   - ملفات: BatchExport.kt, LogArchiveUi.kt, LogStore.kt, Player.kt, PlyNvTr.kt
-- **v2204** — Joyboy v2204 — اللوج بيقولك أنهي موديل شغّال (فوق v2203)
-  - ملفات: Dubber.kt, EngGemEngine.kt, ModelReport.kt, SimpleEngine.kt, ToolBox.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
