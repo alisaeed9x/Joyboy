@@ -91,6 +91,8 @@ class DubDiar(
             total = kotlin.math.ceil(dur / WIN).toInt().coerceAtLeast(1)
             log("تحديد المتكلمين: " + total + " دفعة · " + (if (voc != null) "على الكلام المعزول" else "على صوت الفيديو"))
             var errors = 0
+            val began = System.currentTimeMillis()
+            log("موديل البصمة: " + ToolBox.diaEmbActive())
             while (alive()) {
                 val cur = (posMs() / 1000.0 / WIN).toInt().coerceIn(0, total - 1)
                 val w = synchronized(lock) {
@@ -111,6 +113,9 @@ class DubDiar(
                 }
                 note = "متكلمين " + synchronized(lock) { done.size } + "/" + total
             }
+            // للمقارنة بين الموديلات
+            log("تحديد المتكلمين: " + ToolBox.diaEmbActive() + " · " + synchronized(lock) { turns.map { resolveAlias(it.spk) }.toSet().size } +
+                " متكلم · " + (System.currentTimeMillis() - began) / 1000 + "ث")
         } catch (e: Throwable) {
             LogStore.err("Dub:diar", e)
             fail((e.message ?: e.javaClass.simpleName).take(90), log)
@@ -302,6 +307,11 @@ class DubDiar(
             val f = File(dir, FILE)
             if (!f.isFile) return
             val o = JSONObject(f.readText())
+            // (v2192) الموديل اتغيّر: نتيجة الموديل القديم ماتنفعش — نحلّل من الأول
+            if (o.optString("emb", "wespeaker") != ToolBox.diaEmbActive()) {
+                dir.listFiles()?.forEach { if (it.name.startsWith("ref_") && it.name.endsWith(".pcm")) it.delete() }
+                return
+            }
             next = o.optInt("next", 1)
             o.optJSONArray("done")?.let { a -> for (i in 0 until a.length()) done.add(a.getInt(i)) }
             o.optJSONArray("turns")?.let { a ->
@@ -314,7 +324,7 @@ class DubDiar(
 
     private fun save() {
         try {
-            val o = JSONObject().put("next", next)
+            val o = JSONObject().put("next", next).put("emb", ToolBox.diaEmbActive())
             o.put("done", JSONArray().apply { for (d in done) put(d) })
             o.put("turns", JSONArray().apply { for (t in turns) put(JSONArray().put(t.s).put(t.e).put(t.spk)) })
             o.put("ov", JSONObject().apply { for ((k, v) in override_) put(k, v) })
