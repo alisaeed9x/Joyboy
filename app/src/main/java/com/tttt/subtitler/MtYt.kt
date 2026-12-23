@@ -73,15 +73,31 @@ object MtYt {
 
     fun clearCache() { cache.clear() }
 
-    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it); applyCountry() } }
+    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it); applyLocale() } }
 
-    @Volatile private var glSet = ""
-    /** (v2077) بلد المحرك = بلد الموبايل (YtLocale.gl) عشان الرئيسية/الرائج من غير تسجيل دخول تطلع لبلدك */
-    private fun applyCountry() {
+    /** (v2077) بلد المحرك = بلد الموبايل (YtLocale.gl) · (v2186) ولغته = لغة التطبيق (YtLocale.hl) — كانت لغة الموبايل فالأسامي بتيجي إنجليزي.
+     *  بنقارن بقيمة المحرك نفسه: invalidateCache بيعمل LocaleManager جديد بلغة الموبايل */
+    private fun applyLocale() {
         try {
-            val g = YtLocale.gl()
-            if (g != glSet) { com.liskovsoft.googlecommon.common.locale.LocaleManager.instance().setCountry(g); glSet = g }
+            val lm = com.liskovsoft.googlecommon.common.locale.LocaleManager.instance()
+            val g = YtLocale.gl(); val h = YtLocale.hl()
+            if (lm.country != g) lm.setCountry(g)
+            if (lm.language != h) lm.setLanguage(h)
+            dropOldLangCache(h)
         } catch (_: Throwable) {}
+    }
+
+    @Volatile private var hlSeen = ""
+    /** (v2186) اللغة اتغيّرت: امسح قوايم يوتيوب المحفوظة باللغة القديمة (مرة واحدة) */
+    private fun dropOldLangCache(h: String) {
+        if (h == hlSeen) return
+        val a = app ?: return
+        if (Cfg.str("yt_hl_applied", "") != h) {
+            for (n in listOf("yt_snap_1.json", "yt_home.json", "yt_mt_home.json", "yt_feed.json")) try { java.io.File(a.filesDir, n).delete() } catch (_: Throwable) {}
+            cache.clear()
+            Cfg.put("yt_hl_applied", h)
+        }
+        hlSeen = h
     }   // (v1111 Y6d) كان MobileMainApplication.boot
 
     /** (v1104 Y4) خدمة العناصر (لايك/اشتراك) — من خيط خلفي */
