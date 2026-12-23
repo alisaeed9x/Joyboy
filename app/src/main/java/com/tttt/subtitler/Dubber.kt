@@ -144,7 +144,7 @@ class Dubber(
         minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); sepOk = false
         loadIndex()
         segs = emptyList()
-        readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
+        manySaid = false; readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
         curPos = try { player()?.currentPosition ?: 0L } catch (_: Throwable) { 0L }
         on = true
         DubSet.live = true
@@ -406,6 +406,8 @@ class Dubber(
 
     private val genderMap = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    @Volatile private var manySaid = false
+
     /** مكتبة الشخصيات: المحفوظ للفيديو الأول، وبعدين إسناد ثابت لأي شخصية جديدة (٨ أصوات) */
     private fun loadSpeakers(list: List<DubSeg>) {
         synchronized(lock) {
@@ -416,6 +418,11 @@ class Dubber(
                 val prev = speakers[id]
                 if (prev != null && prev.voiceIndex in 0..7) continue
                 val g = genderOf(id)
+                if (used.size >= 8 && !manySaid) {
+                    manySaid = true
+                    LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من ٨ — الأصوات هتتكرر")
+                    main.post { Notice.show(act, "الشخصيات أكتر من ٨ أصوات — فيه أصوات هتتكرر (تقدر تعدّلها من إعدادات الدبلجة)", 4500L) }
+                }
                 val pick = assignVoice(used, g == "f")
                 speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = g.ifBlank { null }, rate = 1f)
                 LogStore.add("🎙 دبلجة: شخصية «" + id + "» ← صوت " + pick + " (" + (DubArabic.VOICES.getOrNull(pick)?.second ?: "?") + ")")
@@ -463,6 +470,8 @@ class Dubber(
      * الخط شغال طول ما الدبلجة شغالة: كل لفة بتاخد الجمل الجديدة من الترجمة،
      * وتبدأ بالأقرب لموضع التشغيل في دفعات صغيرة عشان أول صوت يطلع بسرعة.
      */
+    private fun sec(ms: Long): String = String.format(java.util.Locale.US, "%.1fث", ms / 1000.0)
+
     private fun runPipeline(my: Int) {
         var streak = 0
         var saidDone = false
@@ -498,16 +507,22 @@ class Dubber(
                     continue
                 }
                 saidDone = false
+                val t0 = System.currentTimeMillis()
                 stageTranslate(batch)
                 if (!on || my != epoch) break
+                val t1 = System.currentTimeMillis()
                 stageTashkeel(batch)
+                val t2 = System.currentTimeMillis()
                 if (!openTts()) return
+                var made = 0
+                val t3 = System.currentTimeMillis()
                 for (s in batch) {
                     if (!on || my != epoch) break
                     if (DubSet.tts() != wantId) break
                     if (kotlin.math.abs(curPos - pos) > 20000L) break   // المستخدم نط: نرتّب من جديد
                     if (s.spoken.isBlank()) { s.status = DubSegStatus.FAILED; s.error = "مفيش نص"; continue }
                     speakTo(s)
+                    if (s.status == DubSegStatus.READY) made++
                     if (s.status == DubSegStatus.READY) streak = 0 else streak++
                     if (streak >= 3 && tts !is AndroidTts) {
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
@@ -517,6 +532,7 @@ class Dubber(
                         break
                     }
                 }
+                LogStore.add("⏱ دبلجة: دفعة " + batch.size + " · ترجمة " + sec(t1 - t0) + " · تشكيل " + sec(t2 - t1) + " · صوت " + sec(System.currentTimeMillis() - t3) + " (" + made + " جاهزة)")
             } catch (e: InterruptedException) {
                 break
             } catch (e: Throwable) {
@@ -680,6 +696,11 @@ class Dubber(
             return
         }
         val pos = p.currentPosition
+        val vs = p.playbackSpeed
+        if (kotlin.math.abs(vs - videoSpeed) > 0.01f) {   // (v2188) السرعة اتغيّرت في نص جملة
+            videoSpeed = vs
+            for (v in voices) segs.firstOrNull { it.id == v.segId }?.let { x -> try { applyRate(v.mp, x.playSpeed, x.playPitch) } catch (_: Throwable) {} }
+        }
         if (lastPos >= 0 && kotlin.math.abs(pos - lastPos) > 1200) {
             // قفزة في الفيديو (seek): ممنوع يفضل صوت قديم
             stopVoices("قفزة في الفيديو", lastPos)
@@ -723,7 +744,10 @@ class Dubber(
         // (v2163) فصل حقيقي: الخلفية بتشتغل لوحدها وصوت الفيديو الأصلي بيتكتم — مش خفض
         if (sepOk) {
             val bed = ensureBed(pos)
-            if (bed != null) { try { p.volume = 0f } catch (_: Throwable) {} }
+            if (bed != null) {
+                try { val b = DubSet.bgVol() / 100f; bed.setVolume(b, b); applyRate(bed, 1f, 1f) } catch (_: Throwable) {}
+                try { p.volume = 0f } catch (_: Throwable) {}
+            }
             else { if (speaking) duck(p) else restoreVolume(p) }
         } else if (speaking) duck(p) else restoreVolume(p)
     }
@@ -836,19 +860,38 @@ class Dubber(
         for (s in list) reset(s)
     }
 
+    /** (v2188) سرعة الفيديو الحالية: صوت الدبلجة والخلفية بيمشوا معاها */
+    private var videoSpeed = 1f
+    private fun applyRate(mp: MediaPlayer, own: Float, pitch: Float) {
+        val r = ((if (own > 1.01f) own else 1f) * videoSpeed).coerceIn(0.25f, 4f)
+        if (kotlin.math.abs(r - mp.playbackParams.speed) > 0.01f || kotlin.math.abs(pitch - 1f) > 0.01f)
+            try { mp.playbackParams = mp.playbackParams.setSpeed(r).setPitch(pitch) } catch (_: Throwable) {}
+    }
+
+    /** (v2188) اسمع صوت شخصية من جملة جاهزة. false = لسه مفيش */
+    private var previewMp: MediaPlayer? = null
+    fun preview(speakerId: String): Boolean {
+        val path = segs.firstOrNull { it.speakerId == speakerId && it.status == DubSegStatus.READY }?.generatedAudioId ?: return false
+        return try {
+            previewMp?.release()
+            previewMp = MediaPlayer().apply { setDataSource(path); prepare(); start() }
+            true
+        } catch (e: Throwable) { LogStore.err("Dub:preview", e); false }
+    }
+
     private fun startVoice(s: DubSeg, path: String): Boolean {
         return try {
             val mp = MediaPlayer()
             mp.setDataSource(path)
             mp.prepare()
-            mp.setVolume(s.gain, s.gain)
+            val dv = s.gain * DubSet.dubVol() / 100f
+            mp.setVolume(dv, dv)
             mp.setOnCompletionListener { m -> try { m.release() } catch (_: Throwable) {} }
             mp.start()
-            if (s.playSpeed > 1.01f || s.playPitch < 0.99f || s.playPitch > 1.01f)
-                try { mp.playbackParams = mp.playbackParams.setSpeed(s.playSpeed).setPitch(s.playPitch) } catch (_: Throwable) {}
+            applyRate(mp, s.playSpeed, s.playPitch)
             voices.add(Voice(s.id, mp))
             heard.add(s.id)
-            val ps = if (s.playSpeed > 1.01f) s.playSpeed else 1f
+            val ps = (if (s.playSpeed > 1.01f) s.playSpeed else 1f) * videoSpeed
             trace?.dubStart(s.id, s.startMs, s.windowMs, (s.audioDurMs / ps).toLong(), s.playbackRate * ps, s.sourceText, s.translatedText ?: "", s.spoken, engineName(), curPos)
             true
         } catch (e: Throwable) {

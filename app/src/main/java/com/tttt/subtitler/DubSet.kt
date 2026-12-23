@@ -120,6 +120,12 @@ object DubSet {
     fun duckPct(): Int = Cfg.int(K_DUCK, 15).coerceIn(0, 90)
     fun setDuckPct(v: Int) { Cfg.put(K_DUCK, v.coerceIn(0, 90).toString()) }
 
+    /** (v2188) مستوى صوت الدبلجة وصوت الخلفية المفصولة (٪) */
+    fun dubVol(): Int = Cfg.int("dub_vol", 100).coerceIn(0, 100)
+    fun setDubVol(v: Int) { Cfg.put("dub_vol", v.coerceIn(0, 100).toString()) }
+    fun bgVol(): Int = Cfg.int("dub_bg_vol", 100).coerceIn(0, 100)
+    fun setBgVol(v: Int) { Cfg.put("dub_bg_vol", v.coerceIn(0, 100).toString()) }
+
     /** مرونة المزامنة: 0 = التزم بنافذة الجملة، 100 = اسمح بمد النافذة على الصمت المجاور */
     fun syncFlex(): Int = Cfg.int(K_SYNC, 60).coerceIn(0, 100)
     fun setSyncFlex(v: Int) { Cfg.put(K_SYNC, v.coerceIn(0, 100).toString()) }

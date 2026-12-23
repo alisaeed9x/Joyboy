@@ -11,6 +11,8 @@ import org.json.JSONObject
  * اللي بترجّع null في الوضع البعيد.
  */
 interface PlaybackBackend {
+    /** (v2188) سرعة التشغيل الفعلية — الدبلجة بتمشي عليها */
+    val playbackSpeed: Float get() = 1f
     val currentPosition: Long
     val duration: Long
     val isPlaying: Boolean
@@ -57,6 +59,7 @@ class LocalPlayback(val p: ExoPlayer) : PlaybackBackend {
     override fun play() { p.play() }
     override fun pause() { p.pause() }
     override fun seekTo(ms: Long) { p.seekTo(ms) }
+    override val playbackSpeed: Float get() = p.playbackParameters.speed
     override fun setPlaybackSpeed(s: Float) { p.setPlaybackSpeed(s) }
     override fun load(spec: MediaSpec) {
         val u = spec.uri ?: spec.url ?: return

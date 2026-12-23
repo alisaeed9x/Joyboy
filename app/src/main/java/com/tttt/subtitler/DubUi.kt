@@ -206,6 +206,8 @@ object DubUi {
         title("الصوت الأصلي والمزامنة")
         seeker("خفض صوت الفيديو وقت الكلام", DubSet.duckPct(), 90) { DubSet.setDuckPct(it) }
         seeker("مرونة المزامنة", DubSet.syncFlex(), 100) { DubSet.setSyncFlex(it) }
+        seeker("صوت الدبلجة", DubSet.dubVol(), 100) { DubSet.setDubVol(it) }
+        seeker("صوت الخلفية (مع الفصل الحقيقي)", DubSet.bgVol(), 100) { DubSet.setBgVol(it) }
         // (v2163) فصل الصوت الحقيقي: vocals/background بنفس موديل مركز الموديلات، والخفض هو الاحتياطي المعلن
         val sepOn = DubSet.sep() == DubSet.SEP_MODEL
         val sepReady = try { DubSep(act).ready() } catch (_: Throwable) { false }
@@ -247,6 +249,7 @@ object DubUi {
                 val items = Array(8) { DubSet.voiceName(it) }
                 AlertDialog.Builder(act).setTitle("صوت «" + sp.id + "»")
                     .setItems(items) { _, i -> dub.setVoice(sp.id, i); rebuild() }
+                    .setPositiveButton("▶ اسمعه") { _, _ -> if (!dub.preview(sp.id)) Notice.show(act, "لسه مفيش جملة جاهزة للشخصية دي", 2500L) }
                     .setNegativeButton("إلغاء", null).show()
             })
             // (v2163) تصحيح يدوي لهوية المتكلم: دمج شخصية اتقسمت غلط، أو فصل شخصيتين اتدمجوا غلط
