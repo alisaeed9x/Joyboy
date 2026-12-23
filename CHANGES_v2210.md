@@ -16,3 +16,17 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber: resolveSpeaker, loadSpeakers, fallbackKey، وانتظار 429. DubDiar.MIN_NEW=3. EngGemApi: deepListen. EngGemEngine: من غير readabilityAll في الحفظ. Subs.rejoinSplit.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2210.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Core.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubDiar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemApi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemEngine.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2209-run653` (للرجوع: Actions ← Rollback)
