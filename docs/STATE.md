@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2192** — Joyboy v2192 — تجربة موديل بصمة صوت أقوى (فوق v2191)
+  - ملفات: DubDiar.kt, DubUi.kt, ToolBox.kt
 - **v2191** — Joyboy v2191 — اختصار الجمل الطويلة في الدبلجة (فوق v2190)
   - ملفات: DubSet.kt, DubUi.kt, Dubber.kt
 - **v2190** — Joyboy v2190 — إصلاح تجهيز النسخة (فوق v2189)
@@ -18,8 +20,6 @@
   - ملفات: ClipHistory.kt, JoyApp.kt, PanicVault.kt, JoyHost.kt, MainActivity.kt
 - **v2183** — Joyboy v2183 — زرار الطوارئ بيستجيب فورًا (فوق v2182)
   - ملفات: JoyApp.kt, JoyHost.kt, MainActivity.kt
-- **v2182** — Joyboy v2182 — سجل الجمل والدبلجة جوه لوج المشغل (فوق v2181)
-  - ملفات: Dubber.kt, JoyApp.kt, LogArchive.kt, Player.kt, PlyNvTr.kt, SentenceTrace.kt, SubtitleView.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

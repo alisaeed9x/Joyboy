@@ -12,3 +12,15 @@
 <details><summary>التفاصيل التقنية</summary>
 ToolBox (DIA_ERES/DIA_TITAN)، DubDiar، DubUi.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2192.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubDiar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ToolBox.kt
+✏️ عدّل:   docs/HANDOFF.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2191-run635` (للرجوع: Actions ← Rollback)

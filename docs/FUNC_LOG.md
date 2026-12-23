@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2192
+- `DubDiar.kt` — عدّل: load, run, save
+- `DubUi.kt` — عدّل: open
+- `ToolBox.kt` — أضاف: diaEmbActive, diaEmbChosen, diaEmbFile, diaEmbId, freeDia, setDiaEmb | عدّل: attach, diaHandle, diaRun
+
 ## v2191
 - `DubSet.kt` — أضاف: setShorten, shorten
 - `DubUi.kt` — عدّل: open
