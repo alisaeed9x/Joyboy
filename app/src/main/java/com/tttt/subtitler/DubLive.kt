@@ -178,4 +178,43 @@ class DubLive(
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { drop(my, "fail " + (response?.code ?: t.javaClass.simpleName)) }
         })
     }
+
+    private fun receive(my: Int, text: String) {
+        if (!on || my != gen) return
+        try {
+            val o = JSONObject(text)
+            if (o.has("setupComplete")) { ready = true; return }
+            val parts = o.optJSONObject("serverContent")?.optJSONObject("modelTurn")?.optJSONArray("parts") ?: return
+            for (i in 0 until parts.length()) {
+                val data = parts.getJSONObject(i).optJSONObject("inlineData")?.optString("data") ?: continue
+                play(my, Base64.decode(data, Base64.DEFAULT))
+            }
+        } catch (e: Throwable) { LogStore.err("DubLive:msg", e) }
+    }
+
+    private fun drop(my: Int, why: String) {
+        if (!on || my != gen) return
+        dead = true
+        ready = false
+        LogStore.add("🎙 دبلجة مباشرة: الاتصال اتقطع · " + why)
+    }
+
+    private fun play(my: Int, pcm: ByteArray) {
+        if (!on || my != gen || pcm.isEmpty()) return
+        val t = track ?: AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(24000).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(96000)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build().also { track = it; it.play() }
+        try { t.write(pcm, 0, pcm.size) } catch (_: Throwable) {}
+    }
+
+    private fun fail(why: String) {
+        main.post {
+            if (!on) return@post
+            stop()
+            onFail(why)
+        }
+    }
 }
