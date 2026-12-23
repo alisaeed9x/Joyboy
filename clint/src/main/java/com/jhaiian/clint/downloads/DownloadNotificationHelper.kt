@@ -459,6 +459,9 @@ internal object DownloadNotificationHelper {
 
         nm.cancel(item.id)
 
+        // تحديث البرنامج: من غير إشعار «اكتمل التنزيل» عشان مايغطّيش على نافذة التثبيت
+        if (item.filename.startsWith("JoyboyUpd-")) return
+
         if (!isPushEnabled(context)) return
 
         val openIntent = Intent(context, DownloadsActivity::class.java).apply {
