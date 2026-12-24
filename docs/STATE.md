@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2228** — Joyboy v2228 — صوت MP3، وتاريخ ومشاهدات الكروت (فوق v2227)
+  - ملفات: Downloader.kt, JoyDl.kt, Main.kt, Mp3.kt, Player.kt, YtAgeLazy.kt, YtChannel.kt, YtModels.kt, YtProUi.kt, YtWatch.kt
 - **v2227** — Joyboy v2227 — تحميل يوتيوب بقى من NewPipeExtractor (فوق v2226)
   - ملفات: Downloader.kt, Main.kt, Player.kt, YtNp.kt
 - **v2226** — Joyboy v2226 — الفيديو وصوته سطر واحد في مركز التحميل (فوق v2225)
@@ -19,8 +21,6 @@
   - ملفات: BottomNav.kt, DubUi.kt, Dubber.kt, MySetups.kt, Player.kt, SwipePages.kt, TrLaneUi.kt
 - **v2219** — Joyboy v2219 — صوت KemeTone المصري للدبلجة (فوق v2218)
   - ملفات: DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, KemeTone.kt, KtG2p.kt, ModelReport.kt, TrLaneUi.kt
-- **v2218** — Joyboy v2218 — رجوع Supertonic للدبلجة (فوق v2217)
-  - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
