@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2221
+- `Player.kt` — أضاف: dubBtnMode, dubLabel, dubModeChanged, dubNewVideo, dubOff, dubStartNow, dubStopAll | عدّل: cancelTranslate, dubStart, dubStop, makeTrRow, onCreate, openYtPageVideo, swapVideo
+- `TrLaneUi.kt` — أضاف: dubModeChanged, dubOff | عدّل: show
+
 ## v2220
 - `BottomNav.kt` — عدّل: moreGroups
 - `DubUi.kt` — أضاف: close | عدّل: open

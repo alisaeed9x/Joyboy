@@ -2884,19 +2884,15 @@ open class PlayerActivity : Activity(), Host {
         override val hasDub: Boolean get() = dubber != null
         override fun dubActive(): Boolean = dubber?.on == true
         override fun dubStatus(): String = dubber?.status() ?: ""
-        override fun dubStart() {
-            if (dubber?.on == true) return
-            // دبلجة بس: الصوت مصدر الكلام، وقراءة الشاشة بتتقفل لوحدها
-            if (!TrState.laneOn(TrPure.AUDIO)) this@PlayerActivity.laneToggle(TrPure.AUDIO, true)
-            if (TrState.laneOn(TrPure.VISUAL)) this@PlayerActivity.laneToggle(TrPure.VISUAL, false)
-            dubToggle()
-        }
+        override fun dubStart() { dubStartNow() }
         override val dubAfterTr: Boolean get() = this@PlayerActivity.dubAfterTr
         override fun dubFreshGo() { this@PlayerActivity.dubFreshGo() }
         override fun dubFreshCancel() { this@PlayerActivity.dubAfterTr = false }
         override fun dubSubs(): Boolean = ccOn
         override fun dubSubsToggle() { ccToggleFn() }
-        override fun dubStop() { if (dubber?.on == true) dubToggle() }
+        override fun dubStop() { dubStopAll() }
+        override fun dubOff() { if (dubber?.on == true) dubToggle() }
+        override fun dubModeChanged() { try { updateTr() } catch (_: Throwable) {} }
         override fun dubSettings() { DubUi.light = th.isLight; dubber?.openSettings() }
         override fun laneRefreshTitle() { this@PlayerActivity.laneRefreshTitle() }
         override fun loadEng(k: String) { this@PlayerActivity.loadEng(k) }
@@ -3296,6 +3292,27 @@ open class PlayerActivity : Activity(), Host {
         val run: () -> Unit = { if (!isFinishing && !isDestroyed) laneStart(TrPure.AUDIO, true) }
         if (::engine.isInitialized && engineStarted) laneStop(TrPure.AUDIO, run) else run()
     }
+    /** (v2221 — طلب علي) زرار المشغّل بقى زرار دبلجة: مفعّلة على المحرك أو متختارة من تبويب «دبلجة» للفيديو ده */
+    private fun dubBtnMode(id: String): Boolean = dubArmed(id) || (dubber != null && try { DubSet.uiDub() } catch (_: Throwable) { false })
+    private fun dubLabel(): String = if (dubber?.on == true) "⏹ وقّف الدبلجة" else "▶ ابدأ الدبلجة"
+    private fun dubStartNow() {
+        if (dubber?.on == true) return
+        // دبلجة بس: الصوت مصدر الكلام، وقراءة الشاشة بتتقفل لوحدها
+        if (!TrState.laneOn(TrPure.AUDIO)) laneToggle(TrPure.AUDIO, true)
+        if (TrState.laneOn(TrPure.VISUAL)) laneToggle(TrPure.VISUAL, false)
+        dubToggle()
+    }
+    /** إيقاف من المستخدم: الدبلجة والترجمة مع بعض */
+    private fun dubStopAll() {
+        if (dubber?.on == true) dubToggle()
+        if (!remote && ::engine.isInitialized && engineStarted) cancelTranslate()
+    }
+    /** فيديو جديد في نفس الشاشة: الدبلجة تقف والوضع يرجع ترجمة */
+    private fun dubNewVideo() {
+        if (dubber?.on == true) dubToggle()
+        dubAfterTr = false; dubFreshPending = false
+        try { DubSet.setUiDub(false) } catch (_: Throwable) {}
+    }
     private fun dubToggle() {
         val started = dubber?.toggle() == true
         val needTr = try { (engineStarted && engine.userPaused) || !engineStarted && !(::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone()) } catch (_: Throwable) { true }
@@ -3323,7 +3340,7 @@ open class PlayerActivity : Activity(), Host {
         if (MtGlass.on() && MtLook.hideDl()) dlB.visibility = View.GONE   // (v899) إعداد MeeTube: إخفاء الزرار
         // (v1885 — سكرين شوت علي) كبسولة الترجمة خضرا واحدة في صف الأدوات (كانت بلون المحرك فبتطلع حمرا مع جيميناي)
         val trGreen = 0xFF1DB954.toInt()
-        val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
+        val trSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubBtnMode(pl.id)) "▶ ابدأ الدبلجة" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار ترجمة لكل محرك في نفس المكان · (v1710) تلفزيون: جيميناي بس؛ اللي ظاهر بس زرار المحرك المختار — كلهم بيروحوا لنفس trMainClick (نقطة التشغيل الوحيدة)
         dubber?.release()
         dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { vid.ifBlank { uri?.toString() ?: intent.getStringExtra("ytid") ?: url ?: "" } }, { uri?.toString() ?: "" }, { aurl ?: url }, { hdr })
         dubber?.trace = sentTrace
@@ -3333,8 +3350,8 @@ open class PlayerActivity : Activity(), Host {
         // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.
         // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
         for ((pl, tv) in trSet) {
-            tv.setOnClickListener { if (dubArmed(pl.id)) dubToggle() else trLaneSheet(tv) }
-            tv.setOnLongClickListener { if (dubArmed(pl.id)) trLaneSheet(tv) else dubber?.openSettings(); true }
+            tv.setOnClickListener { if (dubBtnMode(pl.id)) { if (dubber?.on == true) dubStopAll() else dubStartNow() } else trLaneSheet(tv) }
+            tv.setOnLongClickListener { if (dubBtnMode(pl.id)) trLaneSheet(tv) else dubber?.openSettings(); true }
         }   // (v1326) ضغطة مطوّلة: شيت اختيار النظام
 
         var gearRef: TextView? = null
@@ -3385,10 +3402,10 @@ open class PlayerActivity : Activity(), Host {
         }
         if (compact) {
             // الشريط السفلي: شريحة صغيرة بنسبة الترجمة (⏳ 19%) — دوس عليها تتفرد: إيقاف/استئناف + اللغة، وبتتلم لوحدها بعد 5 ثواني
-            val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubArmed(pl.id)) "▶ دبلج ▾" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس · (v1885) أخضر زي صف الأدوات · (v2156) الكلمة بتتبع المحرك
+            val chipSet = EngineRegistry.enginesFor(DeviceUi.isTv(this)).map { pl -> pl to b(if (dubBtnMode(pl.id)) "▶ ابدأ الدبلجة" else "▶ ترجم ▾", trGreen) { } }   // (v1532) زرار لكل محرك · (v1710) تلفزيون: جيميناي بس · (v1885) أخضر زي صف الأدوات · (v2156) الكلمة بتتبع المحرك
             for ((pl, tv) in chipSet) {
-                tv.setOnClickListener { if (dubArmed(pl.id)) dubToggle() else trLaneSheet(tv) }
-                tv.setOnLongClickListener { if (dubArmed(pl.id)) trLaneSheet(tv) else dubber?.openSettings(); true }
+                tv.setOnClickListener { if (dubBtnMode(pl.id)) { if (dubber?.on == true) dubStopAll() else dubStartNow() } else trLaneSheet(tv) }
+                tv.setOnLongClickListener { if (dubBtnMode(pl.id)) trLaneSheet(tv) else dubber?.openSettings(); true }
             }
 
             // (v1137) ⏸/▶ مرسوم باليد (PausePlayView) — الإيموجي/الأيقونة كانت بتظهر شفافة فاضية
@@ -3430,13 +3447,13 @@ open class PlayerActivity : Activity(), Host {
                 else if (!started) {
                     val tx = trIsTx()
                     val soft = hasSoftSubNow()
-                    chipB.text = if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else if (dubArmed(pl.id)) (if (dubber?.on == true) "⏹ دبلجة · " else "▶ دبلج · ") else "▶ ترجم · ") + modeShort() + " ▾"   // (v1376) · (v1573 — بند ١) ⚠ سبب آخر توقف مفاجئ
+                    chipB.text = if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) modeShort() else if (dubBtnMode(pl.id)) dubLabel() else "▶ ترجم · " + modeShort()) + " ▾"   // (v1376) · (v1573 — بند ١) ⚠ سبب آخر توقف مفاجئ
                     val aur = Design.isNew() && !soft && !tx && lastEngErr.isEmpty()
                     chipB.background = if (lastEngErr.isNotEmpty()) ui.box(0xFFC62828.toInt(), 0x33FFFFFF, 12) else if (aur) auroraPill(12) else ui.box(if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else pl.color, 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(if (aur && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
                 }
                 else {
-                    LoadUi.set(chipB, (if (dubber?.on == true) "🎙 " else "") + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "% ▾")
+                    LoadUi.set(chipB, (if (dubBtnMode(pl.id)) dubLabel() + " · " else "") + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "% ▾")
                     chipB.background = ui.box(if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt(), 0x33FFFFFF, 12)
                     if (Design.isNew()) chipB.setTextColor(Color.WHITE)
                 }
@@ -3464,7 +3481,7 @@ open class PlayerActivity : Activity(), Host {
                 val soft = hasSoftSubNow()
                 for ((pl, tr) in trSet) {
                 tr.visibility = if (pl.id == EngineRegistry.current().id) View.VISIBLE else View.GONE   // (v1532) زرار المحرك المختار بس
-                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) "" else if (dubArmed(pl.id)) (if (dubber?.on == true) "⏹ دبلجة · " else "▶ دبلج · ") else "▶ ترجم · ") + modeShort() + " ▾") else (if (dubber?.on == true) "🎙 " else "") + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
+                LoadUi.set(tr, if (visOn) "⏳ 👁 " + visual.count + " نص ▾" else if (swBusy) "⏳ بجهّز المحرك… ▾" else if (!engineStarted) (if (lastEngErr.isNotEmpty()) "⚠ " + lastEngErr.take(22) + " ▾" else if (sfBusy.isNotEmpty()) sfChip() else if (sfLive.isNotEmpty()) "💬 ترجمة لحظية ▾" else if (soft) "💬 سوفت سب · " + modeShort() + " ▾" else pl.icon + " " + (if (tx) modeShort() else if (dubBtnMode(pl.id)) dubLabel() else "▶ ترجم · " + modeShort()) + " ▾") else (if (dubBtnMode(pl.id)) dubLabel() + " · " else "") + (if (paused) "⏸ " else if (trPct >= 100) "✅ " else "⏳ ") + trPct + "%" + dotsNow() + " ▾")   // (v1376) · (v1573 — بند ١/٢)
                 val aur2 = Design.isNew() && !engineStarted && !visOn && !soft && !tx && lastEngErr.isEmpty()
                 tr.background = if (aur2) auroraPill(10) else ui.box(if (visOn) JT.CHAMP.toInt() else if (!engineStarted && lastEngErr.isNotEmpty()) 0xFFC62828.toInt() else if (!engineStarted) (if (soft) 0xFF2E7D32.toInt() else if (tx) JT.CHAMP.toInt() else 0xFF1DB954.toInt()) else (if (paused) 0xFF8D6E00.toInt() else if (trPct >= 100) 0xFF2E7D32.toInt() else JT.CHAMP.toInt()), 0x33FFFFFF, 10)
                 if (Design.isNew()) tr.setTextColor(if (aur2 && !ui.th.isLight) 0xFF0B0A18.toInt() else Color.WHITE)
@@ -3600,6 +3617,7 @@ open class PlayerActivity : Activity(), Host {
         val ftWait = fastTr   // (دمج v1090)
         if (cancelling) return
         cancelling = true
+        if (dubber?.on == true) dubToggle()   // (v2221) الترجمة تقف = الدبلجة تقف
         engineStarted = false; updateTr()
         say("⏹ بلغي الترجمة…")
         val pctAtCancel = trPct
@@ -6598,6 +6616,7 @@ open class PlayerActivity : Activity(), Host {
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && intent.getStringExtra("ytid")?.length == 11 && !DeviceUi.isTv(this)) setTheme(R.style.AppPlayerYt) } catch (_: Throwable) {}   // (v1161) نافذة شفافة: الصفحة الخلفية (الفيد) بتبان وقت سحب التصغير زي يوتيوب
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this)) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)); window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT) } } catch (_: Throwable) {}   // (v1350) تأكيد الشفافية على مستوى النافذة والديكور: ممنوع أي أسود خلف الصفحة في أي مرحلة من السحب (بطلب علي)
         super.onCreate(b)
+        if (b == null) try { DubSet.setUiDub(false) } catch (_: Throwable) {}   // (v2221) وضع الدبلجة للفيديو ده بس
         smoothRotation()   // (v1123) كروس-فيد الدوران يتحدّد قبل أي شغل تقيل (قبل ما النافذة تتعرض)
         // (v1123) الدخول للشاشة الكاملة من يوتيوب كان بيفتح المشغّل بورتريه وبعد أول فريم (onVideoSizeChanged) يلف لاندسكيب — ده كان سبب النتشة الكبيرة والسواد.
         // دلوقتي الاتجاه الصح بيتطلب هنا في أول onCreate (قبل بناء الواجهة) من شكل الفيديو في المشغّل المتسلّم، فالنظام يفتح النافذة لاندسكيب من الأول بدورانه الناعم.
@@ -9492,6 +9511,7 @@ open class PlayerActivity : Activity(), Host {
     /** بدّل الفيديو في نفس الشاشة من غير ما تفتح Activity جديدة */
     fun swapVideo(newUri: Uri) {
         try { EndOverlay.hide(); ResumeAsk.dismiss() } catch (_: Throwable) {}   // (v1056)
+        dubNewVideo()
         stopVoice()   // (v334) الصوت النضيف بتاع الفيديو القديم
         saveRecent()
         try { visual.stop() } catch (e: Exception) { LogStore.err("Main:2164", e) }
@@ -9902,6 +9922,7 @@ open class PlayerActivity : Activity(), Host {
         // تبديل الفيديو في نفس الشاشة: صندوق الفيديو ثابت والمحتوى تحته بس هو اللي بيتغيّر (من غير Activity جديدة ولا حركة أفقية)
         try { EndOverlay.hide(); ResumeAsk.dismiss() } catch (_: Throwable) {}
         try { stopVoice() } catch (_: Throwable) {}
+        dubNewVideo()
         try { saveRecent(); saveYtProg() } catch (_: Throwable) {}
         try { visual.stop() } catch (_: Throwable) {}
         try { retireEngine() } catch (_: Throwable) {}
