@@ -177,7 +177,7 @@ object MusicEngine {
     private val focusListener = AudioManager.OnAudioFocusChangeListener { c ->
         when (c) {
             AudioManager.AUDIOFOCUS_LOSS -> { resumeOnFocus = false; pause() }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { val was = isPlaying; pause(); resumeOnFocus = was }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { val was = isPlaying || resumeOnFocus; pause(); resumeOnFocus = was }
             AudioManager.AUDIOFOCUS_GAIN -> if (resumeOnFocus) { resumeOnFocus = false; resume() }
         }
     }

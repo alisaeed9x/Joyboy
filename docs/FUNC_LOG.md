@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2215
+- `MusicService.kt` — تعديل بره الدوال
+
 ## v2214
 - `Links.kt` — عدّل: download
 - `RemoteClient.kt` — أضاف: hasLocal, ip, ips, scan | عدّل: discover, lanIp

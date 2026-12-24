@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2215** — Joyboy v2215 — الأغنية ترجع بعد مقاطعتين ورا بعض (فوق v2214)
+  - ملفات: MusicService.kt
 - **v2214** — Joyboy v2214 — ريموت التلفزيون على هوت سبوت الموبايل (فوق v2213)
   - ملفات: Links.kt, RemoteClient.kt, TvModeFab.kt, TvSkinGlass.kt, TvSkinHub.kt, TypeServer.kt
 - **v2213** — Joyboy v2213 — فحص الزراير: إرسال الملفات والتأكيد قبل المسح (فوق v2212)
@@ -19,8 +21,6 @@
   - ملفات: Main.kt, Player.kt
 - **v2206** — Joyboy v2206 — صور قنوات يوتيوب، واللوج العام كامل (فوق v2205)
   - ملفات: BatchExport.kt, LogStore.kt, YtMtFeed.kt, YtProUi.kt
-- **v2205** — Joyboy v2205 — اللوج العام مابقاش بيتمسح (فوق v2204)
-  - ملفات: BatchExport.kt, LogArchiveUi.kt, LogStore.kt, Player.kt, PlyNvTr.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
