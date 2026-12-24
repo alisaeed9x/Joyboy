@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2229
+- `JoyDl.kt` — أضاف: mp3Prefs, sweepMp3 | عدّل: run, sweep, toMp3
+- `Player.kt` — عدّل: dlGo, dlInfo, dlStart, downloadPopup
+- `PlayerPad.kt` — أضاف: audioSheet | عدّل: dlOnPhone, dlOnTv, go, sheetDlNet, show
+- `TvDl.kt` — أضاف: goAudio | عدّل: go, handle, post, yt
+
 ## v2228
 - `Downloader.kt` — عدّل: run
 - `JoyDl.kt` — أضاف: toMp3 | عدّل: run

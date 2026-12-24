@@ -73,8 +73,25 @@ internal object JoyDl {
         }
     }
 
+    // (v2229) تحويلات MP3 المستنية: رقم التحميل وhash اسمه بس — بتكمل حتى لو التطبيق اتقفل
+    private const val MP3S = "joy_mp3_pending"
+    private fun mp3Prefs(app: Context) = app.getSharedPreferences(MP3S, Context.MODE_PRIVATE)
+
+    private fun sweepMp3(app: Context) {
+        for ((k, hash) in mp3Prefs(app).all) {
+            if ("m:$k" in live) continue
+            val id = k.toIntOrNull()
+            val item = if (id == null) null else ClintDownloadManager.findItem(id)
+            if (id == null || item == null || item.filename.hashCode().toString() != hash) { mp3Prefs(app).edit().remove(k).apply(); continue }
+            if (item.status != DownloadStatus.COMPLETE) continue
+            live.add("m:$k")
+            try { toMp3(app, id) { false } } finally { mp3Prefs(app).edit().remove(k).apply(); live.remove("m:$k") }
+        }
+    }
+
     private fun sweep(app: Context, items: List<DownloadItem>) {
         if (items.isEmpty()) return
+        sweepMp3(app)
         val all = prefs(app).all
         for ((k, names) in all) {
             if (k in live) continue
@@ -152,25 +169,22 @@ internal object JoyDl {
         val out = File(app.cacheDir, ".joymp3_" + System.nanoTime())
         try {
             if (!Mp3.encode(src.first, out, stop)) return null
+            val f = item.file
+            if (f != null) {
+                val tmp = File(f.parentFile, ".joytmp_" + id)
+                out.copyTo(tmp, true)
+                if (!tmp.renameTo(f)) { tmp.delete(); return null }
+            } else {
+                val cu = item.contentUri ?: return null
+                app.contentResolver.openOutputStream(Uri.parse(cu), "wt")?.use { o -> out.inputStream().use { it.copyTo(o) } } ?: return null
+            }
             val base = item.filename.substringBeforeLast('.')
-            var done = false
             for (i in 0..5) {
                 val r = runBlocking { ClintDownloadManager.renameFile(app, id, base + (if (i == 0) "" else " ($i)") + ".mp3") }
-                if (r == ClintDownloadManager.RenameResult.SUCCESS) { done = true; break }
                 if (r != ClintDownloadManager.RenameResult.EXISTS) break
             }
-            if (!done) return null
             val now = ClintDownloadManager.findItem(id) ?: return null
-            val f = now.file
-            val uri: Uri
-            if (f != null) {
-                out.copyTo(f, true)
-                uri = Uri.fromFile(f)
-            } else {
-                val cu = now.contentUri ?: return null
-                app.contentResolver.openOutputStream(Uri.parse(cu), "wt")?.use { o -> out.inputStream().use { it.copyTo(o) } } ?: return null
-                uri = Uri.parse(cu)
-            }
+            val uri: Uri = now.file?.let { Uri.fromFile(it) } ?: now.contentUri?.let { Uri.parse(it) } ?: return null
             return Res(true, now.filename, uri, "audio/mpeg")
         } catch (t: Throwable) {
             LogStore.err("JoyDl.toMp3", t)
@@ -221,10 +235,12 @@ internal object JoyDl {
             val v = ClintDownloadManager.findItem(ids[0]); val a = ClintDownloadManager.findItem(ids[1])
             if (v != null && a != null) { pair = key(v, a); live.add(pair); savePair(app, v, a) }
         }
+        val mp3Id = if (job.audioOnly && job.mp3) ids.firstOrNull() else null
+        if (mp3Id != null) ClintDownloadManager.findItem(mp3Id)?.let { live.add("m:$mp3Id"); mp3Prefs(app).edit().putString(mp3Id.toString(), it.filename.hashCode().toString()).apply() }
         try {
         var pausedNow = false
         while (true) {
-            if (job.ctl.stop()) { pair?.let { dropPair(app, it) }; for (id in ids) try { ClintDownloadManager.cancel(app, id) } catch (_: Throwable) {}; return Res(false, "اتلغت") }
+            if (job.ctl.stop()) { pair?.let { dropPair(app, it) }; mp3Id?.let { mp3Prefs(app).edit().remove(it.toString()).apply() }; for (id in ids) try { ClintDownloadManager.cancel(app, id) } catch (_: Throwable) {}; return Res(false, "اتلغت") }
             if (job.ctl.paused != pausedNow) {
                 pausedNow = job.ctl.paused
                 for (id in ids) try { if (pausedNow) ClintDownloadManager.pause(app, id) else ClintDownloadManager.resume(app, id) } catch (_: Throwable) {}
@@ -241,6 +257,7 @@ internal object JoyDl {
                 if (job.audioOnly && job.mp3) {
                     onPct("🎵 بيتحوّل MP3", 99)
                     val m = toMp3(app, cur[0]!!.id) { job.ctl.stop() }
+                    mp3Prefs(app).edit().remove(cur[0]!!.id.toString()).apply()
                     if (m != null) return m
                     note = " (⚠ التحويل لـMP3 ما نفعش: الملف M4A)"
                 }
@@ -255,6 +272,6 @@ internal object JoyDl {
             onPct(if (pausedNow) "⏸ واقف مؤقتًا" else "⬇ بيتحمّل في مركز التحميل", p)
             Thread.sleep(500)
         }
-        } finally { pair?.let { live.remove(it) } }
+        } finally { pair?.let { live.remove(it) }; mp3Id?.let { live.remove("m:$it") } }
     }
 }

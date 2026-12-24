@@ -2306,7 +2306,7 @@ open class PlayerActivity : Activity(), Host {
     private fun dlInfo(): org.json.JSONObject {
         val j = org.json.JSONObject()
         val nm = try { dlName() } catch (_: Throwable) { "video" }
-        j.put("name", nm).put("dur", durMs).put("kind", "none")
+        j.put("name", nm).put("dur", durMs).put("kind", "none").put("ytid", curYtId)
         try { j.put("hdr", org.json.JSONObject(HashMap<String, String>(hdr) as Map<*, *>)) } catch (_: Throwable) {}
         val u0 = url ?: uri?.toString()?.takeIf { it.startsWith("http", true) }
         if (qOpts.isNotEmpty()) {
@@ -2341,7 +2341,7 @@ open class PlayerActivity : Activity(), Host {
         val hm = HashMap<String, String>()
         a.optJSONObject("hdr")?.let { hj -> for (k in hj.keys()) hm[k] = hj.optString(k) }
         val au = a.optString("audio").ifEmpty { null }
-        startDownload(Downloader.Job(a.optString("name", "video").ifBlank { "video" }, u, au, a.optBoolean("hls"), a.optInt("h"), hm, a.optBoolean("audioOnly")))
+        startDownload(Downloader.Job(a.optString("name", "video").ifBlank { "video" }, u, au, a.optBoolean("hls"), a.optInt("h"), hm, a.optBoolean("audioOnly")).also { it.ytId = a.optString("ytId"); it.mp3 = a.optBoolean("mp3") })
         return true
     }
     private fun startDownload(job: Downloader.Job) {
@@ -2375,9 +2375,8 @@ open class PlayerActivity : Activity(), Host {
         }
         fun dlGo(job: Downloader.Job) {
             job.ytId = curYtId; dlDlg?.dismiss()
-            if (toTv) TvDl.send(this, job)
-            else if (job.audioOnly && !job.hls) Mp3.ask(this) { job.mp3 = it; startDownload(job) }
-            else startDownload(job)
+            val go = { if (toTv) TvDl.send(this, job) else startDownload(job) }
+            if (job.audioOnly && !job.hls) Mp3.ask(this) { job.mp3 = it; go() } else go()
         }
         col.addView(ui.text("🎬 الفيديو — الجودة والحجم", 13f, th.muted, true).apply { setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
         fun addItem(label: String, job: Downloader.Job, sizeFn: (() -> Long)?) {

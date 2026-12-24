@@ -50,6 +50,7 @@ object TvDlRx {
             return HttpRes.json(JSONObject().put("ok", false).put("err", "space").put("free", free).put("need", need).toString(), 507)
         }
         val job = Downloader.Job(name, url, audio, hls, h, hs, audioOnly)
+        job.ytId = j.optString("ytId"); job.mp3 = j.optBoolean("mp3")   // (v2229)
         TaskCenter.add(app, "download", (if (audioOnly) "🎧 " else "⬇ ") + name) { t ->
             job.ctl.cancelled = false; job.ctl.paused = false
             job.ctl.ext = { t.cancelled }
@@ -87,7 +88,7 @@ object TvDl {
         try {
             if (RemoteClient.ensureConnected(act, 8000L)) {
                 val body = JSONObject().put("name", job.name).put("url", job.url).put("audio", job.audio ?: "").put("hls", job.hls)
-                    .put("h", job.targetH).put("audioOnly", job.audioOnly).put("size", size).put("hdr", JSONObject(job.headers as Map<*, *>))
+                    .put("h", job.targetH).put("audioOnly", job.audioOnly).put("ytId", job.ytId).put("mp3", job.mp3).put("size", size).put("hdr", JSONObject(job.headers as Map<*, *>))
                 val r = RemoteClient.postJson("/dl", body); code = r.first; txt = r.second
             }
         } catch (e: Throwable) { LogStore.err("TvDl:post", e) }
@@ -122,14 +123,17 @@ object TvDl {
             val opts = try { DlQuality.fromQlist(got?.qlist ?: "") } catch (_: Throwable) { emptyList() }
             val hs = mapOf("User-Agent" to (got?.ua ?: ""), "Referer" to "https://www.youtube.com/")
             val nm = title.ifBlank { ytid }
-            fun go(o: DlQuality.Opt) = send(act, Downloader.Job(nm + (if (o.h > 0) " [${o.h}p]" else ""), o.url, o.audio, o.url.contains(".m3u8", true), o.h, hs))
+            fun go(o: DlQuality.Opt) = send(act, Downloader.Job(nm + (if (o.h > 0) " [${o.h}p]" else ""), o.url, o.audio, o.url.contains(".m3u8", true), o.h, hs).also { it.ytId = ytid })
+            fun goAudio() {
+                val u = opts.firstOrNull { it.audio != null }?.audio ?: got?.audio ?: got?.url ?: return
+                Mp3.ask(act) { m -> send(act, Downloader.Job(nm, u, null, false, 1, hs, true).also { it.ytId = ytid; it.mp3 = m }) }
+            }
             act.runOnUiThread {
                 if (act.isFinishing || act.isDestroyed) return@runOnUiThread
                 when {
-                    opts.isEmpty() && got != null && got.url.isNotBlank() -> send(act, Downloader.Job(nm, got.url, got.audio, got.url.contains(".m3u8", true), 0, hs))
+                    opts.isEmpty() && got != null && got.url.isNotBlank() -> send(act, Downloader.Job(nm, got.url, got.audio, got.url.contains(".m3u8", true), 0, hs).also { it.ytId = ytid })
                     opts.isEmpty() -> Notice.show(act, "⚠ ما قدرتش أجيب رابط التحميل", 3000L)
-                    opts.size == 1 -> go(opts[0])
-                    else -> DlQuality.show(act, "⬇📺 تحميل على التلفزيون", opts, null) { o -> go(o) }
+                    else -> DlQuality.show(act, "⬇📺 تحميل على التلفزيون", opts, { goAudio() }) { o -> go(o) }
                 }
             }
         }.apply { isDaemon = true }.start()
