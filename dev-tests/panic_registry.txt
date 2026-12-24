@@ -142,3 +142,4 @@ general_log.txt | NOT_VIDEO | استثناء بطلب علي (v2206): اللوج
 tts.json | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
 unicode_indexer.bin | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
 voice.bin | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
+kemetone-v1.style.bin | NOT_VIDEO | ملف موديل KemeTone (صوت الدبلجة) — مفيهوش أثر فيديو

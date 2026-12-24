@@ -41,6 +41,7 @@ object ModelReport {
                 tts == DubSet.TTS_ANDROID || GeminiTts.isGemini(tts) -> ""
                 SupertonicTts.isSt(tts) -> "dub_tts_supertonic3"
                 tts == FastPitchTts.ID -> "dub_tts_fastpitch"
+                tts == KemeToneTts.ID || tts == KemeMixTts.ID -> KemeModel.ID
                 else -> DubModels.variant(tts).entryId
             }
             val dia = DubSet.diar()
@@ -50,6 +51,7 @@ object ModelReport {
             report("دبلجة (الصوت المختار: $tts)", log) { id ->
                 when {
                     id == voice -> "✅ هو الصوت اللي هينطق"
+                    tts == KemeMixTts.ID && id == DubModels.MODEL_ID -> "✅ صوت الرجالة في الخليط"
                     id.startsWith("dub_tts_") && id != DubModels.LIBS_ID -> "➖ مش مستخدم: صوت تاني هو المختار"
                     id == DubModels.LIBS_ID -> use(voice.isNotEmpty() || tashk, "مكتبة تشغيل", "الصوت المختار مش محتاجها")
                     id.startsWith("dub_tashkeel") -> use(tashk, "تشكيل على الجهاز", "التشكيل مش على الجهاز")

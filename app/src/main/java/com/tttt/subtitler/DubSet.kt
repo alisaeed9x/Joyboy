@@ -88,7 +88,7 @@ object DubSet {
 
     // (v2208) MMS اتشال: اللي كان مختاره يرجع لـTiny-Voca · (v2218) Supertonic رجع
     fun tts(): String = Cfg.str(K_TTS, TTS_TINY).let { if (it.isBlank() || it == "mms") TTS_TINY else it }
-    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == FastPitchTts.ID || SupertonicTts.isSt(v) || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == FastPitchTts.ID || v == KemeToneTts.ID || v == KemeMixTts.ID || SupertonicTts.isSt(v) || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
 
     fun ttsName(id: String): String = when {
         id == TTS_ANDROID -> "صوت الموبايل"
@@ -96,6 +96,8 @@ object DubSet {
         id == SupertonicTts.ID -> SupertonicTts.NAME
         id == SupertonicTts.FAST_ID -> SupertonicTts.FAST_NAME
         id == FastPitchTts.ID -> FastPitchTts.NAME
+        id == KemeToneTts.ID -> KemeToneTts.NAME
+        id == KemeMixTts.ID -> KemeMixTts.NAME
         else -> DubModels.variant(id).name
     }
 
@@ -105,6 +107,8 @@ object DubSet {
         return when (tts()) {
             SupertonicTts.ID, SupertonicTts.FAST_ID -> SupertonicTts.voiceName(vi)
             FastPitchTts.ID -> FastPitchTts.voiceName(vi)
+            KemeToneTts.ID -> "ست مصرية (نفس الصوت)"
+            KemeMixTts.ID -> if (vi % 2 == 0) "ست مصرية (KemeTone)" else DubArabic.VOICES[vi].let { it.first + " — " + it.second }
             else -> DubArabic.VOICES[vi].let { it.first + " — " + it.second }
         }
     }

@@ -32,6 +32,7 @@ object TvLib {
 
     @JvmStatic external fun nLoad(libDir: String, model: String, threads: Int): Long
     @JvmStatic external fun nFree(h: Long)
+    @JvmStatic external fun nKt(h: Long, tokens: LongArray, style: FloatArray, speed: Float): FloatArray?
     @JvmStatic external fun nRate(h: Long): Int
     @JvmStatic external fun nGen(h: Long, tokens: LongArray, stress: LongArray, voice: Int, speed: Float, pitchShift: Float, pitchRange: Float): FloatArray?
     @JvmStatic external fun nLastErr(): String
@@ -170,6 +171,7 @@ object DubModels {
             })
             DubMoreModels.attach()
             DubTkModel.attach()
+            KemeModel.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2219)
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
     }
 

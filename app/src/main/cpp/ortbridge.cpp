@@ -311,3 +311,47 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_tttt_subtitler_TkLib_nRun(JNIEn
     g_tvApi->ReleaseValue(out);
     return res;
 }
+
+// ═══════════════════ (v2219) KemeTone (Kokoro): input_ids[1,n] · ref_s[1,256] · speed[1] ← audio ═══════════════════
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nKt(JNIEnv *env, jclass, jlong h, jlongArray tokens, jfloatArray style, jfloat speed) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    if (!c || !c->sess || !c->mem || !g_tvApi) { g_tvErr = "الجلسة مش مفتوحة"; return nullptr; }
+    jsize n = env->GetArrayLength(tokens);
+    if (n <= 2 || n > 512 || env->GetArrayLength(style) != 256) { g_tvErr = "طول الرموز غير صالح"; return nullptr; }
+    std::vector<int64_t> tok((size_t) n, 0);
+    std::vector<float> sty(256, 0.f);
+    env->GetLongArrayRegion(tokens, 0, n, (jlong *) tok.data());
+    env->GetFloatArrayRegion(style, 0, 256, sty.data());
+    const int64_t dt[2] = {1, (int64_t) n}, ds[2] = {1, 256}, d1[1] = {1};
+    float sp = speed;
+    OrtValue *vT = nullptr, *vS = nullptr, *vSp = nullptr, *out = nullptr;
+    OrtStatus *st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, tok.data(), (size_t) n * sizeof(int64_t), dt, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vT);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, sty.data(), 256 * sizeof(float), ds, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &vS);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &sp, sizeof(float), d1, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &vSp);
+    if (!st) {
+        const char *inNames[3] = {"input_ids", "ref_s", "speed"};
+        const OrtValue *ins[3] = {vT, vS, vSp};
+        const char *outNames[1] = {"audio"};
+        st = g_tvApi->Run(c->sess, nullptr, inNames, ins, 3, outNames, 1, &out);
+    }
+    if (vT) g_tvApi->ReleaseValue(vT);
+    if (vS) g_tvApi->ReleaseValue(vS);
+    if (vSp) g_tvApi->ReleaseValue(vSp);
+    if (st) { g_tvErr = "التوليد فشل: " + tvMsg(st); g_tvApi->ReleaseStatus(st); return nullptr; }
+    jfloatArray res = nullptr;
+    OrtTensorTypeAndShapeInfo *info = nullptr;
+    st = g_tvApi->GetTensorTypeAndShape(out, &info);
+    if (!st && info) {
+        size_t cnt = 0;
+        void *raw = nullptr;
+        if (!g_tvApi->GetTensorShapeElementCount(info, &cnt) && !g_tvApi->GetTensorMutableData(out, &raw) && raw && cnt > 0) {
+            res = env->NewFloatArray((jsize) cnt);
+            if (res) env->SetFloatArrayRegion(res, 0, (jsize) cnt, (const jfloat *) raw);
+        }
+        g_tvApi->ReleaseTensorTypeAndShapeInfo(info);
+    } else if (st) g_tvApi->ReleaseStatus(st);
+    g_tvApi->ReleaseValue(out);
+    if (!res) g_tvErr = "الموديل رجّع صوت فاضي";
+    return res;
+}
