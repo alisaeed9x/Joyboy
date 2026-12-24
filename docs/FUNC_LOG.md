@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2218
+- `DubEngines.kt` — أضاف: isSt, p | عدّل: attach, close, nGen, nLoad, open, ready, synth, voiceName, whyNot
+- `DubSet.kt` — عدّل: setTts, tts, ttsName, voiceName
+- `DubUi.kt` — عدّل: isReady, open
+- `Dubber.kt` — عدّل: pickEngines, speakTo
+- `ModelDl.kt` — عدّل: init
+- `ModelReport.kt` — عدّل: dub
+- `TrLaneUi.kt` — عدّل: show
+
 ## v2217
 - `DubTts.kt` — عدّل: synth
 - `EngGemPool.kt` — أضاف: trMains, use, voice | عدّل: pick, pickFree, pickIdle
