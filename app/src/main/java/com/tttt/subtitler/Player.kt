@@ -3617,6 +3617,7 @@ open class PlayerActivity : Activity(), Host {
         val ftWait = fastTr   // (دمج v1090)
         if (cancelling) return
         cancelling = true
+        if (dubber?.on == true) dubToggle()   // (v2221) الترجمة تقف = الدبلجة تقف
         engineStarted = false; updateTr()
         say("⏹ بلغي الترجمة…")
         val pctAtCancel = trPct
@@ -6615,6 +6616,7 @@ open class PlayerActivity : Activity(), Host {
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && intent.getStringExtra("ytid")?.length == 11 && !DeviceUi.isTv(this)) setTheme(R.style.AppPlayerYt) } catch (_: Throwable) {}   // (v1161) نافذة شفافة: الصفحة الخلفية (الفيد) بتبان وقت سحب التصغير زي يوتيوب
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this)) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)); window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT) } } catch (_: Throwable) {}   // (v1350) تأكيد الشفافية على مستوى النافذة والديكور: ممنوع أي أسود خلف الصفحة في أي مرحلة من السحب (بطلب علي)
         super.onCreate(b)
+        if (b == null) try { DubSet.setUiDub(false) } catch (_: Throwable) {}   // (v2221) وضع الدبلجة للفيديو ده بس
         smoothRotation()   // (v1123) كروس-فيد الدوران يتحدّد قبل أي شغل تقيل (قبل ما النافذة تتعرض)
         // (v1123) الدخول للشاشة الكاملة من يوتيوب كان بيفتح المشغّل بورتريه وبعد أول فريم (onVideoSizeChanged) يلف لاندسكيب — ده كان سبب النتشة الكبيرة والسواد.
         // دلوقتي الاتجاه الصح بيتطلب هنا في أول onCreate (قبل بناء الواجهة) من شكل الفيديو في المشغّل المتسلّم، فالنظام يفتح النافذة لاندسكيب من الأول بدورانه الناعم.
@@ -9509,6 +9511,7 @@ open class PlayerActivity : Activity(), Host {
     /** بدّل الفيديو في نفس الشاشة من غير ما تفتح Activity جديدة */
     fun swapVideo(newUri: Uri) {
         try { EndOverlay.hide(); ResumeAsk.dismiss() } catch (_: Throwable) {}   // (v1056)
+        dubNewVideo()
         stopVoice()   // (v334) الصوت النضيف بتاع الفيديو القديم
         saveRecent()
         try { visual.stop() } catch (e: Exception) { LogStore.err("Main:2164", e) }
@@ -9919,6 +9922,7 @@ open class PlayerActivity : Activity(), Host {
         // تبديل الفيديو في نفس الشاشة: صندوق الفيديو ثابت والمحتوى تحته بس هو اللي بيتغيّر (من غير Activity جديدة ولا حركة أفقية)
         try { EndOverlay.hide(); ResumeAsk.dismiss() } catch (_: Throwable) {}
         try { stopVoice() } catch (_: Throwable) {}
+        dubNewVideo()
         try { saveRecent(); saveYtProg() } catch (_: Throwable) {}
         try { visual.stop() } catch (_: Throwable) {}
         try { retireEngine() } catch (_: Throwable) {}
