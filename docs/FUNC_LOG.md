@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2224
+- `DubCast.kt` — حذف: block
+- `EngGemApi.kt` — أضاف: block
+
 ## v2223
 - `DubLive.kt` — أضاف: flush, speak, wavData | عدّل: closeSession, connect, onOpen, play, receive, restart, run
 - `DubTts.kt` — عدّل: synth

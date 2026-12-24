@@ -4,22 +4,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** (v2222) دقة جيميناي: سماع وفهم وتركيب الجمل — بيتلزق آخر البرومبت وبيكسب على قواعد التقسيم اللي قبله */
-object GemAccuracy {
-    private const val CUT = "\n\n═══ WHERE TO CUT (overrides every earlier splitting and word-limit rule) ═══\n" +
-        "- 🔴 Cut only where a clause or a full sentence ends. A comma or a tiny breath alone is NOT a reason to cut.\n" +
-        "- 🔴 NEVER end a subtitle with a preposition, an article, a conjunction or a particle (Arabic examples: في، من، على، إلى، عن، مع، و، أن، الـ; English: in, of, to, the, and). The word it belongs to must be in the SAME subtitle.\n" +
-        "- 🔴 Never separate a noun from its adjective, the two halves of an idafa, a verb from its short object, or a name from its title.\n" +
-        "- A complete sentence may be up to about 18 words; a longer one is cut only between two complete clauses.\n"
-    private const val MEANING = "\n═══ HEAR, UNDERSTAND, THEN TRANSLATE ═══\n" +
-        "- 🔴 First listen to the WHOLE audio and work out the topic, who talks to whom and what each sentence means in this scene. Only then write the translations.\n" +
-        "- 🔴 Use the grammar and the surrounding sentences to decide between similar-sounding words. An \"original\" that makes no sense is almost always misheard: listen again.\n" +
-        "- 🔴 Translate the intended meaning, never word by word: idioms, sarcasm, rhetorical questions and slang become what a native speaker would actually say.\n" +
-        "- 🔴 Write every translation as a natural, grammatical sentence in the requested dialect, with the dialect's own word order. Keep pronouns, gender and number consistent with the person meant.\n" +
-        "- Before answering, reread each translation on its own: if it sounds translated, broken or unclear, rewrite it.\n"
-    fun block(tx: Boolean): String = CUT + (if (tx) "" else MEANING)
-}
-
 /**
  * (v2222 — فكرة علي) جدول شخصيات ثابت للفيديو وقت الدبلجة: رقم لكل متكلم + عينة قصيرة من صوته
  * بتتبعت مع كل باتش، وجيميناي بيرجّع "speaker_id". الملفات جوه فولدر الدبلجة (اللي الزرار الأحمر بيمسحه).
