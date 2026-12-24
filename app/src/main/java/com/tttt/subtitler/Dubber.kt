@@ -190,7 +190,7 @@ class Dubber(
                 try { srcUrl() } catch (_: Throwable) { null }, try { HashMap(srcHdr()) } catch (_: Throwable) { HashMap<String, String>() })
         } else null
         // الأصوات القديمة المتسجّلة بالاسم/راجل وست مابتحجزش أصوات من المتكلمين الحقيقيين
-        if (diar != null && ToolBox.diaWhyNot().isEmpty()) synchronized(lock) { speakers.keys.removeAll { !it.startsWith("dia") } }
+        if (diar != null && ToolBox.diaWhyNot().isEmpty()) synchronized(lock) { speakers.keys.removeAll { !it.startsWith("dia") && !it.startsWith("cast") } }
         startSeparation()
         startDiar(my)
         work = Thread { runPipeline(my) }.apply { isDaemon = true; name = "dub-pipeline" }

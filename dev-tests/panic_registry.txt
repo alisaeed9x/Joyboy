@@ -143,3 +143,4 @@ tts.json | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — 
 unicode_indexer.bin | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
 voice.bin | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
 kemetone-v1.style.bin | NOT_VIDEO | ملف موديل KemeTone (صوت الدبلجة) — مفيهوش أثر فيديو
+cast.json | WIPED | جوه files/dub/<هاش>/cast — PanicVault DIRS فيها "dub" (ومعاه عينات c<n>.wav)
