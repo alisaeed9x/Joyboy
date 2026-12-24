@@ -39,6 +39,7 @@ object ModelReport {
             val tts = DubSet.tts()
             val voice = when {
                 tts == DubSet.TTS_ANDROID || GeminiTts.isGemini(tts) -> ""
+                SupertonicTts.isSt(tts) -> "dub_tts_supertonic3"
                 tts == FastPitchTts.ID -> "dub_tts_fastpitch"
                 else -> DubModels.variant(tts).entryId
             }
@@ -55,7 +56,7 @@ object ModelReport {
                     id == ToolBox.DIA_ID -> use(dia, "تحديد المتكلمين", "مقفول من إعدادات الدبلجة")
                     id == emb -> use(dia, "بصمة الصوت المختارة", "تحديد المتكلمين مقفول")
                     id == KaraokeTool.KARA_ID -> use(sep, "فصل الكلام عن الموسيقى", "الدبلجة على «خفض بس»")
-                    id == "sense-libs2" -> use(dia || sep, "مكتبة تشغيل", "مفيش حاجة محتاجاها")
+                    id == "sense-libs2" -> use(dia || sep || SupertonicTts.isSt(tts), "مكتبة تشغيل", "مفيش حاجة محتاجاها")
                     id.startsWith("tool-mlkit-") -> use(DubSet.offline(), "ترجمة من غير نت", "الدبلجة مش في وضع من غير نت")
                     id.startsWith("sense-") || id.startsWith("arasr-") || id == ToolBox.DNZ_ID || id == ToolBox.PNC_ID -> "➖ بتاع الترجمة، مش الدبلجة"
                     else -> other(id)

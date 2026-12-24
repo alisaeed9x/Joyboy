@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2218** — Joyboy v2218 — رجوع Supertonic للدبلجة (فوق v2217)
+  - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
 - **v2217** — Joyboy v2217 — قسمة المفاتيح بين صوت جيميناي والترجمة (فوق v2216)
   - ملفات: DubTts.kt, EngGemPool.kt
 - **v2216** — Joyboy v2216 — صوت أثبت بين الدفعات، وإحساس في دبلجة جيميناي (فوق v2215)
@@ -19,8 +21,6 @@
   - ملفات: Core.kt, DubDiar.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
 - **v2209** — Joyboy v2209 — ثبات أصوات جيميناي في الدبلجة (فوق v2208)
   - ملفات: DubDiar.kt, DubTts.kt, DubUi.kt, Dubber.kt
-- **v2208** — Joyboy v2208 — أصوات «ممم» بصوت الأصل، وشيل Supertonic وMMS (فوق v2207)
-  - ملفات: DubCore.kt, DubEngines.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVocal.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
