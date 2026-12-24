@@ -210,7 +210,8 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                 val maxContentWidth = rememberMaxContentWidth(this)
                 val everyItem by ClintDownloadManager.downloadsFlow.collectAsState()
                 val activeProfileId = remember { ActiveProfile.id(this@DownloadsActivity) }
-                val allItems = remember(everyItem) { everyItem.filter { it.isIncognito || it.profileId == activeProfileId } }
+                val avPairs by AvPairs.map.collectAsState()
+                val allItems = remember(everyItem, avPairs) { AvPairs.combine(everyItem.filter { it.isIncognito || it.profileId == activeProfileId }, avPairs) }
 
                 LaunchedEffect(allItems) {
                     val keepScreenOnEnabled = prefs[DownloadSettingsKeys.KEEP_SCREEN_ON]

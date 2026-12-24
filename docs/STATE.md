@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2226** — Joyboy v2226 — الفيديو وصوته سطر واحد في مركز التحميل (فوق v2225)
+  - ملفات: JoyDl.kt, AvPairs.kt, ClintDownloadManager.kt, DownloadsActivity.kt
 - **v2225** — Joyboy v2225 — دمج صوت وصورة يوتيوب حتى لو قفلت التطبيق (فوق v2224)
   - ملفات: JoyApp.kt, JoyDl.kt
 - **v2224** — Joyboy v2224 — إصلاح فشل البيلد (فوق v2223)
@@ -19,8 +21,6 @@
   - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
 - **v2217** — Joyboy v2217 — قسمة المفاتيح بين صوت جيميناي والترجمة (فوق v2216)
   - ملفات: DubTts.kt, EngGemPool.kt
-- **v2216** — Joyboy v2216 — صوت أثبت بين الدفعات، وإحساس في دبلجة جيميناي (فوق v2215)
-  - ملفات: DubTts.kt, Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
