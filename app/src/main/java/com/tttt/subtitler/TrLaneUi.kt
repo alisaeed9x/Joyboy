@@ -61,6 +61,9 @@ interface TrLaneHost {
     fun dubFreshGo() {}
     fun dubFreshCancel() {}
     fun dubStop() {}
+    /** (v2221) يقفل الدبلجة ويسيب الترجمة */
+    fun dubOff() {}
+    fun dubModeChanged() {}
     fun dubSettings() {}
     fun dubSubs(): Boolean = true
     fun dubSubsToggle() {}
@@ -223,8 +226,8 @@ class TrLaneUi(private val host: TrLaneHost) {
                 sp.add(TrBtn(if (anyRun || anyPaused) "إغلاق" else "إلغاء", 1) { closeSheet() })
                 val dubMode = host.hasDub && DubSet.uiDub() && !host.dubAfterTr
                 val modes = if (!host.hasDub || host.dubAfterTr) emptyList() else listOf(
-                    TrChip("📝 ترجمة", !dubMode) { if (dubMode) { if (host.dubActive()) host.dubStop(); DubSet.setUiDub(false); again() } },
-                    TrChip("🎙 دبلجة", dubMode) { if (!dubMode) { DubSet.setUiDub(true); again() } })
+                    TrChip("📝 ترجمة", !dubMode) { if (dubMode) { if (host.dubActive()) host.dubOff(); DubSet.setUiDub(false); host.dubModeChanged(); again() } },
+                    TrChip("🎙 دبلجة", dubMode) { if (!dubMode) { DubSet.setUiDub(true); host.dubModeChanged(); again() } })
                 if (dubMode) {
                     val dOn = host.dubActive()
                     val rows = ArrayList<TrRow>()

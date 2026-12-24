@@ -2884,19 +2884,15 @@ open class PlayerActivity : Activity(), Host {
         override val hasDub: Boolean get() = dubber != null
         override fun dubActive(): Boolean = dubber?.on == true
         override fun dubStatus(): String = dubber?.status() ?: ""
-        override fun dubStart() {
-            if (dubber?.on == true) return
-            // دبلجة بس: الصوت مصدر الكلام، وقراءة الشاشة بتتقفل لوحدها
-            if (!TrState.laneOn(TrPure.AUDIO)) this@PlayerActivity.laneToggle(TrPure.AUDIO, true)
-            if (TrState.laneOn(TrPure.VISUAL)) this@PlayerActivity.laneToggle(TrPure.VISUAL, false)
-            dubToggle()
-        }
+        override fun dubStart() { dubStartNow() }
         override val dubAfterTr: Boolean get() = this@PlayerActivity.dubAfterTr
         override fun dubFreshGo() { this@PlayerActivity.dubFreshGo() }
         override fun dubFreshCancel() { this@PlayerActivity.dubAfterTr = false }
         override fun dubSubs(): Boolean = ccOn
         override fun dubSubsToggle() { ccToggleFn() }
-        override fun dubStop() { if (dubber?.on == true) dubToggle() }
+        override fun dubStop() { dubStopAll() }
+        override fun dubOff() { if (dubber?.on == true) dubToggle() }
+        override fun dubModeChanged() { try { updateTr() } catch (_: Throwable) {} }
         override fun dubSettings() { DubUi.light = th.isLight; dubber?.openSettings() }
         override fun laneRefreshTitle() { this@PlayerActivity.laneRefreshTitle() }
         override fun loadEng(k: String) { this@PlayerActivity.loadEng(k) }
@@ -3295,6 +3291,27 @@ open class PlayerActivity : Activity(), Host {
         redoKeep = true
         val run: () -> Unit = { if (!isFinishing && !isDestroyed) laneStart(TrPure.AUDIO, true) }
         if (::engine.isInitialized && engineStarted) laneStop(TrPure.AUDIO, run) else run()
+    }
+    /** (v2221 — طلب علي) زرار المشغّل بقى زرار دبلجة: مفعّلة على المحرك أو متختارة من تبويب «دبلجة» للفيديو ده */
+    private fun dubBtnMode(id: String): Boolean = dubArmed(id) || (dubber != null && try { DubSet.uiDub() } catch (_: Throwable) { false })
+    private fun dubLabel(): String = if (dubber?.on == true) "⏹ وقّف الدبلجة" else "▶ ابدأ الدبلجة"
+    private fun dubStartNow() {
+        if (dubber?.on == true) return
+        // دبلجة بس: الصوت مصدر الكلام، وقراءة الشاشة بتتقفل لوحدها
+        if (!TrState.laneOn(TrPure.AUDIO)) laneToggle(TrPure.AUDIO, true)
+        if (TrState.laneOn(TrPure.VISUAL)) laneToggle(TrPure.VISUAL, false)
+        dubToggle()
+    }
+    /** إيقاف من المستخدم: الدبلجة والترجمة مع بعض */
+    private fun dubStopAll() {
+        if (dubber?.on == true) dubToggle()
+        if (!remote && ::engine.isInitialized && engineStarted) cancelTranslate()
+    }
+    /** فيديو جديد في نفس الشاشة: الدبلجة تقف والوضع يرجع ترجمة */
+    private fun dubNewVideo() {
+        if (dubber?.on == true) dubToggle()
+        dubAfterTr = false; dubFreshPending = false
+        try { DubSet.setUiDub(false) } catch (_: Throwable) {}
     }
     private fun dubToggle() {
         val started = dubber?.toggle() == true
