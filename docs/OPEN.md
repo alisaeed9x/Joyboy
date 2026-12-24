@@ -34,3 +34,4 @@
 - Tiny-Voca المصري الحقيقي هو oddadmix/tiny-voca-neural-egyptian-code-switching (مش code-switching العادي، ده فصحى + إنجليزي). محتاج onnx/model.json وفولدر code من صفحته عشان ننقل واجهة النطق لـ Kotlin.
 - Cairo-TTS: محتاج ملفات الموديل وتجربة تحويل ONNX، ما اتعملش.
 - تجربة v2213 على جهاز: مشاركة مدير الملفات ورسائل التأكيد.
+- tools/work.sh patch مابيشغّلش بوابة فصل المحركات (check_engine_boundaries.sh)، فالكسر بيبان بعد الرفع بس. مستني إذن علي لإضافتها.
