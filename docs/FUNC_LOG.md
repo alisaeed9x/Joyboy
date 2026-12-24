@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2223
+- `DubLive.kt` — أضاف: flush, speak, wavData | عدّل: closeSession, connect, onOpen, play, receive, restart, run
+- `DubTts.kt` — عدّل: synth
+- `DubUi.kt` — عدّل: open
+
 ## v2222
 - `Core.kt` — أضاف: castTag, dangling, joinDangling | عدّل: merge, rejoinSplit, sub, subs
 - `DubCast.kt` — أضاف: active, block, close, cut, genderOf, le, learn, number, open, request

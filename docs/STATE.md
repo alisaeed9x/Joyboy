@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2223** — Joyboy v2223 — الدبلجة المباشرة بأصوات جيميناي TTS (فوق v2222)
+  - ملفات: DubLive.kt, DubTts.kt, DubUi.kt
 - **v2222** — Joyboy v2222 — متكلمين أثبت ودقة أعلى في جيميناي (فوق v2221)
   - ملفات: Core.kt, DubCast.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
 - **v2221** — Joyboy v2221 — زرار دبلجة واحد في المشغّل (فوق v2220)
@@ -19,8 +21,6 @@
   - ملفات: MusicService.kt
 - **v2214** — Joyboy v2214 — ريموت التلفزيون على هوت سبوت الموبايل (فوق v2213)
   - ملفات: Links.kt, RemoteClient.kt, TvModeFab.kt, TvSkinGlass.kt, TvSkinHub.kt, TypeServer.kt
-- **v2213** — Joyboy v2213 — فحص الزراير: إرسال الملفات والتأكيد قبل المسح (فوق v2212)
-  - ملفات: BrSet.kt, FileManager.kt, Glass.kt, Main.kt, Player.kt, QueueUi.kt, StatsUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

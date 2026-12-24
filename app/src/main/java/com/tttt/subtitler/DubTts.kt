@@ -390,6 +390,8 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
     override val caps = DubCaps(languages = listOf("ar"), offline = false, streaming = false, overlap = true, ramMb = 0)
     private val model = if (id == FULL) "gemini-3.8-flash-tts" else "gemini-3.8-flash-lite-tts"
     @Volatile var style = ""
+    /** للمباشر: لو كل المفاتيح واخدة الحد ما نستناش */
+    @Volatile var noWait = false
     @Volatile override var lastError = ""
         private set
     private val cool = HashMap<String, Long>()
@@ -420,7 +422,7 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
             val now = System.currentTimeMillis()
             val free = all.filter { (cool[it] ?: 0L) <= now }
             if (free.isEmpty()) {
-                if (all.isEmpty() || round == 1) break
+                if (all.isEmpty() || round == 1 || noWait) break
                 val wait = (all.minOf { cool[it] ?: now } - now).coerceIn(1000L, 60_000L)
                 LogStore.add("🎙 دبلجة: حد صوت جيميناي — مستني " + (wait / 1000) + "ث")
                 try { Thread.sleep(wait) } catch (_: Throwable) { return null }
