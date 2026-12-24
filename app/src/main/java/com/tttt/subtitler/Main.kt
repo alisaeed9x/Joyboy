@@ -1878,6 +1878,7 @@ class MainActivity : Activity() {
                 val hs = mapOf("User-Agent" to p.ua, "Referer" to "https://www.youtube.com/")
                 val job = if (audioOnly) Downloader.Job(nm, p.url, null, false, 1, hs, true)
                           else Downloader.Job(nm, p.url, p.audio, p.url.contains(".m3u8", true), p.h, hs)
+                job.ytId = n.id   // (v2227)
                 job.ctl.cancelled = false; job.ctl.paused = false
                 job.ctl.ext = { t.cancelled }
                 t.onCancel = { job.ctl.cancelled = true }

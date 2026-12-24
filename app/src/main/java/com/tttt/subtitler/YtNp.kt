@@ -379,6 +379,24 @@ object YtNp {
         }
     }
 
+    /** (v2227 — طلب علي) روابط تحميل يوتيوب من NewPipeExtractor: mp4 + صوت m4a. null = استخدم روابط المحرك القديم */
+    fun dlStreams(id: String, h: Int, audioOnly: Boolean): Pair<String, String?>? = try {
+        val i = info(id)
+        val m4a = i.audioStreams.filter { it.isUrl && !it.content.isNullOrBlank() && it.format == org.schabi.newpipe.extractor.MediaFormat.M4A }
+        val orig = m4a.filter { val t = it.audioTrackType; t == null || t.name == "ORIGINAL" }.ifEmpty { m4a }
+        val audio = orig.maxByOrNull { it.averageBitrate }?.content
+        if (audio == null) null
+        else if (audioOnly) Pair(audio, null)
+        else {
+            fun res(r: String?) = r?.substringBefore('p')?.toIntOrNull() ?: 0
+            val vids = i.videoOnlyStreams.filter { it.isUrl && !it.content.isNullOrBlank() && it.format == org.schabi.newpipe.extractor.MediaFormat.MPEG_4 && (h <= 1 || res(it.resolution) <= h) }
+            val best = vids.maxOfOrNull { res(it.resolution) } ?: 0
+            val g = vids.filter { res(it.resolution) == best }
+            val v = g.firstOrNull { it.codec?.startsWith("avc") == true } ?: g.firstOrNull()
+            if (v == null || (h > 1 && best < h)) null else Pair(v.content, audio)
+        }
+    } catch (t: Throwable) { LogStore.err("YtNp.dlStreams", t); null }
+
     fun related(id: String): List<NpItem> = info(id).relatedItems.mapNotNull { conv(it) }.filter { it.kind == 0 }
 
     /** (v471) مقترحات خفيفة (طلب next واحد ~1 ثانية بدل StreamInfo الكامل اللي بيعمل فك تشفير جافاسكربت ويستنى 3-8 ثواني على الموبايل) — الرئيسية كانت بتعمل 3 منهم مع بعض.
