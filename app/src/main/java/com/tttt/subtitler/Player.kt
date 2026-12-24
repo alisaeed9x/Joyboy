@@ -9181,6 +9181,7 @@ open class PlayerActivity : Activity(), Host {
 
     private fun refRetryOnce(e: PlaybackException): Boolean {
         if (refTried >= 3 || isFinishing || isDestroyed || remote || uri != null || isCastSrc()) return false
+        if (intent.getStringExtra("ytid")?.length == 11) return false   // (v2230) يوتيوب: تبديل الـReferer مابيفيدش، على طول لتجربة عميل تاني
         if (e.errorCode !in 2000..2999) return false
         val u = url ?: return false
         val dsf = httpDsf ?: return false
@@ -9221,8 +9222,10 @@ open class PlayerActivity : Activity(), Host {
         ytErrRetried = true
         val pos = try { player.currentPosition } catch (_: Throwable) { cur }
         log("🔁 (v468) خطأ يوتيوب — محاولة صامتة واحدة بستريم فريش من ${fmtMs(pos)}…")
+        say("⏳ يوتيوب رفض اللينك — بجرّب مصدر تاني…")
         Thread {
-            val got = try { MtYt.video(yid, Cfg.int("yt_maxh", 0), true) } catch (_: Throwable) { null }
+            // (v2230) نجرّب عملاء تانيين؛ ولو كلهم اترفضوا، محاولة عادية أخيرة
+            val got = try { MtYt.recover(yid, Cfg.int("yt_maxh", 0)) ?: MtYt.video(yid, Cfg.int("yt_maxh", 0), true) } catch (_: Throwable) { null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (got == null) { say("خطأ في تشغيل الفيديو — التفاصيل في 📜 اللوجز"); offerLinkRefresh(); return@runOnUiThread }
