@@ -18,3 +18,19 @@
 <details><summary>التفاصيل التقنية</summary>
 DubCast.kt (جديد): DubCast + GemAccuracy. EngGemEngine: التوالي، deepListen. EngGemApi: أجزاء صوت مرجعية. Core.kt: speaker_id، joinDangling. Dubber: cast ids. panic_registry: cast.json.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2222.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Core.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/DubCast.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemApi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemEngine.kt
+✏️ عدّل:   dev-tests/panic_registry.txt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2221-run665` (للرجوع: Actions ← Rollback)

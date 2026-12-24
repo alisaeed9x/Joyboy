@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2222
+- `Core.kt` — أضاف: castTag, dangling, joinDangling | عدّل: merge, rejoinSplit, sub, subs
+- `DubCast.kt` — أضاف: active, block, close, cut, genderOf, le, learn, number, open, request
+- `Dubber.kt` — عدّل: resolveSpeaker, start, stop
+- `EngGemApi.kt` — عدّل: generateOnce, streamOnce
+- `EngGemEngine.kt` — عدّل: buildPrompt, run, send
+
 ## v2221
 - `Player.kt` — أضاف: dubBtnMode, dubLabel, dubModeChanged, dubNewVideo, dubOff, dubStartNow, dubStopAll | عدّل: cancelTranslate, dubStart, dubStop, makeTrRow, onCreate, openYtPageVideo, swapVideo
 - `TrLaneUi.kt` — أضاف: dubModeChanged, dubOff | عدّل: show
