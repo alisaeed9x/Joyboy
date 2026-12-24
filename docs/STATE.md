@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2219** — Joyboy v2219 — صوت KemeTone المصري للدبلجة (فوق v2218)
+  - ملفات: DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, KemeTone.kt, KtG2p.kt, ModelReport.kt, TrLaneUi.kt
 - **v2218** — Joyboy v2218 — رجوع Supertonic للدبلجة (فوق v2217)
   - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
 - **v2217** — Joyboy v2217 — قسمة المفاتيح بين صوت جيميناي والترجمة (فوق v2216)
@@ -19,8 +21,6 @@
   - ملفات: LibraryUi.kt, MediaOps.kt, MusicService.kt, Player.kt, ClintWebViewClient.kt
 - **v2210** — Joyboy v2210 — صوت ونوع أثبت في الدبلجة، وجمل ياباني من غير تقطيع (فوق v2209)
   - ملفات: Core.kt, DubDiar.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
-- **v2209** — Joyboy v2209 — ثبات أصوات جيميناي في الدبلجة (فوق v2208)
-  - ملفات: DubDiar.kt, DubTts.kt, DubUi.kt, Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

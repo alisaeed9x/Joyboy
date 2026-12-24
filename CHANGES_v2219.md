@@ -16,3 +16,24 @@
 <details><summary>التفاصيل التقنية</summary>
 KemeTone.kt وKtG2p.kt (جداد) · ortbridge.cpp (nKt) · DubTts/DubSet/DubUi/Dubber/ModelReport/TrLaneUi · kt_manifest.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2219.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/cpp/ortbridge.cpp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubSet.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/KemeTone.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/KtG2p.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ModelReport.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
+✏️ عدّل:   dev-tests/panic_registry.txt
+✏️ عدّل:   docs/OPEN.md
+➕ أضاف:  tools/cairo_tts_to_onnx_colab.py
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2218-run662` (للرجوع: Actions ← Rollback)
