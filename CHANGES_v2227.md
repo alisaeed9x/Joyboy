@@ -13,3 +13,16 @@
 <details><summary>التفاصيل التقنية</summary>
 YtNp.dlStreams + Downloader.Job.ytId.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2227.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Downloader.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtNp.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2226-run670` (للرجوع: Actions ← Rollback)

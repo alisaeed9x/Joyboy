@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2227
+- `Downloader.kt` — عدّل: run
+- `Main.kt` — عدّل: ytDownload
+- `Player.kt` — عدّل: dlGo, downloadPopup
+- `YtNp.kt` — أضاف: dlStreams | عدّل: res
+
 ## v2226
 - `JoyDl.kt` — أضاف: publish | عدّل: dropPair, run, savePair, sweep, watch
 
