@@ -16,3 +16,15 @@
 <details><summary>التفاصيل التقنية</summary>
 Player.kt: dubBtnMode, dubStartNow, dubStopAll, dubNewVideo, cancelTranslate. TrLaneUi.kt: dubOff, dubModeChanged.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2221.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
+✏️ عدّل:   docs/OPEN.md
+✏️ عدّل:   docs/PLAYER_FEATURE_MATRIX.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2220-run664` (للرجوع: Actions ← Rollback)
