@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2217** — Joyboy v2217 — قسمة المفاتيح بين صوت جيميناي والترجمة (فوق v2216)
+  - ملفات: DubTts.kt, EngGemPool.kt
 - **v2216** — Joyboy v2216 — صوت أثبت بين الدفعات، وإحساس في دبلجة جيميناي (فوق v2215)
   - ملفات: DubTts.kt, Dubber.kt
 - **v2215** — Joyboy v2215 — الأغنية ترجع بعد مقاطعتين ورا بعض (فوق v2214)
@@ -19,8 +21,6 @@
   - ملفات: DubDiar.kt, DubTts.kt, DubUi.kt, Dubber.kt
 - **v2208** — Joyboy v2208 — أصوات «ممم» بصوت الأصل، وشيل Supertonic وMMS (فوق v2207)
   - ملفات: DubCore.kt, DubEngines.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVocal.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
-- **v2207** — Joyboy v2207 — تكبير فيديو يوتيوب من غير ما يرجع لورا (فوق v2206)
-  - ملفات: Main.kt, Player.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
