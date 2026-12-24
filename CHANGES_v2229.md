@@ -15,3 +15,16 @@
 <details><summary>التفاصيل التقنية</summary>
 JoyDl joy_mp3_pending. TvDl/PlayerPad/Player: ytId + mp3 + audioOnly.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2229.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyDl.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayerPad.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvDl.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2228-run672` (للرجوع: Actions ← Rollback)
