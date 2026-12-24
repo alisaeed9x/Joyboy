@@ -7,8 +7,8 @@
 ## الخطة (علّم اللي خلص)
 - [x] KemeTone: الملفات (mohammedbassuony/voice-models) واتجرّب التوليد بـonnxruntime
 - [x] KtG2p.kt + KemeTone.kt + nKt في ortbridge.cpp
-- [ ] ربط DubEngines/DubSet/DubUi/Dubber + kt_manifest
+- [x] ربط DubTts/DubSet/DubUi/Dubber/ModelReport + kt_manifest
 - VoiceTut: ما ينفعش على الموبايل — اتقال لعلي.
 
 ## الخطوة الجاية
-الربط: خلص كارت التنزيل + manifest. خلص DubSet. الباقي DubUi ثم Dubber ثم ModelReport.
+التسليم patch 2219.
