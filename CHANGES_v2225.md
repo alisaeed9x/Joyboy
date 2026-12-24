@@ -12,3 +12,14 @@
 <details><summary>التفاصيل التقنية</summary>
 JoyDl: أزواج joy_av_pairs في SharedPreferences و JoyDl.watch من JoyApp.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2225.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyDl.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2224-run668` (للرجوع: Actions ← Rollback)
