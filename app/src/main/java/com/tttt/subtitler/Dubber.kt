@@ -159,7 +159,7 @@ class Dubber(
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
-        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); sepOk = false
+        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); nameDia.clear(); sepOk = false
         ModelReport.dub { LogStore.add(it) }
         loadIndex()
         segs = emptyList()
@@ -379,8 +379,8 @@ class Dubber(
         }
         if (di != null && useDi) {
             val id = di.speakerFor(seg.id, seg.startMs, seg.endMs)
-            if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = fallbackKey(s, hint0)
-        } else seg.speakerId = fallbackKey(s, hint0)
+            if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = knownSpeaker(s, hint0) ?: fallbackKey(s, hint0)
+        } else seg.speakerId = (if (di != null) knownSpeaker(s, hint0) else null) ?: fallbackKey(s, hint0)
         val g = s.gender.trim().lowercase()
         val hint = when {
             g.startsWith("f") || g.startsWith("أنث") || g.startsWith("انث") || g.startsWith("مؤنث") -> "f"
@@ -400,8 +400,18 @@ class Dubber(
             if (hint.isNotEmpty()) v[if (hint == "f") 0 else 1]++
             val g2 = if (v[0] > v[1]) "f" else if (v[1] > v[0]) "m" else heardG
             if (g2.isNotEmpty()) genderMap[sid] = g2
-        } else if (hint.isNotEmpty()) genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
+        } else if (hint.isNotEmpty() && !sid.startsWith("dia")) genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
+        if (real && s.speakerName.isNotBlank()) nameDia[s.speakerName.trim()] = sid
         resolved.add(seg.id)
+    }
+
+    /** (v2216) تحديد المتكلمين متأخر: بدل شخصية مؤقتة بصوت جديد، ناخد شخصية معروفة (بالاسم، وإلا أكتر واحدة اتكلمت من نفس النوع) */
+    private val nameDia = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private fun knownSpeaker(s: Sub, g: String): String? {
+        nameDia[s.speakerName.trim()]?.let { if (g.isEmpty() || genderMap[it] == g) return it }
+        if (g.isEmpty()) return null
+        return cache.values.filter { it.id in resolved }.mapNotNull { it.speakerId }.filter { it.startsWith("dia") && genderMap[it] == g }
+            .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
     }
 
     private fun hasAr(t: String): Boolean = t.any { it in '\u0621'..'\u064A' }
@@ -722,7 +732,7 @@ class Dubber(
         }
         var speed = md[0]
         val cloud = engine as? GeminiTts
-        if (cloud != null) { s.gain = 1f; speed = 1f }
+        if (cloud != null) { cloud.style = s.emotion; s.gain = 1f; speed = 1f }
         s.playSpeed = 1f
         val say = if (cloud != null) spokenWords else speakable(spokenWords)
         var asset = try { engine.synth(say, voice, speed, f) } catch (e: Throwable) { LogStore.err("Dub:tts", e); null }
