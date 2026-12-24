@@ -880,9 +880,11 @@ object PlayerPad {
                 return if (a.isNullOrEmpty()) x else x + maxOf(0L, Downloader.sizeOf(a, hs))
             }
             fun sizeTxt(n: Long, approx: Boolean) = if (n > 0L) (if (approx) "≈ " else "") + Sniff.fmtSize(n) else "مش معروف"
+            var dlYt = ""; var dlAudio = false; var dlMp3 = false   // (v2229)
             fun dlOnPhone(name: String, pk: DlPick, hs: HashMap<String, String>) {
                 val app = act.applicationContext
-                val job = Downloader.Job(name, pk.url, pk.audio, pk.hls, pk.h, hs)
+                val job = Downloader.Job(name, pk.url, pk.audio, pk.hls, pk.h, hs, dlAudio)
+                job.ytId = dlYt; job.mp3 = dlMp3
                 TaskCenter.add(app, "download", "⬇ " + job.name) { t ->
                     job.ctl.cancelled = false; job.ctl.paused = false
                     job.ctl.ext = { t.cancelled }
@@ -895,7 +897,7 @@ object PlayerPad {
                 note("⬇ اتضاف للتحميل على الموبايل — تابعه من «مركز التحميل»")
             }
             fun dlOnTv(name: String, pk: DlPick, hs: HashMap<String, String>) {
-                val args = JSONObject().put("name", name).put("url", pk.url).put("audio", pk.audio ?: "").put("hls", pk.hls).put("h", pk.h).put("hdr", JSONObject(hs as Map<*, *>))
+                val args = JSONObject().put("name", name).put("url", pk.url).put("audio", pk.audio ?: "").put("hls", pk.hls).put("h", pk.h).put("hdr", JSONObject(hs as Map<*, *>)).put("audioOnly", dlAudio).put("ytId", dlYt).put("mp3", dlMp3)
                 LinkSession.send("dl.start", args) { ok, r ->
                     val started = r.optJSONObject("res")?.optBoolean("started", false) ?: false
                     note(if (ok && started) "⬇ التحميل بدأ على التلفزيون" else if (r.optString("err") == "readonly") "⚠ ريموت تاني ماسك التحكم" else "⚠ التلفزيون ما قدرش يبدأ التحميل")
@@ -939,11 +941,20 @@ object PlayerPad {
                 }
                 if (picks.isEmpty() || picks[0].url.isBlank()) { note("⚠ مفيش لينك قابل للتحميل للفيديو ده"); return }
                 val own = isOwnHost(picks[0].url)
-                if (picks.size == 1) { sheetDlWhere(name, picks[0], hs, own); return }
+                dlYt = info.optString("ytid"); dlAudio = false; dlMp3 = false
+                val auUrl = picks.firstOrNull { it.audio != null }?.audio ?: info.optString("aurl").ifEmpty { null }
+                val canAudio = auUrl != null || dlYt.length == 11
+                if (picks.size == 1 && !canAudio) { sheetDlWhere(name, picks[0], hs, own); return }
+                fun audioSheet() = sheet("🎧 صوت بس") { body, _, close ->
+                    fun go(mp3: Boolean) { close(); dlAudio = true; dlMp3 = mp3; sheetDlWhere(name, DlPick("صوت", auUrl ?: picks[0].url, null, false, 1, -1L, false), hs, own) }
+                    opt(body, "MP3 — يشتغل على أي جهاز") { go(true) }
+                    opt(body, "M4A — أسرع، زي ما هو") { go(false) }
+                }
                 sheet("🎞 اختار الجودة") { body, _, close ->
                     body.addView(label("الحجم بيظهر جنب كل جودة", 12f, cDim, false), lp(-1, -2).apply { topMargin = dp(4) })
+                    if (canAudio) opt(body, "🎧 صوت بس") { close(); audioSheet() }
                     for (pk in picks) {
-                        val b = btn(pk.label + (if (pk.size > 0L) "   ·   " + sizeTxt(pk.size, pk.approx) else "   ·   ⏳"), 15f) { close(); sheetDlWhere(name, pk, hs, own) }
+                        val b = btn(pk.label + (if (pk.size > 0L) "   ·   " + sizeTxt(pk.size, pk.approx) else "   ·   ⏳"), 15f) { close(); dlAudio = false; dlMp3 = false; sheetDlWhere(name, pk, hs, own) }
                 if (pk.size <= 0L) LoadUi.set(b, b.text)   // (v1122) ⏳ ← لودينج متحرك
                         body.addView(b, lp(-1, dp(52)).apply { topMargin = dp(8) })
                         if (pk.size <= 0L) Thread {
