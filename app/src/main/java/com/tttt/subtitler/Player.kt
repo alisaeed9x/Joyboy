@@ -8066,10 +8066,8 @@ open class PlayerActivity : Activity(), Host {
             text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; minHeight = ui.dp(44); setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 8)
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6); topMargin = ui.dp(4) }; setOnClickListener { f() }
         }
-        var batchWrap: View? = null
         fun logShow(m: Int) {
             logMode = m; lastLogLen = -1
-            batchWrap?.visibility = if (m == 5) View.GONE else View.VISIBLE
             logTv.text = when (m) {
                 1 -> LogStore.prevText(80000).ifBlank { "مفيش لوج لجلسة سابقة" }
                 2 -> LogStore.crashText().ifBlank { "مفيش كراش متسجّل" }
@@ -8104,12 +8102,17 @@ open class PlayerActivity : Activity(), Host {
         logCol.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(logRow) }, LinearLayout.LayoutParams(-1, -2))
         (batchTv.parent as? android.view.ViewGroup)?.removeView(batchTv)
         batchTv.setOnClickListener(null); batchTv.isClickable = false; batchTv.setTextIsSelectable(true)
-        val bw = MaxHeightScroll(this, (resources.displayMetrics.heightPixels * 0.14f).toInt()).apply { addView(batchTv, FrameLayout.LayoutParams(-1, -2)) }
-        batchWrap = bw
-        logCol.addView(bw, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), 0, ui.dp(8), ui.dp(6)) })
-        logSv.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f); logCol.addView(logSv)
+        // (v2220) الباتشات والمفاتيح في صفحة جنب اللوج (سحب) — اللوج بياخد المساحة كلها
+        val keysSv = ScrollView(this).apply { addView(batchTv, FrameLayout.LayoutParams(-1, -2)); setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(6)) }
+        val pageTv = ui.text("", 11f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
+        val logPages = SwipePages(this, listOf<View>(logSv, keysSv), com.tttt.subtitler.I18n.pageDir == View.LAYOUT_DIRECTION_RTL) { i ->
+            pageTv.text = if (i == 0) "● اللوج   ○ المفاتيح — اسحب" else "○ اللوج   ● المفاتيح — اسحب"
+        }
+        pageTv.setOnClickListener { logPages.show(1 - logPages.page) }
+        logCol.addView(pageTv, LinearLayout.LayoutParams(-1, -2))
+        logCol.addView(logPages, LinearLayout.LayoutParams(-1, 0, 1f))
         logDlg = ui.sheet(this, "📜 اللوجز", listOf<View>(logCol), true, frac = 0.45f)
-        logDlg.setOnShowListener { compactPanel(logDlg); logShow(0) }
+        logDlg.setOnShowListener { compactPanel(logDlg); logPages.show(0); logShow(0) }
         mem = ui.memRow()
 
         // (v103) القايمة الجانبية اتشالت: ☰ بقت قايمة منسدلة (gTool)
