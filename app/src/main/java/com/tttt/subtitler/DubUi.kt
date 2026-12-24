@@ -16,6 +16,9 @@ import android.widget.TextView
  */
 object DubUi {
 
+    /** (v2220) قفل شاشة إعدادات الدبلجة من برّه */
+    fun close() { try { dialog?.dismiss() } catch (_: Throwable) {} }
+
     fun open(act: Activity, dub: Dubber) {
         val d = act.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()

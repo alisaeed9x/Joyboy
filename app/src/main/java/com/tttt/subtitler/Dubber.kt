@@ -45,13 +45,23 @@ class Dubber(
     /** (v2179) «ابدأ من مكاني»: الجمل قبل الموضع ده مابتتعادش لحد ما ترجع لها */
     @Volatile private var minMs = 0L
 
+    /** (v2220) المشغّل بيحطها: إعادة الترجمة والدبلجة مع بعض */
+    var onFreshTr: (() -> Unit)? = null
+
     /** تبديل محرك الصوت: لو الدبلجة شغّالة بنسأل (إعادة من الأول | من مكاني)، وإلا بيتبدّل على طول */
     fun changeEngine(newId: String, then: () -> Unit) {
         if (!on || newId == DubSet.tts()) { DubSet.setTts(newId); then(); return }
         val pos = curPos
+        val items = ArrayList<String>()
+        items.add("🔁 إعادة الدبلجة من الأول (الترجمة زي ما هي)")
+        items.add("▶ ابدأ من المكان اللي أنا فيه")
+        if (onFreshTr != null) items.add("🆕 من الأول بترجمة جديدة")
+        items.add("إلغاء")
+        val freshAt = if (onFreshTr != null) 2 else -1
         val dlg = android.app.AlertDialog.Builder(act).setTitle("تبديل صوت الدبلجة → " + DubSet.ttsName(newId))
-            .setItems(arrayOf("🔁 إعادة الدبلجة من الأول (الترجمة زي ما هي)", "▶ ابدأ من المكان اللي أنا فيه", "إلغاء")) { _, w ->
-                when (w) {
+            .setItems(items.toTypedArray()) { _, w ->
+                if (w == freshAt) { minMs = 0L; DubSet.setTts(newId); LogStore.add("🎙 دبلجة: تبديل الصوت ← من الأول بترجمة جديدة"); DubUi.close(); onFreshTr?.invoke() }
+                else when (w) {
                     0 -> { minMs = 0L; DubSet.setTts(newId); LogStore.add("🎙 دبلجة: تبديل الصوت ← إعادة من الأول"); then() }
                     1 -> { minMs = pos; DubSet.setTts(newId); LogStore.add("🎙 دبلجة: تبديل الصوت ← من " + (pos / 1000) + "ث"); then() }
                     else -> then()
