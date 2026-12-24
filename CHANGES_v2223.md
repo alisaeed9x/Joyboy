@@ -15,3 +15,15 @@
 <details><summary>التفاصيل التقنية</summary>
 DubLive: outputAudioTranscription + flush/speak. GeminiTts.noWait.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2223.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubLive.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2222-run666` (للرجوع: Actions ← Rollback)
