@@ -94,6 +94,7 @@ class JoyApp : Application() {
             }
         } catch (t: Throwable) { LogStore.err("clintTheme", t) }
         try { com.jhaiian.clint.app.ClintHost.init(this) } catch (t: Throwable) { LogStore.err("clintInit", t) }   // (v1941) تهيئة المتصفح ومدير التحميل
+        try { if (isMainProc()) JoyDl.watch(this) } catch (t: Throwable) { LogStore.err("JoyDl.watch", t) }   // (v2225) دمج الصوت والصورة
         try {   // (v2006) المكتبات النيتف (J2V8 + ML Kit Translate): بوابة التحميل بالمسار + تنزيل تلقائي على Wi-Fi لو ناقصة
             NativeLibs.init(this)
             ModelDl.attach(this)   // (v2007 م5) تنزيل الموديلات عبر مركز التحميلات

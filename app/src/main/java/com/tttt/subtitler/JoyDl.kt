@@ -65,8 +65,8 @@ internal object JoyDl {
             val ids = k.split(':').mapNotNull { it.toIntOrNull() }
             val nm = (names as? String)?.split('\n') ?: emptyList()
             if (ids.size != 2 || nm.size != 2) { dropPair(app, k); continue }
-            val v = items.firstOrNull { it.id == ids[0] && it.filename == nm[0] }
-            val a = items.firstOrNull { it.id == ids[1] && it.filename == nm[1] }
+            val v = ClintDownloadManager.findItem(ids[0])?.takeIf { it.filename == nm[0] }
+            val a = ClintDownloadManager.findItem(ids[1])?.takeIf { it.filename == nm[1] }
             if (v == null || a == null) { dropPair(app, k); continue }
             if (v.status != DownloadStatus.COMPLETE || a.status != DownloadStatus.COMPLETE) continue
             dropPair(app, k)   // محاولة واحدة بس: لو فشلت الملفين بيفضلوا زي ما هم
