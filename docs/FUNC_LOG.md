@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2216
+- `DubTts.kt` — عدّل: synth
+- `Dubber.kt` — أضاف: knownSpeaker | عدّل: resolveSpeaker, speakTo, start
+
 ## v2215
 - `MusicService.kt` — تعديل بره الدوال
 

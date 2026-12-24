@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2216** — Joyboy v2216 — صوت أثبت بين الدفعات، وإحساس في دبلجة جيميناي (فوق v2215)
+  - ملفات: DubTts.kt, Dubber.kt
 - **v2215** — Joyboy v2215 — الأغنية ترجع بعد مقاطعتين ورا بعض (فوق v2214)
   - ملفات: MusicService.kt
 - **v2214** — Joyboy v2214 — ريموت التلفزيون على هوت سبوت الموبايل (فوق v2213)
@@ -19,8 +21,6 @@
   - ملفات: DubCore.kt, DubEngines.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVocal.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
 - **v2207** — Joyboy v2207 — تكبير فيديو يوتيوب من غير ما يرجع لورا (فوق v2206)
   - ملفات: Main.kt, Player.kt
-- **v2206** — Joyboy v2206 — صور قنوات يوتيوب، واللوج العام كامل (فوق v2205)
-  - ملفات: BatchExport.kt, LogStore.kt, YtMtFeed.kt, YtProUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
