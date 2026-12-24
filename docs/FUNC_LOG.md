@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2220
+- `BottomNav.kt` — عدّل: moreGroups
+- `DubUi.kt` — أضاف: close | عدّل: open
+- `Dubber.kt` — عدّل: changeEngine
+- `MySetups.kt` — أضاف: applySetup, missing, open, pick, saved, setDialect, snapshot, voiceNeed
+- `Player.kt` — أضاف: dubFreshAsk, dubFreshCancel, dubFreshGo | عدّل: logShow, makeTrRow, redoExecute
+- `SwipePages.kt` — أضاف: onInterceptTouchEvent, onTouchEvent, show
+- `TrLaneUi.kt` — أضاف: dubFreshCancel, dubFreshGo | عدّل: show
+
 ## v2219
 - `DubSet.kt` — عدّل: setTts, ttsName, voiceName
 - `DubTts.kt` — أضاف: nKt | عدّل: attach

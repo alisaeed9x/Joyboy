@@ -56,6 +56,10 @@ interface TrLaneHost {
     fun dubActive(): Boolean = false
     fun dubStatus(): String = ""
     fun dubStart() {}
+    /** (v2220) مستني «ابدأ الترجمة والدبلجة» */
+    val dubAfterTr: Boolean get() = false
+    fun dubFreshGo() {}
+    fun dubFreshCancel() {}
     fun dubStop() {}
     fun dubSettings() {}
     fun dubSubs(): Boolean = true
@@ -217,13 +221,14 @@ class TrLaneUi(private val host: TrLaneHost) {
                 else if (anyRun) sp.add(TrBtn("⏸ وقّف الكل", 1) { for (ln in listOf(A, V)) if (host.laneRunning(ln)) host.lanePause(ln); again() })
                 else if (anyPaused) sp.add(TrBtn("▶ كمّل الكل", 0) { closeSheet(); h.post { for (ln in listOf(A, V)) if (host.lanePaused(ln)) host.laneStart(ln) } })
                 sp.add(TrBtn(if (anyRun || anyPaused) "إغلاق" else "إلغاء", 1) { closeSheet() })
-                val dubMode = host.hasDub && DubSet.uiDub()
-                val modes = if (!host.hasDub) emptyList() else listOf(
+                val dubMode = host.hasDub && DubSet.uiDub() && !host.dubAfterTr
+                val modes = if (!host.hasDub || host.dubAfterTr) emptyList() else listOf(
                     TrChip("📝 ترجمة", !dubMode) { if (dubMode) { if (host.dubActive()) host.dubStop(); DubSet.setUiDub(false); again() } },
                     TrChip("🎙 دبلجة", dubMode) { if (!dubMode) { DubSet.setUiDub(true); again() } })
                 if (dubMode) {
                     val dOn = host.dubActive()
                     val rows = ArrayList<TrRow>()
+                    rows.add(TrRow("🎛 تركيباتي", "كل الاختيارات في شاشة واحدة", onClick = { closeSheet(); h.post { MySetups.open(act, th.isLight) } }))
                     rows.add(TrRow("محرك الصوت", "KemeTone · Supertonic · FastPitch · Tiny-Voca · Nano-Voca · Gemini", DubSet.ttsName(DubSet.tts()), onClick = { closeSheet(); h.post { host.dubSettings() } }))
                     rows.add(TrRow("إظهار الجمل المكتوبة", "اقفلها لو عايز تسمع بس", toggle = host.dubSubs(), onClick = { host.dubSubsToggle(); again() }))
                     rows.add(TrRow("⚙ أدوات الدبلجة", "التشكيل · الشخصيات · المزامنة", onClick = { closeSheet(); h.post { host.dubSettings() } }))
@@ -231,6 +236,10 @@ class TrLaneUi(private val host: TrLaneHost) {
                     if (dOn) rows.add(0, TrRow("● " + host.dubStatus()))
                     val btn = if (dOn) TrBtn("⏹ وقّف الدبلجة", 2) { host.dubStop(); again() } else TrBtn("▶ ابدأ الدبلجة", 0) { closeSheet(); h.post { host.dubStart() } }
                     TrPage(title = "دبلجة", chips = modes, cards = listOf(rows), split = listOf(btn, TrBtn("إغلاق", 1) { closeSheet() }))
+                } else if (host.dubAfterTr) {
+                    TrPage(title = "ترجمة ودبلجة من الأول", chips = modes, cards = listOf(laneCard(A)), split = listOf(
+                        TrBtn("▶ ابدأ الترجمة والدبلجة", 0) { closeSheet(); h.post { host.dubFreshGo() } },
+                        TrBtn("إلغاء", 1) { host.dubFreshCancel(); closeSheet() }))
                 } else TrPage(title = "الترجمة", chips = modes, cards = listOf(laneCard(A), laneCard(V)), split = sp)
             }
         }, onDismiss = { host.laneOpen = ""; host.laneAskFor = ""; host.laneDlg = null; try { onClosed?.invoke() } catch (_: Throwable) {} }, popup = true)

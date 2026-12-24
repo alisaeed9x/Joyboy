@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2220** — Joyboy v2220 — تركيباتي، ترجمة ودبلجة من الأول، واللوج على راحته (فوق v2219)
+  - ملفات: BottomNav.kt, DubUi.kt, Dubber.kt, MySetups.kt, Player.kt, SwipePages.kt, TrLaneUi.kt
 - **v2219** — Joyboy v2219 — صوت KemeTone المصري للدبلجة (فوق v2218)
   - ملفات: DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, KemeTone.kt, KtG2p.kt, ModelReport.kt, TrLaneUi.kt
 - **v2218** — Joyboy v2218 — رجوع Supertonic للدبلجة (فوق v2217)
@@ -19,8 +21,6 @@
   - ملفات: JoyApp.kt, LibraryUi.kt, Lyrics.kt, MusicService.kt, MusicUi.kt, DownloadItemSheet.kt, DownloadsActivity.kt, DownloadsScreen.kt
 - **v2211** — Joyboy v2211 — التنقل بين الفيديوهات والأغاني، والتحديد المتعدد (فوق v2210)
   - ملفات: LibraryUi.kt, MediaOps.kt, MusicService.kt, Player.kt, ClintWebViewClient.kt
-- **v2210** — Joyboy v2210 — صوت ونوع أثبت في الدبلجة، وجمل ياباني من غير تقطيع (فوق v2209)
-  - ملفات: Core.kt, DubDiar.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

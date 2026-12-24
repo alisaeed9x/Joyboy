@@ -611,3 +611,5 @@
 | `compactPanel` | Classic-only (يتصنّف في مرحلته) |
 | `dubArmed` | Classic-only (يتصنّف في مرحلته) |
 | `dubToggle` | Classic-only (يتصنّف في مرحلته) |
+| `dubFreshAsk` | Classic-only (يتصنّف في مرحلته) |
+| `dubFreshGo` | Classic-only (يتصنّف في مرحلته) |

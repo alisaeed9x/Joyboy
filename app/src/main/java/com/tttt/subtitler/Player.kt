@@ -2891,6 +2891,9 @@ open class PlayerActivity : Activity(), Host {
             if (TrState.laneOn(TrPure.VISUAL)) this@PlayerActivity.laneToggle(TrPure.VISUAL, false)
             dubToggle()
         }
+        override val dubAfterTr: Boolean get() = this@PlayerActivity.dubAfterTr
+        override fun dubFreshGo() { this@PlayerActivity.dubFreshGo() }
+        override fun dubFreshCancel() { this@PlayerActivity.dubAfterTr = false }
         override fun dubSubs(): Boolean = ccOn
         override fun dubSubsToggle() { ccToggleFn() }
         override fun dubStop() { if (dubber?.on == true) dubToggle() }
@@ -3050,7 +3053,10 @@ open class PlayerActivity : Activity(), Host {
                 }
             } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
             dirty = true; curIdx = -2
-            runOnUiThread { trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre, req.hy)) }
+            runOnUiThread {
+                trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre, req.hy))
+                if (dubFreshPending) { dubFreshPending = false; if (dubber?.on != true && !isFinishing && !isDestroyed) dubToggle() }
+            }
         }.apply { isDaemon = true }.start()
     }
     /** (v1741 — 6أ) إعادة البصري من الأول: بيوقف ويمسح القديم (النتايج البصرية بس) قبل ما يبدأ — بعد فحص المفتاح */
@@ -3268,6 +3274,28 @@ open class PlayerActivity : Activity(), Host {
     private fun dubArmed(id: String): Boolean = try { DubSet.armed(id) } catch (_: Throwable) { false }
 
     /** تشغيل/إيقاف الدبلجة من زرار الترجمة نفسه — مفيش زرار تاني ومفيش باب تشغيل جديد */
+    private var dubAfterTr = false
+    private var dubFreshPending = false
+    /** (v2220 — طلب علي) من الأول بترجمة جديدة: يعدّل وضع الترجمة ولا يبدأ بالحالي */
+    private fun dubFreshAsk() {
+        if (dubber?.on == true) dubToggle()
+        val cur = (laneEngine(TrPure.AUDIO)?.nameAr ?: "—") + " · " + curEngDia().ifBlank { "فصحى" }
+        android.app.AlertDialog.Builder(this).setTitle("تختار أو تعدّل وضع الترجمة؟")
+            .setMessage("الوضع الحالي: " + cur)
+            .setPositiveButton("نعم") { _, _ -> dubAfterTr = true; laneOpen = TrPure.AUDIO; trLaneSheet(window.decorView) }
+            .setNegativeButton("لا، ابدأ بالحالي") { _, _ -> dubFreshGo() }
+            .show()
+    }
+    /** الترجمة من 00:00 (القديمة بتتحفظ في 🗂)، والدبلجة بتبدأ بعد ما القديم يتمسح */
+    private fun dubFreshGo() {
+        dubAfterTr = false
+        if (!TrState.laneOn(TrPure.AUDIO)) laneToggle(TrPure.AUDIO, true)
+        if (TrState.laneOn(TrPure.VISUAL)) laneToggle(TrPure.VISUAL, false)
+        dubFreshPending = true
+        redoKeep = true
+        val run: () -> Unit = { if (!isFinishing && !isDestroyed) laneStart(TrPure.AUDIO, true) }
+        if (::engine.isInitialized && engineStarted) laneStop(TrPure.AUDIO, run) else run()
+    }
     private fun dubToggle() {
         val started = dubber?.toggle() == true
         val needTr = try { (engineStarted && engine.userPaused) || !engineStarted && !(::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone()) } catch (_: Throwable) { true }
@@ -3299,6 +3327,8 @@ open class PlayerActivity : Activity(), Host {
         dubber?.release()
         dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { vid.ifBlank { uri?.toString() ?: intent.getStringExtra("ytid") ?: url ?: "" } }, { uri?.toString() ?: "" }, { aurl ?: url }, { hdr })
         dubber?.trace = sentTrace
+        dubber?.onFreshTr = { dubFreshAsk() }
+        dubAfterTr = false; dubFreshPending = false
         sentTrace.voweled = { ms -> dubber?.voweledAt(ms) }
         // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.
         // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
@@ -8066,10 +8096,8 @@ open class PlayerActivity : Activity(), Host {
             text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; minHeight = ui.dp(44); setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 8)
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6); topMargin = ui.dp(4) }; setOnClickListener { f() }
         }
-        var batchWrap: View? = null
         fun logShow(m: Int) {
             logMode = m; lastLogLen = -1
-            batchWrap?.visibility = if (m == 5) View.GONE else View.VISIBLE
             logTv.text = when (m) {
                 1 -> LogStore.prevText(80000).ifBlank { "مفيش لوج لجلسة سابقة" }
                 2 -> LogStore.crashText().ifBlank { "مفيش كراش متسجّل" }
@@ -8104,12 +8132,17 @@ open class PlayerActivity : Activity(), Host {
         logCol.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(logRow) }, LinearLayout.LayoutParams(-1, -2))
         (batchTv.parent as? android.view.ViewGroup)?.removeView(batchTv)
         batchTv.setOnClickListener(null); batchTv.isClickable = false; batchTv.setTextIsSelectable(true)
-        val bw = MaxHeightScroll(this, (resources.displayMetrics.heightPixels * 0.14f).toInt()).apply { addView(batchTv, FrameLayout.LayoutParams(-1, -2)) }
-        batchWrap = bw
-        logCol.addView(bw, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(8), 0, ui.dp(8), ui.dp(6)) })
-        logSv.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f); logCol.addView(logSv)
+        // (v2220) الباتشات والمفاتيح في صفحة جنب اللوج (سحب) — اللوج بياخد المساحة كلها
+        val keysSv = ScrollView(this).apply { addView(batchTv, FrameLayout.LayoutParams(-1, -2)); setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(6)) }
+        val pageTv = ui.text("", 11f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(2)) }
+        val logPages = SwipePages(this, listOf<View>(logSv, keysSv), com.tttt.subtitler.I18n.pageDir == View.LAYOUT_DIRECTION_RTL) { i ->
+            pageTv.text = if (i == 0) "● اللوج   ○ المفاتيح — اسحب" else "○ اللوج   ● المفاتيح — اسحب"
+        }
+        pageTv.setOnClickListener { logPages.show(1 - logPages.page) }
+        logCol.addView(pageTv, LinearLayout.LayoutParams(-1, -2))
+        logCol.addView(logPages, LinearLayout.LayoutParams(-1, 0, 1f))
         logDlg = ui.sheet(this, "📜 اللوجز", listOf<View>(logCol), true, frac = 0.45f)
-        logDlg.setOnShowListener { compactPanel(logDlg); logShow(0) }
+        logDlg.setOnShowListener { compactPanel(logDlg); logPages.show(0); logShow(0) }
         mem = ui.memRow()
 
         // (v103) القايمة الجانبية اتشالت: ☰ بقت قايمة منسدلة (gTool)
