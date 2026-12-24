@@ -171,6 +171,7 @@ object DubModels {
             })
             DubMoreModels.attach()
             DubTkModel.attach()
+            KemeModel.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2219)
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
     }
 
