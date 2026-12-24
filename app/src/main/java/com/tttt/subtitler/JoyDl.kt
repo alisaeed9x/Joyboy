@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import com.jhaiian.clint.mediacapture.download.MediaRemuxer
 import com.jhaiian.clint.mediacapture.download.MuxVerification
+import com.jhaiian.clint.downloads.AvPairs
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.downloads.DownloadStatus
@@ -36,20 +37,35 @@ internal object JoyDl {
     }
 
     // (v2225) أزواج صورة/صوت محفوظة على الجهاز: الدمج بيحصل حتى لو المهمة اللي بدأت التحميل وقعت أو التطبيق اتقفل
-    private const val PAIRS = "joy_av_pairs"
+    private const val PAIRS = "joy_av_pairs2"
     private val live = java.util.Collections.synchronizedSet(HashSet<String>())
     @Volatile private var watching = false
 
     private fun prefs(app: Context) = app.getSharedPreferences(PAIRS, Context.MODE_PRIVATE)
     private fun key(v: DownloadItem, a: DownloadItem) = "${v.id}:${a.id}"
-    private fun savePair(app: Context, v: DownloadItem, a: DownloadItem) =
-        prefs(app).edit().putString(key(v, a), v.filename + "\n" + a.filename).apply()
-    private fun dropPair(app: Context, k: String) = prefs(app).edit().remove(k).apply()
+    // من غير أسماء ملفات: أرقام بس، عشان الزرار الأحمر مايفضلش وراه أثر
+    private fun savePair(app: Context, v: DownloadItem, a: DownloadItem) {
+        prefs(app).edit().putString(key(v, a), "${v.filename.hashCode()},${a.filename.hashCode()}").apply()
+        publish(app)
+    }
+    private fun dropPair(app: Context, k: String) {
+        prefs(app).edit().remove(k).apply()
+        publish(app)
+    }
+    /** مركز التحميل بيعرض كل زوج سطر واحد */
+    private fun publish(app: Context) {
+        AvPairs.map.value = prefs(app).all.keys.mapNotNull { k ->
+            val ids = k.split(':').mapNotNull { it.toIntOrNull() }
+            if (ids.size == 2) ids[0] to ids[1] else null
+        }.toMap()
+    }
 
     /** بيتنده مرة من بداية التطبيق: أي زوج خلص تحميله ولسه ما اتدمجش بيتدمج */
     fun watch(app: Context) {
         if (watching) return
         watching = true
+        app.deleteSharedPreferences("joy_av_pairs")   // (v2225) كانت بتحفظ أسماء الملفات
+        publish(app)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             ClintDownloadManager.downloadsFlow.collect { items ->
                 try { sweep(app, items) } catch (t: Throwable) { LogStore.err("JoyDl.sweep", t) }
@@ -63,14 +79,14 @@ internal object JoyDl {
         for ((k, names) in all) {
             if (k in live) continue
             val ids = k.split(':').mapNotNull { it.toIntOrNull() }
-            val nm = (names as? String)?.split('\n') ?: emptyList()
+            val nm = (names as? String)?.split(',') ?: emptyList()
             if (ids.size != 2 || nm.size != 2) { dropPair(app, k); continue }
-            val v = ClintDownloadManager.findItem(ids[0])?.takeIf { it.filename == nm[0] }
-            val a = ClintDownloadManager.findItem(ids[1])?.takeIf { it.filename == nm[1] }
+            val v = ClintDownloadManager.findItem(ids[0])?.takeIf { it.filename.hashCode().toString() == nm[0] }
+            val a = ClintDownloadManager.findItem(ids[1])?.takeIf { it.filename.hashCode().toString() == nm[1] }
             if (v == null || a == null) { dropPair(app, k); continue }
             if (v.status != DownloadStatus.COMPLETE || a.status != DownloadStatus.COMPLETE) continue
-            dropPair(app, k)   // محاولة واحدة بس: لو فشلت الملفين بيفضلوا زي ما هم
-            mergeAv(app, v, a) { _, _ -> }
+            live.add(k)   // محاولة واحدة بس: لو فشلت الملفين بيفضلوا زي ما هم
+            try { mergeAv(app, v, a) { _, _ -> } } finally { dropPair(app, k); live.remove(k) }
         }
     }
 
@@ -186,7 +202,7 @@ internal object JoyDl {
             if (cur.any { it == null }) return Res(false, "اتشال من مركز التحميل")
             if (cur.all { it!!.status == DownloadStatus.COMPLETE }) {
                 var note = ""
-                if (!job.audioOnly && cur.size == 2) { pair?.let { dropPair(app, it) }; val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); if (m != null) return m; note = " (⚠ الدمج ما نفعش: الصوت في ملف تاني)" }
+                if (!job.audioOnly && cur.size == 2) { val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); pair?.let { dropPair(app, it) }; if (m != null) return m; note = " (⚠ الدمج ما نفعش: الصوت في ملف تاني)" }
                 val f = cur.first()!!
                 val uri = f.contentUri?.let { try { Uri.parse(it) } catch (_: Throwable) { null } } ?: f.file?.let { Uri.fromFile(it) }
                 val ext = f.filename.substringAfterLast('.', "").lowercase()

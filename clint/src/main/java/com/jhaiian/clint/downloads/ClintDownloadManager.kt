@@ -1007,6 +1007,7 @@ object ClintDownloadManager {
     }
 
     fun pauseByUser(context: Context, id: Int) {
+        AvPairs.audioOf(id)?.let { pauseByUser(context, it) }
         val item = downloadsFlow.value.find { it.id == id } ?: return
         val unsafe = item.status in DownloadStatus.ACTIVELY_WORKING && !item.resumable && item.bytesDownloaded > 0L
         if (unsafe) {
@@ -1016,11 +1017,18 @@ object ClintDownloadManager {
         pause(context, id)
     }
 
-    fun pause(context: Context, id: Int) = DownloadLifecycle.pause(context, id)
+    fun pause(context: Context, id: Int) {
+        AvPairs.audioOf(id)?.let { DownloadLifecycle.pause(context, it) }
+        DownloadLifecycle.pause(context, id)
+    }
 
-    fun resume(context: Context, id: Int) = DownloadLifecycle.resume(context, id)
+    fun resume(context: Context, id: Int) {
+        AvPairs.audioOf(id)?.let { DownloadLifecycle.resume(context, it) }
+        DownloadLifecycle.resume(context, id)
+    }
 
     fun remove(context: Context, id: Int, deleteFile: Boolean = false) {
+        AvPairs.audioOf(id)?.let { remove(context, it, deleteFile) }
         DownloadLog.i(id, "USER") { "Removed from list" + if (deleteFile) " and file deleted" else "" }
         DownloadLog.deleteItemLog(id)
         removedIds.add(id)
@@ -1105,6 +1113,7 @@ object ClintDownloadManager {
     }
 
     fun retryFailed(context: Context, id: Int) {
+        AvPairs.audioOf(id)?.let { retryFailed(context, it) }
         DownloadLog.i(id, "USER") { "Manual retry requested" }
         val item = downloadsFlow.value.find { it.id == id } ?: return
         if (item.status != DownloadStatus.FAILED) return
