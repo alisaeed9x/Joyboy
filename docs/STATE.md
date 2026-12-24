@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2224** — Joyboy v2224 — إصلاح فشل البيلد (فوق v2223)
+  - ملفات: DubCast.kt, EngGemApi.kt
 - **v2223** — Joyboy v2223 — الدبلجة المباشرة بأصوات جيميناي TTS (فوق v2222)
   - ملفات: DubLive.kt, DubTts.kt, DubUi.kt
 - **v2222** — Joyboy v2222 — متكلمين أثبت ودقة أعلى في جيميناي (فوق v2221)
@@ -19,8 +21,6 @@
   - ملفات: DubTts.kt, Dubber.kt
 - **v2215** — Joyboy v2215 — الأغنية ترجع بعد مقاطعتين ورا بعض (فوق v2214)
   - ملفات: MusicService.kt
-- **v2214** — Joyboy v2214 — ريموت التلفزيون على هوت سبوت الموبايل (فوق v2213)
-  - ملفات: Links.kt, RemoteClient.kt, TvModeFab.kt, TvSkinGlass.kt, TvSkinHub.kt, TypeServer.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
