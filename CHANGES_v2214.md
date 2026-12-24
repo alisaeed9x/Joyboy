@@ -12,3 +12,18 @@
 <details><summary>التفاصيل التقنية</summary>
 RemoteClient.Lan (واجهات الشبكة المحلية بس، من غير rmnet)، TvModeFab.onWifi، TypeServer.ip، Links.download، TvSkinGlass، TvSkinHub.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2214.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Links.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteClient.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvModeFab.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvSkinGlass.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvSkinHub.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TypeServer.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2213-run657` (للرجوع: Actions ← Rollback)

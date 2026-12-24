@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2214
+- `Links.kt` — عدّل: download
+- `RemoteClient.kt` — أضاف: hasLocal, ip, ips, scan | عدّل: discover, lanIp
+- `TvModeFab.kt` — عدّل: onWifi
+- `TvSkinGlass.kt` — عدّل: notifications
+- `TvSkinHub.kt` — عدّل: notifications
+- `TypeServer.kt` — عدّل: ip
+
 ## v2213
 - `BrSet.kt` — عدّل: views
 - `FileManager.kt` — عدّل: onCreate, refresh, tvItemMenu | حذف: sendSelToFt
