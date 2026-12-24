@@ -2373,7 +2373,7 @@ open class PlayerActivity : Activity(), Host {
             tb.setOnClickListener { toTv = !toTv; tb.text = if (toTv) "📺 التحميل على: التلفزيون" else "📱 التحميل على: الموبايل" }
             col.addView(tb, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(6)) })
         }
-        fun dlGo(job: Downloader.Job) { dlDlg?.dismiss(); if (toTv) TvDl.send(this, job) else startDownload(job) }
+        fun dlGo(job: Downloader.Job) { job.ytId = curYtId; dlDlg?.dismiss(); if (toTv) TvDl.send(this, job) else startDownload(job) }
         col.addView(ui.text("🎬 الفيديو — الجودة والحجم", 13f, th.muted, true).apply { setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
         fun addItem(label: String, job: Downloader.Job, sizeFn: (() -> Long)?) {
             val b = ui.button(label) { dlGo(job) }

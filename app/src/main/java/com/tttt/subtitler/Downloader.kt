@@ -33,7 +33,10 @@ object Downloader {
         fun kill() { for (c in live) { try { c.disconnect() } catch (_: Throwable) {} } }
         fun stop(): Boolean = cancelled || ext()
     }
-    class Job(val name: String, val url: String, val audio: String?, val hls: Boolean, val targetH: Int, val headers: Map<String, String>, val audioOnly: Boolean = false, val ctl: Ctl = Ctl())
+    class Job(val name: String, val url: String, val audio: String?, val hls: Boolean, val targetH: Int, val headers: Map<String, String>, val audioOnly: Boolean = false, val ctl: Ctl = Ctl()) {
+        /** (v2227) رقم فيديو يوتيوب: لو موجود بنجيب الروابط من NewPipeExtractor */
+        @Volatile var ytId: String = ""
+    }
     /** (v1935) محرك التحميل اتشال. */
     class Variant(val h: Int, val bw: Long, val url: String, val avg: Long = 0L)
     fun variants(url: String, headers: Map<String, String>): List<Variant> = emptyList()
@@ -44,7 +47,11 @@ object Downloader {
     fun run(ctx: Context, job: Job, onPct: (String, Int) -> Unit): Pair<Boolean, String> {
         lastOut.set(null)
         return try {
-            val r = JoyDl.run(ctx.applicationContext, job, onPct)
+            val app = ctx.applicationContext
+            val np = if (job.ytId.length == 11 && !job.hls) YtNp.dlStreams(job.ytId, job.targetH, job.audioOnly) else null
+            var r = if (np == null) JoyDl.run(app, job, onPct)
+                    else JoyDl.run(app, Job(job.name, np.first, np.second, false, job.targetH, job.headers, job.audioOnly, job.ctl), onPct)
+            if (np != null && !r.ok && !job.ctl.stop() && r.msg.contains("403")) r = JoyDl.run(app, job, onPct)   // الرابط اترفض: المحرك القديم
             if (r.ok && r.uri != null) lastOut.set(Pair(r.uri, r.mime))
             r.ok to r.msg
         } catch (t: Throwable) { LogStore.err("Downloader.run", t); false to ("فشل: " + (t.message ?: t.javaClass.simpleName)) }

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2227** — Joyboy v2227 — تحميل يوتيوب بقى من NewPipeExtractor (فوق v2226)
+  - ملفات: Downloader.kt, Main.kt, Player.kt, YtNp.kt
 - **v2226** — Joyboy v2226 — الفيديو وصوته سطر واحد في مركز التحميل (فوق v2225)
   - ملفات: JoyDl.kt, AvPairs.kt, ClintDownloadManager.kt, DownloadsActivity.kt
 - **v2225** — Joyboy v2225 — دمج صوت وصورة يوتيوب حتى لو قفلت التطبيق (فوق v2224)
@@ -19,8 +21,6 @@
   - ملفات: DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, KemeTone.kt, KtG2p.kt, ModelReport.kt, TrLaneUi.kt
 - **v2218** — Joyboy v2218 — رجوع Supertonic للدبلجة (فوق v2217)
   - ملفات: DubEngines.kt, DubSet.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, TrLaneUi.kt
-- **v2217** — Joyboy v2217 — قسمة المفاتيح بين صوت جيميناي والترجمة (فوق v2216)
-  - ملفات: DubTts.kt, EngGemPool.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
