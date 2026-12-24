@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2225
+- `JoyApp.kt` — عدّل: onCreate
+- `JoyDl.kt` — أضاف: dropPair, key, prefs, savePair, sweep, watch | عدّل: run
+
 ## v2224
 - `DubCast.kt` — حذف: block
 - `EngGemApi.kt` — أضاف: block

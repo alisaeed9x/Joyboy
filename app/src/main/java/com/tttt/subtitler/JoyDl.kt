@@ -4,6 +4,10 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import com.jhaiian.clint.mediacapture.download.MediaRemuxer
 import com.jhaiian.clint.mediacapture.download.MuxVerification
@@ -29,6 +33,45 @@ internal object JoyDl {
         val s = n.replace(Regex("[\\\\/:*?\"<>|\\n\\r]"), " ").trim().take(80).ifBlank { "video" }
         val e = s.substringAfterLast('.', "").lowercase()
         return if (e in EXTS) s else "$s.$ext"
+    }
+
+    // (v2225) أزواج صورة/صوت محفوظة على الجهاز: الدمج بيحصل حتى لو المهمة اللي بدأت التحميل وقعت أو التطبيق اتقفل
+    private const val PAIRS = "joy_av_pairs"
+    private val live = java.util.Collections.synchronizedSet(HashSet<String>())
+    @Volatile private var watching = false
+
+    private fun prefs(app: Context) = app.getSharedPreferences(PAIRS, Context.MODE_PRIVATE)
+    private fun key(v: DownloadItem, a: DownloadItem) = "${v.id}:${a.id}"
+    private fun savePair(app: Context, v: DownloadItem, a: DownloadItem) =
+        prefs(app).edit().putString(key(v, a), v.filename + "\n" + a.filename).apply()
+    private fun dropPair(app: Context, k: String) = prefs(app).edit().remove(k).apply()
+
+    /** بيتنده مرة من بداية التطبيق: أي زوج خلص تحميله ولسه ما اتدمجش بيتدمج */
+    fun watch(app: Context) {
+        if (watching) return
+        watching = true
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            ClintDownloadManager.downloadsFlow.collect { items ->
+                try { sweep(app, items) } catch (t: Throwable) { LogStore.err("JoyDl.sweep", t) }
+            }
+        }
+    }
+
+    private fun sweep(app: Context, items: List<DownloadItem>) {
+        if (items.isEmpty()) return
+        val all = prefs(app).all
+        for ((k, names) in all) {
+            if (k in live) continue
+            val ids = k.split(':').mapNotNull { it.toIntOrNull() }
+            val nm = (names as? String)?.split('\n') ?: emptyList()
+            if (ids.size != 2 || nm.size != 2) { dropPair(app, k); continue }
+            val v = ClintDownloadManager.findItem(ids[0])?.takeIf { it.filename == nm[0] }
+            val a = ClintDownloadManager.findItem(ids[1])?.takeIf { it.filename == nm[1] }
+            if (v == null || a == null) { dropPair(app, k); continue }
+            if (v.status != DownloadStatus.COMPLETE || a.status != DownloadStatus.COMPLETE) continue
+            dropPair(app, k)   // محاولة واحدة بس: لو فشلت الملفين بيفضلوا زي ما هم
+            mergeAv(app, v, a) { _, _ -> }
+        }
     }
 
     private fun lookup(before: Set<Int>, url: String): DownloadItem? =
@@ -121,9 +164,15 @@ internal object JoyDl {
             if (System.currentTimeMillis() - t0 > 25000L) { if (ids.isEmpty()) return Res(false, "مدير التحميل ماستلمش الطلب"); break }
             Thread.sleep(300)
         }
+        var pair: String? = null
+        if (!job.audioOnly && ids.size == 2) {
+            val v = ClintDownloadManager.findItem(ids[0]); val a = ClintDownloadManager.findItem(ids[1])
+            if (v != null && a != null) { pair = key(v, a); live.add(pair); savePair(app, v, a) }
+        }
+        try {
         var pausedNow = false
         while (true) {
-            if (job.ctl.stop()) { for (id in ids) try { ClintDownloadManager.cancel(app, id) } catch (_: Throwable) {}; return Res(false, "اتلغت") }
+            if (job.ctl.stop()) { pair?.let { dropPair(app, it) }; for (id in ids) try { ClintDownloadManager.cancel(app, id) } catch (_: Throwable) {}; return Res(false, "اتلغت") }
             if (job.ctl.paused != pausedNow) {
                 pausedNow = job.ctl.paused
                 for (id in ids) try { if (pausedNow) ClintDownloadManager.pause(app, id) else ClintDownloadManager.resume(app, id) } catch (_: Throwable) {}
@@ -137,7 +186,7 @@ internal object JoyDl {
             if (cur.any { it == null }) return Res(false, "اتشال من مركز التحميل")
             if (cur.all { it!!.status == DownloadStatus.COMPLETE }) {
                 var note = ""
-                if (!job.audioOnly && cur.size == 2) { val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); if (m != null) return m; note = " (⚠ الدمج ما نفعش: الصوت في ملف تاني)" }
+                if (!job.audioOnly && cur.size == 2) { pair?.let { dropPair(app, it) }; val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); if (m != null) return m; note = " (⚠ الدمج ما نفعش: الصوت في ملف تاني)" }
                 val f = cur.first()!!
                 val uri = f.contentUri?.let { try { Uri.parse(it) } catch (_: Throwable) { null } } ?: f.file?.let { Uri.fromFile(it) }
                 val ext = f.filename.substringAfterLast('.', "").lowercase()
@@ -148,5 +197,6 @@ internal object JoyDl {
             onPct(if (pausedNow) "⏸ واقف مؤقتًا" else "⬇ بيتحمّل في مركز التحميل", p)
             Thread.sleep(500)
         }
+        } finally { pair?.let { live.remove(it) } }
     }
 }
