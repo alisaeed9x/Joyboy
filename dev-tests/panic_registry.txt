@@ -139,3 +139,6 @@ onnx/model.json | NOT_VIDEO | مسار داخل رابط تنزيل موديل T
 diar.json | WIPED | v2172 توقيتات المتكلمين + عيّنات أصواتهم في filesDir/dub — DubDiar.wipeSince من JoyApp.onPanic
 general_log.txt | NOT_VIDEO | استثناء بطلب علي (v2206): اللوج العام بيفضل كامل بعد الأحمر
 00_log_general.txt | NOT_VIDEO | نسخة اللوج العام في التصدير
+tts.json | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
+unicode_indexer.bin | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
+voice.bin | NOT_VIDEO | ملف موديل Supertonic (صوت الدبلجة) — مفيهوش أثر فيديو
