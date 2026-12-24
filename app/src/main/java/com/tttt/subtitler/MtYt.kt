@@ -73,7 +73,17 @@ object MtYt {
 
     fun clearCache() { cache.clear() }
 
-    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it); applyLocale() } }
+    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it); applyLocale(); applyGood() } }
+
+    @Volatile private var goodApplied = false
+    @Volatile private var recovering = false
+    /** (v2230) أول تشغيل للمحرك: نرجّع آخر عميل نجح (صالح 12 ساعة) عشان الفيديو يفتح على طول */
+    private fun applyGood() {
+        if (goodApplied) return
+        goodApplied = true
+        val p = Cfg.str(GOOD_KEY, "").split('|')
+        if (p.size == 2 && System.currentTimeMillis() - (p[1].toLongOrNull() ?: 0L) < 12L * 3600 * 1000) force(p[0]) else Cfg.put(GOOD_KEY, "")
+    }
 
     /** (v2077) بلد المحرك = بلد الموبايل (YtLocale.gl) · (v2186) ولغته = لغة التطبيق (YtLocale.hl) — كانت لغة الموبايل فالأسامي بتيجي إنجليزي.
      *  بنقارن بقيمة المحرك نفسه: invalidateCache بيعمل LocaleManager جديد بلغة الموبايل */
@@ -113,7 +123,12 @@ object MtYt {
         if (!fresh) cache[id]?.takeIf { System.currentTimeMillis() - it.first < TTL }?.let { return it.second }
         val t0 = System.currentTimeMillis()
         return try {
-            val fi = service().getFormatInfo(id)
+            var fi = service().getFormatInfo(id)
+            // (v2230) العميل المثبّت ما قدرش على الفيديو ده (عمر/أطفال…): نرجع لترتيب المحرك العادي
+            if ((fi == null || fi.isUnplayable) && !recovering && Cfg.str(GOOD_KEY, "").isNotEmpty()) {
+                force(null); Cfg.put(GOOD_KEY, "")
+                fi = service().getFormatInfo(id)
+            }
             if (fi == null) { lastWhy = "MeeTube مرجّعش معلومات للفيديو"; return null }
             if (fi.isUnplayable) { lastWhy = fi.playabilityReason ?: "الفيديو مش متاح"; return null }
             cache[id] = Pair(System.currentTimeMillis(), fi)
