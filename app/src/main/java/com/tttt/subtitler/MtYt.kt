@@ -260,7 +260,8 @@ object MtYt {
         val (qs, _) = build(fi, maxH)
         try { for (q in qs) { NetCache.bindStable(q.url, stableKey(id, q.url)); q.audio?.takeIf { it.isNotEmpty() }?.let { a -> NetCache.bindStable(a, stableKey(id, a)) } } } catch (_: Throwable) {}   // (v2100) كل الجودات (مش الأعلى بس): تبديل الجودة كان بيكتب الكاش بمفتاح اللينك وبيضيع بعد القفل
         val top = if (DeviceUi.realTvCached) TvQ.pickFrom(qs.map { it.h }).let { h -> qs.firstOrNull { it.h == h } ?: qs.firstOrNull() } else if (maxH > 0) qs.firstOrNull { it.h <= maxH } ?: qs.lastOrNull() else qs.firstOrNull()   // (v1163)(v2180)
-        LogStore.add("🎞 $id جودات: " + qs.joinToString("/") { it.h.toString() } + " · البداية " + (top?.h ?: 0))
+        val cn = try { (fi.clientInfo as? Enum<*>)?.name ?: fi.clientInfo?.clientName } catch (_: Throwable) { null }
+        LogStore.add("🎞 $id جودات: " + qs.joinToString("/") { it.h.toString() } + " · البداية " + (top?.h ?: 0) + " · عميل " + (cn ?: "؟"))
         if (top != null) {
             val g = Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube", live)
             try { bindKeys(id, g); saveOffline(id, g) } catch (_: Throwable) {}   // (v2099) مفتاح كاش ثابت + نسخة محفوظة للتشغيل أوفلاين
@@ -359,6 +360,8 @@ object MtYt {
     fun recover(id: String, maxH: Int): Got? {
         boot()
         val failed = Cfg.str(GOOD_KEY, "").substringBefore('|')
+        recovering = true
+        try {
         for (name in FALLBACKS) {
             if (name == failed) continue
             if (!force(name)) continue
@@ -369,6 +372,7 @@ object MtYt {
         }
         force(null); Cfg.put(GOOD_KEY, ""); cache.remove(id)
         return null
+        } finally { recovering = false }
     }
 
     private const val GOOD_KEY = "yt_good_client"
