@@ -150,6 +150,8 @@ object MtYt {
 
     private fun uaFor(fi: MediaItemFormatInfo): String {
         val ci = try { fi.clientInfo } catch (_: Throwable) { null } ?: return CHROME
+        // (v2230) هوية العميل الحقيقية من المحرك (AppClient داخلي في المكتبة فبنقراها بالريفلكشن)
+        try { (ci.javaClass.getMethod("getUserAgent").invoke(ci) as? String)?.takeIf { it.isNotBlank() }?.let { return it } } catch (_: Throwable) {}
         val n = ci.clientName ?: ""; val v = ci.clientVersion ?: ""
         val os = ci.osVersion ?: ""
         return when {
