@@ -202,7 +202,7 @@ object Api {
         val enc = java.util.Base64.getEncoder()
         val pk = if (wav != null) AudioEnc.pack(wav) else null
         val aud: ByteArray? = pk?.bytes
-        val head = "{\"contents\":[{\"parts\":[" + (if (pk != null) "{\"inline_data\":{\"mime_type\":\"" + pk.mime + "\",\"data\":\"" else "")
+        val head = "{\"contents\":[{\"parts\":[" + (if (pk != null) DubCast.sending.get() ?: "" else "") + (if (pk != null) "{\"inline_data\":{\"mime_type\":\"" + pk.mime + "\",\"data\":\"" else "")
         val mid = if (aud != null) "\"}}," else ""
         val textPart = "{\"text\":" + JSONObject.quote(prompt) + "}"
         val tail = "]}],\"generationConfig\":{\"maxOutputTokens\":$maxTokens,\"temperature\":$temp,\"responseMimeType\":\"application/json\"" + think + "},\"safetySettings\":[$SAFETY]}"
@@ -280,7 +280,7 @@ object Api {
         // (v166) الصوت بيتضغط AAC قبل الرفع (أصغر ~8 مرات)؛ لو فشل الضغط بيتبعت WAV زي الأول
         val pk = if (wav != null) AudioEnc.pack(wav) else null
         val aud: ByteArray? = pk?.bytes
-        val head = "{\"contents\":[{\"parts\":[" + (if (pk != null) "{\"inline_data\":{\"mime_type\":\"" + pk.mime + "\",\"data\":\"" else "")
+        val head = "{\"contents\":[{\"parts\":[" + (if (pk != null) DubCast.sending.get() ?: "" else "") + (if (pk != null) "{\"inline_data\":{\"mime_type\":\"" + pk.mime + "\",\"data\":\"" else "")
         val mid = if (aud != null) "\"}},"  else ""
         val textPart = "{\"text\":" + JSONObject.quote(prompt) + "}"
         val tail = "]}],\"generationConfig\":{\"maxOutputTokens\":$maxTokens,\"temperature\":$temp" +
