@@ -5,12 +5,10 @@
 «ضيف فويس توت، أضيف كم تون.»
 
 ## الخطة (علّم اللي خلص)
-- [ ] KemeTone: تنزيل الملفات وفهم صيغتها
-- [ ] محرك KemeTone في الدبلجة + تنزيله من جوه البرنامج
-- [ ] خليط: الست KemeTone والراجل Tiny-Voca
-- VoiceTut: ما ينفعش على الموبايل (0.6B PyTorch/OmniVoice) — اتقال لعلي.
-
-## لقيت / قررت
+- [x] KemeTone: الملفات (mohammedbassuony/voice-models) واتجرّب التوليد بـonnxruntime
+- [x] KtG2p.kt + KemeTone.kt + nKt في ortbridge.cpp
+- [ ] ربط DubEngines/DubSet/DubUi/Dubber + kt_manifest
+- VoiceTut: ما ينفعش على الموبايل — اتقال لعلي.
 
 ## الخطوة الجاية
-فحص ريبو egy-reader-voice/reader-egyptian-voice.
+الربط.
