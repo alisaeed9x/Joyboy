@@ -320,6 +320,22 @@ object MtYt {
         return YtPick(g.url, g.audio, g.ua, g.title, h, g.qlist, dur)
     }
 
+    /** (v2230) هل اللينك بيدّي داتا من نص الملف؟ نفس طلب المشغّل (Range مفتوح) — أول الملف ساعات بيعدّي والباقي مرفوض */
+    private fun deepOk(url: String, ua: String): Boolean {
+        if (url.contains(".m3u8", true)) return true
+        return try {
+            val clen = android.net.Uri.parse(url).getQueryParameter("clen")?.toLongOrNull() ?: 0L
+            val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 6000; c.readTimeout = 6000
+            c.setRequestProperty("User-Agent", ua)
+            c.setRequestProperty("Referer", "https://www.youtube.com/")
+            c.setRequestProperty("Range", "bytes=" + (clen * 6 / 10) + "-")
+            val ok = c.responseCode in 200..299 && c.inputStream.read(ByteArray(1024)) > 0
+            c.disconnect()
+            ok
+        } catch (_: Throwable) { false }
+    }
+
     /** (v2076) سيرفر الميديا رجّع 403 للرابط (غالبًا طريق TV للحساب المسجّل بيدّي رابط من غير PO token): بنبلّغ المحرك يحرق الطريق ده ويجرّب عميل تاني، ونمسح كاش الفيديو عشان الرابط الجاي يتجاب فريش */
     fun mediaForbidden(id: String) {
         try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.instance().markCurrentPlaybackRouteForbidden() } catch (_: Throwable) {}
