@@ -391,6 +391,7 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
     @Volatile override var lastError = ""
         private set
     private val cool = HashMap<String, Long>()
+    private var turn = 0
 
     private fun keys(): List<String> = try { EngineRegistry.ALL.flatMap { it.dubSpeechKeys() }.filter { it.isNotBlank() } } catch (_: Throwable) { emptyList() }
     override fun ready(): Boolean = keys().isNotEmpty()
@@ -423,7 +424,13 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
                 try { Thread.sleep(wait) } catch (_: Throwable) { return null }
                 continue
             }
-            for (key in free) {
+            // (v2217) النص التاني من المفاتيح للصوت (بالدور)، والنص الأول احتياطي لو دول خلصوا
+            val mine = all.distinct().let { if (it.size < 2) emptySet() else it.drop((it.size + 1) / 2).toSet() }
+            DubKeySplit.use(mine)
+            val own = free.filter { it in mine }
+            val n = turn++
+            val order = own.indices.map { own[Math.floorMod(n + it, own.size)] } + free.filter { it !in mine }
+            for (key in order) {
                 var c: java.net.HttpURLConnection? = null
                 try {
                     c = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent").openConnection() as java.net.HttpURLConnection
