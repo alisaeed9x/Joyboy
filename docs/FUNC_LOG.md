@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2230
+- `MtYt.kt` — أضاف: applyGood, deepOk, force, recover | عدّل: boot, info, uaFor, video
+- `Player.kt` — عدّل: refRetryOnce, ytSilentRetryOnce
+
 ## v2229
 - `JoyDl.kt` — أضاف: mp3Prefs, sweepMp3 | عدّل: run, sweep, toMp3
 - `Player.kt` — عدّل: dlGo, dlInfo, dlStart, downloadPopup

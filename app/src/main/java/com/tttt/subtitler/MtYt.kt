@@ -73,7 +73,17 @@ object MtYt {
 
     fun clearCache() { cache.clear() }
 
-    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it); applyLocale() } }
+    private fun boot() { app?.let { com.tttt.subtitler.mtui.MtEngine.boot(it); applyLocale(); applyGood() } }
+
+    @Volatile private var goodApplied = false
+    @Volatile private var recovering = false
+    /** (v2230) أول تشغيل للمحرك: نرجّع آخر عميل نجح (صالح 12 ساعة) عشان الفيديو يفتح على طول */
+    private fun applyGood() {
+        if (goodApplied) return
+        goodApplied = true
+        val p = Cfg.str(GOOD_KEY, "").split('|')
+        if (p.size == 2 && System.currentTimeMillis() - (p[1].toLongOrNull() ?: 0L) < 12L * 3600 * 1000) force(p[0]) else Cfg.put(GOOD_KEY, "")
+    }
 
     /** (v2077) بلد المحرك = بلد الموبايل (YtLocale.gl) · (v2186) ولغته = لغة التطبيق (YtLocale.hl) — كانت لغة الموبايل فالأسامي بتيجي إنجليزي.
      *  بنقارن بقيمة المحرك نفسه: invalidateCache بيعمل LocaleManager جديد بلغة الموبايل */
@@ -113,7 +123,12 @@ object MtYt {
         if (!fresh) cache[id]?.takeIf { System.currentTimeMillis() - it.first < TTL }?.let { return it.second }
         val t0 = System.currentTimeMillis()
         return try {
-            val fi = service().getFormatInfo(id)
+            var fi = service().getFormatInfo(id)
+            // (v2230) العميل المثبّت ما قدرش على الفيديو ده (عمر/أطفال…): نرجع لترتيب المحرك العادي
+            if ((fi == null || fi.isUnplayable) && !recovering && Cfg.str(GOOD_KEY, "").isNotEmpty()) {
+                force(null); Cfg.put(GOOD_KEY, "")
+                fi = service().getFormatInfo(id)
+            }
             if (fi == null) { lastWhy = "MeeTube مرجّعش معلومات للفيديو"; return null }
             if (fi.isUnplayable) { lastWhy = fi.playabilityReason ?: "الفيديو مش متاح"; return null }
             cache[id] = Pair(System.currentTimeMillis(), fi)
@@ -150,6 +165,8 @@ object MtYt {
 
     private fun uaFor(fi: MediaItemFormatInfo): String {
         val ci = try { fi.clientInfo } catch (_: Throwable) { null } ?: return CHROME
+        // (v2230) هوية العميل الحقيقية من المحرك (AppClient داخلي في المكتبة فبنقراها بالريفلكشن)
+        try { (ci.javaClass.getMethod("getUserAgent").invoke(ci) as? String)?.takeIf { it.isNotBlank() }?.let { return it } } catch (_: Throwable) {}
         val n = ci.clientName ?: ""; val v = ci.clientVersion ?: ""
         val os = ci.osVersion ?: ""
         return when {
@@ -243,7 +260,8 @@ object MtYt {
         val (qs, _) = build(fi, maxH)
         try { for (q in qs) { NetCache.bindStable(q.url, stableKey(id, q.url)); q.audio?.takeIf { it.isNotEmpty() }?.let { a -> NetCache.bindStable(a, stableKey(id, a)) } } } catch (_: Throwable) {}   // (v2100) كل الجودات (مش الأعلى بس): تبديل الجودة كان بيكتب الكاش بمفتاح اللينك وبيضيع بعد القفل
         val top = if (DeviceUi.realTvCached) TvQ.pickFrom(qs.map { it.h }).let { h -> qs.firstOrNull { it.h == h } ?: qs.firstOrNull() } else if (maxH > 0) qs.firstOrNull { it.h <= maxH } ?: qs.lastOrNull() else qs.firstOrNull()   // (v1163)(v2180)
-        LogStore.add("🎞 $id جودات: " + qs.joinToString("/") { it.h.toString() } + " · البداية " + (top?.h ?: 0))
+        val cn = try { (fi.clientInfo as? Enum<*>)?.name ?: fi.clientInfo?.clientName } catch (_: Throwable) { null }
+        LogStore.add("🎞 $id جودات: " + qs.joinToString("/") { it.h.toString() } + " · البداية " + (top?.h ?: 0) + " · عميل " + (cn ?: "؟"))
         if (top != null) {
             val g = Got(top.url, top.audio, ua, title, qlistJson(qs), "MeeTube", live)
             try { bindKeys(id, g); saveOffline(id, g) } catch (_: Throwable) {}   // (v2099) مفتاح كاش ثابت + نسخة محفوظة للتشغيل أوفلاين
@@ -317,6 +335,54 @@ object MtYt {
         val dur = (info(id)?.lengthSeconds?.toLongOrNull() ?: 0L) * 1000L
         return YtPick(g.url, g.audio, g.ua, g.title, h, g.qlist, dur)
     }
+
+    /** (v2230) هل اللينك بيدّي داتا من نص الملف؟ نفس طلب المشغّل (Range مفتوح) — أول الملف ساعات بيعدّي والباقي مرفوض */
+    private fun deepOk(url: String, ua: String): Boolean {
+        if (url.contains(".m3u8", true)) return true
+        return try {
+            val clen = android.net.Uri.parse(url).getQueryParameter("clen")?.toLongOrNull() ?: 0L
+            val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 6000; c.readTimeout = 6000
+            c.setRequestProperty("User-Agent", ua)
+            c.setRequestProperty("Referer", "https://www.youtube.com/")
+            c.setRequestProperty("Range", "bytes=" + (clen * 6 / 10) + "-")
+            val ok = c.responseCode in 200..299 && c.inputStream.read(ByteArray(1024)) > 0
+            c.disconnect()
+            ok
+        } catch (_: Throwable) { false }
+    }
+
+    /** (v2230) العملاء الاحتياطيين بالترتيب (أسماء AppClient في المحرك) */
+    private val FALLBACKS = listOf("TV_TIZEN", "TV_SIMPLY", "WEB_EMBED", "ANDROID_REEL", "ANDROID_VR", "IOS")
+
+    /** (v2230 — طلب علي) بعد رفض اللينك: نجرّب عميل عميل، وأول واحد لينكه يعدّي الفحص بنثبّت عليه (الفيديوهات الجاية بتفتح بيه على طول). من خيط خلفي بس. */
+    @Synchronized
+    fun recover(id: String, maxH: Int): Got? {
+        boot()
+        val failed = Cfg.str(GOOD_KEY, "").substringBefore('|')
+        recovering = true
+        try {
+        for (name in FALLBACKS) {
+            if (name == failed) continue
+            if (!force(name)) continue
+            val g = video(id, maxH, true)
+            val ok = g != null && deepOk(g.url, g.ua) && (g.audio.isNullOrEmpty() || deepOk(g.audio, g.ua))
+            LogStore.add("🔀 (v2230) يوتيوب $id · عميل $name: " + (if (ok) "✅ شغال" else if (g == null) "❌ مفيش لينك (" + lastWhy + ")" else "❌ اللينك مرفوض"))
+            if (ok) { Cfg.put(GOOD_KEY, name + "|" + System.currentTimeMillis()); cache.keys.removeAll { it != id }; return g }
+        }
+        force(null); Cfg.put(GOOD_KEY, ""); cache.remove(id)
+        return null
+        } finally { recovering = false }
+    }
+
+    private const val GOOD_KEY = "yt_good_client"
+
+    /** يثبّت عميل بعينه في المحرك (null = ترتيب المحرك العادي) ويمسح كاش المحرك */
+    private fun force(name: String?): Boolean = try {
+        val ok = com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.setDebugForcedClient(name)
+        (YouTubeServiceManager.instance().mediaItemService as? com.liskovsoft.youtubeapi.service.YouTubeMediaItemService)?.invalidateCache()
+        ok
+    } catch (t: Throwable) { LogStore.err("MtYt:force", t); false }
 
     /** (v2076) سيرفر الميديا رجّع 403 للرابط (غالبًا طريق TV للحساب المسجّل بيدّي رابط من غير PO token): بنبلّغ المحرك يحرق الطريق ده ويجرّب عميل تاني، ونمسح كاش الفيديو عشان الرابط الجاي يتجاب فريش */
     fun mediaForbidden(id: String) {
