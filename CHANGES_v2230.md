@@ -14,3 +14,14 @@
 <details><summary>التفاصيل التقنية</summary>
 MtYt: recover + deepOk + force (VideoInfoService.setDebugForcedClient) · uaFor من userAgent العميل · لوج «عميل» و«🔀 (v2230)». Player: refRetryOnce بيتخطّى يوتيوب، وytSilentRetryOnce بينادي recover. meetube ما اتعدلش.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2230.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MtYt.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2229-run673` (للرجوع: Actions ← Rollback)
