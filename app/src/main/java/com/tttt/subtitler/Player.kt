@@ -2891,6 +2891,9 @@ open class PlayerActivity : Activity(), Host {
             if (TrState.laneOn(TrPure.VISUAL)) this@PlayerActivity.laneToggle(TrPure.VISUAL, false)
             dubToggle()
         }
+        override val dubAfterTr: Boolean get() = this@PlayerActivity.dubAfterTr
+        override fun dubFreshGo() { this@PlayerActivity.dubFreshGo() }
+        override fun dubFreshCancel() { this@PlayerActivity.dubAfterTr = false }
         override fun dubSubs(): Boolean = ccOn
         override fun dubSubsToggle() { ccToggleFn() }
         override fun dubStop() { if (dubber?.on == true) dubToggle() }
@@ -3050,7 +3053,10 @@ open class PlayerActivity : Activity(), Host {
                 }
             } catch (e: Throwable) { val m = "⚠ " + (e.message ?: e.toString()).take(120); log(m); runOnUiThread { say(m) }; engine.paused = false }
             dirty = true; curIdx = -2
-            runOnUiThread { trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre, req.hy)) }
+            runOnUiThread {
+                trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre, req.hy))
+                if (dubFreshPending) { dubFreshPending = false; if (dubber?.on != true && !isFinishing && !isDestroyed) dubToggle() }
+            }
         }.apply { isDaemon = true }.start()
     }
     /** (v1741 — 6أ) إعادة البصري من الأول: بيوقف ويمسح القديم (النتايج البصرية بس) قبل ما يبدأ — بعد فحص المفتاح */
@@ -3268,6 +3274,28 @@ open class PlayerActivity : Activity(), Host {
     private fun dubArmed(id: String): Boolean = try { DubSet.armed(id) } catch (_: Throwable) { false }
 
     /** تشغيل/إيقاف الدبلجة من زرار الترجمة نفسه — مفيش زرار تاني ومفيش باب تشغيل جديد */
+    private var dubAfterTr = false
+    private var dubFreshPending = false
+    /** (v2220 — طلب علي) من الأول بترجمة جديدة: يعدّل وضع الترجمة ولا يبدأ بالحالي */
+    private fun dubFreshAsk() {
+        if (dubber?.on == true) dubToggle()
+        val cur = (laneEngine(TrPure.AUDIO)?.nameAr ?: "—") + " · " + curEngDia().ifBlank { "فصحى" }
+        android.app.AlertDialog.Builder(this).setTitle("تختار أو تعدّل وضع الترجمة؟")
+            .setMessage("الوضع الحالي: " + cur)
+            .setPositiveButton("نعم") { _, _ -> dubAfterTr = true; laneOpen = TrPure.AUDIO; trLaneSheet(window.decorView) }
+            .setNegativeButton("لا، ابدأ بالحالي") { _, _ -> dubFreshGo() }
+            .show()
+    }
+    /** الترجمة من 00:00 (القديمة بتتحفظ في 🗂)، والدبلجة بتبدأ بعد ما القديم يتمسح */
+    private fun dubFreshGo() {
+        dubAfterTr = false
+        if (!TrState.laneOn(TrPure.AUDIO)) laneToggle(TrPure.AUDIO, true)
+        if (TrState.laneOn(TrPure.VISUAL)) laneToggle(TrPure.VISUAL, false)
+        dubFreshPending = true
+        redoKeep = true
+        val run: () -> Unit = { if (!isFinishing && !isDestroyed) laneStart(TrPure.AUDIO, true) }
+        if (::engine.isInitialized && engineStarted) laneStop(TrPure.AUDIO, run) else run()
+    }
     private fun dubToggle() {
         val started = dubber?.toggle() == true
         val needTr = try { (engineStarted && engine.userPaused) || !engineStarted && !(::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone()) } catch (_: Throwable) { true }
@@ -3299,6 +3327,8 @@ open class PlayerActivity : Activity(), Host {
         dubber?.release()
         dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { vid.ifBlank { uri?.toString() ?: intent.getStringExtra("ytid") ?: url ?: "" } }, { uri?.toString() ?: "" }, { aurl ?: url }, { hdr })
         dubber?.trace = sentTrace
+        dubber?.onFreshTr = { dubFreshAsk() }
+        dubAfterTr = false; dubFreshPending = false
         sentTrace.voweled = { ms -> dubber?.voweledAt(ms) }
         // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.
         // الضغطة المطوّلة على نفس الزرار = إعدادات الدبلجة.
