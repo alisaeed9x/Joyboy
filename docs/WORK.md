@@ -11,4 +11,4 @@
 - VoiceTut: ما ينفعش على الموبايل — اتقال لعلي.
 
 ## الخطوة الجاية
-الربط: خلص كارت التنزيل + manifest. الباقي DubSet ثم DubUi ثم Dubber.
+الربط: خلص كارت التنزيل + manifest. خلص DubSet. الباقي DubUi ثم Dubber ثم ModelReport.
