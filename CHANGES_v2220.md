@@ -16,3 +16,21 @@
 <details><summary>التفاصيل التقنية</summary>
 MySetups.kt وSwipePages.kt (جداد) · Player.kt · TrLaneUi.kt · Dubber.kt · DubUi.kt · BottomNav.kt · kt_manifest.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2220.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/MySetups.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/SwipePages.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
+✏️ عدّل:   docs/OPEN.md
+✏️ عدّل:   docs/PLAYER_FEATURE_MATRIX.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2219-run663` (للرجوع: Actions ← Rollback)
