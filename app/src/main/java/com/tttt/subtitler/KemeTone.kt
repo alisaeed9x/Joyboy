@@ -95,7 +95,7 @@ class KemeToneTts : DubTtsPlugin {
     override fun ready(): Boolean = KemeModel.ready()
     override fun whyNot(): String = KemeModel.whyNot()
 
-    override fun open(): Boolean {
+    @Synchronized override fun open(): Boolean {
         if (h != 0L) return true
         val libs = DubModels.libsDir() ?: run { lastError = whyNot(); return false }
         val model = try { KemeModel.model() } catch (e: Throwable) { LogStore.err("KemeTone:join", e); null }
@@ -106,17 +106,17 @@ class KemeToneTts : DubTtsPlugin {
         return h != 0L
     }
 
-    override fun close() {
+    @Synchronized override fun close() {
         val x = h; h = 0L
         if (x != 0L) try { TvLib.nFree(x) } catch (_: Throwable) {}
     }
 
-    override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
+    @Synchronized override fun synth(text: String, sp: DubSpeaker, speed: Float, out: File): DubAsset? {
         lastError = ""
         // قطع على حدود الكلمات عشان حد الموديل (٥١٠ رمز)
         val pieces = ArrayList<String>()
         val sb = StringBuilder()
-        for (w in text.trim().split(Regex("\\s+"))) {
+        for (w in DubArabic.expandNumbers(text).trim().split(Regex("\\s+"))) {
             if (sb.isNotEmpty() && sb.length + w.length > 220) { pieces.add(sb.toString()); sb.setLength(0) }
             if (sb.isNotEmpty()) sb.append(' ')
             sb.append(w)
