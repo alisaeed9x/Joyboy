@@ -336,6 +336,35 @@ object MtYt {
         } catch (_: Throwable) { false }
     }
 
+    /** (v2230) العملاء الاحتياطيين بالترتيب (أسماء AppClient في المحرك) */
+    private val FALLBACKS = listOf("TV_TIZEN", "TV_SIMPLY", "WEB_EMBED", "ANDROID_REEL", "ANDROID_VR", "IOS")
+
+    /** (v2230 — طلب علي) بعد رفض اللينك: نجرّب عميل عميل، وأول واحد لينكه يعدّي الفحص بنثبّت عليه (الفيديوهات الجاية بتفتح بيه على طول). من خيط خلفي بس. */
+    @Synchronized
+    fun recover(id: String, maxH: Int): Got? {
+        boot()
+        val failed = Cfg.str(GOOD_KEY, "").substringBefore('|')
+        for (name in FALLBACKS) {
+            if (name == failed) continue
+            if (!force(name)) continue
+            val g = video(id, maxH, true)
+            val ok = g != null && deepOk(g.url, g.ua) && (g.audio.isNullOrEmpty() || deepOk(g.audio, g.ua))
+            LogStore.add("🔀 (v2230) يوتيوب $id · عميل $name: " + (if (ok) "✅ شغال" else if (g == null) "❌ مفيش لينك (" + lastWhy + ")" else "❌ اللينك مرفوض"))
+            if (ok) { Cfg.put(GOOD_KEY, name + "|" + System.currentTimeMillis()); cache.keys.removeAll { it != id }; return g }
+        }
+        force(null); Cfg.put(GOOD_KEY, ""); cache.remove(id)
+        return null
+    }
+
+    private const val GOOD_KEY = "yt_good_client"
+
+    /** يثبّت عميل بعينه في المحرك (null = ترتيب المحرك العادي) ويمسح كاش المحرك */
+    private fun force(name: String?): Boolean = try {
+        val ok = com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.setDebugForcedClient(name)
+        (YouTubeServiceManager.instance().mediaItemService as? com.liskovsoft.youtubeapi.service.YouTubeMediaItemService)?.invalidateCache()
+        ok
+    } catch (t: Throwable) { LogStore.err("MtYt:force", t); false }
+
     /** (v2076) سيرفر الميديا رجّع 403 للرابط (غالبًا طريق TV للحساب المسجّل بيدّي رابط من غير PO token): بنبلّغ المحرك يحرق الطريق ده ويجرّب عميل تاني، ونمسح كاش الفيديو عشان الرابط الجاي يتجاب فريش */
     fun mediaForbidden(id: String) {
         try { com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService.instance().markCurrentPlaybackRouteForbidden() } catch (_: Throwable) {}
