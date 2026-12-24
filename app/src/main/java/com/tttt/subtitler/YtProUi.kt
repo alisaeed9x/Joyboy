@@ -971,7 +971,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v1476) عمر الفيديو: النص الجاهز، ولو فاضي نحسبه من وقت النشر (ts) لو معروف — كروت الرئيسية/الاشتراكات كانت بتعرض المشاهدات من غير عمر */
     @Volatile private var scrolling = false   // (v1861 — بند ٢٣) بيتظبط من onScrollStateChanged
     /** (v1478) لو العمر لسه فاضي بعد ts: نجيبه كسولًا من معلومات الفيديو (YtAgeLazy) ونحدّث القايمة مرة واحدة مجمّعة */
-    private fun ageTxt(v: NpItem): String = YtAge.label(v)   // (v2022) من غير جلب كسول صف-بصف — التواريخ بتتعبّى في YtAgeLazy.fillPage
+    private fun ageTxt(v: NpItem): String = YtAge.label(v) { act.runOnUiThread { lv.removeCallbacks(softRefresh); lv.postDelayed(softRefresh, 500L) } }   // (v2022) من غير جلب كسول صف-بصف — التواريخ بتتعبّى في YtAgeLazy.fillPage
     private fun yrow(title: String, sub: String, key: String) = NpItem("act", title, sub, "", "", -1L, -1L, "", 2, "yta:$key")
     private val youShelves = LinkedHashMap<String, List<NpItem>>()   // (v1291) بيانات الأرفف الأفقية في «أنت» — kind 6 بتقرا منها بالمفتاح اللي في url
     private fun openYou() {
@@ -1727,7 +1727,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val v = st.vid ?: return; val d = st.det
         dTitle.text = d?.title?.ifBlank { v.title } ?: v.title
         val views = d?.views ?: v.count
-        dMeta.text = YtAge.line(if (views >= 0) YtAge.views(views) else "", if ((d?.likes ?: -1L) >= 0) "👍 " + YtAge.num(d!!.likes) else "", d?.age ?: v.age)
+        dMeta.text = YtAge.line(d?.age ?: v.age, if (views >= 0) YtAge.views(views) else "", if ((d?.likes ?: -1L) >= 0) "👍 " + YtAge.num(d!!.likes) else "")
         dChan.text = "📺 " + (d?.channel?.ifBlank { v.channel } ?: v.channel)
         if (v.id.length == 11) YtDislike.fetch(v.id) { dd -> act.runOnUiThread { if (dd >= 0 && cur?.vid?.id == v.id && !dMeta.text.contains("👎")) dMeta.text = dMeta.text.toString() + " · 👎 " + YtAge.num(dd) } }   // (v469) C8
         dDesc.text = (d?.desc ?: "").trim().ifBlank { "(مفيش وصف)" }; dDesc.maxLines = 3
@@ -2705,7 +2705,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val d = fmtDur(vi.dur)
                 dur.text = d; dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 title.text = vi.title
-                meta.text = YtAge.line(vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1303) ✔ التوثيق
+                meta.text = YtAge.line(vi.channel + if (vi.chanVerified) " ✔" else "", ageTxt(vi), YtAge.views(YtAge.count(vi)))   // (v1303) ✔ التوثيق
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().dontAnimate().into(thumb) else Glide.with(act).clear(thumb) } catch (_: Throwable) {}
                 cell.setOnClickListener { open(vi, cell) }
                 cell.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
@@ -2730,7 +2730,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 val vi = items[idx]
                 c.title.text = vi.title
                 c.title.alpha = if (vi.kind == 0 && recs().containsKey("yt:" + vi.id)) 0.6f else 1f
-                fillChips(c.meta, vi.channel, if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
+                fillChips(c.meta, vi.channel, ageTxt(vi), YtAge.views(YtAge.count(vi)))   // (v1422 — بطلب علي) المشاهدات في خلايا الشبكة زي الكروت
                 val d = if (vi.kind == 0) fmtDur(vi.dur) else if (vi.kind == 2) "☰ " + act.getString(R.string.yt_playlist_badge) else ""   // (v1300) بادج القايمة
                 c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(c.thumb) else Glide.with(act).clear(c.thumb) } catch (_: Throwable) {}
@@ -2786,7 +2786,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             } else { v.alpha = 1f; v.translationY = 0f }
             c.title.text = vi.title
             c.newB.visibility = if (YtNotify.isNew(vi.id)) View.VISIBLE else View.GONE   // (v1144)
-            fillChips(c.meta, if (YtRss.isShort(vi.id)) "🩳 شورتس" else "", vi.channel + if (vi.chanVerified) " ✔" else "", if (vi.count >= 0) YtAge.views(vi.count) else "", ageTxt(vi))   // (v1303) ✔ التوثيق
+            fillChips(c.meta, if (YtRss.isShort(vi.id)) "🩳 شورتس" else "", vi.channel + if (vi.chanVerified) " ✔" else "", ageTxt(vi), YtAge.views(YtAge.count(vi)))   // (v1303) ✔ التوثيق
             val d = fmtDur(vi.dur)
             c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
             val rec = recs()["yt:" + vi.id] as? Recent
@@ -2877,7 +2877,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             when (it.kind) {   // (v1856) كبسولات: قناة · مشاهدات · تاريخ
                 4 -> fillChips(hd.meta, "📝 بوست", it.channel, it.age)
                 3 -> fillChips(hd.meta, it.channel, if (it.count > 0) "♥ " + YtAge.num(it.count) else "", it.age)
-                0 -> fillChips(hd.meta, if (YtRss.isShort(it.id)) "🩳 شورتس" else "", it.channel, if (it.count >= 0) YtAge.views(it.count) else "", ageTxt(it))
+                0 -> fillChips(hd.meta, if (YtRss.isShort(it.id)) "🩳 شورتس" else "", it.channel, ageTxt(it), YtAge.views(YtAge.count(it)))
                 1 -> fillChips(hd.meta, "📺 قناة", if (it.count >= 0) YtAge.num(it.count) + " مشترك" else "")
                 2 -> fillChips(hd.meta, if (it.id == "act") it.channel else "📃 قايمة", if (it.id != "act") it.channel else "", if (it.count >= 0) YtAge.num(it.count) + " فيديو" else "")
                 else -> fillChips(hd.meta, "📃 قايمة", it.channel, if (it.count >= 0) YtAge.num(it.count) + " فيديو" else "")

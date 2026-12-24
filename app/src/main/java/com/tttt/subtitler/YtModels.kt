@@ -117,14 +117,14 @@ object YtAge {
 
     /** (v1694 — بطاقة A) المصدر الواحد لنص عمر الفيديو في أي كارت: الجاهز ← وقت النشر (ts) ← الجلب الكسول (YtAgeLazy). onLate بتتنادى من خيط خلفي لما العمر يوصل متأخر — المُتصل يلفها runOnUiThread */
     fun label(v: NpItem, onLate: () -> Unit = {}): String {
-        // (v2016) التاريخ المطلق اتشال من هنا كمان: العمر نسبي في كل الحالات
+        // (v2016) العمر نسبي في كل الحالات. (v2228) لو التاريخ أو المشاهدات ناقصين بيتجابوا في الخلفية
+        val t = if (v.ts > 0L) v.ts else YtAgeLazy.tsOf(v.id)
+        val noAge = v.age.isBlank() && t <= 0L
+        if (v.kind == 0 && (noAge || (v.count < 0L && YtAgeLazy.viewsOf(v.id) < 0L))) YtAgeLazy.want(v.id, v.channelId, onLate)
         if (v.age.isNotBlank()) return ar(v.age)   // (v1855) العمر الإنجليزي بيتحوّل عربي
-        if (v.ts > 0L) return ageOf(v.ts)
-        val t = try { YtAgeLazy.tsOf(v.id) } catch (_: Throwable) { 0L }
-        if (t > 0L) return ageOf(t)
-        // (v2022 — بطلب علي) اتشال الجلب الكسول لصف-بصف: كل صف كان بيعمل نداء محرك/شبكة، والصفحة المليانة
-        // كانت بتغرق المحرك اللي تحميل القايمة محتاجه. كبسولة ناقصة أهون من تطبيق متلخبط. التواريخ بقت
-        // تتجاب دفعة واحدة لكل قناة في الصفحة (YtAgeLazy.fillPage) — والباقي بيفضل من غير عمر.
-        return ""
+        return if (t > 0L) ageOf(t) else ""
     }
+
+    /** (v2228) مشاهدات الكارت: الجاهزة، ولو ناقصة اللي اتجابت في الخلفية */
+    fun count(v: NpItem): Long = if (v.count >= 0L) v.count else YtAgeLazy.viewsOf(v.id)
 }

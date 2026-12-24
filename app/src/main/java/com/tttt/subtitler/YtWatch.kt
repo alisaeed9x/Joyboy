@@ -1504,7 +1504,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         val meta = TextView(act).apply {
             textSize = 12.5f; setTextColor(YtSkin.sub); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(2), ui.dp(2), ui.dp(2), 0)
         }
-        fun fillMeta() { meta.text = YtAge.line(v.channel, if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
+        fun fillMeta() { meta.text = YtAge.line(v.channel, YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, YtAge.views(YtAge.count(v))) }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
         fillMeta()
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isFocusable = true; isClickable = true }
         root.addView(box, LinearLayout.LayoutParams(cw, ch))
@@ -1742,7 +1742,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     private fun bindItem(v: NpItem) {
         titleTv.text = v.title
         if (tv) crumbTv.text = "يوتيوب › مشاهدة › " + v.channel.ifBlank { "فيديو" }   // (v527)
-        fun fillMetaTv() { metaTv.text = YtAge.line(if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMetaTv() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A)
+        fun fillMetaTv() { metaTv.text = YtAge.line(YtAge.label(v) { try { act.runOnUiThread { fillMetaTv() } } catch (_: Throwable) {} }, YtAge.views(YtAge.count(v))) }   // (v1694 — بطاقة A)
         fillMetaTv()
         paintLike()
         chanName.text = v.channel
@@ -1758,7 +1758,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         det = d
         val v = item ?: return
         titleTv.text = d.title.ifBlank { v.title }
-        metaBase = YtAge.line(if (d.views >= 0) YtAge.views(d.views) else "", d.age.ifBlank { v.age })
+        metaBase = YtAge.line(d.age.ifBlank { v.age }, if (d.views >= 0) YtAge.views(d.views) else "")
         metaTv.text = metaBase
         YtQueue.reset(v, d.related)   // (v469) C9
         val myG = gen
@@ -1814,7 +1814,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         val meta = TextView(act).apply {
             textSize = 12f; setTextColor(YtSkin.sub); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
         }
-        fun fillMeta() { meta.text = YtAge.line(v.channel, if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A)
+        fun fillMeta() { meta.text = YtAge.line(v.channel, YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, YtAge.views(YtAge.count(v))) }   // (v1694 — بطاقة A)
         fillMeta()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         col.addView(title, LinearLayout.LayoutParams(-1, -2)); col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })

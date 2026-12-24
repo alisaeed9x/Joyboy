@@ -2411,10 +2411,10 @@ open class PlayerActivity : Activity(), Host {
         val aOpt = qOpts.firstOrNull { it.audio != null }
         val loOpt = qOpts.filter { it.h > 0 }.minByOrNull { it.h } ?: qOpts.lastOrNull()
         val aJob: Downloader.Job = when {
-            aOpt != null -> Downloader.Job(nm, aOpt.url, aOpt.audio, false, 1, hs, true)
+            aOpt != null -> Downloader.Job(nm, aOpt.audio ?: aOpt.url, null, false, 1, hs, true)
             loOpt != null -> Downloader.Job(nm, loOpt.url, null, false, 1, hs, true)
             isHlsUrl() -> Downloader.Job(nm, u0, null, true, 1, hs, true)
-            else -> Downloader.Job(nm, u0, aurl, false, 0, hs, true)
+            else -> Downloader.Job(nm, aurl ?: u0, null, false, 0, hs, true)
         }
         val aSrc = aJob.audio
         // (v1121) الصوت لوحده تحت الفيديوهات: الجودة (kbps) والحجم جنب الصف
