@@ -10,3 +10,10 @@ add_library(subabi SHARED stub.cpp)
 add_library(svbridge SHARED svbridge.cpp ortbridge.cpp)
 target_compile_features(svbridge PRIVATE cxx_std_17)
 target_link_libraries(svbridge log dl)
+
+# (v2228 — طلب علي) تحميل الصوت MP3: مكتبة LAME الصغيرة (LGPL) كمكتبة مشتركة لوحدها
+file(GLOB LAME_SRC ${CMAKE_CURRENT_SOURCE_DIR}/lame/*.c)
+add_library(mp3bridge SHARED mp3bridge.c ${LAME_SRC})
+target_compile_definitions(mp3bridge PRIVATE HAVE_CONFIG_H)
+target_include_directories(mp3bridge PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lame)
+target_link_libraries(mp3bridge m)

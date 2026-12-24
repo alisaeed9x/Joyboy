@@ -201,6 +201,7 @@ com/tttt/subtitler/MtHeader.kt
 com/tttt/subtitler/MtPlayerLook.kt
 com/tttt/subtitler/MtSkin.kt
 com/tttt/subtitler/MtSmooth.kt
+com/tttt/subtitler/Mp3.kt
 com/tttt/subtitler/MtYt.kt
 com/tttt/subtitler/MusicService.kt
 com/tttt/subtitler/MusicUi.kt
