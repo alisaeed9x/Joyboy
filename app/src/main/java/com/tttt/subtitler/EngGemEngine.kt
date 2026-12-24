@@ -924,7 +924,7 @@ class Engine(
             if (headless) try { src() } catch (e: Exception) { host.log("⚠ معرفتش أفتح الفيديو: " + (e.message ?: e.toString()).take(120)) }
             while (running) {
                 val d = currentDur()
-                val cap = capNow(pool.capacity(ppk))   // (v227: 429 يقلّلها لـ 2) (v210) بيتغيّر لو الوضع اتبدّل أثناء الشغل (3/4 = مفاتيح الترانسكريبشن بس)
+                val cap = if (DubCast.active()) 1 else capNow(pool.capacity(ppk))   // (v2222) الدبلجة: باتش ورا باتش عشان أرقام المتكلمين تتورّث // (v227: 429 يقلّلها لـ 2) (v210) بيتغيّر لو الوضع اتبدّل أثناء الشغل (3/4 = مفاتيح الترانسكريبشن بس)
                 translateTick(userPaused || paused)            // (v210) الباتشات المنسوخة بتتجمّع وتتترجم حتى وقت الإيقاف المؤقت
                 if (headless && d <= 0 && (failed[0] ?: 0) >= MAX_FAILS) { fatal = "معرفتش أفتح الفيديو أو أقرأ مدته"; host.log("⛔ " + fatal); host.status("⛔ " + fatal); running = false; break }
                 if (headless && !anyApplied && failedCount() >= 5) { fatal = "المقاطع بتفشل ورا بعض — راجع المفاتيح والنت"; host.log("⛔ " + fatal); host.status("⛔ " + fatal); running = false; break }
@@ -1408,16 +1408,17 @@ class Engine(
         var srv = 0   // (v459) مفيش موديل بديل: أخطاء السيرفر بتتعاد على نفس الموديل الواحد (كان في v227 بيبدّل لموديل تاني)
         val fastStep = fastLatched && !hedge && !backupFirst && i == rampChunk && rampStep < 2
         val spd = if (fastStep && FAST_SPEED > 1.0 && w.durSec >= 4.0 && !easternSrc() && !SongHint.on()) FAST_SPEED else 1.0   // (v1171) أغنية: من غير تسريع صوت   // (v1147) من غير تسريع صوت للغات الشرقية   // (v1067) تسريع الصوت
-        val canSplit = fastStep && !GemPlug.overload.busy() && rampStep == 0 && w.durSec >= 16.0 && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
+        val canSplit = !DubCast.active() && fastStep && !GemPlug.overload.busy() && rampStep == 0 && w.durSec >= 16.0 && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
-        tuning.deepListen = easternSrc()   // (v2210)
-        val tx = transOnly || txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
+        tuning.deepListen = easternSrc() || !fastLatched   // (v2210) · (v2222) تفكير للدقة في غير الوضع السريع
+        val tx = transOnly || (!DubCast.active() && (txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
         while (running && tries++ < maxTries) {
             if (claimed.contains(i)) return   // نسخة تانية من الباتش ده خلصت وطُبّقت قبلنا
             if (!hedge) { keyOf[i] = key }
             if (!hedge && tries <= 1) host.log("المسار: جيميناي — باتش " + (i + 1))   // (v1445) مرحلة 5: المسار أول سطر لكل باتش
-            val prompt = buildPrompt(w.durSec / spdEff, w.startSec, langBad > 0 || (tx && empties > 0), i, tx = tx)
+            val castReq = if (DubCast.active() && !tx) DubCast.request() else null   // (v2222) جدول الشخصيات وعيناتهم
+            val prompt = buildPrompt(w.durSec / spdEff, w.startSec, langBad > 0 || (tx && empties > 0), i, tx = tx) + (castReq?.prompt ?: "")
             try {
                 val t0 = System.currentTimeMillis()
                 val mdl = fbModel ?: curModel()   // (v459) موديل واحد بس دايمًا (v1237: إلا وقت ضغط جيميناي)
@@ -1425,6 +1426,7 @@ class Engine(
                 var gemCalled = false   // (v413) هل جيميناي اتنده فعلًا للباتش ده؟
                 val r = run {
                     sentReq.add(i); pool.begin(key, i)
+                    DubCast.sending.set(castReq?.parts)
                     try {
                         val gem = {
                             gemCalled = true
@@ -1442,7 +1444,7 @@ class Engine(
                                 else {
                                     resScale = spdEff
                                     // (v1114) الكوتة واقعة (429): مفيش سباق مفتاحين — الباتش بيتبعت على مفتاح واحد بس لحد ما الكوتة ترجع
-                                    val k2 = if (i == rampChunk && rampStep < 2 && !GemPlug.overload.busy() && pool.usableCount() >= 2 && !quotaCooling() && blk("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2
+                                    val k2 = if (!DubCast.active() && i == rampChunk && rampStep < 2 && !GemPlug.overload.busy() && pool.usableCount() >= 2 && !quotaCooling() && blk("race")) pool.pickFree(key, rr.getAndIncrement()) else null   // (v1097) T2
                                     if (k2 != null && k2 != key) geminiPipe.fastRace(i, p, mdl, key, k2, prompt, sendBytes, w.durSec, tmp, spdEff)   // (v1066) أول خطوتين: نفس الطلب على مفتاحين والأسرع يكسب
                                     else {
                                         val sc = StreamSubs()
@@ -1453,6 +1455,7 @@ class Engine(
                         }   // (v331) التفريغ بحرارة 0 (أدق وثابت)؛ الإعادة بعد فشل بحرارة 0.1 عشان ما يرجعش نفس الرد
                         gem().also { pool.end(key, System.currentTimeMillis() - t0, true) }   // (v1371) التفريغ نجح — بنسجّل مدة الطلب في الحوض
                     } catch (e: Throwable) { if (NetWait.looksNet(e)) pool.endQuiet(key) else pool.end(key, 0, false); throw e }
+                    finally { DubCast.sending.remove() }
                 }
                 val took = System.currentTimeMillis() - t0
                 LogStore.eng(GemPlug.id, "⏱ [مشغّل-توقيت] باتش ${i + 1}: طلب الموديل " + took + "ms (" + mdl + (if (tx) ", تفريغ" else ", تفريغ+ترجمة") + (if (hedge) ", نسخة احتياطية" else "") + ", محاولة " + tries + ", من أول إرسال " + (startedAt[i]?.let { System.currentTimeMillis() - it } ?: -1L) + "ms)")   // (v1031 — م0)
@@ -1465,6 +1468,7 @@ class Engine(
                 var j: JSONObject? = null
                 if (r.text.isNotBlank()) { j = Parse.json(r.text); if (j == null) throw BadReply("رد Gemini مش JSON صالح"); if (resScale != 1.0) scaleTimes(j, resScale) }
                 var fresh = if (j == null) emptyList() else if (tx) TParse.transcript(j, w.startSec, w.durSec) else Parse.subs(j, w.startSec, w.durSec)
+                if (castReq != null) DubCast.learn(fresh, w.bytes, w.startSec)   // (v2222)
                 // حارس اللغة: لو 30%+ من الجمل translated فيها مش بالعربي → إعادة المحاولة بتشديد، وبعدها إصلاح الباقي نصيًا (الترانسكريبشن مفيهوش translated فمالوش حارس هنا — الحارس بيشتغل بعد الترجمة)
                 val off = if (tx) emptyList() else LangGuard.foreignOf(fresh)
                 if (off.isNotEmpty() && off.size * 10 >= fresh.size * 3 && langBad < 2) {
@@ -1660,7 +1664,7 @@ class Engine(
     private val dialConf = ConcurrentHashMap<String, Conf>()
     /** (v742) كل طلب صوت لجيميناي بياخد بلوك «دقة السماع» في الآخر (لغات غير الإنجليزي بتتسمع غلط كتير بالصوت المضغوط) */
     private fun buildPrompt(durSec: Double, start: Double, strict: Boolean = false, chunk: Int = -1, hole: Boolean = false, holeNear: Boolean = false, tx: Boolean = false): String =
-        buildPromptCore(durSec, start, strict, chunk, hole, holeNear, tx) + (if (lightOn(chunk, hole, tx) || !blk("listen")) "" else listenBlock()) + (if (easternSrc() && !hole) easternBlock() else "") + songBlockLogged(tx) + (if (tx) "" else DubSet.promptBlock())   // (v1097) T2 الخفيف من غير بلوك دقة السماع الطويل
+        buildPromptCore(durSec, start, strict, chunk, hole, holeNear, tx) + GemAccuracy.block(tx) + (if (lightOn(chunk, hole, tx) || !blk("listen")) "" else listenBlock()) + (if (easternSrc() && !hole) easternBlock() else "") + songBlockLogged(tx) + (if (tx) "" else DubSet.promptBlock())   // (v1097) T2 الخفيف من غير بلوك دقة السماع الطويل
 
     /** (v1171) 🎵 وضع الأغاني: بلوك آخر البرومبت (غنا = كلام حتى فوق الموسيقى + كلمات مرجعية من LRCLIB) — واللوج بيقول مرة واحدة ليه اشتغل */
     @Volatile private var songLogged = ""

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2222** — Joyboy v2222 — متكلمين أثبت ودقة أعلى في جيميناي (فوق v2221)
+  - ملفات: Core.kt, DubCast.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
 - **v2221** — Joyboy v2221 — زرار دبلجة واحد في المشغّل (فوق v2220)
   - ملفات: Player.kt, TrLaneUi.kt
 - **v2220** — Joyboy v2220 — تركيباتي، ترجمة ودبلجة من الأول، واللوج على راحته (فوق v2219)
@@ -19,8 +21,6 @@
   - ملفات: Links.kt, RemoteClient.kt, TvModeFab.kt, TvSkinGlass.kt, TvSkinHub.kt, TypeServer.kt
 - **v2213** — Joyboy v2213 — فحص الزراير: إرسال الملفات والتأكيد قبل المسح (فوق v2212)
   - ملفات: BrSet.kt, FileManager.kt, Glass.kt, Main.kt, Player.kt, QueueUi.kt, StatsUi.kt
-- **v2212** — Joyboy v2212 — قايمة الأغاني بقت بتفضل، وأفعال أكتر ومشاركة متعددة (فوق v2211)
-  - ملفات: JoyApp.kt, LibraryUi.kt, Lyrics.kt, MusicService.kt, MusicUi.kt, DownloadItemSheet.kt, DownloadsActivity.kt, DownloadsScreen.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

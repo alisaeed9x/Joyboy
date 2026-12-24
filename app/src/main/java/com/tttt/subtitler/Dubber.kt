@@ -176,6 +176,7 @@ class Dubber(
         manySaid = false; readyCount = 0; failCount = 0; firstAudioAt = 0L; startedAt = System.currentTimeMillis(); lastPos = -1L
         curPos = try { player()?.currentPosition ?: 0L } catch (_: Throwable) { 0L }
         on = true
+        dir?.let { DubCast.open(it) }   // (v2222) جدول الشخصيات بتاع الفيديو ده
         DubSet.live = true
         val my = ++epoch
         DubSet.setLastOn(true)
@@ -189,7 +190,7 @@ class Dubber(
                 try { srcUrl() } catch (_: Throwable) { null }, try { HashMap(srcHdr()) } catch (_: Throwable) { HashMap<String, String>() })
         } else null
         // الأصوات القديمة المتسجّلة بالاسم/راجل وست مابتحجزش أصوات من المتكلمين الحقيقيين
-        if (diar != null && ToolBox.diaWhyNot().isEmpty()) synchronized(lock) { speakers.keys.removeAll { !it.startsWith("dia") } }
+        if (diar != null && ToolBox.diaWhyNot().isEmpty()) synchronized(lock) { speakers.keys.removeAll { !it.startsWith("dia") && !it.startsWith("cast") } }
         startSeparation()
         startDiar(my)
         work = Thread { runPipeline(my) }.apply { isDaemon = true; name = "dub-pipeline" }
@@ -214,6 +215,7 @@ class Dubber(
         if (!on) return
         on = false
         DubSet.live = false
+        DubCast.close()
         epoch++
         DubSet.setLastOn(false)
         main.removeCallbacks(ticker)
@@ -374,6 +376,16 @@ class Dubber(
             g0.startsWith("f") || g0.startsWith("أنث") || g0.startsWith("انث") || g0.startsWith("مؤنث") -> "f"
             g0.startsWith("m") || g0.startsWith("ذكر") -> "m"
             else -> ""
+        }
+        // (v2222) رقم الشخصية جه من جيميناي (جدول ثابت للفيديو): هو الهوية، من غير ما نستنى تحديد المتكلمين على الجهاز
+        val cn = DubCast.number(s.speakerTag)
+        if (cn > 0) {
+            val id = "cast$cn"
+            seg.speakerId = id
+            val cg = DubCast.genderOf(cn).ifEmpty { genderMap[id] ?: hint0 }
+            if (cg.isNotEmpty()) genderMap[id] = cg
+            resolved.add(seg.id)
+            return
         }
         val di = diar?.takeIf { it.active }
         var real = false

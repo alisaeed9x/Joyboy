@@ -266,6 +266,12 @@ object Parse {
         val m = Regex("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$").find(t) ?: return def
         return (m.groupValues[1].toIntOrNull() ?: 0) * 3600.0 + m.groupValues[2].toInt() * 60.0 + m.groupValues[3].toDouble()
     }
+    /** (v2222) رقم الشخصية من جدول الدبلجة بيتخزن "C3"؛ وسوم الأجهزة (tv/radio…) بتفضل زي ما هي */
+    private fun castTag(s: JSONObject): String {
+        val t = s.optString("speaker_tag").trim()
+        val n = s.optInt("speaker_id", 0)
+        return if (n in 1..40 && t.lowercase() !in setOf("tv", "radio", "phone", "mic", "intercom", "loudspeaker", "crowd")) "C$n" else t
+    }
     fun sub(s: JSONObject, off: Double): Sub {
         val orig = (s.optString("original").ifEmpty { s.optString("text") }).trim()
         val tr = (s.optString("translated").ifEmpty { s.optString("translation") }.ifEmpty { orig }).trim()
@@ -275,7 +281,7 @@ object Parse {
             off + sec(s, "start", 0.0), off + sec(s, "end", 1.0),
             orig, tr, when (s.optString("gender").lowercase()) { "female" -> "female"; "unknown" -> "unknown"; else -> "male" }, ad, tg,   // (v283) unknown = تفريغ أوفلاين: الصوت ما بيقولش الجنس، والمترجم يستنتجه من السياق بدل ما نفترض ذكر
             strs(s.optJSONArray("people")), strs(s.optJSONArray("places")), s.optBoolean("is_song", false), s.optBoolean("low_confidence", false), -1,
-            s.optString("emotion").trim().lowercase(), s.optBoolean("overlap", false), s.optString("speaker_tag").trim(),
+            s.optString("emotion").trim().lowercase(), s.optBoolean("overlap", false), castTag(s),
             s.optBoolean("is_continuation", false), s.optString("translated_en_pivot").trim(),
             s.optBoolean("faint", false), false,
             s.optBoolean("is_sound", false) || (tr.length >= 3 && tr.startsWith("[") && tr.endsWith("]") && !tr.contains(" - ")),
@@ -290,7 +296,7 @@ object Parse {
             .map { if (it.end > it.start) it else it.copy(end = it.start + minOf(6.0, maxOf(1.2, 0.45 * maxOf(1, it.translated.trim().split(Regex("\\s+")).size)))) }
             .filter { it.original.isNotEmpty() && !(Subs.isMusicLabel(it) && !it.isSound) }
             .filter { Extras.deaf || !(it.isSound && it.translated.trim().let { t -> t.startsWith("[") && t.endsWith("]") }) }   // (v105) — (v162) وضع الصم بيسيبهم أوصاف الأصوات [موسيقى] [ضحك] مبقتش بتظهر
-        val ok = all.filter { it.start < off + maxEnd + 1.0 }.map { if (it.end > off + maxEnd + 0.3) it.copy(end = off + maxEnd) else it }.filter { it.end > it.start }
+        val ok = Subs.joinDangling(all.filter { it.start < off + maxEnd + 1.0 }.map { if (it.end > off + maxEnd + 0.3) it.copy(end = off + maxEnd) else it }.filter { it.end > it.start })   // (v2222)
         if (ok.isEmpty() && all.isNotEmpty() && off > 1.0) {
             // الموديل ساعات بيرجّع أوقات مطلقة (من أول الفيديو) بدل نسبية لبداية المقطع → الجمل كانت بتتشال كلها والباتش يطلع ✅ فاضي
             val abs = all.map { it.copy(start = it.start - off, end = it.end - off) }
@@ -505,7 +511,7 @@ object Subs {
             val cur = sorted[i]; val prev = res.last()
             val gap = cur.start - prev.end
             val pw = words(prev.original); val cw = words(cur.original)
-            val same = prev.gender == cur.gender && prev.addressee == cur.addressee && prev.topicGender == cur.topicGender && !(prev.speakerName.isNotBlank() && cur.speakerName.isNotBlank() && prev.speakerName != cur.speakerName)
+            val same = prev.gender == cur.gender && prev.addressee == cur.addressee && prev.topicGender == cur.topicGender && !(prev.speakerName.isNotBlank() && cur.speakerName.isNotBlank() && prev.speakerName != cur.speakerName) && (prev.speakerTag == cur.speakerTag || DubCast.number(cur.speakerTag) == 0)
             if (gap >= 0 && gap < 0.5 && same && prev.isSong == cur.isSong && pw <= 6 && cw <= 6 && pw + cw <= 10 &&
                 !prev.lowConf && !cur.lowConf && !Regex("[.!؟?]\\s*$").containsMatchIn(prev.original.trim()) && !prev.translated.startsWith("«") && !cur.translated.startsWith("«") && !prev.isSound && !cur.isSound) {
                 res[res.size - 1] = prev.copy(end = cur.end, original = "${prev.original} ${cur.original}".trim(), translated = "${prev.translated} ${cur.translated}".trim())
@@ -516,7 +522,7 @@ object Subs {
         for (s in res) {
             val p = out.lastOrNull()
             if (p != null && s.end - s.start < 0.6 && s.start - p.end >= -0.05 && s.start - p.end <= 0.35 && p.gender == s.gender && p.addressee == s.addressee && !(p.speakerName.isNotBlank() && s.speakerName.isNotBlank() && p.speakerName != s.speakerName) &&
-                p.isSong == s.isSong && !p.isSound && !s.isSound && !p.translated.startsWith("«") && !s.translated.startsWith("«") && words(p.translated) + words(s.translated) <= 20) {
+                p.isSong == s.isSong && !p.isSound && !s.isSound && !p.translated.startsWith("«") && !s.translated.startsWith("«") && words(p.translated) + words(s.translated) <= 20 && (p.speakerTag == s.speakerTag || DubCast.number(s.speakerTag) == 0)) {
                 out[out.size - 1] = p.copy(end = s.end, original = "${p.original} ${s.original}".trim(), translated = "${p.translated} ${s.translated}".trim())
             } else out.add(s)
         }
@@ -737,6 +743,26 @@ object Subs {
             if (p != null && !s.isSound && !s.isSong && p.original == s.original && CJK.containsMatchIn(s.original) &&
                 p.chunk == s.chunk && p.speakerTag == s.speakerTag && Math.abs(s.start - p.end) <= 0.05 && s.end - p.start <= 20.0) {
                 out[out.size - 1] = p.copy(end = s.end, translated = (p.translated + " " + s.translated).trim())
+            } else out.add(s)
+        }
+        return joinDangling(out)
+    }
+
+    /** (v2222) جملة خلصت على حرف جر/أداة («… في» + «البيت») بتتلزق في اللي بعدها */
+    private val DANGLING = setOf("في", "من", "على", "الى", "إلى", "عن", "مع", "و", "أو", "او", "ثم", "لأن", "لان", "عشان", "إن", "أن", "ال", "بتاع", "بتاعة", "حتى", "بين",
+        "in", "of", "to", "the", "a", "an", "and", "or", "with", "for")
+    private fun dangling(t: String): Boolean {
+        val x = t.trim().trimEnd('،', ',', 'ـ')
+        if (x.isEmpty() || x.last() in ".؟?!…»") return false
+        return x.substringAfterLast(' ').filter { it !in '\u064B'..'\u0652' }.lowercase() in DANGLING
+    }
+    fun joinDangling(l: List<Sub>): List<Sub> {
+        val out = ArrayList<Sub>()
+        for (s in l) {
+            val p = out.lastOrNull()
+            if (p != null && !p.isSong && !s.isSong && !p.isSound && !s.isSound && p.chunk == s.chunk && p.speakerTag == s.speakerTag &&
+                s.start - p.end in -0.05..1.0 && s.end - p.start <= 20.0 && dangling(p.translated)) {
+                out[out.size - 1] = p.copy(end = s.end, original = (p.original + " " + s.original).trim(), translated = (p.translated.trim().trimEnd('ـ') + " " + s.translated.trim()).trim())
             } else out.add(s)
         }
         return out
