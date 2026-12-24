@@ -15,3 +15,16 @@
 <details><summary>التفاصيل التقنية</summary>
 clint AvPairs، و JoyDl joy_av_pairs2 (أرقام وhash بس).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2226.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyDl.kt
+➕ أضاف:  clint/src/main/java/com/jhaiian/clint/downloads/AvPairs.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/downloads/ClintDownloadManager.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/downloads/DownloadsActivity.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2225-run669` (للرجوع: Actions ← Rollback)

@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2226
+- `JoyDl.kt` — أضاف: publish | عدّل: dropPair, run, savePair, sweep, watch
+
 ## v2225
 - `JoyApp.kt` — عدّل: onCreate
 - `JoyDl.kt` — أضاف: dropPair, key, prefs, savePair, sweep, watch | عدّل: run
