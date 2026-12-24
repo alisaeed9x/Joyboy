@@ -467,7 +467,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         val meta = TextView(act).apply {
             textSize = 12.5f; setTextColor(YtSkin.sub); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(2), ui.dp(2), ui.dp(2), 0)
         }
-        fun fillMeta() { meta.text = if (v.kind == 2) (if (v.count > 0) "📃 " + YtAge.num(v.count) + " فيديو" else "📃 قايمة تشغيل") else YtAge.line(if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
+        fun fillMeta() { meta.text = if (v.kind == 2) (if (v.count > 0) "📃 " + YtAge.num(v.count) + " فيديو" else "📃 قايمة تشغيل") else YtAge.line(YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, YtAge.views(YtAge.count(v))) }   // (v1694 — بطاقة A) العمر من المصدر الواحد + تحديث لما يوصل متأخر
         fillMeta()
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isFocusable = true; isClickable = true }
         root.addView(box, LinearLayout.LayoutParams(cw, ch))
@@ -509,7 +509,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         val meta = TextView(act).apply {
             textSize = 12f; setTextColor(YtSkin.sub); maxLines = 1
         }
-        fun fillMeta() { meta.text = YtAge.line(if (v.count > 0) YtAge.views(v.count) else "", YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }) }   // (v1694 — بطاقة A)
+        fun fillMeta() { meta.text = YtAge.line(YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, YtAge.views(YtAge.count(v))) }   // (v1694 — بطاقة A)
         fillMeta()
         val infoCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         infoCol.addView(title, LinearLayout.LayoutParams(-1, -2)); infoCol.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })

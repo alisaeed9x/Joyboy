@@ -145,6 +145,42 @@ internal object JoyDl {
         }
     }
 
+    /** (v2228) m4a المتحمّل يتحوّل MP3 في مكانه. null = فضل m4a */
+    private fun toMp3(app: Context, id: Int, stop: () -> Boolean): Res? {
+        val item = ClintDownloadManager.findItem(id) ?: return null
+        val src = localOf(app, item, "m") ?: return null
+        val out = File(app.cacheDir, ".joymp3_" + System.nanoTime())
+        try {
+            if (!Mp3.encode(src.first, out, stop)) return null
+            val base = item.filename.substringBeforeLast('.')
+            var done = false
+            for (i in 0..5) {
+                val r = runBlocking { ClintDownloadManager.renameFile(app, id, base + (if (i == 0) "" else " ($i)") + ".mp3") }
+                if (r == ClintDownloadManager.RenameResult.SUCCESS) { done = true; break }
+                if (r != ClintDownloadManager.RenameResult.EXISTS) break
+            }
+            if (!done) return null
+            val now = ClintDownloadManager.findItem(id) ?: return null
+            val f = now.file
+            val uri: Uri
+            if (f != null) {
+                out.copyTo(f, true)
+                uri = Uri.fromFile(f)
+            } else {
+                val cu = now.contentUri ?: return null
+                app.contentResolver.openOutputStream(Uri.parse(cu), "wt")?.use { o -> out.inputStream().use { it.copyTo(o) } } ?: return null
+                uri = Uri.parse(cu)
+            }
+            return Res(true, now.filename, uri, "audio/mpeg")
+        } catch (t: Throwable) {
+            LogStore.err("JoyDl.toMp3", t)
+            return null
+        } finally {
+            try { out.delete() } catch (_: Throwable) {}
+            if (src.second) try { src.first.delete() } catch (_: Throwable) {}
+        }
+    }
+
     fun run(app: Context, job: Downloader.Job, onPct: (String, Int) -> Unit): Res {
         val hs = job.headers
         val ua = hdr(hs, "User-Agent").ifBlank { UA }
@@ -202,6 +238,12 @@ internal object JoyDl {
             if (cur.any { it == null }) return Res(false, "اتشال من مركز التحميل")
             if (cur.all { it!!.status == DownloadStatus.COMPLETE }) {
                 var note = ""
+                if (job.audioOnly && job.mp3) {
+                    onPct("🎵 بيتحوّل MP3", 99)
+                    val m = toMp3(app, cur[0]!!.id) { job.ctl.stop() }
+                    if (m != null) return m
+                    note = " (⚠ التحويل لـMP3 ما نفعش: الملف M4A)"
+                }
                 if (!job.audioOnly && cur.size == 2) { val m = mergeAv(app, cur[0]!!, cur[1]!!, onPct); pair?.let { dropPair(app, it) }; if (m != null) return m; note = " (⚠ الدمج ما نفعش: الصوت في ملف تاني)" }
                 val f = cur.first()!!
                 val uri = f.contentUri?.let { try { Uri.parse(it) } catch (_: Throwable) { null } } ?: f.file?.let { Uri.fromFile(it) }

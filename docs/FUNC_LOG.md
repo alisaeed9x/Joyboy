@@ -1,5 +1,17 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2228
+- `Downloader.kt` — عدّل: run
+- `JoyDl.kt` — أضاف: toMp3 | عدّل: run
+- `Main.kt` — عدّل: ytDownload
+- `Mp3.kt` — أضاف: ask, encode, nClose, nEncode, nFlush, nOpen
+- `Player.kt` — عدّل: dlGo, downloadPopup
+- `YtAgeLazy.kt` — أضاف: fetch, loop, viewsOf | عدّل: want
+- `YtChannel.kt` — عدّل: fillMeta, tvCard, videoCard
+- `YtModels.kt` — أضاف: count | عدّل: label
+- `YtProUi.kt` — عدّل: ageTxt, cardView, getView, gridView, paintDetail, youShelfView
+- `YtWatch.kt` — عدّل: bindDetail, bindItem, fillMeta, fillMetaTv, relCard, relCardTv
+
 ## v2227
 - `Downloader.kt` — عدّل: run
 - `Main.kt` — عدّل: ytDownload

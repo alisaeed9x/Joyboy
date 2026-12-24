@@ -2373,7 +2373,12 @@ open class PlayerActivity : Activity(), Host {
             tb.setOnClickListener { toTv = !toTv; tb.text = if (toTv) "📺 التحميل على: التلفزيون" else "📱 التحميل على: الموبايل" }
             col.addView(tb, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(6)) })
         }
-        fun dlGo(job: Downloader.Job) { job.ytId = curYtId; dlDlg?.dismiss(); if (toTv) TvDl.send(this, job) else startDownload(job) }
+        fun dlGo(job: Downloader.Job) {
+            job.ytId = curYtId; dlDlg?.dismiss()
+            if (toTv) TvDl.send(this, job)
+            else if (job.audioOnly && !job.hls) Mp3.ask(this) { job.mp3 = it; startDownload(job) }
+            else startDownload(job)
+        }
         col.addView(ui.text("🎬 الفيديو — الجودة والحجم", 13f, th.muted, true).apply { setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(4)) })
         fun addItem(label: String, job: Downloader.Job, sizeFn: (() -> Long)?) {
             val b = ui.button(label) { dlGo(job) }
@@ -2406,10 +2411,10 @@ open class PlayerActivity : Activity(), Host {
         val aOpt = qOpts.firstOrNull { it.audio != null }
         val loOpt = qOpts.filter { it.h > 0 }.minByOrNull { it.h } ?: qOpts.lastOrNull()
         val aJob: Downloader.Job = when {
-            aOpt != null -> Downloader.Job(nm, aOpt.url, aOpt.audio, false, 1, hs, true)
+            aOpt != null -> Downloader.Job(nm, aOpt.audio ?: aOpt.url, null, false, 1, hs, true)
             loOpt != null -> Downloader.Job(nm, loOpt.url, null, false, 1, hs, true)
             isHlsUrl() -> Downloader.Job(nm, u0, null, true, 1, hs, true)
-            else -> Downloader.Job(nm, u0, aurl, false, 0, hs, true)
+            else -> Downloader.Job(nm, aurl ?: u0, null, false, 0, hs, true)
         }
         val aSrc = aJob.audio
         // (v1121) الصوت لوحده تحت الفيديوهات: الجودة (kbps) والحجم جنب الصف

@@ -36,6 +36,8 @@ object Downloader {
     class Job(val name: String, val url: String, val audio: String?, val hls: Boolean, val targetH: Int, val headers: Map<String, String>, val audioOnly: Boolean = false, val ctl: Ctl = Ctl()) {
         /** (v2227) رقم فيديو يوتيوب: لو موجود بنجيب الروابط من NewPipeExtractor */
         @Volatile var ytId: String = ""
+        /** (v2228) صوت بس: حوّله MP3 بعد التحميل */
+        @Volatile var mp3: Boolean = false
     }
     /** (v1935) محرك التحميل اتشال. */
     class Variant(val h: Int, val bw: Long, val url: String, val avg: Long = 0L)
@@ -50,7 +52,7 @@ object Downloader {
             val app = ctx.applicationContext
             val np = if (job.ytId.length == 11 && !job.hls) YtNp.dlStreams(job.ytId, job.targetH, job.audioOnly) else null
             var r = if (np == null) JoyDl.run(app, job, onPct)
-                    else JoyDl.run(app, Job(job.name, np.first, np.second, false, job.targetH, job.headers, job.audioOnly, job.ctl), onPct)
+                    else JoyDl.run(app, Job(job.name, np.first, np.second, false, job.targetH, job.headers, job.audioOnly, job.ctl).also { it.mp3 = job.mp3 }, onPct)
             if (np != null && !r.ok && !job.ctl.stop() && r.msg.contains("403")) r = JoyDl.run(app, job, onPct)   // الرابط اترفض: المحرك القديم
             if (r.ok && r.uri != null) lastOut.set(Pair(r.uri, r.mime))
             r.ok to r.msg

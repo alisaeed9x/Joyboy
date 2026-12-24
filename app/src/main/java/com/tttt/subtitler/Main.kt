@@ -1866,7 +1866,8 @@ class MainActivity : Activity() {
     }
     /** (v337) ⬇ تحميل فيديو يوتيوب (صوت بس أو فيديو بالجودة الافتراضية) — مهمة في تبويب المهام، والملف في التنزيلات/Subtitler، ومعلوماته بتتسجّل (إعدادات يوتيوب ← التحميلات المسجّلة) */
     /** (v716) فيديو (مش صوت) من غير جودة محدّدة ← بيسأل عن الجودة الأول (قايمة الجودات الحقيقية للفيديو). maxH >= 0 = الجودة اتحدّدت (0 = الأعلى) */
-    fun ytDownload(n: NpItem, audioOnly: Boolean, maxH: Int = -1) {
+    fun ytDownload(n: NpItem, audioOnly: Boolean, maxH: Int = -1, mp3: Boolean? = null) {
+        if (audioOnly && mp3 == null) { Mp3.ask(this) { ytDownload(n, true, maxH, it) }; return }   // (v2228)
         if (!audioOnly && maxH < 0) { TvDl.where(this, { ytDownloadAsk(n) }, { TvDl.yt(this, n.id, n.title) }); return }   // (v1485) متصل بالتلفزيون: يسأل الأول «تلفزيون ولا موبايل؟» قبل منتقي الجودة
         val app = applicationContext
         val nm = n.title.ifBlank { n.id } + (if (!audioOnly && maxH > 0) " [${maxH}p]" else "")
@@ -1879,6 +1880,7 @@ class MainActivity : Activity() {
                 val job = if (audioOnly) Downloader.Job(nm, p.url, null, false, 1, hs, true)
                           else Downloader.Job(nm, p.url, p.audio, p.url.contains(".m3u8", true), p.h, hs)
                 job.ytId = n.id   // (v2227)
+                job.mp3 = mp3 == true
                 job.ctl.cancelled = false; job.ctl.paused = false
                 job.ctl.ext = { t.cancelled }
                 t.onCancel = { job.ctl.cancelled = true }
