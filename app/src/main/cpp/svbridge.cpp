@@ -2,6 +2,7 @@
 // نفسها بتتنزّل من مركز الموديلات وتتفتح هنا بـ dlopen — فحجم البرنامج نفسه مايزيدش (قرار علي).
 // الموديل: SenseVoice-Small (int8) — إنجليزي/ياباني/كوري/صيني/كانتوني، وكل مقطع بيكتشف لغته لوحده.
 #include <jni.h>
+#include <cstdio>
 #include <dlfcn.h>
 #include <android/log.h>
 #include <atomic>
@@ -775,6 +776,13 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_StLib_nLoad(JNIEnv *e
     if (!loadApi(dir)) return 0;
     if (!toolSyms(4) || !sym(g_api, "SherpaOnnxOfflineTtsGenerateWithConfig", (void **) &pTtsGenCfg)) {
         g_err = "المكتبة المنزّلة أقدم من اللازم — حدّث «مكتبات التشغيل»"; return 0;
+    }
+    // (v2218) Supertonic 3 العربي بالتشكيل محتاج sherpa-onnx 1.13.5 أو أحدث
+    typedef const char *(*FnVer)();
+    FnVer ver = (FnVer) dlsym(g_api, "SherpaOnnxGetVersionStr");
+    int a = 0, b = 0, p = 0;
+    if (ver && sscanf(ver(), "%d.%d.%d", &a, &b, &p) == 3 && (a * 1000000 + b * 1000 + p) < 1013005) {
+        g_err = "مكتبة التشغيل أقدم من اللازم — اتمسحت، نزّلها تاني وبعدين اقفل البرنامج وافتحه"; return 0;
     }
     std::string dp = md + "/duration_predictor.int8.onnx", te = md + "/text_encoder.int8.onnx";
     std::string ve = md + "/vector_estimator.int8.onnx", vo = md + "/vocoder.int8.onnx";
