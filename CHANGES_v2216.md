@@ -11,3 +11,13 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber.knownSpeaker/nameDia. GeminiTts.style → speech_metadata.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2216.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2215-run659` (للرجوع: Actions ← Rollback)
