@@ -90,6 +90,7 @@ object DubUi {
 
         box = pages[0]
         title("🎙 الدبلجة")
+        row("🎛 تركيباتي", "كل الاختيارات في شاشة صغيرة واحدة", tap = { close(); MySetups.open(act, light) })
         row("الحالة: " + dub.status(), "الوضع: " + (if (DubSet.mode() == DubSet.MODE_ONLINE) "Online" else "Offline") + " · " + DubSet.summary())
         val curEng = EngineRegistry.current()
         row((if (DubSet.armed(curEng.id)) "☑" else "☐") + " زرار الترجمة يعمل دبلجة (" + curEng.nameAr + ")",
