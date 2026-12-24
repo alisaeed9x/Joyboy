@@ -9,6 +9,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 // (v1497) S6: حوض مفاتيح جيميناي (انتقل من Core.kt)
+/** (v2217 — بطلب علي) وقت دبلجة جيميناي: نص المفاتيح للصوت والنص التاني للترجمة. القسمة بتتلغي لوحدها بعد دقيقتين من آخر جملة */
+object DubKeySplit {
+    @Volatile private var keys: Set<String> = emptySet()
+    @Volatile private var until = 0L
+    fun use(voiceKeys: Set<String>) { keys = voiceKeys; until = System.currentTimeMillis() + 120_000L }
+    fun voice(): Set<String> = if (System.currentTimeMillis() < until) keys else emptySet()
+}
+
 // ===== مفاتيح Gemini: أساسية + احتياطية، وتعطيل مؤقت عند 429/403 =====
 class Pool(private val c: Conf) {
     private val until = HashMap<String, Long>()
@@ -36,8 +44,14 @@ class Pool(private val c: Conf) {
     @Synchronized fun clear() { until.clear() }
     fun count() = all().size
     fun all(): List<String> = (c.keys + bk()).distinct()
+    /** (v2217) مفاتيح الترجمة: من غير مفاتيح الصوت، إلا لو مفاتيح الترجمة كلها متعطلة */
+    private fun trMains(): List<String> {
+        val v = DubKeySplit.voice()
+        val t = mains.filter { it !in v }
+        return if (t.any { ok(it) }) t else mains
+    }
     @Synchronized fun pick(avoid: String?, rr: Int): String? {
-        val act = mains.filter { it != avoid && ok(it) }
+        val act = trMains().filter { it != avoid && ok(it) }
         if (act.isNotEmpty()) {
             // (v469) ترتيب بوعي بالزمن داخل نفس مجموعة الأساسيين بس (الأدوار والـ 75/25 ما بتتغيّرش): الاختيار من الأسرع، والتدوير بين المتقاربين في الزمن
             val known = lat.values
@@ -65,7 +79,7 @@ class Pool(private val c: Conf) {
     @Synchronized fun pickIdle(i: Int, avoid: String?, perKey: Int): String? {
         rsv.remove(i)
         fun free(l: List<String>) = l.filter { it != avoid && ok(it) && it !in refBusy && used(it) < perKey }
-        val g = free(mains).ifEmpty { free(watchers) }.ifEmpty { free(bk()) }
+        val g = free(trMains()).ifEmpty { free(watchers) }.ifEmpty { free(bk()) }
         if (g.isEmpty()) return null
         val k = g.sortedWith(compareBy<String>({ used(it) }, { lat[it] ?: 0.0 })).first()
         rsv[i] = k; return k
@@ -99,7 +113,7 @@ class Pool(private val c: Conf) {
     }
     /** الأساسي الأقل شغلًا، ولو متساويين الأسرع؛ وبعدين الاحتياطي (نفس ترتيب pick) */
     @Synchronized fun pickFree(avoid: String?, rr: Int): String? {
-        val act = mains.filter { it != avoid && ok(it) }
+        val act = trMains().filter { it != avoid && ok(it) }
         if (act.isNotEmpty()) {
             val minLoad = act.minOf { load[it] ?: 0 }
             val free = act.filter { (load[it] ?: 0) == minLoad }

@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2217
+- `DubTts.kt` — عدّل: synth
+- `EngGemPool.kt` — أضاف: trMains, use, voice | عدّل: pick, pickFree, pickIdle
+
 ## v2216
 - `DubTts.kt` — عدّل: synth
 - `Dubber.kt` — أضاف: knownSpeaker | عدّل: resolveSpeaker, speakTo, start
