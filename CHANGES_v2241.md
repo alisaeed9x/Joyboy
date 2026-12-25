@@ -14,3 +14,18 @@
 <details><summary>التفاصيل التقنية</summary>
 DubGender.kt · TvLib.nGender (ortbridge.cpp) · DubDiar.sureGenderOf · Dubber.resolveSpeaker/loadSpeakers.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2241.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/cpp/ortbridge.cpp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubDiar.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/DubGender.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubMorph.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2240-run684` (للرجوع: Actions ← Rollback)
