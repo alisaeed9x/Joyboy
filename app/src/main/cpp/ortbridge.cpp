@@ -1,4 +1,4 @@
-// جلسات ONNX Runtime المباشرة (Tiny-Voca و FastPitch) — اتفصلت من svbridge.cpp في v2173 عشان الملف يفضل صغير.
+// جلسات ONNX Runtime المباشرة (Tiny-Voca و nipponjo و Piper) — اتفصلت من svbridge.cpp في v2173 عشان الملف يفضل صغير.
 // نفس المكتبة (libsvbridge) ونفس أسماء دوال JNI.
 #include <jni.h>
 #include <dlfcn.h>
@@ -162,7 +162,7 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nGen(JNIE
     return res;
 }
 
-// ═══════════════════ (v2171) FastPitch + HiFi-GAN (nipponjo) بجلسات ONNX Runtime مباشرة ═══════════════════
+// ═══════════════════ (v2234) nipponjo (Mixer-TTS + Vocos) بجلسات ONNX Runtime مباشرة ═══════════════════
 struct FpCtx {
     OrtEnv *env = nullptr;
     OrtSession *mel = nullptr, *voc = nullptr;
@@ -185,7 +185,7 @@ static void fpFree(FpCtx *c) {
     delete c;
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_FpLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring mel, jstring voc, jint threads) {
+extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_NjLib_nLoad(JNIEnv *env, jclass, jstring libDir, jstring mel, jstring voc, jint threads) {
     std::lock_guard<std::mutex> lk(g_tvMu);
     const char *d = env->GetStringUTFChars(libDir, nullptr);
     const char *m = env->GetStringUTFChars(mel, nullptr);
@@ -194,26 +194,26 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_tttt_subtitler_FpLib_nLoad(JNIEnv *e
     env->ReleaseStringUTFChars(libDir, d); env->ReleaseStringUTFChars(mel, m); env->ReleaseStringUTFChars(voc, v);
     if (!tvApi(dir)) return 0;
     FpCtx *c = new FpCtx();
-    if (!fpOk(g_tvApi->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "joyboy-fp", &c->env), "بيئة ONNX")) { fpFree(c); return 0; }
+    if (!fpOk(g_tvApi->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "joyboy-nj", &c->env), "بيئة ONNX")) { fpFree(c); return 0; }
     OrtSessionOptions *o = nullptr;
     if (!fpOk(g_tvApi->CreateSessionOptions(&o), "إعدادات الجلسة")) { fpFree(c); return 0; }
     g_tvApi->SetIntraOpNumThreads(o, threads > 0 ? threads : 2);
     g_tvApi->SetSessionGraphOptimizationLevel(o, ORT_ENABLE_ALL);
-    bool ok = fpOk(g_tvApi->CreateSession(c->env, mp.c_str(), o, &c->mel), "تحميل FastPitch")
-           && fpOk(g_tvApi->CreateSession(c->env, vp.c_str(), o, &c->voc), "تحميل HiFi-GAN")
+    bool ok = fpOk(g_tvApi->CreateSession(c->env, mp.c_str(), o, &c->mel), "تحميل MixerTTS")
+           && fpOk(g_tvApi->CreateSession(c->env, vp.c_str(), o, &c->voc), "تحميل Vocos")
            && fpOk(g_tvApi->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &c->mem), "ذاكرة ONNX");
     g_tvApi->ReleaseSessionOptions(o);
     if (!ok) { fpFree(c); return 0; }
     return (jlong) (intptr_t) c;
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_FpLib_nFree(JNIEnv *, jclass, jlong h) {
+extern "C" JNIEXPORT void JNICALL Java_com_tttt_subtitler_NjLib_nFree(JNIEnv *, jclass, jlong h) {
     std::lock_guard<std::mutex> lk(g_tvMu);
     if (h && g_tvApi) fpFree((FpCtx *) (intptr_t) h);
 }
 
-/** tokens [1,N] → mel (FastPitch) → موجة 22050 هرتز (HiFi-GAN) */
-extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_FpLib_nGen(JNIEnv *env, jclass, jlong h, jlongArray tokens, jint speaker, jfloat pace, jfloat pitchMul, jfloat pitchAdd) {
+/** tokens [1,N] → mel (MixerTTS) → موجة 22050 هرتز (Vocos: mel_spec + denoise) */
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_NjLib_nGen(JNIEnv *env, jclass, jlong h, jlongArray tokens, jint speaker, jfloat pace, jfloat pitchMul, jfloat pitchAdd) {
     std::lock_guard<std::mutex> lk(g_tvMu);
     FpCtx *c = (FpCtx *) (intptr_t) h;
     if (!c || !g_tvApi) { g_tvErr = "الجلسة مش مفتوحة"; return nullptr; }
@@ -241,17 +241,21 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_FpLib_nGen(JNIE
           && fpOk(g_tvApi->SessionGetOutputName(c->mel, 0, al, &melName), "اسم المخرج");
         if (ok) {
             const char *outs[1] = {melName};
-            ok = fpOk(g_tvApi->Run(c->mel, nullptr, names, (const OrtValue *const *) in, 5, outs, 1, &mel), "FastPitch");
+            ok = fpOk(g_tvApi->Run(c->mel, nullptr, names, (const OrtValue *const *) in, 5, outs, 1, &mel), "MixerTTS");
         }
         if (melName) al->Free(al, melName);
         char *wavName = nullptr;
         if (ok) ok = fpOk(g_tvApi->SessionGetOutputName(c->voc, 0, al, &wavName), "اسم المخرج");
+        float denoise = 0.005f;
+        OrtValue *vd = nullptr;
+        if (ok) ok = fpOk(g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &denoise, sizeof(float), one, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &vd), "مدخلات");
         if (ok) {
-            const char *vin[1] = {"input"};
+            const char *vin[2] = {"mel_spec", "denoise"};
             const char *vout[1] = {wavName};
-            const OrtValue *vv[1] = {mel};
-            ok = fpOk(g_tvApi->Run(c->voc, nullptr, vin, vv, 1, vout, 1, &wav), "HiFi-GAN");
+            const OrtValue *vv[2] = {mel, vd};
+            ok = fpOk(g_tvApi->Run(c->voc, nullptr, vin, vv, 2, vout, 1, &wav), "Vocos");
         }
+        if (vd) g_tvApi->ReleaseValue(vd);
         if (wavName) al->Free(al, wavName);
     }
     if (ok && wav) {
@@ -269,6 +273,49 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_FpLib_nGen(JNIE
     for (int i = 0; i < 5; i++) if (in[i]) g_tvApi->ReleaseValue(in[i]);
     if (mel) g_tvApi->ReleaseValue(mel);
     if (wav) g_tvApi->ReleaseValue(wav);
+    return res;
+}
+
+// ═══════════════════ (v2234) Piper (VITS): input[1,n] · input_lengths[1] · scales[3] ← audio ═══════════════════
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nPiper(JNIEnv *env, jclass, jlong h, jlongArray ids, jfloat noise, jfloat length, jfloat noiseW) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    if (!c || !c->sess || !c->mem || !g_tvApi) { g_tvErr = "الجلسة مش مفتوحة"; return nullptr; }
+    jsize n = env->GetArrayLength(ids);
+    if (n <= 0 || n > 4000) { g_tvErr = "طول الرموز غير صالح"; return nullptr; }
+    std::vector<int64_t> tok((size_t) n, 0);
+    env->GetLongArrayRegion(ids, 0, n, (jlong *) tok.data());
+    const int64_t dims[2] = {1, (int64_t) n}, d1[1] = {1}, d3[1] = {3};
+    int64_t len = (int64_t) n;
+    float scales[3] = {noise, length, noiseW};
+    OrtValue *vT = nullptr, *vL = nullptr, *vS = nullptr, *out = nullptr;
+    OrtStatus *st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, tok.data(), (size_t) n * sizeof(int64_t), dims, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vT);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &len, sizeof(int64_t), d1, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &vL);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, scales, 3 * sizeof(float), d3, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &vS);
+    if (!st) {
+        const char *inNames[3] = {"input", "input_lengths", "scales"};
+        const OrtValue *ins[3] = {vT, vL, vS};
+        const char *outNames[1] = {"output"};
+        st = g_tvApi->Run(c->sess, nullptr, inNames, ins, 3, outNames, 1, &out);
+    }
+    if (vT) g_tvApi->ReleaseValue(vT);
+    if (vL) g_tvApi->ReleaseValue(vL);
+    if (vS) g_tvApi->ReleaseValue(vS);
+    if (st) { g_tvErr = "التوليد فشل: " + tvMsg(st); g_tvApi->ReleaseStatus(st); return nullptr; }
+    jfloatArray res = nullptr;
+    OrtTensorTypeAndShapeInfo *info = nullptr;
+    st = g_tvApi->GetTensorTypeAndShape(out, &info);
+    if (!st && info) {
+        size_t cnt = 0;
+        void *raw = nullptr;
+        if (!g_tvApi->GetTensorShapeElementCount(info, &cnt) && !g_tvApi->GetTensorMutableData(out, &raw) && raw && cnt > 0) {
+            res = env->NewFloatArray((jsize) cnt);
+            if (res) env->SetFloatArrayRegion(res, 0, (jsize) cnt, (const jfloat *) raw);
+        }
+        g_tvApi->ReleaseTensorTypeAndShapeInfo(info);
+    } else if (st) g_tvApi->ReleaseStatus(st);
+    g_tvApi->ReleaseValue(out);
+    if (!res) g_tvErr = "الموديل رجّع صوت فاضي";
     return res;
 }
 

@@ -9,13 +9,14 @@ import org.json.JSONObject
 object MySetups {
     private const val KEY = "my_setups"
     private val VOICES: List<String>
-        get() = listOf(KemeMixTts.ID) +
+        get() = listOf(DubVoices.MIX, DubVoices.PIPER, DubVoices.NJ, KemeMixTts.ID) +
             DubModels.VARIANTS.map { it.id } + listOf(GeminiTts.LITE, DubSet.TTS_ANDROID)
     private val TASHK = listOf(DubSet.TASHK_CLOUD to "سحابي", DubSet.TASHK_LOCAL to "على الموبايل", DubSet.TASHK_NONE to "من غير")
     private val PRINTS = listOf("wespeaker" to "WeSpeaker", "eres2net" to "ERes2Net", "titanet" to "TitaNet")
 
     private fun voiceNeed(id: String): List<String> = when {
         id == DubSet.TTS_ANDROID || GeminiTts.isGemini(id) -> emptyList()
+        DubVoices.isPool(id) -> DubVoices.need(id)
         id == KemeToneTts.ID -> listOf(DubModels.LIBS_ID, KemeModel.ID)
         id == KemeMixTts.ID -> listOf(DubModels.LIBS_ID, KemeModel.ID, DubModels.MODEL_ID)
         else -> listOf(DubModels.LIBS_ID, DubModels.variant(id).entryId)

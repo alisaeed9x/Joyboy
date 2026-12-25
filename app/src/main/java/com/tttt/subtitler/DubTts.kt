@@ -33,6 +33,7 @@ object TvLib {
     @JvmStatic external fun nLoad(libDir: String, model: String, threads: Int): Long
     @JvmStatic external fun nFree(h: Long)
     @JvmStatic external fun nKt(h: Long, tokens: LongArray, style: FloatArray, speed: Float): FloatArray?
+    @JvmStatic external fun nPiper(h: Long, ids: LongArray, noise: Float, length: Float, noiseW: Float): FloatArray?
     @JvmStatic external fun nRate(h: Long): Int
     @JvmStatic external fun nGen(h: Long, tokens: LongArray, stress: LongArray, voice: Int, speed: Float, pitchShift: Float, pitchRange: Float): FloatArray?
     @JvmStatic external fun nLastErr(): String
@@ -158,6 +159,7 @@ object DubModels {
             ))
             DubTkModel.attach()
             KemeModel.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2219)
+            DubVoices.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2234)
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
     }
 
@@ -251,7 +253,7 @@ class TinyVocaTts(override val id: String = "tinyvoca") : DubTtsPlugin {
         if (phs.isEmpty()) { lastError = "مفيش حاجة تتنطق في الجملة"; return null }
         if (phs.any { it.size > DubArabic.MAX_TOKENS }) { lastError = "الجملة أطول من حد الموديل"; return null }
         if (!open()) return null
-        val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
+        val vi = if (sp.voiceIndex >= 0) sp.voiceIndex % 8 else 0
         val t0 = System.currentTimeMillis()
         val pcm = try {
             val got = ArrayList<FloatArray>()
@@ -339,7 +341,7 @@ class AndroidTts(private val act: Activity) : DubTtsPlugin {
                 override fun onError(uid: String?, errorCode: Int) { err[0] = "خطأ " + errorCode; latch.countDown() }
             })
             // طبقة مختلفة لكل شخصية عشان الأصوات تفضل متمايزة في الوضع الاحتياطي
-            val vi = if (sp.voiceIndex in 0..7) sp.voiceIndex else 0
+            val vi = if (sp.voiceIndex >= 0) sp.voiceIndex % 8 else 0
             t.setPitch(floatArrayOf(1.25f, 0.85f, 1.12f, 0.95f, 1.38f, 0.75f, 1.18f, 0.90f)[vi])   // (v2195) زوجي أنثى عالي · فردي ذكر أوطى
             t.setSpeechRate(speed.coerceIn(0.6f, 1.6f))
             val params = Bundle()
@@ -394,7 +396,7 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
         val part = org.json.JSONObject().put("text", text.trim())
         // (v2216 — بطلب علي) الإحساس راجع، مع تعليمة صريحة إن الصوت نفسه ما يتغيرش
         if (style.isNotBlank() && style != "neutral") part.put("speech_metadata", org.json.JSONObject().put("style", "$style. Same speaker: keep the exact same voice, age and timbre; change only the emotion."))
-        val voice = VOICES[if (sp.voiceIndex in 0..7) sp.voiceIndex else 0]
+        val voice = VOICES[if (sp.voiceIndex >= 0) sp.voiceIndex % 8 else 0]
         LogStore.add("🎙 دبلجة: جيميناي «" + sp.id + "» ← " + voice + (if ((sp.voiceIndex % 2) == 0) " (أنثى)" else " (ذكر)"))
         val body = org.json.JSONObject()
             .put("contents", org.json.JSONArray().put(org.json.JSONObject().put("role", "user").put("parts", org.json.JSONArray().put(part))))

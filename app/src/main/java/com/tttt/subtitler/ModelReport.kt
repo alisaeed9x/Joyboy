@@ -39,6 +39,7 @@ object ModelReport {
             val tts = DubSet.tts()
             val voice = when {
                 tts == DubSet.TTS_ANDROID || GeminiTts.isGemini(tts) -> ""
+                DubVoices.isPool(tts) -> DubModels.LIBS_ID
                 tts == KemeToneTts.ID || tts == KemeMixTts.ID -> KemeModel.ID
                 else -> DubModels.variant(tts).entryId
             }
@@ -48,6 +49,7 @@ object ModelReport {
             val tashk = DubSet.tashkeelNow() == DubSet.TASHK_LOCAL
             report("دبلجة (الصوت المختار: $tts)", log) { id ->
                 when {
+                    DubVoices.isPool(tts) && id in DubVoices.need(tts) -> "✅ من أصوات المحرك المختار"
                     id == voice -> "✅ هو الصوت اللي هينطق"
                     tts == KemeMixTts.ID && id == DubModels.MODEL_ID -> "✅ صوت الرجالة في الخليط"
                     id.startsWith("dub_tts_") && id != DubModels.LIBS_ID -> "➖ مش مستخدم: صوت تاني هو المختار"

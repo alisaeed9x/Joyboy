@@ -232,7 +232,7 @@ class TrLaneUi(private val host: TrLaneHost) {
                     val dOn = host.dubActive()
                     val rows = ArrayList<TrRow>()
                     rows.add(TrRow("🎛 تركيباتي", "كل الاختيارات في شاشة واحدة", onClick = { closeSheet(); h.post { MySetups.open(act, th.isLight) } }))
-                    rows.add(TrRow("محرك الصوت", "KemeTone · Tiny-Voca · Gemini", DubSet.ttsName(DubSet.tts()), onClick = { closeSheet(); h.post { host.dubSettings() } }))
+                    rows.add(TrRow("محرك الصوت", "ميكس · Piper · nipponjo · Voca · Gemini", DubSet.ttsName(DubSet.tts()), onClick = { closeSheet(); h.post { host.dubSettings() } }))
                     rows.add(TrRow("إظهار الجمل المكتوبة", "اقفلها لو عايز تسمع بس", toggle = host.dubSubs(), onClick = { host.dubSubsToggle(); again() }))
                     rows.add(TrRow("⚙ أدوات الدبلجة", "التشكيل · الشخصيات · المزامنة", onClick = { closeSheet(); h.post { host.dubSettings() } }))
                     rows.add(TrRow("⚙ مفاتيح ولهجة الترجمة", host.laneEngine(A)?.nameAr ?: "", onClick = { host.laneOpen = A; again() }))
