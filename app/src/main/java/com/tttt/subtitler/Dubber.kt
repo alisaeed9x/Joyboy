@@ -549,7 +549,7 @@ class Dubber(
         val want: DubTtsPlugin = if (DubSet.offline() && GeminiTts.isGemini(DubSet.tts())) {
             LogStore.add("🎙 دبلجة: صوت جيميناي محتاج نت — بستخدم صوت على الجهاز")
             if (DubModels.ready()) TinyVocaTts() else AndroidTts(act)
-        } else if (SupertonicTts.isSt(DubSet.tts())) SupertonicTts(DubSet.tts() == SupertonicTts.FAST_ID) else if (DubSet.tts() == FastPitchTts.ID) FastPitchTts() else if (DubSet.tts() == KemeToneTts.ID) KemeToneTts() else if (DubSet.tts() == KemeMixTts.ID) KemeMixTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
+        } else if (DubSet.tts() == KemeToneTts.ID) KemeToneTts() else if (DubSet.tts() == KemeMixTts.ID) KemeMixTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
@@ -742,7 +742,7 @@ class Dubber(
         val f = File(d, base + ".wav")
         // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. FastPitch بيعلّى/يوطّوا مع الإحساس وقت التشغيل
         s.playPitch = when (engine) {
-            is SupertonicTts, is FastPitchTts, is KemeToneTts -> 1f + md[1]
+            is KemeToneTts -> 1f + md[1]
             is KemeMixTts -> if (sp.voiceIndex % 2 == 0) 1f + md[1] else 1f   // (v2219) الراجل (Tiny-Voca) طبقته من الموديل نفسه
             else -> 1f
         }

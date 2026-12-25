@@ -122,12 +122,10 @@ object DubModels {
 
     private fun abi(): String = if (android.os.Process.is64Bit()) "arm64-v8a" else "armeabi-v7a"
 
-    /** بدايل Tiny-Voca من نفس العيلة: نفس المدخلات ونفس ترتيب الأصوات التمانية */
+    /** (v2231) Voca بقى موديل واحد (Tiny-Voca) */
     class Variant(val id: String, val entryId: String, val name: String, val repo: String, val mb: Int, val minBytes: Long)
     val VARIANTS = listOf(
-        Variant("tinyvoca", MODEL_ID, "Tiny-Voca v2.1", "tiny-voca-arabic-v2.1", 22, 21_000_000L),
-        Variant("microvoca", "dub_tts_microvoca", "Micro-Voca (أخف)", "micro-voca-arabic", 12, 8_000_000L),
-        Variant("nanovoca", "dub_tts_nanovoca", "Nano-Voca (أخف كمان)", "nano-voca-arabic", 8, 3_000_000L)
+        Variant("tinyvoca", MODEL_ID, "Tiny-Voca v2.1", "tiny-voca-arabic-v2.1", 22, 21_000_000L)
     )
     fun variant(id: String): Variant = VARIANTS.firstOrNull { it.id == id } ?: VARIANTS[0]
 
@@ -158,18 +156,6 @@ object DubModels {
                     ),
                     45, 0xFF6D4C41.toInt(), "", true, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")
             ))
-            ModelDl.register(VARIANTS.drop(1).map { v ->
-                val base = "https://huggingface.co/oddadmix/" + v.repo + "/resolve/main/"
-                ModelDl.Entry(v.entryId, "🎙 دبلجة عربية (Tiny-Voca)", "🎙 " + v.name, v.mb,
-                    "بديل أصغر وأسرع من Tiny-Voca — نفس الأصوات التمانية", LICENSE, "dub-" + v.id,
-                    listOf(
-                        ModelDl.Part(base + "onnx/model.onnx", "model.onnx", v.minBytes),
-                        ModelDl.Part(base + "onnx/model.json", "model.json", 500L),
-                        ModelDl.Part(base + "config.json", "config.json", 100L)
-                    ),
-                    45, 0xFF6D4C41.toInt(), "", false, "🎙 دبلجة عربية (Tiny-Voca)", secD, "ar", "audio", "tts")
-            })
-            DubMoreModels.attach()
             DubTkModel.attach()
             KemeModel.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2219)
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
@@ -382,7 +368,7 @@ class GeminiTts(override val id: String) : DubTtsPlugin {
         const val LITE = "gtts-lite"
         const val FULL = "gtts"
         fun isGemini(id: String) = id == LITE || id == FULL
-        fun nameOf(id: String) = if (id == FULL) "صوت جيميناي (تمثيل أقوى)" else "صوت جيميناي (سريع)"
+        fun nameOf(id: String) = "صوت جيميناي"
         /** بترتيب أصوات الدبلجة: زوجي أنثى · فردي ذكر */
         private val VOICES = listOf("Kore", "Puck", "Leda", "Charon", "Aoede", "Fenrir", "Sulafat", "Orus")
     }

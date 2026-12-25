@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2231** — Joyboy v2231 — ترتيب أصوات الدبلجة (فوق v2230)
+  - ملفات: DubEngines.kt, DubPhon.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
 - **v2230** — Joyboy v2230 — يوتيوب: تجربة مصدر تاني لما اللينك يترفض (فوق v2229)
   - ملفات: MtYt.kt, Player.kt
 - **v2229** — Joyboy v2229 — MP3 بعد قفل التطبيق، وصوت من التلفزيون (فوق v2228)
@@ -19,8 +21,6 @@
   - ملفات: DubLive.kt, DubTts.kt, DubUi.kt
 - **v2222** — Joyboy v2222 — متكلمين أثبت ودقة أعلى في جيميناي (فوق v2221)
   - ملفات: Core.kt, DubCast.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
-- **v2221** — Joyboy v2221 — زرار دبلجة واحد في المشغّل (فوق v2220)
-  - ملفات: Player.kt, TrLaneUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

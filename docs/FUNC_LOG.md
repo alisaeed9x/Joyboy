@@ -1,5 +1,17 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2231
+- `DubEngines.kt` — حذف: attach, close, dir, isSt, nFree, nGen, nLoad, open, p, ready, synth, voiceName, whyNot
+- `DubPhon.kt` — حذف: clean, fixedWord, generate, ids, preprocess, tidy, tokens, v0, word
+- `DubSet.kt` — عدّل: setTts, tts, ttsName, voiceName
+- `DubTts.kt` — عدّل: attach, nameOf
+- `DubUi.kt` — عدّل: isReady, open
+- `Dubber.kt` — عدّل: pickEngines, speakTo
+- `ModelDl.kt` — عدّل: init
+- `ModelReport.kt` — عدّل: dub
+- `MySetups.kt` — عدّل: voiceNeed
+- `TrLaneUi.kt` — عدّل: show
+
 ## v2230
 - `MtYt.kt` — أضاف: applyGood, deepOk, force, recover | عدّل: boot, info, uaFor, video
 - `Player.kt` — عدّل: refRetryOnce, ytSilentRetryOnce
