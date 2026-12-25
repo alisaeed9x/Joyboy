@@ -6,10 +6,10 @@
 
 ## الخطة (علّم اللي خلص)
 - [x] DubPhonAr.kt: قارئ النطق (منقول من nipponjo) + تحويله لرموز Piper، ومتختبر على JVM
-- [ ] ortbridge.cpp: NjLib (Piper + Mixer/Vocos) مباشر على ORT
-- [ ] DubVoices.kt: كتالوج الأصوات + محركات Piper/nipponjo/الخليط
-- [ ] توزيع الأصوات على المتكلمين (ثابت) + الإعدادات + تركيباتي
-- [ ] CHANGES_v2234 و patch
+- [x] ortbridge.cpp: NjLib (Piper + Mixer/Vocos) مباشر على ORT
+- [x] DubVoices.kt: كتالوج الأصوات + محركات Piper/nipponjo/الخليط
+- [x] توزيع الأصوات على المتكلمين (ثابت) + الإعدادات + تركيباتي
+- [x] CHANGES_v2234 و patch
 
 ## لقيت / قررت
 - مكتبة sherpa المنزّلة 2.x مابتدعمش espeak ← Piper ما يشتغلش عن طريق TtsLib؛ بنشغّله على ORT بقارئ النطق بتاعنا.
