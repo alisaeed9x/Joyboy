@@ -87,15 +87,19 @@ object DubSet {
     fun liveDirect(): Boolean = liveDirectOn() && GeminiTts.isGemini(tts()) && !offline()
 
     // (v2208) MMS اتشال: اللي كان مختاره يرجع لـTiny-Voca · (v2218) Supertonic رجع
-    fun tts(): String = Cfg.str(K_TTS, TTS_TINY).let { if (it.isBlank() || it == "mms") TTS_TINY else it }
-    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == FastPitchTts.ID || v == KemeToneTts.ID || v == KemeMixTts.ID || SupertonicTts.isSt(v) || GeminiTts.isGemini(v) || DubModels.VARIANTS.any { it.id == v }) v else TTS_TINY) }
+    fun tts(): String = Cfg.str(K_TTS, TTS_TINY).let {
+        // (v2231) الأصوات اللي اتشالت أو اتوحّدت: Gemini واحد، وVoca واحد، وSupertonic/FastPitch يرجعوا Voca
+        when {
+            it == GeminiTts.FULL -> GeminiTts.LITE
+            it.isBlank() || it == "mms" || it.startsWith("supertonic") || it == "fastpitch" || it == "microvoca" || it == "nanovoca" -> TTS_TINY
+            else -> it
+        }
+    }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == KemeToneTts.ID || v == KemeMixTts.ID || GeminiTts.isGemini(v) || v == TTS_TINY) v else TTS_TINY) }
 
     fun ttsName(id: String): String = when {
         id == TTS_ANDROID -> "صوت الموبايل"
         GeminiTts.isGemini(id) -> GeminiTts.nameOf(id)
-        id == SupertonicTts.ID -> SupertonicTts.NAME
-        id == SupertonicTts.FAST_ID -> SupertonicTts.FAST_NAME
-        id == FastPitchTts.ID -> FastPitchTts.NAME
         id == KemeToneTts.ID -> KemeToneTts.NAME
         id == KemeMixTts.ID -> KemeMixTts.NAME
         else -> DubModels.variant(id).name
@@ -105,8 +109,6 @@ object DubSet {
     fun voiceName(vi: Int): String {
         if (vi !in 0..7) return "?"
         return when (tts()) {
-            SupertonicTts.ID, SupertonicTts.FAST_ID -> SupertonicTts.voiceName(vi)
-            FastPitchTts.ID -> FastPitchTts.voiceName(vi)
             KemeToneTts.ID -> "ست مصرية (نفس الصوت)"
             KemeMixTts.ID -> if (vi % 2 == 0) "ست مصرية (KemeTone)" else DubArabic.VOICES[vi].let { it.first + " — " + it.second }
             else -> DubArabic.VOICES[vi].let { it.first + " — " + it.second }
