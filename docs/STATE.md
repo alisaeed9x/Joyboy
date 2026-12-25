@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2243** — Joyboy v2243 — نفس الشخص بنفس الصوت (فوق v2242)
+  - ملفات: DubLive.kt, DubUi.kt, Dubber.kt
 - **v2242** — Joyboy v2242 — الدبلجة ما تلفّش وما تسكتش (فوق v2241)
   - ملفات: Dubber.kt, Player.kt
 - **v2241** — Joyboy v2241 — التطبيق بيعرف الراجل من الست بودنه (فوق v2240)
@@ -19,8 +21,6 @@
   - ملفات: DubDiar.kt, DubMorph.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
 - **v2234** — Joyboy v2234 — أصوات جديدة وميكس بين المحركات (فوق v2233)
   - ملفات: DubPhonAr.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVoices.kt, Dubber.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
-- **v2233** — Joyboy v2233 — الدبلجة فصحى بس (فوق v2232)
-  - ملفات: DubGrok.kt, DubLive.kt, DubSet.kt, DubTrans.kt, DubUi.kt, MySetups.kt, Player.kt, TrLaneUi.kt, TrState.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

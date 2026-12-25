@@ -11,3 +11,15 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber.reopenProvisional · startSeparation/sepTried · step · DubLive.ticker · DubUi.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2243.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubLive.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2242-run686` (للرجوع: Actions ← Rollback)
