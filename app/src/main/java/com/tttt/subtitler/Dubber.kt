@@ -107,6 +107,7 @@ class Dubber(
 
     // (v2163) فصل الصوت الحقيقي: مسار الخلفية لو الفصل نفع + سرير موسيقى بيتشغّل تحت الدبلجة
     private var sepBed: MediaPlayer? = null
+    private var sepTried = false
     @Volatile private var sepOk = false
     @Volatile private var sepNote = ""
 
@@ -170,7 +171,7 @@ class Dubber(
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
-        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); retries.clear(); fallbackAt = 0L; fallbacks = 0; genderVotes.clear(); nameDia.clear(); sepOk = false
+        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); retries.clear(); provisional.clear(); sepTried = false; fallbackAt = 0L; fallbacks = 0; genderVotes.clear(); nameDia.clear(); sepOk = false
         ModelReport.dub { LogStore.add(it) }
         loadIndex()
         segs = emptyList()
@@ -397,6 +398,7 @@ class Dubber(
             // (v2198) جملة لسه بعيدة عن التشغيل: نستنى تحديد المتكلمين بدل ما ناخد صوت مؤقت يتغيّر بعدين
             if (now - t0 < 10_000L || seg.startMs > curPos + 20_000L) return
             useDi = false
+            provisional.add(seg.id)
             if (!diarSlowSaid) { diarSlowSaid = true; LogStore.add("🎙 دبلجة: ⚠ تحديد المتكلمين بطيء (" + di.note + ") — الجمل اللي مستنياه بتتدبلج بالاسم/راجل وست") }
         }
         if (di != null && useDi) {
@@ -448,6 +450,16 @@ class Dubber(
     }
 
     /** (v2216) تحديد المتكلمين متأخر: بدل شخصية مؤقتة بصوت جديد، ناخد شخصية معروفة (بالاسم، وإلا أكتر واحدة اتكلمت من نفس النوع) */
+    /** (v2243) جمل اتحددت مؤقتًا لأن تحديد المتكلمين اتأخر: بنراجعها لما نتيجته توصل */
+    private val provisional: MutableSet<String> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
+    private fun reopenProvisional(): List<Pair<DubSeg, String?>> {
+        val di = diar?.takeIf { it.active } ?: return emptyList()
+        val due = cache.values.filter { it.id in provisional && it.startMs > curPos + 3000L && di.covered(it.startMs, it.endMs) }
+        for (s in due) { provisional.remove(s.id); resolved.remove(s.id) }
+        return due.map { it to it.speakerId }
+    }
+
     private val nameDia = java.util.concurrent.ConcurrentHashMap<String, String>()
     private fun knownSpeaker(s: Sub, g: String): String? {
         nameDia[s.speakerName.trim()]?.let { if (g.isEmpty() || genderMap[it] == g) return it }
@@ -632,8 +644,10 @@ class Dubber(
             try {
                 if (DubSet.tts() != wantId) { switchVoice(); saidDone = false; streak = 0 }
                 tryPrimary()
+                val reopened = reopenProvisional()
                 val all = buildSegments(try { subs() } catch (_: Throwable) { emptyList<Sub>() })
                 segs = all
+                for ((s, old) in reopened) if (s.id in resolved && s.speakerId != old) reset(s)   // (v2243) المتكلم طلع غير: صوت جديد
                 // (v2209) دفعة ترجمة رجعت قبل اللي قبلها: تحديد المتكلمين يروح لها بدل ما يمشي بالترتيب
                 diar?.want(all.filter { it.id !in resolved && it.endMs >= curPos }.map { it.startMs to it.endMs })
                 readyCount = all.count { it.status == DubSegStatus.READY }
@@ -1016,7 +1030,10 @@ class Dubber(
             if (!alive) { trace?.dubEnd(v.segId, pos); try { v.mp.release() } catch (_: Throwable) {}; it.remove() } else speaking = true
         }
         // (v2163) فصل حقيقي: الخلفية بتشتغل لوحدها وصوت الفيديو الأصلي بيتكتم — مش خفض
-        if (sepOk) {
+        val wantSep = DubSet.sep() == DubSet.SEP_MODEL
+        if (wantSep && !sepTried) startSeparation()   // (v2243) اتفتح الفصل والدبلجة شغالة
+        if (!wantSep) try { sepBed?.let { if (it.isPlaying) it.pause() } } catch (_: Throwable) {}
+        if (sepOk && wantSep) {
             val bed = ensureBed(pos)
             if (bed != null) {
                 // (v2194) الأصل بيتكتم وقت الجمل المدبلجة بس — الأغاني والجمل اللي لسه ما جهزتش بتتسمع
@@ -1070,6 +1087,7 @@ class Dubber(
     private fun startSeparation() {
         sepRunning = false
         if (DubSet.sep() != DubSet.SEP_MODEL) { sepNote = "خفض بس"; sepOk = false; DubSet.setSepState(vkey, ""); return }
+        sepTried = true
         val d = dir ?: return
         if (File(d, DubSep.BG).length() > 1024L && File(d, DubSep.VOC).length() > 1024L) {
             sepOk = true; sepNote = "فصل حقيقي"
