@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2237
+- `Core.kt` — أضاف: bare, glueNegation | عدّل: merge
+- `DubCast.kt` — عدّل: learn, open
+- `Dubber.kt` — عدّل: loadSpeakers, resolveSpeaker
+- `EngGemApi.kt` — تعديل بره الدوال
+
 ## v2236
 - `DubMorph.kt` — أضاف: autoFetch, envelope, fft, morphFast | عدّل: close, spec
 - `DubSet.kt` — أضاف: morphMode, morphTag, setMorphMode | حذف: morph, setMorph
