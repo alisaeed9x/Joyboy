@@ -614,6 +614,7 @@
 | `dubBtnMode` | Classic-only (يتصنّف في مرحلته) |
 | `dubLabel` | Classic-only (يتصنّف في مرحلته) |
 | `dubNewVideo` | Classic-only (يتصنّف في مرحلته) |
+| `dubForceMsa` | Classic-only (يتصنّف في مرحلته) |
 | `dubStartNow` | Classic-only (يتصنّف في مرحلته) |
 | `dubStopAll` | Classic-only (يتصنّف في مرحلته) |
 | `dubFreshAsk` | Classic-only (يتصنّف في مرحلته) |
