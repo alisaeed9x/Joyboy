@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2240** — Joyboy v2240 — كل متكلم بصوته في الدبلجة (فوق v2239)
+  - ملفات: Dubber.kt
 - **v2239** — Joyboy v2239 — دبلجة سريعة أو دقيقة (فوق v2238)
   - ملفات: DubSet.kt, DubUi.kt, EngGemPlug.kt, EngineApi.kt, Player.kt, TrLaneUi.kt
 - **v2238** — Joyboy v2238 — ترجمة دقيقة لأقصى حد، وصفحة الدبلجة ثابتة (فوق v2237)
@@ -19,8 +21,6 @@
   - ملفات: DubSet.kt, DubUi.kt, MtYt.kt, MySetups.kt, Player.kt
 - **v2231** — Joyboy v2231 — ترتيب أصوات الدبلجة (فوق v2230)
   - ملفات: DubEngines.kt, DubPhon.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
-- **v2230** — Joyboy v2230 — يوتيوب: تجربة مصدر تاني لما اللينك يترفض (فوق v2229)
-  - ملفات: MtYt.kt, Player.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

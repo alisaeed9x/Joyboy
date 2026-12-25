@@ -190,7 +190,7 @@ class Dubber(
                 try { srcUrl() } catch (_: Throwable) { null }, try { HashMap(srcHdr()) } catch (_: Throwable) { HashMap<String, String>() })
         } else null
         // الأصوات القديمة المتسجّلة بالاسم/راجل وست مابتحجزش أصوات من المتكلمين الحقيقيين
-        if (diar != null && ToolBox.diaWhyNot().isEmpty()) synchronized(lock) { speakers.keys.removeAll { !it.startsWith("dia") && !it.startsWith("cast") } }
+        if (diar != null && ToolBox.diaWhyNot().isEmpty()) synchronized(lock) { speakers.entries.removeAll { !it.key.startsWith("dia") && it.value.genderHint != "manual" } }
         startSeparation()
         startDiar(my)
         DubMorph.autoFetch(act.applicationContext)
@@ -384,18 +384,8 @@ class Dubber(
             g0.startsWith("m") || g0.startsWith("ذكر") -> "m"
             else -> ""
         }
-        // (v2222) رقم الشخصية جه من جيميناي (جدول ثابت للفيديو): هو الهوية، من غير ما نستنى تحديد المتكلمين على الجهاز
+        // (v2240) تحديد المتكلمين على الموبايل (بصمة الصوت) هو الأساس · رقم المترجم (castN) احتياطي بس
         val cn = DubCast.number(s.speakerTag)
-        if (cn > 0) {
-            val id = "cast$cn"
-            seg.speakerId = id
-            val v = genderVotes.getOrPut(id) { IntArray(2) }
-            if (hint0.isNotEmpty()) v[if (hint0 == "f") 0 else 1]++
-            val cg = if (v[0] > v[1]) "f" else if (v[1] > v[0]) "m" else DubCast.genderOf(cn).ifEmpty { genderMap[id] ?: hint0 }
-            if (cg.isNotEmpty()) genderMap[id] = cg
-            resolved.add(seg.id)
-            return
-        }
         val di = diar?.takeIf { it.active }
         var real = false
         var useDi = di != null
@@ -410,8 +400,11 @@ class Dubber(
         }
         if (di != null && useDi) {
             val id = di.speakerFor(seg.id, seg.startMs, seg.endMs)
-            if (id != null) { seg.speakerId = id; real = true } else seg.speakerId = knownSpeaker(s, hint0) ?: fallbackKey(s, hint0)
-        } else seg.speakerId = (if (di != null) knownSpeaker(s, hint0) else null) ?: fallbackKey(s, hint0)
+            if (id != null) { seg.speakerId = id; real = true }
+            else if (cn > 0) { castSpeaker(seg, cn, hint0); return }
+            else seg.speakerId = knownSpeaker(s, hint0) ?: fallbackKey(s, hint0)
+        } else if (cn > 0) { castSpeaker(seg, cn, hint0); return }
+        else seg.speakerId = (if (di != null) knownSpeaker(s, hint0) else null) ?: fallbackKey(s, hint0)
         val g = s.gender.trim().lowercase()
         val hint = when {
             g.startsWith("f") || g.startsWith("أنث") || g.startsWith("انث") || g.startsWith("مؤنث") -> "f"
@@ -433,6 +426,20 @@ class Dubber(
             if (g2.isNotEmpty()) genderMap[sid] = g2
         } else if (hint.isNotEmpty() && !sid.startsWith("dia")) genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
         if (real && s.speakerName.isNotBlank()) nameDia[s.speakerName.trim()] = sid
+        resolved.add(seg.id)
+    }
+
+    /** (v2240) رقم المترجم: لو نوع الجملة عكس نوع الرقم يبقى شخص تاني — الست ماتاخدش صوت راجل والعكس */
+    private fun castSpeaker(seg: DubSeg, cn: Int, hint: String) {
+        val main = DubCast.genderOf(cn).ifEmpty { genderMap["cast$cn"] ?: hint }
+        val g = hint.ifEmpty { main }
+        val id = if (g == main) "cast$cn" else genderKey("cast$cn", g)
+        seg.speakerId = id
+        if (g.isNotEmpty()) {
+            genderMap[id] = g
+            val v = genderVotes.getOrPut(id) { IntArray(2) }
+            v[if (g == "f") 0 else 1]++
+        }
         resolved.add(seg.id)
     }
 

@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2240
+- `Dubber.kt` — أضاف: castSpeaker | عدّل: resolveSpeaker, start
+
 ## v2239
 - `DubSet.kt` — أضاف: accurate, setAccurate
 - `DubUi.kt` — عدّل: open
