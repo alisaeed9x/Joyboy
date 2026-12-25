@@ -44,7 +44,7 @@ class XaiDubTrans : DubTransPlugin {
     }
 
     private fun request(key: String, batch: List<DubSeg>, tashk: Boolean): Map<Int, String> {
-        val style = if (DubSet.style() == "مصري") "Egyptian Arabic dialect" else "natural Modern Standard Arabic"
+        val style = "natural Modern Standard Arabic"
         val sys = "You translate subtitle lines for voice dubbing into " + style + ". Keep meaning, names and numbers. " +
             "Keep each line short enough to be spoken in its time window (seconds given). No explanations. " +
             (if (tashk) "Write every Arabic word with FULL tashkeel. " else "") +

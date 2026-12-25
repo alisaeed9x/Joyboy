@@ -134,7 +134,7 @@ class TrLaneUi(private val host: TrLaneHost) {
                 return listOf(TrRow("السرعة", names.joinToString(" · "), names[cur], onClick = { val n = (cur + 1) % 3; TrState.rememberSpeed(plug.id, n); host.setSpeedSt(n); if (host.engineStarted) host.say("⚖ تغيير السرعة بيبدأ من أول ترجمة جديدة"); again() }))
             }
             fun dialectRow(plug: EnginePlug): List<TrRow> {
-                if (!plug.caps.dialect) return emptyList()
+                if (!plug.caps.dialect || DubSet.live) return emptyList()
                 val ds = listOf("فصحى") + TrProfile.dialects()
                 val tx = TrProfile.uiMode() == TrProfile.TX
                 val cd = if (TrProfile.uiMode() == TrProfile.DIA) TrProfile.dialect() else "فصحى"

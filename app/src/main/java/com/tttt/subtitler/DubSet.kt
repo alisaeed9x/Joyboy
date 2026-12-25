@@ -33,7 +33,6 @@ object DubSet {
     private const val K_SEP = "dub_sep"            // duck | model
     private const val K_DUCK = "dub_duck"          // نسبة صوت الفيديو وقت الكلام (0–100)
     private const val K_SYNC = "dub_sync"          // مرونة المزامنة (0–100): قد إيه نسمح بمد النافذة
-    private const val K_STYLE = "dub_style"        // فصحى | مصري
     private const val K_SPK = "dub_spk"            // مكتبة الشخصيات (هاش الفيديو ← الأصوات)
     private const val K_ON = "dub_on"              // آخر حالة للزرار (معلومة عرض بس)
 
@@ -146,8 +145,6 @@ object DubSet {
     fun syncFlex(): Int = Cfg.int(K_SYNC, 60).coerceIn(0, 100)
     fun setSyncFlex(v: Int) { Cfg.put(K_SYNC, v.coerceIn(0, 100).toString()) }
 
-    fun style(): String = Cfg.str(K_STYLE, "فصحى").ifBlank { "فصحى" }
-    fun setStyle(v: String) { Cfg.put(K_STYLE, v.ifBlank { "فصحى" }) }
 
     fun lastOn(): Boolean = Cfg.str(K_ON, "0") == "1"
     fun setLastOn(on: Boolean) { Cfg.put(K_ON, if (on) "1" else "0") }

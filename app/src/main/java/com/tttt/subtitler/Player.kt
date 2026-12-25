@@ -1103,6 +1103,7 @@ open class PlayerActivity : Activity(), Host {
         dialectPick(if (formal) "فصحى" else I18n.dialectName())
     }
     private fun dialectPick(l: String) {
+        if (DubSet.live && l != "فصحى") { say("الدبلجة شغّالة — الترجمة فصحى بس"); return }
         val v = if (l == "فصحى") "" else l
         Cfg.p.edit().putString("conv_dialect", v).apply()
         TrWizard.syncSaved("conv_dialect", v)
@@ -3317,7 +3318,19 @@ open class PlayerActivity : Activity(), Host {
         dubAfterTr = false; dubFreshPending = false
         try { DubSet.setUiDub(false) } catch (_: Throwable) {}
     }
+    /** قبل الدبلجة: لو الترجمة على لهجة بترجع فصحى (واللي اتترجم باللهجة بيتحوّل ويتحفظ في 🗂) */
+    private fun dubForceMsa() {
+        try {
+            if (TrProfile.uiMode() != TrProfile.DIA) return
+            val pd = curEngDia(); val pm = TrProfile.uiMode()
+            TrState.applyDialectChoice("فصحى"); engSync()
+            try { fastTr?.applyDialect("") } catch (_: Throwable) {}
+            trLiveApply("dia", pm, pd)
+            try { TrProfile.save() } catch (_: Throwable) {}
+        } catch (e: Throwable) { LogStore.err("Player:dubMsa", e) }
+    }
     private fun dubToggle() {
+        if (dubber != null && dubber?.on != true) dubForceMsa()
         val started = dubber?.toggle() == true
         val needTr = try { (engineStarted && engine.userPaused) || !engineStarted && !(::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone()) } catch (_: Throwable) { true }
         if (started && needTr) beginTranslate()   // زرار «دبلج» هو زرار «ترجم»: بيشغّل الترجمة من الباب الوحيد

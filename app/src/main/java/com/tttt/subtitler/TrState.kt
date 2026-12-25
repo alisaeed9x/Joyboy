@@ -143,7 +143,8 @@ object TrState {
 
     // ===== (v1733 — المرحلة 2e) اللهجة: الكاتب الوحيد لمفتاحَي lang + conv_dialect =====
     /** فصحى ← lang=«فصحى» وconv_dialect فاضي · لهجة ← الاتنين بنفس الاسم */
-    fun writeDialect(d: String) { val n = TrPure.normDialect(d); Cfg.put("lang", n.ifBlank { "فصحى" }); Cfg.put("conv_dialect", n); touch("lang", "conv_dialect") }
+    fun writeDialect(d: String) { val n = if (DubSet.live) "" else TrPure.normDialect(d);   // الدبلجة شغّالة = فصحى بس
+        Cfg.put("lang", n.ifBlank { "فصحى" }); Cfg.put("conv_dialect", n); touch("lang", "conv_dialect") }
 
     /** هجرة لمرة واحدة (idempotent بعلم): مسح tr_section ونسخته في البروفايل — القسم بقى مشتق من tr_src */
     fun migrate() {
