@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2236** — Joyboy v2236 — تلبيس صوت الممثل «أدق» و«أسرع»، وشغال من نفسه (فوق v2235)
+  - ملفات: DubMorph.kt, DubSet.kt, DubUi.kt, Dubber.kt
 - **v2235** — Joyboy v2235 — طبقة الصوت زي الأصل، وتلبيس صوت الممثل (فوق v2234)
   - ملفات: DubDiar.kt, DubMorph.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
 - **v2234** — Joyboy v2234 — أصوات جديدة وميكس بين المحركات (فوق v2233)
@@ -19,8 +21,6 @@
   - ملفات: Downloader.kt, JoyDl.kt, Main.kt, Mp3.kt, Player.kt, YtAgeLazy.kt, YtChannel.kt, YtModels.kt, YtProUi.kt, YtWatch.kt
 - **v2227** — Joyboy v2227 — تحميل يوتيوب بقى من NewPipeExtractor (فوق v2226)
   - ملفات: Downloader.kt, Main.kt, Player.kt, YtNp.kt
-- **v2226** — Joyboy v2226 — الفيديو وصوته سطر واحد في مركز التحميل (فوق v2225)
-  - ملفات: JoyDl.kt, AvPairs.kt, ClintDownloadManager.kt, DownloadsActivity.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

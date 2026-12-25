@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2236
+- `DubMorph.kt` — أضاف: autoFetch, envelope, fft, morphFast | عدّل: close, spec
+- `DubSet.kt` — أضاف: morphMode, morphTag, setMorphMode | حذف: morph, setMorph
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — عدّل: morphVoice, restore, speakTo, start
+
 ## v2235
 - `DubDiar.kt` — أضاف: pitchOf, refOf
 - `DubMorph.kt` — أضاف: attach, close, embed, morph, nConvert, nEmbed, open, pitchOf, ratio, read, ready, resample, spec

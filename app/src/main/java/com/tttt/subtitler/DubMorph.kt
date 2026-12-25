@@ -13,7 +13,8 @@ object ToneLib {
 /**
  * (v2235) حاجتين على صوت الدبلجة بعد ما يتولّد:
  *  ١) طبقة الصوت: نقيس طبقة الجملة المولّدة ونقرّبها من طبقة المتكلم الأصلي.
- *  ٣) تلبيس صوت الأصل: محوّل OpenVoice v2 بياخد لون صوت المتكلم من عيّنته اللي بيحفظها تحديد المتكلمين.
+ *  ٣) تلبيس صوت الأصل: «أدق» = محوّل OpenVoice v2 · «أسرع» = مطابقة متوسط الطيف (من غير موديل).
+ *     الاتنين بياخدوا عيّنة المتكلم اللي بيحفظها تحديد المتكلمين.
  */
 object DubMorph {
     const val ID = "dub_morph_tone"
@@ -47,7 +48,7 @@ object DubMorph {
 
     @Synchronized fun close() {
         for (x in longArrayOf(enc, conv)) if (x != 0L) try { TvLib.nFree(x) } catch (_: Throwable) {}
-        enc = 0L; conv = 0L; srcCache.clear(); tgtCache.clear()
+        enc = 0L; conv = 0L; srcCache.clear(); tgtCache.clear(); srcEnv.clear(); tgtEnv.clear()
     }
 
     /** WAV 16-bit → (مونو, معدل) */
@@ -94,30 +95,128 @@ object DubMorph {
         val re = DoubleArray(n); val im = DoubleArray(n)
         return Array((y.size - n) / hop + 1) { f ->
             for (i in 0 until n) { re[i] = y[f * hop + i] * win[i]; im[i] = 0.0 }
-            var j = 0
-            for (i in 1 until n) {
-                var bit = n shr 1
-                while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
-                j = j or bit
-                if (i < j) { val t = re[i]; re[i] = re[j]; re[j] = t }
-            }
-            var len = 2
-            while (len <= n) {
-                val step = n / len
-                var s = 0
-                while (s < n) {
-                    for (k in 0 until len / 2) {
-                        val a = s + k; val b = a + len / 2
-                        val wr = cosT[k * step]; val wi = sinT[k * step]
-                        val tr = re[b] * wr - im[b] * wi; val ti = re[b] * wi + im[b] * wr
-                        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti
-                    }
-                    s += len
-                }
-                len = len shl 1
-            }
+            fft(re, im, cosT, sinT)
             FloatArray(513) { Math.sqrt(re[it] * re[it] + im[it] * im[it] + 1e-6).toFloat() }
         }
+    }
+
+    private fun fft(re: DoubleArray, im: DoubleArray, cosT: DoubleArray, sinT: DoubleArray) {
+        val n = re.size
+        var j = 0
+        for (i in 1 until n) {
+            var bit = n shr 1
+            while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
+            j = j or bit
+            if (i < j) {
+                val t = re[i]; re[i] = re[j]; re[j] = t
+                val u = im[i]; im[i] = im[j]; im[j] = u
+            }
+        }
+        var len = 2
+        while (len <= n) {
+            val step = n / len
+            var s = 0
+            while (s < n) {
+                for (k in 0 until len / 2) {
+                    val a = s + k; val b = a + len / 2
+                    val wr = cosT[k * step]; val wi = sinT[k * step]
+                    val tr = re[b] * wr - im[b] * wi; val ti = re[b] * wi + im[b] * wr
+                    re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti
+                }
+                s += len
+            }
+            len = len shl 1
+        }
+    }
+
+    private val srcEnv = HashMap<String, DoubleArray>()
+    private val tgtEnv = HashMap<String, DoubleArray>()
+    private val hann = DoubleArray(1024) { 0.5 - 0.5 * Math.cos(2 * Math.PI * it / 1024) }
+    private val cosN = DoubleArray(512) { Math.cos(2 * Math.PI * it / 1024) }
+    private val sinN = DoubleArray(512) { -Math.sin(2 * Math.PI * it / 1024) }
+
+    /** متوسط طيف الكلام (من غير السكتات) منعّم، باللوغاريتم — null لو العيّنة قصيرة */
+    private fun envelope(x: FloatArray): DoubleArray? {
+        if (x.size < 1024 * 4) return null
+        var all = 0.0
+        for (v in x) all += v * v
+        val floor = 0.1 * all / x.size
+        val sum = DoubleArray(513)
+        val re = DoubleArray(1024); val im = DoubleArray(1024)
+        var got = 0; var at = 0
+        while (at + 1024 <= x.size) {
+            var e = 0.0
+            for (i in 0 until 1024) { val v = x[at + i].toDouble(); e += v * v; re[i] = v * hann[i]; im[i] = 0.0 }
+            if (e / 1024 > floor) {
+                fft(re, im, cosN, sinN)
+                for (k in 0 until 513) sum[k] += Math.sqrt(re[k] * re[k] + im[k] * im[k])
+                got++
+            }
+            at += 512
+        }
+        if (got < 8) return null
+        val lg = DoubleArray(513) { Math.log(sum[it] / got + 1e-6) }
+        return DoubleArray(513) { k ->
+            var t = 0.0; var n = 0
+            for (i in maxOf(0, k - 8)..minOf(512, k + 8)) { t += lg[i]; n++ }
+            t / n
+        }
+    }
+
+    /** «أسرع»: بيقرّب لون الصوت (توزيع الترددات) من صوت المتكلم — بيبدّل ملف الجملة. false = اتساب زي ما هو */
+    @Synchronized fun morphFast(file: File, ref: FloatArray, voiceKey: String, spkKey: String): Boolean {
+        return try {
+            val (pcm, rate) = read(file) ?: return false
+            val src = srcEnv[voiceKey] ?: envelope(pcm)?.also { if (pcm.size > rate * 2) srcEnv[voiceKey] = it } ?: return false
+            val tk = spkKey + ":" + ref.size + ":" + rate
+            val tgt = tgtEnv[tk] ?: envelope(resample(ref, 16000, rate))?.also { tgtEnv[tk] = it } ?: return false
+            // العيّنة 16k: فوق 7000 هرتز مفيش معلومة، فبنسيبها زي ما هي
+            val hz = DoubleArray(513) { it * rate / 1024.0 }
+            val d = DoubleArray(513) { (tgt[it] - src[it]) * 0.7 }
+            var mean = 0.0; var n = 0
+            for (k in 0 until 513) if (hz[k] >= 100 && hz[k] <= 7000) { mean += d[k]; n++ }
+            if (n == 0) return false
+            mean /= n
+            val gain = DoubleArray(513) { if (hz[it] < 80 || hz[it] > 7000) 1.0 else Math.exp((d[it] - mean).coerceIn(-1.0, 1.0)) }
+            val y = FloatArray(pcm.size + 2048)
+            pcm.copyInto(y, 1024)
+            val out = DoubleArray(y.size); val norm = DoubleArray(y.size)
+            val re = DoubleArray(1024); val im = DoubleArray(1024)
+            var at = 0
+            while (at + 1024 <= y.size) {
+                for (i in 0 until 1024) { re[i] = y[at + i] * hann[i]; im[i] = 0.0 }
+                fft(re, im, cosN, sinN)
+                for (k in 0 until 1024) { val g = gain[if (k <= 512) k else 1024 - k]; re[k] *= g; im[k] *= -g }
+                fft(re, im, cosN, sinN)   // عكسي بالمرافق
+                for (i in 0 until 1024) { out[at + i] += re[i] / 1024 * hann[i]; norm[at + i] += hann[i] * hann[i] }
+                at += 256
+            }
+            val res = FloatArray(pcm.size) { val i = it + 1024; (if (norm[i] > 1e-6) out[i] / norm[i] else 0.0).toFloat() }
+            var a = 0.0; var b = 0.0; var peak = 0f
+            for (i in res.indices) { a += pcm[i] * pcm[i]; b += res[i] * res[i]; peak = maxOf(peak, Math.abs(res[i])) }
+            if (b <= 0.0 || peak <= 0f) return false
+            val k = minOf(Math.sqrt(a / b).toFloat(), 0.98f / peak)
+            for (i in res.indices) res[i] *= k
+            DubWav.write(file, res, rate)
+        } catch (e: Throwable) { LogStore.err("Dub:morphFast", e); false }
+    }
+
+    /** الاتنين شغالين من نفسهم: الموديلات الناقصة بتنزل لوحدها على الواي فاي بس */
+    fun autoFetch(c: android.content.Context) {
+        try {
+            if (!DubSet.diar()) return
+            val cm = c.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            if (cm.isActiveNetworkMetered) return
+            val ids = LinkedHashSet<String>()
+            if (ToolBox.diaWhyNot().isNotEmpty()) { ids.add(SensePlug.LIBS_ID); ids.add(ToolBox.DIA_ID) }
+            if (DubSet.morphMode() == DubSet.MORPH_ACC && !ready()) { ids.add(DubModels.LIBS_ID); ids.add(ID) }
+            for (id in ids) {
+                val e = ModelDl.byId(id) ?: continue
+                if (ModelDl.isReady(id) || ModelDl.state(id).paused) continue
+                LogStore.add("🎭 دبلجة: بينزّل لمطابقة الصوت · " + id)
+                ModelDl.start(e)
+            }
+        } catch (e: Throwable) { LogStore.err("Dub:fetch", e) }
     }
 
     private fun embed(s: Array<FloatArray>): FloatArray? {
