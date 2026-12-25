@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2233** — Joyboy v2233 — الدبلجة فصحى بس (فوق v2232)
+  - ملفات: DubGrok.kt, DubLive.kt, DubSet.kt, DubTrans.kt, DubUi.kt, MySetups.kt, Player.kt, TrLaneUi.kt, TrState.kt
 - **v2232** — Joyboy v2232 — يوتيوب بيغيّر المصدر بسرعة + KemeTone (فوق v2231)
   - ملفات: DubSet.kt, DubUi.kt, MtYt.kt, MySetups.kt, Player.kt
 - **v2231** — Joyboy v2231 — ترتيب أصوات الدبلجة (فوق v2230)
@@ -19,8 +21,6 @@
   - ملفات: JoyApp.kt, JoyDl.kt
 - **v2224** — Joyboy v2224 — إصلاح فشل البيلد (فوق v2223)
   - ملفات: DubCast.kt, EngGemApi.kt
-- **v2223** — Joyboy v2223 — الدبلجة المباشرة بأصوات جيميناي TTS (فوق v2222)
-  - ملفات: DubLive.kt, DubTts.kt, DubUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

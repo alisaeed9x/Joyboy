@@ -1,5 +1,16 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2233
+- `DubGrok.kt` — عدّل: request
+- `DubLive.kt` — عدّل: connect, onOpen
+- `DubSet.kt` — حذف: setStyle, style
+- `DubTrans.kt` — عدّل: tashkeel, translate
+- `DubUi.kt` — عدّل: open
+- `MySetups.kt` — عدّل: applySetup, open, snapshot | حذف: setDialect
+- `Player.kt` — أضاف: dubForceMsa | عدّل: dialectPick, dubToggle
+- `TrLaneUi.kt` — عدّل: dialectRow, show
+- `TrState.kt` — عدّل: writeDialect
+
 ## v2232
 - `DubSet.kt` — عدّل: setTts, tts
 - `DubUi.kt` — عدّل: open
