@@ -215,6 +215,8 @@ class Dubber(
         if (!on) return
         on = false
         DubSet.live = false
+        morphSaid = false
+        Thread { try { DubMorph.close() } catch (_: Throwable) {} }.start()
         DubCast.close()
         epoch++
         DubSet.setLastOn(false)
