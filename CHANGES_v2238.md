@@ -15,3 +15,19 @@
 <details><summary>التفاصيل التقنية</summary>
 GemPrecise.kt (جديد) · EngGemEngine (send/cap/hedge) · EngGemPlug · EngineApi.audioToggles · TrLaneUi · DubUi.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2238.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemEngine.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngGemPlug.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngineApi.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/GemPrecise.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2237-run681` (للرجوع: Actions ← Rollback)
