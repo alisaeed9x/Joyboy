@@ -389,7 +389,9 @@ class Dubber(
         if (cn > 0) {
             val id = "cast$cn"
             seg.speakerId = id
-            val cg = DubCast.genderOf(cn).ifEmpty { genderMap[id] ?: hint0 }
+            val v = genderVotes.getOrPut(id) { IntArray(2) }
+            if (hint0.isNotEmpty()) v[if (hint0 == "f") 0 else 1]++
+            val cg = if (v[0] > v[1]) "f" else if (v[1] > v[0]) "m" else DubCast.genderOf(cn).ifEmpty { genderMap[id] ?: hint0 }
             if (cg.isNotEmpty()) genderMap[id] = cg
             resolved.add(seg.id)
             return
@@ -528,7 +530,7 @@ class Dubber(
                 }
                 if (!stale && prev != null && prev.voiceIndex >= 0) {
                     // (v2210) الصوت اتحدد قبل ما النوع يبان (أو طلع غلط): يتصلّح، إلا لو المستخدم اختاره بإيده
-                    if (g.isEmpty() || !id.startsWith("dia") || prev.genderHint == "manual" || (prev.voiceIndex % 2 == 0) == (g == "f")) continue
+                    if (g.isEmpty() || !(id.startsWith("dia") || id.startsWith("cast")) || prev.genderHint == "manual" || (prev.voiceIndex % 2 == 0) == (g == "f")) continue
                     val v = genderVotes[id]
                     if (prev.genderHint != null && (v == null || kotlin.math.abs(v[0] - v[1]) < 2)) continue
                     for (x in list) if (x.speakerId == id) reset(x)

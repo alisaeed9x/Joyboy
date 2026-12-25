@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2237** — Joyboy v2237 — جملة النفي ما تتقسمش، ونوع المتكلم بيتصلّح (فوق v2236)
+  - ملفات: Core.kt, DubCast.kt, Dubber.kt, EngGemApi.kt
 - **v2236** — Joyboy v2236 — تلبيس صوت الممثل «أدق» و«أسرع»، وشغال من نفسه (فوق v2235)
   - ملفات: DubMorph.kt, DubSet.kt, DubUi.kt, Dubber.kt
 - **v2235** — Joyboy v2235 — طبقة الصوت زي الأصل، وتلبيس صوت الممثل (فوق v2234)
@@ -19,8 +21,6 @@
   - ملفات: JoyDl.kt, Player.kt, PlayerPad.kt, TvDl.kt
 - **v2228** — Joyboy v2228 — صوت MP3، وتاريخ ومشاهدات الكروت (فوق v2227)
   - ملفات: Downloader.kt, JoyDl.kt, Main.kt, Mp3.kt, Player.kt, YtAgeLazy.kt, YtChannel.kt, YtModels.kt, YtProUi.kt, YtWatch.kt
-- **v2227** — Joyboy v2227 — تحميل يوتيوب بقى من NewPipeExtractor (فوق v2226)
-  - ملفات: Downloader.kt, Main.kt, Player.kt, YtNp.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

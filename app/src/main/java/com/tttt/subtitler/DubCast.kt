@@ -13,7 +13,7 @@ object DubCast {
     private const val CLIP_SEC = 3.5
     private const val MIN_SEC = 1.2
 
-    private class Member(val n: Int, var gender: String, var sec: Double)
+    private class Member(val n: Int, var gender: String, var sec: Double, var f: Int = 0, var m: Int = 0)
     class Req(val prompt: String, val parts: String)
 
     @Volatile private var dir: File? = null
@@ -30,7 +30,7 @@ object DubCast {
             val a = JSONArray(File(d, "cast.json").readText())
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
-                cast[o.getInt("n")] = Member(o.getInt("n"), o.optString("g"), o.optDouble("s", 0.0))
+                cast[o.getInt("n")] = Member(o.getInt("n"), o.optString("g"), o.optDouble("s", 0.0), o.optInt("f", 0), o.optInt("m", 0))
             }
         } catch (_: Throwable) {}
     }
@@ -73,6 +73,13 @@ object DubCast {
                 if (b == null || s.end - s.start > b.end - b.start) best[n] = s
             }
             var changed = false
+            // (v2237) النوع بالأغلبية من كل الجمل، مش من أول عيّنة
+            for (s in subs) {
+                val x = cast[number(s.speakerTag)] ?: continue
+                if (s.gender == "female") x.f++ else if (s.gender == "male") x.m++ else continue
+                val g = if (x.f > x.m) "female" else if (x.m > x.f) "male" else x.gender
+                x.gender = g; changed = true
+            }
             for ((n, s) in best) {
                 val old = cast[n]
                 val sec = minOf(CLIP_SEC, s.end - s.start)
@@ -80,12 +87,12 @@ object DubCast {
                 if (old == null && cast.size >= MAX_CLIPS) continue
                 val clip = cut(wav, s.start - startSec, sec) ?: continue
                 File(d, "c$n.wav").writeBytes(clip)
-                cast[n] = Member(n, old?.gender ?: s.gender, sec)
+                cast[n] = Member(n, old?.gender ?: s.gender, sec, old?.f ?: (if (s.gender == "female") 1 else 0), old?.m ?: (if (s.gender == "male") 1 else 0))
                 changed = true
             }
             if (changed) {
                 val a = JSONArray()
-                for (m in cast.values) a.put(JSONObject().put("n", m.n).put("g", m.gender).put("s", m.sec))
+                for (m in cast.values) a.put(JSONObject().put("n", m.n).put("g", m.gender).put("s", m.sec).put("f", m.f).put("m", m.m))
                 File(d, "cast.json").writeText(a.toString())
                 LogStore.add("🎙 دبلجة: جدول الشخصيات بقى " + cast.size)
             }

@@ -503,6 +503,29 @@ object Subs {
         return l.filterIndexed { idx, _ -> !drop[idx] }
     }
     private fun words(t: String) = t.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.size
+    // (v2237) جملة النفي المقسومة: «ليس لدينا» + «لدينا مشكلة» ← «ليس لدينا مشكلة»
+    private val NEG = setOf("ليس", "ليست", "لسنا", "لست", "لا", "لم", "لن", "مش", "مفيش")
+    private val NEG_OPEN = setOf("ليس", "ليست", "لم", "لن")   // عمرها ما تقفل جملة
+    private val NEG_HOLD = setOf("لدينا", "لدي", "لديك", "لديه", "لديهم", "عندنا", "عندي", "هناك", "لنا", "لي")
+    private fun bare(w: String) = w.replace(Regex("[^\\p{L}]"), "")
+    private fun glueNegation(p: Sub, c: Sub, gap: Double): Sub? {
+        if (gap < -0.5 || gap > 0.6 || p.isSound || c.isSound || p.isSong || c.isSong) return null
+        if (p.gender != c.gender || p.speakerTag != c.speakerTag) return null
+        val end = p.translated.trim()
+        if (Regex("(?<![.…])[.!?؟]$").containsMatchIn(end)) return null
+        val a = end.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val b = c.translated.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (a.isEmpty() || b.isEmpty() || a.size + b.size > 20) return null
+        if (a.takeLast(4).none { bare(it) in NEG }) return null
+        var k = minOf(3, a.size, b.size)
+        while (k > 0 && a.takeLast(k).map { bare(it) } != b.take(k).map { bare(it) }) k--
+        val last = bare(a.last())
+        val open = last in NEG_OPEN || (a.size >= 2 && bare(a[a.size - 2]) in NEG && last in NEG_HOLD)
+        if (k == 0 && !open) return null
+        val head = a.joinToString(" ").trimEnd('.', '…', '،', ',')
+        return p.copy(end = maxOf(p.end, c.end), original = "${p.original} ${c.original}".trim(), translated = (head + " " + b.drop(k).joinToString(" ")).trim())
+    }
+
     fun merge(subs: List<Sub>): List<Sub> {
         if (subs.size < 2) return subs
         val sorted = subs.sortedBy { it.start }
@@ -512,7 +535,9 @@ object Subs {
             val gap = cur.start - prev.end
             val pw = words(prev.original); val cw = words(cur.original)
             val same = prev.gender == cur.gender && prev.addressee == cur.addressee && prev.topicGender == cur.topicGender && !(prev.speakerName.isNotBlank() && cur.speakerName.isNotBlank() && prev.speakerName != cur.speakerName) && (prev.speakerTag == cur.speakerTag || DubCast.number(cur.speakerTag) == 0)
-            if (gap >= 0 && gap < 0.5 && same && prev.isSong == cur.isSong && pw <= 6 && cw <= 6 && pw + cw <= 10 &&
+            val glued = glueNegation(prev, cur, gap)
+            if (glued != null) res[res.size - 1] = glued
+            else if (gap >= 0 && gap < 0.5 && same && prev.isSong == cur.isSong && pw <= 6 && cw <= 6 && pw + cw <= 10 &&
                 !prev.lowConf && !cur.lowConf && !Regex("[.!؟?]\\s*$").containsMatchIn(prev.original.trim()) && !prev.translated.startsWith("«") && !cur.translated.startsWith("«") && !prev.isSound && !cur.isSound) {
                 res[res.size - 1] = prev.copy(end = cur.end, original = "${prev.original} ${cur.original}".trim(), translated = "${prev.translated} ${cur.translated}".trim())
             } else res.add(cur)
