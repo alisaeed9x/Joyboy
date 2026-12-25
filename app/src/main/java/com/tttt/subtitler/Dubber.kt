@@ -47,6 +47,7 @@ class Dubber(
 
     /** (v2220) المشغّل بيحطها: إعادة الترجمة والدبلجة مع بعض */
     var onFreshTr: (() -> Unit)? = null
+    var onSelfStop: (() -> Unit)? = null
 
     /** تبديل محرك الصوت: لو الدبلجة شغّالة بنسأل (إعادة من الأول | من مكاني)، وإلا بيتبدّل على طول */
     fun changeEngine(newId: String, then: () -> Unit) {
@@ -169,7 +170,7 @@ class Dubber(
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
-        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); genderVotes.clear(); nameDia.clear(); sepOk = false
+        minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); retries.clear(); fallbackAt = 0L; fallbacks = 0; genderVotes.clear(); nameDia.clear(); sepOk = false
         ModelReport.dub { LogStore.add(it) }
         loadIndex()
         segs = emptyList()
@@ -608,6 +609,20 @@ class Dubber(
      */
     private fun sec(ms: Long): String = String.format(java.util.Locale.US, "%.1fث", ms / 1000.0)
 
+    /** (v2242) الجملة اللي فشلت (قطع نت لحظي) بتتحاول تاني ٣ مرات بفاصل بيزيد: [عدد المحاولات، ميعاد الجاية] */
+    private val retries = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
+    private fun reviveFailed(list: List<DubSeg>, pos: Long) {
+        val now = System.currentTimeMillis()
+        for (s in list) {
+            if (s.status != DubSegStatus.FAILED || s.endMs < pos) continue
+            val r = retries.getOrPut(s.id) { longArrayOf(0L, now + 10_000L) }
+            if (r[0] >= 3L || now < r[1]) continue
+            r[0] = r[0] + 1L
+            r[1] = now + 20_000L * r[0]
+            s.status = DubSegStatus.PENDING
+        }
+    }
+
     private fun runPipeline(my: Int) {
         var streak = 0
         var saidDone = false
@@ -616,6 +631,7 @@ class Dubber(
         while (on && my == epoch) {
             try {
                 if (DubSet.tts() != wantId) { switchVoice(); saidDone = false; streak = 0 }
+                tryPrimary()
                 val all = buildSegments(try { subs() } catch (_: Throwable) { emptyList<Sub>() })
                 segs = all
                 // (v2209) دفعة ترجمة رجعت قبل اللي قبلها: تحديد المتكلمين يروح لها بدل ما يمشي بالترتيب
@@ -624,6 +640,8 @@ class Dubber(
                 failCount = all.count { it.status == DubSegStatus.FAILED }
                 val known = all.filter { it.id in resolved }
                 loadSpeakers(known)
+                reviveFailed(known, curPos)
+                failCount = all.count { it.status == DubSegStatus.FAILED }
                 // المحفوظ من مرة قبل كده بيرجع بعد ما صوت الشخصية يتحدد
                 for (s in known) if (s.status == DubSegStatus.PENDING && restore(s)) readyCount++
                 val pos = curPos
@@ -652,7 +670,7 @@ class Dubber(
                 val t1 = System.currentTimeMillis()
                 stageTashkeel(batch)
                 val t2 = System.currentTimeMillis()
-                if (!openTts()) return
+                if (!openTts()) { giveUp(my); return }
                 var made = 0
                 val t3 = System.currentTimeMillis()
                 for (s in batch) {
@@ -675,7 +693,7 @@ class Dubber(
                         fallbackAndroid("٣ جمل ورا بعض فشلت: " + (tts?.lastError ?: ""))
                         for (x in segs) if (x.status == DubSegStatus.FAILED) x.status = DubSegStatus.PENDING
                         streak = 0
-                        if (!openTts()) return
+                        if (!openTts()) { giveUp(my); return }
                         break
                     }
                 }
@@ -692,7 +710,19 @@ class Dubber(
     }
 
     /** تبديل المدبلج والدبلجة شغالة: كل الجمل تتولّد بالصوت الجديد (أو ترجع من المحفوظ بيه) */
+    @Volatile private var fallbackAt = 0L
+    @Volatile private var fallbacks = 0
+
+    /** (v2242) بعد دقيقتين على الصوت الاحتياطي نجرّب الأساسي تاني (٣ مرات بالكتير عشان ما نفضلش نلف) */
+    private fun tryPrimary() {
+        if (fallbackAt == 0L || fallbacks > 3 || System.currentTimeMillis() - fallbackAt < 120_000L) return
+        fallbackAt = 0L
+        LogStore.add("🎙 دبلجة: بجرّب أرجع للصوت الأساسي")
+        pickEngines()
+    }
+
     private fun switchVoice() {
+        fallbackAt = 0L; fallbacks = 0
         pickEngines()
         readyCount = 0; failCount = 0
         for (s in cache.values) {
@@ -704,6 +734,11 @@ class Dubber(
         }
         main.post { stopVoices(); spoken.clear() }
         LogStore.add("🎙 دبلجة: اتبدّل الصوت → " + (tts?.label ?: "-"))
+    }
+
+    /** (v2242) مفيش أي صوت شغال: نقفل الدبلجة بدل ما الزرار يفضل «وقّف» ومفيش حاجة بتحصل */
+    private fun giveUp(my: Int) {
+        main.post { if (on && my == epoch) { stop(); onSelfStop?.invoke() } }
     }
 
     private fun openTts(): Boolean {
@@ -725,6 +760,7 @@ class Dubber(
         // صوت جيميناي وقف؟ نجرّب صوت على الجهاز لو متنزّل قبل صوت الموبايل
         val next: DubTtsPlugin = if (old is GeminiTts && DubModels.ready()) TinyVocaTts() else AndroidTts(act)
         tts = next
+        fallbackAt = System.currentTimeMillis(); fallbacks++
         LogStore.add("🎙 دبلجة: ⚠ " + (old?.label ?: "") + " مااشتغلش (" + why.take(160) + ") — هكمّل بـ" + next.label)
         try { old?.close() } catch (_: Throwable) {}
         main.post { Notice.show(act, (old?.label ?: "الصوت") + " مااشتغلش — مكمّل بـ" + next.label, 4500L) }
