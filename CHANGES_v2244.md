@@ -12,3 +12,13 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber.markUsed · cleanOldSeparation.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2244.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2243-run687` (للرجوع: Actions ← Rollback)

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2244** — Joyboy v2244 — ملفات الفصل القديمة بتتمسح (فوق v2243)
+  - ملفات: Dubber.kt
 - **v2243** — Joyboy v2243 — نفس الشخص بنفس الصوت (فوق v2242)
   - ملفات: DubLive.kt, DubUi.kt, Dubber.kt
 - **v2242** — Joyboy v2242 — الدبلجة ما تلفّش وما تسكتش (فوق v2241)
@@ -19,8 +21,6 @@
   - ملفات: DubMorph.kt, DubSet.kt, DubUi.kt, Dubber.kt
 - **v2235** — Joyboy v2235 — طبقة الصوت زي الأصل، وتلبيس صوت الممثل (فوق v2234)
   - ملفات: DubDiar.kt, DubMorph.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
-- **v2234** — Joyboy v2234 — أصوات جديدة وميكس بين المحركات (فوق v2233)
-  - ملفات: DubPhonAr.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVoices.kt, Dubber.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

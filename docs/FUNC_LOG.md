@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2244
+- `Dubber.kt` — أضاف: cleanOldSeparation, markUsed | عدّل: start
+
 ## v2243
 - `DubLive.kt` — عدّل: run
 - `DubUi.kt` — عدّل: open
