@@ -3056,7 +3056,7 @@ open class PlayerActivity : Activity(), Host {
             dirty = true; curIdx = -2
             runOnUiThread {
                 trAsked = true; startTranslation(StartReq(req.source, false, req.door, null, true, req.pre, req.hy))
-                if (dubFreshPending) { dubFreshPending = false; if (dubber?.on != true && !isFinishing && !isDestroyed) dubToggle() }
+                if (dubFreshPending) { dubFreshPending = false; if (dubber?.on != true && !isFinishing && !isDestroyed) dubToggle(true) }
             }
         }.apply { isDaemon = true }.start()
     }
@@ -3331,7 +3331,7 @@ open class PlayerActivity : Activity(), Host {
     }
     private fun dubToggle(keepOld: Boolean = false) {
         // (v2239) دبلجة دقيقة وفيه ترجمة جاهزة قديمة: من غير إعادة مش هيبقى فيه فرق
-        if (!keepOld && dubber != null && dubber?.on != true && DubSet.accurate() && EngineRegistry.current().id == GemPlug.id &&
+        if (!keepOld && dubber != null && dubber?.on != true && DubSet.accurate() && EngineRegistry.current().accurateDub &&
             try { ::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone() } catch (_: Throwable) { false }) {
             android.app.AlertDialog.Builder(this).setTitle("دبلجة دقيقة")
                 .setMessage("الفيديو مترجم قبل كده. أترجمه من الأول بالدقة العالية؟ (القديمة بتتحفظ)")

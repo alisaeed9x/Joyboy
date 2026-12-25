@@ -122,6 +122,8 @@ interface EnginePlug {
     val toggles: List<EngineToggle> get() = emptyList()
     /** (v2238) خانات بتظهر في كارت الصوت حتى لو المحرك له اختيارات قراءة من الصورة */
     val audioToggles: List<EngineToggle> get() = emptyList()
+    /** (v2239) المحرك بيعرف يعمل «دبلجة دقيقة» (ترجمة بمراجعة) */
+    val accurateDub: Boolean get() = false
     /** (v1518) إعدادات نصية معلنة من المحرك */
     val textSettings: List<EngineText> get() = emptyList()
     fun toggleOn(key: String): Boolean = false

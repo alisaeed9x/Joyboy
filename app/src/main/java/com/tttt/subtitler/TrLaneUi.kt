@@ -237,7 +237,7 @@ class TrLaneUi(private val host: TrLaneHost) {
                     // (v2239) نوع الدبلجة
                     for ((acc, name, hint) in listOf(Triple(false, "⚡ دبلجة سريعة", "ترجمة جيميناي العادية"), Triple(true, "🎯 دبلجة دقيقة", "جيميناي بمراجعة · أبطأ بكتير وبتستهلك حصة أكتر")))
                         rows.add(TrRow((if (DubSet.accurate() == acc) "✓ " else "") + name, hint, onClick = { DubSet.setAccurate(acc); again() }))
-                    if (DubSet.accurate() && EngineRegistry.current().id != GemPlug.id) rows.add(TrRow("⚠ الدقيقة بتشتغل مع جيميناي بس", "غيّر محرك التفريغ لجيميناي"))
+                    if (DubSet.accurate() && !EngineRegistry.current().accurateDub) rows.add(TrRow("⚠ الدقيقة بتشتغل مع جيميناي بس", "غيّر محرك التفريغ لجيميناي"))
                     rows.add(TrRow("إظهار الجمل المكتوبة", "اقفلها لو عايز تسمع بس", toggle = host.dubSubs(), onClick = { host.dubSubsToggle(); again() }))
                     rows.add(TrRow("⚙ أدوات الدبلجة", "التشكيل · الشخصيات · المزامنة", onClick = { closeSheet(); h.post { host.dubSettings() } }))
                     rows.add(TrRow("⚙ مفاتيح ولهجة الترجمة", host.laneEngine(A)?.nameAr ?: "", onClick = { host.laneOpen = A; again() }))
