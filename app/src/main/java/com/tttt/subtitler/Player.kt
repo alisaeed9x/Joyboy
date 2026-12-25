@@ -9107,6 +9107,7 @@ open class PlayerActivity : Activity(), Host {
 
     // ===== فشل لينك التحميل: تحديثه في الخلفية من صفحة الفيديو المحفوظة =====
     private var refTried = 0   // (v847) محاولات تبديل الـReferer لما السيرفر يرفض (مواقع زي ماي سيما)
+    @Volatile private var ytRecovering = false   // (v2232)
     private var ytErrRetried = false   // (v468) محاولة يوتيوب الصامتة مرة واحدة لكل فتح
 
     // (v767) فيديو جاي من الموبايل (CastServer): لو الاتصال بالموبايل وقع (شاشته اتقفلت / الواي فاي نام) المشغّل كان بيدخل في خطأ ويقف نهائي.
@@ -9218,16 +9219,19 @@ open class PlayerActivity : Activity(), Host {
     /** (v468) خطأ تشغيل يوتيوب أثناء المشاهدة: بنجيب ستريم فريش بصمت (fresh=true) وبنكمّل من نفس المكان؛ true = اتعاملنا ولسه بنحاول، false = مش يوتيوب/اتجربت خلاص فيقع للمسار اليدوي */
     private fun ytSilentRetryOnce(): Boolean {
         val yid = intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: return false
+        if (ytRecovering) return true   // (v2232) لسه بندوّر على مصدر: أي خطأ من المشغّل القديم يتجاهل
         if (ytErrRetried || isFinishing || isDestroyed) return false
         ytErrRetried = true
-        val pos = try { player.currentPosition } catch (_: Throwable) { cur }
+        ytRecovering = true
+        val pos = (try { player.currentPosition } catch (_: Throwable) { 0L }).takeIf { it > 0L } ?: cur
         log("🔁 (v468) خطأ يوتيوب — محاولة صامتة واحدة بستريم فريش من ${fmtMs(pos)}…")
         say("⏳ يوتيوب رفض اللينك — بجرّب مصدر تاني…")
         Thread {
             // (v2230) نجرّب عملاء تانيين؛ ولو كلهم اترفضوا، محاولة عادية أخيرة
             val got = try { MtYt.recover(yid, Cfg.int("yt_maxh", 0)) ?: MtYt.video(yid, Cfg.int("yt_maxh", 0), true) } catch (_: Throwable) { null }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                ytRecovering = false
+                if (isFinishing || isDestroyed || intent.getStringExtra("ytid") != yid) return@runOnUiThread
                 if (got == null) { say("خطأ في تشغيل الفيديو — التفاصيل في 📜 اللوجز"); offerLinkRefresh(); return@runOnUiThread }
                 url = got.url; aurl = got.audio?.takeIf { it.isNotEmpty() }
                 hdr["User-Agent"] = got.ua; hdr["Referer"] = "https://www.youtube.com/"
@@ -9951,6 +9955,7 @@ open class PlayerActivity : Activity(), Host {
         try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {}
         resumePending = false; engineStarted = false; autoRotDone = false; userRot = false
         try { ytWatch?.open(v, null) } catch (_: Throwable) {}
+        ytErrRetried = false; ytRecovering = false   // (v2232) فيديو جديد = فرصة جديدة
         pendingYt = true
         startYtPend()
     }
