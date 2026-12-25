@@ -120,6 +120,8 @@ interface EnginePlug {
     val tvOk: Boolean get() = TrPure.tvAllowed(caps.onDevice)
     /** (v1518) إعدادات ☑/☐ المعلنة من المحرك (بتترسم جنب «تفريغ بس» في شيت الترجمة) */
     val toggles: List<EngineToggle> get() = emptyList()
+    /** (v2238) خانات بتظهر في كارت الصوت حتى لو المحرك له اختيارات قراءة من الصورة */
+    val audioToggles: List<EngineToggle> get() = emptyList()
     /** (v1518) إعدادات نصية معلنة من المحرك */
     val textSettings: List<EngineText> get() = emptyList()
     fun toggleOn(key: String): Boolean = false

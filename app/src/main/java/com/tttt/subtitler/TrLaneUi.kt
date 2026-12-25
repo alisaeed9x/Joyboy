@@ -191,6 +191,7 @@ class TrLaneUi(private val host: TrLaneHost) {
                 rows.addAll(modelRows(plug)); rows.addAll(speedRow(plug)); rows.addAll(dialectRow(plug)); rows.addAll(choiceRows(plug)); rows.addAll(offboardRow(plug))
                 val tx = TrProfile.uiMode() == TrProfile.TX
                 rows.add(TrRow("تفريغ بس", "", toggle = tx, onClick = { val pm = TrProfile.uiMode(); val pd = host.curEngDia(); TrProfile.setMode(if (tx) TrProfile.MSA else TrProfile.TX); host.engSync(); host.updateTr(); host.trLiveApply("mode", pm, pd); paintSave(); again() }))
+                rows.addAll(plug.audioToggles.map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); LogStore.add("🔀 «" + tg.title + "» بقت " + (if (plug.toggleOn(tg.key)) "☑" else "☐")); again() }) })
                 rows.addAll(toggleRows(plug)); rows.addAll(textRows(plug))
                 val tl = try { ToolBox.status(plug.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
                 val songOn = Cfg.str("songskip", "0") == "1"

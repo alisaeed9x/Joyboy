@@ -924,7 +924,7 @@ class Engine(
             if (headless) try { src() } catch (e: Exception) { host.log("⚠ معرفتش أفتح الفيديو: " + (e.message ?: e.toString()).take(120)) }
             while (running) {
                 val d = currentDur()
-                val cap = if (DubCast.active()) 1 else capNow(pool.capacity(ppk))   // (v2222) الدبلجة: باتش ورا باتش عشان أرقام المتكلمين تتورّث // (v227: 429 يقلّلها لـ 2) (v210) بيتغيّر لو الوضع اتبدّل أثناء الشغل (3/4 = مفاتيح الترانسكريبشن بس)
+                val cap = if (DubCast.active()) 1 else if (GemPlug.precise()) minOf(capNow(pool.capacity(ppk)), maxOf(1, pool.usableCount() / 3)) else capNow(pool.capacity(ppk))   // (v2222) الدبلجة: باتش ورا باتش عشان أرقام المتكلمين تتورّث // (v227: 429 يقلّلها لـ 2) (v210) بيتغيّر لو الوضع اتبدّل أثناء الشغل (3/4 = مفاتيح الترانسكريبشن بس)
                 translateTick(userPaused || paused)            // (v210) الباتشات المنسوخة بتتجمّع وتتترجم حتى وقت الإيقاف المؤقت
                 if (headless && d <= 0 && (failed[0] ?: 0) >= MAX_FAILS) { fatal = "معرفتش أفتح الفيديو أو أقرأ مدته"; host.log("⛔ " + fatal); host.status("⛔ " + fatal); running = false; break }
                 if (headless && !anyApplied && failedCount() >= 5) { fatal = "المقاطع بتفشل ورا بعض — راجع المفاتيح والنت"; host.log("⛔ " + fatal); host.status("⛔ " + fatal); running = false; break }
@@ -1212,6 +1212,7 @@ class Engine(
         val ms = recentMs.toList().sorted()
         val med = if (ms.isEmpty()) 0L else ms[ms.size / 2]
         val limit = if (fastLatched) (if (med > 0) med * 17 / 10 else 25_000L).coerceIn(12_000L, 90_000L) else (if (med > 0) med * 22 / 10 else 40_000L).coerceIn(25_000L, 120_000L)   // (v1151) السريع: الباتش المتأخر بيتنسخ على مفتاح تاني أبكر (~1.7× المعتاد، أدنى 12ث بدل 25ث)
+        if (GemPlug.precise()) return   // (v2238) الدقيقة بطيئة بطبيعتها — من غير نسخة احتياطية تسبقها
         val i = inflight.filter { it < maxApplied && it !in hedged && preps.containsKey(it) && (startedAt[it]?.let { s -> now - s > limit } ?: false) }.minOrNull() ?: return
         val p = preps[i] ?: return
         if (!hedged.add(i)) return
@@ -1407,12 +1408,13 @@ class Engine(
         var fbModel: String? = null   // (v1237) موديل احتياطي بعد خطأين ضغط ورا بعض
         var srv = 0   // (v459) مفيش موديل بديل: أخطاء السيرفر بتتعاد على نفس الموديل الواحد (كان في v227 بيبدّل لموديل تاني)
         val fastStep = fastLatched && !hedge && !backupFirst && i == rampChunk && rampStep < 2
-        val spd = if (fastStep && FAST_SPEED > 1.0 && w.durSec >= 4.0 && !easternSrc() && !SongHint.on()) FAST_SPEED else 1.0   // (v1171) أغنية: من غير تسريع صوت   // (v1147) من غير تسريع صوت للغات الشرقية   // (v1067) تسريع الصوت
-        val canSplit = !DubCast.active() && fastStep && !GemPlug.overload.busy() && rampStep == 0 && w.durSec >= 16.0 && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
+        val precise = !transOnly && !hedge && !backupFirst && GemPlug.precise() && pool.usableCount() >= 2   // (v2238)
+        val spd = if (!precise && fastStep && FAST_SPEED > 1.0 && w.durSec >= 4.0 && !easternSrc() && !SongHint.on()) FAST_SPEED else 1.0   // (v1171) أغنية: من غير تسريع صوت   // (v1147) من غير تسريع صوت للغات الشرقية   // (v1067) تسريع الصوت
+        val canSplit = !precise && !DubCast.active() && fastStep && !GemPlug.overload.busy() && rampStep == 0 && w.durSec >= 16.0 && pool.usableCount() >= 2 && blk("race")   // (v1067) طلبين بالتوازي   // (v1097) T2
         val sendBytes = if (spd > 1.0) { try { AudioTools.speedUp(w.bytes, spd) } catch (_: Throwable) { w.bytes } } else w.bytes
         val spdEff = if (sendBytes === w.bytes) 1.0 else spd
-        tuning.deepListen = easternSrc() || !fastLatched   // (v2210) · (v2222) تفكير للدقة في غير الوضع السريع
-        val tx = transOnly || (!DubCast.active() && (txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
+        tuning.deepListen = precise || easternSrc() || !fastLatched   // (v2210) · (v2222) تفكير للدقة في غير الوضع السريع
+        val tx = transOnly || (!precise && !DubCast.active() && (txThenTr() || (activeMode >= KeyMode.SPLIT_A && i !in fullChunks && !fastLatched && !(rampOn && i == rampChunk))))   // (v1141) خطوات التصاعد: تفريغ+ترجمة في طلب واحد // (v210) ترانسكريبشن بس، والترجمة بعدين مجمّعة على مفاتيح الترجمة · (v1411) «تفريغ بس» يفرض طلب تفريغ خالص حتى في الوضع السريع (كان جيميناي يترجم والترجمة تترمي)
         while (running && tries++ < maxTries) {
             if (claimed.contains(i)) return   // نسخة تانية من الباتش ده خلصت وطُبّقت قبلنا
             if (!hedge) { keyOf[i] = key }
@@ -1431,7 +1433,8 @@ class Engine(
                         val gem = {
                             gemCalled = true
                             val tmp = if (tx && empties == 0 && bad == 0 && trunc == 0) 0.0 else 0.1
-                            if (fastLatched && !hedge && !tx && !badStream) {   // (v1065) ⚡ الجمل بتظهر أول ما تتقفل في الـ stream
+                            if (precise) GemPrecise.run(pool, mdl, key, i, prompt, w.bytes, Api.outTokens(w.durSec), tuning, castReq?.parts, rr.getAndIncrement())
+                            else if (fastLatched && !hedge && !tx && !badStream) {   // (v1065) ⚡ الجمل بتظهر أول ما تتقفل في الـ stream
                                 var done: Api.Result? = null
                                 if (canSplit) {
                                     try {

@@ -146,8 +146,13 @@ object GemPlug : EnginePlug {
     override fun setVisualScope(i: Int) { Cfg.put("e.gemini.vscope", i.coerceIn(0, 2).toString()) }
     /** (v1561) خانة الهاردسب القديمة (عقد v1530 واختباراته) بقت وش تاني لنفس الاختيار: مفعّلة = أي اختيار غير «عادية». مستخبية من الواجهة — الاختيارات التلاتة هي الظاهرة */
     override val toggles = listOf(EngineToggle("hardsub", "📝 ترجمة الهاردسب كمان", "نفس اختيارات القراءة من الصورة"))
-    override fun toggleOn(key: String): Boolean = if (key == "hardsub") visualScope() != 0 else false
-    override fun setToggle(key: String, on: Boolean) { if (key == "hardsub") setVisualScope(if (on) 1 else 0) }
+    override val audioToggles = listOf(EngineToggle("precise", "🎯 ترجمة دقيقة لأقصى حد", "أبطأ بكتير: مفتاحين بيترجموا وتالت بيسمع ويراجع · ٣ طلبات لكل مقطع"))
+    fun precise(): Boolean = Cfg.str("e.gemini.precise", "0") == "1"
+    override fun toggleOn(key: String): Boolean = when (key) { "hardsub" -> visualScope() != 0; "precise" -> precise(); else -> false }
+    override fun setToggle(key: String, on: Boolean) {
+        if (key == "hardsub") setVisualScope(if (on) 1 else 0)
+        if (key == "precise") Cfg.put("e.gemini.precise", if (on) "1" else "0")
+    }
     override fun textVisible(key: String): Boolean = if (key == "hlang") try { SourceMode.startPlan().visual } catch (_: Throwable) { true } else true
     /** (v1560) لغة الهاردسب (زي الـHTML): فاضية = كشف تلقائي من أول سطر محروق ظاهر؛ محددة = بيقرا السطور بنفس اللغة دي بس */
     override val textSettings = listOf(

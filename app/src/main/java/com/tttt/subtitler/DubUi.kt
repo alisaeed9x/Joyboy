@@ -19,7 +19,8 @@ object DubUi {
     /** (v2220) قفل شاشة إعدادات الدبلجة من برّه */
     fun close() { try { dialog?.dismiss() } catch (_: Throwable) {} }
 
-    fun open(act: Activity, dub: Dubber) {
+    fun open(act: Activity, dub: Dubber, keep: android.app.Dialog? = null) {
+        val keepY = if (keep != null) scrollRef?.scrollY ?: 0 else 0
         val d = act.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         // (v2176) خمس صفحات بتبويبات بدل شاشة طويلة واحدة
@@ -52,7 +53,8 @@ object DubUi {
                 textSize = 14f
                 setTextColor(cText)
                 setPadding(dp(14), dp(11), dp(14), dp(11))
-                background = card()
+                // (v2238) المختار متظلّل
+                background = if (main.startsWith("◉ ") || main.startsWith("● ")) card().apply { setColor((cAccent and 0x00FFFFFF) or 0x33000000); setStroke(dp(2), cAccent) } else card()
                 if (tap != null) {
                     setOnClickListener { tap() }
                     isClickable = true
@@ -83,10 +85,8 @@ object DubUi {
             })
         }
 
-        fun rebuild() {
-            try { dialog?.dismiss() } catch (_: Throwable) {}
-            open(act, dub)
-        }
+        // (v2238) نفس النافذة بتتحدّث مكانها (من غير قفل وفتح) وبنفس مكان التمرير
+        fun rebuild() { open(act, dub, dialog?.takeIf { it.isShowing }) }
 
         box = pages[0]
         title("🎙 الدبلجة")
@@ -372,6 +372,12 @@ object DubUi {
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         showTab(tabSel.coerceIn(0, tabNames.size - 1))
+        scrollRef = scroll
+        if (keep != null) {
+            keep.setContentView(root)
+            scroll.post { scroll.scrollTo(0, keepY) }
+            return
+        }
         val dlg = android.app.Dialog(act)
         try { Glass.unify(dlg) } catch (_: Throwable) {}
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -388,6 +394,7 @@ object DubUi {
     }
 
     private var tabSel = 0
+    private var scrollRef: android.widget.ScrollView? = null
     @Volatile private var dialog: android.app.Dialog? = null
     /** (v2177) بيتظبط من المشغّل قبل الفتح عشان الشيت يمشي مع وضع الفاتح/الغامق */
     @JvmField var light = false

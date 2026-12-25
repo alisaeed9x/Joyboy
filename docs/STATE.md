@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2238** — Joyboy v2238 — ترجمة دقيقة لأقصى حد، وصفحة الدبلجة ثابتة (فوق v2237)
+  - ملفات: DubUi.kt, EngGemEngine.kt, EngGemPlug.kt, EngineApi.kt, GemPrecise.kt, TrLaneUi.kt
 - **v2237** — Joyboy v2237 — جملة النفي ما تتقسمش، ونوع المتكلم بيتصلّح (فوق v2236)
   - ملفات: Core.kt, DubCast.kt, Dubber.kt, EngGemApi.kt
 - **v2236** — Joyboy v2236 — تلبيس صوت الممثل «أدق» و«أسرع»، وشغال من نفسه (فوق v2235)
@@ -19,8 +21,6 @@
   - ملفات: MtYt.kt, Player.kt
 - **v2229** — Joyboy v2229 — MP3 بعد قفل التطبيق، وصوت من التلفزيون (فوق v2228)
   - ملفات: JoyDl.kt, Player.kt, PlayerPad.kt, TvDl.kt
-- **v2228** — Joyboy v2228 — صوت MP3، وتاريخ ومشاهدات الكروت (فوق v2227)
-  - ملفات: Downloader.kt, JoyDl.kt, Main.kt, Mp3.kt, Player.kt, YtAgeLazy.kt, YtChannel.kt, YtModels.kt, YtProUi.kt, YtWatch.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

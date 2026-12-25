@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2238
+- `DubUi.kt` — عدّل: open, rebuild, row
+- `EngGemEngine.kt` — عدّل: hedgeTick, run, send
+- `EngGemPlug.kt` — أضاف: precise | عدّل: setToggle, toggleOn
+- `EngineApi.kt` — تعديل بره الدوال
+- `GemPrecise.kt` — أضاف: call, run, valid
+- `TrLaneUi.kt` — عدّل: show
+
 ## v2237
 - `Core.kt` — أضاف: bare, glueNegation | عدّل: merge
 - `DubCast.kt` — عدّل: learn, open
