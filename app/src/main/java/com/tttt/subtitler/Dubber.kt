@@ -486,7 +486,7 @@ class Dubber(
     private fun inheritVoice(g: String): Int? {
         val k = when (g) { "f" -> "main·ست"; "m" -> "main·راجل"; else -> return null }
         val v = speakers[k]?.voiceIndex ?: return null
-        return if (v in 0..7 && inherited.add(k)) v else null
+        return if (v >= 0 && (!DubVoices.isPool(wantId) || v in DubVoices.pool(wantId)) && inherited.add(k)) v else null
     }
 
     /** (v2176) وسوم جيميناي (A/B/S1…) بتتغيّر من باتش للتاني: نفس الوسم ممكن يبقى راجل في باتش وست في اللي بعده.
@@ -503,12 +503,23 @@ class Dubber(
     private fun loadSpeakers(list: List<DubSeg>) {
         synchronized(lock) {
             val used = HashSet<Int>()
-            for (sp in speakers.values) if (sp.voiceIndex in 0..7) used.add(sp.voiceIndex)
+            for (sp in speakers.values) if (sp.voiceIndex >= 0) used.add(sp.voiceIndex)
+            val pooled = DubVoices.isPool(wantId)
+            val pool = if (pooled) DubVoices.pool(wantId) else emptyList<Int>()
             for (s in list) {
                 val id = s.speakerId ?: "main"
                 val prev = speakers[id]
                 val g = genderOf(id)
-                if (prev != null && prev.voiceIndex in 0..7) {
+                var female = g == "f"
+                // (v2234) صوت مش في تركيبة المحرك الحالي (ومش متختار بالإيد) بيتبدّل بصوت من نفس النوع
+                val stale = prev != null && pooled && prev.genderHint != "manual" && pool.isNotEmpty() && prev.voiceIndex >= 0 && prev.voiceIndex !in pool
+                if (stale && prev != null) {
+                    if (g.isEmpty()) female = prev.voiceIndex % 2 == 0
+                    for (x in list) if (x.speakerId == id && x.status == DubSegStatus.READY) {
+                        x.generatedAudioId = null; x.audioDurMs = 0L; x.status = DubSegStatus.PENDING; spoken.remove(x.id)
+                    }
+                }
+                if (!stale && prev != null && prev.voiceIndex >= 0) {
                     // (v2210) الصوت اتحدد قبل ما النوع يبان (أو طلع غلط): يتصلّح، إلا لو المستخدم اختاره بإيده
                     if (g.isEmpty() || !id.startsWith("dia") || prev.genderHint == "manual" || (prev.voiceIndex % 2 == 0) == (g == "f")) continue
                     val v = genderVotes[id]
@@ -520,16 +531,16 @@ class Dubber(
                     LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من ٨ — الأصوات هتتكرر")
                     main.post { Notice.show(act, "الشخصيات أكتر من ٨ أصوات — فيه أصوات هتتكرر (تقدر تعدّلها من إعدادات الدبلجة)", 4500L) }
                 }
-                val pick = (if (id.startsWith("dia")) inheritVoice(g) else null) ?: assignVoice(used, g == "f")
+                val pick = (if (id.startsWith("dia")) inheritVoice(g) else null) ?: assignVoice(used, female)
                 speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = g.ifBlank { null }, rate = 1f)
-                LogStore.add("🎙 دبلجة: شخصية «" + id + "» ← صوت " + pick + " (" + (DubArabic.VOICES.getOrNull(pick)?.second ?: "?") + ")")
+                LogStore.add("🎙 دبلجة: شخصية «" + id + "» ← صوت " + pick + " (" + DubSet.voiceName(pick) + ")")
             }
         }
     }
 
     /** إسناد ثابت: أنثى تاخد الأصوات الزوجية وذكر ياخد الفردية لحد ما تخلص، بعدها أول صوت فاضي، وبعدها توزيع دوري */
     private fun assignVoice(used: MutableSet<Int>, female: Boolean): Int {
-        val order = if (female) listOf(0, 2, 4, 6) else listOf(1, 3, 5, 7)
+        val order = if (DubVoices.isPool(wantId)) DubVoices.order(wantId, female) else if (female) listOf(0, 2, 4, 6) else listOf(1, 3, 5, 7)
         for (v in order) if (!used.contains(v)) { used.add(v); return v }
         // (v2209) الأصوات خلصت: نكرر صوت من نفس النوع — الأنثى ماتاخدش صوت ذكر أبدًا
         return order[used.size % order.size]
@@ -549,7 +560,7 @@ class Dubber(
         val want: DubTtsPlugin = if (DubSet.offline() && GeminiTts.isGemini(DubSet.tts())) {
             LogStore.add("🎙 دبلجة: صوت جيميناي محتاج نت — بستخدم صوت على الجهاز")
             if (DubModels.ready()) TinyVocaTts() else AndroidTts(act)
-        } else if (DubSet.tts() == KemeToneTts.ID) KemeToneTts() else if (DubSet.tts() == KemeMixTts.ID) KemeMixTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
+        } else if (DubVoices.isPool(DubSet.tts())) DubPoolTts(DubSet.tts()) else if (DubSet.tts() == KemeToneTts.ID) KemeToneTts() else if (DubSet.tts() == KemeMixTts.ID) KemeMixTts() else if (DubSet.tts() == DubSet.TTS_ANDROID) AndroidTts(act) else if (GeminiTts.isGemini(DubSet.tts())) GeminiTts(DubSet.tts()) else TinyVocaTts(DubSet.tts())
         val cur = tts
         if (cur != null && cur.id == want.id) return
         if (cur != null) Thread { try { cur.close() } catch (_: Throwable) {} }.start()
@@ -743,6 +754,7 @@ class Dubber(
         // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. FastPitch بيعلّى/يوطّوا مع الإحساس وقت التشغيل
         s.playPitch = when (engine) {
             is KemeToneTts -> 1f + md[1]
+            is DubPoolTts -> if (sp.voiceIndex in 0..7) 1f else 1f + md[1]
             is KemeMixTts -> if (sp.voiceIndex % 2 == 0) 1f + md[1] else 1f   // (v2219) الراجل (Tiny-Voca) طبقته من الموديل نفسه
             else -> 1f
         }
@@ -1022,7 +1034,7 @@ class Dubber(
         var n = 2
         while (speakers.containsKey(id)) { id = base + n; n++ }
         val used = HashSet<Int>()
-        for ((_, sp) in speakers) if (sp.voiceIndex in 0..7) used.add(sp.voiceIndex)
+        for ((_, sp) in speakers) if (sp.voiceIndex >= 0) used.add(sp.voiceIndex)
         val pick = assignVoice(used, false)
         speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = "manual", rate = 1f)
         val moved = ArrayList<DubSeg>()
@@ -1134,7 +1146,7 @@ class Dubber(
 
     fun setVoice(speakerId: String, voiceIndex: Int) {
         val sp = synchronized(lock) { speakers[speakerId] } ?: return
-        sp.voiceIndex = voiceIndex.coerceIn(0, 7)
+        sp.voiceIndex = voiceIndex.coerceIn(0, 15)
         sp.voiceId = DubArabic.VOICES.getOrNull(sp.voiceIndex)?.first
         sp.genderHint = "manual"
         saveSpeakersNow()

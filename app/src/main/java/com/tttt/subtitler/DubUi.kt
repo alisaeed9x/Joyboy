@@ -101,11 +101,12 @@ object DubUi {
         box = pages[1]
         title("المدبلج (اختار بدوسة — بيتبدّل حتى والدبلجة شغالة)")
         val selected = DubSet.tts()
-        val engines = listOf(KemeMixTts.ID) + DubModels.VARIANTS.map { it.id } +
+        val engines = listOf(DubVoices.MIX, DubVoices.PIPER, DubVoices.NJ, KemeMixTts.ID) + DubModels.VARIANTS.map { it.id } +
             listOf(GeminiTts.LITE, DubSet.TTS_ANDROID)
         fun isReady(id: String): Boolean = try {
             when {
                 id == DubSet.TTS_ANDROID || GeminiTts.isGemini(id) -> true
+                DubVoices.isPool(id) -> DubVoices.need(id).all { ModelDl.isReady(it) }
                 id == KemeToneTts.ID -> KemeModel.ready()
                 id == KemeMixTts.ID -> KemeModel.ready() && DubModels.ready()
                 else -> DubModels.ready(id)
@@ -119,6 +120,7 @@ object DubUi {
         if (!isReady(selected)) row("⬇ نزّل " + DubSet.ttsName(selected), "لحد ما ينزل الدبلجة بصوت الموبايل", tap = {
             try {
                 val need = when (selected) {
+                    DubVoices.MIX, DubVoices.PIPER, DubVoices.NJ -> DubVoices.need(selected)
                     KemeToneTts.ID -> listOf(DubModels.LIBS_ID, KemeModel.ID)
                     KemeMixTts.ID -> listOf(DubModels.LIBS_ID, KemeModel.ID, DubModels.MODEL_ID)
                     else -> listOf(DubModels.LIBS_ID, DubModels.variant(selected).entryId)
@@ -127,6 +129,21 @@ object DubUi {
                 if (!KitModelAsk.ask(act, DubSet.ttsName(selected), need)) KitModelAsk.after = null
             } catch (e: Throwable) { LogStore.err("DubUi:model", e) }
         })
+        if (selected == DubVoices.MIX) {
+            title("أصوات الميكس (دوس تضيف أو تشيل)")
+            val chosen = DubSet.mixPool()
+            for (vi in DubVoices.ALL) {
+                val got = DubVoices.ready(vi)
+                val on = got && (chosen.isEmpty() || vi in chosen)
+                row((if (on) "☑ " else "☐ ") + DubVoices.name(vi), if (got) "" else "⬇ دوس للتنزيل", tap = {
+                    if (got) { DubSet.toggleMix(vi); rebuild() }
+                    else try {
+                        KitModelAsk.after = { act.runOnUiThread { rebuild() } }
+                        if (!KitModelAsk.ask(act, DubVoices.name(vi), DubVoices.needOf(vi).filter { !ModelDl.isReady(it) })) KitModelAsk.after = null
+                    } catch (e: Throwable) { LogStore.err("DubUi:mix", e) }
+                })
+            }
+        }
         row("جرّب الصوت", "بيولّد جملة واحدة بالصوت المخصص لأول شخصية", tap = {
             val first = dub.speakerList().firstOrNull()
             if (first == null) Notice.show(act, "شغّل الدبلجة الأول عشان الشخصيات تتعرف", 2500L)
@@ -276,9 +293,10 @@ object DubUi {
         for (sp in sps) {
             val vn = DubSet.voiceName(sp.voiceIndex)
             val rv = row("«" + sp.id + "» ← " + vn, "الصوت ثابت لكل جمل الشخصية — اضغط تغيير · ضغطة مطوّلة: دمج أو فصل", tap = {
-                val items = Array(8) { DubSet.voiceName(it) }
+                val opts = if (DubVoices.isPool(DubSet.tts())) DubVoices.pool(DubSet.tts()) else (0..7).toList()
+                val items = Array(opts.size) { DubSet.voiceName(opts[it]) }
                 AlertDialog.Builder(act).setTitle("صوت «" + sp.id + "»")
-                    .setItems(items) { _, i -> dub.setVoice(sp.id, i); rebuild() }
+                    .setItems(items) { _, i -> dub.setVoice(sp.id, opts[i]); rebuild() }
                     .setPositiveButton("▶ اسمعه") { _, _ -> if (!dub.preview(sp.id)) Notice.show(act, "لسه مفيش جملة جاهزة للشخصية دي", 2500L) }
                     .setNegativeButton("إلغاء", null).show()
             })

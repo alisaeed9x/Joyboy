@@ -477,3 +477,4 @@ com/tttt/subtitler/DubOffline.kt
 com/tttt/subtitler/ModelReport.kt
 com/tttt/subtitler/DubCast.kt
 com/tttt/subtitler/DubPhonAr.kt
+com/tttt/subtitler/DubVoices.kt

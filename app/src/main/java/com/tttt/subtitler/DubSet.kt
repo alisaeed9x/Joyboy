@@ -95,24 +95,34 @@ object DubSet {
             else -> it
         }
     }
-    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == KemeMixTts.ID || GeminiTts.isGemini(v) || v == TTS_TINY) v else TTS_TINY) }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == KemeMixTts.ID || DubVoices.isPool(v) || GeminiTts.isGemini(v) || v == TTS_TINY) v else TTS_TINY) }
 
     fun ttsName(id: String): String = when {
         id == TTS_ANDROID -> "صوت الموبايل"
         GeminiTts.isGemini(id) -> GeminiTts.nameOf(id)
         id == KemeToneTts.ID -> KemeToneTts.NAME
         id == KemeMixTts.ID -> KemeMixTts.NAME
+        DubVoices.isPool(id) -> DubVoices.engineName(id)
         else -> DubModels.variant(id).name
     }
 
     /** اسم صوت الشخصية رقم vi حسب المحرك المختار */
     fun voiceName(vi: Int): String {
-        if (vi !in 0..7) return "?"
+        if (vi < 0) return "?"
+        if (DubVoices.isPool(tts())) return DubVoices.name(vi)
+        val v = vi % 8
         return when (tts()) {
             KemeToneTts.ID -> "ست مصرية (نفس الصوت)"
-            KemeMixTts.ID -> if (vi % 2 == 0) "ست مصرية (KemeTone)" else DubArabic.VOICES[vi].let { it.first + " — " + it.second }
-            else -> DubArabic.VOICES[vi].let { it.first + " — " + it.second }
+            KemeMixTts.ID -> if (v % 2 == 0) "ست مصرية (KemeTone)" else DubArabic.VOICES[v].let { it.first + " — " + it.second }
+            else -> DubArabic.VOICES[v].let { it.first + " — " + it.second }
         }
+    }
+
+    /** (v2234) الأصوات المختارة للميكس (فاضي = كل المتنزّل) */
+    fun mixPool(): Set<Int> = Cfg.str("dub_pool", "").split(',').mapNotNull { it.toIntOrNull() }.toSet()
+    fun toggleMix(vi: Int) {
+        val cur = mixPool().ifEmpty { DubVoices.pool(DubVoices.MIX).toSet() }
+        Cfg.put("dub_pool", (if (vi in cur) cur - vi else cur + vi).sorted().joinToString(","))
     }
 
     /** آخر تبويب في شيت المشغّل: ترجمة ولا دبلجة */
