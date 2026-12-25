@@ -374,7 +374,9 @@ object GemAccuracy {
         "- 🔴 Cut only where a clause or a full sentence ends. A comma or a tiny breath alone is NOT a reason to cut.\n" +
         "- 🔴 NEVER end a subtitle with a preposition, an article, a conjunction or a particle (Arabic examples: في، من، على، إلى، عن، مع، و، أن، الـ; English: in, of, to, the, and). The word it belongs to must be in the SAME subtitle.\n" +
         "- 🔴 Never separate a noun from its adjective, the two halves of an idafa, a verb from its short object, or a name from its title.\n" +
-        "- A complete sentence may be up to about 18 words; a longer one is cut only between two complete clauses.\n"
+        "- A complete sentence may be up to about 18 words; a longer one is cut only between two complete clauses.\n" +
+        "- 🔴🔴 A negation and everything it negates stay in ONE subtitle: never cut after or inside «ليس لدينا مشكلة», «we don't have a problem», «لا أريد أن أذهب». A cut there reverses the meaning.\n" +
+        "- 🔴 Every spoken word appears in exactly one subtitle: never repeat the end of one subtitle at the start of the next.\n"
     private const val MEANING = "\n═══ HEAR, UNDERSTAND, THEN TRANSLATE ═══\n" +
         "- 🔴 First listen to the WHOLE audio and work out the topic, who talks to whom and what each sentence means in this scene. Only then write the translations.\n" +
         "- 🔴 Use the grammar and the surrounding sentences to decide between similar-sounding words. An \"original\" that makes no sense is almost always misheard: listen again.\n" +
