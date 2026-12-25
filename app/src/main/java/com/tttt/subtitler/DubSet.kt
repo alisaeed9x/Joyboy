@@ -121,8 +121,17 @@ object DubSet {
     /** (v2235) طبقة الصوت تمشي مع المتكلم الأصلي · تلبيس صوت الأصل */
     fun pitchMatch(): Boolean = Cfg.str("dub_pm", "1") == "1"
     fun setPitchMatch(on: Boolean) { Cfg.put("dub_pm", if (on) "1" else "0") }
-    fun morph(): Boolean = Cfg.str("dub_morph", "0") == "1"
-    fun setMorph(on: Boolean) { Cfg.put("dub_morph", if (on) "1" else "0") }
+    const val MORPH_ACC = "acc"
+    const val MORPH_FAST = "fast"
+    const val MORPH_OFF = "off"
+    fun morphMode(): String = Cfg.str("dub_mm", MORPH_ACC).let { if (it == MORPH_FAST || it == MORPH_OFF) it else MORPH_ACC }
+    fun setMorphMode(v: String) { Cfg.put("dub_mm", v) }
+    /** علامة اسم الملف للتلبيس اللي هيشتغل فعلاً: «أدق» لحد ما موديله ينزل بيشتغل «أسرع» */
+    fun morphTag(): String = when {
+        morphMode() == MORPH_OFF -> ""
+        morphMode() == MORPH_ACC && DubMorph.ready() -> "-mo"
+        else -> "-mf"
+    }
     /** طبقة كل صوت زي ما اتقاست على الجهاز */
     fun voicePitch(key: String): Int = Cfg.int("dub_vf0_" + key, 0)
     fun setVoicePitch(key: String, hz: Int) { Cfg.put("dub_vf0_" + key, hz.toString()) }

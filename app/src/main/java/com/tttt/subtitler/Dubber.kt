@@ -193,6 +193,7 @@ class Dubber(
         if (diar != null && ToolBox.diaWhyNot().isEmpty()) synchronized(lock) { speakers.keys.removeAll { !it.startsWith("dia") && !it.startsWith("cast") } }
         startSeparation()
         startDiar(my)
+        DubMorph.autoFetch(act.applicationContext)
         work = Thread { runPipeline(my) }.apply { isDaemon = true; name = "dub-pipeline" }
         work?.start()
         main.post(ticker)
@@ -315,7 +316,10 @@ class Dubber(
         val sid = s.speakerId ?: "main"
         val vi = synchronized(lock) { speakers[sid]?.voiceIndex }
         if (o.optString("sid") != sid || vi == null || o.optInt("vi", -1) != vi) return false
-        if (f.name.contains("-mo-") != DubSet.morph()) return false   // (v2235) التلبيس اتفتح/اتقفل
+        // (v2236) التلبيس اتغيّر: يتولّد من جديد. صوت جيميناي بيتساب (كل توليد = طلب من الحصة) إلا لو التلبيس اتقفل
+        val tag = DubSet.morphTag()
+        val have = if (f.name.contains("-mo-")) "-mo" else if (f.name.contains("-mf-")) "-mf" else ""
+        if (have != tag && !(tag.isNotEmpty() && f.name.contains("-gtts"))) return false
         // (v2209) صوت جيميناي القديم (اتعمل بطبقة إحساس بتغيّر الصوت) يتولّد من جديد
         if (f.name.contains("-gtts") && !f.name.contains("-f4")) return false
         if (DubVocal.words(o.optString("d")).isBlank()) return false   // (v2208) صوت «ممم» متحفظ من قبل
@@ -743,17 +747,23 @@ class Dubber(
 
     private var morphSaid = false
 
-    /** (v2235) تلبيس صوت الأصل — محتاج عيّنة المتكلم من تحديد المتكلمين */
-    private fun morphVoice(s: DubSeg, f: File, engineId: String, vi: Int) {
-        if (!DubSet.morph()) return
+    /** (v2236) تلبيس صوت الأصل — بيرجّع علامة اللي اتطبّق فعلاً ("-mo" أدق · "-mf" أسرع · "" ولا حاجة) */
+    private fun morphVoice(s: DubSeg, f: File, engineId: String, vi: Int): String {
+        if (DubSet.morphMode() == DubSet.MORPH_OFF) return ""
         val sid = s.speakerId ?: "main"
         val ref = diar?.refOf(sid)
-        if (ref == null || !DubMorph.ready()) {
-            if (!morphSaid) { morphSaid = true; LogStore.add("🎭 دبلجة: التلبيس مستني " + (if (ref == null) "عيّنة المتكلم (تحديد المتكلمين)" else "تنزيل الموديل")) }
-            return
+        if (ref == null) {
+            if (!morphSaid) { morphSaid = true; LogStore.add("🎭 دبلجة: التلبيس مستني عيّنة المتكلم (تحديد المتكلمين)") }
+            return ""
         }
         val t = System.currentTimeMillis()
-        if (DubMorph.morph(f, ref, engineId + ":" + vi, vkey + ":" + sid)) LogStore.add("🎭 دبلجة: اتلبّس صوت «" + sid + "» · " + (System.currentTimeMillis() - t) + "م.ث")
+        val tag = when {
+            DubSet.morphMode() == DubSet.MORPH_ACC && DubMorph.ready() && DubMorph.morph(f, ref, engineId + ":" + vi, vkey + ":" + sid) -> "-mo"
+            DubMorph.morphFast(f, ref, engineId + ":" + vi, vkey + ":" + sid) -> "-mf"
+            else -> ""
+        }
+        if (tag.isNotEmpty()) LogStore.add("🎭 دبلجة: اتلبّس صوت «" + sid + "» (" + (if (tag == "-mo") "أدق" else "أسرع") + ") · " + (System.currentTimeMillis() - t) + "م.ث")
+        return tag
     }
 
     /** (v2235) طبقة التشغيل تقرّب من طبقة المتكلم الأصلي */
@@ -784,7 +794,7 @@ class Dubber(
         val voice = sp.copyOf()
         voice.pitch += md[1]
         voice.pitchRange *= md[2]
-        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + (if (DubSet.morph()) "-mo" else "") + "-" + engine.id + (if (engine is GeminiTts) "-f4" else "-f3") + s.emotion.filter { it in 'a'..'z' }
+        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + DubSet.morphTag() + "-" + engine.id + (if (engine is GeminiTts) "-f4" else "-f3") + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
         // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. FastPitch بيعلّى/يوطّوا مع الإحساس وقت التشغيل
         s.playPitch = when (engine) {
@@ -841,7 +851,14 @@ class Dubber(
                 } else try { f3.delete() } catch (_: Throwable) {}
             }
         }
-        morphVoice(s, File(asset.localPath), engine.id, sp.voiceIndex)
+        // اسم الملف لازم يقول اللي اتطبّق فعلاً، عشان اللي ما اتلبّسش يتلبّس المرة الجاية
+        val wantTag = DubSet.morphTag()
+        val gotTag = morphVoice(s, File(asset.localPath), engine.id, sp.voiceIndex)
+        if (wantTag != gotTag && wantTag.isNotEmpty()) {
+            val old = File(asset.localPath)
+            val renamed = File(d, old.name.replace(wantTag + "-" + engine.id, gotTag + "-" + engine.id))
+            if (renamed.path != old.path && old.renameTo(renamed)) asset = DubAsset(asset.segmentId, renamed.absolutePath, asset.durationMs, asset.sampleRate, asset.speakerId, asset.providerId, asset.modelId)
+        }
         matchPitch(s, File(asset.localPath), engine.id, sp.voiceIndex)
         s.generatedAudioId = asset.localPath
         s.audioDurMs = asset.durationMs
