@@ -118,6 +118,10 @@ object DubSet {
         }
     }
 
+    /** (v2239) دبلجة سريعة (الافتراضي) أو دقيقة (ترجمة جيميناي بمراجعة) */
+    fun accurate(): Boolean = Cfg.str("dub_acc", "0") == "1"
+    fun setAccurate(on: Boolean) { Cfg.put("dub_acc", if (on) "1" else "0") }
+
     /** (v2235) طبقة الصوت تمشي مع المتكلم الأصلي · تلبيس صوت الأصل */
     fun pitchMatch(): Boolean = Cfg.str("dub_pm", "1") == "1"
     fun setPitchMatch(on: Boolean) { Cfg.put("dub_pm", if (on) "1" else "0") }

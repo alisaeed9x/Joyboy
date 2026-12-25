@@ -147,8 +147,10 @@ object GemPlug : EnginePlug {
     /** (v1561) خانة الهاردسب القديمة (عقد v1530 واختباراته) بقت وش تاني لنفس الاختيار: مفعّلة = أي اختيار غير «عادية». مستخبية من الواجهة — الاختيارات التلاتة هي الظاهرة */
     override val toggles = listOf(EngineToggle("hardsub", "📝 ترجمة الهاردسب كمان", "نفس اختيارات القراءة من الصورة"))
     override val audioToggles = listOf(EngineToggle("precise", "🎯 ترجمة دقيقة لأقصى حد", "أبطأ بكتير: مفتاحين بيترجموا وتالت بيسمع ويراجع · ٣ طلبات لكل مقطع"))
-    fun precise(): Boolean = Cfg.str("e.gemini.precise", "0") == "1"
-    override fun toggleOn(key: String): Boolean = when (key) { "hardsub" -> visualScope() != 0; "precise" -> precise(); else -> false }
+    /** وقت الدبلجة اختيار «سريعة/دقيقة» هو اللي بيحكم، ومن غير دبلجة خانة الترجمة */
+    fun precise(): Boolean = if (DubSet.live) DubSet.accurate() else toggleSaved()
+    private fun toggleSaved(): Boolean = Cfg.str("e.gemini.precise", "0") == "1"
+    override fun toggleOn(key: String): Boolean = when (key) { "hardsub" -> visualScope() != 0; "precise" -> toggleSaved(); else -> false }
     override fun setToggle(key: String, on: Boolean) {
         if (key == "hardsub") setVisualScope(if (on) 1 else 0)
         if (key == "precise") Cfg.put("e.gemini.precise", if (on) "1" else "0")

@@ -3329,7 +3329,17 @@ open class PlayerActivity : Activity(), Host {
             try { TrProfile.save() } catch (_: Throwable) {}
         } catch (e: Throwable) { LogStore.err("Player:dubMsa", e) }
     }
-    private fun dubToggle() {
+    private fun dubToggle(keepOld: Boolean = false) {
+        // (v2239) دبلجة دقيقة وفيه ترجمة جاهزة قديمة: من غير إعادة مش هيبقى فيه فرق
+        if (!keepOld && dubber != null && dubber?.on != true && DubSet.accurate() && EngineRegistry.current().id == GemPlug.id &&
+            try { ::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone() } catch (_: Throwable) { false }) {
+            android.app.AlertDialog.Builder(this).setTitle("دبلجة دقيقة")
+                .setMessage("الفيديو مترجم قبل كده. أترجمه من الأول بالدقة العالية؟ (القديمة بتتحفظ)")
+                .setPositiveButton("من الأول") { _, _ -> dubFreshGo() }
+                .setNegativeButton("بالترجمة الحالية") { _, _ -> dubToggle(true) }
+                .show()
+            return
+        }
         if (dubber != null && dubber?.on != true) dubForceMsa()
         val started = dubber?.toggle() == true
         val needTr = try { (engineStarted && engine.userPaused) || !engineStarted && !(::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone()) } catch (_: Throwable) { true }
