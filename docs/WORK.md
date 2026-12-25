@@ -10,6 +10,7 @@
 - [ ] CHANGES + patch 2232
 
 ## لقيت / قررت
+- KemeTone لوحده اتشال من القايمة
 
 ## الخطوة الجاية
 ابدأ من DubSet ثم Player.kt.

@@ -101,7 +101,7 @@ object DubUi {
         box = pages[1]
         title("المدبلج (اختار بدوسة — بيتبدّل حتى والدبلجة شغالة)")
         val selected = DubSet.tts()
-        val engines = listOf(KemeToneTts.ID, KemeMixTts.ID) + DubModels.VARIANTS.map { it.id } +
+        val engines = listOf(KemeMixTts.ID) + DubModels.VARIANTS.map { it.id } +
             listOf(GeminiTts.LITE, DubSet.TTS_ANDROID)
         fun isReady(id: String): Boolean = try {
             when {
