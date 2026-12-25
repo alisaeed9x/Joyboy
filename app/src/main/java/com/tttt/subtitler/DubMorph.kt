@@ -210,6 +210,7 @@ object DubMorph {
             val ids = LinkedHashSet<String>()
             if (ToolBox.diaWhyNot().isNotEmpty()) { ids.add(SensePlug.LIBS_ID); ids.add(ToolBox.DIA_ID) }
             if (DubSet.morphMode() == DubSet.MORPH_ACC && !ready()) { ids.add(DubModels.LIBS_ID); ids.add(ID) }
+            if (!DubGender.ready()) { ids.add(DubModels.LIBS_ID); ids.add(DubGender.ID) }   // (v2241)
             for (id in ids) {
                 val e = ModelDl.byId(id) ?: continue
                 if (ModelDl.isReady(id) || ModelDl.state(id).paused) continue

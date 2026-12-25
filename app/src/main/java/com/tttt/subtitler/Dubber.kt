@@ -217,7 +217,7 @@ class Dubber(
         on = false
         DubSet.live = false
         morphSaid = false
-        Thread { try { DubMorph.close() } catch (_: Throwable) {} }.start()
+        Thread { try { DubMorph.close() } catch (_: Throwable) {}; try { DubGender.close() } catch (_: Throwable) {} }.start()
         DubCast.close()
         epoch++
         DubSet.setLastOn(false)
@@ -422,6 +422,9 @@ class Dubber(
             // (v2210) أغلبية اللي المترجم سمعه هي الأساس. طبقة الصوت لوحدها كانت بتقلب الراجل اللي صوته عالي ست، فبقت للتعادل بس
             val v = genderVotes.getOrPut(sid) { IntArray(2) }
             if (hint.isNotEmpty()) v[if (hint == "f") 0 else 1]++
+            // (v2241) الترتيب: موديل الصوت ← طبقة واضحة ← أغلبية المترجم ← طبقة ضعيفة
+            val sure = DubGender.of(vkey + ":" + sid) { di!!.refOf(sid) }.ifEmpty { di!!.sureGenderOf(sid) }
+            if (sure.isNotEmpty()) { v[0] = if (sure == "f") 9 else 0; v[1] = if (sure == "m") 9 else 0 }
             val g2 = if (v[0] > v[1]) "f" else if (v[1] > v[0]) "m" else heardG
             if (g2.isNotEmpty()) genderMap[sid] = g2
         } else if (hint.isNotEmpty() && !sid.startsWith("dia")) genderMap[sid] = hint   // (v2176) النوع جزء من هوية الشخصية، فمفيش تعارض
@@ -515,7 +518,7 @@ class Dubber(
 
     @Volatile private var manySaid = false
 
-    /** مكتبة الشخصيات: المحفوظ للفيديو الأول، وبعدين إسناد ثابت لأي شخصية جديدة (٨ أصوات) */
+    /** مكتبة الشخصيات: المحفوظ للفيديو الأول، وبعدين إسناد ثابت لأي شخصية جديدة (على قد الأصوات المتنزّلة) */
     private fun loadSpeakers(list: List<DubSeg>) {
         synchronized(lock) {
             val used = HashSet<Int>()
@@ -542,10 +545,11 @@ class Dubber(
                     if (prev.genderHint != null && (v == null || kotlin.math.abs(v[0] - v[1]) < 2)) continue
                     for (x in list) if (x.speakerId == id) reset(x)
                 }
-                if (used.size >= 8 && !manySaid) {
+                val cap = if (pooled && pool.isNotEmpty()) pool.size else 8   // (v2241)
+                if (used.size >= cap && !manySaid) {
                     manySaid = true
-                    LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من ٨ — الأصوات هتتكرر")
-                    main.post { Notice.show(act, "الشخصيات أكتر من ٨ أصوات — فيه أصوات هتتكرر (تقدر تعدّلها من إعدادات الدبلجة)", 4500L) }
+                    LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من " + cap + " — الأصوات هتتكرر")
+                    main.post { Notice.show(act, "الشخصيات أكتر من " + cap + " صوت — فيه أصوات هتتكرر (نزّل أصوات أكتر واختار «ميكس أصوات»)", 4500L) }
                 }
                 val pick = (if (id.startsWith("dia")) inheritVoice(g) else null) ?: assignVoice(used, female, if (DubSet.pitchMatch()) diar?.pitchOf(id) ?: 0 else 0)
                 speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = g.ifBlank { null }, rate = 1f)

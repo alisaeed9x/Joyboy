@@ -479,4 +479,5 @@ com/tttt/subtitler/DubCast.kt
 com/tttt/subtitler/DubPhonAr.kt
 com/tttt/subtitler/DubVoices.kt
 com/tttt/subtitler/DubMorph.kt
+com/tttt/subtitler/DubGender.kt
 com/tttt/subtitler/EngGemPrecise.kt

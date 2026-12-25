@@ -37,6 +37,8 @@ object TvLib {
     @JvmStatic external fun nRate(h: Long): Int
     @JvmStatic external fun nGen(h: Long, tokens: LongArray, stress: LongArray, voice: Int, speed: Float, pitchShift: Float, pitchRange: Float): FloatArray?
     @JvmStatic external fun nLastErr(): String
+    /** (v2241) صوت مونو 16k ← [راجل، ست] */
+    @JvmStatic external fun nGender(h: Long, pcm: FloatArray): FloatArray?
 }
 
 /** WAV صغير: كتابة PCM 16-bit وقراءة الترويسة (مدة/معدل) — من غير أي مكتبة */
@@ -161,6 +163,7 @@ object DubModels {
             KemeModel.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2219)
             DubVoices.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2234)
             DubMorph.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2235)
+            DubGender.attach("🎙 دبلجة عربية (Tiny-Voca)", secD)   // (v2241)
         } catch (e: Throwable) { LogStore.err("DubModels:attach", e) }
     }
 

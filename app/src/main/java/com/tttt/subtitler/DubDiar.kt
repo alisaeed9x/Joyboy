@@ -113,6 +113,12 @@ class DubDiar(
         if (all.size < 5) "" else all[all.size / 2].let { if (it > 175) "f" else if (it < 150) "m" else "" }
     }
 
+    /** (v2241) طبقة واضحة جدًا بس (بعيدة عن منطقة اللخبطة) — بتكسب رأي المترجم */
+    fun sureGenderOf(spk: String): String = synchronized(lock) {
+        val all = f0.entries.filter { resolveAlias(it.key) == spk }.flatMap { it.value }.sorted()
+        if (all.size < 10) "" else all[all.size / 2].let { if (it >= 200) "f" else if (it <= 130) "m" else "" }
+    }
+
     /** طبقة الصوت بالارتباط الذاتي على شرايح ٦٤ مللي (٧٠–٤٠٠ هرتز). بنقيس لحد ٢٠ شريحة من المقطع */
     private fun pitches(x: FloatArray, a: Int, b: Int): List<Int> {
         val out = ArrayList<Int>()
