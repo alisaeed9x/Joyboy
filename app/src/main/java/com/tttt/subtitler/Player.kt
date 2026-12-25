@@ -8750,6 +8750,8 @@ open class PlayerActivity : Activity(), Host {
                     val hx = error as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
                     val extra = if (hx != null) " · كود الرد " + hx.responseCode + " · نوع المحتوى=" + (hx.headerFields["Content-Type"]?.firstOrNull() ?: hx.headerFields["content-type"]?.firstOrNull() ?: "?") else ""
                     LogStore.add("🌐❌ فشل تحميل: " + loadEventInfo.uri.toString().take(160) + " · " + error.javaClass.simpleName + ": " + (error.message ?: "").take(120) + extra)
+                    // (v2232) يوتيوب رفض (403): نغيّر المصدر على طول من غير ما نستنى المشغّل يعيد المحاولة
+                    if (hx?.responseCode == 403 && mediaLoadData.dataType == C.DATA_TYPE_MEDIA && uri == null) h.post { try { if (!pendingYt) ytSilentRetryOnce() } catch (e: Throwable) { LogStore.err("Player:yt403", e) } }
                 }
                 override fun onVideoInputFormatChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, format: androidx.media3.common.Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
                     LogStore.add("🎞 الفيديو دلوقتي: " + (format.sampleMimeType ?: "?") + " " + format.width + "x" + format.height + (if (format.codecs != null) " · " + format.codecs else ""))
@@ -8806,6 +8808,10 @@ open class PlayerActivity : Activity(), Host {
         // (v1931) لوج بدء التشغيل + مراقب: لو الفيديو لسه مابقاش جاهز بعد 25 ثانية بيتسجّل ويتفحص الرابط (قبل كده التعليق كان بيعدّي من غير أي سطر في اللوج)
         try { LogStore.add("▶ بدء التشغيل: " + (url ?: "").substringBefore('?').takeLast(80) + " · HLS=" + isHlsUrl() + (if (au != null) " · صوت منفصل" else "") + " · هيدرز: " + hdr.keys.joinToString(",")) } catch (_: Throwable) {}
         if (intent.getBooleanExtra("browserhdrs", false)) log("▶ فيديو من المتصفح · HLS=" + isHlsUrl())
+        // (v2232 — طلب علي) يوتيوب ما جهزش في 5 ثواني: نغيّر المصدر
+        if (uri == null && (intent.getStringExtra("ytid") ?: "").length == 11 && !liveSrc) { val u0 = url; h.postDelayed({
+            try { if (!isFinishing && !isDestroyed && url == u0 && !pendingYt && player.exo() === xp0 && xp0.playbackState == Player.STATE_BUFFERING && NetWait.isOnline(applicationContext)) ytSilentRetryOnce() } catch (e: Throwable) { LogStore.err("Player:yt5s", e) }
+        }, 5000L) }
         h.postDelayed({
             try {
                 if (!isFinishing && !isDestroyed && xp0.playbackState != Player.STATE_READY && xp0.playbackState != Player.STATE_ENDED) { LogStore.add("⏳ الفيديو لسه مابقاش جاهز بعد 25 ثانية (حالة " + xp0.playbackState + ") — بفحص الرابط"); log("⏳ الفيديو لسه ما بدأش بعد 25 ثانية"); probeBody() }   // (v1995) التنزيل كبديل اتشال
