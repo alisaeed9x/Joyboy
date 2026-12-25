@@ -31,14 +31,9 @@ object MySetups {
         return need.distinct().filter { !ModelDl.isReady(it) }
     }
 
-    private fun setDialect(v: String) {
-        DubSet.setStyle(v)
-        try { TrProfile.applyDialect(if (v == "فصحى") "" else v) } catch (e: Throwable) { LogStore.err("MySetups:dialect", e) }
-    }
-
     private fun snapshot(): JSONObject {
         val e = EngineRegistry.current()
-        return JSONObject().put("engine", e.id).put("router", TrRouter.chosen(e.id)).put("style", DubSet.style())
+        return JSONObject().put("engine", e.id).put("router", TrRouter.chosen(e.id))
             .put("mode", DubSet.mode()).put("tashk", DubSet.tashkeel()).put("tts", DubSet.tts()).put("diar", DubSet.diar())
             .put("print", ToolBox.diaEmbChosen()).put("sep", DubSet.sep())
     }
@@ -49,7 +44,6 @@ object MySetups {
             TrState.setEngine(eng, TrState.Origin.USER)
             if (EngineRegistry.current().caps.usesRouter) TrRouter.set(o.optString("router", "google"), eng)
         }
-        setDialect(o.optString("style", "فصحى"))
         DubSet.setMode(o.optString("mode", DubSet.MODE_ONLINE))
         DubSet.setTashkeel(o.optString("tashk", DubSet.TASHK_CLOUD))
         DubSet.setTts(o.optString("tts", DubSet.TTS_TINY))
@@ -80,7 +74,6 @@ object MySetups {
                 val l = TrRouter.options()
                 pick(act, "مترجم التفريغ", l, l.map { TrRouter.label(it) }, TrRouter.chosen(e.id)) { TrRouter.set(it, e.id); again() }
             }))
-            top.add(TrRow("اللهجة", value = DubSet.style(), onClick = { setDialect(if (DubSet.style() == "فصحى") "مصري" else "فصحى"); again() }))
 
             val dub = ArrayList<TrRow>()
             dub.add(TrRow("صوت الدبلجة", value = DubSet.ttsName(DubSet.tts()), onClick = {
@@ -109,6 +102,7 @@ object MySetups {
             val now = snapshot().toString()
             for (name in all.keys().asSequence().toList().sorted()) {
                 val o = all.optJSONObject(name) ?: continue
+                o.remove("style")   // تركيبات قديمة كان فيها لهجة
                 mine.add(TrRow(name, value = if (o.toString() == now) "✓" else "", onClick = {
                     AlertDialog.Builder(act).setTitle(name)
                         .setPositiveButton("استخدمها") { _, _ -> applySetup(o); again() }

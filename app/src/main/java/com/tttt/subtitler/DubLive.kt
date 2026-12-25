@@ -180,8 +180,7 @@ class DubLive(
                     .put("translationConfig", JSONObject().put("targetLanguageCode", "ar").put("echoTargetLanguage", false))
                 val setup = JSONObject().put("model", "models/gemini-4-live-translate").put("generationConfig", gc)
                 if (useStyle) {
-                    val say = if (DubSet.style() == "مصري") "Translate into Egyptian colloquial Arabic and speak with an Egyptian accent."
-                        else "Translate into Modern Standard Arabic."
+                    val say = "Translate into Modern Standard Arabic."
                     setup.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", say))))
                 }
                 setup.put("outputAudioTranscription", JSONObject())

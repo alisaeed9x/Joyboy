@@ -20,7 +20,7 @@ class EngineDubTrans(private val engId: String) : DubTransPlugin {
         // كل جملة بتفضل بمعرّفها: الموزّع بيرجّع سطر لكل cue بنفس الترتيب
         val cues = todo.map { SubFileTr.Cue(it.startMs / 1000.0, it.endMs / 1000.0, it.sourceText) }
         val out = try {
-            SubFileTr.translate(cues, id, report, { false }, langOv = DubSet.style(), srcLang = null)
+            SubFileTr.translate(cues, id, report, { false }, langOv = "فصحى", srcLang = null)
         } catch (e: Throwable) {
             report("⚠ الترجمة فشلت: " + (e.message ?: e.javaClass.simpleName).take(120))
             return false
@@ -66,7 +66,6 @@ class LlmTashkeel : DubTashkPlugin {
             val lines = batch.map { it.translatedText?.trim().orEmpty() }
             val sb = StringBuilder()
             sb.append("شكّل النص العربي الجاي تشكيلاً كاملاً (حركات على كل حرف).\n")
-            if (DubSet.style() == "مصري") sb.append("النص عامية مصرية: شكّله على النطق المصري، من غير إعراب فصحى في أواخر الكلمات.\n")
             sb.append("قواعد: ما تغيّرش ولا كلمة ولا حرف ولا رقم، ما تضيفش شرح، ")
             sb.append("ورجّع كل سطر برقمه بنفس الشكل «رقم| النص» — سطر واحد لكل سطر داخل.\n\n")
             for ((k, l) in lines.withIndex()) sb.append(k + 1).append("| ").append(l.replace('\n', ' ')).append('\n')
