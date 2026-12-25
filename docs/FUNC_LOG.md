@@ -1,5 +1,15 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2239
+- `DubSet.kt` — أضاف: accurate, setAccurate
+- `DubUi.kt` — عدّل: open
+- `EngGemPlug.kt` — أضاف: toggleSaved | عدّل: precise, toggleOn
+- `EngGemPrecise.kt` — أضاف: call, run, valid
+- `EngineApi.kt` — تعديل بره الدوال
+- `GemPrecise.kt` — حذف: call, run, valid
+- `Player.kt` — عدّل: dubToggle, redoExecute
+- `TrLaneUi.kt` — عدّل: show
+
 ## v2238
 - `DubUi.kt` — عدّل: open, rebuild, row
 - `EngGemEngine.kt` — عدّل: hedgeTick, run, send

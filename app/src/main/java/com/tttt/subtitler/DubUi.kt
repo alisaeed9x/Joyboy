@@ -93,6 +93,9 @@ object DubUi {
         row("🎛 تركيباتي", "كل الاختيارات في شاشة صغيرة واحدة", tap = { close(); MySetups.open(act, light) })
         row("الحالة: " + dub.status(), "الوضع: " + (if (DubSet.mode() == DubSet.MODE_ONLINE) "Online" else "Offline") + " · " + DubSet.summary())
         val curEng = EngineRegistry.current()
+        // (v2239) نوع الدبلجة
+        row((if (!DubSet.accurate()) "● " else "○ ") + "⚡ دبلجة سريعة", "ترجمة جيميناي العادية", tap = { DubSet.setAccurate(false); rebuild() })
+        row((if (DubSet.accurate()) "● " else "○ ") + "🎯 دبلجة دقيقة", if (curEng.accurateDub) "جيميناي بمراجعة · أبطأ بكتير وبتستهلك حصة أكتر · محتاجة مفتاحين" else "⚠ بتشتغل مع جيميناي بس", tap = { DubSet.setAccurate(true); rebuild() })
         row((if (DubSet.armed(curEng.id)) "☑" else "☐") + " زرار الترجمة يعمل دبلجة (" + curEng.nameAr + ")",
             "الزرار واحد: مفعّل = بيكتب «دبلج» ويشغّل الدبلجة · مقفول = بيكتب «ترجم» ويفتح الترجمة",
             tap = { DubSet.setArmed(curEng.id, !DubSet.armed(curEng.id)); rebuild() })

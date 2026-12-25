@@ -191,7 +191,7 @@ class TrLaneUi(private val host: TrLaneHost) {
                 rows.addAll(modelRows(plug)); rows.addAll(speedRow(plug)); rows.addAll(dialectRow(plug)); rows.addAll(choiceRows(plug)); rows.addAll(offboardRow(plug))
                 val tx = TrProfile.uiMode() == TrProfile.TX
                 rows.add(TrRow("تفريغ بس", "", toggle = tx, onClick = { val pm = TrProfile.uiMode(); val pd = host.curEngDia(); TrProfile.setMode(if (tx) TrProfile.MSA else TrProfile.TX); host.engSync(); host.updateTr(); host.trLiveApply("mode", pm, pd); paintSave(); again() }))
-                rows.addAll(plug.audioToggles.map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); LogStore.add("🔀 «" + tg.title + "» بقت " + (if (plug.toggleOn(tg.key)) "☑" else "☐")); again() }) })
+                rows.addAll((if (DubSet.uiDub()) emptyList() else plug.audioToggles).map { tg -> TrRow(tg.title, tg.hint, toggle = plug.toggleOn(tg.key), onClick = { plug.setToggle(tg.key, !plug.toggleOn(tg.key)); LogStore.add("🔀 «" + tg.title + "» بقت " + (if (plug.toggleOn(tg.key)) "☑" else "☐")); again() }) })
                 rows.addAll(toggleRows(plug)); rows.addAll(textRows(plug))
                 val tl = try { ToolBox.status(plug.id).filter { it.applies } } catch (_: Throwable) { emptyList() }
                 val songOn = Cfg.str("songskip", "0") == "1"
@@ -234,6 +234,10 @@ class TrLaneUi(private val host: TrLaneHost) {
                     val rows = ArrayList<TrRow>()
                     rows.add(TrRow("🎛 تركيباتي", "كل الاختيارات في شاشة واحدة", onClick = { closeSheet(); h.post { MySetups.open(act, th.isLight) } }))
                     rows.add(TrRow("محرك الصوت", "ميكس · Piper · nipponjo · Voca · Gemini", DubSet.ttsName(DubSet.tts()), onClick = { closeSheet(); h.post { host.dubSettings() } }))
+                    // (v2239) نوع الدبلجة
+                    for ((acc, name, hint) in listOf(Triple(false, "⚡ دبلجة سريعة", "ترجمة جيميناي العادية"), Triple(true, "🎯 دبلجة دقيقة", "جيميناي بمراجعة · أبطأ بكتير وبتستهلك حصة أكتر")))
+                        rows.add(TrRow((if (DubSet.accurate() == acc) "✓ " else "") + name, hint, onClick = { DubSet.setAccurate(acc); again() }))
+                    if (DubSet.accurate() && !EngineRegistry.current().accurateDub) rows.add(TrRow("⚠ الدقيقة بتشتغل مع جيميناي بس", "غيّر محرك التفريغ لجيميناي"))
                     rows.add(TrRow("إظهار الجمل المكتوبة", "اقفلها لو عايز تسمع بس", toggle = host.dubSubs(), onClick = { host.dubSubsToggle(); again() }))
                     rows.add(TrRow("⚙ أدوات الدبلجة", "التشكيل · الشخصيات · المزامنة", onClick = { closeSheet(); h.post { host.dubSettings() } }))
                     rows.add(TrRow("⚙ مفاتيح ولهجة الترجمة", host.laneEngine(A)?.nameAr ?: "", onClick = { host.laneOpen = A; again() }))
