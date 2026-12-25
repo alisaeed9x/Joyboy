@@ -342,7 +342,7 @@ object MtYt {
         return try {
             val clen = android.net.Uri.parse(url).getQueryParameter("clen")?.toLongOrNull() ?: 0L
             val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-            c.connectTimeout = 6000; c.readTimeout = 6000
+            c.connectTimeout = 4000; c.readTimeout = 4000
             c.setRequestProperty("User-Agent", ua)
             c.setRequestProperty("Referer", "https://www.youtube.com/")
             c.setRequestProperty("Range", "bytes=" + (clen * 6 / 10) + "-")
@@ -362,7 +362,9 @@ object MtYt {
         val failed = Cfg.str(GOOD_KEY, "").substringBefore('|')
         recovering = true
         try {
+        val until = System.currentTimeMillis() + 25_000L   // (v2232) سقف لوقت التجربة
         for (name in FALLBACKS) {
+            if (System.currentTimeMillis() > until) break
             if (name == failed) continue
             if (!force(name)) continue
             val g = video(id, maxH, true)

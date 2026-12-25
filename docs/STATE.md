@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2232** — Joyboy v2232 — يوتيوب بيغيّر المصدر بسرعة + KemeTone (فوق v2231)
+  - ملفات: DubSet.kt, DubUi.kt, MtYt.kt, MySetups.kt, Player.kt
 - **v2231** — Joyboy v2231 — ترتيب أصوات الدبلجة (فوق v2230)
   - ملفات: DubEngines.kt, DubPhon.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt, ModelDl.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
 - **v2230** — Joyboy v2230 — يوتيوب: تجربة مصدر تاني لما اللينك يترفض (فوق v2229)
@@ -19,8 +21,6 @@
   - ملفات: DubCast.kt, EngGemApi.kt
 - **v2223** — Joyboy v2223 — الدبلجة المباشرة بأصوات جيميناي TTS (فوق v2222)
   - ملفات: DubLive.kt, DubTts.kt, DubUi.kt
-- **v2222** — Joyboy v2222 — متكلمين أثبت ودقة أعلى في جيميناي (فوق v2221)
-  - ملفات: Core.kt, DubCast.kt, Dubber.kt, EngGemApi.kt, EngGemEngine.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -9,7 +9,7 @@ import org.json.JSONObject
 object MySetups {
     private const val KEY = "my_setups"
     private val VOICES: List<String>
-        get() = listOf(KemeToneTts.ID, KemeMixTts.ID) +
+        get() = listOf(KemeMixTts.ID) +
             DubModels.VARIANTS.map { it.id } + listOf(GeminiTts.LITE, DubSet.TTS_ANDROID)
     private val TASHK = listOf(DubSet.TASHK_CLOUD to "سحابي", DubSet.TASHK_LOCAL to "على الموبايل", DubSet.TASHK_NONE to "من غير")
     private val PRINTS = listOf("wespeaker" to "WeSpeaker", "eres2net" to "ERes2Net", "titanet" to "TitaNet")

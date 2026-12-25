@@ -8750,6 +8750,8 @@ open class PlayerActivity : Activity(), Host {
                     val hx = error as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
                     val extra = if (hx != null) " · كود الرد " + hx.responseCode + " · نوع المحتوى=" + (hx.headerFields["Content-Type"]?.firstOrNull() ?: hx.headerFields["content-type"]?.firstOrNull() ?: "?") else ""
                     LogStore.add("🌐❌ فشل تحميل: " + loadEventInfo.uri.toString().take(160) + " · " + error.javaClass.simpleName + ": " + (error.message ?: "").take(120) + extra)
+                    // (v2232) يوتيوب رفض (403): نغيّر المصدر على طول من غير ما نستنى المشغّل يعيد المحاولة
+                    if (hx?.responseCode == 403 && mediaLoadData.dataType == C.DATA_TYPE_MEDIA && uri == null) h.post { try { if (!pendingYt) ytSilentRetryOnce() } catch (e: Throwable) { LogStore.err("Player:yt403", e) } }
                 }
                 override fun onVideoInputFormatChanged(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, format: androidx.media3.common.Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
                     LogStore.add("🎞 الفيديو دلوقتي: " + (format.sampleMimeType ?: "?") + " " + format.width + "x" + format.height + (if (format.codecs != null) " · " + format.codecs else ""))
@@ -8806,6 +8808,10 @@ open class PlayerActivity : Activity(), Host {
         // (v1931) لوج بدء التشغيل + مراقب: لو الفيديو لسه مابقاش جاهز بعد 25 ثانية بيتسجّل ويتفحص الرابط (قبل كده التعليق كان بيعدّي من غير أي سطر في اللوج)
         try { LogStore.add("▶ بدء التشغيل: " + (url ?: "").substringBefore('?').takeLast(80) + " · HLS=" + isHlsUrl() + (if (au != null) " · صوت منفصل" else "") + " · هيدرز: " + hdr.keys.joinToString(",")) } catch (_: Throwable) {}
         if (intent.getBooleanExtra("browserhdrs", false)) log("▶ فيديو من المتصفح · HLS=" + isHlsUrl())
+        // (v2232 — طلب علي) يوتيوب ما جهزش في 5 ثواني: نغيّر المصدر
+        if (uri == null && (intent.getStringExtra("ytid") ?: "").length == 11 && !liveSrc) { val u0 = url; h.postDelayed({
+            try { if (!isFinishing && !isDestroyed && url == u0 && !pendingYt && player.exo() === xp0 && xp0.playbackState == Player.STATE_BUFFERING && NetWait.isOnline(applicationContext)) ytSilentRetryOnce() } catch (e: Throwable) { LogStore.err("Player:yt5s", e) }
+        }, 5000L) }
         h.postDelayed({
             try {
                 if (!isFinishing && !isDestroyed && xp0.playbackState != Player.STATE_READY && xp0.playbackState != Player.STATE_ENDED) { LogStore.add("⏳ الفيديو لسه مابقاش جاهز بعد 25 ثانية (حالة " + xp0.playbackState + ") — بفحص الرابط"); log("⏳ الفيديو لسه ما بدأش بعد 25 ثانية"); probeBody() }   // (v1995) التنزيل كبديل اتشال
@@ -9107,6 +9113,7 @@ open class PlayerActivity : Activity(), Host {
 
     // ===== فشل لينك التحميل: تحديثه في الخلفية من صفحة الفيديو المحفوظة =====
     private var refTried = 0   // (v847) محاولات تبديل الـReferer لما السيرفر يرفض (مواقع زي ماي سيما)
+    @Volatile private var ytRecovering = false   // (v2232)
     private var ytErrRetried = false   // (v468) محاولة يوتيوب الصامتة مرة واحدة لكل فتح
 
     // (v767) فيديو جاي من الموبايل (CastServer): لو الاتصال بالموبايل وقع (شاشته اتقفلت / الواي فاي نام) المشغّل كان بيدخل في خطأ ويقف نهائي.
@@ -9218,16 +9225,19 @@ open class PlayerActivity : Activity(), Host {
     /** (v468) خطأ تشغيل يوتيوب أثناء المشاهدة: بنجيب ستريم فريش بصمت (fresh=true) وبنكمّل من نفس المكان؛ true = اتعاملنا ولسه بنحاول، false = مش يوتيوب/اتجربت خلاص فيقع للمسار اليدوي */
     private fun ytSilentRetryOnce(): Boolean {
         val yid = intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: return false
+        if (ytRecovering) return true   // (v2232) لسه بندوّر على مصدر: أي خطأ من المشغّل القديم يتجاهل
         if (ytErrRetried || isFinishing || isDestroyed) return false
         ytErrRetried = true
-        val pos = try { player.currentPosition } catch (_: Throwable) { cur }
+        ytRecovering = true
+        val pos = (try { player.currentPosition } catch (_: Throwable) { 0L }).takeIf { it > 0L } ?: cur
         log("🔁 (v468) خطأ يوتيوب — محاولة صامتة واحدة بستريم فريش من ${fmtMs(pos)}…")
         say("⏳ يوتيوب رفض اللينك — بجرّب مصدر تاني…")
         Thread {
             // (v2230) نجرّب عملاء تانيين؛ ولو كلهم اترفضوا، محاولة عادية أخيرة
             val got = try { MtYt.recover(yid, Cfg.int("yt_maxh", 0)) ?: MtYt.video(yid, Cfg.int("yt_maxh", 0), true) } catch (_: Throwable) { null }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                ytRecovering = false
+                if (isFinishing || isDestroyed || intent.getStringExtra("ytid") != yid) return@runOnUiThread
                 if (got == null) { say("خطأ في تشغيل الفيديو — التفاصيل في 📜 اللوجز"); offerLinkRefresh(); return@runOnUiThread }
                 url = got.url; aurl = got.audio?.takeIf { it.isNotEmpty() }
                 hdr["User-Agent"] = got.ua; hdr["Referer"] = "https://www.youtube.com/"
@@ -9951,6 +9961,7 @@ open class PlayerActivity : Activity(), Host {
         try { visOv.showBoxes(emptyList()) } catch (_: Throwable) {}
         resumePending = false; engineStarted = false; autoRotDone = false; userRot = false
         try { ytWatch?.open(v, null) } catch (_: Throwable) {}
+        ytErrRetried = false; ytRecovering = false   // (v2232) فيديو جديد = فرصة جديدة
         pendingYt = true
         startYtPend()
     }

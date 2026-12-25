@@ -91,11 +91,12 @@ object DubSet {
         // (v2231) الأصوات اللي اتشالت أو اتوحّدت: Gemini واحد، وVoca واحد، وSupertonic/FastPitch يرجعوا Voca
         when {
             it == GeminiTts.FULL -> GeminiTts.LITE
+            it == KemeToneTts.ID -> KemeMixTts.ID
             it.isBlank() || it == "mms" || it.startsWith("supertonic") || it == "fastpitch" || it == "microvoca" || it == "nanovoca" -> TTS_TINY
             else -> it
         }
     }
-    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == KemeToneTts.ID || v == KemeMixTts.ID || GeminiTts.isGemini(v) || v == TTS_TINY) v else TTS_TINY) }
+    fun setTts(v: String) { Cfg.put(K_TTS, if (v == TTS_ANDROID || v == KemeMixTts.ID || GeminiTts.isGemini(v) || v == TTS_TINY) v else TTS_TINY) }
 
     fun ttsName(id: String): String = when {
         id == TTS_ANDROID -> "صوت الموبايل"
