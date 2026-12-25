@@ -313,6 +313,7 @@ class Dubber(
         val sid = s.speakerId ?: "main"
         val vi = synchronized(lock) { speakers[sid]?.voiceIndex }
         if (o.optString("sid") != sid || vi == null || o.optInt("vi", -1) != vi) return false
+        if (f.name.contains("-mo-") != DubSet.morph()) return false   // (v2235) التلبيس اتفتح/اتقفل
         // (v2209) صوت جيميناي القديم (اتعمل بطبقة إحساس بتغيّر الصوت) يتولّد من جديد
         if (f.name.contains("-gtts") && !f.name.contains("-f4")) return false
         if (DubVocal.words(o.optString("d")).isBlank()) return false   // (v2208) صوت «ممم» متحفظ من قبل
@@ -531,7 +532,7 @@ class Dubber(
                     LogStore.add("🎙 دبلجة: ⚠ الشخصيات أكتر من ٨ — الأصوات هتتكرر")
                     main.post { Notice.show(act, "الشخصيات أكتر من ٨ أصوات — فيه أصوات هتتكرر (تقدر تعدّلها من إعدادات الدبلجة)", 4500L) }
                 }
-                val pick = (if (id.startsWith("dia")) inheritVoice(g) else null) ?: assignVoice(used, female)
+                val pick = (if (id.startsWith("dia")) inheritVoice(g) else null) ?: assignVoice(used, female, if (DubSet.pitchMatch()) diar?.pitchOf(id) ?: 0 else 0)
                 speakers[id] = DubSpeaker(id = id, voiceIndex = pick, voiceId = DubArabic.VOICES.getOrNull(pick)?.first, genderHint = g.ifBlank { null }, rate = 1f)
                 LogStore.add("🎙 دبلجة: شخصية «" + id + "» ← صوت " + pick + " (" + DubSet.voiceName(pick) + ")")
             }
@@ -539,9 +540,15 @@ class Dubber(
     }
 
     /** إسناد ثابت: أنثى تاخد الأصوات الزوجية وذكر ياخد الفردية لحد ما تخلص، بعدها أول صوت فاضي، وبعدها توزيع دوري */
-    private fun assignVoice(used: MutableSet<Int>, female: Boolean): Int {
+    private fun assignVoice(used: MutableSet<Int>, female: Boolean, target: Int = 0): Int {
         val order = if (DubVoices.isPool(wantId)) DubVoices.order(wantId, female) else if (female) listOf(0, 2, 4, 6) else listOf(1, 3, 5, 7)
-        for (v in order) if (!used.contains(v)) { used.add(v); return v }
+        val free = order.filter { !used.contains(it) }
+        if (free.isNotEmpty()) {
+            // (v2235) لو طبقة كل الأصوات الفاضية معروفة: أقربها للمتكلم
+            val hz = free.map { DubSet.voicePitch(wantId + "_" + it) }
+            val v = if (target > 0 && hz.all { it > 0 }) free[hz.indices.minByOrNull { kotlin.math.abs(hz[it] - target) } ?: 0] else free[0]
+            used.add(v); return v
+        }
         // (v2209) الأصوات خلصت: نكرر صوت من نفس النوع — الأنثى ماتاخدش صوت ذكر أبدًا
         return order[used.size % order.size]
     }
@@ -732,6 +739,32 @@ class Dubber(
     /** (v2179) محركات الجهاز كانت بتنطق النقط والفواصل والأقواس — بنشيل أي علامة غير حروف/تشكيل/أرقام */
     private fun speakable(t: String): String = t.replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]+"), " ").replace(Regex("\\s+"), " ").trim().ifEmpty { t }
 
+    private var morphSaid = false
+
+    /** (v2235) تلبيس صوت الأصل — محتاج عيّنة المتكلم من تحديد المتكلمين */
+    private fun morphVoice(s: DubSeg, f: File, engineId: String, vi: Int) {
+        if (!DubSet.morph()) return
+        val sid = s.speakerId ?: "main"
+        val ref = diar?.refOf(sid)
+        if (ref == null || !DubMorph.ready()) {
+            if (!morphSaid) { morphSaid = true; LogStore.add("🎭 دبلجة: التلبيس مستني " + (if (ref == null) "عيّنة المتكلم (تحديد المتكلمين)" else "تنزيل الموديل")) }
+            return
+        }
+        val t = System.currentTimeMillis()
+        if (DubMorph.morph(f, ref, engineId + ":" + vi, vkey + ":" + sid)) LogStore.add("🎭 دبلجة: اتلبّس صوت «" + sid + "» · " + (System.currentTimeMillis() - t) + "م.ث")
+    }
+
+    /** (v2235) طبقة التشغيل تقرّب من طبقة المتكلم الأصلي */
+    private fun matchPitch(s: DubSeg, f: File, engineId: String, vi: Int) {
+        if (!DubSet.pitchMatch()) return
+        val target = diar?.pitchOf(s.speakerId ?: "main") ?: 0
+        if (target <= 0) return
+        val own = try { DubMorph.pitchOf(f) } catch (_: Throwable) { 0 }
+        if (own <= 0) return
+        DubSet.setVoicePitch(engineId + "_" + vi, own)
+        s.playPitch *= DubMorph.ratio(target, own)
+    }
+
     private fun speakTo(s: DubSeg) {
         val engine = tts ?: return
         val d = dir ?: return
@@ -749,7 +782,7 @@ class Dubber(
         val voice = sp.copyOf()
         voice.pitch += md[1]
         voice.pitchRange *= md[2]
-        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + "-" + engine.id + (if (engine is GeminiTts) "-f4" else "-f3") + s.emotion.filter { it in 'a'..'z' }
+        val base = s.id + "-" + Integer.toHexString(s.spoken.hashCode()) + "-v" + sp.voiceIndex + (if (DubSet.morph()) "-mo" else "") + "-" + engine.id + (if (engine is GeminiTts) "-f4" else "-f3") + s.emotion.filter { it in 'a'..'z' }
         val f = File(d, base + ".wav")
         // (v2196) قبل فحص الملف المحفوظ: عشان الطبقة ما تضيعش. FastPitch بيعلّى/يوطّوا مع الإحساس وقت التشغيل
         s.playPitch = when (engine) {
@@ -762,6 +795,7 @@ class Dubber(
             val (rate, _c, ms) = DubWav.info(f)
             if (ms > 0) {
                 s.generatedAudioId = f.absolutePath; s.audioDurMs = ms; s.playbackRate = savedRate(synchronized(lock) { index.optJSONObject(s.id + "|" + engine.id) }, engine.id); s.status = DubSegStatus.READY
+                matchPitch(s, f, engine.id, sp.voiceIndex)
                 readyCount++; markDone(s); remember(s, engine.id); return
             }
         }
@@ -805,6 +839,8 @@ class Dubber(
                 } else try { f3.delete() } catch (_: Throwable) {}
             }
         }
+        morphVoice(s, File(asset.localPath), engine.id, sp.voiceIndex)
+        matchPitch(s, File(asset.localPath), engine.id, sp.voiceIndex)
         s.generatedAudioId = asset.localPath
         s.audioDurMs = asset.durationMs
         s.playbackRate = speed

@@ -478,3 +478,4 @@ com/tttt/subtitler/ModelReport.kt
 com/tttt/subtitler/DubCast.kt
 com/tttt/subtitler/DubPhonAr.kt
 com/tttt/subtitler/DubVoices.kt
+com/tttt/subtitler/DubMorph.kt

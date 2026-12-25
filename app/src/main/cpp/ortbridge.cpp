@@ -276,6 +276,72 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_NjLib_nGen(JNIE
     return res;
 }
 
+// ═══════════════════ (v2235) OpenVoice v2: بصمة لون الصوت + تحويله ═══════════════════
+static jfloatArray tvFloats(JNIEnv *env, OrtValue *out) {
+    jfloatArray res = nullptr;
+    OrtTensorTypeAndShapeInfo *info = nullptr;
+    OrtStatus *st = g_tvApi->GetTensorTypeAndShape(out, &info);
+    if (!st && info) {
+        size_t cnt = 0;
+        void *raw = nullptr;
+        if (!g_tvApi->GetTensorShapeElementCount(info, &cnt) && !g_tvApi->GetTensorMutableData(out, &raw) && raw && cnt > 0) {
+            res = env->NewFloatArray((jsize) cnt);
+            if (res) env->SetFloatArrayRegion(res, 0, (jsize) cnt, (const jfloat *) raw);
+        }
+        g_tvApi->ReleaseTensorTypeAndShapeInfo(info);
+    } else if (st) g_tvApi->ReleaseStatus(st);
+    g_tvApi->ReleaseValue(out);
+    return res;
+}
+
+/** spec [1,frames,513] ← tone_embedding [1,256] */
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_ToneLib_nEmbed(JNIEnv *env, jclass, jlong h, jfloatArray spec, jint frames) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    if (!c || !g_tvApi || frames <= 0 || env->GetArrayLength(spec) != frames * 513) { g_tvErr = "بصمة الصوت: مدخلات غلط"; return nullptr; }
+    std::vector<float> x((size_t) frames * 513);
+    env->GetFloatArrayRegion(spec, 0, (jsize) x.size(), x.data());
+    const int64_t d[3] = {1, frames, 513};
+    OrtValue *in = nullptr, *out = nullptr;
+    OrtStatus *st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, x.data(), x.size() * sizeof(float), d, 3, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in);
+    if (!st) {
+        const char *inN[1] = {"spec"};
+        const char *outN[1] = {"tone_embedding"};
+        const OrtValue *ins[1] = {in};
+        st = g_tvApi->Run(c->sess, nullptr, inN, ins, 1, outN, 1, &out);
+    }
+    if (in) g_tvApi->ReleaseValue(in);
+    if (st) { g_tvErr = "بصمة الصوت فشلت: " + tvMsg(st); g_tvApi->ReleaseStatus(st); return nullptr; }
+    return tvFloats(env, out);
+}
+
+/** spec [1,513,frames] · spec_lengths [1] · src_g/tgt_g [1,256,1] ← audio */
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_ToneLib_nConvert(JNIEnv *env, jclass, jlong h, jfloatArray spec, jint frames, jfloatArray src, jfloatArray tgt) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    if (!c || !g_tvApi || frames <= 0 || env->GetArrayLength(spec) != frames * 513 || env->GetArrayLength(src) != 256 || env->GetArrayLength(tgt) != 256) { g_tvErr = "تلبيس الصوت: مدخلات غلط"; return nullptr; }
+    std::vector<float> x((size_t) frames * 513), a(256), b(256);
+    env->GetFloatArrayRegion(spec, 0, (jsize) x.size(), x.data());
+    env->GetFloatArrayRegion(src, 0, 256, a.data());
+    env->GetFloatArrayRegion(tgt, 0, 256, b.data());
+    int64_t len = frames;
+    const int64_t d[3] = {1, 513, frames}, d1[1] = {1}, dg[3] = {1, 256, 1};
+    OrtValue *in[4] = {nullptr, nullptr, nullptr, nullptr};
+    OrtValue *out = nullptr;
+    OrtStatus *st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, x.data(), x.size() * sizeof(float), d, 3, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[0]);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, &len, sizeof(int64_t), d1, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &in[1]);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, a.data(), 256 * sizeof(float), dg, 3, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[2]);
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, b.data(), 256 * sizeof(float), dg, 3, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in[3]);
+    if (!st) {
+        const char *inN[4] = {"spec", "spec_lengths", "src_g", "tgt_g"};
+        const char *outN[1] = {"audio"};
+        st = g_tvApi->Run(c->sess, nullptr, inN, (const OrtValue *const *) in, 4, outN, 1, &out);
+    }
+    for (int i = 0; i < 4; i++) if (in[i]) g_tvApi->ReleaseValue(in[i]);
+    if (st) { g_tvErr = "تلبيس الصوت فشل: " + tvMsg(st); g_tvApi->ReleaseStatus(st); return nullptr; }
+    return tvFloats(env, out);
+}
+
 // ═══════════════════ (v2234) Piper (VITS): input[1,n] · input_lengths[1] · scales[3] ← audio ═══════════════════
 extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nPiper(JNIEnv *env, jclass, jlong h, jlongArray ids, jfloat noise, jfloat length, jfloat noiseW) {
     std::lock_guard<std::mutex> lk(g_tvMu);
