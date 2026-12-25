@@ -144,6 +144,18 @@ object DubUi {
                 })
             }
         }
+        row((if (DubSet.pitchMatch()) "☑" else "☐") + " طبقة الصوت زي المتكلم الأصلي",
+            "محتاج تحديد المتكلمين · بيتطبّق على الجمل الجديدة", tap = { DubSet.setPitchMatch(!DubSet.pitchMatch()); rebuild() })
+        row((if (DubSet.morph()) "☑" else "☐") + " 🎭 تلبيس صوت الأصل (تجريبي)",
+            "محتاج تحديد المتكلمين · أبطأ · أنضف مع «فصل حقيقي»", tap = {
+                DubSet.setMorph(!DubSet.morph())
+                if (DubSet.morph() && !DubMorph.ready()) try {
+                    val need = listOf(DubModels.LIBS_ID, DubMorph.ID).filter { !ModelDl.isReady(it) }
+                    KitModelAsk.after = { act.runOnUiThread { rebuild() } }
+                    if (!KitModelAsk.ask(act, "تلبيس صوت الأصل", need)) KitModelAsk.after = null
+                } catch (e: Throwable) { LogStore.err("DubUi:morph", e) }
+                rebuild()
+            })
         row("جرّب الصوت", "بيولّد جملة واحدة بالصوت المخصص لأول شخصية", tap = {
             val first = dub.speakerList().firstOrNull()
             if (first == null) Notice.show(act, "شغّل الدبلجة الأول عشان الشخصيات تتعرف", 2500L)

@@ -98,6 +98,15 @@ class DubDiar(
         median = if (all.isEmpty()) 0 else all[all.size / 2]
     }
 
+    /** (v2235) وسيط طبقة المتكلم (هرتز) — 0 لو العينات قليلة */
+    fun pitchOf(spk: String): Int = synchronized(lock) {
+        val all = f0.entries.filter { resolveAlias(it.key) == spk }.flatMap { it.value }.sorted()
+        if (all.size < 5) 0 else all[all.size / 2]
+    }
+
+    /** (v2235) عيّنة صوت المتكلم (مونو 16k) — null لو لسه ما اتحفظتش */
+    fun refOf(spk: String): FloatArray? = synchronized(lock) { readRef(resolveAlias(spk)) }
+
     /** (v2194) النوع من طبقة الصوت: "f" / "m"، وفاضي لو مش واضح (الحكم ساعتها للترجمة) */
     fun genderOf(spk: String): String = synchronized(lock) {
         val all = f0.entries.filter { resolveAlias(it.key) == spk }.flatMap { it.value }.sorted()

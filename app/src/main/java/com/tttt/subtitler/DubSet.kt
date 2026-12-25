@@ -118,6 +118,15 @@ object DubSet {
         }
     }
 
+    /** (v2235) طبقة الصوت تمشي مع المتكلم الأصلي · تلبيس صوت الأصل */
+    fun pitchMatch(): Boolean = Cfg.str("dub_pm", "1") == "1"
+    fun setPitchMatch(on: Boolean) { Cfg.put("dub_pm", if (on) "1" else "0") }
+    fun morph(): Boolean = Cfg.str("dub_morph", "0") == "1"
+    fun setMorph(on: Boolean) { Cfg.put("dub_morph", if (on) "1" else "0") }
+    /** طبقة كل صوت زي ما اتقاست على الجهاز */
+    fun voicePitch(key: String): Int = Cfg.int("dub_vf0_" + key, 0)
+    fun setVoicePitch(key: String, hz: Int) { Cfg.put("dub_vf0_" + key, hz.toString()) }
+
     /** (v2234) الأصوات المختارة للميكس (فاضي = كل المتنزّل) */
     fun mixPool(): Set<Int> = Cfg.str("dub_pool", "").split(',').mapNotNull { it.toIntOrNull() }.toSet()
     fun toggleMix(vi: Int) {

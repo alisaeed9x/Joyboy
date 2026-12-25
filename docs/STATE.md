@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2235** — Joyboy v2235 — طبقة الصوت زي الأصل، وتلبيس صوت الممثل (فوق v2234)
+  - ملفات: DubDiar.kt, DubMorph.kt, DubSet.kt, DubTts.kt, DubUi.kt, Dubber.kt
 - **v2234** — Joyboy v2234 — أصوات جديدة وميكس بين المحركات (فوق v2233)
   - ملفات: DubPhonAr.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVoices.kt, Dubber.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
 - **v2233** — Joyboy v2233 — الدبلجة فصحى بس (فوق v2232)
@@ -19,8 +21,6 @@
   - ملفات: Downloader.kt, Main.kt, Player.kt, YtNp.kt
 - **v2226** — Joyboy v2226 — الفيديو وصوته سطر واحد في مركز التحميل (فوق v2225)
   - ملفات: JoyDl.kt, AvPairs.kt, ClintDownloadManager.kt, DownloadsActivity.kt
-- **v2225** — Joyboy v2225 — دمج صوت وصورة يوتيوب حتى لو قفلت التطبيق (فوق v2224)
-  - ملفات: JoyApp.kt, JoyDl.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

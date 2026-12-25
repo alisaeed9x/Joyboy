@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2235
+- `DubDiar.kt` — أضاف: pitchOf, refOf
+- `DubMorph.kt` — أضاف: attach, close, embed, morph, nConvert, nEmbed, open, pitchOf, ratio, read, ready, resample, spec
+- `DubSet.kt` — أضاف: morph, pitchMatch, setMorph, setPitchMatch, setVoicePitch, voicePitch
+- `DubTts.kt` — عدّل: attach
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: matchPitch, morphVoice | عدّل: assignVoice, loadSpeakers, restore, speakTo, stop
+
 ## v2234
 - `DubPhonAr.kt` — أضاف: codas, fixed, ipa, njIds, prepare, stressAt, tidy, tokens, word, words
 - `DubSet.kt` — أضاف: mixPool, toggleMix | عدّل: setTts, ttsName, voiceName
