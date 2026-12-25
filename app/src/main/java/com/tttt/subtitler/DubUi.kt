@@ -101,7 +101,7 @@ object DubUi {
         box = pages[1]
         title("المدبلج (اختار بدوسة — بيتبدّل حتى والدبلجة شغالة)")
         val selected = DubSet.tts()
-        val engines = listOf(KemeToneTts.ID, KemeMixTts.ID, ) + DubModels.VARIANTS.map { it.id } +
+        val engines = listOf(KemeToneTts.ID, KemeMixTts.ID) + DubModels.VARIANTS.map { it.id } +
             listOf(GeminiTts.LITE, DubSet.TTS_ANDROID)
         fun isReady(id: String): Boolean = try {
             when {
@@ -119,7 +119,6 @@ object DubUi {
         if (!isReady(selected)) row("⬇ نزّل " + DubSet.ttsName(selected), "لحد ما ينزل الدبلجة بصوت الموبايل", tap = {
             try {
                 val need = when (selected) {
-                    FastPitchTts.ID -> listOf(DubModels.LIBS_ID, DubMoreModels.FP_ID)
                     KemeToneTts.ID -> listOf(DubModels.LIBS_ID, KemeModel.ID)
                     KemeMixTts.ID -> listOf(DubModels.LIBS_ID, KemeModel.ID, DubModels.MODEL_ID)
                     else -> listOf(DubModels.LIBS_ID, DubModels.variant(selected).entryId)
