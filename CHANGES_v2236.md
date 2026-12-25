@@ -17,3 +17,16 @@
 <details><summary>التفاصيل التقنية</summary>
 DubMorph (morphFast/autoFetch) · DubSet (dub_mm, morphTag) · Dubber (morphVoice, restore) · DubUi.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2236.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubMorph.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubSet.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2235-run679` (للرجوع: Actions ← Rollback)
