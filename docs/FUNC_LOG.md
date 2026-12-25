@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2243
+- `DubLive.kt` — عدّل: run
+- `DubUi.kt` — عدّل: open
+- `Dubber.kt` — أضاف: reopenProvisional | عدّل: resolveSpeaker, runPipeline, start, startSeparation, step
+
 ## v2242
 - `Dubber.kt` — أضاف: giveUp, reviveFailed, tryPrimary | عدّل: fallbackAndroid, loadSpeakers, runPipeline, start, switchVoice
 - `Player.kt` — عدّل: makeTrRow

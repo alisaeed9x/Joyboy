@@ -63,6 +63,13 @@ class DubLive(
                 if (saved < 0f) saved = p.volume
                 p.volume = saved * (DubSet.duckPct() / 100f).coerceIn(0f, 1f)
                 try { if (playing) track?.play() else track?.pause() } catch (_: Throwable) {}
+                try {   // (v2243) شريط «صوت الدبلجة» وسرعة الفيديو
+                    track?.let { t ->
+                        t.setVolume(DubSet.dubVol() / 100f)
+                        val v = p.playbackSpeed.coerceIn(0.5f, 2f)
+                        if (playing && Math.abs(t.playbackParams.speed - v) > 0.01f) t.playbackParams = t.playbackParams.setSpeed(v)
+                    }
+                } catch (_: Throwable) {}
                 if (jumped) restart() else flush(gen, true)
             }
             main.postDelayed(this, 200L)
