@@ -14,3 +14,12 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber.resolveSpeaker · Dubber.castSpeaker · تنضيف الأصوات المحفوظة غير dia (ما عدا اليدوي) لما تحديد المتكلمين متاح.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2240.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2239-run683` (للرجوع: Actions ← Rollback)
