@@ -11,3 +11,14 @@
 <details><summary>التفاصيل التقنية</summary>
 Dubber.loadSpeakers (allowed) · reviveFailed · tryPrimary · giveUp/onSelfStop · Player.kt.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2242.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2241-run685` (للرجوع: Actions ← Rollback)
