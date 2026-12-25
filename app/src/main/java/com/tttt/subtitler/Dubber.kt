@@ -525,13 +525,15 @@ class Dubber(
             for (sp in speakers.values) if (sp.voiceIndex >= 0) used.add(sp.voiceIndex)
             val pooled = DubVoices.isPool(wantId)
             val pool = if (pooled) DubVoices.pool(wantId) else emptyList<Int>()
+            // (v2242) الأصوات اللي assignVoice ممكن يطلّعها فعلًا: المجموعة + بديل النوع الناقص (من غيرها كان بيتبدّل الصوت للأبد)
+            val allowed = if (pooled) (pool + DubVoices.order(wantId, true) + DubVoices.order(wantId, false)).toSet() else emptySet<Int>()
             for (s in list) {
                 val id = s.speakerId ?: "main"
                 val prev = speakers[id]
                 val g = genderOf(id)
                 var female = g == "f"
                 // (v2234) صوت مش في تركيبة المحرك الحالي (ومش متختار بالإيد) بيتبدّل بصوت من نفس النوع
-                val stale = prev != null && pooled && prev.genderHint != "manual" && pool.isNotEmpty() && prev.voiceIndex >= 0 && prev.voiceIndex !in pool
+                val stale = prev != null && pooled && prev.genderHint != "manual" && pool.isNotEmpty() && prev.voiceIndex >= 0 && prev.voiceIndex !in allowed
                 if (stale && prev != null) {
                     if (g.isEmpty()) female = prev.voiceIndex % 2 == 0
                     for (x in list) if (x.speakerId == id && x.status == DubSegStatus.READY) {
