@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2232
+- `DubSet.kt` — عدّل: setTts, tts
+- `DubUi.kt` — عدّل: open
+- `MtYt.kt` — عدّل: deepOk, recover
+- `MySetups.kt` — تعديل بره الدوال
+- `Player.kt` — عدّل: buildPlayer, onLoadError, openYtPageVideo, ytSilentRetryOnce
+
 ## v2231
 - `DubEngines.kt` — حذف: attach, close, dir, isSt, nFree, nGen, nLoad, open, p, ready, synth, voiceName, whyNot
 - `DubPhon.kt` — حذف: clean, fixedWord, generate, ids, preprocess, tidy, tokens, v0, word
