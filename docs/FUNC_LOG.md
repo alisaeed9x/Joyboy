@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2241
+- `DubDiar.kt` — أضاف: sureGenderOf
+- `DubGender.kt` — أضاف: attach, close, of, ready
+- `DubMorph.kt` — عدّل: autoFetch
+- `DubTts.kt` — أضاف: nGender | عدّل: attach
+- `Dubber.kt` — عدّل: loadSpeakers, resolveSpeaker, stop
+
 ## v2240
 - `Dubber.kt` — أضاف: castSpeaker | عدّل: resolveSpeaker, start
 

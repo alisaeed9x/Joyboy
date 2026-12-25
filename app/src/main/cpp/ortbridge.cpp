@@ -342,6 +342,35 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_ToneLib_nConver
     return tvFloats(env, out);
 }
 
+// (v2241) نوع المتكلم: صوت [1,n] ← logits [1,2] = (راجل، ست)
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nGender(JNIEnv *env, jclass, jlong h, jfloatArray pcm) {
+    std::lock_guard<std::mutex> lk(g_tvMu);
+    TvCtx *c = (TvCtx *) (intptr_t) h;
+    jsize n = env->GetArrayLength(pcm);
+    if (!c || !g_tvApi || n <= 0) { g_tvErr = "نوع المتكلم: مدخلات غلط"; return nullptr; }
+    std::vector<float> x((size_t) n);
+    env->GetFloatArrayRegion(pcm, 0, n, x.data());
+    OrtAllocator *al = nullptr;
+    char *inName = nullptr, *outName = nullptr;
+    OrtValue *in = nullptr, *out = nullptr;
+    OrtStatus *st = g_tvApi->GetAllocatorWithDefaultOptions(&al);
+    if (!st) st = g_tvApi->SessionGetInputName(c->sess, 0, al, &inName);
+    if (!st) st = g_tvApi->SessionGetOutputName(c->sess, 0, al, &outName);
+    const int64_t d[2] = {1, n};
+    if (!st) st = g_tvApi->CreateTensorWithDataAsOrtValue(c->mem, x.data(), x.size() * sizeof(float), d, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &in);
+    if (!st) {
+        const char *inN[1] = {inName};
+        const char *outN[1] = {outName};
+        const OrtValue *ins[1] = {in};
+        st = g_tvApi->Run(c->sess, nullptr, inN, ins, 1, outN, 1, &out);
+    }
+    if (in) g_tvApi->ReleaseValue(in);
+    if (al && inName) al->Free(al, inName);
+    if (al && outName) al->Free(al, outName);
+    if (st) { g_tvErr = "نوع المتكلم فشل: " + tvMsg(st); g_tvApi->ReleaseStatus(st); return nullptr; }
+    return tvFloats(env, out);
+}
+
 // ═══════════════════ (v2234) Piper (VITS): input[1,n] · input_lengths[1] · scales[3] ← audio ═══════════════════
 extern "C" JNIEXPORT jfloatArray JNICALL Java_com_tttt_subtitler_TvLib_nPiper(JNIEnv *env, jclass, jlong h, jlongArray ids, jfloat noise, jfloat length, jfloat noiseW) {
     std::lock_guard<std::mutex> lk(g_tvMu);
