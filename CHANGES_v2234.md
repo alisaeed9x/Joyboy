@@ -16,3 +16,23 @@
 <details><summary>التفاصيل التقنية</summary>
 DubVoices.kt (جديد: الكتالوج وDubPoolTts) · DubPhonAr.kt · ortbridge.cpp (NjLib بدل FpLib، وTvLib.nPiper) · Dubber · DubSet (dub_pool) · DubUi · DubTts · MySetups · ModelReport · TrLaneUi.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2234.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/cpp/ortbridge.cpp
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/DubPhonAr.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubSet.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubTts.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubUi.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/DubVoices.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Dubber.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ModelReport.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MySetups.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2233-run677` (للرجوع: Actions ← Rollback)

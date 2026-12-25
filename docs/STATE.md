@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2234** — Joyboy v2234 — أصوات جديدة وميكس بين المحركات (فوق v2233)
+  - ملفات: DubPhonAr.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVoices.kt, Dubber.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
 - **v2233** — Joyboy v2233 — الدبلجة فصحى بس (فوق v2232)
   - ملفات: DubGrok.kt, DubLive.kt, DubSet.kt, DubTrans.kt, DubUi.kt, MySetups.kt, Player.kt, TrLaneUi.kt, TrState.kt
 - **v2232** — Joyboy v2232 — يوتيوب بيغيّر المصدر بسرعة + KemeTone (فوق v2231)
@@ -19,8 +21,6 @@
   - ملفات: JoyDl.kt, AvPairs.kt, ClintDownloadManager.kt, DownloadsActivity.kt
 - **v2225** — Joyboy v2225 — دمج صوت وصورة يوتيوب حتى لو قفلت التطبيق (فوق v2224)
   - ملفات: JoyApp.kt, JoyDl.kt
-- **v2224** — Joyboy v2224 — إصلاح فشل البيلد (فوق v2223)
-  - ملفات: DubCast.kt, EngGemApi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -1,5 +1,16 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2234
+- `DubPhonAr.kt` — أضاف: codas, fixed, ipa, njIds, prepare, stressAt, tidy, tokens, word, words
+- `DubSet.kt` — أضاف: mixPool, toggleMix | عدّل: setTts, ttsName, voiceName
+- `DubTts.kt` — أضاف: nPiper | عدّل: attach, synth
+- `DubUi.kt` — عدّل: isReady, open
+- `DubVoices.kt` — أضاف: add, attach, chunks, close, dirOf, encode, engineName, isPool, modelId, nFree, nGen, nLoad, name, nativeErr, need, needOf, njSpeaker, open, order, piper, pool, put, ready, synth, wanted, whyNot, writeAll
+- `Dubber.kt` — عدّل: assignVoice, inheritVoice, loadSpeakers, pickEngines, setVoice, speakTo, splitSpeaker
+- `ModelReport.kt` — عدّل: dub
+- `MySetups.kt` — عدّل: voiceNeed
+- `TrLaneUi.kt` — عدّل: show
+
 ## v2233
 - `DubGrok.kt` — عدّل: request
 - `DubLive.kt` — عدّل: connect, onOpen
