@@ -3372,6 +3372,7 @@ open class PlayerActivity : Activity(), Host {
         dubber = Dubber(this, { if (::player.isInitialized) player else null }, { if (::engine.isInitialized) engine.subs.toList() else emptyList() }, { vid.ifBlank { uri?.toString() ?: intent.getStringExtra("ytid") ?: url ?: "" } }, { uri?.toString() ?: "" }, { aurl ?: url }, { hdr })
         dubber?.trace = sentTrace
         dubber?.onFreshTr = { dubFreshAsk() }
+        dubber?.onSelfStop = { try { updateTr() } catch (_: Throwable) {} }   // (v2242)
         dubAfterTr = false; dubFreshPending = false
         sentTrace.voweled = { ms -> dubber?.voweledAt(ms) }
         // (v2156 — تصحيح علي) زرار واحد: زرار الترجمة نفسه هو زرار الدبلجة.

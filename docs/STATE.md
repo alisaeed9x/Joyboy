@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2242** — Joyboy v2242 — الدبلجة ما تلفّش وما تسكتش (فوق v2241)
+  - ملفات: Dubber.kt, Player.kt
 - **v2241** — Joyboy v2241 — التطبيق بيعرف الراجل من الست بودنه (فوق v2240)
   - ملفات: DubDiar.kt, DubGender.kt, DubMorph.kt, DubTts.kt, Dubber.kt
 - **v2240** — Joyboy v2240 — كل متكلم بصوته في الدبلجة (فوق v2239)
@@ -19,8 +21,6 @@
   - ملفات: DubPhonAr.kt, DubSet.kt, DubTts.kt, DubUi.kt, DubVoices.kt, Dubber.kt, ModelReport.kt, MySetups.kt, TrLaneUi.kt
 - **v2233** — Joyboy v2233 — الدبلجة فصحى بس (فوق v2232)
   - ملفات: DubGrok.kt, DubLive.kt, DubSet.kt, DubTrans.kt, DubUi.kt, MySetups.kt, Player.kt, TrLaneUi.kt, TrState.kt
-- **v2232** — Joyboy v2232 — يوتيوب بيغيّر المصدر بسرعة + KemeTone (فوق v2231)
-  - ملفات: DubSet.kt, DubUi.kt, MtYt.kt, MySetups.kt, Player.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

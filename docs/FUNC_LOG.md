@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2242
+- `Dubber.kt` — أضاف: giveUp, reviveFailed, tryPrimary | عدّل: fallbackAndroid, loadSpeakers, runPipeline, start, switchVoice
+- `Player.kt` — عدّل: makeTrRow
+
 ## v2241
 - `DubDiar.kt` — أضاف: sureGenderOf
 - `DubGender.kt` — أضاف: attach, close, of, ready
