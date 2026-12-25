@@ -128,7 +128,7 @@ object DubSet {
     fun setMorphMode(v: String) { Cfg.put("dub_mm", v) }
     /** علامة اسم الملف للتلبيس اللي هيشتغل فعلاً: «أدق» لحد ما موديله ينزل بيشتغل «أسرع» */
     fun morphTag(): String = when {
-        morphMode() == MORPH_OFF -> ""
+        morphMode() == MORPH_OFF || !diar() || ToolBox.diaWhyNot().isNotEmpty() -> ""   // من غير متكلمين مفيش تلبيس
         morphMode() == MORPH_ACC && DubMorph.ready() -> "-mo"
         else -> "-mf"
     }

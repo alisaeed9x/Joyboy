@@ -146,16 +146,22 @@ object DubUi {
         }
         row((if (DubSet.pitchMatch()) "☑" else "☐") + " طبقة الصوت زي المتكلم الأصلي",
             "محتاج تحديد المتكلمين · بيتطبّق على الجمل الجديدة", tap = { DubSet.setPitchMatch(!DubSet.pitchMatch()); rebuild() })
-        row((if (DubSet.morph()) "☑" else "☐") + " 🎭 تلبيس صوت الأصل (تجريبي)",
-            "محتاج تحديد المتكلمين · أبطأ · أنضف مع «فصل حقيقي»", tap = {
-                DubSet.setMorph(!DubSet.morph())
-                if (DubSet.morph() && !DubMorph.ready()) try {
-                    val need = listOf(DubModels.LIBS_ID, DubMorph.ID).filter { !ModelDl.isReady(it) }
-                    KitModelAsk.after = { act.runOnUiThread { rebuild() } }
-                    if (!KitModelAsk.ask(act, "تلبيس صوت الأصل", need)) KitModelAsk.after = null
-                } catch (e: Throwable) { LogStore.err("DubUi:morph", e) }
-                rebuild()
-            })
+        title("🎭 تلبيس صوت الممثل")
+        for ((mode, name, hint) in listOf(
+            Triple(DubSet.MORPH_ACC, "أدق", if (DubMorph.ready()) "أقرب لصوت الممثل · أبطأ" else "⬇ 41 ميجا، بتنزل لوحدها على الواي فاي (دوس تنزّل دلوقتي) · لحد ما تنزل بيشتغل «أسرع»"),
+            Triple(DubSet.MORPH_FAST, "أسرع", "من غير تنزيل · بيقرّب لون الصوت بس"),
+            Triple(DubSet.MORPH_OFF, "مقفول", "صوت الدبلجة زي ما هو")
+        )) row((if (DubSet.morphMode() == mode) "● " else "○ ") + name, hint, tap = {
+            DubSet.setMorphMode(mode)
+            if (mode == DubSet.MORPH_ACC && !DubMorph.ready()) try {
+                val need = listOf(DubModels.LIBS_ID, DubMorph.ID).filter { !ModelDl.isReady(it) }
+                KitModelAsk.after = { act.runOnUiThread { rebuild() } }
+                if (!KitModelAsk.ask(act, "تلبيس صوت الأصل", need)) KitModelAsk.after = null
+            } catch (e: Throwable) { LogStore.err("DubUi:morph", e) }
+            rebuild()
+        })
+        if (DubSet.morphMode() != DubSet.MORPH_OFF && (!DubSet.diar() || ToolBox.diaWhyNot().isNotEmpty()))
+            row("⚠ التلبيس والطبقة محتاجين «تحديد المتكلمين»", "شغّله ونزّل موديله من قسم تحديد المتكلمين", tap = {})
         row("جرّب الصوت", "بيولّد جملة واحدة بالصوت المخصص لأول شخصية", tap = {
             val first = dub.speakerList().firstOrNull()
             if (first == null) Notice.show(act, "شغّل الدبلجة الأول عشان الشخصيات تتعرف", 2500L)
