@@ -170,6 +170,7 @@ class Dubber(
         try { DubModels.attach() } catch (_: Throwable) {}
         vkey = DubSet.videoKey(vidKey())
         dir = File(File(act.filesDir, "dub"), vkey).apply { try { mkdirs() } catch (_: Throwable) {} }
+        dir?.let { markUsed(it) }   // (v2244)
         synchronized(lock) { doneMarks.clear(); speakers.clear(); speakers.putAll(DubSet.speakers(vkey)) }
         minMs = 0L; waitSince.clear(); diarSlowSaid = false; cache.clear(); genderMap.clear(); spoken.clear(); heard.clear(); inherited.clear(); trLast = -1L; resolved.clear(); retries.clear(); provisional.clear(); sepTried = false; fallbackAt = 0L; fallbacks = 0; genderVotes.clear(); nameDia.clear(); sepOk = false
         ModelReport.dub { LogStore.add(it) }
@@ -1267,6 +1268,38 @@ class Dubber(
 
     /** قايمة الشخصيات للعرض في الإعدادات */
     fun speakerList(): List<DubSpeaker> = synchronized(lock) { ArrayList(speakers.values) }
+
+    /** (v2244) ملفات الفصل كبيرة: بتتمسح للفيديو اللي ماتفتحش من ٧ أيام. صوت الدبلجة والفهرس بيفضلوا */
+    private fun markUsed(d: File) {
+        try { if (d.isDirectory) File(d, "used").writeText(System.currentTimeMillis().toString()) } catch (_: Throwable) {}
+    }
+
+    private fun cleanOldSeparation(keep: String) {
+        try {
+            val root = File(act.filesDir, "dub")
+            markUsed(File(root, keep))
+            val old = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+            var freed = 0L
+            for (d in root.listFiles() ?: return) {
+                if (!d.isDirectory || d.name == keep) continue
+                val files = d.listFiles() ?: continue
+                if (files.any { it.lastModified() >= old }) continue
+                val big = files.filter { it.name.startsWith(DubSep.BG) || it.name.startsWith(DubSep.VOC) }
+                if (big.isEmpty()) continue
+                for (f in big) { val n = f.length(); if (f.delete()) freed += n }
+                DubSet.setSepState(d.name, "")
+            }
+            if (freed > 0L) LogStore.add("🎙 دبلجة: اتمسحت ملفات فصل قديمة · " + (freed / 1_000_000L) + " ميجا")
+        } catch (e: Throwable) { LogStore.err("Dub:clean", e) }
+    }
+
+    /** بعد ما المشغّل يعرف الفيديو: نعلّمه «اتفتح» وننضّف الباقي */
+    init {
+        main.postDelayed({
+            val keep = try { DubSet.videoKey(vidKey()) } catch (_: Throwable) { "" }
+            if (keep.isNotEmpty()) Thread { cleanOldSeparation(keep) }.apply { isDaemon = true; name = "dub-clean" }.start()
+        }, 3000L)
+    }
 
     fun setVoice(speakerId: String, voiceIndex: Int) {
         val sp = synchronized(lock) { speakers[speakerId] } ?: return
