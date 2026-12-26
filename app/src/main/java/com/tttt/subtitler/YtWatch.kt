@@ -1163,7 +1163,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     private val chipsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
     private val chanBox = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10)) }
     private val chanAvHost = FrameLayout(act)
-    private val chanName = TextView(act).apply { textSize = 14f; setTextColor(YtSkin.text); typeface = medium; setSingleLine(); ellipsize = TextUtils.TruncateAt.END }
+    private val chanName = TextView(act).apply { textSize = 14f; setTextColor(YtSkin.text); typeface = medium; setSingleLine(); ellipsize = TextUtils.TruncateAt.END; layoutDirection = com.tttt.subtitler.I18n.pageDir; textAlignment = View.TEXT_ALIGNMENT_VIEW_START }   // (v2251) الاسم اللي أوله إنجليزي كان بيروح الناحية التانية
     private val subB = TextView(act).apply { textSize = 13f; typeface = medium; gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8)) }
     private val descTv = TextView(act).apply { textSize = 13f; setTextColor(YtSkin.text); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)) }
     private val tabRel = TextView(act)
@@ -1337,10 +1337,11 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         if (embedded) {   // (v1144) تحت الفيديو على طول: ⬇ تحميل · 🎧 صوت بس · 🔗 مشاركة لينك
             val ar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
             val bs = listOf(
-                chip("⬇ تحميل") { a -> val v = item; if (v != null) host.download(a, saveItem()) },
-                chip("🎧 صوت بس") { val v = item; if (v != null) host.audio(saveItem()) },
+                round("download", "تحميل") { a -> val v = item; if (v != null) host.download(a, saveItem()) },
+                round("headphones", "صوت بس") { val v = item; if (v != null) host.audio(saveItem()) },
                 chip("🔗 مشاركة لينك") { val v = item; if (v != null) { val sec = pPos() / 1000L; share(YtNp.watchUrl(v.id) + if (sec > 5) "&t=" + sec + "s" else "") } })
-            for (b in bs) ar.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
+            ar.gravity = Gravity.CENTER_VERTICAL
+            for (b in bs) ar.addView(b, (if (b is IconGlyphButton) LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)) else LinearLayout.LayoutParams(0, -2, 1f)).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
             body.addView(ar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
             val ar2 = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), 0) }
             ar2.addView(chip("🌙 تفريغ وترجمة في الخلفية") { val v = item; if (v != null) host.bgTranslate() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
@@ -1535,6 +1536,13 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     }
 
     // ───────── عناصر مساعدة ─────────
+    /** (v2251) نفس زرار الدايرة اللي فوق صور الفيديوهات (YtThumbBtns) */
+    private fun round(icon: String, desc: String, f: (View) -> Unit): View = IconGlyphButton(act, icon).apply {
+        contentDescription = desc
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xB8000000.toInt()) }
+        setOnClickListener { f(it) }
+    }
+
     private fun chip(label: String, onClick: (View) -> Unit): TextView = TextView(act).apply {
         text = label; textSize = 13f; setTextColor(YtSkin.text); gravity = Gravity.CENTER; setSingleLine(); typeface = medium
         setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))
@@ -1712,7 +1720,16 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
                 act.runOnUiThread { if (my == gen && !act.isFinishing && !act.isDestroyed) bindDetail(d) }
             } catch (e: Throwable) {
                 LogStore.err("YtWatch:details", e)
-                act.runOnUiThread { if (my == gen) status("⚠ ما قدرتش أجيب التفاصيل: " + (e.message ?: e.javaClass.simpleName).take(120)) }
+                // (v2251) يوتيوب بيرفض الصفحة الكاملة من شبكات كتير: نجيب المقترحات من الطلب الخفيف بدل رسالة خطأ
+                val l = try { if (my == gen) YtAccount.relatedLite(v.id) else emptyList<NpItem>() } catch (_: Throwable) { emptyList<NpItem>() }
+                act.runOnUiThread {
+                    if (my != gen || act.isFinishing || act.isDestroyed) return@runOnUiThread
+                    if (l.isNotEmpty()) liteRel = l
+                    descTv.visibility = View.GONE
+                    if (comments) return@runOnUiThread
+                    if (liteRel.isNotEmpty()) renderList()
+                    else status(if ((e.message ?: "").contains("LOGIN_REQUIRED")) "⚠ يوتيوب رافض يدّي التفاصيل من الشبكة دي — غيّر سيرفر الـVPN وافتح الفيديو تاني" else "⚠ التفاصيل ماجتش — افتح الفيديو تاني")
+                }
             }
         }.apply { isDaemon = true }.start()
     }
@@ -1746,6 +1763,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         fillMetaTv()
         paintLike()
         chanName.text = v.channel
+        descTv.visibility = View.VISIBLE
         chanAvHost.removeAllViews(); chanAvHost.addView(avatar(v.channel.ifBlank { "؟" }, 40, v.avatar, v.channelId.ifBlank { v.channelUrl }), FrameLayout.LayoutParams(-1, -1))
         LoadUi.set(descTv, "⏳ …"); descTv.maxLines = if (tv) 6 else 2
         paintSub(); paintSave(); paintTabs()
@@ -1757,6 +1775,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     private fun bindDetail(d: YtDetail) {
         det = d
         val v = item ?: return
+        descTv.visibility = View.VISIBLE
         titleTv.text = d.title.ifBlank { v.title }
         metaBase = YtAge.line(d.age.ifBlank { v.age }, if (d.views >= 0) YtAge.views(d.views) else "")
         metaTv.text = metaBase

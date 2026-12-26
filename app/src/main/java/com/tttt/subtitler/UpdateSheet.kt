@@ -54,6 +54,27 @@ object UpdateSheet {
         col.addView(title)
         col.addView(notesBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         col.addView(Upd.centerViews(a, ui, th), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })   // (v1259)
+        // (v2251) آخر 3 بيلدات (كانت في الشاشة القديمة بس)
+        col.addView(ui.text("آخر 3 بيلدات", 13f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
+        val runBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        runBox.addView(ui.text("⏳ …", 12f, th.muted))
+        col.addView(runBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
+        Thread {
+            var err = ""
+            val rs = try { GhCi.runs().take(3) } catch (e: Throwable) { LogStore.err("UpdateSheet:runs", e); err = GhCi.explain(e); emptyList<GhCi.Run>() }
+            a.runOnUiThread {
+                runBox.removeAllViews()
+                if (rs.isEmpty()) runBox.addView(ui.text(if (err.isBlank()) "مفيش بيلدات" else "⚠ " + err, 12f, th.muted))
+                for (r in rs) {
+                    val failed = GhCi.isFailed(r)
+                    val ic = when { r.status != "completed" -> "⏳"; r.conclusion == "success" -> "✅"; failed -> "❌"; r.conclusion == "cancelled" -> "⛔"; else -> "⚪" }
+                    val line = ui.text(ic + " #" + r.num + " · " + r.name + " · " + YtAge.ageOf(r.startedMs) + (if (failed) " · 📥 لوج" else ""), 12f, th.text)
+                    line.setPadding(0, ui.dp(3), 0, ui.dp(3))
+                    if (failed) line.setOnClickListener { GhCi.downloadLogUi(a, r.id) }
+                    runBox.addView(line)
+                }
+            }
+        }.apply { isDaemon = true }.start()
         val sv: View = col   // (v1247) GAlert بيلف المحتوى في سكرول بحد أقصى ٦٠٪ من الشاشة، والأزرار ثابتة تحته
         var apkUrl = ""
         var upToDateFlag = false

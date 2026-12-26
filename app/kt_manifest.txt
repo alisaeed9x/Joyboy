@@ -16,6 +16,7 @@ com/tttt/subtitler/BootReceiver.kt
 com/tttt/subtitler/BottomNav.kt
 com/tttt/subtitler/GlassPanel.kt
 com/tttt/subtitler/GlassNavPainter.kt
+com/tttt/subtitler/GlassRail.kt
 com/tttt/subtitler/BrSet.kt
 com/tttt/subtitler/BrainCore.kt
 com/tttt/subtitler/BrainRpc.kt

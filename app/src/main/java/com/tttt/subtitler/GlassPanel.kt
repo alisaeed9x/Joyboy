@@ -77,7 +77,13 @@ class GlassPanel(private val radii: FloatArray, private val light: Boolean, priv
 
         /** الكلام الغامق يبقى فاتح، والكروت القديمة تبقى خانات زجاج (ولو اتضافت بعدين) */
         fun inkOnGlass(root: View, th: Theme) {
-            root.viewTreeObserver.addOnPreDrawListener { ink(root, th); true }
+            // الأولاد بس، ولازم اللوح لسه زجاج: لو الصفحة بدّلت خلفيتها (الإعدادات المدمجة) الكلام مايتفتّحش على خلفية فاتحة
+            root.viewTreeObserver.addOnPreDrawListener {
+                if (root.background is GlassPanel) {
+                    if (root is ViewGroup) for (i in 0 until root.childCount) ink(root.getChildAt(i), th) else ink(root, th)
+                }
+                true
+            }
         }
 
         private fun lum(c: Int): Float = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f

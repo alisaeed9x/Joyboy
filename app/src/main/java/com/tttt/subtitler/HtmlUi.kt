@@ -430,7 +430,10 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
     }
     d.setContentView(root)
     val solidCol = (th.bg or 0xFF000000.toInt())
-    fun rootBg(): android.graphics.drawable.Drawable = if (solid) box(solidCol, th.border, 18) else box(th.card, th.border, 18)
+    // (v2251) الموبايل: نفس لوح الزجاج (كان بيرجّع كارت الثيم فوق الزجاج: شفاف في مركز التنزيلات وباهت في غيره)
+    fun rootBg(): android.graphics.drawable.Drawable =
+        if (!TvFocus.onCtx(d.context)) { val r = dp(24).toFloat(); GlassPanel(FloatArray(8) { r }, false, ctx.resources.displayMetrics.density) }
+        else if (solid) box(solidCol, th.border, 18) else box(th.card, th.border, 18)
     if (solid) root.background = rootBg()
     d.window?.apply {
         setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -449,7 +452,7 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
             w?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
             if (fixedH) holder.layoutParams = LinearLayout.LayoutParams(-1, (ctx.resources.displayMetrics.heightPixels * frac - dp(64)).toInt().coerceAtLeast(dp(120)))
         } else if (land) {
-            root.background = box(th.card, th.card, 0)
+            root.background = if (TvFocus.onCtx(d.context)) box(th.card, th.card, 0) else rootBg()
             w?.setBackgroundDrawable(ColorDrawable(th.bg))
             w?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
             if (fixedH) holder.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
