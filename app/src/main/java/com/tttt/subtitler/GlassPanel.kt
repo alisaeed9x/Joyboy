@@ -106,7 +106,10 @@ class GlassPanel(private val radii: FloatArray, private val light: Boolean, priv
                 if (rgb == (th.primary and 0xFFFFFF) && lum(fill) < 0.65f) {
                     // الحد الأبيض علامة إننا لوّنّاه، فمايتعملش تاني
                     if ((bg as? GradientDrawable)?.colors?.firstOrNull() != Glass.blend(th.primary, Color.WHITE, 0.2f)) v.background = accent(th, 23 * d, d)
-                } else if (lum(fill) > 0.72f || rgb == (th.card and 0xFFFFFF) || rgb == (th.surface and 0xFFFFFF)) {
+                } else if (rgb == (th.primary and 0xFFFFFF)) {
+                    // لون البرنامج الفاتح: كبسولة موكا عشان الاختيار يفضل باين والكلام مقري
+                    v.background = GradientDrawable().apply { setColor(0xFF8B6B50.toInt()); cornerRadius = maxOf(r, 18 * d); setStroke(maxOf(1, d.toInt()), 0xB3FFFFFF.toInt()) }
+                } else if (rgb == (th.bg and 0xFFFFFF) || lum(fill) > 0.72f || rgb == (th.card and 0xFFFFFF) || rgb == (th.surface and 0xFFFFFF)) {
                     v.background = cell(maxOf(r, 18 * d), d)
                 }
             }
