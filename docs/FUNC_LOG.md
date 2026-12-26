@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2249
+- `BottomNav.kt` — عدّل: tileInner
+- `Glass.kt` — عدّل: build, restyle
+- `GlassNavPainter.kt` — عدّل: draw
+- `GlassPanel.kt` — أضاف: fillOf, ink, inkOnGlass, lighten, lum, m | عدّل: cell
+
 ## v2248
 - `BottomNav.kt` — عدّل: moreSheet, tileInner
 - `Glass.kt` — عدّل: build, restyle

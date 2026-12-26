@@ -15,3 +15,15 @@
 <details><summary>التفاصيل التقنية</summary>
 GlassPanel.inkOnGlass · Glass.restyle · GlassNavPainter: شيل الضل الخارجي وزوّد العتامة.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2249.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Glass.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/GlassNavPainter.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/GlassPanel.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2248-run692` (للرجوع: Actions ← Rollback)
