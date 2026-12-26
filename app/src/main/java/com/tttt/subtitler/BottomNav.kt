@@ -127,7 +127,6 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             GAlert(act).setTitle("📺 التلفزيون").setItems(labels) { _, _ -> TvModeFab.toggleAlways(act) }.setNegativeButton("إغلاق", null).show()
         }) { TvModeFab.toggle(act) })
         val sys = ArrayList<MoreItem>()
-        if (!tvDev) sys.add(MoreItem("✨", "الواجهة الجديدة", false) { try { collapseMore(); HtmlUi.show(act) { n -> moreGroups(act).flatMap { it.second }.firstOrNull { it.label.startsWith(n) }?.tap?.invoke() } } catch (e: Throwable) { LogStore.err("Nav:html", e) } })
         sys.add(MoreItem("🎛", "تركيباتي", false) { try { collapseMore(); MySetups.open(act, th.isLight) } catch (e: Throwable) { LogStore.err("Nav:setups", e) } })   // (v2220)
         sys.add(MoreItem("📦", "مركز الموديلات", false) { try { collapseMore(); ModelCenterUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:models", e) } }.also { it.badge = ModelDl.updCount(); ModelDl.checkUpdates(false, null) })   // (v1594) بادج تحديثات الموديلات على المدخل · (v1532) تنزيل + شريط تقدّم + سرعة + متبقي
         sys.add(MoreItem("📊", "النت والداتا", false) { try { collapseMore(); NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } })
@@ -251,7 +250,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     // كان الزجاج بيرجّع barSolid لما MtGlass شغّال وth.card مصمت غير كده — بقى رقم واحد لكل الأربعة.
     private fun navBg(): Int = Glass.alpha(th.card, Bars.ALPHA)
     private fun navBgD(): android.graphics.drawable.Drawable =
-        if (floatMode) android.graphics.drawable.ColorDrawable(0) else android.graphics.drawable.ColorDrawable(navBg())
+        if (floatMode) android.graphics.drawable.ColorDrawable(0) else notch ?: android.graphics.drawable.ColorDrawable(navBg())
     /** (v1485) الشريط جوه صفحة الريموت: دوسة «الريموت» ما تفتحش صفحة تانية فوقها */
     var inRemote = false
     private var floatMode = false   // (v895) شريط عايم: من غير خلفية صلبة — الزجاج بيجي من MtGlassView
@@ -272,6 +271,43 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private var capAnim: android.animation.ValueAnimator? = null
     private var firstShow = true   // (v1253) أول ظهور للكبسولة بعد ما تتحط في مكانها بس (كانت بتبان بنص الحجم/في الحافة قبل أول قياس)
     private lateinit var rowLL: LinearLayout
+    private val notch: NotchBar? = if (rail) null else NotchBar(act.resources.displayMetrics.density, Glass.alpha(th.card, Bars.ALPHA), th.border, th.primary)
+    private val notchOn: Boolean get() = notch != null && !floatMode
+    private var notchAnim: android.animation.ValueAnimator? = null
+
+    /** الفقاعة والتجويف يروحوا للزرار المختار، وأيقونته تطلع جوه الفقاعة */
+    private fun notchPlace(c: View, animate: Boolean) {
+        val n = notch ?: return
+        val icon = icons.getOrNull(cellOf(active)) ?: return
+        var vp = icon.parent
+        while (vp is android.view.ViewGroup) { vp.clipChildren = false; vp.clipToPadding = false; if (vp === view) break; vp = vp.parent }
+        val box = android.graphics.Rect()
+        icon.getDrawingRect(box); rowLL.offsetDescendantRectToMyCoords(icon, box)
+        val dy = n.lift + ui.dp(3) - box.exactCenterY()
+        val x = c.left + c.width / 2f
+        for (o in icons) if (o !== icon && o.translationY != 0f) {
+            o.animate().cancel(); o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f
+            if (animate) { o.alpha = 0f; o.animate().alpha(1f).setStartDelay(140L).setDuration(180L).start() } else o.alpha = 1f
+        }
+        notchAnim?.cancel()
+        icon.animate().cancel()
+        if (animate && n.cx >= 0 && n.cx != x) {
+            moving = true
+            notchAnim = android.animation.ValueAnimator.ofFloat(n.cx, x).apply {
+                duration = 360L; interpolator = android.view.animation.PathInterpolator(0.3f, 0.9f, 0.3f, 1f)
+                addUpdateListener { n.cx = it.animatedValue as Float }
+                start()
+            }
+            icon.animate().alpha(0f).setStartDelay(0L).setDuration(110L).withEndAction {
+                icon.translationY = dy; icon.scaleX = 0.4f; icon.scaleY = 0.4f
+                icon.animate().alpha(1f).scaleX(1.15f).scaleY(1.15f).setStartDelay(130L).setDuration(200L).start()
+            }.start()
+            rowLL.removeCallbacks(doneMoving); rowLL.postDelayed(doneMoving, 460L)
+        } else {
+            moving = false; n.cx = x
+            icon.alpha = 1f; icon.translationY = dy; icon.scaleX = 1.15f; icon.scaleY = 1.15f
+        }
+    }
     private val glassNav = MtGlass.on() && !rail   // (v893) تبويب مضيء (lit tab) بدل خط المؤشّر
     private val indicator = View(act).apply {
         background = GradientDrawable().apply {
@@ -285,6 +321,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val row = LinearLayout(act).apply {
             orientation = if (rail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             background = navBgD()
+                notch?.let { setPadding(0, it.lift, 0, 0) }
         }
         // (v336) الأرقام ثابتة (0 فيديوهات · 1 موسيقى · 2 متصفح · 3 ملفات · 4 يوتيوب · 5 مهام) لكن ترتيب العرض: يوتيوب قبل الملفات، والمهام رجعت زرار في الشريط
         val defs = DEFS + (try { NavCustom.customDefs() } catch (_: Throwable) { emptyList() })   // (v1273) أزرار إعدادات مخصّصة بعد الأساسية
@@ -395,8 +432,9 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         }
         wrap.addView(row, if (rail) FrameLayout.LayoutParams(-2, -1) else FrameLayout.LayoutParams(-1, -2))
         wrap.addView(indicator, if (rail) FrameLayout.LayoutParams(ui.dp(2), ui.dp(22), Gravity.START or Gravity.CENTER_VERTICAL) else if (glassNav) FrameLayout.LayoutParams(ui.dp(56), ui.dp(46), Gravity.TOP or Gravity.LEFT) else FrameLayout.LayoutParams(ui.dp(22), ui.dp(2), Gravity.TOP or Gravity.LEFT))
-        row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (!moving && snap) { if (place(false)) snap = false } }
+        row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (!moving && (snap || notchOn)) { if (place(false)) snap = false } }
         rowV = row; lineV = line
+        if (notch != null) line.visibility = View.GONE
         if (rail) { view.addView(wrap, LinearLayout.LayoutParams(0, -1, 1f)); view.addView(line, LinearLayout.LayoutParams(ui.dp(1), -1)) }
         else {
             view.addView(line, LinearLayout.LayoutParams(-1, ui.dp(1)))
@@ -494,7 +532,9 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
 
     /** (v350) عدّاد أحمر فوق أيقونة البوابة؛ 0 = مخفي */
     /** (v895) الشريط عايم فوق المحتوى جوه زجاج حقيقي (MtFloat): شيل الخلفية الصلبة والخط العلوي */
-    fun floatGlass() { floatMode = true; rowLL.background = android.graphics.drawable.ColorDrawable(0); lineV?.visibility = View.GONE }
+    fun floatGlass() { floatMode = true; notchAnim?.cancel(); rowLL.setPadding(0, 0, 0, 0); indicator.visibility = View.VISIBLE
+        for (o in icons) { o.animate().cancel(); o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f; o.alpha = 1f }
+        paint(); rowLL.background = android.graphics.drawable.ColorDrawable(0); lineV?.visibility = View.GONE }
     fun badge(i: Int, n: Int) {
         for (k in (if (i == 4) listOf(4, YT_SUBS) else listOf(i))) {   // (v475) عدّاد يوتيوب الجديد بيظهر كمان على خلية «الاشتراكات»
             val b = badges.getOrNull(k) ?: continue
@@ -540,6 +580,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         }
         if (c.width == 0) { if (placeTries++ < 10) rowLL.post { place(animate) }; return false }
         placeTries = 0
+        if (notchOn) { indicator.visibility = View.GONE; notchPlace(c, animate); return true }
         var iw = ui.dp(22)
         if (glassNav) {   // (v893) المؤشّر = كبسولة زجاجية مضيئة بعرض الخلية تقريبًا
             iw = minOf(c.width - ui.dp(10), ui.dp(72)); val ih = ui.dp(46)
@@ -595,7 +636,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             val from = cells.getOrNull(before); val to = cells.getOrNull(cellOf(i))
             var lensOn = false
             val hook = lensHook
-            if (hook != null && !rail && from != null && to != null && to.width > 0 && glassNav) {
+            if (hook != null && !rail && !notchOn && from != null && to != null && to.width > 0 && glassNav) {
                 try {
                     lensOn = hook(from, to) { indicator.animate().cancel(); indicator.animate().setStartDelay(0L).alpha(1f).setDuration(180L).start() }
                 } catch (e: Throwable) { lensOn = false; LogStore.err("Nav:lens", e) }
@@ -606,7 +647,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             }
             // الكبسولة تستنى لحد ما العدسة تهدى؛ لو إشعار التهدئة ضاع (الأكتفيتي اتقفلت في النص) الـ900ms دي بترجّعها بدل ما تفضل مختفية
             else { indicator.alpha = 1f; place(true) }
-            icons.getOrNull(cellOf(i))?.let { Motion.bounce(it) }
+            if (!notchOn) icons.getOrNull(cellOf(i))?.let { Motion.bounce(it) }
         }
     }
     /** (v135) نص تحت أيقونة البوابة (بيتغيّر لـ «المهام (2)» لما فيه مهام شغّالة) */
@@ -616,9 +657,11 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         tinted = c != null
         // (v923) الشريط العايم: كان بيتلوّن بمربع صلب (ColorDrawable) فوق كبسولة الزجاج = شكل مربع بنفسجي غير منتظم. دلوقتي كبسولة مدوّرة شبه شفافة بنفس استدارة الزجاج
         val soft = if (c != null) (c and 0x00FFFFFF) or 0x55000000.toInt() else 0   // (v927) أشفّ: نفس شفافية الزجاج في باقي الصفحات
-        rowV?.background = if (c != null) { if (floatMode) GradientDrawable().apply { setColor(soft); cornerRadius = ui.dp(28).toFloat() } else android.graphics.drawable.ColorDrawable(c) } else navBgD()
+        if (notchOn) notch?.fill = c ?: Glass.alpha(th.card, Bars.ALPHA)
+        rowV?.background = if (c != null && !notchOn) { if (floatMode) GradientDrawable().apply { setColor(soft); cornerRadius = ui.dp(28).toFloat() } else android.graphics.drawable.ColorDrawable(c) } else navBgD()
         moreHost?.setBackgroundColor(if (c != null) (if (floatMode) soft else c) else if (floatMode) 0 else navBg())
-        lineV?.setBackgroundColor(if (c != null) 0x22FFFFFF else if (MtGlass.on()) MtGlass.rim(th) else th.border)
+        notch?.invalidateSelf()
+        lineV?.setBackgroundColor(if (notchOn) 0 else if (c != null) 0x22FFFFFF else if (MtGlass.on()) MtGlass.rim(th) else th.border)
         paint()
     }
     /** (v1482) 📺 والريموت: أخضر لو متصل وأحمر لو لأ، واسم التلفزيون تحت 📺، والريموت أيقونة مرسومة بدل 📱 — ما اتجرّبش على جهاز */
@@ -639,7 +682,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             val on = i == cellOf(active)
             val off = if (tinted) 0xAAFFFFFF.toInt() else if (glassNav) MtGlass.navInactive(th) else th.muted
             val onC = if (tinted) 0xFFFFFFFF.toInt() else if (glassNav) th.text else th.primary   // (v923) على لون مصبوغ (مخفي/غلاف موسيقى) الأيقونة النشطة بيضا مش لون الثيم
-            icons[i].setTextColor(if (on) onC else off)
+            icons[i].setTextColor(if (on && notchOn) th.card else if (on) onC else off)
             labels[i].setTextColor(if (on) onC else off)
         }
         paintTv()
