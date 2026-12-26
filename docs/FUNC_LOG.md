@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2247
+- `BottomNav.kt` — أضاف: bareHost, notchApply | عدّل: floatGlass, follow, navBgD, notchPlace, onInterceptTouchEvent, onViewAttachedToWindow, onViewDetachedFromWindow, paint, tint
+- `GlassNavPainter.kt` — أضاف: ch, draw, getOpacity, mix, setAlpha, setColorFilter
+- `NotchBar.kt` — حذف: draw, getOpacity, setAlpha, setColorFilter
+
 ## v2245
 - `BottomNav.kt` — أضاف: notchPlace | عدّل: floatGlass, navBgD, paint, place, set, tint
 - `NotchBar.kt` — أضاف: draw, getOpacity, setAlpha, setColorFilter
