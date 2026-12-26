@@ -85,7 +85,7 @@ class GlassPanel(private val radii: FloatArray, private val light: Boolean, priv
             if (fill != null && Color.alpha(fill) >= 0xC0 && lum(fill) > 0.72f) {
                 val d = v.resources.displayMetrics.density
                 val r = (bg as? GradientDrawable)?.let { try { it.cornerRadius } catch (_: Throwable) { 0f } } ?: 0f
-                // الخطوط الفاصلة الرفيعة تفضل خط، والكروت تبقى خانة زجاج
+                // الكارت الفاتح يبقى خانة زجاج
                 v.background = cell(if (r > 0f) r else 14 * d, d)
             }
             if (v is TextView) {
