@@ -171,7 +171,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
 
     private fun tileInner(act: Activity, t: MoreItem, onDone: () -> Unit): View = LinearLayout(act).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(2), ui.dp(8), ui.dp(2), ui.dp(7))   // (v991) بلاطات أصغر عشان تتسع كلها (4 في الصف على الموبايل)
-        background = ui.box(if (t.on) Glass.alpha(th.primary, 0x28) else th.card, if (t.on) th.primary else th.border, 14, if (t.on) 2 else 1)
+        background = if (t.on || tvDev) ui.box(if (t.on) Glass.alpha(th.primary, 0x28) else th.card, if (t.on) th.primary else th.border, 14, if (t.on) 2 else 1) else GlassPanel.cell(th, ui.dp(20).toFloat(), resources.displayMetrics.density)
         val nw = Design.isNew()   // (v1225) الشكل الجديد: أيقونة جوه دايرة ملوّنة وبلاطة أكبر
         if (nw) setPadding(ui.dp(4), ui.dp(12), ui.dp(4), ui.dp(10))
         val ic = IconTextView(act).apply {
@@ -239,6 +239,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         }
         moreOpen = true; onMoreToggle?.invoke(true)
         d.setOnDismissListener { moreOpen = false; onMoreToggle?.invoke(false) }
+        Glass.restyle(box)
         TvFocus.attachDialog(act, d, th.primary)
         if (glass) try { Glass.styleWindow(d, windowBlur = false) } catch (_: Throwable) {}   // (v897) تعتيم خفيف · (v910) من غير بلور النافذة كلها: الصفحة بتفضل حادّة والشيت بس هو المبلّر
         d.show()

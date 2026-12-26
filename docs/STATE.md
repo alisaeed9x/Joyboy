@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2248** — Joyboy v2248 — الشيتات والحوارات بالزجاج (فوق v2247)
+  - ملفات: BottomNav.kt, Glass.kt, GlassPanel.kt
 - **v2247** — Joyboy v2247 — الشريط السفلي الزجاجي (فوق v2246)
   - ملفات: BottomNav.kt, GlassNavPainter.kt, NotchBar.kt, DownloadsActivity.kt, GlassNavPainter.kt, Preview.kt, Shim.kt
 - **v2246** — Joyboy v2246 — إصلاح تسطيب v2245 (فوق v2245)
@@ -18,8 +20,6 @@
   - ملفات: Dubber.kt
 - **v2239** — Joyboy v2239 — دبلجة سريعة أو دقيقة (فوق v2238)
   - ملفات: DubSet.kt, DubUi.kt, EngGemPlug.kt, EngineApi.kt, Player.kt, TrLaneUi.kt
-- **v2238** — Joyboy v2238 — ترجمة دقيقة لأقصى حد، وصفحة الدبلجة ثابتة (فوق v2237)
-  - ملفات: DubUi.kt, EngGemEngine.kt, EngGemPlug.kt, EngineApi.kt, GemPrecise.kt, TrLaneUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
