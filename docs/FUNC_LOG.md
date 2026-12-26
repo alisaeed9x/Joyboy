@@ -1,5 +1,32 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2250
+- `DubUi.kt` — عدّل: ask, open
+- `Dubber.kt` — عدّل: changeEngine, openList
+- `EngSysAsr.kt` — عدّل: askDownload, askLang, verify
+- `FtUi.kt` — عدّل: btPair
+- `Glass.kt` — أضاف: paintMarks, setSingleChoiceItems | عدّل: build, restyle
+- `GlassPanel.kt` — أضاف: accent, mark | عدّل: ink, inkOnGlass
+- `JoyLayout.kt` — عدّل: editItem, importIt, pickAt, pickItem
+- `LangPicker.kt` — عدّل: show
+- `LibraryUi.kt` — عدّل: popup
+- `MenuFx.kt` — أضاف: fill, glass, row | عدّل: show
+- `Mp3.kt` — عدّل: ask
+- `MySetups.kt` — عدّل: open, pick
+- `NvTrActions.kt` — عدّل: batches, gotoTime, pick, reader, search
+- `Player.kt` — أضاف: tvPanelBg | عدّل: dubFreshAsk, dubToggle, glassPanelBg, noticePopup, shBtn, shChip
+- `PlayerPad.kt` — عدّل: sheet, show
+- `PlyNvTr.kt` — عدّل: log, sentences
+- `SafeFolderUi.kt` — عدّل: afterPin, open
+- `SysAsr.kt` — عدّل: report
+- `TrSheetUi.kt` — عدّل: show
+- `UniSearch.kt` — عدّل: show
+- `VaultPin.kt` — عدّل: open
+- `YtChannel.kt` — عدّل: bellMenu, tvMenu
+- `YtCodeLogin.kt` — عدّل: show
+- `YtProUi.kt` — عدّل: dateMenu, durMenu, menu, paintDub, searchSettings, sortMenu, typeMenu
+- `YtWatch.kt` — عدّل: langMenu, qualityMenu, showMenu, tvRelMenu
+
 ## v2249
 - `BottomNav.kt` — عدّل: tileInner
 - `Glass.kt` — عدّل: build, restyle
