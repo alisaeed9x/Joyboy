@@ -49,14 +49,16 @@ object Glass {
 
     /** كل النوافذ المنبثقة نوع واحد: زجاج الشريط السفلي (GlassPanel) من غير بلور. التلفزيون فاضل كارت صلب */
     fun restyle(v: View) {
-        val t: View = if (v.background == null && v is ViewGroup && v.childCount == 1) v.getChildAt(0) else v
+        var t: View = v
+        var deep = 0
+        while (t.background == null && t is ViewGroup && t.childCount == 1 && deep < 3) { t = t.getChildAt(0); deep++ }
         val bg = t.background as? GradientDrawable ?: return
         var radii: FloatArray? = try { bg.cornerRadii } catch (_: Throwable) { null }
         if (radii == null) { val r = try { bg.cornerRadius } catch (_: Throwable) { 0f }; if (r >= 1f) radii = FloatArray(8) { r } }
         val rr = radii ?: return
         if (rr.none { it >= 1f }) return
         val th = theme(); val d = t.resources.displayMetrics.density
-        if (!TvFocus.onCtx(t.context)) { t.background = GlassPanel(rr, false, d); if (th.isLight) GlassPanel.inkOnGlass(t); return }
+        if (!TvFocus.onCtx(t.context)) { t.background = GlassPanel(rr, false, d); GlassPanel.inkOnGlass(t, th); return }
         t.background = GradientDrawable().apply {
             setColor(th.card or 0xFF000000.toInt()); cornerRadii = rr
             setStroke(maxOf(1, d.toInt()), if (th.isLight) th.border else alpha(Color.WHITE, 0x24))
@@ -230,6 +232,9 @@ class GAlert(private val ctx: Context) {
     private var multiChecked: BooleanArray? = null
     private var multiCb: DialogInterface.OnMultiChoiceClickListener? = null
     private var cancelable = true
+    private var singleItems: Array<out CharSequence>? = null
+    private var singleSel = -1
+    private var singleCb: DialogInterface.OnClickListener? = null
     private var cancelCb: DialogInterface.OnCancelListener? = null
 
     fun setTitle(t: CharSequence?): GAlert { title = t; return this }
@@ -237,6 +242,7 @@ class GAlert(private val ctx: Context) {
     fun setView(v: View?): GAlert { view = v; return this }
     fun setItems(a: Array<out CharSequence>, l: DialogInterface.OnClickListener?): GAlert { items = a; itemsCb = l; return this }
     fun setMultiChoiceItems(a: Array<out CharSequence>, c: BooleanArray?, l: DialogInterface.OnMultiChoiceClickListener?): GAlert { multiItems = a; multiChecked = c; multiCb = l; return this }
+    fun setSingleChoiceItems(a: Array<out CharSequence>, checked: Int, l: DialogInterface.OnClickListener?): GAlert { singleItems = a; singleSel = checked; singleCb = l; return this }
     fun setPositiveButton(t: CharSequence, l: DialogInterface.OnClickListener?): GAlert { pos = t; posCb = l; return this }
     fun setNegativeButton(t: CharSequence, l: DialogInterface.OnClickListener?): GAlert { neg = t; negCb = l; return this }
     fun setNeutralButton(t: CharSequence, l: DialogInterface.OnClickListener?): GAlert { neu = t; neuCb = l; return this }
@@ -249,11 +255,11 @@ class GAlert(private val ctx: Context) {
         val d = GDialog(ctx)
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14)); background = if (MtGlass.on() && !tvk) MtGlass.sheetBg(th, ui.dp(MtGlass.rad(22)).toFloat(), dm.density) else ui.box(th.card, th.border, 22)   // (v901) دايلوج زجاجي
+            setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14)); background = if (MtGlass.on() && !tvk) MtGlass.sheetBg(th, ui.dp(MtGlass.rad(22)).toFloat(), dm.density) else ui.box(th.card, th.border, 28)   // (v901) دايلوج زجاجي
         }
-        title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 18f, th.primary, true), LinearLayout.LayoutParams(-1, -2)) }
+        title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 17f, if (tvk) th.primary else Color.WHITE, true), LinearLayout.LayoutParams(-1, -2)) }
         msg?.let { m ->
-            val tv = ui.text(m.toString(), if (tvk) 17f else 14f, th.text).apply { setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
+            val tv = ui.text(m.toString(), if (tvk) 17f else 14f, if (tvk) th.text else 0xFFF1E9E2.toInt()).apply { setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
             root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.5f).toInt()).apply { addView(tv) }, LinearLayout.LayoutParams(-1, -2))
         }
         view?.let { v ->
@@ -267,7 +273,7 @@ class GAlert(private val ctx: Context) {
         items?.let { arr ->
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(16).toFloat(), dm.density) }
+                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(18).toFloat(), dm.density) }
                 Glass.pressable(tv)
                 tv.setOnClickListener { d.dismiss(); itemsCb?.onClick(d, i) }
                 col.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
@@ -280,15 +286,32 @@ class GAlert(private val ctx: Context) {
             val st = multiChecked ?: BooleanArray(arr.size)
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text((if (st[i]) "☑ " else "☐ ") + s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(16).toFloat(), dm.density) }
+                val tv = ui.text(if (tvk) (if (st[i]) "☑ " else "☐ ") + s else s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(18).toFloat(), dm.density) }
+                if (!tvk) tv.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, st[i], true, dm.density), null)
                 Glass.pressable(tv)
                 tv.setOnClickListener {
                     st[i] = !st[i]
-                    tv.text = (if (st[i]) "☑ " else "☐ ") + s.toString()
+                    if (tvk) tv.text = (if (st[i]) "☑ " else "☐ ") + s
+                    else tv.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, st[i], true, dm.density), null)
                     multiCb?.onClick(d, i, st[i])
                 }
                 col.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
             }
+            itemsCol = col
+            root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.6f).toInt()).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+        }
+        singleItems?.let { arr ->
+            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            val rows = ArrayList<TextView>()
+            fun paintMarks(sel: Int) { rows.forEachIndexed { k, r -> r.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, k == sel, false, dm.density), null) } }
+            arr.forEachIndexed { i, s ->
+                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(18).toFloat(), dm.density) }
+                Glass.pressable(tv)
+                tv.setOnClickListener { paintMarks(i); singleCb?.onClick(d, i) }
+                rows.add(tv)
+                col.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
+            }
+            paintMarks(singleSel)
             itemsCol = col
             root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.6f).toInt()).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         }
@@ -303,8 +326,8 @@ class GAlert(private val ctx: Context) {
                 val b = IconTextView(ctx).apply {
                     text = t; textSize = if (tvk) 17f else 14f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
                     setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(12))
-                    setTextColor(if (main) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
-                    background = if (main) Glass.primaryFill(th, ui.dp(Skins.rad(12)).toFloat()) else if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(16).toFloat(), dm.density)
+                    setTextColor(if (!tvk) Color.WHITE else if (main) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
+                    background = if (tvk) (if (main) Glass.primaryFill(th, ui.dp(Skins.rad(12)).toFloat()) else ui.box(th.surface, th.border, 12)) else if (main) GlassPanel.accent(th, ui.dp(23).toFloat(), dm.density) else GlassPanel.cell(ui.dp(23).toFloat(), dm.density)
                 }
                 Glass.pressable(b)
                 b.setOnClickListener { d.dismiss(); cb?.onClick(d, which) }

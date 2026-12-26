@@ -14,7 +14,7 @@ object NvTrActions {
     private fun text(s: Sub): String = s.translated.ifBlank { s.original }
 
     private fun pick(a: Activity, head: String, rows: List<String>, on: (Int) -> Unit) {
-        AlertDialog.Builder(a).setTitle(head).setItems(rows.toTypedArray()) { _, i -> on(i) }.setNegativeButton("إغلاق", null).show()
+        GAlert(a).setTitle(head).setItems(rows.toTypedArray()) { _, i -> on(i) }.setNegativeButton("إغلاق", null).show()
     }
 
     private fun send(a: Activity, txt: String) {
@@ -36,7 +36,7 @@ object NvTrActions {
 
     private fun gotoTime(a: Activity) {
         val et = android.widget.EditText(a).apply { hint = "مثال 1:25:30 أو 12:05" }
-        AlertDialog.Builder(a).setTitle("🎯 روح لوقت معيّن").setView(et)
+        GAlert(a).setTitle("🎯 روح لوقت معيّن").setView(et)
             .setPositiveButton("روح") { _, _ ->
                 val p = et.text.toString().trim().split(':').map { it.trim().toLongOrNull() }
                 if (p.size in 1..3 && p.all { it != null && it >= 0 }) seek(p.fold(0L) { t, v -> t * 60 + (v ?: 0L) } * 1000L)
@@ -46,7 +46,7 @@ object NvTrActions {
 
     private fun search(a: Activity, subs: List<Sub>) {
         val et = android.widget.EditText(a).apply { hint = "اكتب كلمة من الترجمة" }
-        AlertDialog.Builder(a).setTitle("🔍 ابحث في الترجمة").setView(et)
+        GAlert(a).setTitle("🔍 ابحث في الترجمة").setView(et)
             .setPositiveButton("دوّر") { _, _ ->
                 val q = et.text.toString().trim()
                 if (q.isEmpty()) return@setPositiveButton
@@ -115,7 +115,7 @@ object NvTrActions {
             text = subs.joinToString("\n\n") { PlayerLogic.clock((it.start * 1000).toLong()) + "\n" + text(it) }
             textSize = 17f; setTextIsSelectable(true); setPadding(32, 16, 32, 16)
         }
-        AlertDialog.Builder(a).setTitle("📖 وضع القراءة").setView(android.widget.ScrollView(a).apply { addView(tv) }).setNegativeButton("إغلاق", null).show()
+        GAlert(a).setTitle("📖 وضع القراءة").setView(android.widget.ScrollView(a).apply { addView(tv) }).setNegativeButton("إغلاق", null).show()
     }
 
     private fun continueList(a: Activity) {
@@ -138,7 +138,7 @@ object NvTrActions {
         val l = e.batches()
         if (l.isEmpty()) { say(a, "الباتشات لسه ما اتحسبتش"); return }
         pick(a, "🧱 الباتشات — دوس على واحد تعيد ترجمته", l.map { it.mark + "  " + (it.idx + 1) + " · " + PlayerLogic.clock((it.start * 1000).toLong()) + " ← " + PlayerLogic.clock((it.end * 1000).toLong()) + " · " + it.count + " جملة" }) { i ->
-            AlertDialog.Builder(a).setMessage("تعيد ترجمة الباتش " + (l[i].idx + 1) + "؟")
+            GAlert(a).setMessage("تعيد ترجمة الباتش " + (l[i].idx + 1) + "؟")
                 .setPositiveButton("أعد") { _, _ -> e.redoOnly(l[i].idx, true); say(a, "🔁 الباتش هيتعاد") }.setNegativeButton("إلغاء", null).show()
         }
     }

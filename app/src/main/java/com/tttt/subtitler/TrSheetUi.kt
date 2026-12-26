@@ -29,19 +29,19 @@ class TrPage(val title: String, val tabs: List<String> = emptyList(), val tab: I
              val sub: String = "", val split: List<TrBtn> = emptyList())
 
 object TrSheetUi {
-    private class P(val light: Boolean) {
+    private class P(val light: Boolean, val glass: Boolean = false) {
         val sheet = if (light) 0xFFE1DEDA.toInt() else 0xFF151516.toInt()
-        val card = if (light) 0xFFFBF8F2.toInt() else 0xFF0E0E0E.toInt()
-        val border = if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
-        val accent = if (light) 0xFF8B6B50.toInt() else 0xFFE6D8C5.toInt()
-        val onAccent = if (light) 0xFFFFFFFF.toInt() else 0xFF1A1A1A.toInt()
+        val card = if (glass) 0x1AFFFFFF else if (light) 0xFFFBF8F2.toInt() else 0xFF0E0E0E.toInt()
+        val border = if (glass) 0x40FFFFFF else if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
+        val accent = if (glass) 0xFF8B6B50.toInt() else if (light) 0xFF8B6B50.toInt() else 0xFFE6D8C5.toInt()
+        val onAccent = if (glass) 0xFFFFFFFF.toInt() else if (light) 0xFFFFFFFF.toInt() else 0xFF1A1A1A.toInt()
         val text = if (light) 0xFF2B2420.toInt() else 0xFFF2F2F2.toInt()
-        val sub = if (light) 0xFF746658.toInt() else 0xFF8E8E8E.toInt()
-        val chipBg = if (light) 0xFFFFFFFF.toInt() else 0xFF0E0E0E.toInt()
-        val track = if (light) 0xFFFFFDF9.toInt() else 0xFF161616.toInt()
-        val toggleOn = if (light) 0xFF8B6B50.toInt() else JT.CHAMP.toInt()
-        val toggleOff = if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
-        val handle = if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
+        val sub = if (glass) 0xFFB9AFA6.toInt() else if (light) 0xFF746658.toInt() else 0xFF8E8E8E.toInt()
+        val chipBg = if (glass) 0x1AFFFFFF else if (light) 0xFFFFFFFF.toInt() else 0xFF0E0E0E.toInt()
+        val track = if (glass) 0x1AFFFFFF else if (light) 0xFFFFFDF9.toInt() else 0xFF161616.toInt()
+        val toggleOn = if (glass) 0xFF8B6B50.toInt() else if (light) 0xFF8B6B50.toInt() else JT.CHAMP.toInt()
+        val toggleOff = if (glass) 0x40FFFFFF else if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
+        val handle = if (glass) 0x66FFFFFF else if (light) 0xFFE6D8C5.toInt() else 0xFF2A2A2A.toInt()
     }
 
     private fun dp(a: Activity, v: Int) = (v * a.resources.displayMetrics.density + 0.5f).toInt()
@@ -57,7 +57,8 @@ object TrSheetUi {
 
     /** build(refresh) بيرجّع الصفحة الحالية؛ refresh() بيعيد البناء في نفس الشيت (من غير قفل/فتح) */
     fun show(a: Activity, light: Boolean, build: (() -> Unit) -> TrPage, onDismiss: (() -> Unit)? = null, popup: Boolean = false): Dialog {
-        val p = P(light)
+        val glass = !TvFocus.onCtx(a)   // (v2250) الموبايل: زجاج غامق زي باقي الشيتات
+        val p = P(light && !glass, glass)
         val dlg = Dialog(a)
         Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -65,6 +66,7 @@ object TrSheetUi {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(dp(a, 17), dp(a, 10), dp(a, 17), dp(a, 17))
             background = GradientDrawable().apply { setColor(p.sheet); val r = dp(a, 28).toFloat(); cornerRadii = if (popup) floatArrayOf(r, r, r, r, r, r, r, r) else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }   // (v1780) popup = كل الأركان مدوّرة في نص الشاشة
+            if (glass) { val r = dp(a, 28).toFloat(); background = GlassPanel(if (popup) floatArrayOf(r, r, r, r, r, r, r, r) else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f), false, a.resources.displayMetrics.density) }
         }
         val scroll = ScrollView(a).apply { isVerticalScrollBarEnabled = false; addView(root) }
         fun render(self: () -> Unit) {

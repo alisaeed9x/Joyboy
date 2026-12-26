@@ -3281,7 +3281,7 @@ open class PlayerActivity : Activity(), Host {
     private fun dubFreshAsk() {
         if (dubber?.on == true) dubToggle()
         val cur = (laneEngine(TrPure.AUDIO)?.nameAr ?: "—") + " · " + curEngDia().ifBlank { "فصحى" }
-        android.app.AlertDialog.Builder(this).setTitle("تختار أو تعدّل وضع الترجمة؟")
+        GAlert(this).setTitle("تختار أو تعدّل وضع الترجمة؟")
             .setMessage("الوضع الحالي: " + cur)
             .setPositiveButton("نعم") { _, _ -> dubAfterTr = true; laneOpen = TrPure.AUDIO; trLaneSheet(window.decorView) }
             .setNegativeButton("لا، ابدأ بالحالي") { _, _ -> dubFreshGo() }
@@ -3333,7 +3333,7 @@ open class PlayerActivity : Activity(), Host {
         // (v2239) دبلجة دقيقة وفيه ترجمة جاهزة قديمة: من غير إعادة مش هيبقى فيه فرق
         if (!keepOld && dubber != null && dubber?.on != true && DubSet.accurate() && EngineRegistry.current().accurateDub &&
             try { ::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone() } catch (_: Throwable) { false }) {
-            android.app.AlertDialog.Builder(this).setTitle("دبلجة دقيقة")
+            GAlert(this).setTitle("دبلجة دقيقة")
                 .setMessage("الفيديو مترجم قبل كده. أترجمه من الأول بالدقة العالية؟ (القديمة بتتحفظ)")
                 .setPositiveButton("من الأول") { _, _ -> dubFreshGo() }
                 .setNegativeButton("بالترجمة الحالية") { _, _ -> dubToggle(true) }
@@ -3699,7 +3699,10 @@ open class PlayerActivity : Activity(), Host {
     }
     /** زرار إجراء ملوّن (بيتحط اتنين جنب بعض بـ shDuo) */
     private fun shBtn(t: String, fill: Int, f: () -> Unit): View = ui.text(t, 13.5f, Color.WHITE, true).apply {
-        gravity = Gravity.CENTER; isFocusable = true; background = ui.box(fill, 0x33FFFFFF, 12); setOnClickListener { f() }
+        gravity = Gravity.CENTER; isFocusable = true; setOnClickListener { f() }
+        background = if (TvFocus.onCtx(this@PlayerActivity)) ui.box(fill, 0x33FFFFFF, 12)
+            else if (fill == SH_GRAY) GlassPanel.cell(ui.dp(23).toFloat(), resources.displayMetrics.density)
+            else ui.box(fill, 0x99FFFFFF.toInt(), 23)
         tvRing(this)
     }
     private fun shDuo(a: View, b: View): View = LinearLayout(this).apply {
@@ -3711,7 +3714,10 @@ open class PlayerActivity : Activity(), Host {
     /** شريحة اختيار: المختار أزرق */
     private fun shChip(label: String, on: Boolean = false, f: () -> Unit): View = ui.text(label, 12.5f, Color.WHITE, on).apply {
         gravity = Gravity.CENTER; isFocusable = true; setPadding(ui.dp(12), 0, ui.dp(12), 0)
-        background = ui.box(if (on) 0xFF8B6B50.toInt() else 0x1AFFFFFF, if (on) 0x55FFFFFF else 0x22FFFFFF, 10); setOnClickListener { f() }
+        setOnClickListener { f() }
+        background = if (TvFocus.onCtx(this@PlayerActivity)) ui.box(if (on) 0xFF8B6B50.toInt() else 0x1AFFFFFF, if (on) 0x55FFFFFF else 0x22FFFFFF, 10)
+            else if (on) GlassPanel.accent(Glass.theme(), ui.dp(18).toFloat(), resources.displayMetrics.density)
+            else GlassPanel.cell(ui.dp(18).toFloat(), resources.displayMetrics.density)
         tvRing(this)
     }
     private fun shChipLp() = ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) }
@@ -4105,7 +4111,12 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v445) خلفية القوايم المنسدلة: زجاج غامق بتدرّج + حد فاتح ورفيع بدل المستطيل المسطّح */
-    private fun glassPanelBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (MtGlass.on()) intArrayOf(0xE62C2C2C.toInt(), 0xEB0C0C0C.toInt()) else intArrayOf(0xF2141414.toInt(), 0xF5101017.toInt())).apply {   // (v894) موبايل: زجاج MeeTube — استدارة 24 + حافة مضيئة
+    private fun glassPanelBg(): android.graphics.drawable.Drawable {
+        if (TvFocus.onCtx(this)) return tvPanelBg()
+        val r = ui.dp(24).toFloat()
+        return GlassPanel(FloatArray(8) { r }, false, ui.ctx.resources.displayMetrics.density)   // (v2250) نفس زجاج الشيتات
+    }
+    private fun tvPanelBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (MtGlass.on()) intArrayOf(0xE62C2C2C.toInt(), 0xEB0C0C0C.toInt()) else intArrayOf(0xF2141414.toInt(), 0xF5101017.toInt())).apply {   // (v894) موبايل: زجاج MeeTube — استدارة 24 + حافة مضيئة
         cornerRadius = ui.dp(if (MtGlass.on()) 24 else 18).toFloat(); setStroke(maxOf(1, if (MtGlass.on()) MtGlass.hair(ui.ctx.resources.displayMetrics.density) else ui.dp(1)), if (MtGlass.on()) 0x3DFFFFFF else 0x33FFFFFF)
     }
     /** (v450) اسم الوضع الحالي مختصر على زرار «ترجم» عشان تعرف الوضع من غير ما تفتح القايمة */
@@ -10599,7 +10610,7 @@ open class PlayerActivity : Activity(), Host {
         val dm = resources.displayMetrics
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(2)); background = ui.box(0x99141418.toInt(), 0x22FFFFFF, 12)
+            setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(2)); background = glassPanelBg()
         }
         val items = NoticeLog.list()
         for (it in items) col.addView(ui.text(it.msg, 11.5f, 0xFFF1F3F4.toInt()).apply { setPadding(0, 0, 0, ui.dp(6)) }, LinearLayout.LayoutParams(-1, -2))

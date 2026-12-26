@@ -59,7 +59,7 @@ class Dubber(
         if (onFreshTr != null) items.add("🆕 من الأول بترجمة جديدة")
         items.add("إلغاء")
         val freshAt = if (onFreshTr != null) 2 else -1
-        val dlg = android.app.AlertDialog.Builder(act).setTitle("تبديل صوت الدبلجة → " + DubSet.ttsName(newId))
+        val dlg = GAlert(act).setTitle("تبديل صوت الدبلجة → " + DubSet.ttsName(newId))
             .setItems(items.toTypedArray()) { _, w ->
                 if (w == freshAt) { minMs = 0L; DubSet.setTts(newId); LogStore.add("🎙 دبلجة: تبديل الصوت ← من الأول بترجمة جديدة"); DubUi.close(); onFreshTr?.invoke() }
                 else when (w) {
@@ -137,7 +137,7 @@ class Dubber(
     fun openList() {
         val ready = segs.filter { it.status == DubSegStatus.READY }
         val box = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(24, 16, 24, 16) }
-        val dlg = android.app.AlertDialog.Builder(act).setTitle("🎙 الجمل المدبلجة (" + ready.size + ")").setView(android.widget.ScrollView(act).apply { addView(box) }).setNegativeButton("قفل", null).create()
+        val dlg = GAlert(act).setTitle("🎙 الجمل المدبلجة (" + ready.size + ")").setView(android.widget.ScrollView(act).apply { addView(box) }).setNegativeButton("قفل", null).create()
         if (ready.isEmpty()) box.addView(android.widget.TextView(act).apply { text = "لسه مفيش جمل اتدبلجت — دوس «دبلج» وانتظر الباتش الأول."; textSize = 15f; setPadding(0, 16, 0, 16) })
         for (s in ready) box.addView(android.widget.TextView(act).apply {
             val t = s.startMs / 1000

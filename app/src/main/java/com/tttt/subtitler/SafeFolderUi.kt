@@ -31,7 +31,7 @@ object SafeFolderUi {
             box.addView(ui.text("🔒 اختار", 16f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(10) })
             box.addView(ui.button("📂 الفولدر الآمن (${try { SafeFolder.list(act).size } catch (_: Throwable) { 0 }})", true) { d.dismiss(); open(act) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) })
             box.addView(ui.button("↩ استرجاع آخر جلسة قبل الأحمر", false) { d.dismiss(); restore() }, LinearLayout.LayoutParams(-1, -2))
-            d.setContentView(box)
+            Glass.restyle(box); d.setContentView(box)
             d.window?.apply {
                 setBackgroundDrawable(ColorDrawable(0))
                 setLayout(minOf(act.resources.displayMetrics.widthPixels - ui.dp(32), ui.dp(340)), -2)
@@ -121,7 +121,7 @@ object SafeFolderUi {
                 }
             }
 
-            d.setContentView(box)
+            Glass.restyle(box); d.setContentView(box)
             d.window?.apply {
                 setBackgroundDrawable(ColorDrawable(0))
                 setLayout(minOf(act.resources.displayMetrics.widthPixels - ui.dp(24), ui.dp(380)), (act.resources.displayMetrics.heightPixels * 0.82f).toInt())

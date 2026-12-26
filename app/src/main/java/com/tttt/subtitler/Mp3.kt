@@ -18,7 +18,7 @@ object Mp3 {
     /** سؤال الصيغة. onPick(true) = MP3. لازم من الـUI thread */
     fun ask(act: Activity, onPick: (Boolean) -> Unit) {
         if (act.isFinishing || act.isDestroyed) return
-        AlertDialog.Builder(act).setTitle("🎧 تحميل الصوت")
+        GAlert(act).setTitle("🎧 تحميل الصوت")
             .setItems(arrayOf("MP3 — يشتغل على أي جهاز", "M4A — أسرع، زي ما هو من يوتيوب")) { _, i -> onPick(i == 0) }
             .show()
     }

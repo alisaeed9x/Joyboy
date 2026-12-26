@@ -141,7 +141,7 @@ object VaultPin {
             change.setOnClickListener { mode = CHANGE_OLD; buf.setLength(0); say("اكتب الرقم الحالي الأول"); refresh() }
             box.addView(change, LinearLayout.LayoutParams(-2, -2))
 
-            d.setContentView(box)
+            Glass.restyle(box); d.setContentView(box)
             d.window?.apply {
                 setBackgroundDrawable(ColorDrawable(0))
                 setLayout(minOf(act.resources.displayMetrics.widthPixels - ui.dp(32), ui.dp(320)), -2)

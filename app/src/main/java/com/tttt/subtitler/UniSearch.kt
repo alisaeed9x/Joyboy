@@ -89,6 +89,7 @@ object UniSearch {
             override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
             override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
         })
+        Glass.restyle(root)   // (v2250)
         dlg = AlertDialog.Builder(act).setView(root).create()
         dlg.setOnDismissListener { tok++; h.removeCallbacksAndMessages(null) }
         dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))

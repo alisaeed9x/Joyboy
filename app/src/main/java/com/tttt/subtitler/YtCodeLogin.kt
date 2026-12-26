@@ -142,7 +142,7 @@ object YtCodeLogin {
         btnRetry.setOnClickListener { start() }
         d.setOnDismissListener { try { disp?.dispose() } catch (_: Throwable) {}; unregisterCb(); if (!finished) onDone(false) }
 
-        d.setContentView(box)
+        Glass.restyle(box); d.setContentView(box)
         d.window?.apply { setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)); setLayout((act.resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost(ui.dp(440)), -2) }
         d.show()
         try { Glass.enter(d) } catch (_: Throwable) {}   // (v1896) نافذة الدخول بتظهر بحركة الشيتس

@@ -62,7 +62,7 @@ class FileTransferActivity : Activity() {
     private var scanning = false
     private var btMsg = ""                       // (v824) حالة البلوتوث تحت الرادار (مقفول / محتاج صلاحية)
     private var pairCancel: (() -> Unit)? = null
-    private var pairDlg: AlertDialog? = null
+    private var pairDlg: android.app.Dialog? = null
     private var scanGen = 0
     private var radarMode = "m2m"
     private var presetPicks: List<FtPick>? = null
@@ -688,12 +688,12 @@ class FileTransferActivity : Activity() {
     private fun btPair(p: FtPeer, after: (() -> Unit)?) {
         val addr = p.bt ?: return
         try { pairDlg?.dismiss() } catch (_: Throwable) {}
-        val dlg = AlertDialog.Builder(this).setTitle("🔗 اقتران مع " + p.name)
-            .setMessage("⏳ بدأت الاقتران…\nلو الجهاز التاني طلب تأكيد، وافق عليه.")
-            .setNegativeButton("إلغاء") { _, _ -> pairCancel?.invoke() }.setCancelable(false).create()
-        dlg.show(); pairDlg = dlg
+        val info = TextView(this).apply { text = "⏳ بدأت الاقتران…\nلو الجهاز التاني طلب تأكيد، وافق عليه."; textSize = 14f; setTextColor(Color.WHITE) }
+        val dlg = GAlert(this).setTitle("🔗 اقتران مع " + p.name).setView(info)
+            .setNegativeButton("إلغاء") { _, _ -> pairCancel?.invoke() }.setCancelable(false).show()
+        pairDlg = dlg
         pairCancel = BtScan.pair(this, addr,
-            { v, code -> h.post { try { dlg.setMessage(btCodeText(v, code)) } catch (_: Throwable) {} } },
+            { v, code -> h.post { try { info.text = btCodeText(v, code) } catch (_: Throwable) {} } },
             { ok, msg -> h.post {
                 try { dlg.dismiss() } catch (_: Throwable) {}
                 pairDlg = null; pairCancel = null

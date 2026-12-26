@@ -60,9 +60,24 @@ class GlassPanel(private val radii: FloatArray, private val light: Boolean, priv
             setStroke(maxOf(1, d.toInt()), 0x40FFFFFF)
         }
 
-        /** في الوضع الفاتح: الشيت غامق، فالكلام الغامق يبقى فاتح والكروت الفاتحة تبقى خانات زجاج (ولو اتضافت بعدين) */
-        fun inkOnGlass(root: View) {
-            root.viewTreeObserver.addOnPreDrawListener { ink(root); true }
+        /** الزرار الأساسي: كبسولة بلون البرنامج وحرف لامع */
+        fun accent(th: Theme, radiusPx: Float, d: Float): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Glass.blend(th.primary, Color.WHITE, 0.2f), Glass.blend(th.primary, Color.BLACK, 0.12f))).apply {
+            cornerRadius = radiusPx
+            setStroke(maxOf(1, d.toInt()), 0xB3FFFFFF.toInt())
+        }
+
+        /** دايرة الاختيار (واحد) أو مربعه (أكتر من واحد) */
+        fun mark(th: Theme, on: Boolean, square: Boolean, d: Float): GradientDrawable {
+            val r = (if (square) 7 else 11) * d
+            val g = if (on) accent(th, r, d) else GradientDrawable().apply { cornerRadius = r; setStroke(maxOf(1, (1.5f * d).toInt()), 0x99FFFFFF.toInt()) }
+            g.setSize((22 * d).toInt(), (22 * d).toInt())
+            return g
+        }
+
+        /** الكلام الغامق يبقى فاتح، والكروت القديمة تبقى خانات زجاج (ولو اتضافت بعدين) */
+        fun inkOnGlass(root: View, th: Theme) {
+            root.viewTreeObserver.addOnPreDrawListener { ink(root, th); true }
         }
 
         private fun lum(c: Int): Float = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
@@ -79,20 +94,30 @@ class GlassPanel(private val radii: FloatArray, private val light: Boolean, priv
             else -> null
         }
 
-        private fun ink(v: View) {
+        private fun ink(v: View, th: Theme) {
             val bg = v.background
             val fill = fillOf(bg)
-            if (fill != null && Color.alpha(fill) >= 0xC0 && lum(fill) > 0.72f) {
+            // الكروت بس (فيها محتوى) — عيّنات الألوان والنقط الصغيرة تفضل زي ما هي
+            val card = (v is ViewGroup && v.childCount > 0) || (v is TextView && v.text.isNotEmpty())
+            if (card && fill != null && Color.alpha(fill) >= 0xC0) {
                 val d = v.resources.displayMetrics.density
                 val r = (bg as? GradientDrawable)?.let { try { it.cornerRadius } catch (_: Throwable) { 0f } } ?: 0f
-                // الكارت الفاتح يبقى خانة زجاج
-                v.background = cell(if (r > 0f) r else 14 * d, d)
+                val rgb = fill and 0xFFFFFF
+                if (rgb == (th.primary and 0xFFFFFF) && lum(fill) < 0.65f) {
+                    // الحد الأبيض علامة إننا لوّنّاه، فمايتعملش تاني
+                    if ((bg as? GradientDrawable)?.colors?.firstOrNull() != Glass.blend(th.primary, Color.WHITE, 0.2f)) v.background = accent(th, 23 * d, d)
+                } else if (rgb == (th.primary and 0xFFFFFF)) {
+                    // لون البرنامج الفاتح: كبسولة موكا عشان الاختيار يفضل باين والكلام مقري
+                    v.background = GradientDrawable().apply { setColor(0xFF8B6B50.toInt()); cornerRadius = maxOf(r, 18 * d); setStroke(maxOf(1, d.toInt()), 0xB3FFFFFF.toInt()) }
+                } else if (rgb == (th.bg and 0xFFFFFF) || lum(fill) > 0.72f || rgb == (th.card and 0xFFFFFF) || rgb == (th.surface and 0xFFFFFF)) {
+                    v.background = cell(maxOf(r, 18 * d), d)
+                }
             }
             if (v is TextView) {
                 if (lum(v.currentTextColor) < 0.6f) v.setTextColor(lighten(v.currentTextColor))
                 if (v is EditText && lum(v.currentHintTextColor) < 0.6f) v.setHintTextColor(lighten(v.currentHintTextColor))
             }
-            if (v is ViewGroup) for (i in 0 until v.childCount) ink(v.getChildAt(i))
+            if (v is ViewGroup) for (i in 0 until v.childCount) ink(v.getChildAt(i), th)
         }
     }
 }

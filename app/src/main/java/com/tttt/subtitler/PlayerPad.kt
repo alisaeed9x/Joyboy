@@ -260,7 +260,7 @@ object PlayerPad {
                     scroll.post { scroll.scrollTo(0, savedY) }
                 }
                 redoFn()
-                sd.setContentView(panel)
+                Glass.restyle(panel); sd.setContentView(panel)
                 sd.window?.apply {
                     setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); setGravity(Gravity.BOTTOM)
                     setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT); setDimAmount(0.55f)
@@ -1300,7 +1300,7 @@ object PlayerPad {
             if (embedInto == null) {
             root.addView(View(act).apply { background = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dpf(3f); setColor(0x66FFFFFF) }; setOnClickListener { d.dismiss() } },
                 FrameLayout.LayoutParams(dp(48), dp(6), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(8) })   // (v782) مقبض الورقة
-            d.setContentView(root)
+            Glass.restyle(root); d.setContentView(root)
             d.setCanceledOnTouchOutside(true)
             d.window?.apply {
                 setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0)); setGravity(Gravity.BOTTOM)

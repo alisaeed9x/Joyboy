@@ -251,7 +251,7 @@ class JoyLayoutEditor(private val act: Activity, private val ui: Ui, private val
             else android.widget.Toast.makeText(act, "مش هيتحط هنا — مكان ضيّق أو محجوز", android.widget.Toast.LENGTH_SHORT).show()
             done(); return
         }
-        AlertDialog.Builder(act).setTitle("إضافة زرار — اختار القسم")
+        GAlert(act).setTitle("إضافة زرار — اختار القسم")
             .setItems(JoyLayout.CATS.map { (id, t) -> t + "  (" + JoyLayout.ITEMS.count { it.cat == id && it.st == "ready" } + "/" + JoyLayout.ITEMS.count { it.cat == id } + ")" }.toTypedArray()) { _, ci -> pickItem(list, c, r, JoyLayout.CATS[ci].first, done) }
             .setNegativeButton("إلغاء", null).show()
     }
@@ -259,7 +259,7 @@ class JoyLayoutEditor(private val act: Activity, private val ui: Ui, private val
     private fun pickItem(list: List<LPos>, c: Int, r: Int, cat: String, done: () -> Unit) {
         val its = JoyLayout.ITEMS.filter { it.cat == cat }
         val labels = its.map { i -> (if (i.st != "ready") "🔒 " else if (list.any { it.id == i.id }) "✔ " else "") + i.icon + " " + i.label + (if (i.st != "ready") "  — " + JoyLayout.stLabel(i.st) else "") }
-        AlertDialog.Builder(act).setTitle(JoyLayout.CATS.firstOrNull { it.first == cat }?.second ?: "")
+        GAlert(act).setTitle(JoyLayout.CATS.firstOrNull { it.first == cat }?.second ?: "")
             .setItems(labels.toTypedArray()) { _, i ->
                 val x = its[i]
                 if (x.st != "ready") android.widget.Toast.makeText(act, "لسه مش متوصّل: " + JoyLayout.stLabel(x.st), android.widget.Toast.LENGTH_LONG).show()
@@ -271,7 +271,7 @@ class JoyLayoutEditor(private val act: Activity, private val ui: Ui, private val
 
     private fun editItem(p: LPos, done: () -> Unit) {
         val name = JoyLayout.item(p.id)?.let { it.icon + " " + it.label } ?: p.id
-        AlertDialog.Builder(act).setTitle(name)
+        GAlert(act).setTitle(name)
             .setItems(arrayOf("↔ انقل", "🗑 شيل")) { _, i ->
                 if (i == 0) { moving = p.id; JoyLayout.save(player, JoyLayout.load(player).filter { it.id != p.id }) }
                 else JoyLayout.save(player, JoyLayout.load(player).filter { it.id != p.id })
@@ -290,12 +290,12 @@ class JoyLayoutEditor(private val act: Activity, private val ui: Ui, private val
     private fun importIt(done: () -> Unit) {
         val clip = try { (act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString() ?: "" } catch (_: Throwable) { "" }
         val et = EditText(act).apply { setText(clip); minLines = 4; gravity = Gravity.TOP or Gravity.START; textSize = 12f }
-        AlertDialog.Builder(act).setTitle("الصق الشكل هنا").setView(et)
+        GAlert(act).setTitle("الصق الشكل هنا").setView(et)
             .setPositiveButton("عاين") { _, _ ->
                 val l = JoyLayout.parse(et.text.toString())
                 if (l == null) { android.widget.Toast.makeText(act, "⚠ النص مش شكل صالح", android.widget.Toast.LENGTH_LONG).show(); return@setPositiveButton }
                 val sv = android.widget.ScrollView(act).apply { addView(LinearLayout(act).apply { setPadding(dp(20), dp(8), dp(20), 0); layoutDirection = View.LAYOUT_DIRECTION_LTR; addView(mock(l, null, null)) }) }
-                AlertDialog.Builder(act).setTitle("هل تريد الاسترجاع؟").setView(sv)
+                GAlert(act).setTitle("هل تريد الاسترجاع؟").setView(sv)
                     .setPositiveButton("نعم") { _, _ -> JoyLayout.save(player, l); moving = ""; done() }
                     .setNegativeButton("لأ", null).show()
             }.setNegativeButton("إلغاء", null).show()

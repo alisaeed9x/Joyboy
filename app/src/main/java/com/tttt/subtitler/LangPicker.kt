@@ -45,6 +45,7 @@ object LangPicker {
         val sv = ScrollView(a).apply { addView(list, ViewGroup.LayoutParams(-1, -2)) }
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
         if (cancelable) root.addView(ui.button("✕") { try { dlg.dismiss() } catch (_: Throwable) {} }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
+        Glass.restyle(root)   // (v2250)
         dlg.setContentView(root)
         dlg.setCancelable(cancelable)
         dlg.window?.apply {

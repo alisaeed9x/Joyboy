@@ -121,11 +121,10 @@ object NvTrImpl : NvTrApi {
         if (subs.isEmpty()) { Notice.show(act, "مفيش جمل لسه — ابدأ الترجمة", 2000L); return }
         val rows = subs.map { mmss(it.start) + "   " + it.translated.ifBlank { it.original } }
         val ad = ArrayAdapter(act, android.R.layout.simple_list_item_1, rows)
-        AlertDialog.Builder(act)
-            .setTitle("💬 الجمل (" + LogArchive.translatedCount(subs) + " مترجمة من " + subs.size + ")")
-            .setAdapter(ad) { _, i -> try { NvLive.act?.seekNow((subs[i].start * 1000).toLong()) } catch (_: Throwable) {} }
-            .setNegativeButton("إغلاق", null)
-            .show()
+        val lv = android.widget.ListView(act).apply { adapter = ad }
+        val box = GAlert(act).setTitle("💬 الجمل (" + LogArchive.translatedCount(subs) + " مترجمة من " + subs.size + ")").setView(lv).setNegativeButton("إغلاق", null).create()
+        lv.setOnItemClickListener { _, _, i, _ -> box.dismiss(); try { NvLive.act?.seekNow((subs[i].start * 1000).toLong()) } catch (_: Throwable) {} }
+        box.show()
     }
 
     override fun log(act: Activity) {
@@ -139,7 +138,7 @@ object NvTrImpl : NvTrApi {
             setPadding(24, 16, 24, 16)
         }
         val sv = ScrollView(act).apply { addView(tv) }
-        AlertDialog.Builder(act).setTitle("📜 اللوج").setView(sv).setNegativeButton("إغلاق", null).show()
+        GAlert(act).setTitle("📜 اللوج").setView(sv).setNegativeButton("إغلاق", null).show()
         sv.post { sv.fullScroll(android.view.View.FOCUS_DOWN) }
     }
 }

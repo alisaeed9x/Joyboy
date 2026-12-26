@@ -320,7 +320,7 @@ object SysAsr {
         val head = "طلع نص في $ok من ${pieces.size} مقطع · الوقت الكلي ${"%.1f".format(secs)} ثانية" + (if (errs.isNotEmpty()) " · أكواد خطأ: $errs" else "") + "\n" + dg
         val body = if (sb.isEmpty()) head + "\n\n(مفيش نص — لو الكود 12 أو 13 يبقى موديل اللغة مش موجود على الجهاز)" else head + "\n\n" + sb
         try {
-            android.app.AlertDialog.Builder(act).setTitle("تجربة التفريغ بخدمة النظام").setMessage(body)
+            GAlert(act).setTitle("تجربة التفريغ بخدمة النظام").setMessage(body)
                 .setPositiveButton("نسخ") { _, _ ->
                     try { (act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("srt", sb.toString())) } catch (_: Throwable) {}
                 }
