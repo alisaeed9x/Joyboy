@@ -1,6 +1,7 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2246** — Joyboy v2246 — إصلاح تسطيب v2245 (فوق v2245)
 - **v2245** — Joyboy v2245 — شكل وحركة جديدة للشريط السفلي (فوق v2244)
   - ملفات: BottomNav.kt, NotchBar.kt
 - **v2244** — Joyboy v2244 — ملفات الفصل القديمة بتتمسح (فوق v2243)
@@ -19,8 +20,6 @@
   - ملفات: DubUi.kt, EngGemEngine.kt, EngGemPlug.kt, EngineApi.kt, GemPrecise.kt, TrLaneUi.kt
 - **v2237** — Joyboy v2237 — جملة النفي ما تتقسمش، ونوع المتكلم بيتصلّح (فوق v2236)
   - ملفات: Core.kt, DubCast.kt, Dubber.kt, EngGemApi.kt
-- **v2236** — Joyboy v2236 — تلبيس صوت الممثل «أدق» و«أسرع»، وشغال من نفسه (فوق v2235)
-  - ملفات: DubMorph.kt, DubSet.kt, DubUi.kt, Dubber.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
