@@ -66,7 +66,7 @@ object YtSubscribe {
             }
             true
         }
-        MenuFx.show(m)
+        MenuFx.show(m, anchor)
     }
 }
 
@@ -490,7 +490,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
             }
             true
         }
-        MenuFx.show(m)
+        MenuFx.show(m, anchor)
     }
 
     /** فيديو القناة: بنكمّل اسم القناة ولينكها (الصفحة بتجيب الفيديوهات من غيرهم) */

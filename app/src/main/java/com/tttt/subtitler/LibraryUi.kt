@@ -133,7 +133,7 @@ class LibraryUi(
         val pm = PopupMenu(act, anchor)
         items.forEachIndexed { i, it -> pm.menu.add(0, i, i, Icons.convert(it.first)) }
         pm.setOnMenuItemClickListener { m -> items[m.itemId].second(); true }
-        MenuFx.show(pm)
+        MenuFx.show(pm, anchor)
     }
 
     val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
