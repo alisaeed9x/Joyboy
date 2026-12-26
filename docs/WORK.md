@@ -6,8 +6,8 @@
 
 ## الخطة (علّم اللي خلص)
 - [x] المعاينة: docs/refs/glass-sheets/ (والرابط https://claude.ai/artifact/DnNzg34rRH6cJZRM3xxktU)
-- [ ] موافقة علي
-- [ ] GAlert (Glass.kt) — حوالي 235 استخدام
+- [x] موافقة علي («ارفع الباتش»)
+- [x] GAlert (Glass.kt) — حوالي 235 استخدام
 - [ ] شيت «المزيد» والشيتات اليدوية وPopupWindow
 - [ ] AlertDialog.Builder + شيتات المتصفح (Compose في clint)
 - [ ] CHANGES + patch
@@ -16,6 +16,6 @@
 - نفس ألوان GlassNavBar، من غير بلور. الكود لسه ما اتلمسش.
 
 ## الخطوة الجاية
-استنى موافقة علي على المعاينة.
+شيت «المزيد»، وبعده CHANGES v2248 + patch.
 
 آخر patch: v2247
