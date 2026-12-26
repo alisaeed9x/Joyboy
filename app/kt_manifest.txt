@@ -14,6 +14,7 @@ com/tttt/subtitler/BigAssets.kt
 com/tttt/subtitler/Blur.kt
 com/tttt/subtitler/BootReceiver.kt
 com/tttt/subtitler/BottomNav.kt
+com/tttt/subtitler/GlassNavPainter.kt
 com/tttt/subtitler/BrSet.kt
 com/tttt/subtitler/BrainCore.kt
 com/tttt/subtitler/BrainRpc.kt
