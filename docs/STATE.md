@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2249** — Joyboy v2249 — الشيتات غامقة زي الشريط (فوق v2248)
+  - ملفات: BottomNav.kt, Glass.kt, GlassNavPainter.kt, GlassPanel.kt
 - **v2248** — Joyboy v2248 — الشيتات والحوارات بالزجاج (فوق v2247)
   - ملفات: BottomNav.kt, Glass.kt, GlassPanel.kt
 - **v2247** — Joyboy v2247 — الشريط السفلي الزجاجي (فوق v2246)
@@ -18,8 +20,6 @@
   - ملفات: DubDiar.kt, DubGender.kt, DubMorph.kt, DubTts.kt, Dubber.kt
 - **v2240** — Joyboy v2240 — كل متكلم بصوته في الدبلجة (فوق v2239)
   - ملفات: Dubber.kt
-- **v2239** — Joyboy v2239 — دبلجة سريعة أو دقيقة (فوق v2238)
-  - ملفات: DubSet.kt, DubUi.kt, EngGemPlug.kt, EngineApi.kt, Player.kt, TrLaneUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

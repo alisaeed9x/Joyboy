@@ -50,15 +50,10 @@ class GlassNavBar(private val d: Float, private val accent: Int) : Drawable() {
         path.lineTo(r, b - rad); path.quadTo(r, b, r - rad, b); path.lineTo(l + rad, b); path.quadTo(l, b, l, b - rad)
         path.close()
         val cy = top + h * .05f; val br = minOf(h * .33f, st * .46f)
-        // ظل ناعم تحت الكبسولة
-        c.save(); c.translate(0f, 7 * d)
-        p.style = Paint.Style.STROKE
-        for (k in 16 downTo 1) { p.strokeWidth = k * 1.2f * d; p.color = 0x05000000; c.drawPath(path, p) }
-        c.restore()
         // جسم الزجاج
         p.style = Paint.Style.FILL; p.color = -1
         val tc = tint
-        p.shader = LinearGradient(0f, top, 0f, b, if (tc != null) (tc and 0xFFFFFF) or (0xD9 shl 24) else 0xC72A2628.toInt(), if (tc != null) (tc and 0xFFFFFF) or (0xB3 shl 24) else 0x9E8A6F5C.toInt(), Shader.TileMode.CLAMP)
+        p.shader = LinearGradient(0f, top, 0f, b, if (tc != null) (tc and 0xFFFFFF) or (0xF5 shl 24) else 0xF52A2628.toInt(), if (tc != null) (tc and 0xFFFFFF) or (0xEE shl 24) else 0xEE6E594A.toInt(), Shader.TileMode.CLAMP)
         c.drawPath(path, p)
         c.save(); c.clipPath(path)
         // توهج داخلي على الحواف
