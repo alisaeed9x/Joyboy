@@ -236,7 +236,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                     // (v1970) شريط Joyboy في صف لوحده تحت المحتوى: مش بيغطّي «إضافة تنزيل» ولا أيقونة الحافظة العايمة
                     // (v1988) الشريط عايم فوق المحتوى (من غير صف وخلفية وراه)، والقوايم والزراير بتاخد حشوة بقدّه
                     val barInset = if (com.jhaiian.clint.app.JoyHost.appNavBar == null) 0.dp
-                        else 62.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                        else 86.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     Box(Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalBottomBarInset provides barInset) {
                     DownloadsScreen(
@@ -311,7 +311,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                 .fillMaxWidth()
                 .navigationBarsPadding()   // (v1988) الحشو الأول وبعده الارتفاع، وإلا الشريط بيتقص
                 .padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
-                .height(56.dp)
+                .height(80.dp)
         )
     }
 
