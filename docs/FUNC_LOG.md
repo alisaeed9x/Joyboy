@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2248
+- `BottomNav.kt` — عدّل: moreSheet, tileInner
+- `Glass.kt` — عدّل: build, restyle
+- `GlassPanel.kt` — أضاف: cell, draw, getOpacity, getOutline, onBoundsChange, setAlpha, setColorFilter
+
 ## v2247
 - `BottomNav.kt` — أضاف: bareHost, notchApply | عدّل: floatGlass, follow, navBgD, notchPlace, onInterceptTouchEvent, onViewAttachedToWindow, onViewDetachedFromWindow, paint, tint
 - `GlassNavPainter.kt` — أضاف: ch, draw, getOpacity, mix, setAlpha, setColorFilter
