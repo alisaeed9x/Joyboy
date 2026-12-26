@@ -56,7 +56,7 @@ object Glass {
         val rr = radii ?: return
         if (rr.none { it >= 1f }) return
         val th = theme(); val d = t.resources.displayMetrics.density
-        if (!TvFocus.onCtx(t.context)) { t.background = GlassPanel(rr, th.isLight, d); return }
+        if (!TvFocus.onCtx(t.context)) { t.background = GlassPanel(rr, false, d); if (th.isLight) GlassPanel.inkOnGlass(t); return }
         t.background = GradientDrawable().apply {
             setColor(th.card or 0xFF000000.toInt()); cornerRadii = rr
             setStroke(maxOf(1, d.toInt()), if (th.isLight) th.border else alpha(Color.WHITE, 0x24))
@@ -267,7 +267,7 @@ class GAlert(private val ctx: Context) {
         items?.let { arr ->
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(th, ui.dp(16).toFloat(), dm.density) }
+                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(16).toFloat(), dm.density) }
                 Glass.pressable(tv)
                 tv.setOnClickListener { d.dismiss(); itemsCb?.onClick(d, i) }
                 col.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
@@ -280,7 +280,7 @@ class GAlert(private val ctx: Context) {
             val st = multiChecked ?: BooleanArray(arr.size)
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text((if (st[i]) "☑ " else "☐ ") + s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(th, ui.dp(16).toFloat(), dm.density) }
+                val tv = ui.text((if (st[i]) "☑ " else "☐ ") + s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(16).toFloat(), dm.density) }
                 Glass.pressable(tv)
                 tv.setOnClickListener {
                     st[i] = !st[i]
@@ -304,7 +304,7 @@ class GAlert(private val ctx: Context) {
                     text = t; textSize = if (tvk) 17f else 14f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
                     setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(12))
                     setTextColor(if (main) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
-                    background = if (main) Glass.primaryFill(th, ui.dp(Skins.rad(12)).toFloat()) else if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(th, ui.dp(16).toFloat(), dm.density)
+                    background = if (main) Glass.primaryFill(th, ui.dp(Skins.rad(12)).toFloat()) else if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(16).toFloat(), dm.density)
                 }
                 Glass.pressable(b)
                 b.setOnClickListener { d.dismiss(); cb?.onClick(d, which) }

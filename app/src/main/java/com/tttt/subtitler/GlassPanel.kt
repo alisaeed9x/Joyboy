@@ -1,6 +1,7 @@
 package com.tttt.subtitler
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Outline
@@ -10,8 +11,14 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
 
 /** زجاج الشيتات والحوارات (نفس شكل الشريط السفلي) من غير بلور. المرجع docs/refs/glass-sheets */
 class GlassPanel(private val radii: FloatArray, private val light: Boolean, private val d: Float) : Drawable() {
@@ -47,10 +54,45 @@ class GlassPanel(private val radii: FloatArray, private val light: Boolean, priv
 
     companion object {
         /** خانة جوه الشيت (سطر اختيار · زرار · بلاطة) */
-        fun cell(th: Theme, radiusPx: Float, d: Float): GradientDrawable = GradientDrawable().apply {
-            setColor(if (th.isLight) 0x148B6B50 else 0x14FFFFFF)
+        fun cell(radiusPx: Float, d: Float): GradientDrawable = GradientDrawable().apply {
+            setColor(0x1AFFFFFF)
             cornerRadius = radiusPx
-            setStroke(maxOf(1, d.toInt()), if (th.isLight) 0x338B6B50 else 0x38FFFFFF)
+            setStroke(maxOf(1, d.toInt()), 0x40FFFFFF)
+        }
+
+        /** في الوضع الفاتح: الشيت غامق، فالكلام الغامق يبقى فاتح والكروت الفاتحة تبقى خانات زجاج (ولو اتضافت بعدين) */
+        fun inkOnGlass(root: View) {
+            root.viewTreeObserver.addOnPreDrawListener { ink(root); true }
+        }
+
+        private fun lum(c: Int): Float = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
+
+        private fun lighten(c: Int): Int {
+            fun m(x: Int) = x + ((255 - x) * 0.82f).toInt()
+            return Color.argb(maxOf(Color.alpha(c), 0xB0), m(Color.red(c)), m(Color.green(c)), m(Color.blue(c)))
+        }
+
+        private fun fillOf(b: Drawable?): Int? = when (b) {
+            is GradientDrawable -> b.color?.defaultColor ?: b.colors?.firstOrNull()
+            is ColorDrawable -> b.color
+            is LayerDrawable -> if (b.numberOfLayers > 0) fillOf(b.getDrawable(0)) else null
+            else -> null
+        }
+
+        private fun ink(v: View) {
+            val bg = v.background
+            val fill = fillOf(bg)
+            if (fill != null && Color.alpha(fill) >= 0xC0 && lum(fill) > 0.72f) {
+                val d = v.resources.displayMetrics.density
+                val r = (bg as? GradientDrawable)?.let { try { it.cornerRadius } catch (_: Throwable) { 0f } } ?: 0f
+                // الخطوط الفاصلة الرفيعة تفضل خط، والكروت تبقى خانة زجاج
+                v.background = cell(if (r > 0f) r else 14 * d, d)
+            }
+            if (v is TextView) {
+                if (lum(v.currentTextColor) < 0.6f) v.setTextColor(lighten(v.currentTextColor))
+                if (v is EditText && lum(v.currentHintTextColor) < 0.6f) v.setHintTextColor(lighten(v.currentHintTextColor))
+            }
+            if (v is ViewGroup) for (i in 0 until v.childCount) ink(v.getChildAt(i))
         }
     }
 }
