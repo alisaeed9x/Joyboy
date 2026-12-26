@@ -50,7 +50,7 @@ object MenuFx {
                 val sub = it.subMenu
                 val t = it.title?.toString() ?: ""
                 if (sub != null) row("$t ‹", false) { fill(sub, { fill(mn, back) }) }
-                else row(t, t.startsWith("✓")) { pw.dismiss(); mn.performItemAction(it, 0) }
+                else row(t, t.startsWith("✓")) { pw.dismiss(); mn.performIdentifierAction(it.itemId, 0) }
             }
         }
         fill(menu, null)
