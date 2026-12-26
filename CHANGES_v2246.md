@@ -8,3 +8,12 @@
 <details><summary>التفاصيل التقنية</summary>
 NotchBar.kt اتضاف في app/kt_manifest.txt (البيلد كان بيمسحه).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2246.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2245-run689` (للرجوع: Actions ← Rollback)
