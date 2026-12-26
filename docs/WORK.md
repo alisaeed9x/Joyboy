@@ -6,7 +6,7 @@
 
 ## الخطة (علّم اللي خلص)
 - [x] GAlert والزجاج زي المعاينة (docs/refs/glass-sheets)
-- [ ] AlertDialog.Builder → GAlert
+- [x] AlertDialog.Builder → GAlert
 - [ ] الشيتات اليدوية + PopupWindow + PopupMenu (GMenu)
 - [ ] CHANGES + patch v2250
 

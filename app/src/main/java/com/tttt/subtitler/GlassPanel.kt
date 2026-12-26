@@ -75,7 +75,7 @@ class GlassPanel(private val radii: FloatArray, private val light: Boolean, priv
             return g
         }
 
-        /** الكلام الغامق يبقى فاتح، والكروت القديمة تبقى خانات زجاج (ولو اتضافت بعدين) */، فالكلام الغامق يبقى فاتح والكروت الفاتحة تبقى خانات زجاج (ولو اتضافت بعدين) */
+        /** الكلام الغامق يبقى فاتح، والكروت القديمة تبقى خانات زجاج (ولو اتضافت بعدين) */
         fun inkOnGlass(root: View, th: Theme) {
             root.viewTreeObserver.addOnPreDrawListener { ink(root, th); true }
         }

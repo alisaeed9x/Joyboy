@@ -203,7 +203,7 @@ object DubUi {
                     "جيميناي هو الافتراضي — تقدر تبدّله لأي محرك بمفاتيح من غير كود", tap = {
                         val list = EngineRegistry.ALL.filter { it.llm != null && it.caps.translates }
                         val names = (list.map { it.nameAr } + XaiDubTrans.NAME).toTypedArray()
-                        AlertDialog.Builder(act).setTitle("محرك ترجمة الدبلجة")
+                        GAlert(act).setTitle("محرك ترجمة الدبلجة")
                             .setItems(names) { _, i ->
                                 if (i < list.size) DubSet.setTransId(list[i].id)
                                 else {
@@ -217,7 +217,7 @@ object DubUi {
                     })
                 fun ask(head: String, cur: String, save: (String) -> Unit) {
                     val input = android.widget.EditText(act).apply { setText(cur); setSingleLine(true) }
-                    AlertDialog.Builder(act).setTitle(head).setView(input)
+                    GAlert(act).setTitle(head).setView(input)
                         .setPositiveButton("حفظ") { _, _ -> save(input.text.toString()); rebuild() }
                         .setNegativeButton("إلغاء", null).show()
                 }
@@ -316,19 +316,19 @@ object DubUi {
             val rv = row("«" + sp.id + "» ← " + vn, "الصوت ثابت لكل جمل الشخصية — اضغط تغيير · ضغطة مطوّلة: دمج أو فصل", tap = {
                 val opts = if (DubVoices.isPool(DubSet.tts())) DubVoices.pool(DubSet.tts()) else (0..7).toList()
                 val items = Array(opts.size) { DubSet.voiceName(opts[it]) }
-                AlertDialog.Builder(act).setTitle("صوت «" + sp.id + "»")
+                GAlert(act).setTitle("صوت «" + sp.id + "»")
                     .setItems(items) { _, i -> dub.setVoice(sp.id, opts[i]); rebuild() }
                     .setPositiveButton("▶ اسمعه") { _, _ -> if (!dub.preview(sp.id)) Notice.show(act, "لسه مفيش جملة جاهزة للشخصية دي", 2500L) }
                     .setNegativeButton("إلغاء", null).show()
             })
             // (v2163) تصحيح يدوي لهوية المتكلم: دمج شخصية اتقسمت غلط، أو فصل شخصيتين اتدمجوا غلط
             rv.setOnLongClickListener {
-                AlertDialog.Builder(act).setTitle("«" + sp.id + "»")
+                GAlert(act).setTitle("«" + sp.id + "»")
                     .setItems(arrayOf("دمج مع شخصية تانية", "افصل جمل منها لشخصية جديدة")) { _, which ->
                         if (which == 0) {
                             val others = sps.filter { it.id != sp.id }
                             if (others.isEmpty()) { Notice.show(act, "مفيش شخصية تانية تدمج معاها", 2400L); return@setItems }
-                            AlertDialog.Builder(act).setTitle("دمج «" + sp.id + "» في…")
+                            GAlert(act).setTitle("دمج «" + sp.id + "» في…")
                                 .setItems(others.map { it.id }.toTypedArray()) { _, k ->
                                     dub.mergeSpeakers(sp.id, others[k].id); rebuild()
                                 }.setNegativeButton("إلغاء", null).show()
@@ -336,7 +336,7 @@ object DubUi {
                             val list = dub.segsOf(sp.id)
                             if (list.isEmpty()) { Notice.show(act, "مفيش جمل للشخصية دي لسه", 2400L); return@setItems }
                             val labels = list.map { i -> PlayerLogic.clock(i.startMs) + " — " + i.spoken.take(28) }.toTypedArray()
-                            AlertDialog.Builder(act).setTitle("افصل من هنا لآخر الفيديو")
+                            GAlert(act).setTitle("افصل من هنا لآخر الفيديو")
                                 .setItems(labels) { _, k ->
                                     val ids = list.drop(k).map { it.id }
                                     dub.splitSpeaker(sp.id, ids); rebuild()

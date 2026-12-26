@@ -68,7 +68,7 @@ object SysAsrPlug : EnginePlug {
     private fun askLang(act: Activity, next: () -> Unit) {
         try {
             val items = langLabels.drop(1).toTypedArray()
-            android.app.AlertDialog.Builder(act).setTitle("🎙 الكلام في الفيديو بأي لغة؟")
+            GAlert(act).setTitle("🎙 الكلام في الفيديو بأي لغة؟")
                 .setItems(items) { _, w -> asked = langTags[w + 1]; next() }
                 .setNegativeButton("إلغاء", null).show()
         } catch (e: Throwable) { LogStore.err("SysAsr:askLang", e) }
@@ -86,7 +86,7 @@ object SysAsrPlug : EnginePlug {
                         s.err -> { onDev[tag] = false; verified.add(tag); Notice.show(act, "⚠ ما قدرتش أتأكد من الموديل — هجرّب على طول", 2600L); go() }
                         s.downloadable -> askDownload(act, tag, s.online, go)
                         s.online -> { onDev[tag] = false; verified.add(tag); Notice.show(act, "🌐 اللغة دي هتشتغل أونلاين (محتاجة نت)", 2600L); go() }
-                        else -> android.app.AlertDialog.Builder(act).setTitle("اللغة مش مدعومة")
+                        else -> GAlert(act).setTitle("اللغة مش مدعومة")
                             .setMessage("خدمة التعرّف على جهازك مابتدعمش اللغة دي. اختار لغة تانية من إعدادات المحرك.").setPositiveButton("تمام", null).show()
                     }
                 } catch (e: Throwable) { LogStore.err("SysAsr:verify", e) }
@@ -95,7 +95,7 @@ object SysAsrPlug : EnginePlug {
     }
 
     private fun askDownload(act: Activity, tag: String, online: Boolean, go: () -> Unit) {
-        val b = android.app.AlertDialog.Builder(act).setTitle("موديل اللغة مش منزّل")
+        val b = GAlert(act).setTitle("موديل اللغة مش منزّل")
             .setMessage("موديل التعرّف على الكلام للغة دي مش موجود على جهازك. تنزّله دلوقتي؟ (بينزل من خدمة النظام، والحجم حسب الجهاز)")
             .setPositiveButton("نزّله") { _, _ ->
                 SysAsr.download(act.applicationContext, tag,

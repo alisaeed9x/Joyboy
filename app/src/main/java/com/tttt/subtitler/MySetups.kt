@@ -56,7 +56,7 @@ object MySetups {
     private fun saved(): JSONObject = try { JSONObject(Cfg.str(KEY, "{}").ifBlank { "{}" }) } catch (_: Throwable) { JSONObject() }
 
     private fun pick(act: Activity, title: String, ids: List<String>, names: List<String>, cur: String, done: (String) -> Unit) {
-        AlertDialog.Builder(act).setTitle(title)
+        GAlert(act).setTitle(title)
             .setSingleChoiceItems(names.toTypedArray(), ids.indexOf(cur)) { d, i -> d.dismiss(); done(ids[i]) }
             .setNegativeButton("إلغاء", null).show()
     }
@@ -105,7 +105,7 @@ object MySetups {
                 val o = all.optJSONObject(name) ?: continue
                 o.remove("style")   // تركيبات قديمة كان فيها لهجة
                 mine.add(TrRow(name, value = if (o.toString() == now) "✓" else "", onClick = {
-                    AlertDialog.Builder(act).setTitle(name)
+                    GAlert(act).setTitle(name)
                         .setPositiveButton("استخدمها") { _, _ -> applySetup(o); again() }
                         .setNegativeButton("امسحها") { _, _ -> val s = saved(); s.remove(name); Cfg.put(KEY, s.toString()); again() }
                         .setNeutralButton("إلغاء", null).show()
@@ -113,7 +113,7 @@ object MySetups {
             }
             mine.add(TrRow("💾 احفظ الحالية", onClick = {
                 val et = android.widget.EditText(act).apply { hint = "اسم التركيبة"; setSingleLine(true) }
-                AlertDialog.Builder(act).setTitle("احفظ تركيبتي").setView(et)
+                GAlert(act).setTitle("احفظ تركيبتي").setView(et)
                     .setPositiveButton("حفظ") { _, _ ->
                         val n = et.text.toString().trim()
                         if (n.isNotEmpty()) { val s = saved(); s.put(n, snapshot()); Cfg.put(KEY, s.toString()); again() }

@@ -3281,7 +3281,7 @@ open class PlayerActivity : Activity(), Host {
     private fun dubFreshAsk() {
         if (dubber?.on == true) dubToggle()
         val cur = (laneEngine(TrPure.AUDIO)?.nameAr ?: "—") + " · " + curEngDia().ifBlank { "فصحى" }
-        android.app.AlertDialog.Builder(this).setTitle("تختار أو تعدّل وضع الترجمة؟")
+        GAlert(this).setTitle("تختار أو تعدّل وضع الترجمة؟")
             .setMessage("الوضع الحالي: " + cur)
             .setPositiveButton("نعم") { _, _ -> dubAfterTr = true; laneOpen = TrPure.AUDIO; trLaneSheet(window.decorView) }
             .setNegativeButton("لا، ابدأ بالحالي") { _, _ -> dubFreshGo() }
@@ -3333,7 +3333,7 @@ open class PlayerActivity : Activity(), Host {
         // (v2239) دبلجة دقيقة وفيه ترجمة جاهزة قديمة: من غير إعادة مش هيبقى فيه فرق
         if (!keepOld && dubber != null && dubber?.on != true && DubSet.accurate() && EngineRegistry.current().accurateDub &&
             try { ::engine.isInitialized && engine.subs.isNotEmpty() && engine.fullyDone() } catch (_: Throwable) { false }) {
-            android.app.AlertDialog.Builder(this).setTitle("دبلجة دقيقة")
+            GAlert(this).setTitle("دبلجة دقيقة")
                 .setMessage("الفيديو مترجم قبل كده. أترجمه من الأول بالدقة العالية؟ (القديمة بتتحفظ)")
                 .setPositiveButton("من الأول") { _, _ -> dubFreshGo() }
                 .setNegativeButton("بالترجمة الحالية") { _, _ -> dubToggle(true) }

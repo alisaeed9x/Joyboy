@@ -1036,7 +1036,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         var selType = FILTERS.indexOfFirst { it.first == st.filter }.coerceAtLeast(0)
         var selSort = sortModes.indexOf(sortMode).coerceAtLeast(0)
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
-        val d = android.app.AlertDialog.Builder(act).setView(android.widget.ScrollView(act).apply { addView(box) }).create()
+        val d = GAlert(act).setView(android.widget.ScrollView(act).apply { addView(box) }).create()
         fun refill() {
             box.removeAllViews()
             fun optRow(label: String, on: Boolean, click: () -> Unit) = ui.text((if (on) "● " else "○ ") + label, 14f, if (on) th.text else th.muted, on).apply {
