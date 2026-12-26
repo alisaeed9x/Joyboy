@@ -481,3 +481,4 @@ com/tttt/subtitler/DubVoices.kt
 com/tttt/subtitler/DubMorph.kt
 com/tttt/subtitler/DubGender.kt
 com/tttt/subtitler/EngGemPrecise.kt
+com/tttt/subtitler/NotchBar.kt
