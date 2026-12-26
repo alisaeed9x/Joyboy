@@ -127,6 +127,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             GAlert(act).setTitle("📺 التلفزيون").setItems(labels) { _, _ -> TvModeFab.toggleAlways(act) }.setNegativeButton("إغلاق", null).show()
         }) { TvModeFab.toggle(act) })
         val sys = ArrayList<MoreItem>()
+        if (!tvDev) sys.add(MoreItem("✨", "الواجهة الجديدة", false) { try { collapseMore(); HtmlUi.show(act) { n -> moreGroups(act).flatMap { it.second }.firstOrNull { it.label.startsWith(n) }?.tap?.invoke() } } catch (e: Throwable) { LogStore.err("Nav:html", e) } })
         sys.add(MoreItem("🎛", "تركيباتي", false) { try { collapseMore(); MySetups.open(act, th.isLight) } catch (e: Throwable) { LogStore.err("Nav:setups", e) } })   // (v2220)
         sys.add(MoreItem("📦", "مركز الموديلات", false) { try { collapseMore(); ModelCenterUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:models", e) } }.also { it.badge = ModelDl.updCount(); ModelDl.checkUpdates(false, null) })   // (v1594) بادج تحديثات الموديلات على المدخل · (v1532) تنزيل + شريط تقدّم + سرعة + متبقي
         sys.add(MoreItem("📊", "النت والداتا", false) { try { collapseMore(); NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } })
