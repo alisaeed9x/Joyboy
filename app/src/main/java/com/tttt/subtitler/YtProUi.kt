@@ -315,10 +315,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private val navIcons = ArrayList<YtIcon>()
     private val navLabs = ArrayList<TextView>()
     private val navBars = ArrayList<View>()   // (v472) خط التمييز تحت التبويب النشط
-    private val railLabs = ArrayList<TextView>()
     private val railTabs = ArrayList<Int>()   // (v1582) التاب المقابل لكل خلية ريل (-1 = بحث)
-    private val railIcons = ArrayList<IconTextView>()   // (v1364) أيقونات الريل منفصلة زي الشريط السفلي   // (v1323) ليبلات الريل الجانبي الشمال (الرئيسية · الاشتراكات · أنا)
     private var ytRail: View? = null
+    private var glassRail: GlassRail? = null
     private val chanRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
     private val chanName: TextView
     private val subBtn: TextView
@@ -653,41 +652,18 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
 
         // (v1327) ريل تبويبات يوتيوب (الرئيسية · الاشتراكات · أنا) نزل تحت فوق الشريط الأساسي وبقى كبسولة جلاسي زيه بالظبط، وبيترفع فوق الدوك لما فيديو يتصغّر (بطلب علي). التلفزيون عنده تبويباته فوق واللايت خلاياه تحت زي ما هما
         if (!DeviceUi.isTv(act) && !act.packageName.endsWith(".lite")) {
-            val rr = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-            val railHoist = try { MtFloat.eligible(act) } catch (_: Throwable) { false }   // (v1364) الريل بيطلع بره مصدر الزجاج = نفس شفافية الشريط السفلي بالظبط (بطلب علي)
-            val cap: ViewGroup = if (railHoist) {
-                val g = MeeGlass.bar(act, th)
-                g.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
-                g.addView(rr, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-                g
-            } else {
-                rr.background = GradientDrawable().apply { setColor(MtGlass.barSolid(th)); cornerRadius = ui.dp(34).toFloat(); setStroke(ui.dp(1), MtGlass.rim(th)) }
-                rr.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
-                rr
-            }
-            // (v1582 — بطلب علي) زرار «بحث» في ريل يوتيوب السفلي على يمين «الرئيسية» مباشرة (الترتيب: الرئيسية · بحث · الاشتراكات · أنا) — بيفتح بحث يوتيوب زي زرار 🔍 اللي فوق
-            val railNames = listOf("الرئيسية", "بحث", "الاشتراكات", "أنا"); val railEmos = listOf("🏠", "🔍", "📺", "👤")
+            val railHoist = try { MtFloat.eligible(act) } catch (_: Throwable) { false }   // (v1364) الريل بيطلع بره مصدر الزجاج
+            // (v2251 — طلب علي) نفس الشريط السفلي بالظبط: الرسمة والفقاعة والحركة والسحب
             railTabs.clear(); railTabs.addAll(listOf(0, -1, 1, 2))   // -1 = خلية مش تاب (بحث)
-            for (i in railNames.indices) {
-                // (v1364) خلية الريل = نفس تشريح خلية الشريط السفلي حرفيًا: أيقونة إيموجي 16 منفصلة (includeFontPadding=false) + ليبل 11 تحتها (بطلب علي)
-                val cell = LinearLayout(act).apply {
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                    setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(2)); foreground = YtSkin.ripple(true)
-                    setOnClickListener { val t = railTabs.getOrNull(i) ?: -1; if (t >= 0) tapTab(t) else enterSearch(true) }
-                }
-                val ic = IconTextView(act).apply { text = railEmos[i]; textSize = 16f; gravity = Gravity.CENTER; includeFontPadding = false }
-                cell.addView(ic, LinearLayout.LayoutParams(-2, ui.dp(20)))
-                val lb = ui.text(railNames[i], 11f, YtSkin.sub, true).apply { gravity = Gravity.CENTER; setSingleLine(); includeFontPadding = false }
-                cell.addView(lb, LinearLayout.LayoutParams(-2, -2))
-                railIcons.add(ic)
-                railLabs.add(lb)
-                rr.addView(cell, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(2), 0, ui.dp(2), 0) })
+            val cap = GlassRail(act, ui, th, listOf("🏠" to "الرئيسية", "🔍" to "بحث", "📺" to "الاشتراكات", "👤" to "أنا")) { i ->
+                val t = railTabs.getOrNull(i) ?: -1; if (t >= 0) tapTab(t) else enterSearch(true)
             }
+            glassRail = cap
             val host = FrameLayout(act)   // (v1365 — بطلب علي) الريل ثابت متوسّط من غير سحب أو إزاحة يمين/شمال
-            host.addView(cap, FrameLayout.LayoutParams(-2, -2))
+            host.addView(cap, FrameLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), 0) })
             ytRail = host
             host.visibility = View.GONE   // (v1365 — بطلب علي) الريل لتاب يوتيوب بس: بيظهر مع refresh() ويختفي مع onHide()
-            val railLp = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            val railLp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
             if (!railHoist || !MtFloat.hoistRail(act, host, railLp)) content.addView(host, railLp)
             ytDock.onVis = { ytDock.post { railInset() } }
             host.post { railInset() }
@@ -929,21 +905,13 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             if (on && b.visibility != View.VISIBLE) { b.visibility = View.VISIBLE; b.scaleX = 0.2f; b.animate().cancel(); b.animate().scaleX(1f).setDuration(Skins.dur(200L)).start() }
             else if (!on) { b.animate().cancel(); b.visibility = View.INVISIBLE }
         }
-        for (i in railLabs.indices) {   // (v1327) تفعيل التاب في الريل: لون + كبسولة تحديد زي الشريط الأساسي — (v1364) الألوان بقت نفس ألوان الشريط السفلي الزجاجي حرفيًا (th.text / MtGlass.navInactive)
-            val on = (railTabs.getOrNull(i) ?: -2) == navSel   // (v1582) خلية البحث (-1) مش بتتعلّم أبدًا
-            val off = if (MtGlass.on()) MtGlass.navInactive(th) else YtSkin.sub
-            val onC = if (MtGlass.on()) th.text else YtSkin.accent
-            railIcons.getOrNull(i)?.setTextColor(if (on) onC else off)
-            railLabs[i].setTextColor(if (on) onC else off)
-            (railLabs[i].parent as? View)?.background = if (on) GradientDrawable().apply { setColor(MtGlass.selected(th)); cornerRadius = ui.dp(22).toFloat(); setStroke(1, MtGlass.rim(th)) } else null
-        }
+        railTabs.indexOf(navSel).let { if (it >= 0) glassRail?.select(it) }
         railSubsBadge()
     }
     /** (v1323) عدّاد «جديد» على زرار الاشتراكات في الريل الجانبي (موبايل) — نفس فكرة بادج التلفزيون */
     private fun railSubsBadge() {
-        val lab = railLabs.getOrNull(railTabs.indexOf(1)) ?: return   // (v1582) مكان «الاشتراكات» مش ثابت بعد إضافة زرار البحث
         val n = if (navSel == 1) 0 else try { YtNotify.badgeCount() } catch (_: Throwable) { 0 }
-        lab.text = "الاشتراكات" + if (n > 0) " (" + (if (n > 99) "99+" else n.toString()) + ")" else ""
+        glassRail?.badge(railTabs.indexOf(1), n)
     }
     /** (v1327) الريل فوق الشريط العايم، وفوق الدوك لما يكون ظاهر: مفيش عنصر يغطّي التاني (بطلب علي) */
     private var railBarHooked = false
