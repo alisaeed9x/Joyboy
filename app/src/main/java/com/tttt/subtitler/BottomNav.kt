@@ -250,7 +250,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     // كان الزجاج بيرجّع barSolid لما MtGlass شغّال وth.card مصمت غير كده — بقى رقم واحد لكل الأربعة.
     private fun navBg(): Int = Glass.alpha(th.card, Bars.ALPHA)
     private fun navBgD(): android.graphics.drawable.Drawable =
-        if (floatMode) android.graphics.drawable.ColorDrawable(0) else notch ?: android.graphics.drawable.ColorDrawable(navBg())
+        notch ?: android.graphics.drawable.ColorDrawable(if (floatMode) 0 else navBg())
     /** (v1485) الشريط جوه صفحة الريموت: دوسة «الريموت» ما تفتحش صفحة تانية فوقها */
     var inRemote = false
     private var floatMode = false   // (v895) شريط عايم: من غير خلفية صلبة — الزجاج بيجي من MtGlassView
@@ -271,10 +271,28 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private var capAnim: android.animation.ValueAnimator? = null
     private var firstShow = true   // (v1253) أول ظهور للكبسولة بعد ما تتحط في مكانها بس (كانت بتبان بنص الحجم/في الحافة قبل أول قياس)
     private lateinit var rowLL: LinearLayout
-    private val notch: NotchBar? = if (rail) null else NotchBar(act.resources.displayMetrics.density, Glass.alpha(th.card, Bars.ALPHA), th.border, th.primary)
-    private val notchOn: Boolean get() = notch != null && !floatMode
+    private val notch: GlassNavBar? = if (rail || tvDev) null else GlassNavBar(act.resources.displayMetrics.density, th.primary)
+    private val notchOn: Boolean get() = notch != null
     private var notchAnim: android.animation.ValueAnimator? = null
 
+    private var notchDy = 0f
+    /** الفقاعة في x: أقرب أيقونة تطلع جوهها وتكبر، واللي جنبها ترجع مكانها */
+    private fun notchApply(x: Float) {
+        val n = notch ?: return
+        n.cx = x
+        var near = -1; var nd = Float.MAX_VALUE
+        for (i in order) { val c = cells[i]; if (c.width > 0) { val q = Math.abs(c.left + c.width / 2f - x) / c.width; if (q < nd) { nd = q; near = i } } }
+        for (i in icons.indices) {
+            val o = icons[i]; val c = cells[i]
+            if (i == near) {
+                val a = (1f - nd * 2.4f).coerceIn(0f, 1f)
+                o.translationY = notchDy; o.scaleX = 0.5f + 0.65f * a; o.scaleY = 0.5f + 0.65f * a; o.alpha = a
+            } else {
+                o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f
+                o.alpha = if (c.width > 0 && c.parent != null) (Math.abs(c.left + c.width / 2f - x) / c.width * 2f - 0.7f).coerceIn(0f, 1f) else 1f
+            }
+        }
+    }
     /** الفقاعة والتجويف يروحوا للزرار المختار، وأيقونته تطلع جوه الفقاعة */
     private fun notchPlace(c: View, animate: Boolean) {
         val n = notch ?: return
@@ -283,30 +301,20 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         while (vp is android.view.ViewGroup) { vp.clipChildren = false; vp.clipToPadding = false; if (vp === view) break; vp = vp.parent }
         val box = android.graphics.Rect()
         icon.getDrawingRect(box); rowLL.offsetDescendantRectToMyCoords(icon, box)
-        val dy = n.lift + ui.dp(3) - box.exactCenterY()
+        notchDy = n.lift + (rowLL.height - n.lift) * 0.05f - box.exactCenterY()
+        n.step = c.width.toFloat()
         val x = c.left + c.width / 2f
-        for (o in icons) if (o !== icon && o.translationY != 0f) {
-            o.animate().cancel(); o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f
-            if (animate) { o.alpha = 0f; o.animate().alpha(1f).setStartDelay(140L).setDuration(180L).start() } else o.alpha = 1f
-        }
         notchAnim?.cancel()
-        icon.animate().cancel()
-        if (animate && n.cx >= 0 && n.cx != x) {
+        for (o in icons) o.animate().cancel()
+        if (animate && n.cx >= 0 && Math.abs(n.cx - x) > 0.5f) {
             moving = true
             notchAnim = android.animation.ValueAnimator.ofFloat(n.cx, x).apply {
-                duration = 360L; interpolator = android.view.animation.PathInterpolator(0.3f, 0.9f, 0.3f, 1f)
-                addUpdateListener { n.cx = it.animatedValue as Float }
+                duration = 270L; interpolator = android.view.animation.PathInterpolator(0.65f, 0f, 0.35f, 1f)
+                addUpdateListener { notchApply(it.animatedValue as Float) }
                 start()
             }
-            icon.animate().alpha(0f).setStartDelay(0L).setDuration(110L).withEndAction {
-                icon.translationY = dy; icon.scaleX = 0.4f; icon.scaleY = 0.4f
-                icon.animate().alpha(1f).scaleX(1.15f).scaleY(1.15f).setStartDelay(130L).setDuration(200L).start()
-            }.start()
-            rowLL.removeCallbacks(doneMoving); rowLL.postDelayed(doneMoving, 460L)
-        } else {
-            moving = false; n.cx = x
-            icon.alpha = 1f; icon.translationY = dy; icon.scaleX = 1.15f; icon.scaleY = 1.15f
-        }
+            rowLL.removeCallbacks(doneMoving); rowLL.postDelayed(doneMoving, 300L)
+        } else { moving = false; notchApply(x) }
     }
     private val glassNav = MtGlass.on() && !rail   // (v893) تبويب مضيء (lit tab) بدل خط المؤشّر
     private val indicator = View(act).apply {
@@ -321,7 +329,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val row = LinearLayout(act).apply {
             orientation = if (rail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             background = navBgD()
-                notch?.let { setPadding(0, it.lift, 0, 0) }
+                notch?.let { setPadding(ui.dp(10), it.lift, ui.dp(10), 0) }
         }
         // (v336) الأرقام ثابتة (0 فيديوهات · 1 موسيقى · 2 متصفح · 3 ملفات · 4 يوتيوب · 5 مهام) لكن ترتيب العرض: يوتيوب قبل الملفات، والمهام رجعت زرار في الشريط
         val defs = DEFS + (try { NavCustom.customDefs() } catch (_: Throwable) { emptyList() })   // (v1273) أزرار إعدادات مخصّصة بعد الأساسية
@@ -399,7 +407,16 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val wrap = object : FrameLayout(act) {
             private var dx0 = 0f; private var dy0 = 0f; private var drag = false
             private fun nearest(x: Float): Int { var bi = -1; var bd = Float.MAX_VALUE; cells.forEachIndexed { i, c -> if (c.width > 0 && c.parent != null && c.visibility == View.VISIBLE) { val d = Math.abs(c.left + c.width / 2f - x); if (d < bd) { bd = d; bi = i } } }; return bi }
+            private var lastNear = -1
             private fun follow(x: Float) {
+                if (notchOn) {
+                    val vis = cells.filter { it.width > 0 && it.parent != null && it.visibility == View.VISIBLE }; if (vis.isEmpty()) return
+                    notchAnim?.cancel()
+                    notchApply(x.coerceIn(vis.minOf { it.left + it.width / 2f }, vis.maxOf { it.left + it.width / 2f }))
+                    val nr = nearest(x)
+                    if (nr != lastNear) { if (lastNear >= 0) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); lastNear = nr }
+                    return
+                }
                 val iw = indicator.width.toFloat().coerceAtLeast(1f)
                 val first = cells.filter { it.width > 0 && it.parent != null && it.visibility == View.VISIBLE }; if (first.isEmpty()) return
                 val lo = first.minOf { it.left + it.width / 2f } - iw / 2f; val hi = first.maxOf { it.left + it.width / 2f } - iw / 2f
@@ -407,11 +424,11 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                 indicator.translationX = (x - iw / 2f).coerceIn(lo, hi)
             }
             override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean {
-                if (!glassNav || rail) return false
+                if (!(glassNav || notchOn) || rail) return false
                 when (e.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> { dx0 = e.x; dy0 = e.y; drag = false }
                     android.view.MotionEvent.ACTION_MOVE -> if (!drag && Math.abs(e.x - dx0) > slop * 1.5f && Math.abs(e.x - dx0) > Math.abs(e.y - dy0) * 1.3f) {
-                        drag = true; moving = true; indicator.alpha = 1f; indicator.animate().scaleX(1.12f).scaleY(1.1f).setDuration(120L).start(); follow(e.x); return true
+                        drag = true; moving = true; lastNear = -1; indicator.alpha = 1f; indicator.animate().scaleX(1.12f).scaleY(1.1f).setDuration(120L).start(); follow(e.x); return true
                     }
                 }
                 return false
@@ -532,9 +549,24 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
 
     /** (v350) عدّاد أحمر فوق أيقونة البوابة؛ 0 = مخفي */
     /** (v895) الشريط عايم فوق المحتوى جوه زجاج حقيقي (MtFloat): شيل الخلفية الصلبة والخط العلوي */
-    fun floatGlass() { floatMode = true; notchAnim?.cancel(); rowLL.setPadding(0, 0, 0, 0); indicator.visibility = View.VISIBLE
+    fun floatGlass() {
+        floatMode = true
+        if (notch != null) {
+            view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { bareHost() }
+                override fun onViewDetachedFromWindow(v: View) {}
+            })
+            paint(); lineV?.visibility = View.GONE; return
+        }
+        notchAnim?.cancel(); rowLL.setPadding(0, 0, 0, 0); indicator.visibility = View.VISIBLE
         for (o in icons) { o.animate().cancel(); o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f; o.alpha = 1f }
         paint(); rowLL.background = android.graphics.drawable.ColorDrawable(0); lineV?.visibility = View.GONE }
+    private fun bareHost() {
+        val p = view.parent as? android.view.ViewGroup ?: return
+        p.background = null; p.clipToOutline = false; p.clipChildren = false; p.clipToPadding = false
+        val lp = p.layoutParams ?: return
+        if (lp.height != -2) { lp.height = -2; p.layoutParams = lp }
+    }
     fun badge(i: Int, n: Int) {
         for (k in (if (i == 4) listOf(4, YT_SUBS) else listOf(i))) {   // (v475) عدّاد يوتيوب الجديد بيظهر كمان على خلية «الاشتراكات»
             val b = badges.getOrNull(k) ?: continue
@@ -657,7 +689,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         tinted = c != null
         // (v923) الشريط العايم: كان بيتلوّن بمربع صلب (ColorDrawable) فوق كبسولة الزجاج = شكل مربع بنفسجي غير منتظم. دلوقتي كبسولة مدوّرة شبه شفافة بنفس استدارة الزجاج
         val soft = if (c != null) (c and 0x00FFFFFF) or 0x55000000.toInt() else 0   // (v927) أشفّ: نفس شفافية الزجاج في باقي الصفحات
-        if (notchOn) notch?.fill = c ?: Glass.alpha(th.card, Bars.ALPHA)
+        notch?.tint = c
         rowV?.background = if (c != null && !notchOn) { if (floatMode) GradientDrawable().apply { setColor(soft); cornerRadius = ui.dp(28).toFloat() } else android.graphics.drawable.ColorDrawable(c) } else navBgD()
         moreHost?.setBackgroundColor(if (c != null) (if (floatMode) soft else c) else if (floatMode) 0 else navBg())
         notch?.invalidateSelf()
@@ -682,8 +714,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             val on = i == cellOf(active)
             val off = if (tinted) 0xAAFFFFFF.toInt() else if (glassNav) MtGlass.navInactive(th) else th.muted
             val onC = if (tinted) 0xFFFFFFFF.toInt() else if (glassNav) th.text else th.primary   // (v923) على لون مصبوغ (مخفي/غلاف موسيقى) الأيقونة النشطة بيضا مش لون الثيم
-            icons[i].setTextColor(if (on && notchOn) th.card else if (on) onC else off)
-            labels[i].setTextColor(if (on) onC else off)
+            icons[i].setTextColor(if (notchOn) 0xFFFFFFFF.toInt() else if (on) onC else off)
+            labels[i].setTextColor(if (notchOn) (if (on) 0xFFFFFFFF.toInt() else 0xD9FFFFFF.toInt()) else if (on) onC else off)
         }
         paintTv()
         (indicator.background as? GradientDrawable)?.setColor(if (glassNav) (if (tinted) 0x33FFFFFF else MtGlass.selected(th)) else if (tinted) 0xFFFFFFFF.toInt() else th.primary)

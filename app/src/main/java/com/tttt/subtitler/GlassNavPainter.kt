@@ -57,7 +57,8 @@ class GlassNavBar(private val d: Float, private val accent: Int) : Drawable() {
         c.restore()
         // جسم الزجاج
         p.style = Paint.Style.FILL; p.color = -1
-        p.shader = LinearGradient(0f, top, 0f, b, if (tint != null) (tint and 0xFFFFFF) or (0xD9 shl 24) else 0xC72A2628.toInt(), if (tint != null) (tint and 0xFFFFFF) or (0xB3 shl 24) else 0x9E8A6F5C.toInt(), Shader.TileMode.CLAMP)
+        val tc = tint
+        p.shader = LinearGradient(0f, top, 0f, b, if (tc != null) (tc and 0xFFFFFF) or (0xD9 shl 24) else 0xC72A2628.toInt(), if (tc != null) (tc and 0xFFFFFF) or (0xB3 shl 24) else 0x9E8A6F5C.toInt(), Shader.TileMode.CLAMP)
         c.drawPath(path, p)
         c.save(); c.clipPath(path)
         // توهج داخلي على الحواف
