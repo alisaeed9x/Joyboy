@@ -200,12 +200,12 @@ internal object PrayerCard {
         return when (PrayerTimes.currentPrayer(times, now)) {
             "Fajr" -> {
                 val sr = times["Sunrise"]
-                if (sr != null && PrayerTimes.todayMillis(sr) <= now) "mosque_day.jpg" else "mosque_fajr.jpg"
+                if (sr != null && PrayerTimes.todayMillis(sr) <= now) "mosque_day.webp" else "mosque_fajr.webp"
             }
-            "Dhuhr" -> "mosque_day.jpg"
-            "Asr" -> "mosque_asr.jpg"
-            "Maghrib" -> "mosque_sunset.jpg"
-            else -> "mosque_night.jpg"
+            "Dhuhr" -> "mosque_day.webp"
+            "Asr" -> "mosque_asr.webp"
+            "Maghrib" -> "mosque_sunset.webp"
+            else -> "mosque_night.webp"
         }
     }
 
@@ -343,7 +343,7 @@ internal object PrayerCard {
         cv.scale(d, d)
 
         val times = data?.times
-        val bgBmp = loadBg(c, if (times != null) bgFile(times, now) else "mosque_night.jpg")
+        val bgBmp = loadBg(c, if (times != null) bgFile(times, now) else "mosque_night.webp")
 
         val clip = Path(); clip.addRoundRect(RectF(0f, 0f, wDp, hDp), 22f, 22f, Path.Direction.CW)
         cv.save(); cv.clipPath(clip)
