@@ -170,7 +170,7 @@ object CastServer {
                     ch.position(start)
                     val buf = java.nio.ByteBuffer.allocate(131072)
                     var left = len
-                    val t0 = System.currentTimeMillis(); var slowW = 0; var maxW = 0L; val wAt = java.util.concurrent.atomic.AtomicLong(0L); val wd0 = wdog.scheduleWithFixedDelay({ val a = wAt.get(); if (a > 0L && System.currentTimeMillis() - a > 600_000L) { LogStore.add("⛔ كاست: كتابة واقفة أكتر من 10 دقايق — قفل الاتصال"); try { s.close() } catch (_: Throwable) {} } }, 3, 3, java.util.concurrent.TimeUnit.SECONDS)   // (v1459) تشخيص بث التلفزيون: وقت الكتابة البطيئة وسبب القطع
+                    val t0 = System.currentTimeMillis(); var slowW = 0; var maxW = 0L; val wAt = java.util.concurrent.atomic.AtomicLong(0L); val wd0 = wdog.scheduleWithFixedDelay({ val a = wAt.get(); if (a > 0L && System.currentTimeMillis() - a > 4 * 3600_000L) { LogStore.add("⛔ كاست: كتابة واقفة أكتر من 4 ساعات — قفل الاتصال"); try { s.close() } catch (_: Throwable) {} } }, 3, 3, java.util.concurrent.TimeUnit.SECONDS)   // (v1459) تشخيص بث التلفزيون: وقت الكتابة البطيئة وسبب القطع
                     try {
                         while (left > 0) {
                             buf.clear(); if (left < buf.capacity()) buf.limit(left.toInt())
