@@ -62,12 +62,13 @@ object CrashLog {
         }
     }
     /** (v1543) فيه كراش متسجّل ولم يتعرض؟ (ملف التتبّع بس — الخروج غير الطبيعي بيتعرض من showIfAny زي ما هو) */
-    fun hasPending(c: Context): Boolean = try { file(c).exists() } catch (_: Throwable) { false }
+    fun hasPending(c: Context): Boolean = try { if (DeviceUi.isTv(c)) { TvCrash.stash(c, ""); false } else file(c).exists() } catch (_: Throwable) { false }
     private var checkedOnce = false   // (v2000) الفحص مرة واحدة في الجلسة: كان بيقرا ملفات وبيسأل النظام عن سبب الخروج في كل onResume (قرص + binder على الواجهة)
     fun showIfAny(a: Activity) {
         if (checkedOnce) return
         checkedOnce = true
         var crash = ""
+        if (DeviceUi.isTv(a)) TvCrash.stash(a, "")   // التلفزيون: من غير شاشة — اللوج بيروح للموبايل
         val f = file(a)
         if (f.exists()) {
             crash = try { f.readText() } catch (_: Exception) { "" }
@@ -85,6 +86,7 @@ object CrashLog {
         val shown = (if (showEx) ex!!.text + "\n\n" else "") + (if (crash.isNotBlank()) crash.take(1500) + "\n\n" else "") +
             (if (crash.isBlank() && prevTail.isNotBlank()) "— آخر سطور اللوج قبل ما يقفل —\n$prevTail" else "")
         val full = LogStore.header(a) + "\n\n" + (if (showEx) ex!!.text + "\n\n" else "") + crash + "\n\n— اللوج الكامل للجلسة اللي فاتت —\n" + LogStore.prevText(60000)
+        if (DeviceUi.isTv(a)) { TvCrash.stash(a, full); return }
         try {
             GAlert(a).setTitle("⚠ التطبيق قفل المرة اللي فاتت").setMessage(shown.take(3500))
                 .setPositiveButton("📋 نسخ") { _, _ ->

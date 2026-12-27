@@ -311,6 +311,24 @@ object RemoteClient {
         fire()
     }
 
+    /** يسحب لوج كراش التلفزيون (لو فيه) ويعرضه على الموبايل */
+    private fun pullTvCrash(tv: Tv) {
+        try {
+            val (c, t) = call(tv.ip, tv.port, "/crash", null, tv.token, 4000, false)
+            if (c != 200) return
+            val log = JSONObject(t).optString("log")
+            if (log.isBlank()) return
+            TvCrash.received(app(), log)
+            call(tv.ip, tv.port, "/crashack", null, tv.token, 4000, false)
+        } catch (e: Throwable) { LogStore.err("RemoteClient:tvCrash", e) }
+    }
+
+    /** فحص هادي أول ما التطبيق يفتح، حتى لو مش متوصل (محتاج تلفزيون مقترن وشغّال على نفس الشبكة) */
+    fun checkTvCrash(ctx: android.content.Context) {
+        val c = ctx.applicationContext
+        Thread { try { init(c); val tv = lastTv(); if (tv != null) pullTvCrash(tv) } catch (e: Throwable) { LogStore.err("RemoteClient:tvCrashCheck", e) } }.also { it.isDaemon = true }.start()
+    }
+
     private fun loop(gen: Int, tv: Tv, manual0: Boolean) {
         var manual = manual0
         var fails = 0
@@ -326,6 +344,7 @@ object RemoteClient {
                     val nm = j.optString("name")
                     if (nm.isNotBlank() && nm != tv.name) { tv.name = nm; saveTv(tv) }
                     parseCtx(j)
+                    if (j.optBoolean("crash")) pullTvCrash(tv)
                     if (j.optBoolean("ytrefresh")) try { MtFeed.maybePush(true) } catch (_: Throwable) {}   // (v929) 🔄 من التلفزيون
                     if (j.optBoolean("ytlogin")) try { MtFeed.onLoginRequest() } catch (_: Throwable) {}   // (v929) التلفزيون طلب تسجيل دخول يوتيوب
                     val mf = j.optString("mfr"); if (mf.isNotBlank()) try { IrTv.saveTvInfo(app(), mf, j.optString("model")) } catch (_: Throwable) {}   // (v809) ماركة وموديل التلفزيون لريموت IR

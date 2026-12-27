@@ -1,5 +1,15 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2256
+- `CastServer.kt` — عدّل: publish, serve
+- `CrashLog.kt` — عدّل: hasPending, showIfAny
+- `Main.kt` — عدّل: onResume
+- `PanicVault.kt` — تعديل بره الدوال
+- `Player.kt` — عدّل: initEngine, videoId
+- `RemoteClient.kt` — أضاف: checkTvCrash, pullTvCrash | عدّل: loop
+- `TvCrash.kt` — أضاف: ack, attach, has, inbox, out, pending, received, show, stash
+- `TvLink.kt` — عدّل: route
+
 ## v2255
 - `CastServer.kt` — عدّل: serve
 - `HistRails.kt` — أضاف: batch | عدّل: rail, renderWatch, show

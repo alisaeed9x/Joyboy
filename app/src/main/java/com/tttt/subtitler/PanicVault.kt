@@ -24,7 +24,7 @@ object PanicVault {
     private val SUF = listOf("", "-wal")   // (v2121) من غير -shm: ملف الفهرس ده بيتبني من جديد، ونسخة قديمة منه مع WAL جديد بتبوّظ الداتابيز
     /** ملفات بتتمسح بالكامل بعد الطوارئ (لوجات + كاشات مشتقة من الفيديوهات) — مفيهاش بيانات بيكتبها المستخدم */
     private val SWEEP = listOf(
-        "session_log.txt", "prev_log.txt", "prev2_log.txt", "prev3_log.txt", "last_crash.txt", "last_crash_seen.txt", "joyboy-crash.txt", "clint-download-log.txt",
+        "session_log.txt", "prev_log.txt", "prev2_log.txt", "prev3_log.txt", "last_crash.txt", "last_crash_seen.txt", "tv_crash_out.txt", "tv_crash_in.txt", "joyboy-crash.txt", "clint-download-log.txt",
         "trcache_v469.json", "lib_cache_videos.json", "srt_written.txt", 
         "alts.json", "av_cache.json", "yt_snap_1.json", "yt_home.json", "yt_mt_home.json", "yt_rss2.json", "yt_rss_v.json", "yt_feed.json")
 

@@ -61,6 +61,8 @@ known_audio.txt | TODO | قايمة صوتيات
 known_videos.txt | TODO | قايمة فيديوهات المكتبة
 last_crash.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 last_crash_seen.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+tv_crash_out.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
+tv_crash_in.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 lib_cache_videos.json | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 manifest.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
 manual_filter_rules.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو

@@ -98,7 +98,10 @@ object CastServer {
         val mime = try { ctx.contentResolver.getType(u) } catch (_: Throwable) { null }?.takeIf { it.startsWith("video/") } ?: when (ext) {
             "mkv" -> "video/x-matroska"; "webm" -> "video/webm"; "avi" -> "video/x-msvideo"; "3gp" -> "video/3gpp"; "ts" -> "video/mp2t"; else -> "video/mp4"
         }
-        val tok = ByteArray(10).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        // نفس الملف = نفس الرابط (بمفتاح سري ثابت على الموبايل)، فسجل التلفزيون يقدر يفتحه تاني
+        var secret = Cfg.str("cast_secret", "")
+        if (secret.isEmpty()) { secret = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }; Cfg.put("cast_secret", secret) }
+        val tok = java.security.MessageDigest.getInstance("SHA-256").digest("$secret|$u|$size".toByteArray()).take(10).joinToString("") { "%02x".format(it) }
         val item = Item(u, "video.$ext", mime, size)
         synchronized(items) { items.clear(); items[tok] = item }   // فيديو واحد في المرة
         val app = ctx.applicationContext
@@ -106,7 +109,7 @@ object CastServer {
         sentBytes = 0L
         locks(true)   // (v767)
         CastFg.start(app)   // (v1459) خدمة أمامية على الموبايل عشان العملية ما تتجمّدش في الخلفية
-        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1"
+        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1&sz=$size"
     }
 
     fun clear() { synchronized(items) { items.clear() }; locks(false); appCtx?.let { CastFg.stop(it) } }   // (v767) مفيش فيديو منشور ← نفك القفلين
@@ -170,7 +173,7 @@ object CastServer {
                     ch.position(start)
                     val buf = java.nio.ByteBuffer.allocate(131072)
                     var left = len
-                    val t0 = System.currentTimeMillis(); var slowW = 0; var maxW = 0L; val wAt = java.util.concurrent.atomic.AtomicLong(0L); val wd0 = wdog.scheduleWithFixedDelay({ val a = wAt.get(); if (a > 0L && System.currentTimeMillis() - a > 600_000L) { LogStore.add("⛔ كاست: كتابة واقفة أكتر من 10 دقايق — قفل الاتصال"); try { s.close() } catch (_: Throwable) {} } }, 3, 3, java.util.concurrent.TimeUnit.SECONDS)   // (v1459) تشخيص بث التلفزيون: وقت الكتابة البطيئة وسبب القطع
+                    val t0 = System.currentTimeMillis(); var slowW = 0; var maxW = 0L; val wAt = java.util.concurrent.atomic.AtomicLong(0L); val wd0 = wdog.scheduleWithFixedDelay({ val a = wAt.get(); if (a > 0L && System.currentTimeMillis() - a > 4 * 3600_000L) { LogStore.add("⛔ كاست: كتابة واقفة أكتر من 4 ساعات — قفل الاتصال"); try { s.close() } catch (_: Throwable) {} } }, 3, 3, java.util.concurrent.TimeUnit.SECONDS)   // (v1459) تشخيص بث التلفزيون: وقت الكتابة البطيئة وسبب القطع
                     try {
                         while (left > 0) {
                             buf.clear(); if (left < buf.capacity()) buf.limit(left.toInt())

@@ -9111,7 +9111,7 @@ open class PlayerActivity : Activity(), Host {
             // (v892) مخزن YtProg اتمسح مع طبقة يوتيوب القديمة (v889) — الاستكمال بقى من lastpos/recent.json بس
             val ytMs = 0L
             val savedPos = if (ytMs > 5000L) ytMs / 1000.0 else if (lastPosSec > 5.0) lastPosSec else savedPos0
-            val rp = if (savedPos <= 5.0 && uri == null) {
+            val rp = if (savedPos <= 5.0) {   // السجل بيحفظ مكان كل فيديو (ملف أو رابط) — lastpos لفيديو واحد بس
                 try { Recents.parse(File(filesDir, "recent.json").readText()).firstOrNull { it.id == vidNow }?.posSec ?: 0.0 } catch (_: Exception) { 0.0 }
             } else 0.0
             eng.persistBlocked = (viewLog != null)   // (v1167) عرض لوج محفوظ: ممنوع الحفظ على ترجمة الفيديو
@@ -9127,7 +9127,7 @@ open class PlayerActivity : Activity(), Host {
                 else if (startMs > 0L) { resumeSeek(startMs); cur = startMs; log("⏩ كملت من ${fmtMs(cur)}") }
                 else if (noRes) { clearSavedPos(); player.seekTo(0L); cur = 0L; log("⏮ بدأت من جديد") }   // (v1056) الموبايل اختار «ابدأ من جديد»
                 else if (savedPos > 5.0 && !freshOnce && !liveSrc) { resumeSeek((savedPos * 1000).toLong()); cur = (savedPos * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur }   // (v1868) البث المباشر مابيكمّلش من مكان قديم
-                else if (uri == null && !freshOnce && rp > 5.0 && !liveSrc) {
+                else if (!freshOnce && rp > 5.0 && !liveSrc) {
                     // رابط من الإنترنت: لو مفيش مكان وقوف في الترجمة، كمّل من آخر مكان اتفرجت عليه (من السجل)
                     resumeSeek((rp * 1000).toLong()); cur = (rp * 1000).toLong(); log("⏩ كملت من ${fmtMs(cur)}"); if (shouldAskResume()) askResumeMs = cur
                 }
@@ -10208,6 +10208,8 @@ open class PlayerActivity : Activity(), Host {
         val ref0 = intent.getStringExtra("ref") ?: ""; val title0 = intent.getStringExtra("title") ?: ""
         // (v203) رجعنا من «إصلاح اللينك» في المتصفح: نفس هوية الفيديو القديم (الترجمة والتقدم والإعدادات) على اللينك الجديد
         intent.getStringExtra("forceid")?.takeIf { it.isNotEmpty() }?.let { fid -> if (!incognito) WebIdent.bindLink(fid, url ?: "", ref0, title0); return fid }
+        // فيديو جاي من الموبايل: الرابط بيتغيّر مع الشبكة، فالهوية = الاسم + الحجم
+        url?.takeIf { CastCache.isCast(it) && it.contains("&sz=") }?.let { return "cast:" + title0 + ":" + it.substringAfter("&sz=") }
         val legacy = webId(url ?: "", ref0, title0)
         if (incognito) return legacy
         // (v142) نفس الفيديو بجودة تانية أو اتصاد تاني بلينك جديد = نفس الهوية القديمة (الترجمة والتقدم بيفضلوا)
