@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2258** — Joyboy v2258 — التحميل من لينك منسوخ، وسؤال عند المشاركة (فوق v2257)
+  - ملفات: ClipWatch.kt, JoyboyBrowserBar.kt, Main.kt, JoyHost.kt
 - **v2257** — Joyboy v2257 — الشريط السفلي بأطراف مدورة (فوق v2256)
   - ملفات: BottomNav.kt, CareKit.kt, ControllerPad.kt, MtGlassView.kt
 - **v2256** — Joyboy v2256 — التلفزيون يكمّل من مكانه، ولوج الكراش يوصل الموبايل (فوق v2255)
@@ -19,8 +21,6 @@
   - ملفات: DubUi.kt, Dubber.kt, EngSysAsr.kt, FtUi.kt, Glass.kt, GlassPanel.kt, JoyLayout.kt, LangPicker.kt, LibraryUi.kt, MenuFx.kt, Mp3.kt, MySetups.kt, NvTrActions.kt, Player.kt, PlayerPad.kt, PlyNvTr.kt, SafeFolderUi.kt, SysAsr.kt, TrSheetUi.kt, UniSearch.kt, VaultPin.kt, YtChannel.kt, YtCodeLogin.kt, YtProUi.kt, YtWatch.kt
 - **v2249** — Joyboy v2249 — الشيتات غامقة زي الشريط (فوق v2248)
   - ملفات: BottomNav.kt, Glass.kt, GlassNavPainter.kt, GlassPanel.kt
-- **v2248** — Joyboy v2248 — الشيتات والحوارات بالزجاج (فوق v2247)
-  - ملفات: BottomNav.kt, Glass.kt, GlassPanel.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

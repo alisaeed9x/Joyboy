@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2258
+- `ClipWatch.kt` — عدّل: addDot, checkClipboard
+- `JoyboyBrowserBar.kt` — عدّل: buildBrowser, capsule, relayout
+- `Main.kt` — أضاف: askShared, clipResolveThen | عدّل: clipAction, handleExternal
+
 ## v2257
 - `BottomNav.kt` — تعديل بره الدوال
 - `CareKit.kt` — عدّل: withNav

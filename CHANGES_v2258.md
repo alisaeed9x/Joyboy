@@ -16,3 +16,15 @@
 <details><summary>التفاصيل التقنية</summary>
 Main: clipResolveThen / askShared · ClipWatch: زرار الدايرة بيبعت حتى قبل resolve · JoyHost + JoyboyBrowserBar: هوامش وزوايا الشريط
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2258.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ClipWatch.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyboyBrowserBar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/app/JoyHost.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2257-run701` (للرجوع: Actions ← Rollback)
