@@ -11,6 +11,7 @@ import android.widget.*
 class Ui(val ctx: Context, var th: Theme) {
     fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
     fun box(fill: Int, stroke: Int, r0: Int, sw: Int = 1): GradientDrawable {
+        if (IosKit.on(ctx)) return IosKit.box(th, fill, stroke, r0, sw, ctx.resources.displayMetrics.density)   // (v2253)
         val rr = if (r0 in 10..16 && Design.isNew()) r0 + 6 else r0   // (v1223) الشكل الجديد: استدارة أكبر للكروت
         if (MtGlass.on()) {
             val rpx = dp(MtGlass.rad(rr)).toFloat(); val dn = ctx.resources.displayMetrics.density
@@ -42,6 +43,7 @@ class Ui(val ctx: Context, var th: Theme) {
         val tv = text("$label: ${init.coerceIn(lo, hi)}$unit", 13f, th.text)
         val sb = (if (MtGlass.on()) com.tttt.subtitler.mtui.GlassSlider(ctx) else SeekBar(ctx)).apply { layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR;   // (v909) GlassSlider الأصلي من MeeTube
             max = hi - lo; progress = init.coerceIn(lo, hi) - lo
+            IosKit.slider(this)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { tv.text = "$label: ${p + lo}$unit"; if (u) onChange(p + lo) }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -65,8 +67,10 @@ class Ui(val ctx: Context, var th: Theme) {
     fun button(t: String, primary: Boolean = false, f: () -> Unit) = IconButton(ctx).apply {
         text = t; isAllCaps = false; stateListAnimator = null; minHeight = dp(48)   // (v458) هدف لمس قياسي
         setTextColor(if (primary) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)   // (v475) كان مبلوع جوه التعليق اللي فوق فالأزرار كلها كانت بلون الخط الافتراضي الباهت
+        if (IosKit.on(ctx) && primary) setTextColor(th.onPrimary)
         if (LoadUi.isLoad(t)) LoadUi.set(this, t)   // (v1122) «⏳ …» ← لودينج متحرك
-        background = if (primary) Glass.primaryFill(th, dp(Skins.rad(12)).toFloat())
+        background = if (IosKit.on(ctx)) box(if (primary) th.primary else IosKit.fill(th), if (primary) th.primary else th.border, 12)
+            else if (primary) Glass.primaryFill(th, dp(Skins.rad(12)).toFloat())
             else if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), dp(24).toFloat(), ctx.resources.displayMetrics.density)   // (v893) كبسولة زجاجية
             else box(th.surface, th.border, 12)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) }
@@ -101,7 +105,8 @@ class Ui(val ctx: Context, var th: Theme) {
     }
     private fun plainSwitchRow(t: String, on: Boolean, onChange: (Boolean) -> Unit): Switch = IconSwitch(ctx).apply {   // (v909) الشكل القديم: تلفزيون + احتياطي لو سويتش MeeTube مااتبناش
         text = t; isChecked = on; setTextColor(th.text); textSize = 14f; setPadding(0, dp(6), 0, dp(6)); minHeight = dp(48)   // (v458)
-        try {   // (v1280) مفعّل = أخضر · مقفول = أحمر، في كل الأشكال
+        if (IosKit.on(ctx)) IosKit.switch(this)
+        else try {   // (v1280) مفعّل = أخضر · مقفول = أحمر، في كل الأشكال
             thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             trackTintList = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(0xFF22C55E.toInt(), 0xFFE5484D.toInt()))
         } catch (_: Throwable) {}
@@ -114,9 +119,12 @@ class Ui(val ctx: Context, var th: Theme) {
         var built = false
         fun paint() = all.forEach { (k, v) ->
             val on = k == selected()
+            if (IosKit.on(ctx)) { v.setTextColor(if (on) th.onPrimary else th.text); v.background = box(if (on) th.primary else IosKit.fill(th), if (on) th.primary else th.border, 20) }
+            else {
             v.setTextColor(if (MtGlass.on()) (if (on) th.text else th.muted) else if (on) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
             v.background = if (MtGlass.on()) MtGlass.chip(th, on, dp(23).toFloat(), ctx.resources.displayMetrics.density)   // (v893) زجاج مضيء للمختار
                 else box(if (on) th.primary else th.surface, if (on) th.primary else th.border, 20)
+            }
         }
         fun build(col: LinearLayout) {
         var row: LinearLayout? = null; var w = 0

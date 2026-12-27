@@ -35,6 +35,7 @@ object Glass {
 
     /** كارت زجاجي: تدرّج خفيف من فوق لتحت + حد. الفاتح بيميل لون الثيم، الغامق بيلمّع من فوق */
     fun drawable(th: Theme, radiusPx: Float, strokePx: Int, stroke: Int, a: Int = 255): GradientDrawable {
+        if (JoyApp.inst?.let { IosKit.on(it) } == true) return GradientDrawable().apply { setColor(alpha(th.card, a)); cornerRadius = radiusPx; if (stroke != th.border) setStroke(strokePx, stroke) else if (th.card == th.bg) setStroke(1, stroke) }   // (v2253)
         if (MtGlass.on() && MtSkin.on() && a >= 0xE0) return MtGlass.glassCard(th, radiusPx, Resources.getSystem().displayMetrics.density)   // (v897) زجاج شفاف فوق الخلفية المتحركة
         if (MtGlass.on()) return MtGlass.shapePx(alpha(th.card, a), if (stroke == th.border) MtGlass.stroke(th) else stroke, radiusPx, if (stroke == th.border) MtGlass.hair(Resources.getSystem().displayMetrics.density) else maxOf(1, strokePx))   // (v893) زجاج MeeTube
         val cols = if (th.isLight) intArrayOf(alpha(th.card, a), alpha(blend(th.card, th.primary, 0.05f), a))
@@ -44,7 +45,8 @@ object Glass {
 
     /** زرار أساسي بتدرّج لون الثيم */
     fun primaryFill(th: Theme, radiusPx: Float): GradientDrawable =
-        if (MtGlass.on()) MtGlass.primary(th, radiusPx * 2f)   // (v893) كبسولة بلمعة
+        if (JoyApp.inst?.let { IosKit.on(it) } == true) GradientDrawable().apply { setColor(th.primary); cornerRadius = radiusPx }   // (v2253)
+        else if (MtGlass.on()) MtGlass.primary(th, radiusPx * 2f)   // (v893) كبسولة بلمعة
         else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(th.primary, blend(th.primary, Color.BLACK, 0.22f))).apply { cornerRadius = radiusPx }
 
     /** كل النوافذ المنبثقة نوع واحد: سطح iOS مصمت (GlassPanel). التلفزيون فاضل كارت صلب */
@@ -111,6 +113,16 @@ object Glass {
     /** تأثير ضغطة: بيصغّر العنصر وهو مضغوط ويرجّعه بنطّة خفيفة. مابيعترضش الـ click */
     fun pressable(v: View) {
         if (MtGlass.on()) { MtGlass.press(v); return }   // (v893) press_3d
+        if (IosKit.on(v.context)) {   // (v2253) ضغطة iOS: بيبهت من غير ما يصغر
+            v.setOnTouchListener { view, ev ->
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> view.animate().setStartDelay(0L).alpha(0.55f).setDuration(Skins.dur(40)).start()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.animate().setStartDelay(0L).alpha(1f).setDuration(Skins.dur(250)).start()
+                }
+                false
+            }
+            return
+        }
         v.setOnTouchListener { view, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> view.animate().setStartDelay(0L).scaleX(if (Design.isNew()) 0.97f else 0.95f).scaleY(if (Design.isNew()) 0.97f else 0.95f).alpha(if (Design.isNew()) 0.9f else 0.88f).setDuration(Skins.dur(90)).start()
