@@ -11,3 +11,13 @@
 <details><summary>التفاصيل التقنية</summary>
 IosKit: pressed/paint/minHeight · Ui.button ColorStateList
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2254.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/IosKit.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Ui.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2253-run697` (للرجوع: Actions ← Rollback)
