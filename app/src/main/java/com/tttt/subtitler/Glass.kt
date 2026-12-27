@@ -190,6 +190,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         super.show()
         showing.add(this)   // (v1312)
         try { Glass.enter(this) } catch (_: Throwable) {}
+        try { window?.decorView?.let { IosKit.attach(it) } } catch (_: Throwable) {}   // (v2253)
         frostTarget?.let { t -> try { com.tttt.subtitler.mtui.SheetGlass.frost(t, hostWindow(), frostCorner) } catch (_: Throwable) {} }   // (v909) SheetGlass.frost الأصلي من MeeTube (بدل SheetFrost)
         // (v1807 — قرار علي ١٠:٠٩ص) تحذير داتا الموبايل يفضل فوق أي شيت/دايلوج: أي دايلوج جديد بيطلع بيرجّع التحذير فوقه تاني
         val blocked = try { MobileDataGuard.blocking(context) } catch (_: Throwable) { false }
