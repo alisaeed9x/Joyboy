@@ -261,8 +261,29 @@ object TvModeFab {
     fun tvName(): String = if (!tvConnected()) "" else (RemoteClient.current?.name ?: (try { RemoteClient.lastTv()?.name } catch (_: Throwable) { null }) ?: "")
     /** (v1485) 📺 وهو متصل: بيفتح الريموت (مش سؤال «تقفل؟»). الفصل = ضغطة طويلة + تأكيد صريح بس */
     private fun openRemote(a: Activity) { try { ControllerPad.show(a) } catch (e: Throwable) { LogStore.err("TvModeFab:openRemote", e) } }
-    fun railTap(a: Activity) { if (PlayTarget.enabled()) openRemote(a) else onTap(a) }
-    fun railLong(a: Activity) { if (PlayTarget.enabled()) askExit(a) }
+    fun railTap(a: Activity) { if (tvConnected()) openRemote(a) else onTap(a) }
+    /** (v2269) دوسة مطولة: فصل أو دوّر على تلفزيون تاني */
+    fun railLong(a: Activity) {
+        if (!tvConnected()) { searchOther(a); return }
+        try { GAlert(a).setTitle("📺 التلفزيون").setItems(arrayOf("✖ فصل التلفزيون", "🔍 دوّر على تلفزيون تاني")) { _, i -> if (i == 0) exit(a) else searchOther(a) }.setNegativeButton("إغلاق", null).show() } catch (e: Throwable) { LogStore.err("TvModeFab:long", e) }
+    }
+    private fun searchOther(a: Activity) {
+        if (busy) return
+        val cur = if (tvConnected()) (RemoteClient.current?.id ?: (try { RemoteClient.lastTv()?.id } catch (_: Throwable) { null })) else null
+        busy = true
+        Notice.show(a, "📺 بدوّر على التلفزيونات…", 2500L)
+        Thread {
+            val fs = try { RemoteClient.init(a); RemoteClient.discover(2500L) } catch (e: Throwable) { LogStore.err("TvModeFab:other", e); emptyList() }
+            tvs = fs
+            a.runOnUiThread {
+                busy = false
+                val others = fs.filter { it.id != cur }
+                if (others.isEmpty()) Notice.show(a, if (cur != null) "مفيش تلفزيون تاني ظاهر على الشبكة" else "مفيش تلفزيون ظاهر على الواي فاي", 3200L)
+                else { if (cur != null) exit(a); showPicker(a, others) }
+                refreshAll()
+            }
+        }.also { it.isDaemon = true }.start()
+    }
     private fun glassOn(): Boolean = try { MtGlass.on() } catch (_: Throwable) { false }
     private fun capBg(c: Context, color: Int): android.graphics.drawable.Drawable {
         val r = dp(c, 24).toFloat()

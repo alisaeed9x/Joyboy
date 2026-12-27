@@ -991,9 +991,9 @@ class MainActivity : Activity() {
         val paneWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         paneWrap.addView(pane, LinearLayout.LayoutParams(-1, 0, 1f))
         val floatNav = MtFloat.eligible(this) && !tabletShell && !fromPlayer   // (v895) شريط سفلي عايم بزجاج حقيقي (أندرويد 12+)
-        if (!floatNav && !packageName.endsWith(".lite") && !DeviceUi.isTv(this)) paneWrap.addView(msw.view, LinearLayout.LayoutParams(-1, -2))   // (v829) زرارين فيديوهات/موسيقى بقوا تحت (فوق الشريط السفلي مباشرة) بدل فوق الصفحة
+        msw.show(-1)   // (v2269) مش بيتضاف للصفحة
         if (tabletShell) { shell.addView(paneWrap, LinearLayout.LayoutParams(0, -1, 1f)); shell.addView(nav.view, LinearLayout.LayoutParams(ui.dp(80), -1)) }
-        else if (floatNav) { MtFloat.attach(this, th, ui, shell, paneWrap, nav, if (!packageName.endsWith(".lite")) msw else null) }
+        else if (floatNav) { MtFloat.attach(this, th, ui, shell, paneWrap, nav, null) }
         else { shell.addView(paneWrap, LinearLayout.LayoutParams(-1, 0, 1f))
             // (v1979 — بطلب علي) شريط الميديا/يوتيوب بنفس مقاسات باقي الشرايط (Bars): ارتفاع 56dp · جنب 12dp · تحت 6dp
             shell.addView(nav.view, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(Bars.MARGIN_DP), 0, ui.dp(Bars.MARGIN_DP), ui.dp(Bars.GAP_DP)) }) }
@@ -2076,7 +2076,7 @@ class MainActivity : Activity() {
         val n = navUi ?: return
         val liteApp = packageName.endsWith(".lite")
         n.mode(curTab == 4)
-        mediaSw?.show(if (!(fullPlayerOpen && curTab == 1) && !liteApp && !fromPlayer && !tvShellOn && (curTab == 0 || curTab == 1)) curTab else -1)   // (v654) + (v1309) مخفية والمشغّل الكامل مفتوح
+        mediaSw?.show(-1)   // (v2269) الشريط العلوي اتشال: فيديو وموسيقى زرارين تحت
         n.set(if (curTab == 4) BottomNav.YT_HOME + (ytUi?.currentTab ?: 0).coerceIn(0, 2) else if (liteApp && curTab == 7) BottomNav.YT_ME else curTab)   // (v1103 Y2)
     }
     fun openSettingsRoot() { try { settingsShow?.invoke(null) } catch (_: Throwable) {} }
