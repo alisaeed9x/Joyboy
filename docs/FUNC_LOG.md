@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2251
+- `GlassPanel.kt` — عدّل: inkOnGlass
+- `GlassRail.kt` — أضاف: badge, follow, moveTo, nearest, onInterceptTouchEvent, onLayout, onTouchEvent, paint, place, select
+- `HtmlUi.kt` — عدّل: rootBg, sheet
+- `UpdateSheet.kt` — عدّل: show
+- `YtProUi.kt` — عدّل: paintNav, railSubsBadge
+- `YtWatch.kt` — أضاف: round | عدّل: bindDetail, bindItem, open
+
 ## v2250
 - `DubUi.kt` — عدّل: ask, open
 - `Dubber.kt` — عدّل: changeEngine, openList

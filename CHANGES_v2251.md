@@ -19,3 +19,19 @@
 <details><summary>التفاصيل التقنية</summary>
 GlassRail · GlassPanel.inkOnGlass · Ui.sheet rootBg · UpdateSheet (GhCi.runs) · YtWatch (round, chanName, relatedLite) · YtProUi
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2251.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/GlassPanel.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/GlassRail.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/HtmlUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/UpdateSheet.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtProUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtWatch.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2250-run694` (للرجوع: Actions ← Rollback)
