@@ -1369,15 +1369,12 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun liftMini() {
         try {
             val chrome = try { MtFloat.chromeBottom(act) } catch (_: Throwable) { 0 }
-            val gearPad = try { PageGear.floatPad(act) } catch (_: Throwable) { 0 }
             val shown = miniBar.visibility == View.VISIBLE
             // الميني بلاير لازق فوق كبسولة الميديا مباشرة (من غير مكان ⚙️ بينهم)، و⚙️ بتطلع فوقه
-            val m = ui.dp(8) + (chrome - gearPad).coerceAtLeast(0)
+            val m = ui.dp(8) + chrome
             val lp = miniBar.layoutParams as? FrameLayout.LayoutParams
             if (lp != null && lp.bottomMargin != m) { lp.bottomMargin = m; miniBar.layoutParams = lp }
-            val gearUp = if (shown) ((m + ui.dp(62) + ui.dp(6)) - ((try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }) + ui.dp(8))).coerceAtLeast(0) else 0
-            try { PageGear.setExtraLift(act, gearUp) } catch (_: Throwable) {}
-            lib.bottomInset = if (shown) m + ui.dp(62) + ui.dp(8) + gearPad else chrome
+            lib.bottomInset = if (shown) m + ui.dp(62) + ui.dp(8) else chrome
         } catch (e: Throwable) { LogStore.err("Music:liftMini", e) }
     }
     private fun updateMiniFill(frac: Float) {

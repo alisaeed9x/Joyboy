@@ -36,7 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  *    ومكتبة الفيديو بتبقى مكتبة التلفزيون. الخروج = قطع الاتصال. مابيظهرش على التلفزيون ولا المشغّل.
  */
 object TvModeFab {
-    private class Layer(val btn: TextView, val banner: TextView) { var scrim: View? = null; val sats = ArrayList<View>(); var open = false; var cap: LinearLayout? = null; var capTitle: TextView? = null; var hooked = false; var padApplied = 0; var ctl: TextView? = null; var capTab: TextView? = null }   // (v614) ctl = لسان الكنترولر (ظاهر دايمًا وهو متصل)   // (v560) scrim + الدواير الـ3 لما الزرار يتفتح
+    private class Layer(val btn: TextView, val banner: TextView) { var scrim: View? = null; val sats = ArrayList<View>(); var open = false; var hooked = false; var padApplied = 0; var ctl: TextView? = null }   // (v614) ctl = لسان الكنترولر (ظاهر دايمًا وهو متصل)   // (v560) scrim + الدواير الـ3 لما الزرار يتفتح
 
     private const val PROMPT_MS = 5000L
     private val main = Handler(Looper.getMainLooper())
@@ -53,9 +53,6 @@ object TvModeFab {
     @Volatile private var lastPauseAt = 0L
     private var picker: PopupWindow? = null
     private val phoneCtl = HashMap<Activity, TextView>()   // (v662) 🎮 عايم داخل مشغّل الفيديو بتاع الموبايل (thread الواجهة بس)
-    // (v761) حالة المشغّل على التلفزيون (آخر فحص) + عدّاد محلي بيحرّك الشريط كل نص ثانية بين الفحصات
-    private class Mini(val bar: android.widget.ProgressBar, val tm: TextView, val pp: TextView)
-    private val minis = HashMap<Activity, Mini>()
     @Volatile private var stPos = 0L
     @Volatile private var stDur = 0L
     @Volatile private var stPlaying = true
@@ -70,64 +67,12 @@ object TvModeFab {
     private fun applyState(st: org.json.JSONObject) {
         stPos = st.optLong("pos", 0L); stDur = st.optLong("dur", 0L); stPlaying = st.optBoolean("playing", true); stAt = android.os.SystemClock.elapsedRealtime()
     }
-    private fun paintMini() {
-        for ((a, m) in minis.toList()) {
-            if (a.isDestroyed || a.isFinishing) { minis.remove(a); continue }
-            val d = stDur; val p = curPos()
-            m.bar.progress = if (d > 0L) (p * 1000L / d).toInt().coerceIn(0, 1000) else 0
-            m.tm.text = PlayerLogic.clock(p) + (if (d > 0L) " / " + PlayerLogic.clock(d) else "")
-            m.pp.text = if (stPlaying) "⏸" else "▶"
-        }
-    }
-    private val tick = object : Runnable {
-        override fun run() { paintMini(); if (PlayTarget.nowTitle != null) main.postDelayed(this, 500L) else tickOn = false }
-    }
-    private fun startTick() { if (tickOn) return; tickOn = true; main.post(tick) }
-    @Volatile private var capWanted = false   // (v764) المشغّل المصغّر: false = زرار على الحافة جنب 📺 🎮 · true = كبسولة مفتوحة ناحية الشمال
-    /** (v1049) ألسنة التلفزيون (📺 🎮 ▶) ظاهرة دلوقتي على الحافة اليمين في الشاشة دي؟ — PageGear بيبعد عنها بدل ما يستخبّى وراها */
+    /** (v1049) ألسنة التلفزيون (📺 🎮) ظاهرة دلوقتي على الحافة اليمين في الشاشة دي؟ — PageGear بيبعد عنها بدل ما يستخبّى وراها */
     fun edgeTabsShown(a: Activity): Boolean {
         val l = layers[a] ?: return false
         if (strips.containsKey(a)) return false
         fun vis(v: View?) = v != null && v.parent != null && v.visibility == View.VISIBLE
-        return vis(l.btn) || vis(l.ctl) || vis(l.capTab) || vis(l.cap) || phoneCtl[a]?.let { vis(it) } == true
-    }
-    /** (v764) فتح/تصغير الكبسولة: بتتفرد من الحافة اليمين ناحية الشمال، والتصغير بيرجّعها زرار جنب 🎮 */
-    private fun setCap(a: Activity, l: Layer, open: Boolean) {
-        // (v1967) بطلب علي: الكبسولة العايمة بتاعة «اللي شغّال على التلفزيون» (الدايرة ▶ + العنوان + شريط التقدم) اتشالت.
-        // الباد 🎮 والاكتشاف «توصّل؟» زي ما هما — بنخفي الكبسولة ولسانها بس.
-        l.cap?.visibility = View.GONE
-        l.capTab?.visibility = View.GONE
-        if (true) return
-        capWanted = open
-        val cap = l.cap ?: return; val tab = l.capTab ?: return
-        if (PlayTarget.nowTitle == null) { cap.visibility = View.GONE; tab.visibility = View.GONE; return }
-        if (open) {
-            tab.visibility = View.GONE
-            cap.animate().cancel(); cap.visibility = View.VISIBLE; cap.scaleX = 0.05f; cap.alpha = 0f
-            cap.animate().scaleX(1f).alpha(1f).setDuration(220L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-        } else {
-            cap.animate().cancel()
-            cap.animate().scaleX(0.05f).alpha(0f).setDuration(180L).withEndAction {
-                cap.visibility = View.GONE; cap.scaleX = 1f; cap.alpha = 1f
-                if (PlayTarget.nowTitle != null && !capWanted) { tab.visibility = View.VISIBLE; tab.scaleX = 0.4f; tab.scaleY = 0.4f; tab.animate().scaleX(1f).scaleY(1f).setDuration(160L).start() }
-            }.start()
-        }
-    }
-    /** (v764) مكان زرار/كبسولة المشغّل المصغّر: فوق لسان 🎮 مباشرة بنفس الحجم */
-    private fun placeCap(a: Activity, l: Layer) {
-        val st = strips[a]
-        if (st != null) {   // (v801) الكبسولة المفتوحة تقعد فوق الشريط على اليمين
-            val root = a.findViewById<View>(android.R.id.content) ?: return
-            if (st.height == 0) return
-            val s = IntArray(2); val r = IntArray(2); st.getLocationOnScreen(s); root.getLocationOnScreen(r)
-            val bm = ((r[1] + root.height) - s[1] + dp(a, 6)).coerceAtLeast(0)
-            (l.cap?.layoutParams as? FrameLayout.LayoutParams)?.let { lp -> if (lp.bottomMargin != bm || lp.rightMargin != 0) { lp.bottomMargin = bm; lp.rightMargin = 0; l.cap?.layoutParams = lp } }
-            return
-        }
-        val cl = l.ctl?.layoutParams as? FrameLayout.LayoutParams ?: return
-        val bm = cl.bottomMargin + cl.height + dp(a, 6)
-        (l.capTab?.layoutParams as? FrameLayout.LayoutParams)?.let { lp -> if (lp.bottomMargin != bm || lp.width != cl.width || lp.height != cl.height) { lp.bottomMargin = bm; lp.width = cl.width; lp.height = cl.height; lp.rightMargin = 0; l.capTab?.layoutParams = lp } }
-        (l.cap?.layoutParams as? FrameLayout.LayoutParams)?.let { lp -> if (lp.bottomMargin != bm) { lp.bottomMargin = bm; lp.rightMargin = 0; l.cap?.layoutParams = lp } }
+        return vis(l.btn) || vis(l.ctl) || phoneCtl[a]?.let { vis(it) } == true
     }
     private val docks = HashMap<Activity, View>()   // (v592) المتصفح: العمود اللي زرار 📺 يقعد فوقه
     private val stripItems = HashMap<Activity, LinearLayout>()   // (v808)
@@ -135,7 +80,7 @@ object TvModeFab {
     /** (v801) ألسنة التلفزيون (📺 · 🎮 · ▶) تبقى أزرار جوه [strip] (فوق الشريط السفلي) مش عايمة على الحافة اليمين */
     fun dockStrip(a: Activity, strip: LinearLayout, items: LinearLayout = strip) {
         strips[a] = strip; stripItems[a] = items   // (v808) strip = اللي منه بنحسب المكان · items = اللي بنضيف فيه الألسنة
-        strip.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> try { layers[a]?.let { placeCap(a, it) } } catch (_: Throwable) {} }
+        strip.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> try { TvMiniBar.kick() } catch (_: Throwable) {} }
     }
     private fun inStrip(c: Context): Boolean = (c as? Activity)?.let { strips.containsKey(it) } == true
     /** (v592) الزرار العايم يتحط فوق [stack] مباشرة (بحجم أصغر) بدل مكانه العادي؛ بيتنادى من المتصفح بس */
@@ -164,7 +109,6 @@ object TvModeFab {
             l.ctl?.textSize = 18f
             l.ctl?.layoutParams = cl
         }
-        placeCap(a, l)
     }
     /** بيتنادى (على thread الواجهة) كل ما الحالة تتحدّث — Main بيستخدمه يبدّل مكتبة الفيديو */
     val listeners = CopyOnWriteArrayList<() -> Unit>()
@@ -191,7 +135,7 @@ object TvModeFab {
                     attach(act); startPoll(); startNowWatch()
                 }
                 override fun onActivityPaused(act: Activity) { if (resumed > 0) resumed--; if (resumed == 0) lastPauseAt = System.currentTimeMillis(); try { picker?.dismiss() } catch (_: Throwable) {}; try { layers[act]?.let { closeFan(it, false) } } catch (_: Throwable) {} }
-                override fun onActivityDestroyed(act: Activity) { layers.remove(act); docks.remove(act); strips.remove(act); stripItems.remove(act); phoneCtl.remove(act); minis.remove(act) }
+                override fun onActivityDestroyed(act: Activity) { layers.remove(act); docks.remove(act); strips.remove(act); stripItems.remove(act); phoneCtl.remove(act); TvMiniBar.drop(act) }
                 override fun onActivityCreated(act: Activity, b: Bundle?) {}
                 override fun onActivityStarted(act: Activity) {}
                 override fun onActivityStopped(act: Activity) {}
@@ -268,65 +212,9 @@ object TvModeFab {
             if (l.btn.parent == null) { if (strip != null) { l.btn.textSize = 18f; strip.addView(l.btn, stripLp()) } else root.addView(l.btn, FrameLayout.LayoutParams(dp(a, 40), dp(a, 52), Gravity.RIGHT or Gravity.BOTTOM).apply { bottomMargin = dp(a, 150); rightMargin = 0 }) }
             l.ctl?.let { c -> if (c.parent == null) { if (strip != null) { c.textSize = 18f; strip.addView(c, stripLp()) } else root.addView(c, FrameLayout.LayoutParams(dp(a, 40), dp(a, 52), Gravity.RIGHT or Gravity.BOTTOM).apply { bottomMargin = dp(a, 150) + dp(a, 52) + dp(a, 6); rightMargin = 0 }) } }
             if (l.banner.parent == null) root.addView(l.banner, FrameLayout.LayoutParams(-1, dp(a, 24), Gravity.TOP))   // (v612) فوق، والمحتوى بينزل تحتها (placeBanner بتزق الـroot بحشو علوي) — مابقتش بتغطّي الشغل
-            if (l.cap == null) {   // (v761) مشغّل مصغّر: ⏯ + اسم الفيديو (دوسة = الريموت) + ✕ ، وتحتها شريط تقدّم بيتحرك (دوسة عليه = تقديم/ترجيع)
-                val tt = TextView(a).apply { setTextColor(Color.WHITE); textSize = 13f; typeface = android.graphics.Typeface.DEFAULT_BOLD; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = dp(a, 150) }
-                val xx = TextView(a).apply { text = "✕"; setTextColor(Color.WHITE); textSize = 15f; typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(a, 10), dp(a, 8), dp(a, 14), dp(a, 8)); contentDescription = "اقفل الفيديو على التلفزيون" }
-                val pp = TextView(a).apply { text = "⏸"; setTextColor(Color.WHITE); textSize = 17f; gravity = Gravity.CENTER; setPadding(dp(a, 14), dp(a, 6), dp(a, 4), dp(a, 6)); contentDescription = "إيقاف / تشغيل على التلفزيون" }
-                val mn = TextView(a).apply { text = "›"; setTextColor(Color.WHITE); textSize = 24f; typeface = android.graphics.Typeface.DEFAULT_BOLD; includeFontPadding = false; gravity = Gravity.CENTER; setPadding(dp(a, 10), dp(a, 4), dp(a, 6), dp(a, 4)); contentDescription = "تصغير المشغّل المصغّر" }   // (v764)
-                val row = LinearLayout(a).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
-                    addView(mn); addView(pp); addView(tt); addView(xx)
-                }
-                mn.setOnClickListener { layers[a]?.let { setCap(a, it, false) } }
-                val bar = android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 1000; progress = 0; progressTintList = android.content.res.ColorStateList.valueOf(JT.CREAM.toInt())
-                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x44FFFFFF)
-                }
-                val tm = TextView(a).apply { setTextColor(0xFFB8BDC9.toInt()); textSize = 10.5f; text = ""; setPadding(dp(a, 8), 0, 0, 0) }
-                val barRow = LinearLayout(a).apply {
-                    orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(a, 14), 0, dp(a, 14), dp(a, 8))
-                    addView(bar, LinearLayout.LayoutParams(dp(a, 150), dp(a, 14))); addView(tm)
-                }
-                val cap = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                    background = capBg(a, 0xF0232838.toInt()); elevation = dp(a, 12).toFloat(); visibility = View.GONE
-                    addView(row); addView(barRow)
-                    addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> v.pivotX = v.width.toFloat(); v.pivotY = v.height / 2f }   // (v764) بتتفرد من الحافة اليمين
-                }
-                tt.setPadding(dp(a, 8), dp(a, 8), dp(a, 8), dp(a, 8))
-                tt.setOnClickListener { try { ControllerPad.show(a) } catch (e: Throwable) { LogStore.err("TvModeFab:cap", e) } }   // (v761) الريموت بدل صفحة المشغّل
-                xx.setOnClickListener { PlayTarget.closeOnTv(a) { ok -> if (!ok) a.runOnUiThread { Notice.show(a, "⚠ ما قدرتش أوصل للتلفزيون — اقفل الفيديو منه", 3200L) } } }
-                pp.setOnClickListener {
-                    stPos = curPos(); stAt = android.os.SystemClock.elapsedRealtime(); stPlaying = !stPlaying; paintMini()   // رد فعل فوري، والفحص الدوري بيصحّحه
-                    Thread { try { RemoteClient.player("toggle") } catch (e: Throwable) { LogStore.err("TvModeFab:toggle", e) } }.also { it.isDaemon = true }.start()
-                }
-                bar.setOnTouchListener { v, e ->
-                    if (e.action == android.view.MotionEvent.ACTION_UP && v.width > 0 && stDur > 0L) {
-                        val ms = (e.x / v.width * stDur).toLong().coerceIn(0L, stDur)
-                        stPos = ms; stAt = android.os.SystemClock.elapsedRealtime(); paintMini()
-                        Thread { try { RemoteClient.player("seekto", ms) } catch (ex: Throwable) { LogStore.err("TvModeFab:seek", ex) } }.also { it.isDaemon = true }.start()
-                    }
-                    true
-                }
-                minis[a] = Mini(bar, tm, pp)
-                l.cap = cap; l.capTitle = tt
-            }
-            val capV = l.cap
-            if (capV != null && capV.parent == null) root.addView(capV, FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT or Gravity.BOTTOM).apply { bottomMargin = dp(a, 150) + 2 * (dp(a, 52) + dp(a, 6)) })   // (v764) على الحافة اليمين فوق 🎮 (مش فوق في النص)
-            if (l.capTab == null) {   // (v764) زرار المشغّل المصغّر: لسان جنب 📺 🎮، دوسة = الكبسولة تتفرد
-                l.capTab = TextView(a).apply {
-                    setTextColor(Color.WHITE); textSize = 18f; includeFontPadding = false; gravity = Gravity.CENTER; text = "▶"
-                    contentDescription = "المشغّل المصغّر للفيديو على التلفزيون"; elevation = dp(a, 10).toFloat(); visibility = View.GONE
-                    background = tabBg(a, 0xF0292929.toInt())
-                    setOnClickListener { layers[a]?.let { setCap(a, it, true) } }
-                }
-            }
-            l.capTab?.let { t -> if (t.parent == null) { if (strip != null) { t.textSize = 18f; strip.addView(t, stripLp()) } else root.addView(t, FrameLayout.LayoutParams(dp(a, 40), dp(a, 52), Gravity.RIGHT or Gravity.BOTTOM).apply { bottomMargin = dp(a, 150) + 2 * (dp(a, 52) + dp(a, 6)) }) } }
             if (!l.hooked) { l.hooked = true; root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeBanner(root, l) } }
             paint(a, l)
             placeFab(a, l)
-            placeCap(a, l)
         } catch (e: Throwable) { LogStore.err("TvModeFab:attach", e) }
     }
 
@@ -438,19 +326,11 @@ object TvModeFab {
         val prompting = System.currentTimeMillis() < promptUntil && list.isNotEmpty()
         l.banner.visibility = if (on) View.VISIBLE else View.GONE
         try { placeBanner(a.findViewById<View>(android.R.id.content), l) } catch (_: Throwable) {}
-        val nt = PlayTarget.nowTitle
-        l.capTitle?.text = "📺 ▶  " + (nt ?: "")   // (v589 M3) 📺 = الفيديو شغّال على التلفزيون (مش على الموبايل ده)
-        if (nt == null) { l.cap?.visibility = View.GONE; l.capTab?.visibility = View.GONE }
-        else {   // (v764) زرار على الحافة أو كبسولة مفتوحة حسب آخر اختيار
-            l.cap?.visibility = if (capWanted) View.VISIBLE else View.GONE
-            l.capTab?.visibility = if (capWanted) View.GONE else View.VISIBLE
-        }
-        if (nt != null) startTick()
         l.btn.visibility = if (on || prompting || list.isNotEmpty()) View.VISIBLE else View.GONE   // (v614) بيظهر بس لما يلاقي تلفزيون (أو وهو متصل)   // (v590) وهو متصل الزرار بيفضل ظاهر (أخضر) عشان دوسته تفتح الكنترولر؛ الخروج من الخط الأحمر أو دوسة طويلة   // (v565) متصل ← العلامة تتشال (الخروج من الخط الأحمر تحت)
         l.btn.text = "📺"
         l.ctl?.let { c -> c.visibility = if (on) View.VISIBLE else View.GONE; c.background = if (glassOn()) android.graphics.drawable.LayerDrawable(arrayOf(tabBg(a, 0xF0E53935.toInt()), RemoteDrawable(Glass.theme().text))) else tabBg(a, 0xF0E53935.toInt()) }   // (v614) الكنترولر ظاهر دايمًا وهو متصل · (v1481) أيقونة ريموت تلفزيون بدل الجيم باد
         if (stripItems[a] == null) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE; l.btn.clearAnimation() }   // (v1762) لسانَي 📺 و🎮 العايمين على الحافة اتشالوا من الموبايل خالص (الشريط السفلي فيه تلفزيون وريموت)
-        if (railHides(a)) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE; l.capTab?.visibility = View.GONE; l.cap?.visibility = View.GONE }   // (v1482) الشريط الرئيسي فيه 📺 والريموت: العايم القديم (بما فيه ▶ المشغّل المصغّر) بيختفي
+        if (railHides(a)) { l.btn.visibility = View.GONE; l.ctl?.visibility = View.GONE }   // (v1482) الشريط الرئيسي فيه 📺 والريموت: العايم القديم (بما فيه ▶ المشغّل المصغّر) بيختفي
         if (on) { l.btn.background = tabBg(a, 0xF02E9E5B.toInt()); l.btn.contentDescription = "وضع التلفزيون شغّال — دوس للخروج" }   // أخضر = متصل
         else {
             l.btn.contentDescription = when {
@@ -468,7 +348,7 @@ object TvModeFab {
     private fun refreshAll() {
         for ((a, l) in layers.toList()) {
             if (a.isDestroyed || a.isFinishing) { layers.remove(a); continue }
-            if (l.btn.parent == null || l.banner.parent == null || (l.ctl != null && l.ctl?.parent == null) || (l.cap != null && l.cap?.parent == null) || (l.capTab != null && l.capTab?.parent == null)) attach(a) else paint(a, l)
+            if (l.btn.parent == null || l.banner.parent == null || (l.ctl != null && l.ctl?.parent == null)) attach(a) else paint(a, l)
         }
         for ((a, v) in phoneCtl.toList()) {
             if (a.isDestroyed || a.isFinishing) { phoneCtl.remove(a); continue }

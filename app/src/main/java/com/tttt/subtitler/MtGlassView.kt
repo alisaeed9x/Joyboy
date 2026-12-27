@@ -109,7 +109,7 @@ object MtFloat {
         val d = act.resources.displayMetrics.density
         val gap = (Bars.GAP_DP * d).toInt()      // نفس هامش wrap التحتاني في build()
         val extra = (4 * d).toInt()     // نفس الـ4dp اللي في pad()
-        return wrap.height + gap + extra + PageGear.floatPad(act)
+        return wrap.height + gap + extra + TvMiniBar.floatPad(act)
     }
     /** (v910) أي View متعلّم بالتاج ده (FAB عايم جوه الصفحة) بيتزحزح لفوق بارتفاع الشريط عشان ما يستخباش وراه */
     const val LIFT_TAG = "joy_lift_above_bar"
