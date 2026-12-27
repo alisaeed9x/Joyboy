@@ -12,3 +12,12 @@
 <details><summary>التفاصيل التقنية</summary>
 BottomNav.moreGroups
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2259.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2258-run702` (للرجوع: Actions ← Rollback)
