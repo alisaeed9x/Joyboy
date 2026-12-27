@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2266** — Joyboy v2266 — الموبايل والتلفزيون في قايمة واحدة (فوق v2265)
+  - ملفات: LibraryBackend.kt, LibraryUi.kt, Main.kt
 - **v2265** — Joyboy v2265 — ضغط الصور (فوق v2264)
   - ملفات: PrayerWidget.kt
 - **v2264** — Joyboy v2264 — شيل مركز العناية، وزرار تبديل المشغّل (فوق v2263)
@@ -18,8 +20,6 @@
   - ملفات: ClipWatch.kt, JoyboyBrowserBar.kt, Main.kt, JoyHost.kt
 - **v2257** — Joyboy v2257 — الشريط السفلي بأطراف مدورة (فوق v2256)
   - ملفات: BottomNav.kt, CareKit.kt, ControllerPad.kt, MtGlassView.kt
-- **v2256** — Joyboy v2256 — التلفزيون يكمّل من مكانه، ولوج الكراش يوصل الموبايل (فوق v2255)
-  - ملفات: CastServer.kt, CrashLog.kt, Main.kt, PanicVault.kt, Player.kt, RemoteClient.kt, TvCrash.kt, TvLink.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
