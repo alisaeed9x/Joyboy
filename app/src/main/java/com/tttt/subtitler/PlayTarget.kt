@@ -157,6 +157,7 @@ object PlayTarget {
 
     private fun send(act: Activity, spec: MediaSpec, target0: String, local: Boolean = false, onSent: (() -> Unit)? = null) {
         Notice.show(act, "📺 بوصّل بالتلفزيون…", 2500L)
+        if (local) PermAsk.battery(act) {}   // البث من الموبايل محتاج التطبيق يفضل صاحي في الخلفية
         Thread {
             var started = false   // (v1975) true = التلفزيون أكّد إنه فتح المشغّل فعلاً
             val er: String? = try {

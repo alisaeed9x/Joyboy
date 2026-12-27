@@ -104,7 +104,7 @@ object PermAsk {
         try { Cfg.put("battery_ask_ts", now.toString()) } catch (_: Throwable) {}
         ask(
             act, "🔋 تجاهل توفير البطارية",
-            "الترجمة في الخلفية ممكن تتقفل لما الشاشة تتقفل لو النظام بيوفّر البطارية. الإذن ده بيخلّيها تكمّل.",
+            "الترجمة والبث للتلفزيون ممكن يقفوا وانت بره البرنامج لو النظام بيوفّر البطارية. الإذن ده بيخلّيهم يكمّلوا.",
             "هتظهرلك نافذة من النظام: اضغط «سماح».\nلو دوست «لا» الترجمة هتبدأ عادي بس ممكن النظام يقفلها وهي في الخلفية.",
             "فعّل", "لا، ابدأ عادي",
             { try { (act.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(act.packageName) } catch (_: Throwable) { true } },
