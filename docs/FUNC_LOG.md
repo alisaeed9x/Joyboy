@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2259
+- `BottomNav.kt` — عدّل: moreGroups
+
 ## v2258
 - `ClipWatch.kt` — عدّل: addDot, checkClipboard
 - `JoyboyBrowserBar.kt` — عدّل: buildBrowser, capsule, relayout
