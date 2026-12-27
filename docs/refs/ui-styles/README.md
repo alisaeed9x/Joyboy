@@ -1,4 +1,4 @@
-# شكلين يختار منهم المستخدم: Material و iOS (بدل الزجاج) — مستني موافقة علي على المعاينة
+# iOS بدل الزجاج (علي اختار iOS بس — v2252)
 
 ## المراجع
 - heydamir/unslop (CC BY 4.0، سكيل unslop لـ Damir Sokolovsky @heydamir) — skills/unslop/SKILL.md + references/rtl.md, tokens.md

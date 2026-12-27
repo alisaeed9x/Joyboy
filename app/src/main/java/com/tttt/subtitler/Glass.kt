@@ -47,7 +47,7 @@ object Glass {
         if (MtGlass.on()) MtGlass.primary(th, radiusPx * 2f)   // (v893) كبسولة بلمعة
         else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(th.primary, blend(th.primary, Color.BLACK, 0.22f))).apply { cornerRadius = radiusPx }
 
-    /** كل النوافذ المنبثقة نوع واحد: زجاج الشريط السفلي (GlassPanel) من غير بلور. التلفزيون فاضل كارت صلب */
+    /** كل النوافذ المنبثقة نوع واحد: سطح iOS مصمت (GlassPanel). التلفزيون فاضل كارت صلب */
     fun restyle(v: View) {
         var t: View = v
         var deep = 0
@@ -58,7 +58,7 @@ object Glass {
         val rr = radii ?: return
         if (rr.none { it >= 1f }) return
         val th = theme(); val d = t.resources.displayMetrics.density
-        if (!TvFocus.onCtx(t.context)) { t.background = GlassPanel(rr, false, d); GlassPanel.inkOnGlass(t, th); return }
+        if (!TvFocus.onCtx(t.context)) { t.background = GlassPanel.surface(FloatArray(8) { minOf(rr[it], 14 * d) }); return }
         t.background = GradientDrawable().apply {
             setColor(th.card or 0xFF000000.toInt()); cornerRadii = rr
             setStroke(maxOf(1, d.toInt()), if (th.isLight) th.border else alpha(Color.WHITE, 0x24))
@@ -255,11 +255,12 @@ class GAlert(private val ctx: Context) {
         val d = GDialog(ctx)
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14)); background = if (MtGlass.on() && !tvk) MtGlass.sheetBg(th, ui.dp(MtGlass.rad(22)).toFloat(), dm.density) else ui.box(th.card, th.border, 28)   // (v901) دايلوج زجاجي
+            setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14)); background = if (MtGlass.on() && !tvk) MtGlass.sheetBg(th, ui.dp(MtGlass.rad(22)).toFloat(), dm.density) else ui.box(th.card, th.border, 28)
+            if (!tvk) background = GlassPanel.surface(FloatArray(8) { ui.dp(14).toFloat() })   // (v901) دايلوج زجاجي
         }
-        title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 17f, if (tvk) th.primary else Color.WHITE, true), LinearLayout.LayoutParams(-1, -2)) }
+        title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 17f, if (tvk) th.primary else th.text, true).apply { if (!tvk) gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
         msg?.let { m ->
-            val tv = ui.text(m.toString(), if (tvk) 17f else 14f, if (tvk) th.text else 0xFFF1E9E2.toInt()).apply { setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
+            val tv = ui.text(m.toString(), if (tvk) 17f else 14f, if (tvk) th.text else th.text).apply { if (!tvk) gravity = Gravity.CENTER_HORIZONTAL; setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
             root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.5f).toInt()).apply { addView(tv) }, LinearLayout.LayoutParams(-1, -2))
         }
         view?.let { v ->
@@ -326,20 +327,23 @@ class GAlert(private val ctx: Context) {
                 val b = IconTextView(ctx).apply {
                     text = t; textSize = if (tvk) 17f else 14f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
                     setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(12))
-                    setTextColor(if (!tvk) Color.WHITE else if (main) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
-                    background = if (tvk) (if (main) Glass.primaryFill(th, ui.dp(Skins.rad(12)).toFloat()) else ui.box(th.surface, th.border, 12)) else if (main) GlassPanel.accent(th, ui.dp(23).toFloat(), dm.density) else GlassPanel.cell(ui.dp(23).toFloat(), dm.density)
+                    setTextColor(if (!tvk) th.primary else if (main) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
+                    if (!tvk && !main) typeface = Typeface.DEFAULT
+                    background = if (tvk) (if (main) Glass.primaryFill(th, ui.dp(Skins.rad(12)).toFloat()) else ui.box(th.surface, th.border, 12)) else null
                 }
                 Glass.pressable(b)
                 b.setOnClickListener { d.dismiss(); cb?.onClick(d, which) }
+                if (!tvk && row.childCount > 0) row.addView(View(ctx).apply { setBackgroundColor(th.border) }, LinearLayout.LayoutParams(maxOf(1, ui.dp(1) / 2), ui.dp(24)))
                 row.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
             }
-            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
+            if (!tvk) root.addView(View(ctx).apply { setBackgroundColor(th.border) }, LinearLayout.LayoutParams(-1, maxOf(1, ui.dp(1) / 2)).apply { topMargin = ui.dp(14) })
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(if (tvk) 14 else 4) })
         }
         if (Build.VERSION.SDK_INT < 0 && MtGlass.on() && !tvk) { d.frostTarget = root; d.frostCorner = ui.dp(MtGlass.rad(22)).toFloat() }   // (v905) SheetFrost
         d.setContentView(root)
         d.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout(minOf((dm.widthPixels * 0.9f).toInt(), ui.dp(if (tvk) 560 else 420)), WindowManager.LayoutParams.WRAP_CONTENT)
+            setLayout(minOf((dm.widthPixels * 0.9f).toInt(), ui.dp(if (tvk) 560 else 340)), WindowManager.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or (if (Glass.hasEdit(view)) WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE else 0))
         }
