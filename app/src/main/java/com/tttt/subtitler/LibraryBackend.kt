@@ -105,3 +105,33 @@ object TvLibrary : LibraryBackend {
 
     override fun invalidate() { cache = null; RemoteLibrary.clear() }
 }
+
+/** (v2266) وانت متصل بالتلفزيون: قايمة واحدة = فيديوهات الموبايل + فيديوهات التلفزيون. الموبايل يظهر فورًا والتلفزيون ينضم لما يرد. */
+object MergedLibrary : LibraryBackend {
+    override val remote: Boolean = false
+
+    fun isTv(v: VideoItem): Boolean = v.uri.startsWith(LibraryCore.SCHEME, true)
+
+    private fun of(v: VideoItem): LibraryBackend = if (isTv(v)) TvLibrary else LocalLibrary
+
+    override fun cached(): List<VideoItem>? {
+        val phone = LocalLibrary.cached() ?: return null
+        return phone + (TvLibrary.cached() ?: emptyList())
+    }
+
+    override fun load(ctx: Context, refresh: Boolean, cb: (List<VideoItem>?, String?) -> Unit) {
+        LocalLibrary.load(ctx, refresh) { local, _ ->
+            val phone = local ?: emptyList()
+            cb(phone + (TvLibrary.cached() ?: emptyList()), null)
+            TvLibrary.load(ctx, refresh) { tv, _ -> if (tv == null) TvLibrary.invalidate(); cb(phone + (tv ?: emptyList()), null) }
+        }
+    }
+
+    override fun peekThumb(v: VideoItem): Bitmap? = of(v).peekThumb(v)
+
+    override fun thumb(ctx: Context, v: VideoItem, audio: Boolean, cb: (Bitmap?) -> Unit) = of(v).thumb(ctx, v, audio, cb)
+
+    override fun clearThumbs() { LocalLibrary.clearThumbs(); TvLibrary.clearThumbs() }
+
+    override fun invalidate() { LocalLibrary.invalidate(); TvLibrary.invalidate() }
+}

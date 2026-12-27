@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2266
+- `LibraryBackend.kt` — أضاف: isTv, of | عدّل: cached, clearThumbs, invalidate, load, peekThumb, thumb
+- `LibraryUi.kt` — أضاف: srcTag, tagged | عدّل: bindFolder, bindGridFolder, bindGridVideo, bindVideo, diff, dupGroups, updateSourceBar | حذف: srcBox
+- `Main.kt` — أضاف: anyTv
+
 ## v2265
 - `PrayerWidget.kt` — عدّل: bgFile, render
 
