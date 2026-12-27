@@ -9,6 +9,7 @@
 - [ ] 2) الموسيقى على التلفزيون بقايمة تشغيل
 
 ## لقيت / قررت
+- Nabra: Kokoro زي KemeTone (nKt: input_ids/ref_s/speed اتأكدت). HF marwanelamami/nabra-82m-sherpa-onnx: model.int8.onnx (83192213) + voices.bin (522240). رقم الصوت 16 (ست) آخر WOMEN. النطق KtG2p msa=true (مطابق eSpeak ar).
 
 ## الخطوة الجاية
 
