@@ -80,7 +80,7 @@ class TvMiniCard(private val act: Activity) {
             addView(prev, cell(40))
             addView(play, cell(44, 44))
             addView(next, cell(40))
-            addView(icon("⛶", "تكبير") { open() }, cell(36))
+            addView(icon("⛶", "تكبير") { if (kind == TvMiniBar.TV) TvMiniBar.send("fit") else open() }, cell(36))   // فيديو التلفزيون: يغيّر حجم الصورة هناك
         }
         addView(head); addView(seek, LinearLayout.LayoutParams(-1, dp(28))); addView(times); addView(controls)
     }
