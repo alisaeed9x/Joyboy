@@ -73,13 +73,15 @@ object IosKit {
             v.javaClass == SeekBar::class.java -> slider(v as SeekBar)
             v.javaClass == ProgressBar::class.java -> bar(v as ProgressBar)
             v is EditText -> field(v)
-            else -> radius(v)
+            else -> { radius(v); pressed(v) }
         }
     }
 
     private abstract class Flat : Drawable() {
         protected val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun setAlpha(alpha: Int) {}
+        private var a = 255
+        override fun setAlpha(alpha: Int) { a = alpha; invalidateSelf() }
+        protected fun paint(color: Int, dim: Boolean = false) { p.color = color; p.alpha = Color.alpha(color) * a / 255 / (if (dim) 2 else 1) }
         override fun setColorFilter(colorFilter: ColorFilter?) {}
         @Deprecated("Deprecated in Java") override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
@@ -88,14 +90,14 @@ object IosKit {
         if (!on(sw.context)) return
         if (done.put(sw, true) != null) return
         val dn = d(sw)
-        val off = fill(Glass.theme())
+        val off = if (Glass.theme().isLight) 0x3D787880 else 0x66787880
         val track = object : Flat() {
             override fun getIntrinsicHeight() = (31 * dn).toInt()
             override fun getPadding(padding: Rect): Boolean { val s = (5.5f * dn).toInt(); padding.set(s, 0, s, 0); return true }
             override fun isStateful() = true
             override fun onStateChange(state: IntArray): Boolean { invalidateSelf(); return true }
             override fun draw(c: Canvas) {
-                p.color = if (state.contains(android.R.attr.state_checked)) 0xFF34C759.toInt() else off
+                paint(if (state.contains(android.R.attr.state_checked)) 0xFF34C759.toInt() else off, !state.contains(android.R.attr.state_enabled))
                 val b = RectF(bounds); c.drawRoundRect(b, b.height() / 2f, b.height() / 2f, p)
             }
         }
@@ -104,8 +106,8 @@ object IosKit {
             override fun getIntrinsicHeight() = (31 * dn).toInt()
             override fun draw(c: Canvas) {
                 val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
-                p.color = 0x26000000; c.drawCircle(x, y + 1.5f * dn, 13.8f * dn, p)
-                p.color = Color.WHITE; c.drawCircle(x, y, 13.5f * dn, p)
+                paint(0x26000000); c.drawCircle(x, y + 1.5f * dn, 13.8f * dn, p)
+                paint(Color.WHITE); c.drawCircle(x, y, 13.5f * dn, p)
             }
         }
         sw.thumbTintList = null; sw.trackTintList = null
@@ -119,24 +121,27 @@ object IosKit {
     fun check(b: CompoundButton) {
         if (!on(b.context)) return
         val dn = d(b); val th = Glass.theme()
-        fun mark(on: Boolean) = object : Flat() {
+        fun mark(on: Boolean, dim: Boolean = false) = object : Flat() {
             override fun getIntrinsicWidth() = (30 * dn).toInt()
             override fun getIntrinsicHeight() = (30 * dn).toInt()
             override fun draw(c: Canvas) {
                 val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
                 if (on) {
-                    p.style = Paint.Style.FILL; p.color = th.primary; c.drawCircle(x, y, 11 * dn, p)
-                    p.style = Paint.Style.STROKE; p.color = th.onPrimary; p.strokeWidth = 2.2f * dn
+                    p.style = Paint.Style.FILL; paint(th.primary, dim); c.drawCircle(x, y, 11 * dn, p)
+                    p.style = Paint.Style.STROKE; paint(th.onPrimary, dim); p.strokeWidth = 2.2f * dn
                     p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
                     val path = Path(); path.moveTo(x - 5 * dn, y); path.lineTo(x - 1.5f * dn, y + 3.5f * dn); path.lineTo(x + 5 * dn, y - 3.5f * dn)
                     c.drawPath(path, p)
                 } else {
-                    p.style = Paint.Style.STROKE; p.color = 0x80787880.toInt(); p.strokeWidth = 1.5f * dn; c.drawCircle(x, y, 10.5f * dn, p)
+                    p.style = Paint.Style.STROKE; paint(0xB0787880.toInt(), dim); p.strokeWidth = 1.5f * dn; c.drawCircle(x, y, 10.5f * dn, p)
                 }
             }
         }
+        b.minHeight = maxOf(b.minHeight, (44 * dn).toInt())
         b.buttonTintList = null
         b.buttonDrawable = StateListDrawable().apply {
+            addState(intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked), mark(true, true))
+            addState(intArrayOf(-android.R.attr.state_enabled), mark(false, true))
             addState(intArrayOf(android.R.attr.state_checked), mark(true))
             addState(intArrayOf(), mark(false))
         }
@@ -170,8 +175,8 @@ object IosKit {
                 override fun getIntrinsicHeight() = (30 * dn).toInt()
                 override fun draw(c: Canvas) {
                     val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
-                    p.color = 0x26000000; c.drawCircle(x, y + 1.5f * dn, 13.5f * dn, p)
-                    p.color = Color.WHITE; c.drawCircle(x, y, 13 * dn, p)
+                    paint(0x26000000); c.drawCircle(x, y + 1.5f * dn, 13.5f * dn, p)
+                    paint(Color.WHITE); c.drawCircle(x, y, 13 * dn, p)
                 }
             }
             sb.thumbTintList = null; sb.splitTrack = false
@@ -180,6 +185,7 @@ object IosKit {
             sb.setPadding(side, sb.paddingTop, side, sb.paddingBottom)
         }
         sb.background = null
+        sb.minimumHeight = maxOf(sb.minimumHeight, (44 * dn).toInt())
     }
 
     private fun bar(pb: ProgressBar) {
@@ -209,6 +215,24 @@ object IosKit {
         if (arr != null) return
         val r = g.cornerRadius; val dn = d(v)
         if (r > 13 * dn && r < 40 * dn && r < v.height * 0.42f) (g.mutate() as GradientDrawable).cornerRadius = 12 * dn
+    }
+
+    /** أي حاجة بتتداس ولها خلفية: بتغمق وانت دايس. طبقة فوقها، من غير ما تلمس اللمس أو الشفافية */
+    private fun pressed(v: View) {
+        if (!v.isClickable || v.foreground != null || v.height <= 0) return
+        val g = v.background as? GradientDrawable ?: return
+        val shade = GradientDrawable().apply {
+            setColor(0x2E808080)
+            if (g.shape == GradientDrawable.OVAL) shape = GradientDrawable.OVAL
+            else {
+                val arr = try { g.cornerRadii } catch (_: Throwable) { null }
+                if (arr != null) cornerRadii = arr else cornerRadius = g.cornerRadius
+            }
+        }
+        v.foreground = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), shade)
+            addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
+        }
     }
 
     fun box(th: Theme, fillColor: Int, stroke: Int, r0: Int, sw: Int, dn: Float): GradientDrawable = GradientDrawable().apply {
