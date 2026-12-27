@@ -163,7 +163,7 @@ object TelegramPlug : EnginePlug {
 
     override fun createSession(a: EngineSessionArgs): EngineBackend {
         // المترجم الافتراضي للمحرك: أول محرك ترجمة بمفتاح، لو المستخدم ما اختارش بنفسه. اختيار معلن ومتسجّل في اللوج
-        try { if (!TrRouter.hasOwn(id)) TrRouter.options().firstOrNull { it != "google" && it != "mlkit" }?.let { TrRouter.set(it, id) } } catch (_: Throwable) {}
+        try { if (cfg.int("tr_init", 0) == 0 && !TrRouter.hasOwn(id)) TrRouter.options().firstOrNull { it != "google" && it != "mlkit" }?.let { TrRouter.set(it, id); cfg.put("tr_init", "1") } } catch (_: Throwable) {}
         return TelegramEngine(a.conf, a.openSource, a.store, a.host)
     }
 }
