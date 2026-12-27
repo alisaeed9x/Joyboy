@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2253
+- `Glass.kt` — عدّل: drawable, pressable, primaryFill, show
+- `IosKit.kt` — أضاف: attach, bar, box, check, d, draw, field, fill, getIntrinsicHeight, getIntrinsicWidth, getOpacity, getPadding, install, isStateful, layers, line, mark, on, onActivityCreated, onActivityDestroyed, onActivityPaused, onActivityResumed, onActivitySaveInstanceState, onActivityStarted, onActivityStopped, onStateChange, radius, setAlpha, setColorFilter, slider, style, switch, tint, walk
+- `JoyApp.kt` — عدّل: onCreate
+- `Ui.kt` — عدّل: box, button, chips, paint, plainSwitchRow, slider
+
 ## v2252
 - `BottomNav.kt` — عدّل: follow, notchApply, notchPlace, paint, place, tint
 - `ControllerPad.kt` — عدّل: show
