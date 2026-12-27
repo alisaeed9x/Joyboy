@@ -171,6 +171,8 @@ object TelegramPlug : EnginePlug {
 class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host) : SimpleEngine(conf, openSource, store, host, "tgasr") {
     private var h = 0L
     private var hPack = ""
+    private val waiting = java.util.concurrent.ConcurrentHashMap<Int, String>()   // مقطع ← لغة حزمتها ناقصة
+    override fun unblocked(i: Int): Boolean = waiting[i]?.let { TelegramPlug.packFor(it) != null } ?: false
     override fun chunkSec(): Int = 30
     // «تلقائي» = من غير تثبيت لغة: كل مقطع بيتعرّف على لغته (الأفلام اللي فيها كذا لغة)
     override fun langLock(): Boolean = TelegramPlug.chosenLang().isNotEmpty()
@@ -193,6 +195,7 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
     }
 
     override fun transcribe(wav: ByteArray, durSec: Double, lang: String, log: (String) -> Unit): Pair<String, List<Seg>> {
+        waiting.remove(curChunk)
         if (!TaLib.ensure()) throw FatalEngineErr("محرك تليجرام: الجسر مش متاح على جهازك")
         val lib = TelegramPlug.libFile() ?: throw FatalEngineErr("مكتبة تليجرام مش منزّلة")
         val core = TelegramPlug.coreDir() ?: throw FatalEngineErr("ملفات تليجرام الأساسية مش منزّلة")
@@ -204,7 +207,7 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
             if (l.isEmpty()) return "" to emptyList()   // مفيش كلام
             log("✈️ اللغة المكتشفة: " + TelegramPlug.langName(l))
         }
-        val pack = TelegramPlug.packFor(l) ?: throw java.io.IOException("اللغة " + TelegramPlug.langName(l) + " حزمتها مش منزّلة — نزّلها من مركز الموديلات أو اختار لغة الفيديو بإيدك")
+        val pack = TelegramPlug.packFor(l) ?: run { waiting[curChunk] = l; throw NoticeSegErr("هذا المقطع باللغة " + TelegramPlug.langName(l) + " — قم بتحميل اللغة أولًا") }
         if (h == 0L || hPack != pack.name) {
             free()
             val dir = ModelDl.byId(pack.id)?.let { ModelDl.ready(it) } ?: throw FatalEngineErr("حزمة اللغة ناقصة")

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2275** — Joyboy v2275 — رسالة اللغة الناقصة على الشاشة (فوق v2274)
+  - ملفات: EngTelegram.kt, SimpleEngine.kt
 - **v2274** — Joyboy v2274 — محرك تليجرام والأفلام اللي فيها كذا لغة (فوق v2273)
   - ملفات: EngTelegram.kt
 - **v2273** — Joyboy v2273 — حجم فيديو التلفزيون من المشغّل المصغّر (فوق v2272)
@@ -19,8 +21,6 @@
   - ملفات: Main.kt, SplashArt.kt
 - **v2266** — Joyboy v2266 — الموبايل والتلفزيون في قايمة واحدة (فوق v2265)
   - ملفات: LibraryBackend.kt, LibraryUi.kt, Main.kt
-- **v2265** — Joyboy v2265 — ضغط الصور (فوق v2264)
-  - ملفات: PrayerWidget.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

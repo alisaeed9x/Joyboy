@@ -20,6 +20,8 @@ abstract class SimpleEngine(
     /** رسالة عند عدم جاهزية المحرك (مفتاح/موديل ناقص) — null = جاهز */
     protected abstract fun notReady(): String?
     protected open fun maxFails(): Int = 3
+    /** مقطع اتعلّم ❌ وسببه اتحل (مثلًا حاجة ناقصة اتنزّلت): يتعاد لوحده */
+    protected open fun unblocked(i: Int): Boolean = false
     /** بيتنده لما الحلقة تخلص (تحرير الذاكرة/الموديل) */
     protected open fun onClose() {}
     /** (v1568) false = مفيش تثبيت للغة الجلسة (وضع «متعدد»): كل مقطع بيكتشف لغته وبيترجم منها */
@@ -230,7 +232,7 @@ abstract class SimpleEngine(
         synchronized(lock) {
             if (o >= 0) return if (o in doneC || (failedC[o] ?: 0) >= maxFails()) -1 else o
             val start = if (sticky) cursor.coerceIn(0, n - 1) else maxOf(cursor, chunkOfSec(host.position())).coerceIn(0, n - 1)
-            for (k in 0 until n) { val i = (start + k) % n; if (i !in doneC && (failedC[i] ?: 0) < maxFails()) return i }
+            for (k in 0 until n) { val i = (start + k) % n; if (i !in doneC && ((failedC[i] ?: 0) < maxFails() || unblocked(i))) return i }
         }
         return -1
     }
@@ -276,6 +278,15 @@ abstract class SimpleEngine(
             persist(); host.changed()
         } catch (e: Throwable) {
             if (stopFlag || closed) return
+            if (e is NoticeSegErr) {   // رسالة بتظهر مكان ترجمة المقطع، والمقطع يفضل ❌ عشان يتعاد
+                val m = e.message ?: ""
+                synchronized(lock) {
+                    val cur = subsL.filter { it.chunk != i }.toMutableList()
+                    cur.add(Sub(cStart(i), cEnd(i, d), m, m, "unknown", "unknown", "none", emptyList(), emptyList(), false, false, i, src = engId))
+                    cur.sortBy { it.start }; subsL = cur; failedC[i] = maxFails()
+                }
+                host.log("⚠ مقطع ${i + 1}: " + m); persist(); return
+            }
             val n = synchronized(lock) { val v = (failedC[i] ?: 0) + 1; failedC[i] = v; v }
             val msg = (e.message ?: e.javaClass.simpleName).take(160)
             host.log("⚠ مقطع ${i + 1} فشل ($n/${maxFails()}): " + msg)
@@ -288,6 +299,9 @@ abstract class SimpleEngine(
 
 /** خطأ مش قابل للإعادة (مفتاح غلط/ناقص): بيوقف الجلسة برسالة واضحة بدل إعادات بلا فايدة */
 class FatalEngineErr(m: String) : Exception(m)
+
+/** المقطع مايتفرّغش دلوقتي: النص يظهر للمستخدم مكان الترجمة */
+class NoticeSegErr(m: String) : Exception(m)
 
 /** (v1532) تنظيف عام لمخرجات التفريغ: عبارات هلوسة معروفة بتطلع على الصمت/الموسيقى. محايد (مشترك بين محركات التفريغ) */
 object AsrClean {

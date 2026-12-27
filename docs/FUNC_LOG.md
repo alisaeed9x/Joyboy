@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2275
+- `EngTelegram.kt` — أضاف: unblocked | عدّل: transcribe
+- `SimpleEngine.kt` — أضاف: unblocked | عدّل: doChunk, nextChunk
+
 ## v2274
 - `EngTelegram.kt` — أضاف: langLock | عدّل: transcribe
 
