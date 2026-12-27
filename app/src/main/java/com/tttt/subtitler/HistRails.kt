@@ -113,13 +113,17 @@ object HistRails {
             box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
             val gen = renderGen
             var next = 0
-            val step = object : Runnable { override fun run() {
-                if (gen != renderGen || !dlg.isShowing) return
+            fun batch() {
                 var n = 0
                 while (next < total && n < 4) { try { row.addView(make(next), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) }) } catch (_: Throwable) {}; next++; n++ }
+            }
+            val step = object : Runnable { override fun run() {
+                if (gen != renderGen || !dlg.isShowing) return
+                batch()
                 if (next < total) mainH.postDelayed(this, 16L)
             } }
-            mainH.post(step)
+            batch()   // أول كروت فورًا: الصف ياخد ارتفاعه من الأول والصفحة ما تتنطّطش
+            if (next < total) mainH.postDelayed(step, 16L)
             return box
         }
 
@@ -168,7 +172,7 @@ object HistRails {
             body.addView(ui.text("فيديوهات المتصفح المخفي مش بتتسجّل هنا. الفيديو اللي خلصت مشاهدته بيظهر «من الأول».", 11f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
             val connected = try { RemoteClient.state == RemoteClient.St.CONNECTED } catch (_: Throwable) { false }
             if (connected) {
-                val slot = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                val slot = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; minimumHeight = ui.dp(180) }   // مكان محجوز لحد ما قايمة التلفزيون توصل
                 slot.addView(ui.text("📺 التلفزيون: بجيب القايمة…", 12f, th.muted).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) })
                 body.addView(slot, 4, LinearLayout.LayoutParams(-1, -2))
                 Thread {
@@ -214,8 +218,6 @@ object HistRails {
             renderGen++   // (v1528) وقّف دفعات الرسم القديمة
             body.removeAllViews()
             renderWatch()
-            body.alpha = 0f
-            body.animate().alpha(1f).setDuration(150L).start()
         }
 
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(14), ui.dp(8), ui.dp(6)) }
