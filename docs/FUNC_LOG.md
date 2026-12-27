@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2265
+- `PrayerWidget.kt` — عدّل: bgFile, render
+
 ## v2264
 - `BottomNav.kt` — عدّل: moreGroups
 - `CareApps.kt` — حذف: adbDisable, adbEnable, declared, disabledApps, granted, grantedSensitiveCount, installerName, isSideloaded, lastUsed, load, matches, one, p, safePkg, short, sizeOf, sorted, statsOf, systemApps, unusedApps, usageGranted, userApps
