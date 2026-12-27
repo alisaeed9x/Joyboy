@@ -15,3 +15,15 @@
 <details><summary>التفاصيل التقنية</summary>
 CastServer write watchdog 15s → 10min · PlayTarget.send: PermAsk.battery · HistRails: أول دفعة متزامنة، بلا fade، ارتفاع محجوز لصف التلفزيون
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2255.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CastServer.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/HistRails.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PermAsk.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayTarget.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2254-run698` (للرجوع: Actions ← Rollback)

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2255** — Joyboy v2255 — بث التلفزيون ما يقفش، والسجل ما يترعشش (فوق v2254)
+  - ملفات: CastServer.kt, HistRails.kt, PermAsk.kt, PlayTarget.kt
 - **v2254** — Joyboy v2254 — تحسين إحساس الأزرار (فوق v2253)
   - ملفات: IosKit.kt, Ui.kt
 - **v2253** — Joyboy v2253 — شكل iOS للأزرار والمفاتيح (فوق v2252)
@@ -18,8 +20,6 @@
 - **v2247** — Joyboy v2247 — الشريط السفلي الزجاجي (فوق v2246)
   - ملفات: BottomNav.kt, GlassNavPainter.kt, NotchBar.kt, DownloadsActivity.kt, GlassNavPainter.kt, Preview.kt, Shim.kt
 - **v2246** — Joyboy v2246 — إصلاح تسطيب v2245 (فوق v2245)
-- **v2245** — Joyboy v2245 — شكل وحركة جديدة للشريط السفلي (فوق v2244)
-  - ملفات: BottomNav.kt, NotchBar.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2255
+- `CastServer.kt` — عدّل: serve
+- `HistRails.kt` — أضاف: batch | عدّل: rail, renderWatch, show
+- `PermAsk.kt` — عدّل: battery
+- `PlayTarget.kt` — عدّل: send
+
 ## v2254
 - `IosKit.kt` — أضاف: paint, pressed | عدّل: check, draw, mark, setAlpha, slider, style, switch
 - `Ui.kt` — عدّل: button
