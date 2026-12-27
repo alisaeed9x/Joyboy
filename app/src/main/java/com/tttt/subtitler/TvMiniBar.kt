@@ -58,7 +58,7 @@ object TvMiniBar {
     private fun now() = android.os.SystemClock.elapsedRealtime()
     private fun connected() = RemoteClient.state == RemoteClient.St.CONNECTED
 
-    fun resume(a: Activity) { if (a is RemoteActivity) return; cur = java.lang.ref.WeakReference(a); active = true; main.removeCallbacks(tick); main.post(tick) }
+    fun resume(a: Activity) { cur = java.lang.ref.WeakReference(a); active = true; main.removeCallbacks(tick); main.post(tick) }
     fun pause(a: Activity) { if (cur?.get() === a) { active = false; main.removeCallbacks(tick) } }
     fun drop(a: Activity) { pause(a); cards.remove(a) }
     fun kick() { if (active) { main.removeCallbacks(tick); main.post(tick) } }
