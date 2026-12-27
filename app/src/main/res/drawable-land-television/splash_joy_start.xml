@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (v2267) أول فريم: صورة الدخول على أسود وتحتها علامة تحميل؛ SplashArt بيكمّل بالحركة -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="#FF000000"/></shape></item>
+    <item android:width="480dp" android:height="338dp" android:gravity="center" android:drawable="@drawable/joy_splash_tv"/>
+    <item android:width="36dp" android:height="36dp" android:bottom="28dp" android:gravity="bottom|center_horizontal">
+        <shape android:shape="ring" android:innerRadius="14dp" android:thickness="3dp" android:useLevel="false"><solid android:color="#FFF2B233"/></shape>
+    </item>
+</layer-list>

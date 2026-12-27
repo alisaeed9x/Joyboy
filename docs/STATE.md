@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2267** — Joyboy v2267 — لوجو جديد وشاشة دخول (فوق v2266)
+  - ملفات: Main.kt, SplashArt.kt
 - **v2266** — Joyboy v2266 — الموبايل والتلفزيون في قايمة واحدة (فوق v2265)
   - ملفات: LibraryBackend.kt, LibraryUi.kt, Main.kt
 - **v2265** — Joyboy v2265 — ضغط الصور (فوق v2264)
@@ -18,8 +20,6 @@
   - ملفات: BottomNav.kt
 - **v2258** — Joyboy v2258 — التحميل من لينك منسوخ، وسؤال عند المشاركة (فوق v2257)
   - ملفات: ClipWatch.kt, JoyboyBrowserBar.kt, Main.kt, JoyHost.kt
-- **v2257** — Joyboy v2257 — الشريط السفلي بأطراف مدورة (فوق v2256)
-  - ملفات: BottomNav.kt, CareKit.kt, ControllerPad.kt, MtGlassView.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

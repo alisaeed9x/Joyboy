@@ -7,7 +7,7 @@
     </style>
     <!-- (v592) ثيم MainActivity/TvActivity: خلفية بني غامق بدل الأبيض عشان مفيش وميض أبيض قبل سبلاش Joyboy -->
     <style name="AppSplashMain" parent="AppSplash">
-        <item name="android:windowBackground">@drawable/splash_window_joy</item>
+        <item name="android:windowBackground">@drawable/splash_joy_start</item>
     </style>
     <!-- (v922) ثيم MainActivity: نافذة سادة (لون الثيم) بدل صورة السبلاش — الدخول من شريط MeeTube/المتصفح/الملفات بقى ينقل على طول من غير ما تظهر صورة (اللانشر بقى MeeTube) -->
     <style name="AppMainPlain" parent="AppSplash">
@@ -17,7 +17,7 @@
     </style>
     <!-- (v2047) ثيم MainActivity: نافذة سادة بلون الثيم (صورة اللودنج اتشالت) -->
     <style name="AppMainLaunch" parent="AppMainPlain">
-        <item name="android:windowBackground">@drawable/splash_window_joy</item>
+        <item name="android:windowBackground">@drawable/splash_joy_start</item>
     </style>
     <!-- (v1123) ثيم المشغّل: نافذة سودا من أول لحظة (كان بياخد ثيم التطبيق فيبان وميض/لون تاني قبل أول فريم وقت الدخول للشاشة الكاملة) -->
     <style name="AppPlayer" parent="Theme.NewTube">
