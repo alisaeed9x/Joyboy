@@ -173,19 +173,14 @@ class LibraryUi(
     private var srcRow: View? = null
     private val srcBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE }
     /** (v565) المربعين السفليين: ظاهرين في وضع التلفزيون بس، والمصدر الحالي ملوّن */
-    fun updateSourceBar() {
-        try {
-            val on = !audio && PlayTarget.enabled() && !DeviceUi.isTv(act)
-            srcBar.visibility = if (on) View.VISIBLE else View.GONE
-            if (!on) return
-            for (i in 0 until srcBar.childCount) {
-                val b = srcBar.getChildAt(i) as? TextView ?: continue
-                val active = (b.tag as? Boolean) == backend.remote
-                b.background = ui.box(if (active) th.primary else th.card, th.border, 14)
-                b.setTextColor(if (active) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
-            }
-        } catch (_: Throwable) {}
+    fun updateSourceBar() { srcBar.visibility = View.GONE }   // (v2266) المربعين اتشالوا: القايمة بقت مدمجة
+    /** (v2266) «ده على الموبايل ولا التلفزيون» — بتظهر بس والقايمة مدمجة */
+    private fun srcTag(vs: List<VideoItem>): String {
+        if (backend !== MergedLibrary || vs.isEmpty()) return ""
+        val tv = vs.count { MergedLibrary.isTv(it) }
+        return when (tv) { 0 -> "📱 الموبايل"; vs.size -> "📺 التلفزيون"; else -> "📱 الموبايل + 📺 التلفزيون" }
     }
+    private fun tagged(vs: List<VideoItem>, text: CharSequence): String = listOf(srcTag(vs), text.toString()).filter { it.isNotEmpty() }.joinToString(" · ")
     private val YT_HIST = "🕘 سجل يوتيوب"
     private val WEB_HID = "🔒 المخفي"
     private val WEB_SRC = listOf("الكل", "▶ من يوتيوب", "🌐 من المتصفح", YT_HIST, WEB_HID)
@@ -395,7 +390,7 @@ class LibraryUi(
     private fun diff(list: List<VideoItem>): Pair<Int, Int> {
         // (v1983) كان بيقرا knownFile ويكتب ملفين في كل نداء على خيط الواجهة. بقى: الحساب من الذاكرة،
         // والكتابة على خيط خلفي. أول نداء قبل ما التحميل يخلص بيرجّع 0/0 (زي ما كان بيحصل لو الملف لسه مش موجود).
-        val keys = list.map { keyOf(it) }
+        val keys = list.filter { !MergedLibrary.isTv(it) }.map { keyOf(it) }   // (v2266) فيديوهات التلفزيون مش «جديدة»
         var added = 0; var removed = 0
         val old = knownKeys
         if (old != null) {
@@ -708,22 +703,6 @@ class LibraryUi(
         }
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(selBar, LinearLayout.LayoutParams(-1, -2))   // (v658)
-        // (v565) مربعين المصدر (وانت متصل بالتلفزيون) — مكانهم فوق من v932: فيديوهات التلفزيون | فيديوهات الموبايل
-        if (!audio) {
-            fun srcBox(label: String, tv: Boolean): TextView = ui.text(label, 14f, th.text, true).apply {
-                gravity = Gravity.CENTER; isClickable = true
-                setOnClickListener { if (backend.remote != tv) onSource(tv) }
-                tag = tv
-            }
-            // (v2012 — بطلب علي) مربع التلفزيون مابيتعرضش لو مفيش تلفزيون مقترن أو التلفزيون طلع مفيش فيه فيديوهات
-            val hasTv = try { RemoteClient.lastTv() != null && !TvLibrary.empty } catch (_: Throwable) { false }
-            val bPh = srcBox("📱 فيديوهات الموبايل", false)
-            if (hasTv) {
-                val bTv = srcBox("📺 فيديوهات التلفزيون", true)
-                srcBar.addView(bTv, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { marginEnd = ui.dp(5) })
-                srcBar.addView(bPh, LinearLayout.LayoutParams(0, ui.dp(44), 1f).apply { marginStart = ui.dp(5) })
-            } else srcBar.addView(bPh, LinearLayout.LayoutParams(-1, ui.dp(44)))
-        }
         startAuto()   // (v468) بداية مؤقّت التحديث التلقائي (١٠ ثوانٍ)
     }
 
@@ -861,7 +840,7 @@ class LibraryUi(
 
     /** مجموعات مكررة: نفس الاسم (بعد شيل «(1)» والامتداد) أو نسخة طبق الأصل بنفس الحجم والمدة */
     private fun dupGroups(): List<List<VideoItem>> {
-        val vids = try { visible() } catch (_: Exception) { all }
+        val vids = (try { visible() } catch (_: Exception) { all }).filter { !MergedLibrary.isTv(it) }
         fun norm(s0: String) = s0.substringBeforeLast('.').lowercase()
             .replace(Regex("\\(\\d+\\)"), " ").replace(Regex("\\s+"), " ").trim()
         val out = ArrayList<List<VideoItem>>()
@@ -1318,7 +1297,7 @@ class LibraryUi(
         c.root.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
         c.ph.text = f.icon.ifEmpty { "📁" }
         c.title.text = f.name
-        c.sub.text = (if (f.kids.isNotEmpty()) "${f.kids.size} أجزاء · " else "") + "${f.videos.size} $noun · ${VideoLib.fmtSize(f.totalSize)}"
+        c.sub.text = tagged(f.videos, (if (f.kids.isNotEmpty()) "${f.kids.size} أجزاء · " else "") + "${f.videos.size} $noun · ${VideoLib.fmtSize(f.totalSize)}")
         c.dur.text = f.icon.ifEmpty { "📁" } + " " + f.videos.size; c.dur.visibility = View.VISIBLE
         val nn = f.videos.count { keyOf(it) in newKeys }
         c.badge.text = if (nn > 1) "NEW $nn" else "NEW"; c.badge.visibility = if (nn > 0) View.VISIBLE else View.GONE
@@ -1350,7 +1329,7 @@ class LibraryUi(
         val bj = bgJob(vi)
         if (bj != null && bj.active) parts.add("🌙 ${bj.pct}%")
         parts.add(if (inHidden || inRecents) vi.folderName else if (audio) vi.artist else VideoLib.fmtSize(vi.size))
-        c.sub.text = parts.filter { it.isNotEmpty() }.joinToString(" · ")
+        c.sub.text = tagged(listOf(vi), parts.filter { it.isNotEmpty() }.joinToString(" · "))
         val d = if (r != null && r.durSec > 0) r.durSec else vi.durMs / 1000.0
         gridBar(c, if (r != null && d > 0) (r.posSec / d).coerceIn(0.0, 1.0) else 0.0)
         c.tick.visibility = if (r != null && r.percent >= 97) View.VISIBLE else View.GONE
@@ -1457,7 +1436,7 @@ class LibraryUi(
         t[3].background = if (on) ui.box(th.card, th.primary, 14, 2) else ui.box(th.card, th.border, 14)
         (t[0] as TextView).text = f.name
         val unit = if (f.virtual && !audio) "حلقة" else noun
-        (t[1] as TextView).text = (if (f.kids.isNotEmpty()) "${f.kids.size} مواسم · " else "") + "${f.count} $unit · ${VideoLib.fmtSize(f.totalSize)}"
+        (t[1] as TextView).text = tagged(f.videos, (if (f.kids.isNotEmpty()) "${f.kids.size} مواسم · " else "") + "${f.count} $unit · ${VideoLib.fmtSize(f.totalSize)}")
         run {   // (v432) صورة أول عنصر
             val first = f.videos.firstOrNull(); val iv = t[8] as ImageView
             if (first != null && (!audio || artRows())) {
@@ -1693,7 +1672,7 @@ class LibraryUi(
         } else h.play.visibility = View.GONE
         h.badge.visibility = if (keyOf(vi) in newKeys) View.VISIBLE else View.GONE
         h.dur.text = VideoLib.fmtDur(vi.durMs); h.dur.visibility = if (vi.durMs > 0) View.VISIBLE else View.GONE
-        h.meta.text = listOf(if (inHidden || inRecents) vi.folderName else "", vi.artist, VideoLib.fmtSize(vi.size), vi.ext.uppercase(), VideoLib.fmtDate(vi.dateMs)).filter { it.isNotEmpty() }.joinToString(" · ")
+        h.meta.text = listOf(srcTag(listOf(vi)), if (inHidden || inRecents) vi.folderName else "", vi.artist, VideoLib.fmtSize(vi.size), vi.ext.uppercase(), VideoLib.fmtDate(vi.dateMs)).filter { it.isNotEmpty() }.joinToString(" · ")
         h.title.setTextColor(if (nowPlaying) th.primary else th.text)
         val r = recMap[vi.videoId]
         val parts = ArrayList<String>()

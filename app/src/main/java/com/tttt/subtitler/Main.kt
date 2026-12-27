@@ -681,11 +681,12 @@ class MainActivity : Activity() {
             Notice.show(this, "📺 ده فيديو على التلفزيون — العملية دي مش متاحة من الموبايل", 3200L)
             return true
         }
+        fun anyTv(vs: List<VideoItem>): Boolean { val t = vs.firstOrNull { MergedLibrary.isTv(it) } ?: return false; return tvItem(t) }
         lib.onBg = { v -> if (!tvItem(v)) startBg(listOf(v)) }
         lib.onBgStop = { v -> BgJobs.stop(v.videoId); Notice.show(this, ("⏹ وقفت الترجمة في الخلفية (التقدم اتحفظ)").toString(), 2300L); lib.refreshRows() }
         lib.bgJob = { v -> BgJobs.find(v.videoId) }
         lib.onBgFolder = { f ->
-          if (f.videos.firstOrNull()?.let { tvItem(it) } != true) {
+          if (!anyTv(f.videos)) {
             val todo = f.videos.filter { !BgJobs.isActive(it.videoId) }
             GAlert(this).setTitle("🌙 ترجمة الفولدر في الخلفية")
                 .setMessage("هترجم ${todo.size} فيديو ورا بعض (واحد واحد). ده بيستهلك كوتة المفاتيح. تكمّل؟")
@@ -704,7 +705,7 @@ class MainActivity : Activity() {
         lib.onPlayFolder = { f ->
             val vs = f.videos.filter { it.uri.isNotBlank() }
             if (vs.isEmpty()) Notice.show(this, "▶ مفيش فيديوهات تتشغّل هنا", 2400L)
-            else if (vs.firstOrNull()?.let { tvItem(it) } != true) {
+            else if (!anyTv(vs)) {
                 val folders = vs.map { it.folderKey }.distinct()
                 val sorted = if (vs.size > 1 && folders.size == 1) vs.sortedWith { a, b -> VideoLib.natural(a.name, b.name) } else vs
                 // (v1851 — C1/C2) قايمة متختارة (عشوائي · المحدد · كمّل ماتشافش): بتتحط في طابور التشغيل بترتيبها بالظبط،
@@ -728,20 +729,20 @@ class MainActivity : Activity() {
                 save(); playChecked(sorted.first())
             }
         }
-        lib.onMoveMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) ops.moveMany(vs, lib.allFolders()) }
-        lib.onSendMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) sendVia(vs) }
-        lib.onTvPlay = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) TvQueue.start(this, vs) }
+        lib.onMoveMany = { vs -> if (!anyTv(vs)) ops.moveMany(vs, lib.allFolders().filter { !it.key.startsWith("tv:") }) }
+        lib.onSendMany = { vs -> if (!anyTv(vs)) sendVia(vs) }
+        lib.onTvPlay = { vs -> if (!anyTv(vs)) TvQueue.start(this, vs) }
         lib.onRename = { v -> if (!tvItem(v)) ops.rename(v) }
-        lib.onMove = { v -> if (!tvItem(v)) ops.move(v, lib.allFolders()) }
+        lib.onMove = { v -> if (!tvItem(v)) ops.move(v, lib.allFolders().filter { !it.key.startsWith("tv:") }) }
         lib.onShare = { v -> if (!tvItem(v)) ops.share(v) }
-        lib.onShareMany = { vs -> if (vs.firstOrNull()?.let { tvItem(it) } != true) ops.shareMany(vs) }
+        lib.onShareMany = { vs -> if (!anyTv(vs)) ops.shareMany(vs) }
         lib.onPlayWeb = { w -> save(); playWeb(w) }
         lib.onOpenRecent = { r -> try { val yid = Recents.ytIdOf(r); when { yid != null -> playYt(yid, r.title, false); r.uri.isNotEmpty() -> play("", android.net.Uri.parse(r.uri), true); else -> reopenRecentLink(r) } } catch (e: Throwable) { LogStore.err("Main:allRailOpen", e) } }   // (v1854) فيديو المتصفح بهيدرز وصفحة الموقع زي «آخر المشغّلة»   // (v1696) رف «الكل» في الميديا
         saveFn = { save() }
         lib.onYtHistory = { showYtHistory() }   // (v407) شريحة «🕘 سجل يوتيوب» في فولدر المصطادة
         lib.onDelete = { v -> if (!tvItem(v)) ops.delete(v) }
-        lib.onRenameFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.renameFolder(f) }
-        lib.onDeleteFolder = { f -> if (f.videos.firstOrNull()?.let { tvItem(it) } != true) ops.deleteFolder(f) }
+        lib.onRenameFolder = { f -> if (!anyTv(f.videos)) ops.renameFolder(f) }
+        lib.onDeleteFolder = { f -> if (!anyTv(f.videos)) ops.deleteFolder(f) }
         lib.onDetails = { v -> if (!tvItem(v)) ops.details(v, Recents.parse(try { recentFile.readText() } catch (_: Exception) { "" }).firstOrNull { it.id == v.videoId }) }
         val qui = QueueUi(this, ui, th); queueUi = qui; qui0 = qui; settingsDlg0 = settingsDlg; settingsShow = { t -> for (s2 in sectsAll()) try { s2.reload() } catch (_: Throwable) {}; settingsDlg.setFilter(null); if (fromPlayer) settingsDlg.show(t) else { showTabFn(7); settingsDlg.showEmbedded(t) } }
         // (v820) إعدادات الصفحة: نفس صفحة الإعدادات بس مفلترة على أقسام الصفحة (PageSettings) — الشاملة بتفضل زي ما هي (settingsShow بتشيل الفلتر)
@@ -785,10 +786,10 @@ class MainActivity : Activity() {
                 if (tv) { try { RemoteClient.init(this) } catch (_: Throwable) {} }
                 if (tv && RemoteClient.lastTv() == null) Notice.show(this, "📺 مفيش تلفزيون مقترن — اقرنه من «ريموت التلفزيون»", 3800L)
                 else {
-                    libBackend = if (tv) TvLibrary else LocalLibrary
+                    libBackend = if (tv) MergedLibrary else LocalLibrary
                     lib.backend = libBackend
                     lib.resetNav()
-                    if (tv) { TvLibrary.invalidate(); lib.clearList(); lib.showScanning(); doScan(true) }   // (v2012) القايمة القديمة تتشال قبل فحص التلفزيون
+                    if (tv) { TvLibrary.invalidate(); lib.showScanning(); doScan(true) }   // (v2012) القايمة القديمة تتشال قبل فحص التلفزيون
                     else { lib.clearList(); lib.showScanning(); doScan() }
                 }
             }
@@ -2104,8 +2105,8 @@ class MainActivity : Activity() {
             try { libUi?.updateSourceBar() } catch (_: Throwable) {}   // (v565)
             if (on != tvModeSeen) {
                 tvModeSeen = on
-                if (on && libBackend !== TvLibrary) libSourceFn?.invoke(true)
-                else if (!on && libBackend === TvLibrary) libSourceFn?.invoke(false)
+                if (on && libBackend !== MergedLibrary) libSourceFn?.invoke(true)
+                else if (!on && libBackend === MergedLibrary) libSourceFn?.invoke(false)
             }
         }
     }
