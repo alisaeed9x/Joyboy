@@ -1,0 +1,42 @@
+name: TinyASR lib
+# يبني libtinyasr.so (محرك تليجرام) ويرفعها على release plugins-v1. مالوش علاقة ببيلد التطبيق.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tinyasr-lib.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lib:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build
+        env:
+          REV: 39021c5372df3d311c9968583c60331e03ab097b
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/dkaraush/tinyasr src && cd src && git checkout -q "$REV"
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          BIN=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$BIN/aarch64-linux-android26-clang
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER=$BIN/armv7a-linux-androideabi26-clang
+          mkdir ../out
+          for P in aarch64-linux-android:arm64-v8a: armv7-linux-androideabi:armeabi-v7a:+neon; do
+            IFS=: read -r T ABI FEAT <<< "$P"
+            F="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libtinyasr.so"
+            [ -z "$FEAT" ] || F="$F -C target-feature=$FEAT"
+            RUSTFLAGS="$F" cargo rustc --release --features c-api --lib --target "$T" --crate-type cdylib
+            SO=target/$T/release/libtinyasr.so
+            for S in tinyasr_load_file tinyasr_file_new tinyasr_file_next tinylid_detect tinylid_set_vad; do
+              $BIN/llvm-nm -D "$SO" | grep -q " T $S\$"
+            done
+            $BIN/llvm-strip "$SO"
+            cp "$SO" ../out/libtinyasr.$ABI.so
+          done
+          cp LICENSE ../out/tinyasr-LICENSE.txt
+          ls -l ../out
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload plugins-v1 out/* --clobber -R "$GITHUB_REPOSITORY"
