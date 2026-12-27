@@ -51,7 +51,7 @@ object NavCustom {
         for (t in barTokens()) {
             val id = if (t.startsWith("s:")) BottomNav.DEFS.size + cs.indexOf(t.substring(2))
                 else if (t.startsWith("p:")) BottomNav.DEFS.size + cs.size + ps.indexOf(t.substring(2))
-                else run { val v = t.toIntOrNull() ?: continue; if (v < 0 || v >= BottomNav.DEFS.size) continue; v }   // (v1857) رقم قديم لزرار اتمسح (زي فيسبوك 21) بيتشال بدل ما يهنج الشريط
+                else run { val v = t.toIntOrNull() ?: continue; if (v < 0 || v >= BottomNav.DEFS.size || v == BottomNav.CARE) continue; v }   // (v1857) رقم قديم لزرار اتمسح (زي فيسبوك 21) بيتشال بدل ما يهنج الشريط
             if (id !in out && id != BottomNav.MORE) out.add(id)
         }
         out.add(BottomNav.MORE); return out
