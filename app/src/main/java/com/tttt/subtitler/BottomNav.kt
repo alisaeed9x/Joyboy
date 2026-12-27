@@ -127,11 +127,21 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             GAlert(act).setTitle("📺 التلفزيون").setItems(labels) { _, _ -> TvModeFab.toggleAlways(act) }.setNegativeButton("إغلاق", null).show()
         }) { TvModeFab.toggle(act) })
         val sys = ArrayList<MoreItem>()
-        sys.add(MoreItem("🎛", "تركيباتي", false) { try { collapseMore(); MySetups.open(act, th.isLight) } catch (e: Throwable) { LogStore.err("Nav:setups", e) } })   // (v2220)
+        if (!tvDev) sys.add(MoreItem("▶", "المشغّل: " + PlayerRegistry.chosen().nameAr, false) { try { collapseMore(); PlayersUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:players", e) } })
+        val ytH = Cfg.str("yt_maxh", "0").toIntOrNull() ?: 0
+        if (!tvDev) sys.add(MoreItem("🎞", "جودة يوتيوب: " + (if (ytH <= 0) "الأعلى" else ytH.toString() + "p"), false) {
+            try {
+                collapseMore()
+                val hs = intArrayOf(0, 1080, 720, 480, 360, 240)
+                val labels = hs.map { if (it == 0) "أعلى جودة" else it.toString() + "p" }.toTypedArray()
+                GAlert(act).setTitle("🎞 جودة يوتيوب العامة").setItems(labels) { _, w ->
+                    Cfg.put("yt_maxh", hs[w].toString()); Notice.show(act, "🎞 جودة يوتيوب: " + labels[w], 2200L); TvQ.askPin(act, hs[w])
+                }.setNegativeButton("إلغاء", null).show()
+            } catch (e: Throwable) { LogStore.err("Nav:ytq", e) }
+        })
         sys.add(MoreItem("📦", "مركز الموديلات", false) { try { collapseMore(); ModelCenterUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:models", e) } }.also { it.badge = ModelDl.updCount(); ModelDl.checkUpdates(false, null) })   // (v1594) بادج تحديثات الموديلات على المدخل · (v1532) تنزيل + شريط تقدّم + سرعة + متبقي
         sys.add(MoreItem("📊", "النت والداتا", false) { try { collapseMore(); NetStatsUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:net", e) } })
         if (!tvDev) sys.add(MoreItem("🔄", "مركز التحديث", false) { try { if (Design.isNew()) UpdateSheet.show(act) else GhCiUi.show(act) } catch (e: Throwable) { LogStore.err("Nav:gh", e) } }.also { it.badge = Upd.count })   // (v861) تحديث البرنامج + تحديث التلفزيون + لوج الفشل
-        if (!tvDev) sys.add(MoreItem("📤", "إرسال التحديث للتلفزيون", false) { try { RemoteClient.forcePushFlow(act) } catch (e: Throwable) { LogStore.err("Nav:pushUpd", e) } })   // (v1048) من صفحة «المزيد» مباشرة
         sys.add(MoreItem("🎨", "التصميم: " + Design.label(Design.cur()), false) { try { Design.pick(act) } catch (e: Throwable) { LogStore.err("Nav:design", e) } })   // (v1219) تبديل الشكل جديد/قديم
         sys.add(MoreItem(DEFS[7].first, "الإعدادات", 7 == active) { loggedPick(7) })
         if (!tvDev) sys.add(MoreItem("🌐", "إعدادات المتصفح", false) { try { collapseMore(); act.startActivity(android.content.Intent(act, com.jhaiian.clint.settings.SettingsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Nav:browserSettings", e) } })   // (v1946) اختصار لإعدادات المتصفح (Clint) من «المزيد»
