@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2257
+- `BottomNav.kt` — تعديل بره الدوال
+- `CareKit.kt` — عدّل: withNav
+- `ControllerPad.kt` — عدّل: show
+- `MtGlassView.kt` — عدّل: bar
+
 ## v2256
 - `CastServer.kt` — عدّل: publish, serve
 - `CrashLog.kt` — عدّل: hasPending, showIfAny

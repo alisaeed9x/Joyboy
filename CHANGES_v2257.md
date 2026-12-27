@@ -15,3 +15,15 @@
 <details><summary>التفاصيل التقنية</summary>
 MeeGlass.bar rDp=26 · Bars.MARGIN_DP=10 · CareKit/ControllerPad ارتفاع Bars.H_DP · BottomNav: HistRails fallback بيمرر onNav
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2257.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CareKit.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ControllerPad.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MtGlassView.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2256-run700` (للرجوع: Actions ← Rollback)
