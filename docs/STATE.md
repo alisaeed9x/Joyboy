@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2274** — Joyboy v2274 — محرك تليجرام والأفلام اللي فيها كذا لغة (فوق v2273)
+  - ملفات: EngTelegram.kt
 - **v2273** — Joyboy v2273 — حجم فيديو التلفزيون من المشغّل المصغّر (فوق v2272)
   - ملفات: TvMiniCard.kt
 - **v2272** — Joyboy v2272 — وضع «تكبير» يملا شاشة التلفزيون (فوق v2271)
@@ -19,8 +21,6 @@
   - ملفات: LibraryBackend.kt, LibraryUi.kt, Main.kt
 - **v2265** — Joyboy v2265 — ضغط الصور (فوق v2264)
   - ملفات: PrayerWidget.kt
-- **v2264** — Joyboy v2264 — شيل مركز العناية، وزرار تبديل المشغّل (فوق v2263)
-  - ملفات: BottomNav.kt, CareApps.kt, CareAppsUi.kt, CareBatteryUi.kt, CareClean.kt, CareCleanUi.kt, CareDeviceUi.kt, CareKit.kt, CareMetrics.kt, CarePrivacyUi.kt, CareRings.kt, CareScanExtra.kt, CareSecurity.kt, CareSecurityUi.kt, CareSpeedUi.kt, CareUi.kt, NavCustom.kt, CareAppsTest.kt, CareTest.kt, CareCleanTest.kt, CareSecurityTest.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
