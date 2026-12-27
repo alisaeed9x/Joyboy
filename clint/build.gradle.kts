@@ -52,7 +52,6 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
-    implementation("androidx.glance:glance-appwidget:1.2.0")   // (v1941) ويدجتس Clint
     implementation("androidx.sharetarget:sharetarget:1.2.0")
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
@@ -64,8 +63,6 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("io.noties.markwon:core:4.6.2")
-    implementation("io.noties.markwon:image:4.6.2")
     implementation("com.j256.simplemagic:simplemagic:1.17")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation("io.github.amrdeveloper:codeview:1.3.9")   // محرر سكربتات المستخدم

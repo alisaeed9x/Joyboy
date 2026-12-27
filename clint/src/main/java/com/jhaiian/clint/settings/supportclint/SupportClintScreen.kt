@@ -19,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -35,8 +34,6 @@ import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.ui.theme.LocalClintColors
-import io.noties.markwon.Markwon
-import io.noties.markwon.image.ImagesPlugin
 
 @Composable
 fun SupportClintScreen(
@@ -95,9 +92,6 @@ private fun SupportClintDonationContent() {
     val markdown = stringResource(R.string.support_clint_markdown)
     val onSurfaceArgb = colors.onSurface.toArgb()
     val linkArgb = colors.primary.toArgb()
-    val markwon = remember(context) {
-        Markwon.builder(context).usePlugin(ImagesPlugin.create()).build()
-    }
     AndroidView(
         modifier = Modifier.fillMaxWidth(),
         factory = { ctx ->
@@ -110,7 +104,8 @@ private fun SupportClintDonationContent() {
         update = { tv ->
             tv.setTextColor(onSurfaceArgb)
             tv.setLinkTextColor(linkArgb)
-            markwon.setMarkdown(tv, markdown)
+            tv.text = markdown.replace(Regex("!\\[[^\\]]*]\\([^)]*\\)"), "")
+            android.text.util.Linkify.addLinks(tv, android.text.util.Linkify.WEB_URLS)
         }
     )
 }

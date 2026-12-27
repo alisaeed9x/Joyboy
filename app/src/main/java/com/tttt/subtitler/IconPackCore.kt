@@ -559,8 +559,7 @@ object IconPackReader {
     private val ID_RE = Regex("^[a-z0-9][a-z0-9_-]{1,31}$")
     /** ids محجوزة للباكات المدمجة */
     /** الباكات المدمجة بالترتيب + اسمها (مطابق لـ pack.json جوه كل zip في assets/iconpacks — الاختبار بيتأكد) */
-    val BUILTIN: List<Pair<String, String>> = listOf(
-        "outline" to "Outline — خطوط رفيعة", "filled" to "Filled — مجسّم", "duotone" to "Duotone — نغمتين", "rounded" to "Rounded — مدوّر")
+    val BUILTIN: List<Pair<String, String>> = emptyList()   // (v2263 — طلب علي) الأساسية بس
     val RESERVED = setOf("default", "outline", "filled", "duotone", "rounded")
 
     /** قراءة خفيفة: اسم الباك والمؤلف من pack.json بس (للقوايم) — null لو مش باك سليم */

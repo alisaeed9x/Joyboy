@@ -21,7 +21,6 @@ import com.caverock.androidsvg.SVG
 import com.jhaiian.clint.bookmarks.BookmarkManager
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.util.ignoreErrors
-import com.jhaiian.clint.widget.BookmarksWidgetUpdater
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -187,7 +186,6 @@ internal object HomeTileStore {
         writer.execute {
             icon?.let { saveIcon(appContext, it.first, it.second) }
             save(appContext, tiles, profileId)
-            BookmarksWidgetUpdater.refresh(appContext)
             onDone?.let { mainHandler.post(it) }
         }
     }

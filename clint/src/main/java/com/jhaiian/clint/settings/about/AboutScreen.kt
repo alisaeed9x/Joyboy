@@ -37,7 +37,6 @@ private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 private const val CONTACT_EMAIL_URL = "mailto:jhaiian@proton.me"
 private const val CONTRIBUTORS_URL = "https://github.com/jhaiian/ClintBrowser/blob/main/Contributors.md"
 private const val APACHE_2_LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0.txt"
-private const val MARKWON_URL = "https://github.com/noties/Markwon"
 private const val CLINT_GECKO_URL = "https://github.com/jhaiian/ClintGecko"
 private const val KATE_URL = "https://github.com/jhaiian/Kate"
 private const val LUCKY_URL = "https://github.com/jhaiian/Lucky"
@@ -302,12 +301,6 @@ fun AboutScreen(
                 stringResource(R.string.about_library_androidx_label), stringResource(R.string.about_library_androidx_license),
                 stringResource(R.string.about_library_androidx_usage), colors,
                 { onLinkClick(ANDROIDX_URL) }, { onLinkClick(APACHE_2_LICENSE_URL) }
-            )
-            AboutThinDivider(colors.surfaceVariant)
-            AboutLibraryEntry(
-                stringResource(R.string.about_library_markwon_label), stringResource(R.string.about_library_markwon_license),
-                stringResource(R.string.about_library_markwon_usage), colors,
-                { onLinkClick(MARKWON_URL) }, { onLinkClick(APACHE_2_LICENSE_URL) }
             )
             AboutThinDivider(colors.surfaceVariant)
             AboutLibraryEntry(
