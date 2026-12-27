@@ -11,3 +11,12 @@
 <details><summary>التفاصيل التقنية</summary>
 proguard-rules.pro: استثناء androidx.compose و com.devson من -keepnames.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2262.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/proguard-rules.pro
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2261-run705` (للرجوع: Actions ← Rollback)
