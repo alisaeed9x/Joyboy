@@ -175,7 +175,7 @@ object JoyboyBrowserBar {
             override fun onViewAttachedToWindow(v: View) { v.post(tick) }
             override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(tick) }
         })
-        return capsule(act, ui, th, scroller, null, 0xFF, 8)   // معتم، وأسفله شبه مستقيم كأنه طالع من الشريط اللي تحت
+        return capsule(act, ui, th, scroller, null, 0xFF, 8).also { it.tag = TvMiniBar.BAR_TAG }   // معتم، وأسفله شبه مستقيم كأنه طالع من الشريط اللي تحت
     }
 
     /** (v2072) بيتركّب في buildBrowser: بيعيد رسم الصفوف بعد فرد/لمّ «المزيد» أو تغيير الترتيب */

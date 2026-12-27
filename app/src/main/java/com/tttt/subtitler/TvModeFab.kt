@@ -132,9 +132,9 @@ object TvModeFab {
                         if (PlayerHub.isPlayer(act) && !(try { DeviceUi.isTv(act) } catch (_: Throwable) { true })) { startPoll(); startNowWatch(); attachPhoneCtl(act) }   // (v619) مشغّل الموبايل: البحث شغّال عشان زرار 📺 بتاعه (v662) + 🎮 عايم لو التلفزيون شغّال حاجة
                         return
                     }
-                    attach(act); startPoll(); startNowWatch()
+                    attach(act); startPoll(); startNowWatch(); TvMiniBar.resume(act)
                 }
-                override fun onActivityPaused(act: Activity) { if (resumed > 0) resumed--; if (resumed == 0) lastPauseAt = System.currentTimeMillis(); try { picker?.dismiss() } catch (_: Throwable) {}; try { layers[act]?.let { closeFan(it, false) } } catch (_: Throwable) {} }
+                override fun onActivityPaused(act: Activity) { TvMiniBar.pause(act); if (resumed > 0) resumed--; if (resumed == 0) lastPauseAt = System.currentTimeMillis(); try { picker?.dismiss() } catch (_: Throwable) {}; try { layers[act]?.let { closeFan(it, false) } } catch (_: Throwable) {} }
                 override fun onActivityDestroyed(act: Activity) { layers.remove(act); docks.remove(act); strips.remove(act); stripItems.remove(act); phoneCtl.remove(act); TvMiniBar.drop(act) }
                 override fun onActivityCreated(act: Activity, b: Bundle?) {}
                 override fun onActivityStarted(act: Activity) {}
@@ -354,6 +354,7 @@ object TvModeFab {
             if (a.isDestroyed || a.isFinishing) { phoneCtl.remove(a); continue }
             if (v.parent == null) attachPhoneCtl(a) else paintPhoneCtl(a, v)
         }
+        TvMiniBar.kick()
         for (cb in listeners) try { cb() } catch (e: Throwable) { LogStore.err("TvModeFab:cb", e) }
     }
 
