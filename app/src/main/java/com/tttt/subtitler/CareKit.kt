@@ -248,10 +248,10 @@ class CarePage(val k: CareKit, val title: String) {
                 src.addView(scroll, FrameLayout.LayoutParams(-1, -1))
                 scroll.clipToPadding = false; scroll.setPadding(0, 0, 0, k.dp(96))
                 val bar = MeeGlass.bar(act, th)
-                bar.addView(nav.view, FrameLayout.LayoutParams(-1, -2))
+                bar.addView(nav.view, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
                 val fl = FrameLayout(act)
                 fl.addView(src, FrameLayout.LayoutParams(-1, -1))
-                fl.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(k.dp(Bars.MARGIN_DP), 0, k.dp(Bars.MARGIN_DP), k.dp(Bars.GAP_DP)) })
+                fl.addView(bar, FrameLayout.LayoutParams(-1, k.dp(Bars.H_DP), Gravity.BOTTOM).apply { setMargins(k.dp(Bars.MARGIN_DP), 0, k.dp(Bars.MARGIN_DP), k.dp(Bars.GAP_DP)) })
                 root.addView(fl, LinearLayout.LayoutParams(-1, 0, 1f))
             } else {
                 root.addView(nav.view, LinearLayout.LayoutParams(-1, -2))

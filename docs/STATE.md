@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2257** — Joyboy v2257 — الشريط السفلي بأطراف مدورة (فوق v2256)
+  - ملفات: BottomNav.kt, CareKit.kt, ControllerPad.kt, MtGlassView.kt
 - **v2256** — Joyboy v2256 — التلفزيون يكمّل من مكانه، ولوج الكراش يوصل الموبايل (فوق v2255)
   - ملفات: CastServer.kt, CrashLog.kt, Main.kt, PanicVault.kt, Player.kt, RemoteClient.kt, TvCrash.kt, TvLink.kt
 - **v2255** — Joyboy v2255 — بث التلفزيون ما يقفش، والسجل ما يترعشش (فوق v2254)
@@ -19,8 +21,6 @@
   - ملفات: BottomNav.kt, Glass.kt, GlassNavPainter.kt, GlassPanel.kt
 - **v2248** — Joyboy v2248 — الشيتات والحوارات بالزجاج (فوق v2247)
   - ملفات: BottomNav.kt, Glass.kt, GlassPanel.kt
-- **v2247** — Joyboy v2247 — الشريط السفلي الزجاجي (فوق v2246)
-  - ملفات: BottomNav.kt, GlassNavPainter.kt, NotchBar.kt, DownloadsActivity.kt, GlassNavPainter.kt, Preview.kt, Shim.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

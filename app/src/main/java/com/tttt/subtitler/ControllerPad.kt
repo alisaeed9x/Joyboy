@@ -616,7 +616,7 @@ object ControllerPad {
                 col.addView(P.repeatRow, android.widget.LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
                 col.addView(P.bar, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
                 col.addView(P.times, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-                if (appBar != null) col.addView(appBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+                if (appBar != null) col.addView(appBar, LinearLayout.LayoutParams(-1, dp(Bars.H_DP)).apply { topMargin = dp(8) })
             }
 
             // (v680) الريموت ما بيسكرولش: لو المحتوى أطول من الشاشة بيتصغّر كله بنسبة تلائمها

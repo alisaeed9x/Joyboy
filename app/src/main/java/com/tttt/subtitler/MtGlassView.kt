@@ -54,7 +54,7 @@ object MeeGlass {
 
     /** كبسولة الشريط الزجاجية بنفس مقاسات mobile_nav_glass في MeeTube (استدارة 34 · حشو 6 · ظل 6 · tint = meetube_glass_tint) — layout/joy_nav_glass.xml */
     /** (v1988 — بطلب علي) كبسولة واحدة لكل الشرايط: شبه شفافة من غير أي بلور (نفس شكل شريط المتصفح والتنزيلات) */
-    fun bar(act: Activity, th: Theme, rDp: Float = 0f): FrameLayout {   // (v2252) شريط iOS بعرض الشاشة ومن غير زوايا
+    fun bar(act: Activity, th: Theme, rDp: Float = 26f): FrameLayout {   // أطراف مدورة (بطلب علي)
         val r = rDp * act.resources.displayMetrics.density
         return FrameLayout(act).apply {
             background = android.graphics.drawable.GradientDrawable().apply { setColor(Glass.alpha(th.card, Bars.ALPHA)); cornerRadius = r; if (rDp > 0f) setStroke(1, MtGlass.rim(th)) }
