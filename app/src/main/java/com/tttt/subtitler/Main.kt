@@ -1043,12 +1043,13 @@ class MainActivity : Activity() {
             return
         }
         setContentView(frame)
-        // (v1112) نداء SplashArt.show اتشال من واجهة الموبايل — السبلاش للتلفزيون بس (TvHome)
+        // (v2267) سبلاش الموبايل رجع (تحت) والتلفزيون في TvHome
         try { LogStore.add("⏱ Main.onCreate = " + (android.os.SystemClock.uptimeMillis() - t0Boot) + "ms") } catch (_: Throwable) {}
         // (v1954 — طلب علي) تجهيز مسبق في الخلفية: المتصفح (Prewarm) + يوتيوب (الواجهة والصفحة الرئيسية بتتبني وهي مخفية)
         try { if (!DeviceUi.isTv(this)) {
             Prewarm.run(this)
             window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(th.bg))   // (v2047) مفيش شاشة لودنج: النافذة سادة بلون الثيم من أول فريم
+            if (!fromPlayer && !fromTv && intent?.action == Intent.ACTION_MAIN) SplashArt.show(this, b, t0Boot)   // (v2267) سبلاش الموبايل
             if (!fromPlayer && b == null && !tvShellOn) Prewarm.warm(this)
             frame.postDelayed({ android.os.Looper.myQueue().addIdleHandler { try { if (!isFinishing && !isDestroyed && curTab != 4 && ytUi == null) ensureYt().preload() } catch (t: Throwable) { LogStore.err("Main:ytPreload", t) }; false } }, 3500L)   // (v2000) في وقت فاضي مش بمؤقّت أعمى — كان بيصطدم بالدوسة
         } } catch (_: Throwable) {}
