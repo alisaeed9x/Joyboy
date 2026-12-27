@@ -13,7 +13,7 @@ import android.widget.LinearLayout
  *  H_DP = 56dp ارتفاع المحتوى · MARGIN_DP = 12dp من الجنب · GAP_DP = 6dp بين أي شريطين فوق بعض · ALPHA = شفافية الخلفية. */
 object Bars {
     const val H_DP = 56
-    const val MARGIN_DP = 12
+    const val MARGIN_DP = 0
     const val GAP_DP = 6
     // (v2012 — بطلب علي) الشرايط مصمتة 100%: كان 0x8C (55%) وده اللي كان بيخلي اللي وراها يبان.
     const val ALPHA = 0xFF
@@ -272,50 +272,23 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private var capAnim: android.animation.ValueAnimator? = null
     private var firstShow = true   // (v1253) أول ظهور للكبسولة بعد ما تتحط في مكانها بس (كانت بتبان بنص الحجم/في الحافة قبل أول قياس)
     private lateinit var rowLL: LinearLayout
-    private val notch: GlassNavBar? = if (rail || tvDev) null else GlassNavBar(act.resources.displayMetrics.density, th.primary)
+    private val notch: GlassNavBar? = if (rail || tvDev) null else GlassNavBar(act.resources.displayMetrics.density, th.card, th.border)
     private val notchOn: Boolean get() = notch != null
     private var notchAnim: android.animation.ValueAnimator? = null
 
-    private var notchDy = 0f
-    /** الفقاعة في x: أقرب أيقونة تطلع جوهها وتكبر، واللي جنبها ترجع مكانها */
+    /** (v2252) iOS: اللي تحت الصباع (أو المختار) بس هو اللي بيتلوّن */
     private fun notchApply(x: Float) {
-        val n = notch ?: return
-        n.cx = x
         var near = -1; var nd = Float.MAX_VALUE
-        for (i in order) { val c = cells[i]; if (c.width > 0) { val q = Math.abs(c.left + c.width / 2f - x) / c.width; if (q < nd) { nd = q; near = i } } }
+        for (i in order) { val c = cells[i]; if (c.width > 0) { val q = Math.abs(c.left + c.width / 2f - x); if (q < nd) { nd = q; near = i } } }
         for (i in icons.indices) {
-            val o = icons[i]; val c = cells[i]
-            if (i == near) {
-                val a = (1f - nd * 2.4f).coerceIn(0f, 1f)
-                o.translationY = notchDy; o.scaleX = 0.5f + 0.65f * a; o.scaleY = 0.5f + 0.65f * a; o.alpha = a
-            } else {
-                o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f
-                o.alpha = if (c.width > 0 && c.parent != null) (Math.abs(c.left + c.width / 2f - x) / c.width * 2f - 0.7f).coerceIn(0f, 1f) else 1f
-            }
+            val col = if (i == near) (if (tinted) 0xFFFFFFFF.toInt() else th.primary) else if (tinted) 0xAAFFFFFF.toInt() else th.muted
+            icons[i].setTextColor(col); labels[i].setTextColor(col)
         }
+        paintTv()
     }
-    /** الفقاعة والتجويف يروحوا للزرار المختار، وأيقونته تطلع جوه الفقاعة */
-    private fun notchPlace(c: View, animate: Boolean) {
-        val n = notch ?: return
-        val icon = icons.getOrNull(cellOf(active)) ?: return
-        var vp = icon.parent
-        while (vp is android.view.ViewGroup) { vp.clipChildren = false; vp.clipToPadding = false; if (vp === view) break; vp = vp.parent }
-        val box = android.graphics.Rect()
-        icon.getDrawingRect(box); rowLL.offsetDescendantRectToMyCoords(icon, box)
-        notchDy = n.lift + (rowLL.height - n.lift) * 0.05f - box.exactCenterY()
-        n.step = c.width.toFloat()
-        val x = c.left + c.width / 2f
-        notchAnim?.cancel()
-        for (o in icons) o.animate().cancel()
-        if (animate && n.cx >= 0 && Math.abs(n.cx - x) > 0.5f) {
-            moving = true
-            notchAnim = android.animation.ValueAnimator.ofFloat(n.cx, x).apply {
-                duration = 270L; interpolator = android.view.animation.PathInterpolator(0.65f, 0f, 0.35f, 1f)
-                addUpdateListener { notchApply(it.animatedValue as Float) }
-                start()
-            }
-            rowLL.removeCallbacks(doneMoving); rowLL.postDelayed(doneMoving, 300L)
-        } else { moving = false; notchApply(x) }
+    private fun notchPlace(c: View) {
+        for (o in icons) { o.animate().cancel(); o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f; o.alpha = 1f }
+        moving = false; notchApply(c.left + c.width / 2f)
     }
     private val glassNav = MtGlass.on() && !rail   // (v893) تبويب مضيء (lit tab) بدل خط المؤشّر
     private val indicator = View(act).apply {
@@ -330,7 +303,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val row = LinearLayout(act).apply {
             orientation = if (rail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
             background = navBgD()
-                notch?.let { setPadding(ui.dp(10), it.lift, ui.dp(10), 0) }
+                if (notch != null) setPadding(0, ui.dp(4), 0, ui.dp(2))
         }
         // (v336) الأرقام ثابتة (0 فيديوهات · 1 موسيقى · 2 متصفح · 3 ملفات · 4 يوتيوب · 5 مهام) لكن ترتيب العرض: يوتيوب قبل الملفات، والمهام رجعت زرار في الشريط
         val defs = DEFS + (try { NavCustom.customDefs() } catch (_: Throwable) { emptyList() })   // (v1273) أزرار إعدادات مخصّصة بعد الأساسية
@@ -412,7 +385,6 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             private fun follow(x: Float) {
                 if (notchOn) {
                     val vis = cells.filter { it.width > 0 && it.parent != null && it.visibility == View.VISIBLE }; if (vis.isEmpty()) return
-                    notchAnim?.cancel()
                     notchApply(x.coerceIn(vis.minOf { it.left + it.width / 2f }, vis.maxOf { it.left + it.width / 2f }))
                     val nr = nearest(x)
                     if (nr != lastNear) { if (lastNear >= 0) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); lastNear = nr }
@@ -613,7 +585,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         }
         if (c.width == 0) { if (placeTries++ < 10) rowLL.post { place(animate) }; return false }
         placeTries = 0
-        if (notchOn) { indicator.visibility = View.GONE; notchPlace(c, animate); return true }
+        if (notchOn) { indicator.visibility = View.GONE; notchPlace(c); return true }
         var iw = ui.dp(22)
         if (glassNav) {   // (v893) المؤشّر = كبسولة زجاجية مضيئة بعرض الخلية تقريبًا
             iw = minOf(c.width - ui.dp(10), ui.dp(72)); val ih = ui.dp(46)
@@ -693,7 +665,6 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         notch?.tint = c
         rowV?.background = if (c != null && !notchOn) { if (floatMode) GradientDrawable().apply { setColor(soft); cornerRadius = ui.dp(28).toFloat() } else android.graphics.drawable.ColorDrawable(c) } else navBgD()
         moreHost?.setBackgroundColor(if (c != null) (if (floatMode) soft else c) else if (floatMode) 0 else navBg())
-        notch?.invalidateSelf()
         lineV?.setBackgroundColor(if (notchOn) 0 else if (c != null) 0x22FFFFFF else if (MtGlass.on()) MtGlass.rim(th) else th.border)
         paint()
     }
@@ -713,10 +684,10 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private fun paint() {
         for (i in icons.indices) {
             val on = i == cellOf(active)
-            val off = if (tinted) 0xAAFFFFFF.toInt() else if (glassNav) MtGlass.navInactive(th) else th.muted
+            val off = if (tinted) 0xAAFFFFFF.toInt() else if (notchOn) th.muted else if (glassNav) MtGlass.navInactive(th) else th.muted
             val onC = if (tinted) 0xFFFFFFFF.toInt() else if (glassNav) th.text else th.primary   // (v923) على لون مصبوغ (مخفي/غلاف موسيقى) الأيقونة النشطة بيضا مش لون الثيم
-            icons[i].setTextColor(if (notchOn) 0xFFFFFFFF.toInt() else if (on) onC else off)
-            labels[i].setTextColor(if (notchOn) (if (on) 0xFFFFFFFF.toInt() else 0xD9FFFFFF.toInt()) else if (on) onC else off)
+            icons[i].setTextColor(if (notchOn && on && !tinted) th.primary else if (on) onC else off)
+            labels[i].setTextColor(if (notchOn && on && !tinted) th.primary else if (on) onC else off)
         }
         paintTv()
         (indicator.background as? GradientDrawable)?.setColor(if (glassNav) (if (tinted) 0x33FFFFFF else MtGlass.selected(th)) else if (tinted) 0xFFFFFFFF.toInt() else th.primary)

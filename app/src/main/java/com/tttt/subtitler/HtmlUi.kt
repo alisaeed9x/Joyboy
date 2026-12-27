@@ -432,7 +432,7 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
     val solidCol = (th.bg or 0xFF000000.toInt())
     // (v2251) الموبايل: نفس لوح الزجاج (كان بيرجّع كارت الثيم فوق الزجاج: شفاف في مركز التنزيلات وباهت في غيره)
     fun rootBg(): android.graphics.drawable.Drawable =
-        if (!TvFocus.onCtx(d.context)) { val r = dp(24).toFloat(); GlassPanel(FloatArray(8) { r }, false, ctx.resources.displayMetrics.density) }
+        if (!TvFocus.onCtx(d.context)) { val r = dp(14).toFloat(); GlassPanel.surface(FloatArray(8) { r }) }
         else if (solid) box(solidCol, th.border, 18) else box(th.card, th.border, 18)
     if (solid) root.background = rootBg()
     d.window?.apply {

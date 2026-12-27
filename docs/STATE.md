@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2252** — Joyboy v2252 — شكل iOS بدل الزجاج (فوق v2251)
+  - ملفات: BottomNav.kt, ControllerPad.kt, Glass.kt, GlassNavPainter.kt, GlassPanel.kt, GlassRail.kt, HtmlUi.kt, MenuFx.kt, MtGlassView.kt, Player.kt, TrSheetUi.kt, YtProUi.kt
 - **v2251** — Joyboy v2251 — شريط يوتيوب زي الشريط اللي تحت، وتصليحات (فوق v2250)
   - ملفات: GlassPanel.kt, GlassRail.kt, HtmlUi.kt, UpdateSheet.kt, YtProUi.kt, YtWatch.kt
 - **v2250** — Joyboy v2250 — باقي الشيتات والقوايم بالزجاج (فوق v2249)
@@ -18,8 +20,6 @@
   - ملفات: Dubber.kt
 - **v2243** — Joyboy v2243 — نفس الشخص بنفس الصوت (فوق v2242)
   - ملفات: DubLive.kt, DubUi.kt, Dubber.kt
-- **v2242** — Joyboy v2242 — الدبلجة ما تلفّش وما تسكتش (فوق v2241)
-  - ملفات: Dubber.kt, Player.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

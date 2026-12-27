@@ -3701,8 +3701,8 @@ open class PlayerActivity : Activity(), Host {
     private fun shBtn(t: String, fill: Int, f: () -> Unit): View = ui.text(t, 13.5f, Color.WHITE, true).apply {
         gravity = Gravity.CENTER; isFocusable = true; setOnClickListener { f() }
         background = if (TvFocus.onCtx(this@PlayerActivity)) ui.box(fill, 0x33FFFFFF, 12)
-            else if (fill == SH_GRAY) GlassPanel.cell(ui.dp(23).toFloat(), resources.displayMetrics.density)
-            else ui.box(fill, 0x99FFFFFF.toInt(), 23)
+            else if (fill == SH_GRAY) GlassPanel.cell(ui.dp(10).toFloat(), resources.displayMetrics.density, true)
+            else ui.box(fill, 0, 10)
         tvRing(this)
     }
     private fun shDuo(a: View, b: View): View = LinearLayout(this).apply {
@@ -3717,7 +3717,7 @@ open class PlayerActivity : Activity(), Host {
         setOnClickListener { f() }
         background = if (TvFocus.onCtx(this@PlayerActivity)) ui.box(if (on) 0xFF8B6B50.toInt() else 0x1AFFFFFF, if (on) 0x55FFFFFF else 0x22FFFFFF, 10)
             else if (on) GlassPanel.accent(Glass.theme(), ui.dp(18).toFloat(), resources.displayMetrics.density)
-            else GlassPanel.cell(ui.dp(18).toFloat(), resources.displayMetrics.density)
+            else GlassPanel.cell(ui.dp(10).toFloat(), resources.displayMetrics.density, true)
         tvRing(this)
     }
     private fun shChipLp() = ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) }
@@ -4113,8 +4113,8 @@ open class PlayerActivity : Activity(), Host {
     /** (v445) خلفية القوايم المنسدلة: زجاج غامق بتدرّج + حد فاتح ورفيع بدل المستطيل المسطّح */
     private fun glassPanelBg(): android.graphics.drawable.Drawable {
         if (TvFocus.onCtx(this)) return tvPanelBg()
-        val r = ui.dp(24).toFloat()
-        return GlassPanel(FloatArray(8) { r }, false, ui.ctx.resources.displayMetrics.density)   // (v2250) نفس زجاج الشيتات
+        val r = ui.dp(14).toFloat()
+        return GlassPanel.surface(FloatArray(8) { r }, true)   // (v2252) لوح iOS غامق فوق الفيديو
     }
     private fun tvPanelBg(): GradientDrawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, if (MtGlass.on()) intArrayOf(0xE62C2C2C.toInt(), 0xEB0C0C0C.toInt()) else intArrayOf(0xF2141414.toInt(), 0xF5101017.toInt())).apply {   // (v894) موبايل: زجاج MeeTube — استدارة 24 + حافة مضيئة
         cornerRadius = ui.dp(if (MtGlass.on()) 24 else 18).toFloat(); setStroke(maxOf(1, if (MtGlass.on()) MtGlass.hair(ui.ctx.resources.displayMetrics.density) else ui.dp(1)), if (MtGlass.on()) 0x3DFFFFFF else 0x33FFFFFF)

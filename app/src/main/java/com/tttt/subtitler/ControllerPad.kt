@@ -497,7 +497,7 @@ object ControllerPad {
                     val nav = BottomNav(act, Ui(act, th), th, BottomNav.REMOTE) { id -> try { d.dismiss() } catch (_: Throwable) {}; onNav.invoke(id) }
                     nav.inRemote = true
                     nav.floatGlass()
-                    val g = MeeGlass.bar(act, th)
+                    val g = MeeGlass.bar(act, th, 26f)
                     g.addView(nav.view, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
                     g
                 } else null

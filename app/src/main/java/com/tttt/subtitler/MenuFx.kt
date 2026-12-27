@@ -28,18 +28,19 @@ object MenuFx {
         }
         val scroll = android.widget.ScrollView(ctx).apply {
             isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(col)
-            val r = ui.dp(22).toFloat()
-            background = GlassPanel(FloatArray(8) { r }, false, dm.density); clipToOutline = true
+            val r = ui.dp(14).toFloat()
+            background = GlassPanel.surface(FloatArray(8) { r }); clipToOutline = true
         }
         val pw = android.widget.PopupWindow(ctx)
         fun row(t: String, on: Boolean, f: () -> Unit) {
-            val tv = ui.text(t, 14.5f, android.graphics.Color.WHITE, on).apply {
+            val tv = ui.text(t, 15f, if (on) th.primary else th.text, on).apply {
                 setPadding(ui.dp(14), ui.dp(11), ui.dp(14), ui.dp(11))
-                background = if (on) GlassPanel.accent(th, ui.dp(18).toFloat(), dm.density) else GlassPanel.cell(ui.dp(18).toFloat(), dm.density)
+                background = null
                 setOnClickListener { f() }
             }
             Glass.pressable(tv)
-            col.addView(tv, android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(2), 0, ui.dp(2)) })
+            if (col.childCount > 0) col.addView(View(ctx).apply { setBackgroundColor(th.border) }, android.widget.LinearLayout.LayoutParams(-1, maxOf(1, ui.dp(1) / 2)))
+            col.addView(tv, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
         fun fill(mn: android.view.Menu, back: (() -> Unit)?) {
             col.removeAllViews()
