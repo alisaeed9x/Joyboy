@@ -127,7 +127,14 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             GAlert(act).setTitle("📺 التلفزيون").setItems(labels) { _, _ -> TvModeFab.toggleAlways(act) }.setNegativeButton("إغلاق", null).show()
         }) { TvModeFab.toggle(act) })
         val sys = ArrayList<MoreItem>()
-        if (!tvDev) sys.add(MoreItem("▶", "المشغّل: " + PlayerRegistry.chosen().nameAr, false) { try { collapseMore(); PlayersUi(act, ui, th).show() } catch (e: Throwable) { LogStore.err("Nav:players", e) } })
+        if (!tvDev) sys.add(MoreItem("▶", "المشغّل: " + PlayerRegistry.chosen().nameAr, false) {
+            try {   // (v2264 — طلب علي) دوسة = تبديل للمشغّل اللي بعده على طول
+                collapseMore()
+                val l = PlayerRegistry.all
+                val next = l[(l.indexOfFirst { it.id == PlayerRegistry.chosen().id } + 1) % l.size]
+                Cfg.put("player_id", next.id); Notice.show(act, "▶ المشغّل: " + next.nameAr, 2200L)
+            } catch (e: Throwable) { LogStore.err("Nav:players", e) }
+        })
         val ytH = Cfg.str("yt_maxh", "0").toIntOrNull() ?: 0
         if (!tvDev) sys.add(MoreItem("🎞", "جودة يوتيوب: " + (if (ytH <= 0) "الأعلى" else ytH.toString() + "p"), false) {
             try {

@@ -18,6 +18,7 @@ gradle.extra["sharedModulesConstants"] = File(mt, "SharedModules/constants.gradl
 
 include(":app")
 include(":clint")   // (v1941) Clint Browser كموديول مكتبة
+include(":nvplayer")   // (v2129) مشغّل Nosved-Player-Lite (MIT)
 fun mod(name: String, dir: String) { include(name); project(name).projectDir = File(mt, dir) }
 mod(":mediaserviceinterfaces", "MediaServiceCore/mediaserviceinterfaces")
 mod(":youtubeapi", "MediaServiceCore/youtubeapi")

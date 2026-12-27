@@ -436,10 +436,14 @@ com/tttt/subtitler/PlayerHub.kt
 com/tttt/subtitler/PlaySession.kt
 com/tttt/subtitler/JoyKitButtons.kt
 com/tttt/subtitler/PlayersUi.kt
+com/tttt/subtitler/PlyNvPlug.kt
+com/tttt/subtitler/PlyNvTr.kt
 com/tttt/subtitler/AltsStore.kt
 com/tttt/subtitler/RestartAct.kt
 com/tttt/subtitler/TrLaneUi.kt
+com/tttt/subtitler/PlyNvLane.kt
 com/tttt/subtitler/JoyLayout.kt
+com/tttt/subtitler/NvTrActions.kt
 com/tttt/subtitler/Dubber.kt
 com/tttt/subtitler/SentenceTrace.kt
 com/tttt/subtitler/DubArabic.kt
