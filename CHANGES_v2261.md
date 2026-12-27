@@ -11,3 +11,18 @@
 - فيديو الموبايل المحلي لسه بيقف لما تخرج من المشغّل، فمش بيظهر فيه.
 - على الموبايل، سلايدر الصوت بيغيّر صوت الموبايل نفسه.
 - يوتيوب مفيهوش زرارين السابق والتالي.
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2261.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MiniDock.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvMiniBar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvMiniCard.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtWatch.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2260-run704` (للرجوع: Actions ← Rollback)
