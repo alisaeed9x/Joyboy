@@ -407,8 +407,8 @@ object JoyHost {
         }
         // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
         // (v1979 — بطلب علي) نفس مقاسات Bars بتاع البرنامج (clint مش شايف كلاسات :app): ارتفاع 56dp · جنب 12dp · بين الشريطين 6dp
-        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
-        if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 12), 0, dp(act, 12), dp(act, 6)) })
+        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(dp(act, 30), 0, dp(act, 30), dp(act, if (joyBar != null) 2 else 6)) })
+        if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 10), 0, dp(act, 10), dp(act, 6)) })
         // (v1988) نفس مستوى باقي الشاشات: فوق مساحة شريط النظام
         (joyBar ?: brBar)?.let { low ->
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(low) { v, ins ->
