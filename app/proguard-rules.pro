@@ -9,7 +9,8 @@
 # (v2058 — طلب علي) تغيير أسماء الكلاسات/الدوال (R8 obfuscation) لكود التطبيق بس (com.tttt.subtitler + com.jhaiian.clint) — بيصغّر الـdex.
 #   كل المكتبات التانية بتفضل بأسماءها زي ما هي (انعكاس بالاسم في NewPipe/ML Kit/Rhino/dnsjava/bouncycastle…).
 #   للرجوع للقديم: joyObf=false في gradle.properties (بيضيف -dontobfuscate من proguard-noobf.pro).
--keepnames class !com.tttt.subtitler.**, !com.jhaiian.clint.**, ** { *; }
+# (v2262 — طلب علي: تصغير الحجم) Compose ومشغّل Lite اتشالوا من الحفظ. لو حاجة وقعت فيهم: امسح !androidx.compose.**, !com.devson.**,
+-keepnames class !com.tttt.subtitler.**, !com.jhaiian.clint.**, !androidx.compose.**, !com.devson.**, ** { *; }
 -keepattributes SourceFile,LineNumberTable
 -keepclasseswithmembers class com.tttt.subtitler.** { native <methods>; }
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }

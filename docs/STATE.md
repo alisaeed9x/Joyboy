@@ -1,6 +1,7 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2262** — Joyboy v2262 — تصغير حجم التطبيق (فوق v2261)
 - **v2261** — Joyboy v2261 — المشغّل المصغّر بقى لأي حاجة شغالة (فوق v2260)
   - ملفات: Main.kt, MiniDock.kt, MusicUi.kt, TvMiniBar.kt, TvMiniCard.kt, YtWatch.kt
 - **v2260** — Joyboy v2260 — مشغّل مصغّر للتلفزيون، وشيل زرارين قدام (فوق v2259)
@@ -19,8 +20,6 @@
   - ملفات: IosKit.kt, Ui.kt
 - **v2253** — Joyboy v2253 — شكل iOS للأزرار والمفاتيح (فوق v2252)
   - ملفات: Glass.kt, IosKit.kt, JoyApp.kt, Ui.kt
-- **v2252** — Joyboy v2252 — شكل iOS بدل الزجاج (فوق v2251)
-  - ملفات: BottomNav.kt, ControllerPad.kt, Glass.kt, GlassNavPainter.kt, GlassPanel.kt, GlassRail.kt, HtmlUi.kt, MenuFx.kt, MtGlassView.kt, Player.kt, TrSheetUi.kt, YtProUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
