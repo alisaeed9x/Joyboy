@@ -392,7 +392,7 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
             val u = links.getOrNull(idx) ?: run { close(); return@setOnClickListener }
             val r = synchronized(results) { results[u] }
             close()
-            if (act != "cancel" && r != null) onAct(act, r)
+            if (act != "cancel" && u != null) onAct(act, r ?: ClipVideo(u, "", null, "", "WEB"))
         }
         dot.setOnLongClickListener { try { Notice.show(this, label, 1300L) } catch (_: Throwable) {}; true }
         into.addView(dot, LinearLayout.LayoutParams(bs, bs).apply { topMargin = (5 * d).toInt(); bottomMargin = (5 * d).toInt() })

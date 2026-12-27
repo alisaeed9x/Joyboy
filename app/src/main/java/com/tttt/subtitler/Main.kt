@@ -1146,7 +1146,9 @@ class MainActivity : Activity() {
             try { playClip(ClipVideo(url, i.getStringExtra("title") ?: "", null, "", "WEB", "", "")) } catch (e: Throwable) { LogStore.err("Main:viewVideo", e) }
             return
         }
+        val shared = i.action == Intent.ACTION_SEND
         i.action = null   // ما يتكررش لو الأكتيفيتي اتعمل لها إعادة إنشاء
+        if (shared && !DeviceUi.isTv(this) && !Links.isYtPage(url) && Links.kind(url) != Links.Kind.AUDIO) { askShared(url); return }
         val id = ytIdOf(url)
         if (id == null) { link.setText(url); openLinkAs(url); return }
         playYt(id, "", false)   // (v467) بطلب صاحب التطبيق: لينك يوتيوب اللي البرنامج يمسكه بيفتح في يوتيوب عادي على طول — من غير قايمة «افتحه إزاي؟»
@@ -1927,9 +1929,10 @@ class MainActivity : Activity() {
     /** (v708) أزرار دواير الكليبورد بعد ما الفيديو يتلقط في الخلفية: tv أحمر · dl أزرق · tr أخضر (شاهد وترجم) · watch أصفر (شاهد بس). أي نوع فيديو (يوتيوب/فيسبوك/لينك مباشر/صفحة) */
     fun clipAction(act: String, c: ClipVideo) {
         if (isFinishing || isDestroyed) return
-        val yid = if (c.kind == "YT") YtExtract.videoId(c.url) else null
-        val title = c.title.takeIf { it.isNotBlank() && it != c.url } ?: ""
         val direct = c.playUrl.isNotEmpty()
+        val yid = if (c.kind == "YT" || !direct) YtExtract.videoId(c.url) else null
+        val title = c.title.takeIf { it.isNotBlank() && it != c.url } ?: ""
+        if (yid == null && !direct) { clipResolveThen(act, c.url); return }   // لسه ما اتلقطش: نلقطه الأول وبعدين ننفّذ
         when (act) {
             "watch" -> if (yid != null) playYt(yid, title, false, false) else if (direct) clipPlay(c, true) else openLink(c.url)
             "tr" -> if (yid != null) playYt(yid, title, true, true) else if (direct) clipPlay(c, false) else openLink(c.url)
@@ -1947,6 +1950,32 @@ class MainActivity : Activity() {
                 else -> openLink(c.url)
             }
         }
+    }
+    private var clipBusy = false
+    private fun clipResolveThen(act: String, url: String) {
+        if (clipBusy) { Notice.show(this, "⏳ لسه بدوّر على الفيديو…", 2000L); return }
+        clipBusy = true
+        Notice.show(this, "⏳ بدوّر على الفيديو في اللينك…", 8000L)
+        Thread {
+            val r = try { ClipWatch.resolve(this, url) } catch (e: Throwable) { LogStore.err("Main:clipResolve", e); null }
+            runOnUiThread {
+                clipBusy = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (r != null && (r.playUrl.isNotEmpty() || r.kind == "YT")) clipAction(act, r)
+                else GAlert(this).setTitle("ما لقتش فيديو في اللينك")
+                    .setMessage("ممكن ما يكونش فيديو، أو محتاج يتفتح في المتصفح عشان يتلقط.")
+                    .setPositiveButton("🧭 افتح المتصفح") { _, _ -> openLink(url) }
+                    .setNegativeButton("إلغاء", null).show()
+            }
+        }.apply { isDaemon = true }.start()
+    }
+    /** لينك اتشارك للبرنامج: نسأل الأول */
+    private fun askShared(url: String) {
+        val acts = arrayOf("watch", "tr", "dl", "tv", "web")
+        GAlert(this).setTitle("تعمل إيه باللينك؟")
+            .setItems(arrayOf("▶ شغّل في المشغّل", "🌐 شغّل وترجم", "⬇ تحميل", "📺 على التلفزيون", "🧭 افتح في المتصفح")) { _, i ->
+                if (acts[i] == "web") openLinkAs(url, Links.WEB) else clipAction(acts[i], ClipVideo(url, "", null, "", "WEB"))
+            }.setNegativeButton("إلغاء", null).show()
     }
     /** (v708) تشغيل فيديو مباشر من دايرة الكليبورد بنفس الهيدرز (Referer/UA)؛ noSub = شاهد بس من غير ترجمة */
     private fun clipPlay(c: ClipVideo, noSub: Boolean) {

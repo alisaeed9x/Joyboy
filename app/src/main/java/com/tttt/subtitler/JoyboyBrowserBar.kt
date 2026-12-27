@@ -40,16 +40,16 @@ object JoyboyBrowserBar {
     }
 
     /** (v1976) كبسولة شفافة من غير أي بلور (طبقة JoyFrost اتشالت: كانت بتتمدّد على الشاشة كلها وتطلّع الشريط فوق) */
-    private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null, fill: Int = 0x8C): View {
+    private fun capsule(act: Activity, ui: Ui, th: Theme, inner: View, nav: BottomNav? = null, fill: Int = 0x8C, bottomDp: Int = 26): View {
         nav?.floatGlass()   // صف الشريط الأساسي من غير خلفيته الصلبة
         val r = ui.dp(26).toFloat()
         try { JoyHost.capsuleFill = Glass.alpha(th.card, 0x8C); JoyHost.capsuleStroke = if (MtGlass.on()) MtGlass.rim(th) else th.border } catch (_: Throwable) {}   // (v2081) كبسولة العنوان بنفس لون كبسولتين الأدوات
         return FrameLayout(act).apply {
             background = GradientDrawable().apply {
-                setColor(Glass.alpha(th.card, fill)); cornerRadius = r
+                setColor(Glass.alpha(th.card, fill)); val b = ui.dp(bottomDp).toFloat(); cornerRadii = floatArrayOf(r, r, r, r, b, b, b, b)
                 setStroke(1, if (MtGlass.on()) MtGlass.rim(th) else th.border)
             }
-            clipToOutline = true
+            clipToOutline = bottomDp == 26
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
             }
@@ -138,7 +138,7 @@ object JoyboyBrowserBar {
             all.forEach { (it.root.parent as? ViewGroup)?.removeView(it.root) }
             host.removeAllViews(); strip.removeAllViews()
             host.addView(panic.root, LinearLayout.LayoutParams(cw, ch))
-            host.addView(hs, LinearLayout.LayoutParams(0, ch, 1f))
+            host.addView(hs, LinearLayout.LayoutParams(-2, ch, 1f))
             savedOrder().mapNotNull { views[it] }.forEach { strip.addView(it.root, LinearLayout.LayoutParams(cw, ch)) }
             strip.addView(reorder.root, LinearLayout.LayoutParams(cw, ch))
         }
@@ -175,7 +175,7 @@ object JoyboyBrowserBar {
             override fun onViewAttachedToWindow(v: View) { v.post(tick) }
             override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(tick) }
         })
-        return capsule(act, ui, th, scroller, null, 0xFF)   // معتم (مش شفاف)
+        return capsule(act, ui, th, scroller, null, 0xFF, 8)   // معتم، وأسفله شبه مستقيم كأنه طالع من الشريط اللي تحت
     }
 
     /** (v2072) بيتركّب في buildBrowser: بيعيد رسم الصفوف بعد فرد/لمّ «المزيد» أو تغيير الترتيب */
