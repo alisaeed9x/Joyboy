@@ -1874,7 +1874,6 @@ class LibraryUi(
             titleTv.text = "☑ " + sel.size + (if (fs.isNotEmpty()) " فولدر محدد" else " $noun محدد")
             subTv.text = ""   // (v1473) سطر التلميح النصي كان بيزحم الهيدر ويكرر الأزرار اللي فوقه بالظبط
         }
-        PageGear.selectionMode(act, on)   // (v1473) ⚙️ العايمة تتخبّى وقت التحديد عشان متغطّيش شريط الأكشنات
         applySelBar()
     }
     private fun selBtn(icon: String, label: String, color: Int, f: () -> Unit): View = LinearLayout(act).apply {

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2260** — Joyboy v2260 — مشغّل مصغّر للتلفزيون، وشيل زرارين قدام (فوق v2259)
+  - ملفات: JoyboyBrowserBar.kt, LibraryUi.kt, Main.kt, MediaSwitch.kt, MtGlassView.kt, MusicUi.kt, PageSettings.kt, TvMiniBar.kt, TvMiniCard.kt, TvModeFab.kt
 - **v2259** — Joyboy v2259 — تبديل المشغّل وجودة يوتيوب من «المزيد» (فوق v2258)
   - ملفات: BottomNav.kt
 - **v2258** — Joyboy v2258 — التحميل من لينك منسوخ، وسؤال عند المشاركة (فوق v2257)
@@ -19,8 +21,6 @@
   - ملفات: BottomNav.kt, ControllerPad.kt, Glass.kt, GlassNavPainter.kt, GlassPanel.kt, GlassRail.kt, HtmlUi.kt, MenuFx.kt, MtGlassView.kt, Player.kt, TrSheetUi.kt, YtProUi.kt
 - **v2251** — Joyboy v2251 — شريط يوتيوب زي الشريط اللي تحت، وتصليحات (فوق v2250)
   - ملفات: GlassPanel.kt, GlassRail.kt, HtmlUi.kt, UpdateSheet.kt, YtProUi.kt, YtWatch.kt
-- **v2250** — Joyboy v2250 — باقي الشيتات والقوايم بالزجاج (فوق v2249)
-  - ملفات: DubUi.kt, Dubber.kt, EngSysAsr.kt, FtUi.kt, Glass.kt, GlassPanel.kt, JoyLayout.kt, LangPicker.kt, LibraryUi.kt, MenuFx.kt, Mp3.kt, MySetups.kt, NvTrActions.kt, Player.kt, PlayerPad.kt, PlyNvTr.kt, SafeFolderUi.kt, SysAsr.kt, TrSheetUi.kt, UniSearch.kt, VaultPin.kt, YtChannel.kt, YtCodeLogin.kt, YtProUi.kt, YtWatch.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -136,7 +136,6 @@ class MainActivity : Activity() {
     private var musicReturnTab = -1    // الصفحة اللي جينا منها لمشغّل الموسيقى (يوتيوب) عشان نرجعلها لما نقفله
     // (v324) زرار «المهام» العايم: دايرة حمراء بعدد المهام، بتتسحب لأي مكان (TasksFab.kt)
     private var tasksFabUi: TasksFab? = null
-    private var pageGearUi: PageGear? = null   // (v820) زرار ⚙️ عايم لإعدادات الصفحة (فيديوهات · موسيقى · مهام)
     private var uniSearchFn: ((String) -> Unit)? = null   // (v345) بحث شامل
     private var stripUi: StatusStrip? = null   // (v345) شريط الحالة الموحّد
     private var dockUi: MiniDock? = null   // (v344) المشغّل المصغّر العايم
@@ -811,7 +810,6 @@ class MainActivity : Activity() {
         fun setNavTint(c: Int?) {
             navUi?.tint(c)
             fabHide = c != null; updateTasksFab()
-            pageGearUi?.hidden = c != null   // (v820) مشغّل الموسيقى الكامل فاتح: زرار الإعدادات يتخبّى
             try {
                 // (v199) شريط الحالة (فوق) وشريط البوابات وشريط النظام (تحت) بنفس اللون: لون الغلاف وقت المشغّل، وإلا لون الثيم
                 window.statusBarColor = c ?: (if (MtSkin.on()) 0 else th.bg); window.navigationBarColor = c ?: (if (MtSkin.on()) 0 else th.bg)   // (v897) شفافين: الخلفية الزجاجية تبان تحتهم
@@ -934,7 +932,6 @@ class MainActivity : Activity() {
                 if (i == 1) { musicUi?.ensureLoaded(); musicUi?.applyNavTint() } else setNavTint(null)
                 if (i == 5) tasksUi.refresh()
                 updateTasksFab()
-                pageGearUi?.sync(i)   // (v820) ⚙️ الصفحة: بيظهر في الفيديوهات/الموسيقى/المهام بس
                 if (prevTab != i) {
                     if (Cfg.bool("haptics", true)) try { window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) } catch (_: Throwable) {}   // (v469) D8 اهتزاز لمسي خفيف
                     TabTiming.mark("بعد التبديل")
@@ -968,7 +965,6 @@ class MainActivity : Activity() {
             if (was && yi == lastYtTab) { lastYtTab = -1; showTabFn(0) } else { lastYtTab = yi; if (!was) showTabFn(4); ytUi?.tapTab(yi, !was) } /* (v1105 Y5) */ } else if (i == 2) { save(); NavAnim.set(curTab, 2); showBrowserLoading(); openClintBrowser() } else if (i == 3) { save(); NavAnim.set(curTab, 3); startActivity(TabNav.front(FilesHub.intent(this))) } else if (i == 7) { musicReturnTab = -1; settingsShow?.invoke(null) } else if (i == BottomNav.HIST) { openHistRails() } else if (i == 0 && fromTv && !fromPlayer && TvFocus.goHome(this)) { /* (v482) تلفزيون: «الرئيسية» = شاشة التلفزيون */ } else { musicReturnTab = -1; showTabFn(i) } }   // (v310) 4 الملفات = شاشة منفصلة زي المتصفح · (v606) يوتيوب شغّال ← المتصفح: الفيديو يكمّل في PiP والاتنين مع بعض
         nav.onHist = { openHistRails() }   // (v1522) زرار السجل في الشريط السفلي (بطلب علي)
         navUi = nav
-        nav.onMoreToggle = { o -> pageGearUi?.moreOpen = o }   // (v820)
         if (!fromPlayer) {
             TaskCenter.listener = { if (!isDestroyed && !isFinishing) { tasksDlgRefresh?.invoke(); runOnUiThread { updateTasksFab() } } }
         }
@@ -1013,7 +1009,6 @@ class MainActivity : Activity() {
             frame.addView(shell, FrameLayout.LayoutParams(-1, -1))
         }
         // (v823) كبسولة ⚙️ الصفحة: عايمة بس فوق الصفحة (مش صف) — لازقة فوق الشريط السفلي
-        if (!fromPlayer && !DeviceUi.isTv(this)) { pageGearUi = PageGear(this, frame, nav.view, tabletShell, ui, th, msw.view) { pg -> pageSettingsShow?.invoke(pg) }; pageGearUi?.sync(curTab) }   // (v1966) رجع زي ما كان (علي أكّد إنه مش الزرار المقصود)   // (v829) msw.view = الكبسولة ترتفع فوق زرارين الميديا ومتغطّيهمش
         // أول فتح: syncNav() كانت بتتنادى بس من showTabFn (تبديل تبويب) فشريط «فيديوهات/موسيقى» كان فاضل مخفي (GONE) لحد ما تتنقل وترجع — دلوقتي بنزامنه مرة بعد ما الشاشة تتبني
         frame.post { try { if (!isDestroyed && !isFinishing) syncNav() } catch (e: Throwable) { LogStore.err("Main:firstSyncNav", e) } }
         // (v1851 — بطلب علي) المكتبة بتاخد حشوة سفلية بقد الكروم العايم (الشريط السفلي + زرارين الميديا + كبسولة ⚙️):
@@ -1027,7 +1022,7 @@ class MainActivity : Activity() {
                     else {
                         val fl = IntArray(2); frame.getLocationInWindow(fl)
                         var top = Int.MAX_VALUE
-                        for (v in arrayOf<View?>(nav.view, if (msw.view.parent != null) msw.view else null, pageGearUi?.view)) {
+                        for (v in arrayOf<View?>(nav.view, if (msw.view.parent != null) msw.view else null)) {
                             if (v == null || v.visibility != View.VISIBLE || v.height <= 0) continue
                             val l = IntArray(2); v.getLocationInWindow(l); if (l[1] < top) top = l[1]
                         }

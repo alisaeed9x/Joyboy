@@ -8,7 +8,7 @@ import android.widget.LinearLayout
 
 /** (v654) زرارين فوق صفحة «ميديا»: 🎞 فيديوهات (الأساسي) · 🎵 موسيقى — بيتبدّلوا من غير ما يرجعوا للشريط السفلي */
 class MediaSwitch(private val act: Activity, private val ui: Ui, private val th: Theme, private val labels: List<String> = listOf("🎞  فيديوهات", "🎵  موسيقى"), private val sizeSp: Float = 14f, private val onPick: (Int) -> Unit) {
-    val view = LinearLayout(act).apply {
+    val view = LinearLayout(act).apply { tag = TvMiniBar.BAR_TAG;
         orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
         setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)); setBackgroundColor(th.bg); visibility = View.GONE
     }

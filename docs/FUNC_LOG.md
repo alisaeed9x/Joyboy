@@ -1,5 +1,17 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2260
+- `JoyboyBrowserBar.kt` — عدّل: buildBrowser
+- `LibraryUi.kt` — عدّل: applySelHeader
+- `Main.kt` — عدّل: setNavTint
+- `MediaSwitch.kt` — تعديل بره الدوال
+- `MtGlassView.kt` — عدّل: chromeBottom
+- `MusicUi.kt` — عدّل: liftMini
+- `PageSettings.kt` — حذف: apply, floatPad, reposition, selectionMode, setExtraLift, sync
+- `TvMiniBar.kt` — أضاف: at, connected, drop, floatPad, kick, now, onDraw, onTouchEvent, paint, pause, poll, read, resume, run, send
+- `TvMiniCard.kt` — أضاف: attach, bind, cell, check, dp, icon, label, open, place, row, show, walk
+- `TvModeFab.kt` — عدّل: attach, dockStrip, edgeTabsShown, install, onActivityDestroyed, onActivityPaused, onActivityResumed, paint, placeFab, refreshAll | حذف: paintMini, placeCap, run, setCap, startTick
+
 ## v2259
 - `BottomNav.kt` — عدّل: moreGroups
 
