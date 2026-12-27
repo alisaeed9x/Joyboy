@@ -67,7 +67,10 @@ class Ui(val ctx: Context, var th: Theme) {
     fun button(t: String, primary: Boolean = false, f: () -> Unit) = IconButton(ctx).apply {
         text = t; isAllCaps = false; stateListAnimator = null; minHeight = dp(48)   // (v458) هدف لمس قياسي
         setTextColor(if (primary) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)   // (v475) كان مبلوع جوه التعليق اللي فوق فالأزرار كلها كانت بلون الخط الافتراضي الباهت
-        if (IosKit.on(ctx) && primary) setTextColor(th.onPrimary)
+        if (IosKit.on(ctx)) {   // (v2254) المتعطّل يبان باهت
+            val c = if (primary) th.onPrimary else th.text
+            setTextColor(android.content.res.ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(Glass.alpha(c, 0x66), c)))
+        }
         if (LoadUi.isLoad(t)) LoadUi.set(this, t)   // (v1122) «⏳ …» ← لودينج متحرك
         background = if (IosKit.on(ctx)) box(if (primary) th.primary else IosKit.fill(th), if (primary) th.primary else th.border, 12)
             else if (primary) Glass.primaryFill(th, dp(Skins.rad(12)).toFloat())
