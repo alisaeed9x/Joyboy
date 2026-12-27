@@ -12,3 +12,15 @@
 <details><summary>التفاصيل التقنية</summary>
 Player.kt (curFit/nextFit/applyFit) · BarZoom.kt جديد (PixelCopy).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2272.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/BarZoom.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   docs/PLAYER_FEATURE_MATRIX.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2271-run715` (للرجوع: Actions ← Rollback)

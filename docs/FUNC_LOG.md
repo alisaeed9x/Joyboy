@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2272
+- `BarZoom.kt` — أضاف: bar, black, measure, sample
+- `Player.kt` — أضاف: nextFit | عدّل: applyFit, curFit, cycleFitNow, fitNameOf
+
 ## v2271
 - `EngTelegram.kt` — عدّل: createSession
 
