@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2264** — Joyboy v2264 — شيل مركز العناية، وزرار تبديل المشغّل (فوق v2263)
+  - ملفات: BottomNav.kt, CareApps.kt, CareAppsUi.kt, CareBatteryUi.kt, CareClean.kt, CareCleanUi.kt, CareDeviceUi.kt, CareKit.kt, CareMetrics.kt, CarePrivacyUi.kt, CareRings.kt, CareScanExtra.kt, CareSecurity.kt, CareSecurityUi.kt, CareSpeedUi.kt, CareUi.kt, NavCustom.kt, CareAppsTest.kt, CareTest.kt, CareCleanTest.kt, CareSecurityTest.kt
 - **v2263** — Joyboy v2263 — تصغير: ويدجتس المتصفح وحزم الأيقونات (فوق v2262)
   - ملفات: IconPackCore.kt, ClintHost.kt, BookmarkManager.kt, HomeTiles.kt, SearchHistoryManager.kt, AboutScreen.kt, SupportClintScreen.kt, ShortcutSurfaces.kt, ShortcutsWidget.kt, DocumentViewer.kt, DocumentViewerDialog.kt, DocumentViewerUiState.kt, UpdateFlowDialogs.kt, BookmarksWidget.kt, BookmarksWidgetConfig.kt, BookmarksWidgetConfigActivity.kt, BookmarksWidgetUpdater.kt, DownloadsWidget.kt, DownloadsWidgetUpdater.kt, QuickActionsWidget.kt, RecentWidget.kt, RecentWidgetUpdater.kt, SearchWidget.kt, SearchWidgetUpdater.kt, WidgetPalette.kt
 - **v2262** — Joyboy v2262 — تصغير حجم التطبيق (فوق v2261)
@@ -18,8 +20,6 @@
   - ملفات: CastServer.kt, CrashLog.kt, Main.kt, PanicVault.kt, Player.kt, RemoteClient.kt, TvCrash.kt, TvLink.kt
 - **v2255** — Joyboy v2255 — بث التلفزيون ما يقفش، والسجل ما يترعشش (فوق v2254)
   - ملفات: CastServer.kt, HistRails.kt, PermAsk.kt, PlayTarget.kt
-- **v2254** — Joyboy v2254 — تحسين إحساس الأزرار (فوق v2253)
-  - ملفات: IosKit.kt, Ui.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

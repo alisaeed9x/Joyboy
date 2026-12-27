@@ -1,5 +1,24 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2264
+- `BottomNav.kt` — عدّل: moreGroups
+- `CareApps.kt` — حذف: adbDisable, adbEnable, declared, disabledApps, granted, grantedSensitiveCount, installerName, isSideloaded, lastUsed, load, matches, one, p, safePkg, short, sizeOf, sorted, statsOf, systemApps, unusedApps, usageGranted, userApps
+- `CareAppsUi.kt` — حذف: actionBtn, appRow, computeSizes, confirmBatch, current, draw, fillList, kv, load, open, pick, refreshList, reloadOne, render, settings, show, sizeLine, sz
+- `CareBatteryUi.kt` — حذف: long, open, readAll, render, show, tile
+- `CareClean.kt` — حذف: delete, hash, isJunkName, quick, refuse, scanCache, scanStorage
+- `CareCleanUi.kt` — حذف: add, allCands, box, cacheDirs, catSection, confirmCache, confirmDelete, hasAll, loadCache, render, row, runDelete, selected, show, startScan, sz, title, updateSummary
+- `CareDeviceUi.kt` — حذف: add, armPart, batSec, buildAll, camSec, cpuSec, deviceSec, displaySec, eglInfo, fmtDate, gpuSec, kb, kv, loadGpu, memSec, rd, render, reportText, sensorSec, show, systemSec, sz
+- `CareKit.kt` — حذف: action, add, afterTextChanged, appIcon, applyTheme, badge, bar, beforeTextChanged, bind, card, chip, chipsRow, col, confirm, copy, dismiss, dp, fill, listRow, load, main, navTo, onDraw, onTextChanged, onWindowFocusChanged, page, pill, redraw, render, rowH, searchField, shift, show, sizeOf, styleWindow, t, tile, toast, withNav
+- `CareMetrics.kt` — حذف: compute, read
+- `CarePrivacyUi.kt` — حذف: add, load, openPerm, render, show
+- `CareRings.kt` — حذف: dur, finish, of, onDetachedFromWindow, onDraw, reduced, reset, setFrac, spPx, start
+- `CareScanExtra.kt` — حذف: apps, lab, names, opAllowed, openCacheScreen, openDevOptions, openUsageAccess, parsePkgs, settings, storage, sz, userPkgs
+- `CareSecurity.kt` — حذف: env, review, sensitiveGranted
+- `CareSecurityUi.kt` — حذف: findingCard, fixAction, render, scan, settings, sevLabel, show
+- `CareSpeedUi.kt` — حذف: open, render, show, stat, sz
+- `CareUi.kt` — حذف: buildRows, cancelScan, go, grid, openApps, openBattery, openClean, openDevice, openPrivacy, openSecurity, openSpeed, render, scoreColor, show, stage, startScan, sz
+- `NavCustom.kt` — عدّل: barIds
+
 ## v2263
 - `IconPackCore.kt` — تعديل بره الدوال
 
