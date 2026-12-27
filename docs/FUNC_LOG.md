@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2271
+- `EngTelegram.kt` — عدّل: createSession
+
 ## v2270
 - `EngTelegram.kt` — أضاف: add, all, anyPack, attach, available, chosenLang, chunkSec, coreDir, createSession, deviceAbi, ensure, flush, free, group, keysReady, langName, libFile, localModelItems, missing, modelMissing, modelName, nDetect, nFree, nLastErr, nLoad, nRun, needModel, notReady, onClose, packFor, settingsSection, summary, transcribe, translate, unpack, wantedPack
 - `EngineList.kt` — تعديل بره الدوال
