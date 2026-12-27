@@ -1,5 +1,19 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2252
+- `BottomNav.kt` — عدّل: follow, notchApply, notchPlace, paint, place, tint
+- `ControllerPad.kt` — عدّل: show
+- `Glass.kt` — عدّل: build, restyle
+- `GlassNavPainter.kt` — عدّل: draw | حذف: ch, mix
+- `GlassPanel.kt` — أضاف: isDark, onAccent, surface | عدّل: accent, cell, draw, mark, onBoundsChange | حذف: fillOf, ink, inkOnGlass, lighten, lum, m
+- `GlassRail.kt` — عدّل: follow, onTouchEvent, paint, select | حذف: moveTo, onLayout, place
+- `HtmlUi.kt` — عدّل: rootBg, sheet
+- `MenuFx.kt` — عدّل: glass, row
+- `MtGlassView.kt` — عدّل: bar
+- `Player.kt` — عدّل: glassPanelBg, shBtn, shChip
+- `TrSheetUi.kt` — عدّل: show
+- `YtProUi.kt` — تعديل بره الدوال
+
 ## v2251
 - `GlassPanel.kt` — عدّل: inkOnGlass
 - `GlassRail.kt` — أضاف: badge, follow, moveTo, nearest, onInterceptTouchEvent, onLayout, onTouchEvent, paint, place, select
