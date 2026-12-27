@@ -2,6 +2,7 @@ import java.util.zip.ZipFile
 plugins { id("com.android.application") }   // (v878) AGP 9.2: كوتلن مدمج؛ ksp/hilt اتشالوا مع PlayTube
 
 // (v569) sherpa-onnx و ML Kit اتشالوا من الـ APK (كانوا بيزوّدوه ~100 ميجا).
+// (v2276) إعادة تشغيل بيلد التطبيق بعد إصلاح بصمة بوابة الاختبارات
 // (v820) اسم النسخة (اللي بيظهر في تحديث التلفزيون والموبايل) كان ثابت "7.99" من v799 فكان بيعرض 799 لكل النسخ بعدها.
 // دلوقتي بيتحسب لوحده من أحدث CHANGES_vNNN.md في جذر المشروع (820 ← "8.20")؛ لو مالقاش ملفات بيرجع للاحتياطي.
 val joyVerNum: Int = rootProject.projectDir.listFiles()?.mapNotNull { f -> Regex("CHANGES_v(\\d+)\\.md").matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull() }?.maxOrNull() ?: 820
