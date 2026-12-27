@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2261
+- `Main.kt` — عدّل: setNavTint
+- `MiniDock.kt` — عدّل: refresh
+- `MusicUi.kt` — عدّل: paintMini
+- `TvMiniBar.kt` — أضاف: close, phone, tv | عدّل: paint, poll, read, send
+- `TvMiniCard.kt` — أضاف: level, relayout, setLevel, tvKind | عدّل: bind, open, show
+- `YtWatch.kt` — أضاف: current, flip, nowTitle, openFull, seek | عدّل: applyInset, durMs, playing, posMs, show
+
 ## v2260
 - `JoyboyBrowserBar.kt` — عدّل: buildBrowser
 - `LibraryUi.kt` — عدّل: applySelHeader

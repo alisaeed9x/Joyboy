@@ -1363,7 +1363,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         bPlay.set(g); miniPlay.set(g); orb.playing = pl; eq.playing = pl
         paintMode()
     }
-    private fun paintMini() { miniBar.visibility = if (MusicEngine.current == null) View.GONE else View.VISIBLE; liftMini() }
+    private fun paintMini() { miniBar.visibility = if (MusicEngine.current == null || !DeviceUi.isTv(act)) View.GONE else View.VISIBLE; liftMini() }
     /** (v1868 — بطلب علي) الكبسولة الصغيرة بتترفع فوق الكروم العايم (كبسولة فيديوهات/موسيقى + الشريط السفلي) — الرقم من MtFloat.chromeBottom بس.
      *  ولما تكون ظاهرة، هي بتحجز مكانها فوق الكروم فالليستة مش محتاجة حشوة الكروم كلها؛ ولما تكون مختفية الليستة بتاخدها. */
     private fun liftMini() {

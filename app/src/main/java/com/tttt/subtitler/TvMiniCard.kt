@@ -18,13 +18,26 @@ class TvMiniCard(private val act: Activity) {
         private set
     private val rail = th.muted and 0x00FFFFFF or 0x55000000
     private var lastVol = 30
+    private var kind = TvMiniBar.TV
+    private val am = act.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+    private fun tvKind() = kind == TvMiniBar.TV || kind == TvMiniBar.TV_MUSIC
+    private fun level(): Int = if (tvKind()) RemoteClient.tvVol else am.getStreamVolume(3) * 100 / am.getStreamMaxVolume(3).coerceAtLeast(1)
+    private fun setLevel(p: Int) { if (tvKind()) RemoteClient.setVolume(p) else am.setStreamVolume(3, Math.round(p * am.getStreamMaxVolume(3) / 100f), 0) }
 
     private fun label(size: Float, color: Int, bold: Boolean = false) = ui.text("", size, color, bold).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
     private fun icon(sym: String, desc: String, size: Float = 18f, f: () -> Unit) = IconTextView(act).apply {
         text = sym; textSize = size; gravity = Gravity.CENTER; includeFontPadding = false; setTextColor(th.text)
         contentDescription = desc; isFocusable = true; Glass.pressable(this); setOnClickListener { f() }
     }
-    private fun open() { try { ControllerPad.show(act) } catch (e: Throwable) { LogStore.err("TvMiniCard:open", e) } }
+    private fun open() {
+        try {
+            when (kind) {
+                TvMiniBar.MUSIC -> act.startActivity(android.content.Intent(act, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("fullmusic", true))
+                TvMiniBar.YT -> YtDock.current()?.openFull()
+                else -> ControllerPad.show(act)
+            }
+        } catch (e: Throwable) { LogStore.err("TvMiniCard:open", e) }
+    }
 
     private val art = icon("🎞", "فتح الريموت", 24f) { open() }.apply { background = ui.box(th.surface, th.border, 14) }
     private val title = label(15f, th.text, true).apply { textDirection = View.TEXT_DIRECTION_FIRST_STRONG; setOnClickListener { open() } }
@@ -33,14 +46,16 @@ class TvMiniCard(private val act: Activity) {
     private val seek = MiniTrack(act, rail).apply { contentDescription = "التقديم" }
     private val timeL = label(11f, th.muted)
     private val timeR = label(11f, th.muted)
-    private val vol = MiniTrack(act, rail, true).apply { contentDescription = "صوت التلفزيون" }
-    private val mute = icon("🔊", "كتم صوت التلفزيون") {
-        val v = RemoteClient.tvVol
-        if (v > 0) { lastVol = v; RemoteClient.setVolume(0) } else RemoteClient.setVolume(lastVol)
+    private val vol = MiniTrack(act, rail, true).apply { contentDescription = "الصوت" }
+    private val mute = icon("🔊", "كتم الصوت") {
+        val v = level()
+        if (v > 0) { lastVol = v; setLevel(0) } else setLevel(lastVol)
         TvMiniBar.kick()
     }
     private val play = icon("⏸", "تشغيل / إيقاف", 20f) { TvMiniBar.send("toggle") }.apply { background = ui.box(th.surface, th.border, 22) }
     private var dur = 0L
+    private val prev = icon("⏮", "السابق") { TvMiniBar.send("prev") }
+    private val next = icon("⏭", "التالي") { TvMiniBar.send("next") }
 
     private fun row() = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun cell(w: Int, h: Int = 40) = LinearLayout.LayoutParams(dp(w), dp(h))
@@ -56,14 +71,15 @@ class TvMiniCard(private val act: Activity) {
             addView(art, cell(52, 52))
             addView(names, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10); marginEnd = dp(8) })
             addView(badge, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.TOP })
+            addView(icon("✕", "إغلاق", 16f) { TvMiniBar.close(act) }, cell(34, 34))
         }
         val times = row().apply { addView(timeL, LinearLayout.LayoutParams(0, -2, 1f)); addView(timeR, LinearLayout.LayoutParams(-2, -2)) }
         val controls = row().apply {
             addView(mute, cell(36))
             addView(vol, LinearLayout.LayoutParams(0, dp(30), 1f))
-            addView(icon("⏮", "السابق") { TvMiniBar.send("prev") }, cell(40))
+            addView(prev, cell(40))
             addView(play, cell(44, 44))
-            addView(icon("⏭", "التالي") { TvMiniBar.send("next") }, cell(40))
+            addView(next, cell(40))
             addView(icon("⛶", "تكبير") { open() }, cell(36))
         }
         addView(head); addView(seek, LinearLayout.LayoutParams(-1, dp(28))); addView(times); addView(controls)
@@ -72,7 +88,7 @@ class TvMiniCard(private val act: Activity) {
     init {
         seek.onPreview = { f -> timeL.text = PlayerLogic.clock((f * dur).toLong()) }
         seek.onCommit = { f -> if (dur > 0L) TvMiniBar.send("seekto", (f * dur).toLong()) }
-        vol.onCommit = { f -> RemoteClient.setVolume(Math.round(f * 100)) }
+        vol.onCommit = { f -> setLevel(Math.round(f * 100)) }
     }
 
     fun attach() {
@@ -80,13 +96,18 @@ class TvMiniCard(private val act: Activity) {
         if (view.parent == null) root.addView(view, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(10), 0, dp(10), dp(8)) })
     }
 
-    fun bind(music: Boolean, name: String, pos: Long, d: Long, playing: Boolean) {
-        dur = d
+    fun bind(k: Int, name: String, pos: Long, d: Long, playing: Boolean) {
+        dur = d; kind = k
+        val music = k == TvMiniBar.MUSIC || k == TvMiniBar.TV_MUSIC
+        badge.text = if (tvKind()) "📺 TV" else "📱 موبايل"
+        val skip = if (k == TvMiniBar.YT) View.GONE else View.VISIBLE
+        prev.visibility = skip; next.visibility = skip
         val t = name.ifBlank { "بدون عنوان" }
         if (title.text.toString() != t) { title.text = t; title.alpha = 0.2f; title.animate().alpha(1f).setDuration(200L).start() }
         val src = PlayTarget.nowSrc.orEmpty()
         source.text = when {
             music -> "🎵 موسيقى"
+            k == TvMiniBar.YT -> "▶ يوتيوب"
             src.contains("youtu") -> "▶ يوتيوب"
             src.startsWith("content:") || src.startsWith("file:") || src.startsWith("/") -> "🎞 ملف من الموبايل"
             src.startsWith("http") -> "🌐 لينك"
@@ -97,7 +118,7 @@ class TvMiniCard(private val act: Activity) {
         seek.isEnabled = d > 0L
         if (!seek.dragging) { seek.frac = if (d > 0L) pos.toFloat() / d else 0f; timeL.text = PlayerLogic.clock(pos) }
         timeR.text = if (d > 0L) PlayerLogic.clock(d) else "--:--"
-        val v = RemoteClient.tvVol
+        val v = level()
         vol.isEnabled = v >= 0; mute.isEnabled = v >= 0
         if (!vol.dragging) vol.frac = v.coerceAtLeast(0) / 100f
         mute.text = if (v == 0) "🔇" else "🔊"
@@ -128,16 +149,18 @@ class TvMiniCard(private val act: Activity) {
         if (lp.bottomMargin != bm || lp.leftMargin != side) { lp.bottomMargin = bm; lp.leftMargin = side; lp.rightMargin = side; view.layoutParams = lp }
     }
 
+    private fun relayout() { MtFloat.barOf(act)?.requestLayout(); YtDock.current()?.reinset() }
+
     fun show(on: Boolean) {
         if (on == shown) return
         shown = on
         view.animate().cancel()
         if (on) {
             view.visibility = View.VISIBLE; view.alpha = 0f; view.translationY = dp(18).toFloat(); view.scaleX = 0.96f; view.scaleY = 0.96f
-            view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(400L).setInterpolator(PathInterpolator(0.22f, 1f, 0.36f, 1f)).withEndAction { MtFloat.barOf(act)?.requestLayout() }.start()
+            view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(400L).setInterpolator(PathInterpolator(0.22f, 1f, 0.36f, 1f)).withEndAction { relayout() }.start()
         } else {
             view.animate().alpha(0f).translationY(dp(14).toFloat()).scaleX(0.97f).scaleY(0.97f).setDuration(250L).setInterpolator(PathInterpolator(0.4f, 0f, 1f, 1f))
-                .withEndAction { view.visibility = View.GONE; MtFloat.barOf(act)?.requestLayout() }.start()
+                .withEndAction { view.visibility = View.GONE; relayout() }.start()
         }
     }
 }

@@ -45,7 +45,7 @@ class MiniTrack(ctx: Context, private val track: Int, private val live: Boolean 
 /** (v2260) المشغّل المصغّر للي شغّال على التلفزيون (فيديو أو موسيقى): فوق أعلى شريط سفلي في كل شاشة. التلفزيون هو مصدر الحقيقة. */
 object TvMiniBar {
     const val BAR_TAG = "joy_bottom_chrome"
-    private class St(val music: Boolean, val title: String, val pos: Long, val dur: Long, val playing: Boolean, val at: Long)
+    private class St(val kind: Int, val title: String, val pos: Long, val dur: Long, val playing: Boolean, val at: Long)
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private val cards = java.util.WeakHashMap<Activity, TvMiniCard>()
     private var cur: java.lang.ref.WeakReference<Activity>? = null
@@ -54,6 +54,19 @@ object TvMiniBar {
     @Volatile private var polling = false
     @Volatile private var holdUntil = 0L   // بعد أي أمر: ما ناخدش حالة قديمة ترجّع الزرار
     private var misses = 0
+    const val TV = 0; const val TV_MUSIC = 1; const val MUSIC = 2; const val YT = 3
+    @Volatile private var shownKind = TV
+    /** المشغّل الكامل للموسيقى فاتح: الكارت يستخبّى */
+    var hidden = false
+        set(v) { field = v; kick() }
+
+    /** اللي شغّال على الموبايل نفسه: دوك يوتيوب ثم الموسيقى */
+    private fun phone(): St? {
+        val y = YtDock.current()
+        if (y != null) return St(YT, y.nowTitle(), y.posMs(), y.durMs(), y.playing(), now())
+        val t = MusicEngine.current ?: return null
+        return St(MUSIC, t.title, MusicEngine.posMs.toLong(), MusicEngine.durMs.toLong(), MusicEngine.isPlaying, now())
+    }
 
     private fun now() = android.os.SystemClock.elapsedRealtime()
     private fun connected() = RemoteClient.state == RemoteClient.St.CONNECTED
@@ -76,13 +89,14 @@ object TvMiniBar {
     }
 
     private fun paint(a: Activity) {
-        val s = if (connected()) st else null
+        val s = if (hidden) null else (if (connected()) st else null) ?: phone()
         var c = cards[a]
         if (s == null) { c?.show(false); return }
         if (c == null) { c = TvMiniCard(a); cards[a] = c }
+        shownKind = s.kind
         c.attach()
         val pos = s.pos + (if (s.playing) now() - s.at else 0L)
-        c.bind(s.music, s.title, if (s.dur > 0L) pos.coerceIn(0L, s.dur) else pos, s.dur, s.playing)
+        c.bind(s.kind, s.title, if (s.dur > 0L) pos.coerceIn(0L, s.dur) else pos, s.dur, s.playing)
         c.place()
         c.show(true)
     }
@@ -96,7 +110,7 @@ object TvMiniBar {
                 fun read(music: Boolean): St? {
                     val j = (if (music) RemoteClient.music("state") else RemoteClient.player("state")) ?: return null
                     val t = j.optString("title").ifBlank { PlayTarget.nowTitle ?: "" }
-                    return St(music, t, j.optLong("pos"), j.optLong("dur"), j.optBoolean("playing"), now())
+                    return St(if (music) TV_MUSIC else TV, t, j.optLong("pos"), j.optLong("dur"), j.optBoolean("playing"), now())
                 }
                 val inPlayer = RemoteClient.tvCtx == "player"
                 val v = if (inPlayer) read(false) else null
@@ -109,14 +123,33 @@ object TvMiniBar {
         }.also { it.isDaemon = true }.start()
     }
 
-    /** أمر للتلفزيون: a = toggle / next / prev / seekto */
+    /** أمر للي ظاهر في الكارت: a = toggle / next / prev / seekto */
     fun send(a: String, v: Long = 0L) {
+        when (shownKind) {
+            MUSIC -> when (a) { "toggle" -> MusicEngine.toggle(); "next" -> MusicEngine.step(1); "prev" -> MusicEngine.step(-1); "seekto" -> MusicEngine.seekTo(v.toInt()) }
+            YT -> { val d = YtDock.current(); if (d != null && a == "toggle") d.flip(); if (d != null && a == "seekto") d.seek(v) }
+            else -> tv(a, v)
+        }
+        kick()
+    }
+
+    private fun tv(a: String, v: Long) {
         val s = st ?: return
         holdUntil = now() + 900L
         val pos = s.pos + (if (s.playing) now() - s.at else 0L)
-        if (a == "toggle") st = St(s.music, s.title, pos, s.dur, !s.playing, now())
-        if (a == "seekto") st = St(s.music, s.title, v, s.dur, s.playing, now())
+        if (a == "toggle") st = St(s.kind, s.title, pos, s.dur, !s.playing, now())
+        if (a == "seekto") st = St(s.kind, s.title, v, s.dur, s.playing, now())
+        Thread { try { if (s.kind == TV_MUSIC) RemoteClient.music(a, v) else RemoteClient.player(a, v) } catch (e: Throwable) { LogStore.err("TvMiniBar:send", e) } }.also { it.isDaemon = true }.start()
+    }
+
+    /** ✕ : بيقفل التشغيل نفسه */
+    fun close(a: Activity) {
+        when (shownKind) {
+            MUSIC -> MusicEngine.stopAll()
+            YT -> YtDock.current()?.dismiss()
+            TV -> { PlayTarget.closeOnTv(a) { ok -> if (!ok) a.runOnUiThread { Notice.show(a, "⚠ ما قدرتش أوصل للتلفزيون", 2600L) } }; st = null; holdUntil = now() + 3000L }
+            else -> { if (st?.playing == true) tv("toggle", 0L); st = null; holdUntil = now() + 3000L }
+        }
         kick()
-        Thread { try { if (s.music) RemoteClient.music(a, v) else RemoteClient.player(a, v) } catch (e: Throwable) { LogStore.err("TvMiniBar:send", e) } }.also { it.isDaemon = true }.start()
     }
 }

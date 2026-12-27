@@ -296,7 +296,7 @@ class MiniDock(
 
     fun refresh() {
         val t = MusicEngine.current
-        val show = t != null && !hideIf() && !act.isFinishing && !act.isDestroyed
+        val show = t != null && DeviceUi.isTv(act) && !hideIf() && !act.isFinishing && !act.isDestroyed
         if (!show) { if (expanded) collapse(); dock.visibility = View.GONE; return }
         val wasGone = dock.visibility != View.VISIBLE
         dock.visibility = View.VISIBLE
