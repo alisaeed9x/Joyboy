@@ -200,3 +200,56 @@ object NabraModel {
         return out
     }
 }
+
+class NabraVoice {
+    private var h = 0L
+    var error = ""
+        private set
+
+    private fun open(): Boolean {
+        if (h != 0L) return true
+        val libs = DubModels.libsDir() ?: run { error = "مكتبة تشغيل الدبلجة مش متنزّلة"; return false }
+        val model = NabraModel.dir()?.let { File(it, "model.onnx") } ?: run { error = "موديل Nabra مش متنزّل"; return false }
+        if (!TvLib.ensure()) { error = "جسر الصوت (svbridge) مش اتحمّل على الجهاز"; return false }
+        h = try { TvLib.nLoad(libs.absolutePath, model.absolutePath, 4) } catch (e: Throwable) { LogStore.err("Nabra:load", e); 0L }
+        if (h == 0L) error = try { TvLib.nLastErr() } catch (_: Throwable) { "" }.ifBlank { "تحميل الموديل فشل" }
+        return h != 0L
+    }
+
+    @Synchronized fun close() {
+        val x = h; h = 0L
+        if (x != 0L) try { TvLib.nFree(x) } catch (_: Throwable) {}
+    }
+
+    /** بيرجّع مدة الصوت بالملّي ثانية، أو null والسبب في error */
+    @Synchronized fun synth(text: String, speed: Float, out: File): Long? {
+        error = ""
+        // قطع على حدود الكلمات عشان حد الموديل (٥١٠ رمز)
+        val pieces = ArrayList<String>()
+        val sb = StringBuilder()
+        for (w in DubArabic.expandNumbers(text).trim().split(Regex("\\s+"))) {
+            if (sb.isNotEmpty() && sb.length + w.length > 220) { pieces.add(sb.toString()); sb.setLength(0) }
+            if (sb.isNotEmpty()) sb.append(' ')
+            sb.append(w)
+        }
+        if (sb.isNotEmpty()) pieces.add(sb.toString())
+        val ids = pieces.map { KtG2p.ids(KtG2p.phones(it, msa = true)) }.filter { it.isNotEmpty() }
+        if (ids.isEmpty()) { error = "مفيش حاجة تتنطق في الجملة"; return null }
+        if (!open()) return null
+        val got = ArrayList<FloatArray>()
+        for (x in ids) {
+            val n = minOf(x.size, 508)
+            val tok = LongArray(n + 2)
+            for (i in 0 until n) tok[i + 1] = x[i].toLong()
+            val sty = NabraModel.style(n) ?: run { error = "ملف الصوت (voices) ناقص"; return null }
+            val pcm = TvLib.nKt(h, tok, sty, speed.coerceIn(0.6f, 1.6f))
+            if (pcm == null || pcm.isEmpty()) { error = try { TvLib.nLastErr() } catch (_: Throwable) { "" }.ifBlank { "التوليد رجّع صوت فاضي" }; return null }
+            got.add(pcm)
+        }
+        val all = FloatArray(got.sumOf { it.size })
+        var at = 0
+        for (p in got) { p.copyInto(all, at); at += p.size }
+        if (!DubWav.write(out, all, 24000)) { error = "كتابة ملف الصوت فشلت"; return null }
+        return all.size * 1000L / 24000
+    }
+}
