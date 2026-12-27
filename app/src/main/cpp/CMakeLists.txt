@@ -11,6 +11,11 @@ add_library(svbridge SHARED svbridge.cpp ortbridge.cpp)
 target_compile_features(svbridge PRIVATE cxx_std_17)
 target_link_libraries(svbridge log dl)
 
+# محرك تليجرام (TinyASR): الجسر بس، والمكتبة نفسها بتتنزّل وقت الحاجة
+add_library(tabridge SHARED tabridge.cpp)
+target_compile_features(tabridge PRIVATE cxx_std_17)
+target_link_libraries(tabridge dl)
+
 # (v2228 — طلب علي) تحميل الصوت MP3: مكتبة LAME الصغيرة (LGPL) كمكتبة مشتركة لوحدها
 file(GLOB LAME_SRC ${CMAKE_CURRENT_SOURCE_DIR}/lame/*.c)
 add_library(mp3bridge SHARED mp3bridge.c ${LAME_SRC})

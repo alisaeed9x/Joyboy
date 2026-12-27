@@ -473,3 +473,4 @@ com/tttt/subtitler/IosKit.kt
 com/tttt/subtitler/TvCrash.kt
 com/tttt/subtitler/TvMiniBar.kt
 com/tttt/subtitler/TvMiniCard.kt
+com/tttt/subtitler/EngTelegram.kt
