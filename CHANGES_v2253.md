@@ -16,3 +16,16 @@
 <details><summary>التفاصيل التقنية</summary>
 IosKit.kt (جديد) · Ui: box/button/switch/chips/slider · Glass: pressable/drawable/primaryFill · GDialog.show · JoyApp
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2253.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Glass.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/IosKit.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Ui.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2252-run696` (للرجوع: Actions ← Rollback)
