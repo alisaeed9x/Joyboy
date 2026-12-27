@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2269
+- `BottomNav.kt` — أضاف: withMusic | عدّل: cellOf, normalOrder, paintTv, withTv
+- `Main.kt` — عدّل: syncNav
+- `NavCustom.kt` — تعديل بره الدوال
+- `TvModeFab.kt` — أضاف: searchOther | عدّل: railLong, railTap
+
 ## v2268
 - `SplashArt.kt` — أضاف: afterFirstFrame, onPreDraw, ready | عدّل: show
 - `TvHome.kt` — عدّل: onCreate

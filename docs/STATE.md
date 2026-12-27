@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2269** — Joyboy v2269 — فيديو وموسيقى منفصلين، وزرار تلفزيون واحد (فوق v2268)
+  - ملفات: BottomNav.kt, Main.kt, NavCustom.kt, TvModeFab.kt
 - **v2268** — Joyboy v2268 — علامة التحميل بتلف من الأول على التلفزيون (فوق v2267)
   - ملفات: SplashArt.kt, TvHome.kt
 - **v2267** — Joyboy v2267 — لوجو جديد وشاشة دخول (فوق v2266)
@@ -18,8 +20,6 @@
   - ملفات: Main.kt, MiniDock.kt, MusicUi.kt, TvMiniBar.kt, TvMiniCard.kt, YtWatch.kt
 - **v2260** — Joyboy v2260 — مشغّل مصغّر للتلفزيون، وشيل زرارين قدام (فوق v2259)
   - ملفات: JoyboyBrowserBar.kt, LibraryUi.kt, Main.kt, MediaSwitch.kt, MtGlassView.kt, MusicUi.kt, PageSettings.kt, TvMiniBar.kt, TvMiniCard.kt, TvModeFab.kt
-- **v2259** — Joyboy v2259 — تبديل المشغّل وجودة يوتيوب من «المزيد» (فوق v2258)
-  - ملفات: BottomNav.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
