@@ -2130,6 +2130,7 @@ class MainActivity : Activity() {
         try { tvModeSeen = PlayTarget.enabled(); TvModeFab.listeners.addIfAbsent(tvModeSync) } catch (_: Throwable) {}
         if (!fromPlayer) { updateYtBadge(); ytBackgroundSync(); try { if (!(curTab == 4 && (ytUi?.currentTab ?: 0) == 1)) YtNotify.mtPeek(this) } catch (_: Throwable) {} }   // (v1107)
         if (!fromPlayer) try { ytUi?.onAppResume() } catch (_: Throwable) {}   // (v1106) صفحة «سجّل دخولك» ما تفضلش ظاهرة بعد ما الدخول يتم
+        if (!fromPlayer && !DeviceUi.isTv(this)) try { TvCrash.attach(this); RemoteClient.checkTvCrash(this) } catch (e: Throwable) { LogStore.err("Main:tvCrash", e) }
         // الرجوع من المشغّل أو من إعدادات الإذن: حدّث العرض (تقدم الترجمة) أو أعد الفحص
         if (!fromPlayer && !Startup.pending) CrashLog.showIfAny(this)
         if (!fromPlayer) ClipOverlay.ensure(this)   // (v735) مراقب الكليبورد بإذن العرض فوق التطبيقات (بيشتغل لوحده أول ما الإذن يتفعّل)

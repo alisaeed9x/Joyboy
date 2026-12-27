@@ -98,7 +98,10 @@ object CastServer {
         val mime = try { ctx.contentResolver.getType(u) } catch (_: Throwable) { null }?.takeIf { it.startsWith("video/") } ?: when (ext) {
             "mkv" -> "video/x-matroska"; "webm" -> "video/webm"; "avi" -> "video/x-msvideo"; "3gp" -> "video/3gpp"; "ts" -> "video/mp2t"; else -> "video/mp4"
         }
-        val tok = ByteArray(10).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        // نفس الملف = نفس الرابط (بمفتاح سري ثابت على الموبايل)، فسجل التلفزيون يقدر يفتحه تاني
+        var secret = Cfg.str("cast_secret", "")
+        if (secret.isEmpty()) { secret = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }; Cfg.put("cast_secret", secret) }
+        val tok = java.security.MessageDigest.getInstance("SHA-256").digest("$secret|$u|$size".toByteArray()).take(10).joinToString("") { "%02x".format(it) }
         val item = Item(u, "video.$ext", mime, size)
         synchronized(items) { items.clear(); items[tok] = item }   // فيديو واحد في المرة
         val app = ctx.applicationContext
@@ -106,7 +109,7 @@ object CastServer {
         sentBytes = 0L
         locks(true)   // (v767)
         CastFg.start(app)   // (v1459) خدمة أمامية على الموبايل عشان العملية ما تتجمّدش في الخلفية
-        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1"
+        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1&sz=$size"
     }
 
     fun clear() { synchronized(items) { items.clear() }; locks(false); appCtx?.let { CastFg.stop(it) } }   // (v767) مفيش فيديو منشور ← نفك القفلين
