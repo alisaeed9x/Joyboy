@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2267
+- `Main.kt` — تعديل بره الدوال
+- `SplashArt.kt` — أضاف: dp | عدّل: show
+
 ## v2266
 - `LibraryBackend.kt` — أضاف: isTv, of | عدّل: cached, clearThumbs, invalidate, load, peekThumb, thumb
 - `LibraryUi.kt` — أضاف: srcTag, tagged | عدّل: bindFolder, bindGridFolder, bindGridVideo, bindVideo, diff, dupGroups, updateSourceBar | حذف: srcBox
