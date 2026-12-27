@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2273
+- `TvMiniCard.kt` — تعديل بره الدوال
+
 ## v2272
 - `BarZoom.kt` — أضاف: bar, black, measure, sample
 - `Player.kt` — أضاف: nextFit | عدّل: applyFit, curFit, cycleFitNow, fitNameOf
