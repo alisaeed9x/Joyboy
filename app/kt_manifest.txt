@@ -474,3 +474,4 @@ com/tttt/subtitler/TvCrash.kt
 com/tttt/subtitler/TvMiniBar.kt
 com/tttt/subtitler/TvMiniCard.kt
 com/tttt/subtitler/EngTelegram.kt
+com/tttt/subtitler/BarZoom.kt

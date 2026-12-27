@@ -2535,7 +2535,7 @@ open class PlayerActivity : Activity(), Host {
         set(v) { field = v; try { ccSync?.invoke() } catch (_: Throwable) {} }
     fun isLandNow() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     /** أفقي: وضع الشاشة الكاملة (الافتراضي تمديد) — رأسي: وضع منفصل (الافتراضي احتواء) */
-    fun curFit(): Int { val m = if (isLandNow()) fsFit else fit; return if (m == 2) 2 else 0 }   // (v1020) احتواء / ملء الشاشة بس (القديم 1 و3 بيتحوّلوا لاحتواء)   // (v707) «100%» محتاج قرص بصباعين — مش بيشتغل بالريموت فعلى التلفزيون متشال
+    fun curFit(): Int { val m = if (isLandNow()) fsFit else fit; return if (m == 1 || m == 2) m else 0 }   // (v1020) احتواء / ملء الشاشة بس (القديم 1 و3 بيتحوّلوا لاحتواء)   // (v707) «100%» محتاج قرص بصباعين — مش بيشتغل بالريموت فعلى التلفزيون متشال
     lateinit var svRef: android.view.SurfaceView
     @Volatile var visNow = 0.0
     var vidW = 0; var vidH = 0
@@ -2742,7 +2742,8 @@ open class PlayerActivity : Activity(), Host {
     }
     // (v469) أسماء أوضاع العرض: الثلاثة الأصلية من PlayerLogic + وضع رابع «100%» (حجم طبيعي 1:1 مع زوم بالقرص) بيتحسب هنا
     private var vidZoomF = 1f
-    fun fitNameOf(m: Int): String = if (m == 2) "ملء الشاشة" else "احتواء"   // (v1020) وضعين بس
+    fun fitNameOf(m: Int): String = when (m) { 1 -> "تكبير"; 2 -> "ملء الشاشة"; else -> "احتواء" }   // احتواء ← تكبير (قص) ← ملء (مط)
+    private fun nextFit(): Int = when (curFit()) { 0 -> if (isLandNow()) 1 else 2; 1 -> 2; else -> 0 }
     fun cycleFitNow() {
         if (remote && !rmFitSkip) {   // (v604) الاحتواء/التكبير: موبايل ولا تلفزيون؟
             rmChoose("📐 شكل الصورة", "📱 على الموبايل بس", "📺 على التلفزيون", { rmFitSkip = true; try { cycleFitNow() } finally { rmFitSkip = false } }, {
@@ -2750,8 +2751,8 @@ open class PlayerActivity : Activity(), Host {
             })
             return
         }
-        if (isLandNow()) { fsFit = if (curFit() == 2) 0 else 2; Cfg.p.edit().putString("fs_fit", fsFit.toString()).apply() }   // (v1020) وضعين بس
-        else { fit = if (curFit() == 2) 0 else 2; Cfg.p.edit().putString("fit", fit.toString()).apply() }
+        if (isLandNow()) { fsFit = nextFit(); Cfg.p.edit().putString("fs_fit", fsFit.toString()).apply() }
+        else { fit = nextFit(); Cfg.p.edit().putString("fit", fit.toString()).apply() }
         fitFsB?.text = "⬛ " + fitNameOf(curFit()); applyFit(svRef, videoBoxRef)
         say("⬛ " + fitNameOf(curFit()))
     }
@@ -7060,8 +7061,8 @@ open class PlayerActivity : Activity(), Host {
         if (noSub) { ccOn = false; ccB.alpha = 0.4f; ctl.cc.alpha = 0.4f }
         val fitB = fb("⬛ " + fitNameOf(curFit())) { v ->
             if (remote) { cycleFitNow(); return@fb }   // (v604) يسأل موبايل/تلفزيون
-            if (isLandNow()) { fsFit = if (curFit() == 2) 0 else 2; Cfg.p.edit().putString("fs_fit", fsFit.toString()).apply() }   // (v1020) وضعين بس
-            else { fit = if (curFit() == 2) 0 else 2; Cfg.p.edit().putString("fit", fit.toString()).apply() }
+            if (isLandNow()) { fsFit = nextFit(); Cfg.p.edit().putString("fs_fit", fsFit.toString()).apply() }
+            else { fit = nextFit(); Cfg.p.edit().putString("fit", fit.toString()).apply() }
             v.text = "⬛ " + fitNameOf(curFit()); applyFit(sv, videoBox)
         }
         fitFsB = fitB
@@ -10183,8 +10184,12 @@ open class PlayerActivity : Activity(), Host {
         val mode = if (pipNow()) 0 else curFit()
         // (v469) وضع 100%: مقاس الفيديو الطبيعي 1:1 × عامل الزوم (القرص) — ممكن يعدّي الحاوية وبيتوسّط (FrameLayout بيقصّ الزيادة)
         val r90 = rotDeg % 180 != 0   // (v604) لفّ 90/270: المقاس المرئي بعد اللف هو اللي بيتظبط على الصندوق
-        val (w, hh) = if (mode == 3) Pair((vidW * vidZoomF).toInt().coerceAtLeast(1), (vidH * vidZoomF).toInt().coerceAtLeast(1))
-                      else { val (fa, fb2) = PlayerLogic.fitSize(box.width, box.height, if (r90) vidH else vidW, if (r90) vidW else vidH, mode); if (r90) Pair(fb2, fa) else Pair(fa, fb2) }
+        // تكبير: نفس النسبة، الصورة الفعلية (من غير الأشرطة المحفورة) تملا الشاشة والزيادة تتقص. أفقي بس
+        val zoom = mode == 1 && isLandNow() && !r90
+        val bar = if (zoom && !remote) BarZoom.bar("$vid:${vidW}x$vidH", sv) { applyFit(sv, box) } else 0f
+        val (w, hh) = if (zoom) { val sc = maxOf(box.width.toFloat() / vidW, box.height / (vidH * (1f - 2f * bar))); Pair(Math.round(vidW * sc), Math.round(vidH * sc)) }
+                      else if (mode == 3) Pair((vidW * vidZoomF).toInt().coerceAtLeast(1), (vidH * vidZoomF).toInt().coerceAtLeast(1))
+                      else { val (fa, fb2) = PlayerLogic.fitSize(box.width, box.height, if (r90) vidH else vidW, if (r90) vidW else vidH, if (mode == 1) 0 else mode); if (r90) Pair(fb2, fa) else Pair(fa, fb2) }
         try { sv.rotation = rotDeg.toFloat() } catch (_: Throwable) {}
         val lp = FrameLayout.LayoutParams(w, hh, Gravity.CENTER)
         sv.layoutParams = lp; sv.requestLayout(); box.requestLayout()

@@ -112,6 +112,7 @@
 | `findSidecar` | Classic-only (يتصنّف في مرحلته) |
 | `finish` | Classic-only (يتصنّف في مرحلته) |
 | `fitNameOf` | 5 · ControlsKit |
+| `nextFit` | 5 · ControlsKit |
 | `flashCardShow` | 8 · JoyKit-study |
 | `flashcardsSheet` | 8 · JoyKit-study |
 | `flashFloat` | 8 · JoyKit-study |
