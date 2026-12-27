@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2270
+- `EngTelegram.kt` — أضاف: add, all, anyPack, attach, available, chosenLang, chunkSec, coreDir, createSession, deviceAbi, ensure, flush, free, group, keysReady, langName, libFile, localModelItems, missing, modelMissing, modelName, nDetect, nFree, nLastErr, nLoad, nRun, needModel, notReady, onClose, packFor, settingsSection, summary, transcribe, translate, unpack, wantedPack
+- `EngineList.kt` — تعديل بره الدوال
+- `ModelReport.kt` — عدّل: dub, translation
+
 ## v2269
 - `BottomNav.kt` — أضاف: withMusic | عدّل: cellOf, normalOrder, paintTv, withTv
 - `Main.kt` — عدّل: syncNav

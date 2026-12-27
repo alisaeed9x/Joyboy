@@ -20,6 +20,7 @@ object ModelReport {
                     id == "sense-libs2" -> use(engId == "sense" || dnz || pnc || dia, "مكتبة تشغيل", "مفيش حاجة محتاجاها في التشغيلة دي")
                     id == "sense-model" -> use(engId == "sense", "هو اللي بيفرّغ", "المحرك المختار غيره")
                     id == "sense-vad" -> use(engId == "sense" || halu, "كشف الصمت", "للتفريغ على الجهاز بس")
+                    id.startsWith("tgasr-") -> use(engId == "tgasr", "تفريغ تليجرام", "المحرك المختار غيره")
                     id.startsWith("arasr-") -> use(engId == "arasr", "تفريغ عربي", "المحرك المختار غيره")
                     id == ToolBox.DNZ_ID -> use(dnz, "تنقية الصوت", if (!ToolBox.dnzOn()) "مقفولة من الإعدادات" else "المحرك ده مش بيستخدمها")
                     id == ToolBox.PNC_ID -> use(pnc, "ترقيم (إنجليزي/صيني بس)", if (!ToolBox.punctOn()) "مقفول من الإعدادات" else "المحرك ده مش بيستخدمه")
@@ -60,7 +61,7 @@ object ModelReport {
                     id == KaraokeTool.KARA_ID -> use(sep, "فصل الكلام عن الموسيقى", "الدبلجة على «خفض بس»")
                     id == "sense-libs2" -> use(dia || sep, "مكتبة تشغيل", "مفيش حاجة محتاجاها")
                     id.startsWith("tool-mlkit-") -> use(DubSet.offline(), "ترجمة من غير نت", "الدبلجة مش في وضع من غير نت")
-                    id.startsWith("sense-") || id.startsWith("arasr-") || id == ToolBox.DNZ_ID || id == ToolBox.PNC_ID -> "➖ بتاع الترجمة، مش الدبلجة"
+                    id.startsWith("sense-") || id.startsWith("arasr-") || id.startsWith("tgasr-") || id == ToolBox.DNZ_ID || id == ToolBox.PNC_ID -> "➖ بتاع الترجمة، مش الدبلجة"
                     else -> other(id)
                 }
             }

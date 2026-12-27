@@ -10,6 +10,7 @@ object EngineList {
         val l = ArrayList<EnginePlug>(7)
         try { l.add(GemPlug) } catch (_: Throwable) {}
         try { l.add(GroqPlug) } catch (_: Throwable) {}
+        try { if (TelegramPlug.available()) l.add(TelegramPlug) } catch (_: Throwable) {}   // تفريغ تليجرام على الجهاز (بعد جيميناي وجروك)
         try { l.add(FrameTextPlug) } catch (_: Throwable) {}   // (v1761) قراءة الهاردسب بـ ML Kit (بديل OCR) — ترجمتها عبر TrRouter
         try { if (SensePlug.available()) l.add(SensePlug) } catch (_: Throwable) {}   // (v1570) سينس فويس: متعدد اللغات، مكتباته بتتنزّل من المركز
         try { if (ArasrPlug.available()) l.add(ArasrPlug) } catch (_: Throwable) {}   // (v2103) تفريغ عربي بلهجات على الجهاز: Drone مصري + Whisper-small لهجات، بيتنزّلوا من المركز
