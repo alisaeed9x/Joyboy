@@ -171,3 +171,32 @@ class KemeMixTts : DubTtsPlugin {
         return a
     }
 }
+
+/** (v2277) Nabra-82M: صوت ست فصحى (Apache-2.0 · oddadmix، نسخة int8 من marwanelamami). نفس تركيبة Kokoro بتاعة KemeTone */
+object NabraModel {
+    const val ID = "dub_tts_nabra"
+
+    fun attach(group: String, sec: String) {
+        val u = "https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main/"
+        ModelDl.register(listOf(
+            ModelDl.Entry(ID, group, "🎙 Nabra (ست فصحى)", 84,
+                "صوت ست فصحى على الجهاز — محتاج مكتبة تشغيل الدبلجة، والتشكيل شغّال", "Apache-2.0", "dub-nabra",
+                listOf(ModelDl.Part(u + "model.int8.onnx", "model.onnx", 80_000_000L), ModelDl.Part(u + "voices.bin", "voices.bin", 522_000L)),
+                45, 0xFF6D4C41.toInt(), "", false, group, sec, "ar", "audio", "tts")
+        ))
+    }
+
+    fun dir(): File? = ModelDl.byId(ID)?.let { ModelDl.ready(it) }
+
+    /** متجه الصوت حسب طول الرموز (صف لكل طول، ٢٥٦ رقم) */
+    fun style(n: Int): FloatArray? {
+        val f = File(dir() ?: return null, "voices.bin")
+        val rows = (f.length() / 1024L).toInt()
+        if (rows <= 0) return null
+        val b = ByteArray(1024)
+        RandomAccessFile(f, "r").use { it.seek((n - 1).coerceIn(0, rows - 1) * 1024L); it.readFully(b) }
+        val out = FloatArray(256)
+        ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(out)
+        return out
+    }
+}
