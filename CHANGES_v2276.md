@@ -8,3 +8,13 @@
 <details><summary>التفاصيل التقنية</summary>
 بصمة dev-tests/ci-test-baseline.txt في dev-tests/ci-baseline.sha256 اتحدّثت بعد ما v2264 شال اختبارات Care. سطر تعليق في app/build.gradle.kts عشان البيلد يطلع APK.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2276.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/build.gradle.kts
+✏️ عدّل:   dev-tests/ci-baseline.sha256
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2275-run719` (للرجوع: Actions ← Rollback)
