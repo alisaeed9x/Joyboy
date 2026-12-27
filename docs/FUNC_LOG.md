@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2268
+- `SplashArt.kt` — أضاف: afterFirstFrame, onPreDraw, ready | عدّل: show
+- `TvHome.kt` — عدّل: onCreate
+
 ## v2267
 - `Main.kt` — تعديل بره الدوال
 - `SplashArt.kt` — أضاف: dp | عدّل: show
