@@ -2227,7 +2227,7 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         val lp = layoutParams as? FrameLayout.LayoutParams ?: return
         val bt = try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }
         val base = if (bt > 0) bt + ui.dp(8) else if (!tvMode) bottomClear else 0   // (v1350) الـPiP بتفضل فوق الشريط الموحّد في الوضعين
-        val b = base + extraBottom
+        val b = base + extraBottom + TvMiniBar.floatPad(act)
         if (lp.bottomMargin != b) { lp.bottomMargin = b; layoutParams = lp }
     }
     /** ارتفاع إضافي تحت الدوك (ريل يوتيوب اللي بين الدوك والشريط) */
@@ -2242,6 +2242,7 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         onVis?.invoke(true)
         dismissInner()
         curItem = item
+        last = java.lang.ref.WeakReference(this)
         vid = item.id; ttl = item.title; pick = k.pick
         titleTv.text = item.title; chanTv.text = item.channel
         val p = k.p; exo = p
@@ -2347,6 +2348,19 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
     }
 
     fun pause() { try { exo?.playWhenReady = false } catch (_: Throwable) {}; paintPlay() }
+
+    // (v2261) واجهة المشغّل المصغّر العام
+    companion object {
+        private var last: java.lang.ref.WeakReference<YtDock>? = null
+        fun current(): YtDock? = last?.get()?.takeIf { it.exo != null && it.isShown }
+    }
+    fun nowTitle(): String = ttl
+    fun posMs(): Long = exo?.currentPosition ?: 0L
+    fun durMs(): Long = (exo?.duration ?: 0L).coerceAtLeast(0L)
+    fun playing(): Boolean = exo?.isPlaying == true
+    fun flip() = toggle()
+    fun seek(ms: Long) { exo?.seekTo(ms) }
+    fun openFull() = expand()
 
     fun dismiss() { dismissInner(); dtHide(); visibility = View.GONE; onVis?.invoke(false) }
 

@@ -809,7 +809,7 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         fun setNavTint(c: Int?) {
             navUi?.tint(c)
-            fabHide = c != null; updateTasksFab()
+            fabHide = c != null; updateTasksFab(); TvMiniBar.hidden = c != null
             try {
                 // (v199) شريط الحالة (فوق) وشريط البوابات وشريط النظام (تحت) بنفس اللون: لون الغلاف وقت المشغّل، وإلا لون الثيم
                 window.statusBarColor = c ?: (if (MtSkin.on()) 0 else th.bg); window.navigationBarColor = c ?: (if (MtSkin.on()) 0 else th.bg)   // (v897) شفافين: الخلفية الزجاجية تبان تحتهم
