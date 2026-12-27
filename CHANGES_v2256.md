@@ -18,3 +18,21 @@
 <details><summary>التفاصيل التقنية</summary>
 TvCrash.kt (جديد) · /crash /crashack · Player: recent.json للملفات كمان + هوية ثابتة cast:name:size · CastServer توكن ثابت
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2256.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CastServer.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CrashLog.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PanicVault.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteClient.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/TvCrash.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+✏️ عدّل:   dev-tests/panic_registry.txt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2255-run699` (للرجوع: Actions ← Rollback)
