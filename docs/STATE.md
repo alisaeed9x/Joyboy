@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2263** — Joyboy v2263 — تصغير: ويدجتس المتصفح وحزم الأيقونات (فوق v2262)
+  - ملفات: IconPackCore.kt, ClintHost.kt, BookmarkManager.kt, HomeTiles.kt, SearchHistoryManager.kt, AboutScreen.kt, SupportClintScreen.kt, ShortcutSurfaces.kt, ShortcutsWidget.kt, DocumentViewer.kt, DocumentViewerDialog.kt, DocumentViewerUiState.kt, UpdateFlowDialogs.kt, BookmarksWidget.kt, BookmarksWidgetConfig.kt, BookmarksWidgetConfigActivity.kt, BookmarksWidgetUpdater.kt, DownloadsWidget.kt, DownloadsWidgetUpdater.kt, QuickActionsWidget.kt, RecentWidget.kt, RecentWidgetUpdater.kt, SearchWidget.kt, SearchWidgetUpdater.kt, WidgetPalette.kt
 - **v2262** — Joyboy v2262 — تصغير حجم التطبيق (فوق v2261)
 - **v2261** — Joyboy v2261 — المشغّل المصغّر بقى لأي حاجة شغالة (فوق v2260)
   - ملفات: Main.kt, MiniDock.kt, MusicUi.kt, TvMiniBar.kt, TvMiniCard.kt, YtWatch.kt
@@ -18,8 +20,6 @@
   - ملفات: CastServer.kt, HistRails.kt, PermAsk.kt, PlayTarget.kt
 - **v2254** — Joyboy v2254 — تحسين إحساس الأزرار (فوق v2253)
   - ملفات: IosKit.kt, Ui.kt
-- **v2253** — Joyboy v2253 — شكل iOS للأزرار والمفاتيح (فوق v2252)
-  - ملفات: Glass.kt, IosKit.kt, JoyApp.kt, Ui.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

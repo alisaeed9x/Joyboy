@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2263
+- `IconPackCore.kt` — تعديل بره الدوال
+
 ## v2261
 - `Main.kt` — عدّل: setNavTint
 - `MiniDock.kt` — عدّل: refresh
