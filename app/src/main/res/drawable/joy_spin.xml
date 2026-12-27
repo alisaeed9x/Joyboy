@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (v2268) لفّة بتشتغل على RenderThread: بتفضل تلف حتى والواجهة مشغولة -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/joy_spin_vec">
+    <target android:name="g" android:animation="@animator/joy_spin_rot"/>
+</animated-vector>

@@ -337,13 +337,19 @@ class TvActivity : Activity() {
         saver.addView(saverCol, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         rootF.addView(saver, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootF)
-        SplashArt.show(this, b, t0Boot)   // (v592) سبلاش Joyboy عشوائي مرة كل تشغيل · (v834) المدة من أول onCreate
         TvFocus.attach(this, th.primary)   // (v490) حلقة تركيز واضحة على كل زرار/كارت في اللانشر
-        showHome()
-        applyWall()   // (v506)
-        refreshTopPrayer()   // (v527)
-        h.post(tick)
-        handleShow(intent)   // (v516) راجع من يوتيوب (قشرة اللانشر) على «تطبيقات» أو «الرئيسية»
+        // (v2268) السبلاش يترسم الأول (وعلامة التحميل تلف) وبعدين الرئيسية تتبني
+        val build = Runnable {
+            if (!isDestroyed && !isFinishing) {
+                showHome()
+                applyWall()   // (v506)
+                refreshTopPrayer()   // (v527)
+                h.post(tick)
+                handleShow(intent)   // (v516) راجع من يوتيوب (قشرة اللانشر) على «تطبيقات» أو «الرئيسية»
+            }
+            SplashArt.ready()
+        }
+        if (SplashArt.show(this, b, t0Boot, true)) SplashArt.afterFirstFrame(rootF, build) else build.run()
         h.postDelayed({ if (!isDestroyed && !isFinishing) { if (!VideoScan.hasPermission(this)) askVideoPermission() else askDefaultHome() } }, 1500L)   // (v485) (v500) الصلاحية الأول
         try { LogStore.add("⏱ Tv.onCreate = " + (android.os.SystemClock.uptimeMillis() - t0Boot) + "ms") } catch (_: Throwable) {}
     }
