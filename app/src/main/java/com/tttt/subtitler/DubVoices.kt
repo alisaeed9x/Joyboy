@@ -13,11 +13,12 @@ object DubVoices {
     const val KAREEM = 9
     const val DII = 10
     const val MIRO = 11
+    const val NABRA = 16
     private const val NJ_ID = "dub_tts_nipponjo"
 
     private val NJ_SPEAKER = mapOf(13 to 0, 15 to 1, 12 to 2, 14 to 3)
     /** الترتيب بيبدّل بين المحركات عشان أول كام شخصية تبقى أصواتها مختلفة بوضوح */
-    private val WOMEN = listOf(8, 0, 10, 12, 2, 14, 4, 6)
+    private val WOMEN = listOf(8, 0, 10, 12, 2, 14, 4, 6, 16)
     private val MEN = listOf(1, 9, 13, 11, 3, 15, 5, 7)
     val ALL: List<Int> = (WOMEN + MEN).sorted()
 
@@ -32,6 +33,7 @@ object DubVoices {
     fun name(vi: Int): String = when {
         vi in 0..7 -> DubArabic.VOICES[vi].let { it.first + " — " + it.second + " (Voca)" }
         vi == 8 -> "ست مصرية (KemeTone)"
+        vi == NABRA -> "Nabra — ست فصحى"
         vi == KAREEM -> "كريم — راجل (Piper)"
         vi == DII -> "Dii — ست (Piper)"
         vi == MIRO -> "Miro — راجل (Piper)"
@@ -41,6 +43,7 @@ object DubVoices {
 
     private fun modelId(vi: Int): String = when {
         vi == 8 -> KemeModel.ID
+        vi == NABRA -> NabraModel.ID
         vi == KAREEM -> "dub_tts_kareem"
         vi == DII -> "dub_tts_dii"
         vi == MIRO -> "dub_tts_miro"
@@ -85,6 +88,7 @@ object DubVoices {
             add(id, label, 63, note, lic, dir, listOf(ModelDl.Part(onnx, "model.onnx", 55_000_000L), ModelDl.Part(json, "model.json", 1000L)))
         val hf = "https://huggingface.co/"
         val kareem = hf + "rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx"
+        NabraModel.attach(group, sec)   // (v2277)
         piper("dub_tts_kareem", "🎙 Piper كريم (راجل)", "صوت راجل فصحى على الجهاز", "Piper voices — راجع ترخيص الصوت", "dub-kareem", kareem, "$kareem.json")
         val dii = hf + "OpenVoiceOS/phoonnx_ar_dii_espeak/resolve/main/dii_ar"
         piper("dub_tts_dii", "🎙 Piper Dii (ست)", "صوت ست فصحى على الجهاز", "CC BY-NC-ND 4.0 — TigreGotico (غير تجاري)", "dub-dii", "$dii.onnx", "$dii.piper.json")
@@ -255,6 +259,7 @@ class DubPoolTts(override val id: String) : DubTtsPlugin {
     private val voca = TinyVocaTts()
     private val keme = KemeToneTts()
     private val nj = NjVoice()
+    private val nabra = NabraVoice()
     private val piper = HashMap<Int, PiperVoice>()
 
     override fun ready(): Boolean = DubVoices.pool(id).isNotEmpty()
@@ -262,7 +267,7 @@ class DubPoolTts(override val id: String) : DubTtsPlugin {
     override fun open(): Boolean = true   // كل صوت بيفتح نفسه أول ما يتطلب
 
     @Synchronized override fun close() {
-        voca.close(); keme.close(); nj.close()
+        voca.close(); keme.close(); nj.close(); nabra.close()
         for (p in piper.values) p.close()
         piper.clear()
     }
@@ -276,6 +281,11 @@ class DubPoolTts(override val id: String) : DubTtsPlugin {
             when {
                 vi in 0..7 -> voca.synth(text, sp.copyOf().also { it.voiceIndex = vi }, speed, out).also { lastError = voca.lastError }
                 vi == 8 -> keme.synth(text, sp, speed, out).also { lastError = keme.lastError }
+                vi == DubVoices.NABRA -> {
+                    val ms = nabra.synth(text, rate, out)
+                    lastError = nabra.error
+                    ms?.let { DubAsset("", out.absolutePath, it, 24000, sp.id, id, "nabra") }
+                }
                 vi == DubVoices.KAREEM || vi == DubVoices.DII || vi == DubVoices.MIRO -> {
                     val p = piper.getOrPut(vi) { PiperVoice(vi) }
                     val r = p.synth(text, rate, out)
