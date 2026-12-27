@@ -660,7 +660,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             glassRail = cap
             val host = FrameLayout(act)   // (v1365 — بطلب علي) الريل ثابت متوسّط من غير سحب أو إزاحة يمين/شمال
-            host.addView(cap, FrameLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), 0) })
+            host.addView(cap, FrameLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 0) })
             ytRail = host
             host.visibility = View.GONE   // (v1365 — بطلب علي) الريل لتاب يوتيوب بس: بيظهر مع refresh() ويختفي مع onHide()
             val railLp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
