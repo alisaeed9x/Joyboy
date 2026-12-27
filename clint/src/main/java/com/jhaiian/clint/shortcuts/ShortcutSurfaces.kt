@@ -8,11 +8,9 @@ import androidx.annotation.StringRes
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import androidx.glance.appwidget.updateAll
 import com.jhaiian.clint.R
 import com.jhaiian.clint.appicon.AppIcon
 import com.jhaiian.clint.browser.MainActivity
-import com.jhaiian.clint.shortcuts.widget.ShortcutsWidget
 import com.jhaiian.clint.util.LocaleHelper
 import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +46,6 @@ object ShortcutSurfaces {
 
     private suspend fun sync(context: Context) = mutex.withLock {
         syncLauncherMenu(context)
-        runCatching { ShortcutsWidget().updateAll(context) }
     }
 
     private fun syncLauncherMenu(context: Context) {

@@ -15,8 +15,6 @@ import com.jhaiian.clint.ui.theme.AppearancePrefs
 import com.jhaiian.clint.ui.theme.SystemDarkState
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.loadMeasurementSystemPreference
-import com.jhaiian.clint.widget.DownloadsWidgetUpdater
-import com.jhaiian.clint.widget.SearchWidgetUpdater
 import java.lang.ref.WeakReference
 
 /** (v1941) تهيئة Clint من داخل Application بتاع Joyboy (بدل ClintApplication). بتتنادى مرة واحدة من JoyApp.onCreate. */
@@ -35,8 +33,6 @@ object ClintHost {
         DataSaverMode.register(app)
         NetworkSwitchMonitor.register(app)
         PrivacyGuard.install(app)
-        SearchWidgetUpdater.install(app)
-        DownloadsWidgetUpdater.install(app)
         ClintDownloadManager.init(app)
         QuiverGuardAutoUpdater.schedule(app)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {

@@ -1,20 +1,11 @@
 package com.jhaiian.clint.ui
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
-import android.os.Handler
-import android.os.Looper
-import com.jhaiian.clint.ui.theme.ClintComposeTheme
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.util.concurrent.Executors
+import android.content.Intent
+import android.net.Uri
+import com.jhaiian.clint.browser.MainActivity
 
 object DocumentViewer {
-
-    private val client = OkHttpClient()
-    private val executor = Executors.newSingleThreadExecutor()
-    private val mainHandler = Handler(Looper.getMainLooper())
 
     const val PRIVACY_POLICY_URL =
         "https://raw.githubusercontent.com/jhaiian/ClintBrowser/main/PRIVACY_POLICY.md"
@@ -27,46 +18,12 @@ object DocumentViewer {
     const val SUPPORTERS_URL =
         "https://raw.githubusercontent.com/jhaiian/ClintBrowser/main/Supporters.md"
 
-    private fun Context.findActivity(): Activity? {
-        var ctx = this
-        while (ctx is ContextWrapper) {
-            if (ctx is Activity) return ctx
-            ctx = ctx.baseContext
-        }
-        return null
-    }
-
+    @Suppress("UNUSED_PARAMETER")
     fun show(context: Context, title: String, url: String) {
-        val host = context.findActivity() as? OverlayHostActivity ?: return
-        val state = DocumentViewerUiState()
-
-        host.overlayContent = {
-            ClintComposeTheme {
-                DocumentViewerDialog(
-                    title = title,
-                    state = state,
-                    onDismiss = { host.overlayContent = null }
-                )
-            }
-        }
-
-        executor.submit {
-            try {
-                val request = Request.Builder().url(url).build()
-                val markdown = client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) throw Exception("HTTP ${response.code}")
-                    response.body.string()
-                }
-                mainHandler.post {
-                    state.markdown = markdown
-                    state.isLoading = false
-                }
-            } catch (_: Exception) {
-                mainHandler.post {
-                    state.isError = true
-                    state.isLoading = false
-                }
-            }
-        }
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                .setClass(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 }
