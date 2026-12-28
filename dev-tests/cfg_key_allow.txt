@@ -9,3 +9,5 @@ tr_dia_last
 tr_method
 tr_sheet_v2
 ytp_notif_off
+# mini_fy: بيتقرا بـ Cfg.flt في TvMiniCard.placeBubble (الفاحص مابيعرفش flt)
+mini_fy

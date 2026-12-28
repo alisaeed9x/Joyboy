@@ -57,6 +57,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -249,9 +250,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onOpenTabGroup = openTabGroup,
                 showTabStrip = !tabStripAtTop,
                 showTabGroupBar = !tabGroupBarAtTop,
-                modifier = Modifier.align(Alignment.BottomStart)
+                modifier = Modifier.align(Alignment.BottomStart).onGloballyPositioned { com.jhaiian.clint.app.JoyHost.addrBarTop = it.positionInWindow().y.toInt() }
             )
-        }
+        } else com.jhaiian.clint.app.JoyHost.addrBarTop = 0
 
         if (chromeVisible && state.addressBarPosition == AddressBarPosition.BOTTOM && (tabStripAtTop || tabGroupBarAtTop)) {
             TopTabBarsAccessory(

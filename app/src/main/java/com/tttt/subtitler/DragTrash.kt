@@ -10,13 +10,13 @@ import android.widget.TextView
 
 /**
  * (v736) سلة ✕ مشتركة للدواير العايمة الثابتة (دايرة التحميل · دايرة اللينك): بتظهر تحت لما تسحب الدايرة،
- * وسيب الدايرة عليها = تتخبّى. (دايرة الموسيقى ليها سلتها في MiniDock.)
+ * وسيب الدايرة عليها = تتخبّى.
  */
-class DragTrash(act: Activity, private val parent: FrameLayout, private val ui: Ui) {
+class DragTrash(act: Activity, private val parent: FrameLayout, private val ui: Ui, red: Boolean = false) {
     private val view = TextView(act).apply {
         text = "✕"; textSize = 24f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
         visibility = View.GONE; elevation = ui.dp(24).toFloat()
-        background = ui.box(if (MtGlass.on()) 0xCC3C3C3C.toInt() else 0xCCE53935.toInt(), 0x88FFFFFF.toInt(), 32, 2)
+        background = ui.box(if (!red && MtGlass.on()) 0xCC3C3C3C.toInt() else 0xCCE53935.toInt(), 0x88FFFFFF.toInt(), 32, 2)
     }
 
     init { parent.addView(view, FrameLayout.LayoutParams(ui.dp(64), ui.dp(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.dp(90) }) }

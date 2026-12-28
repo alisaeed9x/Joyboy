@@ -76,7 +76,7 @@ object TvMiniBar {
     fun drop(a: Activity) { pause(a); cards.remove(a) }
     fun kick() { if (active) { main.removeCallbacks(tick); main.post(tick) } }
     /** المساحة اللي الليستات لازم تسيبها تحت عشان المشغّل ما يغطّيش آخر صف */
-    fun floatPad(a: Activity): Int { val c = cards[a] ?: return 0; return if (c.shown && c.view.height > 0) c.view.height + c.dp(8) else 0 }
+    fun floatPad(a: Activity): Int { val c = cards[a] ?: return 0; return if (c.shown && c.view.visibility == android.view.View.VISIBLE && c.view.height > 0) c.view.height + c.dp(8) else 0 }
 
     private val tick = object : Runnable {
         override fun run() {

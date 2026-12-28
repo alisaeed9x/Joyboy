@@ -138,7 +138,6 @@ class MainActivity : Activity() {
     private var tasksFabUi: TasksFab? = null
     private var uniSearchFn: ((String) -> Unit)? = null   // (v345) بحث شامل
     private var stripUi: StatusStrip? = null   // (v345) شريط الحالة الموحّد
-    private var dockUi: MiniDock? = null   // (v344) المشغّل المصغّر العايم
     /** (v344) «ابحث في المتصفح»: بيفتح المتصفح ببحث جوجل عن النص */
     /** (clint) نقطة فتح المتصفح الواحدة: واجهة Clint Browser جوّه Joyboy (بتحل محل BrowserActivity القديم تدريجيًا). */
     private fun openClintBrowser(url: String? = null) {
@@ -830,7 +829,6 @@ class MainActivity : Activity() {
             music.onNavTint = { c -> setNavTint(c) }
             music.onFullToggle = { open -> fullPlayerOpen = open; syncNav() }   // (v1309)
             music.onYtDownload = { n -> ytDownload(n, true) }
-            music.onArt = { dockUi?.refresh() }
             music.lib.onYtPick = { n -> playYtAudio(n.id, n.title, n.channel, n.thumb) }   // (v344) بحث الموسيقى: اقتراح يوتيوب = صوت
             music.lib.onWebSearch = { q -> webSearch(q) }
             music.lib.onUniSearch = { q -> globalSearch(q) }   // (v469) D4
@@ -902,7 +900,6 @@ class MainActivity : Activity() {
                 curTab = i
                 NavOrigin.mainTab(i)   // (v1006)
                 NetLedger.tab(when (i) { 0 -> "فيديوهات"; 1, 4 -> "يوتيوب"; 5 -> "مركز التحميل"; 7 -> "الإعدادات"; else -> "تبويب $i" })
-                dockUi?.refresh()   // (v344) المشغّل المصغّر بيختفي
                 stripUi?.hidden = (curTab == 5)   // (v345) في صفحة الموسيقى وبيظهر في الباقي
                 // (v1990 — تصميم علي) الانتقال بيبدأ في نفس فريم الدوسة: الصفحة الجديدة alpha 0 + إزاحة 12dp في اتجاه الحركة،
                 // والخارجة alpha 1→0 بس من غير حركة. الشغل التقيل (بناء/تحديث) بيقع بعد كده تحت الحركة، والسكلتون بيغطي انتظار الداتا.
@@ -1059,7 +1056,6 @@ class MainActivity : Activity() {
         warmView = View(this).apply { isClickable = false; isFocusable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         frame.addView(warmView, FrameLayout.LayoutParams(-1, -1))
         refreshWarm()
-        dockUi = MiniDock(this, frame, ui, th, { musicOpenFn?.invoke() }, { curTab == 1 }) { t -> musicUi?.artBitmap(t) }   // (v344)
         
         stripUi = StatusStrip(this, frame, ui, th) { showTabFn(5) }   // (v345)
         tasksFabUi = TasksFab(this, frame, ui) { showTasksDialog() }   // (v420) عايم: بيظهر وقت المهام الشغّالة بس
@@ -2168,7 +2164,7 @@ class MainActivity : Activity() {
         if (!fromPlayer && libStarted) libUi?.let { if (it.hasData) it.render() else scanFn() }
     }
     override fun onDestroy() {
-        if (live === this) live = null; try { ytUi?.destroy() } catch (_: Throwable) {}; try { AppWall.detach(this) } catch (_: Throwable) {}; try { TvModeFab.listeners.remove(tvModeSync) } catch (_: Throwable) {}; try { KeysSync.reload = null } catch (_: Throwable) {}; try { dockUi?.detach() } catch (_: Throwable) {}; try { stripUi?.detach() } catch (_: Throwable) {}; try { tasksFabUi?.detach() } catch (_: Throwable) {}; if (!fromPlayer) TaskCenter.listener = null; try { tasksFabUi?.detach() } catch (_: Throwable) {}; try { musicUi?.destroy() } catch (_: Throwable) {}; super.onDestroy() }
+        if (live === this) live = null; try { ytUi?.destroy() } catch (_: Throwable) {}; try { AppWall.detach(this) } catch (_: Throwable) {}; try { TvModeFab.listeners.remove(tvModeSync) } catch (_: Throwable) {}; try { KeysSync.reload = null } catch (_: Throwable) {}; try { stripUi?.detach() } catch (_: Throwable) {}; try { tasksFabUi?.detach() } catch (_: Throwable) {}; if (!fromPlayer) TaskCenter.listener = null; try { tasksFabUi?.detach() } catch (_: Throwable) {}; try { musicUi?.destroy() } catch (_: Throwable) {}; super.onDestroy() }
     /** (v327) إشعار فيديو جديد: افتح تفاصيله في بوابة يوتيوب (الدالة بتتركّب أول ما بوابة يوتيوب تتبني؛ showTabFn(4) بتبنيها) */
     private fun openYtFromIntent(i: Intent?) {
         val id = i?.getStringExtra("yt_open") ?: return
