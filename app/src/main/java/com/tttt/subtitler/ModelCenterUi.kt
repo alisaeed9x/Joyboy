@@ -719,7 +719,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun tgPacksCard(s: Sec, all: List<ModelDl.Entry>, shown: List<ModelDl.Entry>): View {
         val top = listOf("tgasr-p-ar", "tgasr-p-en-es-it-pt", "tgasr-p-ja")
         val main = shown.filter { it.id in top || eReady(it) || ModelDl.state(it.id).running }.sortedBy { top.indexOf(it.id).let { i -> if (i < 0) 9 else i } }
-        val rest = shown.filter { x -> main.none { it.id == x.id } }.sortedBy { it.name }
+        val rest = shown.filter { x -> main.none { it.id == x.id } }.sortedBy { it.label }
         return groupCard(s.key, s.name, { secSummary(Sec(s.key, s.name, s.tint, s.order, all)) }) { body ->
             addRows(body, main) { s.tint }
             val box = ui.input("🔎 دوّر باسم اللغة", "")
@@ -727,7 +727,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val panel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = if (tgMore) View.VISIBLE else View.GONE }
             fun fill(q: String) {
                 list.removeAllViews()
-                addRows(list, rest.filter { q.isBlank() || it.name.contains(q.trim()) }) { s.tint }
+                addRows(list, rest.filter { q.isBlank() || it.label.contains(q.trim(), ignoreCase = true) }) { s.tint }
             }
             box.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
