@@ -165,6 +165,7 @@ object TelegramPlug : EnginePlug {
 class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host) : SimpleEngine(conf, openSource, store, host, "tgasr") {
     private var h = 0L
     private var hPack = ""
+    private var lastGood = ""
     private val waiting = java.util.concurrent.ConcurrentHashMap<Int, String>()   // مقطع ← لغة حزمتها ناقصة
     override fun unblocked(i: Int): Boolean = waiting[i]?.let { TelegramPlug.packFor(it) != null } ?: false
     override fun chunkSec(): Int = 30
@@ -195,12 +196,26 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         val core = TelegramPlug.coreDir() ?: throw FatalEngineErr("ملفات تليجرام الأساسية مش منزّلة")
         val pcm = AsrClean.pcm(wav) ?: throw java.io.IOException("صيغة الصوت مش مدعومة")
         val vad = unpack(core, "silero_vad.onnx")
+        val t0 = System.currentTimeMillis()
         var l = TelegramPlug.chosenLang()   // «تلقائي» بيتجاهل أي لغة متثبّتة من قبل
         if (l.isEmpty()) {
             l = TaLib.nDetect(lib.path, unpack(core, "tinylid.bin").path, vad.path, pcm).substringBefore("-")
             if (l.isEmpty()) return "" to emptyList()   // مفيش كلام
             log("✈️ اللغة المكتشفة: " + TelegramPlug.langName(l))
         }
+        var segs = recognize(l, pcm, lib, vad)
+        // التعرّف بيغلط أحيانًا على الموسيقى: لو طلع فاضي بلغة غير اللي شغالة، جرّب آخر لغة نجحت
+        val prev = lastGood
+        if (segs.isEmpty() && prev.isNotEmpty() && prev != l && TelegramPlug.packFor(prev) != null) {
+            val again = recognize(prev, pcm, lib, vad)
+            if (again.isNotEmpty()) { segs = again; l = prev; log("✈️ اتجرّبت بلغة " + TelegramPlug.langName(prev) + " تاني") }
+        }
+        if (segs.isNotEmpty()) lastGood = l
+        log("✈️ " + "%.0f".format(durSec) + "ث صوت ← " + (System.currentTimeMillis() - t0) / 1000 + "ث · " + segs.size + " جملة")
+        return l to segs
+    }
+
+    private fun recognize(l: String, pcm: FloatArray, lib: File, vad: File): List<Seg> {
         val pack = TelegramPlug.packFor(l) ?: run { waiting[curChunk] = l; throw NoticeSegErr("هذا المقطع باللغة " + TelegramPlug.langName(l) + " — قم بتحميل اللغة أولًا") }
         if (h == 0L || hPack != pack.name) {
             free()
@@ -209,11 +224,8 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
             h = TaLib.nLoad(lib.path, unpack(dir, pack.name + ".tzf").path, vad.path, threads); hPack = pack.name
             if (h == 0L) throw FatalEngineErr("فشل تحميل محرك تليجرام: " + TaLib.nLastErr())
         }
-        val t0 = System.currentTimeMillis()
         val raw = TaLib.nRun(h, l, pcm) ?: throw java.io.IOException("تفريغ تليجرام فشل: " + TaLib.nLastErr())
-        val segs = group(String(raw, Charsets.UTF_8))
-        log("✈️ " + "%.0f".format(durSec) + "ث صوت ← " + (System.currentTimeMillis() - t0) / 1000 + "ث · " + segs.size + " جملة")
-        return l to segs
+        return group(String(raw, Charsets.UTF_8))
     }
 
     private class Part(val text: String, val start: Double, val end: Double, val cut: Boolean)
