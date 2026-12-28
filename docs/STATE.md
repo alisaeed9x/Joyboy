@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2289** — Joyboy v2289 — شريط ثابت ليوتيوب والمتصفح، وتذكير التحديث، وأغاني المسلسل (فوق v2288)
+  - ملفات: BottomNav.kt, EngGemEngine.kt, EngGemFast.kt, JoyApp.kt, LegacyMigrations.kt, MtGlassView.kt, NavPop.kt, SongHint.kt, Upd.kt, JoyHost.kt
 - **v2288** — Joyboy v2288 — تليجرام: السرعة والياباني (فوق v2287)
   - ملفات: EngTelegram.kt, TrLaneUi.kt
 - **v2287** — Joyboy v2287 — زرار «فيديوهات» في قايمة المتصفح (فوق v2286)
@@ -19,8 +21,6 @@
   - ملفات: CastServer.kt, EngTelegram.kt, Main.kt, MediaOps.kt, ModelCenterUi.kt, MusicService.kt, MusicUi.kt, OrbPlayer.kt, PlayTarget.kt, RemoteClient.kt, TvDirect.kt, TvLink.kt
 - **v2280** — Joyboy v2280 — تليجرام: جمل الياباني، واللغة تلقائي (فوق v2279)
   - ملفات: EngTelegram.kt
-- **v2279** — Joyboy v2279 — المشغّل المصغّر أصغر، وبيتحوّل لدايرة (فوق v2278)
-  - ملفات: DragTrash.kt, FileManager.kt, Main.kt, MiniDock.kt, TvMiniBar.kt, TvMiniCard.kt, JoyHost.kt, MainScreen.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
