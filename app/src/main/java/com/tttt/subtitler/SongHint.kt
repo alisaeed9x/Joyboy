@@ -39,6 +39,12 @@ object SongHint {
     @Volatile private var voteSong = 0
     @Volatile private var voteAll = 0
     @Volatile private var lyrics = ""
+    @Volatile private var videoDur = 0.0
+    /** (v2289) مدة الفيديو: وضع الأغاني لفيديو أغنية كامل بس (مش حلقة فيها تتر) */
+    fun setDur(d: Double) { if (d > 0) videoDur = d }
+
+    /** (v2289 — طلب علي) لكل فيديو عادي: الغنا جوه المسلسل (تتر/أغنية في مشهد) يتسمع ويتترجم زي الكلام */
+    const val SUNG_IS_SPEECH = "\n- SINGING IS SPEECH (overrides earlier rules that say to ignore music): if any part of this audio has sung words (an opening or ending theme, a song inside a scene), write them like normal dialogue, even over loud music, and translate them when translating. Ignore only purely instrumental music. Never invent words you do not hear.\n"
     @Volatile private var lyricsFrom = ""
     @Volatile private var lyricsDone = false
     @Volatile private var nextTry = 0L
@@ -52,7 +58,7 @@ object SongHint {
             if (k == key && t == title) return
             key = k; title = t
             titleSong = TITLE_RE.containsMatchIn(t)
-            voteSong = 0; voteAll = 0
+            voteSong = 0; voteAll = 0; videoDur = 0.0
             lyrics = ""; lyricsFrom = ""; lyricsDone = false; nextTry = 0L; lastErr = ""
         }
     }
@@ -64,7 +70,7 @@ object SongHint {
     fun on(): Boolean = when (mode()) {
         "on" -> true
         "off" -> false
-        else -> titleSong || (voteAll >= 4 && voteSong * 2 >= voteAll)
+        else -> videoDur <= 900.0 && (titleSong || (videoDur >= 30.0 && voteAll >= 4 && voteSong * 4 >= voteAll * 3))   // (v2289) تتر جوه حلقة طويلة مايقلبش الفيديو «أغنية»
     }
 
     /** الموديل رجّع is_song على song من all جملة (الأوضاع الكاملة بس — الخفيف مبيرجّعش الحقل) */

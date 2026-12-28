@@ -661,7 +661,8 @@ class GemFastTr(
     @Volatile private var songLogged = ""
     /** (v1171) 🎵 وضع الأغاني في المحرك البسيط: بلوك آخر البرومبت + كلمات LRCLIB — واللوج بيقول مرة واحدة */
     private fun songBlock(): String {
-        if (!SongHint.on()) return ""
+        SongHint.setDur(durSec)
+        if (!SongHint.on()) return SongHint.SUNG_IS_SPEECH
         val b = SongHint.block(transOnly, durSec, compact = true)
         val st = SongHint.state()
         if (st != songLogged) { songLogged = st; try { host.log("🎵 [محرك ٢] وضع الأغاني — $st · قاعدة «تجاهل الموسيقى» متلغية") } catch (_: Throwable) {} }

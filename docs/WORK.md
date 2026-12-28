@@ -9,7 +9,7 @@
 ## الخطة
 - [x] NavPop.dock + المتصفح (JoyHost) + يوتيوب (YtProUi) + شيل toggle من BottomNav
 - [x] Upd.remindInstall
-- [ ] برومبتات جيميناي: تتر = كلام · تصفير songskip مرة واحدة
+- [x] برومبتات جيميناي: تتر = كلام · تصفير songskip مرة واحدة
 - [ ] CHANGES_v2289 + ship
 
 ## لقيت / قررت
