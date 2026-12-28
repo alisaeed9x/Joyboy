@@ -365,7 +365,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private val appBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(YtSkin.bg) }
     private val searchBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE; setBackgroundColor(YtSkin.bg) }
     private var searchTyping = false
-    private val HOME_CHIPS = listOf("الكل" to "", "الرائج" to "mt:trending", "موسيقى" to "mt:music", "ألعاب" to "mt:gaming", "أخبار" to "mt:news", "رياضة" to "mt:sports", "مباشر" to "mt:live")   // (v1298) شرائح أقسام حقيقية من محرك MeeTube (مع رجوع للبحث لو المحرك مش متاح)
+    private val HOME_CHIPS = listOf("الكل" to "", "شورتس" to "mt:shorts", "الرائج" to "mt:trending", "موسيقى" to "mt:music", "ألعاب" to "mt:gaming", "أخبار" to "mt:news", "رياضة" to "mt:sports", "مباشر" to "mt:live")   // (v1298) شرائح أقسام حقيقية من محرك MeeTube (مع رجوع للبحث لو المحرك مش متاح)
     private val chipViews = ArrayList<TextView>()
     private var chipSel = 0
     private val chipsScroll = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; visibility = View.GONE; setBackgroundColor(YtSkin.bg) }
@@ -655,7 +655,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (!DeviceUi.isTv(act) && !act.packageName.endsWith(".lite")) {
             NavPop.register(4, act) {
                 listOf(
-                    NavPop.Item(R.drawable.jb_yt_home, "الرئيسية", on = { navSel == 0 }) { tapTab(0) },
+                    NavPop.Item(R.drawable.jb_yt_home, "الرئيسية", on = { navSel == 0 && chipSel != 1 }) { tapTab(0) },
+                        NavPop.Item(R.drawable.jb_yt_shorts, "شورتس", on = { navSel == 0 && chipSel == 1 }) { openShorts() },
                     NavPop.Item(R.drawable.jb_br_find, "بحث") { enterSearch(true) },
                     NavPop.Item(R.drawable.jb_yt_subs, "الاشتراكات", on = { navSel == 1 }) { tapTab(1) },
                     NavPop.Item(R.drawable.jb_yt_me, "أنا", on = { navSel == 2 }) { tapTab(2) }
@@ -771,6 +772,16 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             tv.background = GradientDrawable().apply { setColor(if (on) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(8).toFloat() }
         }
     }
+    /** (v2295) باب الشورتس من الشريط التاني */
+    fun openShorts() {
+        if (watch.isOpen) watch.close(false)
+        if (chan.isOpen) chan.close(false)
+        hideKb(); sugBox.visibility = View.GONE; stack.clear(); paintTabs(0); hidePill()
+        searchTyping = false; searchBar.visibility = View.GONE; appBar.visibility = View.VISIBLE
+        chipSel = -1
+        homeChip(1, "mt:shorts")
+    }
+
     private fun homeChip(i: Int, term: String) {
         if (i == chipSel && i != 0) return
         chipSel = i; paintHomeChips()
@@ -779,6 +790,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (term.startsWith("mt:")) {   // (v1298) قسم حقيقي من يوتيوب
             val kind = term.removePrefix("mt:")
             val label = HOME_CHIPS[i].first
+            if (kind == "shorts") {   // (v2295)
+                load("🩳 شورتس", 0, null, null, null, "", false, false) { val x = YtNp.shortsFeed(YtStore.read(YtStore.SUBS)); Pair(x.first, x.second) }
+                return
+            }
             load("🏠 " + label, 0, null, null, null, "", false, false) {
                 val hh = YtStore.read(YtStore.HIST)
                 val r = try { YtMtFeed.section(kind, hh) } catch (_: Throwable) { null }

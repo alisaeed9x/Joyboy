@@ -182,11 +182,11 @@ object YtNp {
             if (f == null) "" else (f.javaClass.getMethod("getUrl").invoke(f) as? String) ?: ""
         } catch (_: Throwable) { "" }
     }
-    fun conv(i: InfoItem): NpItem? = when (i) {
+    fun conv(i: InfoItem, keepShorts: Boolean = false): NpItem? = when (i) {
         is StreamInfoItem -> {
             val id = idOf(i.url)
             // (v351) الشورتس مش بتظهر خالص: رابط /shorts/ أو مدة ≤ 60 ثانية
-            if (id.isEmpty() || (!YtBackends.shortsAsVideos() && (i.url.contains("/shorts/") || i.duration in 1L..60L))) null else {   // (v793) الشورتس تظهر كفيديوهات عادية
+            if (id.isEmpty() || (!keepShorts && !YtBackends.shortsAsVideos() && (i.url.contains("/shorts/") || i.duration in 1L..60L))) null else {   // (v793) الشورتس تظهر كفيديوهات عادية
                 val ts = try { i.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() ?: 0L } catch (_: Throwable) { 0L }
                 NpItem(id, YtTitles.of(id, i.name ?: ""), i.uploaderName ?: "", i.uploaderUrl ?: "", thumb(i), if (try { i.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM } catch (_: Throwable) { false }) -2L else i.duration, i.viewCount,
                     i.textualUploadDate ?: "", 0, if (i.url.contains("/shorts/")) watchUrl(id) else i.url, ts, avatarOf(i), chanVerified = (callAny(i, "isUploaderVerified") as? Boolean) ?: false)   // (v1303) ✔
@@ -311,6 +311,34 @@ object YtNp {
         return ""
     }
 
+    /** (v2295 — طلب علي) قسم الشورتس: شورتس قنوات الاشتراكات متداخلة، وبعدها صفحات بحث يوتيوب */
+    fun shortsFeed(subs: List<NpItem>): Pair<YtRes, (Page) -> YtRes> {
+        init()
+        val picked = subs.filter { it.channelUrl.isNotBlank() }.shuffled().take(12)
+        val lists = arrayOfNulls<List<NpItem>>(picked.size)
+        val threads = picked.mapIndexed { n, c ->
+            Thread {
+                try {
+                    val ci = ChannelInfo.getInfo(YT, c.channelUrl)
+                    val tab = ci.tabs.firstOrNull { it.contentFilters.contains("shorts") } ?: return@Thread
+                    lists[n] = ChannelTabInfo.getInfo(YT, tab).relatedItems.mapNotNull { conv(it, true) }.take(10)
+                        .map { v -> NpItem(v.id, v.title, ci.name ?: c.title, c.channelUrl, v.thumb, v.dur, v.count, v.age, 0, v.url, v.ts, v.avatar) }
+                } catch (e: Throwable) { LogStore.err("YtNp:shortsChan", e) }
+            }.apply { isDaemon = true; start() }
+        }
+        val end = System.currentTimeMillis() + 12000L
+        for (t in threads) t.join((end - System.currentTimeMillis()).coerceAtLeast(1L))
+        val out = ArrayList<NpItem>(); val seen = HashSet<String>()
+        for (row in 0 until 10) for (l in lists) l?.getOrNull(row)?.let { if (seen.add(it.id)) out.add(it) }
+        fun only(r: YtRes): List<NpItem> = r.items.filter { it.kind == 0 && (it.dur in 1L..180L || YtRss.isShort(it.id)) && seen.add(it.id) }
+        val term = "#shorts"
+        val found = searchFirst(term, "videos")
+        out.addAll(only(found))
+        out.forEach { YtRss.markShort(it.id) }
+        val more: (Page) -> YtRes = { p -> val m = searchMore(term, "videos", p); val l = only(m); l.forEach { YtRss.markShort(it.id) }; YtRes(l, m.next) }
+        return Pair(YtRes(out, found.next), more)
+    }
+
     /** لو لينك القناة ناقص/بايظ: بندوّر على القناة بالاسم ونرجّع أول نتيجة */
     fun findChannelUrl(name: String): String? = try {
         searchFirst(name, "channels").items.firstOrNull { it.kind == 1 && it.channelUrl.isNotBlank() }?.channelUrl
@@ -324,7 +352,7 @@ object YtNp {
         val tabs = ArrayList<NpChanTab>()
         for (t in ci.tabs) {
             val f = t.contentFilters.firstOrNull() ?: continue
-            val label = when (f) { "videos" -> "الفيديوهات"; "livestreams" -> "البث المباشر"; "playlists" -> "قوايم التشغيل"; "albums" -> "الألبومات"; "podcasts" -> "بودكاست"; "releases" -> "الإصدارات"; "shorts" -> if (YtBackends.shortsAsVideos()) "الشورتس" else continue; else -> continue }   // الشورتس مخفية (v351) · (v1291) ألبومات/بودكاست/إصدارات
+            val label = when (f) { "videos" -> "فيديوهات عادية"; "livestreams" -> "البث المباشر"; "playlists" -> "قوايم التشغيل"; "albums" -> "الألبومات"; "podcasts" -> "بودكاست"; "releases" -> "الإصدارات"; "shorts" -> "الشورتس"; else -> continue }   // الشورتس مخفية (v351) · (v1291) ألبومات/بودكاست/إصدارات
             if (!byKey.containsKey(f)) { byKey[f] = t; tabs.add(NpChanTab(f, label)) }
         }
         if (tabs.isEmpty()) { val t = ci.tabs.firstOrNull(); if (t != null) { val f = t.contentFilters.firstOrNull() ?: "videos"; byKey[f] = t; tabs.add(NpChanTab(f, "الفيديوهات")) } }
@@ -337,8 +365,9 @@ object YtNp {
             val withTitles = key == "videos" || key == "livestreams"
             var tok = if (withTitles) titles(ucOf(ci.url), key == "livestreams", null) else null   // (v2187) قبل conv
             val ti = ChannelTabInfo.getInfo(YT, h)
-            val first = YtRes(ti.relatedItems.mapNotNull { conv(it) }, if (ti.hasNextPage()) ti.nextPage else null)
-            Pair(first, { p: Page -> tok?.let { tok = titles(ucOf(ci.url), key == "livestreams", it) }; res(ChannelTabInfo.getMoreItems(YT, h, p)) })
+            val shorts = key == "shorts"
+            val first = YtRes(ti.relatedItems.mapNotNull { conv(it, shorts) }.onEach { if (shorts) YtRss.markShort(it.id) }, if (ti.hasNextPage()) ti.nextPage else null)
+            Pair(first, { p: Page -> tok?.let { tok = titles(ucOf(ci.url), key == "livestreams", it) }; if (shorts) { val x = ChannelTabInfo.getMoreItems(YT, h, p); YtRes(x.items.mapNotNull { conv(it, true) }.onEach { YtRss.markShort(it.id) }, if (x.hasNextPage()) x.nextPage else null) } else res(ChannelTabInfo.getMoreItems(YT, h, p)) })
         }
         return NpChanFull(ci.url ?: url, ci.name ?: "", av, bn, subs, desc, ver, tabs, load)
     }
