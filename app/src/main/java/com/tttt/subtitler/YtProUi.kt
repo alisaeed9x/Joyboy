@@ -651,22 +651,16 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (extDock == null) content.addView(ytDock, FrameLayout.LayoutParams(-1, ui.dp(58), Gravity.BOTTOM))   // (v1350) التلفزيون بس هو اللي بيحط الشريط القديم جوه الصفحة
 
         // (v1327) ريل تبويبات يوتيوب (الرئيسية · الاشتراكات · أنا) نزل تحت فوق الشريط الأساسي وبقى كبسولة جلاسي زيه بالظبط، وبيترفع فوق الدوك لما فيديو يتصغّر (بطلب علي). التلفزيون عنده تبويباته فوق واللايت خلاياه تحت زي ما هما
+        // (v2285 — طلب علي) الريل الثابت اتشال: نفس الأربع أزرار بقوا قايمة منبثقة من زرار «يوتيوب» في الشريط السفلي
         if (!DeviceUi.isTv(act) && !act.packageName.endsWith(".lite")) {
-            val railHoist = try { MtFloat.eligible(act) } catch (_: Throwable) { false }   // (v1364) الريل بيطلع بره مصدر الزجاج
-            // (v2251 — طلب علي) نفس الشريط السفلي بالظبط: الرسمة والفقاعة والحركة والسحب
-            railTabs.clear(); railTabs.addAll(listOf(0, -1, 1, 2))   // -1 = خلية مش تاب (بحث)
-            val cap = GlassRail(act, ui, th, listOf("🏠" to "الرئيسية", "🔍" to "بحث", "📺" to "الاشتراكات", "👤" to "أنا")) { i ->
-                val t = railTabs.getOrNull(i) ?: -1; if (t >= 0) tapTab(t) else enterSearch(true)
+            NavPop.register(4, act) {
+                listOf(
+                    NavPop.Item(R.drawable.jb_yt_home, "الرئيسية", on = { navSel == 0 }) { tapTab(0) },
+                    NavPop.Item(R.drawable.jb_br_find, "بحث") { enterSearch(true) },
+                    NavPop.Item(R.drawable.jb_yt_subs, "الاشتراكات", on = { navSel == 1 }) { tapTab(1) },
+                    NavPop.Item(R.drawable.jb_yt_me, "أنا", on = { navSel == 2 }) { tapTab(2) }
+                )
             }
-            glassRail = cap
-            val host = FrameLayout(act)   // (v1365 — بطلب علي) الريل ثابت متوسّط من غير سحب أو إزاحة يمين/شمال
-            host.addView(cap, FrameLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 0) })
-            ytRail = host
-            host.visibility = View.GONE   // (v1365 — بطلب علي) الريل لتاب يوتيوب بس: بيظهر مع refresh() ويختفي مع onHide()
-            val railLp = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            if (!railHoist || !MtFloat.hoistRail(act, host, railLp)) content.addView(host, railLp)
-            ytDock.onVis = { ytDock.post { railInset() } }
-            host.post { railInset() }
         }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         navBar = null; navLine = null   // (v472) الشريط السفلي الخاص بيوتيوب اتشال (التبويبات فوق)

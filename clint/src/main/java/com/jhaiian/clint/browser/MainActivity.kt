@@ -578,6 +578,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         override fun togglePopup() { this@MainActivity.togglePopupShield() }
         override fun popupBlockedCount(): Int = com.jhaiian.clint.quiver.JoyShield.popupBlocked.get()
         override fun newTab() { try { this@MainActivity.openNewTab(isIncognito = isIncognito()) } catch (_: Throwable) {} }
+        override fun openSearch() { try { this@MainActivity.openSearchOverlay(isBottom = this@MainActivity.uiState.addressBarPosition == AddressBarPosition.BOTTOM) } catch (_: Throwable) {} }
         override fun openSettings() {
             try { com.jhaiian.clint.app.JoyHost.openAppSettings?.invoke(this@MainActivity) ?: this@MainActivity.onMenuSettings() }
             catch (_: Throwable) { try { this@MainActivity.onMenuSettings() } catch (_: Throwable) {} }
