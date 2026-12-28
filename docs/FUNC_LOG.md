@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2285
+- `BottomNav.kt` — تعديل بره الدوال
+- `JoyboyBrowserBar.kt` — عدّل: buildBrowser
+- `NavPop.kt` — أضاف: close, ms, open, paint, register, toggle
+- `Settings.kt` — أضاف: loaderPicker, onViewAttachedToWindow, onViewDetachedFromWindow, paint | عدّل: forTab
+- `Spinner.kt` — عدّل: style
+- `YtProUi.kt` — تعديل بره الدوال
+
 ## v2284
 - `ActionsWidget.kt` — تعديل بره الدوال
 - `BottomNav.kt` — عدّل: place
