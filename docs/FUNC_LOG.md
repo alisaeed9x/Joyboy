@@ -1,5 +1,19 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2292
+- `AppearanceUi.kt` — أضاف: accent, accentBody, afterTextChanged, beforeTextChanged, bgBody, build, choice, column, curFont, fill, grid, label, line, onTextChanged, paintTabs, pick, refresh, section, show
+- `BottomNav.kt` — تعديل بره الدوال
+- `FontLib.kt` — أضاف: busy, download, isLatin, sizeText
+- `HistActivity.kt` — أضاف: onCreate, onStop
+- `HistRails.kt` — أضاف: build, gone, open | عدّل: openRecent, rail, renderWatch | حذف: show
+- `Main.kt` — عدّل: openHistRails, styleParts
+- `NetLedger.kt` — أضاف: addDownloadLocked, downloadDeltas | عدّل: tick
+- `Player.kt` — عدّل: rAct, rState
+- `Settings.kt` — عدّل: forTab, loaderPicker
+- `SubStyle.kt` — أضاف: fontById | عدّل: effectiveFont, load
+- `SubtitleView.kt` — عدّل: onDraw
+- `Theme.kt` — تعديل بره الدوال
+
 ## v2290
 - `Upd.kt` — أضاف: installedName, isChecking, readyApk, startQuiet | عدّل: decide, viaBrowser | حذف: offerPrompt
 - `UpdPage.kt` — أضاف: alive, dot, hbox, loadNotes, loadRuns, open, paint, paintHero, run, show, tap, vbox
