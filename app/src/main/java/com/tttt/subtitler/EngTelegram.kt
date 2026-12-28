@@ -90,19 +90,13 @@ object TelegramPlug : EnginePlug {
         TaPack("zh", 37248441L, "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea")
     )
 
-    /** أكواد اللغات بالترتيب (العربي والإنجليزي الأول) */
-    private val CODES: List<String> by lazy { (listOf("ar", "en") + PACKS.flatMap { it.langs }).distinct() }
     fun langName(code: String): String = when (code) {
         "yue" -> "كانتوني"
         else -> java.util.Locale(code).getDisplayLanguage(java.util.Locale("ar")).ifBlank { code }
     }
 
-    override val choices: List<EngineChoice> by lazy {
-        val names = listOf("تلقائي") + CODES.map { langName(it) }
-        listOf(EngineChoice("lang", "لغة الفيديو", "لغة الكلام", "«تلقائي» بيتعرّف على اللغة من الصوت. لازم تكون حزمتها متنزّلة.",
-            0, names, names, names.map { "لغة الفيديو: $it" }))
-    }
-    fun chosenLang(): String = CODES.getOrNull(cfg.int("lang", 0) - 1) ?: ""
+    /** اللغة تلقائي دايمًا (من غير قايمة): كل مقطع بيتعرّف على لغته */
+    fun chosenLang(): String = ""
 
     fun deviceAbi(): String? = try { android.os.Build.SUPPORTED_ABIS?.firstOrNull { it == "arm64-v8a" || it == "armeabi-v7a" } } catch (_: Throwable) { null }
     fun available(): Boolean = deviceAbi() != null
@@ -171,6 +165,7 @@ object TelegramPlug : EnginePlug {
 class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, host: Host) : SimpleEngine(conf, openSource, store, host, "tgasr") {
     private var h = 0L
     private var hPack = ""
+    private var lastGood = ""
     private val waiting = java.util.concurrent.ConcurrentHashMap<Int, String>()   // مقطع ← لغة حزمتها ناقصة
     override fun unblocked(i: Int): Boolean = waiting[i]?.let { TelegramPlug.packFor(it) != null } ?: false
     override fun chunkSec(): Int = 30
@@ -201,12 +196,26 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         val core = TelegramPlug.coreDir() ?: throw FatalEngineErr("ملفات تليجرام الأساسية مش منزّلة")
         val pcm = AsrClean.pcm(wav) ?: throw java.io.IOException("صيغة الصوت مش مدعومة")
         val vad = unpack(core, "silero_vad.onnx")
+        val t0 = System.currentTimeMillis()
         var l = TelegramPlug.chosenLang()   // «تلقائي» بيتجاهل أي لغة متثبّتة من قبل
         if (l.isEmpty()) {
             l = TaLib.nDetect(lib.path, unpack(core, "tinylid.bin").path, vad.path, pcm).substringBefore("-")
             if (l.isEmpty()) return "" to emptyList()   // مفيش كلام
             log("✈️ اللغة المكتشفة: " + TelegramPlug.langName(l))
         }
+        var segs = recognize(l, pcm, lib, vad)
+        // التعرّف بيغلط أحيانًا على الموسيقى: لو طلع فاضي بلغة غير اللي شغالة، جرّب آخر لغة نجحت
+        val prev = lastGood
+        if (segs.isEmpty() && prev.isNotEmpty() && prev != l && TelegramPlug.packFor(prev) != null) {
+            val again = recognize(prev, pcm, lib, vad)
+            if (again.isNotEmpty()) { segs = again; l = prev; log("✈️ اتجرّبت بلغة " + TelegramPlug.langName(prev) + " تاني") }
+        }
+        if (segs.isNotEmpty()) lastGood = l
+        log("✈️ " + "%.0f".format(durSec) + "ث صوت ← " + (System.currentTimeMillis() - t0) / 1000 + "ث · " + segs.size + " جملة")
+        return l to segs
+    }
+
+    private fun recognize(l: String, pcm: FloatArray, lib: File, vad: File): List<Seg> {
         val pack = TelegramPlug.packFor(l) ?: run { waiting[curChunk] = l; throw NoticeSegErr("هذا المقطع باللغة " + TelegramPlug.langName(l) + " — قم بتحميل اللغة أولًا") }
         if (h == 0L || hPack != pack.name) {
             free()
@@ -215,11 +224,33 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
             h = TaLib.nLoad(lib.path, unpack(dir, pack.name + ".tzf").path, vad.path, threads); hPack = pack.name
             if (h == 0L) throw FatalEngineErr("فشل تحميل محرك تليجرام: " + TaLib.nLastErr())
         }
-        val t0 = System.currentTimeMillis()
         val raw = TaLib.nRun(h, l, pcm) ?: throw java.io.IOException("تفريغ تليجرام فشل: " + TaLib.nLastErr())
-        val segs = group(String(raw, Charsets.UTF_8))
-        log("✈️ " + "%.0f".format(durSec) + "ث صوت ← " + (System.currentTimeMillis() - t0) / 1000 + "ث · " + segs.size + " جملة")
-        return l to segs
+        return group(String(raw, Charsets.UTF_8))
+    }
+
+    private class Part(val text: String, val start: Double, val end: Double, val cut: Boolean)
+
+    /** الياباني/الصيني من غير مسافات فالمحرك بيرجّع الدفعة كلها «كلمة» واحدة: نقسمها على الترقيم، والتوقيت بنسبة طول كل جزء (تقريبي) */
+    private fun cjkParts(full: String, ws: Double, we: Double): List<Part> {
+        if (' ' in full || full.none { it in '\u3040'..'\u9FFF' }) return listOf(Part(full, ws, we, false))
+        val clean = full.replace(Regex("([。？！])\\."), "$1")
+        val out = ArrayList<String>()
+        for (m in Regex("[^。？！?!]+[。？！?!」』）]*|[。？！?!」』）]+").findAll(clean)) {
+            var cur = ""
+            for (c in m.value.split(Regex("(?<=、)"))) {
+                if (cur.isNotEmpty() && cur.length + c.length > 30) { out.add(cur); cur = "" }
+                cur += c
+            }
+            if (cur.isNotEmpty()) out.add(cur)
+        }
+        if (out.isEmpty()) return listOf(Part(clean, ws, we, false))
+        val total = out.sumOf { it.length }.toDouble()
+        var done = 0
+        return out.mapIndexed { i, t ->
+            val from = ws + (we - ws) * (done / total)
+            done += t.length
+            Part(t, from, ws + (we - ws) * (done / total), i < out.size - 1)
+        }
     }
 
     /** كلمات بتوقيتها ← جمل ترجمة: نهاية جملة، أو سكتة، أو طول زيادة */
@@ -239,15 +270,17 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
             val a = org.json.JSONArray(line)
             for (i in 0 until a.length()) {
                 val w = a.optJSONObject(i) ?: continue
-                val s = w.optString("text").replace("\n", " ").trim()
-                if (s.isEmpty()) continue
-                val ws = w.optDouble("start", end)
-                val we = w.optDouble("end", ws)
-                if (words > 0 && (ws - end > 0.7 || we - start > 7.0 || words >= 14)) flush()
-                if (words == 0) start = ws
-                else if (!w.optBoolean("join")) text.append(' ')
-                text.append(s); words++; end = we
-                if (s.last() in ".?!؟。？！") flush()
+                val full = w.optString("text").replace("\n", " ").trim()
+                if (full.isEmpty()) continue
+                val fs = w.optDouble("start", end)
+                for (p in cjkParts(full, fs, w.optDouble("end", fs))) {
+                    val s = p.text
+                    if (words > 0 && (p.start - end > 0.7 || p.end - start > 7.0 || words >= 14)) flush()
+                    if (words == 0) start = p.start
+                    else if (!w.optBoolean("join")) text.append(' ')
+                    text.append(s); words++; end = p.end
+                    if (p.cut || s.last() in ".?!؟。？！") flush()
+                }
             }
         }
         flush()

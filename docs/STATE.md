@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2280** — Joyboy v2280 — تليجرام: جمل الياباني، واللغة تلقائي (فوق v2279)
+  - ملفات: EngTelegram.kt
 - **v2279** — Joyboy v2279 — المشغّل المصغّر أصغر، وبيتحوّل لدايرة (فوق v2278)
   - ملفات: DragTrash.kt, FileManager.kt, Main.kt, MiniDock.kt, TvMiniBar.kt, TvMiniCard.kt, JoyHost.kt, MainScreen.kt
 - **v2278** — Joyboy v2278 — سبلاش واحدة، ويوتيوب التلفزيون، والمصغّر ما يطلعش لوحده (فوق v2277)
@@ -17,8 +19,6 @@
   - ملفات: BarZoom.kt, Player.kt
 - **v2271** — Joyboy v2271 — اختيار مترجم تليجرام بيثبت (فوق v2270)
   - ملفات: EngTelegram.kt
-- **v2270** — Joyboy v2270 — محرك تليجرام لتفريغ الكلام (فوق v2269)
-  - ملفات: EngTelegram.kt, EngineList.kt, ModelReport.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
