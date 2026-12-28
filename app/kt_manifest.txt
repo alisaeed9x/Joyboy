@@ -14,6 +14,7 @@ com/tttt/subtitler/BigAssets.kt
 com/tttt/subtitler/Blur.kt
 com/tttt/subtitler/BootReceiver.kt
 com/tttt/subtitler/BottomNav.kt
+com/tttt/subtitler/NavPop.kt
 com/tttt/subtitler/GlassPanel.kt
 com/tttt/subtitler/GlassNavPainter.kt
 com/tttt/subtitler/GlassRail.kt

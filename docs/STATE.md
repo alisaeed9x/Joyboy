@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2285** — Joyboy v2285 — قايمة منبثقة ليوتيوب والمتصفح (فوق v2284)
+  - ملفات: BottomNav.kt, JoyboyBrowserBar.kt, NavPop.kt, Settings.kt, Spinner.kt, YtProUi.kt, JoyHost.kt, MainActivity.kt
 - **v2284** — Joyboy v2284 — لودنج جديد وشرايط أنضف (فوق v2283)
   - ملفات: ActionsWidget.kt, BottomNav.kt, GhCiUi.kt, JoyboyBrowserBar.kt, Settings.kt, Spinner.kt, UpdateSheet.kt, YtProUi.kt, AddressBarComposables.kt, SearchOverlay.kt
 - **v2283** — Joyboy v2283 — التحديث رجع يطلع (فوق v2282)
@@ -17,8 +19,6 @@
   - ملفات: DubVoices.kt, KemeTone.kt, KtG2p.kt, Player.kt, TvMiniBar.kt
 - **v2277** — Joyboy v2277 — البيلد ما يبانش ناجح وهو ناقص (فوق v2276)
 - **v2276** — Joyboy v2276 — التحديثات رجعت تنزل (فوق v2275)
-- **v2275** — Joyboy v2275 — رسالة اللغة الناقصة على الشاشة (فوق v2274)
-  - ملفات: EngTelegram.kt, SimpleEngine.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

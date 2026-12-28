@@ -355,7 +355,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                 addView(lab, LinearLayout.LayoutParams(-2, -2))
                 Glass.pressable(this)
                 if (idx == TVB) setOnLongClickListener { try { TvModeFab.railLong(act); true } catch (_: Throwable) { false } }
-                setOnClickListener { if (idx >= DEFS.size) {   // (v1305) أزرار مخصّصة: قسم إعدادات (s:) أو إعداد مثبّت (p:) بيقلب قيمته
+                setOnClickListener { if (!rail && !tvDev && !lite && (idx == 2 || idx == 4) && cellOf(idx) == cellOf(active) && NavPop.toggle(act, idx, this)) {} else if (idx >= DEFS.size) {   // (v1305) أزرار مخصّصة: قسم إعدادات (s:) أو إعداد مثبّت (p:) بيقلب قيمته
                     val ci = idx - DEFS.size
                     val cts = try { NavCustom.customTabs() } catch (_: Throwable) { emptyList<String>() }
                     if (ci < cts.size) { try { NavCustom.open(act, cts[ci]) } catch (_: Throwable) {} }

@@ -610,6 +610,43 @@ object AdvRows {
 
     fun tabOf(key: String): String = rows.firstOrNull { it.key == key }?.tab ?: "general"
 
+    /** (v2285 — طلب علي) اختيار شكل اللودينج بزراير فيها معاينة متحركة */
+    private fun loaderPicker(ui: Ui): View {
+        val names = listOf("قوس", "حلقتين", "تشغيل", "أعمدة صوت", "بكرة", "نبضة")
+        val box = LinearLayout(ui.ctx).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(ui.text("⏳ شكل لودنج الفيديو", 13f, ui.th.text, true))
+        val tiles = ArrayList<View>()
+        fun paint() {
+            val cur = Cfg.int("loader_style", 4).coerceIn(1, 6)
+            tiles.forEachIndexed { i, t -> t.background = ui.box(if (i + 1 == cur) 0xFF2A2A2A.toInt() else 0xFF000000.toInt(), if (i + 1 == cur) ui.th.primary else ui.th.border, 12, if (i + 1 == cur) 2 else 1) }
+        }
+        var row: LinearLayout? = null
+        names.forEachIndexed { i, name ->
+            if (i % 3 == 0) {
+                val nr = LinearLayout(ui.ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                box.addView(nr, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+                row = nr
+            }
+            val spin = WinSpinnerDrawable(i + 1)
+            val img = android.widget.ImageView(ui.ctx).apply { setImageDrawable(spin) }
+            img.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { spin.start() }
+                override fun onViewDetachedFromWindow(v: View) { spin.stop() }
+            })
+            val tile = LinearLayout(ui.ctx).apply {
+                orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(8))
+                addView(img, LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)))
+                addView(ui.text(name, 11f, -1, true).apply { gravity = android.view.Gravity.CENTER })
+                isClickable = true; isFocusable = true; contentDescription = name
+                setOnClickListener { Cfg.put("loader_style", (i + 1).toString()); paint() }
+            }
+            tiles.add(tile)
+            row?.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
+        }
+        paint()
+        return box
+    }
+
     /** (v1824) onReset: بينده بعد «رجّع القسم لافتراضياته» عشان الشاشة تعيد بناء القسم بالقيم الجديدة */
     fun forTab(ui: Ui, tab: String, onReset: ((String) -> Unit)? = null): List<View> {
         val rs = rows.filter { it.tab == tab && !it.inline && (it.parent.isEmpty() || Cfg.str(it.parent, "") != it.parentHideVal) }   // (v1391) الصفوف الشرطية بتتخبّى لما الأب مقفول · (v1401) inline بتتخطى لأنها اترسمت في قسمها
@@ -617,6 +654,7 @@ object AdvRows {
         val out = ArrayList<View>()
         out.add(ui.text("🧩 إعدادات إضافية", 13f, ui.th.muted, true))
         for (r in rs) {
+            if (r.key == "loader_style") { out.add(loaderPicker(ui)); continue }
             val rowV: View = if (r.kind == "int") ui.slider(r.label, (Cfg.int(r.key, r.d * r.scale) / r.scale), r.lo, r.hi, r.unit) { v -> Cfg.put(r.key, (v * r.scale).toString()) }
             else if (r.kind == "txt") LinearLayout(ui.ctx).apply {   // (v1398) صف نصي — بيتحفظ أول ما يفقد التركيز
                 orientation = LinearLayout.VERTICAL

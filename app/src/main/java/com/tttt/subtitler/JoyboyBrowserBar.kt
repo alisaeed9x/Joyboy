@@ -91,6 +91,17 @@ object JoyboyBrowserBar {
                     .setPositiveButton("خروج") { _, _ -> ops.exit() }.setNegativeButton("لأ", null).show()
             }
         )
+        NavPop.register(2, act) {
+            listOf(
+                NavPop.Item(R.drawable.jb_br_panic, "طوارئ", color = 0xFFFF6B60.toInt()) { ops.panic() },
+                NavPop.Item(R.drawable.jb_br_find, "بحث") { ops.openSearch() },
+                NavPop.Item(R.drawable.jb_br_newtab, "تبويب") { ops.newTab() },
+                NavPop.Item(R.drawable.jb_br_tv, "تلفزيون", on = { PlayTarget.enabled() }) { TvModeFab.toggle(act) },
+                NavPop.Item(R.drawable.jb_br_desktop, "مكتب", keep = true, on = { ops.isDesktop() }) { ops.toggleDesktop() },
+                NavPop.Item(R.drawable.jb_br_popup, "النوافذ", keep = true, on = { ops.popupOn() }) { ops.togglePopup() },
+                NavPop.Item(R.drawable.jb_br_adblock, "الإعلانات", keep = true, on = { ops.adblockOn() }) { ops.toggleAdblock() }
+            )
+        }
         val byId = cells.associateBy { it.id }
         val dir = com.tttt.subtitler.I18n.pageDir
         val cw = ui.dp(42); val ch = ui.dp(40)   // (v2078 — طلب علي) أصغر: أيقونات بس من غير كتابة

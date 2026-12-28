@@ -295,6 +295,8 @@ object JoyHost {
         fun popupBlockedCount(): Int
         /** (v2072) تبويب جديد (عادي أو خفي حسب الوضع الحالي) */
         fun newTab()
+        /** (v2285) خانة البحث/اللينك */
+        fun openSearch()
         /** (v2072) إعدادات المتصفح */
         fun openSettings()
     }

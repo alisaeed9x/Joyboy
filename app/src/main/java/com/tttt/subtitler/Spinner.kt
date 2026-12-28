@@ -23,7 +23,7 @@ import android.widget.TextView
  * (v2284 — بطلب علي) لودينج التطبيق: 6 أشكال من الإعدادات (loader_style)، والأساسي 4 «أعمدة الصوت».
  * 1 قوس بيتمدد · 2 حلقتين عكس بعض · 3 زرار تشغيل بيترسم · 4 أعمدة صوت · 5 بكرة فيلم · 6 نبضة.
  */
-class WinSpinnerDrawable : Drawable() {
+class WinSpinnerDrawable(private val forced: Int = 0) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private var baseAlpha = 255
     private val box = RectF()
@@ -38,7 +38,7 @@ class WinSpinnerDrawable : Drawable() {
     /** «تقليل الحركة»: بنعرض الشكل ساكن */
     private fun still(): Boolean = try { Skins.dur(100L) <= 0L } catch (_: Throwable) { false }
 
-    private fun style(): Int = try { Cfg.int("loader_style", 4).coerceIn(1, 6) } catch (_: Throwable) { 4 }
+    private fun style(): Int = if (forced in 1..6) forced else try { Cfg.int("loader_style", 4).coerceIn(1, 6) } catch (_: Throwable) { 4 }
 
     fun start() {
         if (still()) { invalidateSelf(); return }
