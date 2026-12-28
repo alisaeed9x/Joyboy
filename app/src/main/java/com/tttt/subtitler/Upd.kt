@@ -79,6 +79,16 @@ object Upd {
     @Volatile private var centerRefresh: (() -> Unit)? = null   // (v1572) مركز التحديث المفتوح بيتحدّث حي أول ما الفحص يخلص
     /** (v1572) آخر فحص نجح؟ (واجهة مركز التحديث بتفرّق بين «مفيش تحديث» و«الفحص فشل») */
     fun wasCheckOk(): Boolean = lastOk
+    fun isChecking(): Boolean = checking || lastCheck == 0L
+    fun installedName(c: Context): String = verName(c)
+    /** الملف المنزّل الجاهز للتثبيت، أو null */
+    fun readyApk(c: Context): File? { val ap = app ?: return null; return readyFile(c, ap) }
+    /** (v2290) تنزيل من غير ما يفتح مركز التحميل: صفحة التحديث بتعرض التقدّم عندها */
+    fun startQuiet(a: Activity) {
+        val ap = app ?: return
+        snoozed = false
+        viaBrowser(a, ap, ap.url, "", false)
+    }
 
     // (v1339) حجب بوب أب التحديث قدام تحذير الداتا: بنفتكر إيه اللي كان مفتوح (offer · install · download) ونقفله لما الحماية تشتغل، ونرجّعه بعد «إكمال بالداتا»
     @Volatile private var openKind = ""
@@ -244,7 +254,7 @@ object Upd {
         if (DeviceUi.isTv(a)) { promptedTag = ap.tag; tvAsk(a, ap); return }   // (v1477) التلفزيون بيسأل بنفسه: نعم / لاحقًا، وبيختفي بعد ٧ ثواني
         if (Cfg.str("upd_skip") == ap.tag) return
         promptedTag = ap.tag
-        if (autoOn()) startApp(a) else offerPrompt(a, ap)   // (v1357) إعداد «واي فاي بس» اتحذف مع المسار القديم — التنزيل التلقائي اختيارك من المفتاح الجديد (بطلب علي)
+        if (autoOn()) startApp(a) else UpdPage.show(a, true)   // (v1357) إعداد «واي فاي بس» اتحذف مع المسار القديم — التنزيل التلقائي اختيارك من المفتاح الجديد (بطلب علي)
     }
 
     /** (v1477) سؤال التحديث على التلفزيون: «نعم» ينزّل ويثبّت لوحده، «لاحقًا» أو مرور ٧ ثواني من غير اختيار يقفل النافذة. ما اتجرّبش على جهاز */
@@ -257,26 +267,6 @@ object Upd {
             try { d.setOnDismissListener { if (curDlg === d) { curDlg = null; openKind = "" } } } catch (_: Throwable) {}
             main().postDelayed({ try { if (!a.isFinishing && !a.isDestroyed) d.dismiss() } catch (_: Throwable) {} }, 7000L)
         } catch (e: Throwable) { LogStore.err("Upd:tvAsk", e) }
-    }
-
-    private fun offerPrompt(a: Activity, ap: AppInfo) {
-        val th = Themes.current(); val ui = Ui(a, th)
-        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
-        col.addView(TvUpdate.flowView(a, "v" + verName(a), shortVer(ap.name)))
-        if (ap.size > 0) col.addView(ui.text("حجم التحديث: " + mb(ap.size), 13f, th.muted))
-        // (v1829) تحذير: نسخة قديمة بحزمة تانية على نفس الجهاز = التحديث مش هيوصل للقديمة
-        val stalePkg = OldPkg.stale(a)
-        if (stalePkg != null) {
-            col.addView(ui.text("⚠ في نسخة قديمة («" + stalePkg + "»" + (OldPkg.verOf(a, stalePkg).let { if (it.isNotBlank()) " v" + it else "" }) + ") — دي مش بتتحدّث. امسحها مرة واحدة.", 13f, th.danger).apply { setPadding(0, ui.dp(8), 0, 0) })
-            col.addView(ui.button("🧹 امسح النسخة القديمة") { OldPkg.uninstall(a, stalePkg) })
-        }
-        col.addView(ui.text("إيه اللي اتغيّر:", 15f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
-        col.addView(Notes.render(a, ui, th, ap.notes), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
-        val d = GAlert(a).setTitle("🔔 فيه تحديث جديد").setView(col)
-            .setNegativeButton("مش دلوقتي") { _, _ -> Cfg.put("upd_skip", ap.tag) }
-            .setPositiveButton("تحديث") { _, _ -> startApp(a) }.show()
-        curDlg = d; openKind = "offer"   // (v1339)
-        try { d.setOnDismissListener { if (curDlg === d) { curDlg = null; openKind = "" } } } catch (_: Throwable) {}
     }
 
     /** (v1327) نسخة من الـAPK الجاهز بتتحفظ في التنزيلات العامة (Download/Joyboy) عشان تلاقيها من أي مدير ملفات (بطلب علي) */
@@ -346,7 +336,7 @@ object Upd {
     private fun apkName(ap: AppInfo, v: String): String = "JoyboyUpd-" + verFile(ap) + v + ".apk"
 
     /** بيضيف التحديث في «التنزيلات» بتاعة المتصفح (أو يكمّل المتوقف). لو بيتنزّل أصلًا مابيبدأش تاني — مفيش تنزيلين على بعض */
-    private fun viaBrowser(a: Activity, ap: AppInfo, url: String, v: String) {
+    private fun viaBrowser(a: Activity, ap: AppInfo, url: String, v: String, openList: Boolean = true) {
         val ctx = a.applicationContext
         try {
             val dm = com.jhaiian.clint.downloads.ClintDownloadManager
@@ -355,7 +345,7 @@ object Upd {
                 if (ex.status == com.jhaiian.clint.downloads.DownloadStatus.PAUSED) dm.resume(ctx, ex.id)
             } else dm.enqueue(ctx, url, apkName(ap, v), "Joyboy", pageUrl = ap.page)
         } catch (e: Throwable) { LogStore.err("Upd:viaBrowser", e); try { Notice.show(a, "⚠ مقدرتش أضيف التحديث للتنزيلات", 2600L) } catch (_: Throwable) {}; return }
-        try { a.startActivity(android.content.Intent(a, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Upd:openDl", e) }
+        if (openList) try { a.startActivity(android.content.Intent(a, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) } catch (e: Throwable) { LogStore.err("Upd:openDl", e) }
     }
 
     /** بيتنده من مدير تحميل المتصفح لما أي تنزيل يخلص: لو ده ملف التحديث بننسخه مكان الملف الجاهز ونسأل «تثبيت؟» */
