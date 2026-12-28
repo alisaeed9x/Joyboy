@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2282
+- `LibraryUi.kt` — أضاف: musicDefaults | عدّل: bindFolder, bindGridFolder, bindGridVideo, bindVideo, dist, grid, render, searchHits, selFolders, selectableKeys
+- `MusicUi.kt` — أضاف: isRec | عدّل: autoIdentify, ensureArt, idPending, loadLyrics, prefetchArts, refreshNow, scan
+- `RecKind.kt` — أضاف: icon, isFolder, of
+
 ## v2281
 - `CastServer.kt` — عدّل: publish
 - `EngTelegram.kt` — عدّل: attach
