@@ -29,6 +29,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           MSG: ${{ github.event.workflow_run.head_commit.message }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_NUM: ${{ github.event.workflow_run.run_number }}
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::work اتغيّر بعد البيلد — مش هرفع"; exit 1; }
@@ -36,4 +38,4 @@ jobs:
           [[ "$LINE" =~ ^\[ship\ v([0-9]+)\]\ (.+)$ ]] || { echo "::error::رسالة ship غلط"; exit 1; }
           bash tools/work.sh patch "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
           # push بتوكن الـworkflow ما بيشغّلش workflows تانية، فبنشغّل التطبيق بإيدنا
-          gh workflow run apply-patch.yml --ref main -R "$GITHUB_REPOSITORY"
+          gh workflow run apply-patch.yml --ref main -R "$GITHUB_REPOSITORY" -f build_run="$RUN_ID" -f build_num="$RUN_NUM" -f build_sha="$SHA"
