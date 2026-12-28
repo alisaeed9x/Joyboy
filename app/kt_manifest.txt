@@ -477,3 +477,4 @@ com/tttt/subtitler/EngTelegram.kt
 com/tttt/subtitler/BarZoom.kt
 com/tttt/subtitler/RecKind.kt
 com/tttt/subtitler/UpdPage.kt
+com/tttt/subtitler/HistActivity.kt

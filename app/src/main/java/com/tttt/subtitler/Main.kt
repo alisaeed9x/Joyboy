@@ -2041,8 +2041,7 @@ class MainActivity : Activity() {
             else -> openLink(ref)
         }
     }
-    fun openHistRails(page0: Int = 0) { try { val th = Themes.current(); val histOpen: (String, String, String, String) -> Unit = { _, src, ref, title -> histOpenTarget(src, ref, title) }; val histNav = if (DeviceUi.isTv(this)) null else navPickFn
-        HistRails.show(this, Ui(this, th), th, histOpen, histNav, page0) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
+    fun openHistRails() { try { HistRails.open(this) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
     private fun tvToLauncher(show: String) {
         try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", show)); finish() }
         catch (_: Throwable) { showTabFn(0) }
