@@ -57,8 +57,8 @@ object JoyboyBrowserBar {
         }
     }
 
-    private class Cell(val id: String, val emoji: String, val label: String, val tap: () -> Unit)
-    private class CellV(val c: Cell, val root: FrameLayout, val icon: android.widget.TextView, val label: android.widget.TextView)
+    private class Cell(val id: String, val res: Int, val label: String, val tap: () -> Unit)
+    private class CellV(val c: Cell, val root: FrameLayout, val icon: android.widget.ImageView, val label: android.widget.TextView)
 
     /** (v2072) الترتيب الافتراضي من اليمين. الطوارئ مش هنا: ثابتة لوحدها في أول الشريط */
     private val DEFAULT_ORDER = listOf("forward", "capture", "incog", "newtab", "adblock", "popup", "find", "back", "reload", "desktop", "tv", "settings", "exit")
@@ -74,33 +74,33 @@ object JoyboyBrowserBar {
         val th = Themes.current(); val ui = Ui(act, th)
         fun tryTap(name: String, f: () -> Unit) { try { f() } catch (t: Throwable) { LogStore.err("browserBar:" + name, t) } }
         val cells = listOf(
-            Cell("forward", "▶", "قدّام") { ops.forward() },
-            Cell("capture", "🎞", "التقاط") { ops.openCapture() },
-            Cell("incog", "🕶", "خفي") { ops.toggleIncognito() },
-            Cell("newtab", "➕", "تبويب جديد") { ops.newTab() },
-            Cell("adblock", "🛡", "إعلانات") { ops.toggleAdblock() },
-            Cell("popup", "🚫", "بوب أب") { ops.togglePopup() },
-            Cell("find", "🔍", "بحث بالصفحة") { ops.find() },
-            Cell("back", "◀", "رجوع") { ops.back() },
-            Cell("reload", "🔄", "تحديث") { ops.reload() },
-            Cell("desktop", "🖥", "ديسكتوب") { ops.toggleDesktop() },
-            Cell("tv", "📺", "تلفزيون") { TvModeFab.toggle(act) },
-            Cell("settings", "⚙", "إعدادات") { ops.openSettings() },
-            Cell("exit", "⏻", "خروج") {
+            Cell("forward", R.drawable.jb_br_forward, "قدّام") { ops.forward() },
+            Cell("capture", R.drawable.jb_br_capture, "التقاط") { ops.openCapture() },
+            Cell("incog", R.drawable.jb_br_incog, "خفي") { ops.toggleIncognito() },
+            Cell("newtab", R.drawable.jb_br_newtab, "تبويب جديد") { ops.newTab() },
+            Cell("adblock", R.drawable.jb_br_adblock, "إعلانات") { ops.toggleAdblock() },
+            Cell("popup", R.drawable.jb_br_popup, "بوب أب") { ops.togglePopup() },
+            Cell("find", R.drawable.jb_br_find, "بحث بالصفحة") { ops.find() },
+            Cell("back", R.drawable.jb_br_back, "رجوع") { ops.back() },
+            Cell("reload", R.drawable.jb_br_reload, "تحديث") { ops.reload() },
+            Cell("desktop", R.drawable.jb_br_desktop, "ديسكتوب") { ops.toggleDesktop() },
+            Cell("tv", R.drawable.jb_br_tv, "تلفزيون") { TvModeFab.toggle(act) },
+            Cell("settings", R.drawable.jb_br_settings, "إعدادات") { ops.openSettings() },
+            Cell("exit", R.drawable.jb_br_exit, "خروج") {
                 android.app.AlertDialog.Builder(act).setTitle("الخروج من البرنامج").setMessage("تقفل Joyboy بالكامل؟")
                     .setPositiveButton("خروج") { _, _ -> ops.exit() }.setNegativeButton("لأ", null).show()
             }
         )
         val byId = cells.associateBy { it.id }
         val dir = com.tttt.subtitler.I18n.pageDir
-        val cw = ui.dp(46); val ch = ui.dp(34)   // (v2078 — طلب علي) أصغر: أيقونات بس من غير كتابة
+        val cw = ui.dp(42); val ch = ui.dp(40)   // (v2078 — طلب علي) أصغر: أيقونات بس من غير كتابة
 
         fun makeCell(c: Cell, onClick: () -> Unit): CellV {
-            val ic = ui.text(c.emoji, 17f, th.text, false).apply { gravity = Gravity.CENTER }
+            val ic = android.widget.ImageView(act).apply { setImageResource(c.res); setColorFilter(if (c.id == "panic") 0xFFFF6B60.toInt() else th.text) }
             val lb = ui.text(c.label, 9.5f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 1; visibility = View.GONE }   // الكتابة مخفية (الأيقونة بس)
             val inner = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                addView(ic, LinearLayout.LayoutParams(-2, -2)); addView(lb, LinearLayout.LayoutParams(-2, -2))
+                addView(ic, LinearLayout.LayoutParams(ui.dp(20), ui.dp(20))); addView(lb, LinearLayout.LayoutParams(-2, -2))
             }
             val root = FrameLayout(act).apply {
                 addView(inner, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
@@ -121,9 +121,9 @@ object JoyboyBrowserBar {
             views[id]!!.root.addView(b, FrameLayout.LayoutParams(-2, ui.dp(15), Gravity.TOP or Gravity.END).apply { topMargin = ui.dp(1); rightMargin = ui.dp(4) })
         }
         // (v2072 — طلب علي) الطوارئ زرار لوحده ثابت في أول الشريط (مش جوه السكرول) عشان تدوس عليه بسرعة
-        val panic = makeCell(Cell("panic", "🚨", "طوارئ") { ops.panic() }) { ops.panic() }
+        val panic = makeCell(Cell("panic", R.drawable.jb_br_panic, "طوارئ") { ops.panic() }) { ops.panic() }
         panic.root.background = GradientDrawable().apply { setColor(Glass.alpha(0xFFE53935.toInt(), 0x44)); cornerRadius = ui.dp(12).toFloat() }
-        val reorder = makeCell(Cell("reorder", "⇅", "ترتيب") {}) { showReorder(act, th, ui, cells) { relayoutRef?.invoke() } }
+        val reorder = makeCell(Cell("reorder", R.drawable.jb_br_reorder, "ترتيب") {}) { showReorder(act, th, ui, cells) { relayoutRef?.invoke() } }
 
         // (v2078 — طلب علي) صف واحد: الطوارئ ثابتة في الأول، والباقي سكرول أفقي زي زمان (مفيش «المزيد/أقل»)
         val host = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = dir; setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(2)) }
@@ -138,6 +138,7 @@ object JoyboyBrowserBar {
             all.forEach { (it.root.parent as? ViewGroup)?.removeView(it.root) }
             host.removeAllViews(); strip.removeAllViews()
             host.addView(panic.root, LinearLayout.LayoutParams(cw, ch))
+            host.addView(View(act).apply { setBackgroundColor(th.border) }, LinearLayout.LayoutParams(ui.dp(1), ui.dp(24)).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
             host.addView(hs, LinearLayout.LayoutParams(-2, ch, 1f))
             savedOrder().mapNotNull { views[it] }.forEach { strip.addView(it.root, LinearLayout.LayoutParams(cw, ch)) }
             strip.addView(reorder.root, LinearLayout.LayoutParams(cw, ch))
@@ -149,7 +150,8 @@ object JoyboyBrowserBar {
             val v = views[id] ?: return
             v.icon.alpha = if (on) 1f else 0.4f; v.label.alpha = if (on) 1f else 0.55f
             v.label.setTextColor(if (on) th.primary else th.text)
-            v.root.background = if (on) GradientDrawable().apply { setColor(Glass.alpha(th.primary, 0x33)); cornerRadius = ui.dp(12).toFloat() } else null
+            v.icon.setColorFilter(if (on) th.primary else th.text)
+            v.root.background = if (on) GradientDrawable().apply { setColor(Glass.alpha(th.primary, 0x33)); cornerRadius = ui.dp(10).toFloat() } else null
         }
         fun refresh() {
             val n = try { ops.captureCount() } catch (_: Throwable) { 0 }
@@ -191,7 +193,7 @@ object JoyboyBrowserBar {
             cur.forEachIndexed { i, id ->
                 val c = byId[id] ?: return@forEachIndexed
                 val r = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-                r.addView(android.widget.TextView(act).apply { text = (i + 1).toString() + "  " + c.emoji + "  " + c.label; textSize = 15f }, LinearLayout.LayoutParams(0, -2, 1f))
+                r.addView(android.widget.TextView(act).apply { text = (i + 1).toString() + "  " + c.label; textSize = 15f }, LinearLayout.LayoutParams(0, -2, 1f))
                 fun arrow(t: String, enabled: Boolean, f: () -> Unit) = android.widget.TextView(act).apply {
                     text = t; textSize = 20f; gravity = Gravity.CENTER; alpha = if (enabled) 1f else 0.25f
                     setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))

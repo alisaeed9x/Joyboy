@@ -15,7 +15,7 @@ import android.widget.RemoteViews
 class ActionsWidget : AppWidgetProvider() {
     companion object {
         const val ACT_REFRESH = "com.tttt.joyboy.ACTIONS_REFRESH"
-        private const val RUNS_URL = "https://api.github.com/repos/alisaeed9x/Joyboy/actions/runs?per_page=3"
+        private const val RUNS_URL = "https://api.github.com/repos/alisaeed9x/Joyboy/actions/workflows/build.yml/runs?branch=main&per_page=3"
         private const val CACHE_MAX_AGE = 30L * 60L * 1000L
 
         private class Run(val ver: String, val st: String, val time: String, val url: String)

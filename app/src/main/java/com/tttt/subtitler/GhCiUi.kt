@@ -55,7 +55,7 @@ object GhCiUi {
             Thread {
                 try {
                     if (GhCi.token().isBlank()) { onUi { runsMsg("⚠ النسخة دي مش متظبّطة للاتصال بـGitHub") }; return@Thread }
-                    val rs = GhCi.runs().take(3)
+                    val rs = GhCi.runs().filter { it.branch == "main" && it.name == "Build APK" }.take(3)
                     onUi { if (rs.isEmpty()) runsMsg("مفيش بيلدات") else { runBox.removeAllViews(); rs.forEach { runBox.addView(runLine(it)) } } }
                 } catch (e: Throwable) { LogStore.err("GhCiUi:runs", e); onUi { runsMsg("⚠ " + GhCi.explain(e)) } }
                 finally { onUi { refresh.text = "🔄" } }

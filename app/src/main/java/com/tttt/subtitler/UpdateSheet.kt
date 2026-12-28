@@ -61,7 +61,7 @@ object UpdateSheet {
         col.addView(runBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
         Thread {
             var err = ""
-            val rs = try { GhCi.runs().take(3) } catch (e: Throwable) { LogStore.err("UpdateSheet:runs", e); err = GhCi.explain(e); emptyList<GhCi.Run>() }
+            val rs = try { GhCi.runs().filter { it.branch == "main" && it.name == "Build APK" }.take(3) } catch (e: Throwable) { LogStore.err("UpdateSheet:runs", e); err = GhCi.explain(e); emptyList<GhCi.Run>() }
             a.runOnUiThread {
                 runBox.removeAllViews()
                 if (rs.isEmpty()) runBox.addView(ui.text(if (err.isBlank()) "مفيش بيلدات" else "⚠ " + err, 12f, th.muted))

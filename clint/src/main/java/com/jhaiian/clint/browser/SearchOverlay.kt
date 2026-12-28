@@ -4,6 +4,7 @@ import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -253,9 +254,10 @@ internal fun SearchOverlay(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp)
-                    .clip(fieldShape)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(colors.addressBarColor)
+                    .border(1.dp, colors.primary, RoundedCornerShape(12.dp))
                     .padding(start = if (showEngineButton) 6.dp else 18.dp, end = 4.dp)
             ) {
                 if (showEngineButton) {

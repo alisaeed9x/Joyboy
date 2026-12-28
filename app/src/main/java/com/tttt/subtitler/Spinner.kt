@@ -5,6 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PathMeasure
+import android.graphics.RectF
+import android.os.SystemClock
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.view.animation.LinearInterpolator
@@ -16,20 +20,25 @@ import android.view.View
 import android.widget.TextView
 
 /**
- * (v1901 — بطلب علي) اللودينج الرسمي للتطبيق: حلقة نقط على طريقة ويندوز 8.1.
- * 6 نقط ثابتة على دايرة، بتلف بسرعة منتظمة، والنقطة اللي لسه طالعة أكبر وأوضح والباقي بيتلاشى وراها.
- * مفيش أي شكل تاني: اتشال لودر MeeTube (الـAVD) وإعداد اختيار اللودر خلاص.
+ * (v2284 — بطلب علي) لودينج التطبيق: 6 أشكال من الإعدادات (loader_style)، والأساسي 4 «أعمدة الصوت».
+ * 1 قوس بيتمدد · 2 حلقتين عكس بعض · 3 زرار تشغيل بيترسم · 4 أعمدة صوت · 5 بكرة فيلم · 6 نبضة.
  */
 class WinSpinnerDrawable : Drawable() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private var t = 0f
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private var baseAlpha = 255
+    private val box = RectF()
+    private val tri = Path().apply { moveTo(15f, 10f); lineTo(39f, 24f); lineTo(15f, 38f); close() }
+    private val part = Path()
+    private val measure = PathMeasure(tri, false)
     private val anim = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 1150; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
-        addUpdateListener { t = it.animatedValue as Float; invalidateSelf() }
+        duration = 1000; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
+        addUpdateListener { invalidateSelf() }
     }
 
-    /** «تقليل الحركة»: بنعرض الحلقة ساكنة بدل ما تلف */
+    /** «تقليل الحركة»: بنعرض الشكل ساكن */
     private fun still(): Boolean = try { Skins.dur(100L) <= 0L } catch (_: Throwable) { false }
+
+    private fun style(): Int = try { Cfg.int("loader_style", 4).coerceIn(1, 6) } catch (_: Throwable) { 4 }
 
     fun start() {
         if (still()) { invalidateSelf(); return }
@@ -38,24 +47,72 @@ class WinSpinnerDrawable : Drawable() {
 
     fun stop() { anim.cancel() }
 
+    private fun phase(periodMs: Long, shift: Float = 0f): Float {
+        val x = (if (still()) 0.25f else (SystemClock.uptimeMillis() % periodMs) / periodMs.toFloat()) + shift
+        return x - Math.floor(x.toDouble()).toFloat()
+    }
+
+    private fun alpha(f: Float) { paint.alpha = (baseAlpha * f).toInt().coerceIn(0, 255) }
+
+    private fun arc(c: Canvas, r: Float, from: Float, sweep: Float) {
+        box.set(24f - r, 24f - r, 24f + r, 24f + r); c.drawArc(box, from, sweep, false, paint)
+    }
+
     override fun draw(c: Canvas) {
         if (!still() && !anim.isStarted) anim.start()
         val b = bounds
-        val cx = b.exactCenterX(); val cy = b.exactCenterY()
         val side = minOf(b.width(), b.height()).toFloat()
-        val r = side * 0.32f
-        val base = side * 0.075f
-        for (k in 0 until 6) {
-            var x = t - k / 6f
-            x -= Math.floor(x.toDouble()).toFloat()
-            val ang = Math.toRadians(x * 360.0 - 90.0)
-            val lead = 1f - x                                  // النقطة الطالعة أكبر
-            paint.alpha = (60 + (195 * lead)).toInt().coerceIn(0, 255)
-            c.drawCircle(cx + (r * Math.cos(ang)).toFloat(), cy + (r * Math.sin(ang)).toFloat(), base * (0.55f + 0.45f * lead), paint)
+        if (side <= 0f) return
+        c.save()
+        c.translate(b.exactCenterX() - side / 2f, b.exactCenterY() - side / 2f)
+        c.scale(side / 48f, side / 48f)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 4f; alpha(1f)
+        when (style()) {
+            1 -> {
+                val grow = (1f - Math.cos(phase(1400L) * 2 * Math.PI).toFloat()) / 2f
+                arc(c, 18f, phase(1000L) * 360f - 90f + phase(1400L) * 360f, 30f + 220f * grow)
+            }
+            2 -> {
+                arc(c, 19f, phase(1000L) * 360f, 235f)
+                alpha(0.55f); arc(c, 11f, -phase(1600L) * 360f, 145f)
+            }
+            3 -> {
+                alpha(0.18f); c.drawPath(tri, paint); alpha(1f)
+                val len = measure.length
+                val from = phase(1300L) * len
+                val to = from + len * 0.35f
+                part.reset()
+                measure.getSegment(from, minOf(to, len), part, true)
+                if (to > len) measure.getSegment(0f, to - len, part, true)
+                c.drawPath(part, paint)
+            }
+            5 -> {
+                c.rotate(phase(2000L) * 360f, 24f, 24f)
+                c.drawCircle(24f, 24f, 20f, paint)
+                paint.style = Paint.Style.FILL
+                c.drawCircle(24f, 13f, 5f, paint); c.drawCircle(33.5f, 29.5f, 5f, paint); c.drawCircle(14.5f, 29.5f, 5f, paint)
+            }
+            6 -> {
+                for (k in 0..1) {
+                    val p = phase(1600L, k * 0.5f)
+                    alpha(1f - p); c.drawCircle(24f, 24f, 6f + 14f * p, paint)
+                }
+                alpha(1f); paint.style = Paint.Style.FILL; c.drawCircle(24f, 24f, 4f, paint)
+            }
+            else -> {
+                paint.strokeWidth = 5f
+                val shift = floatArrayOf(0f, 0.78f, 0.56f, 0.33f)
+                for (k in 0 until 4) {
+                    val h = 4f + 10f * (1f - Math.cos(phase(900L, shift[k]) * 2 * Math.PI).toFloat()) / 2f
+                    val x = 10f + k * 9.5f
+                    c.drawLine(x, 24f - h, x, 24f + h, paint)
+                }
+            }
         }
+        c.restore()
     }
 
-    override fun setAlpha(a: Int) { paint.alpha = a }
+    override fun setAlpha(a: Int) { baseAlpha = a }
     override fun setColorFilter(f: ColorFilter?) { paint.colorFilter = f; invalidateSelf() }
     @Suppress("OVERRIDE_DEPRECATION")
     override fun getOpacity() = PixelFormat.TRANSLUCENT

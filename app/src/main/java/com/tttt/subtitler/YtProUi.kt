@@ -404,7 +404,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         for (i in intArrayOf(1, 0, 2)) tabsBox.addView(tabCells[i]!!, LinearLayout.LayoutParams(0, -1, 1f))   // (v674) تلفزيون: الاشتراكات أول زرار (الأساسي) ثم الرئيسية ثم أنت — الأرقام الداخلية زي ما هي
         appBar.setPadding(ui.dp(6), ui.dp(2), ui.dp(4), ui.dp(2))
         // (v475) التبويبات (الرئيسية · الاشتراكات · أنا) بقت في الشريط السفلي بتاع البرنامج — فوق بقى عنوان الصفحة + بحث + إعدادات بس
-        topTitle = TextView(act).apply { text = "يوتيوب"; textSize = 19f; setTextColor(YtSkin.text); typeface = YtSkin.medium; gravity = Gravity.CENTER; setSingleLine() }   // (v1350) عنوان شريط يوتيوب العلوي في النص (بطلب علي)
+        topTitle = TextView(act).apply { text = "يوتيوب"; textSize = 20f; setTextColor(YtSkin.text); typeface = YtSkin.medium; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.START or Gravity.CENTER_VERTICAL; setPaddingRelative(ui.dp(8), 0, ui.dp(8), 0); setSingleLine() }   // (v1350) عنوان شريط يوتيوب العلوي في النص (بطلب علي)
         appBar.addView(topTitle, LinearLayout.LayoutParams(0, ui.dp(46), 1f))
         if (DeviceUi.isTv(act)) {   // (v527) تلفزيون: تابات يوتيوب (الرئيسية · الاشتراكات · أنا) جوه صفحة يوتيوب نفسها (الشريط السفلي مشال على التلفزيون) — بالأسهم + OK
             for (k in 0 until tabsBox.childCount) tabsBox.getChildAt(k).apply { isFocusable = true; isClickable = true }
