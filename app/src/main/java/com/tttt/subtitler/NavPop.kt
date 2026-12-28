@@ -17,7 +17,7 @@ import java.lang.ref.WeakReference
 
 /** (v2285 — طلب علي) قايمة منبثقة من زرار «يوتيوب» أو «المتصفح» في الشريط السفلي، بحركة دخول وخروج. */
 object NavPop {
-    class Item(val res: Int, val label: String, val color: Int = 0, val keep: Boolean = false, val on: () -> Boolean = { false }, val tap: () -> Unit)
+    class Item(val res: Int, val label: String, val color: Int = 0, val keep: Boolean = false, val on: () -> Boolean = { false }, val badge: () -> Int = { 0 }, val tap: () -> Unit)
 
     private class Src(val act: WeakReference<Activity>, val items: () -> List<Item>)
     private val sources = HashMap<Int, Src>()
@@ -74,7 +74,15 @@ object NavPop {
             }
             val cell = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; contentDescription = it.label
-                addView(icon, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)))
+                val n = it.badge()
+                val box = FrameLayout(act)
+                box.addView(icon, FrameLayout.LayoutParams(ui.dp(22), ui.dp(22), Gravity.CENTER))
+                if (n > 0) box.addView(TextView(act).apply {
+                    text = if (n > 99) "99+" else n.toString(); textSize = 8.5f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; includeFontPadding = false
+                    setPadding(ui.dp(3), 0, ui.dp(3), 0); minWidth = ui.dp(14)
+                    background = GradientDrawable().apply { setColor(th.danger); cornerRadius = ui.dp(8).toFloat() }
+                }, FrameLayout.LayoutParams(-2, ui.dp(14), Gravity.TOP or Gravity.END))
+                addView(box, LinearLayout.LayoutParams(ui.dp(40), ui.dp(22)))
                 addView(label, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
                 addView(dash, LinearLayout.LayoutParams(ui.dp(16), ui.dp(3)).apply { topMargin = ui.dp(3) })
                 Glass.pressable(this)
