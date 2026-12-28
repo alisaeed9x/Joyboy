@@ -1,5 +1,19 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2281
+- `CastServer.kt` — عدّل: publish
+- `EngTelegram.kt` — عدّل: attach
+- `Main.kt` — عدّل: handleLinkIntent, playChecked
+- `MediaOps.kt` — أضاف: keep, remoteStep | عدّل: clear, playCur, start
+- `ModelCenterUi.kt` — أضاف: tgPacksCard | عدّل: afterTextChanged, beforeTextChanged, enginesBody, fill, onTextChanged
+- `MusicService.kt` — أضاف: remote, set | عدّل: onEnded, step
+- `MusicUi.kt` — أضاف: playOrTv, tvLyrics, tvqArt | عدّل: buildFull, hideLyrics, onBack, playFolder, playFrom, refreshArts, showFull
+- `OrbPlayer.kt` — عدّل: onDraw, onSizeChanged
+- `PlayTarget.kt` — عدّل: send
+- `RemoteClient.kt` — عدّل: music, player
+- `TvDirect.kt` — عدّل: tryOpen
+- `TvLink.kt` — عدّل: musicCmd, open
+
 ## v2280
 - `EngTelegram.kt` — أضاف: cjkParts, recognize | عدّل: chosenLang, group, transcribe
 

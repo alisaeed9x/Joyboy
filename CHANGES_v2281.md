@@ -18,3 +18,24 @@
 <details><summary>التفاصيل التقنية</summary>
 TvQueue (MediaOps.kt)، TvAudio (MusicService.kt)، MusicUi tvMode/tvLyrics/tvqArt، OrbView.vertical، TvDirect/Main: how=audio مايروحش لمشغّل الفيديو، CastServer: mime للصوت، ModelCenterUi.tgPacksCard.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2281.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CastServer.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngTelegram.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MediaOps.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/ModelCenterUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/OrbPlayer.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayTarget.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteClient.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvDirect.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2280-run723` (للرجوع: Actions ← Rollback)
