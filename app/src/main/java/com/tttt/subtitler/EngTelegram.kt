@@ -90,19 +90,13 @@ object TelegramPlug : EnginePlug {
         TaPack("zh", 37248441L, "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea")
     )
 
-    /** أكواد اللغات بالترتيب (العربي والإنجليزي الأول) */
-    private val CODES: List<String> by lazy { (listOf("ar", "en") + PACKS.flatMap { it.langs }).distinct() }
     fun langName(code: String): String = when (code) {
         "yue" -> "كانتوني"
         else -> java.util.Locale(code).getDisplayLanguage(java.util.Locale("ar")).ifBlank { code }
     }
 
-    override val choices: List<EngineChoice> by lazy {
-        val names = listOf("تلقائي") + CODES.map { langName(it) }
-        listOf(EngineChoice("lang", "لغة الفيديو", "لغة الكلام", "«تلقائي» بيتعرّف على اللغة من الصوت. لازم تكون حزمتها متنزّلة.",
-            0, names, names, names.map { "لغة الفيديو: $it" }))
-    }
-    fun chosenLang(): String = CODES.getOrNull(cfg.int("lang", 0) - 1) ?: ""
+    /** اللغة تلقائي دايمًا (من غير قايمة): كل مقطع بيتعرّف على لغته */
+    fun chosenLang(): String = ""
 
     fun deviceAbi(): String? = try { android.os.Build.SUPPORTED_ABIS?.firstOrNull { it == "arm64-v8a" || it == "armeabi-v7a" } } catch (_: Throwable) { null }
     fun available(): Boolean = deviceAbi() != null
