@@ -18,3 +18,20 @@
 <details><summary>التفاصيل التقنية</summary>
 themes_splash.xml (v31) · Player.startYtPend · TvMiniBar.paint/close
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2278.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/DubVoices.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/KemeTone.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/KtG2p.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvMiniBar.kt
+✏️ عدّل:   app/src/main/res/values-v31/themes_splash.xml
+✏️ عدّل:   dev-tests/panic_registry.txt
+✏️ عدّل:   docs/OPEN.md
+➕ أضاف:  docs/refs/ugly-splash.jpg
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2277-run720` (للرجوع: Actions ← Rollback)

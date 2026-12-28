@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2278
+- `DubVoices.kt` — عدّل: attach, close, modelId, name, synth
+- `KemeTone.kt` — أضاف: dir | عدّل: attach, close, open, style, synth
+- `KtG2p.kt` — عدّل: cons, phones, word
+- `Player.kt` — عدّل: startYtPend
+- `TvMiniBar.kt` — عدّل: close, paint
+
 ## v2275
 - `EngTelegram.kt` — أضاف: unblocked | عدّل: transcribe
 - `SimpleEngine.kt` — أضاف: unblocked | عدّل: doChunk, nextChunk
