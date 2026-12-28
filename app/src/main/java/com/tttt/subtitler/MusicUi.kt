@@ -46,6 +46,9 @@ object MusicScan {
     fun permission(): String = if (Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_AUDIO" else "android.permission.READ_EXTERNAL_STORAGE"
     fun hasPermission(ctx: Context): Boolean = ctx.checkSelfPermission(permission()) == PackageManager.PERMISSION_GRANTED
     fun invalidate() { cache = null; items = null }
+    private val recIds: MutableSet<Long> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Long, Boolean>())
+    /** (v2282) تسجيل أو مكالمة: من غير أي بحث على النت (غلاف/كلمات/تعرّف) */
+    fun isRec(t: Track): Boolean = t.id in recIds
 
     @Suppress("DEPRECATION")
     fun scan(ctx: Context): List<Track> {
@@ -92,6 +95,7 @@ object MusicScan {
             }
         } catch (_: Exception) {}
         byId.clear(); out.forEach { byId[it.id] = it }
+        recIds.clear(); vis.forEach { if (RecKind.of(it) != RecKind.SONG) recIds.add(it.id) }
         cache = out; items = vis
         return out
     }
@@ -837,6 +841,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         if (c != null && c.complete) { bigMsg("ما لقيتش كلام لأغنية دي."); setStatus("جرّب 🔁 إعادة، أو ✍ كلمات يدوي (الصق الكلمات بنفسك)"); return }
         if (!manual && !autoLyr() && !LyricsEngine.isRunning(t, m)) { bigMsg("دوس على المكان ده عشان تجيب الكلمات."); setStatus("🎤 اضغط هنا للكلمات (الكلمات التلقائية مقفولة)"); return }
+        if (!manual && MusicScan.isRec(t)) { bigMsg("ده تسجيل — دوس هنا لو عايز تكتب الكلام اللي فيه."); setStatus(""); return }
         // (v331) الكلمات مابتبدأش قبل ما التعرّف على الأغنية (مغني ← اسم ← ألبوم) يخلص — الاسم اللي من الملف غالبًا غلط
         if (!manual && idPending(t)) { bigMsg("🔎 بتعرّف على الأغنية الأول… وبعدها الكلمات"); setStatus("الكلمات بتستنى الاسم والمغني والألبوم"); return }
         startLyrics(t, m, false, false)
@@ -844,6 +849,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v331) لسه الأغنية متعرفتش (شغّال دلوقتي أو لسه هيبدأ) — ممنوع المحرك يولّد الكلمات والبحث بيستنى */
     private fun idPending(t: Track): Boolean {
         if (autoBusy.contains(t.id)) return true
+        if (MusicScan.isRec(t)) return false
         if (!SongId.autoOn() || SongId.searched(t.id) || SongId.override(t.id) != null || SongId.verified(t.id)) return false
         if (SongId.tagsLookGood(t.title, t.artist)) return false
         return EngineRegistry.current().keys.all().isNotEmpty()
@@ -1299,11 +1305,11 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (t == null) return
         val k = t.uri
         if (artCache.get(k) != null || k in artNone || !artLoading.add(k)) return
-        val online = !autoBusy.contains(t.id)
+        val online = !autoBusy.contains(t.id) && !MusicScan.isRec(t)
         Thread {
             var b = try { fetchArt(t, online) } catch (_: Throwable) { null }
             var gotMeta = false
-            if (b == null || t.artist.isBlank()) {   // (v1855) مفيش غلاف بالاسم القديم: نفس مصدر الكلمات (فنان/ألبوم) + غلاف من Deezer/iTunes
+            if (!MusicScan.isRec(t) && (b == null || t.artist.isBlank())) {   // (v1855) مفيش غلاف بالاسم القديم: نفس مصدر الكلمات (فنان/ألبوم) + غلاف من Deezer/iTunes
                 try {
                     val nm = nameOf(t)
                     val m = TrackMeta.load(act, t, nm.first, nm.second)
@@ -1333,7 +1339,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
                 for (t in allTracks().toList()) {
                     if (act.isDestroyed || act.isFinishing) break
                     if (cm == null || cm.isActiveNetworkMetered || cm.activeNetwork == null) break   // داتا موبايل أو مفيش نت: نوقف ونحاول تاني في التحميل الجاي
-                    if (YtAudio.isRemote(t.uri) || Thumbs.hasTrackArt(act, t.id)) continue
+                    if (YtAudio.isRemote(t.uri) || MusicScan.isRec(t) || Thumbs.hasTrackArt(act, t.id)) continue
                     val b = try { fetchArt(t, true) } catch (_: Throwable) { null }
                     if (b != null) Thumbs.saveTrackArt(act, t.id, b, t.uri)
                     try { Thread.sleep(500L) } catch (_: InterruptedException) { break }
@@ -1442,7 +1448,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             if (t != null) {
                 artNone.remove(t.uri); tintDone = false; scheduleAutoId(t)
                 // (v1855) ميتاداتا الأغنية (فنان/ألبوم/غلاف) بتتجاب في الخلفية أول ما الأغنية تتغيّر — للواجهة والإشعار
-                if (metaNow[t.id] == null) Thread {
+                if (metaNow[t.id] == null && !MusicScan.isRec(t)) Thread {
                     try {
                         val nm2 = nameOf(t)
                         val m = TrackMeta.load(act, t, nm2.first, nm2.second)
@@ -1544,7 +1550,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v251) أغنية جديدة اتشغّلت ولسه ما اتعرفتش: المحرك يسمع مقاطع منها ويغيّر الاسم تلقائي (مرة واحدة بس).
      *  (v294) الاسم المش اسم أغنية (موقع/رقم/من غير مغني) بيتعامل كأنه مش موجود؛ مفيش اتفاق ← أحسن تخمين بثقة 60%+ بدل ما نسيب اسم الموقع. */
     private fun autoIdentify(t: Track) {
-        if (!SongId.autoOn() || SongId.searched(t.id) || autoBusy.contains(t.id)) return
+        if (!SongId.autoOn() || MusicScan.isRec(t) || SongId.searched(t.id) || autoBusy.contains(t.id)) return
         if (SongId.override(t.id) != null || SongId.verified(t.id)) return          // اتسمّت قبل كده أو اليوزر أكّدها: ما نلمسهاش
         if (SongId.tagsLookGood(t.title, t.artist)) return                          // اسم الملف/التاج كويس (عنوان + فنان): مفيش حاجة تتبعت لالمحرك
         FastId.resume(t.id)
