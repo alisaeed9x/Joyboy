@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2280
+- `EngTelegram.kt` — أضاف: cjkParts, recognize | عدّل: chosenLang, group, transcribe
+
 ## v2279
 - `DragTrash.kt` — تعديل بره الدوال
 - `FileManager.kt` — عدّل: onCreate, onDestroy

@@ -16,3 +16,13 @@
 <details><summary>التفاصيل التقنية</summary>
 EngTelegram.kt: cjkParts + recognize + lastGood، وchosenLang فاضي دايمًا. السبب: TinyASR units=Word والياباني من غير ▁ فالدفعة كلمة واحدة.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2280.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngTelegram.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2279-run722` (للرجوع: Actions ← Rollback)
