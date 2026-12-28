@@ -7,6 +7,10 @@ on:
   push:
     paths: ['patches/*.zip']
   workflow_dispatch:
+    inputs:
+      build_run: { description: 'ID ران work الناجح (من auto-ship)', required: false }
+      build_num: { description: 'رقم ران work', required: false }
+      build_sha: { description: 'كوميت work اللي اتبنى', required: false }
 
 permissions:
   contents: write
@@ -76,7 +80,55 @@ jobs:
           git commit -m "v${VER}: apply patch${NAMES}"
           if [ -n "$DRY_RUN" ]; then echo DRY; exit 0; fi
           git push
+      # (طلب علي) لو الـpatch جاي من بيلد work ناجح: ننشر نفس الـAPK ريليز على طول من غير بيلد تاني على main.
+      # لو كود main طلع مختلف عن اللي اتبنى، أو النشر فشل ← البيلد العادي على main.
+      - name: Publish APK from work build
+        id: pub
+        if: inputs.build_run != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.build_run }}
+          NUM: ${{ inputs.build_num }}
+          SHA: ${{ inputs.build_sha }}
+        run: |
+          if ! git diff --quiet "$SHA" HEAD -- . ':!docs' ':!patches' ':!.github' ':!tools' ':!dev-tests' ':!*.md' ':!STATUS.txt'; then
+            echo "::warning::كود main مختلف عن اللي اتبنى على work — هيتعمل بيلد على main"; exit 1
+          fi
+          VER=$(ls CHANGES_v*.md | sed -E 's/CHANGES_v([0-9]+)\.md/\1/' | sort -n | tail -1)
+          NAME="$((VER / 100)).$(printf '%02d' $((VER % 100)))"
+          gh run download "$RUN_ID" -n subtitler-work-universal-debug -D /tmp/apk
+          OUTS=()
+          for APK in /tmp/apk/*.apk; do
+            B=$(basename "$APK")
+            SUF=""
+            case "$B" in
+              *universal*) SUF="universal";;
+              *arm64-v8a*) SUF="arm64-v8a";;
+              *armeabi-v7a*) SUF="armeabi-v7a";;
+            esac
+            OUT="Joyboy-v${NAME}-build${NUM}${SUF:+-$SUF}.apk"
+            cp "$APK" "$OUT"
+            OUTS+=("$OUT")
+          done
+          PREVREL=$(gh release list --limit 30 --json name,tagName --jq '[.[] | select(.tagName | startswith("build-"))][0].name' 2>/dev/null | sed -nE 's/^Joyboy v([0-9]+)\.([0-9]+).*/\1\2/p')
+          : > NOTES.md
+          for v in $(ls CHANGES_v*.md | sed -E 's/CHANGES_v([0-9]+)\.md/\1/' | sort -rn); do
+            if [ -z "$PREVREL" ] || [ "$v" -gt "$PREVREL" ]; then cat "CHANGES_v$v.md" >> NOTES.md; printf '\n\n---\n\n' >> NOTES.md; fi
+          done
+          [ -s NOTES.md ] || cp "CHANGES_v${VER}.md" NOTES.md
+          head -c 100000 NOTES.md | iconv -c -f UTF-8 -t UTF-8 > NOTES_cut.md
+          gh release create "build-${NUM}" "${OUTS[@]}" \
+            --target "$(git rev-parse HEAD)" \
+            --title "Joyboy v${NAME} (build ${NUM}) · main" \
+            --notes-file NOTES_cut.md --latest
+          echo "done=true" >> "$GITHUB_OUTPUT"
+          gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("build-"))][30:][].tagName' \
+            | while read -r t; do gh release delete "$t" --cleanup-tag --yes; done
+
       - name: Start build
+        if: steps.pub.outputs.done != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run build.yml --ref "${{ github.ref_name }}"

@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2290
+- `Upd.kt` — أضاف: installedName, isChecking, readyApk, startQuiet | عدّل: decide, viaBrowser | حذف: offerPrompt
+- `UpdPage.kt` — أضاف: alive, dot, hbox, loadNotes, loadRuns, open, paint, paintHero, run, show, tap, vbox
+- `UpdateSheet.kt` — عدّل: show
+
 ## v2289
 - `BottomNav.kt` — أضاف: syncDock | عدّل: onViewAttachedToWindow, onViewDetachedFromWindow, run, set, snapTo
 - `EngGemEngine.kt` — عدّل: songBlockLogged
