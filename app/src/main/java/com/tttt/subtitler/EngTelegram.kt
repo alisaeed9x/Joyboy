@@ -222,6 +222,31 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         return l to segs
     }
 
+    private class Part(val text: String, val start: Double, val end: Double, val cut: Boolean)
+
+    /** الياباني/الصيني من غير مسافات فالمحرك بيرجّع الدفعة كلها «كلمة» واحدة: نقسمها على الترقيم، والتوقيت بنسبة طول كل جزء (تقريبي) */
+    private fun cjkParts(full: String, ws: Double, we: Double): List<Part> {
+        if (' ' in full || full.none { it in '\u3040'..'\u9FFF' }) return listOf(Part(full, ws, we, false))
+        val clean = full.replace(Regex("([。？！])\\."), "$1")
+        val out = ArrayList<String>()
+        for (m in Regex("[^。？！?!]+[。？！?!」』）]*|[。？！?!」』）]+").findAll(clean)) {
+            var cur = ""
+            for (c in m.value.split(Regex("(?<=、)"))) {
+                if (cur.isNotEmpty() && cur.length + c.length > 30) { out.add(cur); cur = "" }
+                cur += c
+            }
+            if (cur.isNotEmpty()) out.add(cur)
+        }
+        if (out.isEmpty()) return listOf(Part(clean, ws, we, false))
+        val total = out.sumOf { it.length }.toDouble()
+        var done = 0
+        return out.mapIndexed { i, t ->
+            val from = ws + (we - ws) * (done / total)
+            done += t.length
+            Part(t, from, ws + (we - ws) * (done / total), i < out.size - 1)
+        }
+    }
+
     /** كلمات بتوقيتها ← جمل ترجمة: نهاية جملة، أو سكتة، أو طول زيادة */
     private fun group(raw: String): List<Seg> {
         val out = ArrayList<Seg>()
@@ -239,15 +264,17 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
             val a = org.json.JSONArray(line)
             for (i in 0 until a.length()) {
                 val w = a.optJSONObject(i) ?: continue
-                val s = w.optString("text").replace("\n", " ").trim()
-                if (s.isEmpty()) continue
-                val ws = w.optDouble("start", end)
-                val we = w.optDouble("end", ws)
-                if (words > 0 && (ws - end > 0.7 || we - start > 7.0 || words >= 14)) flush()
-                if (words == 0) start = ws
-                else if (!w.optBoolean("join")) text.append(' ')
-                text.append(s); words++; end = we
-                if (s.last() in ".?!؟。？！") flush()
+                val full = w.optString("text").replace("\n", " ").trim()
+                if (full.isEmpty()) continue
+                val fs = w.optDouble("start", end)
+                for (p in cjkParts(full, fs, w.optDouble("end", fs))) {
+                    val s = p.text
+                    if (words > 0 && (p.start - end > 0.7 || p.end - start > 7.0 || words >= 14)) flush()
+                    if (words == 0) start = p.start
+                    else if (!w.optBoolean("join")) text.append(' ')
+                    text.append(s); words++; end = p.end
+                    if (p.cut || s.last() in ".?!؟。？！") flush()
+                }
             }
         }
         flush()
