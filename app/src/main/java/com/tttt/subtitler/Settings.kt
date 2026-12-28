@@ -618,7 +618,7 @@ object AdvRows {
         val tiles = ArrayList<View>()
         fun paint() {
             val cur = Cfg.int("loader_style", 4).coerceIn(1, 6)
-            tiles.forEachIndexed { i, t -> t.background = ui.box(if (i + 1 == cur) Glass.alpha(ui.th.primary, 0x33) else 0xFF000000.toInt(), if (i + 1 == cur) ui.th.primary else ui.th.border, 12, if (i + 1 == cur) 2 else 1) }
+            tiles.forEachIndexed { i, t -> t.background = ui.box(if (i + 1 == cur) 0xFF2A2A2A.toInt() else 0xFF000000.toInt(), if (i + 1 == cur) ui.th.primary else ui.th.border, 12, if (i + 1 == cur) 2 else 1) }
         }
         var row: LinearLayout? = null
         names.forEachIndexed { i, name ->
