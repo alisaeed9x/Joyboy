@@ -1,0 +1,39 @@
+name: Auto Ship
+# (v2284 — طلب علي) بيلد work اللي رسالته [ship vNNNN] لو نجح، الـpatch بيترفع على main لوحده.
+on:
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+    branches: [work]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: auto-ship
+  cancel-in-progress: false
+
+jobs:
+  ship:
+    if: github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_commit.message, '[ship v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: work
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Ship
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          MSG: ${{ github.event.workflow_run.head_commit.message }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::work اتغيّر بعد البيلد — مش هرفع"; exit 1; }
+          LINE=$(printf '%s\n' "$MSG" | head -1)
+          [[ "$LINE" =~ ^\[ship\ v([0-9]+)\]\ (.+)$ ]] || { echo "::error::رسالة ship غلط"; exit 1; }
+          bash tools/work.sh patch "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+          # push بتوكن الـworkflow ما بيشغّلش workflows تانية، فبنشغّل التطبيق بإيدنا
+          gh workflow run apply-patch.yml --ref main -R "$GITHUB_REPOSITORY"
