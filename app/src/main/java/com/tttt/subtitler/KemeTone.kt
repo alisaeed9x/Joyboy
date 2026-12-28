@@ -171,3 +171,85 @@ class KemeMixTts : DubTtsPlugin {
         return a
     }
 }
+
+/** (v2277) Nabra-82M: صوت ست فصحى (Apache-2.0 · oddadmix، نسخة int8 من marwanelamami). نفس تركيبة Kokoro بتاعة KemeTone */
+object NabraModel {
+    const val ID = "dub_tts_nabra"
+
+    fun attach(group: String, sec: String) {
+        val u = "https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main/"
+        ModelDl.register(listOf(
+            ModelDl.Entry(ID, group, "🎙 Nabra (ست فصحى)", 84,
+                "صوت ست فصحى على الجهاز — محتاج مكتبة تشغيل الدبلجة، والتشكيل شغّال", "Apache-2.0", "dub-nabra",
+                listOf(ModelDl.Part(u + "model.int8.onnx", "model.onnx", 80_000_000L), ModelDl.Part(u + "voices.bin", "voices.bin", 522_000L)),
+                45, 0xFF6D4C41.toInt(), "", false, group, sec, "ar", "audio", "tts")
+        ))
+    }
+
+    fun dir(): File? = ModelDl.byId(ID)?.let { ModelDl.ready(it) }
+
+    /** متجه الصوت حسب طول الرموز (صف لكل طول، ٢٥٦ رقم) */
+    fun style(n: Int): FloatArray? {
+        val f = File(dir() ?: return null, "voices.bin")
+        val rows = (f.length() / 1024L).toInt()
+        if (rows <= 0) return null
+        val b = ByteArray(1024)
+        RandomAccessFile(f, "r").use { it.seek((n - 1).coerceIn(0, rows - 1) * 1024L); it.readFully(b) }
+        val out = FloatArray(256)
+        ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(out)
+        return out
+    }
+}
+
+class NabraVoice {
+    private var h = 0L
+    var error = ""
+        private set
+
+    private fun open(): Boolean {
+        if (h != 0L) return true
+        val libs = DubModels.libsDir() ?: run { error = "مكتبة تشغيل الدبلجة مش متنزّلة"; return false }
+        val model = NabraModel.dir()?.let { File(it, "model.onnx") } ?: run { error = "موديل Nabra مش متنزّل"; return false }
+        if (!TvLib.ensure()) { error = "جسر الصوت (svbridge) مش اتحمّل على الجهاز"; return false }
+        h = try { TvLib.nLoad(libs.absolutePath, model.absolutePath, 4) } catch (e: Throwable) { LogStore.err("Nabra:load", e); 0L }
+        if (h == 0L) error = try { TvLib.nLastErr() } catch (_: Throwable) { "" }.ifBlank { "تحميل الموديل فشل" }
+        return h != 0L
+    }
+
+    @Synchronized fun close() {
+        val x = h; h = 0L
+        if (x != 0L) try { TvLib.nFree(x) } catch (_: Throwable) {}
+    }
+
+    /** بيرجّع مدة الصوت بالملّي ثانية، أو null والسبب في error */
+    @Synchronized fun synth(text: String, speed: Float, out: File): Long? {
+        error = ""
+        // قطع على حدود الكلمات عشان حد الموديل (٥١٠ رمز)
+        val pieces = ArrayList<String>()
+        val sb = StringBuilder()
+        for (w in DubArabic.expandNumbers(text).trim().split(Regex("\\s+"))) {
+            if (sb.isNotEmpty() && sb.length + w.length > 220) { pieces.add(sb.toString()); sb.setLength(0) }
+            if (sb.isNotEmpty()) sb.append(' ')
+            sb.append(w)
+        }
+        if (sb.isNotEmpty()) pieces.add(sb.toString())
+        val ids = pieces.map { KtG2p.ids(KtG2p.phones(it, msa = true)) }.filter { it.isNotEmpty() }
+        if (ids.isEmpty()) { error = "مفيش حاجة تتنطق في الجملة"; return null }
+        if (!open()) return null
+        val got = ArrayList<FloatArray>()
+        for (x in ids) {
+            val n = minOf(x.size, 508)
+            val tok = LongArray(n + 2)
+            for (i in 0 until n) tok[i + 1] = x[i].toLong()
+            val sty = NabraModel.style(n) ?: run { error = "ملف الصوت (voices) ناقص"; return null }
+            val pcm = TvLib.nKt(h, tok, sty, speed.coerceIn(0.6f, 1.6f))
+            if (pcm == null || pcm.isEmpty()) { error = try { TvLib.nLastErr() } catch (_: Throwable) { "" }.ifBlank { "التوليد رجّع صوت فاضي" }; return null }
+            got.add(pcm)
+        }
+        val all = FloatArray(got.sumOf { it.size })
+        var at = 0
+        for (p in got) { p.copyInto(all, at); at += p.size }
+        if (!DubWav.write(out, all, 24000)) { error = "كتابة ملف الصوت فشلت"; return null }
+        return all.size * 1000L / 24000
+    }
+}

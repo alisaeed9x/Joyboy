@@ -3,7 +3,7 @@ package com.tttt.subtitler
 /** (v2219) عربي مشكول ← رموز KemeTone بالنطق القاهري (ج=ɡ · ق=ʔ · ث=ت · ذ=د · ظ=ز + قوايم الاستثناء). من غير أي استيراد أندرويد.
  *  قوايم الاستثناء من KemeTone (Apache-2.0). */
 object KtG2p {
-    private val IDS = mapOf(' ' to 16, '.' to 4, ',' to 3, '!' to 5, '?' to 6, ':' to 2, ';' to 1, 'ʕ' to 7, 'ħ' to 8, 'a' to 43, 'b' to 44, 'd' to 46, 'f' to 48, 'h' to 50, 'i' to 51, 'j' to 52, 'k' to 53, 'l' to 54, 'm' to 55, 'n' to 56, 'q' to 59, 'r' to 60, 's' to 61, 't' to 62, 'u' to 63, 'w' to 65, 'x' to 66, 'z' to 68, 'ʔ' to 148, 'ʃ' to 131, 'ʒ' to 147, 'ɡ' to 92, 'ɣ' to 139, 'χ' to 142, 'ˈ' to 156, 'ː' to 158)
+    private val IDS = mapOf(' ' to 16, '.' to 4, ',' to 3, '!' to 5, '?' to 6, ':' to 2, ';' to 1, 'ʕ' to 7, 'ħ' to 8, 'a' to 43, 'b' to 44, 'd' to 46, 'f' to 48, 'h' to 50, 'i' to 51, 'j' to 52, 'k' to 53, 'l' to 54, 'm' to 55, 'n' to 56, 'q' to 59, 'r' to 60, 's' to 61, 't' to 62, 'u' to 63, 'w' to 65, 'x' to 66, 'z' to 68, 'ʔ' to 148, 'ʃ' to 131, 'ʒ' to 147, 'ɡ' to 92, 'ɣ' to 139, 'χ' to 142, 'ˈ' to 156, 'ː' to 158, 'θ' to 119, 'ð' to 81)
     private val QAF = setOf("اقتصاد", "اقتصادي", "اقتصاديه", "الاقتصاد", "الانشقاق", "التقوي", "الثقافه", "العلق", "الفرقان", "الفقه", "الفقهاء", "الفلق", "القارعه", "القانون", "القبله", "القدر", "القدس", "القران", "القوانين", "القوميه", "القيامه", "المقرئ", "المنافقون", "المنطق", "الموسيقي", "الوثائق", "الوثيقه", "بالقران", "تقدير", "تقوي", "ثقافه", "ثقافي", "ثقافيه", "فقه", "فقهاء", "فقهي", "قانون", "قانوني", "قانونيه", "قبله", "قدر", "قران", "قرانا", "قراني", "قرانيه", "قوانين", "قوميه", "للقران", "مقرئ", "منطق", "منطقي", "منطقيه", "موسيقي", "موسيقيه", "موسيقيين", "والقران", "وثائق", "وثيقه")
     private val THEH = setOf("ابحاث", "اثار", "اثبات", "اثر", "اثري", "اثرياء", "اثناء", "احاديث", "اضغاث", "الاثار", "الاثر", "الاثناء", "الاثير", "الاضغاث", "الباحث", "البث", "البحث", "البراغيث", "التاثير", "التلوث", "الثابت", "الثانويه", "الثروه", "الثقافه", "الثقالبه", "الثقه", "الثوره", "الجثه", "الحادث", "الحادثه", "الحديث", "الحديثه", "الحوادث", "الكارثه", "المثال", "المثقفين", "المثلث", "المستثمرين", "الميثين", "الميراث", "الوثائق", "الوثيقه", "الوراثه", "امثله", "باحث", "باحثين", "بحث", "بحوث", "تؤثر", "تاثير", "تثير", "تحديث", "تلوث", "تندثر", "ثابت", "ثانوي", "ثانويه", "ثبات", "ثروه", "ثري", "ثقافه", "ثقافي", "ثقافيه", "ثقه", "ثنائي", "ثنائيه", "ثورات", "ثوره", "ثوري", "ثوريه", "جثث", "جثه", "حادث", "حديث", "حديثه", "حوادث", "حيث", "فثم", "كارثه", "لوث", "مؤثر", "متاثر", "مثال", "مثبت", "مثقال", "مثقف", "مثل", "مثلا", "مثلث", "مثير", "مثيره", "ملوث", "ميثان", "ميراث", "نموذج", "واثق", "وثائق", "وثيقه", "وراثه", "وراثي", "يؤثر", "يثبت", "يثير", "يلبثوا")
     private val DHAL = setOf("الذهب", "بالذهب", "تاخذ", "ذراعه", "ذكر", "ذهب", "ياخذ", "يذوب")
@@ -33,7 +33,9 @@ object KtG2p {
         for (l in ls) append(when (l.c) { 'أ', 'إ', 'آ' -> 'ا'; 'ة' -> 'ه'; 'ى' -> 'ي'; else -> l.c })
     }
 
-    private fun cons(c: Char, key: String): String = when (c) {
+    private fun cons(c: Char, key: String, msa: Boolean): String = if (msa && c in "جثذظق") when (c) {
+        'ج' -> "dʒ"; 'ث' -> "θ"; 'ق' -> "q"; else -> "ð"
+    } else when (c) {
         'ء', 'أ', 'إ', 'ؤ', 'ئ' -> "ʔ"
         'ب' -> "b"; 'ت', 'ط' -> "t"; 'ج' -> "ɡ"; 'ح' -> "ħ"; 'خ' -> "χ"; 'د', 'ض' -> "d"
         'ث' -> if (key in THEH) "s" else "t"
@@ -48,7 +50,7 @@ object KtG2p {
     private fun short(v: Char?): String = when (v) { FATHA -> "a"; DAMMA -> "u"; KASRA -> "i"; FTAN -> "an"; DTAN -> "un"; KTAN -> "in"; else -> "" }
 
     /** كلمة واحدة ← رموز (من غير نبر) */
-    private fun word(w: String, first: Boolean): String {
+    private fun word(w: String, first: Boolean, msa: Boolean): String {
         val ls = letters(w)
         if (ls.isEmpty()) return ""
         val key = bare(ls)
@@ -59,10 +61,10 @@ object KtG2p {
         else if (ls.size > 3 && ls[0].c in "وفبك" && ls[1].c == 'ا' && ls[2].c == 'ل') art = 1
         if (art >= 0) {
             if (art == 1) {
-                o.append(cons(ls[0].c, key)).append(short(ls[0].v).ifEmpty { if (ls[0].c == 'ب' || ls[0].c == 'ك') "i" else "a" })
+                o.append(cons(ls[0].c, key, msa)).append(short(ls[0].v).ifEmpty { if (ls[0].c == 'ب' || ls[0].c == 'ك') "i" else "a" })
             } else { if (first) o.append('ʔ'); o.append('a') }
             val n = ls[art + 2]
-            if (n.c in SUN) { o.append(cons(n.c, key)); n.sh = false; o.append(cons(n.c, key)).append(short(n.v)); i = art + 3 }
+            if (n.c in SUN) { o.append(cons(n.c, key, msa)); n.sh = false; o.append(cons(n.c, key, msa)).append(short(n.v)); i = art + 3 }
             else { o.append('l'); i = art + 2 }
         }
         while (i < ls.size) {
@@ -88,13 +90,13 @@ object KtG2p {
                     val long = if (l.c == 'و') 'u' else 'i'
                     when {
                         prev == long -> o.append('ː')
-                        prev == 'a' -> o.append(cons(l.c, key))
+                        prev == 'a' -> o.append(cons(l.c, key, msa))
                         prev != null && prev !in VOW && prev != 'ː' && l.v == null && next?.c != 'ا' -> o.append(long).append('ː')
-                        else -> o.append(cons(l.c, key))
+                        else -> o.append(cons(l.c, key, msa))
                     }
                 }
                 else -> {
-                    val c = cons(l.c, key)
+                    val c = cons(l.c, key, msa)
                     o.append(c); if (l.sh) o.append(c)
                     var v = short(l.v)
                     if (l.c == 'أ' && l.v == null) v = "a"
@@ -130,12 +132,12 @@ object KtG2p {
     }
 
     /** النص كله ← رموز. علامات الوقف بتفضل. */
-    fun phones(text: String): String {
+    fun phones(text: String, msa: Boolean = false): String {
         val o = StringBuilder()
         var first = true
         for (t in text.split(Regex("\\s+"))) {
             if (t.isEmpty()) continue
-            val p = stress(word(t, first))
+            val p = stress(word(t, first, msa))
             if (p.isNotEmpty()) { if (o.isNotEmpty()) o.append(' '); o.append(p); first = false }
             val m = when (t.last()) { '،', ',' -> ','; '.', '…' -> '.'; '!' -> '!'; '؟', '?' -> '?'; ':' -> ':'; '؛', ';' -> ';'; else -> null }
             if (m != null && o.isNotEmpty()) { o.append(m); first = true }

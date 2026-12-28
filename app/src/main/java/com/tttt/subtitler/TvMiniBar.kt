@@ -88,10 +88,13 @@ object TvMiniBar {
         }
     }
 
+    private var played: String? = null
     private fun paint(a: Activity) {
         val s = if (hidden) null else (if (connected()) st else null) ?: phone()
         var c = cards[a]
-        if (s == null) { c?.show(false); return }
+        // (v2278) ما يظهرش من نفسه: لازم الحاجة دي تكون اشتغلت فعلًا من ساعة فتح البرنامج (ومن بعد آخر ✕)
+        if (s != null && s.playing) played = s.title
+        if (s == null || s.title != played) { c?.show(false); return }
         if (c == null) { c = TvMiniCard(a); cards[a] = c }
         shownKind = s.kind
         c.attach()
@@ -144,6 +147,7 @@ object TvMiniBar {
 
     /** ✕ : بيقفل التشغيل نفسه */
     fun close(a: Activity) {
+        played = null
         when (shownKind) {
             MUSIC -> MusicEngine.stopAll()
             YT -> YtDock.current()?.dismiss()

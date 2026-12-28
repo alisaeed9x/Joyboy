@@ -11,7 +11,8 @@
     <style name="AppSplashMain" parent="AppSplash">
         <item name="android:windowBackground">@drawable/splash_joy_start</item>
         <item name="android:windowSplashScreenBackground">@android:color/black</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_joy_main_fg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
     <!-- (v922) ثيم MainActivity سادة: من غير صورة سبلاش (لا نافذة ولا سبلاش النظام) -->
     <style name="AppMainPlain" parent="AppSplash">
@@ -23,7 +24,8 @@
     <style name="AppMainLaunch" parent="AppMainPlain">
         <item name="android:windowBackground">@drawable/splash_joy_start</item>
         <item name="android:windowSplashScreenBackground">@android:color/black</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_joy_main_fg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
     <!-- (v1123) ثيم المشغّل: سبلاش النظام أسود وفاضي ومن غير مدة -->
     <style name="AppPlayer" parent="Theme.NewTube">

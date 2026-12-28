@@ -1,6 +1,9 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2278** — Joyboy v2278 — سبلاش واحدة، ويوتيوب التلفزيون، والمصغّر ما يطلعش لوحده (فوق v2277)
+  - ملفات: DubVoices.kt, KemeTone.kt, KtG2p.kt, Player.kt, TvMiniBar.kt
+- **v2277** — Joyboy v2277 — البيلد ما يبانش ناجح وهو ناقص (فوق v2276)
 - **v2276** — Joyboy v2276 — التحديثات رجعت تنزل (فوق v2275)
 - **v2275** — Joyboy v2275 — رسالة اللغة الناقصة على الشاشة (فوق v2274)
   - ملفات: EngTelegram.kt, SimpleEngine.kt
@@ -16,10 +19,6 @@
   - ملفات: EngTelegram.kt, EngineList.kt, ModelReport.kt
 - **v2269** — Joyboy v2269 — فيديو وموسيقى منفصلين، وزرار تلفزيون واحد (فوق v2268)
   - ملفات: BottomNav.kt, Main.kt, NavCustom.kt, TvModeFab.kt
-- **v2268** — Joyboy v2268 — علامة التحميل بتلف من الأول على التلفزيون (فوق v2267)
-  - ملفات: SplashArt.kt, TvHome.kt
-- **v2267** — Joyboy v2267 — لوجو جديد وشاشة دخول (فوق v2266)
-  - ملفات: Main.kt, SplashArt.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -8921,6 +8921,16 @@ open class PlayerActivity : Activity(), Host {
         val tok = ++pendTok
         h.post { try { setBuffering(true); ytBusy(true, "⏳ بجيب الفيديو…") } catch (_: Throwable) {} }
         Thread {
+            // (v2278) محرك الجافاسكربت لازم ليوتيوب: على التلفزيون مفيش شريط تنزيل، وعلى الهوت سبوت ما بينزلش لوحده
+            if (NetWait.isOnline(applicationContext) && !NativeLibs.presentId("j2v8")) try {
+                FrQueue.retry(applicationContext, "lib:j2v8")
+                var n = 0
+                while (tok == pendTok && !NativeLibs.presentId("j2v8") && FrQueue.isActive("lib:j2v8") && n++ < 360) {
+                    val pc = FrQueue.percentOf("lib:j2v8").coerceAtLeast(0)
+                    h.post { try { if (tok == pendTok && pendingYt) ytBusy(true, "⏳ بنزّل مكتبة يوتيوب (مرة واحدة)… $pc%") } catch (_: Throwable) {} }
+                    Thread.sleep(500)
+                }
+            } catch (e: Throwable) { LogStore.err("Player:ytLib", e) }
             val got = (if (!NetWait.isOnline(applicationContext)) MtYt.offline(id)?.also { LogStore.add("📦 مفيش نت — تشغيل من الكاش المحفوظ") } else null) ?: (try { MtYt.video(id, Cfg.int("yt_maxh", 0), fresh) } catch (_: Throwable) { null }) ?: (if (fresh) MtYt.offline(id)?.also { LogStore.add("📦 مفيش لينك جديد — تشغيل من الكاش المحفوظ") } else null)   // (v362) + (v2099) أوفلاين من الكاش
             runOnUiThread {
                 if (tok != pendTok || isFinishing || isDestroyed || !pendingYt) return@runOnUiThread
@@ -8928,7 +8938,8 @@ open class PlayerActivity : Activity(), Host {
                 if (u == null || got == null) {
                     if (!fresh) { startYtPend(true); return@runOnUiThread }   // (v467) محاولة تانية صامتة بـ fresh (تخطي الكاش + إعادة فحص العملاء) قبل إزعاج المستخدم برسالة الفشل
                     try { setBuffering(false); ytBusy(false) } catch (_: Throwable) {}
-                    val why = YtExtract.lastWhy.ifBlank { "السبب مش معروف (راجع اللوج)" }
+                    val why = if (!NativeLibs.presentId("j2v8")) "مكتبة يوتيوب ما نزلتش — اتأكد من النت ودوس «جرّب تاني»." else MtYt.lastWhy.ifBlank { YtExtract.lastWhy.ifBlank { "السبب مش معروف (راجع اللوج)" } }
+                    LogStore.add("⛔ يوتيوب $id: $why")
                     GAlert(this).setTitle("⚠ ما قدرتش أجيب الفيديو")
                         .setMessage("يوتيوب ما رضيش يدّي لينك للفيديو ده من التطبيق.\n\n" + why)
                         .setPositiveButton("🔁 جرّب تاني") { _, _ -> startYtPend(true) }
