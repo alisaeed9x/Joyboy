@@ -121,7 +121,7 @@ object UpdPage {
             runBox.addView(ui.text("…", 13f, th.muted))
             Thread {
                 var err = ""
-                val rs = try { GhCi.runs().filter { it.branch == "main" && it.name == "Build APK" }.take(3) } catch (e: Throwable) { LogStore.err("UpdPage:runs", e); err = GhCi.explain(e); emptyList<GhCi.Run>() }
+                val rs = try { GhCi.runs().filter { it.name == "Build APK" && (it.branch == "main" || it.branch == "work") && it.conclusion != "cancelled" }.take(3)   // (v2296) النسخ بقت تطلع من بيلد work } catch (e: Throwable) { LogStore.err("UpdPage:runs", e); err = GhCi.explain(e); emptyList<GhCi.Run>() }
                 a.runOnUiThread {
                     if (alive()) {
                         runBox.removeAllViews()
