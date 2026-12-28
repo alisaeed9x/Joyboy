@@ -1411,7 +1411,7 @@ class MainActivity : Activity() {
             // (v680) ملف على الموبايل + وضع التلفزيون: نافذة «تلفزيون ولا موبايل» (عشان اللي شغّال على التلفزيون ما يتقطعش)
             PlayTarget.askWhere(this, v.title,
                 {
-                    val vs = lib.shownVideos(); val i = vs.indexOfFirst { it.id == v.id }
+                    val vs = libUi?.shownVideos().orEmpty(); val i = vs.indexOfFirst { it.id == v.id }
                     if (i >= 0) TvQueue.start(this, vs, i)
                     else if (!PlayTarget.force(this, MediaSpec(uri = v.uri, title = v.title))) Notice.show(this, "📺 ما اتبعتش للتلفزيون", 3000L)
                 },
