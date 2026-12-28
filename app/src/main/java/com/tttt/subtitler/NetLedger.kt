@@ -231,7 +231,45 @@ object NetLedger {
         if (dr == 0L && dt == 0L) return
         val t = transport(); val now = System.currentTimeMillis()
         val vd = curVid(); val fn = curFile(); val pr = if (resumedName == "BrowserActivity") webRef else null
-        synchronized(lock) { addLocked(t, dr, dt, now, pageName(), pr, vd, fn) }
+        var restDown = dr
+        val dls = try { downloadDeltas(restDown) } catch (_: Throwable) { emptyList() }
+        synchronized(lock) {
+            for ((it, b) in dls) { addDownloadLocked(t, b, now, it); restDown -= b }
+            if (restDown > 0L || dt > 0L) addLocked(t, restDown, dt, now, pageName(), pr, vd, fn)
+        }
+    }
+
+    // ===================== تنزيلات المتصفح (v2291) =====================
+    private val dlSeen = HashMap<Int, Long>()      // id ← آخر bytesDownloaded اتشاف
+    private val dlPending = HashMap<Int, Long>()   // بايتات عدّاد التنزيل أسبق من عدّاد النظام
+    /** كل التنزيلات (ملفات/موسيقى/فيديو/تحديث التطبيق/الموديلات) بتمر بمدير تنزيلات Clint: ناخد نصيبها من ترافيك التيك */
+    private fun downloadDeltas(budget: Long): List<Pair<com.jhaiian.clint.downloads.DownloadItem, Long>> {
+        var left = budget
+        val out = ArrayList<Pair<com.jhaiian.clint.downloads.DownloadItem, Long>>()
+        for (it in com.jhaiian.clint.downloads.ClintDownloadManager.downloadsFlow.value) {
+            val cur = it.bytesDownloaded
+            val prev = dlSeen.put(it.id, cur) ?: if (it.startedAt >= sesStart) 0L else cur
+            val d = (cur - prev).coerceAtLeast(0L)
+            val p = (dlPending[it.id] ?: 0L) + d
+            if (p <= 0L) continue
+            val take = minOf(p, left)
+            if (take > 0L) { out.add(Pair(it, take)); left -= take }
+            if (p > take && (d > 0L || it.status in com.jhaiian.clint.downloads.DownloadStatus.ACTIVELY_WORKING)) dlPending[it.id] = p - take else dlPending.remove(it.id)
+        }
+        return out
+    }
+
+    private fun addDownloadLocked(t: Int, d: Long, now: Long, item: com.jhaiian.clint.downloads.DownloadItem) {
+        val day = dayOf(now)
+        val name = item.filename.take(90).ifBlank { "تنزيل" }
+        val video = name.substringAfterLast('.', "").lowercase() in FmUtil.VIDEO
+        rec("day", day, day).add(t, d, 0L, now)
+        rec("ses", day, sesName).add(t, d, 0L, now)
+        rec("cat", day, if (video) "video" else "file").add(t, d, 0L, now)
+        val rc = rec(if (video) "vid" else "file", day, name); rc.add(t, d, 0L, now)
+        val ref = item.contentUri ?: item.file?.absolutePath
+        if (ref != null) { rc.ref = ref; rc.mime = FmUtil.mime(File(name)) }
+        dirty = true
     }
 
     private fun rec(kind: String, day: String, name: String): Rec {
