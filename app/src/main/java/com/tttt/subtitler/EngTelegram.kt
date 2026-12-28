@@ -146,7 +146,7 @@ object TelegramPlug : EnginePlug {
                     ModelDl.Part(MODELS_URL + "tinylid.bin.gz", "tinylid.bin.gz", 3_878_012L, sha256 = "3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79")),
                 42, color, "", false, sec, secD, stage = "vad"))
             for (p in PACKS.sortedBy { if (it.name == "ar") 0 else 1 }) {
-                val names = p.langs.joinToString("، ") { langName(it) }
+                val names = if (p.name == "en-es-it-pt") "الإنجليزية (ومعاها الإسبانية والإيطالية والبرتغالية)" else p.langs.joinToString("، ") { langName(it) }
                 list.add(ModelDl.Entry(p.id, g, names, (p.bytes / 1_000_000L).toInt(), "حزمة تفريغ: $names", lic, "tgasr/" + p.name,
                     listOf(ModelDl.Part(MODELS_URL + p.file, p.file, p.bytes, sha256 = p.sha)),
                     42, color, "اللغات", p.name == "ar", sec, secD, langs = p.langs.joinToString(","), stage = "asr"))
