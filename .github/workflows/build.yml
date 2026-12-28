@@ -71,6 +71,7 @@ jobs:
           { flutter pub get && flutter build aar --no-debug --no-profile; } 2>&1 | tee ../build.log
       - name: "Build Debug APKs (v1302 - ABI splits + universal)"
         if: steps.chg.outputs.app == 'true'
+        id: apk
         run: |
           set -o pipefail
           gradle :app:assembleDebug --stacktrace --console=plain 2>&1 | tee build.log
@@ -119,11 +120,75 @@ jobs:
           done
       - name: "Engine isolation tests (v1501)"
         if: steps.chg.outputs.app == 'true'
+        id: tests
         run: |
           set -o pipefail
           # اختبارات قديمة ما بقتش بتتجمّع (واجهات اتغيّرت من v589): بنشيلها من نسخة الـCI بس (مش من الريبو) عشان تتجمّع باقي الاختبارات
           for T in braincoretest giftest modepromptstest nolosstest pagescantest; do rm -rf app/src/test/java/devtests/$T; done
-          gradle :app:testDebugUnitTest --tests 'devtests.engineisolationtest.EngineIsolationJUnit' --tests 'devtests.subtoolstest.SubToolsJUnit' --tests 'devtests.silskiptest.SilenceSkipJUnit' --tests 'devtests.wordbooktest.WordBookJUnit' --tests 'devtests.vidmarkstest.VidMarksJUnit' --tests 'devtests.vidstatstest.VidStatsJUnit' --tests 'devtests.quotecardtest.QuoteCardJUnit' --tests 'devtests.vidinfotest.VidInfoJUnit' --tests 'devtests.libratetest.LibRateJUnit' --tests 'devtests.clipaudiotest.ClipAudioJUnit' --tests 'devtests.statscharttest.StatsChartJUnit' --tests 'devtests.looplinetest.LoopLineJUnit' --tests 'devtests.cliptexttest.ClipTextJUnit' --tests 'devtests.flashdecktest.FlashDeckJUnit' --tests 'devtests.learnstatstest.LearnStatsJUnit' --tests 'devtests.lyricstest.LyricsJUnit' --tests 'devtests.vidloopstest.VidLoopsJUnit' --tests 'devtests.clozetest.ClozeQuizJUnit' --tests 'devtests.reversetest.ReverseQuizJUnit' --tests 'devtests.weeklycardtest.WeeklyCardJUnit' --tests 'devtests.listeningtest.ListeningQuizJUnit' --tests 'devtests.vidqueuetest.VidQueueJUnit' --tests 'devtests.playerlogictest.PlayerLogicTest' --tests 'devtests.dictationtest.DictationQuizJUnit' --tests 'devtests.wordordertest.SentenceOrderJUnit' --tests 'devtests.srstest.SrsDeckJUnit' --tests 'devtests.wordsentencetest.WordSentenceJUnit' --tests 'devtests.dailygoaltest.DailyGoalJUnit' --tests 'devtests.difficultytest.DifficultyJUnit' --tests 'devtests.readertest.ReaderPageJUnit' --tests 'devtests.transquiztest.TransQuizJUnit' --tests 'devtests.wordgaptest.WordGapJUnit' --tests 'devtests.songskiptest.SongSkipJUnit' --tests 'devtests.savedlinestest.SavedLinesJUnit' --tests 'devtests.pairtest.MinimalPairsJUnit' --tests 'devtests.learnbackuptest.LearnBackupJUnit' --tests 'devtests.epprogresstest.EpProgressJUnit' --tests 'devtests.marathontest.MarathonJUnit' --tests 'devtests.safetytest.RecentsKeyTest' --tests 'devtests.safetytest.SniffKindTest' --tests 'devtests.safetytest.CfgCodecTest' --console=plain 2>&1 | tee test.log
+          TEST_ARGS=(
+            --tests 'devtests.engineisolationtest.EngineIsolationJUnit'
+            --tests 'devtests.subtoolstest.SubToolsJUnit'
+            --tests 'devtests.silskiptest.SilenceSkipJUnit'
+            --tests 'devtests.wordbooktest.WordBookJUnit'
+            --tests 'devtests.vidmarkstest.VidMarksJUnit'
+            --tests 'devtests.vidstatstest.VidStatsJUnit'
+            --tests 'devtests.quotecardtest.QuoteCardJUnit'
+            --tests 'devtests.vidinfotest.VidInfoJUnit'
+            --tests 'devtests.libratetest.LibRateJUnit'
+            --tests 'devtests.clipaudiotest.ClipAudioJUnit'
+            --tests 'devtests.statscharttest.StatsChartJUnit'
+            --tests 'devtests.looplinetest.LoopLineJUnit'
+            --tests 'devtests.cliptexttest.ClipTextJUnit'
+            --tests 'devtests.flashdecktest.FlashDeckJUnit'
+            --tests 'devtests.learnstatstest.LearnStatsJUnit'
+            --tests 'devtests.lyricstest.LyricsJUnit'
+            --tests 'devtests.vidloopstest.VidLoopsJUnit'
+            --tests 'devtests.clozetest.ClozeQuizJUnit'
+            --tests 'devtests.reversetest.ReverseQuizJUnit'
+            --tests 'devtests.weeklycardtest.WeeklyCardJUnit'
+            --tests 'devtests.listeningtest.ListeningQuizJUnit'
+            --tests 'devtests.vidqueuetest.VidQueueJUnit'
+            --tests 'devtests.playerlogictest.PlayerLogicTest'
+            --tests 'devtests.dictationtest.DictationQuizJUnit'
+            --tests 'devtests.wordordertest.SentenceOrderJUnit'
+            --tests 'devtests.srstest.SrsDeckJUnit'
+            --tests 'devtests.wordsentencetest.WordSentenceJUnit'
+            --tests 'devtests.dailygoaltest.DailyGoalJUnit'
+            --tests 'devtests.difficultytest.DifficultyJUnit'
+            --tests 'devtests.readertest.ReaderPageJUnit'
+            --tests 'devtests.transquiztest.TransQuizJUnit'
+            --tests 'devtests.wordgaptest.WordGapJUnit'
+            --tests 'devtests.songskiptest.SongSkipJUnit'
+            --tests 'devtests.savedlinestest.SavedLinesJUnit'
+            --tests 'devtests.pairtest.MinimalPairsJUnit'
+            --tests 'devtests.learnbackuptest.LearnBackupJUnit'
+            --tests 'devtests.epprogresstest.EpProgressJUnit'
+            --tests 'devtests.marathontest.MarathonJUnit'
+            --tests 'devtests.safetytest.RecentsKeyTest'
+            --tests 'devtests.safetytest.SniffKindTest'
+            --tests 'devtests.safetytest.CfgCodecTest'
+          )
+          TEST_RESULT=failed
+          for attempt in 1 2 3; do
+            echo "Unit tests attempt $attempt/3"
+            if gradle :app:testDebugUnitTest "${TEST_ARGS[@]}" --console=plain 2>&1 | tee test.log; then
+              TEST_RESULT=passed
+              break
+            fi
+            # (v2277) قرار علي: التخطّي للشبكة بس لما يكون فشل تنزيل اعتمادية (Gradle) + كود 429/5xx من السيرفر.
+            # أي فشل اختبار حقيقي فيه 500 في الرسالة بيفضل فشل حقيقي.
+            if grep -q 'Could not resolve all files for configuration' test.log && grep -Eq 'Received status code (429|5[0-9][0-9])' test.log; then
+              if [ "$attempt" -lt 3 ]; then
+                sleep $((attempt * 20))
+                continue
+              fi
+              echo "::warning title=TESTS_SKIPPED_NETWORK::Maven Central throttled dependency downloads (HTTP 429/5xx) after 3 attempts — APK will still be uploaded, the release is withheld, and the run ends red."
+              echo "result=network_skipped" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit 1
+          done
+          echo "result=$TEST_RESULT" >> "$GITHUB_OUTPUT"
           R=app/build/test-results/testDebugUnitTest/TEST-devtests.engineisolationtest.EngineIsolationJUnit.xml
           grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*"' "$R"
           grep -q 'tests="1" skipped="0" failures="0"' "$R"
@@ -157,13 +222,13 @@ jobs:
           sudo dmesg | grep -i -E "out of memory|killed process" | tail -8 || true
       # (v1871) اسم الأرتيفاكت ممنوع فيه "/" (upload-artifact@v4 بيرفضه) — فروع claude/<area> كانت بتفشل هنا.
       - name: "اسم الأرتيفاكت (تنضيف اسم الفرع)"
-        if: steps.chg.outputs.app == 'true'
+        if: always() && steps.chg.outputs.app == 'true' && steps.apk.outcome == 'success'
         id: art
         env:
           BRANCH: ${{ github.ref_name }}
         run: echo "name=subtitler-$(printf '%s' "$BRANCH" | tr '/' '-')-universal-debug" >> "$GITHUB_OUTPUT"
       - name: Upload APK artifact
-        if: steps.chg.outputs.app == 'true'
+        if: always() && steps.chg.outputs.app == 'true' && steps.apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.art.outputs.name }}
@@ -171,7 +236,7 @@ jobs:
       - name: Publish Release
         # (v1921) النشر من main بس: أي push لفرع كان بينشر release حقيقي للمستخدمين
         # (حصل فعلاً: فرع instinct/size-audit-1 نشر build-1424 بالغلط واتمسح).
-        if: success() && steps.chg.outputs.app == 'true' && github.ref == 'refs/heads/main'
+        if: success() && steps.chg.outputs.app == 'true' && steps.tests.outputs.result == 'passed' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -209,6 +274,13 @@ jobs:
           # تنضيف: آخر 30 ريليز بيلد بس
           gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("build-"))][30:][].tagName' \
             | while read -r t; do gh release delete "$t" --cleanup-tag --yes; done
+
+      # (v2277) قرار علي: الشبكة اللي بتمنع تنزيل الاعتماديات مش «نجاح» — الـAPK بيتحفظ والريليز بيتوقف، والران بيقفل أحمر بسبب واضح.
+      - name: "Fail on throttled dependency downloads (v2277)"
+        if: always() && steps.tests.outputs.result == 'network_skipped'
+        run: |
+          echo "::error title=MAVEN_THROTTLED::Maven Central throttled dependency downloads after 3 attempts — APK uploaded, release withheld"
+          exit 1
 
   detekt:
     # (v1819 — قرار علي ٢:١٠م) detekt للتقرير بس: جوب مستقل + continue-on-error، مش بيوقف البيلد ولا الريليز
