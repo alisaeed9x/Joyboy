@@ -186,7 +186,8 @@ object MtFloat {
         }
         val wrap = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         if (mswBar != null) wrap.addView(mswBar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(Bars.GAP_DP) })
-        wrap.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(Bars.H_DP)))
+        wrap.addView(bar, LinearLayout.LayoutParams(-1, -2))   // (v2289) بيطول مع الصف التاني
+        nav.view.minimumHeight = ui.dp(Bars.H_DP)
         // (v927) المتصفح: الشريط بنفس شفافية باقي التبويبات (اتشالت الخلفية شبه المعتمة اللي كانت مضافة هنا)
         // if (reserve) wrap.background = ...   // (v923) من غير بلور: خلفية شبه معتمة عشان الصفحة ما تبانش تحت الأزرار
         bars[act] = wrap   // الارتفاع الكلي (كبسولة الميديا + الشريط) — PageSettings/⚙️ بتقعد فوقه كله

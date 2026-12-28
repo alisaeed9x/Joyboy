@@ -1,5 +1,16 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2289
+- `BottomNav.kt` — أضاف: syncDock | عدّل: onViewAttachedToWindow, onViewDetachedFromWindow, run, set, snapTo
+- `EngGemEngine.kt` — عدّل: songBlockLogged
+- `EngGemFast.kt` — عدّل: songBlock
+- `JoyApp.kt` — عدّل: onCreate
+- `LegacyMigrations.kt` — تعديل بره الدوال
+- `MtGlassView.kt` — عدّل: build
+- `NavPop.kt` — أضاف: fill, has | عدّل: paint, register | حذف: close, ms, open, toggle
+- `SongHint.kt` — أضاف: setDur | عدّل: begin, on
+- `Upd.kt` — أضاف: onActivityCreated, onActivityDestroyed, onActivityPaused, onActivityResumed, onActivitySaveInstanceState, onActivityStarted, onActivityStopped, remindInstall, watchForeground | عدّل: decide, installPrompt, startApp
+
 ## v2288
 - `EngTelegram.kt` — أضاف: bytes, cjk, detectLang, entry, int32, le32, nBigCores, nLidFree, str, tuned | عدّل: group, onClose, recognize, transcribe
 - `TrLaneUi.kt` — عدّل: show

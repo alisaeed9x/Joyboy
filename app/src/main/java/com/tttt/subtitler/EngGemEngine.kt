@@ -1672,8 +1672,10 @@ class Engine(
     /** (v1171) 🎵 وضع الأغاني: بلوك آخر البرومبت (غنا = كلام حتى فوق الموسيقى + كلمات مرجعية من LRCLIB) — واللوج بيقول مرة واحدة ليه اشتغل */
     @Volatile private var songLogged = ""
     private fun songBlockLogged(tx: Boolean): String {
-        if (!SongHint.on()) return ""
-        val b = SongHint.block(tx, try { currentDur() } catch (_: Throwable) { 0.0 })
+        val dur = try { currentDur() } catch (_: Throwable) { 0.0 }
+        SongHint.setDur(dur)
+        if (!SongHint.on()) return SongHint.SUNG_IS_SPEECH
+        val b = SongHint.block(tx, dur)
         val st = SongHint.state()
         if (st != songLogged) { songLogged = st; try { host.log("🎵 وضع الأغاني — $st · البرومبت الخفيف وتسريع الصوت متقفلين · قاعدة «تجاهل الموسيقى» متلغية") } catch (_: Throwable) {} }
         return b

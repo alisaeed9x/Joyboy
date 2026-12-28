@@ -13,6 +13,7 @@ object LegacyMigrations {
     try { if (!Cfg.bool("mig_whisper_gone_v1583", false)) { Cfg.put("mig_whisper_gone_v1583", "1"); try { Cfg.p.all.keys.filter { it.startsWith("e.whisper.") }.forEach { Cfg.put(it, "") } } catch (_: Throwable) {}; try { if (Cfg.str(EngineRegistry.KEY, "") == "whisper") Cfg.put(EngineRegistry.KEY, "") } catch (_: Throwable) {}; val roots = mutableListOf(java.io.File(ctx.filesDir, "models")); try { ctx.externalMediaDirs?.forEach { d -> d?.let { roots.add(java.io.File(it, "models")) } } } catch (_: Throwable) {}; roots.forEach { r -> r.listFiles()?.forEach { f -> if (f.name.startsWith("whisper")) f.deleteRecursively() } }; LogStore.add("🧹 v1583: اتشال محرك ويشبر نهائيًا — اتمسحت موديلاته وإعداداته") } } catch (_: Throwable) {}
     try { if (!Cfg.bool("mig_v1470_sheet", false)) { Cfg.put("mig_v1470_sheet", "1"); Cfg.put("tr_sheet_v2", "") } } catch (_: Throwable) {}   // (v1470) مفتاح الشكل القديم لشاشة المحرك والترجمة — اتشالت
     try { if (!Cfg.bool("mig_trclean_v1738", false)) { Cfg.put("mig_trclean_v1738", "1"); Cfg.p.edit().remove("mt_tr_mode").apply() } } catch (_: Throwable) {}   // (v1738 — 5أ) mt_tr_mode: كتابة بس من v1731 ومحدش بيقراها — تنضيف لمرة واحدة
+    try { if (!Cfg.bool("mig_songskip_2289", false)) { Cfg.put("mig_songskip_2289", "1"); Cfg.put("songskip", "0") } } catch (_: Throwable) {}   // (v2289) التتر يتسمع ويتترجم: تخطّي الأغاني يتقفل مرة واحدة
     try { TrState.migrate() } catch (_: Throwable) {}   // (v1730 — 2a) مسح tr_section (القسم مشتق من tr_src)
     }
 }

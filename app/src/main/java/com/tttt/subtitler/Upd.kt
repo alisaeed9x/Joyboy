@@ -88,6 +88,39 @@ object Upd {
     @Volatile private var guardPaused = false
 
     val count: Int get() = (if (app != null) 1 else 0)
+
+    // (v2289 — طلب علي) تحديث منزّل ومش متثبّت: نافذة ثابتة كل ما تخرج وتدخل، وتتقفل بـ«مش دلوقتي» بس
+    @Volatile private var snoozed = false
+    private var startedActs = 0
+    private var installOn: java.lang.ref.WeakReference<Activity>? = null
+
+    fun watchForeground(application: android.app.Application) {
+        application.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: Activity, b: android.os.Bundle?) {}
+            override fun onActivityStarted(a: Activity) { startedActs++ }
+            override fun onActivityStopped(a: Activity) {
+                startedActs--
+                if (startedActs <= 0) { startedActs = 0; if (!a.isChangingConfigurations) snoozed = false }   // خرج من البرنامج ← تظهر تاني
+            }
+            override fun onActivityResumed(a: Activity) {
+                if (a is MainActivity || a is com.jhaiian.clint.browser.MainActivity) main().postDelayed({ remindInstall(a) }, 900L)
+            }
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: android.os.Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
+    }
+
+    private fun remindInstall(a: Activity) {
+        try {
+            if (snoozed || Startup.pending || a.isFinishing || a.isDestroyed || DeviceUi.isTv(a)) return
+            if (MobileDataGuard.blocking(a)) return
+            loadCache(a)
+            val ap = app ?: return
+            val f = readyFile(a, ap) ?: return
+            installPrompt(a, ap, f)
+        } catch (e: Throwable) { LogStore.err("Upd:remind", e) }
+    }
     fun autoOn(): Boolean = Cfg.bool("upd_auto", false)
 
     private fun main() = Handler(Looper.getMainLooper())
@@ -204,7 +237,7 @@ object Upd {
         // السبب: promptedTag بيتحط لحظة ما التنزيل يبدأ، والتنزيل بيخلص والتطبيق في الخلفية فالإشعار بيضيع
         // (ClintHost.currentActivity = null في Upd.onBrowserDownloadDone)، وبعدها كل رجوع للتطبيق كان بيتجاهل الملف الجاهز للأبد.
         if (!DeviceUi.isTv(a) && appReady(a, f)) {
-            if (openKind == "install") return
+            if (openKind == "install" && curDlg?.isShowing == true) return
             promptedTag = ap.tag; installPrompt(a, ap, f); return
         }
         if (promptedTag == ap.tag) return
@@ -268,6 +301,9 @@ object Upd {
 
     private fun installPrompt(a: Activity, ap: AppInfo, f: File) {
         try {
+            if (snoozed) return
+            if (openKind == "install" && curDlg?.isShowing == true && installOn?.get() === a) return
+            installOn = java.lang.ref.WeakReference(a)
             // (v1327) حفظ نسخة في التنزيلات في الخلفية (مرة واحدة لكل نسخة)
             val saveKey = "upd_saved_" + ap.tag
             if (Cfg.str(saveKey, "") != "1") {
@@ -279,9 +315,9 @@ object Upd {
             val th = Themes.current(); val ui = Ui(a, th)
             val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)) }
             col.addView(TvUpdate.flowView(a, "v" + verName(a), shortVer(ap.name)))
-            col.addView(ui.text("التحديث منزّل وجاهز، مش هيتنزّل تاني.", 13f, th.muted))
-            val d = GAlert(a).setTitle("⬆ فيه تحديث، تثبيت؟").setView(col)
-                .setNegativeButton("لاحقًا", null)
+            col.addView(ui.text("التحديث منزّل وجاهز. لازم تثبّته.", 13f, th.muted))
+            val d = GAlert(a).setTitle("⬆ ثبّت التحديث").setView(col).setCancelable(false)
+                .setNegativeButton("مش دلوقتي") { _, _ -> snoozed = true }
                 .setPositiveButton("تثبيت") { _, _ -> TvUpdate.install(a, f) }.show()
             curDlg = d; openKind = "install"   // (v1339)
             try { d.setOnDismissListener { if (curDlg === d) { curDlg = null; openKind = "" } } } catch (_: Throwable) {}
@@ -291,6 +327,7 @@ object Upd {
     /** زرار «تحديث»: لو الملف منزّل بيثبّت على طول، غير كده بينزّل بشريط التقدّم وبعدها يسأل «تثبيت؟» */
     fun startApp(a: Activity) {
         val ap = app ?: return
+        snoozed = false
         val rf = readyFile(a, ap)
         if (rf != null) { TvUpdate.install(a, rf); return }
         // (v2005 — قرار علي) نسخة universal واحدة بس: مفيش سؤال «اختار النسخة»
