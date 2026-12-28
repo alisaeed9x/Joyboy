@@ -197,7 +197,7 @@ class TrLaneUi(private val host: TrLaneHost) {
                 val songOn = Cfg.str("songskip", "0") == "1"
                 val extra = ArrayList<TrRow>()
                 extra.add(TrRow("أدوات ذكية", "", if (tl.isEmpty()) "—" else tl.count { it.ok }.toString() + " من " + tl.size, onClick = { closeSheet(); h.post { trToolsSheet(plug) } }))
-                extra.add(TrRow("وضع الأغاني", "", toggle = songOn, onClick = { Cfg.put("songskip", if (songOn) "0" else "1"); again() }))
+                extra.add(TrRow("تخطّي الأغاني", "", toggle = songOn, onClick = { Cfg.put("songskip", if (songOn) "0" else "1"); again() }))
                 if (host.appliedCount() > 0) extra.add(TrRow("( ) شيل الأقواس", "", host.appliedCount().toString(), onClick = { host.clearMarks(); host.touchSubs(); again() }))
                 TrPage(title = "🎧 الصوت", chips = chips, cards = listOf(rows, extra), btns = listOf(TrBtn("رجوع", 1) { host.laneOpen = ""; again() }))
             } else if (host.laneOpen == V) {

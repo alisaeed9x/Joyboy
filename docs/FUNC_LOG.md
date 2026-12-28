@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2288
+- `EngTelegram.kt` — أضاف: bytes, cjk, detectLang, entry, int32, le32, nBigCores, nLidFree, str, tuned | عدّل: group, onClose, recognize, transcribe
+- `TrLaneUi.kt` — عدّل: show
+
 ## v2287
 - `JoyboyBrowserBar.kt` — عدّل: buildBrowser
 - `NavPop.kt` — عدّل: open

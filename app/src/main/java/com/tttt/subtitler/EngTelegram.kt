@@ -10,7 +10,59 @@ object TaLib {
     @JvmStatic external fun nFree(h: Long)
     @JvmStatic external fun nRun(h: Long, lang: String, pcm: FloatArray): ByteArray?
     @JvmStatic external fun nDetect(lib: String, lid: String, vad: String, pcm: FloatArray): String
+    @JvmStatic external fun nLidFree()
+    @JvmStatic external fun nBigCores(): Int
     @JvmStatic external fun nLastErr(): String
+}
+
+/**
+ * (v2288) نسخة معدّلة من موديل .tzf: بتتكتب إعدادات نصية في الهيدر (عتبة كاشف الكلام، وحدات الياباني) من غير ما الأوزان تتغير.
+ * الموديلات اللي مفيهاش vad_on عتبتها 0.5 فبتفوّت كلام فوق الموسيقى؛ العربي جاي بـ0.10 وبنسيبه زي ما هو.
+ * الزيادة لازم تبقى مضاعف 4 (الأوزان متحاذية من أول الملف).
+ */
+private object TzfTune {
+    private const val TAG = "t1"
+
+    fun tuned(src: File, pack: String): File {
+        val out = File(src.parentFile, "$pack.$TAG.tzf")
+        if (out.isFile && out.length() >= src.length()) return out
+        val tmp = File(src.parentFile, "$pack.$TAG.tmp")
+        java.io.DataInputStream(src.inputStream().buffered(65536)).use { i ->
+            val head = java.io.ByteArrayOutputStream()
+            fun bytes(n: Int): ByteArray { val b = ByteArray(n); i.readFully(b); return b }
+            fun le32(b: ByteArray): Int = (b[0].toInt() and 255) or ((b[1].toInt() and 255) shl 8) or ((b[2].toInt() and 255) shl 16) or ((b[3].toInt() and 255) shl 24)
+            fun int32(v: Int) = byteArrayOf(v.toByte(), (v ushr 8).toByte(), (v ushr 16).toByte(), (v ushr 24).toByte())
+            fun str(): ByteArray { val l = bytes(2); return l + bytes((l[0].toInt() and 255) or ((l[1].toInt() and 255) shl 8)) }
+            fun entry(t: String): ByteArray { val b = t.toByteArray(Charsets.UTF_8); return byteArrayOf(b.size.toByte(), (b.size ushr 8).toByte()) + b }
+            val magic = bytes(4)
+            val m = String(magic, Charsets.US_ASCII)
+            if (m !in listOf("TZF3", "TZF4", "TZF5", "TZF6", "TZF7")) return src
+            head.write(magic)
+            val nc = bytes(4); head.write(nc)
+            repeat(le32(nc)) { head.write(str()); head.write(bytes(4)) }
+            val nt = le32(bytes(4))
+            val old = java.io.ByteArrayOutputStream()
+            val keys = HashSet<String>()
+            repeat(nt) { val k = str(); keys.add(String(k, 2, k.size - 2, Charsets.UTF_8)); old.write(k); old.write(str()) }
+            val want = ArrayList<Pair<String, String>>()
+            if ("vad_on" !in keys) { want.add("vad_on" to "0.05"); want.add("vad_off" to "0.03") }
+            if (pack == "ja") {   // توقيت حقيقي لكل حرف بدل ما الدفعة كلها تبقى «كلمة»
+                if ("lang.0.units" !in keys) want.add("lang.0.units" to "char")
+                if ("lang.0.ends" !in keys) want.add("lang.0.ends" to "。？！")
+                if ("lang.0.full_stop" !in keys) want.add("lang.0.full_stop" to "。")
+            }
+            if (want.isEmpty()) return src
+            val add = java.io.ByteArrayOutputStream()
+            for ((k, v) in want) { add.write(entry(k)); add.write(entry(v)) }
+            val base = entry("x.pad").size + 2
+            val pad = (4 - (add.size() + base) % 4) % 4
+            add.write(entry("x.pad")); add.write(entry("0".repeat(pad)))
+            head.write(int32(nt + want.size + 1)); old.writeTo(head); add.writeTo(head)
+            tmp.outputStream().use { o -> head.writeTo(o); i.copyTo(o, 65536) }
+        }
+        if (!tmp.renameTo(out)) throw java.io.IOException("فشل تجهيز موديل $pack")
+        return out
+    }
 }
 
 /** حزمة لغات واحدة: الاسم = أكواد اللغات مفصولة بشرطة */
@@ -166,6 +218,7 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
     private var h = 0L
     private var hPack = ""
     private var lastGood = ""
+    private val langScore = HashMap<String, Float>()   // (v2288) لغة الفيديو الغالبة من الكشف الواثق
     private val waiting = java.util.concurrent.ConcurrentHashMap<Int, String>()   // مقطع ← لغة حزمتها ناقصة
     override fun unblocked(i: Int): Boolean = waiting[i]?.let { TelegramPlug.packFor(it) != null } ?: false
     override fun chunkSec(): Int = 30
@@ -199,10 +252,10 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         val t0 = System.currentTimeMillis()
         var l = TelegramPlug.chosenLang()   // «تلقائي» بيتجاهل أي لغة متثبّتة من قبل
         if (l.isEmpty()) {
-            l = TaLib.nDetect(lib.path, unpack(core, "tinylid.bin").path, vad.path, pcm).substringBefore("-")
+            l = detectLang(lib, core, vad, pcm, log)
             if (l.isEmpty()) return "" to emptyList()   // مفيش كلام
-            log("✈️ اللغة المكتشفة: " + TelegramPlug.langName(l))
         }
+        val t1 = System.currentTimeMillis()
         var segs = recognize(l, pcm, lib, vad)
         // التعرّف بيغلط أحيانًا على الموسيقى: لو طلع فاضي بلغة غير اللي شغالة، جرّب آخر لغة نجحت
         val prev = lastGood
@@ -211,8 +264,31 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
             if (again.isNotEmpty()) { segs = again; l = prev; log("✈️ اتجرّبت بلغة " + TelegramPlug.langName(prev) + " تاني") }
         }
         if (segs.isNotEmpty()) lastGood = l
-        log("✈️ " + "%.0f".format(durSec) + "ث صوت ← " + (System.currentTimeMillis() - t0) / 1000 + "ث · " + segs.size + " جملة")
+        log("✈️ " + "%.0f".format(durSec) + "ث صوت ← كشف اللغة " + "%.1f".format((t1 - t0) / 1000.0) + "ث + تفريغ " + "%.1f".format((System.currentTimeMillis() - t1) / 1000.0) + "ث · أنوية كبيرة " + TaLib.nBigCores() + " · " + segs.size + " جملة")
         return l to segs
+    }
+
+    /**
+     * (v2288) كشف اللغة: لغة الفيديو الغالبة بتكسب أي كشف مش واثق (ده كان بيخلي مقطع ياباني يتفرّغ إنجليزي = كلام ملخبط).
+     * ولو كاشف الكلام ماسمعش حاجة (غنا) بنكشف من غيره.
+     */
+    private fun detectLang(lib: File, core: File, vad: File, pcm: FloatArray, log: (String) -> Unit): String {
+        val lid = unpack(core, "tinylid.bin").path
+        val main = langScore.maxByOrNull { it.value }?.takeIf { it.value >= 1.2f }?.key
+        var r = TaLib.nDetect(lib.path, lid, vad.path, pcm)
+        if (r.isEmpty()) {
+            val song = main ?: lastGood.ifEmpty { TaLib.nDetect(lib.path, lid, "", pcm).substringBefore("|").substringBefore("-") }
+            return if (song.isNotEmpty() && TelegramPlug.packFor(song) != null) song else ""
+        }
+        val l = r.substringBefore("|").substringBefore("-")
+        val p = r.substringAfter("|", "0").toFloatOrNull() ?: 0f
+        if (p >= 0.6f) langScore[l] = (langScore[l] ?: 0f) + p
+        if (main != null && l != main && p < 0.85f) {
+            log("✈️ كشف " + TelegramPlug.langName(l) + " مش واثق — كمّلت بلغة الفيديو " + TelegramPlug.langName(main))
+            return main
+        }
+        log("✈️ اللغة المكتشفة: " + TelegramPlug.langName(l) + " (" + (p * 100).toInt() + "٪)")
+        return l
     }
 
     private fun recognize(l: String, pcm: FloatArray, lib: File, vad: File): List<Seg> {
@@ -221,7 +297,10 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
             free()
             val dir = ModelDl.byId(pack.id)?.let { ModelDl.ready(it) } ?: throw FatalEngineErr("حزمة اللغة ناقصة")
             val threads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
-            h = TaLib.nLoad(lib.path, unpack(dir, pack.name + ".tzf").path, vad.path, threads); hPack = pack.name
+            val plain = unpack(dir, pack.name + ".tzf")
+            val model = try { TzfTune.tuned(plain, pack.name) } catch (t: Throwable) { LogStore.err("Telegram:tune", t); plain }
+            h = TaLib.nLoad(lib.path, model.path, vad.path, threads); hPack = pack.name
+            if (h == 0L && model != plain) { model.delete(); h = TaLib.nLoad(lib.path, plain.path, vad.path, threads) }
             if (h == 0L) throw FatalEngineErr("فشل تحميل محرك تليجرام: " + TaLib.nLastErr())
         }
         val raw = TaLib.nRun(h, l, pcm) ?: throw java.io.IOException("تفريغ تليجرام فشل: " + TaLib.nLastErr())
@@ -260,6 +339,7 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         var start = 0.0
         var end = 0.0
         var words = 0
+        fun cjk(c: Char) = c in '\u3000'..'\u9FFF' || c in '\uFF00'..'\uFFEF'
         fun flush() {
             val t = text.toString().trim()
             if (t.isNotEmpty() && !AsrClean.isHallucination(t)) out.add(Seg(start, end, t))
@@ -275,9 +355,11 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
                 val fs = w.optDouble("start", end)
                 for (p in cjkParts(full, fs, w.optDouble("end", fs))) {
                     val s = p.text
-                    if (words > 0 && (p.start - end > 0.7 || p.end - start > 7.0 || words >= 14)) flush()
+                    val asian = cjk(s.first())
+                    val long = if (asian) text.length >= 34 else words >= 14
+                    if (words > 0 && (p.start - end > 0.7 || p.end - start > 7.0 || long)) flush()
                     if (words == 0) start = p.start
-                    else if (!w.optBoolean("join")) text.append(' ')
+                    else if (!w.optBoolean("join") && !(asian && text.isNotEmpty() && cjk(text.last()))) text.append(' ')
                     text.append(s); words++; end = p.end
                     if (p.cut || s.last() in ".?!؟。？！") flush()
                 }
@@ -291,5 +373,5 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         TrRouter.translate(texts, srcLang.ifBlank { "auto" }, log, "tgasr")
 
     private fun free() { if (h != 0L) { try { TaLib.nFree(h) } catch (_: Throwable) {}; h = 0L; hPack = "" } }
-    override fun onClose() { free() }
+    override fun onClose() { free(); try { TaLib.nLidFree() } catch (_: Throwable) {} }
 }
