@@ -199,6 +199,7 @@ object UpdPage {
             }
         }
 
+        hero.addOnLayoutChangeListener { _, l, _, r, _, ol, _, orr, _ -> if (r - l != orr - ol) hero.post { if (alive()) paint() } }
         again.isClickable = true; again.isFocusable = true
         again.setOnClickListener {
             Thread { try { Upd.refreshNow(a, true) } catch (e: Throwable) { LogStore.err("UpdPage:refresh", e) } }.apply { isDaemon = true }.start()

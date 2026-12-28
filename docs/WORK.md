@@ -8,4 +8,4 @@
 
 ## الخطة
 - [x] UpdPage.kt + ربطها
-- [ ] CHANGES_v2290 + ship
+- [x] CHANGES_v2290 + ship
