@@ -182,7 +182,6 @@ object PlayTarget {
             act.runOnUiThread {
                 if (act.isFinishing || act.isDestroyed) return@runOnUiThread
                 if (er == null) {
-                    TvQueue.keep(spec.uri)
                     try { onSent?.invoke() } catch (_: Throwable) { }
                     // (v554) مفيش شاشة ريموت/متحكم على الموبايل: الفيديو اشتغل على التلفزيون وبتتحكم من ريموت التلفزيون
                     // (v1975) الإشعار ما يقولش «اتفتح» غير لما التلفزيون يأكّد التشغيل — غير كده بيقول اتبعت ومستني التأكيد

@@ -476,7 +476,6 @@ object RemoteClient {
 
     /** (v520) أمر/استعلام مشغّل الفيديو (blocking). بيرجّع حالة المشغّل، أو null لو مفيش مشغّل/فشل */
     fun player(a: String, v: Long = 0L): JSONObject? {
-        if ((a == "next" || a == "prev") && TvQueue.remoteStep(if (a == "next") 1 else -1)) return null
         val (c, t) = post("/player", JSONObject().put("a", a).put("v", v).put("cid", UUID.randomUUID().toString()))
         if (c != 200) return null
         return try {
@@ -610,13 +609,9 @@ object RemoteClient {
 
     /** (v522) مشغّل الموسيقى على التلفزيون: state أو أمر (toggle/next/prev/seek/seekto/shuffle/mode). بيرجّع الحالة أو null */
     fun music(a: String, v: Long = 0L): JSONObject? {
-        if ((a == "next" || a == "prev") && TvQueue.remoteStep(if (a == "next") 1 else -1)) return null
         val (c, t) = post("/music", JSONObject().put("a", a).put("v", v).put("cid", UUID.randomUUID().toString()))
         if (c != 200) return null
-        val st = try { JSONObject(t).optJSONObject("st") } catch (_: Exception) { null }
-        val w = st?.optInt("want") ?: 0   // التلفزيون طالب التالي/السابق
-        if (w != 0) TvQueue.remoteStep(w)
-        return st
+        return try { JSONObject(t).optJSONObject("st") } catch (_: Exception) { null }
     }
 
 
