@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2283
+- `Main.kt` — عدّل: playChecked
+- `ModelCenterUi.kt` — عدّل: fill, tgPacksCard
+
 ## v2282
 - `LibraryUi.kt` — أضاف: musicDefaults | عدّل: bindFolder, bindGridFolder, bindGridVideo, bindVideo, dist, grid, render, searchHits, selFolders, selectableKeys
 - `MusicUi.kt` — أضاف: isRec | عدّل: autoIdentify, ensureArt, idPending, loadLyrics, prefetchArts, refreshNow, scan
