@@ -363,6 +363,9 @@ object JoyHost {
     /** (v2072) بيفتح شاشة إعدادات المتصفح الجديدة جوه Joyboy (بيتسجّل من JoyApp) */
     @JvmField var openAppSettings: ((Activity) -> Unit)? = null
 
+    /** (v2279) أعلى خانة العنوان السفلية في المتصفح (بكسل في النافذة)، 0 = مش تحت */
+    @JvmField var addrBarTop: Int = 0
+
     /** (v1944) شريط خاص بالمتصفح (بنفس ستايل الشريط الأساسي) بيتحط فوق شريط Joyboy */
     @JvmField var browserBar: ((Activity, BrowserOps) -> View?)? = null
 
