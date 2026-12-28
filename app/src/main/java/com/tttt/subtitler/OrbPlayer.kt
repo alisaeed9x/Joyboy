@@ -101,11 +101,13 @@ class OrbView(ctx: Context) : View(ctx) {
     val ringR: Float get() = ro
     /** لما الكلمات ظاهرة: اللمس بره الحلقة والجنبين يعدّي للكلمات اللي ورا (عشان تتسحب) */
     var passThrough = false
+    /** التلفزيون: الدواير تحت بعض (السابقة فوق، اللي بعدها تحت) */
+    var vertical = false
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
         cx = w / 2f; cy = h / 2f
-        ro = minOf(w * 0.40f, h * 0.49f)
+        ro = if (vertical) minOf(w * 0.46f, h * 0.31f) else minOf(w * 0.40f, h * 0.49f)
         ra = ro * 0.73f; rt = ro * 0.845f; rn = ro * 0.47f   // (v303) دايرة الألبوم اللي جوه اتكبّرت (كانت 0.62 من نص قطر الحلقة)
         dOut = ro * 1.06f; dIn = ra * 2f + 10 * d
         glassClip.reset(); glassClip.addCircle(cx, cy, ro, Path.Direction.CW)
@@ -165,10 +167,11 @@ class OrbView(ctx: Context) : View(ctx) {
 
         // 1) الأغلفة اللي على الجنبين (تحت الزجاج)
         val a1 = (255 * 0.92f * nbAlpha).toInt()
-        drawArt(c, artPrev, cx - dOut + sOut, cy, rn, 0f, a1, hasPrev)
-        drawArt(c, artNext, cx + dOut + sOut, cy, rn, 0f, a1, hasNext)
+        val vx = if (vertical) 0f else 1f; val vy = 1f - vx   // محور الكاروسيل
+        drawArt(c, artPrev, cx + (sOut - dOut) * vx, cy + (sOut - dOut) * vy, rn, 0f, a1, hasPrev)
+        drawArt(c, artNext, cx + (sOut + dOut) * vx, cy + (sOut + dOut) * vy, rn, 0f, a1, hasNext)
         // الغلاف الحالي وهو طالع/نازل للجنب (نسخته اللي بره الفتحة)
-        if (Math.abs(s) > 0.02f) drawArt(c, artCur, cx + sOut, cy, rn, 0f, 235, true)
+        if (Math.abs(s) > 0.02f) drawArt(c, artCur, cx + sOut * vx, cy + sOut * vy, rn, 0f, 235, true)
 
         // 2) الحلقة الزجاجية
         p.reset(); p.isAntiAlias = true
@@ -196,9 +199,9 @@ class OrbView(ctx: Context) : View(ctx) {
         c.save()
         c.clipPath(holeClip)
         val rr = rot
-        drawArt(c, artPrev, cx - dIn + sIn, cy, ra, rr, 255, hasPrev)
-        drawArt(c, artCur, cx + sIn, cy, ra, rr, 255, true)
-        drawArt(c, artNext, cx + dIn + sIn, cy, ra, rr, 255, hasNext)
+        drawArt(c, artPrev, cx + (sIn - dIn) * vx, cy + (sIn - dIn) * vy, ra, rr, 255, hasPrev)
+        drawArt(c, artCur, cx + sIn * vx, cy + sIn * vy, ra, rr, 255, true)
+        drawArt(c, artNext, cx + (sIn + dIn) * vx, cy + (sIn + dIn) * vy, ra, rr, 255, hasNext)
         c.restore()
         p.reset(); p.isAntiAlias = true; p.style = Paint.Style.STROKE; p.strokeWidth = 1f * d; p.color = 0x33FFFFFF
         c.drawCircle(cx, cy, ra, p)

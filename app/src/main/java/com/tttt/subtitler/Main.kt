@@ -1359,7 +1359,7 @@ class MainActivity : Activity() {
         i.removeExtra(Links.EX_URL); i.removeExtra("link_ref"); i.removeExtra("link_ua"); i.removeExtra("link_cookie"); i.removeExtra("link_page")
         val lstart = i.getLongExtra("link_startms", 0L); i.removeExtra("link_startms")   // (v543 م4) يوتيوب من الموبايل ومعاه مكان البداية
         // (v564) فيديو جاي من موبايل (tvcast=1): شغّله على طول بكاش مؤقت (من غير ترجمة/مفاتيح)
-        if (CastCache.isCast(u)) {
+        if (CastCache.isCast(u) && how != Links.AUDIO) {
             try { musicUi?.pause() } catch (_: Throwable) {}
             startActivity(PlayerLauncher.intent(this).pipTask(this).putExtra("url", u).putExtra("title", t).putExtra("nosub", true).putExtra("landscape", true).putExtra("fresh", false))
             return
