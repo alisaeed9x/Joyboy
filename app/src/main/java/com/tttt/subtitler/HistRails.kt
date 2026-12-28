@@ -243,6 +243,7 @@ object HistRails {
             try {
                 val navBar = BottomNav(act, ui, th, BottomNav.HIST, false) { i -> try { dlg.dismiss() } catch (_: Throwable) {}; onNav(i) }
                 navBar.onHist = { try { dlg.dismiss() } catch (_: Throwable) {} }
+                navBar.onDl = { try { dlg.dismiss() } catch (_: Throwable) {} }
                 histScroll.clipToPadding = false
                 histScroll.setPadding(0, 0, 0, ui.dp(96))
                 val histCap = MtFloat.capsule(act, th, ui, navBar)

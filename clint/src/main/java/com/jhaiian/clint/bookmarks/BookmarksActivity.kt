@@ -77,7 +77,7 @@ class BookmarksActivity : ClintActivity() {
 
     private fun openBookmark(item: Bookmark) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.url))
-        intent.setPackage(packageName)
+        intent.setClass(this, com.jhaiian.clint.browser.MainActivity::class.java)
         startActivity(intent)
         finish()
     }

@@ -36,7 +36,7 @@ object JoyboyBrowserBar {
             override fun onViewAttachedToWindow(v: View) { v.viewTreeObserver.addOnWindowFocusChangeListener(refocus) }
             override fun onViewDetachedFromWindow(v: View) { v.viewTreeObserver.removeOnWindowFocusChangeListener(refocus) }
         })
-        return capsule(act, ui, th, nav.view, nav)
+        return capsule(act, ui, th, nav.view, nav, 0xFF)   // (v2286) مصمت زي باقي الصفحات
     }
 
     /** (v1976) كبسولة شفافة من غير أي بلور (طبقة JoyFrost اتشالت: كانت بتتمدّد على الشاشة كلها وتطلّع الشريط فوق) */

@@ -50,6 +50,7 @@ import com.jhaiian.clint.mediacapture.MediaCapturePrefs
 private const val SUGGESTION_TAB_LIMIT = 3
 
 internal fun MainActivity.applyAddressBarPosition() {
+    com.jhaiian.clint.app.JoyHost.migrateAddrTop(this)
     uiState.addressBarPosition = when (prefs[ToolbarPrefs.ADDRESS_BAR_POSITION]) {
         "top" -> AddressBarPosition.TOP
         "bottom" -> AddressBarPosition.BOTTOM
