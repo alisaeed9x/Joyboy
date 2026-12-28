@@ -492,6 +492,11 @@ object TvLink {
     private fun musicCmd(r: HttpReq): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         val a = j.optString("a")
+        if (a == "queue") {   // عنوان اللي قبلها واللي بعدها من قايمة الموبايل
+            TvAudio.set(j.optString("prev"), j.optString("next"))
+            h.post { try { MusicEngine.listeners.forEach { it() } } catch (e: Throwable) { LogStore.err("TvLink:queue", e) } }
+            return ok()
+        }
         if (a != "state" && a != "lyrics" && a.isNotEmpty()) {
             if (dup(j.optString("cid"))) return ok(JSONObject().put("dup", true))
             h.post {
@@ -517,10 +522,11 @@ object TvLink {
         }
         val pos = MusicEngine.posMs.toLong()
         val line = lr?.lines?.lastOrNull { it.start * 1000.0 <= pos }?.text ?: ""
+        val want = TvAudio.want; TvAudio.want = 0
         return ok(JSONObject().put("st", JSONObject()
             .put("title", t.title).put("artist", t.artist).put("pos", pos).put("dur", MusicEngine.durMs.toLong())
             .put("playing", MusicEngine.isPlaying).put("shuffle", MusicEngine.shuffle).put("mode", MusicEngine.mode)
-            .put("line", line).put("haslyr", lr != null && lr.lines.isNotEmpty())))
+            .put("line", line).put("haslyr", lr != null && lr.lines.isNotEmpty()).put("want", want)))
     }
 
     /** (v519) تاتش باد: mv / tap / long / scroll (dx, dy نسبة من حجم التاتش باد) */
@@ -620,6 +626,7 @@ object TvLink {
         LogStore.add("📺 /open ← " + u.take(180) + " · how=" + j.optString("how").ifBlank { "auto" } + " · title=" + j.optString("title").take(60))
         if (u.startsWith("tv://", true)) return openLocal(u.substring(5).trim(), startMs)   // (v543 م3) فيديو من مكتبة التلفزيون
         if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { LogStore.add("📺 /open ✕ رابط مش مقبول: " + u.take(90)); return err(403, "badurl") }
+        TvAudio.set("", "")
         val title = j.optString("title")
         val visible = top?.get() != null
         val how = j.optString("how").ifBlank { Links.AUTO }   // (v532) video / video_tr / audio / web (الافتراضي auto)

@@ -53,7 +53,8 @@ object TvDirect {
     /** true = اتفتح مباشرة. false = مش حالة مباشرة (نكمّل بالمسار القديم) */
     fun tryOpen(ctx: Context, u: String, how: String, title: String, ref: String, ua: String, ck: String, startMs: Long, page: String = ""): Boolean {
         try {
-            if (CastCache.isCast(u)) { closeOldPlayer(ctx); playCast(ctx, u, title); return true }
+            if (CastCache.isCast(u) && how != Links.AUDIO) { closeOldPlayer(ctx); playCast(ctx, u, title); return true }
+            if (how == Links.AUDIO) { closeOldPlayer(ctx); return false }
             if (how != Links.VIDEO && how != Links.VIDEO_TR && how != Links.AUTO) return false
             val yid = Links.ytId(u)
             val tr = how == Links.VIDEO_TR

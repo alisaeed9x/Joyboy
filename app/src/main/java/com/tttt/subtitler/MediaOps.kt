@@ -384,11 +384,14 @@ class MediaOps(private val act: Activity, private val ui: Ui, private val th: Th
 object TvQueue {
     @Volatile var items: List<VideoItem> = emptyList()
     @Volatile var idx = 0
+    @Volatile private var how = ""
+    private var host: java.lang.ref.WeakReference<Activity>? = null
+    @Volatile private var lastRemote = 0L
     val active: Boolean get() = items.size > 1
 
-    fun start(act: Activity, vs: List<VideoItem>) {
+    fun start(act: Activity, vs: List<VideoItem>, i: Int = 0, how: String = "") {
         if (vs.isEmpty()) return
-        items = vs; idx = 0
+        items = vs; idx = i.coerceIn(0, vs.size - 1); this.how = how
         playCur(act)
     }
 
@@ -398,11 +401,34 @@ object TvQueue {
         playCur(act)
     }
 
-    fun clear() { items = emptyList(); idx = 0 }
+    /** التالي/السابق من المصغّر أو الريموت أو من التلفزيون نفسه: القايمة على الموبايل هي صاحبة الترتيب */
+    fun remoteStep(d: Int): Boolean {
+        if (!active) return false
+        val a = host?.get() ?: return false
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastRemote < 1500L) return true
+        lastRemote = now
+        a.runOnUiThread { step(a, d) }
+        return true
+    }
+
+    fun clear() { items = emptyList(); idx = 0; how = "" }
+    /** اتبعت للتلفزيون حاجة تانية من برّه القايمة */
+    fun keep(uri: String?) { if (items.getOrNull(idx)?.uri != uri) clear() }
 
     private fun playCur(act: Activity) {
         val v = items.getOrNull(idx) ?: return
-        if (!PlayTarget.force(act, MediaSpec(uri = v.uri, title = v.title))) return
-        if (items.size > 1) Notice.show(act, "📺 ${idx + 1}/${items.size} — ${v.title}", 2600L)
+        host = java.lang.ref.WeakReference(act)
+        val audio = how == Links.AUDIO
+        val n = items.size
+        val before = if (n > 1) items[(idx - 1 + n) % n].title else ""
+        val after = if (n > 1) items[(idx + 1) % n].title else ""
+        val sent = PlayTarget.force(act, MediaSpec(uri = v.uri, title = v.title, how = how)) {
+            if (audio) {
+                MusicEngine.stopAll()
+                Thread { try { RemoteClient.postJson("/music", org.json.JSONObject().put("a", "queue").put("prev", before).put("next", after)) } catch (e: Throwable) { LogStore.err("TvQueue:titles", e) } }.start()
+            }
+        }
+        if (sent && n > 1) Notice.show(act, "📺 ${idx + 1}/$n — ${v.title}", 2600L)
     }
 }

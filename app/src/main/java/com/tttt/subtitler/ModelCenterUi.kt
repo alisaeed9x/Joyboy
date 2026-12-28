@@ -705,10 +705,50 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             val all = s.entries.filter { !isToolEntry(it) }
             val shown = all.filter { it.id !in attn }
             if (shown.isEmpty()) continue
+            if (shown.any { it.id.startsWith("tgasr-p-") }) { col.addView(tgPacksCard(s, all, shown), lp(-1, -2, 10)); continue }
             val tiles = shown.size >= 2 && (s.name.contains("متعدد") || shown.all { it.langs.contains(",") })   // حزم اللغات المتعددة: تايلز مستقلة، كل واحدة بزرارها
             col.addView(groupCard(s.key, s.name, { secSummary(Sec(s.key, s.name, s.tint, s.order, all)) }) { body ->
                 if (tiles) addTiles(body, shown, s.tint) else addRows(body, shown.sortedBy { it.approxMb }) { s.tint }
             }, lp(-1, -2, 10))
+        }
+    }
+
+    private var tgMore = false
+
+    /** حزم تليجرام: عربي/إنجليزي/ياباني (واللي متنزّل)، والباقي ورا «لغات أخرى» ببحث */
+    private fun tgPacksCard(s: Sec, all: List<ModelDl.Entry>, shown: List<ModelDl.Entry>): View {
+        val top = listOf("tgasr-p-ar", "tgasr-p-en-es-it-pt", "tgasr-p-ja")
+        val main = shown.filter { it.id in top || eReady(it) || ModelDl.state(it.id).running }.sortedBy { top.indexOf(it.id).let { i -> if (i < 0) 9 else i } }
+        val rest = shown.filter { x -> main.none { it.id == x.id } }.sortedBy { it.name }
+        return groupCard(s.key, s.name, { secSummary(Sec(s.key, s.name, s.tint, s.order, all)) }) { body ->
+            addRows(body, main) { s.tint }
+            val box = ui.input("🔎 دوّر باسم اللغة", "")
+            val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+            val panel = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = if (tgMore) View.VISIBLE else View.GONE }
+            fun fill(q: String) {
+                list.removeAllViews()
+                addRows(list, rest.filter { q.isBlank() || it.name.contains(q.trim()) }) { s.tint }
+            }
+            box.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(t: android.text.Editable?) { try { fill(t?.toString().orEmpty()) } catch (_: Throwable) {} }
+            })
+            panel.addView(box, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(10), ui.dp(8), ui.dp(10), 0) })
+            panel.addView(list, lp(-1, -2))
+            val more = ui.text("🌍 لغات أخرى", 13f, th.text, true).apply {
+                gravity = Gravity.CENTER; minimumHeight = ui.dp(48); background = ui.box(th.card, th.border, 14)
+                setOnClickListener {
+                    tgMore = !tgMore
+                    panel.visibility = if (tgMore) View.VISIBLE else View.GONE
+                    if (tgMore && list.childCount == 0) fill("")
+                }
+            }
+            if (rest.isNotEmpty()) {
+                body.addView(more, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(10), ui.dp(8), ui.dp(10), 0) })
+                body.addView(panel, lp(-1, -2))
+                if (tgMore) fill("")
+            }
         }
     }
 

@@ -26,6 +26,15 @@ import android.os.Looper
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** (v190) محرك الموسيقى: مشغّل واحد للعملية كلها (مش مربوط بالشاشة) — بيكمّل شغل لما تخرج من التطبيق لأن MusicService بتخلّي العملية شغّالة */
+/** التلفزيون: أغنية مبعوتة من الموبايل، والقايمة (السابق/التالي) عند الموبايل */
+object TvAudio {
+    @Volatile var prev = ""
+    @Volatile var next = ""
+    @Volatile var want = 0
+    fun set(p: String, n: String) { prev = p; next = n; want = 0 }
+    fun remote(): Boolean = (prev.isNotBlank() || next.isNotBlank()) && MusicEngine.queue.size == 1 && CastCache.isCast(MusicEngine.current?.uri)
+}
+
 object MusicEngine {
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
@@ -368,6 +377,7 @@ object MusicEngine {
         if (queue.isEmpty()) return
         val a = app ?: return
         val cu = current
+        if (TvAudio.remote()) { TvAudio.want = d; return }   // القايمة على الموبايل
         if (cu != null && YtAudio.isRemote(cu.uri)) {   // (v341) صوت يوتيوب: مفيش «سابق» — بيرجّع لأول الفيديو بس
             if (d < 0) { seekTo(0); return }
             if (ytStep?.invoke(1) == true) return
@@ -392,6 +402,7 @@ object MusicEngine {
         try { (a.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:next").acquire(30_000L) } catch (_: Throwable) {}
         if (sleepEndOfTrack) { sleepEndOfTrack = false; wantPlay = false; try { mp?.seekTo(0) } catch (_: Throwable) {}; changed(); return }   // (v200) مؤقت النوم: آخر الأغنية
         val cu = current
+        if (mode != 2 && TvAudio.remote()) { TvAudio.want = 1; wantPlay = false; changed(); return }
         if (mode != 2 && cu != null && YtAudio.isRemote(cu.uri) && ytStep?.invoke(1) == true) return   // (v341) صوت يوتيوب: كمّل على الفيديو التالي
         when {
             mode == 2 -> { endedNow = false; try { mp?.seekTo(0); mp?.start() } catch (_: Throwable) {}; changed() }

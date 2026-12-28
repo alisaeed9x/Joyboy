@@ -95,7 +95,7 @@ object CastServer {
         if (ip.isEmpty() || !ensure(ctx)) return null
         val raw = (u.lastPathSegment ?: "video.mp4").substringAfterLast('/')
         val ext = raw.substringAfterLast('.', "").lowercase().takeIf { it.length in 2..4 } ?: "mp4"
-        val mime = try { ctx.contentResolver.getType(u) } catch (_: Throwable) { null }?.takeIf { it.startsWith("video/") } ?: when (ext) {
+        val mime = try { ctx.contentResolver.getType(u) } catch (_: Throwable) { null }?.takeIf { it.startsWith("video/") || it.startsWith("audio/") } ?: when (ext) {
             "mkv" -> "video/x-matroska"; "webm" -> "video/webm"; "avi" -> "video/x-msvideo"; "3gp" -> "video/3gpp"; "ts" -> "video/mp2t"; else -> "video/mp4"
         }
         // نفس الملف = نفس الرابط (بمفتاح سري ثابت على الموبايل)، فسجل التلفزيون يقدر يفتحه تاني

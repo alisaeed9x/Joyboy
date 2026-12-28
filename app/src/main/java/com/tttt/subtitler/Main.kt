@@ -1359,7 +1359,7 @@ class MainActivity : Activity() {
         i.removeExtra(Links.EX_URL); i.removeExtra("link_ref"); i.removeExtra("link_ua"); i.removeExtra("link_cookie"); i.removeExtra("link_page")
         val lstart = i.getLongExtra("link_startms", 0L); i.removeExtra("link_startms")   // (v543 م4) يوتيوب من الموبايل ومعاه مكان البداية
         // (v564) فيديو جاي من موبايل (tvcast=1): شغّله على طول بكاش مؤقت (من غير ترجمة/مفاتيح)
-        if (CastCache.isCast(u)) {
+        if (CastCache.isCast(u) && how != Links.AUDIO) {
             try { musicUi?.pause() } catch (_: Throwable) {}
             startActivity(PlayerLauncher.intent(this).pipTask(this).putExtra("url", u).putExtra("title", t).putExtra("nosub", true).putExtra("landscape", true).putExtra("fresh", false))
             return
@@ -1410,7 +1410,11 @@ class MainActivity : Activity() {
         if (PlayTarget.enabled() && PlayTarget.isLocal(v.uri) && !DeviceUi.isTv(this)) {
             // (v680) ملف على الموبايل + وضع التلفزيون: نافذة «تلفزيون ولا موبايل» (عشان اللي شغّال على التلفزيون ما يتقطعش)
             PlayTarget.askWhere(this, v.title,
-                { if (!PlayTarget.force(this, MediaSpec(uri = v.uri, title = v.title))) Notice.show(this, "📺 ما اتبعتش للتلفزيون", 3000L) },
+                {
+                    val vs = lib.shownVideos(); val i = vs.indexOfFirst { it.id == v.id }
+                    if (i >= 0) TvQueue.start(this, vs, i)
+                    else if (!PlayTarget.force(this, MediaSpec(uri = v.uri, title = v.title))) Notice.show(this, "📺 ما اتبعتش للتلفزيون", 3000L)
+                },
                 { play("", Uri.parse(v.uri), v.landscape, false, false, !BgJobs.isActive(v.videoId)) })
             return
         }

@@ -806,7 +806,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     private fun paintLyrBtn() { lyrBtn.text = if (lyrOn) "🙈 إخفاء الكلمات" else "📝 إظهار الكلمات" }
     private fun hideLyrics() {
-        if (!lyrOn) return
+        if (!lyrOn || tvMode) return
         lyrOn = false; fadeEq(1f); paintLyrBtn(); orb.passThrough = false
         lyrPanel.animate().cancel(); lyrPanel.animate().setStartDelay(0L).alpha(0f).setDuration(220L).withEndAction { if (!lyrOn) lyrPanel.visibility = View.GONE }.start()
         orb.animate().cancel(); orb.animate().translationY(0f).scaleX(1f).scaleY(1f).setDuration(460L).setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
@@ -979,8 +979,28 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     // ===== بناء المشغّل الكامل =====
+    /** التلفزيون: الدواير رأسي في تلت الشاشة الشمال، والكلمات في التلتين ودايمًا ظاهرة */
+    private val tvMode = DeviceUi.isTv(act)
+    private fun tvLyrics() {
+        lyrOn = true; lyrIdx = -2; lyrWordKey = ""
+        eqAnim?.cancel(); eq.alphaMul = 0f; topHide(); lyrBtn.visibility = View.GONE
+        lyrPanel.animate().cancel(); lyrPanel.alpha = 1f; lyrPanel.visibility = View.VISIBLE
+    }
+    /** غلاف الأغنية اللي جنب الحالية لما القايمة على الموبايل (مش على التلفزيون) */
+    private fun tvqArt(title: String): Bitmap? {
+        if (title.isBlank()) return null
+        val k = "tvq:" + title
+        artCache.get(k)?.let { return it }
+        if (artLoading.add(k)) Thread {
+            val b = try { Poster.fetchSync(act, title, "") } catch (_: Throwable) { null }
+                ?: try { TrackMeta.letterBitmap(title, 256, 0xFF1A1A1A.toInt(), 0xFFE6D8C5.toInt()) } catch (_: Throwable) { null }
+            act.runOnUiThread { artLoading.remove(k); if (b != null && !act.isDestroyed && !act.isFinishing) { artCache.put(k, b); refreshArts() } }
+        }.apply { isDaemon = true }.start()
+        return null
+    }
     private fun buildFull() {
         full.background = bg
+        orb.vertical = tvMode
         if (Design.isNew()) full.addView(artBg, 0, FrameLayout.LayoutParams(-1, -1))
         full.setPadding(0, ui.dp(6), 0, ui.dp(14))
         // شريط علوي: ⌄ · مقبض · ⋮
@@ -1059,11 +1079,15 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         buildLyricsPanel(); lyrPanel.visibility = View.GONE
         // الكلمات ورا الدواير: لوحة الكلمات تحت، والدايرة (inner) فوقها
         middle.addView(eq, FrameLayout.LayoutParams(-1, -1))      // (v320) الإيكولايزر أول طبقة: ورا الكلمات وورا الدايرة
-        middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1)); middle.addView(inner, FrameLayout.LayoutParams(-1, -1))
+        if (tvMode) {
+            val split = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_LTR; clipChildren = false }
+            split.addView(inner, LinearLayout.LayoutParams(0, -1, 1f)); split.addView(lyrPanel, LinearLayout.LayoutParams(0, -1, 2f))
+            middle.addView(split, FrameLayout.LayoutParams(-1, -1))
+        } else { middle.addView(lyrPanel, FrameLayout.LayoutParams(-1, -1)); middle.addView(inner, FrameLayout.LayoutParams(-1, -1)) }
         middle.addView(topTv, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = ui.dp(10) })   // (v333) سطر الكلمات الحيّ فوق الدايرة
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         fullCol = col
-        col.addView(top, LinearLayout.LayoutParams(-1, ui.dp(56)))
+        col.addView(top, LinearLayout.LayoutParams(-1, ui.dp(if (tvMode) 44 else 56)))
         col.addView(middle, LinearLayout.LayoutParams(-1, 0, 1f))
         col.addView(ctl, LinearLayout.LayoutParams(-1, ui.dp(60)).apply { bottomMargin = ui.dp(2) })
         full.post { liftFullCtl() }
@@ -1176,8 +1200,9 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         if (!canEq() && Cfg.str("eq_asked", "") != "1") {
             Cfg.put("eq_asked", "1"); quiet("📊 المؤثر الموسيقي محتاج إذن «تسجيل الصوت» (للتحليل بس، مفيش تسجيل)", 3200L); askEq()
         }
+        if (tvMode) tvLyrics()
         paint(); refreshNow(); lastToolSig = ""; paintTools()
-        if (MusicEngine.current?.let { autoBusy.contains(it.id) } == true) { bigMsg("🔎 بتعرّف على الأغنية الأول… وبعدها الغلاف والكلمات"); setStatus("🔎 المفاتيح بتسمع أجزاء مختلفة من الأغنية") } else loadLyrics()
+        if (MusicEngine.current?.let { autoBusy.contains(it.id) } == true) { bigMsg("🔎 بتعرّف على الأغنية الأول… وبعدها الغلاف والكلمات"); setStatus("🔎 المفاتيح بتسمع أجزاء مختلفة من الأغنية") } else loadLyrics(manual = tvMode && !autoLyr())
         MusicEngine.current?.let { cur -> if (pendingNoKeys == cur.id) { pendingNoKeys = -1L; noKeysDialog(cur) } }   // (v294) كنا مستنيين تفتح المشغّل عشان نسألك عن المفتاح/الاسم
     }
     /** (v339) يفتح المشغّل الكامل فورًا بلودينج مكان الألبوم — لحد ما رابط صوت يوتيوب يتجاب (endYtLoading + showFull بعدها) */
@@ -1328,7 +1353,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         // (v316) أغلفة الأغاني المجاورة (للكاروسيل) بتتجاب بعد ما غلاف الأغنية الحالية يخلص (اتجاب أو اتأكد إنه مفيش) — عشان ما تزاحمش الغلاف والكلمات على النت
         if (fullOn && cur != null && (artCache.get(cur.uri) != null || cur.uri in artNone)) { ensureArt(pv); ensureArt(nx) }
         val cb = cur?.let { artCache.get(it.uri) }
-        orb.setArts(pv?.let { artCache.get(it.uri) }, cb, nx?.let { artCache.get(it.uri) }, pv != null, nx != null)
+        if (tvMode && TvAudio.remote()) orb.setArts(tvqArt(TvAudio.prev), cb, tvqArt(TvAudio.next), TvAudio.prev.isNotBlank(), TvAudio.next.isNotBlank())
+        else orb.setArts(pv?.let { artCache.get(it.uri) }, cb, nx?.let { artCache.get(it.uri) }, pv != null, nx != null)
         if (cb == null) try { miniArt.setImageBitmap(TrackMeta.letterBitmap(cur?.title ?: "♪", ui.dp(48).coerceAtLeast(24), 0xFF1A1A1A.toInt(), 0xFFE6D8C5.toInt())) } catch (_: Throwable) {} else miniArt.setImageBitmap(cb)
         tint(cb)
         onArt?.invoke()
@@ -1341,12 +1367,18 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val tracks = q.mapNotNull { MusicScan.trackFor(it) }
         val i = tracks.indexOfFirst { it.id == v.id }
         if (i < 0) { errNote("الأغنية دي مش موجودة في الفحص — دوس 🔄"); return }
-        MusicEngine.play(act, tracks, i); showFull()
+        playOrTv(v.title, q, i) { MusicEngine.play(act, tracks, i); showFull() }
+    }
+    /** وضع التلفزيون: «تشغّله فين؟» زي الفيديو */
+    private fun playOrTv(title: String, vs: List<VideoItem>, i: Int, onPhone: () -> Unit) {
+        if (!PlayTarget.enabled() || DeviceUi.isTv(act)) { onPhone(); return }
+        PlayTarget.askWhere(act, title, { TvQueue.start(act, vs, i, Links.AUDIO) }, onPhone)
     }
     private fun playFolder(f: FolderItem) {
-        val tracks = f.videos.sortedWith { a, b -> VideoLib.natural(a.name, b.name) }.mapNotNull { MusicScan.trackFor(it) }
+        val vs = f.videos.sortedWith { a, b -> VideoLib.natural(a.name, b.name) }
+        val tracks = vs.mapNotNull { MusicScan.trackFor(it) }
         if (tracks.isEmpty()) return
-        MusicEngine.play(act, tracks, 0); showFull()
+        playOrTv(f.videos.size.toString() + " أغنية", vs, 0) { MusicEngine.play(act, tracks, 0); showFull() }
     }
     private fun step(d: Int) { MusicEngine.step(d) }
     /** تالي/سابق من الدايرة (سحب أو زرار): بيرجّع true لو الأغنية اتغيّرت فعلًا (السابق بعد 3 ثواني بيرجّع لأول الأغنية بس) */
@@ -1629,7 +1661,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
 
     /** زرار الرجوع: يقفل الكلمات الكاملة، بعدين المشغّل، وبعدين يرجع من الفولدر/البحث/المخفي (زي الفيديوهات) */
     fun onBack(): Boolean {
-        if (fullOn) { if (lyrOn) hideLyrics() else hideFull(); return true }
+        if (fullOn) { if (lyrOn && !tvMode) hideLyrics() else hideFull(); return true }
         return lib.back()
     }
     /** بيفصل الشاشة عن المحرك — الموسيقى بتكمّل في الخلفية (الإيقاف من ✕ في الإشعار) */
