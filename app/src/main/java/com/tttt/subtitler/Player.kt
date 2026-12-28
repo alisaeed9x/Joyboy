@@ -163,7 +163,7 @@ open class PlayerActivity : Activity(), Host {
         j.put("bgon", Cfg.bool("ask_bg_exit", true))
         j.put("nots", try { NoticeLog.list().size } catch (_: Throwable) { 0 })
         j.put("locked", uiLocked)
-        j.put("font", try { val f0 = SubStyle.load { k, d -> Cfg.str(k, d) }.font; SubStyle.fonts.firstOrNull { it.id == f0 }?.label ?: f0 } catch (_: Throwable) { "" })
+        j.put("font", try { val f0 = SubStyle.load { k, d -> Cfg.str(k, d) }.font; SubStyle.fontById(f0)?.label ?: f0 } catch (_: Throwable) { "" })
         j.put("eng", try { TrWizard.summaryLine() } catch (_: Throwable) { "" })
         j.put("cnt", try { covPct().toString() + "% · " + list.size.toString() + " جملة" } catch (_: Throwable) { "" })
         j.put("trcolor", try { tvTrColor() } catch (_: Throwable) { 0xFFE53935.toInt() })
@@ -772,7 +772,7 @@ open class PlayerActivity : Activity(), Host {
                             "sub_posy" -> (vv.toIntOrNull() ?: 0).coerceIn(-60, 240).toString()
                             "sub_uni_on" -> if (vv == "1") "1" else "0"
                             "sub_uni_color" -> if (Regex("#[0-9A-Fa-f]{6}").matches(vv)) vv else null
-                            "sub_font" -> if (SubStyle.fonts.any { it.id == vv }) vv else null
+                            "sub_font" -> if (SubStyle.fontById(vv) != null) vv else null
                             "sub_fontstyle" -> if (SubStyle.fontStyles.any { it.first == vv }) vv else null
                             else -> null
                         }

@@ -91,11 +91,16 @@ object Design {
     }
     fun next(): String = order[(order.indexOf(cur()) + 1) % order.size]
     /** (v1250) ألوان مميّزة (بدون أخضر): اسم · فاتح · داكن */
-    // (v1869 — هوية علي) ألوان الأكسنت بقت من عيلة الكريمي/الشامبين والطيني الدافي. مفيش أزرق/بنفسجي/نيون.
+    // (v2292 — طلب علي) ٨ ألوان متباعدة من غير تكرار
     val accents: List<Triple<String, Int, Int>> = listOf(
-        Triple("كريمي", 0xFFB9A47E.toInt(), 0xFFE9D9BE.toInt()), Triple("شامبين", 0xFF9C7F4E.toInt(), 0xFFC9AE82.toInt()),
-        Triple("رملي", 0xFFA98F6A.toInt(), 0xFFD8C3A0.toInt()), Triple("طيني", 0xFFA2563C.toInt(), 0xFFD9806E.toInt()),
-        Triple("زيتوني", 0xFF7C8459.toInt(), 0xFFA9B084.toInt()), Triple("وردي دافي", 0xFF9E6B63.toInt(), 0xFFC9A29B.toInt()))
+        Triple("مرجاني", 0xFFC4533B.toInt(), 0xFFE8836B.toInt()),
+        Triple("عنبري", 0xFFA86F0C.toInt(), 0xFFE5A93C.toInt()),
+        Triple("ليموني", 0xFF6F7A14.toInt(), 0xFFC5CF5A.toInt()),
+        Triple("نعناعي", 0xFF17805B.toInt(), 0xFF5FC9A0.toInt()),
+        Triple("سماوي", 0xFF14708F.toInt(), 0xFF59B7D9.toInt()),
+        Triple("لافندر", 0xFF6656B8.toInt(), 0xFFA99BE0.toInt()),
+        Triple("وردي", 0xFFAD3F73.toInt(), 0xFFE084AC.toInt()),
+        Triple("كريمي", 0xFF8B6B50.toInt(), 0xFFE9D9BE.toInt()))
     /** 0 = لون التصميم الافتراضي · 1.. = من accents (كلاسيك مالوش لون مختار) */
     fun accIdx(): Int = try { if (!isNew()) 0 else (Cfg.str("acc_" + cur(), "").toIntOrNull() ?: 0).coerceIn(0, accents.size) } catch (_: Throwable) { 0 }
     fun hasAccent(): Boolean = accIdx() > 0
