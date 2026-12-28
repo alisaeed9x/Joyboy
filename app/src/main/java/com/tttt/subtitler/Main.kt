@@ -1410,7 +1410,11 @@ class MainActivity : Activity() {
         if (PlayTarget.enabled() && PlayTarget.isLocal(v.uri) && !DeviceUi.isTv(this)) {
             // (v680) ملف على الموبايل + وضع التلفزيون: نافذة «تلفزيون ولا موبايل» (عشان اللي شغّال على التلفزيون ما يتقطعش)
             PlayTarget.askWhere(this, v.title,
-                { if (!PlayTarget.force(this, MediaSpec(uri = v.uri, title = v.title))) Notice.show(this, "📺 ما اتبعتش للتلفزيون", 3000L) },
+                {
+                    val vs = lib.shownVideos(); val i = vs.indexOfFirst { it.id == v.id }
+                    if (i >= 0) TvQueue.start(this, vs, i)
+                    else if (!PlayTarget.force(this, MediaSpec(uri = v.uri, title = v.title))) Notice.show(this, "📺 ما اتبعتش للتلفزيون", 3000L)
+                },
                 { play("", Uri.parse(v.uri), v.landscape, false, false, !BgJobs.isActive(v.videoId)) })
             return
         }
