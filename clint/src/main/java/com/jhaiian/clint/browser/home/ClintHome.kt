@@ -606,6 +606,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                         }
                     }
                     Spacer(Modifier.height(if (centered) 16.dp else 32.dp))
+                    Spacer(Modifier.height(with(androidx.compose.ui.platform.LocalDensity.current) { state.joyBarsPx.toDp() }))   // (v2291) آخر القايمة يطلع فوق شريط Joyboy العايم
                 }
             }
         }

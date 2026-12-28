@@ -1175,11 +1175,9 @@ class MainActivity : Activity() {
         fun sw(t: String, k: String, d: Boolean) = ui.switchRow(t, Cfg.bool(k, d)) { put(k, if (it) "1" else "0") }
         val dualNames = listOf("ترجمة فقط", "ترجمة فوق + أصلي تحت", "إنجليزي + عربي", "نص أصلي فقط", "أصلي فوق + ترجمة تحت")
         val anims = SubStyle.entrances
-        val fonts = SubStyle.fonts
         val fontsV = listOf<View>(
             slider("حجم النص", "sub_scale", 100, 60, 200, "%"),   // (v1403) موكاب المرحلة C: حجم الخط الأول وبعده اختيار الخط
-            ui.text("خط الترجمة (كل الـ 22 خط متضمنين)", 13f, th.muted),
-            ui.chips(fonts.map { it.label }, { fonts.firstOrNull { f -> f.id == st().font }?.label ?: "" }) { n -> put("sub_font", fonts.first { it.label == n }.id) },
+            ui.button("🎨 شكل المشغّل: الخط · الخلفية · اللودنج · الأكسنت") { AppearanceUi.show(this) },
             ui.text("نمط الخط", 13f, th.muted),
             ui.chips(SubStyle.fontStyles.map { it.second }, { SubStyle.fontStyles.first { f -> f.first == st().fontStyle }.second }) { n -> put("sub_fontstyle", SubStyle.fontStyles.first { it.second == n }.first) }
         )
@@ -1198,9 +1196,6 @@ class MainActivity : Activity() {
                 ui.chips(SubStyle.unifiedPalette, { st().uniColor }) { put("sub_uni_color", it) },
                 ui.text("تقسيم الجمل:", 12f, th.muted),
                 sw("الجملة الطويلة على سطرين فوق بعض (عند الفاصلة/النقطة، أو بالنص لو عدّت 70% من عرض الفيديو)", "sub_two_lines", true),
-                ui.text("الخلفية:", 12f, th.muted),
-                sw("إخفاء الخلفية", "sub_nobg", false),
-                slider("غمقان الخلفية (0 = شفافة)", "sub_bgopa", 45, 0, 100, "%"),
                 slider("نعومة حواف الخلفية (blur) — 0 = بدون", "sub_blur", 0, 0, 20, ""))
         )
         prev.style = st(); holder.post { showDemo() }
@@ -2041,8 +2036,7 @@ class MainActivity : Activity() {
             else -> openLink(ref)
         }
     }
-    fun openHistRails(page0: Int = 0) { try { val th = Themes.current(); val histOpen: (String, String, String, String) -> Unit = { _, src, ref, title -> histOpenTarget(src, ref, title) }; val histNav = if (DeviceUi.isTv(this)) null else navPickFn
-        HistRails.show(this, Ui(this, th), th, histOpen, histNav, page0) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
+    fun openHistRails() { try { HistRails.open(this) } catch (e: Throwable) { LogStore.err("Main:histNav", e) } }
     private fun tvToLauncher(show: String) {
         try { startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tv_show", show)); finish() }
         catch (_: Throwable) { showTabFn(0) }

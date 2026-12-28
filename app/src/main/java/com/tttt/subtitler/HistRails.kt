@@ -23,8 +23,15 @@ import java.io.File
 object HistRails {
     private const val CAP = 30   // (v2059) كان 60 × 4 رفوف = مئات الكروت بتتبني مرة واحدة وبتهنّج
 
-    fun show(act: Activity, ui: Ui, th: Theme, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null, @Suppress("UNUSED_PARAMETER") page0: Int = 0) {   // (v2059) page0 متساب للتوافق بس
-        val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+    /** (v2291) السجل بقى شاشة مستقلة (HistActivity) بدل دايالوج ملء الشاشة: من غير رعشة، ومن غير ما اللي تحته يبان وإحنا بنتنقل */
+    fun open(act: Activity) {
+        act.startActivity(android.content.Intent(act, HistActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        try { act.overridePendingTransition(R.anim.page_in_left, R.anim.page_out) } catch (_: Throwable) {}
+    }
+
+    /** close = اقفل فورًا · leave = رايحين لشاشة تانية: اقفل بعد ما هي تغطّينا */
+    fun build(act: Activity, ui: Ui, th: Theme, close: () -> Unit, leave: () -> Unit, onOpen: (String, String, String, String) -> Unit, onNav: ((Int) -> Unit)? = null) {
+        fun gone() = act.isFinishing || act.isDestroyed
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
         val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
         val cw = ui.dp(150)
@@ -118,7 +125,7 @@ object HistRails {
                 while (next < total && n < 4) { try { row.addView(make(next), LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) }) } catch (_: Throwable) {}; next++; n++ }
             }
             val step = object : Runnable { override fun run() {
-                if (gen != renderGen || !dlg.isShowing) return
+                if (gen != renderGen || gone()) return
                 batch()
                 if (next < total) mainH.postDelayed(this, 16L)
             } }
@@ -140,7 +147,7 @@ object HistRails {
 
         fun openRecent(r: Recent) {
             val yid = Recents.ytIdOf(r)
-            dlg.dismiss()
+            leave()
             when {
                 yid != null -> onOpen("v", "youtube", yid, r.title)
                 r.uri.isNotEmpty() -> onOpen("v", "local", r.uri, r.title)
@@ -188,7 +195,7 @@ object HistRails {
                     } catch (e: Throwable) { LogStore.err("HistRails:tv", e) }
                     val res = cards
                     act.runOnUiThread {
-                        if (!dlg.isShowing) return@runOnUiThread
+                        if (gone()) return@runOnUiThread
                         slot.removeAllViews()
                         if (res == null) { slot.addView(ui.text("📺 ما قدرتش أجيب قايمة التلفزيون", 12f, th.muted).apply { setPadding(0, ui.dp(8), 0, ui.dp(8)) }); return@runOnUiThread }
                         val cs = res.take(CAP).map { x ->
@@ -204,7 +211,7 @@ object HistRails {
                                     if (bmp != null) act.runOnUiThread { try { iv.setImageBitmap(bmp) } catch (_: Throwable) {} }
                                 }.also { it.isDaemon = true }.start()
                             }, {
-                                if (x.ytid.isNotEmpty()) { if (PlayTarget.force(act, MediaSpec(ytid = x.ytid, title = x.title, how = Links.VIDEO))) dlg.dismiss() else Notice.show(act, "📺 ما اتبعتش للتلفزيون", 2500L) }
+                                if (x.ytid.isNotEmpty()) { if (PlayTarget.force(act, MediaSpec(ytid = x.ytid, title = x.title, how = Links.VIDEO))) close() else Notice.show(act, "📺 ما اتبعتش للتلفزيون", 2500L) }
                                 else Notice.show(act, "شغّله من التلفزيون نفسه", 2200L)
                             }, {})
                         }
@@ -228,7 +235,7 @@ object HistRails {
                 confirm("🗑 مسح سجل المشاهدة", "هيتمسح سجل آخر المشغّلة كله (مش بيمس الملفات).") { Recents.clearAll(act); render() }
             }
         })
-        head.addView(ui.text("✕", 18f, th.text, true).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); setOnClickListener { dlg.dismiss() } })
+        head.addView(ui.text("✕", 18f, th.text, true).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); setOnClickListener { close() } })
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
 
         val histScroll = ScrollView(act).apply { addView(body, ViewGroup.LayoutParams(-1, -2)) }
@@ -237,25 +244,21 @@ object HistRails {
         histSrc.addView(histScroll, FrameLayout.LayoutParams(-1, -1))
         histFrame.addView(histSrc, FrameLayout.LayoutParams(-1, -1))
         root.addView(histFrame, LinearLayout.LayoutParams(-1, 0, 1f))
-        dlg.setOnDismissListener { renderGen++; mainH.removeCallbacksAndMessages(null) }
         if (onNav != null) {
             // (v1528) الشريط السفلي جوه شاشة السجل: الدايلوج ملء الشاشة كان بيغطّي شريط Main — دوسة أي زرار بتقفل السجل وبتنفّذ نفس التنقّل
             try {
-                val navBar = BottomNav(act, ui, th, BottomNav.HIST, false) { i -> try { dlg.dismiss() } catch (_: Throwable) {}; onNav(i) }
-                navBar.onHist = { try { dlg.dismiss() } catch (_: Throwable) {} }
-                navBar.onDl = { try { dlg.dismiss() } catch (_: Throwable) {} }
+                val navBar = BottomNav(act, ui, th, BottomNav.HIST, false) { i -> leave(); onNav(i) }
+                navBar.onHist = {}
+                navBar.onDl = { leave() }
                 histScroll.clipToPadding = false
                 histScroll.setPadding(0, 0, 0, ui.dp(96))
                 val histCap = MtFloat.capsule(act, th, ui, navBar)
                 histFrame.addView(histCap, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
             } catch (e: Throwable) { LogStore.err("Hist:bar", e) }
         }
-        dlg.setContentView(root)
+        act.setContentView(root)
         render()
-        root.alpha = 0f; root.scaleX = 0.86f; root.scaleY = 0.86f
-        TvFocus.attachDialog(act, dlg, th.primary)
-        dlg.show()
-        root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220L).start()
+        TvFocus.attach(act, th.primary)
     }
 
     private class TvItem(val id: String, val title: String, val pos: Double, val dur: Double, val ytid: String)

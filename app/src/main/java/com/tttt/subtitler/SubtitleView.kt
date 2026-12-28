@@ -243,7 +243,8 @@ class SubtitleView(ctx: Context) : View(ctx) {
                 bd?.let { c.drawBitmap(it, null, bdRect, bdPaint) }
                 c.restore()
             }
-            bgP.color = Color.argb((style.bgOpa / 100f * 255 * alpha).toInt(), 0, 0, 0)
+            val bc = try { Color.parseColor(style.bgColor) } catch (_: Throwable) { Color.BLACK }   // (v2292) لون الخلفية من «شكل المشغّل»
+            bgP.color = Color.argb((style.bgOpa / 100f * 255 * alpha).toInt(), Color.red(bc), Color.green(bc), Color.blue(bc))
             bgP.maskFilter = if (!real && style.blur > 0) BlurMaskFilter(maxOf(1f, style.blur * 0.6f * d), BlurMaskFilter.Blur.NORMAL) else null
             c.drawRoundRect(left, top, left + boxW, top + boxH, 8 * d, 8 * d, bgP)
         }

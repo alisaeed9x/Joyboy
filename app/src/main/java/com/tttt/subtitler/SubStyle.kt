@@ -8,7 +8,7 @@ data class SubStyle(
     val scale: Int = 100, val bgOpa: Int = 45, val noBg: Boolean = false, val blur: Int = 0, val animMs: Int = 250,
     val anim: String = "default", val font: String = "Cairo", val plain: Boolean = false, val dual: Int = 0,
     val uniOn: Boolean = false, val uniColor: String = "#FFFFFF", val splitOn: Boolean = false, val splitThresh: Int = 8,
-    val fontStyle: String = "orig", val punctOn: Boolean = true, val underline: Boolean = false
+    val fontStyle: String = "orig", val punctOn: Boolean = true, val underline: Boolean = false, val bgColor: String = "#000000"
 ) {
     companion object {
         val entrances = listOf(
@@ -21,6 +21,29 @@ data class SubStyle(
             FontOpt("Readex Pro", "Readex", false, "readex_pro.ttf", 700), FontOpt("Marhey", "مرحي", false, "marhey.ttf", 700), FontOpt("Noto Naskh Arabic", "نسخ", true, "noto_naskh.ttf", 700), FontOpt("Noto Kufi Arabic", "كوفي", false, "noto_kufi.ttf", 700),
             FontOpt("Scheherazade New", "شهرزاد", true, "scheherazade.ttf", 700), FontOpt("Amiri", "أميري", true, "amiri.ttf", 700), FontOpt("Aref Ruqaa", "رقعة", true, "aref_ruqaa.ttf", 700), FontOpt("Lateef", "لطيف", true, "lateef.ttf", 700),
             FontOpt("Harmattan", "هرماتان", false, "harmattan.ttf", 700), FontOpt("Jomhuria", "جمهورية", false, "jomhuria.ttf", 400), FontOpt("Lalezar", "لاله زار", false, "lalezar.ttf", 400), FontOpt("Katibeh", "كاتبة", false, "katibeh.ttf", 400), FontOpt("Mirza", "ميرزا", true, "mirza.ttf", 700))
+        /** (v2292) مكتبة الخطوط: بتتنزّل من الصفحة «شكل المشغّل» (FontLib) */
+        val libFonts = listOf(
+            FontOpt("Alexandria", "الإسكندرية", false, "lib_alexandria.ttf", 700),
+            FontOpt("Rubik", "روبيك", false, "lib_rubik.ttf", 700),
+            FontOpt("Vazirmatn", "وزير", false, "lib_vazirmatn.ttf", 700),
+            FontOpt("Markazi Text", "مركزي", false, "lib_markazitext.ttf", 700),
+            FontOpt("Kufam", "كوفام", false, "lib_kufam.ttf", 700),
+            FontOpt("Lemonada", "ليمونادا", false, "lib_lemonada.ttf", 700),
+            FontOpt("Rakkas", "رقاص", false, "lib_rakkas.ttf", 400),
+            FontOpt("Baloo Bhaijaan 2", "بالو", false, "lib_baloobhaijaan2.ttf", 700),
+            FontOpt("Qahiri", "قاهري", false, "lib_qahiri.ttf", 400),
+            FontOpt("Blaka", "بلاكا", false, "lib_blaka.ttf", 400),
+            FontOpt("Roboto", "Roboto", false, "lib_roboto.ttf", 700),
+            FontOpt("Open Sans", "Open Sans", false, "lib_opensans.ttf", 700),
+            FontOpt("Poppins", "Poppins", false, "lib_poppins.ttf", 700),
+            FontOpt("Montserrat", "Montserrat", false, "lib_montserrat.ttf", 700),
+            FontOpt("Inter", "Inter", false, "lib_inter.ttf", 700),
+            FontOpt("Nunito", "Nunito", false, "lib_nunito.ttf", 700),
+            FontOpt("Oswald", "Oswald", false, "lib_oswald.ttf", 700),
+            FontOpt("Merriweather", "Merriweather", false, "lib_merriweather.ttf", 700),
+            FontOpt("Comic Neue", "Comic Neue", false, "lib_comicneue.ttf", 700),
+            FontOpt("Bebas Neue", "Bebas Neue", false, "lib_bebasneue.ttf", 400))
+        fun fontById(id: String): FontOpt? = fonts.firstOrNull { it.id == id } ?: libFonts.firstOrNull { it.id == id }
         /** أنماط الخط الأربعة: (id, اسم) */
         val fontStyles = listOf("orig" to "يحاكي الأصلي", "bold" to "عريض", "slim" to "رشيق", "casual" to "عامي")
         val MALE = 0xFFAEE2FF.toInt(); val FEMALE = 0xFFFBC9E0.toInt(); val WHITE = 0xFFFFFFFF.toInt()
@@ -36,7 +59,7 @@ data class SubStyle(
             return SubStyle(i("sub_scale", 100, 60, 200), i("sub_bgopa", 45, 0, 100), b("sub_nobg", false), i("sub_blur", 0, 0, 20), i("sub_aspeed", 250, 50, 600),
                 an, get("sub_font", "Cairo"), b("sub_plain", false), i("sub_dual", 0, 0, 4), b("sub_uni_on", false),
                 get("sub_uni_color", "#FFFFFF"), b("sub_two_lines", true), i("sub_split", 8, 3, 30),
-                get("sub_fontstyle", "orig").let { if (it in fontStyles.map { f -> f.first }) it else "orig" }, b("sub_punct", true))
+                get("sub_fontstyle", "orig").let { if (it in fontStyles.map { f -> f.first }) it else "orig" }, b("sub_punct", true), bgColor = get("sub_bgcolor", "#000000"))
         }
 
         /** كلمة تأكيد/تعجب: بتنتهي بـ ! أو لاتيني كله كبير أو حرف متكرر 3 مرات (زي isEmphasisWord في الأصل) */
@@ -106,7 +129,7 @@ data class SubStyle(
     /** الخط الفعلي حسب النمط: "عامي" بيستخدم تشانجا */
     fun effectiveFont(): FontOpt {
         val id = if (fontStyle == "casual") "Changa" else font
-        return SubStyle.fonts.firstOrNull { it.id == id } ?: SubStyle.fonts[1]
+        return SubStyle.fontById(id) ?: SubStyle.fonts[1]
     }
     /** وزن الخط (wght) حسب النمط */
     fun weight(): Int = when (fontStyle) { "bold" -> 800; "slim" -> 500; "casual" -> 700; else -> effectiveFont().weight }

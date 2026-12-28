@@ -547,7 +547,7 @@ object AdvRows {
         R("more", "daily_goal_min", "🎯 هدف المشاهدة اليومي (دقيقة · 0 = مقفول)", "int", 0, 0, 600, "د"),
         R("engines", "dev_engines", "🧪 إظهار المحركات التجريبية", "b", 0),
         R("general", "chunk", "📦 حجم مقطع الترجمة (ثانية)", "int", 45, 10, 600, "ث"),   // (v1783) بيتقري في Core.kt بافتراضي 45 — مشتقش في الواجهة
-        R("player", "loader_style", "⏳ لودنج الفيديو (1 قوس · 2 حلقتين · 3 تشغيل · 4 أعمدة صوت · 5 بكرة · 6 نبضة)", "int", 4, 1, 6, ""),
+        R("player", "loader_style", "🎨 شكل المشغّل: الأكسنت · اللودنج · خط وخلفية الترجمة", "int", 4, 1, 6, ""),
         R("player", "vol_boost", "🔊 تضخيم الصوت فوق 100%", "int", 0, 0, 100, "%"),
         R("player", "mt_enh_level", "✨ تحسين الصورة (0 إيقاف — 3 قوي)", "int", 0, 0, 3, ""),   // (v1785) MtEnhance اتوصّل في المشغّل — بيشتغل على الفيديو المحلي
         R("player", "mt_enh_vivid", "🎨 ألوان أوضح (مع تحسين الصورة)", "b", 0),
@@ -611,7 +611,7 @@ object AdvRows {
     fun tabOf(key: String): String = rows.firstOrNull { it.key == key }?.tab ?: "general"
 
     /** (v2285 — طلب علي) اختيار شكل اللودينج بزراير فيها معاينة متحركة */
-    private fun loaderPicker(ui: Ui): View {
+    fun loaderPicker(ui: Ui, onPick: () -> Unit = {}): View {
         val names = listOf("قوس", "حلقتين", "تشغيل", "أعمدة صوت", "بكرة", "نبضة")
         val box = LinearLayout(ui.ctx).apply { orientation = LinearLayout.VERTICAL }
         box.addView(ui.text("⏳ شكل لودنج الفيديو", 13f, ui.th.text, true))
@@ -638,7 +638,7 @@ object AdvRows {
                 addView(img, LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)))
                 addView(ui.text(name, 11f, -1, true).apply { gravity = android.view.Gravity.CENTER })
                 isClickable = true; isFocusable = true; contentDescription = name
-                setOnClickListener { Cfg.put("loader_style", (i + 1).toString()); paint() }
+                setOnClickListener { Cfg.put("loader_style", (i + 1).toString()); paint(); onPick() }
             }
             tiles.add(tile)
             row?.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
@@ -654,7 +654,7 @@ object AdvRows {
         val out = ArrayList<View>()
         out.add(ui.text("🧩 إعدادات إضافية", 13f, ui.th.muted, true))
         for (r in rs) {
-            if (r.key == "loader_style") { out.add(loaderPicker(ui)); continue }
+            if (r.key == "loader_style") { (ui.ctx as? android.app.Activity)?.let { a -> out.add(ui.button("🎨 شكل المشغّل") { AppearanceUi.show(a) }) }; continue }
             val rowV: View = if (r.kind == "int") ui.slider(r.label, (Cfg.int(r.key, r.d * r.scale) / r.scale), r.lo, r.hi, r.unit) { v -> Cfg.put(r.key, (v * r.scale).toString()) }
             else if (r.kind == "txt") LinearLayout(ui.ctx).apply {   // (v1398) صف نصي — بيتحفظ أول ما يفقد التركيز
                 orientation = LinearLayout.VERTICAL
