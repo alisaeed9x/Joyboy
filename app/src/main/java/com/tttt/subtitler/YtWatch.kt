@@ -2233,6 +2233,15 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
     /** ارتفاع إضافي تحت الدوك (ريل يوتيوب اللي بين الدوك والشريط) */
     var extraBottom = 0
     fun reinset() { applyInset() }
+    /** (v2294 — طلب علي) جوه تبويب يوتيوب المصغّر مستخبي وواقف؛ بيظهر لما تخرج لتبويب تاني */
+    var blocked: () -> Boolean = { false }
+    fun syncBlocked() {
+        if (exo == null) return
+        if (blocked()) {
+            pause()
+            if (visibility == View.VISIBLE) { dtHide(); visibility = View.GONE; onVis?.invoke(false) }
+        } else if (visibility != View.VISIBLE) { applyInset(); visibility = View.VISIBLE; onVis?.invoke(true); post { applyInset() } }
+    }
 
     /** (v1327) إشعار ظهور/اختفاء الدوك: ريل يوتيوب بيترفع فوقه عشان مفيش عنصر يغطّي التاني (بطلب علي) */
     var onVis: ((Boolean) -> Unit)? = null
@@ -2254,6 +2263,7 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         if (instant) { alpha = 1f; translationY = 0f; visibility = View.VISIBLE }   // (v1162) جاي من تصغير الصفحة: الحركة اتعملت في المشغّل نفسه
         else { alpha = 1f; translationY = 0f; visibility = View.VISIBLE }   // (v1347) ظهور الدوك فوري (بطلب علي)
         hh.removeCallbacks(tick); hh.post(tick)
+        syncBlocked()
     }
 
     /** (v469) C9 قائمة الانتظار: عرض + سحب أفقي لحذف عنصر + دوسة لتشغيله في المشغّل الكامل */
@@ -2329,14 +2339,14 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
 
     /** (v1356) دوسة على نفس الفيديو الشغّال في الـPiP من القايمة: كبّر المشغّل القائم بدل فتح صفحة جديدة من الصفر (بطلب علي). بيرجّع true لو اتعاملت */
     fun expandIfPlaying(id: String): Boolean {
-        if (id.isBlank() || id != vid || visibility != View.VISIBLE) return false
+        if (id.isBlank() || id != vid || (visibility != View.VISIBLE && !blocked())) return false
         if (exo == null || pick == null) return false
         expand()
         return true
     }
     /** (v1356) فيديو مختلف بيتفتح والـPiP شغّال بحاجة تانية: اقفله (زي يوتيوب — PiP واحدة بس) بدل ما صوتين يشتغلوا مع بعض (بطلب علي) */
     fun dismissIfPlayingOther(id: String) {
-        if (id.isNotBlank() && id != vid && visibility == View.VISIBLE && exo != null) dismiss()
+        if (id.isNotBlank() && id != vid && exo != null) dismiss()
     }
     /** (v606) خرجت من التطبيق والفيديو شغّال في الشريط السفلي: نفس التسليم لمشغّل الكامل + دخول PiP */
     fun pipHandoff(): Boolean {
