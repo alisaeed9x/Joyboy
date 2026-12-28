@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2286
+- `BottomNav.kt` — تعديل بره الدوال
+- `HistRails.kt` — عدّل: show
+- `JoyboyBrowserBar.kt` — عدّل: build
+- `NetStatsUi.kt` — عدّل: show
+
 ## v2285
 - `BottomNav.kt` — تعديل بره الدوال
 - `JoyboyBrowserBar.kt` — عدّل: buildBrowser

@@ -18,3 +18,21 @@
 <details><summary>التفاصيل التقنية</summary>
 JoyHost.wrap (+migrateAddrTop)، MainUiDelegate، HistoryActivity، BookmarksActivity (setClass)، DownloadsActivity، JoyboyBrowserBar، BottomNav.onDl، HistRails، NetStatsUi.show(anchor).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2286.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/HistRails.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyboyBrowserBar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/NetStatsUi.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/app/JoyHost.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/bookmarks/BookmarksActivity.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/browser/delegates/MainUiDelegate.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/downloads/DownloadsActivity.kt
+✏️ عدّل:   clint/src/main/java/com/jhaiian/clint/history/HistoryActivity.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2285-run728` (للرجوع: Actions ← Rollback)

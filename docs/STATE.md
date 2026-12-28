@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2286** — Joyboy v2286 — المتصفح أنضف وإصلاح السجل والتحميل والنت (فوق v2285)
+  - ملفات: BottomNav.kt, HistRails.kt, JoyboyBrowserBar.kt, NetStatsUi.kt, JoyHost.kt, BookmarksActivity.kt, MainUiDelegate.kt, DownloadsActivity.kt, HistoryActivity.kt
 - **v2285** — Joyboy v2285 — قايمة منبثقة ليوتيوب والمتصفح (فوق v2284)
   - ملفات: BottomNav.kt, JoyboyBrowserBar.kt, NavPop.kt, Settings.kt, Spinner.kt, YtProUi.kt, JoyHost.kt, MainActivity.kt
 - **v2284** — Joyboy v2284 — لودنج جديد وشرايط أنضف (فوق v2283)
@@ -18,7 +20,6 @@
 - **v2278** — Joyboy v2278 — سبلاش واحدة، ويوتيوب التلفزيون، والمصغّر ما يطلعش لوحده (فوق v2277)
   - ملفات: DubVoices.kt, KemeTone.kt, KtG2p.kt, Player.kt, TvMiniBar.kt
 - **v2277** — Joyboy v2277 — البيلد ما يبانش ناجح وهو ناقص (فوق v2276)
-- **v2276** — Joyboy v2276 — التحديثات رجعت تنزل (فوق v2275)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
