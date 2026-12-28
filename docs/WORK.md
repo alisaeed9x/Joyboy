@@ -7,7 +7,7 @@
 3. لو التحديث منزّل ومش متثبّت: نافذة ثابتة كل ما يخرج ويدخل، وتتقفل بـ«مش دلوقتي».
 
 ## الخطة
-- [ ] NavPop.dock + المتصفح (JoyHost) + يوتيوب (YtProUi) + شيل toggle من BottomNav
+- [x] NavPop.dock + المتصفح (JoyHost) + يوتيوب (YtProUi) + شيل toggle من BottomNav
 - [ ] Upd.remindInstall
 - [ ] برومبتات جيميناي: تتر = كلام · تصفير songskip مرة واحدة
 - [ ] CHANGES_v2289 + ship
@@ -16,4 +16,4 @@
 - v2285 خلّى الشريط قايمة منبثقة (دوستين)، وv2286 شال صف المتصفح.
 
 ## الخطوة الجاية
-NavPop
+Upd.remindInstall

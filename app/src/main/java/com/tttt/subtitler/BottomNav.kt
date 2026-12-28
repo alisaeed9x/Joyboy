@@ -281,6 +281,20 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private val badges = ArrayList<android.widget.TextView>()   // (v350) عدّاد أحمر فوق الأيقونة
     val view = LinearLayout(act).apply { orientation = if (rail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; tag = "tvfab_nav" }   // (v562) TvModeFab بيلاقيه عشان يحط خط «وضع التلفزيون» فوقه
     private var rowV: View? = null
+    // (v2289 — طلب علي) الصف التاني الثابت فوق الشريط (يوتيوب/المتصفح)
+    private val dockAct = act
+    private var dockBox: LinearLayout? = null
+    private var dockId = -1
+    private var dockPaint: (() -> Unit)? = null
+    private fun syncDock(force: Boolean = false) {
+        val box = dockBox ?: return
+        val want = if (active == 4 || active == YT_HOME || active == YT_SUBS || active == YT_ME) 4 else if (active == 2) 2 else -1
+        if (want == 2 && !NavPop.has(dockAct, 2)) return   // الميديا رايحة للمتصفح: سيب الصف زي ما هو
+        if (want == dockId && !force) { dockPaint?.invoke(); return }
+        val paint = if (want >= 0) NavPop.fill(dockAct, box, want) else null
+        dockPaint = paint; dockId = if (paint != null) want else -1
+        box.visibility = if (paint != null) View.VISIBLE else View.GONE
+    }
     private var lineV: View? = null
     private var tinted = false
     private var moving = false
@@ -357,7 +371,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                 addView(lab, LinearLayout.LayoutParams(-2, -2))
                 Glass.pressable(this)
                 if (idx == TVB) setOnLongClickListener { try { TvModeFab.railLong(act); true } catch (_: Throwable) { false } }
-                setOnClickListener { if (!rail && !tvDev && !lite && (idx == 2 || idx == 4) && cellOf(idx) == cellOf(active) && NavPop.toggle(act, idx, this)) {} else if (idx >= DEFS.size) {   // (v1305) أزرار مخصّصة: قسم إعدادات (s:) أو إعداد مثبّت (p:) بيقلب قيمته
+                setOnClickListener { if (idx >= DEFS.size) {   // (v1305) أزرار مخصّصة: قسم إعدادات (s:) أو إعداد مثبّت (p:) بيقلب قيمته
                     val ci = idx - DEFS.size
                     val cts = try { NavCustom.customTabs() } catch (_: Throwable) { emptyList<String>() }
                     if (ci < cts.size) { try { NavCustom.open(act, cts[ci]) } catch (_: Throwable) {} }
@@ -388,6 +402,19 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             icons.add(icon); labels.add(lab); cells.add(cell)
         }
         fillRow()
+        if (!rail && !tvDev && !lite) {
+            val box = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(2), ui.dp(3), ui.dp(2), 0); visibility = View.GONE }
+            dockBox = box
+            view.addView(box, LinearLayout.LayoutParams(-1, -2))
+            val onSrc: () -> Unit = { view.post { syncDock(true) } }
+            val tick = object : Runnable {
+                override fun run() { try { if (view.windowVisibility == View.VISIBLE) dockPaint?.invoke() } catch (_: Throwable) {}; if (view.isAttachedToWindow) view.postDelayed(this, 700L) }
+            }
+            view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { NavPop.listeners.add(onSrc); syncDock(true); view.post(tick) }
+                override fun onViewDetachedFromWindow(v: View) { NavPop.listeners.remove(onSrc); view.removeCallbacks(tick) }
+            })
+        }
         // (v1482) حالة التلفزيون (قريب/متصل/فصل) بتغيّر خلايا الشريط: 📺 · الريموت · اختفاء عدّاد النت وهو متصل
         if (!rail && !tvDev && !lite) {
             var tvSig = ""
@@ -647,7 +674,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
 
     /** (v2041) رجّع المؤشر لتبويب الشاشة نفسها فورًا من غير حركة (الشاشات الحيّة بتحتفظ بآخر دوسة) */
     fun snapTo(i: Int) {
-        active = i; paint()
+        active = i; paint(); syncDock()
         indicator.animate().cancel(); Motion.cancelSprings(indicator); capAnim?.cancel(); moving = false
         indicator.scaleX = 1f; indicator.scaleY = 1f; indicator.alpha = 1f
         place(false)
@@ -656,7 +683,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     fun set(i: Int) {
         val before = cellOf(active)
         val changed = cellOf(i) != before
-        active = i; paint()
+        active = i; paint(); syncDock()
         if (snap) { rowLL.requestLayout(); rowLL.post { if (place(false)) snap = false; showInd() } }
         else if (changed) {
             val from = cells.getOrNull(before); val to = cells.getOrNull(cellOf(i))
