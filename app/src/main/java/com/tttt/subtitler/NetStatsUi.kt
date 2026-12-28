@@ -432,13 +432,33 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
         } catch (_: Throwable) {}
     }
 
-    fun show() {
+    /** (v2286 — طلب علي) anchor = خلية «النت» في الشريط: الصفحة بتطلع من فوق الشريط وهو فاضل ظاهر */
+    fun show(anchor: View? = null) {
         NetLedger.flushNow()
         render()
         val d = ui.sheet(act, "", listOf<View>(col), solid = true)   // (v924) معتمة: الإعدادات اللي وراها كانت بتبان وتلخبط — (v2085) العنوان جوه الرأس الجديد
         d.setCancelable(true); d.setCanceledOnTouchOutside(true)
         (d as? GDialog)?.onBack = { closeAll(); true }   // (v1253) رجوع = يقفل كل صفحات النت ويرجّعك للي وراها
         d.setOnDismissListener { dialogs.remove(d); mascotAnim?.cancel(); mascotAnim = null }
-        dialogs.add(d); d.show()
+        dialogs.add(d)
+        var above = 0
+        if (anchor != null && anchor.isAttachedToWindow) try {
+            val decor = act.window.decorView
+            val dAt = IntArray(2); decor.getLocationOnScreen(dAt)
+            val aAt = IntArray(2); anchor.getLocationOnScreen(aAt)
+            @Suppress("DEPRECATION") val nav = decor.rootWindowInsets?.systemWindowInsetBottom ?: 0
+            above = (dAt[1] + decor.height - aAt[1] - nav + ui.dp(8)).coerceAtLeast(0)
+        } catch (e: Throwable) { LogStore.err("Net:anchor", e) }
+        if (above > 0) d.window?.let { w -> val lp = w.attributes; lp.y = above; w.attributes = lp }
+        d.show()
+        if (above > 0) d.window?.let { w ->
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            w.setWindowAnimations(0)
+            w.decorView.findViewById<View>(android.R.id.content)?.let { c ->
+                c.animate().cancel(); c.alpha = 1f; c.scaleX = 1f; c.scaleY = 1f
+                c.translationY = act.resources.displayMetrics.heightPixels * 0.8f
+                c.animate().translationY(0f).setDuration(Skins.dur(320L)).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
+            }
+        }
     }
 }

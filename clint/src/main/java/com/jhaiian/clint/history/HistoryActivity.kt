@@ -100,7 +100,7 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
             searchQueryUrlFor(prefs, searchEngineFor(prefs), Uri.encode(item.query))
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        intent.setPackage(packageName)
+        intent.setClass(this, com.jhaiian.clint.browser.MainActivity::class.java)
         startActivity(intent)
         finish()
     }

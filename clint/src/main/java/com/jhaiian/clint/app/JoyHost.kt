@@ -375,11 +375,20 @@ object JoyHost {
 
     /** بيلف صفحة المتصفح: [المحتوى] + شريطين Joyboy + زرار الطوارئ الأحمر عايم.
      *  (v1948) لو شريط العنوان فوق: الشريطين بيطفوا فوق الصفحة (الصفحة بتعدّي تحتهم) بدل صف مصمت تحتها. غير كده: الصف القديم عشان مايغطّيش أدوات المتصفح. */
+    /** (v2286 — طلب علي) خانة العنوان ترجع فوق مرة واحدة (بعدها تقدر تغيّرها من الإعدادات) */
+    fun migrateAddrTop(ctx: android.content.Context) {
+        try {
+            val p = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
+            if (!p.getBoolean("jb_addr_top_2286", false)) p.edit().putString("address_bar_position", "top").putBoolean("jb_addr_top_2286", true).apply()
+        } catch (_: Throwable) {}
+    }
+
     fun wrap(act: Activity, content: View, ops: BrowserOps?, setAddrHidden: ((Boolean) -> Unit)? = null, panic: () -> Unit): View {
         val joyBar = try { bar?.invoke(act) } catch (_: Throwable) { null }
         val brBar = try { if (ops != null) browserBar?.invoke(act, ops) else null } catch (_: Throwable) { null }
         var sosV: View? = null
         var fs = false; var imeUp = false; var userHid = false
+        migrateAddrTop(act)
         val addrTop = try { androidx.preference.PreferenceManager.getDefaultSharedPreferences(act).getString("address_bar_position", "top") == "top" } catch (_: Throwable) { true }
         // (v2081) الكبسولتين بتتخبّى مع الكيبورد (كانت بتحجز ~340px فراغ فوقه) ومع ملء الشاشة ومع زرار الإخفاء
         fun applyVis() {
@@ -389,33 +398,17 @@ object JoyHost {
             sosV?.visibility = if (fs) View.GONE else View.VISIBLE
         }
         fullscreenHook = { on -> fs = on; applyVis() }
-        floatingBottom = !addrTop && (brBar != null || joyBar != null)
+        floatingBottom = !addrTop && joyBar != null
         // (v2081 — طلب علي) كل الكبسولات عايمة فوق الصفحة (فوق وتحت) من غير صف أسود ورا
         val barsBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
         // (v2078 — طلب علي) مقبض صغير فوق شريط أدوات المتصفح: بيخفي/يظهر شريط الأدوات وشريط العنوان (اللينك) مع بعض
         toolbarHidden = { h -> userHid = h; applyVis() }
-        if (brBar != null && setAddrHidden != null && addrTop) {   // (v2080) لو العنوان تحت زرار الإخفاء جوه كبسولة العنوان (Compose)
-            var hid = false
-            val pill = TextView(act).apply {
-                text = "⌄"; textSize = 14f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#E6D8C5"))
-                background = GradientDrawable().apply { setColor(Color.parseColor("#F2161616")); setStroke(dp(act, 1), Color.parseColor("#2A2A2A")); cornerRadius = dp(act, 10).toFloat() }
-                contentDescription = "إخفاء/إظهار الشريطين"
-                setOnClickListener {
-                    hid = !hid
-                    userHid = hid; applyVis()
-                    text = if (hid) "⌃" else "⌄"
-                    try { setAddrHidden(hid) } catch (_: Throwable) {}
-                }
-            }
-            val box = FrameLayout(act).apply { addView(pill, FrameLayout.LayoutParams(dp(act, 64), dp(act, 20), Gravity.CENTER)) }
-            barsBox.addView(box, LinearLayout.LayoutParams(-1, dp(act, 22)))
-        }
         // (v1946) الشريطين كبسولتين عايمتين زي صفحة الميديا (هوامش + أطراف مدوّرة)
         // (v1979 — بطلب علي) نفس مقاسات Bars بتاع البرنامج (clint مش شايف كلاسات :app): ارتفاع 56dp · جنب 12dp · بين الشريطين 6dp
-        if (brBar != null) barsBox.addView(brBar, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; setMargins(dp(act, 30), 0, dp(act, 30), dp(act, if (joyBar != null) 2 else 6)) })
+        // (v2286 — طلب علي) شريط أدوات المتصفح مبقاش بيتعرض: أزراره الأساسية في القايمة المنبثقة من «المتصفح»
         if (joyBar != null) barsBox.addView(joyBar, LinearLayout.LayoutParams(-1, dp(act, 56)).apply { setMargins(dp(act, 10), 0, dp(act, 10), dp(act, 6)) })
         // (v1988) نفس مستوى باقي الشاشات: فوق مساحة شريط النظام
-        (joyBar ?: brBar)?.let { low ->
+        joyBar?.let { low ->
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(low) { v, ins ->
                 val nb = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
                 (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
@@ -425,7 +418,7 @@ object JoyHost {
             }
         }
         val root = FrameLayout(act)
-        val host = try { glassSource?.invoke(act, content, listOfNotNull(brBar, joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }
+        val host = try { glassSource?.invoke(act, content, listOfNotNull(joyBar)) } catch (t: Throwable) { try { log?.invoke("browserGlass: " + t.message) } catch (_: Throwable) {}; null }
         val top = if (host != null && host.parent == null) host else { (content.parent as? android.view.ViewGroup)?.removeView(content); content }
         root.addView(top, FrameLayout.LayoutParams(-1, -1))
         root.addView(barsBox, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
