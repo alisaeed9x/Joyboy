@@ -19,3 +19,16 @@ tabridge.cpp: BigPin + bigSet، كاش tinylid، nDetect بيرجّع كود|ا�
 EngTelegram.kt: TzfTune (vad_on 0.05 / vad_off 0.03، ja: units=char/ends) → <pack>.t1.tzf · detectLang · group للآسيوي بالطول.
 TrLaneUi.kt: اسم صف songskip.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2288.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/cpp/tabridge.cpp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/EngTelegram.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TrLaneUi.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2287-run730` (للرجوع: Actions ← Rollback)

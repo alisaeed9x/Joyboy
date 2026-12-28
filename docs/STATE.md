@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2288** — Joyboy v2288 — تليجرام: السرعة والياباني (فوق v2287)
+  - ملفات: EngTelegram.kt, TrLaneUi.kt
 - **v2287** — Joyboy v2287 — زرار «فيديوهات» في قايمة المتصفح (فوق v2286)
   - ملفات: JoyboyBrowserBar.kt, NavPop.kt
 - **v2286** — Joyboy v2286 — المتصفح أنضف وإصلاح السجل والتحميل والنت (فوق v2285)
@@ -19,8 +21,6 @@
   - ملفات: EngTelegram.kt
 - **v2279** — Joyboy v2279 — المشغّل المصغّر أصغر، وبيتحوّل لدايرة (فوق v2278)
   - ملفات: DragTrash.kt, FileManager.kt, Main.kt, MiniDock.kt, TvMiniBar.kt, TvMiniCard.kt, JoyHost.kt, MainScreen.kt
-- **v2278** — Joyboy v2278 — سبلاش واحدة، ويوتيوب التلفزيون، والمصغّر ما يطلعش لوحده (فوق v2277)
-  - ملفات: DubVoices.kt, KemeTone.kt, KtG2p.kt, Player.kt, TvMiniBar.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
