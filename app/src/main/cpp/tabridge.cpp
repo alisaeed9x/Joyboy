@@ -1,4 +1,7 @@
 // جسر محرك تليجرام (TinyASR): صغير جوه الـAPK، و libtinyasr.so بتتنزّل من مركز الموديلات وتتفتح بـ dlopen.
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include <jni.h>
 #include <dlfcn.h>
 #include <sched.h>
