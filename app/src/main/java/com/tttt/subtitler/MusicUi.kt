@@ -1341,12 +1341,18 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val tracks = q.mapNotNull { MusicScan.trackFor(it) }
         val i = tracks.indexOfFirst { it.id == v.id }
         if (i < 0) { errNote("الأغنية دي مش موجودة في الفحص — دوس 🔄"); return }
-        MusicEngine.play(act, tracks, i); showFull()
+        playOrTv(v.title, q, i) { MusicEngine.play(act, tracks, i); showFull() }
+    }
+    /** وضع التلفزيون: «تشغّله فين؟» زي الفيديو */
+    private fun playOrTv(title: String, vs: List<VideoItem>, i: Int, onPhone: () -> Unit) {
+        if (!PlayTarget.enabled() || DeviceUi.isTv(act)) { onPhone(); return }
+        PlayTarget.askWhere(act, title, { TvQueue.start(act, vs, i, Links.AUDIO) }, onPhone)
     }
     private fun playFolder(f: FolderItem) {
-        val tracks = f.videos.sortedWith { a, b -> VideoLib.natural(a.name, b.name) }.mapNotNull { MusicScan.trackFor(it) }
+        val vs = f.videos.sortedWith { a, b -> VideoLib.natural(a.name, b.name) }
+        val tracks = vs.mapNotNull { MusicScan.trackFor(it) }
         if (tracks.isEmpty()) return
-        MusicEngine.play(act, tracks, 0); showFull()
+        playOrTv(f.videos.size.toString() + " أغنية", vs, 0) { MusicEngine.play(act, tracks, 0); showFull() }
     }
     private fun step(d: Int) { MusicEngine.step(d) }
     /** تالي/سابق من الدايرة (سحب أو زرار): بيرجّع true لو الأغنية اتغيّرت فعلًا (السابق بعد 3 ثواني بيرجّع لأول الأغنية بس) */
