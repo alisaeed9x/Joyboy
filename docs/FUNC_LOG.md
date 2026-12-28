@@ -1,5 +1,15 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2284
+- `ActionsWidget.kt` — تعديل بره الدوال
+- `BottomNav.kt` — عدّل: place
+- `GhCiUi.kt` — عدّل: loadRuns, show
+- `JoyboyBrowserBar.kt` — عدّل: buildBrowser, lit, makeCell, relayout, render, showReorder
+- `Settings.kt` — تعديل بره الدوال
+- `Spinner.kt` — أضاف: alpha, arc, phase, style | عدّل: draw, setAlpha
+- `UpdateSheet.kt` — عدّل: show
+- `YtProUi.kt` — تعديل بره الدوال
+
 ## v2283
 - `Main.kt` — عدّل: playChecked
 - `ModelCenterUi.kt` — عدّل: fill, tgPacksCard

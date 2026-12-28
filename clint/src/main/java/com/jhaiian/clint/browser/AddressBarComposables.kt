@@ -1,6 +1,8 @@
 package com.jhaiian.clint.browser
 import com.jhaiian.clint.ui.status.formatCompactCount
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Search
@@ -166,7 +168,7 @@ internal fun AddressBarRow(
     }
     Row(
         modifier = if (isBottomBar && !activity.isWebApp) {   // (v2081 — طلب علي) الصف كله (⋮ · الرقم · اللينك · الهوم) جوه كبسولة واحدة شبه كبسولتين الأدوات، وورا الكبسولة شفاف
-            val capShape = RoundedCornerShape(26.dp)
+            val capShape = RoundedCornerShape(16.dp)
             modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp).fillMaxWidth().clip(capShape)
                 .background(Color(com.jhaiian.clint.app.JoyHost.capsuleFill))
                 .border(1.dp, Color(com.jhaiian.clint.app.JoyHost.capsuleStroke), capShape)
@@ -187,10 +189,10 @@ internal fun AddressBarRow(
         }
         Surface(
             color = colors.addressBarColor,
-            shape = if (isBottomBar && !activity.isWebApp) RoundedCornerShape(26.dp) else searchBarShape(activity.uiState.toolbarLayout.searchShape),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .weight(1f)
-                .height(if (isBottomBar && !activity.isWebApp) 38.dp else if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
+                .height(if (isBottomBar && !activity.isWebApp) 44.dp else if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
                 .combinedClickable(
                     onClick = onAddressBarClick,
                     onLongClick = {
@@ -399,8 +401,8 @@ internal fun AddressBarRow(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .padding(start = 10.dp)
-                            .size(width = 34.dp, height = 26.dp)
-                            .border(2.dp, colors.primary, RoundedCornerShape(5.dp))
+                            .size(22.dp)
+                            .border(1.5.dp, colors.iconTint, RoundedCornerShape(6.dp))
                             .combinedClickable(
                                 onClick = onTabCountClick,
                                 onLongClickLabel = stringResource(if (isIncognito) R.string.new_incognito_tab else R.string.new_tab),
@@ -412,7 +414,7 @@ internal fun AddressBarRow(
                     ) {
                         Text(
                             text = tabCountText,
-                            color = colors.primary,
+                            color = colors.onSurface,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center
@@ -430,7 +432,7 @@ internal fun AddressBarRow(
                                     try { com.jhaiian.clint.app.JoyHost.toolbarHidden?.invoke(h) } catch (_: Throwable) {}
                                 },
                             contentAlignment = Alignment.Center
-                        ) { Text(text = if (hid) "⌃" else "⌄", color = colors.iconTint, fontSize = 17.sp) }
+                        ) { Icon(imageVector = if (hid) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp)) }
                     }
                     Box(modifier = Modifier.padding(start = 4.dp).size(40.dp), contentAlignment = Alignment.Center) {
                         MenuTriggerButton(activity)

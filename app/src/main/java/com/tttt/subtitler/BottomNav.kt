@@ -290,7 +290,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     private var capAnim: android.animation.ValueAnimator? = null
     private var firstShow = true   // (v1253) أول ظهور للكبسولة بعد ما تتحط في مكانها بس (كانت بتبان بنص الحجم/في الحافة قبل أول قياس)
     private lateinit var rowLL: LinearLayout
-    private val notch: GlassNavBar? = if (rail || tvDev) null else GlassNavBar(act.resources.displayMetrics.density, th.card, th.border)
+    private val notch: GlassNavBar? = null   // (v2284) شريط مسطّح بشرطة تحت النشط بدل الفتحة
     private val notchOn: Boolean get() = notch != null
     private var notchAnim: android.animation.ValueAnimator? = null
 
@@ -308,7 +308,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         for (o in icons) { o.animate().cancel(); o.translationY = 0f; o.scaleX = 1f; o.scaleY = 1f; o.alpha = 1f }
         moving = false; notchApply(c.left + c.width / 2f)
     }
-    private val glassNav = MtGlass.on() && !rail   // (v893) تبويب مضيء (lit tab) بدل خط المؤشّر
+    private val glassNav = false   // (v893) تبويب مضيء (lit tab) بدل خط المؤشّر
     private val indicator = View(act).apply {
         background = GradientDrawable().apply {
             if (glassNav) { setColor(MtGlass.selected(th)); cornerRadius = ui.dp(22).toFloat(); setStroke(1, MtGlass.rim(th)) }
@@ -439,7 +439,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             }
         }
         wrap.addView(row, if (rail) FrameLayout.LayoutParams(-2, -1) else FrameLayout.LayoutParams(-1, -2))
-        wrap.addView(indicator, if (rail) FrameLayout.LayoutParams(ui.dp(2), ui.dp(22), Gravity.START or Gravity.CENTER_VERTICAL) else if (glassNav) FrameLayout.LayoutParams(ui.dp(56), ui.dp(46), Gravity.TOP or Gravity.LEFT) else FrameLayout.LayoutParams(ui.dp(22), ui.dp(2), Gravity.TOP or Gravity.LEFT))
+        wrap.addView(indicator, if (rail) FrameLayout.LayoutParams(ui.dp(2), ui.dp(22), Gravity.START or Gravity.CENTER_VERTICAL) else if (glassNav) FrameLayout.LayoutParams(ui.dp(56), ui.dp(46), Gravity.TOP or Gravity.LEFT) else FrameLayout.LayoutParams(ui.dp(16), ui.dp(3), Gravity.TOP or Gravity.LEFT))
         row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (!moving && (snap || notchOn)) { if (place(false)) snap = false } }
         rowV = row; lineV = line
         if (notch != null) line.visibility = View.GONE
@@ -604,7 +604,8 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (c.width == 0) { if (placeTries++ < 10) rowLL.post { place(animate) }; return false }
         placeTries = 0
         if (notchOn) { indicator.visibility = View.GONE; notchPlace(c); return true }
-        var iw = ui.dp(22)
+        var iw = ui.dp(16)
+        if (!glassNav && !rail) indicator.translationY = (c.height - ui.dp(5)).toFloat()
         if (glassNav) {   // (v893) المؤشّر = كبسولة زجاجية مضيئة بعرض الخلية تقريبًا
             iw = minOf(c.width - ui.dp(10), ui.dp(72)); val ih = ui.dp(46)
             val lp = indicator.layoutParams as FrameLayout.LayoutParams

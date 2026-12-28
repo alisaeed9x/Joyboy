@@ -65,6 +65,14 @@ case "$1" in
     [ -f docs/WORK.md ] || empty_note
     save "بداية جلسة"; cat docs/WORK.md; last_patch ;;
   save) save "${2:-تعديل}"; echo "اترفع ✔" ;;
+  ship)   # (v2284) بيلد تجريبي على work، ولو نجح auto-ship.yml بيرفع patch-vN على main لوحده
+    N="$2"; LINE="$3"; [[ "$N" =~ ^[0-9]+$ ]] || die "اكتب رقم النسخة"
+    [ -n "$LINE" ] || die "اكتب وصف: ship NNNN 'الوصف'"
+    [ -f "CHANGES_v$N.md" ] || die "CHANGES_v$N.md ناقص"
+    save "قبل ship v$N"; gates
+    date -u +%FT%TZ > app/.ci-stamp; git add app/.ci-stamp   # لازم الكوميت يلمس app/ عشان البيلد ما يتخطّاش
+    "${G[@]}" commit -qm "[ship v$N] $LINE" || die "commit فشل"
+    "${G[@]}" push -q origin work || die "الرفع فشل"; echo "البيلد التجريبي بدأ. لو نجح v$N هيترفع لوحده ✔" ;;
   patch)
     N="$2"; LINE="$3"; [[ "$N" =~ ^[0-9]+$ ]] || die "اكتب رقم النسخة"
     [ -n "$LINE" ] || die "اكتب وصف سطر STATUS: patch NNNN 'الوصف'"
@@ -97,5 +105,5 @@ PY
     ( cd "$T/main" && git add -f patches && "${G[@]}" commit -qm "patch-v$N" && "${G[@]}" push -q origin HEAD:main ) || die "رفع الـpatch فشل"
     git worktree remove --force "$T/main"
     empty_note; printf '\nآخر patch: v%s\n' "$N" >> docs/WORK.md; save "رفعت v$N"; echo "patch-v$N.zip اترفع على main ✔" ;;
-  *) die "start أو save أو patch" ;;
+  *) die "start أو save أو ship أو patch" ;;
 esac

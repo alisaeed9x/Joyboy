@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2284** — Joyboy v2284 — لودنج جديد وشرايط أنضف (فوق v2283)
+  - ملفات: ActionsWidget.kt, BottomNav.kt, GhCiUi.kt, JoyboyBrowserBar.kt, Settings.kt, Spinner.kt, UpdateSheet.kt, YtProUi.kt, AddressBarComposables.kt, SearchOverlay.kt
 - **v2283** — Joyboy v2283 — التحديث رجع يطلع (فوق v2282)
   - ملفات: Main.kt, ModelCenterUi.kt
 - **v2282** — Joyboy v2282 — التسجيلات لوحدها بعيد عن الأغاني (فوق v2281)
@@ -17,8 +19,6 @@
 - **v2276** — Joyboy v2276 — التحديثات رجعت تنزل (فوق v2275)
 - **v2275** — Joyboy v2275 — رسالة اللغة الناقصة على الشاشة (فوق v2274)
   - ملفات: EngTelegram.kt, SimpleEngine.kt
-- **v2274** — Joyboy v2274 — محرك تليجرام والأفلام اللي فيها كذا لغة (فوق v2273)
-  - ملفات: EngTelegram.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
