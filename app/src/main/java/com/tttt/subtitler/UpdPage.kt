@@ -91,6 +91,14 @@ object UpdPage {
 
         if (!tv) page.addView(ui.switchRow("ينزّل لوحده", Upd.autoOn()) { v -> Cfg.put("upd_auto", if (v) "1" else "0") }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(16) })
 
+        var tvLine: TextView? = null
+        var tvAt = 0L
+        if (!tv) {
+            page.addView(ui.button("📺 تحديث التلفزيون") { RemoteClient.forcePushFlow(a); tvAt = 0L }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
+            tvLine = ui.text("", 12f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(4), 0, 0) }
+            page.addView(tvLine, LinearLayout.LayoutParams(-1, -2))
+        }
+
         page.addView(ui.text("آخر البيلدات", 14f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(16) })
         val runBox = vbox()
         page.addView(runBox)
@@ -99,6 +107,22 @@ object UpdPage {
         fun alive() = dlg.isShowing && !a.isFinishing && !a.isDestroyed
 
         var notesFor = "?"
+        // رقم البيلد ← رقم النسخة (من أسماء الريليزات على main)
+        var verOfBuild: Map<String, String> = emptyMap()
+        fun buildOf(v: String): String = verOfBuild.entries.firstOrNull { UpdateSheet.verParts(it.value) == UpdateSheet.verParts(v) }?.key ?: ""
+        fun releaseVersions(): Map<String, String> {
+            val c = java.net.URL("https://api.github.com/repos/alisaeed9x/Joyboy/releases?per_page=30").openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 12000
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            val arr = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
+            val out = LinkedHashMap<String, String>()
+            val re = Regex("v(\\d+\\.\\d+) \\(build (\\d+)\\) · main")
+            for (i in 0 until arr.length()) {
+                val m = re.find(arr.getJSONObject(i).optString("name")) ?: continue
+                out[m.groupValues[2]] = m.groupValues[1]
+            }
+            return out
+        }
         fun loadNotes() {
             val want = Upd.app?.name ?: ""
             notesFor = want
@@ -120,6 +144,7 @@ object UpdPage {
             runBox.removeAllViews()
             runBox.addView(ui.text("…", 13f, th.muted))
             Thread {
+                try { val m = releaseVersions(); a.runOnUiThread { verOfBuild = m } } catch (e: Throwable) { LogStore.err("UpdPage:versions", e) }
                 var err = ""
                 val rs = try { GhCi.runs().filter { it.branch == "main" && it.name == "Build APK" }.take(3) } catch (e: Throwable) { LogStore.err("UpdPage:runs", e); err = GhCi.explain(e); emptyList<GhCi.Run>() }
                 a.runOnUiThread {
@@ -130,7 +155,9 @@ object UpdPage {
                             val failed = GhCi.isFailed(r)
                             val row = hbox().apply { setPadding(0, ui.dp(6), 0, ui.dp(2)) }
                             val mark = if (r.status != "completed") "…" else if (failed) "✕" else if (r.conclusion == "success") "✓" else "–"
-                            row.addView(ui.text(mark + "  #" + r.num + (if (failed) " وقع" else ""), 14f, if (failed) th.danger else th.text), LinearLayout.LayoutParams(0, -2, 1f))
+                            val v = verOfBuild[r.num.toString()]
+                            val what = (if (v != null) "v" + v + " · " else "") + "بيلد " + r.num + (if (failed) " وقع" else if (r.status != "completed") " · شغال" else "")
+                            row.addView(ui.text(mark + "  " + what, 14f, if (failed) th.danger else th.text), LinearLayout.LayoutParams(0, -2, 1f))
                             row.addView(ui.text(if (failed) "نزّل اللوج" else YtAge.ageOf(r.startedMs), 13f, if (failed) th.danger else th.muted))
                             if (failed) { row.isClickable = true; row.isFocusable = true; row.setOnClickListener { GhCi.downloadLogUi(a, r.id) } }
                             runBox.addView(row)
@@ -159,10 +186,12 @@ object UpdPage {
             val ap = Upd.app
             if ((ap?.name ?: "") != notesFor) loadNotes()
             info.text = ""
+            val line2 = tvLine
+            if (line2 != null && System.currentTimeMillis() - tvAt > 3000L) { tvAt = System.currentTimeMillis(); line2.text = try { RemoteClient.tvStatus(a) } catch (_: Throwable) { "" } }
             if (ap == null) {
                 num.text = ver
                 topDot.visibility = View.INVISIBLE; line.visibility = View.INVISIBLE; mine.visibility = View.GONE
-                numSub.text = "نسختك"
+                numSub.text = "نسختك" + buildOf(ver).let { b -> if (b.isEmpty()) "" else " · بيلد " + b }
                 when {
                     Upd.isChecking() -> paintHero("بيفحص…", 0) {}
                     !Upd.wasCheckOk() -> paintHero("الفحص ما تمّش، جرّب تاني", 0) { again.performClick() }
@@ -170,9 +199,10 @@ object UpdPage {
                 }
                 return
             }
+            mine.text = "نسختك v" + ver + buildOf(ver).let { b -> if (b.isEmpty()) "" else " · بيلد " + b }
             topDot.visibility = View.VISIBLE; line.visibility = View.VISIBLE; mine.visibility = View.VISIBLE
             num.text = Upd.shortVer(ap.name).removePrefix("v")
-            numSub.text = "جديدة" + (if (ap.size > 0) " · " + Upd.mb(ap.size) else "")
+            numSub.text = "جديدة" + (if (ap.tag.startsWith("build-")) " · بيلد " + ap.tag.removePrefix("build-") else "") + (if (ap.size > 0) " · " + Upd.mb(ap.size) else "")
             if (tv) { paintHero("نزّل وثبّت", 100) { Upd.startApp(a) }; return }
             val now = System.currentTimeMillis()
             if (now - readyAt > 2000L) { readyAt = now; ready = Upd.readyApk(a) != null }
