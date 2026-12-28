@@ -8,7 +8,7 @@
 
 ## الخطة
 - [x] NavPop.dock + المتصفح (JoyHost) + يوتيوب (YtProUi) + شيل toggle من BottomNav
-- [ ] Upd.remindInstall
+- [x] Upd.remindInstall
 - [ ] برومبتات جيميناي: تتر = كلام · تصفير songskip مرة واحدة
 - [ ] CHANGES_v2289 + ship
 
@@ -16,4 +16,4 @@
 - v2285 خلّى الشريط قايمة منبثقة (دوستين)، وv2286 شال صف المتصفح.
 
 ## الخطوة الجاية
-Upd.remindInstall
+برومبتات التتر
