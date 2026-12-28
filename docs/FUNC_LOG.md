@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2279
+- `DragTrash.kt` — تعديل بره الدوال
+- `FileManager.kt` — عدّل: onCreate, onDestroy
+- `Main.kt` — عدّل: ensureMusic, onDestroy
+- `MiniDock.kt` — حذف: btn, bump, clock, collapse, collapseQuiet, detach, down, expand, hideTrash, loadArt, move, nearTrash, noIntercept, onInterceptTouchEvent, onMeasure, onProgressChanged, onStartTrackingTouch, onStopTrackingTouch, onTouchEvent, paintBg, place, refresh, renderQueue, run, showTrash, up, updateTrash
+- `TvMiniBar.kt` — عدّل: floatPad
+- `TvMiniCard.kt` — أضاف: placeBubble | عدّل: attach, bind, place, show
+
 ## v2278
 - `DubVoices.kt` — عدّل: attach, close, modelId, name, synth
 - `KemeTone.kt` — أضاف: dir | عدّل: attach, close, open, style, synth
