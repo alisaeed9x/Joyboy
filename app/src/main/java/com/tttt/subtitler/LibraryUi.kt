@@ -485,7 +485,7 @@ class LibraryUi(
     /** (v2282) مرة واحدة: صفحة الموسيقى تبدأ بشبكة وكل الأغاني جنب بعض، وبعدها اختيارك بيتحفظ */
     private fun musicDefaults() {
         if (!audio || Cfg.str("mus_rec_mig", "") == "1") return
-        Cfg.put("mus_lib_grid", "1"); Cfg.put("mus_lib_dist", "flat"); Cfg.put("mus_lib_dist_mig", "390"); Cfg.put("mus_rec_mig", "1")
+        Cfg.put(K + "lib_grid", "1"); Cfg.put(K + "lib_dist", "flat"); Cfg.put(K + "lib_dist_mig", "390"); Cfg.put("mus_rec_mig", "1")
     }
     private fun grid(): Boolean = musicDefaults().let { gridOn } ?: Cfg.bool(K + "lib_grid", DeviceUi.isTablet(act)).also { gridOn = it }   // (v461) التابلت بيفتح شبكة افتراضيًا
     private fun cols(): Int { val dm = act.resources.displayMetrics; return (dm.widthPixels / dm.density / (if (audio) 112f else 165f)).toInt().coerceIn(2, 5) }
