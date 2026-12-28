@@ -2061,12 +2061,14 @@ class MainActivity : Activity() {
         }
         fr.addView(pip, FrameLayout.LayoutParams(u.dp(150), u.dp(114), Gravity.BOTTOM or Gravity.END).apply { marginEnd = u.dp(10) })
         ytPipF = pip
+        pip.blocked = { curTab == 4 }
         navUi?.view?.post { try { pip.bottomClear = (navUi?.view?.height ?: 0) + u.dp(10); pip.reinset() } catch (_: Throwable) {} }
         return pip
     }
 
     fun syncNav() {
         tvBar?.select(if (curTab == 4) 2 else if (curTab == 0) 4 else -1)   // (v516)
+        ytPipF?.syncBlocked()
         val n = navUi ?: return
         val liteApp = packageName.endsWith(".lite")
         n.mode(curTab == 4)

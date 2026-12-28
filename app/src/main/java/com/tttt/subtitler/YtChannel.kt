@@ -410,7 +410,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
     private fun sortedItems(): List<NpItem> {
         if (sortMode == 0 || items.size < 2 || items.firstOrNull()?.kind == 2) return items
         return when (sortMode) {
-            1 -> items.sortedBy { if (it.ts > 0) it.ts else Long.MAX_VALUE }   // الأقدم: اللي ملوش تاريخ بيروح الآخر
+            1 -> if (items.all { it.ts <= 0 }) items.asReversed().toList() else items.sortedBy { if (it.ts > 0) it.ts else Long.MAX_VALUE }   // الأقدم: اللي ملوش تاريخ بيروح الآخر
             2 -> items.sortedBy { it.title.lowercase() }
             else -> items.sortedByDescending { it.count }
         }

@@ -6664,6 +6664,7 @@ open class PlayerActivity : Activity(), Host {
             val wantLand: Boolean? = when {
                 intent.getBooleanExtra("pip", false) -> null
                 intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this) -> null   // (v2107) صفحة الفيديو بتفتح بورتريه دايمًا — التكبير من الدوك كان بيلفّها لاندسكيب (شاشة كاملة) لو الفيديو عريض
+                intent.getBooleanExtra("keepLand", false) -> true
                 intent.getBooleanExtra("handoff", false) -> YtHandoff.peek()?.videoSize?.let { vs -> if (vs.width > 0 && vs.height > 0) vs.width * vs.pixelWidthHeightRatio >= vs.height else null }
                 localShapeIsLand() != null -> localShapeIsLand()
                 intent.getBooleanExtra("landscape", false) -> true
@@ -6672,9 +6673,10 @@ open class PlayerActivity : Activity(), Host {
             if (wantLand != null) {
                 // (v1854) autoRotDone معناه «الاتجاه معروف». لو جاي من extra landscape من مسار مش متأكد منه، نسيب onVideoSizeChanged يصحّح (بورتريه كان بيفتح لاندسكيب)
                 val sizeKnown = intent.getBooleanExtra("handoff", false) && YtHandoff.peek()?.videoSize?.let { vs -> vs.width > 0 && vs.height > 0 } == true
-                if (sizeKnown || localShapeIsLand() != null || !intent.getBooleanExtra("landscape", false)) autoRotDone = true
+                val keepLand = intent.getBooleanExtra("keepLand", false)   // (v2294) الشكل الحقيقي لسه مجهول: onVideoSizeChanged هو اللي يقرر
+                if (!keepLand && (sizeKnown || localShapeIsLand() != null || !intent.getBooleanExtra("landscape", false))) autoRotDone = true
                 val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                if (wantLand != isLand) { rotLaunch = true; requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT }
+                if (wantLand != isLand || keepLand) { rotLaunch = true; requestedOrientation = if (wantLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT }
             }
         } catch (_: Throwable) {}
         if (incognito) try { window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) } catch (_: Throwable) {}   // (v1062) متخفي: المعاينة في الريسنت سودا
@@ -10410,6 +10412,7 @@ open class PlayerActivity : Activity(), Host {
                 try { startActivity(Intent(this, javaClass).pipTask(this).apply {
                     putExtra("url", url); putExtra("aurl", got.audio ?: ""); putExtra("ref", "https://www.youtube.com/"); putExtra("ua", got.ua)
                     got.qlist.takeIf { it.isNotEmpty() }?.let { putExtra("qlist", it) }
+                    if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) putExtra("keepLand", true)   // (v2294) التالي/السابق ما يقلبش بورتريه في النص
                     putExtra("title", n.title.ifBlank { got.title }); putExtra("ytid", n.id); putExtra("ytsrc", true)   // (v1994) مصدر يوتيوب
                     putExtra("nosub", nosub); putExtra("autotr", auto); putExtra("ret", ret)
                 }) } catch (e: Throwable) { LogStore.err("Player:playNextYtStart", e); say("⚠ ماقدرتش أفتح المشغّل — " + (e.message ?: e.javaClass.simpleName).take(60)) }

@@ -81,6 +81,7 @@ object YtRss {
     /** «منذ 3 أيام» من وقت دقيق */
     /** (v864) معرّفات الشورتس اللي اتشافت في RSS (بتتحفظ في الكاش) */
     val shortIds: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet<String>())
+    fun markShort(id: String) { if (id.isNotEmpty()) shortIds.add(id) }
     fun isShort(id: String): Boolean = id in shortIds || id in YtAccount.shorts
     fun ageOf(ts: Long): String = YtAge.ageOf(ts)   // (v1694) مصدر واحد للحقيقة — كانت نسخة مكررة حرفيًا من YtAge.ageOf (عيب 27: منطق مكرر)
 

@@ -1,5 +1,16 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2296
+- `GhCiUi.kt` — عدّل: show | حذف: askInstall, block, checkApp, loadRuns, onUi, paintTv, runLine, runsMsg, setApp
+- `Main.kt` — عدّل: ensureYtPip, syncNav
+- `Player.kt` — عدّل: onCreate, playNextYt
+- `UpdPage.kt` — أضاف: buildOf, releaseVersions | عدّل: loadRuns, open, paint
+- `YtChannel.kt` — عدّل: sortedItems
+- `YtNp.kt` — أضاف: only, shortsFeed | عدّل: channelFull, conv
+- `YtProUi.kt` — أضاف: openShorts | عدّل: homeChip
+- `YtRss.kt` — أضاف: markShort
+- `YtWatch.kt` — أضاف: syncBlocked | عدّل: dismissIfPlayingOther, expandIfPlaying, show
+
 ## v2292
 - `AppearanceUi.kt` — أضاف: accent, accentBody, afterTextChanged, beforeTextChanged, bgBody, build, choice, column, curFont, fill, grid, label, line, onTextChanged, paintTabs, pick, refresh, section, show
 - `BottomNav.kt` — تعديل بره الدوال
