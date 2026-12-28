@@ -45,7 +45,7 @@ class LibraryUi(
     var onNavTab: ((Int) -> Unit)? = null        // (v1537) شريحة «موسيقى» في المفهوم الجديد
     var onOpenDownloads: (() -> Unit)? = null    // (v1537) شريحة «تحميلات» في المفهوم الجديد
     /** (v345) نتايج البحث المحلي (من غير المخفي) — للبحث الشامل */
-    fun searchHits(q: String): List<VideoItem> = try { VideoLib.search(visible(), q) } catch (_: Throwable) { emptyList() }
+    fun searchHits(q: String): List<VideoItem> = try { VideoLib.search(if (audio) visible().filter { RecKind.of(it) == RecKind.SONG } else visible(), q) } catch (_: Throwable) { emptyList() }
     fun playItem(v: VideoItem) = playGo(v)
     private fun playGo(v: VideoItem) {
         if (!audio) SubSidecar.prewarm(act, android.net.Uri.parse(v.uri))
@@ -460,6 +460,7 @@ class LibraryUi(
 
     // ===== (v299) التوزيع الذكي =====
     private fun dist(): String {
+        musicDefaults()
         // (v390) الافتراضي بقى «فولدرات» (مرتّبة بالاسم A→Z) بدل «ذكي»؛ مرة واحدة بس بتتطبّق على اللي قبل كده، وبعدها اختيارك بيتحفظ
         if (Cfg.str(K + "lib_dist_mig", "") != "390") { Cfg.put(K + "lib_dist", "folders"); Cfg.put(K + "lib_dist_mig", "390") }
         val d = Cfg.str(K + "lib_dist", "folders"); return if (DISTS.any { it.first == d }) d else "folders"
@@ -481,7 +482,12 @@ class LibraryUi(
     private fun inNode(cf: String, v: VideoItem): Boolean = nodeIdx[cf]?.videos?.any { x -> x.uri == v.uri } == true || v.folderKey == cf
 
     // ===== (v299) وضع الشبكة =====
-    private fun grid(): Boolean = gridOn ?: Cfg.bool(K + "lib_grid", DeviceUi.isTablet(act)).also { gridOn = it }   // (v461) التابلت بيفتح شبكة افتراضيًا
+    /** (v2282) مرة واحدة: صفحة الموسيقى تبدأ بشبكة وكل الأغاني جنب بعض، وبعدها اختيارك بيتحفظ */
+    private fun musicDefaults() {
+        if (!audio || Cfg.str("mus_rec_mig", "") == "1") return
+        Cfg.put(K + "lib_grid", "1"); Cfg.put(K + "lib_dist", "flat"); Cfg.put(K + "lib_dist_mig", "390"); Cfg.put("mus_rec_mig", "1")
+    }
+    private fun grid(): Boolean = musicDefaults().let { gridOn } ?: Cfg.bool(K + "lib_grid", DeviceUi.isTablet(act)).also { gridOn = it }   // (v461) التابلت بيفتح شبكة افتراضيًا
     private fun cols(): Int { val dm = act.resources.displayMetrics; return (dm.widthPixels / dm.density / (if (audio) 112f else 165f)).toInt().coerceIn(2, 5) }
     private fun cellW(n: Int): Int = (act.resources.displayMetrics.widthPixels - ui.dp(24) - n * ui.dp(8)) / n
     private fun toggleGrid() {
@@ -955,14 +961,22 @@ class LibraryUi(
             val fromBlocked = { w: WebVid -> try { SiteBlock.keyOf(w.page.ifEmpty { w.ref })?.let { k -> SiteBlock.has(act, k) } == true } catch (_: Throwable) { false } }
             webList = all0.filter { !it.hidden && !fromBlocked(it) && !Protected.hide(it.title, it.page.ifEmpty { it.ref }, it.url, it.id) }; webHidList = all0.filter { it.hidden || fromBlocked(it) } }
         refreshAllRail(!audio && !inHidden && query.isEmpty() && cf == null && mode == "ready")   // (v1696)
-        val folders = buildTree(src)
+        // (v2282) الموسيقى: التسجيلات والمكالمات في فولدرين لوحدهم ومش داخلين مع الأغاني
+        val split = audio && !inHidden
+        val songs = if (split) src.filter { RecKind.of(it) == RecKind.SONG } else src
+        val recFolders: List<FolderItem> = if (!split) emptyList() else listOf(RecKind.VOICE to "تسجيلات", RecKind.CALL to "تسجيلات المكالمات").mapNotNull { (kind, title) ->
+            val vs = src.filter { RecKind.of(it) == kind }
+            if (vs.isEmpty()) null else FolderItem(if (kind == RecKind.CALL) RecKind.CALL_KEY else RecKind.VOICE_KEY, title, "", VideoLib.sortVideos(vs, sort), icon = RecKind.icon(kind), virtual = true)
+        }
+        val folders = buildTree(songs)
+        if (recFolders.isNotEmpty()) nodeIdx = nodeIdx + recFolders.associateBy { it.key }
         val folder = if (!inHidden && cf != null && !inWeb) nodeIdx[cf] else null
         if (!inHidden && cf != null && !inWeb && folder == null) curFolder = null
         if (smartFilter != null && query.isEmpty() && !inHidden && !inRecents && !inWeb) {
-            rows = VideoLib.sortVideos(smartList(src), sort)   // (v469) D6 عرض مجموعة ذكية (مفضلة/غير مشاهد/قيد المشاهدة/مقيمة عاليًا)
+            rows = VideoLib.sortVideos(smartList(songs), sort)   // (v469) D6 عرض مجموعة ذكية (مفضلة/غير مشاهد/قيد المشاهدة/مقيمة عاليًا)
             titleTv.text = smartName(); subTv.text = "${rows.size} $noun"; backV.visibility = View.VISIBLE
         } else if (query.isNotEmpty()) {
-            val hits = VideoLib.search(src, query)
+            val hits = VideoLib.search(if (folder != null && RecKind.isFolder(folder)) folder.videos else songs, query)
             rows = hits
             titleTv.text = "🔍 نتائج البحث"; subTv.text = "${hits.size} $noun"; backV.visibility = if (inHidden) View.VISIBLE else View.GONE
         } else if (inHidden) {
@@ -983,16 +997,16 @@ class LibraryUi(
             titleTv.text = (if (folder.icon.isNotEmpty()) folder.icon + " " else "📂 ") + folder.name; subTv.text = "${folder.videos.size} $noun · ${VideoLib.fmtSize(folder.totalSize)}"; backV.visibility = View.VISIBLE
         } else if (dist() == "flat") {
             val head0: List<Any> = if (audio) emptyList() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())
-            rows = head0 + VideoLib.sortVideos(src, sort) + protRows()
-            titleTv.text = if (audio) "🗂 كل الأغاني" else "🗂 كل الفيديوهات"; subTv.text = "${src.size} $noun · ${VideoLib.fmtSize(src.sumOf { it.size })}"; backV.visibility = View.GONE
+            rows = head0 + recFolders + VideoLib.sortVideos(songs, sort) + protRows()
+            titleTv.text = if (audio) "🗂 كل الأغاني" else "🗂 كل الفيديوهات"; subTv.text = "${songs.size} $noun · ${VideoLib.fmtSize(songs.sumOf { it.size })}"; backV.visibility = View.GONE
         } else {
             // (v432) التوزيع الذكي: المسلسلات/الفنانين المجمّعين الأول (مرتّبين لوحدهم) وبعدهم الفولدرات العادية — مش مخلوطين بالأبجدية
             val smart = dist() == "smart"
             val (grp, plain) = if (smart) folders.partition { it.virtual } else Pair(emptyList<FolderItem>(), folders)
             val ordered = VideoLib.sortFolders(grp, sort) + VideoLib.sortFolders(plain, sort)
-            rows = (if (audio) emptyList<Any>() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + ordered + protRows()
+            rows = (if (audio) emptyList<Any>() else (if (BgJobs.jobs.isNotEmpty()) listOf<Any>(bgFolder) else emptyList<Any>())) + recFolders + ordered + protRows()
             titleTv.text = if (audio) "🎵 الموسيقى" else "📁 الفيديوهات"
-            subTv.text = if (smart && grp.isNotEmpty()) "${grp.size} ${if (audio) "فنان" else "مسلسل"} · ${plain.size} مجلد · ${src.size} $noun" else "${folders.size} مجلد · ${src.size} $noun"
+            subTv.text = if (smart && grp.isNotEmpty()) "${grp.size} ${if (audio) "فنان" else "مسلسل"} · ${plain.size} مجلد · ${songs.size} $noun" else "${folders.size} مجلد · ${songs.size} $noun"
             backV.visibility = View.GONE
         }
         applyBottomPad()   // (v1868) الحشوة السفلية بتتظبط مع كل رسم (الكروم العايم ممكن يكون اتغيّر: كبسولة ⚙️/الشريط)
@@ -1292,6 +1306,14 @@ class LibraryUi(
             c.root.setOnLongClickListener(null)
             return
         }
+        if (RecKind.isFolder(f)) {
+            c.ph.text = f.icon; c.cb.visibility = View.GONE; c.dots.visibility = View.GONE
+            c.title.text = f.name; c.sub.text = "${f.videos.size} تسجيل"
+            c.root.background = ui.box(th.card, th.primary, 12)
+            c.root.setOnClickListener { if (sel.isEmpty()) { rootPos = listV.firstVisiblePosition; curFolder = f.key; render(); listV.setSelection(0) } }
+            c.root.setOnLongClickListener(null)
+            return
+        }
         val on = f.key in sel
         bindCheck(c.cb, on) { toggleSel(f.key) }
         c.root.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
@@ -1302,7 +1324,7 @@ class LibraryUi(
         val nn = f.videos.count { keyOf(it) in newKeys }
         c.badge.text = if (nn > 1) "NEW $nn" else "NEW"; c.badge.visibility = if (nn > 0) View.VISIBLE else View.GONE
         val first = f.videos.firstOrNull()
-        if (first != null && (!audio || artRows())) {
+        if (first != null && (!audio || (artRows() && RecKind.of(first) == RecKind.SONG))) {
             c.iv.tag = first.uri
             val bm = backend.peekThumb(first)
             if (bm != null) c.iv.setImageBitmap(bm) else backend.thumb(act, first, audio) { b -> if (b != null && c.iv.tag == first.uri) c.iv.setImageBitmap(b) }
@@ -1334,7 +1356,8 @@ class LibraryUi(
         gridBar(c, if (r != null && d > 0) (r.posSec / d).coerceIn(0.0, 1.0) else 0.0)
         c.tick.visibility = if (r != null && r.percent >= 97) View.VISIBLE else View.GONE
         c.iv.tag = vi.uri
-        if (!audio || artRows()) {
+        if (audio) RecKind.of(vi).let { if (it != RecKind.SONG) c.ph.text = RecKind.icon(it) }
+        if (!audio || (artRows() && RecKind.of(vi) == RecKind.SONG)) {
             val bm = backend.peekThumb(vi)
             if (bm != null) c.iv.setImageBitmap(bm) else backend.thumb(act, vi, audio) { b -> if (b != null && c.iv.tag == vi.uri) c.iv.setImageBitmap(b) }
         }
@@ -1429,6 +1452,15 @@ class LibraryUi(
             t[3].setOnLongClickListener(null)
             return
         }
+        if (RecKind.isFolder(f)) {
+            (t[0] as TextView).text = f.name; (t[1] as TextView).text = "${f.videos.size} تسجيل"
+            (t[2] as TextView).text = ""; (t[4] as TextView).visibility = View.GONE
+            t[5].visibility = View.GONE; t[6].visibility = View.GONE
+            t[3].background = ui.box(th.card, th.primary, 14)
+            t[3].setOnClickListener { if (sel.isEmpty()) { rootPos = listV.firstVisiblePosition; curFolder = f.key; render(); listV.setSelection(0) } }
+            t[3].setOnLongClickListener(null)
+            return
+        }
         t[5].visibility = View.VISIBLE
         t[6].visibility = if (sel.isNotEmpty()) View.VISIBLE else View.GONE   // (v432) المربع بيظهر بس لما التحديد يتفعّل (ضغطة مطوّلة ← تحديد) — الصف أنضف
         val on = f.key in sel
@@ -1439,7 +1471,7 @@ class LibraryUi(
         (t[1] as TextView).text = tagged(f.videos, (if (f.kids.isNotEmpty()) "${f.kids.size} مواسم · " else "") + "${f.count} $unit · ${VideoLib.fmtSize(f.totalSize)}")
         run {   // (v432) صورة أول عنصر
             val first = f.videos.firstOrNull(); val iv = t[8] as ImageView
-            if (first != null && (!audio || artRows())) {
+            if (first != null && (!audio || (artRows() && RecKind.of(first) == RecKind.SONG))) {
                 iv.tag = first.uri
                 val bm = backend.peekThumb(first)
                 if (bm != null) { iv.setImageBitmap(bm); iv.visibility = View.VISIBLE }
@@ -1693,7 +1725,7 @@ class LibraryUi(
         h.dots.setOnClickListener { v -> videoMenu(v, vi, false) }
         h.card.setOnLongClickListener { c -> c.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); if (sel.isNotEmpty()) toggleSel(vi.videoId) else videoMenu(h.dots, vi, true); true }
         h.iv.tag = vi.uri; h.iv.setImageDrawable(null)
-        if (!audio || artRows()) {
+        if (!audio || (artRows() && RecKind.of(vi) == RecKind.SONG)) {
             val c = backend.peekThumb(vi)
             if (c != null) h.iv.setImageBitmap(c)
             else backend.thumb(act, vi, audio) { b -> if (b != null && h.iv.tag == vi.uri) h.iv.setImageBitmap(b) }
@@ -1833,10 +1865,10 @@ class LibraryUi(
         w.setOnClickListener { f() }
     }
     private fun selectableKeys(): List<String> =
-        rows.filterIsInstance<FolderItem>().filter { it !== bgFolder && it !== webFolder }.map { it.key } + rows.filterIsInstance<VideoItem>().map { it.videoId } + rows.filterIsInstance<WebVid>().map { it.id }
+        rows.filterIsInstance<FolderItem>().filter { it !== bgFolder && it !== webFolder && !RecKind.isFolder(it) }.map { it.key } + rows.filterIsInstance<VideoItem>().map { it.videoId } + rows.filterIsInstance<WebVid>().map { it.id }
     private fun inWebNow() = rows.isNotEmpty() && rows.all { it is WebVid }
     private fun selWebs(): List<WebVid> = rows.filterIsInstance<WebVid>().filter { it.id in sel }
-    private fun selFolders(): List<FolderItem> = rows.filterIsInstance<FolderItem>().filter { it.key in sel && it !== bgFolder && it !== webFolder }
+    private fun selFolders(): List<FolderItem> = rows.filterIsInstance<FolderItem>().filter { it.key in sel && it !== bgFolder && it !== webFolder && !RecKind.isFolder(it) }
     private fun selVideos(): List<VideoItem> = rows.filterIsInstance<VideoItem>().filter { it.videoId in sel }
     private fun toggleSel(key: String) { if (!sel.remove(key)) sel.add(key); render() }
     private fun selectAll() { sel.clear(); sel.addAll(selectableKeys()); render() }

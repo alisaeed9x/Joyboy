@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2282** — Joyboy v2282 — التسجيلات لوحدها بعيد عن الأغاني (فوق v2281)
+  - ملفات: LibraryUi.kt, MusicUi.kt, RecKind.kt
 - **v2281** — Joyboy v2281 — موسيقى التلفزيون، ولغات تليجرام (فوق v2280)
   - ملفات: CastServer.kt, EngTelegram.kt, Main.kt, MediaOps.kt, ModelCenterUi.kt, MusicService.kt, MusicUi.kt, OrbPlayer.kt, PlayTarget.kt, RemoteClient.kt, TvDirect.kt, TvLink.kt
 - **v2280** — Joyboy v2280 — تليجرام: جمل الياباني، واللغة تلقائي (فوق v2279)
@@ -17,8 +19,6 @@
   - ملفات: EngTelegram.kt
 - **v2273** — Joyboy v2273 — حجم فيديو التلفزيون من المشغّل المصغّر (فوق v2272)
   - ملفات: TvMiniCard.kt
-- **v2272** — Joyboy v2272 — وضع «تكبير» يملا شاشة التلفزيون (فوق v2271)
-  - ملفات: BarZoom.kt, Player.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
