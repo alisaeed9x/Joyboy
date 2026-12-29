@@ -64,18 +64,28 @@ object VaultPin {
             var mode = if (isSet(act)) ENTER else SET_FIRST
             var fails = 0
             val buf = StringBuilder()
+            val tv = TvFocus.onCtx(act)
+            val dm = act.resources.displayMetrics
+            val land = dm.widthPixels > dm.heightPixels
+            val openedAt = android.os.SystemClock.uptimeMillis()
 
             val box = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(16))
                 background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(24).toFloat(); setStroke(ui.dp(1), th.border) }
+                if (!tv) { setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18)); background = JbUi.sheetBg(th, dm.density) }
+            }
+            var hero: JbHero? = null
+            if (!tv) {
+                box.addView(JbUi.handle(act, th, box, true) { d.dismiss() }, LinearLayout.LayoutParams(-1, ui.dp(28)))
+                if (!land) JbHero(act, th, JbUi.fx(act), "🔒", th.primary).also { hero = it; box.addView(it, LinearLayout.LayoutParams(-1, ui.dp(94))) }
             }
             val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-            val title = ui.text("", 16f, th.text, true)
+            val title = ui.text("", if (tv) 16f else 20f, th.text, true).apply { if (!tv) gravity = Gravity.CENTER }
             head.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
             val x = ui.text("✕", 18f, th.muted, true).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(4), ui.dp(4)); isClickable = true }
             Glass.pressable(x); x.setOnClickListener { d.dismiss() }
-            head.addView(x, LinearLayout.LayoutParams(-2, -2))
+            if (tv) head.addView(x, LinearLayout.LayoutParams(-2, -2))
             box.addView(head, LinearLayout.LayoutParams(-1, -2))
 
             val dots = ui.text("", 26f, th.text, true).apply { gravity = Gravity.CENTER; letterSpacing = 0.2f }
@@ -93,11 +103,13 @@ object VaultPin {
                     CHANGE_NEW -> "🔁 الرقم الجديد"
                     else -> "🔢 الرقم السري"
                 }
-                dots.text = if (buf.isEmpty()) "—" else "●".repeat(buf.length)
+                val saved = if (mode == ENTER || mode == CHANGE_OLD) savedLen(act) else 0
+                val slots = maxOf(if (saved in MIN..MAX) saved else MIN, buf.length)
+                dots.text = "●".repeat(buf.length) + "○".repeat(slots - buf.length)
                 change.visibility = if (mode == ENTER) View.VISIBLE else View.GONE
             }
-            fun say(t: String) { msg.text = t }
-            fun bad() { try { Haptic.tap(dots, true) } catch (_: Throwable) {}; buf.setLength(0); say("الرقم غلط"); fails++; if (fails >= 5) d.dismiss() }
+            fun say(t: String) { msg.text = t; msg.setTextColor(th.muted); hero?.tint(th.primary) }
+            fun bad() { try { Haptic.tap(dots, true) } catch (_: Throwable) {}; buf.setLength(0); say("الرقم غلط"); msg.setTextColor(th.danger); hero?.tint(th.danger); fails++; if (fails >= 5) d.dismiss() }
 
             fun submit() {
                 if (buf.length < MIN) { say("$MIN أرقام على الأقل"); return }
@@ -119,9 +131,14 @@ object VaultPin {
 
             fun key(label: String, f: () -> Unit): TextView = ui.text(label, 20f, th.text, true).apply {
                 gravity = Gravity.CENTER; isClickable = true
-                background = ui.box(th.card, th.border, 14)
+                background = if (tv) ui.box(th.card, th.border, 14) else JbUi.surface(th, ui.dp(17).toFloat(), dm.density)
+                if (!tv && label == "✓") { background = GradientDrawable().apply { setColor(th.primary); cornerRadius = ui.dp(17).toFloat() }; setTextColor(JbUi.onFill(th.primary)) }
                 Glass.pressable(this)
-                setOnClickListener { try { Haptic.tap(this, false) } catch (_: Throwable) {}; f() }
+                setOnClickListener {
+                    // الدوسات الزيادة على «المتصفح» (اللي فتحت الشاشة) ماتكتبش أرقام
+                    if (!tv && ignore != null && android.os.SystemClock.uptimeMillis() - openedAt < 700L) return@setOnClickListener
+                    try { Haptic.tap(this, false) } catch (_: Throwable) {}; f()
+                }
             }
             val pad = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
             val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("⌫", "0", "✓"))
@@ -133,25 +150,32 @@ object VaultPin {
                         "✓" -> key(k) { submit() }
                         else -> key(k) { push(k) }
                     }
-                    row.addView(v, LinearLayout.LayoutParams(0, ui.dp(54), 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
+                    row.addView(v, LinearLayout.LayoutParams(0, ui.dp(if (land && !tv) 42 else 54), 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
                 }
                 pad.addView(row, LinearLayout.LayoutParams(-1, -2))
             }
             box.addView(pad, LinearLayout.LayoutParams(-1, -2))
             change.setOnClickListener { mode = CHANGE_OLD; buf.setLength(0); say("اكتب الرقم الحالي الأول"); refresh() }
-            box.addView(change, LinearLayout.LayoutParams(-2, -2))
+            if (!tv) { change.background = JbUi.surface(th, ui.dp(17).toFloat(), dm.density); change.minHeight = ui.dp(50) }
+            box.addView(change, LinearLayout.LayoutParams(if (tv) -2 else -1, -2).apply { if (!tv) topMargin = ui.dp(8) })
 
-            Glass.restyle(box); d.setContentView(box)
+            if (tv) { Glass.restyle(box); d.setContentView(box) }
+            else d.setContentView(android.widget.ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(box) })
             d.window?.apply {
                 setBackgroundDrawable(ColorDrawable(0))
                 setLayout(minOf(act.resources.displayMetrics.widthPixels - ui.dp(32), ui.dp(320)), -2)
                 setGravity(Gravity.CENTER)
+                if (!tv) {
+                    setLayout(if (land) minOf(dm.widthPixels, ui.dp(520)) else -1, -2); setGravity(Gravity.BOTTOM)
+                    setWindowAnimations(0); setDimAmount(0.6f)
+                }
                 try { setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE) } catch (_: Throwable) {}
             }
             d.setOnDismissListener { buf.setLength(0) }
             if (mode == SET_FIRST) say("أول مرة: الرقم اللي هتكتبه هيتحفظ ($MIN–$MAX أرقام) ثم ✓")
             refresh()
             d.show()
+            if (!tv) Glass.slideIn(d)
         } catch (e: Throwable) { LogStore.err("vaultpin:open", e) }
     }
 }

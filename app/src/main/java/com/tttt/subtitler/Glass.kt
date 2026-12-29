@@ -110,6 +110,22 @@ object Glass {
         c.animate().alpha(0f).scaleX(0.92f).scaleY(0.92f).setDuration(Skins.dur(180L)).setInterpolator(Motion.BOUNCE_CLOSE).withEndAction { done() }.start()
     }
 
+    /** دخول وخروج اللوح اللي من تحت */
+    fun slideIn(d: Dialog) {
+        val c = content(d) ?: return
+        c.animate().cancel()
+        c.alpha = 1f; c.scaleX = 1f; c.scaleY = 1f
+        c.translationY = c.resources.displayMetrics.heightPixels * 0.6f
+        c.animate().translationY(0f).setDuration(Skins.dur(260L)).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
+    }
+
+    fun slideOut(d: Dialog, done: () -> Unit) {
+        val c = content(d)
+        if (c == null) { done(); return }
+        c.animate().cancel()
+        c.animate().translationY(c.height.toFloat()).setDuration(Skins.dur(180L)).withEndAction { done() }.start()
+    }
+
     /** تأثير ضغطة: بيصغّر العنصر وهو مضغوط ويرجّعه بنطّة خفيفة. مابيعترضش الـ click */
     fun pressable(v: View) {
         if (MtGlass.on()) { MtGlass.press(v); return }   // (v893) press_3d
@@ -168,6 +184,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
     var onBack: (() -> Boolean)? = null
     override fun onStart() { super.onStart(); try { I18n.watchDialog(this) } catch (_: Throwable) {} }
     var plain = false
+    var sheet = false   // لوح من تحت: حركة انزلاق بدل التكبير
     private var closing = false
     private var seq = 0
     /** (v905) شيت زجاج مثلّج (SheetFrost): الـview اللي خلفيته بتتغلّف بنسخة مبلّرة من الصفحة اللي وراها + نصف قطر الركن بالـpx */
@@ -201,7 +218,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         try { TvFocus.attachWindow(context, window, Glass.theme().primary) } catch (_: Throwable) {}   // (v477 م3)
         super.show()
         showing.add(this)   // (v1312)
-        try { Glass.enter(this) } catch (_: Throwable) {}
+        try { if (sheet) Glass.slideIn(this) else Glass.enter(this) } catch (_: Throwable) {}
         try { window?.decorView?.let { IosKit.attach(it) } } catch (_: Throwable) {}   // (v2253)
         frostTarget?.let { t -> try { com.tttt.subtitler.mtui.SheetGlass.frost(t, hostWindow(), frostCorner) } catch (_: Throwable) {} }   // (v909) SheetGlass.frost الأصلي من MeeTube (بدل SheetFrost)
         // (v1807 — قرار علي ١٠:٠٩ص) تحذير داتا الموبايل يفضل فوق أي شيت/دايلوج: أي دايلوج جديد بيطلع بيرجّع التحذير فوقه تاني
@@ -225,7 +242,10 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         closing = true
         try { com.tttt.subtitler.mtui.PlayerTrace.sheetDismiss() } catch (_: Throwable) {}   // (v953) بداية أنيميشن الخروج
         val my = seq
-        try { Glass.exit(this) { if (closing && my == seq) { closing = false; realDismiss() } } } catch (_: Throwable) { closing = false; realDismiss(); return }
+        try {
+            val end: () -> Unit = { if (closing && my == seq) { closing = false; realDismiss() } }
+            if (sheet) Glass.slideOut(this, end) else Glass.exit(this, end)
+        } catch (_: Throwable) { closing = false; realDismiss(); return }
         // احتياطي لو الأنيميشن اتلغى
         v.postDelayed({ if (closing && my == seq) { closing = false; realDismiss() } }, 400)
     }
@@ -266,41 +286,55 @@ class GAlert(private val ctx: Context) {
         val th = Glass.theme(); val ui = Ui(ctx, th); val dm = ctx.resources.displayMetrics
         val tvk = TvFocus.onCtx(ctx)   // (v477 م3) تلفزيون: خطوط أكبر ونافذة أعرض
         val d = GDialog(ctx)
+        val sh = !tvk   // الموبايل: لوح من تحت · التلفزيون زي ما هو
+        val land = dm.widthPixels > dm.heightPixels
+        val danger = pos?.let { p -> Regex("مسح|حذف|احذف|🗑|صف[ّ]?ر|تصفير|إلغاء الكل|شيل").containsMatchIn(p) } == true
+        fun rowBg(on: Boolean): android.graphics.drawable.Drawable = if (tvk) ui.box(th.surface, th.border, 12) else JbUi.surface(th, ui.dp(17).toFloat(), dm.density, on)
+        fun rowLp() = LinearLayout.LayoutParams(-1, -2).apply { if (sh) topMargin = ui.dp(8) else setMargins(0, ui.dp(3), 0, ui.dp(3)) }
+        val listCap = (dm.heightPixels * (if (tvk) 0.6f else if (land) 0.3f else 0.38f)).toInt()
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(14)); background = if (MtGlass.on() && !tvk) MtGlass.sheetBg(th, ui.dp(MtGlass.rad(22)).toFloat(), dm.density) else ui.box(th.card, th.border, 28)
-            if (!tvk) background = GlassPanel.surface(FloatArray(8) { ui.dp(14).toFloat() })   // (v901) دايلوج زجاجي
+            if (sh) { setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18)); background = JbUi.sheetBg(th, dm.density) }
         }
-        title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 17f, if (tvk) th.primary else th.text, true).apply { if (!tvk) gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
+        d.sheet = sh
+        if (sh) {
+            root.addView(JbUi.handle(ctx, th, root, cancelable) { d.cancel() }, LinearLayout.LayoutParams(-1, ui.dp(28)))
+            if (!land) {
+                val icon = if (danger) "🗑" else if (items != null || singleItems != null || multiItems != null) "☰" else if (Glass.hasEdit(view)) "✎" else "ℹ"
+                root.addView(JbHero(ctx, th, !ctx.packageName.endsWith(".lite"), icon, if (danger) th.danger else th.primary), LinearLayout.LayoutParams(-1, ui.dp(94)))
+            }
+        }
+        title?.let { root.addView(ui.text(it.toString(), if (tvk) 22f else 20f, if (tvk) th.primary else th.text, true).apply { if (!tvk) gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
         msg?.let { m ->
-            val tv = ui.text(m.toString(), if (tvk) 17f else 14f, if (tvk) th.text else th.text).apply { if (!tvk) gravity = Gravity.CENTER_HORIZONTAL; setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
-            root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.5f).toInt()).apply { addView(tv) }, LinearLayout.LayoutParams(-1, -2))
+            val tv = ui.text(m.toString(), if (tvk) 17f else 14f, if (tvk) th.text else th.muted).apply { if (!tvk) gravity = Gravity.CENTER_HORIZONTAL; setLineSpacing(0f, 1.2f); setPadding(0, ui.dp(10), 0, ui.dp(4)); setTextIsSelectable(!tvk) }
+            root.addView(MaxHeightScroll(ctx, (dm.heightPixels * (if (tvk) 0.5f else if (view != null || items != null || singleItems != null || multiItems != null || land) 0.2f else 0.35f)).toInt()).apply { addView(tv) }, LinearLayout.LayoutParams(-1, -2))
         }
         view?.let { v ->
             (v.parent as? ViewGroup)?.removeView(v)
             // (v125) أي محتوى طويل جوه الدايلوج لازم يتسكرول (كان بيتقص من غير ما يتحرك)
             val scrollable = v is android.widget.ScrollView || v is android.widget.AbsListView || v is android.widget.HorizontalScrollView
-            val wrapped: View = if (scrollable) v else MaxHeightScroll(ctx, (dm.heightPixels * 0.6f).toInt()).apply { addView(v) }
+            val wrapped: View = if (scrollable) v else MaxHeightScroll(ctx, listCap).apply { addView(v) }
             root.addView(wrapped, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         }
         var itemsCol: LinearLayout? = null
         items?.let { arr ->
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(18).toFloat(), dm.density) }
+                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = rowBg(false); if (sh) { minHeight = ui.dp(50); gravity = Gravity.CENTER_VERTICAL } }
                 Glass.pressable(tv)
                 tv.setOnClickListener { d.dismiss(); itemsCb?.onClick(d, i) }
-                col.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
+                col.addView(tv, rowLp())
             }
             itemsCol = col
             if (tvk) col.post { try { for (k in 0 until col.childCount) { val c = col.getChildAt(k); if ((c as? TextView)?.text?.startsWith("✓") == true) { c.requestFocus(); break } } } catch (_: Throwable) {} }   // (v803) تلفزيون: التركيز يبدأ على الاختيار الحالي (✓)
-            root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.6f).toInt()).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+            root.addView(MaxHeightScroll(ctx, listCap).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         }
         multiItems?.let { arr ->
             val st = multiChecked ?: BooleanArray(arr.size)
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text(if (tvk) (if (st[i]) "☑ " else "☐ ") + s else s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(18).toFloat(), dm.density) }
+                val tv = ui.text(if (tvk) (if (st[i]) "☑ " else "☐ ") + s else s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = rowBg(false); if (sh) { minHeight = ui.dp(50); gravity = Gravity.CENTER_VERTICAL } }
                 if (!tvk) tv.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, st[i], true, dm.density), null)
                 Glass.pressable(tv)
                 tv.setOnClickListener {
@@ -309,31 +343,48 @@ class GAlert(private val ctx: Context) {
                     else tv.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, st[i], true, dm.density), null)
                     multiCb?.onClick(d, i, st[i])
                 }
-                col.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
+                col.addView(tv, rowLp())
             }
             itemsCol = col
-            root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.6f).toInt()).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+            root.addView(MaxHeightScroll(ctx, listCap).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         }
         singleItems?.let { arr ->
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val rows = ArrayList<TextView>()
-            fun paintMarks(sel: Int) { rows.forEachIndexed { k, r -> r.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, k == sel, false, dm.density), null) } }
+            fun paintMarks(sel: Int) { rows.forEachIndexed { k, r -> r.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, GlassPanel.mark(th, k == sel, false, dm.density), null); if (sh) { r.background = rowBg(k == sel); r.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)) } } }
             arr.forEachIndexed { i, s ->
-                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = if (tvk) ui.box(th.surface, th.border, 12) else GlassPanel.cell(ui.dp(18).toFloat(), dm.density) }
+                val tv = ui.text(s.toString(), if (tvk) 18f else 15f, th.text).apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); background = rowBg(false); if (sh) { minHeight = ui.dp(50); gravity = Gravity.CENTER_VERTICAL } }
                 Glass.pressable(tv)
                 tv.setOnClickListener { paintMarks(i); singleCb?.onClick(d, i) }
                 rows.add(tv)
-                col.addView(tv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) })
+                col.addView(tv, rowLp())
             }
             paintMarks(singleSel)
             itemsCol = col
-            root.addView(MaxHeightScroll(ctx, (dm.heightPixels * 0.6f).toInt()).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+            root.addView(MaxHeightScroll(ctx, listCap).apply { addView(col) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         }
         val btns = ArrayList<Triple<CharSequence, DialogInterface.OnClickListener?, Int>>()
         pos?.let { btns.add(Triple(it, posCb, DialogInterface.BUTTON_POSITIVE)) }
         neu?.let { btns.add(Triple(it, neuCb, DialogInterface.BUTTON_NEUTRAL)) }
         neg?.let { btns.add(Triple(it, negCb, DialogInterface.BUTTON_NEGATIVE)) }
-        if (btns.isNotEmpty()) {
+        if (btns.isNotEmpty() && sh) {
+            val bar = LinearLayout(ctx).apply { orientation = if (land) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            for ((t, cb, which) in btns) {
+                val main = which == DialogInterface.BUTTON_POSITIVE
+                val fill = if (danger) th.danger else th.primary
+                val b = IconTextView(ctx).apply {
+                    text = t; textSize = 15f; gravity = Gravity.CENTER; minHeight = ui.dp(50)
+                    if (main) typeface = Typeface.DEFAULT_BOLD
+                    setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10))
+                    setTextColor(if (main) JbUi.onFill(fill) else th.text)
+                    background = if (main) android.graphics.drawable.GradientDrawable().apply { setColor(fill); cornerRadius = ui.dp(17).toFloat() } else rowBg(false)
+                }
+                Glass.pressable(b)
+                b.setOnClickListener { d.dismiss(); cb?.onClick(d, which) }
+                bar.addView(b, if (land) LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) } else LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+            }
+            root.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(if (land) 8 else 6) })
+        } else if (btns.isNotEmpty()) {
             val row = LinearLayout(ctx).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
             for ((t, cb, which) in btns) {
                 val main = which == DialogInterface.BUTTON_POSITIVE
@@ -356,8 +407,9 @@ class GAlert(private val ctx: Context) {
         d.setContentView(root)
         d.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout(minOf((dm.widthPixels * 0.9f).toInt(), ui.dp(if (tvk) 560 else 340)), WindowManager.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.CENTER)
+            setLayout(if (tvk) minOf((dm.widthPixels * 0.9f).toInt(), ui.dp(560)) else if (land) minOf(dm.widthPixels, ui.dp(520)) else WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+            setGravity(if (sh) Gravity.BOTTOM else Gravity.CENTER)
+            if (sh) setWindowAnimations(0)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or (if (Glass.hasEdit(view)) WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE else 0))
         }
         d.setCancelable(cancelable); d.setCanceledOnTouchOutside(cancelable)
