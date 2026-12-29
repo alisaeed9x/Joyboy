@@ -1078,7 +1078,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         seekRow.addView(tCur, LinearLayout.LayoutParams(ui.dp(44), -2))
         seekRow.addView(seekBar, LinearLayout.LayoutParams(0, ui.dp(34), 1f))
         seekRow.addView(tTot, LinearLayout.LayoutParams(ui.dp(44), -2))
-        inner.addView(seekRow, LinearLayout.LayoutParams(-1, ui.dp(34)))
+        if (!tvMode) inner.addView(seekRow, LinearLayout.LayoutParams(-1, ui.dp(34)))   // (v2310) التلفزيون: الشريط سطر لوحده تحت
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                 if (fromUser && MusicEngine.durMs > 0) tCur.text = VideoLib.fmtDur((MusicEngine.durMs.toLong() * p / 1000L))
@@ -1103,6 +1103,8 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         fullCol = col
         col.addView(top, LinearLayout.LayoutParams(-1, ui.dp(if (tvMode) 44 else 56)))
         col.addView(middle, LinearLayout.LayoutParams(-1, 0, 1f))
+        // (v2310) التلفزيون: شريط التقدّم بعرض الشاشة تحت اسم الأغنية والمغني — كان بيغطّيهم
+        if (tvMode) col.addView(seekRow, LinearLayout.LayoutParams(-1, ui.dp(34)).apply { marginStart = ui.dp(32); marginEnd = ui.dp(32); topMargin = ui.dp(6) })
         col.addView(ctl, LinearLayout.LayoutParams(-1, ui.dp(60)).apply { bottomMargin = ui.dp(2) })
         full.post { liftFullCtl() }
         full.addView(col, FrameLayout.LayoutParams(-1, -1))

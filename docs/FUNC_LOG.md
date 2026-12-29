@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2310
+- `MusicUi.kt` — عدّل: buildFull
+
 ## v2309
 - `MusicUi.kt` — أضاف: lineIn | عدّل: lyricsTick
 - `PlayTarget.kt` — عدّل: send
