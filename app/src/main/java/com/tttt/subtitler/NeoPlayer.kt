@@ -37,6 +37,18 @@ object NeoPlayer {
         }
     }
 
+    /** (v2329) صف أو شريحة في قوايم المشغّل: غامق ثابت (النص أبيض فوق الفيديو)، والمختار بإطار بلون الثيم */
+    fun item(c: Context, on: Boolean, old: Drawable): Drawable {
+        if (!on(c)) return old
+        val d = c.resources.displayMetrics.density
+        val pri = Themes.current().primary
+        val top = if (on) alpha(pri, 0x4D) else 0x24FFFFFF
+        val low = if (on) alpha(pri, 0x26) else 0x0DFFFFFF
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(top, low)).apply {
+            cornerRadius = 16 * d; setStroke(if (on) (2 * d).toInt() else maxOf(1, d.toInt()), if (on) pri else 0x2EFFFFFF)
+        }
+    }
+
     /** (v2325) شبكة كروت: صفوف بتملا العرض، والمختار منوّر */
     fun grid(c: Context, ui: Ui, th: Theme, cols: Int, items: List<Pair<String, Boolean>>, pick: (Int) -> Unit): android.widget.LinearLayout {
         val d = c.resources.displayMetrics.density
