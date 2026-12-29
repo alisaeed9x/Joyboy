@@ -104,7 +104,7 @@ object IrCatalogUi {
             for (chunk in items.chunked(cols)) {
                 val r = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 for (v in chunk) r.addView(v, kit.lpm(0, kit.dp(74), 4, 4, 4, 4, 1f))
-                for (i in chunk.size until cols) r.addView(View(act), kit.lpm(0, kit.dp(74), 4, 4, 4, 4, 1f))
+                if (!Design.isNeo()) for (i in chunk.size until cols) r.addView(View(act), kit.lpm(0, kit.dp(74), 4, 4, 4, 4, 1f))
                 body.addView(r, kit.lp(-1, -2))
             }
         }

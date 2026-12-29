@@ -19,7 +19,7 @@
 - [x] TrLibUi (v2328)
 - [ ] TransferUi + FtUi (النقل)
 - [x] SafeFolderUi (v2328)
-- [ ] ControllerPad + IrCatalogUi + IrProfilesUi + IrTv + IrWizardUi (الريموت وIR)
+- [ ] ControllerPad + IrCatalogUi + IrProfilesUi + IrTv + IrWizardUi (الريموت وIR) — v2328: كروت الريموتات المحفوظة والصفوف الناقصة بس
 - [x] Settings: القايمة الرئيسية بقت كروت، وصفوف جوه الأقسام زي ما هي (v2328)
 - ModelCenterUi: يفضل قديم (قرار علي).
 ## م٥ (رسم بس: docs/refs/redesign/wave5-v1.html — مفيش كود)

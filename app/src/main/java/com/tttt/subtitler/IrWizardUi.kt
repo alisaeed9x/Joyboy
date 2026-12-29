@@ -120,7 +120,7 @@ object IrWizardUi {
             for (chunk in names.chunked(3)) {
                 val r = kit.hbox(Gravity.CENTER_VERTICAL).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 for (n in chunk) r.addView(kit.btn(n, IrUiKit.CARD2, 14f) { onTap(n) }, kit.lpm(0, kit.dp(46), 3, 3, 3, 3, 1f))
-                for (i in chunk.size until 3) r.addView(View(act), kit.lpm(0, kit.dp(46), 3, 3, 3, 3, 1f))
+                if (!Design.isNeo()) for (i in chunk.size until 3) r.addView(View(act), kit.lpm(0, kit.dp(46), 3, 3, 3, 3, 1f))
                 body.addView(r, kit.lp(-1, -2))
             }
         }
