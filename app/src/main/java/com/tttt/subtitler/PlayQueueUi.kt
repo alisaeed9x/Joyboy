@@ -127,24 +127,34 @@ object PlayQueueUi {
         val dens = act.resources.displayMetrics.density
         fun dp(n: Int) = (n * dens).toInt()
         val isTv = DeviceUi.isTv(act)
+        // (v2303) الموبايل بألوان الثيم والتصميم الجديد؛ التلفزيون زي ما هو
+        val th = Themes.current()
+        val FG = if (isTv) Color.WHITE else th.text
+        val BG = if (isTv) this.BG else th.bg
+        val CARD = if (isTv) this.CARD else th.surface
+        val LINE = if (isTv) this.LINE else th.border
+        val DIM = if (isTv) this.DIM else th.muted
+        val ACC = if (isTv) this.ACC else th.primary
         var tvTab = !isTv && (PlayTarget.enabled() || PlayTarget.nowTitle != null)
         var items: List<PlayQueue.Item> = emptyList()
         var tvCount = -1
 
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar)
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(BG); setPadding(dp(14), dp(14), dp(14), dp(10)) }
-        fun tv(t: String, sp: Float, c: Int = Color.WHITE, bold: Boolean = false) = TextView(act).apply {
+        fun tv(t: String, sp: Float, c: Int = FG, bold: Boolean = false) = TextView(act).apply {
             text = t; textSize = sp; setTextColor(c); gravity = Gravity.CENTER; if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
-        fun bg(fill: Int, stroke: Int, r: Int) = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dp(r).toFloat(); setColor(fill); setStroke(dp(1), stroke) }
+        fun bg(fill: Int, stroke: Int, r: Int): android.graphics.drawable.Drawable =
+            if (!isTv && fill == CARD) JbUi.surface(th, dp(17).toFloat(), dens)
+            else GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dp(if (isTv) r else 17).toFloat(); setColor(fill); setStroke(dp(1), stroke) }
 
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        head.addView(tv("📋 الليستة", 19f, Color.WHITE, true).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(tv("📋 الليستة", 20f, FG, true).apply { if (isTv) gravity = Gravity.START or Gravity.CENTER_VERTICAL else setPadding(dp(42), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(tv("✕", 20f, DIM).apply { background = bg(CARD, LINE, 20); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
 
         val tabs = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        val tabTv = tv("", 14f, Color.WHITE, true); val tabPh = tv("", 14f, Color.WHITE, true)
+        val tabTv = tv("", 14f, FG, true); val tabPh = tv("", 14f, FG, true)
         if (!isTv) {
             tabs.addView(tabTv, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(4) })
             tabs.addView(tabPh, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(4) })
@@ -158,7 +168,7 @@ object PlayQueueUi {
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(4) })
 
         val foot = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        val clearB = tv("🗑 مسح الكل", 15f, Color.WHITE, true).apply { background = bg(0xFF3A1A20.toInt(), RED, 14) }
+        val clearB = tv("🗑 مسح الكل", 15f, FG, true).apply { background = bg(0xFF3A1A20.toInt(), RED, 14) }
         foot.addView(clearB, LinearLayout.LayoutParams(0, dp(50), 1f))
         root.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
@@ -199,6 +209,7 @@ object PlayQueueUi {
             tabTv.background = bg(if (tvTab) ACC else CARD, if (tvTab) ACC else LINE, 12)
             tabPh.background = bg(if (!tvTab) ACC else CARD, if (!tvTab) ACC else LINE, 12)
             if (isTv) { tabPh.text = "" }
+            else { tabTv.setTextColor(if (tvTab) JbUi.onFill(ACC) else FG); tabPh.setTextColor(if (!tvTab) JbUi.onFill(ACC) else FG) }
             list.removeAllViews()
             clearB.alpha = if (items.isEmpty()) 0.4f else 1f
             if (items.isEmpty()) {
@@ -208,7 +219,7 @@ object PlayQueueUi {
                 for ((i, q) in items.withIndex()) {
                     val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = bg(CARD, LINE, 14); setPadding(dp(4), 0, dp(4), 0) }
                     val handle = tv("☰", 22f, DIM)
-                    val ttl = tv((i + 1).toString() + ". " + q.title.ifBlank { short(q.ref) }, 14f, Color.WHITE).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(6), 0, dp(6), 0) }
+                    val ttl = tv((i + 1).toString() + ". " + q.title.ifBlank { short(q.ref) }, 14f, FG).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(6), 0, dp(6), 0) }
                     val play = tv("▶", 20f, ACC).apply { setOnClickListener { playNow(q) } }
                     val del = tv("✕", 19f, RED).apply { setOnClickListener { push(items.filter { it.id != q.id }); render() } }
                     row.addView(handle, LinearLayout.LayoutParams(dp(44), -1)); row.addView(ttl, LinearLayout.LayoutParams(0, -2, 1f))
