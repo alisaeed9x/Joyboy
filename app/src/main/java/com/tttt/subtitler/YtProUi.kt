@@ -93,10 +93,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun skelBuild() {
         for (r in 0 until 6) {
             val rowV = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-            rowV.addView(View(act).apply { background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(10).toFloat() } }, LinearLayout.LayoutParams(ui.dp(150), ui.dp(86)))
+            rowV.addView(View(act).apply { background = JbUi.yt(ui, 10, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(10).toFloat() }) }, LinearLayout.LayoutParams(ui.dp(150), ui.dp(86)))
             val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(6), 0, 0) }
-            col.addView(View(act).apply { background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(7).toFloat() } }, LinearLayout.LayoutParams(-1, ui.dp(14)).apply { marginEnd = ui.dp(48) })
-            col.addView(View(act).apply { background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(6).toFloat() } }, LinearLayout.LayoutParams(-1, ui.dp(11)).apply { topMargin = ui.dp(10); marginEnd = ui.dp(130) })
+            col.addView(View(act).apply { background = JbUi.yt(ui, 7, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(7).toFloat() }) }, LinearLayout.LayoutParams(-1, ui.dp(14)).apply { marginEnd = ui.dp(48) })
+            col.addView(View(act).apply { background = JbUi.yt(ui, 6, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(6).toFloat() }) }, LinearLayout.LayoutParams(-1, ui.dp(11)).apply { topMargin = ui.dp(10); marginEnd = ui.dp(130) })
             rowV.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
             skelBox.addView(rowV, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(6), 0, ui.dp(6)) })
         }
@@ -376,7 +376,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             hint = "ابحث في يوتيوب"; setHintTextColor(YtSkin.sub); setTextColor(YtSkin.text); textSize = 15f
             setSingleLine(); imeOptions = EditorInfo.IME_ACTION_SEARCH; gravity = Gravity.CENTER_VERTICAL or Gravity.START
             setPadding(ui.dp(16), 0, ui.dp(12), 0)
-            background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(20).toFloat() }
+            background = JbUi.yt(ui, 20, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(20).toFloat() })
             setOnEditorActionListener { _, a, _ -> if (a == EditorInfo.IME_ACTION_SEARCH) { doSearch(text.toString()); true } else false }
             addTextChangedListener(object : TextWatcher {
                 override fun afterTextChanged(s: Editable?) { suggest(s?.toString() ?: "") }
@@ -2529,6 +2529,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         root.addView(box, LinearLayout.LayoutParams(-1, sw * 9 / 16))
         root.addView(info, LinearLayout.LayoutParams(-1, -2))
+        JbUi.frame(ui, root)
         return Card(root, thumb, dur, prog, av, avImg, title, meta, more, dub, tb.dl, tb.aud, newB)
     }
 
@@ -2546,6 +2547,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         col.addView(box, LinearLayout.LayoutParams(-1, cw * 9 / 16))
         col.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
         col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
+        JbUi.frame(ui, col)
         return Cell(col, th0, dur, title, meta)
     }
 

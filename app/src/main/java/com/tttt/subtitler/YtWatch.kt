@@ -1320,7 +1320,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         chanBox.setOnClickListener { openChan() }
         subB.setOnClickListener { toggleSub() }
 
-        descTv.background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(12).toFloat() }
+        descTv.background = JbUi.yt(ui, 12, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(12).toFloat() })
         descTv.setOnClickListener { descTv.maxLines = if (descTv.maxLines == 2) 60 else 2 }
 
         val tabs = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(8)) }
@@ -1351,7 +1351,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         body.addView(chanBox, LinearLayout.LayoutParams(-1, -2))
         body.addView(descTv, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), 0) })
         // (v403) مربع كتابة تعليق (بيظهر في تاب التعليقات؛ النشر على حسابك لو مسجّل الدخول)
-        cEdit.apply { hint = "اكتب تعليق…"; textSize = 14f; setTextColor(YtSkin.text); setHintTextColor(YtSkin.sub); maxLines = 4; background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(20).toFloat() }
+        cEdit.apply { hint = "اكتب تعليق…"; textSize = 14f; setTextColor(YtSkin.text); setHintTextColor(YtSkin.sub); maxLines = 4; background = JbUi.yt(ui, 20, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(20).toFloat() })
             setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8)) }
         val send = TextView(act).apply { text = "نشر"; textSize = 13f; typeface = medium; gravity = Gravity.CENTER; setTextColor(YtSkin.chipOnText)
             background = GradientDrawable().apply { setColor(YtSkin.chipOnBg); cornerRadius = ui.dp(18).toFloat() }; setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8)); setOnClickListener { sendComment() } }
@@ -1546,7 +1546,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     private fun chip(label: String, onClick: (View) -> Unit): TextView = TextView(act).apply {
         text = label; textSize = 13f; setTextColor(YtSkin.text); gravity = Gravity.CENTER; setSingleLine(); typeface = medium
         setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))
-        background = GradientDrawable().apply { setColor(YtSkin.chip); cornerRadius = ui.dp(18).toFloat() }
+        background = JbUi.yt(ui, 18, false, GradientDrawable().apply { setColor(YtSkin.chip); cornerRadius = ui.dp(18).toFloat() })
         setOnClickListener { onClick(it) }
     }
 
@@ -1612,10 +1612,10 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
         val on = YtSubscribe.isSub(u)
         subB.text = if (on) "✓ مشترك" else "اشترك"
         subB.setTextColor(if (on) YtSkin.text else YtSkin.chipOnText)
-        subB.background = GradientDrawable().apply { setColor(if (on) YtSkin.chip else YtSkin.chipOnBg); cornerRadius = ui.dp(18).toFloat() }
+        subB.background = JbUi.yt(ui, 18, !on, GradientDrawable().apply { setColor(if (on) YtSkin.chip else YtSkin.chipOnBg); cornerRadius = ui.dp(18).toFloat() })
         bellB.visibility = if (on) View.VISIBLE else View.GONE
         bellB.filled = on && YtNotify.chanOn(u)
-        bellB.background = GradientDrawable().apply { setColor(YtSkin.chip); cornerRadius = ui.dp(20).toFloat() }
+        bellB.background = JbUi.yt(ui, 20, false, GradientDrawable().apply { setColor(YtSkin.chip); cornerRadius = ui.dp(20).toFloat() })
         if (tv) setIf(chanChip, "📺 " + chanNameNow().ifBlank { "القناة" })
     }
     private fun toggleSub() { YtSubscribe.toggle(act, chanUrl(), chanNameNow(), "") { paintSub() } }
@@ -1625,7 +1625,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     private fun paintLike() {
         val c = if (likeCount >= 0) " " + YtAge.num(likeCount) else ""
         likeChip.text = (if (liked) "👍✓" else "👍") + c
-        likeChip.background = GradientDrawable().apply { setColor(if (liked) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(18).toFloat() }
+        likeChip.background = JbUi.yt(ui, 18, liked, GradientDrawable().apply { setColor(if (liked) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(18).toFloat() })
         likeChip.setTextColor(if (liked) YtSkin.chipOnText else YtSkin.text)
     }
     private fun toggleLike() {
@@ -1664,7 +1664,7 @@ class YtWatchPage(private val act: Activity, private val ui: Ui, private val hos
     private fun paintTabs() {
         for ((t, on) in listOf(tabRel to !comments, tabCom to comments)) {
             t.setTextColor(if (on) YtSkin.chipOnText else YtSkin.text)
-            t.background = GradientDrawable().apply { setColor(if (on) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(10).toFloat() }
+            t.background = JbUi.yt(ui, 10, on, GradientDrawable().apply { setColor(if (on) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(10).toFloat() })
         }
     }
 

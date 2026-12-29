@@ -54,6 +54,17 @@ object JbUi {
     fun card(ui: Ui, th: Theme, radiusDp: Int, on: Boolean, old: Drawable): Drawable =
         if (Design.isNeo() && !TvFocus.onCtx(ui.ctx)) surface(th, ui.dp(radiusDp).toFloat(), ui.ctx.resources.displayMetrics.density, on) else old
 
+    /** (v2330) أزرار وكروت يوتيوب: المختار (on) بيفضل مليان زي ما هو */
+    fun yt(ui: Ui, radiusDp: Int, on: Boolean, old: Drawable): Drawable =
+        if (!on && Design.isNeo() && !TvFocus.onCtx(ui.ctx)) surface(Themes.current(), ui.dp(radiusDp).toFloat(), ui.ctx.resources.displayMetrics.density) else old
+
+    /** (v2330) كارت فيديو: سطح وحشوة حواليه (نيو موبايل بس) */
+    fun frame(ui: Ui, v: View) {
+        if (!Design.isNeo() || TvFocus.onCtx(ui.ctx)) return
+        v.background = surface(Themes.current(), ui.dp(18).toFloat(), ui.ctx.resources.displayMetrics.density)
+        v.setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7))
+    }
+
     /** خلفية لوح من تحت. InsetDrawable عشان Glass.restyle مايغيّرش أركانها */
     fun sheetBg(th: Theme, d: Float): Drawable {
         val r = 28 * d
