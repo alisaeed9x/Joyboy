@@ -394,7 +394,7 @@ fun Ui.grid(items: List<View>, cols: Int = 6): LinearLayout {
 
 
 /** نافذة سفلية (bottom sheet) بنفس كروت الأصل. fixedH = ارتفاع ثابت للقوائم الطويلة */
-fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = false, onClose: () -> Unit = {}, frac: Float = 0f, solid: Boolean = false, footer: List<View> = emptyList()): Dialog {   // (v924) solid = خلفية معتمة (شاشة الداتا)
+fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = false, onClose: () -> Unit = {}, frac: Float = 0f, solid: Boolean = false, footer: List<View> = emptyList(), classic: Boolean = false): Dialog {   // (v924) solid = خلفية معتمة (شاشة الداتا)
     // (v999 ملاحظة 5) footer = أزرار ثابتة برّه السكرول (زي «💾 حفظ» في إعدادات الترجمة) — بتفضل ظاهرة حتى لو الجسم أطول من الشاشة
     val d = GDialog(act)
     d.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -462,10 +462,10 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
             w?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
             if (fixedH) holder.layoutParams = LinearLayout.LayoutParams(-1, (ctx.resources.displayMetrics.heightPixels * 0.78f).toInt())
         }
-        if (!TvFocus.onCtx(d.context)) root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)   // (v2302)
+        if (!classic && !TvFocus.onCtx(d.context)) root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)   // (v2302)
     }
     // (v2302) الموبايل: مقبض وعنوان في النص وأزرار بالتصميم الجديد. التلفزيون زي ما هو
-    if (!TvFocus.onCtx(d.context)) {
+    if (!classic && !TvFocus.onCtx(d.context)) {
         fun skin() {
             root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)
             jbButtons(root)

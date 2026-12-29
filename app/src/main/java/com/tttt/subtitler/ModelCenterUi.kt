@@ -227,7 +227,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
-            if (inGroup) setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) else background = ui.jbCard()   // (v2081) جوه مجموعة: من غير إطار خاص
+            if (inGroup) setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) else background = ui.box(th.card, th.border, 18)   // (v2081) جوه مجموعة: من غير إطار خاص
             minimumHeight = ui.dp(if (inGroup) 76 else 84)
         }
         val (emoji, name) = splitLabel(e.label)
@@ -404,7 +404,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val box = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
-            background = ui.jbCard()
+            background = ui.box(th.card, th.border, 22)
         }
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
@@ -498,7 +498,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         val tile = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(3), ui.dp(10), ui.dp(3), ui.dp(8))
-            background = ui.jbCard()
+            background = ui.box(th.card, th.border, 16)
         }
         val ring = Ring(act, abbrOf(name0))
         tile.addView(ring, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
@@ -559,7 +559,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun groupCard(key: String, title: String, summary: (() -> Pair<String, Int>)?, fill: (LinearLayout) -> Unit): View {
         val card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            background = ui.jbCard(); setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6))
+            background = ui.box(th.card, th.border, 20); setPadding(ui.dp(4), ui.dp(2), ui.dp(4), ui.dp(6))
         }
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(8)) }
         head.addView(ui.text(title, 14f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -599,7 +599,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
     private fun tabsBar(): View {
         val bar = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = ui.jbCard()
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); background = ui.box(th.card, th.border, 18)
         }
         val names = listOf("🎙 المحركات", "🧰 الأدوات الذكية", "🧱 أساسيات")
         for (i in names.indices) {
@@ -620,7 +620,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
 
     /** (v2006) كارت مكتبة نيتف: الحالة + زرار تحميل (بيتنزّل في مركز التحميلات). ضغطة مطوّلة = spike الاختبار بالمسار */
     private fun libCard(l: NativeLibs.Lib, inGroup: Boolean = false): View {
-        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); if (!inGroup) background = ui.jbCard() }
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); if (!inGroup) background = ui.box(th.card, th.border, 16) }
         val txt = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
         txt.addView(ui.text(l.nameAr, 13f, th.text, true))
         val sub = ui.text("", 10.5f, th.muted)
@@ -737,7 +737,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
             panel.addView(box, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(10), ui.dp(8), ui.dp(10), 0) })
             panel.addView(list, lp(-1, -2))
             val more = ui.text("🌍 لغات أخرى", 13f, th.text, true).apply {
-                gravity = Gravity.CENTER; minimumHeight = ui.dp(48); background = ui.jbCard()
+                gravity = Gravity.CENTER; minimumHeight = ui.dp(48); background = ui.box(th.card, th.border, 14)
                 setOnClickListener {
                     tgMore = !tgMore
                     panel.visibility = if (tgMore) View.VISIBLE else View.GONE
@@ -939,7 +939,7 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         content = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; layoutParams = LinearLayout.LayoutParams(-1, -1) }
         buildPage()
         try { ModelDl.checkUpdates(force = false, null) } catch (_: Throwable) {}   // فحص تلقائي هادي في الخلفية (كل ٦ ساعات)
-        val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true)
+        val d = ui.sheet(act, "⬇ مركز التحميلات", listOf<View>(content), fixedH = true, classic = true)
         dlg = d
         ModelDl.addListener(listener); NativeLibs.addListener(listener)
         d.setOnDismissListener { ModelDl.removeListener(listener); NativeLibs.removeListener(listener); painters.clear(); mascotAnim?.cancel(); mascotAnim = null; spinAnim?.cancel(); spinAnim = null; main.removeCallbacks(ticker) }
