@@ -56,8 +56,10 @@ object JbSheet {
             setDimAmount(0.6f); setWindowAnimations(0)
         }
         d.show()
+        JoyFx.hook(d.window)
+        panel.post { JoyFx.cascade(content) }
         panel.translationY = a.resources.displayMetrics.heightPixels * 0.6f
-        panel.animate().translationY(0f).setDuration(260L).setInterpolator(DecelerateInterpolator(1.8f)).start()
+        panel.animate().translationY(0f).setDuration(Skins.dur(380L)).setInterpolator(android.view.animation.PathInterpolator(0.3f, 0f, 0.2f, 1.04f)).start()
         return d
     }
 }

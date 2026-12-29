@@ -175,6 +175,7 @@ object Motion {
         v.animate().setStartDelay(0L).alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
             .setDuration(Skins.dur(PAGE_BOUNCE_MS)).setInterpolator(BOUNCE)
             .withEndAction { try { v.setLayerType(View.LAYER_TYPE_NONE, null) } catch (_: Throwable) {} }.start()
+        v.post { try { JoyFx.cascade(v) } catch (_: Throwable) {} }
     }
 
     /**

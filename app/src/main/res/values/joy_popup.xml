@@ -6,6 +6,10 @@
         <item name="android:windowExitAnimation">@anim/joy_popup_exit</item>
     </style>
     <style name="JoyPopupMenu" parent="@android:style/Widget.Material.PopupMenu">
-        <item name="android:popupAnimationStyle">@style/JoyPopupAnim</item>
+        <item name="android:popupAnimationStyle">@style/JoyMenuAnim</item>
+    </style>
+    <style name="JoyMenuAnim">
+        <item name="android:windowEnterAnimation">@anim/joy_menu_enter</item>
+        <item name="android:windowExitAnimation">@anim/joy_popup_exit</item>
     </style>
 </resources>
