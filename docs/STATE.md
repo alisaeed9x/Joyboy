@@ -1,6 +1,11 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2296** — Joyboy v2296 — مركز التحديث الجديد والبيلدات الشغالة (فوق v2295)
+  - ملفات: GhCiUi.kt, Main.kt, Player.kt, UpdPage.kt, YtChannel.kt, YtNp.kt, YtProUi.kt, YtRss.kt, YtWatch.kt
+- **v2295** — Joyboy v2295 — قسم الشورتس (فوق v2294)
+- **v2294** — Joyboy v2294 — الدوران، شورتس القنوات، والمصغّر في يوتيوب (فوق v2293)
+- **v2293** — Joyboy v2293 — مركز التحديث بالشكل الجديد (فوق v2292)
 - **v2292** — Joyboy v2292 — «شكل المشغّل» ومكتبة الخطوط (فوق v2291)
   - ملفات: AppearanceUi.kt, BottomNav.kt, FontLib.kt, HistActivity.kt, HistRails.kt, Main.kt, NetLedger.kt, Player.kt, Settings.kt, SubStyle.kt, SubtitleView.kt, Theme.kt, ClintHome.kt, HomepageLayout.kt
 - **v2291** — Joyboy v2291 — صفحة المتصفح، السجل، وحساب التنزيلات (فوق v2290)
@@ -12,14 +17,6 @@
   - ملفات: EngTelegram.kt, TrLaneUi.kt
 - **v2287** — Joyboy v2287 — زرار «فيديوهات» في قايمة المتصفح (فوق v2286)
   - ملفات: JoyboyBrowserBar.kt, NavPop.kt
-- **v2286** — Joyboy v2286 — المتصفح أنضف وإصلاح السجل والتحميل والنت (فوق v2285)
-  - ملفات: BottomNav.kt, HistRails.kt, JoyboyBrowserBar.kt, NetStatsUi.kt, JoyHost.kt, BookmarksActivity.kt, MainUiDelegate.kt, DownloadsActivity.kt, HistoryActivity.kt
-- **v2285** — Joyboy v2285 — قايمة منبثقة ليوتيوب والمتصفح (فوق v2284)
-  - ملفات: BottomNav.kt, JoyboyBrowserBar.kt, NavPop.kt, Settings.kt, Spinner.kt, YtProUi.kt, JoyHost.kt, MainActivity.kt
-- **v2284** — Joyboy v2284 — لودنج جديد وشرايط أنضف (فوق v2283)
-  - ملفات: ActionsWidget.kt, BottomNav.kt, GhCiUi.kt, JoyboyBrowserBar.kt, Settings.kt, Spinner.kt, UpdateSheet.kt, YtProUi.kt, AddressBarComposables.kt, SearchOverlay.kt
-- **v2283** — Joyboy v2283 — التحديث رجع يطلع (فوق v2282)
-  - ملفات: Main.kt, ModelCenterUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
