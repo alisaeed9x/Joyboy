@@ -1,5 +1,28 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2307
+- `UpdPage.kt` — أضاف: sinceText | عدّل: open, paint, row
+- `UpdRing.kt` — عدّل: onDraw
+
+## v2306
+- `CastServer.kt` — أضاف: savedSrt | عدّل: publish
+- `ClipHistory.kt` — عدّل: show
+- `HtmlUi.kt` — أضاف: jbCard | عدّل: jbButtons
+- `KeyStatus.kt` — عدّل: show
+- `LogArchiveUi.kt` — عدّل: card
+- `ModelCenterUi.kt` — عدّل: groupCard, libCard, modelCard, modelTile, storageCard, tabsBar, tgPacksCard
+- `PlayQueueUi.kt` — عدّل: bg, show, tv
+- `Player.kt` — أضاف: tab, tvGrid, tvTrPanel | عدّل: buildLook, exitRotateThen, translate, tvCycleSpeed, tvInitBar, tvMoreDialog, tvSubDialog | حذف: bgNow, bgSet
+- `PlayerLogic.kt` — أضاف: nextTvSpeed
+- `QueueUi.kt` — أضاف: skin | عدّل: chip, refresh
+- `SafeFolderUi.kt` — عدّل: afterPin, open, row
+- `Settings.kt` — تعديل بره الدوال
+- `TrLibUi.kt` — عدّل: card, lineRow, showLines
+- `TransferUi.kt` — عدّل: buildUi
+- `TvHome.kt` — عدّل: onPause, onResume, run
+- `TvPlayerBar.kt` — أضاف: gap, tab
+- `Ui.kt` — أضاف: boxRaw | عدّل: box
+
 ## v2302
 - `DlQuality.kt` — عدّل: show
 - `HtmlUi.kt` — أضاف: jbButtons, skin | عدّل: sheet
