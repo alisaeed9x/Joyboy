@@ -2842,7 +2842,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 row.addView(col, LinearLayout.LayoutParams(0, ui.dp(85), 1f))
                 // (v472) 🎧 صوت بس · ⬇ تحميل بقوا فوق الصورة نفسها (كانوا على الجنب)
                 val tb = YtThumbBtns.attach(act, ui, box, 30)
-                hd = Hold(th0, dur, title, meta, box, col, tb.row, tb.aud, tb.dl); row.tag = hd; v = row
+                hd = Hold(th0, dur, title, meta, box, col, tb.row, tb.aud, tb.dl); JbUi.frameRow(ui, row); row.tag = hd; v = row
             } else { v = cv; hd = cv.tag as Hold }
             val it = items[p]
             // (v354) أنيميشن سلس: لو الصف لسه بيظهر من عرض جديد (أول 9 صفوف) بيدخل fade + slide بتتابع، غير كده بيتصفّر من أي أنيميشن قديم

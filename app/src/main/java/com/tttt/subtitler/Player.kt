@@ -1765,7 +1765,7 @@ open class PlayerActivity : Activity(), Host {
             if (i % 3 == 0) row = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }.also { col.addView(it) }
             val b = TextView(this).apply {
                 text = l; textSize = 15f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); maxLines = 3
-                background = ui.box(0x33FFFFFF, 0x22FFFFFF, 12); isFocusable = true; isClickable = true
+                background = NeoPlayer.item(ui.ctx, false, ui.box(0x33FFFFFF, 0x22FFFFFF, 12)); isFocusable = true; isClickable = true
                 setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
                 setOnClickListener { d.dismiss(); acts[i]() }
             }

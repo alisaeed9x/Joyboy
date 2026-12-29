@@ -65,6 +65,13 @@ object JbUi {
         v.setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7))
     }
 
+    /** (v2330) صف قايمة: كارت جوه الصف بمسافة بين كل صفين (نيو موبايل بس) */
+    fun frameRow(ui: Ui, v: View) {
+        if (!Design.isNeo() || TvFocus.onCtx(ui.ctx)) return
+        v.background = android.graphics.drawable.InsetDrawable(surface(Themes.current(), ui.dp(16).toFloat(), ui.ctx.resources.displayMetrics.density), ui.dp(8), ui.dp(3), ui.dp(8), ui.dp(3))
+        v.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10))
+    }
+
     /** خلفية لوح من تحت. InsetDrawable عشان Glass.restyle مايغيّرش أركانها */
     fun sheetBg(th: Theme, d: Float): Drawable {
         val r = 28 * d
