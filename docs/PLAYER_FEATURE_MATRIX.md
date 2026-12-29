@@ -5,6 +5,7 @@
 
 | الدالة | المرحلة / المالك |
 |---|---|
+| `neoPick` | Classic-only (يتصنّف في مرحلته) |
 | `abClear` | Classic-only (يتصنّف في مرحلته) |
 | `abSet` | Classic-only (يتصنّف في مرحلته) |
 | `abTick` | Classic-only (يتصنّف في مرحلته) |

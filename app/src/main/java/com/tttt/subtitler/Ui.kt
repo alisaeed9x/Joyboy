@@ -82,7 +82,7 @@ class Ui(val ctx: Context, var th: Theme) {
             else if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), dp(24).toFloat(), ctx.resources.displayMetrics.density)   // (v893) كبسولة زجاجية
             else box(th.surface, th.border, 12)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) }
-        if (!primary && Design.isNeo() && !TvFocus.onCtx(this@Ui.ctx) && this@Ui.ctx !is PlayerActivity) background = JbUi.surface(th, dp(17).toFloat(), this@Ui.ctx.resources.displayMetrics.density)   // (v2331) نيو
+        if (!primary && Design.isNeo() && !TvFocus.onCtx(this@Ui.ctx)) background = JbUi.surface(th, dp(17).toFloat(), this@Ui.ctx.resources.displayMetrics.density)   // (v2331) نيو
         Glass.pressable(this)
         setOnClickListener { f() }
         tag = JbStock(background, primary)   // (v2302) عشان Ui.sheet يلبّسه الشكل الجديد لو المنادي ماغيّرش خلفيته
@@ -94,7 +94,7 @@ class Ui(val ctx: Context, var th: Theme) {
      */
     /** (v2331) صف السويتش في نيو: كارت */
     private fun neoRow(v: View) {
-        if (!Design.isNeo() || TvFocus.onCtx(ctx) || ctx is PlayerActivity) return
+        if (!Design.isNeo() || TvFocus.onCtx(ctx)) return
         v.background = android.graphics.drawable.InsetDrawable(JbUi.surface(th, dp(16).toFloat(), ctx.resources.displayMetrics.density), 0, dp(3), 0, dp(3))
         v.setPadding(dp(12), dp(7), dp(12), dp(7))
     }
