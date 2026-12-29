@@ -1663,6 +1663,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         root.addView(full, FrameLayout.LayoutParams(-1, -1)); full.visibility = View.GONE
 
         lib.onPlayFolder = { f -> playFolder(f) }
+        lib.onSleep = { sleepDialog() }
         lib.onGrant = { onGrant() }
         lib.onPull = { reload() }
         lib.onRefresh = { reload(true) }
