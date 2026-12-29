@@ -21,9 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: work
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
-          persist-credentials: false
+      # (طلب علي) الباتشات بتتراكم: بنرفع الكومِت اللي اتبنى نفسه حتى لو work اتحرك بعده
       - name: Ship
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,9 +33,49 @@ jobs:
           RUN_NUM: ${{ github.event.workflow_run.run_number }}
         run: |
           set -euo pipefail
-          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::work اتغيّر بعد البيلد — مش هرفع"; exit 1; }
           LINE=$(printf '%s\n' "$MSG" | head -1)
           [[ "$LINE" =~ ^\[ship\ v([0-9]+)\]\ (.+)$ ]] || { echo "::error::رسالة ship غلط"; exit 1; }
-          bash tools/work.sh patch "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+          export N="${BASH_REMATCH[1]}" DESC="${BASH_REMATCH[2]}"
+          # استنى أي باتش قبلي يتطبّق
+          for i in $(seq 60); do
+            git fetch -q origin main
+            git ls-tree --name-only origin/main patches/ | grep -q '\.zip$' || break
+            [ "$i" = 60 ] && { echo "::error::باتش قديم لسه ما اتطبقش"; exit 1; }
+            sleep 10
+          done
+          LAST=$(git ls-tree --name-only origin/main | sed -nE 's/^CHANGES_v([0-9]+)\.md$/\1/p' | sort -n | tail -1)
+          [ "$N" -gt "$LAST" ] || { echo "v$N موجود أو فيه أحدث منه (v$LAST)"; exit 0; }
+          BASE=$(git merge-base origin/main "$SHA")
+          if git log --format=%s "$BASE"..origin/main | grep '^rollback to' >/dev/null; then echo "::error::فيه Rollback على main"; exit 1; fi
+          # لو main فيه كود مش جاي من work: ماندوسش عليه
+          git diff --name-only "$BASE" origin/main -- app | while read -r f; do
+            b=$(git rev-parse -q --verify "origin/main:$f" || true); [ -n "$b" ] || continue
+            git log --format= --raw --no-abbrev "$SHA" -- "$f" | awk '{print $4}' | grep -x "$b" >/dev/null || { echo "::error::$f اتغيّر على main من برّه work"; exit 1; }
+          done
+          python3 - <<'PY'
+          import datetime, os, subprocess, zipfile
+          def git(*a): return subprocess.run(['git', *a], capture_output=True, check=True).stdout
+          sha, n = os.environ['SHA'], os.environ['N']
+          old = set(git('ls-tree', '--name-only', 'origin/main').decode().split())
+          base = git('merge-base', 'origin/main', sha).decode().strip()
+          def diff(*a): return [p for p in git('diff', '-z', '--name-only', '--no-renames', *a).decode().split('\0') if p]
+          # اللي work غيّره، ومعاه كود اترفع قبل كده (عشان لو اترجّع على work يترجّع على main)
+          scope = set(diff(base, sha)) | set(diff(base, 'origin/main', '--', 'app'))
+          def names(f):
+              return [p for p in diff('--diff-filter=' + f, 'origin/main', sha) if p in scope and p not in ('docs/WORK.md', 'STATUS.txt') and not p.startswith(('.github/', 'patches/')) and not (p.startswith('CHANGES_v') and p in old)]
+          status = git('show', 'origin/main:STATUS.txt')
+          line = f"v{n} ({datetime.date.today()}) — {os.environ['DESC']}\n".encode()
+          with zipfile.ZipFile(f'/tmp/patch-v{n}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+              for p in names('AMT'): z.write(p)
+              z.writestr('STATUS.txt', line + status)
+              d = names('D')
+              if d: z.writestr('_delete.txt', '\n'.join(d) + '\n')
+          PY
+          test -f "CHANGES_v$N.md"
+          git checkout -q origin/main
+          mkdir -p patches && cp "/tmp/patch-v$N.zip" patches/
+          git add -f patches
+          git -c user.name=patch-bot -c user.email=patch-bot@users.noreply.github.com commit -qm "patch-v$N"
+          git push -q origin HEAD:main
           # push بتوكن الـworkflow ما بيشغّلش workflows تانية، فبنشغّل التطبيق بإيدنا
           gh workflow run apply-patch.yml --ref main -R "$GITHUB_REPOSITORY" -f build_run="$RUN_ID" -f build_num="$RUN_NUM" -f build_sha="$SHA"
