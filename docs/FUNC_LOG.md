@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2299
+- `BottomNav.kt` — عدّل: moreSheet, tileInner, tileView
+- `JbUi.kt` — أضاف: alpha, draw, floorDots, fx, getOpacity, mix, onBoundsChange, onDraw, onSizeChanged, ring, setAlpha, setColorFilter, shade, surface
+- `NetStatsUi.kt` — أضاف: btn, half, hbox, open, surf, vbox | عدّل: card, catCard, net, render, sectionTitle, show, showList, showManage, topFiles | حذف: bar, flatBtn, header, iconTile, legend, onDraw, overview, pagesRow, rangeTabs, solid, tab, vu
+
 ## v2298
 - `BottomNav.kt` — عدّل: moreSheet, tileView
 - `GhCi.kt` — أضاف: steps | عدّل: runs
