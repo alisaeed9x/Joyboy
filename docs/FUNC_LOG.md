@@ -1,5 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2302
+- `DlQuality.kt` — عدّل: show
+- `HtmlUi.kt` — أضاف: jbButtons, skin | عدّل: sheet
+- `PlayTarget.kt` — أضاف: card | عدّل: askWhere
+- `Ui.kt` — عدّل: button
+
 ## v2301
 - `CrashAct.kt` — أضاف: dp, fill | عدّل: btn, onCreate
 - `Glass.kt` — أضاف: rowBg, rowLp, slideIn, slideOut | عدّل: build, dismiss, paintMarks, show
