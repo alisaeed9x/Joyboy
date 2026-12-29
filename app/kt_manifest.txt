@@ -480,3 +480,5 @@ com/tttt/subtitler/UpdPage.kt
 com/tttt/subtitler/HistActivity.kt
 com/tttt/subtitler/AppearanceUi.kt
 com/tttt/subtitler/FontLib.kt
+com/tttt/subtitler/JbSheet.kt
+com/tttt/subtitler/UpdRing.kt

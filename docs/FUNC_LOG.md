@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2298
+- `BottomNav.kt` — عدّل: moreSheet, tileView
+- `GhCi.kt` — أضاف: steps | عدّل: runs
+- `JbSheet.kt` — أضاف: show
+- `JoyApp.kt` — عدّل: onCreate
+- `NavSnap.kt` — أضاف: cover, forget, keep | عدّل: arm
+- `UpdPage.kt` — أضاف: check, row, tool | عدّل: alive, loadRuns, open, paint, releaseVersions, run, show, tap | حذف: dot, loadNotes, paintHero
+- `UpdRing.kt` — أضاف: alpha, onDraw, onSizeChanged, ring
+
 ## v2296
 - `GhCiUi.kt` — عدّل: show | حذف: askInstall, block, checkApp, loadRuns, onUi, paintTv, runLine, runsMsg, setApp
 - `Main.kt` — عدّل: ensureYtPip, syncNav

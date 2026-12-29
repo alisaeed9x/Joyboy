@@ -67,7 +67,7 @@ object GhCi {
     }
     fun watchOn(): Boolean = Cfg.bool("gh_watch", true)
 
-    class Run(val id: Long, val name: String, val num: Int, val conclusion: String, val status: String, val branch: String, val startedMs: Long, val url: String)
+    class Run(val id: Long, val name: String, val num: Int, val conclusion: String, val status: String, val branch: String, val startedMs: Long, val url: String, var endedMs: Long = 0L)
     class GhErr(val code: Int, msg: String) : Exception(msg)
 
     // ───────── HTTP ─────────
@@ -149,11 +149,24 @@ object GhCi {
         for (i in 0 until a.length()) {
             val r = a.getJSONObject(i)
             val st = s(r, "run_started_at").ifBlank { s(r, "created_at") }
-            out.add(Run(r.optLong("id"), s(r, "name"), r.optInt("run_number"), s(r, "conclusion"), s(r, "status"), s(r, "head_branch"), ms(st), s(r, "html_url")))
+            out.add(Run(r.optLong("id"), s(r, "name"), r.optInt("run_number"), s(r, "conclusion"), s(r, "status"), s(r, "head_branch"), ms(st), s(r, "html_url"), ms(s(r, "updated_at"))))
         }
         return out
     }
 
+    /** (v2298) خطوات البيلد الشغال: (اللي خلص، الكل، اسم الخطوة الحالية) */
+    fun steps(id: Long): Triple<Int, Int, String> {
+        val jobs = getJson("/repos/" + repo() + "/actions/runs/" + id + "/jobs").optJSONArray("jobs") ?: return Triple(0, 0, "")
+        var done = 0; var total = 0; var now = ""
+        for (i in 0 until jobs.length()) {
+            val st = jobs.getJSONObject(i).optJSONArray("steps") ?: continue
+            for (k in 0 until st.length()) {
+                val x = st.getJSONObject(k); total++
+                if (x.optString("status") == "completed") done++ else if (x.optString("status") == "in_progress") now = x.optString("name")
+            }
+        }
+        return Triple(done, total, now)
+    }
     fun isFailed(r: Run): Boolean = r.status == "completed" && (r.conclusion == "failure" || r.conclusion == "timed_out" || r.conclusion == "startup_failure")
 
     /** بيلاقي ورك فلو فشل جديد (آخر 3 أيام ومتنبّهش عليه قبل كده) ← بيسجّله، بينزّل لوجه مسبقًا، وبيبعت إشعار */
