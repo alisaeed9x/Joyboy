@@ -96,7 +96,7 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         val dm = act.resources.displayMetrics
         root = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12)); background = ui.box(th.card, th.border, 18)
+            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12)); background = ui.jbCard()
         }
         val head = LinearLayout(act).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, 0, 0, ui.dp(6)) }
         backTv = IconTextView(act).apply {

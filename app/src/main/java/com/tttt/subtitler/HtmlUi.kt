@@ -478,6 +478,12 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
     return d
 }
 
+/** (v2306) خلفية كارت بالتصميم الجديد (التلفزيون زي ما هو) */
+fun Ui.jbCard(): android.graphics.drawable.Drawable {
+    val d = ctx.resources.displayMetrics.density
+    return if (TvFocus.onCtx(ctx)) box(th.card, th.border, 12) else JbUi.surface(th, 17 * d, d)
+}
+
 /** (v2302) زرار ui.button الأصلي: خلفيته ساعة ما اتعمل */
 class JbStock(val bg: android.graphics.drawable.Drawable?, val primary: Boolean)
 

@@ -304,7 +304,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
-            background = ui.box(th.card, th.border, 16)
+            background = ui.jbCard()
             isClickable = true; Glass.pressable(this); setOnClickListener { guard(prot) { openVideo(x) } }
         }
         // رأس: الاسم + ⚙ + ⋯
@@ -517,7 +517,7 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         lateinit var fill: () -> Unit
         fun lineRow(i: Int, s: Sub): View = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9)); background = ui.box(th.card, th.border, 12)
+            setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9)); background = ui.jbCard()
             addView(ui.text(fmtT(s.start), 11f, th.muted, true).apply { minWidth = ui.dp(46) })
             val t = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             t.addView(ui.text(s.translated.ifBlank { "—" }, 13.5f, th.text, true))

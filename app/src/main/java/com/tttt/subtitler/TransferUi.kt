@@ -233,7 +233,7 @@ class TransferActivity : Activity() {
             col.addView(tTxt); col.addView(tSub, lp(-2, -2).apply { topMargin = ui.dp(2) }); col.addView(btns, lp(-2, -2).apply { topMargin = ui.dp(8) })
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL
-                background = ui.box(th.card, th.border, 14); setPadding(ui.dp(8), ui.dp(6), ui.dp(10), ui.dp(6))
+                background = ui.jbCard(); setPadding(ui.dp(8), ui.dp(6), ui.dp(10), ui.dp(6))
             }
             card.addView(rv, lp(ui.dp(150), ui.dp(150)))
             card.addView(col, lp(0, -2, 1f).apply { marginStart = ui.dp(8) })
