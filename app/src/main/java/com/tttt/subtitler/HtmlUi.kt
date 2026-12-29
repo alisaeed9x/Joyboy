@@ -490,6 +490,12 @@ private fun Ui.jbButtons(v: View) {
         if (t.primary) v.setTextColor(JbUi.onFill(th.primary))
         v.minHeight = dp(50); v.minimumHeight = dp(50)
     }
+    val bg = v.background
+    if (v !is IconButton && bg != null && cardBoxes.containsKey(bg)) {
+        val d = ctx.resources.displayMetrics.density
+        val l = v.paddingLeft; val tp = v.paddingTop; val r = v.paddingRight; val b = v.paddingBottom
+        v.background = JbUi.surface(th, 17 * d, d); v.setPadding(l, tp, r, b)
+    }
     if (v is android.view.ViewGroup) for (i in 0 until v.childCount) jbButtons(v.getChildAt(i))
 }
 

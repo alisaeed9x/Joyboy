@@ -7134,7 +7134,14 @@ open class PlayerActivity : Activity(), Host {
         val qualB = mini("HD") { v -> if (fillQ()) togglePop(v, gQ, true) else Notice.show(this, "مفيش جودات تانية للفيديو ده", 2300L) }
         qualB.visibility = if (uri == null) View.VISIBLE else View.GONE
         qualBRef = qualB
-        qualPopFn = { v -> if (fillQ()) togglePop(v, gQ, true) else Notice.show(this, "مفيش جودات تانية للفيديو ده", 2300L) }
+        qualPopFn = { v ->
+            if (!fillQ()) Notice.show(this, "مفيش جودات تانية للفيديو ده", 2300L)
+            else if (!DeviceUi.isTv(this)) togglePop(v, gQ, true)
+            else {   // (v2305) التلفزيون: لوح جودة شبكة بالريموت، بنفس أزرار القايمة
+                val items = (0 until gQ.childCount).mapNotNull { gQ.getChildAt(it) as? TextView }
+                tvGrid("الجودة", items.map { it.text.toString() }, items.map { t -> { t.performClick(); Unit } })
+            }
+        }
         // (v388) قايمة لغات الصوت
         val gA = gCol()
         fun fillA(): Boolean {
