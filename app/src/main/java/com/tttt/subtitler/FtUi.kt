@@ -196,7 +196,7 @@ class FileTransferActivity : Activity() {
     private fun styleFocus(v: View, fill: Int, r: Int, on: Boolean = false) {
         v.isFocusable = true; v.isClickable = true
         fun paint(f: Boolean) {
-            v.background = ui.box(fill, if (f) th.accent else if (on) th.primary else th.border, r, if (f) 3 else 1)
+            val bx = ui.box(fill, if (f) th.accent else if (on) th.primary else th.border, r, if (f) 3 else 1); v.background = if (f || fill != th.card && fill != th.surface) bx else JbUi.card(ui, th, r, on, bx)
             v.animate().scaleX(if (f) TvGlow.fit(v, 1.03f) else 1f).scaleY(if (f) TvGlow.fit(v, 1.03f) else 1f).setDuration(110).start()
         }
         paint(false)
@@ -209,7 +209,7 @@ class FileTransferActivity : Activity() {
         isFocusable = true; isClickable = true
         fun paint(foc: Boolean) {
             setTextColor(if (primary) onPrimary else th.text)
-            background = ui.box(if (primary) th.primary else th.surface, if (foc) th.accent else if (primary) th.primary else th.border, 18, if (foc) 3 else 1)
+            val bx = ui.box(if (primary) th.primary else th.surface, if (foc) th.accent else if (primary) th.primary else th.border, 18, if (foc) 3 else 1); background = if (primary || foc) bx else JbUi.card(ui, th, 17, false, bx)
         }
         paint(false)
         setOnFocusChangeListener { _, foc -> paint(foc) }
@@ -252,7 +252,7 @@ class FileTransferActivity : Activity() {
     }
 
     private fun chip(type: String, size: Int): GlyphView = GlyphView(type).apply {
-        background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(14).toFloat(); setStroke(ui.dp(1), th.border) }
+        background = JbUi.card(ui, th, 16, false, GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(14).toFloat(); setStroke(ui.dp(1), th.border) })
         layoutParams = LinearLayout.LayoutParams(ui.dp(size), ui.dp(size))
     }
 
@@ -537,7 +537,7 @@ class FileTransferActivity : Activity() {
         val root = col()
         root.addView(header("📥 استقبال", "جاهز — الأجهزة القريبة بتشوفك باسم «" + FtIdentity.name() + "»"))
         val body = col()
-        val card = col().apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(ui.dp(14), ui.dp(22), ui.dp(14), ui.dp(18)); background = ui.box(th.card, th.border, 20) }
+        val card = col().apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(ui.dp(14), ui.dp(22), ui.dp(14), ui.dp(18)); background = JbUi.card(ui, th, 18, false, ui.box(th.card, th.border, 20)) }
         val pulse = chip(FtIdentity.type(), if (tvMode) 110 else 96)
         recvPulse = pulse
         card.addView(pulse, lp(ui.dp(if (tvMode) 110 else 96), ui.dp(if (tvMode) 110 else 96)))
@@ -813,7 +813,7 @@ class FileTransferActivity : Activity() {
         root.addView(header("📥 طلب استقبال", "من «" + s.peerName + "»"))
         val body = col()
         val total = s.files.sumOf { it.size }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)); background = ui.box(th.card, th.border, 14) }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)); background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 14)) }
         top.addView(chip(s.peerType, if (tvMode) 64 else 52))
         val tc = col()
         tc.addView(ui.text(s.peerName, if (tvMode) 21f else 17f, th.text, true))
@@ -1119,7 +1119,7 @@ class FileTransferActivity : Activity() {
         val root = col()
         root.addView(header("🪪 الهوية والإعدادات", "اسم جهازك اللي بيظهر للأجهزة التانية"))
         val body = col()
-        val card = col().apply { setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14)); background = ui.box(th.card, th.border, 14) }
+        val card = col().apply { setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14)); background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 14)) }
         val nameTv = ui.text("", if (tvMode) 28f else 24f, th.primary, true)
         val metaTv = ui.text("", if (tvMode) 15f else 12.5f, th.muted)
         val fp = try { FtCrypto.fpPretty(FtCrypto.fingerprint(FtCrypto.identity(this).public.encoded)) } catch (_: Throwable) { "—" }

@@ -603,6 +603,7 @@ class LibraryUi(
         val sRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         sRow.addView(searchEt, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(sRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(2)) })
+        if (Design.isNeo() && !TvFocus.onCtx(act)) stateBox.addView(JbHero(act, th, JbUi.fx(act), "🗂", th.primary), 0, LinearLayout.LayoutParams(-1, ui.dp(100)))
         if (Design.isNeo() && !TvFocus.onCtx(act)) neoHead = neoHeader().also { root.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         // (v1537) مفهوم التصميم الجديد: شرائح «الكل · فيديو · موسيقى · تحميلات» تحت البحث — التصميم الجديد بس
         if (Design.isNew() && !audio) {
