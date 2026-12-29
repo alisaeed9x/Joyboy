@@ -50,6 +50,10 @@ object JbUi {
 
     fun surface(th: Theme, radius: Float, density: Float, on: Boolean = false): Drawable = JbSurface(th, radius, density, on)
 
+    /** (v2329) كارت صفحة: سطح نيو على الموبايل، وأي حاجة تانية بترجّع الخلفية القديمة */
+    fun card(ui: Ui, th: Theme, radiusDp: Int, on: Boolean, old: Drawable): Drawable =
+        if (Design.isNeo() && !TvFocus.onCtx(ui.ctx)) surface(th, ui.dp(radiusDp).toFloat(), ui.ctx.resources.displayMetrics.density, on) else old
+
     /** خلفية لوح من تحت. InsetDrawable عشان Glass.restyle مايغيّرش أركانها */
     fun sheetBg(th: Theme, d: Float): Drawable {
         val r = 28 * d

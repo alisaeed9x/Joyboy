@@ -191,7 +191,7 @@ class LibraryUi(
     private val searchEt = EditText(act).apply {
         hint = if (audio) "🔍 ابحث باسم الأغنية أو الفنان" else "🔍 ابحث باسم الفيديو"; textSize = 14f; setSingleLine(); setTextColor(th.text); setHintTextColor(th.muted)
         layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8)); background = ui.box(th.card, th.border, 14)
+        setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8)); background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 14))
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
         addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(e: Editable?) { val q = e?.toString()?.trim() ?: ""; if (q != query) { query = q; render() } }
@@ -576,7 +576,7 @@ class LibraryUi(
         }
         // (v345) بحث شامل: 🔎 جنب الخانة بيفتح بحث واحد في الفيديوهات والموسيقى ويوتيوب
         val uniBtn = ui.text("🔎", 20f, if (Design.isNew() && th.isLight) th.text else Color.WHITE).apply {
-            gravity = Gravity.CENTER; background = ui.box(th.card, th.border, 14)
+            gravity = Gravity.CENTER; background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 14))
             setOnClickListener { onUniSearch?.invoke(searchEt.text.toString().trim()) }
         }
         val sRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
@@ -598,14 +598,14 @@ class LibraryUi(
                             3 -> onOpenDownloads?.invoke()
                             else -> { sel = i; if (curFolder != null || inRecents || query.isNotEmpty()) { curFolder = null; inRecents = false; query = ""; try { searchEt.setText("") } catch (_: Throwable) {} }; render(); listV.setSelection(0) }
                         }
-                        chips2.forEachIndexed { j, c -> c.background = ui.box(if (j == sel) th.primary else th.card, if (j == sel) th.primary else th.border, 18, 1); c.setTextColor(if (j == sel) th.onPrimary else th.text) }
+                        chips2.forEachIndexed { j, c -> val bx = ui.box(if (j == sel) th.primary else th.card, if (j == sel) th.primary else th.border, 18, 1); c.background = if (j == sel) bx else JbUi.card(ui, th, 17, false, bx); c.setTextColor(if (j == sel) th.onPrimary else th.text) }
                     }
                 }
                 chips2.add(chip)
             }
             chips2.forEach { c -> row2.addView(c, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) }) }
             chips2[0].background = ui.box(th.primary, th.primary, 18, 1); chips2[0].setTextColor(th.onPrimary)
-            chips2.forEachIndexed { j, c -> if (j != 0) { c.background = ui.box(th.card, th.border, 18, 1) } }
+            chips2.forEachIndexed { j, c -> if (j != 0) { c.background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 18, 1)) } }
             root.addView(HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(row2) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(2)) })
         }
         // (v471) لوحة البداية (أكمل المشاهدة + آخر المضافات + البلاطات) اتشالت بطلب صاحب التطبيق — dashBox ما بقاش بيتعلّق في الواجهة
@@ -1129,7 +1129,7 @@ class LibraryUi(
             cont.forEach { (v, _, pc) ->
                 val chip = ui.text("▶ " + v.title + " · $pc%", 12.5f, th.text, true).apply {
                     setSingleLine(); ellipsize = TextUtils.TruncateAt.END; maxWidth = ui.dp(210)
-                    setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9)); background = ui.box(th.card, th.border, 12)
+                    setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9)); background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12))
                     setOnClickListener { markPlayed(v); playGo(v) }
                 }
                 hr.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(8) })
@@ -1141,7 +1141,7 @@ class LibraryUi(
             fresh.forEach { v ->
                 val row = ui.text("🎞 " + v.title, 13f, th.text).apply {
                     setSingleLine(); ellipsize = TextUtils.TruncateAt.END
-                    setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 10)
+                    setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = JbUi.card(ui, th, 16, false, ui.box(th.surface, th.border, 10))
                     setOnClickListener { markPlayed(v); playGo(v) }
                 }
                 dashBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(4) })
@@ -1149,7 +1149,7 @@ class LibraryUi(
         }
         val tiles = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun tile(t: String, f: () -> Unit) {
-            val b = ui.text(t, 13f, th.primary, true).apply { gravity = Gravity.CENTER; setPadding(ui.dp(6), ui.dp(11), ui.dp(6), ui.dp(11)); background = ui.box(th.surface, th.primary, 12); setOnClickListener { f() } }
+            val b = ui.text(t, 13f, th.primary, true).apply { gravity = Gravity.CENTER; setPadding(ui.dp(6), ui.dp(11), ui.dp(6), ui.dp(11)); background = JbUi.card(ui, th, 16, true, ui.box(th.surface, th.primary, 12)); setOnClickListener { f() } }
             tiles.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(4), ui.dp(3), ui.dp(2)) })
         }
         tile("🌙 ترجم") { onQueue() }
@@ -1163,7 +1163,7 @@ class LibraryUi(
         fun square(emoji: String, t: String, key: String) {
             val col = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(8))
-                background = ui.box(th.surface, th.border, 14); isClickable = true; setOnClickListener { onDash?.invoke(key) }
+                background = JbUi.card(ui, th, 16, false, ui.box(th.surface, th.border, 14)); isClickable = true; setOnClickListener { onDash?.invoke(key) }
             }
             col.addView(IconTextView(act).apply { text = emoji; textSize = 26f; gravity = Gravity.CENTER; includeFontPadding = false })
             col.addView(ui.text(t, 12f, th.text, true).apply { gravity = Gravity.CENTER; setSingleLine() })
@@ -1239,7 +1239,7 @@ class LibraryUi(
         val trow = LinearLayout(act).apply { gravity = Gravity.CENTER_VERTICAL; addView(title, LinearLayout.LayoutParams(0, -2, 1f)); addView(dts, LinearLayout.LayoutParams(-2, -2)) }
         val root = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(6)); background = ui.box(th.card, th.border, 12)
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(6)); background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12))
             addView(thumb, LinearLayout.LayoutParams(-1, thumbH))
             addView(trow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(4) })
             addView(sub, LinearLayout.LayoutParams(-1, -2))
@@ -1300,7 +1300,7 @@ class LibraryUi(
                 val run = BgJobs.jobs.firstOrNull { it.state == "running" }
                 c.title.text = "🌙 الترجمة في الخلفية"
                 c.sub.text = "${BgJobs.jobs.count { it.active }} في الطابور" + (if (run != null) " · ${run.pct}%" else "")
-                c.root.background = ui.box(th.card, th.border, 12)
+                c.root.background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12))
                 c.root.setOnClickListener { onTrLib() }
             }
             c.root.setOnLongClickListener(null)
@@ -1309,14 +1309,14 @@ class LibraryUi(
         if (RecKind.isFolder(f)) {
             c.ph.text = f.icon; c.cb.visibility = View.GONE; c.dots.visibility = View.GONE
             c.title.text = f.name; c.sub.text = "${f.videos.size} تسجيل"
-            c.root.background = ui.box(th.card, th.primary, 12)
+            c.root.background = JbUi.card(ui, th, 16, true, ui.box(th.card, th.primary, 12))
             c.root.setOnClickListener { if (sel.isEmpty()) { rootPos = listV.firstVisiblePosition; curFolder = f.key; render(); listV.setSelection(0) } }
             c.root.setOnLongClickListener(null)
             return
         }
         val on = f.key in sel
         bindCheck(c.cb, on) { toggleSel(f.key) }
-        c.root.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
+        c.root.background = if (on) ui.box(th.card, th.primary, 12, 2) else JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12))
         c.ph.text = f.icon.ifEmpty { "📁" }
         c.title.text = f.name
         c.sub.text = tagged(f.videos, (if (f.kids.isNotEmpty()) "${f.kids.size} أجزاء · " else "") + "${f.videos.size} $noun · ${VideoLib.fmtSize(f.totalSize)}")
@@ -1339,7 +1339,7 @@ class LibraryUi(
         tgtBind(c.chip)
         val on = vi.videoId in sel
         bindCheck(c.cb, on) { toggleSel(vi.videoId) }
-        c.root.background = if (on) ui.box(th.card, th.primary, 12, 2) else ui.box(th.card, th.border, 12)
+        c.root.background = if (on) ui.box(th.card, th.primary, 12, 2) else JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12))
         c.badge.visibility = if (keyOf(vi) in newKeys) View.VISIBLE else View.GONE
         c.dur.text = VideoLib.fmtDur(vi.durMs); c.dur.visibility = if (vi.durMs > 0) View.VISIBLE else View.GONE
         val nowPlaying = audio && MusicEngine.current?.uri == vi.uri
@@ -1393,7 +1393,7 @@ class LibraryUi(
     // ===== صف الفولدر =====
     private fun newFolderRow(): View {
         val cb = newCheck()
-        val icon = IconTextView(act).apply { text = "📁"; textSize = 23f; gravity = Gravity.CENTER; background = ui.box(th.surface, th.border, JT.R_SM) }
+        val icon = IconTextView(act).apply { text = "📁"; textSize = 23f; gravity = Gravity.CENTER; background = JbUi.card(ui, th, 14, false, ui.box(th.surface, th.border, JT.R_SM)) }
         // (v432) صورة أول فيديو/أغنية جوه الفولدر (زي وضع الشبكة) بدل أيقونة 📁 بس — عشان تشوف إيه جواه
         val thumbIv = ImageView(act).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE
@@ -1410,7 +1410,7 @@ class LibraryUi(
         val chev = IconTextView(act).apply { text = "‹"; textSize = 26f; setTextColor(th.muted); gravity = Gravity.CENTER; setPadding(ui.dp(8), 0, ui.dp(4), 0) }
         val fDots = dots { }
         val card = LinearLayout(act).apply {
-            layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(11), ui.dp(6), ui.dp(11)); background = ui.box(th.card, th.border, JT.R_MD)
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(11), ui.dp(6), ui.dp(11)); background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, JT.R_MD))
             addView(cb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
             addView(iconBox, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(JT.S3) })
@@ -1447,7 +1447,7 @@ class LibraryUi(
             (t[2] as TextView).text = "اللي فوق بيترجم الأول · رتّبهم بـ ⬆ ⬇"
             (t[4] as TextView).visibility = View.GONE
             t[5].visibility = View.GONE; t[6].visibility = View.GONE
-            t[3].background = ui.box(th.card, th.border, 14)
+            t[3].background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 14))
             t[3].setOnClickListener { onTrLib() }
             t[3].setOnLongClickListener(null)
             return
@@ -1456,7 +1456,7 @@ class LibraryUi(
             (t[0] as TextView).text = f.name; (t[1] as TextView).text = "${f.videos.size} تسجيل"
             (t[2] as TextView).text = ""; (t[4] as TextView).visibility = View.GONE
             t[5].visibility = View.GONE; t[6].visibility = View.GONE
-            t[3].background = ui.box(th.card, th.primary, 14)
+            t[3].background = JbUi.card(ui, th, 16, true, ui.box(th.card, th.primary, 14))
             t[3].setOnClickListener { if (sel.isEmpty()) { rootPos = listV.firstVisiblePosition; curFolder = f.key; render(); listV.setSelection(0) } }
             t[3].setOnLongClickListener(null)
             return
@@ -1465,7 +1465,7 @@ class LibraryUi(
         t[6].visibility = if (sel.isNotEmpty()) View.VISIBLE else View.GONE   // (v432) المربع بيظهر بس لما التحديد يتفعّل (ضغطة مطوّلة ← تحديد) — الصف أنضف
         val on = f.key in sel
         bindCheck(t[6], on) { toggleSel(f.key) }
-        t[3].background = if (on) ui.box(th.card, th.primary, 14, 2) else ui.box(th.card, th.border, 14)
+        t[3].background = if (on) ui.box(th.card, th.primary, 14, 2) else JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 14))
         (t[0] as TextView).text = f.name
         val unit = if (f.virtual && !audio) "حلقة" else noun
         (t[1] as TextView).text = tagged(f.videos, (if (f.kids.isNotEmpty()) "${f.kids.size} مواسم · " else "") + "${f.count} $unit · ${VideoLib.fmtSize(f.totalSize)}")
@@ -1556,7 +1556,7 @@ class LibraryUi(
         }
         val vcb = newCheck()
         val card = LinearLayout(act).apply {
-            layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(10), ui.dp(6), ui.dp(10)); background = ui.box(th.card, th.border, JT.R_MD)
+            layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(JT.S1), ui.dp(10), ui.dp(6), ui.dp(10)); background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, JT.R_MD))
             addView(vcb, LinearLayout.LayoutParams(ui.dp(38), ui.dp(48)))
             addView(thumb, LinearLayout.LayoutParams(ui.dp(if (audio) 72 else 132), ui.dp(if (audio) 72 else 74)))
             addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
@@ -1576,7 +1576,7 @@ class LibraryUi(
         val vh = vw * 9 / 16
         val card = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
-            background = ui.box(th.card, th.border, 16)
+            background = JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 16))
             setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
         }
         val stage = FrameLayout(act)
@@ -1693,7 +1693,7 @@ class LibraryUi(
         // (v1869) الأغنية النشطة = نفس حالة المحرك المركزي (مش حالة محلية في الصف)
         val curTrack = MusicEngine.current
         val nowPlaying = audio && curTrack != null && (curTrack.uri == vi.uri || curTrack.id == vi.id)
-        h.card.background = when { on -> ui.box(th.card, th.primary, 12, 2); nowPlaying -> ui.box(th.surface, th.primary, 12, 2); else -> ui.box(th.card, th.border, 12) }
+        h.card.background = when { on -> JbUi.card(ui, th, 16, true, ui.box(th.card, th.primary, 12, 2)); nowPlaying -> JbUi.card(ui, th, 16, true, ui.box(th.surface, th.primary, 12, 2)); else -> JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12)) }
         if (audio) {
             h.play.visibility = View.VISIBLE
             (h.play as? GlyphBtn)?.set(if (nowPlaying && MusicEngine.isPlaying) "pause" else "play", if (nowPlaying) th.primary else th.text)

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2329** — Joyboy v2329 — شكل نيو لقوايم المشغّل وكروت الفيديوهات (فوق v2328)
+  - ملفات: JbUi.kt, LibraryUi.kt, MusicUi.kt, NeoPlayer.kt, Player.kt, YtProUi.kt
 - **v2328** — Joyboy v2328 — نيو: جزء من المرحلة ٤ (فوق v2327)
   - ملفات: AllRail.kt, AppearanceUi.kt, ClipHistory.kt, CrashLog.kt, HistRails.kt, IrCatalogUi.kt, IrProfilesUi.kt, IrWizardUi.kt, JbUi.kt, LogArchiveUi.kt, MySetups.kt, PermAsk.kt, PromptsUi.kt, SafeFolderUi.kt, Settings.kt, Theme.kt, TrLibUi.kt
 - **v2327** — Joyboy v2327 — نيو: باقي م٢ وم٣
@@ -14,8 +16,6 @@
   - ملفات: HtmlUi.kt, ModelCenterUi.kt
 - **v2320** — Joyboy v2320 — البرومبتات وشكل المشغّل والكليبورد والفولدر الآمن (فوق v2319)
   - ملفات: AppearanceUi.kt, ClipHistory.kt, HtmlUi.kt, PromptsUi.kt, SafeFolderUi.kt
-- **v2319** — Joyboy v2319 — تصميم جديد لحالة المفاتيح والمشغّلات (فوق v2318)
-  - ملفات: JbUi.kt, KeyStatus.kt, PlayersUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

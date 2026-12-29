@@ -770,6 +770,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val on = i == chipSel
             tv.setTextColor(if (on) YtSkin.chipOnText else YtSkin.text)
             tv.background = GradientDrawable().apply { setColor(if (on) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(8).toFloat() }
+            if (Design.isNeo() && !TvFocus.onCtx(act)) {   // (v2329) نيو
+                tv.setTextColor(if (on) th.primary else th.text)
+                tv.background = JbUi.surface(th, ui.dp(17).toFloat(), act.resources.displayMetrics.density, on)
+            }
         }
     }
     /** (v2295) باب الشورتس من الشريط التاني */
@@ -2405,6 +2409,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun paintChip(tv: TextView, on: Boolean) {
         tv.setTextColor(if (on) YtSkin.chipOnText else YtSkin.text)
         tv.background = GradientDrawable().apply { setColor(if (on) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(8).toFloat() }
+        if (Design.isNeo() && !TvFocus.onCtx(act)) {   // (v2329) نيو
+            tv.setTextColor(if (on) th.primary else th.text)
+            tv.background = JbUi.surface(th, ui.dp(17).toFloat(), act.resources.displayMetrics.density, on)
+        }
     }
     private fun paintSub(on: Boolean) {
         subBtn.text = if (on) "✅ مشترك" else "🔔 اشترك"

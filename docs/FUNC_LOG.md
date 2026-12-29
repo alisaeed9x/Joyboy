@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2329
+- `JbUi.kt` — أضاف: card
+- `LibraryUi.kt` — عدّل: bindFolder, bindGridFolder, bindGridVideo, bindVideo, newFolderRow, newGridCell, newVideoRow, quickPeek, square, tile, updateDash
+- `MusicUi.kt` — عدّل: pillBg, playlistsDialog, rebuild
+- `NeoPlayer.kt` — أضاف: item
+- `Player.kt` — عدّل: onCreate, pd, pk, shChip, shHead, shRow
+- `YtProUi.kt` — عدّل: paintChip, paintHomeChips
+
 ## v2328
 - `AllRail.kt` — عدّل: build
 - `AppearanceUi.kt` — عدّل: bgBody, choice, fill, grid, section, show, showClassic

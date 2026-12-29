@@ -280,7 +280,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     private var srcBtn: TextView? = null
     private var srcNoteKey = ""
     // ===== (v200) أدوات المشغّل: ⏱ مؤقت النوم · ⏩ السرعة · 📃 التالي =====
-    private fun pillBg(on: Boolean) = if (on) ui.box(Glass.alpha(th.primary, 0x44), BLUE, 15) else ui.box(0x22FFFFFF, 0x33FFFFFF, 15)
+    private fun pillBg(on: Boolean) = NeoPlayer.item(act, on, if (on) ui.box(Glass.alpha(th.primary, 0x44), BLUE, 15) else ui.box(0x22FFFFFF, 0x33FFFFFF, 15))
     private fun toolPill(t: String, f: () -> Unit) = ui.text(t, 11.5f, Color.WHITE, true).apply {
         gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(ui.dp(JT.S2), ui.dp(7), ui.dp(JT.S2), ui.dp(7))
         background = pillBg(false); setOnClickListener { f() }
@@ -391,7 +391,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             col.removeAllViews()
             if (pls.isEmpty()) col.addView(ui.text("مفيش قوائم لسه — اعمل أول قائمة من الزرار اللي تحت، وبعدين ➕ ضيف لها أغاني", 13f, th.muted).apply { setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10)) })
             for (pl in pls) {
-                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, th.border, 12) }
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = JbUi.card(ui, th, 16, false, ui.box(th.surface, th.border, 12)) }
                 val c = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
                 c.addView(ui.text("🎶 " + pl.name, 14.5f, th.text, true)); c.addView(ui.text(pl.ids.size.toString() + " أغنية", 11f, th.muted))
                 row.addView(c, LinearLayout.LayoutParams(0, -2, 1f))

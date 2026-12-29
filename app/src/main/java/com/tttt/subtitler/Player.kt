@@ -3691,7 +3691,7 @@ open class PlayerActivity : Activity(), Host {
     private fun shHead(title: String, sub: String = ""): View = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
         setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(6))
-        addView(ui.text(title, 14f, Color.WHITE, true))
+        addView(ui.text(title, if (NeoPlayer.on(this@PlayerActivity)) 18f else 14f, Color.WHITE, true))
         if (sub.isNotBlank()) addView(ui.text(sub, 11.5f, 0xFF9AA0A6.toInt()).apply { setPadding(0, ui.dp(2), 0, 0) })
     }
     private fun shSection(t: String): View = LinearLayout(this).apply {
@@ -3703,7 +3703,7 @@ open class PlayerActivity : Activity(), Host {
     /** صف: العنوان يمين، القيمة الحالية (اختياري) وسهم ‹ شمال */
     private fun shRow(title: String, value: String = "", chev: Boolean = false, warn: Boolean = false, f: () -> Unit): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-        setPadding(ui.dp(12), 0, ui.dp(12), 0); background = ui.box(0x14FFFFFF, 0x22FFFFFF, 12)
+        setPadding(ui.dp(12), 0, ui.dp(12), 0); background = NeoPlayer.item(this@PlayerActivity, false, ui.box(0x14FFFFFF, 0x22FFFFFF, 12))
         addView(ui.text(title, 13.5f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
         if (value.isNotBlank()) addView(ui.text(value, 12f, if (warn) 0xFFFFB74D.toInt() else 0xFF9AA0A6.toInt()).apply { setPadding(ui.dp(8), 0, 0, 0) })
         if (chev) addView(ui.text("‹", 18f, 0xFF9AA0A6.toInt()).apply { setPadding(ui.dp(8), 0, 0, 0) })
@@ -3733,6 +3733,7 @@ open class PlayerActivity : Activity(), Host {
         background = if (TvFocus.onCtx(this@PlayerActivity)) ui.box(if (on) 0xFF8B6B50.toInt() else 0x1AFFFFFF, if (on) 0x55FFFFFF else 0x22FFFFFF, 10)
             else if (on) GlassPanel.accent(Glass.theme(), ui.dp(18).toFloat(), resources.displayMetrics.density)
             else GlassPanel.cell(ui.dp(10).toFloat(), resources.displayMetrics.density, true)
+        background = NeoPlayer.item(this@PlayerActivity, on, background)
         tvRing(this)
     }
     private fun shChipLp() = ViewGroup.MarginLayoutParams(-2, ui.dp(36)).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) }
@@ -6989,8 +6990,8 @@ open class PlayerActivity : Activity(), Host {
         fun dismissPop() { try { popup?.dismiss() } catch (e: Exception) { LogStore.err("Main:1353", e) }; popup = null; popupOwner = null }
         dismissPopFn = { dismissPop() }
         fun after(keep: Boolean) { if (!keep) dismissPop(); showChrome(); if (popup != null) h.removeCallbacks(hideChrome) }
-        fun pk(t: String, f: (TextView) -> Unit): TextView = ui.fsBtn(t) { v -> f(v); after(true) }.apply { minimumWidth = ui.dp(150); if (DeviceUi.isRemote(this@PlayerActivity)) { isFocusable = true; tvRing(this) } }   // (v803) أزرار قايمة النص قابلة للتركيز بالريموت
-        fun pd(t: String, f: (TextView) -> Unit): TextView = ui.fsBtn(t) { v -> f(v); after(false) }.apply { minimumWidth = ui.dp(150); isFocusable = true; tvRing(this) }
+        fun pk(t: String, f: (TextView) -> Unit): TextView = ui.fsBtn(t) { v -> f(v); after(true) }.apply { minimumWidth = ui.dp(150); background = NeoPlayer.item(this@PlayerActivity, false, background); if (DeviceUi.isRemote(this@PlayerActivity)) { isFocusable = true; tvRing(this) } }   // (v803) أزرار قايمة النص قابلة للتركيز بالريموت
+        fun pd(t: String, f: (TextView) -> Unit): TextView = ui.fsBtn(t) { v -> f(v); after(false) }.apply { minimumWidth = ui.dp(150); background = NeoPlayer.item(this@PlayerActivity, t.startsWith("✓"), background); if (NeoPlayer.on(this@PlayerActivity)) (layoutParams as? LinearLayout.LayoutParams)?.let { it.width = -1; it.height = ui.dp(48) }; isFocusable = true; tvRing(this) }
         fun gCol() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6)); background = glassPanelBg() }
         val gText = gCol(); val gAi = gCol(); val gTool = gCol()
         // الأزرار العلوية في صف واحد بس (في الرأسي الصف بيتسحب أفقيًا لو الأزرار أكتر من العرض بدل ما تنزل لسطر تاني)
