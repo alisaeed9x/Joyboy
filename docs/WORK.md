@@ -8,7 +8,7 @@
 - [x] رسمة: docs/refs/redesign/Wave2.html
 - [x] LangPicker
 - [x] MobileDataGuard
-- [ ] Onboarding (أول تشغيل)
+- [x] Onboarding (أول تشغيل)
 - [ ] Notice (إشعار الموبايل)
 - [ ] CrashAct
 - [ ] الصلاحيات وCrashLog: بيستخدموا GAlert (اتغيّروا في v2300) — علّمهم
@@ -19,6 +19,6 @@
 - التلفزيون زي ما هو.
 
 ## الخطوة الجاية
-Onboarding
+Notice
 
 آخر patch: v2299
