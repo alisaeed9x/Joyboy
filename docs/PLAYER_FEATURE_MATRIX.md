@@ -126,6 +126,7 @@
 | `gateWantOf` | Classic-only (يتصنّف في مرحلته) |
 | `ghUpload` | Classic-only (يتصنّف في مرحلته) |
 | `glassPanelBg` | 6 · JoyKit-translation |
+| `glassPanelOld` | 6 · JoyKit-translation |
 | `tvPanelBg` | 6 · JoyKit-translation |
 | `grabSurface` | Classic-only (يتصنّف في مرحلته) |
 | `gTrTranscript` | Classic-only (يتصنّف في مرحلته) |
