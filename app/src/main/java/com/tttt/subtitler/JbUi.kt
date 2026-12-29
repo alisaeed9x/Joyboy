@@ -57,6 +57,22 @@ object JbUi {
             setColor(th.surface or 0xFF000000.toInt()); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }, 0)
     }
 
+    /** (v2319) عنوان النافذة */
+    fun title(ui: Ui, th: Theme, t: String) = ui.text(t, 20f, th.text, true)
+
+    /** (v2319) كارت بسطرين بيتداس، المختار بإطار. بيشتغل بالريموت */
+    fun row(a: Activity, ui: Ui, th: Theme, main: String, sub: String = "", on: Boolean = false, click: (() -> Unit)? = null): android.widget.LinearLayout {
+        val d = a.resources.displayMetrics.density
+        return android.widget.LinearLayout(a).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = I18n.pageDir
+            gravity = android.view.Gravity.CENTER_VERTICAL; minimumHeight = ui.dp(50)
+            background = surface(th, 16 * d, d, on); setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
+            addView(ui.text(main, 13.5f, if (on) th.primary else th.text, true))
+            if (sub.isNotEmpty()) addView(ui.text(sub, 12f, th.muted))
+            if (click != null) { isClickable = true; isFocusable = true; setOnClickListener { click() } }
+        }
+    }
+
     /** لون الكتابة فوق زرار مليان */
     fun onFill(c: Int): Int = if (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c) > 140) 0xFF1D1513.toInt() else Color.WHITE
 

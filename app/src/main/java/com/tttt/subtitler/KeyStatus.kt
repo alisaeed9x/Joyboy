@@ -75,16 +75,27 @@ object KeyStatus {
     fun show(act: Activity, ui: Ui, th: Theme, onChange: (() -> Unit)? = null) {
         try { dlg?.dismiss() } catch (_: Throwable) {}
         val ks = keys()
-        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        box.addView(ui.text("الموديل: " + model(), 12.5f, th.muted).apply { setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(6)) })
-        if (ks.isEmpty()) box.addView(ui.text("🔴 مفيش مفاتيح. ضيفها من خانات المفاتيح فوق.", 13.5f, th.text))
+        val box = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
+            setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18))
+        }
+        fun lp(top: Int = 8) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(top) }
+        box.addView(JbUi.title(ui, th, "حالة المفاتيح"))
+        box.addView(ui.text("الموديل: " + model(), 12.5f, th.muted))
+        if (ks.isNotEmpty()) {
+            val codes = ks.indices.map { kcode[it.coerceAtMost(31)] }
+            val ok = codes.count { it == 200 }
+            val bad = codes.count { it == 400 || it == 401 || it == 403 || it == 404 }
+            val warn = codes.count { it != -1 && it != 200 } - bad
+            val n = ks.size.toFloat()
+            val ring = JbNetRing(act, th, JbUi.fx(act), floatArrayOf(ok / n, warn / n, bad / n),
+                intArrayOf(0xFF6FBF73.toInt(), JbUi.shade(th, 20f), 0xFFE0786A.toInt()), "$ok/${ks.size}", "شغّالة")
+            box.addView(ring, LinearLayout.LayoutParams(-1, ui.dp(ring.heightDp)).apply { topMargin = ui.dp(8) })
+        } else box.addView(JbUi.row(act, ui, th, "🔴 مفيش مفاتيح", "ضيفها من خانات المفاتيح فوق."), lp())
         for (i in ks.indices) {
             val k = ks[i]
             val tail = if (k.length > 8) "…" + k.takeLast(4) else ""
-            val row = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); background = ui.jbCard() }
-            row.addView(ui.text("مفتاح " + (i + 1) + " " + tail, 13.5f, th.text, true))
-            row.addView(ui.text(codeLabel(kcode[i.coerceAtMost(31)]), 12f, th.muted))
-            box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(4), 0, ui.dp(4)) })
+            box.addView(JbUi.row(act, ui, th, "مفتاح " + (i + 1) + " " + tail, codeLabel(kcode[i.coerceAtMost(31)])), lp())
         }
         lateinit var d2: Dialog
         if (ks.isNotEmpty()) box.addView(ui.button("🔍 اختبار كل المفاتيح", true) {
@@ -93,9 +104,8 @@ object KeyStatus {
             d2.dismiss()
             test(act, ui, th, reopen = true, onTick = onChange)
             Notice.show(act, "بيتجرّب المفاتيح…", 1800L)
-        })
-        d2 = ui.sheet(act, "🔑 حالة المفاتيح", listOf<View>(box), false)
+        }, lp(14))
+        d2 = JbSheet.show(act, box)
         dlg = d2
-        d2.show()
     }
 }

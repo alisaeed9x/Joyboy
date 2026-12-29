@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2319** — Joyboy v2319 — تصميم جديد لحالة المفاتيح والمشغّلات (فوق v2318)
+  - ملفات: JbUi.kt, KeyStatus.kt, PlayersUi.kt
 - **v2318** — Joyboy v2318 — تصميم جديد للسجل والإحصائيات وباقي حركات التحميل (فوق v2317)
   - ملفات: Changelog.kt, StatsUi.kt, DownloadsLibrary.kt, DownloadsQueue.kt, DownloadsScreen.kt, JoyLazy.kt
 - **v2317** — Joyboy v2317 — سبع حركات لصفحة التحميل (فوق v2316)
@@ -14,8 +16,6 @@
   - ملفات: Glass.kt, JbSheet.kt, JoyApp.kt, JoyFx.kt, Motion.kt
 - **v2310** — Joyboy v2310 — شريط الأغنية على التلفزيون (فوق v2309)
   - ملفات: MusicUi.kt
-- **v2309** — Joyboy v2309 — الموسيقى على التلفزيون (فوق v2308)
-  - ملفات: MusicUi.kt, PlayTarget.kt, TvMiniCard.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

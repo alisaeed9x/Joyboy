@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2319
+- `JbUi.kt` — أضاف: row, title
+- `KeyStatus.kt` — أضاف: lp | عدّل: show
+- `PlayersUi.kt` — أضاف: lp | عدّل: panel, render, show
+
 ## v2318
 - `Changelog.kt` — أضاف: load, lp | عدّل: chip, paint, show
 - `StatsUi.kt` — أضاف: button, card, lp, onDraw, onSizeChanged, pick | عدّل: head, show | حذف: line, mins
