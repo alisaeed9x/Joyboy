@@ -77,11 +77,17 @@ class UpdRing(c: Context, private val th: Theme) : View(c) {
         // انعكاس الحلقة على الأرضية
         cv.save(); cv.clipRect(0f, floor, w, h); cv.scale(1f, -1f, 0f, floor); ring(cv, cx, cy, r, 0.22f, pulse); cv.restore()
         ring(cv, cx, cy, r, 1f, pulse)
+        if (live) {   // (v2307) نقطة نور بتلف حوالين الحلقة طول ما فيه شغل
+            box.set(cx - r, cy - r, cx + r, cy + r)
+            p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.shader = null
+            val from = ((android.os.SystemClock.uptimeMillis() / 5L) % 360L).toFloat()
+            for (k in 0..3) { p.strokeWidth = (8 - k) * d; p.color = alpha(0xFFFFFF, 0.9f - k * 0.22f); cv.drawArc(box, from - k * 14f, 14f, false, p) }
+        }
         p.style = Paint.Style.FILL; p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD
         p.color = th.text; p.textSize = (if (big.length > 5) 24f else 32f) * d
         cv.drawText(big, cx, cy + 6 * d, p)
         p.typeface = Typeface.DEFAULT; p.color = th.muted; p.textSize = 12.5f * d
         cv.drawText(small, cx, cy + 28 * d, p)
-        if (live) postInvalidateDelayed(60L)
+        if (live) postInvalidateDelayed(33L)
     }
 }

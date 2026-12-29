@@ -107,13 +107,15 @@ object UpdPage {
             val failed = GhCi.isFailed(r)
             val done = r.status == "completed"
             val ok = r.conclusion == "success"
+            fun sinceText(ms: Long): String { val m = (System.currentTimeMillis() - ms) / 60_000L; return if (m < 1L) "لسه بادئ" else "بقاله " + m + " د" }
             val line = hbox().apply { setPadding(0, ui.dp(9), 0, ui.dp(9)) }
             val mark = if (!done) "▶" else if (ok) "✔" else if (failed) "✘" else "–"
             line.addView(ui.text(mark, 16f, if (!done) th.primary else if (ok) OK_GREEN else if (failed) th.danger else th.muted, true).apply { setPaddingRelative(0, 0, ui.dp(10), 0) })
+            if (!done) line.getChildAt(0).startAnimation(android.view.animation.AlphaAnimation(1f, 0.2f).apply { duration = 700L; repeatCount = -1; repeatMode = android.view.animation.Animation.REVERSE })
             val v = verOfBuild[r.num.toString()]
-            val what = (if (v != null) "v" + v + " · " else "") + "بيلد " + r.num + (if (failed) " وقع" else "") + " · " + r.branch
+            val what = (if (v != null) "v" + v.replace(".", "") + " · " else "") + "بيلد " + r.num + (if (failed) " وقع" else "") + " · " + r.branch
             line.addView(ui.text(what, 13f, if (failed) th.danger else th.text), LinearLayout.LayoutParams(0, -2, 1f))
-            line.addView(ui.text(if (failed) "نزّل اللوج" else if (!done) "شغال" else YtAge.ageOf(r.startedMs), 12f, if (failed) th.danger else th.muted))
+            line.addView(ui.text(if (failed) "نزّل اللوج" else if (!done) "شغال · " + sinceText(r.startedMs) else YtAge.ageOf(r.startedMs), 12f, if (failed) th.danger else th.muted))
             if (failed) tap(line) { GhCi.downloadLogUi(a, r.id) }
             if (!first) runBox.addView(View(a).apply { setBackgroundColor(th.border) }, LinearLayout.LayoutParams(-1, 1))
             runBox.addView(line)
@@ -167,11 +169,12 @@ object UpdPage {
             val run = running
             if (now - loadedAt > (if (run != null) 12_000L else 45_000L)) loadRuns()
             if (!tv && now - tvAt > 3000L) { tvAt = now; tvLine.text = try { RemoteClient.tvStatus(a) } catch (_: Throwable) { "" } }
-            mine.text = "نسختك v" + ver + buildOf(ver).let { b -> if (b.isEmpty()) "" else " · بيلد " + b }
+            mine.text = "نسختك v" + ver.replace(".", "") + buildOf(ver).let { b -> if (b.isEmpty()) "" else " · بيلد " + b }
             step.text = ""; left.text = ""
             val buildPct = if (run != null) ((now - run.startedMs) * 100L / avgMs).toInt().coerceIn(1, 97) else 0
             if (run != null) {
-                step.text = if (steps.second > 0) "خطوة " + (steps.first + 1).coerceAtMost(steps.second) + " من " + steps.second + " · " + steps.third else "البيلد بيبدأ…"
+                val mins = (now - run.startedMs) / 60_000L
+                step.text = (if (mins < 1L) "" else "بقاله " + mins + " د · ") + if (steps.second > 0) "خطوة " + (steps.first + 1).coerceAtMost(steps.second) + " من " + steps.second + " · " + steps.third else "البيلد بيبدأ…"
                 val rest = (avgMs - (now - run.startedMs)) / 1000L
                 left.text = if (rest > 0) "فاضل تقريبًا " + (rest / 60) + ":" + (rest % 60).toString().padStart(2, '0') else "قرّب يخلص"
             }
