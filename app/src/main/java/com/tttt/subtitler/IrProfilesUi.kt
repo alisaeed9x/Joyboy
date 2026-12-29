@@ -24,7 +24,7 @@ object IrProfilesUi {
     private class Manager(val act: Activity, val onClose: (() -> Unit)?) {
         val kit = IrUiKit(act)
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        JoyFx.hook(d.window)
+        init { JoyFx.hook(d.window) }
         lateinit var list: LinearLayout
 
         fun open() {
