@@ -1,6 +1,9 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2298** — Joyboy v2298 — مركز التحديث بالتصميم المجمّع (فوق v2297)
+  - ملفات: BottomNav.kt, GhCi.kt, JbSheet.kt, JoyApp.kt, NavSnap.kt, UpdPage.kt, UpdRing.kt
+- **v2297** — Joyboy v2297 — النافذتين من تحت والانتقالات (فوق v2296)
 - **v2296** — Joyboy v2296 — مركز التحديث الجديد والبيلدات الشغالة (فوق v2295)
   - ملفات: GhCiUi.kt, Main.kt, Player.kt, UpdPage.kt, YtChannel.kt, YtNp.kt, YtProUi.kt, YtRss.kt, YtWatch.kt
 - **v2295** — Joyboy v2295 — قسم الشورتس (فوق v2294)
@@ -13,10 +16,6 @@
   - ملفات: Upd.kt, UpdPage.kt, UpdateSheet.kt
 - **v2289** — Joyboy v2289 — شريط ثابت ليوتيوب والمتصفح، وتذكير التحديث، وأغاني المسلسل (فوق v2288)
   - ملفات: BottomNav.kt, EngGemEngine.kt, EngGemFast.kt, JoyApp.kt, LegacyMigrations.kt, MtGlassView.kt, NavPop.kt, SongHint.kt, Upd.kt, JoyHost.kt
-- **v2288** — Joyboy v2288 — تليجرام: السرعة والياباني (فوق v2287)
-  - ملفات: EngTelegram.kt, TrLaneUi.kt
-- **v2287** — Joyboy v2287 — زرار «فيديوهات» في قايمة المتصفح (فوق v2286)
-  - ملفات: JoyboyBrowserBar.kt, NavPop.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
