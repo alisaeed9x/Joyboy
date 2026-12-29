@@ -116,7 +116,7 @@ object Glass {
         c.animate().cancel()
         c.alpha = 1f; c.scaleX = 1f; c.scaleY = 1f
         c.translationY = c.resources.displayMetrics.heightPixels * 0.6f
-        c.animate().translationY(0f).setDuration(Skins.dur(260L)).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
+        c.animate().translationY(0f).setDuration(Skins.dur(380L)).setInterpolator(android.view.animation.PathInterpolator(0.3f, 0f, 0.2f, 1.04f)).start()
     }
 
     fun slideOut(d: Dialog, done: () -> Unit) {
@@ -182,6 +182,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         private val showing = java.util.concurrent.CopyOnWriteArrayList<GDialog>()
     }
     var onBack: (() -> Boolean)? = null
+    private val fxTap = JoyFx.Tap()
     override fun onStart() { super.onStart(); try { I18n.watchDialog(this) } catch (_: Throwable) {} }
     var plain = false
     var sheet = false   // لوح من تحت: حركة انزلاق بدل التكبير
@@ -207,6 +208,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
 
     /** (v953) PlayerTrace: لمس جوه الشيت بيتسجّل مباشرة من هنا (من غير reflection) — بيتجاهل التكرار لو الـcallback hook سجّله */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        try { window?.decorView?.let { fxTap.feed(it, ev) } } catch (_: Throwable) {}
         try { com.tttt.subtitler.mtui.PlayerTrace.touchWindow(window?.decorView, ev) } catch (_: Throwable) {}
         return super.dispatchTouchEvent(ev)
     }
@@ -219,6 +221,7 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
         super.show()
         showing.add(this)   // (v1312)
         try { if (sheet) Glass.slideIn(this) else Glass.enter(this) } catch (_: Throwable) {}
+        try { window?.decorView?.let { d -> d.post { JoyFx.cascade(d) } } } catch (_: Throwable) {}
         try { window?.decorView?.let { IosKit.attach(it) } } catch (_: Throwable) {}   // (v2253)
         frostTarget?.let { t -> try { com.tttt.subtitler.mtui.SheetGlass.frost(t, hostWindow(), frostCorner) } catch (_: Throwable) {} }   // (v909) SheetGlass.frost الأصلي من MeeTube (بدل SheetFrost)
         // (v1807 — قرار علي ١٠:٠٩ص) تحذير داتا الموبايل يفضل فوق أي شيت/دايلوج: أي دايلوج جديد بيطلع بيرجّع التحذير فوقه تاني

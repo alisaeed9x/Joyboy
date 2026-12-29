@@ -19,6 +19,7 @@ class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         inst = this
+        try { if (isMainProc()) JoyFx.install(this) } catch (_: Throwable) {}   // (v2311) الحركات العامة
         try { if (isMainProc()) Upd.watchForeground(this) } catch (_: Throwable) {}   // (v2289) تذكير تثبيت التحديث
         try { NvLiteBridge.install() } catch (_: Throwable) {}   // (v2129) جسر مشغّل Lite
         try { if (isMainProc()) PanicVault.applyPending(this) } catch (_: Throwable) {}   // (v2121) 🔐 استرجاع الجلسة المعلّق: لازم قبل أي حاجة تفتح الملفات أو الداتابيز

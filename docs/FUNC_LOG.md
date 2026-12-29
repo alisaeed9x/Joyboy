@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2311
+- `Glass.kt` — عدّل: dispatchTouchEvent, show, slideIn
+- `JbSheet.kt` — عدّل: show
+- `JoyApp.kt` — عدّل: onCreate
+- `JoyFx.kt` — أضاف: cascade, dispatchTouchEvent, feed, hit, hook, iconIn, install, list, off, onActivityCreated, onActivityDestroyed, onActivityPaused, onActivityResumed, onActivitySaveInstanceState, onActivityStarted, onActivityStopped, remember, scanWindows, wiggle
+- `Motion.kt` — عدّل: pageIn
+
 ## v2310
 - `MusicUi.kt` — عدّل: buildFull
 

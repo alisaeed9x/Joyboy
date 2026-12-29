@@ -483,3 +483,4 @@ com/tttt/subtitler/FontLib.kt
 com/tttt/subtitler/JbSheet.kt
 com/tttt/subtitler/JbUi.kt
 com/tttt/subtitler/UpdRing.kt
+com/tttt/subtitler/JoyFx.kt

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2311** — Joyboy v2311 — حركات في الصفحات والنوافذ والأيقونات (فوق v2310)
+  - ملفات: Glass.kt, JbSheet.kt, JoyApp.kt, JoyFx.kt, Motion.kt
 - **v2310** — Joyboy v2310 — شريط الأغنية على التلفزيون (فوق v2309)
   - ملفات: MusicUi.kt
 - **v2309** — Joyboy v2309 — الموسيقى على التلفزيون (فوق v2308)
@@ -16,8 +18,6 @@
 - **v2303** — Joyboy v2303 — دفعة تلفزيون + صفحتين الطابور (فوق v2302)
 - **v2302** — Joyboy v2302 — النوافذ المتوسطة والكبيرة بإطار التصميم الجديد (فوق v2301)
   - ملفات: DlQuality.kt, HtmlUi.kt, PlayTarget.kt, Ui.kt
-- **v2301** — Joyboy v2301 — باقي الحوارات الصغيرة بالتصميم الجديد (فوق v2300)
-  - ملفات: CrashAct.kt, Glass.kt, JbUi.kt, LangPicker.kt, MobileDataGuard.kt, Notice.kt, Onboarding.kt, VaultPin.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
