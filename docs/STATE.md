@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2308** — Joyboy v2308 — كروت تحت شريط التلفزيون (فوق v2307)
+  - ملفات: Player.kt, TvPlayerBar.kt
 - **v2307** — Joyboy v2307 — مركز التحديث (فوق v2306)
   - ملفات: UpdPage.kt, UpdRing.kt
 - **v2306** — Joyboy v2306 — كروت صفحات الموجة ٣ و٤ السهلة (فوق v2305)
@@ -15,8 +17,6 @@
 - **v2300** — Joyboy v2300 — حوارات التأكيد والاختيار والرقم السري بالتصميم الجديد (فوق v2299)
 - **v2299** — Joyboy v2299 — «المزيد» و«استهلاك الداتا» بالتصميم الجديد (فوق v2298)
   - ملفات: BottomNav.kt, JbUi.kt, NetStatsUi.kt
-- **v2298** — Joyboy v2298 — مركز التحديث بالتصميم المجمّع (فوق v2297)
-  - ملفات: BottomNav.kt, GhCi.kt, JbSheet.kt, JoyApp.kt, NavSnap.kt, UpdPage.kt, UpdRing.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
