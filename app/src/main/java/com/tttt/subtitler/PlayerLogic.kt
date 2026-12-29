@@ -8,6 +8,8 @@ object PlayerLogic {
     val fitNames = listOf("احتواء", "ملء (قص)", "تمديد", "100%")
 
     fun nextSpeed(cur: Float): Float { val i = speeds.indexOfFirst { Math.abs(it - cur) < 0.01f }; return speeds[(i + 1) % speeds.size] }
+    val tvSpeeds = listOf(1f, 1.25f, 1.5f, 2f, 3f, 0.5f, 0.75f)
+    fun nextTvSpeed(cur: Float): Float { val i = tvSpeeds.indexOfFirst { Math.abs(it - cur) < 0.01f }; return tvSpeeds[(i + 1) % tvSpeeds.size] }
 
     /** (v1845 — بطلب علي) محطات سلايدر السرعة اللي بيتسحب عليه: 0.25× · 0.5× · 1× · 2× · 3× */
     val SPEED_STOPS = floatArrayOf(0.25f, 0.5f, 1f, 1.5f, 2f, 3f)   // (v1882 — طلب علي) ٠٫٢٥ · ٠٫٥ · ١ · ١٫٥ · ٢ · ٣ (شيل ١٫٢٥ و١٫٧٥)

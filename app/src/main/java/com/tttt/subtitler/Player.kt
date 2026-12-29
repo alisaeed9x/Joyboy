@@ -871,7 +871,7 @@ open class PlayerActivity : Activity(), Host {
         Cfg.p.edit().putString("speed:$vid", speed.toString()).apply()   // (v1854) مفتاح «speed» العام ميت — القراءة من speed:$vid بس
         speedBRef?.text = "⏩ " + PlayerLogic.speedLabel(speed)
     }
-    private fun tvCycleSpeed() { tvSetSpeed(PlayerLogic.nextSpeed(speed)) }
+    private fun tvCycleSpeed() { tvSetSpeed(PlayerLogic.nextTvSpeed(speed)) }
     /** (v640) ⏩ دوسة واحدة = قايمة السرعات (بدل 6 دوسات لف) */
     private fun tvSpeedDialog() {
         val sp = PlayerLogic.speeds

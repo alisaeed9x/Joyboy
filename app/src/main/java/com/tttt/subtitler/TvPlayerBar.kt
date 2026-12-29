@@ -113,8 +113,9 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
             prevB = btn("⏮") { a.prev() }; add(prevB)
             playB = btn("⏸") { a.toggle() }; add(playB)
             nextB = btn("⏭") { a.next() }; add(nextB)
-            speedB = btn("⏩ 1x") { v -> a.pickSpeed(v) }; add(speedB)
+            speedB = btn("⏩ 1x") { a.cycleSpeed() }; add(speedB)
             fitB = btn("⛶") { a.cycleFit() }; add(fitB)   // (v662) أيقونة ⛶ (نفس أيقونة زرار التكبير القديم) حجم الشاشة (احتواء / ملء / تمديد / 100%) على الشريط نفسه بدل «⋯»
+            for (b in listOf(speedB, fitB)) { b.textSize = 13f; b.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
             trB = btn("▶ ترجم") { v -> a.translate(v) }; add(trB)
             ccB = btn("💬") { a.toggleCc() }
             ccB.setOnLongClickListener { a.subSources(ccB); true }
