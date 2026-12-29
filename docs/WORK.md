@@ -9,9 +9,9 @@
 - [x] LangPicker
 - [x] MobileDataGuard
 - [x] Onboarding (أول تشغيل)
-- [ ] Notice (إشعار الموبايل)
-- [ ] CrashAct
-- [ ] الصلاحيات وCrashLog: بيستخدموا GAlert (اتغيّروا في v2300) — علّمهم
+- [x] Notice (إشعار الموبايل)
+- [x] CrashAct
+- [x] الصلاحيات وCrashLog (GAlert)
 - [ ] CHANGES_v2301 + docs + ship 2301 (بيشمل v2300)
 
 ## لقيت / قررت
@@ -19,6 +19,6 @@
 - التلفزيون زي ما هو.
 
 ## الخطوة الجاية
-Notice
+CHANGES + ship 2301
 
 آخر patch: v2299
