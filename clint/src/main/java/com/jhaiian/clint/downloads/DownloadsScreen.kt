@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
+import com.jhaiian.clint.ui.joyLeaveThen
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.listscreen.SelectionOptionsMenu
@@ -307,7 +308,7 @@ fun DownloadsScreen(
             onDismiss = { state.deleteConfirmItems = null },
             onConfirm = { deleteFromStorage ->
                 state.deleteConfirmItems = null
-                onDeleteConfirmed(pendingDelete, deleteFromStorage)
+                joyLeaveThen(pendingDelete.map { it.id }.toSet()) { onDeleteConfirmed(pendingDelete, deleteFromStorage) }
             }
         )
     }

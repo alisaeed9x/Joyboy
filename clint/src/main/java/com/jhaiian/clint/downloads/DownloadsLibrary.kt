@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import com.jhaiian.clint.ui.Icon
+import com.jhaiian.clint.ui.joyDone
+import com.jhaiian.clint.ui.joyLeave
 import com.jhaiian.clint.ui.joyPage
 import com.jhaiian.clint.ui.rememberJoyPage
 import androidx.compose.material3.IconButton
@@ -255,7 +257,7 @@ private fun LibraryMorphList(
                     }
                     items(groupItems, key = { it.id }) { item ->
                         val isSelected = item.id in state.selectedKeys
-                        Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[item.id] ?: 0, onlyAtOpen = true)) {
+                        Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[item.id] ?: 0, onlyAtOpen = true).joyLeave(item.id).joyDone(item.completedAt, colors.primary)) {
                         if (geometry.isGrid) {
                             LibraryTileView(
                                 item = item,

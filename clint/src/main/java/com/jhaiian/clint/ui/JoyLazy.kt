@@ -1,9 +1,12 @@
 package com.jhaiian.clint.ui
 
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -24,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
@@ -168,4 +174,40 @@ fun Modifier.joyPage(page: JoyPage, order: Int, onlyAtOpen: Boolean = false): Mo
             if (t >= 1f) drawContent() else clipRect(left = size.width * (1f - t)) { this@drawWithContent.drawContent() }
         }
     } else layer
+}
+
+// (v2318) الممسوح بيطير على الجنب، واللي لسه خالص بينط
+private var joyLeaving by mutableStateOf(emptySet<Int>())
+
+fun joyLeaveThen(ids: Set<Int>, action: () -> Unit) {
+    joyLeaving = ids
+    val main = Handler(Looper.getMainLooper())
+    main.postDelayed({
+        action()
+        main.postDelayed({ joyLeaving = emptySet() }, 1500L)
+    }, 280L)
+}
+
+fun Modifier.joyLeave(id: Int): Modifier = composed {
+    val x by animateFloatAsState(if (id in joyLeaving) 1f else 0f, tween(280, 0, SMOOTH), label = "leave")
+    graphicsLayer {
+        translationX = -1.1f * size.width * x
+        alpha = (1f - x).coerceIn(0f, 1f)
+    }
+}
+
+fun Modifier.joyDone(completedAt: Long, color: Color): Modifier = composed {
+    val fresh = remember { completedAt > 0L && System.currentTimeMillis() - completedAt < 60_000L }
+    if (!fresh) return@composed Modifier
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(900, 500, SMOOTH)) }
+    graphicsLayer {
+        val s = 1f + 0.06f * kotlin.math.sin(Math.PI * a.value).toFloat()
+        scaleX = s
+        scaleY = s
+    }.drawWithContent {
+        drawContent()
+        val v = a.value.coerceIn(0f, 1f)
+        if (v < 1f) drawRoundRect(color.copy(alpha = 1f - v), cornerRadius = CornerRadius(16.dp.toPx()), style = Stroke(3.dp.toPx()))
+    }
 }
