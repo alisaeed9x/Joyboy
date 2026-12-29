@@ -76,7 +76,7 @@ object AppearanceUi {
         fun grid(box: LinearLayout, cells: List<View>, cols: Int) {
             cells.chunked(cols).forEach { chunk ->
                 val r = line()
-                for (i in 0 until cols) r.addView(chunk.getOrNull(i) ?: View(act), LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+                for (v in chunk) r.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
                 box.addView(r, LinearLayout.LayoutParams(-1, -2))
             }
         }
@@ -94,10 +94,10 @@ object AppearanceUi {
             Design.accents.forEachIndexed { k, a -> cells.add(choice("● " + a.first, Design.accIdx() == k + 1, if (th.isLight) a.second else a.third) { pick(k + 1, a.second, a.third) }) }
             grid(body, cells, 2)
         }
-        section({ "🎨 لون الأكسنت" }, ::accentBody)
+        section({ "🎨 لون الأكسنت · " + (Design.accents.getOrNull(Design.accIdx() - 1)?.first ?: "الأصلي") }, ::accentBody)
 
         // ===== اللودنج =====
-        section({ "⏳ شكل اللودنج" }) { body, changed -> body.addView(AdvRows.loaderPicker(ui) { changed() }) }
+        section({ "⏳ شكل اللودنج · رقم " + Cfg.int("loader_style", 4).coerceIn(1, 6) }) { body, changed -> body.addView(AdvRows.loaderPicker(ui) { changed() }) }
 
         // ===== خط الترجمة + المكتبة =====
         var query = ""
@@ -169,8 +169,10 @@ object AppearanceUi {
         // ===== خلفية الترجمة =====
         fun bgBody(body: LinearLayout, changed: () -> Unit) {
             body.removeAllViews()
-            body.addView(ui.switchRow("إخفاء الخلفية", Cfg.str("sub_nobg", "0") == "1") { Cfg.put("sub_nobg", if (it) "1" else "0"); changed() })
-            body.addView(ui.slider("غمقان الخلفية", Cfg.int("sub_bgopa", 45), 0, 100, "%") { Cfg.put("sub_bgopa", it.toString()); changed() })
+            val box = column().apply { background = ui.jbPane(false); setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
+            box.addView(ui.switchRow("إخفاء الخلفية", Cfg.str("sub_nobg", "0") == "1") { Cfg.put("sub_nobg", if (it) "1" else "0"); changed() })
+            box.addView(ui.slider("غمقان الخلفية", Cfg.int("sub_bgopa", 45), 0, 100, "%") { Cfg.put("sub_bgopa", it.toString()); changed() })
+            body.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
             val now = Cfg.str("sub_bgcolor", "#000000")
             val cells = bgColors.map { c ->
                 TextView(act).apply {
@@ -182,7 +184,7 @@ object AppearanceUi {
             }
             grid(body, cells, 4)
         }
-        section({ "◼ خلفية الترجمة" }, ::bgBody)
+        section({ "◼ خلفية الترجمة · " + (if (Cfg.str("sub_nobg", "0") == "1") "مخفية" else "" + Cfg.int("sub_bgopa", 45) + "%") }, ::bgBody)
 
         refresh()
         ui.sheet(act, "🎨 شكل المشغّل", listOf<View>(root), onClose = { spinner?.stop(); if (accentChanged) try { act.recreate() } catch (e: Throwable) { LogStore.err("Look:recreate", e) } }).show()

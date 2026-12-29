@@ -3,6 +3,8 @@ package com.tttt.subtitler
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.Dialog
+import android.view.View
+import android.widget.LinearLayout
 import org.json.JSONObject
 
 /** (v2220 — موافقة علي) «تركيباتي»: سطر صغير لكل وظيفة، وحفظ كذا تركيبة. بيكتب في نفس الإعدادات الموجودة بس. */
@@ -64,7 +66,7 @@ object MySetups {
     fun open(act: Activity, light: Boolean) {
         try { DubModels.attach() } catch (_: Throwable) {}
         lateinit var dlg: Dialog
-        dlg = TrSheetUi.show(act, light, { again ->
+        val build: (() -> Unit) -> TrPage = { again ->
             val e = EngineRegistry.current()
             val top = ArrayList<TrRow>()
             top.add(TrRow("التفريغ والترجمة", value = e.nameAr, onClick = {
@@ -121,6 +123,36 @@ object MySetups {
                     .setNegativeButton("إلغاء", null).show()
             }))
             TrPage(title = "🎛 تركيباتي", cards = listOf(top, dub, mine), split = listOf(TrBtn("إغلاق", 1) { try { dlg.dismiss() } catch (_: Throwable) {} }))
-        }, popup = true)
+        }
+        dlg = if (Design.isNeo() && !TvFocus.onCtx(act)) showNeo(act, build) else TrSheetUi.show(act, light, build, popup = true)
+    }
+
+    /** نيو: نفس الصفوف بكروت الثيم، كل مجموعة تحت عنوانها */
+    private fun showNeo(act: Activity, build: (() -> Unit) -> TrPage): Dialog {
+        val th = Themes.current(); val ui = Ui(act, th)
+        val col = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = I18n.pageDir
+            setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18))
+        }
+        fun add(v: View, top: Int = 8) = col.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(top) })
+        lateinit var again: () -> Unit
+        again = {
+            try {
+                val page = build(again)
+                col.removeAllViews()
+                add(JbUi.title(ui, th, page.title), 0)
+                val heads = listOf("الترجمة", "الدبلجة", "تركيباتي المحفوظة")
+                page.cards.forEachIndexed { i, rows ->
+                    add(ui.text(heads.getOrElse(i) { "" }, 13f, th.muted, true), 14)
+                    for (r in rows) {
+                        val sub = r.toggle?.let { if (it) "شغّال" else "مقفول" } ?: r.value
+                        add(JbUi.row(act, ui, th, r.title, sub, r.toggle == true || r.value == "✓", r.onClick))
+                    }
+                }
+                page.split.forEachIndexed { i, b -> add(JbUi.action(act, ui, th, b.label, false) { b.onClick() }, if (i == 0) 14 else 8) }
+            } catch (e: Throwable) { LogStore.err("MySetups:neo", e) }
+        }
+        again()
+        return JbSheet.show(act, col)
     }
 }

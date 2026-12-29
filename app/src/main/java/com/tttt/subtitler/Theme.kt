@@ -112,9 +112,14 @@ object Design {
         val ui = Ui(act, Themes.current()); val th = ui.th
         val root = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(6)); layoutDirection = com.tttt.subtitler.I18n.pageDir }
         var dirty = false
+        val neo = isNeo() && !TvFocus.onCtx(act)
         fun pill(t: String, on: Boolean, col: Int, click: () -> Unit): android.view.View = ui.text(t, 13f, if (on) 0xFFFFFFFF.toInt() else th.text, true).apply {
             gravity = android.view.Gravity.CENTER; setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9))
             background = ui.box(if (on) col else th.card, if (on) col else th.border, 14, 1)
+            if (neo) {
+                minHeight = ui.dp(50); isFocusable = true
+                if (!on) background = JbUi.surface(th, ui.dp(16).toFloat(), act.resources.displayMetrics.density)
+            }
             setOnClickListener { click() }
         }
         fun row(vararg v: android.view.View): android.widget.LinearLayout = android.widget.LinearLayout(act).apply {
@@ -126,7 +131,12 @@ object Design {
             val pri = th.primary
             root.addView(ui.text("التصميم", 12f, th.muted, true))
             fun head(t: String) = root.addView(ui.text(t, 12f, th.muted, true).apply { setPadding(0, ui.dp(6), 0, 0) })
-            fun choice(d: String) = pill(label(d), cur() == d, pri) { set(act, d); dirty = true; build() }
+            fun choice(d: String): android.view.View {
+                val go = { set(act, d); dirty = true; build() }
+                if (!neo) return pill(label(d), cur() == d, pri) { go() }
+                val about = when (d) { NEO -> "كروت ولوحات من تحت"; MATERIAL -> "Material You"; else -> "الشكل الافتراضي" }
+                return JbUi.row(act, ui, th, (if (cur() == d) "✓ " else "") + label(d), about, cur() == d) { go() }
+            }
             head("القديم")
             root.addView(row(choice(MATERIAL))); root.addView(row(choice(CLASSIC)))
             head("الجديد")
@@ -146,7 +156,7 @@ object Design {
                     val c = if (night) a.third else a.second
                     cells.add(pill(a.first, accIdx() == k + 1, c) { Cfg.put("acc_" + cur(), (k + 1).toString()); Themes.pushAccentToBrowser(act, a.second, a.third); dirty = true; build() })
                 }
-                cells.chunked(3).forEach { ch -> root.addView(row(*(ch + List(3 - ch.size) { android.view.View(act) }).toTypedArray())) }
+                cells.chunked(3).forEach { ch -> root.addView(row(*(if (neo) ch else ch + List(3 - ch.size) { android.view.View(act) }).toTypedArray())) }
             }
         }
         build()

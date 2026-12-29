@@ -2,9 +2,14 @@ package com.tttt.subtitler
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Typeface
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
 import java.io.File
 
 /** بيسجّل سبب أي كراش (مع آخر سطور اللوج) في ملف، ويعرضه في أول فتح بعدها عشان نعرف نصلّحه */
@@ -88,11 +93,45 @@ object CrashLog {
         val full = LogStore.header(a) + "\n\n" + (if (showEx) ex!!.text + "\n\n" else "") + crash + "\n\n— اللوج الكامل للجلسة اللي فاتت —\n" + LogStore.prevText(60000)
         if (DeviceUi.isTv(a)) { TvCrash.stash(a, full); return }
         try {
+            if (Design.isNeo()) {
+                val reason = if (showEx) ex!!.text else "البرنامج وقف فجأة. انسخ اللوج وابعته عشان يتصلّح."
+                val tech = if (crash.isNotBlank()) crash.take(1500) else if (prevTail.isNotBlank()) "— آخر سطور اللوج قبل ما يقفل —\n$prevTail" else ""
+                showNeo(a, reason, tech, full); return
+            }
             GAlert(a).setTitle("⚠ التطبيق قفل المرة اللي فاتت").setMessage(shown.take(3500))
-                .setPositiveButton("📋 نسخ") { _, _ ->
-                    (a.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("crash", full))
-                    Notice.show(a, ("اتنسخ — ابعته لي").toString(), 2300L)
-                }.setNegativeButton("إغلاق", null).show()
+                .setPositiveButton("📋 نسخ") { _, _ -> copy(a, full) }.setNegativeButton("إغلاق", null).show()
         } catch (_: Exception) {}
+    }
+    private fun copy(a: Activity, full: String) {
+        (a.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("crash", full))
+        Notice.show(a, "اتنسخ — ابعته لي", 2300L)
+    }
+    /** نيو: السبب في كارت، النسخ والإغلاق على طول، والتفاصيل التقنية بتتفتح لما تتداس */
+    private fun showNeo(a: Activity, reason: String, tech: String, full: String) {
+        val th = Themes.current(); val ui = Ui(a, th)
+        val col = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = I18n.pageDir
+            setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18))
+        }
+        fun add(v: View, top: Int = 8, h: Int = -2) = col.addView(v, LinearLayout.LayoutParams(-1, h).apply { topMargin = ui.dp(top) })
+        add(JbHero(a, th, JbUi.fx(a), "⚠", th.danger), 0, ui.dp(94))
+        add(JbUi.title(ui, th, "التطبيق قفل المرة اللي فاتت").apply { gravity = Gravity.CENTER }, 0)
+        add(JbUi.row(a, ui, th, reason), 14)
+        var dialog: Dialog? = null
+        add(JbUi.action(a, ui, th, "📋 نسخ اللوج كامل", true) { copy(a, full); dialog?.dismiss() }, 14)
+        add(JbUi.action(a, ui, th, "إغلاق", false) { dialog?.dismiss() })
+        if (tech.isNotEmpty()) {
+            val body = ui.text(tech, 11f, th.muted).apply {
+                typeface = Typeface.MONOSPACE; textDirection = View.TEXT_DIRECTION_LTR
+                setTextIsSelectable(true); visibility = View.GONE
+                setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+                background = JbUi.surface(th, ui.dp(16).toFloat(), a.resources.displayMetrics.density)
+            }
+            add(JbUi.row(a, ui, th, "التفاصيل التقنية", "دوس للعرض أو الإخفاء") {
+                body.visibility = if (body.visibility == View.GONE) View.VISIBLE else View.GONE
+            }, 14)
+            add(body)
+        }
+        dialog = JbSheet.show(a, col)
     }
 }

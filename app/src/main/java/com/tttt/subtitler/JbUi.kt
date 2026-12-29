@@ -73,6 +73,18 @@ object JbUi {
         }
     }
 
+    /** زرار بعرض النافذة كله: main = مليان بلون الثيم. بيشتغل بالريموت */
+    fun action(a: Activity, ui: Ui, th: Theme, t: String, main: Boolean, click: () -> Unit): View = IconTextView(a).apply {
+        val d = a.resources.displayMetrics.density
+        text = t; textSize = 15f; gravity = android.view.Gravity.CENTER; minHeight = ui.dp(50)
+        if (main) typeface = Typeface.DEFAULT_BOLD
+        setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10))
+        setTextColor(if (main) onFill(th.primary) else th.text)
+        background = if (main) android.graphics.drawable.GradientDrawable().apply { setColor(th.primary); cornerRadius = ui.dp(17).toFloat() }
+                     else surface(th, 17 * d, d)
+        isClickable = true; isFocusable = true; setOnClickListener { click() }
+    }
+
     /** لون الكتابة فوق زرار مليان */
     fun onFill(c: Int): Int = if (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c) > 140) 0xFF1D1513.toInt() else Color.WHITE
 

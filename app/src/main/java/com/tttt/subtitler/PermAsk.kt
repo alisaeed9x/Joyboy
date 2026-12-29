@@ -2,6 +2,7 @@ package com.tttt.subtitler
 
 import android.app.Activity
 import android.app.Application
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,6 +11,9 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
 
 /**
  * (v1010) الصلاحيات الخاصة (اللي بتفتح صفحة إعدادات النظام) ما بتتطلبش أول تثبيت خالص.
@@ -47,19 +51,51 @@ object PermAsk {
     ) {
         if (granted()) { onGranted(); return }
         if (act.isFinishing || act.isDestroyed) { onSkip(); return }
+        if (Design.isNeo() && !TvFocus.onCtx(act)) {
+            askNeo(act, title, what, steps, yes, no, granted, launch, onGranted, onSkip); return
+        }
         GAlert(act).setTitle(title)
             .setMessage(what + "\n\n" + steps)
             .setCancelable(true)
-            .setPositiveButton(yes) { _, _ ->
-                pendingCheck = granted; pendingGo = onGranted
-                try { launch() } catch (_: Throwable) {
-                    pendingCheck = null; pendingGo = null
-                    try { act.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg(act))) } catch (_: Throwable) {}
-                }
-            }
+            .setPositiveButton(yes) { _, _ -> openSettings(act, granted, launch, onGranted) }
             .setNegativeButton(no) { _, _ -> onSkip() }
             .setOnCancelListener { onSkip() }
             .show()
+    }
+
+    private fun openSettings(act: Activity, granted: () -> Boolean, launch: () -> Unit, onGranted: () -> Unit) {
+        pendingCheck = granted; pendingGo = onGranted
+        try { launch() } catch (_: Throwable) {
+            pendingCheck = null; pendingGo = null
+            try { act.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg(act))) } catch (_: Throwable) {}
+        }
+    }
+
+    /** نيو: الميزة في كارت، والخطوات مرقّمة كل واحدة في صف. السحب لتحت = «لا» */
+    private fun askNeo(
+        act: Activity, title: String, what: String, steps: String, yes: String, no: String,
+        granted: () -> Boolean, launch: () -> Unit, onGranted: () -> Unit, onSkip: () -> Unit
+    ) {
+        val th = Themes.current(); val ui = Ui(act, th)
+        val col = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = I18n.pageDir
+            setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18))
+        }
+        fun add(v: View, top: Int = 8, h: Int = -2) = col.addView(v, LinearLayout.LayoutParams(-1, h).apply { topMargin = ui.dp(top) })
+        add(JbHero(act, th, JbUi.fx(act), title.substringBefore(' '), th.primary), 0, ui.dp(94))
+        add(JbUi.title(ui, th, title.substringAfter(' ')).apply { gravity = Gravity.CENTER }, 0)
+        add(JbUi.row(act, ui, th, what), 14)
+        steps.substringBefore('\n').split('←').map { it.trim().trimEnd('.') }.filter { it.isNotEmpty() }
+            .forEachIndexed { i, s -> add(JbUi.row(act, ui, th, "${i + 1}. $s"), if (i == 0) 14 else 8) }
+        val note = steps.substringAfter('\n', "")
+        if (note.isNotEmpty()) add(ui.text(note, 12f, th.muted).apply { gravity = Gravity.CENTER })
+        var chosen = false
+        var dialog: Dialog? = null
+        add(JbUi.action(act, ui, th, yes, true) { chosen = true; dialog?.dismiss(); openSettings(act, granted, launch, onGranted) }, 14)
+        add(JbUi.action(act, ui, th, no, false) { dialog?.dismiss() })
+        val d = JbSheet.show(act, col)
+        dialog = d
+        d.setOnDismissListener { if (!chosen) onSkip() }
     }
 
     private const val HOW = "هتفتحلك صفحة إعدادات النظام ← دوّر على اسم البرنامج «Joyboy» في القايمة واضغط عليه ← شغّل المفتاح ← ارجع للبرنامج."

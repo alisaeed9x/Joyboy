@@ -24,16 +24,22 @@ object PromptsUi {
     fun show(act: Activity, ui: Ui, assetRoot: String = "") {
         val th = ui.th
         val raw = rawReader(act)
+        val neo = Design.isNeo() && !TvFocus.onCtx(act)
         val read: (String) -> String = { p -> raw(assetRoot + p) }   // (v1517) R1: جذر assets بيجي من المحرك المالك للمحرر
         var lang = Cfg.str("lang", "فصحى")
         var style = Cfg.str("style", "تلقائي")
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val dlg = ui.sheet(act, "📝 البرومبتات", listOf(box), false)
 
-        fun collapsible(title: String, note: String, body: View): View {
+        fun collapsible(title: String, note: String, body: View, info: String = ""): View {
             val c = ui.card()
+            if (neo) {
+                c.background = JbUi.surface(th, ui.dp(18).toFloat(), act.resources.displayMetrics.density)
+                c.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) }
+            }
             val open = openSecs.contains(title)
             val head = ui.text((if (open) "▾ " else "▸ ") + title, 15f, th.primary, true).apply { setPadding(0, ui.dp(6), 0, ui.dp(6)) }
+            if (neo) { head.minHeight = ui.dp(40); head.isFocusable = true }
             val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; visibility = if (open) View.VISIBLE else View.GONE }
             if (note.isNotBlank()) inner.addView(ui.text(note, 12f, th.muted))
             inner.addView(body)
@@ -44,7 +50,9 @@ object PromptsUi {
                 inner.visibility = if (o) View.VISIBLE else View.GONE
                 head.text = (if (o) "▾ " else "▸ ") + title
             }
-            c.addView(head); c.addView(inner)
+            c.addView(head)
+            if (neo && info.isNotEmpty()) c.addView(ui.text(info, 12f, th.muted))
+            c.addView(inner)
             return c
         }
 
@@ -52,6 +60,12 @@ object PromptsUi {
 
         fun row(e: PEntry): View {
             val mod = PromptStore.has(e.key)
+            if (neo) {
+                val sub = listOf(if (mod) "✏ معدّل — بيتستخدم النص بتاعك" else "", e.note).filter { it.isNotBlank() }.joinToString("\n")
+                return JbUi.row(act, ui, th, e.title, sub, mod) { edit(act, ui, e) { render() } }.apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) }
+                }
+            }
             val r = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
@@ -96,7 +110,8 @@ object PromptsUi {
             for (g in PromptCatalog.groups(read)) {
                 val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
                 g.entries.forEach { body.addView(row(it)) }
-                box.addView(collapsible(g.title, g.note, body))
+                val changed = g.entries.count { PromptStore.has(it.key) }
+                box.addView(collapsible(g.title, g.note, body, "${g.entries.size} برومبت" + (if (changed > 0) " · $changed معدّل" else "")))
             }
         }
         render()
@@ -126,21 +141,34 @@ object PromptsUi {
 
         val body = et.parent as? LinearLayout
         fun add(v: View) { body?.addView(v) ?: views.add(v) }
-        add(ui.button("💾 حفظ", true) {
+        val neo = Design.isNeo() && !TvFocus.onCtx(act)
+        fun btn(t: String, main: Boolean = false, f: () -> Unit): View =
+            if (neo) JbUi.action(act, ui, th, t, main, f) else ui.button(t, main, f)
+        /** نيو: زرارين في الصف، والزرار اللي لوحده بياخد العرض كله */
+        fun put(list: List<View>) {
+            if (!neo) { list.forEach { add(it) }; return }
+            list.chunked(2).forEach { pair ->
+                val line = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                pair.forEachIndexed { i, v -> line.addView(v, LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = ui.dp(8) }) }
+                add(line); (line.layoutParams as? LinearLayout.LayoutParams)?.topMargin = ui.dp(8)
+            }
+        }
+        put(listOf(btn("💾 حفظ", true) {
             val text = et.text.toString()
             val missing = need.filter { !text.contains(it) }
             if (missing.isEmpty()) doSave(text)
             else GAlert(act).setMessage("ناقص من النص: " + missing.joinToString("  ") + "\nالبرومبت ممكن يبوظ من غيرهم. تحفظ برضو؟")
                 .setPositiveButton("احفظ برضو") { _, _ -> doSave(text) }
                 .setNegativeButton("لأ", null).show()
-        })
-        add(ui.button("📋 انسخ النص ده") {
+        }))
+        val tools = ArrayList<View>()
+        tools.add(btn("📋 انسخ النص ده") {
             try {
                 (act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("prompt", et.text.toString()))
                 Notice.show(act, "📋 اتنسخ", 1600L)
             } catch (x: Throwable) { LogStore.err("PromptsUi:copy", x); Notice.show(act, "⚠ النسخ فشل", 2200L) }
         })
-        add(ui.button("📥 الصق بدله اللي في الكليبورد") {
+        tools.add(btn("📥 الصق بدله اللي في الكليبورد") {
             try {
                 val cm = act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(act)?.toString()
@@ -148,10 +176,11 @@ object PromptsUi {
                 else { et.setText(t); Notice.show(act, "📥 اتلصق في الخانة — دوس 💾 حفظ عشان يشتغل", 2800L) }
             } catch (x: Throwable) { LogStore.err("PromptsUi:paste", x); Notice.show(act, "⚠ اللصق فشل", 2200L) }
         })
-        add(ui.button("📄 حط النص الأصلي في الخانة") { et.setText(shownOrig); Notice.show(act, "اتحط الأصلي في الخانة — دوس 💾 لو عايز تثبّته", 2600L) })
-        if (PromptStore.has(e.key)) add(ui.button("↩ امسح التعديل (رجّع الأصلي)") {
+        tools.add(btn("📄 حط النص الأصلي في الخانة") { et.setText(shownOrig); Notice.show(act, "اتحط الأصلي في الخانة — دوس 💾 لو عايز تثبّته", 2600L) })
+        if (PromptStore.has(e.key)) tools.add(btn("↩ امسح التعديل (رجّع الأصلي)") {
             PromptStore.reset(e.key); Notice.show(act, "↩ رجع الأصلي", 1800L); d.dismiss()
         })
+        put(tools)
         d.show()
     }
 }
