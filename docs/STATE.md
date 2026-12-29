@@ -1,6 +1,9 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2301** — Joyboy v2301 — باقي الحوارات الصغيرة بالتصميم الجديد (فوق v2300)
+  - ملفات: CrashAct.kt, Glass.kt, JbUi.kt, LangPicker.kt, MobileDataGuard.kt, Notice.kt, Onboarding.kt, VaultPin.kt
+- **v2300** — Joyboy v2300 — حوارات التأكيد والاختيار والرقم السري بالتصميم الجديد (فوق v2299)
 - **v2299** — Joyboy v2299 — «المزيد» و«استهلاك الداتا» بالتصميم الجديد (فوق v2298)
   - ملفات: BottomNav.kt, JbUi.kt, NetStatsUi.kt
 - **v2298** — Joyboy v2298 — مركز التحديث بالتصميم المجمّع (فوق v2297)
@@ -13,9 +16,6 @@
 - **v2293** — Joyboy v2293 — مركز التحديث بالشكل الجديد (فوق v2292)
 - **v2292** — Joyboy v2292 — «شكل المشغّل» ومكتبة الخطوط (فوق v2291)
   - ملفات: AppearanceUi.kt, BottomNav.kt, FontLib.kt, HistActivity.kt, HistRails.kt, Main.kt, NetLedger.kt, Player.kt, Settings.kt, SubStyle.kt, SubtitleView.kt, Theme.kt, ClintHome.kt, HomepageLayout.kt
-- **v2291** — Joyboy v2291 — صفحة المتصفح، السجل، وحساب التنزيلات (فوق v2290)
-- **v2290** — Joyboy v2290 — صفحة التحديث بشكل جديد (فوق v2289)
-  - ملفات: Upd.kt, UpdPage.kt, UpdateSheet.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
