@@ -8,3 +8,12 @@
 <details><summary>التفاصيل التقنية</summary>
 MusicUi.kt (buildFull، seekRow في وضع التلفزيون).
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2310.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicUi.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2309-run745` (للرجوع: Actions ← Rollback)

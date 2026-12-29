@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2310** — Joyboy v2310 — شريط الأغنية على التلفزيون (فوق v2309)
+  - ملفات: MusicUi.kt
 - **v2309** — Joyboy v2309 — الموسيقى على التلفزيون (فوق v2308)
   - ملفات: MusicUi.kt, PlayTarget.kt, TvMiniCard.kt
 - **v2308** — Joyboy v2308 — كروت تحت شريط التلفزيون (فوق v2307)
@@ -16,7 +18,6 @@
   - ملفات: DlQuality.kt, HtmlUi.kt, PlayTarget.kt, Ui.kt
 - **v2301** — Joyboy v2301 — باقي الحوارات الصغيرة بالتصميم الجديد (فوق v2300)
   - ملفات: CrashAct.kt, Glass.kt, JbUi.kt, LangPicker.kt, MobileDataGuard.kt, Notice.kt, Onboarding.kt, VaultPin.kt
-- **v2300** — Joyboy v2300 — حوارات التأكيد والاختيار والرقم السري بالتصميم الجديد (فوق v2299)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
