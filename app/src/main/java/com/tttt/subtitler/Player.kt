@@ -1023,19 +1023,6 @@ open class PlayerActivity : Activity(), Host {
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_HORIZONTAL }
             stepLine(col, { "🔤 حجم الترجمة: " + Cfg.int("sub_scale", 100) + "%" }, { tvSubScale(-10) }, { tvSubScale(10) })
             stepLine(col, { String.format("⏱ توقيت الترجمة: %+.2f ث", offsetMs / 1000.0) }, { tvSubShift(-250L) }, { tvSubShift(250L) })
-            stepLine(col, {
-                val fs = SubStyle.fonts; val cf = SubStyle.load { k, dd -> Cfg.str(k, dd) }.font
-                "🔠 الخط: " + (fs.firstOrNull { it.id == cf }?.label ?: "—")
-            }, {
-                val fs = SubStyle.fonts; val cf = SubStyle.load { k, dd -> Cfg.str(k, dd) }.font
-                val n = fs[(fs.indexOfFirst { it.id == cf } - 1 + fs.size) % fs.size]; Cfg.put("sub_font", n.id); try { restyleFn() } catch (_: Throwable) {}
-            }, {
-                val fs = SubStyle.fonts; val cf = SubStyle.load { k, dd -> Cfg.str(k, dd) }.font
-                val n = fs[(fs.indexOfFirst { it.id == cf } + 1) % fs.size]; Cfg.put("sub_font", n.id); try { restyleFn() } catch (_: Throwable) {}
-            })
-            fun bgNow() = if (Cfg.str("sub_nobg", "0") == "1") 0 else Cfg.int("sub_bgopa", 45)
-            fun bgSet(v: Int) { val n = v.coerceIn(0, 100); Cfg.put("sub_bgopa", n.toString()); Cfg.put("sub_nobg", if (n == 0) "1" else "0"); try { restyleFn() } catch (_: Throwable) {} }
-            stepLine(col, { "◼ شفافية الخلفية: " + bgNow() + "%" }, { bgSet(bgNow() - 10) }, { bgSet(bgNow() + 10) })
             return col
         }
 
@@ -1726,52 +1713,58 @@ open class PlayerActivity : Activity(), Host {
             say(if (on) "🎵 الأغاني هتتخطى تلقائيًا في الفيديوهات اللي ترجمتها معلّمة الأغاني" else "🎵 تخطّي الأغاني اتقفل")
             wordDlg?.dismiss()
         }
-        add("🎓 أدوات التعلّم والكلمات") { learnSheet() }
-        add("🎧 اختبار السماع") { listeningSheet() }
-        add("✍ تمرين الإملاء") { dictationSheet() }
-        add("🧩 لغز ترتيب الجملة") { wordOrderSheet() }
-        add("🈯 اختبار الترجمة") { transQuizSheet() }
-        add("🆕 كلمات جديدة في الفيديو") { wordGapSheet() }
-        add("🏃 ماراثون المراجعة") { marathonSheet() }
-        add("📌 احفظ الجملة دي") { saveCurrentLine() }
-        add("📑 الجمل المحفوظة") { savedLinesSheet() }
-        val dueN = try { SrsDeck.dueCount(this) } catch (_: Throwable) { 0 }
-        add("🔁 مراجعة اليوم" + (if (dueN > 0) " (" + dueN + ")" else "")) { dueCardsSheet() }
-        add("✍ كوّن جملة من كلماتك") { wordSentenceSheet() }
         if (u != null) add("🔖 علامة هنا (" + PlayerLogic.clock(cur) + ")") { vidMarkAdd() }
         if (u != null && VidMarks.count(this, u.toString()) > 0) add("🔖 علامات الفيديو (" + VidMarks.count(this, u.toString()) + ")") { vidMarksSheet() }
-        add("⭐ قيّم الفيديو الحالي") { rateSheet() }
-        add("📊 إحصائيات المشاهدة") { vidStatsSheet() }
-        add("📤 شارك الجملة ككارت صورة") { shareQuoteCard() }
         add("🎧 حفظ صوت الجملة كملف") { saveLineAudio() }
         add("⏩ اذهب لأول جملة (تخطّي المقدمة)") { seekFirstLine() }
         add("🎵 كلمات الأغاني") { lyricsSheet() }
-        add("📋 نسخ الجملة الحالية") { copyLineText(false) }
-        add("📤 شارك الجملة كنص") { copyLineText(true) }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎬 معلومات الفيديو") { vidInfoSheet() }
-        add("📖 وضع القراءة") { readerSheet() }
-        add("🔍 ابحث في الترجمة") { readerSearchSheet() }
         add("🌙 وضع الاستماع") { audioOnlyOn() }
-        add("📋 انسخ نص الفيديو كله") { copyWholeTranscript() }
         add("🐢 اسمع الجملة ببطء") { slowReplayLine() }
         if (u != null && (u.scheme == "file" || u.scheme == "content")) add("📂 حلقات الفولدر") { episodeSheet() }
         add("📺 شوفها بعدين") { queueAdd() }
         add("📋 قايمة المشاهدة") { queueSheet() }
         if (chapters.isNotEmpty()) add("📑 فصول الفيديو (" + chapters.size + ")") { chaptersSheet() }
         add("📸 لقطة إطار") { snapFrame() }
-        add("🎞 إطار للأمام") { frameStep(1) }   // (v1793)
-        add("🎞 إطار للوراء") { frameStep(-1) }   // (v1793)
         add("😴 مؤقت النوم" + (if (tvSleepLabel().isNotEmpty()) " (" + tvSleepLabel().removePrefix("😴 ") + ")" else "")) { tvSleepDialog() }
         add("⏭ التالي تلقائي: " + (if (Cfg.str("autoplay_next", "1") == "1") "شغّال" else "مقفول")) {
             val on = Cfg.str("autoplay_next", "1") != "1"; Cfg.put("autoplay_next", if (on) "1" else "0"); Notice.show(this, "⏭ التالي تلقائي: " + (if (on) "شغّال" else "مقفول"), 1300L)
         }
         if (intent.getStringExtra("ytid") != null) add("📃 الفيديوهات الجاية") { openNextSheet() }
         // (v676) أدوات الترجمة (باتشات · إعدادات · خلفية · لوج · ذكّرني) اتنقلت لصفحة «🔤 الترجمة» على الشريط
-        if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎙 فصل صوت الكلام") { voiceMenu() }
-        if (u != null && (u.scheme == "file" || u.scheme == "content")) add("🎤 كاريوكي (موسيقى بلا صوت)") { karaokeMenu() }
-        add("☰ القائمة الكاملة") { tvMenuFn?.invoke(anchor) }
         add("⋯ مركز التحميل والليستة") { tvToolsFn?.invoke(anchor) }
-        GAlert(this).setTitle("المزيد").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) acts[w]() }.show()
+        tvGrid("المزيد", labels, acts)
+    }
+    /** (v2303) «المزيد» على التلفزيون: شبكة ٣ أعمدة بالريموت */
+    private fun tvGrid(title: String, labels: List<String>, acts: List<() -> Unit>) {
+        val d = android.app.Dialog(this)
+        Glass.unify(d)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        var first: View? = null
+        var row: LinearLayout? = null
+        for ((i, l) in labels.withIndex()) {
+            if (i % 3 == 0) row = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }.also { col.addView(it) }
+            val b = TextView(this).apply {
+                text = l; textSize = 15f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); maxLines = 3
+                background = ui.box(0x33FFFFFF, 0x22FFFFFF, 12); isFocusable = true; isClickable = true
+                setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+                setOnClickListener { d.dismiss(); acts[i]() }
+            }
+            if (first == null) first = b
+            row?.addView(b, LinearLayout.LayoutParams(ui.dp(230), ui.dp(72)).apply { setMargins(ui.dp(5), ui.dp(5), ui.dp(5), ui.dp(5)) })
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(ui.dp(20), ui.dp(14), ui.dp(20), ui.dp(14)); background = ui.box(0xF2181B20.toInt(), 0x33FFFFFF, 20)
+            addView(ui.text(title, 20f, Color.WHITE, true))
+            addView(MaxHeightScroll(ui.ctx, (resources.displayMetrics.heightPixels * 0.72f).toInt()).apply { addView(col) }, LinearLayout.LayoutParams(-2, -2))
+        }
+        d.setContentView(box)
+        d.window?.apply { setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0)); setGravity(Gravity.CENTER); setLayout(-2, -2) }
+        try { TvFocus.attachDialog(this, d, th.primary) } catch (_: Throwable) {}
+        d.show()
+        first?.requestFocus()
     }
     private var tvDigitRun: Runnable? = null
     // (v569) تقديم/تأخير بالريموت العادي: كل دوسة بتحرّك مؤشر (target) بس وبيظهر شريط فيه الدقيقة اللي هتروحلها + مدة الفيديو،
