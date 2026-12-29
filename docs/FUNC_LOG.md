@@ -1,5 +1,38 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2326
+- `AppearanceUi.kt` — أضاف: showClassic | عدّل: accent, accentBody, afterTextChanged, beforeTextChanged, bgBody, build, choice, column, curFont, fill, grid, label, line, onTextChanged, paintTabs, pick, refresh, section, show
+- `BottomNav.kt` — أضاف: moreSheetClassic, tileInnerClassic, tileViewClassic | عدّل: moreSheet, tileView
+- `Changelog.kt` — أضاف: showClassic | عدّل: chip, paint, show
+- `ClipHistory.kt` — أضاف: showClassic | عدّل: afterTextChanged, beforeTextChanged, onTextChanged, show
+- `CrashAct.kt` — أضاف: onCreateClassic | عدّل: btn, onCreate
+- `DlQuality.kt` — أضاف: showClassic | عدّل: show
+- `Glass.kt` — أضاف: showClassic | عدّل: enter, show
+- `HtmlUi.kt` — عدّل: jbCard, jbPane, sheet
+- `JoyFx.kt` — عدّل: install, off
+- `KeyStatus.kt` — أضاف: showClassic | عدّل: show
+- `LangPicker.kt` — أضاف: showClassic | عدّل: row, show
+- `Main.kt` — تعديل بره الدوال
+- `MobileDataGuard.kt` — أضاف: removeOverlayViewClassic, showClassic | عدّل: btn, dp, removeOverlayView, show, vcol
+- `NeoPlayer.kt` — أضاف: alpha, btn, enter, grid, on, paint, panel
+- `NetStatsUi.kt` — عدّل: show
+- `NetStatsUiClassic.kt` — أضاف: add, bar, card, catCard, cleanName, closeAll, copyReport, f, flatBtn, header, iconTile, isAudio, items, kindColor, kindIcon, kindLabel, kindName, legend, localUri, lp, net, onDraw, openFile, openItem, openVideo, overview, pagesRow, playLocal, rangeName, rangeTabs, render, rowsTotal, sectionTitle, show, showList, showManage, solid, tab, title, topFiles, vu
+- `Notice.kt` — أضاف: presentClassic | عدّل: chip, dp, finish, getOutline, present
+- `Onboarding.kt` — أضاف: askSheetClassic | عدّل: askSheet, done, save
+- `PlayQueueUi.kt` — أضاف: showClassic | عدّل: bg, dp, load, playNow, push, show, tv, tvPost
+- `PlayTarget.kt` — أضاف: askWhereClassic | عدّل: askWhere
+- `Player.kt` — أضاف: glassPanelOld | عدّل: b, btn, glassPanelBg, makeTrRow, shBtn, shDialog, sleepDialog, speedPanel, tvSubDialog
+- `PlayerRail.kt` — عدّل: build, pill
+- `PlayersUi.kt` — أضاف: panelClassic, showClassic | عدّل: panel, render, show
+- `QueueUi.kt` — أضاف: chipClassic, refreshClassic | عدّل: refresh
+- `SafeFolderUi.kt` — أضاف: afterPinClassic, openClassic | عدّل: afterPin, empty, lp, open, row, section
+- `Settings.kt` — تعديل بره الدوال
+- `StatsUi.kt` — أضاف: headClassic, lineClassic, minsClassic, showClassic | عدّل: show
+- `Theme.kt` — أضاف: choice, head, isNeo | عدّل: build, cur, isNew, label, pick, set
+- `Ui.kt` — عدّل: box, chips, paint, slider
+- `UpdPage.kt` — أضاف: openClassic | عدّل: alive, buildOf, check, hbox, loadRuns, open, paint, releaseVersions, row, run, show, tap, tool, vbox
+- `VaultPin.kt` — عدّل: open
+
 ## v2321
 - `HtmlUi.kt` — عدّل: sheet
 - `ModelCenterUi.kt` — عدّل: groupCard, libCard, modelCard, modelTile, show, storageCard, tabsBar, tgPacksCard
