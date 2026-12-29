@@ -517,6 +517,7 @@
 | `tvMoreDialog` | Classic-only (يتصنّف في مرحلته) |
 | `tvTrPanel` | Classic-only (يتصنّف في مرحلته) |
 | `tvGrid` | Classic-only (يتصنّف في مرحلته) |
+| `tvTabRows` | Classic-only (يتصنّف في مرحلته) |
 | `tvNativeTexts` | Classic-only (يتصنّف في مرحلته) |
 | `tvOverlayFocused` | Classic-only (يتصنّف في مرحلته) |
 | `tvProgTr` | Classic-only (يتصنّف في مرحلته) |
