@@ -13,12 +13,12 @@
 - [x] صفحة التصميم Design.pick في Theme.kt (v2327 — محتاج تجربة)
 - [x] MySetups (v2327 — محتاج تجربة)
 ## م٤
-- [ ] AllRail + HistRails (السجل)
-- [ ] ClipHistory — كروت بس
-- [ ] LogArchiveUi — كروت بس
+- [x] AllRail + HistRails (السجل) (v2328)
+- [x] ClipHistory (v2328)
+- [x] LogArchiveUi (v2328)
 - [ ] TrLibUi — كروت بس
 - [ ] TransferUi + FtUi (النقل)
-- [ ] SafeFolderUi — جزء منه بس
+- [x] SafeFolderUi (v2328)
 - [ ] ControllerPad + IrCatalogUi + IrProfilesUi + IrTv + IrWizardUi (الريموت وIR)
 - [ ] Settings بكل أقسامها
 - ModelCenterUi: يفضل قديم (قرار علي).

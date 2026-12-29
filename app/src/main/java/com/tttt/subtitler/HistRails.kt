@@ -34,6 +34,7 @@ object HistRails {
         fun gone() = act.isFinishing || act.isDestroyed
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(th.bg) }
         val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(24)) }
+        val neo = Design.isNeo() && !TvFocus.onCtx(act)
         val cw = ui.dp(150)
         val chh = cw * 9 / 16
 
@@ -114,6 +115,10 @@ object HistRails {
         fun rail(label: String, total: Int, empty: String, make: (Int) -> View): View {
             val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, ui.dp(8), 0, ui.dp(8)) }
             box.addView(ui.text(label + (if (total > 0) "  ($total)" else ""), 15f, th.text, true), LinearLayout.LayoutParams(-1, -2))
+            if (neo) {   // كل رف في كارت لوحده
+                box.background = JbUi.surface(th, ui.dp(18).toFloat(), act.resources.displayMetrics.density)
+                box.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+            }
             if (total <= 0) { box.addView(ui.text(empty, 12f, th.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }); return box }
             val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val sc = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; addView(row, FrameLayout.LayoutParams(-2, -2)) }
@@ -172,10 +177,10 @@ object HistRails {
             val yt = all.filter { it.uri.isEmpty() && Recents.ytIdOf(it) != null }
             val web = all.filter { it.uri.isEmpty() && Recents.ytIdOf(it) == null && it.url.isNotEmpty() }
             val allC = all.take(CAP); val mediaC = media.take(CAP); val ytC = yt.take(CAP); val webC = web.take(CAP)   // (v1528)
-            body.addView(rail("🕘 الكل", allC.size, "لسه مفيش حاجة اتشافت") { i -> recentCard(allC[i]) }, LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("📂 ميديا", mediaC.size, "مفيش ميديا اتشغّلت") { i -> recentCard(mediaC[i]) }, LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("▶ يوتيوب", ytC.size, "مفيش يوتيوب اتشاف") { i -> recentCard(ytC[i]) }, LinearLayout.LayoutParams(-1, -2))
-            body.addView(rail("🌐 المتصفح", webC.size, "مفيش فيديوهات من المتصفح") { i -> recentCard(webC[i]) }, LinearLayout.LayoutParams(-1, -2))
+            body.addView(rail("🕘 الكل", allC.size, "لسه مفيش حاجة اتشافت") { i -> recentCard(allC[i]) }, LinearLayout.LayoutParams(-1, -2).apply { if (neo) topMargin = ui.dp(8) })
+            body.addView(rail("📂 ميديا", mediaC.size, "مفيش ميديا اتشغّلت") { i -> recentCard(mediaC[i]) }, LinearLayout.LayoutParams(-1, -2).apply { if (neo) topMargin = ui.dp(8) })
+            body.addView(rail("▶ يوتيوب", ytC.size, "مفيش يوتيوب اتشاف") { i -> recentCard(ytC[i]) }, LinearLayout.LayoutParams(-1, -2).apply { if (neo) topMargin = ui.dp(8) })
+            body.addView(rail("🌐 المتصفح", webC.size, "مفيش فيديوهات من المتصفح") { i -> recentCard(webC[i]) }, LinearLayout.LayoutParams(-1, -2).apply { if (neo) topMargin = ui.dp(8) })
             body.addView(ui.text("فيديوهات المتصفح المخفي مش بتتسجّل هنا. الفيديو اللي خلصت مشاهدته بيظهر «من الأول».", 11f, th.muted).apply { setPadding(0, ui.dp(8), 0, 0) })
             val connected = try { RemoteClient.state == RemoteClient.St.CONNECTED } catch (_: Throwable) { false }
             if (connected) {
@@ -235,6 +240,10 @@ object HistRails {
                 confirm("🗑 مسح سجل المشاهدة", "هيتمسح سجل آخر المشغّلة كله (مش بيمس الملفات).") { Recents.clearAll(act); render() }
             }
         })
+        if (neo) (head.getChildAt(head.childCount - 1) as android.widget.TextView).apply {
+            minHeight = ui.dp(44); gravity = Gravity.CENTER; setPadding(ui.dp(16), 0, ui.dp(16), 0); isFocusable = true
+            background = JbUi.surface(th, ui.dp(16).toFloat(), act.resources.displayMetrics.density)
+        }
         head.addView(ui.text("✕", 18f, th.text, true).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); setOnClickListener { close() } })
         root.addView(head, LinearLayout.LayoutParams(-1, -2))
 

@@ -111,27 +111,33 @@ object ClipHistory {
             val items = if (q.isBlank()) all else all.filter { it.text.contains(q, true) }
             body.addView(ui.text("${items.size} عنصر" + (if (q.isNotBlank()) " (من ${all.size})" else ""), 12f, th.muted))
             if (items.isEmpty()) body.addView(ui.text("فاضي", 13f, th.muted).apply { setPadding(0, ui.dp(12), 0, 0) })
+            var lastDay = ""
             for (it in items.take(300)) {
+                val day = JbUi.day(it.ts)
+                if (day != lastDay) { lastDay = day; body.addView(ui.text(day, 13f, th.muted, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) }) }
                 val row = LinearLayout(act).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
-                    background = ui.jbCard()
+                    background = JbUi.surface(th, ui.dp(17).toFloat(), act.resources.displayMetrics.density)
+                    isFocusable = true
                 }
                 row.addView(ui.text(it.text, 14f, th.text, true).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END })
                 row.addView(ui.text("🕒 " + fmt.format(Date(it.ts)) + (if (it.label.isNotBlank()) "   ·   📱 من: " + it.label else ""), 11f, th.muted))
                 if (it.url.isNotBlank()) row.addView(ui.text("🔗 " + it.url, 11f, th.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
                 val x = it
-                if (it.pkg.isNotBlank() || it.url.isNotBlank()) row.addView(ui.text("↗ افتح المصدر" + (if (it.label.isNotBlank()) " (" + it.label + ")" else ""), 12f, th.primary, true).apply {
-                    setPadding(0, ui.dp(6), 0, ui.dp(2)); setOnClickListener { dlg.dismiss(); openSource(act, x) }
-                })
-                row.setOnClickListener {
+                val copy = {
                     try {
                         ClipWatch.markSeen(act, x.text); ignoreText = x.text.trim(); ignoreUntil = System.currentTimeMillis() + 4000L   // ما تظهرش دايرة اللينك ومايتسجّلش تاني
                         (act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("clip", x.text))
                         Notice.show(act, "اتنسخ ✅", 1200L)
                     } catch (_: Throwable) {}
                 }
-                row.setOnLongClickListener { remove(act, x); render(); true }
-                body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(5) })
+                row.setOnClickListener { copy() }
+                val acts = ArrayList<View>()
+                acts.add(JbUi.action(act, ui, th, "📋 انسخ", true) { copy() })
+                if (x.pkg.isNotBlank() || x.url.isNotBlank()) acts.add(JbUi.action(act, ui, th, "↗ المصدر", false) { dlg.dismiss(); openSource(act, x) })
+                acts.add(JbUi.action(act, ui, th, "🗑 شيل", false) { remove(act, x); render() })
+                row.addView(JbUi.cols(act, ui, acts), LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+                body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
             }
             if (items.size > 300) body.addView(ui.text("بيظهر أحدث 300 نتيجة — استخدم البحث للباقي", 11f, th.muted).apply { setPadding(0, ui.dp(10), 0, 0) })
             else if (items.isNotEmpty()) body.addView(ui.noHint().apply { setPadding(0, ui.dp(12), 0, 0) })

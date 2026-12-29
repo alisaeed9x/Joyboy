@@ -72,7 +72,8 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         val logRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         logRow.addView(ui.button("📄 اللوج العام") { showGeneral() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(4) })
         logRow.addView(ui.button("📋 نسخ اللوج العام") { copyGeneral() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(4) })
-        content.addView(logRow, lp(-1, -2, 4))
+        if (Design.isNeo()) logRow.getChildAt(0)?.let { first -> (first.layoutParams as LinearLayout.LayoutParams).marginEnd = ui.dp(8) }
+        content.addView(logRow, lp(-1, -2, if (Design.isNeo()) 8 else 4))
         content.addView(ui.button("🗑 مسح كل السجل") { clearAll() }, lp(-1, -2, 4))
         content.addView(ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(listCol) }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = ui.dp(6) })
         return content
@@ -104,11 +105,21 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         else "${all.size} لوج محفوظ" + (if (shown.size != all.size) " · ظاهر ${shown.size}" else "") + " — كل لوج نسخة مستقلة بترجماته"
         // (v1528) الكروت بتتبني على دفعات 10 — بناء كل اللوجات (لحد 300) مرة واحدة على خيط الواجهة كان بيهنّج فتح الشاشة وكل حرف بحث
         var next = 0
+        var lastDay = ""
         val step = object : Runnable { override fun run() {
             val d = dlg
             if (gen != renderGen || d == null || !d.isShowing) return
             var n = 0
-            while (next < shown.size && n < 10) { try { listCol.addView(card(shown[next]), lp(-1, -2, 8)) } catch (_: Throwable) {}; next++; n++ }
+            while (next < shown.size && n < 10) {
+                try {
+                    if (Design.isNeo()) {
+                        val day = JbUi.day(shown[next].ts)
+                        if (day != lastDay) { lastDay = day; listCol.addView(ui.text(day, 13f, th.muted, true), lp(-1, -2, 14)) }
+                    }
+                    listCol.addView(card(shown[next]), lp(-1, -2, 8))
+                } catch (_: Throwable) {}
+                next++; n++
+            }
             if (next < shown.size) main.postDelayed(this, 16L)
         } }
         main.post(step)
@@ -123,6 +134,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.jbCard()
+            if (Design.isNeo()) background = JbUi.surface(th, ui.dp(18).toFloat(), act.resources.displayMetrics.density)
         }
         val top = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.box(th.surface, th.border, 10); clipToOutline = true }
@@ -135,6 +147,12 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         else info.addView(ui.text("💬 ${m.translated} جملة مترجمة من ${m.subs}", 12f, th.primary, true), lp(-2, -2, 3))
         top.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(10) })
         c.addView(top, lp(-1, -2))
+        if (Design.isNeo()) {   // التشغيل بعرض الكارت كله، وتحته اللوج والحذف
+            c.addView(JbUi.action(act, ui, th, if (m.noTranslation) "▶ شغّل (من غير ترجمة)" else "▶ شغّل بالترجمة دي", true) { g { play(m) } }, lp(-1, -2, 10))
+            c.addView(JbUi.cols(act, ui, listOf(JbUi.action(act, ui, th, "📜 اللوج", false) { g { showLog(m) } },
+                JbUi.action(act, ui, th, "🗑 حذف", false) { g { del(m) } })), lp(-1, -2, 8))
+            return c
+        }
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         fun add(v: View, w: Float) = row.addView(v, LinearLayout.LayoutParams(0, -2, w).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
         add(ui.button(if (m.noTranslation) "▶ شغّل (من غير ترجمة)" else "▶ شغّل بالترجمة دي", true) { g { play(m) } }, 2f)

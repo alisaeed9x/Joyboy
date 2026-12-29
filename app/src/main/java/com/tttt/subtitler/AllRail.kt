@@ -82,10 +82,13 @@ object AllRail {
         }
         // (v1758 — بطلب علي) عنوان الرف + زرار «🗑 مسح السجل»
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
+        val neo = Design.isNeo() && !TvFocus.onCtx(act)
+        if (neo) { box.background = JbUi.surface(th, ui.dp(18).toFloat(), act.resources.displayMetrics.density); box.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10)) }
         head.addView(ui.text("🕘 آخر المشغّلة", 15f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         val clr = ui.text("🗑 مسح السجل", 12f, th.muted, true).apply {
             setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)); foreground = YtSkin.ripple(true)
             background = GradientDrawable().apply { cornerRadius = ui.dp(14).toFloat(); setColor(th.surface) }
+            if (neo) { minHeight = ui.dp(40); gravity = Gravity.CENTER; isFocusable = true; background = JbUi.surface(th, ui.dp(16).toFloat(), act.resources.displayMetrics.density) }
             setOnClickListener {
                 GAlert(act).setTitle("🗑 مسح السجل").setMessage("هيتمسح سجل «آخر المشغّلة» كله. الفيديوهات نفسها مش هتتمسح، وتقدّم المشاهدة المحفوظ ليها هيتصفّر.")
                     .setPositiveButton("مسح") { _, _ -> try { Recents.clearAll(act) } catch (_: Throwable) {}; onChanged() }.setNegativeButton("إلغاء", null).show()

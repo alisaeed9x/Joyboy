@@ -69,18 +69,18 @@ object SafeFolderUi {
             var picker = false
 
             fun lp() = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) }
-            fun section(t: String) { body.addView(ui.text(t, 13.5f, th.primary, true).apply { setPadding(0, ui.dp(12), 0, ui.dp(2)) }, lp()) }
+            fun section(t: String) { body.addView(ui.text(t, 13f, th.muted, true).apply { setPadding(0, ui.dp(14), 0, 0) }, lp()) }
             fun empty(t: String) { body.addView(ui.text(t, 12f, th.muted, false), lp()) }
             fun row(title: String, meta: String, btns: List<Pair<String, () -> Unit>>) {
                 val c = LinearLayout(act).apply {
                     orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-                    setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.jbCard()
+                    setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = JbUi.surface(th, ui.dp(17).toFloat(), act.resources.displayMetrics.density)
                 }
                 c.addView(ui.text(title.ifBlank { "—" }, 13f, th.text, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
                 if (meta.isNotEmpty()) c.addView(ui.text(meta, 11f, th.muted, false))
-                val br = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-                for ((t, f) in btns) br.addView(ui.button(t, false) { f() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(2), ui.dp(6), ui.dp(2), 0) })
-                c.addView(br, LinearLayout.LayoutParams(-1, -2))
+                // الأساسي بعرض الكارت، والباقي تحته بالتساوي
+                btns.firstOrNull()?.let { (t, f) -> c.addView(JbUi.action(act, ui, th, t, true) { f() }, lp()) }
+                if (btns.size > 1) c.addView(JbUi.cols(act, ui, btns.drop(1).map { (t, f) -> JbUi.action(act, ui, th, t, false) { f() } }), lp())
                 body.addView(c, lp())
             }
 
