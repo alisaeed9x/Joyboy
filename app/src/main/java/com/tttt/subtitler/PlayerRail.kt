@@ -39,7 +39,7 @@ object PlayerRail {
             gravity = Gravity.CENTER; includeFontPadding = false
             maxLines = 1
             setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
-            background = ui.box(0xCC242832.toInt(), 0x33FFFFFF, 20)
+            background = NeoPlayer.btn(ui.ctx, 0xCC242832.toInt(), ui.box(0xCC242832.toInt(), 0x33FFFFFF, 20))
             alpha = 0.96f; minWidth = ui.dp(118); layoutDirection = com.tttt.subtitler.I18n.pageDir
             // (v1853 — A14) على التلفزيون/الريموت: الكبسولة لازم تبقى قابلة للتركيز بالـD-pad وإلا تبان ومش تتضغط
             isFocusable = true

@@ -485,3 +485,4 @@ com/tttt/subtitler/JbUi.kt
 com/tttt/subtitler/UpdRing.kt
 com/tttt/subtitler/JoyFx.kt
 com/tttt/subtitler/NetStatsUiClassic.kt
+com/tttt/subtitler/NeoPlayer.kt

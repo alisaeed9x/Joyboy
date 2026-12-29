@@ -1001,7 +1001,7 @@ open class PlayerActivity : Activity(), Host {
         val tabViews = ArrayList<TextView>()
         fun btn(t: String, sp: Float = 18f, on: Boolean = true, f: (TextView) -> Unit): TextView = TextView(this).apply {
             text = t; textSize = sp; gravity = Gravity.CENTER; setTextColor(Color.WHITE); typeface = android.graphics.Typeface.DEFAULT_BOLD
-            background = ui.box(0x33FFFFFF, 0x22FFFFFF, 12); isFocusable = true; isClickable = true; alpha = if (on) 1f else 0.45f
+            background = NeoPlayer.btn(this@PlayerActivity, 0x33FFFFFF, ui.box(0x33FFFFFF, 0x22FFFFFF, 12)); isFocusable = true; isClickable = true; alpha = if (on) 1f else 0.45f
             setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8))
             setOnClickListener { f(this) }
         }
@@ -3368,7 +3368,7 @@ open class PlayerActivity : Activity(), Host {
         fun b(t: String, fill: Int, f: () -> Unit) = IconTextView(this).apply {
             text = t; textSize = if (compact) 12f else 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD
             setPadding(ui.dp(if (compact) 10 else 8), 0, ui.dp(if (compact) 10 else 8), 0)
-            background = ui.box(fill, 0x33FFFFFF, if (compact) 8 else 10); setOnClickListener { f() }
+            background = NeoPlayer.btn(this@PlayerActivity, fill, ui.box(fill, 0x33FFFFFF, if (compact) 8 else 10)); setOnClickListener { f() }
         }
         val hh = ui.dp(if (compact) 40 else 44); val m = ui.dp(if (compact) 3 else 4)
         fun lp(w: Int) = LinearLayout.LayoutParams(w, hh).apply { setMargins(m, m, m, m) }
@@ -3717,6 +3717,7 @@ open class PlayerActivity : Activity(), Host {
         background = if (TvFocus.onCtx(this@PlayerActivity)) ui.box(fill, 0x33FFFFFF, 12)
             else if (fill == SH_GRAY) GlassPanel.cell(ui.dp(10).toFloat(), resources.displayMetrics.density, true)
             else ui.box(fill, 0, 10)
+        background = NeoPlayer.btn(this@PlayerActivity, fill, background)
         tvRing(this)
     }
     private fun shDuo(a: View, b: View): View = LinearLayout(this).apply {
@@ -3803,6 +3804,7 @@ open class PlayerActivity : Activity(), Host {
         }
         try { TvFocus.attachDialog(this, dlg, Glass.theme().primary) } catch (_: Throwable) { }   // (v749) تلفزيون: حلقة تركيز + أول زرار ياخد التركيز
         try { if (!isFinishing && !isDestroyed) dlg.show() } catch (e: Throwable) { LogStore.err("Player:shDialog", e) }
+        NeoPlayer.enter(col)
         return dlg
     }
     /** عنوان + رسالة + أزرار كبيرة تحت بعض (الزرار بيقفل النافذة وبعدين بينفّذ) */
@@ -4126,7 +4128,8 @@ open class PlayerActivity : Activity(), Host {
     }
 
     /** (v445) خلفية القوايم المنسدلة: زجاج غامق بتدرّج + حد فاتح ورفيع بدل المستطيل المسطّح */
-    private fun glassPanelBg(): android.graphics.drawable.Drawable {
+    private fun glassPanelBg(): android.graphics.drawable.Drawable = NeoPlayer.panel(this, glassPanelOld())
+    private fun glassPanelOld(): android.graphics.drawable.Drawable {
         if (TvFocus.onCtx(this)) return tvPanelBg()
         val r = ui.dp(14).toFloat()
         return GlassPanel.surface(FloatArray(8) { r }, true)   // (v2252) لوح iOS غامق فوق الفيديو
