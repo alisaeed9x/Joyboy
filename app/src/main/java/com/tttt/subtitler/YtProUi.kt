@@ -2585,7 +2585,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 top.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
                 fun chip() = ui.text("", 13f, YtSkin.accent, true).apply {
                     setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7))
-                    background = GradientDrawable().apply { cornerRadius = ui.dp(18).toFloat(); setStroke(ui.dp(1), YtSkin.accent) }
+                    background = JbUi.yt(ui, 18, false, GradientDrawable().apply { cornerRadius = ui.dp(18).toFloat(); setStroke(ui.dp(1), YtSkin.accent) })
                     foreground = YtSkin.ripple(true)
                 }
                 val chip1 = chip(); val chip2 = chip()
@@ -2593,7 +2593,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 chips.addView(chip1, LinearLayout.LayoutParams(-2, -2)); chips.addView(chip2, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
                 val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)) }
                 box.addView(top, LinearLayout.LayoutParams(-1, -2)); box.addView(chips, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(10) })
-                hd = YHdrHold(av, avImg, name, sub, chip1, chip2); box.tag = hd; v = box
+                hd = YHdrHold(av, avImg, name, sub, chip1, chip2); JbUi.frameRow(ui, box); box.tag = hd; v = box
             } else { v = cv; hd = cv.tag as YHdrHold }
             val it = items[p]
             val logged = YtAccount.loggedIn()
