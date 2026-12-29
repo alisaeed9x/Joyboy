@@ -50,6 +50,9 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
 import com.jhaiian.clint.ui.Icon
+import com.jhaiian.clint.ui.joyLeave
+import com.jhaiian.clint.ui.joyPage
+import com.jhaiian.clint.ui.rememberJoyPage
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -325,6 +328,9 @@ internal fun DownloadsQueueContent(
         )
     }
 
+    val page = rememberJoyPage()
+    val order = (working + queued + paused + failed).mapIndexed { i, d -> d.id to i + 1 }.toMap()
+
     AdaptiveWidthContainer(maxContentWidth) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 340.dp),
@@ -334,7 +340,9 @@ internal fun DownloadsQueueContent(
         ) {
             if (showPulse) {
                 item(key = "pulse", span = { GridItemSpan(maxLineSpan) }) {
-                    PulseCard(allItems = allItems, tick = tick, history = totalHistory, onPauseAll = onPauseAll, onResumeAll = onResumeAll)
+                    Box(Modifier.joyPage(page, 0)) {
+                        PulseCard(allItems = allItems, tick = tick, history = totalHistory, onPauseAll = onPauseAll, onResumeAll = onResumeAll)
+                    }
                 }
             }
             if (items.isEmpty()) {
@@ -348,13 +356,14 @@ internal fun DownloadsQueueContent(
             }
             if (working.isNotEmpty()) {
                 item(key = "h_working", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_downloading), working.size) }
-                items(working, key = { it.id }) { cardAction(it) }
+                items(working, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[it.id] ?: 0).joyLeave(it.id)) { cardAction(it) } }
             }
             if (queued.isNotEmpty()) {
                 item(key = "h_queued", span = { GridItemSpan(maxLineSpan) }) {
                     GroupHeader(stringResource(R.string.downloads_group_up_next), queued.size, stringResource(R.string.downloads_up_next_hint))
                 }
                 items(queued, key = { it.id }) { item ->
+                    Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[item.id] ?: 0).joyLeave(item.id)) {
                     UpNextRow(
                         item = item,
                         position = queued.indexOf(item) + 1,
@@ -370,15 +379,16 @@ internal fun DownloadsQueueContent(
                         onRemove = { onRemove(item) },
                         onMore = { onShowSheet(item) }
                     )
+                    }
                 }
             }
             if (paused.isNotEmpty()) {
                 item(key = "h_paused", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_paused), paused.size) }
-                items(paused, key = { it.id }) { cardAction(it) }
+                items(paused, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[it.id] ?: 0).joyLeave(it.id)) { cardAction(it) } }
             }
             if (failed.isNotEmpty()) {
                 item(key = "h_failed", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_failed), failed.size) }
-                items(failed, key = { it.id }) { cardAction(it) }
+                items(failed, key = { it.id }) { Box(Modifier.animateItem(fadeInSpec = null).joyPage(page, order[it.id] ?: 0).joyLeave(it.id)) { cardAction(it) } }
             }
         }
     }
@@ -835,7 +845,13 @@ private fun DownloadProgressBar(progress: DownloadRowProgress, color: Color) {
     val track = LocalClintColors.current.primary.copy(alpha = 0.14f)
     val modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
     when (progress) {
-        is DownloadRowProgress.Determinate -> LinearProgressIndicator(progress = { progress.fraction.coerceIn(0f, 1f) }, modifier = modifier, color = color, trackColor = track)
+        is DownloadRowProgress.Determinate -> {
+            val shown = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+            androidx.compose.runtime.LaunchedEffect(progress.fraction) {
+                shown.animateTo(progress.fraction.coerceIn(0f, 1f), androidx.compose.animation.core.tween(700))
+            }
+            LinearProgressIndicator(progress = { shown.value }, modifier = modifier, color = color, trackColor = track)
+        }
         is DownloadRowProgress.Indeterminate -> LinearProgressIndicator(modifier = modifier, color = color, trackColor = track)
         is DownloadRowProgress.None -> Unit
     }

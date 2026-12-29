@@ -1,6 +1,9 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2318** — Joyboy v2318 — تصميم جديد للسجل والإحصائيات وباقي حركات التحميل (فوق v2317)
+  - ملفات: Changelog.kt, StatsUi.kt, DownloadsLibrary.kt, DownloadsQueue.kt, DownloadsScreen.kt, JoyLazy.kt
+- **v2317** — Joyboy v2317 — سبع حركات لصفحة التحميل (فوق v2316)
 - **v2316** — Joyboy v2316 — إصلاح بيلد الحركات (فوق v2315)
   - ملفات: ClipHistory.kt, ControllerPad.kt, DubUi.kt, EndOverlay.kt, FileManager.kt, GhCi.kt, Glass.kt, IrCatalogUi.kt, IrProfilesUi.kt, IrTv.kt, IrWizardUi.kt, JoyFx.kt, LibraryUi.kt, MobileDataGuard.kt, PlayQueueUi.kt, Player.kt, PlayerPad.kt, SafeFolderUi.kt, TrSheetUi.kt, TvLookPad.kt, TvSkinHub.kt, UpdPage.kt, UpdRing.kt, VaultPin.kt, YtCodeLogin.kt, ComposeWarm.kt, WebsiteBlockerScreen.kt, AdditionalWebsitesScreen.kt, WebsiteBlockedOverlay.kt, BookmarksFolderDialogs.kt, BookmarksScreen.kt, AddressBarComposables.kt, MainScreen.kt, SearchOverlay.kt, CookiesControlDialog.kt, CreateShortcutDialog.kt, HttpAuthDialog.kt, FindBar.kt, ClintHome.kt, HomeSections.kt, HomeTileDialogs.kt, HomeTileGrid.kt, HomeWidgets.kt, MenuComposables.kt, ActionSheetComponents.kt, ContentPreviewSheet.kt, ImageLongPressSheet.kt, LinkLongPressSheet.kt, LongPressSheetComponents.kt, PreviewLinkLongPressSheet.kt, SiteInfoSheet.kt, VideoPlayerOverlay.kt, CrashReportScreen.kt, CustomTabActivity.kt, CustomThemeEditorScreen.kt, CustomThemePreview.kt, CustomThemesScreen.kt, DownloadChangeSettingsDialog.kt, DownloadItemSheet.kt, DownloadLogViewer.kt, DownloadManualDialog.kt, DownloadManualDialogCompact.kt, DownloadRequestDialog.kt, DownloadRequestDialogCompact.kt, DownloadSavedLocations.kt, DownloadVisuals.kt, DownloadsLibrary.kt, DownloadsQueue.kt, DownloadsScreen.kt, MegaDownloadDialog.kt, MegaDownloadFab.kt, GrabberComponents.kt, GrabberItemSheet.kt, GrabberLibrary.kt, GrabberPreview.kt, GrabberScreen.kt, HistoryScreen.kt, LuckyPromptActivity.kt, AudioPreviewDialog.kt, MediaActionSheet.kt, MediaCaptureDialog.kt, MediaCapturePanels.kt, MediaCaptureRow.kt, MediaVideoCards.kt, AppLockActivity.kt, DeleteBrowsingDataScreen.kt, ProfilePickerDialog.kt, ProfilesScreen.kt, ManualFilterScreen.kt, QuiverGuardBlockedOverlay.kt, QuiverGuardScreen.kt, SettingsActivity.kt, BackupRestoreScreen.kt, CustomEngineDialogs.kt, HomepageLayoutDialogs.kt, HomepageSettingsScreen.kt, SettingsListComponents.kt, DownloadAppearanceScreen.kt, DownloadSettingsDialogs.kt, DownloadSettingsScreen.kt, MainSettingsScreen.kt, MenuCustomizationScreen.kt, SettingsSearch.kt, ShortcutIconEditorDialog.kt, ShortcutManagerScreen.kt, ShortcutSettingsScreen.kt, SiteListScreen.kt, SupportClintScreen.kt, ToolbarCustomizationScreen.kt, TranslationsSettingsScreen.kt, SetupMarkHeroes.kt, SetupPages.kt, SetupPermissionHeroes.kt, SetupPreviewHeroes.kt, SetupScreen.kt, SetupSwatches.kt, RecentlyClosedSheet.kt, TabGroupComponents.kt, TabMenuComponents.kt, TabMenuTopBar.kt, TabStrip.kt, TranslateBar.kt, ClintChoiceComponents.kt, ClintColorSwatchGrid.kt, ClintCustomPickers.kt, ClintDialog.kt, ClintPickers.kt, ClintSwitch.kt, JoyIcon.kt, JoyLazy.kt, ClintSearchField.kt, ListMenus.kt, JsCodeEditor.kt, UserScriptEditorScreen.kt, UserScriptsScreen.kt
 - **v2315** — Joyboy v2315 — مركز التحديث أوضح (فوق v2314)
@@ -13,10 +16,6 @@
   - ملفات: MusicUi.kt
 - **v2309** — Joyboy v2309 — الموسيقى على التلفزيون (فوق v2308)
   - ملفات: MusicUi.kt, PlayTarget.kt, TvMiniCard.kt
-- **v2308** — Joyboy v2308 — كروت تحت شريط التلفزيون (فوق v2307)
-  - ملفات: Player.kt, TvPlayerBar.kt
-- **v2307** — Joyboy v2307 — مركز التحديث (فوق v2306)
-  - ملفات: UpdPage.kt, UpdRing.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

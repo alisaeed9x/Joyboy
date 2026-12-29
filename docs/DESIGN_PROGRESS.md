@@ -11,7 +11,7 @@
 - [ ] `AppearanceUi.kt` (1)
 - [ ] `AudioBridge.kt` (2): 🔊 مصدر الصوت، ⏱ زمن التأخير
 - [ ] `BottomNav.kt` (3): 📺 التلفزيون، 🎞 جودة يوتيوب العامة
-- [ ] `Changelog.kt` (1): 📜 سجل التغييرات
+- [x] `Changelog.kt` (1): 📜 سجل التغييرات  — ✔ v2318
 - [ ] `ClipHistory.kt` (3): 🗑 مسح السجل
 - [ ] `ControllerPad.kt` (7): 📡 ريموت IR احتياطي
 - [x] `CrashAct.kt` (1) — v2301
@@ -76,7 +76,7 @@
 - [ ] `QueueUi.kt` (1)
 - [ ] `SafeFolderUi.kt` (4)
 - [ ] `Settings.kt` (4): ↩ رجّع الافتراضي
-- [ ] `StatsUi.kt` (1)
+- [x] `StatsUi.kt` (1) — v2318
 - [ ] `SysAsr.kt` (1): تجربة التفريغ بخدمة النظام
 - [ ] `Theme.kt` (1): 🎨 تصميم التطبيق
 - [ ] `TrLaneUi.kt` (4)
