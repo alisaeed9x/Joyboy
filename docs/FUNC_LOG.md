@@ -1,5 +1,12 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2320
+- `AppearanceUi.kt` — عدّل: choice, fill, section, show
+- `ClipHistory.kt` — عدّل: show
+- `HtmlUi.kt` — أضاف: jbPane
+- `PromptsUi.kt` — عدّل: row, show
+- `SafeFolderUi.kt` — عدّل: afterPin, open
+
 ## v2319
 - `JbUi.kt` — أضاف: row, title
 - `KeyStatus.kt` — أضاف: lp | عدّل: show

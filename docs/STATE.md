@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2320** — Joyboy v2320 — البرومبتات وشكل المشغّل والكليبورد والفولدر الآمن (فوق v2319)
+  - ملفات: AppearanceUi.kt, ClipHistory.kt, HtmlUi.kt, PromptsUi.kt, SafeFolderUi.kt
 - **v2319** — Joyboy v2319 — تصميم جديد لحالة المفاتيح والمشغّلات (فوق v2318)
   - ملفات: JbUi.kt, KeyStatus.kt, PlayersUi.kt
 - **v2318** — Joyboy v2318 — تصميم جديد للسجل والإحصائيات وباقي حركات التحميل (فوق v2317)
@@ -14,8 +16,6 @@
 - **v2312** — Joyboy v2312 — باقي الحركات (فوق v2311)
 - **v2311** — Joyboy v2311 — حركات في الصفحات والنوافذ والأيقونات (فوق v2310)
   - ملفات: Glass.kt, JbSheet.kt, JoyApp.kt, JoyFx.kt, Motion.kt
-- **v2310** — Joyboy v2310 — شريط الأغنية على التلفزيون (فوق v2309)
-  - ملفات: MusicUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

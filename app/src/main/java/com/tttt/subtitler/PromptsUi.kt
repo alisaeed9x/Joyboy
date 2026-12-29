@@ -55,7 +55,7 @@ object PromptsUi {
             val r = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
-                background = ui.box(th.surface, if (mod) th.primary else th.border, 12)
+                background = ui.jbPane(mod)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) }
             }
             Glass.pressable(r)

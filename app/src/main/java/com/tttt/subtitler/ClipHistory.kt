@@ -138,7 +138,7 @@ object ClipHistory {
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(ui.dp(14), ui.dp(14), ui.dp(8), ui.dp(6)) }
         head.addView(ui.text("📋 سجل الكليبورد", 19f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(ui.text("🗑 مسح الكل", 12f, th.muted, true).apply {
-            setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
+            setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10)); background = ui.jbPane(false)
             setOnClickListener { GAlert(act).setTitle("🗑 مسح السجل").setMessage("هيتمسح سجل الكليبورد كله.").setPositiveButton("مسح") { _, _ -> clear(act); render() }.setNegativeButton("إلغاء", null).show() }
         })
         head.addView(ui.text("✕", 18f, th.text, true).apply { setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); setOnClickListener { dlg.dismiss() } })
@@ -146,7 +146,7 @@ object ClipHistory {
         val search = EditText(act).apply {
             hint = "🔍 بحث في السجل"; setTextColor(th.text); setHintTextColor(th.muted); textSize = 14f; isSingleLine = true
             setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8))
-            background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(16).toFloat() }
+            background = ui.jbPane(false)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
