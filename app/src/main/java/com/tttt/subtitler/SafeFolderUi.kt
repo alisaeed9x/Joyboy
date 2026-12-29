@@ -29,14 +29,15 @@ object SafeFolderUi {
                 setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16))
                 background = JbUi.sheetBg(th, act.resources.displayMetrics.density)
             }
-            box.addView(ui.text("🔒 اختار", 16f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(10) })
+            box.addView(JbUi.handle(act, th, box, true) { d.dismiss() }, LinearLayout.LayoutParams(-1, ui.dp(24)))
+            box.addView(ui.text("🔒 اختار", 20f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(10) })
             box.addView(ui.button("📂 الفولدر الآمن (${try { SafeFolder.list(act).size } catch (_: Throwable) { 0 }})", true) { d.dismiss(); open(act) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) })
             box.addView(ui.button("↩ استرجاع آخر جلسة قبل الأحمر", false) { d.dismiss(); restore() }, LinearLayout.LayoutParams(-1, -2))
             Glass.restyle(box); d.setContentView(box)
             d.window?.apply {
                 setBackgroundDrawable(ColorDrawable(0))
-                setLayout(minOf(act.resources.displayMetrics.widthPixels - ui.dp(32), ui.dp(340)), -2)
-                setGravity(Gravity.CENTER)
+                setLayout(-1, -2)
+                setGravity(Gravity.BOTTOM)
                 try { setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE) } catch (_: Throwable) {}
             }
             d.show()
@@ -58,6 +59,7 @@ object SafeFolderUi {
             val x = ui.text("✕", 18f, th.muted, true).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(4), ui.dp(4)); isClickable = true }
             Glass.pressable(x); x.setOnClickListener { d.dismiss() }
             head.addView(x, LinearLayout.LayoutParams(-2, -2))
+            box.addView(JbUi.handle(act, th, box, true) { d.dismiss() }, LinearLayout.LayoutParams(-1, ui.dp(24)))
             box.addView(head, LinearLayout.LayoutParams(-1, -2))
             val body = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             val sv = ScrollView(act).apply { addView(body) }
@@ -126,8 +128,8 @@ object SafeFolderUi {
             Glass.restyle(box); d.setContentView(box)
             d.window?.apply {
                 setBackgroundDrawable(ColorDrawable(0))
-                setLayout(minOf(act.resources.displayMetrics.widthPixels - ui.dp(24), ui.dp(380)), (act.resources.displayMetrics.heightPixels * 0.82f).toInt())
-                setGravity(Gravity.CENTER)
+                setLayout(-1, (act.resources.displayMetrics.heightPixels * 0.86f).toInt())
+                setGravity(Gravity.BOTTOM)
                 try { setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE) } catch (_: Throwable) {}
             }
             render()

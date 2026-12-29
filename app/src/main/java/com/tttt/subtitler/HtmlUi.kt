@@ -484,6 +484,12 @@ fun Ui.jbCard(): android.graphics.drawable.Drawable {
     return if (TvFocus.onCtx(ctx)) box(th.card, th.border, 12) else JbUi.surface(th, 17 * d, d)
 }
 
+/** (v2320) كارت بيتختار: التصميم الجديد على الموبايل، والتلفزيون زي ما هو */
+fun Ui.jbPane(on: Boolean): android.graphics.drawable.Drawable {
+    val d = ctx.resources.displayMetrics.density
+    return if (TvFocus.onCtx(ctx)) box(th.surface, if (on) th.primary else th.border, 12) else JbUi.surface(th, 16 * d, d, on)
+}
+
 /** (v2302) زرار ui.button الأصلي: خلفيته ساعة ما اتعمل */
 class JbStock(val bg: android.graphics.drawable.Drawable?, val primary: Boolean)
 
