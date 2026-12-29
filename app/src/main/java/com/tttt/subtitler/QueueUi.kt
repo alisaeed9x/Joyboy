@@ -17,8 +17,13 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
     /** (v1198) محتوى الطابور بيتضمّن جوه صفحة المهام */
     val content: LinearLayout get() = col
 
+    /** (v2303) الموبايل بشكل التصميم الجديد؛ التلفزيون زي ما هو */
+    private fun skin(fill: Int, r: Int): android.graphics.drawable.Drawable {
+        val d = act.resources.displayMetrics.density
+        return if (DeviceUi.isTv(act)) ui.box(fill, th.border, r) else JbUi.surface(th, 17 * d, d)
+    }
     private fun chip(t: String, f: () -> Unit) = IconTextView(act).apply {
-        text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; minHeight = ui.dp(44); setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 8)
+        text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; minHeight = ui.dp(44); setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = skin(th.surface, 8)
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) }; setOnClickListener { f() }
     }
     private fun stateText(j: BgJob): String = when {
@@ -62,7 +67,7 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
             }
             btns.addView(chip("✕ إزالة") { BgJobs.remove(j) })
             val card = LinearLayout(act).apply {
-                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 12)
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = skin(th.card, 12)
                 addView(title); addView(st, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
                 addView(bar, LinearLayout.LayoutParams(-1, ui.dp(4)).apply { topMargin = ui.dp(6) })
                 addView(btnsScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })

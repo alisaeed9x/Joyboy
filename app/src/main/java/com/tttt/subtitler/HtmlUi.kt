@@ -478,6 +478,12 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
     return d
 }
 
+/** (v2306) خلفية كارت بالتصميم الجديد (التلفزيون زي ما هو) */
+fun Ui.jbCard(): android.graphics.drawable.Drawable {
+    val d = ctx.resources.displayMetrics.density
+    return if (TvFocus.onCtx(ctx)) box(th.card, th.border, 12) else JbUi.surface(th, 17 * d, d)
+}
+
 /** (v2302) زرار ui.button الأصلي: خلفيته ساعة ما اتعمل */
 class JbStock(val bg: android.graphics.drawable.Drawable?, val primary: Boolean)
 
@@ -489,6 +495,12 @@ private fun Ui.jbButtons(v: View) {
             else JbUi.surface(th, 17 * d, d)
         if (t.primary) v.setTextColor(JbUi.onFill(th.primary))
         v.minHeight = dp(50); v.minimumHeight = dp(50)
+    }
+    val bg = v.background
+    if (v !is IconButton && bg != null && cardBoxes.containsKey(bg)) {
+        val d = ctx.resources.displayMetrics.density
+        val l = v.paddingLeft; val tp = v.paddingTop; val r = v.paddingRight; val b = v.paddingBottom
+        v.background = JbUi.surface(th, 17 * d, d); v.setPadding(l, tp, r, b)
     }
     if (v is android.view.ViewGroup) for (i in 0 until v.childCount) jbButtons(v.getChildAt(i))
 }

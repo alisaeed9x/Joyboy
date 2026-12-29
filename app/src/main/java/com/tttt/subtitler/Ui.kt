@@ -10,7 +10,11 @@ import android.widget.*
 /** مكوّنات واجهة بنفس شكل الأصل (radius 14/8، حدود، أمبر كلون أساسي) */
 class Ui(val ctx: Context, var th: Theme) {
     fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
-    fun box(fill: Int, stroke: Int, r0: Int, sw: Int = 1): GradientDrawable {
+    /** (v2305) خلفيات الكروت اللي اتعملت بـbox — Ui.sheet بيلبّسها شكل التصميم الجديد */
+    val cardBoxes = java.util.WeakHashMap<android.graphics.drawable.Drawable, Boolean>()
+    fun box(fill: Int, stroke: Int, r0: Int, sw: Int = 1): GradientDrawable =
+        boxRaw(fill, stroke, r0, sw).also { if (fill == th.card && stroke == th.border && r0 >= 10) cardBoxes[it] = true }
+    private fun boxRaw(fill: Int, stroke: Int, r0: Int, sw: Int): GradientDrawable {
         if (IosKit.on(ctx)) return IosKit.box(th, fill, stroke, r0, sw, ctx.resources.displayMetrics.density)   // (v2253)
         val rr = if (r0 in 10..16 && Design.isNew()) r0 + 6 else r0   // (v1223) الشكل الجديد: استدارة أكبر للكروت
         if (MtGlass.on()) {

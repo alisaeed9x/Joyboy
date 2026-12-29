@@ -81,7 +81,7 @@ object KeyStatus {
         for (i in ks.indices) {
             val k = ks[i]
             val tail = if (k.length > 8) "…" + k.takeLast(4) else ""
-            val row = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); background = ui.box(th.card, th.border, 12) }
+            val row = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); background = ui.jbCard() }
             row.addView(ui.text("مفتاح " + (i + 1) + " " + tail, 13.5f, th.text, true))
             row.addView(ui.text(codeLabel(kcode[i.coerceAtMost(31)]), 12f, th.muted))
             box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(4), 0, ui.dp(4)) })

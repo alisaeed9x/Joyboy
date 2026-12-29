@@ -122,7 +122,7 @@ class LogArchiveUi(private val act: Activity, private val ui: Ui, private val th
         fun g(f: () -> Unit) { if (prot) ProtBlur.gate(act, f) else f() }
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 16)
+            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.jbCard()
         }
         val top = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER_VERTICAL }
         val iv = ImageView(act).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.box(th.surface, th.border, 10); clipToOutline = true }

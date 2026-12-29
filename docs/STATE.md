@@ -1,6 +1,11 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2306** — Joyboy v2306 — كروت صفحات الموجة ٣ و٤ السهلة (فوق v2305)
+  - ملفات: CastServer.kt, ClipHistory.kt, HtmlUi.kt, KeyStatus.kt, LogArchiveUi.kt, ModelCenterUi.kt, PlayQueueUi.kt, Player.kt, PlayerLogic.kt, QueueUi.kt, SafeFolderUi.kt, Settings.kt, TrLibUi.kt, TransferUi.kt, TvHome.kt, TvPlayerBar.kt, Ui.kt
+- **v2305** — Joyboy v2305 — لوح الجودة وكروت النوافذ (فوق v2304)
+- **v2304** — Joyboy v2304 — مشغّل التلفزيون (فوق v2303)
+- **v2303** — Joyboy v2303 — دفعة تلفزيون + صفحتين الطابور (فوق v2302)
 - **v2302** — Joyboy v2302 — النوافذ المتوسطة والكبيرة بإطار التصميم الجديد (فوق v2301)
   - ملفات: DlQuality.kt, HtmlUi.kt, PlayTarget.kt, Ui.kt
 - **v2301** — Joyboy v2301 — باقي الحوارات الصغيرة بالتصميم الجديد (فوق v2300)
@@ -11,11 +16,6 @@
 - **v2298** — Joyboy v2298 — مركز التحديث بالتصميم المجمّع (فوق v2297)
   - ملفات: BottomNav.kt, GhCi.kt, JbSheet.kt, JoyApp.kt, NavSnap.kt, UpdPage.kt, UpdRing.kt
 - **v2297** — Joyboy v2297 — النافذتين من تحت والانتقالات (فوق v2296)
-- **v2296** — Joyboy v2296 — مركز التحديث الجديد والبيلدات الشغالة (فوق v2295)
-  - ملفات: GhCiUi.kt, Main.kt, Player.kt, UpdPage.kt, YtChannel.kt, YtNp.kt, YtProUi.kt, YtRss.kt, YtWatch.kt
-- **v2295** — Joyboy v2295 — قسم الشورتس (فوق v2294)
-- **v2294** — Joyboy v2294 — الدوران، شورتس القنوات، والمصغّر في يوتيوب (فوق v2293)
-- **v2293** — Joyboy v2293 — مركز التحديث بالشكل الجديد (فوق v2292)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

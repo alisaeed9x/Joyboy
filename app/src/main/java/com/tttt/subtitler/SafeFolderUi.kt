@@ -26,7 +26,7 @@ object SafeFolderUi {
             val box = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16))
-                background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(24).toFloat(); setStroke(ui.dp(1), th.border) }
+                background = JbUi.sheetBg(th, act.resources.displayMetrics.density)
             }
             box.addView(ui.text("🔒 اختار", 16f, th.text, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(10) })
             box.addView(ui.button("📂 الفولدر الآمن (${try { SafeFolder.list(act).size } catch (_: Throwable) { 0 }})", true) { d.dismiss(); open(act) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(8) })
@@ -49,7 +49,7 @@ object SafeFolderUi {
             val box = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14))
-                background = GradientDrawable().apply { setColor(th.surface); cornerRadius = ui.dp(24).toFloat(); setStroke(ui.dp(1), th.border) }
+                background = JbUi.sheetBg(th, act.resources.displayMetrics.density)
             }
             val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             head.addView(ui.text("📂 الفولدر الآمن", 16f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -68,7 +68,7 @@ object SafeFolderUi {
             fun row(title: String, meta: String, btns: List<Pair<String, () -> Unit>>) {
                 val c = LinearLayout(act).apply {
                     orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-                    setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.card, th.border, 14)
+                    setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.jbCard()
                 }
                 c.addView(ui.text(title.ifBlank { "—" }, 13f, th.text, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
                 if (meta.isNotEmpty()) c.addView(ui.text(meta, 11f, th.muted, false))

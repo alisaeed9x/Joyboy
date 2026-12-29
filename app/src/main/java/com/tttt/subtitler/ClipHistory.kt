@@ -112,7 +112,7 @@ object ClipHistory {
             for (it in items.take(300)) {
                 val row = LinearLayout(act).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
-                    background = GradientDrawable().apply { setColor(th.card); cornerRadius = ui.dp(10).toFloat() }
+                    background = ui.jbCard()
                 }
                 row.addView(ui.text(it.text, 14f, th.text, true).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END })
                 row.addView(ui.text("🕒 " + fmt.format(Date(it.ts)) + (if (it.label.isNotBlank()) "   ·   📱 من: " + it.label else ""), 11f, th.muted))
