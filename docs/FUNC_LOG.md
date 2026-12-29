@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2308
+- `Player.kt` — أضاف: tabRows, tvTabRows, yt | عدّل: dispatchKeyEvent, onBackPressed, tvInitBar | حذف: tab
+- `TvPlayerBar.kt` — أضاف: addCard, closeCards, inCards, moveDown, moveUp, note, openCards, showImg, tabRows | عدّل: hide | حذف: tab
+
 ## v2307
 - `UpdPage.kt` — أضاف: sinceText | عدّل: open, paint, row
 - `UpdRing.kt` — عدّل: onDraw

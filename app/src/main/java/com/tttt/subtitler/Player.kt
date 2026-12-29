@@ -838,7 +838,7 @@ open class PlayerActivity : Activity(), Host {
             override fun trLabel(): String = tvTrLabel()
             override fun trColor(): Int = tvTrColor()
             override fun translate(anchor: View) { if (::engine.isInitialized && engineStarted) trLaneSheet(anchor) else tvTrPanel() }
-            override fun tab(i: Int) { when (i) { 0 -> showSeeAlso(); 1 -> showSubsSheet(); 2 -> showContinueSheet(); else -> if (curYtId.length == 11) showChannelSheet() else say("القناة لفيديوهات يوتيوب بس") } }
+            override fun tabRows(i: Int): List<PlayerRail.Row>? = tvTabRows(i)
             override fun hasQuality(): Boolean = qualPopFn != null && (qOpts.size > 1 || uri == null)
             override fun quality(anchor: View) { qualPopFn?.invoke(anchor) }
             override fun subDialog() { tvSubDialog() }
@@ -1978,8 +1978,11 @@ open class PlayerActivity : Activity(), Host {
                 // (v569) من فوق لتحت: العدّادات ← شريط التقدم (يمين/شمال = سحب) ← أزرار التحكم. فوق من الأزرار = شريط التقدم
                 val f = currentFocus
                 val inB = tvInBadges(f); val onT = bar.onTrack(f)
+                // (v2308) التبويبات والكروت تحت الأزرار — كان «تحت» بيتبلع هنا ومابيوصلهمش
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN && !inB) { if (down) { bar.moveDown(); bar.poke() }; return true }
                 if (k == android.view.KeyEvent.KEYCODE_DPAD_UP) {
                     if (inB) return true
+                    if (down && bar.moveUp()) { bar.poke(); return true }
                     if (!onT) { if (down) { bar.focusTrack(); bar.poke() }; return true }
                     if (::badgeRowV.isInitialized) {
                         val l = ArrayList<View>(); badgeRowV.addFocusables(l, View.FOCUS_DOWN)
@@ -1989,7 +1992,6 @@ open class PlayerActivity : Activity(), Host {
                     return true
                 } else {
                     if (inB) { if (down) { bar.focusTrack(); bar.poke() }; return true }
-                    if (onT) { if (down) { bar.focusMain(); bar.poke() }; return true }
                     return true
                 }
             }
@@ -10375,7 +10377,7 @@ open class PlayerActivity : Activity(), Host {
         if (ytPage && fullMode && !pipNow()) { exitPageFull(); return }
         if (remote) { leaveController(); return }   // (v568) شاشة التحكم: الخروج منها ما بيوقّفش الفيديو على التلفزيون
         if (DeviceUi.isRemote(this) && miniLog != null) { closeMiniLog(); return }   // (v509) ✕ الصغيرة في لوج الجمل: Back يقفلها
-        if (tvBar?.visible == true) { tvBar?.hide(); return }   // (v477 م4) تلفزيون: Back بيقفل شريط التحكم الأول
+        if (tvBar?.visible == true) { if (tvBar?.closeCards() != true) tvBar?.hide(); return }   // (v477 م4) تلفزيون: Back بيقفل شريط التحكم الأول
         if (nextPanel?.consumeBack() == true) return   // (v378)
         if (sideOpen) { closeSide(); return }
         // (v110) علامة ✔ فوق: لو الترجمة لسه ما خلصتش، كمّلها في الخلفية أول ما أخرج
@@ -10477,6 +10479,36 @@ open class PlayerActivity : Activity(), Host {
             val yt = PlayerRail.seeAlsoYt { n -> playNextYt(n) }
             if (yt.isNotEmpty()) { out.add(PlayerRail.Row("📺 من يوتيوب", "", "", true) { }); out.addAll(yt) }
             out
+        }
+    }
+    /** (v2308) كروت شريط التلفزيون — خيط خلفي. المحمي متخبّي. */
+    private fun tvTabRows(i: Int): List<PlayerRail.Row>? {
+        fun yt(items: List<NpItem>) = PlayerRail.itemRows(items.filter { it.id != curYtId && !Protected.hide(it.title, it.url, "", it.id) }.take(30)) { n -> playNextYt(n) }
+        return when (i) {
+            0 -> if (curYtId.length == 11) yt(YtNext.fetch(curYtId).first) else {
+                val out = ArrayList<PlayerRail.Row>()
+                libSibs()?.let { sib ->
+                    out.addAll(PlayerRail.localRows(uri?.toString() ?: "", sib.first.filter { !Protected.hide(it.name, "", it.uri) }) { v -> say("▶ " + v.name); swapVideo(Uri.parse(v.uri)) })
+                }
+                out.addAll(yt(PlayerRail.subsItemsRaw().first.filter { it.kind == 0 }.shuffled()))
+                out
+            }
+            1 -> {
+                val cached = RailCache.subs()
+                if (cached != null) yt(cached) else {
+                    val r = PlayerRail.subsItemsRaw()
+                    if (r.first.isEmpty() && !r.second) null else yt(r.first)
+                }
+            }
+            2 -> PlayerRail.continueRows(this, intent.getStringExtra("ytid"), uri?.toString() ?: "") { r -> openRailRecent(r) }
+            else -> {
+                val vid = curYtId
+                if (vid.length != 11) emptyList() else {
+                    if (curChUrl.isBlank()) YtNp.details(vid)?.let { curChUrl = it.channelUrl }
+                    val cached = RailCache.channel(vid)
+                    if (cached != null) yt(cached) else if (curChUrl.isBlank()) null else yt(PlayerRail.channelItems(curChUrl))
+                }
+            }
         }
     }
     /** «اشتراكاتك»: فيديوهات الاشتراكات — في الشريط، وبتتفتح في نفس المشغّل.
