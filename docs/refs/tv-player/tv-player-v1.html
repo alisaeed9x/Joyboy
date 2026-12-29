@@ -32,7 +32,7 @@ h3{margin:0 0 8px;font-size:20px}h4{margin:10px 0 5px;font-size:13px;color:#b9a8
 <div id="bar">
  <button class="f" id="seek"><span id="t">4:12</span><span class="tr"><i id="p" style="--p:28%"></i></span><span>15:30</span></button>
  <div class="row" id="ctl">
-  <button class="f" data-s="more">⋯</button><button class="f" data-s="screen" title="حجم الشاشة">⛶</button><button class="f" data-s="speed">1x</button><button class="f" data-s="q">144p</button>
+  <button class="f" data-s="more">⋯</button><button class="f" data-c="⛶ احتواء,⛶ تكبير,⛶ ملء">⛶ احتواء</button><button class="f" data-c="1x,1.25x,1.5x,2x,3x,0.5x,0.75x">1x</button><button class="f" data-s="q">144p</button>
   <span style="width:28px"></span><button class="f">⏮</button><button class="f" id="play" style="padding:9px 30px;font-size:19px">⏸</button><button class="f">⏭</button><span style="width:28px"></span>
   <button class="f" data-s="look">Aa الترجمة</button><button class="f go" data-s="tr">▶ ترجم</button>
  </div>
@@ -45,11 +45,9 @@ h3{margin:0 0 8px;font-size:20px}h4{margin:10px 0 5px;font-size:13px;color:#b9a8
 <script>
 const $=s=>document.querySelector(s),B=t=>`<button class="f">${t}</button>`,G=(c,a)=>`<div class="g ${c}">${a.map(B).join('')}</div>`;
 const S={
-tr:['ترجمة الفيديو','<button class="f go" style="width:100%">▶ ابدأ الترجمة</button><h4>محرك الترجمة (اللي بيشتغل على التلفزيون بس)</h4>'+G('c2',['✓ جيميناي','جروك'])+'<h4>لغة الفيديو</h4>'+G('c3',['✓ تلقائي','إنجليزي','ياباني'])+'<div class="note">المفاتيح بتتكتب من الموبايل.</div>'],
-look:['شكل الترجمة','<h4>الإظهار</h4>'+G('c2',['✓ ظاهرة','مخفية'])+'<h4>الحجم</h4>'+G('c2',['أ− أصغر','أ+ أكبر'])+'<h4>التوقيت</h4>'+G('c2',['أبدر نص ثانية','أخّر نص ثانية'])+'<h4>المصدر</h4>'+G('c2',['✓ ترجمة Joyboy','ترجمة الفيديو'])],
+tr:['ترجمة الفيديو','<button class="f go" style="width:100%">▶ ابدأ الترجمة</button><h4>المحرك</h4>'+G('c3',['✓ جيميناي','جروك','✈️ تليجرام'])+'<div id="tg" style="display:none"><h4>لغة الفيديو (تليجرام)</h4>'+G('c2',['✓ تلقائي','عربي','إنجليزي','ياباني','لغة تانية…'])+'<div class="note">حزمة اللغة بتتحمّل لوحدها. المترجم: جيميناي لو فيه مفاتيح، وإلا جوجل ترانسليت.</div></div><div class="note">لو الفيديو له ترجمة محفوظة على الموبايل بتظهر لوحدها.</div>'],
+look:['شكل الترجمة','<h4>الحجم</h4>'+G('c2',['أ− أصغر','أ+ أكبر'])+'<h4>التوقيت</h4>'+G('c2',['أبدر نص ثانية','أخّر نص ثانية'])],
 q:['الجودة',G('',['720p','480p','360p','240p','✓ 144p','☐ اعتمدها لكل الفيديوهات'])],
-speed:['السرعة',G('c3',['0.5x','0.75x','✓ 1x','1.25x','1.5x','2x'])],
-screen:['حجم الشاشة',G('',['✓ احتواء','تكبير (قص)','ملء الشاشة (مط)'])],
 more:['المزيد','<h4>التشغيل</h4>'+G('c3',['🔂 تكرار: مقفول','🅰 حلقة A-B','📂 حلقاتي','🔁 كرّر الجملة','⏭ التالي تلقائي','😴 مؤقت النوم'])+'<h4>الصوت والترجمة</h4>'+G('c3',['🔊 مسار الصوت','🎵 تخطّي الأغاني','⏩ أول جملة','📝 قايمة الجمل','📑 فصول الفيديو','🌙 استماع بس'])+'<h4>الفيديو</h4>'+G('c3',['🔖 علامة هنا','📺 شوفها بعدين','📋 قايمة المشاهدة'])]};
 let on,back;
 const vis=()=>[...document.querySelectorAll($('#sh').style.display=='block'?'#sh .f':'#bar .f')].filter(e=>e.offsetParent);
@@ -58,7 +56,7 @@ function open(k){back=on;const h=$('#sh');h.className=k=='more'?'wide':'';h.inne
 function rail(n){$('#cards').className='row show';$('#cards').innerHTML=[1,2,3,4].map(i=>B(`فيديو ${n} ${i}<br>12:0${i}`)).join('')}
 function key(k){
  if(k=='Escape'){const h=$('#sh');if(h.style.display=='block'){h.style.display='none';focus(back)}else{$('#cards').className='row';focus($('#play'))}return}
- if(k=='Enter'){if(on.dataset.s)open(on.dataset.s);else if(on.dataset.r){rail(on.dataset.r);focus($('#cards .f'))}else if(on.id=='play')on.textContent=on.textContent=='⏸'?'▶':'⏸';return}
+ if(k=='Enter'){if(on.dataset.c){const L=on.dataset.c.split(',');on.textContent=L[(L.indexOf(on.textContent)+1)%L.length]}else if(on.textContent.includes('تليجرام')){$('#tg').style.display='block'}else if(/جيميناي|جروك/.test(on.textContent)&&$('#tg'))$('#tg').style.display='none';else if(on.dataset.s)open(on.dataset.s);else if(on.dataset.r){rail(on.dataset.r);focus($('#cards .f'))}else if(on.id=='play')on.textContent=on.textContent=='⏸'?'▶':'⏸';return}
  const h=k=='ArrowLeft'||k=='ArrowRight',d=k=='ArrowLeft'||k=='ArrowUp'?-1:1;
  if(on.id=='seek'&&h){const p=$('#p'),v=Math.max(0,Math.min(100,parseFloat(p.style.getPropertyValue('--p'))+d*3));p.style.setProperty('--p',v+'%');const s=Math.round(930*v/100);$('#t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return}
  const c=e=>{const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},a=c(on);let best,bs=1e9;
