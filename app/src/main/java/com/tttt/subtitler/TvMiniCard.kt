@@ -50,6 +50,9 @@ class TvMiniCard(private val act: Activity) {
         if (v > 0) { lastVol = v; setLevel(0) } else setLevel(lastVol)
         TvMiniBar.kick()
     }
+    // (v2309) ⋯ أوامر التلفزيون من المشغّل المصغّر
+    private val menuB = icon("⋯", "تحكم في التلفزيون") { tvMenu() }
+
     private val play = icon("⏸", "تشغيل / إيقاف", 20f) { TvMiniBar.send("toggle") }.apply { background = ui.box(th.surface, th.border, 22) }
     private var dur = 0L
     private val prev = icon("⏮", "السابق") { TvMiniBar.send("prev") }
@@ -83,6 +86,7 @@ class TvMiniCard(private val act: Activity) {
             addView(prev, cell(40, 36))
             addView(play, cell(40, 36))
             addView(next, cell(40, 36))
+            addView(menuB, cell(36, 36))
             addView(icon("⛶", "تكبير") { if (kind == TvMiniBar.TV) TvMiniBar.send("fit") else open() }, cell(36, 36))   // فيديو التلفزيون: يغيّر حجم الصورة هناك
         }
         addView(head); addView(line); addView(controls)
@@ -151,7 +155,26 @@ class TvMiniCard(private val act: Activity) {
         }
     }
 
+    private fun tvMenu() {
+        val music = kind == TvMiniBar.TV_MUSIC
+        val items: List<Triple<String, String, Long>> = if (music) listOf(
+            Triple("⏪ ارجع 10 ثواني", "seek", -10_000L), Triple("⏩ قدّم 10 ثواني", "seek", 10_000L),
+            Triple("🔁 التكرار", "mode", 0L), Triple("🔀 العشوائي", "shuffle", 0L)
+        ) else listOf(
+            Triple("▶ ابدأ الترجمة", "tr_cont", 0L), Triple("💬 إظهار / إخفاء الترجمة", "cc", 0L),
+            Triple("أ+ كبّر الترجمة", "scale", 1L), Triple("أ− صغّر الترجمة", "scale", -1L),
+            Triple("⏱ الترجمة أبدر", "shift", -500L), Triple("⏱ الترجمة أخّر", "shift", 500L),
+            Triple("⏪ ارجع 10 ثواني", "seek", -10_000L), Triple("⏩ قدّم 10 ثواني", "seek", 10_000L),
+            Triple("⏩ السرعة", "speed", 0L), Triple("⛶ حجم الصورة", "fit", 0L)
+        )
+        GAlert(act).setTitle("📺 تحكم في التلفزيون").setItems(items.map { it.first }.toTypedArray(), android.content.DialogInterface.OnClickListener { _, i ->
+            val (_, a, v) = items[i]
+            Thread { try { if (music) RemoteClient.music(a, v) else RemoteClient.player(a, v) } catch (e: Throwable) { LogStore.err("TvMiniCard:menu", e) } }.start()
+        }).show()
+    }
+
     fun bind(k: Int, name: String, pos: Long, d: Long, playing: Boolean) {
+        menuB.visibility = if (k == TvMiniBar.TV || k == TvMiniBar.TV_MUSIC) View.VISIBLE else View.GONE
         dur = d; kind = k
         val music = k == TvMiniBar.MUSIC || k == TvMiniBar.TV_MUSIC
         badge.text = if (tvKind()) "📺 TV" else "📱 موبايل"

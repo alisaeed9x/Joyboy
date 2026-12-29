@@ -950,6 +950,14 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     private var lyrOffId = -1L
     private var lyrOffMs = 0
+    /** (v2309) انتقال السطر: السطر الجديد بيطلع من تحت ويكبر وينوّر */
+    private fun lineIn(v: View) {
+        v.animate().cancel()
+        v.pivotX = v.width / 2f; v.pivotY = v.height / 2f
+        v.alpha = 0.3f; v.scaleX = 0.86f; v.scaleY = 0.86f; v.translationY = ui.dp(14).toFloat()
+        v.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(380L).start()
+    }
+
     private fun lyricsTick() {
         val r = lyr ?: run { topHide(); return }
         val tid = MusicEngine.current?.id ?: -1L
@@ -963,7 +971,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             trViews.getOrNull(lyrIdx)?.alpha = 0.5f
             lyrIdx = i; lyrWordKey = ""
             trViews.getOrNull(i)?.alpha = 0.95f
-            lyrViews.getOrNull(i)?.let { v -> v.alpha = 1f; v.textSize = lsz() + 4f; v.post { lyrScroll.smoothScrollTo(0, (v.top + (v.height + (trViews.getOrNull(i)?.height ?: 0)) / 2 - lyrScroll.height / 2).coerceAtLeast(0)) } }
+            lyrViews.getOrNull(i)?.let { v -> v.textSize = lsz() + 4f; lineIn(v); v.post { lyrScroll.smoothScrollTo(0, (v.top + (v.height + (trViews.getOrNull(i)?.height ?: 0)) / 2 - lyrScroll.height / 2).coerceAtLeast(0)) } }
         }
         // تلوين الكلمات تدريجيًا جوه السطر الشغّال (تقريبي: وقت السطر متقسّم على كلماته بالتساوي)
         if (i >= 0) {

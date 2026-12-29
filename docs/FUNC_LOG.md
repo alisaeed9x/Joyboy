@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2309
+- `MusicUi.kt` — أضاف: lineIn | عدّل: lyricsTick
+- `PlayTarget.kt` — عدّل: send
+- `TvMiniCard.kt` — أضاف: tvMenu | عدّل: bind
+
 ## v2308
 - `Player.kt` — أضاف: tabRows, tvTabRows, yt | عدّل: dispatchKeyEvent, onBackPressed, tvInitBar | حذف: tab
 - `TvPlayerBar.kt` — أضاف: addCard, closeCards, inCards, moveDown, moveUp, note, openCards, showImg, tabRows | عدّل: hide | حذف: tab
