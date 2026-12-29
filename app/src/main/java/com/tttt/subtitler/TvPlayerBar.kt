@@ -50,6 +50,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         fun sentences() {}
         fun sleepLabel(): String = ""                // 😴 بس لو المؤقت شغّال
         fun sleepPick(anchor: View) {}
+        fun tab(i: Int) {}                           // (v2304) شاهد أيضاً · اشتراكاتك · أكمل · القناة
         fun subPage() { subDialog() }                // (v676) صفحة واحدة لكل أدوات الترجمة (مصادر · شكل وتوقيت · جمل · باتشات · إعدادات…)
         // (v693) خطوط الترجمة على شريط التقدّم: أخضر = مترجم · كهرماني = لسه هيتغيّر · أزرق = بيتنقّح (مجالات [بداية,نهاية] بالثواني)
         fun covSegs(): List<DoubleArray> = emptyList()
@@ -110,21 +111,22 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         if (slim) {
             // (v640) تلفزيون: ⏮ ▶ ⏭ · ⏩ سرعة (قايمة) · ⬛ حجم الشاشة · ترجم (بنسبتها) · 💬 · 🌐 مصادر الترجمة · 🔤⏱ شكل/ذكاء · 📝 · HD · 🔊 · 😴 (لو شغّال) · ⋯
             // كل زرار بيظهر/بيختفي في refresh() حسب حالة الفيديو (ترجمة؟ مسارات؟ نسخ؟) — الباقي كله في ⋯
+            // (v2304) ترتيب الرسم المعتمد: ⋯ · الحجم · السرعة · الجودة — ⏮ ▶ ⏭ — الترجمة · ترجم
+            fun gap() { row.addView(View(act), LinearLayout.LayoutParams(ui.dp(28), 1)) }
+            add(btn("⋯") { v -> a.more(v) })
+            fitB = btn("⛶") { a.cycleFit() }; add(fitB)
+            speedB = btn("1x") { a.cycleSpeed() }; add(speedB)
+            qB = btn("HD") { v -> a.quality(v) }; add(qB)
+            gap()
             prevB = btn("⏮") { a.prev() }; add(prevB)
             playB = btn("⏸") { a.toggle() }; add(playB)
             nextB = btn("⏭") { a.next() }; add(nextB)
-            speedB = btn("⏩ 1x") { a.cycleSpeed() }; add(speedB)
-            fitB = btn("⛶") { a.cycleFit() }; add(fitB)   // (v662) أيقونة ⛶ (نفس أيقونة زرار التكبير القديم) حجم الشاشة (احتواء / ملء / تمديد / 100%) على الشريط نفسه بدل «⋯»
-            for (b in listOf(speedB, fitB)) { b.textSize = 13f; b.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
+            gap()
+            aaB = btn("Aa الترجمة") { a.subDialog() }; add(aaB)
             trB = btn("▶ ترجم") { v -> a.translate(v) }; add(trB)
-            ccB = btn("💬") { a.toggleCc() }
-            ccB.setOnLongClickListener { a.subSources(ccB); true }
-            add(ccB)
-            aaB = btn("🔤 الترجمة") { a.subPage() }; add(aaB)   // (v676) 🌐 و🔤⏱ و📝 اتجمّعوا في زرار واحد بيفتح صفحة الترجمة
-            qB = btn("HD") { v -> a.quality(v) }; add(qB)
-            audB = btn("🔊") { v -> a.audio(v) }; add(audB)
-            sleepB = btn("😴") { v -> a.sleepPick(v) }; add(sleepB)
-            add(btn("⋯") { v -> a.more(v) })
+            for (x in listOf(speedB, fitB)) { x.textSize = 13f; x.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
+            // مش على الشريط (بقوا في ⋯) — بيتعملوا بس عشان refresh
+            ccB = btn("💬") { a.toggleCc() }; audB = btn("🔊") { v -> a.audio(v) }; sleepB = btn("😴") { v -> a.sleepPick(v) }
         } else {
         add(btn("⏮") { a.prev() })
         add(btn("⏪ 10") { a.seekBy(-10_000L) })
@@ -149,6 +151,17 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         val hs = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; addView(row, FrameLayout.LayoutParams(-1, -2)) }
         view.addView(hs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
         if (concept && !slim) conceptTrim(row)   // (v1537)
+        if (slim) {
+            val tabs = LinearLayout(act).apply { gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            var first: View? = null
+            for ((i, t) in listOf("👀 شاهد أيضاً", "📺 اشتراكاتك", "▶ أكمل المشاهدة", "🎬 فيديوهات القناة").withIndex()) {
+                val tb = btn(t) { hide(); a.tab(i) }.apply { textSize = 13f; nextFocusUpId = playB.id }
+                if (first == null) first = tb
+                tabs.addView(tb, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
+            }
+            for (k in 0 until row.childCount) row.getChildAt(k).nextFocusDownId = first!!.id
+            view.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+        }
     }
 
     /** (v1537) المفهوم: نخلي ⏮ ▶ ⏭ بس في الشريط السفلي (بقية الأزرار بتفضل موجودة في صفحة الترجمة وقوائم المشغّل) */

@@ -837,7 +837,8 @@ open class PlayerActivity : Activity(), Host {
             override fun slim(): Boolean = DeviceUi.isTv(self)
             override fun trLabel(): String = tvTrLabel()
             override fun trColor(): Int = tvTrColor()
-            override fun translate(anchor: View) { trLaneSheet(anchor) }
+            override fun translate(anchor: View) { if (::engine.isInitialized && engineStarted) trLaneSheet(anchor) else tvTrPanel() }
+            override fun tab(i: Int) { when (i) { 0 -> showSeeAlso(); 1 -> showSubsSheet(); 2 -> showContinueSheet(); else -> if (curYtId.length == 11) showChannelSheet() else say("القناة لفيديوهات يوتيوب بس") } }
             override fun hasQuality(): Boolean = qualPopFn != null && (qOpts.size > 1 || uri == null)
             override fun quality(anchor: View) { qualPopFn?.invoke(anchor) }
             override fun subDialog() { tvSubDialog() }
@@ -1733,7 +1734,22 @@ open class PlayerActivity : Activity(), Host {
         if (intent.getStringExtra("ytid") != null) add("📃 الفيديوهات الجاية") { openNextSheet() }
         // (v676) أدوات الترجمة (باتشات · إعدادات · خلفية · لوج · ذكّرني) اتنقلت لصفحة «🔤 الترجمة» على الشريط
         add("⋯ مركز التحميل والليستة") { tvToolsFn?.invoke(anchor) }
+        if (aTracks.size > 1 || audLocalMode()) add("🔊 مسار الصوت") { audPopFn?.invoke(anchor) }
+        if (tvSubSourcesMulti()) add("🌐 مسارات الترجمة") { tvSubTracksDialog(anchor) }
+        if (tvSubsAvailable() || tvHasSentences()) add("🔤 أدوات الترجمة") { tvSubPage() }
         tvGrid("المزيد", labels, acts)
+    }
+    /** (v2304) لوح «ترجم» على التلفزيون: ابدأ + المحرك (تليجرام مؤجّل) */
+    private fun tvTrPanel() {
+        val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
+        labels.add("▶ ابدأ الترجمة"); acts.add { beginTranslate() }
+        val cur = EngineRegistry.current().id
+        for (e in EngineRegistry.enginesFor(true)) {
+            if (e.id.contains("tele") || e.id.startsWith("tg")) continue
+            labels.add((if (e.id == cur) "✓ " else "") + e.nameAr)
+            acts.add { TrState.setEngine(e.id, TrState.Origin.USER); try { syncSessionToEngine() } catch (t: Throwable) { LogStore.err("Tv:engine", t) }; tvTrPanel() }
+        }
+        tvGrid("ترجمة الفيديو", labels, acts)
     }
     /** (v2303) «المزيد» على التلفزيون: شبكة ٣ أعمدة بالريموت */
     private fun tvGrid(title: String, labels: List<String>, acts: List<() -> Unit>) {

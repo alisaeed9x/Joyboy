@@ -87,6 +87,15 @@ object CastServer {
     }
 
     /** يسجّل ملف ويرجّع لينك التلفزيون (أو null لو مفيش واي فاي/مفيش حجم) */
+    /** (v2304) الترجمة المحفوظة في البرنامج لنفس الفيديو (هوية "f:الاسم:الحجم" زي المشغّل) */
+    private fun savedSrt(ctx: Context, u: Uri): String? = try {
+        var vid = ""
+        if (u.scheme == "file") { val f = File(u.path ?: ""); if (f.isFile) vid = "f:" + f.name + ":" + f.length() }
+        else ctx.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) vid = "f:" + c.getString(0) + ":" + c.getLong(1) }
+        val subs = if (vid.isEmpty()) null else Store(File(ctx.filesDir, "progress"), Store.keyFor(vid)).load()?.subs
+        if (subs != null && subs.any { it.translated.isNotEmpty() }) PlayerLogic.toSrt(subs) else null
+    } catch (e: Throwable) { LogStore.err("CastServer:saved", e); null }
+
     fun publish(ctx: Context, uriStr: String, title: String): String? {
         val u = if (uriStr.startsWith("/")) Uri.fromFile(File(uriStr)) else Uri.parse(uriStr)
         val size = sizeOf(ctx, u)
@@ -105,7 +114,7 @@ object CastServer {
         val item = Item(u, "video.$ext", mime, size)
         synchronized(items) { items.clear(); items[tok] = item }   // فيديو واحد في المرة
         val app = ctx.applicationContext
-        Thread { try { item.srt = SubSidecar.prepareSrt(app, u) } catch (e: Throwable) { LogStore.err("CastServer:sub", e) } finally { item.subDone.countDown() } }.also { it.isDaemon = true }.start()   // (v676)
+        Thread { try { item.srt = savedSrt(app, u) ?: SubSidecar.prepareSrt(app, u) } catch (e: Throwable) { LogStore.err("CastServer:sub", e) } finally { item.subDone.countDown() } }.also { it.isDaemon = true }.start()   // (v676)
         sentBytes = 0L
         locks(true)   // (v767)
         CastFg.start(app)   // (v1459) خدمة أمامية على الموبايل عشان العملية ما تتجمّدش في الخلفية
