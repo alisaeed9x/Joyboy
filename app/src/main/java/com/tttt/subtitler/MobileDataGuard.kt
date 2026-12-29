@@ -1,7 +1,5 @@
 package com.tttt.subtitler
 
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.Dialog
@@ -58,7 +56,6 @@ object MobileDataGuard {
     private var overlayHost: Activity? = null
     private var overlayDlg: Dialog? = null
     private var reasserting = false   // (v1815) فيه رفعة مطلوبة بالفعل   // (v1807) التحذير بقى نافذة Dialog فوق كل الشيتات والدايلوجات والبوب أب
-    private var pulse: ObjectAnimator? = null
 
     // (v1339) خطافات لبوب أب التحديث: نوافذ الـDialog بتترسم فوق الـoverlay ده، فلما الحماية تشتغل بنقفل بوب أب التحديث ونرجّعه بعد «إكمال بالداتا» أو رجوع الواي فاي
     @Volatile var onTrip: (() -> Unit)? = null
@@ -203,8 +200,6 @@ object MobileDataGuard {
 
     // ===================== الإشعار الكبير =====================
     private fun removeOverlayView() {
-        try { pulse?.cancel() } catch (_: Throwable) {}
-        pulse = null
         val dlg = overlayDlg; overlayDlg = null
         try { dlg?.dismiss() } catch (_: Throwable) {}
         val v = overlay; overlay = null; overlayHost = null
@@ -244,8 +239,9 @@ object MobileDataGuard {
         fun dp(v: Int) = (v * d).toInt()
         val used = try { (uidBytes() - base).coerceAtLeast(LIMIT) } catch (_: Throwable) { LIMIT }
 
+        val th = Themes.current()
         val root = FrameLayout(act).apply {
-            setBackgroundColor(Color.argb(244, 20, 8, 10))
+            setBackgroundColor(JbUi.alpha(th.bg, 0.94f))
             isClickable = true; isFocusable = true; isFocusableInTouchMode = true
             layoutDirection = com.tttt.subtitler.I18n.pageDir
             elevation = dp(200).toFloat()
@@ -256,49 +252,40 @@ object MobileDataGuard {
         val land = act.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
         fun vcol(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         val info = vcol()
-        val icSize = if (land) 64 else 120
-        val icon = TextView(act).apply {
-            text = "⚠"; textSize = if (land) 32f else 64f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            background = rounded(Color.rgb(214, 40, 40), dp(icSize / 2).toFloat(), Color.argb(90, 255, 255, 255), dp(3))
-        }
-        info.addView(icon, LinearLayout.LayoutParams(dp(icSize), dp(icSize)))
-        pulse = ObjectAnimator.ofPropertyValuesHolder(icon,
-            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.12f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.12f)).apply {
-            duration = 700L; repeatCount = ObjectAnimator.INFINITE; repeatMode = ObjectAnimator.REVERSE; start()
-        }
+        if (!land) info.addView(JbHero(act, th, JbUi.fx(act), "⚠", th.danger), LinearLayout.LayoutParams(-1, dp(94)))
         info.addView(TextView(act).apply {
-            text = "إنت على داتا الموبايل"; textSize = if (land) 20f else 26f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 10 else 22) })
+            text = "إنت على داتا الموبايل"; textSize = 20f; setTextColor(th.text); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         info.addView(TextView(act).apply {
             text = "البرنامج استهلك " + fmt(used) + " من الداتا، ووقّفت كل التشغيل والتحميل مؤقتًا (Pause) لحد ما تختار."
-            textSize = if (land) 13f else 15f; setTextColor(Color.argb(220, 255, 255, 255)); gravity = Gravity.CENTER; setLineSpacing(0f, 1.25f)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 8 else 12) })
+            textSize = if (land) 13f else 14f; setTextColor(th.muted); gravity = Gravity.CENTER; setLineSpacing(0f, 1.25f)
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         info.addView(TextView(act).apply {
             text = "تكمّل بالداتا ولا تحوّل للواي فاي؟"
-            textSize = if (land) 14f else 17f; setTextColor(Color.rgb(255, 196, 0)); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 10 else 18); bottomMargin = dp(if (land) 4 else 22) })
+            textSize = 15f; setTextColor(th.text); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(4) })
 
-        fun btn(label: String, bg: Int, fg: Int, stroke: Int, onClick: () -> Unit): TextView = TextView(act).apply {
-            text = label; textSize = if (land) 15f else 17f; setTextColor(fg); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-            background = rounded(bg, dp(16).toFloat(), stroke, if (stroke != 0) dp(2) else 0)
-            setPadding(dp(16), dp(if (land) 11 else 15), dp(16), dp(if (land) 11 else 15)); isClickable = true
+        fun btn(label: String, main: Boolean, fg: Int, onClick: () -> Unit): TextView = TextView(act).apply {
+            text = label; textSize = 15f; setTextColor(if (main) JbUi.onFill(th.primary) else fg); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            background = if (main) rounded(th.primary, dp(17).toFloat()) else JbUi.surface(th, dp(17).toFloat(), d)
+            minHeight = dp(50); setPadding(dp(16), dp(10), dp(16), dp(10)); isClickable = true; isFocusable = true
             setOnClickListener { try { onClick() } catch (e: Throwable) { try { LogStore.err("MobileDataGuard:btn", e) } catch (_: Throwable) {} } }
         }
         val lp = { LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 8 else 10) } }
         val btns = vcol()
-        btns.addView(btn("📶  إعدادات الواي فاي", Color.rgb(33, 150, 243), Color.WHITE, 0) {
+        btns.addView(btn("📶  إعدادات الواي فاي", true, th.text) {
             awaitWifi = true
             try { act.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
             catch (_: Throwable) { try { act.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Throwable) {} }
         }, lp())
-        btns.addView(btn("▶  إكمال بالداتا", Color.argb(40, 255, 196, 0), Color.rgb(255, 196, 0), Color.rgb(255, 196, 0)) {
+        btns.addView(btn("▶  إكمال بالداتا", false, th.text) {
             allowed = true; tripped = false; awaitWifi = false
             try { app?.let { NetGate.allowMobile(it, true) } } catch (_: Throwable) {}
             removeOverlayView()
             resumeEverything()
             try { onAllow?.invoke() } catch (_: Throwable) {}
         }, lp())
-        btns.addView(btn("⛔  خروج من البرنامج", Color.argb(40, 255, 82, 82), Color.rgb(255, 120, 120), Color.rgb(255, 82, 82)) {
+        btns.addView(btn("⛔  خروج من البرنامج", false, th.danger) {
             removeOverlayView()
             try { act.finishAndRemoveTask() } catch (_: Throwable) { try { act.finishAffinity() } catch (_: Throwable) {} }
             main.postDelayed({ try { android.os.Process.killProcess(android.os.Process.myPid()) } catch (_: Throwable) {} }, 350L)   // (v1168) المتصفح المخفي بيتحفظ في onPause قبل الكيل ويرجع بالبصمة
@@ -313,12 +300,12 @@ object MobileDataGuard {
                 addView(btns, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
             } else {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(26), dp(20), dp(26), dp(20))
+                setPadding(dp(14), dp(16), dp(14), dp(18)); background = JbUi.sheetBg(th, d)
                 addView(info, LinearLayout.LayoutParams(-1, -2))
                 addView(btns, LinearLayout.LayoutParams(-1, -2))
             }
         }
-        root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        root.addView(col, FrameLayout.LayoutParams(-1, -2, if (land) Gravity.CENTER else Gravity.BOTTOM))
         // (v1807 — قرار علي ١٠:٠٩ص) التحذير بقى نافذة Dialog: فوق أي شيت أو دايلوج أو بوب أب تاني، ومش بيتقفل غير بزرار منه
         val dlg = Dialog(act, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen)
         try { dlg.requestWindowFeature(Window.FEATURE_NO_TITLE) } catch (_: Throwable) {}

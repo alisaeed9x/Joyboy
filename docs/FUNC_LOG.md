@@ -1,5 +1,15 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2301
+- `CrashAct.kt` — أضاف: dp, fill | عدّل: btn, onCreate
+- `Glass.kt` — أضاف: rowBg, rowLp, slideIn, slideOut | عدّل: build, dismiss, paintMarks, show
+- `JbUi.kt` — أضاف: handle, onFill, sheetBg, tint | عدّل: onDraw
+- `LangPicker.kt` — عدّل: row, show
+- `MobileDataGuard.kt` — عدّل: btn, removeOverlayView, show
+- `Notice.kt` — عدّل: chip, present
+- `Onboarding.kt` — أضاف: jbSheet | عدّل: askSheet
+- `VaultPin.kt` — عدّل: bad, key, open, refresh, say
+
 ## v2299
 - `BottomNav.kt` — عدّل: moreSheet, tileInner, tileView
 - `JbUi.kt` — أضاف: alpha, draw, floorDots, fx, getOpacity, mix, onBoundsChange, onDraw, onSizeChanged, ring, setAlpha, setColorFilter, shade, surface

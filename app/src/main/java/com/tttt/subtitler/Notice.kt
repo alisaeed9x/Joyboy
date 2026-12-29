@@ -104,7 +104,7 @@ object Notice {
             val th = theme(act); val ui = Ui(act, th)
             val d = act.resources.displayMetrics.density
             fun dp(v: Int) = (v * d).toInt()
-            val onPrimary = if (th.isLight) Color.WHITE else Color.BLACK
+            val onPrimary = JbUi.onFill(th.primary)
             // (v603) على التلفزيون: كبسولة كبيرة مقروءة من بعيد (شكل كبسولات One UI) — الموبايل/التابلت زي ما هم بالظبط
             val tv = try { DeviceUi.isTv(act) } catch (_: Throwable) { false }
             val maxW = (act.resources.displayMetrics.widthPixels * (if (tv) 0.5f else 0.82f)).toInt()
@@ -117,7 +117,7 @@ object Notice {
             // كبسولة على قد الكلام بس (زي إشعارات سامسونج): بتنزل من فوق في النص وبتطلع تاني
             val pill = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
-                background = if (tv) tvCapsule(look, dp(radius).toFloat(), dp(2)) else ui.box(th.card, th.border, 20)
+                background = if (tv) tvCapsule(look, dp(radius).toFloat(), dp(2)) else JbUi.surface(th, dp(20).toFloat(), d)
                 setPadding(dp(padH), dp(padV), dp(padH), dp(padV))
                 if (tv) elevation = dp(14).toFloat()
                 // (v224) الحواف كانت مربعة (ظل/خلفية مستطيلة حوالين الكبسولة): قصّ دايري بنفس نصف القطر وشيل الظل المستطيل
@@ -173,7 +173,7 @@ object Notice {
                         background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(32).toFloat(); if (primary) setColor(look.btnFill) else { setColor(Color.TRANSPARENT); setStroke(dp(2), look.stroke) } }
                     } else {
                         setTextColor(if (primary) onPrimary else th.text)
-                        background = ui.box(if (primary) th.primary else th.surface, if (primary) th.primary else th.border, 16)
+                        background = if (primary) android.graphics.drawable.GradientDrawable().apply { setColor(th.primary); cornerRadius = dp(17).toFloat() } else JbUi.surface(th, dp(17).toFloat(), d)
                     }
                     setOnClickListener { f() }
                 }
@@ -183,9 +183,9 @@ object Notice {
                     rowTv.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
                 } else {
                     val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER; setPadding(0, dp(7), 0, dp(6)) }
-                    row.addView(chip(yes, true) { finish(onYes) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-                    row.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(-2, -2))
-                    pill.addView(row, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                    row.addView(chip(yes, true) { finish(onYes) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+                    row.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(0, -2, 1f))
+                    pill.addView(row, LinearLayout.LayoutParams(dp(240), -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
                 }
                 val bar = View(act).apply { setBackgroundColor(if (tv) look.dot else th.primary) }
                 pill.addView(bar, LinearLayout.LayoutParams(-1, dp(2)))

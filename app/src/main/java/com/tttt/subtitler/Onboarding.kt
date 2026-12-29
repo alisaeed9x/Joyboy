@@ -2,7 +2,12 @@ package com.tttt.subtitler
 
 import android.app.Activity
 import android.app.Dialog
+import android.graphics.drawable.ColorDrawable
+import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
 
 /**
  * شاشة أول تشغيل: حقل مفتاح المحرك. بتظهر مرة واحدة بس،
@@ -77,7 +82,32 @@ object Onboarding {
             },
             ui.text("المفاتيح بتتحفظ على الموبايل بس ومبتتبعتش لأي حد غير جوجل.", 12f, th.muted)
         )
-        d = ui.sheet(act, if (force) "مفتاح ${EngineRegistry.nm}" else "الإعداد الأول", views, false); dlg = d
+        d = jbSheet(act, ui, th, views); dlg = d
         d.setOnDismissListener { done() }; d.show()
+    }
+
+    /** لوح من تحت بالتصميم الجديد. مابيتقفلش غير بزرار (زي الأول) */
+    private fun jbSheet(act: Activity, ui: Ui, th: Theme, views: List<View>): Dialog {
+        val dm = act.resources.displayMetrics
+        val land = dm.widthPixels > dm.heightPixels
+        val d = GDialog(act); d.sheet = true
+        val root = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = I18n.pageDir
+            setPadding(ui.dp(14), ui.dp(16), ui.dp(14), ui.dp(18)); background = JbUi.sheetBg(th, dm.density)
+        }
+        if (!land) root.addView(JbHero(act, th, JbUi.fx(act), "🔑", th.primary), LinearLayout.LayoutParams(-1, ui.dp(94)))
+        for (v in views) {
+            if (v is TextView && v !is android.widget.EditText) v.gravity = Gravity.CENTER
+            if (v is android.widget.Button) v.minHeight = ui.dp(50)
+            root.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+        }
+        d.setContentView(MaxHeightScroll(act, (dm.heightPixels * 0.92f).toInt()).apply { isVerticalScrollBarEnabled = false; addView(root) })
+        d.setCancelable(false)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(0)); setGravity(Gravity.BOTTOM); setWindowAnimations(0)
+            setLayout(if (land) minOf(dm.widthPixels, ui.dp(520)) else -1, -2)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        return d
     }
 }

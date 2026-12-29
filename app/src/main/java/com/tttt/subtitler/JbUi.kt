@@ -49,6 +49,35 @@ object JbUi {
     }
 
     fun surface(th: Theme, radius: Float, density: Float, on: Boolean = false): Drawable = JbSurface(th, radius, density, on)
+
+    /** خلفية لوح من تحت. InsetDrawable عشان Glass.restyle مايغيّرش أركانها */
+    fun sheetBg(th: Theme, d: Float): Drawable {
+        val r = 28 * d
+        return android.graphics.drawable.InsetDrawable(android.graphics.drawable.GradientDrawable().apply {
+            setColor(th.surface or 0xFF000000.toInt()); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }, 0)
+    }
+
+    /** لون الكتابة فوق زرار مليان */
+    fun onFill(c: Int): Int = if (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c) > 140) 0xFF1D1513.toInt() else Color.WHITE
+
+    /** المقبض: سحب لتحت يقفل اللوح */
+    fun handle(c: Context, th: Theme, panel: View, canClose: Boolean, close: () -> Unit): View {
+        val d = c.resources.displayMetrics.density
+        val grab = android.widget.FrameLayout(c)
+        grab.addView(View(c).apply { background = android.graphics.drawable.GradientDrawable().apply { setColor(th.border); cornerRadius = 3 * d } },
+            android.widget.FrameLayout.LayoutParams((42 * d).toInt(), (5 * d).toInt(), android.view.Gravity.CENTER))
+        var downY = 0f
+        grab.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> downY = e.rawY
+                android.view.MotionEvent.ACTION_MOVE -> if (canClose) panel.translationY = (e.rawY - downY).coerceAtLeast(0f)
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                    if (canClose && e.rawY - downY > 70 * d) close() else panel.animate().translationY(0f).setDuration(160L).start()
+            }
+            true
+        }
+        return grab
+    }
 }
 
 /** إضاءة من فوق يمين (اتجاه واحد في البرنامج كله) + حبيبات + لمعة على الحافة */
@@ -167,5 +196,29 @@ class JbNetRing(c: Context, private val th: Theme, private val fx: Boolean,
         cv.drawText(big, cx, cy + 6 * d, p)
         p.typeface = Typeface.DEFAULT; p.color = th.muted; p.textSize = 12.5f * d
         cv.drawText(small, cx, cy + 28 * d, p)
+    }
+}
+
+/** بطل الحوارات: دايرة فيها أيقونة وتحتها أرضية النقط */
+class JbHero(c: Context, private val th: Theme, private val fx: Boolean, icon: String, color: Int) : android.widget.FrameLayout(c) {
+    private val d = c.resources.displayMetrics.density
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val disc = IconTextView(c).apply { text = icon; textSize = 24f; gravity = android.view.Gravity.CENTER }
+
+    init {
+        setWillNotDraw(false)
+        addView(disc, LayoutParams((64 * d).toInt(), (64 * d).toInt(), android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL))
+        tint(color)
+    }
+
+    fun tint(color: Int) {
+        disc.setTextColor(color)
+        disc.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(th.card); setStroke((2 * d).toInt(), color) }
+        invalidate()
+    }
+
+    override fun onDraw(cv: Canvas) {
+        if (fx) floorDots(cv, p, th, d, width / 2f, 72 * d, height.toFloat(), 4)
     }
 }
