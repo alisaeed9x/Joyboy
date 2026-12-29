@@ -1,5 +1,7 @@
 package com.tttt.subtitler
 
+import android.widget.ScrollView
+import android.widget.TextView
 import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -26,6 +28,7 @@ class StatsUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     fun show() {
+        if (!Design.isNeo()) return showClassic()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = I18n.pageDir; setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18)) }
         val periods = listOf(Stats.range(1), Stats.range(7), Stats.range(30))
         val d1 = periods[0]; val d7 = periods[1]
@@ -139,4 +142,52 @@ class StatsUi(private val act: Activity, private val ui: Ui, private val th: The
             }
         }
     }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun showClassic() {
+        val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val d1 = Stats.range(1); val d7 = Stats.range(7); val d30 = Stats.range(30)
+        col.addView(headClassic("⏱ اللي اترجم"))
+        col.addView(lineClassic("النهارده: ${minsClassic(d1.sec)}   ·   آخر 7 أيام: ${minsClassic(d7.sec)}   ·   آخر 30 يوم: ${minsClassic(d30.sec)}"))
+        col.addView(headClassic("📡 عدد الطلبات"))
+        col.addView(lineClassic("النهارده: ${d1.req}   ·   آخر 7 أيام: ${d7.req}   ·   آخر 30 يوم: ${d30.req}"))
+
+        // رسم آخر 7 أيام
+        col.addView(headClassic("📈 دقائق كل يوم (آخر 7 أيام)"))
+        val days = Stats.daily(7); val mx = (days.maxOfOrNull { it.second } ?: 0.0).coerceAtLeast(1.0)
+        for ((name, m) in days) {
+            val fill = View(act).apply { setBackgroundColor(th.primary) }; val rest = View(act)
+            val bar = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; background = ui.box(th.border, android.graphics.Color.TRANSPARENT, 3); clipToOutline = true
+                addView(fill, LinearLayout.LayoutParams(0, -1, (m / mx).toFloat().coerceIn(0f, 1f) * 100f)); addView(rest, LinearLayout.LayoutParams(0, -1, (1f - (m / mx).toFloat().coerceIn(0f, 1f)) * 100f)) }
+            val row = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL
+                addView(ui.text(name, 11f, th.muted), LinearLayout.LayoutParams(ui.dp(48), -2))
+                addView(bar, LinearLayout.LayoutParams(0, ui.dp(10), 1f))
+                addView(ui.text(String.format(Locale.US, "%.1f", m), 11f, th.text).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(ui.dp(46), -2)) }
+            col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(3) })
+        }
+
+        // كل مفتاح
+        col.addView(headClassic("🔑 الطلبات لكل مفتاح (النهارده · آخر 7 أيام)"))
+        val (rTr, rRf, rRs) = EngineRegistry.current().keys.roles()
+        val all = (rTr.map { it to "ترجمة" } + rRf.map { it to "تنقيح" } + rRs.map { it to "احتياطي" })
+        if (all.isEmpty()) col.addView(lineClassic("مفيش مفاتيح متسجلة."))
+        all.forEach { (k, role) -> col.addView(lineClassic("…${k.takeLast(4)}  ($role):  ${d1.keys[k.takeLast(4)] ?: 0}  ·  ${d7.keys[k.takeLast(4)] ?: 0}")) }
+
+        // الكوتة
+        col.addView(headClassic("📊 الكوتة اليومية (تقريبي، بتتصفّر 00:00 بتوقيت المحيط الهادي)"))
+        val nKeys = maxOf(1, all.size)
+        EngineRegistry.current().quotaRows(d1.models.keys).forEach { q ->
+            val used = q.used; val total = q.perKey * nKeys
+            col.addView(lineClassic("${q.model}:  اتستخدم $used من $total  ·  فاضل حوالي ${maxOf(0, total - used)}"))
+        }
+        col.addView(ui.noHint().apply { setPadding(0, ui.dp(6), 0, 0) })
+        col.addView(ui.button("🗑 تصفير الإحصائيات") { sureAsk(act, "تصفّر كل الإحصائيات؟", "صفّر") { Stats.reset(); Notice.show(act, ("اتصفّرت").toString(), 2300L) } }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(14) })
+        ui.sheet(act, "📊 إحصائية الاستهلاك", listOf<View>(col)).show()
+    }
+
+    private fun headClassic(t: String) = ui.text(t, 13f, th.primary, true).apply { setPadding(0, ui.dp(14), 0, ui.dp(4)) }
+
+    private fun minsClassic(sec: Double) = String.format(Locale.US, "%.1f د", sec / 60.0)
+
+    private fun lineClassic(t: String) = ui.text(t, 13f, th.text).apply { setPadding(0, ui.dp(2), 0, ui.dp(2)) }
 }

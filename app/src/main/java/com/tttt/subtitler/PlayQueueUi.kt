@@ -123,6 +123,7 @@ object PlayQueueUi {
     // ───────────────────────── ورقة الطابور ─────────────────────────
 
     fun show(act: Activity) {
+        if (!Design.isNeo()) return showClassic(act)
         try { RemoteClient.init(act) } catch (_: Throwable) {}
         val dens = act.resources.displayMetrics.density
         fun dp(n: Int) = (n * dens).toInt()
@@ -221,6 +222,140 @@ object PlayQueueUi {
                     val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = bg(CARD, LINE, 14); setPadding(dp(4), 0, dp(4), 0) }
                     val handle = tv("☰", 22f, DIM)
                     val ttl = tv((i + 1).toString() + ". " + q.title.ifBlank { short(q.ref) }, 14f, FG).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(6), 0, dp(6), 0) }
+                    val play = tv("▶", 20f, ACC).apply { setOnClickListener { playNow(q) } }
+                    val del = tv("✕", 19f, RED).apply { setOnClickListener { push(items.filter { it.id != q.id }); render() } }
+                    row.addView(handle, LinearLayout.LayoutParams(dp(44), -1)); row.addView(ttl, LinearLayout.LayoutParams(0, -2, 1f))
+                    row.addView(play, LinearLayout.LayoutParams(dp(44), -1)); row.addView(del, LinearLayout.LayoutParams(dp(44), -1))
+                    list.addView(row, LinearLayout.LayoutParams(-1, rowH).apply { topMargin = gap })
+                    var startY = 0f; var target = i
+                    handle.setOnTouchListener { _, ev ->
+                        when (ev.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> { startY = ev.rawY; target = i; row.alpha = 0.92f; row.elevation = dp(8).toFloat(); sv.requestDisallowInterceptTouchEvent(true) }
+                            MotionEvent.ACTION_MOVE -> {
+                                val dy = ev.rawY - startY
+                                row.translationY = dy
+                                target = (i + Math.round(dy / (rowH + gap))).coerceIn(0, items.size - 1)
+                                for (k in 0 until list.childCount) {
+                                    if (k == i) continue
+                                    list.getChildAt(k).translationY = when { i < k && k <= target -> -(rowH + gap).toFloat(); target <= k && k < i -> (rowH + gap).toFloat(); else -> 0f }
+                                }
+                            }
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                sv.requestDisallowInterceptTouchEvent(false)
+                                if (ev.actionMasked == MotionEvent.ACTION_UP && target != i) { val l = items.toMutableList(); val m = l.removeAt(i); l.add(target, m); push(l) }
+                                render()
+                            }
+                        }
+                        true
+                    }
+                }
+            }
+        }
+        tabTv.setOnClickListener { if (!tvTab) { tvTab = true; load() } }
+        tabPh.setOnClickListener { if (tvTab) { tvTab = false; load() } }
+        clearB.setOnClickListener {
+            if (items.isEmpty()) return@setOnClickListener
+            try {
+                GAlert(act).setTitle("🗑 مسح الليستة كلها؟").setMessage("هيتمسح " + items.size + " فيديو من ليستة " + (if (tvTab) "التلفزيون" else "الموبايل") + ".")
+                    .setPositiveButton("امسح الكل") { _, _ -> push(emptyList()); render() }
+                    .setNegativeButton("إلغاء", null).show()
+            } catch (_: Throwable) { push(emptyList()); render() }
+        }
+        d.setContentView(root)
+        d.setOnDismissListener { }
+        d.show()
+        load()
+        if (!isTv) tvPost(JSONObject().put("a", "get")) { r -> if (r != null) { tvCount = r.size; if (tvTab) { items = r }; render() } }   // عدّاد التلفزيون على التاب
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun showClassic(act: Activity) {
+        try { RemoteClient.init(act) } catch (_: Throwable) {}
+        val dens = act.resources.displayMetrics.density
+        fun dp(n: Int) = (n * dens).toInt()
+        val isTv = DeviceUi.isTv(act)
+        var tvTab = !isTv && (PlayTarget.enabled() || PlayTarget.nowTitle != null)
+        var items: List<PlayQueue.Item> = emptyList()
+        var tvCount = -1
+
+        val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar)
+        val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(BG); setPadding(dp(14), dp(14), dp(14), dp(10)) }
+        fun tv(t: String, sp: Float, c: Int = Color.WHITE, bold: Boolean = false) = TextView(act).apply {
+            text = t; textSize = sp; setTextColor(c); gravity = Gravity.CENTER; if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        fun bg(fill: Int, stroke: Int, r: Int) = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadius = dp(r).toFloat(); setColor(fill); setStroke(dp(1), stroke) }
+
+        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        head.addView(tv("📋 الليستة", 19f, Color.WHITE, true).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(tv("✕", 20f, DIM).apply { background = bg(CARD, LINE, 20); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        root.addView(head, LinearLayout.LayoutParams(-1, -2))
+
+        val tabs = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val tabTv = tv("", 14f, Color.WHITE, true); val tabPh = tv("", 14f, Color.WHITE, true)
+        if (!isTv) {
+            tabs.addView(tabTv, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(4) })
+            tabs.addView(tabPh, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(4) })
+            root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+        val note = tv("", 12f, DIM).apply { gravity = Gravity.START }
+        root.addView(note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+
+        val list = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val sv = ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(list, ViewGroup.LayoutParams(-1, -2)) }
+        root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(4) })
+
+        val foot = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        val clearB = tv("🗑 مسح الكل", 15f, Color.WHITE, true).apply { background = bg(0xFF3A1A20.toInt(), RED, 14) }
+        foot.addView(clearB, LinearLayout.LayoutParams(0, dp(50), 1f))
+        root.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+
+        fun tvPost(body: JSONObject, then: (List<PlayQueue.Item>?) -> Unit) {
+            Thread {
+                var out: List<PlayQueue.Item>? = null
+                try {
+                    if (RemoteClient.ensureConnected(act, 7000L)) {
+                        val (c, t) = RemoteClient.postJson("/queue", body)
+                        if (c == 200) out = PlayQueue.fromJson(JSONObject(t).optJSONArray("items"))
+                    }
+                } catch (e: Throwable) { LogStore.err("PlayQueueUi:tvPost", e) }
+                try { act.runOnUiThread { if (!act.isFinishing && !act.isDestroyed && d.isShowing) then(out) } } catch (_: Throwable) {}
+            }.also { it.isDaemon = true }.start()
+        }
+
+        lateinit var render: () -> Unit
+        fun push(l: List<PlayQueue.Item>) {
+            items = l
+            if (tvTab) tvPost(JSONObject().put("a", "set").put("items", PlayQueue.toJson(l))) { r -> if (r != null) { items = r; tvCount = r.size; render() } else { note.text = "⚠ مش متصل بالتلفزيون — التعديل ماوصلش" } }
+            else PlayQueue.setAll(act, l)
+        }
+        fun load() {
+            if (tvTab) {
+                LoadUi.set(note, "⏳ بجيب طابور التلفزيون…")
+                tvPost(JSONObject().put("a", "get")) { r -> if (r != null) { items = r; tvCount = r.size; note.text = ""; render() } else { items = emptyList(); note.text = "⚠ مش متصل بالتلفزيون"; render() } }
+            } else { items = PlayQueue.list(act); render() }
+        }
+        fun playNow(q: PlayQueue.Item) {
+            if (tvTab) tvPost(JSONObject().put("a", "play").put("id", q.id)) { r -> if (r != null) { d.dismiss(); Notice.show(act, "📺 بشغّله على التلفزيون…", 2200L) } else note.text = "⚠ مش متصل بالتلفزيون" }
+            else { PlayQueue.remove(act, q.id); if (PlayQueue.playHere(act, q)) d.dismiss() else { PlayQueue.add(act, q.ref, q.title); load() } }
+        }
+
+        render = {
+            val phoneN = PlayQueue.size(act)
+            tabTv.text = "📺 التلفزيون" + (if (tvCount >= 0) " ($tvCount)" else "")
+            tabPh.text = "📱 الموبايل ($phoneN)"
+            tabTv.background = bg(if (tvTab) ACC else CARD, if (tvTab) ACC else LINE, 12)
+            tabPh.background = bg(if (!tvTab) ACC else CARD, if (!tvTab) ACC else LINE, 12)
+            if (isTv) { tabPh.text = "" }
+            list.removeAllViews()
+            clearB.alpha = if (items.isEmpty()) 0.4f else 1f
+            if (items.isEmpty()) {
+                list.addView(tv("الليستة فاضية.\nدوس ➕ في الريموت، أو «➕ إضافة للليستة» على أي فيديو في يوتيوب أو المتصفح أو المكتبة.", 14f, DIM).apply { setPadding(dp(8), dp(40), dp(8), dp(40)) })
+            } else {
+                val gap = dp(6); val rowH = dp(62)
+                for ((i, q) in items.withIndex()) {
+                    val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; background = bg(CARD, LINE, 14); setPadding(dp(4), 0, dp(4), 0) }
+                    val handle = tv("☰", 22f, DIM)
+                    val ttl = tv((i + 1).toString() + ". " + q.title.ifBlank { short(q.ref) }, 14f, Color.WHITE).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(6), 0, dp(6), 0) }
                     val play = tv("▶", 20f, ACC).apply { setOnClickListener { playNow(q) } }
                     val del = tv("✕", 19f, RED).apply { setOnClickListener { push(items.filter { it.id != q.id }); render() } }
                     row.addView(handle, LinearLayout.LayoutParams(dp(44), -1)); row.addView(ttl, LinearLayout.LayoutParams(0, -2, 1f))

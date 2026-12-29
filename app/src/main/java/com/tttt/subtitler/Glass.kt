@@ -101,7 +101,7 @@ object Glass {
         c.animate().cancel()
         c.alpha = 0f; c.scaleX = 0.82f; c.scaleY = 0.82f; c.translationY = 0f
         c.post {
-            if (JoyFx.tapX >= 0 && c.width > 0) {
+            if (Design.isNeo() && JoyFx.tapX >= 0 && c.width > 0) {
                 val at = IntArray(2); c.getLocationOnScreen(at)
                 c.pivotX = (JoyFx.tapX - at[0]).toFloat().coerceIn(0f, c.width.toFloat())
                 c.pivotY = (JoyFx.tapY - at[1]).toFloat().coerceIn(0f, c.height.toFloat())
@@ -436,6 +436,21 @@ class GAlert(private val ctx: Context) {
     fun create(): Dialog = build().first
 
     fun show(): Dialog {
+        if (!Design.isNeo()) return showClassic()
+        // (v1044) لو الأمر جاي من ريموت الموبايل: قايمة الاختيار ما تتعرضش على التلفزيون — بتتسجّل وتتبعت للموبايل يعرضها
+        val its = items
+        if (RcCapture.active && its != null && view == null) {
+            RcCapture.captured = RcCapture.Item((title ?: "").toString(), its.map { it.toString() }, itemsCb)
+            return Dialog(ctx)
+        }
+        val (d, col) = build()
+        d.show()
+        col?.let { Motion.stagger(it, 8, 35L) }
+        return d
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun showClassic(): Dialog {
         // (v1044) لو الأمر جاي من ريموت الموبايل: قايمة الاختيار ما تتعرضش على التلفزيون — بتتسجّل وتتبعت للموبايل يعرضها
         val its = items
         if (RcCapture.active && its != null && view == null) {

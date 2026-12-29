@@ -25,6 +25,7 @@ import kotlin.math.sin
 /** (v2312 — طلب علي) نفس Icon بتاع Material3 بس بتتهز وتكبر عند الدوسة، من غير ما تاكل الدوسة */
 @Composable
 private fun Modifier.joyTap(): Modifier {
+    if (!joyNeo) return this
     val anim = remember { Animatable(1f) }
     var taps by remember { mutableIntStateOf(0) }
     LaunchedEffect(taps) {

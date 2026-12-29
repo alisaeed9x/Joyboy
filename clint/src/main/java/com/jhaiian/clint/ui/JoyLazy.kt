@@ -38,10 +38,13 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
+/** سمة «نيو» شغالة؟ التطبيق بيظبطها */
+@Volatile var joyNeo = false
+
 private val BOUNCE = CubicBezierEasing(0.35f, 0f, 0.15f, 1.12f)
 
 /** (v2313 — طلب علي) دخول من تحت بتلاشي، مرة واحدة لكل عنصر */
-fun Modifier.joyEnter(delay: Int = 0): Modifier = composed {
+fun Modifier.joyEnter(delay: Int = 0): Modifier = if (!joyNeo) this else composed {
     var done by rememberSaveable { mutableStateOf(false) }
     val anim = remember { Animatable(if (done) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -120,7 +123,7 @@ fun rememberJoyPage(): JoyPage {
     return remember { JoyPage(style) }
 }
 
-fun Modifier.joyPage(page: JoyPage, order: Int, onlyAtOpen: Boolean = false): Modifier = composed {
+fun Modifier.joyPage(page: JoyPage, order: Int, onlyAtOpen: Boolean = false): Modifier = if (!joyNeo) this else composed {
     val st = page.style
     val atOpen = remember {
         val now = SystemClock.uptimeMillis()
@@ -180,6 +183,7 @@ fun Modifier.joyPage(page: JoyPage, order: Int, onlyAtOpen: Boolean = false): Mo
 private var joyLeaving by mutableStateOf(emptySet<Int>())
 
 fun joyLeaveThen(ids: Set<Int>, action: () -> Unit) {
+    if (!joyNeo) { action(); return }
     joyLeaving = ids
     val main = Handler(Looper.getMainLooper())
     main.postDelayed({
@@ -188,7 +192,7 @@ fun joyLeaveThen(ids: Set<Int>, action: () -> Unit) {
     }, 280L)
 }
 
-fun Modifier.joyLeave(id: Int): Modifier = composed {
+fun Modifier.joyLeave(id: Int): Modifier = if (!joyNeo) this else composed {
     val x by animateFloatAsState(if (id in joyLeaving) 1f else 0f, tween(280, 0, SMOOTH), label = "leave")
     graphicsLayer {
         translationX = -1.1f * size.width * x
@@ -196,7 +200,7 @@ fun Modifier.joyLeave(id: Int): Modifier = composed {
     }
 }
 
-fun Modifier.joyDone(completedAt: Long, color: Color): Modifier = composed {
+fun Modifier.joyDone(completedAt: Long, color: Color): Modifier = if (!joyNeo) this else composed {
     val fresh = remember { completedAt > 0L && System.currentTimeMillis() - completedAt < 60_000L }
     if (!fresh) return@composed Modifier
     val a = remember { Animatable(0f) }

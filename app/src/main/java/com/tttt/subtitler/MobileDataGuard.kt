@@ -1,5 +1,7 @@
 package com.tttt.subtitler
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.Dialog
@@ -38,6 +40,7 @@ import java.lang.ref.WeakReference
  * - بيشتغل من غير أي إذن إضافي (الإشعار بيتحط جوه نافذة الشاشة المفتوحة، مش فوق التطبيقات).
  */
 object MobileDataGuard {
+    private var pulse: android.animation.ObjectAnimator? = null   // للشكل القديم
     private const val LIMIT = 5L * 1024L * 1024L
     private val main = Handler(Looper.getMainLooper())
     private var app: Application? = null
@@ -200,6 +203,7 @@ object MobileDataGuard {
 
     // ===================== الإشعار الكبير =====================
     private fun removeOverlayView() {
+        try { pulse?.cancel() } catch (_: Throwable) {}; pulse = null
         val dlg = overlayDlg; overlayDlg = null
         try { dlg?.dismiss() } catch (_: Throwable) {}
         val v = overlay; overlay = null; overlayHost = null
@@ -230,6 +234,7 @@ object MobileDataGuard {
 
     @Suppress("DEPRECATION")
     private fun show(act: Activity) {
+        if (!Design.isNeo()) return showClassic(act)
         if (overlay != null && overlayHost === act) return
         removeOverlayView()
         if (act.isFinishing || act.isDestroyed) return
@@ -324,5 +329,119 @@ object MobileDataGuard {
         overlay = root; overlayHost = act; overlayDlg = dlg
         root.requestFocus()
         root.requestApplyInsets()
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun showClassic(act: Activity) {
+        if (overlay != null && overlayHost === act) return
+        removeOverlayViewClassic()
+        if (act.isFinishing || act.isDestroyed) return
+        try { if (act.isInPictureInPictureMode) return } catch (_: Throwable) {}
+        if ((act.window?.decorView as? ViewGroup) == null) return
+        val d = act.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val used = try { (uidBytes() - base).coerceAtLeast(LIMIT) } catch (_: Throwable) { LIMIT }
+
+        val root = FrameLayout(act).apply {
+            setBackgroundColor(Color.argb(244, 20, 8, 10))
+            isClickable = true; isFocusable = true; isFocusableInTouchMode = true
+            layoutDirection = com.tttt.subtitler.I18n.pageDir
+            elevation = dp(200).toFloat()
+            setOnApplyWindowInsetsListener { v, i -> v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom); i }
+            setOnKeyListener { _, k, _ -> k == KeyEvent.KEYCODE_BACK }   // الرجوع ما يقفلش التحذير
+        }
+        // (v1168) لاندسكيب: الشاشة قصيرة فالأزرار كانت بتتقطع تحت ← نصين (التحذير · الأزرار)
+        val land = act.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        fun vcol(): LinearLayout = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        val info = vcol()
+        val icSize = if (land) 64 else 120
+        val icon = TextView(act).apply {
+            text = "⚠"; textSize = if (land) 32f else 64f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            background = rounded(Color.rgb(214, 40, 40), dp(icSize / 2).toFloat(), Color.argb(90, 255, 255, 255), dp(3))
+        }
+        info.addView(icon, LinearLayout.LayoutParams(dp(icSize), dp(icSize)))
+        pulse = ObjectAnimator.ofPropertyValuesHolder(icon,
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.12f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.12f)).apply {
+            duration = 700L; repeatCount = ObjectAnimator.INFINITE; repeatMode = ObjectAnimator.REVERSE; start()
+        }
+        info.addView(TextView(act).apply {
+            text = "إنت على داتا الموبايل"; textSize = if (land) 20f else 26f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 10 else 22) })
+        info.addView(TextView(act).apply {
+            text = "البرنامج استهلك " + fmt(used) + " من الداتا، ووقّفت كل التشغيل والتحميل مؤقتًا (Pause) لحد ما تختار."
+            textSize = if (land) 13f else 15f; setTextColor(Color.argb(220, 255, 255, 255)); gravity = Gravity.CENTER; setLineSpacing(0f, 1.25f)
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 8 else 12) })
+        info.addView(TextView(act).apply {
+            text = "تكمّل بالداتا ولا تحوّل للواي فاي؟"
+            textSize = if (land) 14f else 17f; setTextColor(Color.rgb(255, 196, 0)); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 10 else 18); bottomMargin = dp(if (land) 4 else 22) })
+
+        fun btn(label: String, bg: Int, fg: Int, stroke: Int, onClick: () -> Unit): TextView = TextView(act).apply {
+            text = label; textSize = if (land) 15f else 17f; setTextColor(fg); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            background = rounded(bg, dp(16).toFloat(), stroke, if (stroke != 0) dp(2) else 0)
+            setPadding(dp(16), dp(if (land) 11 else 15), dp(16), dp(if (land) 11 else 15)); isClickable = true
+            setOnClickListener { try { onClick() } catch (e: Throwable) { try { LogStore.err("MobileDataGuard:btn", e) } catch (_: Throwable) {} } }
+        }
+        val lp = { LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (land) 8 else 10) } }
+        val btns = vcol()
+        btns.addView(btn("📶  إعدادات الواي فاي", Color.rgb(33, 150, 243), Color.WHITE, 0) {
+            awaitWifi = true
+            try { act.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+            catch (_: Throwable) { try { act.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Throwable) {} }
+        }, lp())
+        btns.addView(btn("▶  إكمال بالداتا", Color.argb(40, 255, 196, 0), Color.rgb(255, 196, 0), Color.rgb(255, 196, 0)) {
+            allowed = true; tripped = false; awaitWifi = false
+            try { app?.let { NetGate.allowMobile(it, true) } } catch (_: Throwable) {}
+            removeOverlayViewClassic()
+            resumeEverything()
+            try { onAllow?.invoke() } catch (_: Throwable) {}
+        }, lp())
+        btns.addView(btn("⛔  خروج من البرنامج", Color.argb(40, 255, 82, 82), Color.rgb(255, 120, 120), Color.rgb(255, 82, 82)) {
+            removeOverlayViewClassic()
+            try { act.finishAndRemoveTask() } catch (_: Throwable) { try { act.finishAffinity() } catch (_: Throwable) {} }
+            main.postDelayed({ try { android.os.Process.killProcess(android.os.Process.myPid()) } catch (_: Throwable) {} }, 350L)   // (v1168) المتصفح المخفي بيتحفظ في onPause قبل الكيل ويرجع بالبصمة
+        }, lp())
+
+        // (v1168) من غير سكرول: لاندسكيب = الشاشة نصين (التحذير والصورة في نص · الـ3 اختيارات في النص التاني) · بورتريه زي ما كان
+        val col = LinearLayout(act).apply {
+            if (land) {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(6), dp(16), dp(6))
+                addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(10) })
+                addView(btns, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+            } else {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(26), dp(20), dp(26), dp(20))
+                addView(info, LinearLayout.LayoutParams(-1, -2))
+                addView(btns, LinearLayout.LayoutParams(-1, -2))
+            }
+        }
+        root.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        // (v1807 — قرار علي ١٠:٠٩ص) التحذير بقى نافذة Dialog: فوق أي شيت أو دايلوج أو بوب أب تاني، ومش بيتقفل غير بزرار منه
+        val dlg = Dialog(act, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen)
+        try { dlg.requestWindowFeature(Window.FEATURE_NO_TITLE) } catch (_: Throwable) {}
+        dlg.setContentView(root)
+        dlg.setCancelable(false)
+        dlg.setCanceledOnTouchOutside(false)
+        dlg.setOnKeyListener { _, k, _ -> k == KeyEvent.KEYCODE_BACK }   // الرجوع ما يقفلش التحذير
+        try {
+            val w = dlg.window
+            w?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+            w?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            w?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        } catch (_: Throwable) {}
+        dlg.show()
+        overlay = root; overlayHost = act; overlayDlg = dlg
+        root.requestFocus()
+        root.requestApplyInsets()
+    }
+
+    private fun removeOverlayViewClassic() {
+        try { pulse?.cancel() } catch (_: Throwable) {}
+        pulse = null
+        val dlg = overlayDlg; overlayDlg = null
+        try { dlg?.dismiss() } catch (_: Throwable) {}
+        val v = overlay; overlay = null; overlayHost = null
+        try { (v?.parent as? ViewGroup)?.removeView(v) } catch (_: Throwable) {}
     }
 }

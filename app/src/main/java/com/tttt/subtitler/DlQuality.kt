@@ -30,6 +30,7 @@ object DlQuality {
 
     /** onAudio != null يضيف زرار «🎧 صوت بس». لازم يتنادى على الـ UI thread */
     fun show(act: Activity, title: String, opts: List<Opt>, onAudio: (() -> Unit)? = null, onPick: (Opt) -> Unit) {
+        if (!Design.isNeo()) return showClassic(act, title, opts, onAudio, onPick)
         if (act.isFinishing || act.isDestroyed) return
         val th = Themes.current(); val ui = Ui(act, th)
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
@@ -56,6 +57,20 @@ object DlQuality {
             row.setOnClickListener { d?.dismiss(); onPick(o) }
             box.addView(row)
         }
+        if (onAudio != null) box.addView(ui.button("🎧 صوت بس") { d?.dismiss(); onAudio() })
+        val dlg = ui.sheet(act, title, listOf<View>(box), false)
+        d = dlg
+        dlg.show()
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun showClassic(act: Activity, title: String, opts: List<Opt>, onAudio: (() -> Unit)? = null, onPick: (Opt) -> Unit) {
+        if (act.isFinishing || act.isDestroyed) return
+        val th = Themes.current(); val ui = Ui(act, th)
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        var d: Dialog? = null
+        box.addView(ui.text("اختار الجودة اللي عايز تحمّل بيها", 12f, th.muted).apply { setPadding(0, 0, 0, ui.dp(6)) })
+        for ((i, o) in opts.withIndex()) box.addView(ui.button(o.label, i == 0) { d?.dismiss(); onPick(o) })
         if (onAudio != null) box.addView(ui.button("🎧 صوت بس") { d?.dismiss(); onAudio() })
         val dlg = ui.sheet(act, title, listOf<View>(box), false)
         d = dlg

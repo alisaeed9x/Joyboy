@@ -35,6 +35,7 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
     }
 
     fun refresh(force: Boolean = false) {
+        if (!Design.isNeo()) return refreshClassic(force)
         val s = BgJobs.jobs.joinToString("|") { it.vid + it.state + it.pct + it.paused + (it.remainSec / 30) }
         if (!force && s == sig) return
         sig = s
@@ -82,5 +83,53 @@ class QueueUi(private val act: Activity, private val ui: Ui, private val th: The
         val sv = ScrollView(act).apply { addView(col) }
         dlg = ui.sheet(act, "📋 طابور الترجمة في الخلفية", listOf<View>(sv), true, onClose = { dlg = null })
         dlg!!.show()
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun refreshClassic(force: Boolean = false) {
+        val s = BgJobs.jobs.joinToString("|") { it.vid + it.state + it.pct + it.paused + (it.remainSec / 30) }
+        if (!force && s == sig) return
+        sig = s
+        col.removeAllViews()
+        val jobs = BgJobs.jobs.toList()
+        val top = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        top.addView(chipClassic(if (BgJobs.allPaused()) "▶ استئناف الكل" else "⏸ إيقاف الكل مؤقتًا") { if (BgJobs.allPaused()) BgJobs.resumeAll(act) else BgJobs.pauseAll() }); top.addView(chipClassic("✕ إلغاء الكل") { sureAsk(act, "تلغي كل الترجمات اللي شغّالة ومستنية؟", "إلغاء الكل") { BgJobs.stopAll() } }); top.addView(chipClassic("🧹 مسح المنتهي") { BgJobs.clearFinished() })
+        top.addView(chipClassic("📊 الاستهلاك") { StatsUi(act, ui, th).show() }); top.addView(chipClassic("📶 الداتا") { NetStatsUi(act, ui, th).show() })
+        col.addView(top, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
+        if (jobs.isEmpty()) { col.addView(ui.noHint().apply { setPadding(0, ui.dp(16), 0, ui.dp(16)) }); return }
+        for (j in jobs) {
+            val pos = if (j.state == "queued") BgJobs.position(j) else 0
+            val title = ui.text((if (pos > 0) "#$pos  " else if (j.state == "running") "🌙  " else "") + j.title, 14f, th.text, true).apply { maxLines = 2 }
+            val st = ui.text(stateText(j), 12f, th.primary)
+            val fill = View(act).apply { setBackgroundColor(th.primary) }; val rest = View(act)
+            val bar = LinearLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; background = ui.box(th.border, android.graphics.Color.TRANSPARENT, 2); clipToOutline = true
+                addView(fill, LinearLayout.LayoutParams(0, -1, j.pct.coerceIn(0, 100).toFloat())); addView(rest, LinearLayout.LayoutParams(0, -1, (100 - j.pct).coerceIn(0, 100).toFloat())) }
+            val btns = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            val btnsScroll = android.widget.HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; layoutDirection = com.tttt.subtitler.I18n.pageDir; addView(btns) }
+            if (j.active) {
+                btns.addView(chipClassic(if (j.paused) "▶ كمّل" else "⏸ إيقاف مؤقت") { if (j.paused) BgJobs.resume(act, j.vid) else BgJobs.pause(j.vid) })
+                if (j.state == "queued") {
+                    btns.addView(chipClassic("⬆") { BgJobs.moveUp(j) }); btns.addView(chipClassic("⬇") { BgJobs.moveDown(j) })
+                    btns.addView(chipClassic("⏫ أول واحد") { BgJobs.moveTop(j) }); btns.addView(chipClassic("▶ ابدأ دلوقتي") { BgJobs.startNow(act, j) })
+                }
+            } else {
+                // (v144) المتوقّفة ⏹ ليها «▶ استئناف» بيكمّل من اللي اتحفظ؛ الفاشلة ليها «🔁 إعادة المحاولة»
+                if (j.state == "stopped") btns.addView(chipClassic("▶ استئناف") { if (!BgJobs.resumeStopped(act, j)) Notice.show(act, ("بيترجم بالفعل").toString(), 2300L) })
+                if (j.state == "failed" || (j.state == "done" && j.err.isNotEmpty())) btns.addView(chipClassic("🔁 إعادة المحاولة") { if (!BgJobs.retry(act, j)) Notice.show(act, ("بيترجم بالفعل").toString(), 2300L) })
+            }
+            btns.addView(chipClassic("✕ إزالة") { BgJobs.remove(j) })
+            val card = LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)); background = ui.box(th.card, th.border, 12)
+                addView(title); addView(st, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(3) })
+                addView(bar, LinearLayout.LayoutParams(-1, ui.dp(4)).apply { topMargin = ui.dp(6) })
+                addView(btnsScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+            }
+            col.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
+        }
+    }
+
+    private fun chipClassic(t: String, f: () -> Unit) = IconTextView(act).apply {
+        text = t; textSize = 12f; setTextColor(th.text); gravity = Gravity.CENTER; minHeight = ui.dp(44); setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7)); background = ui.box(th.surface, th.border, 8)
+        layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(6) }; setOnClickListener { f() }
     }
 }

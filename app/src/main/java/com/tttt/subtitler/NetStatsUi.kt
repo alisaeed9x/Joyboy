@@ -1,5 +1,12 @@
 package com.tttt.subtitler
 
+import android.animation.ValueAnimator
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
+import android.widget.ImageView
 import android.app.Activity
 import android.app.Dialog
 import android.content.ClipData
@@ -297,6 +304,7 @@ class NetStatsUi(private val act: Activity, private val ui: Ui, private val th: 
     /** (v2286 — طلب علي) anchor = خلية «النت» في الشريط: الصفحة بتطلع من فوق الشريط وهو فاضل ظاهر */
     @Suppress("UNUSED_PARAMETER")
     fun show(anchor: View? = null) {
+        if (!Design.isNeo()) return NetStatsUiClassic(act, ui, th).show(anchor)
         NetLedger.flushNow()
         render()
         open(col)

@@ -73,6 +73,7 @@ object KeyStatus {
 
     /** شيت التفاصيل: حالة كل مفتاح + اختبار الكل */
     fun show(act: Activity, ui: Ui, th: Theme, onChange: (() -> Unit)? = null) {
+        if (!Design.isNeo()) return showClassic(act, ui, th, onChange)
         try { dlg?.dismiss() } catch (_: Throwable) {}
         val ks = keys()
         val box = LinearLayout(act).apply {
@@ -107,5 +108,33 @@ object KeyStatus {
         }, lp(14))
         d2 = JbSheet.show(act, box)
         dlg = d2
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun showClassic(act: Activity, ui: Ui, th: Theme, onChange: (() -> Unit)? = null) {
+        try { dlg?.dismiss() } catch (_: Throwable) {}
+        val ks = keys()
+        val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        box.addView(ui.text("الموديل: " + model(), 12.5f, th.muted).apply { setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(6)) })
+        if (ks.isEmpty()) box.addView(ui.text("🔴 مفيش مفاتيح. ضيفها من خانات المفاتيح فوق.", 13.5f, th.text))
+        for (i in ks.indices) {
+            val k = ks[i]
+            val tail = if (k.length > 8) "…" + k.takeLast(4) else ""
+            val row = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); background = ui.box(th.card, th.border, 12) }
+            row.addView(ui.text("مفتاح " + (i + 1) + " " + tail, 13.5f, th.text, true))
+            row.addView(ui.text(codeLabel(kcode[i.coerceAtMost(31)]), 12f, th.muted))
+            box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(4), 0, ui.dp(4)) })
+        }
+        lateinit var d2: Dialog
+        if (ks.isNotEmpty()) box.addView(ui.button("🔍 اختبار كل المفاتيح", true) {
+            for (i in ks.indices) kcode[i.coerceAtMost(31)] = -1
+            onChange?.invoke()
+            d2.dismiss()
+            test(act, ui, th, reopen = true, onTick = onChange)
+            Notice.show(act, "بيتجرّب المفاتيح…", 1800L)
+        })
+        d2 = ui.sheet(act, "🔑 حالة المفاتيح", listOf<View>(box), false)
+        dlg = d2
+        d2.show()
     }
 }
