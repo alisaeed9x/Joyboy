@@ -7,7 +7,7 @@
 ## الخطة (علّم اللي خلص)
 - [x] رسمة: docs/refs/redesign/Wave2.html
 - [x] LangPicker
-- [ ] MobileDataGuard
+- [x] MobileDataGuard
 - [ ] Onboarding (أول تشغيل)
 - [ ] Notice (إشعار الموبايل)
 - [ ] CrashAct
@@ -19,6 +19,6 @@
 - التلفزيون زي ما هو.
 
 ## الخطوة الجاية
-MobileDataGuard
+Onboarding
 
 آخر patch: v2299
