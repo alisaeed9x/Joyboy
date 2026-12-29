@@ -5,10 +5,8 @@ import android.app.Dialog
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadStatus
@@ -27,7 +25,7 @@ object UpdPage {
         val th = Themes.current(); val ui = Ui(a, th)
         val tv = DeviceUi.isTv(a)
         val dir = I18n.pageDir
-        val dlg = Dialog(a, android.R.style.Theme_Black_NoTitleBar)
+        var dlg: Dialog? = null
         val ver = Upd.installedName(a)
         var acted = false
 
@@ -104,7 +102,7 @@ object UpdPage {
         page.addView(runBox)
         page.addView(tap(ui.text("كل التغييرات القديمة", 14f, th.primary).apply { setPadding(0, ui.dp(14), 0, ui.dp(8)) }) { Changelog.show(a) })
 
-        fun alive() = dlg.isShowing && !a.isFinishing && !a.isDestroyed
+        fun alive() = dlg?.isShowing == true && !a.isFinishing && !a.isDestroyed
 
         var notesFor = "?"
         // رقم البيلد ← رقم النسخة (من أسماء الريليزات على main)
@@ -195,7 +193,7 @@ object UpdPage {
                 when {
                     Upd.isChecking() -> paintHero("بيفحص…", 0) {}
                     !Upd.wasCheckOk() -> paintHero("الفحص ما تمّش، جرّب تاني", 0) { again.performClick() }
-                    else -> paintHero("أنت على آخر تحديث", 0) { dlg.dismiss() }
+                    else -> paintHero("أنت على آخر تحديث", 0) { dlg?.dismiss() }
                 }
                 return
             }
@@ -235,30 +233,37 @@ object UpdPage {
             Thread { try { Upd.refreshNow(a, true) } catch (e: Throwable) { LogStore.err("UpdPage:refresh", e) } }.apply { isDaemon = true }.start()
             notesFor = "?"; loadRuns()
         }
-        tap(close) { dlg.dismiss() }
+        tap(close) { dlg?.dismiss() }
 
-        val scroll = ScrollView(a).apply { addView(page); setBackgroundColor(th.bg) }
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, ins ->
-            val b = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-            v.setPadding(0, b.top, 0, b.bottom); ins
+        // الجزء الأساسي ظاهر، والباقي (التلفزيون والبيلدات) بيتفتح بسحب لفوق
+        val more = vbox()
+        while (page.childCount > page.indexOfChild(info) + 1) {
+            val v = page.getChildAt(page.indexOfChild(info) + 1); page.removeView(v); more.addView(v)
         }
-        dlg.setContentView(scroll, ViewGroup.LayoutParams(-1, -1))
-        dlg.window?.setLayout(-1, -1)
+        val hint = ui.text("⌃ اسحب لفوق للبيلدات والتلفزيون", 12f, th.muted).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(12), 0, 0) }
+        page.addView(hint, LinearLayout.LayoutParams(-1, -2))
+        page.addView(more, LinearLayout.LayoutParams(-1, -2))
+        fun expand() { hint.visibility = View.GONE; more.visibility = View.VISIBLE }
+        if (tv) expand() else more.visibility = View.GONE
+        tap(hint) { expand() }
+        page.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(24))
         val tick = object : Runnable {
             override fun run() {
                 if (!alive()) return
                 try { paint() } catch (e: Throwable) { LogStore.err("UpdPage:paint", e) }
-                scroll.postDelayed(this, 500L)
+                page.postDelayed(this, 500L)
             }
         }
-        dlg.setOnDismissListener {
-            scroll.removeCallbacks(tick)
-            if (shown === dlg) shown = null
+        val sheet = JbSheet.show(a, page, 0.88f) { expand() }
+        dlg = sheet
+        sheet.setOnDismissListener {
+            page.removeCallbacks(tick)
+            if (shown === sheet) shown = null
             val ap = Upd.app
             if (auto && !acted && ap != null) Cfg.put("upd_skip", ap.tag)
         }
-        dlg.show(); shown = dlg
-        scroll.post(tick)
+        shown = sheet
+        page.post(tick)
         loadRuns()
         Thread { try { Upd.refreshNow(a) } catch (e: Throwable) { LogStore.err("UpdPage:check", e) } }.apply { isDaemon = true }.start()
     }

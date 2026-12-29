@@ -41,6 +41,43 @@ object NavSnap : Application.ActivityLifecycleCallbacks {
      * (v927) اللقطة بقت بـPixelCopy (نسخ GPU غير متزامن، تلت المقاس) وبتتاخد هنا — قبل ما الشاشة الجديدة تبدأ — بدل decor.draw() المتزامن
      * اللي كان بيتنفّذ على الـUI thread في نص الانتقال (ده اللي كان بيهنّج الدوسة). أندرويد أقدم من 8 بيرجع للطريقة القديمة في onActivityPaused.
      */
+    // (v2297) صورة آخر شكل للمتصفح والتحميل: بتظهر فورًا وإنت رايحلهم، والشاشة الحقيقية تتجهز تحتها
+    private const val BROWSER = "com.jhaiian.clint.browser.MainActivity"
+    private const val DOWNLOADS = "com.jhaiian.clint.downloads.DownloadsActivity"
+    private val pages = HashMap<String, Pair<Bitmap, Long>>()
+
+    /** 🚨 الطوارئ: مفيش أي صورة صفحة تفضل */
+    fun forget() { pages.clear(); shot = null; from = null }
+
+    private fun keep(a: Activity, bmp: Bitmap) {
+        val n = a.javaClass.name
+        if (n != BROWSER && n != DOWNLOADS) return
+        if (com.jhaiian.clint.downloads.ClintDownloadManager.incognitoSource?.invoke() == true) { pages.remove(n); return }   // التصفح الخفي ما بيتصوّرش
+        pages[n] = Pair(bmp.copy(Bitmap.Config.ARGB_8888, false), SystemClock.uptimeMillis())
+    }
+
+    /** بيغطّي الشاشة الحالية (فوق الشريط) بصورة الوجهة؛ false لو مفيش صورة حديثة */
+    fun cover(a: Activity, browser: Boolean, then: () -> Unit): Boolean {
+        val p = pages[if (browser) BROWSER else DOWNLOADS] ?: return false
+        if (SystemClock.uptimeMillis() - p.second > 30 * 60_000L || !animsOn(a)) return false
+        val decor = a.window?.decorView as? ViewGroup ?: return false
+        val barPx = barHeight(decor)
+        val full = p.first
+        val keepH = if (barPx > 0 && decor.height > 0) (full.height * (1f - barPx.toFloat() / decor.height)).toInt().coerceIn(1, full.height) else full.height
+        val iv = ImageView(a).apply {
+            setImageBitmap(Bitmap.createBitmap(full, 0, 0, full.width, keepH)); scaleType = ImageView.ScaleType.FIT_XY
+            elevation = 1000f; alpha = 0f; translationY = 12f * a.resources.displayMetrics.density
+        }
+        decor.addView(iv, android.widget.FrameLayout.LayoutParams(-1, -1, android.view.Gravity.TOP).apply { bottomMargin = barPx })
+        iv.animate().alpha(1f).translationY(0f).setDuration(150L).setInterpolator(EASE).withEndAction {
+            shot = full.copy(Bitmap.Config.ARGB_8888, false); shotAt = SystemClock.uptimeMillis(); from = WeakReference(a)
+            shotBarPx = barPx; shotDecorH = decor.height
+            then()
+            iv.postDelayed({ try { decor.removeView(iv) } catch (_: Throwable) {} }, 700L)
+        }.start()
+        return true
+    }
+
     fun arm() {
         armedUntil = SystemClock.uptimeMillis() + 2000L
         if (Build.VERSION.SDK_INT < 26) return
@@ -54,6 +91,7 @@ object NavSnap : Application.ActivityLifecycleCallbacks {
             val bmp = Bitmap.createBitmap((decor.width * k).toInt().coerceAtLeast(1), (decor.height * k).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             PixelCopy.request(w, bmp, { res ->
                 if (res == PixelCopy.SUCCESS) {
+                    keep(a, bmp)
                     shot?.recycle(); shot = bmp; shotAt = SystemClock.uptimeMillis(); from = WeakReference(a); armedUntil = 0L
                 } else bmp.recycle()
             }, Handler(Looper.getMainLooper()))

@@ -180,7 +180,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         val inner = tileInner(act, t, onDone)
         if (t.badge <= 0) return inner
         return FrameLayout(act).apply {
-            addView(inner, FrameLayout.LayoutParams(-1, -2))
+            addView(inner, FrameLayout.LayoutParams(-1, -1))
             addView(android.widget.TextView(act).apply {
                 text = if (t.badge > 99) "99+" else t.badge.toString(); textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; includeFontPadding = false
                 setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(ui.dp(5), 0, ui.dp(5), 0); minWidth = ui.dp(18)
@@ -208,63 +208,29 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         if (lpress != null) setOnLongClickListener { onDone(); lpress(); true }
     }
 
+    /** (v2297 — تصميم اعتمده علي) «المزيد»: نافذة من تحت، وكل صف بيملا العرض كله (الصف الناقص أزراره بتتمدد) */
     private fun moreSheet(act: Activity) {
-        val d = android.app.Dialog(act)
-        Glass.unify(d)   // (v2002)
-        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val cols = if (rail || act.resources.displayMetrics.widthPixels >= ui.dp(600)) 5 else if (Design.isNew()) 3 else 4   // (v991) كانت 4/3 · (v1225) الجديد 3 في الصف
-        val glass = MtGlass.on()
-        val sheetR = ui.dp(28).toFloat()
-        val box = LinearLayout(act).apply {
-            orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(14))
-            // (v910) زجاج: لوح عايم بحواف مدوّرة كلها (زي شريط MeeTube) — بلور MeeTube الحقيقي (SheetGlass.frost) بيتحط عليه بعد العرض؛ اللون هنا مؤقت (من غير حافة عشان ما تتكررش)
-            background = if (glass) GradientDrawable().apply { setColor(MtGlass.sheet(th)); cornerRadius = sheetR }
-                else GradientDrawable().apply { setColor(th.surface); cornerRadii = floatArrayOf(ui.dp(20).toFloat(), ui.dp(20).toFloat(), ui.dp(20).toFloat(), ui.dp(20).toFloat(), 0f, 0f, 0f, 0f) }
-        }
-        val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(4)) }
-        head.addView(ui.text("كل الأقسام والميزات", 16f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
-        val x = ui.text("✕", 18f, th.muted, true).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(4), ui.dp(4)); isClickable = true }
-        Glass.pressable(x)
-        x.setOnClickListener { d.dismiss() }
-        head.addView(x, LinearLayout.LayoutParams(-2, -2))
-        box.addView(head, LinearLayout.LayoutParams(-1, -2))
-        val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        var d: android.app.Dialog? = null
+        val cols = if (rail || act.resources.displayMetrics.widthPixels >= ui.dp(600)) 5 else 4
+        val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(18)) }
         for ((title, tiles) in customGroups(act)) {
             if (tiles.isEmpty()) continue
-            inner.addView(ui.text(title, 12.5f, th.muted, true).apply { setPadding(ui.dp(6), ui.dp(12), ui.dp(6), ui.dp(2)) }, LinearLayout.LayoutParams(-1, -2))
-            // (v1009) الصف الأخير بيتفرد لحد الآخر: كل مربع weight=1 (ولا فراغ فاضي). مربع واحد لوحده في آخر صف بينضم للصف اللي قبله (cols+1 جنب بعض)؛ ولو هو القسم كله بياخد العرض كله
-            val chunks = ArrayList<List<MoreItem>>()
+            inner.addView(ui.text(title, 12.5f, th.muted, true).apply { setPadding(ui.dp(6), ui.dp(10), ui.dp(6), 0) }, LinearLayout.LayoutParams(-1, -2))
             var at = 0
             while (at < tiles.size) {
                 val left = tiles.size - at
-                val take = if (left == cols + 1) cols + 1 else minOf(cols, left)
-                chunks.add(tiles.subList(at, at + take)); at += take
-            }
-            for (chunk in chunks) {
+                val take = if (left == cols + 1) 3 else minOf(cols, left)   // مفيش زرار لوحده في صف
                 val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
                 inner.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
-                for (t in chunk) row.addView(tileView(act, t) { d.dismiss() }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
+                for (t in tiles.subList(at, at + take)) row.addView(tileView(act, t) { d?.dismiss() }, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
+                at += take
             }
         }
-        val sc = android.widget.ScrollView(act).apply { isVerticalScrollBarEnabled = false; addView(inner) }
-        box.addView(sc, LinearLayout.LayoutParams(-1, -2))
-        if (glass) {   // (v910) هوامش 12dp من الجنب والتحت: اللوح عايم زي الشريط (الركن السفلي مدوّر مش مقصوص)
-            val wrap = FrameLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(12)) }
-            wrap.addView(box, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
-            d.setContentView(wrap)
-        } else d.setContentView(box)
-        d.window?.apply {
-            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
-            setGravity(Gravity.BOTTOM); setLayout(-1, -2)
-        }
+        val sheet = JbSheet.show(act, inner)
+        d = sheet
         moreOpen = true; onMoreToggle?.invoke(true)
-        d.setOnDismissListener { moreOpen = false; onMoreToggle?.invoke(false) }
-        Glass.restyle(box)
-        TvFocus.attachDialog(act, d, th.primary)
-        if (glass) try { Glass.styleWindow(d, windowBlur = false) } catch (_: Throwable) {}   // (v897) تعتيم خفيف · (v910) من غير بلور النافذة كلها: الصفحة بتفضل حادّة والشيت بس هو المبلّر
-        d.show()
-        if (glass) try { d.window?.decorView?.post { Glass.enter(d) } } catch (_: Throwable) {}
-        if (glass) Glass.frostSheet(d, box, sheetR, MtGlass.ak(MeeRes.color("meetube_glass_tint", 0x66000000, 0x66FAFAFA)))   // (v915) نفس tint زجاج الشريط (meetube_glass_tint) بدل لون الشيت الكتيم -   // (v910) بلور MeeTube الحقيقي (كان بلور النافذة اللي مش بيبان على أجهزة كتير)
+        sheet.setOnDismissListener { moreOpen = false; onMoreToggle?.invoke(false) }
+        TvFocus.attachDialog(act, sheet, th.primary)
     }
 
     // (v1979) كل الشرايط بنفس الخلفية، بدون أي بلور. (v2012 — بطلب علي) الشفافية بقت 0xFF = مصمت تمامًا.
@@ -388,12 +354,15 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                         val prev = active; val inMain = act is MainActivity
                         navPending = true; set(idx)
                         // (v914) الأنيميشن والانتقال مع بعض: الانتقال بيبدأ في أول فريم (والعدسة شغّالة على الشريط القديم وهو بيتلاشى) بدل ما يستنى 300ms
-                        postOnAnimation {
+                        val go = Runnable {
                             loggedPick(idx)
                             // Main فاضلة تحت الشاشة الجديدة: نرجّع الكبسولة للتبويب اللي Main لسه عليه بعد ما الانتقال يغطّيها، وإلا لما نرجع هنلاقيها على التبويب اللي مشينا منه — بس لو المستخدم لسه ما بدّلش تبويب تاني في النص
                             if (inMain) postDelayed({ if (active == idx) set(prev) }, 600L)
                             postDelayed({ navPending = false }, 600L)
                         }
+                    // (v2297) لقطة للشاشة الحالية، ولو رايحين للمتصفح/التحميل وعندنا صورته تظهر الأول
+                    NavSnap.arm()
+                    if (!((idx == 2 || idx == DL) && NavSnap.cover(act, idx == 2) { go.run() })) postOnAnimation(go)
                     } else if (glassNav && !rail && cellOf(idx) != cellOf(active)) {
                         // (v1119) الكبسولة تبدأ تتحرك الأول وبعدها (فريم بعده) تبديل الصفحة التقيل — كان التبديل بيحصل قبل ما الأنيميشن يبدأ فبيبان إنه واقف/بيقفز
                         set(idx); postOnAnimation { loggedPick(idx) }
