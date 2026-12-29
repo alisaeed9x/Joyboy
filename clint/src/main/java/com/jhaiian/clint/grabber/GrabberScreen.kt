@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -143,7 +144,7 @@ internal fun GrabberScreen(
                                 Modifier
                                     .width(SidePanelWidth)
                                     .fillMaxHeight()
-                                    .verticalScroll(rememberScrollState())
+                                    .joyEnter().verticalScroll(rememberScrollState())
                                     .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {

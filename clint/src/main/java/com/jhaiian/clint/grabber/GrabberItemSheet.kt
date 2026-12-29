@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
@@ -75,7 +76,7 @@ internal fun GrabberItemSheet(
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
                     .nestedScroll(rememberSheetFlingConnection(sheetState, consumeFling = false))
-                    .verticalScroll(rememberScrollState())
+                    .joyEnter().verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {

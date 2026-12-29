@@ -100,6 +100,13 @@ object Glass {
         val c = content(d) ?: return
         c.animate().cancel()
         c.alpha = 0f; c.scaleX = 0.82f; c.scaleY = 0.82f; c.translationY = 0f
+        c.post {
+            if (JoyFx.tapX >= 0 && c.width > 0) {
+                val at = IntArray(2); c.getLocationOnScreen(at)
+                c.pivotX = (JoyFx.tapX - at[0]).toFloat().coerceIn(0f, c.width.toFloat())
+                c.pivotY = (JoyFx.tapY - at[1]).toFloat().coerceIn(0f, c.height.toFloat())
+            }
+        }
         c.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Skins.dur(340L)).setInterpolator(Motion.BOUNCE).start()   // (v2037) ارتداد موحّد
     }
 
@@ -207,6 +214,11 @@ open class GDialog(ctx: Context, theme: Int = 0) : Dialog(ctx, theme) {
     }
 
     /** (v953) PlayerTrace: لمس جوه الشيت بيتسجّل مباشرة من هنا (من غير reflection) — بيتجاهل التكرار لو الـcallback hook سجّله */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        try { JoyFx.key(window?.currentFocus, event) } catch (_: Throwable) {}
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         try { window?.decorView?.let { fxTap.feed(it, ev) } } catch (_: Throwable) {}
         try { com.tttt.subtitler.mtui.PlayerTrace.touchWindow(window?.decorView, ev) } catch (_: Throwable) {}

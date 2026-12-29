@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Apps
@@ -147,7 +148,7 @@ internal fun PartsStrip(
         val rows = (fractions.size + safeColumns - 1) / safeColumns
         val gridHeight = cellHeight * rows + gap * (rows - 1).coerceAtLeast(0)
         val viewport = maxHeight?.takeIf { gridHeight > it }
-        val frame = if (viewport != null) Modifier.fillMaxWidth().height(viewport).verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
+        val frame = if (viewport != null) Modifier.fillMaxWidth().height(viewport).joyEnter().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
         Canvas(frame.height(gridHeight)) {
             val gapPx = gap.toPx()
             val cellW = (size.width - gapPx * (safeColumns - 1)) / safeColumns

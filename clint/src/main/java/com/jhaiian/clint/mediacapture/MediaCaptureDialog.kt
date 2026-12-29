@@ -15,11 +15,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import com.jhaiian.clint.ui.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.BottomSheetDefaults
@@ -218,7 +219,7 @@ fun MediaCaptureDialog(
                             onFilterChange = updateFilter,
                             modifier = Modifier
                                 .heightIn(max = maxSheetHeight * 0.6f)
-                                .verticalScroll(rememberScrollState())
+                                .joyEnter().verticalScroll(rememberScrollState())
                         )
                         HorizontalDivider(color = colors.popupStroke)
                     }

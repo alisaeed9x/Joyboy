@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BugReport
@@ -123,7 +124,7 @@ internal fun DownloadItemSheet(
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
                     .nestedScroll(rememberSheetFlingConnection(sheetState, consumeFling = false))
-                    .verticalScroll(rememberScrollState())
+                    .joyEnter().verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -281,7 +282,7 @@ internal fun DownloadsSelectionSheet(
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
                     .nestedScroll(rememberSheetFlingConnection(sheetState, consumeFling = false))
-                    .verticalScroll(rememberScrollState())
+                    .joyEnter().verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {

@@ -23,6 +23,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.jhaiian.clint.ui.Icon
@@ -68,7 +69,7 @@ fun SettingsScreenScaffold(
                     Column(
                         Modifier
                             .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier.fillMaxWidth())
-                            .verticalScroll(scrollState)
+                            .joyEnter().verticalScroll(scrollState)
                             .navigationBarsPadding()
                             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                         content = content
@@ -85,7 +86,7 @@ fun SettingsScreenScaffold(
                             Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
-                                .verticalScroll(scrollState)
+                                .joyEnter().verticalScroll(scrollState)
                                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                             content = content
                         )

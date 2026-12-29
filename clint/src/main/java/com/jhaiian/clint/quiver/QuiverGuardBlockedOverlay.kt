@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GppBad
@@ -72,7 +73,7 @@ fun QuiverGuardBlockedOverlay(
                 Modifier
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .joyEnter().verticalScroll(rememberScrollState())
                     .padding(horizontal = 32.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center

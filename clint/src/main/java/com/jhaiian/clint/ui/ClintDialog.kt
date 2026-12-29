@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -164,7 +165,7 @@ fun ClintDialog(
                     Column(
                         Modifier
                             .heightIn(max = maxContentHeight)
-                            .verticalScroll(scrollState)
+                            .joyEnter().verticalScroll(scrollState)
                             .padding(horizontal = 8.dp)
                     ) { content() }
                     footer()
@@ -200,7 +201,7 @@ fun ClintTitlelessDialog(
                     Column(
                         Modifier
                             .heightIn(max = maxContentHeight)
-                            .verticalScroll(scrollState)
+                            .joyEnter().verticalScroll(scrollState)
                             .padding(horizontal = 8.dp, vertical = 8.dp)
                     ) { content() }
                     footer()

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -110,7 +111,7 @@ fun DeleteBrowsingDataScreen(
                     Modifier
                         .fillMaxWidth()
                         .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier)
-                        .verticalScroll(rememberScrollState())
+                        .joyEnter().verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     TimeRangeRow(range = range, enabled = !isDeleting, onRangeChange = onRangeChange)

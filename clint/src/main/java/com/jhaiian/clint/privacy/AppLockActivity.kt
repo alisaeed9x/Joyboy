@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
@@ -104,7 +105,7 @@ private fun AppLockScreen(title: String?, onUnlock: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Column(
-            Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(32.dp),
+            Modifier.widthIn(max = 420.dp).joyEnter().verticalScroll(rememberScrollState()).padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.primary, modifier = Modifier.size(64.dp))

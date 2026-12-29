@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -120,7 +121,7 @@ fun ShortcutSettingsScreen(
                         Modifier
                             .fillMaxSize()
                             .imePadding()
-                            .verticalScroll(rememberScrollState())
+                            .joyEnter().verticalScroll(rememberScrollState())
                             .padding(16.dp)
                     ) {
                         SettingsSection(colors.cardBackground, bottomSpacing = 12.dp) {

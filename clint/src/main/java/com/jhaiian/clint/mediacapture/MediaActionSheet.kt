@@ -2,6 +2,7 @@ package com.jhaiian.clint.mediacapture
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +50,7 @@ internal fun MediaActionSheet(
     val colors = LocalClintColors.current
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.popupBackground) {
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth().heightIn(max = 560.dp).joyEnter().verticalScroll(rememberScrollState())
                 .navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 16.dp)
         ) {
             Text(title, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)

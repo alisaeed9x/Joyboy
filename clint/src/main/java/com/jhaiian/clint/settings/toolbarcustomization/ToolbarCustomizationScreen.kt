@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -200,7 +201,7 @@ fun ToolbarCustomizationScreen(
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .joyEnter().verticalScroll(rememberScrollState())
                             .padding(start = 12.dp, end = 12.dp, top = 4.dp)
                             .navigationBarsPadding()
                             .padding(bottom = 24.dp)
