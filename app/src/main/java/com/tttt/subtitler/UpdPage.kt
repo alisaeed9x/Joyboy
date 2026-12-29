@@ -103,19 +103,21 @@ object UpdPage {
             }
             return out
         }
-        fun row(r: GhCi.Run, first: Boolean) {
+        fun shipNo(r: GhCi.Run): Int = Regex("\\[ship v(\\d+)]").find(r.title)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        fun row(r: GhCi.Run, first: Boolean, newer: GhCi.Run?) {
             val failed = GhCi.isFailed(r)
             val done = r.status == "completed"
             val ok = r.conclusion == "success"
             fun sinceText(ms: Long): String { val m = (System.currentTimeMillis() - ms) / 60_000L; return if (m < 1L) "لسه بادئ" else "بقاله " + m + " د" }
             val line = hbox().apply { setPadding(0, ui.dp(9), 0, ui.dp(9)) }
-            val mark = if (!done) "▶" else if (ok) "✔" else if (failed) "✘" else "–"
-            line.addView(ui.text(mark, 16f, if (!done) th.primary else if (ok) OK_GREEN else if (failed) th.danger else th.muted, true).apply { setPaddingRelative(0, 0, ui.dp(10), 0) })
-            if (!done) line.getChildAt(0).startAnimation(android.view.animation.AlphaAnimation(1f, 0.2f).apply { duration = 700L; repeatCount = -1; repeatMode = android.view.animation.Animation.REVERSE })
-            val v = verOfBuild[r.num.toString()]
+            val old = !done && newer != null
+            val mark = if (old) "–" else if (!done) "▶" else if (ok) "✔" else if (failed) "✘" else "–"
+            line.addView(ui.text(mark, 16f, if (old) th.muted else if (!done) th.primary else if (ok) OK_GREEN else if (failed) th.danger else th.muted, true).apply { setPaddingRelative(0, 0, ui.dp(10), 0) })
+            if (!done && !old) line.getChildAt(0).startAnimation(android.view.animation.AlphaAnimation(1f, 0.2f).apply { duration = 700L; repeatCount = -1; repeatMode = android.view.animation.Animation.REVERSE })
+            val v = verOfBuild[r.num.toString()] ?: shipNo(r).takeIf { it > 0 }?.toString()
             val what = (if (v != null) "v" + v.replace(".", "") + " · " else "") + "بيلد " + r.num + (if (failed) " وقع" else "") + " · " + r.branch
             line.addView(ui.text(what, 13f, if (failed) th.danger else th.text), LinearLayout.LayoutParams(0, -2, 1f))
-            line.addView(ui.text(if (failed) "نزّل اللوج" else if (!done) "شغال · " + sinceText(r.startedMs) else YtAge.ageOf(r.startedMs), 12f, if (failed) th.danger else th.muted))
+            line.addView(ui.text(if (failed) "نزّل اللوج" else if (old) "أقدم · فيه بيلد " + newer?.num + " أحدث" else if (!done) "شغال · " + sinceText(r.startedMs) else if (r.conclusion == "cancelled") "اتوقف" else YtAge.ageOf(r.startedMs), 12f, if (failed) th.danger else th.muted))
             if (failed) tap(line) { GhCi.downloadLogUi(a, r.id) }
             if (!first) runBox.addView(View(a).apply { setBackgroundColor(th.border) }, LinearLayout.LayoutParams(-1, 1))
             runBox.addView(line)
@@ -123,24 +125,26 @@ object UpdPage {
         fun loadRuns() {
             if (loading) return
             loading = true; loadedAt = System.currentTimeMillis()
+            again.startAnimation(android.view.animation.RotateAnimation(0f, 360f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f).apply { duration = 800L; repeatCount = -1; interpolator = android.view.animation.LinearInterpolator() })
             if (runBox.childCount == 0) runBox.addView(ui.text("…", 13f, th.muted))
             Thread {
                 try { val m = releaseVersions(); a.runOnUiThread { verOfBuild = m } } catch (e: Throwable) { LogStore.err("UpdPage:versions", e) }
                 var err = ""
                 var all: List<GhCi.Run> = emptyList()
-                try { all = GhCi.runs().filter { it.name == "Build APK" && (it.branch == "main" || it.branch == "work") && it.conclusion != "cancelled" } } catch (e: Throwable) { LogStore.err("UpdPage:runs", e); err = GhCi.explain(e) }
+                try { all = GhCi.runs().filter { it.name == "Build APK" && (it.branch == "main" || it.branch == "work") } } catch (e: Throwable) { LogStore.err("UpdPage:runs", e); err = GhCi.explain(e) }
                 val run = all.firstOrNull { it.status != "completed" }
                 val st = if (run != null) try { GhCi.steps(run.id) } catch (_: Throwable) { Triple(0, 0, "") } else Triple(0, 0, "")
                 val times = all.filter { it.conclusion == "success" && it.endedMs > it.startedMs }.map { it.endedMs - it.startedMs }.take(6).sorted()
                 a.runOnUiThread {
                     loading = false
+                    again.postDelayed({ if (!loading) again.clearAnimation() }, 800L)
                     if (alive()) {
                         running = run; steps = st
                         if (times.isNotEmpty()) avgMs = times[times.size / 2]
                         if (all.isNotEmpty() || err.isNotBlank()) {
                             runBox.removeAllViews()
                             if (all.isEmpty()) runBox.addView(ui.text("⚠ " + err, 13f, th.muted))
-                            all.take(3).forEachIndexed { i, r -> row(r, i == 0) }
+                            all.take(3).forEachIndexed { i, r -> row(r, i == 0, all.firstOrNull { n -> n.status != "completed" && n.num > r.num && shipNo(n) > 0 }) }
                         }
                     }
                 }

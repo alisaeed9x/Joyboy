@@ -54,12 +54,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material3.Icon
+import com.jhaiian.clint.ui.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -356,7 +357,7 @@ internal fun SetupPage(
                     modifier = Modifier
                         .widthIn(max = 520.dp)
                         .fillMaxWidth()
-                        .verticalScroll(scrollState)
+                        .joyEnter().verticalScroll(scrollState)
                         .padding(vertical = 24.dp),
                     content = content
                 )
@@ -367,7 +368,7 @@ internal fun SetupPage(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
+                .joyEnter().verticalScroll(scrollState)
         ) {
             hero(
                 Modifier

@@ -1,6 +1,12 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2316** — Joyboy v2316 — إصلاح بيلد الحركات (فوق v2315)
+  - ملفات: ClipHistory.kt, ControllerPad.kt, DubUi.kt, EndOverlay.kt, FileManager.kt, GhCi.kt, Glass.kt, IrCatalogUi.kt, IrProfilesUi.kt, IrTv.kt, IrWizardUi.kt, JoyFx.kt, LibraryUi.kt, MobileDataGuard.kt, PlayQueueUi.kt, Player.kt, PlayerPad.kt, SafeFolderUi.kt, TrSheetUi.kt, TvLookPad.kt, TvSkinHub.kt, UpdPage.kt, UpdRing.kt, VaultPin.kt, YtCodeLogin.kt, ComposeWarm.kt, WebsiteBlockerScreen.kt, AdditionalWebsitesScreen.kt, WebsiteBlockedOverlay.kt, BookmarksFolderDialogs.kt, BookmarksScreen.kt, AddressBarComposables.kt, MainScreen.kt, SearchOverlay.kt, CookiesControlDialog.kt, CreateShortcutDialog.kt, HttpAuthDialog.kt, FindBar.kt, ClintHome.kt, HomeSections.kt, HomeTileDialogs.kt, HomeTileGrid.kt, HomeWidgets.kt, MenuComposables.kt, ActionSheetComponents.kt, ContentPreviewSheet.kt, ImageLongPressSheet.kt, LinkLongPressSheet.kt, LongPressSheetComponents.kt, PreviewLinkLongPressSheet.kt, SiteInfoSheet.kt, VideoPlayerOverlay.kt, CrashReportScreen.kt, CustomTabActivity.kt, CustomThemeEditorScreen.kt, CustomThemePreview.kt, CustomThemesScreen.kt, DownloadChangeSettingsDialog.kt, DownloadItemSheet.kt, DownloadLogViewer.kt, DownloadManualDialog.kt, DownloadManualDialogCompact.kt, DownloadRequestDialog.kt, DownloadRequestDialogCompact.kt, DownloadSavedLocations.kt, DownloadVisuals.kt, DownloadsLibrary.kt, DownloadsQueue.kt, DownloadsScreen.kt, MegaDownloadDialog.kt, MegaDownloadFab.kt, GrabberComponents.kt, GrabberItemSheet.kt, GrabberLibrary.kt, GrabberPreview.kt, GrabberScreen.kt, HistoryScreen.kt, LuckyPromptActivity.kt, AudioPreviewDialog.kt, MediaActionSheet.kt, MediaCaptureDialog.kt, MediaCapturePanels.kt, MediaCaptureRow.kt, MediaVideoCards.kt, AppLockActivity.kt, DeleteBrowsingDataScreen.kt, ProfilePickerDialog.kt, ProfilesScreen.kt, ManualFilterScreen.kt, QuiverGuardBlockedOverlay.kt, QuiverGuardScreen.kt, SettingsActivity.kt, BackupRestoreScreen.kt, CustomEngineDialogs.kt, HomepageLayoutDialogs.kt, HomepageSettingsScreen.kt, SettingsListComponents.kt, DownloadAppearanceScreen.kt, DownloadSettingsDialogs.kt, DownloadSettingsScreen.kt, MainSettingsScreen.kt, MenuCustomizationScreen.kt, SettingsSearch.kt, ShortcutIconEditorDialog.kt, ShortcutManagerScreen.kt, ShortcutSettingsScreen.kt, SiteListScreen.kt, SupportClintScreen.kt, ToolbarCustomizationScreen.kt, TranslationsSettingsScreen.kt, SetupMarkHeroes.kt, SetupPages.kt, SetupPermissionHeroes.kt, SetupPreviewHeroes.kt, SetupScreen.kt, SetupSwatches.kt, RecentlyClosedSheet.kt, TabGroupComponents.kt, TabMenuComponents.kt, TabMenuTopBar.kt, TabStrip.kt, TranslateBar.kt, ClintChoiceComponents.kt, ClintColorSwatchGrid.kt, ClintCustomPickers.kt, ClintDialog.kt, ClintPickers.kt, ClintSwitch.kt, JoyIcon.kt, JoyLazy.kt, ClintSearchField.kt, ListMenus.kt, JsCodeEditor.kt, UserScriptEditorScreen.kt, UserScriptsScreen.kt
+- **v2315** — Joyboy v2315 — مركز التحديث أوضح (فوق v2314)
+- **v2314** — Joyboy v2314 — إصلاح بيلد الحركات (فوق v2313)
+- **v2313** — Joyboy v2313 — حركات لكل القوايم (فوق v2312)
+- **v2312** — Joyboy v2312 — باقي الحركات (فوق v2311)
 - **v2311** — Joyboy v2311 — حركات في الصفحات والنوافذ والأيقونات (فوق v2310)
   - ملفات: Glass.kt, JbSheet.kt, JoyApp.kt, JoyFx.kt, Motion.kt
 - **v2310** — Joyboy v2310 — شريط الأغنية على التلفزيون (فوق v2309)
@@ -11,13 +17,6 @@
   - ملفات: Player.kt, TvPlayerBar.kt
 - **v2307** — Joyboy v2307 — مركز التحديث (فوق v2306)
   - ملفات: UpdPage.kt, UpdRing.kt
-- **v2306** — Joyboy v2306 — كروت صفحات الموجة ٣ و٤ السهلة (فوق v2305)
-  - ملفات: CastServer.kt, ClipHistory.kt, HtmlUi.kt, KeyStatus.kt, LogArchiveUi.kt, ModelCenterUi.kt, PlayQueueUi.kt, Player.kt, PlayerLogic.kt, QueueUi.kt, SafeFolderUi.kt, Settings.kt, TrLibUi.kt, TransferUi.kt, TvHome.kt, TvPlayerBar.kt, Ui.kt
-- **v2305** — Joyboy v2305 — لوح الجودة وكروت النوافذ (فوق v2304)
-- **v2304** — Joyboy v2304 — مشغّل التلفزيون (فوق v2303)
-- **v2303** — Joyboy v2303 — دفعة تلفزيون + صفحتين الطابور (فوق v2302)
-- **v2302** — Joyboy v2302 — النوافذ المتوسطة والكبيرة بإطار التصميم الجديد (فوق v2301)
-  - ملفات: DlQuality.kt, HtmlUi.kt, PlayTarget.kt, Ui.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

@@ -1,5 +1,32 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2316
+- `ClipHistory.kt` — عدّل: show
+- `ControllerPad.kt` — عدّل: openSheet, show
+- `DubUi.kt` — عدّل: open
+- `EndOverlay.kt` — عدّل: show
+- `FileManager.kt` — عدّل: showDetail
+- `GhCi.kt` — عدّل: runs
+- `Glass.kt` — أضاف: dispatchKeyEvent | عدّل: enter
+- `IrCatalogUi.kt` — تعديل بره الدوال
+- `IrProfilesUi.kt` — عدّل: test
+- `IrTv.kt` — عدّل: show
+- `IrWizardUi.kt` — تعديل بره الدوال
+- `JoyFx.kt` — أضاف: dispatchKeyEvent, enter, isTv, key, lift, lists, onAnimationEnd, onScreen, rise, shine, side, watch | عدّل: cascade, feed, hook, install, off, onActivityResumed, scanWindows | حذف: list
+- `LibraryUi.kt` — عدّل: quickPeek
+- `MobileDataGuard.kt` — عدّل: show
+- `PlayQueueUi.kt` — عدّل: show
+- `Player.kt` — عدّل: openTasksDialog, shDialog, trToggle, tvGrid, tvSubDialog
+- `PlayerPad.kt` — عدّل: sheet, show
+- `SafeFolderUi.kt` — عدّل: afterPin, open
+- `TrSheetUi.kt` — عدّل: show
+- `TvLookPad.kt` — عدّل: show
+- `TvSkinHub.kt` — عدّل: quickPanel
+- `UpdPage.kt` — أضاف: shipNo | عدّل: loadRuns, open, row
+- `UpdRing.kt` — عدّل: onDraw
+- `VaultPin.kt` — عدّل: open
+- `YtCodeLogin.kt` — عدّل: show
+
 ## v2311
 - `Glass.kt` — عدّل: dispatchTouchEvent, show, slideIn
 - `JbSheet.kt` — عدّل: show

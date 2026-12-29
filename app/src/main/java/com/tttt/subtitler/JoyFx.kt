@@ -26,7 +26,8 @@ object JoyFx {
     private val seen = WeakHashMap<Activity, Boolean>()
     private val windows = WeakHashMap<View, Boolean>()
 
-    private fun off(v: View): Boolean = try { Skins.dur(300L) <= 0L || DeviceUi.isTv(v.context) } catch (_: Throwable) { true }
+    private fun off(v: View): Boolean = try { Skins.dur(300L) <= 0L } catch (_: Throwable) { true }
+    private fun isTv(v: View): Boolean = try { DeviceUi.isTv(v.context) } catch (_: Throwable) { false }
 
     fun install(app: Application) {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
@@ -36,7 +37,7 @@ object JoyFx {
                     hook(a.window)
                     val decor = a.window.decorView
                     if (!a.javaClass.simpleName.contains("Player")) decor.postDelayed({
-                        try { a.findViewById<View>(android.R.id.content)?.let { cascade(it) } } catch (_: Throwable) {}
+                        try { a.findViewById<View>(android.R.id.content)?.let { if (!cascade(it)) rise(it) } } catch (_: Throwable) {}
                     }, 30L)
                 } catch (_: Throwable) {}
             }
@@ -55,6 +56,10 @@ object JoyFx {
         val orig = win.callback ?: return
         val tap = Tap()
         win.callback = object : Window.Callback by orig {
+            override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+                try { key(win.currentFocus, event) } catch (_: Throwable) {}
+                return orig.dispatchKeyEvent(event)
+            }
             override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                 try { tap.feed(win.decorView, event) } catch (_: Throwable) {}
                 return orig.dispatchTouchEvent(event)
@@ -69,7 +74,9 @@ object JoyFx {
             if (e.actionMasked == MotionEvent.ACTION_DOWN) { x = e.x; y = e.y; remember(); return }
             if (e.actionMasked != MotionEvent.ACTION_UP || off(root)) return
             val slop = ViewConfiguration.get(root.context).scaledTouchSlop
-            if (Math.abs(e.x - x) > slop || Math.abs(e.y - y) > slop || e.eventTime - e.downTime > 450L) return
+            if (Math.abs(e.x - x) > slop || Math.abs(e.y - y) > slop) return
+            tapX = e.rawX.toInt(); tapY = e.rawY.toInt()
+            if (e.eventTime - e.downTime > 450L) { hit(root, e.x.toInt(), e.y.toInt())?.let { lift(it) }; return }
             hit(root, e.x.toInt(), e.y.toInt())?.let { target -> iconIn(target)?.let { wiggle(it) } }
             root.postDelayed({ scanWindows() }, 60L)
         }
@@ -86,7 +93,7 @@ object JoyFx {
         if (Build.VERSION.SDK_INT < 29) return
         try {
             for (r in android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-                if (windows.put(r, true) == null) cascade(r)
+                if (windows.put(r, true) == null && !cascade(r)) rise(r)
             }
         } catch (_: Throwable) {}
     }
@@ -125,27 +132,131 @@ object JoyFx {
         a.start()
     }
 
-    /** أول قايمة/عمود فيه بنود: يدخلوا ورا بعض من تحت */
-    fun cascade(root: View) {
-        if (off(root)) return
-        val group = list(root, 0) ?: return
-        val kids = (0 until group.childCount).map { group.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.take(10)
-        if (kids.any { it.alpha < 1f || it.translationY != 0f || it is WebView || it is SurfaceView || it is TextureView }) return
-        val dy = 36 * root.resources.displayMetrics.density
-        kids.forEachIndexed { i, k ->
-            k.alpha = 0f
-            k.translationY = dy
-            k.animate().setStartDelay(i * 45L).alpha(1f).translationY(0f).setDuration(Skins.dur(380L)).setInterpolator(Motion.BOUNCE)
-                .withEndAction { k.animate().setStartDelay(0L) }.start()
+    private val shown = WeakHashMap<View, Boolean>()
+    private val groups = WeakHashMap<ViewGroup, Int>()
+    private val watched = WeakHashMap<View, Boolean>()
+    @Volatile var tapX = -1
+    @Volatile var tapY = -1
+    private var turn = 0
+
+    /** كل القوايم في الصفحة: بنودها تدخل ورا بعض، واللي يظهر مع السكرول يتحرك هو كمان */
+    fun cascade(root: View): Boolean {
+        if (off(root)) return true
+        val found = ArrayList<ViewGroup>()
+        lists(root, 0, found)
+        if (found.isEmpty()) return false
+        val tv = isTv(root)
+        var i = 0
+        for (g in found) {
+            val style = groups[g] ?: (if (tv) 0 else turn++ % 5)
+            groups[g] = style
+            for (n in 0 until g.childCount) {
+                val k = g.getChildAt(n)
+                if (!onScreen(k) || shown[k] == true) continue
+                enter(k, style, minOf(i++, 14) * 45L)
+                if (n == 0 && !tv) shine(k)
+            }
         }
-        root.postDelayed({ kids.forEach { it.alpha = 1f; it.translationY = 0f } }, 1400L)
+        watch(root)
+        return true
     }
 
-    private fun list(v: View, depth: Int): ViewGroup? {
-        if (v !is ViewGroup || v.visibility != View.VISIBLE || v is WebView || depth > 8) return null
-        val isList = v is AbsListView || v.javaClass.name.endsWith("RecyclerView") || (v is LinearLayout && v.orientation == LinearLayout.VERTICAL)
-        if (isList && v.childCount >= 3) return v
-        for (i in 0 until v.childCount) list(v.getChildAt(i), depth + 1)?.let { return it }
-        return null
+    private fun watch(root: View) {
+        if (watched.put(root, true) != null) return
+        root.viewTreeObserver.addOnScrollChangedListener {
+            try {
+                for ((g, style) in groups.entries.toList()) {
+                    if (!g.isAttachedToWindow || g.rootView !== root.rootView) continue
+                    for (n in 0 until g.childCount) {
+                        val k = g.getChildAt(n)
+                        if (shown[k] != true && onScreen(k)) enter(k, style, 0L)
+                    }
+                }
+            } catch (_: Throwable) {}
+        }
+    }
+
+    private fun onScreen(v: View): Boolean = v.visibility == View.VISIBLE && v.getGlobalVisibleRect(android.graphics.Rect())
+
+    /** ٠ من تحت · ١ تكبير · ٢ قلبة · ٣ وقعة · ٤ من الجنب */
+    private fun enter(k: View, style: Int, delay: Long) {
+        shown[k] = true
+        if (k is WebView || k is SurfaceView || k is TextureView) return
+        if (k.alpha < 1f || k.translationX != 0f || k.translationY != 0f) return
+        val d = k.resources.displayMetrics.density
+        k.alpha = 0f
+        when (style) {
+            1 -> { k.scaleX = 0.7f; k.scaleY = 0.7f }
+            2 -> { k.cameraDistance = 8000f * d; k.rotationX = -70f }
+            3 -> k.translationY = -50f * d
+            4 -> k.translationX = 90f * d
+            else -> k.translationY = 36f * d
+        }
+        k.animate().setStartDelay(delay).alpha(1f).translationX(0f).translationY(0f).rotationX(0f).scaleX(1f).scaleY(1f)
+            .setDuration(Skins.dur(380L)).setInterpolator(Motion.BOUNCE).withEndAction { k.animate().setStartDelay(0L) }.start()
+        k.postDelayed({ k.alpha = 1f; k.translationX = 0f; k.translationY = 0f; k.rotationX = 0f; k.scaleX = 1f; k.scaleY = 1f }, delay + 1200L)
+    }
+
+    /** لمعة بتعدّي مرة واحدة على أول كارت */
+    private fun shine(v: View) {
+        if (Build.VERSION.SDK_INT < 23 || v.foreground != null) return
+        v.post {
+            if (v.width <= 0 || v.foreground != null) return@post
+            val band = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0, 0x33FFFFFF, 0))
+            val w = v.width
+            band.setBounds(-w / 3, 0, 0, v.height)
+            v.overlay.add(band)
+            val a = android.animation.ValueAnimator.ofInt(-w / 3, w)
+            a.startDelay = 350L
+            a.duration = 700L
+            a.addUpdateListener { x -> val l = x.animatedValue as Int; band.setBounds(l, 0, l + w / 3, v.height); v.invalidate() }
+            a.addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) { v.overlay.remove(band) }
+            })
+            a.start()
+        }
+    }
+
+    private fun lists(v: View, depth: Int, out: ArrayList<ViewGroup>) {
+        if (v !is ViewGroup || v.visibility != View.VISIBLE || v is WebView || depth > 12) return
+        val recycler = v is AbsListView || v.javaClass.name.endsWith("RecyclerView")
+        if ((recycler || (v is LinearLayout && v.orientation == LinearLayout.VERTICAL)) && v.childCount >= 3) {
+            out.add(v)
+            return
+        }
+        for (i in 0 until v.childCount) lists(v.getChildAt(i), depth + 1, out)
+    }
+
+    /** رفعة مع الدوسة المطوّلة */
+    private fun lift(v: View) {
+        val sx = v.scaleX
+        val sy = v.scaleY
+        v.animate().setStartDelay(0L).scaleX(sx * 1.06f).scaleY(sy * 1.06f).setDuration(Skins.dur(140L))
+            .withEndAction { v.animate().scaleX(sx).scaleY(sy).setDuration(Skins.dur(220L)).start() }.start()
+    }
+
+    /** دوسة OK من الريموت: أيقونة العنصر المختار تتهز */
+    fun key(focused: View?, e: android.view.KeyEvent) {
+        val ok = e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == android.view.KeyEvent.KEYCODE_ENTER
+        if (!ok || e.action != android.view.KeyEvent.ACTION_UP || focused == null || off(focused)) return
+        iconIn(focused)?.let { wiggle(it) }
+        focused.rootView.postDelayed({ scanWindows() }, 60L)
+    }
+
+    /** صفحة من غير قايمة (زي صفحات المتصفح): تطلع كلها من تحت */
+    private fun rise(v: View) {
+        if (off(v) || v.translationY != 0f) return
+        v.translationY = 48 * v.resources.displayMetrics.density
+        v.animate().setStartDelay(0L).translationY(0f).setDuration(Skins.dur(380L)).setInterpolator(Motion.BOUNCE).start()
+    }
+
+    /** ستارة جانبية */
+    fun side(v: View) {
+        if (off(v)) return
+        v.post {
+            val fromRight = v.left > 0
+            v.translationX = if (fromRight) v.width.toFloat() else -v.width.toFloat()
+            v.animate().setStartDelay(0L).translationX(0f).setDuration(Skins.dur(320L)).setInterpolator(Motion.BOUNCE_CLOSE).start()
+        }
     }
 }

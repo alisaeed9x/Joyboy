@@ -23,6 +23,7 @@ object SafeFolderUi {
         try {
             val th = Themes.current(); val ui = Ui(act, th)
             val d = Dialog(act); Glass.unify(d); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+            JoyFx.hook(d.window)
             val box = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16))
@@ -46,6 +47,7 @@ object SafeFolderUi {
         try {
             val th = Themes.current(); val ui = Ui(act, th)
             val d = Dialog(act); Glass.unify(d); d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+            JoyFx.hook(d.window)
             val box = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
                 setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14))

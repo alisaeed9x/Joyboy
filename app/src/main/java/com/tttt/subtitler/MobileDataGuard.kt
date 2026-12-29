@@ -308,6 +308,7 @@ object MobileDataGuard {
         root.addView(col, FrameLayout.LayoutParams(-1, -2, if (land) Gravity.CENTER else Gravity.BOTTOM))
         // (v1807 — قرار علي ١٠:٠٩ص) التحذير بقى نافذة Dialog: فوق أي شيت أو دايلوج أو بوب أب تاني، ومش بيتقفل غير بزرار منه
         val dlg = Dialog(act, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen)
+        JoyFx.hook(dlg.window)
         try { dlg.requestWindowFeature(Window.FEATURE_NO_TITLE) } catch (_: Throwable) {}
         dlg.setContentView(root)
         dlg.setCancelable(false)

@@ -67,7 +67,7 @@ object GhCi {
     }
     fun watchOn(): Boolean = Cfg.bool("gh_watch", true)
 
-    class Run(val id: Long, val name: String, val num: Int, val conclusion: String, val status: String, val branch: String, val startedMs: Long, val url: String, var endedMs: Long = 0L)
+    class Run(val id: Long, val name: String, val num: Int, val conclusion: String, val status: String, val branch: String, val startedMs: Long, val url: String, var endedMs: Long = 0L, val title: String = "")
     class GhErr(val code: Int, msg: String) : Exception(msg)
 
     // ───────── HTTP ─────────
@@ -149,7 +149,7 @@ object GhCi {
         for (i in 0 until a.length()) {
             val r = a.getJSONObject(i)
             val st = s(r, "run_started_at").ifBlank { s(r, "created_at") }
-            out.add(Run(r.optLong("id"), s(r, "name"), r.optInt("run_number"), s(r, "conclusion"), s(r, "status"), s(r, "head_branch"), ms(st), s(r, "html_url"), ms(s(r, "updated_at"))))
+            out.add(Run(r.optLong("id"), s(r, "name"), r.optInt("run_number"), s(r, "conclusion"), s(r, "status"), s(r, "head_branch"), ms(st), s(r, "html_url"), ms(s(r, "updated_at")), s(r, "display_title")))
         }
         return out
     }

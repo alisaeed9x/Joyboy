@@ -36,6 +36,7 @@ object TvLookPad {
             fun dpf(v: Float) = v * dm.density
 
             val d = Dialog(act, android.R.style.Theme_DeviceDefault_NoActionBar)
+            JoyFx.hook(d.window)
             d.window?.setBackgroundDrawable(ColorDrawable(BG))
             d.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 

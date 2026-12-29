@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -93,7 +94,7 @@ fun ClintDatePickerDialog(
                 modifier = Modifier.widthIn(max = 412.dp).fillMaxWidth()
             ) {
                 Column(Modifier.heightIn(max = maxHeight)) {
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    Column(Modifier.weight(1f, fill = false).joyEnter().verticalScroll(rememberScrollState())) {
                         DatePicker(
                             state = state,
                             colors = pickerColors,
@@ -170,7 +171,7 @@ fun ClintTimePickerDialog(
             ) {
                 Column(Modifier.heightIn(max = maxHeight)) {
                     Column(
-                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 20.dp),
+                        Modifier.weight(1f, fill = false).joyEnter().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {

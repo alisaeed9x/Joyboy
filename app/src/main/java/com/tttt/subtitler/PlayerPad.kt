@@ -119,6 +119,7 @@ object PlayerPad {
             val oldOri = act.requestedOrientation
             if (embedInto == null) { try { act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT } catch (_: Throwable) {} }
             val d = Dialog(act, android.R.style.Theme_Translucent_NoTitleBar)   // (v782) ورقة بتطلع من تحت فوق الريموت بدل صفحة كاملة
+            JoyFx.hook(d.window)
             val root = FrameLayout(act).apply {
                 layoutDirection = View.LAYOUT_DIRECTION_LTR
                 background = GradientDrawable().apply { shape = GradientDrawable.RECTANGLE; cornerRadii = floatArrayOf(dpf(28f), dpf(28f), dpf(28f), dpf(28f), 0f, 0f, 0f, 0f); setColor(MtGlass.pf(th.card)); setStroke(dp(1), MtGlass.ps(th.border)) }   // (v1327) لون الصفحة من ثيم البرنامج (بطلب علي)
@@ -233,6 +234,7 @@ object PlayerPad {
             // ── ورقة سفلية عامة: sheet(عنوان) { جسم, إعادة بناء, إغلاق -> ... } ──
             fun sheet(title: String, fill: (LinearLayout, () -> Unit, () -> Unit) -> Unit) {
                 val sd = Dialog(act)
+                JoyFx.hook(sd.window)
                 Glass.unify(sd)   // (v2002)
                 sd.requestWindowFeature(Window.FEATURE_NO_TITLE)
                 val panel = LinearLayout(act).apply {

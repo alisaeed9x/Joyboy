@@ -23,10 +23,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.Icon
+import com.jhaiian.clint.ui.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -209,7 +210,7 @@ fun CustomThemeEditorScreen(
                             Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
+                                .joyEnter().verticalScroll(rememberScrollState())
                                 .padding(16.dp)
                         ) {
                             header()
@@ -221,7 +222,7 @@ fun CustomThemeEditorScreen(
                             Modifier
                                 .weight(1.2f)
                                 .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
+                                .joyEnter().verticalScroll(rememberScrollState())
                                 .padding(16.dp)
                         ) {
                             ThemePreviewPage(palette, editingLight)
@@ -242,7 +243,7 @@ fun CustomThemeEditorScreen(
                                 Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                                    .verticalScroll(rememberScrollState())
+                                    .joyEnter().verticalScroll(rememberScrollState())
                                     .padding(top = 8.dp, bottom = 16.dp)
                             ) {
                                 if (tab == 0) {

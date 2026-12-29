@@ -87,6 +87,9 @@ class UpdRing(c: Context, private val th: Theme) : View(c) {
         p.color = th.text; p.textSize = (if (big.length > 5) 24f else 32f) * d
         cv.drawText(big, cx, cy + 6 * d, p)
         p.typeface = Typeface.DEFAULT; p.color = th.muted; p.textSize = 12.5f * d
+        val room = 108 * d
+        val wide = p.measureText(small)
+        if (wide > room) p.textSize = maxOf(9f * d, p.textSize * room / wide)
         cv.drawText(small, cx, cy + 28 * d, p)
         if (live) postInvalidateDelayed(33L)
     }

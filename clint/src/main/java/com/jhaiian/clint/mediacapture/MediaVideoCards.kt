@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.jhaiian.clint.ui.joyEnter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
@@ -38,7 +39,7 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
+import com.jhaiian.clint.ui.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -534,7 +535,7 @@ internal fun MediaInfoDialog(option: MediaCaptureOption, pageTitle: String, onDi
         containerColor = colors.popupBackground,
         title = { Text(stringResource(R.string.mv_info), color = colors.popupText, fontSize = 16.sp) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.joyEnter().verticalScroll(rememberScrollState())) {
                 rows.forEach { (name, value) ->
                     Text(name, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                     Text(value, color = colors.popupText, fontSize = 13.sp)

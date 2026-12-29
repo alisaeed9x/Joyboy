@@ -140,6 +140,7 @@ object PlayQueueUi {
         var tvCount = -1
 
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar)
+        JoyFx.hook(d.window)
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(BG); setPadding(dp(14), dp(14), dp(14), dp(10)) }
         fun tv(t: String, sp: Float, c: Int = FG, bold: Boolean = false) = TextView(act).apply {
             text = t; textSize = sp; setTextColor(c); gravity = Gravity.CENTER; if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD

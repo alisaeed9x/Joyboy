@@ -39,6 +39,7 @@ object IrWizardUi {
     private class Screen(val act: Activity, val startKind: String?, val replaceId: String?, val onDone: (() -> Unit)?) {
         val kit = IrUiKit(act)
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        init { JoyFx.hook(d.window) }
         lateinit var body: LinearLayout
         lateinit var titleT: TextView
         val hw = IrTv.available(act)
