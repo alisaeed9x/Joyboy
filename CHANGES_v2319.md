@@ -9,3 +9,16 @@
 <details><summary>التفاصيل التقنية</summary>
 JbUi.kt (title, row)، KeyStatus.kt، PlayersUi.kt
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2319.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JbUi.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/KeyStatus.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayersUi.kt
+✏️ عدّل:   docs/DESIGN_PROGRESS.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2318-run749` (للرجوع: Actions ← Rollback)

@@ -229,7 +229,7 @@ object AppearanceUi {
         fun section(title: () -> String, fill: (LinearLayout, () -> Unit) -> Unit) {
             val body = column().apply { visibility = View.GONE }
             val head = ui.text("", 15f, th.text, true).apply {
-                setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14)); background = ui.box(th.card, th.border, 12, 1); isClickable = true; isFocusable = true
+                setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14)); background = ui.jbPane(false); isClickable = true; isFocusable = true
             }
             fun label() { head.text = (if (body.visibility == View.VISIBLE) "▾ " else "▸ ") + title() }
             fun build() { body.removeAllViews(); fill(body) { label(); refresh() } }
@@ -245,7 +245,7 @@ object AppearanceUi {
 
         fun choice(label: String, on: Boolean, dot: Int?, click: () -> Unit): TextView =
             ui.text((if (on) "✓ " else "") + label, 13f, dot ?: th.text, true).apply {
-                gravity = Gravity.CENTER; minHeight = ui.dp(46); background = ui.box(th.surface, if (on) accent() else th.border, 12, if (on) 2 else 1)
+                gravity = Gravity.CENTER; minHeight = ui.dp(46); background = if (on) ui.box(th.surface, accent(), 16, 2) else ui.jbPane(false)
                 isClickable = true; isFocusable = true; setOnClickListener { click() }
             }
         fun grid(box: LinearLayout, cells: List<View>, cols: Int) {
@@ -292,7 +292,7 @@ object AppearanceUi {
                     val inApk = file == "cairo.ttf" || file == "ibm_plex.ttf"
                     val have = inApk || File(dirFonts, file).isFile
                     val on = curFont() == f.id
-                    val card = column().apply { setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, if (on) accent() else th.border, 12, if (on) 2 else 1) }
+                    val card = column().apply { setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = if (on) ui.box(th.surface, accent(), 16, 2) else ui.jbPane(false) }
                     val img = ImageView(act).apply { adjustViewBounds = true; contentDescription = f.label; setColorFilter(th.text) }
                     try { act.assets.open("fontprev/" + file.removeSuffix(".ttf") + ".png").use { img.setImageBitmap(android.graphics.BitmapFactory.decodeStream(it)) } } catch (e: Throwable) { LogStore.err("Look:prev", e) }
                     card.addView(img, LinearLayout.LayoutParams(-1, ui.dp(44)))

@@ -1,5 +1,25 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2321
+- `HtmlUi.kt` — عدّل: sheet
+- `ModelCenterUi.kt` — عدّل: groupCard, libCard, modelCard, modelTile, show, storageCard, tabsBar, tgPacksCard
+
+## v2320
+- `AppearanceUi.kt` — عدّل: choice, fill, section, show
+- `ClipHistory.kt` — عدّل: show
+- `HtmlUi.kt` — أضاف: jbPane
+- `PromptsUi.kt` — عدّل: row, show
+- `SafeFolderUi.kt` — عدّل: afterPin, open
+
+## v2319
+- `JbUi.kt` — أضاف: row, title
+- `KeyStatus.kt` — أضاف: lp | عدّل: show
+- `PlayersUi.kt` — أضاف: lp | عدّل: panel, render, show
+
+## v2318
+- `Changelog.kt` — أضاف: load, lp | عدّل: chip, paint, show
+- `StatsUi.kt` — أضاف: button, card, lp, onDraw, onSizeChanged, pick | عدّل: head, show | حذف: line, mins
+
 ## v2316
 - `ClipHistory.kt` — عدّل: show
 - `ControllerPad.kt` — عدّل: openSheet, show
