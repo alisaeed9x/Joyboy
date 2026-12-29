@@ -312,7 +312,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     private fun optRow(label: String, on: Boolean, f: () -> Unit) = ui.text(label, 15f, th.text, on).apply {
         gravity = Gravity.CENTER; setPadding(ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3), ui.dp(JT.S3))
-        background = ui.box(if (on) Glass.alpha(th.primary, 0x44) else 0x14808080, if (on) BLUE else th.border, 12); setOnClickListener { f() }
+        background = JbUi.card(ui, th, 16, on, ui.box(if (on) Glass.alpha(th.primary, 0x44) else 0x14808080, if (on) BLUE else th.border, 12)); setOnClickListener { f() }
     }
     private fun sleepDialog() {
         var dlg: android.app.Dialog? = null
@@ -355,6 +355,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
             val label = t.title + if (t.artist.isNotBlank()) " — " + t.artist else ""
             val r = ui.text((if (t.id in pl.ids) "✓ " else "＋ ") + label, 13.5f, if (t.id in pl.ids) th.primary else th.text).apply { setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10)) }
             r.setOnClickListener { if (t.id in pl.ids) pl.ids.remove(t.id) else pl.ids.add(t.id); save(); r.text = (if (t.id in pl.ids) "✓ " else "＋ ") + label; r.setTextColor(if (t.id in pl.ids) th.primary else th.text) }
+            JbUi.frameRow(ui, r)
             col.addView(r)
         }
         // (v2212) كل الأغاني، على دفعات عشان الشاشة ماتتجمدش
@@ -1663,6 +1664,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         root.addView(full, FrameLayout.LayoutParams(-1, -1)); full.visibility = View.GONE
 
         lib.onPlayFolder = { f -> playFolder(f) }
+        lib.onSleep = { sleepDialog() }
         lib.onGrant = { onGrant() }
         lib.onPull = { reload() }
         lib.onRefresh = { reload(true) }

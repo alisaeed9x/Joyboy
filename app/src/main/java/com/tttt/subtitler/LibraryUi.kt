@@ -171,6 +171,27 @@ class LibraryUi(
     private var webList: List<WebVid> = emptyList()
     private var webSrc = 0                       // (v337) فولدر المصطادة: 0 الكل · 1 من يوتيوب (اللي اتشغّل من صفحة يوتيوب) · 2 من المتصفح/اللينكات
     private var srcRow: View? = null
+    private var neoHead: View? = null
+    /** (v2330) مؤقت النوم بييجي من صفحة الموسيقى */
+    var onSleep: (() -> Unit)? = null
+    /** (v2330) نيو: بطل الصفحة وتحته أزرار بعرض الصفحة */
+    private fun neoHeader(): View = LinearLayout(act).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(4))
+        addView(JbFloor(act, th, JbUi.fx(act)), LinearLayout.LayoutParams(-1, ui.dp(44)))
+        val all3 = JbUi.action(act, ui, th, "▶ شغّل الكل", true) { playPool(false) }
+        val second = if (audio) JbUi.action(act, ui, th, "🔀 عشوائي", false) { playPool(true) }
+                     else JbUi.action(act, ui, th, "📊 إحصائيات", false) { libStats() }
+        val third = if (audio) JbUi.action(act, ui, th, "⏰ مؤقت النوم", false) { onSleep?.invoke() }
+                    else JbUi.action(act, ui, th, "🧹 المكررة", false) { dupesSheet() }
+        addView(JbUi.cols(act, ui, listOf(all3, second, third)), LinearLayout.LayoutParams(-1, -2))
+    }
+    private fun playPool(shuffle: Boolean) {
+        val src = try { smartList(visible()) } catch (_: Exception) { visible() }
+        if (src.isEmpty()) { toastMsg("🎲 مفيش حاجة تتشغّل"); return }
+        val l = if (shuffle) src.shuffled() else src
+        val name = (if (shuffle) "عشوائي" else "الكل") + " (" + l.size + ")"
+        onPlayFolder(FolderItem(if (shuffle) "__shuffle__" else "__all__", name, "", l))
+    }
     private val srcBar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; visibility = View.GONE }
     /** (v565) المربعين السفليين: ظاهرين في وضع التلفزيون بس، والمصدر الحالي ملوّن */
     fun updateSourceBar() { srcBar.visibility = View.GONE }   // (v2266) المربعين اتشالوا: القايمة بقت مدمجة
@@ -582,6 +603,8 @@ class LibraryUi(
         val sRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         sRow.addView(searchEt, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(sRow, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(2)) })
+        if (Design.isNeo() && !TvFocus.onCtx(act)) stateBox.addView(JbHero(act, th, JbUi.fx(act), "🗂", th.primary), 0, LinearLayout.LayoutParams(-1, ui.dp(100)))
+        if (Design.isNeo() && !TvFocus.onCtx(act)) neoHead = neoHeader().also { root.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         // (v1537) مفهوم التصميم الجديد: شرائح «الكل · فيديو · موسيقى · تحميلات» تحت البحث — التصميم الجديد بس
         if (Design.isNew() && !audio) {
             val defs = listOf("الكل", "فيديو", "موسيقى", "تحميلات")
@@ -941,6 +964,7 @@ class LibraryUi(
 
     fun render() {
         updateSourceBar()
+        neoHead?.visibility = if (curFolder == null && !inRecents && mode != "perm") View.VISIBLE else View.GONE
         resumeBtn.visibility = View.GONE
         recMap = try { recents() } catch (_: Exception) { emptyMap() }
         val sort = sortKey()

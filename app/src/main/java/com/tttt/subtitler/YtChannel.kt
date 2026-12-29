@@ -245,10 +245,10 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         val on = YtSubscribe.isSub(curUrl)
         subB.text = if (on) "✓ مشترك" else "اشترك"
         subB.setTextColor(if (on) YtSkin.text else YtSkin.chipOnText)
-        subB.background = GradientDrawable().apply { setColor(if (on) YtSkin.chip else YtSkin.chipOnBg); cornerRadius = ui.dp(20).toFloat() }
+        subB.background = JbUi.yt(ui, 20, !on, GradientDrawable().apply { setColor(if (on) YtSkin.chip else YtSkin.chipOnBg); cornerRadius = ui.dp(20).toFloat() })
         bellB.visibility = if (on) View.VISIBLE else View.GONE
         bellB.filled = on && YtNotify.chanOn(curUrl)
-        bellB.background = GradientDrawable().apply { setColor(YtSkin.chip); cornerRadius = ui.dp(23).toFloat() }
+        bellB.background = JbUi.yt(ui, 23, false, GradientDrawable().apply { setColor(YtSkin.chip); cornerRadius = ui.dp(23).toFloat() })
     }
     private fun onSub() {
         if (curUrl.isBlank()) { Notice.show(act, "لسه بحمّل القناة…", 1600L); return }
@@ -519,6 +519,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         info.addView(infoCol, LinearLayout.LayoutParams(0, -2, 1f))
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; foreground = YtSkin.ripple(); setOnClickListener { host.openVideo(fix(v)) }; YtFast.warmOnTouch(this) { v.id } }
         root.addView(box, LinearLayout.LayoutParams(-1, sw * 9 / 16)); root.addView(info, LinearLayout.LayoutParams(-1, -2))
+        JbUi.frame(ui, root)
         return root
     }
 
@@ -533,6 +534,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
             setOnClickListener { host.openPlaylist(v.url, v.title) } }
         row.addView(thumb, LinearLayout.LayoutParams(ui.dp(168), ui.dp(94)))
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(12) })
+        JbUi.frame(ui, row)
         return row
     }
 
@@ -544,7 +546,7 @@ class YtChannelPage(private val act: Activity, private val ui: Ui, private val h
         fun fillMeta() { meta.text = YtAge.line(YtAge.label(v) { try { act.runOnUiThread { fillMeta() } } catch (_: Throwable) {} }, if (v.count > 0) "👍 " + YtAge.num(v.count) else "") }   // (v1694 — بطاقة A) بوست المجتمع برضه من المصدر الواحد
         fillMeta()
         val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12)); foreground = YtSkin.ripple()
-            background = GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(12).toFloat() }
+            background = JbUi.yt(ui, 12, false, GradientDrawable().apply { setColor(YtSkin.surface); cornerRadius = ui.dp(12).toFloat() })
             setOnClickListener { try { act.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(v.url))) } catch (_: Throwable) {} } }
         col.addView(txt, LinearLayout.LayoutParams(-1, -2))
         if (v.thumb.isNotBlank()) {

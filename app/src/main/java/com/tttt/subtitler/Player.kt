@@ -1765,7 +1765,7 @@ open class PlayerActivity : Activity(), Host {
             if (i % 3 == 0) row = LinearLayout(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }.also { col.addView(it) }
             val b = TextView(this).apply {
                 text = l; textSize = 15f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); maxLines = 3
-                background = ui.box(0x33FFFFFF, 0x22FFFFFF, 12); isFocusable = true; isClickable = true
+                background = NeoPlayer.item(ui.ctx, false, ui.box(0x33FFFFFF, 0x22FFFFFF, 12)); isFocusable = true; isClickable = true
                 setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))
                 setOnClickListener { d.dismiss(); acts[i]() }
             }
@@ -3816,6 +3816,15 @@ open class PlayerActivity : Activity(), Host {
             for (bt in btns) col.addView(shBtn(bt.t, bt.fill) { close(); bt.f() }, LinearLayout.LayoutParams(-1, ui.dp(46)).apply { setMargins(ui.dp(4), ui.dp(3), ui.dp(4), ui.dp(3)) })
         }
     private fun shField(hint: String, value: String): android.widget.EditText = laneUi.shField(hint, value)
+    /** (v2331) نيو: نفس بنود القايمة بس شبكة كروت في نافذة، والحالي منوّر */
+    private fun neoPick(title: String, src: LinearLayout, cols: Int) {
+        val items = (0 until src.childCount).mapNotNull { src.getChildAt(it) as? TextView }
+        shDialog(360) { col, close ->
+            col.addView(shHead(title))
+            val names = items.map { val t = it.text.toString(); t.removePrefix("✓ ") to t.startsWith("✓") }
+            col.addView(NeoPlayer.grid(this, ui, Themes.current(), cols, names) { k -> close(); items[k].performClick() })
+        }
+    }
     /** (v741) زرار ⏹ مرسوم باليد (مربع أبيض على الأحمر) — مش بيعتمد على باك الأيقونات اللي كان بيطلّعه فاضي */
     private fun stopBtn(radius: Int): View = StopSquareView(this).apply {
         background = ui.box(0xFFB71C1C.toInt(), 0x33FFFFFF, radius); isClickable = true; isFocusable = true
@@ -7155,6 +7164,7 @@ open class PlayerActivity : Activity(), Host {
         qualBRef = qualB
         qualPopFn = { v ->
             if (!fillQ()) Notice.show(this, "مفيش جودات تانية للفيديو ده", 2300L)
+            else if (NeoPlayer.on(this)) { dismissPop(); neoPick("الجودة", gQ, 3) }
             else if (!DeviceUi.isTv(this)) togglePop(v, gQ, true)
             else {   // (v2305) التلفزيون: لوح جودة شبكة بالريموت، بنفس أزرار القايمة
                 val items = (0 until gQ.childCount).mapNotNull { gQ.getChildAt(it) as? TextView }
@@ -7173,7 +7183,7 @@ open class PlayerActivity : Activity(), Host {
             for (t in la) gA.addView(pd((if (t.idx == curA) "✓ " else "") + t.name) { switchLocalAudio(t) })
             return la.size > 1
         }
-        audPopFn = { v -> if (fillA()) togglePop(v, gA, true) else Notice.show(this, "مفيش لغات صوت تانية للفيديو ده", 2300L) }
+        audPopFn = { v -> if (fillA()) { if (NeoPlayer.on(this)) { dismissPop(); neoPick("لغة الصوت", gA, 1) } else togglePop(v, gA, true) } else Notice.show(this, "مفيش لغات صوت تانية للفيديو ده", 2300L) }
         setQualLabel(qOpts.getOrNull(qCur)?.h ?: 0)
         val sentB = mini("📝") { sentDlg.show() }   // الجمل
         val charsB = mini("🧑") { showChars() }   // (v151) الشخصيات وجنسها — نافذة فوق الفيديو من غير ما تضغط شاشته

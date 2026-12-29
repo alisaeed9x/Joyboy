@@ -82,6 +82,7 @@ class Ui(val ctx: Context, var th: Theme) {
             else if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), dp(24).toFloat(), ctx.resources.displayMetrics.density)   // (v893) كبسولة زجاجية
             else box(th.surface, th.border, 12)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) }
+        if (!primary && Design.isNeo() && !TvFocus.onCtx(this@Ui.ctx)) background = JbUi.surface(th, dp(17).toFloat(), this@Ui.ctx.resources.displayMetrics.density)   // (v2331) نيو
         Glass.pressable(this)
         setOnClickListener { f() }
         tag = JbStock(background, primary)   // (v2302) عشان Ui.sheet يلبّسه الشكل الجديد لو المنادي ماغيّرش خلفيته
@@ -91,6 +92,12 @@ class Ui(val ctx: Context, var th: Theme) {
      * (v909) سويتش MeeTube الأصلي (`com.tttt.subtitler.mtui.GlassSwitch`): نفس صف إعدادات MeeTube —
      * النص جنب السويتش والصف كله clickable هو اللي بيقلب (السويتش الأصلي بيعمل click على صاحبه). تلفزيون/فشل بناء ← الشكل القديم.
      */
+    /** (v2331) صف السويتش في نيو: كارت */
+    private fun neoRow(v: View) {
+        if (!Design.isNeo() || TvFocus.onCtx(ctx)) return
+        v.background = android.graphics.drawable.InsetDrawable(JbUi.surface(th, dp(16).toFloat(), ctx.resources.displayMetrics.density), 0, dp(3), 0, dp(3))
+        v.setPadding(dp(12), dp(7), dp(12), dp(7))
+    }
     fun switchRow(t: String, on: Boolean, onChange: (Boolean) -> Unit): SwitchRow {
         val row = SwitchRow(ctx)
         val glass: CompoundButton? = if (MtGlass.on()) try { com.tttt.subtitler.mtui.GlassSwitch(ctx) } catch (_: Throwable) { null } else null
@@ -98,6 +105,7 @@ class Ui(val ctx: Context, var th: Theme) {
             val sw = plainSwitchRow(t, on, onChange)
             row.inner = sw; row.addView(sw, LinearLayout.LayoutParams(-1, -2))
             SettingsIdx.reg(row, t)   // (v1014)
+            neoRow(row)
             return row
         }
         row.orientation = LinearLayout.HORIZONTAL; row.gravity = Gravity.CENTER_VERTICAL
@@ -110,6 +118,7 @@ class Ui(val ctx: Context, var th: Theme) {
         row.setOnClickListener { glass.isChecked = !glass.isChecked }   // الصف هو اللي بيقلب (clickOwner في GlassSwitch)
         row.inner = glass
         SettingsIdx.reg(row, t)   // (v1014)
+        neoRow(row)
         return row
     }
     private fun plainSwitchRow(t: String, on: Boolean, onChange: (Boolean) -> Unit): Switch = IconSwitch(ctx).apply {   // (v909) الشكل القديم: تلفزيون + احتياطي لو سويتش MeeTube مااتبناش

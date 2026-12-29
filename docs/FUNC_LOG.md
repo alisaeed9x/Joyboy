@@ -1,5 +1,18 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2331
+- `FtUi.kt` — عدّل: btn, buildReceive, buildSettings, chip, paint, requestView, styleFocus
+- `JbUi.kt` — أضاف: frame, frameRow, yt
+- `LibraryUi.kt` — أضاف: neoHeader, playPool | عدّل: render
+- `MusicUi.kt` — عدّل: addRow, optRow, plPickTracks
+- `Player.kt` — أضاف: neoPick | عدّل: tvGrid
+- `TrSheetUi.kt` — عدّل: shape
+- `TransferUi.kt` — عدّل: bind
+- `Ui.kt` — أضاف: neoRow | عدّل: button, switchRow
+- `YtChannel.kt` — عدّل: paintSub, playlistRow, postRow, videoCard
+- `YtProUi.kt` — عدّل: chip, getView, makeCard, makeCell, skelBuild, youHeaderView
+- `YtWatch.kt` — عدّل: chip, paintLike, paintSub, paintTabs
+
 ## v2329
 - `JbUi.kt` — أضاف: card
 - `LibraryUi.kt` — عدّل: bindFolder, bindGridFolder, bindGridVideo, bindVideo, newFolderRow, newGridCell, newVideoRow, quickPeek, square, tile, updateDash

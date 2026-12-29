@@ -812,7 +812,7 @@ class TransferActivity : Activity() {
             chk.text = if (on) "☑" else "☐"
             t1.text = r.title; t2.text = r.sub
             img.setImageDrawable(null); emo.text = XCat.emoji(r.cat); emo.visibility = View.VISIBLE
-            background = if (on) ui.box(th.surface, th.primary, 12, 2) else null
+            background = if (on) JbUi.card(ui, th, 16, true, ui.box(th.surface, th.primary, 12, 2)) else null
             if (r.cat == XCat.APP && r.ent != null) {
                 try { img.setImageDrawable(packageManager.getApplicationIcon(r.ent.pkg)); emo.visibility = View.GONE } catch (_: Throwable) {}
             } else if (r.cat == XCat.IMAGE || r.cat == XCat.VIDEO) {

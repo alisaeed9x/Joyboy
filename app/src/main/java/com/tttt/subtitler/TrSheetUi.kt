@@ -45,9 +45,13 @@ object TrSheetUi {
     }
 
     private fun dp(a: Activity, v: Int) = (v * a.resources.displayMetrics.density + 0.5f).toInt()
-    private fun shape(fill: Int, stroke: Int, r: Float, sw: Int = 1, a: Activity? = null): GradientDrawable = GradientDrawable().apply {
-        setColor(fill); cornerRadius = r
-        if (stroke != 0) setStroke(if (a != null) dp(a, sw) else sw, stroke)
+    private fun shape(fill: Int, stroke: Int, r: Float, sw: Int = 1, a: Activity? = null): android.graphics.drawable.Drawable {
+        // (v2330) نيو: الكروت والشرايح اللي ليها إطار بتاخد السطح الجديد
+        if (a != null && stroke != 0 && Design.isNeo() && !TvFocus.onCtx(a)) return JbUi.surface(Themes.current(), r, a.resources.displayMetrics.density)
+        return GradientDrawable().apply {
+            setColor(fill); cornerRadius = r
+            if (stroke != 0) setStroke(if (a != null) dp(a, sw) else sw, stroke)
+        }
     }
     private fun tv(a: Activity, t: String, sp: Float, color: Int, bold: Boolean = false): TextView = TextView(a).apply {
         text = t; textSize = sp; setTextColor(color); includeFontPadding = false
