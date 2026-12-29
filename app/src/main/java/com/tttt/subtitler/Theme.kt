@@ -74,19 +74,22 @@ object MeeRes {
 
 /** (v1219) مفتاح الشكل: جديد أو القديم (الافتراضي: القديم) — القديم بيرجّع ألوان v1217 بالظبط ومفيش أي كود جديد بيشتغل فيه */
 object Design {
-    const val CLASSIC = "classic"; const val MATERIAL = "material"   // (v1682 — بقرار علي) فانيلا ومودرن اتشالوا: كلاسيك وماتيريال بس
-    val order = listOf(CLASSIC, MATERIAL)
-    fun label(d: String): String = when (d) { MATERIAL -> "ماتيريال"; else -> "كلاسيك" }
+    const val CLASSIC = "classic"; const val MATERIAL = "material"; const val NEO = "neo"   // (v1682 — بقرار علي) فانيلا ومودرن اتشالوا: كلاسيك وماتيريال بس
+    val order = listOf(CLASSIC, MATERIAL, NEO)
+    /** «الجديد»: كل تعديل شكل جديد يتحط ورا الشرط ده. «القديم» (كلاسيك/ماتيريال) ماينلمسش */
+    fun isNeo(): Boolean = cur() == NEO
+    fun label(d: String): String = when (d) { MATERIAL -> "ماتيريال"; NEO -> "نيو"; else -> "كلاسيك" }
     /** (v1248) التصميم الحالي: كلاسيك (القديم · الافتراضي) · فانيلا (الجديد) · ماتيريال (Material You). ui_new القديم بيتحوّل لفانيلا · (v1595) مودرن: تصميم رابع بلوحات علي المرجعية (كحلي/لافندر) */
-    fun cur(): String = try { val s = Cfg.str("ui_design", ""); if (s == MATERIAL) MATERIAL else CLASSIC } catch (_: Throwable) { CLASSIC }   // (v1682) أي قيمة قديمة (فانيلا/مودرن) = كلاسيك، من غير انهيار
+    fun cur(): String = try { val s = Cfg.str("ui_design", ""); if (s == MATERIAL || s == NEO) s else CLASSIC } catch (_: Throwable) { CLASSIC }   // (v1682) أي قيمة قديمة (فانيلا/مودرن) = كلاسيك، من غير انهيار
     /** هيكل الواجهة الجديدة (كارت كمّل المشاهدة، شاشة التحديث…) شغّال في فانيلا وماتيريال؛ كلاسيك متلمسش */
-    fun isNew(): Boolean = cur() != CLASSIC
+    fun isNew(): Boolean = cur() == MATERIAL
     fun isMaterial(): Boolean = cur() == MATERIAL
     /** كل تصميم له وضع فاتح/داكن/نظام خاص بيه: وقت التبديل بنحفظ وضع القديم ونرجّع وضع الجديد (لو اتحفظ قبل كده) */
     fun set(ctx: android.content.Context, d: String) {
         val old = cur(); if (old == d) return
         try { Cfg.put("mode_" + old, com.tttt.subtitler.mtui.ThemeMode.peek(ctx).toString()) } catch (_: Throwable) {}
         Cfg.put("ui_design", d)
+        com.jhaiian.clint.ui.joyNeo = d == NEO
         try { Cfg.str("mode_" + d, "").toIntOrNull()?.let { com.tttt.subtitler.mtui.ThemeMode.set(ctx, it) } } catch (_: Throwable) {}
     }
     fun next(): String = order[(order.indexOf(cur()) + 1) % order.size]
@@ -122,7 +125,12 @@ object Design {
             root.removeAllViews()
             val pri = th.primary
             root.addView(ui.text("التصميم", 12f, th.muted, true))
-            root.addView(row(*order.map { d -> pill(label(d), cur() == d, pri) { set(act, d); dirty = true; build() } }.toTypedArray()))
+            fun head(t: String) = root.addView(ui.text(t, 12f, th.muted, true).apply { setPadding(0, ui.dp(6), 0, 0) })
+            fun choice(d: String) = pill(label(d), cur() == d, pri) { set(act, d); dirty = true; build() }
+            head("القديم")
+            root.addView(row(choice(MATERIAL))); root.addView(row(choice(CLASSIC)))
+            head("الجديد")
+            root.addView(row(choice(NEO)))
             root.addView(ui.text("الوضع", 12f, th.muted, true).apply { setPadding(0, ui.dp(10), 0, 0) })
             val m = com.tttt.subtitler.mtui.ThemeMode.peek(act)
             root.addView(row(

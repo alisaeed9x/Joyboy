@@ -462,10 +462,10 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
             w?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
             if (fixedH) holder.layoutParams = LinearLayout.LayoutParams(-1, (ctx.resources.displayMetrics.heightPixels * 0.78f).toInt())
         }
-        if (!classic && !TvFocus.onCtx(d.context)) root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)   // (v2302)
+        if (!classic && Design.isNeo() && !TvFocus.onCtx(d.context)) root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)   // (v2302)
     }
     // (v2302) الموبايل: مقبض وعنوان في النص وأزرار بالتصميم الجديد. التلفزيون زي ما هو
-    if (!classic && !TvFocus.onCtx(d.context)) {
+    if (!classic && Design.isNeo() && !TvFocus.onCtx(d.context)) {
         fun skin() {
             root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)
             jbButtons(root)
@@ -481,13 +481,13 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
 /** (v2306) خلفية كارت بالتصميم الجديد (التلفزيون زي ما هو) */
 fun Ui.jbCard(): android.graphics.drawable.Drawable {
     val d = ctx.resources.displayMetrics.density
-    return if (TvFocus.onCtx(ctx)) box(th.card, th.border, 12) else JbUi.surface(th, 17 * d, d)
+    return if (TvFocus.onCtx(ctx) || !Design.isNeo()) box(th.card, th.border, 12) else JbUi.surface(th, 17 * d, d)
 }
 
 /** (v2320) كارت بيتختار: التصميم الجديد على الموبايل، والتلفزيون زي ما هو */
 fun Ui.jbPane(on: Boolean): android.graphics.drawable.Drawable {
     val d = ctx.resources.displayMetrics.density
-    return if (TvFocus.onCtx(ctx)) box(th.surface, if (on) th.primary else th.border, 12) else JbUi.surface(th, 16 * d, d, on)
+    return if (TvFocus.onCtx(ctx) || !Design.isNeo()) box(th.surface, if (on) th.primary else th.border, 12) else JbUi.surface(th, 16 * d, d, on)
 }
 
 /** (v2302) زرار ui.button الأصلي: خلفيته ساعة ما اتعمل */

@@ -49,6 +49,7 @@ object Onboarding {
     }
 
     private fun askSheet(act: Activity, ui: Ui, th: Theme, force: Boolean, onDone: () -> Unit) {
+        if (!Design.isNeo()) return askSheetClassic(act, ui, th, force, onDone)
         val gem = ui.input(EngineRegistry.current().keyHint, "")
         var finished = false
         fun done() { if (!finished) { finished = true; onDone() } }
@@ -109,5 +110,44 @@ object Onboarding {
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         return d
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun askSheetClassic(act: Activity, ui: Ui, th: Theme, force: Boolean, onDone: () -> Unit) {
+        val gem = ui.input(EngineRegistry.current().keyHint, "")
+        var finished = false
+        fun done() { if (!finished) { finished = true; onDone() } }
+        lateinit var d: Dialog
+        fun save(): Boolean {
+            val m = gem.text.toString().trim()
+            if (m.isEmpty()) return false
+            return EngineRegistry.current().keys.add(m) || EngineRegistry.current().keys.has(m)
+        }
+        val views = mutableListOf<View>(
+            ui.text(if (force) "🔑 الترجمة محتاجة مفتاح" else "👋 أهلاً بيك في Joyboy", 18f, th.text, true),
+            ui.text(if (force) "ضيف مفتاح ${EngineRegistry.nm} ودوس حفظ — والترجمة هتبدأ لوحدها." else "عشان الترجمة تشتغل محتاج مفتاح ${EngineRegistry.nm} واحد على الأقل.", 13.5f, th.text),
+            // (v2010 — طلب علي) مكان المفتاح باين في نفس الشيت (مش مستخبي في الـhint بس)
+            ui.text("🔗 " + EngineRegistry.current().keyHint, 12.5f, th.muted),
+            gem,
+            ui.button("💾 حفظ وابدأ", true) {
+                val mk = gem.text.toString().trim()
+                if (mk.isNotEmpty() && (try { EngineRegistry.current().keyLane(mk) } catch (_: Throwable) { 0 }) == 2) {   // (v1780) المفتاح محطوط في مسار الشاشة: سؤال نعم/لأ
+                    LaneKeys.ask(act, "المفتاح محطوط في الوضع التاني، يتمسح من هناك؟") { yes -> if (yes && (try { EngineRegistry.current().moveKey(mk, false) } catch (_: Throwable) { false })) { Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ المفتاح اتجهز — ابدأ الترجمة", 3000L) } else Notice.show(act, "سيبت المفتاح في وضع الشاشة — عدّل حرف منه أو امسحه من الإعدادات", 2800L) }
+
+                    return@button
+                }
+                if (!save()) { Notice.show(act, "ضيف مفتاح ${EngineRegistry.nm} الأول", 2400L); return@button }
+                Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ المفتاح اتجهز — ابدأ الترجمة", 3000L)
+            },
+            ui.button("❓ معييش مفتاح — إزاي أجيبه؟", false) {
+                try { EngineRegistry.current().keyGuide(act) { k -> if (k.isNotEmpty()) { gem.setText(k); if (save()) { Cfg.put(FLAG, "1"); close(); Notice.show(act, "✅ المفتاح اتجهز", 3000L) } } } } catch (t: Throwable) { LogStore.err("Onboarding:guide", t) }
+            },
+            ui.button(if (force) "إلغاء" else "بعدين", false) {
+                Cfg.put(FLAG, "1"); if (!force) Cfg.put("key_later", "1"); close()
+            },
+            ui.text("المفاتيح بتتحفظ على الموبايل بس ومبتتبعتش لأي حد غير جوجل.", 12f, th.muted)
+        )
+        d = ui.sheet(act, if (force) "مفتاح ${EngineRegistry.nm}" else "الإعداد الأول", views, false); dlg = d
+        d.setOnDismissListener { done() }; d.show()
     }
 }

@@ -1,0 +1,101 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Joyboy — رسم الموجة ٥</title>
+<meta name="claude:search" content="رسم تفاعلي متحرك لصفحات تطبيق Joyboy الرئيسية: الفيديوهات والموسيقى ويوتيوب ومدير الملفات. تقدر تتنقل بينها وتبدّل الحالة والثيم.">
+<style>
+:root{--bg:#000;--sf:#0e0e0e;--cd:#161616;--bd:#2a2a2a;--tx:#f5f0e7;--mu:#9b958c;--pr:#e6d8c5;--on:#111;color-scheme:dark}
+body.light{--bg:#f5f0e7;--sf:#efe7da;--cd:#fffaf2;--bd:#e0d3bf;--tx:#29241f;--mu:#7d7062;--pr:#8b6b50;--on:#fff;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);max-width:440px;margin:auto}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer;transition:transform .15s}button:active{transform:scale(.93)}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:8px 10px}
+.ch{white-space:nowrap;padding:7px 13px;border-radius:20px;background:var(--cd);border:1px solid var(--bd);font-size:13px}
+.ch.a{background:var(--pr);color:var(--on)}
+main{padding:0 10px 130px;min-height:80vh}
+h1{font-size:21px;margin:6px 2px}h2{font-size:14px;color:var(--mu);margin:14px 2px 6px}
+canvas{width:100%;height:150px;display:block;border-radius:20px;background:var(--sf);border:1px solid var(--bd)}
+.in{animation:in .45s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i)*55ms)}
+@keyframes in{from{opacity:0;transform:translateY(22px) scale(.95)}}
+.row{display:flex;gap:10px;align-items:center;background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:9px;margin-top:8px;width:100%;text-align:right}
+.th{width:82px;height:50px;border-radius:10px;flex:none;background:linear-gradient(135deg,var(--bd),var(--sf),var(--mu));display:grid;place-items:center;font-size:20px}
+.t{flex:1;min-width:0;font-size:14px}.t small{display:block;color:var(--mu);font-size:11px;margin-top:3px}
+.pg{height:3px;background:var(--pr);border-radius:3px;margin-top:5px;animation:fill 1s ease-out both;transform-origin:right}
+@keyframes fill{from{transform:scaleX(0)}}
+.grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn{flex:1 1 30%;padding:11px 4px;border-radius:14px;background:var(--cd);border:1px solid var(--bd);font-size:13px}
+.btn.a{background:var(--pr);color:var(--on)}
+.sk{height:68px;border-radius:16px;margin-top:8px;background:linear-gradient(100deg,var(--cd) 30%,var(--bd) 50%,var(--cd) 70%);background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.st{text-align:center;padding:44px 10px}.st b{font-size:48px;display:block;animation:fl 2s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-9px)}}
+nav,.mini{position:fixed;left:0;right:0;max-width:440px;margin:auto}
+nav{bottom:0;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;font-size:11px;color:var(--mu)}nav button.a{color:var(--pr)}nav i{display:block;font-style:normal;font-size:19px}
+nav .a i{animation:in .4s}
+.mini{bottom:calc(62px + env(safe-area-inset-bottom));padding:0 10px}
+#sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:5}
+#sheet.o{display:flex}
+#sheet div.b{width:100%;max-width:440px;margin:auto auto 0;background:var(--sf);border-radius:24px 24px 0 0;padding:10px 12px 24px;animation:up .35s cubic-bezier(.2,1.2,.4,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.short{height:62vh;border-radius:20px;background:linear-gradient(160deg,#4a3b30,#111 60%,#6b5545);position:relative;color:#fff;overflow:hidden;animation:up .4s}
+.acts{position:absolute;left:10px;bottom:16px;display:grid;gap:14px;font-size:11px;text-align:center}.acts button{font-size:11px}.acts i{display:block;font-size:24px;font-style:normal}
+.cap{position:absolute;right:14px;bottom:18px;font-size:13px}
+.lite *{animation:none!important}
+</style></head><body>
+<div class="bar" id="pages"></div><div class="bar" id="opts"></div>
+<main id="m"></main><div class="mini" id="mini"></div><nav id="nav"></nav>
+<div id="sheet"></div>
+<script>
+const P=['الفيديوهات','الموسيقى','يوتيوب','البحث','الاشتراكات','أنا','القناة','المشاهدة','الشورتس','مدير الملفات'];
+let p=0,s=0,lite=0,sn=0;const $=q=>document.querySelector(q);
+let i=0;const a=(h,c='')=>`class="${c} in" style="--i:${i++}"`;
+const row=(ic,t,d,pr)=>`<button ${a(0,'row')} data-s="${t}"><span class="th">${ic}</span><span class="t">${t}<small>${d}</small>${pr?`<div class="pg" style="width:${pr}%"></div>`:''}</span><span>⋮</span></button>`;
+const chips=l=>`<div class="bar">${l.split('|').map((x,n)=>`<button ${a(0,'ch'+(n?'':' a'))}>${x}</button>`).join('')}</div>`;
+const btns=l=>`<div class="grid">${l.split('|').map((x,n)=>`<button ${a(0,'btn'+(n?'':' a'))} data-s="${x}">${x}</button>`).join('')}</div>`;
+const hero=()=>`<canvas id="c" ${a()}></canvas>`;
+const vids=n=>[['محاضرة الشبكات','وقفت عند 12:40 · 1.2GB',35],['رحلة إسكندرية','08:15 · 340MB',0],['الحلقة 7','مترجم ✓ · 24:00',80]].slice(0,n).map(v=>row('🎬',...v)).join('');
+const V=[
+()=>`<h1>الفيديوهات</h1>${hero()}${btns('▶ كمّل|📊 إحصائيات|🧹 المكررة')}${chips('الكل|الفولدرات|المصطادة|المخفية|ترتيب ⇅')}${vids(3)}`,
+()=>`<h1>الموسيقى</h1>${hero()}${btns('▶ شغّل الكل|🔀 عشوائي|⏰ مؤقت النوم')}${chips('الأغاني|القوايم|يوتيوب|🔤 الخط|▲ الأخطاء')}${row('🎵','أغنية الصبح','فنان · 3:45 · كلمات ✓')}${row('🎵','مقطوعة هادية','غير معروف · 5:02')}`,
+()=>`<h1>يوتيوب</h1>${chips('الرئيسية|موسيقى|تعليم|أخبار|🔍')}${hero()}${vids(3)}`,
+()=>`<h1>البحث</h1><input ${a(0,'row')} placeholder="🔍 دوّر أو الصق لينك">${chips('شرح كوتلن|قرآن|طبخ|✕ مسح السجل')}${chips('الكل|فيديو|قنوات|قوايم')}${vids(3)}`,
+()=>`<h1>الاشتراكات</h1><div class="bar">${['📡','🎓','🍳','⚽','🎧'].map(x=>`<button ${a(0,'ch')} style="--i:${i++};font-size:26px;border-radius:50%">${x}</button>`).join('')}</div>${btns('🔄 تحديث|⬆ استيراد الاشتراكات')}<h2>الجديد</h2>${vids(3)}`,
+()=>`<h1>أنا</h1>${hero()}${btns('🔐 تسجيل الدخول|🚪 خروج|⚙ الإعدادات')}${row('🕘','السجل','آخر اللي اتفرجت عليه')}${row('⬇','التحميلات','الملفات المتسيّفة')}${row('📃','قوايم التشغيل','المحلية والحساب')}${row('👍','الإعجابات','')}${row('🎞','الجودة الافتراضية','تلقائي')}`,
+()=>`<h1>القناة</h1>${hero()}${btns('✓ مشترك|🔔 الإشعارات|▶ شغّل')}${chips('الفيديوهات|شورتس|الأحدث|الأقدم|الأكتر مشاهدة|أبجدي|🔍')}${vids(3)}`,
+()=>`<div ${a()}><canvas id="c" style="height:210px"></canvas></div><h2>شرح المشروع من الأول · 👍 1.2 ألف</h2>${btns('اشترك|👍|👎|⬇ تحميل|صوت بس|الجودة|⏰ مؤقت|💾 حفظ|↗ مشاركة')}${row('💬','التعليقات','اكتب تعليق… · ردود')}${row('📝','الوصف','المزيد ▸')}<h2>التالي</h2>${vids(2)}`,
+()=>`<div class="short" id="sh"><div class="acts">${[['👍','4 آلاف'],['👎','لأ'],['💬','120'],['↗','شارك'],['⬇','تحميل']].map(x=>`<button data-s="${x[1]}"><i>${x[0]}</i>${x[1]}</button>`).join('')}</div><div class="cap">@القناة · اشترك<br>شورت رقم ${sn+1} — اسحب لفوق ⬆</div></div>`,
+()=>`<h1>مدير الملفات</h1>${chips('تبويب ١|تبويب ٢|＋')}${hero()}${btns('➕ إنشاء|☑ تحديد|ترتيب حسب')}${row('📁','Download','42 عنصر')}${row('📁','DCIM','310 عنصر')}${row('🗜','أرشيف.zip','18MB')}${row('📄','ملف.pdf','2MB')}`];
+function draw(){i=0;
+ $('#pages').innerHTML=P.map((x,n)=>`<button class="ch ${n==p?'a':''}" data-p="${n}">${x}</button>`).join('');
+ $('#opts').innerHTML=['عادي','بيحمّل','فاضي','خطأ'].map((x,n)=>`<button class="ch ${n==s?'a':''}" data-t="${n}">${x}</button>`).join('')+`<button class="ch" data-l>🌓</button><button class="ch ${lite?'a':''}" data-lite>Lite</button>`;
+ $('#m').innerHTML=s==0?V[p]():`<h1>${P[p]}</h1>`+(s==1?'<div class="sk"></div>'.repeat(5):`<div class="st in" style="--i:0"><b>${s==2?'🗂':'⚠️'}</b><h2>${s==2?'لسه مفيش حاجة هنا':'معرفناش نحمّل الصفحة'}</h2>${btns(s==2?'ضيف أو دوّر':'حاول تاني|السجل')}</div>`);
+ $('#mini').innerHTML=(p==1||p==5||p==2)&&s==0?`<div class="row in" style="--i:6"><span class="th">🎵</span><span class="t">أغنية الصبح<div class="pg" style="width:45%"></div></span><button>⏮</button><button>⏸</button><button>⏭</button></div>`:'';
+ const tab=p>1&&p<9?1:p==9?3:p==1?2:0;
+ $('#nav').innerHTML=[['🎬','الفيديوهات',0],['▶','يوتيوب',2],['🎵','الموسيقى',1],['📁','الملفات',9],['☰','المزيد',-1]].map((x,n)=>`<button data-p="${x[2]}" class="${[0,1,2,3][tab]==n?'a':''}"><i>${x[0]}</i>${x[1]}</button>`).join('');
+}
+function sheet(t){$('#sheet').innerHTML=`<div class="b"><div style="width:40px;height:4px;background:var(--mu);margin:0 auto 8px;border-radius:4px"></div><h2>${t}</h2>${t=='المزيد'?btns('التحميل|المتصفح|الإعدادات|الريموت|السجل|الكليبورد'):btns('▶ تشغيل|➕ للطابور|✏ تغيير الاسم|↗ مشاركة|ℹ تفاصيل|🗑 مسح')}</div>`;$('#sheet').className='o'}
+document.onclick=e=>{const b=e.target.closest('button,#sheet');if(e.target.id=='sheet'||b&&b.closest('#sheet .b'))return $('#sheet').className='';if(!b)return;const d=b.dataset;
+ if(d.p!=null){if(d.p<0)return sheet('المزيد');p=+d.p;s=0;draw();scrollTo(0,0)}
+ else if(d.t!=null){s=+d.t;draw()}else if('l'in d)document.body.classList.toggle('light');
+ else if('lite'in d){lite^=1;document.body.classList.toggle('lite');draw()}
+ else if(b.matches('.row'))p>1&&p<8&&b.querySelector('.th').textContent=='🎬'?(p=7,draw(),scrollTo(0,0)):sheet(d.s);
+ else if(b.matches('.ch')){b.parentNode.querySelectorAll('.ch').forEach(x=>x.classList.toggle('a',x==b))}};
+let y0;addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true});
+addEventListener('touchend',e=>{const d=y0-e.changedTouches[0].clientY;if(e.target.closest('#sh')&&Math.abs(d)>50){sn=Math.max(0,sn+Math.sign(d));draw()}if(e.target.closest('#sheet .b')&&d<-60)$('#sheet').className=''});
+document.head.insertAdjacentHTML('beforeend','<style>#sh{touch-action:none}</style>');
+function loop(t){const c=$('#c');if(c){const w=c.clientWidth,h=c.clientHeight;if(c.width!=w){c.width=w;c.height=h}
+ const g=c.getContext('2d'),css=getComputedStyle(document.body),pr=css.getPropertyValue('--pr'),T=lite?0:t/1000,x=w/2,y=h*.46,r=h*.27;g.clearRect(0,0,w,h);
+ for(let k=0;k<70;k++){g.globalAlpha=.08+(k%7)/40;g.fillStyle=pr;g.fillRect((k%14)*w/14+8,h*.68+(k/14|0)*9,2,2)}
+ const m=g.createLinearGradient(x-r,y-r,x+r,y+r);m.addColorStop(0,'#fff6e8');m.addColorStop(.45,'#8b6b50');m.addColorStop(.6,'#e6d8c5');m.addColorStop(1,'#3a2e25');
+ const obj=()=>{g.fillStyle=m;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#111';
+  if(p==1){g.save();g.translate(x,y);g.rotate(T);for(let k=.85;k>.4;k-=.12){g.strokeStyle='#0007';g.beginPath();g.arc(0,0,r*k,0,5);g.stroke()}g.beginPath();g.arc(0,0,r*.25,0,7);g.fill();g.restore()}
+  else{g.beginPath();g.moveTo(x+r*.45,y);g.lineTo(x-r*.25,y-r*.4);g.lineTo(x-r*.25,y+r*.4);g.fill()}};
+ g.globalAlpha=1;obj();
+ if(!lite){g.save();g.globalAlpha=.16;g.translate(0,2*(y+r)+4);g.scale(1,-1);obj();g.restore();
+  for(const [lw,al] of [[14,.07],[8,.15],[2,1]]){g.lineWidth=lw;g.globalAlpha=al;g.strokeStyle=pr;g.beginPath();g.arc(x,y,r+9,T*2,T*2+4);g.stroke()}
+  if(p==1)for(let k=0;k<12;k++){g.globalAlpha=.8;g.fillStyle=pr;const v=8+Math.abs(Math.sin(T*4+k))*34;g.fillRect((k<6?14+k*11:w-80+(k-6)*11),y+22-v,5,v)}}
+ g.globalAlpha=1;g.lineWidth=1}
+ requestAnimationFrame(loop)}
+draw();requestAnimationFrame(loop);
+</script></body></html>

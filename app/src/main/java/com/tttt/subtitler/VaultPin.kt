@@ -64,7 +64,7 @@ object VaultPin {
             var mode = if (isSet(act)) ENTER else SET_FIRST
             var fails = 0
             val buf = StringBuilder()
-            val tv = TvFocus.onCtx(act)
+            val tv = TvFocus.onCtx(act) || !Design.isNeo()   // القديم: نفس مسار التلفزيون البسيط
             val dm = act.resources.displayMetrics
             val land = dm.widthPixels > dm.heightPixels
             val openedAt = android.os.SystemClock.uptimeMillis()

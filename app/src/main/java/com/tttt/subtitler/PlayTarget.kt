@@ -81,6 +81,7 @@ object PlayTarget {
 
     /** (v680) نافذة «تشغّله فين؟» — إغلاقها من برّه = إلغاء (ما بيحصلش حاجة، واللي شغّال على التلفزيون يكمّل) */
     fun askWhere(act: Activity, title: String, onTv: () -> Unit, onPhone: () -> Unit) {
+        if (!Design.isNeo()) return askWhereClassic(act, title, onTv, onPhone)
         try {
             val msg = title.ifBlank { "الفيديو" } + (if (nowTitle != null) "\n\n📺 شغّال دلوقتي على التلفزيون: " + nowTitle else "")
             val th = Themes.current(); val ui = Ui(act, th); val den = act.resources.displayMetrics.density
@@ -221,6 +222,17 @@ object PlayTarget {
             }
         }.also { it.isDaemon = true }.start()
     }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun askWhereClassic(act: Activity, title: String, onTv: () -> Unit, onPhone: () -> Unit) {
+        try {
+            val msg = title.ifBlank { "الفيديو" } + (if (nowTitle != null) "\n\n📺 شغّال دلوقتي على التلفزيون: " + nowTitle else "")
+            GAlert(act).setTitle("تشغّله فين؟").setMessage(msg)
+                .setPositiveButton("📺 على التلفزيون") { _, _ -> try { onTv() } catch (e: Throwable) { LogStore.err("PlayTarget:askTv", e) } }
+                .setNegativeButton("📱 على الموبايل") { _, _ -> try { onPhone() } catch (e: Throwable) { LogStore.err("PlayTarget:askPhone", e) } }
+                .show()
+        } catch (e: Throwable) { LogStore.err("PlayTarget:askWhere", e); onTv() }
+    }
 }
 
 /**
@@ -275,4 +287,5 @@ object TvSync {
 
     /** اسم قديم (v568): بقى بيبعت كل الإعدادات */
     fun pushDisplayNow() = pushAllNow(false)
+
 }

@@ -177,6 +177,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
     }
 
     private fun tileView(act: Activity, t: MoreItem, onDone: () -> Unit): View {
+        if (!Design.isNeo()) return tileViewClassic(act, t, onDone)
         val inner = tileInner(act, t, onDone)
         if (t.badge <= 0) return inner
         return FrameLayout(act).apply {
@@ -213,6 +214,7 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
 
     /** (v2297 — تصميم اعتمده علي) «المزيد»: نافذة من تحت، وكل صف بيملا العرض كله (الصف الناقص أزراره بتتمدد) */
     private fun moreSheet(act: Activity) {
+        if (!Design.isNeo()) return moreSheetClassic(act)
         var d: android.app.Dialog? = null
         val cols = if (rail || act.resources.displayMetrics.widthPixels >= ui.dp(600)) 5 else 4
         val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(18)) }
@@ -723,5 +725,62 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
                 orientation = GradientDrawable.Orientation.TOP_BOTTOM
             }
         }
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun moreSheetClassic(act: Activity) {
+        var d: android.app.Dialog? = null
+        val cols = if (rail || act.resources.displayMetrics.widthPixels >= ui.dp(600)) 5 else 4
+        val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(18)) }
+        for ((title, tiles) in customGroups(act)) {
+            if (tiles.isEmpty()) continue
+            inner.addView(ui.text(title, 12.5f, th.muted, true).apply { setPadding(ui.dp(6), ui.dp(10), ui.dp(6), 0) }, LinearLayout.LayoutParams(-1, -2))
+            var at = 0
+            while (at < tiles.size) {
+                val left = tiles.size - at
+                val take = if (left == cols + 1) 3 else minOf(cols, left)   // مفيش زرار لوحده في صف
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                inner.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+                for (t in tiles.subList(at, at + take)) row.addView(tileViewClassic(act, t) { d?.dismiss() }, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
+                at += take
+            }
+        }
+        val sheet = JbSheet.show(act, inner)
+        d = sheet
+        moreOpen = true; onMoreToggle?.invoke(true)
+        sheet.setOnDismissListener { moreOpen = false; onMoreToggle?.invoke(false) }
+        TvFocus.attachDialog(act, sheet, th.primary)
+    }
+
+    private fun tileViewClassic(act: Activity, t: MoreItem, onDone: () -> Unit): View {
+        val inner = tileInnerClassic(act, t, onDone)
+        if (t.badge <= 0) return inner
+        return FrameLayout(act).apply {
+            addView(inner, FrameLayout.LayoutParams(-1, -1))
+            addView(android.widget.TextView(act).apply {
+                text = if (t.badge > 99) "99+" else t.badge.toString(); textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; includeFontPadding = false
+                setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(ui.dp(5), 0, ui.dp(5), 0); minWidth = ui.dp(18)
+                background = GradientDrawable().apply { setColor(0xFFE53935.toInt()); cornerRadius = ui.dp(9).toFloat() }
+            }, FrameLayout.LayoutParams(-2, ui.dp(18), Gravity.TOP or Gravity.END).apply { setMargins(ui.dp(6), ui.dp(6), ui.dp(6), 0) })
+        }
+    }
+
+    private fun tileInnerClassic(act: Activity, t: MoreItem, onDone: () -> Unit): View = LinearLayout(act).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(2), ui.dp(8), ui.dp(2), ui.dp(7))   // (v991) بلاطات أصغر عشان تتسع كلها (4 في الصف على الموبايل)
+        background = if (t.on || tvDev) ui.box(if (t.on) Glass.alpha(th.primary, 0x28) else th.card, if (t.on) th.primary else th.border, 14, if (t.on) 2 else 1) else GlassPanel.cell(ui.dp(20).toFloat(), resources.displayMetrics.density)
+        val nw = Design.isNew()   // (v1225) الشكل الجديد: أيقونة جوه دايرة ملوّنة وبلاطة أكبر
+        if (nw) setPadding(ui.dp(4), ui.dp(12), ui.dp(4), ui.dp(10))
+        val ic = IconTextView(act).apply {
+            text = t.emoji; textSize = if (nw) 22f else 21f; gravity = Gravity.CENTER; includeFontPadding = false
+            if (nw) background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Glass.alpha(th.primary, 0x26)) }
+        }
+        val lb = ui.text(t.label, if (nw) 11.5f else 10.5f, if (t.on) th.primary else th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, ui.dp(if (nw) 6 else 4), 0, 0) }
+        addView(ic, if (nw) LinearLayout.LayoutParams(ui.dp(46), ui.dp(46)) else LinearLayout.LayoutParams(-2, ui.dp(28)))
+        addView(lb, LinearLayout.LayoutParams(-1, -2))
+        isClickable = true; isFocusable = true
+        Glass.pressable(this)
+        setOnClickListener { onDone(); t.tap() }
+        val lpress = t.longPress
+        if (lpress != null) setOnLongClickListener { onDone(); lpress(); true }
     }
 }

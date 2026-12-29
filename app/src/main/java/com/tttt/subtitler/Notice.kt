@@ -95,6 +95,7 @@ object Notice {
     }
 
     private fun present(c: Context, msg: String, yes: String?, no: String?, ms: Long, onYes: (() -> Unit)?, onNo: (() -> Unit)?) {
+        if (!Design.isNeo()) return presentClassic(c, msg, yes, no, ms, onYes, onNo)
         val act = activityOf(c)
         if (act == null) { onNo?.let { main.post { it() } }; return }
         main.post {
@@ -186,6 +187,143 @@ object Notice {
                     row.addView(chip(yes, true) { finish(onYes) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
                     row.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(0, -2, 1f))
                     pill.addView(row, LinearLayout.LayoutParams(dp(240), -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                }
+                val bar = View(act).apply { setBackgroundColor(if (tv) look.dot else th.primary) }
+                pill.addView(bar, LinearLayout.LayoutParams(-1, dp(2)))
+                bar.post {
+                    bar.pivotX = bar.width.toFloat()
+                    bar.animate().scaleX(0f).setDuration(ms).setInterpolator(LinearInterpolator()).start()
+                }
+            } else {
+                pill.setOnClickListener { finish(null) }
+            }
+
+            val wrap = FrameLayout(act).apply { setPadding(dp(8), dp(if (tv) 12 else 6), dp(8), dp(6)); addView(pill, FrameLayout.LayoutParams(-2, -2)) }
+            wrapRef = wrap
+            wrap.alpha = 0f; wrap.translationY = -dp(60).toFloat()
+
+            val tok = try { act.window.decorView.windowToken } catch (_: Throwable) { null }
+            var added = false
+            if (tok != null) {
+                try {
+                    val wm = act.windowManager
+                    val lp = WindowManager.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        PixelFormat.TRANSLUCENT
+                    ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; token = tok; y = statusBarH(act) + (if (tv) (act.resources.displayMetrics.heightPixels * 0.04f).toInt() else 0) }
+                    wm.addView(wrap, lp)
+                    removeCur = { try { wm.removeViewImmediate(wrap) } catch (_: Throwable) {} }
+                    added = true
+                } catch (_: Throwable) {}
+            }
+            if (!added) {
+                try {
+                    val content = act.findViewById<ViewGroup>(android.R.id.content)
+                    content.addView(wrap, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+                    removeCur = { try { content.removeView(wrap) } catch (_: Throwable) {} }
+                } catch (_: Throwable) { onNo?.invoke(); return@post }
+            }
+            wrap.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            val t = Runnable { finish(onNo) }
+            timeout = t; main.postDelayed(t, if (tv && yes == null) maxOf(ms, 2600L) else ms)
+        }
+    }
+
+    // ── الشكل القديم (قبل v2299) — ممنوع يتعدّل ──
+    private fun presentClassic(c: Context, msg: String, yes: String?, no: String?, ms: Long, onYes: (() -> Unit)?, onNo: (() -> Unit)?) {
+        val act = activityOf(c)
+        if (act == null) { onNo?.let { main.post { it() } }; return }
+        main.post {
+            if (act.isFinishing || act.isDestroyed) { onNo?.invoke(); return@post }
+            try { if (act.isInPictureInPictureMode) { LogStore.add("🔕 إشعار (PiP): $msg"); onNo?.invoke(); return@post } } catch (_: Throwable) {}
+            removeNow()
+            val th = theme(act); val ui = Ui(act, th)
+            val d = act.resources.displayMetrics.density
+            fun dp(v: Int) = (v * d).toInt()
+            val onPrimary = if (th.isLight) Color.WHITE else Color.BLACK
+            // (v603) على التلفزيون: كبسولة كبيرة مقروءة من بعيد (شكل كبسولات One UI) — الموبايل/التابلت زي ما هم بالظبط
+            val tv = try { DeviceUi.isTv(act) } catch (_: Throwable) { false }
+            val maxW = (act.resources.displayMetrics.widthPixels * (if (tv) 0.5f else 0.82f)).toInt()
+            val msgSize = if (tv) 17f else 12.5f   // (v613) أصغر (كانت 27)
+            val padH = if (tv) 26 else 16
+            val padV = if (tv) 12 else 8
+            val radius = if (tv) 40 else 20
+            val look = tvLook(th)
+
+            // كبسولة على قد الكلام بس (زي إشعارات سامسونج): بتنزل من فوق في النص وبتطلع تاني
+            val pill = LinearLayout(act).apply {
+                orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
+                background = if (tv) tvCapsule(look, dp(radius).toFloat(), dp(2)) else ui.box(th.card, th.border, 20)
+                setPadding(dp(padH), dp(padV), dp(padH), dp(padV))
+                if (tv) elevation = dp(14).toFloat()
+                // (v224) الحواف كانت مربعة (ظل/خلفية مستطيلة حوالين الكبسولة): قصّ دايري بنفس نصف القطر وشيل الظل المستطيل
+                outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, if (tv) v.height / 2f else dp(20).toFloat()) }
+                }
+                clipToOutline = true
+            }
+            // (v614) على التلفزيون: كل حاجة في الكبسولة على صف واحد (الكلام + أزرار نعم/لا جنبه)، والحجم ثابت — الكلام الطويل بيتحرك (marquee) ينساب جوه الكبسولة بدل ما تكبر أو تنزل سطر
+            val asking = yes != null && no != null
+            val rowTv = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+            val msgTv = IconTextView(act).apply {
+                textSize = msgSize; setTextColor(if (tv) look.fg else th.text)
+                LoadUi.set(this, if (msg.trimStart().startsWith("🔄")) "⏳" + msg.trimStart().removePrefix("🔄") else msg)   // (v1122) «🔄 بجيب…» برضه لودينج (مش زرار)
+                // «⏳ …» ← لودينج البرنامج المتحرك بدل الإيموجي
+                gravity = Gravity.CENTER
+                if (tv) {
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setSingleLine(true); ellipsize = TextUtils.TruncateAt.MARQUEE; marqueeRepeatLimit = -1
+                    isSelected = true   // النافذة مش واخدة فوكس فالـ marquee محتاجة selected عشان تتحرك
+                    maxWidth = maxW - dp(padH * 2) - (if (asking) dp(200) else 0)
+                } else {
+                    maxLines = 3; ellipsize = TextUtils.TruncateAt.END; maxWidth = maxW - dp(padH * 2)
+                }
+            }
+            if (tv) {
+                pill.addView(rowTv, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                rowTv.addView(msgTv, LinearLayout.LayoutParams(-2, -2))
+            } else {
+                pill.addView(msgTv, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            }
+            var done = false
+            lateinit var wrapRef: View
+            fun finish(cb: (() -> Unit)?) {
+                if (done) return; done = true
+                timeout?.let { main.removeCallbacks(it) }; timeout = null
+                cb?.invoke()
+                // خروج بحركة لفوق ثم الإزالة (لو إشعار تاني حل مكانه قبل كده بيتشال فورًا من removeNow)
+                val mine = removeCur
+                try {
+                    wrapRef.animate().alpha(0f).translationY(-(wrapRef.height + dp(12)).toFloat()).setDuration(170)
+                        .withEndAction { if (removeCur === mine) removeNow() else try { mine?.invoke() } catch (_: Throwable) {} }.start()
+                } catch (_: Throwable) { removeNow() }
+            }
+
+            if (yes != null && no != null) {
+                fun chip(t: String, primary: Boolean, f: () -> Unit) = IconTextView(act).apply {
+                    text = t; textSize = if (tv) 16f else 12.5f; gravity = Gravity.CENTER; minHeight = dp(if (tv) 36 else 40)
+                    setPadding(dp(if (tv) 18 else 14), dp(4), dp(if (tv) 18 else 14), dp(4))
+                    if (tv) {
+                        typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        setTextColor(if (primary) look.btnFg else look.fg)
+                        background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(32).toFloat(); if (primary) setColor(look.btnFill) else { setColor(Color.TRANSPARENT); setStroke(dp(2), look.stroke) } }
+                    } else {
+                        setTextColor(if (primary) onPrimary else th.text)
+                        background = ui.box(if (primary) th.primary else th.surface, if (primary) th.primary else th.border, 16)
+                    }
+                    setOnClickListener { f() }
+                }
+                if (tv) {
+                    // نفس الصف: الكلام ثم نعم ثم لا (من غير سطر تاني)
+                    rowTv.addView(chip(yes, true) { finish(onYes) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(16) })
+                    rowTv.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+                } else {
+                    val row = LinearLayout(act).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; gravity = Gravity.CENTER; setPadding(0, dp(7), 0, dp(6)) }
+                    row.addView(chip(yes, true) { finish(onYes) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+                    row.addView(chip(no, false) { finish(onNo) }, LinearLayout.LayoutParams(-2, -2))
+                    pill.addView(row, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
                 }
                 val bar = View(act).apply { setBackgroundColor(if (tv) look.dot else th.primary) }
                 pill.addView(bar, LinearLayout.LayoutParams(-1, dp(2)))
@@ -340,4 +478,5 @@ object SendPill {
             } catch (_: Throwable) {}
         }
     }
+
 }

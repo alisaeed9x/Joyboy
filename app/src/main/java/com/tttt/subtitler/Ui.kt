@@ -13,7 +13,7 @@ class Ui(val ctx: Context, var th: Theme) {
     /** (v2305) خلفيات الكروت اللي اتعملت بـbox — Ui.sheet بيلبّسها شكل التصميم الجديد */
     val cardBoxes = java.util.WeakHashMap<android.graphics.drawable.Drawable, Boolean>()
     fun box(fill: Int, stroke: Int, r0: Int, sw: Int = 1): GradientDrawable =
-        boxRaw(fill, stroke, r0, sw).also { if (fill == th.card && stroke == th.border && r0 >= 10) cardBoxes[it] = true }
+        boxRaw(fill, stroke, r0, sw).also { if ((fill == th.card || (Design.isNeo() && fill == th.surface)) && stroke == th.border && r0 >= 10) cardBoxes[it] = true }
     private fun boxRaw(fill: Int, stroke: Int, r0: Int, sw: Int): GradientDrawable {
         if (IosKit.on(ctx)) return IosKit.box(th, fill, stroke, r0, sw, ctx.resources.displayMetrics.density)   // (v2253)
         val rr = if (r0 in 10..16 && Design.isNew()) r0 + 6 else r0   // (v1223) الشكل الجديد: استدارة أكبر للكروت
@@ -48,6 +48,7 @@ class Ui(val ctx: Context, var th: Theme) {
         val sb = (if (MtGlass.on()) com.tttt.subtitler.mtui.GlassSlider(ctx) else SeekBar(ctx)).apply { layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR;   // (v909) GlassSlider الأصلي من MeeTube
             max = hi - lo; progress = init.coerceIn(lo, hi) - lo
             IosKit.slider(this)
+            if (Design.isNeo() && !TvFocus.onCtx(ctx)) { val t = android.content.res.ColorStateList.valueOf(th.primary); progressTintList = t; thumbTintList = t }
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { tv.text = "$label: ${p + lo}$unit"; if (u) onChange(p + lo) }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -127,7 +128,12 @@ class Ui(val ctx: Context, var th: Theme) {
         var built = false
         fun paint() = all.forEach { (k, v) ->
             val on = k == selected()
-            if (IosKit.on(ctx)) { v.setTextColor(if (on) th.onPrimary else th.text); v.background = box(if (on) th.primary else IosKit.fill(th), if (on) th.primary else th.border, 20) }
+            if (Design.isNeo() && !TvFocus.onCtx(ctx)) {   // (v2324) نيو: شريحة بنفس سطح التصميم الجديد
+                v.setTextColor(if (on) th.primary else th.text)
+                v.background = JbUi.surface(th, dp(17).toFloat(), ctx.resources.displayMetrics.density, on)
+                v.setPadding(dp(12), dp(if (chipCompact) 5 else 11), dp(12), dp(if (chipCompact) 5 else 11))
+            }
+            else if (IosKit.on(ctx)) { v.setTextColor(if (on) th.onPrimary else th.text); v.background = box(if (on) th.primary else IosKit.fill(th), if (on) th.primary else th.border, 20) }
             else {
             v.setTextColor(if (MtGlass.on()) (if (on) th.text else th.muted) else if (on) (if (th.isLight) Color.WHITE else Color.BLACK) else th.text)
             v.background = if (MtGlass.on()) MtGlass.chip(th, on, dp(23).toFloat(), ctx.resources.displayMetrics.density)   // (v893) زجاج مضيء للمختار
