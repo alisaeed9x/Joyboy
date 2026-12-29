@@ -83,10 +83,28 @@ object PlayTarget {
     fun askWhere(act: Activity, title: String, onTv: () -> Unit, onPhone: () -> Unit) {
         try {
             val msg = title.ifBlank { "الفيديو" } + (if (nowTitle != null) "\n\n📺 شغّال دلوقتي على التلفزيون: " + nowTitle else "")
-            GAlert(act).setTitle("تشغّله فين؟").setMessage(msg)
-                .setPositiveButton("📺 على التلفزيون") { _, _ -> try { onTv() } catch (e: Throwable) { LogStore.err("PlayTarget:askTv", e) } }
-                .setNegativeButton("📱 على الموبايل") { _, _ -> try { onPhone() } catch (e: Throwable) { LogStore.err("PlayTarget:askPhone", e) } }
-                .show()
+            val th = Themes.current(); val ui = Ui(act, th); val den = act.resources.displayMetrics.density
+            val box = android.widget.LinearLayout(act).apply {
+                orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = I18n.pageDir
+                setPadding(ui.dp(14), 0, ui.dp(14), ui.dp(18))
+            }
+            box.addView(ui.text("تشغّله فين؟", 20f, th.text, true).apply { gravity = android.view.Gravity.CENTER })
+            box.addView(ui.text(msg, 13f, th.muted).apply { gravity = android.view.Gravity.CENTER; setPadding(0, ui.dp(6), 0, ui.dp(12)) })
+            val row = android.widget.LinearLayout(act).apply { layoutDirection = I18n.pageDir }
+            var dlg: android.app.Dialog? = null
+            fun card(icon: String, label: String, on: Boolean, tag: String, run: () -> Unit) {
+                val c = ui.text(icon + "\n" + label, 16f, th.text, true).apply {
+                    gravity = android.view.Gravity.CENTER; background = JbUi.surface(th, 17 * den, den, on)
+                    isClickable = true; isFocusable = true
+                    setOnClickListener { dlg?.dismiss(); try { run() } catch (e: Throwable) { LogStore.err(tag, e) } }
+                }
+                Glass.pressable(c)
+                row.addView(c, android.widget.LinearLayout.LayoutParams(0, ui.dp(150), 1f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
+            }
+            card("📺", "على التلفزيون", true, "PlayTarget:askTv", onTv)
+            card("📱", "على الموبايل", false, "PlayTarget:askPhone", onPhone)
+            box.addView(row)
+            dlg = JbSheet.show(act, box)
         } catch (e: Throwable) { LogStore.err("PlayTarget:askWhere", e); onTv() }
     }
 

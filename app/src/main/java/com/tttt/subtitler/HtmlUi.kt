@@ -462,9 +462,35 @@ fun Ui.sheet(act: Activity, title: String, views: List<View>, fixedH: Boolean = 
             w?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
             if (fixedH) holder.layoutParams = LinearLayout.LayoutParams(-1, (ctx.resources.displayMetrics.heightPixels * 0.78f).toInt())
         }
+        if (!TvFocus.onCtx(d.context)) root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)   // (v2302)
+    }
+    // (v2302) الموبايل: مقبض وعنوان في النص وأزرار بالتصميم الجديد. التلفزيون زي ما هو
+    if (!TvFocus.onCtx(d.context)) {
+        fun skin() {
+            root.background = JbUi.sheetBg(th, ctx.resources.displayMetrics.density)
+            jbButtons(root)
+        }
+        root.addView(JbUi.handle(ctx, th, root, true) { d.dismiss() }, 0, LinearLayout.LayoutParams(-1, dp(24)))
+        (head.getChildAt(0) as? TextView)?.apply { gravity = Gravity.CENTER; textSize = 20f; setTextColor(th.text); setPadding(dp(38), 0, 0, 0) }
+        skin()
     }
     d.setOnDismissListener { onClose() }
     return d
+}
+
+/** (v2302) زرار ui.button الأصلي: خلفيته ساعة ما اتعمل */
+class JbStock(val bg: android.graphics.drawable.Drawable?, val primary: Boolean)
+
+private fun Ui.jbButtons(v: View) {
+    val t = v.tag
+    if (v is IconButton && t is JbStock && v.background === t.bg) {
+        val d = ctx.resources.displayMetrics.density
+        v.background = if (t.primary) android.graphics.drawable.GradientDrawable().apply { setColor(th.primary); cornerRadius = 17 * d }
+            else JbUi.surface(th, 17 * d, d)
+        if (t.primary) v.setTextColor(JbUi.onFill(th.primary))
+        v.minHeight = dp(50); v.minimumHeight = dp(50)
+    }
+    if (v is android.view.ViewGroup) for (i in 0 until v.childCount) jbButtons(v.getChildAt(i))
 }
 
 /** الأفقي: أي نافذة (Dialog) بتتفتح كصفحة كاملة بدل نافذة صغيرة. بتتنده قبل d.show() */

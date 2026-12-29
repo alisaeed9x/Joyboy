@@ -79,6 +79,7 @@ class Ui(val ctx: Context, var th: Theme) {
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) }
         Glass.pressable(this)
         setOnClickListener { f() }
+        tag = JbStock(background, primary)   // (v2302) عشان Ui.sheet يلبّسه الشكل الجديد لو المنادي ماغيّرش خلفيته
         SettingsIdx.reg(this, t)   // (v1014) فهرس البحث
     }
     /**
