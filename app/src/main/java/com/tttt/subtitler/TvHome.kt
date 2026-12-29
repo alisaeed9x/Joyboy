@@ -61,6 +61,7 @@ class TvActivity : Activity() {
     private lateinit var warmView: View
     private val h = Handler(Looper.getMainLooper())
     private var idleSec = 0
+    private var tvFront = false
     private var favs: LinkedHashSet<String> = LinkedHashSet()
     private var lastScan: List<VideoItem> = emptyList()
     private var firstRail: View? = null
@@ -358,7 +359,7 @@ class TvActivity : Activity() {
         override fun run() {
             val t = SimpleDateFormat(if (Cfg.str("tv_clock24", "0") == "1") "HH:mm" else "hh:mm a", Locale.getDefault()).format(Date())   // (v484) نظام 12 ساعة بتوقيت الجهاز (v516: أو 24 من المظهر)
             if (::clockTv.isInitialized) clockTv.text = t
-            if (saver.visibility == View.VISIBLE) { saverClock.text = SimpleDateFormat("hh:mm a", Locale.US).format(Date()); saverDate.text = saverDateStr(); saverPrayTick() } else { idleSec++; if (idleSec >= saverLimit()) showSaver() }
+            if (saver.visibility == View.VISIBLE) { saverClock.text = SimpleDateFormat("hh:mm a", Locale.US).format(Date()); saverDate.text = saverDateStr(); saverPrayTick() } else if (tvFront) { idleSec++; if (idleSec >= saverLimit()) showSaver() }
             prayerTick(); topPrayTick()
             if (topPrayAt <= 0L && !topPrayLoading && System.currentTimeMillis() - topPrayLastTry > 60_000L) refreshTopPrayer()   // (v582) لو النت/الموقع فشل: يحاول تاني كل دقيقة بدل ما يختفي العدّاد
             h.postDelayed(this, 1000)
@@ -474,7 +475,7 @@ class TvActivity : Activity() {
     private var histHost: LinearLayout? = null
     private var recSig = ""
     private var resumedOnce = false
-    override fun onPause() { h.removeCallbacks(wallLoop); h.removeCallbacks(ytLoop); super.onPause() }   // (v527) مفيش تنزيل خلفيات وانت في تطبيق تاني
+    override fun onPause() { tvFront = false; h.removeCallbacks(wallLoop); h.removeCallbacks(ytLoop); super.onPause() }   // (v527) مفيش تنزيل خلفيات وانت في تطبيق تاني
     private fun recentsSig(): String = try { recents().take(40).joinToString("|") { it.uri + ":" + it.posSec.toInt() + ":" + it.ts } } catch (_: Throwable) { "" }
     private val histCheck = Runnable { val sg = recentsSig(); if (sg != recSig) { refreshHist(sg); recSig = sg } }
     /** (v810) الرئيسية المبنية (بالكارت الكبير فوق) هي اللي معروضة دلوقتي؟ */
@@ -494,7 +495,7 @@ class TvActivity : Activity() {
         if (hadFocus) hh.post { try { (hh.getChildAt(1) as? ViewGroup)?.let { r -> firstFocusable(r)?.requestFocus() } } catch (_: Throwable) {} }
     }
     override fun onResume() {
-        super.onResume(); idleSec = 0
+        super.onResume(); tvFront = true; wake()
         try { YtFeedStore.load(this); YtFeedStore.onChange = ytFeedCb } catch (_: Throwable) {}   // (v929) قوايم يوتيوب من الموبايل
         TvSetup.onResume(this)   // (v536) أول مرة: شاشة الأذونات
         if (resumedOnce && wallMode() != "off") { h.removeCallbacks(wallLoop); h.postDelayed(wallLoop, 1500L) }   // (v527) كمّل دورة الخلفيات بعد الرجوع

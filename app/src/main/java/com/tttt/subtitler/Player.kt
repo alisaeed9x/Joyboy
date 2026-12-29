@@ -10074,7 +10074,7 @@ open class PlayerActivity : Activity(), Host {
     private var exitRotating = false
     private fun exitRotateThen(block: () -> Unit) {
         if (exitRotating) return   // Back مرتين أثناء اللفّة: تتجاهل التانية
-        if (!ytRotAnimOn() || remote || gone || isFinishing || isDestroyed || pipNow() || resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) { block(); return }
+        if (!ytRotAnimOn() || DeviceUi.isTv(this) || remote || gone || isFinishing || isDestroyed || pipNow() || resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) { block(); return }
         try {
             exitRotating = true; smoothRotation(); userRot = true
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
