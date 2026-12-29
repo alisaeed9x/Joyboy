@@ -242,4 +242,21 @@ object JoyFx {
         iconIn(focused)?.let { wiggle(it) }
         focused.rootView.postDelayed({ scanWindows() }, 60L)
     }
+
+    /** صفحة من غير قايمة (زي صفحات المتصفح): تطلع كلها من تحت */
+    private fun rise(v: View) {
+        if (off(v) || v.translationY != 0f) return
+        v.translationY = 48 * v.resources.displayMetrics.density
+        v.animate().setStartDelay(0L).translationY(0f).setDuration(Skins.dur(380L)).setInterpolator(Motion.BOUNCE).start()
+    }
+
+    /** ستارة جانبية */
+    fun side(v: View) {
+        if (off(v)) return
+        v.post {
+            val fromRight = v.left > 0
+            v.translationX = if (fromRight) v.width.toFloat() else -v.width.toFloat()
+            v.animate().setStartDelay(0L).translationX(0f).setDuration(Skins.dur(320L)).setInterpolator(Motion.BOUNCE_CLOSE).start()
+        }
+    }
 }
