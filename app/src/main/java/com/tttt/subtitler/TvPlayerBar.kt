@@ -50,7 +50,8 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         fun sentences() {}
         fun sleepLabel(): String = ""                // 😴 بس لو المؤقت شغّال
         fun sleepPick(anchor: View) {}
-        fun tab(i: Int) {}                           // (v2304) شاهد أيضاً · اشتراكاتك · أكمل · القناة
+        /** (v2308) كروت التبويب (شاهد أيضاً · اشتراكاتك · أكمل · القناة) — بتتنده من خيط خلفي · null = فشل */
+        fun tabRows(i: Int): List<PlayerRail.Row>? = emptyList()
         fun subPage() { subDialog() }                // (v676) صفحة واحدة لكل أدوات الترجمة (مصادر · شكل وتوقيت · جمل · باتشات · إعدادات…)
         // (v693) خطوط الترجمة على شريط التقدّم: أخضر = مترجم · كهرماني = لسه هيتغيّر · أزرق = بيتنقّح (مجالات [بداية,نهاية] بالثواني)
         fun covSegs(): List<DoubleArray> = emptyList()
@@ -68,6 +69,12 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
     fun focusTrack() { try { track.requestFocus() } catch (_: Throwable) {} }
     fun onTrack(v: View?): Boolean = v === track
     private val hideRun = Runnable { hide() }
+    // (v2308) صف الكروت تحت التبويبات
+    private val tabViews = ArrayList<View>()
+    private val cardRow = LinearLayout(act)
+    private val cardScroll = HorizontalScrollView(act)
+    private var openTab = -1
+    private var loadGen = 0
     private val tickRun = object : Runnable { override fun run() { if (visible) { refresh(); h.postDelayed(this, 400L) } } }
 
     private val cur = TextView(act); private val total = TextView(act)
@@ -155,12 +162,17 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
             val tabs = LinearLayout(act).apply { gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir }
             var first: View? = null
             for ((i, t) in listOf("👀 شاهد أيضاً", "📺 اشتراكاتك", "▶ أكمل المشاهدة", "🎬 فيديوهات القناة").withIndex()) {
-                val tb = btn(t) { hide(); a.tab(i) }.apply { textSize = 13f; nextFocusUpId = playB.id }
+                val tb = btn(t) { openCards(i) }.apply { textSize = 13f; nextFocusUpId = playB.id }
                 if (first == null) first = tb
+                tabViews.add(tb)
                 tabs.addView(tb, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(4), 0, ui.dp(4), 0) })
             }
             for (k in 0 until row.childCount) row.getChildAt(k).nextFocusDownId = first!!.id
             view.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
+            cardRow.layoutDirection = com.tttt.subtitler.I18n.pageDir
+            cardScroll.isHorizontalScrollBarEnabled = false; cardScroll.visibility = View.GONE
+            cardScroll.addView(cardRow, FrameLayout.LayoutParams(-2, -2))
+            view.addView(cardScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) })
         }
     }
 
@@ -169,6 +181,77 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         try {
             for (i in 0 until row.childCount) { val v = row.getChildAt(i); v.visibility = if (i == 0 || i == 2 || i == 4) View.VISIBLE else View.GONE }
         } catch (_: Throwable) {}
+    }
+
+    private fun note(t: String) {
+        cardRow.removeAllViews()
+        cardRow.addView(TextView(act).apply { text = t; textSize = 14f; setTextColor(Color.WHITE); setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12)) })
+    }
+
+    private fun openCards(i: Int) {
+        openTab = i; val gen = ++loadGen
+        note("⏳ بحمّل…"); cardScroll.visibility = View.VISIBLE; poke()
+        Thread {
+            val rows = try { a.tabRows(i) } catch (e: Throwable) { LogStore.err("TvPlayerBar:cards", e); null }
+            h.post {
+                if (gen != loadGen || !visible || act.isFinishing) return@post
+                val list = rows.orEmpty().filter { !it.header }
+                if (list.isEmpty()) note(if (rows == null) "⚠ ما قدرتش أجيب القايمة — جرّب تاني" else "مفيش حاجة تتعرض هنا")
+                else {
+                    cardRow.removeAllViews()
+                    for (r in list.take(30)) addCard(r)
+                    // التركيز ينزل للكروت لو لسه على التبويب اللي فتحها
+                    if (tabViews.getOrNull(i)?.isFocused == true) cardRow.getChildAt(0)?.requestFocus()
+                }
+                poke()
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun addCard(r: PlayerRail.Row) {
+        val w = ui.dp(160); val ih = ui.dp(90)
+        val img = android.widget.ImageView(act).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; setBackgroundColor(0x33FFFFFF) }
+        val card = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; isFocusable = true; isClickable = true
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+            setOnFocusChangeListener { v, f -> v.setBackgroundColor(if (f) 0x66FFFFFF else 0) }
+            setOnClickListener { hide(); r.onPick() }
+        }
+        card.addView(img, LinearLayout.LayoutParams(w, ih))
+        card.addView(TextView(act).apply { text = r.title; textSize = 12f; setTextColor(Color.WHITE); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(w, -2))
+        cardRow.addView(card, LinearLayout.LayoutParams(-2, -2).apply { setMargins(ui.dp(3), 0, ui.dp(3), 0) })
+        fun showImg(src: Any) { try { com.bumptech.glide.Glide.with(act).load(src).override(w, ih).centerCrop().into(img) } catch (_: Throwable) {} }
+        if (r.thumb.isNotBlank()) showImg(r.thumb)
+        else if (r.localUri.isNotBlank()) Thread {
+            val p = PlayerRail.LocalThumb.get(act, r.localUri, r.durMs)
+            if (p.isNotBlank()) h.post { if (!act.isFinishing && !act.isDestroyed) showImg(java.io.File(p)) }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /** رجوع: لو الكروت مفتوحة اقفلها وارجع للتبويب */
+    fun closeCards(): Boolean {
+        if (cardScroll.visibility != View.VISIBLE) return false
+        loadGen++; cardScroll.visibility = View.GONE; cardRow.removeAllViews()
+        tabViews.getOrNull(openTab)?.requestFocus(); poke()
+        return true
+    }
+
+    private fun inCards(): Boolean = cardScroll.visibility == View.VISIBLE && cardRow.findFocus() != null
+
+    /** (v2308) فوق بالريموت من تحت الأزرار: الكروت ← التبويب ← الأزرار · false = مش تحت الأزرار */
+    fun moveUp(): Boolean {
+        if (inCards()) { tabViews.getOrNull(openTab)?.requestFocus(); return true }
+        if (tabViews.any { it.isFocused }) { focusMain(); return true }
+        return false
+    }
+
+    /** تحت بالريموت: الشريط ← الأزرار ← التبويبات ← الكروت */
+    fun moveDown() {
+        if (track.isFocused) { focusMain(); return }
+        if (inCards()) return
+        val t = tabViews.indexOfFirst { it.isFocused }
+        if (t < 0) { tabViews.firstOrNull()?.requestFocus(); return }
+        if (cardScroll.visibility == View.VISIBLE) cardRow.getChildAt(0)?.let { if (it.isFocusable) it.requestFocus() }
     }
 
     fun poke() { h.removeCallbacks(hideRun); if (visible) h.postDelayed(hideRun, 5000L) }
@@ -183,6 +266,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
 
     fun hide() {
         visible = false; h.removeCallbacks(hideRun); h.removeCallbacks(tickRun)
+        loadGen++; cardScroll.visibility = View.GONE; cardRow.removeAllViews()
         view.clearFocus(); view.visibility = View.GONE
         onVis?.invoke(false)
     }
