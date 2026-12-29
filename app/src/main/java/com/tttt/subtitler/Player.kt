@@ -4463,7 +4463,11 @@ open class PlayerActivity : Activity(), Host {
         }
         val leftMin = if (sleepAtMs > 0L) ((sleepAtMs - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceAtLeast(1) else 0
         if (sleepAtMs > 0L || sleepEndOfVideo) add("🚫 إلغاء المؤقت" + (if (leftMin > 0) " (فاضل $leftMin د)" else ""), false) { setSleepTimer(0); say("المؤقت اتلغى") }
-        for (m in intArrayOf(5, 10, 15, 30, 45, 60)) add("⏱ بعد $m دقيقة", false) { setSleepTimer(m); say("😴 الفيديو هيقف بعد $m دقيقة (والصوت بينزل بهدوء)") }
+        val mins = intArrayOf(5, 10, 15, 30, 45, 60)
+        if (NeoPlayer.on(this)) col.addView(NeoPlayer.grid(this, ui, th, 3, mins.map { "$it دقيقة" to false }) { k ->
+            val m = mins[k]; setSleepTimer(m); say("😴 الفيديو هيقف بعد $m دقيقة (والصوت بينزل بهدوء)"); dlg?.dismiss()
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(6) })
+        else for (m in mins) add("⏱ بعد $m دقيقة", false) { setSleepTimer(m); say("😴 الفيديو هيقف بعد $m دقيقة (والصوت بينزل بهدوء)") }
         add("🎬 لما الفيديو ده يخلص", sleepEndOfVideo) { setSleepTimer(-1); say("😴 الفيديو هيقف في آخره (من غير ما يكمّل اللي بعده)") }
         dlg = ui.sheet(this, "😴 مؤقت النوم", listOf<View>(col)); dlg?.show()
     }
@@ -4740,7 +4744,13 @@ open class PlayerActivity : Activity(), Host {
         }
         col.addView(sb, LinearLayout.LayoutParams(-1, -2))
         val row = FlowRow(this).apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        for (p in PlayerLogic.speeds) {   // (v1882 — طلب علي) نفس القايمة: ٠٫٢٥ · ٠٫٥ · ١ · ١٫٥ · ٢ · ٣
+        if (NeoPlayer.on(this)) {   // (v2325) نيو: رقم كبير وشبكة كروت
+            lbl.textSize = 34f
+            val all = PlayerLogic.speeds.toList()
+            col.addView(NeoPlayer.grid(this, ui, th, 3, all.map { PlayerLogic.speedLabel(it) to (it == speed) }) { k ->
+                setSpeedFull(all[k]); sb.progress = (all[k] * 100 - 25).toInt().coerceIn(0, 275); lbl.text = "⏩ " + PlayerLogic.speedLabel(speed)
+            }, LinearLayout.LayoutParams(-1, -2))
+        } else for (p in PlayerLogic.speeds) {   // (v1882 — طلب علي) نفس القايمة: ٠٫٢٥ · ٠٫٥ · ١ · ١٫٥ · ٢ · ٣
             row.addView(ui.fsBtn(PlayerLogic.speedLabel(p)) { _ -> setSpeedFull(p); sb.progress = (p * 100 - 25).toInt().coerceIn(0, 275); lbl.text = "⏩ " + PlayerLogic.speedLabel(speed) }.apply { minimumWidth = ui.dp(58) }, ViewGroup.MarginLayoutParams(-2, ui.dp(38)).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
         }
         col.addView(row, LinearLayout.LayoutParams(-1, -2))

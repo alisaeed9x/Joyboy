@@ -37,6 +37,28 @@ object NeoPlayer {
         }
     }
 
+    /** (v2325) شبكة كروت: صفوف بتملا العرض، والمختار منوّر */
+    fun grid(c: Context, ui: Ui, th: Theme, cols: Int, items: List<Pair<String, Boolean>>, pick: (Int) -> Unit): android.widget.LinearLayout {
+        val d = c.resources.displayMetrics.density
+        val box = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = I18n.pageDir }
+        val cells = ArrayList<android.widget.TextView>()
+        fun paint(k: Int, on: Boolean) {
+            cells[k].background = JbUi.surface(th, 17 * d, d, on)
+            cells[k].setTextColor(if (on) th.primary else th.text)
+        }
+        var row: android.widget.LinearLayout? = null
+        items.forEachIndexed { k, it ->
+            if (k % cols == 0) row = android.widget.LinearLayout(c).apply { layoutDirection = I18n.pageDir }.also { r -> box.addView(r, android.widget.LinearLayout.LayoutParams(-1, -2)) }
+            val cell = ui.text(it.first, 15f, th.text, true).apply {
+                gravity = android.view.Gravity.CENTER; minHeight = ui.dp(58); isFocusable = true
+                setOnClickListener { cells.indices.forEach { n -> paint(n, n == k) }; pick(k) }
+            }
+            cells.add(cell); paint(k, it.second); Glass.pressable(cell)
+            row?.addView(cell, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
+        }
+        return box
+    }
+
     /** دخول القايمة: تطلع بنطّة والبنود ورا بعض */
     fun enter(v: View) {
         if (!on(v.context)) return
