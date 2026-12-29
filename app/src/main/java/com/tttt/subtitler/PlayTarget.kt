@@ -182,13 +182,18 @@ object PlayTarget {
                 if (!RemoteClient.ensureConnected(act, 8000L)) "ما قدرتش أوصل للتلفزيون — اتأكد إنه شغّال وعلى نفس الواي فاي"
                 else {
                     TvSync.pushDisplayNow()   // (v568) إعدادات العرض من الموبايل توصل التلفزيون قبل الفيديو
+                    // (v2309) ملف صوت من الموبايل يفتح مشغّل الموسيقى على التلفزيون، مش مشغّل الفيديو (كان بيظهر صورة الغلاف بس)
+                    val audioFile = local && spec.how != Links.VIDEO_TR && spec.uri?.let { u ->
+                        (try { act.contentResolver.getType(android.net.Uri.parse(u))?.startsWith("audio/") == true } catch (_: Throwable) { false }) || Links.kind(u) == Links.Kind.AUDIO
+                    } == true
+                    val how = if (audioFile) Links.AUDIO else spec.how
                     val target = if (local) CastServer.publish(act, spec.uri ?: "", spec.title) else target0
                     if (target == null) "ما قدرتش أجهّز الفيديو للإرسال — اتأكد إن الموبايل على الواي فاي والملف موجود"
                     else {
                         // (v1975) لوج واضح: اللي بيتبعت فعلاً للتلفزيون (من غير توكنات) + رد التلفزيون الحقيقي
-                        LogStore.add("📺 ← تلفزيون · محلي=" + local + " · how=" + spec.how.ifBlank { "auto" } + " · " + target.take(180))
+                        LogStore.add("📺 ← تلفزيون · محلي=" + local + " · how=" + how.ifBlank { "auto" } + " · " + target.take(180))
                         val out = RemoteClient.openLinkFull(
-                            target, spec.title, spec.how,
+                            target, spec.title, how,
                             spec.headers["ref"] ?: "", spec.headers["ua"] ?: "", spec.headers["cookie"] ?: "", spec.startMs
                         )
                         started = out.started
