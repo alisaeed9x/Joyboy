@@ -36,7 +36,7 @@ object JoyFx {
                     hook(a.window)
                     val decor = a.window.decorView
                     if (!a.javaClass.simpleName.contains("Player")) decor.postDelayed({
-                        try { a.findViewById<View>(android.R.id.content)?.let { cascade(it) } } catch (_: Throwable) {}
+                        try { a.findViewById<View>(android.R.id.content)?.let { if (!cascade(it)) rise(it) } } catch (_: Throwable) {}
                     }, 30L)
                 } catch (_: Throwable) {}
             }
@@ -126,11 +126,11 @@ object JoyFx {
     }
 
     /** أول قايمة/عمود فيه بنود: يدخلوا ورا بعض من تحت */
-    fun cascade(root: View) {
-        if (off(root)) return
-        val group = list(root, 0) ?: return
+    fun cascade(root: View): Boolean {
+        if (off(root)) return true
+        val group = list(root, 0) ?: return false
         val kids = (0 until group.childCount).map { group.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.take(10)
-        if (kids.any { it.alpha < 1f || it.translationY != 0f || it is WebView || it is SurfaceView || it is TextureView }) return
+        if (kids.any { it.alpha < 1f || it.translationY != 0f || it is WebView || it is SurfaceView || it is TextureView }) return true
         val dy = 36 * root.resources.displayMetrics.density
         kids.forEachIndexed { i, k ->
             k.alpha = 0f
@@ -139,6 +139,24 @@ object JoyFx {
                 .withEndAction { k.animate().setStartDelay(0L) }.start()
         }
         root.postDelayed({ kids.forEach { it.alpha = 1f; it.translationY = 0f } }, 1400L)
+        return true
+    }
+
+    /** صفحة من غير قايمة (زي صفحات المتصفح): تطلع كلها من تحت */
+    private fun rise(v: View) {
+        if (off(v) || v.translationY != 0f) return
+        v.translationY = 48 * v.resources.displayMetrics.density
+        v.animate().setStartDelay(0L).translationY(0f).setDuration(Skins.dur(380L)).setInterpolator(Motion.BOUNCE).start()
+    }
+
+    /** ستارة جانبية */
+    fun side(v: View) {
+        if (off(v)) return
+        v.post {
+            val fromRight = v.left > 0
+            v.translationX = if (fromRight) v.width.toFloat() else -v.width.toFloat()
+            v.animate().setStartDelay(0L).translationX(0f).setDuration(Skins.dur(320L)).setInterpolator(Motion.BOUNCE_CLOSE).start()
+        }
     }
 
     private fun list(v: View, depth: Int): ViewGroup? {

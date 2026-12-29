@@ -175,6 +175,7 @@ object VaultPin {
             if (mode == SET_FIRST) say("أول مرة: الرقم اللي هتكتبه هيتحفظ ($MIN–$MAX أرقام) ثم ✓")
             refresh()
             d.show()
+            JoyFx.hook(d.window)
             if (!tv) Glass.slideIn(d)
         } catch (e: Throwable) { LogStore.err("vaultpin:open", e) }
     }

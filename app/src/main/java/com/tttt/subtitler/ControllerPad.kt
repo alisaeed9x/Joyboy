@@ -249,6 +249,7 @@ object ControllerPad {
             fun dp(v: Int) = (v * dm.density).toInt()
             fun dpf(v: Float) = v * dm.density
             val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+            JoyFx.hook(d.window)
             val th = Themes.current()   // (v1316) الريموت بنفس ثيم البرنامج
             var plDispose: (() -> Unit)? = null   // (v787) تنضيف صفحة المشغّل المدمجة عند قفل الريموت
             val root = FrameLayout(act).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; setBackgroundColor(th.bg) }   // (v1316)
@@ -588,6 +589,7 @@ object ControllerPad {
                             sheetBox.removeAllViews()
                             sheetBox.addView(P.tabBody, FrameLayout.LayoutParams(-1, -1))
                             val dlg = Dialog(act, android.R.style.Theme_Translucent_NoTitleBar)
+                            JoyFx.hook(dlg.window)
                             dlg.setContentView(sheetBox)
                             dlg.setCanceledOnTouchOutside(true)
                             dlg.window?.apply {
@@ -768,6 +770,7 @@ object RecentPicker {
             fun dp(v: Int) = (v * dm.density).toInt()
             fun dpf(v: Float) = v * dm.density
             val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+            JoyFx.hook(d.window)
             val th = Themes.current()   // (v1316)
             val root = LinearLayout(act).apply {
                 orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR

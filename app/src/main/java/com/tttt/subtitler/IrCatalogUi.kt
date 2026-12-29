@@ -33,6 +33,7 @@ object IrCatalogUi {
     private class Screen(val act: Activity, val replaceId: String?, val startKind: String?, val onDone: (() -> Unit)?) {
         val kit = IrUiKit(act)
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        JoyFx.hook(d.window)
         var idx: CatIndex? = null
         val stack = ArrayList<() -> Unit>()
         var current: () -> Unit = {}

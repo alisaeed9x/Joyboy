@@ -382,6 +382,7 @@ object DubUi {
             return
         }
         val dlg = android.app.Dialog(act)
+        JoyFx.hook(dlg.window)
         try { Glass.unify(dlg) } catch (_: Throwable) {}
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         dlg.setContentView(root)

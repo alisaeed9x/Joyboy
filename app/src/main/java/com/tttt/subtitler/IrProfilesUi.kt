@@ -24,6 +24,7 @@ object IrProfilesUi {
     private class Manager(val act: Activity, val onClose: (() -> Unit)?) {
         val kit = IrUiKit(act)
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        JoyFx.hook(d.window)
         lateinit var list: LinearLayout
 
         fun open() {
@@ -77,6 +78,7 @@ object IrProfilesUi {
         /** اختبار: نفس المعاينة الواقعية بأكواد البروفايل (بتشمل التعديلات اليدوية) */
         fun test(p: IrProfile) {
             val dlg = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+            JoyFx.hook(dlg.window)
             val root = kit.vbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir; setBackgroundColor(IrUiKit.BG); setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(10)) }
             root.addView(kit.btn("→ رجوع", IrUiKit.CARD2, 14f) { dlg.dismiss() }, kit.lp(-1, kit.dp(44)))
             root.addView(kit.text(p.name, 15f, Color.WHITE, true, Gravity.CENTER), kit.lpm(-1, -2, 0, 6, 0, 2))

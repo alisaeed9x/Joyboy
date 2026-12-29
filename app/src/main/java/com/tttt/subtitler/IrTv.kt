@@ -285,6 +285,7 @@ object IrTv {
         reload()
 
         val d = Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        JoyFx.hook(d.window)
         val root = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR
             setBackgroundColor(JT.BG); setPadding(dp(10), dp(10), dp(10), dp(10))

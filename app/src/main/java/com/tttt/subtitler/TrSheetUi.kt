@@ -59,6 +59,7 @@ object TrSheetUi {
     fun show(a: Activity, light: Boolean, build: (() -> Unit) -> TrPage, onDismiss: (() -> Unit)? = null, popup: Boolean = false): Dialog {
         val p = P(light)
         val dlg = Dialog(a)
+        JoyFx.hook(dlg.window)
         Glass.unify(dlg)   // (v2002)
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val root = LinearLayout(a).apply {
