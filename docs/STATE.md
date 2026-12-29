@@ -1,6 +1,9 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2328** — Joyboy v2328 — نيو: جزء من المرحلة ٤ (فوق v2327)
+  - ملفات: AllRail.kt, AppearanceUi.kt, ClipHistory.kt, CrashLog.kt, HistRails.kt, IrCatalogUi.kt, IrProfilesUi.kt, IrWizardUi.kt, JbUi.kt, LogArchiveUi.kt, MySetups.kt, PermAsk.kt, PromptsUi.kt, SafeFolderUi.kt, Settings.kt, Theme.kt, TrLibUi.kt
+- **v2327** — Joyboy v2327 — نيو: باقي م٢ وم٣
 - **v2326** — Joyboy v2326 — إصلاح بيلد «نيو» (فوق v2325)
   - ملفات: AppearanceUi.kt, BottomNav.kt, Changelog.kt, ClipHistory.kt, CrashAct.kt, DlQuality.kt, Glass.kt, HtmlUi.kt, JoyFx.kt, KeyStatus.kt, LangPicker.kt, Main.kt, MobileDataGuard.kt, NeoPlayer.kt, NetStatsUi.kt, NetStatsUiClassic.kt, Notice.kt, Onboarding.kt, PlayQueueUi.kt, PlayTarget.kt, Player.kt, PlayerRail.kt, PlayersUi.kt, QueueUi.kt, SafeFolderUi.kt, Settings.kt, StatsUi.kt, Theme.kt, Ui.kt, UpdPage.kt, VaultPin.kt, JoyIcon.kt, JoyLazy.kt
 - **v2325** — Joyboy v2325 — السرعة ومؤقت النوم في «نيو» (فوق v2324)
@@ -13,9 +16,6 @@
   - ملفات: AppearanceUi.kt, ClipHistory.kt, HtmlUi.kt, PromptsUi.kt, SafeFolderUi.kt
 - **v2319** — Joyboy v2319 — تصميم جديد لحالة المفاتيح والمشغّلات (فوق v2318)
   - ملفات: JbUi.kt, KeyStatus.kt, PlayersUi.kt
-- **v2318** — Joyboy v2318 — تصميم جديد للسجل والإحصائيات وباقي حركات التحميل (فوق v2317)
-  - ملفات: Changelog.kt, StatsUi.kt, DownloadsLibrary.kt, DownloadsQueue.kt, DownloadsScreen.kt, JoyLazy.kt
-- **v2317** — Joyboy v2317 — سبع حركات لصفحة التحميل (فوق v2316)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

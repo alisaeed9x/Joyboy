@@ -1,5 +1,24 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2328
+- `AllRail.kt` — عدّل: build
+- `AppearanceUi.kt` — عدّل: bgBody, choice, fill, grid, section, show, showClassic
+- `ClipHistory.kt` — عدّل: show
+- `CrashLog.kt` — أضاف: add, copy, showNeo | عدّل: showIfAny
+- `HistRails.kt` — عدّل: build, rail, renderWatch
+- `IrCatalogUi.kt` — عدّل: grid
+- `IrProfilesUi.kt` — عدّل: a, card
+- `IrWizardUi.kt` — عدّل: chips
+- `JbUi.kt` — أضاف: action, cols, day
+- `LogArchiveUi.kt` — عدّل: card, content, render
+- `MySetups.kt` — أضاف: add, showNeo | عدّل: open
+- `PermAsk.kt` — أضاف: add, askNeo, openSettings | عدّل: ask
+- `PromptsUi.kt` — أضاف: btn, put | عدّل: collapsible, edit, row, show
+- `SafeFolderUi.kt` — عدّل: open, row, section
+- `Settings.kt` — تعديل بره الدوال
+- `Theme.kt` — عدّل: build, choice, pick, pill
+- `TrLibUi.kt` — عدّل: add, card, glassBg
+
 ## v2326
 - `AppearanceUi.kt` — أضاف: showClassic | عدّل: accent, accentBody, afterTextChanged, beforeTextChanged, bgBody, build, choice, column, curFont, fill, grid, label, line, onTextChanged, paintTabs, pick, refresh, section, show
 - `BottomNav.kt` — أضاف: moreSheetClassic, tileInnerClassic, tileViewClassic | عدّل: moreSheet, tileView

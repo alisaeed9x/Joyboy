@@ -5,22 +5,22 @@
 ## م١
 - [ ] مفيش ناقص في الكود؛ محتاجة تجربة على جهاز.
 ## م٢
-- [ ] PermAsk (إطار بس)
-- [ ] CrashLog «التطبيق قفل المرة اللي فاتت» (إطار بس)
+- [x] PermAsk (v2327 — محتاج تجربة)
+- [x] CrashLog «التطبيق قفل المرة اللي فاتت» (v2327 — محتاج تجربة)
 ## م٣
-- [ ] PromptsUi — إطار وكروت بس
-- [ ] AppearanceUi (شكل المشغّل) — إطار وكروت بس
-- [ ] صفحة التصميم Design.pick في Theme.kt — إطار بس
-- [ ] MySetups — إطار بس
+- [x] PromptsUi (v2327 — محتاج تجربة)
+- [x] AppearanceUi (شكل المشغّل) (v2327 — محتاج تجربة)
+- [x] صفحة التصميم Design.pick في Theme.kt (v2327 — محتاج تجربة)
+- [x] MySetups (v2327 — محتاج تجربة)
 ## م٤
-- [ ] AllRail + HistRails (السجل)
-- [ ] ClipHistory — كروت بس
-- [ ] LogArchiveUi — كروت بس
-- [ ] TrLibUi — كروت بس
+- [x] AllRail + HistRails (السجل) (v2328)
+- [x] ClipHistory (v2328)
+- [x] LogArchiveUi (v2328)
+- [x] TrLibUi (v2328)
 - [ ] TransferUi + FtUi (النقل)
-- [ ] SafeFolderUi — جزء منه بس
-- [ ] ControllerPad + IrCatalogUi + IrProfilesUi + IrTv + IrWizardUi (الريموت وIR)
-- [ ] Settings بكل أقسامها
+- [x] SafeFolderUi (v2328)
+- [ ] ControllerPad + IrCatalogUi + IrProfilesUi + IrTv + IrWizardUi (الريموت وIR) — v2328: كروت الريموتات المحفوظة والصفوف الناقصة بس
+- [x] Settings: القايمة الرئيسية بقت كروت، وصفوف جوه الأقسام زي ما هي (v2328)
 - ModelCenterUi: يفضل قديم (قرار علي).
 ## م٥ (رسم بس: docs/refs/redesign/wave5-v1.html — مفيش كود)
 - [ ] الفيديوهات (Main, LibraryUi)

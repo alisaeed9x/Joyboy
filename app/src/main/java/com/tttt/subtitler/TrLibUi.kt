@@ -91,7 +91,8 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = ui.dp(top) }
 
     private fun glassBg(r: Int): android.graphics.drawable.Drawable =
-        if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), ui.dp(r).toFloat(), dens) else ui.box(th.surface, th.border, 12)
+        if (Design.isNeo()) JbUi.surface(th, ui.dp(r).toFloat(), dens)
+        else if (MtGlass.on()) MtGlass.pill(th, MtGlass.fill(th), ui.dp(r).toFloat(), dens) else ui.box(th.surface, th.border, 12)
 
     private fun pill(label: String, primary: Boolean = false, danger: Boolean = false, onClick: () -> Unit): TextView =
         ui.text(label, 12.5f, if (primary) onPrimary else if (danger) th.danger else th.text, true).apply {
@@ -304,8 +305,8 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
         val c = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
-            background = ui.jbCard()
-            isClickable = true; Glass.pressable(this); setOnClickListener { guard(prot) { openVideo(x) } }
+            background = if (Design.isNeo()) JbUi.surface(th, ui.dp(18).toFloat(), dens) else ui.jbCard()
+            isClickable = true; isFocusable = true; Glass.pressable(this); setOnClickListener { guard(prot) { openVideo(x) } }
         }
         // رأس: الاسم + ⚙ + ⋯
         val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
@@ -342,7 +343,8 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
             c.addView(ui.text("✎ إعدادات متقدمة هتتطبق على الاستكمال/الإعادة: " + overrideText(m), 10.5f, th.primary).apply { maxLines = 2 }, lp(-1, -2, 4))
         // الأزرار
         val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        fun add(v: View) = row.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
+        val acts = ArrayList<View>()
+        fun add(v: View) { acts.add(v) }
         when (x.state) {
             "running" -> { add(pill("⏸ إيقاف مؤقت") { BgJobs.pause(x.id); later() }); add(pill("■ إيقاف", danger = true) { BgJobs.stop(x.id); Notice.show(act, "اتوقفت — اللي اترجم محفوظ وتقدر تكمّل", 2400L); later() }) }
             "paused" -> { add(pill("▶ استئناف", primary = true) { BgJobs.resume(act, x.id); later() }); add(pill("■ إيقاف", danger = true) { BgJobs.stop(x.id); later() }) }
@@ -356,7 +358,13 @@ class TrLibUi(private val act: Activity, private val ui: Ui, private val th: The
                 add(pill("↻ إعادة") { redo(x) }); add(pill("🗑 حذف", danger = true) { del(x) })
             }
         }
-        c.addView(row, lp(-1, -2, 12))
+        if (Design.isNeo()) {   // الأساسي بعرض الكارت، والباقي تحته بالتساوي
+            val rest = if (acts.size > 2) { c.addView(acts[0], lp(-1, ui.dp(50), 12)); acts.drop(1) } else acts
+            c.addView(JbUi.cols(act, ui, rest), lp(-1, -2, 8))
+        } else {
+            for (v in acts) row.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
+            c.addView(row, lp(-1, -2, 12))
+        }
         return c
     }
 

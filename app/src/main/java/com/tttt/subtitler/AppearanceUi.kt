@@ -76,7 +76,7 @@ object AppearanceUi {
         fun grid(box: LinearLayout, cells: List<View>, cols: Int) {
             cells.chunked(cols).forEach { chunk ->
                 val r = line()
-                for (i in 0 until cols) r.addView(chunk.getOrNull(i) ?: View(act), LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+                for (v in chunk) r.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
                 box.addView(r, LinearLayout.LayoutParams(-1, -2))
             }
         }
@@ -94,10 +94,10 @@ object AppearanceUi {
             Design.accents.forEachIndexed { k, a -> cells.add(choice("● " + a.first, Design.accIdx() == k + 1, if (th.isLight) a.second else a.third) { pick(k + 1, a.second, a.third) }) }
             grid(body, cells, 2)
         }
-        section({ "🎨 لون الأكسنت" }, ::accentBody)
+        section({ "🎨 لون الأكسنت · " + (Design.accents.getOrNull(Design.accIdx() - 1)?.first ?: "الأصلي") }, ::accentBody)
 
         // ===== اللودنج =====
-        section({ "⏳ شكل اللودنج" }) { body, changed -> body.addView(AdvRows.loaderPicker(ui) { changed() }) }
+        section({ "⏳ شكل اللودنج · رقم " + Cfg.int("loader_style", 4).coerceIn(1, 6) }) { body, changed -> body.addView(AdvRows.loaderPicker(ui) { changed() }) }
 
         // ===== خط الترجمة + المكتبة =====
         var query = ""
@@ -169,8 +169,10 @@ object AppearanceUi {
         // ===== خلفية الترجمة =====
         fun bgBody(body: LinearLayout, changed: () -> Unit) {
             body.removeAllViews()
-            body.addView(ui.switchRow("إخفاء الخلفية", Cfg.str("sub_nobg", "0") == "1") { Cfg.put("sub_nobg", if (it) "1" else "0"); changed() })
-            body.addView(ui.slider("غمقان الخلفية", Cfg.int("sub_bgopa", 45), 0, 100, "%") { Cfg.put("sub_bgopa", it.toString()); changed() })
+            val box = column().apply { background = ui.jbPane(false); setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6)) }
+            box.addView(ui.switchRow("إخفاء الخلفية", Cfg.str("sub_nobg", "0") == "1") { Cfg.put("sub_nobg", if (it) "1" else "0"); changed() })
+            box.addView(ui.slider("غمقان الخلفية", Cfg.int("sub_bgopa", 45), 0, 100, "%") { Cfg.put("sub_bgopa", it.toString()); changed() })
+            body.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
             val now = Cfg.str("sub_bgcolor", "#000000")
             val cells = bgColors.map { c ->
                 TextView(act).apply {
@@ -182,7 +184,7 @@ object AppearanceUi {
             }
             grid(body, cells, 4)
         }
-        section({ "◼ خلفية الترجمة" }, ::bgBody)
+        section({ "◼ خلفية الترجمة · " + (if (Cfg.str("sub_nobg", "0") == "1") "مخفية" else "" + Cfg.int("sub_bgopa", 45) + "%") }, ::bgBody)
 
         refresh()
         ui.sheet(act, "🎨 شكل المشغّل", listOf<View>(root), onClose = { spinner?.stop(); if (accentChanged) try { act.recreate() } catch (e: Throwable) { LogStore.err("Look:recreate", e) } }).show()
@@ -229,7 +231,7 @@ object AppearanceUi {
         fun section(title: () -> String, fill: (LinearLayout, () -> Unit) -> Unit) {
             val body = column().apply { visibility = View.GONE }
             val head = ui.text("", 15f, th.text, true).apply {
-                setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14)); background = ui.box(th.card, th.border, 12, 1); isClickable = true; isFocusable = true
+                setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14)); background = ui.jbPane(false); isClickable = true; isFocusable = true
             }
             fun label() { head.text = (if (body.visibility == View.VISIBLE) "▾ " else "▸ ") + title() }
             fun build() { body.removeAllViews(); fill(body) { label(); refresh() } }
@@ -245,7 +247,7 @@ object AppearanceUi {
 
         fun choice(label: String, on: Boolean, dot: Int?, click: () -> Unit): TextView =
             ui.text((if (on) "✓ " else "") + label, 13f, dot ?: th.text, true).apply {
-                gravity = Gravity.CENTER; minHeight = ui.dp(46); background = ui.box(th.surface, if (on) accent() else th.border, 12, if (on) 2 else 1)
+                gravity = Gravity.CENTER; minHeight = ui.dp(46); background = if (on) ui.box(th.surface, accent(), 16, 2) else ui.jbPane(false)
                 isClickable = true; isFocusable = true; setOnClickListener { click() }
             }
         fun grid(box: LinearLayout, cells: List<View>, cols: Int) {
@@ -292,7 +294,7 @@ object AppearanceUi {
                     val inApk = file == "cairo.ttf" || file == "ibm_plex.ttf"
                     val have = inApk || File(dirFonts, file).isFile
                     val on = curFont() == f.id
-                    val card = column().apply { setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = ui.box(th.surface, if (on) accent() else th.border, 12, if (on) 2 else 1) }
+                    val card = column().apply { setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8)); background = if (on) ui.box(th.surface, accent(), 16, 2) else ui.jbPane(false) }
                     val img = ImageView(act).apply { adjustViewBounds = true; contentDescription = f.label; setColorFilter(th.text) }
                     try { act.assets.open("fontprev/" + file.removeSuffix(".ttf") + ".png").use { img.setImageBitmap(android.graphics.BitmapFactory.decodeStream(it)) } } catch (e: Throwable) { LogStore.err("Look:prev", e) }
                     card.addView(img, LinearLayout.LayoutParams(-1, ui.dp(44)))

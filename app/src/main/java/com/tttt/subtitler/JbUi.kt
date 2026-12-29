@@ -73,6 +73,35 @@ object JbUi {
         }
     }
 
+    /** زرار بعرض النافذة كله: main = مليان بلون الثيم. بيشتغل بالريموت */
+    fun action(a: Activity, ui: Ui, th: Theme, t: String, main: Boolean, click: () -> Unit): View = IconTextView(a).apply {
+        val d = a.resources.displayMetrics.density
+        text = t; textSize = 15f; gravity = android.view.Gravity.CENTER; minHeight = ui.dp(50)
+        if (main) typeface = Typeface.DEFAULT_BOLD
+        setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10))
+        setTextColor(if (main) onFill(th.primary) else th.text)
+        background = if (main) android.graphics.drawable.GradientDrawable().apply { setColor(th.primary); cornerRadius = ui.dp(17).toFloat() }
+                     else surface(th, 17 * d, d)
+        isClickable = true; isFocusable = true; setOnClickListener { click() }
+    }
+
+    /** صف أعمدة متساوية بين كل اتنين ٨ (الأزرار بتملا العرض كله) */
+    fun cols(a: Activity, ui: Ui, views: List<View>): android.widget.LinearLayout = android.widget.LinearLayout(a).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL; layoutDirection = I18n.pageDir
+        views.forEachIndexed { i, v -> addView(v, android.widget.LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = ui.dp(8) }) }
+    }
+
+    /** عنوان اليوم في القوايم اللي بالتاريخ */
+    fun day(ts: Long): String {
+        val f = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+        val d = f.format(java.util.Date(ts)); val now = System.currentTimeMillis()
+        return when (d) {
+            f.format(java.util.Date(now)) -> "النهارده"
+            f.format(java.util.Date(now - 86_400_000L)) -> "امبارح"
+            else -> java.text.SimpleDateFormat("d/M/yyyy", java.util.Locale.US).format(java.util.Date(ts))
+        }
+    }
+
     /** لون الكتابة فوق زرار مليان */
     fun onFill(c: Int): Int = if (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c) > 140) 0xFF1D1513.toInt() else Color.WHITE
 

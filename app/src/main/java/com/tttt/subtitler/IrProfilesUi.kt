@@ -64,13 +64,25 @@ object IrProfilesUi {
                 (if (isMain) " · 📶 مربوط بالتلفزيون" else "") + (if (p.remap.isNotEmpty() || p.custom.isNotEmpty()) " · معدّل" else "")
             c.addView(kit.text(sub, 11.5f, IrUiKit.MUTED))
             val r = kit.hbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
-            fun a(t: String, f: () -> Unit) = r.addView(kit.btn(t, IrUiKit.CARD2, 12f, f), kit.lpm(0, kit.dp(40), 2, 6, 2, 0, 1f))
+            val neo = Design.isNeo()
+            val acts = ArrayList<View>()
+            fun a(t: String, f: () -> Unit) { acts.add(kit.btn(t, IrUiKit.CARD2, 12f, f)) }
             a(if (isTarget) "✓ مختار" else "اختيار") { IrProfiles.setTarget(act, if (isMain) "" else p.id); fill() }
             a("🎛 اختبار") { test(p) }
             a("✏ تعديل") { Editor(act, p) { fill() }.open() }
             a("🔁 استبدال") { IrWizardUi.show(act, p.dbKind(), p.id) { fill() } }
             a("🗑") { GAlert(act).setTitle("حذف «${p.name}»؟").setMessage("الأكواد الأصلية في القاعدة مش بتتأثر.").setPositiveButton("حذف") { _, _ -> IrProfiles.delete(act, p.id); fill() }.setNegativeButton("إلغاء", null).show() }
-            c.addView(r, kit.lp(-1, -2))
+            if (neo) {   // الاختيار بعرض الكارت، والباقي اتنين في الصف
+                c.addView(acts[0], kit.lpm(-1, kit.dp(48), 2, 8, 2, 0))
+                acts.drop(1).chunked(2).forEach { two ->
+                    val line = kit.hbox().apply { layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                    two.forEach { line.addView(it, kit.lpm(0, kit.dp(44), 2, 6, 2, 0, 1f)) }
+                    c.addView(line, kit.lp(-1, -2))
+                }
+            } else {
+                acts.forEach { r.addView(it, kit.lpm(0, kit.dp(40), 2, 6, 2, 0, 1f)) }
+                c.addView(r, kit.lp(-1, -2))
+            }
             if (!isDefault) c.addView(kit.btn("★ خليه الافتراضي لنوعه", IrUiKit.CARD2, 11f) { IrProfiles.setDefault(act, p.id); fill() }, kit.lpm(-1, kit.dp(34), 0, 4, 0, 0))
             return c
         }

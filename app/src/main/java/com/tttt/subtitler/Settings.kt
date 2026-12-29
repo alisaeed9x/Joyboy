@@ -97,6 +97,7 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         root = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir
             setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12)); background = ui.jbCard()
+            if (Design.isNeo() && !tvMode) background = JbUi.sheetBg(th, act.resources.displayMetrics.density)
         }
         val head = LinearLayout(act).apply { gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(0, 0, 0, ui.dp(6)) }
         backTv = IconTextView(act).apply {
@@ -132,13 +133,16 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
         listPage.apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         // (v370) الأقسام صفوف على طريقة MX Player (أيقونة · عنوان · وصف) بدل المربعات — نفس الشكل في الصفحة الكاملة وفي الدايلوج
         var lastGroup = ""
+        val tiles = Design.isNeo() && !tvMode && !split   // نيو: كروت اتنين في الصف، والكارت اللي لوحده بياخد العرض كله
+        var line: LinearLayout? = null
         tabs.forEachIndexed { i, t ->
             if (t.group.isNotBlank() && t.group != lastGroup) {
                 lastGroup = t.group
+                line = null
                 if (tabs.map { it.group }.distinct().size > 1 && tabs.count { x -> x.group == t.group } > 1) {   // (v454) عنوان المجموعة بشريط لون جنبه · (v459) مجموعة من قسم واحد مالهاش عنوان (كان بيكرر اسم القسم نفسه)
                     val hd = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(6), ui.dp(16), ui.dp(6), ui.dp(4)) }
-                    hd.addView(View(act).apply { background = ui.box(th.primary, th.primary, 3) }, LinearLayout.LayoutParams(ui.dp(4), ui.dp(16)).apply { marginEnd = ui.dp(8) })
-                    hd.addView(ui.text(t.group, 13.5f, th.primary, true), LinearLayout.LayoutParams(0, -2, 1f))
+                    if (!tiles) hd.addView(View(act).apply { background = ui.box(th.primary, th.primary, 3) }, LinearLayout.LayoutParams(ui.dp(4), ui.dp(16)).apply { marginEnd = ui.dp(8) })
+                    hd.addView(ui.text(t.group, 13.5f, if (tiles) th.muted else th.primary, true), LinearLayout.LayoutParams(0, -2, 1f))
                     listPage.addView(hd, LinearLayout.LayoutParams(-1, -2))
                     headerViews.add(hd)
                 }
@@ -161,7 +165,16 @@ class TabbedDialog(val act: Activity, val ui: Ui, val title: String, val tabs: L
             row.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(6) })
             row.addView(IconTextView(act).apply { text = "‹"; textSize = 20f; setTextColor(th.muted); gravity = Gravity.CENTER })
             rowViews.add(row)
-            listPage.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(4)) })
+            if (tiles) {
+                row.orientation = LinearLayout.VERTICAL; row.gravity = Gravity.CENTER; row.minimumHeight = ui.dp(104); row.isFocusable = true
+                row.background = JbUi.surface(th, ui.dp(18).toFloat(), act.resources.displayMetrics.density)
+                row.removeViewAt(row.childCount - 1)   // السهم
+                col.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) }
+                (col.getChildAt(0) as android.widget.TextView).gravity = Gravity.CENTER
+                val cur2 = line?.takeIf { it.childCount < 2 } ?: LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                    .also { listPage.addView(it, LinearLayout.LayoutParams(-1, -2)); line = it }
+                cur2.addView(row, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
+            } else listPage.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(2), ui.dp(4), ui.dp(2), ui.dp(4)) })
         }
 
         val frame = LinearLayout(act).apply { orientation = if (split) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
