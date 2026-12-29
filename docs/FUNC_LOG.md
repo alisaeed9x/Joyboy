@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2321
+- `HtmlUi.kt` — عدّل: sheet
+- `ModelCenterUi.kt` — عدّل: groupCard, libCard, modelCard, modelTile, show, storageCard, tabsBar, tgPacksCard
+
 ## v2320
 - `AppearanceUi.kt` — عدّل: choice, fill, section, show
 - `ClipHistory.kt` — عدّل: show
