@@ -16,7 +16,7 @@
 - [x] AllRail + HistRails (السجل) (v2328)
 - [x] ClipHistory (v2328)
 - [x] LogArchiveUi (v2328)
-- [ ] TrLibUi — كروت بس
+- [x] TrLibUi (v2328)
 - [ ] TransferUi + FtUi (النقل)
 - [x] SafeFolderUi (v2328)
 - [ ] ControllerPad + IrCatalogUi + IrProfilesUi + IrTv + IrWizardUi (الريموت وIR)
