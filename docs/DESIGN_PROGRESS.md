@@ -1,0 +1,173 @@
+# تقدّم إعادة التصميم
+
+القواعد الكاملة: `docs/refs/redesign/PROMPT.md`. علّم [x] لما الصفحة تخلص.
+
+## الموجة ١
+- [x] صفحة «المزيد» (`BottomNav.moreSheet`) — v2299
+- [x] «النت والداتا» (`NetStatsUi.kt`) — v2299
+
+### التطبيق: الموبايل (الرقم = عدد أماكن فتح النوافذ في الملف)
+- [ ] `AllRail.kt` (2): 🗑 مسح السجل، 🗑 شيل من السجل؟
+- [ ] `AppearanceUi.kt` (1)
+- [ ] `AudioBridge.kt` (2): 🔊 مصدر الصوت، ⏱ زمن التأخير
+- [ ] `BottomNav.kt` (3): 📺 التلفزيون، 🎞 جودة يوتيوب العامة
+- [ ] `Changelog.kt` (1): 📜 سجل التغييرات
+- [ ] `ClipHistory.kt` (3): 🗑 مسح السجل
+- [ ] `ControllerPad.kt` (7): 📡 ريموت IR احتياطي
+- [ ] `CrashAct.kt` (1)
+- [ ] `CrashLog.kt` (1): ⚠ التطبيق قفل المرة اللي فاتت
+- [ ] `DlQuality.kt` (1)
+- [ ] `DubUi.kt` (9): محرك ترجمة الدبلجة، صوت «، دمج «، افصل من هنا لآخر الفيديو
+- [ ] `Dubber.kt` (2): تبديل صوت الدبلجة → ، 🎙 الجمل المدبلجة (
+- [ ] `EndOverlay.kt` (2)
+- [ ] `EngGemKeyBrowser.kt` (2)
+- [ ] `EngGemKeyDialog.kt` (4)
+- [ ] `EngGemSettings.kt` (1)
+- [ ] `EngSysAsr.kt` (3): 🎙 الكلام في الفيديو بأي لغة؟، اللغة مش مدعومة، موديل اللغة مش منزّل
+- [ ] `FileManager.kt` (13): إغلاق التبويب، إلى: ، ترتيب حسب، الفايل مانجر
+- [ ] `FtPicker.kt` (2): ترتيب حسب، 📁 إرسال فولدر
+- [ ] `FtUi.kt` (9): 🔗 اقتران مع ، ✏ اسم الجهاز، مسح السجل؟
+- [ ] `FtWeb.kt` (1): 🍎 آيفون / أي جهاز بمتصفح
+- [ ] `GhAudio.kt` (1): 🎧 باتش الصوت جاهز
+- [ ] `GhCi.kt` (1): 📥 اللوج جاهز
+- [ ] `Glass.kt` (9): تأكيد
+- [ ] `HistRails.kt` (3)
+- [ ] `HtmlUi.kt` (2)
+- [ ] `IconPackUi.kt` (7): 📦 باك الأيقونات، ➕ استيراد باك أيقونات، ✅ اتستورد: ، ❌ الباك اترفض
+- [ ] `InPlaceDl.kt` (2)
+- [ ] `IrCatalogUi.kt` (3): اختار ريموت
+- [ ] `IrProfilesUi.kt` (11): ⚙ إعدادات IR، ✏ تعديل، ربط الأزرار، زرار بديل
+- [ ] `IrTv.kt` (5): 📡 ريموت IR، الماركة، الريموت
+- [ ] `IrWizardUi.kt` (3): اختار الماركة
+- [ ] `JbSheet.kt` (2)
+- [ ] `JoyLayout.kt` (5): إضافة زرار — اختار القسم، الصق الشكل هنا، هل تريد الاسترجاع؟
+- [ ] `KeyStatus.kt` (1)
+- [ ] `LaneKeys.kt` (2)
+- [ ] `LangPicker.kt` (2)
+- [ ] `LibraryUi.kt` (13): 📊 إحصائيات المكتبة، 📈 إحصائيات المشاهدة، 🧹 فيديوهات مكررة، 🗑 مسح من المصطادة
+- [ ] `LinkPhone.kt` (2): اختار لينك الفيديو للتلفزيون (، ⚠ مالقيتش لينك الفيديو
+- [ ] `Links.kt` (1)
+- [ ] `Lock.kt` (3): 👆 البصمة
+- [ ] `LogArchiveUi.kt` (5): 🗑 حذف اللوج ده؟، 🗑 مسح كل السجل؟
+- [ ] `Main.kt` (13): 🌙 ترجمة الفولدر في الخلفية، فيه طابور شغّال، آخر فيديو مش موجود، 📺 تشغّله على التلفزيون؟
+- [ ] `MediaOps.kt` (6): 🗑 مسح الفولدر، 🗑 حذف الملف، ℹ تفاصيل الملف
+- [ ] `MenuFx.kt` (1)
+- [ ] `MobileDataGuard.kt` (2)
+- [ ] `ModelCenterUi.kt` (10): 🔁 إعادة تحميل، ▶ جرّب: ، 🔁 من الأول، ⬆ تحديث
+- [ ] `Mp3.kt` (1): 🎧 تحميل الصوت
+- [ ] `MtFeed.kt` (1): 🔐 تسجيل دخول يوتيوب
+- [ ] `MtYt.kt` (1): 📺 تثبيت الجودة للتلفزيون؟
+- [ ] `MusicUi.kt` (15): ▲ الأخطاء (من الأحدث للأقدم)، ✏️ اسم الأغنية والفنان، 🔤 خط وحجم الكلمات، 🔎 مش عارف اسم الأغنية دي
+- [ ] `MySetups.kt` (3): احفظ تركيبتي
+- [ ] `NativeLibs.kt` (1)
+- [ ] `NetLog.kt` (2): مسح لوج النت؟
+- [x] `NetStatsUi.kt` (5)
+- [ ] `NvTrActions.kt` (5): 🎯 روح لوقت معيّن، 🔍 ابحث في الترجمة، 📖 وضع القراءة
+- [ ] `Onboarding.kt` (1)
+- [ ] `PermAsk.kt` (1)
+- [ ] `PlayQueueUi.kt` (4): ➕ ضيفه لأنهي ليستة؟، 🗑 مسح الليستة كلها؟
+- [ ] `PlayTarget.kt` (2): تشغّله فين؟، ⚠ ما اتبعتش للتلفزيون
+- [ ] `Player.kt` (82): ⏩ سرعة التشغيل، 😴 مؤقت النوم، 🌐 مصادر الترجمة، 🌐 اختار الموقع
+- [ ] `PlayerPad.kt` (7)
+- [ ] `PlayersUi.kt` (1)
+- [ ] `PlugKit.kt` (1)
+- [ ] `PlyNvTr.kt` (2): 💬 الجمل (، 📜 اللوج
+- [ ] `PromptsUi.kt` (4)
+- [ ] `QueueUi.kt` (1)
+- [ ] `SafeFolderUi.kt` (4)
+- [ ] `Settings.kt` (4): ↩ رجّع الافتراضي
+- [ ] `StatsUi.kt` (1)
+- [ ] `SysAsr.kt` (1): تجربة التفريغ بخدمة النظام
+- [ ] `Theme.kt` (1): 🎨 تصميم التطبيق
+- [ ] `TrLaneUi.kt` (4)
+- [ ] `TrLibUi.kt` (7): ↻ إعادة الترجمة، 🗑 حذف الترجمة، ✎ تعديل السطر — 
+- [ ] `TrSheetUi.kt` (2)
+- [ ] `TrWizard.kt` (2)
+- [ ] `TransferUi.kt` (4): 📺 كود الاقتران، 🗑 حذف 
+- [ ] `Upd.kt` (5): ⚠ في نسخة قديمة من التطبيق على الجهاز، ⬆ تحديث، ⬆ ثبّت التحديث، ⬆ التحديث نزل — تثبيت؟
+- [ ] `UpdPage.kt` (1)
+- [ ] `UpdateSheet.kt` (1)
+- [ ] `VaultPin.kt` (2)
+- [ ] `VideoPicker.kt` (2)
+- [ ] `Xfer.kt` (3): 📥 اختار فولدر، 📥 اختار فيديو للتحميل
+- [ ] `YtChannel.kt` (2)
+- [ ] `YtCodeLogin.kt` (2)
+- [ ] `YtNext.kt` (1)
+- [ ] `YtProUi.kt` (21): 🚪 تسجيل الخروج، ⬇ اختار جودة التحميل، ⚙ إعدادات يوتيوب، 🎞 الجودة الافتراضية
+- [ ] `YtWatch.kt` (8): ⏰ مؤقت النوم — التشغيل يقف لوحده
+
+### التطبيق: التلفزيون
+- [ ] `TvCrash.kt` (1): 📺 ده لوج التلفزيون
+- [ ] `TvDl.kt` (1)
+- [ ] `TvFiles.kt` (3)
+- [ ] `TvFocus.kt` (2)
+- [ ] `TvFolderCard.kt` (1)
+- [ ] `TvHome.kt` (44): 🗑 مسح سجل المشاهدة، ✏️ إعادة تسمية، ➕ تابات القايمة الجانبية، 📲 اختار التطبيق
+- [ ] `TvLink.kt` (1): ⬆ تحديث التلفزيون
+- [ ] `TvLookPad.kt` (3): رجوع للافتراضي
+- [ ] `TvModeFab.kt` (5): 📺 التلفزيون، 📺 وضع التلفزيون، 📺 كود الاقتران
+- [ ] `TvPanic.kt` (1): 🚨 قفل طوارئ
+- [ ] `TvPresets.kt` (3): 📤 اتصدّرت ، 📥 استيراد التركيبات، ❌ الملف مش تركيبات Joyboy
+- [ ] `TvScrub.kt` (1)
+- [ ] `TvSkinBrand.kt` (1)
+- [ ] `TvSkinGlass.kt` (5): 🔔 الإشعار
+- [ ] `TvSkinHub.kt` (3): 🔔 الإشعار
+- [ ] `TvUpdate.kt` (5): ⬆ تحديث من الموبايل، ✅ التحديث موجود كامل، ⬇ تنزيل التحديث، 📱 ريموت الموبايل
+- [ ] `TvWifi.kt` (2): 📶 الواي فاي
+
+### المتصفح والتحميل (clint)
+- [ ] `base/`: ClintActivity
+- [ ] `blocker/`: WebsiteBlockerActivity، WebsiteBlockerScreen، WebsiteBlockerStatusDialogs
+- [ ] `blocker/additional/`: AdditionalWebsitesActivity، AdditionalWebsitesScreen
+- [ ] `bookmarks/`: BookmarksActivity، BookmarksFolderDialogs، BookmarksScreen
+- [ ] `browser/`: MainActivity، MainScreen، WebAppActivity
+- [ ] `browser/dialogs/`: ColorPickerDialog، CookiesControlDialog، CreateShortcutDialog، DateTimePickerDialog، HttpAuthDialog، HttpsOnlyDialog، JsDialog، PopupAlertDialog، RefreshLinkDialog، SelectPickerDialog، SslWarningDialog
+- [ ] `browser/home/`: HomeTileDialogs
+- [ ] `browser/sheets/`: ContentPreviewSheet، ImageLongPressSheet، LinkLongPressSheet، PreviewLinkLongPressSheet
+- [ ] `browser/siteinfo/`: SiteInfoSheet
+- [ ] `browser/webview/`: OpenInAppDialog
+- [ ] `crash/`: CrashReportScreen
+- [ ] `customtab/`: CustomTabActivity، CustomTabLauncherActivity
+- [ ] `customtheme/`: CustomThemeEditorScreen، CustomThemesActivity، CustomThemesScreen
+- [ ] `downloads/`: DownloadChangeSettingsDialog، DownloadConflictDialog، DownloadFolderActivity، DownloadItemSheet، DownloadManualDialog، DownloadPropertiesDialog، DownloadReceiverActivity، DownloadRenameDialog، DownloadRequestDialog، DownloadUpdateLinkDialog، DownloadsActivity، DownloadsScreen، StreamUpdateLinkDialog
+- [ ] `downloads/mega/`: MegaDownloadDialog
+- [ ] `grabber/`: GrabberActivity، GrabberItemSheet، GrabberScreen
+- [ ] `history/`: HistoryActivity، HistoryScreen
+- [ ] `lucky/`: LuckyPromptActivity
+- [ ] `mediacapture/`: AudioPreviewDialog، MediaActionSheet، MediaCaptureDialog، SubtitlePreviewDialog، VideoPreviewActivity
+- [ ] `parental/`: ParentalPasswordDialogs
+- [ ] `privacy/`: AppLockActivity، DeleteBrowsingDataActivity، DeleteBrowsingDataScreen
+- [ ] `profiles/`: ProfilePickerDialog، ProfilesActivity، ProfilesScreen
+- [ ] `quiver/`: ManualFilterActivity، ManualFilterScreen، QuiverGuardActivity، QuiverGuardAddDialogs، QuiverGuardScreen، QuiverGuardStatusDialogs
+- [ ] `settings/`: SettingsActivity
+- [ ] `settings/about/`: AboutScreen
+- [ ] `settings/accessibility/`: AccessibilityDialogs، AccessibilityScreen
+- [ ] `settings/backuprestore/`: BackupRestoreScreen
+- [ ] `settings/browser/`: BrowserSettingsDialogs، BrowserSettingsScreen، CustomEngineDialogs، HomepageLayoutDialogs، HomepageSettingsScreen، SuggestionsSettingsScreen، VideoPlayerSettingsScreen
+- [ ] `settings/datasaver/`: DataSaverExceptionActivity، DataSaverScreen
+- [ ] `settings/desktopmode/`: DesktopModeActivity
+- [ ] `settings/downloads/`: DownloadAppearanceScreen، DownloadSettingsDialogs، DownloadSettingsScreen
+- [ ] `settings/find/`: FindSettingsScreen
+- [ ] `settings/lookandfeel/`: AppIconDialog، LookAndFeelDialogs، LookAndFeelScreen
+- [ ] `settings/main/`: MainSettingsScreen
+- [ ] `settings/menucustomization/`: MenuCustomizationActivity، MenuCustomizationScreen
+- [ ] `settings/misc/`: MiscScreen
+- [ ] `settings/parental/`: ParentalControlsScreen
+- [ ] `settings/privacy/`: PrivacyProtectionDialogs، PrivacySettingsScreen
+- [ ] `settings/quiverguardexception/`: QuiverGuardExceptionActivity
+- [ ] `settings/shortcutmanager/`: ShortcutFolderDialogs، ShortcutIconEditorDialog، ShortcutManagerActivity، ShortcutManagerScreen، ShortcutSettingsActivity، ShortcutSettingsScreen
+- [ ] `settings/site/`: SiteListDialogs، SiteListScreen، SiteSettingsScreen
+- [ ] `settings/sitepermissions/`: SitePermissionActivity
+- [ ] `settings/supportclint/`: SupportClintActivity، SupportClintScreen
+- [ ] `settings/toolbarcustomization/`: ToolbarCustomizationActivity، ToolbarCustomizationScreen
+- [ ] `settings/translations/`: TranslationsSettingsScreen
+- [ ] `settings/update/`: UpdateSettingsScreen
+- [ ] `settings/webtheme/`: WebThemeActivity
+- [ ] `setup/`: SetupActivity، SetupScreen
+- [ ] `shortcuts/`: ShareToWebAppActivity، ShortcutLaunchActivity
+- [ ] `tabs/`: RecentlyClosedSheet، TabMenuScreen
+- [ ] `ui/`: ClintDialog، ConfirmDialogHostActivity، CustomSearchEngineDialog، OverlayHostActivity، WebPermissionDialog
+- [ ] `ui/listscreen/`: ConfirmDialog
+- [ ] `ui/status/`: StatusDialogs
+- [ ] `update/`: UpdateFlowDialogs
+- [ ] `userscripts/`: UserScriptAddDialogs، UserScriptEditorActivity، UserScriptEditorScreen، UserScriptInstallPromptDialog، UserScriptsActivity، UserScriptsScreen

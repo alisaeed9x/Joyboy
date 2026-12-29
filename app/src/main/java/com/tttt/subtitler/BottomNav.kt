@@ -184,23 +184,26 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
             addView(android.widget.TextView(act).apply {
                 text = if (t.badge > 99) "99+" else t.badge.toString(); textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER; includeFontPadding = false
                 setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(ui.dp(5), 0, ui.dp(5), 0); minWidth = ui.dp(18)
-                background = GradientDrawable().apply { setColor(0xFFE53935.toInt()); cornerRadius = ui.dp(9).toFloat() }
+                background = GradientDrawable().apply { setColor(th.danger); cornerRadius = ui.dp(9).toFloat() }
             }, FrameLayout.LayoutParams(-2, ui.dp(18), Gravity.TOP or Gravity.END).apply { setMargins(ui.dp(6), ui.dp(6), ui.dp(6), 0) })
         }
     }
 
     private fun tileInner(act: Activity, t: MoreItem, onDone: () -> Unit): View = LinearLayout(act).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(2), ui.dp(8), ui.dp(2), ui.dp(7))   // (v991) بلاطات أصغر عشان تتسع كلها (4 في الصف على الموبايل)
-        background = if (t.on || tvDev) ui.box(if (t.on) Glass.alpha(th.primary, 0x28) else th.card, if (t.on) th.primary else th.border, 14, if (t.on) 2 else 1) else GlassPanel.cell(ui.dp(20).toFloat(), resources.displayMetrics.density)
-        val nw = Design.isNew()   // (v1225) الشكل الجديد: أيقونة جوه دايرة ملوّنة وبلاطة أكبر
-        if (nw) setPadding(ui.dp(4), ui.dp(12), ui.dp(4), ui.dp(10))
+        val dens = resources.displayMetrics.density
+        val fx = JbUi.fx(act)
+        background = JbUi.surface(th, ui.dp(18).toFloat(), dens, t.on)
+        minimumHeight = ui.dp(72)
         val ic = IconTextView(act).apply {
-            text = t.emoji; textSize = if (nw) 22f else 21f; gravity = Gravity.CENTER; includeFontPadding = false
-            if (nw) background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Glass.alpha(th.primary, 0x26)) }
+            text = t.emoji; textSize = 22f; gravity = Gravity.CENTER; includeFontPadding = false; setTextColor(th.primary)
+            if (fx) setShadowLayer(ui.dp(6).toFloat(), 0f, 0f, JbUi.alpha(th.primary, 0.6f))
         }
-        val lb = ui.text(t.label, if (nw) 11.5f else 10.5f, if (t.on) th.primary else th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, ui.dp(if (nw) 6 else 4), 0, 0) }
-        addView(ic, if (nw) LinearLayout.LayoutParams(ui.dp(46), ui.dp(46)) else LinearLayout.LayoutParams(-2, ui.dp(28)))
+        val cut = t.label.indexOf(": ")   // «المشغّل: الأساسي» ← الاسم في سطر والقيمة تحته
+        val lb = ui.text(if (cut > 0) t.label.substring(0, cut) else t.label, 11.5f, if (t.on) th.primary else th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, ui.dp(5), 0, 0) }
+        addView(ic, LinearLayout.LayoutParams(-2, ui.dp(30)))
         addView(lb, LinearLayout.LayoutParams(-1, -2))
+        if (cut > 0) addView(ui.text(t.label.substring(cut + 2), 10.5f, th.primary).apply { gravity = Gravity.CENTER; maxLines = 1 }, LinearLayout.LayoutParams(-1, -2))
         isClickable = true; isFocusable = true
         Glass.pressable(this)
         setOnClickListener { onDone(); t.tap() }
@@ -213,6 +216,9 @@ class BottomNav(act: Activity, private val ui: Ui, private val th: Theme, privat
         var d: android.app.Dialog? = null
         val cols = if (rail || act.resources.displayMetrics.widthPixels >= ui.dp(600)) 5 else 4
         val inner = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(18)) }
+        inner.addView(ui.text("كل الأقسام والميزات", 20f, th.text, true).apply { setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(4)) }, LinearLayout.LayoutParams(-1, -2))
+        val fx = JbUi.fx(act)
+        inner.addView(JbFloor(act, th, fx), LinearLayout.LayoutParams(-1, ui.dp(if (fx) 50 else 16)))
         for ((title, tiles) in customGroups(act)) {
             if (tiles.isEmpty()) continue
             inner.addView(ui.text(title, 12.5f, th.muted, true).apply { setPadding(ui.dp(6), ui.dp(10), ui.dp(6), 0) }, LinearLayout.LayoutParams(-1, -2))

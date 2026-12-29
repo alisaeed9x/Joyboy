@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2299** — Joyboy v2299 — «المزيد» و«استهلاك الداتا» بالتصميم الجديد (فوق v2298)
+  - ملفات: BottomNav.kt, JbUi.kt, NetStatsUi.kt
 - **v2298** — Joyboy v2298 — مركز التحديث بالتصميم المجمّع (فوق v2297)
   - ملفات: BottomNav.kt, GhCi.kt, JbSheet.kt, JoyApp.kt, NavSnap.kt, UpdPage.kt, UpdRing.kt
 - **v2297** — Joyboy v2297 — النافذتين من تحت والانتقالات (فوق v2296)
@@ -14,8 +16,6 @@
 - **v2291** — Joyboy v2291 — صفحة المتصفح، السجل، وحساب التنزيلات (فوق v2290)
 - **v2290** — Joyboy v2290 — صفحة التحديث بشكل جديد (فوق v2289)
   - ملفات: Upd.kt, UpdPage.kt, UpdateSheet.kt
-- **v2289** — Joyboy v2289 — شريط ثابت ليوتيوب والمتصفح، وتذكير التحديث، وأغاني المسلسل (فوق v2288)
-  - ملفات: BottomNav.kt, EngGemEngine.kt, EngGemFast.kt, JoyApp.kt, LegacyMigrations.kt, MtGlassView.kt, NavPop.kt, SongHint.kt, Upd.kt, JoyHost.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
