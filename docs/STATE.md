@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2307** — Joyboy v2307 — مركز التحديث (فوق v2306)
+  - ملفات: UpdPage.kt, UpdRing.kt
 - **v2306** — Joyboy v2306 — كروت صفحات الموجة ٣ و٤ السهلة (فوق v2305)
   - ملفات: CastServer.kt, ClipHistory.kt, HtmlUi.kt, KeyStatus.kt, LogArchiveUi.kt, ModelCenterUi.kt, PlayQueueUi.kt, Player.kt, PlayerLogic.kt, QueueUi.kt, SafeFolderUi.kt, Settings.kt, TrLibUi.kt, TransferUi.kt, TvHome.kt, TvPlayerBar.kt, Ui.kt
 - **v2305** — Joyboy v2305 — لوح الجودة وكروت النوافذ (فوق v2304)
@@ -15,7 +17,6 @@
   - ملفات: BottomNav.kt, JbUi.kt, NetStatsUi.kt
 - **v2298** — Joyboy v2298 — مركز التحديث بالتصميم المجمّع (فوق v2297)
   - ملفات: BottomNav.kt, GhCi.kt, JbSheet.kt, JoyApp.kt, NavSnap.kt, UpdPage.kt, UpdRing.kt
-- **v2297** — Joyboy v2297 — النافذتين من تحت والانتقالات (فوق v2296)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

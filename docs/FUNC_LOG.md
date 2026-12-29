@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2307
+- `UpdPage.kt` — أضاف: sinceText | عدّل: open, paint, row
+- `UpdRing.kt` — عدّل: onDraw
+
 ## v2306
 - `CastServer.kt` — أضاف: savedSrt | عدّل: publish
 - `ClipHistory.kt` — عدّل: show
