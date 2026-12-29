@@ -35,7 +35,27 @@ object DlQuality {
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         var d: Dialog? = null
         box.addView(ui.text("اختار الجودة اللي عايز تحمّل بيها", 12f, th.muted).apply { setPadding(0, 0, 0, ui.dp(6)) })
-        for ((i, o) in opts.withIndex()) box.addView(ui.button(o.label, i == 0) { d?.dismiss(); onPick(o) })
+        for ((i, o) in opts.withIndex()) {
+            if (DeviceUi.isTv(act)) { box.addView(ui.button(o.label, i == 0) { d?.dismiss(); onPick(o) }); continue }
+            val den = act.resources.displayMetrics.density
+            val row = LinearLayout(act).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL; layoutDirection = I18n.pageDir
+                setPadding(ui.dp(16), 0, ui.dp(16), 0)
+                background = JbUi.surface(th, 17 * den, den, i == 0)
+                layoutParams = LinearLayout.LayoutParams(-1, ui.dp(56)).apply { topMargin = ui.dp(8) }
+                isClickable = true; isFocusable = true
+            }
+            row.addView(ui.text(o.label, 17f, th.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+            val level = if (o.h >= 1080) 5 else if (o.h >= 720) 4 else if (o.h >= 480) 3 else if (o.h >= 360) 2 else 1
+            val bars = LinearLayout(act).apply { gravity = android.view.Gravity.BOTTOM; layoutDirection = View.LAYOUT_DIRECTION_LTR }
+            for (k in 1..5) bars.addView(View(act).apply {
+                background = android.graphics.drawable.GradientDrawable().apply { setColor(if (k <= level) th.primary else th.border); cornerRadius = 2 * den }
+            }, LinearLayout.LayoutParams(ui.dp(7), ui.dp(6 + k * 3)).apply { marginStart = ui.dp(3) })
+            row.addView(bars, LinearLayout.LayoutParams(-2, ui.dp(22)))
+            Glass.pressable(row)
+            row.setOnClickListener { d?.dismiss(); onPick(o) }
+            box.addView(row)
+        }
         if (onAudio != null) box.addView(ui.button("🎧 صوت بس") { d?.dismiss(); onAudio() })
         val dlg = ui.sheet(act, title, listOf<View>(box), false)
         d = dlg

@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2302** — Joyboy v2302 — النوافذ المتوسطة والكبيرة بإطار التصميم الجديد (فوق v2301)
+  - ملفات: DlQuality.kt, HtmlUi.kt, PlayTarget.kt, Ui.kt
 - **v2301** — Joyboy v2301 — باقي الحوارات الصغيرة بالتصميم الجديد (فوق v2300)
   - ملفات: CrashAct.kt, Glass.kt, JbUi.kt, LangPicker.kt, MobileDataGuard.kt, Notice.kt, Onboarding.kt, VaultPin.kt
 - **v2300** — Joyboy v2300 — حوارات التأكيد والاختيار والرقم السري بالتصميم الجديد (فوق v2299)
@@ -14,8 +16,6 @@
 - **v2295** — Joyboy v2295 — قسم الشورتس (فوق v2294)
 - **v2294** — Joyboy v2294 — الدوران، شورتس القنوات، والمصغّر في يوتيوب (فوق v2293)
 - **v2293** — Joyboy v2293 — مركز التحديث بالشكل الجديد (فوق v2292)
-- **v2292** — Joyboy v2292 — «شكل المشغّل» ومكتبة الخطوط (فوق v2291)
-  - ملفات: AppearanceUi.kt, BottomNav.kt, FontLib.kt, HistActivity.kt, HistRails.kt, Main.kt, NetLedger.kt, Player.kt, Settings.kt, SubStyle.kt, SubtitleView.kt, Theme.kt, ClintHome.kt, HomepageLayout.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
