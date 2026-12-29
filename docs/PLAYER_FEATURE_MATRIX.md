@@ -515,6 +515,7 @@
 | `tvIsChrome` | Classic-only (يتصنّف في مرحلته) |
 | `tvJump` | Classic-only (يتصنّف في مرحلته) |
 | `tvMoreDialog` | Classic-only (يتصنّف في مرحلته) |
+| `tvGrid` | Classic-only (يتصنّف في مرحلته) |
 | `tvNativeTexts` | Classic-only (يتصنّف في مرحلته) |
 | `tvOverlayFocused` | Classic-only (يتصنّف في مرحلته) |
 | `tvProgTr` | Classic-only (يتصنّف في مرحلته) |
