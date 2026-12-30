@@ -6650,6 +6650,11 @@ open class PlayerActivity : Activity(), Host {
         }
         say("🔎 مفيش جملة فيها «" + t.take(20) + "»")
     }
+    // (v2332) التلفزيون: أي طلب بورتريه (تبديل فيديو / حجم مؤقت) بيقلب الواجهة كلها بالعرض ← يتحوّل لاندسكيب
+    override fun setRequestedOrientation(requestedOrientation: Int) {
+        val portrait = requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT || requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        super.setRequestedOrientation(if (portrait && DeviceUi.isTv(this)) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else requestedOrientation)
+    }
     private var rotLaunch = false
     // (v1866 — بند A) تتبّع زمن فتح الفيديو: من الضغطة لأول فريم + تغيّر حالة المشغّل.
     //   بيتفعّل بس لما الإعداد المخفي «open_trace» يكون شغّال — مش لوج دايم، ومابيغيّرش أي سلوك.
@@ -10447,6 +10452,7 @@ open class PlayerActivity : Activity(), Host {
     private fun playNextYt(n: NpItem) {
         if (remote) { Notice.show(this, "📺 الفيديو اللي بعده بيتحدد من التلفزيون", 2200L); return }
         cancelNextUp()   // (v531) اخترت فيديو من اللوحة أثناء العدّاد
+        if (ytPage) { openYtPageVideo(n); return }   // (v2332) نفس الشاشة: من غير Activity جديدة تلفّ بورتريه في النص
         say("⏳ بجيب «" + n.title.take(40) + "»…")
         val ret = intent.getStringExtra("ret") ?: ""; val nosub = intent.getBooleanExtra("nosub", false); val auto = intent.getBooleanExtra("autotr", false)
         Thread {

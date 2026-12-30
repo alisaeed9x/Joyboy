@@ -409,6 +409,7 @@
 | `sleepDialog` | 5 · ControlsKit |
 | `sleepFire` | 5 · ControlsKit |
 | `slowReplayLine` | Classic-only (يتصنّف في مرحلته) |
+| `setRequestedOrientation` | Classic-only (يتصنّف في مرحلته) |
 | `smoothRotation` | Classic-only (يتصنّف في مرحلته) |
 | `snapFrame` | Classic-only (يتصنّف في مرحلته) |
 | `softSubBust` | 7 · JoyKit-files |

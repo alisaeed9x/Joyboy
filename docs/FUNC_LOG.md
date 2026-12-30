@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2332
+- `Player.kt` — أضاف: setRequestedOrientation | عدّل: playNextYt
+
 ## v2331
 - `FtUi.kt` — عدّل: btn, buildReceive, buildSettings, chip, paint, requestView, styleFocus
 - `JbUi.kt` — أضاف: frame, frameRow, yt
