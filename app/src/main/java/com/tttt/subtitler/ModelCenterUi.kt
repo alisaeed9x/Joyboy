@@ -440,6 +440,18 @@ class ModelCenterUi(private val act: Activity, private val ui: Ui, private val t
         barRow.addView(bar, LinearLayout.LayoutParams(0, -2, 1f))
         barRow.addView(pctTv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(10) })
         box.addView(barRow, lp(-1, -2, 8))
+        // (v2354) الموديلات تفضل بعد مسح البرنامج
+        val keepTv = ui.text("", 12f, th.text, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(10), 0, ui.dp(2)) }
+        fun keepPaint() { keepTv.text = if (ModelKeep.allowed()) "✅ الموديلات محفوظة حتى لو مسحت البرنامج" else "💾 دوس هنا عشان الموديلات تفضل بعد مسح البرنامج" }
+        fun keepNow() {
+            keepPaint()
+            ModelKeep.sync(act) { n -> act.runOnUiThread { if (n > 0) Notice.show(act, "💾 رجّعت $n ملف — اقفل الصفحة وافتحها", 3500L) } }
+        }
+        pressFx(keepTv)
+        keepTv.setOnClickListener { if (ModelKeep.allowed()) keepNow() else PermAsk.allFiles(act, { keepNow() }, { keepPaint() }) }
+        painters.add { keepPaint() }
+        keepPaint()
+        box.addView(keepTv, lp(-1, -2, 4))
         paint()
         return box
     }

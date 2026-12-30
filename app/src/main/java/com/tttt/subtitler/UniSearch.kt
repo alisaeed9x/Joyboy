@@ -94,6 +94,7 @@ object UniSearch {
         dlg.setOnDismissListener { tok++; h.removeCallbacksAndMessages(null) }
         dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         dlg.show()
+        if (Design.isNeo() && !TvFocus.onCtx(act)) dlg.window?.let { w -> w.setGravity(Gravity.BOTTOM); w.setLayout(-1, -2) }   // (v2359) نيو: من تحت بعرض الشاشة
         run(q0.trim())
     }
 }

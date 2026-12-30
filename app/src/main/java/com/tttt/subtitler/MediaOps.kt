@@ -432,9 +432,13 @@ object TvQueue {
                     try {
                         val arr = org.json.JSONArray()
                         val from = (at - 100).coerceAtLeast(0)
+                        val known = MusicScan.cache?.associateBy { it.uri } ?: emptyMap()   // (v2355) المغني والمدة
                         for (t in all.subList(from, (from + 300).coerceAtMost(all.size))) {
                             val url = CastServer.publishMore(app, t.uri) ?: continue
-                            arr.put(org.json.JSONObject().put("url", url).put("title", t.title))
+                            val m = known[t.uri]
+                            val fx = m?.let { SongId.override(it.id) }
+                            arr.put(org.json.JSONObject().put("url", url).put("title", fx?.first ?: t.title)
+                                .put("artist", fx?.second ?: m?.artist ?: "").put("dur", m?.durMs ?: 0L))
                         }
                         if (arr.length() > 1) {
                             val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr))

@@ -313,6 +313,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     var onTab: ((Int) -> Unit)? = null
     val currentTab: Int get() = navSel
     private val promptBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE; setPadding(ui.dp(28), ui.dp(16), ui.dp(28), ui.dp(16)) }
+    private val neoCells = ArrayList<Pair<ImageView, TextView>>()
+    private var subStrip: HorizontalScrollView? = null
+    private var subStripSig = ""
     private val navIcons = ArrayList<YtIcon>()
     private val navLabs = ArrayList<TextView>()
     private val navBars = ArrayList<View>()   // (v472) خط التمييز تحت التبويب النشط
@@ -552,6 +555,8 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         detailBox.addView(btns, LinearLayout.LayoutParams(-1, -2)); detailBox.addView(dDesc, LinearLayout.LayoutParams(-1, -2)); detailBox.addView(seg, LinearLayout.LayoutParams(-1, -2))
         page.addView(detailBox, LinearLayout.LayoutParams(-1, -2))
 
+        val strip = HorizontalScrollView(act).apply { isHorizontalScrollBarEnabled = false; visibility = View.GONE }
+        subStrip = strip; page.addView(strip, LinearLayout.LayoutParams(-1, -2))
         statusTv = ui.text("", 14f, th.muted).apply { gravity = Gravity.CENTER; setPadding(ui.dp(20), ui.dp(30), ui.dp(20), 0); visibility = View.GONE; setOnClickListener { retry?.invoke() } }
         page.addView(statusTv, LinearLayout.LayoutParams(-1, -2))
         page.addView(promptBox, LinearLayout.LayoutParams(-1, 0, 1f))   // (v475) شاشة «سجّل دخول / زامن» بدل «مفيش حاجة»
@@ -678,7 +683,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             }
         }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        navBar = null; navLine = null   // (v472) الشريط السفلي الخاص بيوتيوب اتشال (التبويبات فوق)
+        navBar = null; navLine = null
+        if (neo() && !act.packageName.endsWith(".lite")) buildNeoBar(content)   // (v2358) رسم v3: شريط سفلي فوق شريط البرنامج
+        // (v472) الشريط السفلي الخاص بيوتيوب اتشال (التبويبات فوق)
         paintNav()
     }
 
@@ -998,6 +1005,66 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         railTabs.indexOf(navSel).let { if (it >= 0) glassRail?.select(it) }
         railSubsBadge()
+        paintNeoBar()
+    }
+    // ───────── (v2358) نيو: الشريط السفلي لقسم يوتيوب ─────────
+    private fun buildNeoBar(content: FrameLayout) {
+        val d = act.resources.displayMetrics.density
+        val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isClickable = true; background = JbUi.surface(th, ui.dp(26).toFloat(), d, false) }
+        neoCells.clear()
+        fun cell(icon: Int, name: String, run: () -> Unit) {
+            val iv = ImageView(act).apply { setImageResource(icon) }
+            val tv = TextView(act).apply { text = name; textSize = 11f; gravity = Gravity.CENTER; setSingleLine() }
+            val c = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; foreground = YtSkin.ripple(); contentDescription = name; setOnClickListener { run() } }
+            c.addView(iv, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22))); c.addView(tv, LinearLayout.LayoutParams(-1, -2))
+            bar.addView(c, LinearLayout.LayoutParams(0, -1, 1f)); neoCells.add(iv to tv)
+        }
+        cell(R.drawable.jb_yt_home, "الرئيسية") { tapTab(0) }
+        cell(R.drawable.jb_yt_shorts, "شورتس") { openShorts() }
+        cell(R.drawable.jb_yt_subs, "اشتراكاتك") { tapTab(1) }
+        cell(R.drawable.jb_yt_me, "مكتبتك") { tapTab(2) }
+        val lp = FrameLayout.LayoutParams(-1, ui.dp(56), Gravity.BOTTOM).apply { leftMargin = ui.dp(12); rightMargin = ui.dp(12) }
+        content.addView(bar, lp); navBar = bar
+        fun inset() {   // فوق شريط البرنامج (ارتفاعه بيتعرف بعد أول layout)
+            val bt = try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }
+            val m = bt + ui.dp(8)
+            if (lp.bottomMargin != m) { lp.bottomMargin = m; bar.layoutParams = lp }
+            val pad = m + ui.dp(60)
+            if (lv.paddingBottom != pad) { lv.clipToPadding = false; lv.setPadding(lv.paddingLeft, lv.paddingTop, lv.paddingRight, pad) }
+        }
+        bar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> bar.post { inset() } }
+        bar.post { inset() }
+    }
+    private fun paintNeoBar() {
+        val sel = when (navSel) { 0 -> 0; 1 -> 2; else -> 3 }
+        neoCells.forEachIndexed { i, c -> val col = if (i == sel) th.primary else YtSkin.sub; c.first.setColorFilter(col); c.second.setTextColor(col) }
+    }
+    // ───────── (v2358) نيو: صف صور القنوات فوق الاشتراكات ─────────
+    private fun paintSubStrip(st: St) {
+        val strip = subStrip ?: return
+        val show = neo() && st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null
+        if (!show) { strip.visibility = View.GONE; return }
+        val subs = YtStore.read(YtStore.SUBS).take(30)
+        if (subs.isEmpty()) { strip.visibility = View.GONE; return }
+        strip.visibility = View.VISIBLE
+        val sig = subs.joinToString("|") { it.title + it.avatar }
+        if (sig == subStripSig) return
+        subStripSig = sig
+        val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6)) }
+        for (x in subs) {
+            val name = x.title.ifBlank { x.channel }
+            val url = x.channelUrl.ifBlank { x.url }
+            val pic = x.avatar.ifBlank { x.thumb }
+            val letter = TextView(act).apply { text = name.take(1); textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(YtSkin.avatarColor(name)) } }
+            val iv = ImageView(act)
+            val face = FrameLayout(act).apply { addView(iv, FrameLayout.LayoutParams(-1, -1)); addView(letter, FrameLayout.LayoutParams(-1, -1)) }
+            if (pic.isNotBlank()) glideAvatar(pic, 52, iv, letter)
+            val col = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; contentDescription = name; setOnClickListener { openChannel(url, name, pic) } }
+            col.addView(face, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
+            col.addView(TextView(act).apply { text = name; textSize = 11f; setTextColor(YtSkin.text); gravity = Gravity.CENTER; setSingleLine(); ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2))
+            row.addView(col, LinearLayout.LayoutParams(ui.dp(68), -2))
+        }
+        strip.removeAllViews(); strip.addView(row)
     }
     /** (v1323) عدّاد «جديد» على زرار الاشتراكات في الريل الجانبي (موبايل) — نفس فكرة بادج التلفزيون */
     private fun railSubsBadge() {
@@ -1493,6 +1560,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         skelHide()   // (v2027) الداتا وصلت → السكلتون الوحيد يتشال
         pullBusy = false; updateLine()   // (v2028) الريفريش خلص
         cur = st; statusTv.visibility = View.GONE; spin(false); hidePrompt()
+        paintSubStrip(st)
         if (st.items.isNotEmpty()) YtTiming.done("أول قايمة (تاب " + st.tab + "، " + st.items.size + " عنصر)")   // (v1476)
         st.typeF = if (st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null) typeMode else 0   // (v864)
         st.shelfOn = st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null && !DeviceUi.isTv(act)   // (v865)
@@ -1851,6 +1919,11 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     private fun showPrompt(msg: String, vararg acts: Pair<String, () -> Unit>) {
         spin(false); statusTv.visibility = View.GONE
         promptBox.removeAllViews()
+        if (neo()) {   // (v2357) نيو: أيقونة كبيرة فوق رسالة الفاضي/الخطأ
+            val ico = ui.text(if (msg.startsWith("⚠")) "⚠" else "📺", 40f, th.primary).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(th.card) } }
+            promptBox.addView(ico, LinearLayout.LayoutParams(ui.dp(96), ui.dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ui.dp(16) })
+            ico.scaleX = 0.6f; ico.scaleY = 0.6f; ico.animate().scaleX(1f).scaleY(1f).setDuration(350L).start()
+        }
         promptBox.addView(ui.text(msg, 15f, th.text).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(14)) }, LinearLayout.LayoutParams(-1, -2))
         acts.forEachIndexed { k, a -> promptBox.addView(ui.button(a.first, k == 0) { a.second() }, LinearLayout.LayoutParams(-1, -2)) }
         lv.visibility = View.GONE; promptBox.visibility = View.VISIBLE
@@ -1898,6 +1971,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         skelHide()   // (v2027) أي حالة نص/خطأ معناها إن مفيش انتظار داتا
         hidePrompt()
         retry = onTap
+        if (neo() && onTap != null && !t.startsWith("⏳")) { showPrompt(t, "↻ إعادة المحاولة" to { onTap() }); return }
         if (t.startsWith("⏳")) { statusTv.visibility = View.GONE; spin(true) }   // (v337) لودينج بدل النص
         else { spin(false); statusTv.text = t; statusTv.visibility = View.VISIBLE }
     }

@@ -105,6 +105,7 @@ object UpdNeo {
         val top = vbox()
         page.addView(top, lp(12))
         var key = ""
+        var logOpen = false
         var btn: FillButton? = null
         var action: () -> Unit = {}
         fun buildTop(ap: Upd.AppInfo?, sub: String) {
@@ -120,6 +121,14 @@ object UpdNeo {
                 v.cameraDistance = 8000 * dn; v.rotationX = 90f; v.alpha = 0f
                 v.animate().rotationX(0f).alpha(1f).setDuration(600L).start()
                 var sec = ""; var n = 0; var more = 0
+                val notes = vbox().apply { visibility = if (logOpen) View.VISIBLE else View.GONE }
+                val logHead = ui.text(if (logOpen) "سجل التغييرات  ▴" else "سجل التغييرات  ▾", 15f, th.text, true).apply { setPadding(0, ui.dp(12), 0, ui.dp(12)) }
+                tap(logHead) {
+                    logOpen = !logOpen
+                    android.transition.TransitionManager.beginDelayedTransition(c, android.transition.AutoTransition().setDuration(300L))
+                    notes.visibility = if (logOpen) View.VISIBLE else View.GONE
+                    logHead.text = if (logOpen) "سجل التغييرات  ▴" else "سجل التغييرات  ▾"
+                }
                 for (raw in ap.notes.lines()) {
                     val s = raw.trim()
                     if (s.isEmpty()) continue
@@ -131,15 +140,16 @@ object UpdNeo {
                     if (tag.isNotEmpty()) { sp.append(tag).setSpan(android.text.style.ForegroundColorSpan(TEAL), 0, tag.length, 33); sp.append("  ") }
                     sp.append(txt)
                     val t = ui.text("", 13.5f, th.text).apply { text = sp; setPadding(0, ui.dp(8), 0, ui.dp(8)) }
-                    c.addView(line(), LinearLayout.LayoutParams(-1, 1)); c.addView(t)
+                    notes.addView(line(), LinearLayout.LayoutParams(-1, 1)); notes.addView(t)
                     t.alpha = 0f; t.translationX = -30 * dn
                     t.animate().alpha(1f).translationX(0f).setStartDelay(250L + n * 70L).setDuration(400L).start()
                     n++
                 }
-                if (more > 0) { val m = ui.text("وكمان " + more + " — اعرض الكل", 13f, th.primary).apply { setPadding(0, ui.dp(8), 0, ui.dp(4)) }; tap(m) { Changelog.show(a) }; c.addView(m) }
+                if (more > 0) { val m = ui.text("وكمان " + more + " — اعرض الكل", 13f, th.primary).apply { setPadding(0, ui.dp(8), 0, ui.dp(4)) }; tap(m) { Changelog.show(a) }; notes.addView(m) }
                 val b = FillButton(a, th.primary)
                 tap(b) { action() }
                 c.addView(b, lp(4)); btn = b
+                if (notes.childCount > 0) { c.addView(logHead, lp(2)); c.addView(notes) }
             }
             top.addView(c); rise(c, 0)
         }
@@ -199,7 +209,7 @@ object UpdNeo {
                             else if (failed) "✘ " + name + " · وقع — نزّل اللوج" else "– " + name + " · اتوقف"
                         val t = ui.text(text, 13.5f, if (failed) th.danger else th.text)
                         item.addView(t)
-                        if (!done && bar == null) { val m = MiniBar(a, TEAL, th.border); item.addView(m, LinearLayout.LayoutParams(-1, ui.dp(5)).apply { topMargin = ui.dp(6) }); bar = m; runInfo = t; t.tag = text }
+                        if (!done && bar == null) { val m = MiniBar(a, TEAL, th.border); item.addView(BuildFx(a, TEAL, th.primary), LinearLayout.LayoutParams(-1, ui.dp(56)).apply { topMargin = ui.dp(8) }); item.addView(m, LinearLayout.LayoutParams(-1, ui.dp(5)).apply { topMargin = ui.dp(6) }); bar = m; runInfo = t; t.tag = text }
                         if (failed) tap(item) { GhCi.downloadLogUi(a, r.id) }
                         runBox.addView(line(), LinearLayout.LayoutParams(-1, 1)); runBox.addView(item)
                     }
@@ -318,6 +328,30 @@ object UpdNeo {
             c.save(); c.clipRect(0f, 0f, edge, height.toFloat()); p.color = android.graphics.Color.WHITE; c.drawText(label, box.centerX(), y, p); c.restore()
             val lum = (android.graphics.Color.red(accent) * 3 + android.graphics.Color.green(accent) * 6 + android.graphics.Color.blue(accent)) / 10
             c.save(); c.clipRect(edge, 0f, width.toFloat(), height.toFloat()); p.color = if (lum > 140) 0xFF111111.toInt() else android.graphics.Color.WHITE; c.drawText(label, box.centerX(), y, p); c.restore()
+        }
+    }
+
+    /** (v2357) طوب بيقع ويترص صف فوق صف طول ما البيلد شغال */
+    private class BuildFx(a: Activity, private val c1: Int, private val c2: Int) : View(a) {
+        private val d = resources.displayMetrics.density
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var t = 0f
+        private val anim = ValueAnimator.ofFloat(0f, 1f).apply { duration = 2600L; repeatCount = -1; interpolator = LinearInterpolator(); addUpdateListener { t = it.animatedValue as Float; invalidate() } }
+        override fun onAttachedToWindow() { super.onAttachedToWindow(); anim.start() }
+        override fun onDetachedFromWindow() { anim.cancel(); super.onDetachedFromWindow() }
+        override fun onDraw(c: Canvas) {
+            val cols = 8; val rows = 3
+            val w = width / cols.toFloat(); val h = height / rows.toFloat()
+            val now = t * (cols * rows + 4)
+            for (i in 0 until cols * rows) {
+                val k = (now - i).coerceIn(0f, 1f)
+                if (k <= 0f) break
+                val row = i / cols; val col = i % cols
+                val y = height - (row + 1) * h - (1f - k) * (1f - k) * height
+                p.color = if ((row + col) % 2 == 0) c1 else c2
+                p.alpha = (k * 220).toInt()
+                c.drawRoundRect(col * w + d, y + d, (col + 1) * w - d, y + h - d, 4 * d, 4 * d, p)
+            }
         }
     }
 

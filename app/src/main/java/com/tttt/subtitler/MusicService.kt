@@ -31,12 +31,12 @@ object TvAudio {
     @Volatile var prev = ""
     @Volatile var next = ""
     @Volatile var want = 0
-    /** (v2351) قايمة الأغاني اللي الموبايل نشرها: (لينك، اسم) */
-    @Volatile var pending: List<Pair<String, String>> = emptyList()
+    /** (v2351) قايمة الأغاني اللي الموبايل نشرها (v2355: بالمغني والمدة عشان الكلمات) */
+    @Volatile var pending: List<Track> = emptyList()
     /** لو الأغنية الشغّالة من القايمة: القايمة كلها بقت هنا والتالي/السابق من غير الموبايل */
     fun adopt() {
         val l = pending
-        if (l.size > 1 && MusicEngine.adopt(l.map { Links.trackOf(it.first, it.second) })) { prev = ""; next = ""; want = 0 }
+        if (l.size > 1 && MusicEngine.adopt(l)) { prev = ""; next = ""; want = 0 }
     }
     fun set(p: String, n: String) { prev = p; next = n; want = 0 }
     fun remote(): Boolean = (prev.isNotBlank() || next.isNotBlank()) && MusicEngine.queue.size == 1 && CastCache.isCast(MusicEngine.current?.uri)

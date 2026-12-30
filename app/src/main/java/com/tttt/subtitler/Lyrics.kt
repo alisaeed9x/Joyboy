@@ -481,6 +481,37 @@ object LyricsEngine {
         for (ar in ars) get("artist_name=" + enc(ar), "المغني لوحده")
     }
 
+    private class Fixed(val title: String, val artist: String, val album: String, val strong: Boolean)
+
+    /** (v2355) الاسم الصح من غير ذكاء اصطناعي: Deezer وiTunes بالاسم المنضّف، والمدة هي الحَكَم */
+    private fun resolveName(t: Track, name: String, by: String): Fixed? {
+        val dur = t.durMs / 1000.0
+        if (dur <= 0) return null
+        val tt = SongId.cleanHint(name).ifBlank { ArNorm.clean(name) }
+        if (tt.length < 2) return null
+        val ar = if (SongId.looksLikeSite(by) || by.equals("<unknown>", true) || by.equals("unknown", true)) "" else ArNorm.clean(by)
+        val q = (ArNorm.clean(tt) + " " + ar).trim()
+        var best: Fixed? = null; var top = 0.0
+        fun offer(title: String, artist: String, album: String, d: Double) {
+            val diff = Math.abs(d - dur)
+            if (title.isBlank() || d <= 0 || diff > 3.0) return
+            val sim = maxOf(ArNorm.sim(tt, title), ArNorm.sim(q, "$title $artist"))
+            if (sim < 0.5 || sim - diff * 0.05 <= top) return
+            top = sim - diff * 0.05; best = Fixed(title, artist, album, diff <= 2.0 && sim >= 0.6)
+        }
+        try {
+            httpGet("https://api.deezer.com/search?limit=10&q=" + enc(q))?.let { s -> val a = JSONObject(s).optJSONArray("data") ?: return@let
+                for (i in 0 until a.length()) { val o = a.getJSONObject(i)
+                    offer(o.optString("title"), o.optJSONObject("artist")?.optString("name") ?: "", o.optJSONObject("album")?.optString("title") ?: "", o.optDouble("duration", 0.0)) } }
+        } catch (e: Throwable) { LogStore.add("🎵 تصحيح الاسم (Deezer): " + (e.message ?: "")) }
+        try {
+            httpGet("https://itunes.apple.com/search?entity=song&limit=10&country=eg&term=" + enc(q))?.let { s -> val a = JSONObject(s).optJSONArray("results") ?: return@let
+                for (i in 0 until a.length()) { val o = a.getJSONObject(i)
+                    offer(o.optString("trackName"), o.optString("artistName"), o.optString("collectionName"), o.optDouble("trackTimeMillis", 0.0) / 1000.0) } }
+        } catch (e: Throwable) { LogStore.add("🎵 تصحيح الاسم (iTunes): " + (e.message ?: "")) }
+        return best
+    }
+
     private fun fetch(app: Context, t: Track, hint: Pair<String, String>?, retry: Boolean, fresh: Boolean, onStage: (String) -> Unit, onDone: (LyricsResult?, String) -> Unit, allowAi: Boolean = true, gem: Boolean = false) {
         val k = key(t, M_FULL)
         val hasKeys = EngineRegistry.llm()?.keys()?.isNotEmpty() == true
@@ -568,6 +599,17 @@ object LyricsEngine {
 
         }
         for ((lbl, gv) in groups) { if (best() != null) break; runChain(gv, lbl) }
+
+        // (v2355) مفيش نتيجة: نصحّح الاسم من فهارس الأغاني وندوّر بيه تاني
+        if (best() == null) {
+            onStage("🔎 بصحّح اسم الأغنية…")
+            resolveName(t, name, by)?.let { r ->
+                x.addWant(r.title)
+                if (r.strong && SongId.override(t.id) == null && !SongId.verified(t.id) && !SongId.tagsLookGood(t.title, t.artist))
+                    SongId.saveOverride(t.id, SongMatch(r.title, r.artist, r.album))
+                runChain(ArNorm.variants(r.title, r.artist), "الاسم المصحّح")
+            }
+        }
 
         // (v331) بحث بالمغني والألبوم كل واحد لوحده (عربي وإنجليزي)
         if (best() == null && x.answered) {

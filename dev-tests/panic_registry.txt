@@ -57,6 +57,7 @@ irdb_tv_mi.txt | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب �
 joyboy-crash.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
 joyboy-hist.json | TODO | نسخة سجل
 joyboy-presets.json | NOT_VIDEO | إعدادات/موارد/ترجمة/باك أب — مفيهاش أثر فيديو
+keep_manifest.txt | NOT_VIDEO | أسماء ملفات الموديلات المحفوظة بس (ModelKeep)
 known_audio.txt | TODO | قايمة صوتيات
 known_videos.txt | TODO | قايمة فيديوهات المكتبة
 last_crash.txt | WIPED | PanicVault.sweep (حذف كامل بعد الطوارئ)
