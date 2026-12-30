@@ -313,7 +313,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     var onTab: ((Int) -> Unit)? = null
     val currentTab: Int get() = navSel
     private val promptBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE; setPadding(ui.dp(28), ui.dp(16), ui.dp(28), ui.dp(16)) }
-    private val neoCells = ArrayList<Pair<ImageView, TextView>>()
     private var subStrip: HorizontalScrollView? = null
     private var subStripSig = ""
     private val navIcons = ArrayList<YtIcon>()
@@ -684,7 +683,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         navBar = null; navLine = null
-        if (neo() && !act.packageName.endsWith(".lite")) buildNeoBar(content)   // (v2358) رسم v3: شريط سفلي فوق شريط البرنامج
         // (v472) الشريط السفلي الخاص بيوتيوب اتشال (التبويبات فوق)
         paintNav()
     }
@@ -1005,39 +1003,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
         railTabs.indexOf(navSel).let { if (it >= 0) glassRail?.select(it) }
         railSubsBadge()
-        paintNeoBar()
-    }
-    // ───────── (v2358) نيو: الشريط السفلي لقسم يوتيوب ─────────
-    private fun buildNeoBar(content: FrameLayout) {
-        val d = act.resources.displayMetrics.density
-        val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isClickable = true; background = JbUi.surface(th, ui.dp(26).toFloat(), d, false) }
-        neoCells.clear()
-        fun cell(icon: Int, name: String, run: () -> Unit) {
-            val iv = ImageView(act).apply { setImageResource(icon) }
-            val tv = TextView(act).apply { text = name; textSize = 11f; gravity = Gravity.CENTER; setSingleLine() }
-            val c = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; foreground = YtSkin.ripple(); contentDescription = name; setOnClickListener { run() } }
-            c.addView(iv, LinearLayout.LayoutParams(ui.dp(22), ui.dp(22))); c.addView(tv, LinearLayout.LayoutParams(-1, -2))
-            bar.addView(c, LinearLayout.LayoutParams(0, -1, 1f)); neoCells.add(iv to tv)
-        }
-        cell(R.drawable.jb_yt_home, "الرئيسية") { tapTab(0) }
-        cell(R.drawable.jb_yt_shorts, "شورتس") { openShorts() }
-        cell(R.drawable.jb_yt_subs, "اشتراكاتك") { tapTab(1) }
-        cell(R.drawable.jb_yt_me, "مكتبتك") { tapTab(2) }
-        val lp = FrameLayout.LayoutParams(-1, ui.dp(56), Gravity.BOTTOM).apply { leftMargin = ui.dp(12); rightMargin = ui.dp(12) }
-        content.addView(bar, lp); navBar = bar
-        fun inset() {   // فوق شريط البرنامج (ارتفاعه بيتعرف بعد أول layout)
-            val bt = try { MtFloat.barTop(act) } catch (_: Throwable) { 0 }
-            val m = bt + ui.dp(8)
-            if (lp.bottomMargin != m) { lp.bottomMargin = m; bar.layoutParams = lp }
-            val pad = m + ui.dp(60)
-            if (lv.paddingBottom != pad) { lv.clipToPadding = false; lv.setPadding(lv.paddingLeft, lv.paddingTop, lv.paddingRight, pad) }
-        }
-        bar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> bar.post { inset() } }
-        bar.post { inset() }
-    }
-    private fun paintNeoBar() {
-        val sel = when (navSel) { 0 -> 0; 1 -> 2; else -> 3 }
-        neoCells.forEachIndexed { i, c -> val col = if (i == sel) th.primary else YtSkin.sub; c.first.setColorFilter(col); c.second.setTextColor(col) }
     }
     // ───────── (v2358) نيو: صف صور القنوات فوق الاشتراكات ─────────
     private fun paintSubStrip(st: St) {

@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2361
+- `YtProUi.kt` — عدّل: paintNav | حذف: buildNeoBar, cell, inset, paintNeoBar
+
 ## v2360
 - `Core.kt` — عدّل: init
 - `EngTelegram.kt` — أضاف: fetchCore, fetchPack, tvFetch | عدّل: detectLang, missing, notReady, recognize, translate
