@@ -1,5 +1,45 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2331
+- `FtUi.kt` — عدّل: btn, buildReceive, buildSettings, chip, paint, requestView, styleFocus
+- `JbUi.kt` — أضاف: frame, frameRow, yt
+- `LibraryUi.kt` — أضاف: neoHeader, playPool | عدّل: render
+- `MusicUi.kt` — عدّل: addRow, optRow, plPickTracks
+- `Player.kt` — أضاف: neoPick | عدّل: tvGrid
+- `TrSheetUi.kt` — عدّل: shape
+- `TransferUi.kt` — عدّل: bind
+- `Ui.kt` — أضاف: neoRow | عدّل: button, switchRow
+- `YtChannel.kt` — عدّل: paintSub, playlistRow, postRow, videoCard
+- `YtProUi.kt` — عدّل: chip, getView, makeCard, makeCell, skelBuild, youHeaderView
+- `YtWatch.kt` — عدّل: chip, paintLike, paintSub, paintTabs
+
+## v2329
+- `JbUi.kt` — أضاف: card
+- `LibraryUi.kt` — عدّل: bindFolder, bindGridFolder, bindGridVideo, bindVideo, newFolderRow, newGridCell, newVideoRow, quickPeek, square, tile, updateDash
+- `MusicUi.kt` — عدّل: pillBg, playlistsDialog, rebuild
+- `NeoPlayer.kt` — أضاف: item
+- `Player.kt` — عدّل: onCreate, pd, pk, shChip, shHead, shRow
+- `YtProUi.kt` — عدّل: paintChip, paintHomeChips
+
+## v2328
+- `AllRail.kt` — عدّل: build
+- `AppearanceUi.kt` — عدّل: bgBody, choice, fill, grid, section, show, showClassic
+- `ClipHistory.kt` — عدّل: show
+- `CrashLog.kt` — أضاف: add, copy, showNeo | عدّل: showIfAny
+- `HistRails.kt` — عدّل: build, rail, renderWatch
+- `IrCatalogUi.kt` — عدّل: grid
+- `IrProfilesUi.kt` — عدّل: a, card
+- `IrWizardUi.kt` — عدّل: chips
+- `JbUi.kt` — أضاف: action, cols, day
+- `LogArchiveUi.kt` — عدّل: card, content, render
+- `MySetups.kt` — أضاف: add, showNeo | عدّل: open
+- `PermAsk.kt` — أضاف: add, askNeo, openSettings | عدّل: ask
+- `PromptsUi.kt` — أضاف: btn, put | عدّل: collapsible, edit, row, show
+- `SafeFolderUi.kt` — عدّل: open, row, section
+- `Settings.kt` — تعديل بره الدوال
+- `Theme.kt` — عدّل: build, choice, pick, pill
+- `TrLibUi.kt` — عدّل: add, card, glassBg
+
 ## v2326
 - `AppearanceUi.kt` — أضاف: showClassic | عدّل: accent, accentBody, afterTextChanged, beforeTextChanged, bgBody, build, choice, column, curFont, fill, grid, label, line, onTextChanged, paintTabs, pick, refresh, section, show
 - `BottomNav.kt` — أضاف: moreSheetClassic, tileInnerClassic, tileViewClassic | عدّل: moreSheet, tileView
