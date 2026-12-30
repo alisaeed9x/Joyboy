@@ -80,3 +80,57 @@ class Logic(unittest.TestCase):
             self.d.press("back"); time.sleep(1.5)
             if "PlayerActivity" not in act(self.d): return
         assert False, "زرار الرجوع ٤ مرات ومابيخرجش من المشغّل"
+
+    # ── أنماط علي من سجل التغييرات ──
+    TABS = ["فيديو", "الموسيقى", "يوتيوب", "المتصفح", "السجل", "التحميل"]
+
+    def tab(self, name):
+        n = self.d(textContains=name)
+        if n.exists:
+            n[n.count - 1].click(); time.sleep(2)
+
+    @prob(0.3)
+    @precondition(lambda self: bar(self.d))
+    def test_bar_from_every_entry_and_not_duplicated(self):
+        for t in self.TABS:
+            self.tab(t)
+            assert bar(self.d), f"الشريط السفلي مش ظاهر في «{t}»"
+            assert self.d(text="المزيد").count <= 1 or self.d(textContains="⋯ المزيد").count <= 2, f"أزرار مكررة في «{t}»"
+
+    @prob(0.4)
+    @precondition(lambda self: bar(self.d))
+    def test_switch_is_remembered(self):
+        s = self.d(checkable=True)
+        if not s.exists: return
+        old = s[0].info["checked"]; s[0].click(); time.sleep(1)
+        new = s[0].info["checked"] if s.exists else old
+        if new == old: return
+        self.d.press("home"); time.sleep(1)
+        self.d.shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(3)
+        if not s.exists: return
+        now = s[0].info["checked"]
+        if now == new: s[0].click()
+        assert now == new, "اختيار المستخدم اتغير لوحده بعد الخروج والرجوع"
+
+    @prob(0.4)
+    @precondition(lambda self: bar(self.d))
+    def test_button_does_something(self):
+        import random
+        c = self.d(clickable=True)
+        if c.count == 0: return
+        e = c[random.randrange(c.count)]
+        i = e.info
+        name = i.get("text") or i.get("contentDescription") or ""
+        if not name or i.get("selected") or any(t in name for t in self.TABS + ["مسح", "حذف", "تحديث"]): return
+        a, p = self.d.dump_hierarchy(), self.d.screenshot().tobytes()
+        e.click(); time.sleep(3)
+        assert a != self.d.dump_hierarchy() or p != self.d.screenshot().tobytes(), f"دوسة على «{name}» ما عملتش حاجة"
+
+    @precondition(lambda self: "PlayerActivity" in act(self.d))
+    def test_rotate_keeps_video(self):
+        a = media(self.d)
+        try:
+            self.d.set_orientation("left"); time.sleep(3)
+        finally:
+            self.d.set_orientation("natural"); time.sleep(3)
+        assert "PlayerActivity" in act(self.d) and media(self.d) == a, f"اللف غيّر الفيديو أو قفل المشغّل: {a} -> {media(self.d)}"
