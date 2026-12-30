@@ -22,7 +22,7 @@ import android.widget.TextView
  */
 object LinkHub {
     private val main = Handler(Looper.getMainLooper())
-    @Volatile private var cur: LinkBubble? = null
+    @Volatile private var cur: LinkPopup? = null
     private var lastToastText = ""
     private var lastToastAt = 0L
 
@@ -49,7 +49,8 @@ object LinkHub {
         main.post {
             try {
                 cur?.close(false)
-                val b = LinkBubble(ctx, wm, type, links, red) { act, c, u -> open(ctx, act, c, u) }
+                val go: (String, ClipVideo?, String) -> Unit = { act, c, u -> open(ctx, act, c, u) }
+                val b: LinkPopup = if (Design.isNeo()) NeoLinkBubble(ctx, wm, type, links, red, go) else LinkBubble(ctx, wm, type, links, red, go)
                 cur = b
                 b.onClosed = { if (cur === b) cur = null }
                 b.start()
@@ -135,13 +136,20 @@ object LinkHub {
     }
 }
 
+/** أي شكل لدايرة اللينك */
+interface LinkPopup {
+    var onClosed: (() -> Unit)?
+    fun start()
+    fun close(animate: Boolean)
+}
+
 /** الدايرة العايمة + أزرارها. لو اللينك مش فيديو بتظهر «افتح في متصفح Joyboy» بدل أزرار الفيديو. */
 class LinkBubble(
     private val ctx: Context, private val wm: WindowManager, private val type: Int,
     val links: List<String>, val red: Boolean,
     private val onOpen: (String, ClipVideo?, String) -> Unit
-) {
-    var onClosed: (() -> Unit)? = null
+) : LinkPopup {
+    override var onClosed: (() -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
     private val d = ctx.resources.displayMetrics.density
     private val results = HashMap<String, ClipVideo?>()
@@ -160,7 +168,7 @@ class LinkBubble(
 
     private fun baseY(): Int = (ctx.resources.displayMetrics.heightPixels * 0.40f).toInt()
 
-    fun start() {
+    override fun start() {
         if (links.isEmpty()) { closed = true; onClosed?.invoke(); return }   // (v2034) مفيش حاجة نعرضها: منعملش دايرة أصلًا
         orb.count = links.size
         if (red) { orb.accent = 0xFFE53935.toInt(); orb.glyph = "▶" }
@@ -296,7 +304,7 @@ class LinkBubble(
         main.postDelayed(ticker, 80L)
     }
 
-    fun close(animate: Boolean) {
+    override fun close(animate: Boolean) {
         if (closed) return
         closed = true
         orb.spinning = false   // (v2034) الحركة تقف مع الإغلاق — مفيش حاجة تفضل تلف بعد ما الدايرة تختفي

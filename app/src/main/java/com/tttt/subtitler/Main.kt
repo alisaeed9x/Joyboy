@@ -1926,6 +1926,10 @@ class MainActivity : Activity() {
         val title = c.title.takeIf { it.isNotBlank() && it != c.url } ?: ""
         if (yid == null && !direct) { clipResolveThen(act, c.url); return }   // لسه ما اتلقطش: نلقطه الأول وبعدين ننفّذ
         when (act) {
+            "dl1080", "dl720", "dl480", "dl360", "dlaudio" -> if (yid != null) {
+                val audio = act == "dlaudio"
+                ytDownload(NpItem(yid, title.ifBlank { yid }, "", "", "https://i.ytimg.com/vi/$yid/hqdefault.jpg", 0L, -1L, "", 0, c.url), audio, if (audio) -1 else (act.removePrefix("dl").toIntOrNull() ?: 720))
+            } else if (direct) clipDownload(c, title) else openLink(c.url)
             "watch" -> if (yid != null) playYt(yid, title, false, false) else if (direct) clipPlay(c, true) else openLink(c.url)
             "tr" -> if (yid != null) playYt(yid, title, true, true) else if (direct) clipPlay(c, false) else openLink(c.url)
             "tv" -> {
@@ -2137,6 +2141,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        window.decorView.postDelayed({ if (!isFinishing && !isDestroyed && hasWindowFocus()) try { PermAsk.linkBubble(this) } catch (e: Throwable) { LogStore.err("Main:linkPerm", e) } }, 1500L)
         try {   // (v1162) صفحة يوتيوب اتصغّرت لدوك: خد المشغّل الشغّال وحطّه في الدوك السفلي (لو مش في تبويب يوتيوب: اقفله)
             YtDockHold.take()?.let { dk ->
                 val pip = ensureYtPip()   // (v1350) الـPiP بتكمّل على أي تبويب مش بس يوتيوب (بطلب علي)

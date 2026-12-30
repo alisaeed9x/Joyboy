@@ -1,5 +1,13 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2337
+- `ClipWatch.kt` — عدّل: checkClipboard
+- `LinkBubble.kt` — عدّل: close, show, start
+- `LinkWatch.kt` — أضاف: looksLikeCopy, readCopied | عدّل: onAccessibilityEvent
+- `Main.kt` — عدّل: clipAction, onResume
+- `NeoLinkBubble.kt` — أضاف: close, disc, icon, life, mainItems, onDraw, onTouchEvent, paintAll, params, pick, qualityItems, satX, satY, show, start, tap, tick
+- `PermAsk.kt` — أضاف: linkBubble
+
 ## v2336
 - `LibraryUi.kt` — عدّل: bindVideo, smartMenu
 - `NeoMenu.kt` — تعديل بره الدوال

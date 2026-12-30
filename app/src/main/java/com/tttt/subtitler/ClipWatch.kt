@@ -338,6 +338,10 @@ fun Activity.checkClipboard(onPlay: (ClipVideo) -> Unit, onAct: (String, ClipVid
     ClipWatch.markSeen(this, text)   // مرة واحدة لكل نسخة: ما يسألش تاني على نفس اللينك
     val links = ClipWatch.extract(text)
     if (links.isEmpty()) return
+    if (Design.isNeo() && LinkHub.overlayOk(this)) {   // نيو: نفس دايرة «فوق التطبيقات»
+        LinkHub.show(applicationContext, applicationContext.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager, ClipOverlay.overlayType(), links, false)
+        return
+    }
     val root = findViewById<FrameLayout>(android.R.id.content) ?: return
     ClipWatch.busy = true
     val results = HashMap<String, ClipVideo?>()

@@ -91,10 +91,41 @@ class LinkWatchService : AccessibilityService() {
     // ---------- المتصفحات: قراءة شريط العنوان ----------
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         val pkg = e?.packageName?.toString() ?: return
+        if (e != null && looksLikeCopy(e, pkg)) { main.removeCallbacks(copyCheck); main.postDelayed(copyCheck, 600L) }
         if (e?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !pkg.startsWith("com.android.systemui") && !pkg.contains("inputmethod") && !pkg.contains("keyboard")) fgPkg = pkg
         if (pkg !in BROWSERS) return
         main.removeCallbacks(scan)
         main.postDelayed(scan, 700L)
+    }
+
+    // ---------- النسخ من أي تطبيق: زرار «نسخ» أو رسالة «تم النسخ» ثم قراءة الكليبورد بنافذة شفافة ----------
+    private val copyCheck = Runnable { readCopied() }
+    private var lastCopy = ""
+    private var lastCopyAt = 0L
+
+    private fun looksLikeCopy(e: AccessibilityEvent, pkg: String): Boolean {
+        val t = e.eventType
+        val relevant = t == AccessibilityEvent.TYPE_VIEW_CLICKED || t == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED ||
+            t == AccessibilityEvent.TYPE_ANNOUNCEMENT || (t == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg == "com.android.systemui")
+        if (!relevant) return false
+        val s = (e.text.joinToString(" ") + " " + (e.contentDescription ?: "")).lowercase()
+        if (s.length > 80) return false
+        return s.contains("copy") || s.contains("copied") || s.contains("نسخ")
+    }
+
+    private fun readCopied() {
+        if (Cfg.bool("lw_clip_off", false) || grabbing) return
+        grabbing = true
+        val type = winType()
+        LinkHub.grab(this, winMgr(type), type) { txt ->
+            grabbing = false
+            val links = ClipWatch.extract(txt)
+            val now = System.currentTimeMillis()
+            if (links.isEmpty() || (txt == lastCopy && now - lastCopyAt < 4000L)) return@grab
+            lastCopy = txt; lastCopyAt = now
+            ClipWatch.markSeen(this, txt)
+            show(links, false)
+        }
     }
 
     private fun scanBrowser() {
