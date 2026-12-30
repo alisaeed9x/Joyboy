@@ -75,6 +75,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
     private val cardScroll = HorizontalScrollView(act)
     private var openTab = -1
     private var loadGen = 0
+    private var loading = false   // (v2345) الشريط مايستخباش والقايمة لسه بتتحمّل
     private val tickRun = object : Runnable { override fun run() { if (visible) { refresh(); h.postDelayed(this, 400L) } } }
 
     private val cur = TextView(act); private val total = TextView(act)
@@ -189,14 +190,20 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
     }
 
     private fun openCards(i: Int) {
-        openTab = i; val gen = ++loadGen
+        openTab = i; val gen = ++loadGen; loading = true
+        h.postDelayed({ if (gen == loadGen && loading) { loading = false; loadGen++; note("⚠ التحميل طوّل — دوس على التبويب تاني"); poke() } }, 35_000L)
         note("⏳ بحمّل…"); cardScroll.visibility = View.VISIBLE; poke()
         Thread {
             val rows = try { a.tabRows(i) } catch (e: Throwable) { LogStore.err("TvPlayerBar:cards", e); null }
             h.post {
                 if (gen != loadGen || !visible || act.isFinishing) return@post
+                loading = false
                 val list = rows.orEmpty().filter { !it.header }
-                if (list.isEmpty()) note(if (rows == null) "⚠ ما قدرتش أجيب القايمة — جرّب تاني" else "مفيش حاجة تتعرض هنا")
+                if (list.isEmpty()) note(if (rows == null) "⚠ ما قدرتش أجيب القايمة — جرّب تاني" else when (i) {
+                    1 -> "مفيش اشتراكات على التلفزيون — وصّل الموبايل بيه عشان تتنقل"
+                    3 -> "مفيش فيديوهات للقناة (بتشتغل مع يوتيوب بس)"
+                    else -> "مفيش حاجة تتعرض هنا"
+                })
                 else {
                     cardRow.removeAllViews()
                     for (r in list.take(30)) addCard(r)
@@ -231,7 +238,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
     /** رجوع: لو الكروت مفتوحة اقفلها وارجع للتبويب */
     fun closeCards(): Boolean {
         if (cardScroll.visibility != View.VISIBLE) return false
-        loadGen++; cardScroll.visibility = View.GONE; cardRow.removeAllViews()
+        loadGen++; loading = false; cardScroll.visibility = View.GONE; cardRow.removeAllViews()
         tabViews.getOrNull(openTab)?.requestFocus(); poke()
         return true
     }
@@ -254,7 +261,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
         if (cardScroll.visibility == View.VISIBLE) cardRow.getChildAt(0)?.let { if (it.isFocusable) it.requestFocus() }
     }
 
-    fun poke() { h.removeCallbacks(hideRun); if (visible) h.postDelayed(hideRun, 5000L) }
+    fun poke() { h.removeCallbacks(hideRun); if (visible && !loading) h.postDelayed(hideRun, 5000L) }
 
     fun show() {
         if (visible) { poke(); return }
@@ -266,7 +273,7 @@ class TvPlayerBar(private val act: Activity, private val ui: Ui, private val th:
 
     fun hide() {
         visible = false; h.removeCallbacks(hideRun); h.removeCallbacks(tickRun)
-        loadGen++; cardScroll.visibility = View.GONE; cardRow.removeAllViews()
+        loadGen++; loading = false; cardScroll.visibility = View.GONE; cardRow.removeAllViews()
         view.clearFocus(); view.visibility = View.GONE
         onVis?.invoke(false)
     }
