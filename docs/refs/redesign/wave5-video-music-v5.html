@@ -40,6 +40,8 @@ h2{font-size:14px;margin:18px 0 8px;display:flex;justify-content:space-between}h
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tb{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px}.seg{display:flex;background:var(--cd);border-radius:12px;padding:3px}.seg button{display:flex;gap:6px;align-items:center;height:34px;padding:0 10px;border-radius:9px;color:var(--mu);font-size:12px}.seg .a{background:var(--pr);color:#1a140c}
 .rc.big{width:210px}.rc{width:112px}.rc .art,.rc.big .art{height:92px}.go{position:absolute;width:38px;height:38px;border-radius:50%;background:#000a;display:grid;place-items:center;color:#fff}.mus .rc .art{height:92px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tl{display:grid;justify-items:center;gap:4px;padding:12px 2px;border-radius:14px;background:#222225;font-size:11.5px;animation:up .3s both}.tl i{font-style:normal;font-size:20px;color:var(--pr)}.red,.red i{color:#f08a80}
+.gh{display:block;color:var(--mu);margin:14px 4px 6px}.grp{display:grid;grid-template-columns:1fr 1fr;background:#1d1d20;border-radius:14px;overflow:hidden;animation:up .36s both}.mi{display:flex;gap:10px;align-items:center;padding:13px 12px;font-size:13px;text-align:right}.mi i{font-style:normal;width:20px;color:var(--mu)}
 </style></head><body>
 <header id="hd"></header><div id="m"></div><div class="fx" id="bot"></div><nav class="fx" id="nav"></nav><div id="ov"></div>
 <script>
@@ -48,7 +50,7 @@ const I={gr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',sp:'M12 3l2 6 6
 const C=['#4a3b2c','#27404a','#46303f','#33432c','#3b3558','#54322b'];
 const V=['محاضرة الشبكات|40:00|35|Download','رحلة إسكندرية|08:15|0|Camera','الحلقة ٧|24:00|80|مسلسلات','ماتش النهائي|92:10|12|WhatsApp','وصفة الكشري|06:30|100|Download','عيد ميلاد|03:02|0|Camera'].map((s,i)=>[...s.split('|'),i]);
 const M=['أغنية الصبح|فنان · 3:45','مقطوعة هادية|غير معروف · 5:02','طريق السفر|فرقة · 4:10','ليل المدينة|فنان · 2:58','موج|عزف · 3:33'].map((s,i)=>[...s.split('|'),i]);
-let pg=0,view='قايمة',flt='الكل',src='الكل',fold=null,sel=null,now=-1,on=0,q=null,tgt='📱 على الموبايل';
+let pg=0,view='قايمة',mview='قايمة',flt='الكل',src='الكل',fold=null,sel=null,now=-1,on=0,q=null,tgt='📱 على الموبايل';
 const art=(i,d,pr,x='')=>`<span class="art" style="--c:${C[i%6]}">${ic(pg?I.mu:I.play)}${d?`<em>${d}</em>`:''}${+pr?`<i style="width:${pr}%"></i>`:''}${x}</span>`;
 const vrow=v=>`<button class="it ${sel?.has('v'+v[4])?'p':''}" data-v="${v[4]}">${art(v[4],v[1],v[2])}<span class="tx">${v[0]}<small>${v[3]} · ${v[2]==100?'✓ خلّصته':+v[2]?'▶ وقف عند '+v[2]+'%':'🆕 جديد'}${v[4]==2?' · ✓ مترجم 100%':''}</small></span><span class="kb ib" data-k="vm">${ic(I.m)}</span></button>`;
 const mrow=m=>`<button class="it ${sel?.has('m'+m[2])?'p':''}" data-s="${m[2]}">${art(m[2])}<span class="tx">${m[0]}<small>${m[1]}</small></span>${m[2]==now?'<span class="eq"><b></b><b></b><b></b></span>':''}<span class="kb ib" data-k="sm">${ic(I.m)}</span></button>`;
@@ -57,14 +59,17 @@ const folder=(n,d,i)=>`<button class="it" data-f="${n}"><span class="art" style=
 const vis=(a,key)=>q?a.filter(x=>x[0].includes(q)):a;
 function strip(t,l){const n=(t=='v'?V:M),big=n[l[0]],v=t=='v';
  return `<h2>آخر المشغّل<button data-k="clr">مسح</button></h2><div class="sc">${l.map((i,k)=>`<button class="rc ${k?'':'big'}" data-${v?'v':'s'}="${i}">${art(i,v?n[i][1]:'',v?n[i][2]:0,k?'':`<b class="go">${ic(I.play)}</b>`)}${k?'':'كمّل: '}${n[i][0]}</button>`).join('')}</div>`}
+function toolbar(){return `<div class="tb"><div class="seg">${[['قايمة',I.v],['شبكة',I.gr],['فولدرات',I.f],['تجميع ذكي',I.sp]].map(([n,d])=>`<button class="${cv()==n?'a':''}" data-vw="${n}" aria-label="${n}">${ic(d)}${cv()==n?`<span>${n}</span>`:''}</button>`).join('')}</div><button class="ch ${flt!='الكل'?'a':''}" data-k="filt">${flt=='الكل'?'تصفية':flt+' ✕'}</button></div>`}
+const cv=()=>pg?mview:view;
 function body(){
  if(fold=='🎙 الريكوردات')return `<h2>المكالمات</h2>${folder('تسجيلات المكالمات','180 تسجيل',2)}<h2>الجهاز</h2>${folder('تسجيلات الصوت','34 تسجيل',3)}`;
  if(fold){const a=vis(fold=='الفيديوهات المصطادة'||pg?(pg?M:V.slice(0,3)):V.filter(v=>v[3]==fold));return `<h2>${a.length} عنصر<button data-k="play">▶ شغّل الفولدر</button></h2>${wrap(a)}`}
- if(pg){const h=chips(['الكل','⭐ المفضلة','📁 فولدرات'],flt,'fl')+chips(['▶ شغّل الكل','🔀 عشوائي','🎶 قوائم التشغيل'],'','k');
-  if(flt=='📁 فولدرات')return h+['Music','Download','WhatsApp Audio'].map((n,i)=>folder(n,(5-i)+' أغنية',i+2)).join('');
-  const recent=q||flt!='الكل'?'':strip('m',[2,0,4,1]);
-  return h+recent+(q?'':folder('🎙 الريكوردات','مكالمات وتسجيلات الجهاز · 214',5))+`<div class="mus">${vis(flt=='⭐ المفضلة'?M.slice(0,2):M).map(mrow).join('')}</div>`}
- let h=(q||flt!='الكل'?'':strip('v',[0,2,3,4,1,5]))+`<div class="tb"><div class="seg">${[['قايمة',I.v],['شبكة',I.gr],['فولدرات',I.f],['تجميع ذكي',I.sp]].map(([n,d])=>`<button class="${view==n?'a':''}" data-vw="${n}" aria-label="${n}">${ic(d)}${view==n?`<span>${n}</span>`:''}</button>`).join('')}</div><button class="ch ${flt!='الكل'?'a':''}" data-k="filt">${flt=='الكل'?'تصفية':flt+' ✕'}</button></div>`;
+ if(pg){const h=(q||flt!='الكل'?'':strip('m',[2,0,4,1]))+chips(['▶ شغّل الكل','🔀 عشوائي','🎶 قوائم التشغيل'],'','k')+(q?'':folder('🎙 الريكوردات','مكالمات وتسجيلات الجهاز · 214',5))+toolbar();
+  const a=vis(flt=='⭐ المفضلة'?M.slice(0,2):flt=='🕘 الأكثر سماعًا'?[M[2],M[0]]:M);
+  if(mview=='فولدرات')return h+['Music','Download','WhatsApp Audio'].map((n,i)=>folder(n,(5-i)+' أغنية',i+2)).join('');
+  if(mview=='تجميع ذكي')return h+['فنان','فرقة','عزف','غير معروف'].map(n=>{const g=a.filter(m=>m[1].startsWith(n));return g.length?`<h2>${n}</h2><div class="mus">${g.map(mrow).join('')}</div>`:''}).join('');
+  return h+`<div class="mus ${mview=='شبكة'?'g':''}">${a.map(mrow).join('')}</div>`}
+ let h=(q||flt!='الكل'?'':strip('v',[0,2,3,4,1,5]))+`${toolbar()}`;
  let a=vis(V.filter(v=>flt.includes('المفضلة')?v[4]<2:flt.includes('غير')?+v[2]==0:flt.includes('قيد')?+v[2]>0&&+v[2]<100:flt.includes('المقيّمة')?v[4]==2:1));
  if(view=='فولدرات')return h+['Download','Camera','مسلسلات','WhatsApp'].map((n,i)=>folder(n,V.filter(v=>v[3]==n).length+' فيديو',i)).join('')+folder('الفيديوهات المصطادة','من الإنترنت',4)+folder('🌙 مجلد الترجمة في الخلفية','2 في الطابور',5)+folder('🔒 المخفي','محمي',1);
  if(view=='تجميع ذكي')return h+['Camera','Download'].map(n=>`<h2>${n}</h2>`+a.filter(v=>v[3]==n).map(vrow).join('')).join('');
@@ -78,14 +83,16 @@ function draw(anim=1){
 function bot(){$('#bot').className='fx'+(on?'':' off');
  $('#bot').innerHTML=sel?`<div class="bar s">${['▶ تشغيل','📺 تلفزيون','➕ ليستة','✏ تسمية','📁 نقل','↗ مشاركة','📋 نسخ','🙈 إخفاء','ℹ تفاصيل','🗑 حذف'].map(x=>`<button data-k="done">${x}</button>`).join('')}</div>`:now<0?'':`<div class="bar" data-k="full">${art(now)}<span class="tx">${M[now][0]}<small>${M[now][1]}</small></span><span class="eq"><b></b><b></b><b></b></span><button class="ib" data-k="pp">${ic(on?I.pause:I.play)}</button><button class="ib" data-k="nx">${ic(I.n)}</button></div>`}
 function sheet(t,l,extra=''){$('#ov').innerHTML=`<div><h2>${t}</h2>${extra}${l.split('|').filter(Boolean).map((x,i)=>`<button class="it" style="animation-delay:${i*28}ms" data-k="${/قوائم|➕ ضيف/.test(x)?'pls':/التالي في/.test(x)?'que':'close'}">${x}</button>`).join('')}</div>`;$('#ov').className='o'}
+function menu(t,tiles,groups){const btn=(x,c)=>{const k=x.indexOf(' '),h=k>0&&k<3;return `<button class="${c} ${c=='tl'&&x.includes('مسح')?'red':''}" data-k="${x.includes('القوائم')||x.includes('لقايمة')?'pls':'close'}"><i>${h?x.slice(0,k):'•'}</i><span>${h?x.slice(k+1):x}</span></button>`};
+ $('#ov').innerHTML=`<div><h2>${t}</h2>${tiles?`<div class="tiles">${tiles.split('|').map(x=>btn(x,'tl')).join('')}</div>`:''}${Object.entries(groups).map(([n,l])=>`<small class="gh">${n}</small><div class="grp">${l.split('|').map(x=>btn(x,'mi')).join('')}</div>`).join('')}</div>`;$('#ov').className='o'}
 const full=()=>sheet(M[now][0],'📝 إظهار الكلمات|📃 التالي في القايمة|⏱ مؤقت النوم|⏩ سرعة التشغيل|🔀 المصدر|🎼 نسخ الكلمات|🔤 خط وحجم الكلمات|💃 حركة الكلمات مع الإيقاع|➕ ضيف لقايمة تشغيل|✏️ اسم الأغنية والفنان|⬇ تحميل الصوت (من يوتيوب)|📤 مشاركة|🗑 حذف من الجهاز',`<div class="${on?'':'off'}"><div class="disc" style="--c:${C[now]}"></div></div><input type="range" value="35" style="background:none;accent-color:#e8c38b"><div class="ctl"><button data-k="nx">${ic(I.n)}</button><button class="pl" data-k="pp">${ic(on?I.pause:I.play)}</button><button data-k="pr">${ic(I.pv)}</button></div>`);
 const K={back(){sel?sel=null:fold=null;draw()},sel(){sel=new Set;draw(0)},done(){sel=null;draw()},all(){(pg?M:V).forEach(x=>sel.add((pg?'m'+x[2]:'v'+x[4])));draw(0)},find(){q=q==null?'':null;draw(0);$('#q')?.focus()},
-close(){$('#ov').className=''},filt(){if(flt!='الكل'){flt='الكل';return draw()}sheet('تصفية','',['⭐ المفضلة','🆕 غير مُشاهَد','▶ قيد المشاهدة','🌟 المقيّمة عاليًا'].map(x=>`<button class="it" data-fl="${x}">${x}</button>`).join(''))},full,pp(){on^=1;bot();$('#ov.o')&&full()},nx(){now=(now+1)%5;on=1;draw(0);$('#ov.o')&&full()},pr(){now=(now+4)%5;on=1;draw(0);full()},
-vm(){sheet('خيارات الفيديو','▶ تشغيل|👁 معاينة سريعة (١٢ ثانية)|⬇ تحميل على الموبايل|📺 تشغيل على التلفزيون|⬇📺 إرسال للتلفزيون|⏭ شغّلها بعد الحالية|➕ آخر قايمة التشغيل|➕ إضافة للليستة|🌙 نقل لمجلد الترجمة في الخلفية|📋 نسخ اسم الفيديو|✏ إعادة تسمية|📁 نقل|🙈 إخفاء|ℹ تفاصيل|🗑 مسح|☑ تحديد')},
-fm(){sheet('خيارات الفولدر','▶ شغّل الفولدر|▶ كمّل|🙈 إخفاء الفولدر|✏ إعادة تسمية الفولدر|ℹ تفاصيل الفولدر|☑ تحديد|🗑 مسح الفولدر بكل اللي فيه')},
-sm(){sheet('خيارات الأغنية','▶ تشغيل|⏭ شغّلها بعد الحالية|➕ ضيف لقايمة|✏️ اسم الأغنية والفنان|📤 مشاركة|ℹ تفاصيل|🗑 حذف من الجهاز|☑ تحديد')},
-sort(){sheet('الترتيب والعرض','الأحدث|الأقدم|الاسم|الحجم|المدة|🖼 صور الأغاني|'+tgt+' ⇄')},
-more(){sheet('المزيد',pg?'📊 إحصائيات المكتبة|⏰ مؤقت النوم|🧹 أغاني مكررة|▲ الأخطاء':'🔗 تشغيل من رابط|📂 فتح من الملفات|📺 ملفات التلفزيون|🌙 مجلد الترجمة|📊 إحصائيات المكتبة|📈 إحصائيات المشاهدة|🧹 فيديوهات مكررة|🎲 شغّل عشوائي|🔒 المخفي|▲ الأخطاء|📁 إعادة فحص التخزين')},
+close(){$('#ov').className=''},filt(){if(flt!='الكل'){flt='الكل';return draw()}sheet('تصفية','',(pg?['⭐ المفضلة','🕘 الأكثر سماعًا']:['⭐ المفضلة','🆕 غير مُشاهَد','▶ قيد المشاهدة','🌟 المقيّمة عاليًا']).map(x=>`<button class="it" data-fl="${x}">${x}</button>`).join(''))},full,pp(){on^=1;bot();$('#ov.o')&&full()},nx(){now=(now+1)%5;on=1;draw(0);$('#ov.o')&&full()},pr(){now=(now+4)%5;on=1;draw(0);full()},
+vm(){menu('محاضرة الشبكات','▶ تشغيل|👁 معاينة|↗ مشاركة|🗑 مسح',{'الطابور':'⏭ بعد الحالي|➕ آخر القايمة|➕ ضيف لليستة','التلفزيون والموبايل':'📺 شغّل على التلفزيون|⬇ ابعت للتلفزيون|⬇ نزّل على الموبايل','الملف':'✏ إعادة تسمية|📁 نقل|🙈 إخفاء|🌙 ترجمة في الخلفية|📋 نسخ الاسم|ℹ تفاصيل|☑ تحديد'})},
+fm(){menu('الفولدر','▶ شغّل|↪ كمّل|☑ تحديد|🗑 مسح',{'الفولدر':'✏ إعادة تسمية|🙈 إخفاء|ℹ تفاصيل'})},
+sm(){menu('الأغنية','▶ تشغيل|➕ لقايمة|↗ مشاركة|🗑 مسح',{'الطابور':'⏭ بعد الحالية|➕ آخر القايمة','الملف':'✏ اسم الأغنية والفنان|📝 الكلمات|ℹ تفاصيل|☑ تحديد'})},
+sort(){menu('الترتيب','',{'رتّب حسب':'الأحدث|الأقدم|الاسم|الحجم|المدة'})},
+more(){pg?menu('الموسيقى','🔀 عشوائي|⏰ النوم|🎶 القوائم|🔄 فحص',{'التشغيل':'⏩ سرعة التشغيل|📝 الكلمات والخط','المكتبة':'📊 إحصائيات|🧹 أغاني مكررة|🖼 صور الأغاني','مشاكل':'▲ سجل الأخطاء'}):menu('الفيديوهات','🎲 عشوائي|🔗 رابط|📂 ملف|🔄 فحص',{'أماكن':'📺 ملفات التلفزيون|🌐 المصطادة من النت|🔒 المخفي|🌙 ترجمة الخلفية','المكتبة':'📊 إحصائيات المكتبة|📈 إحصائيات المشاهدة|🧹 فيديوهات مكررة','العرض':tgt+' ⇄|🧹 مسح آخر المشغّل','مشاكل':'▲ سجل الأخطاء'})},
 pls(){sheet('🎶 قوائم التشغيل','➕ قائمة جديدة|قايمة السفر · 12 أغنية|هادي · 5 أغنية|✏ إعادة تسمية القائمة|🗑 امسح القايمة')},
 que(){sheet('📃 التالي في القايمة','مقطوعة هادية|طريق السفر|⬆ لفوق|⬇ لتحت|⏭ خليها اللي بعد الحالية|✕ شيلها من القايمة')},
 play(){sheet('تشغيل','▶ من الأول|🔀 عشوائي')},clr(){sheet('🧹 مسح سجل آخر المشغّل؟','امسح|إلغاء')}};
@@ -93,7 +100,7 @@ let t,held;addEventListener('pointerdown',e=>{held=0;const r=e.target.closest('#
 ['pointerup','pointercancel','scroll'].forEach(n=>addEventListener(n,()=>clearTimeout(t),true));
 addEventListener('click',e=>{if(held){held=0;return}if(e.target.id=='ov')return K.close();const b=e.target.closest('[data-k],button');if(!b)return;const d=b.dataset;
  if(d.k){const k=d.k;if(k=='k'){const x=b.textContent;return x.includes('قوائم')?K.pls():x.includes('شغّل الكل')||x.includes('عشوائي')?(now=0,on=1,draw(0)):sheet(x,'فتح|إلغاء')}return(K[k]||K.close)()}
- if(d.fl)$('#ov').className='';if(d.pg!=null){pg=+d.pg;fold=sel=q=null;flt='الكل';draw()}else if(d.sr){src=d.sr;draw()}else if(d.fl){flt=d.fl;draw()}else if(d.vw){view=d.vw;draw()}else if(d.f){fold=d.f;draw()}
+ if(d.fl)$('#ov').className='';if(d.pg!=null){pg=+d.pg;fold=sel=q=null;flt='الكل';draw()}else if(d.sr){src=d.sr;draw()}else if(d.fl){flt=d.fl;draw()}else if(d.vw){pg?mview=d.vw:view=d.vw;draw()}else if(d.f){fold=d.f;draw()}
  else if(d.v!=null||d.s!=null){const id=d.v!=null?'v'+d.v:'m'+d.s;if(sel){sel.has(id)?sel.delete(id):sel.add(id);draw(0)}else if(d.s!=null){now=+d.s;on=1;draw(0)}else sheet('▶ '+V[d.v][0],'▶ كمّل من مكانك|▶ من الأول|✖ إغلاق')}});
 addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;$('#l').innerHTML=body()}});
 draw();
