@@ -91,7 +91,7 @@ class LinkWatchService : AccessibilityService() {
     // ---------- المتصفحات: قراءة شريط العنوان ----------
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         val pkg = e?.packageName?.toString() ?: return
-        if (looksLikeCopy(e, pkg)) { main.removeCallbacks(copyCheck); main.postDelayed(copyCheck, 600L) }
+        if (e != null && looksLikeCopy(e, pkg)) { main.removeCallbacks(copyCheck); main.postDelayed(copyCheck, 600L) }
         if (e?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !pkg.startsWith("com.android.systemui") && !pkg.contains("inputmethod") && !pkg.contains("keyboard")) fgPkg = pkg
         if (pkg !in BROWSERS) return
         main.removeCallbacks(scan)
