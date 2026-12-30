@@ -877,7 +877,7 @@ open class PlayerActivity : Activity(), Host {
     private fun tvSpeedDialog() {
         val sp = PlayerLogic.speeds
         val labels = sp.map { (if (Math.abs(it - speed) < 0.01f) "✓ " else "") + "⏩ " + PlayerLogic.speedLabel(it) }.toTypedArray()
-        GAlert(this).setTitle("⏩ سرعة التشغيل").setItems(labels) { _, w ->
+        if (!NeoPlayer.menu(this, ui, "⏩ سرعة التشغيل", labels.toList(), 3) { w -> if (w in sp.indices) { tvSetSpeed(sp[w]); Notice.show(this, "⏩ " + PlayerLogic.speedLabel(speed), 1100L); tvBar?.refresh() } }) GAlert(this).setTitle("⏩ سرعة التشغيل").setItems(labels) { _, w ->
             if (w in sp.indices) { tvSetSpeed(sp[w]); Notice.show(this, "⏩ " + PlayerLogic.speedLabel(speed), 1100L); tvBar?.refresh() }
         }.show()
     }
@@ -905,7 +905,7 @@ open class PlayerActivity : Activity(), Host {
         if (sleepAtMs > 0L || sleepEndOfVideo) add("🚫 إلغاء المؤقت" + (if (sleepAtMs > 0L) " (فاضل " + tvSleepLeftMin() + " د)" else "")) { setSleepTimer(0); say("المؤقت اتلغى") }
         for (m in intArrayOf(15, 30, 45, 60, 90)) add("😴 بعد $m دقيقة من دلوقتي") { setSleepTimer(m); say("😴 الفيديو هيقف بعد $m دقيقة من دلوقتي (والصوت بينزل بهدوء)") }   // (v1851 — C4) العنوان بيقول «من دلوقتي» صراحة
         add("🎬 لما الفيديو ده يخلص") { setSleepTimer(-1); say("😴 الفيديو هيقف في آخره") }
-        GAlert(this).setTitle("😴 مؤقت النوم").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) { acts[w](); tvBar?.refresh() } }.show()
+        if (!NeoPlayer.menu(this, ui, "😴 مؤقت النوم", labels) { w -> if (w in acts.indices) { acts[w](); tvBar?.refresh() } }) GAlert(this).setTitle("😴 مؤقت النوم").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) { acts[w](); tvBar?.refresh() } }.show()
     }
     private fun tvSubShift(dMs: Long) {
         offsetMs = (offsetMs + dMs).coerceIn(-10000L, 10000L)
@@ -1144,7 +1144,7 @@ open class PlayerActivity : Activity(), Host {
         // (v552) «ترجمة ملف الترجمة» اتشالت — السؤال بقى جوه ▶ ترجم لما الفيديو يبقى فيه سوفت صب
         add("⚙ إعدادات الترجمة") { trSettings(anchor) }
         if (groups.isEmpty() && !prog) add("ℹ مفيش ترجمة أصلية في الفيديو ده (السوفت صب والهارد صب بيتترجموا أوتوماتيك)") { }
-        GAlert(this).setTitle("🌐 مصادر الترجمة").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) acts[w]() }.show()
+        if (!NeoPlayer.menu(this, ui, "🌐 مصادر الترجمة", labels, 1, listOf("النسخ المحفوظة" to listOf("🗂", "💾", "🔀", "ترجمات الفيديو"), "الإعدادات" to listOf("لهجة", "إعدادات", "ℹ"))) { w -> if (w in acts.indices) acts[w]() }) GAlert(this).setTitle("🌐 مصادر الترجمة").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) acts[w]() }.show()
     }
     // ===== (v529) 📄 ترجمة ملف الترجمة: سوفت سب (ملف جنب الفيديو / ملف تختاره / مسار جوه الفيديو) أو هارد سب (محروق على الصورة) — بجوجل أو المحرك =====
     @Volatile private var sfBusy = ""
@@ -1208,7 +1208,7 @@ open class PlayerActivity : Activity(), Host {
         val ids = ArrayList<String>(); val labels = ArrayList<String>()
         ids.add("google"); labels.add("🌐 جوجل ترجمة — من غير مفتاح، سريع (فصحى)")
         for (p in EngineRegistry.ALL) if (p.caps.fileTranslate) { ids.add(p.id); labels.add("✨ " + p.nameAr + " — بمفاتيحك، أدق بالسياق (لهجة $lang)") }
-        GAlert(this).setTitle("ترجم $what بإيه؟").setItems(labels.toTypedArray()) { _, w -> if (w in ids.indices) then(ids[w]) }.show()
+        if (!NeoPlayer.menu(this, ui, "ترجم $what بإيه؟", labels, 1) { w -> if (w in ids.indices) then(ids[w]) }) GAlert(this).setTitle("ترجم $what بإيه؟").setItems(labels.toTypedArray()) { _, w -> if (w in ids.indices) then(ids[w]) }.show()
     }
 
     // ===== (v746) ترجمة أونلاين + صيد من المتصفح + ضبط توقيت تلقائي =====
@@ -1252,7 +1252,7 @@ open class PlayerActivity : Activity(), Host {
         add("🌍 جيب ترجمة أونلاين تلقائي (باسم الفيديو/الفولدر)") { subNet("auto") }
         if ((netSess?.remaining() ?: 0) > 0) add("⏭ جرّب نتيجة تانية (" + netSess!!.remaining() + " متبقية)") { subNet("next") }
         add("🌐 افتح المتصفح على موقع ترجمة (بيبحث + sub file ويضيف أول تحميل)") {
-            GAlert(this).setTitle("🌐 اختار الموقع").setItems(SubHunt.siteNames.toTypedArray()) { _, w -> subHunt(w) }.show()
+            if (!NeoPlayer.menu(this, ui, "🌐 اختار الموقع", SubHunt.siteNames.toList()) { w -> subHunt(w) }) GAlert(this).setTitle("🌐 اختار الموقع").setItems(SubHunt.siteNames.toTypedArray()) { _, w -> subHunt(w) }.show()
         }
         add("🎯 ضبط توقيت الترجمة تلقائي (بسمع الفيديو ب${EngineRegistry.nm})") { subAlignRun(false) }
     }
@@ -1687,7 +1687,7 @@ open class PlayerActivity : Activity(), Host {
         if (hasSubs) {
             add("📜 ذكّرني (ملخص اللي فات)") { recapDialog() }
         }
-        GAlert(this).setTitle("🔤 الترجمة").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) acts[w]() }.show()
+        if (!NeoPlayer.menu(this, ui, "🔤 الترجمة", labels, 2, listOf("المصادر" to listOf("مصادر", "أونلاين", "المتصفح", "نتيجة تانية", "ترجمات الفيديو"), "العرض" to listOf("توقيت", "الجمل", "ذكّرني", "اللوج"), "أدوات الصوت" to listOf("باتش الصوت", "تجربة"), "الترجمة" to listOf("الباتشات", "إعدادات", "الخلفية"))) { w -> if (w in acts.indices) acts[w]() }) GAlert(this).setTitle("🔤 الترجمة").setItems(labels.toTypedArray()) { _, w -> if (w in acts.indices) acts[w]() }.show()
     }
     private fun tvMoreDialog(anchor: View) {
         val labels = ArrayList<String>(); val acts = ArrayList<() -> Unit>()
@@ -6023,6 +6023,23 @@ open class PlayerActivity : Activity(), Host {
     /** (v1639) 🎓 قسم التعلّم: القاموس والدفتر والألعاب والإحصائيات في نافذة واحدة — القايمة الرئيسية بتفضل قصيرة */
     fun learnSheet() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (NeoPlayer.on(this)) {
+            val items = listOf<Pair<String, () -> Unit>>(
+                ("📖 معنى كلمة من السطر الحالي") to { wordPickSheet(); Unit },
+                ("📒 دفتر الكلمات (" + WordBook.size(this) + ")") to { wordBookSheet(); Unit },
+                ("📚 كلمات الفيديو (الأكثر تكرارًا)") to { videoWordsSheet(); Unit },
+                ("🗣 وضع الترديد: " + (if (Cfg.str("shadow", "0") == "1") "شغّال" else "مقفول")) to { shadowToggle(); Unit },
+                ("🧠 بطاقات مراجعة الكلمات") to { flashcardsSheet(); Unit },
+                ("🎯 اختبار الكلمة الناقصة") to { clozeSheet(); Unit },
+                ("🔄 اختبار عكسي (معنى ← كلمة)") to { reverseQuizSheet(); Unit },
+                ("🎧 اختبار السماع") to { listeningSheet(); Unit },
+                ("📈 تقدّم تعلّمك") to { learnStatsSheet(); Unit },
+                ("🏆 كارت أسبوعي") to { weeklyCardShare(); Unit },
+                ("🧹 إدارة بيانات التعلّم") to { dataMgmtSheet(); Unit })
+            NeoPlayer.menu(this, ui, "🎓 أدوات التعلّم والكلمات", items.map { it.first }, 2,
+                listOf("الكلمات" to listOf("معنى كلمة", "دفتر", "كلمات الفيديو"), "تمارين" to listOf("الترديد", "بطاقات", "اختبار"), "تقدّمك" to listOf("تقدّم", "أسبوعي", "إدارة"))) { w -> items[w].second() }
+            return
+        }
         col.addView(ui.fsBtn("📖 معنى كلمة من السطر الحالي") { wordDlg?.dismiss(); wordPickSheet() })
         col.addView(ui.fsBtn("📒 دفتر الكلمات (" + WordBook.size(this) + ")") { wordDlg?.dismiss(); wordBookSheet() })
         col.addView(ui.fsBtn("📚 كلمات الفيديو (الأكثر تكرارًا)") { wordDlg?.dismiss(); videoWordsSheet() })
@@ -8594,7 +8611,7 @@ open class PlayerActivity : Activity(), Host {
             if (qOpts.size < 2) return
             qAskShown = true
             val labels = qOpts.mapIndexed { i, o -> (if (i == qCur) "✓ " else "") + o.label }.toTypedArray()
-            GAlert(this).setTitle("🎞 جودة الفيديو")
+            if (!NeoPlayer.menu(this, ui, "🎞 اختار الجودة الافتراضية", labels.toList(), 3) { w -> pickQualityOnce(w) }) GAlert(this).setTitle("🎞 جودة الفيديو")
                 .setMessage("اختار الجودة الافتراضية.")
                 .setItems(labels) { _, w -> pickQualityOnce(w) }
                 .setNegativeButton("بعدين", null)
@@ -9469,7 +9486,7 @@ open class PlayerActivity : Activity(), Host {
             val opts = r?.all?.distinct().orEmpty()
             if (r != null && opts.isNotEmpty()) {
                 val labels = opts.mapIndexed { i, u -> val hh = Sniff.heightOf(u); (if (hh > 0) "${hh}p" else "لينك ${i + 1}") + " · " + Sniff.nameOf(u).take(40) }.toTypedArray()
-                GAlert(this).setTitle("اختار لينك الفيديو (" + opts.size + ")")
+                if (!NeoPlayer.menu(this, ui, "اختار لينك الفيديو (" + opts.size + ")", labels.map { it.toString() }, 1) { w -> applyNewLink(LinkRefresh.Res(opts[w], true, r.cookie, r.ua)); Notice.show(this, "✓ اتحدّث لينك الفيديو", 2500L) }) GAlert(this).setTitle("اختار لينك الفيديو (" + opts.size + ")")
                     .setItems(labels) { _, w -> applyNewLink(LinkRefresh.Res(opts[w], true, r.cookie, r.ua)); Notice.show(this, "✓ اتحدّث لينك الفيديو", 2500L) }
                     .setNegativeButton("إلغاء", null).show()
             } else {
@@ -11335,7 +11352,7 @@ open class PlayerActivity : Activity(), Host {
         for (v in vs) names.add("🗂 " + v.name + " (" + v.subs.size + " جملة)")
         fun subsOf(i: Int): List<Sub>? = if (i == 0) cur else vs.getOrNull(i - 1)?.subs
         fun pick(title: String, cb: (Int) -> Unit) {
-            GAlert(this).setTitle(title).setItems(names.toTypedArray()) { _, w -> cb(w) }.show()
+            if (!NeoPlayer.menu(this, ui, title, names, 1) { w -> cb(w) }) GAlert(this).setTitle(title).setItems(names.toTypedArray()) { _, w -> cb(w) }.show()
         }
         pick("🔀 قارن — النسخة الأولى") { a ->
             pick("🔀 قارن — النسخة التانية") { b ->

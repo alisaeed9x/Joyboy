@@ -822,26 +822,32 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (prev != null) { prev.pos = lv.firstVisiblePosition; stack.add(prev) }
         gen++
         val l = ArrayList<NpItem>()
-        for (n in YtRss.inbox()) l.add(NpItem(n.id, n.title, n.channel, n.channelUrl, "https://i.ytimg.com/vi/" + n.id + "/hqdefault.jpg", -1L, -1L, "", 0, YtNp.watchUrl(n.id)))
+        for (n in YtNotify.inbox()) l.add(NpItem(n.id, n.title, n.channel, n.channelUrl, "https://i.ytimg.com/vi/" + n.id + "/hqdefault.jpg", -1L, -1L, "", 0, YtNp.watchUrl(n.id)))
         bind(St("🔔 الإشعارات", -1, l, null, null, null, null, null, ""))
         if (l.isEmpty()) status("مفيش إشعارات جديدة")
-        YtRss.inboxMarkRead(); bellRefresh()
+        YtNotify.inboxMarkRead(); bellRefresh()
     }
-    private var shortsBusy = false
+    private var shortsCache: List<NpItem> = emptyList()
+    private var shortsCacheAt = 0L
 
-    /** نيو موبايل: الشورتس بملء الشاشة */
+    private fun showShorts(items: List<NpItem>, startId: String = ""): YtShortsNeo {
+        val v = YtShortsNeo(act, items, { openChannel(it.channelUrl, it.channel, "") }, { onDownload(it, false) }, { shortsView = null }, startId)
+        ytDock.dismiss()
+        shortsView = v; v.open()
+        return v
+    }
+
+    /** الموبايل: الشورتس بملء الشاشة — الشاشة تفتح فورًا والتحميل جواها */
     private fun openShortsFull() {
-        if (shortsBusy || shortsView != null) return
-        shortsBusy = true
-        Notice.show(act, "بيحمّل الشورتس…", 2000L)
+        if (shortsView != null) return
+        if (shortsCache.isNotEmpty() && System.currentTimeMillis() - shortsCacheAt < 600000L) { showShorts(shortsCache.shuffled()); return }
+        val v = showShorts(emptyList())
         Thread {
             val r = try { YtNp.shortsFeed(YtStore.read(YtStore.SUBS)).first.items } catch (e: Throwable) { LogStore.err("YtProUi:shorts", e); emptyList<NpItem>() }
             act.runOnUiThread {
-                shortsBusy = false
-                if (act.isFinishing || act.isDestroyed || root.visibility != View.VISIBLE) return@runOnUiThread
-                val v = YtShortsNeo(act, r, { openChannel(it.channelUrl, it.channel, "") }, { onDownload(it, false) }, { shortsView = null })
-                if (v.isEmpty) { Notice.show(act, "ما لقيتش شورتس دلوقتي", 2500L); return@runOnUiThread }
-                shortsView = v; v.open()
+                if (r.isNotEmpty()) { shortsCache = r; shortsCacheAt = System.currentTimeMillis() }
+                if (act.isFinishing || act.isDestroyed || shortsView !== v) return@runOnUiThread
+                v.fill(r)
             }
         }.apply { isDaemon = true }.start()
     }
@@ -850,7 +856,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     fun openShorts() {
         if (watch.isOpen) watch.close(false)
         if (chan.isOpen) chan.close(false)
-        if (Design.isNeo() && !TvFocus.onCtx(act)) { openShortsFull(); return }
+        if (!TvFocus.onCtx(act)) { openShortsFull(); return }
         hideKb(); sugBox.visibility = View.GONE; stack.clear(); paintTabs(0); hidePill()
         searchTyping = false; searchBar.visibility = View.GONE; appBar.visibility = View.VISIBLE
         chipSel = -1
@@ -866,7 +872,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val kind = term.removePrefix("mt:")
             val label = HOME_CHIPS[i].first
             if (kind == "shorts") {   // (v2295)
-                if (Design.isNeo() && !TvFocus.onCtx(act)) { chipSel = 0; paintHomeChips(); openShortsFull(); return }
+                if (!TvFocus.onCtx(act)) { chipSel = 0; paintHomeChips(); openShortsFull(); return }
                 load("🩳 شورتس", 0, null, null, null, "", false, false) { val x = YtNp.shortsFeed(YtStore.read(YtStore.SUBS)); Pair(x.first, x.second) }
                 return
             }
@@ -1582,6 +1588,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (YtStore.histOn()) YtStore.addFront(YtStore.HIST, it, 200)
         logWatch(it, false)
         YtStore.markApp(it.id)
+        if (!tr && !TvFocus.onCtx(act) && isShortLike(it)) {   // الشورت يفتح في متصفح الشورتس
+            val q = shortsQueue()
+            showShorts(if (q.any { x -> x.id == it.id }) q else listOf(it) + q, it.id); return
+        }
         // (v469) C6: استكمال تلقائي من آخر موضع (إلا في وضع الترجمة)
         if (!tr) {
             val rs = try { YtProg.resumeMs(it.id, recs()["yt:" + it.id] as? Recent) } catch (_: Throwable) { 0L }

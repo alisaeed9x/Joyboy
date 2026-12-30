@@ -326,17 +326,20 @@ object YtNp {
                 } catch (e: Throwable) { LogStore.err("YtNp:shortsChan", e) }
             }.apply { isDaemon = true; start() }
         }
-        val end = System.currentTimeMillis() + 12000L
+        val term = "#shorts"
+        val search = java.util.concurrent.FutureTask { searchFirst(term, "videos") }
+        Thread(search).apply { isDaemon = true; start() }   // البحث شغّال مع القنوات مش بعدها
+        val end = System.currentTimeMillis() + 3500L   // القناة البطيئة ما تأخرش الباقي
         for (t in threads) t.join((end - System.currentTimeMillis()).coerceAtLeast(1L))
         val out = ArrayList<NpItem>(); val seen = HashSet<String>()
         for (row in 0 until 10) for (l in lists) l?.getOrNull(row)?.let { if (seen.add(it.id)) out.add(it) }
         fun only(r: YtRes): List<NpItem> = r.items.filter { it.kind == 0 && (it.dur in 1L..180L || YtRss.isShort(it.id)) && seen.add(it.id) }
-        val term = "#shorts"
-        val found = searchFirst(term, "videos")
-        out.addAll(only(found))
+        val wait = if (out.isEmpty()) 12000L else (end - System.currentTimeMillis()).coerceAtLeast(1L)
+        val found = try { search.get(wait, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: Exception) { LogStore.err("YtNp:shortsSearch", e); null }
+        if (found != null) out.addAll(only(found))
         out.forEach { YtRss.markShort(it.id) }
         val more: (Page) -> YtRes = { p -> val m = searchMore(term, "videos", p); val l = only(m); l.forEach { YtRss.markShort(it.id) }; YtRes(l, m.next) }
-        return Pair(YtRes(out, found.next), more)
+        return Pair(YtRes(out, found?.next), more)
     }
 
     /** لو لينك القناة ناقص/بايظ: بندوّر على القناة بالاسم ونرجّع أول نتيجة */

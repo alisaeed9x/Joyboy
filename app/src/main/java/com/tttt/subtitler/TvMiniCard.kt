@@ -68,7 +68,7 @@ class TvMiniCard(private val act: Activity) {
     private fun circle(sym: String, desc: String, f: () -> Unit) = icon(sym, desc, 17f, f).apply { background = ui.box(th.card, th.primary, 20, 2); elevation = dp(16).toFloat() }
     private val minBtn = circle("❯", "تصغير لدايرة") { minimize() }
     private val closeBtn = circle("✕", "إغلاق") { closeAnim() }
-    private val dlBtn = icon("⬇", "تحميل", 17f) { YtDock.current()?.download() }
+    private val dlBtn = icon("⬇", "تحميل", 17f) { YtDock.current()?.download(act) }
     private val tex = android.view.TextureView(act)
     private val disc = TextView(act).apply {
         text = "♪"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(th.text)
