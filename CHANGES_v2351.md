@@ -14,3 +14,17 @@
 <details><summary>التفاصيل التقنية</summary>
 CastServer.publishMore، /music a=list، TvAudio.adopt، MusicEngine.adopt، TvPrefetch.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2351.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CastServer.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MediaOps.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2350-run768` (للرجوع: Actions ← Rollback)

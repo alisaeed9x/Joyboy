@@ -1,8 +1,11 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
-## v2355
-- `CastServer.kt` — عدّل: locks
-- `MusicService.kt` — عدّل: around, prefetch
+## v2351
+- `CastServer.kt` — أضاف: publishMore
+- `Main.kt` — عدّل: openMusicLink
+- `MediaOps.kt` — عدّل: playCur
+- `MusicService.kt` — أضاف: adopt, around, dir, fetch, file, local, prefetch | عدّل: openPlayer, play
+- `TvLink.kt` — عدّل: musicCmd
 
 ## v2350
 - `TvModeFab.kt` — عدّل: always
