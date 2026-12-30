@@ -9636,10 +9636,12 @@ open class PlayerActivity : Activity(), Host {
     }
     private fun wrapOn(): Boolean = Cfg.str("autoplay_wrap", if (DeviceUi.isTv(this)) "1" else "0") == "1"
 
+    private var queueLeaving = false
     fun stepOrSeek(d: Int) {
         if (remote && TvQueue.active) { TvQueue.step(this, d); showChrome(); return }   // (v658) قايمة «تشغيل على التلفزيون»: ⏮ ⏭ بينقلوا بين فيديوهاتها
         // (v2211) فيه قايمة مختارة/ليستة؟ ⏭ يمشي عليها زي نهاية الفيديو، مش على ترتيب الفولدر
-        if (d > 0 && !remote && intent.getStringExtra("ytid") == null && PlayQueue.hasNext(this) && PlayQueue.playNext(this)) { h.postDelayed({ if (!isFinishing) finish() }, 700L); return }
+        if (queueLeaving) return   // لسه بينقل لعنصر الطابور: دوسة تانية ماتسحبش عنصر كمان
+        if (d > 0 && !remote && intent.getStringExtra("ytid") == null && PlayQueue.hasNext(this) && PlayQueue.playNext(this)) { queueLeaving = true; h.postDelayed({ queueLeaving = false; if (!isFinishing) finish() }, 700L); return }
         // (v1877 — طلب علي) يوتيوب: ⏭/⏮ بيتبعوا ترتيب ليستة «فيديوهات قد تعجبك» اللي تحت الفيديو (مش أي طابور تاني).
         // الفيديو المحلي ووضع الصوت (ytAudioOnly) مالهمش علاقة — بيكمّلوا على مسارهم القديم تحت.
         if (d != 0 && !ytAudioOnly && (intent.getStringExtra("ytid")?.length == 11)) {
@@ -9671,6 +9673,7 @@ open class PlayerActivity : Activity(), Host {
     /** بدّل الفيديو في نفس الشاشة من غير ما تفتح Activity جديدة */
     fun swapVideo(newUri: Uri) {
         try { EndOverlay.hide(); ResumeAsk.dismiss() } catch (_: Throwable) {}   // (v1056)
+        tvScrubDone(false)   // تقديم لسه ما اتطبّقش مايروحش على الفيديو الجديد
         dubNewVideo()
         stopVoice()   // (v334) الصوت النضيف بتاع الفيديو القديم
         saveRecent()
