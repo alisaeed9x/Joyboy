@@ -30,6 +30,9 @@ class VideoStallWatch(
     private var bufSince = 0L
     private var bufNoted = false
     private var bufKicks = 0   // (v1527) محاولات الـseek التلقائي في نوبة التوقف الحالية
+    private var netBuffered = -1L   // (v2344)
+    private var netSince = 0L
+    private var netKicks = 0
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
@@ -63,6 +66,19 @@ class VideoStallWatch(
                     try { Notice.show(act, "📱 الموبايل فصل أو الشبكة وقعت — لسه بحاول أكمّل", 5000L) } catch (_: Throwable) {}
                 }
             } else { bufSince = 0L; bufNoted = false; if (p.playbackState == Player.STATE_READY) bufKicks = 0 }
+        }
+        // (v2344) فيديو نت واقف في التحميل ومفيش ولا جزء جديد 15ث ← نفتح التحميل من جديد من نفس المكان (stop بيحتفظ بالموضع)
+        if (!cast) {
+            if (p.playbackState == Player.STATE_BUFFERING && p.playWhenReady && !p.isCurrentMediaItemLive) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                val b = p.bufferedPosition
+                if (netSince == 0L || b != netBuffered) { netBuffered = b; netSince = now }
+                else if (netKicks < 3 && now - netSince > 15_000L) {
+                    netKicks++; netSince = now
+                    LogStore.add("🌐 التحميل واقف — بفتحه من جديد من نفس المكان ($netKicks/3)")
+                    p.stop(); p.prepare()
+                }
+            } else { netSince = 0L; if (p.playbackState == Player.STATE_READY) netKicks = 0 }
         }
         if (!p.isPlaying || p.videoFormat == null) { stuck = 0; lastRendered = -1L; return }
         val dc = p.videoDecoderCounters ?: return
