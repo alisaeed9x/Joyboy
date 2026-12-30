@@ -41,3 +41,6 @@
 [1066s] LEFT | Yes, leave it as the default > «YouTube» [1322, 772, 1542, 1030] -> com.google.android.youtube.tv
 [1096s] LEFT | Yes, leave it as the default > «YouTube Music» [1570, 772, 1790, 1030] -> com.google.android.youtube.tv
 [1142s] SCREEN | s03 Later :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
+[1164s] SCREEN | s04 Yes, leave it as the default > Search :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
+[1216s] LEFT | Yes, leave it as the default > Search > «بحث صوتي» [589, 48, 665, 124] -> android
+[1251s] SCREEN | s05 Yes, leave it as the default > القايمة :: 🖼 غيّر الخلفية دلوقتي (عشوائي) · 🖼 خلفية اللانشر (المصدر / المدة) · 🎨 إعدادات المظهر · 🎛 تخصيص الصفوف · ↕ ترتيب الصفوف · ➕ أضف تطبيق · Close
