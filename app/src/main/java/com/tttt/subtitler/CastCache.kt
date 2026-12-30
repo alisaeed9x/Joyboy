@@ -109,12 +109,16 @@ object NetCache {
     }
 
     /** تحميل أعمق + باك-بفر 60ث: الرجوع في الأجزاء المتحملة (الخط الأزرق) بييجي من القرص فورًا من غير نت */
-    fun loadControl(): DefaultLoadControl = DefaultLoadControl.Builder()
-        .setBufferDurationsMs(45_000, 180_000, 1_500, 3_000)   // (v2098) تحميل أعمق قدّام + بدء/استئناف أسرع بعد التقديم
-        .setBackBuffer(60_000, false)
-        .setTargetBufferBytes(96 * 1024 * 1024)
-        .setPrioritizeTimeOverSizeThresholds(false)
-        .build()
+    fun loadControl(): DefaultLoadControl {
+        // (v2344) التلفزيون: الحد الأدنى = الأقصى، فيكمّل تحميل أول بأول بدل ما يسكت لحد ما الباقي يبقى 45ث
+        val tv = DeviceUi.realTvCached
+        return DefaultLoadControl.Builder()
+            .setBufferDurationsMs(if (tv) 180_000 else 45_000, 180_000, 1_500, 3_000)   // (v2098) تحميل أعمق قدّام + بدء/استئناف أسرع بعد التقديم
+            .setBackBuffer(if (tv) 30_000 else 60_000, false)
+            .setTargetBufferBytes(96 * 1024 * 1024)
+            .setPrioritizeTimeOverSizeThresholds(false)
+            .build()
+    }
 }
 
 /**
@@ -134,16 +138,21 @@ class YtChunkDataSource(private val up: DataSource) : DataSource {
     private var end = -1L        // نهاية الطلب الأصلي (مطلقة)، -1 = مجهولة
     private var chunkEnd = 0L    // نهاية الجزء المفتوح دلوقتي
     private var upOpen = false
+    private var retries = 0      // (v2344) مرات إعادة فتح الطلب ورا بعض لو الاتصال وقع
 
     override fun addTransferListener(transferListener: TransferListener) { up.addTransferListener(transferListener) }
 
     override fun open(dataSpec: DataSpec): Long {
         val u = dataSpec.uri
+        spec = dataSpec; pos = dataSpec.position; end = -1L; retries = 0
         chunked = (u.host ?: "").contains("googlevideo.com") && (u.path ?: "").contains("videoplayback") &&
             dataSpec.httpMethod == DataSpec.HTTP_METHOD_GET && (dataSpec.length == C.LENGTH_UNSET.toLong() || dataSpec.length > FIRST)
-        if (!chunked) { upOpen = true; return up.open(dataSpec) }
-        spec = dataSpec
-        pos = dataSpec.position
+        if (!chunked) {
+            upOpen = true
+            val n = up.open(dataSpec)
+            if (n != C.LENGTH_UNSET.toLong() && dataSpec.httpMethod == DataSpec.HTTP_METHOD_GET) end = dataSpec.position + n
+            return n
+        }
         end = if (dataSpec.length == C.LENGTH_UNSET.toLong()) -1L else dataSpec.position + dataSpec.length
         first = true
         openChunk()
@@ -170,14 +179,34 @@ class YtChunkDataSource(private val up: DataSource) : DataSource {
         chunkEnd = pos + len
     }
 
+    /** (v2344) السيرفر بيقفل الاتصال اللي فضل ساكت (البافر كان مليان) فالتحميل كان بيقف: بنفتح طلب جديد من نفس البايت */
+    private fun reopen() {
+        try { up.close() } catch (_: Throwable) {}
+        upOpen = false
+        if (chunked) openChunk()
+        else {
+            val s = spec!!
+            up.open(s.buildUpon().setPosition(pos).setLength(end - pos).build())
+            upOpen = true
+        }
+    }
+
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-        if (!chunked) return up.read(buffer, offset, length)
         if (length == 0) return 0
         while (true) {
-            val n = up.read(buffer, offset, length)
-            if (n != C.RESULT_END_OF_INPUT) { pos += n; return n }
-            if (pos < chunkEnd) return C.RESULT_END_OF_INPUT   // الملف خلص قبل نهاية الجزء المطلوب
-            if (end >= 0 && pos >= end) return C.RESULT_END_OF_INPUT
+            // الاستكمال بس لما الحجم الكلي معروف (من غيره مانعرفش نفرّق بين نهاية الملف وقطع الاتصال)
+            val canResume = end >= 0 && pos < end && retries < MAX_RETRIES
+            val n = try { up.read(buffer, offset, length) }
+            catch (e: java.io.IOException) {
+                if (!canResume || Thread.currentThread().isInterrupted) throw e
+                retries++; reopen(); continue
+            }
+            if (n != C.RESULT_END_OF_INPUT) { pos += n; retries = 0; return n }
+            if (end >= 0 && pos >= end) return n
+            if (!chunked || pos < chunkEnd) {   // خلص قبل نهاية الجزء المطلوب
+                if (!canResume) return n
+                retries++; reopen(); continue
+            }
             try { up.close() } catch (_: Throwable) {}
             upOpen = false
             first = false
@@ -193,5 +222,6 @@ class YtChunkDataSource(private val up: DataSource) : DataSource {
     companion object {
         private const val FIRST = 2L * 1024 * 1024
         private const val CHUNK = 8L * 1024 * 1024
+        private const val MAX_RETRIES = 3
     }
 }
