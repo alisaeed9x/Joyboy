@@ -1,1 +1,16 @@
 [16s] LEFT | dpad #0 key=20
+[28s] LEFT | dpad #1 key=20
+[37s] FOCUS | Don't ask me again[784, 633, 1135, 731]
+[57s] FOCUS | Later[1136, 634, 1477, 730]
+[80s] FOCUS | Yes, leave it as the default[446, 615, 780, 749]
+[123s] FOCUS | Now the original TV screen is the main one. Do you[440, 416, 1480, 587]
+[193s] FOCUS | يوتيوب[76, 433, 308, 705]
+[198s] FOCUS | يوتيوب[76, 749, 308, 1021]
+[206s] FOCUS | Movies، 3 فيديو[80, 444, 608, 824]
+[211s] FOCUS | 🔄 Update[394, 432, 610, 499]
+[216s] FOCUS | 📱 Connect your mobile phone (TV mode) to show your[94, 506, 446, 724]
+[221s] FOCUS | 📶 Wi-Fi[102, 504, 328, 660]
+[226s] FOCUS | 📌 Install background[96, 680, 334, 844]
+[247s] FOCUS | 🎛 Customize Home[350, 680, 588, 844]
+[252s] FOCUS | Program settings[604, 680, 842, 844]
+[257s] FOCUS | 🕌 Prayer times[858, 680, 1096, 844]
