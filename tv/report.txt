@@ -1,1 +1,6 @@
 [16s] LEFT | dpad #0 key=20 -> com.android.tv.settings
+[29s] LEFT | dpad #1 key=20 -> com.android.tv.settings
+[38s] FOCUS | Don't ask me again[784, 633, 1135, 731]
+[59s] FOCUS | Later[1136, 634, 1477, 730]
+[83s] FOCUS | Yes, leave it as the default[446, 615, 780, 749]
+[128s] FOCUS | Now the original TV screen is the main one. Do you[440, 416, 1480, 587]
