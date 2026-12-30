@@ -696,9 +696,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     /** (v1954) تجهيز مسبق: الرئيسية تتحمّل وهي مخفية، فأول دخول لتاب يوتيوب يلاقيها جاهزة */
     fun preload() { try { if (cur == null) openTab(landTab()) } catch (t: Throwable) { LogStore.err("YtProUi:preload", t) } }
-    fun onHide() { ytRail?.visibility = View.GONE; leftYt = true; YtNotify.clearNew(); try { markHomeViewed() } catch (_: Throwable) {}; hideKb(); sugBox.visibility = View.GONE; watch.pause(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); if (DeviceUi.isTv(act) && navSel == 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {} } }   // (v575) خرجت من الاشتراكات = العدّ من دلوقتي
+    fun onHide() { shortsView?.close(); ytRail?.visibility = View.GONE; leftYt = true; YtNotify.clearNew(); try { markHomeViewed() } catch (_: Throwable) {}; hideKb(); sugBox.visibility = View.GONE; watch.pause(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); if (DeviceUi.isTv(act) && navSel == 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {} } }   // (v575) خرجت من الاشتراكات = العدّ من دلوقتي
     /** (v348) Main.onStop: الشورتس تقف لما التطبيق يروح الخلفية أو يظهر المشغّل فوقه (بترجع في refresh() مع onResume) */
-    fun onPause() { watch.pause(); ytDock.pause() }
+    fun onPause() { shortsView?.pause(); watch.pause(); ytDock.pause() }
     /** (v1162) صفحة المشاهدة اتصغّرت: المشغّل الشغّال بيتسلّم للدوك السفلي (instant لأن الحركة اتعملت في الصفحة) */
     fun dockKept(item: NpItem, kept: YtKept) { ytDock.show(item, kept, true) }
     /** (v606) خروج من التطبيق (Home/Recents) والفيديو شغّال في صفحة المشاهدة أو الشريط السفلي: يتسلّم للمشغّل الكامل ويدخل PiP. true = اتسلّم */
@@ -708,7 +708,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             (::watch.isInitialized && watch.pipHandoff()) || (::ytDock.isInitialized && ytDock.pipHandoff())
         } catch (e: Throwable) { LogStore.err("YtProUi:leaveForPip", e); false }
     }
-    fun destroy() { h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); h.removeCallbacks(lineWatch); YtNp.onHome = null; YtMtFeed.onHome = null; YtRss.onFeed = null; try { ytDock.dismiss() } catch (_: Throwable) {}; watch.release() }
+    fun destroy() { shortsView?.close(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); h.removeCallbacks(lineWatch); YtNp.onHome = null; YtMtFeed.onHome = null; YtRss.onFeed = null; try { ytDock.dismiss() } catch (_: Throwable) {}; watch.release() }
     /** (v479 م5) بحث صوتي على التلفزيون: النتيجة بترجع من Main.onActivityResult (كود 78) */
     private fun startVoice() {
         try {
@@ -722,6 +722,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     fun voiceResult(q: String) { if (q.isNotBlank()) doSearch(q.trim()) }
 
     fun back(): Boolean {
+        shortsView?.let { it.close(); return true }
         if (watch.isOpen) { if (watch.tvBack()) return true; watch.close(true); return true }   // (v402) (v479 م5) تلفزيون: أول Back يرجّع التركيز للفيديو
         if (chan.isOpen) { if (chan.tvBack()) return true; chan.close(true); return true }     // (v403) (v479 م5)
         if (sugBox.visibility == View.VISIBLE) { sugBox.visibility = View.GONE; return true }
@@ -771,15 +772,36 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             tv.setTextColor(if (on) YtSkin.chipOnText else YtSkin.text)
             tv.background = GradientDrawable().apply { setColor(if (on) YtSkin.chipOnBg else YtSkin.chip); cornerRadius = ui.dp(8).toFloat() }
             if (Design.isNeo() && !TvFocus.onCtx(act)) {   // (v2329) نيو
-                tv.setTextColor(if (on) th.primary else th.text)
-                tv.background = JbUi.surface(th, ui.dp(17).toFloat(), act.resources.displayMetrics.density, on)
+                tv.setTextColor(if (on) Color.WHITE else 0xFFF4F4F4.toInt())
+                tv.background = GradientDrawable().apply { setColor(if (on) 0xFFFF0033.toInt() else 0xFF161616.toInt()); cornerRadius = ui.dp(22).toFloat() }
             }
         }
     }
+    private var shortsView: YtShortsNeo? = null
+    private var shortsBusy = false
+
+    /** نيو موبايل: الشورتس بملء الشاشة */
+    private fun openShortsFull() {
+        if (shortsBusy || shortsView != null) return
+        shortsBusy = true
+        Notice.show(act, "بيحمّل الشورتس…", 2000L)
+        Thread {
+            val r = try { YtNp.shortsFeed(YtStore.read(YtStore.SUBS)).first.items } catch (e: Throwable) { LogStore.err("YtProUi:shorts", e); emptyList<NpItem>() }
+            act.runOnUiThread {
+                shortsBusy = false
+                if (act.isFinishing || act.isDestroyed || root.visibility != View.VISIBLE) return@runOnUiThread
+                val v = YtShortsNeo(act, r, { openChannel(it.channelUrl, it.channel, "") }, { onDownload(it, false) }, { shortsView = null })
+                if (v.isEmpty) { Notice.show(act, "ما لقيتش شورتس دلوقتي", 2500L); return@runOnUiThread }
+                shortsView = v; v.open()
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
     /** (v2295) باب الشورتس من الشريط التاني */
     fun openShorts() {
         if (watch.isOpen) watch.close(false)
         if (chan.isOpen) chan.close(false)
+        if (Design.isNeo() && !TvFocus.onCtx(act)) { openShortsFull(); return }
         hideKb(); sugBox.visibility = View.GONE; stack.clear(); paintTabs(0); hidePill()
         searchTyping = false; searchBar.visibility = View.GONE; appBar.visibility = View.VISIBLE
         chipSel = -1
@@ -795,6 +817,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val kind = term.removePrefix("mt:")
             val label = HOME_CHIPS[i].first
             if (kind == "shorts") {   // (v2295)
+                if (Design.isNeo() && !TvFocus.onCtx(act)) { chipSel = 0; paintHomeChips(); openShortsFull(); return }
                 load("🩳 شورتس", 0, null, null, null, "", false, false) { val x = YtNp.shortsFeed(YtStore.read(YtStore.SUBS)); Pair(x.first, x.second) }
                 return
             }
@@ -2529,7 +2552,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         root.addView(box, LinearLayout.LayoutParams(-1, sw * 9 / 16))
         root.addView(info, LinearLayout.LayoutParams(-1, -2))
-        JbUi.frame(ui, root)
+        if (!Design.isNeo() || TvFocus.onCtx(act)) JbUi.frame(ui, root)   // نيو: صورة بعرض الشاشة من غير إطار (رسم v3)
         return Card(root, thumb, dur, prog, av, avImg, title, meta, more, dub, tb.dl, tb.aud, newB)
     }
 
