@@ -1,2 +1,29 @@
 [162s] OK | monkey seed=7
 [270s] OK | monkey seed=1234
+[272s] CRASH | monkey 1234
+    --------- beginning of crash
+    FATAL EXCEPTION: main
+    Process: com.tttt.joyboy, PID: 8515
+    android.app.RemoteServiceException$ForegroundServiceDidNotStartInTimeException: Context.startForegroundService() did not then call Service.startForeground(): ServiceRecord{25d81d5 u0 com.tttt.joyboy/com.tttt.subtitler.TaskService}
+    	at android.app.ActivityThread.generateForegroundServiceDidNotStartInTimeException(ActivityThread.java:2104)
+    	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2075)
+    	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
+    	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2369)
+    	at android.os.Handler.dispatchMessage(Handler.java:106)
+    	at android.os.Looper.loopOnce(Looper.java:205)
+    	at android.os.Looper.loop(Looper.java:294)
+    	at android.app.ActivityThread.main(ActivityThread.java:8177)
+    	at java.lang.reflect.Method.invoke(Native Method)
+    	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+    	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+    Caused by: android.app.StackTrace: Last startServiceCommon() call for this service was made here
+    	at android.app.ContextImpl.startServiceCommon(ContextImpl.java:1952)
+    	at android.app.ContextImpl.startForegroundService(ContextImpl.java:1906)
+    	at android.content.ContextWrapper.startForegroundService(ContextWrapper.java:830)
+    	at vq5.Z(r8-map-id-2b32dd07a9021ba7048f771c8ab7ea01d1e8318443e06e8bb9d4803642d886f6:49)
+    	at qr5.h(r8-map-id-2b32dd07a9021ba7048f771c8ab7ea01d1e8318443e06e8bb9d4803642d886f6:10)
+    	at f22.invoke(r8-map-id-2b32dd07a9021ba7048f771c8ab7ea01d1e8318443e06e8bb9d4803642d886f6:44)
+    	at qr5.o(r8-map-id-2b32dd07a9021ba7048f771c8ab7ea01d1e8318443e06e8bb9d4803642d886f6:39)
+    	at pr5.run(r8-map-id-2b32dd07a9021ba7048f771c8ab7ea01d1e8318443e06e8bb9d4803642d886f6:68)
+    	at java.lang.Thread.run(Thread.java:1012)
+[432s] OK | monkey seed=9001
