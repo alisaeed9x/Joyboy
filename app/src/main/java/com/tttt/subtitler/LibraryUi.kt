@@ -1006,7 +1006,8 @@ class LibraryUi(
             if (pool.isEmpty()) toastMsg("🎲 مفيش فيديوهات تتشغّل")
             else { val sh = pool.shuffled(); toastMsg("🎲 عشوائي (${sh.size})"); onPlayFolder(FolderItem("__shuffle__", "🎲 عشوائي (${sh.size})", "", sh)) }
         }
-        popup(anchor, items)
+        // (v2336) نيو: المرشحات في زرار «تصفية» فمش مكررة هنا
+        popup(anchor, if (Design.isNeo() && !TvFocus.onCtx(act)) items.filterNot { p -> listOf("المفضلة", "غير مُشاهَد", "قيد المشاهدة", "المقيّمة", "المرشّح", "آخر المشغّل").any { p.first.contains(it) } } else items)
     }
 
     fun render() {
@@ -1770,7 +1771,7 @@ class LibraryUi(
         // (v1869) الأغنية النشطة = نفس حالة المحرك المركزي (مش حالة محلية في الصف)
         val curTrack = MusicEngine.current
         val nowPlaying = audio && curTrack != null && (curTrack.uri == vi.uri || curTrack.id == vi.id)
-        h.card.background = when { on -> JbUi.card(ui, th, 16, true, ui.box(th.card, th.primary, 12, 2)); nowPlaying -> JbUi.card(ui, th, 16, true, ui.box(th.surface, th.primary, 12, 2)); else -> JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12)) }
+        h.card.background = when { on -> JbUi.card(ui, th, 16, true, ui.box(th.card, th.primary, 12, 2)); nowPlaying -> JbUi.card(ui, th, 16, true, ui.box(th.surface, th.primary, 12, 2)); else -> if (Design.isNeo() && !TvFocus.onCtx(act)) null else JbUi.card(ui, th, 16, false, ui.box(th.card, th.border, 12)) }
         if (audio) {
             h.play.visibility = View.VISIBLE
             (h.play as? GlyphBtn)?.set(if (nowPlaying && MusicEngine.isPlaying) "pause" else "play", if (nowPlaying) th.primary else th.text)
