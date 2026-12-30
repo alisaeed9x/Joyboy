@@ -2141,6 +2141,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        window.decorView.postDelayed({ if (!isFinishing && !isDestroyed && hasWindowFocus()) try { PermAsk.linkBubble(this) } catch (e: Throwable) { LogStore.err("Main:linkPerm", e) } }, 1500L)
         try {   // (v1162) صفحة يوتيوب اتصغّرت لدوك: خد المشغّل الشغّال وحطّه في الدوك السفلي (لو مش في تبويب يوتيوب: اقفله)
             YtDockHold.take()?.let { dk ->
                 val pip = ensureYtPip()   // (v1350) الـPiP بتكمّل على أي تبويب مش بس يوتيوب (بطلب علي)
