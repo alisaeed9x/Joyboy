@@ -15,3 +15,24 @@
 <details><summary>التفاصيل التقنية</summary>
 HotspotLink.kt · TvNotif.kt · TvModeFab.offerHotspot/startHotspot · TvLink /wifisave · PlayTarget.pushAllNow · TvHome · BootReceiver · JoyApp · Main · BottomNav
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2346.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BootReceiver.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/BottomNav.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/HotspotLink.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Main.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayTarget.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvHome.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvModeFab.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/TvNotif.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2345-run764` (للرجوع: Actions ← Rollback)

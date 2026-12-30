@@ -17,3 +17,22 @@
 <details><summary>التفاصيل التقنية</summary>
 Player.kt (curYtId/ytpend) · TvDirect.kt · TvPlayerBar.kt · PlayerRail.kt · RemoteClient.sendKeys · TvLink.keys · YtStore.merge · RailCache.clearSubs · TvHome.wifiBtn
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2345.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/PlayerRail.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RailCache.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/RemoteClient.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvDirect.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvHome.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvLink.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvPlayerBar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtNp.kt
+✏️ عدّل:   docs/OPEN.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2344-run763` (للرجوع: Actions ← Rollback)
