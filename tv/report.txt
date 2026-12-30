@@ -1,53 +1,43 @@
-[16s] LEFT | dpad #0 key=20
-[28s] LEFT | dpad #1 key=20
-[37s] FOCUS | Don't ask me again[784, 633, 1135, 731]
-[57s] FOCUS | Later[1136, 634, 1477, 730]
-[80s] FOCUS | Yes, leave it as the default[446, 615, 780, 749]
-[123s] FOCUS | Now the original TV screen is the main one. Do you[440, 416, 1480, 587]
-[193s] FOCUS | يوتيوب[76, 433, 308, 705]
-[198s] FOCUS | يوتيوب[76, 749, 308, 1021]
-[206s] FOCUS | Movies، 3 فيديو[80, 444, 608, 824]
-[211s] FOCUS | 🔄 Update[394, 432, 610, 499]
-[216s] FOCUS | 📱 Connect your mobile phone (TV mode) to show your[94, 506, 446, 724]
-[221s] FOCUS | 📶 Wi-Fi[102, 504, 328, 660]
-[226s] FOCUS | 📌 Install background[96, 680, 334, 844]
-[247s] FOCUS | 🎛 Customize Home[350, 680, 588, 844]
-[252s] FOCUS | Program settings[604, 680, 842, 844]
-[257s] FOCUS | 🕌 Prayer times[858, 680, 1096, 844]
-[264s] FOCUS | 🛍 Google Play[1112, 680, 1350, 844]
-[269s] FOCUS | More[1366, 680, 1604, 844]
-[273s] FOCUS | إضافة وصول سريع (تطبيق / فيديو / فولدر)[1596, 50, 1668, 122]
-[277s] FOCUS | الواي فاي[1496, 46, 1576, 126]
-[281s] FOCUS | الإعدادات[867, 44, 951, 128]
-[285s] FOCUS | القايمة[775, 44, 859, 128]
-[289s] FOCUS | بحث صوتي[430, 48, 506, 124]
-[293s] FOCUS | Search[144, 47, 547, 124]
-[341s] FOCUS | 📶 Wi-Fi[96, 500, 334, 664]
-[346s] FOCUS | 📱 Connect your mobile phone (TV mode) to show your[102, 444, 438, 652]
-[351s] FOCUS | 🔄 Update[386, 362, 618, 432]
-[359s] FOCUS | المتصفح[330, 440, 550, 698]
-[363s] FOCUS | المتصفح[330, 756, 550, 1014]
-[410s] FOCUS | 🖼 غيّر الخلفية دلوقتي (عشوائي) 🖼 خلفية اللانشر (ال[440, 205, 1480, 853]
-[413s] FOCUS | 🖼 غيّر الخلفية دلوقتي (عشوائي)[440, 211, 1480, 309]
-[417s] FOCUS | 🖼 خلفية اللانشر (المصدر / المدة)[440, 321, 1480, 419]
-[423s] FOCUS | ✔ 🔄 تلقائي — Bing + صور منوّعة 📰 Bing بس 🌐 صور منو[440, 205, 1480, 853]
-[683s] SCREEN | s01 الرئيسية :: Yes, leave it as the default · Don't ask me again · Later
-[704s] LEFT | الرئيسية > «Don't ask me again» [792, 635, 1127, 729] -> com.google.android.tvlauncher
-[738s] SCREEN | s02 Yes, leave it as the default :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
-[778s] LEFT | Yes, leave it as the default > «بحث صوتي» [430, 48, 506, 124] -> android
-[847s] LEFT | Yes, leave it as the default > «الواي فاي» [1496, 46, 1576, 126] -> com.android.tv.settings
-[1002s] LEFT | Yes, leave it as the default > «Live TV» [826, 772, 1046, 1030] -> com.android.tv
-[1034s] LEFT | Yes, leave it as the default > «Play Games» [1074, 772, 1294, 1030] -> com.google.android.gms
-[1063s] LEFT | Yes, leave it as the default > «YouTube» [1322, 772, 1542, 1030] -> com.google.android.youtube.tv
-[1093s] LEFT | Yes, leave it as the default > «YouTube Music» [1570, 772, 1790, 1030] -> com.google.android.youtube.tv
-[1139s] SCREEN | s03 Later :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
-[1158s] SCREEN | s04 Yes, leave it as the default > Search :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
-[1209s] LEFT | Yes, leave it as the default > Search > «بحث صوتي» [589, 48, 665, 124] -> android
-[1244s] SCREEN | s05 Yes, leave it as the default > القايمة :: 🖼 غيّر الخلفية دلوقتي (عشوائي) · 🖼 خلفية اللانشر (المصدر / المدة) · 🎨 إعدادات المظهر · 🎛 تخصيص الصفوف · ↕ ترتيب الصفوف · ➕ أضف تطبيق · Close
-[1417s] SCREEN | s06 Yes, leave it as the default > الإعدادات :: 🌐 Auto English · العربية ar · English en
-[1448s] DEAD | Yes, leave it as the default > الإعدادات > «العربية ar» [568, 325, 1352, 433]
-[1472s] DEAD | Yes, leave it as the default > الإعدادات > «English en» [568, 445, 1352, 553]
-[1490s] SCREEN | s07 Yes, leave it as the default > إضافة وصول سريع (تطبيق / فيديو / فولدر) :: 📲 تطبيق · 🎬 فيديو · 📁 فولدر فيديو · Cancel
-[1626s] SCREEN | s08 Yes, leave it as the default > يوتيوب :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · 📱 Connect your mobile phone (TV mode) to show your
-[1671s] SCREEN | s09 Yes, leave it as the default > المتصفح :: WebView · Bookmarks · History · Downloads · Incognito · Search Google or type URL  Voice search · Voice search · Pin the sites you visit most. Tap here to add one · Home · Search Google or type URL · 1 · Menu · 🎞 فيديو · 🎵 Music · ▶ YouTube · 🌐 Browser · 🕘 History · 🗂 Storage · ⋯ More
-[1838s] LEFT | Yes, leave it as the default > المتصفح > «Voice search» [1452, 554, 1548, 650] -> android
+[16s] LEFT | dpad #0 key=20 -> com.android.tv.settings
+[29s] LEFT | dpad #1 key=20 -> com.android.tv.settings
+[38s] FOCUS | Don't ask me again[784, 633, 1135, 731]
+[59s] FOCUS | Later[1136, 634, 1477, 730]
+[83s] FOCUS | Yes, leave it as the default[446, 615, 780, 749]
+[128s] FOCUS | Now the original TV screen is the main one. Do you[440, 416, 1480, 587]
+[201s] FOCUS | يوتيوب[76, 433, 308, 705]
+[205s] FOCUS | يوتيوب[76, 749, 308, 1021]
+[213s] FOCUS | Movies، 3 فيديو[80, 444, 608, 824]
+[218s] FOCUS | 🔄 Update[394, 432, 610, 499]
+[225s] FOCUS | 📱 Connect your mobile phone (TV mode) to show your[94, 506, 446, 724]
+[229s] FOCUS | 📶 Wi-Fi[102, 504, 328, 660]
+[234s] FOCUS | 📌 Install background[96, 680, 334, 844]
+[255s] FOCUS | 🎛 Customize Home[350, 680, 588, 844]
+[260s] FOCUS | Program settings[604, 680, 842, 844]
+[265s] FOCUS | 🕌 Prayer times[858, 680, 1096, 844]
+[270s] FOCUS | 🛍 Google Play[1112, 680, 1350, 844]
+[275s] FOCUS | More[1366, 680, 1604, 844]
+[278s] FOCUS | إضافة وصول سريع (تطبيق / فيديو / فولدر)[1596, 50, 1668, 122]
+[282s] FOCUS | الواي فاي[1496, 46, 1576, 126]
+[287s] FOCUS | الإعدادات[867, 44, 951, 128]
+[291s] FOCUS | القايمة[775, 44, 859, 128]
+[295s] FOCUS | بحث صوتي[430, 48, 506, 124]
+[299s] FOCUS | Search[144, 47, 547, 124]
+[348s] FOCUS | 📶 Wi-Fi[96, 500, 334, 664]
+[355s] FOCUS | 📱 Connect your mobile phone (TV mode) to show your[102, 444, 438, 652]
+[359s] FOCUS | 🔄 Update[386, 362, 618, 432]
+[367s] FOCUS | المتصفح[330, 440, 550, 698]
+[371s] FOCUS | المتصفح[330, 756, 550, 1014]
+[419s] FOCUS | 🖼 غيّر الخلفية دلوقتي (عشوائي) 🖼 خلفية اللانشر (ال[440, 205, 1480, 853]
+[422s] FOCUS | 🖼 غيّر الخلفية دلوقتي (عشوائي)[440, 211, 1480, 309]
+[426s] FOCUS | 🖼 خلفية اللانشر (المصدر / المدة)[440, 321, 1480, 419]
+[432s] FOCUS | ✔ 🔄 تلقائي — Bing + صور منوّعة 📰 Bing بس 🌐 صور منو[440, 205, 1480, 853]
+[679s] SCREEN | s01 الرئيسية :: Yes, leave it as the default · Don't ask me again · Later
+[702s] LEFT | الرئيسية > «Don't ask me again» [792, 635, 1127, 729] -> com.google.android.tvlauncher
+[737s] SCREEN | s02 Yes, leave it as the default :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
+[777s] LEFT | Yes, leave it as the default > «بحث صوتي» [430, 48, 506, 124] -> android
+[849s] LEFT | Yes, leave it as the default > «الواي فاي» [1496, 46, 1576, 126] -> com.android.tv.settings
+[1006s] LEFT | Yes, leave it as the default > «Live TV» [826, 772, 1046, 1030] -> com.android.tv
+[1036s] LEFT | Yes, leave it as the default > «Play Games» [1074, 772, 1294, 1030] -> com.google.android.gms
+[1066s] LEFT | Yes, leave it as the default > «YouTube» [1322, 772, 1542, 1030] -> com.google.android.youtube.tv
+[1096s] LEFT | Yes, leave it as the default > «YouTube Music» [1570, 772, 1790, 1030] -> com.google.android.youtube.tv
+[1142s] SCREEN | s03 Later :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
