@@ -86,6 +86,7 @@ object Notice {
         if (cap != null && Looper.myLooper() == Looper.getMainLooper()) { if (cap.isNotEmpty()) cap.append(" · "); cap.append(msg); return }
         NoticeLog.add(msg)
         if (NoticeLog.sinkFor(c)) return   // (v217) المشغّل فاتح: الإشعار بيتسجّل في مثلث ▲ فوق اليمين بدل ما يطلع عايم
+        if (activityOf(c) == null) { main.post { try { android.widget.Toast.makeText(c.applicationContext, msg, android.widget.Toast.LENGTH_LONG).show() } catch (_: Throwable) {} }; return }   // خدمة/خلفية: مفيش شاشة نرسم عليها
         present(c, msg, null, null, ms, null, null)
     }
 
