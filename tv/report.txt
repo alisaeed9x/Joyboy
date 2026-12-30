@@ -54,3 +54,5 @@
 [2176s] SCREEN | s10 Yes, leave it as the default > الموسيقى :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · 🔄 Update · 🔀 شغّل الكل عشوائي · 📁 Music (3)
 [2278s] SCREEN | s11 Yes, leave it as the default > كل التطبيقات :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · Settings · YouTube · YouTube Music
 [2384s] LEFT | Yes, leave it as the default > كل التطبيقات > «Live TV» [936, 361, 1188, 622] -> com.android.tv
+[2401s] DONE | screens=11 taps=62 left=0
+[2401s] MEM | TOTAL PSS: 91499 TOTAL RSS: 198076 TOTAL SWAP PSS: 407 Views: 219 ViewRootImpl: 1 AppContexts: 5 Activities: 1 Death Recipients: 0 WebViews: 0
