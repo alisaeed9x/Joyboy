@@ -383,8 +383,17 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         return out
     }
 
-    override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> =
-        TrRouter.translate(texts, srcLang.ifBlank { "auto" }, log, "tgasr")
+    private val noteHost = host
+    private var trWarned = false
+    override fun translate(texts: List<String>, srcLang: String, dialect: String, log: (String) -> Unit): List<String?> {
+        val r = TrRouter.translate(texts, srcLang.ifBlank { "auto" }, log, "tgasr")
+        val id = TrRouter.chosen("tgasr")
+        if (!trWarned && texts.isNotEmpty() && id != "google" && r.all { it.isNullOrBlank() }) {   // (v2359) رسالة واضحة بدل سطر في اللوج بس
+            trWarned = true
+            noteHost.notice("⚠ " + TrRouter.label(id) + " ما ترجمش (المفتاح أو الحصة أو النت) — غيّر المترجم من إعدادات الترجمة")
+        }
+        return r
+    }
 
     private fun free() { if (h != 0L) { try { TaLib.nFree(h) } catch (_: Throwable) {}; h = 0L; hPack = "" } }
     override fun onClose() { free(); try { TaLib.nLidFree() } catch (_: Throwable) {} }
