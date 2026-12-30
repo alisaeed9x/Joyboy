@@ -1,5 +1,1 @@
-[8s] SETUP | مفيش ميديا jb_a.mp4
-[22s] SCREEN | s01 الرئيسية :: 📋 · ⚙️ · 🕒 الأحدث · 📁 فولدرات · ⋯ المزيد · 🧩 شبكة · 🔍 ابحث باسم الفيديو · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
-[143s] DEAD | الرئيسية > «🎞 فيديو» [926, 2175, 1054, 2322]
-[269s] SCREEN | s02 📋 :: Back · Search · More actions · Queue 0 · Library 0 · Open library · Download from clipboard · View · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
-[523s] DEAD | 📋 > «⬇ التحميل» [284, 2174, 413, 2321]
+[18s] STEP | فتح فيديو :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
