@@ -1000,6 +1000,19 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         lyrOn = true; lyrIdx = -2; lyrWordKey = ""
         eqAnim?.cancel(); eq.alphaMul = 0f; topHide(); lyrBtn.visibility = View.GONE
         lyrPanel.animate().cancel(); lyrPanel.alpha = 1f; lyrPanel.visibility = View.VISIBLE
+        applyTvView()
+    }
+    /** (v2357) شكل العرض على التلفزيون (نيو): 0 غلاف وكلمات · 1 كلمات كبيرة · 2 غلاف بس */
+    private var tvViewBtn: TextView? = null
+    private val tvViewNames = arrayOf("▦ غلاف وكلمات", "▤ كلمات كبيرة", "◉ غلاف بس")
+    private fun tvViewMode(): Int = if (Design.isNeo()) (Cfg.str("tv_music_view", "0").toIntOrNull() ?: 0).coerceIn(0, 2) else 0
+    private fun applyTvView() {
+        if (!tvMode || !Design.isNeo()) return
+        val m = tvViewMode()
+        tvViewBtn?.text = tvViewNames[m]
+        orb.visibility = if (m == 1) View.INVISIBLE else View.VISIBLE
+        lyrPanel.visibility = if (m == 2) View.GONE else View.VISIBLE
+        (lyrPanel.layoutParams as? LinearLayout.LayoutParams)?.let { it.weight = if (m == 1) 3f else 2f; lyrPanel.layoutParams = it }
     }
     /** غلاف الأغنية اللي جنب الحالية لما القايمة على الموبايل (مش على التلفزيون) */
     private fun tvqArt(title: String): Bitmap? {
@@ -1046,11 +1059,19 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         bPrev.setOnClickListener { if (MusicEngine.current != null) orb.commit(-1) }
         bNext.setOnClickListener { if (MusicEngine.current != null) orb.commit(1) }
         bPlay.setOnClickListener { toggle() }
+        val tvNeo = tvMode && Design.isNeo()   // (v2357) التلفزيون نيو: النوم والشكل والقايمة في نفس صف التشغيل
+        fun side(v: View) = ctl.addView(v, LinearLayout.LayoutParams(0, ui.dp(40), 1.6f).apply { marginStart = ui.dp(4); marginEnd = ui.dp(4) })
+        if (tvNeo) {
+            side(bSleep)
+            val vb = toolPill(tvViewNames[tvViewMode()]) { Cfg.put("tv_music_view", ((tvViewMode() + 1) % 3).toString()); applyTvView() }
+            tvViewBtn = vb; side(vb)
+        }
         ctl.addView(bShuffle, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bPrev, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bPlay, LinearLayout.LayoutParams(0, ui.dp(58), 1.3f))
         ctl.addView(bNext, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
         ctl.addView(bRepeat, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
+        if (tvNeo) side(bQueue)
 
         inner.clipChildren = false; middle.clipChildren = false
         // الترتيب: [الكلمات] [الدايرة] [اسم الأغنية] — والوسط (inner) بيتغطى بصفحة الكلمات الكاملة لما تتفتح
@@ -1068,7 +1089,7 @@ class MusicUi(private val act: Activity, private val ui: Ui, private val th: The
         val infoCol = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         infoCol.addView(titleRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(2); bottomMargin = ui.dp(2) })
         val toolsRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = com.tttt.subtitler.I18n.pageDir; setPadding(ui.dp(12), 0, ui.dp(12), 0) }
-        for (p in listOf<View>(bSleep, bSpeed, bQueue)) toolsRow.addView(p, LinearLayout.LayoutParams(0, ui.dp(30), 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
+        for (p in (if (tvNeo) listOf<View>(bSpeed) else listOf<View>(bSleep, bSpeed, bQueue))) toolsRow.addView(p, LinearLayout.LayoutParams(0, ui.dp(30), 1f).apply { marginStart = ui.dp(3); marginEnd = ui.dp(3) })
         infoCol.addView(toolsRow, LinearLayout.LayoutParams(-1, ui.dp(34)).apply { topMargin = ui.dp(2) })
         // (v302) سلايدر الصوت اتشال: الصوت بزراري الفوليوم (0–200%)
         val infoRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR }
