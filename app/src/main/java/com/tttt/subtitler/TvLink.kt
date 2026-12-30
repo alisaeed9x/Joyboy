@@ -827,6 +827,12 @@ object TvLink {
                 Cfg.put(EngineRegistry.syncFieldMap()[f] ?: f, when (f) { "nmain", "nback" -> "0"; "keymodes" -> "[]"; else -> "" }); n++
             }
         }
+        val subsRaw = j.optString("ytsubs")   // (v2345)
+        if (subsRaw.isNotBlank()) try {
+            val added = YtStore.merge(YtStore.SUBS, subsRaw)
+            if (added > 0) { RailCache.clearSubs(); LogStore.add("📺 وصلت اشتراكات من الموبايل: +$added قناة"); try { YtAccount.onSynced?.invoke() } catch (_: Throwable) {} }
+            n++
+        } catch (e: Throwable) { LogStore.err("TvLink:subs", e) }
         if (n == 0) return err(403, "empty")
         try { KeyVault.save(app) } catch (_: Throwable) {}
         h.post { try { KeysSync.reload?.invoke() } catch (_: Throwable) {} }

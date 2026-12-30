@@ -1,5 +1,16 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2345
+- `Player.kt` — عدّل: onCreate, tvTabRows
+- `PlayerRail.kt` — عدّل: subsItemsRaw
+- `RailCache.kt` — أضاف: clearSubs
+- `RemoteClient.kt` — عدّل: sendKeys
+- `TvDirect.kt` — عدّل: playYt
+- `TvHome.kt` — عدّل: wifiBtn
+- `TvLink.kt` — عدّل: keys
+- `TvPlayerBar.kt` — عدّل: closeCards, hide, openCards, poke
+- `YtNp.kt` — أضاف: parseText | عدّل: merge, parse
+
 ## v2344
 - `CastCache.kt` — أضاف: reopen | عدّل: loadControl, open, read
 - `GhCi.kt` — أضاف: releasesJson

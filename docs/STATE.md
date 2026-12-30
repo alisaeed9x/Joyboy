@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2345** — Joyboy v2345 — اشتراكاتك والقناة وشاهد أيضاً على التلفزيون (فوق v2344)
+  - ملفات: Player.kt, PlayerRail.kt, RailCache.kt, RemoteClient.kt, TvDirect.kt, TvHome.kt, TvLink.kt, TvPlayerBar.kt, YtNp.kt
 - **v2344** — Joyboy v2344 — التحميل مايقفش في نص الفيديو على التلفزيون (فوق v2343)
   - ملفات: CastCache.kt, GhCi.kt, LibraryUi.kt, Main.kt, NeoLinkBubble.kt, NeoPlayer.kt, Player.kt, PlayerPad.kt, TvMiniCard.kt, Upd.kt, UpdNeo.kt, UpdPage.kt, UpdateSheet.kt, VideoStallWatch.kt, YtNp.kt, YtProUi.kt, YtShortsNeo.kt, YtWatch.kt
 - **v2343** — Joyboy v2343 — قوايم المشغّل في «نيو» (فوق v2342)
@@ -14,8 +16,6 @@
   - ملفات: ClipWatch.kt, LinkBubble.kt, LinkWatch.kt, Main.kt, NeoLinkBubble.kt, PermAsk.kt
 - **v2336** — Joyboy v2336 — كروت وقوايم «نيو» أقرب للرسم (فوق v2335)
   - ملفات: LibraryUi.kt, NeoMenu.kt
-- **v2335** — Joyboy v2335 — الفيديوهات والموسيقى في «نيو» (فوق v2334)
-  - ملفات: AllRail.kt, LibraryUi.kt, NeoMenu.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

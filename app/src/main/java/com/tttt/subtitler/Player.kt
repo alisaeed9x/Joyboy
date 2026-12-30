@@ -6781,7 +6781,7 @@ open class PlayerActivity : Activity(), Host {
             else { val u0 = url ?: intent.data?.toString(); if (!u0.isNullOrEmpty()) AltsStore.get(u0)?.let { intent.putExtra("alts", it) } }
         } catch (_: Throwable) {}
         // (v1994 — طلب علي) بنحدّد نوع المصدر من علامة صريحة بتحطها مسارات يوتيوب بس، مش من وجود ytid
-        curYtId = if (intent.getBooleanExtra("ytsrc", false)) (intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: "") else ""
+        curYtId = if (intent.getBooleanExtra("ytsrc", false) || intent.getBooleanExtra("ytpend", false)) (intent.getStringExtra("ytid")?.takeIf { it.length == 11 } ?: "") else ""
         YtNow.bind(this) { curYtId }   // (v2069) المحركات تعرف فيديو اليوتيوب الحالي من غير ما تعرف المشغّل
         // (v736) الملف اللي بيتشغّل هو ملف تحميل لسه شغّال؟ (دوسة «تتفرج على اللي اتحمّل» في المهام)
         try {
@@ -10547,7 +10547,7 @@ open class PlayerActivity : Activity(), Host {
             }
             1 -> {
                 val cached = RailCache.subs()
-                if (cached != null) yt(cached) else {
+                if (!cached.isNullOrEmpty()) yt(cached) else {
                     val r = PlayerRail.subsItemsRaw()
                     if (r.first.isEmpty() && !r.second) null else yt(r.first)
                 }

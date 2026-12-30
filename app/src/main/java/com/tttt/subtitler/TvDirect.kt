@@ -27,7 +27,7 @@ object TvDirect {
 
     fun playYt(ctx: Context, id: String, title: String, startMs: Long = 0L, translate: Boolean = false) {
         ctx.startActivity(base(ctx).apply {
-            putExtra("ytpend", true); putExtra("ytid", id); putExtra("title", title)
+            putExtra("ytpend", true); putExtra("ytsrc", true); putExtra("ytid", id); putExtra("title", title)
             putExtra("ref", "https://www.youtube.com/")
             putExtra("nosub", !translate); putExtra("autotr", translate)
             if (startMs > 0L) putExtra("startms", startMs)

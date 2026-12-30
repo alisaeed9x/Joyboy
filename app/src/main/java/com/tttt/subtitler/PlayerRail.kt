@@ -203,7 +203,7 @@ object PlayerRail {
             } catch (e: Throwable) { LogStore.err("PlayerRail:rss2", e) }
         }
         work.isDaemon = true; work.start()
-        try { work.join(7000L) } catch (_: Throwable) {}
+        try { work.join(7000L); if (out.isEmpty()) work.join(20_000L) } catch (_: Throwable) {}   // (v2345) أول مرة الخلاصة بتاخد وقت
         return out.values.toList().distinctBy { it.id }.sortedByDescending { it.ts } to anyOk
     }
 

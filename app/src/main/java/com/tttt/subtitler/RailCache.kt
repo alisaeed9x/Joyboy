@@ -28,6 +28,8 @@ object RailCache {
     @Volatile private var chAt = 0L
     private val chBusy = AtomicBoolean(false)
 
+    fun clearSubs() { subsItems = null; subsAt = 0L }
+
     /** جاهز من الكاش؟ null = لسه مفيش تحميل */
     fun subs(): List<NpItem>? = subsItems
     /** فيديوهات القناة للفيديو ده (null = مش متجهّزة) */
