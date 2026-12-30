@@ -686,7 +686,7 @@ class TvActivity : Activity() {
             isClickable = true
             background = ovalBg(Color.TRANSPARENT)
             setOnClickListener {
-                TvWifi.quick(this@TvActivity)
+                TvWifi.openSettings(this@TvActivity, "")   // (v2345 — طلب علي) إعدادات الواي فاي بتاعة التلفزيون نفسه
                 h.postDelayed({ refreshWifiIcon() }, 1500L)
             }
             setOnLongClickListener {
