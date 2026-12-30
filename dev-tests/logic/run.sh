@@ -11,9 +11,10 @@ for n in a b c; do
   ffmpeg -v error -y -f lavfi -i sine=frequency=330:duration=60 -c:a libmp3lame -metadata title=song_$n song_$n.mp3
   adb push jb_$n.mp4 /sdcard/Movies/; adb push song_$n.mp3 /sdcard/Music/
 done
-for f in /sdcard/Movies/jb_{a,b,c}.mp4 /sdcard/Music/song_{a,b,c}.mp3; do
-  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f >/dev/null
-done
+# فهرسة الميديا (برودكاست SCAN_FILE القديم مابقاش شغال على أندرويد 14)
+adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
+sleep 5
+adb shell content query --uri content://media/external/video/media --projection _id:_display_name
 adb shell am start -n com.tttt.joyboy/com.tttt.subtitler.MainActivity; sleep 8; adb shell am force-stop com.tttt.joyboy
 EMUREQ=/dev/null python3 dev-tests/inject_keys.py
 adb shell 'chown $(stat -c %u:%g /data/data/com.tttt.joyboy) /data/data/com.tttt.joyboy/shared_prefs/p.xml; restorecon /data/data/com.tttt.joyboy/shared_prefs/p.xml'

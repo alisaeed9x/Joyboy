@@ -15,7 +15,7 @@ def log(kind, msg):
     line = f"[{int(time.time()-T0)}s] {kind} | {msg}"
     print(line, flush=True)
     with open(f"{OUT}/report.txt", "a", encoding="utf-8") as f: f.write(line + "\n")
-    if time.time() - last_push[0] > 240: push()
+    if time.time() - last_push[0] > 90: push()
 def push():
     last_push[0] = time.time(); sh("bash dev-tests/logic/push.sh", 120)
 
@@ -159,7 +159,7 @@ def dpad():
         r = dump()
         foc = next((label(n) + str(bnds(n)) for n in r.iter("node") if n.get("focused") == "true"), None) if r is not None else None
         crash_check(f"dpad #{i} key={k} focus={foc}")
-        if fg() != PKG: log("LEFT", f"dpad #{i} key={k}"); start(); continue
+        if fg() != PKG: log("LEFT", f"dpad #{i} key={k} -> {fg()}"); start(); continue
         stuck = stuck + 1 if foc is None else 0
         if stuck == 4: log("NOFOCUS", f"dpad #{i} مفيش حاجة متعلّمة بالريموت"); shot(f"nf{i}")
         if foc and foc not in seen: seen.add(foc); log("FOCUS", foc)
