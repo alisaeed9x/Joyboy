@@ -10447,6 +10447,7 @@ open class PlayerActivity : Activity(), Host {
     private fun playNextYt(n: NpItem) {
         if (remote) { Notice.show(this, "📺 الفيديو اللي بعده بيتحدد من التلفزيون", 2200L); return }
         cancelNextUp()   // (v531) اخترت فيديو من اللوحة أثناء العدّاد
+        if (ytPage) { openYtPageVideo(n); return }   // (v2332) نفس الشاشة: من غير Activity جديدة تلفّ بورتريه في النص
         say("⏳ بجيب «" + n.title.take(40) + "»…")
         val ret = intent.getStringExtra("ret") ?: ""; val nosub = intent.getBooleanExtra("nosub", false); val auto = intent.getBooleanExtra("autotr", false)
         Thread {
