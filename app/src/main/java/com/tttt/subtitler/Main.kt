@@ -892,6 +892,8 @@ class MainActivity : Activity() {
                 // ظاهرة وصفحة يوتيوب تفضل INVISIBLE. الحل: نبني صفحة يوتيوب قبل ما نحسب prevView/target.
                 if (i == 4) try { FrQueue.ensure(applicationContext, "lib:j2v8") } catch (_: Throwable) {}   // (v2077) مكتبة يوتيوب لو ناقصة: أول الطابور
                 if (i == 4 && ytUi == null) try { ensureYt() } catch (e: Throwable) { LogStore.err("Main:ensureYtEarly", e) }
+                // (v2347) نفس عطل يوتيوب: صفحة الموسيقى كانت بتتبني بعد حساب target فبتفضل INVISIBLE (شاشة فاضية على التلفزيون)
+                if (i == 1 && musicUi == null) try { ensureMusic() } catch (e: Throwable) { LogStore.err("Main:ensureMusicEarly", e) }
                 val prevView: View? = when (prevTab) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; 5 -> tasksUi.root; else -> null }   // (v621) للأنيميشن الخارج
                 if (prevTab == 1 && i != 1) { musicReturnTab = -1; musicUi?.collapseFull() }   // (v2180) الرجوع للميديا يلاقي شريط فيديوهات/موسيقى
                 if (i == 5 && prevTab != 5) tabBeforeTasks = prevTab
@@ -909,7 +911,7 @@ class MainActivity : Activity() {
                 val side = -1
                 val pageOf: (Int) -> View? = { t -> when (t) { 0 -> lib.root; 1 -> musicUi?.root; 4 -> ytUi?.root; 7 -> settingsHostRef; else -> tasksUi.root } }
                 val target: View? = if (prevTab != i) pageOf(i) else null
-                fun vis(v: View?, on: Boolean) { if (v != null && !(animOn && v === prevView)) v.visibility = if (on) View.VISIBLE else View.INVISIBLE }
+                fun vis(v: View?, on: Boolean) { if (v != null && !(animOn && target != null && v === prevView)) v.visibility = if (on) View.VISIBLE else View.INVISIBLE }
                 vis(lib.root, i == 0)   // (v940) كل التبويبات متقاسة ورا بعض: التبديل من غير layout تقيل
                 vis(musicUi?.root, i == 1)
                 vis(ytUi?.root, i == 4)

@@ -1,5 +1,8 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2347
+- `Main.kt` — عدّل: vis
+
 ## v2346
 - `BootReceiver.kt` — عدّل: onReceive
 - `BottomNav.kt` — عدّل: moreGroups
