@@ -1,1 +1,2 @@
 [162s] OK | monkey seed=7
+[270s] OK | monkey seed=1234
