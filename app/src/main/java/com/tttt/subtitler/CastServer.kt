@@ -96,6 +96,21 @@ object CastServer {
         if (subs != null && subs.any { it.translated.isNotEmpty() }) PlayerLogic.toSrt(subs) else null
     } catch (e: Throwable) { LogStore.err("CastServer:saved", e); null }
 
+    /** (v2351) أغاني القايمة كلها تتنشر مرة واحدة (من غير مسح المنشور)، فالتلفزيون يقلّب لوحده والموبايل مقفول. null = الملف ماينفعش */
+    fun publishMore(ctx: Context, uriStr: String): String? {
+        val u = if (uriStr.startsWith("/")) Uri.fromFile(File(uriStr)) else Uri.parse(uriStr)
+        val size = sizeOf(ctx, u)
+        val ip = TypeServer.ip()
+        if (size <= 0L || ip.isEmpty() || !ensure(ctx)) return null
+        val secret = Cfg.str("cast_secret", "")
+        if (secret.isEmpty()) return null   // publish() بتعمله قبلنا
+        val ext = (u.lastPathSegment ?: "").substringAfterLast('/').substringAfterLast('.', "").lowercase().takeIf { it.length in 2..4 } ?: "mp4"
+        val mime = try { ctx.contentResolver.getType(u) } catch (_: Throwable) { null }?.takeIf { it.startsWith("video/") || it.startsWith("audio/") } ?: if (ext == "mp4") "video/mp4" else "audio/mpeg"
+        val tok = java.security.MessageDigest.getInstance("SHA-256").digest("$secret|$u|$size".toByteArray()).take(10).joinToString("") { "%02x".format(it) }
+        synchronized(items) { if (!items.containsKey(tok)) items[tok] = Item(u, "video.$ext", mime, size).also { it.subDone.countDown() } }
+        return "http://$ip:$PORT/cast/$tok/video.$ext?tvcast=1&sz=$size"
+    }
+
     fun publish(ctx: Context, uriStr: String, title: String): String? {
         val u = if (uriStr.startsWith("/")) Uri.fromFile(File(uriStr)) else Uri.parse(uriStr)
         val size = sizeOf(ctx, u)

@@ -496,6 +496,12 @@ object TvLink {
     private fun musicCmd(r: HttpReq): HttpRes {
         val j = try { JSONObject(r.bodyText()) } catch (_: Exception) { return err(403, "bad") }
         val a = j.optString("a")
+        if (a == "list") {   // (v2351) القايمة كلها: التلفزيون يقلّب لوحده
+            val arr = j.optJSONArray("items") ?: return err(403, "bad")
+            TvAudio.pending = (0 until arr.length()).mapNotNull { n -> arr.optJSONObject(n)?.let { o -> o.optString("url").takeIf { it.startsWith("http") }?.let { it to o.optString("title") } } }
+            h.post { try { TvAudio.adopt() } catch (e: Throwable) { LogStore.err("TvLink:list", e) } }
+            return ok(JSONObject().put("list", true))
+        }
         if (a == "queue") {   // عنوان اللي قبلها واللي بعدها من قايمة الموبايل
             TvAudio.set(j.optString("prev"), j.optString("next"))
             h.post { try { MusicEngine.listeners.forEach { it() } } catch (e: Throwable) { LogStore.err("TvLink:queue", e) } }

@@ -1346,6 +1346,7 @@ class MainActivity : Activity() {
             if (curTab != 1) musicReturnTab = curTab
             showTabFn(1)
             MusicEngine.play(this, listOf(tr), 0)
+            if (CastCache.isCast(u)) TvAudio.adopt()   // (v2351) القايمة سبقت الأغنية
             musicOpenFn?.invoke()
         } catch (e: Throwable) { LogStore.err("Main:linkAudio", e); Notice.show(this, "ما قدرتش أشغّل الصوت ده", 2800L) }
     }

@@ -426,7 +426,22 @@ object TvQueue {
         val sent = PlayTarget.force(act, MediaSpec(uri = v.uri, title = v.title, how = how)) {
             if (audio) {
                 MusicEngine.stopAll()
-                Thread { try { RemoteClient.postJson("/music", org.json.JSONObject().put("a", "queue").put("prev", before).put("next", after)) } catch (e: Throwable) { LogStore.err("TvQueue:titles", e) } }.start()
+                // (v2351) القايمة كلها تروح للتلفزيون؛ لو نسخته قديمة نرجع للطريقة القديمة (العناوين بس)
+                val all = items; val at = idx; val app = act.applicationContext
+                Thread {
+                    try {
+                        val arr = org.json.JSONArray()
+                        val from = (at - 100).coerceAtLeast(0)
+                        for (t in all.subList(from, (from + 300).coerceAtMost(all.size))) {
+                            val url = CastServer.publishMore(app, t.uri) ?: continue
+                            arr.put(org.json.JSONObject().put("url", url).put("title", t.title))
+                        }
+                        if (arr.length() > 1) {
+                            val (c, body) = RemoteClient.postJson("/music", org.json.JSONObject().put("a", "list").put("items", arr))
+                            if (c == 200 && body.contains("\"list\"")) { if (items === all) clear(); return@Thread }
+                        }
+                    } catch (e: Throwable) { LogStore.err("TvQueue:list", e) }
+                    try { RemoteClient.postJson("/music", org.json.JSONObject().put("a", "queue").put("prev", before).put("next", after)) } catch (e: Throwable) { LogStore.err("TvQueue:titles", e) } }.apply { isDaemon = true }.start()
             }
         }
         if (sent && n > 1) Notice.show(act, "📺 ${idx + 1}/$n — ${v.title}", 2600L)
