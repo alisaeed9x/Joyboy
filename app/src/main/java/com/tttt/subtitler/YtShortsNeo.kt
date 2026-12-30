@@ -81,6 +81,7 @@ class YtShortsNeo(
     private var index = list.indexOfFirst { it.id == startId }.coerceAtLeast(0)
     private var gen = 0
     private var player: ExoPlayer? = null
+    private val PRE_AHEAD = 4   // (v2353) كام شورت قدّام يتحمّل أولهم
     private val tex = TextureView(act)
     private var pages = arrayOf(Page(), Page(), Page())
     private var downY = 0f
@@ -179,6 +180,42 @@ class YtShortsNeo(
 
     private fun release() { player?.release(); player = null }
 
+    // ===== (v2353) تحميل مسبق: روابط وأول جزء من الشورتس الجاية، والسابق فاضل في كاش القرص =====
+    private val picks = java.util.concurrent.ConcurrentHashMap<String, com.tttt.subtitler.YtPick>()
+    private val preIo = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r).also { it.isDaemon = true } }
+    @Volatile private var preGen = 0
+    @Volatile private var writer: androidx.media3.datasource.cache.CacheWriter? = null
+
+    private fun headers(ua: String) = mapOf("User-Agent" to ua, "Referer" to "https://www.youtube.com/")
+
+    private fun stopPreload() { preGen++; try { writer?.cancel() } catch (_: Throwable) {} }
+
+    private fun preload() {
+        stopPreload()
+        if (closed) return
+        val mine = preGen
+        val ids = (1..PRE_AHEAD).mapNotNull { list.getOrNull(index + it)?.id }
+        val app = act.applicationContext
+        preIo.execute {
+            for (id in ids) {
+                if (mine != preGen) return@execute
+                try {
+                    val p = picks[id] ?: MtYt.pick(id, 720)?.also { picks[id] = it } ?: continue
+                    cacheHead(app, p.url, p.ua, 1_500_000L, mine)
+                    p.audio?.takeIf { it.isNotBlank() }?.let { cacheHead(app, it, p.ua, 256_000L, mine) }
+                } catch (e: Throwable) { if (mine == preGen) LogStore.err("Shorts:preload", e) }
+            }
+        }
+    }
+
+    private fun cacheHead(app: android.content.Context, url: String, ua: String, bytes: Long, mine: Int) {
+        if (mine != preGen || url.contains(".m3u8", true)) return
+        val spec = androidx.media3.datasource.DataSpec.Builder().setUri(Uri.parse(url)).setPosition(0).setLength(bytes).build()
+        val w = androidx.media3.datasource.cache.CacheWriter(NetCache.single(app, headers(ua)), spec, null, null)
+        writer = w
+        if (mine == preGen) w.cache()
+    }
+
     private fun play() {
         release()
         val x = list.getOrNull(index) ?: return
@@ -186,14 +223,17 @@ class YtShortsNeo(
         loading(true)
         val page = pages[1]
         Thread {
-            val pick = try { MtYt.pick(x.id, 720) } catch (_: Throwable) { null }
+            val pick = picks[x.id] ?: try { MtYt.pick(x.id, 720)?.also { picks[x.id] = it } } catch (_: Throwable) { null }
             act.runOnUiThread {
                 if (closed || my != gen) return@runOnUiThread
                 if (pick == null) { loading(false); Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L); return@runOnUiThread }
                 try {
-                    val f = DefaultHttpDataSource.Factory().setUserAgent(pick.ua)
+                    val up = DefaultHttpDataSource.Factory().setUserAgent(pick.ua)
                         .setDefaultRequestProperties(mapOf("Referer" to "https://www.youtube.com/")).setAllowCrossProtocolRedirects(true)
-                    val pl = ExoPlayer.Builder(act).build()
+                    val f = NetCache.factory(act, up)
+                    // (v2353) يبدأ أول ما يبقى معاه نص ثانية
+                    val pl = ExoPlayer.Builder(act).setLoadControl(androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(15_000, 40_000, 500, 1_500).build()).build()
                     val au = pick.audio
                     val src = if (!au.isNullOrBlank()) {
                         val pf = ProgressiveMediaSource.Factory(f)
@@ -204,8 +244,8 @@ class YtShortsNeo(
                     pl.addListener(object : Player.Listener {
                         override fun onVideoSizeChanged(s: VideoSize) { fit(s.width, s.height) }
                         override fun onPlaybackStateChanged(state: Int) { loading(state == Player.STATE_BUFFERING) }
-                        override fun onRenderedFirstFrame() { loading(false); tex.animate().alpha(1f).setDuration(150).start(); page.thumb.visibility = View.INVISIBLE }
-                        override fun onPlayerError(error: PlaybackException) { loading(false); Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L) }
+                        override fun onRenderedFirstFrame() { loading(false); tex.animate().alpha(1f).setDuration(150).start(); page.thumb.visibility = View.INVISIBLE; if (my == gen) preload() }
+                        override fun onPlayerError(error: PlaybackException) { picks.remove(x.id); loading(false); Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L) }
                     })
                     pl.setMediaSource(src); pl.prepare(); pl.playWhenReady = true
                     player = pl
@@ -263,7 +303,7 @@ class YtShortsNeo(
             override fun onAnimationEnd(animation: android.animation.Animator) {
                 drag = 0f
                 if (closed) return
-                if (step != 0) { gen++; release(); index += step; rebind(); play() }
+                if (step != 0) { gen++; stopPreload(); release(); index += step; rebind(); play() }
             }
         })
         settling = a; a.start()
@@ -308,6 +348,7 @@ class YtShortsNeo(
     fun close() {
         if (closed) return
         closed = true; gen++
+        stopPreload(); preIo.shutdown()
         spin.stop()
         release()
         act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
