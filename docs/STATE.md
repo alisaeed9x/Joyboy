@@ -1,6 +1,13 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2344** — Joyboy v2344 — التحميل مايقفش في نص الفيديو على التلفزيون (فوق v2343)
+  - ملفات: CastCache.kt, GhCi.kt, LibraryUi.kt, Main.kt, NeoLinkBubble.kt, NeoPlayer.kt, Player.kt, PlayerPad.kt, TvMiniCard.kt, Upd.kt, UpdNeo.kt, UpdPage.kt, UpdateSheet.kt, VideoStallWatch.kt, YtNp.kt, YtProUi.kt, YtShortsNeo.kt, YtWatch.kt
+- **v2343** — Joyboy v2343 — قوايم المشغّل في «نيو» (فوق v2342)
+- **v2342** — Joyboy v2342 — الشورتس والمشغّل المصغّر (فوق v2341)
+- **v2341** — Joyboy v2341 — مركز التحديث بشكل جديد (فوق v2340)
+- **v2340** — Joyboy v2340 — مركز التحديث بيجيب أحدث نسخة (فوق v2339)
+- **v2339** — Joyboy v2339 — رأس يوتيوب الجديد ودواير الضغطة المطولة (فوق v2338)
 - **v2338** — Joyboy v2338 — شورتس بملء الشاشة وكروت يوتيوب (فوق v2337)
   - ملفات: NeoLinkBubble.kt, YtProUi.kt, YtShortsNeo.kt
 - **v2337** — Joyboy v2337 — دايرة لقط اللينك من أي تطبيق (فوق v2336)
@@ -9,16 +16,6 @@
   - ملفات: LibraryUi.kt, NeoMenu.kt
 - **v2335** — Joyboy v2335 — الفيديوهات والموسيقى في «نيو» (فوق v2334)
   - ملفات: AllRail.kt, LibraryUi.kt, NeoMenu.kt
-- **v2334** — Joyboy v2334 — فيديو الموبايل في المصغّر وحركة التكبير (فوق v2333)
-  - ملفات: JoyApp.kt, LocalDock.kt, Player.kt, TvMiniBar.kt, TvMiniCard.kt, TvModeFab.kt, YtWatch.kt
-- **v2333** — Joyboy v2333 — شكل جديد واحد للمشغّل المصغّر (فوق v2332)
-- **v2332** — Joyboy v2332 — من غير لفّة بورتريه بين فيديو وفيديو (فوق v2331)
-  - ملفات: Player.kt
-- **v2331** — Joyboy v2331 — نيو: الإعدادات والنقل وقايمتي الجودة والصوت (فوق v2330)
-  - ملفات: FtUi.kt, JbUi.kt, LibraryUi.kt, MusicUi.kt, Player.kt, TrSheetUi.kt, TransferUi.kt, Ui.kt, YtChannel.kt, YtProUi.kt, YtWatch.kt
-- **v2330** — Joyboy v2330 — نيو: الفيديوهات والموسيقى ويوتيوب وشيت الترجمة (فوق v2329)
-- **v2329** — Joyboy v2329 — شكل نيو لقوايم المشغّل وكروت الفيديوهات (فوق v2328)
-  - ملفات: JbUi.kt, LibraryUi.kt, MusicUi.kt, NeoPlayer.kt, Player.kt, YtProUi.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

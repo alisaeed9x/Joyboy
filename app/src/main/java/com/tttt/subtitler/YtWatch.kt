@@ -2376,7 +2376,24 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
     private var cardTex: TextureView? = null
     fun lend(t: TextureView) { val p = exo ?: return; if (cardTex !== t) { cardTex = t; try { p.setVideoTextureView(t) } catch (e: Throwable) { LogStore.err("YtDock:lend", e) } } }
     fun ratio(): Float = if (vw > 0 && vh > 0) vw.toFloat() / vh else 16f / 9f
-    fun download() {
+    var onDownloadPick: ((NpItem, Boolean, Int) -> Unit)? = null
+
+    /** بيسأل عن الجودة الأول؛ [from] هي الشاشة اللي هتظهر فوقها القايمة */
+    fun download(from: Activity = act) {
+        val item = curItem; val done = onDownloadPick
+        if (item == null || done == null) { downloadCurrent(); return }
+        Notice.show(from, "⏳ بجيب الجودات…", 1500L)
+        Thread {
+            val opts = try { DlQuality.fromQlist(MtYt.video(item.id, 0)?.qlist ?: "") } catch (_: Throwable) { emptyList<DlQuality.Opt>() }
+            from.runOnUiThread {
+                if (from.isFinishing || from.isDestroyed) return@runOnUiThread
+                if (opts.size <= 1) done(item, false, opts.firstOrNull()?.h ?: 0)
+                else DlQuality.show(from, "⬇ اختار جودة التحميل", opts, { done(item, true, -1) }) { o -> done(item, false, o.h) }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun downloadCurrent() {
         val pk = pick ?: return; val app = act.applicationContext
         val name = ttl.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().take(80).ifBlank { vid }
         val job = Downloader.Job(name, pk.url, pk.audio, false, pk.h, hashMapOf("User-Agent" to pk.ua, "Referer" to "https://www.youtube.com/"))

@@ -80,4 +80,49 @@ object NeoPlayer {
             JoyFx.cascade(v)
         }
     }
+
+    /** (v2343) قايمة المشغّل من جوه: أقسام بعناوين، وكروت بأيقونة، والمختار منوّر.
+     *  [groups] = اسم القسم وكلمات بتحدد بنوده؛ اللي مالوش قسم بيطلع الأول. بترجع false برّه «نيو» فيظهر الحوار القديم. */
+    fun menu(a: android.app.Activity, ui: Ui, title: String, labels: List<String>, cols: Int = 2,
+             groups: List<Pair<String, List<String>>> = emptyList(), pick: (Int) -> Unit): Boolean {
+        if (!on(a)) return false
+        val th = Themes.current()
+        val d = a.resources.displayMetrics.density
+        val col = android.widget.LinearLayout(a).apply { orientation = android.widget.LinearLayout.VERTICAL; layoutDirection = I18n.pageDir }
+        var dlg: android.app.Dialog? = null
+        fun groupOf(l: String) = groups.indexOfFirst { g -> g.second.any { k -> l.contains(k) } }
+        val byGroup = labels.indices.groupBy { groupOf(labels[it]) }
+        for (g in -1 until groups.size) {
+            val list = byGroup[g] ?: continue
+            if (g >= 0) col.addView(ui.text(groups[g].first, 13f, th.muted, true).apply { setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(2)) })
+            for (chunk in list.chunked(cols)) {
+                val row = android.widget.LinearLayout(a).apply { layoutDirection = I18n.pageDir }
+                for (k in chunk) {
+                    val on = labels[k].startsWith("✓ ")
+                    val raw = labels[k].removePrefix("✓ ")
+                    val cut = raw.indexOf(' ')
+                    val icon = if (cut in 1..4 && !raw[0].isLetterOrDigit()) raw.substring(0, cut) else ""
+                    val text = if (icon.isEmpty()) raw else raw.substring(cut + 1)
+                    val tile = cols > 1 && icon.isNotEmpty()
+                    val shown = android.text.SpannableString(if (tile) icon + "\n" + text else raw)
+                    if (tile) shown.setSpan(android.text.style.RelativeSizeSpan(1.7f), 0, icon.length, 0)
+                    val cell = ui.text("", 13.5f, if (on) th.primary else th.text, true).apply {
+                        this.text = shown
+                        gravity = if (cols > 1) android.view.Gravity.CENTER else android.view.Gravity.CENTER_VERTICAL
+                        minHeight = ui.dp(if (tile) 84 else 56); isFocusable = true
+                        setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+                        background = JbUi.surface(th, 17 * d, d, on)
+                        setOnClickListener { dlg?.dismiss(); pick(k) }
+                    }
+                    Glass.pressable(cell)
+                    row.addView(cell, android.widget.LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
+                }
+                col.addView(row, android.widget.LinearLayout.LayoutParams(-1, -2))
+            }
+        }
+        dlg = ui.sheet(a, title, listOf<View>(col), true)
+        dlg?.show()
+        enter(col)
+        return true
+    }
 }

@@ -1,5 +1,25 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2344
+- `CastCache.kt` — أضاف: reopen | عدّل: loadControl, open, read
+- `GhCi.kt` — أضاف: releasesJson
+- `LibraryUi.kt` — تعديل بره الدوال
+- `Main.kt` — عدّل: ensureYtPip
+- `NeoLinkBubble.kt` — أضاف: popIn, prog, total | عدّل: close, icon, life, mainItems, paintAll, qualityItems, satX, satY, show, start, tap
+- `NeoPlayer.kt` — أضاف: groupOf, menu
+- `Player.kt` — عدّل: compareVersionsDialog, learnSheet, maybeAskQuality, netEntries, pick, sfEngineChoice, startLinkRefresh, tvSleepDialog, tvSpeedDialog, tvSubPage, tvSubTracksDialog
+- `PlayerPad.kt` — عدّل: show, showPm
+- `TvMiniCard.kt` — تعديل بره الدوال
+- `Upd.kt` — أضاف: latestThen, stored | عدّل: fetchAll, onBrowserDownloadDone, startApp, startQuiet
+- `UpdNeo.kt` — أضاف: alive, buildTop, card, check, circle, flip, hbox, line, loadRuns, lp, onAttachedToWindow, onDetachedFromWindow, onDraw, onMeasure, paint, paintFiles, rise, round, run, set, show, switchLine, tap, vbox
+- `UpdPage.kt` — عدّل: open, openClassic, paint, releaseVersions
+- `UpdateSheet.kt` — عدّل: cumulative
+- `VideoStallWatch.kt` — عدّل: check
+- `YtNp.kt` — عدّل: shortsFeed
+- `YtProUi.kt` — أضاف: hold, neo, onDraw, openNotif, round, showShorts | عدّل: back, cardView, destroy, gridView, homeChip, onHide, onPause, openShorts, openShortsFull, paintTabs, play, youShelfView
+- `YtShortsNeo.kt` — أضاف: fill, loading, onPlaybackStateChanged, usable | عدّل: close, onPlayerError, onRenderedFirstFrame, play
+- `YtWatch.kt` — أضاف: downloadCurrent | عدّل: download
+
 ## v2338
 - `NeoLinkBubble.kt` — عدّل: close
 - `YtProUi.kt` — أضاف: openShortsFull | عدّل: back, destroy, homeChip, makeCard, onHide, onPause, openShorts, paintHomeChips

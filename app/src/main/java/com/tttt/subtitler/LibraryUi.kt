@@ -686,7 +686,7 @@ class LibraryUi(
             setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16)); clipToPadding = false; cacheColorHint = Color.TRANSPARENT
             layoutDirection = com.tttt.subtitler.I18n.pageDir
             Motion.listAnim(this)
-            if (!audio) addHeaderView(allRailHost, null, false)   // (v1696) لازم قبل الـadapter
+            if (!audio && neoHead == null) addHeaderView(allRailHost, null, false)   // (v1696) لازم قبل الـadapter
             adapter = object : BaseAdapter() {
                 override fun getCount() = if (grid()) (rows.size + cols() - 1) / cols() else rows.size
                 override fun getItem(i: Int): Any = rows.getOrNull(if (grid()) i * cols() else i) ?: i

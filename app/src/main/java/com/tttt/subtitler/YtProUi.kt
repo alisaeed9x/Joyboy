@@ -1,5 +1,6 @@
 package com.tttt.subtitler
 
+import android.view.WindowManager
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -410,11 +411,24 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             for (k in 0 until tabsBox.childCount) tabsBox.getChildAt(k).apply { isFocusable = true; isClickable = true }
             appBar.addView(tabsBox, LinearLayout.LayoutParams(ui.dp(360), ui.dp(46)).apply { marginEnd = ui.dp(10) })
         }
+        if (neo()) {   // (v2339) رأس رسم v3: العنوان + التلفزيون + الإشعارات + بحث (الإعدادات في «مكتبتك»)
+            fun round(kind: String, desc: String, run: () -> Unit) {
+                val b = YtRoundIcon(act, kind).apply { contentDescription = desc; setOnClickListener { run() } }
+                appBar.addView(b, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginStart = ui.dp(6) })
+            }
+            topTitle.textSize = 22f; topTitle.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            appBar.setPadding(ui.dp(6), ui.dp(10), ui.dp(14), ui.dp(10))
+            appBar.layoutDirection = com.tttt.subtitler.I18n.pageDir
+            round("cast", "التلفزيون") { ControllerPad.show(act) }
+            round("bell", "الإشعارات") { openNotif() }
+            round("search", "بحث") { enterSearch(true) }
+        } else {
         if (DeviceUi.isRemote(act)) appBar.addView(micBtn(), LinearLayout.LayoutParams(ui.dp(48), ui.dp(44)))
         appBar.addView(iconBtn("search", "بحث") { enterSearch(true) }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
         // (v1582 — بطلب علي) اتشالت من الشريط العلوي: 🧭 استكشاف + 🕘 السجل + 🔔 الإشعارات (البحث والإعدادات بس اللي فاضلين)
         bellBadge = TextView(act).apply { textSize = 10.5f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = YtSkin.medium; background = GradientDrawable().apply { setColor(0xFFFF3B30.toInt()); cornerRadius = ui.dp(8).toFloat() }; visibility = View.GONE; setPadding(ui.dp(4), 0, ui.dp(4), 0); minWidth = ui.dp(16) }   // لسه بتتحدّث (bellRefresh) بس مش مضافة لشريط
         appBar.addView(iconBtn("gear", "إعدادات يوتيوب") { settings() }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        }
         val backBtn = iconBtn("back", "رجوع") { exitSearch() }.apply { scaleX = -1f }
         val clearBtn = iconBtn("close", "مسح") { search.setText(""); search.requestFocus(); showKb() }
         searchBar.setPadding(ui.dp(4), ui.dp(4), ui.dp(8), ui.dp(4))
@@ -566,7 +580,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 }
                 false
             }
-            setOnItemLongClickListener { _, v, p, _ -> cur?.list()?.getOrNull(p)?.let { if (it.kind == 3 || it.kind == 4) copy(it.title) else if (it.kind == 5) { } else if (it.id != "act") menu(v, it) }; true }
+            setOnItemLongClickListener { _, v, p, _ -> cur?.list()?.getOrNull(p)?.let { if (it.kind == 3 || it.kind == 4) copy(it.title) else if (it.kind == 5) { } else if (it.id != "act") hold(v, it) }; true }
             setOnScrollListener(object : AbsListView.OnScrollListener {
                 override fun onScrollStateChanged(v: AbsListView?, s: Int) { scrolling = s != AbsListView.OnScrollListener.SCROLL_STATE_IDLE; if (s == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) { prewarmVisible(); try { markHomeViewed() } catch (_: Throwable) {} } }   // (v1861 — بند ٢٣)   // (v472)
                 override fun onScroll(v: AbsListView?, first: Int, vis: Int, total: Int) {
@@ -696,9 +710,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     }
     /** (v1954) تجهيز مسبق: الرئيسية تتحمّل وهي مخفية، فأول دخول لتاب يوتيوب يلاقيها جاهزة */
     fun preload() { try { if (cur == null) openTab(landTab()) } catch (t: Throwable) { LogStore.err("YtProUi:preload", t) } }
-    fun onHide() { shortsView?.close(); ytRail?.visibility = View.GONE; leftYt = true; YtNotify.clearNew(); try { markHomeViewed() } catch (_: Throwable) {}; hideKb(); sugBox.visibility = View.GONE; watch.pause(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); if (DeviceUi.isTv(act) && navSel == 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {} } }   // (v575) خرجت من الاشتراكات = العدّ من دلوقتي
+    fun onHide() { holdRing?.close(false); shortsView?.close(); ytRail?.visibility = View.GONE; leftYt = true; YtNotify.clearNew(); try { markHomeViewed() } catch (_: Throwable) {}; hideKb(); sugBox.visibility = View.GONE; watch.pause(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); if (DeviceUi.isTv(act) && navSel == 1) { try { YtNotify.markOpened(act) } catch (_: Throwable) {} } }   // (v575) خرجت من الاشتراكات = العدّ من دلوقتي
     /** (v348) Main.onStop: الشورتس تقف لما التطبيق يروح الخلفية أو يظهر المشغّل فوقه (بترجع في refresh() مع onResume) */
-    fun onPause() { shortsView?.pause(); watch.pause(); ytDock.pause() }
+    fun onPause() { holdRing?.close(false); shortsView?.pause(); watch.pause(); ytDock.pause() }
     /** (v1162) صفحة المشاهدة اتصغّرت: المشغّل الشغّال بيتسلّم للدوك السفلي (instant لأن الحركة اتعملت في الصفحة) */
     fun dockKept(item: NpItem, kept: YtKept) { ytDock.show(item, kept, true) }
     /** (v606) خروج من التطبيق (Home/Recents) والفيديو شغّال في صفحة المشاهدة أو الشريط السفلي: يتسلّم للمشغّل الكامل ويدخل PiP. true = اتسلّم */
@@ -708,7 +722,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             (::watch.isInitialized && watch.pipHandoff()) || (::ytDock.isInitialized && ytDock.pipHandoff())
         } catch (e: Throwable) { LogStore.err("YtProUi:leaveForPip", e); false }
     }
-    fun destroy() { shortsView?.close(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); h.removeCallbacks(lineWatch); YtNp.onHome = null; YtMtFeed.onHome = null; YtRss.onFeed = null; try { ytDock.dismiss() } catch (_: Throwable) {}; watch.release() }
+    fun destroy() { holdRing?.close(false); shortsView?.close(); h.removeCallbacks(pollRun); h.removeCallbacks(softRefresh); h.removeCallbacks(lineWatch); YtNp.onHome = null; YtMtFeed.onHome = null; YtRss.onFeed = null; try { ytDock.dismiss() } catch (_: Throwable) {}; watch.release() }
     /** (v479 م5) بحث صوتي على التلفزيون: النتيجة بترجع من Main.onActivityResult (كود 78) */
     private fun startVoice() {
         try {
@@ -722,6 +736,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     fun voiceResult(q: String) { if (q.isNotBlank()) doSearch(q.trim()) }
 
     fun back(): Boolean {
+        holdRing?.let { it.close(true); return true }
         shortsView?.let { it.close(); return true }
         if (watch.isOpen) { if (watch.tvBack()) return true; watch.close(true); return true }   // (v402) (v479 م5) تلفزيون: أول Back يرجّع التركيز للفيديو
         if (chan.isOpen) { if (chan.tvBack()) return true; chan.close(true); return true }     // (v403) (v479 م5)
@@ -778,21 +793,61 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         }
     }
     private var shortsView: YtShortsNeo? = null
-    private var shortsBusy = false
+    private var holdRing: NeoLinkBubble? = null
+    private fun neo() = Design.isNeo() && !DeviceUi.isTv(act) && !TvFocus.onCtx(act)
 
-    /** نيو موبايل: الشورتس بملء الشاشة */
+    /** (v2339) نيو: الضغطة المطولة على فيديو = دواير الرسم. غير كده القايمة زي ما هي (وزرار ⋮ بيفتحها دايمًا) */
+    private fun hold(v: View, x: NpItem) {
+        if (!neo() || x.kind != 0 || x.id.length != 11) { menu(v, x); return }
+        holdRing?.close(false)
+        v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        val item = asWatch(x)
+        val pre = ClipVideo(item.url, item.title, null, "", "YT")
+        val ring = NeoLinkBubble(act, act.windowManager, WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, listOf(item.url), false, { what, _, _ ->
+            when (what) {
+                "watch" -> open(x, null)
+                "tr" -> play(x, true)
+                "web" -> onBrowser(item.url)
+                else -> (act as? MainActivity)?.clipAction(what, pre)
+            }
+        }, pre)
+        ring.onClosed = { if (holdRing === ring) holdRing = null }
+        holdRing = ring
+        ring.start()
+    }
+
+    /** (v2339) صندوق إشعارات الاشتراكات (الجرس في رأس نيو) */
+    private fun openNotif() {
+        val prev = cur
+        if (prev != null) { prev.pos = lv.firstVisiblePosition; stack.add(prev) }
+        gen++
+        val l = ArrayList<NpItem>()
+        for (n in YtNotify.inbox()) l.add(NpItem(n.id, n.title, n.channel, n.channelUrl, "https://i.ytimg.com/vi/" + n.id + "/hqdefault.jpg", -1L, -1L, "", 0, YtNp.watchUrl(n.id)))
+        bind(St("🔔 الإشعارات", -1, l, null, null, null, null, null, ""))
+        if (l.isEmpty()) status("مفيش إشعارات جديدة")
+        YtNotify.inboxMarkRead(); bellRefresh()
+    }
+    private var shortsCache: List<NpItem> = emptyList()
+    private var shortsCacheAt = 0L
+
+    private fun showShorts(items: List<NpItem>, startId: String = ""): YtShortsNeo {
+        val v = YtShortsNeo(act, items, { openChannel(it.channelUrl, it.channel, "") }, { onDownload(it, false) }, { shortsView = null }, startId)
+        ytDock.dismiss()
+        shortsView = v; v.open()
+        return v
+    }
+
+    /** الموبايل: الشورتس بملء الشاشة — الشاشة تفتح فورًا والتحميل جواها */
     private fun openShortsFull() {
-        if (shortsBusy || shortsView != null) return
-        shortsBusy = true
-        Notice.show(act, "بيحمّل الشورتس…", 2000L)
+        if (shortsView != null) return
+        if (shortsCache.isNotEmpty() && System.currentTimeMillis() - shortsCacheAt < 600000L) { showShorts(shortsCache.shuffled()); return }
+        val v = showShorts(emptyList())
         Thread {
             val r = try { YtNp.shortsFeed(YtStore.read(YtStore.SUBS)).first.items } catch (e: Throwable) { LogStore.err("YtProUi:shorts", e); emptyList<NpItem>() }
             act.runOnUiThread {
-                shortsBusy = false
-                if (act.isFinishing || act.isDestroyed || root.visibility != View.VISIBLE) return@runOnUiThread
-                val v = YtShortsNeo(act, r, { openChannel(it.channelUrl, it.channel, "") }, { onDownload(it, false) }, { shortsView = null })
-                if (v.isEmpty) { Notice.show(act, "ما لقيتش شورتس دلوقتي", 2500L); return@runOnUiThread }
-                shortsView = v; v.open()
+                if (r.isNotEmpty()) { shortsCache = r; shortsCacheAt = System.currentTimeMillis() }
+                if (act.isFinishing || act.isDestroyed || shortsView !== v) return@runOnUiThread
+                v.fill(r)
             }
         }.apply { isDaemon = true }.start()
     }
@@ -801,7 +856,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     fun openShorts() {
         if (watch.isOpen) watch.close(false)
         if (chan.isOpen) chan.close(false)
-        if (Design.isNeo() && !TvFocus.onCtx(act)) { openShortsFull(); return }
+        if (!TvFocus.onCtx(act)) { openShortsFull(); return }
         hideKb(); sugBox.visibility = View.GONE; stack.clear(); paintTabs(0); hidePill()
         searchTyping = false; searchBar.visibility = View.GONE; appBar.visibility = View.VISIBLE
         chipSel = -1
@@ -817,7 +872,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             val kind = term.removePrefix("mt:")
             val label = HOME_CHIPS[i].first
             if (kind == "shorts") {   // (v2295)
-                if (Design.isNeo() && !TvFocus.onCtx(act)) { chipSel = 0; paintHomeChips(); openShortsFull(); return }
+                if (!TvFocus.onCtx(act)) { chipSel = 0; paintHomeChips(); openShortsFull(); return }
                 load("🩳 شورتس", 0, null, null, null, "", false, false) { val x = YtNp.shortsFeed(YtStore.read(YtStore.SUBS)); Pair(x.first, x.second) }
                 return
             }
@@ -1533,6 +1588,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         if (YtStore.histOn()) YtStore.addFront(YtStore.HIST, it, 200)
         logWatch(it, false)
         YtStore.markApp(it.id)
+        if (!tr && !TvFocus.onCtx(act) && isShortLike(it)) {   // الشورت يفتح في متصفح الشورتس
+            val q = shortsQueue()
+            showShorts(if (q.any { x -> x.id == it.id }) q else listOf(it) + q, it.id); return
+        }
         // (v469) C6: استكمال تلقائي من آخر موضع (إلا في وضع الترجمة)
         if (!tr) {
             val rs = try { YtProg.resumeMs(it.id, recs()["yt:" + it.id] as? Recent) } catch (_: Throwable) { 0L }
@@ -2423,7 +2482,10 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         subsBadgePaint()   // (v1597) تلفزيون + موبايل
         bellRefresh()   // (v1304)
         if (navSel != 1) tvBadgeRefresh(false)   // (v575) تحديث العدّاد (كل 5 دقايق بالكتير)
-        if (::topTitle.isInitialized) topTitle.text = when (navSel) { 0 -> "الرئيسية"; 1 -> "الاشتراكات"; else -> "أنا" }
+        if (::topTitle.isInitialized) topTitle.text = if (neo()) when (navSel) {
+            0 -> android.text.SpannableString("▶ يوتيوب").apply { setSpan(android.text.style.ForegroundColorSpan(0xFFFF0033.toInt()), 0, 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            1 -> "اشتراكاتك"; else -> "مكتبتك"
+        } else when (navSel) { 0 -> "الرئيسية"; 1 -> "الاشتراكات"; else -> "أنا" }
         try { onTab?.invoke(navSel) } catch (_: Throwable) {}
     }
     /** (v1304) عدّاد الجرس: عدد إشعارات صندوق الإشعارات غير المقروءة */
@@ -2718,7 +2780,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 meta.text = YtAge.line(vi.channel + if (vi.chanVerified) " ✔" else "", ageTxt(vi), YtAge.views(YtAge.count(vi)))   // (v1303) ✔ التوثيق
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().dontAnimate().into(thumb) else Glide.with(act).clear(thumb) } catch (_: Throwable) {}
                 cell.setOnClickListener { open(vi, cell) }
-                cell.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
+                cell.setOnLongClickListener { x -> if (vi.id != "act") hold(x, vi); true }
                 hd.row.addView(cell, LinearLayout.LayoutParams(cw, -2).apply { marginEnd = ui.dp(8) })
             }
             return v
@@ -2745,7 +2807,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
                 c.dur.text = d; c.dur.visibility = if (d.isEmpty()) View.GONE else View.VISIBLE
                 try { if (vi.thumb.isNotBlank()) Glide.with(act).load(vi.thumb).centerCrop().dontAnimate().override(ui.dp(300), ui.dp(170)).into(c.thumb) else Glide.with(act).clear(c.thumb) } catch (_: Throwable) {}
                 c.root.setOnClickListener { if (vi.kind != 3) open(vi, c.root) }
-                c.root.setOnLongClickListener { x -> if (vi.id != "act") menu(x, vi); true }
+                c.root.setOnLongClickListener { x -> if (vi.id != "act") hold(x, vi); true }
             }
             return row
         }
@@ -2828,7 +2890,7 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
             bindDub(c, vi)
             // (v403) دوسة على صورة القناة أو سطر «القناة · المشاهدات» = صفحة القناة
             val chOpen = View.OnClickListener { openChannel(vi.channelUrl, vi.channel, vi.avatar) }
-            val chMenu = View.OnLongClickListener { x -> menu(x, vi); true }
+            val chMenu = View.OnLongClickListener { x -> hold(x, vi); true }
             for (cv2 in listOf<View>(c.av, c.avImg, c.meta)) { cv2.setOnClickListener(chOpen); cv2.setOnLongClickListener(chMenu) }
             // (v1856 — بند ١٤) أول ما الصباع يلمس الكارت (أي حتة فيه) نبدأ نجيب رابط الفيديو — الفتح بعدها فوري
             c.root.setOnTouchListener { _, e -> if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN && vi.kind == 0 && vi.id.length == 11) { try { YtFast.warm(vi.id) } catch (_: Throwable) {} }; false }
@@ -2950,4 +3012,41 @@ private fun typeOk(it: NpItem, f: Int): Boolean = when (f) {
     2 -> it.kind == 0 && isShortLike(it)
     3 -> it.kind == 4
     else -> true
+}
+
+/** (v2339) دايرة 44dp بأيقونة رسم يوتيوب v3 (مربع 24) */
+private class YtRoundIcon(c: android.content.Context, private val kind: String) : View(c) {
+    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val path = android.graphics.Path().apply {
+        val r = android.graphics.RectF()
+        when (kind) {
+            "cast" -> {
+                moveTo(3f, 6f); lineTo(21f, 6f); lineTo(21f, 18f); lineTo(15f, 18f)
+                r.set(-5f, 11f, 11f, 27f); arcTo(r, -90f, 90f, true)
+                r.set(-1f, 15f, 7f, 23f); arcTo(r, -90f, 90f, true)
+            }
+            "bell" -> {
+                moveTo(6f, 17f); lineTo(6f, 10f); r.set(6f, 4f, 18f, 16f); arcTo(r, 180f, 180f, false); lineTo(18f, 17f)
+                moveTo(4f, 17f); lineTo(20f, 17f); moveTo(10f, 21f); lineTo(14f, 21f)
+            }
+            else -> { addCircle(11f, 11f, 7f, android.graphics.Path.Direction.CW); moveTo(16f, 16f); lineTo(20f, 20f) }
+        }
+    }
+    init {
+        isClickable = true; isFocusable = true
+        setOnTouchListener { v, e ->
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(150).start()
+            if (e.actionMasked == android.view.MotionEvent.ACTION_UP || e.actionMasked == android.view.MotionEvent.ACTION_CANCEL) v.animate().scaleX(1f).scaleY(1f).setDuration(150).start()
+            false
+        }
+    }
+    override fun onDraw(c: android.graphics.Canvas) {
+        p.style = android.graphics.Paint.Style.FILL; p.color = 0xFF161616.toInt()
+        c.drawCircle(width / 2f, height / 2f, minOf(width, height) / 2f, p)
+        val s = 22f * resources.displayMetrics.density / 24f
+        c.save(); c.translate((width - 24f * s) / 2f, (height - 24f * s) / 2f); c.scale(s, s)
+        p.style = android.graphics.Paint.Style.STROKE; p.color = android.graphics.Color.WHITE; p.strokeWidth = 1.8f
+        p.strokeCap = android.graphics.Paint.Cap.ROUND; p.strokeJoin = android.graphics.Paint.Join.ROUND
+        c.drawPath(path, p); c.restore()
+    }
 }

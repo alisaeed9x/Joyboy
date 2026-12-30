@@ -2065,7 +2065,7 @@ class MainActivity : Activity() {
         }
         fr.addView(pip, FrameLayout.LayoutParams(u.dp(150), u.dp(114), Gravity.BOTTOM or Gravity.END).apply { marginEnd = u.dp(10) })
         ytPipF = pip
-        pip.blocked = { curTab == 4 }
+        pip.onDownloadPick = { n, audio, h -> ytDownload(n, audio, h) }
         navUi?.view?.post { try { pip.bottomClear = (navUi?.view?.height ?: 0) + u.dp(10); pip.reinset() } catch (_: Throwable) {} }
         return pip
     }

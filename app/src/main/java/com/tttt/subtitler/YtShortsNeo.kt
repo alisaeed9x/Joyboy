@@ -61,13 +61,24 @@ private class ShortIcon(a: Activity, private val kind: String) : View(a) {
 class YtShortsNeo(
     private val act: Activity, items: List<NpItem>,
     private val onChannel: (NpItem) -> Unit, private val onDownload: (NpItem) -> Unit,
-    private val onClosed: () -> Unit
+    private val onClosed: () -> Unit, startId: String = ""
 ) : FrameLayout(act) {
-    private val list = items.filter { it.kind == 0 && it.id.length == 11 && !Protected.hide(it.title, it.url, "", it.id) }
+    private var list = usable(items)
+    private fun usable(x: List<NpItem>) = x.filter { it.kind == 0 && it.id.length == 11 && !Protected.hide(it.title, it.url, "", it.id) }
+    private val spin = WinSpinnerDrawable()
+    private val spinV = View(act).apply { foreground = spin }
+    private fun loading(on: Boolean) { spinV.visibility = if (on) View.VISIBLE else View.GONE; if (on) spin.start() else spin.stop() }
+    /** الشاشة بتفتح على طول بعلامة التحميل، والفيديوهات بتتحط أول ما توصل */
+    fun fill(items: List<NpItem>) {
+        if (closed) return
+        list = usable(items); index = 0
+        if (list.isEmpty()) { Notice.show(act, "ما لقيتش شورتس دلوقتي", 2500L); close(); return }
+        post { if (!closed) { rebind(); play() } }
+    }
     val isEmpty: Boolean get() = list.isEmpty()
     private val d = resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
-    private var index = 0
+    private var index = list.indexOfFirst { it.id == startId }.coerceAtLeast(0)
     private var gen = 0
     private var player: ExoPlayer? = null
     private val tex = TextureView(act)
@@ -143,6 +154,8 @@ class YtShortsNeo(
     init {
         setBackgroundColor(Color.BLACK); isClickable = true; elevation = 100f * d
         for (p in pages) addView(p.root, FrameLayout.LayoutParams(-1, -1))
+        addView(spinV, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+        loading(true)
         val back = circle(ShortIcon(act, "back")).apply { contentDescription = "رجوع"; isClickable = true; setOnClickListener { close() }; press(this) }
         addView(back, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.RIGHT).apply { topMargin = dp(36); rightMargin = dp(12) })
     }
@@ -170,12 +183,13 @@ class YtShortsNeo(
         release()
         val x = list.getOrNull(index) ?: return
         val my = ++gen
+        loading(true)
         val page = pages[1]
         Thread {
             val pick = try { MtYt.pick(x.id, 720) } catch (_: Throwable) { null }
             act.runOnUiThread {
                 if (closed || my != gen) return@runOnUiThread
-                if (pick == null) { Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L); return@runOnUiThread }
+                if (pick == null) { loading(false); Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L); return@runOnUiThread }
                 try {
                     val f = DefaultHttpDataSource.Factory().setUserAgent(pick.ua)
                         .setDefaultRequestProperties(mapOf("Referer" to "https://www.youtube.com/")).setAllowCrossProtocolRedirects(true)
@@ -189,8 +203,9 @@ class YtShortsNeo(
                     pl.repeatMode = Player.REPEAT_MODE_ONE
                     pl.addListener(object : Player.Listener {
                         override fun onVideoSizeChanged(s: VideoSize) { fit(s.width, s.height) }
-                        override fun onRenderedFirstFrame() { tex.animate().alpha(1f).setDuration(150).start(); page.thumb.visibility = View.INVISIBLE }
-                        override fun onPlayerError(error: PlaybackException) { Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L) }
+                        override fun onPlaybackStateChanged(state: Int) { loading(state == Player.STATE_BUFFERING) }
+                        override fun onRenderedFirstFrame() { loading(false); tex.animate().alpha(1f).setDuration(150).start(); page.thumb.visibility = View.INVISIBLE }
+                        override fun onPlayerError(error: PlaybackException) { loading(false); Notice.show(act, "الفيديو ده ما اشتغلش، اسحب للي بعده", 2200L) }
                     })
                     pl.setMediaSource(src); pl.prepare(); pl.playWhenReady = true
                     player = pl
@@ -293,6 +308,7 @@ class YtShortsNeo(
     fun close() {
         if (closed) return
         closed = true; gen++
+        spin.stop()
         release()
         act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         animate().alpha(0f).translationY(40 * d).setDuration(220).withEndAction { (parent as? ViewGroup)?.removeView(this) }.start()

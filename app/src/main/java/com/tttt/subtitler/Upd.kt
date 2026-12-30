@@ -84,10 +84,22 @@ object Upd {
     /** الملف المنزّل الجاهز للتثبيت، أو null */
     fun readyApk(c: Context): File? { val ap = app ?: return null; return readyFile(c, ap) }
     /** (v2290) تنزيل من غير ما يفتح مركز التحميل: صفحة التحديث بتعرض التقدّم عندها */
-    fun startQuiet(a: Activity) {
-        val ap = app ?: return
+    fun startQuiet(a: Activity) = latestThen(a) { ap ->
         snoozed = false
         viaBrowser(a, ap, ap.url, "", false)
+    }
+
+    /** (v2340) قبل أي تنزيل: فحص جديد، عشان مانزّلش نسخة اتعرضت من بدري وفيه أحدث منها. الفحص فشل ← المعروضة */
+    private fun latestThen(a: Activity, then: (AppInfo) -> Unit) {
+        if (app == null) return
+        try { Notice.show(a, "بتأكد من أحدث نسخة…", 1500L) } catch (_: Throwable) {}
+        Thread {
+            try { refreshNow(a, true) } catch (e: Throwable) { LogStore.err("Upd:latest", e) }
+            main().post {
+                val ap = app ?: return@post
+                if (!a.isFinishing && !a.isDestroyed) try { then(ap) } catch (e: Throwable) { LogStore.err("Upd:latestThen", e) }
+            }
+        }.apply { isDaemon = true }.start()
     }
 
     // (v1339) حجب بوب أب التحديث قدام تحذير الداتا: بنفتكر إيه اللي كان مفتوح (offer · install · download) ونقفله لما الحماية تشتغل، ونرجّعه بعد «إكمال بالداتا»
@@ -178,6 +190,27 @@ object Upd {
     private fun verName(c: Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
 
 
+    /** (v2341) كل ملف تحديث مخزّن على الجهاز (جوه البرنامج أو في التنزيلات) بحجمه، ويتمسح لوحده */
+    class Stored(val label: String, val bytes: Long, val delete: () -> Unit)
+
+    fun stored(c: Context): List<Stored> {
+        val out = ArrayList<Stored>()
+        try {
+            for (f in dir(c).listFiles() ?: emptyArray()) {
+                if (!f.isFile || !f.name.startsWith("app-")) continue
+                val v = c.packageManager.getPackageArchiveInfo(f.path, 0)?.versionName
+                out.add(Stored(if (v != null) "v" + v.replace(".", "") else "ملف ناقص", f.length()) { f.delete() })
+            }
+            val dm = com.jhaiian.clint.downloads.ClintDownloadManager
+            for (it in dm.downloadsFlow.value) {
+                if (!it.filename.startsWith("JoyboyUpd-")) continue
+                val size = it.file?.takeIf { f -> f.isFile }?.length() ?: it.bytesDownloaded
+                out.add(Stored("v" + it.filename.removePrefix("JoyboyUpd-").removeSuffix(".apk").replace(".", "") + " (في التنزيلات)", size) { dm.remove(c.applicationContext, it.id, true) })
+            }
+        } catch (e: Throwable) { LogStore.err("Upd:stored", e) }
+        return out
+    }
+
     /** ملفات التحديث القديمة (اللي بقت هي المثبّتة أو أقدم) بتتمسح */
     private fun cleanOld(c: Context) {
         try {
@@ -193,10 +226,7 @@ object Upd {
 
     private fun fetchAll(a: Context) {
         try {
-            val c = URL(API).openConnection() as HttpURLConnection
-            c.connectTimeout = 8000; c.readTimeout = 12000
-            c.setRequestProperty("Accept", "application/vnd.github+json"); c.setRequestProperty("User-Agent", "Joyboy")
-            val j = Changelog.pickLatest(c.inputStream.bufferedReader().readText())
+            val j = Changelog.pickLatest(GhCi.releasesJson(15))
             val name = j.optString("name"); val tag = j.optString("tag_name")
             val pick = UpdateSheet.pickApkAsset(j.optJSONArray("assets"), DeviceUi.isTv(a))   // (v1302) · (v1477) التلفزيون: armeabi-v7a نسخة معمارية الجهاز بعد الـABI split
             val apk = pick.first; val size = pick.second
@@ -315,11 +345,10 @@ object Upd {
     }
 
     /** زرار «تحديث»: لو الملف منزّل بيثبّت على طول، غير كده بينزّل بشريط التقدّم وبعدها يسأل «تثبيت؟» */
-    fun startApp(a: Activity) {
-        val ap = app ?: return
+    fun startApp(a: Activity) = latestThen(a) { ap ->
         snoozed = false
         val rf = readyFile(a, ap)
-        if (rf != null) { TvUpdate.install(a, rf); return }
+        if (rf != null) { TvUpdate.install(a, rf); return@latestThen }
         // (v2005 — قرار علي) نسخة universal واحدة بس: مفيش سؤال «اختار النسخة»
         startVariant(a, ap, ap.url, ap.size, "")
     }
@@ -351,7 +380,12 @@ object Upd {
     /** بيتنده من مدير تحميل المتصفح لما أي تنزيل يخلص: لو ده ملف التحديث بننسخه مكان الملف الجاهز ونسأل «تثبيت؟» */
     fun onBrowserDownloadDone(c: Context, name: String, file: File?, uri: String?, url: String) {
         val m = Regex("^JoyboyUpd-(.+?)(-s)?(?: \\(\\d+\\))?\\.apk$").find(name) ?: return
-        val cur = app; val seg = if (cur != null && m.groupValues[1] == verFile(cur)) cur.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } else m.groupValues[1]   // (v2109) رقم النسخة في الاسم ← رجوع لتاج الملف الجاهز
+        val cur = app
+        if (cur != null && UpdateSheet.isNewer(UpdateSheet.verParts(cur.name), UpdateSheet.verParts(m.groupValues[1]))) {   // (v2340) تنزيل نسخة أقدم من المعروضة: مايتحطّش مكان الجديدة
+            main().post { try { com.jhaiian.clint.app.ClintHost.currentActivity?.let { Notice.show(it, "اللي نزل نسخة أقدم — فيه أحدث في مركز التحديث", 3200L) } } catch (_: Throwable) {} }
+            return
+        }
+        val seg = if (cur != null && m.groupValues[1] == verFile(cur)) cur.tag.filter { it.isLetterOrDigit() || it == '.' || it == '-' } else m.groupValues[1]   // (v2109) رقم النسخة في الاسم ← رجوع لتاج الملف الجاهز
         val dest = File(dir(c), "app-" + seg + m.groupValues[2] + ".apk")
         Thread {
             try {

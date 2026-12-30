@@ -185,7 +185,7 @@ object PlayerPad {
                 val labels = Array(ls.length()) { ls.optString(it) }
                 try { act.runOnUiThread { try {
                     if (act.isFinishing || act.isDestroyed) return@runOnUiThread
-                    GAlert(act).setTitle(pm.optString("t")).setItems(labels) { _, i -> pickFn(i) }.setNegativeButton("إغلاق", null).show()
+                    if (!NeoPlayer.menu(act, Ui(act, Themes.current()), pm.optString("t"), labels.map { it.toString() }) { i -> pickFn(i) }) GAlert(act).setTitle(pm.optString("t")).setItems(labels) { _, i -> pickFn(i) }.setNegativeButton("إغلاق", null).show()
                 } catch (_: Throwable) {} } } catch (_: Throwable) {}
             }
             fun go(a: String, v: Long = 0L) {

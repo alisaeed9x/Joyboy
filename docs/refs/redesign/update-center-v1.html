@@ -1,0 +1,47 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Joyboy — مركز التحديث</title>
+<meta name="claude:search" content="رسم تفاعلي متحرك لصفحة مركز التحديث في تطبيق Joyboy: سجل التغييرات أول حاجة، زرار تنزيل بيتملي، آخر البيلدات، التلفزيون والإعدادات.">
+<style>
+:root{--c:#0e0e0e;--l:#222;--a:#e6d8c5;--p:#4fbfb0;--m:#999;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#000;color:#f4f4f4;max-width:440px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 14px 40px;font-size:14px}
+button{font:inherit;color:inherit;border:0;background:none;transition:transform .15s}button:active{transform:scale(.95)}
+.r{display:flex;align-items:center;gap:10px}.g{flex:1}small{color:var(--m);font-size:12px}
+.o{width:44px;height:44px;border-radius:50%;background:var(--c);font-size:20px}
+.card{background:var(--c);border-radius:22px;padding:16px;margin-top:12px;animation:up .5s cubic-bezier(.2,1.3,.4,1) backwards;animation-delay:calc(var(--i)*80ms)}
+@keyframes up{from{opacity:0;transform:translateY(28px) scale(.96)}}
+.v{font-size:40px;font-weight:800;color:var(--a);animation:flip .6s}@keyframes flip{from{transform:rotateX(90deg);opacity:0}}
+li{list-style:none;padding:8px 0;border-top:1px solid var(--l);animation:in .4s backwards;animation-delay:calc(var(--n)*70ms + .25s)}
+@keyframes in{from{opacity:0;transform:translateX(-30px)}}
+li b{display:inline-block;font-size:11px;border-radius:9px;padding:1px 8px;margin-inline-end:6px;background:#1c1c1c;color:var(--p)}
+#go{position:relative;overflow:hidden;width:100%;height:56px;border-radius:28px;background:#1c1c1c;margin-top:12px;font-weight:700;font-size:16px}
+#fill{position:absolute;inset:0 0 0 auto;width:100%;background:var(--a);transition:width .25s}#go span{position:relative;mix-blend-mode:difference;color:#fff}
+.pulse{animation:pl 1.4s infinite}@keyframes pl{0%{box-shadow:0 0 0 0 #e6d8c566}100%{box-shadow:0 0 0 18px #e6d8c500}}
+.spin{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.ok{width:88px;height:88px;display:block;margin:6px auto;stroke:var(--p);stroke-width:5;fill:none;stroke-linecap:round}.ok *{stroke-dasharray:260;animation:dr .9s ease both}@keyframes dr{from{stroke-dashoffset:260}}
+.bar{height:5px;background:var(--l);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:62%;background:var(--p);animation:gr 1.2s ease}@keyframes gr{from{width:0}}
+.x{display:grid;grid-template-rows:0fr;transition:.35s}.x>div{overflow:hidden}.x.on{grid-template-rows:1fr}
+.sw{width:46px;height:26px;border-radius:13px;background:#333;position:relative;transition:.25s}.sw:after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.3s cubic-bezier(.2,1.7,.4,1)}.sw.on{background:var(--p)}.sw.on:after{right:23px}
+.row{padding:10px 0;border-top:1px solid var(--l);width:100%;text-align:right}
+#t{position:fixed;bottom:20px;left:14px;right:14px;background:#fff;color:#000;border-radius:16px;padding:12px;text-align:center;transition:.35s;transform:translateY(140px)}#t.on{transform:none}
+.demo{margin-top:22px;border:1px dashed #333;border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:6px}.demo button{background:var(--c);border-radius:14px;padding:7px 12px;font-size:12px}
+</style></head><body>
+<div class="r"><div class="g"><h2>مركز التحديث</h2><small>نسختك v2337</small></div><button class="o" id="ref" aria-label="فحص">↻</button><button class="o" id="gear" aria-label="إعدادات">⚙</button></div>
+<div class="x" id="set"><div><div class="card" style="--i:0"><div class="r"><span class="g">تحديث تلقائي</span><button class="sw" aria-label="تحديث تلقائي"></button></div><div class="r row"><span class="g">ابعت للتلفزيون أول ما يتصل</span><button class="sw on" aria-label="إرسال للتلفزيون"></button></div><button class="row" data-t="اتمسحت ملفات التحديث القديمة">مسح ملفات التحديث المنزّلة</button></div></div></div>
+<div id="m"></div>
+<div class="demo"><small>للتجربة:</small><button data-s="new">تحديث جديد</button><button data-s="newer">نزلت نسخة أحدث</button><button data-s="none">مفيش تحديث</button></div><div id="t"></div>
+<script>
+const $=q=>document.querySelector(q);let ver=2340,state='new',pct=0,T,tt;
+const notes=[['اتصلح','مركز التحديث بيجيب أحدث نسخة'],['جديد','دواير الضغطة المطولة في يوتيوب'],['جديد','رأس يوتيوب وصفحة الإشعارات']];
+function toast(x){const t=$('#t');t.textContent=x;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',1800)}
+const card=(i,h)=>`<div class="card" style="--i:${i}">${h}</div>`;
+const builds=()=>card(1,`<b>آخر البيلدات</b><div class="row">▶ v2341 · بيتبني<small> · فاضل 4:10</small><div class="bar"><i></i></div></div><div class="row">✔ v${ver} · نزل<small> · من ساعة</small></div><button class="row" data-t="بينزّل اللوج" style="color:#ff6b6b">✘ v2338 · وقع — نزّل اللوج</button>`)+card(2,`<div class="r"><span class="g">التلفزيون<br><small>متصل · عليه v2337</small></span><button class="o" style="width:auto;border-radius:22px;padding:0 16px;font-size:14px;background:#1c1c1c" data-t="اتبعت للتلفزيون">ابعت التحديث</button></div>`);
+function draw(){$('#m').innerHTML=(state=='none'?card(0,`<svg class="ok" viewBox="0 0 90 90"><circle cx="45" cy="45" r="40"/><path d="M28 46l12 12 23-25"/></svg><div style="text-align:center">أنت على آخر تحديث</div>`):card(0,`<small>الجديد · 48 MB</small><div class="v">v${ver}</div><ul>${notes.map((n,i)=>`<li style="--n:${i}"><b>${n[0]}</b>${n[1]}</li>`).join('')}</ul><button id="go" class="pulse"><i id="fill"></i><span></span></button>`))+builds();paint()}
+function paint(){const g=$('#go');if(!g)return;const run=state=='dl';$('#fill').style.width=(run||state=='pause'?pct:100)+'%';g.className=state=='new'||state=='ready'?'pulse':'';g.querySelector('span').textContent={new:'نزّل التحديث',dl:pct+'% · دوس للإيقاف',pause:'كمّل التنزيل '+pct+'%',ready:'ثبّت التحديث'}[state]}
+function run(){state='dl';paint();T=setInterval(()=>{pct=Math.min(100,pct+3);if(pct==100){clearInterval(T);state='ready'}paint()},150)}
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(b.id=='go'){if(state=='new'||state=='pause')run();else if(state=='dl'){clearInterval(T);state='pause';paint()}else toast('بيفتح التثبيت')}
+else if(b.id=='gear')$('#set').classList.toggle('on');else if(b.id=='ref'){b.classList.add('spin');setTimeout(()=>{b.classList.remove('spin');draw();toast('اتفحص دلوقتي')},1100)}
+else if(b.classList.contains('sw'))b.classList.toggle('on');else if(d.t)toast(d.t);
+else if(d.s){clearInterval(T);pct=0;if(d.s=='newer'){ver++;toast('نزلت نسخة أحدث v'+ver)}state=d.s=='none'?'none':'new';draw()}});
+draw();
+</script></body></html>
