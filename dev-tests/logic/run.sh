@@ -17,6 +17,27 @@ adb shell content call --uri content://media --method scan_volume --arg external
 sleep 5
 adb shell content query --uri content://media/external/video/media --projection _id:_display_name
 adb shell am start -n com.tttt.joyboy/com.tttt.subtitler.MainActivity; sleep 8; adb shell am force-stop com.tttt.joyboy
-EMUREQ=/dev/null python3 dev-tests/inject_keys.py
+# أول تشغيل: نقفل «الإعداد الأول» و«الجديد في النسخة» ونمنح الأذونات الخاصة
+P=com.tttt.joyboy
+for op in SYSTEM_ALERT_WINDOW WRITE_SETTINGS GET_USAGE_STATS REQUEST_INSTALL_PACKAGES; do adb shell appops set $P $op allow; done
+adb shell dumpsys deviceidle whitelist +$P >/dev/null
+adb shell cmd notification allow_listener $P/com.tttt.subtitler.SongNotifListener
+VER=$(adb shell dumpsys package $P | grep -m1 versionName | cut -d= -f2 | tr -d '\r')
+printf '{"prefs":{"key_later":"1","wn_seen":"%s"}}' "$VER" > /tmp/prefs.json
+EMUREQ=/tmp/prefs.json python3 dev-tests/inject_keys.py
 adb shell 'chown $(stat -c %u:%g /data/data/com.tttt.joyboy) /data/data/com.tttt.joyboy/shared_prefs/p.xml; restorecon /data/data/com.tttt.joyboy/shared_prefs/p.xml'
-python3 dev-tests/logic/crawl.py
+# بوابة: لازم الشاشة الرئيسية تظهر من غير شيتات قبل ما نبدأ، وإلا الرن مالوش قيمة
+if [ "$MODE" != tv ]; then
+  adb shell am start -n $P/com.tttt.subtitler.MainActivity; sleep 25
+  for i in 1 2 3 4; do
+    adb exec-out uiautomator dump /dev/tty > /tmp/ui.xml 2>/dev/null
+    grep -q "isn't responding" /tmp/ui.xml && { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null; sleep 5; continue; }
+    break
+  done
+  if ! grep -q "المزيد" /tmp/ui.xml || grep -qE "الإعداد الأول|isn.t responding" /tmp/ui.xml; then
+    mkdir -p out; adb exec-out screencap -p > /tmp/gate.png; python3 -c "from PIL import Image;i=Image.open('/tmp/gate.png').convert('RGB');i.thumbnail((500,900));i.save('out/gate.jpg')"
+    echo "GATE FAIL | البرنامج ما وصلش للشاشة الرئيسية — وقفنا" > out/report.txt; bash dev-tests/logic/push.sh; exit 1
+  fi
+  adb shell am force-stop $P
+fi
+${RUN_CMD:-python3 dev-tests/logic/crawl.py}

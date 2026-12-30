@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2363
+- `MediaOps.kt` — عدّل: playCur
+- `MusicService.kt` — أضاف: isYtStream | عدّل: onEnded, openPlayer, resume, run, step
+
 ## v2362
 - `MusicService.kt` — عدّل: onEnded, play, step
 - `Notice.kt` — عدّل: show
