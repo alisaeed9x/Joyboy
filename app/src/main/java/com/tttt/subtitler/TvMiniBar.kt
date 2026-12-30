@@ -54,7 +54,7 @@ object TvMiniBar {
     @Volatile private var polling = false
     @Volatile private var holdUntil = 0L   // بعد أي أمر: ما ناخدش حالة قديمة ترجّع الزرار
     private var misses = 0
-    const val TV = 0; const val TV_MUSIC = 1; const val MUSIC = 2; const val YT = 3
+    const val TV = 0; const val TV_MUSIC = 1; const val MUSIC = 2; const val YT = 3; const val LOCAL = 4
     @Volatile private var shownKind = TV
     /** المشغّل الكامل للموسيقى فاتح: الكارت يستخبّى */
     var hidden = false
@@ -64,6 +64,8 @@ object TvMiniBar {
     private fun phone(): St? {
         val y = YtDock.current()
         if (y != null) return St(YT, y.nowTitle(), y.posMs(), y.durMs(), y.playing(), now())
+        if (MusicEngine.isPlaying) LocalDock.close()
+        if (LocalDock.has()) return St(LOCAL, LocalDock.title, LocalDock.posMs(), LocalDock.durMs(), LocalDock.playing(), now())
         val t = MusicEngine.current ?: return null
         return St(MUSIC, t.title, MusicEngine.posMs.toLong(), MusicEngine.durMs.toLong(), MusicEngine.isPlaying, now())
     }
@@ -72,7 +74,7 @@ object TvMiniBar {
     private fun connected() = RemoteClient.state == RemoteClient.St.CONNECTED
 
     fun resume(a: Activity) { cur = java.lang.ref.WeakReference(a); active = true; main.removeCallbacks(tick); main.post(tick) }
-    fun pause(a: Activity) { if (cur?.get() === a) { active = false; main.removeCallbacks(tick) } }
+    fun pause(a: Activity) { if (cur?.get() === a) { active = false; main.removeCallbacks(tick); main.postDelayed({ if (!active) LocalDock.pause() }, 1500L) } }
     fun drop(a: Activity) { pause(a); cards.remove(a) }
     fun kick() { if (active) { main.removeCallbacks(tick); main.post(tick) } }
     /** المساحة اللي الليستات لازم تسيبها تحت عشان المشغّل ما يغطّيش آخر صف */
@@ -94,7 +96,7 @@ object TvMiniBar {
         val s = if (hidden || full) null else (if (connected()) st else null) ?: phone()
         var c = cards[a]
         // (v2278) ما يظهرش من نفسه: لازم الحاجة دي تكون اشتغلت فعلًا من ساعة فتح البرنامج (ومن بعد آخر ✕)
-        if (s != null && (s.playing || s.kind == YT)) played = s.title
+        if (s != null && (s.playing || s.kind == YT || s.kind == LOCAL)) played = s.title
         if (s == null || s.title != played) { c?.show(false); return }
         if (c == null) { c = TvMiniCard(a); cards[a] = c }
         shownKind = s.kind
@@ -132,6 +134,7 @@ object TvMiniBar {
         when (shownKind) {
             MUSIC -> when (a) { "toggle" -> MusicEngine.toggle(); "next" -> MusicEngine.step(1); "prev" -> MusicEngine.step(-1); "seekto" -> MusicEngine.seekTo(v.toInt()) }
             YT -> { val d = YtDock.current(); if (d != null && a == "toggle") d.flip(); if (d != null && a == "seekto") d.seek(v) }
+            LOCAL -> { if (a == "toggle") LocalDock.toggle(); if (a == "seekto") LocalDock.seek(v) }
             else -> tv(a, v)
         }
         kick()
@@ -152,6 +155,7 @@ object TvMiniBar {
         when (shownKind) {
             MUSIC -> MusicEngine.stopAll()
             YT -> YtDock.current()?.dismiss()
+            LOCAL -> LocalDock.close()
             TV -> { PlayTarget.closeOnTv(a) { ok -> if (!ok) a.runOnUiThread { Notice.show(a, "⚠ ما قدرتش أوصل للتلفزيون", 2600L) } }; st = null; holdUntil = now() + 3000L }
             else -> { if (st?.playing == true) tv("toggle", 0L); st = null; holdUntil = now() + 3000L }
         }

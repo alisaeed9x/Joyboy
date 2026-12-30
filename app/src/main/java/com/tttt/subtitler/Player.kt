@@ -6694,6 +6694,7 @@ open class PlayerActivity : Activity(), Host {
 
     override fun onCreate(b: Bundle?) {
         OpenTrace.start()   // (v1866 — بند A)
+        LocalDock.close()   // (v2334) مشغّل جديد = المصغّر المحلي يقفل
         NetLedger.start(this); NetLog.start(this); NetGate.apply(this)
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && intent.getStringExtra("ytid")?.length == 11 && !DeviceUi.isTv(this)) setTheme(R.style.AppPlayerYt) } catch (_: Throwable) {}   // (v1161) نافذة شفافة: الصفحة الخلفية (الفيد) بتبان وقت سحب التصغير زي يوتيوب
         try { if (Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("ytpage", false) && !DeviceUi.isTv(this)) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)); window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT) } } catch (_: Throwable) {}   // (v1350) تأكيد الشفافية على مستوى النافذة والديكور: ممنوع أي أسود خلف الصفحة في أي مرحلة من السحب (بطلب علي)
@@ -10635,9 +10636,26 @@ open class PlayerActivity : Activity(), Host {
         try { returnToOrigin() } catch (_: Throwable) {}
         super.onBackPressed()
     }
+    /** (v2334) فيديو الموبايل الشغّال بيتسلّم للمصغّر بدل ما يقف. المتخفي والمحمي لأ. */
+    private fun localTryDock(): Boolean {
+        val u = uri ?: return false
+        if (remote || incognito || audioOnlyMode || dockedAway || DeviceUi.isTv(this)) return false
+        try {
+            val ex = player.exo() ?: return false
+            if (!ex.playWhenReady || ex.playbackState == Player.STATE_IDLE || ex.playbackState == Player.STATE_ENDED) return false
+            val name = intent.getStringExtra("title")?.takeIf { it.isNotBlank() } ?: Recents.titleOf(vid)
+            if (u.toString().contains("/.sf/") || Protected.hide(name, "", u.toString())) return false
+            plstRef?.let { try { ex.removeListener(it) } catch (_: Throwable) {} }
+            try { ex.setPlaybackSpeed(1f); ex.volume = 1f } catch (_: Throwable) {}
+            LocalDock.put(ex, Intent(intent).setClass(this, PlayerActivity::class.java), name, vidW, vidH)
+            dockedAway = true
+            return true
+        } catch (e: Throwable) { LogStore.err("Player:localDock", e); return false }
+    }
     private fun closeNoBg() {
         if (remote) { leaveController(); return }
-        try { player.pause() } catch (e: Exception) { LogStore.err("Main:2347", e) }
+        val docked = localTryDock()
+        if (!docked) try { player.pause() } catch (e: Exception) { LogStore.err("Main:2347", e) }
         saveRecent()
         val eng = engine; val v = vid
         try { retireEngine() } catch (e: Throwable) { LogStore.err("Player:closeNoBg1", e) }
