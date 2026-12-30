@@ -123,10 +123,10 @@ object MusicEngine {
                 if (yh != null && yh.isNotEmpty()) setDataSource(ctx, uri, yh) else setDataSource(ctx, uri)
                 setOnPreparedListener { ready = true; errRow = 0; applyVol(); if (startMs > 0) { try { it.seekTo(startMs) } catch (_: Throwable) {} }; if (wantPlay) { try { it.start() } catch (_: Throwable) {}; applySpeed() }; changed() }
                 setOnCompletionListener { p -> if (p === mp) onEnded() }
-                setOnErrorListener { p, what, extra -> if (p === mp) { ready = false; LogStore.add("🎵 خطأ تشغيل $what/$extra"); main.post { if (YtAudio.isRemote(t.uri)) ytFailed(t) else skipBad() } }; true }
+                setOnErrorListener { p, what, extra -> if (p === mp) { ready = false; LogStore.add("🎵 خطأ تشغيل $what/$extra"); main.post { if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }; true }
                 prepareAsync()
             }
-        } catch (e: Exception) { LogStore.err("music-play", e); release(); main.post { if (YtAudio.isRemote(t.uri)) ytFailed(t) else skipBad() } }
+        } catch (e: Exception) { LogStore.err("music-play", e); release(); main.post { if (isYtStream(t.uri)) ytFailed(t) else skipBad() } }
     }
     /** (v2181) ملف بايظ/ممسوح: نعدّي للي بعده، ولو كل القايمة بايظة نقف */
     private fun skipBad() {
@@ -373,7 +373,7 @@ object MusicEngine {
                     else if (System.currentTimeMillis() - endSince > 2500L) { endSince = 0L; LogStore.add("🎵 الأغنية وقفت في $p/$d من غير إشارة نهاية"); onEnded() }
                 } else endSince = 0L
                 endPos = p
-                if (t != null && wantPlay && ready && !endedNow && YtAudio.isRemote(t.uri) && (d <= 0 || p < d - 2500)) {
+                if (t != null && wantPlay && ready && !endedNow && isYtStream(t.uri) && (d <= 0 || p < d - 2500)) {
                     if (p == stallPos) {
                         if (stallSince == 0L) stallSince = System.currentTimeMillis()
                         else if (System.currentTimeMillis() - stallSince > 6000L) {
@@ -401,12 +401,14 @@ object MusicEngine {
     @Volatile private var ytBroken = false
 
     /** التالي/السابق بالزرار — بيلف دايمًا (حتى لو التكرار مقفول) */
+    /** (v2363) أغاني الموبايل على التلفزيون لينكات http بس مش يوتيوب */
+    private fun isYtStream(u: String) = YtAudio.isRemote(u) && !CastCache.isCast(u)
     fun step(d: Int) {
         if (queue.isEmpty()) return
         val a = app ?: return
         val cu = current
         if (TvAudio.remote()) { TvAudio.want = d; return }   // القايمة على الموبايل
-        if (cu != null && YtAudio.isRemote(cu.uri)) {   // (v341) صوت يوتيوب: مفيش «سابق» — بيرجّع لأول الفيديو بس
+        if (cu != null && isYtStream(cu.uri)) {   // (v341) صوت يوتيوب: مفيش «سابق» — بيرجّع لأول الفيديو بس
             if (d < 0) { seekTo(0); return }
             if (ytStep?.invoke(1) != true) Notice.show(a, "مفيش أغنية تالية")
             return
@@ -431,7 +433,7 @@ object MusicEngine {
         if (sleepEndOfTrack) { sleepEndOfTrack = false; wantPlay = false; try { mp?.seekTo(0) } catch (_: Throwable) {}; changed(); return }   // (v200) مؤقت النوم: آخر الأغنية
         val cu = current
         if (mode != 2 && TvAudio.remote()) { TvAudio.want = 1; wantPlay = false; changed(); return }
-        if (mode != 2 && cu != null && YtAudio.isRemote(cu.uri) && ytStep?.invoke(1) == true) return   // (v341) صوت يوتيوب: كمّل على الفيديو التالي
+        if (mode != 2 && cu != null && isYtStream(cu.uri) && ytStep?.invoke(1) == true) return   // (v341) صوت يوتيوب: كمّل على الفيديو التالي
         when {
             mode == 2 -> { endedNow = false; try { mp?.seekTo(0); mp?.start() } catch (_: Throwable) {}; changed() }
             shuffle && mode == 1 -> play(a, queue, randomOther())
@@ -447,7 +449,7 @@ object MusicEngine {
     fun toggle() { if (isPlaying || (wantPlay && !ready && mp != null)) pause() else resume() }
     fun resume() {
         val cu = current
-        if (cu != null && YtAudio.isRemote(cu.uri) && ytBroken) { ytBroken = false; wantPlay = true; if (ytStep?.invoke(0) == true) { changed(); return } }   // (v341) الرابط خلص/فشل: ▶ بيجيب رابط جديد
+        if (cu != null && isYtStream(cu.uri) && ytBroken) { ytBroken = false; wantPlay = true; if (ytStep?.invoke(0) == true) { changed(); return } }   // (v341) الرابط خلص/فشل: ▶ بيجيب رابط جديد
         val m = mp
         if (m == null) { app?.let { if (queue.isNotEmpty()) play(it, queue, idx.coerceAtLeast(0), startMs = resumeMs) }; return }
         wantPlay = true; endedNow = false; gainFocus()

@@ -419,7 +419,8 @@ object TvQueue {
     private fun playCur(act: Activity) {
         val v = items.getOrNull(idx) ?: return
         host = java.lang.ref.WeakReference(act)
-        val audio = how == Links.AUDIO
+        val audio = how == Links.AUDIO || Links.kind(v.uri) == Links.Kind.AUDIO ||
+            (try { act.contentResolver.getType(android.net.Uri.parse(v.uri))?.startsWith("audio/") == true } catch (_: Throwable) { false })   // (v2363) القايمة تتبعت من أي مكان
         val n = items.size
         val before = if (n > 1) items[(idx - 1 + n) % n].title else ""
         val after = if (n > 1) items[(idx + 1) % n].title else ""
