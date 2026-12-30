@@ -410,6 +410,7 @@
 | `sleepFire` | 5 · ControlsKit |
 | `slowReplayLine` | Classic-only (يتصنّف في مرحلته) |
 | `setRequestedOrientation` | Classic-only (يتصنّف في مرحلته) |
+| `localTryDock` | 9 · Continuity |
 | `smoothRotation` | Classic-only (يتصنّف في مرحلته) |
 | `snapFrame` | Classic-only (يتصنّف في مرحلته) |
 | `softSubBust` | 7 · JoyKit-files |

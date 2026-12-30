@@ -2254,7 +2254,8 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         last = java.lang.ref.WeakReference(this)
         vid = item.id; ttl = item.title; pick = k.pick
         titleTv.text = item.title; chanTv.text = item.channel
-        val p = k.p; exo = p
+        val p = k.p; exo = p; cardTex = null
+        if (!tvMode) translationX = ui.dp(4000).toFloat()   // (v2333) الموبايل: المصغّر الموحّد هو اللي بيظهر، مش المربع العايم
         try { p.setVideoTextureView(tex) } catch (_: Throwable) {}
         p.addListener(listener)
         val v = p.videoSize
@@ -2330,7 +2331,7 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
         try { p.removeListener(listener) } catch (_: Throwable) {}
         hh.removeCallbacks(tick); exo = null
         p.playWhenReady = true
-        YtHandoff.put(p); YtHandoff.putSnap(tex)   // (v1124)
+        YtHandoff.put(p); YtHandoff.putSnap(cardTex?.takeIf { it.isAvailable } ?: tex); cardTex = null   // (v1124)
         try { p.clearVideoTextureView(tex) } catch (_: Throwable) {}
         YtHandoff.pageItem = curItem   // (v1162)
         visibility = View.GONE
@@ -2371,6 +2372,26 @@ class YtDock(private val act: Activity, private val ui: Ui, private val onExpand
     fun flip() = toggle()
     fun seek(ms: Long) { exo?.seekTo(ms) }
     fun openFull() = expand()
+    // (v2333) صورة الدوك بتتعرض جوه المشغّل المصغّر الموحّد
+    private var cardTex: TextureView? = null
+    fun lend(t: TextureView) { val p = exo ?: return; if (cardTex !== t) { cardTex = t; try { p.setVideoTextureView(t) } catch (e: Throwable) { LogStore.err("YtDock:lend", e) } } }
+    fun ratio(): Float = if (vw > 0 && vh > 0) vw.toFloat() / vh else 16f / 9f
+    fun download() {
+        val pk = pick ?: return; val app = act.applicationContext
+        val name = ttl.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().take(80).ifBlank { vid }
+        val job = Downloader.Job(name, pk.url, pk.audio, false, pk.h, hashMapOf("User-Agent" to pk.ua, "Referer" to "https://www.youtube.com/"))
+        job.ytId = vid
+        TaskCenter.add(app, "download", "⬇ " + name) { t ->
+            job.ctl.cancelled = false; job.ctl.paused = false
+            job.ctl.ext = { t.cancelled }
+            t.onCancel = { job.ctl.cancelled = true }
+            t.onPause = { p -> job.ctl.paused = p }
+            val res = Downloader.run(app, job) { what, pct -> t.pct = pct.coerceIn(0, 99); t.msg = what; TaskCenter.changed() }
+            if (!res.first) throw java.io.IOException(res.second)
+            t.msg = ""; t.outPath = res.second
+        }
+        Notice.show(act, "⬇ اتضاف للتحميل — تابعه من «مركز التحميل»", 2600L)
+    }
 
     fun dismiss() { dismissInner(); dtHide(); visibility = View.GONE; onVis?.invoke(false) }
 

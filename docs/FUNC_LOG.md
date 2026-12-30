@@ -1,5 +1,14 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2334
+- `JoyApp.kt` — عدّل: onCreate
+- `LocalDock.kt` — أضاف: close, durMs, expand, has, lend, pause, playing, posMs, put, seek, toggle
+- `Player.kt` — أضاف: localTryDock | عدّل: closeNoBg, onCreate
+- `TvMiniBar.kt` — عدّل: close, paint, pause, phone, send
+- `TvMiniCard.kt` — أضاف: circle, closeAnim, expandAnim, minimize, paintMedia, toggleVol, zoom | عدّل: bind, open
+- `TvModeFab.kt` — عدّل: install, onActivityResumed
+- `YtWatch.kt` — أضاف: lend, ratio | عدّل: download, expand, show
+
 ## v2332
 - `Player.kt` — أضاف: setRequestedOrientation | عدّل: playNextYt
 

@@ -34,6 +34,7 @@ class TvMiniCard(private val act: Activity) {
             when (kind) {
                 TvMiniBar.MUSIC -> act.startActivity(android.content.Intent(act, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("fullmusic", true))
                 TvMiniBar.YT -> YtDock.current()?.openFull()
+                TvMiniBar.LOCAL -> LocalDock.expand(act)
                 else -> ControllerPad.show(act)
             }
         } catch (e: Throwable) { LogStore.err("TvMiniCard:open", e) }
@@ -45,10 +46,12 @@ class TvMiniCard(private val act: Activity) {
     private val timeL = label(11f, th.muted)
     private val timeR = label(11f, th.muted)
     private val vol = MiniTrack(act, rail, true).apply { contentDescription = "الصوت" }
-    private val mute = icon("🔊", "كتم الصوت") {
-        val v = level()
-        if (v > 0) { lastVol = v; setLevel(0) } else setLevel(lastVol)
-        TvMiniBar.kick()
+    // (v2333) 🔊 بيظهر شريط الصوت مكان شريط التقدّم
+    private val mute: IconTextView = icon("🔊", "الصوت") { toggleVol() }
+    private fun toggleVol() {
+        val on = vol.visibility != View.VISIBLE
+        vol.visibility = if (on) View.VISIBLE else View.GONE
+        line.visibility = if (on) View.GONE else View.VISIBLE
     }
     // (v2309) ⋯ أوامر التلفزيون من المشغّل المصغّر
     private val menuB = icon("⋯", "تحكم في التلفزيون") { tvMenu() }
@@ -61,35 +64,118 @@ class TvMiniCard(private val act: Activity) {
     private fun row() = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun cell(w: Int, h: Int = 40) = LinearLayout.LayoutParams(dp(w), dp(h))
 
-    private val minBtn = icon("❯", "تصغير لدايرة", 15f) { Cfg.put("mini_min", "true"); TvMiniBar.kick() }
+    // (v2333) الشكل الموحّد: التحكم شمال، الصورة/الأسطوانة يمين، ✕ و❯ دايرتين على الركنين
+    private fun circle(sym: String, desc: String, f: () -> Unit) = icon(sym, desc, 17f, f).apply { background = ui.box(th.card, th.primary, 20, 2); elevation = dp(16).toFloat() }
+    private val minBtn = circle("❯", "تصغير لدايرة") { minimize() }
+    private val closeBtn = circle("✕", "إغلاق") { closeAnim() }
+    private val dlBtn = icon("⬇", "تحميل", 17f) { YtDock.current()?.download() }
+    private val tex = android.view.TextureView(act)
+    private val disc = TextView(act).apply {
+        text = "♪"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(th.text)
+        background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0xFF15171C.toInt()); setStroke(dp(9), 0xFF2B2F39.toInt()) }
+    }
+    private val spin = android.animation.ObjectAnimator.ofFloat(disc, "rotation", 0f, 360f).apply { duration = 4000L; repeatCount = android.animation.ValueAnimator.INFINITE; interpolator = android.view.animation.LinearInterpolator() }
+    private val media = FrameLayout(act).apply {
+        contentDescription = "تكبير"; isFocusable = true
+        background = ui.box(th.surface, th.border, 12); clipToOutline = true
+        addView(tex, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        addView(disc, FrameLayout.LayoutParams(dp(78), dp(78), Gravity.CENTER))
+        setOnClickListener { expandAnim() }
+    }
+    private val line = row().apply {
+        addView(timeL, LinearLayout.LayoutParams(-2, -2))
+        addView(seek, LinearLayout.LayoutParams(0, dp(28), 1f))
+        addView(timeR, LinearLayout.LayoutParams(-2, -2))
+    }
 
-    val view = LinearLayout(act).apply {
-        orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_LTR
-        setPadding(dp(10), dp(4), dp(10), dp(4)); elevation = dp(13).toFloat(); visibility = View.GONE
-        background = ui.box(Glass.alpha(th.card, 0xEE), th.border, 18)
-        isClickable = true   // اللمس ما يعدّيش للي تحت الكارت
+    val view = FrameLayout(act).apply {
+        layoutDirection = View.LAYOUT_DIRECTION_LTR; visibility = View.GONE
         val head = row().apply {
-            layoutDirection = I18n.pageDir
-            addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+            layoutDirection = I18n.pageDir; setPadding(dp(14), 0, dp(4), 0)
+            addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
             addView(badge, LinearLayout.LayoutParams(-2, -2))
-            addView(minBtn, cell(34, 32))
-            addView(icon("✕", "إغلاق", 15f) { TvMiniBar.close(act) }, cell(34, 32))
-        }
-        val line = row().apply {
-            addView(timeL, LinearLayout.LayoutParams(-2, -2))
-            addView(seek, LinearLayout.LayoutParams(0, dp(26), 1f))
-            addView(timeR, LinearLayout.LayoutParams(-2, -2))
+            addView(menuB, cell(30, 30))
         }
         val controls = row().apply {
-            addView(mute, cell(36, 36))
-            addView(vol, LinearLayout.LayoutParams(0, dp(30), 1f))
-            addView(prev, cell(40, 36))
-            addView(play, cell(40, 36))
-            addView(next, cell(40, 36))
-            addView(menuB, cell(36, 36))
-            addView(icon("⛶", "تكبير") { if (kind == TvMiniBar.TV) TvMiniBar.send("fit") else open() }, cell(36, 36))   // فيديو التلفزيون: يغيّر حجم الصورة هناك
+            for (b in listOf(mute, prev, play, next, dlBtn, icon("⛶", "تكبير") { if (kind == TvMiniBar.TV) TvMiniBar.send("fit") else expandAnim() }))
+                addView(b, LinearLayout.LayoutParams(0, dp(36), 1f))
         }
-        addView(head); addView(line); addView(controls)
+        val col = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+            addView(head, LinearLayout.LayoutParams(-1, dp(32)))
+            addView(line, LinearLayout.LayoutParams(-1, dp(30)))
+            addView(vol, LinearLayout.LayoutParams(-1, dp(30)))
+            addView(controls, LinearLayout.LayoutParams(-1, -2))
+        }
+        vol.visibility = View.GONE
+        val card = row().apply {
+            layoutDirection = View.LAYOUT_DIRECTION_LTR; setPadding(dp(8), dp(6), dp(8), dp(6)); elevation = dp(13).toFloat()
+            background = ui.box(Glass.alpha(th.card, 0xEE), th.border, 18)
+            isClickable = true   // اللمس ما يعدّيش للي تحت الكارت
+            addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+            addView(media, LinearLayout.LayoutParams(dp(128), dp(100)))
+        }
+        addView(card, FrameLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+        addView(minBtn, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP or Gravity.LEFT))
+        addView(closeBtn, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP or Gravity.RIGHT))
+    }
+
+    private val ease = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+    private fun minimize() {
+        view.pivotX = view.width.toFloat(); view.pivotY = view.height.toFloat()
+        view.animate().scaleX(0.16f).scaleY(0.16f).alpha(0f).setDuration(320L).setInterpolator(ease)
+            .withEndAction { Cfg.put("mini_min", "true"); TvMiniBar.kick() }.start()
+    }
+    private fun closeAnim() {
+        view.animate().translationY(dp(60).toFloat()).scaleX(0.9f).scaleY(0.9f).alpha(0f).setDuration(260L).setInterpolator(ease)
+            .withEndAction { TvMiniBar.close(act) }.start()
+    }
+    /** (v2334) الصورة بتكبر من مكانها للشاشة كلها (وتلف لو عرضية)، والعكس وقت التصغير */
+    private fun zoom(opening: Boolean, after: () -> Unit) {
+        val root = act.findViewById<ViewGroup>(android.R.id.content) as? FrameLayout
+        if (root == null || media.width <= 0 || root.width <= 0) { after(); return }
+        val ratio = if (kind == TvMiniBar.LOCAL) LocalDock.ratio else YtDock.current()?.ratio() ?: (16f / 9f)
+        val turn = ratio > 1f && root.height > root.width
+        val w = if (turn) root.height else root.width; val h = if (turn) root.width else root.height
+        val a = IntArray(2); media.getLocationOnScreen(a); val b = IntArray(2); root.getLocationOnScreen(b)
+        val dx = a[0] - b[0] + media.width / 2f - root.width / 2f; val dy = a[1] - b[1] + media.height / 2f - root.height / 2f
+        val shot = android.widget.ImageView(act).apply {
+            setBackgroundColor(0xFF000000.toInt()); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER; elevation = dp(30).toFloat()
+            try { if (tex.isAvailable) setImageBitmap(tex.bitmap) } catch (_: Throwable) {}
+        }
+        root.addView(shot, FrameLayout.LayoutParams(w, h, Gravity.TOP or Gravity.LEFT).apply { leftMargin = (root.width - w) / 2; topMargin = (root.height - h) / 2 })
+        val sx = media.width.toFloat() / w; val sy = media.height.toFloat() / h
+        val rot = if (turn) 90f else 0f
+        if (opening) { shot.translationX = dx; shot.translationY = dy; shot.scaleX = sx; shot.scaleY = sy } else shot.rotation = rot
+        shot.animate().translationX(if (opening) 0f else dx).translationY(if (opening) 0f else dy)
+            .scaleX(if (opening) 1f else sx).scaleY(if (opening) 1f else sy).rotation(if (opening) rot else 0f)
+            .setDuration(380L).setInterpolator(ease)
+            .withEndAction { after(); shot.postDelayed({ root.removeView(shot) }, if (opening) 450L else 0L) }.start()
+    }
+    private fun expandAnim() {
+        if (tex.visibility == View.VISIBLE) { zoom(true) { open() }; return }
+        view.pivotX = view.width.toFloat(); view.pivotY = view.height.toFloat()
+        view.animate().scaleX(1.12f).scaleY(1.12f).translationY(-dp(40).toFloat()).alpha(0f).setDuration(220L).setInterpolator(ease)
+            .withEndAction { open(); view.postDelayed({ view.animate().scaleX(1f).scaleY(1f).translationY(0f).alpha(1f).setDuration(200L).start() }, 400L) }.start()
+    }
+    /** صورة يوتيوب لو موجودة، وإلا أسطوانة بتلف وقت التشغيل */
+    private fun paintMedia(k: Int, playing: Boolean) {
+        val d = if (k == TvMiniBar.YT) YtDock.current() else null
+        val local = k == TvMiniBar.LOCAL && LocalDock.has()
+        val video = d != null || local
+        dlBtn.visibility = if (d != null) View.VISIBLE else View.GONE
+        tex.visibility = if (video) View.VISIBLE else View.GONE
+        disc.visibility = if (video) View.GONE else View.VISIBLE
+        disc.text = if (k == TvMiniBar.TV) "📺" else "♪"
+        if (video) {
+            if (d != null) d.lend(tex) else LocalDock.lend(tex)
+            val lp = tex.layoutParams as FrameLayout.LayoutParams
+            val r = d?.ratio() ?: LocalDock.ratio; val w = minOf(dp(128), (dp(100) * r).toInt()); val h = (w / r).toInt()
+            if (lp.width != w || lp.height != h) { lp.width = w; lp.height = h; tex.layoutParams = lp }
+        }
+        if (local && LocalDock.justDocked) { LocalDock.justDocked = false; view.postDelayed({ zoom(false) {} }, 60L) }
+        if (!video && playing && k != TvMiniBar.TV) { if (spin.isPaused) spin.resume() else if (!spin.isStarted) spin.start() }
+        else if (spin.isStarted) spin.pause()
     }
 
     // (v2279) الدايرة المصغّرة: سحب لأي حافة، دوسة تكبّر، وسحبها على ✕ الحمرا يقفل التشغيل
@@ -178,12 +264,13 @@ class TvMiniCard(private val act: Activity) {
         dur = d; kind = k
         val music = k == TvMiniBar.MUSIC || k == TvMiniBar.TV_MUSIC
         badge.text = if (tvKind()) "📺 TV" else "📱 موبايل"
-        val skip = if (k == TvMiniBar.YT) View.GONE else View.VISIBLE
+        val skip = if (k == TvMiniBar.YT || k == TvMiniBar.LOCAL) View.GONE else View.VISIBLE
         prev.visibility = skip; next.visibility = skip
         val t = name.ifBlank { "بدون عنوان" }
         if (title.text.toString() != t) { title.text = t; title.alpha = 0.2f; title.animate().alpha(1f).setDuration(200L).start() }
         bubble.text = if (music) "🎵" else "🎞"
         play.text = if (playing) "⏸" else "▶"
+        paintMedia(k, playing)
         seek.isEnabled = d > 0L
         if (!seek.dragging) { seek.frac = if (d > 0L) pos.toFloat() / d else 0f; timeL.text = PlayerLogic.clock(pos) }
         timeR.text = if (d > 0L) PlayerLogic.clock(d) else "--:--"
