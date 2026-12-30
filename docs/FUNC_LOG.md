@@ -1,5 +1,9 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2355
+- `CastServer.kt` — عدّل: locks
+- `MusicService.kt` — عدّل: around, prefetch
+
 ## v2350
 - `TvModeFab.kt` — عدّل: always
 

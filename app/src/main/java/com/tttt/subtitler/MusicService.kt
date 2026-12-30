@@ -290,9 +290,7 @@ object MusicEngine {
         val a = app ?: return
         val t = current ?: return
         if (queue.size < 2 || !CastCache.isCast(t.uri)) return
-        // (v2352) كذا أغنية قدّام: لو الموبايل نام أو الشبكة قطعت، التلفزيون يكمّل من اللي عنده
-        val ahead = if (shuffle) emptyList() else (2..10).mapNotNull { queue.getOrNull((idx + it) % queue.size)?.uri }
-        TvPrefetch.around(a, (listOfNotNull(neighbor(1)?.uri, neighbor(-1)?.uri, t.uri) + ahead).distinct())
+        TvPrefetch.around(a, listOfNotNull(neighbor(1)?.uri, neighbor(-1)?.uri, t.uri))
     }
     /** (v2211) ضيف أغنية للقايمة الشغّالة: next = بعد الحالية على طول. false = مفيش حاجة شغّالة */
     fun enqueue(t: Track, next: Boolean): Boolean {
@@ -577,12 +575,10 @@ class MusicService : Service() {
     }
 }
 
-/** (v2351) كاش على التلفزيون: الحالية واللي قبلها، و(v2352) لحد ١٠ أغاني قدّام */
+/** (v2351) كاش صغير على التلفزيون: الأغنية الحالية واللي قبلها واللي بعدها بس */
 object TvPrefetch {
     private val io = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r).also { it.isDaemon = true } }
     private const val MAX = 60L * 1024 * 1024
-    private const val TOTAL = 300L * 1024 * 1024
-    @Volatile private var gen = 0
     private fun dir(c: Context) = java.io.File(c.cacheDir, "tvmusic")
     private fun file(c: Context, u: String): java.io.File {
         val p = u.substringBefore('?').split('/')
@@ -591,18 +587,12 @@ object TvPrefetch {
     fun local(c: Context, u: String): java.io.File? = file(c, u).takeIf { it.isFile && it.length() > 0L }
     fun around(c: Context, urls: List<String>) {
         val app = c.applicationContext
-        val mine = ++gen
         io.execute {
             try {
-                if (mine != gen) return@execute
                 dir(app).mkdirs()
                 val keep = urls.map { file(app, it).name }.toSet()
                 dir(app).listFiles()?.forEach { if (it.name !in keep) it.delete() }
-                for (u in urls) {
-                    if (mine != gen) break   // القايمة اتحرّكت: الطلب الأحدث يكمّل
-                    if ((dir(app).listFiles()?.sumOf { it.length() } ?: 0L) > TOTAL) break
-                    if (local(app, u) == null) fetch(app, u)
-                }
+                for (u in urls) if (local(app, u) == null) fetch(app, u)
             } catch (e: Throwable) { LogStore.err("TvPrefetch", e) }
         }
     }
