@@ -487,3 +487,4 @@ com/tttt/subtitler/JoyFx.kt
 com/tttt/subtitler/NetStatsUiClassic.kt
 com/tttt/subtitler/NeoPlayer.kt
 com/tttt/subtitler/LocalDock.kt
+com/tttt/subtitler/NeoMenu.kt
