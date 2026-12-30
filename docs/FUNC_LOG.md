@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2338
+- `NeoLinkBubble.kt` — عدّل: close
+- `YtProUi.kt` — أضاف: openShortsFull | عدّل: back, destroy, homeChip, makeCard, onHide, onPause, openShorts, paintHomeChips
+- `YtShortsNeo.kt` — أضاف: action, bind, circle, close, comments, dp, fit, keep, label, liked, onAnimationEnd, onDraw, onInterceptTouchEvent, onPlayerError, onRenderedFirstFrame, onTouchEvent, onVideoSizeChanged, onWindowVisibilityChanged, open, pause, place, play, press, rebind, release, settle, share, toggleLike
+
 ## v2337
 - `ClipWatch.kt` — عدّل: checkClipboard
 - `LinkBubble.kt` — عدّل: close, show, start
