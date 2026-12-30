@@ -685,8 +685,8 @@ open class PlayerActivity : Activity(), Host {
             "toggle" -> togglePlay()
             "seek" -> tvSeek(v)
             "seekto" -> player.seekTo(v.coerceIn(0L, if (durMs > 0) durMs else Long.MAX_VALUE))
-            "prev" -> stepEpisode(-1)
-            "next" -> stepEpisode(1)
+            "prev" -> stepOrSeek(-1)
+            "next" -> stepOrSeek(1)
             "speed" -> tvCycleSpeed()
             "fit" -> runOnUiThread { try { cycleFitNow() } catch (e: Throwable) { LogStore.err("Player:fit", e) } }   // (v707) الأمر بييجي من خيط الشبكة: تغيير حجم السطح لازم على خيط الواجهة
             "rotate" -> runOnUiThread { rotateVideoNow() }   // (v604) تدوير صورة الفيديو من الموبايل
@@ -1968,8 +1968,8 @@ open class PlayerActivity : Activity(), Host {
                 if (down) {
                     when {
                         media -> togglePlay()
-                        k == android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> stepEpisode(1)
-                        k == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> stepEpisode(-1)
+                        k == android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> stepOrSeek(1)
+                        k == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> stepOrSeek(-1)
                         else -> tvDigit(k - android.view.KeyEvent.KEYCODE_0)
                     }
                 }
@@ -2743,8 +2743,8 @@ open class PlayerActivity : Activity(), Host {
             try {
                 when (cmd) {
                     "toggle" -> togglePlay()
-                    "prev" -> stepEpisode(-1)
-                    "next" -> stepEpisode(1)
+                    "prev" -> stepOrSeek(-1)
+                    "next" -> stepOrSeek(1)
                     "seek" -> if (durMs > 0) player.seekTo(arg.coerceIn(0L, durMs))
                     "tr" -> if (engineStarted && !engine.userPaused) pauseTranslate() else beginTranslate()   // (v228) من غير translateFrom بعدها: كان بيلغي إعداد «ترجم من الأول» ويبدأ من مكان التشغيل
                     "exit" -> exitAll()
