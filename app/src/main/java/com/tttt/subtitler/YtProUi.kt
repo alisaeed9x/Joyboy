@@ -313,6 +313,9 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
     var onTab: ((Int) -> Unit)? = null
     val currentTab: Int get() = navSel
     private val promptBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE; setPadding(ui.dp(28), ui.dp(16), ui.dp(28), ui.dp(16)) }
+    private val neoCells = ArrayList<Pair<ImageView, TextView>>()
+    private var subStrip: HorizontalScrollView? = null
+    private var subStripSig = ""
     private val navIcons = ArrayList<YtIcon>()
     private val navLabs = ArrayList<TextView>()
     private val navBars = ArrayList<View>()   // (v472) خط التمييز تحت التبويب النشط
@@ -1005,7 +1008,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         paintNeoBar()
     }
     // ───────── (v2358) نيو: الشريط السفلي لقسم يوتيوب ─────────
-    private val neoCells = ArrayList<Pair<ImageView, TextView>>()
     private fun buildNeoBar(content: FrameLayout) {
         val d = act.resources.displayMetrics.density
         val bar = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir; isClickable = true; background = JbUi.surface(th, ui.dp(26).toFloat(), d, false) }
@@ -1038,8 +1040,6 @@ class YtProUi(private val act: Activity, private val ui: Ui, private val th: The
         neoCells.forEachIndexed { i, c -> val col = if (i == sel) th.primary else YtSkin.sub; c.first.setColorFilter(col); c.second.setTextColor(col) }
     }
     // ───────── (v2358) نيو: صف صور القنوات فوق الاشتراكات ─────────
-    private var subStrip: HorizontalScrollView? = null
-    private var subStripSig = ""
     private fun paintSubStrip(st: St) {
         val strip = subStrip ?: return
         val show = neo() && st.tab == 1 && st.chUrl == null && st.q == null && st.vid == null

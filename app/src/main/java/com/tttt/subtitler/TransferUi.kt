@@ -199,6 +199,7 @@ class TransferActivity : Activity() {
         setOnClickListener { f() }
     }
 
+    private fun neoT() = Design.isNeo() && !tvMode
     private fun buildUi() {
         val pad = ui.dp(if (tvMode) 28 else 12)
         val root = LinearLayout(this).apply {
@@ -217,6 +218,8 @@ class TransferActivity : Activity() {
         head.addView(vb, lp(-2, -2).apply { marginEnd = ui.dp(6) })
         head.addView(pill("✕", false) { finish() })
         root.addView(head, lp(-1, -2))
+        tabsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+        if (neoT()) root.addView(tabsBox, lp(-1, -2).apply { topMargin = ui.dp(10) })   // (v2358) نيو: التبويبات أول حاجة
         // (v609) كارت الرادار: بيدوّر على التلفزيونات وتدوس على واحد تتصل بيه (الموبايل بس)
         if (!tvMode) {
             val rv = RadarView(this, th).apply { onTap = { b -> onBlipTap(b) } }
@@ -240,8 +243,7 @@ class TransferActivity : Activity() {
             root.addView(card, lp(-1, -2).apply { topMargin = ui.dp(8) })
         }
         // التابات الرئيسية
-        tabsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        root.addView(tabsBox, lp(-1, -2).apply { topMargin = ui.dp(8) })
+        if (!neoT()) root.addView(tabsBox, lp(-1, -2).apply { topMargin = ui.dp(8) })
         // التصنيفات
         catBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
         val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(catBox, FrameLayout.LayoutParams(-2, -2)) }
@@ -268,8 +270,11 @@ class TransferActivity : Activity() {
         root.addView(list, lp(-1, 0, 1f))
         // الأزرار
         actionsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
-        val ahs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(actionsBox, FrameLayout.LayoutParams(-2, -2)) }
-        root.addView(ahs, lp(-1, -2).apply { topMargin = ui.dp(6) })
+        if (neoT()) { actionsBox.orientation = LinearLayout.VERTICAL; root.addView(actionsBox, lp(-1, -2).apply { topMargin = ui.dp(6) }) }
+        else {
+            val ahs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(actionsBox, FrameLayout.LayoutParams(-2, -2)) }
+            root.addView(ahs, lp(-1, -2).apply { topMargin = ui.dp(6) })
+        }
         setContentView(root)
     }
 
@@ -290,9 +295,8 @@ class TransferActivity : Activity() {
 
     private fun renderActions() {
         actionsBox.removeAllViews()
-        fun add(label: String, primary: Boolean = false, f: () -> Unit) {
-            actionsBox.addView(pill(label, primary, f), lp(-2, -2).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) })
-        }
+        val btns = ArrayList<View>()
+        fun add(label: String, primary: Boolean = false, f: () -> Unit) { btns.add(pill(label, primary, f)) }
         when (mode) {
             0 -> {
                 add("☑ الكل") { toggleAll() }
@@ -317,6 +321,13 @@ class TransferActivity : Activity() {
                 add("🗑 حذف") { deleteSelected() }
             }
         }
+        if (neoT()) {   // صفوف بعرض الشاشة، 3 في الصف، والناقص بيتمدد
+            for (part in btns.chunked(3)) {
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = com.tttt.subtitler.I18n.pageDir }
+                for (b in part) row.addView(b, lp(0, -2, 1f).apply { setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3)) })
+                actionsBox.addView(row, lp(-1, -2))
+            }
+        } else for (b in btns) actionsBox.addView(b, lp(-2, -2).apply { setMargins(ui.dp(3), ui.dp(2), ui.dp(3), ui.dp(2)) })
     }
 
     private fun updateStatus() {
