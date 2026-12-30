@@ -339,11 +339,11 @@ object UpdNeo {
 
     private class Toggle(a: Activity, start: Boolean, private val onColor: Int, private val offColor: Int) : View(a) {
         var on = start; private set
-        private var x = if (start) 1f else 0f
+        private var knob = if (start) 1f else 0f
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         fun flip() {
             on = !on
-            ValueAnimator.ofFloat(x, if (on) 1f else 0f).apply { duration = 300L; interpolator = PathInterpolator(0.2f, 1.7f, 0.4f, 1f); addUpdateListener { x = it.animatedValue as Float; invalidate() }; start() }
+            ValueAnimator.ofFloat(knob, if (on) 1f else 0f).apply { duration = 300L; interpolator = PathInterpolator(0.2f, 1.7f, 0.4f, 1f); addUpdateListener { knob = it.animatedValue as Float; invalidate() }; start() }
         }
         override fun onDraw(c: Canvas) {
             val h = height.toFloat()
@@ -351,7 +351,7 @@ object UpdNeo {
             c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2f, h / 2f, p)
             p.color = android.graphics.Color.WHITE
             val r = h / 2f - h * 0.115f
-            c.drawCircle(width - h / 2f - (width - h) * x, h / 2f, r, p)   // مقفول يمين، شغّال شمال (زي الرسم)
+            c.drawCircle(width - h / 2f - (width - h) * knob, h / 2f, r, p)   // مقفول يمين، شغّال شمال (زي الرسم)
         }
     }
 
