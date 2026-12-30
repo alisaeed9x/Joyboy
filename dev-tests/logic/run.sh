@@ -3,6 +3,7 @@
 adb wait-for-device; adb shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; sleep 5
 adb root; sleep 3; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1
+for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done   # من غيرها قراية الشاشة بتاخد دقيقة
 adb install -r -g app.apk || exit 1
 adb shell appops set com.tttt.joyboy MANAGE_EXTERNAL_STORAGE allow
 adb shell mkdir -p /sdcard/Movies /sdcard/Music
