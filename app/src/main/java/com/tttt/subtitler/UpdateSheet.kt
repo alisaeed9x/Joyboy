@@ -53,10 +53,7 @@ object UpdateSheet {
     /** (v1245) ملاحظات التحديث مجمّعة بالقسم (الميديا / الإعدادات / ...): كل نقطة عليها رقم النسخة اللي نزلت فيها، من الأحدث للأقدم لحد النسخة المثبّتة. latestOnly = آخر نسخة بس */
     internal fun cumulative(ver: String, latestOnly: Boolean = false): String {
         return try {
-            val c = URL("https://api.github.com/repos/alisaeed9x/Joyboy/releases?per_page=30").openConnection() as HttpURLConnection
-            c.connectTimeout = 8000; c.readTimeout = 12000
-            c.setRequestProperty("Accept", "application/vnd.github+json")
-            val arr = org.json.JSONArray(c.inputStream.bufferedReader().readText())
+            val arr = org.json.JSONArray(GhCi.releasesJson(30))
             val local = verParts(ver)
             val order = ArrayList<String>(); val items = HashMap<String, ArrayList<String>>()
             for (i in 0 until arr.length()) {

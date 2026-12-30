@@ -98,6 +98,17 @@ object GhCi {
         } finally { c.disconnect() }
     }
 
+    /** (v2340) قايمة الريليزات بالتوكن: من غيره الحد 60 طلب في الساعة وبيخلص، فالفحص كان بيفشل ويفضل على النسخة القديمة */
+    fun releasesJson(n: Int): String {
+        val c = open("https://api.github.com/repos/alisaeed9x/Joyboy/releases?per_page=" + n, token())
+        c.setRequestProperty("Cache-Control", "no-cache")
+        try {
+            val code = c.responseCode
+            if (code !in 200..299) throw GhErr(code, errText(c))
+            return c.inputStream.bufferedReader().use { it.readText() }
+        } finally { c.disconnect() }
+    }
+
     /** تنزيل ملف من GitHub (لوج / artifact): الطلب الأول بالتوكن ← 302 ← الرابط الموقّع بيتحمّل من غير توكن */
     private fun fetchTo(path: String, dest: File, progress: ((Long, Long) -> Unit)? = null) {
         var c = open("https://api.github.com" + path, token())

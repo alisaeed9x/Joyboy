@@ -92,10 +92,7 @@ object UpdPage {
         var loadedAt = 0L
         fun buildOf(v: String): String = verOfBuild.entries.firstOrNull { UpdateSheet.verParts(it.value) == UpdateSheet.verParts(v) }?.key ?: ""
         fun releaseVersions(): Map<String, String> {
-            val c = java.net.URL("https://api.github.com/repos/alisaeed9x/Joyboy/releases?per_page=30").openConnection() as java.net.HttpURLConnection
-            c.connectTimeout = 8000; c.readTimeout = 12000
-            c.setRequestProperty("Accept", "application/vnd.github+json")
-            val arr = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
+            val arr = org.json.JSONArray(GhCi.releasesJson(30))
             val out = LinkedHashMap<String, String>()
             val re = Regex("v(\\d+\\.\\d+) \\(build (\\d+)\\)")
             for (i in 0 until arr.length()) {
@@ -162,6 +159,7 @@ object UpdPage {
         var readyAt = 0L
         var wasRunning = 0L
         var tvAt = 0L
+        var checkedAt = System.currentTimeMillis()
         var action: () -> Unit = {}
         tap(main) { action() }
         fun show(pct: Int, big: String, small: String, live: Boolean, button: String, f: () -> Unit) {
@@ -172,6 +170,7 @@ object UpdPage {
         fun paint() {
             val now = System.currentTimeMillis()
             val run = running
+            if (now - checkedAt > 45_000L) { checkedAt = now; Thread { try { Upd.refreshNow(a, true) } catch (e: Throwable) { LogStore.err("UpdPage:recheck", e) } }.apply { isDaemon = true }.start() }   // (v2340) نسخة أحدث نزلت والصفحة مفتوحة
             if (now - loadedAt > (if (run != null) 12_000L else 45_000L)) loadRuns()
             if (!tv && now - tvAt > 3000L) { tvAt = now; tvLine.text = try { RemoteClient.tvStatus(a) } catch (_: Throwable) { "" } }
             mine.text = "نسختك v" + ver.replace(".", "") + buildOf(ver).let { b -> if (b.isEmpty()) "" else " · بيلد " + b }
@@ -309,10 +308,7 @@ object UpdPage {
         var loadedAt = 0L
         fun buildOf(v: String): String = verOfBuild.entries.firstOrNull { UpdateSheet.verParts(it.value) == UpdateSheet.verParts(v) }?.key ?: ""
         fun releaseVersions(): Map<String, String> {
-            val c = java.net.URL("https://api.github.com/repos/alisaeed9x/Joyboy/releases?per_page=30").openConnection() as java.net.HttpURLConnection
-            c.connectTimeout = 8000; c.readTimeout = 12000
-            c.setRequestProperty("Accept", "application/vnd.github+json")
-            val arr = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
+            val arr = org.json.JSONArray(GhCi.releasesJson(30))
             val out = LinkedHashMap<String, String>()
             val re = Regex("v(\\d+\\.\\d+) \\(build (\\d+)\\)")
             for (i in 0 until arr.length()) {
@@ -373,6 +369,7 @@ object UpdPage {
         var readyAt = 0L
         var wasRunning = 0L
         var tvAt = 0L
+        var checkedAt = System.currentTimeMillis()
         var action: () -> Unit = {}
         tap(main) { action() }
         fun show(pct: Int, big: String, small: String, live: Boolean, button: String, f: () -> Unit) {
@@ -383,6 +380,7 @@ object UpdPage {
         fun paint() {
             val now = System.currentTimeMillis()
             val run = running
+            if (now - checkedAt > 45_000L) { checkedAt = now; Thread { try { Upd.refreshNow(a, true) } catch (e: Throwable) { LogStore.err("UpdPage:recheck", e) } }.apply { isDaemon = true }.start() }   // (v2340) نسخة أحدث نزلت والصفحة مفتوحة
             if (now - loadedAt > (if (run != null) 12_000L else 45_000L)) loadRuns()
             if (!tv && now - tvAt > 3000L) { tvAt = now; tvLine.text = try { RemoteClient.tvStatus(a) } catch (_: Throwable) { "" } }
             mine.text = "نسختك v" + ver + buildOf(ver).let { b -> if (b.isEmpty()) "" else " · بيلد " + b }
