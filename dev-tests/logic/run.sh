@@ -19,4 +19,4 @@ adb shell content query --uri content://media/external/video/media --projection 
 adb shell am start -n com.tttt.joyboy/com.tttt.subtitler.MainActivity; sleep 8; adb shell am force-stop com.tttt.joyboy
 EMUREQ=/dev/null python3 dev-tests/inject_keys.py
 adb shell 'chown $(stat -c %u:%g /data/data/com.tttt.joyboy) /data/data/com.tttt.joyboy/shared_prefs/p.xml; restorecon /data/data/com.tttt.joyboy/shared_prefs/p.xml'
-python3 dev-tests/logic/crawl.py
+${RUN_CMD:-python3 dev-tests/logic/crawl.py}
