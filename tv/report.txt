@@ -35,3 +35,5 @@
 [702s] LEFT | الرئيسية > «Don't ask me again» [792, 635, 1127, 729] -> com.google.android.tvlauncher
 [737s] SCREEN | s02 Yes, leave it as the default :: Search · بحث صوتي · القايمة · الإعدادات · الواي فاي · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · إضافة وصول سريع (تطبيق / فيديو / فولدر) · يوتيوب · المتصفح · الموسيقى · Live TV · Play Games · YouTube · YouTube Music · كل التطبيقات
 [777s] LEFT | Yes, leave it as the default > «بحث صوتي» [430, 48, 506, 124] -> android
+[849s] LEFT | Yes, leave it as the default > «الواي فاي» [1496, 46, 1576, 126] -> com.android.tv.settings
+[1006s] LEFT | Yes, leave it as the default > «Live TV» [826, 772, 1046, 1030] -> com.android.tv
