@@ -56,3 +56,4 @@
 [2348s] LEFT | Yes, leave it as the default > كل التطبيقات > «Live TV» [936, 361, 1188, 622] -> com.android.tv
 [2388s] LEFT | Yes, leave it as the default > كل التطبيقات > «Play Games» [1220, 361, 1472, 622] -> com.google.android.gms
 [2404s] DONE | screens=11 taps=63 left=0
+[2406s] MEM | TOTAL PSS: 92181 TOTAL RSS: 202192 TOTAL SWAP PSS: 342 Views: 219 ViewRootImpl: 1 AppContexts: 5 Activities: 1 Death Recipients: 0 WebViews: 0
