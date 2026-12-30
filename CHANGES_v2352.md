@@ -13,3 +13,15 @@
 <details><summary>التفاصيل التقنية</summary>
 CastServer WifiLock HIGH_PERF، TvPrefetch (10 قدّام، 300MB)، Player.qualPopFn بيجيب qlist عند الطلب.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2352.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/CastServer.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/MusicService.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2351-run770` (للرجوع: Actions ← Rollback)

@@ -1,5 +1,10 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2352
+- `CastServer.kt` — عدّل: locks
+- `MusicService.kt` — عدّل: around, prefetch
+- `Player.kt` — تعديل بره الدوال
+
 ## v2351
 - `CastServer.kt` — أضاف: publishMore
 - `Main.kt` — عدّل: openMusicLink
