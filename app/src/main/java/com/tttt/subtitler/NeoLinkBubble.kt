@@ -193,6 +193,14 @@ class NeoLinkBubble(
         main.removeCallbacks(ticker); anim?.cancel(); spin.stop()
         onClosed?.invoke()
         val drop = Runnable { try { wm.removeView(view) } catch (_: Throwable) {} }
-        if (animate) { view.animate().alpha(0f).setDuration(180).withEndAction(drop).start(); main.postDelayed(drop, 400L) } else drop.run()
+        if (!animate) { drop.run(); return }
+        // الخروج عكس الظهور: الدواير ترجع للمركز، وبعدين الدايرة تصغر وتختفي
+        val shrink = Runnable { view.animate().scaleX(0f).scaleY(0f).alpha(0f).setDuration(240)
+            .setInterpolator(android.view.animation.AnticipateInterpolator()).withEndAction(drop).start() }
+        if (open && fly > 0f) {
+            anim = ValueAnimator.ofFloat(fly, 0f).apply { duration = 220; addUpdateListener { fly = it.animatedValue as Float; view.invalidate() }; start() }
+            main.postDelayed(shrink, 220L)
+        } else shrink.run()
+        main.postDelayed(drop, 700L)
     }
 }
