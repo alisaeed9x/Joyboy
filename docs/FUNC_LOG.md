@@ -1,5 +1,20 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2360
+- `Core.kt` — عدّل: init
+- `EngTelegram.kt` — أضاف: fetchCore, fetchPack, tvFetch | عدّل: detectLang, missing, notReady, recognize, translate
+- `Lyrics.kt` — أضاف: offer, resolveName | عدّل: fetch
+- `MediaOps.kt` — عدّل: playCur
+- `ModelCenterUi.kt` — أضاف: keepNow, keepPaint | عدّل: storageCard
+- `ModelKeep.kt` — أضاف: allowed, copy, keepRoot, later, list, run, start, sync
+- `MusicService.kt` — عدّل: adopt
+- `MusicUi.kt` — أضاف: applyTvView, side, tvViewMode | عدّل: buildFull, tvLyrics
+- `TransferUi.kt` — أضاف: neoT | عدّل: add, buildUi, renderActions
+- `TvLink.kt` — عدّل: musicCmd
+- `UniSearch.kt` — عدّل: show
+- `UpdNeo.kt` — عدّل: buildTop, loadRuns, onAttachedToWindow, onDetachedFromWindow, onDraw, show
+- `YtProUi.kt` — أضاف: buildNeoBar, cell, inset, paintNeoBar, paintSubStrip | عدّل: bind, paintNav, showPrompt, status
+
 ## v2353
 - `YtShortsNeo.kt` — أضاف: cacheHead, headers, preload, stopPreload | عدّل: close, onAnimationEnd, onPlayerError, onRenderedFirstFrame, play, settle
 
