@@ -90,10 +90,11 @@ object TvMiniBar {
 
     private var played: String? = null
     private fun paint(a: Activity) {
-        val s = if (hidden) null else (if (connected()) st else null) ?: phone()
+        val full = a is PlayerYtActivity && a.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE   // (v2333) ملء الشاشة: من غير مصغّر
+        val s = if (hidden || full) null else (if (connected()) st else null) ?: phone()
         var c = cards[a]
         // (v2278) ما يظهرش من نفسه: لازم الحاجة دي تكون اشتغلت فعلًا من ساعة فتح البرنامج (ومن بعد آخر ✕)
-        if (s != null && s.playing) played = s.title
+        if (s != null && (s.playing || s.kind == YT)) played = s.title
         if (s == null || s.title != played) { c?.show(false); return }
         if (c == null) { c = TvMiniCard(a); cards[a] = c }
         shownKind = s.kind
