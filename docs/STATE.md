@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2352** — Joyboy v2352 — الأغاني ما تفصلش، والجودات بعد الرجوع (فوق v2351)
+  - ملفات: CastServer.kt, MusicService.kt, Player.kt
 - **v2351** — Joyboy v2351 — موسيقى الموبايل على التلفزيون (فوق v2350)
   - ملفات: CastServer.kt, Main.kt, MediaOps.kt, MusicService.kt, TvLink.kt
 - **v2350** — Joyboy v2350 — زرار التلفزيون ظاهر دايمًا (فوق v2349)
@@ -17,7 +19,6 @@
 - **v2344** — Joyboy v2344 — التحميل مايقفش في نص الفيديو على التلفزيون (فوق v2343)
   - ملفات: CastCache.kt, GhCi.kt, LibraryUi.kt, Main.kt, NeoLinkBubble.kt, NeoPlayer.kt, Player.kt, PlayerPad.kt, TvMiniCard.kt, Upd.kt, UpdNeo.kt, UpdPage.kt, UpdateSheet.kt, VideoStallWatch.kt, YtNp.kt, YtProUi.kt, YtShortsNeo.kt, YtWatch.kt
 - **v2343** — Joyboy v2343 — قوايم المشغّل في «نيو» (فوق v2342)
-- **v2342** — Joyboy v2342 — الشورتس والمشغّل المصغّر (فوق v2341)
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.

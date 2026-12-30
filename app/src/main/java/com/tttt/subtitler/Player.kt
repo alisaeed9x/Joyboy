@@ -7185,8 +7185,33 @@ open class PlayerActivity : Activity(), Host {
         val qualB = mini("HD") { v -> if (fillQ()) togglePop(v, gQ, true) else Notice.show(this, "مفيش جودات تانية للفيديو ده", 2300L) }
         qualB.visibility = if (uri == null) View.VISIBLE else View.GONE
         qualBRef = qualB
+        var qAsked = ""   // (v2352) الفيديو اللي سألنا عن جوداته (مرة واحدة)
+        var qBusy = false
         qualPopFn = { v ->
-            if (!fillQ()) Notice.show(this, "مفيش جودات تانية للفيديو ده", 2300L)
+            val yid = intent.getStringExtra("ytid") ?: ""
+            if (!fillQ() && uri == null && yid.length == 11 && qAsked != yid) {
+                // (v2352) رجوع للفيديو (من المصغّر/السجل) من غير قايمة جودات: نجيبها دلوقتي ونفتح اللوح
+                if (!qBusy) {
+                    qBusy = true; Notice.show(this, "⏳ بجيب الجودات…", 1800L)
+                    Thread {
+                        val got = try { MtYt.video(yid, Cfg.int("yt_maxh", 0)) } catch (e: Throwable) { LogStore.err("Player:qualFetch", e); null }
+                        runOnUiThread {
+                            qBusy = false
+                            if (isFinishing || isDestroyed || intent.getStringExtra("ytid") != yid) return@runOnUiThread
+                            if (got == null) { Notice.show(this, "ما قدرتش أجيب الجودات — دوس HD تاني", 2600L); return@runOnUiThread }
+                            qAsked = yid
+                            try {
+                                got.qlist.takeIf { it.isNotEmpty() }?.let { sj -> val qa = org.json.JSONArray(sj)
+                                    qOpts = (0 until qa.length()).map { qi -> val o = qa.getJSONObject(qi); YtExtract.Opt(o.optString("l"), o.optString("u"), o.optString("a").ifEmpty { null }, o.optInt("h")) } }
+                                if (aurl == null) aurl = got.audio?.takeIf { it.isNotEmpty() }
+                                qCur = qOpts.indexOfFirst { it.url == url }
+                                qualPopFn?.invoke(v)
+                            } catch (e: Throwable) { LogStore.err("Player:qualParse", e) }
+                        }
+                    }.apply { isDaemon = true }.start()
+                }
+            }
+            else if (!fillQ()) Notice.show(this, "مفيش جودات تانية للفيديو ده", 2300L)
             else if (NeoPlayer.on(this)) { dismissPop(); neoPick("الجودة", gQ, 3) }
             else if (!DeviceUi.isTv(this)) togglePop(v, gQ, true)
             else {   // (v2305) التلفزيون: لوح جودة شبكة بالريموت، بنفس أزرار القايمة

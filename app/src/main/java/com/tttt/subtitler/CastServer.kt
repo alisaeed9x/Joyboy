@@ -42,7 +42,7 @@ object CastServer {
             synchronized(this) {
                 if (on) {
                     if (wake == null) wake = (c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joyboy:cast").apply { setReferenceCounted(false) }
-                    if (wifi == null) wifi = (c.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).createWifiLock((if (android.os.Build.VERSION.SDK_INT >= 29) android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY else android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF), "joyboy:cast").apply { setReferenceCounted(false) }
+                    if (wifi == null) wifi = (c.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "joyboy:cast")   /* (v2352) LOW_LATENCY بيشتغل بس والشاشة مفتوحة */.apply { setReferenceCounted(false) }
                     wake?.acquire(4 * 3600 * 1000L)   // بيتجدّد مع كل طلب من التلفزيون
                     if (wifi?.isHeld == false) wifi?.acquire()
                 } else {
