@@ -1,0 +1,32 @@
+{
+    "driverName": "d",
+    "packageNames": [
+        "com.tttt.joyboy"
+    ],
+    "serial": null,
+    "transport_id": null,
+    "maxStep": Infinity,
+    "running_mins": 35,
+    "throttle": 200,
+    "output_dir": "/tmp/kea/output/res_2026123022_5349759458",
+    "log_stamp": "2026123022_5349759458",
+    "profile_period": 25,
+    "take_screenshots": false,
+    "pre_failure_screenshots": 0,
+    "post_failure_screenshots": 0,
+    "device_output_root": "/sdcard/.kea2",
+    "debug": false,
+    "act_whitelist_file": null,
+    "act_blacklist_file": null,
+    "fastbot_agent": "double-sarsa",
+    "fastbot_so_version": null,
+    "propertytest_args": [
+        "discover",
+        "-p",
+        "props.py"
+    ],
+    "restart_app_period": 0,
+    "unittest_args": [],
+    "extra_args": [],
+    "merge_fbm": false
+}

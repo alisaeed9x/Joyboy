@@ -1,0 +1,12 @@
+{
+    "driverName": "d",
+    "packageNames": [
+        "com.tttt.joyboy"
+    ],
+    "take_screenshots": false,
+    "pre_failure_screenshots": 0,
+    "post_failure_screenshots": 0,
+    "device_output_root": "/sdcard/.kea2",
+    "log_stamp": "2026123022_5349759458",
+    "test_time": "2026-12-30 22:53:49"
+}
