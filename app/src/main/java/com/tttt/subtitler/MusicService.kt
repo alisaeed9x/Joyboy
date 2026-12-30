@@ -31,6 +31,13 @@ object TvAudio {
     @Volatile var prev = ""
     @Volatile var next = ""
     @Volatile var want = 0
+    /** (v2351) قايمة الأغاني اللي الموبايل نشرها: (لينك، اسم) */
+    @Volatile var pending: List<Pair<String, String>> = emptyList()
+    /** لو الأغنية الشغّالة من القايمة: القايمة كلها بقت هنا والتالي/السابق من غير الموبايل */
+    fun adopt() {
+        val l = pending
+        if (l.size > 1 && MusicEngine.adopt(l.map { Links.trackOf(it.first, it.second) })) { prev = ""; next = ""; want = 0 }
+    }
     fun set(p: String, n: String) { prev = p; next = n; want = 0 }
     fun remote(): Boolean = (prev.isNotBlank() || next.isNotBlank()) && MusicEngine.queue.size == 1 && CastCache.isCast(MusicEngine.current?.uri)
 }
@@ -106,7 +113,7 @@ object MusicEngine {
     }
 
     private fun openPlayer(ctx: Context, t: Track, startMs: Int) {
-        val uri = Uri.parse(t.uri)
+        val uri = (if (CastCache.isCast(t.uri)) TvPrefetch.local(ctx, t.uri)?.let { Uri.fromFile(it) } else null) ?: Uri.parse(t.uri)
         try {
             mp = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
@@ -267,6 +274,23 @@ object MusicEngine {
         try { if (!YtAudio.isRemote(t.uri)) { RecentSongs.add(t.uri); PubHistory.add("a", "music", t.title, t.uri) } } catch (_: Throwable) {}   // (v337) روابط يوتيوب مؤقتة: مش بتتسجّل في «آخر المشغّل»
         openPlayer(ctx.applicationContext, t, startMs)   // (v343) startMs: تحويل فيديو→صوت يكمّل من نفس المكان
         changed()
+        prefetch()
+    }
+    /** (v2351) بدّل القايمة من غير ما الأغنية الشغّالة تتقطع */
+    fun adopt(l: List<Track>): Boolean {
+        val cu = current ?: return false
+        val i = l.indexOfFirst { it.uri == cu.uri }
+        if (i < 0) return false
+        queue = l; idx = i; history.clear(); pendingNext = -1
+        changed(); prefetch()
+        return true
+    }
+    /** (v2351) أغاني الموبايل: اللي بعدها واللي قبلها يتحمّلوا على التلفزيون فالتقليب فوري */
+    private fun prefetch() {
+        val a = app ?: return
+        val t = current ?: return
+        if (queue.size < 2 || !CastCache.isCast(t.uri)) return
+        TvPrefetch.around(a, listOfNotNull(neighbor(1)?.uri, neighbor(-1)?.uri, t.uri))
     }
     /** (v2211) ضيف أغنية للقايمة الشغّالة: next = بعد الحالية على طول. false = مفيش حاجة شغّالة */
     fun enqueue(t: Track, next: Boolean): Boolean {
@@ -548,5 +572,42 @@ class MusicService : Service() {
         fun start(c: Context) { try { c.startForegroundService(Intent(c, MusicService::class.java)) } catch (_: Exception) {} }
         fun stop(c: Context) { try { c.stopService(Intent(c, MusicService::class.java)) } catch (_: Exception) {} }
         fun refresh() { val s = inst ?: return; s.main.post { s.refreshNow(); try { WidgetHub.poke(s) } catch (_: Throwable) {} } }
+    }
+}
+
+/** (v2351) كاش صغير على التلفزيون: الأغنية الحالية واللي قبلها واللي بعدها بس */
+object TvPrefetch {
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r).also { it.isDaemon = true } }
+    private const val MAX = 60L * 1024 * 1024
+    private fun dir(c: Context) = java.io.File(c.cacheDir, "tvmusic")
+    private fun file(c: Context, u: String): java.io.File {
+        val p = u.substringBefore('?').split('/')
+        return java.io.File(dir(c), (p.getOrNull(p.size - 2) ?: u.hashCode().toString()) + "." + p.last().substringAfterLast('.', "mp3"))
+    }
+    fun local(c: Context, u: String): java.io.File? = file(c, u).takeIf { it.isFile && it.length() > 0L }
+    fun around(c: Context, urls: List<String>) {
+        val app = c.applicationContext
+        io.execute {
+            try {
+                dir(app).mkdirs()
+                val keep = urls.map { file(app, it).name }.toSet()
+                dir(app).listFiles()?.forEach { if (it.name !in keep) it.delete() }
+                for (u in urls) if (local(app, u) == null) fetch(app, u)
+            } catch (e: Throwable) { LogStore.err("TvPrefetch", e) }
+        }
+    }
+    private fun fetch(c: Context, u: String) {
+        val out = file(c, u)
+        val part = java.io.File(out.path + ".part")
+        var h: java.net.HttpURLConnection? = null
+        try {
+            h = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+            h.connectTimeout = 4000; h.readTimeout = 15000
+            val len = h.contentLength.toLong()
+            if (h.responseCode != 200 || len <= 0L || len > MAX) return
+            h.inputStream.use { i -> part.outputStream().use { o -> i.copyTo(o, 65536) } }
+            if (part.length() == len) part.renameTo(out)
+        } catch (e: java.io.IOException) { LogStore.add("🎵 تحميل مسبق ما تمّش: " + (e.message ?: "")) }
+        finally { part.delete(); h?.disconnect() }
     }
 }
