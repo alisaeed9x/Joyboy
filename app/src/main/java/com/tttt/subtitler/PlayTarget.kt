@@ -282,6 +282,7 @@ object TvSync {
             }
             post()
             if (withKeys && RemoteClient.hasKeys()) RemoteClient.sendKeys()
+            HotspotLink.push()   // (v2346)
         } catch (e: Throwable) { LogStore.err("TvSync:push", e) }
     }
 

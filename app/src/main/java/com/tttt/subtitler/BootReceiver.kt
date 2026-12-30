@@ -7,9 +7,11 @@ import android.content.Intent
 /** بعد إعادة تشغيل الجهاز (أو تحديث التطبيق): لو فيه طابور ترجمة محفوظ والتشغيل التلقائي مفعّل، شغّل الخدمة تكمّل الترجمة */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        if (i.action == TvNotif.ACTION) { Cfg.init(c.applicationContext); TvNotif.show(c); return }
         if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Cfg.init(c.applicationContext)
-        try { ClipOverlay.ensure(c) } catch (_: Exception) {}   // (v735) مراقب الكليبورد بعد الريستارت/التحديث
+        try { ClipOverlay.ensure(c) } catch (_: Exception) {}
+        TvNotif.show(c)   // (v2346)   // (v735) مراقب الكليبورد بعد الريستارت/التحديث
         if (!Cfg.bool("bg_autostart", true)) return
         // أندرويد 14/15 ممكن يمنع تشغيل خدمة dataSync من BOOT_COMPLETED — ماننهارش لو اترفض
         try { LogStore.init(c.applicationContext) } catch (_: Exception) {}

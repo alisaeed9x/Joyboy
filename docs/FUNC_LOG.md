@@ -1,5 +1,17 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2346
+- `BootReceiver.kt` — عدّل: onReceive
+- `BottomNav.kt` — عدّل: moreGroups
+- `HotspotLink.kt` — أضاف: ask, openTether, push, save, ssid, watch
+- `JoyApp.kt` — عدّل: onCreate
+- `Main.kt` — عدّل: handleClipBubbleIntent
+- `PlayTarget.kt` — عدّل: pushAllNow
+- `TvHome.kt` — عدّل: onCreate
+- `TvLink.kt` — عدّل: route
+- `TvModeFab.kt` — أضاف: offerHotspot, startHotspot | عدّل: onTap
+- `TvNotif.kt` — أضاف: label, on, show, toggle
+
 ## v2345
 - `Player.kt` — عدّل: onCreate, tvTabRows
 - `PlayerRail.kt` — عدّل: subsItemsRaw

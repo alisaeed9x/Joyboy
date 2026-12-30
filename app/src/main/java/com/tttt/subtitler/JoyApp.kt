@@ -19,6 +19,7 @@ class JoyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         inst = this
+        try { if (isMainProc()) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ try { Cfg.init(this); TvNotif.show(this) } catch (_: Throwable) {} }, 2500L) } catch (_: Throwable) {}   // (v2346) زرار التلفزيون في الإشعارات
         try { if (isMainProc()) JoyFx.install(this) } catch (_: Throwable) {}   // (v2311) الحركات العامة
         try { if (isMainProc()) Upd.watchForeground(this) } catch (_: Throwable) {}   // (v2289) تذكير تثبيت التحديث
         try { NvLiteBridge.install() } catch (_: Throwable) {}   // (v2129) جسر مشغّل Lite

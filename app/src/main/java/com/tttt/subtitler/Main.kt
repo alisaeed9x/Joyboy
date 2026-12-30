@@ -1108,6 +1108,7 @@ class MainActivity : Activity() {
     /** (v729) أزرار ويدجت اللينكات العايمة (LinkWatchService): نفس أزرار دايرة الكليبورد اللي جوه البرنامج، بس جاية من فوق أي تطبيق */
     private fun handleClipBubbleIntent(i: Intent?) {
         if (i == null || isFinishing || isDestroyed) return
+        if (i.getBooleanExtra("tv_notif", false)) { i.removeExtra("tv_notif"); try { if (PlayTarget.enabled()) startActivity(Intent(this, LaunchRemoteActivity::class.java)) else TvModeFab.toggle(this) } catch (e: Throwable) { LogStore.err("Main:tvNotif", e) }; return }   // (v2346)
         if (i.getBooleanExtra("tv_toggle", false)) { i.removeExtra("tv_toggle"); try { TvModeFab.toggle(this) } catch (e: Throwable) { LogStore.err("Main:tvToggle", e) }; return }   // (v734) بلاطة «وضع التلفزيون»
         if (i.getBooleanExtra("clip_history", false)) { i.removeExtra("clip_history"); return }   // (v733) بلاطة «سجل الكليبورد»
         val act = i.getStringExtra("clip_act") ?: return

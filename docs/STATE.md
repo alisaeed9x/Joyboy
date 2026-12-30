@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2346** — Joyboy v2346 — هوت سبوت للتلفزيون وزرار التلفزيون في الإشعارات (فوق v2345)
+  - ملفات: BootReceiver.kt, BottomNav.kt, HotspotLink.kt, JoyApp.kt, Main.kt, PlayTarget.kt, TvHome.kt, TvLink.kt, TvModeFab.kt, TvNotif.kt
 - **v2345** — Joyboy v2345 — اشتراكاتك والقناة وشاهد أيضاً على التلفزيون (فوق v2344)
   - ملفات: Player.kt, PlayerRail.kt, RailCache.kt, RemoteClient.kt, TvDirect.kt, TvHome.kt, TvLink.kt, TvPlayerBar.kt, YtNp.kt
 - **v2344** — Joyboy v2344 — التحميل مايقفش في نص الفيديو على التلفزيون (فوق v2343)
@@ -14,8 +16,6 @@
   - ملفات: NeoLinkBubble.kt, YtProUi.kt, YtShortsNeo.kt
 - **v2337** — Joyboy v2337 — دايرة لقط اللينك من أي تطبيق (فوق v2336)
   - ملفات: ClipWatch.kt, LinkBubble.kt, LinkWatch.kt, Main.kt, NeoLinkBubble.kt, PermAsk.kt
-- **v2336** — Joyboy v2336 — كروت وقوايم «نيو» أقرب للرسم (فوق v2335)
-  - ملفات: LibraryUi.kt, NeoMenu.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
