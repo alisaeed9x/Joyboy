@@ -526,6 +526,7 @@ class TvActivity : Activity() {
         super.onRequestPermissionsResult(rc, perms, res)
         if (rc == 11 && VideoScan.hasPermission(this)) { Notice.show(this, "✅ تمام — بقرا الفيديوهات", 1800L); showHome(false); TvSetup.refresh(this) }
         else if (rc == 11) { Notice.show(this, "⚠ من غير الصلاحية مش هقدر أعرض الفيديوهات", 3000L); TvSetup.refresh(this) }
+        else if (rc == 12) { if (MusicScan.hasPermission(this)) showMusicPage() else Notice.show(this, "⚠ من غير الصلاحية مش هقدر أعرض الأغاني", 3000L) }
         else if (rc == TvSetup.RC_NOTIF || rc == TvSetup.RC_MIC || rc == TvSetup.RC_LOC) TvSetup.refresh(this)   // (v536)
         else if (rc == 92) { if (res.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) { Cfg.put("tv_loc", ""); if (prayerCd != null || curTab == -1) showPrayer() } }
         else if (rc == TvWifi.RC_LOC) { TvWifi.show(this) }
@@ -548,6 +549,7 @@ class TvActivity : Activity() {
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         wake()
+        if (content.findViewWithTag<View>("tvmusic:in") != null) { showMusicPage(); return }   // (v2348)
         if (storageKind != null && openFolder != null && foldersHost != null) { closeFolder(); return }   // (v490) من جوه فولدر: ارجع لقايمة الفولدرات
         showHome(true, true)   // (v493) من جوه الفلاشة/الذاكرة: ارجع للرئيسية
     }
@@ -970,7 +972,7 @@ class TvActivity : Activity() {
             when (i) {
                 0 -> openSystemSettings(); 1 -> openSystemApps(); 2 -> setAsDefaultLauncher(); 3 -> uninstallSelf()
                 4 -> rowsDialog(); 5 -> pinMenu(); 6 -> toggleWarm(); 7 -> showSaver()
-                8 -> openMain("music"); 9 -> openMain("tasks"); 10 -> remoteShortcuts(); 11 -> wallDialog(); 12 -> scaleDialog(); 13 -> showAppearance(); 14 -> { Cfg.put("tv_play", if (playOn()) "0" else "1"); recreate() }
+                8 -> showMusicPage(); 9 -> openMain("tasks"); 10 -> remoteShortcuts(); 11 -> wallDialog(); 12 -> scaleDialog(); 13 -> showAppearance(); 14 -> { Cfg.put("tv_play", if (playOn()) "0" else "1"); recreate() }
                 15 -> TvLinkUi.show(this)
                 16 -> TvSetup.open(this)   // (v536)
             }
@@ -1659,7 +1661,8 @@ class TvActivity : Activity() {
         val px = ui.dp(iconDp())
         return listOf(
             dockItem(builtinIcon("▶", 0xFFE62117.toInt(), px), "يوتيوب", 0xFFE62117.toInt(), { showYtPage() }),
-            dockItem(builtinIcon("🌐", JT.CHAMP.toInt(), px), "المتصفح", JT.CHAMP.toInt(), { openBrowser() }))
+            dockItem(builtinIcon("🌐", JT.CHAMP.toInt(), px), "المتصفح", JT.CHAMP.toInt(), { openBrowser() }),
+            dockItem(builtinIcon("🎵", 0xFF8E44AD.toInt(), px), "الموسيقى", 0xFF8E44AD.toInt(), { showMusicPage() }))
     }
 
     private fun pinnedApps(): List<String> = Cfg.str("tv_pin_apps", "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }
@@ -2771,6 +2774,65 @@ class TvActivity : Activity() {
     }
 
     /** (v530) صفحة «الفيديوهات»: كل فولدرات الفيديو (الفلاشة + الداخلية) مترتبة بنفس شكل الرئيسية — جوه الفولدر فيديوهاته، وبتبدّل الشكل والترتيب */
+    // ===== (v2348) موسيقى التلفزيون: أغاني التلفزيون والفلاشة من غير موبايل =====
+    private fun showMusicPage(folder: String? = null) {
+        if (!MusicScan.hasPermission(this)) { try { requestPermissions(arrayOf(MusicScan.permission()), 12) } catch (e: Throwable) { LogStore.err("Tv:musicPerm", e) }; return }
+        val tracks = MusicScan.cache
+        if (tracks == null) {
+            Notice.show(this, "⏳ بقرا الأغاني…", 1800L)
+            Thread {
+                val ok = try { MusicScan.scan(this); true } catch (e: Throwable) { LogStore.err("Tv:musicScan", e); false }
+                runOnUiThread {
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    if (ok) showMusicPage(folder) else Notice.show(this, "⚠ ما قدرتش أقرا الأغاني", 2400L)
+                }
+            }.apply { isDaemon = true }.start()
+            return
+        }
+        val inFolder = if (folder == null) emptyList<Track>() else tracks.filter { it.folderKey == folder }.sortedBy { it.title.lowercase() }
+        skinPage { body ->
+            val name = inFolder.firstOrNull()?.folderName
+            val head = titleWithBtn("🎵 " + (name ?: "الموسيقى"), "🔄 تحديث") { MusicScan.invalidate(); showMusicPage(folder) }
+            if (name != null) head.tag = "tvmusic:in"
+            body.addView(head)
+            val cards = ArrayList<View>()
+            MusicEngine.current?.let { cur -> cards.add(musicCard("▶", "شغّال: " + cur.title) { openMusicPlayer() }) }
+            if (name != null) inFolder.forEachIndexed { i, t -> cards.add(musicCard("🎵", t.title) { playTvMusic(inFolder, i) }) }
+            else if (tracks.isNotEmpty()) {
+                cards.add(musicCard("🔀", "شغّل الكل عشوائي") { playTvMusic(tracks.shuffled(), 0) })
+                tracks.groupBy { it.folderKey }.values.sortedBy { it.first().folderName.lowercase() }.forEach { g ->
+                    cards.add(musicCard("📁", g.first().folderName + " (" + g.size + ")") { showMusicPage(g.first().folderKey) })
+                }
+            }
+            if (cards.isEmpty()) body.addView(ui.text("مفيش أغاني على التلفزيون ولا على الفلاشة", 14f, th.muted).apply { setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(6)) })
+            else {
+                cards.first().tag = "skin:first"
+                val dm = resources.displayMetrics
+                gridInto(body, cards, (dm.widthPixels / dm.density / 190f).toInt().coerceIn(2, 6))
+            }
+        }
+    }
+
+    private fun musicCard(icon: String, label: String, f: () -> Unit): View = card(168, 112, { c ->
+        c.gravity = Gravity.CENTER
+        c.addView(ui.text(icon, 26f, th.text).apply { gravity = Gravity.CENTER })
+        c.addView(ui.text(label, 13f, th.text, true).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, ui.dp(4), 0, 0) })
+    }, f)
+
+    private fun playTvMusic(list: List<Track>, i: Int) {
+        try { TvAudio.set("", ""); MusicEngine.play(this, list, i); openMusicPlayer() }
+        catch (e: Throwable) { LogStore.err("Tv:musicPlay", e); Notice.show(this, "⚠ ما قدرتش أشغّل الأغنية", 2400L) }
+    }
+
+    private fun openMusicPlayer() {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra("force_phone", true); putExtra("from_tv", true)
+            putExtra("tab", "music"); putExtra("fullmusic", true); putExtra("tv_music", true)
+        })
+        try { overridePendingTransition(0, 0) } catch (_: Throwable) { }
+    }
+
     private fun showVideosPage(focus: Boolean = true) {
         h.removeCallbacks(searchRun)
         muteSearch = true; searchEt?.setText(""); muteSearch = false; inSearch = false
@@ -3128,6 +3190,7 @@ class TvActivity : Activity() {
             val items = ArrayList<TvAppItem>()
             items.add(TvAppItem("يوتيوب", builtinIcon("▶", 0xFFE62117.toInt(), px), 0xFFE62117.toInt(), { showYtPage() }))
             items.add(TvAppItem("المتصفح", builtinIcon("🌐", JT.CHAMP.toInt(), px), JT.CHAMP.toInt(), { openBrowser() }))
+            items.add(TvAppItem("الموسيقى", builtinIcon("🎵", 0xFF8E44AD.toInt(), px), 0xFF8E44AD.toInt(), { showMusicPage() }))
             ess.forEach { ri ->
                 val pkg = ri.activityInfo.packageName
                 var ref: TvAppItem? = null
