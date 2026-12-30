@@ -35,3 +35,6 @@
 [1062s] LOST | 🕒 الأحدث
 [1094s] SCREEN | s04 📋 > Back :: 📋 · ⚙️ · 🕰 الأقدم · 📁 فولدرات · ⋯ المزيد · 🧩 شبكة · 🔍 ابحث باسم الفيديو · 🗑 مسح السجل · 📂 jb_a.mp4 2 د · 1 MB 📂 · 📁 Movies NEW 3 3 فيديو · 3 MB الذاكرة الداخلية/Mov · ⋮ · ▶ · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
 [1291s] DEAD | 📋 > Back > «📁 Movies NEW 3 3 فيديو · 3 MB الذاكرة الداخلية/Mov» [31, 1013, 1049, 1217]
+[1358s] SCREEN | s05 📋 > Search :: Back · Search downloads… · Close search · Queue 0 · Library 0 · Open library · Download from clipboard · View · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
+[1365s] DEAD | 📋 > Search > «Search downloads…» [148, 145, 932, 271]
+[1389s] SCREEN | s06 📋 > More actions :: Resume all · Pause all · Grabber · Downloads
