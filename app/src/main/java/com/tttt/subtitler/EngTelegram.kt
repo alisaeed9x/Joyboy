@@ -93,6 +93,8 @@ object TelegramPlug : EnginePlug {
         override fun summary(): String = "من غير مفاتيح — على الجهاز"
     }
     override val needsKey: Boolean get() = false
+    override val tvOk: Boolean get() = available()   // (v2357 — بطلب علي) تليجرام متاح على التلفزيون، وملفاته بتتنزّل لوحدها
+    private fun tvFetch(id: String) { try { ModelDl.byId(id)?.let { ModelDl.start(it) } } catch (t: Throwable) { LogStore.err("Telegram:tvFetch", t) } }
     override fun keysReady(): Boolean = true
 
     private const val COMMIT = "39021c5372df3d311c9968583c60331e03ab097b"
@@ -142,6 +144,9 @@ object TelegramPlug : EnginePlug {
         TaPack("zh", 37248441L, "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea")
     )
 
+    fun fetchCore() { if (libFile() == null) tvFetch(LIB_ID); if (coreDir() == null) tvFetch(CORE_ID) }
+    fun fetchPack(lang: String) { PACKS.firstOrNull { lang in it.langs }?.let { tvFetch(it.id) } }
+
     fun langName(code: String): String = when (code) {
         "yue" -> "كانتوني"
         else -> java.util.Locale(code).getDisplayLanguage(java.util.Locale("ar")).ifBlank { code }
@@ -164,7 +169,7 @@ object TelegramPlug : EnginePlug {
         if (libFile() == null) out.add(LIB_ID)
         if (coreDir() == null) out.add(CORE_ID)
         val l = chosenLang()
-        if (if (l.isEmpty()) !anyPack() else packFor(l) == null) out.add(wantedPack().id)
+        if (!DeviceUi.tvNow() && (if (l.isEmpty()) !anyPack() else packFor(l) == null)) out.add(wantedPack().id)   // التلفزيون: حزمة اللغة بتتنزّل بعد ما تتكشف
         return out
     }
 
@@ -226,6 +231,11 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
     override fun langLock(): Boolean = TelegramPlug.chosenLang().isNotEmpty()
     override fun notReady(): String? {
         if (!TelegramPlug.available()) return "محرك تليجرام محتاج معالج ARM"
+        if (DeviceUi.tvNow()) {
+            if (TelegramPlug.libFile() != null && TelegramPlug.coreDir() != null) return null
+            TelegramPlug.fetchCore()
+            return "⬇ محرك تليجرام بينزّل على التلفزيون — دوس ابدأ تاني لما يخلص"
+        }
         if (TelegramPlug.libFile() == null || TelegramPlug.coreDir() == null) return "محرك تليجرام لسه منزّلش — نزّله من «المزيد ← مركز الموديلات»"
         val l = TelegramPlug.chosenLang()
         if (if (l.isEmpty()) !TelegramPlug.anyPack() else TelegramPlug.packFor(l) == null) return "حزمة اللغة لسه منزّلتش — نزّلها من «المزيد ← مركز الموديلات»"
@@ -278,7 +288,7 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
         var r = TaLib.nDetect(lib.path, lid, vad.path, pcm)
         if (r.isEmpty()) {
             val song = main ?: lastGood.ifEmpty { TaLib.nDetect(lib.path, lid, "", pcm).substringBefore("|").substringBefore("-") }
-            return if (song.isNotEmpty() && TelegramPlug.packFor(song) != null) song else ""
+            return if (song.isNotEmpty() && (TelegramPlug.packFor(song) != null || DeviceUi.tvNow())) song else ""
         }
         val l = r.substringBefore("|").substringBefore("-")
         val p = r.substringAfter("|", "0").toFloatOrNull() ?: 0f
@@ -292,7 +302,11 @@ class TelegramEngine(conf: Conf, openSource: () -> AudioSource, store: Store?, h
     }
 
     private fun recognize(l: String, pcm: FloatArray, lib: File, vad: File): List<Seg> {
-        val pack = TelegramPlug.packFor(l) ?: run { waiting[curChunk] = l; throw NoticeSegErr("هذا المقطع باللغة " + TelegramPlug.langName(l) + " — قم بتحميل اللغة أولًا") }
+        val pack = TelegramPlug.packFor(l) ?: run {
+            waiting[curChunk] = l
+            if (DeviceUi.tvNow()) { TelegramPlug.fetchPack(l); throw NoticeSegErr("⬇ بتنزّل حزمة " + TelegramPlug.langName(l) + " — المقطع هيتفرّغ لما تخلص") }
+            throw NoticeSegErr("هذا المقطع باللغة " + TelegramPlug.langName(l) + " — قم بتحميل اللغة أولًا")
+        }
         if (h == 0L || hPack != pack.name) {
             free()
             val dir = ModelDl.byId(pack.id)?.let { ModelDl.ready(it) } ?: throw FatalEngineErr("حزمة اللغة ناقصة")
