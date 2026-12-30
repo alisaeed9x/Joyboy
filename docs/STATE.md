@@ -1,6 +1,8 @@
 # آخر 10 نسخ (أوتوماتيك — ماتعدّلهاش بإيدك)
 الشرح الكامل في `CHANGES_vNNNN.md`، والدوال في `docs/FUNC_LOG.md`.
 
+- **v2361** — Joyboy v2361 — شيل الشريط المكرر من يوتيوب (فوق v2360)
+  - ملفات: YtProUi.kt
 - **v2360** — Joyboy v2360 — إصلاح البيلد (فوق v2359)
   - ملفات: Core.kt, EngTelegram.kt, Lyrics.kt, MediaOps.kt, ModelCenterUi.kt, ModelKeep.kt, MusicService.kt, MusicUi.kt, TransferUi.kt, TvLink.kt, UniSearch.kt, UpdNeo.kt, YtProUi.kt
 - **v2359** — Joyboy v2359 — بنود صغيرة ناقصة (فوق v2358)
@@ -14,8 +16,6 @@
   - ملفات: YtShortsNeo.kt
 - **v2352** — Joyboy v2352 — الأغاني ما تفصلش، والجودات بعد الرجوع (فوق v2351)
   - ملفات: CastServer.kt, MusicService.kt, Player.kt
-- **v2351** — Joyboy v2351 — موسيقى الموبايل على التلفزيون (فوق v2350)
-  - ملفات: CastServer.kt, Main.kt, MediaOps.kt, MusicService.kt, TvLink.kt
 
 ## المفتوح واللي لسه ما اتعملش
 اقرا `docs/OPEN.md`.
