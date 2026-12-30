@@ -15,3 +15,23 @@
 <details><summary>التفاصيل التقنية</summary>
 LocalDock.kt (جديد ومتسجّل في kt_manifest)، Player.kt (localTryDock)، TvMiniBar.kt، TvMiniCard.kt (zoom)، JoyApp.kt.
 </details>
+
+
+## 🗂️ الملفات اللي اتغيّرت (أوتوماتيك)
+```
+➕ أضاف:  CHANGES_v2333.md
+➕ أضاف:  CHANGES_v2334.md
+✏️ عدّل:   STATUS.txt
+✏️ عدّل:   app/.ci-stamp
+✏️ عدّل:   app/kt_manifest.txt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/JoyApp.kt
+➕ أضاف:  app/src/main/java/com/tttt/subtitler/LocalDock.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/Player.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvMiniBar.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvMiniCard.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/TvModeFab.kt
+✏️ عدّل:   app/src/main/java/com/tttt/subtitler/YtWatch.kt
+✏️ عدّل:   docs/OPEN.md
+✏️ عدّل:   docs/PLAYER_FEATURE_MATRIX.md
+```
+🔙 نسخة احتياطية قبل التعديل: `backup-v2332-run757` (للرجوع: Actions ← Rollback)

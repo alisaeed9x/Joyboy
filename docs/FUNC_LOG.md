@@ -1,5 +1,22 @@
 # سجل الدوال اللي اتغيّرت (أوتوماتيك — الأحدث فوق)
 
+## v2335
+- `AllRail.kt` — عدّل: build
+- `LibraryUi.kt` — أضاف: chip, neoSongRail, neoView, paintNeoBar, setNeoView | عدّل: neoHeader, popup, render
+- `NeoMenu.kt` — أضاف: cell, rows, section, show
+
+## v2334
+- `JoyApp.kt` — عدّل: onCreate
+- `LocalDock.kt` — أضاف: close, durMs, expand, has, lend, pause, playing, posMs, put, seek, toggle
+- `Player.kt` — أضاف: localTryDock | عدّل: closeNoBg, onCreate
+- `TvMiniBar.kt` — عدّل: close, paint, pause, phone, send
+- `TvMiniCard.kt` — أضاف: circle, closeAnim, expandAnim, minimize, paintMedia, toggleVol, zoom | عدّل: bind, open
+- `TvModeFab.kt` — عدّل: install, onActivityResumed
+- `YtWatch.kt` — أضاف: lend, ratio | عدّل: download, expand, show
+
+## v2332
+- `Player.kt` — أضاف: setRequestedOrientation | عدّل: playNextYt
+
 ## v2331
 - `FtUi.kt` — عدّل: btn, buildReceive, buildSettings, chip, paint, requestView, styleFocus
 - `JbUi.kt` — أضاف: frame, frameRow, yt
