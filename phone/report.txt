@@ -12,3 +12,8 @@
 [81s] STEP | قفل وفتح :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
 [83s] STEP | إظهار الأزرار :: fg=com.tttt.joyboy :: state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
 [108s] STEP | زرار «➕ إضافة ترجمة (من الموبايل) وترجمتها» :: fg=com.tttt.joyboy :: state=PlaybackState {state=PLAYING(3), position=10696 description=jb_a, null, null state=PlaybackState {state=ERROR(7), position=0 state=PlaybackState {state=ERROR(7), position=0
+[117s] SHEET | «➕ إضافة ترجمة (من الموبايل) وترجمتها» -> Got it
+[128s] SCREEN | s01 الرئيسية :: 📋 · ⚙️ · 🕒 الأحدث · 📁 فولدرات · ⋯ المزيد · 🧩 شبكة · 🔍 ابحث باسم الفيديو · 🗑 مسح السجل · 📂 jb_a.mp4 2 د · 1 MB 📂 · 📁 Movies NEW 3 ⋮ ‹ · ⋮ · ▶ · 🎞 فيديو · 🎵 الموسيقى · ▶ يوتيوب · 🌐 المتصفح · 🕘 السجل · ⬇ التحميل · 📺 تلفزيون · ⋯ المزيد
+[179s] DEAD | الرئيسية > «📁 فولدرات» [1932, 242, 2150, 332]
+[194s] DEAD | الرئيسية > «⋯ المزيد» [1729, 242, 1918, 332]
+[223s] DEAD | الرئيسية > «🔍 ابحث باسم الفيديو» [159, 352, 2369, 444]
