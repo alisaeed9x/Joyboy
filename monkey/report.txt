@@ -1,5 +1,1 @@
-[200s] OK | monkey seed=7
-[230s] OK | monkey seed=1234
-[491s] OK | monkey seed=9001
-[492s] ANR | monkey 9001 :: 12-30 22:43:55.391   522 11199 E ActivityManager: ANR in com.tttt.joyboy (com.tttt.joyboy/com.tttt.subtitler.MainActivity)
-[706s] OK | monkey seed=4242
+[162s] OK | monkey seed=7
